@@ -1,10 +1,11 @@
 # Progres
 
-Diperbarui: 26 November 2026
+Diperbarui: 1 Desember 2026
 
 ## Sedang berjalan
 
 - F11-22 Ganti atlet seperti Seri 1 dengan dua sakelar (K188): menunggu tinjauan.
+- F11-26 Pemeriksaan server `mlk periksa` dan Setup script cloud (K193): menunggu tinjauan. Setelah digabung dan `mlk deploy staging`, pemilik menjalankan `sudo mlk periksa` di VPS. Temuan dari luar server: `http://mac2026.web.id/` belum dialihkan ke `https://` dan staging belum mengirim `X-Robots-Tag: noindex`.
 
 ## Berikutnya
 

@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | **Disetujui pemilik pada 12 November 2026**; **revisi 1 disetujui 14 November 2026** (K100); **revisi 2 16 November 2026** (K109, K112, diubah langsung sesuai K101); **revisi 3 17 November 2026** (K114, diubah langsung sesuai K101); **revisi 4 17 November 2026** (K115, diubah langsung sesuai K101); **revisi 5 17 November 2026** (K122, diubah langsung sesuai K101); **revisi 6 21 November 2026** (K138, diubah langsung sesuai K101); **revisi 7 21 November 2026** (K140 butir 7b, K143, diubah langsung sesuai K101); **revisi 8 21 November 2026** (K140 butir 11, diubah langsung sesuai K101); **revisi 9 22 November 2026** (penutupan Tahap 9, diubah langsung sesuai K101); **revisi 10 22 November 2026** (penutupan Tahap 10, diubah langsung sesuai K101); **revisi 11 22 November 2026** (K174, diubah langsung sesuai K101); **revisi 12 23 November 2026** (penutupan Tahap 11, diubah langsung sesuai K101); **revisi 13 23 November 2026** (K182, ditulis ulang untuk Ubuntu dan Docker, diubah langsung sesuai K101); **revisi 14 24 November 2026** (K184, diubah langsung sesuai K101); **revisi 15 25 November 2026** (K185, diubah langsung sesuai K101); **revisi 16 25 November 2026** (K187, diubah langsung sesuai K101); **revisi 17 25 November 2026** (K189, diubah langsung sesuai K101); **revisi 18 25 November 2026** (K190, diubah langsung sesuai K101) |
+| Status | **Disetujui pemilik pada 12 November 2026**; **revisi 1 disetujui 14 November 2026** (K100); **revisi 2 16 November 2026** (K109, K112, diubah langsung sesuai K101); **revisi 3 17 November 2026** (K114, diubah langsung sesuai K101); **revisi 4 17 November 2026** (K115, diubah langsung sesuai K101); **revisi 5 17 November 2026** (K122, diubah langsung sesuai K101); **revisi 6 21 November 2026** (K138, diubah langsung sesuai K101); **revisi 7 21 November 2026** (K140 butir 7b, K143, diubah langsung sesuai K101); **revisi 8 21 November 2026** (K140 butir 11, diubah langsung sesuai K101); **revisi 9 22 November 2026** (penutupan Tahap 9, diubah langsung sesuai K101); **revisi 10 22 November 2026** (penutupan Tahap 10, diubah langsung sesuai K101); **revisi 11 22 November 2026** (K174, diubah langsung sesuai K101); **revisi 12 23 November 2026** (penutupan Tahap 11, diubah langsung sesuai K101); **revisi 13 23 November 2026** (K182, ditulis ulang untuk Ubuntu dan Docker, diubah langsung sesuai K101); **revisi 14 24 November 2026** (K184, diubah langsung sesuai K101); **revisi 15 25 November 2026** (K185, diubah langsung sesuai K101); **revisi 16 25 November 2026** (K187, diubah langsung sesuai K101); **revisi 17 25 November 2026** (K189, diubah langsung sesuai K101); **revisi 18 25 November 2026** (K190, diubah langsung sesuai K101); **revisi 19 1 Desember 2026** (K193, diubah langsung sesuai K101) |
+| Revisi 19 | Perintah `mlk periksa` (K193): memeriksa server, staging, dan produksi tanpa mengubah apa pun, termasuk yang bisa bentrok dengan aplikasi lain di VPS (port dan `/opt/apps/PORTS`, subnet Docker, port terbuka ke luar, alamat di tunnel bersama), isi `docker/.env` dan `.env`, container, cadangan dan cron, `pembaruan:periksa`, serta alamat publik. Cron cadangan menyebut folder kode lingkungan yang sebenarnya (`/opt/apps/milklife/produksi` atau `/srv/milklife-produksi`). Bagian yang berubah: 7, 10, 11 |
 | Revisi 18 | Batas unggah PHP di `docker/php.ini` naik menjadi 100 MB (K190), sehingga cadangan panel sampai 100 MB bisa diimpor lewat **Pengaturan → Cadangan**. Bagian yang berubah: 9 |
 | Revisi 17 | Perintah `mlk` di server (K189), mengikuti pola `spmb deploy`: image bertag SHA commit dibangun dari `git archive`, `mlk deploy staging` memasangnya setelah cadangan lalu `migrate --all`, `sekolah:impor`, dan cek kesehatan, dan kembali otomatis ke versi sebelumnya bila gagal; `mlk deploy produksi` memakai image staging tanpa membangun ulang; `mlk rollback`, `mlk status`, `mlk pasang` untuk pemasangan pertama; port dicatat di `/opt/apps/PORTS`; singkatan `alias mlk` diganti tautan ke skrip `docker/mlk`. Flyer, banner, dan juknis bawaan ikut masuk image, jadi `data:awal` tidak lagi gagal memasangnya. Bagian yang berubah: 2, 5, 10, asumsi 4 |
 | Revisi 16 | Salinan cadangan ke Cloudflare R2 diatur admin di **Pengaturan → Cadangan**, bukan lagi di `docker/.env` (K187): ID akun, bucket, token, dan folder diisi di panel, sambungan diperiksa sebelum disimpan, isi folder di bucket tampil dengan tombol unduh, dan `cadangan:buat` langsung mengirim zip baru ke R2. Layanan `salin-r2` dan variabel `R2_*` dihapus; cron cukup satu perintah. Bagian yang berubah: ringkasan, 7, 11, asumsi 2 |
@@ -283,6 +284,8 @@ Setelah berhasil, cadangan yang berumur 14 hari atau lebih di folder itu dihapus
    echo '0 2 * * * root cd /srv/milklife-produksi && docker compose -f docker/compose.yaml exec -T app php spark cadangan:buat >> /var/log/milklife-cadangan.log 2>&1' | sudo tee /etc/cron.d/milklife-produksi
    ```
 
+   Ganti `/srv/milklife-produksi` dengan folder kode produksi yang sebenarnya, misalnya `/opt/apps/milklife/produksi` bila dipasang di sana. `-T` wajib, karena cron tidak punya layar. `mlk periksa produksi` memeriksa kedua hal ini.
+
    Keesokan harinya, periksa bahwa ada berkas baru di folder cadangan dan di daftar isi bucket di **Pengaturan → Cadangan**. Bila tidak ada, baca `/var/log/milklife-cadangan.log`. Staging tidak perlu dijadwalkan.
 
 ### Salinan di luar server (Cloudflare R2)
@@ -454,10 +457,24 @@ Perintah lain:
 |---|---|
 | `mlk rollback <lingkungan>` | Kembali ke image sebelumnya (`TAG_SEBELUM`). Basis data tidak ikut kembali; pulihkan cadangan bila perlu (bagian 9) |
 | `mlk status <lingkungan>` | Versi yang jalan, container, dan 5 deploy terakhir |
+| `mlk periksa [lingkungan]` | Memeriksa server, staging, dan produksi tanpa mengubah apa pun (lihat di bawah) |
 | `mlk <lingkungan> logs --tail 100 app` | Catatan container app |
 | `mlk <lingkungan> spark <perintah>` | Perintah aplikasi di container app |
 
 Hanya satu perintah `deploy`, `pasang`, atau `rollback` yang bisa berjalan pada satu waktu. Setelah selesai, buka halaman depan dan panel admin, pastikan tampil normal. Jangan menjalankan `git pull` sendiri di folder kode: folder itu berada di commit yang sedang dipasang, dan `mlk deploy` yang memindahkannya.
+
+### Memeriksa server dengan `mlk periksa`
+
+`mlk periksa` membaca keadaan server dan kedua lingkungan, lalu menulis satu baris per pemeriksaan: `[OK]`, `[AWAS]` (perlu dilihat, web tetap jalan), `[GAGAL]` (perlu diperbaiki, dengan cara memperbaikinya), `[INFO]`, atau `[LEWAT]`. Tidak ada yang diubah, jadi aman dijalankan kapan saja, misalnya setelah `mlk deploy`, setelah VPS dinyalakan ulang, atau bila web terasa aneh. Jalankan dengan `sudo mlk periksa` supaya SSH, UFW, dan aturan tunnel di `/etc/cloudflared` ikut diperiksa. `mlk periksa produksi` memeriksa satu lingkungan saja; `--tanpa-internet` melewati pemeriksaan alamat publik.
+
+Yang diperiksa:
+
+- **Server**: Ubuntu 24.04, Docker dan Compose, zona waktu dan jam, ruang disk, RAM, SSH hanya dengan kunci, UFW hanya membuka SSH, tautan `mlk`, folder `/opt/apps/milklife`.
+- **Berdampingan dengan aplikasi lain** (SPMB dan lainnya): daftar proyek compose, container yang mati atau terus menyala ulang, container yang membuka port di `0.0.0.0` (melewati UFW), port kembar atau belum tercatat di `/opt/apps/PORTS`, subnet jaringan Docker yang beririsan, memori per container, cloudflared di host, dan alamat di tunnel bersama yang diarahkan ke port MilkLife.
+- **Setiap lingkungan**: asal git dan berkas yang diubah di server, `docker/.env` (izin `600`, semua isian, nama proyek, subnet tidak bentrok dengan aplikasi lain), `.env` (kunci kembar, `app.baseURL`, mode produksi, HTTPS, sandi basis data sama dengan `docker/.env`, `encryption.key`, Turnstile), image dan versi kode, container sehat, port hanya `127.0.0.1:<PORT_LOKAL>`, subnet yang dipercaya app, `.env` terbaca container dengan isi terbaru, cek kesehatan `307` lalu `200`, folder cadangan dan umur cadangan terbaru, cron cadangan produksi, `pembaruan:periksa`, arah tunnel, dan alamat publik (halaman dilayani lingkungan yang benar, `http://` dialihkan ke `https://`, staging tidak diindeks).
+- **Staging dibanding produksi**: nama proyek, port, subnet, folder cadangan, sandi basis data, `encryption.key`, dan alamat harus berbeda.
+
+Perintah berakhir dengan kode `1` bila ada `[GAGAL]`.
 
 ### Perintah sekali jalan dari pembaruan lama
 
@@ -494,6 +511,7 @@ Catatan:
 
 Server dan keamanan:
 
+- [ ] `sudo mlk periksa` berakhir tanpa `[GAGAL]`; setiap `[AWAS]` sudah dibaca dan diputuskan.
 - [ ] `mlk ps`: app dan db `healthy`, dan keduanya menyala lagi sendiri setelah VPS dinyalakan ulang (`sudo reboot`, lalu `mlk ps`). Kolom PORTS app hanya `127.0.0.1:<PORT_LOKAL>->8080/tcp`.
 - [ ] SSH hanya dengan kunci, `PermitRootLogin no`, UFW hanya membuka SSH, dan `mlk ps` tidak menampilkan port yang dibuka ke jaringan luar (kolom PORTS tanpa `0.0.0.0`).
 - [ ] `docker/.env` dan `.env`: izin berkas benar (`600` dan `644`), salinannya tersimpan aman di luar server.

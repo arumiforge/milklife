@@ -9,6 +9,8 @@
 #   mlk pasang <lingkungan>     pemasangan pertama, setelah docker/.env
 #                               dan .env diisi
 #   mlk status <lingkungan>     versi, container, dan deploy terakhir
+#   mlk periksa [lingkungan]    periksa server, staging, dan produksi
+#                               tanpa mengubah apa pun (docker/periksa-server)
 #   mlk staging ps              perintah docker compose untuk lingkungan itu
 #   mlk produksi logs -f app
 #   mlk staging spark <perintah> perintah spark di container app
@@ -460,7 +462,7 @@ status() {
 }
 
 bantuan() {
-  sed -n '3,23p' "$SKRIP" | sed 's/^# \{0,1\}//'
+  sed -n '3,25p' "$SKRIP" | sed 's/^# \{0,1\}//'
 }
 
 # ---------- Pembagian perintah ----------
@@ -469,6 +471,10 @@ local perintah="${1:-}"
 case "$perintah" in
   ''|-h|--help|bantuan)
     bantuan
+    ;;
+  periksa)
+    shift
+    exec "$(dirname "$SKRIP")/periksa-server" "$@"
     ;;
   deploy|pasang|rollback|status)
     shift

@@ -100,7 +100,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Periksa skrip mlk
-        run: shellcheck docker/mlk
+        run: shellcheck docker/mlk docker/periksa-server
 
       - name: Bangun image aplikasi
         run: docker build -f docker/Dockerfile -t milklife-app:ci .

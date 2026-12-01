@@ -7,54 +7,69 @@ Kontainer sesi agen di cloud selalu baru, jadi pustaka dan MySQL dipasang sekali
 - Composer berjalan sebagai root, jadi variabel lingkungan `COMPOSER_ALLOW_SUPERUSER=1` diisi di setelan lingkungan (Environment variables). Tanpa itu `composer uji` menolak jalan.
 - Bila sesi mulai tanpa persiapan, jalankan isi skrip di bawah ini sekali dari folder di atas repo.
 
-Isi Setup script yang dipakai:
+Isi Setup script lingkungan cloud **MILKLIFE** (sama persis dengan yang tersimpan di setelan lingkungan sejak 1 Desember 2026, K193). Skrip berjalan sekali sebagai root dari folder di atas repo, lalu hasilnya disimpan untuk sesi berikutnya. Proses tidak ikut disimpan, jadi MySQL dinyalakan lagi per sesi dengan `service mysql start`.
 
 ```bash
 #!/bin/bash
-set -e
+# MilkLife: Setup script lingkungan cloud (agent/SETUP-CLOUD.md, K62).
+export DEBIAN_FRONTEND=noninteractive COMPOSER_ALLOW_SUPERUSER=1
 
-# 1. MySQL 8 untuk uji
-if ! command -v mysqld >/dev/null 2>&1; then
-  apt-get update -qq
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mysql-server
+# MySQL 8 untuk uji (server memakai MySQL 8.4; MariaDB tidak dipakai).
+if ! dpkg -s mysql-server >/dev/null 2>&1; then
+  (apt-get update -qq && apt-get install -y -qq mysql-server) >/dev/null 2>&1 || true
 fi
 mkdir -p /var/run/mysqld && chown mysql:mysql /var/run/mysqld
-service mysql start
-for i in $(seq 1 30); do mysqladmin ping --silent && break; sleep 1; done
-
-# root tanpa sandi lewat 127.0.0.1, sesuai .env.example
-mysql -u root <<'SQL'
+service mysql start >/dev/null 2>&1 || true
+for i in $(seq 1 30); do mysqladmin ping --silent 2>/dev/null && break; sleep 1; done
+mysql -u root <<'SQL' || true
 ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY '';
 CREATE USER IF NOT EXISTS 'root'@'127.0.0.1' IDENTIFIED WITH caching_sha2_password BY '';
 GRANT ALL PRIVILEGES ON *.* TO 'root'@'127.0.0.1' WITH GRANT OPTION;
 CREATE DATABASE IF NOT EXISTS milklife_uji CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 SQL
 
-# 2. Pustaka PHP dan .env
-cd milklife
+cd milklife || exit 0
 [ -f .env ] || cp .env.example .env
 
-# phpstan/phpstan hanya punya dist di api.github.com, yang ditolak proxy sesi.
-# Isi cache Composer dari git commit yang sama (lihat catatan di bawah).
-REF=$(php -r '$l=json_decode(file_get_contents("composer.lock"),true); foreach($l["packages-dev"] as $p) if($p["name"]==="phpstan/phpstan") echo $p["dist"]["reference"];')
-CACHE=$(COMPOSER_ALLOW_SUPERUSER=1 composer config -g cache-files-dir)/phpstan/phpstan
-KUNCI=$(php -r 'echo sha1("https://api.github.com/repos/phpstan/phpstan/zipball/".$argv[1]);' "$REF")
-if [ -n "$REF" ] && [ ! -f "$CACHE/$KUNCI.zip" ]; then
-  SEMENTARA=$(mktemp -d)
-  git -C "$SEMENTARA" init -q
-  git -C "$SEMENTARA" fetch -q --depth 1 https://github.com/phpstan/phpstan.git "$REF"
-  mkdir -p "$CACHE"
-  git -C "$SEMENTARA" archive --format=zip --prefix=phpstan/ -o "$CACHE/$KUNCI.zip" FETCH_HEAD
-  rm -rf "$SEMENTARA"
-fi
-
-# PHP kontainer cloud masih 8.3, sedangkan composer.json meminta 8.5.13 (K182).
-COMPOSER_ALLOW_SUPERUSER=1 composer install --no-interaction --no-progress --prefer-dist --ignore-platform-req=php
+# Proxy sesi menolak zip dist dari api.github.com (403), lalu Composer
+# jatuh ke clone git penuh (vendor/ 7,5 GB). Cache dist diisi dari commit
+# yang sama lewat git fetch dangkal, dengan nama yang dicari Composer.
+cache="$(composer config --global cache-files-dir 2>/dev/null)"
+php -r '
+foreach (["packages", "packages-dev"] as $k)
+    foreach (json_decode(file_get_contents("composer.lock"), true)[$k] as $p)
+        if (isset($p["dist"]["url"], $p["source"]["url"]))
+            echo $p["name"], " ", $p["source"]["url"], " ", $p["source"]["reference"], " ", sha1($p["dist"]["url"]), "\n";
+' | {
+  while read -r name url ref key; do
+    zip="$cache/$name/$key.zip"
+    [ -s "$zip" ] && continue
+    (
+      tmp="$(mktemp -d)" && mkdir -p "$(dirname "$zip")" && git init -q "$tmp" \
+        && git -C "$tmp" fetch -q --depth 1 "$url" "$ref" \
+        && git -C "$tmp" archive --format=zip --prefix=pkg/ -o "$zip" FETCH_HEAD
+      rm -rf "$tmp"
+    ) &
+  done
+  wait
+}
+# PHP kontainer cloud 8.3, composer.json meminta 8.5.13 (K182).
+timeout 600 composer install --no-interaction --no-progress --prefer-dist --ignore-platform-req=php -q || true
+exit 0
 ```
 
 Basis data dan sandi di atas hanya untuk uji sekali pakai di kontainer, bukan rahasia.
 
-Paket `phpstan/phpstan` (F7-31) di Packagist hanya punya dist `api.github.com/.../zipball/<ref>`, tanpa source git, dan proxy sesi menolak `api.github.com` (403). Langkah di atas mengambil commit yang sama dari `github.com` dengan git, lalu menaruhnya di cache Composer dengan nama yang dicari Composer (sha1 URL dist). Bila `composer.lock` menaikkan versi PHPStan, langkah itu otomatis mengikuti `reference` baru. Di CI GitHub langkah ini tidak perlu.
+Proxy sesi menolak zip dist dari `api.github.com` (403) untuk **semua** paket, bukan hanya `phpstan/phpstan` (F7-31). Tanpa cache, Composer jatuh ke clone git penuh dan `vendor/` membengkak sampai 7,5 GB dalam 6 menit. Skrip di atas mengambil commit yang sama dari URL source dengan `git fetch --depth 1`, lalu menaruhnya di cache Composer dengan nama yang dicari Composer (sha1 URL dist), sehingga `composer install` selesai sekitar 20 detik dengan `vendor/` 227 MB. Bila `composer.lock` berubah, langkah itu otomatis mengikuti `reference` baru. Di CI GitHub langkah ini tidak perlu.
+
+Sebelum 1 Desember 2026 lingkungan MILKLIFE keliru memakai Setup script proyek GELITA (`cd gelita || exit 0`, MariaDB), sehingga `vendor/`, `.env`, `milklife_uji`, dan `COMPOSER_ALLOW_SUPERUSER` tidak pernah disiapkan. Bila sesi lama masih berisi MariaDB, `service mysql start` gagal karena folder data dan `/etc/mysql/my.cnf` milik MariaDB; bereskan sekali dengan:
+
+```bash
+apt-get purge -y 'mariadb-*' && rm -rf /var/lib/mysql /etc/mysql/FROZEN
+apt-get install -y --reinstall mysql-server-8.0
+```
+
+lalu jalankan lagi isi Setup script di atas dari folder di atas repo.
 
 ## Uji di PHP 8.5 dan MySQL 8.4 (K182)
 
