@@ -29,3 +29,4 @@ Job CI hijau. Di VPS: `sudo mlk periksa` berjalan sampai baris "Hasil", dan seti
 ## Catatan
 
 - Pemeriksaan alamat publik dari kontainer cloud (1 Desember 2026): kedua alamat dilayani lingkungan yang benar, tetapi `http://mac2026.web.id/` menjawab 200 tanpa dialihkan ke `https://` (staging sudah 307), dan staging belum mengirim `X-Robots-Tag: noindex`. Keduanya diatur di dasbor Cloudflare dan `.env` produksi, bukan di repo.
+- `composer uji` 1 Desember 2026: 2.016 uji, satu gagal karena `IsiHalamanDepanTest::testTombolMengikutiKeadaanPendaftaran` memakai jam sungguhan dan pendaftaran data awal tutup 30 November 2026. Uji itu kini memakai tanggal tetap 11 November 2026.

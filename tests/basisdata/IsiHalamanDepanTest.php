@@ -147,6 +147,10 @@ final class IsiHalamanDepanTest extends UjiBasisData
 
     public function testTombolMengikutiKeadaanPendaftaran(): void
     {
+        // Di dalam masa pendaftaran data awal; tanpa ini uji gagal setelah
+        // pendaftaran tutup 30 November 2026.
+        Time::setTestNow('2026-11-11 10:00:00', 'Asia/Jakarta');
+
         // Pengaturan belum lengkap: keduanya nonaktif, Pendaftaran "Segera".
         $this->assertSame([
             ['kunci' => 'pendaftaran', 'label' => 'Pendaftaran', 'alamat' => null, 'utama' => true, 'keterangan' => 'Segera'],
