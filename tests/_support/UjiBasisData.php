@@ -4,14 +4,20 @@ namespace Tests\Support;
 
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
+use CodeIgniter\Test\Fabricator;
 use Throwable;
 
 /**
  * Kelas dasar uji yang memakai basis data uji (grup `tests`, MySQL).
  *
- * Sebelum setiap uji, semua migrasi digulung balik lalu dijalankan lagi untuk
- * semua namespace (sama dengan `php spark migrate --all`), jadi setiap uji
- * mulai dari tabel kosong, termasuk tabel `settings` dari `codeigniter4/settings`.
+ * Setiap uji mulai dari tabel kosong, termasuk tabel `settings` dari
+ * `codeigniter4/settings`. Migrasi semua namespace (sama dengan
+ * `php spark migrate --all`) hanya dijalankan sekali per proses; sebelum uji
+ * berikutnya tabel yang berisi dikosongkan dengan `TRUNCATE`
+ * (`kosongkanTabel()`), jauh lebih cepat daripada gulung balik dan migrasi
+ * ulang. Bila struktur basis data berubah (uji migrasi, `forge`, tabel
+ * dihapus), sidik skema (`sidikSkema()`) berbeda dan uji berikutnya kembali
+ * menggulung balik lalu menjalankan semua migrasi.
  *
  * Pemakaian:
  *
@@ -73,6 +79,113 @@ abstract class UjiBasisData extends CIUnitTestCase
      * @var list<string>|string|null
      */
     protected $namespace;
+
+    /**
+     * Sidik skema setelah migrasi penuh terakhir; null = belum ada atau
+     * skema bukan hasil migrasi semua namespace.
+     */
+    private static ?string $sidikSkemaTerakhir = null;
+
+    /**
+     * Migrasi penuh hanya bila skema belum siap atau berubah sejak migrasi
+     * terakhir; selain itu cukup kosongkan tabel (lihat dokumen kelas).
+     *
+     * @return void
+     */
+    protected function setUpMigrate()
+    {
+        if ($this->migrate === false) {
+            return;
+        }
+
+        $bisaDipakaiUlang = $this->refresh === true
+            && $this->namespace === null
+            && self::$sidikSkemaTerakhir !== null
+            && self::$sidikSkemaTerakhir === $this->sidikSkema();
+
+        if ($bisaDipakaiUlang) {
+            $this->kosongkanTabel();
+            Fabricator::resetCounts();
+
+            return;
+        }
+
+        if ($this->refresh === true) {
+            $this->regressDatabase();
+            Fabricator::resetCounts();
+        }
+
+        $this->migrateDatabase();
+        self::$sidikSkemaTerakhir = $this->namespace === null ? $this->sidikSkema() : null;
+    }
+
+    /**
+     * Sidik struktur basis data uji: kolom, indeks, dan isi tabel `migrations`.
+     */
+    private function sidikSkema(): string
+    {
+        $baris = $this->db->query(
+            'SELECT'
+            . " (SELECT CONCAT(COUNT(*), ':', COALESCE(SUM(CRC32(CONCAT_WS('|', TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, EXTRA, ORDINAL_POSITION))), 0))"
+            . '  FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()) AS kolom,'
+            . " (SELECT CONCAT(COUNT(*), ':', COALESCE(SUM(CRC32(CONCAT_WS('|', TABLE_NAME, INDEX_NAME, COLUMN_NAME, SEQ_IN_INDEX, NON_UNIQUE))), 0))"
+            . '  FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE()) AS indeks',
+        )->getRowArray();
+
+        try {
+            $migrasi = $this->db->query("SELECT CONCAT(COUNT(*), ':', COALESCE(SUM(CRC32(CONCAT_WS('|', version, class, `group`, namespace, batch))), 0)) AS m FROM migrations")->getRowArray();
+        } catch (Throwable) {
+            $migrasi = ['m' => 'tanpa'];
+        }
+
+        return $baris['kolom'] . '/' . $baris['indeks'] . '/' . $migrasi['m'];
+    }
+
+    /**
+     * Kosongkan tabel yang berisi atau yang nomor otomatisnya sudah maju,
+     * sehingga id kembali mulai dari 1 seperti setelah migrasi baru.
+     */
+    private function kosongkanTabel(): void
+    {
+        $this->db->query('SET SESSION information_schema_stats_expiry = 0');
+        $tabel = $this->db->query(
+            "SELECT TABLE_NAME AS nama, AUTO_INCREMENT AS otomatis FROM information_schema.TABLES"
+            . " WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> 'migrations'",
+        )->getResultArray();
+
+        if ($tabel === []) {
+            return;
+        }
+
+        $periksa = [];
+
+        foreach ($tabel as $t) {
+            $periksa[] = 'EXISTS(SELECT 1 FROM `' . $t['nama'] . '`) AS `' . $t['nama'] . '`';
+        }
+        $berisi = $this->db->query('SELECT ' . implode(', ', $periksa))->getRowArray();
+
+        $kosongkan = [];
+
+        foreach ($tabel as $t) {
+            if ((int) ($berisi[$t['nama']] ?? 0) === 1 || ($t['otomatis'] !== null && (int) $t['otomatis'] > 1)) {
+                $kosongkan[] = $t['nama'];
+            }
+        }
+
+        if ($kosongkan === []) {
+            return;
+        }
+
+        $this->db->query('SET FOREIGN_KEY_CHECKS = 0');
+
+        try {
+            foreach ($kosongkan as $nama) {
+                $this->db->query('TRUNCATE TABLE `' . $nama . '`');
+            }
+        } finally {
+            $this->db->query('SET FOREIGN_KEY_CHECKS = 1');
+        }
+    }
 
     /**
      * Seragamkan baris `information_schema.COLUMNS` MySQL 8 dan MariaDB,

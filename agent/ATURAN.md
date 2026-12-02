@@ -6,7 +6,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 
 - Satu-satunya penulis commit Arumi Studios, tanpa atribusi alat AI di commit, PR, kode, dan dokumen (K13). Cabang utama `main` (K14).
 - Repo privat, lisensi hak milik di `LICENSE` (K29, K138). Data siswa, foto unggahan, cadangan, `.env`, dan rahasia tetap tidak masuk git.
-- CI GitHub menjalankan `composer uji` di setiap PR dan push ke `main`; uji lokal tetap sebelum PR (K46).
+- CI GitHub menjalankan semua uji di setiap PR dan push ke `main` (K46), paralel lewat `composer uji:cepat` dengan migrasi sekali per proses dan MySQL uji yang tidak menunggu disk (K213). Sebelum PR, agen cukup menjalankan uji yang terdampak (K213).
 - Sesi cloud disiapkan Setup script; agen tidak memasang ulang (K62). Isi skrip: `agent/SETUP-CLOUD.md`.
 - Koordinator membuat sub-sesi sendiri, paling banyak 3 sekaligus (K38, K65), di Tahap 9 paling banyak 5 (K145), dan menggabung PR (*squash*) setelah CI hijau; sub-sesi tidak menggabung PR sendiri (K126).
 - Dokumen boleh diubah langsung sesuai kondisi terbaru, PDF dibuat ulang (K100, K101).

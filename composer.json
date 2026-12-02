@@ -15,6 +15,7 @@
         "phpoffice/phpspreadsheet": "^5.11"
     },
     "require-dev": {
+        "brianium/paratest": "^7.4",
         "fakerphp/faker": "^1.9",
         "mikey179/vfsstream": "^1.6",
         "phpstan/phpstan": "^2.3",
@@ -42,10 +43,15 @@
     },
     "scripts": {
         "analisis": "phpstan analyse --no-progress --memory-limit=1G",
-        "uji": "phpunit"
+        "uji": "phpunit",
+        "uji:cepat": [
+            "@php alat/siapkan-db-uji.php",
+            "paratest --runner=WrapperRunner"
+        ]
     },
     "scripts-descriptions": {
         "analisis": "Analisis statis (PHPStan, phpstan.neon)",
-        "uji": "Menjalankan semua uji (PHPUnit)"
+        "uji": "Menjalankan semua uji (PHPUnit)",
+        "uji:cepat": "Menjalankan semua uji paralel, satu proses per inti CPU, satu basis data uji per proses (paratest, K213)"
     }
 }

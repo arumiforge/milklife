@@ -203,6 +203,14 @@ class Database extends Config
         // we don't overwrite live data on accident.
         if (ENVIRONMENT === 'testing') {
             $this->defaultGroup = 'tests';
+
+            // Uji paralel (paratest, `composer uji:cepat`): tiap proses memakai
+            // basis data uji sendiri, misalnya milklife_uji_3 (K213).
+            $token = getenv('TEST_TOKEN');
+
+            if (is_string($token) && preg_match('/^\d+$/', $token) === 1) {
+                $this->tests['database'] .= '_' . $token;
+            }
         }
     }
 }
