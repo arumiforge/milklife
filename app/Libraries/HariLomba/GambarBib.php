@@ -6,56 +6,155 @@ use Mpdf\Mpdf;
 use RuntimeException;
 
 /**
- * Gambar JPG satu nomor atlet (BIB) (K137): 2480 × 1754 piksel (210 × 148,5 mm
- * pada 300 dpi), tata letak sama dengan PDF `admin/hari_lomba/bib_pdf`:
- * kepala (logo, nama acara, seri dan tahun, kotak kelompok umur), nomor atlet
- * besar, nama atlet berhuruf besar, dan nama sekolah, di atas latar dari
- * `TampilanBib`. Tulisan yang terlalu panjang dikecilkan supaya muat.
+ * Gambar JPG satu nomor atlet (BIB) (K137, K198, K205, K206): 2480 × 1754
+ * piksel (210 × 148,5 mm pada 300 dpi), di atas latar unggahan dari
+ * `TampilanBib`. Tata letaknya mengikuti latar panitia
+ * (`data/bib/latar-bib-panitia-seri-2.jpg`): bidang biru tua di atas dan
+ * kotak putih bening di tengah (`KOTAK`).
  *
- * Huruf DejaVu Sans dari paket mPDF, jadi tidak ada berkas huruf tambahan.
+ * - Bidang atas: logo MilkLife Athletics Challenge di sudut kiri atas dan
+ *   kanan atas, kelompok umur (nama dari pengaturan) besar berwarna putih di
+ *   tengah di antara keduanya.
+ * - Kotak: nomor atlet sebesar mungkin berwarna biru tua, lalu nama atlet
+ *   dan sekolah (keduanya huruf besar) di dekat tepi bawah kotak sebagai hiasan: kecil,
+ *   berukuran sama, putih bergaris tepi hitam tipis. Sekolah dua baris hanya
+ *   bila perlu.
+ * - Warna tulisan tetap. Tanpa kepala lain (nama acara atau seri).
+ * - Latar unggahan dipakai apa adanya, tanpa pita atau kotak tambahan. Tanpa
+ *   latar, BIB polos: hitam di atas tepi atas kotak, putih di bawahnya.
  *
- *     $gambar = new GambarBib(TampilanBib::dariPengaturan(), 'MILKLIFE …', 'Seri 2 Tahun 2026', $logoPng);
- *     $jpg    = $gambar->jpg(['nomor_dada' => '2001', 'nama' => 'Siti', 'sekolah' => 'SD …', 'kelompok_umur' => 'KU 10']);
+ * Tata letak dalam milimeter (`tataLetak()`) dipakai juga oleh PDF
+ * (`CetakBib`), jadi gambar dan PDF selalu sama. Tulisan yang terlalu lebar
+ * dikecilkan supaya muat dan tidak pernah keluar dari bidangnya.
+ *
+ * Huruf tanpa kait (sans-serif, K205): Barlow Condensed 800 (huruf tampilan
+ * web, OFL, K155) dari `public/aset/vendor/barlow-condensed/`, dibuat
+ * `npm run vendor`; bila berkasnya tidak ada, DejaVu Sans Bold dari paket mPDF.
+ *
+ *     $gambar = new GambarBib(TampilanBib::dariPengaturan(), TampilanBib::logoPng());
+ *     $jpg    = $gambar->jpg(['nomor_dada' => '2001', 'kelompok_umur' => 'KU 10', 'nama' => 'Nama Atlet', 'sekolah' => 'SD Contoh']);
  */
 final class GambarBib
 {
+    /**
+     * Ukuran satu BIB dalam milimeter.
+     */
+    public const LEBAR_MM = 210;
+
+    public const TINGGI_MM = 148.5;
+
+    /**
+     * Kotak putih bening di tengah latar panitia: kiri, atas, kanan, bawah
+     * (mm), diukur dari latar panitia terbaru (2 Desember 2026). Bidang di
+     * atas kotak (0 sampai `KOTAK[1]`) adalah bidang kelompok umur.
+     */
+    public const KOTAK = [10.3, 37.8, 199.7, 141.2];
+
+    /**
+     * Logo di sudut kiri atas dan kanan atas: tinggi, lebar paling besar, dan
+     * jarak dari tepi kiri/kanan kertas (mm). Logo berada di tengah tegak
+     * bidang kelompok umur.
+     */
+    private const LOGO_TINGGI = 30.0;
+
+    private const LOGO_LEBAR_MAKS = 40.0;
+
+    private const LOGO_TEPI = 8.0;
+
+    /**
+     * Kelompok umur: tinggi huruf besar paling tinggi dan jarak paling dekat
+     * ke logo (mm); titik tengah tegaknya di tengah bidang kelompok umur.
+     */
+    private const KU_TINGGI = 26.0;
+
+    private const KU_JARAK = 5.0;
+
+    /**
+     * Isi kotak (mm): jarak kiri-kanan dari tepi kotak, jarak atas nomor dari
+     * tepi atas kotak, jarak bawah nomor bila tanpa nama dan sekolah, dan
+     * tinggi huruf besar nomor paling tinggi.
+     */
+    private const ISI_TEPI = 7.0;
+
+    private const ISI_ATAS = 5.0;
+
+    private const ISI_BAWAH = 6.0;
+
+    private const NOMOR_TINGGI = 78.0;
+
+    /**
+     * Nama dan sekolah di dekat tepi bawah kotak (mm): tinggi huruf besar,
+     * jarak garis dasar baris terakhir dari tepi bawah kotak (cukup untuk
+     * kaki huruf g, j, p, y dan garis tepinya), jarak antarbaris (kali tinggi
+     * huruf besar), jarak nomor ke nama, dan baris sekolah paling banyak.
+     */
+    private const HIASAN_TINGGI = 4.2;
+
+    private const HIASAN_BAWAH = 2.6;
+
+    private const HIASAN_BARIS = 1.6;
+
+    private const NOMOR_JARAK = 4.0;
+
+    private const SEKOLAH_BARIS_MAKS = 2;
+
+    public const WARNA_KU = '#FFFFFF';
+
+    public const WARNA_NOMOR = '#021F7B';
+
+    /**
+     * Nama dan sekolah: putih dengan garis tepi hitam setebal `GARIS_MM` di
+     * luar huruf.
+     */
+    public const WARNA_HIASAN = '#FFFFFF';
+
+    public const WARNA_GARIS = '#000000';
+
+    public const GARIS_MM = 0.25;
+
+    /**
+     * Tanpa latar: BIB polos, hitam di atas (bidang kelompok umur) dan putih
+     * di bawah, berbatas di tepi atas kotak (`KOTAK[1]`).
+     */
+    public const WARNA_ATAS_POLOS = '#000000';
+
+    public const WARNA_BAWAH_POLOS = '#FFFFFF';
+
     /**
      * Piksel per milimeter pada 300 dpi.
      */
     private const MM = 300 / 25.4;
 
-    /**
-     * Ukuran huruf GD (titik pada 96 dpi) per titik cetak pada 300 dpi.
-     */
-    private const PT = 300 / 96;
-
     private const MUTU = 90;
 
     /**
-     * Gambar dasar yang sama untuk semua BIB: latar, logo, nama acara, garis kepala.
+     * Perbandingan tinggi huruf besar dengan ukuran huruf, per berkas huruf.
+     *
+     * @var array<string, float>
+     */
+    private static array $tinggiHurufBesar = [];
+
+    /**
+     * Gambar dasar yang sama untuk semua BIB: latar, kotak, dan logo.
      */
     private \GdImage $dasar;
 
     private string $huruf;
 
-    private string $hurufTebal;
+    /**
+     * Ukuran logo dalam milimeter: [lebar, tinggi]; `null` bila tanpa logo.
+     *
+     * @var array{0: float, 1: float}|null
+     */
+    private ?array $ukuranLogo = null;
 
     public function __construct(
-        private readonly TampilanBib $tampilan,
-        string $namaAcara,
-        string $seriTahun,
+        TampilanBib $tampilan,
         ?string $logoPng,
         ?string $latarJpg = null,
     ) {
-        $folder           = dirname((string) (new \ReflectionClass(Mpdf::class))->getFileName(), 2) . '/ttfonts/';
-        $this->huruf      = $folder . 'DejaVuSans.ttf';
-        $this->hurufTebal = $folder . 'DejaVuSans-Bold.ttf';
-
-        if (! is_file($this->hurufTebal)) {
-            throw new RuntimeException('Huruf DejaVu Sans tidak ditemukan di paket mPDF. Jalankan composer install di server, lalu coba lagi.');
-        }
-
-        $this->dasar = $this->buatDasar($namaAcara, $seriTahun, $logoPng, $latarJpg ?? $tampilan->latarJpg());
+        $this->huruf = self::huruf();
+        $this->dasar = $this->buatDasar($logoPng, $latarJpg ?? $tampilan->latarJpg());
     }
 
     public function __destruct()
@@ -64,26 +163,146 @@ final class GambarBib
     }
 
     /**
-     * @param array{nomor_dada: string, nama: string, sekolah: string, kelompok_umur: string} $atlet
+     * Berkas huruf untuk semua tulisan BIB, di JPG dan PDF: Barlow Condensed
+     * 800, atau DejaVu Sans Bold. Keduanya huruf tanpa kait (sans-serif,
+     * K205); tidak pernah jatuh ke huruf lain.
+     *
+     * `$barlow`: jalur Barlow Condensed lain, hanya untuk uji.
+     *
+     * @throws RuntimeException Bila keduanya tidak ada.
+     */
+    public static function huruf(?string $barlow = null): string
+    {
+        $barlow ??= FCPATH . 'aset/vendor/barlow-condensed/barlow-condensed-latin-800-normal.ttf';
+
+        if (is_file($barlow)) {
+            return $barlow;
+        }
+
+        $dejavu = dirname((string) (new \ReflectionClass(Mpdf::class))->getFileName(), 2) . '/ttfonts/DejaVuSans-Bold.ttf';
+
+        if (! is_file($dejavu)) {
+            throw new RuntimeException('Huruf DejaVu Sans tidak ditemukan di paket mPDF. Jalankan composer install di server, lalu coba lagi.');
+        }
+
+        return $dejavu;
+    }
+
+    /**
+     * Tata letak satu BIB dalam milimeter, untuk JPG dan PDF.
+     *
+     * - `ku`, `nomor`, `nama`: satu baris: teks, ukuran huruf (pt), titik
+     *   tengah mendatar `x`, dan garis dasar `dasar`. Teks kosong = tidak dicetak.
+     * - `sekolah`: satu atau dua baris, seukuran nama.
+     * - `tulisan`: semua baris yang dicetak beserta warnanya; `garis` true =
+     *   diberi garis tepi hitam (`GARIS_MM`).
+     * - `logo`: dua kotak [x, y, lebar, tinggi] (sudut kiri atas, sudut kanan
+     *   atas), kosong bila tanpa logo.
+     *
+     * @param array{nomor_dada: string, kelompok_umur: string, nama?: string, sekolah?: string} $atlet
+     * @param array{0: float, 1: float}|null                                                  $ukuranLogo [lebar, tinggi] mm
+     *
+     * @return array{ku: array{teks: string, pt: float, x: float, dasar: float}, nomor: array{teks: string, pt: float, x: float, dasar: float}, nama: array{teks: string, pt: float, x: float, dasar: float}, sekolah: list<array{teks: string, pt: float, x: float, dasar: float}>, tulisan: list<array{teks: string, pt: float, x: float, dasar: float, warna: string, garis: bool}>, logo: list<array{0: float, 1: float, 2: float, 3: float}>}
+     */
+    public static function tataLetak(array $atlet, ?array $ukuranLogo, string $huruf): array
+    {
+        $tengahX = self::LEBAR_MM / 2;
+        $logo    = [];
+        $tepiKu  = self::LOGO_TEPI;
+
+        if ($ukuranLogo !== null) {
+            [$lebar, $tinggi] = $ukuranLogo;
+            $logo[] = [self::LOGO_TEPI, (self::KOTAK[1] - $tinggi) / 2, $lebar, $tinggi];
+            $logo[] = [self::LEBAR_MM - self::LOGO_TEPI - $lebar, (self::KOTAK[1] - $tinggi) / 2, $lebar, $tinggi];
+            $tepiKu = self::LOGO_TEPI + $lebar + self::KU_JARAK;
+        }
+
+        $ku = self::baris(trim($atlet['kelompok_umur']), $huruf, self::KU_TINGGI, self::LEBAR_MM - 2 * $tepiKu, $tengahX, self::KOTAK[1] / 2);
+
+        // Nama dan sekolah seukuran: ukuran terkecil yang membuat keduanya muat.
+        $lebarIsi = self::KOTAK[2] - self::KOTAK[0] - 2 * self::ISI_TEPI;
+        $teksNama = mb_strtoupper(trim($atlet['nama'] ?? ''));
+        $nama     = self::baris($teksNama, $huruf, self::HIASAN_TINGGI, $lebarIsi, $tengahX, 0);
+        $sekolah  = self::bungkus(mb_strtoupper(trim($atlet['sekolah'] ?? '')), $huruf, self::HIASAN_TINGGI, $lebarIsi);
+        $ptHiasan = min($teksNama === '' ? INF : $nama['pt'], $sekolah['baris'] === [] ? INF : $sekolah['pt']);
+        $hiasan   = [...($teksNama === '' ? [] : [$teksNama]), ...$sekolah['baris']];
+
+        // Nama dan sekolah dari bawah ke atas, baris terakhir dekat tepi bawah kotak.
+        $baris = [];
+        $bawah = self::KOTAK[3] - self::ISI_BAWAH;
+
+        if ($hiasan !== []) {
+            $tinggiH = self::tinggiHuruf($huruf, $ptHiasan);
+            $dasar   = self::KOTAK[3] - self::HIASAN_BAWAH - (count($hiasan) - 1) * $tinggiH * self::HIASAN_BARIS;
+            $bawah   = $dasar - $tinggiH - self::NOMOR_JARAK;
+
+            foreach ($hiasan as $i => $teks) {
+                $baris[] = ['teks' => $teks, 'pt' => round($ptHiasan, 2), 'x' => $tengahX, 'dasar' => round($dasar + $i * $tinggiH * self::HIASAN_BARIS, 2)];
+            }
+        }
+
+        // Nomor mengisi ruang di atas nama, paling tinggi NOMOR_TINGGI, di tengah ruangnya.
+        $atas  = self::KOTAK[1] + self::ISI_ATAS;
+        $nomor = self::baris(trim($atlet['nomor_dada']), $huruf, min(self::NOMOR_TINGGI, $bawah - $atas), $lebarIsi, $tengahX, ($atas + $bawah) / 2);
+
+        if ($teksNama !== '') {
+            $nama = array_shift($baris);
+        }
+
+        $tulisan = [
+            [...$ku, 'warna' => self::WARNA_KU, 'garis' => false],
+            [...$nomor, 'warna' => self::WARNA_NOMOR, 'garis' => false],
+            [...$nama, 'warna' => self::WARNA_HIASAN, 'garis' => true],
+        ];
+
+        foreach ($baris as $b) {
+            $tulisan[] = [...$b, 'warna' => self::WARNA_HIASAN, 'garis' => true];
+        }
+
+        return [
+            'ku'      => $ku,
+            'nomor'   => $nomor,
+            'nama'    => $nama,
+            'sekolah' => $baris,
+            'tulisan' => array_values(array_filter($tulisan, static fn (array $t): bool => $t['teks'] !== '')),
+            'logo'    => $logo,
+        ];
+    }
+
+    /**
+     * Ukuran logo [lebar, tinggi] mm dari ukuran gambarnya dalam piksel:
+     * setinggi `LOGO_TINGGI`, kecuali logo lebar yang dibatasi `LOGO_LEBAR_MAKS`.
+     *
+     * @return array{0: float, 1: float}
+     */
+    public static function ukuranLogo(int $lebarPx, int $tinggiPx): array
+    {
+        $lebar = self::LOGO_TINGGI * $lebarPx / max(1, $tinggiPx);
+
+        if ($lebar > self::LOGO_LEBAR_MAKS) {
+            return [self::LOGO_LEBAR_MAKS, self::LOGO_LEBAR_MAKS * $tinggiPx / max(1, $lebarPx)];
+        }
+
+        return [$lebar, self::LOGO_TINGGI];
+    }
+
+    /**
+     * @param array{nomor_dada: string, kelompok_umur: string, nama?: string, sekolah?: string} $atlet
      */
     public function jpg(array $atlet, int $mutu = self::MUTU): string
     {
         $gambar = imagecreatetruecolor(TampilanBib::LEBAR, TampilanBib::TINGGI);
         imagecopy($gambar, $this->dasar, 0, 0, 0, 0, TampilanBib::LEBAR, TampilanBib::TINGGI);
-        $warna = $this->tampilan->warna;
+        imagealphablending($gambar, true);
 
-        if ($this->tampilan->kepala) {
-            // Kotak kelompok umur di kanan kepala, 40 × 17 mm.
-            $x1 = self::px(160);
-            $x2 = self::px(200);
-            imagefilledrectangle($gambar, $x1, self::px(10), $x2, self::px(27), self::warna($gambar, '#021F7B'));
-            $this->tulis($gambar, $atlet['kelompok_umur'], true, 20, '#FFFFFF', $x1, $x2, self::px(10), self::px(27));
+        $letak = self::tataLetak($atlet, $this->ukuranLogo, $this->huruf);
+
+        foreach ($letak['tulisan'] as $baris) {
+            $this->tulis($gambar, $baris);
         }
 
-        $this->tulis($gambar, $atlet['nomor_dada'], true, 180, $warna['nomor'], self::px(10), self::px(200), self::px(37), self::px(101));
-        $this->tulis($gambar, mb_strtoupper($atlet['nama']), true, 24, $warna['nama'], self::px(10), self::px(200), self::px(105), self::px(116));
-        $this->tulis($gambar, $atlet['sekolah'], false, 15, $warna['sekolah'], self::px(10), self::px(200), self::px(117), self::px(125));
-
+        // Tandai 300 dpi supaya aplikasi cetak memakai ukuran 210 × 148,5 mm.
+        imageresolution($gambar, 300, 300);
         ob_start();
         imagejpeg($gambar, null, $mutu);
         imagedestroy($gambar);
@@ -91,81 +310,172 @@ final class GambarBib
         return (string) ob_get_clean();
     }
 
-    private function buatDasar(string $namaAcara, string $seriTahun, ?string $logoPng, ?string $latarJpg): \GdImage
+    private function buatDasar(?string $logoPng, ?string $latarJpg): \GdImage
     {
         $dasar = imagecreatetruecolor(TampilanBib::LEBAR, TampilanBib::TINGGI);
-        imagefill($dasar, 0, 0, self::warna($dasar, '#FFFFFF'));
         $latar = $latarJpg === null ? false : @imagecreatefromstring($latarJpg);
 
         if ($latar !== false) {
             imagecopyresampled($dasar, $latar, 0, 0, 0, 0, TampilanBib::LEBAR, TampilanBib::TINGGI, imagesx($latar), imagesy($latar));
             imagedestroy($latar);
+        } else {
+            // BIB polos: hitam di atas, putih di bawah, berbatas di tepi atas kotak.
+            imagefill($dasar, 0, 0, self::warna($dasar, self::WARNA_BAWAH_POLOS));
+            imagefilledrectangle($dasar, 0, 0, TampilanBib::LEBAR - 1, self::px(self::KOTAK[1]) - 1, self::warna($dasar, self::WARNA_ATAS_POLOS));
         }
 
-        if (! $this->tampilan->kepala) {
-            return $dasar;
-        }
+        imagealphablending($dasar, true);
 
-        $warna  = $this->tampilan->warna;
-        $kiri   = self::px(10);
-        $logo   = $logoPng === null ? false : @imagecreatefromstring($logoPng);
+        $logo = $logoPng === null ? false : @imagecreatefromstring($logoPng);
 
         if ($logo !== false) {
-            // Logo setinggi 15 mm, lebar menurut perbandingannya (paling lebar 16 mm).
-            $tinggi = self::px(15);
-            $lebar  = min(self::px(16), (int) round(imagesx($logo) * $tinggi / max(1, imagesy($logo))));
-            imagealphablending($dasar, true);
-            imagecopyresampled($dasar, $logo, $kiri, self::px(10), 0, 0, $lebar, $tinggi, imagesx($logo), imagesy($logo));
+            $this->ukuranLogo = self::ukuranLogo(imagesx($logo), imagesy($logo));
+            $letak            = self::tataLetak(['nomor_dada' => '', 'kelompok_umur' => ''], $this->ukuranLogo, $this->huruf);
+
+            foreach ($letak['logo'] as [$x, $y, $l, $t]) {
+                imagecopyresampled($dasar, $logo, self::px($x), self::px($y), 0, 0, self::px($l), self::px($t), imagesx($logo), imagesy($logo));
+            }
+
             imagedestroy($logo);
-            $kiri = self::px(28);
         }
-
-        $kanan = self::px(158);
-
-        if ($seriTahun === '') {
-            $this->tulis($dasar, $namaAcara, true, 13, $warna['acara'], $kiri, $kanan, self::px(10), self::px(25), false);
-        } else {
-            $this->tulis($dasar, $namaAcara, true, 13, $warna['acara'], $kiri, $kanan, self::px(11), self::px(18), false);
-            $this->tulis($dasar, $seriTahun, false, 10, $warna['seri'], $kiri, $kanan, self::px(18), self::px(24), false);
-        }
-
-        imagefilledrectangle($dasar, self::px(10), self::px(27), self::px(200), self::px(27.6), self::warna($dasar, $warna['garis']));
 
         return $dasar;
     }
 
     /**
-     * Tulis satu baris di tengah pita `$atas`–`$bawah`, rata tengah antara
-     * `$kiri`–`$kanan` (atau rata kiri). Ukuran `$pt` titik cetak; dikecilkan
-     * sampai muat, paling kecil 40%.
+     * Tulis satu baris rata tengah dengan garis dasar dari `tataLetak()`.
+     * Garis tepi: tulisan hitam digeser melingkar sejauh `GARIS_MM` di
+     * bawah tulisan berwarna.
+     *
+     * @param array{teks: string, pt: float, x: float, dasar: float, warna: string, garis: bool} $baris
      */
-    private function tulis(\GdImage $gambar, string $teks, bool $tebal, float $pt, string $warna, int $kiri, int $kanan, int $atas, int $bawah, bool $tengah = true): void
+    private function tulis(\GdImage $gambar, array $baris): void
     {
-        $teks = trim($teks);
+        // Ukuran huruf GD dalam titik pada 96 dpi; gambar ini 300 dpi.
+        $ukuran = $baris['pt'] * 300 / 96;
+        $kotak  = imagettfbbox($ukuran, 0, $this->huruf, $baris['teks']);
+        $lebar  = $kotak === false ? 0 : $kotak[2] - $kotak[0];
+        $x      = (int) round(self::px($baris['x']) - $lebar / 2) - ($kotak === false ? 0 : $kotak[0]);
+        $y      = self::px($baris['dasar']);
+
+        if ($baris['garis']) {
+            $hitam = self::warna($gambar, self::WARNA_GARIS);
+            $jari  = self::GARIS_MM * self::MM;
+
+            for ($sudut = 0; $sudut < 360; $sudut += 15) {
+                $dx = (int) round($jari * cos(deg2rad($sudut)));
+                $dy = (int) round($jari * sin(deg2rad($sudut)));
+                imagettftext($gambar, $ukuran, 0, $x + $dx, $y + $dy, $hitam, $this->huruf, $baris['teks']);
+            }
+        }
+
+        imagettftext($gambar, $ukuran, 0, $x, $y, self::warna($gambar, $baris['warna']), $this->huruf, $baris['teks']);
+    }
+
+    /**
+     * Satu baris teks: ukuran huruf (pt) supaya tinggi huruf besarnya
+     * `$tinggi` mm, dikecilkan bila lebih lebar dari `$lebarMaks` mm; garis
+     * dasar supaya tengah huruf besar di `$tengahY`.
+     *
+     * @return array{teks: string, pt: float, x: float, dasar: float}
+     */
+    private static function baris(string $teks, string $huruf, float $tinggi, float $lebarMaks, float $tengahX, float $tengahY): array
+    {
+        $rasio = self::tinggiHurufBesar($huruf);
+        $pt    = $tinggi / ($rasio * 25.4 / 72);
+
+        if ($teks !== '') {
+            $lebar = self::lebarTeks($teks, $huruf, $pt);
+
+            if ($lebar > $lebarMaks) {
+                $pt *= $lebarMaks / $lebar;
+            }
+        }
+
+        return ['teks' => $teks, 'pt' => round($pt, 2), 'x' => $tengahX, 'dasar' => round($tengahY + $rasio * $pt * 25.4 / 72 / 2, 2)];
+    }
+
+    /**
+     * Teks sekolah: satu baris bila muat; bila tidak, dibungkus per kata
+     * menjadi dua baris; bila dua baris belum cukup, huruf dikecilkan sedikit
+     * demi sedikit sampai muat.
+     *
+     * @return array{baris: list<string>, pt: float}
+     */
+    private static function bungkus(string $teks, string $huruf, float $tinggi, float $lebarMaks): array
+    {
+        $pt    = $tinggi / (self::tinggiHurufBesar($huruf) * 25.4 / 72);
+        $baris = [];
 
         if ($teks === '') {
-            return;
+            return ['baris' => [], 'pt' => $pt];
         }
 
-        $huruf  = $tebal ? $this->hurufTebal : $this->huruf;
-        $ukuran = $pt * self::PT;
-        $lebarMaks = $kanan - $kiri;
-        $kotak  = imagettfbbox($ukuran, 0, $huruf, $teks);
-        $lebar  = $kotak === false ? 0 : $kotak[2] - $kotak[0];
+        $kata = preg_split('/\s+/u', $teks) ?: [$teks];
 
-        if ($lebar > $lebarMaks) {
-            $ukuran = max($ukuran * 0.4, $ukuran * $lebarMaks / $lebar);
-            $kotak  = imagettfbbox($ukuran, 0, $huruf, $teks);
-            $lebar  = $kotak === false ? 0 : $kotak[2] - $kotak[0];
+        for ($coba = 0; $coba < 100; $coba++) {
+            $baris = [];
+            $kini  = '';
+
+            foreach ($kata as $k) {
+                $calon = $kini === '' ? $k : $kini . ' ' . $k;
+
+                if ($kini !== '' && self::lebarTeks($calon, $huruf, $pt) > $lebarMaks) {
+                    $baris[] = $kini;
+                    $kini    = $k;
+                } else {
+                    $kini = $calon;
+                }
+            }
+
+            $baris[] = $kini;
+            $muat    = count($baris) <= self::SEKOLAH_BARIS_MAKS;
+
+            foreach ($baris as $b) {
+                $muat = $muat && self::lebarTeks($b, $huruf, $pt) <= $lebarMaks;
+            }
+
+            if ($muat) {
+                break;
+            }
+
+            $pt *= 0.96;
         }
 
-        // Tinggi baris dari huruf acuan supaya garis dasar tulisan tetap sama.
-        $acuan  = imagettfbbox($ukuran, 0, $huruf, 'H');
-        $tinggi = $acuan === false ? 0 : $acuan[1] - $acuan[7];
-        $dasarY = (int) round($atas + ($bawah - $atas + $tinggi) / 2);
-        $x      = $tengah ? (int) round($kiri + ($lebarMaks - $lebar) / 2) : $kiri;
+        return ['baris' => $baris, 'pt' => $pt];
+    }
 
-        imagettftext($gambar, $ukuran, 0, $x - ($kotak === false ? 0 : $kotak[0]), $dasarY, self::warna($gambar, $warna), $huruf, $teks);
+    /**
+     * Lebar tulisan (mm) pada ukuran `$pt`.
+     */
+    private static function lebarTeks(string $teks, string $huruf, float $pt): float
+    {
+        // GD: ukuran 100 pada 96 dpi = 100 pt; piksel 96 dpi ke mm.
+        $kotak = imagettfbbox(100, 0, $huruf, $teks);
+
+        return $kotak === false ? 0.0 : ($kotak[2] - $kotak[0]) * 25.4 / 96 * $pt / 100;
+    }
+
+    /**
+     * Tinggi huruf besar (mm) pada ukuran `$pt`.
+     */
+    private static function tinggiHuruf(string $huruf, float $pt): float
+    {
+        return self::tinggiHurufBesar($huruf) * $pt * 25.4 / 72;
+    }
+
+    /**
+     * Tinggi huruf "H" dibagi ukuran huruf (sekitar 0,7).
+     */
+    private static function tinggiHurufBesar(string $huruf): float
+    {
+        if (! isset(self::$tinggiHurufBesar[$huruf])) {
+            $kotak = imagettfbbox(100, 0, $huruf, 'H');
+            // 100 pt pada 96 dpi = 133,3 piksel per em.
+            self::$tinggiHurufBesar[$huruf] = $kotak === false ? 0.7 : ($kotak[1] - $kotak[7]) / (100 * 96 / 72);
+        }
+
+        return self::$tinggiHurufBesar[$huruf];
     }
 
     private static function px(float $mm): int

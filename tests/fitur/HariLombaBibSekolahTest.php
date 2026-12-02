@@ -1,6 +1,7 @@
 <?php
 
 use App\Libraries\HariLomba\CetakBib;
+use App\Libraries\HariLomba\GambarBib;
 use App\Libraries\HariLomba\TampilanBib;
 use App\Libraries\HariLomba\UnduhanZipAlir;
 use App\Libraries\HariLomba\ZipAlir;
@@ -13,7 +14,8 @@ use Tests\Support\UjiBasisData;
 use Tests\Support\UnggahanSementara;
 
 /**
- * Cetak BIB per sekolah, gambar JPG, latar penuh, dan ZIP semua sekolah (K137).
+ * Cetak BIB per sekolah, gambar JPG, latar unggahan atau BIB polos, dan ZIP
+ * semua sekolah (K137, K198, K205, K206).
  *
  * @internal
  */
@@ -44,7 +46,7 @@ final class HariLombaBibSekolahTest extends UjiBasisData
         }
 
         $this->assertBelumMasukDialihkan(self::ALAMAT . '/tampilan', 'post');
-        $this->assertTokenCsrfWajib(self::ALAMAT . '/tampilan', ['warna_teks' => 'gelap']);
+        $this->assertTokenCsrfWajib(self::ALAMAT . '/tampilan', ['hapus_latar' => '1']);
     }
 
     public function testSekolahPerNpsnDanTanpaNpsnHanyaLunas(): void
@@ -88,6 +90,10 @@ final class HariLombaBibSekolahTest extends UjiBasisData
 
         $jpg = reset($isi);
         $this->assertSame([TampilanBib::LEBAR, TampilanBib::TINGGI, IMAGETYPE_JPEG], array_slice(getimagesizefromstring($jpg) ?: [], 0, 3));
+        // Kepala JFIF: satuan 1 (dpi), kerapatan 300 × 300.
+        $jfif = strpos($jpg, "JFIF\0");
+        $this->assertNotFalse($jfif);
+        $this->assertSame(['satuan' => 1, 'x' => 300, 'y' => 300], unpack('Csatuan/nx/ny', $jpg, $jfif + 7));
 
         $this->expectException(PageNotFoundException::class);
         $this->bukaSebagaiAdmin(self::ALAMAT . '/sekolah/99999914/zip');
@@ -127,149 +133,220 @@ final class HariLombaBibSekolahTest extends UjiBasisData
         $this->siapkanTigaSekolah();
         $this->siapkanBerkas('latar', 'latar.png', self::gambarPng(400, 200));
 
-        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['warna_teks' => 'terang']);
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', []);
         $this->assertBerhasilDialihkan($hasil, self::ALAMAT);
 
         $latar = (string) setting('Bib.latar');
         $this->assertMatchesRegularExpression('#^unggahan/bib/[a-f0-9]{32}\.jpg$#', $latar);
         $this->assertSame([TampilanBib::LEBAR, TampilanBib::TINGGI], array_slice(getimagesize($this->jalurUnggahan($latar)) ?: [], 0, 2));
-        $this->assertFalse(setting('Bib.tampilkan_kepala'));
-        $this->assertSame('terang', setting('Bib.warna_teks'));
 
         $tampilan = TampilanBib::dariPengaturan();
-        $this->assertFalse($tampilan->kepala);
-        $this->assertSame('#FFFFFF', $tampilan->warna['nomor']);
+        $this->assertTrue($tampilan->unggahan());
         $this->assertNotNull($tampilan->latarJpg());
 
-        $html = CetakBib::html((new CetakBib())->atlet(null), 'MILKLIFE', '', false, $tampilan, true);
-        $this->assertSame(4, substr_count($html, 'src="var:latar"'));
-        $this->assertStringNotContainsString('<table class="kepala">', $html);
-        $this->assertStringStartsWith('%PDF', $this->bukaSebagaiAdmin(self::ALAMAT . '/pdf?ku=semua')->response()->getBody());
+        $pdf = $this->bukaSebagaiAdmin(self::ALAMAT . '/pdf?ku=semua')->response()->getBody();
+        $this->assertStringStartsWith('%PDF', $pdf);
+        $this->assertSame(2, self::jumlahHalamanPdf($pdf), 'Empat BIB, dua per halaman.');
 
         $contoh = $this->bukaSebagaiAdmin(self::ALAMAT . '/contoh');
         $contoh->assertOK();
         $this->assertStringContainsString('image/jpeg', $contoh->response()->getHeaderLine('Content-Type'));
         $this->assertSame(IMAGETYPE_JPEG, getimagesizefromstring($contoh->response()->getBody())[2] ?? null);
+        // Latar unggahan dipakai apa adanya: tanpa pita atau kotak tambahan (K206).
+        $gambar = imagecreatefromstring($contoh->response()->getBody());
+        $this->assertNotFalse($gambar);
+
+        foreach ([[60, 700], [60, 1300], [2420, 1000], [1240, 1740]] as [$x, $y]) {
+            $this->assertWarnaMirip([10, 40, 120], $gambar, $x, $y);
+        }
 
         $halaman = $this->bukaSebagaiAdmin(self::ALAMAT);
         $halaman->assertSeeElement('#hapus_latar');
-        $this->assertSame(1, $this->xpathDari($halaman)->query('//input[@id="hapus_latar"][@data-konfirmasi-centang]')->length, 'Centang hapus latar meminta konfirmasi.');
-        $this->assertSame('checked', $this->xpathDari($halaman)->query('//input[@id="warna_terang"]')->item(0)?->getAttribute('checked'));
+        $xpath = $this->xpathDari($halaman);
+        $this->assertSame(1, $xpath->query('//input[@id="hapus_latar"][@data-konfirmasi-centang]')->length, 'Centang hapus latar meminta konfirmasi.');
+        $this->assertSame('1', $xpath->query('//*[@id="keadaan-latar"]')->item(0)?->getAttribute('data-ada-latar'));
+        $this->assertSame(0, $xpath->query('//input[@name="tampilkan_kepala" or @name="warna_teks" or @name="latar_bawaan"]')->length, 'Tanpa pilihan kepala, warna tulisan, atau latar bawaan (K198, K206).');
 
         // Latar baru menggantikan yang lama; berkas lama dihapus.
         $this->siapkanBerkas('latar', 'latar.jpg', self::gambarPng(100, 300));
-        $this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['warna_teks' => 'gelap', 'tampilkan_kepala' => '1']);
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', []);
         $baru = (string) setting('Bib.latar');
         $this->assertNotSame($latar, $baru);
         $this->assertSame([$baru], $this->isiFolderUnggahan());
-        $this->assertTrue(TampilanBib::dariPengaturan()->kepala);
 
-        // Hapus latar.
+        // Simpan tanpa perubahan: latar tetap.
         service('superglobals')->setFilesArray([]);
-        $this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['warna_teks' => 'terang', 'hapus_latar' => '1']);
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['latar_bawaan' => 'latar-panitia-seri-2']);
+        $this->assertSame($baru, setting('Bib.latar'), 'Pilihan latar bawaan lama diabaikan.');
+
+        // Hapus latar unggahan: kembali ke BIB polos.
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['hapus_latar' => '1']);
         $this->assertSame('', setting('Bib.latar'));
         $this->assertSame([], $this->isiFolderUnggahan());
-
-        // Tanpa latar: kepala selalu dicetak dan tulisan gelap.
-        $tampilan = TampilanBib::dariPengaturan();
-        $this->assertTrue($tampilan->kepala);
-        $this->assertSame('gelap', $tampilan->namaWarna);
+        $this->assertNull(TampilanBib::dariPengaturan()->latar);
+        $this->assertSame(0, $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT))->query('//input[@id="hapus_latar"]')->length);
     }
 
-    public function testLatarDanWarnaSalahDitolak(): void
+    public function testLatarSalahDitolak(): void
     {
         $this->siapkanBerkas('latar', 'latar.png', '<?php echo 1;');
-        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['warna_teks' => 'gelap']);
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', []);
         $this->assertGagalDialihkan($hasil, self::ALAMAT);
         $this->assertSame('', setting('Bib.latar'));
         $this->assertSame([], $this->isiFolderUnggahan());
-
-        service('superglobals')->setFilesArray([]);
-        $this->assertGagalDialihkan($this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['warna_teks' => 'merah']), self::ALAMAT, 'Pilih warna tulisan Gelap atau Terang.');
-        $this->assertSame('gelap', setting('Bib.warna_teks'));
     }
 
     /**
-     * Latar bawaan G9-01 (F9-16): hanya ditawarkan bila berkasnya ada; dipilih
-     * menggantikan latar unggahan (berkas unggahan dihapus, berkas bawaan tidak).
+     * Tanpa latar unggahan, BIB polos (K206): hitam di atas tepi atas kotak,
+     * putih di bawahnya. Nilai lama `bawaan:…` (latar bawaan yang sudah
+     * dihapus) dan latar unggahan yang berkasnya hilang sama dengan tanpa latar.
      */
-    public function testLatarBawaanHanyaBilaBerkasAda(): void
+    public function testTanpaLatarBibPolosHitamPutih(): void
     {
-        // Folder sementara, supaya keadaan "berkas belum ada" bisa diuji walau
-        // berkas G9-01 sudah ada di public/aset/gambar/bib/.
-        $folder = sys_get_temp_dir() . '/milklife-latar-bib-' . bin2hex(random_bytes(4)) . '/';
+        $this->siapkanTigaSekolah();
+        $this->assertFileDoesNotExist(FCPATH . 'aset/gambar/bib/latar-panitia-seri-2.jpg', 'Tidak ada latar bawaan.');
+        $this->assertFileExists(ROOTPATH . 'data/bib/latar-bib-panitia-seri-2.jpg', 'Latar panitia tetap tersedia untuk diunggah admin.');
+
+        foreach (['', 'bawaan:latar-gelap-1', 'bawaan:latar-panitia-seri-2', 'unggahan/bib/' . str_repeat('a', 32) . '.jpg'] as $nilai) {
+            setting('Bib.latar', $nilai);
+            $tampilan = TampilanBib::dariPengaturan();
+            $this->assertNull($tampilan->latar, $nilai);
+            $this->assertNull($tampilan->latarJpg(), $nilai);
+            $this->assertFalse($tampilan->unggahan(), $nilai);
+        }
+
+        $gambar = imagecreatefromstring($this->bukaSebagaiAdmin(self::ALAMAT . '/contoh')->response()->getBody());
+        $this->assertNotFalse($gambar);
+        // Batas hitam-putih di tepi atas kotak (KOTAK[1] = 37,8 mm = piksel 446).
+        $this->assertWarnaMirip([0, 0, 0], $gambar, 20, 20);
+        $this->assertWarnaMirip([0, 0, 0], $gambar, 2460, (int) (GambarBib::KOTAK[1] * 300 / 25.4) - 12);
+        $this->assertWarnaMirip([255, 255, 255], $gambar, 20, (int) (GambarBib::KOTAK[1] * 300 / 25.4) + 12);
+        $this->assertWarnaMirip([255, 255, 255], $gambar, 2460, 1740);
+
+        $pdf = $this->bukaSebagaiAdmin(self::ALAMAT . '/pdf?ku=semua')->response()->getBody();
+        $this->assertStringStartsWith('%PDF', $pdf);
+
+        $halaman = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $this->assertSame(0, $halaman->query('//*[@data-latar-bawaan] | //input[@name="latar_bawaan"] | //input[@id="hapus_latar"]')->length);
+        $this->assertSame('0', $halaman->query('//*[@id="keadaan-latar"]')->item(0)?->getAttribute('data-ada-latar'));
+        $this->assertStringContainsString('latar-bib-panitia-seri-2.jpg', (string) $halaman->query('//*[@id="latar-bantuan"]')->item(0)?->textContent, 'Petunjuk mengunggah latar panitia.');
+
+        // Menghapus latar saat pengaturan masih bernilai lama: tidak ada berkas yang dihapus.
+        setting('Bib.latar', 'bawaan:latar-panitia-seri-2');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['hapus_latar' => '1']), self::ALAMAT);
+        $this->assertSame('', setting('Bib.latar'));
+    }
+
+    /**
+     * Berkas logo BIB hilang: BIB tetap jadi dengan logo cadangan (atau tanpa logo).
+     */
+    public function testTanpaBerkasLogo(): void
+    {
+        $folder = sys_get_temp_dir() . '/milklife-logo-bib-' . bin2hex(random_bytes(4)) . '/';
         mkdir($folder);
-        TampilanBib::$folderBawaan = $folder;
-        $berkas = $folder . 'latar-gelap-1.jpg';
+        TampilanBib::$folderLogo = $folder;
 
         try {
-            // Tanpa berkas: tidak ditawarkan dan ditolak.
-            $this->assertSame([], TampilanBib::daftarBawaan());
-            $this->assertSame(0, $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT))->query('//*[@data-latar-bawaan]')->length);
-            $this->assertGagalDialihkan($this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['warna_teks' => 'terang', 'latar_bawaan' => 'latar-gelap-1']), self::ALAMAT, 'Latar bawaan itu tidak tersedia. Pilih latar lain.');
-            $this->assertSame('', setting('Bib.latar'));
-
-            $gambar = imagecreatetruecolor(248, 175);
-            imagefill($gambar, 0, 0, (int) imagecolorallocate($gambar, 2, 31, 123));
-            imagejpeg($gambar, $berkas, 90);
-
-            $this->siapkanTigaSekolah();
-            $this->assertSame(['latar-gelap-1'], array_keys(TampilanBib::daftarBawaan()));
-            $halaman = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
-            $this->assertSame(1, $halaman->query('//*[@data-latar-bawaan]//input[@type="radio"][@name="latar_bawaan"][@value="latar-gelap-1"]')->length);
-            $this->assertSame('checked', $halaman->query('//input[@name="latar_bawaan"][@value=""]')->item(0)?->getAttribute('checked'));
-
-            // Latar unggahan dulu, lalu diganti latar bawaan: berkas unggahan dihapus.
-            $this->siapkanBerkas('latar', 'latar.png', self::gambarPng(400, 200));
-            $this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['warna_teks' => 'gelap', 'latar_bawaan' => '']);
-            $this->assertCount(1, $this->isiFolderUnggahan());
-
-            service('superglobals')->setFilesArray([]);
-            $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['warna_teks' => 'terang', 'latar_bawaan' => 'latar-gelap-1']);
-            $this->assertBerhasilDialihkan($hasil, self::ALAMAT);
-            $this->assertSame('bawaan:latar-gelap-1', setting('Bib.latar'));
-            $this->assertSame([], $this->isiFolderUnggahan());
-
-            $tampilan = TampilanBib::dariPengaturan();
-            $this->assertSame('latar-gelap-1', $tampilan->kunciBawaan());
-            $this->assertSame((string) file_get_contents($berkas), $tampilan->latarJpg());
-            $this->assertStringContainsString('src="var:latar"', CetakBib::html((new CetakBib())->atlet(null), 'MILKLIFE', '', false, $tampilan, true));
-            $this->assertSame(IMAGETYPE_JPEG, getimagesizefromstring($this->bukaSebagaiAdmin(self::ALAMAT . '/contoh')->response()->getBody())[2] ?? null);
-
-            $halaman = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
-            $this->assertSame('checked', $halaman->query('//input[@name="latar_bawaan"][@value="latar-gelap-1"]')->item(0)?->getAttribute('checked'));
-            $this->assertSame(1, $halaman->query('//input[@id="hapus_latar"]')->length);
-
-            // Kunci asing ditolak; "Tanpa latar bawaan" kembali ke BIB putih tanpa menghapus berkas bawaan.
-            $this->assertGagalDialihkan($this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['warna_teks' => 'gelap', 'latar_bawaan' => '../../index']), self::ALAMAT);
-            $this->assertSame('bawaan:latar-gelap-1', setting('Bib.latar'));
-            $this->kirimSebagaiAdmin(self::ALAMAT . '/tampilan', ['warna_teks' => 'gelap', 'latar_bawaan' => '']);
-            $this->assertSame('', setting('Bib.latar'));
-            $this->assertFileExists($berkas);
-            $this->assertNull(TampilanBib::dariPengaturan()->latar);
+            $this->assertSame([TampilanBib::LEBAR, TampilanBib::TINGGI], array_slice(getimagesizefromstring($this->bukaSebagaiAdmin(self::ALAMAT . '/contoh')->response()->getBody()) ?: [], 0, 2));
         } finally {
-            TampilanBib::$folderBawaan = null;
-            @unlink($berkas);
+            TampilanBib::$folderLogo = null;
             @rmdir($folder);
         }
     }
 
     /**
-     * Berkas latar bawaan G9-01 yang terpasang memenuhi brief: JPG 2480 × 1754, paling besar 2 MB.
+     * Isi BIB (K206): logo di sudut kiri atas dan kanan atas, kelompok umur di
+     * antara keduanya di atas kotak; di dalam kotak nomor sebesar mungkin, lalu
+     * nama dan sekolah (seukuran, putih bergaris tepi, sekolah paling banyak
+     * dua baris). Tulisan panjang dikecilkan supaya tidak menabrak logo dan
+     * tidak keluar dari kotak.
      */
-    public function testBerkasLatarBawaanTerpasangSesuaiUkuran(): void
+    public function testTataLetakBibMuat(): void
     {
-        foreach (array_keys(TampilanBib::LATAR_BAWAAN) as $kunci) {
-            $berkas = FCPATH . 'aset/gambar/bib/' . $kunci . '.jpg';
+        $huruf = GambarBib::huruf();
+        $this->assertStringEndsWith('barlow-condensed-latin-800-normal.ttf', $huruf, 'Huruf tampilan dari npm run vendor.');
+        // Nomor atlet memakai huruf tanpa kait (K205): nama PostScript di tabel nama TTF (UTF-16BE).
+        $this->assertStringContainsString(mb_convert_encoding('BarlowCondensed-ExtraBold', 'UTF-16BE', 'UTF-8'), (string) file_get_contents($huruf));
+        // Bila Barlow tidak ada, hanya DejaVu Sans Bold (juga tanpa kait).
+        $this->assertStringEndsWith('/ttfonts/DejaVuSans-Bold.ttf', GambarBib::huruf(WRITEPATH . 'tidak-ada.ttf'));
+        $logo = GambarBib::ukuranLogo(657, 682);
+        [$isiKiri, $isiAtas, $isiKanan, $isiBawah] = GambarBib::KOTAK;
 
-            if (! is_file($berkas)) {
-                continue;
+        $contoh = [
+            ['2001', 'KU 10', 'Ayu Lestari', 'SD Negeri 2 Jepang'],
+            ['1234', 'KU 12 Putra', 'Muhammad Rafi Alfarizqi Pratama', 'SD Negeri 2 Karangmalang Kidul'],
+            ['88888', 'KU 8 (Seneng Playon)', 'Muhammad Rafi Alfarizqi Pratama Wijaya', 'SD Islam Terpadu Al Mubarok Karangbener Bae Kudus'],
+            ['WWWWW', 'KELOMPOK UMUR 18 TAHUN PUTRA DAN PUTRI', 'Raden Ajeng Kusumawardhani Putri Ayuningtyas Prameswari Wijayakusuma', str_repeat('Madrasah Ibtidaiyah Nahdlatul Ulama Kecamatan Kaliwungu ', 4)],
+        ];
+
+        foreach ($contoh as [$nomor, $ku, $nama, $namaSekolah]) {
+            $letak = GambarBib::tataLetak(['nomor_dada' => $nomor, 'kelompok_umur' => $ku, 'nama' => $nama, 'sekolah' => $namaSekolah], $logo, $huruf);
+            [$logoKiri, $logoKanan] = $letak['logo'];
+            $this->assertSame($nomor, $letak['nomor']['teks']);
+            $this->assertSame(mb_strtoupper($nama), $letak['nama']['teks'], 'Nama atlet dicetak berhuruf besar.');
+            $this->assertSame(mb_strtoupper((string) preg_replace('/\s+/', ' ', trim($namaSekolah))), implode(' ', array_column($letak['sekolah'], 'teks')), 'Sekolah dicetak utuh, berhuruf besar.');
+            $this->assertLessThanOrEqual(2, count($letak['sekolah']));
+
+            // Logo di sudut atas, di bidang gelap di atas kotak, sama besar.
+            $this->assertLessThan(15, $logoKiri[0]);
+            $this->assertLessThan(15, $logoKiri[1]);
+            $this->assertEqualsWithDelta(GambarBib::LEBAR_MM, $logoKanan[0] + $logoKanan[2] + $logoKiri[0], 0.01);
+            $this->assertLessThan($isiAtas, $logoKiri[1] + $logoKiri[3]);
+            $this->assertSame([$logoKiri[2], $logoKiri[3]], [$logoKanan[2], $logoKanan[3]]);
+
+            // Kelompok umur di antara logo, di atas kotak.
+            $lebarKu = self::lebarMm($ku, $huruf, $letak['ku']['pt']);
+            $this->assertGreaterThan($logoKiri[0] + $logoKiri[2], $letak['ku']['x'] - $lebarKu / 2, $ku . ' tidak menabrak logo kiri.');
+            $this->assertLessThan($logoKanan[0], $letak['ku']['x'] + $lebarKu / 2, $ku . ' tidak menabrak logo kanan.');
+            $this->assertLessThan($isiAtas, $letak['ku']['dasar'], 'Kelompok umur di atas kotak.');
+
+            // Nomor, nama, dan sekolah di dalam kotak, urut dari atas ke bawah.
+            $dasar = $isiAtas;
+
+            foreach ([['nomor', $letak['nomor']], ['nama', $letak['nama']], ...array_map(static fn (array $b): array => ['sekolah', $b], $letak['sekolah'])] as [$bagian, $b]) {
+                $lebar = self::lebarMm($b['teks'], $huruf, $b['pt']);
+                $this->assertGreaterThan($isiKiri, $b['x'] - $lebar / 2, $bagian . ' tidak keluar kiri kotak.');
+                $this->assertLessThan($isiKanan, $b['x'] + $lebar / 2, $bagian . ' tidak keluar kanan kotak.');
+                $this->assertGreaterThan($dasar, $b['dasar'], $bagian . ' di bawah bagian sebelumnya.');
+                $dasar = $b['dasar'];
             }
 
-            $info = getimagesize($berkas) ?: [];
-            $this->assertSame([TampilanBib::LEBAR, TampilanBib::TINGGI, IMAGETYPE_JPEG], [$info[0] ?? null, $info[1] ?? null, $info[2] ?? null], $kunci);
-            $this->assertLessThanOrEqual(2 * 1024 * 1024, filesize($berkas), $kunci);
+            // Nomor sebesar mungkin: nomor 4 angka setinggi paling sedikit 55 mm.
+            if (strlen($nomor) === 4) {
+                $this->assertGreaterThan(55, $letak['nomor']['pt'] * 25.4 / 72 * 0.7);
+            }
+
+            // Baris terakhir dekat tepi bawah kotak, tetapi menyisakan ruang untuk kaki huruf (g, j, p, y).
+            $this->assertGreaterThan($isiBawah - 4, $dasar, 'Nama dan sekolah di dekat tepi bawah kotak.');
+            $this->assertLessThan($isiBawah - 2, $dasar, 'Sekolah tidak keluar bawah kotak.');
+            $this->assertGreaterThan($letak['ku']['pt'], $letak['nomor']['pt'], 'Nomor lebih besar dari kelompok umur.');
+            $this->assertGreaterThan($letak['nama']['pt'], $letak['nomor']['pt'], 'Nomor lebih besar dari nama.');
+            $this->assertSame([$letak['nama']['pt']], array_values(array_unique(array_column($letak['sekolah'], 'pt'))), 'Nama dan sekolah seukuran.');
+            $this->assertLessThan($letak['nomor']['pt'] / 8, $letak['nama']['pt'], 'Nama dan sekolah hanya hiasan kecil.');
+            $this->assertCount(3 + count($letak['sekolah']), $letak['tulisan']);
+            // Hanya nama dan sekolah yang putih bergaris tepi hitam.
+            $this->assertSame([false, false, true, ...array_fill(0, count($letak['sekolah']), true)], array_column($letak['tulisan'], 'garis'));
+            $this->assertSame([GambarBib::WARNA_KU, GambarBib::WARNA_NOMOR, GambarBib::WARNA_HIASAN], array_slice(array_column($letak['tulisan'], 'warna'), 0, 3));
         }
+
+        // Tanpa logo, nama, dan sekolah: tidak ada baris kosong, nomor tetap di dalam kotak.
+        $letak = GambarBib::tataLetak(['nomor_dada' => '2001', 'kelompok_umur' => 'KU 10'], null, $huruf);
+        $this->assertSame([], $letak['logo']);
+        $this->assertLessThan($isiBawah, $letak['nomor']['dasar']);
+        $this->assertSame([], $letak['sekolah']);
+        $this->assertSame(['KU 10', '2001'], array_column($letak['tulisan'], 'teks'));
+    }
+
+    /**
+     * Logo BIB cukup tajam untuk cetak (lebar paling sedikit 600 piksel) dan dibaca sebagai PNG.
+     */
+    public function testBerkasLogoBibCukupTajam(): void
+    {
+        $logo = getimagesize(FCPATH . 'aset/gambar/bib/' . TampilanBib::LOGO) ?: [];
+        $this->assertGreaterThanOrEqual(600, $logo[0] ?? 0);
+        $png = TampilanBib::logoPng();
+        $this->assertNotNull($png);
+        $this->assertSame(IMAGETYPE_PNG, getimagesizefromstring($png)[2] ?? null);
     }
 
     public function testContohTanpaAtlet(): void
@@ -341,6 +418,39 @@ final class HariLombaBibSekolahTest extends UjiBasisData
         ksort($isi);
 
         return $isi;
+    }
+
+    /**
+     * Banyak halaman PDF dari kamus objek `/Type /Page`.
+     */
+    private static function jumlahHalamanPdf(string $pdf): int
+    {
+        return (int) preg_match_all('#/Type\s*/Page[^s]#', $pdf);
+    }
+
+    /**
+     * Lebar tulisan (mm) pada ukuran `$pt`, cara ukur sama dengan `GambarBib`.
+     */
+    private static function lebarMm(string $teks, string $huruf, float $pt): float
+    {
+        $kotak = imagettfbbox($pt, 0, $huruf, $teks) ?: [0, 0, 0];
+
+        return ($kotak[2] - $kotak[0]) * 25.4 / 96;
+    }
+
+    /**
+     * Warna piksel (x, y) mirip `$rgb` (selisih tiap kanal paling banyak 12, karena JPG).
+     *
+     * @param array{0: int, 1: int, 2: int} $rgb
+     */
+    private function assertWarnaMirip(array $rgb, \GdImage $gambar, int $x, int $y): void
+    {
+        $warna = imagecolorat($gambar, $x, $y);
+        $nyata = [($warna >> 16) & 0xFF, ($warna >> 8) & 0xFF, $warna & 0xFF];
+
+        foreach ($rgb as $i => $kanal) {
+            $this->assertEqualsWithDelta($kanal, $nyata[$i], 12, sprintf('Warna piksel (%d, %d): %s', $x, $y, implode(', ', $nyata)));
+        }
     }
 
     private static function gambarPng(int $lebar, int $tinggi): string

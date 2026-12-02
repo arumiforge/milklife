@@ -4,25 +4,31 @@ namespace App\Libraries\HariLomba;
 
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Database\BaseConnection;
+use Mpdf\Config\ConfigVariables;
+use Mpdf\Config\FontVariables;
+use Mpdf\Mpdf;
 
 /**
  * Cetak nomor atlet (BIB) massal (F8-03, K124, asumsi 5 K125).
  *
  * Hanya atlet dari pendaftaran Lunas yang sudah punya nomor atlet, urut
  * nomor atlet. Satu BIB = setengah A4 mendatar, dua BIB per halaman A4 tegak
- * (panitia memotongnya di garis tengah). Isi tiap BIB: nomor atlet besar,
- * nama atlet, nama sekolah, kelompok umur, dan nama acara.
+ * (panitia memotongnya di garis tengah). Isi tiap BIB (K198, K205, K206):
+ * logo MilkLife Athletics Challenge di sudut kiri atas dan kanan atas,
+ * kelompok umur besar di tengah atas, lalu di kotak tengah nomor atlet sangat
+ * besar, nama atlet, dan sekolah, dengan tata letak dan huruf tanpa kait yang
+ * sama dengan gambar JPG (`GambarBib::tataLetak()`).
  *
  * Per sekolah (K137): sekolah = NPSN (K109, K124); pendaftaran tanpa NPSN
  * menjadi sekolah sendiri dengan kunci `p<id pendaftaran>`. Unduhan per
  * sekolah berupa PDF, atau ZIP berisi gambar JPG per atlet (`GambarBib`)
  * dan PDF sekolah itu. ZIP semua sekolah berisi satu folder per sekolah.
- * Latar, kepala, dan warna tulisan dari `TampilanBib`.
+ * Latar dan logo dari `TampilanBib`.
  *
  *     $bib = new CetakBib();
  *     $bib->kelompokUmur();      // [['id' => 2, 'nama' => 'KU 10', 'atlet' => 40], ...]
  *     $bib->atlet(2);            // atlet KU 10; null = semua kelompok umur
- *     $bib->pdf(2);              // isi berkas PDF
+ *     $bib->pdf(2);              // isi berkas PDF, dua BIB per A4
  *     $bib->namaBerkas(2);       // 'BIB_KU10_MilkLifeAthleticsChallenge_2026.pdf'
  *     $bib->sekolah();           // [['kunci' => '20318001', 'nama' => 'SD …', 'npsn' => '20318001', 'atlet' => 12], ...]
  *     $bib->atletSekolah('20318001');
@@ -35,6 +41,11 @@ final class CetakBib
      * Kunci sekolah: NPSN, atau `p<id pendaftaran>` bila tanpa NPSN.
      */
     private const KUNCI_SEKOLAH = "COALESCE(NULLIF(p.npsn, ''), CONCAT('p', p.id))";
+
+    /**
+     * Nama huruf BIB di mPDF (`GambarBib::huruf()`).
+     */
+    private const HURUF_PDF = 'bibtebal';
 
     private BaseConnection $db;
 
@@ -165,9 +176,9 @@ final class CetakBib
         $daftar = $kunci === null ? $this->sekolah() : array_values(array_filter($this->sekolah(), static fn (array $s): bool => $s['kunci'] === $kunci));
 
         $tampilan = $this->tampilan();
-        $logo     = PdfHariLomba::logoPng();
+        $logo     = TampilanBib::logoPng();
         $latar    = $tampilan->latarJpg();
-        $gambar   = new GambarBib($tampilan, PdfHariLomba::namaAcara(), PdfHariLomba::seriTahun(), $logo, $latar);
+        $gambar   = new GambarBib($tampilan, $logo, $latar);
         $jumlah   = 0;
 
         foreach ($daftar as $s) {
@@ -201,40 +212,26 @@ final class CetakBib
         return $nama === '' ? 'Tanpa nama' : rtrim(substr($nama, 0, 100), ' .');
     }
 
-    /**
-     * @param list<array{nomor_dada: string, nama: string, sekolah: string, kelompok_umur: string}> $atlet
-     */
-    public static function html(array $atlet, string $namaAcara, string $seriTahun, bool $logo, ?TampilanBib $tampilan = null, bool $latar = false): string
-    {
-        $tampilan ??= TampilanBib::buat(null, true, 'gelap');
-
-        return view('admin/hari_lomba/bib_pdf', [
-            'atlet'     => $atlet,
-            'namaAcara' => $namaAcara,
-            'seriTahun' => $seriTahun,
-            'logo'      => $logo,
-            'latar'     => $latar,
-            'kepala'    => $tampilan->kepala,
-            'warna'     => $tampilan->warna,
-        ], ['saveData' => false]);
-    }
-
     public function pdf(?int $kelompokUmurId): string
     {
         return $this->pdfDari($this->atlet($kelompokUmurId));
     }
 
     /**
-     * PDF dari daftar atlet. Logo dan latar boleh diberikan supaya tidak
-     * dibaca ulang dari disk untuk tiap sekolah.
+     * PDF dari daftar atlet: A4 tegak tanpa margin, dua BIB per halaman
+     * (210 × 148,5 mm) dengan garis potong putus-putus di tengah. Digambar
+     * langsung (bukan HTML) supaya letak dan ukuran tulisan sama persis dengan
+     * gambar JPG. Logo dan latar boleh diberikan supaya tidak dibaca ulang
+     * dari disk untuk tiap sekolah.
      *
      * @param list<array{nomor_dada: string, nama: string, sekolah: string, kelompok_umur: string}> $atlet
      */
     private function pdfDari(array $atlet, ?string $logo = null, ?string $latar = null): string
     {
         $tampilan = $this->tampilan();
-        $logo   ??= PdfHariLomba::logoPng();
+        $logo   ??= TampilanBib::logoPng();
         $latar  ??= $tampilan->latarJpg();
+        $huruf    = GambarBib::huruf();
 
         $mpdf = PdfHariLomba::mpdf([
             'format'        => 'A4',
@@ -242,19 +239,91 @@ final class CetakBib
             'margin_right'  => 0,
             'margin_top'    => 0,
             'margin_bottom' => 0,
+            'fontDir'       => [...(new ConfigVariables())->getDefaults()['fontDir'], dirname($huruf)],
+            'fontdata'      => (new FontVariables())->getDefaults()['fontdata'] + [self::HURUF_PDF => ['R' => basename($huruf)]],
         ]);
-        if ($logo !== null) {
+        $mpdf->SetTitle('Nomor Atlet (BIB)');
+        $mpdf->SetAutoPageBreak(false);
+        $ukuranLogo = null;
+
+        if ($logo !== null && ($info = @getimagesizefromstring($logo)) !== false) {
             $mpdf->imageVars['logo'] = $logo;
+            $ukuranLogo              = GambarBib::ukuranLogo($info[0], $info[1]);
         }
 
         if ($latar !== null) {
             $mpdf->imageVars['latar'] = $latar;
         }
 
-        $mpdf->SetTitle('Nomor Atlet (BIB)');
-        $mpdf->WriteHTML(self::html($atlet, PdfHariLomba::namaAcara(), PdfHariLomba::seriTahun(), $logo !== null, $tampilan, $latar !== null));
+        if ($atlet === []) {
+            $mpdf->WriteHTML('<p style="font-family: dejavusans; font-size: 14pt; text-align: center; color: #5B6475; padding-top: 40mm;">Belum ada atlet dengan nomor atlet (BIB) dari pendaftaran Lunas.</p>');
+
+            return $mpdf->Output('', 'S');
+        }
+
+        foreach (array_chunk($atlet, 2) as $isi) {
+            $mpdf->AddPage();
+
+            foreach ($isi as $urutan => $a) {
+                $this->gambarBib($mpdf, $a, $urutan * GambarBib::TINGGI_MM, $ukuranLogo, $latar !== null, $huruf);
+            }
+
+            // Garis potong putus-putus di tengah halaman.
+            $mpdf->SetDrawColor(138, 148, 166);
+            $mpdf->SetLineWidth(0.3);
+            $mpdf->SetDash(2, 1.5);
+            $mpdf->Line(0, GambarBib::TINGGI_MM, GambarBib::LEBAR_MM, GambarBib::TINGGI_MM);
+            $mpdf->SetDash();
+        }
 
         return $mpdf->Output('', 'S');
+    }
+
+    /**
+     * Satu BIB di halaman PDF mulai dari `$atas` mm.
+     *
+     * @param array{nomor_dada: string, kelompok_umur: string, nama?: string, sekolah?: string} $atlet
+     * @param array{0: float, 1: float}|null                                                  $ukuranLogo
+     */
+    private function gambarBib(Mpdf $mpdf, array $atlet, float $atas, ?array $ukuranLogo, bool $latar, string $huruf): void
+    {
+        $letak = GambarBib::tataLetak($atlet, $ukuranLogo, $huruf);
+
+        if ($latar) {
+            $mpdf->Image('var:latar', 0, $atas, GambarBib::LEBAR_MM, GambarBib::TINGGI_MM, 'jpg', '', true, false);
+        } else {
+            // BIB polos: hitam di atas tepi atas kotak, putih (kertas) di bawahnya.
+            $mpdf->SetFillColor(...self::rgb(GambarBib::WARNA_ATAS_POLOS));
+            $mpdf->Rect(0, $atas, GambarBib::LEBAR_MM, GambarBib::KOTAK[1], 'F');
+        }
+
+        foreach ($letak['logo'] as [$x, $y, $l, $t]) {
+            $mpdf->Image('var:logo', $x, $atas + $y, $l, $t, 'png', '', true, false);
+        }
+
+        foreach ($letak['tulisan'] as $baris) {
+            $mpdf->SetFont(self::HURUF_PDF, '', $baris['pt']);
+            $x = $baris['x'] - $mpdf->GetStringWidth($baris['teks']) / 2;
+            $y = $atas + $baris['dasar'];
+
+            if ($baris['garis']) {
+                // Garis tepi hitam: tulisan yang hanya digaris (mode teks 1) dua kali
+                // setebal GARIS_MM, lalu tulisan berwarna menutupi separuh garis di dalam huruf.
+                [$r, $g, $b] = self::rgb(GambarBib::WARNA_GARIS);
+                $mpdf->Text($x, $y, $baris['teks'], [], 0, sprintf('1 Tr %.3F w 1 j 1 J %.3F %.3F %.3F RG ', 2 * GambarBib::GARIS_MM * Mpdf::SCALE, $r / 255, $g / 255, $b / 255));
+            }
+
+            $mpdf->SetTextColor(...self::rgb($baris['warna']));
+            $mpdf->WriteText($x, $y, $baris['teks']);
+        }
+    }
+
+    /**
+     * @return array{0: int, 1: int, 2: int}
+     */
+    private static function rgb(string $hex): array
+    {
+        return [(int) hexdec(substr($hex, 1, 2)), (int) hexdec(substr($hex, 3, 2)), (int) hexdec(substr($hex, 5, 2))];
     }
 
     private function tampilan(): TampilanBib

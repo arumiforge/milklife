@@ -62,15 +62,20 @@ final class HariLombaCetakTest extends UjiBasisData
         $halaman->assertSee('3 atlet · 2 halaman');
         $this->assertSame(site_url('admin/nomor-atlet/cetak/pdf') . '?ku=' . $this->idInduk['ku10'], $this->xpathDari($halaman)->query('//div[@id="daftar-bib"]/a')->item(0)->getAttribute('href'));
 
-        // Isi PDF: dua BIB per halaman, nama atlet berhuruf besar.
-        $html = CetakBib::html($bib->atlet(null), 'MILKLIFE ATHLETICS CHALLENGE', 'Seri 2 Tahun 2026', false);
-        $this->assertSame(3, substr_count($html, 'class="bib '));
-        $this->assertSame(1, substr_count($html, '<pagebreak />'));
-        $this->assertStringContainsString('SITI KARANGAN', $html);
-
+        // Isi PDF: dua BIB per halaman (tiga BIB = dua halaman), huruf tampilan BIB tertanam.
         $pdf = $this->bukaSebagaiAdmin('admin/nomor-atlet/cetak/pdf?ku=semua');
         $pdf->assertOK();
         $this->assertStringStartsWith('%PDF', $pdf->response()->getBody());
+        $this->assertSame(2, preg_match_all('#/Type\s*/Page[^s]#', $pdf->response()->getBody()));
+        // Hanya huruf tanpa kait Barlow Condensed ExtraBold yang tertanam (K205), tanpa huruf cadangan lain.
+        preg_match_all('#/BaseFont\s*/([A-Za-z0-9+\-]+)#', $pdf->response()->getBody(), $huruf);
+        $nama = array_values(array_unique(array_map(static fn (string $n): string => (string) preg_replace('#^[A-Z]{6}\+#', '', $n), $huruf[1])));
+        sort($nama);
+        $this->assertSame(['BarlowCondensed-ExtraBold'], $nama);
+        // Nama dan sekolah bergaris tepi hitam (K206): tulisan dengan mode teks 1 (hanya garis), dalam aliran halaman yang dimampatkan.
+        preg_match_all('#stream\r?\n(.*?)\r?\nendstream#s', $pdf->response()->getBody(), $aliran);
+        $isiHalaman = implode("\n", array_map(static fn (string $a): string => (string) @gzuncompress($a), $aliran[1]));
+        $this->assertSame(6, substr_count($isiHalaman, ' 1 Tr '), 'Tiga BIB, masing-masing nama dan satu baris sekolah bergaris tepi.');
         $this->assertStringContainsString('BIB_Semua', $pdf->response()->getHeaderLine('Content-Disposition'));
 
         $this->assertStringStartsWith('%PDF', $this->bukaSebagaiAdmin('admin/nomor-atlet/cetak/pdf?ku=' . $this->idInduk['ku12'])->response()->getBody());
