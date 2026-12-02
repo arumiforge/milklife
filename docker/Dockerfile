@@ -6,13 +6,26 @@
 # Isi: FrankenPHP 1.14 dengan PHP 8.5.13 (mode biasa, bukan worker mode),
 # ekstensi PHP yang dipakai aplikasi, klien MySQL 8.4 untuk `cadangan:buat`,
 # pustaka Composer tanpa alat uji, dan CSS/JS kecil hasil `aset:minify`.
-# CSS Tailwind sudah dibangun dengan Node 24 dan di-commit (K141), jadi
-# image tidak memerlukan Node.
+# CSS Tailwind dan sprite ikon Lucide dibangun dengan Node 24 di tahap
+# `tampilan` (K211); image akhir tetap tanpa Node.
 #
 # `.env`, unggahan, sesi, log, dan cadangan TIDAK masuk image: semuanya
 # dipasang dari host atau volume saat container berjalan (compose.yaml).
 
 ARG FRANKENPHP_IMAGE=dunglas/frankenphp:1.14.0-php8.5.13-bookworm
+ARG NODE_IMAGE=node:24-bookworm-slim
+
+# ---------------------------------------------------------------------------
+# Tampilan: CSS Tailwind (tw.css) dan sprite ikon Lucide (K141, K211)
+# ---------------------------------------------------------------------------
+FROM ${NODE_IMAGE} AS tampilan
+
+WORKDIR /app
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN npm run ikon && npm run css && test -s public/aset/css/tw.css && test -s public/aset/vendor/lucide/lucide.svg
 
 # ---------------------------------------------------------------------------
 # Dasar: PHP 8.5 + ekstensi + klien MySQL 8.4
@@ -56,7 +69,10 @@ RUN composer install --no-dev --no-interaction --no-progress --prefer-dist \
         --no-scripts --no-autoloader
 
 COPY . .
-RUN composer dump-autoload --no-dev --optimize \
+COPY --from=tampilan /app/public/aset/css/tw.css public/aset/css/tw.css
+COPY --from=tampilan /app/public/aset/vendor/lucide/lucide.svg public/aset/vendor/lucide/lucide.svg
+RUN rm -rf alat package.json package-lock.json \
+    && composer dump-autoload --no-dev --optimize \
     && php spark aset:minify \
     && mkdir -p writable/unggahan public/unggahan
 

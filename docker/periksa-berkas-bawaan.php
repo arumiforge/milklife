@@ -24,6 +24,10 @@ foreach (array_keys(CarouselHalamanDepan::BAWAAN) as $jalur) {
     $berkas[] = 'data/' . $jalur;
 }
 
+// CSS Tailwind dan sprite ikon dibangun di tahap `tampilan` Dockerfile (K211).
+$berkas[] = 'public/aset/css/tw.css';
+$berkas[] = 'public/aset/vendor/lucide/lucide.svg';
+
 $hilang = array_values(array_filter($berkas, static fn (string $jalur): bool => ! is_file(ROOTPATH . $jalur)));
 
 if ($hilang !== []) {

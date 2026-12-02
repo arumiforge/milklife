@@ -12,9 +12,12 @@
 /vendor/
 
 #-------------------------
-# Node (alat bangun tampilan, K141); hasil bangun di public/aset/ tetap masuk git
+# Node (alat bangun tampilan, K141). CSS Tailwind dan sprite ikon dibangun
+# `npm run bangun` di komputer pengembang, CI, dan image Docker; tidak masuk
+# git (K211). Pustaka tampilan lain di public/aset/vendor/ tetap masuk git.
 #-------------------------
 /node_modules/
+/public/aset/css/tw.css
 
 #-------------------------
 # Isi writable/ (hanya .htaccess dan index.html yang disimpan)
@@ -53,6 +56,8 @@ php_errors.log
 /public/aset/**/*.min.js
 /public/aset/**/*.min.svg
 !/public/aset/vendor/**
+# Sprite ikon dibangun `npm run ikon`, tidak masuk git (K211).
+/public/aset/vendor/lucide/lucide.svg
 
 #-------------------------
 # Hasil PHPUnit
