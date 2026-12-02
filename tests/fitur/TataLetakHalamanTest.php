@@ -31,7 +31,7 @@ final class TataLetakHalamanTest extends UjiBasisData
         'Daftar ulang' => ['Daftar ulang', 'Rekap kehadiran'],
         'Hari lomba'  => ['Cetak BIB', 'Daftar peserta', 'Jadwal pertandingan', 'Seri dan lintasan', 'Lembar juri'],
         'Hasil'       => ['Hasil lomba', 'Klasemen', 'Rekor', 'Videotron'],
-        'Konten'      => ['Halaman depan', 'Bantuan', 'Galeri', 'Unduhan'],
+        'Konten'      => ['Halaman depan', 'Bantuan', 'Galeri', 'Unduhan', 'Notifikasi'],
         'Pengaturan'  => ['Pengaturan'],
     ];
 
@@ -391,9 +391,10 @@ final class TataLetakHalamanTest extends UjiBasisData
         $xpath = $this->xpath($this->renderDiAlamat('admin/lain', 'Tests\Support\Views\contoh_admin'));
         $this->assertSame(0, $xpath->query('//nav[@data-menu-admin]//*[@aria-current]')->length);
         $this->assertSame(['Dasbor', 'Judul Contoh admin'], $this->labelJejak($xpath));
-        // Lima tautan di menu bawah (K174); di menu samping dua puluh dua butir
-        // berkelompok (Rekor, F11-06; Rekap kehadiran, F12-01), delapan belas anak submenu (Akun juri F11-16; Teks berjalan dan Pengumuman F12-06), dan dua di daftar akhir (K102).
-        $this->assertSame(5 + 22 + 18 + 2, $xpath->query('//a[@data-menu-tautan]')->length);
+        // Lima tautan di menu bawah (K174); di menu samping dua puluh tiga butir berkelompok (Rekor, F11-06;
+        // Rekap kehadiran, F12-01; Notifikasi, F12-05), delapan belas anak submenu (Akun juri F11-16; Teks berjalan
+        // dan Pengumuman F12-06), dan dua di daftar akhir (K102).
+        $this->assertSame(5 + 23 + 18 + 2, $xpath->query('//a[@data-menu-tautan]')->length);
 
         // Alamat yang hanya berawalan sama tidak dianggap halaman di bawahnya.
         $xpath = $this->xpath($this->renderDiAlamat('admin/dasborlain', 'Tests\Support\Views\contoh_admin'));
