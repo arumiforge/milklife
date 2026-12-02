@@ -28,6 +28,11 @@
  * (`tata_letak/_menu_bawah_publik`). Halaman yang menampilkan menu bawah
  * diberi ruang bawah di `<body>` supaya isinya tidak tertutup.
  *
+ * Teks berjalan (`tata_letak/_teks_berjalan`, F12-06) tepat di bawah kepala,
+ * ikut tergulir; jendela pengumuman (`tata_letak/_jendela_pengumuman`) di
+ * akhir `<body>`. Keduanya bersakelar di Pengaturan (bawaan mati) dan tidak
+ * tampil bila datanya gagal dibaca (misalnya tabel belum dimigrasi).
+ *
  * Menu dari `App\Libraries\MenuPublik`; teks dan logo kaki sama dengan tata
  * letak lama (`IsiHalamanDepan::kaki()`, logo Bakti Olahraga Djarum Foundation K84).
  *
@@ -37,7 +42,9 @@
 use App\Libraries\GambarOpsional;
 use App\Libraries\IsiHalamanDepan;
 use App\Libraries\MenuPublik;
+use App\Libraries\Pengumuman\JendelaPengumuman;
 use App\Libraries\VarianFoto;
+use App\Models\TeksBerjalanModel;
 
 $menu      = MenuPublik::butir();
 $tombol    = MenuPublik::tombol();
@@ -74,6 +81,20 @@ if ($keterangan === '') {
 }
 $gambarBagikan = GambarOpsional::bagikan(uri_string());
 $menuBawah     = trim($this->renderSection('tanpa_menu_bawah')) === '';
+
+// Teks berjalan dan jendela pengumuman (F12-06, K202), bawaan mati.
+try {
+    $teksBerjalan = TeksBerjalanModel::tampil() ? model(TeksBerjalanModel::class)->publik() : [];
+} catch (Throwable) {
+    $teksBerjalan = [];
+}
+
+try {
+    $pengumuman = JendelaPengumuman::data();
+    $pengumuman = $pengumuman !== null && JendelaPengumuman::tampilDi($pengumuman, uri_string()) ? $pengumuman : null;
+} catch (Throwable) {
+    $pengumuman = null;
+}
 ?>
 <!doctype html>
 <html lang="id"<?= ($penandaElemen = GambarOpsional::penandaElemen()) === '' ? '' : ' class="' . esc($penandaElemen) . '"' ?>>
@@ -172,6 +193,10 @@ $menuBawah     = trim($this->renderSection('tanpa_menu_bawah')) === '';
         </nav>
     </header>
 
+    <?php if ($teksBerjalan !== []) : ?>
+        <?= view('tata_letak/_teks_berjalan', ['butir' => $teksBerjalan], ['saveData' => false]) ?>
+    <?php endif ?>
+
     <?= view('tata_letak/_laci_publik', ['menu' => $menu, 'tombol' => $tombol, 'bilahAtas' => $bilahAtas, 'sosial' => $sosial, 'namaAcara' => $acara['nama']], ['saveData' => false]) ?>
 
     <main id="isi" class="flex-1">
@@ -199,10 +224,20 @@ $menuBawah     = trim($this->renderSection('tanpa_menu_bawah')) === '';
     <template id="templat-salin-id"><?= ikon('copy', 'salin-id-ikon salin-id-ikon-salin') ?><?= ikon('check', 'salin-id-ikon salin-id-ikon-ok') ?></template>
     <div class="fixed inset-x-0 bottom-24 z-[60] mx-auto w-fit max-w-[calc(100vw-2rem)] rounded-lg bg-primary-900 px-4 py-2.5 text-center text-sm font-semibold text-white shadow-angkat lg:bottom-8" role="status" aria-live="polite" hidden data-salin-pesan data-tanpa-salin></div>
 
+    <?php if ($pengumuman !== null) : ?>
+        <?= view('tata_letak/_jendela_pengumuman', ['data' => $pengumuman], ['saveData' => false]) ?>
+    <?php endif ?>
+
     <script src="<?= base_url('aset/vendor/flowbite/flowbite.min.js') ?>"></script>
     <script src="<?= aset('js/menu-publik.js') ?>"></script>
     <script src="<?= aset('js/salin-id.js') ?>"></script>
     <script src="<?= aset('js/tombol-unduh.js') ?>"></script>
+    <?php if ($teksBerjalan !== []) : ?>
+        <script src="<?= aset('js/teks-berjalan.js') ?>"></script>
+    <?php endif ?>
+    <?php if ($pengumuman !== null) : ?>
+        <script src="<?= aset('js/jendela-pengumuman.js') ?>"></script>
+    <?php endif ?>
     <?= $this->renderSection('skrip') ?>
 </body>
 </html>

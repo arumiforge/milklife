@@ -13,11 +13,15 @@ use RuntimeException;
  * Yang disimpan di pengaturan atau tabel adalah jalur relatifnya,
  * `unggahan/<folder>/<nama acak>.<ekstensi>`, dan alamatnya `base_url($jalur)`.
  *
- * - Folder yang boleh dipakai: `FOLDER` (`halaman-depan`, `pembayaran`, `unduhan`, `bib`, `galeri`, `videotron`).
+ * - Folder yang boleh dipakai: `FOLDER` (`halaman-depan`, `pembayaran`, `unduhan`, `bib`, `galeri`, `videotron`, `pengumuman`).
  * - Gambar: JPG, PNG, atau WEBP, paling besar 2 MB. Gambar yang sisi
  *   terpanjangnya lebih dari `SISI_GAMBAR` piksel dikecilkan saat disimpan,
  *   dengan format yang sama (PNG dan WEBP tetap transparan).
  * - Berkas unduhan: PDF, JPG, PNG, DOC/DOCX, XLS/XLSX, paling besar 10 MB.
+ * - Video jendela pengumuman (F12-06): MP4 atau WEBM, paling besar 50 MB
+ *   (`JENIS_VIDEO`, `BATAS_VIDEO`, lewat `periksaDengan()`/`simpanDengan()`).
+ *   Disajikan langsung oleh server web dari folder publik, yang sudah
+ *   melayani permintaan sebagian (`Range`) untuk memutar dan menggeser video.
  * - Jenis berkas diperiksa dari isinya, bukan dari namanya. Ekstensi yang
  *   disimpan selalu dari daftar yang diizinkan, tidak pernah disalin dari nama
  *   berkas pengunggah, jadi tidak ada berkas yang bisa dijalankan di folder publik.
@@ -52,7 +56,7 @@ class Unggahan
     /**
      * Folder di bawah `unggahan/` yang boleh dipakai.
      */
-    public const FOLDER = ['halaman-depan', 'pembayaran', 'unduhan', 'bib', 'galeri', 'videotron'];
+    public const FOLDER = ['halaman-depan', 'pembayaran', 'unduhan', 'bib', 'galeri', 'videotron', 'pengumuman'];
 
     /**
      * Gambar: ekstensi tersimpan => jenis isi (MIME) yang diterima.
@@ -86,11 +90,23 @@ class Unggahan
     ];
 
     /**
+     * Video jendela pengumuman (F12-06): ekstensi tersimpan => jenis isi (MIME).
+     *
+     * @var array<string, list<string>>
+     */
+    public const JENIS_VIDEO = [
+        'mp4'  => ['video/mp4', 'video/x-m4v', 'application/mp4'],
+        'webm' => ['video/webm'],
+    ];
+
+    /**
      * Ukuran paling besar dalam bita.
      */
     public const BATAS_GAMBAR = 2 * 1024 * 1024;
 
     public const BATAS_BERKAS = 10 * 1024 * 1024;
+
+    public const BATAS_VIDEO = 50 * 1024 * 1024;
 
     /**
      * Sisi terpanjang gambar tersimpan dalam piksel. Gambar yang lebih besar
@@ -208,9 +224,9 @@ class Unggahan
      *
      * @throws RuntimeException Bila gambar tidak sah atau gagal disimpan; pesannya ramah.
      */
-    public function simpanGambarWebp(?UploadedFile $berkas, string $folder, int $sisi = self::SISI_GAMBAR): string
+    public function simpanGambarWebp(?UploadedFile $berkas, string $folder, int $sisi = self::SISI_GAMBAR, int $batas = self::BATAS_GAMBAR): string
     {
-        $jalur = $this->simpan($berkas, $folder, self::JENIS_GAMBAR, self::BATAS_GAMBAR, 'gambar');
+        $jalur = $this->simpan($berkas, $folder, self::JENIS_GAMBAR, $batas, 'gambar');
         $baru  = self::jadikanWebp((string) $this->jalurPenuh($jalur), $sisi);
 
         return $baru === null ? $jalur : 'unggahan/' . $folder . '/' . basename($baru);
@@ -291,6 +307,31 @@ class Unggahan
     public function simpanBerkas(?UploadedFile $berkas, string $folder): string
     {
         return $this->simpan($berkas, $folder, self::JENIS_BERKAS, self::BATAS_BERKAS, 'berkas');
+    }
+
+    /**
+     * Periksa berkas dengan daftar jenis dan batas sendiri, misalnya video
+     * (`JENIS_VIDEO`, `BATAS_VIDEO`) atau berkas unduhan PDF dan gambar saja.
+     * `$sebutan` dipakai di pesan ("video", "berkas"). `null` bila sah.
+     *
+     * @param array<string, list<string>> $jenisIzin ekstensi tersimpan => jenis isi (MIME)
+     */
+    public function periksaDengan(?UploadedFile $berkas, array $jenisIzin, int $batas, string $sebutan): ?string
+    {
+        return $this->periksa($berkas, $jenisIzin, $batas, $sebutan)['pesan'];
+    }
+
+    /**
+     * Simpan berkas dengan daftar jenis dan batas sendiri (lihat
+     * `periksaDengan()`) ke `unggahan/<folder>/` dan kembalikan jalur relatifnya.
+     *
+     * @param array<string, list<string>> $jenisIzin
+     *
+     * @throws RuntimeException Bila berkas tidak sah atau gagal disimpan; pesannya ramah.
+     */
+    public function simpanDengan(?UploadedFile $berkas, string $folder, array $jenisIzin, int $batas, string $sebutan): string
+    {
+        return $this->simpan($berkas, $folder, $jenisIzin, $batas, $sebutan);
     }
 
     /**

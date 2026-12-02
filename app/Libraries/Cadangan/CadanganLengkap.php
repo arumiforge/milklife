@@ -137,11 +137,11 @@ final class CadanganLengkap
 
     /**
      * Nama berkas unggahan yang sah: tanpa folder, tanpa titik di depan, dan
-     * berekstensi gambar atau dokumen yang diizinkan `Unggahan`.
+     * berekstensi gambar, dokumen, atau video (F12-06) yang diizinkan `Unggahan`.
      */
     public static function namaBerkasSah(string $nama): bool
     {
-        $ekstensi = array_unique(array_merge(['jpeg'], array_keys(Unggahan::JENIS_GAMBAR), array_keys(Unggahan::JENIS_BERKAS)));
+        $ekstensi = array_unique(array_merge(['jpeg'], array_keys(Unggahan::JENIS_GAMBAR), array_keys(Unggahan::JENIS_BERKAS), array_keys(Unggahan::JENIS_VIDEO)));
 
         return preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}\.(' . implode('|', $ekstensi) . ')$/D', $nama) === 1;
     }
