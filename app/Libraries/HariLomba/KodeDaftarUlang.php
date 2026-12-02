@@ -12,6 +12,7 @@ namespace App\Libraries\HariLomba;
  *
  *     KodeDaftarUlang::idDari('https://contoh.test/bukti/0123456789abcdef01234567/MAC2A0000126'); // 'MAC2A0000126'
  *     KodeDaftarUlang::idDari(' mac2a0000126 ');  // 'MAC2A0000126'
+ *     KodeDaftarUlang::idDari('https;--contoh.test-bukti-0123456789abcdef01234567-MAC2A0000126'); // 'MAC2A0000126' (alat pindai)
  *     KodeDaftarUlang::idDari('halo');            // null
  */
 final class KodeDaftarUlang
@@ -31,6 +32,10 @@ final class KodeDaftarUlang
 
         if (preg_match('~/bukti/[0-9a-f]{24}/([^/?#\s]+)~i', $teks, $m) === 1) {
             $teks = rawurldecode($m[1]);
+        } elseif (preg_match('~bukti[^0-9a-z]+[0-9a-f]{24}[^0-9a-z]+(MAC[0-9a-z]{1,17})(?:[^0-9a-z].*)?$~i', $teks, $m) === 1) {
+            // Alat pindai USB/Bluetooth dengan tata letak papan ketik lain bisa
+            // mengetik garis miring sebagai tanda lain (F12-01).
+            $teks = $m[1];
         }
 
         $id = strtoupper(trim($teks));

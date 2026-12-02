@@ -19,6 +19,14 @@ final class HariLombaKodeDaftarUlangTest extends CIUnitTestCase
         $this->assertSame('MAC2B0000126', KodeDaftarUlang::idDari("  https://contoh.test/bukti/0123456789ABCDEF01234567/mac2b0000126\n"));
     }
 
+    public function testAlatPindaiDenganTataLetakPapanKetikLain(): void
+    {
+        // Alat pindai USB/Bluetooth bisa mengetik garis miring dan titik dua sebagai tanda lain (F12-01).
+        $this->assertSame('MAC2A0000126', KodeDaftarUlang::idDari('https;--daftar.contoh.test-bukti-0123456789abcdef01234567-MAC2A0000126'));
+        $this->assertSame('MAC2A0000126', KodeDaftarUlang::idDari('httpsÖ&&contoh.test&bukti&0123456789abcdef01234567&mac2a0000126'));
+        $this->assertNull(KodeDaftarUlang::idDari('https;--contoh.test-bukti-pendek-MAC2A0000126'));
+    }
+
     public function testIdDiketik(): void
     {
         $this->assertSame('MAC2A0000126', KodeDaftarUlang::idDari('MAC2A0000126'));

@@ -48,7 +48,10 @@ use ZipArchive;
  *   `riwayat_admin`: riwayat tindakan admin (F8-01), juga milik pendaftaran
  *   yang sudah dihapus (boleh tidak ada).
  *   Atlet membawa `hadir_pada` dan `hadir_oleh` (tanda hadir hari lomba,
- *   F8-03; boleh tidak ada di paket lama).
+ *   F8-03; boleh tidak ada di paket lama) serta `ikut`, `ikut_pada`, dan
+ *   `ikut_oleh` (verifikasi daftar ulang, F12-01; paket lama: atlet yang
+ *   hadir dibaca Ikut). Pendaftaran membawa `daftar_ulang`: catatan ofisial
+ *   hadir dan BIB diambil (F12-01; boleh tidak ada).
  *   `hasil_lomba`: jenis hasil, waktu terbit, babak, dan hasil per nomor
  *   lomba (F8-04; boleh tidak ada di paket lama). Nomor poin multi-lomba
  *   membawa kode tabel skor dan komponennya, hasilnya membawa `rincian`
@@ -204,6 +207,7 @@ final class PaketPendaftaran
         $lama  = $kelompok($this->db->table('pendaftaran_gabungan')->orderBy('id')->get()->getResultArray());
         $tolak = $kelompok($this->db->table('atlet_ditolak')->orderBy('id')->get()->getResultArray());
         $ganti = $kelompok($this->db->table('atlet_diganti')->orderBy('id')->get()->getResultArray());
+        $ulang = array_column($this->db->table('daftar_ulang')->get()->getResultArray(), null, 'pendaftaran_id');
 
         $ikutNomor = [];
 
@@ -237,6 +241,15 @@ final class PaketPendaftaran
                 'waktu_lunas'       => $p['waktu_lunas'],
                 'dibuat_pada'       => $p['dibuat_pada'],
                 'diubah_pada'       => $p['diubah_pada'],
+                // Ofisial hadir dan BIB diambil (F12-01).
+                'daftar_ulang'      => isset($ulang[$id]) ? [
+                    'bib_diambil_pada' => $ulang[$id]['bib_diambil_pada'],
+                    'petugas'          => $ulang[$id]['petugas'],
+                    'nama_pengambil'   => $ulang[$id]['nama_pengambil'],
+                    'catatan'          => $ulang[$id]['catatan'],
+                    'dibuat_pada'      => $ulang[$id]['dibuat_pada'],
+                    'diubah_pada'      => $ulang[$id]['diubah_pada'],
+                ] : null,
                 'penanggung_jawab'  => array_map(function (array $o) use (&$berkas): array {
                     $foto = $this->berkasSah($o['foto']) ? $o['foto'] : null;
 
@@ -255,6 +268,9 @@ final class PaketPendaftaran
                     'nomor_dada'    => $a['nomor_dada'],
                     'hadir_pada'    => $a['hadir_pada'] ?? null,
                     'hadir_oleh'    => $a['hadir_oleh'] ?? null,
+                    'ikut'          => $a['ikut'] === null ? null : (int) $a['ikut'],
+                    'ikut_pada'     => $a['ikut_pada'] ?? null,
+                    'ikut_oleh'     => $a['ikut_oleh'] ?? null,
                     'dibuat_pada'   => $a['dibuat_pada'],
                     'diubah_pada'   => $a['diubah_pada'],
                     'nomor'         => $ikutNomor[(int) $a['id']] ?? [],
@@ -703,6 +719,20 @@ final class PaketPendaftaran
                 'diubah_pada'       => $p['diubah_pada'],
             ]);
 
+            $ulang = $p['daftar_ulang'] ?? null;
+
+            if (is_array($ulang) && is_string($ulang['bib_diambil_pada'] ?? null)) {
+                $tabel('daftar_ulang', [
+                    'pendaftaran_id'   => $id,
+                    'bib_diambil_pada' => $ulang['bib_diambil_pada'],
+                    'petugas'          => mb_substr(is_string($ulang['petugas'] ?? null) && $ulang['petugas'] !== '' ? $ulang['petugas'] : 'Data lama', 0, 100),
+                    'nama_pengambil'   => is_string($ulang['nama_pengambil'] ?? null) ? mb_substr($ulang['nama_pengambil'], 0, 100) : null,
+                    'catatan'          => is_string($ulang['catatan'] ?? null) ? mb_substr($ulang['catatan'], 0, 255) : null,
+                    'dibuat_pada'      => $ulang['dibuat_pada'] ?? null,
+                    'diubah_pada'      => $ulang['diubah_pada'] ?? null,
+                ]);
+            }
+
             foreach ($p['penanggung_jawab'] ?? [] as $o) {
                 $tabel('penanggung_jawab', [
                     'pendaftaran_id' => $id, 'nama' => (string) $o['nama'], 'nomor_wa' => (string) $o['nomor_wa'],
@@ -722,6 +752,10 @@ final class PaketPendaftaran
                     'nomor_dada'       => $a['nomor_dada'],
                     'hadir_pada'       => $a['hadir_pada'] ?? null,
                     'hadir_oleh'       => $a['hadir_oleh'] ?? null,
+                    // Paket lama tanpa `ikut`: atlet yang sudah hadir dibaca Ikut (sama dengan migrasi F12-01).
+                    'ikut'             => array_key_exists('ikut', $a) ? ($a['ikut'] === null ? null : ((int) $a['ikut'] === 1 ? 1 : 0)) : (($a['hadir_pada'] ?? null) !== null ? 1 : null),
+                    'ikut_pada'        => array_key_exists('ikut', $a) ? ($a['ikut_pada'] ?? null) : ($a['hadir_pada'] ?? null),
+                    'ikut_oleh'        => array_key_exists('ikut', $a) ? ($a['ikut_oleh'] ?? null) : ($a['hadir_oleh'] ?? null),
                     'dibuat_pada'      => $a['dibuat_pada'],
                     'diubah_pada'      => $a['diubah_pada'],
                 ]);

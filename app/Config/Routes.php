@@ -200,10 +200,19 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->post('sekolah/usulan/(:num)/tolak', 'SekolahController::tolakUsulan/$1');
 
     // ---------- Hari lomba (F8-03, K124) ----------
-    // Daftar ulang lewat kode QR bukti dan tanda hadir per atlet.
+    // Daftar ulang seperti daftar hadir (F12-01, K195): pindai kode QR bukti, ofisial hadir
+    // dan BIB diambil, verifikasi atlet Ikut/Tidak ikut, rekap kehadiran, dan daftar hadir PDF.
     $routes->get('daftar-ulang', 'DaftarUlangController::index');
-    $routes->post('daftar-ulang/(:num)/hadir', 'DaftarUlangController::hadir/$1');
-    $routes->post('daftar-ulang/(:num)/batal-hadir', 'DaftarUlangController::batalHadir/$1');
+    $routes->post('daftar-ulang/(:num)/bib', 'DaftarUlangController::ambilBib/$1');
+    $routes->post('daftar-ulang/(:num)/batal-bib', 'DaftarUlangController::batalBib/$1');
+    $routes->post('daftar-ulang/(:num)/ikut', 'DaftarUlangController::ikut/$1');
+    $routes->post('daftar-ulang/(:num)/batal-ikut', 'DaftarUlangController::batalIkut/$1');
+    $routes->get('daftar-ulang/rekap', 'DaftarUlangController::rekap');
+    $routes->get('daftar-ulang/rekap/atlet', 'DaftarUlangController::rekap/atlet');
+    $routes->get('daftar-ulang/rekap/(sekolah|atlet)/data', 'DaftarUlangController::data/$1');
+    $routes->get('daftar-ulang/rekap/(sekolah|atlet)/excel', 'DaftarUlangController::excel/$1');
+    $routes->get('daftar-ulang/rekap/(sekolah|atlet)/pdf', 'DaftarUlangController::pdf/$1');
+    $routes->get('daftar-ulang/daftar-hadir/pdf', 'DaftarUlangController::pdf/hadir');
     // Cetak nomor atlet (BIB) massal: `?ku=<id kelompok umur>` atau `?ku=semua`.
     $routes->get('nomor-atlet/cetak', 'CetakBibController::index');
     $routes->get('nomor-atlet/cetak/pdf', 'CetakBibController::pdf');

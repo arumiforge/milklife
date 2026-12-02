@@ -31,9 +31,13 @@ const salinan = [
         return [`@fontsource/barlow-condensed/files/${nama}`, `barlow-condensed/${nama}`];
     }))),
     ['@fontsource/barlow-condensed/LICENSE', 'barlow-condensed/LICENSE'],
+    // jsQR (Apache-2.0, K195, F12-01): pembaca kode QR cadangan di halaman Daftar ulang bila peramban
+    // tidak punya BarcodeDetector; dimuat lokal lewat <script src>, tanpa CDN.
+    ['jsqr/dist/jsQR.js', 'jsqr/jsQR.js'],
+    ['jsqr/LICENSE', 'jsqr/LICENSE'],
 ];
 
-for (const folder of ['three', 'inter', 'barlow-condensed']) {
+for (const folder of ['three', 'inter', 'barlow-condensed', 'jsqr']) {
     rmSync(tujuan(folder), { recursive: true, force: true });
 }
 
@@ -53,7 +57,7 @@ writeFileSync(
 const versi = (p) => JSON.parse(readFileSync(nm(p + '/package.json'), 'utf8')).version;
 writeFileSync(
     tujuan('VERSI-TAMPILAN.txt'),
-    ['flowbite', 'flowbite-datepicker', 'three', '@fontsource-variable/inter', '@fontsource/barlow-condensed', 'lucide-static', 'tailwindcss']
+    ['flowbite', 'flowbite-datepicker', 'three', '@fontsource-variable/inter', '@fontsource/barlow-condensed', 'lucide-static', 'tailwindcss', 'jsqr']
         .map((p) => `${p} ${versi(p)}`)
         .join('\n') + '\n',
 );

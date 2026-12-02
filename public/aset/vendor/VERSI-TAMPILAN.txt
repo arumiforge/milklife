@@ -5,3 +5,4 @@ three 0.171.0
 @fontsource/barlow-condensed 5.3.0
 lucide-static 0.469.0
 tailwindcss 4.3.5
+jsqr 1.4.0

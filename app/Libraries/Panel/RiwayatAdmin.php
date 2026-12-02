@@ -47,6 +47,10 @@ final class RiwayatAdmin
     public const IMPOR_CADANGAN = 'impor_cadangan';
     // Pengaturan salinan Cloudflare R2 diubah atau dimatikan (F11-21).
     public const ATUR_R2        = 'atur_r2';
+    // Daftar ulang (F12-01, K195): ofisial hadir dan BIB diambil, verifikasi atlet Ikut/Tidak ikut.
+    public const DAFTAR_ULANG       = 'daftar_ulang';
+    public const BATAL_DAFTAR_ULANG = 'batal_daftar_ulang';
+    public const VERIFIKASI_ATLET   = 'verifikasi_atlet';
     public const TANPA_ID       = '-';
 
     /**
@@ -69,6 +73,9 @@ final class RiwayatAdmin
         self::UNDUH_CADANGAN => 'Unduh cadangan',
         self::IMPOR_CADANGAN => 'Impor cadangan',
         self::ATUR_R2        => 'Atur salinan R2',
+        self::DAFTAR_ULANG       => 'Daftar ulang: BIB diambil',
+        self::BATAL_DAFTAR_ULANG => 'Batal daftar ulang',
+        self::VERIFIKASI_ATLET   => 'Verifikasi atlet',
     ];
 
     /**

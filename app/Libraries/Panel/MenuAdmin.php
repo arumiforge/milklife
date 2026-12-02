@@ -12,7 +12,8 @@ use App\Libraries\SesiAdmin;
  * menu lama Bootstrap dilepas di F9-17.
  *
  * Bentuk menu (rencana Tahap 9 dan Tahap 10, "Panel admin"):
- * - sidebar berkelompok: Pendaftaran, Hari lomba, Hasil, Konten, Pengaturan,
+ * - sidebar berkelompok: Pendaftaran, Daftar ulang (F12-01), Hari lomba, Hasil,
+ *   Konten, Pengaturan,
  *   lalu daftar akhir (Pengecekan, Lihat halaman depan) di bagian bawahnya
  *   (K102). Kelompok dan submenu bisa dilipat (F10-03,
  *   `aset/js/menu-admin.js`). Di ponsel sidebar menjadi laci yang dibuka
@@ -34,7 +35,7 @@ use App\Libraries\SesiAdmin;
  * ikon-sprite: layout-dashboard clipboard-check users user-x school chart-column
  * ikon-sprite: scan-qr-code printer list-checks calendar-clock list-ordered clipboard-pen
  * ikon-sprite: trophy medal monitor-play house circle-help images download settings
- * ikon-sprite: clipboard-list external-link chevron-down menu history
+ * ikon-sprite: clipboard-list external-link chevron-down menu history user-check
  */
 final class MenuAdmin
 {
@@ -68,9 +69,13 @@ final class MenuAdmin
                 // Semua tindakan admin langsung tampil (F12-07, K203); dulu anak Pendaftaran "Riwayat pendaftaran".
                 ['label' => 'Riwayat', 'ikon' => 'history', 'alamat' => 'admin/riwayat'],
             ],
+            // Daftar ulang seperti daftar hadir saat ofisial mengambil BIB (F12-01, K195).
+            'Daftar ulang' => [
+                ['label' => 'Daftar ulang', 'ikon' => 'scan-qr-code', 'alamat' => 'admin/daftar-ulang'],
+                ['label' => 'Rekap kehadiran', 'ikon' => 'user-check', 'alamat' => 'admin/daftar-ulang/rekap'],
+            ],
             // Hari lomba (F8-03), jadwal pertandingan (F9-07), seri dan lintasan (F9-08), lembar juri (F9-09).
             'Hari lomba' => [
-                ['label' => 'Daftar ulang', 'ikon' => 'scan-qr-code', 'alamat' => 'admin/daftar-ulang'],
                 ['label' => 'Cetak BIB', 'ikon' => 'printer', 'alamat' => 'admin/nomor-atlet/cetak', 'aktif_juga' => ['admin/nomor-atlet']],
                 ['label' => 'Daftar peserta', 'ikon' => 'list-checks', 'alamat' => 'admin/daftar-peserta'],
                 ['label' => 'Jadwal pertandingan', 'ikon' => 'calendar-clock', 'alamat' => 'admin/jadwal-pertandingan'],

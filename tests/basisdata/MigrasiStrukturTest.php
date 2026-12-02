@@ -112,6 +112,10 @@ final class MigrasiStrukturTest extends UjiBasisData
             // F8-03: tanda hadir saat daftar ulang hari lomba.
             'hadir_pada'       => ['datetime', true, null],
             'hadir_oleh'       => ['varchar(100)', true, null],
+            // F12-01 (K195): verifikasi Ikut atau Tidak ikut saat daftar ulang.
+            'ikut'             => ['tinyint unsigned', true, null],
+            'ikut_pada'        => ['datetime', true, null],
+            'ikut_oleh'        => ['varchar(100)', true, null],
             'dibuat_pada'      => ['datetime', true, null],
             'diubah_pada'      => ['datetime', true, null],
         ],
@@ -256,6 +260,17 @@ final class MigrasiStrukturTest extends UjiBasisData
             'ringkasan'      => ['text', false, null],
             'dibuat_pada'    => ['datetime', true, null],
         ],
+        // F12-01 (K195): ofisial hadir dan BIB diambil, satu baris per pendaftaran.
+        'daftar_ulang' => [
+            'id'               => ['int unsigned', false, null],
+            'pendaftaran_id'   => ['int unsigned', false, null],
+            'bib_diambil_pada' => ['datetime', false, null],
+            'petugas'          => ['varchar(100)', false, null],
+            'nama_pengambil'   => ['varchar(100)', true, null],
+            'catatan'          => ['varchar(255)', true, null],
+            'dibuat_pada'      => ['datetime', true, null],
+            'diubah_pada'      => ['datetime', true, null],
+        ],
         // F8-04 (K124): babak dan hasil lomba.
         'babak' => [
             'id'             => ['int unsigned', false, null],
@@ -361,6 +376,8 @@ final class MigrasiStrukturTest extends UjiBasisData
         'atlet_diganti.pendaftaran_id' => ['pendaftaran', 'CASCADE'],
         // F8-01: riwayat tetap ada (tanpa pendaftaran_id) setelah pendaftarannya dihapus.
         'riwayat_admin.pendaftaran_id' => ['pendaftaran', 'SET NULL'],
+        // F12-01: catatan daftar ulang ikut terhapus bersama pendaftarannya.
+        'daftar_ulang.pendaftaran_id' => ['pendaftaran', 'CASCADE'],
         // F8-04: babak ikut nomornya, hasil ikut babak, atlet, atau pendaftarannya.
         'babak.nomor_lomba_id'   => ['nomor_lomba', 'CASCADE'],
         'hasil.babak_id'         => ['babak', 'CASCADE'],
@@ -497,6 +514,7 @@ final class MigrasiStrukturTest extends UjiBasisData
             'hasil:babak_id,pendaftaran_id,regu',
             'tabel_skor:kode',
             'tabel_skor_baris:tabel_skor_id,komponen,kategori,prestasi',
+            'daftar_ulang:pendaftaran_id',
         ] as $harapan) {
             $this->assertContains($harapan, $unik, "Kunci unik {$harapan}.");
         }
