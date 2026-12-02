@@ -122,8 +122,9 @@ final class SesuaikanDataTest extends UjiBasisData
             ['kategori' => 'hasil', 'pertanyaan' => 'Bagaimana juara umum dihitung?', 'jawaban' => $lama, 'urutan' => 1, 'aktif' => 1, 'dibuat_pada' => $waktu, 'diubah_pada' => $waktu],
             ['kategori' => 'hasil', 'pertanyaan' => 'Pertanyaan karangan', 'jawaban' => 'Jawaban karangan admin.', 'urutan' => 2, 'aktif' => 1, 'dibuat_pada' => $waktu, 'diubah_pada' => $waktu],
         ]);
-        // Tanya-jawab Tahap 11 dianggap sudah ditambahkan; diuji terpisah.
+        // Tanya-jawab Tahap 11 dan Tahap 12 dianggap sudah ditambahkan; diuji terpisah.
         setting('Bantuan.faqTahap11', true);
+        setting('Bantuan.faqTahap12', true);
 
         $this->assertSame(EXIT_SUCCESS, $this->jalankan());
 

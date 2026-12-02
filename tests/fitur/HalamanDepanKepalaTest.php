@@ -304,16 +304,25 @@ final class HalamanDepanKepalaTest extends UjiBasisData
         $this->assertTrue($tombol['Daftar sekarang']->hasAttribute('data-utama'));
         $this->assertSame(site_url('cek-pendaftaran'), $tombol['Cek Pendaftaran']->getAttribute('href'));
 
-        // Belum dibuka dan sudah ditutup: nonaktif dengan keterangannya.
-        foreach (['2026-09-30 12:00:00' => 'Pendaftaran Belum dibuka', '2026-12-01 00:00:00' => 'Pendaftaran Ditutup'] as $waktu => $label) {
-            Time::setTestNow($waktu, 'Asia/Jakarta');
-            $tombol = $this->tombolKepala();
+        // Belum dibuka: nonaktif dengan keterangannya.
+        Time::setTestNow('2026-09-30 12:00:00', 'Asia/Jakarta');
+        $tombol = $this->tombolKepala();
+        $label  = 'Pendaftaran Belum dibuka';
 
-            $this->assertArrayHasKey($label, $tombol);
-            $this->assertSame('true', $tombol[$label]->getAttribute('aria-disabled'), $label);
-            $this->assertFalse($tombol[$label]->hasAttribute('href'), $label . ' tidak boleh bertautan.');
-            $this->assertSame('link', $tombol[$label]->getAttribute('role'), $label);
-        }
+        $this->assertArrayHasKey($label, $tombol);
+        $this->assertSame('true', $tombol[$label]->getAttribute('aria-disabled'));
+        $this->assertFalse($tombol[$label]->hasAttribute('href'), $label . ' tidak boleh bertautan.');
+        $this->assertSame('link', $tombol[$label]->getAttribute('role'));
+
+        // Sudah ditutup (F12-04, K199): tombol Pendaftaran nonaktif tidak ditulis;
+        // Cek Pendaftaran menjadi tombol utama. Sorotan keadaan tutup diuji di HalamanSetelahTutupTest.
+        Time::setTestNow('2026-12-01 00:00:00', 'Asia/Jakarta');
+        $tombol = $this->tombolKepala();
+
+        $this->assertArrayNotHasKey('Pendaftaran Ditutup', $tombol);
+        $this->assertArrayHasKey('Cek Pendaftaran', $tombol);
+        $this->assertSame(site_url('cek-pendaftaran'), $tombol['Cek Pendaftaran']->getAttribute('href'));
+        $this->assertTrue($tombol['Cek Pendaftaran']->hasAttribute('data-utama'));
     }
 
     public function testTombolPendaftaranSegeraSaatPengaturanBelumLengkap(): void
