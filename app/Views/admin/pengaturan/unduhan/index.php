@@ -49,8 +49,8 @@
                         <th scope="col" class="px-4 py-3 text-center">Urutan</th>
                         <th scope="col" class="px-4 py-3">Judul</th>
                         <th scope="col" class="px-4 py-3">Berkas</th>
-                        <th scope="col" class="px-4 py-3">Tampil</th>
-                        <th scope="col" class="px-4 py-3 text-end">Tindakan</th>
+                        <th scope="col" class="px-4 py-3" data-saring-kolom>Tampil</th>
+                        <th scope="col" class="px-4 py-3 text-end" data-tanpa-urut>Tindakan</th>
                     </tr>
                 </thead>
                 <tbody>

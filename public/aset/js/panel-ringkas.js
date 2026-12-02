@@ -188,6 +188,20 @@
                 return;
             }
             label.setAttribute('data-label-ringkas', '');
+            // DataTables 2 menaruh pilihan jumlah baris di dalam <label> ("Tampilkan
+            // [25] baris"): hanya teksnya yang disembunyikan, pilihannya tetap tampil
+            // di ponsel (F12-08).
+            if (label.querySelector('select, input')) {
+                Array.prototype.forEach.call(label.childNodes, function (simpul) {
+                    if (simpul.nodeType === 3 && simpul.textContent.trim()) {
+                        var teks = document.createElement('span');
+                        teks.className = 'max-sm:sr-only';
+                        teks.textContent = simpul.textContent;
+                        label.replaceChild(teks, simpul);
+                    }
+                });
+                return;
+            }
             label.classList.add('max-sm:sr-only');
             // "Cari:" menjadi "Cari" (titik dua tidak perlu dibacakan).
             Array.prototype.forEach.call(label.childNodes, function (simpul) {

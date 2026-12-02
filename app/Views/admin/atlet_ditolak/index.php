@@ -2,13 +2,16 @@
 /**
  * Daftar semua atlet yang ditolak panitia (K116, K117): tabel data dari
  * `admin/atlet-ditolak/data` dengan saringan keadaan (belum atau sudah
- * didaftarkan ulang) dan unduh Excel. Kotak jumlah di atas sekaligus menjadi
+ * didaftarkan ulang), jenis kelamin, dan kelompok umur yang didaftarkan
+ * (F12-08), dan unduh Excel dan PDF. Kotak jumlah di atas sekaligus menjadi
  * tombol saringan cepat (`aset/js/admin-atlet-ditolak.js`, `aria-pressed`).
  * Data dari `AtletDitolakController::index()`. Tata letak `admin_tw` (F9-15);
  * isi kolom Keadaan dari `admin/atlet_ditolak/_keadaan`.
  *
  * @var CodeIgniter\View\View                       $this
  * @var array{semua: int, belum: int, sudah: int}   $jumlah
+ * @var array<string, string>                       $jenisKelamin kode => label
+ * @var list<string>                                $kelompokUmur nama kelompok umur
  */
 
 use App\Controllers\Admin\AtletDitolakController;
@@ -57,16 +60,35 @@ $angka   = 'text-2xl leading-tight font-extrabold text-primary-900';
                     <?php endforeach; ?>
                 </select>
             </div>
+            <div class="min-w-0">
+                <label class="<?= $label ?>" for="saring-jenis-kelamin">Jenis kelamin</label>
+                <select class="<?= $pilihan ?>" id="saring-jenis-kelamin" name="jenis_kelamin">
+                    <option value="">Semua</option>
+                    <?php foreach ($jenisKelamin as $kode => $labelJk) : ?>
+                        <option value="<?= esc($kode, 'attr') ?>"><?= esc($labelJk) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="min-w-0">
+                <label class="<?= $label ?>" for="saring-kelompok-umur">Didaftarkan di</label>
+                <select class="<?= $pilihan ?>" id="saring-kelompok-umur" name="kelompok_umur">
+                    <option value="">Semua</option>
+                    <?php foreach ($kelompokUmur as $namaKu) : ?>
+                        <option value="<?= esc($namaKu, 'attr') ?>"><?= esc($namaKu) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
             <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/atlet-ditolak/excel'), 'atribut' => ['id' => 'excel-atlet-ditolak']]) ?>
+                <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/atlet-ditolak/pdf'), 'label' => 'Unduh PDF daftar atlet ditolak', 'atribut' => ['id' => 'pdf-atlet-ditolak']]) ?>
             </div>
         </form>
 
         <?php // Kolom Alasan cukup lebar untuk dibaca, kolom pendek tidak terpotong (K117). ?>
         <table id="tabel-atlet-ditolak" class="w-full [&_td:nth-child(10)]:min-w-64 [&_td:nth-child(11)]:whitespace-nowrap [&_td:nth-child(3)]:whitespace-nowrap [&_td:nth-child(4)]:whitespace-nowrap [&_td:nth-child(6)]:whitespace-nowrap [&_td:nth-child(7)]:whitespace-nowrap" data-tabel-admin
             data-alamat="<?= site_url('admin/atlet-ditolak/data') ?>"
-            data-saringan="#saringan-atlet-ditolak" data-excel="#excel-atlet-ditolak"
+            data-saringan="#saringan-atlet-ditolak" data-excel="#excel-atlet-ditolak" data-pdf="#pdf-atlet-ditolak"
             data-kosong="<?= esc(AtletDitolakController::PESAN_KOSONG, 'attr') ?>"
             data-kosong-saring="Tidak ada atlet ditolak yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
             <caption class="sr-only">Daftar atlet ditolak</caption>
@@ -84,7 +106,7 @@ $angka   = 'text-2xl leading-tight font-extrabold text-primary-900';
                     <th data-kolom="alasan" data-bentuk="html" data-urut="tidak">Alasan</th>
                     <th data-kolom="dibuat_pada" data-bentuk="tanggal">Ditolak</th>
                     <th data-kolom="ditolak_oleh">Oleh</th>
-                    <th data-kolom="keadaan" data-bentuk="html" data-urut="tidak">Keadaan</th>
+                    <th data-kolom="keadaan" data-bentuk="html">Keadaan</th>
                 </tr>
             </thead>
         </table>

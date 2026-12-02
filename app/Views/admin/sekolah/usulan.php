@@ -105,7 +105,7 @@ $kelasTd    = 'px-4 py-3 align-top';
                             <th scope="col" class="<?= $kelasTh ?>">NPSN</th>
                             <th scope="col" class="<?= $kelasTh ?>">Nama lama</th>
                             <th scope="col" class="<?= $kelasTh ?>">Usulan</th>
-                            <th scope="col" class="<?= $kelasTh ?>">Keputusan</th>
+                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom>Keputusan</th>
                             <th scope="col" class="<?= $kelasTh ?>">Tanggal</th>
                         </tr>
                     </thead>

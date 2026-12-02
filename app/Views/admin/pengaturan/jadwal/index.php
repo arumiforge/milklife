@@ -53,7 +53,7 @@ use App\Models\TautanModel;
                             <th scope="col" class="px-4 py-3 text-end">No</th>
                             <th scope="col" class="px-4 py-3 text-center">Urutan</th>
                             <th scope="col" class="px-4 py-3">Agenda</th>
-                            <th scope="col" class="px-4 py-3">Tampil</th>
+                            <th scope="col" class="px-4 py-3" data-saring-kolom>Tampil</th>
                             <th scope="col" class="px-4 py-3"><span class="sr-only">Tindakan</span></th>
                         </tr>
                     </thead>

@@ -112,7 +112,7 @@ $kalimatKonfirmasi = 'Atlet yang dicentang akan dikeluarkan dari pendaftaran ' .
                                 <th scope="col" class="<?= $th ?>">Nama</th>
                                 <th scope="col" class="<?= $th ?>">NISN</th>
                                 <th scope="col" class="<?= $th ?>">Tanggal lahir</th>
-                                <th scope="col" class="<?= $th ?>">Kelompok umur</th>
+                                <th scope="col" class="<?= $th ?>" data-saring-kolom>Kelompok umur</th>
                                 <th scope="col" class="<?= $th ?>">Nomor lomba</th>
                                 <th scope="col" class="<?= $th ?> text-end">Biaya individu</th>
                             </tr>
@@ -128,7 +128,7 @@ $kalimatKonfirmasi = 'Atlet yang dicentang akan dikeluarkan dari pendaftaran ' .
                                     <th scope="row" class="<?= $td ?> font-semibold text-gray-900"><label for="<?= $idKotak ?>"><?= esc($a['nama']) ?></label></th>
                                     <td class="<?= $td ?> whitespace-nowrap"><?= esc($a['nisn']) ?></td>
                                     <td class="<?= $td ?> whitespace-nowrap"><?= esc(tanggal_id($a['tanggal_lahir'])) ?></td>
-                                    <td class="<?= $td ?>">
+                                    <td class="<?= $td ?>" data-saring="<?= esc($a['kelompok_umur'], 'attr') ?>">
                                         <span class="whitespace-nowrap"><?= esc($a['kelompok_umur']) ?></span>
                                         <?php if (! $a['cocok']) : ?>
                                             <div class="mt-1 flex items-start gap-1 text-sm text-red-800">

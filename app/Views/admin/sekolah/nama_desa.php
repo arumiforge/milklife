@@ -74,7 +74,7 @@ $kelasBaris   = 'border-b border-gray-100 last:border-b-0 hover:bg-gray-50';
                                 <th scope="col" class="<?= $kelasTh ?>">NPSN</th>
                                 <th scope="col" class="<?= $kelasTh ?>">Nama sekarang</th>
                                 <th scope="col" class="<?= $kelasTh ?>">Nama baru</th>
-                                <th scope="col" class="<?= $kelasTh ?>">Diambil dari</th>
+                                <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom>Diambil dari</th>
                                 <th scope="col" class="<?= $kelasTh ?>">Letak</th>
                                 <th scope="col" class="<?= $kelasTh ?> text-end">Pendaftaran</th>
                             </tr>
@@ -122,7 +122,7 @@ $kelasBaris   = 'border-b border-gray-100 last:border-b-0 hover:bg-gray-50';
                             <th scope="col" class="<?= $kelasTh ?>">NPSN</th>
                             <th scope="col" class="<?= $kelasTh ?>">Nama</th>
                             <th scope="col" class="<?= $kelasTh ?>">Letak</th>
-                            <th scope="col" class="<?= $kelasTh ?>">Sebab</th>
+                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom>Sebab</th>
                             <th scope="col" class="<?= $kelasTh ?>"><span class="sr-only">Tindakan</span></th>
                         </tr>
                     </thead>

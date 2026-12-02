@@ -121,7 +121,7 @@ $belumDiisi = static fn (string $teks = 'Belum diisi'): string => '<span class="
                             <th scope="col" class="px-4 py-3">Jenjang yang boleh ikut</th>
                             <th scope="col" class="px-4 py-3 text-end">Biaya per nomor</th>
                             <th scope="col" class="px-4 py-3">Awalan nomor atlet (BIB)</th>
-                            <th scope="col" class="px-4 py-3">Status</th>
+                            <th scope="col" class="px-4 py-3" data-saring-kolom>Status</th>
                             <th scope="col" class="px-4 py-3 text-end"><span class="sr-only">Tindakan</span></th>
                         </tr>
                     </thead>

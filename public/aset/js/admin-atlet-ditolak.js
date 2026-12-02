@@ -19,4 +19,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     pilih.addEventListener('change', tandai);
     pilih.form.addEventListener('reset', function () { setTimeout(tandai, 0); });
+    // Keadaan bisa sudah terisi dari alamat halaman (`?keadaan=sudah`, F12-08).
+    tandai();
 });

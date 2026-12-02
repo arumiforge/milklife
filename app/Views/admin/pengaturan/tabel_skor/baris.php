@@ -108,7 +108,7 @@ $galatBaris = $galat === [] ? '' : ' aria-describedby="baris-galat"';
                             <table class="w-full text-left text-sm text-gray-700" id="tabel-baris" data-tabel-klien>
                                 <caption class="sr-only">Baris <?= esc($judul) ?></caption>
                                 <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
-                                    <tr><th scope="col" class="px-4 py-3">Prestasi</th><th scope="col" class="px-4 py-3 text-end">Poin</th><th scope="col" class="px-4 py-3 text-end">Hapus</th></tr>
+                                    <tr><th scope="col" class="px-4 py-3">Prestasi</th><th scope="col" class="px-4 py-3 text-end">Poin</th><th scope="col" class="px-4 py-3 text-end" data-tanpa-urut>Hapus</th></tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach ($baris as [$prestasi, $poin]) : ?>

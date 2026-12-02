@@ -1,8 +1,9 @@
 <?php
 /**
  * Daftar sekolah (K97): tabel data dari `admin/sekolah/data` dengan
- * saringan kabupaten, jenjang, nama kembar, dan sudah disunting, serta
- * tombol unduh Excel yang mengikuti saringan aktif. Tiap baris punya
+ * saringan kabupaten, jenjang, nama kembar, sudah disunting, dan sudah
+ * mendaftar (F12-08; kolom Pendaftaran = jumlah pendaftaran), serta
+ * tombol unduh Excel dan PDF (F12-08) yang mengikuti saringan aktif. Tiap baris punya
  * tautan Ubah ke formulir sekolah. Bila ada nama kembar, tombol "Tambahkan nama
  * desa ke nama yang sama" membuka `admin/sekolah/nama-desa` (K114). Data dari
  * `SekolahController::index()`. Tata letak `admin_tw` (F9-15).
@@ -62,7 +63,7 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
     <?php endif ?>
 
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-label="Daftar sekolah">
-        <form id="saringan-sekolah" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4" role="search" aria-label="Saring daftar sekolah" data-saringan-tabel>
+        <form id="saringan-sekolah" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-5" role="search" aria-label="Saring daftar sekolah" data-saringan-tabel>
             <div class="min-w-0">
                 <label class="<?= $label ?>" for="saring-kabupaten">Kabupaten</label>
                 <select class="<?= $pilihan ?>" id="saring-kabupaten" name="kabupaten">
@@ -99,15 +100,25 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
                     <?php endforeach; ?>
                 </select>
             </div>
+            <div class="min-w-0">
+                <label class="<?= $label ?>" for="saring-daftar">Pendaftaran</label>
+                <select class="<?= $pilihan ?>" id="saring-daftar" name="daftar">
+                    <option value="">Semua</option>
+                    <?php foreach (SekolahController::SARING_DAFTAR as $kode => $labelDaftar) : ?>
+                        <option value="<?= esc($kode, 'attr') ?>"><?= esc($labelDaftar) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
             <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/sekolah/excel'), 'atribut' => ['id' => 'excel-sekolah']]) ?>
+                <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/sekolah/pdf'), 'label' => 'Unduh PDF daftar sekolah', 'atribut' => ['id' => 'pdf-sekolah']]) ?>
             </div>
         </form>
 
         <table id="tabel-sekolah" class="w-full" data-tabel-admin
             data-alamat="<?= site_url('admin/sekolah/data') ?>"
-            data-saringan="#saringan-sekolah" data-excel="#excel-sekolah"
+            data-saringan="#saringan-sekolah" data-excel="#excel-sekolah" data-pdf="#pdf-sekolah"
             data-kosong="<?= esc(SekolahController::PESAN_KOSONG, 'attr') ?>"
             data-kosong-saring="Tidak ada sekolah yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
             <caption class="sr-only">Daftar sekolah</caption>
@@ -124,6 +135,7 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
                     <th data-kolom="kabupaten">Kabupaten</th>
                     <th data-kolom="nama_sama" data-bentuk="angka" class="text-end">Nama sama</th>
                     <th data-kolom="disunting">Disunting</th>
+                    <th data-kolom="pendaftaran" data-bentuk="angka" class="text-end">Pendaftaran</th>
                     <th data-kolom="ubah" data-bentuk="tautan" data-urut="tidak"><span class="sr-only">Tindakan</span></th>
                 </tr>
             </thead>
