@@ -1,7 +1,18 @@
 <?php
 /**
- * Cetak nomor atlet (BIB) massal (F8-03, K137, K198, K206), tata letak `admin_tw` (F9-16).
+ * Cetak nomor atlet (BIB) massal (F8-03, K137, K198, K206, K216), tata letak `admin_tw` (F9-16).
  * Data dari `CetakBibController::index()`.
+ *
+ * Per sekolah (K216): tabel admin `#tabel-bib-sekolah` dari
+ * `admin/nomor-atlet/cetak/data` (berhalaman, cari, urut per kolom dengan
+ * urutan nama alami, saringan kelompok umur dan kabupaten). Tombol unduh per
+ * sekolah dibuat `aset/js/cetak-bib.js` (bentuk kolom `unduhBib`) dari
+ * `<template id="templat-unduh-bib">`. Unduh semua dipisah: ZIP gambar
+ * (`#unduh-semua-gambar`) dan ZIP PDF (`#unduh-semua-pdf`).
+ *
+ * Contoh hasil cetak: tulisan "Membuat gambar contoh…" di belakang gambar
+ * terlihat selama gambar dimuat; bila gagal, `cetak-bib.js` menggantinya
+ * dengan pesan dan tombol Coba lagi (`[data-contoh-keadaan]`).
  *
  * Latar: satu latar unggahan untuk semua BIB (latar panitia ada di
  * `data/bib/latar-bib-panitia-seri-2.jpg`), atau tanpa latar (BIB polos hitam
@@ -11,18 +22,27 @@
  * @var CodeIgniter\View\View $this
  * @var list<array{id: int, nama: string, atlet: int}> $kelompokUmur
  * @var int $jumlahSemua
- * @var list<array{kunci: string, nama: string, npsn: string, atlet: int}> $sekolahBib
+ * @var int $jumlahSekolah
+ * @var list<string> $kabupaten
  * @var App\Libraries\HariLomba\TampilanBib $tampilanBib
  */
 
+use App\Libraries\HariLomba\CetakBib;
 use App\Libraries\HariLomba\TampilanBib;
 use App\Libraries\Unggahan;
 
 $adaUnggahan = $tampilanBib->unggahan();
+$label       = 'mb-1.5 block text-sm font-semibold text-gray-900';
+$pilihan     = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
+$tombolKecil = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold whitespace-nowrap text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:outline-none focus:ring-4 focus:ring-gray-100';
+$angka       = static fn (int $n): string => number_format($n, 0, ',', '.');
+$perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
 <?= $this->section('judul') ?>Cetak nomor atlet (BIB)<?= $this->endSection() ?>
+
+<?= $this->section('tabel') ?>ya<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
@@ -42,9 +62,21 @@ $adaUnggahan = $tampilanBib->unggahan();
         <h2 class="text-lg font-bold text-gray-900" id="judul-tampilan">Tampilan BIB</h2>
         <div class="mt-4 grid gap-4 lg:grid-cols-2">
             <div class="min-w-0">
-                <p class="mb-2 text-sm text-gray-600">Contoh hasil cetak<?= $jumlahSemua > 0 ? ' (atlet pertama)' : '' ?>:</p>
-                <img src="<?= site_url('admin/nomor-atlet/cetak/contoh') ?>?v=<?= esc(md5((string) $tampilanBib->latar), 'attr') ?>"
-                    class="h-auto w-full rounded-lg border border-gray-200 bg-white" id="contoh-bib" alt="Contoh nomor atlet (BIB) dengan tampilan yang berlaku" width="2480" height="1754" loading="lazy">
+                <p class="mb-2 text-sm text-gray-600" id="keterangan-contoh" data-tanpa-ringkas>
+                    <?php if ($jumlahSemua > 0) : ?>
+                        Contoh hasil cetak (atlet dengan nomor atlet terkecil):
+                    <?php else : ?>
+                        Contoh hasil cetak. Belum ada atlet dengan nomor atlet (BIB), jadi contoh ini memakai nomor dan nama contoh.
+                    <?php endif ?>
+                </p>
+                <div class="relative overflow-hidden rounded-lg border border-gray-200 bg-gray-50" data-contoh-wadah>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-sm text-gray-600" data-contoh-keadaan aria-live="polite">
+                        <span data-contoh-pesan>Membuat gambar contoh…</span>
+                        <button type="button" class="<?= $tombolKecil ?>" data-contoh-ulang hidden><?= ikon('refresh-cw', 'size-4') ?>Coba lagi</button>
+                    </div>
+                    <img src="<?= site_url('admin/nomor-atlet/cetak/contoh') ?>?v=<?= esc(md5((string) $tampilanBib->latar), 'attr') ?>"
+                        class="relative block h-auto w-full" id="contoh-bib" alt="Contoh nomor atlet (BIB) dengan tampilan yang berlaku" width="2480" height="1754" decoding="async">
+                </div>
             </div>
             <form action="<?= site_url('admin/nomor-atlet/cetak/tampilan') ?>" method="post" enctype="multipart/form-data" id="form-tampilan-bib" class="min-w-0 space-y-5">
                 <?= csrf_field() ?>
@@ -78,34 +110,76 @@ $adaUnggahan = $tampilanBib->unggahan();
         </div>
     </section>
 
-    <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-sekolah-bib">
-        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-lg font-bold text-gray-900" id="judul-sekolah-bib">Per sekolah</h2>
-            <?php if ($sekolahBib !== []) : ?>
-                <?= komponen('tombol', ['label' => 'Unduh semua sekolah (ZIP)', 'href' => site_url('admin/nomor-atlet/cetak/zip'), 'varian' => 'kedua', 'ikon' => 'file-archive', 'atribut' => ['id' => 'unduh-zip-semua']]) ?>
-            <?php endif ?>
-        </div>
-        <?php if ($sekolahBib === []) : ?>
+    <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-sekolah-bib">
+        <h2 class="text-lg font-bold text-gray-900" id="judul-sekolah-bib">Per sekolah</h2>
+        <?php if ($jumlahSekolah === 0) : ?>
             <p class="text-gray-600" id="bib-sekolah-kosong">Belum ada sekolah yang atletnya sudah punya nomor atlet (BIB).</p>
         <?php else : ?>
-            <p class="mb-3 text-sm text-gray-600">
-                ZIP sekolah berisi gambar JPG per atlet dan PDF sekolah itu. ZIP semua sekolah berisi satu folder per sekolah
-                (<?= count($sekolahBib) ?> sekolah, <?= $jumlahSemua ?> atlet) dan bisa butuh beberapa menit sampai terunduh.
-            </p>
-            <ul class="divide-y divide-gray-100 border-y border-gray-100" id="daftar-bib-sekolah">
-                <?php foreach ($sekolahBib as $s) : ?>
-                    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3" data-sekolah-bib="<?= esc($s['kunci'], 'attr') ?>">
-                        <div class="min-w-0 flex-1 basis-48">
-                            <p class="font-semibold break-words text-gray-900"><?= esc($s['nama']) ?></p>
-                            <p class="text-sm text-gray-600"><?php if ($s['npsn'] !== '') : ?>NPSN <?= esc($s['npsn']) ?> · <?php endif ?><span data-jumlah-atlet><?= $s['atlet'] ?></span> atlet</p>
-                        </div>
-                        <div class="flex gap-2">
-                            <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/nomor-atlet/cetak/sekolah/' . $s['kunci'] . '/pdf'), 'label' => 'Unduh PDF BIB ' . $s['nama']]) ?>
-                            <?= komponen('tombol_unduh', ['jenis' => 'zip', 'href' => site_url('admin/nomor-atlet/cetak/sekolah/' . $s['kunci'] . '/zip'), 'label' => 'Unduh ZIP gambar BIB ' . $s['nama'], 'teks' => 'Unduh ZIP gambar']) ?>
-                        </div>
-                    </li>
-                <?php endforeach ?>
-            </ul>
+            <div class="rounded-xl border border-gray-200 bg-gray-50 p-4" id="unduh-semua-sekolah">
+                <h3 class="font-semibold text-gray-900">Unduh semua sekolah (<?= $angka($jumlahSekolah) ?> sekolah, <?= $angka($jumlahSemua) ?> atlet)</h3>
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <?= komponen('tombol', ['label' => 'Semua gambar (ZIP JPG)', 'href' => site_url('admin/nomor-atlet/cetak/semua/gambar'), 'varian' => 'kedua', 'ikon' => 'file-archive', 'atribut' => ['id' => 'unduh-semua-gambar']]) ?>
+                    <?= komponen('tombol', ['label' => 'Semua PDF', 'href' => site_url('admin/nomor-atlet/cetak/semua/pdf'), 'varian' => 'kedua', 'ikon' => 'file-text', 'atribut' => ['id' => 'unduh-semua-pdf']]) ?>
+                </div>
+                <ul class="mt-3 list-disc space-y-1 ps-5 text-sm text-gray-700" id="keterangan-unduh-semua" data-tanpa-ringkas>
+                    <li><span class="font-semibold">Semua gambar (ZIP JPG):</span> satu folder per sekolah, berisi <?= $angka($jumlahSemua) ?> gambar JPG (satu per atlet) untuk percetakan. Kira-kira <?= $angka($perkiraan['gambar_mb']) ?> MB, selesai dalam sekitar <?= $angka($perkiraan['gambar_menit']) ?> menit.</li>
+                    <li><span class="font-semibold">Semua PDF:</span> ZIP berisi <?= $angka($jumlahSekolah) ?> PDF, satu per sekolah, dua BIB per halaman A4 untuk dicetak sendiri. Kira-kira <?= $angka($perkiraan['pdf_mb']) ?> MB, selesai dalam sekitar <?= $angka($perkiraan['pdf_menit']) ?> menit.</li>
+                    <li>Unduhan mulai dalam beberapa detik. Biarkan sampai selesai, lalu buka ZIP-nya. Bila hanya perlu satu sekolah, pakai tombol di baris sekolah itu.</li>
+                </ul>
+            </div>
+
+            <form id="saringan-bib-sekolah" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4" role="search" aria-label="Saring daftar sekolah" data-saringan-tabel>
+                <div class="min-w-0">
+                    <label class="<?= $label ?>" for="saring-ku">Kelompok umur</label>
+                    <select class="<?= $pilihan ?>" id="saring-ku" name="ku">
+                        <option value="">Semua</option>
+                        <?php foreach ($kelompokUmur as $ku) : ?>
+                            <?php if ($ku['atlet'] > 0) : ?>
+                                <option value="<?= $ku['id'] ?>"><?= esc($ku['nama']) ?></option>
+                            <?php endif ?>
+                        <?php endforeach ?>
+                    </select>
+                </div>
+                <div class="min-w-0">
+                    <label class="<?= $label ?>" for="saring-kabupaten">Kabupaten</label>
+                    <select class="<?= $pilihan ?>" id="saring-kabupaten" name="kabupaten">
+                        <option value="">Semua</option>
+                        <?php foreach ($kabupaten as $nama) : ?>
+                            <option value="<?= esc($nama, 'attr') ?>"><?= esc($nama) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                </div>
+                <div class="col-span-2 flex flex-wrap gap-2" data-tombol-aksi>
+                    <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
+                </div>
+            </form>
+
+            <table id="tabel-bib-sekolah" class="w-full" data-tabel-admin
+                data-alamat="<?= site_url('admin/nomor-atlet/cetak/data') ?>"
+                data-saringan="#saringan-bib-sekolah" data-urut="1" data-arah="asc"
+                data-kosong="Belum ada sekolah yang atletnya sudah punya nomor atlet (BIB)."
+                data-kosong-saring="Tidak ada sekolah yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
+                <caption class="sr-only">Sekolah dengan atlet yang sudah punya nomor atlet (BIB)</caption>
+                <thead>
+                    <tr>
+                        <th data-bentuk="nomor" class="text-end">No</th>
+                        <th data-kolom="nama">Sekolah</th>
+                        <th data-kolom="npsn">NPSN</th>
+                        <th data-kolom="kabupaten">Kabupaten</th>
+                        <th data-kolom="ku">Kelompok umur</th>
+                        <th data-kolom="atlet" data-bentuk="angka" class="text-end">Jumlah atlet</th>
+                        <th data-kolom="kunci" data-bentuk="unduhBib" data-urut="tidak">Unduh</th>
+                    </tr>
+                </thead>
+            </table>
+            <p class="text-sm text-gray-600">Kolom Kelompok umur: banyak atlet per kelompok umur. Unduhan per sekolah selalu berisi semua atlet sekolah itu.</p>
+
+            <template id="templat-unduh-bib">
+                <div class="flex flex-wrap gap-2">
+                    <a class="<?= $tombolKecil ?> flex-1" href="<?= site_url('admin/nomor-atlet/cetak/sekolah/__KUNCI__/zip') ?>" aria-label="Gambar (ZIP JPG) BIB __NAMA__" data-unduh-bib="zip"><?= ikon('file-archive', 'size-4 text-primary-700') ?>Gambar (ZIP JPG)</a>
+                    <a class="<?= $tombolKecil ?> flex-1" href="<?= site_url('admin/nomor-atlet/cetak/sekolah/__KUNCI__/pdf') ?>" aria-label="PDF BIB __NAMA__" data-unduh-bib="pdf"><?= ikon('file-text', 'size-4 text-red-700') ?>PDF</a>
+                </div>
+            </template>
         <?php endif ?>
     </section>
 
@@ -140,4 +214,5 @@ $adaUnggahan = $tampilanBib->unggahan();
 
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/konfirmasi.js') ?>"></script>
+<script src="<?= aset('js/cetak-bib.js') ?>"></script>
 <?= $this->endSection() ?>
