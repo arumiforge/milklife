@@ -245,9 +245,11 @@ final class JadwalExcel
                 }
 
                 $satu = self::uraiBaris($mentah, $tahun, $tanggalAtas ?? $tanggalLembar);
-                $satu = ['lembar' => $l['judul'], 'baris' => $i + 1] + $satu;
+                // Asal tanggal untuk pratinjau: sel sendiri, baris di atasnya, atau nama lembar.
+                $dari = $satu['asli']['tanggal'] !== '' ? 'sel' : ($tanggalAtas !== null ? 'atas' : 'lembar');
+                $satu = ['lembar' => $l['judul'], 'baris' => $i + 1, 'tanggal_dari' => $dari] + $satu;
 
-                if ($satu['tanggal'] !== null) {
+                if ($dari === 'sel' && $satu['tanggal'] !== null) {
                     $tanggalAtas = $satu['tanggal'];
                 }
 

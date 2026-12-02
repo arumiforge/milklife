@@ -35,7 +35,7 @@ $kosong       = '<span class="text-gray-500">kosong</span>';
 // panitia melihat cara web membacanya; yang tidak terbaca ditulis apa adanya.
 $teks = static fn (array $b, string $kunci): string => $b['asli'][$kunci] === '' ? $kosong : esc($b['asli'][$kunci]);
 $waktu = static function (array $b) use ($teks): string {
-    $tanggal = $b['tanggal'] !== null ? esc(JadwalExcel::tulisTanggal($b['tanggal'])) . ($b['asli']['tanggal'] === '' ? ' <span class="text-xs text-gray-500">(ikut baris atas)</span>' : '') : $teks($b, 'tanggal');
+    $tanggal = $b['tanggal'] !== null ? esc(JadwalExcel::tulisTanggal($b['tanggal'])) . ($b['asli']['tanggal'] === '' ? ' <span class="text-xs text-gray-500" data-tanggal-dari>(' . (($b['tanggal_dari'] ?? 'atas') === 'lembar' ? 'dari nama lembar' : 'ikut baris atas') . ')</span>' : '') : $teks($b, 'tanggal');
     $jam     = $b['jam'] !== null ? esc(SesiLomba::tulisJam($b['jam'])) : $teks($b, 'jam');
 
     return $tanggal . '<span class="block font-semibold text-gray-900">' . $jam . '</span>';

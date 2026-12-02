@@ -134,6 +134,8 @@ final class JadwalExcelSesiTest extends CIUnitTestCase
         $this->assertSame(['2026-12-09', 1, '09:00', 'Lempar Turbo', 'putra', 'ku10', 'Final', []], $this->inti($baca['baris'][2]));
         $this->assertSame(['Jadwal', 4], [$baca['baris'][0]['lembar'], $baca['baris'][0]['baris']]);
         $this->assertSame(7, $baca['baris'][2]['baris']);
+        // Asal tanggal untuk pratinjau.
+        $this->assertSame(['sel', 'atas', 'atas'], array_column($baca['baris'], 'tanggal_dari'));
         // Sel jam Excel ditampilkan seperti di Excel.
         $this->assertSame('07.00', $baca['baris'][0]['asli']['jam']);
     }
@@ -153,6 +155,7 @@ final class JadwalExcelSesiTest extends CIUnitTestCase
 
         $this->assertSame('2026-12-10', $baca['baris'][0]['tanggal']);
         $this->assertSame('Semi final', $baca['baris'][0]['babak']);
+        $this->assertSame('lembar', $baca['baris'][0]['tanggal_dari']);
         $this->assertNull($baca['baris'][1]['tanggal']);
         $this->assertSame(['Tanggal belum diisi. Tulis tanggalnya, misalnya 09/12/2026.'], $baca['baris'][1]['galat']);
     }
