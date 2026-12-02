@@ -5,7 +5,6 @@ namespace App\Controllers\Admin;
 use App\Controllers\BaseController;
 use App\Libraries\HariLomba\CetakBib;
 use App\Libraries\HariLomba\GambarBib;
-use App\Libraries\HariLomba\PdfHariLomba;
 use App\Libraries\HariLomba\TampilanBib;
 use App\Libraries\HariLomba\UnduhanZipAlir;
 use App\Libraries\HariLomba\ZipAlir;
@@ -16,12 +15,13 @@ use RuntimeException;
 /**
  * Cetak nomor atlet (BIB) massal (F8-03, K137): `admin/nomor-atlet/cetak`.
  *
- * - `index`: tampilan BIB (latar, kepala, warna tulisan) dengan contoh gambar,
+ * - `index`: latar BIB (K198, K206) dengan contoh gambar,
  *   unduhan per kelompok umur (PDF), per sekolah (PDF atau ZIP gambar), dan
  *   ZIP semua sekolah.
  * - `pdf`: `?ku=<id kelompok umur>` atau `?ku=semua`; dua BIB per A4.
- * - `simpanTampilan`: unggah latar sendiri, pilih latar bawaan G9-01 (bila
- *   berkasnya ada), atau hapus latar; kepala dan warna tulisan.
+ * - `simpanTampilan`: unggah latar (misalnya latar panitia
+ *   `data/bib/latar-bib-panitia-seri-2.jpg`), atau hapus latar (kembali ke
+ *   BIB polos hitam-putih).
  * - `contoh`: gambar JPG contoh dengan tampilan yang berlaku.
  * - `sekolah`: `<kunci sekolah>/pdf` atau `/zip` (gambar JPG per atlet dan PDF).
  * - `zip`: semua sekolah, satu folder per sekolah.
@@ -40,9 +40,6 @@ class CetakBibController extends BaseController
             'jumlahSemua'  => array_sum(array_column($kelompok, 'atlet')),
             'sekolahBib'   => $bib->sekolah(),
             'tampilanBib'  => TampilanBib::dariPengaturan(),
-            'latarBawaan'  => TampilanBib::daftarBawaan(),
-            'kepalaDipilih' => (bool) setting('Bib.tampilkan_kepala'),
-            'warnaDipilih' => (string) setting('Bib.warna_teks'),
         ]);
     }
 
@@ -64,16 +61,8 @@ class CetakBibController extends BaseController
 
     public function simpanTampilan(): ResponseInterface
     {
-        $bawaan = $this->request->getPost('latar_bawaan');
-
         try {
-            TampilanBib::simpan(
-                $this->request->getFile('latar'),
-                $this->request->getPost('hapus_latar') === '1',
-                $this->request->getPost('tampilkan_kepala') === '1',
-                (string) $this->request->getPost('warna_teks'),
-                bawaan: is_string($bawaan) ? $bawaan : null,
-            );
+            TampilanBib::simpan($this->request->getFile('latar'), $this->request->getPost('hapus_latar') === '1');
         } catch (RuntimeException $e) {
             return redirect()->to(self::ALAMAT)->with('pesan_galat', $e->getMessage());
         }
@@ -84,7 +73,7 @@ class CetakBibController extends BaseController
     public function contoh(): ResponseInterface
     {
         $atlet = (new CetakBib())->atlet(null)[0] ?? ['nomor_dada' => '1001', 'nama' => 'Nama Atlet Contoh', 'sekolah' => 'SD Contoh Karesidenan Pati', 'kelompok_umur' => 'KU 10'];
-        $jpg   = (new GambarBib(TampilanBib::dariPengaturan(), PdfHariLomba::namaAcara(), PdfHariLomba::seriTahun(), PdfHariLomba::logoPng()))->jpg($atlet, 80);
+        $jpg   = (new GambarBib(TampilanBib::dariPengaturan(), TampilanBib::logoPng()))->jpg($atlet, 80);
 
         return $this->response
             ->setContentType('image/jpeg')

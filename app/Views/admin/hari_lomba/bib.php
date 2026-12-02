@@ -1,27 +1,24 @@
 <?php
 /**
- * Cetak nomor atlet (BIB) massal (F8-03, K137), tata letak `admin_tw` (F9-16).
+ * Cetak nomor atlet (BIB) massal (F8-03, K137, K198, K206), tata letak `admin_tw` (F9-16).
  * Data dari `CetakBibController::index()`.
  *
- * Latar: unggah sendiri, atau pilih latar bawaan G9-01 (`latar_bawaan`) yang
- * hanya tampil bila berkasnya ada di `public/aset/gambar/bib/`.
+ * Latar: satu latar unggahan untuk semua BIB (latar panitia ada di
+ * `data/bib/latar-bib-panitia-seri-2.jpg`), atau tanpa latar (BIB polos hitam
+ * di atas, putih di bawah). Isi dan warna BIB tetap (K206): dua logo,
+ * kelompok umur, nomor atlet, nama, dan sekolah.
  *
  * @var CodeIgniter\View\View $this
  * @var list<array{id: int, nama: string, atlet: int}> $kelompokUmur
  * @var int $jumlahSemua
  * @var list<array{kunci: string, nama: string, npsn: string, atlet: int}> $sekolahBib
  * @var App\Libraries\HariLomba\TampilanBib $tampilanBib
- * @var array<string, array{label: string, warna: string, alamat: string}> $latarBawaan
- * @var bool $kepalaDipilih
- * @var string $warnaDipilih
  */
 
 use App\Libraries\HariLomba\TampilanBib;
 use App\Libraries\Unggahan;
 
-$latarBawaan ??= [];
-$kunciBawaan  = $tampilanBib->kunciBawaan();
-$adaUnggahan  = $tampilanBib->latar !== null && $kunciBawaan === null;
+$adaUnggahan = $tampilanBib->unggahan();
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -35,7 +32,7 @@ $adaUnggahan  = $tampilanBib->latar !== null && $kunciBawaan === null;
         <p class="flex-1 text-gray-700">
             Satu nomor atlet (BIB) seukuran setengah A4 mendatar (210 × 148,5 mm). PDF memuat dua BIB per halaman A4. Potong di garis putus-putus.
             Gambar JPG berukuran 2480 × 1754 piksel (300 dpi), satu berkas per atlet, untuk dikirim ke percetakan.
-            Isinya nomor atlet, nama atlet, sekolah, dan kelompok umur. Hanya atlet dari pendaftaran Lunas.
+            Isinya kelompok umur di antara dua logo MilkLife Athletics Challenge, nomor atlet sebesar mungkin, lalu nama atlet dan sekolah berukuran kecil. Hanya atlet dari pendaftaran Lunas.
             Urutkan nomor atlet lebih dulu bila perlu (<a class="font-semibold text-primary-700 underline" href="<?= site_url('admin/atlet/nomor-dada') ?>">Urutkan nomor atlet</a>).
         </p>
         <?= gambar_opsional('admin/cetak-bib.webp', ['class' => 'hidden h-20 w-auto shrink-0 sm:block', 'data-gambar-admin' => 'cetak-bib']) ?>
@@ -46,76 +43,35 @@ $adaUnggahan  = $tampilanBib->latar !== null && $kunciBawaan === null;
         <div class="mt-4 grid gap-4 lg:grid-cols-2">
             <div class="min-w-0">
                 <p class="mb-2 text-sm text-gray-600">Contoh hasil cetak<?= $jumlahSemua > 0 ? ' (atlet pertama)' : '' ?>:</p>
-                <img src="<?= site_url('admin/nomor-atlet/cetak/contoh') ?>?v=<?= esc(md5((string) $tampilanBib->latar . (int) $tampilanBib->kepala . $tampilanBib->namaWarna), 'attr') ?>"
+                <img src="<?= site_url('admin/nomor-atlet/cetak/contoh') ?>?v=<?= esc(md5((string) $tampilanBib->latar), 'attr') ?>"
                     class="h-auto w-full rounded-lg border border-gray-200 bg-white" id="contoh-bib" alt="Contoh nomor atlet (BIB) dengan tampilan yang berlaku" width="2480" height="1754" loading="lazy">
             </div>
             <form action="<?= site_url('admin/nomor-atlet/cetak/tampilan') ?>" method="post" enctype="multipart/form-data" id="form-tampilan-bib" class="min-w-0 space-y-5">
                 <?= csrf_field() ?>
 
-                <?php if ($latarBawaan !== []) : ?>
-                    <fieldset data-latar-bawaan>
-                        <legend class="mb-1.5 text-sm font-semibold text-gray-900">Latar bawaan</legend>
-                        <p class="mb-3 text-sm text-gray-600">Latar siap pakai dengan bagian tengah polos untuk nomor dan nama atlet.</p>
-                        <div class="grid grid-cols-2 gap-3">
-                            <?php foreach ($latarBawaan as $kunci => $b) : ?>
-                                <label class="group relative block cursor-pointer rounded-xl border-2 border-gray-200 p-1.5 hover:border-primary-300 has-[:checked]:border-primary-700 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary-300" data-latar="<?= esc($kunci, 'attr') ?>">
-                                    <input type="radio" class="sr-only" name="latar_bawaan" id="latar_bawaan_<?= esc($kunci, 'attr') ?>" value="<?= esc($kunci, 'attr') ?>"<?= $kunciBawaan === $kunci ? ' checked' : '' ?>>
-                                    <img src="<?= esc($b['alamat'], 'attr') ?>" alt="" class="aspect-[2480/1754] w-full rounded-lg object-cover" width="2480" height="1754" loading="lazy">
-                                    <span class="mt-1.5 flex flex-wrap items-center justify-between gap-1 px-1 text-sm">
-                                        <span class="font-semibold text-gray-900"><?= esc($b['label']) ?></span>
-                                        <span class="text-xs text-gray-600">tulisan <?= $b['warna'] === 'terang' ? 'Terang' : 'Gelap' ?></span>
-                                    </span>
-                                    <span class="absolute end-3 top-3 hidden size-7 items-center justify-center rounded-full bg-primary-700 text-white group-has-[:checked]:inline-flex"><?= ikon('check', 'size-4') ?></span>
-                                </label>
-                            <?php endforeach ?>
-                        </div>
-                        <label class="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-gray-900">
-                            <input type="radio" class="size-4 border-gray-300 text-primary-700 focus:ring-primary-300" name="latar_bawaan" id="latar_bawaan_tanpa" value=""<?= $kunciBawaan === null ? ' checked' : '' ?>>
-                            <?= $adaUnggahan ? 'Pakai latar unggahan sendiri' : 'Tanpa latar bawaan' ?>
-                        </label>
-                    </fieldset>
-                <?php endif ?>
+                <p class="text-sm text-gray-900" id="keadaan-latar" data-ada-latar="<?= $adaUnggahan ? '1' : '0' ?>">
+                    <span class="font-semibold">Latar sekarang:</span>
+                    <?= $adaUnggahan ? 'gambar latar yang Anda unggah.' : 'belum ada, jadi BIB dicetak polos (bagian atas hitam, bagian bawah putih).' ?>
+                </p>
 
                 <div>
-                    <label for="latar" class="mb-1.5 block text-sm font-semibold text-gray-900"><?= $adaUnggahan ? 'Ganti latar sendiri' : 'Unggah latar sendiri' ?></label>
+                    <label for="latar" class="mb-1.5 block text-sm font-semibold text-gray-900"><?= $adaUnggahan ? 'Ganti latar' : 'Unggah latar' ?></label>
                     <input type="file" class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-primary-700 file:px-4 file:font-semibold file:text-white hover:file:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-100"
                         id="latar" name="latar" accept="image/jpeg,image/png,image/webp"
                         data-ukuran-maksimal="<?= TampilanBib::BATAS_LATAR ?>" aria-describedby="latar-bantuan">
                     <p id="latar-bantuan" class="mt-1.5 text-sm text-gray-600">
-                        Gambar latar penuh satu BIB, dipakai semua BIB<?= $latarBawaan !== [] ? ', menggantikan latar bawaan' : '' ?>. JPG, PNG, atau WEBP, paling besar <?= Unggahan::ukuranTeks(TampilanBib::BATAS_LATAR) ?>.
-                        Ukuran terbaik 2480 × 1754 piksel (mendatar). Gambar berukuran lain dipotong di bagian tengah supaya pas.
-                        Sisakan bagian tengah yang polos untuk nomor dan nama atlet.
+                        Satu gambar latar untuk semua BIB. Latar resmi dari panitia adalah berkas <span class="font-semibold">latar-bib-panitia-seri-2.jpg</span>; unggah berkas itu di sini supaya semua BIB memakai latar panitia.
+                        JPG, PNG, atau WEBP, paling besar <?= Unggahan::ukuranTeks(TampilanBib::BATAS_LATAR) ?>. Ukuran terbaik 2480 × 1754 piksel (mendatar). Gambar berukuran lain dipotong di bagian tengah supaya pas.
+                        Warna tulisan selalu sama: kelompok umur putih, nomor atlet biru tua, nama dan sekolah putih bergaris tepi hitam. Jadi pilih latar yang gelap di bagian atas dan terang di bagian tengah, seperti latar panitia.
                     </p>
-                    <?php if ($tampilanBib->latar !== null) : ?>
+                    <?php if ($adaUnggahan) : ?>
                         <label class="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-gray-900">
                             <input class="size-4 rounded border-gray-300 text-primary-700 focus:ring-primary-300" type="checkbox" value="1" id="hapus_latar" name="hapus_latar"
                                 data-konfirmasi-centang="Latar BIB unggahan akan dihapus dari server saat tampilan disimpan. Latar itu tidak bisa dikembalikan." data-konfirmasi-tombol="Hapus latar">
-                            Hapus latar (kembali ke BIB putih)
+                            Hapus latar (BIB dicetak polos hitam-putih)
                         </label>
                     <?php endif ?>
                 </div>
-
-                <div>
-                    <label for="tampilkan_kepala" class="inline-flex min-h-11 cursor-pointer items-center gap-3">
-                        <input type="checkbox" id="tampilkan_kepala" name="tampilkan_kepala" value="1" class="peer sr-only" aria-describedby="tampilkan_kepala-bantuan"<?= $kepalaDipilih ? ' checked' : '' ?>>
-                        <span class="relative h-6 w-11 shrink-0 rounded-full bg-gray-300 transition-colors after:absolute after:start-[2px] after:top-[2px] after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-primary-700 peer-checked:after:translate-x-full peer-focus-visible:ring-4 peer-focus-visible:ring-primary-300" aria-hidden="true"></span>
-                        <span class="text-sm font-semibold text-gray-900">Cetak kepala di atas latar (logo, nama acara, kelompok umur)</span>
-                    </label>
-                    <p id="tampilkan_kepala-bantuan" class="ms-14 text-sm text-gray-600">Matikan bila desain latar sudah memuat logo dan nama acara. Tanpa latar, kepala selalu dicetak.</p>
-                </div>
-
-                <fieldset>
-                    <legend class="mb-1 text-sm font-semibold text-gray-900">Warna tulisan di atas latar</legend>
-                    <div class="flex flex-wrap gap-x-6">
-                        <?php foreach (TampilanBib::PILIHAN_WARNA as $nilai => $label) : ?>
-                            <label class="inline-flex min-h-11 items-center gap-2 text-sm text-gray-900">
-                                <input class="size-4 border-gray-300 text-primary-700 focus:ring-primary-300" type="radio" name="warna_teks" id="warna_<?= $nilai ?>" value="<?= $nilai ?>"<?= ($warnaDipilih === $nilai || ($nilai === 'gelap' && ! isset(TampilanBib::PILIHAN_WARNA[$warnaDipilih]))) ? ' checked' : '' ?>>
-                                <?= esc($label) ?>
-                            </label>
-                        <?php endforeach ?>
-                    </div>
-                    <p class="text-sm text-gray-600">Pilih Terang untuk latar gelap. Tanpa latar, tulisan selalu gelap.</p>
-                </fieldset>
 
                 <?= komponen('tombol', ['label' => 'Simpan tampilan', 'tipe' => 'submit', 'ikon' => 'check']) ?>
             </form>

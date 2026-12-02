@@ -3,6 +3,7 @@
 // Jalankan: npm run vendor
 import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { inflateSync } from 'node:zlib';
 
 const akar = new URL('..', import.meta.url).pathname;
 const nm = (j) => join(akar, 'node_modules', j);
@@ -41,6 +42,14 @@ for (const [dari, ke] of salinan) {
     cpSync(nm(dari), tujuan(ke));
 }
 
+// Barlow Condensed 800 sebagai TTF untuk nomor atlet (BIB) cetak (K198): GD dan mPDF
+// tidak membaca WOFF/WOFF2, jadi WOFF 1.0 dari fontsource dibongkar menjadi TTF utuh
+// (tabel sama persis, hanya dikembalikan dari zlib).
+writeFileSync(
+    tujuan('barlow-condensed/barlow-condensed-latin-800-normal.ttf'),
+    woffKeTtf(readFileSync(nm('@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff'))),
+);
+
 const versi = (p) => JSON.parse(readFileSync(nm(p + '/package.json'), 'utf8')).version;
 writeFileSync(
     tujuan('VERSI-TAMPILAN.txt'),
@@ -50,3 +59,58 @@ writeFileSync(
 );
 
 console.log('Pustaka tampilan disalin ke public/aset/vendor/.');
+
+/**
+ * WOFF 1.0 menjadi TTF/OTF (sfnt): tabel diurutkan menurut tag, dikembalikan
+ * dari zlib bila dikompres, dan diratakan ke kelipatan 4 bita.
+ */
+function woffKeTtf(woff) {
+    if (woff.toString('latin1', 0, 4) !== 'wOFF') {
+        throw new Error('Berkas huruf bukan WOFF 1.0.');
+    }
+
+    const jumlah = woff.readUInt16BE(12);
+    const tabel = [];
+
+    for (let i = 0; i < jumlah; i++) {
+        const awal = 44 + i * 20;
+        const tag = woff.toString('latin1', awal, awal + 4);
+        const letak = woff.readUInt32BE(awal + 4);
+        const panjangKompres = woff.readUInt32BE(awal + 8);
+        const panjangAsli = woff.readUInt32BE(awal + 12);
+        const ceksum = woff.readUInt32BE(awal + 16);
+        const mentah = woff.subarray(letak, letak + panjangKompres);
+        const isi = panjangKompres < panjangAsli ? inflateSync(mentah) : mentah;
+
+        if (isi.length !== panjangAsli) {
+            throw new Error(`Tabel huruf ${tag} rusak.`);
+        }
+
+        tabel.push({ tag, ceksum, isi });
+    }
+
+    tabel.sort((a, b) => (a.tag < b.tag ? -1 : 1));
+    const pangkat = Math.floor(Math.log2(jumlah));
+    const kepala = Buffer.alloc(12 + 16 * jumlah);
+    kepala.writeUInt32BE(woff.readUInt32BE(4), 0);
+    kepala.writeUInt16BE(jumlah, 4);
+    kepala.writeUInt16BE(2 ** pangkat * 16, 6);
+    kepala.writeUInt16BE(pangkat, 8);
+    kepala.writeUInt16BE(jumlah * 16 - 2 ** pangkat * 16, 10);
+
+    const badan = [];
+    let letak = kepala.length;
+
+    tabel.forEach(({ tag, ceksum, isi }, i) => {
+        const awal = 12 + i * 16;
+        kepala.write(tag, awal, 'latin1');
+        kepala.writeUInt32BE(ceksum, awal + 4);
+        kepala.writeUInt32BE(letak, awal + 8);
+        kepala.writeUInt32BE(isi.length, awal + 12);
+        const isian = Buffer.alloc((4 - (isi.length % 4)) % 4);
+        badan.push(isi, isian);
+        letak += isi.length + isian.length;
+    });
+
+    return Buffer.concat([kepala, ...badan]);
+}

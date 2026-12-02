@@ -7,25 +7,25 @@ use CodeIgniter\HTTP\Files\UploadedFile;
 use RuntimeException;
 
 /**
- * Tampilan nomor atlet (BIB) cetak (K137): gambar latar penuh, kepala, dan
- * warna tulisan. Dipakai bersama oleh PDF (`CetakBib`) dan gambar JPG
- * (`GambarBib`), jadi keduanya selalu sama.
+ * Tampilan nomor atlet (BIB) cetak (K137, K198, K206): latar penuh dan logo.
+ * Dipakai bersama oleh PDF (`CetakBib`) dan gambar JPG (`GambarBib`), jadi
+ * keduanya selalu sama.
  *
- * - Satu latar untuk semua BIB. Latar unggahan dipotong tengah supaya pas
+ * - Latar unggahan: satu latar untuk semua BIB, dipotong tengah supaya pas
  *   ukuran BIB (setengah A4 mendatar, 210 × 148,5 mm) lalu disimpan sebagai
- *   JPG 2480 × 1754 piksel (300 dpi) di `unggahan/bib/`.
- * - Latar bawaan (G9-01, F9-16): empat gambar siap pakai di
- *   `public/aset/gambar/bib/<kunci>.jpg`, hanya ditawarkan bila berkasnya
- *   ada. Disimpan di pengaturan sebagai `bawaan:<kunci>`; berkasnya tidak
- *   disalin ke `unggahan/`.
- * - Tanpa latar: kepala selalu dicetak dan tulisan gelap, seperti BIB F8-03.
- * - Dengan latar: admin memilih kepala dicetak atau tidak (`Bib.tampilkan_kepala`)
- *   dan warna tulisan gelap atau terang (`Bib.warna_teks`).
+ *   JPG 2480 × 1754 piksel (300 dpi) di `unggahan/bib/`. Latar resmi dari
+ *   panitia ada di `data/bib/latar-bib-panitia-seri-2.jpg` dan diunggah admin
+ *   seperti latar lain.
+ * - Tanpa latar: BIB polos, bagian atas hitam dan bagian bawah putih
+ *   (`GambarBib`).
+ * - Tidak ada latar bawaan dan tidak ada pilihan warna tulisan (K206).
+ *   Nilai lama `bawaan:<kunci>` (latar bawaan yang sudah dihapus) dan
+ *   pengaturan `Bib.warna_teks` diabaikan.
  *
  *     $tampilan = TampilanBib::dariPengaturan();
  *     $tampilan->latarJpg();        // isi JPG latar atau null
- *     $tampilan->kepala;            // bool
- *     $tampilan->warna['nomor'];    // '#000000'
+ *     $tampilan->unggahan();        // latar unggahan dipakai
+ *     TampilanBib::logoPng();       // logo MilkLife Athletics Challenge (PNG) atau null
  */
 final class TampilanBib
 {
@@ -44,78 +44,46 @@ final class TampilanBib
     private const FOLDER = 'bib';
 
     /**
-     * Awalan nilai `Bib.latar` untuk latar bawaan: `bawaan:latar-terang-1`.
+     * Awalan nilai lama `Bib.latar` untuk latar bawaan yang sudah dihapus.
      */
-    public const AWALAN_BAWAAN = 'bawaan:';
+    private const AWALAN_LAMA = 'bawaan:';
 
     /**
-     * Latar bawaan G9-01 (`desain/tugas/G9-01-latar-bib.md`): kunci => [label, warna tulisan yang cocok].
-     * Berkas `public/aset/gambar/bib/<kunci>.jpg`.
+     * Logo MilkLife Athletics Challenge resmi (salinan utuh
+     * `sumber/logo/logo-milklife-athletics-challenge.webp`, 657 × 682 piksel,
+     * cukup tajam untuk cetak pada 300 dpi) di `public/aset/gambar/bib/`.
      */
-    public const LATAR_BAWAAN = [
-        'latar-terang-1' => ['Terang 1', 'gelap'],
-        'latar-terang-2' => ['Terang 2', 'gelap'],
-        'latar-gelap-1'  => ['Gelap 1', 'terang'],
-        'latar-gelap-2'  => ['Gelap 2', 'terang'],
-    ];
+    public const LOGO = 'logo-milklife-athletics-challenge.webp';
 
     /**
-     * Folder berkas latar bawaan; `null` = `public/aset/gambar/bib/`. Hanya
-     * diganti uji supaya keadaan "berkas belum ada" bisa diperiksa.
+     * Folder berkas logo; `null` = `public/aset/gambar/bib/`.
+     * Hanya diganti uji supaya keadaan "berkas belum ada" bisa diperiksa.
      */
-    public static ?string $folderBawaan = null;
+    public static ?string $folderLogo = null;
 
-    /**
-     * Warna tulisan per bagian BIB.
-     */
-    private const WARNA = [
-        'gelap' => [
-            'acara'   => '#021F7B',
-            'seri'    => '#5B6475',
-            'garis'   => '#021F7B',
-            'nomor'   => '#000000',
-            'nama'    => '#1B2433',
-            'sekolah' => '#33415A',
-        ],
-        'terang' => [
-            'acara'   => '#FFFFFF',
-            'seri'    => '#FFFFFF',
-            'garis'   => '#FFFFFF',
-            'nomor'   => '#FFFFFF',
-            'nama'    => '#FFFFFF',
-            'sekolah' => '#FFFFFF',
-        ],
-    ];
-
-    public const PILIHAN_WARNA = ['gelap' => 'Gelap (hitam)', 'terang' => 'Terang (putih)'];
-
-    /**
-     * @param array<string, string> $warna
-     */
     private function __construct(
         public readonly ?string $latar,
-        public readonly bool $kepala,
-        public readonly string $namaWarna,
-        public readonly array $warna,
     ) {
     }
 
+    /**
+     * Latar dari pengaturan `Bib.latar`: jalur unggahan yang berkasnya ada,
+     * selain itu tanpa latar (kosong, nilai lama `bawaan:…`, atau berkas hilang).
+     */
     public static function dariPengaturan(Unggahan $unggahan = new Unggahan()): self
     {
         $jalur = trim((string) setting('Bib.latar'));
-        $latar = $jalur !== '' && (self::berkasBawaan($jalur) !== null || $unggahan->ada($jalur)) ? $jalur : null;
+        $sah   = $jalur !== '' && ! str_starts_with($jalur, self::AWALAN_LAMA) && $unggahan->ada($jalur);
 
-        return self::buat($latar, (bool) setting('Bib.tampilkan_kepala'), (string) setting('Bib.warna_teks'));
+        return new self($sah ? $jalur : null);
     }
 
     /**
-     * Tanpa latar, kepala selalu dicetak dan tulisan gelap.
+     * `$latar`: jalur unggahan, atau `null` (tanpa latar).
      */
-    public static function buat(?string $latar, bool $kepala, string $warna): self
+    public static function buat(?string $latar): self
     {
-        $warna = $latar !== null && isset(self::WARNA[$warna]) ? $warna : 'gelap';
-
-        return new self($latar, $latar === null || $kepala, $warna, self::WARNA[$warna]);
+        return new self($latar);
     }
 
     /**
@@ -123,86 +91,55 @@ final class TampilanBib
      */
     public function latarJpg(Unggahan $unggahan = new Unggahan()): ?string
     {
-        $penuh = $this->latar === null ? null : (self::berkasBawaan($this->latar) ?? $unggahan->jalurPenuh($this->latar));
+        if ($this->latar === null) {
+            return null;
+        }
+
+        $penuh = $unggahan->jalurPenuh($this->latar);
         $isi   = $penuh === null ? false : @file_get_contents($penuh);
 
         return $isi === false || $isi === '' ? null : $isi;
     }
 
     /**
-     * Kunci latar bawaan yang sedang dipakai (`latar-terang-1`), atau `null`
-     * bila tanpa latar atau memakai latar unggahan sendiri.
+     * Latar unggahan sedang dipakai.
      */
-    public function kunciBawaan(): ?string
+    public function unggahan(): bool
     {
-        return $this->latar !== null && str_starts_with($this->latar, self::AWALAN_BAWAAN)
-            ? substr($this->latar, strlen(self::AWALAN_BAWAAN))
-            : null;
+        return $this->latar !== null;
     }
 
     /**
-     * Latar bawaan yang berkasnya ada, untuk pilihan di halaman Cetak BIB.
-     *
-     * @return array<string, array{label: string, warna: string, alamat: string}> kunci => data
+     * Logo MilkLife Athletics Challenge sebagai PNG (bagian transparan tetap
+     * transparan; mPDF mengubah WEBP menjadi JPG tanpa transparansi). Bila
+     * berkas logo BIB tidak ada, logo persegi dari Pengaturan > Halaman Depan.
      */
-    public static function daftarBawaan(): array
+    public static function logoPng(): ?string
     {
-        $daftar = [];
+        $berkas = (self::$folderLogo ?? FCPATH . 'aset' . DIRECTORY_SEPARATOR . 'gambar' . DIRECTORY_SEPARATOR . 'bib' . DIRECTORY_SEPARATOR) . self::LOGO;
+        $gambar = is_file($berkas) ? @imagecreatefromstring((string) file_get_contents($berkas)) : false;
 
-        foreach (self::LATAR_BAWAAN as $kunci => [$label, $warna]) {
-            $berkas = self::berkasBawaan(self::AWALAN_BAWAAN . $kunci);
-
-            if ($berkas !== null) {
-                $daftar[$kunci] = ['label' => $label, 'warna' => $warna, 'alamat' => base_url('aset/gambar/bib/' . $kunci . '.jpg') . '?v=' . (int) @filemtime($berkas)];
-            }
+        if ($gambar === false) {
+            return PdfHariLomba::logoPng();
         }
 
-        return $daftar;
+        imagesavealpha($gambar, true);
+        ob_start();
+        imagepng($gambar);
+        imagedestroy($gambar);
+
+        return (string) ob_get_clean();
     }
 
     /**
-     * Jalur penuh berkas latar bawaan dari nilai `bawaan:<kunci>`, atau
-     * `null` bila bukan latar bawaan yang dikenal atau berkasnya belum ada.
-     */
-    private static function berkasBawaan(string $nilai): ?string
-    {
-        if (! str_starts_with($nilai, self::AWALAN_BAWAAN)) {
-            return null;
-        }
-
-        $kunci = substr($nilai, strlen(self::AWALAN_BAWAAN));
-
-        if (! isset(self::LATAR_BAWAAN[$kunci])) {
-            return null;
-        }
-
-        $folder = self::$folderBawaan ?? FCPATH . 'aset' . DIRECTORY_SEPARATOR . 'gambar' . DIRECTORY_SEPARATOR . 'bib' . DIRECTORY_SEPARATOR;
-        $berkas = $folder . $kunci . '.jpg';
-
-        return is_file($berkas) ? $berkas : null;
-    }
-
-    /**
-     * Simpan pengaturan dari formulir halaman Cetak BIB. Latar baru (bila
-     * dipilih) diperiksa, dipotong, dan disimpan lebih dulu; latar lama
-     * dihapus setelah yang baru tersimpan.
-     *
-     * `$bawaan`: pilihan latar bawaan dari formulir (`null` = tidak dikirim,
-     * `''` = tidak memakai latar bawaan, atau kunci `LATAR_BAWAAN`). Urutan:
-     * berkas unggahan baru, lalu latar bawaan, lalu hapus latar.
+     * Simpan latar dari formulir halaman Cetak BIB: unggah latar baru
+     * (menggantikan yang lama), atau hapus latar (kembali ke BIB polos).
+     * Latar unggahan lama dihapus setelah yang baru tersimpan.
      *
      * @throws RuntimeException Dengan pesan ramah bila gambar ditolak; tidak ada yang disimpan.
      */
-    public static function simpan(?UploadedFile $berkas, bool $hapusLatar, bool $kepala, string $warna, Unggahan $unggahan = new Unggahan(), ?string $bawaan = null): void
+    public static function simpan(?UploadedFile $berkas, bool $hapusLatar, Unggahan $unggahan = new Unggahan()): void
     {
-        if (! isset(self::WARNA[$warna])) {
-            throw new RuntimeException('Pilih warna tulisan Gelap atau Terang.');
-        }
-
-        if ($bawaan !== null && $bawaan !== '' && self::berkasBawaan(self::AWALAN_BAWAAN . $bawaan) === null) {
-            throw new RuntimeException('Latar bawaan itu tidak tersedia. Pilih latar lain.');
-        }
-
         $lama = trim((string) setting('Bib.latar'));
         $baru = null;
 
@@ -214,27 +151,15 @@ final class TampilanBib
             }
 
             $baru = $unggahan->simpanJpg(self::potong((string) $berkas->getTempName()), self::FOLDER, 90);
+        } elseif (! $hapusLatar) {
+            return;
         }
 
-        setting('Bib.tampilkan_kepala', $kepala);
-        setting('Bib.warna_teks', $warna);
+        setting('Bib.latar', $baru ?? '');
 
-        $lamaBawaan = str_starts_with($lama, self::AWALAN_BAWAAN);
-
-        if ($baru === null && $bawaan !== null && $bawaan !== '') {
-            $baru = self::AWALAN_BAWAAN . $bawaan;
-        } elseif ($baru === null && $bawaan === '' && $lamaBawaan) {
-            // "Tanpa latar bawaan" saat latar bawaan dipakai: kembali ke BIB putih.
-            $hapusLatar = true;
-        }
-
-        if ($baru !== null || $hapusLatar) {
-            setting('Bib.latar', $baru ?? '');
-
-            // Berkas latar bawaan tidak pernah dihapus; hanya unggahan.
-            if ($lama !== '' && $lama !== $baru && ! $lamaBawaan) {
-                $unggahan->hapus($lama);
-            }
+        // Nilai lama `bawaan:…` bukan berkas unggahan; tidak ada yang dihapus.
+        if ($lama !== '' && $lama !== $baru && ! str_starts_with($lama, self::AWALAN_LAMA)) {
+            $unggahan->hapus($lama);
         }
     }
 
