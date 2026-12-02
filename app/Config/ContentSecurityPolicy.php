@@ -190,9 +190,11 @@ class ContentSecurityPolicy extends BaseConfig
     public $manifestSrc = 'self';
 
     /**
+     * Service worker `sw.js` di folder web sendiri (F12-05, K201).
+     *
      * @var list<string>|string
      */
-    public array|string $workerSrc = [];
+    public array|string $workerSrc = 'self';
 
     /**
      * Limits the kinds of plugins a page may invoke.

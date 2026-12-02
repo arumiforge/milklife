@@ -33,6 +33,10 @@
  * akhir `<body>`. Keduanya bersakelar di Pengaturan (bawaan mati) dan tidak
  * tampil bila datanya gagal dibaca (misalnya tabel belum dimigrasi).
  *
+ * Pasang aplikasi dan notifikasi (F12-05, K201): tombol di bilah atas dan
+ * laci, jendela petunjuk iPhone dan data untuk `aset/js/aplikasi.js` di
+ * `tata_letak/_aplikasi_publik`; tombol notifikasi hanya bila kunci VAPID ada.
+ *
  * Menu dari `App\Libraries\MenuPublik`; teks dan logo kaki sama dengan tata
  * letak lama (`IsiHalamanDepan::kaki()`, logo Bakti Olahraga Djarum Foundation K84).
  *
@@ -42,6 +46,7 @@
 use App\Libraries\GambarOpsional;
 use App\Libraries\IsiHalamanDepan;
 use App\Libraries\MenuPublik;
+use App\Libraries\Notifikasi\KunciVapid;
 use App\Libraries\Pengumuman\JendelaPengumuman;
 use App\Libraries\VarianFoto;
 use App\Models\TeksBerjalanModel;
@@ -51,6 +56,8 @@ $tombol    = MenuPublik::tombol();
 $bilahAtas = MenuPublik::bilahAtas();
 $sosial    = MenuPublik::mediaSosial();
 $kaki      = IsiHalamanDepan::kaki();
+// Kunci publik notifikasi web push, null bila belum dinyalakan (F12-05).
+$vapid     = KunciVapid::publik();
 
 try {
     $isiDepan = new IsiHalamanDepan();
@@ -132,6 +139,21 @@ try {
     <?php if ($bilahAtas !== [] || $sosial !== []) : ?>
         <div class="hidden bg-primary-900 text-white lg:block" data-bilah-atas>
             <div class="mx-auto flex max-w-screen-xl items-center justify-end gap-4 px-4">
+                <?php // Pasang aplikasi dan notifikasi (F12-05): tampil bila peramban mendukungnya (aset/js/aplikasi.js). ?>
+                <ul class="flex items-center gap-1 border-e border-white/20 pe-3 text-xs font-semibold" hidden data-wadah-aplikasi>
+                    <li hidden data-butir-aplikasi="pasang">
+                        <button type="button" class="inline-flex min-h-10 items-center gap-1.5 px-2 text-white/80 hover:text-white" data-pasang-aplikasi>
+                            <?= ikon('smartphone', 'size-4 text-primary-300') ?>Pasang aplikasi
+                        </button>
+                    </li>
+                    <?php if ($vapid !== null) : ?>
+                        <li hidden data-butir-aplikasi="notifikasi">
+                            <button type="button" class="inline-flex min-h-10 items-center gap-1.5 px-2 text-white/80 hover:text-white" aria-pressed="false" data-tombol-notifikasi>
+                                <?= ikon('bell', 'size-4 text-primary-300') ?><span data-label-notifikasi>Aktifkan notifikasi</span>
+                            </button>
+                        </li>
+                    <?php endif ?>
+                </ul>
                 <?php if ($bilahAtas !== []) : ?>
                     <nav aria-label="Menu tambahan">
                         <ul class="flex items-center gap-1 text-xs font-semibold">
@@ -197,7 +219,7 @@ try {
         <?= view('tata_letak/_teks_berjalan', ['butir' => $teksBerjalan], ['saveData' => false]) ?>
     <?php endif ?>
 
-    <?= view('tata_letak/_laci_publik', ['menu' => $menu, 'tombol' => $tombol, 'bilahAtas' => $bilahAtas, 'sosial' => $sosial, 'namaAcara' => $acara['nama']], ['saveData' => false]) ?>
+    <?= view('tata_letak/_laci_publik', ['menu' => $menu, 'tombol' => $tombol, 'bilahAtas' => $bilahAtas, 'sosial' => $sosial, 'namaAcara' => $acara['nama'], 'vapid' => $vapid], ['saveData' => false]) ?>
 
     <main id="isi" class="flex-1">
         <?= view('tata_letak/_pesan_tw', [], ['saveData' => false]) ?>
@@ -228,8 +250,11 @@ try {
         <?= view('tata_letak/_jendela_pengumuman', ['data' => $pengumuman], ['saveData' => false]) ?>
     <?php endif ?>
 
+    <?= view('tata_letak/_aplikasi_publik', ['vapid' => $vapid], ['saveData' => false]) ?>
+
     <script src="<?= base_url('aset/vendor/flowbite/flowbite.min.js') ?>"></script>
     <script src="<?= aset('js/menu-publik.js') ?>"></script>
+    <script src="<?= aset('js/aplikasi.js') ?>"></script>
     <script src="<?= aset('js/salin-id.js') ?>"></script>
     <script src="<?= aset('js/tombol-unduh.js') ?>"></script>
     <?php if ($teksBerjalan !== []) : ?>

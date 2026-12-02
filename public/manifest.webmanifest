@@ -3,9 +3,10 @@
     "short_name": "MilkLife AC",
     "description": "Pendaftaran, jadwal, dan hasil MilkLife Athletics Challenge.",
     "lang": "id",
+    "id": "./",
     "start_url": "./",
     "scope": "./",
-    "display": "browser",
+    "display": "standalone",
     "theme_color": "#234987",
     "background_color": "#ffffff",
     "icons": [

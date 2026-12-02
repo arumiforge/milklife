@@ -83,6 +83,13 @@ $routes->get('layar/(seri|sesi)/(:segment)/(:segment)', 'LayarController::tampil
 $routes->get('layar/(klasemen|kelompok-umur|nomor)/(:segment)', 'LayarController::tampil/$1/$2');
 // ---------- Akhir papan videotron ----------
 
+// ---------- Notifikasi web push (F12-05, K201) ----------
+// JSON untuk aset/js/aplikasi.js dan sw.js; 404 selama kunci VAPID kosong.
+$routes->get('notifikasi/token', 'NotifikasiController::token');
+$routes->post('notifikasi/langganan', 'NotifikasiController::langganan');
+$routes->post('notifikasi/berhenti', 'NotifikasiController::berhenti');
+// ---------- Akhir notifikasi web push ----------
+
 // ---------- Pendaftaran (Tahap 4) ----------
 // Wizard pendaftaran dan titik akhir JSON-nya (rencana Tahap 4, "Rute dan
 // pengendali"). Pengendali publik, bukan pengaturan admin yang namanya sama.
@@ -175,6 +182,11 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('rekap/(nomor-lomba|atlet-unik|tim-beregu|sekolah|kelompok-umur|keuangan)/excel', 'RekapController::excel/$1');
     $routes->get('rekap/(nomor-lomba|atlet-unik|tim-beregu|sekolah|kelompok-umur|keuangan)/pdf', 'RekapController::pdf/$1');
     // ---------- Akhir panel data (Tahap 6) ----------
+
+    // ---------- Notifikasi web push (F12-05, K201) ----------
+    $routes->get('notifikasi', 'NotifikasiController::index');
+    $routes->post('notifikasi/kirim', 'NotifikasiController::kirim');
+    // ---------- Akhir notifikasi web push ----------
 
     // ---------- F8-01/F8-02: riwayat tindakan admin dan bukti bayar baru ----------
     // Menu Riwayat (F12-07, K203): semua tindakan admin langsung tampil,

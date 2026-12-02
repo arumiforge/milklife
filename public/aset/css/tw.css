@@ -465,6 +465,9 @@
   .z-\[60\] {
     z-index: 60;
   }
+  .z-\[70\] {
+    z-index: 70;
+  }
   .order-first {
     order: -9999;
   }
@@ -3429,6 +3432,9 @@
   }
   .align-middle {
     vertical-align: middle;
+  }
+  .align-text-bottom {
+    vertical-align: text-bottom;
   }
   .align-top {
     vertical-align: top;

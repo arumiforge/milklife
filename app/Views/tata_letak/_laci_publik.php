@@ -10,14 +10,16 @@
  * Saat membuka hanya `transform` yang beralih, supaya laci langsung terlihat
  * dan tombol tutupnya bisa difokus; saat menutup `visibility` menunggu geseran selesai.
  *
- * Isi: menu utama, tombol Cek Pendaftaran dan Daftar, butir bilah atas, dan
- * media sosial. Ikon polos tanpa latar.
+ * Isi: menu utama, tombol Cek Pendaftaran dan Daftar, Pasang aplikasi dan
+ * Aktifkan notifikasi (F12-05, tersembunyi sampai `aset/js/aplikasi.js`
+ * memastikan peramban mendukungnya), butir bilah atas, dan media sosial. Ikon polos tanpa latar.
  *
  * @var list<array{label: string, alamat: string, aktif: bool, ikon: string}>                                          $menu
  * @var list<array{label: string, alamat: string, varian: string, ikon: string}>                                       $tombol
  * @var list<array{kunci: string, label: string, alamat: string, aktif: bool, ikon: string, luar: bool}>               $bilahAtas
  * @var list<array{label: string, alamat: string, ikon: string}>                                                       $sosial
  * @var string                                                                                                         $namaAcara
+ * @var string|null                                                                                                    $vapid     kunci publik notifikasi (F12-05), null bila mati
  */
 
 $kelasButir = static fn (bool $aktif): string => ($aktif ? 'bg-primary-100 text-primary-900' : 'text-gray-800 hover:bg-gray-100')
@@ -49,6 +51,22 @@ $kelasButir = static fn (bool $aktif): string => ($aktif ? 'bg-primary-100 text-
                     <?= komponen('tombol', ['label' => $t['label'], 'href' => $t['alamat'], 'varian' => $t['varian'], 'ikon' => $t['ikon'], 'ikonKanan' => $t['varian'] === 'oranye', 'blok' => true, 'ukuran' => 'besar']) ?>
                 <?php endforeach ?>
             </div>
+
+            <?php // Pasang aplikasi dan notifikasi (F12-05): tampil bila peramban mendukungnya (aset/js/aplikasi.js). ?>
+            <ul class="mt-4 space-y-1 border-t border-gray-200 pt-4" hidden data-wadah-aplikasi data-laci-aplikasi>
+                <li hidden data-butir-aplikasi="pasang">
+                    <button type="button" class="<?= $kelasButir(false) ?> w-full text-start" data-pasang-aplikasi>
+                        <?= ikon('smartphone', 'size-5 shrink-0 text-primary-700') ?>Pasang aplikasi
+                    </button>
+                </li>
+                <?php if (($vapid ?? null) !== null) : ?>
+                    <li hidden data-butir-aplikasi="notifikasi">
+                        <button type="button" class="<?= $kelasButir(false) ?> w-full text-start" aria-pressed="false" data-tombol-notifikasi>
+                            <?= ikon('bell', 'size-5 shrink-0 text-primary-700') ?><span data-label-notifikasi>Aktifkan notifikasi</span>
+                        </button>
+                    </li>
+                <?php endif ?>
+            </ul>
 
             <?php if ($bilahAtas !== []) : ?>
                 <ul class="mt-4 space-y-1 border-t border-gray-200 pt-4" data-laci-tambahan>
