@@ -1,6 +1,6 @@
 # Desain
 
-Folder kerja aset gambar Tahap 9 (K140), Tahap 10 (K153), dan Tahap 11 (K175). Gambar dibuat **Codex** dari brief di `tugas/`, ditinjau dan digabung Claude, lalu dipakai halaman oleh tugas Claude yang disebut di tiap brief. Aturan Codex ada di [`AGENTS.md`](../AGENTS.md); rencana lengkap di [`dokumen/draf/rencana-implementasi-tahap-10.md`](../dokumen/draf/rencana-implementasi-tahap-10.md) (Tahap 9: [`rencana-implementasi-tahap-9.md`](../dokumen/draf/rencana-implementasi-tahap-9.md)).
+Folder kerja aset gambar Tahap 9 (K140), Tahap 10 (K153), Tahap 11 (K175), dan Tahap 12 (K204). Gambar dibuat **Codex** dari brief di `tugas/`, ditinjau dan digabung Claude, lalu dipakai halaman oleh tugas Claude yang disebut di tiap brief. Aturan Codex ada di [`AGENTS.md`](../AGENTS.md); rencana lengkap di [`dokumen/draf/rencana-implementasi-tahap-10.md`](../dokumen/draf/rencana-implementasi-tahap-10.md) (Tahap 9: [`rencana-implementasi-tahap-9.md`](../dokumen/draf/rencana-implementasi-tahap-9.md)).
 
 | Folder | Isi | Ditulis oleh |
 |---|---|---|
@@ -10,6 +10,14 @@ Folder kerja aset gambar Tahap 9 (K140), Tahap 10 (K153), dan Tahap 11 (K175). G
 | `../public/aset/gambar/<folder di brief>/` | Gambar jadi yang dipakai web | Codex |
 
 Status tugas gambar hanya dicatat di `agent/PROGRES.md` oleh koordinator.
+
+## Urutan Tahap 12 (avatar atlet, K204)
+
+Gaya tetap anime Tahap 10. Halaman memakai lingkaran berwarna berinisial sampai berkas tiba, lalu gambar langsung tampil tanpa perubahan kode.
+
+| Tugas | Isi | Dipakai oleh | Perlu sebelum |
+|---|---|---|---|
+| [G12-01](tugas/G12-01-avatar-atlet.md) | Avatar lingkaran kepala-bahu per KU dan putra/putri (`avatar/ku-<n>-<putra\|putri>.webp`, sepuluh berkas) | F12-09 | 5 Desember |
 
 ## Urutan Tahap 11 (halaman depan, K175)
 
