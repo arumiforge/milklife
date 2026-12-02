@@ -11,10 +11,10 @@ Admin bisa menampilkan teks berjalan satu baris dan jendela pengumuman di tengah
 
 ## Hasil
 
-- [ ] Pengaturan > Teks berjalan: sakelar (bawaan mati), butir teks (tambah, ubah, urutkan, sembunyikan); tampil satu baris bergerak di atas halaman publik, berhenti saat diarahkan kursor, menghormati `prefers-reduced-motion`.
-- [ ] Pengaturan > Pengumuman: sakelar (bawaan mati), judul, teks, gambar, berkas unduhan, video unggahan, atau sematan YouTube/Vimeo (`https://` saja); CSP `frame-src` untuk dua host itu.
-- [ ] Jendela di tengah halaman, sekali per versi per pengunjung (`localStorage` dalam try/catch), menunggu `jendela:tutup` bila `body[data-jendela-terbuka]` (F12-04).
-- [ ] Ikut cadangan panel; uji fitur.
+- [x] Pengaturan > Teks berjalan: sakelar (bawaan mati), butir teks (tambah, ubah, urutkan, sembunyikan); tampil satu baris bergerak di atas halaman publik, berhenti saat diarahkan kursor, menghormati `prefers-reduced-motion`.
+- [x] Pengaturan > Pengumuman: sakelar (bawaan mati), judul, teks, gambar, berkas unduhan, video unggahan, atau sematan YouTube/Vimeo (`https://` saja); CSP `frame-src` untuk dua host itu.
+- [x] Jendela di tengah halaman, sekali per versi per pengunjung (`localStorage` dalam try/catch), menunggu `jendela:tutup` bila `body[data-jendela-terbuka]` (F12-04).
+- [x] Ikut cadangan panel; uji fitur.
 
 ## Berkas dan uji
 
