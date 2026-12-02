@@ -280,18 +280,17 @@ foreach ($calon as $kunci => $c) {
             <?= csrf_field() ?>
             <div class="grid items-end gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="nama" class="mb-1.5 block text-sm font-semibold text-gray-900">Nama babak</label>
-                    <input type="text" class="<?= $kelasIsian(isset($galatBabak['nama'])) ?>" id="nama" name="nama" maxlength="<?= HasilLomba::NAMA_BABAK_MAKSIMAL ?>" value="<?= esc($babak['nama'], 'attr') ?>"<?= isset($galatBabak['nama']) ? ' aria-invalid="true" aria-describedby="nama-galat"' : '' ?>>
-                    <?php if (isset($galatBabak['nama'])) : ?><p id="nama-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galatBabak['nama']) ?></p><?php endif ?>
+                    <?php $namaLama = in_array($babak['nama'], HasilLomba::JENIS_BABAK, true) ? null : $babak['nama']; ?>
+                    <label for="nama" class="mb-1.5 block text-sm font-semibold text-gray-900">Jenis babak</label>
+                    <select class="<?= $kelasIsian(isset($galatBabak['nama'])) ?>" id="nama" name="nama"<?= isset($galatBabak['nama']) || isset($galatBabak['final']) ? ' aria-invalid="true" aria-describedby="nama-galat"' : '' ?> data-jenis-babak>
+                        <?php if ($namaLama !== null) : ?><option value="<?= esc($namaLama, 'attr') ?>" selected><?= esc($namaLama) ?> (nama lama)</option><?php endif ?>
+                        <?php foreach (HasilLomba::JENIS_BABAK as $jenis) : ?>
+                            <option value="<?= esc($jenis, 'attr') ?>"<?= $babak['nama'] === $jenis ? ' selected' : '' ?>><?= esc($jenis) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                    <?php if (isset($galatBabak['nama']) || isset($galatBabak['final'])) : ?><p id="nama-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc(implode(' ', array_filter([$galatBabak['nama'] ?? null, $galatBabak['final'] ?? null]))) ?></p><?php endif ?>
                 </div>
-                <div>
-                    <label for="final" class="inline-flex min-h-11 cursor-pointer items-center gap-3">
-                        <input type="checkbox" role="switch" id="final" name="final" value="1" class="peer sr-only"<?= $final ? ' checked' : '' ?><?= isset($galatBabak['final']) ? ' aria-invalid="true" aria-describedby="final-galat"' : '' ?>>
-                        <span class="relative h-6 w-11 shrink-0 rounded-full bg-gray-300 transition-colors after:absolute after:start-[2px] after:top-[2px] after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-primary-700 peer-checked:after:translate-x-full peer-focus-visible:ring-4 peer-focus-visible:ring-primary-300 rtl:peer-checked:after:-translate-x-full" aria-hidden="true"></span>
-                        <span class="text-sm font-semibold text-gray-900">Babak Final</span>
-                    </label>
-                    <?php if (isset($galatBabak['final'])) : ?><p id="final-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galatBabak['final']) ?></p><?php endif ?>
-                </div>
+                <p class="text-sm text-gray-600"><?= $final ? 'Babak ini babak Final: juara I–III diambil dari sini.' : 'Juara I–III diambil dari babak Final.' ?></p>
             </div>
             <?= komponen('tombol', ['label' => 'Simpan babak', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'save']) ?>
         </form>

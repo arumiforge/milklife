@@ -275,6 +275,14 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->post('jadwal-pertandingan/nomor-acara', 'JadwalPertandinganController::nomorAcara');
     $routes->get('jadwal-pertandingan/(\d{4}-\d{2}-\d{2})/pdf', 'JadwalPertandinganController::pdf/$1');
     $routes->post('hasil/babak/(:num)/jadwal', 'JadwalPertandinganController::simpanBabak/$1');
+    // Excel jadwal panitia, sesi, dan UPP (F12-11, K208, K209).
+    $routes->get('jadwal-pertandingan/excel', 'JadwalPertandinganController::excel');
+    $routes->get('jadwal-pertandingan/contoh', 'JadwalPertandinganController::contoh');
+    $routes->post('jadwal-pertandingan/impor', 'JadwalPertandinganController::unggah');
+    $routes->get('jadwal-pertandingan/impor', 'JadwalPertandinganController::pratinjau');
+    $routes->post('jadwal-pertandingan/impor/simpan', 'JadwalPertandinganController::simpanImpor');
+    $routes->post('jadwal-pertandingan/impor/batal', 'JadwalPertandinganController::batalImpor');
+    $routes->post('jadwal-pertandingan/sesi', 'JadwalPertandinganController::sesi');
     // ---------- Akhir jadwal pertandingan ----------
 
     // ---------- Seri dan lintasan (F9-08) ----------

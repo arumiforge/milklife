@@ -11,6 +11,12 @@
  * - Sakelar tampil untuk umum memakai pengendali Pengaturan > Halaman depan.
  * - Nomor acara (F11-07): "Beri nomor acara" memberi nomor berurutan menurut
  *   jadwal mulai nomor awal; kotak Nomor acara per babak untuk mengubahnya.
+ * - Excel panitia (F12-11, K208): unduh jadwal, unduh contoh kosong, dan
+ *   unggah untuk pratinjau (`impor.php`).
+ * - Sesi dan UPP (F12-11, K209): isian nama dan jam mulai dua sesi serta jam
+ *   UPP; baris babak (`_baris.php`) dikelompokkan per hari dan sesi
+ *   (`SesiLomba::kelompokkan()`) dengan blok UPP di antaranya. Babak tanpa
+ *   tanggal di kelompok terakhir.
  *
  * @var CodeIgniter\View\View                    $this
  * @var list<array<string, mixed>>               $babak  `JadwalPertandingan::semua()`
@@ -20,19 +26,40 @@
  * @var array<int|string, array<string, string>> $galat  id babak => kotak => pesan
  * @var array<int|string, mixed>                 $isian  isian yang dikembalikan saat ada galat
  * @var string                                   $acaraAwal nomor awal isian Beri nomor acara
+ * @var array<string, mixed>                     $sesi      `SesiLomba::pengaturan()`
+ * @var array<string, string>                    $galatSesi
+ * @var array<string, mixed>                     $isianSesi
+ * @var bool                                     $adaImpor  ada berkas Excel yang menunggu disimpan
  */
 
 use App\Libraries\Hasil\JadwalPertandingan;
+use App\Libraries\Hasil\SesiLomba;
 
 $kelasIsian = static fn (bool $salah): string => 'block min-h-11 w-full rounded-lg border p-2.5 text-base sm:text-sm focus:ring-4 '
     . ($salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
-$nilai = static fn (array $b, string $kotak, string $asal): string => is_string($isian[$b['id']][$kotak] ?? null) ? $isian[$b['id']][$kotak] : $asal;
 
-// ikon-sprite: clock circle-play circle-check save check download trophy external-link list-ordered calendar-x
-$warnaStatus = ['belum' => 'abu', 'berlangsung' => 'oranye', 'selesai' => 'hijau'];
-$ikonStatus  = ['belum' => 'clock', 'berlangsung' => 'circle-play', 'selesai' => 'circle-check'];
+// ikon-sprite: save check download trophy external-link list-ordered calendar-x upload file-spreadsheet award
 $terjadwal   = count(array_filter($babak, static fn (array $b): bool => $b['tanggal'] !== null));
 $rentangTanggal = JadwalPertandingan::rentangIsian($kini);
+
+// Baris dikelompokkan per hari, lalu per sesi dengan blok UPP (K209).
+$perHari      = [];
+$tanpaTanggal = [];
+
+foreach ($babak as $b) {
+    if ($b['tanggal'] === null) {
+        $tanpaTanggal[] = $b;
+    } else {
+        $perHari[$b['tanggal']][] = $b;
+    }
+}
+
+$baris = static fn (array $b): string => view('admin/jadwal_pertandingan/_baris', [
+    'b' => $b, 'g' => $galat[$b['id']] ?? [], 'isianBaris' => (array) ($isian[$b['id']] ?? []), 'kini' => $kini, 'rentangTanggal' => $rentangTanggal,
+], ['saveData' => false]);
+$nilaiSesi = static fn (string $kunci, string $asal): string => is_string($isianSesi[$kunci] ?? null) ? $isianSesi[$kunci] : $asal;
+$tandaSesi = static fn (string $kunci): string => isset($galatSesi[$kunci]) ? ' aria-invalid="true" aria-describedby="sesi-' . $kunci . '-galat"' : '';
+$pesanSesi = static fn (string $kunci): string => isset($galatSesi[$kunci]) ? '<p id="sesi-' . $kunci . '-galat" class="mt-1 text-sm text-red-700">' . esc($galatSesi[$kunci]) . '</p>' : '';
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -60,6 +87,66 @@ $rentangTanggal = JadwalPertandingan::rentangIsian($kini);
             <input type="hidden" name="kembali" value="jadwal-pertandingan">
             <?= komponen('sakelar', ['label' => 'Tampilkan halaman Jadwal pertandingan', 'nama' => 'tampil_jadwal', 'centang' => $tampil]) ?>
             <?= komponen('tombol', ['label' => 'Simpan sakelar', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'check']) ?>
+        </form>
+    </section>
+
+    <section id="excel-jadwal" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-excel-jadwal">
+        <h2 id="judul-excel-jadwal" class="text-lg font-bold text-gray-900">Excel jadwal panitia</h2>
+        <p class="mt-1 text-sm text-gray-600">Satu baris untuk satu seri: tanggal, nomor seri, waktu mulai, nomor lomba, putra/putri, KU, dan babak. Unggah berkas untuk mengisi atau memperbarui jadwal. Anda melihat pratinjaunya dulu sebelum disimpan. Hasil yang sudah diisi juri tidak berubah.</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+            <?php if ($terjadwal > 0) : ?>
+                <?= komponen('tombol', ['label' => 'Unduh jadwal (Excel)', 'href' => site_url('admin/jadwal-pertandingan/excel'), 'varian' => 'kedua', 'ikon' => 'file-spreadsheet', 'atribut' => ['data-unduh-excel-jadwal' => '']]) ?>
+            <?php endif ?>
+            <?= komponen('tombol', ['label' => 'Unduh contoh kosong', 'href' => site_url('admin/jadwal-pertandingan/contoh'), 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['data-unduh-contoh-jadwal' => '']]) ?>
+        </div>
+        <form action="<?= site_url('admin/jadwal-pertandingan/impor') ?>" method="post" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-end gap-3" data-formulir-impor-jadwal>
+            <?= csrf_field() ?>
+            <div class="w-full sm:w-auto sm:min-w-80">
+                <label for="berkas-jadwal" class="mb-1.5 block text-sm font-semibold text-gray-900">Berkas Excel jadwal</label>
+                <input type="file" class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-gray-800 file:px-4 file:font-semibold file:text-white hover:file:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-primary-100" id="berkas-jadwal" name="berkas" accept=".xlsx,.xls,.csv" aria-describedby="berkas-jadwal-bantuan" required>
+                <p id="berkas-jadwal-bantuan" class="mt-1 text-sm text-gray-600">Excel (.xlsx, .xls) atau .csv, paling besar 2 MB.</p>
+            </div>
+            <?= komponen('tombol', ['label' => 'Unggah dan periksa', 'tipe' => 'submit', 'ikon' => 'upload']) ?>
+        </form>
+        <?php if ($adaImpor) : ?>
+            <p class="mt-3 text-sm text-gray-700">Ada berkas yang belum disimpan. <a href="<?= site_url('admin/jadwal-pertandingan/impor') ?>" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline" data-lanjut-impor>Lanjutkan pratinjau</a></p>
+        <?php endif ?>
+    </section>
+
+    <section id="sesi-lomba" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-sesi-lomba">
+        <h2 id="judul-sesi-lomba" class="text-lg font-bold text-gray-900">Sesi lomba</h2>
+        <p class="mt-1 text-sm text-gray-600">Tiap hari dibagi dua sesi. Babak masuk sesi menurut jam mulainya. Di antara kedua sesi ada UPP (upacara penyerahan piala) untuk nomor yang finalnya ada di sesi pertama. Pengaturan ini berlaku untuk semua hari.</p>
+        <form action="<?= site_url('admin/jadwal-pertandingan/sesi') ?>" method="post" class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5 xl:items-start" novalidate>
+            <?= csrf_field() ?>
+            <div>
+                <label for="sesi-nama1" class="mb-1 block text-sm font-semibold text-gray-900">Nama sesi pertama</label>
+                <input type="text" id="sesi-nama1" name="nama1" class="<?= $kelasIsian(isset($galatSesi['nama1'])) ?>" value="<?= esc($nilaiSesi('nama1', $sesi['sesi'][0]['nama']), 'attr') ?>" maxlength="<?= SesiLomba::NAMA_MAKSIMAL ?>" required<?= $tandaSesi('nama1') ?>>
+                <?= $pesanSesi('nama1') ?>
+            </div>
+            <div>
+                <label for="sesi-jam1" class="mb-1 block text-sm font-semibold text-gray-900">Mulai sesi pertama</label>
+                <input type="time" id="sesi-jam1" name="jam1" class="<?= $kelasIsian(isset($galatSesi['jam1'])) ?>" value="<?= esc($nilaiSesi('jam1', $sesi['sesi'][0]['jam']), 'attr') ?>" required<?= $tandaSesi('jam1') ?>>
+                <?= $pesanSesi('jam1') ?>
+            </div>
+            <div>
+                <label for="sesi-nama2" class="mb-1 block text-sm font-semibold text-gray-900">Nama sesi kedua</label>
+                <input type="text" id="sesi-nama2" name="nama2" class="<?= $kelasIsian(isset($galatSesi['nama2'])) ?>" value="<?= esc($nilaiSesi('nama2', $sesi['sesi'][1]['nama']), 'attr') ?>" maxlength="<?= SesiLomba::NAMA_MAKSIMAL ?>" required<?= $tandaSesi('nama2') ?>>
+                <?= $pesanSesi('nama2') ?>
+            </div>
+            <div>
+                <label for="sesi-jam2" class="mb-1 block text-sm font-semibold text-gray-900">Mulai sesi kedua</label>
+                <input type="time" id="sesi-jam2" name="jam2" class="<?= $kelasIsian(isset($galatSesi['jam2'])) ?>" value="<?= esc($nilaiSesi('jam2', $sesi['sesi'][1]['jam']), 'attr') ?>" required<?= $tandaSesi('jam2') ?>>
+                <?= $pesanSesi('jam2') ?>
+            </div>
+            <div>
+                <label for="sesi-jam_upp" class="mb-1 block text-sm font-semibold text-gray-900">Jam UPP</label>
+                <input type="time" id="sesi-jam_upp" name="jam_upp" class="<?= $kelasIsian(isset($galatSesi['jam_upp'])) ?>" value="<?= esc($nilaiSesi('jam_upp', (string) $sesi['jam_upp']), 'attr') ?>" aria-describedby="sesi-jam_upp-bantuan<?= isset($galatSesi['jam_upp']) ? ' sesi-jam_upp-galat' : '' ?>"<?= isset($galatSesi['jam_upp']) ? ' aria-invalid="true"' : '' ?>>
+                <p id="sesi-jam_upp-bantuan" class="mt-1 text-sm text-gray-600">Boleh kosong.</p>
+                <?= $pesanSesi('jam_upp') ?>
+            </div>
+            <div class="sm:col-span-2 xl:col-span-5">
+                <?= komponen('tombol', ['label' => 'Simpan sesi', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'check']) ?>
+            </div>
         </form>
     </section>
 
@@ -134,49 +221,27 @@ $rentangTanggal = JadwalPertandingan::rentangIsian($kini);
                 </header>
 
                 <ol class="divide-y divide-gray-100">
-                    <?php foreach ($babak as $b) : ?>
-                        <?php
-                        $g      = $galat[$b['id']] ?? [];
-                        $awal   = 'babak-' . $b['id'];
-                        $status = JadwalPertandingan::status($b, $kini);
-                        ?>
-                        <li id="jadwal-babak-<?= $b['id'] ?>" class="grid gap-3 p-4 sm:px-6 lg:grid-cols-12 lg:items-start" data-baris-jadwal="<?= $b['id'] ?>">
-                            <div class="flex items-start gap-3 lg:col-span-4">
-                                <input type="checkbox" class="mt-1 hidden size-5 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300" aria-label="<?= esc('Centang ' . $b['nomor_lengkap'] . ' ' . $b['kelompok_umur'] . ' ' . $b['babak'], 'attr') ?>" data-centang-babak>
-                                <div class="min-w-0">
-                                    <p class="font-bold break-words text-gray-900"><?= esc($b['nomor']) ?> <span class="font-semibold text-gray-600"><?= esc($b['jenis_kelamin']) ?></span></p>
-                                    <p class="text-sm text-gray-700"><?= esc($b['kelompok_umur']) ?> · <a href="<?= site_url('admin/hasil/babak/' . $b['id']) ?>" class="font-semibold text-primary-700 underline"><?= esc($b['babak']) ?></a></p>
-                                    <p class="mt-1"><?= komponen('lencana', ['label' => JadwalPertandingan::STATUS[$status], 'warna' => $warnaStatus[$status], 'ikon' => $ikonStatus[$status]]) ?></p>
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:col-span-8">
-                                <div class="col-span-2 sm:col-span-3">
-                                    <label for="<?= $awal ?>-tanggal" class="mb-1 block text-sm font-semibold text-gray-900">Tanggal</label>
-                                    <input type="date" id="<?= $awal ?>-tanggal" name="babak[<?= $b['id'] ?>][tanggal]" class="<?= $kelasIsian(isset($g['tanggal'])) ?>"
-                                        value="<?= esc($nilai($b, 'tanggal', (string) $b['tanggal']), 'attr') ?>"<?= $rentangTanggal ?> data-kotak="tanggal"<?= isset($g['tanggal']) ? ' aria-invalid="true" aria-describedby="' . $awal . '-tanggal-galat"' : '' ?>>
-                                    <?php if (isset($g['tanggal'])) : ?><p id="<?= $awal ?>-tanggal-galat" class="mt-1 text-sm text-red-700"><?= esc($g['tanggal']) ?></p><?php endif ?>
-                                </div>
-                                <div>
-                                    <label for="<?= $awal ?>-jam" class="mb-1 block text-sm font-semibold text-gray-900">Jam mulai</label>
-                                    <input type="time" id="<?= $awal ?>-jam" name="babak[<?= $b['id'] ?>][jam_mulai]" class="<?= $kelasIsian(isset($g['jam_mulai'])) ?>"
-                                        value="<?= esc($nilai($b, 'jam_mulai', (string) $b['jam']), 'attr') ?>" data-kotak="jam"<?= isset($g['jam_mulai']) ? ' aria-invalid="true" aria-describedby="' . $awal . '-jam-galat"' : '' ?>>
-                                    <?php if (isset($g['jam_mulai'])) : ?><p id="<?= $awal ?>-jam-galat" class="mt-1 text-sm text-red-700"><?= esc($g['jam_mulai']) ?></p><?php endif ?>
-                                </div>
-                                <div>
-                                    <label for="<?= $awal ?>-acara" class="mb-1 block text-sm font-semibold text-gray-900">Nomor acara</label>
-                                    <input type="text" id="<?= $awal ?>-acara" name="babak[<?= $b['id'] ?>][nomor_acara]" class="<?= $kelasIsian(isset($g['nomor_acara'])) ?>"
-                                        value="<?= esc($nilai($b, 'nomor_acara', (string) $b['nomor_acara']), 'attr') ?>" inputmode="numeric" maxlength="4" placeholder="Boleh kosong"<?= isset($g['nomor_acara']) ? ' aria-invalid="true" aria-describedby="' . $awal . '-acara-galat"' : '' ?>>
-                                    <?php if (isset($g['nomor_acara'])) : ?><p id="<?= $awal ?>-acara-galat" class="mt-1 text-sm text-red-700"><?= esc($g['nomor_acara']) ?></p><?php endif ?>
-                                </div>
-                                <div class="col-span-2 sm:col-span-1">
-                                    <label for="<?= $awal ?>-lokasi" class="mb-1 block text-sm font-semibold text-gray-900">Lokasi</label>
-                                    <input type="text" id="<?= $awal ?>-lokasi" name="babak[<?= $b['id'] ?>][lokasi]" class="<?= $kelasIsian(isset($g['lokasi'])) ?>"
-                                        value="<?= esc($nilai($b, 'lokasi', $b['lokasi']), 'attr') ?>" maxlength="<?= JadwalPertandingan::LOKASI_MAKSIMAL ?>" placeholder="Boleh kosong" data-kotak="lokasi"<?= isset($g['lokasi']) ? ' aria-invalid="true" aria-describedby="' . $awal . '-lokasi-galat"' : '' ?>>
-                                    <?php if (isset($g['lokasi'])) : ?><p id="<?= $awal ?>-lokasi-galat" class="mt-1 text-sm text-red-700"><?= esc($g['lokasi']) ?></p><?php endif ?>
-                                </div>
-                            </div>
-                        </li>
+                    <?php foreach ($perHari as $tanggal => $sehari) : ?>
+                        <li class="bg-primary-50 px-4 py-2 text-base font-bold text-primary-900 sm:px-6" data-kelompok-hari="<?= esc($tanggal, 'attr') ?>"><?= esc(JadwalPertandingan::namaHari($tanggal)) ?></li>
+                        <?php foreach (SesiLomba::kelompokkan($sehari, $sesi) as $grup) : ?>
+                            <?php if ($grup['jenis'] === 'upp') : ?>
+                                <li class="flex gap-3 bg-oranye-50 px-4 py-3 sm:px-6" data-kelompok-upp>
+                                    <?= ikon('award', 'mt-0.5 size-5 shrink-0 text-oranye-700') ?>
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-oranye-900"><?= esc(SesiLomba::judul($grup)) ?></p>
+                                        <p class="text-sm text-gray-800"><?= esc(implode(', ', array_column($grup['nomor'], 'label'))) ?></p>
+                                    </div>
+                                </li>
+                            <?php else : ?>
+                                <li class="px-4 pt-3 pb-1 text-sm font-bold text-gray-700 sm:px-6" data-kelompok-sesi="<?= esc($grup['kunci'], 'attr') ?>"><?= esc(SesiLomba::judul($grup)) ?></li>
+                                <?php foreach ($grup['babak'] as $b) : ?><?= $baris($b) ?><?php endforeach ?>
+                            <?php endif ?>
+                        <?php endforeach ?>
                     <?php endforeach ?>
+                    <?php if ($tanpaTanggal !== []) : ?>
+                        <li class="bg-gray-50 px-4 py-2 text-base font-bold text-gray-800 sm:px-6" data-kelompok-hari="kosong">Belum dijadwalkan</li>
+                        <?php foreach ($tanpaTanggal as $b) : ?><?= $baris($b) ?><?php endforeach ?>
+                    <?php endif ?>
                 </ol>
 
                 <footer class="sticky bottom-16 flex flex-wrap gap-2 border-t border-gray-200 bg-white/95 p-4 backdrop-blur sm:px-6 lg:bottom-0">

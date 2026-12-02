@@ -8,6 +8,7 @@ use App\Libraries\HariLomba\PdfHariLomba;
  * Unduhan PDF jadwal pertandingan satu hari (F9-07), A4 tegak: waktu, nomor,
  * putra/putri, kelompok umur, babak, dan lokasi, seperti tabel di halaman
  * publik `jadwal` (tanpa status, karena PDF dicetak sebelum lomba).
+ * Dikelompokkan per sesi dengan baris UPP di antaranya (F12-11, K209).
  *
  *     $unduhan = new UnduhanJadwal('2026-12-05', $jadwal->perHari()['2026-12-05']);
  *     $unduhan->pdf();
@@ -33,6 +34,7 @@ final class UnduhanJadwal
         return view('jadwal/pdf', [
             'hari'      => JadwalPertandingan::namaHari($this->tanggal),
             'babak'     => $this->babak,
+            'grup'      => SesiLomba::kelompokkan($this->babak, SesiLomba::pengaturan()),
             'namaAcara' => PdfHariLomba::namaAcara(),
             'seriTahun' => PdfHariLomba::seriTahun(),
             'logo'      => $logo,

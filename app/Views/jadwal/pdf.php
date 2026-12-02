@@ -3,17 +3,24 @@
  * Jadwal pertandingan satu hari untuk mPDF (F9-07), A4 tegak
  * (`App\Libraries\Hasil\UnduhanJadwal`). Kolom seperti `sumber/foto-acara/contohjadwal1.jpg`:
  * waktu, nomor, putra/putri, kelompok umur, babak; ditambah lokasi, dan nomor
- * acara (F11-07) bila ada babak hari itu yang punya nomor.
+ * acara (F11-07) bila ada babak hari itu yang punya nomor. Baris judul sesi
+ * dan baris UPP di antara sesi (F12-11, K209).
  *
  * @var string                     $hari      "Rabu, 15 Juli 2026"
  * @var list<array<string, mixed>> $babak     `JadwalPertandingan::perHari()` satu hari
+ * @var list<array<string, mixed>> $grup      `SesiLomba::kelompokkan($babak, …)`
  * @var string                     $namaAcara nama acara berhuruf besar
  * @var string                     $seriTahun 'Seri 2 Tahun 2026'
  * @var bool                       $logo      logo persegi ada (`var:logo`)
  */
 
+use App\Libraries\Hasil\JadwalPertandingan;
+use App\Libraries\Hasil\SesiLomba;
+
 $adaLokasi = in_array(true, array_map(static fn (array $b): bool => $b['lokasi'] !== '', $babak), true);
 $adaAcara  = in_array(true, array_map(static fn (array $b): bool => ($b['nomor_acara'] ?? null) !== null, $babak), true);
+$kolom     = 5 + ($adaLokasi ? 1 : 0) + ($adaAcara ? 1 : 0);
+$i         = 0;
 ?>
 <!doctype html>
 <html lang="id">
@@ -34,6 +41,9 @@ $adaAcara  = in_array(true, array_map(static fn (array $b): bool => ($b['nomor_a
     .waktu { font-weight: bold; color: #C4461B; white-space: nowrap; }
     .tebal { font-weight: bold; }
     .kosong { color: #5B6475; text-align: center; padding: 6mm 0; }
+    tr.sesi td { background: #E6EBF5; color: #021F7B; font-weight: bold; padding: 2mm; }
+    .seri { color: #5B6475; font-size: 8pt; }
+    tr.upp td { background: #FFF1E8; color: #8A2E0F; padding: 2.5mm 2mm; }
     .catatan { color: #5B6475; font-size: 8pt; margin-top: 4mm; }
 </style>
 </head>
@@ -63,19 +73,26 @@ $adaAcara  = in_array(true, array_map(static fn (array $b): bool => ($b['nomor_a
         </tr>
     </thead>
     <tbody>
-        <?php foreach ($babak as $i => $b) : ?>
-            <tr<?= $i % 2 === 1 ? ' class="genap"' : '' ?>>
+        <?php foreach ($grup as $g) : ?>
+            <?php if ($g['jenis'] === 'upp') : ?>
+                <tr class="upp"><td colspan="<?= $kolom ?>"><b><?= esc(SesiLomba::judul($g)) ?></b><br><?= esc(implode(', ', array_column($g['nomor'], 'label'))) ?></td></tr>
+                <?php continue ?>
+            <?php endif ?>
+            <tr class="sesi"><td colspan="<?= $kolom ?>"><?= esc(SesiLomba::judul($g)) ?></td></tr>
+        <?php foreach ($g['babak'] as $b) : ?>
+            <tr<?= $i++ % 2 === 1 ? ' class="genap"' : '' ?>>
                 <?php if ($adaAcara) : ?><td class="tebal"><?= $b['nomor_acara'] ?? '–' ?></td><?php endif ?>
                 <td class="waktu"><?= $b['jam'] === null ? '–' : esc($b['jam']) . ' WIB' ?></td>
                 <td class="tebal"><?= esc($b['nomor']) ?></td>
                 <td><?= esc($b['jenis_kelamin']) ?></td>
                 <td><?= esc($b['kelompok_umur']) ?></td>
-                <td><?= esc($b['babak']) ?></td>
+                <td><?= esc($b['babak']) ?><?php if (count($b['jam_seri'] ?? []) > 1) : ?><br><span class="seri"><?= esc(implode(' · ', array_map(static fn (array $s): string => 'Seri ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), JadwalPertandingan::daftarSeri($b)))) ?></span><?php endif ?></td>
                 <?php if ($adaLokasi) : ?><td><?= esc($b['lokasi']) ?></td><?php endif ?>
             </tr>
         <?php endforeach ?>
+        <?php endforeach ?>
         <?php if ($babak === []) : ?>
-            <tr><td colspan="<?= 5 + ($adaLokasi ? 1 : 0) + ($adaAcara ? 1 : 0) ?>" class="kosong">Belum ada babak di hari ini.</td></tr>
+            <tr><td colspan="<?= $kolom ?>" class="kosong">Belum ada babak di hari ini.</td></tr>
         <?php endif ?>
     </tbody>
 </table>
