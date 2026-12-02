@@ -21,9 +21,9 @@ final class TahapBerikutnyaTest extends CIUnitTestCase
         $this->assertSame(['Pertemuan Teknik Karangan', 'Ambil Nomor Atlet Karangan', 'Pelaksanaan Lomba Karangan'], array_column($tahap, 'judul'));
         $this->assertSame([TahapBerikutnya::BERIKUTNYA, TahapBerikutnya::AKAN_DATANG, TahapBerikutnya::AKAN_DATANG], array_column($tahap, 'keadaan'));
         $this->assertSame(['Berikutnya', 'Akan datang', 'Akan datang'], array_column($tahap, 'label'));
-        $this->assertSame('Sabtu, 5 Desember 2026, pukul 13.00 WIB', $tahap[0]['waktu']);
+        $this->assertSame('Sabtu, 5 Desember 2026, pukul 13.00', $tahap[0]['waktu']);
         $this->assertSame('Selasa, 8 Desember 2026', $tahap[1]['waktu'], 'Jam 00.00 tidak ditulis.');
-        $this->assertSame('9–12 Desember 2026, mulai pukul 06.30 WIB', $tahap[2]['waktu'], 'Hari lomba pertama berlangsung sampai hari lomba terakhir.');
+        $this->assertSame('9–12 Desember 2026, mulai pukul 06.30', $tahap[2]['waktu'], 'Hari lomba pertama berlangsung sampai hari lomba terakhir.');
         $this->assertTrue(TahapBerikutnya::masihBerjalan($tahap));
     }
 
@@ -62,9 +62,9 @@ final class TahapBerikutnyaTest extends CIUnitTestCase
     public function testMarkdownUntukFaq(): void
     {
         $this->assertSame(
-            "- **Pertemuan Teknik Karangan**: Sabtu, 5 Desember 2026, pukul 13.00 WIB, Daring.\n"
+            "- **Pertemuan Teknik Karangan**: Sabtu, 5 Desember 2026, pukul 13.00, Daring.\n"
             . "- **Ambil Nomor Atlet Karangan**: Selasa, 8 Desember 2026, Stadion Karangan.\n"
-            . '- **Pelaksanaan Lomba Karangan**: 9–12 Desember 2026, mulai pukul 06.30 WIB, Stadion Karangan.',
+            . '- **Pelaksanaan Lomba Karangan**: 9–12 Desember 2026, mulai pukul 06.30, Stadion Karangan.',
             TahapBerikutnya::markdown($this->susun('2026-12-01 10:00:00')),
         );
         $this->assertSame('', TahapBerikutnya::markdown([]));

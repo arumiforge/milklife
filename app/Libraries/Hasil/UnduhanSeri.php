@@ -122,7 +122,8 @@ final class UnduhanSeri
     }
 
     /**
-     * "Sabtu, 5 Desember 2026 07:30 WIB · Lintasan utama", kosong bila belum dijadwalkan.
+     * "Sabtu, 5 Desember 2026 07.30 · Lintasan utama" (jam 24 jam, K217),
+     * kosong bila belum dijadwalkan.
      *
      * @param array<string, mixed> $babak `SeriLintasan::babak()`
      */
@@ -132,7 +133,7 @@ final class UnduhanSeri
             return '';
         }
 
-        $teks = JadwalPertandingan::namaHari($babak['tanggal']) . ($babak['jam'] === null ? '' : ' ' . $babak['jam'] . ' WIB');
+        $teks = JadwalPertandingan::namaHari($babak['tanggal']) . ($babak['jam'] === null ? '' : ' ' . jam_id($babak['jam']));
 
         return $babak['lokasi'] === '' ? $teks : $teks . ' · ' . $babak['lokasi'];
     }

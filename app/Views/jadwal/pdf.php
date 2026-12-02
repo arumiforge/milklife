@@ -82,7 +82,7 @@ $i         = 0;
         <?php foreach ($g['babak'] as $b) : ?>
             <tr<?= $i++ % 2 === 1 ? ' class="genap"' : '' ?>>
                 <?php if ($adaAcara) : ?><td class="tebal"><?= $b['nomor_acara'] ?? '–' ?></td><?php endif ?>
-                <td class="waktu"><?= $b['jam'] === null ? '–' : esc($b['jam']) . ' WIB' ?></td>
+                <td class="waktu"><?= $b['jam'] === null ? '–' : esc(jam_id($b['jam'])) ?></td>
                 <td class="tebal"><?= esc($b['nomor']) ?></td>
                 <td><?= esc($b['jenis_kelamin']) ?></td>
                 <td><?= esc($b['kelompok_umur']) ?></td>
@@ -96,6 +96,6 @@ $i         = 0;
         <?php endif ?>
     </tbody>
 </table>
-<div class="catatan">Semua jam dalam WIB dan bisa bergeser mengikuti jalannya lomba. Jadwal terbaru ada di halaman Jadwal situs pendaftaran.</div>
+<div class="catatan">Jam bisa bergeser mengikuti jalannya lomba. Jadwal terbaru ada di halaman Jadwal situs pendaftaran.</div>
 </body>
 </html>

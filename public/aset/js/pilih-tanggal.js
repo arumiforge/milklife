@@ -1,10 +1,11 @@
 /*
- * Pemilih tanggal yang ramah (K89): setiap `<input type="date">` dan
- * `<input type="datetime-local">` diganti tampilannya dengan pilihan Tanggal,
- * Bulan (nama bulan), dan Tahun, ditambah Jam dan Menit untuk tanggal-waktu.
+ * Pemilih tanggal yang ramah (K89): setiap `<input type="date">` diganti
+ * tampilannya dengan pilihan Tanggal, Bulan (nama bulan), dan Tahun. Jam
+ * diisi terpisah dengan isian jam 24 jam (`komponen('isian_jam')`, K217),
+ * bukan kotak tanggal-waktu peramban.
  *
  * Isian aslinya tetap ada (disembunyikan) dan selalu berisi nilai baku
- * (`YYYY-MM-DD` atau `YYYY-MM-DDTHH:MM`), jadi formulir, pemeriksaan di
+ * (`YYYY-MM-DD`), jadi formulir, pemeriksaan di
  * server, dan skrip lain tidak berubah. Setiap pilihan berubah, isian asli
  * menerima peristiwa `input` dan `change`. Nilai yang diisi skrip lain
  * (`isian.value = …`) langsung tampil di pilihan. Tanda `is-invalid` pada
@@ -13,9 +14,8 @@
  * Pilihannya memakai kelas Tailwind (`css/tw.css`, Tahap 9), dan tanda
  * salahnya `aria-invalid="true"`.
  *
- * Rentang tahun dari atribut `min`/`max` bila ada; selain itu tanggal 25
- * tahun ke belakang (tanggal lahir) dan tanggal-waktu setahun ke belakang
- * sampai dua tahun ke depan. Isian bertanda `data-tanpa-pilih-tanggal`
+ * Rentang tahun dari atribut `min`/`max` bila ada; selain itu 25 tahun ke
+ * belakang (tanggal lahir). Isian bertanda `data-tanpa-pilih-tanggal`
  * dibiarkan.
  */
 (function () {
@@ -29,8 +29,7 @@
         salah: 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-100',
         baris: 'flex flex-wrap items-center gap-2',
         wadah: 'space-y-2',
-        pukul: 'text-sm text-gray-700',
-        lebar: { 'pilih-tanggal-hari': 'w-24', 'pilih-tanggal-bulan': 'min-w-32 flex-1', 'pilih-tanggal-tahun': 'w-24', 'pilih-tanggal-jam': 'w-24', 'pilih-tanggal-menit': 'w-24' }
+        lebar: { 'pilih-tanggal-hari': 'w-24', 'pilih-tanggal-bulan': 'min-w-32 flex-1', 'pilih-tanggal-tahun': 'w-24' }
     };
 
     function aturSalah(s, salah) {
@@ -73,20 +72,17 @@
     }
 
     function pasang(isian) {
-        var waktu = isian.type === 'datetime-local';
         var sekarang = new Date().getFullYear();
-        var min = parseInt((isian.getAttribute('min') || '').slice(0, 4), 10) || (waktu ? sekarang - 1 : sekarang - 25);
-        var max = parseInt((isian.getAttribute('max') || '').slice(0, 4), 10) || (waktu ? sekarang + 2 : sekarang);
+        var min = parseInt((isian.getAttribute('min') || '').slice(0, 4), 10) || sekarang - 25;
+        var max = parseInt((isian.getAttribute('max') || '').slice(0, 4), 10) || sekarang;
 
         var hari = pilihan('pilih-tanggal-hari', 'Tanggal', rentang(1, 31, 1).map(function (n) { return [dua(n), String(n)]; }));
         var bulan = pilihan('pilih-tanggal-bulan', 'Bulan', BULAN.map(function (nama, i) { return [dua(i + 1), nama]; }));
         var tahun = pilihan('pilih-tanggal-tahun', 'Tahun', rentang(max, min, -1).map(function (n) { return [String(n), String(n)]; }));
-        var jam = waktu ? pilihan('pilih-tanggal-jam', 'Jam', rentang(0, 23, 1).map(function (n) { return [dua(n), dua(n)]; })) : null;
-        var menit = waktu ? pilihan('pilih-tanggal-menit', 'Menit', rentang(0, 59, 1).map(function (n) { return [dua(n), dua(n)]; })) : null;
-        var semua = [hari, bulan, tahun].concat(waktu ? [jam, menit] : []);
+        var semua = [hari, bulan, tahun];
 
         var wadah = document.createElement('div');
-        wadah.className = 'pilih-tanggal' + (waktu ? ' pilih-tanggal-waktu' : '') + ' ' + KELAS_TW.wadah;
+        wadah.className = 'pilih-tanggal' + ' ' + KELAS_TW.wadah;
         wadah.setAttribute('role', 'group');
         var label = isian.id ? document.querySelector('label[for="' + isian.id + '"]') : null;
         if (label) {
@@ -102,21 +98,6 @@
         tanggalBaris.className = 'pilih-tanggal-baris' + ' ' + KELAS_TW.baris;
         [hari, bulan, tahun].forEach(function (s) { tanggalBaris.appendChild(s); });
         wadah.appendChild(tanggalBaris);
-        if (waktu) {
-            var jamBaris = document.createElement('div');
-            jamBaris.className = 'pilih-tanggal-baris pilih-tanggal-jam-baris' + ' ' + KELAS_TW.baris;
-            var pukul = document.createElement('span');
-            pukul.className = 'pilih-tanggal-pukul' + ' ' + KELAS_TW.pukul;
-            pukul.textContent = 'pukul';
-            jamBaris.appendChild(pukul);
-            jamBaris.appendChild(jam);
-            var titik = document.createElement('span');
-            titik.className = 'pilih-tanggal-pukul' + ' ' + KELAS_TW.pukul;
-            titik.textContent = '.';
-            jamBaris.appendChild(titik);
-            jamBaris.appendChild(menit);
-            wadah.appendChild(jamBaris);
-        }
 
         // Tanggal di luar jumlah hari bulan itu (mis. 31 Februari) dinonaktifkan.
         function batasiHari() {
@@ -134,7 +115,7 @@
 
         function tampilkan() {
             var v = nilaiAsli.get.call(isian) || '';
-            var c = v.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/);
+            var c = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
             if (c && !Array.prototype.some.call(tahun.options, function (o) { return o.value === c[1]; })) {
                 // Tahun di luar rentang (mis. data lama) tetap bisa ditampilkan.
                 var o = document.createElement('option');
@@ -146,16 +127,12 @@
             bulan.value = c ? c[2] : '';
             batasiHari();
             hari.value = c ? c[3] : '';
-            if (waktu) {
-                jam.value = c && c[4] ? c[4] : '';
-                menit.value = c && c[5] ? c[5] : '';
-            }
         }
 
         function simpan() {
             batasiHari();
-            var lengkap = hari.value && bulan.value && tahun.value && (!waktu || (jam.value && menit.value));
-            var v = lengkap ? tahun.value + '-' + bulan.value + '-' + hari.value + (waktu ? 'T' + jam.value + ':' + menit.value : '') : '';
+            var lengkap = hari.value && bulan.value && tahun.value;
+            var v = lengkap ? tahun.value + '-' + bulan.value + '-' + hari.value : '';
             nilaiAsli.set.call(isian, v);
             isian.dispatchEvent(new Event('input', { bubbles: true }));
             isian.dispatchEvent(new Event('change', { bubbles: true }));
@@ -198,7 +175,7 @@
 
     function pasangSemua(akar) {
         Array.prototype.forEach.call(
-            (akar || document).querySelectorAll('input[type="date"]:not([data-tanpa-pilih-tanggal]), input[type="datetime-local"]:not([data-tanpa-pilih-tanggal])'),
+            (akar || document).querySelectorAll('input[type="date"]:not([data-tanpa-pilih-tanggal])'),
             function (isian) {
                 if (!isian.dataset.pilihTanggal) {
                     isian.dataset.pilihTanggal = '1';

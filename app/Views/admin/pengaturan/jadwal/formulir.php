@@ -2,13 +2,13 @@
 /**
  * Formulir tambah dan ubah jadwal (`GET …/jadwal/tambah`, `GET …/jadwal/<id>/ubah`),
  * tata letak `admin_tw`. Ditampilkan ulang dengan isian yang diketik bila ada
- * yang salah. Waktu memakai `datetime-local` (nilai `YYYY-MM-DDTHH:MM`)
- * yang ditampilkan `pilih-tanggal.js` sebagai pilihan Tanggal, Bulan, Tahun,
- * Jam, dan Menit (K89).
+ * yang salah. Waktu memakai `komponen('isian_tanggal_jam')`: tanggal (pilihan
+ * Tanggal, Bulan, Tahun dari `pilih-tanggal.js`, K89) dan jam 24 jam `07.00`
+ * (`isian-jam.js`, K217).
  *
  * @var CodeIgniter\View\View       $this
  * @var array<string, mixed>|null   $jadwal jadwal yang diubah, `null` untuk jadwal baru
- * @var array<string, string>       $isian  judul, keterangan, waktu (`Y-m-d\TH:i`), tempat, tautan, urutan, tampil ('1'/'0')
+ * @var array<string, string>       $isian  judul, keterangan, waktu_tanggal (`Y-m-d`), waktu_jam (`07.00`), tempat, tautan, urutan, tampil ('1'/'0')
  * @var array<string, string>       $galat  pesan per kotak
  */
 
@@ -68,11 +68,14 @@ $pilihan = '<span class="font-normal text-gray-500">(boleh kosong)</span>';
                 </div>
 
                 <div>
-                    <label for="waktu" class="<?= $label ?>">Waktu <?= $pilihan ?></label>
-                    <input type="datetime-local" class="<?= $kelasIsian('waktu') ?> min-h-11" id="waktu" name="waktu"
-                        value="<?= esc($isian['waktu'], 'attr') ?>"<?= $uraian('waktu') ?>>
-                    <p id="waktu-bantuan" class="<?= $bantuan ?>">Tanggal dan jam dalam WIB. Kosongkan bila belum pasti.</p>
-                    <?= $pesan('waktu') ?>
+                    <?= komponen('isian_tanggal_jam', [
+                        'label'   => 'Waktu (boleh kosong)',
+                        'nama'    => 'waktu',
+                        'tanggal' => $isian['waktu_tanggal'],
+                        'jam'     => $isian['waktu_jam'],
+                        'galat'   => ['tanggal' => $galat['waktu_tanggal'] ?? null, 'jam' => $galat['waktu_jam'] ?? null],
+                        'bantuan' => 'Jam ditulis 24 jam, misalnya 13.30. Kosongkan tanggal dan jam bila waktunya belum pasti.',
+                    ]) ?>
                 </div>
 
                 <div>
@@ -130,4 +133,5 @@ $pilihan = '<span class="font-normal text-gray-500">(boleh kosong)</span>';
 
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/pilih-tanggal.js') ?>"></script>
+<script src="<?= aset('js/isian-jam.js') ?>"></script>
 <?= $this->endSection() ?>

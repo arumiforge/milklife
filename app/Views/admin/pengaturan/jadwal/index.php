@@ -70,7 +70,7 @@ use App\Models\TautanModel;
                                             <?= ikon('calendar', 'mt-0.5 size-4 shrink-0') ?>
                                             <span>
                                                 <?php if ($jadwal['waktu'] !== null) : ?>
-                                                    <?= esc(tanggal_id($jadwal['waktu'], true)) ?> WIB
+                                                    <?= esc(tanggal_id($jadwal['waktu'], true)) ?>
                                                 <?php else : ?>
                                                     Waktu belum pasti
                                                 <?php endif ?>

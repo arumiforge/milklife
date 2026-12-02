@@ -53,7 +53,7 @@ $juri = SesiAdmin::juri();
                 <?php foreach ($daftar as $b) : ?>
                     <li>
                         <a href="<?= site_url('admin/juri/babak/' . $b['id']) ?>" class="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus:bg-gray-50 sm:px-5" data-babak-juri="<?= $b['id'] ?>">
-                            <span class="w-14 shrink-0 text-base font-bold text-gray-900"><?= $b['jam'] === null ? '–' : esc($b['jam']) ?></span>
+                            <span class="w-14 shrink-0 text-base font-bold text-gray-900"><?= $b['jam'] === null ? '–' : esc(jam_id($b['jam'])) ?></span>
                             <span class="min-w-0 flex-1">
                                 <span class="block font-semibold break-words text-gray-900"><?= esc($b['nomor_lengkap']) ?> <span class="font-normal text-gray-600"><?= esc($b['kelompok_umur']) ?></span></span>
                                 <span class="block text-sm text-gray-600"><?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'])) ?><?= esc($b['babak']) ?><?= $b['lokasi'] === '' ? '' : ' · ' . esc($b['lokasi']) ?> · <?= $b['terisi'] ?>/<?= $b['peserta'] ?> terisi</span>

@@ -99,7 +99,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                         Belum ada. Cadangan harian berikutnya akan dikirim.
                     <?php else : ?>
                         <span class="font-semibold <?= $r2['kirim_berhasil'] ? 'text-green-800' : 'text-red-700' ?>"><?= $r2['kirim_berhasil'] ? 'Berhasil' : 'Gagal' ?></span>,
-                        <?= esc(date('d-m-Y H:i', (int) strtotime($r2['kirim_waktu']))) ?> · <?= esc((string) $r2['kirim_pesan']) ?>
+                        <?= esc(date('d-m-Y H.i', (int) strtotime($r2['kirim_waktu']))) ?> · <?= esc((string) $r2['kirim_pesan']) ?>
                     <?php endif ?>
                 </dd>
             </dl>
@@ -119,7 +119,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                     <?php foreach ($isiR2['berkas'] as $objek) : ?>
                         <li class="flex flex-wrap items-center justify-between gap-2 py-2">
                             <span class="min-w-0 break-all text-sm">
-                                <span class="font-semibold text-gray-900"><?= esc(date('d-m-Y H:i', $objek['waktu'])) ?></span>
+                                <span class="font-semibold text-gray-900"><?= esc(date('d-m-Y H.i', $objek['waktu'])) ?></span>
                                 <span class="text-gray-600">· <?= esc(Unggahan::ukuranTeks($objek['ukuran'])) ?> · <?= esc($objek['nama']) ?></span>
                             </span>
                             <?= komponen('tombol', ['label' => 'Unduh', 'href' => $objek['unduh'], 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['rel' => 'noopener noreferrer', 'aria-label' => 'Unduh dari R2 ' . $objek['nama']]]) ?>
@@ -291,10 +291,10 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                 <?php foreach ($otomatis as $butir) : ?>
                     <li class="flex flex-wrap items-center justify-between gap-2 py-2">
                         <span class="min-w-0 break-all text-sm">
-                            <span class="font-semibold text-gray-900"><?= esc(date('d-m-Y H:i', $butir['waktu'])) ?></span>
+                            <span class="font-semibold text-gray-900"><?= esc(date('d-m-Y H.i', $butir['waktu'])) ?></span>
                             <span class="text-gray-600">· <?= esc(Unggahan::ukuranTeks($butir['ukuran'])) ?> · <?= esc($butir['nama']) ?></span>
                         </span>
-                        <?= komponen('tombol', ['label' => 'Unduh', 'href' => site_url('admin/pengaturan/cadangan/' . $butir['nama'] . '/unduh'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh cadangan otomatis ' . date('d-m-Y H:i', $butir['waktu'])]]) ?>
+                        <?= komponen('tombol', ['label' => 'Unduh', 'href' => site_url('admin/pengaturan/cadangan/' . $butir['nama'] . '/unduh'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh cadangan otomatis ' . date('d-m-Y H.i', $butir['waktu'])]]) ?>
                     </li>
                 <?php endforeach ?>
             </ul>
@@ -309,7 +309,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
             <ul class="divide-y divide-gray-200 text-sm" data-riwayat-cadangan>
                 <?php foreach ($riwayat as $butir) : ?>
                     <li class="py-2">
-                        <p class="font-semibold text-gray-900"><?= esc($butir['label']) ?> · <?= esc($butir['nama_admin']) ?> · <?= esc($butir['dibuat_pada'] === null ? '' : date('d-m-Y H:i', (int) strtotime($butir['dibuat_pada']))) ?></p>
+                        <p class="font-semibold text-gray-900"><?= esc($butir['label']) ?> · <?= esc($butir['nama_admin']) ?> · <?= esc($butir['dibuat_pada'] === null ? '' : date('d-m-Y H.i', (int) strtotime($butir['dibuat_pada']))) ?></p>
                         <p class="break-words text-gray-700"><?= esc($butir['ringkasan']) ?></p>
                     </li>
                 <?php endforeach ?>

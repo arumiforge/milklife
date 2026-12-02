@@ -74,7 +74,7 @@ final class HalamanSetelahTutupTest extends UjiBasisData
         ));
         $this->assertStringContainsString('Pertemuan Teknik', $tahap->item(0)->textContent);
         $this->assertStringContainsString('Pengambilan nomor atlet (BIB)', $tahap->item(1)->textContent);
-        $this->assertStringContainsString('9–12 Desember 2026, mulai pukul 06.30 WIB', $tahap->item(2)->textContent);
+        $this->assertStringContainsString('9–12 Desember 2026, mulai pukul 06.30', $tahap->item(2)->textContent);
         $this->assertSame('step', $tahap->item(0)->getAttribute('aria-current'));
         $this->assertStringContainsString(InfoPeserta::CETAK_JUDUL, $xpath->query('//section[@id="tahap-berikutnya"]//*[@data-pengingat-cetak]')->item(0)->textContent);
 

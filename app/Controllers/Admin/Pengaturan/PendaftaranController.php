@@ -6,7 +6,6 @@ use App\Controllers\BaseController;
 use App\Libraries\Pendaftaran\Regu;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
-use DateTimeImmutable;
 
 /**
  * Halaman pengaturan Pendaftaran: `GET` dan `POST /admin/pengaturan/pendaftaran`.
@@ -16,8 +15,9 @@ use DateTimeImmutable;
  * penanggung jawab, batas nomor individu per atlet, dan batas atlet per
  * sekolah pada satu nomor individu (K51; kosong = tidak dibatasi).
  *
- * - Waktu diketik di kotak `datetime-local` (`Y-m-d\TH:i`, WIB) dan disimpan
- *   `Y-m-d H:i:00`, teliti sampai menit.
+ * - Waktu diisi sebagai pasangan isian tanggal (`<kotak>_tanggal`, `Y-m-d`) dan
+ *   isian jam 24 jam (`<kotak>_jam`, `07.00`/`07:00`/`0700`, K217), lalu
+ *   disimpan `Y-m-d H:i:00`, teliti sampai menit (sama seperti sebelumnya).
  * - Tidak ada tanggal patokan usia (K37). Usia hanya keterangan, dihitung pada
  *   tanggal mulai acara; kelompok umur ditentukan tahun lahir (K36).
  * - Keadaan buka-tutup pendaftaran dihitung `BukaTutupPendaftaran` (F2-09),
@@ -41,16 +41,30 @@ class PendaftaranController extends BaseController
      * Batas atas yang masuk akal, supaya salah ketik tertangkap.
      */
     private const PENANGGUNG_JAWAB_PALING_BANYAK = 20;
+
+    /**
+     * Kotak waktu (pasangan tanggal dan jam) => kata di pesan galat.
+     */
+    private const WAKTU = [
+        'mulai'              => 'buka',
+        'akhir'              => 'tutup',
+        'buka_manual_sampai' => 'batas buka manual',
+    ];
     private const NOMOR_INDIVIDU_PALING_BANYAK   = 10;
     private const ATLET_PER_NOMOR_PALING_BANYAK  = 100;
 
     public function index(): string
     {
-        return $this->tampilkan([
-            'mulai'                     => self::waktuKotak(setting('Pendaftaran.mulai')),
-            'akhir'                     => self::waktuKotak(setting('Pendaftaran.akhir')),
+        $isian = [];
+
+        foreach (array_keys(self::WAKTU) as $kotak) {
+            $pisah                       = pisah_tanggal_jam(self::teksPengaturan(setting('Pendaftaran.' . $kotak)));
+            $isian[$kotak . '_tanggal'] = $pisah['tanggal'];
+            $isian[$kotak . '_jam']     = $pisah['jam'];
+        }
+
+        return $this->tampilkan($isian + [
             'buka_manual'               => (bool) setting('Pendaftaran.buka_manual') ? '1' : '',
-            'buka_manual_sampai'        => self::waktuKotak(setting('Pendaftaran.buka_manual_sampai')),
             'tampilan_usia'             => (string) setting('Pendaftaran.tampilan_usia'),
             'penanggung_jawab_minimal'  => (string) setting('Pendaftaran.penanggung_jawab_minimal'),
             'penanggung_jawab_maksimal' => (string) setting('Pendaftaran.penanggung_jawab_maksimal'),
@@ -67,7 +81,7 @@ class PendaftaranController extends BaseController
         $isian = [];
 
         foreach ([
-            'mulai', 'akhir', 'buka_manual_sampai', 'tampilan_usia',
+            'mulai_tanggal', 'mulai_jam', 'akhir_tanggal', 'akhir_jam', 'buka_manual_sampai_tanggal', 'buka_manual_sampai_jam', 'tampilan_usia',
             'penanggung_jawab_minimal', 'penanggung_jawab_maksimal', 'nomor_individu_maksimal',
             'atlet_per_nomor_maksimal', 'nama_regu', 'label_regu', 'awalan_regu',
         ] as $kotak) {
@@ -130,44 +144,37 @@ class PendaftaranController extends BaseController
         $galat = [];
         $waktu = [];
 
-        $judulWaktu = [
-            'mulai'              => ['Waktu buka', 'Pilih tanggal dan jam pendaftaran mulai dibuka.'],
-            'akhir'              => ['Waktu tutup', 'Pilih tanggal dan jam pendaftaran ditutup, misalnya 30 November pukul 23.59.'],
-            'buka_manual_sampai' => ['Batas buka manual', 'Pilih tanggal dan jam pendaftaran yang dibuka manual ditutup lagi.'],
-        ];
+        foreach (self::WAKTU as $kotak => $nama) {
+            $periksa       = periksa_tanggal_jam($isian[$kotak . '_tanggal'], $isian[$kotak . '_jam'], $nama);
+            $waktu[$kotak] = $periksa['waktu'];
 
-        foreach ($judulWaktu as $kotak => [$label]) {
-            $waktu[$kotak] = null;
-
-            if ($isian[$kotak] === '') {
-                continue;
-            }
-
-            $waktu[$kotak] = self::bacaWaktu($isian[$kotak]);
-
-            if ($waktu[$kotak] === null) {
-                $galat[$kotak] = "{$label} belum benar. Pilih tanggal dan jam dari kalender di kotaknya.";
+            foreach ($periksa['galat'] as $bagian => $pesan) {
+                $galat[$kotak . '_' . $bagian] = $pesan;
             }
         }
 
-        if ($isian['mulai'] === '') {
-            $galat['mulai'] = 'Waktu buka belum diisi. ' . $judulWaktu['mulai'][1];
+        $kosong = static fn (string $kotak): bool => $isian[$kotak . '_tanggal'] === '' && $isian[$kotak . '_jam'] === '';
+
+        if ($kosong('mulai')) {
+            $galat['mulai_tanggal'] = 'Waktu buka belum diisi. Pilih tanggal pendaftaran mulai dibuka dan tulis jamnya, misalnya 00.00.';
         }
 
-        if ($isian['akhir'] === '') {
-            $galat['akhir'] = 'Waktu tutup belum diisi. ' . $judulWaktu['akhir'][1];
+        if ($kosong('akhir')) {
+            $galat['akhir_tanggal'] = 'Waktu tutup belum diisi. Pilih tanggal pendaftaran ditutup dan tulis jamnya, misalnya 30 November jam 23.59.';
         }
 
         // Teks `Y-m-d H:i:s` yang sah bisa dibandingkan langsung sebagai teks.
-        if (! isset($galat['mulai']) && ! isset($galat['akhir']) && $waktu['akhir'] <= $waktu['mulai']) {
-            $galat['akhir'] = 'Waktu tutup harus setelah waktu buka (' . tanggal_id($waktu['mulai'], true) . '). Periksa lagi kedua waktu.';
+        if ($waktu['mulai'] !== null && $waktu['akhir'] !== null && $waktu['akhir'] <= $waktu['mulai']) {
+            $galat['akhir_tanggal'] = 'Waktu tutup harus setelah waktu buka (' . tanggal_id($waktu['mulai'], true) . '). Periksa lagi kedua waktu.';
         }
 
-        if ($isian['buka_manual'] === '1' && ! isset($galat['buka_manual_sampai'])) {
+        $galatManual = isset($galat['buka_manual_sampai_tanggal']) || isset($galat['buka_manual_sampai_jam']);
+
+        if ($isian['buka_manual'] === '1' && ! $galatManual) {
             if ($waktu['buka_manual_sampai'] === null) {
-                $galat['buka_manual_sampai'] = 'Batas buka manual belum diisi. Pilih sampai kapan pendaftaran dibuka manual, atau hilangkan centang "Buka pendaftaran sekarang".';
+                $galat['buka_manual_sampai_tanggal'] = 'Batas buka manual belum diisi. Pilih sampai kapan pendaftaran dibuka manual, atau hilangkan centang "Buka pendaftaran sekarang".';
             } elseif ($waktu['buka_manual_sampai'] <= Time::now()->format('Y-m-d H:i:s')) {
-                $galat['buka_manual_sampai'] = 'Batas buka manual sudah lewat. Pilih waktu yang belum lewat, atau hilangkan centang "Buka pendaftaran sekarang".';
+                $galat['buka_manual_sampai_tanggal'] = 'Batas buka manual sudah lewat. Pilih waktu yang belum lewat, atau hilangkan centang "Buka pendaftaran sekarang".';
             }
         }
 
@@ -223,7 +230,7 @@ class PendaftaranController extends BaseController
 
         // Urutkan pesan seperti urutan kotak di formulir, supaya ringkasan mudah diikuti.
         $urutan = array_flip([
-            'mulai', 'akhir', 'buka_manual_sampai',
+            'mulai_tanggal', 'mulai_jam', 'akhir_tanggal', 'akhir_jam', 'buka_manual_sampai_tanggal', 'buka_manual_sampai_jam',
             'penanggung_jawab_minimal', 'penanggung_jawab_maksimal', 'nomor_individu_maksimal',
             'atlet_per_nomor_maksimal', 'nama_regu', 'awalan_regu', 'label_regu', 'tampilan_usia',
         ]);
@@ -269,33 +276,11 @@ class PendaftaranController extends BaseController
     }
 
     /**
-     * Isian kotak `datetime-local` (atau `Y-m-d H:i[:s]`) menjadi `Y-m-d H:i:00`;
-     * `null` bila bukan tanggal dan jam yang sah. Detik dibuang, karena kotaknya
-     * hanya sampai menit.
+     * Nilai pengaturan waktu tersimpan (`Y-m-d H:i:s`) sebagai teks, atau `null`.
      */
-    private static function bacaWaktu(string $isian): ?string
+    private static function teksPengaturan(mixed $nilai): ?string
     {
-        foreach (['!Y-m-d\TH:i', '!Y-m-d\TH:i:s', '!Y-m-d H:i', '!Y-m-d H:i:s'] as $format) {
-            $waktu = DateTimeImmutable::createFromFormat($format, $isian);
-            $galat = DateTimeImmutable::getLastErrors();
-
-            if ($waktu !== false && ($galat === false || ($galat['warning_count'] === 0 && $galat['error_count'] === 0))) {
-                return $waktu->format('Y-m-d H:i:00');
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Nilai tersimpan `Y-m-d H:i:s` menjadi isi kotak `datetime-local` (`Y-m-d\TH:i`).
-     */
-    private static function waktuKotak(mixed $nilai): string
-    {
-        $nilai = $nilai === null ? '' : trim((string) $nilai);
-        $baku  = $nilai === '' ? null : self::bacaWaktu($nilai);
-
-        return $baku === null ? '' : str_replace(' ', 'T', substr($baku, 0, 16));
+        return is_scalar($nilai) && trim((string) $nilai) !== '' ? trim((string) $nilai) : null;
     }
 
     /**

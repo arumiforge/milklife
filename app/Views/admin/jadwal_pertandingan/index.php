@@ -5,7 +5,7 @@
  *
  * - Satu formulir untuk semua babak: tanggal (pilihan Tanggal, Bulan, Tahun
  *   dari `aset/js/pilih-tanggal.js`, K89, sama dengan halaman admin lain),
- *   jam mulai, dan lokasi. Urutan baris = urutan jadwal; babak yang belum dijadwalkan di akhir.
+ *   jam mulai (`komponen('isian_jam')`, 24 jam `07.00`, K217), dan lokasi. Urutan baris = urutan jadwal; babak yang belum dijadwalkan di akhir.
  * - "Isi berurutan" (`aset/js/admin-jadwal-pertandingan.js`) mengisi jam
  *   baris yang dicentang mulai jam tertentu dengan jeda tetap, tanpa menyimpan.
  * - Sakelar tampil untuk umum memakai pengendali Pengaturan > Halaman depan.
@@ -123,27 +123,14 @@ $pesanSesi = static fn (string $kunci): string => isset($galatSesi[$kunci]) ? '<
                 <input type="text" id="sesi-nama1" name="nama1" class="<?= $kelasIsian(isset($galatSesi['nama1'])) ?>" value="<?= esc($nilaiSesi('nama1', $sesi['sesi'][0]['nama']), 'attr') ?>" maxlength="<?= SesiLomba::NAMA_MAKSIMAL ?>" required<?= $tandaSesi('nama1') ?>>
                 <?= $pesanSesi('nama1') ?>
             </div>
-            <div>
-                <label for="sesi-jam1" class="mb-1 block text-sm font-semibold text-gray-900">Mulai sesi pertama</label>
-                <input type="time" id="sesi-jam1" name="jam1" class="<?= $kelasIsian(isset($galatSesi['jam1'])) ?>" value="<?= esc($nilaiSesi('jam1', $sesi['sesi'][0]['jam']), 'attr') ?>" required<?= $tandaSesi('jam1') ?>>
-                <?= $pesanSesi('jam1') ?>
-            </div>
+            <?= komponen('isian_jam', ['label' => 'Mulai sesi pertama', 'nama' => 'jam1', 'id' => 'sesi-jam1', 'nilai' => $nilaiSesi('jam1', $sesi['sesi'][0]['jam']), 'galat' => $galatSesi['jam1'] ?? null, 'atribut' => ['required' => true]]) ?>
             <div>
                 <label for="sesi-nama2" class="mb-1 block text-sm font-semibold text-gray-900">Nama sesi kedua</label>
                 <input type="text" id="sesi-nama2" name="nama2" class="<?= $kelasIsian(isset($galatSesi['nama2'])) ?>" value="<?= esc($nilaiSesi('nama2', $sesi['sesi'][1]['nama']), 'attr') ?>" maxlength="<?= SesiLomba::NAMA_MAKSIMAL ?>" required<?= $tandaSesi('nama2') ?>>
                 <?= $pesanSesi('nama2') ?>
             </div>
-            <div>
-                <label for="sesi-jam2" class="mb-1 block text-sm font-semibold text-gray-900">Mulai sesi kedua</label>
-                <input type="time" id="sesi-jam2" name="jam2" class="<?= $kelasIsian(isset($galatSesi['jam2'])) ?>" value="<?= esc($nilaiSesi('jam2', $sesi['sesi'][1]['jam']), 'attr') ?>" required<?= $tandaSesi('jam2') ?>>
-                <?= $pesanSesi('jam2') ?>
-            </div>
-            <div>
-                <label for="sesi-jam_upp" class="mb-1 block text-sm font-semibold text-gray-900">Jam UPP</label>
-                <input type="time" id="sesi-jam_upp" name="jam_upp" class="<?= $kelasIsian(isset($galatSesi['jam_upp'])) ?>" value="<?= esc($nilaiSesi('jam_upp', (string) $sesi['jam_upp']), 'attr') ?>" aria-describedby="sesi-jam_upp-bantuan<?= isset($galatSesi['jam_upp']) ? ' sesi-jam_upp-galat' : '' ?>"<?= isset($galatSesi['jam_upp']) ? ' aria-invalid="true"' : '' ?>>
-                <p id="sesi-jam_upp-bantuan" class="mt-1 text-sm text-gray-600">Boleh kosong.</p>
-                <?= $pesanSesi('jam_upp') ?>
-            </div>
+            <?= komponen('isian_jam', ['label' => 'Mulai sesi kedua', 'nama' => 'jam2', 'id' => 'sesi-jam2', 'nilai' => $nilaiSesi('jam2', $sesi['sesi'][1]['jam']), 'bantuan' => 'Contoh: 13.00.', 'galat' => $galatSesi['jam2'] ?? null, 'atribut' => ['required' => true]]) ?>
+            <?= komponen('isian_jam', ['label' => 'Jam UPP', 'nama' => 'jam_upp', 'id' => 'sesi-jam_upp', 'nilai' => $nilaiSesi('jam_upp', (string) $sesi['jam_upp']), 'bantuan' => 'Boleh kosong. Contoh: 12.00.', 'galat' => $galatSesi['jam_upp'] ?? null]) ?>
             <div class="sm:col-span-2 xl:col-span-5">
                 <?= komponen('tombol', ['label' => 'Simpan sesi', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'check']) ?>
             </div>
@@ -187,10 +174,7 @@ $pesanSesi = static fn (string $kunci): string => isset($galatSesi[$kunci]) ? '<
                     <label for="urut-tanggal" class="mb-1.5 block text-sm font-semibold text-gray-900">Tanggal</label>
                     <input type="date" id="urut-tanggal" class="<?= $kelasIsian(false) ?>"<?= $rentangTanggal ?>>
                 </div>
-                <div>
-                    <label for="urut-jam" class="mb-1.5 block text-sm font-semibold text-gray-900">Jam mulai pertama</label>
-                    <input type="time" id="urut-jam" class="<?= $kelasIsian(false) ?>" value="07:00">
-                </div>
+                <?= komponen('isian_jam', ['label' => 'Jam mulai pertama', 'id' => 'urut-jam', 'nilai' => '07:00', 'bantuan' => false]) ?>
                 <div>
                     <label for="urut-jeda" class="mb-1.5 block text-sm font-semibold text-gray-900">Jeda (menit)</label>
                     <input type="number" id="urut-jeda" class="<?= $kelasIsian(false) ?>" value="15" min="0" max="600" step="5" inputmode="numeric">
@@ -212,7 +196,7 @@ $pesanSesi = static fn (string $kunci): string => isset($galatSesi[$kunci]) ? '<
                 <header class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 p-4 sm:p-5">
                     <div>
                         <h2 id="judul-semua-babak" class="text-lg font-bold text-gray-900">Semua babak</h2>
-                        <p class="text-sm text-gray-600"><?= $terjadwal ?> dari <?= count($babak) ?> babak sudah punya tanggal. Waktu dalam WIB.</p>
+                        <p class="text-sm text-gray-600"><?= $terjadwal ?> dari <?= count($babak) ?> babak sudah punya tanggal. Jam ditulis 24 jam, misalnya 07.00 atau 13.30.</p>
                     </div>
                     <label class="hidden min-h-11 items-center gap-2 text-sm font-semibold text-gray-900" data-centang-semua-wadah>
                         <input type="checkbox" class="size-5 rounded border-gray-300 text-primary-700 focus:ring-primary-300" data-centang-semua>
@@ -258,6 +242,7 @@ $pesanSesi = static fn (string $kunci): string => isset($galatSesi[$kunci]) ? '<
 
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/pilih-tanggal.js') ?>"></script>
+<script src="<?= aset('js/isian-jam.js') ?>"></script>
 <script src="<?= aset('js/admin-jadwal-pertandingan.js') ?>"></script>
 <script src="<?= aset('js/konfirmasi.js') ?>"></script>
 <?= $this->endSection() ?>

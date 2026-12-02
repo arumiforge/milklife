@@ -66,8 +66,8 @@ final class HalamanDepanJadwalKontakTest extends UjiBasisData
         $this->assertSame('https://contoh.test/rapat', $tautan->getAttribute('href'));
         $this->assertTabBaru($tautan);
 
-        // Waktu dengan jam dan WIB, tempat, keterangan dengan <br>, kotak tanggal.
-        $this->assertSame('8 Desember 2026 pukul 13.30 WIB', $this->teks($xpath, './/*[@data-jadwal-waktu]', $butir->item(1)));
+        // Waktu dengan jam 24 jam tanpa WIB (K217), tempat, keterangan dengan <br>, kotak tanggal.
+        $this->assertSame('8 Desember 2026 pukul 13.30', $this->teks($xpath, './/*[@data-jadwal-waktu]', $butir->item(1)));
         $this->assertSame('Aula Karangan', $this->teks($xpath, './/*[@data-jadwal-tempat]', $butir->item(1)));
         $this->assertSame('Bawa surat tugas. Satu orang per sekolah.', $this->teks($xpath, './/*[@data-jadwal-keterangan]', $butir->item(1)));
         $this->assertSame(1, $xpath->query('.//*[@data-jadwal-keterangan]/br', $butir->item(1))->length);

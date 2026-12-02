@@ -34,25 +34,36 @@ final class PengaturanPendaftaranTest extends UjiBasisData
     }
 
     /**
-     * Isian benar seperti flyer Seri 2, dengan kotak `datetime-local`.
+     * Isian benar seperti flyer Seri 2. Tiap waktu dikirim sebagai isian
+     * tanggal dan isian jam 24 jam yang terpisah (K217).
      *
      * @return array<string, string>
      */
     private static function isianBenar(): array
     {
-        return [
-            'mulai'                     => '2026-10-01T00:00',
-            'akhir'                     => '2026-11-30T23:59',
-            'buka_manual_sampai'        => '',
-            'tampilan_usia'             => 'tahun',
-            'penanggung_jawab_minimal'  => '1',
-            'penanggung_jawab_maksimal' => '5',
-            'nomor_individu_maksimal'   => '2',
-            'atlet_per_nomor_maksimal'  => '2',
-            'nama_regu'                 => 'ketentuan',
-            'label_regu'                => 'A, B, C',
-            'awalan_regu'               => 'Regu',
-        ];
+        return self::waktu('mulai', '2026-10-01', '00.00')
+            + self::waktu('akhir', '2026-11-30', '23.59')
+            + self::waktu('buka_manual_sampai', '', '')
+            + [
+                'tampilan_usia'             => 'tahun',
+                'penanggung_jawab_minimal'  => '1',
+                'penanggung_jawab_maksimal' => '5',
+                'nomor_individu_maksimal'   => '2',
+                'atlet_per_nomor_maksimal'  => '2',
+                'nama_regu'                 => 'ketentuan',
+                'label_regu'                => 'A, B, C',
+                'awalan_regu'               => 'Regu',
+            ];
+    }
+
+    /**
+     * Pasangan isian tanggal dan jam satu waktu.
+     *
+     * @return array<string, string>
+     */
+    private static function waktu(string $kotak, string $tanggal, string $jam): array
+    {
+        return [$kotak . '_tanggal' => $tanggal, $kotak . '_jam' => $jam];
     }
 
     // ---------- Kunci pengaturan ----------
@@ -100,13 +111,22 @@ final class PengaturanPendaftaranTest extends UjiBasisData
         $this->assertSame('Pendaftaran', trim($xpath->query('//header//h1')->item(0)?->textContent ?? ''));
         $this->assertSame(1, $xpath->query('//nav[@aria-label="Navigasi pengaturan"]//a[@aria-current="page"][contains(., "Pendaftaran")]')->length);
 
-        // Waktu memakai kotak tanggal dan jam peramban, kosong sebelum diisi.
+        // Waktu memakai isian tanggal dan isian jam 24 jam yang terpisah (K217),
+        // tanpa kotak tanggal-waktu peramban yang bisa tampil AM/PM; kosong sebelum diisi.
         foreach (['mulai', 'akhir', 'buka_manual_sampai'] as $kotak) {
-            $masukan = $xpath->query('//input[@name="' . $kotak . '"]')->item(0);
-            $this->assertNotNull($masukan, $kotak);
-            $this->assertSame('datetime-local', $masukan->getAttribute('type'), $kotak);
-            $this->assertSame('', $masukan->getAttribute('value'), $kotak);
+            $tanggal = $xpath->query('//input[@name="' . $kotak . '_tanggal"]')->item(0);
+            $jam     = $xpath->query('//input[@name="' . $kotak . '_jam"]')->item(0);
+            $this->assertNotNull($tanggal, $kotak);
+            $this->assertNotNull($jam, $kotak);
+            $this->assertSame('date', $tanggal->getAttribute('type'), $kotak);
+            $this->assertSame('text', $jam->getAttribute('type'), $kotak);
+            $this->assertSame('numeric', $jam->getAttribute('inputmode'), $kotak);
+            $this->assertTrue($jam->hasAttribute('data-isian-jam'), $kotak);
+            $this->assertSame('', $tanggal->getAttribute('value'), $kotak);
+            $this->assertSame('', $jam->getAttribute('value'), $kotak);
         }
+        $this->assertSame(0, $xpath->query('//input[@type="datetime-local" or @type="time"]')->length);
+        $hasil->assertDontSee('WIB');
 
         // Nilai awal dari `Config\Pendaftaran`.
         $this->assertSame('1', $this->nilai($xpath, 'penanggung_jawab_minimal'));
@@ -138,16 +158,16 @@ final class PengaturanPendaftaranTest extends UjiBasisData
     public function testFormulirBerisiNilaiTersimpan(): void
     {
         $this->kirimSebagaiAdmin(self::ALAMAT, [
-            'buka_manual'        => '1',
-            'buka_manual_sampai' => '2026-12-03T12:00',
-            'tampilan_usia'      => 'tahun_bulan',
-        ] + self::isianBenar());
+            'buka_manual'   => '1',
+            'tampilan_usia' => 'tahun_bulan',
+        ] + self::waktu('buka_manual_sampai', '2026-12-03', '12:00') + self::isianBenar());
 
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
 
-        $this->assertSame('2026-10-01T00:00', $this->nilai($xpath, 'mulai'));
-        $this->assertSame('2026-11-30T23:59', $this->nilai($xpath, 'akhir'));
-        $this->assertSame('2026-12-03T12:00', $this->nilai($xpath, 'buka_manual_sampai'));
+        // Nilai tersimpan tampil sebagai tanggal dan jam 24 jam bertitik.
+        $this->assertSame(['2026-10-01', '00.00'], [$this->nilai($xpath, 'mulai_tanggal'), $this->nilai($xpath, 'mulai_jam')]);
+        $this->assertSame(['2026-11-30', '23.59'], [$this->nilai($xpath, 'akhir_tanggal'), $this->nilai($xpath, 'akhir_jam')]);
+        $this->assertSame(['2026-12-03', '12.00'], [$this->nilai($xpath, 'buka_manual_sampai_tanggal'), $this->nilai($xpath, 'buka_manual_sampai_jam')]);
         $this->assertSame(1, $xpath->query('//input[@name="buka_manual"][@checked]')->length);
         $this->assertSame(['tahun_bulan'], $this->nilaiTercentang($xpath, 'tampilan_usia'));
     }
@@ -163,7 +183,7 @@ final class PengaturanPendaftaranTest extends UjiBasisData
 
         $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Pengaturan pendaftaran tersimpan.');
 
-        // Waktu disimpan `Y-m-d H:i:s` (WIB), teliti sampai menit.
+        // Waktu disimpan `Y-m-d H:i:s` seperti sebelumnya, teliti sampai menit.
         $this->assertSame('2026-10-01 00:00:00', setting('Pendaftaran.mulai'));
         $this->assertSame('2026-11-30 23:59:00', setting('Pendaftaran.akhir'));
         $this->assertFalse(setting('Pendaftaran.buka_manual'));
@@ -175,26 +195,43 @@ final class PengaturanPendaftaranTest extends UjiBasisData
         $this->assertSame(2, setting('Pendaftaran.atlet_per_nomor_maksimal'));
     }
 
-    public function testDetikDibuang(): void
+    public function testJamDiterimaDalamBeberapaBentuk(): void
     {
-        $this->kirimSebagaiAdmin(self::ALAMAT, ['mulai' => '2026-10-01T08:15:42'] + self::isianBenar());
+        // K217: 08.15, 08:15, dan 0815 sama; tersimpan sama seperti sebelumnya.
+        foreach (['08.15', '08:15', '0815', '8.15'] as $jam) {
+            $this->kirimSebagaiAdmin(self::ALAMAT, self::waktu('mulai', '2026-10-01', $jam) + self::isianBenar());
 
-        $this->assertSame('2026-10-01 08:15:00', setting('Pendaftaran.mulai'));
+            $this->assertSame('2026-10-01 08:15:00', setting('Pendaftaran.mulai'), $jam);
+        }
+    }
+
+    public function testSimpanUlangTanpaPerubahanMenyimpanNilaiYangSama(): void
+    {
+        setting('Pendaftaran.mulai', '2026-10-01 00:00:00');
+        setting('Pendaftaran.akhir', '2026-11-30 23:59:00');
+
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $isian = [];
+
+        foreach (['mulai_tanggal', 'mulai_jam', 'akhir_tanggal', 'akhir_jam', 'buka_manual_sampai_tanggal', 'buka_manual_sampai_jam'] as $kotak) {
+            $isian[$kotak] = (string) $this->nilai($xpath, $kotak);
+        }
+
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT, $isian + self::isianBenar()), self::ALAMAT);
+        $this->assertSame('2026-10-01 00:00:00', setting('Pendaftaran.mulai'));
+        $this->assertSame('2026-11-30 23:59:00', setting('Pendaftaran.akhir'));
     }
 
     public function testBukaManual(): void
     {
-        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, [
-            'buka_manual'        => '1',
-            'buka_manual_sampai' => '2026-12-03T12:00',
-        ] + self::isianBenar());
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['buka_manual' => '1'] + self::waktu('buka_manual_sampai', '2026-12-03', '12.00') + self::isianBenar());
 
         $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Pengaturan pendaftaran tersimpan.');
         $this->assertTrue(setting('Pendaftaran.buka_manual'));
         $this->assertSame('2026-12-03 12:00:00', setting('Pendaftaran.buka_manual_sampai'));
 
         // Centang dihilangkan: kembali mengikuti jadwal; batas yang terisi tetap disimpan.
-        $this->kirimSebagaiAdmin(self::ALAMAT, ['buka_manual_sampai' => '2026-12-03T12:00'] + self::isianBenar());
+        $this->kirimSebagaiAdmin(self::ALAMAT, self::waktu('buka_manual_sampai', '2026-12-03', '12.00') + self::isianBenar());
         $this->assertFalse(setting('Pendaftaran.buka_manual'));
         $this->assertSame('2026-12-03 12:00:00', setting('Pendaftaran.buka_manual_sampai'));
     }
@@ -203,7 +240,7 @@ final class PengaturanPendaftaranTest extends UjiBasisData
     {
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['buka_manual' => '1'] + self::isianBenar());
 
-        $this->assertIsianSalahDitampilkanUlang($hasil, ['buka_manual_sampai']);
+        $this->assertIsianSalahDitampilkanUlang($hasil, ['buka_manual_sampai_tanggal']);
         $hasil->assertSee('Batas buka manual belum diisi.');
         $this->assertFalse(setting('Pendaftaran.buka_manual'));
 
@@ -213,12 +250,9 @@ final class PengaturanPendaftaranTest extends UjiBasisData
 
     public function testBatasBukaManualYangSudahLewatDitolak(): void
     {
-        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, [
-            'buka_manual'        => '1',
-            'buka_manual_sampai' => '2026-11-11T10:00',
-        ] + self::isianBenar());
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['buka_manual' => '1'] + self::waktu('buka_manual_sampai', '2026-11-11', '10.00') + self::isianBenar());
 
-        $this->assertIsianSalahDitampilkanUlang($hasil, ['buka_manual_sampai']);
+        $this->assertIsianSalahDitampilkanUlang($hasil, ['buka_manual_sampai_tanggal']);
         $hasil->assertSee('Batas buka manual sudah lewat.');
     }
 
@@ -227,7 +261,7 @@ final class PengaturanPendaftaranTest extends UjiBasisData
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, array_fill_keys(array_keys(self::isianBenar()), ''));
 
         $this->assertIsianSalahDitampilkanUlang($hasil, [
-            'mulai', 'akhir', 'tampilan_usia',
+            'mulai_tanggal', 'akhir_tanggal', 'tampilan_usia',
             'penanggung_jawab_minimal', 'penanggung_jawab_maksimal', 'nomor_individu_maksimal', 'nama_regu',
         ]);
         $hasil->assertSee('Waktu buka belum diisi.');
@@ -238,10 +272,10 @@ final class PengaturanPendaftaranTest extends UjiBasisData
 
     public function testWaktuTutupHarusSetelahWaktuBuka(): void
     {
-        foreach (['2026-10-01T00:00', '2026-09-30T23:59'] as $akhir) {
-            $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['akhir' => $akhir] + self::isianBenar());
+        foreach ([['2026-10-01', '00.00'], ['2026-09-30', '23.59']] as [$tanggal, $jam]) {
+            $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::waktu('akhir', $tanggal, $jam) + self::isianBenar());
 
-            $this->assertIsianSalahDitampilkanUlang($hasil, ['akhir']);
+            $this->assertIsianSalahDitampilkanUlang($hasil, ['akhir_tanggal']);
             $hasil->assertSee('Waktu tutup harus setelah waktu buka (1 Oktober 2026 pukul 00.00).');
         }
 
@@ -250,19 +284,33 @@ final class PengaturanPendaftaranTest extends UjiBasisData
 
     public function testWaktuTidakSahDitolak(): void
     {
-        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, [
-            'mulai'              => '2026-02-30T08:00',
-            'akhir'              => 'besok',
-            'buka_manual_sampai' => '2026-12-03T25:00',
-        ] + self::isianBenar());
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::waktu('mulai', '2026-02-30', '08.00')
+            + self::waktu('akhir', '2026-11-30', '7.5')
+            + self::waktu('buka_manual_sampai', '2026-12-03', '25.00')
+            + self::isianBenar());
 
-        $this->assertIsianSalahDitampilkanUlang($hasil, ['mulai', 'akhir', 'buka_manual_sampai']);
-        $hasil->assertSee('Waktu buka belum benar.');
-        $hasil->assertSee('Waktu tutup belum benar.');
-        $hasil->assertSee('Batas buka manual belum benar.');
+        $this->assertIsianSalahDitampilkanUlang($hasil, ['mulai_tanggal', 'akhir_jam', 'buka_manual_sampai_jam']);
+        $hasil->assertSee('Tanggal buka belum benar.');
+        $this->assertStringContainsString('Jam tutup "7.5" belum benar. Tulis jam dan menit dengan 4 angka, misalnya 07.00 atau 13.30.', (string) $hasil->getBody());
+        $this->assertStringContainsString('Jam batas buka manual "25.00" belum benar.', (string) $hasil->getBody());
 
         // Isian yang tadi diketik tetap ada.
-        $this->assertSame('besok', $this->nilai($this->xpathDari($hasil), 'akhir'));
+        $this->assertSame('7.5', $this->nilai($this->xpathDari($hasil), 'akhir_jam'));
+        $this->assertNull(setting('Pendaftaran.mulai'));
+    }
+
+    public function testTanggalTanpaJamDitolak(): void
+    {
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::waktu('akhir', '2026-11-30', '') + self::isianBenar());
+
+        $this->assertIsianSalahDitampilkanUlang($hasil, ['akhir_jam']);
+        $hasil->assertSee('Jam tutup belum diisi.');
+
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::waktu('akhir', '', '23.59') + self::isianBenar());
+
+        $this->assertIsianSalahDitampilkanUlang($hasil, ['akhir_tanggal']);
+        $hasil->assertSee('Tanggal tutup belum dipilih.');
+        $this->assertNull(setting('Pendaftaran.akhir'));
     }
 
     public function testTampilanUsiaHanyaDariPilihan(): void

@@ -126,10 +126,12 @@ final class KontakAlamatWebTest extends CIUnitTestCase
         $this->assertSame($harapan, JadwalModel::bacaWaktu($isian));
     }
 
-    public function testWaktuFormulir(): void
+    public function testWaktuFormulirDipisahTanggalDanJam(): void
     {
-        $this->assertSame('2026-11-20T09:00', JadwalModel::waktuFormulir('2026-11-20 09:00:00'));
-        $this->assertSame('', JadwalModel::waktuFormulir(null));
-        $this->assertSame('', JadwalModel::waktuFormulir('rusak'));
+        // K217: formulir Agenda memakai isian tanggal dan isian jam 24 jam.
+        $this->assertSame(['tanggal' => '2026-11-20', 'jam' => '09.00'], pisah_tanggal_jam('2026-11-20 09:00:00'));
+        $this->assertSame(['tanggal' => '', 'jam' => ''], pisah_tanggal_jam(null));
+        $this->assertSame(['tanggal' => '', 'jam' => ''], pisah_tanggal_jam('rusak'));
+        $this->assertSame('2026-11-20 09:00:00', JadwalModel::bacaWaktu(urai_tanggal_jam('2026-11-20', '0900')));
     }
 }

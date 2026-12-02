@@ -9,7 +9,8 @@
  *
  * Tanggal jadwal memakai pilihan Tanggal, Bulan, Tahun (`aset/js/pilih-tanggal.js`,
  * K89) seperti halaman Jadwal pertandingan; nilainya `YYYY-MM-DD`, dan
- * `JadwalPertandingan::periksa()` juga menerima `05/12/2026`.
+ * `JadwalPertandingan::periksa()` juga menerima `05/12/2026`. Jam mulai memakai
+ * `komponen('isian_jam')` (24 jam `07.00`, `aset/js/isian-jam.js`, K217).
  *
  * @var CodeIgniter\View\View      $this
  * @var array<string, mixed>       $babak      `HasilLomba::babak()`
@@ -243,7 +244,7 @@ foreach ($calon as $kunci => $c) {
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="jadwal-babak" aria-labelledby="judul-jadwal-babak">
         <h2 class="text-lg font-bold text-gray-900" id="judul-jadwal-babak">Jadwal babak</h2>
         <p class="mt-1 text-sm text-gray-600">
-            Tanggal, jam mulai (WIB), lokasi, dan nomor acara babak ini di halaman Jadwal. Semua babak bisa diisi sekaligus di
+            Tanggal, jam mulai, lokasi, dan nomor acara babak ini di halaman Jadwal. Semua babak bisa diisi sekaligus di
             <a href="<?= site_url('admin/jadwal-pertandingan') ?>" class="font-semibold text-primary-700 underline">Jadwal pertandingan</a>.
         </p>
         <form action="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/jadwal') ?>" method="post" class="mt-4 space-y-4" novalidate>
@@ -255,9 +256,7 @@ foreach ($calon as $kunci => $c) {
                     <?= $pesanJadwal('tanggal', 'jadwal-tanggal') ?>
                 </div>
                 <div class="lg:col-span-2">
-                    <label for="jadwal-jam" class="mb-1.5 block text-sm font-semibold text-gray-900">Jam mulai</label>
-                    <input type="time" class="<?= $kelasIsian(isset($galatJadwal['jam_mulai'])) ?>" id="jadwal-jam" name="jam_mulai" value="<?= esc($nilaiJadwal('jam_mulai', (string) $jadwal['jam']), 'attr') ?>"<?= $tandaJadwal('jam_mulai', 'jadwal-jam') ?>>
-                    <?= $pesanJadwal('jam_mulai', 'jadwal-jam') ?>
+                    <?= komponen('isian_jam', ['label' => 'Jam mulai', 'nama' => 'jam_mulai', 'id' => 'jadwal-jam', 'nilai' => $nilaiJadwal('jam_mulai', (string) $jadwal['jam']), 'galat' => $galatJadwal['jam_mulai'] ?? null]) ?>
                 </div>
                 <div class="lg:col-span-2">
                     <label for="jadwal-acara" class="mb-1.5 block text-sm font-semibold text-gray-900">Nomor acara</label>
@@ -307,4 +306,5 @@ foreach ($calon as $kunci => $c) {
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/konfirmasi.js') ?>"></script>
 <script src="<?= aset('js/pilih-tanggal.js') ?>"></script>
+<script src="<?= aset('js/isian-jam.js') ?>"></script>
 <?= $this->endSection() ?>
