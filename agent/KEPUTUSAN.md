@@ -537,8 +537,9 @@ Keputusan pemilik, terbaru di bawah. Keputusan lama tidak dihapus.
 | K203 | **Panel admin lebih lengkap.** (1) Kartu dan rekap **atlet unik** (satu atlet dihitung sekali walau ikut beberapa nomor) di samping rekap per nomor. (2) Dasbor punya kartu statistik tambahan dan kartu **tahap berikutnya** setelah pendaftaran tutup (daftar ulang, BIB, seri, hasil). (3) Menu **Riwayat** menampilkan semua tindakan admin langsung, tanpa harus mencari dulu. (4) Semua tabel admin **berhalaman, bersaringan lengkap, dan bisa diurutkan** per kolom, termasuk Rekap. (5) Data baru bisa diekspor ke Excel dan PDF. | Pesan pemilik 1 Desember 2026. |
 | K204 | **Daftar atlet memakai avatar lingkaran sederhana menurut kelompok umur dan jenis kelamin**, bukan foto asli atlet. Gambar avatar dipesan ke Codex (G12-01); selama gambar belum ada, lingkaran berwarna dengan inisial. | Pesan pemilik 1 Desember 2026. |
 
-## 2 Desember 2026 — Huruf nomor atlet di BIB
+## 2 Desember 2026 — Huruf dan susunan isi BIB
 
 | No | Keputusan | Catatan |
 |---|---|---|
 | K205 | **Nomor atlet yang dicetak di BIB memakai huruf tanpa kait (sans-serif)** (melengkapi K198). Berlaku untuk gambar JPG dan PDF; bila berkas huruf tidak ada, cetak gagal dengan pesan jelas atau memakai huruf tanpa kait cadangan, tidak pernah huruf berkait. | Pesan pemilik 2 Desember 2026: "gunakan font sans serif untuk nomor bib yang dicetak". |
+| K206 | **Susunan isi BIB diperbarui** (menggantikan K198 butir 2; latar bawaan K198 butir 1 dan huruf K205 tetap). Di area biru atas: **kelompok umur besar di tengah, diapit logo MilkLife Athletics Challenge di kiri dan kanan**. Di dalam kotak putih: **nomor atlet sangat besar**, lalu **nama atlet dan sekolah** di bawahnya seperti BIB lama, semuanya sedikit lebih ke bawah agar pas di kotak. Tanpa judul lomba atau teks tambahan lain. | Pesan pemilik 2 Desember 2026 dengan lampiran latar: "kotak putih diisi nomor bib, bawahnya nama peserta dll seperti sebelumnya, cuma sedikit bergeser ke bawah"; jawaban pilihan susunan: KU di atas diapit logo, nomor lalu nama dan sekolah di kotak. |
