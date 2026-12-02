@@ -53,7 +53,7 @@ $cakupan = (string) (parse_url(rtrim(base_url('/'), '/') . '/', PHP_URL_PATH) ?:
                     </li>
                     <li class="flex items-start gap-3">
                         <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-100 font-bold text-primary-800">3</span>
-                        <span>Tekan <strong class="font-semibold text-gray-900">Tambah</strong>. Ikon MilkLife muncul di layar utama dan bisa dibuka seperti aplikasi.</span>
+                        <span>Tekan <strong class="font-semibold text-gray-900">Tambah</strong>. Ikon aplikasi muncul di layar utama dan bisa dibuka seperti aplikasi lain.</span>
                     </li>
                 </ol>
             </div>

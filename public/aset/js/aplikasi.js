@@ -159,7 +159,7 @@
     window.addEventListener('appinstalled', function () {
         tawaran = null;
         aturPasang();
-        pesan('Aplikasi terpasang. Buka MilkLife dari layar utama atau daftar aplikasi.');
+        pesan('Aplikasi terpasang. Anda bisa membukanya dari layar utama atau daftar aplikasi.');
     });
 
     if (mandiri && mandiri.addEventListener) {
