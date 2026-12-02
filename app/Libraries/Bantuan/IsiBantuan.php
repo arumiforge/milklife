@@ -43,7 +43,7 @@ final class IsiBantuan
         ['langkah-4-biaya.webp', 'Periksa biaya', 'Total biaya dihitung otomatis. Periksa rinciannya.'],
         ['langkah-5-transfer.webp', 'Transfer dan kirim', 'Transfer, pilih foto bukti transfer, lalu tekan Kirim pendaftaran.'],
         ['langkah-6-cek.webp', 'Cetak bukti', 'Cetak bukti pendaftaran dan pantau statusnya di Cek Pendaftaran.'],
-        ['hari-lomba-qr.webp', 'Daftar ulang', 'Di hari lomba, tunjukkan kode QR di bukti pendaftaran ke panitia.'],
+        ['hari-lomba-qr.webp', 'Daftar ulang', 'Bawa bukti pendaftaran yang sudah dicetak. Panitia memindai kode QR-nya saat Anda mengambil nomor atlet (BIB).'],
     ];
 
     private JawabanFaq $jawaban;

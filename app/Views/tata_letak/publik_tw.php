@@ -207,6 +207,9 @@ try {
                 <?php foreach ($tombol as $t) : ?>
                     <?= komponen('tombol', ['label' => $t['label'], 'href' => $t['alamat'], 'varian' => $t['varian'], 'ikon' => $t['ikon'], 'ikonKanan' => $t['varian'] === 'oranye']) ?>
                 <?php endforeach ?>
+                <?php if (MenuPublik::ditutup()) : ?>
+                    <?= view('tata_letak/_lencana_tutup', [], ['saveData' => false]) ?>
+                <?php endif ?>
             </div>
             <?php // Tombol laci di kanan, laci muncul dari kanan (F10-08, permintaan pemilik). ?>
             <button type="button" class="-me-2 inline-flex size-12 shrink-0 items-center justify-center rounded-lg text-primary-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300 lg:hidden" aria-controls="laci-publik" aria-expanded="false" data-buka-laci>

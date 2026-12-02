@@ -13,7 +13,9 @@ use Throwable;
  *
  * Susunan navigasi F10-07 (K154):
  * - `butir()`: menu utama (Beranda, Jadwal, Hasil, Peserta);
- * - `tombol()`: Cek Pendaftaran dan Daftar di kanan menu utama;
+ * - `tombol()`: Cek Pendaftaran dan Daftar di kanan menu utama; setelah
+ *   pendaftaran ditutup, `ditutup()` membuat tata letak menulis lencana
+ *   "Pendaftaran ditutup" (bukan tautan) di tempat Daftar (F12-04);
  * - `bilahAtas()`: bilah submenu atas di layar `lg` (Unduhan, Galeri, Bantuan,
  *   Tanya panitia), dipilih admin di Pengaturan > Halaman Depan, lalu Masuk panitia;
  * - `mediaSosial()`: ikon media sosial dari Pengaturan > Kontak;
@@ -245,8 +247,10 @@ final class MenuPublik
 
     /**
      * Pendaftaran sudah ditutup (bukan belum dibuka atau masih disiapkan).
+     * Tata letak publik lalu menampilkan lencana "Pendaftaran ditutup" di
+     * tempat tombol Daftar (F12-04, K199 butir 2).
      */
-    private static function ditutup(): bool
+    public static function ditutup(): bool
     {
         try {
             return (new IsiHalamanDepan())->bukaTutup()->keadaan() === BukaTutupPendaftaran::DITUTUP;

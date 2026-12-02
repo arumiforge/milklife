@@ -20,4 +20,11 @@ class Bantuan extends BaseConfig
      * yang dihapus admin tidak kembali.
      */
     public bool $faqTahap11 = false;
+
+    /**
+     * Tanya-jawab bawaan Tahap 12 (tahap berikutnya setelah pendaftaran
+     * ditutup, tanpa pengembalian uang K200) sudah ditambahkan ke server ini,
+     * oleh `faq:awal`/`data:awal` atau sekali oleh `data:sesuaikan` (F12-04).
+     */
+    public bool $faqTahap12 = false;
 }

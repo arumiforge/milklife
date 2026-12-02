@@ -14,6 +14,8 @@ use App\Models\NomorLombaModel;
 use App\Models\TautanModel;
 use App\Models\UnduhanModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
+use CodeIgniter\I18n\Time;
+use DateTimeZone;
 
 /**
  * Pengumpul data halaman publik (rencana Tahap 3, "Pengumpul data publik").
@@ -82,6 +84,15 @@ use CodeIgniter\Database\Exceptions\DatabaseException;
  *     // "Ditutup"), atau "Segera" bila tanpa keterangan (K39). Pendaftaran
  *     // menaut hanya saat terbuka; Cek hanya saat pengaturan lengkap.
  *     // Alamat diisi di ALAMAT_PENDAFTARAN dan ALAMAT_CEK_PENDAFTARAN (Tahap 4 dan 5).
+ *
+ *     // Setelah pendaftaran ditutup (F12-04, K199): Cek Pendaftaran menjadi tombol
+ *     // utama, lalu "Lihat tahap berikutnya" (`#tahap-berikutnya`) selama ada tahap
+ *     // yang belum lewat. Tombol Pendaftaran nonaktif tidak ditulis; keadaan tutup
+ *     // tampil sebagai lencana sendiri di kepala halaman depan.
+ *
+ * `tahapBerikutnya()`: tahap setelah pendaftaran ditutup dari Agenda
+ * (`TahapBerikutnya::susun()`), dengan keadaan selesai, berlangsung, berikutnya,
+ * atau akan datang.
  *
  * `kelompokUmur()`: kelompok umur aktif, berurutan seperti di panel admin.
  *
@@ -334,6 +345,11 @@ final class IsiHalamanDepan
 
     private ?BukaTutupPendaftaran $bukaTutup = null;
 
+    /**
+     * @var list<array<string, mixed>>|null
+     */
+    private ?array $tahap = null;
+
     public function __construct(?Unggahan $unggahan = null)
     {
         $this->unggahan = $unggahan ?? new Unggahan();
@@ -418,6 +434,17 @@ final class IsiHalamanDepan
     public function tombol(): array
     {
         $terbuka = $this->bukaTutup()->terbuka();
+
+        // Setelah ditutup: Cek Pendaftaran jadi ajakan utama, lalu tahap berikutnya (F12-04, K199).
+        if ($this->bukaTutup()->keadaan() === BukaTutupPendaftaran::DITUTUP) {
+            $tombol = [['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => self::ALAMAT_CEK_PENDAFTARAN, 'utama' => true]];
+
+            if (TahapBerikutnya::masihBerjalan($this->tahapBerikutnya())) {
+                $tombol[] = ['kunci' => 'tahap', 'label' => 'Lihat tahap berikutnya', 'alamat' => '#tahap-berikutnya', 'utama' => false];
+            }
+
+            return $tombol;
+        }
 
         return [
             // Pendaftaran hanya bisa dipakai saat terbuka (rancangan 6.1); selain itu nonaktif dengan keterangan keadaannya.
@@ -549,6 +576,35 @@ final class IsiHalamanDepan
         }
 
         return $hasil;
+    }
+
+    /**
+     * Tahap setelah pendaftaran ditutup (F12-04, K199): jadwal Agenda yang
+     * bertanggal sesudah batas pendaftaran, dengan keadaannya pada waktu
+     * sekarang (`Time::now()`, bisa diatur uji lewat `Time::setTestNow()`).
+     *
+     * @return list<array<string, mixed>> lihat `TahapBerikutnya::susun()`
+     */
+    public function tahapBerikutnya(): array
+    {
+        return $this->tahap ??= TahapBerikutnya::susun(
+            $this->jadwal(),
+            BukaTutupPendaftaran::bacaWaktu(self::teks(setting('Pendaftaran.akhir')), new DateTimeZone(config('App')->appTimezone)),
+            self::teks(setting('Acara.tanggal_mulai')),
+            self::teks(setting('Acara.tanggal_selesai')),
+            Time::now(config('App')->appTimezone),
+            config('App')->appTimezone,
+        );
+    }
+
+    /**
+     * Alamat WA panitia untuk tombol "Hubungi panitia" (K200): nomor tanya
+     * admin, atau narahubung pertama bila nomor itu belum diisi; `null` bila
+     * keduanya kosong.
+     */
+    public function waPanitia(): ?string
+    {
+        return $this->waTanya() ?? ($this->narahubung()[0]['alamat'] ?? null);
     }
 
     /**

@@ -37,6 +37,9 @@
  * semua nomor beregu ada di bawahnya; nomor beregu dengan nama dan aturan
  * yang sama digabung menjadi satu baris (misalnya "Estafet — Putra, Putri").
  * Ilustrasi nomor lomba G10-05 tampil di samping nama nomor bila berkasnya ada (K41).
+ *
+ * @var bool|null $ditutup pendaftaran sudah ditutup: kotak "Pendaftaran sudah ditutup"
+ *     (`data-sorot-tutup="lomba"`) di bawah pengantar, tanpa kalimat "saat Anda mendaftar" (F12-04, K199)
  */
 
 use App\Libraries\IlustrasiBeranda;
@@ -46,6 +49,7 @@ if ($kelompokUmur === []) {
 }
 
 $tampilkanBiaya = (bool) ($tampilkanBiaya ?? false);
+$ditutup        = (bool) ($ditutup ?? false);
 
 /** Label kategori sebagai lencana berwarna (K76); pemisah koma tetap terbaca pembaca layar. */
 $lencanaKategori = static fn (array $kategori): string => implode('<span class="sr-only">, </span>', array_map(
@@ -133,10 +137,19 @@ $kartuKu = gambar_opsional('beranda/kartu-ku.webp', ['class' => 'pointer-events-
             Kelompok umur ditentukan dari tahun lahir atlet.
             <?php if ($tampilkanBiaya) : ?>
                 Biaya individu dihitung per atlet untuk tiap nomor yang diikuti. Biaya beregu dihitung per regu. Satu sekolah boleh mendaftarkan lebih dari satu regu di satu nomor beregu.
-            <?php else : ?>
+            <?php elseif (! $ditutup) : ?>
                 Rincian biaya tampil di langkah pembayaran saat Anda mendaftar.
             <?php endif ?>
         </p>
+        <?php if ($ditutup) : ?>
+            <div class="mx-auto mt-6 flex max-w-3xl items-start gap-3 rounded-2xl border-2 border-primary-200 bg-primary-50 p-4 sm:items-center" role="note" data-sorot-tutup="lomba">
+                <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-900 text-white" aria-hidden="true"><?= ikon('lock', 'size-5') ?></span>
+                <div class="min-w-0">
+                    <p class="font-bold text-primary-900"><?= esc(App\Libraries\InfoPeserta::TUTUP_JUDUL) ?></p>
+                    <p class="mt-0.5 text-gray-700">Daftar ini untuk informasi. Atlet tidak bisa ditambah lagi, tetapi atlet yang berhalangan bisa digantikan atlet lain lewat panitia.</p>
+                </div>
+            </div>
+        <?php endif ?>
 
         <div class="mt-8 space-y-5">
             <?php foreach ($kelompokUmur as $ku) : ?>

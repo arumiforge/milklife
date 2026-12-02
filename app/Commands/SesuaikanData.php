@@ -3,6 +3,7 @@
 namespace App\Commands;
 
 use App\Libraries\Bantuan\FaqBawaan;
+use App\Libraries\Bantuan\FaqTahap12;
 use App\Libraries\NomorWa;
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
@@ -35,7 +36,15 @@ use Throwable;
  *   tidak dilombakan, rekor) ditambahkan **sekali** bila pertanyaannya belum
  *   ada; penanda `Bantuan.faqTahap11` mencegahnya ditambah lagi setelah
  *   dihapus admin. Tabel `faq` yang masih kosong dilewati, karena `faq:awal`
- *   memasang semuanya (F11-08).
+ *   memasang semuanya (F11-08);
+ * - tanya-jawab Tahap 12 (`Bantuan\FaqTahap12`, F12-04): jawaban bawaan
+ *   yang masih persis bawaan lama diperbarui dengan keadaan setelah
+ *   pendaftaran ditutup (bukti cetak, tahap berikutnya, tanpa refund K200);
+ *   jawaban yang sudah diubah admin dilewati dan disebut; dua tanya-jawab
+ *   baru ditambahkan sekali (penanda `Bantuan.faqTahap12`);
+ * - keterangan bawaan lama jadwal "Pengambilan nomor atlet (BIB)" di Agenda
+ *   ("PDF atau cetak") diganti keterangan bukti cetak (F12-04, K199 butir 4)
+ *   bila belum diubah admin.
  *
  * Setiap langkah hanya mengubah nilai bawaan lama; isian yang sudah diubah
  * admin dan data pendaftaran tidak disentuh, jadi aman dijalankan berkali-kali.
@@ -45,7 +54,7 @@ class SesuaikanData extends BaseCommand
 {
     protected $group       = 'Aplikasi';
     protected $name        = 'data:sesuaikan';
-    protected $description = 'Menyamakan data bawaan lama (nama KU 8, nomor WA contoh, media sosial lama, tanya-jawab juara umum dan ganti atlet, tanya-jawab baru Tahap 11) dengan data bawaan terbaru. Isian admin tidak ditimpa; aman dijalankan lagi.';
+    protected $description = 'Menyamakan data bawaan lama (nama KU 8, nomor WA contoh, media sosial lama, tanya-jawab juara umum dan ganti atlet, tanya-jawab baru Tahap 11 dan 12) dengan data bawaan terbaru. Isian admin tidak ditimpa; aman dijalankan lagi.';
     protected $usage       = 'data:sesuaikan';
 
     /**
@@ -93,6 +102,12 @@ class SesuaikanData extends BaseCommand
     public const FAQ_GANTI_ATLET_PERTANYAAN = 'Bolehkah mengganti atau menambah atlet setelah terdaftar di nomor lomba?';
 
     public const FAQ_GANTI_ATLET_LAMA = 'Menurut petunjuk teknis, atlet yang sudah terdaftar di nomor lomba **tidak dapat ditambah atau digantikan**, kecuali dicoret. Pastikan data atlet dan nomor lombanya benar sebelum pendaftaran ditutup.';
+
+    /**
+     * Keterangan bawaan lama jadwal pengambilan nomor atlet di Agenda, sebelum
+     * F12-04 meminta bukti cetak (K199 butir 4).
+     */
+    public const JADWAL_BIB_LAMA = 'Bawa bukti pendaftaran (PDF atau cetak) dengan status Lunas.';
 
     /**
      * Pertanyaan bawaan baru Tahap 11 yang ditambahkan sekali ke server lama.
@@ -160,6 +175,8 @@ class SesuaikanData extends BaseCommand
             self::faqJuaraUmum($db, $waktu, $hasil, false);
             self::faqGantiAtlet($db, $waktu, $hasil, false);
             self::faqTahap11($db, $waktu, $hasil, false);
+            FaqTahap12::terapkan($db, $waktu, $hasil, false);
+            self::jadwalBuktiCetak($db, $waktu, $hasil, false);
 
             return $hasil;
         }
@@ -173,6 +190,8 @@ class SesuaikanData extends BaseCommand
             self::faqJuaraUmum($db, $waktu, $hasil);
             self::faqGantiAtlet($db, $waktu, $hasil);
             self::faqTahap11($db, $waktu, $hasil);
+            FaqTahap12::terapkan($db, $waktu, $hasil);
+            self::jadwalBuktiCetak($db, $waktu, $hasil);
 
             $db->transCommit();
         } catch (Throwable $e) {
@@ -322,6 +341,37 @@ class SesuaikanData extends BaseCommand
         }
 
         $hasil['diubah'][] = 'Tanya-jawab ganti atlet: jawaban bawaan lama diganti jawaban tentang ganti atlet oleh panitia (' . $ganti . ' jawaban).';
+    }
+
+    /**
+     * Keterangan jadwal pengambilan nomor atlet yang masih bawaan lama diganti
+     * keterangan bawaan baru dari `DataAwal::JADWAL` (bukti cetak, F12-04).
+     *
+     * @param array{diubah: list<string>, dilewati: list<string>} $hasil
+     */
+    private static function jadwalBuktiCetak(BaseConnection $db, string $waktu, array &$hasil, bool $ubah = true): void
+    {
+        $baru = null;
+
+        foreach (DataAwal::JADWAL as [$judul, , , , $keterangan]) {
+            if ($judul === 'Pengambilan nomor atlet (BIB)') {
+                $baru = $keterangan;
+            }
+        }
+
+        $jumlah = $db->table('jadwal')->where('keterangan', self::JADWAL_BIB_LAMA)->countAllResults();
+
+        if ($baru === null || $jumlah === 0) {
+            $hasil['dilewati'][] = 'Keterangan jadwal pengambilan nomor atlet: tidak ada keterangan bawaan lama.';
+
+            return;
+        }
+
+        if ($ubah) {
+            $db->table('jadwal')->where('keterangan', self::JADWAL_BIB_LAMA)->update(['keterangan' => $baru, 'diubah_pada' => $waktu]);
+        }
+
+        $hasil['diubah'][] = 'Keterangan jadwal pengambilan nomor atlet: "PDF atau cetak" menjadi bukti yang sudah dicetak (' . $jumlah . ' jadwal).';
     }
 
     /**

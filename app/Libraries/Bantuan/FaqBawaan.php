@@ -40,9 +40,9 @@ final class FaqBawaan
             Cukup buka halaman depan, tekan tombol **Daftar**, lalu isi formulirnya sampai selesai. Untuk melihat pendaftaran yang sudah dikirim, pakai menu **Cek Pendaftaran** dengan NPSN sekolah atau ID pendaftaran.
             MD],
         ['sebelum', 'Kapan pendaftaran dibuka dan ditutup?', <<<'MD'
-            Pendaftaran dibuka **{buka_pendaftaran}** dan ditutup otomatis **{tutup_pendaftaran}** WIB.
+            {keadaan_pendaftaran}
 
-            Setelah ditutup, formulir pendaftaran tidak bisa dipakai lagi. Kirim pendaftaran beserta bukti transfer sebelum batas itu.
+            Pendaftaran dibuka **{buka_pendaftaran}** dan ditutup otomatis **{tutup_pendaftaran}** WIB. Setelah ditutup, formulir pendaftaran tidak bisa dipakai lagi dan atlet tidak bisa ditambah. Atlet yang berhalangan masih bisa digantikan lewat panitia.
             MD],
         ['sebelum', 'Kapan dan di mana lombanya?', <<<'MD'
             {nama_acara} berlangsung **{tanggal_lomba}** di **{tempat}**.
@@ -146,6 +146,8 @@ final class FaqBawaan
             Daftar lagi lewat tombol **Daftar** dengan NPSN sekolah yang sama, lalu isi hanya atlet tambahan itu. Atlet yang sudah terdaftar tidak perlu diisi lagi (NISN-nya akan ditolak).
 
             Bila atlet tambahan masuk ke regu yang sudah terdaftar, formulir meminta Anda mencentang konfirmasi, dan tidak ada biaya regu lagi. Pendaftaran tambahan dibayar terpisah sesuai rinciannya.
+
+            Cara ini hanya bisa dipakai selama pendaftaran dibuka. Setelah pendaftaran ditutup, atlet tidak bisa ditambah. Yang masih bisa hanya mengganti atlet yang berhalangan lewat panitia.
             MD],
 
         // ---------- Pembayaran dan bukti ----------
@@ -192,6 +194,11 @@ final class FaqBawaan
 
             Bila sudah lama belum berubah, hubungi panitia lewat WA dengan menyebut ID pendaftaran.
             MD],
+        ['pembayaran', 'Apakah biaya pendaftaran bisa dikembalikan (refund)?', <<<'MD'
+            Tidak. Ini keputusan resmi panitia: pendaftaran yang sudah dikirim dan pembayaran yang sudah diterima dan dikonfirmasi panitia tidak bisa dikembalikan.
+
+            Bila atlet berhalangan, atlet itu bisa digantikan atlet lain. Lihat tanya-jawab **Bolehkah mengganti atau menambah atlet** di bagian Hari lomba, atau hubungi panitia lewat WA.
+            MD],
         ['pembayaran', 'Gambar bukti transfer tidak bisa diunggah', <<<'MD'
             Pastikan gambarnya JPG, PNG, atau WEBP dan tidak lebih dari 10 MB. Bila gambar dari kamera terlalu besar, ambil tangkapan layar dari gambar itu lalu unggah tangkapan layarnya. Berkas PDF belum bisa diunggah.
             MD],
@@ -204,6 +211,8 @@ final class FaqBawaan
             MD],
         ['cek', 'Bukti pendaftaran (PDF) hilang atau belum dicetak', <<<'MD'
             Buka **Cek Pendaftaran**, cari dengan NPSN atau ID pendaftaran, lalu tekan **Cetak bukti** di kartu pendaftaran. Bukti bisa diunduh lagi kapan saja, tidak terbatas.
+
+            Cetak bukti itu di kertas dan bawa saat daftar ulang. Panitia memindai kode QR di bukti untuk mencatat kehadiran dan menyerahkan nomor atlet (BIB).
             MD],
         ['cek', 'Saya lupa ID pendaftaran', <<<'MD'
             Pakai NPSN sekolah di **Cek Pendaftaran**. ID pendaftaran tertulis di setiap kartu pendaftaran dan di bukti PDF. Sekolah tanpa NPSN perlu menghubungi panitia lewat WA.
@@ -229,22 +238,33 @@ final class FaqBawaan
             MD],
 
         // ---------- Hari lomba ----------
+        ['hari_lomba', 'Pendaftaran sudah ditutup. Apa tahap berikutnya?', <<<'MD'
+            Pendaftaran ditutup **{tutup_pendaftaran}** WIB. Tahap berikutnya untuk sekolah yang sudah terdaftar:
+
+            {tahap_berikutnya}
+
+            Bawa **bukti pendaftaran yang sudah dicetak** saat daftar ulang. Panitia memindai kode QR di bukti itu untuk mencatat kehadiran dan menyerahkan nomor atlet (BIB).
+            MD],
         ['hari_lomba', 'Apa itu pertemuan teknik (technical meeting), wajib hadir?', <<<'MD'
             Pertemuan teknik membahas pelaksanaan lomba bersama ofisial sekolah dan dilaksanakan secara daring. **Setiap sekolah yang mendaftarkan siswanya wajib hadir, minimal satu penanggung jawab.** Sekolah yang tidak hadir wajib menerima keputusan pertemuan itu.
 
-            Waktu dan tempatnya ada di bagian **Agenda** halaman depan.
+            Waktu dan tautannya ada di kartu **Tahap berikutnya** dan bagian **Agenda** di halaman depan.
             MD],
-        ['hari_lomba', 'Apa yang dibawa saat mengambil nomor atlet (BIB)?', <<<'MD'
-            1. **Bukti pendaftaran** berstatus Lunas, dicetak atau di HP.
+        ['hari_lomba', 'Apa yang dibawa saat daftar ulang dan mengambil nomor atlet (BIB)?', <<<'MD'
+            1. **Bukti pendaftaran yang sudah dicetak** di kertas, berstatus Lunas. Panitia memindai kode QR di bukti itu untuk mencatat kehadiran sekolah Anda (daftar ulang) dan menyerahkan nomor atlet.
             2. **Surat keterangan dari sekolah** berpas foto dan berstempel untuk setiap atlet.
 
-            Panitia memeriksa keabsahan peserta saat pengambilan nomor atlet. Templat surat keterangan ada di halaman **Unduhan**.
+            Panitia memeriksa keabsahan peserta saat pengambilan nomor atlet. Bukti bisa dicetak lagi lewat **Cek Pendaftaran**. Templat surat keterangan ada di halaman **Unduhan**.
             MD],
         ['hari_lomba', 'Kapan nomor atlet (BIB) dibagikan dan bagaimana memakainya?', <<<'MD'
-            Nomor atlet diambil ofisial sekolah di tempat lomba sebelum lomba dimulai. Waktu dan tempatnya ada di bagian **Agenda** halaman depan. Setiap atlet wajib memasang nomor atletnya di **dada** saat berlomba.
+            Nomor atlet diambil ofisial sekolah saat daftar ulang di tempat lomba, sebelum lomba dimulai. Waktu dan tempatnya ada di kartu **Tahap berikutnya** dan bagian **Agenda** di halaman depan. Bawa bukti pendaftaran yang sudah dicetak.
+
+            Setiap atlet wajib memasang nomor atletnya di **dada** saat berlomba.
             MD],
         ['hari_lomba', 'Jam berapa lomba dimulai?', <<<'MD'
             Lomba berlangsung pagi pukul 06.30–10.00 dan sore pukul 14.30–17.00 WIB, **{tanggal_lomba}**. Jadwal per nomor lomba diumumkan saat pertemuan teknik.
+
+            Urutan lomba tiap hari ada di halaman **Jadwal** setelah panitia mengumumkannya.
             MD],
         ['hari_lomba', 'Bagaimana pemanggilan atlet sebelum lomba?', <<<'MD'
             Atlet dipanggil dua kali di tempat **Roll Call** (dekat tempat pemanasan): panggilan pertama 30 menit dan panggilan terakhir 20 menit sebelum lomba dimulai. Pemanasan dilakukan di tempat Roll Call, tidak di tempat lomba.
@@ -263,7 +283,7 @@ final class FaqBawaan
             - hasil atlet lama di nomor itu belum diisi;
             - kelompok umur dan jenis kelamin atlet pengganti sama dengan nomor lombanya, dan atlet pengganti belum terdaftar.
 
-            Atlet pengganti memakai nomor lomba dan tempat atlet lama di seri, lalu mendapat nomor atlet (BIB) baru. Biaya tidak berubah.
+            Atlet pengganti memakai nomor lomba dan tempat atlet lama di seri, lalu mendapat nomor atlet (BIB) baru. Biaya tidak berubah, dan biaya yang sudah dibayar tidak bisa dikembalikan (keputusan resmi panitia).
 
             Sampaikan permintaan saat pertemuan teknik, saat mengambil nomor atlet, atau di hari lomba sebelum atlet itu berlomba. Siapkan nama atlet lama serta nama, NISN, dan tanggal lahir atlet pengganti. Permintaan juga bisa dikirim ke panitia lewat WA.
             MD],
@@ -346,9 +366,10 @@ final class FaqBawaan
             throw new RuntimeException('Tanya-jawab bawaan gagal disimpan.');
         }
 
-        // Tanya-jawab Tahap 11 sudah ikut terpasang; `data:sesuaikan` tidak
-        // perlu menambahkannya lagi (F11-08).
+        // Tanya-jawab Tahap 11 dan 12 sudah ikut terpasang; `data:sesuaikan`
+        // tidak perlu menambahkannya lagi (F11-08, F12-04).
         setting('Bantuan.faqTahap11', true);
+        setting('Bantuan.faqTahap12', true);
 
         return count($baris);
     }

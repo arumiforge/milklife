@@ -19,6 +19,13 @@
  * @var array{wa_tanya: string|null, narahubung: list<array{nama: string, nomor: string, alamat: string}>} $kontak
  * @var string|null           $kepala   gambar kepala G9-07
  * @var string|null           $gambarWa gambar tanya panitia G9-07
+ * @var App\Libraries\BukaTutupPendaftaran|null $bukaTutup keadaan pendaftaran
+ * @var string|null           $waPanitia alamat WA panitia (K200)
+ *
+ * F12-04: bagian "Informasi terbaru" (`data-info-terbaru`) di bawah kepala:
+ * keadaan pendaftaran ditutup dengan tautan ke tahap berikutnya (hanya
+ * setelah ditutup), pengingat bukti cetak, dan keputusan resmi panitia tanpa
+ * pengembalian uang (K200). Langkah panduan "Daftar ulang" menyebut bukti cetak.
  */
 
 // Ikon pengganti ditulis langsung supaya terbawa ke sprite Lucide (`npm run ikon`).
@@ -36,6 +43,9 @@ $ikonPanduan = [
 ];
 $jumlah = array_sum(array_map(static fn (array $k): int => count($k['butir']), $kategori));
 $adaWa  = $kontak['wa_tanya'] !== null || $kontak['narahubung'] !== [];
+$bukaTutup ??= null;
+$waPanitia ??= null;
+$ditutup   = $bukaTutup !== null && $bukaTutup->keadaan() === App\Libraries\BukaTutupPendaftaran::DITUTUP;
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
@@ -50,7 +60,8 @@ $adaWa  = $kontak['wa_tanya'] !== null || $kontak['narahubung'] !== [];
         <img src="<?= esc($kepala) ?>" alt="" class="pointer-events-none absolute inset-y-0 end-0 hidden h-full w-1/2 object-cover object-right md:block" width="1920" height="480" loading="lazy" decoding="async" data-kepala-bantuan>
         <div class="pointer-events-none absolute inset-y-0 end-0 hidden w-1/2 bg-linear-to-r from-white via-white/0 via-30% to-transparent md:block" aria-hidden="true"></div>
     <?php endif ?>
-    <div class="relative mx-auto max-w-screen-xl px-4 py-10 sm:py-14 md:flex md:items-center md:justify-between md:gap-8">
+    <?php // Gambar di kanan: judul rata kiri mulai md (F12-04, K199). ?>
+    <div class="relative mx-auto max-w-screen-xl px-4 py-10 sm:py-14 md:flex md:items-center md:justify-between md:gap-8"<?= $kepala !== null || ada_gambar('judul/bantuan.webp') ? ' data-judul-berilustrasi' : '' ?>>
         <div class="min-w-0 max-w-2xl md:flex-1<?= $kepala !== null ? ' md:max-w-[48%]' : '' ?>">
             <?= view('tata_letak/_judul_editorial', ['inggris' => 'Need Help?', 'judul' => 'Bantuan', 'ikon' => 'life-buoy', 'id' => 'judul-bantuan'], ['saveData' => false]) ?>
             <p class="mt-3 text-lg text-gray-700">Jawaban untuk pertanyaan yang sering ditanyakan sekolah, dari mendaftar sampai hasil lomba.</p>
@@ -73,6 +84,34 @@ $adaWa  = $kontak['wa_tanya'] !== null || $kontak['narahubung'] !== [];
 </section>
 
 <div class="mx-auto max-w-screen-xl px-4">
+    <section class="mt-8" aria-labelledby="judul-info-terbaru" data-info-terbaru>
+        <h2 id="judul-info-terbaru" class="text-2xl font-bold text-primary-900">Informasi terbaru</h2>
+        <div class="mt-4 grid gap-4 <?= $ditutup ? 'lg:grid-cols-3' : 'md:grid-cols-2' ?>">
+            <?php if ($ditutup) : ?>
+                <div class="flex flex-col gap-3 rounded-2xl border-2 border-primary-900 bg-primary-900 p-5 text-white shadow-lembut" data-sorot-tutup="bantuan">
+                    <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-oranye-500 px-3 py-1 text-xs font-bold uppercase tracking-wide"><?= ikon('lock', 'size-3.5') ?><?= esc($bukaTutup->label()) ?></span>
+                    <h3 class="text-lg font-bold"><?= esc(App\Libraries\InfoPeserta::TUTUP_JUDUL) ?></h3>
+                    <p class="text-primary-100"><?= esc($bukaTutup->kalimat()) ?> Atlet tidak bisa ditambah lagi. Atlet yang berhalangan bisa digantikan lewat panitia.</p>
+                    <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-oranye-300 hover:underline" href="<?= site_url('/') ?>#tahap-berikutnya"><?= ikon('calendar-days', 'size-4') ?>Lihat tahap berikutnya</a>
+                </div>
+            <?php endif ?>
+            <div class="flex flex-col gap-3 rounded-2xl border-2 border-oranye-300 bg-oranye-50 p-5 shadow-lembut" data-pengingat-cetak>
+                <span class="inline-flex size-10 items-center justify-center rounded-full bg-oranye-500 text-white" aria-hidden="true"><?= ikon('printer', 'size-5') ?></span>
+                <h3 class="text-lg font-bold text-gray-900"><?= esc(App\Libraries\InfoPeserta::CETAK_JUDUL) ?></h3>
+                <p class="text-gray-700"><?= esc(App\Libraries\InfoPeserta::CETAK_TEKS) ?></p>
+                <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-700 hover:underline" href="<?= site_url('cek-pendaftaran') ?>"><?= ikon('search', 'size-4') ?>Cetak bukti di Cek Pendaftaran</a>
+            </div>
+            <div class="flex flex-col gap-3 rounded-2xl border border-primary-200 bg-white p-5 shadow-lembut" data-keputusan-tetap>
+                <span class="inline-flex size-10 items-center justify-center rounded-full bg-primary-900 text-white" aria-hidden="true"><?= ikon('megaphone', 'size-5') ?></span>
+                <h3 class="text-lg font-bold text-gray-900"><?= esc(App\Libraries\InfoPeserta::KEPUTUSAN_JUDUL) ?></h3>
+                <p class="text-gray-700"><?= esc(implode(' ', App\Libraries\InfoPeserta::KEPUTUSAN)) ?></p>
+                <?php if ($waPanitia !== null) : ?>
+                    <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-green-800 hover:underline" href="<?= esc($waPanitia, 'attr') ?>" target="_blank" rel="noopener noreferrer"><?= ikon('message-circle', 'size-4') ?>Hubungi panitia lewat WA<span class="sr-only"> (di tab baru)</span></a>
+                <?php endif ?>
+            </div>
+        </div>
+    </section>
+
     <?php if ($kategori !== []) : ?>
         <nav class="mt-8" aria-label="Kategori bantuan" data-bagian-kategori>
             <ul class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">

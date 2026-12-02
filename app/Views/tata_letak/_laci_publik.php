@@ -50,6 +50,9 @@ $kelasButir = static fn (bool $aktif): string => ($aktif ? 'bg-primary-100 text-
                 <?php foreach ($tombol as $t) : ?>
                     <?= komponen('tombol', ['label' => $t['label'], 'href' => $t['alamat'], 'varian' => $t['varian'], 'ikon' => $t['ikon'], 'ikonKanan' => $t['varian'] === 'oranye', 'blok' => true, 'ukuran' => 'besar']) ?>
                 <?php endforeach ?>
+                <?php if (App\Libraries\MenuPublik::ditutup()) : ?>
+                    <?= view('tata_letak/_lencana_tutup', ['blok' => true], ['saveData' => false]) ?>
+                <?php endif ?>
             </div>
 
             <?php // Pasang aplikasi dan notifikasi (F12-05): tampil bila peramban mendukungnya (aset/js/aplikasi.js). ?>

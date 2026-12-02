@@ -15,10 +15,14 @@ class BantuanController extends BaseController
 {
     public function index(): string
     {
-        $isi = new IsiBantuan();
+        $isi   = new IsiBantuan();
+        $depan = new IsiHalamanDepan();
 
         return view('bantuan/index', [
-            'namaAcara' => (new IsiHalamanDepan())->acara()['nama'],
+            'namaAcara' => $depan->acara()['nama'],
+            // Informasi terbaru setelah pendaftaran ditutup (F12-04, K199, K200).
+            'bukaTutup' => $depan->bukaTutup(),
+            'waPanitia' => $depan->waPanitia(),
             'kategori'  => $isi->kategori(),
             'panduan'   => IsiBantuan::panduan(),
             'kontak'    => IsiBantuan::kontak(),
