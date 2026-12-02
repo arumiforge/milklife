@@ -1,29 +1,28 @@
-# Petunjuk untuk agen
+# Agent instructions
 
-Web pendaftaran MilkLife Athletics Challenge Seri 2 – 2026 (CodeIgniter 4.7, PHP 8.2+, MySQL 8). Mulai sesi: baca `agent/PROGRES.md`, lalu berkas tugasmu di `agent/tugas/`.
+Registration site for MilkLife Athletics Challenge Seri 2 – 2026 (CodeIgniter 4.7, PHP 8.5, MySQL 8). Start: read `agent/PROGRES.md`, then your task file in `agent/tugas/`.
 
-## Wajib
+## Must
 
-- Semua tulisan berbahasa Indonesia: dokumen, antarmuka, URL, pesan commit, judul dan isi PR. Pengecualian: slogan, judul bagian bergaya editorial, dan art boleh berbahasa Inggris (K153).
-- Repo ini privat dan berlisensi hak milik (`LICENSE`, K138), tetapi data siswa, foto unggahan, cadangan, `.env`, dan rahasia tetap tidak pernah masuk git; data uji memakai nama dan NISN karangan.
-- Commit atas nama **Arumi Studios** saja (`226232558+arumiforge@users.noreply.github.com`), tanpa atribusi alat AI: tanpa `Co-Authored-By`, tautan sesi, atau "Generated with …" di commit, PR, kode, dan dokumen.
-- Keputusan pemilik dicatat di `agent/KEPUTUSAN.md` pada hari yang sama; bila mengubah aturan, baris di `agent/ATURAN.md` ikut diganti di PR yang sama.
-- Berkas di `sumber/` tidak diubah.
-- Status tugas hanya ditulis di `agent/PROGRES.md`.
-- Satu tugas, satu PR. Sebelum PR: `git fetch origin main && git rebase origin/main`, lalu `composer uji` lulus.
+- Language (K210): agent rules, commit messages, PR titles and bodies in English. UI text, URLs, code names, committee documents in `dokumen/`, and other agent docs (`KEPUTUSAN`, `PROGRES`, `ATURAN`, `KONTEKS`, `PETA-KODE`, task files) stay Indonesian. UI may use English only for slogans, editorial headings, and art (K153).
+- Private, proprietary repo (`LICENSE`, K138). Never commit student data, uploads, backups, `.env`, or secrets; test data uses invented names and NISN.
+- Commit only as **Arumi Studios** (`226232558+arumiforge@users.noreply.github.com`). No AI attribution anywhere: no `Co-Authored-By`, session links, or "Generated with …" in commits, PRs, code, or docs.
+- Record owner decisions in `agent/KEPUTUSAN.md` the same day; when a rule changes, replace its line in `agent/ATURAN.md` in the same PR.
+- Never change files in `sumber/`.
+- Task status lives only in `agent/PROGRES.md`, written by the coordinator.
+- One task, one PR. Before the PR: rebase on `origin/main`, `npm run bangun`, and run the affected tests (K213). CI runs the full suite.
 
-## Baca bila perlu
+## Read when needed
 
-| Mengerjakan | Baca |
+| Working on | Read |
 |---|---|
-| Apa pun | `agent/PROGRES.md` |
-| Memahami proyek | `agent/KONTEKS.md` |
-| Aturan domain (kelompok umur, biaya, regu, nomor atlet, cek, bukti) | `agent/ATURAN.md` |
-| Mengubah kode | `agent/PETA-KODE.md`, berkas tugas di `agent/tugas/` |
-| Membuat tugas, memindah dokumen, menutup tahap, aturan git | `agent/ALUR-KERJA.md` |
-| Lingkungan cloud belum siap (MySQL, `vendor/`) | `agent/SETUP-CLOUD.md` |
-| Tahap 9 (rombak tampilan, Tailwind, hari lomba) | `dokumen/draf/rencana-implementasi-tahap-9.md` |
-| Meninjau atau menulis tugas gambar Codex | `desain/README.md`, `AGENTS.md` |
-| Menulis atau mengubah teks antarmuka, pesan, panduan | `.claude/skills/bahasa-indonesia-plain/SKILL.md` |
-| Alasan sebuah keputusan | `grep K<nomor> agent/KEPUTUSAN.md` |
-| Perilaku lengkap web | `dokumen/final/rancangan-web-pendaftaran.md` |
+| Anything | `agent/PROGRES.md` |
+| Project background | `agent/KONTEKS.md` |
+| Domain rules (age groups, fees, relays, BIB, checks, proofs) | `agent/ATURAN.md` |
+| Changing code | `agent/PETA-KODE.md`, task file in `agent/tugas/` |
+| Tasks, documents, closing a stage, git, parallel agents, merging | `agent/ALUR-KERJA.md` |
+| Cloud session not ready (MySQL, `vendor/`, `node_modules/`) | `agent/SETUP-CLOUD.md` |
+| Reviewing or writing Codex image tasks | `desain/README.md`, `AGENTS.md` |
+| Writing UI text, messages, guides | `.claude/skills/bahasa-indonesia-plain/SKILL.md` |
+| Why a decision was made | `grep K<number> agent/KEPUTUSAN.md` |
+| Full site behaviour | `dokumen/final/rancangan-web-pendaftaran.md` |
