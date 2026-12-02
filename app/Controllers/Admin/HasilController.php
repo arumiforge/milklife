@@ -58,8 +58,16 @@ class HasilController extends BaseController
         $isi   = (string) $this->request->getPost('isi');
         $dari  = $this->request->getPost('dari_babak');
         $lolos = trim((string) $this->request->getPost('jumlah_lolos'));
+        // Jenis babak hanya Penyisihan, Semi final, atau Final; Final = babak penentu juara (K208).
         $nama  = (string) $this->request->getPost('nama');
-        $final = $this->request->getPost('final') === '1';
+        $final = $nama === 'Final';
+
+        if (! in_array($nama, HasilLomba::JENIS_BABAK, true)) {
+            return redirect()->to(site_url('admin/hasil/nomor/' . $id) . '#tambah-babak')
+                ->with('galat_babak', ['nama' => 'Pilih jenis babak: Penyisihan, Semi final, atau Final.'])
+                ->with('isian_babak', ['nama' => '', 'final' => false, 'isi' => $isi, 'dari_babak' => (string) $dari, 'jumlah_lolos' => $lolos])
+                ->with('pesan_galat', 'Babak belum ditambahkan. Pilih jenis babaknya.');
+        }
 
         $hasil = $this->hasil->tambahBabak(
             $id,
@@ -168,8 +176,17 @@ class HasilController extends BaseController
 
     public function ubahBabak(int $id): RedirectResponse
     {
-        $this->cariBabak($id);
-        $galat = $this->hasil->ubahBabak($id, (string) $this->request->getPost('nama'), $this->request->getPost('final') === '1');
+        $babak = $this->cariBabak($id);
+        $nama  = (string) $this->request->getPost('nama');
+
+        // Jenis babak tetap (K208); nama bebas lama boleh dipertahankan dengan tanda Final lamanya.
+        if (in_array($nama, HasilLomba::JENIS_BABAK, true)) {
+            $galat = $this->hasil->ubahBabak($id, $nama, $nama === 'Final');
+        } elseif ($nama === $babak['nama']) {
+            $galat = [];
+        } else {
+            $galat = ['nama' => 'Pilih jenis babak: Penyisihan, Semi final, atau Final.'];
+        }
 
         if ($galat !== []) {
             return redirect()->to(site_url('admin/hasil/babak/' . $id) . '#ubah-babak')

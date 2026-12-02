@@ -281,6 +281,8 @@ final class MigrasiStrukturTest extends UjiBasisData
             // Jadwal pertandingan (F9-07).
             'tanggal'        => ['date', true, null],
             'jam_mulai'      => ['time', true, null],
+            // Jam mulai per seri dari Excel jadwal panitia (F12-11).
+            'jam_seri'       => ['text', true, null],
             'lokasi'         => ['varchar(100)', true, null],
             // Nomor acara (F11-07).
             'nomor_acara'    => ['smallint unsigned', true, null],

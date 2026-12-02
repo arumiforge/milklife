@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\Hasil\UnduhanJadwal;
 use App\Libraries\IsiHalamanDepan;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -19,6 +20,8 @@ use DateTimeImmutable;
  *   JavaScript. Tanpa `hari`, yang dibuka hari ini atau hari terdekat berikutnya.
  * - Selama sakelar `HalamanDepan.tampil_jadwal` mati (bawaan), keduanya 404.
  * - Unduhan PDF dibatasi per alamat IP seperti unduhan hasil.
+ * - Babak sehari dikelompokkan per sesi dengan blok UPP di antaranya
+ *   (F12-11, K209, `SesiLomba`), di halaman dan di PDF.
  */
 class JadwalController extends BaseController
 {
@@ -56,6 +59,7 @@ class JadwalController extends BaseController
             'hari'      => array_keys($perHari),
             'dipilih'   => $hari,
             'babak'     => $babak,
+            'grup'      => SesiLomba::kelompokkan($babak, SesiLomba::pengaturan()),
             'kini'      => $kini,
         ]);
     }

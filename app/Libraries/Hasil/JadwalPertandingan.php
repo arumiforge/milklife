@@ -78,7 +78,10 @@ final class JadwalPertandingan
      * waktu yang sama menurut kelompok umur, nomor lomba, lalu babak (Final
      * paling akhir).
      *
-     * @return list<array{id: int, nomor_id: int, nomor: string, nomor_lengkap: string, kategori: string, jenis_kelamin: string, kelompok_umur_id: int, kelompok_umur: string, babak: string, final: bool, tanggal: string|null, jam: string|null, lokasi: string, nomor_acara: int|null, terbit: bool, ada_hasil: bool, seri_dikunci: bool}>
+     * `jam_seri` (F12-11): jam mulai per seri dari Excel jadwal panitia
+     * (nomor seri => 'HH:MM'); seri tanpa jam mengikuti `jam`.
+     *
+     * @return list<array{id: int, nomor_id: int, nomor: string, nomor_lengkap: string, kategori: string, jenis_kelamin: string, kelompok_umur_id: int, kelompok_umur: string, babak: string, final: bool, tanggal: string|null, jam: string|null, jam_seri: array<int, string>, jumlah_seri: int|null, lokasi: string, nomor_acara: int|null, terbit: bool, ada_hasil: bool, seri_dikunci: bool}>
      */
     public function semua(): array
     {
@@ -89,7 +92,7 @@ final class JadwalPertandingan
             ->get()->getResultArray(), 'babak_id')));
 
         $baris = $this->db->table('babak b')
-            ->select('b.id, b.nama AS babak, b.final, b.tanggal, b.jam_mulai, b.lokasi, b.nomor_acara, b.seri_dikunci_pada, nl.id AS nomor_id, nl.nama, nl.kategori, nl.hasil_terbit_pada, ku.id AS kelompok_umur_id, ku.nama AS kelompok_umur')
+            ->select('b.id, b.nama AS babak, b.final, b.tanggal, b.jam_mulai, b.jam_seri, b.jumlah_seri, b.lokasi, b.nomor_acara, b.seri_dikunci_pada, nl.id AS nomor_id, nl.nama, nl.kategori, nl.hasil_terbit_pada, ku.id AS kelompok_umur_id, ku.nama AS kelompok_umur')
             ->join('nomor_lomba nl', 'nl.id = b.nomor_lomba_id')
             ->join('kelompok_umur ku', 'ku.id = nl.kelompok_umur_id')
             // Nomor yang tidak dilombakan keluar dari jadwal, lembar juri, dan videotron (F11-03).
@@ -114,6 +117,8 @@ final class JadwalPertandingan
             'final'            => (int) $b['final'] === 1,
             'tanggal'          => $b['tanggal'] === null ? null : (string) $b['tanggal'],
             'jam'              => $b['jam_mulai'] === null ? null : substr((string) $b['jam_mulai'], 0, 5),
+            'jam_seri'         => self::bacaJamSeri($b['jam_seri']),
+            'jumlah_seri'      => $b['jumlah_seri'] === null ? null : (int) $b['jumlah_seri'],
             'lokasi'           => (string) ($b['lokasi'] ?? ''),
             'nomor_acara'      => $b['nomor_acara'] === null ? null : (int) $b['nomor_acara'],
             'terbit'           => $b['hasil_terbit_pada'] !== null,
@@ -156,6 +161,61 @@ final class JadwalPertandingan
             'lokasi'      => (string) ($b['lokasi'] ?? ''),
             'nomor_acara' => $b['nomor_acara'] === null ? null : (int) $b['nomor_acara'],
         ] : null;
+    }
+
+    /**
+     * Jam mulai per seri dari kolom `babak.jam_seri` (JSON), urut nomor seri;
+     * isian rusak diabaikan.
+     *
+     * @return array<int, string> nomor seri => 'HH:MM'
+     */
+    public static function bacaJamSeri(mixed $json): array
+    {
+        $data = is_string($json) && $json !== '' ? json_decode($json, true) : null;
+        $jam  = [];
+
+        foreach (is_array($data) ? $data : [] as $seri => $nilai) {
+            if (is_numeric($seri) && (int) $seri >= 1 && (int) $seri <= 99 && is_string($nilai) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $nilai) === 1) {
+                $jam[(int) $seri] = $nilai;
+            }
+        }
+
+        ksort($jam);
+
+        return $jam;
+    }
+
+    /**
+     * Isi kolom `babak.jam_seri` dari nomor seri => 'HH:MM'; `null` bila kosong.
+     *
+     * @param array<int, string> $jam
+     */
+    public static function tulisJamSeri(array $jam): ?string
+    {
+        ksort($jam);
+
+        return $jam === [] ? null : json_encode(array_combine(array_map('strval', array_keys($jam)), array_values($jam)), JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Seri satu babak untuk jadwal per seri (Excel panitia, F12-11): seri 1
+     * sampai jumlah seri terbanyak dari pembagian atau jam per seri (paling
+     * sedikit satu), tiap seri dengan jamnya atau jam mulai babak.
+     *
+     * @param array{jam: string|null, jam_seri: array<int, string>, jumlah_seri: int|null} $babak `semua()`
+     *
+     * @return list<array{seri: int, jam: string|null}>
+     */
+    public static function daftarSeri(array $babak): array
+    {
+        $jumlah = max(1, (int) ($babak['jumlah_seri'] ?? 0), $babak['jam_seri'] === [] ? 0 : max(array_keys($babak['jam_seri'])));
+        $daftar = [];
+
+        for ($seri = 1; $seri <= $jumlah; $seri++) {
+            $daftar[] = ['seri' => $seri, 'jam' => $babak['jam_seri'][$seri] ?? $babak['jam']];
+        }
+
+        return $daftar;
     }
 
     /**
@@ -327,7 +387,7 @@ final class JadwalPertandingan
         $galat = [];
         $ubah  = [];
 
-        foreach ($this->db->table('babak')->select('id, tanggal, jam_mulai, lokasi, nomor_acara')->whereIn('id', $id)->get()->getResultArray() as $b) {
+        foreach ($this->db->table('babak')->select('id, tanggal, jam_mulai, jam_seri, lokasi, nomor_acara')->whereIn('id', $id)->get()->getResultArray() as $b) {
             $ada[(int) $b['id']] = $b;
         }
 
@@ -354,7 +414,7 @@ final class JadwalPertandingan
             }
 
             if ($periksa['data'] !== $sama) {
-                $ubah[$babakId] = $periksa['data'];
+                $ubah[$babakId] = $periksa['data'] + self::geserJamSeri($lama, $periksa['data']['jam_mulai']);
             }
         }
 
@@ -533,6 +593,38 @@ final class JadwalPertandingan
         }
 
         return $galat;
+    }
+
+    /**
+     * Jam per seri ikut bergeser bila jam mulai babak diubah dari halaman
+     * jadwal, supaya jarak antarseri tetap; jam babak dikosongkan = jam per
+     * seri ikut dikosongkan.
+     *
+     * @param array<string, mixed> $lama baris `babak` (jam_mulai, jam_seri)
+     *
+     * @return array{jam_seri?: string|null}
+     */
+    private static function geserJamSeri(array $lama, ?string $jamBaru): array
+    {
+        $jamSeri = self::bacaJamSeri($lama['jam_seri'] ?? null);
+
+        if ($jamSeri === [] || $jamBaru === $lama['jam_mulai']) {
+            return [];
+        }
+
+        if ($jamBaru === null || $lama['jam_mulai'] === null) {
+            return ['jam_seri' => null];
+        }
+
+        $menit = static fn (string $jam): int => (int) substr($jam, 0, 2) * 60 + (int) substr($jam, 3, 2);
+        $geser = $menit($jamBaru) - $menit((string) $lama['jam_mulai']);
+
+        foreach ($jamSeri as $seri => $jam) {
+            $baru           = max(0, min(23 * 60 + 59, $menit($jam) + $geser));
+            $jamSeri[$seri] = sprintf('%02d:%02d', intdiv($baru, 60), $baru % 60);
+        }
+
+        return ['jam_seri' => self::tulisJamSeri($jamSeri)];
     }
 
     private static function uraiTanggal(string $teks): ?string

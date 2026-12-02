@@ -133,6 +133,7 @@
     --color-oranye-600: #C4461B;
     --color-oranye-700: #A93E18;
     --color-oranye-800: #963714;
+    --color-oranye-900: #69260E;
     --color-magenta-500: #F0005A;
     --color-magenta-600: #C8004B;
     --color-langit-300: #9BCCEC;
@@ -1652,6 +1653,9 @@
   .w-24 {
     width: calc(var(--spacing) * 24);
   }
+  .w-28 {
+    width: calc(var(--spacing) * 28);
+  }
   .w-32 {
     width: calc(var(--spacing) * 32);
   }
@@ -1663,6 +1667,9 @@
   }
   .w-48 {
     width: calc(var(--spacing) * 48);
+  }
+  .w-52 {
+    width: calc(var(--spacing) * 52);
   }
   .w-60 {
     width: calc(var(--spacing) * 60);
@@ -3711,6 +3718,9 @@
   .text-oranye-800 {
     color: var(--color-oranye-800);
   }
+  .text-oranye-900 {
+    color: var(--color-oranye-900);
+  }
   .text-primary-100 {
     color: var(--color-primary-100);
   }
@@ -5054,6 +5064,9 @@
     .sm\:max-w-sm {
       max-width: var(--container-sm);
     }
+    .sm\:min-w-80 {
+      min-width: calc(var(--spacing) * 80);
+    }
     .sm\:flex-none {
       flex: none;
     }
@@ -5223,9 +5236,6 @@
     }
     .sm\:pt-6 {
       padding-top: calc(var(--spacing) * 6);
-    }
-    .sm\:pt-7 {
-      padding-top: calc(var(--spacing) * 7);
     }
     .sm\:pt-14 {
       padding-top: calc(var(--spacing) * 14);

@@ -14,6 +14,10 @@
  * @var string|null                $peringatan batas peserta (F11-03)
  * @var array<string, string>      $galat galat formulir tambah babak
  * @var array<string, mixed>       $isian isian formulir tambah babak yang dikembalikan
+ *
+ * Jenis babak dipilih dari Penyisihan, Semi final, dan Final (K208,
+ * `HasilLomba::JENIS_BABAK`); Final menjadi babak penentu juara. Jenis yang
+ * sudah ada di nomor ini tidak bisa dipilih lagi.
  */
 
 use App\Libraries\Hasil\HasilLomba;
@@ -29,6 +33,10 @@ $tanda    = static fn (string $kotak, string $bantuan = ''): string => isset($ga
     ? ' aria-invalid="true" aria-describedby="' . trim($bantuan . ' ' . $kotak . '-galat') . '"'
     : ($bantuan === '' ? '' : ' aria-describedby="' . $bantuan . '"');
 $pesan    = static fn (string $kotak): string => isset($galat[$kotak]) ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>' : '';
+// Jenis babak yang sudah dipakai nomor ini (nama lama ikut dikenali, F12-11).
+$jenisAda = array_filter(array_map(static fn (array $b): ?string => $b['final'] ? 'Final' : HasilLomba::jenisBabak((string) $b['nama']), $babak));
+$jenisBisa = array_values(array_diff(HasilLomba::JENIS_BABAK, $jenisAda));
+$jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -103,19 +111,15 @@ $pesan    = static fn (string $kotak): string => isset($galat[$kotak]) ? '<p id=
             <?= csrf_field() ?>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="nama" class="mb-1.5 block text-sm font-semibold text-gray-900">Nama babak</label>
-                    <input type="text" class="<?= $kelas('nama') ?>" id="nama" name="nama" maxlength="<?= HasilLomba::NAMA_BABAK_MAKSIMAL ?>"
-                        value="<?= esc((string) ($isian['nama'] ?? ($adaFinal ? '' : ($babak === [] ? 'Final' : ''))), 'attr') ?>"<?= $tanda('nama', 'nama-bantuan') ?>>
-                    <p id="nama-bantuan" class="mt-1.5 text-sm text-gray-600">Contoh: Penyisihan seri 1, Semifinal, Final.</p>
+                    <label for="nama" class="mb-1.5 block text-sm font-semibold text-gray-900">Jenis babak</label>
+                    <select class="<?= $kelas('nama') ?> min-h-11" id="nama" name="nama"<?= $tanda('nama', 'nama-bantuan') ?> data-jenis-babak>
+                        <?php foreach (HasilLomba::JENIS_BABAK as $jenis) : ?>
+                            <?php $sudah = in_array($jenis, $jenisAda, true); ?>
+                            <option value="<?= esc($jenis, 'attr') ?>"<?= $jenisDipilih === $jenis ? ' selected' : '' ?><?= $sudah ? ' disabled' : '' ?>><?= esc($jenis) ?><?= $sudah ? ' (sudah ada)' : '' ?></option>
+                        <?php endforeach ?>
+                    </select>
+                    <p id="nama-bantuan" class="mt-1.5 text-sm text-gray-600">Juara I–III diambil dari babak Final. Nomor yang langsung final cukup punya satu babak Final.</p>
                     <?= $pesan('nama') ?>
-                </div>
-                <div class="sm:pt-7">
-                    <label for="final" class="inline-flex min-h-11 cursor-pointer items-center gap-3<?= $adaFinal ? ' cursor-not-allowed opacity-60' : '' ?>">
-                        <input type="checkbox" role="switch" id="final" name="final" value="1" class="peer sr-only"<?= ($isian['final'] ?? (! $adaFinal && $babak === [])) ? ' checked' : '' ?><?= $adaFinal ? ' disabled' : '' ?><?= $tanda('final', $adaFinal ? 'final-bantuan' : '') ?>>
-                        <span class="relative h-6 w-11 shrink-0 rounded-full bg-gray-300 transition-colors after:absolute after:start-[2px] after:top-[2px] after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-primary-700 peer-checked:after:translate-x-full peer-focus-visible:ring-4 peer-focus-visible:ring-primary-300 rtl:peer-checked:after:-translate-x-full" aria-hidden="true"></span>
-                        <span class="text-sm font-semibold text-gray-900">Babak Final: juara I–III diambil dari sini</span>
-                    </label>
-                    <?php if ($adaFinal) : ?><p id="final-bantuan" class="text-sm text-gray-600">Nomor ini sudah punya Final.</p><?php endif ?>
                     <?= $pesan('final') ?>
                 </div>
             </div>
