@@ -10,6 +10,7 @@ use App\Libraries\Hasil\StatusNomor;
 use App\Libraries\Panel\GabungPendaftaran;
 use App\Libraries\Panel\PaketPendaftaran;
 use App\Libraries\Panel\RiwayatAdmin;
+use App\Libraries\Panel\RingkasanDasbor;
 use App\Libraries\Panel\StatusPembayaran;
 use CodeIgniter\Config\Services;
 use Tests\Support\KirimFormulir;
@@ -267,6 +268,33 @@ final class HariLombaDaftarUlangTest extends UjiBasisData
         $this->assertCount(4, $ringkasan);
         $this->assertStringStartsWith('Tidak ikut: Atlet Karangan', $ringkasan[0]);
         $this->assertStringStartsWith('Verifikasi dibatalkan: Siti Karangan (', $ringkasan[3]);
+    }
+
+    public function testAvatarAtletDanAngkaDaftarUlangDiDasbor(): void
+    {
+        $p = $this->buatPendaftaranPanel(['status' => 'lunas']);
+        [$satu, $dua] = $p['atlet'];
+
+        // Avatar atlet di baris verifikasi (F12-09, K204).
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?id=' . $p['id_pendaftaran']));
+        $this->assertSame(1, $xpath->query('//li[@id="atlet-' . $satu . '"]//*[@data-avatar]')->length);
+        $this->assertSame(1, $xpath->query('//li[@id="atlet-' . $dua . '"]//*[@data-avatar]')->length);
+
+        $kosong = (new RingkasanDasbor($this->db))->persiapan();
+        $this->assertSame([0, 0, 0], [$kosong['daftar_ulang'], $kosong['atlet_ikut'], $kosong['atlet_tidak_ikut']]);
+
+        // BIB diambil, satu atlet Ikut, satu Tidak ikut.
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/bib', []);
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/ikut', ['atlet' => [$satu], 'nilai' => 'ikut']);
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/ikut', ['atlet' => [$dua], 'nilai' => 'tidak']);
+
+        $angka = (new RingkasanDasbor($this->db))->persiapan();
+        $this->assertSame([1, 1, 1], [$angka['daftar_ulang'], $angka['atlet_ikut'], $angka['atlet_tidak_ikut']]);
+
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/dasbor'));
+        foreach (['daftar_ulang', 'atlet_ikut', 'atlet_tidak_ikut'] as $kunci) {
+            $this->assertSame('1', trim($xpath->query('//*[@data-persiapan="' . $kunci . '"]//*[@data-nilai]')->item(0)?->textContent ?? ''), $kunci);
+        }
     }
 
     public function testAtletPendaftaranLainTidakIkutDitandai(): void
