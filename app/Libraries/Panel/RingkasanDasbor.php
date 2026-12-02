@@ -101,12 +101,15 @@ final class RingkasanDasbor
 
     /**
      * Angka persiapan lomba untuk dasbor setelah pendaftaran tutup (F12-07,
-     * K203). "Lunas" mengikuti status pendaftaran (K60).
+     * K203). "Lunas" mengikuti status pendaftaran (K60). Daftar ulang
+     * (F12-01, K195): pendaftaran yang BIB-nya sudah diambil, serta atlet
+     * Lunas yang sudah diverifikasi Ikut atau Tidak ikut (`atlet.ikut`).
      *
      * @return array{
      *     sekolah_lunas: int, atlet_lunas: int, bib_lunas: int, ofisial: int, ofisial_lunas: int,
      *     entri: int, entri_lunas: int, nomor_aktif: int, nomor_berpeserta: int,
-     *     babak: int, babak_dikunci: int, nomor_dilombakan: int, hasil_terbit: int, atlet_ditolak: int
+     *     babak: int, babak_dikunci: int, nomor_dilombakan: int, hasil_terbit: int, atlet_ditolak: int,
+     *     daftar_ulang: int, atlet_ikut: int, atlet_tidak_ikut: int
      * }
      */
     public function persiapan(): array
@@ -116,7 +119,8 @@ final class RingkasanDasbor
         $a = $this->baca(
             "SELECT COUNT(DISTINCT CASE WHEN p.status = 'lunas' THEN {$sekolah} END) AS sekolah_lunas,"
             . " SUM(p.status = 'lunas') AS atlet_lunas,"
-            . " SUM(p.status = 'lunas' AND a.nomor_dada IS NOT NULL AND a.nomor_dada <> '') AS bib_lunas"
+            . " SUM(p.status = 'lunas' AND a.nomor_dada IS NOT NULL AND a.nomor_dada <> '') AS bib_lunas,"
+            . " SUM(p.status = 'lunas' AND a.ikut = 1) AS ikut, SUM(p.status = 'lunas' AND a.ikut = 0) AS tidak_ikut"
             . ' FROM {atlet} a JOIN {pendaftaran} p ON p.id = a.pendaftaran_id',
         )[0];
 
@@ -137,6 +141,11 @@ final class RingkasanDasbor
             $ditolak = 0;
         }
 
+        $daftarUlang = (int) $this->baca(
+            "SELECT COUNT(DISTINCT du.pendaftaran_id) AS n FROM {daftar_ulang} du JOIN {pendaftaran} p ON p.id = du.pendaftaran_id"
+            . " WHERE du.bib_diambil_pada IS NOT NULL AND p.status = 'lunas'",
+        )[0]['n'];
+
         return [
             'sekolah_lunas'    => (int) $a['sekolah_lunas'],
             'atlet_lunas'      => (int) $a['atlet_lunas'],
@@ -152,6 +161,9 @@ final class RingkasanDasbor
             'nomor_dilombakan' => (int) $n['dilombakan'],
             'hasil_terbit'     => (int) $n['terbit'],
             'atlet_ditolak'    => $ditolak,
+            'daftar_ulang'     => $daftarUlang,
+            'atlet_ikut'       => (int) $a['ikut'],
+            'atlet_tidak_ikut' => (int) $a['tidak_ikut'],
         ];
     }
 

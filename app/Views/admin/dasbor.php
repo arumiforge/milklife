@@ -22,6 +22,7 @@
  * ikon-sprite: file-search bell clock badge-check hash user calculator calendar-check
  * ikon-sprite: calendar-plus map-pin eye app-window triangle-alert message-square-text inbox
  * ikon-sprite: list-checks flag list-ordered trophy user-x users-round
+ * ikon-sprite: scan-qr-code user-check user-minus
  *
  * F12-07 (K203):
  * - `#tahap-berikutnya` (hanya saat pendaftaran tutup): langkah panitia
@@ -289,6 +290,10 @@ $kartuGrafik = static fn (string $id, string $judul, string $keterangan, string 
                 'babak_dikunci'    => ['Babak sudah dikunci', 'list-ordered', 'admin/seri', 'dari ' . $angkaBiasa($persiapan['babak']) . ' babak', $persiapan['babak']],
                 'hasil_terbit'     => ['Hasil terbit', 'trophy', 'admin/hasil', 'dari ' . $angkaBiasa($persiapan['nomor_dilombakan']) . ' nomor dilombakan', $persiapan['nomor_dilombakan']],
                 'atlet_ditolak'    => ['Atlet ditolak', 'user-x', 'admin/atlet-ditolak', 'Ditolak panitia, tidak ikut lomba', null],
+                // Daftar ulang (F12-01, K195).
+                'daftar_ulang'     => ['Sudah daftar ulang', 'scan-qr-code', 'admin/daftar-ulang/rekap', 'BIB diambil, dari ' . $angkaBiasa($tambahan['pendaftaran_lunas']) . ' pendaftaran Lunas', $tambahan['pendaftaran_lunas']],
+                'atlet_ikut'       => ['Atlet Ikut', 'user-check', 'admin/daftar-ulang/rekap', 'dari ' . $angkaBiasa($persiapan['atlet_lunas']) . ' atlet Lunas', $persiapan['atlet_lunas']],
+                'atlet_tidak_ikut' => ['Atlet Tidak ikut', 'user-minus', 'admin/daftar-ulang/rekap', 'Tidak masuk pembagian seri', null],
             ] as $kunci => [$label, $ikon, $alamat, $keterangan, $dari]) : ?>
                 <?php $persen = $dari !== null && $dari > 0 ? (int) min(100, round($persiapan[$kunci] / $dari * 100)) : null; ?>
                 <div class="relative rounded-2xl border border-gray-200 bg-white p-3 sm:px-4" data-persiapan="<?= $kunci ?>">
