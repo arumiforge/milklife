@@ -39,6 +39,8 @@ final class JejakHalamanAdminTest extends UjiBasisData
         '#^admin/nomor-atlet/cetak/contoh$#',          // contoh BIB (PDF)
         '#^admin/pendaftaran/\(\[0-9\]\+\)/foto/#',    // foto penanggung jawab
         '#/bukti-bayar/\(\[0-9\]\+\)$#',               // berkas bukti bayar
+        '#^admin/jadwal-pertandingan/contoh$#',        // contoh Excel jadwal kosong
+        '#^admin/jadwal-pertandingan/impor$#',         // pratinjau butuh berkas di sesi; jejaknya diuji ImporJadwalPanitiaTest
     ];
 
     /**
