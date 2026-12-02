@@ -60,10 +60,13 @@ final class HasilLombaTest extends UjiBasisData
         $halaman->assertSee('Lari 60 m putra');
 
         // Babak pertama: semua peserta Lunas (yang Menunggu tidak ikut).
-        $tambah = $this->kirimSebagaiAdmin('admin/hasil/nomor/' . $nomor . '/babak', ['nama' => ' Penyisihan  seri 1 ', 'isi' => 'semua']);
+        // Jenis babak tetap (K208): nama bebas ditolak, Penyisihan diterima.
+        $this->kirimSebagaiAdmin('admin/hasil/nomor/' . $nomor . '/babak', ['nama' => 'Penyisihan seri 1', 'isi' => 'semua'])->assertSessionHas('galat_babak', ['nama' => 'Pilih jenis babak: Penyisihan, Semi final, atau Final.']);
+        $this->assertSame(0, $this->db->table('babak')->where('nomor_lomba_id', $nomor)->countAllResults());
+        $tambah = $this->kirimSebagaiAdmin('admin/hasil/nomor/' . $nomor . '/babak', ['nama' => 'Penyisihan', 'isi' => 'semua']);
         $babak  = (int) $this->db->table('babak')->where('nomor_lomba_id', $nomor)->get()->getRow()->id;
         $this->assertBerhasilDialihkan($tambah, 'admin/hasil/babak/' . $babak);
-        $this->assertSame('Penyisihan seri 1', $this->db->table('babak')->where('id', $babak)->get()->getRow()->nama);
+        $this->assertSame(['Penyisihan', '0'], array_values((array) $this->db->table('babak')->select('nama, final')->where('id', $babak)->get()->getRowArray()));
         $this->assertSame(3, $this->db->table('hasil')->where('babak_id', $babak)->countAllResults());
 
         $id = $this->idHasil($babak);
@@ -131,7 +134,7 @@ final class HasilLombaTest extends UjiBasisData
 
         $rinci = $this->get('hasil/' . $nomor);
         $rinci->assertOK();
-        $rinci->assertSee('Penyisihan seri 1');
+        $rinci->assertSee('Penyisihan');
         $rinci->assertDontSee('diubah admin');
         $this->assertStringStartsWith('%PDF', $this->get('hasil/' . $nomor . '/pdf')->response()->getBody());
 
