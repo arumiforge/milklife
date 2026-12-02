@@ -10,7 +10,17 @@
  * tangan. Tautan PDF mengikuti saringan tautan Excel
  * (`aset/js/daftar-ulang-rekap.js`).
  *
- * ikon-sprite: school ticket-check circle-dashed users user-check user-x circle-help printer
+ * Batal dari rekap (F13-06, K224 butir 1): kolom Daftar ulang (per sekolah)
+ * dan Verifikasi (per atlet) berisi tombol "Batalkan BIB diambil" /
+ * "Batalkan Ikut" / "Batalkan Tidak ikut" dari kunci JSON `batal`, dengan
+ * dialog `konfirmasi.js`; token CSRF dari `data-csrf-*` tabel, ikon dari
+ * `<template data-ikon-batal>`. Kolom digabung (ID pendaftaran, NPSN, dan
+ * kabupaten di bawah nama sekolah; KU dan putra/putri di bawah nama atlet;
+ * waktu dan pengambil di kolom status) supaya nama
+ * sekolah utuh dan kolom status terlihat di 1366 piksel. Excel dan PDF tetap
+ * memuat semua kolom.
+ *
+ * ikon-sprite: school ticket-check circle-dashed users user-check user-x circle-help printer undo-2
  *
  * @var CodeIgniter\View\View                          $this
  * @var string                                         $jenis        sekolah | atlet
@@ -36,6 +46,7 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
 <?= $this->section('tabel') ?>ya<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
+<template data-ikon-batal><?= ikon('undo-2', 'size-4 shrink-0') ?></template>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <?= view('admin/hari_lomba/_tab_daftar_ulang', ['aktif' => 'admin/daftar-ulang/rekap'], ['saveData' => false]) ?>
 
@@ -137,6 +148,7 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
             <table id="tabel-daftar-ulang" class="w-full" data-tabel-admin
                 data-alamat="<?= site_url($dasar . '/data') ?>"
                 data-saringan="#saringan-daftar-ulang" data-excel="#excel-daftar-ulang"
+                data-rekap="atlet" data-csrf-nama="<?= esc(csrf_token(), 'attr') ?>" data-csrf-nilai="<?= esc(csrf_hash(), 'attr') ?>"
                 data-kosong="Belum ada atlet dari pendaftaran Lunas."
                 data-kosong-saring="Tidak ada atlet yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
                 <caption class="sr-only">Rekap kehadiran per atlet</caption>
@@ -144,14 +156,10 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
                     <tr>
                         <th data-bentuk="nomor" class="text-end">No</th>
                         <th data-kolom="nomor_dada">BIB</th>
-                        <th data-kolom="nama">Nama</th>
-                        <th data-kolom="kelompok_umur">KU</th>
-                        <th data-kolom="jenis_kelamin">Putra/putri</th>
+                        <th data-kolom="nama" data-bentuk="atletRekap">Nama</th>
                         <th data-kolom="nomor_lomba" data-urut="tidak">Nomor lomba</th>
-                        <th data-kolom="nama_sekolah">Sekolah</th>
-                        <th data-kolom="id_pendaftaran" data-bentuk="tautan">ID pendaftaran</th>
-                        <th data-kolom="keadaan" data-bentuk="keadaanIkut">Verifikasi</th>
-                        <th data-kolom="ikut_pada">Diverifikasi</th>
+                        <th data-kolom="nama_sekolah" data-bentuk="sekolahAtletRekap">Sekolah</th>
+                        <th data-kolom="keadaan" data-bentuk="verifikasiRekap">Verifikasi</th>
                         <th data-kolom="status" data-bentuk="statusDaftarUlang">BIB sekolah</th>
                     </tr>
                 </thead>
@@ -160,23 +168,19 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
             <table id="tabel-daftar-ulang" class="w-full" data-tabel-admin
                 data-alamat="<?= site_url($dasar . '/data') ?>"
                 data-saringan="#saringan-daftar-ulang" data-excel="#excel-daftar-ulang"
+                data-rekap="sekolah" data-csrf-nama="<?= esc(csrf_token(), 'attr') ?>" data-csrf-nilai="<?= esc(csrf_hash(), 'attr') ?>"
                 data-kosong="Belum ada sekolah dengan pendaftaran Lunas."
                 data-kosong-saring="Tidak ada sekolah yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
                 <caption class="sr-only">Rekap kehadiran per sekolah</caption>
                 <thead>
                     <tr>
                         <th data-bentuk="nomor" class="text-end">No</th>
-                        <th data-kolom="nama_sekolah">Sekolah</th>
-                        <th data-kolom="npsn">NPSN</th>
-                        <th data-kolom="id_pendaftaran" data-bentuk="tautan">ID pendaftaran</th>
-                        <th data-kolom="kabupaten">Kabupaten</th>
+                        <th data-kolom="nama_sekolah" data-bentuk="sekolahRekap">Sekolah</th>
                         <th data-kolom="jumlah_atlet" class="text-end">Atlet</th>
                         <th data-kolom="jumlah_ikut" class="text-end">Ikut</th>
                         <th data-kolom="jumlah_tidak" class="text-end">Tidak ikut</th>
                         <th data-kolom="jumlah_belum" class="text-end">Belum</th>
-                        <th data-kolom="status" data-bentuk="statusDaftarUlang">Daftar ulang</th>
-                        <th data-kolom="bib_diambil_pada">BIB diambil</th>
-                        <th data-kolom="nama_pengambil">Pengambil</th>
+                        <th data-kolom="bib_diambil_pada" data-bentuk="bibRekap">Daftar ulang</th>
                     </tr>
                 </thead>
             </table>
@@ -186,5 +190,6 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>
+<script src="<?= aset('js/konfirmasi.js') ?>"></script>
 <script src="<?= aset('js/daftar-ulang-rekap.js') ?>"></script>
 <?= $this->endSection() ?>

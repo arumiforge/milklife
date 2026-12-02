@@ -31,10 +31,14 @@ use CodeIgniter\HTTP\ResponseInterface;
  *   (`nilai=tidak`). `batalIkut`: kembalikan satu atlet ke belum diverifikasi.
  *
  * Semua tindakan hanya untuk pendaftaran Lunas, dicatat di riwayat admin,
- * lalu admin kembali ke pendaftaran yang sama dengan pesan.
+ * lalu admin kembali ke pendaftaran yang sama dengan pesan. Batal dari Rekap
+ * kehadiran (F13-06, K224 butir 1) mengirim `rekap` (sekolah | atlet) dan
+ * `kueri` (saringan, urut, halaman tabel): admin kembali ke rekap yang sama
+ * di baris yang sama (`#sekolah-<id>` / `#atlet-<id>`).
  *
  * Rekap kehadiran (`rekap`, `rekap/atlet`): kartu angka dan tabel sisi
- * server (`data`), Excel dan PDF dengan saringan yang sama, serta daftar
+ * server (`data`, termasuk tombol batal per baris dari
+ * `RekapDaftarUlang::batal()`), Excel dan PDF dengan saringan yang sama, serta daftar
  * hadir PDF per sekolah dengan kolom tanda tangan (`daftar-hadir/pdf`).
  */
 class DaftarUlangController extends BaseController
@@ -44,6 +48,12 @@ class DaftarUlangController extends BaseController
     /**
      * Pesan bila pendaftaran belum Lunas.
      */
+    /**
+     * Kueri alamat rekap yang dibawa kembali setelah batal dari rekap
+     * (saringan dan keadaan tabel `tabel-admin.js`).
+     */
+    private const KUERI_REKAP = ['status', 'ikut', 'kelompok_umur', 'jenis_kelamin', 'kabupaten', 'cari', 'urut', 'arah', 'halaman', 'baris'];
+
     public const PESAN_BELUM_LUNAS = 'Pendaftaran %s belum Lunas. Daftar ulang belum bisa dicatat. Periksa pembayarannya dulu di menu Pendaftaran.';
 
     public function index(): string
@@ -98,6 +108,16 @@ class DaftarUlangController extends BaseController
         }
 
         $berhasil = (new DaftarUlang())->batalBib($id);
+        $rekap    = $this->kembaliRekap('sekolah-' . $id);
+
+        if ($rekap !== null) {
+            return redirect()->to($rekap)->with(
+                $berhasil ? 'pesan_sukses' : 'pesan_galat',
+                $berhasil
+                    ? 'Catatan BIB diambil untuk ' . $pendaftaran['nama_sekolah'] . ' dibatalkan. Sekolah ini kembali belum daftar ulang.'
+                    : 'BIB ' . $pendaftaran['nama_sekolah'] . ' belum tercatat diambil. Mungkin sudah dibatalkan sebelumnya.',
+            );
+        }
 
         return redirect()->to($this->kembali($pendaftaran['id_pendaftaran'], 'kartu-bib'))->with(
             $berhasil ? 'pesan_sukses' : 'pesan_galat',
@@ -147,7 +167,20 @@ class DaftarUlangController extends BaseController
         }
 
         $atlet    = (int) $this->request->getPost('atlet');
+        $nama     = db_connect()->table('atlet')->select('nama')->where('id', $atlet)->where('pendaftaran_id', $id)->get()->getRow('nama');
         $berhasil = (new DaftarUlang())->batalIkut($id, $atlet);
+        $rekap    = $this->kembaliRekap('atlet-' . $atlet);
+
+        if ($rekap !== null) {
+            $nama = is_string($nama) && $nama !== '' ? $nama : 'Atlet itu';
+
+            return redirect()->to($rekap)->with(
+                $berhasil ? 'pesan_sukses' : 'pesan_galat',
+                $berhasil
+                    ? 'Verifikasi ' . $nama . ' dibatalkan. Atlet kembali belum diverifikasi.'
+                    : $nama . ' belum diverifikasi. Mungkin sudah dibatalkan sebelumnya.',
+            );
+        }
 
         return redirect()->to($this->kembali($pendaftaran['id_pendaftaran'], 'atlet-' . $atlet))->with(
             $berhasil ? 'pesan_sukses' : 'pesan_galat',
@@ -174,11 +207,12 @@ class DaftarUlangController extends BaseController
         [$tabel, $pembuat] = self::tabel($jenis);
         $jawaban           = $tabel->jawab($pembuat, $this->request->getGet());
 
-        // ID pendaftaran menaut ke halaman pindai pendaftaran itu.
+        // ID pendaftaran menaut ke halaman pindai pendaftaran itu; `batal`
+        // berisi tombol batal baris ini (F13-06) atau null.
         $jawaban['data'] = array_map(static fn (array $b): array => ['id_pendaftaran' => [
             'alamat' => site_url(self::ALAMAT) . '?id=' . rawurlencode((string) $b['id_pendaftaran']),
             'teks'   => $b['id_pendaftaran'],
-        ]] + $b, $jawaban['data']);
+        ], 'batal' => RekapDaftarUlang::batal($jenis, $b)] + $b, $jawaban['data']);
 
         return $this->response->setJSON($jawaban);
     }
@@ -259,23 +293,48 @@ class DaftarUlangController extends BaseController
     // ---------- Pembantu ----------
 
     /**
-     * @return array{id_pendaftaran: string, status: string}|null
+     * @return array{id_pendaftaran: string, status: string, nama_sekolah: string}|null
      */
     private function pendaftaran(int $id): ?array
     {
-        $baris = db_connect()->table('pendaftaran')->select('id_pendaftaran, status')->where('id', $id)->get()->getRowArray();
+        $baris = db_connect()->table('pendaftaran')->select('id_pendaftaran, status, nama_sekolah')->where('id', $id)->get()->getRowArray();
 
-        return is_array($baris) ? ['id_pendaftaran' => (string) $baris['id_pendaftaran'], 'status' => (string) $baris['status']] : null;
+        return is_array($baris) ? ['id_pendaftaran' => (string) $baris['id_pendaftaran'], 'status' => (string) $baris['status'], 'nama_sekolah' => (string) $baris['nama_sekolah']] : null;
     }
 
     private function tidakAda(): RedirectResponse
     {
-        return redirect()->to(self::ALAMAT)->with('pesan_galat', 'Pendaftaran tidak ditemukan. Mungkin pendaftaran itu sudah dihapus atau digabung. Pindai lagi kode QR-nya.');
+        $rekap = $this->kembaliRekap('tabel-daftar-ulang');
+
+        return redirect()->to($rekap ?? self::ALAMAT)->with('pesan_galat', 'Pendaftaran tidak ditemukan. Mungkin pendaftaran itu sudah dihapus atau digabung. Pindai lagi kode QR-nya.');
     }
 
     private function kembali(string $idPendaftaran, string $jangkar): string
     {
         return site_url(self::ALAMAT) . '?id=' . rawurlencode($idPendaftaran) . '#' . $jangkar;
+    }
+
+    /**
+     * Alamat rekap asal bila tindakan dikirim dari Rekap kehadiran (`rekap` =
+     * sekolah | atlet), dengan kueri saringan/urut/halaman yang dikenal saja
+     * dan jangkar baris; selain itu null (kembali ke halaman pindai).
+     */
+    private function kembaliRekap(string $jangkar): ?string
+    {
+        $jenis = $this->request->getPost('rekap');
+
+        if (! in_array($jenis, ['sekolah', 'atlet'], true)) {
+            return null;
+        }
+
+        parse_str(ltrim((string) $this->request->getPost('kueri'), '?'), $kueri);
+        $kueri = array_filter(
+            array_intersect_key($kueri, array_flip(self::KUERI_REKAP)),
+            static fn (mixed $nilai): bool => is_string($nilai) && trim($nilai) !== '' && mb_strlen($nilai) <= 100,
+        );
+        $kueri = $kueri === [] ? '' : '?' . http_build_query($kueri);
+
+        return site_url(self::ALAMAT . '/rekap' . ($jenis === 'atlet' ? '/atlet' : '')) . $kueri . '#' . $jangkar;
     }
 
     private function namaAdmin(): string
