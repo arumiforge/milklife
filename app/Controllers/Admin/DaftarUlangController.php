@@ -3,27 +3,48 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\HariLomba\AtletIkut;
 use App\Libraries\HariLomba\DaftarUlang;
+use App\Libraries\HariLomba\DaftarUlangPdf;
 use App\Libraries\HariLomba\KodeDaftarUlang;
+use App\Libraries\HariLomba\RekapDaftarUlang;
+use App\Libraries\Panel\EksporExcel;
 use App\Libraries\SesiAdmin;
+use App\Models\KelompokUmurModel;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
 
 /**
- * Daftar ulang hari lomba (F8-03, K124): `admin/daftar-ulang`.
+ * Menu Daftar ulang seperti daftar hadir (F8-03, F12-01; K124, K129, K195):
+ * `admin/daftar-ulang`.
  *
- * - `index`: pemindai kode QR bukti pendaftaran (`aset/js/daftar-ulang.js`,
- *   fitur `BarcodeDetector` bawaan peramban) dan isian ID. `?id=` boleh
- *   berisi ID pendaftaran atau alamat bukti lengkap hasil pindai. ID lama yang
- *   sudah digabung (K109) menampilkan pendaftaran gabungannya.
- * - `hadir`: tandai hadir atlet yang dipilih (`atlet[]`) atau semua atlet
- *   (`semua=1`). Hanya pendaftaran Lunas.
- * - `batalHadir`: hapus tanda hadir satu atlet (`atlet`), untuk salah tekan.
+ * Halaman pindai:
+ * - `index`: pemindai kode QR bukti pendaftaran (`aset/js/daftar-ulang.js`:
+ *   `BarcodeDetector`, selain itu jsQR lokal), isian untuk alat pindai
+ *   USB/Bluetooth dan ketik ID. `?id=` boleh berisi ID pendaftaran atau
+ *   alamat bukti lengkap hasil pindai. ID lama yang sudah digabung (K109)
+ *   menampilkan pendaftaran gabungannya.
+ * - `ambilBib` / `batalBib`: ofisial hadir dan BIB diambil (nama pengambil
+ *   dan catatan boleh kosong), atau batalkan catatannya.
+ * - `ikut`: tandai atlet yang dipilih (`atlet[]`) atau semua yang belum
+ *   diverifikasi (`semua=1`) Ikut (`nilai=ikut`) atau Tidak ikut
+ *   (`nilai=tidak`). `batalIkut`: kembalikan satu atlet ke belum diverifikasi.
  *
- * Setelah tindakan, admin kembali ke pendaftaran yang sama dengan pesan.
+ * Semua tindakan hanya untuk pendaftaran Lunas, dicatat di riwayat admin,
+ * lalu admin kembali ke pendaftaran yang sama dengan pesan.
+ *
+ * Rekap kehadiran (`rekap`, `rekap/atlet`): kartu angka dan tabel sisi
+ * server (`data`), Excel dan PDF dengan saringan yang sama, serta daftar
+ * hadir PDF per sekolah dengan kolom tanda tangan (`daftar-hadir/pdf`).
  */
 class DaftarUlangController extends BaseController
 {
     private const ALAMAT = 'admin/daftar-ulang';
+
+    /**
+     * Pesan bila pendaftaran belum Lunas.
+     */
+    public const PESAN_BELUM_LUNAS = 'Pendaftaran %s belum Lunas. Daftar ulang belum bisa dicatat. Periksa pembayarannya dulu di menu Pendaftaran.';
 
     public function index(): string
     {
@@ -49,49 +70,193 @@ class DaftarUlangController extends BaseController
         ]);
     }
 
-    public function hadir(int $id): RedirectResponse
+    public function ambilBib(int $id): RedirectResponse
     {
         $pendaftaran = $this->pendaftaran($id);
 
         if ($pendaftaran === null) {
-            return redirect()->to(self::ALAMAT)->with('pesan_galat', 'Pendaftaran tidak ditemukan. Mungkin pendaftaran itu sudah dihapus atau digabung. Pindai lagi kode QR-nya.');
+            return $this->tidakAda();
         }
 
-        $kembali = $this->kembali($pendaftaran['id_pendaftaran']);
+        $kembali = $this->kembali($pendaftaran['id_pendaftaran'], 'kartu-bib');
+        $hasil   = (new DaftarUlang())->ambilBib($id, $this->namaAdmin(), $this->request->getPost('nama_pengambil'), $this->request->getPost('catatan'));
+
+        return match ($hasil) {
+            'dicatat'     => redirect()->to($kembali)->with('pesan_sukses', 'Ofisial hadir dan BIB diambil sudah dicatat. Lanjutkan verifikasi atlet di bawah.'),
+            'sudah'       => redirect()->to($kembali)->with('pesan_galat', 'BIB sekolah ini sudah tercatat diambil sebelumnya. Batalkan dulu bila perlu dicatat ulang.'),
+            'belum_lunas' => redirect()->to($kembali)->with('pesan_galat', sprintf(self::PESAN_BELUM_LUNAS, $pendaftaran['id_pendaftaran'])),
+            default       => $this->tidakAda(),
+        };
+    }
+
+    public function batalBib(int $id): RedirectResponse
+    {
+        $pendaftaran = $this->pendaftaran($id);
+
+        if ($pendaftaran === null) {
+            return $this->tidakAda();
+        }
+
+        $berhasil = (new DaftarUlang())->batalBib($id);
+
+        return redirect()->to($this->kembali($pendaftaran['id_pendaftaran'], 'kartu-bib'))->with(
+            $berhasil ? 'pesan_sukses' : 'pesan_galat',
+            $berhasil ? 'Catatan BIB diambil dibatalkan.' : 'BIB sekolah ini belum tercatat diambil.',
+        );
+    }
+
+    public function ikut(int $id): RedirectResponse
+    {
+        $pendaftaran = $this->pendaftaran($id);
+
+        if ($pendaftaran === null) {
+            return $this->tidakAda();
+        }
+
+        $semua   = $this->request->getPost('semua') === '1';
+        $pilih   = array_values(array_filter(array_map('intval', (array) ($this->request->getPost('atlet') ?? [])), static fn (int $i): bool => $i > 0));
+        $kembali = $this->kembali($pendaftaran['id_pendaftaran'], ! $semua && count($pilih) === 1 ? 'atlet-' . $pilih[0] : 'daftar-atlet');
+        $nilai   = (string) $this->request->getPost('nilai');
 
         if ($pendaftaran['status'] !== 'lunas') {
-            return redirect()->to($kembali)->with('pesan_galat', 'Pendaftaran ' . $pendaftaran['id_pendaftaran'] . ' belum Lunas. Atletnya belum bisa ditandai hadir. Periksa pembayarannya dulu di menu Pendaftaran.');
+            return redirect()->to($kembali)->with('pesan_galat', sprintf(self::PESAN_BELUM_LUNAS, $pendaftaran['id_pendaftaran']));
         }
 
-        $semua = $this->request->getPost('semua') === '1';
-        $pilih = array_values(array_filter(array_map('intval', (array) ($this->request->getPost('atlet') ?? [])), static fn (int $i): bool => $i > 0));
+        if (! in_array($nilai, [AtletIkut::IKUT, AtletIkut::TIDAK_IKUT], true) || ($semua && $nilai !== AtletIkut::IKUT)) {
+            return redirect()->to($kembali)->with('pesan_galat', 'Pilih Ikut atau Tidak ikut.');
+        }
 
         if (! $semua && $pilih === []) {
             return redirect()->to($kembali)->with('pesan_galat', 'Belum ada atlet yang dipilih.');
         }
 
-        $jumlah = (new DaftarUlang())->tandaiHadir($id, $semua ? null : $pilih, $this->namaAdmin());
+        $label  = AtletIkut::LABEL[$nilai];
+        $jumlah = (new DaftarUlang())->tandaiIkut($id, $semua ? null : $pilih, $nilai === AtletIkut::IKUT, $this->namaAdmin());
 
         return redirect()->to($kembali)->with('pesan_sukses', $jumlah === 0
-            ? 'Atlet yang dipilih sudah tercatat hadir sebelumnya.'
-            : $jumlah . ' atlet ditandai hadir.');
+            ? 'Atlet yang dipilih sudah bertanda ' . $label . ' sebelumnya.'
+            : $jumlah . ' atlet ditandai ' . $label . '.');
     }
 
-    public function batalHadir(int $id): RedirectResponse
+    public function batalIkut(int $id): RedirectResponse
     {
         $pendaftaran = $this->pendaftaran($id);
 
         if ($pendaftaran === null) {
-            return redirect()->to(self::ALAMAT)->with('pesan_galat', 'Pendaftaran tidak ditemukan. Mungkin pendaftaran itu sudah dihapus atau digabung. Pindai lagi kode QR-nya.');
+            return $this->tidakAda();
         }
 
-        $berhasil = (new DaftarUlang())->batalHadir($id, (int) $this->request->getPost('atlet'));
+        $atlet    = (int) $this->request->getPost('atlet');
+        $berhasil = (new DaftarUlang())->batalIkut($id, $atlet);
 
-        return redirect()->to($this->kembali($pendaftaran['id_pendaftaran']))->with(
+        return redirect()->to($this->kembali($pendaftaran['id_pendaftaran'], 'atlet-' . $atlet))->with(
             $berhasil ? 'pesan_sukses' : 'pesan_galat',
-            $berhasil ? 'Tanda hadir dibatalkan.' : 'Atlet itu belum tercatat hadir.',
+            $berhasil ? 'Verifikasi atlet dibatalkan. Atlet kembali belum diverifikasi.' : 'Atlet itu belum diverifikasi.',
         );
     }
+
+    // ---------- Rekap kehadiran ----------
+
+    public function rekap(string $jenis = 'sekolah'): string
+    {
+        $rekap = new RekapDaftarUlang();
+
+        return view('admin/hari_lomba/daftar_ulang_rekap', [
+            'jenis'        => $jenis,
+            'angka'        => $rekap->angka(),
+            'kabupaten'    => $rekap->kabupaten(),
+            'kelompokUmur' => model(KelompokUmurModel::class)->select('id, nama')->orderBy('urutan')->orderBy('id')->findAll(),
+        ]);
+    }
+
+    public function data(string $jenis): ResponseInterface
+    {
+        [$tabel, $pembuat] = self::tabel($jenis);
+        $jawaban           = $tabel->jawab($pembuat, $this->request->getGet());
+
+        // ID pendaftaran menaut ke halaman pindai pendaftaran itu.
+        $jawaban['data'] = array_map(static fn (array $b): array => ['id_pendaftaran' => [
+            'alamat' => site_url(self::ALAMAT) . '?id=' . rawurlencode((string) $b['id_pendaftaran']),
+            'teks'   => $b['id_pendaftaran'],
+        ]] + $b, $jawaban['data']);
+
+        return $this->response->setJSON($jawaban);
+    }
+
+    public function excel(string $jenis): ResponseInterface
+    {
+        [$tabel, $pembuat] = self::tabel($jenis);
+        $kolom             = $jenis === 'atlet' ? RekapDaftarUlang::KOLOM_ATLET : RekapDaftarUlang::KOLOM_SEKOLAH;
+
+        if ($jenis === 'sekolah') {
+            foreach (['jumlah_atlet', 'jumlah_ikut', 'jumlah_tidak', 'jumlah_belum'] as $angka) {
+                $kolom[$angka] = ['judul' => $kolom[$angka], 'jenis' => 'angka'];
+            }
+        }
+
+        $excel = new EksporExcel($jenis === 'atlet' ? 'Daftar ulang atlet' : 'Daftar ulang sekolah', $kolom);
+        $excel->tambahBaris(RekapDaftarUlang::barisEkspor($tabel->semuaBaris($pembuat, $this->request->getGet())));
+
+        return $excel->unduh(DaftarUlangPdf::namaBerkas($jenis, 'xlsx'));
+    }
+
+    public function pdf(string $jenis): ResponseInterface
+    {
+        [$tabel, $pembuat] = self::tabel($jenis === 'atlet' ? 'atlet' : 'sekolah');
+        $baris             = RekapDaftarUlang::barisEkspor($tabel->semuaBaris($pembuat, $this->request->getGet()));
+        $pdf               = new DaftarUlangPdf($jenis, $baris, $this->keteranganSaringan());
+
+        return $this->response
+            ->setContentType('application/pdf')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . DaftarUlangPdf::namaBerkas($jenis, 'pdf') . '"')
+            ->setHeader('Cache-Control', 'no-store')
+            ->setBody($pdf->pdf());
+    }
+
+    /**
+     * @return array{0: \App\Libraries\Panel\TabelSisiServer, 1: \Closure}
+     */
+    private static function tabel(string $jenis): array
+    {
+        return $jenis === 'atlet'
+            ? [RekapDaftarUlang::tabelAtlet(), RekapDaftarUlang::pembuatAtlet()]
+            : [RekapDaftarUlang::tabelSekolah(), RekapDaftarUlang::pembuatSekolah()];
+    }
+
+    /**
+     * Saringan yang dipakai, untuk keterangan PDF.
+     */
+    private function keteranganSaringan(): string
+    {
+        $bagian = [];
+        $get    = $this->request->getGet();
+
+        if (isset(RekapDaftarUlang::STATUS_SEKOLAH[$get['status'] ?? ''])) {
+            $bagian[] = RekapDaftarUlang::STATUS_SEKOLAH[$get['status']];
+        }
+
+        if (isset(AtletIkut::LABEL[$get['ikut'] ?? ''])) {
+            $bagian[] = AtletIkut::LABEL[$get['ikut']];
+        }
+
+        if (is_string($get['kelompok_umur'] ?? null) && ctype_digit($get['kelompok_umur'])) {
+            $ku = model(KelompokUmurModel::class)->select('nama')->find((int) $get['kelompok_umur']);
+
+            if (is_array($ku)) {
+                $bagian[] = (string) $ku['nama'];
+            }
+        }
+
+        foreach (['kabupaten' => '', 'cari' => 'cari: '] as $kunci => $awal) {
+            if (is_string($get[$kunci] ?? null) && trim($get[$kunci]) !== '') {
+                $bagian[] = $awal . mb_substr(trim($get[$kunci]), 0, 60);
+            }
+        }
+
+        return implode(', ', $bagian);
+    }
+
+    // ---------- Pembantu ----------
 
     /**
      * @return array{id_pendaftaran: string, status: string}|null
@@ -103,9 +268,14 @@ class DaftarUlangController extends BaseController
         return is_array($baris) ? ['id_pendaftaran' => (string) $baris['id_pendaftaran'], 'status' => (string) $baris['status']] : null;
     }
 
-    private function kembali(string $idPendaftaran): string
+    private function tidakAda(): RedirectResponse
     {
-        return site_url(self::ALAMAT) . '?id=' . rawurlencode($idPendaftaran) . '#daftar-atlet';
+        return redirect()->to(self::ALAMAT)->with('pesan_galat', 'Pendaftaran tidak ditemukan. Mungkin pendaftaran itu sudah dihapus atau digabung. Pindai lagi kode QR-nya.');
+    }
+
+    private function kembali(string $idPendaftaran, string $jangkar): string
+    {
+        return site_url(self::ALAMAT) . '?id=' . rawurlencode($idPendaftaran) . '#' . $jangkar;
     }
 
     private function namaAdmin(): string

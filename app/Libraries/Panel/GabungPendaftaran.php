@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Panel;
 
+use App\Libraries\HariLomba\DaftarUlang;
 use App\Libraries\Pendaftaran\FotoPenanggungJawab;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
@@ -178,6 +179,9 @@ final class GabungPendaftaran
             [$ke, $dari],
         ));
         $this->pastikan($this->db->table('hasil')->where('pendaftaran_id', $dari)->update(['pendaftaran_id' => $ke]));
+
+        // Catatan daftar ulang (F12-01) ikut pindah; catatan tujuan didahulukan.
+        DaftarUlang::pindahkan($this->db, $dari, $ke);
 
         // Riwayat tindakan admin (F8-01) ikut pindah; tujuan mencatat asal gabungannya.
         $riwayat = new RiwayatAdmin($this->db);

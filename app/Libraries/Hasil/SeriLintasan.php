@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Hasil;
 
+use App\Libraries\HariLomba\AtletIkut;
 use CodeIgniter\Database\BaseConnection;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -470,7 +471,8 @@ final class SeriLintasan
         $mode   = 'acak';
 
         if ($babak['sebelum'] === null) {
-            $calon = $this->hasil->calon($nomor);
+            // Atlet Tidak ikut saat daftar ulang keluar dari pembagian (F12-01, K195).
+            $calon = array_diff_key($this->hasil->calon($nomor), AtletIkut::kunciTidakIkut($this->db, $nomor));
 
             if (! empty($opsi['hanya_hadir'])) {
                 $calon = array_intersect_key($calon, $this->kunciHadir($nomor));

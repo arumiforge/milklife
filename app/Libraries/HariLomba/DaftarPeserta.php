@@ -10,7 +10,8 @@ use CodeIgniter\Database\BaseConnection;
 /**
  * Daftar peserta per nomor lomba untuk pemanggilan atlet dan juri (F8-03, K124).
  *
- * Hanya atlet dari pendaftaran Lunas. Nomor individu: satu baris per atlet,
+ * Hanya atlet dari pendaftaran Lunas; atlet yang ditandai Tidak ikut saat
+ * daftar ulang tidak dicantumkan (`AtletIkut`, F12-01). Nomor individu: satu baris per atlet,
  * urut nomor atlet (BIB). Nomor beregu: satu kelompok per regu (sekolah per
  * NPSN, atau per pendaftaran bila tanpa NPSN, ditambah nama regu), anggota
  * inti dulu lalu cadangan; regu diurutkan menurut nomor atlet terkecilnya.
@@ -55,11 +56,11 @@ final class DaftarPeserta
      */
     public function kelompokUmur(): array
     {
-        $jumlah = array_column($this->db->table('atlet_nomor an')
+        $jumlah = array_column(AtletIkut::saring($this->db->table('atlet_nomor an')
             ->select('an.nomor_lomba_id, COUNT(*) AS jumlah')
             ->join('atlet a', 'a.id = an.atlet_id')
             ->join('pendaftaran p', 'p.id = a.pendaftaran_id')
-            ->where('p.status', 'lunas')
+            ->where('p.status', 'lunas'))
             ->groupBy('an.nomor_lomba_id')
             ->get()->getResultArray(), 'jumlah', 'nomor_lomba_id');
 
@@ -102,12 +103,12 @@ final class DaftarPeserta
             return null;
         }
 
-        $baris = $this->db->table('atlet_nomor an')
+        $baris = AtletIkut::saring($this->db->table('atlet_nomor an')
             ->select('a.nomor_dada, a.nama, a.hadir_pada, an.regu, an.peran, p.id AS pendaftaran_id, p.npsn, p.nama_sekolah')
             ->join('atlet a', 'a.id = an.atlet_id')
             ->join('pendaftaran p', 'p.id = a.pendaftaran_id')
             ->where('an.nomor_lomba_id', $nomorLombaId)
-            ->where('p.status', 'lunas')
+            ->where('p.status', 'lunas'))
             ->orderBy('a.nomor_dada IS NULL', '', false)->orderBy('a.nomor_dada')->orderBy('a.nama')
             ->get()->getResultArray();
 

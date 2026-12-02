@@ -1,0 +1,190 @@
+<?php
+/**
+ * Rekap kehadiran daftar ulang (F12-01, K195), tata letak `admin_tw`. Data
+ * dari `DaftarUlangController::rekap()`.
+ *
+ * Kartu angka (`#angka-daftar-ulang [data-angka]`), lalu pilihan Per sekolah
+ * / Per atlet (`data-jenis-rekap`) dengan tabel sisi server
+ * (`admin/daftar-ulang/rekap/<jenis>/data`, `tabel-admin.js`), saringan,
+ * Excel, PDF, dan untuk per sekolah daftar hadir PDF dengan kolom tanda
+ * tangan. Tautan PDF mengikuti saringan tautan Excel
+ * (`aset/js/daftar-ulang-rekap.js`).
+ *
+ * ikon-sprite: school ticket-check circle-dashed users user-check user-x circle-help printer
+ *
+ * @var CodeIgniter\View\View                          $this
+ * @var string                                         $jenis        sekolah | atlet
+ * @var array<string, int>                             $angka        `RekapDaftarUlang::angka()`
+ * @var list<string>                                   $kabupaten
+ * @var list<array{id: int|string, nama: string}>      $kelompokUmur
+ */
+
+use App\Libraries\HariLomba\AtletIkut;
+use App\Libraries\HariLomba\RekapDaftarUlang;
+use App\Libraries\PesertaPublik;
+
+$atlet   = $jenis === 'atlet';
+$dasar   = 'admin/daftar-ulang/rekap/' . $jenis;
+$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
+$pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
+$angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
+?>
+<?= $this->extend('tata_letak/admin_tw') ?>
+
+<?= $this->section('judul') ?><?= $atlet ? 'Rekap kehadiran per atlet' : 'Rekap kehadiran' ?><?= $this->endSection() ?>
+
+<?= $this->section('tabel') ?>ya<?= $this->endSection() ?>
+
+<?= $this->section('isi') ?>
+<div class="space-y-4 p-4 sm:px-6 sm:py-4">
+    <?= view('admin/hari_lomba/_tab_daftar_ulang', ['aktif' => 'admin/daftar-ulang/rekap'], ['saveData' => false]) ?>
+
+    <section aria-labelledby="judul-angka" id="angka-daftar-ulang">
+        <h2 id="judul-angka" class="sr-only">Angka daftar ulang</h2>
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            <?php foreach ([
+                'sekolah'     => ['Sekolah Lunas', 'school', 'text-gray-400'],
+                'sudah'       => ['Sudah daftar ulang', 'ticket-check', 'text-green-600'],
+                'belum'       => ['Belum daftar ulang', 'circle-dashed', 'text-oranye-600'],
+                'ikut'        => ['Atlet ikut', 'user-check', 'text-green-600'],
+                'tidak'       => ['Atlet tidak ikut', 'user-x', 'text-red-600'],
+                'belum_atlet' => ['Atlet belum diverifikasi', 'circle-help', 'text-yellow-600'],
+            ] as $kunci => [$teks, $ikon, $warna]) : ?>
+                <div class="rounded-2xl border border-gray-200 bg-white p-3 sm:px-4" data-angka="<?= $kunci ?>">
+                    <?= ikon($ikon, $warna) ?>
+                    <p class="mt-1 text-2xl font-extrabold text-gray-900" data-nilai><?= $angkaId($angka[$kunci]) ?></p>
+                    <p class="text-sm font-medium text-gray-600"><?= esc($teks) ?></p>
+                </div>
+            <?php endforeach ?>
+        </div>
+        <p class="mt-2 text-sm text-gray-600">
+            Dari <?= $angkaId($angka['atlet']) ?> atlet di pendaftaran Lunas. Atlet Tidak ikut keluar dari pembagian heat dan daftar peserta; datanya tetap tersimpan.
+        </p>
+    </section>
+
+    <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-label="<?= $atlet ? 'Rekap per atlet' : 'Rekap per sekolah' ?>">
+        <nav aria-label="Jenis rekap kehadiran" data-jenis-rekap>
+            <ul class="inline-flex rounded-lg border border-gray-200 p-0.5">
+                <?php foreach (['sekolah' => ['Per sekolah', 'admin/daftar-ulang/rekap'], 'atlet' => ['Per atlet', 'admin/daftar-ulang/rekap/atlet']] as $kunci => [$teks, $alamat]) : ?>
+                    <li>
+                        <a class="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold <?= $kunci === $jenis ? 'bg-primary-700 text-white' : 'text-gray-700 hover:bg-gray-100' ?>" href="<?= site_url($alamat) ?>"<?= $kunci === $jenis ? ' aria-current="true"' : '' ?>><?= esc($teks) ?></a>
+                    </li>
+                <?php endforeach ?>
+            </ul>
+        </nav>
+
+        <form id="saringan-daftar-ulang" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4" role="search" aria-label="Saring rekap kehadiran" data-saringan-tabel>
+            <div class="min-w-0">
+                <label class="<?= $label ?>" for="saring-status">Daftar ulang</label>
+                <select class="<?= $pilihan ?>" id="saring-status" name="status">
+                    <option value="">Semua</option>
+                    <?php foreach (RekapDaftarUlang::STATUS_SEKOLAH as $kode => $teks) : ?>
+                        <option value="<?= esc($kode, 'attr') ?>"><?= esc($teks) ?></option>
+                    <?php endforeach ?>
+                </select>
+            </div>
+            <?php if ($atlet) : ?>
+                <div class="min-w-0">
+                    <label class="<?= $label ?>" for="saring-ikut">Verifikasi atlet</label>
+                    <select class="<?= $pilihan ?>" id="saring-ikut" name="ikut">
+                        <option value="">Semua</option>
+                        <?php foreach (AtletIkut::LABEL as $kode => $teks) : ?>
+                            <option value="<?= esc($kode, 'attr') ?>"><?= esc($teks) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                </div>
+            <?php endif ?>
+            <div class="min-w-0">
+                <label class="<?= $label ?>" for="saring-kelompok-umur">Kelompok umur</label>
+                <select class="<?= $pilihan ?>" id="saring-kelompok-umur" name="kelompok_umur">
+                    <option value="">Semua</option>
+                    <?php foreach ($kelompokUmur as $ku) : ?>
+                        <option value="<?= (int) $ku['id'] ?>"><?= esc($ku['nama']) ?></option>
+                    <?php endforeach ?>
+                </select>
+            </div>
+            <?php if ($atlet) : ?>
+                <div class="min-w-0">
+                    <label class="<?= $label ?>" for="saring-jenis-kelamin">Putra/putri</label>
+                    <select class="<?= $pilihan ?>" id="saring-jenis-kelamin" name="jenis_kelamin">
+                        <option value="">Semua</option>
+                        <?php foreach (PesertaPublik::JENIS_KELAMIN as $kode => $teks) : ?>
+                            <option value="<?= esc($kode, 'attr') ?>"><?= esc($teks) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                </div>
+            <?php endif ?>
+            <div class="min-w-0">
+                <label class="<?= $label ?>" for="saring-kabupaten">Kabupaten</label>
+                <select class="<?= $pilihan ?>" id="saring-kabupaten" name="kabupaten">
+                    <option value="">Semua</option>
+                    <?php foreach ($kabupaten as $kab) : ?>
+                        <option value="<?= esc($kab, 'attr') ?>"><?= esc($kab) ?></option>
+                    <?php endforeach ?>
+                </select>
+            </div>
+            <div class="col-span-full flex flex-wrap items-center gap-2" data-tombol-aksi>
+                <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
+                <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url($dasar . '/excel'), 'atribut' => ['id' => 'excel-daftar-ulang']]) ?>
+                <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url($dasar . '/pdf'), 'atribut' => ['id' => 'pdf-daftar-ulang', 'data-ikut-saringan' => '#excel-daftar-ulang']]) ?>
+                <?php if (! $atlet) : ?>
+                    <?= komponen('tombol', ['label' => 'Daftar hadir PDF', 'href' => site_url('admin/daftar-ulang/daftar-hadir/pdf'), 'varian' => 'kedua', 'ikon' => 'printer', 'atribut' => ['id' => 'pdf-daftar-hadir', 'data-ikut-saringan' => '#excel-daftar-ulang']]) ?>
+                <?php endif ?>
+            </div>
+        </form>
+
+        <?php if ($atlet) : ?>
+            <table id="tabel-daftar-ulang" class="w-full" data-tabel-admin
+                data-alamat="<?= site_url($dasar . '/data') ?>"
+                data-saringan="#saringan-daftar-ulang" data-excel="#excel-daftar-ulang"
+                data-kosong="Belum ada atlet dari pendaftaran Lunas."
+                data-kosong-saring="Tidak ada atlet yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
+                <caption class="sr-only">Rekap kehadiran per atlet</caption>
+                <thead>
+                    <tr>
+                        <th data-bentuk="nomor" class="text-end">No</th>
+                        <th data-kolom="nomor_dada">BIB</th>
+                        <th data-kolom="nama">Nama</th>
+                        <th data-kolom="kelompok_umur">KU</th>
+                        <th data-kolom="jenis_kelamin">Putra/putri</th>
+                        <th data-kolom="nomor_lomba" data-urut="tidak">Nomor lomba</th>
+                        <th data-kolom="nama_sekolah">Sekolah</th>
+                        <th data-kolom="id_pendaftaran" data-bentuk="tautan">ID pendaftaran</th>
+                        <th data-kolom="keadaan" data-bentuk="keadaanIkut">Verifikasi</th>
+                        <th data-kolom="ikut_pada">Diverifikasi</th>
+                        <th data-kolom="status" data-bentuk="statusDaftarUlang">BIB sekolah</th>
+                    </tr>
+                </thead>
+            </table>
+        <?php else : ?>
+            <table id="tabel-daftar-ulang" class="w-full" data-tabel-admin
+                data-alamat="<?= site_url($dasar . '/data') ?>"
+                data-saringan="#saringan-daftar-ulang" data-excel="#excel-daftar-ulang"
+                data-kosong="Belum ada sekolah dengan pendaftaran Lunas."
+                data-kosong-saring="Tidak ada sekolah yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
+                <caption class="sr-only">Rekap kehadiran per sekolah</caption>
+                <thead>
+                    <tr>
+                        <th data-bentuk="nomor" class="text-end">No</th>
+                        <th data-kolom="nama_sekolah">Sekolah</th>
+                        <th data-kolom="npsn">NPSN</th>
+                        <th data-kolom="id_pendaftaran" data-bentuk="tautan">ID pendaftaran</th>
+                        <th data-kolom="kabupaten">Kabupaten</th>
+                        <th data-kolom="jumlah_atlet" class="text-end">Atlet</th>
+                        <th data-kolom="jumlah_ikut" class="text-end">Ikut</th>
+                        <th data-kolom="jumlah_tidak" class="text-end">Tidak ikut</th>
+                        <th data-kolom="jumlah_belum" class="text-end">Belum</th>
+                        <th data-kolom="status" data-bentuk="statusDaftarUlang">Daftar ulang</th>
+                        <th data-kolom="bib_diambil_pada">BIB diambil</th>
+                        <th data-kolom="nama_pengambil">Pengambil</th>
+                    </tr>
+                </thead>
+            </table>
+        <?php endif ?>
+    </section>
+</div>
+<?= $this->endSection() ?>
+
+<?= $this->section('skrip') ?>
+<script src="<?= aset('js/daftar-ulang-rekap.js') ?>"></script>
+<?= $this->endSection() ?>
