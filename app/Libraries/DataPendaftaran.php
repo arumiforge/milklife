@@ -3,6 +3,7 @@
 namespace App\Libraries;
 
 use App\Libraries\Pendaftaran\Regu;
+use App\Libraries\Pendaftaran\UrutanAtlet;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Database\BaseConnection;
 
@@ -41,18 +42,18 @@ use CodeIgniter\Database\BaseConnection;
  *         'total'             => 500000,
  *         'gabungan_dari'     => ['MAC2A0000926'],  // ID lama yang sudah digabung ke sini (K109)
  *         'penanggung_jawab'  => [['nama' => 'Ibu Contoh', 'nomor_wa' => '0812-3456-7890']], // NomorWa::tampilan()
- *         'atlet'             => [[
+ *         'atlet'             => [[                 // urutan atlet K207 (UrutanAtlet): kelompok umur, putra lalu putri, nomor atlet setelah Lunas, nama
  *             'nama' => 'BUDI KARANGAN', 'nisn' => '9900000001', 'tanggal_lahir' => '2016-05-01',
  *             'jenis_kelamin' => 'L', 'jenis_kelamin_label' => 'Laki-laki',
  *             'kelompok_umur' => 'KU 10', 'nomor_dada' => null,  // '1001' setelah Lunas
  *             'nomor_lomba' => ['Lari 60 m putra', 'Estafet 4 × 50 m mix'], // NomorLombaModel::namaLengkap()
  *         ]],
- *         'individu'          => [[                 // satu baris per atlet per nomor individu
+ *         'individu'          => [[                 // satu baris per atlet per nomor individu, urutan atlet seperti `atlet`
  *             'nama' => 'BUDI KARANGAN', 'nisn' => '9900000001', 'tanggal_lahir' => '2016-05-01',
  *             'kelompok_umur' => 'KU 10', 'nomor_dada' => null,
  *             'nomor_lomba' => 'Lari 60 m putra', 'biaya' => 150000,
  *         ]],
- *         'beregu'            => [[                 // satu baris per regu, inti dulu lalu cadangan
+ *         'beregu'            => [[                 // satu baris per regu; anggota inti dulu lalu cadangan, di dalamnya urutan atlet
  *             'nomor_lomba'  => 'Estafet 4 × 50 m mix Regu A', // Regu::nama(); tanpa "Regu A" bila tunggal
  *             'nama_nomor'   => 'Estafet 4 × 50 m mix',
  *             'regu'         => 'A',
@@ -177,7 +178,7 @@ final class DataPendaftaran
             ->get()->getResultArray();
 
         $atlet = $this->db->table('atlet a')
-            ->select('a.id, a.pendaftaran_id, a.nama, a.nisn, a.tanggal_lahir, a.jenis_kelamin, a.nomor_dada, ku.nama AS kelompok_umur')
+            ->select('a.id, a.pendaftaran_id, a.nama, a.nisn, a.tanggal_lahir, a.jenis_kelamin, a.nomor_dada, a.kelompok_umur_id, ku.nama AS kelompok_umur, ku.urutan AS ku_urutan')
             ->join('kelompok_umur ku', 'ku.id = a.kelompok_umur_id')
             ->whereIn('a.pendaftaran_id', $ids)
             ->orderBy('a.id')
@@ -281,9 +282,20 @@ final class DataPendaftaran
         }
 
         $atletPerId = [];
+        $kunciAtlet = [];
 
         foreach ($atlet as $baris) {
             $atletPerId[(int) $baris['id']] = $baris;
+
+            // Urutan atlet (K207). Nomor atlet baru ikut menentukan urutan
+            // setelah Lunas, sama seperti kapan nomornya tampil (K87, K88).
+            $kunciAtlet[(int) $baris['id']] = UrutanAtlet::kunci(
+                [(int) $baris['ku_urutan'], (int) $baris['kelompok_umur_id']],
+                (string) $baris['jenis_kelamin'],
+                ($hasil[(int) $baris['pendaftaran_id']]['status'] ?? '') === 'lunas' ? $baris['nomor_dada'] : null,
+                (string) $baris['nama'],
+                (int) $baris['id'],
+            );
         }
 
         $nomorPerAtlet = [];
@@ -315,6 +327,7 @@ final class DataPendaftaran
                     'nisn'       => (string) $a['nisn'],
                     'nomor_dada' => $a['nomor_dada'],
                     'peran'      => $peran,
+                    '_kunci'     => $kunciAtlet[(int) $baris['atlet_id']],
                 ];
 
                 continue;
@@ -330,6 +343,7 @@ final class DataPendaftaran
                 'nomor_dada'    => $a['nomor_dada'],
                 'nomor_lomba'   => NomorLombaModel::namaLengkap($baris),
                 'biaya'         => $baris['biaya'] === null ? null : (int) $baris['biaya'],
+                '_kunci'        => $kunciAtlet[(int) $baris['atlet_id']],
             ];
         }
 
@@ -343,7 +357,13 @@ final class DataPendaftaran
                 'kelompok_umur'       => (string) $a['kelompok_umur'],
                 'nomor_dada'          => $a['nomor_dada'],
                 'nomor_lomba'         => $nomorPerAtlet[$id] ?? [],
+                '_kunci'              => $kunciAtlet[$id],
             ];
+        }
+
+        foreach ($hasil as $p => $h) {
+            $hasil[$p]['atlet']    = self::urutkanAtlet($h['atlet']);
+            $hasil[$p]['individu'] = self::urutkanAtlet($h['individu']);
         }
 
         foreach ($regu as $p => $daftar) {
@@ -351,8 +371,8 @@ final class DataPendaftaran
 
             $hasil[$p]['beregu'] = array_map(static function (array $r): array {
                 unset($r['urutan']);
-                // Inti dulu, lalu cadangan (urutan daftar tetap di dalamnya).
-                usort($r['anggota'], static fn (array $x, array $y): int => ($x['peran'] === Regu::INTI ? 0 : 1) <=> ($y['peran'] === Regu::INTI ? 0 : 1));
+                // Inti dulu, lalu cadangan; di dalamnya urutan atlet (K105, K207).
+                $r['anggota'] = self::urutkanAtlet($r['anggota'], regu: true);
 
                 return $r;
             }, $daftar);
@@ -369,6 +389,27 @@ final class DataPendaftaran
         }
 
         return array_values($hasil);
+    }
+
+    /**
+     * Urutkan baris atlet menurut `_kunci` (`UrutanAtlet`, K207), lalu buang
+     * kunci itu. Baris satu atlet di beberapa nomor tetap berdampingan dalam
+     * urutan nomornya.
+     *
+     * @param list<array<string, mixed>> $baris
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function urutkanAtlet(array $baris, bool $regu = false): array
+    {
+        $kunci = static fn (array $b): array => $b['_kunci'];
+        $urut  = $regu ? UrutanAtlet::urutkanRegu($baris, $kunci) : UrutanAtlet::urutkan($baris, $kunci);
+
+        return array_map(static function (array $b): array {
+            unset($b['_kunci']);
+
+            return $b;
+        }, $urut);
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Libraries\Pendaftaran\FotoPenanggungJawab;
 use App\Libraries\Pendaftaran\Kabupaten;
 use App\Libraries\Pendaftaran\DataIndukPendaftaran;
 use App\Libraries\Pendaftaran\Regu;
+use App\Libraries\Pendaftaran\UrutanAtlet;
 use App\Models\NomorLombaModel;
 use App\Models\PendaftaranModel;
 use Closure;
@@ -200,7 +201,7 @@ final class DataPanelPendaftaran
      *             'id' => 7, 'nama' => 'Ibu …', 'nomor_wa' => '6281200000001', 'nomor_wa_tampil' => '0812-0000-0001',
      *             'ada_foto' => true,   // berkasnya benar-benar ada
      *         ]],
-     *         'atlet' => [[
+     *         'atlet' => [[   // urutan atlet K207 (UrutanAtlet): kelompok umur, putra lalu putri, nomor atlet, nama
      *             'id' => 11, 'nama' => '…', 'nisn' => '…', 'tanggal_lahir' => '2017-04-12',
      *             'jenis_kelamin' => 'L', 'jenis_kelamin_label' => 'Putra',
      *             'kelompok_umur' => 'KU 10', 'nomor_dada' => null,
@@ -209,7 +210,7 @@ final class DataPanelPendaftaran
      *         'beregu' => [[   // satu per regu (K105)
      *             'nomor_lomba_id' => 12, 'regu' => 'A', 'kunci' => '12:A',
      *             'nomor_lomba' => "Kanga's Escape putra Regu A", 'biaya_tim' => 100000,   // 0 atau null: tanpa biaya regu (susulan)
-     *             'anggota' => [['nama' => '…', 'nisn' => '…', 'nomor_dada' => null, 'peran' => 'inti']],   // inti dulu
+     *             'anggota' => [['nama' => '…', 'nisn' => '…', 'nomor_dada' => null, 'peran' => 'inti']],   // inti dulu, lalu urutan atlet
      *             'jumlah_inti' => 4, 'inti_regu' => 3, 'anggota_regu' => 5,   // seluruh regu sekolah (semua pendaftaran ber-NPSN sama)
      *             'kurang_inti' => true,   // inti seluruh regu kurang dari jumlah inti nomor
      *         ]],
@@ -233,7 +234,7 @@ final class DataPanelPendaftaran
             ->get()->getResultArray();
 
         $atlet = $this->db->table('atlet a')
-            ->select('a.id, a.nama, a.nisn, a.tanggal_lahir, a.jenis_kelamin, a.nomor_dada, ku.nama AS kelompok_umur')
+            ->select('a.id, a.nama, a.nisn, a.tanggal_lahir, a.jenis_kelamin, a.nomor_dada, a.kelompok_umur_id, ku.nama AS kelompok_umur, ku.urutan AS ku_urutan')
             ->join('kelompok_umur ku', 'ku.id = a.kelompok_umur_id')
             ->where('a.pendaftaran_id', $id)
             ->orderBy('a.id')
@@ -312,6 +313,16 @@ final class DataPanelPendaftaran
         $nomorPerAtlet = [];
         $atletPerId    = array_column($atlet, null, 'id');
 
+        // Urutan atlet dan anggota regu (K207). Admin selalu melihat nomor
+        // atlet, jadi nomornya ikut menentukan urutan walau belum Lunas.
+        $kunciUrut = static fn (array $a): array => UrutanAtlet::kunci(
+            [(int) $a['ku_urutan'], (int) $a['kelompok_umur_id']],
+            (string) $a['jenis_kelamin'],
+            $a['nomor_dada'],
+            (string) $a['nama'],
+            (int) $a['id'],
+        );
+
         foreach ($nomor as $baris) {
             $atletId = (int) $baris['atlet_id'];
 
@@ -349,6 +360,7 @@ final class DataPanelPendaftaran
                 'nisn'       => (string) $a['nisn'],
                 'nomor_dada' => $a['nomor_dada'],
                 'peran'      => $baris['peran'] === Regu::INTI ? Regu::INTI : Regu::CADANGAN,
+                '_kunci'     => $kunciUrut($a),
             ];
         }
 
@@ -360,13 +372,18 @@ final class DataPanelPendaftaran
                 ? ($sekolah[$r['nomor_lomba_id']][$r['regu']] ?? [])
                 : $r['anggota'];
 
-            usort($regu[$kunci]['anggota'], static fn (array $x, array $y): int => ($x['peran'] === Regu::INTI ? 0 : 1) <=> ($y['peran'] === Regu::INTI ? 0 : 1));
+            // Inti dulu, lalu cadangan; di dalamnya urutan atlet (K105, K207).
+            $regu[$kunci]['anggota'] = array_map(static function (array $x): array {
+                unset($x['_kunci']);
+
+                return $x;
+            }, UrutanAtlet::urutkanRegu($r['anggota'], static fn (array $x): array => $x['_kunci']));
             $regu[$kunci]['anggota_regu'] = count($anggota);
             $regu[$kunci]['inti_regu']    = count(array_filter($anggota, static fn (array $x): bool => $x['peran'] === Regu::INTI));
             $regu[$kunci]['kurang_inti']  = $regu[$kunci]['inti_regu'] < $r['jumlah_inti'];
         }
 
-        foreach ($atlet as $a) {
+        foreach (UrutanAtlet::urutkan($atlet, $kunciUrut) as $a) {
             if ($a['nomor_dada'] === null || $a['nomor_dada'] === '') {
                 $hasil['tanpa_nomor_dada']++;
             }
