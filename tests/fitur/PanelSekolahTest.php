@@ -93,7 +93,8 @@ final class PanelSekolahTest extends UjiBasisData
             $nama[] = $select->getAttribute('name');
         }
 
-        $this->assertSame(['kabupaten', 'jenjang', 'nama', 'disunting'], $nama);
+        // F12-08: saringan sudah/belum mendaftar.
+        $this->assertSame(['kabupaten', 'jenjang', 'nama', 'disunting', 'daftar'], $nama);
         $this->assertStringContainsString('2 sekolah', $xpath->query('//*[@data-peringatan-kembar]')->item(0)->textContent);
     }
 
@@ -219,6 +220,29 @@ final class PanelSekolahTest extends UjiBasisData
     public function testTokenCsrfWajib(): void
     {
         $this->assertTokenCsrfWajib('admin/sekolah/' . $this->id['99100001'], $this->isianSah());
+    }
+
+    public function testSaringanSudahMendaftarDanJumlahPendaftaran(): void
+    {
+        // F12-08: satu pendaftaran karangan dari MIS KARANGAN Blora.
+        $this->db->table('pendaftaran')->insert([
+            'id_pendaftaran' => 'MAC2A9990001', 'jenjang' => 'A', 'npsn' => '99100001', 'nama_sekolah' => 'MIS KARANGAN', 'kabupaten' => 'Blora',
+            'subtotal_individu' => 0, 'subtotal_beregu' => 0, 'total' => 0, 'status' => 'menunggu', 'dibuat_pada' => date('Y-m-d H:i:s'),
+        ]);
+
+        $perNpsn = array_column($this->data(['length' => '100'])['data'], 'pendaftaran', 'npsn');
+        $this->assertSame(1, $perNpsn['99100001']);
+        $this->assertSame(0, $perNpsn['99100003']);
+
+        $this->assertSame(['99100001'], array_column($this->data(['daftar' => 'ya'])['data'], 'npsn'));
+        $belum = array_column($this->data(['daftar' => 'tidak'])['data'], 'npsn');
+        sort($belum);
+        $this->assertSame(['99100002', '99100003'], $belum);
+        $this->assertSame(3, $this->data(['daftar' => 'lain'])['recordsFiltered']);
+
+        // Urut menurut jumlah pendaftaran, terbanyak dulu.
+        $urut = $this->data(['order' => [['column' => '0', 'dir' => 'desc']], 'columns' => [['data' => 'pendaftaran']]])['data'];
+        $this->assertSame('99100001', $urut[0]['npsn']);
     }
 
     public function testExcelMengikutiSaringan(): void
