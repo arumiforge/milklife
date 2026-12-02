@@ -6,7 +6,9 @@
  * mengikuti saringan, pencarian, dan urutan aktif.
  * Hanya untuk melihat dan mengunduh; ID pendaftaran menaut ke rincian
  * pendaftaran, tempat atlet diubah. Data dari `AtletController::index()`.
- * Tata letak `admin_tw` (F9-15).
+ * Tata letak `admin_tw` (F9-15). Nama atlet didahului avatar lingkaran
+ * (bentuk `avatar`, HTML `komponen('avatar')` di kunci `avatar` JSON dari
+ * server; F12-09, K204), tanpa foto asli atlet.
  *
  * @var CodeIgniter\View\View                                 $this
  * @var list<array{id: int|string, nama: string}>              $kelompokUmur
@@ -110,7 +112,7 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
                 <tr>
                     <th data-bentuk="nomor" class="text-end">No</th>
                     <th data-kolom="nomor_dada">Nomor atlet (BIB)</th>
-                    <th data-kolom="nama">Nama</th>
+                    <th data-kolom="nama" data-bentuk="avatar">Nama</th>
                     <th data-kolom="nisn">NISN</th>
                     <th data-kolom="jenis_kelamin">Jenis kelamin</th>
                     <th data-kolom="tanggal_lahir" data-bentuk="tanggal">Tanggal lahir</th>

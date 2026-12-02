@@ -11,9 +11,9 @@ Daftar atlet menampilkan avatar lingkaran sederhana menurut kelompok umur dan je
 
 ## Hasil
 
-- [ ] Brief Codex `desain/tugas/G12-01-avatar-atlet.md` (lingkaran, per KU 8–18 × putra/putri, gaya K153) mengikuti `desain/README.md`.
-- [ ] Komponen avatar: gambar bila ada (`gambar_opsional`), selain itu lingkaran warna per KU dan jenis kelamin dengan inisial.
-- [ ] Dipakai di daftar Atlet admin, rincian pendaftaran, daftar ulang, dan Peserta publik.
+- [x] Brief Codex `desain/tugas/G12-01-avatar-atlet.md` (lingkaran, per KU 8–18 × putra/putri, gaya K153) mengikuti `desain/README.md`.
+- [x] Komponen avatar: gambar bila ada (`gambar_opsional`), selain itu lingkaran warna per KU dan jenis kelamin dengan inisial.
+- [x] Dipakai di daftar Atlet admin, rincian pendaftaran, Cek Pendaftaran, dan Peserta publik. Daftar ulang (milik F12-01) belum: koordinator memasang `komponen('avatar', ['nama' => …, 'ku' => …, 'jenis_kelamin' => …, 'ukuran' => 'kecil'])` setelah F12-01 digabung.
 
 ## Berkas dan uji
 

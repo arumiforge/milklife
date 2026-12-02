@@ -13,7 +13,7 @@ use CodeIgniter\Database\BaseConnection;
  *
  * Hanya atlet dari pendaftaran **Lunas**. Isi tiap baris dibatasi ke daftar
  * kunci tetap: nama, sekolah, nomor atlet (BIB), kelompok umur, putra/putri,
- * dan nomor lombanya. NISN, tanggal lahir, foto, dan data ofisial **tidak
+ * nomor lombanya, dan avatar (kunci gambar dan inisial nama, F12-09, K204). NISN, tanggal lahir, foto, dan data ofisial **tidak
  * pernah** dibaca dari basis data di sini, jadi tidak mungkin ikut keluar di
  * HTML maupun JSON.
  *
@@ -26,7 +26,8 @@ use CodeIgniter\Database\BaseConnection;
  *     $hasil   = $peserta->cari($saring);
  *     // ['baris' => [['nama' => 'Budi', 'sekolah' => 'SD …', 'nomor_atlet' => '1001',
  *     //               'kelompok_umur' => 'KU 10', 'jenis_kelamin' => 'Putra',
- *     //               'nomor' => ['Lari 60 m putra', "Kanga's Escape putra Regu B"]]],
+ *     //               'nomor' => ['Lari 60 m putra', "Kanga's Escape putra Regu B"],
+ *     //               'avatar' => ['kunci' => 'ku-10-putra', 'inisial' => 'B']]],
  *     //  'total' => 1480, 'halaman' => 1, 'jumlah_halaman' => 74, 'per_halaman' => 20]
  */
 final class PesertaPublik
@@ -46,7 +47,7 @@ final class PesertaPublik
     /**
      * Kunci yang boleh keluar per baris. Uji memastikan tidak ada kunci lain.
      */
-    public const KUNCI_BARIS = ['nama', 'sekolah', 'nomor_atlet', 'kelompok_umur', 'jenis_kelamin', 'nomor'];
+    public const KUNCI_BARIS = ['nama', 'sekolah', 'nomor_atlet', 'kelompok_umur', 'jenis_kelamin', 'nomor', 'avatar'];
 
     public const JENIS_KELAMIN = ['L' => 'Putra', 'P' => 'Putri'];
 
@@ -96,7 +97,7 @@ final class PesertaPublik
      *
      * @param array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
      *
-     * @return array{baris: list<array{nama: string, sekolah: string, nomor_atlet: string|null, kelompok_umur: string, jenis_kelamin: string, nomor: list<string>}>, total: int, halaman: int, jumlah_halaman: int, per_halaman: int}
+     * @return array{baris: list<array{nama: string, sekolah: string, nomor_atlet: string|null, kelompok_umur: string, jenis_kelamin: string, nomor: list<string>, avatar: array{kunci: string, inisial: string}}>, total: int, halaman: int, jumlah_halaman: int, per_halaman: int}
      */
     public function cari(array $saring): array
     {
@@ -124,6 +125,7 @@ final class PesertaPublik
                 'kelompok_umur' => (string) $a['kelompok_umur'],
                 'jenis_kelamin' => self::JENIS_KELAMIN[$a['jenis_kelamin']] ?? '',
                 'nomor'         => $nomor[(int) $a['id']] ?? [],
+                'avatar'        => AvatarAtlet::data((string) $a['nama'], (string) $a['kelompok_umur'], (string) $a['jenis_kelamin']),
             ];
         }
 

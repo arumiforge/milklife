@@ -109,9 +109,13 @@ final class CekPendaftaranTest extends UjiBasisData
         $this->assertSame(4, $xpath->query('.//table[contains(@class, "cek-tim-anggota")]//tbody/tr', $kartu->item(0))->length, 'Empat anggota estafet, satu per baris.');
         $this->assertStringNotContainsString('1001', $kartu->item(0)->textContent, 'Pendaftaran Menunggu tanpa nomor atlet (BIB).');
 
-        // Foto penanggung jawab tidak pernah tampil.
+        // Foto penanggung jawab tidak pernah tampil; atlet hanya berupa avatar
+        // lingkaran per kelompok umur dan jenis kelamin (F12-09, K204).
         $hasil->assertDontSee('foto-penanggung-jawab');
-        $this->assertSame(0, $xpath->query('//main//img')->length);
+        $this->assertSame(0, $xpath->query('//main//img[not(ancestor::*[@data-avatar])]')->length);
+        $barisAtlet = $xpath->query('.//table[contains(@class, "cek-tabel")]/tbody/tr', $kartu->item(0));
+        $this->assertGreaterThan(0, $barisAtlet->length);
+        $this->assertSame($barisAtlet->length, $xpath->query('.//table[contains(@class, "cek-tabel")]/tbody/tr//*[@data-avatar][@aria-hidden="true"]', $kartu->item(0))->length);
     }
 
     public function testIdMenampilkanSatuPendaftaranDanDiEscape(): void

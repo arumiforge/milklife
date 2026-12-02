@@ -8,6 +8,8 @@
  * - selama memuat, daftar diganti kerangka (`[data-kerangka-peserta]`);
  * - kartu (ponsel) dan baris tabel (layar lebar) dibuat dari `<template>` dan
  *   diisi dengan `textContent` (tanpa HTML dari data);
+ * - avatar lingkaran (F12-09, K204) disalin dari `<template data-templat-avatar>`
+ *   menurut `avatar.kunci` (cadangan `ku-lain`), lalu inisialnya diisi;
  * - memilih kelompok umur menyembunyikan nomor lomba kelompok umur lain;
  * - nomor lomba yang dipilih menampilkan ilustrasinya (`data-gambar` pada
  *   `<option>`, G9-05, F9-17) di `[data-ilustrasi-nomor]`;
@@ -50,6 +52,7 @@
     var templatKartu = document.querySelector('[data-templat-kartu]');
     var templatBaris = document.querySelector('[data-templat-baris]');
     var templatNomor = document.querySelector('[data-templat-nomor]');
+    var templatAvatar = document.querySelector('[data-templat-avatar]');
 
     var ilustrasi = document.querySelector('[data-ilustrasi-nomor]');
 
@@ -122,7 +125,44 @@
         tampil(ilustrasi, !!gambar);
     }
 
+    /** Salinan avatar untuk satu peserta, atau null bila templatnya tidak ada. */
+    function avatar(p) {
+        var data = p.avatar || {};
+        if (!templatAvatar) {
+            return null;
+        }
+        var semua = templatAvatar.content.querySelectorAll('[data-avatar-kunci]');
+        var sumber = null;
+        var cadangan = null;
+        Array.prototype.forEach.call(semua, function (el) {
+            var kunci = el.getAttribute('data-avatar-kunci');
+            if (kunci === data.kunci) {
+                sumber = el;
+            }
+            if (kunci === 'ku-lain') {
+                cadangan = el;
+            }
+        });
+        sumber = sumber || cadangan;
+        if (!sumber) {
+            return null;
+        }
+        var salinan = sumber.cloneNode(true);
+        salinan.setAttribute('data-isi', 'avatar');
+        var inisial = salinan.querySelector('[data-avatar-inisial]');
+        if (inisial && data.inisial) {
+            inisial.textContent = data.inisial;
+        }
+        return salinan;
+    }
+
     function isi(akar, p) {
+        var lama = akar.querySelector('[data-isi="avatar"]');
+        var baru = lama ? avatar(p) : null;
+        if (baru) {
+            lama.replaceWith(baru);
+        }
+
         akar.querySelector('[data-isi="nama"]').textContent = p.nama;
         akar.querySelector('[data-isi="sekolah"]').textContent = p.sekolah;
         akar.querySelector('[data-isi="nomor_atlet"]').textContent = p.nomor_atlet || '–';
