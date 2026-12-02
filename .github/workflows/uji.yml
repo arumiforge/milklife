@@ -23,9 +23,9 @@ permissions:
 
 jobs:
   tampilan:
-    # CSS Flowbite Pro (Tailwind 4), sprite Lucide, dan pustaka tampilan di
-    # public/aset/ dibangun dengan Node dan di-commit (K141). Job ini memastikan
-    # berkas yang di-commit sama dengan hasil bangun dari sumbernya.
+    # Pustaka tampilan di public/aset/vendor/ dibangun dengan Node dan
+    # di-commit (K141); tw.css dan sprite Lucide tidak di-commit (K211). Job ini
+    # memastikan berkas yang di-commit sama dengan hasil bangun dari sumbernya.
     name: Hasil bangun tampilan (Node)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -73,6 +73,9 @@ jobs:
         run: npm ci --no-audit --no-fund
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+
+      - name: Bangun CSS dan ikon (K211)
+        run: npm run ikon && npm run css
 
       # Memakai Google Chrome yang sudah terpasang di runner ubuntu-latest,
       # tanpa mengunduh Chromium Playwright.
@@ -151,6 +154,18 @@ jobs:
     steps:
       - name: Ambil kode
         uses: actions/checkout@v4
+
+      # Beberapa uji membaca tw.css dan sprite ikon, yang tidak di-commit (K211).
+      - name: Pasang Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Bangun CSS dan ikon
+        run: npm ci --no-audit --no-fund && npm run ikon && npm run css
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
 
       - name: Pasang PHP 8.5
         uses: shivammathur/setup-php@v2

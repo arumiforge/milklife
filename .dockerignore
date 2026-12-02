@@ -24,6 +24,5 @@ sumber/*
 !sumber/juknis
 data/cadangan*
 template-flowbites
-alat
 *.zip
 *.sql
