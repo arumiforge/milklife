@@ -4,28 +4,30 @@ Diperbarui: 2 Desember 2026
 
 ## Sedang berjalan
 
-Tahap 12 — Daftar ulang, hasil apa adanya, dan informasi setelah pendaftaran tutup (K194–K209). Tugas dikerjakan paralel, satu PR per tugas:
+Tahap 12 — Daftar ulang, hasil apa adanya, dan informasi setelah pendaftaran tutup (K194–K209). Semua tugas selesai dan tergabung 2 Desember 2026:
 
-- F12-01 Menu daftar ulang seperti daftar hadir (K195): dikerjakan.
-- F12-02 Pembagian heat baru dan hasil lapangan apa adanya (K196, K197): dikerjakan.
-- F12-03 BIB baru dengan latar panitia (K198, K205, K206): dikerjakan.
-- F12-04 Halaman publik setelah pendaftaran tutup (K199, K200): dikerjakan.
-- F12-05 Pasang aplikasi (PWA) dan notifikasi web push (K201): dikerjakan.
-- F12-06 Teks berjalan dan jendela pengumuman (K202): dikerjakan.
-- F12-07 Dasbor, atlet unik, dan menu Riwayat (K203): dikerjakan.
-- F12-08 Semua tabel admin berhalaman, bersaringan, dan bisa diurutkan (K203): dikerjakan.
-- F12-09 Avatar atlet per kelompok umur dan jenis kelamin (K204): dikerjakan.
-- F12-10 Urutan atlet menurut kelompok umur dan nomor atlet (K207): dikerjakan.
-- F12-11 Jadwal dari Excel panitia, jenis babak, sesi, dan UPP (K208, K209): menunggu F12-02.
+- F12-01 Menu daftar ulang seperti daftar hadir (K195): selesai, #256.
+- F12-02 Pembagian heat baru dan hasil lapangan apa adanya (K196, K197): selesai, #258.
+- F12-03 BIB baru dengan latar panitia (K198, K205, K206): selesai, #265.
+- F12-04 Halaman publik setelah pendaftaran tutup (K199, K200): selesai, #264.
+- F12-05 Pasang aplikasi (PWA) dan notifikasi web push (K201): selesai, #260.
+- F12-06 Teks berjalan dan jendela pengumuman (K202): selesai, #263.
+- F12-07 Dasbor, atlet unik, dan menu Riwayat (K203): selesai, #261.
+- F12-08 Semua tabel admin berhalaman, bersaringan, dan bisa diurutkan (K203): selesai, #259.
+- F12-09 Avatar atlet per kelompok umur dan jenis kelamin (K204): selesai, #257.
+- F12-10 Urutan atlet menurut kelompok umur dan nomor atlet (K207): selesai, #266.
+- F12-11 Jadwal dari Excel panitia, jenis babak, sesi, dan UPP (K208, K209): selesai, #267.
+- Sisipan: keputusan K205–K209 dan berkas tugas (#255), tombol pilih berkas tidak tergeser (#262), angka daftar ulang di dasbor dan avatar di halaman daftar ulang (#268), rancangan web dan panduan admin hari lomba direvisi untuk K195–K209 (PR ini).
 
 Tugas sisipan Tahap 11:
 
-- F11-22 Ganti atlet seperti Seri 1 dengan dua sakelar (K188): menunggu tinjauan.
-- F11-26 Pemeriksaan server `mlk periksa` dan Setup script cloud (K193): menunggu tinjauan. Setelah digabung dan `mlk deploy staging`, pemilik menjalankan `sudo mlk periksa` di VPS. Temuan dari luar server: `http://mac2026.web.id/` belum dialihkan ke `https://` dan staging belum mengirim `X-Robots-Tag: noindex`.
+- F11-22 Ganti atlet seperti Seri 1 dengan dua sakelar (K188): selesai, #246.
+- F11-26 Pemeriksaan server `mlk periksa` dan Setup script cloud (K193): selesai, #253. Setelah `mlk deploy staging`, pemilik menjalankan `sudo mlk periksa` di VPS. Temuan dari luar server: `http://mac2026.web.id/` belum dialihkan ke `https://` dan staging belum mengirim `X-Robots-Tag: noindex`.
 
 ## Berikutnya
 
 - Pembaruan server produksi Tahap 11 berlangsung sekaligus saat produksi pindah ke Docker (F11-17, panduan produksi bagian 8): `migrate --all` dan perintah yang diminta `pembaruan:periksa`, misalnya `data:sesuaikan` dan `halaman-depan:carousel` (foto hero baru, F11-24). Sakelar Rekor dan Videotron dinyalakan admin setelah dicoba di staging (https://staging.mac2026.web.id, K139), dan alamat `/layar` diberikan ke operator videotron vendor; gaya videotron baru (F11-25, sebutan bawaan Heat, latar sapuan kuas diam) dicoba bersama operator di staging. Panduan admin hari lomba (`dokumen/final/panduan-admin-hari-lomba.md`, K178, revisi 1 K183) siap dibagikan ke admin panitia dan juri sebelum pertemuan teknik; setelah pembaruan server, admin membuat akun juri di Pengaturan > Akun juri dan menyunting jawaban ganti atlet di Bantuan.
+- Pembaruan server Tahap 12 (pemilik): `mlk deploy staging`, lalu di staging `php spark migrate --all`, `php spark pembaruan:periksa` dan perintah yang dimintanya (termasuk `data:sesuaikan` untuk tanya-jawab Tahap 12), `php spark notifikasi:kunci` bila `.env` belum punya kunci VAPID (simpan `.env` bersama cadangan); unggah `data/bib/latar-bib-panitia-seri-2.jpg` sebagai latar di Cetak BIB (tidak ada latar bawaan lagi, K206); coba daftar ulang dengan ponsel dan alat pindai panitia sebelum 8 Desember; lalu `mlk deploy produksi`.
 - Pendaftaran tutup 30 November, pertemuan teknik daring 5 Desember, pengambilan nomor atlet 8 Desember, lomba 9–12 Desember 2026 (K186).
 
 ## Selesai
