@@ -274,6 +274,57 @@ final class RekapDaftarUlang
     }
 
     /**
+     * Tombol batal untuk satu baris tabel rekap (F13-06, K224 butir 1):
+     * per sekolah "Batalkan BIB diambil" bila BIB sudah diambil, per atlet
+     * "Batalkan Ikut"/"Batalkan Tidak ikut" bila atlet sudah diverifikasi.
+     * Berisi alamat rute `batal-bib`/`batal-ikut` yang sudah ada dan kalimat
+     * dialog konfirmasi (`konfirmasi.js`) yang menyebut sekolah/atlet serta
+     * akibatnya. `null` bila tidak ada yang bisa dibatalkan.
+     *
+     * @param 'atlet'|'sekolah'    $jenis
+     * @param array<string, mixed> $baris baris `tabelSekolah()`/`tabelAtlet()`
+     *
+     * @return array{alamat: string, atlet: int|null, label: string, judul: string, pesan: string, tombol: string}|null
+     */
+    public static function batal(string $jenis, array $baris): ?array
+    {
+        $sekolah = (string) ($baris['nama_sekolah'] ?? '');
+
+        if ($jenis === 'sekolah') {
+            return ($baris['status'] ?? '') !== 'sudah' ? null : [
+                'alamat' => site_url('admin/daftar-ulang/' . (int) $baris['pendaftaran_id'] . '/batal-bib'),
+                'atlet'  => null,
+                'label'  => 'Batalkan BIB diambil',
+                'judul'  => 'Batalkan BIB diambil?',
+                'pesan'  => 'Catatan BIB diambil untuk ' . $sekolah . ' akan dihapus. Sekolah ini kembali tercatat belum daftar ulang. Tanda Ikut dan Tidak ikut atletnya tidak berubah.',
+                'tombol' => 'Ya, batalkan',
+            ];
+        }
+
+        $keadaan = (string) ($baris['keadaan'] ?? AtletIkut::BELUM);
+
+        if (! in_array($keadaan, [AtletIkut::IKUT, AtletIkut::TIDAK_IKUT], true)) {
+            return null;
+        }
+
+        $label  = AtletIkut::LABEL[$keadaan];
+        $nomor  = trim((string) ($baris['nomor_dada'] ?? ''));
+        $siapa  = (string) ($baris['nama'] ?? '') . ' (' . ($nomor === '' ? '' : 'BIB ' . $nomor . ', ') . $sekolah . ')';
+        $akibat = $keadaan === AtletIkut::IKUT
+            ? 'Atlet kembali belum diverifikasi dan tidak lagi dihitung hadir.'
+            : 'Atlet kembali belum diverifikasi dan masuk lagi ke pembagian heat dan daftar peserta.';
+
+        return [
+            'alamat' => site_url('admin/daftar-ulang/' . (int) $baris['pendaftaran_id'] . '/batal-ikut'),
+            'atlet'  => (int) $baris['id'],
+            'label'  => 'Batalkan ' . $label,
+            'judul'  => 'Batalkan ' . $label . '?',
+            'pesan'  => 'Tanda ' . $label . ' untuk ' . $siapa . ' akan dihapus. ' . $akibat,
+            'tombol' => 'Ya, batalkan',
+        ];
+    }
+
+    /**
      * Baris untuk Excel/PDF: label status dan keadaan diganti teks.
      *
      * @param list<array<string, mixed>> $baris

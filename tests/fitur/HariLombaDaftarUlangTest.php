@@ -516,6 +516,133 @@ final class HariLombaDaftarUlangTest extends UjiBasisData
         }
     }
 
+    // ---------- Batal dari Rekap kehadiran (F13-06, K224 butir 1) ----------
+
+    public function testHalamanRekapPunyaTombolBatalDanBentuknyaTerdaftar(): void
+    {
+        $js      = (string) file_get_contents(FCPATH . 'aset/js/daftar-ulang-rekap.js');
+        $bawaan  = preg_match_all('/^ {8}(\w+): function/m', (string) file_get_contents(FCPATH . 'aset/js/tabel-admin.js'), $cocok) > 0 ? $cocok[1] : [];
+        $bawaan[] = 'nomor';
+
+        foreach (['rekap' => 'sekolah', 'rekap/atlet' => 'atlet'] as $alamat => $jenis) {
+            $halaman = $this->bukaSebagaiAdmin(self::ALAMAT . '/' . $alamat);
+            $halaman->assertOK();
+            $xpath = $this->xpathDari($halaman);
+            $tabel = $xpath->query('//table[@id="tabel-daftar-ulang"]')->item(0);
+            $this->assertSame($jenis, $tabel->getAttribute('data-rekap'), $alamat);
+            $this->assertSame(config('Security')->tokenName, $tabel->getAttribute('data-csrf-nama'), $alamat);
+            $this->assertNotSame('', $tabel->getAttribute('data-csrf-nilai'), $alamat);
+            $this->assertSame(1, $xpath->query('//template[@data-ikon-batal]')->length, $alamat);
+            $this->assertSame(1, $xpath->query('//script[contains(@src, "js/konfirmasi.js")]')->length, $alamat);
+
+            // Setiap bentuk kolom yang bukan bawaan tabel-admin.js didaftarkan JS halaman.
+            foreach ($xpath->query('//table[@id="tabel-daftar-ulang"]//th[@data-bentuk]') as $th) {
+                $bentuk = $th->getAttribute('data-bentuk');
+
+                if (! in_array($bentuk, $bawaan, true)) {
+                    $this->assertStringContainsString('TabelAdmin.bentuk.' . $bentuk . ' = function', $js, $alamat . ': ' . $bentuk);
+                }
+            }
+
+            $this->assertSame(1, $xpath->query('//th[@data-bentuk="' . ($jenis === 'atlet' ? 'verifikasiRekap' : 'bibRekap') . '"]')->length, $alamat);
+        }
+    }
+
+    public function testBatalBibDariRekapKembaliKeRekapYangSama(): void
+    {
+        $p = $this->buatPendaftaranPanel(['status' => 'lunas']);
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/bib', ['nama_pengambil' => 'Ibu Karangan']);
+
+        // JSON rekap membawa tombol batal dan kunci yang dipakai bentuk kolom.
+        $baris = $this->json(self::ALAMAT . '/rekap/sekolah/data')['data'][0];
+
+        foreach (['pendaftaran_id', 'nama_sekolah', 'npsn', 'kabupaten', 'id_pendaftaran', 'status', 'bib_diambil_pada', 'nama_pengambil', 'batal'] as $kunci) {
+            $this->assertArrayHasKey($kunci, $baris, $kunci);
+        }
+
+        $this->assertSame(site_url(self::ALAMAT . '/' . $p['id'] . '/batal-bib'), $baris['batal']['alamat']);
+        $this->assertSame(['Batalkan BIB diambil', 'Batalkan BIB diambil?', null], [$baris['batal']['label'], $baris['batal']['judul'], $baris['batal']['atlet']]);
+        $this->assertStringContainsString('SD KARANGAN MAJU', $baris['batal']['pesan']);
+        $this->assertStringContainsString('belum daftar ulang', $baris['batal']['pesan']);
+
+        // Kueri yang dikenal ikut kembali; yang lain dibuang. Jangkar ke baris sekolah.
+        $kembali = self::ALAMAT . '/rekap?status=sudah&cari=sd+karangan&urut=nama_sekolah&arah=desc&halaman=2#sekolah-' . $p['id'];
+        $isian   = ['rekap' => 'sekolah', 'kueri' => '?status=sudah&cari=sd+karangan&urut=nama_sekolah&arah=desc&halaman=2&jahat=1&kabupaten[]=Kudus'];
+        $this->assertBerhasilDialihkan(
+            $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/batal-bib', $isian),
+            $kembali,
+            'Catatan BIB diambil untuk SD KARANGAN MAJU dibatalkan. Sekolah ini kembali belum daftar ulang.',
+        );
+        $this->assertSame(0, $this->db->table('daftar_ulang')->countAllResults());
+        $this->seeInDatabase('riwayat_admin', ['pendaftaran_id' => $p['id'], 'tindakan' => RiwayatAdmin::BATAL_DAFTAR_ULANG, 'nama_admin' => 'Admin Uji']);
+        $this->assertNull($this->json(self::ALAMAT . '/rekap/sekolah/data')['data'][0]['batal']);
+
+        // Sudah dibatalkan (misalnya oleh admin lain): tetap kembali ke rekap.
+        $this->assertGagalDialihkan(
+            $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/batal-bib', $isian),
+            $kembali,
+            'BIB SD KARANGAN MAJU belum tercatat diambil. Mungkin sudah dibatalkan sebelumnya.',
+        );
+
+        // Tanpa kueri; nilai `rekap` lain berarti halaman pindai seperti biasa.
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/bib');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/batal-bib', ['rekap' => 'sekolah']), self::ALAMAT . '/rekap#sekolah-' . $p['id']);
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/bib');
+        $this->assertBerhasilDialihkan(
+            $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/batal-bib', ['rekap' => 'https://contoh.test/', 'kueri' => 'status=sudah']),
+            self::ALAMAT . '?id=' . $p['id_pendaftaran'] . '#kartu-bib',
+            'Catatan BIB diambil dibatalkan.',
+        );
+
+        // Pendaftaran yang tidak ada: kembali ke rekap juga.
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin(self::ALAMAT . '/99999/batal-bib', ['rekap' => 'sekolah', 'kueri' => 'halaman=3']), self::ALAMAT . '/rekap?halaman=3#tabel-daftar-ulang');
+    }
+
+    public function testBatalIkutDanTidakIkutDariRekapPerAtlet(): void
+    {
+        $p = $this->buatPendaftaranPanel(['status' => 'lunas']);
+        [$satu, $dua] = $p['atlet'];
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/ikut', ['atlet' => [$satu], 'nilai' => 'ikut']);
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/ikut', ['atlet' => [$dua], 'nilai' => 'tidak']);
+        $nama = array_column($this->db->table('atlet')->select('id, nama')->get()->getResultArray(), 'nama', 'id');
+
+        $data = array_column($this->json(self::ALAMAT . '/rekap/atlet/data')['data'], null, 'id');
+
+        foreach (['id', 'nama', 'nomor_dada', 'kelompok_umur', 'jenis_kelamin', 'nama_sekolah', 'id_pendaftaran', 'keadaan', 'ikut_pada', 'ikut_oleh', 'status', 'batal'] as $kunci) {
+            $this->assertArrayHasKey($kunci, $data[$satu], $kunci);
+        }
+
+        $this->assertSame(site_url(self::ALAMAT . '/' . $p['id'] . '/batal-ikut'), $data[$satu]['batal']['alamat']);
+        $this->assertSame(['Batalkan Ikut', $satu], [$data[$satu]['batal']['label'], $data[$satu]['batal']['atlet']]);
+        $this->assertSame(['Batalkan Tidak ikut', $dua], [$data[$dua]['batal']['label'], $data[$dua]['batal']['atlet']]);
+        $this->assertStringContainsString($nama[$dua] . ' (', $data[$dua]['batal']['pesan']);
+        $this->assertStringContainsString('SD KARANGAN MAJU', $data[$dua]['batal']['pesan']);
+        $this->assertStringContainsString('pembagian heat', $data[$dua]['batal']['pesan']);
+
+        // Batal Tidak ikut: kembali ke rekap per atlet dengan saringan dan baris yang sama.
+        $kembali = self::ALAMAT . '/rekap/atlet?ikut=tidak&jenis_kelamin=P&baris=50#atlet-' . $dua;
+        $this->assertBerhasilDialihkan(
+            $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/batal-ikut', ['atlet' => $dua, 'rekap' => 'atlet', 'kueri' => '?ikut=tidak&jenis_kelamin=P&baris=50']),
+            $kembali,
+            'Verifikasi ' . $nama[$dua] . ' dibatalkan. Atlet kembali belum diverifikasi.',
+        );
+        $this->seeInDatabase('atlet', ['id' => $dua, 'ikut' => null, 'ikut_pada' => null]);
+        $this->seeInDatabase('riwayat_admin', ['pendaftaran_id' => $p['id'], 'tindakan' => RiwayatAdmin::VERIFIKASI_ATLET, 'ringkasan' => 'Verifikasi dibatalkan: ' . $nama[$dua] . '.']);
+        $this->assertGagalDialihkan(
+            $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/batal-ikut', ['atlet' => $dua, 'rekap' => 'atlet', 'kueri' => '?ikut=tidak&jenis_kelamin=P&baris=50']),
+            $kembali,
+            $nama[$dua] . ' belum diverifikasi. Mungkin sudah dibatalkan sebelumnya.',
+        );
+
+        // Batal Ikut: tanda hadir ikut kosong.
+        $this->assertBerhasilDialihkan(
+            $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $p['id'] . '/batal-ikut', ['atlet' => $satu, 'rekap' => 'atlet']),
+            self::ALAMAT . '/rekap/atlet#atlet-' . $satu,
+        );
+        $this->seeInDatabase('atlet', ['id' => $satu, 'ikut' => null, 'hadir_pada' => null]);
+        $this->assertSame([null, null], array_column($this->json(self::ALAMAT . '/rekap/atlet/data')['data'], 'batal'));
+    }
+
     // ---------- Ekspor/impor ----------
 
     public function testEksporImporMembawaTandaIkutDanDaftarUlang(): void
