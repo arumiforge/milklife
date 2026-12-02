@@ -316,7 +316,8 @@ final class TataLetakHalamanTest extends UjiBasisData
             $this->assertNotNull($daftar, $tombol->getAttribute('data-lipat'));
             $this->assertSame($daftar->hasAttribute('hidden') ? 'false' : 'true', $tombol->getAttribute('aria-expanded'));
         }
-        $this->assertSame(4, $xpath->query('.//button[starts-with(@data-lipat, "kelompok-")][@aria-expanded="true"]', $samping)->length, 'Kelompok terbuka tanpa JavaScript.');
+        // Kelompok Daftar ulang (F12-01) ikut terbuka.
+        $this->assertSame(5, $xpath->query('.//button[starts-with(@data-lipat, "kelompok-")][@aria-expanded="true"]', $samping)->length, 'Kelompok terbuka tanpa JavaScript.');
         $this->assertSame(1, $xpath->query('.//button[@data-lipat="kelompok-pendaftaran"][@data-lipat-aktif]', $samping)->length, 'Kelompok halaman aktif selalu terbuka.');
         $this->assertSame(0, $xpath->query('.//button[starts-with(@data-lipat, "butir-")][@aria-expanded="true"]', $samping)->length);
         $this->assertStringContainsString('"' . aset('js/menu-admin.js') . '"', $html);
@@ -390,9 +391,9 @@ final class TataLetakHalamanTest extends UjiBasisData
         $xpath = $this->xpath($this->renderDiAlamat('admin/lain', 'Tests\Support\Views\contoh_admin'));
         $this->assertSame(0, $xpath->query('//nav[@data-menu-admin]//*[@aria-current]')->length);
         $this->assertSame(['Dasbor', 'Judul Contoh admin'], $this->labelJejak($xpath));
-        // Lima tautan di menu bawah (K174); di menu samping dua puluh satu butir
-        // berkelompok (Rekor, F11-06), enam belas anak submenu (Akun juri, F11-16), dan dua di daftar akhir (K102).
-        $this->assertSame(5 + 21 + 16 + 2, $xpath->query('//a[@data-menu-tautan]')->length);
+        // Lima tautan di menu bawah (K174); di menu samping dua puluh dua butir
+        // berkelompok (Rekor, F11-06; Rekap kehadiran, F12-01), enam belas anak submenu (Akun juri, F11-16), dan dua di daftar akhir (K102).
+        $this->assertSame(5 + 22 + 16 + 2, $xpath->query('//a[@data-menu-tautan]')->length);
 
         // Alamat yang hanya berawalan sama tidak dianggap halaman di bawahnya.
         $xpath = $this->xpath($this->renderDiAlamat('admin/dasborlain', 'Tests\Support\Views\contoh_admin'));
