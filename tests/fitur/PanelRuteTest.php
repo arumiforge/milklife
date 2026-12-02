@@ -20,7 +20,7 @@ final class PanelRuteTest extends UjiHalaman
 {
     use KirimFormulir;
 
-    private const JENIS_REKAP = 'nomor-lomba|tim-beregu|sekolah|kelompok-umur|keuangan';
+    private const JENIS_REKAP = 'nomor-lomba|atlet-unik|tim-beregu|sekolah|kelompok-umur|keuangan';
 
     /**
      * [metode, pola rute, penangan, contoh alamat].
@@ -49,6 +49,7 @@ final class PanelRuteTest extends UjiHalaman
         ['GET', 'admin/rekap/gabungan/excel', 'RekapController::semua', 'admin/rekap/gabungan/excel'],
         ['GET', 'admin/rekap/(' . self::JENIS_REKAP . ')', 'RekapController::index/$1', 'admin/rekap/keuangan'],
         ['GET', 'admin/rekap/(' . self::JENIS_REKAP . ')/data', 'RekapController::data/$1', 'admin/rekap/sekolah/data'],
+        ['GET', 'admin/rekap/(' . self::JENIS_REKAP . ')/tabel/data', 'RekapController::tabel/$1', 'admin/rekap/atlet-unik/tabel/data'],
         ['GET', 'admin/rekap/(' . self::JENIS_REKAP . ')/excel', 'RekapController::excel/$1', 'admin/rekap/tim-beregu/excel'],
         ['GET', 'admin/rekap/(' . self::JENIS_REKAP . ')/pdf', 'RekapController::pdf/$1', 'admin/rekap/kelompok-umur/pdf'],
     ];
@@ -132,7 +133,7 @@ final class PanelRuteTest extends UjiHalaman
             'admin/sekolah/12/ubah'            => 'Sekolah',
             'admin/sekolah/nama-desa'          => 'Tambahkan nama desa',
             'admin/sekolah/usulan'             => 'Usulan nama sekolah',
-            'admin/riwayat'                    => 'Riwayat pendaftaran',
+            'admin/riwayat'                    => 'Riwayat',
             'admin/atlet/nomor-dada'           => 'Urutkan nomor atlet (BIB)',
             // Pengaturan pendaftaran tetap menandai Pengaturan, bukan Pendaftaran.
             'admin/pengaturan/pendaftaran'     => 'Pendaftaran',
@@ -155,7 +156,6 @@ final class PanelRuteTest extends UjiHalaman
                 'admin/atlet'                       => 'Atlet',
                 'admin/rekap'                       => 'Rekap',
                 'admin/rekap/keuangan'              => 'Rekap',
-                'admin/riwayat'                     => 'Pendaftaran',
                 'admin/atlet/nomor-dada'            => 'Atlet',
                 'admin/pengaturan/pendaftaran'      => 'Pengaturan',
             ][$alamat] ?? '', $bawah, $alamat);
