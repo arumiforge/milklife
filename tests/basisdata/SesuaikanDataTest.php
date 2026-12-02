@@ -3,6 +3,7 @@
 use App\Commands\DataAwal;
 use App\Commands\SesuaikanData;
 use App\Libraries\Bantuan\FaqBawaan;
+use App\Libraries\Bantuan\FaqTahap12;
 use App\Libraries\Panel\PaketPendaftaran;
 use App\Libraries\Pendaftaran\IdPendaftaran;
 use CodeIgniter\Test\StreamFilterTrait;
@@ -196,6 +197,87 @@ final class SesuaikanDataTest extends UjiBasisData
         setting()->forget('Bantuan.faqTahap11');
         $this->assertSame(count(FaqBawaan::DAFTAR), FaqBawaan::pasang($this->db));
         $this->assertTrue((bool) setting('Bantuan.faqTahap11'));
+    }
+
+    public function testTanyaJawabTahap12DiperbaruiTanpaMenimpaSuntinganAdmin(): void
+    {
+        // Server Tahap 11: jawaban bawaan sebelum F12-04, tanpa dua pertanyaan
+        // baru; satu jawaban lama sudah ditambah admin. Agenda masih "PDF atau cetak".
+        $waktu    = date('Y-m-d H:i:s');
+        $disunting = 'Jam berapa lomba dimulai?';
+        $lama     = [];
+
+        foreach (FaqBawaan::baris($waktu) as $b) {
+            if (in_array($b['pertanyaan'], FaqTahap12::BARU, true)) {
+                continue;
+            }
+
+            $pertanyaanLama = array_search($b['pertanyaan'], FaqTahap12::GANTI_PERTANYAAN, true) ?: $b['pertanyaan'];
+
+            if (isset(FaqTahap12::LAMA[$pertanyaanLama])) {
+                $b['pertanyaan'] = $pertanyaanLama;
+                $b['jawaban']    = FaqTahap12::LAMA[$pertanyaanLama] . ($pertanyaanLama === $disunting ? "\n\nTambahan admin karangan." : '');
+            }
+
+            $lama[] = $b;
+        }
+
+        $this->db->table('faq')->insertBatch($lama);
+        $this->db->table('jadwal')->insert(['judul' => 'Ambil nomor karangan', 'keterangan' => SesuaikanData::JADWAL_BIB_LAMA, 'waktu' => '2026-12-08 13:00:00', 'urutan' => 1]);
+        setting('Bantuan.faqTahap11', true);
+
+        // Pemeriksaan pembaruan melihatnya tanpa mengubah apa pun.
+        $periksa = SesuaikanData::sesuaikan($this->db, false)['diubah'];
+        $this->assertCount(3, $periksa);
+        $this->seeInDatabase('faq', ['pertanyaan' => 'Apa yang dibawa saat mengambil nomor atlet (BIB)?']);
+
+        $this->assertSame(EXIT_SUCCESS, $this->jalankan());
+        $keluaran = $this->getStreamFilterBuffer();
+
+        // Semua jawaban bawaan lama kini sama dengan bawaan baru, kecuali suntingan admin.
+        $sekarang = array_column($this->db->table('faq')->get()->getResultArray(), 'jawaban', 'pertanyaan');
+
+        foreach (FaqBawaan::baris($waktu) as $b) {
+            if ($b['pertanyaan'] !== $disunting) {
+                $this->assertSame($b['jawaban'], $sekarang[$b['pertanyaan']] ?? null, $b['pertanyaan']);
+            }
+        }
+
+        $this->assertStringEndsWith('Tambahan admin karangan.', $sekarang[$disunting]);
+        $this->assertCount(count(FaqBawaan::DAFTAR), $sekarang);
+        $this->assertArrayNotHasKey('Apa yang dibawa saat mengambil nomor atlet (BIB)?', $sekarang);
+        $this->assertTrue((bool) setting('Bantuan.faqTahap12'));
+        $this->assertStringContainsString('Tanya-jawab Tahap 12: jawaban bawaan diperbarui (' . (count(FaqTahap12::LAMA) - 1) . ')', $keluaran);
+        $this->assertStringContainsString('jawaban yang sudah diubah admin tidak ditimpa; sesuaikan sendiri di Pengaturan > Bantuan bila perlu: ' . $disunting, $keluaran);
+        $this->assertStringContainsString('Tanya-jawab baru Tahap 12 ditambahkan (2)', $keluaran);
+        $this->assertStringContainsString('Keterangan jadwal pengambilan nomor atlet: "PDF atau cetak" menjadi bukti yang sudah dicetak (1 jadwal).', $keluaran);
+        $this->dontSeeInDatabase('jadwal', ['keterangan' => SesuaikanData::JADWAL_BIB_LAMA]);
+        $this->assertStringContainsString('dicetak', (string) $this->db->table('jadwal')->get()->getRow()->keterangan);
+
+        // Pertanyaan baru dari tanya-jawab Tahap 12 masuk di akhir kategorinya.
+        $refund = $this->db->table('faq')->where('pertanyaan', FaqTahap12::BARU[1])->get()->getRowArray();
+        $this->assertSame('pembayaran', $refund['kategori']);
+        $this->assertSame((int) $this->db->table('faq')->selectMax('urutan')->where('kategori', 'pembayaran')->get()->getRow()->urutan, (int) $refund['urutan']);
+
+        // Dijalankan lagi: tidak ada yang berubah; pertanyaan baru yang dihapus admin tidak kembali.
+        $this->db->table('faq')->where('pertanyaan', FaqTahap12::BARU[0])->delete();
+        $this->resetStreamFilterBuffer();
+        $this->assertSame(EXIT_SUCCESS, $this->jalankan());
+        $keluaran = $this->getStreamFilterBuffer();
+        $this->assertSame([], SesuaikanData::sesuaikan($this->db, false)['diubah']);
+        $this->dontSeeInDatabase('faq', ['pertanyaan' => FaqTahap12::BARU[0]]);
+        $this->assertStringContainsString('Tanya-jawab Tahap 12: tidak ada jawaban bawaan lama yang perlu diperbarui.', $keluaran);
+        $this->assertStringContainsString('Tanya-jawab baru Tahap 12: sudah pernah ditambahkan.', $keluaran);
+    }
+
+    public function testFaqAwalMenandaiTanyaJawabTahap12(): void
+    {
+        $this->assertFalse((bool) setting('Bantuan.faqTahap12'));
+        $this->assertSame(count(FaqBawaan::DAFTAR), FaqBawaan::pasang($this->db));
+        $this->assertTrue((bool) setting('Bantuan.faqTahap12'));
+
+        // Tanya-jawab bawaan baru sudah lengkap: tidak ada yang perlu disesuaikan.
+        $this->assertSame([], SesuaikanData::sesuaikan($this->db, false)['diubah']);
     }
 
     public function testZipBackupKu8BisaDiimporSetelahDisesuaikan(): void

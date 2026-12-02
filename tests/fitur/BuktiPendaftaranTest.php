@@ -130,6 +130,9 @@ final class BuktiPendaftaranTest extends UjiBasisData
         $qr = view('bukti/pdf_qr');
         $this->assertStringContainsString('<img src="var:qr"', $qr);
         $this->assertStringContainsString('kode QR di sebelah kanan', $qr);
+        // Pengingat bawa bukti cetak saat daftar ulang (F12-04, K199 butir 4), kecuali semua atlet ditolak.
+        $this->assertStringContainsString(esc(App\Libraries\InfoPeserta::CETAK_PDF), $qr);
+        $this->assertStringNotContainsString('pengingat-cetak', view('bukti/pdf_qr', ['pengingatCetak' => false]));
         // Kepala tabel diulang di setiap halaman.
         $this->assertStringContainsString('<thead>', $html);
     }

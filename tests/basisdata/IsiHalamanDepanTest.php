@@ -164,15 +164,26 @@ final class IsiHalamanDepanTest extends UjiBasisData
             ['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => 'cek-pendaftaran', 'utama' => false],
         ], (new IsiHalamanDepan())->tombol());
 
-        // Belum dibuka dan ditutup: Pendaftaran nonaktif dengan keterangannya, Cek tetap aktif.
-        foreach (['2026-09-30 12:00:00' => 'Belum dibuka', '2026-12-01 00:00:00' => 'Ditutup'] as $waktu => $keterangan) {
-            Time::setTestNow($waktu, 'Asia/Jakarta');
-            $tombol = (new IsiHalamanDepan())->tombol();
+        // Belum dibuka: Pendaftaran nonaktif dengan keterangannya, Cek tetap aktif.
+        Time::setTestNow('2026-09-30 12:00:00', 'Asia/Jakarta');
+        $tombol = (new IsiHalamanDepan())->tombol();
 
-            $this->assertNull($tombol[0]['alamat'], $keterangan);
-            $this->assertSame($keterangan, $tombol[0]['keterangan']);
-            $this->assertSame('cek-pendaftaran', $tombol[1]['alamat']);
-        }
+        $this->assertNull($tombol[0]['alamat']);
+        $this->assertSame('Belum dibuka', $tombol[0]['keterangan']);
+        $this->assertSame('cek-pendaftaran', $tombol[1]['alamat']);
+
+        // Ditutup (F12-04, K199): Cek jadi ajakan utama, lalu tahap berikutnya
+        // selama masih ada tahap Agenda yang belum lewat.
+        Time::setTestNow('2026-12-01 00:00:00', 'Asia/Jakarta');
+        $this->assertSame([
+            ['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => 'cek-pendaftaran', 'utama' => true],
+            ['kunci' => 'tahap', 'label' => 'Lihat tahap berikutnya', 'alamat' => '#tahap-berikutnya', 'utama' => false],
+        ], (new IsiHalamanDepan())->tombol());
+
+        Time::setTestNow('2026-12-13 00:00:00', 'Asia/Jakarta');
+        $this->assertSame([
+            ['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => 'cek-pendaftaran', 'utama' => true],
+        ], (new IsiHalamanDepan())->tombol());
     }
 
     // ---------- Kelompok umur dan nomor lomba ----------
