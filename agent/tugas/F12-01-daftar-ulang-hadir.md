@@ -11,13 +11,13 @@ Panitia punya menu Daftar ulang sendiri untuk hari pengambilan nomor atlet (BIB)
 
 ## Hasil
 
-- [ ] Butir menu sidebar **Daftar ulang** sendiri (bukan hanya tab Hari lomba), halaman pindai yang tetap terbuka untuk pindai berikutnya.
-- [ ] Kamera: `BarcodeDetector` bila ada, selain itu jsQR lokal di `public/aset/vendor/` (disalin `alat/vendor.mjs` dari npm, tanpa CDN); alat pindai USB/Bluetooth (masukan seperti papan ketik, kirim otomatis saat Enter); ketik ID.
-- [ ] Per pendaftaran Lunas: tombol **Ofisial hadir, BIB diambil** dengan waktu, petugas, nama pengambil (boleh kosong); bisa dibatalkan; tercatat di riwayat admin.
-- [ ] Per atlet: **Ikut** / **Tidak ikut** (verifikasi ulang), Tandai semua ikut, batal; kolom baru di `atlet` lewat migrasi (data lama: belum diverifikasi).
-- [ ] Rekap kehadiran per sekolah dan per atlet: kartu angka (sekolah sudah/belum, atlet ikut/tidak/belum), tabel berhalaman, saringan (status, KU, kabupaten, cari), urut per kolom, ekspor Excel dan PDF.
-- [ ] Atlet Tidak ikut keluar dari pembagian heat dan daftar start (`SeriLintasan`, `DaftarPeserta`): satu fungsi penyaring bersama yang juga dipakai F12-02.
-- [ ] Uji fitur dan unit; `agent/PETA-KODE.md` diperbarui.
+- [x] Butir menu sidebar **Daftar ulang** sendiri (bukan hanya tab Hari lomba), halaman pindai yang tetap terbuka untuk pindai berikutnya.
+- [x] Kamera: `BarcodeDetector` bila ada, selain itu jsQR lokal di `public/aset/vendor/` (disalin `alat/vendor.mjs` dari npm, tanpa CDN); alat pindai USB/Bluetooth (masukan seperti papan ketik, kirim otomatis saat Enter); ketik ID.
+- [x] Per pendaftaran Lunas: tombol **Ofisial hadir, BIB diambil** dengan waktu, petugas, nama pengambil (boleh kosong); bisa dibatalkan; tercatat di riwayat admin.
+- [x] Per atlet: **Ikut** / **Tidak ikut** (verifikasi ulang), Tandai semua ikut, batal; kolom baru di `atlet` lewat migrasi (data lama: belum diverifikasi).
+- [x] Rekap kehadiran per sekolah dan per atlet: kartu angka (sekolah sudah/belum, atlet ikut/tidak/belum), tabel berhalaman, saringan (status, KU, kabupaten, cari), urut per kolom, ekspor Excel dan PDF.
+- [x] Atlet Tidak ikut keluar dari pembagian heat dan daftar start (`SeriLintasan`, `DaftarPeserta`): satu fungsi penyaring bersama yang juga dipakai F12-02.
+- [x] Uji fitur dan unit; `agent/PETA-KODE.md` diperbarui.
 
 ## Berkas dan uji
 
