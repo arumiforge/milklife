@@ -9,7 +9,8 @@
  * tabel (layar lebar) dari `<template>` di bawah.
  *
  * Isi hanya nama, sekolah, nomor atlet, kelompok umur, putra/putri, dan nomor
- * lomba dari pendaftaran Lunas (`App\Libraries\PesertaPublik`).
+ * lomba dari pendaftaran Lunas (`App\Libraries\PesertaPublik`), dengan avatar
+ * lingkaran per kelompok umur dan jenis kelamin, bukan foto (F12-09, K204).
  *
  * Ilustrasi nomor lomba G9-05 (K144, F9-17): saat saringan Nomor lomba
  * dipilih, gambarnya tampil di bawah formulir. Nama nomor dipetakan ke berkas
@@ -24,6 +25,7 @@
  */
 
 use App\Controllers\PesertaController;
+use App\Libraries\AvatarAtlet;
 use App\Libraries\IlustrasiBeranda;
 use App\Libraries\PesertaPublik;
 
@@ -221,6 +223,8 @@ $keterangan = static function (?array $hasil, bool $disaring): string {
 
         <template data-templat-kartu><?= view('peserta/_kartu', ['p' => $kosongRow, 'bentuk' => 'kartu'], ['saveData' => false]) ?></template>
         <template data-templat-baris><table><tbody><?= view('peserta/_kartu', ['p' => $kosongRow, 'bentuk' => 'baris'], ['saveData' => false]) ?></tbody></table></template>
+        <?php // Avatar per kelompok umur dan putra/putri untuk kartu yang diisi JS (F12-09, K204); `ku-lain` cadangan. ?>
+        <template data-templat-avatar><?php foreach (AvatarAtlet::pasanganTemplat(array_column($pilihan, 'nama')) as [$angkaKu, $jk]) : ?><?= komponen('avatar', ['ku' => $angkaKu, 'jenis_kelamin' => $jk]) ?><?php endforeach ?></template>
         <template data-templat-nomor><li class="rounded-full bg-primary-100 px-2.5 py-1 text-xs font-semibold text-primary-800"></li></template>
     <?php endif ?>
 </div>

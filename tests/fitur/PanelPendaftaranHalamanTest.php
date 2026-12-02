@@ -221,6 +221,9 @@ final class PanelPendaftaranHalamanTest extends UjiBasisData
 
         $xpath = $this->xpathDari($hasil);
         $this->assertSame(5, $xpath->query('//table[@id="tabel-atlet"]/tbody/tr')->length);
+        // Avatar atlet tanpa foto asli (F12-09, K204).
+        $this->assertSame(5, $xpath->query('//table[@id="tabel-atlet"]/tbody/tr/th//*[@data-avatar]')->length);
+        $this->assertSame('ku-10-putra', $xpath->query('//table[@id="tabel-atlet"]/tbody/tr/th[contains(., "Budi Karangan")]//*[@data-avatar]')->item(0)->getAttribute('data-avatar-kunci'));
         $this->assertSame(1, $xpath->query('//div[@data-tim-beregu]')->length);
         $this->assertSame(4, $xpath->query('//div[@data-tim-beregu]//li')->length);
 

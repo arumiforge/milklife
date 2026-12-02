@@ -118,6 +118,23 @@ final class PesertaPublikTest extends UjiBasisData
         $this->assertSame($total, $xpath->query('//tbody[@data-daftar-baris]/tr[@data-peserta]')->length);
         $this->assertSame(1, $xpath->query('//meta[@name="robots"][@content="noindex"]')->length);
         $hasil->assertSee(aset('js/peserta.js'));
+
+        // Avatar lingkaran per KU dan jenis kelamin (F12-09, K204): selama gambar G12-01 belum ada,
+        // lingkaran berinisial; setiap kartu dan baris punya satu, tanpa foto unggahan.
+        $this->assertSame($total, $xpath->query('//ul[@data-daftar-kartu]/li[@data-peserta]//*[@data-isi="avatar"][@data-avatar]')->length);
+        $this->assertSame($total, $xpath->query('//tbody[@data-daftar-baris]/tr[@data-peserta]//*[@data-isi="avatar"][@data-avatar]')->length);
+        $avatarBudi = $xpath->query('//tbody[@data-daftar-baris]/tr[@data-peserta][.//*[@data-isi="nama"][.="Budi Karangan"]]//*[@data-avatar]')->item(0);
+        $this->assertSame('ku-10-putra', $avatarBudi->getAttribute('data-avatar-kunci'));
+        $this->assertSame('true', $avatarBudi->getAttribute('aria-hidden'));
+        $this->assertSame('BK', trim($avatarBudi->textContent));
+        // Templat avatar untuk kartu yang diisi JS: cadangan dan putra/putri tiap KU (palet dan pilihan).
+        $kunciTemplat = [];
+        foreach ($xpath->query('//template[@data-templat-avatar]//*[@data-avatar-kunci]') as $el) {
+            $kunciTemplat[] = $el->getAttribute('data-avatar-kunci');
+        }
+        $this->assertContains('ku-lain', $kunciTemplat);
+        $this->assertContains('ku-10-putra', $kunciTemplat);
+        $this->assertContains('ku-10-putri', $kunciTemplat);
         $hasil->assertSee('Menampilkan 1–15 dari 15 atlet');
         $this->assertSame(1, $xpath->query('//header//a[@href="' . site_url('peserta') . '"][@aria-current="page"]')->length);
 
@@ -161,6 +178,7 @@ final class PesertaPublikTest extends UjiBasisData
         $this->assertSame(['Lari 60 m putra', 'Frog Jump putra'], $budi['nomor']);
         $this->assertSame('KU 10', $budi['kelompok_umur']);
         $this->assertSame('Putra', $budi['jenis_kelamin']);
+        $this->assertSame(['kunci' => 'ku-10-putra', 'inisial' => 'BK'], $budi['avatar']);
 
         // K108: sekolah dengan dua regu menulis nama regunya; regu tunggal tanpa nama regu.
         $nomorMaju = array_merge(...array_column($peta['SD KARANGAN MAJU'], 'nomor'));
