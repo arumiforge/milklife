@@ -70,6 +70,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Alamat bukti `/bukti/<kode acak>/<ID>`, F4 tegak, kode QR (K77). Stempel LUNAS atau MENUNGGU (K78, K91).
 - Nomor atlet di bukti setelah Lunas; nama berkas memuat ID dan status; tanpa tembolok (K87).
 - Kode QR di pojok kanan bawah halaman terakhir dengan keterangan keaslian (K89). Bukti formal, kepala dan kaki tiap halaman (K108).
+- Atlet di bukti, Cek Pendaftaran, rincian pendaftaran admin, dan anggota regu diurutkan per kelompok umur (termuda dulu, putra lalu putri) lalu nomor atlet naik; yang belum punya nomor atlet menurut nama (K207).
 
 ## Panel admin
 
@@ -149,3 +150,5 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Teks berjalan satu baris dan jendela pengumuman (gambar, berkas, teks, video, sematan YouTube/Vimeo `https://`) diatur admin, bersakelar bawaan mati, sekali per versi per pengunjung, tidak bersamaan dengan jendela K200 (K202).
 - Panel admin: atlet unik dihitung sekali walau ikut beberapa nomor; kartu tahap berikutnya di dasbor; menu Riwayat langsung menampilkan semua tindakan; semua tabel berhalaman, bersaringan, dan bisa diurutkan; data baru bisa diekspor Excel dan PDF (K203).
 - Daftar atlet memakai avatar lingkaran menurut kelompok umur dan jenis kelamin, bukan foto asli; gambar dari Codex (G12-01), sementara lingkaran berinisial (K204).
+- Jenis babak hanya Penyisihan, Semi final, dan Final; jadwal bisa diunggah dan diunduh sebagai Excel berformat panitia, satu baris per seri: nomor seri, waktu mulai, nomor lomba, putra/putri, KU, jenis babak (K208).
+- Jadwal hari lomba dikelompokkan dua sesi (nama dan jam diatur admin) dengan blok upacara penyerahan piala (UPP) di antaranya, berisi nomor yang finalnya selesai di sesi sebelumnya (K209).

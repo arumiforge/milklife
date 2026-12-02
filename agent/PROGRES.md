@@ -1,20 +1,22 @@
 # Progres
 
-Diperbarui: 1 Desember 2026
+Diperbarui: 2 Desember 2026
 
 ## Sedang berjalan
 
-Tahap 12 — Daftar ulang, hasil apa adanya, dan informasi setelah pendaftaran tutup (K194–K204). Tugas dikerjakan paralel, satu PR per tugas:
+Tahap 12 — Daftar ulang, hasil apa adanya, dan informasi setelah pendaftaran tutup (K194–K209). Tugas dikerjakan paralel, satu PR per tugas:
 
 - F12-01 Menu daftar ulang seperti daftar hadir (K195): dikerjakan.
 - F12-02 Pembagian heat baru dan hasil lapangan apa adanya (K196, K197): dikerjakan.
-- F12-03 BIB baru dengan latar panitia (K198): dikerjakan.
+- F12-03 BIB baru dengan latar panitia (K198, K205, K206): dikerjakan.
 - F12-04 Halaman publik setelah pendaftaran tutup (K199, K200): dikerjakan.
 - F12-05 Pasang aplikasi (PWA) dan notifikasi web push (K201): dikerjakan.
 - F12-06 Teks berjalan dan jendela pengumuman (K202): dikerjakan.
 - F12-07 Dasbor, atlet unik, dan menu Riwayat (K203): dikerjakan.
 - F12-08 Semua tabel admin berhalaman, bersaringan, dan bisa diurutkan (K203): dikerjakan.
 - F12-09 Avatar atlet per kelompok umur dan jenis kelamin (K204): dikerjakan.
+- F12-10 Urutan atlet menurut kelompok umur dan nomor atlet (K207): dikerjakan.
+- F12-11 Jadwal dari Excel panitia, jenis babak, sesi, dan UPP (K208, K209): menunggu F12-02.
 
 Tugas sisipan Tahap 11:
 
