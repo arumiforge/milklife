@@ -269,11 +269,13 @@ final class UnggahanTest extends CIUnitTestCase
 
     public function testFolderDanBatasSesuaiRencana(): void
     {
-        $this->assertSame(['halaman-depan', 'pembayaran', 'unduhan', 'bib', 'galeri', 'videotron'], Unggahan::FOLDER);
+        $this->assertSame(['halaman-depan', 'pembayaran', 'unduhan', 'bib', 'galeri', 'videotron', 'pengumuman'], Unggahan::FOLDER);
+        $this->assertSame(['mp4', 'webm'], array_keys(Unggahan::JENIS_VIDEO));
         $this->assertSame(['jpg', 'png', 'webp'], array_keys(Unggahan::JENIS_GAMBAR));
         $this->assertSame(['pdf', 'jpg', 'png', 'doc', 'docx', 'xls', 'xlsx'], array_keys(Unggahan::JENIS_BERKAS));
         $this->assertSame(2 * 1024 * 1024, Unggahan::BATAS_GAMBAR);
         $this->assertSame(10 * 1024 * 1024, Unggahan::BATAS_BERKAS);
+        $this->assertSame(50 * 1024 * 1024, Unggahan::BATAS_VIDEO);
     }
 
     public function testBerkasDariIsianFormulir(): void

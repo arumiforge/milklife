@@ -85,13 +85,19 @@ final class KepalaKeamananTest extends UjiBasisData
         $this->assertNotContains('https://www.google.com', (array) $csp->scriptSrc);
         $this->assertNotContains('https://www.google.com', (array) $csp->scriptSrcElem);
 
+        // Video sematan jendela pengumuman (F12-06, K202): hanya dua host embed resmi.
+        $this->assertSame(
+            ['self', 'https://challenges.cloudflare.com', 'https://www.google.com', 'https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
+            (array) $csp->frameSrc,
+        );
+
         $jawaban = new Response(config(App::class));
         $jawaban->setBody('<script {csp-script-nonce}></script><style {csp-style-nonce}></style>');
         (new CspBawaan($csp))->finalize($jawaban);
         $kepala = $jawaban->getHeaderLine('Content-Security-Policy');
 
         $this->assertMatchesRegularExpression("#script-src 'self' https://challenges\\.cloudflare\\.com 'nonce-[^']+'#", $kepala);
-        $this->assertMatchesRegularExpression("#frame-src 'self' https://challenges\\.cloudflare\\.com https://www\\.google\\.com#", $kepala);
+        $this->assertMatchesRegularExpression("#frame-src 'self' https://challenges\\.cloudflare\\.com https://www\\.google\\.com https://www\\.youtube-nocookie\\.com https://player\\.vimeo\\.com(;|$)#", $kepala);
         $this->assertMatchesRegularExpression("#img-src 'self' data: blob:#", $kepala);
         $this->assertStringContainsString("object-src 'none'", $kepala);
         $this->assertStringContainsString("manifest-src 'self'", $kepala);
