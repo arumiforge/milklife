@@ -223,7 +223,7 @@ final class HasilLombaStatusNomorTest extends UjiBasisData
         $isian = [];
 
         foreach ($this->db->table('hasil')->where('babak_id', $final)->orderBy('atlet_id')->get()->getResultArray() as $i => $h) {
-            $isian[(int) $h['id']] = ['prestasi' => ['9,40', '9,80', '10,10'][$i], 'keterangan' => '', 'peringkat' => ''];
+            $isian[(int) $h['id']] = ['prestasi' => ['9,40', '9,80', '10,10'][$i], 'keterangan' => '', 'peringkat' => (string) ($i + 1)];
         }
 
         $this->assertSame([], $hasil->simpanHasil($final, $isian));

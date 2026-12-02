@@ -132,7 +132,7 @@ final class TampilanVideotronTest extends UjiBasisData
         service('cache')->clean();
         $this->assertSame([], $this->dataTampilan($alamat)['hasil']);
 
-        // Terbit: hasil seri 2 saja, peringkat di dalam seri mulai dari 1.
+        // Terbit: hasil seri 2 saja, peringkat seperti diisi juri per seri (K197).
         (new HasilLomba())->terbitkan($babak['nomor'], true);
         service('cache')->clean();
         $data = $this->dataTampilan($alamat);
@@ -347,9 +347,13 @@ final class TampilanVideotronTest extends UjiBasisData
     private function isiHasil(int $babak): void
     {
         $isian = [];
+        $urut  = [];
 
+        // Juri mengisi peringkat per seri (K197); sistem menampilkannya apa adanya.
         foreach ($this->db->table('hasil')->where('babak_id', $babak)->orderBy('id')->get()->getResultArray() as $i => $h) {
-            $isian[(int) $h['id']] = ['prestasi' => number_format(9.1 + $i * 0.2, 2, ',', ''), 'keterangan' => '', 'peringkat' => ''];
+            $seri          = (int) ($h['seri'] ?? 0);
+            $urut[$seri]   = ($urut[$seri] ?? 0) + 1;
+            $isian[(int) $h['id']] = ['prestasi' => number_format(9.1 + $i * 0.2, 2, ',', ''), 'keterangan' => '', 'peringkat' => (string) $urut[$seri]];
         }
 
         $this->assertSame([], (new HasilLomba())->simpanHasil($babak, $isian));

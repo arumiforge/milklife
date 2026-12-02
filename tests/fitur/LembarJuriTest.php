@@ -15,10 +15,11 @@ use Tests\Support\UjiBasisData;
 /**
  * Lembar juri dan aturan nomor (F9-09, K140 butir 7c dan 7d): halaman
  * `admin/juri` hanya untuk admin, pilih babak dan seri, simpan per baris
- * (JSON dan tanpa skrip), percobaan lompat/lempar dengan pemecah seri
- * prestasi terbaik kedua, seperseribu detik lari, poin multi-lomba per
- * komponen, versi baris (simpanan admin lain ditolak), koreksi peringkat
- * Final tetap, halaman hasil tetap memakai percobaan, dan paket pindah server.
+ * (JSON dan tanpa skrip), peringkat, urutan tiba, dan lintasan isian juri
+ * apa adanya tanpa peringkat otomatis atau pemecah seri (K197), percobaan
+ * lompat/lempar, seperseribu detik lari, poin multi-lomba per komponen,
+ * versi baris (simpanan admin lain ditolak), halaman hasil tetap memakai
+ * percobaan, dan paket pindah server.
  *
  * @internal
  */
@@ -92,23 +93,27 @@ final class LembarJuriTest extends UjiBasisData
         $babak = $this->babakLari(3);
         [$a, $b, $c] = $babak['hasil'];
 
-        $jawab = $this->simpanJuri($babak['id'], $a, ['prestasi' => '12,343', 'versi' => '0']);
+        $jawab = $this->simpanJuri($babak['id'], $a, ['peringkat' => '2', 'urutan_tiba' => '2', 'lintasan' => '4', 'prestasi' => '12,343', 'versi' => '0']);
         $this->assertSame(200, $jawab['kode']);
         $this->assertSame('tersimpan', $jawab['isi']['status']);
         $this->assertSame(['12,35', '12,343', 1], [$jawab['isi']['baris']['prestasi'], $jawab['isi']['baris']['isian'], $jawab['isi']['baris']['versi']]);
+        $this->assertSame(['2', '2', '4'], [$jawab['isi']['baris']['peringkat'], $jawab['isi']['baris']['urutan_tiba'], $jawab['isi']['baris']['lintasan']]);
         $this->assertNotEmpty($jawab['isi']['csrf']);
 
-        $this->simpanJuri($babak['id'], $b, ['prestasi' => '12,341', 'versi' => '0']);
+        $this->simpanJuri($babak['id'], $b, ['peringkat' => '1', 'urutan_tiba' => '1', 'prestasi' => '12,341', 'versi' => '0']);
         $this->simpanJuri($babak['id'], $c, ['prestasi' => '12,35', 'versi' => '0']);
 
         $baris = $this->baris($babak['id']);
-        $this->assertSame([1235, 12343, 1], [(int) $baris[$a]['prestasi'], (int) $baris[$a]['seperseribu'], (int) $baris[$a]['versi']]);
+        $this->assertSame([1235, 12343, 1, 4, 2], [(int) $baris[$a]['prestasi'], (int) $baris[$a]['seperseribu'], (int) $baris[$a]['versi'], (int) $baris[$a]['lintasan'], (int) $baris[$a]['urutan_tiba']]);
 
-        // b (12,341) di atas a (12,343); c tanpa seperseribu: a, b, c sama.
-        $this->assertSame([1, 1, 1], [(int) $baris[$a]['peringkat'], (int) $baris[$b]['peringkat'], (int) $baris[$c]['peringkat']]);
-        $this->simpanJuri($babak['id'], $c, ['prestasi' => '12,350', 'versi' => '1']);
-        $baris = $this->baris($babak['id']);
-        $this->assertSame([2, 1, 3], [(int) $baris[$a]['peringkat'], (int) $baris[$b]['peringkat'], (int) $baris[$c]['peringkat']]);
+        // Peringkat apa adanya dari juri (K197); c belum diberi peringkat dan tidak dihitung sistem.
+        $this->assertSame([2, 1, null], $this->peringkat($babak['id'], [$a, $b, $c]));
+        $this->simpanJuri($babak['id'], $c, ['peringkat' => '3', 'prestasi' => '12,350', 'versi' => '1']);
+        $this->assertSame([2, 1, 3], $this->peringkat($babak['id'], [$a, $b, $c]));
+
+        // Peringkat isian salah ditolak.
+        $salah = $this->simpanJuri($babak['id'], $c, ['peringkat' => 'satu', 'prestasi' => '12,350', 'versi' => '2']);
+        $this->assertSame(['galat', 'Peringkat "satu" belum benar. Tulis angka 1 sampai 999, atau kosongkan.'], [$salah['isi']['status'], $salah['isi']['pesan']]);
 
         // Isian salah: tidak tersimpan, keadaan di `status`.
         $salah = $this->simpanJuri($babak['id'], $a, ['prestasi' => '12 detik', 'versi' => '1']);
@@ -116,8 +121,8 @@ final class LembarJuriTest extends UjiBasisData
         $this->assertStringContainsString('12,345', $salah['isi']['pesan']);
         $this->assertSame('1235', (string) $this->baris($babak['id'])[$a]['prestasi']);
 
-        // Keterangan DNS menghapus peringkat.
-        $this->simpanJuri($babak['id'], $a, ['prestasi' => '', 'keterangan' => 'DNS', 'versi' => '1']);
+        // Keterangan DNS mengosongkan peringkat isian.
+        $this->simpanJuri($babak['id'], $a, ['peringkat' => '2', 'prestasi' => '', 'keterangan' => 'DNS', 'versi' => '1']);
         $this->assertNull($this->baris($babak['id'])[$a]['peringkat']);
 
         // Peserta babak lain.
@@ -148,7 +153,7 @@ final class LembarJuriTest extends UjiBasisData
         $this->assertSame('987', (string) $this->baris($babak['id'])[$a]['prestasi']);
     }
 
-    public function testKoreksiPeringkatFinalTetapSetelahDisimpanJuri(): void
+    public function testPeringkatTersimpanTetapBilaTidakDikirimLembarJuri(): void
     {
         $babak = $this->babakLari(2);
         [$a, $b] = $babak['hasil'];
@@ -158,12 +163,17 @@ final class LembarJuriTest extends UjiBasisData
             $b => ['prestasi' => '9,90', 'peringkat' => '1'],
         ]);
 
+        // Lembar juri tanpa kotak peringkat (misalnya halaman lama di ponsel juri): peringkat tetap.
         $this->simpanJuri($babak['id'], $a, ['prestasi' => '9,80', 'versi' => '1']);
         $baris = $this->baris($babak['id']);
-        $this->assertSame(['980', '2', '1'], [(string) $baris[$a]['prestasi'], (string) $baris[$a]['peringkat'], (string) $baris[$a]['peringkat_manual']]);
+        $this->assertSame(['980', '2', '1'], [(string) $baris[$a]['prestasi'], (string) $baris[$a]['peringkat'], (string) $baris[$b]['peringkat']]);
+
+        // Kotak peringkat dikosongkan juri: peringkat ikut kosong.
+        $this->simpanJuri($babak['id'], $a, ['peringkat' => '', 'prestasi' => '9,80', 'versi' => '2']);
+        $this->assertNull($this->baris($babak['id'])[$a]['peringkat']);
     }
 
-    public function testPercobaanLompatLemparDanPemecahSeri(): void
+    public function testPercobaanLompatLemparTanpaPemecahSeri(): void
     {
         $babak = $this->babakJarak(4);
         [$a, $b, $c, $d] = $babak['hasil'];
@@ -186,25 +196,28 @@ final class LembarJuriTest extends UjiBasisData
         $this->assertSame('[500,480,"X"]', $baris[$a]['percobaan']);
         $this->assertSame(['500', '500', '500', null], [$baris[$a]['prestasi'], $baris[$b]['prestasi'], $baris[$c]['prestasi'], $baris[$d]['prestasi']]);
 
-        // Prestasi sama dipisah terbaik kedua: b (4,90), a (4,80), c (tanpa jarak sah kedua).
-        $this->assertSame([2, 1, 3, null], $this->peringkat($babak['id'], [$a, $b, $c, $d]));
+        // Prestasi sama tidak dipisah sistem (K197): peringkat menunggu isian juri.
+        $this->assertSame([null, null, null, null], $this->peringkat($babak['id'], [$a, $b, $c, $d]));
+        $this->simpanJuri($babak['id'], $a, ['peringkat' => '2', 'percobaan' => ['5,00', '4,80', 'X'], 'versi' => '1']);
+        $this->simpanJuri($babak['id'], $b, ['peringkat' => '1', 'percobaan' => ['4,90', '5,00', ''], 'versi' => '1']);
+        $this->simpanJuri($babak['id'], $c, ['peringkat' => '2', 'percobaan' => ['x', '5,00', '-'], 'versi' => '1']);
+        $this->assertSame([2, 1, 2, null], $this->peringkat($babak['id'], [$a, $b, $c, $d]));
 
         // Isian percobaan salah.
-        $salah = $this->simpanJuri($babak['id'], $a, ['percobaan' => ['5,00', '4 m'], 'versi' => '1']);
+        $salah = $this->simpanJuri($babak['id'], $a, ['percobaan' => ['5,00', '4 m'], 'versi' => '2']);
         $this->assertSame('galat', $salah['isi']['status']);
         $this->assertStringContainsString('Percobaan 2', $salah['isi']['pesan']);
 
-        // Pemecah seri dimatikan di Pengaturan > Nomor lomba: ketiganya sama.
-        $this->kirimSebagaiAdmin('admin/pengaturan/nomor-lomba/' . $babak['nomor'], $this->isianNomor($babak['nomor'], ['jumlah_percobaan' => '4', 'pemecah_seri' => '0']));
-        $n = $this->db->table('nomor_lomba')->where('id', $babak['nomor'])->get()->getRow();
-        $this->assertSame(['4', '0'], [(string) $n->jumlah_percobaan, (string) $n->pemecah_seri]);
+        // Jumlah percobaan diubah di Pengaturan > Nomor lomba; peringkat isian tetap.
+        $this->kirimSebagaiAdmin('admin/pengaturan/nomor-lomba/' . $babak['nomor'], $this->isianNomor($babak['nomor'], ['jumlah_percobaan' => '4']));
+        $this->assertSame('4', (string) $this->db->table('nomor_lomba')->where('id', $babak['nomor'])->get()->getRow()->jumlah_percobaan);
         (new HasilLomba())->simpanHasil($babak['id'], []);
-        $this->assertSame([1, 1, 1, null], $this->peringkat($babak['id'], [$a, $b, $c, $d]));
+        $this->assertSame([2, 1, 2, null], $this->peringkat($babak['id'], [$a, $b, $c, $d]));
 
-        // Formulir pengaturan menampilkan isian percobaan; lembar juri 4 kotak.
+        // Formulir pengaturan menampilkan isian percobaan tanpa sakelar pemecah seri; lembar juri 4 kotak.
         $formulir = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba/' . $babak['nomor'] . '/ubah'));
         $this->assertSame(1, $formulir->query('//fieldset[@id="bagian-percobaan"][not(@hidden)]//input[@name="jumlah_percobaan"][@value="4"]')->length);
-        $this->assertSame(1, $formulir->query('//input[@type="checkbox"][@name="pemecah_seri"][not(@checked)]')->length);
+        $this->assertSame(0, $formulir->query('//input[@name="pemecah_seri"]')->length);
         $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri/babak/' . $babak['id']));
         $this->assertSame(4, $x->query('//form[@data-baris-juri="' . $d . '"]//input[@name="percobaan[]"]')->length);
     }
@@ -219,18 +232,18 @@ final class LembarJuriTest extends UjiBasisData
         $this->assertSame(1, $x->query('//form[@data-baris-juri="' . $a . '"]//select[@name="keterangan"]/option[@value="r"]')->length);
         $this->assertSame(1, $x->query('//form[@data-baris-juri="' . $a . '"]//input[@name="pasal"][@maxlength="12"]')->length);
 
-        $this->simpanJuri($babak['id'], $a, ['percobaan' => ['5,00', 'X', 'X'], 'keterangan' => '', 'versi' => '0']);
+        $this->simpanJuri($babak['id'], $a, ['peringkat' => '2', 'percobaan' => ['5,00', 'X', 'X'], 'keterangan' => '', 'versi' => '0']);
 
-        // r: prestasi sebelum mundur tetap dinilai.
-        $mundur = $this->simpanJuri($babak['id'], $b, ['percobaan' => ['5,20', '', ''], 'keterangan' => 'r', 'versi' => '0']);
+        // r: tetap boleh berperingkat.
+        $mundur = $this->simpanJuri($babak['id'], $b, ['peringkat' => '1', 'percobaan' => ['5,20', '', ''], 'keterangan' => 'r', 'versi' => '0']);
         $this->assertSame(['r', 'Terbaik 5,20, mundur'], [$mundur['isi']['baris']['keterangan'], $mundur['isi']['baris']['ringkasan']]);
 
-        // Semua percobaan X: NM terisi sendiri.
-        $nm = $this->simpanJuri($babak['id'], $c, ['percobaan' => ['X', 'X', 'X'], 'keterangan' => '', 'versi' => '0']);
+        // Semua percobaan X: NM terisi sendiri dan peringkat isian dikosongkan.
+        $nm = $this->simpanJuri($babak['id'], $c, ['peringkat' => '3', 'percobaan' => ['X', 'X', 'X'], 'keterangan' => '', 'versi' => '0']);
         $this->assertSame(['NM', 'Tanpa lompatan atau lemparan sah'], [$nm['isi']['baris']['keterangan'], $nm['isi']['baris']['ringkasan']]);
 
         // DQ dengan pasal.
-        $dq = $this->simpanJuri($babak['id'], $d, ['percobaan' => ['5,50', 'X', 'X'], 'keterangan' => 'DQ', 'pasal' => ' TR16.8 ', 'versi' => '0']);
+        $dq = $this->simpanJuri($babak['id'], $d, ['peringkat' => '1', 'percobaan' => ['5,50', 'X', 'X'], 'keterangan' => 'DQ', 'pasal' => ' TR16.8 ', 'versi' => '0']);
         $this->assertSame(['DQ', 'TR16.8', 'Diskualifikasi (TR16.8)'], [$dq['isi']['baris']['keterangan'], $dq['isi']['baris']['pasal'], $dq['isi']['baris']['ringkasan']]);
 
         $baris = $this->baris($babak['id']);
@@ -242,7 +255,7 @@ final class LembarJuriTest extends UjiBasisData
         $this->assertSame([1, 2], $juara);
 
         // Percobaan sah ditambahkan: NM dibuang walau masih terkirim.
-        $this->simpanJuri($babak['id'], $c, ['percobaan' => ['X', 'X', '4,10'], 'keterangan' => 'NM', 'versi' => '1']);
+        $this->simpanJuri($babak['id'], $c, ['peringkat' => '3', 'percobaan' => ['X', 'X', '4,10'], 'keterangan' => 'NM', 'versi' => '1']);
         $this->assertNull($this->baris($babak['id'])[$c]['keterangan']);
         $this->assertSame([2, 1, 3, null], $this->peringkat($babak['id'], [$a, $b, $c, $d]));
 
@@ -281,7 +294,7 @@ final class LembarJuriTest extends UjiBasisData
         $this->assertStringContainsString('<td>DQ (TR16.8)</td>', $html);
         $this->assertStringContainsString('<td>r</td>', $html);
         $this->assertStringContainsString('NM = tanpa lompatan atau lemparan sah', $html);
-        $ket = array_column($unduhan->excel()->lembar()->getSheet(0)->toArray(), 5);
+        $ket = array_column($unduhan->excel()->lembar()->getSheet(0)->toArray(), 8);
         $this->assertContains('DQ (Diskualifikasi, TR16.8)', $ket);
         // r tetap dinilai, jadi prestasinya bisa sekaligus membuat rekor kejuaraan (F11-06).
         $this->assertNotSame([], array_filter($ket, static fn (mixed $k): bool => is_string($k) && str_starts_with($k, 'r (Mundur)')));
@@ -299,21 +312,22 @@ final class LembarJuriTest extends UjiBasisData
         $this->assertStringContainsString('Percobaan: 5,00 / 4,80 / X', $halaman->getBody());
         $this->assertSame(1, $this->xpathDari($halaman)->query('//a[@id="tautan-lembar-juri"]')->length);
 
-        // Prestasi tidak diubah: percobaan dan pemecah seri tetap.
+        // Prestasi tidak diubah: percobaan tetap; peringkat isian admin tersimpan.
         $this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak['id'], ['hasil' => [
-            $a => ['prestasi' => '5,00', 'keterangan' => '', 'peringkat' => '', 'versi' => '1'],
-            $b => ['prestasi' => '5,00', 'keterangan' => '', 'peringkat' => '', 'versi' => '1'],
+            $a => ['prestasi' => '5,00', 'keterangan' => '', 'peringkat' => '2', 'versi' => '1'],
+            $b => ['prestasi' => '5,00', 'keterangan' => '', 'peringkat' => '1', 'versi' => '1'],
         ]]);
         $this->assertSame([2, 1], $this->peringkat($babak['id'], [$a, $b]));
         $this->assertNotNull($this->baris($babak['id'])[$a]['percobaan']);
 
         // Prestasi diganti di halaman hasil: percobaan baris itu dilepas.
         $this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak['id'], ['hasil' => [
-            $a => ['prestasi' => '5,10', 'keterangan' => '', 'peringkat' => '', 'versi' => '1'],
+            $a => ['prestasi' => '5,10', 'keterangan' => '', 'peringkat' => '1', 'versi' => '2'],
         ]]);
         $baris = $this->baris($babak['id']);
         $this->assertSame(['510', null], [(string) $baris[$a]['prestasi'], $baris[$a]['percobaan']]);
-        $this->assertSame([1, 2], $this->peringkat($babak['id'], [$a, $b]));
+        // Peringkat sama boleh; sistem tidak mengurutkan ulang.
+        $this->assertSame([1, 1], $this->peringkat($babak['id'], [$a, $b]));
     }
 
     public function testPoinMultiLombaPerKomponen(): void

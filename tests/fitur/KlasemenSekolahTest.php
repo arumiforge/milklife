@@ -154,7 +154,7 @@ final class KlasemenSekolahTest extends UjiBasisData
         $hasil = new HasilLomba();
         $babak = $hasil->tambahBabak($this->idInduk['lari60putraKu12'], 'Final', true, 'semua')['id'];
         $id    = (int) $this->db->table('hasil')->where('babak_id', $babak)->get()->getRow()->id;
-        $this->assertSame([], $hasil->simpanHasil($babak, [$id => ['prestasi' => '9,10']]));
+        $this->assertSame([], $hasil->simpanHasil($babak, [$id => ['prestasi' => '9,10', 'peringkat' => '1']]));
         $hasil->terbitkan($this->idInduk['lari60putraKu12'], true);
 
         // Bawaan: satu klasemen per kelompok umur.
@@ -233,11 +233,10 @@ final class KlasemenSekolahTest extends UjiBasisData
         foreach (['lari60putra' => ['9,50', '9,80'], 'frog' => ['5,00', '4,00']] as $kunci => [$pa, $pb]) {
             $babak = $hasil->tambahBabak($this->idInduk[$kunci], 'Final', true, 'semua')['id'];
             $id    = array_column($this->db->table('hasil')->where('babak_id', $babak)->get()->getResultArray(), 'id', 'atlet_id');
-            $this->assertSame([], $hasil->simpanHasil($babak, [$id[$a['atlet'][0]] => ['prestasi' => $pa], $id[$b['atlet'][0]] => ['prestasi' => $pb]]));
+            $this->assertSame([], $hasil->simpanHasil($babak, [$id[$a['atlet'][0]] => ['prestasi' => $pa, 'peringkat' => '1'], $id[$b['atlet'][0]] => ['prestasi' => $pb, 'peringkat' => '2']]));
         }
 
         $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['jenis_hasil' => 'jarak']);
-        $hasil->hitungUlang((int) $this->db->table('babak')->where('nomor_lomba_id', $this->idInduk['frog'])->get()->getRow()->id, 'jarak');
         $hasil->terbitkan($this->idInduk['lari60putra'], true);
     }
 

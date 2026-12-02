@@ -255,9 +255,13 @@ final class RekorKejuaraanTest extends UjiBasisData
         }
 
         $isian = [];
+        // Peringkat diisi juri (K197): di sini sesuai urutan waktu.
+        $waktu = array_filter($prestasi, static fn (string $t): bool => $t !== '');
+        asort($waktu);
+        $peringkat = array_flip(array_keys($waktu));
 
         foreach ($p['atlet'] as $i => $a) {
-            $isian[$id[$a]] = $prestasi[$i] === '' ? ['prestasi' => '', 'keterangan' => 'DNS'] : ['prestasi' => $prestasi[$i], 'keterangan' => ''];
+            $isian[$id[$a]] = $prestasi[$i] === '' ? ['prestasi' => '', 'keterangan' => 'DNS'] : ['prestasi' => $prestasi[$i], 'keterangan' => '', 'peringkat' => (string) ($peringkat[$i] + 1)];
         }
 
         $this->kirimSebagaiAdmin('admin/hasil/babak/' . $final, ['hasil' => $isian]);

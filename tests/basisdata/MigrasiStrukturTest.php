@@ -312,6 +312,8 @@ final class MigrasiStrukturTest extends UjiBasisData
             // F11-05: pasal diskualifikasi.
             'pasal'            => ['varchar(12)', true, null],
             'peringkat'        => ['smallint unsigned', true, null],
+            // F12-02: urutan kedatangan isian juri (K197).
+            'urutan_tiba'      => ['smallint unsigned', true, null],
             'peringkat_manual' => ['tinyint unsigned', false, '0'],
             // F9-09: versi baris untuk lembar juri.
             'versi'            => ['int unsigned', false, '0'],

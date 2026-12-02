@@ -358,7 +358,7 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertSame(107, $seri->babak($babak['final'])['nomor_acara']);
         $this->assertSame([null, 107], array_column($seri->bagan($this->idInduk['lari60putra'], false), 'nomor_acara'));
         $this->assertStringContainsString('Acara 107 · Final', html_entity_decode((string) $this->bukaSebagaiAdmin('admin/seri/babak/' . $babak['final'])->getBody()));
-        $daftar = [['babak' => $seri->babak($babak['final']), 'seri' => [0 => []], 'lolos' => ['q' => 0, 'q_kecil' => 0]]];
+        $daftar = [['babak' => $seri->babak($babak['final']), 'seri' => [0 => []], 'lolos' => '']];
         $this->assertStringContainsString('Acara 107 · Lari 60 m', (new App\Libraries\Hasil\UnduhanSeri('Lari 60 m', $daftar))->html(false));
     }
 

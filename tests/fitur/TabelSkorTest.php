@@ -103,11 +103,13 @@ final class TabelSkorTest extends UjiBasisData
 
         // 60 m 7,00 = 882, lompat jauh 8,10 = 1086, tolak peluru 23,99 = 1350.
         $simpan = $this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak, ['hasil' => [
-            $id[$atlet[0]] => ['komponen' => ['lari-60' => '7,00', 'lompat-jauh' => '8,10', 'tolak-peluru' => '23,99'], 'keterangan' => ''],
-            $id[$atlet[1]] => ['komponen' => ['lari-60' => '5,46', 'lompat-jauh' => '', 'tolak-peluru' => ''], 'keterangan' => ''],
-            $id[$atlet[2]] => ['komponen' => ['lari-60' => '0,70', 'lompat-jauh' => '9,63', 'tolak-peluru' => '26,36'], 'keterangan' => ''],
+            $id[$atlet[0]] => ['komponen' => ['lari-60' => '7,00', 'lompat-jauh' => '8,10', 'tolak-peluru' => '23,99'], 'keterangan' => '', 'peringkat' => '1'],
+            $id[$atlet[1]] => ['komponen' => ['lari-60' => '5,46', 'lompat-jauh' => '', 'tolak-peluru' => ''], 'keterangan' => '', 'peringkat' => '3'],
+            $id[$atlet[2]] => ['komponen' => ['lari-60' => '0,70', 'lompat-jauh' => '9,63', 'tolak-peluru' => '26,36'], 'keterangan' => '', 'peringkat' => '2'],
         ]]);
         $this->assertBerhasilDialihkan($simpan, 'admin/hasil/babak/' . $babak);
+
+        // Total poin dihitung sistem sebagai bantuan; peringkat tetap isian juri (K197).
 
         $this->assertSame([$atlet[0] => 3318, $atlet[1] => 1500, $atlet[2] => 3000], $this->prestasi($babak));
         $this->assertSame([$atlet[0] => 1, $atlet[2] => 2, $atlet[1] => 3], $this->peringkat($babak));
@@ -166,16 +168,16 @@ final class TabelSkorTest extends UjiBasisData
         $babak = (int) $this->db->table('babak')->where('nomor_lomba_id', $nomor)->get()->getRow()->id;
         $id    = $this->idHasil($babak);
         $this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak, ['hasil' => [
-            $id[$atlet[0]] => ['komponen' => ['lari-60' => '7,00'], 'keterangan' => ''],
-            $id[$atlet[1]] => ['komponen' => ['lari-60' => '7,01'], 'keterangan' => ''],
+            $id[$atlet[0]] => ['komponen' => ['lari-60' => '7,00'], 'keterangan' => '', 'peringkat' => '1'],
+            $id[$atlet[1]] => ['komponen' => ['lari-60' => '7,01'], 'keterangan' => '', 'peringkat' => '2'],
         ]]);
         $this->assertSame([$atlet[0] => 882, $atlet[1] => 879, $atlet[2] => null], $this->prestasi($babak));
 
-        // Ubah satu baris: 7,01 menjadi 900 poin, peringkat ikut berubah.
+        // Ubah satu baris: 7,01 menjadi 900 poin; peringkat isian juri tidak berubah (K197).
         $alamat = self::ALAMAT . '/' . $tri . '/lari-60/putra';
         $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin($alamat, ['prestasi' => '7,01', 'poin' => '900']), $alamat);
         $this->assertSame([$atlet[0] => 882, $atlet[1] => 900, $atlet[2] => null], $this->prestasi($babak));
-        $this->assertSame([$atlet[1] => 1, $atlet[0] => 2, $atlet[2] => null], $this->peringkat($babak));
+        $this->assertSame([$atlet[0] => 1, $atlet[1] => 2, $atlet[2] => null], $this->peringkat($babak));
 
         $salah = $this->kirimSebagaiAdmin($alamat, ['prestasi' => '7 detik', 'poin' => 'banyak']);
         $this->assertGagalDialihkan($salah, $alamat . '#ubah-baris');
