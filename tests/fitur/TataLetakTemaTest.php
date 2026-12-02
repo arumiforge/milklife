@@ -32,6 +32,21 @@ final class TataLetakTemaTest extends UjiHalaman
         $this->assertSame('#9BCCEC', $warna['biru-muda']);
     }
 
+    /**
+     * Tombol "Pilih file" tidak boleh tergeser ke kiri oleh margin -1rem dari
+     * gaya bawaan Flowbite (teks tombol menimpa tepi kotak di semua halaman).
+     */
+    public function testTombolPilihBerkasTanpaMarginNegatif(): void
+    {
+        $css = (string) file_get_contents(FCPATH . 'aset/css/tw.css');
+
+        $this->assertMatchesRegularExpression(
+            "/:root input\\[type=['\"]?file['\"]?\\]::file-selector-button\\s*\\{[^}]*margin-inline-start:\\s*0/",
+            $css,
+            'Aturan penyetel ulang margin tombol pilih berkas tidak ada di tw.css; jalankan npm run bangun.',
+        );
+    }
+
     public function testWarnaHalamanGalatSamaDenganPaletTailwind(): void
     {
         $galat = self::warnaDari(APPPATH . 'Views/errors/html/galat.css');
