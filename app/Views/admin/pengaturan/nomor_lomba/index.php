@@ -159,7 +159,7 @@ $ringkasTim = static function (array $nomor): string {
                                     <th scope="col" class="px-4 py-3 text-end">No</th>
                                     <th scope="col" class="hidden px-4 py-3 text-end md:table-cell">Urutan</th>
                                     <th scope="col" class="px-4 py-3">Nomor</th>
-                                    <th scope="col" class="hidden px-4 py-3 md:table-cell">Jenis</th>
+                                    <th scope="col" class="hidden px-4 py-3 md:table-cell" data-saring-kolom>Jenis</th>
                                     <th scope="col" class="hidden px-4 py-3 md:table-cell">Kategori</th>
                                     <th scope="col" class="hidden px-4 py-3 md:table-cell">Tim</th>
                                     <th scope="col" class="hidden px-4 py-3 text-end md:table-cell">Biaya beregu</th>

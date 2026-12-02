@@ -111,6 +111,26 @@ final class EksporExcel
     }
 
     /**
+     * Kolom lembar ini: kunci data => judul dan jenis (dipakai `EksporPdf`, F12-08).
+     *
+     * @return array<string, array{judul: string, jenis: string}>
+     */
+    public function kolom(): array
+    {
+        return $this->kolom;
+    }
+
+    /**
+     * Baris lembar ini apa adanya (dipakai `EksporPdf`, F12-08).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function baris(): array
+    {
+        return $this->baris;
+    }
+
+    /**
      * Lembar kerja PhpSpreadsheet yang sudah terisi.
      */
     public function lembar(): Spreadsheet

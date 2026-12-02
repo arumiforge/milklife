@@ -11,10 +11,10 @@ Setiap tabel di panel admin bisa dibagi halaman, disaring, dan diurutkan, dan da
 
 ## Hasil
 
-- [ ] Audit semua tabel admin (daftar di deskripsi PR); yang belum berhalaman, bersaringan, atau bisa diurutkan dilengkapi lewat `TabelSisiServer`/`tabel-admin.js`.
-- [ ] Halaman Rekap berhalaman (semua jenis rekap).
-- [ ] Ekspor Excel/PDF untuk tabel yang belum punya.
-- [ ] Tidak menyentuh tabel milik F12-01 (daftar ulang) dan F12-07 (atlet unik, riwayat).
+- [x] Audit semua tabel admin (daftar di deskripsi PR); yang belum berhalaman, bersaringan, atau bisa diurutkan dilengkapi lewat `TabelSisiServer`/`tabel-admin.js`.
+- [ ] Halaman Rekap berhalaman (semua jenis rekap). Ditunda ke F12-07, pemilik tabel Rekap (pembagian kerja Tahap 12); mekanisme umum `tabel-admin.js` sudah siap dipakai.
+- [x] Ekspor Excel/PDF untuk tabel yang belum punya.
+- [x] Tidak menyentuh tabel milik F12-01 (daftar ulang) dan F12-07 (atlet unik, riwayat).
 
 ## Berkas dan uji
 

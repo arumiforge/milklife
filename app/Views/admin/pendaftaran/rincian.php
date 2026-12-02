@@ -239,8 +239,8 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                             <th scope="col" class="<?= $th ?>">Nama</th>
                             <th scope="col" class="<?= $th ?>">NISN</th>
                             <th scope="col" class="<?= $th ?>">Tanggal lahir</th>
-                            <th scope="col" class="<?= $th ?>">Jenis kelamin</th>
-                            <th scope="col" class="<?= $th ?>">Kelompok umur</th>
+                            <th scope="col" class="<?= $th ?>" data-saring-kolom>Jenis kelamin</th>
+                            <th scope="col" class="<?= $th ?>" data-saring-kolom>Kelompok umur</th>
                             <th scope="col" class="<?= $th ?>">Nomor lomba</th>
                             <th scope="col" class="<?= $th ?>">Nomor atlet (BIB)</th>
                             <?php if ($lunas) : ?>
@@ -256,7 +256,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                                 <td class="<?= $td ?> whitespace-nowrap"><?= esc($atlet['nisn']) ?></td>
                                 <td class="<?= $td ?> whitespace-nowrap"><?= esc(tanggal_id($atlet['tanggal_lahir'])) ?></td>
                                 <td class="<?= $td ?>"><?= esc($atlet['jenis_kelamin_label']) ?></td>
-                                <td class="<?= $td ?>">
+                                <td class="<?= $td ?>" data-saring="<?= esc($atlet['kelompok_umur'], 'attr') ?>">
                                     <span class="whitespace-nowrap"><?= esc($atlet['kelompok_umur']) ?></span>
                                     <?php $cocok = $kecocokan[(int) $atlet['id']] ?? null; ?>
                                     <?php if ($cocok !== null && ! $cocok['cocok']) : ?>

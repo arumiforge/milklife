@@ -4801,6 +4801,11 @@
       line-height: var(--tw-leading, var(--text-xs--line-height));
     }
   }
+  @media (width >= 400px) {
+    .min-\[400px\]\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
   @media (width >= 40rem) {
     .sm\:not-sr-only {
       position: static;
@@ -4890,6 +4895,9 @@
     }
     .sm\:h-72 {
       height: calc(var(--spacing) * 72);
+    }
+    .sm\:w-52 {
+      width: calc(var(--spacing) * 52);
     }
     .sm\:w-64 {
       width: calc(var(--spacing) * 64);

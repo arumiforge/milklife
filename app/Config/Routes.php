@@ -122,6 +122,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('pendaftaran', 'PendaftaranController::index');
     $routes->get('pendaftaran/data', 'PendaftaranController::data');
     $routes->get('pendaftaran/excel', 'PendaftaranController::excel');
+    $routes->get('pendaftaran/pdf', 'PendaftaranController::pdf'); // F12-08: PDF dengan saringan yang sama
     // Paket semua data pendaftaran untuk pindah server (K76); dimasukkan lewat `php spark pendaftaran:impor`.
     $routes->get('pendaftaran/ekspor', 'PendaftaranController::ekspor');
     // Tindakan untuk banyak pendaftaran sekaligus: lunas, menunggu, atau hapus (K76).
@@ -151,10 +152,12 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('atlet', 'AtletController::index');
     $routes->get('atlet/data', 'AtletController::data');
     $routes->get('atlet/excel', 'AtletController::excel');
+    $routes->get('atlet/pdf', 'AtletController::pdf'); // F12-08: PDF dengan saringan yang sama
     // Atlet yang ditolak panitia, semua pendaftaran (K117).
     $routes->get('atlet-ditolak', 'AtletDitolakController::index');
     $routes->get('atlet-ditolak/data', 'AtletDitolakController::data');
     $routes->get('atlet-ditolak/excel', 'AtletDitolakController::excel');
+    $routes->get('atlet-ditolak/pdf', 'AtletDitolakController::pdf'); // F12-08: PDF dengan saringan yang sama
     // Urutkan ulang nomor dada per sekolah (K111).
     $routes->get('atlet/nomor-dada', 'NomorDadaController::index');
     $routes->post('atlet/nomor-dada', 'NomorDadaController::urutkan');
@@ -189,6 +192,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('sekolah', 'SekolahController::index');
     $routes->get('sekolah/data', 'SekolahController::data');
     $routes->get('sekolah/excel', 'SekolahController::excel');
+    $routes->get('sekolah/pdf', 'SekolahController::pdf'); // F12-08: PDF dengan saringan yang sama
     // Beri nama desa sekaligus ke sekolah bernama kembar (K114).
     $routes->get('sekolah/nama-desa', 'SekolahController::namaDesa');
     $routes->post('sekolah/nama-desa', 'SekolahController::terapkanNamaDesa');

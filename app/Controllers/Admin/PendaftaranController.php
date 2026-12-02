@@ -9,6 +9,7 @@ use App\Models\PendaftaranModel;
 use App\Models\UsulanNamaSekolahModel;
 use App\Libraries\Panel\DataPanelPendaftaran;
 use App\Libraries\Panel\EksporExcel;
+use App\Libraries\Panel\EksporPdf;
 use App\Libraries\Panel\GantiAtlet;
 use App\Libraries\Panel\GabungPendaftaran;
 use App\Libraries\Panel\AsalRincian;
@@ -75,6 +76,29 @@ class PendaftaranController extends BaseController
     public function excel(): DownloadResponse
     {
         return self::lembarExcel($this->request->getGet())->unduh('Pendaftaran_' . date('Ymd_His') . '.xlsx');
+    }
+
+    /**
+     * PDF daftar pendaftaran dengan saringan, pencarian, dan urutan yang sama
+     * dengan Excel (F12-08); tanggal ditulis dalam bahasa Indonesia.
+     */
+    public function pdf(): ResponseInterface
+    {
+        $masukan = $this->request->getGet();
+        $excel   = self::lembarExcel($masukan);
+        $baris   = array_map(static fn (array $b): array => [
+            'tanggal'     => tanggal_id($b['tanggal'] ?? null, true),
+            'waktu_lunas' => tanggal_id($b['waktu_lunas'] ?? null, true),
+        ] + $b, $excel->baris());
+
+        $keterangan = EksporPdf::teksSaringan((new DataPanelPendaftaran())->tabel()->parameter($masukan), [
+            'status'    => ['Status', ['lunas' => 'Lunas', 'menunggu' => 'Menunggu']],
+            'bukti'     => ['Bukti bayar', ['baru' => 'baru belum diperiksa', 'ada' => 'sudah ada']],
+            'jenjang'   => ['Jenjang', Jenjang::semua()],
+            'kabupaten' => ['Kabupaten/kota', null],
+        ]);
+
+        return (new EksporPdf('Daftar Pendaftaran', $excel->kolom(), $baris, $keterangan))->unduh('Pendaftaran_' . date('Ymd_His'));
     }
 
     /**

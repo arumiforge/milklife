@@ -1,7 +1,8 @@
 <?php
 /**
  * Daftar akun juri (`GET /admin/pengaturan/akun-juri`, F11-16, K181), tata
- * letak `admin_tw`. Data dari `AkunJuriController::index()`.
+ * letak `admin_tw`. Data dari `AkunJuriController::index()`. Tabel bisa
+ * diurutkan di peramban (`data-tabel-klien`, F12-08).
  *
  * @var CodeIgniter\View\View      $this
  * @var list<array<string, mixed>> $daftar akun berperan juri, urut nama
@@ -12,6 +13,8 @@
 <?= $this->extend('tata_letak/admin_tw') ?>
 
 <?= $this->section('judul') ?>Akun juri<?= $this->endSection() ?>
+
+<?= $this->section('tabel') ?>ya<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
@@ -38,7 +41,7 @@
             </div>
         <?php else : ?>
             <div class="relative overflow-x-auto rounded-xl border border-gray-200">
-                <table class="w-full text-left text-sm text-gray-700" data-akun-juri>
+                <table class="w-full text-left text-sm text-gray-700" data-akun-juri data-tabel-klien>
                     <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
                         <tr>
                             <th scope="col" class="px-4 py-3 text-end">No</th>

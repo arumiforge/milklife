@@ -156,7 +156,8 @@ final class PanelAtletTest extends UjiBasisData
             $nama[] = $select->getAttribute('name');
         }
 
-        $this->assertSame(['kelompok_umur', 'jenis_kelamin', 'nomor_lomba', 'status'], $nama);
+        // F12-08: saringan kabupaten/kota sekolah.
+        $this->assertSame(['kelompok_umur', 'jenis_kelamin', 'nomor_lomba', 'status', 'kabupaten'], $nama);
         $this->assertSame(['', (string) $this->idInduk['ku10'], (string) $this->idInduk['ku12'], (string) $this->idInduk['ku15']], $this->nilaiPilihan($xpath, 'kelompok_umur'));
         $this->assertSame(['', 'L', 'P'], $this->nilaiPilihan($xpath, 'jenis_kelamin'));
         $this->assertSame(['', 'lunas', 'menunggu'], $this->nilaiPilihan($xpath, 'status'));

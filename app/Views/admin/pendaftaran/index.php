@@ -2,7 +2,7 @@
 /**
  * Daftar pendaftaran (F6-02): tabel dari `admin/pendaftaran/data`
  * (`aset/js/tabel-admin.js`), saringan status, jenjang, dan kabupaten, dan
- * tombol Excel yang mengikuti saringan aktif. Data dari
+ * tombol Excel dan PDF (F12-08) yang mengikuti saringan aktif. Data dari
  * `PendaftaranController::index()`. Tata letak `admin_tw` (F9-15).
  *
  * Bentuk kolom tambahan (`pilih`, `idPendaftaran`, `rincian`) didaftarkan
@@ -79,6 +79,7 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
             <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/pendaftaran/excel'), 'atribut' => ['id' => 'excel-pendaftaran']]) ?>
+                <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/pendaftaran/pdf'), 'label' => 'Unduh PDF daftar pendaftaran', 'atribut' => ['id' => 'pdf-pendaftaran']]) ?>
             </div>
         </form>
 
@@ -99,7 +100,7 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
 
         <table id="tabel-pendaftaran" class="w-full" data-tabel-admin
             data-alamat="<?= site_url('admin/pendaftaran/data') ?>"
-            data-saringan="#saringan-pendaftaran" data-excel="#excel-pendaftaran"
+            data-saringan="#saringan-pendaftaran" data-excel="#excel-pendaftaran" data-pdf="#pdf-pendaftaran"
             data-kosong="Belum ada pendaftaran. Pendaftaran yang masuk lewat halaman Pendaftaran akan tampil di sini."
             data-kosong-saring="Tidak ada pendaftaran yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
             <thead>
@@ -124,7 +125,7 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
     </section>
 
     <p class="text-sm text-gray-600">
-        Pencarian mencocokkan ID pendaftaran, nama sekolah, dan NPSN. Excel memuat semua baris yang cocok
+        Pencarian mencocokkan ID pendaftaran, nama sekolah, dan NPSN. Excel dan PDF memuat semua baris yang cocok
         dengan pencarian dan saringan, tanpa batas halaman.
     </p>
 </div>

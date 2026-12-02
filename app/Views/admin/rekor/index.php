@@ -3,7 +3,8 @@
  * Rekor kejuaraan di panel admin (`GET /admin/rekor`, F11-06, K172 butir 3),
  * tata letak `admin_tw`: sakelar halaman Rekor publik, lalu tabel rekor per
  * kelompok umur. Rekor yang berlaku ditandai; rekor lama tetap tampil
- * sebagai riwayat. Rekor isian admin bisa diubah dan dihapus; rekor dari
+ * sebagai riwayat. Tabel bisa diurutkan dan disaring per keadaan di peramban
+ * (`data-tabel-klien`, F12-08). Rekor isian admin bisa diubah dan dihapus; rekor dari
  * hasil berubah lewat hasilnya.
  *
  * @var CodeIgniter\View\View                                                     $this
@@ -19,6 +20,8 @@ $jumlah = array_sum(array_map(static fn (array $k): int => count($k['rekor']), $
 <?= $this->extend('tata_letak/admin_tw') ?>
 
 <?= $this->section('judul') ?>Rekor kejuaraan<?= $this->endSection() ?>
+
+<?= $this->section('tabel') ?>ya<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
@@ -65,12 +68,12 @@ $jumlah = array_sum(array_map(static fn (array $k): int => count($k['rekor']), $
                 <div>
                     <h3 class="mb-2 font-bold text-gray-900"><?= esc($k['kelompok_umur']) ?></h3>
                     <div class="relative overflow-x-auto rounded-xl border border-gray-200">
-                        <table class="w-full text-left text-sm text-gray-700">
+                        <table class="w-full text-left text-sm text-gray-700" data-tabel-klien>
                             <caption class="sr-only">Rekor <?= esc($k['kelompok_umur']) ?></caption>
                             <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
                                 <tr>
                                     <th scope="col" class="px-3 py-3">Nomor</th>
-                                    <th scope="col" class="px-3 py-3">Prestasi</th>
+                                    <th scope="col" class="px-3 py-3" data-saring-kolom="Keadaan">Prestasi</th>
                                     <th scope="col" class="px-3 py-3">Atlet dan sekolah</th>
                                     <th scope="col" class="px-3 py-3">Seri dan tanggal</th>
                                     <th scope="col" class="px-3 py-3"><span class="sr-only">Tindakan</span></th>
@@ -88,7 +91,7 @@ $jumlah = array_sum(array_map(static fn (array $k): int => count($k['rekor']), $
                                                 <span class="block text-xs text-gray-500">Nomor sudah dihapus</span>
                                             <?php endif ?>
                                         </td>
-                                        <td class="whitespace-nowrap px-3 py-3 align-top">
+                                        <td class="whitespace-nowrap px-3 py-3 align-top" data-order="<?= (int) $r['prestasi'] ?>" data-saring="<?= $r['berlaku'] ? 'Berlaku' : 'Rekor lama' ?>">
                                             <span class="font-semibold <?= $r['berlaku'] ? 'text-gray-900' : '' ?>"><?= esc($r['teks']) ?></span>
                                             <span class="mt-1 flex flex-wrap gap-1">
                                                 <?= $r['berlaku'] ? komponen('lencana', ['label' => 'Berlaku', 'warna' => 'hijau']) : komponen('lencana', ['label' => 'Rekor lama', 'warna' => 'abu']) ?>

@@ -5,7 +5,9 @@ namespace App\Controllers\Admin;
 use App\Controllers\BaseController;
 use App\Libraries\DataPendaftaran;
 use App\Libraries\Panel\EksporExcel;
+use App\Libraries\Panel\EksporPdf;
 use App\Libraries\Panel\TabelSisiServer;
+use App\Models\KelompokUmurModel;
 use Closure;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\HTTP\DownloadResponse;
@@ -20,9 +22,11 @@ use CodeIgniter\HTTP\ResponseInterface;
  * pendaftaran mana pun). Halaman ini hanya untuk melihat dan mengunduh; atlet
  * ditolak dari rincian pendaftarannya.
  *
- * - `index`: halaman dengan tabel, saringan keadaan, dan jumlah per keadaan.
+ * - `index`: halaman dengan tabel, saringan keadaan, jenis kelamin, dan
+ *   kelompok umur yang didaftarkan (F12-08), dan jumlah per keadaan.
  * - `data`: JSON DataTables (`TabelSisiServer`).
  * - `excel`: semua baris yang lolos saringan dan pencarian.
+ * - `pdf`: baris dan kolom yang sama dengan Excel (`EksporPdf`, F12-08).
  *
  * ID pendaftaran menaut ke rinciannya dengan `?dari=atlet-ditolak`, supaya
  * jejak navigasi dan menu yang aktif tetap "Atlet ditolak" (K117).
@@ -43,7 +47,9 @@ class AtletDitolakController extends BaseController
         $sudah = $db->table('atlet_ditolak d')->join('atlet a', 'a.nisn = d.nisn')->countAllResults();
 
         return view('admin/atlet_ditolak/index', [
-            'jumlah' => ['semua' => $semua, 'belum' => $semua - $sudah, 'sudah' => $sudah],
+            'jumlah'       => ['semua' => $semua, 'belum' => $semua - $sudah, 'sudah' => $sudah],
+            'jenisKelamin' => DataPendaftaran::JENIS_KELAMIN,
+            'kelompokUmur' => array_column(model(KelompokUmurModel::class)->select('nama')->orderBy('urutan')->orderBy('id')->findAll(), 'nama'),
         ]);
     }
 
@@ -70,6 +76,27 @@ class AtletDitolakController extends BaseController
 
     public function excel(): DownloadResponse
     {
+        return self::lembarExcel($this->request->getGet())->unduh('AtletDitolak_' . date('Ymd'));
+    }
+
+    public function pdf(): ResponseInterface
+    {
+        $masukan = $this->request->getGet();
+
+        return EksporPdf::dariExcel(self::lembarExcel($masukan), 'Daftar Atlet Ditolak', EksporPdf::teksSaringan(self::tabel()->parameter($masukan), [
+            'keadaan'       => ['Keadaan', self::KEADAAN],
+            'jenis_kelamin' => ['Jenis kelamin', DataPendaftaran::JENIS_KELAMIN],
+            'kelompok_umur' => ['Didaftarkan di', null],
+        ]))->unduh('AtletDitolak_' . date('Ymd'));
+    }
+
+    /**
+     * Lembar Excel atlet ditolak dengan saringan, pencarian, dan urutan tabel.
+     *
+     * @param array<string, mixed> $masukan
+     */
+    public static function lembarExcel(array $masukan): EksporExcel
+    {
         $excel = new EksporExcel('Atlet ditolak', [
             'nama'                 => 'Nama',
             'nisn'                 => 'NISN',
@@ -87,13 +114,11 @@ class AtletDitolakController extends BaseController
             'ulang_id'             => 'ID Pendaftaran Ulang',
         ]);
 
-        $excel->tambahBaris(array_map(static fn (array $baris): array => [
+        return $excel->tambahBaris(array_map(static fn (array $baris): array => [
             'tanggal_lahir' => tanggal_id((string) $baris['tanggal_lahir']),
             'dibuat_pada'   => tanggal_id((string) $baris['dibuat_pada'], true),
             'keadaan'       => self::KEADAAN[$baris['ulang_id'] === null ? 'belum' : 'sudah'],
-        ] + $baris, self::tabel()->semuaBaris(self::pembuat(), $this->request->getGet())));
-
-        return $excel->unduh('AtletDitolak_' . date('Ymd'));
+        ] + $baris, self::tabel()->semuaBaris(self::pembuat(), $masukan)));
     }
 
     /**
@@ -115,7 +140,8 @@ class AtletDitolakController extends BaseController
                 'alasan'               => ['sql' => 'd.alasan', 'cari' => true, 'urut' => false],
                 'dibuat_pada'          => ['sql' => 'd.dibuat_pada'],
                 'ditolak_oleh'         => ['sql' => 'd.ditolak_oleh'],
-                'keadaan'              => ['urut' => false],
+                // Belum didaftarkan ulang lebih dulu saat diurutkan naik (F12-08).
+                'keadaan'              => ['sql' => '(a2.id IS NOT NULL)'],
             ],
             saringan: [
                 'keadaan' => static function (BaseBuilder $builder, string $nilai): BaseBuilder {
@@ -125,6 +151,9 @@ class AtletDitolakController extends BaseController
                         default => $builder,
                     };
                 },
+                // F12-08: jenis kelamin dan nama kelompok umur saat didaftarkan.
+                'jenis_kelamin' => ['sql' => 'd.jenis_kelamin', 'nilai' => array_keys(DataPendaftaran::JENIS_KELAMIN)],
+                'kelompok_umur' => 'd.kelompok_umur',
             ],
             urutBawaan: ['d.id' => 'desc'],
         ))->bentukBaris(static function (array $baris): array {

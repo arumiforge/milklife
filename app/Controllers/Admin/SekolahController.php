@@ -5,6 +5,7 @@ namespace App\Controllers\Admin;
 use App\Controllers\BaseController;
 use App\Libraries\Jenjang;
 use App\Libraries\Panel\EksporExcel;
+use App\Libraries\Panel\EksporPdf;
 use App\Libraries\Panel\NamaDesaSekolah;
 use App\Libraries\Panel\TabelSisiServer;
 use App\Libraries\Panel\UsulanNamaSekolah;
@@ -29,10 +30,12 @@ use Throwable;
  * semua sekolah, menyaring yang namanya kembar, lalu menyunting namanya
  * menjadi nama pembeda (misalnya "MIS MUHAMMADIYAH JATI").
  *
- * - `index`: tabel dengan saringan kabupaten, jenjang, nama kembar, dan
- *   sudah disunting.
+ * - `index`: tabel dengan saringan kabupaten, jenjang, nama kembar, sudah
+ *   disunting, dan sudah mendaftar (F12-08; kolom Pendaftaran berisi
+ *   banyaknya pendaftaran ber-NPSN sama).
  * - `data`: JSON DataTables (`TabelSisiServer`).
  * - `excel`: semua baris yang lolos saringan yang sama.
+ * - `pdf`: baris yang sama sebagai PDF A4 mendatar (`EksporPdf`, F12-08).
  * - `usulan`, `setujuiUsulan`, `tolakUsulan`: usulan nama dari pendaftar
  *   (K99, `App\Libraries\Panel\UsulanNamaSekolah`).
  * - `namaDesa`, `terapkanNamaDesa`: beri nama desa sekaligus ke sekolah
@@ -62,6 +65,13 @@ class SekolahController extends BaseController
      * @var array<string, string>
      */
     public const SARING_DISUNTING = ['ya' => 'Sudah disunting admin', 'tidak' => 'Belum disunting'];
+
+    /**
+     * Pilihan saringan "Pendaftaran" => label (F12-08).
+     *
+     * @var array<string, string>
+     */
+    public const SARING_DAFTAR = ['ya' => 'Sudah mendaftar', 'tidak' => 'Belum mendaftar'];
 
     /**
      * Kotak formulir yang bisa diubah.
@@ -195,6 +205,38 @@ class SekolahController extends BaseController
 
     public function excel(): DownloadResponse
     {
+        return self::lembarExcel($this->request->getGet())->unduh('Sekolah_' . date('Ymd'));
+    }
+
+    /**
+     * PDF daftar sekolah dengan saringan, pencarian, dan urutan yang sama
+     * dengan Excel (F12-08). Supaya muat di A4 mendatar, kolom Alamat,
+     * Bentuk, dan Disunting tidak ikut; semuanya tetap ada di Excel.
+     */
+    public function pdf(): ResponseInterface
+    {
+        $masukan = $this->request->getGet();
+        $excel   = self::lembarExcel($masukan);
+        $kolom   = array_intersect_key($excel->kolom(), array_flip(['npsn', 'nama', 'jenjang', 'status', 'desa_kelurahan', 'kecamatan', 'kabupaten', 'nama_sama', 'pendaftaran']));
+
+        $keterangan = EksporPdf::teksSaringan(self::tabel()->parameter($masukan), [
+            'kabupaten' => ['Kabupaten', null],
+            'jenjang'   => ['Jenjang', null],
+            'nama'      => ['Nama', self::SARING_NAMA],
+            'disunting' => ['Disunting', self::SARING_DISUNTING],
+            'daftar'    => ['Pendaftaran', self::SARING_DAFTAR],
+        ]);
+
+        return (new EksporPdf('Daftar Sekolah', $kolom, $excel->baris(), $keterangan))->unduh('Sekolah_' . date('Ymd'));
+    }
+
+    /**
+     * Lembar Excel sekolah dengan saringan, pencarian, dan urutan tabel.
+     *
+     * @param array<string, mixed> $masukan
+     */
+    public static function lembarExcel(array $masukan): EksporExcel
+    {
         $excel = new EksporExcel('Sekolah', [
             'npsn'           => 'NPSN',
             'nama'           => 'Nama',
@@ -207,11 +249,10 @@ class SekolahController extends BaseController
             'kabupaten'      => 'Kabupaten',
             'nama_sama'      => 'Sekolah Lain Bernama Sama',
             'disunting'      => 'Disunting Admin',
+            'pendaftaran'    => ['judul' => 'Jumlah Pendaftaran', 'jenis' => 'angka'],
         ]);
 
-        $excel->tambahBaris(self::tabel()->semuaBaris(self::pembuat(), $this->request->getGet()));
-
-        return $excel->unduh('Sekolah_' . date('Ymd'));
+        return $excel->tambahBaris(self::tabel()->semuaBaris(self::pembuat(), $masukan));
     }
 
     public function ubah(int $id): RedirectResponse|string
@@ -324,6 +365,7 @@ class SekolahController extends BaseController
                 'kabupaten'      => ['sql' => 's.kabupaten'],
                 'nama_sama'      => ['sql' => 'nama_sama'],
                 'disunting'      => ['sql' => 's.disunting_pada'],
+                'pendaftaran'    => ['sql' => 'pendaftaran'],
                 'ubah'           => ['urut' => false],
             ],
             saringan: [
@@ -335,14 +377,25 @@ class SekolahController extends BaseController
                     'tidak' => $b->where('s.disunting_pada IS NULL', null, false),
                     default => $b,
                 },
+                // F12-08: sekolah yang sudah atau belum punya pendaftaran.
+                'daftar' => static function (BaseBuilder $b, string $nilai): BaseBuilder {
+                    if (! isset(self::SARING_DAFTAR[$nilai])) {
+                        return $b;
+                    }
+
+                    $tabel = $b->db()->prefixTable('pendaftaran');
+
+                    return $b->where(($nilai === 'ya' ? '' : 'NOT ') . 'EXISTS (SELECT 1 FROM ' . $tabel . ' pd WHERE pd.npsn = s.npsn)', null, false);
+                },
             ],
             urutBawaan: ['s.nama' => 'asc', 's.kabupaten' => 'asc', 's.npsn' => 'asc'],
         ))->bentukBaris(static fn (array $baris): array => [
-            'id'        => (int) $baris['id'],
-            'jenjang'   => $labelJenjang[$baris['jenjang']] ?? (string) $baris['jenjang'],
-            'status'    => SekolahModel::STATUS[strtoupper((string) $baris['status'])] ?? (string) $baris['status'],
-            'nama_sama' => (int) $baris['nama_sama'],
-            'disunting' => $baris['disunting'] === null ? '' : 'Ya',
+            'id'          => (int) $baris['id'],
+            'jenjang'     => $labelJenjang[$baris['jenjang']] ?? (string) $baris['jenjang'],
+            'status'      => SekolahModel::STATUS[strtoupper((string) $baris['status'])] ?? (string) $baris['status'],
+            'nama_sama'   => (int) $baris['nama_sama'],
+            'pendaftaran' => (int) ($baris['pendaftaran'] ?? 0),
+            'disunting'   => $baris['disunting'] === null ? '' : 'Ya',
         ] + $baris);
     }
 
@@ -360,7 +413,8 @@ class SekolahController extends BaseController
             return $db->table('sekolah s')
                 ->select('s.id, s.npsn, s.nama, s.bentuk, s.jenjang, s.status, s.alamat, s.desa_kelurahan, s.kecamatan, s.kabupaten')
                 ->select('s.disunting_pada AS disunting')
-                ->select('(SELECT COUNT(*) FROM ' . $db->prefixTable('sekolah') . ' s2 WHERE s2.nama = s.nama AND s2.id <> s.id) AS nama_sama', false);
+                ->select('(SELECT COUNT(*) FROM ' . $db->prefixTable('sekolah') . ' s2 WHERE s2.nama = s.nama AND s2.id <> s.id) AS nama_sama', false)
+                ->select('(SELECT COUNT(*) FROM ' . $db->prefixTable('pendaftaran') . ' pj WHERE pj.npsn = s.npsn) AS pendaftaran', false);
         };
     }
 

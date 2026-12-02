@@ -5,8 +5,10 @@ namespace App\Controllers\Admin;
 use App\Controllers\BaseController;
 use App\Libraries\DataPendaftaran;
 use App\Libraries\Panel\EksporExcel;
+use App\Libraries\Panel\EksporPdf;
 use App\Libraries\Panel\TabelSisiServer;
 use App\Libraries\Panel\UrutkanNomorDada;
+use App\Libraries\Pendaftaran\Kabupaten;
 use App\Models\KelompokUmurModel;
 use App\Models\NomorLombaModel;
 use Closure;
@@ -22,11 +24,13 @@ use CodeIgniter\HTTP\ResponseInterface;
  * ditautkan dari kolom ID pendaftaran.
  *
  * - `index`: halaman dengan tabel dan saringan (kelompok umur, jenis kelamin,
- *   nomor lomba, status pembayaran).
+ *   nomor lomba, status pembayaran, kabupaten/kota sekolah (F12-08)).
  * - `data`: JSON DataTables (`TabelSisiServer`): satu baris per atlet, nomor
  *   lomba atlet digabung dalam satu kolom.
  * - `excel`: semua baris yang lolos saringan, pencarian, dan urutan yang sama
  *   (`EksporExcel`), tanpa batas halaman.
+ * - `pdf`: baris dan kolom yang sama dengan Excel sebagai PDF A4 mendatar
+ *   (`EksporPdf`, F12-08), dengan keterangan saringan aktif.
  *
  * Tombol "Urutkan nomor dada" membuka `admin/atlet/nomor-dada`
  * (`NomorDadaController`, K111).
@@ -62,6 +66,7 @@ class AtletController extends BaseController
             'kelompokUmur'  => $kelompokUmur,
             'nomorLomba'    => $nomorLomba,
             'jenisKelamin'  => DataPendaftaran::JENIS_KELAMIN,
+            'kabupaten'     => Kabupaten::semua(),
             'diurutkanPada' => UrutkanNomorDada::waktuTerakhir(),
         ]);
     }
@@ -86,6 +91,28 @@ class AtletController extends BaseController
     public function excel(): DownloadResponse
     {
         return self::lembarExcel($this->request->getGet())->unduh('Atlet_' . date('Ymd'));
+    }
+
+    public function pdf(): ResponseInterface
+    {
+        $masukan = $this->request->getGet();
+        $label   = [
+            'kelompok_umur' => ['Kelompok umur', static fn (string $id): string => (string) (model(KelompokUmurModel::class)->find((int) $id)['nama'] ?? $id)],
+            'jenis_kelamin' => ['Jenis kelamin', DataPendaftaran::JENIS_KELAMIN],
+            'nomor_lomba'   => ['Nomor lomba', static function (string $id): string {
+                $nomor = model(NomorLombaModel::class)->find((int) $id);
+
+                return $nomor === null ? $id : NomorLombaModel::namaLengkap($nomor);
+            }],
+            'status'    => ['Status', self::STATUS],
+            'kabupaten' => ['Kabupaten/kota', null],
+        ];
+
+        return EksporPdf::dariExcel(
+            self::lembarExcel($masukan),
+            'Daftar Atlet',
+            EksporPdf::teksSaringan(self::tabel()->parameter($masukan), $label),
+        )->unduh('Atlet_' . date('Ymd'));
     }
 
     /**
@@ -139,6 +166,8 @@ class AtletController extends BaseController
                 'jenis_kelamin' => ['sql' => 'a.jenis_kelamin', 'nilai' => array_keys(DataPendaftaran::JENIS_KELAMIN)],
                 'nomor_lomba'   => self::saringanNomorLomba(),
                 'status'        => ['sql' => 'p.status', 'nilai' => array_keys(self::STATUS)],
+                // Kabupaten/kota sekolah pendaftarannya (F12-08).
+                'kabupaten'     => ['sql' => 'p.kabupaten', 'nilai' => Kabupaten::semua()],
             ],
             urutBawaan: ['ku.urutan' => 'asc', 'a.nomor_dada' => 'asc', 'p.id' => 'asc', 'a.id' => 'asc'],
         ))->bentukBaris(static fn (array $baris): array => [

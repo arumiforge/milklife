@@ -2,7 +2,8 @@
 /**
  * Daftar semua atlet (F6-03): tabel data dari `admin/atlet/data` dengan
  * saringan kelompok umur, jenis kelamin, nomor lomba, dan status
- * pembayaran, serta tombol unduh Excel yang mengikuti saringan aktif.
+ * pembayaran, kabupaten/kota (F12-08), serta tombol unduh Excel dan PDF yang
+ * mengikuti saringan, pencarian, dan urutan aktif.
  * Hanya untuk melihat dan mengunduh; ID pendaftaran menaut ke rincian
  * pendaftaran, tempat atlet diubah. Data dari `AtletController::index()`.
  * Tata letak `admin_tw` (F9-15).
@@ -11,6 +12,7 @@
  * @var list<array{id: int|string, nama: string}>              $kelompokUmur
  * @var array<string, list<array{id: int, nama: string}>>      $nomorLomba   nama kelompok umur => nomor lomba
  * @var array<string, string>                                 $jenisKelamin kode => label
+ * @var list<string>                                          $kabupaten
  * @var string|null                                           $diurutkanPada waktu nomor dada terakhir diurutkan ulang (K111)
  */
 
@@ -41,7 +43,7 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
     </div>
 
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-label="Daftar atlet">
-        <form id="saringan-atlet" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4" role="search" aria-label="Saring daftar atlet" data-saringan-tabel>
+        <form id="saringan-atlet" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-5" role="search" aria-label="Saring daftar atlet" data-saringan-tabel>
             <div class="min-w-0">
                 <label class="<?= $label ?>" for="saring-kelompok-umur">Kelompok umur</label>
                 <select class="<?= $pilihan ?>" id="saring-kelompok-umur" name="kelompok_umur">
@@ -82,15 +84,25 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
                     <?php endforeach; ?>
                 </select>
             </div>
+            <div class="min-w-0">
+                <label class="<?= $label ?>" for="saring-kabupaten">Kabupaten/kota</label>
+                <select class="<?= $pilihan ?>" id="saring-kabupaten" name="kabupaten">
+                    <option value="">Semua</option>
+                    <?php foreach ($kabupaten as $nama) : ?>
+                        <option value="<?= esc($nama, 'attr') ?>"><?= esc($nama) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
             <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/atlet/excel'), 'atribut' => ['id' => 'excel-atlet']]) ?>
+                <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/atlet/pdf'), 'label' => 'Unduh PDF daftar atlet', 'atribut' => ['id' => 'pdf-atlet']]) ?>
             </div>
         </form>
 
         <table id="tabel-atlet" class="w-full" data-tabel-admin
             data-alamat="<?= site_url('admin/atlet/data') ?>"
-            data-saringan="#saringan-atlet" data-excel="#excel-atlet"
+            data-saringan="#saringan-atlet" data-excel="#excel-atlet" data-pdf="#pdf-atlet"
             data-kosong="<?= esc(AtletController::PESAN_KOSONG, 'attr') ?>"
             data-kosong-saring="Tidak ada atlet yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
             <caption class="sr-only">Daftar atlet</caption>

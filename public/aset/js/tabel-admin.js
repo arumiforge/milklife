@@ -14,6 +14,11 @@
  *                                setiap isian berubah
  *   data-excel="#id-tautan"      tautan unduh Excel (pilihan); alamatnya diberi
  *                                saringan, pencarian, dan urutan yang sedang aktif
+ *   data-pdf="#id-tautan"        tautan unduh PDF (pilihan, F12-08); diperlakukan
+ *                                sama dengan data-excel
+ *   (F12-08) Saringan, pencarian, urutan, halaman, dan jumlah baris ikut
+ *   ditulis di alamat halaman (`?status=lunas&cari=budi&urut=nama&arah=desc&halaman=2`),
+ *   jadi tetap sama setelah kembali dari rincian atau memuat ulang halaman.
  *   data-kosong="…"              pesan bila belum ada data sama sekali
  *   data-kosong-saring="…"       pesan bila tidak ada yang cocok dengan saringan
  *   data-urut="2" data-arah="desc"   urutan awal (nomor kolom, mulai 0; bawaan: tanpa urutan, server memakai urutan bawaannya)
@@ -60,14 +65,52 @@
  * urutan kolom ditulis sebagai teks (↑ ↓ ↕) karena DataTables biasanya
  * menggambarnya dengan CSS bawaannya.
  *
- * Tabel sisi klien (F10-04): <table data-tabel-klien> yang barisnya sudah
- * ditulis server (tabel kecil atau sedang: Pengaturan, rekap, usulan nama
- * sekolah, tolak atlet, …) dibagi per halaman oleh DataTables di peramban,
- * bawaan 25 baris (`data-panjang`). Tabel dengan baris tidak lebih dari satu
- * halaman dibiarkan apa adanya. Urutan baris tetap dari server (tanpa urut
- * kolom), dan kotak cari ikut tampil. Baris di halaman lain tetap ikut
- * terkirim bila tabel ada di dalam <form> (peristiwa `formdata`), dan
- * `centang-semua.js` mencentang semua baris lewat TabelAdmin.semuaBaris().
+ * Tabel sisi klien (F10-04, F12-08): <table data-tabel-klien> yang barisnya
+ * sudah ditulis server (tabel kecil atau sedang: Pengaturan, rekap, usulan
+ * nama sekolah, tolak atlet, …) diurus DataTables di peramban:
+ *   - urut per kolom: klik (atau Enter pada panah) judul kolom; klik ketiga
+ *     kembali ke urutan semula dari server. Judul mendapat `aria-sort`.
+ *     Jenis isi kolom ditebak dari teks sel yang terlihat: tanggal Indonesia
+ *     ("12 November 2026", "12 Nov 2026 pukul 09.15", juga 2026-11-12),
+ *     angka Indonesia ("1.234", "Rp 150.000", "12,50", "1:02,34"), selain
+ *     itu teks yang dibandingkan dengan aturan bahasa Indonesia
+ *     (Intl.Collator 'id', sama dengan localeCompare('id'); angka di dalam
+ *     teks diurutkan sebagai angka: "KU 8" sebelum "KU 10");
+ *   - kotak cari, pilihan jumlah baris (10, 25, 50, 100, Semua), keterangan
+ *     baris, dan tombol halaman tampil bila baris lebih dari 10; tombol
+ *     halaman disembunyikan bila semua baris muat satu halaman;
+ *   - saringan pilihan per kolom bila judul kolomnya diberi
+ *     `data-saring-kolom` dan baris lebih dari 10: kotak pilihan berisi
+ *     semua isi berbeda kolom itu.
+ * Tabel dengan baris yang tidak rata (colspan/rowspan di badan tabel) atau
+ * kurang dari dua baris dibiarkan apa adanya.
+ *
+ * Atribut tabel sisi klien:
+ *   <table data-tabel-klien>          penanda (wajib)
+ *   data-panjang="25"                 baris per halaman (bawaan 25)
+ *   data-tanpa-urut                   (pada <table>) tabel tidak bisa diurutkan
+ *   <th data-tanpa-urut>              kolom ini tidak bisa diurutkan; kolom yang
+ *                                     judulnya kosong, hanya untuk pembaca layar
+ *                                     (misalnya "Tindakan"), atau berisi kotak
+ *                                     centang juga tidak bisa diurutkan
+ *   <th data-bentuk="nomor">          nomor urut baris, ditulis ulang setelah
+ *                                     setiap urut/saring/pindah halaman; judul
+ *                                     "No" dianggap sama
+ *   <th data-jenis-urut="teks">       paksa jenis urut: teks, angka, tanggal
+ *   <th data-saring-kolom>            beri saringan pilihan untuk kolom ini;
+ *                                     nilai atribut (pilihan) menjadi labelnya,
+ *                                     bawaan teks judul kolom
+ *   <td data-order="1052">            nilai urut sel bila teksnya tidak cocok
+ *                                     untuk diurutkan (misalnya prestasi)
+ *   <td data-saring="Berlaku">        nilai saringan sel bila berbeda dari teksnya
+ * Contoh:
+ *   <table data-tabel-klien><thead><tr>
+ *     <th>No</th><th>Nama</th><th data-saring-kolom>Status</th>
+ *     <th><span class="sr-only">Tindakan</span></th>
+ *   </tr></thead><tbody>…</tbody></table>
+ * Baris di halaman lain tetap ikut terkirim bila tabel ada di dalam <form>
+ * (peristiwa `formdata`), dan `centang-semua.js` mencentang semua baris
+ * lewat TabelAdmin.semuaBaris().
  *
  * Daftar berhalaman (F10-04): <ol|ul data-daftar-berhalaman> (misalnya
  * riwayat tindakan admin) menampilkan 25 butir per halaman (`data-panjang`)
@@ -319,6 +362,10 @@
         aria: {
             sortAscending: ': urutkan naik',
             sortDescending: ': urutkan turun',
+            // Nama DataTables 2 (label tombol panah urut di judul kolom).
+            orderable: ': tekan untuk mengurutkan',
+            orderableReverse: ': tekan untuk membalik urutan',
+            orderableRemove: ': tekan untuk kembali ke urutan semula',
             paginate: {
                 first: 'Halaman pertama',
                 previous: 'Halaman sebelumnya',
@@ -353,29 +400,108 @@
         return hasil;
     }
 
-    function perbaruiExcel(tautan, formulir, dt, kolom) {
-        if (!tautan) {
-            return;
-        }
-        var dasar = tautan.getAttribute('data-alamat-dasar');
-        if (!dasar) {
-            dasar = tautan.getAttribute('href').split('?')[0];
-            tautan.setAttribute('data-alamat-dasar', dasar);
-        }
+    /** Alamat tautan unduh (Excel, PDF) diberi saringan, pencarian, dan urutan aktif. */
+    function perbaruiExcel(daftarTautan, formulir, dt, kolom) {
+        daftarTautan.forEach(function (tautan) {
+            perbaruiTautan(tautan, formulir, dt, kolom);
+        });
+    }
 
+    /** Saringan, pencarian (`cari`), dan urutan (`urut`, `arah`) aktif sebagai kueri alamat. */
+    function kueriAktif(formulir, dt, kolom) {
         var kueri = new URLSearchParams(isiSaringan(formulir));
         var cari = dt.search();
         if (cari) {
             kueri.set('cari', cari);
         }
         var urut = dt.order();
-        if (urut.length && kolom[urut[0][0]]) {
+        if (urut.length && kolom[urut[0][0]] && kolom[urut[0][0]].data) {
             kueri.set('urut', kolom[urut[0][0]].data);
             kueri.set('arah', urut[0][1] === 'desc' ? 'desc' : 'asc');
         }
+        return kueri;
+    }
 
-        var teks = kueri.toString();
+    function perbaruiTautan(tautan, formulir, dt, kolom) {
+        var dasar = tautan.getAttribute('data-alamat-dasar');
+        if (!dasar) {
+            dasar = tautan.getAttribute('href').split('?')[0];
+            tautan.setAttribute('data-alamat-dasar', dasar);
+        }
+
+        var teks = kueriAktif(formulir, dt, kolom).toString();
         tautan.setAttribute('href', dasar + (teks ? '?' + teks : ''));
+    }
+
+    /*
+     * Keadaan tabel di alamat halaman (F12-08): saringan, `cari`, `urut`,
+     * `arah`, `halaman` (mulai 1), dan `baris` (bila bukan bawaan) ditulis ke
+     * alamat setiap kali tabel digambar ulang (history.replaceState, tanpa
+     * menambah riwayat). Saat halaman dibuka lagi (misalnya kembali dari
+     * rincian, atau tautan yang dibagikan), tabel mulai dari keadaan itu.
+     * Hanya untuk halaman dengan satu tabel sisi server.
+     */
+    function keadaanDariAlamat(formulir, kolom, panjangBawaan) {
+        var hasil = { cari: '', urut: null, mulai: 0, panjang: panjangBawaan };
+        if (!window.URLSearchParams) {
+            return hasil;
+        }
+        var kueri = new URLSearchParams(window.location.search);
+        if (formulir) {
+            kueri.forEach(function (nilai, nama) {
+                var kotak = formulir.elements.namedItem(nama);
+                if (!kotak || !kotak.tagName) {
+                    return;
+                }
+                if (kotak.tagName === 'SELECT') {
+                    // Hanya nilai yang ada di pilihan.
+                    if (Array.prototype.some.call(kotak.options, function (o) { return o.value === nilai; })) {
+                        kotak.value = nilai;
+                    }
+                } else if (kotak.tagName === 'INPUT' && /^(text|search|number|date)$/.test(kotak.type || 'text')) {
+                    kotak.value = nilai;
+                }
+            });
+        }
+        hasil.cari = (kueri.get('cari') || '').slice(0, 100);
+        var urut = kueri.get('urut');
+        kolom.forEach(function (k, i) {
+            if (urut && k.data === urut && k.orderable) {
+                hasil.urut = [i, kueri.get('arah') === 'desc' ? 'desc' : 'asc'];
+            }
+        });
+        var baris = parseInt(kueri.get('baris'), 10);
+        if ([10, 25, 50, 100].indexOf(baris) !== -1) {
+            hasil.panjang = baris;
+        }
+        var halaman = parseInt(kueri.get('halaman'), 10);
+        if (halaman > 1 && halaman < 100000) {
+            hasil.mulai = (halaman - 1) * hasil.panjang;
+        }
+        return hasil;
+    }
+
+    function tulisKeAlamat(formulir, dt, kolom, panjangBawaan) {
+        if (!window.history || !window.history.replaceState || !window.URLSearchParams) {
+            return;
+        }
+        var kueri = kueriAktif(formulir, dt, kolom);
+        var info = dt.page.info();
+        if (info.page > 0) {
+            kueri.set('halaman', String(info.page + 1));
+        }
+        if (info.length !== panjangBawaan) {
+            kueri.set('baris', String(info.length));
+        }
+        var teks = kueri.toString();
+        var alamat = window.location.pathname + (teks ? '?' + teks : '') + window.location.hash;
+        if (alamat !== window.location.pathname + window.location.search + window.location.hash) {
+            try {
+                window.history.replaceState(window.history.state, '', alamat);
+            } catch (e) {
+                // Peramban menolak (misalnya terlalu sering): alamat tidak diperbarui.
+            }
+        }
     }
 
     function buat(tabel) {
@@ -386,7 +512,7 @@
         tabel.setAttribute('data-tabel-siap', 'ya');
 
         var formulir = pilih(tabel.getAttribute('data-saringan'));
-        var tautanExcel = pilih(tabel.getAttribute('data-excel'));
+        var tautanExcel = [pilih(tabel.getAttribute('data-excel')), pilih(tabel.getAttribute('data-pdf'))].filter(Boolean);
         var pesanKosong = tabel.getAttribute('data-kosong') || BAHASA.emptyTable;
         var pesanKosongSaring = tabel.getAttribute('data-kosong-saring')
             || 'Tidak ada data yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.';
@@ -419,6 +545,15 @@
         var urutAwal = [];
         if (tabel.hasAttribute('data-urut')) {
             urutAwal.push([parseInt(tabel.getAttribute('data-urut'), 10) || 0, tabel.getAttribute('data-arah') === 'desc' ? 'desc' : 'asc']);
+        }
+
+        // Keadaan dari alamat halaman hanya bila tabel ini satu-satunya tabel sisi server.
+        var pakaiAlamat = document.querySelectorAll('table[data-tabel-admin]').length === 1;
+        var awal = pakaiAlamat
+            ? keadaanDariAlamat(formulir, kolom, panjang)
+            : { cari: '', urut: null, mulai: 0, panjang: panjang };
+        if (awal.urut) {
+            urutAwal = [awal.urut];
         }
 
         var gambarKosong = tabel.getAttribute('data-kosong-gambar');
@@ -454,7 +589,9 @@
             serverSide: true,
             processing: false,
             searchDelay: 400,
-            pageLength: panjang,
+            pageLength: awal.panjang,
+            displayStart: awal.mulai,
+            search: { search: awal.cari },
             lengthMenu: [10, 25, 50, 100],
             order: urutAwal,
             autoWidth: false,
@@ -512,6 +649,9 @@
         dt.on('draw.dt', function () {
             perbaruiExcel(tautanExcel, formulir, dt, kolom);
             tandaiUrutan(tabel);
+            if (pakaiAlamat) {
+                tulisKeAlamat(formulir, dt, kolom, panjang);
+            }
         });
 
         if (formulir) {
@@ -573,18 +713,229 @@
         return hasil;
     }
 
+    // ---------- F12-08: urut, cari, dan saring tabel sisi klien ----------
+    var pembanding = typeof Intl !== 'undefined' && Intl.Collator
+        ? new Intl.Collator('id', { numeric: true, sensitivity: 'base' })
+        : { compare: function (a, b) { return String(a).localeCompare(String(b), 'id'); } };
+
+    // Jenis urut sendiri: teks Indonesia, dan angka (juga tanggal sebagai angka).
+    DataTable.ext.type.order['teks-id-asc'] = function (a, b) {
+        return pembanding.compare(String(a), String(b));
+    };
+    DataTable.ext.type.order['teks-id-desc'] = function (a, b) {
+        return pembanding.compare(String(b), String(a));
+    };
+    DataTable.ext.type.order['angka-id-pre'] = function (nilai) {
+        var angka = parseFloat(nilai);
+        return isNaN(angka) ? -Infinity : angka;
+    };
+
+    var BULAN_URUT = {
+        jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4, jun: 5, jul: 6, agu: 7, ags: 7, aug: 7,
+        sep: 8, okt: 9, oct: 9, nov: 10, des: 11, dec: 11
+    };
+
+    /**
+     * Teks isi sel, tanpa teks khusus pembaca layar, tombol (misalnya
+     * "Selengkapnya" dari panel-ringkas.js), dan spasi berlebih.
+     */
+    function teksTerlihat(sel) {
+        var salinan = sel.cloneNode(true);
+        salinan.querySelectorAll('.sr-only, button, script, template').forEach(function (el) {
+            el.parentNode.removeChild(el);
+        });
+        return (salinan.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+
+    /** "12 November 2026", "Senin, 12 Nov 2026 pukul 09.15", "2026-11-12 08:30" → angka; selain itu null. */
+    function tanggalDari(teks) {
+        var iso = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(teks);
+        if (iso) {
+            return Date.UTC(+iso[1], +iso[2] - 1, +iso[3], +(iso[4] || 0), +(iso[5] || 0));
+        }
+        var id = /^(?:[A-Za-z]+,\s*)?(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})(?:\s+(?:pukul\s+)?(\d{1,2})[.:](\d{2}))?/.exec(teks);
+        if (!id || BULAN_URUT[id[2].toLowerCase()] === undefined) {
+            return null;
+        }
+        return Date.UTC(+id[3], BULAN_URUT[id[2].toLowerCase()], +id[1], +(id[4] || 0), +(id[5] || 0));
+    }
+
+    /** "1.234", "Rp 150.000", "12,50", "-3", "1:02,34", "12 baris" → angka; selain itu null. */
+    function angkaDari(teks) {
+        var waktu = /^(\d+):(\d{2})(?:,(\d+))?$/.exec(teks);
+        if (waktu) {
+            return Number(waktu[1]) * 60 + Number(waktu[2]) + (waktu[3] ? Number('0.' + waktu[3]) : 0);
+        }
+        var cocok = /^(-?)(?:Rp\s?)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(?:\s*(?:%|[A-Za-z]+))?$/.exec(teks);
+        if (!cocok) {
+            return null;
+        }
+        return Number(cocok[1] + cocok[2].replace(/\./g, '') + (cocok[3] ? '.' + cocok[3] : ''));
+    }
+
+    /** Jenis urut kolom dari isinya: teks, angka, atau tanggal. Isi tanpa angka ("–", "Belum diisi") tidak menentukan. */
+    function jenisKolom(nilai, paksa) {
+        if (paksa === 'teks' || paksa === 'angka' || paksa === 'tanggal') {
+            return paksa;
+        }
+        var berangka = nilai.filter(function (t) {
+            return /\d/.test(t);
+        });
+        if (!berangka.length) {
+            return 'teks';
+        }
+        if (berangka.every(function (t) { return tanggalDari(t) !== null; })) {
+            return 'tanggal';
+        }
+        if (berangka.every(function (t) { return angkaDari(t) !== null; })) {
+            return 'angka';
+        }
+        return 'teks';
+    }
+
+    function kunciUrut(teks, jenis) {
+        if (jenis === 'teks') {
+            return teks;
+        }
+        var nilai = jenis === 'tanggal' ? tanggalDari(teks) : angkaDari(teks);
+        return nilai === null ? '' : String(nilai);
+    }
+
+    /** Judul kolom tanpa teks yang terlihat (hanya pembaca layar) atau berisi isian tidak bisa diurutkan. */
+    function kolomBisaDiurutkan(th) {
+        return !th.hasAttribute('data-tanpa-urut')
+            && !th.querySelector('input, select, button, textarea')
+            && teksTerlihat(th) !== '';
+    }
+
+    function kolomNomor(th) {
+        return th.getAttribute('data-bentuk') === 'nomor' || /^no\.?$/i.test(teksTerlihat(th));
+    }
+
+    /** Baris badan tabel rata: tanpa colspan/rowspan dan jumlah sel sama dengan jumlah judul. */
+    function barisRata(baris, jumlahKolom) {
+        return baris.every(function (tr) {
+            if (tr.cells.length !== jumlahKolom) {
+                return false;
+            }
+            for (var i = 0; i < tr.cells.length; i++) {
+                if (tr.cells[i].colSpan > 1 || tr.cells[i].rowSpan > 1) {
+                    return false;
+                }
+            }
+            return true;
+        });
+    }
+
+    var nomorPilihan = 0;
+    var KELAS_LABEL_SARING = 'mb-1.5 block text-sm font-semibold text-gray-900';
+    var KELAS_PILIHAN_SARING = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
+
+    /** Kotak pilihan saringan per kolom (`data-saring-kolom`) di atas tabel. */
+    function buatSaringanKolom(saringan, nilaiSaring, padaPerubahan) {
+        var wadah = document.createElement('div');
+        wadah.className = 'grid w-full grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-end';
+        wadah.setAttribute('role', 'group');
+        wadah.setAttribute('aria-label', 'Saring tabel');
+        wadah.setAttribute('data-saringan-kolom', '');
+
+        saringan.forEach(function (s) {
+            var berbeda = {};
+            nilaiSaring.forEach(function (baris) {
+                if (baris[s.kolom] !== '') {
+                    berbeda[baris[s.kolom]] = true;
+                }
+            });
+            var nilai = Object.keys(berbeda).sort(pembanding.compare);
+            var id = 'saring-kolom-' + (++nomorPilihan);
+            var kotak = document.createElement('div');
+            kotak.className = 'min-w-0 sm:w-52';
+            var html = '<label class="' + KELAS_LABEL_SARING + '" for="' + id + '">' + escape(s.label) + '</label>'
+                + '<select class="' + KELAS_PILIHAN_SARING + '" id="' + id + '" data-saring-kolom-ke="' + s.kolom + '">'
+                + '<option value="">Semua</option>';
+            nilai.forEach(function (n) {
+                html += '<option value="' + escape(n) + '">' + escape(n) + '</option>';
+            });
+            kotak.innerHTML = html + '</select>';
+            kotak.querySelector('select').addEventListener('change', function (e) {
+                s.nilai = e.target.value;
+                padaPerubahan();
+            });
+            wadah.appendChild(kotak);
+        });
+
+        return wadah;
+    }
+
     function buatKlien(tabel) {
-        if (tabel.getAttribute('data-tabel-siap') === 'ya' || !tabel.tBodies.length) {
+        if (tabel.getAttribute('data-tabel-siap') === 'ya' || !tabel.tBodies.length || !tabel.tHead) {
             return;
         }
         var panjang = parseInt(tabel.getAttribute('data-panjang'), 10) || 25;
-        if (tabel.tBodies[0].rows.length <= panjang) {
+        var baris = Array.prototype.slice.call(tabel.tBodies[0].rows);
+        var judul = tabel.tHead.rows.length === 1 ? Array.prototype.slice.call(tabel.tHead.rows[0].cells) : [];
+        if (baris.length < 2 || !judul.length || !barisRata(baris, judul.length)) {
             return;
         }
         tabel.setAttribute('data-tabel-siap', 'ya');
 
         // Formulir induk dicari sebelum DataTables membungkus tabel.
         var formulir = tabel.closest('form');
+        var bisaUrut = !tabel.hasAttribute('data-tanpa-urut');
+        var lengkap = baris.length > 10;
+
+        // Nilai urut setiap sel ditulis ke `data-order` (dibaca DataTables tanpa
+        // menulis ulang isi sel, jadi isian dan pendengar peristiwa di sel tetap).
+        var kolom = [];
+        var kolomNo = [];
+        var saringan = [];
+        judul.forEach(function (th, k) {
+            var nomor = kolomNomor(th);
+            var urut = bisaUrut && !nomor && kolomBisaDiurutkan(th);
+            var definisi = { orderable: urut };
+            if (nomor) {
+                kolomNo.push(k);
+            }
+            if (urut) {
+                var mentah = baris.map(function (tr) {
+                    var sel = tr.cells[k];
+                    return sel.hasAttribute('data-order') ? sel.getAttribute('data-order') : teksTerlihat(sel);
+                });
+                var jenis = jenisKolom(mentah, th.getAttribute('data-jenis-urut'));
+                baris.forEach(function (tr, b) {
+                    tr.cells[k].setAttribute('data-order', kunciUrut(mentah[b], jenis));
+                });
+                definisi.type = jenis === 'teks' ? 'teks-id' : 'angka-id';
+            }
+            if (th.hasAttribute('data-saring-kolom')) {
+                saringan.push({
+                    kolom: k,
+                    label: th.getAttribute('data-saring-kolom') || teksTerlihat(th) || 'Saringan',
+                    nilai: ''
+                });
+            }
+            kolom.push(definisi);
+        });
+
+        // Teks pencarian setiap sel (`data-search`) tanpa teks tombol, supaya
+        // kata seperti "Selengkapnya" tidak membuat semua baris cocok.
+        baris.forEach(function (tr) {
+            Array.prototype.forEach.call(tr.cells, function (sel) {
+                if (!sel.hasAttribute('data-search')) {
+                    sel.setAttribute('data-search', teksTerlihat(sel));
+                }
+            });
+        });
+
+        // Nilai saringan per baris (urutan sama dengan indeks data DataTables).
+        var nilaiSaring = baris.map(function (tr) {
+            var hasil = {};
+            saringan.forEach(function (s) {
+                var sel = tr.cells[s.kolom];
+                hasil[s.kolom] = sel.hasAttribute('data-saring') ? sel.getAttribute('data-saring').trim() : teksTerlihat(sel);
+            });
+            return hasil;
+        });
 
         // Kelas asli sel dan baris disimpan: GAYA_TW untuk tabel sisi server
         // (jarak sel, warna kepala) tidak boleh mengubah tampilan tabel ini.
@@ -594,23 +945,56 @@
         });
         var kelasTabel = tabel.className;
 
+        var dt;
+        // Saringan per kolom hanya untuk tabel yang lebih dari 10 baris.
+        if (!lengkap) {
+            saringan = [];
+        }
+        var elSaringan = saringan.length ? buatSaringanKolom(saringan, nilaiSaring, function () {
+            dt.draw();
+        }) : null;
+
+        var tata = lengkap
+            ? { topStart: 'pageLength', topEnd: 'search', bottomStart: 'info', bottomEnd: { paging: { firstLast: false, buttons: 5 } } }
+            : { topStart: null, topEnd: null, bottomStart: null, bottomEnd: null };
+        if (elSaringan) {
+            tata.top2 = function () {
+                return elSaringan;
+            };
+        }
+
         DataTable.ext.errMode = 'none';
-        var dt = new DataTable(tabel, {
-            pageLength: panjang,
-            lengthMenu: [10, 25, 50, 100],
-            ordering: false,
+        dt = new DataTable(tabel, {
+            pageLength: lengkap ? panjang : -1,
+            lengthMenu: [10, 25, 50, 100, { label: 'Semua', value: -1 }],
+            paging: lengkap,
+            ordering: bisaUrut,
+            order: [],
+            columns: kolom,
             autoWidth: false,
-            language: BAHASA,
-            layout: {
-                topStart: 'pageLength',
-                topEnd: 'search',
-                bottomStart: 'info',
-                bottomEnd: { paging: { firstLast: false, buttons: 5 } }
-            }
+            language: Object.assign({}, BAHASA, {
+                zeroRecords: 'Tidak ada baris yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.'
+            }),
+            layout: tata
         });
 
+        if (saringan.length) {
+            DataTable.ext.search.push(function (settings, data, indeks) {
+                if (settings.nTable !== tabel) {
+                    return true;
+                }
+                return saringan.every(function (s) {
+                    return s.nilai === '' || (nilaiSaring[indeks] && nilaiSaring[indeks][s.kolom] === s.nilai);
+                });
+            });
+        }
+
         kelasAsli.forEach(function (pasangan) {
-            pasangan[0].className = pasangan[1];
+            // Kelas DataTables (dt-…) tetap, misalnya penanda kolom yang bisa diurutkan.
+            var kelasDt = (pasangan[0].className || '').split(/\s+/).filter(function (k) {
+                return /^dt-/.test(k);
+            });
+            pasangan[0].className = (pasangan[1] + ' ' + kelasDt.join(' ')).trim();
         });
         tabel.className = kelasTabel + ' dataTable';
 
@@ -621,10 +1005,32 @@
             sel.className = 'dt-layout-cell dt-layout-full relative block! w-full min-w-0 overflow-x-auto';
         }
         var wadah = tabel.closest('.dt-container');
-        if (wadah && wadah.parentElement && wadah.parentElement.classList.contains('overflow-x-auto')) {
+        if (wadah && (lengkap || elSaringan) && wadah.parentElement && wadah.parentElement.classList.contains('overflow-x-auto')) {
             // Baris cari dan halaman diberi jarak dari tepi kotak pembungkus.
             wadah.classList.add('py-3', '[&>.dt-layout-row:not(.dt-layout-table)]:px-3');
         }
+
+        function setelahGambar() {
+            tandaiUrutan(tabel);
+            // Nomor urut mengikuti baris yang tampil, bukan urutan dari server.
+            if (kolomNo.length) {
+                var awal = dt.page.info().start;
+                dt.rows({ page: 'current', search: 'applied', order: 'applied' }).nodes().each(function (tr, i) {
+                    kolomNo.forEach(function (k) {
+                        if (tr.cells[k]) {
+                            tr.cells[k].textContent = String(awal + i + 1);
+                        }
+                    });
+                });
+            }
+            // Tombol halaman tidak perlu bila semua baris muat satu halaman.
+            var halaman = wadah ? wadah.querySelector('.dt-paging') : null;
+            if (halaman) {
+                halaman.hidden = dt.page.info().pages <= 1;
+            }
+        }
+        dt.on('draw.dt', setelahGambar);
+        setelahGambar();
 
         if (formulir) {
             formulir.addEventListener('formdata', function (e) {
