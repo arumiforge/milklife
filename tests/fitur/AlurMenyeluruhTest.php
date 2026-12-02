@@ -107,7 +107,8 @@ final class AlurMenyeluruhTest extends UjiBasisData
 
         // ---------- 5. Hari lomba: daftar ulang, BIB, daftar peserta ----------
         $this->bukaSebagaiAdmin('admin/daftar-ulang?id=' . $a['id_pendaftaran'])->assertOK();
-        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/daftar-ulang/' . $a['pid'] . '/hadir', ['semua' => '1']), 'admin/daftar-ulang?id=' . $a['id_pendaftaran'] . '#daftar-atlet');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/daftar-ulang/' . $a['pid'] . '/bib'), 'admin/daftar-ulang?id=' . $a['id_pendaftaran'] . '#kartu-bib');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/daftar-ulang/' . $a['pid'] . '/ikut', ['semua' => '1', 'nilai' => 'ikut']), 'admin/daftar-ulang?id=' . $a['id_pendaftaran'] . '#daftar-atlet');
         $this->assertSame(5, $this->db->table('atlet')->where('pendaftaran_id', $a['pid'])->where('hadir_pada IS NOT NULL', null, false)->countAllResults());
         $this->assertStringStartsWith('%PDF', (string) $this->bukaSebagaiAdmin('admin/nomor-atlet/cetak/pdf?ku=semua')->response()->getBody());
         $this->assertStringStartsWith('%PDF', (string) $this->bukaSebagaiAdmin('admin/daftar-peserta/' . $this->idInduk['kanga'] . '/pdf')->response()->getBody());

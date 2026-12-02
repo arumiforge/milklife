@@ -28,7 +28,8 @@ final class TataLetakHalamanTest extends UjiBasisData
      */
     private const MENU_SAMPING = [
         'Pendaftaran' => ['Dasbor', 'Pendaftaran', 'Atlet', 'Atlet ditolak', 'Sekolah', 'Rekap', 'Riwayat'],
-        'Hari lomba'  => ['Daftar ulang', 'Cetak BIB', 'Daftar peserta', 'Jadwal pertandingan', 'Seri dan lintasan', 'Lembar juri'],
+        'Daftar ulang' => ['Daftar ulang', 'Rekap kehadiran'],
+        'Hari lomba'  => ['Cetak BIB', 'Daftar peserta', 'Jadwal pertandingan', 'Seri dan lintasan', 'Lembar juri'],
         'Hasil'       => ['Hasil lomba', 'Klasemen', 'Rekor', 'Videotron'],
         'Konten'      => ['Halaman depan', 'Bantuan', 'Galeri', 'Unduhan'],
         'Pengaturan'  => ['Pengaturan'],
