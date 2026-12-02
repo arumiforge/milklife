@@ -120,7 +120,8 @@ final class AlurMenyeluruhTest extends UjiBasisData
         $isian = [];
 
         foreach ($this->db->table('hasil')->where('babak_id', $babak)->orderBy('id')->get()->getResultArray() as $i => $h) {
-            $isian[$h['id']] = ['prestasi' => ['9,87', '10,02', '9,95', '10,40'][$i] ?? '11,00', 'keterangan' => '', 'peringkat' => ''];
+            // Peringkat diisi juri apa adanya (K197).
+            $isian[$h['id']] = ['prestasi' => ['9,87', '10,02', '9,95', '10,40'][$i] ?? '11,00', 'keterangan' => '', 'peringkat' => (string) ([1, 3, 2, 4][$i] ?? $i + 1)];
         }
 
         $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak, ['hasil' => $isian]), 'admin/hasil/babak/' . $babak);

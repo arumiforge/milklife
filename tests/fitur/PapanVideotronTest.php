@@ -242,7 +242,8 @@ final class PapanVideotronTest extends UjiBasisData
         $isian = [];
 
         foreach ($this->db->table('hasil')->where('babak_id', $final)->orderBy('atlet_id')->get()->getResultArray() as $i => $h) {
-            $isian[(int) $h['id']] = ['prestasi' => ['9,40', '9,80', '10,10'][$i], 'keterangan' => '', 'peringkat' => ''];
+            // Peringkat isian juri (K197).
+            $isian[(int) $h['id']] = ['prestasi' => ['9,40', '9,80', '10,10'][$i], 'keterangan' => '', 'peringkat' => (string) ($i + 1)];
         }
         $this->assertSame([], $hasil->simpanHasil($final, $isian));
         $hasil->terbitkan($terbit, true);
@@ -251,7 +252,7 @@ final class PapanVideotronTest extends UjiBasisData
         $isianBelum = [];
 
         foreach ($this->db->table('hasil')->where('babak_id', $finalBelum)->get()->getResultArray() as $h) {
-            $isianBelum[(int) $h['id']] = ['prestasi' => '11,00', 'keterangan' => '', 'peringkat' => ''];
+            $isianBelum[(int) $h['id']] = ['prestasi' => '11,00', 'keterangan' => '', 'peringkat' => '1'];
         }
         $hasil->simpanHasil($finalBelum, $isianBelum);
 

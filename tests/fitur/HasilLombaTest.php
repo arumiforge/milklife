@@ -15,8 +15,8 @@ use Tests\Support\UjiBasisData;
 
 /**
  * Hasil lomba semua babak (F8-04, K124): babak, peserta, prestasi,
- * peringkat, koreksi Final, Terbitkan, halaman publik, unduhan, penggabungan,
- * dan paket pindah server.
+ * peringkat isian juri apa adanya (K197), Terbitkan, halaman publik,
+ * unduhan, penggabungan, dan paket pindah server.
  *
  * @internal
  */
@@ -68,10 +68,20 @@ final class HasilLombaTest extends UjiBasisData
 
         $id = $this->idHasil($babak);
         $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak, ['hasil' => [
-            $id[$atlet[0]] => ['prestasi' => '9,87', 'keterangan' => ''],
-            $id[$atlet[1]] => ['prestasi' => '9.5', 'keterangan' => ''],
-            $id[$atlet[2]] => ['prestasi' => '', 'keterangan' => 'DNS'],
-        ]]), 'admin/hasil/babak/' . $babak);
+            $id[$atlet[0]] => ['prestasi' => '9,87', 'keterangan' => '', 'peringkat' => '2', 'lintasan' => '4', 'urutan_tiba' => '2'],
+            $id[$atlet[1]] => ['prestasi' => '9.5', 'keterangan' => '', 'peringkat' => '1', 'lintasan' => '5', 'urutan_tiba' => '1'],
+            // DNS: peringkat isian dikosongkan sendiri.
+            $id[$atlet[2]] => ['prestasi' => '', 'keterangan' => 'DNS', 'peringkat' => '3'],
+        ]]), 'admin/hasil/babak/' . $babak, 'Hasil tersimpan apa adanya.');
+        $this->assertSame([$atlet[1] => 1, $atlet[0] => 2, $atlet[2] => null], $this->peringkat($babak));
+        $this->assertSame(['4', '2'], array_values((array) $this->db->table('hasil')->select('lintasan, urutan_tiba')->where('id', $id[$atlet[0]])->get()->getRowArray()));
+
+        // Peringkat isian salah: tidak ada yang tersimpan.
+        $salah = $this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak, ['hasil' => [
+            $id[$atlet[0]] => ['prestasi' => '9,87', 'peringkat' => '0'],
+            $id[$atlet[1]] => ['prestasi' => '9,50', 'peringkat' => '3'],
+        ]]);
+        $salah->assertSessionHas('galat_hasil', [$id[$atlet[0]] => 'Peringkat "0" belum benar. Tulis angka 1 sampai 999, atau kosongkan.']);
         $this->assertSame([$atlet[1] => 1, $atlet[0] => 2, $atlet[2] => null], $this->peringkat($babak));
 
         $isi = $this->bukaSebagaiAdmin('admin/hasil/babak/' . $babak);
@@ -84,20 +94,21 @@ final class HasilLombaTest extends UjiBasisData
         $final = (int) $this->db->table('babak')->where('nomor_lomba_id', $nomor)->where('final', 1)->get()->getRow()->id;
         $this->assertSame([$atlet[0], $atlet[1]], array_map('intval', array_column($this->db->table('hasil')->where('babak_id', $final)->orderBy('atlet_id')->get()->getResultArray(), 'atlet_id')));
 
-        // Prestasi sama = peringkat sama; lalu koreksi admin dari foto finis.
+        // Prestasi tanpa peringkat isian: sistem tidak menghitung peringkat (K197).
         $idF = $this->idHasil($final);
         $this->kirimSebagaiAdmin('admin/hasil/babak/' . $final, ['hasil' => [
             $idF[$atlet[0]] => ['prestasi' => '9,40', 'peringkat' => ''],
-            $idF[$atlet[1]] => ['prestasi' => '9,40', 'peringkat' => ''],
+            $idF[$atlet[1]] => ['prestasi' => '9,50', 'peringkat' => ''],
         ]]);
-        $this->assertSame([1, 1], array_values($this->peringkat($final)));
+        $this->assertSame([null, null], array_values($this->peringkat($final)));
 
+        // Juri memutuskan dari foto finis: yang lebih lambat di catatan tetap juara 1, apa adanya.
         $this->kirimSebagaiAdmin('admin/hasil/babak/' . $final, ['hasil' => [
             $idF[$atlet[0]] => ['prestasi' => '9,40', 'peringkat' => '2'],
-            $idF[$atlet[1]] => ['prestasi' => '9,40', 'peringkat' => ''],
+            $idF[$atlet[1]] => ['prestasi' => '9,50', 'peringkat' => '1'],
         ]]);
         $this->assertSame([$atlet[1] => 1, $atlet[0] => 2], $this->peringkat($final));
-        $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor)->assertSee('diubah admin');
+        $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor)->assertDontSee('diubah admin');
 
         // Belum terbit: publik tidak melihatnya.
         $this->assertFalse((new HasilLomba())->adaTerbit());
@@ -222,9 +233,9 @@ final class HasilLombaTest extends UjiBasisData
             $id[$h['nama']] = $h['id'];
         }
         $this->assertSame([], $hasil->simpanHasil($babak, [
-            $id['SD KARANGAN MAJU – Regu A'] => ['prestasi' => '45,10'],
-            $id['SD KARANGAN MAJU – Regu B'] => ['prestasi' => '44,90'],
-            $id['SD KARANGAN LAIN']          => ['prestasi' => '46,00'],
+            $id['SD KARANGAN MAJU – Regu A'] => ['prestasi' => '45,10', 'peringkat' => '2'],
+            $id['SD KARANGAN MAJU – Regu B'] => ['prestasi' => '44,90', 'peringkat' => '1'],
+            $id['SD KARANGAN LAIN']          => ['prestasi' => '46,00', 'peringkat' => '3'],
         ]));
 
         $baris = $hasil->hasilBabak($babak, $nomor);
@@ -237,8 +248,8 @@ final class HasilLombaTest extends UjiBasisData
 
         $this->assertStringStartsWith('%PDF', $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor['id'] . '/pdf')->response()->getBody());
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor['id'] . '/excel'))->getSheet(0)->toArray();
-        $this->assertSame(['Peringkat', 'Regu', 'Anggota', 'Sekolah', 'Prestasi (Waktu)', 'Keterangan'], $lembar[0]);
-        $this->assertSame([1, 'SD KARANGAN MAJU – Regu B', '44,90'], [(int) $lembar[1][0], $lembar[1][1], $lembar[1][4]]);
+        $this->assertSame(['Peringkat', 'Seri', 'Lintasan', 'Urutan Tiba', 'Regu', 'Anggota', 'Sekolah', 'Prestasi (Waktu)', 'Keterangan'], $lembar[0]);
+        $this->assertSame([1, 'SD KARANGAN MAJU – Regu B', '44,90'], [(int) $lembar[1][0], $lembar[1][4], $lembar[1][7]]);
     }
 
     public function testAturPesertaUbahDanHapusBabak(): void
@@ -304,9 +315,9 @@ final class HasilLombaTest extends UjiBasisData
         // Disimpan dari halaman hasil: 12,31 dan 12,301 menjadi 12,4; 12,30 tetap 12,3.
         // Isian lama yang tampil sama (12,4) tidak menulis ulang 12,34.
         $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak, ['hasil' => [
-            $id[$atlet[0]] => ['prestasi' => '12,4', 'peringkat' => ''],
-            $id[$atlet[1]] => ['prestasi' => '12,301', 'peringkat' => ''],
-            $id[$atlet[2]] => ['prestasi' => '12,30', 'peringkat' => ''],
+            $id[$atlet[0]] => ['prestasi' => '12,4', 'peringkat' => '2'],
+            $id[$atlet[1]] => ['prestasi' => '12,301', 'peringkat' => '2'],
+            $id[$atlet[2]] => ['prestasi' => '12,30', 'peringkat' => '1'],
         ]]), 'admin/hasil/babak/' . $babak);
 
         $tersimpan = array_column($this->db->table('hasil')->select('id, prestasi, seperseribu')->where('babak_id', $babak)->get()->getResultArray(), null, 'id');
@@ -314,7 +325,7 @@ final class HasilLombaTest extends UjiBasisData
             (string) $tersimpan[$id[$atlet[0]]]['prestasi'], (string) $tersimpan[$id[$atlet[1]]]['prestasi'], (string) $tersimpan[$id[$atlet[2]]]['prestasi'],
         ]);
         $this->assertNull($tersimpan[$id[$atlet[1]]]['seperseribu']);
-        // Dibandingkan per 0,1 detik: 12,34 lama dan 12,4 baru berperingkat sama.
+        // Peringkat sama boleh diisi juri (12,34 lama dan 12,4 baru sama per 0,1 detik).
         $this->assertSame([$atlet[2] => 1, $atlet[0] => 2, $atlet[1] => 2], $this->peringkat($babak));
 
         $data = $hasil->nomor($nomor);
@@ -327,8 +338,8 @@ final class HasilLombaTest extends UjiBasisData
         $unduhan = new UnduhanHasil($data, $hasil->semuaBabak($data));
         $this->assertStringContainsString('Waktu tangan: dicatat dengan stopwatch', $unduhan->html(false));
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor . '/excel'))->getSheet(0)->toArray();
-        $this->assertSame('Prestasi (Waktu tangan)', $lembar[0][4]);
-        $this->assertSame('12,3', $lembar[1][4]);
+        $this->assertSame('Prestasi (Waktu tangan)', $lembar[0][7]);
+        $this->assertSame('12,3', $lembar[1][7]);
 
         $hasil->terbitkan($nomor, true);
         $publik = $this->get('hasil/' . $nomor);
@@ -367,7 +378,7 @@ final class HasilLombaTest extends UjiBasisData
         $atlet = $this->tigaAtletLunas();
         $hasil = new HasilLomba();
         $babak = $hasil->tambahBabak($this->idInduk['lari60putra'], 'Final', true, 'semua')['id'];
-        $hasil->simpanHasil($babak, [$this->idHasil($babak)[$atlet[0]] => ['prestasi' => '9,87']]);
+        $hasil->simpanHasil($babak, [$this->idHasil($babak)[$atlet[0]] => ['prestasi' => '9,87', 'peringkat' => '1', 'urutan_tiba' => '1']]);
         $hasil->terbitkan($this->idInduk['lari60putra'], true);
         // Cara pencatatan waktu ikut paket (F11-04).
         $this->db->table('nomor_lomba')->where('id', $this->idInduk['lari60putra'])->update(['cara_waktu' => 'tangan']);
@@ -387,9 +398,9 @@ final class HasilLombaTest extends UjiBasisData
             @unlink($zip);
         }
 
-        $baru = $this->db->table('hasil h')->select('h.prestasi, h.peringkat, a.nisn, b.nama, b.final')->join('atlet a', 'a.id = h.atlet_id')->join('babak b', 'b.id = h.babak_id')->where('h.prestasi IS NOT NULL', null, false)->get()->getResultArray();
+        $baru = $this->db->table('hasil h')->select('h.prestasi, h.peringkat, h.urutan_tiba, a.nisn, b.nama, b.final')->join('atlet a', 'a.id = h.atlet_id')->join('babak b', 'b.id = h.babak_id')->where('h.prestasi IS NOT NULL', null, false)->get()->getResultArray();
         $this->assertCount(1, $baru);
-        $this->assertSame(['987', '1', 'Final', '1'], [(string) $baru[0]['prestasi'], (string) $baru[0]['peringkat'], $baru[0]['nama'], (string) $baru[0]['final']]);
+        $this->assertSame(['987', '1', '1', 'Final', '1'], [(string) $baru[0]['prestasi'], (string) $baru[0]['peringkat'], (string) $baru[0]['urutan_tiba'], $baru[0]['nama'], (string) $baru[0]['final']]);
         $this->assertSame(3, $this->db->table('hasil')->countAllResults());
         $this->assertNotNull($this->db->table('nomor_lomba')->where('id', $this->idInduk['lari60putra'])->get()->getRow()->hasil_terbit_pada);
         $this->assertSame('tangan', $this->db->table('nomor_lomba')->where('id', $this->idInduk['lari60putra'])->get()->getRow()->cara_waktu);

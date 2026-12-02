@@ -6,29 +6,28 @@ use Random\Engine\Mt19937;
 use Random\Randomizer;
 
 /**
- * Pembagi seri dan lintasan (F9-08, K140 butir 8), murni tanpa basis data.
+ * Pembagi seri dan lintasan (F9-08, K140 butir 8, K196), murni tanpa basis data.
  *
- * - **Babak pertama** (`bagiAcak()`): peserta dibagi rata ke seri, peserta
- *   satu sekolah dipisah ke seri berbeda sebisanya, urutan dan lintasan
- *   diacak. Tidak ada unggulan karena pendaftaran tidak membawa prestasi
- *   (asumsi 5 rencana Tahap 9). Lintasan tengah dipakai lebih dulu bila seri
- *   tidak penuh.
- * - **Babak lanjutan** (`bagiUnggulan()`): peserta yang lolos diurutkan dari
- *   prestasi terbaik, dibagi ke seri secara zig-zag, lalu lintasan diundi per
- *   kelompok urutan lintasan unggulan. Bawaan World Athletics untuk 8
- *   lintasan: empat terbaik diundi di lintasan 3–6, dua berikutnya di 7–8,
- *   dua terakhir di 1–2 (`3,4,5,6;7,8;1,2`).
+ * - **Babak pertama** (`bagiAcak()`): peserta diacak penuh ke seri yang sama
+ *   rata, dengan syarat paling banyak `BATAS_SEKOLAH` (3) atlet satu sekolah
+ *   per seri. Bila tidak mungkin, dibagi serata mungkin dan `pelanggaran()`
+ *   menyebut seri yang melewati batas. Lintasan diundi tanpa unggulan;
+ *   lintasan tengah dipakai lebih dulu bila seri tidak penuh.
+ * - **Babak lanjutan** (`bagiUnggulan()`): atlet yang dicentang panitia,
+ *   urut menurut urutan centang (peringkat isian juri babak sebelumnya),
+ *   dibagi ke seri secara zig-zag, lalu lintasan diundi per kelompok urutan
+ *   lintasan unggulan. Bawaan World Athletics untuk 8 lintasan: empat
+ *   pertama diundi di lintasan 3–6, dua berikutnya di 7–8, dua terakhir di
+ *   1–2 (`3,4,5,6;7,8;1,2`). Sistem tidak menghitung siapa yang lolos (K197).
  * - **Tanpa lintasan** (lompat, lempar, poin): nomor urut tampil 1, 2, …
  *   diacak; `tempat` = peserta per kelompok, 0 = semua satu kelompok.
  * - Acak memakai Mt19937 dengan **benih** yang disimpan, jadi pembagian yang
  *   sama bisa diulang persis.
- * - **Lolos** (`lolos()`): Q = n terbaik tiap seri, q = m prestasi terbaik
- *   berikutnya dari semua seri; peringkat sama di batas ikut lolos.
  *
  *     PembagiSeri::bagiAcak([['kunci' => 'a:1', 'sekolah' => 'n20301234'], …], 8, true, 12345);
  *     // ['a:1' => ['seri' => 2, 'lintasan' => 5], …]
+ *     PembagiSeri::pelanggaran([['sekolah' => 'n20301234', 'seri' => 1], …]);   // [['sekolah' => …, 'seri' => 1, 'jumlah' => 4]]
  *     PembagiSeri::bagiUnggulan(['a:7', 'a:3', …], 8, true, 12345);
- *     PembagiSeri::lolos($baris, 3, 2, JenisHasil::WAKTU);   // ['a:7' => 'Q', 'a:9' => 'q', …]
  */
 final class PembagiSeri
 {
@@ -47,16 +46,15 @@ final class PembagiSeri
     public const SERI_MAKSIMAL = 99;
 
     /**
+     * Paling banyak atlet satu sekolah dalam satu seri di babak pertama (K196).
+     */
+    public const BATAS_SEKOLAH = 3;
+
+    /**
      * Urutan lintasan World Athletics untuk 8 lintasan (TR 20.4.4): kelompok
      * undian dipisah titik koma.
      */
     public const URUTAN_WA = '3,4,5,6;7,8;1,2';
-
-    /**
-     * Kapasitas babak berikutnya untuk aturan lolos otomatis nomor tanpa
-     * lintasan (delapan besar).
-     */
-    public const KAPASITAS_TANPA_LINTASAN = 8;
 
     public static function pakaiLintasan(string $jenisHasil): bool
     {
@@ -212,7 +210,13 @@ final class PembagiSeri
     }
 
     /**
-     * Babak pertama: bagi rata, sekolah sama dipisah sebisanya, urutan acak.
+     * Babak pertama (K196): diacak penuh dengan benih, lalu atlet dipindah
+     * seperlunya supaya satu sekolah paling banyak `BATAS_SEKOLAH` atlet per
+     * seri. Bila sebuah sekolah terlalu banyak atlet dibanding banyak seri,
+     * batasnya dinaikkan menjadi bagian rata sekolah itu (serata mungkin);
+     * `pelanggaran()` menyebut seri yang melewati batas untuk peringatan admin.
+     * Lintasan diundi tanpa unggulan; seri yang tidak penuh memakai lintasan
+     * tengah lebih dulu.
      *
      * @param list<array{kunci: string, sekolah: string}> $peserta    `sekolah` = kunci sekolah (NPSN atau pendaftaran)
      * @param int                                         $tempat     lintasan per seri, atau peserta per kelompok (0 = satu kelompok)
@@ -230,25 +234,198 @@ final class PembagiSeri
 
         $acak       = new Randomizer(new Mt19937($benih));
         $jumlahSeri = self::seriSah($n, $tempat, $jumlahSeri);
-        $sisa       = self::ukuranSeri($n, $jumlahSeri);
+        $ukuran     = self::ukuranSeri($n, $jumlahSeri);
+        $seri       = self::acakDenganBatas($acak->shuffleArray($peserta), $ukuran, $acak);
+        $hasil      = [];
 
-        // Kelompokkan per sekolah setelah diacak; sekolah dengan peserta
-        // terbanyak dibagi lebih dulu supaya bisa tersebar ke semua seri.
-        $sekolah = [];
+        foreach ($seri as $i => $anggota) {
+            $anggota = $acak->shuffleArray($anggota);
+            $tempatS = $lintasan ? self::lintasanTerpakai(count($anggota), $tempat, $urutan) : range(1, count($anggota));
+            $tempatS = $acak->shuffleArray($tempatS);
 
-        foreach ($acak->shuffleArray($peserta) as $p) {
-            $sekolah[$p['sekolah']][] = $p['kunci'];
+            foreach ($anggota as $j => $p) {
+                $hasil[$p['kunci']] = ['seri' => $i + 1, 'lintasan' => $tempatS[$j]];
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Seri yang memuat lebih dari `BATAS_SEKOLAH` atlet satu sekolah (K196),
+     * untuk peringatan admin.
+     *
+     * @param list<array{sekolah: string, seri: int|null}> $penempatan
+     *
+     * @return list<array{sekolah: string, seri: int, jumlah: int}> urut seri lalu sekolah
+     */
+    public static function pelanggaran(array $penempatan): array
+    {
+        $isi = [];
+
+        foreach ($penempatan as $p) {
+            if ($p['seri'] !== null) {
+                $isi[(int) $p['seri']][$p['sekolah']] = ($isi[(int) $p['seri']][$p['sekolah']] ?? 0) + 1;
+            }
+        }
+
+        ksort($isi);
+        $hasil = [];
+
+        foreach ($isi as $seri => $sekolah) {
+            ksort($sekolah);
+
+            foreach ($sekolah as $s => $jumlah) {
+                if ($jumlah > self::BATAS_SEKOLAH) {
+                    $hasil[] = ['sekolah' => (string) $s, 'seri' => $seri, 'jumlah' => $jumlah];
+                }
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Isi seri dari peserta yang sudah diacak: berurutan sesuai ukuran seri,
+     * lalu tukar atlet antar-seri sampai tidak ada sekolah yang melewati
+     * batasnya. Setiap tukar mengurangi kelebihan satu, jadi pasti selesai.
+     * Bila buntu, dipakai pembagian sebar (`bagiSebar()`) bila lebih baik.
+     *
+     * @param list<array{kunci: string, sekolah: string}> $peserta urutan acak
+     * @param list<int>                                   $ukuran
+     *
+     * @return list<list<array{kunci: string, sekolah: string}>>
+     */
+    private static function acakDenganBatas(array $peserta, array $ukuran, Randomizer $acak): array
+    {
+        $jumlahSeri = count($ukuran);
+        $perSekolah = array_count_values(array_column($peserta, 'sekolah'));
+        $batas      = [];
+
+        foreach ($perSekolah as $s => $jumlah) {
+            $batas[$s] = max(self::BATAS_SEKOLAH, intdiv($jumlah + $jumlahSeri - 1, $jumlahSeri));
+        }
+
+        $seri  = [];
+        $awal  = 0;
+
+        foreach ($ukuran as $u) {
+            $seri[] = array_slice($peserta, $awal, $u);
+            $awal += $u;
+        }
+
+        $hitung = static function (array $seri): array {
+            $isi = [];
+
+            foreach ($seri as $i => $anggota) {
+                foreach ($anggota as $p) {
+                    $isi[$i][$p['sekolah']] = ($isi[$i][$p['sekolah']] ?? 0) + 1;
+                }
+            }
+
+            return $isi;
+        };
+
+        $isi = $hitung($seri);
+
+        for ($langkah = 0, $paling = count($peserta) + 1; $langkah < $paling; $langkah++) {
+            $lebih = null;
+
+            foreach ($isi as $i => $sekolah) {
+                foreach ($sekolah as $s => $jumlah) {
+                    if ($jumlah > $batas[$s]) {
+                        $lebih = [$i, (string) $s];
+
+                        break 2;
+                    }
+                }
+            }
+
+            if ($lebih === null) {
+                return $seri;
+            }
+
+            [$i, $s] = $lebih;
+            $calon   = [];
+
+            foreach ($seri[$i] as $a => $pa) {
+                if ($pa['sekolah'] !== $s) {
+                    continue;
+                }
+
+                foreach ($seri as $t => $anggota) {
+                    if ($t === $i || ($isi[$t][$s] ?? 0) >= $batas[$s]) {
+                        continue;
+                    }
+
+                    foreach ($anggota as $b => $pb) {
+                        if ($pb['sekolah'] !== $s && ($isi[$i][$pb['sekolah']] ?? 0) < $batas[$pb['sekolah']]) {
+                            $calon[] = [$a, $t, $b];
+                        }
+                    }
+                }
+            }
+
+            if ($calon === []) {
+                break;
+            }
+
+            [$a, $t, $b] = $calon[$acak->getInt(0, count($calon) - 1)];
+            $pa          = $seri[$i][$a];
+            $pb          = $seri[$t][$b];
+            $seri[$i][$a] = $pb;
+            $seri[$t][$b] = $pa;
+            $isi[$i][$pa['sekolah']]--;
+            $isi[$t][$pa['sekolah']] = ($isi[$t][$pa['sekolah']] ?? 0) + 1;
+            $isi[$t][$pb['sekolah']]--;
+            $isi[$i][$pb['sekolah']] = ($isi[$i][$pb['sekolah']] ?? 0) + 1;
+        }
+
+        // Buntu: pakai pembagian sebar bila kelebihannya lebih sedikit.
+        $sebar  = self::bagiSebar($peserta, $ukuran);
+        $kelebihan = static function (array $isi) use ($batas): int {
+            $total = 0;
+
+            foreach ($isi as $sekolah) {
+                foreach ($sekolah as $s => $jumlah) {
+                    $total += max(0, $jumlah - $batas[$s]);
+                }
+            }
+
+            return $total;
+        };
+
+        return $kelebihan($hitung($sebar)) < $kelebihan($isi) ? $sebar : $seri;
+    }
+
+    /**
+     * Pembagian sebar: sekolah dengan atlet terbanyak lebih dulu, tiap atlet
+     * masuk seri yang paling sedikit memuat sekolahnya.
+     *
+     * @param list<array{kunci: string, sekolah: string}> $peserta urutan acak
+     * @param list<int>                                   $ukuran
+     *
+     * @return list<list<array{kunci: string, sekolah: string}>>
+     */
+    private static function bagiSebar(array $peserta, array $ukuran): array
+    {
+        $jumlahSeri = count($ukuran);
+        $sisa       = $ukuran;
+        $sekolah    = [];
+
+        foreach ($peserta as $p) {
+            $sekolah[$p['sekolah']][] = $p;
         }
 
         $urutSekolah = array_keys($sekolah);
         $posisi      = array_flip($urutSekolah);
-        usort($urutSekolah, static fn (string $a, string $b): int => [count($sekolah[$b]), $posisi[$a]] <=> [count($sekolah[$a]), $posisi[$b]]);
+        usort($urutSekolah, static fn (int|string $a, int|string $b): int => [count($sekolah[$b]), $posisi[$a]] <=> [count($sekolah[$a]), $posisi[$b]]);
 
         $isiSekolah = [];
         $seri       = array_fill(0, $jumlahSeri, []);
 
         foreach ($urutSekolah as $s) {
-            foreach ($sekolah[$s] as $kunci) {
+            foreach ($sekolah[$s] as $p) {
                 $pilih = null;
 
                 for ($i = 0; $i < $jumlahSeri; $i++) {
@@ -264,34 +441,22 @@ final class PembagiSeri
                 }
 
                 $i                  = (int) $pilih[2];
-                $seri[$i][]         = $kunci;
+                $seri[$i][]         = $p;
                 $isiSekolah[$i][$s] = ($isiSekolah[$i][$s] ?? 0) + 1;
                 $sisa[$i]--;
             }
         }
 
-        $hasil = [];
-
-        foreach ($seri as $i => $anggota) {
-            $anggota = $acak->shuffleArray($anggota);
-            $tempatS = $lintasan ? self::lintasanTerpakai(count($anggota), $tempat, $urutan) : range(1, count($anggota));
-            $tempatS = $acak->shuffleArray($tempatS);
-
-            foreach ($anggota as $j => $kunci) {
-                $hasil[$kunci] = ['seri' => $i + 1, 'lintasan' => $tempatS[$j]];
-            }
-        }
-
-        return $hasil;
+        return $seri;
     }
 
     /**
-     * Babak lanjutan: unggulan dari prestasi babak sebelumnya. Seri diisi
+     * Babak lanjutan: unggulan dari urutan centang panitia. Seri diisi
      * zig-zag (1, 2, …, n, n, …, 1); di tiap seri peserta terbaik mendapat
      * kelompok lintasan pertama (diundi di dalam kelompok), dan seterusnya.
      * Nomor tanpa lintasan: urutan tampil diacak.
      *
-     * @param list<string> $peringkat kunci peserta, urut prestasi terbaik
+     * @param list<string> $peringkat kunci peserta, urut centang (peringkat isian babak sebelumnya)
      *
      * @return array<string, array{seri: int, lintasan: int}>
      */
@@ -353,78 +518,6 @@ final class PembagiSeri
         }
 
         return $hasil;
-    }
-
-    /**
-     * Yang lolos ke babak berikutnya: Q = `$q` terbaik tiap seri, lalu q =
-     * `$qKecil` prestasi terbaik berikutnya dari semua seri. Peserta tanpa
-     * prestasi atau ber-DNS/DNF/DQ/NM tidak lolos; r (mundur) dinilai dari prestasinya. Peringkat sama di batas ikut lolos;
-     * prestasi sama dipisah dulu dengan `pemecah` bila ada (F9-09).
-     *
-     * @param list<array{kunci: string, seri: int|null, prestasi: int|null, keterangan: string|null, pemecah?: list<int>|null}> $baris
-     *
-     * @return array<string, 'Q'|'q'> kunci => tanda, urut prestasi terbaik
-     */
-    public static function lolos(array $baris, int $q, int $qKecil, string $jenis): array
-    {
-        $perSeri  = [];
-        $prestasi = [];
-        $pemecah  = [];
-
-        foreach ($baris as $b) {
-            $perSeri[(int) $b['seri']][$b['kunci']] = ['prestasi' => $b['prestasi'], 'keterangan' => $b['keterangan'], 'pemecah' => $b['pemecah'] ?? null];
-
-            if ($b['prestasi'] !== null && ! Peringkat::tanpaPeringkat($b['keterangan'])) {
-                $prestasi[$b['kunci']] = $b['prestasi'];
-                $pemecah[$b['kunci']]  = $b['pemecah'] ?? null;
-            }
-        }
-
-        $tanda = [];
-
-        foreach ($perSeri as $peserta) {
-            foreach (Peringkat::hitung($peserta, $jenis) as $kunci => $peringkat) {
-                if ($peringkat !== null && $peringkat <= $q) {
-                    $tanda[(string) $kunci] = 'Q';
-                }
-            }
-        }
-
-        $sisa = [];
-
-        foreach ($prestasi as $kunci => $nilai) {
-            if (! isset($tanda[$kunci])) {
-                $sisa[$kunci] = ['prestasi' => $nilai, 'keterangan' => null, 'pemecah' => $pemecah[$kunci]];
-            }
-        }
-
-        foreach (Peringkat::hitung($sisa, $jenis) as $kunci => $peringkat) {
-            if ($peringkat !== null && $peringkat <= $qKecil) {
-                $tanda[(string) $kunci] = 'q';
-            }
-        }
-
-        $besar = JenisHasil::besarLebihBaik($jenis);
-        uksort($tanda, static fn (string $a, string $b): int => ($besar ? [$prestasi[$b], $a] <=> [$prestasi[$a], $b] : [$prestasi[$a], $a] <=> [$prestasi[$b], $b]));
-
-        return $tanda;
-    }
-
-    /**
-     * Aturan lolos otomatis supaya babak berikutnya terisi penuh: Q = bagian
-     * rata tiap seri, q = sisanya.
-     *
-     * @return array{q: int, q_kecil: int}
-     */
-    public static function aturanOtomatis(int $seriAsal, int $kapasitasBerikut): array
-    {
-        if ($seriAsal <= 0 || $kapasitasBerikut <= 0) {
-            return ['q' => 0, 'q_kecil' => 0];
-        }
-
-        $q = intdiv($kapasitasBerikut, $seriAsal);
-
-        return ['q' => $q, 'q_kecil' => $kapasitasBerikut - $q * $seriAsal];
     }
 
     /**

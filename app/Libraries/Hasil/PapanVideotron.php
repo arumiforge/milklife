@@ -246,7 +246,8 @@ final class PapanVideotron
      * tanpa NISN dan NPSN. Dipakai papan putar dan tampilan tetap
      * (`TampilanVideotron`, F11-09).
      *
-     * - `$seri`: hanya peserta seri itu, dengan peringkat di dalam seri.
+     * - `$seri`: hanya peserta seri itu. Peringkat tetap isian juri apa
+     *   adanya (K197), tidak dihitung ulang di dalam seri.
      * - `$tanda`: tanda lolos per kunci peserta (`SeriLintasan::lolosDari()`).
      *
      * @param array<string, mixed>  $nomor `HasilLomba::nomor()`
@@ -279,17 +280,6 @@ final class PapanVideotron
                 // Rekor kejuaraan (F11-06): tanda CR.
                 'rekor'      => $h['rekor'] ?? false,
             ];
-        }
-
-        if ($seri !== null) {
-            // Peringkat di dalam seri: urutan peringkat babak, yang sama tetap sama.
-            $peringkat = array_values(array_filter(array_column($baris, 'peringkat'), static fn (mixed $p): bool => $p !== null));
-
-            foreach ($baris as $i => $b) {
-                if ($b['peringkat'] !== null) {
-                    $baris[$i]['peringkat'] = 1 + count(array_filter($peringkat, static fn (int $p): bool => $p < $b['peringkat']));
-                }
-            }
         }
 
         return [

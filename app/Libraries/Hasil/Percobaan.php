@@ -9,9 +9,8 @@ namespace App\Libraries\Hasil;
  *   bawaan 3, paling banyak 6).
  * - Tiap percobaan berisi jarak (sentimeter), `X` (gagal), `-` (lewat), atau
  *   kosong (belum diisi). Prestasi = jarak sah terbaik.
- * - Pemecah seri: jarak sah diurutkan dari yang terjauh; prestasi sama
- *   dipisah dengan prestasi terbaik kedua, lalu ketiga, dan seterusnya
- *   (`Peringkat::pemecah()`).
+ * - Jarak sah diurutkan dari yang terjauh (`sah()`). Sejak K197 sistem
+ *   tidak memakainya untuk memecah peringkat; peringkat diisi juri.
  *
  * - Semua percobaan X = keterangan NM otomatis (`semuaGagal()`, F11-05).
  *

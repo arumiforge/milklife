@@ -26,8 +26,8 @@ use Throwable;
  * - `baris`: baris satu komponen dan kategori; ubah, tambah, dan hapus baris;
  *   ganti semua baris dari Excel (kolom A prestasi, kolom B poin); unduh Excel.
  *
- * Setiap perubahan baris langsung menghitung ulang poin dan peringkat hasil
- * nomor yang memakai tabel itu.
+ * Setiap perubahan baris langsung menghitung ulang poin hasil nomor yang
+ * memakai tabel itu; peringkat tetap isian juri (K197).
  */
 class TabelSkorController extends BaseController
 {

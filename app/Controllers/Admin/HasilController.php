@@ -16,7 +16,7 @@ use CodeIgniter\HTTP\ResponseInterface;
  *
  * - `index`: nomor lomba per kelompok umur dengan banyak babak, ada Final, dan tanda terbit.
  * - `nomor`: babak satu nomor beserta hasilnya, tambah babak, Terbitkan/Tarik kembali, unduh PDF/Excel.
- * - `babak`: isian prestasi, keterangan, dan (Final) koreksi peringkat; atur peserta; jadwal babak (F9-07); ubah dan hapus babak.
+ * - `babak`: isian hasil apa adanya (K197): peringkat, lintasan, urutan tiba, prestasi, dan keterangan; atur peserta; jadwal babak (F9-07); ubah dan hapus babak.
  */
 class HasilController extends BaseController
 {
@@ -118,10 +118,15 @@ class HasilController extends BaseController
     public function babak(int $id): string
     {
         $babak = $this->cariBabak($id);
+        $hasil = $this->hasil->hasilBabak($id, $babak['nomor']);
+
+        // Isian urut seri lalu lintasan seperti daftar start, bukan urut peringkat (K197).
+        usort($hasil, static fn (array $a, array $b): int => [$a['seri'] ?? PHP_INT_MAX, $a['lintasan'] ?? PHP_INT_MAX, (string) $a['nomor_dada'], $a['nama']]
+            <=> [$b['seri'] ?? PHP_INT_MAX, $b['lintasan'] ?? PHP_INT_MAX, (string) $b['nomor_dada'], $b['nama']]);
 
         return view('admin/hasil/babak', [
             'babak'      => $babak,
-            'hasil'      => $this->hasil->hasilBabak($id, $babak['nomor']),
+            'hasil'      => $hasil,
             'calon'      => $this->hasil->calon($babak['nomor']),
             'galat'      => (array) (session('galat_hasil') ?? []),
             'isian'      => (array) (session('isian_hasil') ?? []),
@@ -147,7 +152,7 @@ class HasilController extends BaseController
                 ->with('pesan_galat', 'Hasil belum tersimpan: ' . count($galat) . ' isian belum benar. Perbaiki yang ditandai merah, lalu simpan lagi.');
         }
 
-        return redirect()->to('admin/hasil/babak/' . $id)->with('pesan_sukses', 'Hasil tersimpan dan peringkat dihitung ulang.');
+        return redirect()->to('admin/hasil/babak/' . $id)->with('pesan_sukses', 'Hasil tersimpan apa adanya.');
     }
 
     public function peserta(int $id): RedirectResponse

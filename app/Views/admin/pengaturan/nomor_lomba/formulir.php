@@ -246,14 +246,7 @@ $judulBagian = 'px-1 text-sm font-bold text-gray-900';
                             <p id="jumlah_percobaan-bantuan" class="<?= $bantuan ?>">Bila kosong, dipakai 3. Juri mengisi jarak tiap percobaan di Lembar juri. Prestasinya adalah jarak sah terjauh.</p>
                             <?= $pesan('jumlah_percobaan') ?>
                         </div>
-                        <div class="md:col-span-2 md:pt-6">
-                            <?= komponen('sakelar', [
-                                'label'   => 'Prestasi sama dipisah prestasi terbaik kedua',
-                                'nama'    => 'pemecah_seri',
-                                'centang' => ($isian['pemecah_seri'] ?? '1') !== '0',
-                                'bantuan' => 'Bila jarak terbaik sama, yang jarak terbaik keduanya lebih jauh di atas (lalu ketiga, dan seterusnya). Hanya berlaku bila percobaannya diisi. Matikan supaya prestasi sama tetap berperingkat sama.',
-                            ]) ?>
-                        </div>
+                        <?php // Sakelar pemecah seri disembunyikan sejak K197: peringkat diisi juri, kolomnya dibiarkan. ?>
                     </div>
                 </fieldset>
 

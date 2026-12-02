@@ -11,13 +11,13 @@ Babak pertama diacak penuh dengan paling banyak 3 atlet satu sekolah per heat; b
 
 ## Hasil
 
-- [ ] `PembagiSeri`: acak penuh berbenih dengan batas 3 atlet satu sekolah per heat (angka di konstanta/pengaturan), serata mungkin dan peringatan bila tidak mungkin.
-- [ ] Babak lanjutan: halaman pilih atlet lolos (dicentang, urut dari peringkat isian babak sebelumnya), jumlah heat atau langsung Final, sistem membagi heat dan lintasan; geser heat dan lintasan manual sebelum dikunci. Q/q otomatis dilepas dari alur (kolom lama dibiarkan).
-- [ ] Hasil: juri mengisi peringkat, lintasan, urutan kedatangan (kolom baru), dan prestasi per heat; sistem tidak menghitung peringkat atau pemecah seri; hasil tampil sesuai isian (urut peringkat isian, yang kosong di akhir).
-- [ ] Tetap dihitung: poin Trilomba dari tabel skor (peringkatnya tetap diisi juri) dan juara umum dari peringkat Final isian.
-- [ ] Lembar juri, halaman hasil admin, hasil publik, PDF/Excel, dan videotron membaca peringkat isian.
-- [ ] Atlet Tidak ikut (K195) tidak masuk pembagian heat.
-- [ ] Uji unit dan fitur disesuaikan. Rancangan dan panduan admin hari lomba disesuaikan koordinator di PR penutupan Tahap 12 (mencegah bentrok antar-PR).
+- [x] `PembagiSeri`: acak penuh berbenih dengan batas 3 atlet satu sekolah per heat (angka di konstanta/pengaturan), serata mungkin dan peringatan bila tidak mungkin.
+- [x] Babak lanjutan: halaman pilih atlet lolos (dicentang, urut dari peringkat isian babak sebelumnya), jumlah heat atau langsung Final, sistem membagi heat dan lintasan; geser heat dan lintasan manual sebelum dikunci. Q/q otomatis dilepas dari alur (kolom lama dibiarkan).
+- [x] Hasil: juri mengisi peringkat, lintasan, urutan kedatangan (kolom baru), dan prestasi per heat; sistem tidak menghitung peringkat atau pemecah seri; hasil tampil sesuai isian (urut peringkat isian, yang kosong di akhir).
+- [x] Tetap dihitung: poin Trilomba dari tabel skor (peringkatnya tetap diisi juri) dan juara umum dari peringkat Final isian.
+- [x] Lembar juri, halaman hasil admin, hasil publik, PDF/Excel, dan videotron membaca peringkat isian.
+- [ ] Atlet Tidak ikut (K195) tidak masuk pembagian heat. (Kueri sumber peserta milik F12-01; F12-02 tidak mengubahnya.)
+- [x] Uji unit dan fitur disesuaikan. Rancangan dan panduan admin hari lomba disesuaikan koordinator di PR penutupan Tahap 12 (mencegah bentrok antar-PR).
 
 ## Berkas dan uji
 

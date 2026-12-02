@@ -64,6 +64,10 @@ final class UnduhanHasil
         $beregu = $this->nomor['jenis'] === 'beregu';
         $kolom  = [
             'peringkat'  => ['judul' => 'Peringkat', 'jenis' => 'angka'],
+            // Hasil lapangan apa adanya (F12-02, K197).
+            'seri'        => ['judul' => PembagiSeri::pakaiLintasan($this->nomor['jenis_hasil']) ? 'Seri' : 'Kelompok', 'jenis' => 'angka'],
+            'lintasan'    => ['judul' => PembagiSeri::pakaiLintasan($this->nomor['jenis_hasil']) ? 'Lintasan' : 'Urutan Tampil', 'jenis' => 'angka'],
+            'urutan_tiba' => ['judul' => 'Urutan Tiba', 'jenis' => 'angka'],
             'nomor_dada' => 'No. Atlet',
             'nama'       => $beregu ? 'Regu' : 'Nama',
             'anggota'    => 'Anggota',
@@ -96,12 +100,15 @@ final class UnduhanHasil
             $lembar = (new EksporExcel(DaftarPeserta::judulLembar($b['nama'], $pakai), $kolom))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + [
                 'acara'      => $b['nomor_acara'] ?? null,
                 'peringkat'  => $h['peringkat'],
+                'seri'        => $h['seri'],
+                'lintasan'    => $h['lintasan'],
+                'urutan_tiba' => $h['urutan_tiba'],
                 'nomor_dada' => $h['nomor_dada'],
                 'nama'       => $h['nama'],
                 'anggota'    => implode(', ', $h['anggota']),
                 'sekolah'    => $h['sekolah'],
                 'prestasi'   => $h['prestasi_teks'],
-                'keterangan' => trim(($h['keterangan'] === null ? ($h['manual'] ? 'Peringkat diubah admin' : '') : $h['keterangan'] . ' (' . Peringkat::KETERANGAN[$h['keterangan']] . (($h['pasal'] ?? null) !== null ? ', ' . $h['pasal'] : '') . ')')
+                'keterangan' => trim(($h['keterangan'] === null ? '' : $h['keterangan'] . ' (' . Peringkat::KETERANGAN[$h['keterangan']] . (($h['pasal'] ?? null) !== null ? ', ' . $h['pasal'] : '') . ')')
                     // Rekor kejuaraan (F11-06).
                     . (! empty($h['rekor']) ? ' ' . Rekor::TANDA . ' (' . Rekor::ARTI_TANDA . ')' : '')),
             ], $b['hasil']));

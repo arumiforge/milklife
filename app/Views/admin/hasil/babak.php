@@ -1,8 +1,9 @@
 <?php
 /**
  * Isi hasil satu babak (F8-04, K124), tata letak Tailwind `admin_tw`:
- * prestasi, keterangan DNS/DNF/DQ (NM dan r untuk lompat dan lempar, pasal
- * untuk DQ, F11-05), dan (khusus Final) koreksi peringkat; atur
+ * hasil lapangan apa adanya (K197): peringkat, lintasan, urutan tiba,
+ * prestasi, dan keterangan DNS/DNF/DQ (NM dan r untuk lompat dan lempar,
+ * pasal untuk DQ, F11-05) per baris, urut seri lalu lintasan; atur
  * peserta; jadwal babak; ubah nama atau tanda Final; hapus babak. Data dari
  * `HasilController::babak()`.
  *
@@ -25,11 +26,13 @@
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
+use App\Libraries\Hasil\PembagiSeri;
 use App\Libraries\Hasil\Peringkat;
 
 $nomor  = $babak['nomor'];
 $beregu = $nomor['jenis'] === 'beregu';
 $final  = $babak['final'];
+$pakaiLintasan = PembagiSeri::pakaiLintasan($nomor['jenis_hasil']);
 $contoh = ['waktu' => empty($nomor['waktu_tangan']) ? '12,34' : '12,4', 'jarak' => '3,45', 'poin' => '1250'][$nomor['jenis_hasil']] ?? '';
 $nilai  = static fn (array $h, string $kotak, string $asal): string => (string) ($isian[$h['id']][$kotak] ?? $asal);
 
@@ -85,16 +88,20 @@ foreach ($calon as $kunci => $c) {
     <p class="text-gray-700">
         Prestasi <?= esc(JenisHasil::LABEL[$nomor['jenis_hasil']]) ?>: <?= esc(JenisHasil::KETERANGAN[$nomor['jenis_hasil']]) ?>.
         <?php if ($multi) : ?>Tulis waktu lari seperti 7,00 dan jarak dalam meter seperti 4,25. Poin tiap komponen dicari di tabel skor. Prestasi yang berada di antara dua baris memakai baris yang lebih buruk. Komponen kosong bernilai 0.<?php endif ?>
-        Peringkat dihitung otomatis setelah disimpan. Prestasi yang sama mendapat peringkat yang sama<?php if ($nomor['jenis_hasil'] === JenisHasil::JARAK && $nomor['pemecah_seri']) : ?>, kecuali bila percobaannya diisi di Lembar juri. Bila begitu, peserta yang prestasi terbaik keduanya lebih jauh berada di atas<?php elseif ($nomor['jenis_hasil'] === JenisHasil::WAKTU && ! empty($nomor['waktu_tangan'])) : ?>. Waktu tangan dibulatkan ke atas ke 0,1 detik saat disimpan (12,34 menjadi 12,4)<?php elseif ($nomor['jenis_hasil'] === JenisHasil::WAKTU) : ?>, kecuali bila waktunya ditulis sampai seperseribu detik (misalnya 12,345 dari foto finis)<?php endif ?>.
-        Pilih DNS (tidak start), DNF (tidak finis), atau DQ (diskualifikasi) untuk peserta tanpa peringkat. Untuk DQ, tulis pasalnya bila ada, misalnya TR16.8.
-        <?php if ($nomor['jenis_hasil'] === JenisHasil::JARAK) : ?>Pilih NM bila tidak ada lompatan atau lemparan sah; NM terisi sendiri bila semua percobaan di Lembar juri gagal (X). Pilih r bila peserta mundur: prestasi sebelum mundur tetap mendapat peringkat.<?php endif ?>
-        <?php if ($final) : ?>Di Final, peringkat boleh dikoreksi (misalnya dari foto finis). Kosongkan kotak koreksi supaya peringkat dihitung otomatis.<?php endif ?>
+        Isi hasil persis seperti keputusan juri: peringkat, <?= $pakaiLintasan ? 'lintasan' : 'urutan tampil' ?>, urutan tiba, dan prestasi. Sistem tidak menghitung peringkat dan tidak mengurutkan ulang. Peringkat yang sama boleh.<?php if ($multi) : ?> Total poin dihitung dari tabel skor sebagai bantuan; peringkatnya tetap diisi juri.<?php endif ?><?php if ($nomor['jenis_hasil'] === JenisHasil::WAKTU && ! empty($nomor['waktu_tangan'])) : ?> Waktu tangan dibulatkan ke atas ke 0,1 detik saat disimpan (12,34 menjadi 12,4).<?php endif ?>
+        Pilih DNS (tidak start), DNF (tidak finis), atau DQ (diskualifikasi) untuk peserta tanpa peringkat; peringkatnya dikosongkan saat disimpan. Untuk DQ, tulis pasalnya bila ada, misalnya TR16.8.
+        <?php if ($nomor['jenis_hasil'] === JenisHasil::JARAK) : ?>Pilih NM bila tidak ada lompatan atau lemparan sah; NM terisi sendiri bila semua percobaan di Lembar juri gagal (X). Pilih r bila peserta mundur: peringkatnya tetap boleh diisi.<?php endif ?>
+        <?php if ($final) : ?>Peringkat 1 sampai 3 di Final menjadi juara dan dihitung di klasemen juara umum.<?php endif ?>
     </p>
     <div class="flex flex-wrap gap-2">
         <?php // Seri dan lintasan (F9-08). ?>
         <?= komponen('tombol', ['label' => 'Atur seri dan lintasan', 'href' => site_url('admin/seri/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'list-ordered', 'atribut' => ['id' => 'tautan-seri-babak']]) ?>
         <?php // Lembar juri (F9-09). ?>
         <?= komponen('tombol', ['label' => 'Buka lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'smartphone', 'atribut' => ['id' => 'tautan-lembar-juri']]) ?>
+        <?php // Susun babak berikut: panitia mencentang yang lolos (F12-02, K196). ?>
+        <?php if (! $final) : ?>
+            <?= komponen('tombol', ['label' => 'Susun babak berikut', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/susun'), 'varian' => 'kedua', 'ikon' => 'list-checks', 'atribut' => ['id' => 'tautan-susun-babak']]) ?>
+        <?php endif ?>
     </div>
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-hasil">
@@ -109,6 +116,8 @@ foreach ($calon as $kunci => $c) {
                         <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
                             <tr>
                                 <th scope="col" class="px-3 py-3 text-center">Per.</th>
+                                <th scope="col" class="px-3 py-3 text-center"><?= $pakaiLintasan ? 'Lint.' : 'Urut' ?></th>
+                                <th scope="col" class="px-3 py-3 text-center">Tiba</th>
                                 <th scope="col" class="px-3 py-3"><?= $beregu ? 'Regu' : 'Atlet' ?></th>
                                 <?php if ($multi) : ?>
                                     <?php foreach ($komponen as $k) : ?><th scope="col" class="px-3 py-3"><?= esc($k['nama']) ?></th><?php endforeach ?>
@@ -117,19 +126,25 @@ foreach ($calon as $kunci => $c) {
                                     <th scope="col" class="px-3 py-3">Prestasi</th>
                                 <?php endif ?>
                                 <th scope="col" class="px-3 py-3">Ket.</th>
-                                <?php if ($final) : ?><th scope="col" class="px-3 py-3">Koreksi per.</th><?php endif ?>
                             </tr>
                         </thead>
                         <tbody>
                             <?php foreach ($hasil as $h) : ?>
                                 <?php $id = 'hasil-' . $h['id']; $salah = isset($galat[$h['id']]); ?>
                                 <tr class="border-t border-gray-100 align-top">
-                                    <td class="px-3 py-3 text-center font-bold text-gray-900"><?= $h['peringkat'] ?? '–' ?></td>
+                                    <?php // Peringkat, lintasan, dan urutan tiba isian juri apa adanya (F12-02, K197). ?>
+                                    <?php foreach (['peringkat' => 'Peringkat', 'lintasan' => $pakaiLintasan ? 'Lintasan' : 'Urutan tampil', 'urutan_tiba' => 'Urutan tiba'] as $kotak => $judulKotak) : ?>
+                                        <td class="px-2 py-3">
+                                            <label class="sr-only" for="<?= $id ?>-<?= $kotak ?>"><?= $judulKotak ?> <?= esc($h['nama']) ?></label>
+                                            <input type="text" inputmode="numeric" maxlength="3" autocomplete="off" class="kotak-angka-lapangan block w-14 rounded-lg border p-2 text-center text-base sm:text-sm focus:ring-4 <?= $salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100' ?>" id="<?= $id ?>-<?= $kotak ?>" name="hasil[<?= $h['id'] ?>][<?= $kotak ?>]"
+                                                value="<?= esc($nilai($h, $kotak, $h[$kotak] === null ? '' : (string) $h[$kotak]), 'attr') ?>">
+                                        </td>
+                                    <?php endforeach ?>
                                     <td class="min-w-40 px-3 py-3">
                                         <?php if (! $beregu) : ?><span class="font-semibold text-gray-600"><?= esc((string) $h['nomor_dada']) ?></span><?php endif ?>
                                         <span class="font-semibold break-words text-gray-900"><?= esc($h['nama']) ?></span>
                                         <?php if (! $beregu) : ?><span class="block text-sm break-words text-gray-600"><?= esc($h['sekolah']) ?></span><?php endif ?>
-                                        <?php if ($h['manual']) : ?><?= komponen('lencana', ['label' => 'diubah admin', 'warna' => 'oranye']) ?><?php endif ?>
+                                        <?php if ($h['seri'] !== null) : ?><span class="block text-xs font-semibold text-oranye-700"><?= $pakaiLintasan ? 'Seri' : 'Kelompok' ?> <?= $h['seri'] ?></span><?php endif ?>
                                         <?php // Versi baris (F9-09): simpanan ditolak bila baris ini sudah diubah di Lembar juri sejak halaman dibuka. ?>
                                         <input type="hidden" name="hasil[<?= $h['id'] ?>][versi]" value="<?= $h['versi'] ?>">
                                     </td>
@@ -178,13 +193,6 @@ foreach ($calon as $kunci => $c) {
                                         <input type="text" class="mt-1 <?= $kelasKotak(false) ?>" id="<?= $id ?>-pasal" name="hasil[<?= $h['id'] ?>][pasal]" maxlength="<?= Peringkat::PANJANG_PASAL ?>" placeholder="Pasal DQ" autocomplete="off"
                                             value="<?= esc($nilai($h, 'pasal', (string) $h['pasal']), 'attr') ?>">
                                     </td>
-                                    <?php if ($final) : ?>
-                                        <td class="px-3 py-3">
-                                            <label class="sr-only" for="<?= $id ?>-peringkat">Koreksi peringkat <?= esc($h['nama']) ?></label>
-                                            <input type="text" inputmode="numeric" class="kotak-peringkat <?= $kelasKotak(false) ?>" id="<?= $id ?>-peringkat" name="hasil[<?= $h['id'] ?>][peringkat]"
-                                                value="<?= esc($nilai($h, 'peringkat', $h['manual'] ? (string) $h['peringkat'] : ''), 'attr') ?>">
-                                        </td>
-                                    <?php endif ?>
                                 </tr>
                             <?php endforeach ?>
                         </tbody>

@@ -547,8 +547,8 @@ final class DataTabelSkor
     }
 
     /**
-     * Hitung ulang poin dan peringkat semua hasil nomor `multi` yang memakai
-     * tabel ini (setelah barisnya berubah). Koreksi peringkat admin tetap.
+     * Hitung ulang poin semua hasil nomor `multi` yang memakai tabel ini
+     * (setelah barisnya berubah). Peringkat isian juri tidak diubah (K197).
      */
     public function hitungUlangTabel(int $tabelId): int
     {
@@ -559,7 +559,6 @@ final class DataTabelSkor
         }
 
         $ubah   = 0;
-        $hasil  = new HasilLomba($this->db);
         $cache  = [];
 
         foreach ($this->db->table('nomor_lomba')->select('id, kategori, komponen_skor')->where('tabel_skor_id', $tabelId)->where('jenis_hasil', JenisHasil::MULTI)->get()->getResultArray() as $n) {
@@ -568,8 +567,6 @@ final class DataTabelSkor
             $baris    = $cache[$kunci] ??= $this->barisKomponen($tabelId, $komponen, (string) $n['kategori']);
 
             foreach ($this->db->table('babak')->select('id')->where('nomor_lomba_id', $n['id'])->get()->getResultArray() as $b) {
-                $adaUbah = false;
-
                 foreach ($this->db->table('hasil')->select('id, prestasi, rincian')->where('babak_id', $b['id'])->where('rincian IS NOT NULL', null, false)->get()->getResultArray() as $h) {
                     $baru  = TabelSkor::hitungUlang($komponen, $baris, TabelSkor::bacaRincian($h['rincian']));
                     $teks  = TabelSkor::tulisRincian($baru['rincian']);
@@ -577,13 +574,8 @@ final class DataTabelSkor
 
                     if ($teks !== $h['rincian'] || $baru['total'] !== $lama) {
                         $this->pastikan($this->db->table('hasil')->where('id', $h['id'])->update(['prestasi' => $baru['total'], 'rincian' => $teks]));
-                        $adaUbah = true;
                         $ubah++;
                     }
-                }
-
-                if ($adaUbah) {
-                    $hasil->hitungUlang((int) $b['id'], JenisHasil::MULTI);
                 }
             }
         }

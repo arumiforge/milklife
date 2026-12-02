@@ -11,6 +11,8 @@
  * - Tombol X mengisi atau mengosongkan percobaan gagal (nomor lompat/lempar).
  * - Keterangan mengikuti server setelah tersimpan: NM terisi sendiri bila
  *   semua percobaan X dan hilang bila ada percobaan sah (F11-05).
+ * - Peringkat, urutan tiba, dan lintasan (F12-02, K197) ikut tersimpan apa
+ *   adanya; peringkat dikosongkan server untuk DNS, DNF, DQ, dan NM.
  * - Sambungan putus: dicoba lagi saat tersambung kembali atau 5 detik kemudian.
  * - Tanpa skrip, tombol Simpan di tiap kartu mengirim formulir biasa.
  */
@@ -175,6 +177,16 @@
         var prestasi = this.form.querySelector('input[name="prestasi"]');
         if (prestasi && document.activeElement !== prestasi) {
             prestasi.value = baris.isian;
+        }
+        ['peringkat', 'urutan_tiba', 'lintasan'].forEach(function (nama) {
+            var kotak = this.form.querySelector('input[name="' + nama + '"]');
+            if (kotak && document.activeElement !== kotak && typeof baris[nama] === 'string') {
+                kotak.value = baris[nama];
+            }
+        }, this);
+        var lajur = this.form.querySelector('[data-lintasan]');
+        if (lajur && baris.lintasan) {
+            lajur.textContent = baris.lintasan;
         }
         var keterangan = this.form.querySelector('select[name="keterangan"]');
         if (keterangan && document.activeElement !== keterangan) {

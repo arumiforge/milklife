@@ -1623,6 +1623,9 @@
   .w-16 {
     width: calc(var(--spacing) * 16);
   }
+  .w-20 {
+    width: calc(var(--spacing) * 20);
+  }
   .w-24 {
     width: calc(var(--spacing) * 24);
   }
@@ -4525,8 +4528,17 @@
   :where([data-susunan="kecil"]) .in-data-\[susunan\=kecil\]\:text-\[length\:calc\(var\(--u\)\*1\.2\)\] {
     font-size: calc(var(--u) * 1.2);
   }
+  .has-checked\:border-primary-600:has(:checked) {
+    border-color: var(--color-primary-600);
+  }
   .has-checked\:border-primary-700:has(:checked) {
     border-color: var(--color-primary-700);
+  }
+  .has-checked\:bg-green-50:has(:checked) {
+    background-color: var(--color-green-50);
+  }
+  .has-checked\:bg-primary-50:has(:checked) {
+    background-color: var(--color-primary-50);
   }
   .has-checked\:bg-primary-700:has(:checked) {
     background-color: var(--color-primary-700);
@@ -5212,9 +5224,6 @@
     }
     .md\:gap-8 {
       gap: calc(var(--spacing) * 8);
-    }
-    .md\:pt-6 {
-      padding-top: calc(var(--spacing) * 6);
     }
     .md\:pt-7 {
       padding-top: calc(var(--spacing) * 7);

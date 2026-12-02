@@ -67,13 +67,13 @@ use App\Libraries\Hasil\UnduhanSeri;
     $b        = $d['babak'];
     $lintasan = $b['aturan']['lintasan'];
     $jadwal   = UnduhanSeri::jadwal($b);
-    $lolos    = SeriLintasan::teksLolos($d['lolos'], (string) $b['nomor']['jenis_hasil']);
+    $lolos    = $d['lolos'];
     $beregu   = $b['nomor']['jenis'] === 'beregu';
     ?>
     <h2><?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'] ?? null)) ?><?= esc($b['nomor']['nama']) ?> – <?= esc($b['nomor']['kelompok_umur']) ?> · <?= esc($b['nama']) ?></h2>
     <div class="info">
         <?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?>
-        <?php if ($lolos !== '') : ?> · Lolos ke <?= esc($b['berikut']['nama'] ?? 'babak berikutnya') ?>: <?= esc($lolos) ?><?php endif ?>
+        <?php if ($lolos !== '') : ?> · <?= esc(ucfirst($lolos)) ?><?php endif ?>
         <?php if (! $b['dikunci']) : ?> · <span class="belum">Belum dikunci, bisa berubah</span><?php endif ?>
     </div>
     <?php foreach ($d['seri'] as $seri => $peserta) : ?>
@@ -106,6 +106,6 @@ use App\Libraries\Hasil\UnduhanSeri;
     <?php endforeach ?>
 <?php endforeach ?>
 
-<div class="catatan">Q berarti lolos sebagai n terbaik tiap seri. q berarti lolos lewat prestasi terbaik berikutnya. Daftar terbaru ada di panel admin dan halaman Jadwal situs pendaftaran.</div>
+<div class="catatan">Q berarti lolos ke babak berikutnya, dipilih panitia dari hasil lapangan. Daftar terbaru ada di panel admin dan halaman Jadwal situs pendaftaran.</div>
 </body>
 </html>

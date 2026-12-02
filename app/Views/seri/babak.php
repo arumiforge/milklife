@@ -9,8 +9,8 @@
  * @var string                                 $namaAcara
  * @var array<string, mixed>                   $babak       `SeriLintasan::babak()`
  * @var array<int, list<array<string, mixed>>> $perSeri     seri => peserta
- * @var array<string, string>                  $tanda       kunci => Q/q (hanya bila hasil terbit)
- * @var array{q: int, q_kecil: int}            $lolos       aturan lolos babak ini
+ * @var array<string, string>                  $tanda       kunci => Q (lolos pilihan panitia, hanya bila hasil terbit)
+ * @var string|null                            $ke          nama babak tujuan yang lolos
  * @var list<array<string, mixed>>             $bagan       `SeriLintasan::bagan()` publik
  * @var bool                                   $terbit      hasil nomor sudah terbit
  * @var bool                                   $tampilJadwal halaman Jadwal terbuka
@@ -24,7 +24,7 @@ $nomor     = $babak['nomor'];
 $lintasan  = $babak['aturan']['lintasan'];
 $beregu    = $nomor['jenis'] === 'beregu';
 $jadwal    = UnduhanSeri::jadwal($babak);
-$teksLolos = SeriLintasan::teksLolos($lolos, (string) $nomor['jenis_hasil']);
+$teksLolos = SeriLintasan::teksLolos($tanda, $ke);
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
@@ -44,7 +44,7 @@ $teksLolos = SeriLintasan::teksLolos($lolos, (string) $nomor['jenis_hasil']);
         </div>
         <p class="mt-3 max-w-3xl text-lg text-gray-700">
             <?= $jadwal === '' ? 'Jadwal menyusul.' : esc($jadwal) . '.' ?>
-            <?php if ($teksLolos !== '') : ?>Lolos ke <?= esc($babak['berikut']['nama'] ?? 'babak berikutnya') ?>: <?= esc($teksLolos) ?>.<?php endif ?>
+            <?php if ($teksLolos !== '') : ?><?= esc(ucfirst($teksLolos)) ?>.<?php endif ?>
         </p>
         </div>
         <?php if (ada_gambar('judul/seri.webp')) : ?>
@@ -82,7 +82,7 @@ $teksLolos = SeriLintasan::teksLolos($lolos, (string) $nomor['jenis_hasil']);
     </div>
 
     <h2 class="mt-10 text-xl font-bold text-primary-900 sm:text-2xl">Alur babak</h2>
-    <p class="mt-1 text-sm text-gray-600">Q berarti lolos sebagai yang terbaik di serinya. q berarti lolos lewat prestasi terbaik berikutnya. Tanda lolos tampil setelah hasil diumumkan.</p>
+    <p class="mt-1 text-sm text-gray-600">Q berarti lolos ke babak berikutnya. Yang lolos ditentukan panitia dari hasil lapangan. Tanda lolos tampil setelah hasil diumumkan.</p>
     <div class="mt-4">
         <?= view('seri/_bagan', ['bagan' => $bagan, 'jenisHasil' => (string) $nomor['jenis_hasil'], 'publik' => true, 'aktif' => $babak['id'], 'lintasan' => $lintasan], ['saveData' => false]) ?>
     </div>

@@ -2,7 +2,6 @@
 
 use App\Libraries\Hasil\DataTabelSkor;
 use App\Libraries\Hasil\JenisHasil;
-use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\Prestasi;
 use App\Libraries\Hasil\TabelSkor;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -154,13 +153,7 @@ final class HasilTabelSkorTest extends CIUnitTestCase
         $this->assertSame(1086, $luar['total']);
         $this->assertSame('atas', $luar['rincian']['lari-60']['luar']);
 
-        // Total dipakai sebagai prestasi berjenis multi: makin besar makin baik, sama = peringkat sama.
-        $this->assertSame(['b' => 1, 'a' => 2, 'c' => 2, 'd' => null], Peringkat::hitung([
-            'a' => ['prestasi' => 2500, 'keterangan' => null],
-            'b' => ['prestasi' => 3318, 'keterangan' => null],
-            'c' => ['prestasi' => 2500, 'keterangan' => null],
-            'd' => ['prestasi' => 2000, 'keterangan' => 'DQ'],
-        ], JenisHasil::MULTI));
+        // Total dipakai sebagai prestasi berjenis multi; peringkatnya diisi juri (K197).
         $this->assertSame('3318', Prestasi::tulis(3318, JenisHasil::MULTI));
     }
 

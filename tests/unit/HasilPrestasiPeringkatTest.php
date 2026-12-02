@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Hasil\Peringkat;
@@ -7,9 +8,10 @@ use App\Libraries\Hasil\Prestasi;
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
- * Penguraian dan penulisan prestasi, urutan peringkat, dan tebakan jenis
- * hasil (F8-04, K124); percobaan lompat/lempar, seperseribu detik, dan
- * pemecah seri (F9-09, K140 butir 7c).
+ * Penguraian dan penulisan prestasi, kode keterangan, dan tebakan jenis
+ * hasil (F8-04, K124); percobaan lompat/lempar dan seperseribu detik (F9-09).
+ * Sejak K197 peringkat diisi juri apa adanya: uji peringkat otomatis dan
+ * pemecah seri diganti uji isian peringkat, urutan tiba, dan lintasan.
  *
  * @internal
  */
@@ -89,44 +91,6 @@ final class HasilPrestasiPeringkatTest extends CIUnitTestCase
         }
     }
 
-    public function testPeringkatWaktuMakinKecilMakinBaikDanSeri(): void
-    {
-        $hasil = Peringkat::hitung([
-            'a' => ['prestasi' => 1250, 'keterangan' => null],
-            'b' => ['prestasi' => 1210, 'keterangan' => null],
-            'c' => ['prestasi' => 1250, 'keterangan' => null],
-            'd' => ['prestasi' => 1300, 'keterangan' => null],
-            'e' => ['prestasi' => null, 'keterangan' => 'DNS'],
-            'f' => ['prestasi' => 1100, 'keterangan' => 'DQ'],
-            'g' => ['prestasi' => null, 'keterangan' => null],
-        ], JenisHasil::WAKTU);
-
-        $this->assertSame(['b' => 1, 'a' => 2, 'c' => 2, 'd' => 4, 'e' => null, 'f' => null, 'g' => null], $hasil);
-    }
-
-    public function testPeringkatJarakDanPoinMakinBesarMakinBaik(): void
-    {
-        $peserta = [
-            1 => ['prestasi' => 345, 'keterangan' => null],
-            2 => ['prestasi' => 410, 'keterangan' => null],
-            3 => ['prestasi' => 299, 'keterangan' => 'DNF'],
-        ];
-
-        $this->assertSame([2 => 1, 1 => 2, 3 => null], Peringkat::hitung($peserta, JenisHasil::JARAK));
-        $this->assertSame([2 => 1, 1 => 2, 3 => null], Peringkat::hitung($peserta, JenisHasil::POIN));
-    }
-
-    public function testPeringkatKoreksiAdminTetap(): void
-    {
-        $hasil = Peringkat::hitung([
-            'a' => ['prestasi' => 1210, 'keterangan' => null, 'peringkat' => 2, 'manual' => true],
-            'b' => ['prestasi' => 1210, 'keterangan' => null],
-            'c' => ['prestasi' => 1300, 'keterangan' => null],
-        ], JenisHasil::WAKTU);
-
-        $this->assertSame(['b' => 1, 'a' => 2, 'c' => 2], $hasil);
-    }
-
     public function testKeteranganSah(): void
     {
         $this->assertSame('DNS', Peringkat::keterangan(' dns '));
@@ -135,21 +99,40 @@ final class HasilPrestasiPeringkatTest extends CIUnitTestCase
         $this->assertNull(Peringkat::keterangan(null));
     }
 
-    // ---------- Kode NM, r, dan pasal DQ (F11-05) ----------
+    // ---------- Peringkat, urutan tiba, dan lintasan isian juri (K197) ----------
 
-    public function testPeringkatNmTanpaPeringkatDanMundurTetapDinilai(): void
+    public function testAngkaLapanganDiisiApaAdanya(): void
     {
-        $hasil = Peringkat::hitung([
-            1 => ['prestasi' => 345, 'keterangan' => null],
-            2 => ['prestasi' => 410, 'keterangan' => 'r'],
-            3 => ['prestasi' => null, 'keterangan' => 'NM'],
-            4 => ['prestasi' => 380, 'keterangan' => null],
-            5 => ['prestasi' => null, 'keterangan' => 'r'],
-            6 => ['prestasi' => 500, 'keterangan' => 'DQ'],
-        ], JenisHasil::JARAK);
-
-        $this->assertSame([2 => 1, 4 => 2, 1 => 3, 3 => null, 5 => null, 6 => null], $hasil);
+        // Peringkat sama boleh; sistem tidak membandingkan dengan prestasi.
+        $this->assertSame(['data' => ['peringkat' => 2, 'urutan_tiba' => 1, 'lintasan' => 4]], HasilLomba::uraiAngkaLapangan(['peringkat' => ' 2 ', 'urutan_tiba' => '1', 'lintasan' => '4'], true));
+        $this->assertSame(['data' => ['peringkat' => null, 'urutan_tiba' => null]], HasilLomba::uraiAngkaLapangan(['peringkat' => '', 'urutan_tiba' => ' '], true));
+        // Kunci yang tidak dikirim tidak diubah.
+        $this->assertSame(['data' => []], HasilLomba::uraiAngkaLapangan(['prestasi' => '9,87'], true));
+        $this->assertSame(['data' => ['peringkat' => HasilLomba::PERINGKAT_MAKSIMAL]], HasilLomba::uraiAngkaLapangan(['peringkat' => '999'], true));
     }
+
+    public function testAngkaLapanganSalahMenyebutBatas(): void
+    {
+        $this->assertSame('Peringkat "0" belum benar. Tulis angka 1 sampai 999, atau kosongkan.', HasilLomba::uraiAngkaLapangan(['peringkat' => '0'], true)['galat'] ?? null);
+        $this->assertStringStartsWith('Peringkat "1a"', HasilLomba::uraiAngkaLapangan(['peringkat' => '1a'], true)['galat'] ?? '');
+        $this->assertStringStartsWith('Urutan tiba "-1"', HasilLomba::uraiAngkaLapangan(['urutan_tiba' => '-1'], true)['galat'] ?? '');
+        $this->assertStringStartsWith('Lintasan "100"', HasilLomba::uraiAngkaLapangan(['lintasan' => '100'], true)['galat'] ?? '');
+        $this->assertStringStartsWith('Urutan tampil "abc"', HasilLomba::uraiAngkaLapangan(['lintasan' => 'abc'], false)['galat'] ?? '');
+        // Isian bukan teks dianggap kosong.
+        $this->assertSame(['data' => ['peringkat' => null]], HasilLomba::uraiAngkaLapangan(['peringkat' => ['1']], true));
+    }
+
+    public function testJenisBabakDariNamaLamaDanBaru(): void
+    {
+        $this->assertSame(['Penyisihan', 'Semi final', 'Final'], HasilLomba::JENIS_BABAK);
+        $this->assertSame('Penyisihan', HasilLomba::jenisBabak('Penyisihan seri 1'));
+        $this->assertSame('Semi final', HasilLomba::jenisBabak('Semifinal'));
+        $this->assertSame('Semi final', HasilLomba::jenisBabak('semi-final'));
+        $this->assertSame('Final', HasilLomba::jenisBabak('FINAL'));
+        $this->assertNull(HasilLomba::jenisBabak('Perempat final'));
+    }
+
+    // ---------- Kode NM, r, dan pasal DQ (F11-05) ----------
 
     public function testKeteranganNmDanMundur(): void
     {
@@ -260,69 +243,6 @@ final class HasilPrestasiPeringkatTest extends CIUnitTestCase
         $this->assertSame(3, Percobaan::jumlah(null));
         $this->assertSame(6, Percobaan::jumlah('6'));
         $this->assertSame(3, Percobaan::jumlah(7));
-    }
-
-    public function testPemecahSeriJarakMemakaiPrestasiTerbaikKedua(): void
-    {
-        $pemecah = static fn (array $p, bool $aktif = true): ?array => Peringkat::pemecah(JenisHasil::JARAK, $p, null, $aktif);
-
-        $peserta = [
-            'a' => ['prestasi' => 500, 'keterangan' => null, 'pemecah' => $pemecah([500, 480, 'X'])],
-            'b' => ['prestasi' => 500, 'keterangan' => null, 'pemecah' => $pemecah([490, 500, 'X'])],
-            'c' => ['prestasi' => 500, 'keterangan' => null, 'pemecah' => $pemecah(['X', 500, 'X'])],
-            'd' => ['prestasi' => 520, 'keterangan' => null, 'pemecah' => $pemecah([520, 'X', 'X'])],
-            'e' => ['prestasi' => 500, 'keterangan' => null, 'pemecah' => $pemecah([480, 500, 'X'])],
-        ];
-
-        // b (kedua 4,90) di atas a dan e (kedua 4,80, sama), c (tanpa jarak sah kedua) terakhir.
-        $this->assertSame(['d' => 1, 'b' => 2, 'a' => 3, 'e' => 3, 'c' => 5], Peringkat::hitung($peserta, JenisHasil::JARAK));
-
-        // Ketiga ikut memisah bila kedua juga sama.
-        $this->assertSame(['y' => 1, 'x' => 2], Peringkat::hitung([
-            'x' => ['prestasi' => 500, 'keterangan' => null, 'pemecah' => $pemecah([500, 480, 400])],
-            'y' => ['prestasi' => 500, 'keterangan' => null, 'pemecah' => $pemecah([500, 480, 450])],
-        ], JenisHasil::JARAK));
-
-        // Dimatikan: prestasi sama tetap berperingkat sama.
-        $mati = array_map(static fn (array $p): array => ['pemecah' => null] + $p, $peserta);
-        $this->assertSame(['d' => 1, 'a' => 2, 'b' => 2, 'c' => 2, 'e' => 2], Peringkat::hitung($mati, JenisHasil::JARAK));
-        $this->assertNull($pemecah([500, 480], false));
-    }
-
-    public function testPemecahSeriDataLamaTetapSama(): void
-    {
-        // Satu saja tanpa percobaan (data lama) = semua yang sama tetap sama.
-        $hasil = Peringkat::hitung([
-            'a' => ['prestasi' => 500, 'keterangan' => null, 'pemecah' => Peringkat::pemecah(JenisHasil::JARAK, [500, 490], null)],
-            'b' => ['prestasi' => 500, 'keterangan' => null, 'pemecah' => Peringkat::pemecah(JenisHasil::JARAK, null, null)],
-            'c' => ['prestasi' => 400, 'keterangan' => null],
-        ], JenisHasil::JARAK);
-
-        $this->assertSame(['a' => 1, 'b' => 1, 'c' => 3], $hasil);
-        $this->assertNull(Peringkat::pemecah(JenisHasil::POIN, [500], 123));
-        $this->assertNull(Peringkat::pemecah(JenisHasil::MULTI, null, null));
-    }
-
-    public function testPemecahSeriLariMemakaiSeperseribuBilaDiisi(): void
-    {
-        $waktu = static fn (?int $ribu): ?array => Peringkat::pemecah(JenisHasil::WAKTU, null, $ribu);
-
-        $this->assertSame(['b' => 1, 'a' => 2, 'c' => 3, 'd' => 4], Peringkat::hitung([
-            'a' => ['prestasi' => 1235, 'keterangan' => null, 'pemecah' => $waktu(12343)],
-            'b' => ['prestasi' => 1235, 'keterangan' => null, 'pemecah' => $waktu(12341)],
-            'c' => ['prestasi' => 1235, 'keterangan' => null, 'pemecah' => $waktu(12350)],
-            'd' => ['prestasi' => 1300, 'keterangan' => null, 'pemecah' => null],
-        ], JenisHasil::WAKTU));
-
-        // Seperseribu sama, atau ada yang tidak diisi: bersama.
-        $this->assertSame(['a' => 1, 'b' => 1], Peringkat::hitung([
-            'a' => ['prestasi' => 1235, 'keterangan' => null, 'pemecah' => $waktu(12341)],
-            'b' => ['prestasi' => 1235, 'keterangan' => null, 'pemecah' => $waktu(12341)],
-        ], JenisHasil::WAKTU));
-        $this->assertSame(['a' => 1, 'b' => 1], Peringkat::hitung([
-            'a' => ['prestasi' => 1235, 'keterangan' => null, 'pemecah' => $waktu(12341)],
-            'b' => ['prestasi' => 1235, 'keterangan' => null, 'pemecah' => null],
-        ], JenisHasil::WAKTU));
     }
 
     public function testJenisHasilDitebakDariNama(): void

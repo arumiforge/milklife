@@ -35,7 +35,7 @@ $kelasKotak = static fn (bool $salah): string => 'block w-full rounded-lg border
     <p class="text-gray-700">
         Tabel skor mengubah prestasi (waktu atau jarak) menjadi poin untuk nomor berjenis hasil poin multi-lomba, misalnya Trilomba.
         Prestasi di antara dua baris memakai baris yang lebih buruk. Prestasi di luar tabel mendapat 0 poin dan ditandai.
-        Setiap perubahan baris langsung menghitung ulang poin dan peringkat hasil lomba yang memakai tabel itu.
+        Setiap perubahan baris langsung menghitung ulang poin hasil lomba yang memakai tabel itu. Peringkat tetap seperti yang diisi juri.
     </p>
 
     <?php if ($belumDipasang !== []) : ?>

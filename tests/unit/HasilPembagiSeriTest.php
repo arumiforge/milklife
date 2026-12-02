@@ -5,9 +5,10 @@ use App\Libraries\Hasil\PembagiSeri;
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
- * Pembagi seri dan lintasan (F9-08, K140 butir 8): rata, sekolah sama dipisah
- * sebisanya, acak berbenih yang bisa diulang, unggulan zig-zag dengan urutan
- * lintasan World Athletics, dan aturan lolos Q/q.
+ * Pembagi seri dan lintasan (F9-08, K140 butir 8, K196): rata, acak penuh
+ * berbenih dengan paling banyak 3 atlet satu sekolah per seri (serata mungkin
+ * bila tidak bisa), dan unggulan zig-zag dari urutan centang panitia dengan
+ * urutan lintasan World Athletics. Aturan lolos Q/q otomatis dihapus (K196).
  *
  * @internal
  */
@@ -113,24 +114,102 @@ final class HasilPembagiSeriTest extends CIUnitTestCase
         $this->assertSame([3, 4, 5, 6, 7, 8], $lintasan);
     }
 
-    public function testSekolahSamaDipisahSebisanya(): void
+    /**
+     * Banyak atlet per sekolah per seri.
+     *
+     * @param list<array{kunci: string, sekolah: string}>    $peserta
+     * @param array<string, array{seri: int, lintasan: int}> $bagi
+     *
+     * @return array<string, array<int, int>>
+     */
+    private static function hitungSekolah(array $peserta, array $bagi): array
     {
-        // Sekolah s1 punya 3 atlet, ada 3 seri: tiap seri satu atlet s1.
-        $peserta = self::peserta(['s1' => 3, 's2' => 2, 's3' => 5, 's4' => 6, 's5' => 4]);
+        $hitung = [];
 
-        foreach ([1, 2, 3, 99, 123456] as $benih) {
-            $bagi  = PembagiSeri::bagiAcak($peserta, 8, true, $benih);
-            $hitung = [];
+        foreach ($peserta as $p) {
+            $seri                         = $bagi[$p['kunci']]['seri'];
+            $hitung[$p['sekolah']][$seri] = ($hitung[$p['sekolah']][$seri] ?? 0) + 1;
+        }
 
-            foreach ($peserta as $p) {
-                $hitung[$p['sekolah']][$bagi[$p['kunci']]['seri']] = ($hitung[$p['sekolah']][$bagi[$p['kunci']]['seri']] ?? 0) + 1;
+        return $hitung;
+    }
+
+    public function testPalingBanyakTigaAtletSatuSekolahPerSeriDiBanyakBenih(): void
+    {
+        // K196: 40 atlet, 5 seri; sekolah besar berisi 12 dan 9 atlet.
+        $peserta = self::peserta(['s1' => 12, 's2' => 9, 's3' => 6, 's4' => 5, 's5' => 4, 's6' => 2, 's7' => 1, 's8' => 1]);
+
+        for ($benih = 1; $benih <= 300; $benih++) {
+            $bagi = PembagiSeri::bagiAcak($peserta, 8, true, $benih);
+
+            $this->assertCount(40, $bagi);
+
+            foreach (self::hitungSekolah($peserta, $bagi) as $sekolah => $seri) {
+                $this->assertLessThanOrEqual(PembagiSeri::BATAS_SEKOLAH, max($seri), 'Benih ' . $benih . ', sekolah ' . $sekolah);
             }
 
-            $this->assertSame([1, 1, 1], array_values($hitung['s1']), 'Benih ' . $benih);
-            $this->assertSame(1, max($hitung['s2']));
-            $this->assertSame(2, max($hitung['s4']), 'Enam atlet di tiga seri: dua per seri.');
-            $this->assertSame(2, max($hitung['s3']));
+            $this->assertSame([], PembagiSeri::pelanggaran(array_map(static fn (array $p): array => ['sekolah' => $p['sekolah'], 'seri' => $bagi[$p['kunci']]['seri']], $peserta)));
         }
+    }
+
+    public function testBatasSekolahDiBerbagaiUkuran(): void
+    {
+        // Banyak susunan acak: syarat tetap terpenuhi selama mungkin.
+        for ($benih = 1; $benih <= 200; $benih++) {
+            $acak    = new Random\Randomizer(new Random\Engine\Mt19937($benih));
+            $seri    = $acak->getInt(2, 6);
+            $sekolah = [];
+            $sisa    = $acak->getInt($seri * 4, $seri * 8);
+
+            for ($s = 1; $sisa > 0; $s++) {
+                $jumlah            = min($sisa, $acak->getInt(1, 3 * $seri));
+                $sekolah['s' . $s] = $jumlah;
+                $sisa -= $jumlah;
+            }
+
+            $peserta = self::peserta($sekolah);
+            $bagi    = PembagiSeri::bagiAcak($peserta, 8, true, $benih, $seri);
+
+            foreach (self::hitungSekolah($peserta, $bagi) as $nama => $perSeri) {
+                $this->assertLessThanOrEqual(PembagiSeri::BATAS_SEKOLAH, max($perSeri), 'Benih ' . $benih . ', sekolah ' . $nama);
+            }
+        }
+    }
+
+    public function testSekolahTerlaluBanyakDibagiSerataMungkinDenganPeringatan(): void
+    {
+        // 10 atlet satu sekolah di 2 seri: tidak mungkin paling banyak 3, jadi 5 dan 5.
+        $peserta = self::peserta(['s1' => 10, 's2' => 3, 's3' => 3]);
+
+        foreach ([1, 2, 3, 77, 2026] as $benih) {
+            $bagi   = PembagiSeri::bagiAcak($peserta, 8, true, $benih);
+            $hitung = self::hitungSekolah($peserta, $bagi);
+
+            ksort($hitung['s1']);
+            $this->assertSame([1 => 5, 2 => 5], $hitung['s1'], 'Benih ' . $benih);
+            $this->assertLessThanOrEqual(3, max($hitung['s2']));
+
+            $langgar = PembagiSeri::pelanggaran(array_map(static fn (array $p): array => ['sekolah' => $p['sekolah'], 'seri' => $bagi[$p['kunci']]['seri']], $peserta));
+            $this->assertSame([['sekolah' => 's1', 'seri' => 1, 'jumlah' => 5], ['sekolah' => 's1', 'seri' => 2, 'jumlah' => 5]], $langgar);
+        }
+
+        $this->assertSame([], PembagiSeri::pelanggaran([['sekolah' => 's1', 'seri' => null], ['sekolah' => 's1', 'seri' => 1]]));
+    }
+
+    public function testAcakPenuhBukanSekadarSebar(): void
+    {
+        // Sekolah dengan 2 atlet di 3 seri boleh satu seri (acak penuh, K196),
+        // tidak selalu dipisah seperti aturan lama.
+        $peserta = self::peserta(['s1' => 2, 's2' => 2, 's3' => 2, 's4' => 2, 's5' => 2, 's6' => 2, 's7' => 2, 's8' => 2, 's9' => 2, 's10' => 2, 's11' => 2, 's12' => 2]);
+        $bersama = 0;
+
+        for ($benih = 1; $benih <= 50; $benih++) {
+            foreach (self::hitungSekolah($peserta, PembagiSeri::bagiAcak($peserta, 8, true, $benih)) as $perSeri) {
+                $bersama += max($perSeri) === 2 ? 1 : 0;
+            }
+        }
+
+        $this->assertGreaterThan(0, $bersama);
     }
 
     public function testBenihSamaHasilSamaBenihLainBerbeda(): void
@@ -206,53 +285,5 @@ final class HasilPembagiSeriTest extends CIUnitTestCase
         // Lima peserta: kelompok lintasan pertama penuh, peserta kelima diundi di 7–8.
         $lima = PembagiSeri::bagiUnggulan(array_slice($peringkat, 0, 5), 8, true, 3);
         $this->assertContains($lima['a:5']['lintasan'], [7, 8]);
-    }
-
-    // ---------- Lolos Q/q ----------
-
-    public function testLolosQDanQKecil(): void
-    {
-        $baris = [
-            ['kunci' => 'a:1', 'seri' => 1, 'prestasi' => 900, 'keterangan' => null],
-            ['kunci' => 'a:2', 'seri' => 1, 'prestasi' => 950, 'keterangan' => null],
-            ['kunci' => 'a:3', 'seri' => 1, 'prestasi' => 980, 'keterangan' => null],
-            ['kunci' => 'a:4', 'seri' => 1, 'prestasi' => null, 'keterangan' => 'DNS'],
-            ['kunci' => 'a:5', 'seri' => 2, 'prestasi' => 1000, 'keterangan' => null],
-            ['kunci' => 'a:6', 'seri' => 2, 'prestasi' => 1010, 'keterangan' => null],
-            ['kunci' => 'a:7', 'seri' => 2, 'prestasi' => 960, 'keterangan' => 'DQ'],
-            ['kunci' => 'a:8', 'seri' => 2, 'prestasi' => 1020, 'keterangan' => null],
-        ];
-
-        // Q = 1 terbaik tiap seri, q = 2 waktu terbaik berikutnya.
-        $this->assertSame(['a:1' => 'Q', 'a:2' => 'q', 'a:3' => 'q', 'a:5' => 'Q'], PembagiSeri::lolos($baris, 1, 2, JenisHasil::WAKTU));
-
-        // Q = 2, q = 0.
-        $this->assertSame(['a:1' => 'Q', 'a:2' => 'Q', 'a:5' => 'Q', 'a:6' => 'Q'], PembagiSeri::lolos($baris, 2, 0, JenisHasil::WAKTU));
-
-        // Jarak: besar lebih baik, peringkat sama di batas ikut lolos.
-        $jarak = [
-            ['kunci' => 'a:1', 'seri' => 1, 'prestasi' => 300, 'keterangan' => null],
-            ['kunci' => 'a:2', 'seri' => 1, 'prestasi' => 320, 'keterangan' => null],
-            ['kunci' => 'a:3', 'seri' => 1, 'prestasi' => 320, 'keterangan' => null],
-        ];
-        $this->assertSame(['a:2' => 'Q', 'a:3' => 'Q'], PembagiSeri::lolos($jarak, 1, 0, JenisHasil::JARAK));
-
-        // F11-05: r (mundur) dinilai dari prestasinya, NM tidak lolos.
-        $kode = [
-            ['kunci' => 'a:1', 'seri' => 1, 'prestasi' => 300, 'keterangan' => null],
-            ['kunci' => 'a:2', 'seri' => 1, 'prestasi' => 350, 'keterangan' => 'r'],
-            ['kunci' => 'a:3', 'seri' => 2, 'prestasi' => null, 'keterangan' => 'NM'],
-            ['kunci' => 'a:4', 'seri' => 2, 'prestasi' => 310, 'keterangan' => null],
-        ];
-        $this->assertSame(['a:2' => 'Q', 'a:4' => 'Q', 'a:1' => 'q'], PembagiSeri::lolos($kode, 1, 1, JenisHasil::JARAK));
-    }
-
-    public function testAturanOtomatisMengisiPenuh(): void
-    {
-        $this->assertSame(['q' => 2, 'q_kecil' => 2], PembagiSeri::aturanOtomatis(3, 8));
-        $this->assertSame(['q' => 8, 'q_kecil' => 0], PembagiSeri::aturanOtomatis(1, 8));
-        $this->assertSame(['q' => 4, 'q_kecil' => 0], PembagiSeri::aturanOtomatis(4, 16));
-        $this->assertSame(['q' => 0, 'q_kecil' => 8], PembagiSeri::aturanOtomatis(10, 8));
-        $this->assertSame(['q' => 0, 'q_kecil' => 0], PembagiSeri::aturanOtomatis(0, 8));
     }
 }
