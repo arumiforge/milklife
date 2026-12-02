@@ -2,6 +2,8 @@
 
 namespace Config;
 
+use App\Libraries\Notifikasi\PengirimPush;
+use App\Libraries\Notifikasi\PengirimWebPush;
 use CodeIgniter\Config\BaseService;
 
 /**
@@ -29,4 +31,17 @@ class Services extends BaseService
      *     return new \CodeIgniter\Example();
      * }
      */
+
+    /**
+     * Pengirim notifikasi web push (F12-05). Uji menggantinya dengan
+     * `Services::injectMock('pengirimPush', $tiruan)`.
+     */
+    public static function pengirimPush(bool $getShared = true): PengirimPush
+    {
+        if ($getShared) {
+            return static::getSharedInstance('pengirimPush');
+        }
+
+        return new PengirimWebPush();
+    }
 }

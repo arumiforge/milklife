@@ -19,8 +19,10 @@ ARG FRANKENPHP_IMAGE=dunglas/frankenphp:1.14.0-php8.5.13-bookworm
 # ---------------------------------------------------------------------------
 FROM ${FRANKENPHP_IMAGE} AS dasar
 
-# mbstring, fileinfo, dan OPcache sudah ada di image FrankenPHP.
-RUN install-php-extensions intl mysqli gd zip exif
+# mbstring, fileinfo, curl, openssl, dan OPcache sudah ada di image FrankenPHP.
+# gmp mempercepat hitungan kunci notifikasi web push (minishlink/web-push,
+# F12-05); tanpa gmp pustaka tetap jalan tetapi lebih lambat.
+RUN install-php-extensions intl mysqli gd zip exif gmp
 
 # `cadangan:buat` menjalankan mysqldump. Klien bawaan Debian adalah milik
 # MariaDB (mariadb-dump), jadi klien MySQL 8.4 LTS diambil dari repo APT

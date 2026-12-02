@@ -35,7 +35,7 @@ use App\Libraries\SesiAdmin;
  * ikon-sprite: layout-dashboard clipboard-check users user-x school chart-column
  * ikon-sprite: scan-qr-code printer list-checks calendar-clock list-ordered clipboard-pen
  * ikon-sprite: trophy medal monitor-play house circle-help images download settings
- * ikon-sprite: clipboard-list external-link chevron-down menu history user-check
+ * ikon-sprite: clipboard-list external-link chevron-down menu history user-check bell
  */
 final class MenuAdmin
 {
@@ -89,12 +89,14 @@ final class MenuAdmin
                 ['label' => 'Rekor', 'ikon' => 'timer', 'alamat' => 'admin/rekor'],
                 ['label' => 'Videotron', 'ikon' => 'monitor-play', 'alamat' => 'admin/pengaturan/videotron'],
             ],
-            // Isi halaman publik; halamannya tetap di bawah Pengaturan (F2-05, F2-07, F9-04, F9-06).
+            // Isi halaman publik; halamannya tetap di bawah Pengaturan (F2-05, F2-07, F9-04, F9-06), dan Notifikasi (F12-05).
             'Konten' => [
                 ['label' => 'Halaman depan', 'ikon' => 'house', 'alamat' => 'admin/pengaturan/halaman-depan'],
                 ['label' => 'Bantuan', 'ikon' => 'circle-help', 'alamat' => 'admin/pengaturan/bantuan'],
                 ['label' => 'Galeri', 'ikon' => 'images', 'alamat' => 'admin/pengaturan/galeri'],
                 ['label' => 'Unduhan', 'ikon' => 'download', 'alamat' => 'admin/pengaturan/unduhan'],
+                // Notifikasi web push ke pengunjung yang mengizinkannya (F12-05, K201).
+                ['label' => 'Notifikasi', 'ikon' => 'bell', 'alamat' => 'admin/notifikasi'],
             ],
         ];
 

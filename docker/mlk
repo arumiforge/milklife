@@ -160,6 +160,31 @@ tulis_env() {
   rm -f "$sementara"
 }
 
+# Kunci notifikasi web push (F12-05, K201): dibuat sekali bila .env belum
+# punya kunci rahasia VAPID. .env di container baca-saja, jadi isiannya
+# diambil dari `notifikasi:kunci --tampil` lalu ditulis di host. Kunci yang
+# sudah ada tidak pernah diganti, karena kunci baru memutus semua langganan.
+kunci_notifikasi() {
+  local keluaran baris jumlah=0
+  if grep -Eq "^[[:space:]]*notifikasi\.vapidRahasia[[:space:]]*=[[:space:]]*['\"]?[A-Za-z0-9_-]{43}" .env; then
+    return 0
+  fi
+  langkah "Membuat kunci notifikasi web push"
+  keluaran="$(spark_t notifikasi:kunci --tampil 2>&1 | sed 's/\x1b\[[0-9;]*m//g; s/\r$//')" || true
+  while IFS= read -r baris; do
+    if [[ "$baris" =~ ^(notifikasi\.(vapidPublik|vapidRahasia|subjek))\ =\ (\'[^\']+\')$ ]]; then
+      tulis_env "${BASH_REMATCH[1]}" "${BASH_REMATCH[3]}"
+      jumlah=$((jumlah + 1))
+    fi
+  done <<< "$keluaran"
+  if [ "$jumlah" != 3 ]; then
+    printf '%s\n' "$keluaran"
+    awas "Kunci notifikasi belum terbuat, jadi tombol Aktifkan notifikasi belum tampil. Coba: mlk $LINGKUNGAN spark notifikasi:kunci"
+    return 1
+  fi
+  beres "Kunci notifikasi ditulis di .env. Simpan .env bersama cadangan: kunci baru membuat pengunjung harus mengaktifkan notifikasi lagi."
+}
+
 sha_image() {
   docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE:$1" 2>/dev/null || true
 }
@@ -282,6 +307,7 @@ aktifkan() {
   langkah "Memperbarui tabel dan data sekolah"
   migrasi || kembalikan "$lama" "migrate gagal"
   spark_t sekolah:impor || kembalikan "$lama" "sekolah:impor gagal"
+  kunci_notifikasi || true
 
   langkah "Memeriksa kesehatan"
   periksa_kesehatan || kembalikan "$lama" "cek kesehatan gagal"
@@ -410,6 +436,7 @@ pasang() {
   else
     beres "encryption.key sudah ada di .env, tidak diganti."
   fi
+  kunci_notifikasi || true
 
   langkah "Membuat tabel"
   migrasi || gagal "migrate gagal (lihat pesan di atas). Periksa pengaturan basis data di .env, lalu jalankan lagi: mlk pasang $LINGKUNGAN"
