@@ -308,8 +308,8 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertSame([
             'admin/atlet/nomor-dada', 'admin/sekolah/usulan', 'admin/sekolah/nama-desa',
             'admin/pengaturan/acara', 'admin/pengaturan/pendaftaran', 'admin/pengaturan/kelompok-umur', 'admin/pengaturan/nomor-lomba',
-            'admin/pengaturan/pembayaran', 'admin/pengaturan/jadwal', 'admin/pengaturan/kontak', 'admin/pengaturan/tabel-skor',
-            'admin/pengaturan/hasil', 'admin/pengaturan/akun-juri', 'admin/pengaturan/cadangan', 'admin/akun',
+            'admin/pengaturan/pembayaran', 'admin/pengaturan/jadwal', 'admin/pengaturan/kontak', 'admin/pengaturan/teks-berjalan',
+            'admin/pengaturan/pengumuman', 'admin/pengaturan/tabel-skor', 'admin/pengaturan/hasil', 'admin/pengaturan/akun-juri', 'admin/pengaturan/cadangan', 'admin/akun',
         ], $anak);
         foreach ($xpath->query('.//button[@data-lipat]', $samping) as $tombol) {
             $daftar = $xpath->query('//*[@id="' . $tombol->getAttribute('aria-controls') . '"]')->item(0);
@@ -392,8 +392,8 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertSame(0, $xpath->query('//nav[@data-menu-admin]//*[@aria-current]')->length);
         $this->assertSame(['Dasbor', 'Judul Contoh admin'], $this->labelJejak($xpath));
         // Lima tautan di menu bawah (K174); di menu samping dua puluh dua butir
-        // berkelompok (Rekor, F11-06; Rekap kehadiran, F12-01), enam belas anak submenu (Akun juri, F11-16), dan dua di daftar akhir (K102).
-        $this->assertSame(5 + 22 + 16 + 2, $xpath->query('//a[@data-menu-tautan]')->length);
+        // berkelompok (Rekor, F11-06; Rekap kehadiran, F12-01), delapan belas anak submenu (Akun juri F11-16; Teks berjalan dan Pengumuman F12-06), dan dua di daftar akhir (K102).
+        $this->assertSame(5 + 22 + 18 + 2, $xpath->query('//a[@data-menu-tautan]')->length);
 
         // Alamat yang hanya berawalan sama tidak dianggap halaman di bawahnya.
         $xpath = $this->xpath($this->renderDiAlamat('admin/dasborlain', 'Tests\Support\Views\contoh_admin'));
