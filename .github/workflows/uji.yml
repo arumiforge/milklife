@@ -130,10 +130,9 @@ jobs:
   uji:
     name: PHPUnit (PHP 8.5, MySQL 8.4)
     runs-on: ubuntu-latest
-    # Semua uji makan waktu 25–35 menit di runner GitHub (22 November 2026,
-    # sekitar 1.850 uji); runner lambat pernah habis di batas 35 menit pada
-    # 95% uji, jadi diberi ruang.
-    timeout-minutes: 50
+    # Sejak K213 migrasi sekali per proses dan uji berjalan paralel
+    # (paratest); dulu 25–35 menit dengan migrasi ulang per uji.
+    timeout-minutes: 30
 
     services:
       mysql:
@@ -170,15 +169,19 @@ jobs:
           restore-keys: composer-${{ runner.os }}-
 
       - name: Pasang pustaka
-        run: composer install --no-interaction --no-progress --prefer-dist
+        # paratest 7.4 (seri terakhir untuk PHPUnit 10) baru menulis PHP sampai
+        # 8.4; batas atas versi PHP diabaikan khusus alat uji (K213).
+        run: composer install --no-interaction --no-progress --prefer-dist --ignore-platform-req=php+
 
       - name: Analisis statis (PHPStan)
         run: composer analisis
 
-      - name: Buat basis data uji
+      - name: Setel MySQL khusus uji
+        # Basis data uji sekali pakai: tulis log tanpa menunggu disk (K213).
         run: >-
           mysql -h 127.0.0.1 -u root -psandi-uji -e
-          "CREATE DATABASE milklife_uji CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          "SET GLOBAL innodb_flush_log_at_trx_commit = 0; SET GLOBAL sync_binlog = 0;
+          CREATE DATABASE milklife_uji CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 
       - name: Siapkan .env
         run: |
@@ -186,4 +189,4 @@ jobs:
           sed -i 's/^database.tests.password =.*/database.tests.password = sandi-uji/' .env
 
       - name: Jalankan uji
-        run: composer uji
+        run: composer uji:cepat
