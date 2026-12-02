@@ -8,7 +8,8 @@
  * @var string $judul     'Rekap Per Sekolah'
  *
  * Rekap keuangan ditambah tabel tim tanpa pembayar biaya tim (K68).
- * @var string $status    'Lunas', 'Menunggu', 'Semua status', atau 'Lunas dan Menunggu'
+ * @var string $status    'Lunas', 'Menunggu', 'Semua status', 'Lunas dan Menunggu', atau '' (tabel selain rekap)
+ * @var list<string> $saringan saringan dan pencarian aktif (F12-07), contoh 'Kabupaten: Kudus'
  * @var string $namaAcara nama acara berhuruf besar
  * @var string $seriTahun 'Seri 2 Tahun 2026'
  * @var bool   $logo      logo persegi ada (`var:logo`)
@@ -60,10 +61,11 @@ $sel = static function (array $kolom, mixed $nilai): string {
 </table>
 
 <h1><?= esc($judul) ?></h1>
-<div class="keterangan">Status: <?= esc($status) ?> · Dicetak <?= esc(tanggal_id(date('Y-m-d H:i:s'), true)) ?></div>
+<div class="keterangan"><?= esc(implode(' · ', array_merge($status === '' ? [] : ['Status: ' . $status], $saringan ?? [], ['Dicetak ' . tanggal_id(date('Y-m-d H:i:s'), true)]))) ?></div>
+<?php if (($rekap['catatan'] ?? '') !== '') : ?><div class="keterangan"><?= esc($rekap['catatan']) ?></div><?php endif ?>
 
 <?php if ($rekap['baris'] === []) : ?>
-    <div class="kosong">Belum ada data untuk rekap ini.</div>
+    <div class="kosong">Belum ada data yang cocok.</div>
 <?php else : ?>
     <table class="data">
         <thead>

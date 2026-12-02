@@ -14,18 +14,41 @@ use Mpdf\Mpdf;
  *     $pdf = new RekapPdf('sekolah', 'lunas', (new Rekap())->susun('sekolah', 'lunas'));
  *     $pdf->namaBerkas(); // 'RekapSekolahLunas_MilkLifeAthleticsChallenge_2026.pdf'
  *     $pdf->pdf();        // isi berkas PDF
+ *
+ * Tabel lain bisa memakai bentuk yang sama dengan `RekapPdf::tabel()`
+ * (F12-07, misalnya Riwayat): judul sendiri, tanpa baris status.
  */
 final class RekapPdf
 {
     /**
      * @param array{kolom: array<string, array{judul: string, jenis: string}>, baris: list<array<string, mixed>>, jumlah: array<string, mixed>|null} $rekap
+     * @param list<string>                                                                                                                         $saringan saringan dan pencarian aktif, contoh `Kabupaten: Kudus` (F12-07)
      */
     public function __construct(
         private readonly string $jenis,
         private readonly ?string $status,
         private readonly array $rekap,
+        private readonly array $saringan = [],
         private readonly Unggahan $unggahan = new Unggahan(),
+        private readonly ?string $judul = null,
     ) {
+    }
+
+    /**
+     * PDF tabel selain rekap: `$nama` menjadi awal nama berkas
+     * (`RiwayatAdmin_<Acara>_<Tahun>.pdf`).
+     *
+     * @param array{kolom: array<string, array{judul: string, jenis: string}>, baris: list<array<string, mixed>>, jumlah: array<string, mixed>|null} $tabel
+     * @param list<string>                                                                                                                         $saringan
+     */
+    public static function tabel(string $judul, string $nama, array $tabel, array $saringan = []): self
+    {
+        return new self($nama, null, $tabel, $saringan, new Unggahan(), $judul);
+    }
+
+    private function judulTampil(): string
+    {
+        return $this->judul ?? 'Rekap ' . Rekap::JENIS[$this->jenis];
     }
 
     /**
@@ -34,7 +57,7 @@ final class RekapPdf
     public function namaBerkas(string $akhiran = 'pdf'): string
     {
         $bagian = [
-            'Rekap' . str_replace(' ', '', ucwords(str_replace('-', ' ', $this->jenis))) . (Rekap::STATUS[$this->status] ?? ''),
+            ($this->judul === null ? 'Rekap' . str_replace(' ', '', ucwords(str_replace('-', ' ', $this->jenis))) : self::rapat($this->jenis)) . (Rekap::STATUS[$this->status] ?? ''),
             self::rapat(AcaraController::namaTampil()),
             self::rapat(setting('Acara.tahun')),
         ];
@@ -49,8 +72,13 @@ final class RekapPdf
 
         return view('admin/rekap/pdf', [
             'rekap'     => $this->rekap,
-            'judul'     => 'Rekap ' . Rekap::JENIS[$this->jenis],
-            'status'    => $this->jenis === 'keuangan' ? 'Lunas dan Menunggu' : (Rekap::STATUS[$this->status] ?? 'Semua status'),
+            'judul'     => $this->judulTampil(),
+            'status'    => match (true) {
+                $this->judul !== null      => '',
+                $this->jenis === 'keuangan' => 'Lunas dan Menunggu',
+                default                    => Rekap::STATUS[$this->status] ?? 'Semua status',
+            },
+            'saringan'  => $this->saringan,
             'namaAcara' => mb_strtoupper(AcaraController::namaTampil()),
             'seriTahun' => trim(($seri !== '' ? 'Seri ' . $seri : '') . ($tahun !== '' ? ' Tahun ' . $tahun : '')),
             'logo'      => $logo,
@@ -73,7 +101,7 @@ final class RekapPdf
             $mpdf->imageVars['logo'] = $logo;
         }
 
-        $mpdf->SetTitle('Rekap ' . Rekap::JENIS[$this->jenis]);
+        $mpdf->SetTitle($this->judulTampil());
         $mpdf->SetFooter('{PAGENO} / {nbpg}');
         $mpdf->WriteHTML($this->html($logo !== null));
 

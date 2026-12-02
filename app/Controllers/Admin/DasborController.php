@@ -3,9 +3,11 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\BukaTutupPendaftaran;
 use App\Libraries\DataKelengkapan;
 use App\Libraries\Panel\Rekap;
 use App\Libraries\Panel\RingkasanDasbor;
+use App\Libraries\Panel\TahapBerikutnya;
 use App\Models\UsulanNamaSekolahModel;
 
 /**
@@ -14,6 +16,10 @@ use App\Models\UsulanNamaSekolahModel;
  * keadaan kosong pendaftaran. Keadaan pendaftaran, kelengkapan pengaturan,
  * dan gambar kepala ada di Pengecekan (`PengecekanController`); dasbor hanya
  * menampilkan lencana keadaan dan peringatan bila pengaturan belum lengkap.
+ *
+ * F12-07 (K203): kartu atlet unik per kelompok umur (`Rekap::ringkasanAtlet()`,
+ * semua dan Lunas), angka persiapan lomba (`RingkasanDasbor::persiapan()`),
+ * dan kartu Tahap berikutnya (`TahapBerikutnya`) selama pendaftaran tutup.
  */
 class DasborController extends BaseController
 {
@@ -23,12 +29,20 @@ class DasborController extends BaseController
         $kelengkapan = $data->kelengkapan();
         $pendaftaran = $data->bukaTutup();
         $ringkasan   = new RingkasanDasbor();
+        $rekap       = new Rekap();
+        $tambahan    = $ringkasan->angka();
+        $persiapan   = $ringkasan->persiapan();
+        $keadaan     = $pendaftaran->keadaan();
 
         return view('admin/dasbor', [
-            'angka'         => (new Rekap())->ringkasan(),
-            'tambahan'      => $ringkasan->angka(),
+            'angka'         => $rekap->ringkasan(),
+            'tambahan'      => $tambahan,
+            'persiapan'     => $persiapan,
+            'atletUnik'     => $rekap->ringkasanAtlet(),
+            'atletLunas'    => $rekap->ringkasanAtlet('lunas'),
+            'langkah'       => $keadaan === BukaTutupPendaftaran::DITUTUP ? (new TahapBerikutnya())->langkah($persiapan, $tambahan['bukti_baru']) : [],
             'grafik'        => $ringkasan->grafik(),
-            'keadaan'       => $pendaftaran->keadaan(),
+            'keadaan'       => $keadaan,
             'labelKeadaan'  => $pendaftaran->label(),
             'kalimat'       => $pendaftaran->kalimat(),
             'semuaLengkap'  => $kelengkapan->lengkap(),

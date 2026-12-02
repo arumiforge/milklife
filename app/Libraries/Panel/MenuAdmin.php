@@ -34,7 +34,7 @@ use App\Libraries\SesiAdmin;
  * ikon-sprite: layout-dashboard clipboard-check users user-x school chart-column
  * ikon-sprite: scan-qr-code printer list-checks calendar-clock list-ordered clipboard-pen
  * ikon-sprite: trophy medal monitor-play house circle-help images download settings
- * ikon-sprite: clipboard-list external-link chevron-down menu
+ * ikon-sprite: clipboard-list external-link chevron-down menu history
  */
 final class MenuAdmin
 {
@@ -52,9 +52,7 @@ final class MenuAdmin
         $kelompok = [
             'Pendaftaran' => [
                 ['label' => 'Dasbor', 'ikon' => 'layout-dashboard', 'alamat' => 'admin/dasbor', 'bawah' => true],
-                ['label' => 'Pendaftaran', 'ikon' => 'clipboard-check', 'alamat' => 'admin/pendaftaran', 'bawah' => true, 'anak' => [
-                    ['label' => 'Riwayat pendaftaran', 'alamat' => 'admin/riwayat'],
-                ]],
+                ['label' => 'Pendaftaran', 'ikon' => 'clipboard-check', 'alamat' => 'admin/pendaftaran', 'bawah' => true],
                 ['label' => 'Atlet', 'ikon' => 'users', 'alamat' => 'admin/atlet', 'bawah' => true, 'anak' => [
                     ['label' => 'Urutkan nomor atlet (BIB)', 'alamat' => 'admin/atlet/nomor-dada'],
                 ]],
@@ -67,6 +65,8 @@ final class MenuAdmin
                     ['label' => 'Tambahkan nama desa', 'alamat' => 'admin/sekolah/nama-desa'],
                 ]],
                 ['label' => 'Rekap', 'ikon' => 'chart-column', 'alamat' => 'admin/rekap', 'bawah' => true],
+                // Semua tindakan admin langsung tampil (F12-07, K203); dulu anak Pendaftaran "Riwayat pendaftaran".
+                ['label' => 'Riwayat', 'ikon' => 'history', 'alamat' => 'admin/riwayat'],
             ],
             // Hari lomba (F8-03), jadwal pertandingan (F9-07), seri dan lintasan (F9-08), lembar juri (F9-09).
             'Hari lomba' => [

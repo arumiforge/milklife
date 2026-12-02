@@ -100,6 +100,62 @@ final class RingkasanDasbor
     }
 
     /**
+     * Angka persiapan lomba untuk dasbor setelah pendaftaran tutup (F12-07,
+     * K203). "Lunas" mengikuti status pendaftaran (K60).
+     *
+     * @return array{
+     *     sekolah_lunas: int, atlet_lunas: int, bib_lunas: int, ofisial: int, ofisial_lunas: int,
+     *     entri: int, entri_lunas: int, nomor_aktif: int, nomor_berpeserta: int,
+     *     babak: int, babak_dikunci: int, nomor_dilombakan: int, hasil_terbit: int, atlet_ditolak: int
+     * }
+     */
+    public function persiapan(): array
+    {
+        $sekolah = "COALESCE(NULLIF(p.npsn, ''), CONCAT('#', p.id))";
+
+        $a = $this->baca(
+            "SELECT COUNT(DISTINCT CASE WHEN p.status = 'lunas' THEN {$sekolah} END) AS sekolah_lunas,"
+            . " SUM(p.status = 'lunas') AS atlet_lunas,"
+            . " SUM(p.status = 'lunas' AND a.nomor_dada IS NOT NULL AND a.nomor_dada <> '') AS bib_lunas"
+            . ' FROM {atlet} a JOIN {pendaftaran} p ON p.id = a.pendaftaran_id',
+        )[0];
+
+        $o = $this->baca("SELECT COUNT(*) AS semua, SUM(p.status = 'lunas') AS lunas FROM {penanggung_jawab} pj JOIN {pendaftaran} p ON p.id = pj.pendaftaran_id")[0];
+        $e = $this->baca(
+            "SELECT COUNT(*) AS semua, SUM(p.status = 'lunas') AS lunas FROM {atlet_nomor} an"
+            . ' JOIN {atlet} a ON a.id = an.atlet_id JOIN {pendaftaran} p ON p.id = a.pendaftaran_id',
+        )[0];
+        $n = $this->baca(
+            'SELECT SUM(nl.aktif = 1) AS aktif, SUM(nl.aktif = 1 AND EXISTS (SELECT 1 FROM {atlet_nomor} an WHERE an.nomor_lomba_id = nl.id)) AS berpeserta,'
+            . ' SUM(nl.aktif = 1 AND nl.tidak_dilombakan = 0) AS dilombakan, SUM(nl.hasil_terbit_pada IS NOT NULL) AS terbit FROM {nomor_lomba} nl',
+        )[0];
+        $b = $this->baca('SELECT COUNT(*) AS semua, SUM(seri_dikunci_pada IS NOT NULL) AS dikunci FROM {babak}')[0];
+
+        try {
+            $ditolak = (int) $this->baca('SELECT COUNT(*) AS n FROM {atlet_ditolak}')[0]['n'];
+        } catch (Throwable) {
+            $ditolak = 0;
+        }
+
+        return [
+            'sekolah_lunas'    => (int) $a['sekolah_lunas'],
+            'atlet_lunas'      => (int) $a['atlet_lunas'],
+            'bib_lunas'        => (int) $a['bib_lunas'],
+            'ofisial'          => (int) $o['semua'],
+            'ofisial_lunas'    => (int) $o['lunas'],
+            'entri'            => (int) $e['semua'],
+            'entri_lunas'      => (int) $e['lunas'],
+            'nomor_aktif'      => (int) $n['aktif'],
+            'nomor_berpeserta' => (int) $n['berpeserta'],
+            'babak'            => (int) $b['semua'],
+            'babak_dikunci'    => (int) $b['dikunci'],
+            'nomor_dilombakan' => (int) $n['dilombakan'],
+            'hasil_terbit'     => (int) $n['terbit'],
+            'atlet_ditolak'    => $ditolak,
+        ];
+    }
+
+    /**
      * Data grafik dasbor.
      *
      * @return array{

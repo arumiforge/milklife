@@ -159,21 +159,28 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('atlet/nomor-dada', 'NomorDadaController::index');
     $routes->post('atlet/nomor-dada', 'NomorDadaController::urutkan');
 
-    // Rekap (F6-06). Jenis rekap: nomor-lomba, tim-beregu, sekolah,
-    // kelompok-umur, keuangan; jenis lain tidak ditemukan. `rekap` tanpa
-    // jenis membuka rekap pertama.
+    // Rekap (F6-06). Jenis rekap: nomor-lomba, atlet-unik (F12-07),
+    // tim-beregu, sekolah, kelompok-umur, keuangan; jenis lain tidak
+    // ditemukan. `rekap` tanpa jenis membuka rekap pertama. `…/tabel/data`
+    // JSON tabel halaman (F12-07: halaman, cari, urut, saringan).
     $routes->get('rekap', 'RekapController::index');
     // Rekap gabungan (K85): semua data dalam satu Excel, satu sheet per bagian.
     $routes->get('rekap/gabungan/excel', 'RekapController::semua');
-    $routes->get('rekap/(nomor-lomba|tim-beregu|sekolah|kelompok-umur|keuangan)', 'RekapController::index/$1');
-    $routes->get('rekap/(nomor-lomba|tim-beregu|sekolah|kelompok-umur|keuangan)/data', 'RekapController::data/$1');
-    $routes->get('rekap/(nomor-lomba|tim-beregu|sekolah|kelompok-umur|keuangan)/excel', 'RekapController::excel/$1');
-    $routes->get('rekap/(nomor-lomba|tim-beregu|sekolah|kelompok-umur|keuangan)/pdf', 'RekapController::pdf/$1');
+    $routes->get('rekap/(nomor-lomba|atlet-unik|tim-beregu|sekolah|kelompok-umur|keuangan)', 'RekapController::index/$1');
+    $routes->get('rekap/(nomor-lomba|atlet-unik|tim-beregu|sekolah|kelompok-umur|keuangan)/data', 'RekapController::data/$1');
+    $routes->get('rekap/(nomor-lomba|atlet-unik|tim-beregu|sekolah|kelompok-umur|keuangan)/tabel/data', 'RekapController::tabel/$1');
+    $routes->get('rekap/(nomor-lomba|atlet-unik|tim-beregu|sekolah|kelompok-umur|keuangan)/excel', 'RekapController::excel/$1');
+    $routes->get('rekap/(nomor-lomba|atlet-unik|tim-beregu|sekolah|kelompok-umur|keuangan)/pdf', 'RekapController::pdf/$1');
     // ---------- Akhir panel data (Tahap 6) ----------
 
     // ---------- F8-01/F8-02: riwayat tindakan admin dan bukti bayar baru ----------
-    // Cari riwayat menurut ID pendaftaran, termasuk yang sudah dihapus (F8-01).
-    $routes->get('riwayat', 'PendaftaranController::riwayat');
+    // Menu Riwayat (F12-07, K203): semua tindakan admin langsung tampil,
+    // termasuk pendaftaran yang sudah dihapus (F8-01). Alamat lama
+    // `riwayat?id=…` tetap jalan sebagai pencarian awal.
+    $routes->get('riwayat', 'RiwayatController::index');
+    $routes->get('riwayat/data', 'RiwayatController::data');
+    $routes->get('riwayat/excel', 'RiwayatController::excel');
+    $routes->get('riwayat/pdf', 'RiwayatController::pdf');
     // Tombol "Sudah diperiksa" untuk bukti bayar baru dari ofisial (F8-02).
     $routes->post('pendaftaran/(:num)/bukti-bayar/diperiksa', 'BuktiBayarController::diperiksa/$1');
     // ---------- Akhir F8-01/F8-02 ----------
