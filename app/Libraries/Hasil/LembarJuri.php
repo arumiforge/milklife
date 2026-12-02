@@ -16,11 +16,13 @@ use DateTimeInterface;
  * - Isian mengikuti jenis hasil nomor: waktu (boleh seperseribu detik),
  *   jarak per percobaan (`Percobaan`), poin, atau prestasi tiap komponen
  *   poin multi-lomba (`komponen`, sama dengan halaman isi hasil babak).
- * - Peringkat dan Terbitkan tetap di halaman hasil (F8-04).
+ * - Hasil apa adanya (K197): juri mengisi peringkat, urutan tiba, dan
+ *   lintasan per baris; sistem tidak menghitung peringkat.
+ * - Terbitkan tetap di halaman hasil (F8-04).
  *
  *     $juri = new LembarJuri();
  *     $juri->daftar(new DateTimeImmutable());   // ['hari' => ['2026-12-09' => [...], '' => [...]], 'hari_ini' => '2026-12-09']
- *     $juri->simpan(3, 41, ['prestasi' => '9,87', 'keterangan' => '', 'versi' => '0']);
+ *     $juri->simpan(3, 41, ['peringkat' => '1', 'urutan_tiba' => '1', 'lintasan' => '4', 'prestasi' => '9,87', 'keterangan' => '', 'versi' => '0']);
  *     // ['status' => 'tersimpan', 'pesan' => 'Tersimpan.', 'baris' => [...]]
  */
 final class LembarJuri
@@ -73,10 +75,10 @@ final class LembarJuri
     /**
      * Simpan satu baris dari lembar juri.
      *
-     * `$isian`: `prestasi` (waktu, poin), `percobaan` (jarak: daftar teks),
-     * `komponen` (poin multi-lomba: kode => teks), `keterangan`, `pasal`
-     * (pasal DQ, F11-05), `versi`.
-     * Koreksi peringkat Final yang sudah ada dipertahankan.
+     * `$isian`: `peringkat`, `urutan_tiba`, `lintasan` (F12-02; tidak
+     * dikirim = isian tersimpan tetap), `prestasi` (waktu, poin), `percobaan`
+     * (jarak: daftar teks), `komponen` (poin multi-lomba: kode => teks),
+     * `keterangan`, `pasal` (pasal DQ, F11-05), `versi`.
      *
      * @param array<string, mixed> $isian
      *
@@ -97,6 +99,13 @@ final class LembarJuri
             'pasal'      => is_string($isian['pasal'] ?? null) ? $isian['pasal'] : '',
             'versi'      => is_scalar($isian['versi'] ?? null) ? (string) $isian['versi'] : null,
         ];
+
+        // Hasil lapangan apa adanya (F12-02, K197).
+        foreach (['peringkat', 'urutan_tiba', 'lintasan'] as $kotak) {
+            if (is_string($isian[$kotak] ?? null)) {
+                $baris[$kotak] = $isian[$kotak];
+            }
+        }
 
         if ($jenis === JenisHasil::MULTI) {
             $baris['komponen'] = array_filter(is_array($isian['komponen'] ?? null) ? $isian['komponen'] : [], 'is_string');
@@ -128,13 +137,16 @@ final class LembarJuri
      *
      * @param array<string, mixed> $h `HasilLomba::hasilBabak()`
      *
-     * @return array{id: int, versi: int, prestasi: string, isian: string, percobaan: list<string>, komponen: array<string, string>, rincian: list<array<string, mixed>>, keterangan: string, pasal: string, ringkasan: string}
+     * @return array{id: int, versi: int, peringkat: string, urutan_tiba: string, lintasan: string, prestasi: string, isian: string, percobaan: list<string>, komponen: array<string, string>, rincian: list<array<string, mixed>>, keterangan: string, pasal: string, ringkasan: string}
      */
     public static function ringkas(array $h): array
     {
         return [
             'id'         => (int) $h['id'],
             'versi'      => (int) $h['versi'],
+            'peringkat'   => $h['peringkat'] === null ? '' : (string) $h['peringkat'],
+            'urutan_tiba' => $h['urutan_tiba'] === null ? '' : (string) $h['urutan_tiba'],
+            'lintasan'    => $h['lintasan'] === null ? '' : (string) $h['lintasan'],
             'prestasi'   => (string) $h['prestasi_teks'],
             'isian'      => (string) $h['prestasi_isian'],
             'percobaan'  => $h['percobaan_teks'],

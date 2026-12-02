@@ -1,22 +1,23 @@
 <?php
 /**
  * Seri dan lintasan satu babak di panel admin (F9-08), tata letak Tailwind
- * `admin_tw`: bagi otomatis, aturan lolos Q/q ke babak berikutnya, geser
- * peserta antarseri dan lintasan (satu formulir untuk semua), dan kunci
- * daftar seri. Data dari `Admin\SeriController::babak()`.
+ * `admin_tw`: bagi otomatis (babak pertama acak penuh dengan paling banyak 3
+ * atlet satu sekolah per seri, K196), tautan Susun babak berikut (panitia
+ * mencentang yang lolos), geser peserta antarseri dan lintasan (satu
+ * formulir untuk semua), dan kunci daftar seri. Data dari
+ * `Admin\SeriController::babak()`.
  *
  * @var CodeIgniter\View\View                  $this
  * @var array<string, mixed>                   $babak       `SeriLintasan::babak()`
  * @var list<array<string, mixed>>             $peserta     `SeriLintasan::peserta()`
  * @var array<int, list<array<string, mixed>>> $perSeri     seri => peserta; 0 = belum dibagi
- * @var array{q: int, q_kecil: int, otomatis: bool, kapasitas: int} $lolos aturan lolos yang berlaku
- * @var array<string, string>                  $tanda       kunci => Q/q (hasil babak ini lengkap)
- * @var array{kurang: list<string>, lebih: list<string>}|null $selisih beda dengan yang lolos dari babak sebelumnya
+ * @var array<string, string>                  $tanda       kunci => Q (sudah masuk babak sesudahnya, pilihan panitia)
+ * @var array{id: int, nama: string}|null      $ke          babak sesudahnya yang sudah berpeserta
+ * @var list<array{sekolah: string, seri: int, jumlah: int}> $pelanggaran seri dengan lebih dari 3 atlet satu sekolah (K196)
  * @var bool                                   $daftarUlang sudah ada atlet yang ditandai hadir
  * @var string|null                            $peringatan  batas peserta (F11-03)
  * @var array<int|string, string>              $galat       id hasil => pesan geser
  * @var array<int|string, mixed>               $isian       isian geser yang dikembalikan saat ada galat
- * @var array<string, string>                  $galatLolos  kotak => pesan
  */
 
 use App\Libraries\Hasil\JadwalPertandingan;
@@ -32,13 +33,13 @@ $beregu    = $nomor['jenis'] === 'beregu';
 $jadwal    = UnduhanSeri::jadwal($babak);
 $bisaBagi  = ! $babak['dikunci'] && ! $babak['ada_hasil'];
 $pertama   = $babak['sebelum'] === null;
-$teksLolos = SeriLintasan::teksLolos($lolos, (string) $nomor['jenis_hasil']);
+$teksLolos = SeriLintasan::teksLolos($tanda, $ke['nama'] ?? null);
 $nilai     = static fn (array $p, string $kotak): string => is_string($isian[$p['id']][$kotak] ?? null) ? $isian[$p['id']][$kotak] : (string) ($p[$kotak] ?? '');
 $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-16 rounded-lg border p-2 text-center text-base sm:text-sm focus:ring-4 '
     . ($salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100')
     . ' disabled:bg-gray-100 disabled:text-gray-500';
 // Ikon tombol dari `komponen('tombol')`; tulis juga di sini supaya masuk sprite (berkas ini tanpa `ikon()`).
-// ikon-sprite: download list-ordered lock lock-open save shuffle trophy
+// ikon-sprite: download list-ordered list-checks lock lock-open save shuffle trophy
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -68,12 +69,9 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-16 rounded-lg
         </div>
     </section>
 
-    <?php if ($selisih !== null && ($selisih['kurang'] !== [] || $selisih['lebih'] !== [])) : ?>
-        <div data-selisih-lolos>
-            <?= komponen('peringatan', ['jenis' => 'peringatan', 'judul' => 'Peserta berbeda dari yang lolos', 'isi' => esc('Menurut hasil ' . $babak['sebelum']['nama'] . ' dan aturan lolosnya, ')
-                . ($selisih['kurang'] === [] ? '' : esc('yang lolos tetapi belum ikut: ' . implode(', ', $selisih['kurang']) . '. '))
-                . ($selisih['lebih'] === [] ? '' : esc('yang ikut tetapi tidak lolos: ' . implode(', ', $selisih['lebih']) . '. '))
-                . esc($bisaBagi ? 'Tekan Bagi otomatis untuk mengisi ulang dari yang lolos, atau biarkan bila memang koreksi panitia.' : 'Biarkan bila memang koreksi panitia.')]) ?>
+    <?php if ($pelanggaran !== []) : ?>
+        <div data-pelanggaran-sekolah>
+            <?= komponen('peringatan', ['jenis' => 'peringatan', 'judul' => 'Lebih dari 3 atlet satu sekolah dalam satu seri', 'isi' => esc(SeriLintasan::teksPelanggaran($pelanggaran) . '. Batasnya paling banyak ' . PembagiSeri::BATAS_SEKOLAH . ' atlet satu sekolah per seri. Bila sekolah itu memang punya banyak atlet, tambah banyak seri lalu bagi ulang, atau geser atletnya. Bila tidak mungkin, biarkan: atletnya sudah dibagi serata mungkin.')]) ?>
         </div>
     <?php endif ?>
 
@@ -81,9 +79,9 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-16 rounded-lg
         <h2 id="judul-bagi-otomatis" class="text-lg font-bold text-gray-900">Bagi otomatis</h2>
         <p class="mt-1 text-sm text-gray-600">
             <?php if ($pertama) : ?>
-                Peserta diambil dari pendaftaran Lunas nomor ini, lalu dibagi rata ke seri. Peserta dari satu sekolah sebisa mungkin dipisah ke seri berbeda. Setelah itu, <?= $lintasan ? 'lintasannya' : 'urutan tampilnya' ?> diacak.
+                Peserta diambil dari pendaftaran Lunas nomor ini, lalu diacak penuh ke seri yang sama rata. Satu sekolah paling banyak <?= PembagiSeri::BATAS_SEKOLAH ?> atlet dalam satu seri; bila tidak mungkin, atletnya dibagi serata mungkin dan Anda diberi peringatan. <?= $lintasan ? 'Lintasannya' : 'Urutan tampilnya' ?> juga diacak.
             <?php else : ?>
-                Bila hasil <?= esc($babak['sebelum']['nama']) ?> sudah lengkap, peserta diambil dari yang lolos (Q/q) dan diunggulkan dari prestasinya<?= $lintasan ? ' memakai urutan lintasan ' . esc($aturan['urutan']) : '' ?>. Bila belum, peserta yang ada diacak.
+                Peserta babak ini dipilih panitia lewat Susun babak berikut di <?= esc($babak['sebelum']['nama']) ?>. Bagi ulang memakai urutan peringkat <?= esc($babak['sebelum']['nama']) ?><?= $lintasan ? ' dan urutan lintasan ' . esc($aturan['urutan']) : '' ?>.
             <?php endif ?>
             Pembagian memakai benih acak yang disimpan. Karena itu, pembagian yang sama bisa diulang persis.
         </p>
@@ -112,21 +110,14 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-16 rounded-lg
         <?php endif ?>
     </section>
 
-    <?php if ($babak['berikut'] !== null) : ?>
-        <section id="aturan-lolos" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-aturan-lolos">
-            <h2 id="judul-aturan-lolos" class="text-lg font-bold text-gray-900">Aturan lolos ke <?= esc($babak['berikut']['nama']) ?></h2>
-            <p class="mt-1 text-sm text-gray-600">
-                Q adalah sekian peserta terbaik tiap seri. q adalah sekian prestasi terbaik berikutnya dari semua seri. Kosongkan keduanya supaya dihitung otomatis untuk mengisi penuh <?= esc($babak['berikut']['nama']) ?> (<?= $lolos['kapasitas'] ?> tempat).
-                Sekarang: <strong data-lolos-berlaku><?= $teksLolos === '' ? 'tidak ada yang lolos' : esc($teksLolos) ?></strong><?= $lolos['otomatis'] ? ' (otomatis)' : '' ?>.
-            </p>
-            <form action="<?= site_url('admin/seri/babak/' . $babak['id'] . '/lolos') ?>" method="post" class="mt-4 grid grid-cols-2 gap-4 sm:max-w-md">
-                <?= csrf_field() ?>
-                <?= komponen('isian', ['label' => 'Q (terbaik tiap seri)', 'nama' => 'lolos_q', 'tipe' => 'number', 'nilai' => $babak['lolos_q'] === null ? '' : (string) $babak['lolos_q'], 'galat' => $galatLolos['lolos_q'] ?? null, 'atribut' => ['min' => 0, 'max' => 99, 'inputmode' => 'numeric', 'placeholder' => (string) $lolos['q']]]) ?>
-                <?= komponen('isian', ['label' => 'q (terbaik berikutnya)', 'nama' => 'lolos_q_kecil', 'tipe' => 'number', 'nilai' => $babak['lolos_q_kecil'] === null ? '' : (string) $babak['lolos_q_kecil'], 'galat' => $galatLolos['lolos_q_kecil'] ?? null, 'atribut' => ['min' => 0, 'max' => 99, 'inputmode' => 'numeric', 'placeholder' => (string) $lolos['q_kecil']]]) ?>
-                <div class="col-span-2"><?= komponen('tombol', ['label' => 'Simpan aturan lolos', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'save']) ?></div>
-            </form>
-        </section>
-    <?php endif ?>
+    <section id="susun-babak-berikut" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-susun-berikut">
+        <h2 id="judul-susun-berikut" class="text-lg font-bold text-gray-900">Susun babak berikut</h2>
+        <p class="mt-1 text-sm text-gray-600">
+            Setelah juri mengisi hasil babak ini, centang <?= $beregu ? 'regu' : 'atlet' ?> yang lolos, lalu pilih babak tujuan (babak berikut, langsung Final, atau babak baru Semi final atau Final) dan banyak serinya. Sistem membagi seri dan lintasan; Anda masih bisa menggeser sebelum dikunci.
+            <?php if ($teksLolos !== '') : ?>Sekarang: <strong data-lolos-berlaku><?= esc(ucfirst($teksLolos)) ?></strong>.<?php endif ?>
+        </p>
+        <div class="mt-3"><?= komponen('tombol', ['label' => 'Susun babak berikut', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/susun'), 'varian' => 'kedua', 'ikon' => 'list-checks', 'atribut' => ['id' => 'tautan-susun-berikut']]) ?></div>
+    </section>
 
     <form id="daftar-seri" action="<?= site_url('admin/seri/babak/' . $babak['id'] . '/geser') ?>" method="post" novalidate>
         <?= csrf_field() ?>
@@ -135,12 +126,12 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-16 rounded-lg
                 <h2 id="judul-daftar-seri" class="text-lg font-bold text-gray-900"><?= $lintasan ? 'Seri dan lintasan' : 'Kelompok dan urutan tampil' ?></h2>
                 <p class="text-sm text-gray-600">
                     <?= $babak['dikunci'] ? 'Daftar ini sudah dikunci.' : 'Geser peserta dengan mengubah angka seri dan ' . mb_strtolower($sebutan) . ', lalu simpan. Kosongkan keduanya untuk mengeluarkan peserta dari seri.' ?>
-                    <?php if ($tanda !== []) : ?> Tanda Q/q berarti lolos ke <?= esc($babak['berikut']['nama']) ?>.<?php endif ?>
+                    <?php if ($tanda !== [] && $ke !== null) : ?> Tanda Q berarti lolos ke <?= esc($ke['nama']) ?>.<?php endif ?>
                 </p>
             </header>
 
             <?php if ($peserta === []) : ?>
-                <div class="p-4 sm:p-5"><?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'list-ordered', 'judul' => 'Belum ada peserta', 'teks' => $pertama ? 'Tekan Bagi otomatis untuk mengambil peserta Lunas nomor ini.' : 'Peserta masuk sendiri dari yang lolos setelah hasil ' . $babak['sebelum']['nama'] . ' lengkap.']) ?></div>
+                <div class="p-4 sm:p-5"><?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'list-ordered', 'judul' => 'Belum ada peserta', 'teks' => $pertama ? 'Tekan Bagi otomatis untuk mengambil peserta Lunas nomor ini.' : 'Buka seri ' . $babak['sebelum']['nama'] . ', lalu pilih Susun babak berikut untuk mencentang yang lolos.']) ?></div>
             <?php endif ?>
 
             <?php foreach ($perSeri as $seri => $daftar) : ?>

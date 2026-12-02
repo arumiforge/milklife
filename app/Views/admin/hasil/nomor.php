@@ -4,8 +4,8 @@
  * `admin_tw`: semua babak dan hasilnya, tambah babak, Terbitkan/Tarik
  * kembali, unduh PDF dan Excel. Data dari `HasilController::nomor()`.
  *
- * Tabel tiap babak dari `hasil/_tabel_tw.php` (sama dengan halaman publik)
- * dengan tanda "diubah admin" pada peringkat yang dikoreksi.
+ * Tabel tiap babak dari `hasil/_tabel_tw.php` (sama dengan halaman publik),
+ * urut peringkat isian juri apa adanya (K197).
  *
  * @var CodeIgniter\View\View      $this
  * @var array<string, mixed>       $nomor `HasilLomba::nomor()`

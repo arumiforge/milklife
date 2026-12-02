@@ -5,6 +5,8 @@
  *
  * - Pilih seri (F9-08), lalu satu kartu per peserta: lintasan atau urutan,
  *   BIB besar, nama, sekolah.
+ * - Hasil apa adanya (F12-02, K197): tiga kotak angka besar untuk peringkat,
+ *   urutan tiba, dan lintasan, diisi juri; sistem tidak menghitung peringkat.
  * - Isian mengikuti jenis hasil nomor: waktu (boleh seperseribu detik),
  *   jarak per percobaan dengan tombol X (gagal), poin, atau prestasi tiap
  *   komponen poin multi-lomba (`komponen[kode]`, sama dengan halaman hasil).
@@ -64,11 +66,11 @@ $kelasKotak = 'block h-14 w-full min-w-0 rounded-lg border border-gray-300 bg-wh
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-babak-juri">
         <h2 id="judul-babak-juri" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?> · <?= esc($babak['nama']) ?></h2>
         <p class="text-sm text-gray-600"><?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?> · <?= $babak['peserta'] ?> <?= $beregu ? 'regu' : 'peserta' ?></p>
-        <p class="mt-2 text-sm text-gray-700"><?= esc($petunjuk) ?> Pilih DNS, DNF, atau DQ untuk peserta yang tidak start, tidak finis, atau didiskualifikasi. Untuk DQ, tulis pasalnya bila ada, misalnya TR16.8.<?php if ($jenis === JenisHasil::JARAK) : ?> Bila semua percobaan X, keterangan NM (tanpa lompatan atau lemparan sah) terisi sendiri. Pilih r bila peserta mundur: prestasi sebelum mundur tetap dinilai.<?php endif ?></p>
+        <p class="mt-2 text-sm text-gray-700">Isi peringkat, urutan tiba, dan <?= $lintasan ? 'lintasan' : 'urutan tampil' ?> sesuai keputusan juri. Sistem menyimpannya apa adanya dan tidak menghitung peringkat. <?= esc($petunjuk) ?> Pilih DNS, DNF, atau DQ untuk peserta yang tidak start, tidak finis, atau didiskualifikasi. Untuk DQ, tulis pasalnya bila ada, misalnya TR16.8.<?php if ($jenis === JenisHasil::JARAK) : ?> Bila semua percobaan X, keterangan NM (tanpa lompatan atau lemparan sah) terisi sendiri. Pilih r bila peserta mundur: prestasi sebelum mundur tetap dinilai.<?php endif ?></p>
         <?php if ($juri) : ?>
-            <p class="mt-2 text-sm text-gray-700">Peringkat dan penerbitan hasil diurus admin panitia.</p>
+            <p class="mt-2 text-sm text-gray-700">Penerbitan hasil diurus admin panitia.</p>
         <?php else : ?>
-            <p class="mt-2 text-sm text-gray-700">Peringkat dan tombol Terbitkan ada di <a href="<?= site_url('admin/hasil/babak/' . $babak['id']) ?>" class="font-semibold text-primary-700 underline">halaman hasil babak ini</a>.</p>
+            <p class="mt-2 text-sm text-gray-700">Tombol Terbitkan ada di <a href="<?= site_url('admin/hasil/babak/' . $babak['id']) ?>" class="font-semibold text-primary-700 underline">halaman hasil babak ini</a>.</p>
         <?php endif ?>
         <?php if ($jenis === JenisHasil::MULTI && $komponen === []) : ?>
             <div class="mt-3"><?= komponen('peringatan', ['jenis' => 'peringatan', 'judul' => 'Tabel skor belum dipilih', 'isi' => 'Nomor ini belum punya tabel skor. Prestasinya baru bisa diisi setelah tabel skor dipilih. ' . ($juri ? 'Minta admin panitia memilih tabel skornya.' : 'Pilih tabel skor dan komponennya di Pengaturan &gt; Nomor lomba.')]) ?></div>
@@ -95,7 +97,7 @@ $kelasKotak = 'block h-14 w-full min-w-0 rounded-lg border border-gray-300 bg-wh
             <?php foreach ($peserta as $p) : ?>
                 <?php
                 $awal     = 'juri-' . $p['id'];
-                $terisi   = $p['prestasi'] !== null || $p['keterangan'] !== null || $p['percobaan'] !== null;
+                $terisi   = $p['prestasi'] !== null || $p['keterangan'] !== null || $p['percobaan'] !== null || $p['peringkat'] !== null || $p['urutan_tiba'] !== null;
                 $ringkas  = LembarJuri::ringkasan($p);
                 $bisaIsi  = $jenis !== JenisHasil::MULTI || $komponen !== [];
                 ?>
@@ -125,6 +127,15 @@ $kelasKotak = 'block h-14 w-full min-w-0 rounded-lg border border-gray-300 bg-wh
 
                         <?php if ($bisaIsi) : ?>
                             <div class="mt-3 space-y-3">
+                                <?php // Peringkat, urutan tiba, dan lintasan isian juri (F12-02, K197). ?>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <?php foreach (['peringkat' => 'Peringkat', 'urutan_tiba' => 'Tiba ke-', 'lintasan' => $lintasan ? 'Lintasan' : 'Urutan'] as $kotak => $judulKotak) : ?>
+                                        <div class="min-w-0">
+                                            <label for="<?= $awal ?>-<?= $kotak ?>" class="block text-center text-sm font-semibold text-gray-700"><?= $judulKotak ?></label>
+                                            <input type="text" id="<?= $awal ?>-<?= $kotak ?>" name="<?= $kotak ?>" value="<?= $p[$kotak] === null ? '' : $p[$kotak] ?>" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next" maxlength="3" placeholder="–" class="<?= $kelasKotak ?>" data-isian-juri data-angka-lapangan="<?= $kotak ?>">
+                                        </div>
+                                    <?php endforeach ?>
+                                </div>
                                 <?php if ($jenis === JenisHasil::JARAK) : ?>
                                     <fieldset>
                                         <legend class="mb-1 text-sm font-semibold text-gray-700">Percobaan (meter)</legend>

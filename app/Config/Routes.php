@@ -262,7 +262,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     // ---------- Akhir jadwal pertandingan ----------
 
     // ---------- Seri dan lintasan (F9-08) ----------
-    // Aturan seri per nomor, bagi otomatis, geser, aturan lolos, kunci, unduhan.
+    // Aturan seri per nomor, bagi otomatis, geser, susun babak berikut, kunci, unduhan.
     $routes->get('seri', 'SeriController::index');
     $routes->post('seri/tampil', 'SeriController::tampil');
     $routes->get('seri/nomor/(:num)', 'SeriController::nomor/$1');
@@ -272,7 +272,9 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('seri/babak/(:num)', 'SeriController::babak/$1');
     $routes->post('seri/babak/(:num)/bagi', 'SeriController::bagi/$1');
     $routes->post('seri/babak/(:num)/geser', 'SeriController::geser/$1');
-    $routes->post('seri/babak/(:num)/lolos', 'SeriController::lolos/$1');
+    // Susun babak berikut: panitia mencentang yang lolos (F12-02, K196).
+    $routes->get('seri/babak/(:num)/susun', 'SeriController::susun/$1');
+    $routes->post('seri/babak/(:num)/susun', 'SeriController::simpanSusun/$1');
     $routes->post('seri/babak/(:num)/(kunci|buka)', 'SeriController::kunci/$1/$2');
     // ---------- Akhir seri dan lintasan ----------
 

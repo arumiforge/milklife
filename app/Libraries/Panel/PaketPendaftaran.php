@@ -1194,6 +1194,8 @@ final class PaketPendaftaran
                 'pasal'            => $h['pasal'],
                 'peringkat'        => $h['peringkat'] === null ? null : (int) $h['peringkat'],
                 'peringkat_manual' => (int) $h['peringkat_manual'],
+                // Urutan kedatangan isian juri (F12-02).
+                'urutan_tiba' => ($h['urutan_tiba'] ?? null) === null ? null : (int) $h['urutan_tiba'],
                 // Seri dan lintasan (F9-08).
                 'seri'     => $h['seri'] === null ? null : (int) $h['seri'],
                 'lintasan' => $h['lintasan'] === null ? null : (int) $h['lintasan'],
@@ -1350,6 +1352,8 @@ final class PaketPendaftaran
                         'pasal'            => Peringkat::keterangan($h['keterangan'] ?? null) === 'DQ' && is_string(Peringkat::pasal($h['pasal'] ?? null)) ? Peringkat::pasal($h['pasal']) : null,
                         'peringkat'        => is_numeric($h['peringkat'] ?? null) ? (int) $h['peringkat'] : null,
                         'peringkat_manual' => (int) ($h['peringkat_manual'] ?? 0) === 1 ? 1 : 0,
+                        // Urutan kedatangan (F12-02); paket lama tanpa urutan tiba.
+                        'urutan_tiba' => is_int($h['urutan_tiba'] ?? null) && $h['urutan_tiba'] > 0 && $h['urutan_tiba'] < 1000 ? $h['urutan_tiba'] : null,
                         // Seri dan lintasan (F9-08).
                         'seri'     => self::angkaKecil($h['seri'] ?? null),
                         'lintasan' => self::angkaKecil($h['lintasan'] ?? null),

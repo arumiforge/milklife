@@ -1,8 +1,8 @@
 <?php
 /**
  * Bagan alur babak satu nomor (F9-08): Penyisihan seri 1…n → (Semifinal) →
- * Final, tiap babak dengan status, aturan lolos, dan peserta per seri beserta
- * tanda lolos Q/q. Dipakai halaman publik `jadwal/<id babak>` dan halaman
+ * Final, tiap babak dengan status, banyak yang lolos, dan peserta per seri
+ * beserta tanda lolos Q (dipilih panitia, K196). Dipakai halaman publik `jadwal/<id babak>` dan halaman
  * admin Seri dan lintasan per nomor. Tailwind, tanpa JavaScript.
  *
  *     <?= view('seri/_bagan', ['bagan' => $bagan, 'jenisHasil' => 'waktu', 'publik' => true, 'aktif' => 12], ['saveData' => false]) ?>
@@ -27,7 +27,7 @@ $jumlah      = count($bagan);
 <ol class="grid grid-cols-1 gap-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-0" data-bagan>
     <?php foreach ($bagan as $i => $b) : ?>
         <?php
-        $teksLolos = SeriLintasan::teksLolos($b['aturan'], $jenisHasil);
+        $teksLolos = SeriLintasan::teksLolos($b['tanda'], $b['ke']);
         $alamat    = $publik ? ($b['dikunci'] ? site_url('jadwal/' . $b['id']) : null) : site_url('admin/seri/babak/' . $b['id']);
         $ini       = $aktif === $b['id'];
         ?>
@@ -70,7 +70,7 @@ $jumlah      = count($bagan);
                                                 <span class="block truncate text-xs text-gray-600"><?= esc($p['sekolah']) ?></span>
                                             </span>
                                             <?php if (($p['prestasi_teks'] ?? '') !== '') : ?><span class="shrink-0 text-xs font-semibold text-gray-700"><?= esc($p['prestasi_teks']) ?></span><?php endif ?>
-                                            <?php if ($tanda !== null) : ?><span class="shrink-0 rounded bg-green-700 px-1.5 py-0.5 text-xs font-bold text-white" title="<?= $tanda === 'Q' ? 'Lolos: terbaik di serinya' : 'Lolos: lewat prestasi terbaik berikutnya' ?>" data-tanda-lolos="<?= $tanda ?>"><?= $tanda ?></span><?php endif ?>
+                                            <?php if ($tanda !== null) : ?><span class="shrink-0 rounded bg-green-700 px-1.5 py-0.5 text-xs font-bold text-white" title="Lolos ke babak berikutnya" data-tanda-lolos="<?= $tanda ?>"><?= $tanda ?></span><?php endif ?>
                                         </li>
                                     <?php endforeach ?>
                                 </ul>

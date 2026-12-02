@@ -1,19 +1,28 @@
 <?php
 /**
  * Tabel hasil satu babak (hanya baca) untuk halaman publik (F9-03) dan
- * halaman nomor admin (F9-16, `admin` = tanda "diubah admin"). Juara I–III babak Final diberi latar kuning dan
+ * halaman nomor admin (F9-16). Juara I–III babak Final diberi latar kuning dan
  * `data-juara`. Di layar sempit kolom sekolah pindah ke bawah nama.
+ *
+ * Hasil apa adanya (F12-02, K197): urut peringkat isian juri (`hasilBabak()`),
+ * dengan seri, lintasan, dan urutan tiba isian di bawah nama.
  *
  * @var array<string, mixed> $nomor `HasilLomba::nomor()`
  * @var array<string, mixed> $babak satu butir `HasilLomba::semuaBabak()`
- * @var bool|null            $admin tampilkan tanda "diubah admin" pada peringkat yang dikoreksi
+ * @var bool|null            $admin dipakai halaman admin (tidak mengubah isi sejak K197)
  */
 
+use App\Libraries\Hasil\PembagiSeri;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\Rekor;
 
-$beregu = $nomor['jenis'] === 'beregu';
-$admin ??= false;
+$beregu   = $nomor['jenis'] === 'beregu';
+$lintasan = PembagiSeri::pakaiLintasan((string) $nomor['jenis_hasil']);
+$lapangan = static fn (array $h): string => implode(' · ', array_filter([
+    ($h['seri'] ?? null) === null ? '' : ($lintasan ? 'Seri ' : 'Kelompok ') . $h['seri'],
+    ($h['lintasan'] ?? null) === null ? '' : ($lintasan ? 'Lint. ' : 'Urut ') . $h['lintasan'],
+    ($h['urutan_tiba'] ?? null) === null ? '' : 'Tiba ' . $h['urutan_tiba'],
+]));
 ?>
 <div class="relative overflow-x-auto rounded-xl border border-gray-200">
     <table class="w-full text-left text-sm text-gray-700">
@@ -35,9 +44,9 @@ $admin ??= false;
                     <?php if (! $beregu) : ?><td class="hidden whitespace-nowrap px-2 py-3 sm:px-3 font-semibold sm:table-cell"><?= esc((string) $h['nomor_dada']) ?></td><?php endif ?>
                     <td class="px-2 py-3 sm:px-3">
                         <span class="font-semibold text-gray-900"><?= esc($h['nama']) ?></span>
-                        <?php if ($admin && ! empty($h['manual'])) : ?><?= komponen('lencana', ['label' => 'diubah admin', 'warna' => 'oranye']) ?><?php endif ?>
                         <?php if (! $beregu) : ?><span class="block text-gray-500 md:hidden"><span class="sm:hidden">No. <?= esc((string) $h['nomor_dada']) ?> · </span><?= esc($h['sekolah']) ?></span><?php endif ?>
                         <?php if ($beregu && $h['anggota'] !== []) : ?><span class="block text-gray-500"><?= esc(implode(', ', $h['anggota'])) ?></span><?php endif ?>
+                        <?php if ($lapangan($h) !== '') : ?><span class="block text-xs text-gray-500" data-lapangan><?= esc($lapangan($h)) ?></span><?php endif ?>
                     </td>
                     <?php if (! $beregu) : ?><td class="hidden px-2 py-3 sm:px-3 md:table-cell"><?= esc($h['sekolah']) ?></td><?php endif ?>
                     <td class="whitespace-nowrap px-2 py-3 sm:px-3 font-semibold text-gray-900">

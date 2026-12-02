@@ -22,8 +22,13 @@ use DateTimeImmutable;
  * - `nomor`: aturan seri nomor itu (lintasan per seri atau peserta per
  *   kelompok, urutan lintasan unggulan), daftar babak, bagan alur babak,
  *   dan unduhan daftar seri nomor itu.
- * - `babak`: bagi otomatis, aturan lolos Q/q, geser peserta antarseri dan
- *   lintasan, kunci daftar seri.
+ * - `babak`: bagi otomatis (babak pertama acak penuh dengan paling banyak 3
+ *   atlet satu sekolah per seri, peringatan bila tidak mungkin, K196), geser
+ *   peserta antarseri dan lintasan, kunci daftar seri.
+ * - `susun`: susun babak berikut (K196): centang atlet yang lolos dari
+ *   daftar urut peringkat isian juri, pilih babak tujuan (berikut, langsung
+ *   Final, atau babak baru) dan banyak seri; sistem membagi seri dan
+ *   lintasan, lalu panitia boleh menggeser sebelum dikunci.
  * - Unduhan PDF/Excel per nomor dan per hari, juga selama halaman publik belum dibuka.
  */
 class SeriController extends BaseController
@@ -110,13 +115,12 @@ class SeriController extends BaseController
             'peringatan'  => (new StatusNomor())->peringatanNomor([$babak['nomor']])[$babak['nomor']['id']] ?? null,
             'peserta'     => $peserta,
             'perSeri'     => SeriLintasan::perSeri($peserta),
-            'lolos'       => $seri->aturanLolos($babak),
-            'tanda'       => $babak['berikut'] !== null && $seri->lengkap($id) ? $seri->lolosDari($babak) : [],
-            'selisih'     => $seri->selisihLolos($babak, $peserta),
+            'tanda'       => $seri->lolosDari($babak),
+            'ke'          => $seri->babakLolos($babak),
+            'pelanggaran' => SeriLintasan::pelanggaranSekolah($babak, $peserta),
             'daftarUlang' => $seri->daftarUlangDipakai(),
             'galat'       => (array) (session('galat_geser') ?? []),
             'isian'       => (array) (session('isian_geser') ?? []),
-            'galatLolos'  => (array) (session('galat_lolos') ?? []),
         ]);
     }
 
@@ -140,8 +144,69 @@ class SeriController extends BaseController
             return redirect()->to(site_url('admin/seri/babak/' . $id) . '#bagi-otomatis')->with('pesan_galat', $hasil['galat']);
         }
 
-        return redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')
+        $alih = redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')
             ->with('pesan_sukses', $hasil['jumlah'] . ' peserta dibagi ke ' . $hasil['seri'] . ' seri, ' . SeriLintasan::MODE[$hasil['mode']] . '. Periksa dan geser bila perlu, lalu kunci daftarnya.');
+
+        // Batas sekolah per seri tidak mungkin dipenuhi (K196).
+        if (($hasil['peringatan'] ?? []) !== []) {
+            $alih->with('pesan_galat', 'Batas 3 atlet satu sekolah per seri tidak bisa dipenuhi, jadi dibagi serata mungkin: ' . SeriLintasan::teksPelanggaran($hasil['peringatan']) . '. Tambah banyak seri bila perlu.');
+        }
+
+        return $alih;
+    }
+
+    /**
+     * Halaman Susun babak berikut (K196) dari babak `$id`.
+     */
+    public function susun(int $id): string
+    {
+        $seri  = new SeriLintasan();
+        $babak = $seri->babak($id) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan.');
+
+        return view('admin/seri/susun', [
+            'babak'  => $babak,
+            'calon'  => $seri->calonSusun($babak),
+            'tujuan' => $seri->tujuanSusun($babak),
+            // Jenis babak baru yang boleh dibuat (K208).
+            'baru'   => $seri->babakBaruSusun($babak),
+            'tanda'  => $seri->lolosDari($babak),
+            'galat'  => (array) (session('galat_susun') ?? []),
+            'isian'  => (array) (session('isian_susun') ?? []),
+        ]);
+    }
+
+    public function simpanSusun(int $id): RedirectResponse
+    {
+        $jumlah = trim((string) $this->request->getPost('jumlah_seri'));
+        $kunci  = $this->request->getPost('lolos');
+        $isian  = [
+            'tujuan'      => (string) $this->request->getPost('tujuan'),
+            'nama_baru'   => (string) $this->request->getPost('nama_baru'),
+            'kunci'       => is_array($kunci) ? array_values(array_filter($kunci, 'is_string')) : [],
+            'jumlah_seri' => $jumlah,
+        ];
+
+        // Pilihan babak baru berjenis tetap dikirim sebagai "baru:<jenis>" (K208).
+        if (str_starts_with($isian['tujuan'], 'baru:')) {
+            $isian['nama_baru'] = substr($isian['tujuan'], 5);
+            $isian['tujuan']    = 'baru';
+        }
+
+        if ($jumlah !== '' && preg_match('/^\d{1,2}$/D', $jumlah) !== 1) {
+            $hasil = ['galat' => ['jumlah_seri' => 'Banyak seri harus berupa angka. Kosongkan supaya dipilih otomatis.']];
+        } else {
+            $hasil = (new SeriLintasan())->susun($id, ['jumlah_seri' => $jumlah === '' ? null : (int) $jumlah] + $isian);
+        }
+
+        if (isset($hasil['galat'])) {
+            return redirect()->to(site_url('admin/seri/babak/' . $id . '/susun'))
+                ->with('galat_susun', $hasil['galat'])
+                ->with('isian_susun', $isian)
+                ->with('pesan_galat', 'Babak berikut belum disusun. ' . implode(' ', $hasil['galat']));
+        }
+
+        return redirect()->to(site_url('admin/seri/babak/' . $hasil['babak']) . '#daftar-seri')
+            ->with('pesan_sukses', $hasil['jumlah'] . ' atlet yang lolos dibagi ke ' . $hasil['seri'] . ' seri. Periksa dan geser bila perlu, lalu kunci daftarnya.');
     }
 
     public function geser(int $id): RedirectResponse
@@ -161,22 +226,6 @@ class SeriController extends BaseController
         }
 
         return redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')->with('pesan_sukses', 'Seri dan lintasan tersimpan.');
-    }
-
-    public function lolos(int $id): RedirectResponse
-    {
-        $galat = (new SeriLintasan())->aturLolos($id, [
-            'lolos_q'       => $this->request->getPost('lolos_q'),
-            'lolos_q_kecil' => $this->request->getPost('lolos_q_kecil'),
-        ]);
-
-        if ($galat !== []) {
-            return redirect()->to(site_url('admin/seri/babak/' . $id) . '#aturan-lolos')
-                ->with('galat_lolos', $galat)
-                ->with('pesan_galat', 'Aturan lolos belum tersimpan. ' . implode(' ', $galat));
-        }
-
-        return redirect()->to(site_url('admin/seri/babak/' . $id) . '#aturan-lolos')->with('pesan_sukses', 'Aturan lolos tersimpan.');
     }
 
     public function kunci(int $id, string $aksi): RedirectResponse

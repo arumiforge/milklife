@@ -22,7 +22,9 @@ $adaRekor = false;
 foreach ($babak as $b) {
     $adaRekor = $adaRekor || in_array(true, array_column($b['hasil'], 'rekor'), true);
 }
-$kolom  = $beregu ? 4 : 6;
+$kolom  = $beregu ? 7 : 9;
+// Hasil lapangan apa adanya (F12-02, K197): seri, lintasan, dan urutan tiba isian juri.
+$lintasan = App\Libraries\Hasil\PembagiSeri::pakaiLintasan((string) $nomor['jenis_hasil']);
 ?>
 <!doctype html>
 <html lang="id">
@@ -68,7 +70,10 @@ $kolom  = $beregu ? 4 : 6;
     <table class="data">
         <thead>
             <tr>
-                <th width="12mm">Per.</th>
+                <th width="10mm">Per.</th>
+                <th width="10mm"><?= $lintasan ? 'Seri' : 'Klp.' ?></th>
+                <th width="10mm"><?= $lintasan ? 'Lint.' : 'Urut' ?></th>
+                <th width="10mm">Tiba</th>
                 <?php if (! $beregu) : ?><th width="17mm">No. Atlet</th><?php endif ?>
                 <th><?= $beregu ? 'Regu' : 'Nama' ?></th>
                 <?php if (! $beregu) : ?><th>Sekolah</th><?php endif ?>
@@ -80,6 +85,9 @@ $kolom  = $beregu ? 4 : 6;
             <?php foreach ($b['hasil'] as $h) : ?>
                 <tr<?= $b['final'] && $h['peringkat'] !== null && $h['peringkat'] <= 3 ? ' class="juara"' : '' ?>>
                     <td class="tengah tebal"><?= $h['peringkat'] ?? '' ?></td>
+                    <td class="tengah"><?= $h['seri'] ?? '' ?></td>
+                    <td class="tengah"><?= $h['lintasan'] ?? '' ?></td>
+                    <td class="tengah"><?= $h['urutan_tiba'] ?? '' ?></td>
                     <?php if (! $beregu) : ?><td class="tebal"><?= esc((string) $h['nomor_dada']) ?></td><?php endif ?>
                     <td>
                         <?= esc($h['nama']) ?>

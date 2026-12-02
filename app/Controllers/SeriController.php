@@ -15,7 +15,7 @@ use DateTimeImmutable;
  *
  * - 404 selama sakelar `HalamanDepan.tampil_seri` mati (bawaan) dan untuk
  *   babak yang daftar serinya belum dikunci.
- * - Tanda lolos (Q/q) dan prestasi hanya tampil setelah hasil nomornya terbit.
+ * - Tanda lolos (Q, pilihan panitia, K196) dan prestasi hanya tampil setelah hasil nomornya terbit.
  */
 class SeriController extends BaseController
 {
@@ -42,7 +42,7 @@ class SeriController extends BaseController
             'babak'     => $babak,
             'perSeri'   => $ini['seri'] ?? [],
             'tanda'     => $ini['tanda'] ?? [],
-            'lolos'     => $seri->aturanLolos($babak),
+            'ke'        => $ini['ke'] ?? null,
             'bagan'     => $bagan,
             'terbit'    => $babak['nomor']['terbit_pada'] !== null,
             'tampilJadwal' => JadwalController::tampil(),

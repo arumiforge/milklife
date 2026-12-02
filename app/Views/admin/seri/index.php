@@ -40,7 +40,7 @@ $keadaan = static function (array $b): array {
     <p class="text-gray-700">
         Bagi peserta tiap babak ke seri dan lintasan untuk pertemuan teknik (technical meeting) dan juri. Babak diatur di
         <a href="<?= site_url('admin/hasil') ?>" class="font-semibold text-primary-700 underline">Hasil lomba</a>.
-        Setelah hasil babak yang sudah dibagi lengkap, babak berikutnya terisi sendiri dari yang lolos (Q/q).
+        Babak pertama diacak penuh dengan paling banyak 3 atlet satu sekolah per seri. Setelah juri mengisi hasil, buka seri babak itu dan pilih Susun babak berikut untuk mencentang yang lolos.
     </p>
 
     <section id="sakelar-seri" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-sakelar-seri">

@@ -256,7 +256,7 @@ final class TampilanVideotron
         $dasar = ['judul' => $judul, 'isi' => ['hasil', 'start']];
 
         if ($nomor['terbit_pada'] !== null && $babak['ada_hasil']) {
-            $panel = $this->papan->panelHasil($nomor, ['id' => $babak['id'], 'nama' => $babak['nama']], $this->hasil, $seri, $this->tandaLolos($babak));
+            $panel = $this->papan->panelHasil($nomor, ['id' => $babak['id'], 'nama' => $babak['nama']], $this->hasil, $seri, $this->seri->lolosDari($babak));
 
             if ($panel['baris'] !== []) {
                 return $dasar + ['kosong' => self::KOSONG_HASIL, 'hasil' => [$panel]];
@@ -425,7 +425,7 @@ final class TampilanVideotron
     }
 
     /**
-     * Panel hasil satu babak dengan tanda lolos Q/q bila babaknya lengkap.
+     * Panel hasil satu babak dengan tanda lolos Q (pilihan panitia, K196).
      *
      * @param array<string, mixed>        $nomor
      * @param array{id: int, nama: string} $babak
@@ -436,20 +436,8 @@ final class TampilanVideotron
     {
         $lengkap = $this->seri->babak($babak['id']);
 
-        return $this->papan->panelHasil($nomor, $babak, $this->hasil, null, $lengkap === null ? [] : $this->tandaLolos($lengkap));
-    }
-
-    /**
-     * Tanda Q/q dari babak ini ke babak berikutnya, hanya bila semua peserta
-     * sudah berprestasi (sama dengan bagan publik, `SeriLintasan::bagan()`).
-     *
-     * @param array<string, mixed> $babak `SeriLintasan::babak()`
-     *
-     * @return array<string, string>
-     */
-    private function tandaLolos(array $babak): array
-    {
-        return $babak['berikut'] !== null && $this->seri->lengkap((int) $babak['id']) ? $this->seri->lolosDari($babak) : [];
+        // Tanda lolos: peserta yang sudah masuk babak sesudahnya (sama dengan bagan publik).
+        return $this->papan->panelHasil($nomor, $babak, $this->hasil, null, $lengkap === null ? [] : $this->seri->lolosDari($lengkap));
     }
 
     /**

@@ -15,11 +15,12 @@ use DateTimeImmutable;
  *
  * - `index`: babak per hari jadwal, hari ini di atas.
  * - `babak`: pilih seri, lalu satu baris besar per peserta (BIB, nama,
- *   lintasan) dengan isian prestasi berpapan angka ponsel.
+ *   lintasan) dengan isian peringkat, urutan tiba, lintasan, dan prestasi
+ *   berpapan angka ponsel (hasil apa adanya, K197).
  * - `simpan`: satu baris; dari skrip `aset/js/lembar-juri.js` dijawab JSON
  *   (simpan otomatis per baris), tanpa skrip dialihkan kembali ke barisnya.
  *
- * Peringkat dan Terbitkan tetap di halaman hasil (F8-04).
+ * Terbitkan tetap di halaman hasil (F8-04).
  */
 class JuriController extends BaseController
 {
@@ -53,7 +54,7 @@ class JuriController extends BaseController
     {
         $isian = [];
 
-        foreach (['prestasi', 'percobaan', 'komponen', 'keterangan', 'pasal', 'versi'] as $kotak) {
+        foreach (['peringkat', 'urutan_tiba', 'lintasan', 'prestasi', 'percobaan', 'komponen', 'keterangan', 'pasal', 'versi'] as $kotak) {
             $isian[$kotak] = $this->request->getPost($kotak);
         }
 
