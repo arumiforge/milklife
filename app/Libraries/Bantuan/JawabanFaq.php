@@ -6,6 +6,7 @@ use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\MetodeKlasemen;
 use App\Libraries\IsiHalamanDepan;
 use App\Libraries\MarkdownSederhana;
+use App\Libraries\TahapBerikutnya;
 
 /**
  * Jawaban FAQ (F9-04) dari Markdown sederhana ke HTML, dengan isian otomatis
@@ -40,6 +41,8 @@ final class JawabanFaq
         'tanggal_lomba'           => 'Tanggal lomba',
         'buka_pendaftaran'        => 'Tanggal dan jam pendaftaran dibuka',
         'tutup_pendaftaran'       => 'Tanggal dan jam pendaftaran ditutup',
+        'keadaan_pendaftaran'     => 'Kalimat keadaan pendaftaran saat ini, misalnya "Pendaftaran sudah ditutup pada 30 November 2026 pukul 23.59." (F12-04)',
+        'tahap_berikutnya'        => 'Daftar tahap setelah pendaftaran ditutup dari Agenda (Pengaturan > Jadwal): judul, waktu, dan tempat (F12-04)',
         'rekening'                => 'Bank, nomor rekening, dan nama pemilik rekening',
         'nomor_individu_maksimal' => 'Nomor individu paling banyak per atlet',
         'ofisial_minimal'         => 'Ofisial paling sedikit',
@@ -153,6 +156,8 @@ final class JawabanFaq
             'tanggal_lomba'           => $kosong($acara['tanggal']),
             'buka_pendaftaran'        => $kosong(tanggal_id(setting('Pendaftaran.mulai'), true)),
             'tutup_pendaftaran'       => $kosong(tanggal_id(setting('Pendaftaran.akhir'), true)),
+            'keadaan_pendaftaran'     => $isi->bukaTutup()->kalimat(),
+            'tahap_berikutnya'        => $kosong(TahapBerikutnya::markdown($isi->tahapBerikutnya())),
             'rekening'                => $bank !== '' && $rek !== '' ? "**{$bank}** nomor **{$rek}**" . ($pemilik !== '' ? " atas nama **{$pemilik}**" : '') : self::BELUM_DIATUR,
             'nomor_individu_maksimal' => (string) (int) setting('Pendaftaran.nomor_individu_maksimal'),
             'ofisial_minimal'         => (string) (int) setting('Pendaftaran.penanggung_jawab_minimal'),

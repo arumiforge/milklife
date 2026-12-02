@@ -74,9 +74,10 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
             array_map($this->teksSimpul(...), iterator_to_array($xpath->query('//ul[@data-angka-ku]/li'))),
         );
 
-        // Urutan bagian: angka sesudah jadwal, sebelum unduhan.
+        // Urutan bagian: angka sesudah jadwal, sebelum unduhan. Hari lomba sesudah
+        // pendaftaran ditutup, jadi kartu tahap berikutnya ada di bawah pembuka (F12-04).
         $urutan = array_map(static fn (DOMElement $s): string => $s->getAttribute('id'), iterator_to_array($xpath->query('//main/section')));
-        $this->assertSame(array_values(array_intersect(['pembuka', 'lomba', 'jadwal', 'angka', 'hasil', 'faq', 'unduhan', 'lokasi', 'kontak'], $urutan)), $urutan);
+        $this->assertSame(array_values(array_intersect(['pembuka', 'tahap-berikutnya', 'lomba', 'jadwal', 'angka', 'hasil', 'faq', 'unduhan', 'lokasi', 'kontak'], $urutan)), $urutan);
     }
 
     public function testHasilTerbaruDanJuaraUmumHanyaYangTerbit(): void
@@ -136,12 +137,13 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
         setting('HalamanDepan.hasil_di_atas', false);
         $this->buatFinal(true, $sd);
         $biasa = $urutan();
-        $this->assertSame(['pembuka', 'lomba', 'jadwal', 'angka', 'hasil'], array_slice($biasa, 0, 5));
+        // Hari lomba sesudah pendaftaran ditutup: kartu tahap berikutnya di bawah pembuka (F12-04).
+        $this->assertSame(['pembuka', 'tahap-berikutnya', 'lomba', 'jadwal', 'angka', 'hasil'], array_slice($biasa, 0, 6));
 
         // Menyala: hasil tepat di bawah pembuka, sekali saja.
         setting('HalamanDepan.hasil_di_atas', true);
         $atas = $urutan();
-        $this->assertSame(['pembuka', 'hasil', 'lomba'], array_slice($atas, 0, 3));
+        $this->assertSame(['pembuka', 'hasil', 'tahap-berikutnya', 'lomba'], array_slice($atas, 0, 4));
         $this->assertCount(1, array_keys($atas, 'hasil', true));
         $this->assertSame(count($biasa), count($atas));
     }

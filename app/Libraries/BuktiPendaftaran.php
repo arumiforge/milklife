@@ -181,6 +181,8 @@ final class BuktiPendaftaran
         $mpdf->WriteHTML(view('bukti/pdf_qr', [
             // Nomor dada diurutkan ulang panitia (K111): keterangan di dasar halaman.
             'keteranganNomorDada' => UrutkanNomorDada::keterangan((string) ($this->pendaftaran['status'] ?? '')),
+            // Pengingat bukti cetak untuk daftar ulang (F12-04, K199 butir 4); tidak untuk keterangan penolakan.
+            'pengingatCetak' => ! ($this->pendaftaran['ditolak_semua'] ?? false),
         ], ['saveData' => false]));
 
         return $mpdf->Output('', 'S');

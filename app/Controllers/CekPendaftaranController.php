@@ -67,6 +67,8 @@ class CekPendaftaranController extends BaseController
             'hasil'     => [],
             // Tombol tanya panitia untuk atlet yang ditolak (K116).
             'waTanya'   => $isi->waTanya(),
+            // Tombol WA di keputusan resmi panitia (K200, F12-04).
+            'waPanitia' => $isi->waPanitia(),
             'turnstile' => null,
         ];
 

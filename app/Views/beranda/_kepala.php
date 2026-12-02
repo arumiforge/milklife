@@ -50,6 +50,12 @@
  *   hanya untuk pembuka tanpa foto.
  * - Teks admin di-escape; baris baru di dalam paragraf menjadi `<br>`.
  *
+ * - F12-04 (K199 butir 2): setelah pendaftaran ditutup, lencana "Pendaftaran
+ *   sudah ditutup" (`data-sorot-tutup="pembuka"`) tampil di atas tombol, bukan
+ *   tombol Pendaftaran nonaktif; tombol menjadi Cek Pendaftaran dan Lihat tahap
+ *   berikutnya (`IsiHalamanDepan::tombol()`). Kotak keadaan di pita fakta
+ *   berlatar biru tua dengan tanggal tutupnya.
+ *
  * Penanda untuk uji dan skrip memakai atribut `data-*`, bukan kelas.
  *
  * @var array{nama: string, seri_tahun: string, tempat: string, tanggal: string}                              $acara
@@ -77,6 +83,8 @@ $batas   = $bukaTutup->batas();
     default                            => ['Pendaftaran', 'Segera dibuka'],
 };
 $sorotKeadaan = $keadaan === BukaTutupPendaftaran::TERBUKA;
+// Sorotan khusus setelah pendaftaran ditutup (F12-04, K199 butir 2).
+$ditutup = $keadaan === BukaTutupPendaftaran::DITUTUP;
 
 // Hari lomba: "9–12 Desember" besar di atas "2026"; tempat dipisah di koma terakhir.
 $tanggalInfo = preg_match('/^(.+?)\s+(\d{4})$/u', $acara['tanggal'], $c) === 1 ? [$c[1], $c[2]] : [$acara['tanggal'], ''];
@@ -221,7 +229,18 @@ $nilaiFakta = 'mt-1 font-tampilan text-[clamp(1.25rem,6.4vw,1.75rem)] font-extra
                     </div>
                 <?php endif ?>
 
-                <nav class="flex flex-col gap-3 sm:flex-row" aria-label="Pendaftaran" data-tombol-utama>
+                <?php if ($ditutup) : ?>
+                    <?php // Keadaan, bukan tombol: tidak bisa ditekan dan tidak tampak seperti tombol nonaktif (F12-04). ?>
+                    <div class="flex items-start gap-3 rounded-2xl border border-white/25 bg-white/10 p-4 backdrop-blur-sm sm:items-center sm:gap-4" role="status" data-sorot-tutup="pembuka">
+                        <span class="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-oranye-500 text-white shadow-lembut sm:size-12" aria-hidden="true"><?= ikon('lock', 'size-5 sm:size-6') ?></span>
+                        <div class="min-w-0">
+                            <p class="font-tampilan text-2xl font-extrabold uppercase italic leading-none tracking-wide text-white sm:text-3xl"><?= esc(App\Libraries\InfoPeserta::TUTUP_JUDUL) ?></p>
+                            <p class="mt-1.5 text-sm text-primary-100 sm:text-base">Ditutup <?= esc(tanggal_id($batas, true)) ?> WIB. Lihat data dan status pembayaran sekolah Anda di Cek Pendaftaran.</p>
+                        </div>
+                    </div>
+                <?php endif ?>
+
+                <nav class="flex flex-col gap-3 sm:flex-row" aria-label="<?= $ditutup ? 'Setelah pendaftaran ditutup' : 'Pendaftaran' ?>" data-tombol-utama>
                     <?php foreach ($tombol as $butir) : ?>
                         <?php
                         $kelas = 'inline-flex min-h-14 items-center justify-center gap-2 rounded-lg px-6 py-3 text-lg font-bold transition-colors focus:outline-none focus:ring-4 '
@@ -233,7 +252,8 @@ $nilaiFakta = 'mt-1 font-tampilan text-[clamp(1.25rem,6.4vw,1.75rem)] font-extra
                                 <span class="rounded-md bg-white/15 px-2 py-0.5 text-xs font-semibold uppercase"><?= esc($butir['keterangan'] ?? 'Segera') ?></span>
                             </a>
                         <?php else : ?>
-                            <a class="<?= $kelas ?>" href="<?= site_url($butir['alamat']) ?>" data-tombol="<?= esc($butir['kunci'], 'attr') ?>"<?= $butir['utama'] ? ' data-utama' : '' ?>><?= esc($butir['label']) ?><?= ikon($butir['kunci'] === 'cek' ? 'search' : 'arrow-right') ?></a>
+                            <?php $ikonTombol = ['cek' => ikon('search'), 'tahap' => ikon('arrow-down')][$butir['kunci']] ?? ikon('arrow-right'); ?>
+                            <a class="<?= $kelas ?>" href="<?= str_starts_with($butir['alamat'], '#') ? esc($butir['alamat'], 'attr') : site_url($butir['alamat']) ?>" data-tombol="<?= esc($butir['kunci'], 'attr') ?>"<?= $butir['utama'] ? ' data-utama' : '' ?>><?= esc($butir['label']) ?><?= $ikonTombol ?></a>
                         <?php endif ?>
                     <?php endforeach ?>
                 </nav>
@@ -264,11 +284,11 @@ $nilaiFakta = 'mt-1 font-tampilan text-[clamp(1.25rem,6.4vw,1.75rem)] font-extra
                 <?php endif ?>
             </div>
 
-            <div class="<?= $sorotKeadaan ? 'bg-oranye-100/60' : 'bg-primary-900/5' ?> col-span-2 border-t border-primary-900/10 px-4 py-4 text-center sm:col-span-1 sm:border-t-0 sm:py-5 sm:text-left" data-keadaan="<?= esc($keadaan, 'attr') ?>">
+            <div class="<?= $ditutup ? 'bg-primary-900 text-white' : ($sorotKeadaan ? 'bg-oranye-100/60' : 'bg-primary-900/5') ?> col-span-2 border-t border-primary-900/10 px-4 py-4 text-center sm:col-span-1 sm:border-t-0 sm:py-5 sm:text-left" data-keadaan="<?= esc($keadaan, 'attr') ?>">
                 <?php // Tampilan ringkas; kalimat lengkap tetap dibaca pembaca layar. ?>
                 <div aria-hidden="true" data-keadaan-ringkas>
-                    <p class="<?= $labelFakta ?> justify-center sm:justify-start"><?= esc($labelKeadaan) ?></p>
-                    <p class="<?= $nilaiFakta ?><?= $sorotKeadaan ? ' text-oranye-700' : '' ?>"><?= esc($nilaiKeadaan) ?></p>
+                    <p class="<?= $labelFakta ?> justify-center sm:justify-start<?= $ditutup ? ' !text-primary-200' : '' ?>"><?= esc($labelKeadaan) ?></p>
+                    <p class="<?= $nilaiFakta ?><?= $sorotKeadaan ? ' text-oranye-700' : ($ditutup ? ' text-oranye-400' : '') ?>"><?= esc($nilaiKeadaan) ?><?php if ($ditutup && $batas !== null) : ?> <span class="mt-1.5 block font-sans text-sm font-semibold text-primary-100">sejak <?= esc(tanggal_id($batas)) ?></span><?php endif ?></p>
                 </div>
                 <div class="sr-only">
                     <p data-keadaan-label><?= esc($bukaTutup->label()) ?></p>

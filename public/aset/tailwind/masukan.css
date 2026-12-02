@@ -390,6 +390,28 @@
     }
     /* ===== akhir F10-12 ================================================ */
 
+    /* ===== F12-04: pita judul berilustrasi rata kiri di desktop (K199) ==
+     * Ilustrasi di kanan pita (`data-judul-berilustrasi`, mulai md): judul Inggris,
+     * keterangan, dan kalimat pengantar rata kiri supaya sejajar dengan gambarnya.
+     * Di ponsel ilustrasi tersembunyi, jadi tetap rata tengah (K167). */
+    @media (min-width: 48rem) {
+        [data-judul-berilustrasi] [data-judul-inggris],
+        [data-judul-berilustrasi] [data-judul-inggris] + .judul-keterangan,
+        [data-judul-berilustrasi] [data-judul-inggris] + .judul-keterangan + p {
+            text-align: start;
+        }
+
+        [data-judul-berilustrasi] [data-judul-inggris] + .judul-keterangan.flex,
+        [data-judul-berilustrasi] [data-judul-inggris] + .judul-keterangan + p.flex {
+            justify-content: flex-start;
+        }
+
+        [data-judul-berilustrasi] [data-judul-inggris] + .judul-keterangan + p {
+            margin-inline: 0;
+        }
+    }
+    /* ===== akhir F12-04 ================================================ */
+
     /* Pratinjau unduhan: bingkai PDF setinggi layar dan gambar yang muat di modal. */
     .pratinjau-bingkai {
         display: block;

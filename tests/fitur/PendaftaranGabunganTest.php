@@ -128,11 +128,13 @@ final class PendaftaranGabunganTest extends UjiBasisData
         $this->assertSame(site_url('pendaftaran'), $tombol()->getAttribute('href'));
         $this->assertSame('Daftar sekarang', trim($tombol()->textContent));
 
-        // Ditutup: nonaktif dengan keterangan.
+        // Ditutup: tombol Pendaftaran tidak ditulis; keadaan tutup tampil sebagai
+        // sorotan sendiri dan Cek Pendaftaran menjadi tombol utama (F12-04, K199).
         setting('Pendaftaran.akhir', '2026-01-02 00:00:00');
-        $this->assertSame('true', $tombol()->getAttribute('aria-disabled'));
-        $this->assertFalse($tombol()->hasAttribute('href'));
-        $this->assertSame('Pendaftaran Ditutup', trim((string) preg_replace('/\s+/u', ' ', $tombol()->textContent)));
+        $this->assertNull($tombol());
+        $xpath = $this->xpathDari($this->get('/'));
+        $this->assertSame(1, $xpath->query('//section[@id="pembuka"]//*[@data-sorot-tutup="pembuka"]')->length);
+        $this->assertSame(1, $xpath->query('//section[@id="pembuka"]//a[@data-tombol="cek"][@data-utama]')->length);
 
         // Belum dibuka.
         setting('Pendaftaran.mulai', '2099-01-01 00:00:00');

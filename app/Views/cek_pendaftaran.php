@@ -19,11 +19,17 @@
  * @var string|null              $waTanya alamat WA tanya admin, untuk atlet yang ditolak (K116)
  * @var list<array<string, mixed>> $hasil lihat App\Libraries\DataPendaftaran
  * @var array{kunci_situs: string, aksi: string, skrip: string}|null $turnstile pemeriksaan keamanan (K122); null bila mati atau sudah lolos
+ * @var string|null              $waPanitia alamat WA panitia untuk keputusan K200
+ *
+ * Keputusan resmi panitia tanpa pengembalian uang (K200, F12-04) tertulis
+ * tetap di bawah formulir (`data-keputusan-tetap`) dan tampil sebagai jendela
+ * (`tata_letak/_jendela_keputusan`, mode `selalu`) setiap kali hasil cek tampil.
  */
 
 use App\Libraries\Pendaftaran\KelasTampilan as K;
 
 $turnstile ??= null;
+$waPanitia ??= null;
 $sekolah = $hasil[0] ?? null;
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
@@ -65,6 +71,17 @@ $sekolah = $hasil[0] ?? null;
                 <div class="mt-3 flex gap-3 rounded-xl bg-primary-100 p-4 text-sm text-primary-900" id="kode-info" role="status"><?= ikon('info', 'mt-0.5') ?><div><?= esc($info) ?></div></div>
             <?php endif ?>
         </form>
+
+        <aside class="mt-6 flex gap-3 rounded-2xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-950 sm:p-5" aria-labelledby="keputusan-tetap-judul" data-keputusan-tetap>
+            <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-900 text-white" aria-hidden="true"><?= ikon('megaphone', 'size-4') ?></span>
+            <div class="min-w-0">
+                <h2 id="keputusan-tetap-judul" class="font-bold text-primary-900"><?= esc(App\Libraries\InfoPeserta::KEPUTUSAN_JUDUL) ?></h2>
+                <p class="mt-1 text-gray-700"><?= esc(implode(' ', App\Libraries\InfoPeserta::KEPUTUSAN)) ?></p>
+                <?php if ($waPanitia !== null) : ?>
+                    <a class="mt-2 inline-flex min-h-11 items-center gap-1.5 font-semibold text-green-800 underline-offset-4 hover:underline" href="<?= esc($waPanitia, 'attr') ?>" target="_blank" rel="noopener noreferrer"><?= ikon('message-circle', 'size-4') ?>Hubungi panitia lewat WA<span class="sr-only"> (di tab baru)</span></a>
+                <?php endif ?>
+            </div>
+        </aside>
 
         <?php if ($sekolah !== null) : ?>
             <section class="cek-hasil mt-8 space-y-6" aria-labelledby="cek-sekolah">
@@ -110,6 +127,8 @@ $sekolah = $hasil[0] ?? null;
                     </div>
                 <?php endif ?>
             </section>
+
+            <?= view('tata_letak/_jendela_keputusan', ['mode' => 'selalu', 'wa' => $waPanitia], ['saveData' => false]) ?>
         <?php endif ?>
     <?php endif ?>
 </div>
@@ -122,4 +141,7 @@ $sekolah = $hasil[0] ?? null;
 <?php // Bilah muat (K89) dan jendela konfirmasi unggah bukti bayar (K83), seperti di tata letak lama. ?>
 <script src="<?= aset('js/kemajuan.js') ?>"></script>
 <script src="<?= aset('js/konfirmasi.js') ?>"></script>
+<?php if ($sekolah !== null) : ?>
+    <script src="<?= aset('js/jendela-keputusan.js') ?>" defer></script>
+<?php endif ?>
 <?= $this->endSection() ?>

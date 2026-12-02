@@ -1,0 +1,208 @@
+<?php
+
+use App\Libraries\InfoPeserta;
+use CodeIgniter\Config\Services;
+use CodeIgniter\I18n\Time;
+use CodeIgniter\Test\StreamFilterTrait;
+use Tests\Support\CekDataPendaftaran;
+use Tests\Support\KirimFormulir;
+use Tests\Support\UjiBasisData;
+use Tests\Support\UnggahanSementara;
+
+/**
+ * Halaman publik setelah pendaftaran ditutup (F12-04, K199, K200): sorotan
+ * keadaan tutup di halaman depan, menu, dan wizard; kartu tahap berikutnya;
+ * pengingat bukti cetak; jendela dan teks tetap keputusan tanpa
+ * pengembalian uang; pita judul berilustrasi rata kiri di desktop.
+ * Data karangan dari `data:awal` (pendaftaran ditutup 30 November 2026).
+ *
+ * @internal
+ */
+final class HalamanSetelahTutupTest extends UjiBasisData
+{
+    use CekDataPendaftaran;
+    use KirimFormulir;
+    use StreamFilterTrait;
+    use UnggahanSementara;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Sesudah pendaftaran ditutup, sebelum pertemuan teknik 5 Desember.
+        Time::setTestNow('2026-12-02 10:00:00', 'Asia/Jakarta');
+        Services::resetSingle('throttler');
+        service('cache')->clean();
+    }
+
+    protected function tearDown(): void
+    {
+        Time::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function testHalamanDepanMenyorotKeadaanTutupDanTahapBerikutnya(): void
+    {
+        $this->lengkapiPengaturanCek();
+
+        $hasil = $this->get('/');
+        $hasil->assertOK();
+        $xpath = $this->xpathDari($hasil);
+
+        // Sorotan tutup di pembuka; tombol Pendaftaran nonaktif tidak ditulis.
+        $sorot = $xpath->query('//*[@data-sorot-tutup="pembuka"]')->item(0);
+        $this->assertNotNull($sorot);
+        $this->assertStringContainsString(InfoPeserta::TUTUP_JUDUL, $sorot->textContent);
+        $this->assertSame(0, $xpath->query('//*[@data-tombol="pendaftaran"]')->length);
+        $this->assertSame(['cek', 'tahap'], array_map(
+            static fn (DOMElement $a): string => $a->getAttribute('data-tombol'),
+            iterator_to_array($xpath->query('//*[@data-tombol-utama]//a[@data-tombol]')),
+        ));
+        $this->assertSame('#tahap-berikutnya', $xpath->query('//a[@data-tombol="tahap"]')->item(0)->getAttribute('href'));
+
+        // Menu: lencana "Pendaftaran ditutup" di tempat tombol Daftar (bilah dan laci).
+        $this->assertSame(2, $xpath->query('//*[@data-lencana-tutup]')->length);
+        $this->assertSame(0, $xpath->query('//header//a[@href="' . site_url('pendaftaran') . '"]')->length);
+
+        // Kartu tahap berikutnya dari Agenda: tiga tahap sesudah 30 November.
+        $tahap = $xpath->query('//section[@id="tahap-berikutnya"]//li[@data-tahap]');
+        $this->assertSame(3, $tahap->length);
+        $this->assertSame(['berikutnya', 'akan_datang', 'akan_datang'], array_map(
+            static fn (DOMElement $li): string => $li->getAttribute('data-tahap'),
+            iterator_to_array($tahap),
+        ));
+        $this->assertStringContainsString('Pertemuan Teknik', $tahap->item(0)->textContent);
+        $this->assertStringContainsString('Pengambilan nomor atlet (BIB)', $tahap->item(1)->textContent);
+        $this->assertStringContainsString('9–12 Desember 2026, mulai pukul 06.30 WIB', $tahap->item(2)->textContent);
+        $this->assertSame('step', $tahap->item(0)->getAttribute('aria-current'));
+        $this->assertStringContainsString(InfoPeserta::CETAK_JUDUL, $xpath->query('//section[@id="tahap-berikutnya"]//*[@data-pengingat-cetak]')->item(0)->textContent);
+
+        // Daftar kelompok umur hanya informasi.
+        $this->assertSame(1, $xpath->query('//*[@data-sorot-tutup="lomba"]')->length);
+
+        // Jendela keputusan resmi (K200) sekali per hari, dengan skripnya.
+        $jendela = $xpath->query('//*[@data-jendela-keputusan]')->item(0);
+        $this->assertNotNull($jendela);
+        $this->assertSame('harian', $jendela->getAttribute('data-jendela-keputusan'));
+        $this->assertSame('dialog', $jendela->getAttribute('role'));
+        $this->assertSame('true', $jendela->getAttribute('aria-modal'));
+        $this->assertStringContainsString('tidak bisa dikembalikan (refund)', $jendela->textContent);
+        $this->assertStringContainsString('digantikan atlet lain', $jendela->textContent);
+        $this->assertSame(1, $xpath->query('//*[@data-jendela-keputusan-wa][starts-with(@href, "https://wa.me/")]')->length);
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "js/jendela-keputusan")]')->length);
+    }
+
+    public function testKartuTahapHilangSetelahSemuaTahapLewat(): void
+    {
+        $this->lengkapiPengaturanCek();
+        Time::setTestNow('2026-12-13 08:00:00', 'Asia/Jakarta');
+
+        $xpath = $this->xpathDari($this->get('/'));
+
+        $this->assertSame(0, $xpath->query('//*[@id="tahap-berikutnya"]')->length);
+        $this->assertSame(['cek'], array_map(
+            static fn (DOMElement $a): string => $a->getAttribute('data-tombol'),
+            iterator_to_array($xpath->query('//*[@data-tombol-utama]//a[@data-tombol]')),
+        ));
+        $this->assertSame(1, $xpath->query('//*[@data-sorot-tutup="pembuka"]')->length);
+    }
+
+    public function testSaatTerbukaTidakAdaSorotanTutupNamunJendelaTetapAda(): void
+    {
+        $this->lengkapiPengaturanCek();
+        Time::setTestNow('2026-11-11 10:00:00', 'Asia/Jakarta');
+
+        $xpath = $this->xpathDari($this->get('/'));
+
+        $this->assertSame(0, $xpath->query('//*[@data-sorot-tutup or @data-lencana-tutup or @id="tahap-berikutnya"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-tombol="pendaftaran"][@href]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-jendela-keputusan="harian"]')->length, 'Keputusan resmi berlaku juga saat pendaftaran dibuka.');
+    }
+
+    public function testPengaturanBelumLengkapTanpaJendela(): void
+    {
+        $xpath = $this->xpathDari($this->get('/'));
+
+        $this->assertSame(0, $xpath->query('//*[@data-jendela-keputusan]')->length);
+        $this->assertSame(0, $xpath->query('//script[contains(@src, "js/jendela-keputusan")]')->length);
+    }
+
+    public function testCekPendaftaranTeksTetapDanJendelaSetiapHasil(): void
+    {
+        $this->lengkapiPengaturanCek();
+        $this->isiDataCek();
+
+        // Tanpa hasil: hanya teks tetap.
+        $xpath = $this->xpathDari($this->get('cek-pendaftaran'));
+        $tetap = $xpath->query('//*[@data-keputusan-tetap]')->item(0);
+        $this->assertNotNull($tetap);
+        $this->assertStringContainsString(InfoPeserta::KEPUTUSAN_JUDUL, $tetap->textContent);
+        $this->assertStringContainsString('tidak bisa dikembalikan (refund)', $tetap->textContent);
+        $this->assertSame(0, $xpath->query('//*[@data-jendela-keputusan]')->length);
+
+        // Dengan hasil: jendela setiap kali, dan pengingat cetak di tiap kartu.
+        $hasil = $this->get('cek-pendaftaran?kode=20300001');
+        $hasil->assertOK();
+        $xpath = $this->xpathDari($hasil);
+        $this->assertSame(1, $xpath->query('//*[@data-jendela-keputusan="selalu"]')->length);
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "js/jendela-keputusan")]')->length);
+        $this->assertSame(2, $xpath->query('//article[contains(@class, "cek-kartu")]//*[@data-pengingat-cetak]')->length);
+        $this->assertStringContainsString(InfoPeserta::CETAK_TEKS, $xpath->query('//*[@data-pengingat-cetak]')->item(0)->textContent);
+    }
+
+    public function testWizardMenyorotKeadaanTutup(): void
+    {
+        $this->lengkapiPengaturanCek();
+
+        $hasil = $this->get('pendaftaran');
+        $hasil->assertOK();
+        $xpath = $this->xpathDari($hasil);
+
+        $sorot = $xpath->query('//*[@data-sorot-tutup="pendaftaran"]')->item(0);
+        $this->assertNotNull($sorot);
+        $this->assertStringContainsString(InfoPeserta::TUTUP_JUDUL, $sorot->textContent);
+        $this->assertSame(1, $xpath->query('.//*[@data-pengingat-cetak]', $sorot)->length);
+        $this->assertSame(1, $xpath->query('.//a[contains(@href, "cek-pendaftaran")]', $sorot)->length);
+        $this->assertSame(1, $xpath->query('.//a[contains(@href, "#tahap-berikutnya")]', $sorot)->length);
+        $this->assertSame(0, $xpath->query('//form[@id="formulir-atlet"]')->length);
+    }
+
+    public function testBantuanMenampilkanInformasiTerbaru(): void
+    {
+        $this->lengkapiPengaturanCek();
+
+        $xpath = $this->xpathDari($this->get('bantuan'));
+        $info  = $xpath->query('//*[@data-info-terbaru]')->item(0);
+
+        $this->assertNotNull($info);
+        $this->assertSame(1, $xpath->query('.//*[@data-sorot-tutup="bantuan"]', $info)->length);
+        $this->assertStringContainsString(InfoPeserta::CETAK_JUDUL, $xpath->query('.//*[@data-pengingat-cetak]', $info)->item(0)->textContent);
+        $this->assertStringContainsString('tidak bisa dikembalikan (refund)', $xpath->query('.//*[@data-keputusan-tetap]', $info)->item(0)->textContent);
+
+        // Saat terbuka: tanpa kartu keadaan tutup, pengingat dan keputusan tetap ada.
+        Time::setTestNow('2026-11-11 10:00:00', 'Asia/Jakarta');
+        $xpath = $this->xpathDari($this->get('bantuan'));
+        $this->assertSame(0, $xpath->query('//*[@data-sorot-tutup]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-info-terbaru]//*[@data-keputusan-tetap]')->length);
+    }
+
+    public function testPitaJudulBerilustrasiDitandaiUntukRataKiri(): void
+    {
+        $this->lengkapiPengaturanCek();
+
+        // Ilustrasi judul G9-09 Cek Pendaftaran (tiruan di folder gambar uji).
+        $gambar = imagecreatetruecolor(96, 64);
+        ob_start();
+        imagewebp($gambar);
+        $this->taruhGambarUji('judul/cek-pendaftaran.webp', (string) ob_get_clean());
+
+        $xpath = $this->xpathDari($this->get('cek-pendaftaran'));
+        $pita  = $xpath->query('//*[@data-judul-berilustrasi]')->item(0);
+        $this->assertNotNull($pita);
+        $this->assertStringContainsString('md:text-start', $xpath->query('.//div[contains(@class, "md:flex-1")]', $pita)->item(0)->getAttribute('class'));
+
+        // Halaman depan tetap rata tengah: tidak ada penanda.
+        $this->assertSame(0, $this->xpathDari($this->get('/'))->query('//*[@data-judul-berilustrasi]')->length);
+    }
+}

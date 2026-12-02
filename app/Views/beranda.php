@@ -8,6 +8,7 @@
  * |----------------|------------------------------------------------------------|--------------|
  * | `_kepala.php`  | Pembuka (K81): judul, info acara, keadaan, dua tombol,     | `pembuka`    |
  * |                | carousel foto, dan deret kartu kelompok umur               |              |
+ * | `_tahap.php`   | Tahap berikutnya setelah pendaftaran ditutup (F12-04)      | `tahap-berikutnya` |
  * | `_lomba.php`   | Kelompok umur, nomor lomba, biaya                          | `lomba`      |
  * | `_tokoh.php`   | "Our Athletes": tokoh G10-01 (bila berkasnya ada)          | `atlet`      |
  * | `_jadwal.php`  | Jadwal                                                     | `jadwal`     |
@@ -41,6 +42,11 @@
  * @var array<string, mixed>|null                   $hasilTerbaru
  * @var list<array<string, mixed>>                  $faq
  * @var bool                                        $hasilDiAtas  sakelar hari lomba: hasil tepat di bawah pembuka (K143)
+ * @var list<array<string, mixed>>                  $tahap        tahap setelah pendaftaran ditutup (F12-04)
+ * @var string|null                                 $waPanitia    alamat WA panitia untuk jendela keputusan K200
+ *
+ * Jendela "Keputusan resmi panitia" (K200, `tata_letak/_jendela_keputusan`)
+ * tampil sekali per hari per pengunjung selama pendaftaran tidak sedang disiapkan.
  */
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
@@ -57,7 +63,8 @@
 <?php if ($hasilDiAtas) : ?>
     <?= view('beranda/_hasil', ['hasilTerbaru' => $hasilTerbaru], ['saveData' => false]) ?>
 <?php endif ?>
-<?= view('beranda/_lomba', ['kelompokUmur' => $kelompokUmur, 'tampilkanBiaya' => $tampilkanBiaya], ['saveData' => false]) ?>
+<?= view('beranda/_tahap', ['bukaTutup' => $bukaTutup, 'tahap' => $tahap], ['saveData' => false]) ?>
+<?= view('beranda/_lomba', ['kelompokUmur' => $kelompokUmur, 'tampilkanBiaya' => $tampilkanBiaya, 'ditutup' => $bukaTutup->keadaan() === App\Libraries\BukaTutupPendaftaran::DITUTUP], ['saveData' => false]) ?>
 <?= view('beranda/_tokoh', [], ['saveData' => false]) ?>
 <?= view('beranda/_jadwal', ['jadwal' => $jadwal], ['saveData' => false]) ?>
 <?= view('beranda/_angka', ['angka' => $angka, 'acara' => $acara], ['saveData' => false]) ?>
@@ -70,6 +77,9 @@
 <?= view('beranda/_unduhan', ['unduhan' => $unduhan], ['saveData' => false]) ?>
 <?= view('beranda/_lokasi', ['tempat' => $acara['tempat']], ['saveData' => false]) ?>
 <?= view('beranda/_kontak', ['narahubung' => $narahubung, 'mediaSosial' => $mediaSosial, 'waTanya' => $waTanya, 'waBagikan' => $waBagikan], ['saveData' => false]) ?>
+<?php if ($bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN) : ?>
+    <?= view('tata_letak/_jendela_keputusan', ['mode' => 'harian', 'wa' => $waPanitia], ['saveData' => false]) ?>
+<?php endif ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>
@@ -80,6 +90,9 @@
     <script src="<?= aset('js/carousel-beranda.js') ?>"></script>
 <?php endif ?>
 <script type="module" src="<?= aset('js/adegan-merek.js') ?>"></script>
+<?php if ($bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN) : ?>
+    <script src="<?= aset('js/jendela-keputusan.js') ?>" defer></script>
+<?php endif ?>
 <?php if (App\Libraries\PetaLokasi::embed() !== '') : ?>
     <script src="<?= aset('js/peta-lokasi.js') ?>" defer></script>
 <?php endif ?>

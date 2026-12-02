@@ -36,6 +36,8 @@ class BerandaController extends BaseController
             'hasilTerbaru'   => $isi->hasilTerbaru(),
             'faq'            => $isi->faqTeratas(),
             'hasilDiAtas'    => $isi->hasilDiAtas(),
+            'tahap'          => $isi->tahapBerikutnya(),
+            'waPanitia'      => $isi->waPanitia(),
         ]);
     }
 }

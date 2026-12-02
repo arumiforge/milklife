@@ -13,11 +13,12 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class BantuanFaqBawaanTest extends CIUnitTestCase
 {
-    public function testEmpatPuluhSampaiEnamPuluhTanyaJawabDiSemuaKategori(): void
+    public function testEmpatPuluhSampaiTujuhPuluhTanyaJawabDiSemuaKategori(): void
     {
         $jumlah = count(FaqBawaan::DAFTAR);
         $this->assertGreaterThanOrEqual(40, $jumlah);
-        $this->assertLessThanOrEqual(60, $jumlah);
+        // Batas atas naik dari 60 setelah tanya-jawab Tahap 12 ditambahkan (F12-04).
+        $this->assertLessThanOrEqual(70, $jumlah);
 
         $perKategori = array_count_values(array_column(FaqBawaan::DAFTAR, 0));
         $this->assertSame(array_keys(FaqModel::KATEGORI), array_keys($perKategori), 'Semua kategori terisi, berurutan seperti KATEGORI.');

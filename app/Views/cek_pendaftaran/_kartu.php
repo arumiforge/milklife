@@ -19,6 +19,9 @@
  * Pendaftaran yang belum Lunas punya kotak unggah bukti bayar (K83).
  * Nama atlet diberi avatar lingkaran per kelompok umur dan jenis kelamin,
  * bukan foto asli (`komponen('avatar')`, F12-09, K204).
+ *
+ * Di bawah kepala kartu ada pengingat membawa bukti cetak saat daftar ulang
+ * (`data-pengingat-cetak`, F12-04, K199 butir 4), kecuali semua atlet ditolak.
  */
 
 use App\Libraries\Pendaftaran\KelasTampilan as K;
@@ -68,6 +71,12 @@ $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 
             </a>
         </div>
     </div>
+    <?php if (! $ditolakSemua) : ?>
+        <p class="flex items-start gap-2 border-b border-oranye-200 bg-oranye-50 px-4 py-3 text-sm text-gray-800 sm:px-6" role="note" data-pengingat-cetak>
+            <?= ikon('qr-code', 'mt-0.5 size-5 shrink-0 text-oranye-700') ?>
+            <span><strong class="text-gray-900"><?= esc(App\Libraries\InfoPeserta::CETAK_JUDUL) ?>.</strong> <?= esc(App\Libraries\InfoPeserta::CETAK_TEKS) ?></span>
+        </p>
+    <?php endif ?>
 
     <div class="p-4 sm:px-6 sm:pb-6">
         <h4 class="<?= $subjudul ?> !mt-0"><?= ikon('id-card', 'size-5 text-primary-700') ?> Ofisial</h4>
