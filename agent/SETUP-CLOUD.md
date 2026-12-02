@@ -1,25 +1,38 @@
-# Setup Sesi Cloud
+# Cloud session setup
 
-Kontainer sesi agen di cloud selalu baru, jadi pustaka dan MySQL dipasang sekali di awal setiap sesi oleh **Setup script** di setelan lingkungan cloud, bukan oleh agen di tengah kerja (K62).
+Cloud agent containers start fresh, so libraries and MySQL are installed by the **Setup script** in the cloud environment settings, not by agents mid-task (K62). The script also tunes the machine for tests (K213, K214).
 
-- Setelah persiapan, agen langsung menjalankan `composer uji`. `composer install` tidak dijalankan lagi selama `vendor/` ada dan `composer.lock` tidak berubah.
-- Bila MySQL mati di awal sesi, cukup `service mysql start`.
-- Composer berjalan sebagai root, jadi variabel lingkungan `COMPOSER_ALLOW_SUPERUSER=1` diisi di setelan lingkungan (Environment variables). Tanpa itu `composer uji` menolak jalan.
-- Bila sesi mulai tanpa persiapan, jalankan isi skrip di bawah ini sekali dari folder di atas repo.
+- After setup, run tests right away: affected tests with `vendor/bin/phpunit --filter …`, the full suite with `composer uji:cepat` (one process per CPU core). Do not run `composer install` again while `vendor/` exists and `composer.lock` is unchanged.
+- If MySQL is down at the start of a session: `service mysql start` (the tuning file stays in place).
+- Composer runs as root, so `COMPOSER_ALLOW_SUPERUSER=1` is set in the environment variables. Without it `composer uji` refuses to run.
+- `tw.css` and the Lucide sprite are not in git (K211). After checkout, rebase, or a new worktree: `npm ci && npm run bangun`.
+- Worktrees: copy `vendor/` (never symlink it), link or install `node_modules/`, copy `.env`, and point `database.tests.database` at your own database.
+- If a session starts without setup, run the script below once from the folder above the repo.
 
-Isi Setup script lingkungan cloud **MILKLIFE** (sama persis dengan yang tersimpan di setelan lingkungan sejak 1 Desember 2026, K193). Skrip berjalan sekali sebagai root dari folder di atas repo, lalu hasilnya disimpan untuk sesi berikutnya. Proses tidak ikut disimpan, jadi MySQL dinyalakan lagi per sesi dengan `service mysql start`.
+Setup script of the **MILKLIFE** cloud environment (identical to the one saved in the environment settings since 2 December 2026, K193, K214). It runs once as root from the folder above the repo, and its result is kept for later sessions. Processes are not kept, so MySQL is started again per session with `service mysql start`.
 
 ```bash
 #!/bin/bash
-# MilkLife: Setup script lingkungan cloud (agent/SETUP-CLOUD.md, K62).
+# MilkLife: cloud environment setup script (agent/SETUP-CLOUD.md, K62, K214).
 export DEBIAN_FRONTEND=noninteractive COMPOSER_ALLOW_SUPERUSER=1
 
-# MySQL 8 untuk uji (server memakai MySQL 8.4; MariaDB tidak dipakai).
+# MySQL 8 for tests (the server uses MySQL 8.4; MariaDB is not used).
 if ! dpkg -s mysql-server >/dev/null 2>&1; then
   (apt-get update -qq && apt-get install -y -qq mysql-server) >/dev/null 2>&1 || true
 fi
+# Use the machine fully (K214): InnoDB cache = 25% of RAM, and test-only
+# settings that do not wait for the disk (K213). The file persists, so every
+# later `service mysql start` picks it up.
+cat > /etc/mysql/mysql.conf.d/zz-milklife-uji.cnf <<CNF
+[mysqld]
+innodb_buffer_pool_size = $(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 4 / 1024 ))M
+innodb_flush_log_at_trx_commit = 0
+sync_binlog = 0
+skip-log-bin
+max_connections = 300
+CNF
 mkdir -p /var/run/mysqld && chown mysql:mysql /var/run/mysqld
-service mysql start >/dev/null 2>&1 || true
+service mysql restart >/dev/null 2>&1 || service mysql start >/dev/null 2>&1 || true
 for i in $(seq 1 30); do mysqladmin ping --silent 2>/dev/null && break; sleep 1; done
 mysql -u root <<'SQL' || true
 ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY '';
@@ -31,9 +44,9 @@ SQL
 cd milklife || exit 0
 [ -f .env ] || cp .env.example .env
 
-# Proxy sesi menolak zip dist dari api.github.com (403), lalu Composer
-# jatuh ke clone git penuh (vendor/ 7,5 GB). Cache dist diisi dari commit
-# yang sama lewat git fetch dangkal, dengan nama yang dicari Composer.
+# The session proxy refuses dist zips from api.github.com (403), so Composer
+# falls back to full git clones (vendor/ 7.5 GB). Fill the dist cache from the
+# same commit with a shallow git fetch, under the name Composer looks for.
 cache="$(composer config --global cache-files-dir 2>/dev/null)"
 php -r '
 foreach (["packages", "packages-dev"] as $k)
@@ -53,33 +66,38 @@ foreach (["packages", "packages-dev"] as $k)
   done
   wait
 }
-# PHP kontainer cloud 8.3, composer.json meminta 8.5.13 (K182).
+# Cloud container PHP is 8.3, composer.json asks for 8.5.13 (K182).
 timeout 600 composer install --no-interaction --no-progress --prefer-dist --ignore-platform-req=php -q || true
+
+# CSS and the Lucide sprite are not in git (K211); build them once.
+(npm ci --no-audit --no-fund -q && npm run bangun -s) >/dev/null 2>&1 || true
+# One test database per CPU core for `composer uji:cepat` (K213).
+php alat/siapkan-db-uji.php >/dev/null 2>&1 || true
 exit 0
 ```
 
-Basis data dan sandi di atas hanya untuk uji sekali pakai di kontainer, bukan rahasia.
+The database and password above are only for throwaway tests in the container, not secrets.
 
-Proxy sesi menolak zip dist dari `api.github.com` (403) untuk **semua** paket, bukan hanya `phpstan/phpstan` (F7-31). Tanpa cache, Composer jatuh ke clone git penuh dan `vendor/` membengkak sampai 7,5 GB dalam 6 menit. Skrip di atas mengambil commit yang sama dari URL source dengan `git fetch --depth 1`, lalu menaruhnya di cache Composer dengan nama yang dicari Composer (sha1 URL dist), sehingga `composer install` selesai sekitar 20 detik dengan `vendor/` 227 MB. Bila `composer.lock` berubah, langkah itu otomatis mengikuti `reference` baru. Di CI GitHub langkah ini tidak perlu.
+The session proxy refuses dist zips from `api.github.com` (403) for **every** package, not only `phpstan/phpstan` (F7-31). Without a cache, Composer falls back to full git clones and `vendor/` grows to 7.5 GB in 6 minutes. The script fetches the same commit from the source URL with `git fetch --depth 1` and stores it in Composer's cache under the name Composer looks for (sha1 of the dist URL), so `composer install` finishes in about 20 seconds with a 227 MB `vendor/`. When `composer.lock` changes, this follows the new `reference` automatically. CI on GitHub does not need it.
 
-Sebelum 1 Desember 2026 lingkungan MILKLIFE keliru memakai Setup script proyek GELITA (`cd gelita || exit 0`, MariaDB), sehingga `vendor/`, `.env`, `milklife_uji`, dan `COMPOSER_ALLOW_SUPERUSER` tidak pernah disiapkan. Bila sesi lama masih berisi MariaDB, `service mysql start` gagal karena folder data dan `/etc/mysql/my.cnf` milik MariaDB; bereskan sekali dengan:
+Before 1 December 2026 the MILKLIFE environment wrongly used the GELITA setup script (`cd gelita || exit 0`, MariaDB). If an old session still has MariaDB, `service mysql start` fails because the data folder and `/etc/mysql/my.cnf` belong to MariaDB; fix it once with:
 
 ```bash
 apt-get purge -y 'mariadb-*' && rm -rf /var/lib/mysql /etc/mysql/FROZEN
 apt-get install -y --reinstall mysql-server-8.0
 ```
 
-lalu jalankan lagi isi Setup script di atas dari folder di atas repo.
+then run the setup script above again from the folder above the repo.
 
-## Uji di PHP 8.5 dan MySQL 8.4 (K182)
+## Tests on PHP 8.5 and MySQL 8.4 (K182)
 
-Sejak K182 server memakai PHP 8.5.13 dan MySQL 8.4, sedangkan kontainer cloud bawaan memakai PHP 8.3. Pustaka dipasang dengan `--ignore-platform-req=php` (skrip di atas), jadi `composer uji` tetap jalan di PHP 8.3 untuk kerja harian. Sebelum PR yang menyentuh `docker/`, `composer.json`, atau sintaks PHP baru, jalankan uji di image yang sama dengan server. Docker sudah terpasang di kontainer cloud; daemonnya dinyalakan sendiri:
+The server uses PHP 8.5.13 and MySQL 8.4, while the cloud container uses PHP 8.3. Libraries are installed with `--ignore-platform-req=php` (script above), so tests still run on PHP 8.3 for daily work; CI runs PHP 8.5 and MySQL 8.4 on every PR. Before a PR that touches `docker/`, `composer.json`, or new PHP syntax, you can run the tests in the same image as the server. Docker is installed in the cloud container; start its daemon yourself:
 
 ```bash
 (dockerd > /tmp/dockerd.log 2>&1 &); sleep 5
 
-# Hanya di kontainer cloud: image dasar dibuat memercayai proxy sesi dan
-# apt memakai https, karena build Docker tidak mewarisi pengaturan proxy.
+# Cloud container only: make the base image trust the session proxy and use
+# https for apt, because Docker builds do not inherit the proxy settings.
 mkdir -p /tmp/dasar-uji && cp /root/.ccr/ca-bundle.crt /tmp/dasar-uji/ca.crt
 cat > /tmp/dasar-uji/Dockerfile <<'DOK'
 FROM dunglas/frankenphp:1.14.0-php8.5.13-bookworm
@@ -90,17 +108,17 @@ DOK
 docker pull dunglas/frankenphp:1.14.0-php8.5.13-bookworm
 docker build -t dunglas/frankenphp:1.14.0-php8.5.13-bookworm /tmp/dasar-uji
 
-# Tahap "dasar" image aplikasi: PHP 8.5.13, ekstensi, klien MySQL 8.4.
+# "dasar" stage of the app image: PHP 8.5.13, extensions, MySQL 8.4 client.
 docker build --network host --build-arg HTTPS_PROXY=$HTTPS_PROXY --target dasar \
   -f docker/Dockerfile -t milklife-dasar:uji .
 
-# MySQL 8.4 untuk uji, root tanpa sandi sesuai .env.example.
+# MySQL 8.4 for tests, root without password as in .env.example.
 docker run -d --name mysql-uji -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -e MYSQL_DATABASE=milklife_uji \
   mysql:8.4.13 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 
-# Semua uji, memakai vendor/ dari kontainer cloud (sekitar 50 menit).
+# All tests, using vendor/ from the cloud container.
 docker run --rm --network container:mysql-uji -v "$PWD":/app -w /app --entrypoint sh \
   milklife-dasar:uji -c 'php -d memory_limit=-1 vendor/bin/phpunit'
 ```
 
-Tahap Composer di `docker/Dockerfile` (dist dari `api.github.com`) gagal di kontainer cloud karena proxy sesi; job CI "Image Docker" membangun image lengkapnya. Batas tarik Docker Hub tanpa akun juga bisa habis (galat 429); tunggu sebentar lalu ulangi.
+The Composer stage of `docker/Dockerfile` (dists from `api.github.com`) fails in the cloud container because of the session proxy; the CI job "Image Docker" builds the full image. Anonymous Docker Hub pulls can also hit the rate limit (error 429); wait a moment and retry.

@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\Panel\MenuAdmin;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\SiteURI;
 use CodeIgniter\HTTP\UserAgent;
@@ -23,17 +24,37 @@ final class TataLetakHalamanTest extends UjiBasisData
     use FeatureTestTrait;
 
     /**
-     * Kelompok menu samping panel admin (rencana Tahap 9, F9-14), sama di
-     * tata letak baru dan lama (`App\Libraries\Panel\MenuAdmin`).
+     * Kelompok menu samping panel admin (rencana Tahap 9, F9-14), dibaca dari
+     * `App\Libraries\Panel\MenuAdmin` supaya butir menu baru tidak perlu
+     * mengubah uji ini (K212): label per kelompok.
+     *
+     * @return array<string, list<string>>
      */
-    private const MENU_SAMPING = [
-        'Pendaftaran' => ['Dasbor', 'Pendaftaran', 'Atlet', 'Atlet ditolak', 'Sekolah', 'Rekap', 'Riwayat'],
-        'Daftar ulang' => ['Daftar ulang', 'Rekap kehadiran'],
-        'Hari lomba'  => ['Cetak BIB', 'Daftar peserta', 'Jadwal pertandingan', 'Seri dan lintasan', 'Lembar juri'],
-        'Hasil'       => ['Hasil lomba', 'Klasemen', 'Rekor', 'Videotron'],
-        'Konten'      => ['Halaman depan', 'Bantuan', 'Galeri', 'Unduhan', 'Notifikasi'],
-        'Pengaturan'  => ['Pengaturan'],
-    ];
+    private static function menuSamping(): array
+    {
+        return array_map(
+            static fn (array $butir): array => array_column($butir, 'label'),
+            MenuAdmin::kelompok(),
+        );
+    }
+
+    /**
+     * Alamat semua anak submenu di menu samping, urut seperti di sidebar.
+     *
+     * @return list<string>
+     */
+    private static function anakMenuSamping(): array
+    {
+        $anak = [];
+
+        foreach (array_merge(...array_values(MenuAdmin::kelompok())) as $butir) {
+            foreach ($butir['anak'] ?? [] as $a) {
+                $anak[] = $a['alamat'];
+            }
+        }
+
+        return $anak;
+    }
 
     // ---------- Publik ----------
 
@@ -298,19 +319,17 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertStringContainsString('text-oranye-600', $xpath->query('.//a[@aria-current="page"]', $bawah)->item(0)?->getAttribute('class') ?? '');
 
         // Menu samping berkelompok (rencana Tahap 9), lalu daftar akhir (K102).
-        $this->assertSame(self::MENU_SAMPING, $this->kelompokMenu($xpath, $samping));
+        $this->assertSame(self::menuSamping(), $this->kelompokMenu($xpath, $samping));
+        // Kelompok tetap yang harus selalu ada (rencana Tahap 9, F12-01).
+        $this->assertSame(['Pendaftaran', 'Daftar ulang', 'Hari lomba', 'Hasil', 'Konten', 'Pengaturan'], array_keys(self::menuSamping()));
 
         // Submenu (F10-03): tertutup bila tidak memuat halaman aktif.
         $anak = [];
         foreach ($xpath->query('.//a[@data-menu-anak]', $samping) as $tautan) {
             $anak[] = $tautan->getAttribute('data-menu-tautan');
         }
-        $this->assertSame([
-            'admin/atlet/nomor-dada', 'admin/sekolah/usulan', 'admin/sekolah/nama-desa',
-            'admin/pengaturan/acara', 'admin/pengaturan/pendaftaran', 'admin/pengaturan/kelompok-umur', 'admin/pengaturan/nomor-lomba',
-            'admin/pengaturan/pembayaran', 'admin/pengaturan/jadwal', 'admin/pengaturan/kontak', 'admin/pengaturan/teks-berjalan',
-            'admin/pengaturan/pengumuman', 'admin/pengaturan/tabel-skor', 'admin/pengaturan/hasil', 'admin/pengaturan/akun-juri', 'admin/pengaturan/cadangan', 'admin/akun',
-        ], $anak);
+        $this->assertSame(self::anakMenuSamping(), $anak);
+        $this->assertContains('admin/pengaturan/cadangan', $anak);
         foreach ($xpath->query('.//button[@data-lipat]', $samping) as $tombol) {
             $daftar = $xpath->query('//*[@id="' . $tombol->getAttribute('aria-controls') . '"]')->item(0);
             $this->assertNotNull($daftar, $tombol->getAttribute('data-lipat'));
@@ -391,10 +410,13 @@ final class TataLetakHalamanTest extends UjiBasisData
         $xpath = $this->xpath($this->renderDiAlamat('admin/lain', 'Tests\Support\Views\contoh_admin'));
         $this->assertSame(0, $xpath->query('//nav[@data-menu-admin]//*[@aria-current]')->length);
         $this->assertSame(['Dasbor', 'Judul Contoh admin'], $this->labelJejak($xpath));
-        // Lima tautan di menu bawah (K174); di menu samping dua puluh tiga butir berkelompok (Rekor, F11-06;
-        // Rekap kehadiran, F12-01; Notifikasi, F12-05), delapan belas anak submenu (Akun juri F11-16; Teks berjalan
-        // dan Pengumuman F12-06), dan dua di daftar akhir (K102).
-        $this->assertSame(5 + 23 + 18 + 2, $xpath->query('//a[@data-menu-tautan]')->length);
+        // Tautan menu bawah (K174), butir dan anak submenu di menu samping, dan
+        // daftar akhir (K102) ditambah tautan halaman depan publik.
+        $butir = array_merge(...array_values(MenuAdmin::kelompok()));
+        $this->assertSame(
+            count(MenuAdmin::bawah()) + count($butir) + count(self::anakMenuSamping()) + count(MenuAdmin::akhir()) + 1,
+            $xpath->query('//a[@data-menu-tautan]')->length,
+        );
 
         // Alamat yang hanya berawalan sama tidak dianggap halaman di bawahnya.
         $xpath = $this->xpath($this->renderDiAlamat('admin/dasborlain', 'Tests\Support\Views\contoh_admin'));

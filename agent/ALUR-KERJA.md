@@ -1,68 +1,47 @@
-# Alur Kerja
+# Workflow
 
-Prosedur kerja untuk semua sesi, manusia maupun agen. Aturan wajib ringkasnya ada di `CLAUDE.md`.
+How every session works. The short mandatory rules are in `CLAUDE.md`.
 
-## Mulai sesi
+## Repo layout
 
-1. `agent/PROGRES.md`: tahap berjalan dan status tugas.
-2. Berkas tugas yang dikerjakan di `agent/tugas/`.
-3. Bila perlu: `agent/KONTEKS.md` (proyek), `agent/ATURAN.md` (aturan berlaku), `agent/PETA-KODE.md` (letak kode), `agent/SETUP-CLOUD.md` (lingkungan cloud belum siap).
+`agent/` context, progress, rules, code map, decisions; `agent/tugas/` one file per task `<ID>-<slug>.md`; `agent/arsip/` finished stages; `dokumen/draf|final|pdf|templat`; `sumber/` owner material, never edited; `desain/` Codex image briefs (K150); `data/` import data; `app/ public/ writable/ tests/` the CodeIgniter app.
 
-## Struktur repo
+## Language (K210)
 
-| Folder | Isi |
-|---|---|
-| `agent/` | Konteks, progres, aturan, peta kode, keputusan, alur kerja |
-| `agent/tugas/` | Satu berkas per tugas: `<ID>-<slug>.md` |
-| `agent/arsip/` | Tahap selesai yang dipindahkan dari `PROGRES.md` |
-| `dokumen/draf/`, `dokumen/final/`, `dokumen/pdf/` | Dokumen dikerjakan, disetujui, dan PDF-nya |
-| `dokumen/templat/` | Templat tugas dan dokumen |
-| `sumber/` | Bahan pemilik dan dokumen resmi persis seperti diterima (termasuk `foto-acara/`); tidak diubah |
-| `desain/` | Brief gambar Codex (K150) |
-| `data/` | Data siap impor, kunci JSON berbahasa Indonesia |
-| `app/`, `public/`, `writable/`, `tests/` | Aplikasi CodeIgniter 4 |
+- English: `CLAUDE.md`, this file, `agent/SETUP-CLOUD.md`, commit messages, PR titles and bodies.
+- Indonesian: UI text and errors (plain, for non-technical users, "Anda"), URLs, table/column/route/domain names in code (framework suffixes stay: `AtletModel`), committee documents, other agent docs.
 
-## Bahasa
+## Tasks and documents
 
-- Dokumen, teks antarmuka, URL, pesan commit, dan judul PR berbahasa Indonesia.
-- Nama tabel, kolom, rute, dan istilah domain di kode berbahasa Indonesia; akhiran kerangka kerja tetap (`PendaftaranController`, `AtletModel`).
-- Teks antarmuka untuk orang non-teknis: tanpa istilah teknis, pesan galat menyebut cara memperbaikinya.
-
-## Tugas
-
-- ID `F<tahap>-<urut dua digit>`, berkas `agent/tugas/F2-03-biaya-kelompok-umur.md` dari `dokumen/templat/tugas.md`.
-- **Status hanya di `agent/PROGRES.md`**: `rencana` → `dikerjakan` → `menunggu tinjauan` → `selesai`, diperbarui di PR tugas itu. Berkas tugas tidak menulis status.
-- Berkas tugas berisi tujuan, hasil (centang), berkas yang disentuh, uji terkait, dan nomor K. Riwayat pengerjaan ditulis di deskripsi PR.
-- Tahap selesai dipindahkan dari `PROGRES.md` ke `agent/arsip/tahap-<n>.md`.
-
-## Dokumen
-
-- Dokumen baru di `dokumen/draf/` dari `dokumen/templat/dokumen.md`; setelah disetujui pemilik dipindah ke `dokumen/final/`.
-- Dokumen final boleh diubah langsung sesuai kondisi terbaru (K101), dengan baris revisi di kepalanya.
-- PDF dibuat dengan `php spark dokumen:pdf`, tidak disunting tangan, dan dibuat ulang di PR yang sama setiap dokumen final berubah.
-
-## Keputusan
-
-- Keputusan pemilik dicatat di `agent/KEPUTUSAN.md` pada hari yang sama: tanggal, keputusan, alasan. Keputusan lama tidak dihapus; yang berubah ditambah baris baru yang menyebut yang digantikan.
-- Bila aturan berubah, baris di `agent/ATURAN.md` diganti dalam PR yang sama. Uji `DokumenAgenTest` memastikan setiap nomor K di sana ada di `KEPUTUSAN.md`.
-- Pilihan yang hanya bisa dijawab pemilik ditanyakan di awal sesi sebelum menulis kode.
+- Task ID `F<stage>-<two digits>`, file from `dokumen/templat/tugas.md`: goal, results (checkboxes), files touched, tests, K numbers. No status in task files.
+- Status only in `agent/PROGRES.md`: `rencana` → `dikerjakan` → `menunggu tinjauan` → `selesai`. A finished stage moves to `agent/arsip/tahap-<n>.md`.
+- New documents start in `dokumen/draf/` from `dokumen/templat/dokumen.md`, move to `dokumen/final/` once approved, and may then be edited directly with a revision row in the header (K101). PDFs come from `php spark dokumen:pdf` in the same PR.
+- Ask owner-only questions at the start, before writing code. Old decisions are never deleted; a change adds a new K row naming what it replaces.
 
 ## Git
 
-- `main` selalu bisa dipasang; semua perubahan lewat PR, digabung *squash* oleh koordinator setelah uji lokal dan CI lulus (K46, K126).
-- Penulis commit hanya **Arumi Studios** (`226232558+arumiforge@users.noreply.github.com`); atur `git config user.name` dan `user.email` di setiap sesi.
-- Tanpa atribusi alat AI di mana pun: tanpa `Co-Authored-By`, tautan sesi, atau "dibuat oleh …" pada commit, PR, kode, dan dokumen.
-- Cabang `fitur/<ID>-<slug>`, `perbaikan/<slug>`, atau `dokumen/<slug>`; cabang otomatis sesi agen boleh memakai nama bawaannya.
-- Pesan commit `<jenis>(<lingkup>): <ringkasan>`, jenis `fitur`, `perbaikan`, `dokumen`, `data`, `uji`, `rapikan`, `alat`.
+- `main` is always deployable; every change goes through a PR, squash-merged by the coordinator (K46, K126) with an explicit commit message.
+- Branches `fitur/<ID>-<slug>`, `perbaikan/<slug>`, `dokumen/<slug>`, `alat/<slug>`. Commit `<type>(<scope>): <summary>`, type `fitur`, `perbaikan`, `dokumen`, `data`, `uji`, `rapikan`, `alat`.
+- Generated `tw.css` and the Lucide sprite are not committed (K211): run `npm run bangun` after checkout and after rebasing.
 
-## Uji
+## Parallel work (K212, K213)
 
-- Selama bekerja: `vendor/bin/phpunit --filter <NamaUji>` (lihat `agent/PETA-KODE.md`). Sebelum PR: `composer uji`. CI mengulanginya.
+1. Plan: list the files each task will touch; group tasks into waves where no two tasks share a file. At most 3 sub-agents at once, each in its own worktree with its own test database.
+2. Shared files are coordinator-only: `agent/PROGRES.md`, `agent/PETA-KODE.md`. Sub-agents put proposed rows in their report. Give each agent its migration timestamp up front.
+3. Sub-agents run only the affected tests (`vendor/bin/phpunit --filter …`), push, open the PR, report. They never merge and never chase `main`; the coordinator rebases.
+4. Merge when CI is green and there is no conflict; being behind `main` is fine. A stacked chain may be merged in order when each head's tree equals a tree CI tested green. If `main` turns red, fix forward in the next PR.
+5. Wait for CI with one background script; do not poll by hand.
+6. Tests must not hard-code counts that every PR changes (for example the number of menu items); derive them from the source.
 
-## Kode
+## Tests
 
-- Aturan domain sebagai kelas tanpa ketergantungan HTTP, dengan uji unit. Masukan selalu divalidasi di server.
-- Uang disimpan bilangan bulat rupiah. Aturan yang bisa berubah antar-seri disimpan sebagai pengaturan admin.
-- Tidak menambah pustaka untuk hal yang cukup beberapa baris kode atau fitur CodeIgniter.
-- Berkas CSS/JS asli tetap disimpan; versi kecil dengan `php spark aset:minify`.
-- `.env` tidak masuk git; kunci baru ditambahkan ke `.env.example` tanpa nilai rahasia.
+- While working: `vendor/bin/phpunit --filter <Test>` (see `agent/PETA-KODE.md`). Full suite: `composer uji:cepat` (paratest, one process per core, one test database each). CI runs it on every PR.
+- Database tests migrate once per process and truncate tables between tests; a schema change triggers a full migration again (K213).
+
+## Code
+
+- Domain rules as classes without HTTP dependencies, with unit tests; always validate input on the server.
+- Money as integer rupiah. Rules that may change between series are admin settings.
+- No new library for what a few lines or a CodeIgniter feature can do.
+- Keep original CSS/JS; minified copies come from `php spark aset:minify`.
+- `.env` stays out of git; new keys go to `.env.example` without secret values.
