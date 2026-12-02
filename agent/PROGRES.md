@@ -4,7 +4,19 @@ Diperbarui: 2 Desember 2026
 
 ## Sedang berjalan
 
-Tahap 12 selesai 2 Desember 2026 dan dipindah ke [`agent/arsip/tahap-12.md`](arsip/tahap-12.md). Belum ada tahap baru.
+Tahap 13 — Hari lomba Seri 2 (K215–K229), mulai 2 Desember 2026. Tahap 12 selesai 2 Desember 2026 dan dipindah ke [`agent/arsip/tahap-12.md`](arsip/tahap-12.md).
+
+| Tugas | Gelombang | Status |
+|---|---|---|
+| F13-01 Cetak BIB: tabel sekolah dan unduhan terpisah (K216) | 1 | dikerjakan |
+| F13-03 Jam 24 jam di mana pun (K217) | 1 | dikerjakan |
+| F13-06 Batal di Rekap kehadiran (K224) | 1 | dikerjakan |
+| F13-02 Foto lembar juri dan isian wasit (K223) | 2 | rencana |
+| F13-04 Jadwal: sesi, UPP/ISHOMA, isi berurutan, data awal, denah (K218–K222) | 2 | rencana |
+| F13-05 Hapus babak dan alur isian (K224) | 2 | rencana |
+| F13-07 Seri dan lintasan, perbaikan UI/UX panel (K224) | 3 | rencana |
+| F13-09 Publik: Our Athletes, istilah, jendela, pasang aplikasi (K225–K229) | 3 | rencana |
+| F13-08 Penutupan Tahap 13 | akhir | rencana |
 
 Tugas sisipan Tahap 11:
 
