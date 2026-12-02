@@ -58,7 +58,8 @@ final class PanelTabelBerhalamanTest extends UjiBasisData
         $this->assertSame(['tabel-tolak-atlet'], $this->tabelKlien('admin/pendaftaran/' . $p['id'] . '/tolak-atlet'));
         $this->assertContains('tabel-kelompok-umur', $this->tabelKlien('admin/pengaturan/kelompok-umur'));
         $this->assertNotSame([], $this->tabelKlien('admin/pengaturan/nomor-lomba'));
-        $this->assertSame(['tabel-rekap'], $this->tabelKlien('admin/rekap/sekolah'));
+        // Rekap utama sisi server (F12-07); tabel kecil regu tanpa pembayar tetap sisi klien.
+        $this->assertSame([], $this->tabelKlien('admin/rekap/sekolah'));
     }
 
     public function testRiwayatBerhalaman(): void
@@ -66,11 +67,14 @@ final class PanelTabelBerhalamanTest extends UjiBasisData
         $p = $this->buatPendaftaranPanel();
         (new RiwayatAdmin())->catat($p['id'], $p['id_pendaftaran'], 'lunas', 'Ditandai Lunas.');
 
-        foreach (['admin/pendaftaran/' . $p['id'], 'admin/riwayat?id=' . $p['id_pendaftaran']] as $alamat) {
-            $hasil = $this->bukaSebagaiAdmin($alamat);
-            $this->assertSame(1, $this->xpathDari($hasil)->query('//ol[@data-riwayat-admin][@data-daftar-berhalaman]')->length, $alamat);
-            $this->assertStringContainsString('aset/js/tabel-admin.js', (string) $hasil->getBody(), $alamat);
-        }
+        $hasil = $this->bukaSebagaiAdmin('admin/pendaftaran/' . $p['id']);
+        $this->assertSame(1, $this->xpathDari($hasil)->query('//ol[@data-riwayat-admin][@data-daftar-berhalaman]')->length);
+        $this->assertStringContainsString('aset/js/tabel-admin.js', (string) $hasil->getBody());
+
+        // Menu Riwayat (F12-07): tabel sisi server.
+        $hasil = $this->bukaSebagaiAdmin('admin/riwayat');
+        $this->assertSame(1, $this->xpathDari($hasil)->query('//table[@id="tabel-riwayat"][@data-tabel-admin]')->length);
+        $this->assertStringContainsString('aset/js/tabel-admin.js', (string) $hasil->getBody());
     }
 
     public function testSkripMengirimBarisHalamanLainDanCentangSemuaHalaman(): void

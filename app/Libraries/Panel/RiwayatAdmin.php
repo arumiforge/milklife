@@ -24,6 +24,8 @@ use CodeIgniter\I18n\Time;
  *     $riwayat->untukPendaftaran($id);   // terbaru di atas
  *     $riwayat->cari('MAC2A0000126');    // termasuk pendaftaran yang sudah dihapus
  *
+ * Semua riwayat tampil di menu Riwayat (`RiwayatController`, F12-07).
+ *
  * Saat pendaftaran digabung (K109) barisnya pindah ke pendaftaran tujuan
  * (`pindahkan()`); `id_pendaftaran` tetap ID lamanya.
  */
@@ -67,6 +69,32 @@ final class RiwayatAdmin
         self::UNDUH_CADANGAN => 'Unduh cadangan',
         self::IMPOR_CADANGAN => 'Impor cadangan',
         self::ATUR_R2        => 'Atur salinan R2',
+    ];
+
+    /**
+     * Ikon Lucide dan warna lencana per tindakan untuk menu Riwayat (F12-07);
+     * tindakan lain memakai `history` abu.
+     *
+     * ikon-sprite: circle-check hourglass pencil user-x trash-2 upload file-x list-ordered
+     * ikon-sprite: merge file-check arrow-left-right download database cloud history
+     *
+     * @var array<string, array{0: string, 1: string}> tindakan => [ikon, warna: hijau|kuning|biru|merah|ungu|abu]
+     */
+    public const IKON = [
+        self::LUNAS          => ['circle-check', 'hijau'],
+        self::MENUNGGU       => ['hourglass', 'kuning'],
+        self::UBAH           => ['pencil', 'biru'],
+        self::TOLAK_ATLET    => ['user-x', 'merah'],
+        self::HAPUS          => ['trash-2', 'merah'],
+        self::UNGGAH_BUKTI   => ['upload', 'biru'],
+        self::HAPUS_BUKTI    => ['file-x', 'merah'],
+        self::URUTKAN        => ['list-ordered', 'ungu'],
+        self::GABUNG         => ['merge', 'ungu'],
+        self::PERIKSA_BUKTI  => ['file-check', 'hijau'],
+        self::GANTI_ATLET    => ['arrow-left-right', 'ungu'],
+        self::UNDUH_CADANGAN => ['download', 'abu'],
+        self::IMPOR_CADANGAN => ['database', 'kuning'],
+        self::ATUR_R2        => ['cloud', 'abu'],
     ];
 
     /**
@@ -197,6 +225,37 @@ final class RiwayatAdmin
     }
 
     /**
+     * Nama admin yang pernah tercatat, untuk saringan menu Riwayat (F12-07).
+     *
+     * @return list<string>
+     */
+    public function daftarAdmin(): array
+    {
+        return array_map('strval', array_column($this->db->table('riwayat_admin')
+            ->select('nama_admin')->distinct()->orderBy('nama_admin')
+            ->get()->getResultArray(), 'nama_admin'));
+    }
+
+    /**
+     * Jenis tindakan untuk saringan menu Riwayat (F12-07): semua yang dikenal
+     * ditambah kode lain yang pernah tercatat.
+     *
+     * @return array<string, string> kode => label
+     */
+    public function daftarTindakan(): array
+    {
+        $hasil = self::LABEL;
+
+        foreach ($this->db->table('riwayat_admin')->select('tindakan')->distinct()->get()->getResultArray() as $b) {
+            $hasil[(string) $b['tindakan']] ??= (string) $b['tindakan'];
+        }
+
+        asort($hasil);
+
+        return $hasil;
+    }
+
+    /**
      * Cari riwayat menurut ID pendaftaran (sebagian boleh), termasuk
      * pendaftaran yang sudah dihapus atau digabung. Terbaru di atas, paling
      * banyak `BATAS_CARI` baris.
@@ -216,6 +275,55 @@ final class RiwayatAdmin
             ->orderBy('dibuat_pada', 'DESC')->orderBy('id', 'DESC')
             ->limit(self::BATAS_CARI)
             ->get()->getResultArray());
+    }
+
+    /**
+     * Satu baris tabel menu Riwayat (F12-07) dari `riwayat_admin` bergabung
+     * `pendaftaran` (`nama_sekolah`): waktu, lencana tindakan berikon, dan
+     * ID pendaftaran bertautan sebagai HTML yang sudah di-escape; data
+     * mentahnya (`waktu_mentah`, `label`, `id_teks`, `dihapus`) untuk unduhan.
+     *
+     * @param array<string, mixed> $b
+     *
+     * @return array<string, mixed>
+     */
+    public static function barisTabel(array $b): array
+    {
+        $tindakan    = (string) $b['tindakan'];
+        $label       = RiwayatAdmin::LABEL[$tindakan] ?? $tindakan;
+        [$ikon, $w]  = RiwayatAdmin::IKON[$tindakan] ?? ['history', 'abu'];
+        $warna       = [
+            'hijau'  => 'bg-green-100 text-green-800',
+            'kuning' => 'bg-yellow-100 text-yellow-800',
+            'biru'   => 'bg-primary-100 text-primary-800',
+            'merah'  => 'bg-red-100 text-red-800',
+            'ungu'   => 'bg-purple-100 text-purple-800',
+            'abu'    => 'bg-gray-100 text-gray-700',
+        ][$w];
+        $idTeks      = (string) $b['id_pendaftaran'];
+        $pendaftaran = $b['pendaftaran_id'] === null ? null : (int) $b['pendaftaran_id'];
+
+        $idHtml = match (true) {
+            $idTeks === RiwayatAdmin::TANPA_ID => '<span class="text-gray-400">–</span>',
+            $pendaftaran !== null              => '<a class="font-semibold whitespace-nowrap text-primary-700 hover:underline" href="' . esc(site_url('admin/pendaftaran/' . $pendaftaran), 'attr') . '">' . esc($idTeks) . '</a>',
+            default                            => '<span class="font-semibold whitespace-nowrap text-gray-900">' . esc($idTeks) . '</span> <span class="block text-xs text-gray-500">sudah dihapus</span>',
+        };
+
+        return [
+            'id'              => (int) $b['id'],
+            'waktu'           => '<span class="block min-w-28">' . esc(tanggal_id((string) $b['dibuat_pada'], true)) . '</span>',
+            'waktu_mentah'    => (string) $b['dibuat_pada'],
+            'tindakan'        => '<span class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ' . $warna . '" data-tindakan="' . esc($tindakan, 'attr') . '">'
+                . ikon($ikon, 'size-3.5') . esc($label) . '</span>',
+            'label'           => $label,
+            'id_pendaftaran'  => $idHtml,
+            'id_teks'         => $idTeks,
+            'pendaftaran_id'  => $pendaftaran,
+            'dihapus'         => $pendaftaran === null && $idTeks !== RiwayatAdmin::TANPA_ID,
+            'nama_sekolah'    => (string) ($b['nama_sekolah'] ?? ''),
+            'nama_admin'      => (string) $b['nama_admin'],
+            'ringkasan'       => (string) $b['ringkasan'],
+        ];
     }
 
     /**

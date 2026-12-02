@@ -11,10 +11,10 @@ Dasbor admin lebih lengkap dan jelas setelah pendaftaran tutup; atlet unik dihit
 
 ## Hasil
 
-- [ ] Kartu **Atlet unik** (dan per KU/putra-putri) di dasbor dan Rekap, dibedakan dari jumlah entri nomor lomba.
-- [ ] Rekap baru **Atlet unik** per sekolah dan per KU, berhalaman, saringan, urut, Excel dan PDF.
-- [ ] Kartu statistik tambahan dasbor (sekolah, kabupaten, ofisial, regu, bukti belum diperiksa, daftar ulang, BIB, hasil terbit) dan kartu **Tahap berikutnya** saat pendaftaran tutup dengan tautan ke menu terkait.
-- [ ] Menu sidebar **Riwayat**: semua tindakan admin langsung tampil, berhalaman, saringan (admin, jenis tindakan, tanggal, cari), urut, Excel.
+- [x] Kartu **Atlet unik** (dan per KU/putra-putri) di dasbor dan Rekap, dibedakan dari jumlah entri nomor lomba.
+- [x] Rekap baru **Atlet unik** per sekolah dan per KU, berhalaman, saringan, urut, Excel dan PDF.
+- [x] Kartu statistik tambahan dasbor (sekolah, kabupaten, ofisial, regu, bukti belum diperiksa, daftar ulang, BIB, hasil terbit) dan kartu **Tahap berikutnya** saat pendaftaran tutup dengan tautan ke menu terkait.
+- [x] Menu sidebar **Riwayat**: semua tindakan admin langsung tampil, berhalaman, saringan (admin, jenis tindakan, tanggal, cari), urut, Excel.
 
 ## Berkas dan uji
 

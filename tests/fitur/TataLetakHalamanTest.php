@@ -27,7 +27,7 @@ final class TataLetakHalamanTest extends UjiBasisData
      * tata letak baru dan lama (`App\Libraries\Panel\MenuAdmin`).
      */
     private const MENU_SAMPING = [
-        'Pendaftaran' => ['Dasbor', 'Pendaftaran', 'Atlet', 'Atlet ditolak', 'Sekolah', 'Rekap'],
+        'Pendaftaran' => ['Dasbor', 'Pendaftaran', 'Atlet', 'Atlet ditolak', 'Sekolah', 'Rekap', 'Riwayat'],
         'Hari lomba'  => ['Daftar ulang', 'Cetak BIB', 'Daftar peserta', 'Jadwal pertandingan', 'Seri dan lintasan', 'Lembar juri'],
         'Hasil'       => ['Hasil lomba', 'Klasemen', 'Rekor', 'Videotron'],
         'Konten'      => ['Halaman depan', 'Bantuan', 'Galeri', 'Unduhan'],
@@ -305,7 +305,7 @@ final class TataLetakHalamanTest extends UjiBasisData
             $anak[] = $tautan->getAttribute('data-menu-tautan');
         }
         $this->assertSame([
-            'admin/riwayat', 'admin/atlet/nomor-dada', 'admin/sekolah/usulan', 'admin/sekolah/nama-desa',
+            'admin/atlet/nomor-dada', 'admin/sekolah/usulan', 'admin/sekolah/nama-desa',
             'admin/pengaturan/acara', 'admin/pengaturan/pendaftaran', 'admin/pengaturan/kelompok-umur', 'admin/pengaturan/nomor-lomba',
             'admin/pengaturan/pembayaran', 'admin/pengaturan/jadwal', 'admin/pengaturan/kontak', 'admin/pengaturan/tabel-skor',
             'admin/pengaturan/hasil', 'admin/pengaturan/akun-juri', 'admin/pengaturan/cadangan', 'admin/akun',

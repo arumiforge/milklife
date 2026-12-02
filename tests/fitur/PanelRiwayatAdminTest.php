@@ -5,6 +5,8 @@ use App\Libraries\Panel\PaketPendaftaran;
 use App\Libraries\Panel\RiwayatAdmin;
 use App\Libraries\Panel\StatusPembayaran;
 use App\Libraries\Panel\UbahPendaftaran;
+use CodeIgniter\HTTP\DownloadResponse;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
 use Tests\Support\UjiBasisData;
@@ -189,11 +191,14 @@ final class PanelRiwayatAdminTest extends UjiBasisData
         $this->assertSame([null, null], array_column($sisa, 'pendaftaran_id'));
         $this->assertSame('Pendaftaran SD KARANGAN MAJU dihapus beserta 2 atlet dan 1 bukti bayar. Status saat dihapus: Lunas, total Rp 450.000.', $sisa[1]['ringkasan']);
 
-        $cari = $this->bukaSebagaiAdmin('admin/riwayat?id=' . strtolower(substr($p['id_pendaftaran'], 0, 8)));
-        $cari->assertOK();
-        $cari->assertSee('2 catatan, terbaru di atas.');
-        $cari->assertSee('(sudah dihapus)');
-        $cari->assertSee('Status saat dihapus: Lunas');
+        // Menu Riwayat (F12-07): saringan ID pendaftaran (boleh sebagian, huruf kecil), terbaru di atas.
+        $cari = $this->dataRiwayat(['id' => strtolower(substr($p['id_pendaftaran'], 0, 8))]);
+        $this->assertSame(2, $cari['recordsFiltered']);
+        $this->assertSame([RiwayatAdmin::HAPUS, RiwayatAdmin::LUNAS], array_map(self::kodeTindakan(...), $cari['data']));
+        $this->assertTrue($cari['data'][0]['dihapus']);
+        $this->assertStringContainsString('sudah dihapus', $cari['data'][0]['id_pendaftaran']);
+        $this->assertStringContainsString('Status saat dihapus: Lunas', $cari['data'][0]['ringkasan']);
+        $this->assertSame('', $cari['data'][0]['nama_sekolah']);
     }
 
     public function testHapusMassalDicatat(): void
@@ -207,19 +212,124 @@ final class PanelRiwayatAdminTest extends UjiBasisData
 
     public function testHalamanRiwayatKosongDanHanyaUntukAdmin(): void
     {
-        $this->assertBelumMasukDialihkan('admin/riwayat');
+        foreach (['admin/riwayat', 'admin/riwayat/data', 'admin/riwayat/excel', 'admin/riwayat/pdf'] as $alamat) {
+            $this->assertBelumMasukDialihkan($alamat);
+        }
 
         $kosong = $this->bukaSebagaiAdmin('admin/riwayat');
         $kosong->assertOK();
-        $kosong->assertSeeElement('#form-cari-riwayat');
-        $kosong->assertDontSee('catatan, terbaru di atas');
+        $xpath = $this->xpathDari($kosong);
+        $tabel = $xpath->query('//table[@id="tabel-riwayat"][@data-tabel-admin]')->item(0);
+        $this->assertSame(site_url('admin/riwayat/data'), $tabel?->getAttribute('data-alamat'));
+        $this->assertSame('Belum ada tindakan admin yang tercatat.', $tabel->getAttribute('data-kosong'));
+        $this->assertSame(['0', 'desc'], [$tabel->getAttribute('data-urut'), $tabel->getAttribute('data-arah')]);
+        $this->assertSame(['tindakan', 'admin', 'dari', 'sampai', 'id'], array_map(
+            static fn (DOMNode $isian): string => $isian->getAttribute('name'),
+            iterator_to_array($xpath->query('//form[@id="saringan-riwayat"]//select | //form[@id="saringan-riwayat"]//input')),
+        ));
+        $this->assertSame('0', trim($xpath->query('//*[@id="angka-riwayat"]//*[@data-nilai="semua"]')->item(0)->textContent));
+        $this->assertSame('Belum ada', trim($xpath->query('//*[@id="angka-riwayat"]//*[@data-nilai="terakhir"]')->item(0)->textContent));
+        $kosongJson = $this->dataRiwayat();
+        $this->assertSame([0, []], [$kosongJson['recordsTotal'], $kosongJson['data']]);
 
-        $this->bukaSebagaiAdmin('admin/riwayat?id=MAC9Z')->assertSee('Belum ada tindakan admin yang tercatat.');
+        // Alamat lama `?id=` mengisi saringan ID pendaftaran.
+        $lama = $this->xpathDari($this->bukaSebagaiAdmin('admin/riwayat?id=mac2a-00'));
+        $this->assertSame('MAC2A00', $lama->query('//input[@id="saring-id"]')->item(0)?->getAttribute('value'));
 
         // Pendaftaran yang masih ada ditautkan ke rinciannya.
         $p = $this->buatPendaftaranPanel();
         $this->kirimSebagaiAdmin('admin/pendaftaran/' . $p['id'] . '/lunas');
-        $this->assertStringContainsString(site_url('admin/pendaftaran/' . $p['id']), $this->bukaSebagaiAdmin('admin/riwayat?id=' . $p['id_pendaftaran'])->getBody());
+        $baris = $this->dataRiwayat()['data'][0];
+        $this->assertStringContainsString('href="' . esc(site_url('admin/pendaftaran/' . $p['id']), 'attr') . '"', $baris['id_pendaftaran']);
+        $this->assertSame('SD KARANGAN MAJU', $baris['nama_sekolah']);
+        $this->assertSame('Admin Uji', $baris['nama_admin']);
+        $this->assertStringContainsString('data-tindakan="lunas"', $baris['tindakan']);
+    }
+
+    public function testMenuRiwayatLangsungMenampilkanSemuaTindakanDenganSaringan(): void
+    {
+        $a = $this->buatPendaftaranPanel();
+        $b = $this->buatPendaftaranPanel(['sekolah' => ['nama' => 'SMP KARANGAN JAYA', 'npsn' => '99999913', 'jenjang' => 'B', 'kabupaten' => 'Jepara']]);
+        $riwayat = new RiwayatAdmin();
+        $riwayat->catat($a['id'], $a['id_pendaftaran'], RiwayatAdmin::LUNAS, 'Ditandai Lunas.');
+        $riwayat->catat($b['id'], $b['id_pendaftaran'], RiwayatAdmin::UBAH, 'Nama atlet diubah.');
+        $riwayat->catat($a['id'], $a['id_pendaftaran'], RiwayatAdmin::MENUNGGU, 'Dikembalikan ke Menunggu.');
+        // Waktu dan pelaku dibuat berbeda supaya saringan tanggal dan admin teruji.
+        $id = array_column($this->db->table('riwayat_admin')->orderBy('id')->get()->getResultArray(), 'id');
+        $this->db->table('riwayat_admin')->where('id', $id[0])->update(['dibuat_pada' => '2026-11-10 08:00:00', 'nama_admin' => 'Admin Karangan']);
+        $this->db->table('riwayat_admin')->where('id', $id[1])->update(['dibuat_pada' => '2026-11-12 09:00:00', 'nama_admin' => 'Admin Uji']);
+        $this->db->table('riwayat_admin')->where('id', $id[2])->update(['dibuat_pada' => '2026-11-12 23:59:00', 'nama_admin' => 'Admin Uji']);
+
+        // Tanpa mencari dulu: semua catatan, terbaru di atas.
+        $semua = $this->dataRiwayat();
+        $this->assertSame([3, 3], [$semua['recordsTotal'], $semua['recordsFiltered']]);
+        $this->assertSame([RiwayatAdmin::MENUNGGU, RiwayatAdmin::UBAH, RiwayatAdmin::LUNAS], array_map(self::kodeTindakan(...), $semua['data']));
+
+        // Halaman.
+        $halaman = $this->dataRiwayat(['start' => 2, 'length' => 2]);
+        $this->assertSame([RiwayatAdmin::LUNAS], array_map(self::kodeTindakan(...), $halaman['data']));
+
+        // Saringan: jenis tindakan, admin, rentang tanggal (sampai = termasuk hari itu), dan pencarian.
+        $this->assertSame([RiwayatAdmin::UBAH], array_map(self::kodeTindakan(...), $this->dataRiwayat(['tindakan' => RiwayatAdmin::UBAH])['data']));
+        $this->assertSame([RiwayatAdmin::LUNAS], array_map(self::kodeTindakan(...), $this->dataRiwayat(['admin' => 'Admin Karangan'])['data']));
+        $this->assertSame(2, $this->dataRiwayat(['dari' => '2026-11-12', 'sampai' => '2026-11-12'])['recordsFiltered']);
+        $this->assertSame(1, $this->dataRiwayat(['sampai' => '2026-11-11'])['recordsFiltered']);
+        $this->assertSame(3, $this->dataRiwayat(['dari' => '12-11-2026'])['recordsFiltered'], 'Tanggal tidak sah diabaikan.');
+        $this->assertSame([RiwayatAdmin::UBAH], array_map(self::kodeTindakan(...), $this->dataRiwayat(['search' => ['value' => 'jaya']])['data']));
+        $this->assertSame(1, $this->dataRiwayat(['search' => ['value' => 'nama atlet']])['recordsFiltered']);
+
+        // Urut per kolom: terlama di atas.
+        $lama = $this->dataRiwayat(['order' => [['column' => 0, 'dir' => 'asc']], 'columns' => [['data' => 'waktu']]]);
+        $this->assertSame(RiwayatAdmin::LUNAS, self::kodeTindakan($lama['data'][0]));
+
+        // Saringan admin dan jenis tindakan berisi yang pernah tercatat.
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/riwayat'));
+        $this->assertSame(['', 'Admin Karangan', 'Admin Uji'], array_map(
+            static fn (DOMNode $o): string => $o->getAttribute('value'),
+            iterator_to_array($xpath->query('//select[@id="saring-admin"]/option')),
+        ));
+        $this->assertSame(1, $xpath->query('//select[@id="saring-tindakan"]/option[@value="' . RiwayatAdmin::GANTI_ATLET . '"]')->length);
+        $this->assertSame('3', trim($xpath->query('//*[@id="angka-riwayat"]//*[@data-nilai="semua"]')->item(0)->textContent));
+
+        // Menu samping menandai Riwayat.
+        $this->assertSame(1, $xpath->query('//a[@data-menu-tautan="admin/riwayat"][@aria-current="page"]')->length);
+    }
+
+    public function testExcelDanPdfRiwayatMengikutiSaringan(): void
+    {
+        $a = $this->buatPendaftaranPanel();
+        $riwayat = new RiwayatAdmin();
+        $riwayat->catat($a['id'], $a['id_pendaftaran'], RiwayatAdmin::LUNAS, 'Ditandai Lunas.');
+        $riwayat->catat($a['id'], $a['id_pendaftaran'], RiwayatAdmin::UBAH, 'Nama atlet diubah.');
+        $this->db->table('riwayat_admin')->update(['nama_admin' => 'Admin Uji']);
+
+        $excel   = $this->bukaSebagaiAdmin('admin/riwayat/excel?tindakan=' . RiwayatAdmin::UBAH);
+        $unduhan = $excel->response();
+        $this->assertInstanceOf(DownloadResponse::class, $unduhan);
+        $unduhan->buildHeaders();
+        $this->assertStringContainsString('filename="Riwayat_Admin_', $unduhan->getHeaderLine('Content-Disposition'));
+
+        ob_start();
+        $unduhan->sendBody();
+        $berkas = tempnam(sys_get_temp_dir(), 'milklife-riwayat-') . '.xlsx';
+        file_put_contents($berkas, (string) ob_get_clean());
+
+        try {
+            $buku  = IOFactory::load($berkas);
+            $baris = $buku->getActiveSheet()->toArray(null, false, false, false);
+            $buku->disconnectWorksheets();
+        } finally {
+            unlink($berkas);
+        }
+
+        $this->assertSame(['Waktu', 'Tindakan', 'ID Pendaftaran', 'Sekolah', 'Admin', 'Ringkasan'], $baris[0]);
+        $this->assertCount(2, $baris);
+        $this->assertSame([RiwayatAdmin::LABEL[RiwayatAdmin::UBAH], $a['id_pendaftaran'], 'SD KARANGAN MAJU', 'Admin Uji', 'Nama atlet diubah.'], array_slice($baris[1], 1));
+
+        $pdf = $this->bukaSebagaiAdmin('admin/riwayat/pdf?tindakan=' . RiwayatAdmin::UBAH . '&cari=atlet')->response();
+        $this->assertSame('application/pdf', explode(';', $pdf->getHeaderLine('Content-Type'))[0]);
+        $this->assertStringStartsWith('%PDF', (string) $pdf->getBody());
+        $this->assertStringContainsString('filename="RiwayatAdmin_', $pdf->getHeaderLine('Content-Disposition'));
     }
 
     public function testUnggahDanHapusBuktiBayarOlehAdminDicatat(): void
@@ -354,5 +464,30 @@ final class PanelRiwayatAdminTest extends UjiBasisData
                 'regu'          => $a['regu'],
             ], $isian['atlet']),
         ];
+    }
+
+    /**
+     * JSON tabel menu Riwayat (F12-07).
+     *
+     * @param array<string, mixed> $kueri
+     *
+     * @return array{draw: int, recordsTotal: int, recordsFiltered: int, data: list<array<string, mixed>>}
+     */
+    private function dataRiwayat(array $kueri = []): array
+    {
+        $hasil = $this->bukaSebagaiAdmin('admin/riwayat/data?' . http_build_query($kueri + ['draw' => 1]));
+        $hasil->assertOK();
+
+        return json_decode($hasil->getJSON(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Kode tindakan dari lencana baris tabel Riwayat (`data-tindakan`).
+     *
+     * @param array<string, mixed> $baris
+     */
+    private static function kodeTindakan(array $baris): string
+    {
+        return preg_match('/data-tindakan="([^"]+)"/', (string) $baris['tindakan'], $m) === 1 ? $m[1] : '';
     }
 }

@@ -1,7 +1,8 @@
 <?php
 /**
  * Daftar riwayat tindakan admin (F8-01, K124), terbaru di atas. Dipakai
- * rincian pendaftaran dan halaman `admin/riwayat` (tampilan Tailwind, F9-15).
+ * rincian pendaftaran (tampilan Tailwind, F9-15). Semua riwayat ada di menu
+ * Riwayat (`admin/riwayat/index`, F12-07).
  *
  * @var list<array<string, mixed>> $riwayat     `RiwayatAdmin::untukPendaftaran()` atau `cari()`
  * @var string|null                 $idSekarang ID pendaftaran yang sedang dibuka; baris dari ID lain

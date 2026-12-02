@@ -1,5 +1,7 @@
 <?php
 
+use App\Libraries\Panel\Rekap;
+use App\Libraries\Panel\RekapPdf;
 use CodeIgniter\HTTP\DownloadResponse;
 use CodeIgniter\Test\TestResponse;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -77,6 +79,21 @@ final class PanelRekapTest extends UjiBasisData
     private function data(string $jenis, string $status = ''): array
     {
         $hasil = $this->bukaSebagaiAdmin("admin/rekap/{$jenis}/data" . ($status === '' ? '' : '?status=' . $status));
+        $hasil->assertOK();
+
+        return json_decode($hasil->getJSON(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * JSON tabel halaman rekap (F12-07): bentuk DataTables ditambah `jumlah`.
+     *
+     * @param array<string, mixed> $kueri
+     *
+     * @return array{draw: int, recordsTotal: int, recordsFiltered: int, data: list<array<string, mixed>>, jumlah: array<string, mixed>|null}
+     */
+    private function tabel(string $jenis, array $kueri = []): array
+    {
+        $hasil = $this->bukaSebagaiAdmin("admin/rekap/{$jenis}/tabel/data?" . http_build_query($kueri + ['draw' => 1]));
         $hasil->assertOK();
 
         return json_decode($hasil->getJSON(), true, 512, JSON_THROW_ON_ERROR);
@@ -182,7 +199,9 @@ final class PanelRekapTest extends UjiBasisData
         );
 
         $this->assertSame(['KU 10' => [6, 1, 7, 1], 'KU 12' => [0, 0, 0, 0], 'KU 15' => [0, 1, 1, 0]], $angka($rekap));
-        $this->assertSame(['nama' => 'Jumlah', 'putra' => 6, 'putri' => 2, 'jumlah_atlet' => 8, 'tim' => 1], $rekap['jumlah']);
+        // Entri nomor lomba (F12-07): Budi 2 nomor, Siti 1, Dewi 1, lima anggota Kanga's Escape 1.
+        $this->assertSame(['KU 10' => 8, 'KU 12' => 0, 'KU 15' => 1], array_map(static fn (array $b): int => (int) $b['entri_nomor'], array_column($rekap['baris'], null, 'nama')));
+        $this->assertSame(['nama' => 'Jumlah', 'putra' => 6, 'putri' => 2, 'jumlah_atlet' => 8, 'entri_nomor' => 9, 'tim' => 1], $rekap['jumlah']);
         $this->assertSame(['KU 10' => [4, 0, 4, 1], 'KU 12' => [0, 0, 0, 0], 'KU 15' => [0, 1, 1, 0]], $angka($this->data('kelompok-umur', 'lunas')));
         $this->assertSame(['KU 10' => [2, 1, 3, 1], 'KU 12' => [0, 0, 0, 0], 'KU 15' => [0, 0, 0, 0]], $angka($this->data('kelompok-umur', 'menunggu')));
     }
@@ -205,6 +224,121 @@ final class PanelRekapTest extends UjiBasisData
         $this->assertSame($rekap, $this->data('keuangan', 'lunas'));
     }
 
+    public function testAtletUnikPerSekolahMenghitungSatuAtletSekali(): void
+    {
+        $this->isiContoh();
+        $ku10 = 'ku_' . $this->idInduk['ku10'];
+        $ku15 = 'ku_' . $this->idInduk['ku15'];
+
+        $rekap = $this->data('atlet-unik');
+        $this->assertSame(['npsn', 'nama_sekolah', 'jenjang', 'kabupaten', 'atlet', 'putra', 'putri'], array_slice(array_keys($rekap['kolom']), 0, 7));
+        $this->assertSame('entri_nomor', array_key_last($rekap['kolom']));
+        $this->assertSame(Rekap::CATATAN_ATLET_UNIK, $rekap['catatan']);
+
+        // Budi ikut dua nomor tetapi dihitung satu atlet; entri nomornya tetap dua.
+        $baris = array_column($rekap['baris'], null, 'nama_sekolah');
+        $maju  = $baris['SD KARANGAN MAJU'];
+        $this->assertSame([7, 6, 1, 7, 0, 8], [$maju['atlet'], $maju['putra'], $maju['putri'], $maju[$ku10], $maju[$ku15], $maju['entri_nomor']]);
+        $this->assertSame('SD/MI', $maju['jenjang']);
+        $jaya = $baris['SMP KARANGAN JAYA'];
+        $this->assertSame([1, 0, 1, 1, 1], [$jaya['atlet'], $jaya['putra'], $jaya['putri'], $jaya[$ku15], $jaya['entri_nomor']]);
+        $this->assertSame(['npsn' => 'Jumlah', 'atlet' => 8, 'putra' => 6, 'putri' => 2], array_slice($rekap['jumlah'], 0, 4));
+        $this->assertSame(9, $rekap['jumlah']['entri_nomor']);
+
+        // Saringan status dan saringan lain.
+        $this->assertSame([4, 1], array_column($this->data('atlet-unik', 'lunas')['baris'], 'atlet'));
+        $putri = $this->bukaSebagaiAdmin('admin/rekap/atlet-unik/data?jenis_kelamin=P')->getJSON();
+        $this->assertSame([1, 1], array_column(json_decode($putri, true)['baris'], 'atlet'));
+        $jepara = json_decode($this->bukaSebagaiAdmin('admin/rekap/atlet-unik/data?kabupaten=Jepara')->getJSON(), true);
+        $this->assertSame(['SMP KARANGAN JAYA'], array_column($jepara['baris'], 'nama_sekolah'));
+        $ku = json_decode($this->bukaSebagaiAdmin('admin/rekap/atlet-unik/data?ku=' . $this->idInduk['ku15'])->getJSON(), true);
+        $this->assertSame(['SMP KARANGAN JAYA'], array_column($ku['baris'], 'nama_sekolah'));
+
+        // Saringan yang tidak sah diabaikan.
+        $this->assertCount(2, json_decode($this->bukaSebagaiAdmin('admin/rekap/atlet-unik/data?jenis_kelamin=X&ku=abc&jenjang=Z')->getJSON(), true)['baris']);
+    }
+
+    public function testRingkasanAtletUnikMembedakanEntriNomor(): void
+    {
+        $this->isiContoh();
+
+        $semua = (new Rekap())->ringkasanAtlet();
+        $this->assertSame([8, 6, 2, 9], [$semua['atlet'], $semua['putra'], $semua['putri'], $semua['entri']]);
+        $perKu = array_column($semua['per_ku'], null, 'nama');
+        $this->assertSame(['nama' => 'KU 10', 'putra' => 6, 'putri' => 1, 'atlet' => 7, 'entri' => 8], $perKu['KU 10']);
+        $this->assertSame(1, $perKu['KU 15']['atlet']);
+
+        $lunas = (new Rekap())->ringkasanAtlet('lunas');
+        $this->assertSame([5, 4, 1, 5], [$lunas['atlet'], $lunas['putra'], $lunas['putri'], $lunas['entri']]);
+
+        // Halaman rekap menampilkan kartunya menurut saringan status.
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/rekap/sekolah?status=lunas'));
+        $this->assertSame('5', trim($xpath->query('//*[@id="ringkasan-atlet"]//*[@data-atlet-unik="atlet"]//*[@data-nilai]')->item(0)->textContent));
+        $this->assertSame('5', trim($xpath->query('//*[@id="ringkasan-atlet"]//*[@data-atlet-unik="entri"]//*[@data-nilai]')->item(0)->textContent));
+        $this->assertSame(1, $xpath->query('//ul[@id="jenis-rekap"]//a[contains(., "Atlet Unik")]')->length);
+    }
+
+    public function testTabelRekapBerhalamanDicariDiurutkanDanBerjumlah(): void
+    {
+        $this->isiContoh();
+
+        // Halaman: 4 baris pertama dari 9; nomor kolom DataTables dipetakan lewat columns[n][data].
+        $halaman = $this->tabel('nomor-lomba', ['start' => 0, 'length' => 4]);
+        $this->assertSame([1, 9, 9], [$halaman['draw'], $halaman['recordsTotal'], $halaman['recordsFiltered']]);
+        $this->assertCount(4, $halaman['data']);
+        $this->assertNull($halaman['jumlah']);
+        $this->assertCount(1, $this->tabel('nomor-lomba', ['start' => 8, 'length' => 4])['data']);
+
+        // Pencarian di kolom teks.
+        $dewi = $this->tabel('nomor-lomba', ['search' => ['value' => 'dewi']]);
+        $this->assertSame([9, 1], [$dewi['recordsTotal'], $dewi['recordsFiltered']]);
+        $this->assertSame('Dewi Karangan', $dewi['data'][0]['nama']);
+
+        // Urut per kolom: teks alami, angka sebagai bilangan, nilai kosong di belakang.
+        $urut = static fn (string $kolom, string $arah): array => ['order' => [['column' => 1, 'dir' => $arah]], 'columns' => [['data' => null], ['data' => $kolom]]];
+        $this->assertSame(['SD KARANGAN MAJU', 'SMP KARANGAN JAYA'], array_column($this->tabel('sekolah', $urut('nama_sekolah', 'asc'))['data'], 'nama_sekolah'));
+        $this->assertSame(['SD KARANGAN MAJU', 'SMP KARANGAN JAYA'], array_column($this->tabel('sekolah', $urut('jumlah_atlet', 'desc'))['data'], 'nama_sekolah'));
+        $this->assertSame(['SMP KARANGAN JAYA', 'SD KARANGAN MAJU'], array_column($this->tabel('sekolah', $urut('jumlah_atlet', 'asc'))['data'], 'nama_sekolah'));
+        $nomorDada = array_column($this->tabel('nomor-lomba', $urut('nomor_dada', 'desc'))['data'], 'nomor_dada');
+        $this->assertSame('4001', $nomorDada[0]);
+        // Kunci urut yang tidak dikenal diabaikan: urutan asli rekap.
+        $this->assertSame(['SD KARANGAN MAJU', 'SMP KARANGAN JAYA'], array_column($this->tabel('sekolah', $urut('tidak_ada', 'desc'))['data'], 'nama_sekolah'));
+
+        // Baris jumlah mengikuti pencarian dan saringan, bukan hanya halaman ini.
+        $jaya = $this->tabel('sekolah', ['search' => ['value' => 'jaya']]);
+        $this->assertSame(['npsn' => 'Jumlah', 'jumlah_pendaftaran' => 1, 'jumlah_atlet' => 1, 'jumlah_tim' => 0], array_slice($jaya['jumlah'], 0, 4));
+        $this->assertSame(8, $this->tabel('sekolah', ['length' => 1])['jumlah']['jumlah_atlet']);
+        $this->assertSame(1, $this->tabel('atlet-unik', ['kabupaten' => 'Jepara'])['jumlah']['atlet']);
+        $this->assertNull($this->tabel('sekolah', ['search' => ['value' => 'tidak ada sekolah ini']])['jumlah']);
+    }
+
+    public function testExcelDanPdfMengikutiSaringanPencarianDanUrutan(): void
+    {
+        $this->isiContoh();
+
+        // Excel: saringan kabupaten, lalu baris jumlah dihitung ulang dari baris yang tersisa.
+        $baris = $this->bacaExcel($this->bukaSebagaiAdmin('admin/rekap/atlet-unik/excel?kabupaten=Jepara'));
+        $this->assertCount(3, $baris);
+        $this->assertSame(['SMP KARANGAN JAYA', 'Jumlah'], [$baris[1][1], $baris[2][0]]);
+        $this->assertSame(1, (int) $baris[2][4]);
+
+        // Excel: pencarian dan urutan bentuk pendek, tanpa batas halaman.
+        $baris = $this->bacaExcel($this->bukaSebagaiAdmin('admin/rekap/nomor-lomba/excel?cari=karangan&urut=nama&arah=desc'));
+        $this->assertCount(10, $baris);
+        $this->assertSame('Siti Karangan', $baris[1][3]);
+        $this->assertCount(2, $this->bacaExcel($this->bukaSebagaiAdmin('admin/rekap/nomor-lomba/excel?cari=Dewi')));
+
+        // PDF: tetap PDF dengan saringan; kepala menyebut saringan dan pencarian.
+        $tanggapan = $this->bukaSebagaiAdmin('admin/rekap/atlet-unik/pdf?kabupaten=Jepara&cari=JAYA')->response();
+        $this->assertStringStartsWith('%PDF', (string) $tanggapan->getBody());
+
+        $html = (new RekapPdf('atlet-unik', null, (new Rekap())->susun('atlet-unik'), ['Kabupaten: Jepara', 'Pencarian: "JAYA"']))->html(false);
+        $this->assertStringContainsString('Rekap Atlet Unik', $html);
+        $this->assertStringContainsString('Status: Semua status · Kabupaten: Jepara · Pencarian: &quot;JAYA&quot; · Dicetak', $html);
+        $this->assertStringContainsString(esc(Rekap::CATATAN_ATLET_UNIK), $html);
+        $this->assertStringContainsString('Entri Nomor Lomba', $html);
+    }
+
     // ---------------------------------------------------------------
     // Halaman, Excel, PDF
     // ---------------------------------------------------------------
@@ -217,9 +351,16 @@ final class PanelRekapTest extends UjiBasisData
         $hasil->assertOK();
         $xpath = $this->xpathDari($hasil);
 
-        // Tanpa jenis: rekap peserta per nomor lomba.
+        // Tanpa jenis: rekap peserta per nomor lomba. Baris tabel diambil peramban dari JSON sisi server (F12-07).
         $this->assertSame('Peserta per Nomor Lomba', trim($xpath->query('//ul[@id="jenis-rekap"]//a[@aria-current="page"]')->item(0)->textContent));
-        $this->assertSame(5, $xpath->query('//table[@id="tabel-rekap"]/tbody/tr')->length);
+        $tabel = $xpath->query('//table[@id="tabel-rekap"][@data-tabel-admin]')->item(0);
+        $this->assertSame(site_url('admin/rekap/nomor-lomba/tabel/data'), $tabel?->getAttribute('data-alamat'));
+        $this->assertSame('lunas', $xpath->query('//form[@id="saringan-rekap"]//input[@type="hidden"][@name="status"]')->item(0)?->getAttribute('value'));
+        $this->assertSame(['kabupaten', 'jenjang', 'ku', 'nomor', 'jenis_kelamin'], array_map(
+            static fn (DOMNode $s): string => $s->getAttribute('name'),
+            iterator_to_array($xpath->query('//form[@id="saringan-rekap"]//select')),
+        ));
+        $this->assertSame(5, $this->tabel('nomor-lomba', ['status' => 'lunas'])['recordsTotal']);
         $this->assertSame('Lunas', trim($xpath->query('//nav[@id="saringan-status"]/a[@aria-current="page"]')->item(0)->textContent));
         $this->assertSame(site_url('admin/rekap/nomor-lomba/excel') . '?status=lunas', $xpath->query('//a[@id="excel-rekap"]')->item(0)->getAttribute('href'));
         $this->assertSame(site_url('admin/rekap/nomor-lomba/pdf') . '?status=lunas', $xpath->query('//a[@id="pdf-rekap"]')->item(0)->getAttribute('href'));
@@ -229,8 +370,10 @@ final class PanelRekapTest extends UjiBasisData
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/rekap/keuangan?status=lunas'));
         $this->assertSame(0, $xpath->query('//nav[@id="saringan-status"]')->length);
         $this->assertSame(1, $xpath->query('//p[@id="keterangan-status"]')->length);
-        $this->assertSame(4, $xpath->query('//table[@id="tabel-rekap"]/tbody/tr')->length);
-        $this->assertSame('Jumlah', trim($xpath->query('//table[@id="tabel-rekap"]/tfoot/tr/td')->item(1)->textContent));
+        $this->assertSame(1, $xpath->query('//table[@id="tabel-rekap"]/tfoot[@data-jumlah]/tr/td[@data-kolom="total"][@data-bentuk="rupiah"]')->length);
+        $keuangan = $this->tabel('keuangan', ['status' => 'lunas']);
+        $this->assertSame(4, $keuangan['recordsTotal']);
+        $this->assertSame('Jumlah', $keuangan['jumlah']['id_pendaftaran']);
         $this->assertSame(site_url('admin/rekap/keuangan/excel'), $xpath->query('//a[@id="excel-rekap"]')->item(0)->getAttribute('href'));
     }
 
@@ -271,7 +414,7 @@ final class PanelRekapTest extends UjiBasisData
 
         $buku = IOFactory::load($berkas);
         $this->assertSame(
-            ['Pendaftaran', 'Atlet', 'Peserta per Nomor Lomba', 'Tim Beregu', 'Per Sekolah', 'Per Kelompok Umur', 'Keuangan', 'Tim Tanpa Pembayar'],
+            ['Pendaftaran', 'Atlet', 'Peserta per Nomor Lomba', 'Atlet Unik', 'Tim Beregu', 'Per Sekolah', 'Per Kelompok Umur', 'Keuangan', 'Tim Tanpa Pembayar'],
             $buku->getSheetNames(),
         );
         // Lembar pendaftaran berisi semua pendaftaran contoh (judul + 4 baris), tanpa saringan status.
@@ -289,7 +432,7 @@ final class PanelRekapTest extends UjiBasisData
         setting('Acara.nama', 'MilkLife Athletics Challenge');
         setting('Acara.tahun', '2026');
 
-        foreach (['nomor-lomba', 'tim-beregu', 'sekolah', 'kelompok-umur', 'keuangan'] as $jenis) {
+        foreach (array_keys(Rekap::JENIS) as $jenis) {
             $tanggapan = $this->bukaSebagaiAdmin("admin/rekap/{$jenis}/pdf?status=menunggu")->response();
 
             $this->assertSame('application/pdf', explode(';', $tanggapan->getHeaderLine('Content-Type'))[0], $jenis);
@@ -366,6 +509,71 @@ final class PanelRekapTest extends UjiBasisData
         $this->assertSame([$lunas, $belum], $grafik['status']['rupiah']);
         $this->assertSame(8, array_sum($grafik['kabupaten']['putra']) + array_sum($grafik['kabupaten']['putri']));
         $this->assertStringContainsString(aset('js/dasbor.js'), $hasil->getBody());
+    }
+
+    public function testDasborAtletUnikDanPersiapanLomba(): void
+    {
+        $this->isiContoh();
+
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/dasbor'));
+        $nilai = static fn (string $jalur): string => trim((string) $xpath->query($jalur)->item(0)?->textContent);
+
+        // Atlet unik dibedakan dari entri nomor lomba (K203), semua dan Lunas.
+        $this->assertSame('8', $nilai('//*[@id="atlet-unik"]//*[@data-atlet-unik="atlet"]//*[@data-nilai]'));
+        $this->assertSame('5 dari pendaftaran Lunas', $nilai('//*[@id="atlet-unik"]//*[@data-atlet-unik="atlet"]//*[@data-lunas]'));
+        $this->assertSame('9', $nilai('//*[@id="atlet-unik"]//*[@data-atlet-unik="entri"]//*[@data-nilai]'));
+        $this->assertSame('Atlet unik', $nilai('//*[@data-angka="atlet"]/div/div/p[1]'));
+        $this->assertSame('9 entri nomor lomba', $nilai('//*[@data-angka="atlet"]/p'));
+        // Kelompok umur aktif tetap tampil walau belum ada atletnya.
+        $this->assertSame(['KU 10', 'KU 12', 'KU 15'], array_map(
+            static fn (DOMNode $tr): string => $tr->getAttribute('data-ku'),
+            iterator_to_array($xpath->query('//table[@id="tabel-atlet-unik-ku"]/tbody/tr')),
+        ));
+        $this->assertSame(site_url('admin/rekap/atlet-unik'), $xpath->query('//*[@id="atlet-unik"]//a[contains(@href, "atlet-unik")]')->item(0)?->getAttribute('href'));
+
+        // Angka persiapan lomba.
+        $this->assertSame('2', $nilai('//*[@data-persiapan="sekolah_lunas"]//*[@data-nilai]'));
+        $this->assertSame('5', $nilai('//*[@data-persiapan="atlet_lunas"]//*[@data-nilai]'));
+        $this->assertSame('1', $nilai('//*[@data-persiapan="bib_lunas"]//*[@data-nilai]'));
+        $this->assertSame('dari 5 atlet Lunas', $nilai('//*[@data-persiapan="bib_lunas"]//*[@data-keterangan]'));
+        $this->assertSame('9', $nilai('//*[@data-persiapan="entri"]//*[@data-nilai]'));
+        $this->assertSame('5 dari pendaftaran Lunas', $nilai('//*[@data-persiapan="entri"]//*[@data-keterangan]'));
+
+        // Pendaftaran masih terbuka: belum ada kartu Tahap berikutnya.
+        $this->assertSame(0, $xpath->query('//*[@id="tahap-berikutnya"]')->length);
+    }
+
+    public function testDasborTahapBerikutnyaSetelahPendaftaranTutup(): void
+    {
+        $this->isiContoh();
+        setting('Pendaftaran.akhir', '2026-01-02 00:00:00');
+
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/dasbor'));
+        $this->assertSame('ditutup', $xpath->query('//*[@data-keadaan]')->item(0)?->getAttribute('data-keadaan'));
+
+        $langkah = [];
+
+        foreach ($xpath->query('//*[@id="tahap-berikutnya"]//li[@data-langkah]') as $li) {
+            $langkah[$li->getAttribute('data-langkah')] = array_map(
+                static fn (DOMNode $a): string => $a->getAttribute('href'),
+                iterator_to_array($xpath->query('.//a', $li)),
+            );
+        }
+
+        $this->assertSame(['bukti', 'bib', 'teknik', 'daftar_ulang', 'seri', 'juri', 'hasil', 'klasemen'], array_keys($langkah));
+        $this->assertSame([site_url('admin/daftar-ulang')], $langkah['daftar_ulang']);
+        $this->assertSame([site_url('admin/atlet/nomor-dada'), site_url('admin/nomor-atlet/cetak')], $langkah['bib']);
+        $this->assertSame([site_url('admin/seri'), site_url('admin/jadwal-pertandingan')], $langkah['seri']);
+        $this->assertSame([site_url('admin/hasil')], $langkah['hasil']);
+
+        // Setiap tautan langkah membuka halaman yang ada.
+        foreach (array_merge(...array_values($langkah)) as $alamat) {
+            $this->bukaSebagaiAdmin(ltrim(substr($alamat, strlen(rtrim(site_url(), '/'))), '/'))->assertOK();
+        }
+
+        $this->assertSame('1 dari 5 atlet Lunas sudah punya BIB.', trim($xpath->query('//li[@data-langkah="bib"]//*[@data-keadaan-langkah]')->item(0)?->textContent ?? ''));
+        $this->assertSame('Semua bukti bayar sudah diperiksa.', trim($xpath->query('//li[@data-langkah="bukti"]//*[@data-keadaan-langkah]')->item(0)?->textContent ?? ''));
+        $this->assertSame(1, $xpath->query('//li[@data-langkah="bukti"][@data-selesai]')->length);
     }
 
     public function testDasborKosongMenampilkanNol(): void

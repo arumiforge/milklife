@@ -40,8 +40,8 @@ use CodeIgniter\HTTP\ResponseInterface;
  * - `massal`: lunas, menunggu, atau hapus untuk pendaftaran yang dicentang di
  *   daftar (K76), satu per satu dengan aturan yang sama.
  *
- * - `riwayat`: cari riwayat tindakan admin menurut ID pendaftaran, termasuk
- *   yang sudah dihapus (F8-01).
+ * - Riwayat tindakan admin semua pendaftaran ada di `RiwayatController`
+ *   (menu Riwayat, F12-07).
  *
  * `ubah` dan `perbarui` ditambahkan F6-04. Rincian, hapus, dan perbarui
  * menyebut tim tanpa pembayar (K68, `TimTanpaPembayar`).
@@ -126,21 +126,6 @@ class PendaftaranController extends BaseController
                 ->where('pendaftaran_id', $id)->where('status', UsulanNamaSekolahModel::MENUNGGU)->first(),
             // Riwayat tindakan admin (F8-01).
             'riwayat'          => (new RiwayatAdmin())->untukPendaftaran($id),
-        ]);
-    }
-
-    /**
-     * Cari riwayat tindakan admin menurut ID pendaftaran (F8-01), termasuk
-     * pendaftaran yang sudah dihapus atau digabung: `admin/riwayat?id=MAC…`.
-     */
-    public function riwayat(): string
-    {
-        $kata = trim((string) $this->request->getGet('id'));
-
-        return view('admin/pendaftaran/riwayat', [
-            'kata'    => $kata,
-            'riwayat' => $kata === '' ? [] : (new RiwayatAdmin())->cari($kata),
-            'batas'   => RiwayatAdmin::BATAS_CARI,
         ]);
     }
 

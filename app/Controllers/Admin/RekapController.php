@@ -6,35 +6,60 @@ use App\Controllers\BaseController;
 use App\Libraries\Panel\EksporExcel;
 use App\Libraries\Panel\Rekap;
 use App\Libraries\Panel\RekapPdf;
+use App\Libraries\Panel\TabelLarik;
 use CodeIgniter\HTTP\DownloadResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
  * Rekap panitia (F6-06): `admin/rekap/<jenis>` dengan saringan
  * `?status=lunas|menunggu` (K60), JSON (`…/data`), Excel (`…/excel`), dan PDF
- * (`…/pdf`). Keempatnya memakai `Rekap::susun()` yang sama. Jenis yang sah
+ * (`…/pdf`). Semuanya memakai `Rekap::susun()` yang sama. Jenis yang sah
  * dibatasi rute. `admin/rekap/gabungan/excel` (K85) menggabungkan semuanya
  * dalam satu berkas, satu sheet per bagian.
+ *
+ * F12-07 (K203): tabel halaman diisi `…/tabel/data` (JSON DataTables lewat
+ * `TabelLarik`: halaman, pencarian, urut per kolom) dengan saringan tambahan
+ * per jenis (`Rekap::SARINGAN`); Excel dan PDF memakai saringan, pencarian
+ * (`cari`), dan urutan (`urut`, `arah`) yang sama, tanpa batas halaman.
  */
 class RekapController extends BaseController
 {
     public function index(string $jenis = 'nomor-lomba'): string
     {
+        $rekap = new Rekap();
+
         return view('admin/rekap/index', [
-            'jenis'  => $jenis,
-            'status' => $this->status(),
-            'rekap'  => (new Rekap())->susun($jenis, $this->status()),
+            'jenis'    => $jenis,
+            'status'   => $this->status(),
+            'rekap'    => $rekap->susun($jenis, $this->status()),
+            'pilihan'  => $rekap->pilihanSaringan($jenis),
+            'saringan' => Rekap::saringanSah($jenis, $this->masukan()),
+            'atlet'    => $rekap->ringkasanAtlet($jenis === 'keuangan' ? null : $this->status()),
         ]);
     }
 
     public function data(string $jenis): ResponseInterface
     {
-        return $this->response->setJSON((new Rekap())->susun($jenis, $this->status()));
+        return $this->response->setJSON($this->susun($jenis));
+    }
+
+    /**
+     * JSON DataTables untuk tabel halaman rekap, ditambah `jumlah` (baris
+     * jumlah semua baris yang cocok, bukan hanya halaman ini) atau null.
+     */
+    public function tabel(string $jenis): ResponseInterface
+    {
+        $rekap = $this->susun($jenis);
+        $tabel = TabelLarik::dariKolom($rekap['kolom']);
+
+        return $this->response->setJSON($tabel->jawab($rekap['baris'], $this->masukan()) + [
+            'jumlah' => Rekap::jumlahUntuk($rekap, $tabel->semuaBaris($rekap['baris'], $this->masukan())),
+        ]);
     }
 
     public function excel(string $jenis): DownloadResponse
     {
-        $rekap = (new Rekap())->susun($jenis, $this->status());
+        $rekap = $this->tersaring($jenis);
         $excel = null;
 
         foreach (self::lembarRekap($jenis, $rekap) as $lembar) {
@@ -90,12 +115,71 @@ class RekapController extends BaseController
 
     public function pdf(string $jenis): ResponseInterface
     {
-        $pdf = new RekapPdf($jenis, $this->status(), (new Rekap())->susun($jenis, $this->status()));
+        $pdf = new RekapPdf($jenis, $this->status(), $this->tersaring($jenis), $this->keteranganSaringan($jenis));
 
         return $this->response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . $pdf->namaBerkas() . '"')
             ->setBody($pdf->pdf());
+    }
+
+    /**
+     * Rekap dengan saringan status dan saringan lain dari alamat.
+     *
+     * @return array<string, mixed>
+     */
+    private function susun(string $jenis): array
+    {
+        return (new Rekap())->susun($jenis, $this->status(), $this->masukan());
+    }
+
+    /**
+     * Rekap untuk unduhan: saringan, lalu pencarian dan urutan dari alamat;
+     * baris jumlah dihitung ulang dari baris yang tersisa.
+     *
+     * @return array<string, mixed>
+     */
+    private function tersaring(string $jenis): array
+    {
+        $rekap           = $this->susun($jenis);
+        $rekap['baris']  = TabelLarik::dariKolom($rekap['kolom'])->semuaBaris($rekap['baris'], $this->masukan());
+        $rekap['jumlah'] = Rekap::jumlahUntuk($rekap, $rekap['baris']);
+
+        return $rekap;
+    }
+
+    /**
+     * Saringan dan pencarian aktif sebagai teks untuk kepala PDF.
+     *
+     * @return list<string>
+     */
+    private function keteranganSaringan(string $jenis): array
+    {
+        $pilihan = (new Rekap())->pilihanSaringan($jenis);
+        $judul   = ['kabupaten' => 'Kabupaten', 'jenjang' => 'Jenjang', 'ku' => 'Kelompok umur', 'nomor' => 'Nomor lomba', 'jenis_kelamin' => 'Jenis kelamin'];
+        $hasil   = [];
+
+        foreach (Rekap::saringanSah($jenis, $this->masukan()) as $nama => $nilai) {
+            $hasil[] = $judul[$nama] . ': ' . ($pilihan[$nama][$nilai] ?? $nilai);
+        }
+
+        $cari = TabelLarik::dariKolom([])->parameterUnduh($this->masukan())['cari'] ?? '';
+
+        if ($cari !== '') {
+            $hasil[] = 'Pencarian: "' . $cari . '"';
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function masukan(): array
+    {
+        $masukan = $this->request->getGet();
+
+        return is_array($masukan) ? $masukan : [];
     }
 
     /**

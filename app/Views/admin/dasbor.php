@@ -21,10 +21,25 @@
  * ikon-sprite: file-text user-round school users receipt circle-check arrow-right
  * ikon-sprite: file-search bell clock badge-check hash user calculator calendar-check
  * ikon-sprite: calendar-plus map-pin eye app-window triangle-alert message-square-text inbox
+ * ikon-sprite: list-checks flag list-ordered trophy user-x users-round
+ *
+ * F12-07 (K203):
+ * - `#tahap-berikutnya` (hanya saat pendaftaran tutup): langkah panitia
+ *   `TahapBerikutnya::langkah()` dengan tautan, keadaan, dan tanggal dari
+ *   Agenda dan Pengaturan > Acara (`[data-langkah]`).
+ * - `#atlet-unik`: atlet unik (satu atlet dihitung sekali walau ikut beberapa
+ *   nomor) per kelompok umur, semua dan Lunas, beserta entri nomor lomba
+ *   (`Rekap::ringkasanAtlet()`, `[data-atlet-unik]`).
+ * - `#angka-persiapan`: angka persiapan lomba `RingkasanDasbor::persiapan()`
+ *   (`[data-persiapan]`).
  *
  * @var CodeIgniter\View\View $this
  * @var array{pendaftaran: int, atlet: int, tim: int, sekolah: int, tagihan: int, lunas: int, belum: int, tim_tanpa_pembayar: int} $angka
  * @var array<string, int|float> $tambahan
+ * @var array<string, int> $persiapan `RingkasanDasbor::persiapan()`
+ * @var array{atlet: int, putra: int, putri: int, entri: int, per_ku: list<array{nama: string, putra: int, putri: int, atlet: int, entri: int}>} $atletUnik semua status
+ * @var array{atlet: int, putra: int, putri: int, entri: int, per_ku: list<array{nama: string, putra: int, putri: int, atlet: int, entri: int}>} $atletLunas pendaftaran Lunas
+ * @var list<array{kunci: string, judul: string, ikon: string, tautan: list<array{label: string, alamat: string}>, keadaan: string, selesai: bool, tanggal: string|null, jarak: string|null}> $langkah kosong bila pendaftaran belum tutup
  * @var array<string, array<string, list<int|string>>> $grafik
  * @var string $keadaan salah satu konstanta BukaTutupPendaftaran
  * @var string $labelKeadaan
@@ -99,12 +114,53 @@ $kartuGrafik = static fn (string $id, string $judul, string $keterangan, string 
         <?php endif ?>
     </section>
 
+    <?php if ($langkah !== []) : ?>
+    <section class="rounded-2xl border border-primary-200 bg-white p-4 shadow-lembut sm:p-5" id="tahap-berikutnya" aria-labelledby="judul-tahap-berikutnya">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="judul-tahap-berikutnya" class="text-lg font-bold text-gray-900">Tahap berikutnya</h2>
+            <p class="text-sm text-gray-500">Pendaftaran sudah tutup. Ini langkah panitia sampai lomba selesai.</p>
+        </div>
+        <ol class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <?php foreach ($langkah as $ke => $l) : ?>
+                <li class="flex flex-col rounded-xl border p-3 <?= $l['selesai'] ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-white' ?>" data-langkah="<?= esc($l['kunci'], 'attr') ?>"<?= $l['selesai'] ? ' data-selesai' : '' ?>>
+                    <div class="flex items-start gap-3">
+                        <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg <?= $l['selesai'] ? 'bg-green-100 text-green-700' : 'bg-primary-100 text-primary-700' ?>"><?= ikon($l['ikon'], 'size-4') ?></span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Langkah <?= $ke + 1 ?></p>
+                            <h3 class="font-bold leading-snug text-gray-900"><?= esc($l['judul']) ?></h3>
+                        </div>
+                        <?php if ($l['selesai']) : ?>
+                            <?= ikon('circle-check', 'size-5 shrink-0 text-green-700', 'Selesai') ?>
+                        <?php endif ?>
+                    </div>
+                    <?php if ($l['tanggal'] !== null) : ?>
+                        <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-gray-900" data-tanggal>
+                            <span class="inline-flex items-center gap-1.5"><?= ikon('calendar-days', 'size-4 text-gray-500') ?><?= esc($l['tanggal']) ?></span>
+                            <?php if ($l['jarak'] !== null) : ?>
+                                <span class="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700" data-jarak><?= esc($l['jarak']) ?></span>
+                            <?php endif ?>
+                        </p>
+                    <?php endif ?>
+                    <?php if ($l['keadaan'] !== '') : ?>
+                        <p class="mt-1 text-sm text-gray-600" data-keadaan-langkah><?= esc($l['keadaan']) ?></p>
+                    <?php endif ?>
+                    <div class="mt-auto flex flex-wrap gap-x-4 pt-1">
+                        <?php foreach ($l['tautan'] as $t) : ?>
+                            <a class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary-700 hover:underline" href="<?= site_url($t['alamat']) ?>"><?= esc($t['label']) ?><?= ikon('arrow-right', 'size-4') ?></a>
+                        <?php endforeach ?>
+                    </div>
+                </li>
+            <?php endforeach ?>
+        </ol>
+    </section>
+    <?php endif ?>
+
     <section aria-labelledby="judul-angka" id="angka-pendaftaran">
         <h2 id="judul-angka" class="mb-3 text-lg font-bold text-gray-900">Ringkasan pendaftaran</h2>
         <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <?php foreach ([
                 'pendaftaran' => ['Pendaftaran', 'file-text', 'biru', false, $tambahan['pendaftaran_hari_ini'] > 0 ? '+' . $tambahan['pendaftaran_hari_ini'] . ' hari ini' : ''],
-                'atlet'       => ['Atlet', 'user-round', 'oranye', false, $tambahan['atlet_hari_ini'] > 0 ? '+' . $tambahan['atlet_hari_ini'] . ' hari ini' : ''],
+                'atlet'       => ['Atlet unik', 'user-round', 'oranye', false, $angkaBiasa($atletUnik['entri']) . ' entri nomor lomba'],
                 'sekolah'     => ['Sekolah', 'school', 'hijau', false, $tambahan['kabupaten'] . ' kabupaten'],
                 'tim'         => ['Tim beregu', 'users', 'ungu', false, ''],
                 'tagihan'     => ['Tagihan', 'receipt', 'biru', true, ''],
@@ -150,6 +206,110 @@ $kartuGrafik = static fn (string $id, string $judul, string $keterangan, string 
                 <?= komponen('peringatan', ['jenis' => 'info', 'isi' => '<strong>' . $usulanNama . '</strong> usulan nama sekolah dari pendaftar menunggu keputusan. <a class="font-semibold underline hover:no-underline" href="' . site_url('admin/sekolah/usulan') . '">Periksa usulannya</a>.']) ?>
             </div>
         <?php endif ?>
+    </section>
+
+    <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="atlet-unik" aria-labelledby="judul-atlet-unik">
+        <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <div class="min-w-0">
+                <h2 id="judul-atlet-unik" class="text-lg font-bold text-gray-900">Atlet unik</h2>
+                <p class="text-sm text-gray-600">Satu atlet dihitung sekali walau ikut beberapa nomor. Entri nomor lomba menghitung setiap nomor yang diikuti.</p>
+            </div>
+            <a class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary-700 hover:underline" href="<?= site_url('admin/rekap/atlet-unik') ?>">Rekap atlet unik per sekolah<?= ikon('arrow-right', 'size-4') ?></a>
+        </div>
+        <dl class="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <?php foreach ([
+                'atlet' => ['Atlet unik', 'user-round', 'bg-oranye-100 text-oranye-700'],
+                'putra' => ['Putra', 'user', 'bg-primary-100 text-primary-700'],
+                'putri' => ['Putri', 'user-round', 'bg-purple-100 text-purple-700'],
+                'entri' => ['Entri nomor lomba', 'list-checks', 'bg-green-100 text-green-700'],
+            ] as $kunci => [$label, $ikon, $warna]) : ?>
+                <div class="flex items-center gap-3 rounded-xl border border-gray-200 p-3" data-atlet-unik="<?= $kunci ?>">
+                    <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl <?= $warna ?>"><?= ikon($ikon) ?></span>
+                    <div class="min-w-0">
+                        <dt class="text-sm font-medium text-gray-500"><?= $label ?></dt>
+                        <dd class="text-2xl font-extrabold tracking-tight text-gray-900 tabular-nums" data-nilai><?= $angkaBiasa($atletUnik[$kunci]) ?></dd>
+                        <dd class="text-xs text-gray-600" data-lunas><?= $angkaBiasa($atletLunas[$kunci]) ?> dari pendaftaran Lunas</dd>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </dl>
+        <?php if ($atletUnik['per_ku'] !== []) : ?>
+            <?php $lunasKu = array_column($atletLunas['per_ku'], null, 'nama'); ?>
+            <div class="mt-3 overflow-x-auto rounded-xl border border-gray-200">
+                <table class="w-full text-left text-sm text-gray-700" id="tabel-atlet-unik-ku">
+                    <caption class="sr-only">Atlet unik per kelompok umur</caption>
+                    <thead class="bg-gray-50 text-xs font-bold uppercase tracking-wide text-gray-600">
+                        <tr>
+                            <th scope="col" class="px-3 py-2">Kelompok umur</th>
+                            <th scope="col" class="px-3 py-2 text-end">Putra</th>
+                            <th scope="col" class="px-3 py-2 text-end">Putri</th>
+                            <th scope="col" class="px-3 py-2 text-end">Atlet unik</th>
+                            <th scope="col" class="px-3 py-2 text-end">Lunas</th>
+                            <th scope="col" class="px-3 py-2 text-end">Entri nomor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($atletUnik['per_ku'] as $ku) : ?>
+                            <tr class="border-t border-gray-100" data-ku="<?= esc($ku['nama'], 'attr') ?>">
+                                <th scope="row" class="px-3 py-2 font-semibold text-gray-900"><?= esc($ku['nama']) ?></th>
+                                <td class="px-3 py-2 text-end tabular-nums"><?= $angkaBiasa($ku['putra']) ?></td>
+                                <td class="px-3 py-2 text-end tabular-nums"><?= $angkaBiasa($ku['putri']) ?></td>
+                                <td class="px-3 py-2 text-end font-bold tabular-nums text-gray-900"><?= $angkaBiasa($ku['atlet']) ?></td>
+                                <td class="px-3 py-2 text-end tabular-nums"><?= $angkaBiasa($lunasKu[$ku['nama']]['atlet'] ?? 0) ?></td>
+                                <td class="px-3 py-2 text-end tabular-nums"><?= $angkaBiasa($ku['entri']) ?></td>
+                            </tr>
+                        <?php endforeach ?>
+                    </tbody>
+                    <tfoot class="border-t-2 border-gray-200 bg-gray-50 font-semibold text-gray-900">
+                        <tr>
+                            <th scope="row" class="px-3 py-2">Jumlah</th>
+                            <td class="px-3 py-2 text-end tabular-nums"><?= $angkaBiasa($atletUnik['putra']) ?></td>
+                            <td class="px-3 py-2 text-end tabular-nums"><?= $angkaBiasa($atletUnik['putri']) ?></td>
+                            <td class="px-3 py-2 text-end tabular-nums"><?= $angkaBiasa($atletUnik['atlet']) ?></td>
+                            <td class="px-3 py-2 text-end tabular-nums"><?= $angkaBiasa($atletLunas['atlet']) ?></td>
+                            <td class="px-3 py-2 text-end tabular-nums"><?= $angkaBiasa($atletUnik['entri']) ?></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        <?php endif ?>
+    </section>
+
+    <section aria-labelledby="judul-persiapan" id="angka-persiapan">
+        <h2 id="judul-persiapan" class="mb-3 text-lg font-bold text-gray-900">Persiapan lomba</h2>
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+            <?php foreach ([
+                // kunci => [label, ikon, alamat, pembanding (dari …) atau keterangan]
+                'sekolah_lunas'    => ['Sekolah Lunas', 'school', '', 'dari ' . $angkaBiasa($angka['sekolah']) . ' sekolah', $angka['sekolah']],
+                'atlet_lunas'      => ['Atlet Lunas', 'user-round', '', 'dari ' . $angkaBiasa($angka['atlet']) . ' atlet unik', $angka['atlet']],
+                'bib_lunas'        => ['BIB sudah dibuat', 'hash', 'admin/atlet/nomor-dada', 'dari ' . $angkaBiasa($persiapan['atlet_lunas']) . ' atlet Lunas', $persiapan['atlet_lunas']],
+                'ofisial'          => ['Ofisial', 'users-round', '', $angkaBiasa($persiapan['ofisial_lunas']) . ' dari pendaftaran Lunas', null],
+                'entri'            => ['Entri nomor lomba', 'list-checks', 'admin/rekap/nomor-lomba', $angkaBiasa($persiapan['entri_lunas']) . ' dari pendaftaran Lunas', null],
+                'nomor_berpeserta' => ['Nomor lomba berpeserta', 'flag', '', 'dari ' . $angkaBiasa($persiapan['nomor_aktif']) . ' nomor aktif', $persiapan['nomor_aktif']],
+                'babak_dikunci'    => ['Babak sudah dikunci', 'list-ordered', 'admin/seri', 'dari ' . $angkaBiasa($persiapan['babak']) . ' babak', $persiapan['babak']],
+                'hasil_terbit'     => ['Hasil terbit', 'trophy', 'admin/hasil', 'dari ' . $angkaBiasa($persiapan['nomor_dilombakan']) . ' nomor dilombakan', $persiapan['nomor_dilombakan']],
+                'atlet_ditolak'    => ['Atlet ditolak', 'user-x', 'admin/atlet-ditolak', 'Ditolak panitia, tidak ikut lomba', null],
+            ] as $kunci => [$label, $ikon, $alamat, $keterangan, $dari]) : ?>
+                <?php $persen = $dari !== null && $dari > 0 ? (int) min(100, round($persiapan[$kunci] / $dari * 100)) : null; ?>
+                <div class="relative rounded-2xl border border-gray-200 bg-white p-3 sm:px-4" data-persiapan="<?= $kunci ?>">
+                    <?= ikon($ikon, 'text-gray-400') ?>
+                    <p class="mt-1 text-2xl font-extrabold text-gray-900 tabular-nums" data-nilai><?= $angkaBiasa($persiapan[$kunci]) ?></p>
+                    <p class="text-sm font-medium text-gray-600">
+                        <?php if ($alamat !== '') : ?>
+                            <a class="text-primary-800 underline after:absolute after:inset-0 hover:no-underline" href="<?= site_url($alamat) ?>"><?= $label ?></a>
+                        <?php else : ?>
+                            <?= $label ?>
+                        <?php endif ?>
+                    </p>
+                    <p class="mt-0.5 text-xs text-gray-600" data-keterangan><?= esc($keterangan) ?></p>
+                    <?php if ($persen !== null) : ?>
+                        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-200" role="progressbar" aria-label="<?= esc($label . ' ' . $keterangan, 'attr') ?>" aria-valuenow="<?= $persen ?>" aria-valuemin="0" aria-valuemax="100">
+                            <div class="h-full rounded-full bg-primary-600 <?= lebar_tw($persen) ?>"></div>
+                        </div>
+                    <?php endif ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
     </section>
 
     <section aria-labelledby="judul-tambahan" id="angka-tambahan">

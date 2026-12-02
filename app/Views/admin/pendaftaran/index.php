@@ -35,7 +35,7 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
     <p class="text-gray-700">
         Semua pendaftaran yang masuk lewat halaman Pendaftaran. Buka rinciannya untuk melihat atlet,
         menandai Lunas setelah transfer diperiksa, atau menghapus pendaftaran yang batal.
-        Riwayat pendaftaran yang sudah dihapus bisa dicari di <a class="font-semibold text-primary-700 underline hover:no-underline" href="<?= site_url('admin/riwayat') ?>">Riwayat pendaftaran</a>.
+        Semua tindakan admin, termasuk pada pendaftaran yang sudah dihapus, ada di menu <a class="font-semibold text-primary-700 underline hover:no-underline" href="<?= site_url('admin/riwayat') ?>">Riwayat</a>.
     </p>
 
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-tabel-pendaftaran">
