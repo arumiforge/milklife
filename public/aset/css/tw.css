@@ -5927,6 +5927,12 @@
     outline-offset: 2px;
     outline-color: var(--color-primary-700);
   }
+  :root input[type='file']::file-selector-button {
+    margin-inline-start: 0;
+    padding-inline: 1rem;
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
