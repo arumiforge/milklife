@@ -11,11 +11,11 @@ Pengunjung bisa memasang web sebagai aplikasi dan mengizinkan notifikasi; paniti
 
 ## Hasil
 
-- [ ] Manifest `display: standalone`, service worker di akar (`/sw.js`) dengan cakupan aman (tanpa tembolok halaman admin dan data pribadi), halaman luring sederhana.
-- [ ] Menu publik **Pasang aplikasi** (prompt `beforeinstallprompt`; iPhone: petunjuk Bagikan > Tambah ke Layar Utama).
-- [ ] Pustaka `minishlink/web-push`; perintah `php spark notifikasi:kunci` membuat kunci VAPID ke `.env` (kunci di `.env.example` tanpa nilai); tabel langganan.
-- [ ] Tombol **Izinkan notifikasi** publik; panel admin menu Notifikasi: tulis judul, isi, tautan, kirim ke semua, riwayat kiriman (jumlah terkirim/gagal), langganan kedaluwarsa dihapus.
-- [ ] CSP dan `KepalaKeamananTest` tetap lulus; uji unit dan fitur.
+- [x] Manifest `display: standalone`, service worker di akar (`/sw.js`) dengan cakupan aman (tanpa tembolok halaman admin dan data pribadi), halaman luring sederhana.
+- [x] Menu publik **Pasang aplikasi** (prompt `beforeinstallprompt`; iPhone: petunjuk Bagikan > Tambah ke Layar Utama).
+- [x] Pustaka `minishlink/web-push`; perintah `php spark notifikasi:kunci` membuat kunci VAPID ke `.env` (kunci di `.env.example` tanpa nilai); tabel langganan.
+- [x] Tombol **Izinkan notifikasi** publik; panel admin menu Notifikasi: tulis judul, isi, tautan, kirim ke semua, riwayat kiriman (jumlah terkirim/gagal), langganan kedaluwarsa dihapus.
+- [x] CSP dan `KepalaKeamananTest` tetap lulus; uji unit dan fitur.
 
 ## Berkas dan uji
 
