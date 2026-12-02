@@ -4,20 +4,7 @@ Diperbarui: 2 Desember 2026
 
 ## Sedang berjalan
 
-Tahap 12 — Daftar ulang, hasil apa adanya, dan informasi setelah pendaftaran tutup (K194–K209). Semua tugas selesai dan tergabung 2 Desember 2026:
-
-- F12-01 Menu daftar ulang seperti daftar hadir (K195): selesai, #256.
-- F12-02 Pembagian heat baru dan hasil lapangan apa adanya (K196, K197): selesai, #258.
-- F12-03 BIB baru dengan latar panitia (K198, K205, K206): selesai, #265.
-- F12-04 Halaman publik setelah pendaftaran tutup (K199, K200): selesai, #264.
-- F12-05 Pasang aplikasi (PWA) dan notifikasi web push (K201): selesai, #260.
-- F12-06 Teks berjalan dan jendela pengumuman (K202): selesai, #263.
-- F12-07 Dasbor, atlet unik, dan menu Riwayat (K203): selesai, #261.
-- F12-08 Semua tabel admin berhalaman, bersaringan, dan bisa diurutkan (K203): selesai, #259.
-- F12-09 Avatar atlet per kelompok umur dan jenis kelamin (K204): selesai, #257.
-- F12-10 Urutan atlet menurut kelompok umur dan nomor atlet (K207): selesai, #266.
-- F12-11 Jadwal dari Excel panitia, jenis babak, sesi, dan UPP (K208, K209): selesai, #267.
-- Sisipan: keputusan K205–K209 dan berkas tugas (#255), tombol pilih berkas tidak tergeser (#262), angka daftar ulang di dasbor dan avatar di halaman daftar ulang (#268), rancangan web dan panduan admin hari lomba direvisi untuk K195–K209 (PR ini).
+Tahap 12 selesai 2 Desember 2026 dan dipindah ke [`agent/arsip/tahap-12.md`](arsip/tahap-12.md). Belum ada tahap baru.
 
 Tugas sisipan Tahap 11:
 
