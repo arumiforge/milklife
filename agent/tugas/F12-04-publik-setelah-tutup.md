@@ -1,4 +1,4 @@
-# F12-0 Halaman publik setelah pendaftaran tutup
+# F12-04 Halaman publik setelah pendaftaran tutup
 
 | | |
 |---|---|

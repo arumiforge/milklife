@@ -1,4 +1,4 @@
-# F12-0 Teks berjalan dan jendela pengumuman
+# F12-06 Teks berjalan dan jendela pengumuman
 
 | | |
 |---|---|

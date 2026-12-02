@@ -536,3 +536,9 @@ Keputusan pemilik, terbaru di bawah. Keputusan lama tidak dihapus.
 | K202 | **Teks berjalan dan jendela pengumuman diatur admin.** (1) Satu baris teks berjalan di bagian atas halaman publik, isinya beberapa butir yang bergiliran (tambah, ubah, urutkan, sembunyikan), bersakelar, bawaan mati. (2) Jendela pengumuman di tengah halaman berisi gambar, berkas unduhan, teks, video unggahan, atau video sematan (hanya alamat `https://` dari YouTube atau Vimeo, CSP disesuaikan); tampil sekali per versi per pengunjung, bersakelar, bawaan mati, dan tidak tampil bersamaan dengan jendela K200. | Pesan pemilik 1 Desember 2026. |
 | K203 | **Panel admin lebih lengkap.** (1) Kartu dan rekap **atlet unik** (satu atlet dihitung sekali walau ikut beberapa nomor) di samping rekap per nomor. (2) Dasbor punya kartu statistik tambahan dan kartu **tahap berikutnya** setelah pendaftaran tutup (daftar ulang, BIB, seri, hasil). (3) Menu **Riwayat** menampilkan semua tindakan admin langsung, tanpa harus mencari dulu. (4) Semua tabel admin **berhalaman, bersaringan lengkap, dan bisa diurutkan** per kolom, termasuk Rekap. (5) Data baru bisa diekspor ke Excel dan PDF. | Pesan pemilik 1 Desember 2026. |
 | K204 | **Daftar atlet memakai avatar lingkaran sederhana menurut kelompok umur dan jenis kelamin**, bukan foto asli atlet. Gambar avatar dipesan ke Codex (G12-01); selama gambar belum ada, lingkaran berwarna dengan inisial. | Pesan pemilik 1 Desember 2026. |
+
+## 2 Desember 2026 — Huruf nomor atlet di BIB
+
+| No | Keputusan | Catatan |
+|---|---|---|
+| K205 | **Nomor atlet yang dicetak di BIB memakai huruf tanpa kait (sans-serif)** (melengkapi K198). Berlaku untuk gambar JPG dan PDF; bila berkas huruf tidak ada, cetak gagal dengan pesan jelas atau memakai huruf tanpa kait cadangan, tidak pernah huruf berkait. | Pesan pemilik 2 Desember 2026: "gunakan font sans serif untuk nomor bib yang dicetak". |
