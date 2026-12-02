@@ -161,10 +161,12 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * Kotak pemeriksaan Cloudflare Turnstile (K122) berupa iframe dari challenges.cloudflare.com.
      * Peta lokasi halaman depan (F10-02) berupa iframe embed Google Maps dari www.google.com.
+     * Video sematan jendela pengumuman (F12-06, K202): hanya alamat embed resmi
+     * YouTube tanpa cookie (www.youtube-nocookie.com) dan Vimeo (player.vimeo.com).
      *
      * @var list<string>|string|null
      */
-    public $frameSrc = ['self', 'https://challenges.cloudflare.com', 'https://www.google.com'];
+    public $frameSrc = ['self', 'https://challenges.cloudflare.com', 'https://www.google.com', 'https://www.youtube-nocookie.com', 'https://player.vimeo.com'];
 
     /**
      * Restricts the origins allowed to deliver video and audio.

@@ -670,3 +670,78 @@
         white-space: normal;
     }
 }
+
+/* ===== F12-06: teks berjalan dan jendela pengumuman (K202) ============ */
+@layer components {
+    /* Satu baris; butir pertama saja sebelum `teks-berjalan.js` siap. */
+    .teks-berjalan-jendela {
+        overflow: hidden;
+    }
+
+    .teks-berjalan-butir {
+        padding-block: 0.625rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .teks-berjalan:not(.siap) .teks-berjalan-butir + .teks-berjalan-butir {
+        display: none;
+    }
+
+    .teks-berjalan.siap .teks-berjalan-butir {
+        overflow: visible;
+        text-overflow: clip;
+    }
+
+    .teks-berjalan-isi {
+        display: inline-block;
+        will-change: transform;
+    }
+
+    .teks-berjalan-isi.berjalan {
+        animation: teks-berjalan var(--lama-geser, 6s) linear 1 both;
+    }
+
+    .teks-berjalan.jeda .teks-berjalan-isi,
+    .teks-berjalan:hover .teks-berjalan-isi,
+    .teks-berjalan:focus-within .teks-berjalan-isi {
+        animation-play-state: paused;
+    }
+
+    /* Kurangi gerak: tidak bergeser; teks panjang boleh dua baris. */
+    .teks-berjalan.gerak-kurang .teks-berjalan-butir {
+        white-space: normal;
+    }
+
+    .teks-berjalan.gerak-kurang .teks-berjalan-isi {
+        display: inline;
+    }
+
+    /* Jendela pengumuman: tinggi paling besar, isi bergulir di dalam. */
+    .jendela-pengumuman-bingkai {
+        max-height: min(90dvh, 48rem);
+    }
+
+    .jendela-pengumuman[open] {
+        animation: jendela-pengumuman-masuk 0.2s ease-out;
+    }
+}
+
+@keyframes teks-berjalan {
+    0%, 12% {
+        transform: translateX(0);
+    }
+
+    88%, 100% {
+        transform: translateX(var(--jarak-geser, 0px));
+    }
+}
+
+@keyframes jendela-pengumuman-masuk {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem) scale(0.98);
+    }
+}
+/* ===== akhir F12-06 ================================================= */

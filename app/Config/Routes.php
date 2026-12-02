@@ -413,5 +413,18 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         $routes->get('videotron', 'VideotronController::index');
         $routes->post('videotron', 'VideotronController::simpan');
         // ---------- Akhir papan videotron ----------
+
+        // ---------- Teks berjalan dan jendela pengumuman (F12-06, K202) ----------
+        $routes->get('teks-berjalan', 'TeksBerjalanController::index');
+        $routes->post('teks-berjalan', 'TeksBerjalanController::buat');
+        $routes->post('teks-berjalan/tampil', 'TeksBerjalanController::tampil');
+        $routes->get('teks-berjalan/(:num)/ubah', 'TeksBerjalanController::ubah/$1');
+        $routes->post('teks-berjalan/(:num)', 'TeksBerjalanController::perbarui/$1');
+        $routes->post('teks-berjalan/(:num)/hapus', 'TeksBerjalanController::hapus/$1');
+        $routes->post('teks-berjalan/(:num)/aktif', 'TeksBerjalanController::aktif/$1');
+        $routes->post('teks-berjalan/(:num)/(naik|turun)', 'TeksBerjalanController::pindah/$1/$2');
+        $routes->get('pengumuman', 'PengumumanController::index');
+        $routes->post('pengumuman', 'PengumumanController::simpan');
+        // ---------- Akhir teks berjalan dan jendela pengumuman ----------
     });
 });
