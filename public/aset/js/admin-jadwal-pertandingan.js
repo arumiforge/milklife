@@ -5,6 +5,8 @@
  * berjalan. Babak yang dicentang (urut dari atas) diberi jam mulai pertama,
  * lalu bertambah sebanyak jeda menit; tanggal dan lokasi ikut diisi bila
  * ditulis. Tidak ada yang tersimpan sampai admin menekan "Simpan jadwal".
+ * Jam dibaca dan ditulis 24 jam bertitik (`07.00`, K217) lewat
+ * `window.IsianJam` dari `isian-jam.js` yang dimuat lebih dulu.
  */
 (function () {
     'use strict';
@@ -45,7 +47,7 @@
     }
 
     alat.querySelector('[data-tombol-isi-berurutan]').addEventListener('click', function () {
-        var jam = (document.getElementById('urut-jam').value || '').split(':');
+        var jam = window.IsianJam.urai(document.getElementById('urut-jam').value);
         var jeda = parseInt(document.getElementById('urut-jeda').value, 10);
         var tanggal = document.getElementById('urut-tanggal').value.trim();
         var lokasi = document.getElementById('urut-lokasi').value.trim();
@@ -56,17 +58,17 @@
             return;
         }
 
-        if (jam.length < 2 || isNaN(parseInt(jam[0], 10))) {
-            pesan.textContent = 'Isi jam mulai pertama, misalnya 07:00.';
+        if (jam === null) {
+            pesan.textContent = 'Isi jam mulai pertama dengan 4 angka, misalnya 07.00.';
             return;
         }
 
-        var menit = parseInt(jam[0], 10) * 60 + parseInt(jam[1], 10);
+        var menit = parseInt(jam.slice(0, 2), 10) * 60 + parseInt(jam.slice(3), 10);
         jeda = isNaN(jeda) || jeda < 0 ? 0 : jeda;
 
         dipilih.forEach(function (b, i) {
             var m = (menit + i * jeda) % (24 * 60);
-            isi(b.querySelector('[data-kotak="jam"]'), dua(Math.floor(m / 60)) + ':' + dua(m % 60));
+            isi(b.querySelector('[data-kotak="jam"]'), window.IsianJam.tulis(dua(Math.floor(m / 60)) + ':' + dua(m % 60)));
             if (tanggal !== '') {
                 isi(b.querySelector('[data-kotak="tanggal"]'), tanggal);
             }

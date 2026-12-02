@@ -83,7 +83,7 @@ $tindakan = static function (array $b, string $status): string {
     <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-12 md:flex md:items-center md:gap-8"<?= ada_gambar('judul/jadwal.webp') ? ' data-judul-berilustrasi' : '' ?>>
         <div class="min-w-0 md:flex-1">
         <?= view('tata_letak/_judul_editorial', ['inggris' => 'Race Day', 'judul' => 'Jadwal pertandingan', 'ikon' => 'calendar-clock', 'id' => 'judul-jadwal-pertandingan'], ['saveData' => false]) ?>
-        <p class="mt-3 max-w-3xl text-lg text-gray-700">Urutan lomba tiap hari. Semua jam dalam WIB dan bisa bergeser mengikuti jalannya lomba.</p>
+        <p class="mt-3 max-w-3xl text-lg text-gray-700">Urutan lomba tiap hari. Jam bisa bergeser mengikuti jalannya lomba.</p>
         </div>
         <?php if (ada_gambar('judul/jadwal.webp')) : ?>
             <div class="hidden shrink-0 md:block" data-judul-ilustrasi><?= gambar_opsional('judul/jadwal.webp', ['class' => 'h-36 w-auto lg:h-44']) ?></div>
@@ -131,14 +131,14 @@ $tindakan = static function (array $b, string $status): string {
             <?php endif ?>
 
             <section class="mt-6" aria-labelledby="judul-sesi-<?= esc($g['kunci'], 'attr') ?>" data-sesi="<?= esc($g['kunci'], 'attr') ?>">
-                <h3 id="judul-sesi-<?= esc($g['kunci'], 'attr') ?>" class="text-lg font-bold text-gray-900"><?= esc(SesiLomba::judul($g)) ?><?= $g['jam'] === null ? '' : ' <span class="text-sm font-semibold text-gray-600">WIB</span>' ?></h3>
+                <h3 id="judul-sesi-<?= esc($g['kunci'], 'attr') ?>" class="text-lg font-bold text-gray-900"><?= esc(SesiLomba::judul($g)) ?></h3>
 
                 <ol class="mt-3 grid gap-3 md:hidden" data-daftar-kartu-jadwal>
                     <?php foreach ($g['babak'] as $b) : ?>
                         <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor']); ?>
                         <li class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>">
                             <div class="flex items-start gap-3">
-                                <div class="w-16 shrink-0 text-lg font-extrabold leading-tight text-oranye-700"><?= $b['jam'] === null ? '–' : esc($b['jam']) ?><span class="block text-xs font-semibold text-gray-600"><?= $b['jam'] === null ? 'Jam menyusul' : 'WIB' ?></span></div>
+                                <div class="w-16 shrink-0 text-lg font-extrabold leading-tight text-oranye-700"><?= $b['jam'] === null ? '–<span class="block text-xs font-semibold text-gray-600">Jam menyusul</span>' : esc(jam_id($b['jam'])) ?></div>
                                 <div class="min-w-0 flex-1">
                                     <?php if ($b['nomor_acara'] !== null) : ?><p class="text-xs font-bold tracking-wide text-primary-700 uppercase" data-nomor-acara><?= esc(JadwalPertandingan::labelAcara($b['nomor_acara'])) ?></p><?php endif ?>
                                     <p class="font-bold break-words text-gray-900"><?= esc($b['nomor']) ?></p>
@@ -176,7 +176,7 @@ $tindakan = static function (array $b, string $status): string {
                                 <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor']); ?>
                                 <tr class="<?= $status === 'berlangsung' ? 'bg-oranye-50' : 'odd:bg-white even:bg-primary-50' ?>" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>">
                                     <?php if ($adaAcara) : ?><td class="px-4 py-3 font-bold whitespace-nowrap text-gray-900"><?= $b['nomor_acara'] ?? '–' ?></td><?php endif ?>
-                                    <td class="px-4 py-3 text-base font-extrabold whitespace-nowrap text-oranye-700"><?= $b['jam'] === null ? '<span class="text-sm font-semibold text-gray-600">Menyusul</span>' : esc($b['jam']) . ' <span class="text-xs font-semibold text-gray-600">WIB</span>' ?></td>
+                                    <td class="px-4 py-3 text-base font-extrabold whitespace-nowrap text-oranye-700"><?= $b['jam'] === null ? '<span class="text-sm font-semibold text-gray-600">Menyusul</span>' : esc(jam_id($b['jam'])) ?></td>
                                     <td class="px-4 py-3">
                                         <span class="flex items-center gap-3">
                                             <?php if ($gambar !== null) : ?><img src="<?= esc($gambar, 'attr') ?>" alt="" class="size-10 shrink-0" width="40" height="40" loading="lazy"><?php endif ?>

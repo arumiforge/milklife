@@ -4,7 +4,7 @@
  * dan jadwal lain yang ditandai tampil oleh admin, berurutan seperti di panel
  * admin.
  *
- * Tiap jadwal menjadi satu kartu: kotak tanggal, judul, waktu (WIB), tempat,
+ * Tiap jadwal menjadi satu kartu: kotak tanggal, judul, waktu, tempat,
  * tautan (tab baru), dan keterangan (baris baru menjadi `<br>`). Teks admin
  * di-escape.
  *
@@ -12,13 +12,14 @@
  *
  * @var list<array{id: int, judul: string, keterangan: string, waktu: string|null, tempat: string, tautan: string}> $jadwal
  *      Jadwal yang ditandai tampil, berurutan; [] bila belum ada.
- *      `waktu` 'Y-m-d H:i:s' (WIB) atau null (belum pasti); `keterangan`, `tempat`,
+ *      `waktu` 'Y-m-d H:i:s' atau null (belum pasti); `keterangan`, `tempat`,
  *      `tautan` '' bila kosong; `tautan` selalu alamat http/https.
  *
  * Kesepakatan (rencana Tahap 3, "Halaman depan"):
  * - Bagian tidak ditampilkan bila `$jadwal === []`.
  * - `<section id="jadwal" aria-labelledby="judul-jadwal">` dengan `<h2 id="judul-jadwal">`.
- * - Waktu dengan `tanggal_id($waktu, true)` + " WIB"; null → "Waktu segera diumumkan".
+ * - Waktu dengan `tanggal_id($waktu, true)` (jam 24 jam `13.30`, tanpa "WIB",
+ *   K217); null → "Waktu segera diumumkan".
  * - Tautan dibuka di tab baru dengan `rel="noopener noreferrer"`.
  * - Tata letak baru Tailwind (F9-03); penanda uji berupa atribut `data-*`.
  */
@@ -57,7 +58,7 @@ if ($jadwal === []) {
                                 <?php if ($butir['waktu'] === null) : ?>
                                     <span>Waktu segera diumumkan</span>
                                 <?php else : ?>
-                                    <span><?= esc(tanggal_id($butir['waktu'], true)) ?> WIB</span>
+                                    <span><?= esc(tanggal_id($butir['waktu'], true)) ?></span>
                                 <?php endif ?>
                             </li>
                             <?php if ($butir['tempat'] !== '') : ?>

@@ -78,7 +78,7 @@ final class SesiLomba
             $jam = self::uraiJam($teks('jam' . $n));
 
             if ($jam === null) {
-                $galat['jam' . $n] = 'Jam mulai sesi ' . $urutan . ' belum benar. Tulis seperti ' . ($n === '1' ? '07.00' : '13.00') . '.';
+                $galat['jam' . $n] = pesan_jam_salah('Jam mulai sesi ' . $urutan, $teks('jam' . $n));
             } else {
                 $data['jam' . $n] = $jam;
             }
@@ -98,7 +98,7 @@ final class SesiLomba
             $jam = self::uraiJam($upp);
 
             if ($jam === null) {
-                $galat['jam_upp'] = 'Jam UPP belum benar. Tulis seperti 12.00, atau kosongkan.';
+                $galat['jam_upp'] = pesan_jam_salah('Jam UPP', $upp) . ' Kosongkan bila belum ada.';
             } else {
                 $data['jamUpp'] = $jam;
             }
@@ -217,22 +217,19 @@ final class SesiLomba
     }
 
     /**
-     * "07.00" dari "07:00" atau "07:00:00".
+     * "07.00" dari "07:00" atau "07:00:00" (`jam_id()`, K217).
      */
     public static function tulisJam(string $jam): string
     {
-        return str_replace(':', '.', substr($jam, 0, 5));
+        return jam_id($jam);
     }
 
     /**
-     * Jam `HH:MM` dari "07.00", "7:00", atau "07:00:00"; `null` bila tidak sah.
+     * Jam `HH:MM` dari "07.00", "7:00", "0700", atau "07:00:00"; `null` bila
+     * tidak sah (`urai_jam()`, K217).
      */
     public static function uraiJam(string $teks): ?string
     {
-        if (preg_match('/^([01]?\d|2[0-3])[:.]([0-5]\d)(?:[:.]00)?$/D', trim($teks), $c) !== 1) {
-            return null;
-        }
-
-        return sprintf('%02d:%s', (int) $c[1], $c[2]);
+        return urai_jam($teks);
     }
 }

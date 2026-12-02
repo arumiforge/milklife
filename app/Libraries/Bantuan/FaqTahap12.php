@@ -29,6 +29,8 @@ final class FaqTahap12
 {
     /**
      * Pertanyaan bawaan => jawaban bawaan sebelum Tahap 12 (Markdown, tanpa jorok).
+     * Teks lama ini hanya pembanding dan sengaja dibiarkan apa adanya
+     * (termasuk tulisan "WIB" sebelum K217).
      *
      * @var array<string, string>
      */
@@ -133,9 +135,10 @@ final class FaqTahap12
 
             if ($kunci === false) {
                 // Pertanyaan bawaan yang jawabannya sudah diubah admin (dan belum jawaban baru).
+                // Jawaban bawaan Tahap 12 yang masih menyebut "WIB" dirapikan `FaqTanpaWib` sesudahnya.
                 $bawaan = array_search($pertanyaan, self::GANTI_PERTANYAAN, true) ?: $pertanyaan;
 
-                if (isset($lama[$bawaan]) && $jawaban !== self::rapikan($baru[self::GANTI_PERTANYAAN[$bawaan] ?? $bawaan] ?? '')) {
+                if (isset($lama[$bawaan]) && FaqTanpaWib::bersihkan($jawaban) !== self::rapikan($baru[self::GANTI_PERTANYAAN[$bawaan] ?? $bawaan] ?? '')) {
                     $disunting[] = $pertanyaan;
                 }
 

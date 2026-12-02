@@ -163,6 +163,172 @@ if (! function_exists('rentang_tanggal_id')) {
     }
 }
 
+if (! function_exists('jam_id')) {
+    /**
+     * Jam 24 jam bergaya Indonesia, selalu dua angka dan titik (K217).
+     * Tanpa AM/PM dan tanpa "WIB".
+     *
+     *     jam_id('07:00:00');              // '07.00' (kolom TIME basis data)
+     *     jam_id('7:05');                  // '07.05'
+     *     jam_id('2026-12-09 13:30:00');   // '13.30'
+     *     jam_id(new DateTime('14:15'));   // '14.15'
+     *     jam_id(null);                    // ''
+     *
+     * Menerima semua bentuk yang diterima `urai_jam()`, jam di belakang
+     * tanggal (`Y-m-d H:i[:s]` atau `Y-m-d\TH:i`), dan `DateTimeInterface`.
+     * Nilai kosong atau tidak sah menghasilkan `''`.
+     */
+    function jam_id(DateTimeInterface|string|null $nilai): string
+    {
+        if ($nilai instanceof DateTimeInterface) {
+            return $nilai->format('H.i');
+        }
+
+        $nilai = trim((string) $nilai);
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}[ T](\d{2}:\d{2})(?::\d{2})?$/D', $nilai, $c) === 1) {
+            $nilai = $c[1];
+        }
+
+        $jam = urai_jam($nilai);
+
+        return $jam === null ? '' : str_replace(':', '.', $jam);
+    }
+}
+
+if (! function_exists('urai_jam')) {
+    /**
+     * Isian jam menjadi `HH:MM` (bentuk simpan, sama dengan kolom TIME tanpa
+     * detik); `null` bila kosong atau tidak sah (K217).
+     *
+     *     urai_jam('07.00');     // '07:00'
+     *     urai_jam('07:00');     // '07:00'
+     *     urai_jam('0700');      // '07:00'
+     *     urai_jam('7.30');      // '07:30'
+     *     urai_jam('07:30:00');  // '07:30' (nilai tersimpan)
+     *     urai_jam('7.5');       // null: menit harus dua angka
+     *     urai_jam('24.00');     // null
+     *     urai_jam('7 PM');      // null: tanpa AM/PM
+     *
+     * Detik hanya diterima bila `00`, karena isian jam sampai menit.
+     */
+    function urai_jam(?string $isian): ?string
+    {
+        $isian = trim((string) $isian);
+
+        if (preg_match('/^([01]?\d|2[0-3])[.:]([0-5]\d)(?:[.:]00)?$/D', $isian, $c) !== 1
+            && preg_match('/^([01]\d|2[0-3])([0-5]\d)$/D', $isian, $c) !== 1) {
+            return null;
+        }
+
+        return sprintf('%02d:%s', (int) $c[1], $c[2]);
+    }
+}
+
+if (! function_exists('pesan_jam_salah')) {
+    /**
+     * Pesan galat seragam untuk isian jam yang tidak terbaca.
+     *
+     *     pesan_jam_salah('Jam mulai', '7.5');
+     *     // 'Jam mulai "7.5" belum benar. Tulis jam dan menit dengan 4 angka, misalnya 07.00 atau 13.30.'
+     *
+     * @param string $label Nama isian di awal kalimat, misalnya "Jam mulai".
+     * @param string $isian Teks yang diketik; kosong = tidak dikutip.
+     */
+    function pesan_jam_salah(string $label, string $isian = ''): string
+    {
+        $isian = trim($isian);
+
+        return $label . ($isian === '' ? '' : ' "' . mb_substr($isian, 0, 20) . '"')
+            . ' belum benar. Tulis jam dan menit dengan 4 angka, misalnya 07.00 atau 13.30.';
+    }
+}
+
+if (! function_exists('urai_tanggal_jam')) {
+    /**
+     * Isian tanggal dan isian jam yang terpisah (K217) menjadi `Y-m-d H:i:00`;
+     * `null` bila salah satunya kosong atau tidak sah. Tanggal berbentuk
+     * `Y-m-d` (nilai isian tanggal `pilih-tanggal.js`), jam seperti `urai_jam()`.
+     *
+     *     urai_tanggal_jam('2026-11-30', '23.59');  // '2026-11-30 23:59:00'
+     *     urai_tanggal_jam('2026-02-30', '08.00');  // null
+     */
+    function urai_tanggal_jam(?string $tanggal, ?string $jam): ?string
+    {
+        $tanggal = trim((string) $tanggal);
+        $jam     = urai_jam($jam);
+
+        if ($jam === null || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $tanggal, $c) !== 1 || ! checkdate((int) $c[2], (int) $c[3], (int) $c[1])) {
+            return null;
+        }
+
+        return $tanggal . ' ' . $jam . ':00';
+    }
+}
+
+if (! function_exists('periksa_tanggal_jam')) {
+    /**
+     * Periksa pasangan isian tanggal dan jam (`komponen('isian_tanggal_jam')`)
+     * dengan pesan per kotak. Keduanya kosong berarti belum diisi: `waktu`
+     * `null` tanpa galat (pemanggil memutuskan wajib atau tidak).
+     *
+     *     periksa_tanggal_jam('2026-11-30', '2359', 'tutup');
+     *     // ['waktu' => '2026-11-30 23:59:00', 'galat' => []]
+     *     periksa_tanggal_jam('2026-11-30', '', 'tutup');
+     *     // ['waktu' => null, 'galat' => ['jam' => 'Jam tutup belum diisi. …']]
+     *
+     * @param string $nama Kata setelah "Tanggal"/"Jam" di pesan, misalnya "buka" atau "agenda".
+     *
+     * @return array{waktu: string|null, galat: array{tanggal?: string, jam?: string}}
+     */
+    function periksa_tanggal_jam(?string $tanggal, ?string $jam, string $nama): array
+    {
+        $tanggal = trim((string) $tanggal);
+        $jam     = trim((string) $jam);
+        $galat   = [];
+
+        if ($tanggal === '' && $jam === '') {
+            return ['waktu' => null, 'galat' => []];
+        }
+
+        if ($tanggal === '') {
+            $galat['tanggal'] = 'Tanggal ' . $nama . ' belum dipilih. Pilih tanggal, bulan, dan tahunnya.';
+        } elseif (urai_tanggal_jam($tanggal, '00:00') === null) {
+            $galat['tanggal'] = 'Tanggal ' . $nama . ' belum benar. Pilih tanggal, bulan, dan tahunnya lagi.';
+        }
+
+        if ($jam === '') {
+            $galat['jam'] = 'Jam ' . $nama . ' belum diisi. Tulis jam dan menit dengan 4 angka, misalnya 07.00 atau 23.59.';
+        } elseif (urai_jam($jam) === null) {
+            $galat['jam'] = pesan_jam_salah('Jam ' . $nama, $jam);
+        }
+
+        return ['waktu' => $galat === [] ? urai_tanggal_jam($tanggal, $jam) : null, 'galat' => $galat];
+    }
+}
+
+if (! function_exists('pisah_tanggal_jam')) {
+    /**
+     * Nilai tersimpan `Y-m-d H:i[:s]` dipisah untuk isian tanggal dan isian
+     * jam: `['tanggal' => 'Y-m-d', 'jam' => 'HH.MM']`. Kosong atau tidak sah
+     * menghasilkan dua teks kosong.
+     *
+     *     pisah_tanggal_jam('2026-11-30 23:59:00');  // ['tanggal' => '2026-11-30', 'jam' => '23.59']
+     *
+     * @return array{tanggal: string, jam: string}
+     */
+    function pisah_tanggal_jam(?string $waktu): array
+    {
+        $waktu = _aplikasi_baca_tanggal($waktu);
+
+        if ($waktu === null) {
+            return ['tanggal' => '', 'jam' => ''];
+        }
+
+        return ['tanggal' => $waktu->format('Y-m-d'), 'jam' => $waktu->format('H.i')];
+    }
+}
+
 if (! function_exists('_aplikasi_baca_tanggal')) {
     /**
      * Baca nilai tanggal untuk `tanggal_id()` dan `rentang_tanggal_id()`.

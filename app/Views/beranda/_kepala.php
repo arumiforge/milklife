@@ -235,7 +235,7 @@ $nilaiFakta = 'mt-1 font-tampilan text-[clamp(1.25rem,6.4vw,1.75rem)] font-extra
                         <span class="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-oranye-500 text-white shadow-lembut sm:size-12" aria-hidden="true"><?= ikon('lock', 'size-5 sm:size-6') ?></span>
                         <div class="min-w-0">
                             <p class="font-tampilan text-2xl font-extrabold uppercase italic leading-none tracking-wide text-white sm:text-3xl"><?= esc(App\Libraries\InfoPeserta::TUTUP_JUDUL) ?></p>
-                            <p class="mt-1.5 text-sm text-primary-100 sm:text-base">Ditutup <?= esc(tanggal_id($batas, true)) ?> WIB. Lihat data dan status pembayaran sekolah Anda di Cek Pendaftaran.</p>
+                            <p class="mt-1.5 text-sm text-primary-100 sm:text-base">Ditutup <?= esc(tanggal_id($batas, true)) ?>. Lihat data dan status pembayaran sekolah Anda di Cek Pendaftaran.</p>
                         </div>
                     </div>
                 <?php endif ?>

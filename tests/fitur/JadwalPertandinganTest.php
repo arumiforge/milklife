@@ -134,7 +134,15 @@ final class JadwalPertandinganTest extends UjiBasisData
         // Isian tanggal baku `YYYY-MM-DD`, ditampilkan pilih-tanggal.js sebagai Tanggal, Bulan, Tahun (K89).
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan'));
         $this->assertSame(self::HARI_NANTI, $xpath->query('//input[@name="babak[' . $babak['penyisihan'] . '][tanggal]"]')->item(0)->getAttribute('value'));
-        $this->assertSame('07:30', $xpath->query('//input[@name="babak[' . $babak['penyisihan'] . '][jam_mulai]"]')->item(0)->getAttribute('value'));
+        // Jam di isian jam 24 jam (K217): teks bertitik, bukan `<input type="time">`.
+        $jam = $xpath->query('//input[@name="babak[' . $babak['penyisihan'] . '][jam_mulai]"]')->item(0);
+        $this->assertSame('07.30', $jam->getAttribute('value'));
+        $this->assertSame('text', $jam->getAttribute('type'));
+        $this->assertSame('jam', $jam->getAttribute('data-kotak'));
+        $this->assertSame(0, $xpath->query('//input[@type="time" or @type="datetime-local"]')->length);
+        $this->assertSame('07.00', $xpath->query('//input[@id="urut-jam"]')->item(0)->getAttribute('value'));
+        $this->assertSame('07.00', $xpath->query('//input[@name="jam1"]')->item(0)->getAttribute('value'));
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "js/isian-jam")]/following-sibling::script[contains(@src, "js/admin-jadwal-pertandingan")]')->length);
         $this->assertSame(2, $xpath->query('//*[@data-unduh-hari]//a')->length);
 
         setting('HalamanDepan.tampil_jadwal', true);
@@ -150,7 +158,8 @@ final class JadwalPertandinganTest extends UjiBasisData
         $baris = $xpath->query('//table[@data-tabel-jadwal]/tbody/tr');
         $this->assertSame(2, $baris->length);
         $this->assertSame([(string) $babak['penyisihan'], (string) $babak['final']], [$baris->item(0)->getAttribute('data-babak'), $baris->item(1)->getAttribute('data-babak')]);
-        $this->assertStringContainsString('07:30', $baris->item(0)->textContent);
+        $this->assertStringContainsString('07.30', $baris->item(0)->textContent);
+        $this->assertStringNotContainsString('WIB', (string) $publik->getBody(), 'K217: jam tanpa WIB.');
         $this->assertStringContainsString('Lari 60 m', $baris->item(0)->textContent);
         $this->assertStringContainsString('Putra', $baris->item(0)->textContent);
         $this->assertStringContainsString('KU 10', $baris->item(0)->textContent);
@@ -184,7 +193,7 @@ final class JadwalPertandinganTest extends UjiBasisData
 
         $hasil = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [
             $babak['penyisihan'] => ['tanggal' => '05/12/2099', 'jam_mulai' => '07:30', 'lokasi' => ''],
-            $babak['final']      => ['tanggal' => '31/02/2099', 'jam_mulai' => '25:00', 'lokasi' => str_repeat('L', JadwalPertandingan::LOKASI_MAKSIMAL + 1)],
+            $babak['final']      => ['tanggal' => '31/02/2099', 'jam_mulai' => '7.5', 'lokasi' => str_repeat('L', JadwalPertandingan::LOKASI_MAKSIMAL + 1)],
             $babak['putri']      => ['tanggal' => '', 'jam_mulai' => '08:00', 'lokasi' => ''],
         ]]);
         $hasil->assertRedirectTo(site_url('admin/jadwal-pertandingan') . '#jadwal-babak-' . $babak['final']);
@@ -195,11 +204,14 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertStringContainsString('Isi tanggalnya juga', $galat[$babak['putri']]['tanggal']);
         $this->assertSame([null, null, null], $this->jadwalDb($babak['penyisihan']));
 
-        $halaman = $this->bukaSebagaiAdmin('admin/jadwal-pertandingan', ['galat_jadwal' => $galat, 'isian_jadwal' => [$babak['final'] => ['tanggal' => '31/02/2099']]]);
+        $halaman = $this->bukaSebagaiAdmin('admin/jadwal-pertandingan', ['galat_jadwal' => $galat, 'isian_jadwal' => [$babak['final'] => ['tanggal' => '31/02/2099', 'jam_mulai' => '7.5']]]);
         $xpath   = $this->xpathDari($halaman);
         $this->assertSame('31/02/2099', $xpath->query('//input[@name="babak[' . $babak['final'] . '][tanggal]"]')->item(0)->getAttribute('value'));
-        $this->assertSame('true', $xpath->query('//input[@name="babak[' . $babak['final'] . '][jam_mulai]"]')->item(0)->getAttribute('aria-invalid'));
-        $halaman->assertSee('Tulis seperti 07:30.');
+        $jam = $xpath->query('//input[@name="babak[' . $babak['final'] . '][jam_mulai]"]')->item(0);
+        $this->assertSame('true', $jam->getAttribute('aria-invalid'));
+        $this->assertSame('7.5', $jam->getAttribute('value'), 'Isian yang tidak terbaca tampil apa adanya.');
+        $this->assertSame('babak-' . $babak['final'] . '-jam-galat', $jam->getAttribute('aria-describedby'));
+        $this->assertStringContainsString('Jam mulai "7.5" belum benar. Tulis jam dan menit dengan 4 angka, misalnya 07.00 atau 13.30.', (string) $halaman->getBody());
     }
 
     public function testJadwalDariHalamanBabak(): void
@@ -218,7 +230,8 @@ final class JadwalPertandinganTest extends UjiBasisData
 
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/babak/' . $id));
         $this->assertSame(self::HARI_NANTI, $xpath->query('//input[@name="tanggal"]')->item(0)->getAttribute('value'));
-        $this->assertSame('09:15', $xpath->query('//input[@name="jam_mulai"]')->item(0)->getAttribute('value'));
+        $this->assertSame('09.15', $xpath->query('//input[@name="jam_mulai"]')->item(0)->getAttribute('value'));
+        $this->assertSame('text', $xpath->query('//input[@name="jam_mulai"]')->item(0)->getAttribute('type'));
 
         $salah = $this->kirimSebagaiAdmin('admin/hasil/babak/' . $id . '/jadwal', ['tanggal' => self::HARI_NANTI, 'jam_mulai' => 'pagi', 'lokasi' => '']);
         $salah->assertRedirectTo(site_url('admin/hasil/babak/' . $id) . '#jadwal-babak');
@@ -391,8 +404,12 @@ final class JadwalPertandinganTest extends UjiBasisData
             $this->assertSame('2026-12-05', JadwalPertandingan::periksa(['tanggal' => $teks])['data']['tanggal'], $teks);
         }
 
-        foreach (['7.30' => '07:30:00', '07:30' => '07:30:00', '23:59' => '23:59:00', '07:30:00' => '07:30:00'] as $teks => $jam) {
+        foreach (['7.30' => '07:30:00', '07:30' => '07:30:00', '07.30' => '07:30:00', '0730' => '07:30:00', '23:59' => '23:59:00', '07:30:00' => '07:30:00'] as $teks => $jam) {
             $this->assertSame($jam, JadwalPertandingan::periksa(['tanggal' => '05/12/2026', 'jam_mulai' => $teks])['data']['jam_mulai'], $teks);
+        }
+
+        foreach (['7.5', '24.00', '7 PM', '07.30 WIB'] as $teks) {
+            $this->assertArrayHasKey('jam_mulai', JadwalPertandingan::periksa(['tanggal' => '05/12/2026', 'jam_mulai' => $teks])['galat'], $teks);
         }
 
         $this->assertSame(['tanggal' => null, 'jam_mulai' => null, 'lokasi' => null], JadwalPertandingan::periksa([])['data']);
@@ -450,7 +467,9 @@ final class JadwalPertandinganTest extends UjiBasisData
 
         $html = (new App\Libraries\Hasil\UnduhanJadwal(self::HARI_NANTI, (new JadwalPertandingan())->perHari()[self::HARI_NANTI]))->html(false);
         $this->assertStringContainsString('Sabtu, 5 Desember 2099', $html);
-        $this->assertStringContainsString('07:30 WIB', $html);
+        $this->assertStringContainsString('07.30', $html);
+        $this->assertStringNotContainsString('07:30', $html);
+        $this->assertStringNotContainsString('WIB', $html);
         $this->assertStringContainsString('Lintasan utama', $html);
 
         $this->expectException(PageNotFoundException::class);

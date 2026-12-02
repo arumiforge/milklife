@@ -39,8 +39,9 @@ class JadwalModel extends Model
     ];
 
     /**
-     * Bentuk waktu yang diterima dari formulir. Kotak `datetime-local`
-     * mengirim `Y-m-d\TH:i` (kadang dengan detik).
+     * Bentuk waktu yang diterima. Formulir mengirim tanggal dan jam terpisah
+     * (K217) yang digabung `urai_tanggal_jam()` menjadi `Y-m-d H:i:00`;
+     * bentuk `Y-m-d\TH:i` lama tetap diterima.
      */
     private const FORMAT_WAKTU = ['!Y-m-d\TH:i', '!Y-m-d\TH:i:s', '!Y-m-d H:i', '!Y-m-d H:i:s'];
 
@@ -123,21 +124,5 @@ class JadwalModel extends Model
         }
 
         return null;
-    }
-
-    /**
-     * Nilai `waktu` tersimpan dalam bentuk kotak `datetime-local` (`Y-m-d\TH:i`).
-     */
-    public static function waktuFormulir(?string $waktu): string
-    {
-        $waktu = trim((string) $waktu);
-
-        if ($waktu === '') {
-            return '';
-        }
-
-        $hasil = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $waktu);
-
-        return $hasil === false ? '' : $hasil->format('Y-m-d\TH:i');
     }
 }

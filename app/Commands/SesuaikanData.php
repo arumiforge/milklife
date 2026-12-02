@@ -4,6 +4,7 @@ namespace App\Commands;
 
 use App\Libraries\Bantuan\FaqBawaan;
 use App\Libraries\Bantuan\FaqTahap12;
+use App\Libraries\Bantuan\FaqTanpaWib;
 use App\Libraries\NomorWa;
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
@@ -42,6 +43,8 @@ use Throwable;
  *   pendaftaran ditutup (bukti cetak, tahap berikutnya, tanpa refund K200);
  *   jawaban yang sudah diubah admin dilewati dan disebut; dua tanya-jawab
  *   baru ditambahkan sekali (penanda `Bantuan.faqTahap12`);
+ * - tulisan "WIB" dibuang dari kalimat bawaan tanya-jawab yang masih persis
+ *   bawaan (`Bantuan\FaqTanpaWib`, F13-03, K217: jam `07.00` tanpa "WIB");
  * - keterangan bawaan lama jadwal "Pengambilan nomor atlet (BIB)" di Agenda
  *   ("PDF atau cetak") diganti keterangan bukti cetak (F12-04, K199 butir 4)
  *   bila belum diubah admin.
@@ -54,7 +57,7 @@ class SesuaikanData extends BaseCommand
 {
     protected $group       = 'Aplikasi';
     protected $name        = 'data:sesuaikan';
-    protected $description = 'Menyamakan data bawaan lama (nama KU 8, nomor WA contoh, media sosial lama, tanya-jawab juara umum dan ganti atlet, tanya-jawab baru Tahap 11 dan 12) dengan data bawaan terbaru. Isian admin tidak ditimpa; aman dijalankan lagi.';
+    protected $description = 'Menyamakan data bawaan lama (nama KU 8, nomor WA contoh, media sosial lama, tanya-jawab juara umum dan ganti atlet, tanya-jawab baru Tahap 11 dan 12, tanya-jawab tanpa WIB) dengan data bawaan terbaru. Isian admin tidak ditimpa; aman dijalankan lagi.';
     protected $usage       = 'data:sesuaikan';
 
     /**
@@ -176,6 +179,7 @@ class SesuaikanData extends BaseCommand
             self::faqGantiAtlet($db, $waktu, $hasil, false);
             self::faqTahap11($db, $waktu, $hasil, false);
             FaqTahap12::terapkan($db, $waktu, $hasil, false);
+            FaqTanpaWib::terapkan($db, $waktu, $hasil, false);
             self::jadwalBuktiCetak($db, $waktu, $hasil, false);
 
             return $hasil;
@@ -191,6 +195,7 @@ class SesuaikanData extends BaseCommand
             self::faqGantiAtlet($db, $waktu, $hasil);
             self::faqTahap11($db, $waktu, $hasil);
             FaqTahap12::terapkan($db, $waktu, $hasil);
+            FaqTanpaWib::terapkan($db, $waktu, $hasil);
             self::jadwalBuktiCetak($db, $waktu, $hasil);
 
             $db->transCommit();

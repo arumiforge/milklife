@@ -1,13 +1,13 @@
 <?php
 /**
  * Formulir pengaturan Pendaftaran (`PendaftaranController`): jadwal buka dan
- * tutup, buka manual, tampilan usia, dan batas-batas pendaftaran. Waktu
- * dalam WIB. Tata letak `admin_tw`; isian waktu memakai `datetime-local`
- * (nilai `Y-m-d\TH:i`) yang ditampilkan `pilih-tanggal.js` sebagai pilihan
- * Tanggal, Bulan, Tahun, Jam, dan Menit (K89).
+ * tutup, buka manual, tampilan usia, dan batas-batas pendaftaran. Tata
+ * letak `admin_tw`; tiap waktu memakai `komponen('isian_tanggal_jam')`:
+ * tanggal (pilihan Tanggal, Bulan, Tahun dari `pilih-tanggal.js`, K89) dan
+ * jam 24 jam `07.00` (`isian-jam.js`, K217).
  *
  * @var CodeIgniter\View\View  $this
- * @var array<string, string>  $isian             nilai kotak (tersimpan atau yang tadi diketik); waktu dalam bentuk `Y-m-d\TH:i`
+ * @var array<string, string>  $isian             nilai kotak (tersimpan atau yang tadi diketik); waktu sebagai `<kotak>_tanggal` (`Y-m-d`) dan `<kotak>_jam`
  * @var array<string, string>  $galat             kotak => pesan; kosong bila tidak ada isian salah
  * @var array<string, string>  $pilihanUsia       nilai => label pilihan tampilan usia
  * @var array<string, string>  $pilihanRegu       mode nama regu (`Regu::MODE`)
@@ -44,6 +44,18 @@ $kotak = static function (string $nama, string $label, string $jenis, string $ke
         . ($keterangan !== '' ? '<p id="' . $nama . '-keterangan" class="mt-1.5 text-sm text-gray-600">' . esc($keterangan) . '</p>' : '');
 };
 
+/**
+ * Pasangan isian tanggal dan jam (K217) untuk satu waktu.
+ */
+$waktu = static fn (string $nama, string $label, string $keterangan): string => komponen('isian_tanggal_jam', [
+    'label'   => $label,
+    'nama'    => $nama,
+    'tanggal' => $isian[$nama . '_tanggal'] ?? '',
+    'jam'     => $isian[$nama . '_jam'] ?? '',
+    'galat'   => ['tanggal' => $galat[$nama . '_tanggal'] ?? null, 'jam' => $galat[$nama . '_jam'] ?? null],
+    'bantuan' => $keterangan,
+]);
+
 $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
 $radio = 'size-4 border-gray-300 text-primary-700 focus:ring-primary-300';
 $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
@@ -59,7 +71,7 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
     <?= $this->include('admin/pengaturan/_navigasi') ?>
 
     <p class="text-gray-700">
-        Atur kapan sekolah bisa mendaftar dan batas-batas isian pendaftaran. Semua waktu dalam WIB.
+        Atur kapan sekolah bisa mendaftar dan batas-batas isian pendaftaran. Jam ditulis 24 jam, misalnya 23.59.
     </p>
 
     <div class="space-y-4">
@@ -75,10 +87,10 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
                 </p>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <?= $kotak('mulai', 'Waktu buka (WIB)', 'datetime-local', 'Contoh: 1 Oktober 2026 pukul 00.00.') ?>
+                        <?= $waktu('mulai', 'Waktu buka', 'Contoh: 1 Oktober 2026, jam 00.00.') ?>
                     </div>
                     <div>
-                        <?= $kotak('akhir', 'Waktu tutup (WIB)', 'datetime-local', 'Contoh: 30 November 2026 pukul 23.59.') ?>
+                        <?= $waktu('akhir', 'Waktu tutup', 'Contoh: 30 November 2026, jam 23.59.') ?>
                     </div>
                 </div>
             </section>
@@ -100,7 +112,7 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
                 </div>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <?= $kotak('buka_manual_sampai', 'Dibuka sampai (WIB)', 'datetime-local', 'Wajib diisi bila buka manual dicentang.') ?>
+                        <?= $waktu('buka_manual_sampai', 'Dibuka sampai', 'Wajib diisi bila buka manual dicentang.') ?>
                     </div>
                 </div>
             </section>
@@ -222,4 +234,5 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
 
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/pilih-tanggal.js') ?>"></script>
+<script src="<?= aset('js/isian-jam.js') ?>"></script>
 <?= $this->endSection() ?>

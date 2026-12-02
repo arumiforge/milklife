@@ -13,7 +13,8 @@ use CodeIgniter\HTTP\ResponseInterface;
  * kelas tetap `jadwal`): `/admin/pengaturan/jadwal` (pola halaman daftar data,
  * rencana Tahap 2 "Rute").
  *
- * Agenda berisi judul, keterangan, waktu (boleh kosong), tempat, tautan
+ * Agenda berisi judul, keterangan, waktu (boleh kosong; diisi sebagai tanggal
+ * `waktu_tanggal` dan jam 24 jam `waktu_jam`, K217), tempat, tautan
  * (alamat web `http`/`https`), urutan, dan tampil. Halaman depan (Tahap 3)
  * hanya menampilkan jadwal yang `tampil`.
  */
@@ -38,13 +39,14 @@ class JadwalController extends BaseController
     public function tambah(): string
     {
         return $this->tampilkanFormulir(null, [
-            'judul'      => '',
-            'keterangan' => '',
-            'waktu'      => '',
-            'tempat'     => '',
-            'tautan'     => '',
-            'urutan'     => (string) $this->jadwal->urutanBerikutnya(),
-            'tampil'     => '1',
+            'judul'         => '',
+            'keterangan'    => '',
+            'waktu_tanggal' => '',
+            'waktu_jam'     => '',
+            'tempat'        => '',
+            'tautan'        => '',
+            'urutan'        => (string) $this->jadwal->urutanBerikutnya(),
+            'tampil'        => '1',
         ]);
     }
 
@@ -70,14 +72,17 @@ class JadwalController extends BaseController
             return $this->tidakDitemukan();
         }
 
+        $waktu = pisah_tanggal_jam($jadwal['waktu'] === null ? null : (string) $jadwal['waktu']);
+
         return $this->tampilkanFormulir($jadwal, [
-            'judul'      => (string) $jadwal['judul'],
-            'keterangan' => (string) $jadwal['keterangan'],
-            'waktu'      => JadwalModel::waktuFormulir($jadwal['waktu']),
-            'tempat'     => (string) $jadwal['tempat'],
-            'tautan'     => (string) $jadwal['tautan'],
-            'urutan'     => (string) $jadwal['urutan'],
-            'tampil'     => (int) $jadwal['tampil'] === 1 ? '1' : '0',
+            'judul'         => (string) $jadwal['judul'],
+            'keterangan'    => (string) $jadwal['keterangan'],
+            'waktu_tanggal' => $waktu['tanggal'],
+            'waktu_jam'     => $waktu['jam'],
+            'tempat'        => (string) $jadwal['tempat'],
+            'tautan'        => (string) $jadwal['tautan'],
+            'urutan'        => (string) $jadwal['urutan'],
+            'tampil'        => (int) $jadwal['tampil'] === 1 ? '1' : '0',
         ]);
     }
 
@@ -124,7 +129,7 @@ class JadwalController extends BaseController
     {
         $isian = [];
 
-        foreach (['judul', 'keterangan', 'waktu', 'tempat', 'tautan', 'urutan'] as $kotak) {
+        foreach (['judul', 'keterangan', 'waktu_tanggal', 'waktu_jam', 'tempat', 'tautan', 'urutan'] as $kotak) {
             $nilai         = $this->request->getPost($kotak);
             $isian[$kotak] = is_string($nilai) ? trim($nilai) : '';
         }
@@ -157,10 +162,15 @@ class JadwalController extends BaseController
             $galat['keterangan'] = 'Keterangan terlalu panjang. Persingkat menjadi paling banyak ' . JadwalModel::PANJANG['keterangan'] . ' huruf.';
         }
 
-        $waktu = JadwalModel::bacaWaktu($isian['waktu']);
+        $periksa = periksa_tanggal_jam($isian['waktu_tanggal'], $isian['waktu_jam'], 'agenda');
+        $waktu   = $periksa['waktu'] === null ? '' : JadwalModel::bacaWaktu($periksa['waktu']);
+
+        foreach ($periksa['galat'] as $bagian => $pesan) {
+            $galat['waktu_' . $bagian] = $pesan;
+        }
 
         if ($waktu === null) {
-            $galat['waktu'] = 'Waktu belum benar. Pilih tanggal dan jam di kotak waktu, atau kosongkan bila waktunya belum pasti.';
+            $galat['waktu_tanggal'] = 'Tahun agenda belum benar. Pilih tanggal antara tahun 2000 dan 2100.';
         }
 
         if (mb_strlen($isian['tempat']) > JadwalModel::PANJANG['tempat']) {

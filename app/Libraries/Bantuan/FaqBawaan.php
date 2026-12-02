@@ -42,7 +42,7 @@ final class FaqBawaan
         ['sebelum', 'Kapan pendaftaran dibuka dan ditutup?', <<<'MD'
             {keadaan_pendaftaran}
 
-            Pendaftaran dibuka **{buka_pendaftaran}** dan ditutup otomatis **{tutup_pendaftaran}** WIB. Setelah ditutup, formulir pendaftaran tidak bisa dipakai lagi dan atlet tidak bisa ditambah. Atlet yang berhalangan masih bisa digantikan lewat panitia.
+            Pendaftaran dibuka **{buka_pendaftaran}** dan ditutup otomatis **{tutup_pendaftaran}**. Setelah ditutup, formulir pendaftaran tidak bisa dipakai lagi dan atlet tidak bisa ditambah. Atlet yang berhalangan masih bisa digantikan lewat panitia.
             MD],
         ['sebelum', 'Kapan dan di mana lombanya?', <<<'MD'
             {nama_acara} berlangsung **{tanggal_lomba}** di **{tempat}**.
@@ -239,7 +239,7 @@ final class FaqBawaan
 
         // ---------- Hari lomba ----------
         ['hari_lomba', 'Pendaftaran sudah ditutup. Apa tahap berikutnya?', <<<'MD'
-            Pendaftaran ditutup **{tutup_pendaftaran}** WIB. Tahap berikutnya untuk sekolah yang sudah terdaftar:
+            Pendaftaran ditutup **{tutup_pendaftaran}**. Tahap berikutnya untuk sekolah yang sudah terdaftar:
 
             {tahap_berikutnya}
 
@@ -262,7 +262,7 @@ final class FaqBawaan
             Setiap atlet wajib memasang nomor atletnya di **dada** saat berlomba.
             MD],
         ['hari_lomba', 'Jam berapa lomba dimulai?', <<<'MD'
-            Lomba berlangsung pagi pukul 06.30–10.00 dan sore pukul 14.30–17.00 WIB, **{tanggal_lomba}**. Jadwal per nomor lomba diumumkan saat pertemuan teknik.
+            Lomba berlangsung pagi pukul 06.30–10.00 dan sore pukul 14.30–17.00, **{tanggal_lomba}**. Jadwal per nomor lomba diumumkan saat pertemuan teknik.
 
             Urutan lomba tiap hari ada di halaman **Jadwal** setelah panitia mengumumkannya.
             MD],

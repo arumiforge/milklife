@@ -4,6 +4,7 @@ use App\Commands\DataAwal;
 use App\Commands\SesuaikanData;
 use App\Libraries\Bantuan\FaqBawaan;
 use App\Libraries\Bantuan\FaqTahap12;
+use App\Libraries\Bantuan\FaqTanpaWib;
 use App\Libraries\Panel\PaketPendaftaran;
 use App\Libraries\Pendaftaran\IdPendaftaran;
 use CodeIgniter\Test\StreamFilterTrait;
@@ -228,8 +229,9 @@ final class SesuaikanDataTest extends UjiBasisData
         setting('Bantuan.faqTahap11', true);
 
         // Pemeriksaan pembaruan melihatnya tanpa mengubah apa pun.
+        // Tiga langkah Tahap 12, ditambah kalimat bawaan lama yang masih menyebut WIB (K217).
         $periksa = SesuaikanData::sesuaikan($this->db, false)['diubah'];
-        $this->assertCount(3, $periksa);
+        $this->assertCount(4, $periksa);
         $this->seeInDatabase('faq', ['pertanyaan' => 'Apa yang dibawa saat mengambil nomor atlet (BIB)?']);
 
         $this->assertSame(EXIT_SUCCESS, $this->jalankan());
@@ -245,6 +247,8 @@ final class SesuaikanDataTest extends UjiBasisData
         }
 
         $this->assertStringEndsWith('Tambahan admin karangan.', $sekarang[$disunting]);
+        // Kalimat bawaan di jawaban yang disunting admin ikut tanpa "WIB"; tambahan admin tetap.
+        $this->assertStringNotContainsString('WIB', $sekarang[$disunting]);
         $this->assertCount(count(FaqBawaan::DAFTAR), $sekarang);
         $this->assertArrayNotHasKey('Apa yang dibawa saat mengambil nomor atlet (BIB)?', $sekarang);
         $this->assertTrue((bool) setting('Bantuan.faqTahap12'));
@@ -269,6 +273,57 @@ final class SesuaikanDataTest extends UjiBasisData
         $this->dontSeeInDatabase('faq', ['pertanyaan' => FaqTahap12::BARU[0]]);
         $this->assertStringContainsString('Tanya-jawab Tahap 12: tidak ada jawaban bawaan lama yang perlu diperbarui.', $keluaran);
         $this->assertStringContainsString('Tanya-jawab baru Tahap 12: sudah pernah ditambahkan.', $keluaran);
+    }
+
+    public function testTulisanWibDibuangDariJawabanBawaanTahap12(): void
+    {
+        // Server Tahap 12: jawaban bawaan masih menyebut "WIB"; satu jawaban
+        // ditambah admin, satu jawaban ditulis ulang admin.
+        $waktu  = date('Y-m-d H:i:s');
+        $denganWib = array_flip(FaqTanpaWib::GANTI);
+        $baris  = [];
+        $sumber = [];
+
+        foreach (FaqBawaan::baris($waktu) as $b) {
+            $b['jawaban'] = strtr($b['jawaban'], $denganWib);
+
+            if ($b['pertanyaan'] === 'Jam berapa lomba dimulai?') {
+                $b['jawaban'] .= "\n\nTambahan admin karangan.";
+            }
+
+            if ($b['pertanyaan'] === 'Pendaftaran sudah ditutup. Apa tahap berikutnya?') {
+                $b['jawaban'] = 'Ditulis ulang admin karangan, ditutup pukul 23.59 WIB.';
+            }
+
+            $sumber[$b['pertanyaan']] = $b['jawaban'];
+            $baris[]                  = $b;
+        }
+
+        $this->assertGreaterThan(0, count(array_filter($sumber, static fn (string $j): bool => str_contains($j, ' WIB'))));
+        $this->db->table('faq')->insertBatch($baris);
+        setting('Bantuan.faqTahap11', true);
+        setting('Bantuan.faqTahap12', true);
+
+        $this->assertSame(EXIT_SUCCESS, $this->jalankan());
+        $keluaran = $this->getStreamFilterBuffer();
+        $sekarang = array_column($this->db->table('faq')->get()->getResultArray(), 'jawaban', 'pertanyaan');
+
+        foreach (FaqBawaan::baris($waktu) as $b) {
+            $harapan = match ($b['pertanyaan']) {
+                'Jam berapa lomba dimulai?'                         => $b['jawaban'] . "\n\nTambahan admin karangan.",
+                'Pendaftaran sudah ditutup. Apa tahap berikutnya?' => 'Ditulis ulang admin karangan, ditutup pukul 23.59 WIB.',
+                default                                             => $b['jawaban'],
+            };
+            $this->assertSame($harapan, $sekarang[$b['pertanyaan']], $b['pertanyaan']);
+        }
+
+        $this->assertStringContainsString('Tanya-jawab tanpa "WIB": tulisan WIB dibuang dari kalimat bawaan', $keluaran);
+        // Jawaban Tahap 12 yang hanya berbeda "WIB" tidak dianggap disunting admin;
+        // yang disebut hanya jawaban yang memang ditambah admin.
+        $this->assertStringContainsString('sesuaikan sendiri di Pengaturan > Bantuan bila perlu: Jam berapa lomba dimulai?' . "\n", $keluaran);
+
+        // Dijalankan lagi: tidak ada yang berubah.
+        $this->assertSame([], SesuaikanData::sesuaikan($this->db, false)['diubah']);
     }
 
     public function testFaqAwalMenandaiTanyaJawabTahap12(): void

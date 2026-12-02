@@ -493,7 +493,8 @@ final class SeriLintasanTest extends UjiBasisData
         $seri = new SeriLintasan();
         $html = (new App\Libraries\Hasil\UnduhanSeri('Contoh', $seri->untukUnduhan($seri->babakHari(self::HARI))))->html(false);
         $this->assertStringContainsString('Seri 2', $html);
-        $this->assertStringContainsString('07:30 WIB', $html);
+        $this->assertStringContainsString('07.30', $html);
+        $this->assertStringNotContainsString('WIB', $html);
         $this->assertStringContainsString('Belum dikunci', $html);
         $this->assertSame([self::HARI], $seri->hariDibagi());
 

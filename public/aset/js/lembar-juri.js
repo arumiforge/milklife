@@ -47,7 +47,8 @@
 
     function jam() {
         var kini = new Date();
-        return String(kini.getHours()).padStart(2, '0') + ':' + String(kini.getMinutes()).padStart(2, '0');
+        // Jam 24 jam bertitik, misalnya 07.05 (K217).
+        return String(kini.getHours()).padStart(2, '0') + '.' + String(kini.getMinutes()).padStart(2, '0');
     }
 
     function Baris(form) {

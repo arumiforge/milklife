@@ -291,7 +291,8 @@ final class JadwalPertandingan
 
     /**
      * Periksa isian jadwal satu babak (murni). Tanggal boleh `05/12/2026`,
-     * `5-12-2026`, atau `2026-12-05`; jam `07:30` atau `7.30`. Semua kosong =
+     * `5-12-2026`, atau `2026-12-05`; jam 24 jam `07.30`, `07:30`, atau `0730`
+     * (`urai_jam()`, K217). Semua kosong =
      * belum dijadwalkan. `nomor_acara` (F11-07) hanya diperiksa bila kuncinya
      * ada di isian; kosong = tanpa nomor acara.
      *
@@ -317,10 +318,12 @@ final class JadwalPertandingan
         }
 
         if ($jam !== '') {
-            if (preg_match('/^([01]?\d|2[0-3])[:.]([0-5]\d)(?:[:.]00)?$/D', $jam, $c) === 1) {
-                $data['jam_mulai'] = sprintf('%02d:%s:00', (int) $c[1], $c[2]);
+            $urai = urai_jam($jam);
+
+            if ($urai !== null) {
+                $data['jam_mulai'] = $urai . ':00';
             } else {
-                $galat['jam_mulai'] = 'Jam "' . $jam . '" belum benar. Tulis seperti 07:30.';
+                $galat['jam_mulai'] = pesan_jam_salah('Jam mulai', $jam);
             }
 
             if ($tanggal === '') {

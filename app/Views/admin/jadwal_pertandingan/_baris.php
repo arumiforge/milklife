@@ -48,12 +48,16 @@ $jamSeri = count($jamSeri) > 1 ? $jamSeri : [];
                 value="<?= esc($nilai('tanggal', (string) $b['tanggal']), 'attr') ?>"<?= $rentangTanggal ?> data-kotak="tanggal"<?= isset($g['tanggal']) ? ' aria-invalid="true" aria-describedby="' . $awal . '-tanggal-galat"' : '' ?>>
             <?php if (isset($g['tanggal'])) : ?><p id="<?= $awal ?>-tanggal-galat" class="mt-1 text-sm text-red-700"><?= esc($g['tanggal']) ?></p><?php endif ?>
         </div>
-        <div>
-            <label for="<?= $awal ?>-jam" class="mb-1 block text-sm font-semibold text-gray-900">Jam mulai</label>
-            <input type="time" id="<?= $awal ?>-jam" name="babak[<?= $b['id'] ?>][jam_mulai]" class="<?= $kelasIsian(isset($g['jam_mulai'])) ?>"
-                value="<?= esc($nilai('jam_mulai', (string) $b['jam']), 'attr') ?>" data-kotak="jam"<?= isset($g['jam_mulai']) ? ' aria-invalid="true" aria-describedby="' . $awal . '-jam-galat"' : '' ?>>
-            <?php if (isset($g['jam_mulai'])) : ?><p id="<?= $awal ?>-jam-galat" class="mt-1 text-sm text-red-700"><?= esc($g['jam_mulai']) ?></p><?php endif ?>
-        </div>
+        <?= komponen('isian_jam', [
+            'label'      => 'Jam mulai',
+            'nama'       => 'babak[' . $b['id'] . '][jam_mulai]',
+            'id'         => $awal . '-jam',
+            'nilai'      => $nilai('jam_mulai', (string) $b['jam']),
+            'bantuan'    => false,
+            'galat'      => $g['jam_mulai'] ?? null,
+            'kelasLabel' => 'mb-1 block text-sm font-semibold text-gray-900',
+            'atribut'    => ['data-kotak' => 'jam'],
+        ]) ?>
         <div>
             <label for="<?= $awal ?>-acara" class="mb-1 block text-sm font-semibold text-gray-900">Nomor acara</label>
             <input type="text" id="<?= $awal ?>-acara" name="babak[<?= $b['id'] ?>][nomor_acara]" class="<?= $kelasIsian(isset($g['nomor_acara'])) ?>"

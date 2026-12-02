@@ -609,7 +609,7 @@ final class JadwalExcel
             'Isi lembar Jadwal: satu baris untuk satu seri (heat). Babak dengan 3 seri ditulis 3 baris.',
             'Tanggal: tanggal lomba, misalnya 09/12/2026. Boleh dikosongkan bila sama dengan baris di atasnya.',
             'Nomor seri: 1, 2, 3, dan seterusnya di dalam babak itu. Kosong dianggap seri 1.',
-            'Waktu mulai: jam mulai seri, misalnya 07.00 atau 13.30 (WIB).',
+            'Waktu mulai: jam mulai seri dalam 24 jam, misalnya 07.00 atau 13.30.',
             'Nomor lomba: nama nomor seperti di web, misalnya Lari 60 m atau Frog Jump.',
             'Putra/Putri: Putra, Putri, atau Mixed.',
             'KU: kelompok umur, misalnya KU 8 atau KU 12.',

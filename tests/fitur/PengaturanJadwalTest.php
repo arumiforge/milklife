@@ -21,13 +21,14 @@ final class PengaturanJadwalTest extends UjiBasisData
      * @var array<string, string>
      */
     private const ISIAN = [
-        'judul'      => 'Pertemuan Teknik (Technical Meeting)',
-        'keterangan' => 'Wajib dihadiri satu ofisial tiap sekolah.',
-        'waktu'      => '2026-12-05T09:00',
-        'tempat'     => 'Aula Sekolah Karangan',
-        'tautan'     => '',
-        'urutan'     => '2',
-        'tampil'     => '1',
+        'judul'         => 'Pertemuan Teknik (Technical Meeting)',
+        'keterangan'    => 'Wajib dihadiri satu ofisial tiap sekolah.',
+        'waktu_tanggal' => '2026-12-05',
+        'waktu_jam'     => '09.00',
+        'tempat'        => 'Aula Sekolah Karangan',
+        'tautan'        => '',
+        'urutan'        => '2',
+        'tampil'        => '1',
     ];
 
     private function buatJadwal(array $data = []): int
@@ -104,7 +105,8 @@ final class PengaturanJadwalTest extends UjiBasisData
         $this->assertSame((string) $kedua, $baris->item(1)->getAttribute('data-id'));
 
         // Waktu dalam bahasa Indonesia, waktu kosong, isi di-escape, tautan, tanda tampil.
-        $this->assertStringContainsString('5 Desember 2026 pukul 09.00 WIB', $baris->item(1)->textContent);
+        $this->assertStringContainsString('5 Desember 2026 pukul 09.00', $baris->item(1)->textContent);
+        $this->assertStringNotContainsString('WIB', $baris->item(1)->textContent, 'K217: jam tanpa WIB.');
         $this->assertStringContainsString('Aula <Karangan>', $baris->item(1)->textContent);
         $this->assertStringContainsString('Waktu belum pasti', $baris->item(0)->textContent);
         $this->assertStringContainsString('Disembunyikan', $baris->item(0)->textContent);
@@ -138,7 +140,13 @@ final class PengaturanJadwalTest extends UjiBasisData
         $form   = $xpath->query('//main//form[@method="post"]')->item(0);
         $this->assertSame(site_url(self::ALAMAT), $form->getAttribute('action'));
         $this->assertSame('', $xpath->query('//input[@name="judul"]')->item(0)->getAttribute('value'));
-        $this->assertSame('datetime-local', $xpath->query('//input[@name="waktu"]')->item(0)->getAttribute('type'));
+        // K217: tanggal dan jam 24 jam terpisah, tanpa kotak tanggal-waktu peramban.
+        $this->assertSame('date', $xpath->query('//input[@name="waktu_tanggal"]')->item(0)->getAttribute('type'));
+        $jam = $xpath->query('//input[@name="waktu_jam"]')->item(0);
+        $this->assertSame('text', $jam->getAttribute('type'));
+        $this->assertTrue($jam->hasAttribute('data-isian-jam'));
+        $this->assertSame(0, $xpath->query('//input[@type="datetime-local" or @type="time"]')->length);
+        $hasil->assertSee(aset('js/isian-jam.js'));
         $this->assertSame('4', $xpath->query('//input[@name="urutan"]')->item(0)->getAttribute('value'));
         $this->assertTrue($xpath->query('//input[@name="tampil"]')->item(0)->hasAttribute('checked'));
         $this->assertSame(1, $xpath->query('//nav[@aria-label="Navigasi pengaturan"]//a[@aria-current="page"][contains(., "Agenda")]')->length);
@@ -147,9 +155,10 @@ final class PengaturanJadwalTest extends UjiBasisData
     public function testTambahBerhasil(): void
     {
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, [
-            'judul'  => '  Sosialisasi Daring  ',
-            'waktu'  => '2026-11-20T13:30',
-            'tautan' => 'meet.google.com/abc-defg-hij',
+            'judul'         => '  Sosialisasi Daring  ',
+            'waktu_tanggal' => '2026-11-20',
+            'waktu_jam'     => '1330',
+            'tautan'        => 'meet.google.com/abc-defg-hij',
             'urutan' => '1',
             'tampil' => '1',
         ]);
@@ -181,17 +190,20 @@ final class PengaturanJadwalTest extends UjiBasisData
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, [
             'judul'      => '',
             'keterangan' => str_repeat('a', 1001),
-            'waktu'      => '2026-02-30T09:00',
+            'waktu_tanggal' => '2026-02-30',
+            'waktu_jam'     => '9.5',
             'tempat'     => str_repeat('t', 151),
             'tautan'     => 'javascript:alert(1)',
             'urutan'     => '-1',
             'tampil'     => '1',
         ]);
 
-        $this->assertIsianSalahDitampilkanUlang($hasil, ['judul', 'keterangan', 'waktu', 'tempat', 'tautan', 'urutan']);
-        $hasil->assertSee('Ada 6 isian yang perlu diperbaiki:');
+        $this->assertIsianSalahDitampilkanUlang($hasil, ['judul', 'keterangan', 'waktu_tanggal', 'waktu_jam', 'tempat', 'tautan', 'urutan']);
+        $hasil->assertSee('Ada 7 isian yang perlu diperbaiki:');
         $hasil->assertSee('Judul belum diisi.');
-        $hasil->assertSee('Waktu belum benar.');
+        $hasil->assertSee('Tanggal agenda belum benar.');
+        $this->assertStringContainsString('Jam agenda "9.5" belum benar. Tulis jam dan menit dengan 4 angka, misalnya 07.00 atau 13.30.', (string) $hasil->getBody());
+        $this->assertSame('9.5', $this->xpathDari($hasil)->query('//input[@name="waktu_jam"]')->item(0)->getAttribute('value'));
         $hasil->assertSee('Tautan belum benar.');
         $hasil->assertSee('Urutan belum benar.');
         $this->assertSame('javascript:alert(1)', $this->xpathDari($hasil)->query('//input[@name="tautan"]')->item(0)->getAttribute('value'));
@@ -227,7 +239,9 @@ final class PengaturanJadwalTest extends UjiBasisData
         $xpath = $this->xpathDari($hasil);
         $this->assertSame(site_url(self::ALAMAT . "/{$id}"), $xpath->query('//main//form[@method="post"]')->item(0)->getAttribute('action'));
         $this->assertSame('Pertemuan Teknik (Technical Meeting)', $xpath->query('//input[@name="judul"]')->item(0)->getAttribute('value'));
-        $this->assertSame('2026-12-05T09:00', $xpath->query('//input[@name="waktu"]')->item(0)->getAttribute('value'));
+        // Nilai lama terbaca sama: tanggal dan jam 24 jam bertitik.
+        $this->assertSame('2026-12-05', $xpath->query('//input[@name="waktu_tanggal"]')->item(0)->getAttribute('value'));
+        $this->assertSame('09.00', $xpath->query('//input[@name="waktu_jam"]')->item(0)->getAttribute('value'));
         $this->assertSame('https://zoom.us/j/1', $xpath->query('//input[@name="tautan"]')->item(0)->getAttribute('value'));
         $this->assertSame('Bawa surat tugas.', $xpath->query('//textarea[@name="keterangan"]')->item(0)->textContent);
         $this->assertSame('3', $xpath->query('//input[@name="urutan"]')->item(0)->getAttribute('value'));
@@ -240,9 +254,10 @@ final class PengaturanJadwalTest extends UjiBasisData
         $id = $this->buatJadwal(['tempat' => 'Aula', 'waktu' => '2026-12-05 09:00:00', 'keterangan' => 'Lama']);
 
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . "/{$id}", [
-            'judul'  => 'Sosialisasi Daring Kedua',
-            'waktu'  => '',
-            'tempat' => '',
+            'judul'         => 'Sosialisasi Daring Kedua',
+            'waktu_tanggal' => '',
+            'waktu_jam'     => '',
+            'tempat'        => '',
             'tautan' => 'https://www.youtube.com/live/abc',
             'urutan' => '5',
         ]);

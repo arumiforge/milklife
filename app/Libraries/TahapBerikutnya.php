@@ -26,11 +26,11 @@ use DateTimeZone;
  * Tahap selesai di akhir harinya (23.59.59). Tahap yang dimulai pada hari
  * pertama lomba (`Acara.tanggal_mulai`) berlangsung sampai akhir hari lomba
  * terakhir (`Acara.tanggal_selesai`), jadi jadwal "Pelaksanaan lomba 9 Desember
- * 06.30" tertulis "9–12 Desember 2026, mulai pukul 06.30 WIB". Tahap tidak
+ * 06.30" tertulis "9–12 Desember 2026, mulai pukul 06.30" (jam 24 jam, K217). Tahap tidak
  * pernah berlangsung melewati awal tahap sesudahnya.
  *
  *     $tahap = TahapBerikutnya::susun($isi->jadwal(), $bukaTutup->batas(), '2026-12-09', '2026-12-12', $sekarang);
- *     // [['judul' => 'Pertemuan Teknik', 'waktu' => 'Sabtu, 5 Desember 2026, pukul 13.00 WIB', 'keadaan' => 'berikutnya', …], …]
+ *     // [['judul' => 'Pertemuan Teknik', 'waktu' => 'Sabtu, 5 Desember 2026, pukul 13.00', 'keadaan' => 'berikutnya', …], …]
  */
 final class TahapBerikutnya
 {
@@ -91,8 +91,8 @@ final class TahapBerikutnya
                 'mulai'      => $mulai,
                 'selesai'    => $selesai,
                 'waktu'      => $hariLomba
-                    ? rentang_tanggal_id($mulai, $akhirLomba) . ', mulai pukul ' . $mulai->format('H.i') . ' WIB'
-                    : self::HARI[(int) $mulai->format('w')] . ', ' . tanggal_id($mulai) . ($mulai->format('H:i') === '00:00' ? '' : ', pukul ' . $mulai->format('H.i') . ' WIB'),
+                    ? rentang_tanggal_id($mulai, $akhirLomba) . ', mulai pukul ' . jam_id($mulai)
+                    : self::HARI[(int) $mulai->format('w')] . ', ' . tanggal_id($mulai) . ($mulai->format('H:i') === '00:00' ? '' : ', pukul ' . jam_id($mulai)),
                 'keadaan' => self::AKAN_DATANG,
                 'label'   => '',
             ];
