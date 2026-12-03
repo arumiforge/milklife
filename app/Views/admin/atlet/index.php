@@ -41,7 +41,7 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
             <?php endif ?>
         </p>
         <?php // Urutkan ulang nomor dada per sekolah (K111). ?>
-        <?= komponen('tombol', ['label' => 'Urutkan nomor atlet (BIB)', 'href' => site_url('admin/atlet/nomor-dada'), 'varian' => 'kedua', 'ikon' => 'arrow-down-0-1', 'atribut' => ['id' => 'tombol-urutkan-nomor-dada']]) ?>
+        <?= komponen('tombol', ['label' => 'Urutkan BIB', 'href' => site_url('admin/atlet/nomor-dada'), 'varian' => 'kedua', 'ikon' => 'arrow-down-0-1', 'atribut' => ['id' => 'tombol-urutkan-nomor-dada']]) ?>
     </div>
 
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-label="Daftar atlet">

@@ -56,15 +56,15 @@ final class MenuAdmin
                 ['label' => 'Dasbor', 'ikon' => 'layout-dashboard', 'alamat' => 'admin/dasbor', 'bawah' => true],
                 ['label' => 'Pendaftaran', 'ikon' => 'clipboard-check', 'alamat' => 'admin/pendaftaran', 'bawah' => true],
                 ['label' => 'Atlet', 'ikon' => 'users', 'alamat' => 'admin/atlet', 'bawah' => true, 'anak' => [
-                    ['label' => 'Urutkan nomor atlet (BIB)', 'alamat' => 'admin/atlet/nomor-dada'],
+                    ['label' => 'Urutkan BIB', 'alamat' => 'admin/atlet/nomor-dada'],
                 ]],
                 // Atlet yang ditolak panitia, terpisah dari atlet terdaftar (K117).
                 // Hanya di sidebar, tidak di menu bawah (K157, K174).
                 ['label' => 'Atlet ditolak', 'label_pendek' => 'Ditolak', 'ikon' => 'user-x', 'alamat' => 'admin/atlet-ditolak'],
                 // Data sekolah (K97).
                 ['label' => 'Sekolah', 'ikon' => 'school', 'alamat' => 'admin/sekolah', 'anak' => [
-                    ['label' => 'Usulan nama sekolah', 'alamat' => 'admin/sekolah/usulan'],
-                    ['label' => 'Tambahkan nama desa', 'alamat' => 'admin/sekolah/nama-desa'],
+                    ['label' => 'Usulan sekolah', 'alamat' => 'admin/sekolah/usulan'],
+                    ['label' => 'Nama desa', 'alamat' => 'admin/sekolah/nama-desa'],
                 ]],
                 ['label' => 'Rekap', 'ikon' => 'chart-column', 'alamat' => 'admin/rekap', 'bawah' => true],
                 // Semua tindakan admin langsung tampil (F12-07, K203); dulu anak Pendaftaran "Riwayat pendaftaran".

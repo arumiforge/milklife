@@ -6,8 +6,9 @@
  * - Ringkasan keadaan semua babak dan langkah berikutnya, sakelar tampil
  *   untuk umum, dan unduhan daftar seri per hari (tombol berlabel PDF/Excel).
  * - Satu tabel semua babak urut jadwal (`data-tabel-klien`, `tabel-admin.js`):
- *   saringan Kelompok umur, Hari, dan Status, kotak cari, urut per kolom,
- *   dan tombol langkah berikutnya per babak (`SeriLintasan::keadaan()`).
+ *   kolom No (nomor urut otomatis, ditulis ulang setelah saring dan urut,
+ *   F13-12), saringan Kelompok umur, Hari, dan Status, kotak cari, urut per
+ *   kolom, dan tombol langkah berikutnya per babak (`SeriLintasan::keadaan()`).
  * - Nomor tanpa babak dan nomor yang tidak dilombakan dikelompokkan sekali
  *   per kelompok umur di bagian yang bisa dibuka-tutup.
  *
@@ -141,6 +142,7 @@ $kelasTd = 'px-3 py-2 align-top';
                     <caption class="sr-only">Semua babak urut jadwal dengan keadaan heat dan langkah berikutnya</caption>
                     <thead class="max-sm:hidden">
                         <tr>
+                            <th scope="col" class="<?= $kelasTh ?> text-end" data-bentuk="nomor">No</th>
                             <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Kelompok umur">KU</th>
                             <th scope="col" class="<?= $kelasTh ?>">Nomor lomba</th>
                             <th scope="col" class="<?= $kelasTh ?>" data-jenis-urut="angka">Babak</th>
@@ -150,7 +152,7 @@ $kelasTd = 'px-3 py-2 align-top';
                         </tr>
                     </thead>
                     <tbody class="max-sm:block">
-                        <?php foreach ($baris as $r) : ?>
+                        <?php foreach ($baris as $urut => $r) : ?>
                             <?php
                             $n = $r['nomor'];
                             $b = $r['babak'];
@@ -162,7 +164,8 @@ $kelasTd = 'px-3 py-2 align-top';
                                 $b['jumlah_seri'] === null ? '' : $b['jumlah_seri'] . ' heat',
                             ]);
                             ?>
-                            <tr class="border-b border-gray-100 last:border-b-0 hover:bg-gray-50 max-sm:grid max-sm:grid-cols-[auto_1fr_auto] max-sm:items-start max-sm:gap-x-2 max-sm:px-1 max-sm:py-2 max-sm:[grid-template-areas:'ku_nomor_status'_'ku_babak_langkah'_'ku_jadwal_langkah']" data-nomor-seri="<?= $n['id'] ?>" data-babak-seri="<?= $b['id'] ?>">
+                            <tr class="border-b border-gray-100 last:border-b-0 hover:bg-gray-50 max-sm:grid max-sm:grid-cols-[auto_auto_1fr_auto] max-sm:items-start max-sm:gap-x-2 max-sm:px-1 max-sm:py-2 max-sm:[grid-template-areas:'no_ku_nomor_status'_'no_ku_babak_langkah'_'no_ku_jadwal_langkah']" data-nomor-seri="<?= $n['id'] ?>" data-babak-seri="<?= $b['id'] ?>">
+                                <td class="<?= $kelasTd ?> text-end text-gray-500 tabular-nums max-sm:min-w-6 max-sm:px-0 max-sm:[grid-area:no]" data-nomor-urut><?= $urut + 1 ?></td>
                                 <td class="<?= $kelasTd ?> font-semibold whitespace-nowrap text-gray-900 max-sm:[grid-area:ku]"><?= esc($r['ku']) ?></td>
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:nomor]" data-tanpa-ringkas>
                                     <a href="<?= site_url('admin/seri/nomor/' . $n['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc($n['nama']) ?></a>

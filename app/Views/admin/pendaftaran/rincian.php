@@ -225,7 +225,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                 <?php // K111: nomor dada sudah diurutkan ulang per sekolah. ?>
                 <p class="text-sm text-gray-600" id="keterangan-nomor-dada">
                     Nomor atlet (BIB) diurutkan ulang per sekolah pada <?= esc(tanggal_id($diurutkanPada)) ?>.
-                    <a class="<?= $tautan ?>" href="<?= site_url('admin/atlet/nomor-dada') ?>">Urutkan nomor atlet (BIB)</a>
+                    <a class="<?= $tautan ?>" href="<?= site_url('admin/atlet/nomor-dada') ?>">Urutkan BIB</a>
                 </p>
             <?php endif ?>
         </div>

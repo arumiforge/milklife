@@ -6,8 +6,9 @@
  * setelah seri dibagi dan hasil ada, bukan dari Final), bagi otomatis
  * (babak pertama acak penuh dengan paling banyak 3 atlet satu sekolah per
  * seri, K196; terlipat bila tidak bisa dipakai), geser peserta antarseri
- * dan lintasan (satu formulir untuk semua), dan kunci daftar seri. Data dari
- * `Admin\SeriController::babak()`.
+ * dan lintasan (satu formulir untuk semua), dan kunci daftar seri. Peserta
+ * tiap heat berupa daftar bernomor urut otomatis, 3 kolom di desktop, 2 di
+ * tablet, 1 di ponsel (F13-12, K232). Data dari `Admin\SeriController::babak()`.
  *
  * @var CodeIgniter\View\View                  $this
  * @var array<string, mixed>                   $babak       `SeriLintasan::babak()`
@@ -53,7 +54,7 @@ if ($babak['peserta'] === 0 && ! $pertama) {
     $langkah = 'Hasil sudah diisi. Periksa hasilnya, lalu terbitkan di halaman nomor di Hasil lomba.';
 }
 $nilai     = static fn (array $p, string $kotak): string => is_string($isian[$p['id']][$kotak] ?? null) ? $isian[$p['id']][$kotak] : (string) ($p[$kotak] ?? '');
-$kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-16 rounded-lg border p-2 text-center text-base sm:text-sm focus:ring-4 '
+$kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg border p-2 text-center text-base sm:text-sm focus:ring-4 '
     . ($salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100')
     . ' disabled:bg-gray-100 disabled:text-gray-500';
 // Ikon tombol dari `komponen('tombol')`; tulis juga di sini supaya masuk sprite (berkas ini tanpa `ikon()`).
@@ -170,31 +171,32 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-16 rounded-lg
             <?php foreach ($perSeri as $seri => $daftar) : ?>
                 <div class="border-b border-gray-100 last:border-b-0" data-seri-admin="<?= $seri ?>">
                     <h3 class="bg-gray-50 px-4 py-2 text-sm font-bold tracking-wide text-oranye-700 uppercase sm:px-5"><?= $seri === 0 ? 'Belum dibagi' : ($lintasan ? 'Heat ' . $seri : 'Kelompok ' . $seri) ?> <span class="font-semibold text-gray-600 normal-case">(<?= count($daftar) ?>)</span></h3>
-                    <ul class="divide-y divide-gray-100">
-                        <?php foreach ($daftar as $p) : ?>
+                    <ol class="grid gap-2 p-3 sm:p-4 md:grid-cols-2 xl:grid-cols-3" aria-label="<?= esc(($seri === 0 ? 'Belum dibagi' : ($lintasan ? 'Heat ' : 'Kelompok ') . $seri), 'attr') ?>">
+                        <?php foreach (array_values($daftar) as $urut => $p) : ?>
                             <?php $g = $galat[$p['id']] ?? null; $t = $tanda[$p['kunci']] ?? null; $awal = 'posisi-' . $p['id']; ?>
-                            <li class="flex flex-wrap items-center gap-3 px-4 py-2.5 sm:px-5<?= $t !== null ? ' bg-green-50' : '' ?>" data-baris-seri="<?= $p['id'] ?>">
-                                <div class="min-w-0 flex-1 basis-48">
-                                    <p class="font-semibold break-words text-gray-900">
-                                        <?php if (! $beregu && ($p['nomor_dada'] ?? '') !== '') : ?><span class="text-gray-600"><?= esc($p['nomor_dada']) ?></span> · <?php endif ?><?= esc($p['nama']) ?>
-                                        <?php if ($t !== null) : ?><span class="ms-1 rounded bg-green-700 px-1.5 py-0.5 text-xs font-bold text-white" data-tanda-lolos="<?= $t ?>"><?= $t ?></span><?php endif ?>
+                            <li class="flex items-start gap-2 rounded-xl border p-2.5 <?= $g !== null ? 'border-red-300 bg-red-50' : ($t !== null ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-white') ?>" data-baris-seri="<?= $p['id'] ?>">
+                                <span class="w-6 shrink-0 pt-0.5 text-end text-sm font-bold text-gray-500 tabular-nums" data-nomor-urut><?= $urut + 1 ?>.</span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-semibold break-words text-gray-900">
+                                        <?php if (! $beregu && ($p['nomor_dada'] ?? '') !== '') : ?><span class="text-gray-600 tabular-nums"><?= esc($p['nomor_dada']) ?></span> · <?php endif ?><?= esc($p['nama']) ?>
+                                        <?php if ($t !== null) : ?><?= komponen('lencana', ['label' => $t, 'warna' => 'hijau', 'kelas' => 'ms-1', 'atribut' => ['data-tanda-lolos' => $t, 'title' => 'Lolos ke ' . ($ke['nama'] ?? 'babak berikut')]]) ?><?php endif ?>
                                     </p>
-                                    <p class="text-sm break-words text-gray-600"><?= esc($p['sekolah']) ?><?= $p['prestasi_teks'] !== '' ? ' · ' . esc($p['prestasi_teks']) : '' ?><?= $p['keterangan'] !== null ? ' · ' . esc($p['keterangan']) : '' ?></p>
+                                    <p class="text-xs break-words text-gray-600"><?= esc($p['sekolah']) ?><?= $p['prestasi_teks'] !== '' ? ' · ' . esc($p['prestasi_teks']) : '' ?><?= $p['keterangan'] !== null ? ' · ' . esc($p['keterangan']) : '' ?></p>
                                     <?php if ($g !== null) : ?><p id="<?= $awal ?>-galat" class="mt-1 text-sm text-red-700"><?= esc($g) ?></p><?php endif ?>
                                 </div>
-                                <div class="flex items-end gap-2">
+                                <div class="flex shrink-0 items-end gap-1.5">
                                     <div>
-                                        <label for="<?= $awal ?>-seri" class="block text-xs font-semibold text-gray-700"><?= $lintasan ? 'Heat' : 'Kelompok' ?></label>
-                                        <input type="number" id="<?= $awal ?>-seri" name="posisi[<?= $p['id'] ?>][seri]" value="<?= esc($nilai($p, 'seri'), 'attr') ?>" min="1" max="<?= PembagiSeri::SERI_MAKSIMAL ?>" inputmode="numeric" class="<?= $kelasKotak($g !== null) ?>"<?= $babak['dikunci'] ? ' disabled' : '' ?><?= $g !== null ? ' aria-invalid="true" aria-describedby="' . $awal . '-galat"' : '' ?>>
+                                        <label for="<?= $awal ?>-seri" class="block text-xs font-semibold text-gray-700"><?= $lintasan ? 'Heat' : 'Kel.' ?></label>
+                                        <input type="number" id="<?= $awal ?>-seri" name="posisi[<?= $p['id'] ?>][seri]" value="<?= esc($nilai($p, 'seri'), 'attr') ?>" min="1" max="<?= PembagiSeri::SERI_MAKSIMAL ?>" inputmode="numeric" class="<?= $kelasKotak($g !== null) ?>"<?= $babak['dikunci'] ? ' disabled' : '' ?><?= $g !== null ? ' aria-invalid="true" aria-describedby="' . $awal . '-galat"' : '' ?><?= $lintasan ? '' : ' aria-label="Kelompok"' ?>>
                                     </div>
                                     <div>
-                                        <label for="<?= $awal ?>-lintasan" class="block text-xs font-semibold text-gray-700"><?= $sebutan ?></label>
-                                        <input type="number" id="<?= $awal ?>-lintasan" name="posisi[<?= $p['id'] ?>][lintasan]" value="<?= esc($nilai($p, 'lintasan'), 'attr') ?>" min="1" max="<?= $lintasan ? $aturan['tempat'] : PembagiSeri::KELOMPOK_MAKSIMAL ?>" inputmode="numeric" class="<?= $kelasKotak($g !== null) ?>"<?= $babak['dikunci'] ? ' disabled' : '' ?><?= $g !== null ? ' aria-invalid="true" aria-describedby="' . $awal . '-galat"' : '' ?>>
+                                        <label for="<?= $awal ?>-lintasan" class="block text-xs font-semibold text-gray-700"><?= $lintasan ? 'Lint.' : 'Urut' ?></label>
+                                        <input type="number" id="<?= $awal ?>-lintasan" name="posisi[<?= $p['id'] ?>][lintasan]" value="<?= esc($nilai($p, 'lintasan'), 'attr') ?>" min="1" max="<?= $lintasan ? $aturan['tempat'] : PembagiSeri::KELOMPOK_MAKSIMAL ?>" inputmode="numeric" class="<?= $kelasKotak($g !== null) ?>"<?= $babak['dikunci'] ? ' disabled' : '' ?><?= $g !== null ? ' aria-invalid="true" aria-describedby="' . $awal . '-galat"' : '' ?> aria-label="<?= $sebutan ?>">
                                     </div>
                                 </div>
                             </li>
                         <?php endforeach ?>
-                    </ul>
+                    </ol>
                 </div>
             <?php endforeach ?>
 

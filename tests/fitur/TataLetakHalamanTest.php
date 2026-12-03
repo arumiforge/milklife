@@ -475,7 +475,7 @@ final class TataLetakHalamanTest extends UjiBasisData
 
         // Judul yang sama dengan butir menu tidak diulang.
         $this->assertSame([['label' => 'Pengaturan', 'alamat' => 'admin/pengaturan'], ['label' => 'Data acara']], $this->jejakDiAlamat('admin/pengaturan/acara', 'Data acara'));
-        $this->assertSame([['label' => 'Sekolah', 'alamat' => 'admin/sekolah'], ['label' => 'Usulan nama sekolah']], $this->jejakDiAlamat('admin/sekolah/usulan', 'Usulan Nama Sekolah'));
+        $this->assertSame([['label' => 'Sekolah', 'alamat' => 'admin/sekolah'], ['label' => 'Usulan sekolah']], $this->jejakDiAlamat('admin/sekolah/usulan', 'Usulan Nama Sekolah'));
         // Halaman butir menu itu sendiri memakai label menu atau pil (K174 butir 2).
         $this->assertSame([['label' => 'Pendaftaran']], $this->jejakDiAlamat('admin/pendaftaran', 'Daftar pendaftaran'));
         $this->assertSame([['label' => 'Pengaturan', 'alamat' => 'admin/pengaturan'], ['label' => 'Videotron']], $this->jejakDiAlamat('admin/pengaturan/videotron', 'Pengaturan videotron'));

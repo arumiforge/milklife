@@ -133,10 +133,10 @@ final class PanelRuteTest extends UjiHalaman
             'admin/rekap/keuangan'             => 'Rekap',
             'admin/sekolah'                    => 'Sekolah',
             'admin/sekolah/12/ubah'            => 'Sekolah',
-            'admin/sekolah/nama-desa'          => 'Tambahkan nama desa',
-            'admin/sekolah/usulan'             => 'Usulan nama sekolah',
+            'admin/sekolah/nama-desa'          => 'Nama desa',
+            'admin/sekolah/usulan'             => 'Usulan sekolah',
             'admin/riwayat'                    => 'Riwayat',
-            'admin/atlet/nomor-dada'           => 'Urutkan nomor atlet (BIB)',
+            'admin/atlet/nomor-dada'           => 'Urutkan BIB',
             // Pengaturan pendaftaran tetap menandai Pengaturan, bukan Pendaftaran.
             'admin/pengaturan/pendaftaran'     => 'Pendaftaran',
         ] as $alamat => $label) {

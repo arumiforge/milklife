@@ -87,7 +87,7 @@ final class BerandaPengaturanTest extends UjiHalaman
             ['teks-berjalan', 'Teks berjalan', site_url('admin/pengaturan/teks-berjalan')],
             ['pengumuman', 'Pengumuman', site_url('admin/pengaturan/pengumuman')],
             ['tabel-skor', 'Tabel skor', site_url('admin/pengaturan/tabel-skor')],
-            ['hasil', 'Hasil', site_url('admin/pengaturan/hasil')],
+            ['hasil', 'Aturan klasemen', site_url('admin/pengaturan/hasil')],
             ['videotron', 'Videotron', site_url('admin/pengaturan/videotron')],
             ['akun-juri', 'Akun juri dan wasit', site_url('admin/pengaturan/akun-juri')],
             ['cadangan', 'Cadangan', site_url('admin/pengaturan/cadangan')],
