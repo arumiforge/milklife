@@ -12,8 +12,8 @@ use App\Models\UsulanNamaSekolahModel;
 
 /**
  * Dasbor panel admin (K102): kartu ringkasan data (`Rekap::ringkasan()` dan
- * `RingkasanDasbor::angka()`), grafik (`RingkasanDasbor::grafik()`), dan
- * keadaan kosong pendaftaran. Keadaan pendaftaran, kelengkapan pengaturan,
+ * `RingkasanDasbor::angka()`) dan keadaan kosong pendaftaran. Grafik ada di
+ * halaman Analitik (F13-13, `AnalitikController`); dasbor menautkannya. Keadaan pendaftaran, kelengkapan pengaturan,
  * dan gambar kepala ada di Pengecekan (`PengecekanController`); dasbor hanya
  * menampilkan lencana keadaan dan peringatan bila pengaturan belum lengkap.
  *
@@ -41,7 +41,6 @@ class DasborController extends BaseController
             'atletUnik'     => $rekap->ringkasanAtlet(),
             'atletLunas'    => $rekap->ringkasanAtlet('lunas'),
             'langkah'       => $keadaan === BukaTutupPendaftaran::DITUTUP ? (new TahapBerikutnya())->langkah($persiapan, $tambahan['bukti_baru']) : [],
-            'grafik'        => $ringkasan->grafik(),
             'keadaan'       => $keadaan,
             'labelKeadaan'  => $pendaftaran->label(),
             'kalimat'       => $pendaftaran->kalimat(),

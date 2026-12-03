@@ -1,16 +1,15 @@
 <?php
 /**
- * Dasbor admin (K102): kartu ringkasan data dan grafik interaktif
- * (ApexCharts, `aset/js/dasbor.js`), tata letak `admin_tw` (F9-14). Keadaan
+ * Dasbor admin (K102): kartu ringkasan data, tata letak `admin_tw` (F9-14).
+ * Grafik pindah ke halaman Analitik (F13-13); dasbor menautkannya lewat
+ * `#tautan-analitik` "Lihat analitik" di judul Ringkasan pendaftaran. Keadaan
  * pendaftaran, kelengkapan pengaturan, dan gambar kepala ada di Pengecekan;
  * di sini hanya lencana keadaan dan peringatan bila pengaturan belum lengkap.
  * Data dari `DasborController::index()`.
  *
  * Kartu utama `#angka-pendaftaran [data-angka]` dari `Rekap::ringkasan()`
  * (F6-06), kartu tambahan `#angka-tambahan [data-tambahan]` dari
- * `RingkasanDasbor::angka()`; angkanya di `[data-nilai]`. Data grafik dikirim
- * sebagai JSON di `#data-grafik-dasbor`; setiap wadah grafik (`[data-grafik]`)
- * berisi kerangka sampai `dasbor.js` menggambarnya.
+ * `RingkasanDasbor::angka()`; angkanya di `[data-nilai]`.
  *
  * Kartu keadaan: label kecil dan lencana, kalimat keadaan sebagai baris utama,
  * tombol Pengecekan di bawahnya, dan ilustrasi sapaan G9-08/G10-08
@@ -22,7 +21,7 @@
  * ikon-sprite: file-search bell clock badge-check hash user calculator calendar-check
  * ikon-sprite: calendar-plus map-pin eye app-window triangle-alert message-square-text inbox
  * ikon-sprite: list-checks flag list-ordered trophy user-x users-round
- * ikon-sprite: scan-qr-code user-check user-minus chevron-down
+ * ikon-sprite: scan-qr-code user-check user-minus chevron-down chart-no-axes-combined
  *
  * F12-07 (K203):
  * - `#tahap-berikutnya` (hanya saat pendaftaran tutup): langkah panitia
@@ -38,7 +37,7 @@
  * lomba hanya di Atlet unik; BIB terbit, atlet putra, dan atlet putri tidak
  * lagi di Angka lain), dan bagian jarang dipakai terlipat: Angka lain
  * (`details#angka-tambahan`, terbuka bila ada bukti bayar yang perlu
- * diperiksa) dan Grafik (`details#grafik-dasbor`).
+ * diperiksa). Grafik terlipat F13-07 dipindah ke Analitik (F13-13).
  *
  * @var CodeIgniter\View\View $this
  * @var array{pendaftaran: int, atlet: int, tim: int, sekolah: int, tagihan: int, lunas: int, belum: int, tim_tanpa_pembayar: int} $angka
@@ -47,7 +46,6 @@
  * @var array{atlet: int, putra: int, putri: int, entri: int, per_ku: list<array{nama: string, putra: int, putri: int, atlet: int, entri: int}>} $atletUnik semua status
  * @var array{atlet: int, putra: int, putri: int, entri: int, per_ku: list<array{nama: string, putra: int, putri: int, atlet: int, entri: int}>} $atletLunas pendaftaran Lunas
  * @var list<array{kunci: string, judul: string, ikon: string, tautan: list<array{label: string, alamat: string}>, keadaan: string, selesai: bool, tanggal: string|null, jarak: string|null}> $langkah kosong bila pendaftaran belum tutup
- * @var array<string, array<string, list<int|string>>> $grafik
  * @var string $keadaan salah satu konstanta BukaTutupPendaftaran
  * @var string $labelKeadaan
  * @var string $kalimat
@@ -58,7 +56,6 @@
  */
 
 use App\Libraries\BukaTutupPendaftaran;
-use App\Libraries\Panel\RingkasanDasbor;
 
 [$warnaKeadaan, $ikonKeadaan] = [
     BukaTutupPendaftaran::DISIAPKAN    => ['kuning', 'hourglass'],
@@ -77,13 +74,6 @@ $warnaIkon = [
     'ungu'   => 'bg-purple-100 text-purple-700',
     'abu'    => 'bg-gray-100 text-gray-600',
 ];
-
-$kartuGrafik = static fn (string $id, string $judul, string $keterangan, string $kelas, string $tombol = ''): string => '<div class="flex flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5 ' . $kelas . '">'
-    . '<div class="mb-2 flex flex-wrap items-start justify-between gap-2"><div class="min-w-0">'
-    . '<h3 class="text-base font-bold text-gray-900">' . esc($judul) . '</h3>'
-    . '<p class="text-sm text-gray-500">' . esc($keterangan) . '</p></div>' . $tombol . '</div>'
-    . '<div id="' . $id . '" class="min-h-[300px] min-w-0" data-grafik>' . komponen('kerangka', ['jenis' => 'grafik', 'label' => 'Memuat grafik ' . $judul . '…']) . '</div>'
-    . '</div>';
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -163,7 +153,10 @@ $kartuGrafik = static fn (string $id, string $judul, string $keterangan, string 
     <?php endif ?>
 
     <section aria-labelledby="judul-angka" id="angka-pendaftaran">
-        <h2 id="judul-angka" class="mb-3 text-lg font-bold text-gray-900">Ringkasan pendaftaran</h2>
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <h2 id="judul-angka" class="text-lg font-bold text-gray-900">Ringkasan pendaftaran</h2>
+            <a class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-700 hover:underline" href="<?= site_url('admin/analitik') ?>" id="tautan-analitik"><?= ikon('chart-no-axes-combined', 'size-4') ?>Lihat analitik<?= ikon('arrow-right', 'size-4') ?></a>
+        </div>
         <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <?php foreach ([
                 'pendaftaran' => ['Pendaftaran', 'file-text', 'biru', false, $tambahan['pendaftaran_hari_ini'] > 0 ? '+' . $tambahan['pendaftaran_hari_ini'] . ' hari ini' : ''],
@@ -378,35 +371,5 @@ $kartuGrafik = static fn (string $id, string $judul, string $keterangan, string 
         </div>
     </section>
     <?php endif ?>
-
-    <?php // F13-07: grafik terlipat (jarang dipakai di hari lomba); dasbor.js menggambar ulang saat dibuka. ?>
-    <details class="group" id="grafik-dasbor">
-        <summary class="mb-3 flex min-h-11 cursor-pointer list-none items-center gap-2">
-            <h2 id="judul-grafik" class="text-lg font-bold text-gray-900">Grafik</h2>
-            <span class="text-sm text-gray-600 group-open:hidden">tren, pembayaran, kabupaten, kelompok umur, nomor lomba, pengunjung</span>
-            <?= ikon('chevron-down', 'ms-auto size-5 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>
-        </summary>
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-12">
-            <?= $kartuGrafik('grafik-tren', 'Tren ' . RingkasanDasbor::HARI_TREN . ' hari terakhir', 'Pendaftaran dan atlet yang masuk per hari', 'md:col-span-2 2xl:col-span-8',
-                '<div class="inline-flex rounded-lg border border-gray-200 p-0.5" role="group" aria-label="Pilih isi grafik tren">'
-                . '<button type="button" class="min-h-11 rounded-md px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100 aria-pressed:bg-primary-700 aria-pressed:text-white" data-tren="jumlah" aria-pressed="true">Jumlah</button>'
-                . '<button type="button" class="min-h-11 rounded-md px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100 aria-pressed:bg-primary-700 aria-pressed:text-white" data-tren="tagihan" aria-pressed="false">Tagihan</button>'
-                . '</div>') ?>
-            <?= $kartuGrafik('grafik-status', 'Status pembayaran', 'Jumlah pendaftaran. Arahkan penunjuk ke potongan untuk melihat rupiahnya.', '2xl:col-span-4') ?>
-            <?= $kartuGrafik('grafik-kabupaten', 'Atlet per kabupaten', 'Putra dan putri', '2xl:col-span-6') ?>
-            <?= $kartuGrafik('grafik-kelompok-umur', 'Atlet per kelompok umur', 'Putra dan putri', '2xl:col-span-6') ?>
-            <?= $kartuGrafik('grafik-jenjang', 'Jenjang sekolah', 'Atlet per jenjang', '2xl:col-span-4') ?>
-            <?= $kartuGrafik('grafik-nomor-lomba', 'Nomor lomba terpopuler', 'Sepuluh nomor dengan peserta terbanyak', 'md:col-span-2 2xl:col-span-8') ?>
-            <?= $kartuGrafik('grafik-pengunjung', 'Pengunjung halaman publik', 'Pengunjung dan halaman dibuka per hari, ' . RingkasanDasbor::HARI_TREN . ' hari terakhir', 'md:col-span-2 2xl:col-span-7') ?>
-            <?= $kartuGrafik('grafik-jam', 'Jam mendaftar', 'Jam berapa sekolah biasanya mengirim pendaftaran', 'md:col-span-2 2xl:col-span-5') ?>
-        </div>
-    </details>
 </div>
-
-<script type="application/json" id="data-grafik-dasbor" data-nonce-gaya="<?= service('csp')->enabled() ? esc(service('csp')->getStyleNonce(), 'attr') : '' ?>"><?= json_encode($grafik, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
-<?= $this->endSection() ?>
-
-<?= $this->section('skrip') ?>
-<script src="<?= aset('vendor/apexcharts/apexcharts.min.js') ?>"></script>
-<script src="<?= aset('js/dasbor.js') ?>"></script>
 <?= $this->endSection() ?>
