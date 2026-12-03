@@ -1,118 +1,243 @@
 <?php
 /**
- * Seri dan lintasan di panel admin (F9-08), tata letak Tailwind `admin_tw`:
- * semua nomor per kelompok umur dengan keadaan seri tiap babak, sakelar
- * tampil untuk umum, dan unduhan daftar seri per hari. Data dari
- * `Admin\SeriController::index()`.
+ * Seri dan lintasan di panel admin (F9-08; ringkas F13-07, K224 butir 3),
+ * tata letak Tailwind `admin_tw`. Data dari `Admin\SeriController::index()`.
  *
- * @var CodeIgniter\View\View      $this
- * @var list<array<string, mixed>> $kelompokUmur `HasilLomba::daftarNomor()` + `babak_seri` (`SeriLintasan::daftarBabak()`)
- * @var array<int, string>         $peringatan   id nomor => peringatan batas peserta (F11-03)
- * @var bool                       $tampil       sakelar `HalamanDepan.tampil_seri`
- * @var list<string>               $hari         'Y-m-d' yang punya babak sudah dibagi
+ * - Ringkasan keadaan semua babak dan langkah berikutnya, sakelar tampil
+ *   untuk umum, dan unduhan daftar seri per hari (tombol berlabel PDF/Excel).
+ * - Satu tabel semua babak urut jadwal (`data-tabel-klien`, `tabel-admin.js`):
+ *   saringan Kelompok umur, Hari, dan Status, kotak cari, urut per kolom,
+ *   dan tombol langkah berikutnya per babak (`SeriLintasan::keadaan()`).
+ * - Nomor tanpa babak dan nomor yang tidak dilombakan dikelompokkan sekali
+ *   per kelompok umur di bagian yang bisa dibuka-tutup.
+ *
+ * @var CodeIgniter\View\View $this
+ * @var list<array{ku: string, nomor: array<string, mixed>, babak: array<string, mixed>, keadaan: array<string, string>, sebelum: array<string, mixed>|null}> $baris urut jadwal
+ * @var array<string, list<array<string, mixed>>> $tanpaBabak KU => nomor dilombakan tanpa babak
+ * @var array<string, list<array<string, mixed>>> $tidak      KU => nomor tidak dilombakan (F11-03)
+ * @var bool               $adaNomor   sudah ada nomor lomba
+ * @var array<int, string> $peringatan id nomor => peringatan batas peserta (F11-03)
+ * @var bool               $tampil     sakelar `HalamanDepan.tampil_seri`
+ * @var list<string>       $hari       'Y-m-d' yang punya babak sudah dibagi
  */
 
 use App\Libraries\Hasil\JadwalPertandingan;
 
-// ikon-sprite: lock lock-open list-ordered circle-dashed
-$keadaan = static function (array $b): array {
-    if ($b['peserta'] === 0) {
-        return ['Belum ada peserta', 'abu', 'circle-dashed'];
+// ikon-sprite: lock lock-open list-ordered circle-dashed download triangle-alert chevron-down check
+$namaHari   = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+$bulan      = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+$hariPendek = static function (?string $tanggal) use ($namaHari, $bulan): array {
+    $w = $tanggal === null ? false : DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal);
+
+    // [tampil, saringan]: saringan diawali tanggal supaya pilihan Hari urut.
+    if ($w === false) {
+        return ['Belum terjadwal', 'Belum terjadwal'];
     }
 
-    if ($b['dikunci']) {
-        return ['Dikunci', 'hijau', 'lock'];
-    }
+    $hari = $namaHari[(int) $w->format('w')];
+    $tgl  = $w->format('j') . ' ' . $bulan[(int) $w->format('n')];
 
-    if ($b['dibagi'] === 0) {
-        return ['Belum dibagi', 'kuning', 'circle-dashed'];
-    }
-
-    return [$b['dibagi'] < $b['peserta'] ? 'Sebagian dibagi' : 'Dibagi, belum dikunci', 'oranye', 'lock-open'];
+    return [$hari . ', ' . $tgl, $tgl . ' (' . $hari . ')'];
 };
+
+$jumlah = ['Belum dibagi' => 0, 'Belum dikunci' => 0, 'Dikunci' => 0, 'Menunggu babak sebelumnya' => 0];
+
+foreach ($baris as $r) {
+    $jumlah[$r['keadaan']['saring']]++;
+}
+
+$jumlahTanpa = array_sum(array_map('count', $tanpaBabak));
+$jumlahTidak = array_sum(array_map('count', $tidak));
+
+if ($baris === []) {
+    $langkah = 'Tambahkan babak tiap nomor di Hasil lomba, lalu bagi serinya di sini.';
+} elseif ($jumlah['Belum dibagi'] > 0) {
+    $langkah = 'Bagi seri ' . $jumlah['Belum dibagi'] . ' babak yang belum dibagi. Pilih Status "Belum dibagi" di tabel, lalu tekan Bagi seri.';
+} elseif ($jumlah['Belum dikunci'] > 0) {
+    $langkah = 'Periksa dan kunci ' . $jumlah['Belum dikunci'] . ' babak yang sudah dibagi. Pilih Status "Belum dikunci" di tabel.';
+} elseif (! $tampil) {
+    $langkah = 'Semua babak yang berpeserta sudah dikunci. Nyalakan Tampil untuk umum bila daftar seri siap dilihat umum.';
+} else {
+    $langkah = 'Semua babak yang berpeserta sudah dikunci dan tampil untuk umum. Setelah hasil babak diisi, buka babaknya, lalu pilih Susun babak berikut.';
+}
+
+$kelasTh = 'border-b border-gray-200 bg-gray-50 px-3 py-2.5 text-xs font-bold uppercase tracking-wide whitespace-nowrap text-gray-600';
+$kelasTd = 'px-3 py-2 align-top';
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
+
+<?= $this->section('tabel') ?>ya<?= $this->endSection() ?>
 
 <?= $this->section('judul') ?>Seri dan lintasan<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
-    <p class="text-gray-700">
-        Bagi peserta tiap babak ke seri dan lintasan untuk pertemuan teknik (technical meeting) dan juri. Babak diatur di
+    <p class="text-sm text-gray-700">
+        Bagi peserta tiap babak ke seri dan lintasan, periksa, lalu kunci. Babak ditambah di
         <a href="<?= site_url('admin/hasil') ?>" class="font-semibold text-primary-700 underline">Hasil lomba</a>.
-        Babak pertama diacak penuh dengan paling banyak 3 atlet satu sekolah per seri. Setelah juri mengisi hasil, buka seri babak itu dan pilih Susun babak berikut untuk mencentang yang lolos.
     </p>
 
-    <section id="sakelar-seri" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-sakelar-seri">
-        <h2 id="judul-sakelar-seri" class="text-lg font-bold text-gray-900">Tampil untuk umum</h2>
-        <p class="mt-1 text-sm text-gray-600">
-            <?php if ($tampil) : ?>
-                Daftar seri yang sudah dikunci dan bagan alur babak tampil untuk umum lewat tautan Daftar seri di halaman Jadwal.
-            <?php else : ?>
-                Daftar seri dan bagan masih tersembunyi. Bagi, periksa, dan kunci daftarnya dulu, lalu nyalakan sakelar ini.
-            <?php endif ?>
-            Hanya babak yang dikunci yang tampil.
-        </p>
-        <form action="<?= site_url('admin/seri/tampil') ?>" method="post" class="mt-3 flex flex-wrap items-center gap-3">
-            <?= csrf_field() ?>
-            <?= komponen('sakelar', ['label' => 'Tampilkan daftar seri dan bagan', 'nama' => 'tampil_seri', 'centang' => $tampil]) ?>
-            <?= komponen('tombol', ['label' => 'Simpan sakelar', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'check']) ?>
-        </form>
-    </section>
+    <div class="grid gap-4 lg:grid-cols-2">
+        <div class="space-y-4">
+            <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-ringkas-seri" data-ringkas-seri>
+                <h2 id="judul-ringkas-seri" class="text-lg font-bold text-gray-900">Langkah berikutnya</h2>
+                <p class="mt-1 text-sm font-medium text-gray-800" data-langkah-seri data-tanpa-ringkas><?= esc($langkah) ?></p>
+                <dl class="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                    <?php foreach (['Belum dibagi' => 'Belum dibagi', 'Belum dikunci' => 'Belum dikunci', 'Dikunci' => 'Dikunci', 'Menunggu babak sebelumnya' => 'Menunggu'] as $status => $label) : ?>
+                        <div class="rounded-lg border border-gray-200 px-3 py-2" data-jumlah-status="<?= esc($status, 'attr') ?>">
+                            <dt class="text-xs font-semibold text-gray-600"><?= esc($label) ?></dt>
+                            <dd class="text-xl font-extrabold text-gray-900 tabular-nums"><?= $jumlah[$status] ?></dd>
+                        </div>
+                    <?php endforeach ?>
+                </dl>
+                <?php if ($jumlah['Menunggu babak sebelumnya'] > 0) : ?>
+                    <p class="mt-2 text-xs text-gray-600">Menunggu: pesertanya diisi lewat Susun babak berikut dari babak sebelumnya.</p>
+                <?php endif ?>
+            </section>
 
-    <?php if ($hari !== []) : ?>
+            <section id="sakelar-seri" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-sakelar-seri">
+                <h2 id="judul-sakelar-seri" class="text-lg font-bold text-gray-900">Tampil untuk umum</h2>
+                <p class="mt-1 text-sm text-gray-600">
+                    <?= $tampil ? 'Daftar seri yang dikunci dan bagan alur babak tampil lewat tautan Daftar seri di halaman Jadwal.' : 'Masih tersembunyi. Nyalakan setelah daftar seri dikunci.' ?>
+                    Hanya babak yang dikunci yang tampil.
+                </p>
+                <form action="<?= site_url('admin/seri/tampil') ?>" method="post" class="mt-3 flex flex-wrap items-center gap-3">
+                    <?= csrf_field() ?>
+                    <?= komponen('sakelar', ['label' => 'Tampilkan daftar seri dan bagan', 'nama' => 'tampil_seri', 'centang' => $tampil]) ?>
+                    <?= komponen('tombol', ['label' => 'Simpan sakelar', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'check']) ?>
+                </form>
+            </section>
+        </div>
+
         <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-unduh-hari">
             <h2 id="judul-unduh-hari" class="text-lg font-bold text-gray-900">Unduh daftar seri per hari</h2>
-            <p class="mt-1 text-sm text-gray-600">Berisi semua babak terjadwal di hari itu yang sudah dibagi, diurutkan menurut jam. Dipakai untuk pertemuan teknik dan juri.</p>
-            <ul class="mt-3 space-y-2" data-unduh-hari-seri>
-                <?php foreach ($hari as $h) : ?>
-                    <li class="flex flex-wrap items-center gap-2">
-                        <span class="min-w-0 flex-1 font-semibold text-gray-900"><?= esc(JadwalPertandingan::namaHari($h)) ?></span>
-                        <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/seri/hari/' . $h . '/pdf'), 'label' => 'Unduh PDF daftar seri ' . JadwalPertandingan::namaHari($h)]) ?>
-                        <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/seri/hari/' . $h . '/excel'), 'label' => 'Unduh Excel daftar seri ' . JadwalPertandingan::namaHari($h)]) ?>
-                    </li>
-                <?php endforeach ?>
-            </ul>
+            <?php if ($hari === []) : ?>
+                <p class="mt-1 text-sm text-gray-600">Belum ada babak terjadwal yang sudah dibagi. Atur tanggalnya di Jadwal pertandingan, lalu bagi serinya.</p>
+            <?php else : ?>
+                <p class="mt-1 text-sm text-gray-600">Semua babak yang sudah dibagi di hari itu, urut jam. Untuk pertemuan teknik dan juri.</p>
+                <ul class="mt-2 divide-y divide-gray-100" data-unduh-hari-seri>
+                    <?php foreach ($hari as $h) : ?>
+                        <?php $nama = JadwalPertandingan::namaHari($h); ?>
+                        <li class="flex flex-wrap items-center gap-2 py-2">
+                            <span class="min-w-0 flex-1 basis-40 font-semibold text-gray-900"><?= esc($nama) ?></span>
+                            <?= komponen('tombol', ['label' => 'PDF', 'href' => site_url('admin/seri/hari/' . $h . '/pdf'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh PDF daftar seri ' . $nama]]) ?>
+                            <?= komponen('tombol', ['label' => 'Excel', 'href' => site_url('admin/seri/hari/' . $h . '/excel'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh Excel daftar seri ' . $nama]]) ?>
+                        </li>
+                    <?php endforeach ?>
+                </ul>
+            <?php endif ?>
         </section>
-    <?php endif ?>
+    </div>
 
-    <?php if ($kelompokUmur === []) : ?>
+    <?php if (! $adaNomor) : ?>
         <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'list-ordered', 'judul' => 'Belum ada nomor lomba', 'teks' => 'Tambahkan nomor lomba di Pengaturan, lalu babaknya di Hasil lomba.']) ?>
+    <?php elseif ($baris === []) : ?>
+        <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'list-ordered', 'judul' => 'Belum ada babak', 'teks' => 'Tambahkan babak tiap nomor di Hasil lomba.']) ?>
+    <?php else : ?>
+        <section aria-labelledby="judul-semua-babak" class="space-y-2">
+            <h2 id="judul-semua-babak" class="text-lg font-bold text-gray-900">Semua babak (<?= count($baris) ?>)</h2>
+            <div class="relative overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-lembut">
+                <table class="w-full text-left text-sm text-gray-700 max-sm:block" id="tabel-seri" data-tabel-klien>
+                    <caption class="sr-only">Semua babak urut jadwal dengan keadaan seri dan langkah berikutnya</caption>
+                    <thead class="max-sm:hidden">
+                        <tr>
+                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Kelompok umur">KU</th>
+                            <th scope="col" class="<?= $kelasTh ?>">Nomor lomba</th>
+                            <th scope="col" class="<?= $kelasTh ?>" data-jenis-urut="angka">Babak</th>
+                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Hari" data-jenis-urut="teks">Jadwal</th>
+                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Status">Status</th>
+                            <th scope="col" class="<?= $kelasTh ?>" data-tanpa-urut>Langkah</th>
+                        </tr>
+                    </thead>
+                    <tbody class="max-sm:block">
+                        <?php foreach ($baris as $r) : ?>
+                            <?php
+                            $n = $r['nomor'];
+                            $b = $r['babak'];
+                            $k = $r['keadaan'];
+                            [$tampilHari, $saringHari] = $hariPendek($b['tanggal']);
+                            $rinci = array_filter([
+                                $b['nomor_acara'] === null ? '' : 'Acara ' . $b['nomor_acara'],
+                                $b['peserta'] . ($n['jenis'] === 'beregu' ? ' regu' : ' peserta'),
+                                $b['jumlah_seri'] === null ? '' : $b['jumlah_seri'] . ' seri',
+                            ]);
+                            ?>
+                            <tr class="border-b border-gray-100 last:border-b-0 hover:bg-gray-50 max-sm:grid max-sm:grid-cols-[auto_1fr_auto] max-sm:items-start max-sm:gap-x-2 max-sm:px-1 max-sm:py-2 max-sm:[grid-template-areas:'ku_nomor_status'_'ku_babak_langkah'_'ku_jadwal_langkah']" data-nomor-seri="<?= $n['id'] ?>" data-babak-seri="<?= $b['id'] ?>">
+                                <td class="<?= $kelasTd ?> font-semibold whitespace-nowrap text-gray-900 max-sm:[grid-area:ku]"><?= esc($r['ku']) ?></td>
+                                <td class="<?= $kelasTd ?> max-sm:[grid-area:nomor]" data-tanpa-ringkas>
+                                    <a href="<?= site_url('admin/seri/nomor/' . $n['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc($n['nama']) ?></a>
+                                    <?php if (isset($peringatan[$n['id']])) : ?>
+                                        <span class="mt-0.5 flex items-center gap-1 text-xs font-medium text-yellow-800" data-peserta-kurang><?= ikon('triangle-alert', 'size-3.5 shrink-0') ?>Peserta kurang dari batas</span>
+                                    <?php endif ?>
+                                </td>
+                                <td class="<?= $kelasTd ?> max-sm:[grid-area:babak] max-sm:py-0.5" data-tanpa-ringkas data-order="<?= $b['nomor_acara'] ?? 99999 ?>">
+                                    <a href="<?= site_url('admin/seri/babak/' . $b['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc($b['nama']) ?></a>
+                                    <span class="block text-xs text-gray-600 sm:whitespace-nowrap"><?= esc(implode(' · ', $rinci)) ?></span>
+                                </td>
+                                <td class="<?= $kelasTd ?> whitespace-nowrap max-sm:[grid-area:jadwal] max-sm:py-0.5" data-tanpa-ringkas data-order="<?= esc(($b['tanggal'] ?? '9999-12-31') . ' ' . ($b['jam'] ?? '99:99'), 'attr') ?>" data-saring="<?= esc($saringHari, 'attr') ?>">
+                                    <?= esc($tampilHari) ?><?php if ($b['jam'] !== null) : ?><span class="block text-xs text-gray-600 max-sm:ms-1 max-sm:inline"><?= esc(jam_id($b['jam'])) ?></span><?php endif ?>
+                                </td>
+                                <td class="<?= $kelasTd ?> max-sm:[grid-area:status] max-sm:text-end max-sm:whitespace-nowrap" data-tanpa-ringkas data-saring="<?= esc($k['saring'], 'attr') ?>" data-order="<?= esc($k['saring'], 'attr') ?>">
+                                    <?= komponen('lencana', ['label' => $k['label'], 'warna' => $k['warna'], 'ikon' => $k['ikon']]) ?>
+                                    <?php if ($k['saring'] === 'Menunggu babak sebelumnya' && $r['sebelum'] !== null) : ?>
+                                        <span class="mt-0.5 block text-xs text-gray-600">dari <?= esc($r['sebelum']['nama']) ?></span>
+                                    <?php endif ?>
+                                </td>
+                                <td class="<?= $kelasTd ?> max-sm:self-center max-sm:[grid-area:langkah]">
+                                    <?= komponen('tombol', [
+                                        'label'   => $k['langkah'],
+                                        'href'    => site_url('admin/seri/babak/' . $b['id']),
+                                        'varian'  => $k['langkah'] === 'Lihat' ? 'hantu' : 'kedua',
+                                        'ukuran'  => 'kecil',
+                                        'kelas'   => 'min-h-11 whitespace-nowrap pointer-fine:min-h-9',
+                                        'atribut' => ['aria-label' => $k['langkah'] . ' ' . $b['nama'] . ' ' . $n['nama'] . ' ' . $r['ku'], 'data-langkah-babak' => $b['id']],
+                                    ]) ?>
+                                </td>
+                            </tr>
+                        <?php endforeach ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     <?php endif ?>
 
-    <?php foreach ($kelompokUmur as $ku) : ?>
-        <section class="rounded-2xl border border-gray-200 bg-white shadow-lembut" aria-labelledby="judul-ku-<?= $ku['id'] ?>">
-            <h2 id="judul-ku-<?= $ku['id'] ?>" class="border-b border-gray-200 px-4 py-3 text-lg font-bold text-gray-900 sm:px-5"><?= esc($ku['nama']) ?></h2>
-            <ul class="divide-y divide-gray-100">
-                <?php foreach ($ku['nomor'] as $n) : ?>
-                    <li class="grid gap-2 px-4 py-2 sm:px-5 lg:grid-cols-12 lg:items-center" data-nomor-seri="<?= $n['id'] ?>">
-                        <div class="min-w-0 lg:col-span-4">
-                            <a href="<?= site_url('admin/seri/nomor/' . $n['id']) ?>" class="inline-flex min-h-11 items-center font-bold break-words text-primary-800 underline"><?= esc($n['nama']) ?></a>
+    <?php foreach ([
+        ['data' => $tanpaBabak, 'jumlah' => $jumlahTanpa, 'judul' => 'Nomor tanpa babak', 'teks' => 'Belum punya babak, jadi belum bisa dibagi ke seri. Tekan nama nomor untuk menambah babak di Hasil lomba.', 'alamat' => 'admin/hasil/nomor/', 'id' => 'tanpa-babak'],
+        ['data' => $tidak, 'jumlah' => $jumlahTidak, 'judul' => 'Tidak dilombakan', 'teks' => 'Nomor ini tidak masuk daftar seri. Statusnya diubah di Pengaturan > Nomor lomba.', 'alamat' => 'admin/seri/nomor/', 'id' => 'tidak-dilombakan'],
+    ] as $kelompok) : ?>
+        <?php if ($kelompok['jumlah'] === 0) {
+            continue;
+        } ?>
+        <details id="<?= $kelompok['id'] ?>" class="group rounded-2xl border border-gray-200 bg-white shadow-lembut" data-kelompok-nomor="<?= $kelompok['id'] ?>">
+            <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                <span class="font-bold text-gray-900"><?= esc($kelompok['judul']) ?> (<?= $kelompok['jumlah'] ?>)</span>
+                <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>
+            </summary>
+            <div class="space-y-2 border-t border-gray-200 px-4 py-3 sm:px-5">
+                <p class="text-sm text-gray-600"><?= esc($kelompok['teks']) ?></p>
+                <dl class="divide-y divide-gray-100">
+                    <?php foreach ($kelompok['data'] as $namaKu => $daftar) : ?>
+                        <div class="grid gap-x-4 py-1 sm:grid-cols-[5rem_1fr]">
+                            <dt class="pt-3 text-sm font-bold text-gray-900"><?= esc($namaKu) ?></dt>
+                            <dd>
+                                <ul class="flex flex-wrap gap-x-4">
+                                    <?php foreach ($daftar as $n) : ?>
+                                        <li class="inline-flex min-h-11 flex-wrap items-center gap-x-1.5 text-sm" data-nomor-seri="<?= $n['id'] ?>">
+                                            <a href="<?= site_url($kelompok['alamat'] . $n['id']) ?>" class="font-semibold text-primary-800 underline"><?= esc($n['nama']) ?></a>
+                                            <?php if (! $n['dilombakan']) : ?>
+                                                <span class="text-xs text-gray-600" data-tidak-dilombakan><?= esc($n['keterangan']) ?></span>
+                                            <?php elseif (isset($peringatan[$n['id']])) : ?>
+                                                <span class="inline-flex items-center gap-1 text-xs font-medium text-yellow-800" data-peserta-kurang><?= ikon('triangle-alert', 'size-3.5 shrink-0') ?>Peserta kurang</span>
+                                            <?php endif ?>
+                                        </li>
+                                    <?php endforeach ?>
+                                </ul>
+                            </dd>
                         </div>
-                        <div class="flex flex-wrap gap-2 lg:col-span-8">
-                            <?php if (! $n['dilombakan']) : ?>
-                                <?php // Nomor yang tidak dilombakan keluar dari daftar seri (F11-03). ?>
-                                <span class="inline-flex min-h-11 items-center gap-2 text-sm text-gray-600" data-tidak-dilombakan><?= komponen('lencana', ['label' => 'Tidak dilombakan', 'warna' => 'merah']) ?><?= esc($n['keterangan']) ?></span>
-                            <?php else : ?>
-                            <?php if (isset($peringatan[$n['id']])) : ?>
-                                <span class="inline-flex min-h-11 w-full items-center gap-1 text-sm font-medium text-yellow-800" data-peserta-kurang><?= ikon('triangle-alert', 'size-4 shrink-0') ?>Peserta kurang dari batas</span>
-                            <?php endif ?>
-                            <?php if ($n['babak_seri'] === []) : ?>
-                                <span class="text-sm text-gray-600">Belum ada babak. <a href="<?= site_url('admin/hasil/nomor/' . $n['id']) ?>" class="font-semibold text-primary-700 underline">Tambah babak</a></span>
-                            <?php endif ?>
-                            <?php foreach ($n['babak_seri'] as $b) : ?>
-                                <?php [$label, $warna, $ikon] = $keadaan($b); ?>
-                                <a href="<?= site_url('admin/seri/babak/' . $b['id']) ?>" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm hover:bg-gray-50" data-babak-seri="<?= $b['id'] ?>">
-                                    <span class="font-semibold text-gray-900"><?= ($b['nomor_acara'] ?? null) === null ? '' : '<span class="text-gray-600">' . $b['nomor_acara'] . '</span> ' ?><?= esc($b['nama']) ?></span>
-                                    <?= komponen('lencana', ['label' => $label, 'warna' => $warna, 'ikon' => $ikon]) ?>
-                                </a>
-                            <?php endforeach ?>
-                            <?php endif ?>
-                        </div>
-                    </li>
-                <?php endforeach ?>
-            </ul>
-        </section>
+                    <?php endforeach ?>
+                </dl>
+            </div>
+        </details>
     <?php endforeach ?>
 </div>
 <?= $this->endSection() ?>

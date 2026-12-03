@@ -19,8 +19,8 @@ use App\Libraries\Hasil\JenisHasil;
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <div class="flex items-center gap-4">
         <p class="flex-1 text-gray-700">
-            Pilih nomor lomba untuk membuat babak (misalnya Penyisihan seri 1, lalu Final) dan mengisi hasilnya. Peringkat diisi sesuai keputusan juri; sistem tidak menghitungnya.
-            Juara I–III diambil dari babak Final. Hasil satu nomor tampil di halaman publik setelah ditekan <strong>Terbitkan</strong>.
+            Pilih nomor lomba untuk menambah babak dan memeriksa hasilnya. Juara I–III diambil dari babak Final.
+            Hasil tampil untuk umum setelah Anda menekan <strong>Terbitkan</strong>.
         </p>
         <?= gambar_opsional('admin/hasil-lomba.webp', ['class' => 'hidden h-20 w-auto shrink-0 sm:block', 'data-gambar-admin' => 'hasil-lomba']) ?>
     </div>

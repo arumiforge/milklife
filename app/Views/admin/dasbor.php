@@ -22,7 +22,7 @@
  * ikon-sprite: file-search bell clock badge-check hash user calculator calendar-check
  * ikon-sprite: calendar-plus map-pin eye app-window triangle-alert message-square-text inbox
  * ikon-sprite: list-checks flag list-ordered trophy user-x users-round
- * ikon-sprite: scan-qr-code user-check user-minus
+ * ikon-sprite: scan-qr-code user-check user-minus chevron-down
  *
  * F12-07 (K203):
  * - `#tahap-berikutnya` (hanya saat pendaftaran tutup): langkah panitia
@@ -33,6 +33,12 @@
  *   (`Rekap::ringkasanAtlet()`, `[data-atlet-unik]`).
  * - `#angka-persiapan`: angka persiapan lomba `RingkasanDasbor::persiapan()`
  *   (`[data-persiapan]`).
+ *
+ * F13-07 (K224 butir 3): angka tidak diulang (Atlet Lunas dan Entri nomor
+ * lomba hanya di Atlet unik; BIB terbit, atlet putra, dan atlet putri tidak
+ * lagi di Angka lain), dan bagian jarang dipakai terlipat: Angka lain
+ * (`details#angka-tambahan`, terbuka bila ada bukti bayar yang perlu
+ * diperiksa) dan Grafik (`details#grafik-dasbor`).
  *
  * @var CodeIgniter\View\View $this
  * @var array{pendaftaran: int, atlet: int, tim: int, sekolah: int, tagihan: int, lunas: int, belum: int, tim_tanpa_pembayar: int} $angka
@@ -281,11 +287,10 @@ $kartuGrafik = static fn (string $id, string $judul, string $keterangan, string 
         <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             <?php foreach ([
                 // kunci => [label, ikon, alamat, pembanding (dari …) atau keterangan]
+                // F13-07: Atlet Lunas dan Entri nomor lomba sudah ada di Atlet unik (tidak diulang).
                 'sekolah_lunas'    => ['Sekolah Lunas', 'school', '', 'dari ' . $angkaBiasa($angka['sekolah']) . ' sekolah', $angka['sekolah']],
-                'atlet_lunas'      => ['Atlet Lunas', 'user-round', '', 'dari ' . $angkaBiasa($angka['atlet']) . ' atlet unik', $angka['atlet']],
                 'bib_lunas'        => ['BIB sudah dibuat', 'hash', 'admin/atlet/nomor-dada', 'dari ' . $angkaBiasa($persiapan['atlet_lunas']) . ' atlet Lunas', $persiapan['atlet_lunas']],
                 'ofisial'          => ['Ofisial', 'users-round', '', $angkaBiasa($persiapan['ofisial_lunas']) . ' dari pendaftaran Lunas', null],
-                'entri'            => ['Entri nomor lomba', 'list-checks', 'admin/rekap/nomor-lomba', $angkaBiasa($persiapan['entri_lunas']) . ' dari pendaftaran Lunas', null],
                 'nomor_berpeserta' => ['Nomor lomba berpeserta', 'flag', '', 'dari ' . $angkaBiasa($persiapan['nomor_aktif']) . ' nomor aktif', $persiapan['nomor_aktif']],
                 'babak_dikunci'    => ['Babak sudah dikunci', 'list-ordered', 'admin/seri', 'dari ' . $angkaBiasa($persiapan['babak']) . ' babak', $persiapan['babak']],
                 'hasil_terbit'     => ['Hasil terbit', 'trophy', 'admin/hasil', 'dari ' . $angkaBiasa($persiapan['nomor_dilombakan']) . ' nomor dilombakan', $persiapan['nomor_dilombakan']],
@@ -317,8 +322,14 @@ $kartuGrafik = static fn (string $id, string $judul, string $keterangan, string 
         </div>
     </section>
 
-    <section aria-labelledby="judul-tambahan" id="angka-tambahan">
-        <h2 id="judul-tambahan" class="mb-3 text-lg font-bold text-gray-900">Angka lain</h2>
+    <?php // F13-07: jarang dipakai, jadi terlipat; terbuka sendiri bila ada bukti bayar yang perlu diperiksa. BIB terbit, atlet putra, dan atlet putri sudah ada di atas. ?>
+    <?php $adaSorot = $tambahan['perlu_diperiksa'] > 0 || $tambahan['bukti_baru'] > 0; ?>
+    <details class="group" id="angka-tambahan"<?= $adaSorot ? ' open' : '' ?>>
+        <summary class="mb-3 flex min-h-11 cursor-pointer list-none items-center gap-2">
+            <h2 id="judul-tambahan" class="text-lg font-bold text-gray-900">Angka lain</h2>
+            <span class="text-sm text-gray-600 group-open:hidden">bukti bayar, pendaftaran, kunjungan</span>
+            <?= ikon('chevron-down', 'ms-auto size-5 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>
+        </summary>
         <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6">
             <?php foreach ([
                 // F10-04: dua angka bukti bayar berbeda; keterangannya menyebut bedanya.
@@ -327,9 +338,6 @@ $kartuGrafik = static fn (string $id, string $judul, string $keterangan, string 
                 'bukti_baru'           => ['Bukti bayar baru belum diperiksa', 'bell', 'admin/pendaftaran?bukti=baru', 'Belum ditandai "Sudah diperiksa", termasuk di pendaftaran Lunas'],
                 'pendaftaran_menunggu' => ['Pendaftaran menunggu', 'clock', ''],
                 'pendaftaran_lunas'    => ['Pendaftaran lunas', 'badge-check', ''],
-                'nomor_dada'           => ['Nomor atlet (BIB) terbit', 'hash', ''],
-                'atlet_putra'          => ['Atlet putra', 'user', ''],
-                'atlet_putri'          => ['Atlet putri', 'user-round', ''],
                 'rata_atlet'           => ['Atlet per pendaftaran', 'calculator', ''],
                 'pendaftaran_hari_ini' => ['Pendaftaran hari ini', 'calendar-check', ''],
                 'atlet_hari_ini'       => ['Atlet hari ini', 'calendar-plus', ''],
@@ -355,7 +363,7 @@ $kartuGrafik = static fn (string $id, string $judul, string $keterangan, string 
                 </div>
             <?php endforeach; ?>
         </div>
-    </section>
+    </details>
 
     <?php if ($angka['pendaftaran'] === 0) : ?>
     <section aria-labelledby="judul-kosong" data-dasbor-kosong>
@@ -371,8 +379,13 @@ $kartuGrafik = static fn (string $id, string $judul, string $keterangan, string 
     </section>
     <?php endif ?>
 
-    <section aria-labelledby="judul-grafik" id="grafik-dasbor">
-        <h2 id="judul-grafik" class="mb-3 text-lg font-bold text-gray-900">Grafik</h2>
+    <?php // F13-07: grafik terlipat (jarang dipakai di hari lomba); dasbor.js menggambar ulang saat dibuka. ?>
+    <details class="group" id="grafik-dasbor">
+        <summary class="mb-3 flex min-h-11 cursor-pointer list-none items-center gap-2">
+            <h2 id="judul-grafik" class="text-lg font-bold text-gray-900">Grafik</h2>
+            <span class="text-sm text-gray-600 group-open:hidden">tren, pembayaran, kabupaten, kelompok umur, nomor lomba, pengunjung</span>
+            <?= ikon('chevron-down', 'ms-auto size-5 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>
+        </summary>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-12">
             <?= $kartuGrafik('grafik-tren', 'Tren ' . RingkasanDasbor::HARI_TREN . ' hari terakhir', 'Pendaftaran dan atlet yang masuk per hari', 'md:col-span-2 2xl:col-span-8',
                 '<div class="inline-flex rounded-lg border border-gray-200 p-0.5" role="group" aria-label="Pilih isi grafik tren">'
@@ -387,7 +400,7 @@ $kartuGrafik = static fn (string $id, string $judul, string $keterangan, string 
             <?= $kartuGrafik('grafik-pengunjung', 'Pengunjung halaman publik', 'Pengunjung dan halaman dibuka per hari, ' . RingkasanDasbor::HARI_TREN . ' hari terakhir', 'md:col-span-2 2xl:col-span-7') ?>
             <?= $kartuGrafik('grafik-jam', 'Jam mendaftar', 'Jam berapa sekolah biasanya mengirim pendaftaran', 'md:col-span-2 2xl:col-span-5') ?>
         </div>
-    </section>
+    </details>
 </div>
 
 <script type="application/json" id="data-grafik-dasbor" data-nonce-gaya="<?= service('csp')->enabled() ? esc(service('csp')->getStyleNonce(), 'attr') : '' ?>"><?= json_encode($grafik, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>

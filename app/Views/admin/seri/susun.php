@@ -59,18 +59,24 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per seri' : ($aturan['tempa
     data-konfirmasi="Peserta babak tujuan diganti dengan atlet yang dicentang, lalu dibagi ke seri dan lintasan. Atlet yang tidak dicentang dikeluarkan dari babak tujuan." data-konfirmasi-judul="Susun babak berikut?" data-konfirmasi-tombol="Susun dan bagi seri" data-konfirmasi-jenis="utama">
     <?= csrf_field() ?>
 
+    <?php if ($nomor['terbit_pada'] !== null) : ?>
+        <?php // Hasil nomor sudah terbit: babak tujuan langsung tampil untuk umum (temuan alur F13-05). ?>
+        <div data-peringatan-terbit>
+            <?= komponen('peringatan', ['jenis' => 'peringatan', 'judul' => 'Hasil nomor ini sudah terbit', 'isi' => esc('Babak tujuan dan pesertanya langsung tampil untuk umum, juga hasilnya saat diisi. Bila belum ingin tampil, tekan Tarik kembali di halaman nomor di Hasil lomba dulu, lalu terbitkan lagi setelah hasil babak tujuan lengkap.')]) ?>
+        </div>
+    <?php endif ?>
+
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-susun">
         <h2 id="judul-susun" class="text-lg font-bold break-words text-gray-900">Susun babak berikut dari <?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($babak['nama']) ?></h2>
         <p class="mt-1 text-sm text-gray-700">
-            Centang <?= $beregu ? 'regu' : 'atlet' ?> yang lolos. Daftar diurut menurut peringkat yang diisi juri; yang belum berperingkat ada di bawah.
-            Sistem tidak menentukan siapa yang lolos: keputusan ada di panitia. Setelah disimpan, sistem membagi yang dicentang ke seri dan lintasan menurut urutan daftar ini. Anda masih bisa menggeser sebelum daftarnya dikunci.
+            Centang <?= $beregu ? 'regu' : 'atlet' ?> yang lolos menurut keputusan panitia. Daftar urut peringkat isian juri; yang belum berperingkat di bawah.
+            Yang dicentang dibagi ke seri dan lintasan menurut urutan ini, dan masih bisa digeser sebelum dikunci.
         </p>
     </section>
 
     <fieldset class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-describedby="<?= isset($galat['tujuan']) ? 'tujuan-galat' : '' ?>">
-        <legend class="sr-only">Babak tujuan</legend>
-        <h2 class="text-lg font-bold text-gray-900" aria-hidden="true">Babak tujuan</h2>
-        <div class="mt-3 space-y-2">
+        <legend class="float-left w-full text-lg font-bold text-gray-900">Babak tujuan</legend>
+        <div class="clear-left space-y-2 pt-3">
             <?php foreach ($tujuan as $t) : ?>
                 <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 has-checked:border-primary-600 has-checked:bg-primary-50">
                     <input type="radio" name="tujuan" value="<?= $t['id'] ?>" class="size-5 shrink-0 border-gray-300 text-primary-700 focus:ring-primary-300"<?= $pilihan === (string) $t['id'] ? ' checked' : '' ?>>
@@ -86,8 +92,7 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per seri' : ($aturan['tempa
                 <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 has-checked:border-primary-600 has-checked:bg-primary-50">
                     <input type="radio" name="tujuan" value="baru:<?= esc($jenis, 'attr') ?>" class="size-5 shrink-0 border-gray-300 text-primary-700 focus:ring-primary-300"<?= $pilihan === 'baru:' . $jenis ? ' checked' : '' ?>>
                     <span class="min-w-0">
-                        <span class="font-semibold">Babak baru: <?= esc($jenis) ?></span>
-                        <?php if ($jenis === 'Final') : ?> <?= komponen('lencana', ['label' => 'Final', 'warna' => 'biru']) ?><?php endif ?>
+                        <span class="font-semibold"><?= esc($jenis) ?></span> <?= komponen('lencana', ['label' => 'Babak baru', 'warna' => 'biru']) ?>
                         <span class="block text-gray-600">Dibuat saat disimpan.</span>
                     </span>
                 </label>

@@ -80,7 +80,7 @@ $alur      = [
     ['label' => 'Bagi seri dan kunci', 'href' => site_url('admin/seri/babak/' . $babak['id']), 'id' => 'tautan-seri-babak',
         'keadaan' => ! empty($babak['seri_dikunci']) ? 'Sudah dikunci' : (($babak['jumlah_seri'] ?? null) !== null ? $babak['jumlah_seri'] . ' seri, belum dikunci' : 'Belum dibagi'),
         'selesai' => ! empty($babak['seri_dikunci'])],
-    ['label' => 'Cetak lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id']), 'id' => 'tautan-lembar-juri', 'keadaan' => 'Untuk juri di lapangan', 'selesai' => null],
+    ['label' => 'Cetak lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id'] . '/pdf'), 'id' => 'tautan-lembar-juri', 'keadaan' => 'Untuk juri di lapangan', 'selesai' => null],
     ['label' => 'Foto lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id']), 'id' => 'tautan-foto-juri', 'keadaan' => 'Unggah per heat', 'selesai' => null],
     ['label' => 'Isian wasit', 'href' => site_url('admin/wasit/babak/' . $babak['id']), 'id' => 'tautan-isian-wasit',
         'keadaan' => $infoHapus['peserta'] === 0 ? 'Belum ada peserta' : $infoHapus['berhasil'] . ' dari ' . $infoHapus['peserta'] . ' terisi',
@@ -168,7 +168,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                 <?php if ($multi) : ?>Tulis waktu lari seperti 7,00 dan jarak dalam meter seperti 4,25. Poin tiap komponen dicari di tabel skor. Prestasi yang berada di antara dua baris memakai baris yang lebih buruk. Komponen kosong bernilai 0.<?php endif ?>
                 Isi hasil persis seperti keputusan juri: peringkat, <?= $pakaiLintasan ? 'lintasan' : 'urutan tampil' ?>, urutan tiba, dan prestasi. Sistem tidak menghitung peringkat dan tidak mengurutkan ulang. Peringkat yang sama boleh.<?php if ($multi) : ?> Total poin dihitung dari tabel skor sebagai bantuan; peringkatnya tetap diisi juri.<?php endif ?><?php if ($nomor['jenis_hasil'] === JenisHasil::WAKTU && ! empty($nomor['waktu_tangan'])) : ?> Waktu tangan dibulatkan ke atas ke 0,1 detik saat disimpan (12,34 menjadi 12,4).<?php endif ?>
                 Pilih DNS (tidak start), DNF (tidak finis), atau DQ (diskualifikasi) untuk peserta tanpa peringkat; peringkatnya dikosongkan saat disimpan. Untuk DQ, tulis pasalnya bila ada, misalnya TR16.8.
-                <?php if ($nomor['jenis_hasil'] === JenisHasil::JARAK) : ?>Pilih NM bila tidak ada lompatan atau lemparan sah; NM terisi sendiri bila semua percobaan di Lembar juri gagal (X). Pilih r bila peserta mundur: peringkatnya tetap boleh diisi.<?php endif ?>
+                <?php if ($nomor['jenis_hasil'] === JenisHasil::JARAK) : ?>Pilih NM bila tidak ada lompatan atau lemparan sah; NM terisi sendiri bila semua percobaan di Isian wasit gagal (X). Pilih r bila peserta mundur: peringkatnya tetap boleh diisi.<?php endif ?>
                 <?php if ($final) : ?>Peringkat 1 sampai 3 di Final menjadi juara dan dihitung di klasemen juara umum.<?php endif ?>
             </p>
         </details>
@@ -223,7 +223,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                         <span class="font-semibold break-words text-gray-900"><?= esc($h['nama']) ?></span>
                                         <?php if (! $beregu) : ?><span class="block text-sm break-words text-gray-600"><?= esc($h['sekolah']) ?></span><?php endif ?>
                                         <?php if ($h['seri'] !== null) : ?><span class="block text-xs font-semibold text-oranye-700"><?= $pakaiLintasan ? 'Seri' : 'Kelompok' ?> <?= $h['seri'] ?></span><?php endif ?>
-                                        <?php // Versi baris (F9-09): simpanan ditolak bila baris ini sudah diubah di Lembar juri sejak halaman dibuka. ?>
+                                        <?php // Versi baris (F9-09): simpanan ditolak bila baris ini sudah diubah di Isian wasit sejak halaman dibuka. ?>
                                         <input type="hidden" name="hasil[<?= $h['id'] ?>][versi]" value="<?= $h['versi'] ?>">
                                     </td>
                                     <?php if ($multi) : ?>

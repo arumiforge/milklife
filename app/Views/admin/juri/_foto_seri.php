@@ -36,7 +36,7 @@ $ubah ??= null;
                 <p class="mt-1 truncate text-xs text-gray-600"><?= esc($f['nama_pengunggah']) ?> · <?= esc(jam_id($f['diunggah_pada'])) ?></p>
                 <?php if ($ubah !== null && $ubah($f)) : ?>
                     <details class="mt-1">
-                        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primary-700"><?= ikon('refresh-cw', 'size-4') ?> Ganti</summary>
+                        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primary-700"><?= ikon('refresh-cw', 'size-4') ?> Ganti<span class="sr-only"> foto <?= $i + 1 ?></span></summary>
                         <form action="<?= site_url('admin/juri/foto/' . $f['id'] . '/ganti') ?>" method="post" enctype="multipart/form-data" class="mt-1 space-y-2" data-unggah-foto>
                             <?= csrf_field() ?>
                             <label for="ganti-<?= $f['id'] ?>" class="sr-only">Foto pengganti</label>
@@ -49,7 +49,7 @@ $ubah ??= null;
                         data-konfirmasi="<?= esc('Foto ' . ($i + 1) . ' ' . $judul . ' akan dihapus dan tidak bisa dikembalikan.', 'attr') ?>"
                         data-konfirmasi-judul="Hapus foto?" data-konfirmasi-tombol="Hapus foto">
                         <?= csrf_field() ?>
-                        <button type="submit" class="flex min-h-11 items-center gap-1 text-sm font-semibold text-red-700 hover:underline"><?= ikon('trash-2', 'size-4') ?> Hapus</button>
+                        <button type="submit" class="flex min-h-11 items-center gap-1 text-sm font-semibold text-red-700 hover:underline"><?= ikon('trash-2', 'size-4') ?> Hapus<span class="sr-only"> foto <?= $i + 1 ?></span></button>
                     </form>
                 <?php endif ?>
             </li>

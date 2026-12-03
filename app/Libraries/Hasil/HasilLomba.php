@@ -31,7 +31,7 @@ use Throwable;
  * - Waktu tangan (F11-04, `waktu_tangan` di `nomor()`): prestasi dibulatkan ke
  *   atas ke 0,1 detik saat disimpan dan ditulis satu angka desimal; data lama
  *   yang belum bulat dibaca bulat tanpa ditulis ulang.
- * - Penyimpanan (halaman hasil dan lembar juri) mengunci baris babaknya
+ * - Penyimpanan (halaman hasil dan isian wasit, K223) mengunci baris babaknya
  *   (`SELECT … FOR UPDATE`), jadi beberapa admin bisa mengisi babak berbeda
  *   bersamaan; baris yang sudah diubah admin lain sejak dibuka (`versi`)
  *   ditolak dengan `PESAN_BENTROK`.
@@ -370,7 +370,7 @@ final class HasilLomba
                 // Seri dan lintasan (F9-08).
                 'seri'           => isset($b['seri']) ? (int) $b['seri'] : null,
                 'lintasan'       => isset($b['lintasan']) ? (int) $b['lintasan'] : null,
-                // Aturan nomor dan lembar juri (F9-09).
+                // Aturan nomor: percobaan lompat/lempar dan seperseribu (F9-09).
                 'percobaan'      => $percobaan,
                 'percobaan_teks' => $jarak ? Percobaan::teks($percobaan, max($jumlahP, count($percobaan ?? []))) : [],
                 'seperseribu'    => $ribu,

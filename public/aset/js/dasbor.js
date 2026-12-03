@@ -380,4 +380,16 @@
         yaxis: { min: 0, forceNiceScale: true, labels: { formatter: function (v) { return angka(Math.round(v)); } } },
         tooltip: { x: judulTooltip(jam.label), y: { formatter: function (v) { return angka(v) + ' pendaftaran'; } } }
     }; });
+
+    // ---------- Grafik terlipat (F13-07) ----------
+    // Grafik di <details id="grafik-dasbor"> yang tertutup digambar tanpa lebar;
+    // saat dibuka, ApexCharts mengukur ulang lewat peristiwa resize.
+    var lipatan = document.getElementById('grafik-dasbor');
+    if (lipatan) {
+        lipatan.addEventListener('toggle', function () {
+            if (lipatan.open) {
+                window.dispatchEvent(new Event('resize'));
+            }
+        });
+    }
 }());

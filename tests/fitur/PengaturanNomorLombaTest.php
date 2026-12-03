@@ -155,7 +155,7 @@ final class PengaturanNomorLombaTest extends UjiBasisData
         $this->assertSame(1, $this->xpathDari($hasil)->query('//main//a[@href="' . site_url(self::ALAMAT . '/tambah') . '"]')->length);
     }
 
-    public function testDaftarDataAwalDikelompokkanPerKelompokUmur(): void
+    public function testDaftarDataAwalSatuTabelUrutKelompokUmur(): void
     {
         $this->jalankanDataAwal();
         $this->kosongkanAturanTim();
@@ -165,13 +165,16 @@ final class PengaturanNomorLombaTest extends UjiBasisData
         $xpath = $this->xpathDari($hasil);
 
         $this->assertSame(69, $xpath->query('//tr[starts-with(@id, "nomor-")]')->length);
+        // Satu tabel (F13-07): kolom KU, urut kelompok umur; tombol Tambah hanya sekali.
+        $this->assertSame(1, $xpath->query('//main//table[@data-tabel-klien]')->length);
         $this->assertSame(
             ['KU 8', 'KU 10', 'KU 12', 'KU 15', 'KU 18'],
-            array_map(
-                static fn (DOMNode $judul): string => trim((string) $judul->firstChild?->textContent),
-                iterator_to_array($xpath->query('//section[contains(@class, "kelompok-nomor-lomba")]//h2')),
-            ),
+            array_values(array_unique(array_map(
+                static fn (DOMNode $sel): string => trim($sel->textContent),
+                iterator_to_array($xpath->query('//tr[starts-with(@id, "nomor-")]/td[1]')),
+            ))),
         );
+        $this->assertSame(1, $xpath->query('//main//a[starts-with(@href, "' . site_url(self::ALAMAT . '/tambah') . '")]')->length);
 
         // Sebelas nomor beregu tanpa batas anggota.
         $this->assertSame(11, $xpath->query('//tr[@data-belum-lengkap="1"]')->length);
@@ -202,14 +205,17 @@ final class PengaturanNomorLombaTest extends UjiBasisData
         $hasil = $this->bukaSebagaiAdmin(self::ALAMAT . '?kelompok-umur=' . $ku10);
         $xpath = $this->xpathDari($hasil);
         $this->assertSame(11, $xpath->query('//tr[starts-with(@id, "nomor-")]')->length);
-        $this->assertSame(1, $xpath->query('//section[contains(@class, "kelompok-nomor-lomba")]')->length);
+        $this->assertSame(['KU 10'], array_values(array_unique(array_map(
+            static fn (DOMNode $sel): string => trim($sel->textContent),
+            iterator_to_array($xpath->query('//tr[starts-with(@id, "nomor-")]/td[1]')),
+        ))));
         $this->assertSame('selected', $xpath->query('//select[@name="kelompok-umur"]/option[@value="' . $ku10 . '"]')->item(0)?->getAttribute('selected'));
 
         $hasil = $this->bukaSebagaiAdmin(self::ALAMAT . '?belum-lengkap=1');
         $xpath = $this->xpathDari($hasil);
         $this->assertSame(11, $xpath->query('//tr[starts-with(@id, "nomor-")]')->length);
         $this->assertSame(11, $xpath->query('//tr[@data-belum-lengkap="1"]')->length);
-        $this->assertSame(4, $xpath->query('//section[contains(@class, "kelompok-nomor-lomba")]')->length, 'KU 8 tanpa nomor beregu tidak tampil.');
+        $this->assertSame(0, $xpath->query('//tr[starts-with(@id, "nomor-")]/td[1][normalize-space(.)="KU 8"]')->length, 'KU 8 tanpa nomor beregu tidak tampil.');
 
         $hasil = $this->bukaSebagaiAdmin(self::ALAMAT . '?kelompok-umur=' . $ku10 . '&belum-lengkap=1');
         $this->assertSame(5, $this->xpathDari($hasil)->query('//tr[starts-with(@id, "nomor-")]')->length);
@@ -243,7 +249,8 @@ final class PengaturanNomorLombaTest extends UjiBasisData
         $this->assertSame(0, $xpath->query('//tr[@id="nomor-' . $dipakai . '"]//form')->length);
         $this->assertSame(1, $xpath->query('//tr[@id="nomor-' . $bebas . '"]//form[@data-konfirmasi]')->length);
         $this->assertStringContainsString('Tidak aktif', (string) $xpath->query('//tr[@id="nomor-' . $bebas . '"]')->item(0)?->textContent);
-        $hasil->assertSee('Kelompok umur tidak aktif');
+        $this->assertSame(2, $xpath->query('//tr[starts-with(@id, "nomor-")]//*[@data-ku-tidak-aktif]')->length);
+        $hasil->assertSee('KU tidak aktif');
     }
 
     // ---------------------------------------------------------------

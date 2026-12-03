@@ -178,6 +178,8 @@ final class HapusBabakTest extends UjiBasisData
         $this->assertSame(site_url('admin/wasit/babak/' . $awal), $xpath->query($alur . '//a[@id="tautan-isian-wasit"]')->item(0)?->getAttribute('href'));
         $this->assertSame(site_url('admin/seri/babak/' . $awal), $xpath->query($alur . '//a[@id="tautan-seri-babak"]')->item(0)?->getAttribute('href'));
         $this->assertSame(site_url('admin/juri/babak/' . $awal), $xpath->query($alur . '//a[@id="tautan-foto-juri"]')->item(0)?->getAttribute('href'));
+        // F13-07: Cetak lembar juri langsung mengunduh PDF-nya.
+        $this->assertSame(site_url('admin/juri/babak/' . $awal . '/pdf'), $xpath->query($alur . '//a[@id="tautan-lembar-juri"]')->item(0)?->getAttribute('href'));
         $this->assertSame(site_url('admin/seri/babak/' . $awal . '/susun'), $xpath->query($alur . '//a[@id="tautan-susun-babak"]')->item(0)?->getAttribute('href'));
         // Seri belum dibagi: itulah langkah berikutnya.
         $this->assertSame('2', $xpath->query($alur . '//li[@aria-current="step"]')->item(0)?->getAttribute('data-langkah'));
