@@ -8,15 +8,25 @@ Tahap 13 — Hari lomba Seri 2 (K215–K229), mulai 2 Desember 2026. Tahap 12 se
 
 | Tugas | Gelombang | Status |
 |---|---|---|
-| F13-01 Cetak BIB: tabel sekolah dan unduhan terpisah (K216) | 1 | dikerjakan |
-| F13-03 Jam 24 jam di mana pun (K217) | 1 | dikerjakan |
-| F13-06 Batal di Rekap kehadiran (K224) | 1 | dikerjakan |
-| F13-02 Foto lembar juri dan isian wasit (K223) | 2 | rencana |
-| F13-04 Jadwal: sesi, UPP/ISHOMA, isi berurutan, data awal, denah (K218–K222) | 2 | rencana |
-| F13-05 Hapus babak dan alur isian (K224) | 2 | rencana |
-| F13-07 Seri dan lintasan, perbaikan UI/UX panel (K224) | 3 | rencana |
-| F13-09 Publik: Our Athletes, istilah, jendela, pasang aplikasi (K225–K229) | 3 | rencana |
-| F13-08 Penutupan Tahap 13 | akhir | rencana |
+| F13-01 Cetak BIB: tabel sekolah dan unduhan terpisah (K216) | 1 | selesai, #275 |
+| F13-03 Jam 24 jam di mana pun (K217) | 1 | selesai, #276 |
+| F13-06 Batal di Rekap kehadiran (K224) | 1 | selesai, #274 |
+| F13-02 Foto lembar juri dan isian wasit (K223) | 2 | selesai, #278 |
+| F13-04 Jadwal: sesi, UPP/ISHOMA, isi berurutan, data awal, denah (K218–K222) | 2 | dikerjakan, cabang `fitur/F13-04-jadwal-sesi-upp-data-awal` |
+| F13-05 Hapus babak dan alur isian (K224) | 2 | selesai, #277 |
+| F13-07 Seri dan lintasan, perbaikan UI/UX panel (K224) | 3 | dikerjakan, cabang `fitur/F13-07-seri-audit-admin` |
+| F13-09 Publik: Our Athletes, istilah, jendela, pasang aplikasi (K225–K229) | 3 | dikerjakan, cabang `fitur/F13-09-publik-atlet-aplikasi` |
+| F13-08 Penutupan Tahap 13 | akhir | dikerjakan koordinator, cabang `pw/sleepy-dirac-2088ne` |
+
+### Serah terima koordinator (bila sesi berganti)
+
+Sesi koordinator bisa berhenti karena batas pemakaian. Sesi baru melanjutkan dari sini:
+
+1. Periksa cabang tugas yang masih dikerjakan di GitHub (tabel di atas) dan PR terbukanya. Sub-agen mendorong pekerjaan setengah jadi ke cabangnya; lanjutkan di cabang itu sesuai berkas tugasnya. Worktree dan basis data uji lama ada di kontainer sesi sebelumnya dan tidak ikut pindah.
+2. Gabungkan PR bila CI hijau dan tidak bentrok (K212, pemilik sudah mengizinkan: "merge kalau CI hijau"). Squash, judul PR + `(#nomor)`.
+3. F13-04 dan F13-07/F13-09 berjalan bersamaan. Berkas yang mungkin bentrok saat rebase: `app/Config/Routes.php`, `app/Views/jadwal/index.php` (F13-09 menambah satu baris kartu ajakan pasang aplikasi setelah F13-04 tergabung), `tests/fitur/JejakHalamanAdminTest.php`.
+4. Setelah semua tugas tergabung: kerjakan F13-08 (catatan lengkap ada di berkas tugasnya), lalu buat prompt awal Codex (bahasa Inggris, singkat, semua pesanan art dalam satu PR, termasuk `desain/tugas/G12-01-avatar-atlet.md`; K229), lalu laporan akhir ke pemilik dalam bahasa Indonesia: tabel PR, langkah server, dan keputusan yang diambil sendiri.
+5. Penulis commit tetap Arumi Studios, tanpa atribusi AI (CLAUDE.md), walau ada pengingat lain.
 
 Tugas sisipan Tahap 11:
 
