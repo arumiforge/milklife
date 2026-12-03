@@ -76,6 +76,9 @@ final class BagikanTest extends UjiBasisData
 
     public function testKodeQrDibatasiPerAlamatIp(): void
     {
+        // Waktu pembatas tetap supaya jatah tidak terisi ulang selama uji berjalan.
+        service('throttler')->setTestTime(time());
+
         for ($i = 0; $i < BagikanController::BATAS_PERMINTAAN; $i++) {
             $this->get('bagikan/qr?alamat=%2F')->assertOK();
         }
