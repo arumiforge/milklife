@@ -383,13 +383,9 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertStringContainsString('Langkah berikutnya', $isi);
         $this->assertSame(1, $xpath->query('//*[@data-dasbor-kosong]')->length);
 
-        // Grafik: setiap wadah berisi kerangka sampai dasbor.js menggambarnya.
-        $wadah = $xpath->query('//*[@data-grafik]');
-        $this->assertSame(8, $wadah->length);
-
-        foreach ($wadah as $satu) {
-            $this->assertSame(1, $xpath->query('.//*[@data-kerangka][@role="status"]', $satu)->length, $satu->getAttribute('id'));
-        }
+        // Grafik ada di Analitik (F13-13), bukan di dasbor.
+        $this->assertSame(0, $xpath->query('//*[@data-grafik]')->length);
+        $this->assertSame(1, $xpath->query('//main//a[@id="tautan-analitik"]')->length);
 
         // Kotak tanpa gambar di Pengecekan (K102), juga bertata letak baru.
         $this->assertSame(0, $xpath->query('//main//*[@data-tanpa-gambar]')->length);
