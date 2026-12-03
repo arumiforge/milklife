@@ -462,7 +462,7 @@ final class TataLetakHalamanTest extends UjiBasisData
             'admin/pengaturan/jadwal/3/ubah' => ['Dasbor', 'Pengaturan', 'Agenda', 'Judul Contoh admin'],
             'admin/pengaturan/jadwal'        => ['Dasbor', 'Pengaturan', 'Agenda'],
             'admin/rekap/keuangan'           => ['Dasbor', 'Rekap', 'Judul Contoh admin'],
-            'admin/seri/babak/4'             => ['Dasbor', 'Seri dan lintasan', 'Judul Contoh admin'],
+            'admin/seri/babak/4'             => ['Dasbor', 'Heat dan lintasan', 'Judul Contoh admin'],
         ] as $alamat => $harapan) {
             $xpath = $this->xpath($this->renderDiAlamat($alamat, 'Tests\Support\Views\contoh_admin'));
             $this->assertSame($harapan, $this->labelJejak($xpath), $alamat);

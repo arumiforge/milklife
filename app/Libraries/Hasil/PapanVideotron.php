@@ -112,11 +112,11 @@ final class PapanVideotron
     ];
 
     /**
-     * Pilihan sebutan pembagian babak (K192), yang pertama bawaan.
-     *
-     * @var list<string>
+     * Sebutan pembagian babak di videotron dan daftar `/layar`: selalu Heat
+     * (F13-11; pilihan Heat atau Seri K192 dihapus, pengaturan lama
+     * `Videotron.sebutan_seri` diabaikan).
      */
-    public const SEBUTAN_SERI = ['Heat', 'Seri'];
+    public const SEBUTAN_HEAT = 'Heat';
 
     /**
      * Latar bawaan yang berlaku (`kuas` bila isiannya tidak sah).
@@ -126,16 +126,6 @@ final class PapanVideotron
         $kode = (string) setting('Videotron.latar_bawaan');
 
         return isset(self::LATAR_BAWAAN[$kode]) ? $kode : 'kuas';
-    }
-
-    /**
-     * Sebutan pembagian babak di videotron: "Heat" (bawaan) atau "Seri".
-     */
-    public static function sebutanSeri(): string
-    {
-        $sebutan = (string) setting('Videotron.sebutan_seri');
-
-        return in_array($sebutan, self::SEBUTAN_SERI, true) ? $sebutan : self::SEBUTAN_SERI[0];
     }
 
     /**
@@ -287,7 +277,7 @@ final class PapanVideotron
             'kunci'         => 'babak:' . $babak['id'] . ($seri === null ? '' : ':' . $seri),
             'nomor'         => (string) $nomor['nama'],
             'kelompok_umur' => (string) $nomor['kelompok_umur'],
-            'babak'         => $babak['nama'] . ($seri === null ? '' : ' · ' . self::sebutanSeri() . ' ' . $seri),
+            'babak'         => $babak['nama'] . ($seri === null ? '' : ' · ' . self::SEBUTAN_HEAT . ' ' . $seri),
             'beregu'        => $nomor['jenis'] === 'beregu',
             'satuan'        => self::satuan((string) $nomor['jenis_hasil']),
             'baris'         => $baris,

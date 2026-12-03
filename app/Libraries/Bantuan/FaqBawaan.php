@@ -283,7 +283,7 @@ final class FaqBawaan
             - hasil atlet lama di nomor itu belum diisi;
             - kelompok umur dan jenis kelamin atlet pengganti sama dengan nomor lombanya, dan atlet pengganti belum terdaftar.
 
-            Atlet pengganti memakai nomor lomba dan tempat atlet lama di seri, lalu mendapat nomor atlet (BIB) baru. Biaya tidak berubah, dan biaya yang sudah dibayar tidak bisa dikembalikan (keputusan resmi panitia).
+            Atlet pengganti memakai nomor lomba dan tempat atlet lama di heat, lalu mendapat nomor atlet (BIB) baru. Biaya tidak berubah, dan biaya yang sudah dibayar tidak bisa dikembalikan (keputusan resmi panitia).
 
             Sampaikan permintaan saat pertemuan teknik, saat mengambil nomor atlet, atau di hari lomba sebelum atlet itu berlomba. Siapkan nama atlet lama serta nama, NISN, dan tanggal lahir atlet pengganti. Permintaan juga bisa dikirim ke panitia lewat WA.
             MD],
@@ -294,7 +294,7 @@ final class FaqBawaan
             Protes dibuat **tertulis**, ditandatangani pelatih atau ofisial, disertai uang protes **Rp 300.000**. Bila protes diterima, uangnya dikembalikan. Keputusan wasit bersifat mutlak.
             MD],
         ['hari_lomba', 'Apa itu nomor acara, misalnya Acara 101?', <<<'MD'
-            Nomor acara adalah nomor urut setiap babak di jadwal lomba, misalnya **Acara 101**. Pembawa acara memakai nomor ini saat memanggil atlet. Nomor yang sama tertulis di jadwal, daftar seri, dan lembar hasil.
+            Nomor acara adalah nomor urut setiap babak di jadwal lomba, misalnya **Acara 101**. Pembawa acara memakai nomor ini saat memanggil atlet. Nomor yang sama tertulis di jadwal, daftar heat, dan lembar hasil.
 
             Lihat nomor acara di halaman **Jadwal** setelah panitia mengumumkannya.
             MD],
@@ -367,9 +367,11 @@ final class FaqBawaan
         }
 
         // Tanya-jawab Tahap 11 dan 12 sudah ikut terpasang; `data:sesuaikan`
-        // tidak perlu menambahkannya lagi (F11-08, F12-04).
+        // tidak perlu menambahkannya lagi (F11-08, F12-04); kata heat juga
+        // sudah dipakai (F13-11).
         setting('Bantuan.faqTahap11', true);
         setting('Bantuan.faqTahap12', true);
+        setting('Bantuan.faqHeat', true);
 
         return count($baris);
     }

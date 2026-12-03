@@ -86,7 +86,7 @@ final class IsianWasit
 
             return [
                 'status'  => $bentrok ? 'bentrok' : 'galat',
-                'pesan'   => ($jumlah === 1 ? reset($pesan) : $jumlah . ' baris perlu dibetulkan: ' . implode(' ', $pesan)) . ' Tidak ada yang tersimpan di seri ini.',
+                'pesan'   => ($jumlah === 1 ? reset($pesan) : $jumlah . ' baris perlu dibetulkan: ' . implode(' ', $pesan)) . ' Tidak ada yang tersimpan di heat ini.',
                 'galat'   => $pesan,
                 'baris'   => [],
                 'berubah' => 0,
@@ -103,7 +103,7 @@ final class IsianWasit
             }
         }
 
-        $namaSeri = $seri === 0 ? 'Peserta yang belum dibagi' : 'Seri ' . $seri;
+        $namaSeri = $seri === 0 ? 'Peserta yang belum dibagi' : 'Heat ' . $seri;
 
         if ($berubah > 0) {
             (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::ISIAN_WASIT, 'Isian wasit disimpan: '

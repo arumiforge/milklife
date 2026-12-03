@@ -298,7 +298,7 @@ $kartuGrafik = static fn (string $id, string $judul, string $keterangan, string 
                 // Daftar ulang (F12-01, K195).
                 'daftar_ulang'     => ['Sudah daftar ulang', 'scan-qr-code', 'admin/daftar-ulang/rekap', 'BIB diambil, dari ' . $angkaBiasa($tambahan['pendaftaran_lunas']) . ' pendaftaran Lunas', $tambahan['pendaftaran_lunas']],
                 'atlet_ikut'       => ['Atlet Ikut', 'user-check', 'admin/daftar-ulang/rekap', 'dari ' . $angkaBiasa($persiapan['atlet_lunas']) . ' atlet Lunas', $persiapan['atlet_lunas']],
-                'atlet_tidak_ikut' => ['Atlet Tidak ikut', 'user-minus', 'admin/daftar-ulang/rekap', 'Tidak masuk pembagian seri', null],
+                'atlet_tidak_ikut' => ['Atlet Tidak ikut', 'user-minus', 'admin/daftar-ulang/rekap', 'Tidak masuk pembagian heat', null],
             ] as $kunci => [$label, $ikon, $alamat, $keterangan, $dari]) : ?>
                 <?php $persen = $dari !== null && $dari > 0 ? (int) min(100, round($persiapan[$kunci] / $dari * 100)) : null; ?>
                 <div class="relative rounded-2xl border border-gray-200 bg-white p-3 sm:px-4" data-persiapan="<?= $kunci ?>">

@@ -35,13 +35,6 @@ class Videotron extends BaseConfig
     public string $latar_bawaan = 'kuas';
 
     /**
-     * Sebutan pembagian babak di layar dan daftar tampilan videotron (K192):
-     * `Heat` (bawaan, istilah panitia dan vendor di Seri 1) atau `Seri`.
-     * Lihat `PapanVideotron::SEBUTAN_SERI`.
-     */
-    public string $sebutan_seri = 'Heat';
-
-    /**
      * Isi papan putar `/layar/putar`, dipisah koma, urut tampil. Kode dari
      * `PapanVideotron::ISI`: `hasil`, `juara_umum`, `jadwal`, `berlangsung`.
      */

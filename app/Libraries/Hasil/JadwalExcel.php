@@ -52,7 +52,7 @@ final class JadwalExcel
      */
     public const KOLOM = [
         'tanggal'  => 'Tanggal',
-        'seri'     => 'Nomor seri',
+        'seri'     => 'Nomor heat',
         'jam'      => 'Waktu mulai',
         'nomor'    => 'Nomor lomba',
         'kategori' => 'Putra/Putri',
@@ -317,7 +317,7 @@ final class JadwalExcel
         }
 
         if ($baris === []) {
-            return ['baris' => [], 'galat' => 'Berkas belum berisi baris jadwal di bawah judul kolom. Isi satu baris per seri, lalu unggah lagi.'];
+            return ['baris' => [], 'galat' => 'Berkas belum berisi baris jadwal di bawah judul kolom. Isi satu baris per heat, lalu unggah lagi.'];
         }
 
         return ['baris' => $baris, 'galat' => null];
@@ -359,7 +359,7 @@ final class JadwalExcel
         $seri = self::uraiSeri($mentah['seri'] ?? null);
 
         if ($seri === null) {
-            $galat[] = 'Nomor seri "' . $asli['seri'] . '" belum benar. Tulis angka 1 sampai ' . self::SERI_MAKSIMAL . '.';
+            $galat[] = 'Nomor heat "' . $asli['seri'] . '" belum benar. Tulis angka 1 sampai ' . self::SERI_MAKSIMAL . '.';
         }
 
         $jam = null;
@@ -661,10 +661,10 @@ final class JadwalExcel
     private static function lembarPetunjuk(): EksporExcel
     {
         $isi = [
-            'Isi lembar Jadwal: satu baris untuk satu seri (heat). Babak dengan 3 seri ditulis 3 baris.',
+            'Isi lembar Jadwal: satu baris untuk satu heat. Babak dengan 3 heat ditulis 3 baris.',
             'Tanggal: tanggal lomba, misalnya 09/12/2026. Boleh dikosongkan bila sama dengan baris di atasnya.',
-            'Nomor seri: 1, 2, 3, dan seterusnya di dalam babak itu. Kosong dianggap seri 1.',
-            'Waktu mulai: jam mulai seri dalam 24 jam, misalnya 07.00 atau 13.30.',
+            'Nomor heat: 1, 2, 3, dan seterusnya di dalam babak itu. Kosong dianggap heat 1.',
+            'Waktu mulai: jam mulai heat dalam 24 jam, misalnya 07.00 atau 13.30.',
             'Nomor lomba: nama nomor seperti di web, misalnya Lari 60 m atau Frog Jump.',
             'Putra/Putri: Putra, Putri, atau Mixed.',
             'KU: kelompok umur, misalnya KU 8 atau KU 12.',

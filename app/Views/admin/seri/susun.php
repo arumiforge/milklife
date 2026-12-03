@@ -41,14 +41,14 @@ $pilihan   = $adaIsian
     ? ((string) ($isian['tujuan'] ?? '') === 'baru' ? 'baru:' . ($isian['nama_baru'] ?? '') : (string) ($isian['tujuan'] ?? ''))
     : (isset($tujuan[0]) ? (string) $tujuan[0]['id'] : (isset($baru[0]) ? 'baru:' . $baru[0] : ''));
 $pesan = static fn (string $kotak): string => isset($galat[$kotak]) ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>' : '';
-$tempat = $lintasan ? $aturan['tempat'] . ' lintasan per seri' : ($aturan['tempat'] > 0 ? $aturan['tempat'] . ' peserta per kelompok' : 'satu kelompok');
+$tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : ($aturan['tempat'] > 0 ? $aturan['tempat'] . ' peserta per kelompok' : 'satu kelompok');
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
 <?= $this->section('judul') ?>Susun babak berikut <?= esc($babak['nama']) ?> <?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?><?= $this->endSection() ?>
 
 <?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [
-    ['label' => 'Seri dan lintasan', 'alamat' => 'admin/seri'],
+    ['label' => 'Heat dan lintasan', 'alamat' => 'admin/seri'],
     ['label' => $nomor['nama'] . ' ' . $nomor['kelompok_umur'], 'alamat' => 'admin/seri/nomor/' . $nomor['id']],
     ['label' => $babak['nama'], 'alamat' => 'admin/seri/babak/' . $babak['id']],
     ['label' => 'Susun babak berikut'],
@@ -56,7 +56,7 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per seri' : ($aturan['tempa
 
 <?= $this->section('isi') ?>
 <form action="<?= site_url('admin/seri/babak/' . $babak['id'] . '/susun') ?>" method="post" class="space-y-4 p-4 sm:px-6 sm:py-4" novalidate data-susun-babak
-    data-konfirmasi="Peserta babak tujuan diganti dengan atlet yang dicentang, lalu dibagi ke seri dan lintasan. Atlet yang tidak dicentang dikeluarkan dari babak tujuan." data-konfirmasi-judul="Susun babak berikut?" data-konfirmasi-tombol="Susun dan bagi seri" data-konfirmasi-jenis="utama">
+    data-konfirmasi="Peserta babak tujuan diganti dengan atlet yang dicentang, lalu dibagi ke heat dan lintasan. Atlet yang tidak dicentang dikeluarkan dari babak tujuan." data-konfirmasi-judul="Susun babak berikut?" data-konfirmasi-tombol="Susun dan bagi heat" data-konfirmasi-jenis="utama">
     <?= csrf_field() ?>
 
     <?php if ($nomor['terbit_pada'] !== null) : ?>
@@ -70,7 +70,7 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per seri' : ($aturan['tempa
         <h2 id="judul-susun" class="text-lg font-bold break-words text-gray-900">Susun babak berikut dari <?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($babak['nama']) ?></h2>
         <p class="mt-1 text-sm text-gray-700">
             Centang <?= $beregu ? 'regu' : 'atlet' ?> yang lolos menurut keputusan panitia. Daftar urut peringkat isian juri; yang belum berperingkat di bawah.
-            Yang dicentang dibagi ke seri dan lintasan menurut urutan ini, dan masih bisa digeser sebelum dikunci.
+            Yang dicentang dibagi ke heat dan lintasan menurut urutan ini, dan masih bisa digeser sebelum dikunci.
         </p>
     </section>
 
@@ -138,7 +138,7 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per seri' : ($aturan['tempa
                                 <span class="block font-semibold break-words text-gray-900"><?php if (! $beregu && ($c['nomor_dada'] ?? '') !== '') : ?><span class="text-gray-600"><?= esc((string) $c['nomor_dada']) ?></span> · <?php endif ?><?= esc($c['nama']) ?></span>
                                 <span class="block text-sm break-words text-gray-600"><?= esc(implode(' · ', array_filter([
                                     $beregu ? '' : $c['sekolah'],
-                                    $c['seri'] === null ? '' : ($lintasan ? 'Seri ' : 'Kelompok ') . $c['seri'],
+                                    $c['seri'] === null ? '' : ($lintasan ? 'Heat ' : 'Kelompok ') . $c['seri'],
                                     $c['lintasan'] === null ? '' : ($lintasan ? 'Lint. ' : 'Urut ') . $c['lintasan'],
                                     $c['urutan_tiba'] === null ? '' : 'Tiba ' . $c['urutan_tiba'],
                                 ]))) ?></span>
@@ -155,18 +155,18 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per seri' : ($aturan['tempa
     </section>
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-banyak-seri">
-        <h2 id="judul-banyak-seri" class="text-lg font-bold text-gray-900">Banyak seri</h2>
+        <h2 id="judul-banyak-seri" class="text-lg font-bold text-gray-900">Banyak heat</h2>
         <div class="mt-3 max-w-xs">
-            <?= komponen('isian', ['label' => 'Banyak seri di babak tujuan', 'nama' => 'jumlah_seri', 'tipe' => 'number', 'nilai' => (string) ($isian['jumlah_seri'] ?? ''), 'galat' => $galat['jumlah_seri'] ?? null,
-                'bantuan' => 'Bila kosong, dipakai paling sedikit yang muat (' . $tempat . '). Contoh: 16 atlet dengan 8 lintasan menjadi 2 seri. Final biasanya 1 seri.',
+            <?= komponen('isian', ['label' => 'Banyak heat di babak tujuan', 'nama' => 'jumlah_seri', 'tipe' => 'number', 'nilai' => (string) ($isian['jumlah_seri'] ?? ''), 'galat' => $galat['jumlah_seri'] ?? null,
+                'bantuan' => 'Bila kosong, dipakai paling sedikit yang muat (' . $tempat . '). Contoh: 16 atlet dengan 8 lintasan menjadi 2 heat. Final biasanya 1 heat.',
                 'atribut' => ['min' => 1, 'max' => PembagiSeri::SERI_MAKSIMAL, 'inputmode' => 'numeric']]) ?>
         </div>
     </section>
 
     <div class="sticky bottom-16 flex flex-wrap gap-2 rounded-2xl border border-gray-200 bg-white/95 p-4 backdrop-blur lg:bottom-0">
-        <?= komponen('tombol', ['label' => 'Susun dan bagi seri', 'tipe' => 'submit', 'ikon' => 'shuffle', 'nonaktif' => $calon === []]) ?>
+        <?= komponen('tombol', ['label' => 'Susun dan bagi heat', 'tipe' => 'submit', 'ikon' => 'shuffle', 'nonaktif' => $calon === []]) ?>
         <?php // Di ponsel jalan kembali lewat jejak di atas, supaya bilah tombol tetap pendek. ?>
-        <div class="hidden sm:block"><?= komponen('tombol', ['label' => 'Kembali ke seri ' . $babak['nama'], 'href' => site_url('admin/seri/babak/' . $babak['id']), 'varian' => 'hantu', 'ikon' => 'arrow-left']) ?></div>
+        <div class="hidden sm:block"><?= komponen('tombol', ['label' => 'Kembali ke heat ' . $babak['nama'], 'href' => site_url('admin/seri/babak/' . $babak['id']), 'varian' => 'hantu', 'ikon' => 'arrow-left']) ?></div>
     </div>
 </form>
 <?= $this->endSection() ?>

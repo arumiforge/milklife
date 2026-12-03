@@ -51,8 +51,8 @@ final class SeriLintasan
      * @var array<string, string>
      */
     public const MODE = [
-        'acak'     => 'diacak penuh, paling banyak 3 atlet satu sekolah per seri',
-        'unggulan' => 'diunggulkan dari urutan babak sebelumnya',
+        'acak'     => 'diacak penuh, paling banyak 3 atlet satu sekolah per heat',
+        'unggulan' => 'diurutkan menurut peringkat babak sebelumnya',
     ];
 
     private BaseConnection $db;
@@ -131,7 +131,7 @@ final class SeriLintasan
 
             if (preg_match('/^\d{1,3}$/D', $tempat) !== 1 || (int) $tempat < $batas[0] || (int) $tempat > $batas[1]) {
                 $galat['tempat_per_seri'] = $lintasan
-                    ? 'Lintasan per seri harus angka 1 sampai ' . PembagiSeri::LINTASAN_MAKSIMAL . ', misalnya 8. Kosongkan untuk memakai 8.'
+                    ? 'Lintasan per heat harus angka 1 sampai ' . PembagiSeri::LINTASAN_MAKSIMAL . ', misalnya 8. Kosongkan untuk memakai 8.'
                     : 'Peserta per kelompok harus angka 0 sampai ' . PembagiSeri::KELOMPOK_MAKSIMAL . '. Tulis 0 atau kosongkan supaya semua peserta masuk satu kelompok.';
             } else {
                 $data['tempat_per_seri'] = (int) $tempat;
@@ -256,7 +256,7 @@ final class SeriLintasan
         }
 
         if ($b['dibagi'] === 0) {
-            return ['label' => 'Belum dibagi', 'warna' => 'kuning', 'ikon' => 'circle-dashed', 'saring' => 'Belum dibagi', 'langkah' => 'Bagi seri'];
+            return ['label' => 'Belum dibagi', 'warna' => 'kuning', 'ikon' => 'circle-dashed', 'saring' => 'Belum dibagi', 'langkah' => 'Bagi heat'];
         }
 
         return [
@@ -542,7 +542,7 @@ final class SeriLintasan
             $atas   = min(count($kunci), PembagiSeri::SERI_MAKSIMAL);
 
             if ($jumlahSeri < $paling || $jumlahSeri > $atas) {
-                $galat['jumlah_seri'] = 'Banyak seri untuk ' . count($kunci) . ' atlet harus ' . ($paling >= $atas ? $paling : $paling . ' sampai ' . $atas) . '. Kosongkan supaya dipilih otomatis.';
+                $galat['jumlah_seri'] = 'Banyak heat untuk ' . count($kunci) . ' atlet harus ' . ($paling >= $atas ? $paling : $paling . ' sampai ' . $atas) . '. Kosongkan supaya dipilih otomatis.';
             }
         }
 
@@ -608,7 +608,7 @@ final class SeriLintasan
      */
     public static function teksPelanggaran(array $pelanggaran): string
     {
-        return implode('; ', array_map(static fn (array $l): string => $l['sekolah'] . ' ' . $l['jumlah'] . ' atlet di seri ' . $l['seri'], $pelanggaran));
+        return implode('; ', array_map(static fn (array $l): string => $l['sekolah'] . ' ' . $l['jumlah'] . ' atlet di heat ' . $l['seri'], $pelanggaran));
     }
 
     /**
@@ -660,7 +660,7 @@ final class SeriLintasan
         }
 
         if ($babak['dikunci']) {
-            return ['galat' => 'Daftar seri ' . $babak['nama'] . ' sudah dikunci. Buka kuncinya dulu bila memang perlu dibagi ulang.'];
+            return ['galat' => 'Daftar heat ' . $babak['nama'] . ' sudah dikunci. Buka kuncinya dulu bila memang perlu dibagi ulang.'];
         }
 
         if ($babak['ada_hasil']) {
@@ -696,7 +696,7 @@ final class SeriLintasan
             usort($kunci, static fn (string $x, string $y): int => [$urut[$x] ?? PHP_INT_MAX, $x] <=> [$urut[$y] ?? PHP_INT_MAX, $y]);
 
             if ($kunci === []) {
-                return ['galat' => 'Babak ini belum punya peserta. Buka Seri ' . $babak['sebelum']['nama'] . ', lalu pilih Susun babak berikut untuk mencentang atlet yang lolos.'];
+                return ['galat' => 'Babak ini belum punya peserta. Buka Heat ' . $babak['sebelum']['nama'] . ', lalu pilih Susun babak berikut untuk mencentang atlet yang lolos.'];
             }
         }
 
@@ -704,7 +704,7 @@ final class SeriLintasan
         $paling     = PembagiSeri::jumlahSeri(count($kunci), $aturan['tempat']);
 
         if ($jumlahSeri !== null && ($jumlahSeri < $paling || $jumlahSeri > count($kunci))) {
-            return ['galat' => 'Banyak seri untuk ' . count($kunci) . ' peserta harus ' . ($paling === count($kunci) ? $paling : $paling . ' sampai ' . min(count($kunci), PembagiSeri::SERI_MAKSIMAL)) . '. Kosongkan supaya dipilih otomatis.'];
+            return ['galat' => 'Banyak heat untuk ' . count($kunci) . ' peserta harus ' . ($paling === count($kunci) ? $paling : $paling . ' sampai ' . min(count($kunci), PembagiSeri::SERI_MAKSIMAL)) . '. Kosongkan supaya dipilih otomatis.'];
         }
 
         $benih = isset($opsi['benih']) && $opsi['benih'] > 0 ? (int) $opsi['benih'] : PembagiSeri::benihBaru();
@@ -779,7 +779,7 @@ final class SeriLintasan
         }
 
         if ($babak['dikunci']) {
-            return [0 => 'Daftar seri ' . $babak['nama'] . ' sudah dikunci. Buka kuncinya dulu untuk menggeser peserta.'];
+            return [0 => 'Daftar heat ' . $babak['nama'] . ' sudah dikunci. Buka kuncinya dulu untuk menggeser peserta.'];
         }
 
         $aturan  = $babak['aturan'];
@@ -807,7 +807,7 @@ final class SeriLintasan
             }
 
             if (preg_match('/^\d{1,2}$/D', $seri) !== 1 || (int) $seri < 1) {
-                $galat[$id] = 'Seri harus angka 1 sampai ' . PembagiSeri::SERI_MAKSIMAL . '.';
+                $galat[$id] = 'Heat harus angka 1 sampai ' . PembagiSeri::SERI_MAKSIMAL . '.';
 
                 continue;
             }
@@ -821,7 +821,7 @@ final class SeriLintasan
             $tempat = (int) $seri . '-' . (int) $lintasan;
 
             if (isset($pakai[$tempat])) {
-                $galat[$id]             = $sebutan . ' ' . (int) $lintasan . ' di seri ' . (int) $seri . ' sudah dipakai peserta lain.';
+                $galat[$id]             = $sebutan . ' ' . (int) $lintasan . ' di heat ' . (int) $seri . ' sudah dipakai peserta lain.';
                 $galat[$pakai[$tempat]] ??= $galat[$id];
 
                 continue;
@@ -842,7 +842,7 @@ final class SeriLintasan
             if (! isset($ubah[$id]) && isset($pakai[(int) $h['seri'] . '-' . (int) $h['lintasan']])) {
                 $lain = $pakai[(int) $h['seri'] . '-' . (int) $h['lintasan']];
 
-                $galat[$lain] = $sebutan . ' ' . (int) $h['lintasan'] . ' di seri ' . (int) $h['seri'] . ' sudah dipakai peserta lain.';
+                $galat[$lain] = $sebutan . ' ' . (int) $h['lintasan'] . ' di heat ' . (int) $h['seri'] . ' sudah dipakai peserta lain.';
             }
         }
 
@@ -884,7 +884,7 @@ final class SeriLintasan
             }
 
             if ($babak['dibagi'] < $babak['peserta']) {
-                return 'Masih ada ' . ($babak['peserta'] - $babak['dibagi']) . ' peserta tanpa seri. Bagi otomatis atau isi seri dan lintasannya dulu.';
+                return 'Masih ada ' . ($babak['peserta'] - $babak['dibagi']) . ' peserta tanpa heat. Bagi otomatis atau isi heat dan lintasannya dulu.';
             }
         }
 

@@ -65,7 +65,7 @@ final class UnduhanHasil
         $kolom  = [
             'peringkat'  => ['judul' => 'Peringkat', 'jenis' => 'angka'],
             // Hasil lapangan apa adanya (F12-02, K197).
-            'seri'        => ['judul' => PembagiSeri::pakaiLintasan($this->nomor['jenis_hasil']) ? 'Seri' : 'Kelompok', 'jenis' => 'angka'],
+            'seri'        => ['judul' => PembagiSeri::pakaiLintasan($this->nomor['jenis_hasil']) ? 'Heat' : 'Kelompok', 'jenis' => 'angka'],
             'lintasan'    => ['judul' => PembagiSeri::pakaiLintasan($this->nomor['jenis_hasil']) ? 'Lintasan' : 'Urutan Tampil', 'jenis' => 'angka'],
             'urutan_tiba' => ['judul' => 'Urutan Tiba', 'jenis' => 'angka'],
             'nomor_dada' => 'No. Atlet',

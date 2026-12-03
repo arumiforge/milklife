@@ -135,10 +135,11 @@ final class FaqTahap12
 
             if ($kunci === false) {
                 // Pertanyaan bawaan yang jawabannya sudah diubah admin (dan belum jawaban baru).
-                // Jawaban bawaan Tahap 12 yang masih menyebut "WIB" dirapikan `FaqTanpaWib` sesudahnya.
+                // Jawaban bawaan Tahap 12 yang masih menyebut "WIB" atau seri dirapikan `FaqTanpaWib`
+                // dan `FaqHeat` sesudahnya.
                 $bawaan = array_search($pertanyaan, self::GANTI_PERTANYAAN, true) ?: $pertanyaan;
 
-                if (isset($lama[$bawaan]) && FaqTanpaWib::bersihkan($jawaban) !== self::rapikan($baru[self::GANTI_PERTANYAAN[$bawaan] ?? $bawaan] ?? '')) {
+                if (isset($lama[$bawaan]) && FaqHeat::bersihkan(FaqTanpaWib::bersihkan($jawaban)) !== self::rapikan($baru[self::GANTI_PERTANYAAN[$bawaan] ?? $bawaan] ?? '')) {
                     $disunting[] = $pertanyaan;
                 }
 

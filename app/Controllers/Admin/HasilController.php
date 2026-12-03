@@ -89,7 +89,7 @@ class HasilController extends BaseController
         }
 
         return redirect()->to('admin/hasil/babak/' . $hasil['id'])
-            ->with('pesan_sukses', 'Babak ' . HasilLomba::rapikanNama($nama) . ' untuk ' . $nomor['nama'] . ' ditambahkan. Langkah berikutnya ada di kotak Alur isian: bagi seri dan kunci.');
+            ->with('pesan_sukses', 'Babak ' . HasilLomba::rapikanNama($nama) . ' untuk ' . $nomor['nama'] . ' ditambahkan. Langkah berikutnya ada di kotak Alur isian: bagi heat dan kunci.');
     }
 
     public function terbitkan(int $id): RedirectResponse

@@ -47,7 +47,7 @@ export function dataUji(versi = 'uji-1') {
         const beregu = n.includes('Kanga') || n.includes('estafet');
         const jumlah = [16, 24, 8, 30, 12, 3][i];
         hasil.push({
-            id: i + 1, nomor: n, kelompok_umur: 'KU ' + (10 + (i % 3) * 2), babak: i === 2 ? 'Penyisihan seri 2' : 'Final',
+            id: i + 1, nomor: n, kelompok_umur: 'KU ' + (10 + (i % 3) * 2), babak: i === 2 ? 'Penyisihan · Heat 2' : 'Final',
             beregu, satuan: n.includes('Lompat') || n.includes('Throw') ? 'm' : n.includes('Trilomba') ? 'poin' : '',
             baris: Array.from({ length: jumlah }, (_, j) => ({
                 peringkat: j === jumlah - 1 ? null : j + 1,
@@ -68,7 +68,7 @@ export function dataUji(versi = 'uji-1') {
         })),
     }));
     const babak = (j, hari) => ({
-        id: j + 1, nomor: nomor[j % nomor.length], kelompok_umur: 'KU ' + (10 + (j % 3) * 2), babak: j % 4 === 0 ? 'Final' : 'Penyisihan seri ' + ((j % 3) + 1),
+        id: j + 1, nomor: nomor[j % nomor.length], kelompok_umur: 'KU ' + (10 + (j % 3) * 2), babak: j % 4 === 0 ? 'Final' : 'Penyisihan · Heat ' + ((j % 3) + 1),
         hari, jam: String(8 + Math.floor(j / 3)).padStart(2, '0') + '.' + ['00', '20', '40'][j % 3], lokasi: ['Lintasan utama', 'Bak lompat timur', 'Area lempar'][j % 3],
     });
     return {
@@ -275,7 +275,12 @@ async function ujiTetap(peramban, alamat) {
     // Tanpa jam, waktu pembaruan, dan nomor halaman (K173).
     const teksKaki = (await halaman.locator('#layar footer').innerText()).trim();
     if (teksKaki !== '') masalah.push(`kaki layar berisi teks: "${teksKaki}"`);
-    if (/\d{2}\.\d{2}/.test(await halaman.locator('#layar header').innerText())) masalah.push('jam masih tampil di kepala');
+    // Tanpa kepala nama acara dan seri acara (F13-11); logo di kanan kotak judul panel bila ada.
+    if (await halaman.locator('#layar header').count()) masalah.push('kepala layar masih ada');
+    const teksLayar = await halaman.locator('#layar').innerText();
+    if (teksLayar.includes('MilkLife Athletics Challenge') || teksLayar.includes('Seri 2 – 2026')) masalah.push('nama atau seri acara masih tampil');
+    if (/\b\d{2}\.\d{2}\b/.test(await halaman.locator('#layar section[data-jenis] h2').first().innerText())) masalah.push('jam masih tampil di kepala panel');
+    if (existsSync(join(publik, 'aset/gambar/logo.webp')) && (await halaman.locator('#layar section[data-jenis] [data-logo-layar]').count()) !== 1) masalah.push('logo tidak ada di kotak judul panel');
     await halaman.waitForTimeout(4500);
     const sesudah = await halaman.evaluate(() => ({ indeks: window.layarUji.indeks(), judul: window.layarUji.judulPanel() }));
     if (sesudah.indeks !== 1 || sesudah.judul.join('|') !== awal.judul.join('|')) masalah.push('tampilan tetap berganti sendiri');

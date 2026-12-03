@@ -121,10 +121,10 @@ final class LembarJuri
     public static function namaSeri(array $babak, int $seri): string
     {
         if ($seri === 0) {
-            return 'Belum dibagi ke seri';
+            return 'Belum dibagi ke heat';
         }
 
-        return ($babak['aturan']['lintasan'] ?? true) ? 'Seri ' . $seri : 'Kelompok ' . $seri;
+        return ($babak['aturan']['lintasan'] ?? true) ? 'Heat ' . $seri : 'Kelompok ' . $seri;
     }
 
     /**

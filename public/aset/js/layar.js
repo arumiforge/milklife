@@ -28,7 +28,8 @@
  *   cadangannya potongan gambar G9-06 dari `data-latar-*`, lalu gradien.
  * - Tanpa jam, waktu pembaruan, dan nomor halaman (K173). Baris tabel paling
  *   pendek muat dua baris teks.
- * - Gaya K192: logo acara di kanan kepala (`data-logo`), judul nomor besar
+ * - Gaya K192: logo acara di kanan kotak judul panel paling kanan (`data-logo`,
+ *   F13-11: tanpa kepala nama acara), judul nomor besar
  *   huruf tampilan miring, label dan babak (misalnya "Babak 1 · Heat 3") dalam
  *   pil, dan tiap baris kotak putih berhuruf biru tua kapital dengan lencana
  *   1–3, lintasan dalam kotak gelap, dan tanda Q/q.
@@ -108,21 +109,9 @@ if (akar) {
     const lapisGambar = el('div', 'absolute inset-0');
     latar.append(lapisGambar);
 
-    const kerangka = el('div', 'relative z-10 flex h-full flex-col gap-[calc(var(--u)*0.55)] p-[calc(var(--u)*0.8)]');
-    const kepala = el('header', 'flex shrink-0 items-center gap-[calc(var(--u)*0.8)] pe-[max(calc(var(--u)*2.6),4.5rem)] in-data-[susunan=kecil]:hidden');
-    const merek = el('div', 'min-w-0 flex-1 leading-tight');
-    const namaAcara = el('p', 'text-[length:calc(var(--u)*1.05)] font-extrabold wrap-anywhere');
-    const seri = el('p', 'text-[length:calc(var(--u)*0.75)] font-semibold text-oranye-300 wrap-anywhere');
-    merek.append(namaAcara, seri);
-    kepala.append(merek);
-    // Logo acara di kanan kepala (K192), hanya bila ada.
-    if (akar.dataset.logo) {
-        const logo = el('img', 'h-[calc(var(--u)*3.2)] w-auto max-w-[calc(var(--u)*4.5)] shrink-0 object-contain drop-shadow-[0_0.15em_0.3em_rgba(0,0,0,0.45)]');
-        logo.src = akar.dataset.logo;
-        logo.alt = '';
-        logo.dataset.logoLayar = '';
-        kepala.append(logo);
-    }
+    // Tanpa kepala nama acara dan "Seri 2 – 2026" (F13-11): layar langsung berisi panel,
+    // logo acara pindah ke kanan kotak judul panel (`buatPanel()`).
+    const kerangka = el('div', 'relative z-10 flex h-full flex-col p-[calc(var(--u)*0.8)]');
 
     const isi = el('main', 'flex min-h-0 flex-1 gap-[calc(var(--u)*0.7)]');
     isi.setAttribute('aria-live', 'off');
@@ -134,7 +123,7 @@ if (akar) {
     const status = el('p', 'ms-auto rounded-full px-[calc(var(--u)*0.6)] py-[calc(var(--u)*0.1)] text-end tabular-nums wrap-anywhere');
     status.setAttribute('role', 'status');
     kaki.append(titik, status);
-    kerangka.append(kepala, isi);
+    kerangka.append(isi);
 
     // Pengukur satuan --u dalam piksel (lebarnya 1u).
     const pengukur = el('div', 'invisible absolute start-0 top-0 h-px w-[var(--u)]');
@@ -306,11 +295,16 @@ if (akar) {
         return kolom;
     }
 
-    function buatPanel(halaman, info) {
+    /**
+     * Satu panel isi. `denganLogo`: panel paling kanan memuat logo acara di
+     * kanan kotak judul (F13-11), atau ruang kosong untuk tombol layar penuh
+     * bila logo belum ada.
+     */
+    function buatPanel(halaman, info, denganLogo = false) {
         const panel = el('section', 'flex h-full min-h-0 flex-col gap-[calc(var(--u)*0.4)] overflow-hidden rounded-[calc(var(--u)*0.6)] bg-primary-950/45 p-[calc(var(--u)*0.7)] text-[length:var(--u)] leading-tight');
         panel.dataset.jenis = halaman.jenis;
 
-        const kepalaPanel = el('div', 'flex shrink-0 flex-wrap items-center gap-x-[calc(var(--u)*0.6)] gap-y-[calc(var(--u)*0.2)]');
+        const kepalaPanel = el('div', 'flex shrink-0 items-center gap-[calc(var(--u)*0.6)]');
         const warnaLabel = halaman.jenis === 'berlangsung' ? 'bg-magenta-500 text-white'
             : halaman.jenis === 'juara_umum' ? 'bg-amber-300 text-primary-950'
                 : halaman.jenis === 'jadwal' ? 'bg-langit-300 text-primary-950'
@@ -324,15 +318,35 @@ if (akar) {
             podium.dataset.podium = '';
             kepalaPanel.append(podium);
         }
-        // Judul nomor besar huruf tampilan miring, kelompok umur di belakangnya (K192).
-        const judul = el('h2', 'min-w-0 flex-1 basis-[12em] font-tampilan text-[length:calc(var(--u)*1.9)] font-extrabold uppercase italic leading-[0.95] tracking-tight wrap-anywhere in-data-[susunan=kecil]:text-[length:calc(var(--u)*1.2)]', halaman.judul);
-        if (halaman.ku) judul.append(el('span', 'text-oranye-300', ' · ' + halaman.ku));
-        kepalaPanel.append(judul);
-        // Label isi dan babak dalam pil, misalnya "Hasil" dan "Babak 1 · Heat 3".
-        const pil = el('div', 'flex basis-full flex-wrap items-center gap-[calc(var(--u)*0.35)]');
-        pil.append(el('span', 'shrink-0 rounded-[calc(var(--u)*0.3)] px-[calc(var(--u)*0.55)] py-[calc(var(--u)*0.1)] text-[length:calc(var(--u)*0.7)] font-bold uppercase tracking-wide ' + warnaLabel, LABEL[halaman.jenis]));
-        if (halaman.sub) pil.append(el('span', 'min-w-0 rounded-[calc(var(--u)*0.3)] bg-primary-700 px-[calc(var(--u)*0.55)] py-[calc(var(--u)*0.1)] text-[length:calc(var(--u)*0.7)] font-bold uppercase tracking-wide text-white wrap-anywhere', halaman.sub));
-        kepalaPanel.append(pil);
+        const teksKepala = el('div', 'flex min-w-0 flex-1 flex-col gap-[calc(var(--u)*0.3)]');
+        // Judul nomor besar huruf tampilan miring (K192).
+        const judul = el('h2', 'min-w-0 font-tampilan text-[length:calc(var(--u)*1.9)] font-extrabold uppercase italic leading-[0.95] tracking-tight wrap-anywhere in-data-[susunan=kecil]:text-[length:calc(var(--u)*1.2)]', halaman.judul);
+        // Label isi, kelompok umur, babak, dan heat dalam pil terpisah, misalnya "Hasil", "KU 12", "Penyisihan", "Heat 3";
+        // pil heat berwarna supaya terbaca dari jauh (F13-11).
+        const pil = el('div', 'flex flex-wrap items-center gap-[calc(var(--u)*0.35)]');
+        const kelasPil = 'rounded-[calc(var(--u)*0.3)] px-[calc(var(--u)*0.55)] py-[calc(var(--u)*0.1)] text-[length:calc(var(--u)*0.8)] font-bold uppercase tracking-wide ';
+        pil.append(el('span', 'shrink-0 ' + kelasPil + warnaLabel, LABEL[halaman.jenis]));
+        // Kelompok umur di pil sendiri (F13-11; dulu menyambung judul dan bisa tertindih saat judul terlipat).
+        if (halaman.ku) pil.append(el('span', 'shrink-0 ' + kelasPil + 'bg-primary-950/60 text-oranye-200 ring-2 ring-oranye-300', halaman.ku));
+        for (const bagian of String(halaman.sub || '').split(' · ').filter(Boolean)) {
+            const heat = /^heat\s+\d+$/i.test(bagian);
+            const p = el('span', 'min-w-0 wrap-anywhere ' + kelasPil + (heat ? 'bg-amber-300 text-primary-950' : 'bg-primary-700 text-white'), bagian);
+            if (heat) p.dataset.pilHeat = '';
+            pil.append(p);
+        }
+        teksKepala.append(judul, pil);
+        kepalaPanel.append(teksKepala);
+        if (denganLogo && akar.dataset.logo) {
+            // Logo acara di kanan kotak judul (F13-11; dulu di kepala layar, K192).
+            const logo = el('img', 'h-[calc(var(--u)*3.4)] w-auto min-w-10 max-w-[calc(var(--u)*5.5)] shrink-0 object-contain drop-shadow-[0_0.15em_0.3em_rgba(0,0,0,0.45)] in-data-[susunan=kecil]:h-[calc(var(--u)*2.2)]');
+            logo.src = akar.dataset.logo;
+            logo.alt = '';
+            logo.dataset.logoLayar = '';
+            kepalaPanel.append(logo);
+        } else if (denganLogo) {
+            // Ruang tombol layar penuh di pojok kanan atas supaya judul tidak tertutup.
+            kepalaPanel.append(el('div', 'h-px w-[max(calc(var(--u)*1.6),2.5rem)] shrink-0'));
+        }
         panel.append(kepalaPanel);
 
         const badan = el('div', 'min-h-0 flex-1 overflow-hidden');
@@ -397,7 +411,7 @@ if (akar) {
             slot.append(ukur);
             let mulai = 0;
             while (mulai < baris.length) {
-                const { panel, badan, tbody } = buatPanel(butir, { kolom, halaman: '99/99' });
+                const { panel, badan, tbody } = buatPanel(butir, { kolom, halaman: '99/99' }, true);
                 ukur.replaceChildren(panel);
                 let n = 0;
                 for (let i = mulai; i < baris.length; i++) {
@@ -458,9 +472,6 @@ if (akar) {
         akar.dataset.susunan = keadaan.susunan;
         isi.className = 'flex min-h-0 flex-1 gap-[calc(var(--u)*0.7)]';
         isi.replaceChildren();
-
-        namaAcara.textContent = data?.acara?.nama || 'Papan hasil';
-        seri.textContent = data?.acara?.seri_tahun || '';
 
         if (tetap()) {
             susunTetap(kunciSekarang);
@@ -555,7 +566,7 @@ if (akar) {
         slide.forEach((halaman, i) => {
             const slot = keadaan.slot[i];
             if (!slot) return;
-            const { panel, badan, tbody } = buatPanel(halaman, { kolom: halaman.kolom, halaman: halaman.halaman });
+            const { panel, badan, tbody } = buatPanel(halaman, { kolom: halaman.kolom, halaman: halaman.halaman }, i === slide.length - 1);
             if (tbody) for (const b of halaman.baris) tbody.append(barisTabel(halaman.kolom, b));
             const bungkus = el('div', 'absolute inset-0' + (animasi && !kurangiGerak ? ' opacity-0 transition-opacity duration-500' : ''));
             bungkus.append(panel);

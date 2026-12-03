@@ -77,7 +77,7 @@ final class LembarJuriTest extends UjiBasisData
         $halaman->assertOK();
         $x = $this->xpathDari($halaman);
         $this->assertSame(2, $x->query('//details[@data-blok-seri]')->length);
-        $this->assertSame(1, $x->query('//details[@id="seri-2"][@open]/summary[contains(., "Seri 2")]')->length);
+        $this->assertSame(1, $x->query('//details[@id="seri-2"][@open]/summary[contains(., "Heat 2")]')->length);
         $this->assertSame(0, $x->query('//details[@id="seri-1"][@open]')->length);
         $this->assertSame(1, $x->query('//*[@data-tombol-blok][@hidden]//button[@data-buka-semua]')->length);
 

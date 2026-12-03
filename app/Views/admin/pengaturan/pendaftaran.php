@@ -220,10 +220,10 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
                     'bantuan' => 'Mati: formulir ganti atlet ditutup untuk semua pendaftaran.',
                 ]) ?>
                 <?= komponen('sakelar', [
-                    'label'   => 'Boleh setelah seri dikunci',
+                    'label'   => 'Boleh setelah heat dikunci',
                     'nama'    => 'ganti_atlet_seri_dikunci',
                     'centang' => $gantiAtletDikunci,
-                    'bantuan' => 'Menyala: di hari lomba, atlet pengganti langsung mengambil seri dan lintasan atlet lama. Mati: kunci seri babak itu dibuka dulu di menu Seri.',
+                    'bantuan' => 'Menyala: di hari lomba, atlet pengganti langsung mengambil heat dan lintasan atlet lama. Mati: kunci heat babak itu dibuka dulu di menu Heat dan lintasan.',
                 ]) ?>
                 <?= komponen('tombol', ['label' => 'Simpan ganti atlet', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'check']) ?>
             </form>

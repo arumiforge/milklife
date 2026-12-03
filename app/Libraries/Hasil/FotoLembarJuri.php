@@ -296,7 +296,7 @@ final class FotoLembarJuri
         $ada = $this->db->table('foto_lembar_juri')->where('babak_id', $babakId)->where('seri', $seri)->countAllResults();
 
         if ($ada + count($unggahan) > self::PER_SERI) {
-            return ['tersimpan' => 0, 'galat' => ['Seri ini sudah punya ' . $ada . ' foto; paling banyak ' . self::PER_SERI . '. Hapus foto yang tidak terpakai dulu.']];
+            return ['tersimpan' => 0, 'galat' => ['Heat ini sudah punya ' . $ada . ' foto; paling banyak ' . self::PER_SERI . '. Hapus foto yang tidak terpakai dulu.']];
         }
 
         $pelaku = RiwayatAdmin::pelakuSesi();
@@ -429,7 +429,7 @@ final class FotoLembarJuri
         $babak = (new HasilLomba($this->db))->babak($babakId);
         $nama  = $babak === null ? 'Babak ' . $babakId : $babak['nomor']['nama'] . ' ' . $babak['nomor']['kelompok_umur'] . ' · ' . $babak['nama'];
 
-        return $nama . ' · ' . ($seri === 0 ? 'belum dibagi ke seri' : 'Seri ' . $seri);
+        return $nama . ' · ' . ($seri === 0 ? 'belum dibagi ke heat' : 'Heat ' . $seri);
     }
 
     private function hapusBerkas(string $berkas): void

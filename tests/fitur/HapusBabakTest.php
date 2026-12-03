@@ -161,7 +161,7 @@ final class HapusBabakTest extends UjiBasisData
         $this->assertSame([], $pesan['peringatan']);
         $this->assertSame('Hapus babak Heat 1?', $pesan['judul']);
         $this->assertSame('Hapus babak', $pesan['tombol']);
-        $this->assertSame('Babak Heat 1 Lari 40 m putra KU 8 akan dihapus beserta seri dan jadwalnya. Babak ini belum punya peserta. Tindakan ini tidak bisa dibatalkan.', $pesan['isi']);
+        $this->assertSame('Babak Heat 1 Lari 40 m putra KU 8 akan dihapus beserta heat dan jadwalnya. Babak ini belum punya peserta. Tindakan ini tidak bisa dibatalkan.', $pesan['isi']);
     }
 
     public function testAlurIsianDiHalamanBabak(): void

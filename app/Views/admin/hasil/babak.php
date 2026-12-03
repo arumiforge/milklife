@@ -77,8 +77,8 @@ $infoHapus ??= ['peserta' => count($hasil), 'berhasil' => 0, 'berikut' => null];
 $terbit    = $nomor['terbit_pada'] !== null;
 $alur      = [
     ['label' => 'Buat babak', 'href' => site_url('admin/hasil/nomor/' . $nomor['id']) . '#tambah-babak', 'keadaan' => 'Sudah', 'selesai' => true, 'id' => null],
-    ['label' => 'Bagi seri dan kunci', 'href' => site_url('admin/seri/babak/' . $babak['id']), 'id' => 'tautan-seri-babak',
-        'keadaan' => ! empty($babak['seri_dikunci']) ? 'Sudah dikunci' : (($babak['jumlah_seri'] ?? null) !== null ? $babak['jumlah_seri'] . ' seri, belum dikunci' : 'Belum dibagi'),
+    ['label' => 'Bagi heat dan kunci', 'href' => site_url('admin/seri/babak/' . $babak['id']), 'id' => 'tautan-seri-babak',
+        'keadaan' => ! empty($babak['seri_dikunci']) ? 'Sudah dikunci' : (($babak['jumlah_seri'] ?? null) !== null ? $babak['jumlah_seri'] . ' heat, belum dikunci' : 'Belum dibagi'),
         'selesai' => ! empty($babak['seri_dikunci'])],
     ['label' => 'Cetak lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id'] . '/pdf'), 'id' => 'tautan-lembar-juri', 'keadaan' => 'Untuk juri di lapangan', 'selesai' => null],
     ['label' => 'Foto lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id']), 'id' => 'tautan-foto-juri', 'keadaan' => 'Unggah per heat', 'selesai' => null],
@@ -222,7 +222,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                         <?php if (! $beregu) : ?><span class="font-semibold text-gray-600"><?= esc((string) $h['nomor_dada']) ?></span><?php endif ?>
                                         <span class="font-semibold break-words text-gray-900"><?= esc($h['nama']) ?></span>
                                         <?php if (! $beregu) : ?><span class="block text-sm break-words text-gray-600"><?= esc($h['sekolah']) ?></span><?php endif ?>
-                                        <?php if ($h['seri'] !== null) : ?><span class="block text-xs font-semibold text-oranye-700"><?= $pakaiLintasan ? 'Seri' : 'Kelompok' ?> <?= $h['seri'] ?></span><?php endif ?>
+                                        <?php if ($h['seri'] !== null) : ?><span class="block text-xs font-semibold text-oranye-700"><?= $pakaiLintasan ? 'Heat' : 'Kelompok' ?> <?= $h['seri'] ?></span><?php endif ?>
                                         <?php // Versi baris (F9-09): simpanan ditolak bila baris ini sudah diubah di Isian wasit sejak halaman dibuka. ?>
                                         <input type="hidden" name="hasil[<?= $h['id'] ?>][versi]" value="<?= $h['versi'] ?>">
                                     </td>

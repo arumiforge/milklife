@@ -53,7 +53,7 @@ $pertama  = array_key_first($seri);
             <?php if ($babak['dibagi'] > 0) : ?>
                 <?= komponen('tombol', ['label' => 'Cetak lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id'] . '/pdf'), 'varian' => 'kedua', 'ikon' => 'printer', 'atribut' => ['target' => '_blank', 'rel' => 'noopener', 'data-cetak-lembar' => '1']]) ?>
             <?php else : ?>
-                <p class="text-sm text-gray-600" data-belum-dibagi>Lembar juri bisa dicetak setelah admin panitia membagi peserta ke seri.</p>
+                <p class="text-sm text-gray-600" data-belum-dibagi>Lembar juri bisa dicetak setelah admin panitia membagi peserta ke heat.</p>
             <?php endif ?>
             <?php if ($admin) : ?>
                 <?= komponen('tombol', ['label' => 'Isi hasil babak ini', 'href' => site_url('admin/wasit/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'notebook-pen']) ?>
@@ -63,7 +63,7 @@ $pertama  = array_key_first($seri);
 
     <?php if ($seri === []) : ?>
         <?php if ($admin) : ?>
-            <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'users', 'judul' => 'Belum ada peserta', 'teks' => 'Babak ini belum punya peserta. Atur pesertanya di halaman hasil babak atau di Seri dan lintasan.', 'aksi' => komponen('tombol', ['label' => 'Buka seri dan lintasan', 'href' => site_url('admin/seri/babak/' . $babak['id']), 'ikon' => 'list-ordered'])]) ?>
+            <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'users', 'judul' => 'Belum ada peserta', 'teks' => 'Babak ini belum punya peserta. Atur pesertanya di halaman hasil babak atau di Heat dan lintasan.', 'aksi' => komponen('tombol', ['label' => 'Buka heat dan lintasan', 'href' => site_url('admin/seri/babak/' . $babak['id']), 'ikon' => 'list-ordered'])]) ?>
         <?php else : ?>
             <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'users', 'judul' => 'Belum ada peserta', 'teks' => 'Babak ini belum punya peserta. Minta admin panitia mengatur pesertanya, lalu muat ulang halaman ini.']) ?>
         <?php endif ?>
