@@ -4,7 +4,16 @@ Diperbarui: 3 Desember 2026
 
 ## Sedang berjalan
 
-Tahap 13 selesai 3 Desember 2026 dan dipindah ke [`agent/arsip/tahap-13.md`](arsip/tahap-13.md). Belum ada tahap baru.
+Tahap 13 selesai 3 Desember 2026 dan dipindah ke [`agent/arsip/tahap-13.md`](arsip/tahap-13.md).
+
+Tugas sisipan Tahap 13 (pesan pemilik 3 Desember 2026, K230–K235):
+
+- F13-10 Halaman publik tanpa tombol Jeda, tanpa tanggal tutup, menu bawah dengan Bagikan dan kode QR (K230): selesai, #283.
+- F13-11 Istilah Heat di semua tempat dan videotron dirapikan (K231, K234): dikerjakan sub-agen.
+- F13-12 Panel admin: daftar 3 kolom bernomor, halaman dipoles, nama menu, pil seragam (K232): menunggu F13-11.
+- F13-13 Menu Analitik (K233): dikerjakan sub-agen.
+- F13-14 Jendela keputusan panitia diatur admin, daftar jendela bisa dinyalakan atau dimatikan (K235): berikutnya.
+- Penutupan: panduan admin revisi 7, rancangan revisi 52, PETA-KODE, PDF.
 
 Pesanan gambar yang belum dikirim Codex: G12-01 avatar atlet per KU dan putra/putri (`desain/tugas/G12-01-avatar-atlet.md`, K204, K228, K229). Prompt awal Codex diberikan ke pemilik di percakapan, tidak di-commit.
 
