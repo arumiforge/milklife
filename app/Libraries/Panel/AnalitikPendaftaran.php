@@ -488,7 +488,7 @@ final class AnalitikPendaftaran extends AnalitikBagian
 
         foreach ([1, 2, 3, 4] as $n) {
             $baris[] = [
-                'banyak' => $n === 4 ? '4 nomor atau lebih' : $n . ' nomor',
+                'banyak' => $n === 4 ? '4+ nomor' : $n . ' nomor',
                 'putra'  => (int) ($isi[$n]['putra'] ?? 0),
                 'putri'  => (int) ($isi[$n]['putri'] ?? 0),
                 'atlet'  => (int) ($isi[$n]['atlet'] ?? 0),

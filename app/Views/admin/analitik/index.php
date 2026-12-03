@@ -48,7 +48,7 @@ $isian      = [
         <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
             <div class="min-w-0">
                 <h2 class="flex items-center gap-2 text-lg font-bold text-gray-900" id="judul-saringan-analitik"><?= ikon('chart-no-axes-combined', 'size-5 text-primary-700') ?> Grafik dan data lengkap</h2>
-                <p class="mt-1 text-sm text-gray-600">Pilih tab, lalu saring bila perlu. Setiap grafik punya tabel datanya di bawah, dan setiap tabel bisa diunduh sebagai Excel.</p>
+                <p class="mt-1 text-sm text-gray-600">Setiap grafik punya tabel data di bawahnya. Tabel bisa diunduh sebagai Excel.</p>
             </div>
         </div>
         <form id="saringan-analitik" class="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4" method="get" action="<?= site_url('admin/analitik') ?>" role="search" aria-label="Saring analitik">

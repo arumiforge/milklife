@@ -233,7 +233,7 @@
             plotOptions: { bar: { columnWidth: banyak > 20 ? '80%' : '55%', borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
             xaxis: {
                 categories: banyak > paling ? jarangkan(g.kategori, paling) : g.kategori,
-                labels: { rotate: 0, hideOverlappingLabels: true, trim: true, style: { fontSize: '12px' } },
+                labels: { rotate: 0, hideOverlappingLabels: false, trim: false, style: { fontSize: '12px' } },
                 axisBorder: { show: false },
                 axisTicks: { show: false },
                 tooltip: { enabled: false }
@@ -250,7 +250,7 @@
             series: seriApex(g),
             plotOptions: { bar: { horizontal: true, barHeight: '62%', borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
             xaxis: { categories: g.kategori, axisBorder: { show: false }, axisTicks: { show: false }, labels: { formatter: f.sumbu, hideOverlappingLabels: true } },
-            yaxis: { labels: { maxWidth: sempit() ? 120 : 280, style: { fontSize: '12px' } } },
+            yaxis: { labels: { maxWidth: sempit() ? 140 : 280, style: { fontSize: '12px' } } },
             grid: { xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
             tooltip: { shared: true, intersect: false, x: judulTooltip(g.kategori), y: { formatter: f.isi } }
         };
