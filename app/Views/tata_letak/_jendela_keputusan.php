@@ -46,7 +46,7 @@ $mode = ($mode ?? 'jam') === 'selalu' ? 'selalu' : 'jam';
                         <?= ikon('message-circle') ?>Hubungi panitia lewat WA<span class="sr-only"> (di tab baru)</span>
                     </a>
                 <?php endif ?>
-                <?= komponen('tombol', ['label' => 'Saya mengerti', 'varian' => 'oranye', 'atribut' => ['data-jendela-keputusan-tutup' => true, 'data-jendela-keputusan-utama' => true]]) ?>
+                <?= komponen('tombol', ['label' => 'Saya mengerti', 'varian' => 'oranye', 'kelas' => 'whitespace-nowrap', 'atribut' => ['data-jendela-keputusan-tutup' => true, 'data-jendela-keputusan-utama' => true]]) ?>
             </div>
         </div>
     </div>

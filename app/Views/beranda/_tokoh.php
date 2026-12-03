@@ -91,7 +91,7 @@ $format       = static fn (int $n): string => number_format($n, 0, ',', '.');
                             <span class="mt-auto flex flex-wrap items-center justify-center gap-1.5 pt-3">
                                 <span class="rounded-full bg-primary-100 px-2.5 py-0.5 text-xs font-bold text-primary-800" data-gelembung-ku><?= esc($a['kelompok_umur']) ?></span>
                                 <?php if ($a['nomor'] !== '') : ?>
-                                    <span class="rounded-full bg-oranye-100 px-2.5 py-0.5 text-xs font-semibold text-oranye-800" data-gelembung-nomor><?= esc($a['nomor']) ?></span>
+                                    <span class="rounded-lg bg-oranye-100 px-2.5 py-0.5 text-xs font-semibold text-oranye-800" data-gelembung-nomor><?= esc($a['nomor']) ?></span>
                                 <?php endif ?>
                             </span>
                         </li>

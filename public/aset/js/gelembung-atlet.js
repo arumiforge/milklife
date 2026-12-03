@@ -10,8 +10,8 @@
  * - Kurangi gerak (`prefers-reduced-motion: reduce`): gelembung diam, tidak
  *   bergantian, tombol Jeda tidak tampil.
  * - Tombol Jeda (`[data-gelembung-jeda]`, `aria-pressed`) menghentikan dan
- *   melanjutkan pergantian. Pergantian juga berhenti selama kursor atau fokus
- *   ada di daftar, tab tidak terlihat, atau bagian tidak tampak di layar.
+ *   melanjutkan pergantian. Pergantian juga berhenti selama kursor (perangkat
+ *   bertetikus) atau fokus ada di daftar, tab tidak terlihat, atau bagian tidak tampak di layar.
  * - Daftar `aria-live="off"`: pergantian tidak dibacakan pembaca layar.
  */
 (function () {
@@ -140,20 +140,29 @@
         });
     }
 
-    ['mouseenter', 'focusin'].forEach(function (nama) {
-        daftar.addEventListener(nama, function () {
+    // Kursor di atas daftar menahan pergantian, hanya di perangkat bertetikus:
+    // di layar sentuh ketukan juga memicu `mouseenter` dan menahan terus.
+    var adaKursor = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+
+    if (adaKursor) {
+        daftar.addEventListener('mouseenter', function () {
             ditahan = true;
             atur();
         });
-    });
 
-    daftar.addEventListener('mouseleave', function () {
-        ditahan = daftar.contains(document.activeElement);
+        daftar.addEventListener('mouseleave', function () {
+            ditahan = daftar.contains(document.activeElement);
+            atur();
+        });
+    }
+
+    daftar.addEventListener('focusin', function () {
+        ditahan = true;
         atur();
     });
 
     daftar.addEventListener('focusout', function (e) {
-        ditahan = daftar.contains(e.relatedTarget) || daftar.matches(':hover');
+        ditahan = daftar.contains(e.relatedTarget) || (adaKursor && daftar.matches(':hover'));
         atur();
     });
 
