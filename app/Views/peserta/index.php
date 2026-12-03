@@ -9,7 +9,8 @@
  * tabel (layar lebar) dari `<template>` di bawah.
  *
  * Isi hanya nama, sekolah, nomor atlet, kelompok umur, putra/putri, dan nomor
- * lomba dari pendaftaran Lunas (`App\Libraries\PesertaPublik`), dengan avatar
+ * lomba dari pendaftaran Lunas (`App\Libraries\PesertaPublik`; teks halaman
+ * menyebutnya "terverifikasi", K225), dengan avatar
  * lingkaran per kelompok umur dan jenis kelamin, bukan foto (F12-09, K204).
  *
  * Ilustrasi nomor lomba G9-05 (K144, F9-17): saat saringan Nomor lomba
@@ -82,7 +83,7 @@ $keterangan = static function (?array $hasil, bool $disaring): string {
 
 <?= $this->section('judul') ?>Peserta – <?= esc($namaAcara) ?><?= $this->endSection() ?>
 
-<?= $this->section('keterangan') ?>Daftar atlet dari sekolah yang pembayarannya sudah lunas, lengkap dengan nomor atlet.<?= $this->endSection() ?>
+<?= $this->section('keterangan') ?>Daftar atlet dari sekolah yang pendaftarannya sudah terverifikasi, lengkap dengan nomor atlet.<?= $this->endSection() ?>
 
 <?= $this->section('kepala') ?>
     <meta name="robots" content="noindex">
@@ -94,7 +95,7 @@ $keterangan = static function (?array $hasil, bool $disaring): string {
         <div class="md:flex md:items-center md:gap-8"<?= ada_gambar('judul/peserta.webp') ? ' data-judul-berilustrasi' : '' ?>>
             <div class="min-w-0 md:flex-1">
                 <?= view('tata_letak/_judul_editorial', ['inggris' => 'Meet the Athletes', 'judul' => 'Peserta', 'ikon' => 'users', 'id' => 'judul-peserta'], ['saveData' => false]) ?>
-                <p class="mt-3 max-w-2xl text-lg text-gray-700">Atlet dari sekolah yang pembayarannya sudah lunas. Cari nama atau sekolah untuk melihat nomor atlet dan nomor lomba.</p>
+                <p class="mt-3 max-w-2xl text-lg text-gray-700">Atlet dari sekolah yang pendaftarannya sudah terverifikasi. Cari nama atau sekolah untuk melihat nomor atlet dan nomor lomba.</p>
             </div>
             <?php if (ada_gambar('judul/peserta.webp')) : ?>
                 <div class="hidden shrink-0 md:block" data-judul-ilustrasi><?= gambar_opsional('judul/peserta.webp', ['class' => 'h-32 w-auto']) ?></div>

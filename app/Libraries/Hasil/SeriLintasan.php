@@ -167,22 +167,51 @@ final class SeriLintasan
      */
     public function daftarBabak(int $nomorId): array
     {
-        $hitung = [];
+        return $this->babakPerNomor($nomorId)[$nomorId] ?? [];
+    }
 
-        foreach ($this->db->table('hasil h')
+    /**
+     * Babak semua nomor sekaligus (halaman Seri dan lintasan, F13-07): nomor
+     * id => `daftarBabak()`. Dua kueri, bukan dua kueri per nomor.
+     *
+     * @return array<int, list<array{id: int, nama: string, final: bool, jumlah_seri: int|null, dikunci: bool, peserta: int, dibagi: int, ada_hasil: bool, tanggal: string|null, jam: string|null, nomor_acara: int|null}>>
+     */
+    public function semuaBabak(): array
+    {
+        return $this->babakPerNomor(null);
+    }
+
+    /**
+     * @return array<int, list<array{id: int, nama: string, final: bool, jumlah_seri: int|null, dikunci: bool, peserta: int, dibagi: int, ada_hasil: bool, tanggal: string|null, jam: string|null, nomor_acara: int|null}>>
+     */
+    private function babakPerNomor(?int $nomorId): array
+    {
+        $hitung = [];
+        $kueri  = $this->db->table('hasil h')
             ->select('h.babak_id, COUNT(*) AS peserta, SUM(h.seri IS NOT NULL) AS dibagi, SUM(h.prestasi IS NOT NULL OR h.keterangan IS NOT NULL) AS berhasil', false)
             ->join('babak b', 'b.id = h.babak_id')
-            ->where('b.nomor_lomba_id', $nomorId)
-            ->groupBy('h.babak_id')
-            ->get()->getResultArray() as $h) {
+            ->groupBy('h.babak_id');
+
+        if ($nomorId !== null) {
+            $kueri->where('b.nomor_lomba_id', $nomorId);
+        }
+
+        foreach ($kueri->get()->getResultArray() as $h) {
             $hitung[(int) $h['babak_id']] = $h;
+        }
+
+        $babak = $this->db->table('babak');
+
+        if ($nomorId !== null) {
+            $babak->where('nomor_lomba_id', $nomorId);
         }
 
         $daftar = [];
 
-        foreach ($this->db->table('babak')->where('nomor_lomba_id', $nomorId)->orderBy('final')->orderBy('urutan')->orderBy('id')->get()->getResultArray() as $b) {
-            $id       = (int) $b['id'];
-            $daftar[] = [
+        foreach ($babak->orderBy('nomor_lomba_id')->orderBy('final')->orderBy('urutan')->orderBy('id')->get()->getResultArray() as $b) {
+            $id = (int) $b['id'];
+
+            $daftar[(int) $b['nomor_lomba_id']][] = [
                 'id'          => $id,
                 'nama'        => (string) $b['nama'],
                 'final'       => (int) $b['final'] === 1,
@@ -198,6 +227,45 @@ final class SeriLintasan
         }
 
         return $daftar;
+    }
+
+    /**
+     * Keadaan seri satu babak untuk daftar Seri dan lintasan (F13-07):
+     * lencana, kelompok saringan Status, dan langkah berikutnya.
+     *
+     *     SeriLintasan::keadaan(['peserta' => 8, 'dibagi' => 8, 'dikunci' => false] + …, true);
+     *     // ['label' => 'Dibagi, belum dikunci', 'warna' => 'oranye', 'ikon' => 'lock-open',
+     *     //  'saring' => 'Belum dikunci', 'langkah' => 'Periksa dan kunci']
+     *
+     * Babak pertama tanpa peserta masih "Belum dibagi": Bagi otomatis
+     * mengambil peserta Lunas. Babak lanjutan tanpa peserta menunggu Susun
+     * babak berikut dari babak sebelumnya.
+     *
+     * @param array{peserta: int, dibagi: int, dikunci: bool} $b `daftarBabak()`
+     *
+     * @return array{label: string, warna: string, ikon: string, saring: string, langkah: string}
+     */
+    public static function keadaan(array $b, bool $pertama): array
+    {
+        if ($b['dikunci']) {
+            return ['label' => 'Dikunci', 'warna' => 'hijau', 'ikon' => 'lock', 'saring' => 'Dikunci', 'langkah' => 'Lihat'];
+        }
+
+        if ($b['peserta'] === 0 && ! $pertama) {
+            return ['label' => 'Menunggu babak sebelumnya', 'warna' => 'abu', 'ikon' => 'circle-dashed', 'saring' => 'Menunggu babak sebelumnya', 'langkah' => 'Lihat'];
+        }
+
+        if ($b['dibagi'] === 0) {
+            return ['label' => 'Belum dibagi', 'warna' => 'kuning', 'ikon' => 'circle-dashed', 'saring' => 'Belum dibagi', 'langkah' => 'Bagi seri'];
+        }
+
+        return [
+            'label'   => $b['dibagi'] < $b['peserta'] ? 'Sebagian dibagi' : 'Dibagi, belum dikunci',
+            'warna'   => 'oranye',
+            'ikon'    => 'lock-open',
+            'saring'  => 'Belum dikunci',
+            'langkah' => 'Periksa dan kunci',
+        ];
     }
 
     /**

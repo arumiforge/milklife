@@ -24,8 +24,7 @@ $terbatas = SesiAdmin::terbatas();
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <p class="text-gray-700">
-        Pilih babak, lalu isi hasil tiap heat dari lembar wasit: peringkat, lintasan, urutan tiba, prestasi, dan keterangan.
-        Foto lembar juri heat itu bisa dibuka di halaman yang sama. Hasil disimpan persis seperti yang diisi.
+        Pilih babak, lalu isi hasil tiap heat dari lembar wasit. Foto lembar juri heat itu ada di halaman yang sama.
         <?php if (! $terbatas) : ?>
             Hasil tampil di halaman publik setelah Anda menekan Terbitkan di
             <a href="<?= site_url('admin/hasil') ?>" class="font-semibold text-primary-700 underline">Hasil lomba</a>.

@@ -1,10 +1,12 @@
 <?php
 /**
  * Seri dan lintasan satu babak di panel admin (F9-08), tata letak Tailwind
- * `admin_tw`: bagi otomatis (babak pertama acak penuh dengan paling banyak 3
- * atlet satu sekolah per seri, K196), tautan Susun babak berikut (panitia
- * mencentang yang lolos), geser peserta antarseri dan lintasan (satu
- * formulir untuk semua), dan kunci daftar seri. Data dari
+ * `admin_tw`: kotak langkah berikutnya (F13-07: bagi, kunci, lalu cetak
+ * lembar juri, foto lembar juri, isian wasit, hasil, dan Susun babak berikut
+ * setelah seri dibagi dan hasil ada, bukan dari Final), bagi otomatis
+ * (babak pertama acak penuh dengan paling banyak 3 atlet satu sekolah per
+ * seri, K196; terlipat bila tidak bisa dipakai), geser peserta antarseri
+ * dan lintasan (satu formulir untuk semua), dan kunci daftar seri. Data dari
  * `Admin\SeriController::babak()`.
  *
  * @var CodeIgniter\View\View                  $this
@@ -34,12 +36,28 @@ $jadwal    = UnduhanSeri::jadwal($babak);
 $bisaBagi  = ! $babak['dikunci'] && ! $babak['ada_hasil'];
 $pertama   = $babak['sebelum'] === null;
 $teksLolos = SeriLintasan::teksLolos($tanda, $ke['nama'] ?? null);
+// Susun babak berikut: hanya setelah seri dibagi dan hasil ada, bukan dari Final.
+$bisaSusun = ! $babak['final'] && $babak['dibagi'] > 0 && $babak['ada_hasil'];
+
+if ($babak['peserta'] === 0 && ! $pertama) {
+    $langkah = 'Peserta babak ini diisi dari ' . $babak['sebelum']['nama'] . ': buka seri ' . $babak['sebelum']['nama'] . ', lalu pilih Susun babak berikut.';
+} elseif (! $babak['dikunci'] && $babak['dibagi'] === 0) {
+    $langkah = $bisaBagi ? 'Langkah berikutnya: bagi peserta ke seri dengan Bagi otomatis.' : 'Langkah berikutnya: geser peserta ke seri di bawah, lalu kunci.';
+} elseif (! $babak['dikunci']) {
+    $langkah = 'Langkah berikutnya: periksa seri dan lintasan di bawah, lalu kunci daftarnya.';
+} elseif (! $babak['ada_hasil']) {
+    $langkah = 'Daftar seri dikunci. Langkah berikutnya: cetak lembar juri, foto lembar yang sudah diisi, lalu isi hasil di Isian wasit.';
+} elseif ($bisaSusun) {
+    $langkah = 'Hasil sudah diisi. Periksa dan terbitkan hasilnya, lalu susun babak berikut.';
+} else {
+    $langkah = 'Hasil sudah diisi. Periksa hasilnya, lalu terbitkan di halaman nomor di Hasil lomba.';
+}
 $nilai     = static fn (array $p, string $kotak): string => is_string($isian[$p['id']][$kotak] ?? null) ? $isian[$p['id']][$kotak] : (string) ($p[$kotak] ?? '');
 $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-16 rounded-lg border p-2 text-center text-base sm:text-sm focus:ring-4 '
     . ($salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100')
     . ' disabled:bg-gray-100 disabled:text-gray-500';
 // Ikon tombol dari `komponen('tombol')`; tulis juga di sini supaya masuk sprite (berkas ini tanpa `ikon()`).
-// ikon-sprite: download list-ordered list-checks lock lock-open save shuffle trophy
+// ikon-sprite: download list-ordered list-checks lock lock-open save shuffle trophy printer camera clipboard-pen chevron-down
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -61,11 +79,31 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-16 rounded-lg
                 ? komponen('lencana', ['label' => 'Dikunci', 'warna' => 'hijau', 'ikon' => 'lock'])
                 : komponen('lencana', ['label' => 'Belum dikunci', 'warna' => 'kuning', 'ikon' => 'lock-open']) ?>
         </div>
-        <div class="mt-3 flex flex-wrap gap-2">
-            <?= komponen('tombol', ['label' => 'Isi hasil babak ini', 'href' => site_url('admin/hasil/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'trophy']) ?>
-            <?php if ($babak['dibagi'] > 0) : ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf'), 'label' => 'Unduh PDF nomor ini', 'teks' => 'Unduh PDF nomor ini']) ?>
+        <?php // Langkah berikutnya (F13-07, temuan alur F13-05). ?>
+        <div class="mt-3 rounded-xl bg-primary-50 p-3" data-langkah-babak>
+            <p class="text-sm font-semibold text-gray-900"><?= esc($langkah) ?></p>
+            <?php if ($bisaSusun && $teksLolos !== '') : ?>
+                <p class="mt-1 text-sm text-gray-700">Babak berikut sekarang: <strong data-lolos-berlaku><?= esc(ucfirst($teksLolos)) ?></strong>.</p>
             <?php endif ?>
+            <div class="mt-2 flex flex-wrap gap-2">
+                <?php if (! $babak['dikunci'] && $babak['dibagi'] === 0 && $bisaBagi) : ?>
+                    <?= komponen('tombol', ['label' => 'Ke Bagi otomatis', 'href' => '#bagi-otomatis', 'ikon' => 'shuffle', 'ukuran' => 'kecil', 'kelas' => 'min-h-11']) ?>
+                <?php elseif (! $babak['dikunci'] && $babak['peserta'] > 0) : ?>
+                    <?= komponen('tombol', ['label' => 'Ke Kunci daftar seri', 'href' => '#kunci-seri', 'ikon' => 'lock', 'ukuran' => 'kecil', 'kelas' => 'min-h-11']) ?>
+                <?php endif ?>
+                <?php if ($babak['dikunci']) : ?>
+                    <?= komponen('tombol', ['label' => 'Cetak lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id'] . '/pdf'), 'varian' => $babak['ada_hasil'] ? 'kedua' : 'utama', 'ikon' => 'printer', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['data-tautan-langkah' => 'lembar-juri']]) ?>
+                    <?= komponen('tombol', ['label' => 'Foto lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'camera', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['data-tautan-langkah' => 'foto-juri']]) ?>
+                    <?= komponen('tombol', ['label' => 'Isian wasit', 'href' => site_url('admin/wasit/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'clipboard-pen', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['data-tautan-langkah' => 'isian-wasit']]) ?>
+                <?php endif ?>
+                <?= komponen('tombol', ['label' => 'Hasil babak ini', 'href' => site_url('admin/hasil/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'trophy', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['data-tautan-langkah' => 'hasil']]) ?>
+                <?php if ($bisaSusun) : ?>
+                    <?= komponen('tombol', ['label' => 'Susun babak berikut', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/susun'), 'varian' => 'kedua', 'ikon' => 'list-checks', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['id' => 'tautan-susun-berikut', 'data-tautan-langkah' => 'susun']]) ?>
+                <?php endif ?>
+                <?php if ($babak['dibagi'] > 0) : ?>
+                    <?= komponen('tombol', ['label' => 'Unduh PDF nomor ini', 'href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf'), 'varian' => 'hantu', 'ikon' => 'download', 'ukuran' => 'kecil', 'kelas' => 'min-h-11']) ?>
+                <?php endif ?>
+            </div>
         </div>
     </section>
 
@@ -75,8 +113,12 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-16 rounded-lg
         </div>
     <?php endif ?>
 
-    <section id="bagi-otomatis" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-bagi-otomatis">
-        <h2 id="judul-bagi-otomatis" class="text-lg font-bold text-gray-900">Bagi otomatis</h2>
+    <?php // Bagi otomatis terlipat bila tidak bisa dipakai (dikunci atau sudah berprestasi, F13-07). ?>
+    <details id="bagi-otomatis" class="group rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5"<?= $bisaBagi ? ' open' : '' ?>>
+        <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
+            <h2 class="text-lg font-bold text-gray-900">Bagi otomatis</h2>
+            <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>
+        </summary>
         <p class="mt-1 text-sm text-gray-600">
             <?php if ($pertama) : ?>
                 Peserta diambil dari pendaftaran Lunas nomor ini, lalu diacak penuh ke seri yang sama rata. Satu sekolah paling banyak <?= PembagiSeri::BATAS_SEKOLAH ?> atlet dalam satu seri; bila tidak mungkin, atletnya dibagi serata mungkin dan Anda diberi peringatan. <?= $lintasan ? 'Lintasannya' : 'Urutan tampilnya' ?> juga diacak.
@@ -108,16 +150,7 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-16 rounded-lg
                 <?= komponen('tombol', ['label' => $babak['dibagi'] > 0 ? 'Bagi ulang' : 'Bagi otomatis', 'tipe' => 'submit', 'ikon' => 'shuffle']) ?>
             </form>
         <?php endif ?>
-    </section>
-
-    <section id="susun-babak-berikut" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-susun-berikut">
-        <h2 id="judul-susun-berikut" class="text-lg font-bold text-gray-900">Susun babak berikut</h2>
-        <p class="mt-1 text-sm text-gray-600">
-            Setelah juri mengisi hasil babak ini, centang <?= $beregu ? 'regu' : 'atlet' ?> yang lolos, lalu pilih babak tujuan (babak berikut, langsung Final, atau babak baru Semi final atau Final) dan banyak serinya. Sistem membagi seri dan lintasan; Anda masih bisa menggeser sebelum dikunci.
-            <?php if ($teksLolos !== '') : ?>Sekarang: <strong data-lolos-berlaku><?= esc(ucfirst($teksLolos)) ?></strong>.<?php endif ?>
-        </p>
-        <div class="mt-3"><?= komponen('tombol', ['label' => 'Susun babak berikut', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/susun'), 'varian' => 'kedua', 'ikon' => 'list-checks', 'atribut' => ['id' => 'tautan-susun-berikut']]) ?></div>
-    </section>
+    </details>
 
     <form id="daftar-seri" action="<?= site_url('admin/seri/babak/' . $babak['id'] . '/geser') ?>" method="post" novalidate>
         <?= csrf_field() ?>

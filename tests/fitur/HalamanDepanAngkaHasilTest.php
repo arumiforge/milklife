@@ -76,8 +76,10 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
 
         // Urutan bagian: angka sesudah jadwal, sebelum unduhan. Hari lomba sesudah
         // pendaftaran ditutup, jadi kartu tahap berikutnya ada di bawah pembuka (F12-04).
+        // "Our Athletes" (`atlet`, F13-09) tampil karena sudah ada atlet terverifikasi.
         $urutan = array_map(static fn (DOMElement $s): string => $s->getAttribute('id'), iterator_to_array($xpath->query('//main/section')));
-        $this->assertSame(array_values(array_intersect(['pembuka', 'tahap-berikutnya', 'lomba', 'jadwal', 'angka', 'hasil', 'faq', 'unduhan', 'lokasi', 'kontak'], $urutan)), $urutan);
+        $this->assertContains('atlet', $urutan);
+        $this->assertSame(array_values(array_intersect(['pembuka', 'tahap-berikutnya', 'lomba', 'atlet', 'jadwal', 'angka', 'hasil', 'faq', 'unduhan', 'lokasi', 'kontak'], $urutan)), $urutan);
     }
 
     public function testHasilTerbaruDanJuaraUmumHanyaYangTerbit(): void
@@ -138,7 +140,7 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
         $this->buatFinal(true, $sd);
         $biasa = $urutan();
         // Hari lomba sesudah pendaftaran ditutup: kartu tahap berikutnya di bawah pembuka (F12-04).
-        $this->assertSame(['pembuka', 'tahap-berikutnya', 'lomba', 'jadwal', 'angka', 'hasil'], array_slice($biasa, 0, 6));
+        $this->assertSame(['pembuka', 'tahap-berikutnya', 'lomba', 'atlet', 'jadwal', 'angka', 'hasil'], array_slice($biasa, 0, 7));
 
         // Menyala: hasil tepat di bawah pembuka, sekali saja.
         setting('HalamanDepan.hasil_di_atas', true);

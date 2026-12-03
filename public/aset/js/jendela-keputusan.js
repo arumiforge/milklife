@@ -2,10 +2,12 @@
  * Jendela "Keputusan resmi panitia" (K200, F12-04), markah di
  * `app/Views/tata_letak/_jendela_keputusan.php`.
  *
- * - `data-jendela-keputusan="harian"` (halaman depan): tampil sekali per hari
- *   per pengunjung. Tanggal terakhir tampil disimpan di `localStorage`
- *   (`milklife-keputusan-panitia`). Bila penyimpanan tidak bisa dipakai
- *   (mode privat, diblokir), jendela tetap boleh tampil.
+ * - `data-jendela-keputusan="jam"` (halaman depan): tampil sekali per jam per
+ *   pengunjung (K226, dulu sekali per hari). Waktu terakhir tampil (milidetik)
+ *   disimpan di `localStorage` (`milklife-keputusan-panitia`); jendela tampil
+ *   lagi bila sudah lewat satu jam, bila isinya bukan waktu (misalnya tanggal
+ *   dari versi lama), atau bila jam perangkat mundur. Bila penyimpanan tidak
+ *   bisa dipakai (mode privat, diblokir), jendela tetap boleh tampil.
  * - `data-jendela-keputusan="selalu"` (Cek Pendaftaran): tampil setiap kali
  *   halaman memuatnya, yaitu setiap hasil cek tampil.
  *
@@ -28,19 +30,19 @@
         return;
     }
 
-    var harian = elemen.getAttribute('data-jendela-keputusan') !== 'selalu';
+    var SATU_JAM = 60 * 60 * 1000;
+    var berkala = elemen.getAttribute('data-jendela-keputusan') !== 'selalu';
     var tombolUtama = elemen.querySelector('[data-jendela-keputusan-utama]');
     var sebelumnya = null;
     var terbuka = false;
 
-    function hariIni() {
-        var d = new Date();
-        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    }
-
-    function sudahTampilHariIni() {
+    function baruSaja() {
         try {
-            return window.localStorage.getItem(KUNCI) === hariIni();
+            var simpanan = window.localStorage.getItem(KUNCI) || '';
+            var waktu = /^\d+$/.test(simpanan) ? parseInt(simpanan, 10) : NaN;
+            var selisih = Date.now() - waktu;
+
+            return selisih >= 0 && selisih < SATU_JAM;
         } catch (e) {
             return false;
         }
@@ -48,7 +50,7 @@
 
     function catatTampil() {
         try {
-            window.localStorage.setItem(KUNCI, hariIni());
+            window.localStorage.setItem(KUNCI, String(Date.now()));
         } catch (e) {
             // Penyimpanan tidak bisa dipakai: jendela mungkin tampil lagi, tidak apa-apa.
         }
@@ -123,7 +125,7 @@
         sebelumnya = document.activeElement;
         modal.show();
 
-        if (harian) {
+        if (berkala) {
             catatTampil();
         }
 
@@ -132,7 +134,7 @@
         }
     }
 
-    if (harian && sudahTampilHariIni()) {
+    if (berkala && baruSaja()) {
         return;
     }
 

@@ -500,7 +500,11 @@ final class PanelRekapTest extends UjiBasisData
         }
         $this->assertSame('2', $tambahan['pendaftaran_lunas']);
         $this->assertSame('2', $tambahan['pendaftaran_menunggu']);
-        $this->assertSame('8', (string) ((int) $tambahan['atlet_putra'] + (int) $tambahan['atlet_putri']));
+        // F13-07: atlet putra/putri dan BIB terbit tidak diulang di Angka lain (ada di Atlet unik dan Persiapan lomba).
+        $this->assertArrayNotHasKey('atlet_putra', $tambahan);
+        $this->assertArrayNotHasKey('nomor_dada', $tambahan);
+        $this->assertSame(0, $xpath->query('//details[@id="angka-tambahan"][@open]')->length, 'Angka lain terlipat bila tidak ada bukti bayar yang perlu diperiksa.');
+        $this->assertSame(0, $xpath->query('//details[@id="grafik-dasbor"][@open]')->length);
 
         $grafik = json_decode((string) $xpath->query('//script[@id="data-grafik-dasbor"]')->item(0)?->textContent, true);
         $this->assertIsArray($grafik);
@@ -533,11 +537,10 @@ final class PanelRekapTest extends UjiBasisData
 
         // Angka persiapan lomba.
         $this->assertSame('2', $nilai('//*[@data-persiapan="sekolah_lunas"]//*[@data-nilai]'));
-        $this->assertSame('5', $nilai('//*[@data-persiapan="atlet_lunas"]//*[@data-nilai]'));
         $this->assertSame('1', $nilai('//*[@data-persiapan="bib_lunas"]//*[@data-nilai]'));
         $this->assertSame('dari 5 atlet Lunas', $nilai('//*[@data-persiapan="bib_lunas"]//*[@data-keterangan]'));
-        $this->assertSame('9', $nilai('//*[@data-persiapan="entri"]//*[@data-nilai]'));
-        $this->assertSame('5 dari pendaftaran Lunas', $nilai('//*[@data-persiapan="entri"]//*[@data-keterangan]'));
+        // F13-07: Atlet Lunas dan Entri nomor lomba hanya di Atlet unik, tidak diulang di Persiapan lomba.
+        $this->assertSame(0, $xpath->query('//*[@data-persiapan="atlet_lunas"] | //*[@data-persiapan="entri"]')->length);
 
         // Pendaftaran masih terbuka: belum ada kartu Tahap berikutnya.
         $this->assertSame(0, $xpath->query('//*[@id="tahap-berikutnya"]')->length);

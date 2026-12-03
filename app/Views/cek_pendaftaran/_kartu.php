@@ -17,8 +17,8 @@
  * biaya, dan kotak bukti bayar tidak ditampilkan, karena tidak ada tagihan.
  *
  * Pendaftaran yang belum Lunas punya kotak unggah bukti bayar (K83).
- * Nama atlet diberi avatar lingkaran per kelompok umur dan jenis kelamin,
- * bukan foto asli (`komponen('avatar')`, F12-09, K204).
+ * Nama atlet tanpa avatar (K229, mengubah F12-09): kartu ini berisi data
+ * pendaftaran resmi, bukan daftar atlet umum.
  *
  * Di bawah kepala kartu ada pengingat membawa bukti cetak saat daftar ulang
  * (`data-pengingat-cetak`, F12-04, K199 butir 4), kecuali semua atlet ditolak.
@@ -111,12 +111,7 @@ $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 
                     <?php foreach ($p['atlet'] as $i => $a) : ?>
                         <tr class="hover:bg-gray-50">
                             <td class="text-gray-500"><?= $i + 1 ?></td>
-                            <td class="font-semibold text-gray-900">
-                                <span class="flex items-start gap-2.5">
-                                    <span class="-my-1.5 flex shrink-0"><?= komponen('avatar', ['nama' => $a['nama'], 'ku' => $a['kelompok_umur'], 'jenis_kelamin' => $a['jenis_kelamin'], 'ukuran' => 'kecil']) ?></span>
-                                    <span class="min-w-28"><?= esc($a['nama']) ?></span>
-                                </span>
-                            </td>
+                            <td class="min-w-28 font-semibold text-gray-900"><?= esc($a['nama']) ?></td>
                             <td><?= esc($a['nisn']) ?></td>
                             <td><abbr class="kategori kategori-<?= $a['jenis_kelamin'] === 'P' ? 'putri' : 'putra' ?> inline-flex size-7 items-center justify-center rounded-full text-xs font-bold no-underline <?= $a['jenis_kelamin'] === 'P' ? 'bg-magenta-500/10 text-magenta-600' : 'bg-primary-100 text-primary-800' ?>" title="<?= esc($a['jenis_kelamin_label'], 'attr') ?>"><?= esc($a['jenis_kelamin']) ?></abbr></td>
                             <td><?= $dada($a) ?></td>

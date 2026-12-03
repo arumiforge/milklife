@@ -274,22 +274,34 @@
         background-color: var(--color-oranye-700);
     }
 
+    /* F13-09 (K226): di bawah gambar kuas selalu ada lapisan warna padat
+       setinggi satu baris teks dan selebar tombol dikurangi 1rem di kiri-kanan,
+       jadi teks putih tetap terbaca di atas jendela putih walau gambar kuas
+       belum atau gagal dimuat. Saat gambar ada, lapisan itu tertutup bagian
+       kuas yang padat (tepi kuas yang bergerigi tidak tertutup lapisan). */
     .ada-kuas-tombol-biru .tombol-utama-berart:not(.tombol-berart-oranye),
     .ada-kuas-tombol-oranye .tombol-utama-berart.tombol-berart-oranye {
+        --warna-inti-kuas: var(--color-primary-700);
         background-color: transparent;
-        background-position: center;
-        background-repeat: no-repeat;
-        background-size: 100% 100%;
+        background-position: center, center;
+        background-repeat: no-repeat, no-repeat;
+        background-size: 100% 100%, calc(100% - 2rem) 1.5rem;
+        background-origin: padding-box, padding-box;
+        background-clip: padding-box, padding-box;
         padding-inline: 1.75rem;
         text-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
     }
 
+    .ada-kuas-tombol-oranye .tombol-utama-berart.tombol-berart-oranye {
+        --warna-inti-kuas: var(--color-oranye-600);
+    }
+
     .ada-kuas-tombol-biru .tombol-utama-berart:not(.tombol-berart-oranye) {
-        background-image: url("../gambar/elemen/kuas-tombol-biru.webp");
+        background-image: url("../gambar/elemen/kuas-tombol-biru.webp"), linear-gradient(var(--warna-inti-kuas), var(--warna-inti-kuas));
     }
 
     .ada-kuas-tombol-oranye .tombol-utama-berart.tombol-berart-oranye {
-        background-image: url("../gambar/elemen/kuas-tombol-oranye.webp");
+        background-image: url("../gambar/elemen/kuas-tombol-oranye.webp"), linear-gradient(var(--warna-inti-kuas), var(--warna-inti-kuas));
     }
 
     .ada-kuas-tombol-biru .tombol-utama-berart:not(.tombol-berart-oranye):hover,
@@ -767,3 +779,119 @@
     }
 }
 /* ===== akhir F12-06 ================================================= */
+
+/* ===== F13-09: Our Athletes, banner pasang aplikasi (K227, K228) ======= */
+@layer components {
+    /* Gelembung atlet acak di `beranda/_tokoh.php`; bergantian oleh `gelembung-atlet.js`. */
+    .gelembung-atlet {
+        --jumlah-gelembung: 4;
+    }
+
+    .gelembung {
+        display: flex;
+        height: 100%;
+        flex-direction: column;
+        align-items: center;
+        border: 1px solid var(--color-gray-100);
+        border-radius: 2rem;
+        background-color: #fff;
+        padding: 1.25rem 0.75rem 1rem;
+        text-align: center;
+        box-shadow: 0 10px 25px -12px rgb(2 31 123 / 0.25);
+    }
+
+    /* Sebelum skrip siap (atau tanpa skrip): hanya gelembung pertama sebanyak `--jumlah-gelembung`. */
+    .gelembung-atlet:not(.siap) > .gelembung:nth-child(n + 5) {
+        display: none;
+    }
+
+    @media (min-width: 48rem) {
+        .gelembung-atlet {
+            --jumlah-gelembung: 6;
+        }
+
+        .gelembung-atlet:not(.siap) > .gelembung:nth-child(n + 5) {
+            display: flex;
+        }
+
+        .gelembung-atlet:not(.siap) > .gelembung:nth-child(n + 7) {
+            display: none;
+        }
+    }
+
+    /* Gerak halus hanya bila pengunjung tidak memilih kurangi gerak. */
+    @media (prefers-reduced-motion: no-preference) {
+        .gelembung-atlet.siap > .gelembung {
+            animation: gelembung-melayang 6s ease-in-out infinite alternate;
+        }
+
+        .gelembung-atlet.siap > .gelembung:nth-child(3n + 2) {
+            animation-duration: 7s;
+            animation-delay: -2.5s;
+        }
+
+        .gelembung-atlet.siap > .gelembung:nth-child(3n) {
+            animation-duration: 8s;
+            animation-delay: -5s;
+        }
+
+        .gelembung-atlet.siap > .gelembung.masuk {
+            animation: gelembung-masuk 0.6s ease-out both;
+        }
+
+        .gelembung-atlet.siap > .gelembung.keluar {
+            animation: gelembung-keluar 0.4s ease-in both;
+        }
+
+        .gelembung-atlet.jeda > .gelembung {
+            animation-play-state: paused;
+        }
+
+        .banner-aplikasi:not([hidden]) {
+            animation: banner-aplikasi-masuk 0.3s ease-out;
+        }
+    }
+
+    /* Banner pasang aplikasi (`tata_letak/_aplikasi_publik.php`): di atas menu bawah ponsel. */
+    .banner-aplikasi {
+        bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom) + 0.75rem);
+    }
+
+    @media (min-width: 64rem) {
+        .banner-aplikasi {
+            bottom: 1.5rem;
+        }
+    }
+}
+
+@keyframes gelembung-melayang {
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(-6px);
+    }
+}
+
+@keyframes gelembung-masuk {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.9);
+    }
+}
+
+@keyframes gelembung-keluar {
+    to {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+}
+
+@keyframes banner-aplikasi-masuk {
+    from {
+        opacity: 0;
+        transform: translateY(1rem);
+    }
+}
+/* ===== akhir F13-09 ================================================= */

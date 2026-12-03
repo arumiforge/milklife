@@ -48,8 +48,9 @@ use Throwable;
  * - tulisan "WIB" dibuang dari kalimat bawaan tanya-jawab yang masih persis
  *   bawaan (`Bantuan\FaqTanpaWib`, F13-03, K217: jam `07.00` tanpa "WIB");
  * - keterangan bawaan lama jadwal "Pengambilan nomor atlet (BIB)" di Agenda
- *   ("PDF atau cetak") diganti keterangan bukti cetak (F12-04, K199 butir 4)
- *   bila belum diubah admin;
+ *   ("PDF atau cetak", atau "berstatus Lunas" dari F12-04) diganti keterangan
+ *   bukti cetak tanpa istilah Lunas (F12-04 K199 butir 4, F13-09 K225) bila
+ *   belum diubah admin;
  * - denah venue Seri 2 masuk Unduhan sekali (F13-04, K222): menggantikan
  *   "Denah lokasi" yang berkasnya masih contoh kosong, atau ditambahkan di
  *   akhir (penanda `Denah.unduhan_dipasang`).
@@ -116,6 +117,12 @@ class SesuaikanData extends BaseCommand
      * F12-04 meminta bukti cetak (K199 butir 4).
      */
     public const JADWAL_BIB_LAMA = 'Bawa bukti pendaftaran (PDF atau cetak) dengan status Lunas.';
+
+    /**
+     * Keterangan bawaan F12-04 yang masih menyebut "Lunas" di halaman depan;
+     * sejak F13-09 tanpa istilah status (K225).
+     */
+    public const JADWAL_BIB_F12 = 'Bawa bukti pendaftaran berstatus Lunas yang sudah dicetak. Panitia memindai kode QR-nya untuk mencatat kehadiran (daftar ulang) dan menyerahkan nomor atlet.';
 
     /**
      * Pertanyaan bawaan baru Tahap 11 yang ditambahkan sekali ke server lama.
@@ -427,8 +434,9 @@ class SesuaikanData extends BaseCommand
     }
 
     /**
-     * Keterangan jadwal pengambilan nomor atlet yang masih bawaan lama diganti
-     * keterangan bawaan baru dari `DataAwal::JADWAL` (bukti cetak, F12-04).
+     * Keterangan jadwal pengambilan nomor atlet yang masih bawaan lama
+     * (`JADWAL_BIB_LAMA` atau `JADWAL_BIB_F12`) diganti keterangan bawaan baru
+     * dari `DataAwal::JADWAL` (bukti cetak F12-04, tanpa "Lunas" F13-09).
      *
      * @param array{diubah: list<string>, dilewati: list<string>} $hasil
      */
@@ -442,7 +450,8 @@ class SesuaikanData extends BaseCommand
             }
         }
 
-        $jumlah = $db->table('jadwal')->where('keterangan', self::JADWAL_BIB_LAMA)->countAllResults();
+        $lama   = [self::JADWAL_BIB_LAMA, self::JADWAL_BIB_F12];
+        $jumlah = $db->table('jadwal')->whereIn('keterangan', $lama)->countAllResults();
 
         if ($baru === null || $jumlah === 0) {
             $hasil['dilewati'][] = 'Keterangan jadwal pengambilan nomor atlet: tidak ada keterangan bawaan lama.';
@@ -451,10 +460,10 @@ class SesuaikanData extends BaseCommand
         }
 
         if ($ubah) {
-            $db->table('jadwal')->where('keterangan', self::JADWAL_BIB_LAMA)->update(['keterangan' => $baru, 'diubah_pada' => $waktu]);
+            $db->table('jadwal')->whereIn('keterangan', $lama)->update(['keterangan' => $baru, 'diubah_pada' => $waktu]);
         }
 
-        $hasil['diubah'][] = 'Keterangan jadwal pengambilan nomor atlet: "PDF atau cetak" menjadi bukti yang sudah dicetak (' . $jumlah . ' jadwal).';
+        $hasil['diubah'][] = 'Keterangan jadwal pengambilan nomor atlet: bawaan lama diganti bukti yang sudah dicetak, tanpa istilah Lunas (' . $jumlah . ' jadwal).';
     }
 
     /**

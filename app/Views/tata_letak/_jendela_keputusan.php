@@ -8,16 +8,20 @@
  * Tombol tutup memakai `data-jendela-keputusan-tutup`, bukan `data-modal-hide`,
  * karena Flowbite hanya mengenali modal yang punya tombol pembuka.
  *
- *     view('tata_letak/_jendela_keputusan', ['mode' => 'harian', 'wa' => $isi->waPanitia()], ['saveData' => false]);
+ * Tombol "Saya mengerti" memakai varian oranye berart; latar padatnya tetap ada
+ * di bawah teks walau gambar kuas gagal dimuat (K226, blok F10-05 `masukan.css`).
  *
- * @var string      $mode `harian` (halaman depan: sekali per hari per pengunjung, disimpan
- *                        di `localStorage`) atau `selalu` (Cek Pendaftaran: setiap hasil cek tampil)
+ *     view('tata_letak/_jendela_keputusan', ['mode' => 'jam', 'wa' => $isi->waPanitia()], ['saveData' => false]);
+ *
+ * @var string      $mode `jam` (halaman depan: sekali per jam per pengunjung, waktu tampil
+ *                        disimpan di `localStorage`, K226) atau `selalu` (Cek Pendaftaran:
+ *                        setiap hasil cek tampil)
  * @var string|null $wa   alamat WA panitia (`IsiHalamanDepan::waPanitia()`), atau null
  */
 
 use App\Libraries\InfoPeserta;
 
-$mode = ($mode ?? 'harian') === 'selalu' ? 'selalu' : 'harian';
+$mode = ($mode ?? 'jam') === 'selalu' ? 'selalu' : 'jam';
 ?>
 <div id="jendela-keputusan" tabindex="-1" aria-hidden="true" aria-labelledby="jendela-keputusan-judul" aria-describedby="jendela-keputusan-isi" role="dialog" aria-modal="true" class="fixed inset-x-0 top-0 z-50 hidden h-full max-h-full w-full items-center justify-center overflow-y-auto overflow-x-hidden p-4" data-jendela-keputusan="<?= $mode ?>">
     <div class="relative max-h-full w-full max-w-md">
@@ -42,7 +46,7 @@ $mode = ($mode ?? 'harian') === 'selalu' ? 'selalu' : 'harian';
                         <?= ikon('message-circle') ?>Hubungi panitia lewat WA<span class="sr-only"> (di tab baru)</span>
                     </a>
                 <?php endif ?>
-                <?= komponen('tombol', ['label' => 'Saya mengerti', 'varian' => 'oranye', 'atribut' => ['data-jendela-keputusan-tutup' => true, 'data-jendela-keputusan-utama' => true]]) ?>
+                <?= komponen('tombol', ['label' => 'Saya mengerti', 'varian' => 'oranye', 'kelas' => 'whitespace-nowrap', 'atribut' => ['data-jendela-keputusan-tutup' => true, 'data-jendela-keputusan-utama' => true]]) ?>
             </div>
         </div>
     </div>

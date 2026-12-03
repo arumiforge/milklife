@@ -8,6 +8,14 @@
  *   menawarkan pemasangan (`beforeinstallprompt`), atau di iPhone/iPad yang
  *   belum memasang (jendela petunjuk Bagikan > Tambah ke Layar Utama).
  *   Tersembunyi bila web sudah dibuka sebagai aplikasi (`display-mode: standalone`).
+ *   Kartu ajakan (`tata_letak/_ajakan_aplikasi`, F13-09) ikut tombol ini.
+ * - Banner pasang aplikasi (`[data-banner-aplikasi]`, F13-09, K227): muncul
+ *   bila tombol Pasang aplikasi tampil, setelah jendela keputusan atau
+ *   pengumuman ditutup (atau tak lama setelah halaman dimuat bila tidak ada
+ *   jendela). "Nanti", menolak tawaran pasang peramban, atau membuka petunjuk
+ *   iPhone menyembunyikannya 3 hari (waktu disimpan di `localStorage`
+ *   `milklife-banner-aplikasi`). Tidak tampil selama jendela lain terbuka
+ *   (`body[data-jendela-terbuka]`).
  * - Aktifkan notifikasi (`[data-tombol-notifikasi]`, hanya bila kunci VAPID
  *   ada): izin baru diminta setelah tombol ditekan. Langganan dikirim ke
  *   `notifikasi/langganan` dengan token CSRF dari `notifikasi/token`; token
@@ -31,6 +39,11 @@
     var vapid = data.getAttribute('data-vapid') || '';
     var tawaran = null;
     var pesanTimer = null;
+    var KUNCI_BANNER = 'milklife-banner-aplikasi';
+    var TIGA_HARI = 3 * 24 * 60 * 60 * 1000;
+    var banner = document.querySelector('[data-banner-aplikasi]');
+    var bannerSiap = false;
+    var bannerDitutup = false;
 
     function terpasang() {
         return (mandiri && mandiri.matches) || nav.standalone === true;
@@ -144,10 +157,89 @@
             });
     }
 
+    // ---------- Banner pasang aplikasi (F13-09) ----------
+
+    function bannerDitunda() {
+        try {
+            var waktu = parseInt(window.localStorage.getItem(KUNCI_BANNER) || '', 10);
+            var selisih = Date.now() - waktu;
+
+            return selisih >= 0 && selisih < TIGA_HARI;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function tundaBanner() {
+        bannerDitutup = true;
+
+        try {
+            window.localStorage.setItem(KUNCI_BANNER, String(Date.now()));
+        } catch (e) {
+            // Penyimpanan diblokir: banner hanya tersembunyi di halaman ini.
+        }
+
+        aturBanner();
+    }
+
+    function aturBanner() {
+        if (!banner) {
+            return;
+        }
+
+        banner.hidden = !(bannerSiap && !bannerDitutup && !terpasang() && (tawaran !== null || ios)
+            && !document.body.dataset.jendelaTerbuka && !bannerDitunda());
+    }
+
+    function siapkanBanner() {
+        if (!banner) {
+            return;
+        }
+
+        // Jendela keputusan dan pengumuman terbuka sendiri sesudah halaman dimuat
+        // (pengumuman 1,2 detik); tunggu sebentar supaya banner muncul sesudahnya.
+        var adaJendela = document.querySelector('[data-jendela-keputusan], [data-jendela-pengumuman]') !== null;
+
+        function coba() {
+            if (document.body.dataset.jendelaTerbuka) {
+                document.addEventListener('jendela:tutup', function () {
+                    window.setTimeout(coba, 900);
+                }, { once: true });
+
+                return;
+            }
+
+            bannerSiap = true;
+            aturBanner();
+        }
+
+        function mulai() {
+            window.setTimeout(coba, adaJendela ? 2000 : 800);
+        }
+
+        if (document.readyState === 'complete') {
+            mulai();
+        } else {
+            window.addEventListener('load', mulai, { once: true });
+        }
+
+        // Jendela yang terbuka belakangan menyembunyikan banner sampai ditutup.
+        if ('MutationObserver' in window) {
+            new MutationObserver(aturBanner).observe(document.body, { attributes: true, attributeFilter: ['data-jendela-terbuka'] });
+        }
+
+        var nanti = banner.querySelector('[data-banner-nanti]');
+
+        if (nanti) {
+            nanti.addEventListener('click', tundaBanner);
+        }
+    }
+
     // ---------- Pasang aplikasi ----------
 
     function aturPasang() {
         tampilkan('pasang', !terpasang() && (tawaran !== null || ios));
+        aturBanner();
     }
 
     window.addEventListener('beforeinstallprompt', function (e) {
@@ -177,11 +269,20 @@
                 tutupLaci();
                 // Tawaran hanya bisa dipakai sekali; bila ditolak, peramban menawarkan lagi nanti.
                 t.prompt();
-                t.userChoice.then(aturPasang, aturPasang);
+                t.userChoice.then(function (pilihan) {
+                    // Ditolak: banner tidak mengajak lagi selama 3 hari (K227).
+                    if (pilihan && pilihan.outcome === 'dismissed') {
+                        tundaBanner();
+                    }
+
+                    aturPasang();
+                }, aturPasang);
 
                 return;
             }
 
+            // iPhone/iPad: petunjuk sudah dibaca, banner tidak mengajak lagi selama 3 hari.
+            tundaBanner();
             bukaPetunjuk(false, tombol);
         });
     });
@@ -374,6 +475,7 @@
         });
     });
 
+    siapkanBanner();
     aturPasang();
     aturNotifikasi();
 })();

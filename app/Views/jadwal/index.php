@@ -8,6 +8,7 @@
  * - Ponsel: kartu per babak; layar lebar: tabel berkepala gradien merek.
  * - Ilustrasi nomor lomba G9-05 hanya bila berkasnya ada (`IlustrasiBeranda::nomor()`, `is_file()`).
  * - Tautan daftar seri (F9-08) tampil bila baris membawa `alamat_seri`.
+ * - Kartu ajakan pasang aplikasi `tata_letak/_ajakan_aplikasi` di akhir (F13-09, K227).
  * - Nomor acara (F11-07) tampil bila ada babak hari itu yang punya nomor.
  * - Baris sehari urut jam dan dikelompokkan per sesi bernomor lintas hari
  *   (F13-04, K219, `SesiLomba::kelompokkan()`): judul sesi, lalu kartu
@@ -233,5 +234,10 @@ $tindakan = static function (array $b, string $status): string {
             </a>
         </section>
     <?php endif ?>
+
+    <?php // Kartu ajakan pasang aplikasi (F13-09, K227), tampil bila peramban bisa memasangnya. ?>
+    <div class="mt-10" hidden data-butir-aplikasi="pasang">
+        <?= view('tata_letak/_ajakan_aplikasi', ['teks' => 'Jadwal setiap hari lomba terbuka langsung dari layar utama HP Anda, tanpa mengetik alamat web.'], ['saveData' => false]) ?>
+    </div>
 </div>
 <?= $this->endSection() ?>
