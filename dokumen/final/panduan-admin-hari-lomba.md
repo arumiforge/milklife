@@ -60,7 +60,7 @@ Teks berjalan dan Pengumuman ada di **Pengaturan**. Semua tindakan admin bisa di
 | Sebelum hari lomba | Cadangan awal | Pengaturan → Cadangan |
 | | Pelaksanaan tiap nomor | Pengaturan → Nomor lomba |
 | | Susunan klasemen dan metode | Pengaturan → Hasil |
-| | Jadwal dari Excel panitia (babak ikut dibuat), sesi dan UPP, nomor acara | Jadwal pertandingan |
+| | Periksa jadwal awal, sesi, UPP, ISHOMA, komponen Trilomba, nomor acara, dan denah | Jadwal pertandingan, Pengaturan → Halaman depan |
 | | Babak yang belum ada di Excel | Hasil lomba |
 | | Rekor awal dan sakelar Rekor | Rekor |
 | | Sakelar dan latar videotron, alamat `/layar` untuk operator | Videotron |
@@ -129,7 +129,7 @@ Satu sekolah (satu NPSN) dihitung satu kontingen. Susunan ini boleh diubah kapan
 
 Jadwal, seri, dan lembar juri disusun dari babak. Karena itu, setiap nomor perlu punya babak dulu.
 
-Cara termudah: unggah Excel jadwal panitia (bagian 1.5). Babak yang ada di Excel tetapi belum ada di web dibuat otomatis, dan babak pertama tiap nomor langsung berisi peserta Lunas. Pakai langkah di bawah ini hanya untuk babak yang tidak ada di Excel.
+Babak dari jadwal panitia Seri 2 sudah dibuat bersama jadwal awal (bagian 1.5). Babak yang ada di Excel jadwal panitia tetapi belum ada di web juga dibuat otomatis saat Excel diunggah, dan babak pertama tiap nomor langsung berisi peserta Lunas. Pakai langkah di bawah ini hanya untuk babak yang belum ada.
 
 1. Buka **Hasil lomba**, lalu pilih nomornya.
 2. Di bagian **Tambah babak**, pilih **Jenis babak**: **Penyisihan**, **Semi final**, atau **Final**. Final otomatis menjadi babak penentu juara I–III, dan satu nomor hanya punya satu Final.
@@ -182,40 +182,71 @@ Web cukup pemaaf membaca berkas dari panitia. Judul kolom boleh seperti di jadwa
 
 Untuk mengubah jadwal yang sudah ada: tekan **Unduh jadwal (Excel)**, ubah tanggal atau waktunya di Excel, lalu unggah lagi. Pratinjau menandai baris yang **Berubah**. Berkas hasil unduhan ini juga bisa dibagikan ke panitia lain karena formatnya sama.
 
+#### Jadwal awal Seri 2
+
+Jadwal empat hari dari panitia (9–12 Desember, acara 101 sampai 184) sudah disiapkan pengelola web dengan perintah server `php spark jadwal:awal`. Perintah ini juga membuat babak, sesi, UPP, ISHOMA, dan komponen Trilomba. Admin cukup memeriksa hasilnya di **Jadwal pertandingan** dan mengubah bila perlu.
+
+Beberapa hal di jadwal panitia sengaja disimpan apa adanya:
+
+- jam yang tidak urut (misalnya acara 109 dan 110 sesudah 108) tidak diubah, tetapi ditandai di kotak **Langkah berikutnya**;
+- babak putra dan putri satu nomor memakai nomor acara yang sama;
+- nomor acara 168 tidak dipakai karena mengulang Final Lari 800 m putra KU 18; baris itu disimpan sebagai seri 2 acara 165.
+
+Bila ada yang tidak cocok dengan jadwal kertas panitia, ubah langsung di web (langkah di bawah). Jangan jalankan ulang perintahnya tanpa pengelola web.
+
 #### Mengisi atau mengubah langsung di web
 
-1. Di daftar babak halaman yang sama, satu baris berisi satu babak.
-2. Isi **Tanggal**, **Jam mulai**, dan **Lokasi**. Untuk mengisi banyak baris sekaligus, centang babaknya, lalu pakai **Isi berurutan**: isi **Jam mulai pertama** dan **Jeda (menit)**. Jam terisi dari atas ke bawah.
-3. Tekan **Simpan jadwal**. Waktu memakai WIB. Bila jam babak digeser, jam tiap seri ikut bergeser.
+1. Di **Tabel jadwal**, satu baris berisi satu babak. Baris dikelompokkan per hari dan per sesi.
+2. Isi **Hari**, **Jam mulai**, dan **Lokasi**. Bila tanggal lomba sudah diatur, **Hari** berupa daftar hari lomba. Tanggal di luar hari lomba ditolak; data lama di luar hari lomba diberi tanda **Di luar hari lomba**.
+3. Tekan **Simpan jadwal**. Bila jam babak digeser, jam tiap seri ikut bergeser.
 
-#### Sesi dan UPP
+Untuk mengisi banyak baris sekaligus, pakai **Isi berurutan**:
 
-Setiap hari lomba dibagi dua sesi. Di antara kedua sesi ada **UPP** (upacara penyerahan piala).
+1. Centang baris yang mau diisi. Bisa juga centang satu hari atau satu sesi sekaligus, atau **Centang semua**. Tombol menyebut jumlah baris yang dicentang.
+2. Isi **Jam mulai pertama** dan **Jeda (menit)**. Pilih hari dan lokasi bila perlu; bawaannya **Hari tidak diubah**.
+3. Tekan tombol Isi. Jam terisi urut dari atas.
+4. Periksa hasilnya, lalu tekan **Simpan jadwal**. Belum ada yang tersimpan sebelum tombol ini ditekan.
 
-1. Di bagian **Sesi lomba**, isi **Nama sesi pertama** dan **Mulai sesi pertama**, lalu **Nama sesi kedua** dan **Mulai sesi kedua**. Bawaannya Sesi 1 pukul 07.00 dan Sesi 2 pukul 13.00. Nama boleh diganti, misalnya "Sesi pagi".
-2. Isi **Jam UPP** bila sudah pasti. Boleh kosong.
-3. Tekan **Simpan sesi**. Pengaturan ini berlaku untuk semua hari.
+#### Sesi lomba
 
-Yang perlu diketahui:
+Nomor sesi berlanjut dari hari pertama sampai hari terakhir. Contoh: Sesi 1 dan 2 di hari pertama, Sesi 3 dan 4 di hari kedua, dan seterusnya. Setiap hari boleh punya sesi sebanyak yang perlu.
 
-- babak masuk sesi menurut jam mulainya. Babak yang mulai sebelum jam sesi kedua masuk sesi pertama;
-- blok UPP terisi sendiri dengan nomor yang babak Finalnya ada di sesi pertama. Pakai daftar ini untuk menyiapkan piala dan pembawa acara;
-- jadwal publik, PDF jadwal per hari, dan daftar babak di halaman ini dikelompokkan per sesi dengan blok UPP;
-- videotron belum memakai sesi ini. Tampilan per sesi di `/layar` tetap memakai Pagi, Siang, dan Sore (bagian 3.7).
+1. Di bagian **Sesi lomba**, pilih hari, tulis keterangan (misalnya Pagi), dan jam mulai (misalnya 07.00).
+2. Tekan **Tambah sesi**. Nomor sesi diberi sendiri.
+
+Babak masuk sesi menurut jam mulainya. Menghapus sesi tidak menghapus babak; babaknya pindah ke sesi sebelumnya. Videotron belum memakai sesi ini: tampilan per sesi di `/layar` tetap memakai Pagi, Siang, dan Sore (bagian 3.7).
+
+#### UPP, ISHOMA, dan komponen Trilomba
+
+UPP (upacara penyerahan piala), ISHOMA (istirahat, salat, makan), dan komponen Trilomba adalah baris jadwal tanpa hasil.
+
+- **UPP**: tekan **Tambah UPP**, pilih hari dan jam, lalu centang **Nomor lomba yang menerima piala**. Nomornya boleh dari hari lain. Bisa juga ditulis di **Teks tambahan**.
+- **ISHOMA**: tekan **Tambah ISHOMA**. Boleh tanpa jam; tanpa jam, ISHOMA tampil di akhir sesi pertama hari itu.
+- **Komponen Trilomba**: hasil Trilomba tetap diisi di satu babak Final. Tekan **Tambah komponen**, pilih babak Trilomba, tulis **Nama komponen** (misalnya 60 m, Lompat Jauh, Tolak Peluru), jam, dan nomor acaranya. Halaman publik, PDF, dan Excel hanya menampilkan baris komponen.
+
+Tekan **Ubah isi** di barisnya untuk mengubah atau menghapus.
+
+#### Langkah berikutnya
+
+Kotak kuning **Langkah berikutnya** menyebut hal yang perlu diperiksa: hari tanpa sesi, jam tidak urut, nomor acara kembar, UPP kosong, dan babak di luar hari lomba. Tekan tautannya untuk ke baris itu. Jam tidak urut boleh dibiarkan bila memang begitu. Babak putra dan putri boleh bernomor acara sama hanya bila hari dan jamnya sama.
 
 #### Nomor acara dan sakelar Jadwal
 
 1. Setelah semua tanggal dan jam benar, isi **Nomor awal** (bawaan 101) di bagian **Nomor acara**, lalu tekan **Beri nomor acara**.
 2. Periksa sakelar **Tampil untuk umum**. Nyalakan setelah jadwal diperiksa, supaya halaman Jadwal publik terbuka.
-3. Unduh PDF jadwal tiap hari di **Unduh jadwal per hari** untuk grup ofisial.
+3. Unduh PDF jadwal tiap hari di **Unduh jadwal**, misalnya **PDF Rabu, 9 Des**, untuk grup ofisial. **Excel semua hari** berisi semua babak dan lembar **Sesi dan acara lain**.
 
 Yang terjadi saat **Beri nomor acara** ditekan:
 
-- semua babak bertanggal diberi nomor berurutan menurut tanggal dan jam: Acara 101, 102, dan seterusnya;
-- nomor acara lama diganti semua;
+- semua babak bertanggal diberi nomor berurutan menurut tanggal dan jam: Acara 101, 102, dan seterusnya. Komponen Trilomba ikut diberi nomor, dan babak Trilomba memakai nomor komponen pertamanya;
+- nomor acara lama diganti semua, termasuk nomor dari jadwal panitia. Jangan tekan tombol ini bila nomor 101–184 dari panitia sudah benar;
 - babak tanpa tanggal tidak diberi nomor.
 
 Nomor acara tampil di jadwal, daftar seri, lembar juri, dan hasil. Untuk mengubah satu nomor, ketik di kotak **Nomor acara** barisnya, lalu tekan **Simpan jadwal**. Nomor tidak boleh sama dengan babak lain. Bila jadwal berubah besar setelah nomor diberi, tekan **Beri nomor acara** lagi.
+
+#### Denah venue
+
+Denah venue tampil di bawah halaman Jadwal publik dan ada di **Unduhan**. Untuk menggantinya, buka **Pengaturan → Halaman depan**, bagian **Halaman Jadwal pertandingan**. Pilih gambar (JPG, PNG, atau WEBP, paling besar 5 MB), lalu tekan **Simpan denah**. Tekan **Pakai denah bawaan** untuk kembali ke denah semula.
 
 ### 1.6 Rekor awal dan sakelar Rekor
 
@@ -687,7 +718,7 @@ Tombol unduh berupa ikon: ikon PDF merah dan ikon lembar kerja hijau untuk Excel
 |---|---|
 | Hasil satu nomor | Hasil lomba → pilih nomor, ikon di kanan atas |
 | Klasemen | Klasemen, ikon di kanan atas |
-| Jadwal per hari (PDF) | Jadwal pertandingan → Unduh jadwal per hari |
+| Jadwal per hari (PDF) | Jadwal pertandingan → Unduh jadwal |
 | Jadwal format panitia (Excel) | Jadwal pertandingan → Unduh jadwal (Excel) |
 | Daftar seri per hari atau per nomor | Seri dan lintasan |
 | Peserta per nomor | Daftar peserta |
