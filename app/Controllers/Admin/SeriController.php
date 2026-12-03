@@ -17,8 +17,10 @@ use DateTimeImmutable;
 /**
  * Seri dan lintasan di panel admin (F9-08, K140 butir 8): `admin/seri`.
  *
- * - `index`: semua nomor per kelompok umur dengan keadaan seri tiap babak,
- *   sakelar tampil untuk umum, dan unduhan daftar seri per hari.
+ * - `index`: tabel ringkas semua babak (KU, nomor, babak, acara, jadwal,
+ *   seri, keadaan, langkah berikutnya) bersaringan KU, hari, dan status;
+ *   nomor tanpa babak dan nomor tidak dilombakan dikelompokkan sekali;
+ *   sakelar tampil untuk umum dan unduhan daftar seri per hari (F13-07).
  * - `nomor`: aturan seri nomor itu (lintasan per seri atau peserta per
  *   kelompok, urutan lintasan unggulan), daftar babak, bagan alur babak,
  *   dan unduhan daftar seri nomor itu.
@@ -36,24 +38,51 @@ class SeriController extends BaseController
     public function index(): string
     {
         $seri  = new SeriLintasan();
-        $hasil = new HasilLomba();
-        $ku    = $hasil->daftarNomor();
+        $ku    = (new HasilLomba())->daftarNomor();
+        $semua = $seri->semuaBabak();
 
-        foreach ($ku as &$k) {
-            foreach ($k['nomor'] as &$n) {
-                $n['babak_seri'] = $seri->daftarBabak($n['id']);
+        // Satu baris per babak (tabel), nomor tanpa babak dan nomor yang
+        // tidak dilombakan dikelompokkan sekali per kelompok umur (F13-07).
+        $baris     = [];
+        $tanpa     = [];
+        $tidak     = [];
+        $peringatan = (new StatusNomor())->peringatanNomor(array_merge(...array_column($ku, 'nomor')));
+
+        foreach ($ku as $k) {
+            foreach ($k['nomor'] as $n) {
+                if (! $n['dilombakan']) {
+                    $tidak[$k['nama']][] = $n;
+
+                    continue;
+                }
+
+                $babak = $semua[$n['id']] ?? [];
+
+                if ($babak === []) {
+                    $tanpa[$k['nama']][] = $n;
+
+                    continue;
+                }
+
+                foreach ($babak as $i => $b) {
+                    $baris[] = ['ku' => $k['nama'], 'nomor' => $n, 'babak' => $b, 'keadaan' => SeriLintasan::keadaan($b, $i === 0), 'sebelum' => $babak[$i - 1] ?? null];
+                }
             }
-
-            unset($n);
         }
 
-        unset($k);
+        // Urut jadwal: tanggal, jam, nomor acara; yang belum terjadwal di akhir.
+        $kunci = static fn (array $r): array => [$r['babak']['tanggal'] ?? '9999-12-31', $r['babak']['jam'] ?? '99:99', $r['babak']['nomor_acara'] ?? PHP_INT_MAX];
+        $urut  = array_keys($baris);
+        usort($urut, static fn (int $a, int $b): int => [$kunci($baris[$a]), $a] <=> [$kunci($baris[$b]), $b]);
 
         return view('admin/seri/index', [
-            'kelompokUmur' => $ku,
-            'peringatan'   => (new StatusNomor())->peringatanNomor(array_merge(...array_column($ku, 'nomor'))),
-            'tampil'       => SeriLintasan::tampil(),
-            'hari'         => $seri->hariDibagi(),
+            'baris'      => array_map(static fn (int $i): array => $baris[$i], $urut),
+            'tanpaBabak' => $tanpa,
+            'tidak'      => $tidak,
+            'adaNomor'   => $ku !== [],
+            'peringatan' => $peringatan,
+            'tampil'     => SeriLintasan::tampil(),
+            'hari'       => $seri->hariDibagi(),
         ]);
     }
 
