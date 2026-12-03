@@ -32,11 +32,19 @@ final class CadanganBuatTest extends UjiBasisData
         mkdir($this->sementara . '/public-unggahan/kepala', 0777, true);
         file_put_contents($this->sementara . '/writable-unggahan/bukti-bayar/bukti-karangan.jpg', 'gambar karangan');
         file_put_contents($this->sementara . '/public-unggahan/kepala/kepala-karangan.png', 'gambar kepala');
+
+        // Perintah `cadangan:buat` juga memakai folder sementara, bukan folder
+        // unggahan asli yang ditulisi uji lain yang berjalan paralel.
+        PembuatCadangan::gantiFolderSumber([
+            'writable/unggahan' => $this->sementara . '/writable-unggahan',
+            'public/unggahan'   => $this->sementara . '/public-unggahan',
+        ]);
     }
 
     protected function tearDown(): void
     {
         CLI::resetInputOutput();
+        PembuatCadangan::gantiFolderSumber(null);
         $this->hapusFolder($this->sementara);
 
         parent::tearDown();

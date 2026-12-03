@@ -37,15 +37,44 @@ final class PembuatCadangan
      * @param array<string, mixed>  $sambungan Satu grup dari `Config\Database` (hostname, port, username, password, database).
      * @param array<string, string> $folderSumber Jalur di dalam zip => folder asli. Folder yang belum ada dilewati.
      */
+    /**
+     * Untuk uji: folder sumber pengganti saat `PembuatCadangan` dibuat tanpa
+     * `$folderSumber`, misalnya lewat `php spark cadangan:buat`. Uji paralel
+     * lain menulis dan menghapus berkas di folder unggahan asli, jadi zip dari
+     * folder asli bisa gagal ditutup.
+     *
+     * @var array<string, string>|null
+     */
+    private static ?array $folderSumberUji = null;
+
+    /**
+     * @var array<string, string>
+     */
+    private readonly array $folderSumber;
+
+    /**
+     * @param array<string, string>|null $folderSumber Null = folder unggahan bawaan (atau pengganti uji).
+     */
     public function __construct(
         private readonly Cadangan $pengaturan,
         private readonly array $sambungan,
-        private readonly array $folderSumber = [
-            'writable/unggahan' => WRITEPATH . 'unggahan',
-            'public/unggahan'   => FCPATH . 'unggahan',
-        ],
+        ?array $folderSumber = null,
         private readonly string $folderProyek = ROOTPATH,
     ) {
+        $this->folderSumber = $folderSumber ?? self::$folderSumberUji ?? [
+            'writable/unggahan' => WRITEPATH . 'unggahan',
+            'public/unggahan'   => FCPATH . 'unggahan',
+        ];
+    }
+
+    /**
+     * Untuk uji: ganti folder sumber bawaan; `null` kembali ke bawaan.
+     *
+     * @param array<string, string>|null $folder
+     */
+    public static function gantiFolderSumber(?array $folder): void
+    {
+        self::$folderSumberUji = $folder;
     }
 
     /**
