@@ -6,6 +6,7 @@ use App\Libraries\Bantuan\FaqBawaan;
 use App\Libraries\CarouselHalamanDepan;
 use App\Libraries\Galeri\AlbumBawaan;
 use App\Libraries\Hasil\DataTabelSkor;
+use App\Libraries\Hasil\DenahVenue;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Unggahan;
 use CodeIgniter\CLI\BaseCommand;
@@ -117,7 +118,8 @@ class DataAwal extends BaseCommand
     /**
      * Berkas unduhan, diisi bila tabel `unduhan` masih kosong:
      * [judul, keterangan, berkas relatif terhadap folder proyek].
-     * Berkas di `data/unduhan/` masih contoh kosong (K73); juknis dari `sumber/juknis/` (K112).
+     * Berkas di `data/unduhan/` masih contoh kosong (K73); juknis dari `sumber/juknis/` (K112);
+     * denah venue dari aset bawaan halaman Jadwal (K222).
      *
      * @var list<array{0: string, 1: string, 2: string}>
      */
@@ -127,7 +129,7 @@ class DataAwal extends BaseCommand
         ['Petunjuk teknis lomba', 'Aturan lomba tiap kelompok umur dan nomor lomba.', 'sumber/juknis/petunjuk-teknis-seri2-2026.pdf'],
         ['Surat keterangan sekolah', 'Templat surat keterangan siswa aktif dari kepala sekolah.', 'data/unduhan/surat-keterangan-sekolah.docx'],
         ['Daftar atlet sekolah', 'Templat untuk menyiapkan data atlet sebelum mengisi formulir pendaftaran.', 'data/unduhan/daftar-atlet.xlsx'],
-        ['Denah lokasi', 'Denah Supersoccer Arena, Kudus.', 'data/unduhan/denah-lokasi.png'],
+        [DenahVenue::JUDUL_UNDUHAN, DenahVenue::KETERANGAN_UNDUHAN, 'public/aset/' . DenahVenue::BAWAAN],
     ];
 
     /**
@@ -419,7 +421,7 @@ class DataAwal extends BaseCommand
      *
      * @return string|null Jalur relatif (`unggahan/<folder>/….ext`), atau `null` bila gagal.
      */
-    private static function salinKeUnggahan(string $sumber, string $folder): ?string
+    public static function salinKeUnggahan(string $sumber, string $folder): ?string
     {
         $tujuan = Unggahan::folderDasar() . $folder;
         $nama   = bin2hex(random_bytes(16)) . '.' . strtolower(pathinfo($sumber, PATHINFO_EXTENSION));

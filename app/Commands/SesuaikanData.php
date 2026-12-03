@@ -5,7 +5,9 @@ namespace App\Commands;
 use App\Libraries\Bantuan\FaqBawaan;
 use App\Libraries\Bantuan\FaqTahap12;
 use App\Libraries\Bantuan\FaqTanpaWib;
+use App\Libraries\Hasil\DenahVenue;
 use App\Libraries\NomorWa;
+use App\Libraries\Unggahan;
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
 use CodeIgniter\Config\Services;
@@ -47,7 +49,10 @@ use Throwable;
  *   bawaan (`Bantuan\FaqTanpaWib`, F13-03, K217: jam `07.00` tanpa "WIB");
  * - keterangan bawaan lama jadwal "Pengambilan nomor atlet (BIB)" di Agenda
  *   ("PDF atau cetak") diganti keterangan bukti cetak (F12-04, K199 butir 4)
- *   bila belum diubah admin.
+ *   bila belum diubah admin;
+ * - denah venue Seri 2 masuk Unduhan sekali (F13-04, K222): menggantikan
+ *   "Denah lokasi" yang berkasnya masih contoh kosong, atau ditambahkan di
+ *   akhir (penanda `Denah.unduhan_dipasang`).
  *
  * Setiap langkah hanya mengubah nilai bawaan lama; isian yang sudah diubah
  * admin dan data pendaftaran tidak disentuh, jadi aman dijalankan berkali-kali.
@@ -57,7 +62,7 @@ class SesuaikanData extends BaseCommand
 {
     protected $group       = 'Aplikasi';
     protected $name        = 'data:sesuaikan';
-    protected $description = 'Menyamakan data bawaan lama (nama KU 8, nomor WA contoh, media sosial lama, tanya-jawab juara umum dan ganti atlet, tanya-jawab baru Tahap 11 dan 12, tanya-jawab tanpa WIB) dengan data bawaan terbaru. Isian admin tidak ditimpa; aman dijalankan lagi.';
+    protected $description = 'Menyamakan data bawaan lama (nama KU 8, nomor WA contoh, media sosial lama, tanya-jawab juara umum dan ganti atlet, tanya-jawab baru Tahap 11 dan 12, tanya-jawab tanpa WIB, denah venue di Unduhan) dengan data bawaan terbaru. Isian admin tidak ditimpa; aman dijalankan lagi.';
     protected $usage       = 'data:sesuaikan';
 
     /**
@@ -181,6 +186,7 @@ class SesuaikanData extends BaseCommand
             FaqTahap12::terapkan($db, $waktu, $hasil, false);
             FaqTanpaWib::terapkan($db, $waktu, $hasil, false);
             self::jadwalBuktiCetak($db, $waktu, $hasil, false);
+            self::denahUnduhan($db, $waktu, $hasil, false);
 
             return $hasil;
         }
@@ -197,6 +203,7 @@ class SesuaikanData extends BaseCommand
             FaqTahap12::terapkan($db, $waktu, $hasil);
             FaqTanpaWib::terapkan($db, $waktu, $hasil);
             self::jadwalBuktiCetak($db, $waktu, $hasil);
+            self::denahUnduhan($db, $waktu, $hasil);
 
             $db->transCommit();
         } catch (Throwable $e) {
@@ -346,6 +353,77 @@ class SesuaikanData extends BaseCommand
         }
 
         $hasil['diubah'][] = 'Tanya-jawab ganti atlet: jawaban bawaan lama diganti jawaban tentang ganti atlet oleh panitia (' . $ganti . ' jawaban).';
+    }
+
+    /**
+     * Denah venue Seri 2 masuk Unduhan (F13-04, K222), sekali saja (penanda
+     * `Denah.unduhan_dipasang`): baris bawaan lama "Denah lokasi" yang
+     * berkasnya masih contoh kosong diganti denah; bila tidak ada, denah
+     * ditambahkan di akhir. Dilewati bila Unduhan masih kosong (`data:awal`
+     * memasang semuanya) atau denahnya sudah ada.
+     *
+     * @param array{diubah: list<string>, dilewati: list<string>} $hasil
+     */
+    private static function denahUnduhan(BaseConnection $db, string $waktu, array &$hasil, bool $ubah = true): void
+    {
+        if ((bool) setting('Denah.unduhan_dipasang')) {
+            $hasil['dilewati'][] = 'Denah venue di Unduhan: sudah pernah ditambahkan.';
+
+            return;
+        }
+
+        if ($db->table('unduhan')->countAllResults() === 0) {
+            $hasil['dilewati'][] = 'Denah venue di Unduhan: Unduhan masih kosong.';
+
+            return;
+        }
+
+        if ($db->table('unduhan')->where('judul', DenahVenue::JUDUL_UNDUHAN)->countAllResults() > 0) {
+            if ($ubah) {
+                setting('Denah.unduhan_dipasang', true);
+            }
+
+            $hasil['dilewati'][] = 'Denah venue di Unduhan: sudah ada.';
+
+            return;
+        }
+
+        $unggahan = new Unggahan();
+        $lama     = null;
+
+        foreach ($db->table('unduhan')->where('judul', 'Denah lokasi')->get()->getResultArray() as $u) {
+            $jalur = $unggahan->jalurPenuh((string) $u['berkas']);
+
+            if ($jalur !== null && is_file($jalur) && filesize($jalur) === 0) {
+                $lama = $u;
+
+                break;
+            }
+        }
+
+        if ($ubah) {
+            $berkas = DataAwal::salinKeUnggahan(FCPATH . 'aset/' . DenahVenue::BAWAAN, 'unduhan');
+
+            if ($berkas === null) {
+                throw new RuntimeException('Denah venue gagal disalin ke folder unggahan. Pastikan folder public/unggahan boleh ditulisi.');
+            }
+
+            $data = ['judul' => DenahVenue::JUDUL_UNDUHAN, 'keterangan' => DenahVenue::KETERANGAN_UNDUHAN, 'berkas' => $berkas, 'diubah_pada' => $waktu];
+
+            if ($lama !== null) {
+                $db->table('unduhan')->where('id', (int) $lama['id'])->update($data);
+                $unggahan->hapus((string) $lama['berkas']);
+            } else {
+                $urutan = (int) ($db->table('unduhan')->selectMax('urutan', 'urutan')->get()->getRow()->urutan ?? 0);
+                $db->table('unduhan')->insert($data + ['urutan' => $urutan + 1, 'tampil' => 1, 'dibuat_pada' => $waktu]);
+            }
+
+            setting('Denah.unduhan_dipasang', true);
+        }
+
+        $hasil['diubah'][] = $lama !== null
+            ? 'Unduhan "Denah lokasi" (berkas contoh kosong) diganti denah venue Seri 2.'
+            : 'Denah venue Seri 2 ditambahkan ke Unduhan.';
     }
 
     /**

@@ -1,74 +1,135 @@
 <?php
 /**
- * Satu baris babak di formulir Jadwal pertandingan admin (F9-07), dipisah
- * dari `index.php` supaya baris bisa dikelompokkan per hari dan sesi (F12-11).
- * Jam per seri dari Excel panitia tampil sebagai teks di bawah status.
+ * Satu baris di tabel Jadwal pertandingan admin (F9-07, ringkas sejak
+ * F13-04): babak, komponen Trilomba, UPP, atau ISHOMA
+ * (`JadwalPertandingan::barisHari()`).
  *
- * @var array<string, mixed>  $b              `JadwalPertandingan::semua()`
- * @var array<string, string> $g              galat baris ini
- * @var array<string, mixed>  $isianBaris     isian yang dikembalikan saat ada galat
+ * Layar lebar: satu baris kisi [centang | Acara | Jam | Nomor | Hari |
+ * Lokasi] sejajar dengan kepala kolom di `index.php`. Ponsel: kartu ringkas
+ * dengan nama di atas lalu Acara, Jam, dan Hari sebaris, Lokasi di bawahnya.
+ * Label kotak tampil kecil di ponsel dan hanya untuk pembaca layar di layar
+ * lebar. Kotak centang (Isi berurutan) tersembunyi sampai skrip berjalan.
+ *
+ * @var array<string, mixed>  $r          baris `barisHari()`
+ * @var array<string, string> $g          galat baris ini
+ * @var array<string, mixed>  $isianBaris isian yang dikembalikan saat ada galat
+ * @var list<string>          $tanda      tanda dari `petunjuk()` (jam tidak urut, nomor kembar)
  * @var DateTimeInterface     $kini
- * @var string                $rentangTanggal atribut min/max isian tanggal
+ * @var Closure               $isianHari  fn (string $nama, string $id, string $nilai, bool $salah, bool $bolehKosong): string
  */
 
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
 
-$kelasIsian = static fn (bool $salah): string => 'block min-h-11 w-full rounded-lg border p-2.5 text-base sm:text-sm focus:ring-4 '
+$kelasIsian = static fn (bool $salah): string => 'block min-h-11 w-full rounded-lg border p-2 text-base tabular-nums sm:text-sm focus:ring-4 '
     . ($salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
-$nilai = static fn (string $kotak, string $asal): string => is_string($isianBaris[$kotak] ?? null) ? $isianBaris[$kotak] : $asal;
+$kelasLabel = 'mb-0.5 block text-xs font-semibold text-gray-700 lg:sr-only';
+$nilai      = static fn (string $kotak, string $asal): string => is_string($isianBaris[$kotak] ?? null) ? $isianBaris[$kotak] : $asal;
+$galatTeks  = static fn (string $id, string $kotak): string => isset($g[$kotak]) ? '<p id="' . $id . '-galat" class="mt-1 text-sm text-red-700">' . esc($g[$kotak]) . '</p>' : '';
+$tandaSalah = static fn (string $id, string $kotak): string => isset($g[$kotak]) ? ' aria-invalid="true" aria-describedby="' . $id . '-galat"' : '';
 
-// ikon-sprite: clock circle-play circle-check
+// ikon-sprite: clock circle-play circle-check award utensils pencil triangle-alert
 $warnaStatus = ['belum' => 'abu', 'berlangsung' => 'oranye', 'selesai' => 'hijau'];
 $ikonStatus  = ['belum' => 'clock', 'berlangsung' => 'circle-play', 'selesai' => 'circle-check'];
-$awal        = 'babak-' . $b['id'];
-$status      = JadwalPertandingan::status($b, $kini);
-$jamSeri     = $b['jam_seri'] === [] ? [] : JadwalPertandingan::daftarSeri($b);
-// Satu seri cukup jam mulai babak.
-$jamSeri = count($jamSeri) > 1 ? $jamSeri : [];
+
+$jenis    = $r['jenis'];
+$butir    = $r['butir'];
+$babak    = $r['babak'];
+$acara    = in_array($jenis, ['babak', 'komponen'], true);
+$id       = $jenis === 'babak' ? (int) $babak['id'] : (int) $butir['id'];
+$awal     = $jenis === 'babak' ? 'babak-' . $id : 'butir-' . $id;
+$nama     = $jenis === 'babak' ? 'babak[' . $id . ']' : 'butir[' . $id . ']';
+$kunciJam = $jenis === 'babak' ? 'jam_mulai' : 'jam';
+$tanggal  = $jenis === 'babak' ? (string) $babak['tanggal'] : (string) $butir['tanggal'];
+$sebutan  = $jenis === 'babak'
+    ? trim($babak['nomor'] . ' ' . $babak['jenis_kelamin'] . ' ' . $babak['kelompok_umur'] . ' ' . $babak['babak'])
+    : ($jenis === 'komponen' && $babak !== null ? trim($butir['judul'] . ' ' . $babak['jenis_kelamin'] . ' ' . $babak['kelompok_umur']) : $butir['judul']);
+
+$jamSeri = [];
+
+if ($jenis === 'babak' && $babak['jam_seri'] !== []) {
+    $jamSeri = JadwalPertandingan::daftarSeri($babak);
+    $jamSeri = count($jamSeri) > 1 ? $jamSeri : [];
+}
+
+$latar = match ($jenis) {
+    'upp'    => 'bg-oranye-50',
+    'ishoma' => 'bg-gray-50',
+    default  => '',
+};
 ?>
-<li id="jadwal-babak-<?= $b['id'] ?>" class="grid gap-3 p-4 sm:px-6 lg:grid-cols-12 lg:items-start" data-baris-jadwal="<?= $b['id'] ?>">
-    <div class="flex items-start gap-3 lg:col-span-4">
-        <input type="checkbox" class="mt-1 hidden size-5 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300" aria-label="<?= esc('Centang ' . $b['nomor_lengkap'] . ' ' . $b['kelompok_umur'] . ' ' . $b['babak'], 'attr') ?>" data-centang-babak>
-        <div class="min-w-0">
-            <p class="font-bold break-words text-gray-900"><?= esc($b['nomor']) ?> <span class="font-semibold text-gray-600"><?= esc($b['jenis_kelamin']) ?></span></p>
-            <p class="text-sm text-gray-700"><?= esc($b['kelompok_umur']) ?> · <a href="<?= site_url('admin/hasil/babak/' . $b['id']) ?>" class="font-semibold text-primary-700 underline"><?= esc($b['babak']) ?></a></p>
-            <p class="mt-1"><?= komponen('lencana', ['label' => JadwalPertandingan::STATUS[$status], 'warna' => $warnaStatus[$status], 'ikon' => $ikonStatus[$status]]) ?></p>
+<li id="jadwal-<?= $awal ?>" class="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:grid-cols-[1.25rem_5rem_6rem_minmax(0,1fr)_10rem_11rem] lg:items-center lg:py-1.5 <?= $latar ?>" data-baris-jadwal="<?= $jenis === 'babak' ? $id : 'b' . $id ?>" data-jenis="<?= $jenis ?>">
+    <div class="col-start-1 row-start-1 pt-0.5 lg:order-1 lg:col-start-auto lg:row-start-auto lg:pt-0">
+        <?php if ($acara) : ?>
+            <input type="checkbox" class="invisible size-5 rounded border-gray-300 text-primary-700 focus:ring-primary-300" aria-label="<?= esc('Centang ' . $sebutan, 'attr') ?>" data-centang-babak>
+        <?php endif ?>
+    </div>
+
+    <div class="col-start-2 row-start-1 min-w-0 lg:order-4 lg:col-start-auto lg:row-start-auto">
+        <?php if ($jenis === 'upp' || $jenis === 'ishoma') : ?>
+            <p class="flex items-center gap-1.5 font-bold text-gray-900"><?= ikon($jenis === 'upp' ? 'award' : 'utensils', 'size-4 shrink-0 text-oranye-700') ?><?= esc($butir['judul']) ?></p>
+            <?php if ($butir['isi'] !== '') : ?><p class="text-sm break-words text-gray-700"><?= esc($butir['isi']) ?></p><?php elseif ($jenis === 'upp') : ?><p class="text-sm font-semibold text-red-700">Belum berisi nomor lomba.</p><?php endif ?>
+            <a href="<?= site_url('admin/jadwal-pertandingan/butir/' . $id) ?>" class="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-primary-700 underline"><?= ikon('pencil', 'size-3.5') ?>Ubah isi<span class="sr-only"> <?= esc($butir['judul']) ?></span></a>
+        <?php else : ?>
+            <?php $b = JadwalPertandingan::babakBaris($r) ?? ['tanggal' => null, 'jam' => null, 'terbit' => false, 'ada_hasil' => false]; $status = JadwalPertandingan::status($b, $kini); ?>
+            <p class="leading-snug text-gray-900">
+                <span class="font-bold break-words"><?= esc($jenis === 'komponen' ? $butir['judul'] : $babak['nomor']) ?></span>
+                <?php if ($babak !== null) : ?><span class="text-sm text-gray-600"><?= esc($babak['jenis_kelamin']) ?> · <?= esc($babak['kelompok_umur']) ?></span><?php endif ?>
+            </p>
+            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-700">
+                <?php if ($babak !== null) : ?><a href="<?= site_url('admin/hasil/babak/' . $babak['id']) ?>" class="font-semibold text-primary-700 underline"><?= esc($babak['babak']) ?></a><?php endif ?>
+                <?php if ($jenis === 'komponen') : ?><a href="<?= site_url('admin/jadwal-pertandingan/butir/' . $id) ?>" class="inline-flex items-center gap-1 font-semibold text-primary-700 underline"><?= ikon('pencil', 'size-3.5') ?>Ubah<span class="sr-only"> <?= esc($sebutan) ?></span></a><?php endif ?>
+                <?php if ($status !== 'belum') : ?><?= komponen('lencana', ['label' => JadwalPertandingan::STATUS[$status], 'warna' => $warnaStatus[$status], 'ikon' => $ikonStatus[$status]]) ?><?php endif ?>
+            </p>
             <?php if ($jamSeri !== []) : ?>
-                <p class="mt-1 text-sm text-gray-600" data-jam-seri>
-                    <?= esc(implode(' · ', array_map(static fn (array $s): string => 'Seri ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), $jamSeri))) ?>
-                </p>
+                <p class="text-xs text-gray-600" data-jam-seri><?= esc(implode(' · ', array_map(static fn (array $s): string => 'Seri ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), $jamSeri))) ?></p>
+            <?php endif ?>
+        <?php endif ?>
+        <?php foreach ($tanda as $t) : ?>
+            <p class="flex items-center gap-1 text-sm font-semibold text-yellow-800" data-tanda-baris><?= ikon('triangle-alert', 'size-3.5 shrink-0') ?><?= esc($t) ?></p>
+        <?php endforeach ?>
+    </div>
+
+    <div class="col-span-2 grid grid-cols-[4.5rem_5.5rem_minmax(0,1fr)] gap-2 lg:contents">
+        <div class="lg:order-2">
+            <?php if ($acara) : ?>
+                <label for="<?= $awal ?>-acara" class="<?= $kelasLabel ?>">Acara<span class="sr-only"> <?= esc($sebutan) ?></span></label>
+                <input type="text" id="<?= $awal ?>-acara" name="<?= $nama ?>[nomor_acara]" class="<?= $kelasIsian(isset($g['nomor_acara'])) ?>"
+                    value="<?= esc($nilai('nomor_acara', (string) $r['nomor_acara']), 'attr') ?>" inputmode="numeric" maxlength="4" placeholder="–" data-kotak="acara"<?= $tandaSalah($awal . '-acara', 'nomor_acara') ?>>
             <?php endif ?>
         </div>
-    </div>
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:col-span-8">
-        <div class="col-span-2 sm:col-span-3">
-            <label for="<?= $awal ?>-tanggal" class="mb-1 block text-sm font-semibold text-gray-900">Tanggal</label>
-            <input type="date" id="<?= $awal ?>-tanggal" name="babak[<?= $b['id'] ?>][tanggal]" class="<?= $kelasIsian(isset($g['tanggal'])) ?>"
-                value="<?= esc($nilai('tanggal', (string) $b['tanggal']), 'attr') ?>"<?= $rentangTanggal ?> data-kotak="tanggal"<?= isset($g['tanggal']) ? ' aria-invalid="true" aria-describedby="' . $awal . '-tanggal-galat"' : '' ?>>
-            <?php if (isset($g['tanggal'])) : ?><p id="<?= $awal ?>-tanggal-galat" class="mt-1 text-sm text-red-700"><?= esc($g['tanggal']) ?></p><?php endif ?>
+        <div class="lg:order-3">
+            <?= komponen('isian_jam', [
+                'label'      => 'Jam',
+                'nama'       => $nama . '[' . $kunciJam . ']',
+                'id'         => $awal . '-jam',
+                'nilai'      => $nilai($kunciJam, (string) $r['jam']),
+                'bantuan'    => false,
+                'galat'      => $g[$kunciJam] ?? null,
+                'pesanGalat' => false,
+                'kelasLabel' => $kelasLabel,
+                'atribut'    => ['data-kotak' => 'jam', 'title' => 'Jam ' . $sebutan],
+            ]) ?>
         </div>
-        <?= komponen('isian_jam', [
-            'label'      => 'Jam mulai',
-            'nama'       => 'babak[' . $b['id'] . '][jam_mulai]',
-            'id'         => $awal . '-jam',
-            'nilai'      => $nilai('jam_mulai', (string) $b['jam']),
-            'bantuan'    => false,
-            'galat'      => $g['jam_mulai'] ?? null,
-            'kelasLabel' => 'mb-1 block text-sm font-semibold text-gray-900',
-            'atribut'    => ['data-kotak' => 'jam'],
-        ]) ?>
-        <div>
-            <label for="<?= $awal ?>-acara" class="mb-1 block text-sm font-semibold text-gray-900">Nomor acara</label>
-            <input type="text" id="<?= $awal ?>-acara" name="babak[<?= $b['id'] ?>][nomor_acara]" class="<?= $kelasIsian(isset($g['nomor_acara'])) ?>"
-                value="<?= esc($nilai('nomor_acara', (string) $b['nomor_acara']), 'attr') ?>" inputmode="numeric" maxlength="4" placeholder="Boleh kosong"<?= isset($g['nomor_acara']) ? ' aria-invalid="true" aria-describedby="' . $awal . '-acara-galat"' : '' ?>>
-            <?php if (isset($g['nomor_acara'])) : ?><p id="<?= $awal ?>-acara-galat" class="mt-1 text-sm text-red-700"><?= esc($g['nomor_acara']) ?></p><?php endif ?>
-        </div>
-        <div class="col-span-2 sm:col-span-1">
-            <label for="<?= $awal ?>-lokasi" class="mb-1 block text-sm font-semibold text-gray-900">Lokasi</label>
-            <input type="text" id="<?= $awal ?>-lokasi" name="babak[<?= $b['id'] ?>][lokasi]" class="<?= $kelasIsian(isset($g['lokasi'])) ?>"
-                value="<?= esc($nilai('lokasi', $b['lokasi']), 'attr') ?>" maxlength="<?= JadwalPertandingan::LOKASI_MAKSIMAL ?>" placeholder="Boleh kosong" data-kotak="lokasi"<?= isset($g['lokasi']) ? ' aria-invalid="true" aria-describedby="' . $awal . '-lokasi-galat"' : '' ?>>
-            <?php if (isset($g['lokasi'])) : ?><p id="<?= $awal ?>-lokasi-galat" class="mt-1 text-sm text-red-700"><?= esc($g['lokasi']) ?></p><?php endif ?>
+        <div class="min-w-0 lg:order-5">
+            <label for="<?= $awal ?>-tanggal" class="<?= $kelasLabel ?>">Hari<span class="sr-only"> <?= esc($sebutan) ?></span></label>
+            <?= $isianHari($nama . '[tanggal]', $awal . '-tanggal', $nilai('tanggal', $tanggal), isset($g['tanggal']), $jenis === 'babak') ?>
         </div>
     </div>
+
+    <div class="col-span-2 lg:order-6 lg:col-span-1">
+        <?php if ($jenis === 'babak') : ?>
+            <label for="<?= $awal ?>-lokasi" class="<?= $kelasLabel ?>">Lokasi<span class="sr-only"> <?= esc($sebutan) ?></span></label>
+            <input type="text" id="<?= $awal ?>-lokasi" name="<?= $nama ?>[lokasi]" class="<?= $kelasIsian(isset($g['lokasi'])) ?>"
+                value="<?= esc($nilai('lokasi', $babak['lokasi']), 'attr') ?>" maxlength="<?= JadwalPertandingan::LOKASI_MAKSIMAL ?>" placeholder="Boleh kosong" data-kotak="lokasi"<?= $tandaSalah($awal . '-lokasi', 'lokasi') ?>>
+        <?php endif ?>
+    </div>
+
+    <?php if ($g !== []) : ?>
+        <div class="col-span-2 lg:order-7 lg:col-span-5 lg:col-start-2">
+            <?php foreach (['nomor_acara' => 'acara', $kunciJam => 'jam', 'tanggal' => 'tanggal', 'lokasi' => 'lokasi'] as $kotak => $akhiran) : ?>
+                <?= $galatTeks($awal . '-' . $akhiran, $kotak) ?>
+            <?php endforeach ?>
+        </div>
+    <?php endif ?>
 </li>

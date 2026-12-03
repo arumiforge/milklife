@@ -3,7 +3,10 @@
 namespace App\Controllers\Admin\Pengaturan;
 
 use App\Controllers\BaseController;
+use App\Libraries\Hasil\DenahVenue;
+use App\Libraries\Unggahan;
 use CodeIgniter\HTTP\RedirectResponse;
+use RuntimeException;
 
 /**
  * Sakelar halaman Jadwal pertandingan publik (F9-07): `POST
@@ -12,6 +15,11 @@ use CodeIgniter\HTTP\RedirectResponse;
  *
  * Menyimpan `HalamanDepan.tampil_jadwal`. Dipisah dari formulir isi halaman
  * depan supaya menyalakan atau mematikan halaman tidak ikut menyimpan isian lain.
+ *
+ * Denah venue (F13-04, K222): `POST …/halaman-depan/jadwal/denah` mengganti
+ * denah di halaman Jadwal dengan gambar unggahan (WebP, sisi terpanjang
+ * `DenahVenue::SISI`), atau kembali ke denah bawaan (`hapus_denah`). Berkas
+ * unggahan lama dihapus.
  */
 class HalamanJadwalController extends BaseController
 {
@@ -28,5 +36,39 @@ class HalamanJadwalController extends BaseController
 
         return redirect()->to($kembali)
             ->with('pesan_sukses', $tampil ? 'Halaman Jadwal pertandingan sekarang tampil untuk umum.' : 'Halaman Jadwal pertandingan disembunyikan.');
+    }
+
+    public function denah(): RedirectResponse
+    {
+        $kembali  = site_url('admin/pengaturan/halaman-depan') . '#halaman-jadwal';
+        $unggahan = new Unggahan();
+        $lama     = (string) setting('Denah.gambar');
+
+        if ($this->request->getPost('hapus_denah') === '1') {
+            setting('Denah.gambar', '');
+            $unggahan->hapus($lama);
+
+            return redirect()->to($kembali)->with('pesan_sukses', 'Denah bawaan dipakai lagi di halaman Jadwal.');
+        }
+
+        $berkas = $this->request->getFile('denah');
+
+        if (! Unggahan::dipilih($berkas)) {
+            return redirect()->to($kembali)->with('pesan_galat', 'Pilih gambar denah dulu (JPG, PNG, atau WebP, paling besar 5 MB), lalu tekan Simpan denah.');
+        }
+
+        try {
+            $jalur = $unggahan->simpanGambarWebp($berkas, DenahVenue::FOLDER, DenahVenue::SISI, DenahVenue::BATAS);
+        } catch (RuntimeException $e) {
+            return redirect()->to($kembali)->with('pesan_galat', 'Denah belum tersimpan. ' . $e->getMessage());
+        }
+
+        setting('Denah.gambar', $jalur);
+
+        if ($lama !== '' && $lama !== $jalur) {
+            $unggahan->hapus($lama);
+        }
+
+        return redirect()->to($kembali)->with('pesan_sukses', 'Denah baru tersimpan dan tampil di halaman Jadwal.');
     }
 }
