@@ -47,7 +47,7 @@ Menu yang paling sering dipakai saat lomba ada di kelompok sidebar ini:
 | Kelompok | Menu |
 |---|---|
 | Daftar ulang | Daftar ulang, Rekap kehadiran |
-| Hari lomba | Cetak BIB, Daftar peserta, Jadwal pertandingan, Seri dan lintasan, Lembar juri |
+| Hari lomba | Cetak BIB, Daftar peserta, Jadwal pertandingan, Seri dan lintasan, Lembar juri, Isian wasit |
 | Hasil | Hasil lomba, Klasemen, Rekor, Videotron |
 | Konten | Notifikasi (juga Halaman depan, Bantuan, Galeri, Unduhan) |
 
@@ -65,13 +65,13 @@ Teks berjalan dan Pengumuman ada di **Pengaturan**. Semua tindakan admin bisa di
 | | Rekor awal dan sakelar Rekor | Rekor |
 | | Sakelar dan latar videotron, alamat `/layar` untuk operator | Videotron |
 | | Unggah latar BIB panitia, cetak BIB dan daftar peserta | Cetak BIB, Daftar peserta |
-| | Akun juri | Pengaturan → Akun juri |
+| | Akun juri dan wasit | Pengaturan → Akun juri dan wasit |
 | | Teks berjalan, pengumuman, notifikasi | Pengaturan → Teks berjalan, Pengaturan → Pengumuman, Notifikasi |
 | Pengambilan BIB (8 Desember) | Daftar ulang: pindai, BIB diambil, atlet Ikut atau Tidak ikut | Daftar ulang |
 | | Periksa sekolah yang belum datang | Rekap kehadiran, Dasbor |
 | Pagi hari lomba | Daftar ulang susulan dan ganti atlet | Daftar ulang, Pendaftaran |
 | | Bagi seri dan kunci daftar seri | Seri dan lintasan |
-| Selama lomba | Juri mengisi peringkat dan prestasi | Lembar juri |
+| Selama lomba | Juri memotret lembar juri tiap heat, wasit mengisi hasil | Lembar juri, Isian wasit |
 | | Periksa, terbitkan hasil, susun babak berikut | Hasil lomba, Seri dan lintasan |
 | | Operator memilih tampilan videotron | Halaman `/layar` |
 | | Kabar untuk pengunjung bila perlu | Notifikasi, Teks berjalan |
@@ -142,7 +142,15 @@ Cara termudah: unggah Excel jadwal panitia (bagian 1.5). Babak yang ada di Excel
 | Peringkat teratas dari babak lain | Jarang dipakai. Untuk babak lanjutan, pakai **Susun babak berikut** (bagian 3.4) |
 | Kosong, pilih peserta nanti | Babak yang pesertanya diisi lewat Susun babak berikut |
 
-Nomor yang langsung final cukup punya satu babak Final. Babak lama yang dulu diberi nama bebas, misalnya "Penyisihan seri 1", tetap terbaca. Untuk mengubah babak, buka babak itu dengan **Isi hasil**, lalu ubah di bagian **Ubah babak**. Tombol hapus babak ada di halaman yang sama. Menghapus babak ikut menghapus semua prestasinya dan tidak bisa dibatalkan.
+Nomor yang langsung final cukup punya satu babak Final. Babak lama yang dulu diberi nama bebas, misalnya "Penyisihan seri 1", tetap terbaca. Untuk mengubah babak, buka babak itu dengan **Isi hasil**, lalu ubah di bagian **Ubah babak**.
+
+**Menghapus babak.** Buka **Hasil lomba**, pilih nomornya, lalu tekan **Hapus** di babak yang salah dibuat. Tombol yang sama juga ada di atas tabel hasil di halaman babak. Semua babak bisa dihapus, juga babak bernama lama seperti "Heat 1".
+
+- Ikut terhapus: semua hasil peserta babak itu, pembagian seri dan lintasannya, foto lembar juri, serta jadwalnya. Rekor dihitung ulang sendiri.
+- Penghapusan tercatat di menu **Riwayat** dan tidak bisa dibatalkan.
+- Bila hasil nomor itu sudah terbit, jendela konfirmasi menyarankan **Tarik kembali** dulu.
+- Bila babak itu sudah dipakai menyusun babak berikut (misalnya Final), Final tetap ada, tetapi tanda lolos (Q) dari babak yang dihapus hilang.
+- Nomor acara babak yang dihapus tidak diisi ulang di Jadwal.
 
 ### 1.5 Jadwal, sesi, dan nomor acara
 
@@ -243,9 +251,20 @@ BIB tidak punya latar bawaan. Latar resmi panitia harus diunggah sekali sebelum 
 2. Buka **Cetak BIB**. Di **Tampilan BIB**, baris **Latar sekarang** menyebut latar yang sedang dipakai.
 3. Di **Unggah latar** (atau **Ganti latar**), pilih berkas latar itu, lalu tekan **Simpan tampilan**. Latar berupa JPG, PNG, atau WEBP, paling besar 5 MB; ukuran terbaik 2480 × 1754 piksel.
 4. Periksa **Contoh hasil cetak** di kiri. Contoh memakai atlet pertama dan tampilan yang berlaku.
-5. Unduh BIB **Per kelompok umur (PDF)** untuk dicetak sendiri (dua BIB per lembar A4 dengan garis potong), atau **Per sekolah** (PDF atau ZIP gambar JPG 300 dpi) untuk percetakan. **Unduh semua sekolah (ZIP)** bisa butuh beberapa menit.
+5. Pilih unduhan di bagian **Per sekolah** atau **Per kelompok umur (PDF)** (lihat tabel di bawah).
 6. Cetak uji satu PDF dulu dan periksa hasilnya sebelum mencetak semua.
 7. Buka **Daftar peserta** untuk mengunduh PDF atau Excel peserta tiap nomor, misalnya untuk pertemuan teknik.
+
+| Perlu | Tekan |
+|---|---|
+| Semua BIB untuk percetakan | **Semua gambar (ZIP JPG)**: satu folder per sekolah, satu gambar JPG 300 dpi per atlet |
+| Semua BIB untuk dicetak sendiri | **Semua PDF**: ZIP berisi satu PDF per sekolah, dua BIB per lembar A4 dengan garis potong |
+| BIB satu sekolah | **Gambar (ZIP JPG)** atau **PDF** di baris sekolah itu |
+| BIB satu kelompok umur | Nama kelompok umur di **Per kelompok umur (PDF)** |
+
+Tabel sekolah diurutkan menurut nama. Cari sekolah dengan kotak cari, atau saring dengan **Kelompok umur** dan **Kabupaten**. Saringan kelompok umur hanya mempersempit daftar; unduhan per sekolah tetap berisi semua atlet sekolah itu. Di ponsel, geser tabel ke samping untuk melihat tombol **Unduh**.
+
+Unduhan semua sekolah bisa butuh beberapa menit. Biarkan sampai selesai, lalu buka ZIP-nya. Bila gambar contoh tidak muncul, tekan **Coba lagi**.
 
 Isi BIB sudah tetap dan tidak perlu diatur:
 
@@ -259,16 +278,21 @@ Hanya atlet dari pendaftaran Lunas yang punya nomor atlet (BIB). Bila urutan nom
 
 Daftar peserta hanya memuat atlet Lunas. Setelah daftar ulang, atlet yang ditandai **Tidak ikut** tidak dicantumkan, dan atlet yang ditandai **Ikut** diberi tanda di kolom Hadir. Unduh ulang daftar peserta setelah daftar ulang selesai.
 
-### 1.9 Akun juri
+### 1.9 Akun juri dan wasit
 
-Setiap juri mendapat akun sendiri. Akun juri hanya bisa membuka Lembar juri dan Akun.
+Setiap juri dan wasit mendapat akun sendiri.
 
-1. Buka **Pengaturan → Akun juri**.
-2. Tekan **Tambah juri**.
-3. Isi nama juri, nama pengguna, dan kata sandi dua kali, lalu simpan.
-4. Berikan nama pengguna dan kata sandi kepada juri itu secara pribadi.
+| Peran | Bisa membuka | Tugasnya |
+|---|---|---|
+| Juri | Lembar juri dan Akun | Mencetak lembar juri, lalu memotret dan mengunggah lembar yang sudah diisi tiap heat |
+| Wasit | Isian wasit dan Akun | Mengetik hasil dari lembar wasit sambil melihat foto lembar juri |
 
-Di halaman yang sama ada **Ubah** dan **Hapus**. Saat mengubah, kosongkan kata sandi bila tidak diganti. Peran akun tidak bisa diubah: akun admin tetap admin, dan akun juri tetap juri. Prestasi yang sudah diisi juri tetap tersimpan walau akunnya dihapus.
+1. Buka **Pengaturan → Akun juri dan wasit**.
+2. Tekan **Tambah juri** atau **Tambah wasit**.
+3. Isi nama, nama pengguna, dan kata sandi dua kali, lalu simpan.
+4. Berikan nama pengguna dan kata sandi kepada orang itu secara pribadi.
+
+Di halaman yang sama ada **Ubah** dan **Hapus**. Saat mengubah, kosongkan kata sandi bila tidak diganti. Akun admin tetap admin. Hasil dan foto yang sudah tersimpan tidak hilang walau akunnya dihapus. Admin juga bisa membuka Lembar juri dan Isian wasit dari menu **Hari lomba**.
 
 ### 1.10 Kabar untuk pengunjung: teks berjalan, pengumuman, dan notifikasi
 
@@ -389,6 +413,13 @@ Atlet yang tidak bisa ikut tetapi masih bisa digantikan siswa lain tidak perlu d
 
 Saring **Belum** daftar ulang untuk melihat sekolah yang belum mengambil BIB, lalu hubungi ofisialnya.
 
+Bila salah menandai, batalkan langsung dari rekap:
+
+- di **Per sekolah**, tekan **Batalkan BIB diambil** di kolom Daftar ulang. Sekolah kembali **Belum** daftar ulang; tanda Ikut atau Tidak ikut atletnya tetap;
+- di **Per atlet**, tekan **Batalkan Ikut** atau **Batalkan Tidak ikut** di kolom Verifikasi. Atlet kembali **Belum diverifikasi**. Atlet yang tadinya Tidak ikut masuk lagi ke pembagian seri dan daftar peserta.
+
+Periksa nama di jendela konfirmasi, lalu tekan **Ya, batalkan**. Halaman kembali ke rekap dengan saringan dan halaman yang sama, dan baris itu disorot. Pembatalan tercatat di **Riwayat**. Setelah itu tandai lagi dengan benar di halaman **Daftar ulang** (tekan ID pendaftaran di baris itu).
+
 Angka yang sama tampil di **Dasbor**, bagian **Persiapan lomba**: kartu **Sudah daftar ulang** (pendaftaran Lunas yang BIB-nya sudah diambil), **Atlet Ikut**, dan **Atlet Tidak ikut**. Tekan kartunya untuk membuka Rekap kehadiran. Semua tindakan daftar ulang juga tercatat di menu **Riwayat**.
 
 ### 2.2 Ganti atlet
@@ -465,26 +496,40 @@ Yang perlu diketahui:
 
 ## 3. Selama lomba
 
-### 3.1 Lembar juri di ponsel
+### 3.1 Lembar juri, foto, dan isian wasit
 
-1. Juri masuk di alamat panel admin dari ponselnya, dengan akun juri miliknya sendiri. Setelah masuk, Lembar juri langsung terbuka.
-2. Buka **Lembar juri**. Babak dikelompokkan per hari; hari ini paling atas dan terbuka.
-3. Tekan babaknya, lalu pilih seri.
-4. Di setiap kartu peserta, isi tiga kotak angka besar persis seperti keputusan wasit: **Peringkat**, **Tiba ke-** (urutan kedatangan), dan **Lintasan** (untuk lompat dan lempar: **Urutan**).
-5. Isi prestasinya: waktu, atau jarak tiap percobaan dalam meter untuk lompat dan lempar. Tekan tombol X untuk percobaan gagal.
+Hasil diketik dari lembar wasit oleh akun wasit atau admin. Juri di lapangan menulis di lembar kertas, lalu memotret lembar itu ke web supaya wasit bisa membacanya.
 
-Web tidak menghitung peringkat. Peringkat yang ditulis juri disimpan dan ditampilkan apa adanya, juga bila dua peserta diberi peringkat yang sama. Bila juri memilih DNS, DNF, DQ, atau NM, peringkatnya dikosongkan sendiri.
+#### Juri: cetak dan foto lembar juri
 
-Setiap kartu peserta tersimpan sendiri sekitar satu detik setelah berhenti mengetik. Status di bawah kartu berubah dari **Belum tersimpan…** ke **Menyimpan…** lalu **Tersimpan**. Bila sinyal lemah, tombol **Simpan** di kartu tetap bisa ditekan.
+1. Juri masuk di alamat panel admin dengan akun juri miliknya sendiri. **Lembar juri** langsung terbuka. Babak dikelompokkan per hari; hari ini paling atas.
+2. Pilih babak, lalu tekan **Cetak lembar juri**. Isi lembar kertasnya di lapangan.
+3. Setelah heat selesai, buka heat itu. Tekan **Buka semua** atau **Tutup semua** untuk membuka atau menutup semua heat sekaligus.
+4. Tekan kotak pilih foto, ambil foto lembar, lalu tekan **Unggah foto**. Pastikan seluruh lembar terlihat jelas. Boleh lebih dari satu foto per heat. Foto besar dikecilkan otomatis.
 
-Bila muncul pesan bahwa baris baru saja diubah admin lain, muat ulang halaman, periksa isiannya, lalu ubah lagi bila perlu. Ini mencegah dua juri saling menimpa.
+Foto yang salah bisa diganti (**Ganti**) atau dihapus (**Hapus**) oleh juri yang mengunggahnya, atau oleh admin.
 
-Tentang akun juri:
+#### Wasit: mengisi hasil
 
-- akun juri hanya bisa membuka **Lembar juri** dan **Akun**. Halaman lain dialihkan ke Lembar juri, dan pojok logo bertulis "Panel juri";
-- setiap juri punya akun sendiri. Akun dibuat admin di **Pengaturan → Akun juri** (bagian 1.9);
-- bila juri lupa kata sandi, admin menekan **Ubah** di baris juri itu dan membuat kata sandi baru. Juri yang sedang masuk dengan akun itu diminta masuk lagi;
-- di halaman **Akun**, juri hanya bisa mengganti nama dan kata sandinya sendiri. Bila nama pengguna juri perlu diganti, admin menggantinya lewat **Ubah** di **Pengaturan → Akun juri**.
+1. Wasit masuk dengan akun wasit miliknya sendiri. **Isian wasit** langsung terbuka.
+2. Pilih babak, lalu buka heat-nya. Kartu peserta tersusun tiga per baris di laptop dan satu per baris di ponsel.
+3. Tekan foto lembar juri untuk melihatnya. Di laptop foto tampil di samping kartu, jadi Anda bisa mengetik sambil membaca.
+4. Isi tiap peserta persis seperti keputusan wasit: **Lintasan** (untuk lompat dan lempar: **Urutan**), **Peringkat**, **Tiba ke-** (urutan kedatangan), dan prestasi: waktu, atau jarak tiap percobaan dalam meter untuk lompat dan lempar. Tekan tombol X untuk percobaan gagal.
+5. Tekan **Simpan seri …** di bawah heat itu, misalnya **Simpan seri 2**.
+
+Bila ada kartu bertanda merah, betulkan isiannya lalu simpan lagi. Selama masih ada kartu merah, tidak ada isian heat itu yang tersimpan. Bila heat ditinggal sebelum disimpan, muncul pengingat **Ada isian yang belum tersimpan**.
+
+Web tidak menghitung peringkat. Peringkat yang diisi disimpan dan ditampilkan apa adanya, juga bila dua peserta diberi peringkat yang sama. Bila dipilih DNS, DNF, DQ, atau NM, peringkatnya dikosongkan sendiri.
+
+Bila muncul pesan bahwa baris baru saja diubah orang lain, muat ulang halaman, periksa isiannya, lalu ubah lagi bila perlu. Ini mencegah dua orang saling menimpa.
+
+#### Tentang akun juri dan wasit
+
+- akun juri hanya bisa membuka **Lembar juri** dan **Akun**; akun wasit hanya bisa membuka **Isian wasit** dan **Akun**. Halaman lain dialihkan ke halaman awal perannya;
+- admin bisa membuka keduanya dari menu **Hari lomba**, dan juga bisa mengisi hasil langsung di **Hasil lomba**;
+- akun dibuat admin di **Pengaturan → Akun juri dan wasit** (bagian 1.9);
+- bila juri atau wasit lupa kata sandi, admin menekan **Ubah** di barisnya dan membuat kata sandi baru. Orang yang sedang masuk dengan akun itu diminta masuk lagi;
+- di halaman **Akun**, juri dan wasit hanya bisa mengganti nama dan kata sandinya sendiri. Nama pengguna diganti admin lewat **Ubah**.
 
 ### 3.2 Kode hasil
 
@@ -500,7 +545,7 @@ Pilih kode di kotak **Keterangan** untuk peserta yang tidak punya prestasi biasa
 
 Catatan:
 
-- di Lembar juri, NM terisi sendiri bila semua percobaan X, dan hilang sendiri bila ada percobaan sah;
+- di Isian wasit, NM terisi sendiri bila semua percobaan X, dan hilang sendiri bila ada percobaan sah;
 - prestasi sebelum mundur (r) tetap dinilai, boleh lolos, dan boleh juara;
 - pasal DQ tampil di hasil, PDF, dan Excel.
 
@@ -511,6 +556,19 @@ Di nomor yang memakai waktu tangan, juri menulis waktu stopwatch seperti biasa, 
 Bila ternyata nomor itu memakai foto finis, ubah **Cara pencatatan waktu** di **Pengaturan → Nomor lomba**. Prestasi yang sudah tersimpan langsung dibaca ulang dengan cara yang baru.
 
 ### 3.4 Memeriksa hasil dan menyusun babak berikut
+
+#### Alur isian hasil
+
+Halaman babak di **Hasil lomba** punya kotak **Alur isian**. Langkah berikutnya diberi tanda.
+
+1. Buat babak (Penyisihan, Semi final, atau Final) di halaman nomor.
+2. Bagi seri dan kunci di **Seri dan lintasan**.
+3. Cetak lembar juri.
+4. Foto lembar juri tiap heat lalu unggah.
+5. Isi hasil dari lembar wasit di **Isian wasit**; foto lembar juri tampil di sampingnya.
+6. Periksa tabel hasil.
+7. Terbitkan di halaman nomor.
+8. Susun babak berikut: centang yang lolos, pilih babak tujuan, lalu ulangi dari langkah 2.
 
 #### Memeriksa hasil
 
@@ -555,6 +613,8 @@ Yang terjadi setelah terbit:
 - rekor diperbarui dari babak Final (bagian 3.6).
 
 Bila ada salah isi setelah terbit, ubah hasilnya seperti biasa. Perubahan langsung tampil di halaman publik, dan rekor serta klasemen ikut menyesuaikan.
+
+Setelah nomor terbit, babak berikutnya (misalnya Final) langsung tampil di halaman publik, dan isiannya terlihat saat diketik. Bila tidak ingin begitu, tekan **Tarik kembali** dulu, lalu terbitkan lagi setelah Final selesai diisi.
 
 Bila hasil perlu disembunyikan, misalnya menunggu keputusan protes, tekan **Tarik kembali**. Hasil hilang dari halaman publik dan klasemen publik sampai diterbitkan lagi. Rekor dari hasil itu ikut dihapus dan rekor sebelumnya berlaku lagi.
 
@@ -601,7 +661,7 @@ Papan lama yang berganti sendiri masih ada di `/layar/putar`, hanya untuk videot
 
 ### Daftar periksa selama lomba
 
-- [ ] Setiap babak selesai, Lembar juri sudah berstatus lengkap, termasuk peringkat.
+- [ ] Setiap heat selesai, foto lembar juri sudah diunggah dan Isian wasit sudah disimpan, termasuk peringkat.
 - [ ] Hasil sudah dicocokkan dengan lembar wasit di Hasil lomba sebelum diterbitkan.
 - [ ] DQ sudah berisi pasal.
 - [ ] Babak berikutnya sudah disusun lewat Susun babak berikut dan dikunci.
@@ -654,7 +714,7 @@ Unduh cadangan di **Pengaturan → Cadangan** setiap akhir hari lomba, lalu simp
 | Tombol **Pindai dengan kamera** tidak ada atau kamera tidak terbuka | Izinkan kamera untuk situs ini di pengaturan peramban, lalu muat ulang. Bila tetap tidak bisa, pakai alat pindai atau ketik ID. |
 | Ofisial tidak membawa bukti cetak | Cari dengan ID pendaftaran atau minta ofisial membuka bukti di ponselnya. ID ada di Cek Pendaftaran. |
 | Pendaftaran tidak bisa dicatat BIB diambil | Pendaftaran belum Lunas. Buka rinciannya dan periksa pembayarannya dulu. |
-| Atlet salah ditandai Ikut atau Tidak ikut | Tekan **Batal** di atlet itu, lalu tandai lagi. |
+| Atlet salah ditandai Ikut atau Tidak ikut | Tekan **Batal** di atlet itu, lalu tandai lagi. Bisa juga tekan **Batalkan Ikut** atau **Batalkan Tidak ikut** di Rekap kehadiran, tab Per atlet. |
 | Atlet Tidak ikut masih ada di daftar seri | Seri dibagi sebelum atlet ditandai. Bila belum dikunci dan belum ada hasil, tekan **Bagi ulang**. Bila sudah, geser atau keluarkan atletnya satu per satu. |
 | Peringatan **Lebih dari 3 atlet satu sekolah dalam satu seri** | Tambah banyak seri di **Pilihan lanjutan** lalu **Bagi ulang**, geser atletnya, atau biarkan bila sekolah itu memang punya terlalu banyak atlet. |
 | Nomor tidak ada di Jadwal, Seri, atau Lembar juri | Periksa bahwa nomor punya babak di Hasil lomba dan tidak ditandai **Tidak dilombakan**. Halaman Jadwal publik hanya memuat babak bertanggal; babak tanpa tanggal ada di Lembar juri di bawah **Belum dijadwalkan**. |
@@ -668,7 +728,7 @@ Unduh cadangan di **Pengaturan → Cadangan** setiap akhir hari lomba, lalu simp
 | Videotron menampilkan halaman kosong atau tidak bisa dibuka | Nyalakan **Tampilkan videotron di /layar** di menu Videotron. Periksa sambungan internet komputer videotron. |
 | BIB tercetak polos hitam-putih | Latar panitia belum diunggah. Unggah di **Cetak BIB → Tampilan BIB**, tekan **Simpan tampilan**, lalu unduh ulang. |
 | Tombol **Ganti** tidak ada atau penggantian ditolak | Pastikan pendaftaran Lunas dan kedua sakelar ganti atlet di **Pengaturan → Pendaftaran** menyala. Bila sakelar **Boleh setelah seri dikunci** sengaja dimatikan, buka kunci daftar seri babak atlet itu, ganti atletnya, lalu kunci lagi. Bila atlet sudah punya hasil, atlet tidak bisa diganti. |
-| Juri melihat pesan baris diubah admin lain | Muat ulang Lembar juri, periksa isian terbaru, lalu ubah lagi bila perlu. |
+| Wasit melihat pesan baris diubah orang lain | Muat ulang Isian wasit, periksa isian terbaru, lalu ubah lagi bila perlu. |
 | Status kartu juri tetap **Belum tersimpan** | Sinyal lemah. Tekan **Simpan** di kartu itu, atau pindah ke tempat bersinyal lalu muat ulang halaman. |
 | Juri tiba-tiba diminta masuk lagi | Admin baru mengganti kata sandi akun juri itu. Minta kata sandi baru ke admin panitia. |
 | Waktu stopwatch tersimpan berbeda dari yang ditulis | Itu pembulatan waktu tangan ke 0,1 detik. Bila nomor itu memakai foto finis, ubah **Cara pencatatan waktu** ke **Elektronik**. |
