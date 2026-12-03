@@ -10,9 +10,10 @@
  * |                | carousel foto, dan deret kartu kelompok umur               |              |
  * | `_tahap.php`   | Tahap berikutnya setelah pendaftaran ditutup (F12-04)      | `tahap-berikutnya` |
  * | `_lomba.php`   | Kelompok umur, nomor lomba, biaya                          | `lomba`      |
- * | `_tokoh.php`   | "Our Athletes": tokoh G10-01 (bila berkasnya ada)          | `atlet`      |
+ * | `_tokoh.php`   | "Our Athletes": gelembung atlet acak, angka ringkas, dan   | `atlet`      |
+ * |                | tokoh G10-01 (F13-09, K228)                                |              |
  * | `_jadwal.php`  | Jadwal                                                     | `jadwal`     |
- * | `_angka.php`   | Angka acara dari pendaftaran Lunas (bila sudah ada)        | `angka`      |
+ * | `_angka.php`   | Angka acara dari pendaftaran terverifikasi (bila sudah ada)| `angka`      |
  * | `_hasil.php`   | Hasil terbaru dan juara umum (bila sudah ada yang terbit)  | `hasil`      |
  * | `_unduhan.php` | Unduhan                                                    | `unduhan`    |
  * | `_lokasi.php`  | Alamat dan peta Google Maps (bila alamat embed diisi)      | `lokasi`     |
@@ -39,6 +40,7 @@
  * @var string                                      $waBagikan
  * @var list<array<string, mixed>>                  $carousel
  * @var array<string, mixed>|null                   $angka
+ * @var array<string, mixed>|null                   $atlet        "Our Athletes" (`IsiHalamanDepan::gelembungAtlet()`, F13-09)
  * @var array<string, mixed>|null                   $hasilTerbaru
  * @var list<array<string, mixed>>                  $faq
  * @var bool                                        $hasilDiAtas  sakelar hari lomba: hasil tepat di bawah pembuka (K143)
@@ -46,7 +48,7 @@
  * @var string|null                                 $waPanitia    alamat WA panitia untuk jendela keputusan K200
  *
  * Jendela "Keputusan resmi panitia" (K200, `tata_letak/_jendela_keputusan`)
- * tampil sekali per hari per pengunjung selama pendaftaran tidak sedang disiapkan.
+ * tampil sekali per jam per pengunjung (K226) selama pendaftaran tidak sedang disiapkan.
  */
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
@@ -65,7 +67,7 @@
 <?php endif ?>
 <?= view('beranda/_tahap', ['bukaTutup' => $bukaTutup, 'tahap' => $tahap], ['saveData' => false]) ?>
 <?= view('beranda/_lomba', ['kelompokUmur' => $kelompokUmur, 'tampilkanBiaya' => $tampilkanBiaya, 'ditutup' => $bukaTutup->keadaan() === App\Libraries\BukaTutupPendaftaran::DITUTUP], ['saveData' => false]) ?>
-<?= view('beranda/_tokoh', [], ['saveData' => false]) ?>
+<?= view('beranda/_tokoh', ['atlet' => $atlet], ['saveData' => false]) ?>
 <?= view('beranda/_jadwal', ['jadwal' => $jadwal], ['saveData' => false]) ?>
 <?= view('beranda/_angka', ['angka' => $angka, 'acara' => $acara], ['saveData' => false]) ?>
 <?php if (! $hasilDiAtas) : ?>
@@ -78,7 +80,7 @@
 <?= view('beranda/_lokasi', ['tempat' => $acara['tempat']], ['saveData' => false]) ?>
 <?= view('beranda/_kontak', ['narahubung' => $narahubung, 'mediaSosial' => $mediaSosial, 'waTanya' => $waTanya, 'waBagikan' => $waBagikan], ['saveData' => false]) ?>
 <?php if ($bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN) : ?>
-    <?= view('tata_letak/_jendela_keputusan', ['mode' => 'harian', 'wa' => $waPanitia], ['saveData' => false]) ?>
+    <?= view('tata_letak/_jendela_keputusan', ['mode' => 'jam', 'wa' => $waPanitia], ['saveData' => false]) ?>
 <?php endif ?>
 <?= $this->endSection() ?>
 

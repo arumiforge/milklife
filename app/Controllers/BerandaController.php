@@ -33,6 +33,7 @@ class BerandaController extends BaseController
             'waBagikan'      => $isi->waBagikan(),
             'carousel'       => $isi->carousel(),
             'angka'          => $isi->angkaAcara(),
+            'atlet'          => $isi->gelembungAtlet(),
             'hasilTerbaru'   => $isi->hasilTerbaru(),
             'faq'            => $isi->faqTeratas(),
             'hasilDiAtas'    => $isi->hasilDiAtas(),

@@ -2,7 +2,7 @@
 /**
  * Lencana keadaan (badge Flowbite Pro).
  *
- *     komponen('lencana', ['label' => 'Lunas', 'warna' => 'hijau', 'ikon' => 'check']);
+ *     komponen('lencana', ['label' => 'Terverifikasi', 'warna' => 'hijau', 'ikon' => 'check']);
  *
  * @var string      $label
  * @var string|null $warna biru (bawaan) | hijau | kuning | merah | abu | oranye

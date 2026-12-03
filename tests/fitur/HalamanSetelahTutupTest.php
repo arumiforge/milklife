@@ -81,10 +81,10 @@ final class HalamanSetelahTutupTest extends UjiBasisData
         // Daftar kelompok umur hanya informasi.
         $this->assertSame(1, $xpath->query('//*[@data-sorot-tutup="lomba"]')->length);
 
-        // Jendela keputusan resmi (K200) sekali per hari, dengan skripnya.
+        // Jendela keputusan resmi (K200) sekali per jam (K226), dengan skripnya.
         $jendela = $xpath->query('//*[@data-jendela-keputusan]')->item(0);
         $this->assertNotNull($jendela);
-        $this->assertSame('harian', $jendela->getAttribute('data-jendela-keputusan'));
+        $this->assertSame('jam', $jendela->getAttribute('data-jendela-keputusan'));
         $this->assertSame('dialog', $jendela->getAttribute('role'));
         $this->assertSame('true', $jendela->getAttribute('aria-modal'));
         $this->assertStringContainsString('tidak bisa dikembalikan (refund)', $jendela->textContent);
@@ -117,7 +117,7 @@ final class HalamanSetelahTutupTest extends UjiBasisData
 
         $this->assertSame(0, $xpath->query('//*[@data-sorot-tutup or @data-lencana-tutup or @id="tahap-berikutnya"]')->length);
         $this->assertSame(1, $xpath->query('//*[@data-tombol="pendaftaran"][@href]')->length);
-        $this->assertSame(1, $xpath->query('//*[@data-jendela-keputusan="harian"]')->length, 'Keputusan resmi berlaku juga saat pendaftaran dibuka.');
+        $this->assertSame(1, $xpath->query('//*[@data-jendela-keputusan="jam"]')->length, 'Keputusan resmi berlaku juga saat pendaftaran dibuka.');
     }
 
     public function testPengaturanBelumLengkapTanpaJendela(): void
