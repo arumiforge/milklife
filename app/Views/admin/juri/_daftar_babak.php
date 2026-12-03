@@ -9,13 +9,14 @@
  * @var list<string>                              $semuaHari semua tanggal yang punya babak (pilihan saringan)
  * @var string|null                               $hariIni   tanggal hari ini bila ada babaknya
  * @var array{hari: string, sesi: string, cari: string, belum: bool} $saringan
- * @var array{sesi: list<array{nama: string, jam: string}>}           $sesi `SesiLomba::pengaturan()`
+ * @var list<array{id: int, tanggal: string, keterangan: string, jam: string, nomor: int}> $sesi `SesiLomba::semua()`, bernomor lintas hari (K219)
  * @var string                                    $alamat    halaman daftar, misalnya `admin/wasit`
  * @var string                                    $tautan    awalan alamat babak, misalnya `admin/wasit/babak/`
  * @var bool                                      $isian     true = tampilkan jumlah baris terisi (Isian wasit)
  */
 
 use App\Libraries\Hasil\JadwalPertandingan;
+use App\Libraries\Hasil\SesiLomba;
 
 // ikon-sprite: chevron-right chevron-down search image filter-x
 $pertama  = array_key_first($hari);
@@ -36,8 +37,8 @@ $kelasPilih = 'block h-11 w-full rounded-lg border border-gray-300 bg-white px-3
         <label for="saring-sesi" class="mb-1 block text-sm font-semibold text-gray-900">Sesi</label>
         <select id="saring-sesi" name="sesi" class="<?= $kelasPilih ?>">
             <option value="">Semua sesi</option>
-            <?php foreach ($sesi['sesi'] as $i => $s) : ?>
-                <option value="sesi-<?= $i + 1 ?>"<?= $saringan['sesi'] === 'sesi-' . ($i + 1) ? ' selected' : '' ?>><?= esc($s['nama']) ?> (mulai <?= esc(jam_id($s['jam'])) ?>)</option>
+            <?php foreach ($sesi as $s) : ?>
+                <option value="sesi-<?= $s['nomor'] ?>"<?= $saringan['sesi'] === 'sesi-' . $s['nomor'] ? ' selected' : '' ?>><?= esc(SesiLomba::nama($s) . ($s['keterangan'] === '' ? '' : ' ' . $s['keterangan']) . ' · ' . JadwalPertandingan::namaHari($s['tanggal']) . ', mulai ' . jam_id($s['jam'])) ?></option>
             <?php endforeach ?>
             <option value="tanpa-jam"<?= $saringan['sesi'] === 'tanpa-jam' ? ' selected' : '' ?>>Jam menyusul</option>
         </select>

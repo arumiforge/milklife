@@ -9,16 +9,22 @@
  * - Ilustrasi nomor lomba G9-05 hanya bila berkasnya ada (`IlustrasiBeranda::nomor()`, `is_file()`).
  * - Tautan daftar seri (F9-08) tampil bila baris membawa `alamat_seri`.
  * - Nomor acara (F11-07) tampil bila ada babak hari itu yang punya nomor.
- * - Dikelompokkan per sesi (F12-11, K209, `SesiLomba::kelompokkan()`): judul
- *   sesi, lalu kartu (ponsel) dan tabel (layar lebar) tiap sesi; blok UPP di
- *   antara sesi; jam per seri dari Excel panitia di bawah nama babak.
+ * - Baris sehari urut jam dan dikelompokkan per sesi bernomor lintas hari
+ *   (F13-04, K219, `SesiLomba::kelompokkan()`): judul sesi, lalu kartu
+ *   (ponsel) dan tabel (layar lebar) tiap sesi. UPP dan ISHOMA (K220) tampil
+ *   sebagai baris di tempat jamnya; babak Trilomba diganti baris komponennya
+ *   dengan nomor acara masing-masing (K221). Jam per seri dari Excel panitia
+ *   di bawah nama babak.
+ * - Denah venue (K222, `DenahVenue`) di bawah jadwal; gambar bisa diperbesar
+ *   (tautan ke berkas penuh, bisa dicubit di ponsel).
  *
  * @var CodeIgniter\View\View      $this
  * @var string                     $namaAcara
  * @var list<string>               $hari     'Y-m-d' urut
  * @var string|null                $dipilih  hari yang dibuka
- * @var list<array<string, mixed>> $babak    `JadwalPertandingan::perHari()[$dipilih]`
- * @var list<array<string, mixed>> $grup     `SesiLomba::kelompokkan($babak, …)`
+ * @var list<array<string, mixed>> $baris    `JadwalPertandingan::barisHari()` hari itu
+ * @var list<array<string, mixed>> $grup     `SesiLomba::kelompokkan($baris, …)`
+ * @var array<string, mixed>|null  $denah    `DenahVenue::gambar()`
  * @var DateTimeInterface          $kini
  */
 
@@ -30,11 +36,12 @@ use App\Libraries\IlustrasiBeranda;
 // `null` bila nama tidak cocok atau berkasnya belum ada.
 $ilustrasi = static fn (string $nama): ?string => IlustrasiBeranda::nomor($nama);
 
-// ikon-sprite: clock circle-play circle-check award
+// ikon-sprite: clock circle-play circle-check award utensils map zoom-in
 $warnaStatus = ['belum' => 'abu', 'berlangsung' => 'oranye', 'selesai' => 'hijau'];
 $ikonStatus  = ['belum' => 'clock', 'berlangsung' => 'circle-play', 'selesai' => 'circle-check'];
-$adaLokasi   = in_array(true, array_map(static fn (array $b): bool => $b['lokasi'] !== '', $babak), true);
-$adaAcara    = in_array(true, array_map(static fn (array $b): bool => ($b['nomor_acara'] ?? null) !== null, $babak), true);
+$babakHari   = array_values(array_filter(array_map(JadwalPertandingan::babakBaris(...), $baris)));
+$adaLokasi   = in_array(true, array_map(static fn (array $b): bool => $b['lokasi'] !== '', $babakHari), true);
+$adaAcara    = in_array(true, array_map(static fn (array $b): bool => ($b['nomor_acara'] ?? null) !== null, $baris), true);
 
 // Label tab pendek: "Sab, 5 Des".
 $labelTab = static function (string $tanggal): string {
@@ -114,34 +121,32 @@ $tindakan = static function (array $b, string $status): string {
         </div>
 
         <?php foreach ($grup as $g) : ?>
-            <?php if ($g['jenis'] === 'upp') : ?>
-                <section class="mt-6 rounded-2xl border border-oranye-200 bg-oranye-50 p-4 sm:p-5" aria-labelledby="judul-upp-<?= esc($dipilih, 'attr') ?>" data-upp>
-                    <h3 id="judul-upp-<?= esc($dipilih, 'attr') ?>" class="flex items-center gap-2 text-lg font-bold text-oranye-900"><?= ikon('award', 'size-5 shrink-0') ?><?= esc(SesiLomba::judul($g)) ?></h3>
-                    <p class="mt-1 text-sm text-gray-700">Piala diserahkan untuk nomor yang finalnya ada di sesi sebelumnya:</p>
-                    <ul class="mt-2 flex flex-wrap gap-2">
-                        <?php foreach ($g['nomor'] as $n) : ?>
-                            <li class="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-oranye-200 bg-white px-3 text-sm font-semibold text-gray-900" data-upp-nomor="<?= $n['nomor_id'] ?>">
-                                <?php if ($n['selesai']) : ?><?= ikon('circle-check', 'size-4 text-green-700') ?><span class="sr-only">Selesai:</span><?php endif ?>
-                                <?= esc($n['label']) ?>
-                            </li>
-                        <?php endforeach ?>
-                    </ul>
-                </section>
-                <?php continue ?>
-            <?php endif ?>
-
-            <section class="mt-6" aria-labelledby="judul-sesi-<?= esc($g['kunci'], 'attr') ?>" data-sesi="<?= esc($g['kunci'], 'attr') ?>">
-                <h3 id="judul-sesi-<?= esc($g['kunci'], 'attr') ?>" class="text-lg font-bold text-gray-900"><?= esc(SesiLomba::judul($g)) ?></h3>
+            <section class="mt-6" <?= $g['nama'] === '' ? 'aria-label="' . esc('Jadwal ' . JadwalPertandingan::namaHari($dipilih), 'attr') . '"' : 'aria-labelledby="judul-sesi-' . esc($g['kunci'], 'attr') . '"' ?> data-sesi="<?= esc($g['kunci'], 'attr') ?>">
+                <?php if ($g['nama'] !== '') : ?>
+                    <h3 id="judul-sesi-<?= esc($g['kunci'], 'attr') ?>" class="text-lg font-bold text-gray-900"><?= esc(SesiLomba::judul($g)) ?></h3>
+                <?php endif ?>
 
                 <ol class="mt-3 grid gap-3 md:hidden" data-daftar-kartu-jadwal>
-                    <?php foreach ($g['babak'] as $b) : ?>
-                        <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor']); ?>
-                        <li class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>">
-                            <div class="flex items-start gap-3">
-                                <div class="w-16 shrink-0 text-lg font-extrabold leading-tight text-oranye-700"><?= $b['jam'] === null ? '–<span class="block text-xs font-semibold text-gray-600">Jam menyusul</span>' : esc(jam_id($b['jam'])) ?></div>
+                    <?php foreach ($g['baris'] as $r) : ?>
+                        <?php if ($r['jenis'] === 'upp' || $r['jenis'] === 'ishoma') : ?>
+                            <li class="flex gap-3 rounded-2xl border p-4 <?= $r['jenis'] === 'upp' ? 'border-oranye-200 bg-oranye-50' : 'border-gray-200 bg-gray-50' ?>" data-butir="<?= $r['jenis'] ?>">
+                                <div class="w-16 shrink-0 text-lg font-extrabold leading-tight text-oranye-700"><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></div>
                                 <div class="min-w-0 flex-1">
-                                    <?php if ($b['nomor_acara'] !== null) : ?><p class="text-xs font-bold tracking-wide text-primary-700 uppercase" data-nomor-acara><?= esc(JadwalPertandingan::labelAcara($b['nomor_acara'])) ?></p><?php endif ?>
-                                    <p class="font-bold break-words text-gray-900"><?= esc($b['nomor']) ?></p>
+                                    <p class="flex items-center gap-1.5 font-bold text-gray-900"><?= ikon($r['jenis'] === 'upp' ? 'award' : 'utensils', 'size-4 shrink-0 text-oranye-700') ?><?= esc($r['butir']['judul']) ?></p>
+                                    <?php if ($r['butir']['isi'] !== '') : ?><p class="mt-0.5 text-sm break-words text-gray-700"><?= esc($r['butir']['isi']) ?></p><?php endif ?>
+                                </div>
+                            </li>
+                            <?php continue ?>
+                        <?php endif ?>
+                        <?php $b = JadwalPertandingan::babakBaris($r); ?>
+                        <?php if ($b === null) : ?><?php continue ?><?php endif ?>
+                        <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor']); $judul = $r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']; ?>
+                        <li class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>"<?= $r['jenis'] === 'komponen' ? ' data-komponen="' . $r['butir']['id'] . '"' : '' ?>>
+                            <div class="flex items-start gap-3">
+                                <div class="w-16 shrink-0 text-lg font-extrabold leading-tight text-oranye-700"><?= $r['jam'] === null ? '–<span class="block text-xs font-semibold text-gray-600">Jam menyusul</span>' : esc(jam_id($r['jam'])) ?></div>
+                                <div class="min-w-0 flex-1">
+                                    <?php if ($r['nomor_acara'] !== null) : ?><p class="text-xs font-bold tracking-wide text-primary-700 uppercase" data-nomor-acara><?= esc(JadwalPertandingan::labelAcara($r['nomor_acara'])) ?></p><?php endif ?>
+                                    <p class="font-bold break-words text-gray-900"><?= esc($judul) ?></p>
                                     <p class="text-sm text-gray-700"><?= esc($b['jenis_kelamin']) ?> · <?= esc($b['kelompok_umur']) ?> · <?= esc($b['babak']) ?></p>
                                     <?= $teksSeri($b) ?>
                                     <?php if ($b['lokasi'] !== '') : ?><p class="mt-0.5 flex items-center gap-1 text-sm text-gray-600"><?= ikon('map-pin', 'size-4 shrink-0') ?><span class="break-words"><?= esc($b['lokasi']) ?></span></p><?php endif ?>
@@ -158,7 +163,7 @@ $tindakan = static function (array $b, string $status): string {
 
                 <div class="mt-3 hidden overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut md:block">
                     <table class="w-full table-fixed text-left text-sm text-gray-800" data-tabel-jadwal>
-                        <caption class="sr-only">Jadwal pertandingan <?= esc(JadwalPertandingan::namaHari($dipilih)) ?>, <?= esc($g['nama']) ?></caption>
+                        <caption class="sr-only">Jadwal pertandingan <?= esc(JadwalPertandingan::namaHari($dipilih)) ?><?= $g['nama'] === '' ? '' : ', ' . esc($g['nama']) ?></caption>
                         <thead class="bg-linear-to-r from-oranye-600 to-magenta-600 text-white">
                             <tr>
                                 <?php if ($adaAcara) : ?><th scope="col" class="w-20 px-4 py-3 font-bold">Acara</th><?php endif ?>
@@ -172,15 +177,28 @@ $tindakan = static function (array $b, string $status): string {
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
-                            <?php foreach ($g['babak'] as $b) : ?>
-                                <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor']); ?>
-                                <tr class="<?= $status === 'berlangsung' ? 'bg-oranye-50' : 'odd:bg-white even:bg-primary-50' ?>" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>">
-                                    <?php if ($adaAcara) : ?><td class="px-4 py-3 font-bold whitespace-nowrap text-gray-900"><?= $b['nomor_acara'] ?? '–' ?></td><?php endif ?>
-                                    <td class="px-4 py-3 text-base font-extrabold whitespace-nowrap text-oranye-700"><?= $b['jam'] === null ? '<span class="text-sm font-semibold text-gray-600">Menyusul</span>' : esc(jam_id($b['jam'])) ?></td>
+                            <?php foreach ($g['baris'] as $r) : ?>
+                                <?php if ($r['jenis'] === 'upp' || $r['jenis'] === 'ishoma') : ?>
+                                    <tr class="<?= $r['jenis'] === 'upp' ? 'bg-oranye-50' : 'bg-gray-50' ?>" data-butir="<?= $r['jenis'] ?>">
+                                        <?php if ($adaAcara) : ?><td class="px-4 py-3"></td><?php endif ?>
+                                        <td class="px-4 py-3 text-base font-extrabold whitespace-nowrap text-oranye-700"><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></td>
+                                        <td colspan="6" class="px-4 py-3">
+                                            <span class="flex items-center gap-1.5 font-bold text-gray-900"><?= ikon($r['jenis'] === 'upp' ? 'award' : 'utensils', 'size-4 shrink-0 text-oranye-700') ?><?= esc($r['butir']['judul']) ?></span>
+                                            <?php if ($r['butir']['isi'] !== '') : ?><span class="mt-0.5 block text-gray-700"><?= esc($r['butir']['isi']) ?></span><?php endif ?>
+                                        </td>
+                                    </tr>
+                                    <?php continue ?>
+                                <?php endif ?>
+                                <?php $b = JadwalPertandingan::babakBaris($r); ?>
+                                <?php if ($b === null) : ?><?php continue ?><?php endif ?>
+                                <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor']); $judul = $r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']; ?>
+                                <tr class="<?= $status === 'berlangsung' ? 'bg-oranye-50' : 'odd:bg-white even:bg-primary-50' ?>" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>"<?= $r['jenis'] === 'komponen' ? ' data-komponen="' . $r['butir']['id'] . '"' : '' ?>>
+                                    <?php if ($adaAcara) : ?><td class="px-4 py-3 font-bold whitespace-nowrap text-gray-900"><?= $r['nomor_acara'] ?? '–' ?></td><?php endif ?>
+                                    <td class="px-4 py-3 text-base font-extrabold whitespace-nowrap text-oranye-700"><?= $r['jam'] === null ? '<span class="text-sm font-semibold text-gray-600">Menyusul</span>' : esc(jam_id($r['jam'])) ?></td>
                                     <td class="px-4 py-3">
                                         <span class="flex items-center gap-3">
                                             <?php if ($gambar !== null) : ?><img src="<?= esc($gambar, 'attr') ?>" alt="" class="size-10 shrink-0" width="40" height="40" loading="lazy"><?php endif ?>
-                                            <span class="font-bold text-gray-900"><?= esc($b['nomor']) ?></span>
+                                            <span class="font-bold text-gray-900"><?= esc($judul) ?></span>
                                         </span>
                                     </td>
                                     <td class="px-4 py-3"><?= esc($b['jenis_kelamin']) ?></td>
@@ -203,6 +221,17 @@ $tindakan = static function (array $b, string $status): string {
         <p class="mt-8 text-sm text-gray-600">
             Ada pertanyaan tentang jadwal? Lihat halaman <a href="<?= site_url('bantuan') ?>" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline">Bantuan</a>.
         </p>
+    <?php endif ?>
+
+    <?php if ($denah !== null) : ?>
+        <section class="mt-10" aria-labelledby="judul-denah" data-denah>
+            <h2 id="judul-denah" class="flex items-center gap-2 text-xl font-bold text-primary-900 sm:text-2xl"><?= ikon('map', 'size-6 shrink-0') ?>Denah venue</h2>
+            <p class="mt-1 text-gray-700">Letak lintasan, lapangan lompat dan lempar, area roll call, tenda medis, dan tribun. Ketuk gambar untuk memperbesar.</p>
+            <a href="<?= esc($denah['alamat'], 'attr') ?>" target="_blank" rel="noopener" class="group relative mt-3 block overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" data-perbesar-denah>
+                <img src="<?= esc($denah['alamat'], 'attr') ?>" alt="Denah venue lomba: lintasan lari, lapangan lompat jauh, lompat tinggi, lempar, area Formula One, Lempar Turbo, Frog Jump, roll call, tenda medis, dan tribun penonton" class="h-auto w-full"<?= $denah['lebar'] > 0 ? ' width="' . $denah['lebar'] . '" height="' . $denah['tinggi'] . '"' : '' ?> loading="lazy">
+                <span class="absolute right-3 bottom-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-900/90 px-4 text-sm font-semibold text-white group-hover:bg-primary-800"><?= ikon('zoom-in', 'size-4') ?>Perbesar denah<span class="sr-only"> (terbuka di tab baru)</span></span>
+            </a>
+        </section>
     <?php endif ?>
 </div>
 <?= $this->endSection() ?>

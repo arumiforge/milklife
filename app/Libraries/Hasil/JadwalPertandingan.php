@@ -15,8 +15,15 @@ use Throwable;
  *
  * Satu baris jadwal = satu babak di panel hasil (`babak`), jadi jadwal selalu
  * sama dengan babak yang diisi juri. Babak diberi `tanggal`, `jam_mulai`
- * (WIB), dan `lokasi`; babak tanpa tanggal belum dijadwalkan dan tidak tampil
+ * dan `lokasi`; babak tanpa tanggal belum dijadwalkan dan tidak tampil
  * di halaman publik.
+ *
+ * Sesi bebas per hari, butir UPP/ISHOMA, dan komponen Trilomba (F13-04,
+ * K218–K221): `barisHari()` menyusun babak dan butir satu hari menurut jam
+ * (komponen menggantikan babak Trilomba di halaman publik), `simpanJadwal()`
+ * menyimpan babak dan butir sekaligus dengan pemeriksaan nomor acara kembar
+ * (Pa/Pi boleh, `bolehBersama()`), dan `petunjuk()` mengisi kotak "Langkah
+ * berikutnya" (termasuk "jam tidak urut", `jamTidakUrut()`).
  *
  * Status otomatis (`status()`, murni):
  * - **Selesai**: hasil nomornya sudah terbit dan babak itu punya prestasi
@@ -300,7 +307,7 @@ final class JadwalPertandingan
      *
      * @return array{data: array{tanggal: string|null, jam_mulai: string|null, lokasi: string|null, nomor_acara?: int|null}, galat: array<string, string>}
      */
-    public static function periksa(array $isian): array
+    public static function periksa(array $isian, array $hariLomba = []): array
     {
         $teks    = static fn (string $kunci): string => is_string($isian[$kunci] ?? null) ? trim($isian[$kunci]) : '';
         $tanggal = $teks('tanggal');
@@ -309,12 +316,11 @@ final class JadwalPertandingan
         $galat   = [];
         $data    = ['tanggal' => null, 'jam_mulai' => null, 'lokasi' => $lokasi === '' ? null : $lokasi];
 
-        if ($tanggal !== '') {
-            $data['tanggal'] = self::uraiTanggal($tanggal);
+        $cek             = self::periksaTanggal($tanggal, $hariLomba, false);
+        $data['tanggal'] = $cek['tanggal'];
 
-            if ($data['tanggal'] === null) {
-                $galat['tanggal'] = 'Tanggal "' . $tanggal . '" belum benar. Pilih tanggal, bulan, dan tahunnya lagi.';
-            }
+        if ($cek['galat'] !== null) {
+            $galat['tanggal'] = $cek['galat'];
         }
 
         if ($jam !== '') {
@@ -336,15 +342,11 @@ final class JadwalPertandingan
         }
 
         if (array_key_exists('nomor_acara', $isian)) {
-            $acara               = $teks('nomor_acara');
-            $data['nomor_acara'] = null;
+            $acara               = self::periksaNomorAcara($teks('nomor_acara'));
+            $data['nomor_acara'] = $acara['nomor'];
 
-            if ($acara !== '') {
-                if (preg_match('/^\d{1,4}$/D', $acara) === 1 && (int) $acara >= 1) {
-                    $data['nomor_acara'] = (int) $acara;
-                } else {
-                    $galat['nomor_acara'] = 'Nomor acara "' . $acara . '" belum benar. Tulis angka 1 sampai ' . self::NOMOR_ACARA_MAKSIMAL . ', misalnya 101.';
-                }
+            if ($acara['galat'] !== null) {
+                $galat['nomor_acara'] = $acara['galat'];
             }
         }
 
@@ -366,11 +368,7 @@ final class JadwalPertandingan
     }
 
     /**
-     * Simpan jadwal banyak babak sekaligus (halaman Jadwal pertandingan).
-     * Bila ada isian yang salah tidak ada yang tersimpan. Babak yang tidak ada
-     * diabaikan.
-     *
-     * Nomor acara (F11-07) tidak boleh kembar dengan babak lain.
+     * Simpan jadwal banyak babak sekaligus (babak saja; lihat `simpanJadwal()`).
      *
      * @param array<int|string, mixed> $isian id babak => ['tanggal' => …, 'jam_mulai' => …, 'lokasi' => …, 'nomor_acara' => …]
      *
@@ -380,36 +378,70 @@ final class JadwalPertandingan
      */
     public function simpanBanyak(array $isian): array
     {
-        $id = array_values(array_filter(array_map('intval', array_keys($isian)), static fn (int $i): bool => $i > 0));
+        return $this->simpanJadwal($isian)['babak'];
+    }
 
-        if ($id === []) {
-            return [];
+    /**
+     * Simpan jadwal banyak babak dan butir sekaligus (halaman Jadwal
+     * pertandingan, F13-04). Bila ada isian yang salah tidak ada yang
+     * tersimpan. Babak dan butir yang tidak ada diabaikan.
+     *
+     * - Babak: tanggal, jam mulai, lokasi, dan nomor acara (bila kuncinya
+     *   ada). Dengan `$periksaHariLomba` (halaman admin), tanggal yang diubah
+     *   harus salah satu hari lomba bila tanggal acara diatur; tanggal lama
+     *   di luar hari lomba tetap boleh dan ditandai `petunjuk()`.
+     * - Butir: tanggal (wajib), jam (wajib kecuali ISHOMA), dan nomor acara
+     *   untuk komponen Trilomba.
+     * - Nomor acara tidak boleh kembar (`bolehBersama()`), kecuali babak putra
+     *   dan putri bernomor sama yang disengaja (Pa/Pi, K218) dan babak
+     *   Trilomba dengan salah satu komponennya.
+     *
+     * @param array<int|string, mixed> $isianBabak id babak => isian
+     * @param array<int|string, mixed> $isianButir id butir => ['tanggal' => …, 'jam' => …, 'nomor_acara' => …]
+     * @param bool                     $periksaHariLomba
+     *
+     * @return array{babak: array<int, array<string, string>>, butir: array<int, array<string, string>>} galat; keduanya kosong bila tersimpan
+     *
+     * @throws RuntimeException bila basis data gagal menyimpan; tidak ada yang berubah
+     */
+    public function simpanJadwal(array $isianBabak, array $isianButir = [], bool $periksaHariLomba = false): array
+    {
+        $hasil     = ['babak' => [], 'butir' => []];
+        $hariLomba = $periksaHariLomba ? self::hariLomba() : [];
+        $idBabak   = array_values(array_filter(array_map('intval', array_keys($isianBabak)), static fn (int $i): bool => $i > 0));
+        $idButir   = array_values(array_filter(array_map('intval', array_keys($isianButir)), static fn (int $i): bool => $i > 0));
+        $ubahBabak = [];
+        $ubahButir = [];
+
+        $ada = [];
+
+        if ($idBabak !== []) {
+            foreach ($this->db->table('babak')->select('id, tanggal, jam_mulai, jam_seri, lokasi, nomor_acara')->whereIn('id', $idBabak)->get()->getResultArray() as $b) {
+                $ada[(int) $b['id']] = $b;
+            }
         }
 
-        $ada   = [];
-        $galat = [];
-        $ubah  = [];
-
-        foreach ($this->db->table('babak')->select('id, tanggal, jam_mulai, jam_seri, lokasi, nomor_acara')->whereIn('id', $id)->get()->getResultArray() as $b) {
-            $ada[(int) $b['id']] = $b;
-        }
-
-        foreach ($isian as $babakId => $baris) {
+        foreach ($isianBabak as $babakId => $baris) {
             $babakId = (int) $babakId;
 
             if (! isset($ada[$babakId]) || ! is_array($baris)) {
                 continue;
             }
 
+            $lama    = $ada[$babakId];
             $periksa = self::periksa($baris);
+            $luar    = $periksa['data']['tanggal'] === $lama['tanggal'] ? null : self::pesanLuarHariLomba($periksa['data']['tanggal'], $hariLomba);
+
+            if ($luar !== null) {
+                $periksa['galat']['tanggal'] ??= $luar;
+            }
 
             if ($periksa['galat'] !== []) {
-                $galat[$babakId] = $periksa['galat'];
+                $hasil['babak'][$babakId] = $periksa['galat'];
 
                 continue;
             }
 
-            $lama = $ada[$babakId];
             $sama = ['tanggal' => $lama['tanggal'], 'jam_mulai' => $lama['jam_mulai'], 'lokasi' => $lama['lokasi']];
 
             if (array_key_exists('nomor_acara', $periksa['data'])) {
@@ -417,14 +449,57 @@ final class JadwalPertandingan
             }
 
             if ($periksa['data'] !== $sama) {
-                $ubah[$babakId] = $periksa['data'] + self::geserJamSeri($lama, $periksa['data']['jam_mulai']);
+                $ubahBabak[$babakId] = $periksa['data'] + self::geserJamSeri($lama, $periksa['data']['jam_mulai']);
             }
         }
 
-        $galat += $this->periksaAcaraKembar($ubah);
+        $adaButir = [];
 
-        if ($galat !== [] || $ubah === []) {
-            return $galat;
+        if ($idButir !== []) {
+            foreach ($this->db->table('butir_jadwal')->select('id, jenis, tanggal, jam, nomor_acara')->whereIn('id', $idButir)->get()->getResultArray() as $b) {
+                $adaButir[(int) $b['id']] = $b;
+            }
+        }
+
+        foreach ($isianButir as $butirId => $baris) {
+            $butirId = (int) $butirId;
+
+            if (! isset($adaButir[$butirId]) || ! is_array($baris)) {
+                continue;
+            }
+
+            $lama    = $adaButir[$butirId];
+            $periksa = self::periksaButir($baris, (string) $lama['jenis']);
+            $luar    = $periksa['data']['tanggal'] === $lama['tanggal'] ? null : self::pesanLuarHariLomba($periksa['data']['tanggal'], $hariLomba);
+
+            if ($luar !== null) {
+                $periksa['galat']['tanggal'] ??= $luar;
+            }
+
+            if ($periksa['galat'] !== []) {
+                $hasil['butir'][$butirId] = $periksa['galat'];
+
+                continue;
+            }
+
+            $sama = ['tanggal' => $lama['tanggal'], 'jam' => $lama['jam']];
+
+            if (array_key_exists('nomor_acara', $periksa['data'])) {
+                $sama['nomor_acara'] = $lama['nomor_acara'] === null ? null : (int) $lama['nomor_acara'];
+            }
+
+            if ($periksa['data'] !== $sama) {
+                $ubahButir[$butirId] = $periksa['data'];
+            }
+        }
+
+        foreach ($this->periksaAcaraKembar($ubahBabak, $ubahButir) as $kunci => $pesan) {
+            [$jenis, $id] = explode('-', $kunci, 2);
+            $hasil[$jenis][(int) $id]['nomor_acara'] ??= $pesan;
+        }
+
+        if ($hasil['babak'] !== [] || $hasil['butir'] !== [] || ($ubahBabak === [] && $ubahButir === [])) {
+            return $hasil;
         }
 
         $sekarang = date('Y-m-d H:i:s');
@@ -435,9 +510,15 @@ final class JadwalPertandingan
         $this->db->transBegin();
 
         try {
-            foreach ($ubah as $babakId => $data) {
+            foreach ($ubahBabak as $babakId => $data) {
                 if (! $this->db->table('babak')->where('id', $babakId)->update($data + ['diubah_pada' => $sekarang])) {
                     throw new RuntimeException('Jadwal babak gagal disimpan.');
+                }
+            }
+
+            foreach ($ubahButir as $butirId => $data) {
+                if (! $this->db->table('butir_jadwal')->where('id', $butirId)->update($data + ['diubah_pada' => $sekarang])) {
+                    throw new RuntimeException('Jadwal butir gagal disimpan.');
                 }
             }
 
@@ -448,42 +529,114 @@ final class JadwalPertandingan
             throw $e;
         }
 
-        return [];
+        return $hasil;
     }
 
     /**
-     * Beri nomor acara semua babak terjadwal berurutan menurut jadwal
-     * (`semua()`: tanggal, jam, kelompok umur, nomor, babak) mulai `$awal`.
-     * Babak yang belum punya tanggal dikosongkan nomornya. Nomor awal
-     * disimpan di pengaturan `NomorAcara.awal`.
+     * Periksa isian tanggal, jam, dan nomor acara satu butir dari tabel
+     * jadwal (murni). Tanggal wajib; jam wajib kecuali ISHOMA; nomor acara
+     * hanya untuk komponen dan hanya bila kuncinya ada.
      *
-     * @return int jumlah babak yang diberi nomor
+     * @param array<string, mixed> $isian
+     * @param list<string>         $hariLomba
+     *
+     * @return array{data: array{tanggal: string|null, jam: string|null, nomor_acara?: int|null}, galat: array<string, string>}
+     */
+    public static function periksaButir(array $isian, string $jenis, array $hariLomba = []): array
+    {
+        $teks  = static fn (string $kunci): string => is_string($isian[$kunci] ?? null) ? trim($isian[$kunci]) : '';
+        $galat = [];
+        $cek   = self::periksaTanggal($teks('tanggal'), $hariLomba, true);
+        $data  = ['tanggal' => $cek['tanggal'], 'jam' => null];
+
+        if ($cek['galat'] !== null) {
+            $galat['tanggal'] = $cek['galat'];
+        }
+
+        $jam = $teks('jam');
+
+        if ($jam === '') {
+            if ($jenis !== 'ishoma') {
+                $galat['jam'] = 'Jam belum diisi. Tulis jamnya, misalnya 11.30.';
+            }
+        } elseif (($urai = urai_jam($jam)) === null) {
+            $galat['jam'] = pesan_jam_salah('Jam', $jam);
+        } else {
+            $data['jam'] = $urai . ':00';
+        }
+
+        if ($jenis === 'komponen' && array_key_exists('nomor_acara', $isian)) {
+            $acara               = self::periksaNomorAcara($teks('nomor_acara'));
+            $data['nomor_acara'] = $acara['nomor'];
+
+            if ($acara['galat'] !== null) {
+                $galat['nomor_acara'] = $acara['galat'];
+            }
+        }
+
+        return ['data' => $data, 'galat' => $galat];
+    }
+
+    /**
+     * Beri nomor acara berurutan menurut jadwal mulai `$awal`: tiap hari urut
+     * jam seperti tabel jadwal (`barisHari()`), babak Trilomba diganti baris
+     * komponennya. Babak putra dan putri berpasangan (Pa/Pi: nomor, KU, babak,
+     * tanggal, dan jam sama) mendapat nomor yang sama; babak Trilomba
+     * mendapat nomor komponen pertamanya. Babak yang belum punya tanggal
+     * dikosongkan nomornya. Nomor awal disimpan di pengaturan `NomorAcara.awal`.
+     *
+     * @return int banyak nomor acara yang dipakai
      *
      * @throws RuntimeException bila basis data gagal menyimpan; tidak ada yang berubah
      */
     public function beriNomorAcara(int $awal): int
     {
-        $nomor    = $awal;
+        $babak    = $this->semua();
+        $butir    = (new ButirJadwal($this->db))->semua();
         $sekarang = date('Y-m-d H:i:s');
-        $jumlah   = 0;
+        $nomor    = $awal - 1;
+        $babakAda = [];
+        $hari     = array_unique(array_merge(array_filter(array_column($babak, 'tanggal')), array_column(array_filter($butir, static fn (array $b): bool => $b['jenis'] === 'komponen'), 'tanggal')));
+        sort($hari);
 
         $this->db->transBegin();
 
         try {
             // Kosongkan dulu supaya nomor lama tidak bertabrakan selama diisi ulang.
             $this->db->table('babak')->set('nomor_acara', null)->where('nomor_acara IS NOT NULL', null, false)->update();
+            $this->db->table('butir_jadwal')->set('nomor_acara', null)->where('nomor_acara IS NOT NULL', null, false)->update();
 
-            foreach ($this->semua() as $b) {
-                if ($b['tanggal'] === null) {
-                    continue;
+            foreach ($hari as $tanggal) {
+                $pasangan = [];
+
+                foreach (self::barisHari($tanggal, $babak, $butir, true) as $baris) {
+                    if ($baris['jenis'] === 'babak') {
+                        $b     = $baris['babak'];
+                        $kunci = $b['jam'] === null ? 'babak-' . $b['id'] : self::kunciPasangan($b) . '|' . $b['jam'];
+                        $kini  = $pasangan[$kunci] ?? ++$nomor;
+
+                        $pasangan[$kunci] = $kini;
+
+                        if (! $this->db->table('babak')->where('id', $b['id'])->update(['nomor_acara' => $kini, 'diubah_pada' => $sekarang])) {
+                            throw new RuntimeException('Nomor acara gagal disimpan.');
+                        }
+
+                        $babakAda[$b['id']] = true;
+                    } elseif ($baris['jenis'] === 'komponen') {
+                        $kini = ++$nomor;
+
+                        if (! $this->db->table('butir_jadwal')->where('id', $baris['butir']['id'])->update(['nomor_acara' => $kini, 'diubah_pada' => $sekarang])) {
+                            throw new RuntimeException('Nomor acara gagal disimpan.');
+                        }
+
+                        $pemilik = $baris['butir']['babak_id'];
+
+                        if ($pemilik !== null && ! isset($babakAda[$pemilik])) {
+                            $this->db->table('babak')->where('id', $pemilik)->update(['nomor_acara' => $kini, 'diubah_pada' => $sekarang]);
+                            $babakAda[$pemilik] = true;
+                        }
+                    }
                 }
-
-                if (! $this->db->table('babak')->where('id', $b['id'])->update(['nomor_acara' => $nomor, 'diubah_pada' => $sekarang])) {
-                    throw new RuntimeException('Nomor acara gagal disimpan.');
-                }
-
-                $nomor++;
-                $jumlah++;
             }
 
             $this->db->transCommit();
@@ -495,7 +648,7 @@ final class JadwalPertandingan
 
         setting('NomorAcara.awal', $awal);
 
-        return $jumlah;
+        return $nomor - $awal + 1;
     }
 
     /**
@@ -544,58 +697,503 @@ final class JadwalPertandingan
     }
 
     /**
-     * Galat nomor acara yang kembar setelah `$ubah` diterapkan: sesama isian
-     * atau dengan babak lain yang tidak ikut diubah.
+     * Galat nomor acara yang kembar setelah perubahan diterapkan: sesama
+     * isian atau dengan babak dan komponen lain yang tidak ikut diubah.
+     * Kembar yang boleh: `bolehBersama()`.
      *
-     * @param array<int, array<string, mixed>> $ubah id babak => data
+     * @param array<int, array<string, mixed>> $ubahBabak id babak => data
+     * @param array<int, array<string, mixed>> $ubahButir id butir => data
      *
-     * @return array<int, array<string, string>>
+     * @return array<string, string> 'babak-<id>'|'butir-<id>' => pesan
      */
-    private function periksaAcaraKembar(array $ubah): array
+    private function periksaAcaraKembar(array $ubahBabak, array $ubahButir): array
     {
-        $baru = [];
+        $diubah = [];
 
-        foreach ($ubah as $babakId => $data) {
-            if (array_key_exists('nomor_acara', $data)) {
-                $baru[$babakId] = $data['nomor_acara'];
+        foreach (['babak' => $ubahBabak, 'butir' => $ubahButir] as $jenis => $ubah) {
+            foreach ($ubah as $id => $data) {
+                $diubah[$jenis . '-' . $id] = $data;
             }
         }
 
-        if (array_filter($baru, static fn (?int $n): bool => $n !== null) === []) {
+        if ($diubah === []) {
             return [];
         }
 
-        $pemilik = [];
-        $nama    = [];
+        $grup = [];
 
-        foreach ($this->db->table('babak b')
-            ->select('b.id, b.nama AS babak, b.nomor_acara, nl.nama, nl.kategori, ku.nama AS kelompok_umur')
-            ->join('nomor_lomba nl', 'nl.id = b.nomor_lomba_id')
-            ->join('kelompok_umur ku', 'ku.id = nl.kelompok_umur_id')
-            ->orderBy('b.id')
-            ->get()->getResultArray() as $b) {
-            $id        = (int) $b['id'];
-            $nama[$id] = NomorLombaModel::namaLengkap($b) . ' ' . $b['kelompok_umur'] . ' ' . $b['babak'];
-            $nomor     = array_key_exists($id, $baru) ? $baru[$id] : ($b['nomor_acara'] === null ? null : (int) $b['nomor_acara']);
+        foreach ($this->pemakaiAcara() as $p) {
+            if (isset($diubah[$p['kunci']])) {
+                $data = $diubah[$p['kunci']];
 
-            if ($nomor !== null) {
-                $pemilik[$nomor][] = $id;
+                if (array_key_exists('nomor_acara', $data)) {
+                    $p['nomor'] = $data['nomor_acara'];
+                }
+
+                $tanggal    = $data['tanggal'] ?? null;
+                $jam        = $data['jam_mulai'] ?? $data['jam'] ?? null;
+                $p['waktu'] = $tanggal . ' ' . ($jam === null ? '' : substr((string) $jam, 0, 5));
+            }
+
+            if ($p['nomor'] !== null) {
+                $grup[$p['nomor']][] = $p;
             }
         }
 
         $galat = [];
 
-        foreach ($baru as $babakId => $nomor) {
-            if ($nomor === null || count($pemilik[$nomor] ?? []) < 2) {
+        foreach ($grup as $nomor => $anggota) {
+            if (count($anggota) < 2 || self::bolehBersama($anggota)) {
                 continue;
             }
 
-            $lain = array_values(array_diff($pemilik[$nomor], [$babakId]));
+            foreach ($anggota as $p) {
+                if (! isset($diubah[$p['kunci']])) {
+                    continue;
+                }
 
-            $galat[$babakId]['nomor_acara'] = 'Nomor acara ' . $nomor . ' sudah dipakai ' . $nama[$lain[0]] . '. Pilih nomor lain.';
+                $lain = array_values(array_filter($anggota, static fn (array $a): bool => $a['kunci'] !== $p['kunci']))[0];
+                $papi = $p['jenis'] === 'babak' && $lain['jenis'] === 'babak' && $p['pasangan'] === $lain['pasangan'] && $p['kategori'] !== $lain['kategori'];
+
+                $galat[$p['kunci']] = 'Nomor acara ' . $nomor . ' sudah dipakai ' . $lain['label'] . '. '
+                    . ($papi ? 'Babak putra dan putri boleh bernomor sama hanya bila hari dan jamnya sama. Samakan jamnya, atau pilih nomor lain.' : 'Pilih nomor lain.');
+            }
         }
 
         return $galat;
+    }
+
+    /**
+     * Nama pemakai lain nomor acara `$nomor` (babak atau komponen), atau
+     * `null` bila belum dipakai. Dipakai formulir butir (`ButirJadwal::simpan()`).
+     *
+     * @param array{babak?: list<int>, butir?: list<int>} $kecuali
+     * @param int|null                                    $pemilik babak pemilik komponen (boleh bernomor sama)
+     */
+    public function pemakaiNomorAcara(int $nomor, array $kecuali = [], ?int $pemilik = null): ?string
+    {
+        foreach ($this->pemakaiAcara() as $p) {
+            [$jenis, $id] = explode('-', $p['kunci'], 2);
+
+            if ($p['nomor'] === $nomor && ! in_array((int) $id, $kecuali[$jenis] ?? [], true) && ! ($jenis === 'babak' && (int) $id === $pemilik)) {
+                return $p['label'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Semua babak dan komponen Trilomba beserta nomor acaranya.
+     *
+     * @return list<array{kunci: string, jenis: string, nomor: int|null, label: string, pemilik: int|null, pasangan: string, kategori: string, waktu: string}>
+     */
+    private function pemakaiAcara(): array
+    {
+        $daftar = [];
+        $nama   = [];
+
+        foreach ($this->db->table('babak b')
+            ->select('b.id, b.nama AS babak, b.nomor_acara, b.tanggal, b.jam_mulai, nl.nama, nl.kategori, ku.id AS ku_id, ku.nama AS kelompok_umur')
+            ->join('nomor_lomba nl', 'nl.id = b.nomor_lomba_id')
+            ->join('kelompok_umur ku', 'ku.id = nl.kelompok_umur_id')
+            ->orderBy('b.id')
+            ->get()->getResultArray() as $b) {
+            $id        = (int) $b['id'];
+            $nama[$id] = NomorLombaModel::namaLengkap($b) . ' ' . $b['kelompok_umur'];
+            $daftar[]  = [
+                'kunci'    => 'babak-' . $id,
+                'jenis'    => 'babak',
+                'nomor'    => $b['nomor_acara'] === null ? null : (int) $b['nomor_acara'],
+                'label'    => $nama[$id] . ' ' . $b['babak'],
+                'pemilik'  => $id,
+                'pasangan' => self::kunciPasangan(['nomor' => $b['nama'], 'kelompok_umur' => $b['kelompok_umur'], 'babak' => $b['babak']]),
+                'kategori' => (string) $b['kategori'],
+                'waktu'    => $b['tanggal'] . ' ' . ($b['jam_mulai'] === null ? '' : substr((string) $b['jam_mulai'], 0, 5)),
+            ];
+        }
+
+        foreach ($this->db->table('butir_jadwal')->where('jenis', 'komponen')->orderBy('id')->get()->getResultArray() as $b) {
+            $pemilik  = $b['babak_id'] === null ? null : (int) $b['babak_id'];
+            $daftar[] = [
+                'kunci'    => 'butir-' . $b['id'],
+                'jenis'    => 'komponen',
+                'nomor'    => $b['nomor_acara'] === null ? null : (int) $b['nomor_acara'],
+                'label'    => trim(($nama[$pemilik] ?? 'Trilomba') . ' (' . $b['komponen'] . ')'),
+                'pemilik'  => $pemilik,
+                'pasangan' => '',
+                'kategori' => '',
+                'waktu'    => $b['tanggal'] . ' ' . ($b['jam'] === null ? '' : substr((string) $b['jam'], 0, 5)),
+            ];
+        }
+
+        return $daftar;
+    }
+
+    /**
+     * Boleh beberapa pemakai bernomor acara sama (murni)? Ya untuk dua babak
+     * putra dan putri dengan nomor lomba, KU, babak, tanggal, dan jam yang
+     * sama (baris Pa/Pi, K218), dan untuk babak Trilomba dengan satu
+     * komponennya (K221).
+     *
+     * @param list<array{jenis: string, pemilik: int|null, pasangan: string, kategori: string, waktu: string}> $anggota
+     */
+    public static function bolehBersama(array $anggota): bool
+    {
+        $babak    = array_values(array_filter($anggota, static fn (array $a): bool => $a['jenis'] === 'babak'));
+        $komponen = array_values(array_filter($anggota, static fn (array $a): bool => $a['jenis'] !== 'babak'));
+
+        if (count($anggota) < 2) {
+            return true;
+        }
+
+        if (count($komponen) === 1) {
+            return count($babak) === 1 && $babak[0]['pemilik'] === $komponen[0]['pemilik'];
+        }
+
+        if ($komponen !== [] || count($babak) !== 2) {
+            return false;
+        }
+
+        $kategori = [$babak[0]['kategori'], $babak[1]['kategori']];
+        sort($kategori);
+
+        // Tanpa jam belum bisa dipastikan sengaja Pa/Pi (waktu berakhir spasi).
+        return $kategori === ['putra', 'putri'] && $babak[0]['pasangan'] === $babak[1]['pasangan']
+            && $babak[0]['waktu'] === $babak[1]['waktu'] && ! str_ends_with($babak[0]['waktu'], ' ');
+    }
+
+    /**
+     * Kunci pasangan Pa/Pi satu babak (murni): nomor lomba, KU, dan babak.
+     *
+     * @param array{nomor: string, kelompok_umur: string, babak: string} $babak
+     */
+    public static function kunciPasangan(array $babak): string
+    {
+        return mb_strtolower($babak['nomor'] . '|' . $babak['kelompok_umur'] . '|' . (HasilLomba::jenisBabak($babak['babak']) ?? $babak['babak']));
+    }
+
+    /**
+     * Hari lomba dari Pengaturan > Acara (tanggal mulai sampai selesai,
+     * paling banyak 31 hari), atau kosong bila belum diatur.
+     *
+     * @return list<string> 'Y-m-d'
+     */
+    public static function hariLomba(): array
+    {
+        $mulai   = DateTimeImmutable::createFromFormat('!Y-m-d', (string) setting('Acara.tanggal_mulai'));
+        $selesai = DateTimeImmutable::createFromFormat('!Y-m-d', (string) setting('Acara.tanggal_selesai'));
+
+        if ($mulai === false || $selesai === false || $selesai < $mulai || $mulai->diff($selesai)->days > 30) {
+            return [];
+        }
+
+        $hari = [];
+
+        for ($h = $mulai; $h <= $selesai; $h = $h->modify('+1 day')) {
+            $hari[] = $h->format('Y-m-d');
+        }
+
+        return $hari;
+    }
+
+    /**
+     * Periksa isian tanggal jadwal (murni): `Y-m-d`, `09/12/2026`, atau
+     * `9-12-2026`; bila `$hariLomba` tidak kosong harus salah satunya.
+     *
+     * @param list<string> $hariLomba
+     *
+     * @return array{tanggal: string|null, galat: string|null}
+     */
+    public static function periksaTanggal(string $teks, array $hariLomba = [], bool $wajib = false): array
+    {
+        $teks = trim($teks);
+
+        if ($teks === '') {
+            return ['tanggal' => null, 'galat' => $wajib ? 'Hari belum dipilih. Pilih hari lombanya.' : null];
+        }
+
+        $tanggal = self::uraiTanggal($teks);
+
+        if ($tanggal === null) {
+            return ['tanggal' => null, 'galat' => 'Tanggal "' . $teks . '" belum benar. Pilih tanggal, bulan, dan tahunnya lagi.'];
+        }
+
+        $luar = self::pesanLuarHariLomba($tanggal, $hariLomba);
+
+        return $luar === null ? ['tanggal' => $tanggal, 'galat' => null] : ['tanggal' => null, 'galat' => $luar];
+    }
+
+    /**
+     * Pesan bila `$tanggal` di luar hari lomba (murni); `null` bila di dalam,
+     * kosong, atau hari lomba belum diatur.
+     *
+     * @param list<string> $hariLomba
+     */
+    public static function pesanLuarHariLomba(?string $tanggal, array $hariLomba): ?string
+    {
+        if ($tanggal === null || $hariLomba === [] || in_array($tanggal, $hariLomba, true)) {
+            return null;
+        }
+
+        return 'Tanggal ' . self::namaHari($tanggal) . ' di luar hari lomba (' . self::namaHari($hariLomba[0]) . ' sampai ' . self::namaHari($hariLomba[count($hariLomba) - 1]) . '). Pilih salah satu hari lomba, atau ubah tanggal acara di Pengaturan > Acara.';
+    }
+
+    /**
+     * Periksa isian nomor acara (murni): kosong = tanpa nomor.
+     *
+     * @return array{nomor: int|null, galat: string|null}
+     */
+    public static function periksaNomorAcara(string $teks): array
+    {
+        $teks = trim($teks);
+
+        if ($teks === '') {
+            return ['nomor' => null, 'galat' => null];
+        }
+
+        if (preg_match('/^\d{1,4}$/D', $teks) === 1 && (int) $teks >= 1) {
+            return ['nomor' => (int) $teks, 'galat' => null];
+        }
+
+        return ['nomor' => null, 'galat' => 'Nomor acara "' . $teks . '" belum benar. Tulis angka 1 sampai ' . self::NOMOR_ACARA_MAKSIMAL . ', misalnya 101.'];
+    }
+
+    /**
+     * Semua tanggal yang punya babak atau butir jadwal, urut (murni).
+     *
+     * @param list<array{tanggal: string|null}> $babak `semua()`
+     * @param list<array{tanggal: string}>      $butir `ButirJadwal::semua()`
+     *
+     * @return list<string>
+     */
+    public static function hariJadwal(array $babak, array $butir): array
+    {
+        $hari = array_values(array_unique(array_filter(array_merge(array_column($babak, 'tanggal'), array_column($butir, 'tanggal')), static fn ($t): bool => is_string($t) && $t !== '')));
+        sort($hari);
+
+        return $hari;
+    }
+
+    /**
+     * Baris jadwal satu hari (murni): babak, komponen Trilomba, UPP, dan
+     * ISHOMA, urut jam (kosong di akhir), nomor acara, lalu urutan semula.
+     * Dengan `$pecahKomponen` (halaman publik, PDF, Excel) babak yang punya
+     * komponen diganti baris komponennya (K221); di admin babak itu tetap ada.
+     *
+     * @param list<array<string, mixed>> $babak `semua()`
+     * @param list<array<string, mixed>> $butir `ButirJadwal::semua()`
+     *
+     * @return list<array{jenis: string, kunci: string, jam: string|null, nomor_acara: int|null, babak: array<string, mixed>|null, butir: array<string, mixed>|null}>
+     */
+    public static function barisHari(string $tanggal, array $babak, array $butir, bool $pecahKomponen): array
+    {
+        $perId       = [];
+        $berKomponen = [];
+
+        foreach ($babak as $b) {
+            $perId[$b['id']] = $b;
+        }
+
+        foreach ($butir as $u) {
+            if ($u['jenis'] === 'komponen' && $u['babak_id'] !== null) {
+                $berKomponen[$u['babak_id']] = true;
+            }
+        }
+
+        $baris = [];
+
+        foreach ($babak as $b) {
+            if ($b['tanggal'] === $tanggal && ! ($pecahKomponen && isset($berKomponen[$b['id']]))) {
+                $baris[] = ['jenis' => 'babak', 'kunci' => 'babak-' . $b['id'], 'jam' => $b['jam'], 'nomor_acara' => $b['nomor_acara'], 'babak' => $b, 'butir' => null];
+            }
+        }
+
+        foreach ($butir as $u) {
+            if ($u['tanggal'] === $tanggal) {
+                $baris[] = ['jenis' => $u['jenis'], 'kunci' => 'butir-' . $u['id'], 'jam' => $u['jam'], 'nomor_acara' => $u['nomor_acara'], 'babak' => $perId[$u['babak_id']] ?? null, 'butir' => $u];
+            }
+        }
+
+        $urutan = array_keys($baris);
+        usort($urutan, static fn (int $a, int $c): int => [$baris[$a]['jam'] ?? '99:99', $baris[$a]['nomor_acara'] ?? 99999, $a] <=> [$baris[$c]['jam'] ?? '99:99', $baris[$c]['nomor_acara'] ?? 99999, $c]);
+
+        return array_map(static fn (int $i): array => $baris[$i], $urutan);
+    }
+
+    /**
+     * Data babak untuk satu baris jadwal (murni): baris babak apa adanya;
+     * baris komponen memakai babak pemiliknya dengan tanggal, jam, dan nomor
+     * acara komponen, supaya status dan tautan hasil tetap jalan.
+     *
+     * @param array{jenis: string, babak: array<string, mixed>|null, butir: array<string, mixed>|null} $baris
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function babakBaris(array $baris): ?array
+    {
+        if ($baris['jenis'] === 'babak') {
+            return $baris['babak'];
+        }
+
+        if ($baris['jenis'] !== 'komponen' || $baris['babak'] === null) {
+            return null;
+        }
+
+        return ['tanggal' => $baris['butir']['tanggal'], 'jam' => $baris['butir']['jam'], 'nomor_acara' => $baris['butir']['nomor_acara'], 'jam_seri' => [], 'komponen' => $baris['butir']['komponen']] + $baris['babak'];
+    }
+
+    /**
+     * "Acara 109 · Lari 40 m Putri KU 8 Penyisihan" untuk pesan (murni).
+     *
+     * @param array{jenis: string, nomor_acara: int|null, babak: array<string, mixed>|null, butir: array<string, mixed>|null} $baris
+     */
+    public static function labelBaris(array $baris): string
+    {
+        if ($baris['jenis'] === 'babak') {
+            $b    = $baris['babak'];
+            $nama = trim($b['nomor'] . ' ' . $b['jenis_kelamin'] . ' ' . $b['kelompok_umur'] . ' ' . $b['babak']);
+        } elseif ($baris['jenis'] === 'komponen') {
+            $b    = $baris['babak'];
+            $nama = $b === null ? $baris['butir']['judul'] : trim($b['nomor'] . ' ' . $b['jenis_kelamin'] . ' ' . $b['kelompok_umur'] . ' (' . $baris['butir']['komponen'] . ')');
+        } else {
+            $nama = $baris['butir']['judul'] . ($baris['jam'] === null ? '' : ' pukul ' . jam_id($baris['jam']));
+        }
+
+        return self::awalanAcara($baris['nomor_acara']) . $nama;
+    }
+
+    /**
+     * Baris yang jamnya lebih awal dari baris bernomor acara sebelumnya di
+     * hari yang sama (murni, K218: jam disimpan apa adanya, panitia diberi
+     * tanda "jam tidak urut"). Baris bernomor sama (Pa/Pi) tidak dibandingkan.
+     *
+     * @param list<array{kunci: string, jam: string|null, nomor_acara: int|null}> $baris satu hari
+     *
+     * @return list<array{kunci: string, nomor: int, jam: string, nomor_sebelum: int, jam_sebelum: string}>
+     */
+    public static function jamTidakUrut(array $baris): array
+    {
+        $acara = array_values(array_filter($baris, static fn (array $b): bool => $b['nomor_acara'] !== null && $b['jam'] !== null && in_array($b['jenis'] ?? 'babak', ['babak', 'komponen'], true)));
+        $urut  = array_keys($acara);
+        usort($urut, static fn (int $a, int $c): int => [$acara[$a]['nomor_acara'], $a] <=> [$acara[$c]['nomor_acara'], $c]);
+
+        $hasil   = [];
+        $sebelum = null;
+
+        foreach ($urut as $i) {
+            $b = $acara[$i];
+
+            if ($sebelum !== null && $b['nomor_acara'] !== $sebelum['nomor_acara'] && $b['jam'] < $sebelum['jam']) {
+                $hasil[] = ['kunci' => $b['kunci'], 'nomor' => $b['nomor_acara'], 'jam' => $b['jam'], 'nomor_sebelum' => $sebelum['nomor_acara'], 'jam_sebelum' => $sebelum['jam']];
+            }
+
+            $sebelum = $b;
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Petunjuk "Langkah berikutnya" di halaman admin (murni): babak tanpa
+     * hari atau jam, babak di luar hari lomba, hari tanpa sesi, jam tidak
+     * urut, nomor acara kembar, babak tanpa nomor acara, dan UPP tanpa isi.
+     *
+     * @param list<array<string, mixed>>                $babak     `semua()`
+     * @param list<array<string, mixed>>                $butir     `ButirJadwal::semua()`
+     * @param array<string, list<array<string, mixed>>> $sesi      `SesiLomba::perHari()`
+     * @param list<string>                              $hariLomba
+     *
+     * @return array{daftar: list<array{pesan: string, tautan: string|null}>, baris: array<string, list<string>>}
+     */
+    public static function petunjuk(array $babak, array $butir, array $sesi, array $hariLomba): array
+    {
+        $daftar = [];
+        $tanda  = [];
+
+        $tanpaHari = array_values(array_filter($babak, static fn (array $b): bool => $b['tanggal'] === null));
+
+        if ($tanpaHari !== []) {
+            $daftar[] = ['pesan' => count($tanpaHari) . ' babak belum punya hari, jadi belum tampil di halaman Jadwal. Pilih harinya di kelompok "Belum dijadwalkan", lalu tekan Simpan jadwal.', 'tautan' => '#belum-dijadwalkan'];
+        }
+
+        $tanpaJam = array_values(array_filter($babak, static fn (array $b): bool => $b['tanggal'] !== null && $b['jam'] === null));
+
+        if ($tanpaJam !== []) {
+            $daftar[] = ['pesan' => count($tanpaJam) . ' babak sudah punya hari tetapi belum punya jam, misalnya ' . self::labelBaris(['jenis' => 'babak', 'nomor_acara' => $tanpaJam[0]['nomor_acara'], 'babak' => $tanpaJam[0], 'butir' => null]) . '. Isi jamnya.', 'tautan' => '#jadwal-babak-' . $tanpaJam[0]['id']];
+        }
+
+        if ($hariLomba !== []) {
+            $luar = array_values(array_filter($babak, static fn (array $b): bool => $b['tanggal'] !== null && ! in_array($b['tanggal'], $hariLomba, true)));
+
+            if ($luar !== []) {
+                $daftar[] = ['pesan' => count($luar) . ' babak dijadwalkan di luar hari lomba, misalnya ' . self::namaHari((string) $luar[0]['tanggal']) . '. Pilih salah satu hari lomba, atau ubah tanggal acara di Pengaturan > Acara.', 'tautan' => '#jadwal-babak-' . $luar[0]['id']];
+            }
+
+            foreach ($luar as $b) {
+                $tanda['babak-' . $b['id']][] = 'Di luar hari lomba.';
+            }
+
+            foreach ($butir as $u) {
+                if (! in_array($u['tanggal'], $hariLomba, true)) {
+                    $tanda['butir-' . $u['id']][] = 'Di luar hari lomba.';
+                }
+            }
+        }
+
+        $berKomponen = array_flip(array_filter(array_column(array_filter($butir, static fn (array $u): bool => $u['jenis'] === 'komponen'), 'babak_id')));
+        $tanpaAcara  = array_values(array_filter($babak, static fn (array $b): bool => $b['tanggal'] !== null && $b['nomor_acara'] === null && ! isset($berKomponen[$b['id']])));
+
+        if ($tanpaAcara !== [] && count($tanpaAcara) < count(array_filter($babak, static fn (array $b): bool => $b['tanggal'] !== null))) {
+            $daftar[] = ['pesan' => count($tanpaAcara) . ' babak terjadwal belum punya nomor acara, misalnya ' . self::labelBaris(['jenis' => 'babak', 'nomor_acara' => null, 'babak' => $tanpaAcara[0], 'butir' => null]) . '. Isi nomornya di kolom Acara.', 'tautan' => '#jadwal-babak-' . $tanpaAcara[0]['id']];
+        }
+
+        $pemakai = [];
+
+        foreach (self::hariJadwal($babak, $butir) as $tanggal) {
+            if (! isset($sesi[$tanggal])) {
+                $daftar[] = ['pesan' => self::namaHari($tanggal) . ' belum punya sesi. Tambah sesinya (misalnya Pagi dan Sore) di bagian Sesi lomba.', 'tautan' => '#sesi-lomba'];
+            }
+
+            $baris = self::barisHari($tanggal, $babak, $butir, true);
+
+            foreach (self::jamTidakUrut($baris) as $t) {
+                $tanda[$t['kunci']][] = 'Jam tidak urut: lebih awal dari Acara ' . $t['nomor_sebelum'] . ' pukul ' . jam_id($t['jam_sebelum']) . '.';
+                $daftar[]             = ['pesan' => 'Jam tidak urut di ' . self::namaHari($tanggal) . ': Acara ' . $t['nomor'] . ' pukul ' . jam_id($t['jam']) . ', padahal Acara ' . $t['nomor_sebelum'] . ' sebelumnya pukul ' . jam_id($t['jam_sebelum']) . '. Periksa jamnya. Biarkan bila memang begitu.', 'tautan' => '#jadwal-' . $t['kunci']];
+            }
+
+            foreach (self::barisHari($tanggal, $babak, $butir, false) as $b) {
+                if ($b['nomor_acara'] !== null && in_array($b['jenis'], ['babak', 'komponen'], true)) {
+                    $pemakai[$b['nomor_acara']][] = $b;
+                }
+            }
+        }
+
+        foreach ($pemakai as $nomor => $anggota) {
+            if (count($anggota) < 2) {
+                continue;
+            }
+
+            $ringkas = array_map(static fn (array $b): array => $b['jenis'] === 'babak'
+                ? ['jenis' => 'babak', 'pemilik' => $b['babak']['id'], 'pasangan' => self::kunciPasangan($b['babak']), 'kategori' => $b['babak']['kategori'], 'waktu' => $b['babak']['tanggal'] . ' ' . $b['jam']]
+                : ['jenis' => 'komponen', 'pemilik' => $b['butir']['babak_id'], 'pasangan' => '', 'kategori' => '', 'waktu' => ''], $anggota);
+
+            if (! self::bolehBersama($ringkas)) {
+                foreach ($anggota as $b) {
+                    $tanda[$b['kunci']][] = 'Nomor acara ' . $nomor . ' kembar.';
+                }
+
+                $daftar[] = ['pesan' => 'Nomor acara ' . $nomor . ' dipakai ' . count($anggota) . ' baris: ' . implode('; ', array_map(self::labelBaris(...), $anggota)) . '. Beri nomor lain pada salah satunya.', 'tautan' => '#jadwal-' . $anggota[0]['kunci']];
+            }
+        }
+
+        foreach ($butir as $u) {
+            if ($u['jenis'] === 'upp' && $u['nomor'] === [] && trim($u['teks']) === '') {
+                $daftar[] = ['pesan' => 'UPP ' . self::namaHari($u['tanggal']) . ($u['jam'] === null ? '' : ' pukul ' . jam_id($u['jam'])) . ' belum berisi. Pilih nomor lomba yang menerima piala.', 'tautan' => site_url('admin/jadwal-pertandingan/butir/' . $u['id'])];
+            }
+        }
+
+        return ['daftar' => $daftar, 'baris' => $tanda];
     }
 
     /**

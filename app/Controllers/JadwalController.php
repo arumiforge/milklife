@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Hasil\ButirJadwal;
+use App\Libraries\Hasil\DenahVenue;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\SesiLomba;
@@ -20,8 +22,10 @@ use DateTimeImmutable;
  *   JavaScript. Tanpa `hari`, yang dibuka hari ini atau hari terdekat berikutnya.
  * - Selama sakelar `HalamanDepan.tampil_jadwal` mati (bawaan), keduanya 404.
  * - Unduhan PDF dibatasi per alamat IP seperti unduhan hasil.
- * - Babak sehari dikelompokkan per sesi dengan blok UPP di antaranya
- *   (F12-11, K209, `SesiLomba`), di halaman dan di PDF.
+ * - Baris sehari (babak, komponen Trilomba, UPP, ISHOMA) urut jam dan
+ *   dikelompokkan per sesi bernomor lintas hari (F13-04, K219–K221,
+ *   `JadwalPertandingan::barisHari()`, `SesiLomba::kelompokkan()`), di
+ *   halaman dan di PDF. Denah venue (K222, `DenahVenue`) di bawah jadwal.
  */
 class JadwalController extends BaseController
 {
@@ -42,24 +46,28 @@ class JadwalController extends BaseController
     {
         $this->pastikanTampil();
 
-        $perHari = (new JadwalPertandingan())->perHari();
+        $semua   = (new JadwalPertandingan())->semua();
+        $butir   = (new ButirJadwal())->semua();
+        $hariAda = JadwalPertandingan::hariJadwal($semua, $butir);
         $kini    = new DateTimeImmutable('now');
         $diminta = $this->request->getGet('hari');
-        $hari    = JadwalPertandingan::pilihHari(array_keys($perHari), is_string($diminta) ? $diminta : null, $kini);
-        $babak   = $hari === null ? [] : $perHari[$hari];
+        $hari    = JadwalPertandingan::pilihHari($hariAda, is_string($diminta) ? $diminta : null, $kini);
 
         // Tautan Daftar seri (F9-08): babak yang daftar serinya sudah dikunci,
         // selama sakelar `HalamanDepan.tampil_seri` menyala.
         if (SeriLintasan::tampil()) {
-            $babak = array_map(static fn (array $b): array => $b + ['alamat_seri' => $b['seri_dikunci'] ? site_url('jadwal/' . $b['id']) : null], $babak);
+            $semua = array_map(static fn (array $b): array => $b + ['alamat_seri' => $b['seri_dikunci'] ? site_url('jadwal/' . $b['id']) : null], $semua);
         }
+
+        $baris = $hari === null ? [] : JadwalPertandingan::barisHari($hari, $semua, $butir, true);
 
         return view('jadwal/index', [
             'namaAcara' => (new IsiHalamanDepan())->acara()['nama'],
-            'hari'      => array_keys($perHari),
+            'hari'      => $hariAda,
             'dipilih'   => $hari,
-            'babak'     => $babak,
-            'grup'      => SesiLomba::kelompokkan($babak, SesiLomba::pengaturan()),
+            'baris'     => $baris,
+            'grup'      => $hari === null ? [] : SesiLomba::kelompokkan($baris, (new SesiLomba())->perHari()[$hari] ?? []),
+            'denah'     => DenahVenue::gambar(),
             'kini'      => $kini,
         ]);
     }
@@ -68,9 +76,9 @@ class JadwalController extends BaseController
     {
         $this->pastikanTampil();
 
-        $perHari = (new JadwalPertandingan())->perHari();
+        $unduhan = UnduhanJadwal::untukHari($tanggal);
 
-        if (! isset($perHari[$tanggal])) {
+        if ($unduhan === null) {
             throw PageNotFoundException::forPageNotFound('Belum ada jadwal pertandingan di tanggal ini.');
         }
 
@@ -84,7 +92,7 @@ class JadwalController extends BaseController
         return $this->response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanJadwal::namaBerkas($tanggal) . '"')
-            ->setBody((new UnduhanJadwal($tanggal, $perHari[$tanggal]))->pdf());
+            ->setBody($unduhan->pdf());
     }
 
     private function pastikanTampil(): void

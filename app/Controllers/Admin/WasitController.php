@@ -41,7 +41,7 @@ class WasitController extends BaseController
             'semuaHari' => array_keys($daftar['hari']),
             'hariIni'   => $daftar['hari_ini'],
             'saringan'  => $saringan,
-            'sesi'      => SesiLomba::pengaturan(),
+            'sesi'      => (new SesiLomba())->semua(),
             'adaBabak'  => $daftar['hari'] !== [],
         ]);
     }

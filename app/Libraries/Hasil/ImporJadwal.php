@@ -262,6 +262,49 @@ final class ImporJadwal
     }
 
     /**
+     * Cocokkan satu nomor lomba dan babak dengan data web, seperti baris Excel
+     * (dipakai `jadwal:awal`, F13-04): KU, nama nomor (alias Lempar Turbo,
+     * Kanga Escape), kategori `putra`/`putri`/`mix`, dan jenis babak
+     * (`Penyisihan`, `Semi final`, `Final`). `babak` = `['id' => …]` (id null
+     * bila belum ada) atau `null` bila `$jenis` kosong.
+     *
+     * @return array{nomor: array{id: int, nama: string, kategori: string, kelompok_umur_id: int, tidak_dilombakan: bool}|null, babak: array{id: int|null, lama: array<string, mixed>|null}|null, galat: string|null}
+     */
+    public function cocokkan(string $ku, string $nomor, string $kategori, string $jenis = ''): array
+    {
+        $this->muat();
+        $kuId = $this->cariKu($ku);
+
+        if ($kuId === null) {
+            return ['nomor' => null, 'babak' => null, 'galat' => 'Kelompok umur "' . $ku . '" tidak ada.'];
+        }
+
+        $cari = $this->cariNomor($nomor, $kuId, $kategori);
+
+        if ($cari['nomor'] === null) {
+            return ['nomor' => null, 'babak' => null, 'galat' => $cari['galat']];
+        }
+
+        if ($jenis === '') {
+            return ['nomor' => $cari['nomor'], 'babak' => null, 'galat' => null];
+        }
+
+        $babak = $this->cariBabak($cari['nomor']['id'], $jenis);
+
+        return isset($babak['galat'])
+            ? ['nomor' => $cari['nomor'], 'babak' => null, 'galat' => $babak['galat']]
+            : ['nomor' => $cari['nomor'], 'babak' => $babak, 'galat' => null];
+    }
+
+    /**
+     * Lupakan data yang sudah dimuat (setelah babak baru dibuat).
+     */
+    public function segarkan(): void
+    {
+        $this->ku = $this->nomor = $this->babak = null;
+    }
+
+    /**
      * Bentuk rapat nama nomor lomba untuk dicocokkan (murni): huruf kecil dan
      * angka saja, tanpa awalan "Lari"/"Beregu", "×" = "x", "meter" = "m".
      */

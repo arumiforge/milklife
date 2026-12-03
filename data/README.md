@@ -52,13 +52,24 @@ Logo bank bawaan dari pemilik (K73), dipasang `php spark data:awal` sebagai logo
 
 ## `unduhan/`
 
-Contoh berkas unduhan (K73), **berkas kosong** yang dipasang `php spark data:awal` bila tabel unduhan masih kosong, bersama flyer dan banner asli dari `sumber/flyer/` dan petunjuk teknis resmi dari `sumber/juknis/` (K112). Admin mengganti isinya lewat Pengaturan > Unduhan sebelum produksi.
+Contoh berkas unduhan (K73), **berkas kosong** yang dipasang `php spark data:awal` bila tabel unduhan masih kosong, bersama flyer dan banner asli dari `sumber/flyer/`, petunjuk teknis resmi dari `sumber/juknis/` (K112), dan denah venue Seri 2 dari `public/aset/gambar/jadwal/` (K222). Admin mengganti isinya lewat Pengaturan > Unduhan sebelum produksi.
 
 | Berkas | Judul unduhan |
 |---|---|
 | `surat-keterangan-sekolah.docx` | Surat keterangan sekolah |
 | `daftar-atlet.xlsx` | Daftar atlet sekolah |
-| `denah-lokasi.png` | Denah lokasi |
+
+Contoh kosong "Denah lokasi" yang dulu ada di sini diganti denah venue Seri 2 oleh `php spark data:sesuaikan` (F13-04).
+
+## `jadwal/`
+
+Jadwal pertandingan bawaan, dipasang `php spark jadwal:awal` (F13-04). Aman diulang: babak yang sudah punya hasil atau daftar serinya dikunci tidak diubah. Admin mengubahnya di menu Jadwal pertandingan.
+
+| Berkas | Sumber | Isi |
+|---|---|---|
+| `jadwal-seri-2.json` | `sumber/jadwal-seri-2/` (gambar jadwal panitia, 9–12 Desember 2026) | 84 baris acara bernomor 101–184 (termasuk 6 komponen Trilomba), 8 UPP, 4 ISHOMA, Sesi 1–8 (Pagi dan Sore). Tafsiran gambar di kunci `tafsiran` (K218–K221). |
+
+Kunci tiap hari: `tanggal`, `gambar`, `sesi` (`keterangan`, `jam`), `baris`. Baris babak: `acara`, `jam`, `ku`, `nomor`, `kategori` (dua kategori = baris Pa/Pi), `babak`, dan bila perlu `komponen` (Trilomba) atau `seri` (jam seri berikutnya babak yang sama). Baris lain: `{"jenis": "upp", "jam", "nomor": [{ku, nomor, kategori}], "teks"}` dan `{"jenis": "ishoma", "jam": null}`.
 
 ## `tabel-skor/`
 
