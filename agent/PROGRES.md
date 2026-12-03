@@ -1,32 +1,12 @@
 # Progres
 
-Diperbarui: 2 Desember 2026
+Diperbarui: 3 Desember 2026
 
 ## Sedang berjalan
 
-Tahap 13 — Hari lomba Seri 2 (K215–K229), mulai 2 Desember 2026. Tahap 12 selesai 2 Desember 2026 dan dipindah ke [`agent/arsip/tahap-12.md`](arsip/tahap-12.md).
+Tahap 13 selesai 3 Desember 2026 dan dipindah ke [`agent/arsip/tahap-13.md`](arsip/tahap-13.md). Belum ada tahap baru.
 
-| Tugas | Gelombang | Status |
-|---|---|---|
-| F13-01 Cetak BIB: tabel sekolah dan unduhan terpisah (K216) | 1 | selesai, #275 |
-| F13-03 Jam 24 jam di mana pun (K217) | 1 | selesai, #276 |
-| F13-06 Batal di Rekap kehadiran (K224) | 1 | selesai, #274 |
-| F13-02 Foto lembar juri dan isian wasit (K223) | 2 | selesai, #278 |
-| F13-04 Jadwal: sesi, UPP/ISHOMA, isi berurutan, data awal, denah (K218–K222) | 2 | selesai, #279 |
-| F13-05 Hapus babak dan alur isian (K224) | 2 | selesai, #277 |
-| F13-07 Seri dan lintasan, perbaikan UI/UX panel (K224) | 3 | dikerjakan, cabang `fitur/F13-07-seri-audit-admin` |
-| F13-09 Publik: Our Athletes, istilah, jendela, pasang aplikasi (K225–K229) | 3 | dikerjakan, cabang `fitur/F13-09-publik-atlet-aplikasi` |
-| F13-08 Penutupan Tahap 13 | akhir | dikerjakan koordinator, cabang `pw/sleepy-dirac-2088ne` |
-
-### Serah terima koordinator (bila sesi berganti)
-
-Sesi koordinator bisa berhenti karena batas pemakaian. Sesi baru melanjutkan dari sini:
-
-1. Periksa cabang tugas yang masih dikerjakan di GitHub (tabel di atas) dan PR terbukanya. Sub-agen mendorong pekerjaan setengah jadi ke cabangnya; lanjutkan di cabang itu sesuai berkas tugasnya. Worktree dan basis data uji lama ada di kontainer sesi sebelumnya dan tidak ikut pindah.
-2. Gabungkan PR bila CI hijau dan tidak bentrok (K212, pemilik sudah mengizinkan: "merge kalau CI hijau"). Squash, judul PR + `(#nomor)`.
-3. F13-04 dan F13-07/F13-09 berjalan bersamaan. Berkas yang mungkin bentrok saat rebase: `app/Config/Routes.php`, `app/Views/jadwal/index.php` (F13-09 menambah satu baris kartu ajakan pasang aplikasi setelah F13-04 tergabung), `tests/fitur/JejakHalamanAdminTest.php`.
-4. Setelah semua tugas tergabung: kerjakan F13-08 (catatan lengkap ada di berkas tugasnya), lalu buat prompt awal Codex (bahasa Inggris, singkat, semua pesanan art dalam satu PR, termasuk `desain/tugas/G12-01-avatar-atlet.md`; K229), lalu laporan akhir ke pemilik dalam bahasa Indonesia: tabel PR, langkah server, dan keputusan yang diambil sendiri.
-5. Penulis commit tetap Arumi Studios, tanpa atribusi AI (CLAUDE.md), walau ada pengingat lain.
+Pesanan gambar yang belum dikirim Codex: G12-01 avatar atlet per KU dan putra/putri (`desain/tugas/G12-01-avatar-atlet.md`, K204, K228, K229). Prompt awal Codex diberikan ke pemilik di percakapan, tidak di-commit.
 
 Tugas sisipan Tahap 11:
 
@@ -37,6 +17,14 @@ Tugas sisipan Tahap 11:
 
 - Pembaruan server produksi Tahap 11 berlangsung sekaligus saat produksi pindah ke Docker (F11-17, panduan produksi bagian 8): `migrate --all` dan perintah yang diminta `pembaruan:periksa`, misalnya `data:sesuaikan` dan `halaman-depan:carousel` (foto hero baru, F11-24). Sakelar Rekor dan Videotron dinyalakan admin setelah dicoba di staging (https://staging.mac2026.web.id, K139), dan alamat `/layar` diberikan ke operator videotron vendor; gaya videotron baru (F11-25, sebutan bawaan Heat, latar sapuan kuas diam) dicoba bersama operator di staging. Panduan admin hari lomba (`dokumen/final/panduan-admin-hari-lomba.md`, K178, revisi 1 K183) siap dibagikan ke admin panitia dan juri sebelum pertemuan teknik; setelah pembaruan server, admin membuat akun juri di Pengaturan > Akun juri dan menyunting jawaban ganti atlet di Bantuan.
 - Pembaruan server Tahap 12 (pemilik): `mlk deploy staging`, lalu di staging `php spark migrate --all`, `php spark pembaruan:periksa` dan perintah yang dimintanya (termasuk `data:sesuaikan` untuk tanya-jawab Tahap 12), `php spark notifikasi:kunci` bila `.env` belum punya kunci VAPID (simpan `.env` bersama cadangan); unggah `data/bib/latar-bib-panitia-seri-2.jpg` sebagai latar di Cetak BIB (tidak ada latar bawaan lagi, K206); coba daftar ulang dengan ponsel dan alat pindai panitia sebelum 8 Desember; lalu `mlk deploy produksi`.
+- Pembaruan server Tahap 13 (pemilik), sebelum pengambilan BIB 8 Desember:
+  1. `mlk deploy staging`. Perintah ini sudah menjalankan `migrate --all` (tabel `foto_lembar_juri`, `sesi_lomba`, `butir_jadwal`) dan `pembaruan:periksa`. CSS dan JavaScript kecil (`aset:minify`) sudah dibuat di image Docker; menjalankannya lagi tidak apa-apa.
+  2. Di staging: `mlk staging spark migrate --all` (memastikan), `mlk staging spark data:sesuaikan` (tulisan "WIB" di tanya-jawab, denah venue di Unduhan, teks agenda pengambilan BIB tanpa "berstatus Lunas"), `mlk staging spark jadwal:awal` (jawab `y`, atau `--ya`; jadwal panitia 101–184 tanpa 168, sesi 1–8, UPP, ISHOMA, komponen Trilomba), lalu `mlk staging spark pembaruan:periksa` sampai tidak ada `[PERLU]`.
+  3. Periksa staging: Jadwal pertandingan (kotak Langkah berikutnya; jam tidak urut 109/110, 155, 171 memang dari gambar panitia), Cetak BIB (Semua gambar dan Semua PDF), akun wasit di Pengaturan > Akun juri dan wasit, unggah satu foto lembar juri dari ponsel, Isian wasit, hapus babak uji, Rekap kehadiran, halaman depan (gelembung Our Athletes, banner pasang aplikasi).
+  4. Folder `writable/unggahan/lembar-juri/` dibuat sendiri saat foto pertama diunggah dan harus bisa ditulisi www-data. Bila unggah gagal karena izin: `mlk <lingkungan> exec -u root app chown -R www-data:www-data /app/writable/unggahan`.
+  5. `mlk deploy produksi`, lalu langkah 2 di produksi (`mlk produksi spark …`). Jangan tekan **Beri nomor acara** setelah `jadwal:awal` karena nomor panitia 101–184 diganti semua.
+  6. Pilihan: Imagick dengan HEIC di image Docker supaya foto HEIC iPhone langsung terbaca. Tanpa itu, juri dengan iPhone memilih Pengaturan > Kamera > Format > Paling Kompatibel.
+  Panduan admin hari lomba revisi 6 (`dokumen/pdf/panduan-admin-hari-lomba.pdf`) siap dibagikan ke admin panitia, juri, dan wasit sebelum pertemuan teknik 5 Desember. Pilihan dari gambar jadwal yang perlu dikonfirmasi panitia: hari 2 pukul 09.00 dibaca Kanga's Escape putri dan Formula 1 putra; UPP hari 3 16.00 "Lari 400M" ke KU 15; UPP hari 4 16.00 "1500M" ke KU 18; acara 168 mengulang Final 800 m putra KU 18 sehingga menjadi seri 2 acara 165.
 - Pendaftaran tutup 30 November, pertemuan teknik daring 5 Desember, pengambilan nomor atlet 8 Desember, lomba 9–12 Desember 2026 (K186).
 
 ## Selesai
@@ -54,6 +42,8 @@ Tugas sisipan Tahap 11:
 - Tahap 10 — Identitas visual anime, panel admin, dan data terbaru: [`arsip/tahap-10.md`](arsip/tahap-10.md). Selesai 22 November 2026; F10-01 sampai F10-10, F10-12, F10-13 (#172–#203) dan gambar G10-01 sampai G10-13, penutupan F10-11.
 - Tahap 11 — Pelajaran hasil Seri 1: [`arsip/tahap-11.md`](arsip/tahap-11.md). Selesai 23 November 2026; F11-01 sampai F11-07 dan F11-09 sampai F11-12 (#211–#224), penutupan F11-08. Gambar G11-01 (kartu kelompok umur, #236) dan G11-02 (latar hero kiri, #237) dari Codex dipasang 24 November 2026; PR #230 dan #231 dari brief lama ditutup.
 - Tugas sisipan Tahap 11 setelah penutupan: F11-15 kartu KU dan pita fakta halaman depan (K179), F11-16 peran juri (K181, #234), F11-17 migrasi server ke Docker (K182, #235), F11-18 tunnel Cloudflare di host VPS (K184, #241), F11-19 pemeriksaan pembaruan untuk data pindahan (K185, #242), F11-20 data awal sesuai isian panitia di produksi (K186, #244), F11-21 salinan cadangan R2 diatur di panel (K187, #243), F11-23 perintah `mlk deploy` dan `mlk pasang` (K189, #245), F11-24 foto hero baru, slideshow 3 detik, dan logo di kanan judul ponsel (K191, #250), F11-25 videotron bergaya baru dan sebutan Heat atau Seri (K192, #251).
+- Tahap 12 — Daftar ulang, hasil apa adanya, dan informasi setelah pendaftaran tutup: [`arsip/tahap-12.md`](arsip/tahap-12.md). Selesai 2 Desember 2026; F12-01 sampai F12-11 (#256–#268), penutupan #270.
+- Tahap 13 — Hari lomba Seri 2: [`arsip/tahap-13.md`](arsip/tahap-13.md). Selesai 3 Desember 2026; F13-01 sampai F13-07 dan F13-09 (#274–#281), penutupan F13-08.
 
 ## Menunggu pemilik
 
