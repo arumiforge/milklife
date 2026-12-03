@@ -585,7 +585,7 @@ final class AnalitikPendaftaran extends AnalitikBagian
 
         $label = array_map(static fn (int $j): string => sprintf('%02d.00', $j), range(0, 23));
 
-        $hasil['grafik']['jam'] = self::grafik('kolom', 'Jam mendaftar', 'Jam berapa sekolah mengirim pendaftaran (WIB, semua hari)', $label, [
+        $hasil['grafik']['jam'] = self::grafik('kolom', 'Jam mendaftar', 'Jam berapa sekolah mengirim pendaftaran, semua hari', $label, [
             ['nama' => 'Pendaftaran', 'data' => $jam, 'warna' => 'oranye'],
         ], ['satuan' => 'pendaftaran', 'lebar' => 'separuh', 'tabel' => 'jam']);
         $hasil['tabel']['jam'] = self::tabel('Pendaftaran per jam', [

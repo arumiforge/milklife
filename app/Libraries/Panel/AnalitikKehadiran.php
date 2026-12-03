@@ -301,7 +301,7 @@ final class AnalitikKehadiran extends AnalitikBagian
             }
         }
 
-        $hasil['grafik']['per_jam'] = self::grafik('kolom', 'Daftar ulang per jam', 'Pendaftaran yang mengambil BIB dan atlet yang diverifikasi, per jam (WIB)', array_column($baris, 'label'), [
+        $hasil['grafik']['per_jam'] = self::grafik('kolom', 'Daftar ulang per jam', 'Pendaftaran yang mengambil BIB dan atlet yang diverifikasi, per jam', array_column($baris, 'label'), [
             ['nama' => 'BIB diambil (pendaftaran)', 'data' => array_column($baris, 'bib'), 'warna' => 'biru'],
             ['nama' => 'Atlet Ikut', 'data' => array_column($baris, 'ikut'), 'warna' => 'hijau'],
             ['nama' => 'Atlet Tidak ikut', 'data' => array_column($baris, 'tidak_ikut'), 'warna' => 'merah'],

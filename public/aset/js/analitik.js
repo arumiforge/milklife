@@ -540,7 +540,7 @@
         buang('grafik-' + bagian + '-');
 
         var keterangan = p.querySelector('[data-keterangan-bagian]');
-        var teks = 'Data pukul ' + data.diperbarui + ' WIB.';
+        var teks = 'Data pukul ' + data.diperbarui + '.';
         if (data.saringan && data.saringan.length) {
             teks += ' Saringan: ' + data.saringan.join(', ') + '.';
         }
