@@ -57,6 +57,9 @@ final class RiwayatAdmin
     public const UNGGAH_FOTO_JURI = 'unggah_foto_juri';
     public const HAPUS_FOTO_JURI  = 'hapus_foto_juri';
     public const ISIAN_WASIT      = 'isian_wasit';
+    // Jendela pengunjung (F13-14, K235): keputusan panitia dan pengumuman; tanpa pendaftaran.
+    public const JENDELA_TAMPIL = 'jendela_tampil';
+    public const JENDELA_UBAH   = 'jendela_ubah';
     public const TANPA_ID       = '-';
 
     /**
@@ -86,6 +89,8 @@ final class RiwayatAdmin
         self::UNGGAH_FOTO_JURI   => 'Unggah foto lembar juri',
         self::HAPUS_FOTO_JURI    => 'Hapus foto lembar juri',
         self::ISIAN_WASIT        => 'Isian wasit',
+        self::JENDELA_TAMPIL     => 'Jendela pengunjung aktif/nonaktif',
+        self::JENDELA_UBAH       => 'Ubah jendela pengunjung',
     ];
 
     /**
@@ -94,7 +99,7 @@ final class RiwayatAdmin
      *
      * ikon-sprite: circle-check hourglass pencil user-x trash-2 upload file-x list-ordered
      * ikon-sprite: merge file-check arrow-left-right download database cloud history
-     * ikon-sprite: image-plus image-minus notebook-pen
+     * ikon-sprite: image-plus image-minus notebook-pen toggle-right app-window
      *
      * @var array<string, array{0: string, 1: string}> tindakan => [ikon, warna: hijau|kuning|biru|merah|ungu|abu]
      */
@@ -102,6 +107,8 @@ final class RiwayatAdmin
         self::UNGGAH_FOTO_JURI => ['image-plus', 'biru'],
         self::HAPUS_FOTO_JURI  => ['image-minus', 'merah'],
         self::ISIAN_WASIT      => ['notebook-pen', 'hijau'],
+        self::JENDELA_TAMPIL   => ['toggle-right', 'ungu'],
+        self::JENDELA_UBAH     => ['app-window', 'biru'],
         self::LUNAS          => ['circle-check', 'hijau'],
         self::MENUNGGU       => ['hourglass', 'kuning'],
         self::UBAH           => ['pencil', 'biru'],
@@ -239,8 +246,28 @@ final class RiwayatAdmin
      */
     public function untukCadangan(int $batas = 10): array
     {
+        return $this->untukTindakan([self::UNDUH_CADANGAN, self::IMPOR_CADANGAN, self::ATUR_R2], $batas);
+    }
+
+    /**
+     * Riwayat jendela pengunjung (F13-14), terbaru di atas.
+     *
+     * @return list<array{id: int, pendaftaran_id: int|null, id_pendaftaran: string, nama_admin: string, tindakan: string, label: string, ringkasan: string, dibuat_pada: string|null}>
+     */
+    public function untukJendela(int $batas = 5): array
+    {
+        return $this->untukTindakan([self::JENDELA_TAMPIL, self::JENDELA_UBAH], $batas);
+    }
+
+    /**
+     * @param list<string> $tindakan
+     *
+     * @return list<array{id: int, pendaftaran_id: int|null, id_pendaftaran: string, nama_admin: string, tindakan: string, label: string, ringkasan: string, dibuat_pada: string|null}>
+     */
+    private function untukTindakan(array $tindakan, int $batas): array
+    {
         return array_map(self::bentuk(...), $this->db->table('riwayat_admin')
-            ->whereIn('tindakan', [self::UNDUH_CADANGAN, self::IMPOR_CADANGAN, self::ATUR_R2])
+            ->whereIn('tindakan', $tindakan)
             ->orderBy('dibuat_pada', 'DESC')->orderBy('id', 'DESC')
             ->limit($batas)
             ->get()->getResultArray());

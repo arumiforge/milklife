@@ -4,10 +4,13 @@
  *
  * - `data-jendela-keputusan="jam"` (halaman depan): tampil sekali per jam per
  *   pengunjung (K226, dulu sekali per hari). Waktu terakhir tampil (milidetik)
- *   disimpan di `localStorage` (`milklife-keputusan-panitia`); jendela tampil
- *   lagi bila sudah lewat satu jam, bila isinya bukan waktu (misalnya tanggal
- *   dari versi lama), atau bila jam perangkat mundur. Bila penyimpanan tidak
- *   bisa dipakai (mode privat, diblokir), jendela tetap boleh tampil.
+ *   dan versi isinya disimpan di `localStorage` (`milklife-keputusan-panitia`,
+ *   isi `<waktu>|<versi>`); jendela tampil lagi bila sudah lewat satu jam, bila
+ *   versinya beda dengan `data-jendela-keputusan-versi` (admin mengubah judul
+ *   atau isi, K235), bila isinya bukan waktu (misalnya tanggal dari versi
+ *   lama), atau bila jam perangkat mundur. Simpanan lama tanpa versi dianggap
+ *   versi yang sama. Bila penyimpanan tidak bisa dipakai (mode privat,
+ *   diblokir), jendela tetap boleh tampil.
  * - `data-jendela-keputusan="selalu"` (Cek Pendaftaran): tampil setiap kali
  *   halaman memuatnya, yaitu setiap hasil cek tampil.
  *
@@ -32,6 +35,7 @@
 
     var SATU_JAM = 60 * 60 * 1000;
     var berkala = elemen.getAttribute('data-jendela-keputusan') !== 'selalu';
+    var versi = elemen.getAttribute('data-jendela-keputusan-versi') || '';
     var tombolUtama = elemen.querySelector('[data-jendela-keputusan-utama]');
     var sebelumnya = null;
     var terbuka = false;
@@ -39,8 +43,13 @@
     function baruSaja() {
         try {
             var simpanan = window.localStorage.getItem(KUNCI) || '';
-            var waktu = /^\d+$/.test(simpanan) ? parseInt(simpanan, 10) : NaN;
-            var selisih = Date.now() - waktu;
+            var cocok = /^(\d+)(?:\|([0-9a-f]*))?$/.exec(simpanan);
+
+            if (!cocok || (cocok[2] !== undefined && cocok[2] !== versi)) {
+                return false;
+            }
+
+            var selisih = Date.now() - parseInt(cocok[1], 10);
 
             return selisih >= 0 && selisih < SATU_JAM;
         } catch (e) {
@@ -50,7 +59,7 @@
 
     function catatTampil() {
         try {
-            window.localStorage.setItem(KUNCI, String(Date.now()));
+            window.localStorage.setItem(KUNCI, String(Date.now()) + (versi === '' ? '' : '|' + versi));
         } catch (e) {
             // Penyimpanan tidak bisa dipakai: jendela mungkin tampil lagi, tidak apa-apa.
         }

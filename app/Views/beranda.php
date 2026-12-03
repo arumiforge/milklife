@@ -49,7 +49,8 @@
  * @var string|null                                 $waPanitia    alamat WA panitia untuk jendela keputusan K200
  *
  * Jendela "Keputusan resmi panitia" (K200, `tata_letak/_jendela_keputusan`)
- * tampil sekali per jam per pengunjung (K226) selama pendaftaran tidak sedang disiapkan.
+ * tampil sekali per jam per pengunjung (K226) selama pendaftaran tidak sedang
+ * disiapkan dan jendelanya aktif di Pengaturan > Pengumuman (K235).
  */
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
@@ -82,7 +83,7 @@
 <?= view('beranda/_unduhan', ['unduhan' => $unduhan], ['saveData' => false]) ?>
 <?= view('beranda/_lokasi', ['tempat' => $acara['tempat']], ['saveData' => false]) ?>
 <?= view('beranda/_kontak', ['narahubung' => $narahubung, 'mediaSosial' => $mediaSosial, 'waTanya' => $waTanya, 'waBagikan' => $waBagikan], ['saveData' => false]) ?>
-<?php if ($bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN) : ?>
+<?php if ($bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN && App\Libraries\Pengumuman\JendelaKeputusan::aktif()) : ?>
     <?= view('tata_letak/_jendela_keputusan', ['mode' => 'jam', 'wa' => $waPanitia], ['saveData' => false]) ?>
 <?php endif ?>
 <?= $this->endSection() ?>
@@ -98,7 +99,7 @@
 <?php if (($atlet['atlet'] ?? []) !== []) : ?>
     <script src="<?= aset('js/gelembung-atlet.js') ?>" defer></script>
 <?php endif ?>
-<?php if ($bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN) : ?>
+<?php if ($bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN && App\Libraries\Pengumuman\JendelaKeputusan::aktif()) : ?>
     <script src="<?= aset('js/jendela-keputusan.js') ?>" defer></script>
 <?php endif ?>
 <?php if (App\Libraries\PetaLokasi::embed() !== '') : ?>

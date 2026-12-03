@@ -4,6 +4,8 @@ namespace App\Controllers\Admin\Pengaturan;
 
 use App\Controllers\BaseController;
 use App\Filters\BatasUnggahFilter;
+use App\Libraries\Panel\RiwayatAdmin;
+use App\Libraries\Pengumuman\JendelaKeputusan;
 use App\Libraries\Pengumuman\JendelaPengumuman;
 use App\Libraries\Pengumuman\TautanPengumuman;
 use App\Libraries\Unggahan;
@@ -24,6 +26,12 @@ use RuntimeException;
  * 10 MB, dan video MP4 atau WEBM sampai 50 MB (dibatasi juga batas unggah
  * server). Berkas lama dihapus setelah penggantinya tersimpan, atau bila
  * jenis media diganti ke yang tanpa berkas.
+ *
+ * Di atas formulir ada daftar jendela pengunjung (F13-14, K235,
+ * `daftarJendela()`): jendela keputusan panitia (`KeputusanPanitiaController`)
+ * dan jendela pengumuman, masing-masing dengan sakelar Aktif/Nonaktif dan
+ * tombol Ubah. `tampil` menyalakan atau mematikan jendela pengumuman. Simpan
+ * dan sakelar dicatat di Riwayat (`RiwayatAdmin::JENDELA_*`).
  */
 class PengumumanController extends BaseController
 {
@@ -122,12 +130,78 @@ class PengumumanController extends BaseController
             setting('Pengumuman.putaran', max(time(), $lama['putaran'] + 1));
         }
 
+        $catatan = 'Jendela pengumuman "' . $isian['judul'] . '" disimpan' . ($isian['tampil'] ? ', aktif' : ', nonaktif')
+            . ($lama['tampil'] !== $isian['tampil'] ? ($isian['tampil'] ? ' (diaktifkan)' : ' (dinonaktifkan)') : '')
+            . ($this->request->getPost('tampilkan_lagi') === '1' ? ', ditampilkan lagi untuk semua pengunjung' : '') . '.';
+        (new RiwayatAdmin())->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::JENDELA_UBAH, $catatan);
+
         return redirect()->to(self::ALAMAT)->with(
             'pesan_sukses',
             $isian['tampil']
                 ? 'Pengumuman tersimpan dan tampil di ' . ($isian['halaman'] === 'depan' ? 'halaman depan' : 'semua halaman publik') . '. Setiap pengunjung melihatnya sekali.'
                 : 'Pengumuman tersimpan. Jendela belum tampil untuk umum sampai sakelarnya dinyalakan.',
         );
+    }
+
+    /**
+     * Sakelar jendela pengumuman dari daftar jendela pengunjung.
+     */
+    public function tampil(): RedirectResponse
+    {
+        $tampil = $this->request->getPost('tampil') === '1';
+        $p      = JendelaPengumuman::pengaturan();
+        $daftar = self::ALAMAT . '#jendela-pengunjung';
+
+        if ($tampil && trim($p['judul']) === '') {
+            return redirect()->to(self::ALAMAT . '#judul')->with('pesan_galat', 'Pengumuman belum punya judul. Isi judul di formulir di bawah, lalu aktifkan.');
+        }
+
+        if ($tampil === $p['tampil']) {
+            return redirect()->to($daftar)->with('pesan_sukses', $tampil ? 'Jendela pengumuman sudah aktif.' : 'Jendela pengumuman sudah nonaktif.');
+        }
+
+        setting('Pengumuman.tampil', $tampil);
+        (new RiwayatAdmin())->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::JENDELA_TAMPIL, 'Jendela pengumuman "' . $p['judul'] . '" ' . ($tampil ? 'diaktifkan.' : 'dinonaktifkan.'));
+
+        return redirect()->to($daftar)->with('pesan_sukses', $tampil
+            ? 'Jendela pengumuman aktif di ' . ($p['halaman'] === 'depan' ? 'halaman depan' : 'semua halaman publik') . '. Setiap pengunjung melihatnya sekali.'
+            : 'Jendela pengumuman dinonaktifkan. Isinya tetap tersimpan.');
+    }
+
+    /**
+     * Daftar jendela untuk pengunjung (F13-14, K235), urut seperti di panel.
+     *
+     * @return list<array{kunci: string, nama: string, judul: string, aktif: bool, bisa_aktif: bool, aturan: string, catatan: string, ubah: string, sakelar: string}>
+     */
+    public static function daftarJendela(): array
+    {
+        $k = JendelaKeputusan::pengaturan();
+        $p = JendelaPengumuman::pengaturan();
+
+        return [
+            [
+                'kunci'      => 'keputusan',
+                'nama'       => 'Keputusan resmi panitia',
+                'judul'      => $k['judul'],
+                'aktif'      => $k['tampil'],
+                'bisa_aktif' => true,
+                'aturan'     => 'Halaman depan: sekali per jam per pengunjung. Cek Pendaftaran: setiap hasil cek.',
+                'catatan'    => ($k['disunting'] ? 'Teks sudah diubah admin.' : 'Teks bawaan.') . ' Teks tetapnya selalu tampil di Cek Pendaftaran dan Bantuan.',
+                'ubah'       => site_url(KeputusanPanitiaController::ALAMAT),
+                'sakelar'    => site_url(KeputusanPanitiaController::ALAMAT . '/tampil'),
+            ],
+            [
+                'kunci'      => 'pengumuman',
+                'nama'       => 'Pengumuman',
+                'judul'      => trim($p['judul']),
+                'aktif'      => $p['tampil'] && trim($p['judul']) !== '',
+                'bisa_aktif' => trim($p['judul']) !== '',
+                'aturan'     => ($p['halaman'] === 'depan' ? 'Hanya halaman depan' : 'Semua halaman publik') . ': sekali per versi per pengunjung, tidak bersamaan dengan jendela keputusan.',
+                'catatan'    => trim($p['judul']) === '' ? 'Belum ada judul. Isi formulir di bawah dulu.' : '',
+                'ubah'       => '#formulir-pengumuman',
+                'sakelar'    => site_url(self::ALAMAT . '/tampil'),
+            ],
+        ];
     }
 
     /**
@@ -275,6 +349,8 @@ class PengumumanController extends BaseController
             ],
             'batas'      => self::batasUnggah(),
             'pratinjau'  => JendelaPengumuman::data(true, $unggahan),
+            'jendela'    => self::daftarJendela(),
+            'riwayat'    => (new RiwayatAdmin())->untukJendela(),
         ]);
     }
 }

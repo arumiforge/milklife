@@ -16,6 +16,15 @@
  * @var array{media: string, jalur: string, jenis: string} $tersimpan media yang sudah tersimpan
  * @var array<string, int>        $batas      batas unggah per jenis media (bita)
  * @var array<string, mixed>|null $pratinjau  `JendelaPengumuman::data(true)`
+ * @var list<array<string, mixed>> $jendela   daftar jendela pengunjung (`PengumumanController::daftarJendela()`, F13-14, K235)
+ * @var list<array<string, mixed>> $riwayat   riwayat jendela terbaru (`RiwayatAdmin::untukJendela()`)
+ *
+ * Daftar jendela pengunjung (`#jendela-pengunjung`) di atas formulir: tiap
+ * jendela dengan lencana Aktif/Nonaktif, tombol Ubah, dan tombol Aktifkan
+ * atau Nonaktifkan (formulir POST; menonaktifkan memakai `konfirmasi.js`).
+ * Teksnya pendek, jadi tidak dipotong `panel-ringkas.js` (`data-tanpa-ringkas`).
+ *
+ * ikon-sprite: megaphone message-square-text pencil eye-off eye history
  */
 
 use App\Libraries\Pengumuman\JendelaPengumuman;
@@ -53,6 +62,69 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <?= $this->include('admin/pengaturan/_navigasi') ?>
 
+    <section id="jendela-pengunjung" class="<?= $kartu ?>" aria-labelledby="judul-jendela-pengunjung" data-tanpa-ringkas>
+        <h2 id="judul-jendela-pengunjung" class="text-lg font-bold text-gray-900">Jendela untuk pengunjung</h2>
+        <p class="mt-1 text-sm text-gray-600">Jendela yang aktif muncul di tengah halaman publik. Dua jendela tidak pernah muncul bersamaan.</p>
+        <ul class="mt-3 divide-y divide-gray-200 border-y border-gray-200">
+            <?php foreach ($jendela as $j) : ?>
+                <li class="flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between" data-jendela-pengunjung="<?= esc($j['kunci'], 'attr') ?>">
+                    <div class="flex min-w-0 items-start gap-3">
+                        <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full <?= $j['kunci'] === 'keputusan' ? 'bg-primary-900 text-white' : 'bg-oranye-100 text-oranye-700' ?>" aria-hidden="true"><?= ikon($j['kunci'] === 'keputusan' ? 'megaphone' : 'message-square-text', 'size-5') ?></span>
+                        <div class="min-w-0">
+                            <p class="flex flex-wrap items-center gap-2">
+                                <span class="font-bold text-gray-900"><?= esc($j['nama']) ?></span>
+                                <?php if ($j['aktif']) : ?>
+                                    <span class="rounded-md bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800" data-status-jendela="aktif">Aktif</span>
+                                <?php else : ?>
+                                    <span class="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700" data-status-jendela="nonaktif">Nonaktif</span>
+                                <?php endif ?>
+                            </p>
+                            <?php if ($j['judul'] !== '') : ?>
+                                <p class="mt-0.5 break-words text-sm text-gray-900">Judul: "<?= esc($j['judul']) ?>"</p>
+                            <?php endif ?>
+                            <p class="mt-0.5 text-sm text-gray-600"><?= esc($j['aturan']) ?></p>
+                            <?php if ($j['catatan'] !== '') : ?>
+                                <p class="mt-0.5 text-sm text-gray-600"><?= esc($j['catatan']) ?></p>
+                            <?php endif ?>
+                        </div>
+                    </div>
+                    <div class="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">
+                        <?= komponen('tombol', ['label' => 'Ubah', 'href' => $j['ubah'], 'varian' => 'kedua', 'ikon' => 'pencil', 'atribut' => ['aria-label' => 'Ubah jendela ' . $j['nama'], 'data-ubah-jendela' => $j['kunci']]]) ?>
+                        <?php if ($j['aktif']) : ?>
+                            <form action="<?= esc($j['sakelar'], 'attr') ?>" method="post"
+                                data-konfirmasi="<?= esc('Jendela "' . $j['nama'] . '" tidak akan muncul lagi untuk pengunjung sampai Anda mengaktifkannya lagi.' . ($j['kunci'] === 'keputusan' ? ' Teks tetapnya masih tampil di Cek Pendaftaran dan Bantuan.' : ' Isinya tetap tersimpan.'), 'attr') ?>"
+                                data-konfirmasi-judul="Nonaktifkan jendela?"
+                                data-konfirmasi-tombol="Nonaktifkan">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="tampil" value="0">
+                                <?= komponen('tombol', ['label' => 'Nonaktifkan', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'eye-off', 'atribut' => ['aria-label' => 'Nonaktifkan jendela ' . $j['nama'], 'data-sakelar-jendela' => $j['kunci']]]) ?>
+                            </form>
+                        <?php elseif ($j['bisa_aktif']) : ?>
+                            <form action="<?= esc($j['sakelar'], 'attr') ?>" method="post">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="tampil" value="1">
+                                <?= komponen('tombol', ['label' => 'Aktifkan', 'tipe' => 'submit', 'ikon' => 'eye', 'atribut' => ['aria-label' => 'Aktifkan jendela ' . $j['nama'], 'data-sakelar-jendela' => $j['kunci']]]) ?>
+                            </form>
+                        <?php endif ?>
+                    </div>
+                </li>
+            <?php endforeach ?>
+        </ul>
+
+        <?php if ($riwayat !== []) : ?>
+            <div class="mt-4" data-riwayat-jendela>
+                <h3 class="flex items-center gap-2 text-sm font-bold text-gray-900"><?= ikon('history', 'size-4') ?>Perubahan terakhir</h3>
+                <ul class="mt-2 space-y-1 text-sm text-gray-700">
+                    <?php foreach ($riwayat as $r) : ?>
+                        <li class="break-words"><span class="text-gray-500"><?= esc(tanggal_id((string) $r['dibuat_pada'], true)) ?></span> · <?= esc($r['nama_admin']) ?>: <?= esc($r['ringkasan']) ?></li>
+                    <?php endforeach ?>
+                </ul>
+                <a class="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-700 hover:underline" href="<?= site_url('admin/riwayat') ?>">Lihat semua di Riwayat</a>
+            </div>
+        <?php endif ?>
+    </section>
+
+    <h2 id="formulir-pengumuman" class="scroll-mt-20 pt-2 text-xl font-bold text-gray-900">Jendela pengumuman</h2>
     <p class="text-gray-700">
         Jendela di tengah halaman publik untuk kabar penting. Setiap pengunjung melihatnya sekali.
         Setelah isinya diubah, pengunjung melihatnya sekali lagi.

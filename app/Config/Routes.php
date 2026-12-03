@@ -474,6 +474,12 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         $routes->post('teks-berjalan/(:num)/(naik|turun)', 'TeksBerjalanController::pindah/$1/$2');
         $routes->get('pengumuman', 'PengumumanController::index');
         $routes->post('pengumuman', 'PengumumanController::simpan');
+        // Daftar jendela pengunjung (F13-14, K235): sakelar pengumuman dan jendela keputusan panitia.
+        $routes->post('pengumuman/tampil', 'PengumumanController::tampil');
+        $routes->get('pengumuman/keputusan', 'KeputusanPanitiaController::index');
+        $routes->post('pengumuman/keputusan', 'KeputusanPanitiaController::simpan');
+        $routes->post('pengumuman/keputusan/tampil', 'KeputusanPanitiaController::tampil');
+        $routes->post('pengumuman/keputusan/bawaan', 'KeputusanPanitiaController::bawaan');
         // ---------- Akhir teks berjalan dan jendela pengumuman ----------
     });
 });
