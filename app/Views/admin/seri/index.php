@@ -164,7 +164,7 @@ $kelasTd = 'px-3 py-2 align-top';
                                 $b['jumlah_seri'] === null ? '' : $b['jumlah_seri'] . ' heat',
                             ]);
                             ?>
-                            <tr class="border-b border-gray-100 last:border-b-0 hover:bg-gray-50 max-sm:grid max-sm:grid-cols-[auto_auto_1fr_auto] max-sm:items-start max-sm:gap-x-2 max-sm:px-1 max-sm:py-2 max-sm:[grid-template-areas:'no_ku_nomor_nomor'_'no_ku_status_langkah'_'no_ku_babak_langkah'_'no_ku_jadwal_langkah']" data-nomor-seri="<?= $n['id'] ?>" data-babak-seri="<?= $b['id'] ?>">
+                            <tr class="border-b border-gray-100 last:border-b-0 hover:bg-gray-50 max-sm:grid max-sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-2 max-sm:px-1 max-sm:py-2 max-sm:[grid-template-areas:'no_ku_nomor_nomor'_'no_ku_status_langkah'_'no_ku_babak_langkah'_'no_ku_jadwal_langkah']" data-nomor-seri="<?= $n['id'] ?>" data-babak-seri="<?= $b['id'] ?>">
                                 <td class="<?= $kelasTd ?> text-end text-gray-500 tabular-nums max-sm:min-w-6 max-sm:px-0 max-sm:[grid-area:no]" data-nomor-urut><?= $urut + 1 ?></td>
                                 <td class="<?= $kelasTd ?> font-semibold whitespace-nowrap text-gray-900 max-sm:[grid-area:ku]"><?= esc($r['ku']) ?></td>
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:nomor]" data-tanpa-ringkas>
@@ -186,7 +186,7 @@ $kelasTd = 'px-3 py-2 align-top';
                                         <span class="mt-0.5 block text-xs text-gray-600">dari <?= esc($r['sebelum']['nama']) ?></span>
                                     <?php endif ?>
                                 </td>
-                                <td class="<?= $kelasTd ?> max-sm:self-center max-sm:[grid-area:langkah]">
+                                <td class="<?= $kelasTd ?> max-sm:self-center max-sm:px-1 max-sm:[grid-area:langkah]">
                                     <?= komponen('tombol', [
                                         'label'   => $k['langkah'],
                                         'href'    => site_url('admin/seri/babak/' . $b['id']),
