@@ -231,6 +231,26 @@ final class SesiLomba
     }
 
     /**
+     * Kunci sesi satu baris jadwal (murni) untuk saringan Lembar juri dan
+     * Isian wasit: `sesi-<nomor>` (nomor lintas hari, `indeks()`),
+     * `tanpa-jam` bila hari atau jam kosong, atau `tanpa-sesi` bila harinya
+     * belum punya sesi.
+     *
+     * @param array<string, list<array{jam: string, nomor: int}>> $perHari `perHari()`
+     */
+    public static function kunciBaris(?string $tanggal, ?string $jam, array $perHari): string
+    {
+        if ($tanggal === null || $tanggal === '' || $jam === null || $jam === '') {
+            return 'tanpa-jam';
+        }
+
+        $sesiHari = array_values($perHari[$tanggal] ?? []);
+        $indeks   = self::indeks($jam, $sesiHari);
+
+        return $indeks === null ? 'tanpa-sesi' : 'sesi-' . $sesiHari[$indeks]['nomor'];
+    }
+
+    /**
      * Kelompokkan baris jadwal satu hari (`JadwalPertandingan::barisHari()`,
      * sudah urut) per sesi (murni). Kelompok kosong dilewati; urutan baris di
      * dalam kelompok tetap. Hari tanpa sesi menjadi satu kelompok `semua`

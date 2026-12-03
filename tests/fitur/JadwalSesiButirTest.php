@@ -3,6 +3,7 @@
 use App\Libraries\Hasil\ButirJadwal;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
+use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\Hasil\UnduhanJadwal;
 use CodeIgniter\Config\Services;
@@ -294,6 +295,39 @@ final class JadwalSesiButirTest extends UjiBasisData
         // Hari lama yang tidak diubah tidak menghalangi perubahan jam.
         $jam = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [$babak['frog'] => ['tanggal' => '2026-11-30', 'jam_mulai' => '09.00', 'lokasi' => '']]]);
         $this->assertBerhasilDialihkan($jam, 'admin/jadwal-pertandingan', 'Jadwal pertandingan tersimpan.');
+    }
+
+    // ---------- Lembar juri dan Isian wasit ----------
+
+    public function testSaringanSesiLembarJuriDanIsianWasitMemakaiSesiLintasHari(): void
+    {
+        $babak  = $this->babakContoh();
+        $jadwal = new JadwalPertandingan();
+        $jadwal->simpan($babak['putra'], ['tanggal' => self::HARI1, 'jam_mulai' => '08:00']);
+        $jadwal->simpan($babak['putri'], ['tanggal' => self::HARI2, 'jam_mulai' => '14:30']);
+        $jadwal->simpan($babak['frog'], ['tanggal' => self::HARI2, 'jam_mulai' => '']);
+        (new SesiLomba())->simpan(null, ['tanggal' => self::HARI1, 'keterangan' => 'Pagi', 'jam_mulai' => '07.00']);
+        (new SesiLomba())->simpan(null, ['tanggal' => self::HARI2, 'keterangan' => 'Pagi', 'jam_mulai' => '07.00']);
+        (new SesiLomba())->simpan(null, ['tanggal' => self::HARI2, 'keterangan' => 'Sore', 'jam_mulai' => '14.00']);
+
+        $daftar = (new LembarJuri())->daftar(new DateTimeImmutable('2026-12-01'));
+        $kunci  = [];
+
+        foreach ($daftar['hari'] as $baris) {
+            foreach ($baris as $b) {
+                $kunci[$b['id']] = $b['sesi'];
+            }
+        }
+
+        $this->assertSame(['sesi-1', 'sesi-3', 'tanpa-jam'], [$kunci[$babak['putra']], $kunci[$babak['putri']], $kunci[$babak['frog']]]);
+        $this->assertSame('tanpa-sesi', SesiLomba::kunciBaris('2026-12-11', '08:00', (new SesiLomba())->perHari()), 'Hari tanpa sesi.');
+
+        foreach (['admin/juri', 'admin/wasit'] as $alamat) {
+            $xpath = $this->xpathDari($this->bukaSebagaiAdmin($alamat . '?sesi=sesi-3'));
+            $this->assertSame(['', 'sesi-1', 'sesi-2', 'sesi-3', 'tanpa-jam'], array_map(static fn (DOMNode $n): string => $n->nodeValue, iterator_to_array($xpath->query('//select[@name="sesi"]/option/@value'))), $alamat);
+            $this->assertStringContainsString('Sesi 3 Sore · Kamis, 10 Desember 2026, mulai 14.00', $xpath->query('//select[@name="sesi"]/option[@selected]')->item(0)->textContent);
+            $this->assertSame([(string) $babak['putri']], array_map(static fn (DOMNode $n): string => $n->nodeValue, iterator_to_array($xpath->query('//a/@data-babak-juri'))), $alamat . ': hanya babak Sesi 3.');
+        }
     }
 
     // ---------- Denah ----------

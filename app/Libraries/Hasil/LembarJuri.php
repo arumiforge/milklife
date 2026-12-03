@@ -49,12 +49,12 @@ final class LembarJuri
 
         $hari = [];
         $foto = (new FotoLembarJuri($this->db))->jumlahPerBabak();
-        $sesi = SesiLomba::pengaturan();
+        $sesi = (new SesiLomba($this->db))->perHari();
 
         foreach ((new JadwalPertandingan($this->db))->semua() as $b) {
             $hari[$b['tanggal'] ?? ''][] = $b + ($hitung[$b['id']] ?? ['peserta' => 0, 'terisi' => 0]) + [
                 'foto' => $foto[$b['id']] ?? 0,
-                'sesi' => $b['tanggal'] === null ? 'tanpa-jam' : SesiLomba::kunci($b['jam'], $sesi),
+                'sesi' => SesiLomba::kunciBaris($b['tanggal'], $b['jam'], $sesi),
             ];
         }
 
@@ -131,7 +131,7 @@ final class LembarJuri
      * Saring daftar babak (`daftar()['hari']`), murni.
      *
      * `$saringan`: `hari` ('Y-m-d', `belum` = belum dijadwalkan, kosong =
-     * semua), `sesi` (`sesi-1`, `sesi-2`, `tanpa-jam`, kosong = semua), `cari`
+     * semua), `sesi` (`sesi-<nomor>` lintas hari, `tanpa-jam`, kosong = semua), `cari`
      * (sebagian nama nomor, kelompok umur, atau babak), `belum` (true = hanya
      * babak yang barisnya belum terisi semua).
      *
