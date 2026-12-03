@@ -98,7 +98,7 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         $this->assertSame(17, $data['jumlah']['atlet']);
 
         // Kumpulan disimpan di tembolok: atlet yang baru Tidak ikut masih ada sampai tembolok habis.
-        $tembolok = new class (new Config\Cache()) extends DummyHandler {
+        $tembolok = new class () extends DummyHandler {
             /** @var array<string, mixed> */
             public array $isi = [];
 
