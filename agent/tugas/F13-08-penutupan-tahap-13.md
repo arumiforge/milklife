@@ -90,3 +90,17 @@ Panduan: istilah "terverifikasi" di halaman publik umum, "Lunas" tetap di Cek Pe
 Langkah server: `php spark aset:minify`, `php spark data:sesuaikan` (teks agenda ambil BIB). Tanpa migrasi.
 
 Keputusan sub-agen: banner menunggu semua jendela ditutup; gelembung hanya saat Peserta menyala (angka selalu); tembolok 5 menit; banner juga disembunyikan 3 hari setelah prompt pasang peramban ditolak atau petunjuk iPhone dibuka; tanpa banner di wizard; jawaban Bantuan yang menyebut "Lunas" dibiarkan; teks agenda lewat `data:sesuaikan`.
+
+## F13-07 (#280)
+
+PETA-KODE:
+- Seri, lintasan, dan alur babak (F9-08): View `admin/seri/` (`index.php` satu tabel semua babak dengan saringan KU/Hari/Status dan kotak Langkah berikutnya, F13-07; `babak.php` kotak langkah berikutnya; `susun.php` peringatan hasil sudah terbit); Pustaka `SeriLintasan::keadaan()` (status dan langkah per babak); uji `SeriRingkasTest`.
+- Dasbor: `admin/dasbor.php` (`details#angka-tambahan` dan `details#grafik-dasbor` terlipat, angka tidak diulang, F13-07).
+- Pengaturan: nomor lomba satu tabel dengan kolom KU, saringan KU dan belum lengkap di server (F13-07).
+- Panel ringkas (F11-10): pembacaan tata letak dikumpulkan sekali per halaman supaya halaman besar (Sekolah > Nama desa) tidak lambat (F13-07).
+
+Panduan: §1.2 langkah 2 (Nomor lomba satu tabel, saringan Kelompok umur, Ubah/ikon pensil, Cari); §2.1 akhir (Dasbor angka sekali, Angka lain dan Grafik terlipat, Angka lain terbuka bila ada bukti bayar perlu diperiksa); §2.4 langkah 1 (kotak Langkah berikutnya, tabel Semua babak, Status Belum dibagi, Bagi seri) dan setelah langkah 6 (Nomor tanpa babak, Tidak dilombakan di bawah tabel); §3.4 (Susun babak berikut muncul setelah seri dibagi dan hasil ada; peringatan di Susun bila hasil sudah terbit, Tarik kembali; setelah dikunci halaman seri babak menautkan Lembar juri, Isian wasit, Hasil).
+
+Langkah server: `php spark aset:minify`. Tanpa migrasi.
+
+Keputusan sub-agen: saringan KU Nomor lomba tetap di server (tautan `?kelompok-umur=` dan alih setelah simpan tetap jalan), 100 baris per halaman, kolom No dibuang; di ponsel kolom Aktif disembunyikan (lencana di bawah nama); tombol Tampilkan hanya tanpa JS; teks pengantar Lembar juri, Isian wasit, Hasil lomba, Daftar peserta diringkas; tinggi halaman 1366/390 px: Dasbor 5402→2399/9083→4697, Seri dan lintasan 5033→2227/9521→4936, Nomor lomba 6944→5031/7258→5679.
