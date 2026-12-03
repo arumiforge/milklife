@@ -59,6 +59,7 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
                 <?php endif ?>
             </section>
 
+            <div class="grid items-start gap-4 lg:grid-cols-2">
             <section class="<?= $kartu ?>" aria-labelledby="judul-latar-videotron" data-latar-videotron>
                 <h2 id="judul-latar-videotron" class="mb-1 text-lg font-bold text-gray-900">Gambar latar</h2>
                 <p class="mb-3 text-sm text-gray-600">Dipakai semua tampilan videotron. Bila kosong, videotron memakai latar bawaan yang dipilih di bawah.</p>
@@ -99,12 +100,15 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
                 </fieldset>
             </section>
 
+            </div>
+
             <h2 class="pt-2 text-lg font-bold text-gray-900">Papan putar</h2>
             <p class="text-sm text-gray-700">
                 Papan yang berganti sendiri di <?php if ($isian['tampil']) : ?><a href="<?= site_url('layar/putar') ?>" target="_blank" rel="noopener" class="font-semibold text-primary-700 underline">/layar/putar</a><?php else : ?>/layar/putar<?php endif ?>.
                 Hanya dipakai bila panitia ingin videotron berjalan tanpa operator.
             </p>
 
+            <div class="grid items-start gap-4 lg:grid-cols-2">
             <section class="<?= $kartu ?>">
                 <fieldset aria-describedby="isi-keterangan<?= isset($galat['isi']) ? ' isi-galat' : '' ?>">
                     <legend class="text-lg font-bold text-gray-900">Isi papan putar</legend>
@@ -141,6 +145,8 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
                 <?php endif ?>
                 <p id="lama-keterangan" class="mt-1.5 text-sm text-gray-600">5 sampai 120 detik. Tabel yang panjang dibagi beberapa halaman. Tiap halaman tampil selama ini.</p>
             </section>
+
+            </div>
 
             <?= komponen('tombol', ['label' => 'Simpan pengaturan videotron', 'tipe' => 'submit', 'ikon' => 'check']) ?>
         </form>

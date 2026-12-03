@@ -81,18 +81,23 @@ final class TampilanVideotronTest extends UjiBasisData
         $this->assertSame(['pagi', 'sore'], array_map(static fn (DOMElement $e): string => $e->getAttribute('data-sesi-layar'), iterator_to_array($x->query($hari . '//*[@data-sesi-layar]'))));
         $this->assertSame(1, $x->query($hari . '//*[@data-tautan-layar="layar/sesi/' . self::TANGGAL . '/pagi"]')->length);
 
-        // Seri hanya untuk babak yang daftar serinya dikunci.
-        $this->assertSame(1, $x->query('//*[@data-babak-layar="' . $babak['penyisihan'] . '"]//*[@data-tautan-layar="layar/seri/' . $babak['penyisihan'] . '/1"]')->length);
-        $this->assertSame(1, $x->query('//*[@data-babak-layar="' . $babak['penyisihan'] . '"]//*[@data-tautan-layar="layar/seri/' . $babak['penyisihan'] . '/2"]')->length);
-        $this->assertSame(0, $x->query('//*[@data-babak-layar="' . $babak['final'] . '"]//*[starts-with(@data-tautan-layar, "layar/seri/")]')->length);
-        // K192: tautan bersebutan "Heat" (bawaan), atau "Seri" bila admin memilihnya.
-        $this->assertStringContainsString('Heat 2', (string) $x->query('//*[@data-tautan-layar="layar/seri/' . $babak['penyisihan'] . '/2"]/a')->item(0)?->textContent);
+        // Heat hanya untuk babak yang daftar heat-nya dikunci (alamat `layar/heat/…`, F13-11).
+        $this->assertSame(1, $x->query('//*[@data-babak-layar="' . $babak['penyisihan'] . '"]//*[@data-tautan-layar="layar/heat/' . $babak['penyisihan'] . '/1"]')->length);
+        $this->assertSame(1, $x->query('//*[@data-babak-layar="' . $babak['penyisihan'] . '"]//*[@data-tautan-layar="layar/heat/' . $babak['penyisihan'] . '/2"]')->length);
+        $this->assertSame(0, $x->query('//*[@data-babak-layar="' . $babak['final'] . '"]//*[starts-with(@data-tautan-layar, "layar/heat/")]')->length);
+        // Selalu bersebutan "Heat": pengaturan lama "Seri" (K192) diabaikan (F13-11).
         setting('Videotron.sebutan_seri', 'Seri');
         service('cache')->clean();
-        $seri = $this->xpathDari($this->get('layar'))->query('//*[@data-tautan-layar="layar/seri/' . $babak['penyisihan'] . '/2"]/a')->item(0);
-        $this->assertStringContainsString('Seri 2', (string) $seri?->textContent);
-        setting('Videotron.sebutan_seri', 'Heat');
-        service('cache')->clean();
+        $x    = $this->xpathDari($this->get('layar'));
+        $heat = $x->query('//*[@data-tautan-layar="layar/heat/' . $babak['penyisihan'] . '/2"]/a')->item(0);
+        $this->assertInstanceOf(DOMElement::class, $heat);
+        $this->assertStringContainsString('Heat 2', $heat->textContent);
+        $this->assertSame(['_blank', 'noopener'], [$heat->getAttribute('target'), $heat->getAttribute('rel')], 'Tampilan dibuka di tab baru.');
+        $this->assertStringContainsString('Heat 2', (string) $this->dataTampilan('heat/' . $babak['penyisihan'] . '/2')['judul']);
+        // Tiap tampilan bernomor urut 1, 2, 3, … tanpa celah.
+        $nomor = array_map(static fn (DOMElement $e): int => (int) $e->textContent, iterator_to_array($x->query('//*[@data-nomor-tampilan]')));
+        $this->assertSame(range(1, count($nomor)), $nomor);
+        $this->assertSame(count($nomor), $x->query('//*[@data-tautan-layar]//a[@target="_blank"]')->length);
 
         // Kelompok umur dan nomor, juga yang belum terbit; papan putar tetap ada.
         $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/kelompok-umur/' . $this->idInduk['ku10'] . '"]')->length);
@@ -237,18 +242,18 @@ final class TampilanVideotronTest extends UjiBasisData
         $this->assertTrue($layar->hasAttribute('data-tanpa-adegan'));
 
         // Latar bawaan lain: animasi lama, atau biru polos tanpa gambar.
-        $this->kirimSebagaiAdmin('admin/pengaturan/videotron', ['tampil' => '1', 'lama' => '12', 'isi' => ['hasil'], 'latar_bawaan' => 'animasi', 'sebutan_seri' => 'Seri']);
-        $this->assertSame(['animasi', 'Seri'], [PapanVideotron::latarBawaan(), PapanVideotron::sebutanSeri()]);
+        $this->kirimSebagaiAdmin('admin/pengaturan/videotron', ['tampil' => '1', 'lama' => '12', 'isi' => ['hasil'], 'latar_bawaan' => 'animasi']);
+        $this->assertSame('animasi', PapanVideotron::latarBawaan());
         $layar = $this->xpathDari($this->get('layar/putar'))->query('//*[@data-layar]')->item(0);
         $this->assertFalse($layar->hasAttribute('data-tanpa-adegan'));
-        $this->kirimSebagaiAdmin('admin/pengaturan/videotron', ['tampil' => '1', 'lama' => '12', 'isi' => ['hasil'], 'latar_bawaan' => 'polos', 'sebutan_seri' => 'Babak']);
-        $this->assertSame(['polos', 'Heat'], [PapanVideotron::latarBawaan(), PapanVideotron::sebutanSeri()], 'Pilihan tidak sah kembali ke bawaan.');
+        $this->kirimSebagaiAdmin('admin/pengaturan/videotron', ['tampil' => '1', 'lama' => '12', 'isi' => ['hasil'], 'latar_bawaan' => 'polos']);
+        $this->assertSame('polos', PapanVideotron::latarBawaan());
         $layar = $this->xpathDari($this->get('layar/putar'))->query('//*[@data-layar]')->item(0);
         $this->assertTrue($layar->hasAttribute('data-tanpa-adegan'));
         $this->assertFalse($layar->hasAttribute('data-latar-dasar'));
         $halaman = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/videotron'));
         $this->assertSame(1, $halaman->query('//input[@name="latar_bawaan"][@value="polos"][@checked]')->length);
-        $this->assertSame(1, $halaman->query('//input[@name="sebutan_seri"][@value="Heat"][@checked]')->length);
+        $this->assertSame(0, $halaman->query('//input[@name="sebutan_seri"]')->length, 'Pilihan Heat atau Seri sudah dihapus (F13-11).');
         setting('Videotron.latar_bawaan', 'kuas');
 
         // Bukan gambar ditolak, pengaturan tidak berubah.

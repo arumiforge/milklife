@@ -40,9 +40,9 @@ final class SeriRingkasTest extends UjiBasisData
     {
         $b = static fn (int $peserta, int $dibagi, bool $dikunci): array => ['peserta' => $peserta, 'dibagi' => $dibagi, 'dikunci' => $dikunci];
 
-        $this->assertSame(['Belum dibagi', 'Bagi seri'], $this->ringkas(SeriLintasan::keadaan($b(0, 0, false), true)), 'Babak pertama tanpa peserta: Bagi otomatis mengambil peserta Lunas.');
+        $this->assertSame(['Belum dibagi', 'Bagi heat'], $this->ringkas(SeriLintasan::keadaan($b(0, 0, false), true)), 'Babak pertama tanpa peserta: Bagi otomatis mengambil peserta Lunas.');
         $this->assertSame(['Menunggu babak sebelumnya', 'Lihat'], $this->ringkas(SeriLintasan::keadaan($b(0, 0, false), false)));
-        $this->assertSame(['Belum dibagi', 'Bagi seri'], $this->ringkas(SeriLintasan::keadaan($b(8, 0, false), true)));
+        $this->assertSame(['Belum dibagi', 'Bagi heat'], $this->ringkas(SeriLintasan::keadaan($b(8, 0, false), true)));
         $this->assertSame(['Belum dikunci', 'Periksa dan kunci'], $this->ringkas(SeriLintasan::keadaan($b(8, 5, false), true)));
         $this->assertSame('Sebagian dibagi', SeriLintasan::keadaan($b(8, 5, false), true)['label']);
         $this->assertSame('Dibagi, belum dikunci', SeriLintasan::keadaan($b(8, 8, false), false)['label']);

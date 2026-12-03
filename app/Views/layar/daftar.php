@@ -8,8 +8,8 @@
  * satu tampilan tetap layar penuh (`layar/<jenis>/…`) di tab baru dan tidak
  * berganti sendiri. Tiap tampilan bernomor urut (1, 2, 3, …) supaya panitia
  * dan operator bisa menyebut "tampilan nomor 12". Tombol Salin menyalin
- * alamat lengkap (`aset/js/layar-daftar.js`); alamatnya juga tertulis di
- * keterangan tautan (`title`).
+ * alamat lengkap (`aset/js/layar-daftar.js`; tautan heat tanpa tombol Salin
+ * supaya ringkas); alamatnya juga tertulis di keterangan tautan (`title`).
  *
  * Per hari, sesi Pagi dan Siang berdampingan di desktop (Sore di kolom ketiga
  * bila muat, selain itu di bawah); ponsel satu kolom. Tiap babak berisi satu
@@ -43,9 +43,10 @@ $tautan = static function (string $label, string $alamat, string $keterangan = '
         . ikon('copy', 'size-4') . '<span class="sr-only">Salin</span><span class="sr-only"> alamat tampilan ' . $no . ', ' . esc($label) . '</span></button>';
 
     if ($gaya === 'chip') {
+        // Tautan heat tanpa tombol Salin supaya ringkas; alamatnya di `title` dan menu klik kanan.
         return '<span class="inline-flex items-center rounded-lg border border-gray-200 bg-gray-50" data-tautan-layar="' . esc($alamat, 'attr') . '">'
-            . '<a href="' . esc($url, 'attr') . '" target="_blank" rel="noopener" title="' . esc($url, 'attr') . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm focus:outline-none focus:ring-4 focus:ring-primary-300 ' . $kelasTautan . '">'
-            . $nomor . esc($label) . '<span class="sr-only"> (membuka tab baru)</span></a>' . $salin . '</span>';
+            . '<a href="' . esc($url, 'attr') . '" target="_blank" rel="noopener" title="' . esc($url, 'attr') . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg pe-3 text-sm focus:outline-none focus:ring-4 focus:ring-primary-300 ' . $kelasTautan . '">'
+            . $nomor . esc($label) . '<span class="sr-only"> (membuka tab baru)</span></a></span>';
     }
 
     return '<div class="flex items-center gap-x-2" data-tautan-layar="' . esc($alamat, 'attr') . '">'
@@ -103,7 +104,7 @@ $judulBagian = 'flex items-center gap-2 text-xl font-bold text-primary-900';
         <?php foreach ($daftar['hari'] as $hari) : ?>
             <div class="space-y-2" data-hari-layar="<?= esc($hari['tanggal'], 'attr') ?>">
                 <h3 class="border-b border-gray-200 pb-1 text-lg font-bold text-gray-900"><?= esc($hari['label']) ?></h3>
-                <div class="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
+                <div class="grid items-start gap-4 lg:grid-cols-2<?= count($hari['sesi']) > 2 ? ' xl:grid-cols-3' : '' ?>">
                     <?php foreach ($hari['sesi'] as $sesi) : ?>
                         <div class="<?= $kartu ?>" data-sesi-layar="<?= esc($sesi['bagian'], 'attr') ?>">
                             <h4 class="mb-2 text-base font-bold text-oranye-700"><?= $sesi['bagian'] === 'tanpa-jam' ? 'Jam menyusul' : 'Sesi ' . esc(mb_strtolower($sesi['label'])) ?></h4>
@@ -123,7 +124,7 @@ $judulBagian = 'flex items-center gap-2 text-xl font-bold text-primary-900';
                                                 <?php endforeach ?>
                                             </div>
                                         <?php else : ?>
-                                            <p class="mt-0.5 text-sm text-gray-600"><?= esc($b['dikunci'] ? 'Babak ini tidak dibagi ke heat.' : 'Pembagian heat belum dikunci panitia.') ?></p>
+                                            <p class="text-xs text-gray-500"><?= esc($b['dikunci'] ? 'Babak ini tidak dibagi ke heat.' : 'Pembagian heat belum dikunci panitia.') ?></p>
                                         <?php endif ?>
                                     </li>
                                 <?php endforeach ?>

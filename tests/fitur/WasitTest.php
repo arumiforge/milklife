@@ -98,7 +98,7 @@ final class WasitTest extends UjiBasisData
 
         $jawab = $this->simpan($babak, 1, $isian);
         $this->assertSame('tersimpan', $jawab['status']);
-        $this->assertSame('Seri 1 tersimpan. 2 baris berubah.', $jawab['pesan']);
+        $this->assertSame('Heat 1 tersimpan. 2 baris berubah.', $jawab['pesan']);
         $this->assertSame(2, $jawab['berubah']);
         $this->assertEqualsCanonicalizing(array_keys($isian), array_map('intval', array_keys($jawab['baris'])));
         $this->assertNotEmpty($jawab['csrf']);
@@ -111,7 +111,7 @@ final class WasitTest extends UjiBasisData
         $riwayat = $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISIAN_WASIT)->get()->getResultArray();
         $this->assertCount(1, $riwayat);
         $this->assertSame([RiwayatAdmin::TANPA_ID, 'Wasit Uji'], [$riwayat[0]['id_pendaftaran'], $riwayat[0]['nama_admin']]);
-        $this->assertStringContainsString('Seri 1, 2 baris berubah', $riwayat[0]['ringkasan']);
+        $this->assertStringContainsString('Heat 1, 2 baris berubah', $riwayat[0]['ringkasan']);
 
         // Simpan lagi tanpa perubahan: tidak ada baris berubah, tidak ada riwayat baru.
         foreach ($isian as &$baris) {
@@ -119,7 +119,7 @@ final class WasitTest extends UjiBasisData
         }
         unset($baris);
         $lagi = $this->simpan($babak, 1, $isian);
-        $this->assertSame(['tersimpan', 'Seri 1 tersimpan. Tidak ada yang berubah.'], [$lagi['status'], $lagi['pesan']]);
+        $this->assertSame(['tersimpan', 'Heat 1 tersimpan. Tidak ada yang berubah.'], [$lagi['status'], $lagi['pesan']]);
         $this->assertSame(1, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISIAN_WASIT)->countAllResults());
 
         // Daftar babak menghitung yang terisi.
@@ -140,7 +140,7 @@ final class WasitTest extends UjiBasisData
         $this->assertSame([$b['id']], array_map('intval', array_keys($jawab['galat'])));
         $this->assertMatchesRegularExpression('/^(BIB \d+ )?' . preg_quote($b['nama'], '/') . ': Prestasi "sembilan"/', $jawab['galat'][$b['id']]);
         $this->assertStringContainsString($b['nama'], $jawab['pesan']);
-        $this->assertStringEndsWith('Tidak ada yang tersimpan di seri ini.', $jawab['pesan']);
+        $this->assertStringEndsWith('Tidak ada yang tersimpan di heat ini.', $jawab['pesan']);
         $this->assertSame([null, null], array_column(array_values($this->baris($babak, 1)), 'prestasi'));
         $this->assertSame(0, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISIAN_WASIT)->countAllResults());
 
@@ -197,7 +197,7 @@ final class WasitTest extends UjiBasisData
         $hasil->assertSessionHas('isian_wasit');
 
         $hasil = $this->kirimSebagaiAdmin('admin/wasit/babak/' . $babak, ['seri' => '2', 'hasil' => [$id => ['prestasi' => '10,10', 'versi' => '0']]], UjiHalaman::SESI_WASIT);
-        $this->assertBerhasilDialihkan($hasil, 'admin/wasit/babak/' . $babak . '?seri=2#seri-2', 'Seri 2 tersimpan. 1 baris berubah.');
+        $this->assertBerhasilDialihkan($hasil, 'admin/wasit/babak/' . $babak . '?seri=2#seri-2', 'Heat 2 tersimpan. 1 baris berubah.');
     }
 
     // ---------- Pembantu ----------

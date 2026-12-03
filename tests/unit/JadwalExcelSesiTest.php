@@ -175,7 +175,7 @@ final class JadwalExcelSesiTest extends CIUnitTestCase
         $this->assertNull($baca['galat']);
         $this->assertSame([
             'Tanggal "31/02/2026" belum terbaca. Tulis seperti 09/12/2026.',
-            'Nomor seri "tiga" belum benar. Tulis angka 1 sampai 99.',
+            'Nomor heat "tiga" belum benar. Tulis angka 1 sampai 99.',
             'Waktu mulai "pagi" belum terbaca. Tulis seperti 07.00.',
             'Nomor lomba belum diisi. Tulis seperti Lari 60 m.',
             'Putra/Putri "anak" belum terbaca. Tulis Putra, Putri, atau Mixed.',

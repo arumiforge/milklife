@@ -3,6 +3,7 @@
 use App\Commands\DataAwal;
 use App\Commands\SesuaikanData;
 use App\Libraries\Bantuan\FaqBawaan;
+use App\Libraries\Bantuan\FaqHeat;
 use App\Libraries\Bantuan\FaqTahap12;
 use App\Libraries\Bantuan\FaqTanpaWib;
 use App\Libraries\Panel\PaketPendaftaran;
@@ -233,9 +234,10 @@ final class SesuaikanDataTest extends UjiBasisData
         setting('Bantuan.faqTahap11', true);
 
         // Pemeriksaan pembaruan melihatnya tanpa mengubah apa pun.
-        // Tiga langkah Tahap 12, ditambah kalimat bawaan lama yang masih menyebut WIB (K217).
+        // Tiga langkah Tahap 12, ditambah kalimat bawaan lama yang masih menyebut WIB (K217)
+        // dan kata seri (F13-11, jawaban ganti atlet lama).
         $periksa = SesuaikanData::sesuaikan($this->db, false)['diubah'];
-        $this->assertCount(4, $periksa);
+        $this->assertCount(5, $periksa);
         $this->seeInDatabase('faq', ['pertanyaan' => 'Apa yang dibawa saat mengambil nomor atlet (BIB)?']);
 
         $this->assertSame(EXIT_SUCCESS, $this->jalankan());
@@ -335,11 +337,54 @@ final class SesuaikanDataTest extends UjiBasisData
         $this->assertSame([], SesuaikanData::sesuaikan($this->db, false)['diubah']);
     }
 
+    public function testKataSeriDiJawabanBawaanDigantiHeatSekali(): void
+    {
+        // Server sebelum F13-11: kalimat bawaan masih menyebut "seri"; satu
+        // jawaban ditulis ulang admin dengan kata seri miliknya sendiri.
+        $waktu    = date('Y-m-d H:i:s');
+        $denganSeri = array_flip(FaqHeat::GANTI);
+        $baris    = [];
+
+        foreach (FaqBawaan::baris($waktu) as $b) {
+            $b['jawaban'] = strtr($b['jawaban'], $denganSeri);
+
+            if ($b['pertanyaan'] === 'Apa itu nomor acara, misalnya Acara 101?') {
+                $b['jawaban'] = 'Ditulis ulang admin karangan: lihat daftar seri di papan.';
+            }
+
+            $baris[] = $b;
+        }
+
+        $this->db->table('faq')->insertBatch($baris);
+        setting('Bantuan.faqTahap11', true);
+        setting('Bantuan.faqTahap12', true);
+
+        $rencana = implode("\n", SesuaikanData::sesuaikan($this->db, false)['diubah']);
+        $this->assertStringContainsString('Tanya-jawab dengan kata heat: kata seri diganti heat di kalimat bawaan (1)', $rencana, 'pembaruan:periksa melihatnya.');
+        $this->assertFalse((bool) setting('Bantuan.faqHeat'), 'Periksa saja tidak menandai.');
+
+        $this->assertSame(EXIT_SUCCESS, $this->jalankan());
+        $sekarang = array_column($this->db->table('faq')->get()->getResultArray(), 'jawaban', 'pertanyaan');
+
+        foreach (FaqBawaan::baris($waktu) as $b) {
+            $harapan = $b['pertanyaan'] === 'Apa itu nomor acara, misalnya Acara 101?' ? 'Ditulis ulang admin karangan: lihat daftar seri di papan.' : $b['jawaban'];
+            $this->assertSame($harapan, $sekarang[$b['pertanyaan']], $b['pertanyaan']);
+        }
+
+        $this->assertTrue((bool) setting('Bantuan.faqHeat'));
+        $this->assertStringNotContainsString('sesuaikan sendiri', $this->getStreamFilterBuffer(), 'Jawaban ganti atlet yang hanya berbeda kata seri tidak dianggap disunting admin.');
+
+        // Kalimat lama yang ditulis lagi admin setelah langkah ini tidak diganti lagi.
+        $this->db->table('faq')->where('pertanyaan', 'Apa itu nomor acara, misalnya Acara 101?')->update(['jawaban' => 'Nomor yang sama ' . array_key_last(FaqHeat::GANTI)]);
+        $this->assertSame([], SesuaikanData::sesuaikan($this->db, false)['diubah']);
+    }
+
     public function testFaqAwalMenandaiTanyaJawabTahap12(): void
     {
         $this->assertFalse((bool) setting('Bantuan.faqTahap12'));
         $this->assertSame(count(FaqBawaan::DAFTAR), FaqBawaan::pasang($this->db));
         $this->assertTrue((bool) setting('Bantuan.faqTahap12'));
+        $this->assertTrue((bool) setting('Bantuan.faqHeat'));
 
         // Tanya-jawab bawaan baru sudah lengkap: tidak ada yang perlu disesuaikan.
         $this->assertSame([], SesuaikanData::sesuaikan($this->db, false)['diubah']);
