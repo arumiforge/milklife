@@ -32,7 +32,7 @@
         <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut" aria-labelledby="judul-ku-<?= $ku['id'] ?>">
             <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 px-4 py-3 sm:px-5">
                 <h2 class="me-auto text-lg font-bold text-gray-900" id="judul-ku-<?= $ku['id'] ?>"><?= esc($ku['nama']) ?> <span class="text-sm font-semibold text-gray-600">· <?= count($ku['nomor']) ?> nomor</span></h2>
-                <span class="text-sm text-gray-600">Semua nomor:</span>
+                <span class="text-sm text-gray-600 max-sm:sr-only">Semua nomor:</span>
                 <div class="flex gap-2" role="group" aria-label="<?= esc('Unduh semua nomor ' . $ku['nama'], 'attr') ?>">
                     <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/daftar-peserta/kelompok-umur/' . $ku['id'] . '/pdf')]) ?>
                     <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/daftar-peserta/kelompok-umur/' . $ku['id'] . '/excel')]) ?>
