@@ -36,7 +36,7 @@ use App\Libraries\SesiAdmin;
  * ikon-sprite: scan-qr-code printer list-checks calendar-clock list-ordered clipboard-pen
  * ikon-sprite: trophy medal monitor-play house circle-help images download settings
  * ikon-sprite: clipboard-list external-link chevron-down menu history user-check bell
- * ikon-sprite: notebook-pen user-cog
+ * ikon-sprite: notebook-pen user-cog chart-no-axes-combined
  */
 final class MenuAdmin
 {
@@ -54,6 +54,8 @@ final class MenuAdmin
         $kelompok = [
             'Pendaftaran' => [
                 ['label' => 'Dasbor', 'ikon' => 'layout-dashboard', 'alamat' => 'admin/dasbor', 'bawah' => true],
+                // Grafik dan tabel lengkap, terpisah dari Dasbor (F13-13).
+                ['label' => 'Analitik', 'ikon' => 'chart-no-axes-combined', 'alamat' => 'admin/analitik'],
                 ['label' => 'Pendaftaran', 'ikon' => 'clipboard-check', 'alamat' => 'admin/pendaftaran', 'bawah' => true],
                 ['label' => 'Atlet', 'ikon' => 'users', 'alamat' => 'admin/atlet', 'bawah' => true, 'anak' => [
                     ['label' => 'Urutkan nomor atlet (BIB)', 'alamat' => 'admin/atlet/nomor-dada'],

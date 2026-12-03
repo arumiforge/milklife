@@ -113,6 +113,10 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->post('masuk', 'MasukController::masuk');
     $routes->post('keluar', 'MasukController::keluar');
     $routes->get('dasbor', 'DasborController::index');
+    // Analitik (F13-13): grafik dan tabel lengkap, data per bagian dimuat saat tabnya dibuka.
+    $routes->get('analitik', 'AnalitikController::index');
+    $routes->get('analitik/(pendaftaran|kehadiran|hasil|keuangan)/data', 'AnalitikController::data/$1');
+    $routes->get('analitik/(pendaftaran|kehadiran|hasil|keuangan)/excel', 'AnalitikController::excel/$1');
     // Pengecekan (K102): keadaan pendaftaran, kelengkapan pengaturan, gambar kepala.
     $routes->get('pengecekan', 'PengecekanController::index');
     // Katalog komponen tampilan baru (Tahap 9, F9-01): untuk menilai gaya di staging.
