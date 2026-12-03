@@ -75,7 +75,7 @@ class JuriController extends BaseController
 
         $babak = $daftar[0]['babak'];
         $judul = $babak['nomor']['nama'] . ' – ' . $babak['nomor']['kelompok_umur'] . ' · ' . $babak['nama'];
-        $nama  = str_replace('Daftar_Seri_', 'Lembar_Juri_', UnduhanSeri::namaBerkas($babak['nomor']['kelompok_umur'] . ' ' . $babak['nomor']['nama'] . ' ' . $babak['nama'], 'pdf'));
+        $nama  = str_replace('Daftar_Heat_', 'Lembar_Juri_', UnduhanSeri::namaBerkas($babak['nomor']['kelompok_umur'] . ' ' . $babak['nomor']['nama'] . ' ' . $babak['nama'], 'pdf'));
 
         return $this->response
             ->setContentType('application/pdf')

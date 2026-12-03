@@ -33,7 +33,7 @@ final class UnduhanSeri
 
     public static function namaBerkas(string $judul, string $akhiran): string
     {
-        return 'Daftar_Seri_' . PdfHariLomba::rapat($judul) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
+        return 'Daftar_Heat_' . PdfHariLomba::rapat($judul) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
     }
 
     public function html(bool $logo): string

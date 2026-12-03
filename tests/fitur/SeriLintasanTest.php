@@ -469,7 +469,7 @@ final class SeriLintasanTest extends UjiBasisData
         $pdf->assertOK();
         $this->assertStringStartsWith('application/pdf', $pdf->response()->getHeaderLine('Content-Type'));
         $this->assertStringStartsWith('%PDF', $pdf->response()->getBody());
-        $this->assertStringContainsString('filename="Daftar_Seri_', $pdf->response()->getHeaderLine('Content-Disposition'));
+        $this->assertStringContainsString('filename="Daftar_Heat_', $pdf->response()->getHeaderLine('Content-Disposition'));
 
         $excel = $this->bukaSebagaiAdmin('admin/seri/hari/' . self::HARI . '/excel')->response();
         $this->assertInstanceOf(DownloadResponse::class, $excel);
