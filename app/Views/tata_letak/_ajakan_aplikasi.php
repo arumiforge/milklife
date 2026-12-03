@@ -22,7 +22,7 @@ $bungkus ??= false;
     <div class="pita-merek absolute inset-x-0 top-0 h-1.5" aria-hidden="true"></div>
     <span class="hidden size-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-oranye-300 sm:inline-flex" aria-hidden="true"><?= ikon('smartphone', 'size-7') ?></span>
     <div class="min-w-0 flex-1">
-        <h2 id="ajakan-aplikasi-judul" class="text-lg font-bold sm:text-xl">Pasang aplikasi MilkLife</h2>
+        <h2 id="ajakan-aplikasi-judul" class="text-lg font-bold sm:text-xl">Pasang aplikasinya di HP Anda</h2>
         <p class="mt-1 text-primary-100"><?= esc($teks) ?></p>
     </div>
     <button type="button" class="mt-4 inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-oranye-600 px-5 text-sm font-semibold text-white hover:bg-oranye-700 focus:outline-none focus:ring-4 focus:ring-oranye-300 sm:mt-0 sm:w-auto" data-pasang-aplikasi>
