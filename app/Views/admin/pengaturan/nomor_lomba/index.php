@@ -1,7 +1,9 @@
 <?php
 /**
- * Daftar nomor lomba, dikelompokkan per kelompok umur, dengan saringan
- * kelompok umur dan "belum lengkap saja", tata letak Tailwind `admin_tw`.
+ * Daftar nomor lomba sebagai satu tabel urut kelompok umur (F13-07, K224),
+ * dengan saringan kelompok umur dan "belum lengkap saja" (server) dan satu
+ * tombol Tambah nomor lomba; tata letak Tailwind `admin_tw`. Tabel diurus
+ * `tabel-admin.js` (`data-tabel-klien`): cari, urut per kolom, saringan Jenis.
  * Data dari `NomorLombaController::index()`.
  *
  * Di ponsel, kolom jenis, kategori, tim, dan biaya diringkas di bawah nama
@@ -10,11 +12,10 @@
  *
  * @var CodeIgniter\View\View                                        $this
  * @var array<int, array{id: int, nama: string, aktif: bool}>        $kelompokUmur
- * @var array<int, array{id: int, nama: string, aktif: bool, nomor: list<array<string, mixed>>}> $kelompok
+ * @var list<array<string, mixed>>                                   $daftar urut kelompok umur lalu urutan
  * @var int                                                          $jumlahSemua
  * @var array<int, int>                                              $jumlahPerKu
  * @var int                                                          $jumlahBelum
- * @var int                                                          $jumlahTampil
  * @var int                                                          $saringKu
  * @var bool                                                         $saringBelumLengkap
  */
@@ -121,7 +122,7 @@ $ringkasTim = static function (array $nomor): string {
             </div>
         </form>
 
-        <?php if ($jumlahTampil === 0 && $saringBelumLengkap) : ?>
+        <?php if ($daftar === [] && $saringBelumLengkap) : ?>
             <?= komponen('kosong', ['padat' => true,
                 'gambar' => 'gambar/keadaan/berhasil.webp',
                 'ikon'   => 'circle-check',
@@ -129,111 +130,106 @@ $ringkasTim = static function (array $nomor): string {
                 'teks'   => 'Tidak ada nomor beregu yang belum lengkap' . ($saringKu !== 0 ? ' di ' . $kelompokUmur[$saringKu]['nama'] : '') . '.',
                 'aksi'   => komponen('tombol', ['label' => 'Tampilkan semua nomor', 'href' => site_url($alamat), 'varian' => 'kedua']),
             ]) ?>
+        <?php elseif ($daftar === []) : ?>
+            <?= komponen('kosong', ['padat' => true,
+                'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'],
+                'ikon'   => 'trophy',
+                'judul'  => 'Belum ada nomor lomba di ' . $kelompokUmur[$saringKu]['nama'],
+                'teks'   => 'Tambahkan nomor individu dan beregu untuk kelompok umur ini.',
+                'aksi'   => komponen('tombol', ['label' => 'Tambah nomor lomba', 'href' => site_url($alamat . '/tambah?kelompok-umur=' . $saringKu), 'ikon' => 'plus']),
+            ]) ?>
+        <?php else : ?>
+            <div class="relative overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-lembut" id="daftar-nomor-lomba">
+                <table class="w-full text-left text-sm text-gray-700" data-tabel-klien data-panjang="100">
+                    <caption class="sr-only">Nomor lomba<?= $saringKu !== 0 ? ' ' . esc($kelompokUmur[$saringKu]['nama']) : '' ?>, urut kelompok umur</caption>
+                    <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
+                        <tr>
+                            <th scope="col" class="px-3 py-3 sm:px-4">KU</th>
+                            <th scope="col" class="hidden px-3 py-3 text-end sm:px-4 md:table-cell">Urutan</th>
+                            <th scope="col" class="px-3 py-3 sm:px-4">Nomor</th>
+                            <th scope="col" class="hidden px-3 py-3 sm:px-4 md:table-cell" data-saring-kolom>Jenis</th>
+                            <th scope="col" class="hidden px-3 py-3 sm:px-4 md:table-cell">Kategori</th>
+                            <th scope="col" class="hidden px-3 py-3 sm:px-4 lg:table-cell">Tim</th>
+                            <th scope="col" class="hidden px-3 py-3 text-end sm:px-4 md:table-cell">Biaya beregu</th>
+                            <th scope="col" class="px-3 py-3 sm:px-4">Aktif</th>
+                            <th scope="col" class="px-3 py-3 text-end sm:px-4"><span class="sr-only">Tindakan</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($daftar as $nomor) : ?>
+                            <?php
+                            $id          = (int) $nomor['id'];
+                            $kuId        = (int) $nomor['kelompok_umur_id'];
+                            $namaKu      = $kelompokUmur[$kuId]['nama'] ?? (string) $nomor['nama_kelompok_umur'];
+                            $kuAktif     = $kelompokUmur[$kuId]['aktif'] ?? true;
+                            $namaLengkap = NomorLombaModel::namaLengkap($nomor);
+                            $tim         = $ringkasTim($nomor);
+                            $biaya       = $nomor['jenis'] === 'beregu' ? rupiah($nomor['biaya_beregu']) : '';
+                            $belum       = $nomor['kekurangan'] !== [];
+                            ?>
+                            <tr id="nomor-<?= $id ?>" data-id="<?= $id ?>" data-ku="<?= $kuId ?>" class="border-t border-gray-100 hover:bg-gray-50"<?= $belum ? ' data-belum-lengkap="1"' : '' ?>>
+                                <td class="whitespace-nowrap px-3 py-3 font-semibold text-gray-900 sm:px-4" data-order="<?= array_search($kuId, array_keys($kelompokUmur), true) ?>">
+                                    <?= esc($namaKu) ?>
+                                    <?php if (! $kuAktif) : ?>
+                                        <span class="block text-xs font-medium text-yellow-800" data-ku-tidak-aktif>KU tidak aktif</span>
+                                    <?php endif ?>
+                                </td>
+                                <td class="hidden px-3 py-3 text-end text-gray-500 sm:px-4 md:table-cell"><?= (int) $nomor['urutan'] ?></td>
+                                <td class="px-3 py-3 sm:px-4">
+                                    <span class="font-semibold text-gray-900"><?= esc($nomor['nama']) ?></span>
+                                    <span class="text-gray-600 md:hidden"><?= esc($nomor['kategori']) ?></span>
+                                    <span class="block text-sm text-gray-600 md:hidden">
+                                        <?= esc(NomorLombaModel::JENIS[$nomor['jenis']] ?? $nomor['jenis']) ?><?= $tim !== '' ? ' · ' . esc($tim) : '' ?><?= $biaya !== '' ? ' · ' . $biaya . ' per regu' : '' ?>
+                                    </span>
+                                    <?php if ($tim !== '') : ?>
+                                        <span class="hidden text-sm text-gray-600 md:block lg:hidden"><?= esc($tim) ?></span>
+                                    <?php endif ?>
+                                    <?php if ($belum) : ?>
+                                        <span class="mt-1 flex items-start gap-1 text-sm font-medium text-yellow-800">
+                                            <?= ikon('circle-alert', 'mt-0.5 size-4 shrink-0') ?>
+                                            <span>Belum lengkap: <?= esc(implode(', ', $nomor['kekurangan'])) ?> belum diisi.</span>
+                                        </span>
+                                    <?php endif ?>
+                                </td>
+                                <td class="hidden px-3 py-3 sm:px-4 md:table-cell"><?= esc(NomorLombaModel::JENIS[$nomor['jenis']] ?? $nomor['jenis']) ?></td>
+                                <td class="hidden px-3 py-3 sm:px-4 md:table-cell"><?= esc(NomorLombaModel::KATEGORI[$nomor['kategori']] ?? $nomor['kategori']) ?></td>
+                                <td class="hidden px-3 py-3 sm:px-4 lg:table-cell"><?= $tim !== '' ? esc($tim) : '<span class="text-gray-500">–</span>' ?></td>
+                                <td class="hidden whitespace-nowrap px-3 py-3 text-end sm:px-4 md:table-cell"><?= $biaya !== '' ? $biaya : '<span class="text-gray-500">–</span>' ?></td>
+                                <td class="px-3 py-3 sm:px-4">
+                                    <?php if ((int) $nomor['aktif'] === 1) : ?>
+                                        <?= komponen('lencana', ['label' => 'Aktif', 'warna' => 'hijau']) ?>
+                                    <?php else : ?>
+                                        <?= komponen('lencana', ['label' => 'Tidak aktif', 'warna' => 'abu']) ?>
+                                    <?php endif ?>
+                                    <?php if ((int) ($nomor['tidak_dilombakan'] ?? 0) === 1) : ?>
+                                        <?= komponen('lencana', ['label' => 'Tidak dilombakan', 'warna' => 'merah']) ?>
+                                    <?php endif ?>
+                                </td>
+                                <td class="px-3 py-3 text-end sm:px-4">
+                                    <div class="inline-flex gap-1">
+                                        <a class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold focus:outline-none focus:ring-4 <?= $belum ? 'bg-primary-700 text-white hover:bg-primary-800 focus:ring-primary-300' : 'border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:ring-gray-100' ?>" href="<?= site_url($alamat . '/' . $id . '/ubah') ?>"
+                                            aria-label="<?= esc(($belum ? 'Lengkapi ' : 'Ubah ') . $namaLengkap . ' di ' . $namaKu, 'attr') ?>">
+                                            <?= ikon('pencil', 'size-4') ?>
+                                            <span class="hidden xl:inline"><?= $belum ? 'Lengkapi' : 'Ubah' ?></span>
+                                        </a>
+                                        <?php if (! $nomor['dipakai']) : ?>
+                                            <form method="post" action="<?= site_url($alamat . '/' . $id . '/hapus') ?>"
+                                                data-konfirmasi="Nomor <?= esc($namaLengkap . ' di ' . $namaKu, 'attr') ?> akan dihapus dan tidak bisa dikembalikan."
+                                                data-konfirmasi-tombol="Hapus nomor">
+                                                <?= csrf_field() ?>
+                                                <button type="submit" class="inline-flex size-11 items-center justify-center rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100" aria-label="<?= esc('Hapus ' . $namaLengkap . ' di ' . $namaKu, 'attr') ?>" title="Hapus">
+                                                    <?= ikon('trash-2', 'size-4') ?>
+                                                </button>
+                                            </form>
+                                        <?php endif ?>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
         <?php endif ?>
-
-        <?php foreach ($kelompok as $kuId => $ku) : ?>
-            <section class="kelompok-nomor-lomba rounded-2xl border border-gray-200 bg-white shadow-lembut" id="ku-<?= $kuId ?>" aria-labelledby="judul-ku-<?= $kuId ?>">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 sm:px-5">
-                    <h2 id="judul-ku-<?= $kuId ?>" class="flex flex-wrap items-center gap-2 text-lg font-bold text-gray-900">
-                        <?= esc($ku['nama']) ?>
-                        <?= komponen('lencana', ['label' => ($jumlahPerKu[$kuId] ?? 0) . ' nomor', 'warna' => 'abu']) ?>
-                        <?php if (! $ku['aktif']) : ?>
-                            <?= komponen('lencana', ['label' => 'Kelompok umur tidak aktif', 'warna' => 'kuning']) ?>
-                        <?php endif ?>
-                    </h2>
-                    <a class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:outline-none focus:ring-4 focus:ring-gray-100" href="<?= site_url($alamat . '/tambah?kelompok-umur=' . $kuId) ?>">
-                        <?= ikon('plus', 'size-4') ?> Tambah nomor<span class="sr-only"> di <?= esc($ku['nama']) ?></span>
-                    </a>
-                </div>
-
-                <?php if ($ku['nomor'] === []) : ?>
-                    <p class="px-4 py-3 text-gray-600 sm:px-5">
-                        Belum ada nomor lomba di kelompok umur ini.
-                    </p>
-                <?php else : ?>
-                    <div class="relative overflow-x-auto rounded-b-2xl">
-                        <table class="w-full text-left text-sm text-gray-700" data-tabel-klien>
-                            <caption class="sr-only">Nomor lomba <?= esc($ku['nama']) ?></caption>
-                            <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
-                                <tr>
-                                    <th scope="col" class="px-4 py-3 text-end">No</th>
-                                    <th scope="col" class="hidden px-4 py-3 text-end md:table-cell">Urutan</th>
-                                    <th scope="col" class="px-4 py-3">Nomor</th>
-                                    <th scope="col" class="hidden px-4 py-3 md:table-cell" data-saring-kolom>Jenis</th>
-                                    <th scope="col" class="hidden px-4 py-3 md:table-cell">Kategori</th>
-                                    <th scope="col" class="hidden px-4 py-3 md:table-cell">Tim</th>
-                                    <th scope="col" class="hidden px-4 py-3 text-end md:table-cell">Biaya beregu</th>
-                                    <th scope="col" class="px-4 py-3">Aktif</th>
-                                    <th scope="col" class="px-4 py-3 text-end"><span class="sr-only">Tindakan</span></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php $no = 0; ?>
-                                <?php foreach ($ku['nomor'] as $nomor) : ?>
-                                    <?php
-                                    $id          = (int) $nomor['id'];
-                                    $namaLengkap = NomorLombaModel::namaLengkap($nomor);
-                                    $tim         = $ringkasTim($nomor);
-                                    $biaya       = $nomor['jenis'] === 'beregu' ? rupiah($nomor['biaya_beregu']) : '';
-                                    $belum       = $nomor['kekurangan'] !== [];
-                                    ?>
-                                    <tr id="nomor-<?= $id ?>" data-id="<?= $id ?>" class="border-t border-gray-100 hover:bg-gray-50"<?= $belum ? ' data-belum-lengkap="1"' : '' ?>>
-                                        <td class="px-4 py-3 text-end text-gray-500"><?= ++$no ?></td>
-                                        <td class="hidden px-4 py-3 text-end text-gray-500 md:table-cell"><?= (int) $nomor['urutan'] ?></td>
-                                        <td class="min-w-48 px-4 py-3">
-                                            <span class="font-semibold text-gray-900"><?= esc($nomor['nama']) ?></span>
-                                            <span class="text-gray-600 md:hidden"><?= esc($nomor['kategori']) ?></span>
-                                            <span class="block text-sm text-gray-600 md:hidden">
-                                                <?= esc(NomorLombaModel::JENIS[$nomor['jenis']] ?? $nomor['jenis']) ?><?= $tim !== '' ? ' · ' . esc($tim) : '' ?><?= $biaya !== '' ? ' · ' . $biaya . ' per regu' : '' ?>
-                                            </span>
-                                            <?php if ($belum) : ?>
-                                                <span class="mt-1 flex items-start gap-1 text-sm font-medium text-yellow-800">
-                                                    <?= ikon('circle-alert', 'mt-0.5 size-4 shrink-0') ?>
-                                                    <span>Belum lengkap: <?= esc(implode(', ', $nomor['kekurangan'])) ?> belum diisi.</span>
-                                                </span>
-                                            <?php endif ?>
-                                        </td>
-                                        <td class="hidden px-4 py-3 md:table-cell"><?= esc(NomorLombaModel::JENIS[$nomor['jenis']] ?? $nomor['jenis']) ?></td>
-                                        <td class="hidden px-4 py-3 md:table-cell"><?= esc(NomorLombaModel::KATEGORI[$nomor['kategori']] ?? $nomor['kategori']) ?></td>
-                                        <td class="hidden px-4 py-3 md:table-cell"><?= $tim !== '' ? esc($tim) : '<span class="text-gray-500">–</span>' ?></td>
-                                        <td class="hidden whitespace-nowrap px-4 py-3 text-end md:table-cell"><?= $biaya !== '' ? $biaya : '<span class="text-gray-500">–</span>' ?></td>
-                                        <td class="px-4 py-3">
-                                            <?php if ((int) $nomor['aktif'] === 1) : ?>
-                                                <?= komponen('lencana', ['label' => 'Aktif', 'warna' => 'hijau']) ?>
-                                            <?php else : ?>
-                                                <?= komponen('lencana', ['label' => 'Tidak aktif', 'warna' => 'abu']) ?>
-                                            <?php endif ?>
-                                            <?php if ((int) ($nomor['tidak_dilombakan'] ?? 0) === 1) : ?>
-                                                <?= komponen('lencana', ['label' => 'Tidak dilombakan', 'warna' => 'merah']) ?>
-                                            <?php endif ?>
-                                        </td>
-                                        <td class="px-4 py-3 text-end">
-                                            <div class="inline-flex gap-1">
-                                                <a class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold focus:outline-none focus:ring-4 <?= $belum ? 'bg-primary-700 text-white hover:bg-primary-800 focus:ring-primary-300' : 'border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:ring-gray-100' ?>" href="<?= site_url($alamat . '/' . $id . '/ubah') ?>"
-                                                    aria-label="<?= esc(($belum ? 'Lengkapi ' : 'Ubah ') . $namaLengkap, 'attr') ?>">
-                                                    <?= ikon('pencil', 'size-4') ?>
-                                                    <span class="hidden lg:inline"><?= $belum ? 'Lengkapi' : 'Ubah' ?></span>
-                                                </a>
-                                                <?php if (! $nomor['dipakai']) : ?>
-                                                    <form method="post" action="<?= site_url($alamat . '/' . $id . '/hapus') ?>"
-                                                        data-konfirmasi="Nomor <?= esc($namaLengkap . ' di ' . $ku['nama'], 'attr') ?> akan dihapus dan tidak bisa dikembalikan."
-                                                        data-konfirmasi-tombol="Hapus nomor">
-                                                        <?= csrf_field() ?>
-                                                        <button type="submit" class="inline-flex size-11 items-center justify-center rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100" aria-label="<?= esc('Hapus ' . $namaLengkap, 'attr') ?>">
-                                                            <?= ikon('trash-2', 'size-4') ?>
-                                                        </button>
-                                                    </form>
-                                                <?php endif ?>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif ?>
-            </section>
-        <?php endforeach; ?>
     <?php endif ?>
 </div>
 <?= $this->endSection() ?>

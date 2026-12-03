@@ -13,7 +13,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 /**
  * Pengaturan nomor lomba: `admin/pengaturan/nomor-lomba` (F2-04).
  *
- * - Daftar dikelompokkan per kelompok umur dan bisa disaring per kelompok umur
+ * - Satu tabel semua nomor urut kelompok umur (F13-07, K224), bisa disaring per kelompok umur
  *   (`?kelompok-umur=<id>`) dan yang belum lengkap saja (`?belum-lengkap=1`).
  * - Nomor beregu yang disimpan lewat formulir wajib lengkap; nomor beregu dari
  *   `data:awal` yang belum lengkap ditandai di daftar.
@@ -47,13 +47,9 @@ class NomorLombaController extends BaseController
 
         $jumlahPerKu  = array_fill_keys(array_keys($kelompokUmur), 0);
         $jumlahBelum  = 0;
-        $kelompok     = [];
-        $jumlahTampil = 0;
+        $daftar       = [];
 
-        foreach ($kelompokUmur as $id => $ku) {
-            $kelompok[$id] = $ku + ['nomor' => []];
-        }
-
+        // Urutan daftar: kelompok umur, lalu urutan nomor (`daftarLengkap()`).
         foreach ($semuaNomor as $nomor) {
             $kuId                = (int) $nomor['kelompok_umur_id'];
             $nomor['kekurangan'] = NomorLombaModel::kekuranganTim($nomor);
@@ -68,26 +64,15 @@ class NomorLombaController extends BaseController
                 continue;
             }
 
-            $kelompok[$kuId]['nomor'][] = $nomor;
-            $jumlahTampil++;
+            $daftar[] = $nomor;
         }
-
-        // Kelompok umur di luar saringan tidak ditampilkan; saat menyaring
-        // yang belum lengkap, kelompok umur tanpa nomor yang cocok juga tidak.
-        $kelompok = array_filter(
-            $kelompok,
-            static fn (array $ku, int $id): bool => ($saringKu === 0 || $id === $saringKu)
-                && (! $saringBelumLengkap || $ku['nomor'] !== []),
-            ARRAY_FILTER_USE_BOTH,
-        );
 
         return view('admin/pengaturan/nomor_lomba/index', [
             'kelompokUmur'       => $kelompokUmur,
-            'kelompok'           => $kelompok,
+            'daftar'             => $daftar,
             'jumlahSemua'        => count($semuaNomor),
             'jumlahPerKu'        => $jumlahPerKu,
             'jumlahBelum'        => $jumlahBelum,
-            'jumlahTampil'       => $jumlahTampil,
             'saringKu'           => $saringKu,
             'saringBelumLengkap' => $saringBelumLengkap,
         ]);
