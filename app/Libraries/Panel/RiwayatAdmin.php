@@ -47,6 +47,8 @@ final class RiwayatAdmin
     public const IMPOR_CADANGAN = 'impor_cadangan';
     // Pengaturan salinan Cloudflare R2 diubah atau dimatikan (F11-21).
     public const ATUR_R2        = 'atur_r2';
+    // Hasil lomba (F13-05, K224 butir 2): babak dihapus beserta hasilnya; tanpa pendaftaran.
+    public const HAPUS_BABAK    = 'hapus_babak';
     // Daftar ulang (F12-01, K195): ofisial hadir dan BIB diambil, verifikasi atlet Ikut/Tidak ikut.
     public const DAFTAR_ULANG       = 'daftar_ulang';
     public const BATAL_DAFTAR_ULANG = 'batal_daftar_ulang';
@@ -73,6 +75,7 @@ final class RiwayatAdmin
         self::UNDUH_CADANGAN => 'Unduh cadangan',
         self::IMPOR_CADANGAN => 'Impor cadangan',
         self::ATUR_R2        => 'Atur salinan R2',
+        self::HAPUS_BABAK    => 'Hapus babak',
         self::DAFTAR_ULANG       => 'Daftar ulang: BIB diambil',
         self::BATAL_DAFTAR_ULANG => 'Batal daftar ulang',
         self::VERIFIKASI_ATLET   => 'Verifikasi atlet',
@@ -102,6 +105,7 @@ final class RiwayatAdmin
         self::UNDUH_CADANGAN => ['download', 'abu'],
         self::IMPOR_CADANGAN => ['database', 'kuning'],
         self::ATUR_R2        => ['cloud', 'abu'],
+        self::HAPUS_BABAK    => ['trash-2', 'merah'],
     ];
 
     /**

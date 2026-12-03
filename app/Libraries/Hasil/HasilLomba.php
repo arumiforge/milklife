@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Hasil;
 
+use App\Libraries\Panel\RiwayatAdmin;
 use App\Libraries\Pendaftaran\Regu;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Database\BaseConnection;
@@ -222,8 +223,9 @@ final class HasilLomba
      * Satu babak beserta nomornya, atau `null`.
      *
      * `nomor_acara` (F11-07): nomor acara babak, `null` bila belum diberi.
+     * `jumlah_seri` dan `seri_dikunci` (F9-08): seri sudah dibagi dan dikunci.
      *
-     * @return array{id: int, nama: string, final: bool, urutan: int, nomor_acara: int|null, nomor: array<string, mixed>}|null
+     * @return array{id: int, nama: string, final: bool, urutan: int, nomor_acara: int|null, jumlah_seri: int|null, seri_dikunci: bool, nomor: array<string, mixed>}|null
      */
     public function babak(int $id): ?array
     {
@@ -235,7 +237,12 @@ final class HasilLomba
 
         $nomor = $this->nomor((int) $b['nomor_lomba_id']);
 
-        return $nomor === null ? null : ['id' => (int) $b['id'], 'nama' => (string) $b['nama'], 'final' => (int) $b['final'] === 1, 'urutan' => (int) $b['urutan'], 'nomor_acara' => self::nomorAcara($b), 'nomor' => $nomor];
+        return $nomor === null ? null : [
+            'id' => (int) $b['id'], 'nama' => (string) $b['nama'], 'final' => (int) $b['final'] === 1, 'urutan' => (int) $b['urutan'], 'nomor_acara' => self::nomorAcara($b),
+            // Keadaan seri untuk kotak Alur isian (F13-05).
+            'jumlah_seri' => isset($b['jumlah_seri']) ? (int) $b['jumlah_seri'] : null, 'seri_dikunci' => ($b['seri_dikunci_pada'] ?? null) !== null,
+            'nomor' => $nomor,
+        ];
     }
 
     /**
@@ -520,20 +527,153 @@ final class HasilLomba
         return [];
     }
 
-    public function hapusBabak(int $babakId): bool
+    /**
+     * Hapus satu babak beserta semua hasilnya, apa pun namanya (termasuk nama
+     * lama seperti "Heat 1", K224 butir 2). Seri, lintasan, dan jadwal babak
+     * ikut hilang karena tersimpan di baris `babak` dan `hasil` (FK
+     * `hasil_babak` ON DELETE CASCADE). Rekor kejuaraan (F11-06) dari babak
+     * ini dilepas lalu dihitung ulang, dan penghapusan dicatat di Riwayat
+     * admin (`RiwayatAdmin::HAPUS_BABAK`). Semuanya dalam satu transaksi.
+     *
+     * @return array{nama: string, nomor: string, hasil: int, berhasil: int, terbit: bool, berikut: array{nama: string, peserta: int}|null}|null
+     *         ringkasan yang dihapus; `null` bila babak tidak ditemukan
+     */
+    public function hapusBabak(int $babakId): ?array
     {
-        $nomorId = $this->db->table('babak')->select('nomor_lomba_id')->where('id', $babakId)->get()->getRowArray()['nomor_lomba_id'] ?? null;
-        $rekor   = new Rekor($this->db);
+        $babak = $this->babak($babakId);
 
-        // Rekor kejuaraan (F11-06) dari babak ini dilepas lebih dulu, lalu dihitung ulang.
-        $rekor->lepasHasil(array_map('intval', array_column($this->db->table('hasil')->select('id')->where('babak_id', $babakId)->get()->getResultArray(), 'id')));
-        $terhapus = $this->db->table('babak')->where('id', $babakId)->delete() !== false && $this->db->affectedRows() > 0;
-
-        if ($nomorId !== null) {
-            $rekor->perbarui((int) $nomorId);
+        if ($babak === null) {
+            return null;
         }
 
-        return $terhapus;
+        $nomor = $babak['nomor'];
+
+        return $this->transaksi(function () use ($babakId, $babak, $nomor): ?array {
+            $this->kunciBabak($babakId);
+
+            if ($this->db->table('babak')->where('id', $babakId)->countAllResults() === 0) {
+                return null;
+            }
+
+            $info  = $this->infoHapus($nomor['id'])[$babakId] ?? ['peserta' => 0, 'berhasil' => 0, 'berikut' => null];
+            $rekor = new Rekor($this->db);
+
+            // Rekor kejuaraan (F11-06) dari babak ini dilepas lebih dulu, lalu dihitung ulang.
+            $rekor->lepasHasil(array_map('intval', array_column($this->db->table('hasil')->select('id')->where('babak_id', $babakId)->get()->getResultArray(), 'id')));
+            $this->db->table('babak')->where('id', $babakId)->delete();
+            $rekor->perbarui($nomor['id']);
+
+            $ringkasan = [
+                'nama'     => $babak['nama'],
+                'nomor'    => trim($nomor['nama'] . ' ' . $nomor['kelompok_umur']),
+                'hasil'    => $info['peserta'],
+                'berhasil' => $info['berhasil'],
+                'terbit'   => $nomor['terbit_pada'] !== null,
+                'berikut'  => $info['berikut'],
+            ];
+
+            (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::HAPUS_BABAK, self::kalimatRiwayatHapus($ringkasan));
+
+            return $ringkasan;
+        });
+    }
+
+    /**
+     * Keterangan sebelum babak satu nomor dihapus (F13-05, K224 butir 2), per
+     * id babak: banyak hasil (peserta), yang sudah berisi prestasi,
+     * peringkat, atau keterangan, dan babak sesudahnya yang sudah berisi
+     * peserta (babak itu dipakai menyusun babak berikut, sama dengan
+     * `SeriLintasan::babakLolos()`). Urutan babak: Final paling akhir.
+     *
+     * @return array<int, array{peserta: int, berhasil: int, berikut: array{nama: string, peserta: int}|null}>
+     */
+    public function infoHapus(int $nomorId): array
+    {
+        $hitung = [];
+
+        foreach ($this->db->table('hasil h')
+            ->select('h.babak_id, COUNT(*) AS peserta, SUM(h.prestasi IS NOT NULL OR h.keterangan IS NOT NULL OR h.peringkat IS NOT NULL) AS berhasil', false)
+            ->join('babak b', 'b.id = h.babak_id')
+            ->where('b.nomor_lomba_id', $nomorId)
+            ->groupBy('h.babak_id')
+            ->get()->getResultArray() as $h) {
+            $hitung[(int) $h['babak_id']] = ['peserta' => (int) $h['peserta'], 'berhasil' => (int) $h['berhasil']];
+        }
+
+        $daftar = [];
+
+        foreach ($this->db->table('babak')->select('id, nama')->where('nomor_lomba_id', $nomorId)->orderBy('final')->orderBy('urutan')->orderBy('id')->get()->getResultArray() as $b) {
+            $daftar[] = ['id' => (int) $b['id'], 'nama' => (string) $b['nama']] + ($hitung[(int) $b['id']] ?? ['peserta' => 0, 'berhasil' => 0]);
+        }
+
+        $info = [];
+
+        foreach ($daftar as $i => $b) {
+            $berikut = null;
+
+            foreach (array_slice($daftar, $i + 1) as $sesudah) {
+                if ($sesudah['peserta'] > 0) {
+                    $berikut = ['nama' => $sesudah['nama'], 'peserta' => $sesudah['peserta']];
+
+                    break;
+                }
+            }
+
+            $info[$b['id']] = ['peserta' => $b['peserta'], 'berhasil' => $b['berhasil'], 'berikut' => $berikut];
+        }
+
+        return $info;
+    }
+
+    /**
+     * Isi dialog konfirmasi hapus babak (F13-05, K224 butir 2): menyebut
+     * babak dan nomornya, banyak hasil yang ikut terhapus, dan memperingatkan
+     * bila hasil nomor itu sudah terbit (sarankan Tarik kembali dulu) atau
+     * babak sudah dipakai menyusun babak berikut. Aturan murni.
+     *
+     * @param array{peserta: int, berhasil: int, berikut: array{nama: string, peserta: int}|null} $info `infoHapus()`
+     *
+     * @return array{judul: string, isi: string, tombol: string, peringatan: list<string>}
+     *         `peringatan`: `terbit` dan/atau `berikut`
+     */
+    public static function pesanHapus(string $namaBabak, string $namaNomor, array $info, bool $terbit): array
+    {
+        $isi = 'Babak ' . $namaBabak . ' ' . $namaNomor . ' akan dihapus'
+            . ($info['peserta'] > 0
+                ? ' beserta ' . $info['peserta'] . ' hasil peserta' . ($info['berhasil'] > 0 ? ' (' . $info['berhasil'] . ' sudah diisi)' : '') . ', seri, lintasan, dan jadwalnya.'
+                : ' beserta seri dan jadwalnya. Babak ini belum punya peserta.');
+        $peringatan = [];
+
+        if ($terbit) {
+            $peringatan[] = 'terbit';
+            $isi .= ' Hasil nomor ini sudah terbit, jadi babak ini langsung hilang dari halaman publik. Sebaiknya Tarik kembali dulu, atau tetap hapus bila babak ini memang salah dibuat.';
+        }
+
+        if ($info['berikut'] !== null) {
+            $peringatan[] = 'berikut';
+            $isi .= ' Babak ini sudah dipakai menyusun ' . $info['berikut']['nama'] . ' (' . $info['berikut']['peserta'] . ' peserta). ' . $info['berikut']['nama']
+                . ' tidak ikut terhapus, tetapi tanda lolos (Q) dari babak ini hilang.';
+        }
+
+        return [
+            'judul'      => $peringatan === [] ? 'Hapus babak ' . $namaBabak . '?' : 'Tetap hapus babak ' . $namaBabak . '?',
+            'isi'        => $isi . ' Tindakan ini tidak bisa dibatalkan.',
+            'tombol'     => $peringatan === [] ? 'Hapus babak' : 'Tetap hapus',
+            'peringatan' => $peringatan,
+        ];
+    }
+
+    /**
+     * Kalimat Riwayat admin untuk babak yang dihapus. Aturan murni.
+     *
+     * @param array{nama: string, nomor: string, hasil: int, berhasil: int, terbit: bool, berikut: array{nama: string, peserta: int}|null} $r
+     */
+    public static function kalimatRiwayatHapus(array $r): string
+    {
+        return 'Babak ' . $r['nama'] . ' ' . $r['nomor'] . ' dihapus beserta ' . $r['hasil'] . ' hasil'
+            . ($r['berhasil'] > 0 ? ' (' . $r['berhasil'] . ' sudah diisi)' : '') . '.'
+            . ($r['terbit'] ? ' Hasil nomor ini sedang terbit.' : '')
+            . ($r['berikut'] !== null ? ' Babak sesudahnya, ' . $r['berikut']['nama'] . ', tetap ada.' : '');
     }
 
     /**

@@ -16,7 +16,8 @@ use CodeIgniter\HTTP\ResponseInterface;
  *
  * - `index`: nomor lomba per kelompok umur dengan banyak babak, ada Final, dan tanda terbit.
  * - `nomor`: babak satu nomor beserta hasilnya, tambah babak, Terbitkan/Tarik kembali, unduh PDF/Excel.
- * - `babak`: isian hasil apa adanya (K197): peringkat, lintasan, urutan tiba, prestasi, dan keterangan; atur peserta; jadwal babak (F9-07); ubah dan hapus babak.
+ * - `babak`: isian hasil apa adanya (K197): peringkat, lintasan, urutan tiba, prestasi, dan keterangan; atur peserta; jadwal babak (F9-07); ubah dan hapus babak; kotak Alur isian (F13-05).
+ * - Hapus babak (F13-05, K224 butir 2): babak apa pun namanya, dari halaman nomor atau babak; dialognya dari `HasilLomba::pesanHapus()`, dicatat di Riwayat.
  */
 class HasilController extends BaseController
 {
@@ -45,6 +46,8 @@ class HasilController extends BaseController
         return view('admin/hasil/nomor', [
             'nomor' => $nomor,
             'babak' => $this->hasil->semuaBabak($nomor),
+            // Isi dialog Hapus per babak (F13-05).
+            'infoHapus' => $this->hasil->infoHapus($nomor['id']),
             'calon' => count($this->hasil->calon($nomor)),
             'peringatan' => (new StatusNomor())->peringatanNomor([$nomor])[$nomor['id']] ?? null,
             'galat' => (array) (session('galat_babak') ?? []),
@@ -86,7 +89,7 @@ class HasilController extends BaseController
         }
 
         return redirect()->to('admin/hasil/babak/' . $hasil['id'])
-            ->with('pesan_sukses', 'Babak ' . HasilLomba::rapikanNama($nama) . ' untuk ' . $nomor['nama'] . ' ditambahkan. Isi prestasinya di bawah.');
+            ->with('pesan_sukses', 'Babak ' . HasilLomba::rapikanNama($nama) . ' untuk ' . $nomor['nama'] . ' ditambahkan. Langkah berikutnya ada di kotak Alur isian: bagi seri dan kunci.');
     }
 
     public function terbitkan(int $id): RedirectResponse
@@ -136,6 +139,8 @@ class HasilController extends BaseController
             'babak'      => $babak,
             'hasil'      => $hasil,
             'calon'      => $this->hasil->calon($babak['nomor']),
+            // Dialog Hapus babak dan kotak Alur isian (F13-05).
+            'infoHapus'  => $this->hasil->infoHapus($babak['nomor']['id'])[$id] ?? ['peserta' => 0, 'berhasil' => 0, 'berikut' => null],
             'galat'      => (array) (session('galat_hasil') ?? []),
             'isian'      => (array) (session('isian_hasil') ?? []),
             'galatBabak' => (array) (session('galat_ubah_babak') ?? []),
@@ -200,10 +205,15 @@ class HasilController extends BaseController
     public function hapusBabak(int $id): RedirectResponse
     {
         $babak = $this->cariBabak($id);
-        $this->hasil->hapusBabak($id);
+        $hapus = $this->hasil->hapusBabak($id);
+        $ke    = 'admin/hasil/nomor/' . $babak['nomor']['id'];
 
-        return redirect()->to('admin/hasil/nomor/' . $babak['nomor']['id'])
-            ->with('pesan_sukses', 'Babak ' . $babak['nama'] . ' beserta hasilnya dihapus.');
+        if ($hapus === null) {
+            return redirect()->to($ke)->with('pesan_galat', 'Babak ' . $babak['nama'] . ' sudah tidak ada. Mungkin baru saja dihapus admin lain.');
+        }
+
+        return redirect()->to($ke)->with('pesan_sukses', 'Babak ' . $hapus['nama'] . ' beserta ' . $hapus['hasil'] . ' hasil dihapus dan dicatat di Riwayat.'
+            . ($hapus['terbit'] ? ' Hasil nomor ini masih terbit di halaman publik, kini tanpa babak itu.' : ''));
     }
 
     /**
