@@ -20,7 +20,7 @@ $denganId   ??= false;
         <?php foreach ($riwayat as $r) : ?>
             <li class="py-2.5" data-tindakan="<?= esc($r['tindakan'], 'attr') ?>">
                 <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span class="inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-semibold text-gray-800"><?= esc($r['label']) ?></span>
+                    <?= komponen('lencana', ['label' => $r['label'], 'warna' => 'abu']) ?>
                     <?php if ($denganId) : ?>
                         <?php if (($r['pendaftaran_id'] ?? null) !== null) : ?>
                             <a class="font-semibold text-primary-700 hover:underline" href="<?= site_url('admin/pendaftaran/' . (int) $r['pendaftaran_id']) ?>"><?= esc($r['id_pendaftaran']) ?></a>

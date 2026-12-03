@@ -41,7 +41,7 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
         <a class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center text-sm font-semibold transition-colors focus:outline-none focus:ring-4 <?= $jumlahUsulan > 0 ? 'bg-primary-700 text-white hover:bg-primary-800 focus:ring-primary-300' : 'border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:ring-gray-100' ?>" href="<?= site_url('admin/sekolah/usulan') ?>" id="tautan-usulan">
             <?= ikon('message-square-text') ?> Usulan nama dari pendaftar
             <?php if ($jumlahUsulan > 0) : ?>
-                <span class="ms-1 inline-flex items-center rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-primary-800"><?= $jumlahUsulan ?> menunggu</span>
+                <span class="ms-1 inline-flex items-center rounded-md bg-white px-2.5 py-0.5 text-xs font-semibold text-primary-800"><?= $jumlahUsulan ?> menunggu</span>
             <?php endif ?>
         </a>
         <?php if ($jumlahKembar > 0) : ?>

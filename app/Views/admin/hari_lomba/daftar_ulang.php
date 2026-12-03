@@ -114,7 +114,7 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
 
             <div class="flex flex-wrap items-center gap-2" id="status-pendaftaran">
                 <?php if ($p['ditolak_semua']) : ?>
-                    <?= komponen('lencana', ['label' => DataPendaftaran::LABEL_DITOLAK_SEMUA, 'warna' => 'abu', 'ikon' => 'user-x']) ?>
+                    <?= komponen('lencana', ['label' => DataPendaftaran::LABEL_DITOLAK_SEMUA, 'warna' => 'merah', 'ikon' => 'user-x']) ?>
                 <?php elseif ($lunas) : ?>
                     <?= komponen('lencana', ['label' => 'Lunas', 'warna' => 'hijau', 'ikon' => 'circle-check']) ?>
                 <?php else : ?>
@@ -123,7 +123,7 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
                 <?php if ($lunas) : ?>
                     <?= $bib !== null
                         ? komponen('lencana', ['label' => 'BIB sudah diambil', 'warna' => 'hijau', 'ikon' => 'ticket-check'])
-                        : komponen('lencana', ['label' => 'BIB belum diambil', 'warna' => 'oranye', 'ikon' => 'circle-dashed']) ?>
+                        : komponen('lencana', ['label' => 'BIB belum diambil', 'warna' => 'kuning', 'ikon' => 'circle-dashed']) ?>
                 <?php endif ?>
             </div>
 

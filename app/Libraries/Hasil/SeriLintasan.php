@@ -234,7 +234,7 @@ final class SeriLintasan
      * lencana, kelompok saringan Status, dan langkah berikutnya.
      *
      *     SeriLintasan::keadaan(['peserta' => 8, 'dibagi' => 8, 'dikunci' => false] + …, true);
-     *     // ['label' => 'Dibagi, belum dikunci', 'warna' => 'oranye', 'ikon' => 'lock-open',
+     *     // ['label' => 'Dibagi, belum dikunci', 'warna' => 'kuning', 'ikon' => 'lock-open',
      *     //  'saring' => 'Belum dikunci', 'langkah' => 'Periksa dan kunci']
      *
      * Babak pertama tanpa peserta masih "Belum dibagi": Bagi otomatis
@@ -261,7 +261,7 @@ final class SeriLintasan
 
         return [
             'label'   => $b['dibagi'] < $b['peserta'] ? 'Sebagian dibagi' : 'Dibagi, belum dikunci',
-            'warna'   => 'oranye',
+            'warna'   => 'kuning',
             'ikon'    => 'lock-open',
             'saring'  => 'Belum dikunci',
             'langkah' => 'Periksa dan kunci',

@@ -71,7 +71,7 @@
                             </td>
                             <td class="px-4 py-3 align-top whitespace-nowrap">
                                 <?php if ($info['ada']) : ?>
-                                    <span class="jenis-berkas inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-semibold text-gray-800"><?= esc($info['jenis']) ?></span>
+                                    <?= komponen('lencana', ['label' => $info['jenis'], 'warna' => 'abu', 'kelas' => 'jenis-berkas']) ?>
                                     <span class="ukuran-berkas ms-1 text-sm text-gray-600"><?= esc($info['ukuran_teks']) ?></span>
                                     <a class="mt-1 flex min-h-11 items-center gap-1 text-sm font-semibold text-primary-700 hover:underline" href="<?= esc($info['alamat'], 'attr') ?>" target="_blank" rel="noopener">
                                         <?= ikon('external-link', 'size-4') ?> Buka berkas<span class="sr-only"> <?= esc($baris['judul']) ?> (di tab baru)</span>

@@ -29,7 +29,7 @@ $galatTeks  = static fn (string $id, string $kotak): string => isset($g[$kotak])
 $tandaSalah = static fn (string $id, string $kotak): string => isset($g[$kotak]) ? ' aria-invalid="true" aria-describedby="' . $id . '-galat"' : '';
 
 // ikon-sprite: clock circle-play circle-check award utensils pencil triangle-alert
-$warnaStatus = ['belum' => 'abu', 'berlangsung' => 'oranye', 'selesai' => 'hijau'];
+$warnaStatus = ['belum' => 'abu', 'berlangsung' => 'kuning', 'selesai' => 'hijau'];
 $ikonStatus  = ['belum' => 'clock', 'berlangsung' => 'circle-play', 'selesai' => 'circle-check'];
 
 $jenis    = $r['jenis'];

@@ -119,7 +119,7 @@ $kelasTd    = 'px-4 py-3 align-top';
                                     <?php if ($u['status'] === UsulanNamaSekolahModel::DISETUJUI) : ?>
                                         <?= komponen('lencana', ['label' => 'Disetujui', 'warna' => 'hijau']) ?> <?= esc((string) $u['nama_disetujui']) ?>
                                     <?php else : ?>
-                                        <?= komponen('lencana', ['label' => 'Ditolak', 'warna' => 'abu']) ?> <?= esc((string) ($u['alasan'] ?? '')) ?>
+                                        <?= komponen('lencana', ['label' => 'Ditolak', 'warna' => 'merah']) ?> <?= esc((string) ($u['alasan'] ?? '')) ?>
                                     <?php endif ?>
                                 </td>
                                 <td class="<?= $kelasTd ?> whitespace-nowrap"><?= esc(tanggal_id((string) $u['diputuskan_pada'])) ?></td>

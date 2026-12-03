@@ -176,7 +176,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="hasil-babak" aria-labelledby="judul-hasil">
         <div class="flex flex-wrap items-center gap-3">
-            <h2 class="me-auto flex min-w-0 flex-wrap items-center gap-2 text-lg font-bold break-words text-gray-900" id="judul-hasil"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($babak['nama']) ?><?php if ($final) : ?> <?= komponen('lencana', ['label' => 'Final', 'warna' => 'biru']) ?><?php endif ?></h2>
+            <h2 class="me-auto flex min-w-0 flex-wrap items-center gap-2 text-lg font-bold break-words text-gray-900" id="judul-hasil"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($babak['nama']) ?><?php if ($final) : ?> <?= komponen('lencana', ['label' => 'Final', 'warna' => 'abu']) ?><?php endif ?></h2>
             <?php // Hapus babak (F13-05, K224 butir 2): dialog menyebut babak, hasil terbit, dan babak berikut. ?>
             <form action="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/hapus') ?>" method="post" id="hapus-babak" data-peringatan="<?= esc(implode(' ', $dialogHapus['peringatan']), 'attr') ?>"
                 data-konfirmasi="<?= esc($dialogHapus['isi'], 'attr') ?>" data-konfirmasi-judul="<?= esc($dialogHapus['judul'], 'attr') ?>" data-konfirmasi-tombol="<?= esc($dialogHapus['tombol'], 'attr') ?>">
