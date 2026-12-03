@@ -95,7 +95,7 @@ $berhasil  = gambar_opsional('keadaan/berhasil.webp', ['class' => 'mx-auto mb-4 
                 <?= ikon('copy', 'size-4') ?> <span>Salin ID</span>
             </button>
             Catat ID ini untuk Cek Pendaftaran nanti.</p>
-        <p class="mt-3 text-gray-700">Status pembayaran tertulis <strong>Menunggu</strong> sampai panitia memeriksa bukti transfer. Setelah itu, statusnya menjadi <strong>Lunas</strong>.</p>
+        <p class="mt-3 text-gray-700">Status pembayaran tertulis <strong>Menunggu</strong> sampai panitia memeriksa bukti transfer. Setelah diperiksa, pembayaran Anda <strong>terverifikasi</strong> dan statusnya berubah di Cek Pendaftaran.</p>
         <div class="tombol-bayar mt-6 flex flex-wrap justify-center gap-3 [&>a]:flex-[1_1_15rem]">
             <a class="<?= K::UTAMA_BESAR ?>" id="cetak-bukti" target="_blank" rel="noopener">
                 <?= ikon('printer', 'size-5') ?> Cetak bukti pendaftaran

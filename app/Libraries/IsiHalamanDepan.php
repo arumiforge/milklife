@@ -162,6 +162,8 @@ use DateTimeZone;
  *   `[['alamat' => 'http://…/unggahan/halaman-depan/….webp', 'keterangan' => 'Atlet melempar lembing', 'ukuran' => ['lebar' => 1500, 'tinggi' => 1000]]]`.
  * - `angkaAcara()`: `['atlet' => 2270, 'sekolah' => 196, 'kabupaten' => 4, 'kelompok_umur' => [['nama' => 'KU 8', 'atlet' => 364], …]]`
  *   dari pendaftaran Lunas, atau `null` bila belum ada.
+ * - `gelembungAtlet()`: gelembung atlet acak dan angka ringkas "Our Athletes"
+ *   (`GelembungAtlet`, F13-09, K228), atau `null` bila belum ada atlet terverifikasi.
  * - `hasilTerbaru()`: nomor yang paling akhir terbit beserta juaranya dan
  *   juara umum I–III per jenjang, atau `null` bila belum ada yang terbit.
  * - `faqTeratas()`: tanya-jawab pertama tiap kategori Bantuan (F9-04).
@@ -789,6 +791,31 @@ final class IsiHalamanDepan
             'sekolah'       => (int) $jumlah['sekolah'],
             'kabupaten'     => (int) $jumlah['kabupaten'],
             'kelompok_umur' => array_map(static fn (array $b): array => ['nama' => self::teks($b['nama']), 'atlet' => (int) $b['atlet']], $perKu),
+        ];
+    }
+
+    /**
+     * Data bagian "Our Athletes" (F13-09, K228): `GelembungAtlet::data()`
+     * ditambah alamat halaman Peserta. Selama halaman Peserta dimatikan, nama
+     * atlet belum dibuka untuk umum, jadi gelembungnya kosong dan alamatnya
+     * `null`; angka ringkas tetap ada.
+     *
+     * @return array{atlet: list<array{nama: string, sekolah: string, kelompok_umur: string, jenis_kelamin: string, nomor: string}>, jumlah: array{atlet: int, sekolah: int, nomor: int}, peserta: string|null}|null
+     */
+    public function gelembungAtlet(): ?array
+    {
+        $data = (new GelembungAtlet())->data();
+
+        if ($data === null) {
+            return null;
+        }
+
+        $peserta = (bool) setting('HalamanDepan.tampil_peserta');
+
+        return [
+            'atlet'   => $peserta ? $data['atlet'] : [],
+            'jumlah'  => $data['jumlah'],
+            'peserta' => $peserta ? site_url('peserta') : null,
         ];
     }
 

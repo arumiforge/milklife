@@ -2,7 +2,8 @@
 /**
  * Bagian angka acara halaman depan (`#angka`, F9-03), seperti poster
  * "Kompetisi ini diikuti": jumlah atlet, sekolah, kabupaten/kota, dan atlet
- * per kelompok umur. Hanya dari pendaftaran Lunas; bagian tidak tampil
+ * per kelompok umur. Hanya dari pendaftaran Lunas, ditulis "terverifikasi"
+ * di halaman (K225); bagian tidak tampil
  * sebelum ada atletnya (`IsiHalamanDepan::angkaAcara()` = `null`).
  * Latar G9-02 `latar-angka.webp` dipakai bila berkasnya ada (K41).
  *
@@ -36,7 +37,7 @@ $format = static fn (int $n): string => number_format($n, 0, ',', '.');
                             di <strong class="text-oranye-300" data-angka-kabupaten><?= $format($angka['kabupaten']) ?></strong> kabupaten/kota<?php endif ?>
                     </span>
                 </p>
-                <p class="mt-1 text-sm text-primary-200">Angka ini hanya menghitung pendaftaran yang sudah Lunas.</p>
+                <p class="mt-1 text-sm text-primary-200">Angka ini hanya menghitung pendaftaran yang sudah terverifikasi.</p>
             </div>
 
             <?php if ($angka['kelompok_umur'] !== []) : ?>

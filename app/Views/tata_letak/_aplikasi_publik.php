@@ -11,15 +11,25 @@
  *   dipasang membuka jendela ini juga (`[data-catatan-notifikasi]` tampil).
  * - Pesan singkat hasil tindakan (`[data-pesan-aplikasi]`).
  *
+ * - Banner kecil di bawah layar (`[data-banner-aplikasi]`, F13-09, K227):
+ *   "Pasang" dan "Nanti" (disembunyikan 3 hari). Muncul setelah jendela
+ *   keputusan atau pengumuman ditutup, atau tak lama setelah halaman dimuat
+ *   bila tidak ada jendela; tidak muncul bila web sudah dipasang atau peramban
+ *   tidak menawarkan pemasangan. Tidak ditulis di wizard (`$banner` false)
+ *   supaya tombol langkah tidak tertutup.
+ *
  * Tombol Pasang aplikasi dan Aktifkan notifikasi ada di bilah atas
  * (`publik_tw`) dan laci ponsel (`_laci_publik`), tersembunyi sampai skrip
- * memastikan peramban mendukungnya.
+ * memastikan peramban mendukungnya. Kartu ajakan di halaman tertentu:
+ * `tata_letak/_ajakan_aplikasi`.
  *
- * @var string|null $vapid kunci publik VAPID, atau null bila notifikasi mati
+ * @var string|null $vapid  kunci publik VAPID, atau null bila notifikasi mati
+ * @var bool|null   $banner tulis banner pasang aplikasi (bawaan true)
  */
 
 $cakupan = (string) (parse_url(rtrim(base_url('/'), '/') . '/', PHP_URL_PATH) ?: '/');
 // ikon-sprite: share square-plus
+$banner ??= true;
 ?>
 <div hidden data-aplikasi
     data-sw="<?= esc(base_url('sw.js'), 'attr') ?>"
@@ -65,3 +75,27 @@ $cakupan = (string) (parse_url(rtrim(base_url('/'), '/') . '/', PHP_URL_PATH) ?:
 </div>
 
 <div class="fixed inset-x-0 bottom-24 z-[60] mx-auto w-fit max-w-[calc(100vw-2rem)] rounded-lg bg-primary-900 px-4 py-2.5 text-center text-sm font-semibold text-white shadow-angkat lg:bottom-8" role="status" aria-live="polite" hidden data-pesan-aplikasi></div>
+
+<?php if ($banner) : ?>
+    <div class="banner-aplikasi fixed inset-x-3 z-[45] mx-auto max-w-md lg:inset-x-auto lg:end-6" role="region" aria-labelledby="banner-aplikasi-judul" hidden data-banner-aplikasi>
+        <div class="flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-angkat sm:p-4">
+            <?php if (ada_gambar('ikon-aplikasi/ikon-192.png')) : ?>
+                <?= gambar_opsional('ikon-aplikasi/ikon-192.png', ['class' => 'size-11 shrink-0 rounded-xl', 'alt' => '', 'loading' => 'eager']) ?>
+            <?php else : ?>
+                <span class="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-900 text-white" aria-hidden="true"><?= ikon('smartphone', 'size-5') ?></span>
+            <?php endif ?>
+            <div class="min-w-0 flex-1">
+                <p id="banner-aplikasi-judul" class="font-bold leading-snug text-gray-900">Pasang aplikasi di HP Anda</p>
+                <p class="mt-0.5 text-sm leading-snug text-gray-600">Jadwal dan hasil lomba terbuka langsung dari layar utama.</p>
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-semibold text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300" data-pasang-aplikasi data-banner-pasang>
+                        <?= ikon('download', 'size-4') ?>Pasang
+                    </button>
+                    <button type="button" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-800 hover:bg-gray-50 hover:text-primary-800 focus:outline-none focus:ring-4 focus:ring-gray-200" data-banner-nanti>
+                        Nanti
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endif ?>
