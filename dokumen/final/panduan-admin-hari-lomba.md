@@ -5,7 +5,7 @@
 | Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101) |
 | Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026 |
 | Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K235; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, dan F13-10 sampai F13-14 |
-| Revisi 7 | Lanjutan Tahap 13. **Heat**, bukan seri, untuk pembagian babak di panel admin, halaman publik, PDF, Excel, dan videotron; pilihan Heat atau Seri di Videotron dihapus; Benih acak menjadi **Kode acak** dengan penjelasan (K231). **Videotron** per heat, daftar `/layar` bernomor dan membuka tab baru, Pagi dan Siang berdampingan, logo di kotak judul, tombol **Buka daftar tampilan** (K234). **Bagikan** halaman dengan kode QR, menu bawah HP baru, tanpa tombol Jeda, dan halaman depan menulis **Ditutup** tanpa tanggal (K230). **Jendela untuk pengunjung** di Pengaturan → Pengumuman: keputusan resmi panitia bisa diubah, dan setiap jendela bisa diaktifkan atau dinonaktifkan (K235). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1, 1.2, 1.4, 1.5, 1.7, 1.10, 2.1, 2.2, 2.4, 3.1, 3.4, 3.7, 4.2, 5, 6, daftar periksa sebelum hari lomba, dan daftar periksa pagi hari lomba |
+| Revisi 7 | Lanjutan Tahap 13. **Heat**, bukan seri, untuk pembagian babak di panel admin, halaman publik, PDF, Excel, dan videotron; pilihan Heat atau Seri di Videotron dihapus; Benih acak menjadi **Kode acak** dengan penjelasan (K231). **Videotron** per heat, daftar `/layar` bernomor dan membuka tab baru, Pagi dan Siang berdampingan, logo di kotak judul, tombol **Buka daftar tampilan** (K234). **Bagikan** halaman dengan kode QR, menu bawah HP baru, tanpa tombol Jeda, dan halaman depan menulis **Ditutup** tanpa tanggal (K230). **Jendela untuk pengunjung** di Pengaturan → Pengumuman: keputusan resmi panitia bisa diubah, dan setiap jendela bisa diaktifkan atau dinonaktifkan (K235). Menu baru **Analitik** berisi grafik dan tabel lengkap; Dasbor tinggal kartu angka (K233). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1, 1.2, 1.4, 1.5, 1.7, 1.10, 2.1, 2.2, 2.4, 3.1, 3.4, 3.7, 4.2, 4.4 (baru), 5, 6, daftar periksa sebelum hari lomba, dan daftar periksa pagi hari lomba |
 | Revisi 6 | Tahap 13. **Jam 24 jam** ditulis 07.00 tanpa "WIB" di seluruh panduan dan web (K217). **Cetak BIB** dengan tabel sekolah dan unduhan terpisah: Semua gambar (ZIP JPG) dan Semua PDF (K216). **Batal dari Rekap kehadiran** untuk BIB diambil dan Ikut/Tidak ikut (K224). **Jadwal awal Seri 2** dari panitia (`jadwal:awal`), sesi bernomor lintas hari, butir UPP dan ISHOMA, komponen Trilomba, Isi berurutan dengan centang, kotak Langkah berikutnya, dan denah venue (K218–K222). **Juri memotret lembar juri** per heat dan **wasit mengisi hasil** di Isian wasit dengan akun wasit (K223). **Hapus babak** apa pun namanya dan kotak Alur isian (K224). Seri dan lintasan satu tabel, Dasbor tanpa angka berulang, Nomor lomba satu tabel (K224). Halaman publik: istilah terverifikasi, jendela keputusan sekali per jam, banner dan kartu pasang aplikasi, gelembung Our Athletes (K225–K228). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1.2, 1.4, 1.5, 1.8, 1.9, 1.10, 2.1, 2.4, 3.1, 3.2, 3.4, 3.5, 4.2, 5, dan daftar periksa selama lomba |
 | Revisi 5 | Tahap 12. **Daftar ulang** di menu sendiri saat ofisial mengambil BIB 8 Desember: pindai kode QR dengan kamera atau alat pindai, Ofisial hadir dan BIB diambil, atlet Ikut atau Tidak ikut, Rekap kehadiran, dan angka daftar ulang di dasbor (K195). **BIB** dengan latar panitia yang diunggah admin (K206). **Pembagian seri** diacak dengan paling banyak 3 atlet satu sekolah per seri, babak lanjutan lewat **Susun babak berikut**, dan **hasil diisi apa adanya** dari juri tanpa peringkat otomatis dan tanpa Q/q (K196, K197). **Jadwal dari Excel panitia**, jenis babak tetap, **sesi** dan **UPP** (K208, K209). **Teks berjalan, jendela pengumuman, dan notifikasi** untuk pengunjung (K201, K202). Bagian yang berubah: Tujuan, Cara memakai panduan ini, Ringkasan alur, 1, 1.2, 1.4, 1.5, 1.8, 1.10 (baru), 2 (judul), 2.1, 2.2, 2.4, 3.1, 3.2, 3.4, 3.5, 3.7, 4.1, 4.2, 5, 6, dan semua daftar periksa |
 | Revisi 4 | Videotron bergaya baru dengan logo, latar bawaan diam yang bisa dipilih, dan sebutan Heat (bawaan) atau Seri (K192). Bagian yang berubah: 1.7, 3.7 |
@@ -496,7 +496,7 @@ Periksa nama di jendela konfirmasi, lalu tekan **Ya, batalkan**. Halaman kembali
 
 Angka yang sama tampil di **Dasbor**, bagian **Persiapan lomba**: kartu **Sudah daftar ulang** (pendaftaran Lunas yang BIB-nya sudah diambil), **Atlet Ikut**, dan **Atlet Tidak ikut**. Tekan kartunya untuk membuka Rekap kehadiran. Semua tindakan daftar ulang juga tercatat di menu **Riwayat**.
 
-Di Dasbor, setiap angka hanya tampil sekali. Bagian **Angka lain** dan **Grafik** terlipat; tekan judulnya untuk membukanya. **Angka lain** terbuka sendiri bila ada bukti bayar yang perlu diperiksa.
+Di Dasbor, setiap angka hanya tampil sekali. Bagian **Angka lain** terlipat; tekan judulnya untuk membukanya. Bagian ini terbuka sendiri bila ada bukti bayar yang perlu diperiksa. Grafik tidak lagi ada di Dasbor. Tekan **Lihat analitik** untuk membuka grafik dan tabel lengkap (bagian 4.4).
 
 ### 2.2 Ganti atlet
 
@@ -775,10 +775,35 @@ Tombol unduh berupa ikon: ikon PDF merah dan ikon lembar kerja hijau untuk Excel
 | Peserta per nomor | Daftar peserta |
 | Kehadiran per sekolah atau per atlet, daftar hadir | Rekap kehadiran |
 | Pendaftaran, atlet, sekolah, dan riwayat tindakan | Pendaftaran, Atlet, Sekolah, Riwayat (ikut saringan yang aktif) |
+| Tabel analitik (Excel) | Analitik, **Unduh Excel** di tabel atau **Unduh semua tabel** per tab |
 
 ### 4.3 Cadangan akhir hari
 
 Unduh cadangan di **Pengaturan → Cadangan** setiap akhir hari lomba, lalu simpan di luar server. Nama berkasnya sudah memuat tanggal dan jam, misalnya `Cadangan_MilkLife_20261209_173000.zip`.
+
+### 4.4 Analitik
+
+Menu **Analitik** ada tepat di bawah **Dasbor**. Isinya grafik dan tabel lengkap tentang pendaftaran, daftar ulang, hasil, dan keuangan. Menu ini hanya untuk akun admin. Akun juri dan wasit tidak bisa membukanya.
+
+1. Buka **Analitik**, atau tekan **Lihat analitik** di Dasbor.
+2. Pilih tab:
+   - **Pendaftaran dan peserta**: pendaftaran dan atlet dari hari ke hari, atlet per kelompok umur, jenjang, kabupaten, dan sekolah, entri per nomor lomba, banyak nomor per atlet, atlet ditolak, jam mendaftar, dan pengunjung halaman publik;
+   - **Daftar ulang dan kehadiran**: sekolah yang sudah dan belum daftar ulang, atlet Ikut, Tidak ikut, dan Belum diverifikasi per kelompok umur, kabupaten, dan nomor lomba, serta daftar ulang per jam;
+   - **Hasil dan prestasi**: keadaan hasil per kelompok umur, babak dan heat, DNS, DNF, DQ, dan NM per nomor, sebaran prestasi per nomor, medali per sekolah dan per kabupaten, serta rekor baru;
+   - **Keuangan**: tagihan Lunas dan belum dibayar, tagihan per kabupaten, jenjang, dan kelompok umur, serta tagihan dan pelunasan dari hari ke hari.
+3. Bila perlu, saring menurut **Kelompok umur**, **Putra atau putri**, atau **Kabupaten**. Saringan berlaku untuk semua tab. Tekan **Kosongkan saringan** untuk melihat semua data lagi.
+4. Tekan **Lihat tabel data** di bawah grafik untuk membuka tabelnya. Tabel bisa diurutkan dan disaring per kolom.
+5. Tekan **Unduh Excel** di tabel itu, atau **Unduh semua tabel** untuk satu berkas Excel berisi semua tabel di tab itu.
+
+Kalimat di atas grafik menyebut jam data dibuat dan saringan yang dipakai. Data disimpan sebentar supaya halaman cepat, jadi angka bisa terlambat sampai satu menit. Tekan **Muat ulang data** untuk mengambil angka terbaru.
+
+Yang perlu Anda ketahui:
+
+- tab **Keuangan** hanya memakai saringan kabupaten, karena satu tagihan bisa mencakup beberapa kelompok umur dan atlet putra serta putri;
+- medali dihitung dari peringkat 1 sampai 3 di babak Final, termasuk hasil yang belum terbit. Kolom **Terbit** di tabel menunjukkan mana yang sudah terbit;
+- saringan putra atau putri di tab Hasil memakai kategori nomor lomba. Nomor mixed ikut terhitung di keduanya;
+- grafik yang besar hanya menampilkan 25 nomor atau 15 sekolah teratas. Tabelnya tetap berisi semua baris;
+- grafik pengunjung halaman publik tidak ikut saringan.
 
 ### Daftar periksa akhir hari
 
