@@ -70,7 +70,7 @@ class JuriController extends BaseController
         $daftar = (new SeriLintasan())->untukUnduhan([$id]);
 
         if ($daftar === []) {
-            throw PageNotFoundException::forPageNotFound('Babak ini belum dibagi ke seri, jadi lembar juri belum bisa dicetak.');
+            throw PageNotFoundException::forPageNotFound('Babak ini belum dibagi ke heat, jadi lembar juri belum bisa dicetak.');
         }
 
         $babak = $daftar[0]['babak'];
@@ -90,7 +90,7 @@ class JuriController extends BaseController
         $seri = is_string($seri) && preg_match('/^\d{1,2}$/D', $seri) === 1 ? (int) $seri : -1;
 
         if (! isset($heat['seri'][$seri])) {
-            return redirect()->to('admin/juri/babak/' . $id)->with('pesan_galat', 'Seri itu tidak ada lagi di babak ini. Muat ulang halaman, lalu pilih seri yang benar.');
+            return redirect()->to('admin/juri/babak/' . $id)->with('pesan_galat', 'Heat itu tidak ada lagi di babak ini. Muat ulang halaman, lalu pilih heat yang benar.');
         }
 
         $hasil  = (new FotoLembarJuri())->unggah($id, $seri, $this->request->getFileMultiple('foto') ?? []);
@@ -100,7 +100,7 @@ class JuriController extends BaseController
             return redirect()->to($alamat)->with('pesan_galat', 'Foto belum tersimpan. ' . implode(' ', $hasil['galat']));
         }
 
-        $pesan = $hasil['tersimpan'] . ' foto tersimpan di ' . ($seri === 0 ? 'heat peserta yang belum dibagi ke seri' : LembarJuri::namaSeri($heat['babak'], $seri)) . '.';
+        $pesan = $hasil['tersimpan'] . ' foto tersimpan di ' . ($seri === 0 ? 'peserta yang belum dibagi ke heat' : LembarJuri::namaSeri($heat['babak'], $seri)) . '.';
 
         if ($hasil['galat'] !== []) {
             return redirect()->to($alamat)->with('pesan_galat', $pesan . ' Foto lain belum tersimpan. ' . implode(' ', $hasil['galat']));

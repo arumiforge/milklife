@@ -27,4 +27,11 @@ class Bantuan extends BaseConfig
      * oleh `faq:awal`/`data:awal` atau sekali oleh `data:sesuaikan` (F12-04).
      */
     public bool $faqTahap12 = false;
+
+    /**
+     * Kalimat bawaan tanya-jawab dengan kata "seri" (pembagian babak) sudah
+     * diganti "heat" oleh `data:sesuaikan` sekali, atau tanya-jawab dipasang
+     * `faq:awal` dengan kata heat (F13-11, `Bantuan\FaqHeat`).
+     */
+    public bool $faqHeat = false;
 }

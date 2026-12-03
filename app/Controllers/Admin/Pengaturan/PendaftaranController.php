@@ -129,7 +129,7 @@ class PendaftaranController extends BaseController
             ? 'Ganti atlet ditutup. Formulir ganti atlet tidak bisa dipakai sampai sakelarnya dinyalakan lagi.'
             : ($dikunci
                 ? 'Ganti atlet dibuka, juga untuk babak yang seri-nya sudah dikunci.'
-                : 'Ganti atlet dibuka sampai seri babak atlet itu dikunci.');
+                : 'Ganti atlet dibuka sampai heat babak atlet itu dikunci.');
 
         return redirect()->to(self::ALAMAT)->with('pesan_sukses', $pesan);
     }

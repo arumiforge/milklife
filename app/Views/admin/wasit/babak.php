@@ -91,7 +91,7 @@ $label      = 'block text-xs font-semibold text-gray-600';
     </section>
 
     <?php if ($seri === []) : ?>
-        <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'users', 'judul' => 'Belum ada peserta', 'teks' => $admin ? 'Babak ini belum punya peserta. Atur pesertanya di halaman hasil babak atau di Seri dan lintasan.' : 'Babak ini belum punya peserta. Minta admin panitia mengatur pesertanya, lalu muat ulang halaman ini.']) ?>
+        <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'users', 'judul' => 'Belum ada peserta', 'teks' => $admin ? 'Babak ini belum punya peserta. Atur pesertanya di halaman hasil babak atau di Heat dan lintasan.' : 'Babak ini belum punya peserta. Minta admin panitia mengatur pesertanya, lalu muat ulang halaman ini.']) ?>
     <?php else : ?>
         <div class="flex flex-wrap gap-2" data-tombol-blok hidden>
             <?= komponen('tombol', ['label' => 'Buka semua', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'chevrons-up-down', 'kelas' => 'min-h-11', 'atribut' => ['data-buka-semua' => '1']]) ?>
@@ -138,7 +138,7 @@ $label      = 'block text-xs font-semibold text-gray-600';
                                         data-kartu-wasit="<?= $id ?>" data-keadaan="<?= $salah === null ? 'awal' : 'galat' ?>" aria-labelledby="<?= $awal ?>-nama">
                                         <input type="hidden" name="<?= $dasar ?>[versi]" value="<?= $p['versi'] ?>" data-versi>
                                         <div class="flex items-start gap-2">
-                                            <span class="flex w-10 shrink-0 flex-col items-center rounded-lg bg-primary-50 py-0.5 text-primary-900" title="<?= $lintasan ? 'Lintasan' : 'Urutan tampil' ?> dari daftar seri">
+                                            <span class="flex w-10 shrink-0 flex-col items-center rounded-lg bg-primary-50 py-0.5 text-primary-900" title="<?= $lintasan ? 'Lintasan' : 'Urutan tampil' ?> dari daftar heat">
                                                 <span class="text-[10px] font-semibold uppercase"><?= $lintasan ? 'Lint.' : 'Urut' ?></span>
                                                 <span class="text-lg leading-tight font-extrabold tabular-nums"><?= $p['lintasan'] ?? '–' ?></span>
                                             </span>
@@ -223,7 +223,7 @@ $label      = 'block text-xs font-semibold text-gray-600';
                             </div>
                         </form>
                     <?php elseif ($s['peserta'] === []) : ?>
-                        <p class="text-sm text-gray-600">Seri ini tidak punya peserta lagi. Foto di atas tetap tersimpan.</p>
+                        <p class="text-sm text-gray-600">Heat ini tidak punya peserta lagi. Foto di atas tetap tersimpan.</p>
                     <?php endif ?>
                 </div>
             </details>

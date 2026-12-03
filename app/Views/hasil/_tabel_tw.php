@@ -19,7 +19,7 @@ use App\Libraries\Hasil\Rekor;
 $beregu   = $nomor['jenis'] === 'beregu';
 $lintasan = PembagiSeri::pakaiLintasan((string) $nomor['jenis_hasil']);
 $lapangan = static fn (array $h): string => implode(' · ', array_filter([
-    ($h['seri'] ?? null) === null ? '' : ($lintasan ? 'Seri ' : 'Kelompok ') . $h['seri'],
+    ($h['seri'] ?? null) === null ? '' : ($lintasan ? 'Heat ' : 'Kelompok ') . $h['seri'],
     ($h['lintasan'] ?? null) === null ? '' : ($lintasan ? 'Lint. ' : 'Urut ') . $h['lintasan'],
     ($h['urutan_tiba'] ?? null) === null ? '' : 'Tiba ' . $h['urutan_tiba'],
 ]));

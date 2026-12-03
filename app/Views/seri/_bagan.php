@@ -59,7 +59,7 @@ $jumlah      = count($bagan);
                     <div class="mt-3 space-y-3">
                         <?php foreach ($b['seri'] as $nomorSeri => $peserta) : ?>
                             <div>
-                                <p class="text-xs font-bold tracking-wide text-oranye-700 uppercase"><?= $nomorSeri === 0 ? 'Belum dibagi' : ($lintasan ? 'Seri ' . $nomorSeri : 'Kelompok ' . $nomorSeri) ?></p>
+                                <p class="text-xs font-bold tracking-wide text-oranye-700 uppercase"><?= $nomorSeri === 0 ? 'Belum dibagi' : ($lintasan ? 'Heat ' . $nomorSeri : 'Kelompok ' . $nomorSeri) ?></p>
                                 <ul class="mt-1 divide-y divide-gray-100 rounded-lg border border-gray-100">
                                     <?php foreach ($peserta as $p) : ?>
                                         <?php $tanda = $b['tanda'][$p['kunci']] ?? null; ?>

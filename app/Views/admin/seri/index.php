@@ -50,13 +50,13 @@ $jumlahTanpa = array_sum(array_map('count', $tanpaBabak));
 $jumlahTidak = array_sum(array_map('count', $tidak));
 
 if ($baris === []) {
-    $langkah = 'Tambahkan babak tiap nomor di Hasil lomba, lalu bagi serinya di sini.';
+    $langkah = 'Tambahkan babak tiap nomor di Hasil lomba, lalu bagi heat-nya di sini.';
 } elseif ($jumlah['Belum dibagi'] > 0) {
-    $langkah = 'Bagi seri ' . $jumlah['Belum dibagi'] . ' babak yang belum dibagi. Pilih Status "Belum dibagi" di tabel, lalu tekan Bagi seri.';
+    $langkah = 'Bagi heat ' . $jumlah['Belum dibagi'] . ' babak yang belum dibagi. Pilih Status "Belum dibagi" di tabel, lalu tekan Bagi heat.';
 } elseif ($jumlah['Belum dikunci'] > 0) {
     $langkah = 'Periksa dan kunci ' . $jumlah['Belum dikunci'] . ' babak yang sudah dibagi. Pilih Status "Belum dikunci" di tabel.';
 } elseif (! $tampil) {
-    $langkah = 'Semua babak yang berpeserta sudah dikunci. Nyalakan Tampil untuk umum bila daftar seri siap dilihat umum.';
+    $langkah = 'Semua babak yang berpeserta sudah dikunci. Nyalakan Tampil untuk umum bila daftar heat siap dilihat umum.';
 } else {
     $langkah = 'Semua babak yang berpeserta sudah dikunci dan tampil untuk umum. Setelah hasil babak diisi, buka babaknya, lalu pilih Susun babak berikut.';
 }
@@ -68,12 +68,12 @@ $kelasTd = 'px-3 py-2 align-top';
 
 <?= $this->section('tabel') ?>ya<?= $this->endSection() ?>
 
-<?= $this->section('judul') ?>Seri dan lintasan<?= $this->endSection() ?>
+<?= $this->section('judul') ?>Heat dan lintasan<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <p class="text-sm text-gray-700">
-        Bagi peserta tiap babak ke seri dan lintasan, periksa, lalu kunci. Babak ditambah di
+        Bagi peserta tiap babak ke heat dan lintasan, periksa, lalu kunci. Babak ditambah di
         <a href="<?= site_url('admin/hasil') ?>" class="font-semibold text-primary-700 underline">Hasil lomba</a>.
     </p>
 
@@ -98,21 +98,21 @@ $kelasTd = 'px-3 py-2 align-top';
             <section id="sakelar-seri" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-sakelar-seri">
                 <h2 id="judul-sakelar-seri" class="text-lg font-bold text-gray-900">Tampil untuk umum</h2>
                 <p class="mt-1 text-sm text-gray-600">
-                    <?= $tampil ? 'Daftar seri yang dikunci dan bagan alur babak tampil lewat tautan Daftar seri di halaman Jadwal.' : 'Masih tersembunyi. Nyalakan setelah daftar seri dikunci.' ?>
+                    <?= $tampil ? 'Daftar heat yang dikunci dan bagan alur babak tampil lewat tautan Daftar heat di halaman Jadwal.' : 'Masih tersembunyi. Nyalakan setelah daftar heat dikunci.' ?>
                     Hanya babak yang dikunci yang tampil.
                 </p>
                 <form action="<?= site_url('admin/seri/tampil') ?>" method="post" class="mt-3 flex flex-wrap items-center gap-3">
                     <?= csrf_field() ?>
-                    <?= komponen('sakelar', ['label' => 'Tampilkan daftar seri dan bagan', 'nama' => 'tampil_seri', 'centang' => $tampil]) ?>
+                    <?= komponen('sakelar', ['label' => 'Tampilkan daftar heat dan bagan', 'nama' => 'tampil_seri', 'centang' => $tampil]) ?>
                     <?= komponen('tombol', ['label' => 'Simpan sakelar', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'check']) ?>
                 </form>
             </section>
         </div>
 
         <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-unduh-hari">
-            <h2 id="judul-unduh-hari" class="text-lg font-bold text-gray-900">Unduh daftar seri per hari</h2>
+            <h2 id="judul-unduh-hari" class="text-lg font-bold text-gray-900">Unduh daftar heat per hari</h2>
             <?php if ($hari === []) : ?>
-                <p class="mt-1 text-sm text-gray-600">Belum ada babak terjadwal yang sudah dibagi. Atur tanggalnya di Jadwal pertandingan, lalu bagi serinya.</p>
+                <p class="mt-1 text-sm text-gray-600">Belum ada babak terjadwal yang sudah dibagi. Atur tanggalnya di Jadwal pertandingan, lalu bagi heat-nya.</p>
             <?php else : ?>
                 <p class="mt-1 text-sm text-gray-600">Semua babak yang sudah dibagi di hari itu, urut jam. Untuk pertemuan teknik dan juri.</p>
                 <ul class="mt-2 divide-y divide-gray-100" data-unduh-hari-seri>
@@ -120,8 +120,8 @@ $kelasTd = 'px-3 py-2 align-top';
                         <?php $nama = JadwalPertandingan::namaHari($h); ?>
                         <li class="flex flex-wrap items-center gap-2 py-2">
                             <span class="min-w-0 flex-1 basis-40 font-semibold text-gray-900"><?= esc($nama) ?></span>
-                            <?= komponen('tombol', ['label' => 'PDF', 'href' => site_url('admin/seri/hari/' . $h . '/pdf'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh PDF daftar seri ' . $nama]]) ?>
-                            <?= komponen('tombol', ['label' => 'Excel', 'href' => site_url('admin/seri/hari/' . $h . '/excel'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh Excel daftar seri ' . $nama]]) ?>
+                            <?= komponen('tombol', ['label' => 'PDF', 'href' => site_url('admin/seri/hari/' . $h . '/pdf'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh PDF daftar heat ' . $nama]]) ?>
+                            <?= komponen('tombol', ['label' => 'Excel', 'href' => site_url('admin/seri/hari/' . $h . '/excel'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh Excel daftar heat ' . $nama]]) ?>
                         </li>
                     <?php endforeach ?>
                 </ul>
@@ -138,7 +138,7 @@ $kelasTd = 'px-3 py-2 align-top';
             <h2 id="judul-semua-babak" class="text-lg font-bold text-gray-900">Semua babak (<?= count($baris) ?>)</h2>
             <div class="relative overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-lembut">
                 <table class="w-full text-left text-sm text-gray-700 max-sm:block" id="tabel-seri" data-tabel-klien>
-                    <caption class="sr-only">Semua babak urut jadwal dengan keadaan seri dan langkah berikutnya</caption>
+                    <caption class="sr-only">Semua babak urut jadwal dengan keadaan heat dan langkah berikutnya</caption>
                     <thead class="max-sm:hidden">
                         <tr>
                             <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Kelompok umur">KU</th>
@@ -159,7 +159,7 @@ $kelasTd = 'px-3 py-2 align-top';
                             $rinci = array_filter([
                                 $b['nomor_acara'] === null ? '' : 'Acara ' . $b['nomor_acara'],
                                 $b['peserta'] . ($n['jenis'] === 'beregu' ? ' regu' : ' peserta'),
-                                $b['jumlah_seri'] === null ? '' : $b['jumlah_seri'] . ' seri',
+                                $b['jumlah_seri'] === null ? '' : $b['jumlah_seri'] . ' heat',
                             ]);
                             ?>
                             <tr class="border-b border-gray-100 last:border-b-0 hover:bg-gray-50 max-sm:grid max-sm:grid-cols-[auto_1fr_auto] max-sm:items-start max-sm:gap-x-2 max-sm:px-1 max-sm:py-2 max-sm:[grid-template-areas:'ku_nomor_status'_'ku_babak_langkah'_'ku_jadwal_langkah']" data-nomor-seri="<?= $n['id'] ?>" data-babak-seri="<?= $b['id'] ?>">
@@ -202,8 +202,8 @@ $kelasTd = 'px-3 py-2 align-top';
     <?php endif ?>
 
     <?php foreach ([
-        ['data' => $tanpaBabak, 'jumlah' => $jumlahTanpa, 'judul' => 'Nomor tanpa babak', 'teks' => 'Belum punya babak, jadi belum bisa dibagi ke seri. Tekan nama nomor untuk menambah babak di Hasil lomba.', 'alamat' => 'admin/hasil/nomor/', 'id' => 'tanpa-babak'],
-        ['data' => $tidak, 'jumlah' => $jumlahTidak, 'judul' => 'Tidak dilombakan', 'teks' => 'Nomor ini tidak masuk daftar seri. Statusnya diubah di Pengaturan > Nomor lomba.', 'alamat' => 'admin/seri/nomor/', 'id' => 'tidak-dilombakan'],
+        ['data' => $tanpaBabak, 'jumlah' => $jumlahTanpa, 'judul' => 'Nomor tanpa babak', 'teks' => 'Belum punya babak, jadi belum bisa dibagi ke heat. Tekan nama nomor untuk menambah babak di Hasil lomba.', 'alamat' => 'admin/hasil/nomor/', 'id' => 'tanpa-babak'],
+        ['data' => $tidak, 'jumlah' => $jumlahTidak, 'judul' => 'Tidak dilombakan', 'teks' => 'Nomor ini tidak masuk daftar heat. Statusnya diubah di Pengaturan > Nomor lomba.', 'alamat' => 'admin/seri/nomor/', 'id' => 'tidak-dilombakan'],
     ] as $kelompok) : ?>
         <?php if ($kelompok['jumlah'] === 0) {
             continue;

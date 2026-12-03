@@ -56,7 +56,7 @@ final class UnduhanSeri
             $mpdf->imageVars['logo'] = $logo;
         }
 
-        $mpdf->SetTitle('Daftar seri ' . $this->judul);
+        $mpdf->SetTitle('Daftar heat ' . $this->judul);
         $mpdf->SetFooter('{PAGENO} / {nbpg}');
         $mpdf->WriteHTML($this->html($logo !== null));
 
@@ -69,7 +69,7 @@ final class UnduhanSeri
             'nomor'      => 'Nomor',
             'babak'      => 'Babak',
             'jadwal'     => 'Jadwal',
-            'seri'       => ['judul' => 'Seri', 'jenis' => 'angka'],
+            'seri'       => ['judul' => 'Heat', 'jenis' => 'angka'],
             'lintasan'   => ['judul' => 'Lintasan/Urutan', 'jenis' => 'angka'],
             'nomor_dada' => 'No. Atlet',
             'nama'       => 'Nama/Regu',
@@ -118,7 +118,7 @@ final class UnduhanSeri
             }
         }
 
-        return $utama ?? new EksporExcel('Daftar seri', $kolom);
+        return $utama ?? new EksporExcel('Daftar heat', $kolom);
     }
 
     /**

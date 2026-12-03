@@ -129,9 +129,9 @@ final class ImporJadwal
                 $kunci = $target['id'] !== null ? 'b' . $target['id'] : 'n' . $nomor['id'] . ':' . $b['babak'];
 
                 if (isset($dipakai[$kunci][$b['seri']])) {
-                    $alasan[] = 'Seri ' . $b['seri'] . ' babak ini sudah ada di baris ' . $dipakai[$kunci][$b['seri']] . '. Hapus salah satunya atau ganti nomor serinya.';
+                    $alasan[] = 'Heat ' . $b['seri'] . ' babak ini sudah ada di baris ' . $dipakai[$kunci][$b['seri']] . '. Hapus salah satunya atau ganti nomor heat-nya.';
                 } elseif (isset($babak[$kunci]) && $babak[$kunci]['tanggal'] !== $b['tanggal']) {
-                    $alasan[] = 'Seri lain babak ini dijadwalkan ' . JadwalPertandingan::namaHari($babak[$kunci]['tanggal']) . '. Satu babak harus di satu tanggal; samakan tanggalnya.';
+                    $alasan[] = 'Heat lain babak ini dijadwalkan ' . JadwalPertandingan::namaHari($babak[$kunci]['tanggal']) . '. Satu babak harus di satu tanggal; samakan tanggalnya.';
                 }
             }
 

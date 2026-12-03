@@ -24,19 +24,19 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
-<?= $this->section('judul') ?>Seri <?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?><?= $this->endSection() ?>
+<?= $this->section('judul') ?>Heat <?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?><?= $this->endSection() ?>
 
-<?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Seri dan lintasan', 'alamat' => 'admin/seri'], ['label' => $nomor['nama'] . ' ' . $nomor['kelompok_umur']]]], ['saveData' => false]) ?><?= $this->endSection() ?>
+<?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Heat dan lintasan', 'alamat' => 'admin/seri'], ['label' => $nomor['nama'] . ' ' . $nomor['kelompok_umur']]]], ['saveData' => false]) ?><?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <?= view('admin/hasil/_status_nomor', ['nomor' => $nomor, 'peringatan' => $peringatan], ['saveData' => false]) ?>
 
     <section id="aturan-seri" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-aturan-seri">
-        <h2 id="judul-aturan-seri" class="text-lg font-bold text-gray-900">Aturan seri nomor ini</h2>
+        <h2 id="judul-aturan-seri" class="text-lg font-bold text-gray-900">Aturan heat nomor ini</h2>
         <p class="mt-1 text-sm text-gray-600">
             <?php if ($lintasan) : ?>
-                Nomor lari: peserta dibagi ke seri dengan satu lintasan per orang. Urutan lintasan unggulan dipakai di babak lanjutan. Kelompok lintasan dipisah titik koma, lalu diundi di dalam tiap kelompok.
+                Nomor lari: peserta dibagi ke heat dengan satu lintasan per orang. Di babak lanjutan, atlet dengan peringkat terbaik di babak sebelumnya mendapat lintasan menurut urutan di bawah. Kelompok lintasan dipisah titik koma, lalu diundi (diacak) di dalam tiap kelompok.
                 Bawaan World Athletics untuk 8 lintasan: <strong><?= PembagiSeri::URUTAN_WA ?></strong> (empat terbaik diundi di lintasan 3–6, dua berikutnya 7–8, dua terakhir 1–2).
             <?php else : ?>
                 Nomor lompat, lempar, dan poin tanpa lintasan: peserta mendapat urutan tampil yang diacak. Isi peserta per kelompok bila peserta ingin dibagi ke beberapa kelompok. Bila kosong atau 0, semua peserta masuk satu kelompok.
@@ -46,7 +46,7 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
         <form action="<?= site_url('admin/seri/nomor/' . $nomor['id']) ?>" method="post" class="mt-4 grid gap-4 sm:grid-cols-2 lg:max-w-3xl">
             <?= csrf_field() ?>
             <?= komponen('isian', [
-                'label'   => $lintasan ? 'Lintasan per seri' : 'Peserta per kelompok',
+                'label'   => $lintasan ? 'Lintasan per heat' : 'Peserta per kelompok',
                 'nama'    => 'tempat_per_seri',
                 'tipe'    => 'number',
                 'nilai'   => $nilai('tempat_per_seri', $aturan['tempat_isian']),
@@ -56,22 +56,22 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
             ]) ?>
             <?php if ($lintasan) : ?>
                 <?= komponen('isian', [
-                    'label'   => 'Urutan lintasan unggulan',
+                    'label'   => 'Urutan lintasan atlet terbaik',
                     'nama'    => 'urutan_lintasan',
                     'nilai'   => $nilai('urutan_lintasan', $aturan['urutan_isian']),
                     'galat'   => $galat['urutan_lintasan'] ?? null,
-                    'bantuan' => 'Bila kosong, dipakai ' . PembagiSeri::urutanBawaan($aturan['tempat']) . '. Contoh urutan tetap tanpa undian: 4;5;3;6;2;7;1;8.',
+                    'bantuan' => 'Bila kosong, dipakai ' . PembagiSeri::urutanBawaan($aturan['tempat']) . '. Yang terbaik mendapat lintasan kelompok pertama. Contoh urutan tetap tanpa diacak: 4;5;3;6;2;7;1;8.',
                     'atribut' => ['placeholder' => PembagiSeri::urutanBawaan($aturan['tempat']), 'autocomplete' => 'off', 'maxlength' => 60],
                 ]) ?>
             <?php endif ?>
             <div class="sm:col-span-2">
-                <?= komponen('tombol', ['label' => 'Simpan aturan seri', 'tipe' => 'submit', 'ikon' => 'save']) ?>
+                <?= komponen('tombol', ['label' => 'Simpan aturan heat', 'tipe' => 'submit', 'ikon' => 'save']) ?>
             </div>
         </form>
     </section>
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-unduh-nomor">
-        <h2 id="judul-unduh-nomor" class="text-lg font-bold text-gray-900">Unduh daftar seri</h2>
+        <h2 id="judul-unduh-nomor" class="text-lg font-bold text-gray-900">Unduh daftar heat</h2>
         <?php if ($adaBagi) : ?>
             <p class="mt-1 text-sm text-gray-600">Semua babak nomor ini yang sudah dibagi. Babak yang belum dikunci ditandai di berkasnya.</p>
             <div class="mt-3 flex flex-wrap gap-2">
@@ -91,7 +91,7 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
         <?php if ($bagan === []) : ?>
             <div class="mt-3"><?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'list-ordered', 'judul' => 'Belum ada babak', 'teks' => 'Tambahkan babak (misalnya Penyisihan, lalu Final berisi "Kosong") di Hasil lomba. Final terisi sendiri dari yang lolos setelah hasil Penyisihan lengkap.']) ?></div>
         <?php else : ?>
-            <p class="mt-1 text-sm text-gray-600">Tekan nama babak untuk membagi, menggeser, atau mengunci daftar serinya.</p>
+            <p class="mt-1 text-sm text-gray-600">Tekan nama babak untuk membagi, menggeser, atau mengunci daftar heat-nya.</p>
             <div class="mt-3">
                 <?= view('seri/_bagan', ['bagan' => $bagan, 'jenisHasil' => (string) $nomor['jenis_hasil'], 'publik' => false, 'aktif' => null, 'lintasan' => $lintasan], ['saveData' => false]) ?>
             </div>

@@ -30,7 +30,7 @@ class SeriController extends BaseController
 
         // Nomor yang tidak dilombakan keluar dari daftar seri (F11-03).
         if ($babak === null || ! $babak['dikunci'] || ! ($babak['nomor']['dilombakan'] ?? true)) {
-            throw PageNotFoundException::forPageNotFound('Daftar seri babak ini belum diumumkan.');
+            throw PageNotFoundException::forPageNotFound('Daftar heat babak ini belum diumumkan.');
         }
 
         $kini  = new DateTimeImmutable('now');

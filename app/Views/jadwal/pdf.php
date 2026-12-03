@@ -95,7 +95,7 @@ $i          = 0;
                     <td class="tebal"><?= esc($r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']) ?></td>
                     <td><?= esc($b['jenis_kelamin']) ?></td>
                     <td><?= esc($b['kelompok_umur']) ?></td>
-                    <td><?= esc($b['babak']) ?><?php if (count($b['jam_seri'] ?? []) > 1) : ?><br><span class="seri"><?= esc(implode(' · ', array_map(static fn (array $s): string => 'Seri ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), JadwalPertandingan::daftarSeri($b)))) ?></span><?php endif ?></td>
+                    <td><?= esc($b['babak']) ?><?php if (count($b['jam_seri'] ?? []) > 1) : ?><br><span class="seri"><?= esc(implode(' · ', array_map(static fn (array $s): string => 'Heat ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), JadwalPertandingan::daftarSeri($b)))) ?></span><?php endif ?></td>
                     <?php if ($adaLokasi) : ?><td><?= esc($b['lokasi']) ?></td><?php endif ?>
                 </tr>
             <?php endforeach ?>
