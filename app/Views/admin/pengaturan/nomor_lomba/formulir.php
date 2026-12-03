@@ -243,7 +243,7 @@ $judulBagian = 'px-1 text-sm font-bold text-gray-900';
                             <label for="jumlah_percobaan" class="<?= $label ?>">Banyak percobaan</label>
                             <input type="number" <?= $kotak('jumlah_percobaan') ?> id="jumlah_percobaan" name="jumlah_percobaan" min="1" max="<?= App\Libraries\Hasil\Percobaan::MAKSIMAL ?>" inputmode="numeric" placeholder="3"
                                 value="<?= esc($isian['jumlah_percobaan'] ?? '', 'attr') ?>" aria-describedby="<?= $jelas('jumlah_percobaan', 'jumlah_percobaan-bantuan') ?>">
-                            <p id="jumlah_percobaan-bantuan" class="<?= $bantuan ?>">Bila kosong, dipakai 3. Juri mengisi jarak tiap percobaan di Lembar juri. Prestasinya adalah jarak sah terjauh.</p>
+                            <p id="jumlah_percobaan-bantuan" class="<?= $bantuan ?>">Bila kosong, dipakai 3. Jarak tiap percobaan diisi di Isian wasit. Prestasinya adalah jarak sah terjauh.</p>
                             <?= $pesan('jumlah_percobaan') ?>
                         </div>
                         <?php // Sakelar pemecah seri disembunyikan sejak K197: peringkat diisi juri, kolomnya dibiarkan. ?>

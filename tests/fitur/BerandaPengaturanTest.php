@@ -89,7 +89,7 @@ final class BerandaPengaturanTest extends UjiHalaman
             ['tabel-skor', 'Tabel skor', site_url('admin/pengaturan/tabel-skor')],
             ['hasil', 'Hasil', site_url('admin/pengaturan/hasil')],
             ['videotron', 'Videotron', site_url('admin/pengaturan/videotron')],
-            ['akun-juri', 'Akun juri', site_url('admin/pengaturan/akun-juri')],
+            ['akun-juri', 'Akun juri dan wasit', site_url('admin/pengaturan/akun-juri')],
             ['cadangan', 'Cadangan', site_url('admin/pengaturan/cadangan')],
             ['akun', 'Akun', site_url('admin/akun')],
         ], $kartu);

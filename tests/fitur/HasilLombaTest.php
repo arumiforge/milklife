@@ -336,7 +336,7 @@ final class HasilLombaTest extends UjiBasisData
         $this->assertSame(['12,3', '12,4', '12,4'], array_column($hasil->hasilBabak($babak, $data), 'prestasi_teks'));
 
         $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor))->query('//strong[@data-waktu-tangan]')->length);
-        $this->bukaSebagaiAdmin('admin/juri/babak/' . $babak)->assertSee('dibulatkan ke atas ke 0,1 detik');
+        $this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak)->assertSee('dibulatkan ke atas ke 0,1 detik');
 
         $unduhan = new UnduhanHasil($data, $hasil->semuaBabak($data));
         $this->assertStringContainsString('Waktu tangan: dicatat dengan stopwatch', $unduhan->html(false));

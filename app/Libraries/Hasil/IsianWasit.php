@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Libraries\Hasil;
+
+use App\Libraries\Panel\RiwayatAdmin;
+use CodeIgniter\Database\BaseConnection;
+
+/**
+ * Isian wasit per heat (F13-02, K223): hasil satu seri dari lembar wasit
+ * disimpan sekaligus lewat `HasilLomba::simpanHasil()` (bertransaksi: bila
+ * satu baris salah, tidak ada yang tersimpan; versi baris menolak baris yang
+ * sudah diubah orang lain sejak halaman dibuka; hasil apa adanya, K197).
+ *
+ * Pesan galat menyebut barisnya (BIB dan nama), supaya wasit langsung tahu
+ * kartu mana yang perlu dibetulkan. Simpanan yang mengubah baris dicatat di
+ * riwayat admin.
+ *
+ *     $hasil = (new IsianWasit())->simpanSeri(12, 2, [41 => ['peringkat' => '1', 'prestasi' => '9,87', 'versi' => '0'], …]);
+ *     // ['status' => 'tersimpan', 'pesan' => 'Seri 2 tersimpan. 3 baris berubah.', 'galat' => [], 'baris' => [41 => [...]], 'berubah' => 3]
+ */
+final class IsianWasit
+{
+    private BaseConnection $db;
+
+    public function __construct(?BaseConnection $db = null)
+    {
+        $this->db = $db ?? db_connect();
+    }
+
+    /**
+     * Simpan isian beberapa baris satu seri.
+     *
+     * @param array<int|string, mixed> $isian id hasil => isian baris (`LembarJuri::isianBaris()`)
+     *
+     * @return array{status: 'tersimpan'|'galat'|'bentrok'|'hilang', pesan: string, galat: array<int, string>, baris: array<int, array<string, mixed>>, berubah: int}
+     */
+    public function simpanSeri(int $babakId, int $seri, array $isian): array
+    {
+        $hasil = new HasilLomba($this->db);
+        $babak = $hasil->babak($babakId);
+        $kosong = ['galat' => [], 'baris' => [], 'berubah' => 0];
+
+        if ($babak === null) {
+            return ['status' => 'hilang', 'pesan' => 'Babak ini sudah tidak ada. Mungkin admin menghapusnya. Kembali ke daftar babak.'] + $kosong;
+        }
+
+        $nomor = $babak['nomor'];
+        $ada   = [];
+
+        foreach ($hasil->hasilBabak($babakId, $nomor) as $h) {
+            $ada[$h['id']] = $h;
+        }
+
+        $baris = [];
+
+        foreach ($isian as $id => $isi) {
+            $id = (int) $id;
+
+            if (! is_array($isi)) {
+                continue;
+            }
+
+            if (! isset($ada[$id])) {
+                return ['status' => 'hilang', 'pesan' => 'Ada peserta yang sudah dikeluarkan dari babak ini sejak halaman dibuka. Muat ulang halaman, lalu isi lagi. Tidak ada yang tersimpan.'] + $kosong;
+            }
+
+            $baris[$id] = LembarJuri::isianBaris($nomor, $isi, $ada[$id]['percobaan'] !== null);
+        }
+
+        if ($baris === []) {
+            return ['status' => 'galat', 'pesan' => 'Tidak ada baris yang dikirim. Muat ulang halaman, lalu isi lagi.'] + $kosong;
+        }
+
+        $galat = $hasil->simpanHasil($babakId, $baris);
+
+        if ($galat !== []) {
+            $pesan = [];
+            $bentrok = false;
+
+            foreach ($galat as $id => $teks) {
+                $bentrok = $bentrok || $teks === HasilLomba::PESAN_BENTROK;
+                $pesan[(int) $id] = isset($ada[$id]) ? self::namaBaris($ada[$id]) . ': ' . $teks : $teks;
+            }
+
+            $jumlah = count($pesan);
+
+            return [
+                'status'  => $bentrok ? 'bentrok' : 'galat',
+                'pesan'   => ($jumlah === 1 ? reset($pesan) : $jumlah . ' baris perlu dibetulkan: ' . implode(' ', $pesan)) . ' Tidak ada yang tersimpan di seri ini.',
+                'galat'   => $pesan,
+                'baris'   => [],
+                'berubah' => 0,
+            ];
+        }
+
+        $kini    = [];
+        $berubah = 0;
+
+        foreach ($hasil->hasilBabak($babakId, $nomor) as $h) {
+            if (isset($baris[$h['id']])) {
+                $kini[$h['id']] = LembarJuri::ringkas($h);
+                $berubah += $h['versi'] !== $ada[$h['id']]['versi'] ? 1 : 0;
+            }
+        }
+
+        $namaSeri = $seri === 0 ? 'Peserta yang belum dibagi' : 'Seri ' . $seri;
+
+        if ($berubah > 0) {
+            (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::ISIAN_WASIT, 'Isian wasit disimpan: '
+                . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' · ' . $babak['nama'] . ' · ' . $namaSeri . ', ' . $berubah . ' baris berubah.');
+        }
+
+        return [
+            'status'  => 'tersimpan',
+            'pesan'   => $namaSeri . ' tersimpan. ' . ($berubah === 0 ? 'Tidak ada yang berubah.' : $berubah . ' baris berubah.'),
+            'galat'   => [],
+            'baris'   => $kini,
+            'berubah' => $berubah,
+        ];
+    }
+
+    /**
+     * "BIB 0123 Budi Santoso" atau nama regu, untuk pesan galat.
+     *
+     * @param array<string, mixed> $h `HasilLomba::hasilBabak()`
+     */
+    public static function namaBaris(array $h): string
+    {
+        $bib = (string) ($h['nomor_dada'] ?? '');
+
+        return ($bib === '' ? '' : 'BIB ' . $bib . ' ') . $h['nama'];
+    }
+}

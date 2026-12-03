@@ -38,4 +38,9 @@ abstract class UjiHalaman extends CIUnitTestCase
      * Isi sesi akun juri yang sudah masuk (F11-16): hanya Lembar juri dan Akun.
      */
     public const SESI_JURI = ['admin_id' => 2, 'admin_nama' => 'Juri Uji', 'admin_sidik' => SesiAdminTiruan::SIDIK, 'admin_peran' => 'juri'];
+
+    /**
+     * Isi sesi akun wasit yang sudah masuk (F13-02, K223): hanya Isian wasit dan Akun.
+     */
+    public const SESI_WASIT = ['admin_id' => 3, 'admin_nama' => 'Wasit Uji', 'admin_sidik' => SesiAdminTiruan::SIDIK, 'admin_peran' => 'wasit'];
 }

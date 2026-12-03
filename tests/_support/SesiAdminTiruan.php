@@ -11,7 +11,8 @@ use App\Models\AdminModel;
  * oleh `SesiAdminUji`; `UjiHalaman::SESI_ADMIN` memakai sidik yang sama.
  *
  * Peran akun mengikuti `admin_peran` di sesi uji (bawaan admin), jadi uji
- * akun juri cukup memakai `UjiHalaman::SESI_JURI` (F11-16).
+ * akun juri dan wasit cukup memakai `UjiHalaman::SESI_JURI` dan
+ * `UjiHalaman::SESI_WASIT` (F11-16, F13-02).
  */
 final class SesiAdminTiruan extends SesiAdmin
 {
@@ -25,7 +26,7 @@ final class SesiAdminTiruan extends SesiAdmin
 
         return [
             'sidik' => self::SIDIK,
-            'peran' => session(SesiAdmin::KUNCI_PERAN) === AdminModel::PERAN_JURI ? AdminModel::PERAN_JURI : AdminModel::PERAN_ADMIN,
+            'peran' => in_array(session(SesiAdmin::KUNCI_PERAN), [AdminModel::PERAN_JURI, AdminModel::PERAN_WASIT], true) ? session(SesiAdmin::KUNCI_PERAN) : AdminModel::PERAN_ADMIN,
         ];
     }
 }

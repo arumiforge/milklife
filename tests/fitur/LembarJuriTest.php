@@ -11,15 +11,17 @@ use CodeIgniter\Test\TestResponse;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
 use Tests\Support\UjiBasisData;
+use Tests\Support\UjiHalaman;
 
 /**
- * Lembar juri dan aturan nomor (F9-09, K140 butir 7c dan 7d): halaman
- * `admin/juri` hanya untuk admin, pilih babak dan seri, simpan per baris
- * (JSON dan tanpa skrip), peringkat, urutan tiba, dan lintasan isian juri
- * apa adanya tanpa peringkat otomatis atau pemecah seri (K197), percobaan
- * lompat/lempar, seperseribu detik lari, poin multi-lomba per komponen,
- * versi baris (simpanan admin lain ditolak), halaman hasil tetap memakai
- * percobaan, dan paket pindah server.
+ * Lembar juri dan aturan nomor (F9-09, K140 butir 7c dan 7d), isian hasil
+ * pindah ke Isian wasit (F13-02, K223): halaman `admin/juri` dan
+ * `admin/wasit` perlu masuk, daftar babak, blok per heat, simpan per heat
+ * (JSON dan tanpa skrip), rute simpan lembar juri lama ditolak, peringkat,
+ * urutan tiba, dan lintasan apa adanya tanpa peringkat otomatis atau pemecah
+ * seri (K197), percobaan lompat/lempar, seperseribu detik lari, poin
+ * multi-lomba per komponen, versi baris (simpanan admin lain ditolak),
+ * halaman hasil tetap memakai percobaan, dan paket pindah server.
  *
  * @internal
  */
@@ -47,12 +49,12 @@ final class LembarJuriTest extends UjiBasisData
     {
         $babak = $this->babakLari(2);
 
-        foreach (['admin/juri', 'admin/juri/babak/' . $babak['id']] as $alamat) {
+        foreach (['admin/juri', 'admin/juri/babak/' . $babak['id'], 'admin/wasit', 'admin/wasit/babak/' . $babak['id']] as $alamat) {
             $this->assertBelumMasukDialihkan($alamat);
         }
 
-        $this->assertBelumMasukDialihkan('admin/juri/babak/' . $babak['id'] . '/' . $babak['hasil'][0], 'post');
-        $this->assertTokenCsrfWajib('admin/juri/babak/' . $babak['id'] . '/' . $babak['hasil'][0], ['prestasi' => '9,87']);
+        $this->assertBelumMasukDialihkan('admin/wasit/babak/' . $babak['id'], 'post');
+        $this->assertTokenCsrfWajib('admin/wasit/babak/' . $babak['id'], ['seri' => '0', 'hasil' => [$babak['hasil'][0] => ['prestasi' => '9,87']]]);
     }
 
     public function testDaftarBabakDanBarisPerSeri(): void
@@ -61,31 +63,49 @@ final class LembarJuriTest extends UjiBasisData
         $this->db->table('babak')->where('id', $babak['id'])->update(['tanggal' => date('Y-m-d'), 'jam_mulai' => '08:30:00']);
         (new SeriLintasan())->bagiOtomatis($babak['id'], ['jumlah_seri' => 2]);
 
-        $daftar = $this->bukaSebagaiAdmin('admin/juri');
+        // Isian wasit: terisi per babak; Lembar juri: jumlah foto.
+        $daftar = $this->bukaSebagaiAdmin('admin/wasit');
         $daftar->assertOK();
         $x = $this->xpathDari($daftar);
-        $this->assertSame(1, $x->query('//details[@data-hari-juri="' . date('Y-m-d') . '"][@open]//a[@data-babak-juri="' . $babak['id'] . '"]')->length);
+        $this->assertSame(1, $x->query('//details[@data-hari-juri="' . date('Y-m-d') . '"][@open]//a[@data-babak-juri="' . $babak['id'] . '"][starts-with(@href, "' . site_url('admin/wasit/babak/') . '")]')->length);
         $this->assertStringContainsString('0/10 terisi', $daftar->getBody());
 
-        $halaman = $this->bukaSebagaiAdmin('admin/juri/babak/' . $babak['id'] . '?seri=2');
+        $juri = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri'));
+        $this->assertSame(1, $juri->query('//a[@data-babak-juri="' . $babak['id'] . '"][starts-with(@href, "' . site_url('admin/juri/babak/') . '")]//*[@data-jumlah-foto][contains(., "0 foto")]')->length);
+
+        $halaman = $this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak['id'] . '?seri=2');
         $halaman->assertOK();
         $x = $this->xpathDari($halaman);
-        $this->assertSame(2, $x->query('//nav[@data-pilih-seri]/a')->length);
-        $this->assertSame(1, $x->query('//nav[@data-pilih-seri]/a[@aria-current="page"][contains(., "Seri 2")]')->length);
+        $this->assertSame(2, $x->query('//details[@data-blok-seri]')->length);
+        $this->assertSame(1, $x->query('//details[@id="seri-2"][@open]/summary[contains(., "Seri 2")]')->length);
+        $this->assertSame(0, $x->query('//details[@id="seri-1"][@open]')->length);
+        $this->assertSame(1, $x->query('//*[@data-tombol-blok][@hidden]//button[@data-buka-semua]')->length);
 
         $diSeri2 = $this->db->table('hasil')->where('babak_id', $babak['id'])->where('seri', 2)->countAllResults();
-        $this->assertSame($diSeri2, $x->query('//form[@data-baris-juri]')->length);
-        $this->assertSame($diSeri2, $x->query('//form[@data-baris-juri]//*[@data-lintasan]')->length);
-        $this->assertSame($diSeri2, $x->query('//form[@data-baris-juri]//*[@data-bib]')->length);
-        $this->assertSame($diSeri2, $x->query('//form[@data-baris-juri]//input[@name="prestasi"][@inputmode="decimal"]')->length);
-        $this->assertSame(1, $x->query('//script[contains(@src, "lembar-juri.js")]')->length);
+        $kartu   = '//details[@id="seri-2"]//form[@data-form-seri="2"]//li[@data-kartu-wasit]';
+        $this->assertSame($diSeri2, $x->query($kartu)->length);
+        $this->assertSame($diSeri2, $x->query($kartu . '//*[@data-bib]')->length);
+        $this->assertSame($diSeri2, $x->query($kartu . '//input[contains(@name, "[prestasi]")][@inputmode="decimal"]')->length);
+        $this->assertSame($diSeri2 * 3, $x->query($kartu . '//input[contains(@name, "[peringkat]") or contains(@name, "[urutan_tiba]") or contains(@name, "[lintasan]")]')->length);
+        $this->assertSame(1, $x->query('//form[@data-form-seri="2"]/input[@name="seri"][@value="2"]')->length);
+        $this->assertSame(1, $x->query('//script[contains(@src, "admin-wasit.js")]')->length);
+        $this->assertSame(1, $x->query('//dialog[@data-penampil-foto]')->length);
+        // Admin: tautan ke hasil nomor (Terbitkan).
+        $this->assertSame(1, $x->query('//a[@href="' . site_url('admin/hasil/nomor/' . $babak['nomor']) . '"]')->length);
 
         // Tanpa skrip sebaris (CSP, K127).
         $this->assertSame(0, $x->query('//script[not(@src)] | //*[@style]')->length);
 
+        // Lembar juri babak: cetak, unggah foto per heat, tanpa isian hasil.
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri/babak/' . $babak['id']));
+        $this->assertSame(1, $x->query('//a[@data-cetak-lembar][@href="' . site_url('admin/juri/babak/' . $babak['id'] . '/pdf') . '"]')->length);
+        $this->assertSame(2, $x->query('//details[@data-blok-seri]//form[@data-unggah-foto]//input[@type="file"][@name="foto[]"][@multiple]')->length);
+        $this->assertSame(0, $x->query('//input[contains(@name, "prestasi")] | //form[@data-form-seri]')->length);
+        $this->assertSame(0, $x->query('//script[not(@src)] | //*[@style]')->length);
+
         // Babak tidak ada: 404.
         $this->expectException(CodeIgniter\Exceptions\PageNotFoundException::class);
-        $this->bukaSebagaiAdmin('admin/juri/babak/999999');
+        $this->bukaSebagaiAdmin('admin/wasit/babak/999999');
     }
 
     public function testSimpanWaktuPerBarisDenganSeperseribu(): void
@@ -113,7 +133,10 @@ final class LembarJuriTest extends UjiBasisData
 
         // Peringkat isian salah ditolak.
         $salah = $this->simpanJuri($babak['id'], $c, ['peringkat' => 'satu', 'prestasi' => '12,350', 'versi' => '2']);
-        $this->assertSame(['galat', 'Peringkat "satu" belum benar. Tulis angka 1 sampai 999, atau kosongkan.'], [$salah['isi']['status'], $salah['isi']['pesan']]);
+        $this->assertSame('galat', $salah['isi']['status']);
+        // Pesan menyebut barisnya (F13-02).
+        $this->assertStringContainsString(': Peringkat "satu" belum benar. Tulis angka 1 sampai 999, atau kosongkan.', $salah['isi']['pesan']);
+        $this->assertSame([$c], array_keys($salah['isi']['galat']));
 
         // Isian salah: tidak tersimpan, keadaan di `status`.
         $salah = $this->simpanJuri($babak['id'], $a, ['prestasi' => '12 detik', 'versi' => '1']);
@@ -139,7 +162,8 @@ final class LembarJuriTest extends UjiBasisData
 
         // Juri kedua membuka halaman sebelum simpanan pertama (versi 0).
         $bentrok = $this->simpanJuri($babak['id'], $a, ['prestasi' => '9,99', 'versi' => '0']);
-        $this->assertSame([200, 'bentrok', HasilLomba::PESAN_BENTROK], [$bentrok['kode'], $bentrok['isi']['status'], $bentrok['isi']['pesan']]);
+        $this->assertSame([200, 'bentrok'], [$bentrok['kode'], $bentrok['isi']['status']]);
+        $this->assertStringContainsString(HasilLomba::PESAN_BENTROK, $bentrok['isi']['pesan']);
         $this->assertSame('987', (string) $this->baris($babak['id'])[$a]['prestasi']);
 
         // Isian sama dengan yang tersimpan tidak dianggap bentrok dan tidak menaikkan versi.
@@ -178,10 +202,11 @@ final class LembarJuriTest extends UjiBasisData
         $babak = $this->babakJarak(4);
         [$a, $b, $c, $d] = $babak['hasil'];
 
-        $halaman = $this->bukaSebagaiAdmin('admin/juri/babak/' . $babak['id']);
+        $halaman = $this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak['id']);
         $x       = $this->xpathDari($halaman);
-        $this->assertSame(3, $x->query('//form[@data-baris-juri="' . $a . '"]//input[@name="percobaan[]"][@inputmode="decimal"]')->length);
-        $this->assertSame(3, $x->query('//form[@data-baris-juri="' . $a . '"]//button[@data-tombol-gagal]')->length);
+        $this->assertSame(3, $x->query('//li[@data-kartu-wasit="' . $a . '"]//input[@name="hasil[' . $a . '][percobaan][]"][@inputmode="decimal"]')->length);
+        $this->assertSame(3, $x->query('//li[@data-kartu-wasit="' . $a . '"]//button[@data-tombol-gagal]')->length);
+        $this->assertSame(0, $x->query('//li[@data-kartu-wasit="' . $a . '"]//input[@name="hasil[' . $a . '][prestasi]"]')->length);
 
         $jawab = $this->simpanJuri($babak['id'], $a, ['percobaan' => ['5,00', '4,80', 'X'], 'versi' => '0']);
         $this->assertSame('tersimpan', $jawab['isi']['status']);
@@ -218,8 +243,8 @@ final class LembarJuriTest extends UjiBasisData
         $formulir = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba/' . $babak['nomor'] . '/ubah'));
         $this->assertSame(1, $formulir->query('//fieldset[@id="bagian-percobaan"][not(@hidden)]//input[@name="jumlah_percobaan"][@value="4"]')->length);
         $this->assertSame(0, $formulir->query('//input[@name="pemecah_seri"]')->length);
-        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri/babak/' . $babak['id']));
-        $this->assertSame(4, $x->query('//form[@data-baris-juri="' . $d . '"]//input[@name="percobaan[]"]')->length);
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak['id']));
+        $this->assertSame(4, $x->query('//li[@data-kartu-wasit="' . $d . '"]//input[@name="hasil[' . $d . '][percobaan][]"]')->length);
     }
 
     public function testKodeNmMundurDanPasalDiskualifikasi(): void
@@ -227,10 +252,10 @@ final class LembarJuriTest extends UjiBasisData
         $babak = $this->babakJarak(4);
         [$a, $b, $c, $d] = $babak['hasil'];
 
-        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri/babak/' . $babak['id']));
-        $this->assertSame(1, $x->query('//form[@data-baris-juri="' . $a . '"]//select[@name="keterangan"]/option[@value="NM"]')->length);
-        $this->assertSame(1, $x->query('//form[@data-baris-juri="' . $a . '"]//select[@name="keterangan"]/option[@value="r"]')->length);
-        $this->assertSame(1, $x->query('//form[@data-baris-juri="' . $a . '"]//input[@name="pasal"][@maxlength="12"]')->length);
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak['id']));
+        $this->assertSame(1, $x->query('//li[@data-kartu-wasit="' . $a . '"]//select[@name="hasil[' . $a . '][keterangan]"]/option[@value="NM"]')->length);
+        $this->assertSame(1, $x->query('//li[@data-kartu-wasit="' . $a . '"]//select[@name="hasil[' . $a . '][keterangan]"]/option[@value="r"]')->length);
+        $this->assertSame(1, $x->query('//li[@data-kartu-wasit="' . $a . '"]//input[@name="hasil[' . $a . '][pasal]"][@maxlength="12"]')->length);
 
         $this->simpanJuri($babak['id'], $a, ['peringkat' => '2', 'percobaan' => ['5,00', 'X', 'X'], 'keterangan' => '', 'versi' => '0']);
 
@@ -266,8 +291,9 @@ final class LembarJuriTest extends UjiBasisData
         $galat = (new HasilLomba())->simpanHasil($babak['id'], [$a => ['prestasi' => '5,00', 'keterangan' => 'NM']]);
         $this->assertStringContainsString('NM berarti tidak ada lompatan atau lemparan sah', $galat[$a]);
         $lari = $this->babakLari(1, 'Final', $this->idInduk['lari60putri'], 'P');
-        $x    = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri/babak/' . $lari['id']));
-        $this->assertSame(0, $x->query('//select[@name="keterangan"]/option[@value="NM" or @value="r"]')->length);
+        $x    = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $lari['id']));
+        $this->assertSame(1, $x->query('//select[contains(@name, "[keterangan]")]/option[@value="DQ"]')->length);
+        $this->assertSame(0, $x->query('//select[contains(@name, "[keterangan]")]/option[@value="NM" or @value="r"]')->length);
         $nmLari = $this->simpanJuri($lari['id'], $lari['hasil'][0], ['prestasi' => '', 'keterangan' => 'NM', 'versi' => '0']);
         $this->assertStringContainsString('hanya untuk nomor lompat dan lempar', $nmLari['isi']['pesan']);
 
@@ -348,8 +374,8 @@ final class LembarJuriTest extends UjiBasisData
         $babak = (new HasilLomba())->tambahBabak($nomor, 'Final', true, 'semua')['id'];
         $id    = array_map('intval', array_column($this->db->table('hasil')->where('babak_id', $babak)->orderBy('id')->get()->getResultArray(), 'id'));
 
-        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri/babak/' . $babak));
-        $this->assertSame(3, $x->query('//form[@data-baris-juri="' . $id[0] . '"]//input[starts-with(@name, "komponen[")][@inputmode="decimal"]')->length);
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak));
+        $this->assertSame(3, $x->query('//li[@data-kartu-wasit="' . $id[0] . '"]//input[starts-with(@name, "hasil[' . $id[0] . '][komponen][")][@inputmode="decimal"]')->length);
 
         $jawab = $this->simpanJuri($babak, $id[0], ['komponen' => ['lari-60' => '7,00'], 'versi' => '0']);
         $this->assertSame('tersimpan', $jawab['isi']['status']);
@@ -363,16 +389,36 @@ final class LembarJuriTest extends UjiBasisData
         $this->assertSame([$baris[$id[0]]['prestasi'], $baris[$id[0]]['rincian']], [$baris[$id[1]]['prestasi'], $baris[$id[1]]['rincian']]);
     }
 
-    public function testTanpaSkripDialihkanKeBaris(): void
+    public function testTanpaSkripDialihkanKeHeat(): void
     {
-        $babak = $this->babakLari(1);
-        [$a] = $babak['hasil'];
+        $babak = $this->babakLari(2);
+        [$a, $b] = $babak['hasil'];
+        $alamat = 'admin/wasit/babak/' . $babak['id'];
 
-        $hasil = $this->kirimSebagaiAdmin('admin/juri/babak/' . $babak['id'] . '/' . $a, ['prestasi' => '9,87', 'versi' => '0', 'seri' => '0']);
-        $this->assertBerhasilDialihkan($hasil, 'admin/juri/babak/' . $babak['id'] . '?seri=0#baris-' . $a, 'Prestasi tersimpan.');
+        $hasil = $this->kirimSebagaiAdmin($alamat, ['seri' => '0', 'hasil' => [$a => ['prestasi' => '9,87', 'versi' => '0'], $b => ['prestasi' => '', 'versi' => '0']]]);
+        $this->assertBerhasilDialihkan($hasil, $alamat . '?seri=0#seri-0', 'Peserta yang belum dibagi tersimpan. 1 baris berubah.');
 
-        $hasil = $this->kirimSebagaiAdmin('admin/juri/babak/' . $babak['id'] . '/' . $a, ['prestasi' => 'salah', 'versi' => '1']);
-        $this->assertGagalDialihkan($hasil, 'admin/juri/babak/' . $babak['id'] . '#baris-' . $a);
+        // Satu baris salah: tidak ada yang tersimpan, isian dikembalikan ke kartunya.
+        $hasil = $this->kirimSebagaiAdmin($alamat, ['seri' => '0', 'hasil' => [$a => ['prestasi' => '9,80', 'versi' => '1'], $b => ['prestasi' => 'salah', 'versi' => '0']]]);
+        $this->assertGagalDialihkan($hasil, $alamat . '?seri=0#seri-0');
+        $this->assertSame('987', (string) $this->baris($babak['id'])[$a]['prestasi']);
+        $kembali = session()->getFlashdata('isian_wasit');
+        $this->assertSame([$babak['id'], 0, [$b]], [$kembali['babak'], $kembali['seri'], array_keys($kembali['galat'])]);
+
+        $x = $this->xpathDari($this->bukaSebagaiAdmin($alamat . '?seri=0', ['isian_wasit' => $kembali, '__ci_vars' => ['isian_wasit' => 'new']]));
+        $this->assertSame(1, $x->query('//li[@data-kartu-wasit="' . $b . '"][@data-keadaan="galat"]//*[@data-galat-kartu][not(@hidden)][contains(., "salah")]')->length);
+        $this->assertSame(1, $x->query('//input[@name="hasil[' . $b . '][prestasi]"][@value="salah"]')->length);
+        $this->assertSame(1, $x->query('//input[@name="hasil[' . $a . '][prestasi]"][@value="9,80"]')->length);
+
+        // Rute simpan lembar juri lama ditolak (K223), dengan atau tanpa skrip.
+        $lama = $this->kirimSebagaiAdmin('admin/juri/babak/' . $babak['id'] . '/' . $a, ['prestasi' => '9,00', 'versi' => '1', 'seri' => '0']);
+        $this->assertGagalDialihkan($lama, 'admin/juri/babak/' . $babak['id'], App\Controllers\Admin\JuriController::PESAN_ISIAN_DITUTUP);
+        $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json']);
+        $lama = $this->kirimSebagaiAdmin('admin/juri/babak/' . $babak['id'] . '/' . $a, ['prestasi' => '9,00', 'versi' => '1'], UjiHalaman::SESI_JURI);
+        $this->withHeaders([]);
+        $lama->assertStatus(410);
+        $this->assertSame('ditolak', json_decode((string) $lama->getJSON(), true)['status']);
+        $this->assertSame('987', (string) $this->baris($babak['id'])[$a]['prestasi']);
     }
 
     public function testPaketPindahServerMembawaPercobaanDanAturan(): void
@@ -412,7 +458,8 @@ final class LembarJuriTest extends UjiBasisData
     // ---------- Pembantu ----------
 
     /**
-     * Kirim satu baris lembar juri seperti skrip `lembar-juri.js`.
+     * Kirim satu baris lewat Isian wasit seperti skrip `admin-wasit.js`
+     * (F13-02; dulu per baris di lembar juri). `isi.baris` berisi baris itu saja.
      *
      * @param array<string, mixed> $isian
      *
@@ -420,11 +467,14 @@ final class LembarJuriTest extends UjiBasisData
      */
     private function simpanJuri(int $babak, int $hasil, array $isian): array
     {
+        $seri = $this->db->table('hasil')->select('seri')->where('id', $hasil)->get()->getRow()->seri ?? 0;
         $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json']);
-        $jawaban = $this->kirimSebagaiAdmin('admin/juri/babak/' . $babak . '/' . $hasil, $isian);
+        $jawaban = $this->kirimSebagaiAdmin('admin/wasit/babak/' . $babak, ['seri' => (string) (int) $seri, 'hasil' => [$hasil => $isian]]);
         $this->withHeaders([]);
+        $isi = (array) json_decode((string) $jawaban->getJSON(), true);
+        $isi['baris'] = $isi['baris'][$hasil] ?? [];
 
-        return ['kode' => $jawaban->response()->getStatusCode(), 'isi' => (array) json_decode((string) $jawaban->getJSON(), true)];
+        return ['kode' => $jawaban->response()->getStatusCode(), 'isi' => $isi];
     }
 
     /**

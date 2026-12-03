@@ -18,10 +18,11 @@ use App\Models\AdminModel;
  * Tanpa kolom baru di basis data: hash kata sandi sudah berubah setiap kali
  * kata sandi diganti, karena garamnya selalu baru.
  *
- * Peran akun (`admin` atau `juri`, F11-16, K181) dibaca bersama hash di
- * pemeriksaan yang sama dan disalin ke sesi (`admin_peran`), jadi peran di
- * sesi selalu mengikuti basis data. `juri()` membaca salinan itu untuk menu
- * dan tampilan; `AdminFilter` membatasi halaman akun juri.
+ * Peran akun (`admin`, `juri`, atau `wasit`, F11-16, K181, K223) dibaca
+ * bersama hash di pemeriksaan yang sama dan disalin ke sesi (`admin_peran`),
+ * jadi peran di sesi selalu mengikuti basis data. `peran()`, `juri()`,
+ * `wasit()`, dan `terbatas()` membaca salinan itu untuk menu dan tampilan;
+ * `AdminFilter` membatasi halaman akun juri dan wasit.
  *
  * Diambil lewat `Factories::libraries(SesiAdmin::class)` supaya uji halaman
  * tanpa basis data bisa memasang tiruan (`tests/_support/SesiAdminUji.php`).
@@ -112,12 +113,39 @@ class SesiAdmin
     }
 
     /**
-     * Apakah sesi ini milik akun juri (salinan peran di sesi, diperbarui
-     * `periksa()` di setiap permintaan halaman admin).
+     * Peran akun sesi ini (salinan peran di sesi, diperbarui `periksa()` di
+     * setiap permintaan halaman admin). Sesi tanpa salinan peran dibaca
+     * sebagai admin; `AdminFilter` selalu mengisinya lebih dulu.
+     */
+    public static function peran(): string
+    {
+        $peran = session(self::KUNCI_PERAN);
+
+        return $peran === null ? AdminModel::PERAN_ADMIN : AdminModel::peranSah($peran);
+    }
+
+    /**
+     * Apakah sesi ini milik akun juri.
      */
     public static function juri(): bool
     {
-        return session(self::KUNCI_PERAN) === AdminModel::PERAN_JURI;
+        return self::peran() === AdminModel::PERAN_JURI;
+    }
+
+    /**
+     * Apakah sesi ini milik akun wasit (K223).
+     */
+    public static function wasit(): bool
+    {
+        return self::peran() === AdminModel::PERAN_WASIT;
+    }
+
+    /**
+     * Apakah sesi ini milik akun terbatas (juri atau wasit), bukan admin.
+     */
+    public static function terbatas(): bool
+    {
+        return self::peran() !== AdminModel::PERAN_ADMIN;
     }
 
     /**

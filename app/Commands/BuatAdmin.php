@@ -17,20 +17,21 @@ use CodeIgniter\CLI\CLI;
  * (dipakai dari skrip), setiap jawaban dibaca satu baris dari masukan standar.
  *
  * `--peran juri` membuat akun juri yang hanya bisa membuka Lembar juri dan
- * Akun (F11-16, K181); bawaannya akun admin. Peran akun yang sudah ada tidak
- * diubah perintah ini. Akun juri juga bisa dibuat admin di Pengaturan >
- * Akun juri.
+ * Akun (F11-16, K181); `--peran wasit` membuat akun wasit yang hanya bisa
+ * membuka Isian wasit dan Akun (K223); bawaannya akun admin. Peran akun yang
+ * sudah ada tidak diubah perintah ini. Akun juri dan wasit juga bisa dibuat
+ * admin di Pengaturan > Akun juri dan wasit.
  */
 class BuatAdmin extends BaseCommand
 {
     protected $group       = 'Aplikasi';
     protected $name        = 'admin:buat';
     protected $description = 'Membuat akun admin, atau mengganti kata sandi admin yang sudah ada.';
-    protected $usage       = 'admin:buat [--nama "Nama Lengkap"] [--pengguna nama_pengguna] [--peran admin|juri]';
+    protected $usage       = 'admin:buat [--nama "Nama Lengkap"] [--pengguna nama_pengguna] [--peran admin|juri|wasit]';
     protected $options     = [
         '--nama'     => 'Nama admin yang tampil di panel admin. Bila tidak diisi, akan ditanyakan.',
         '--pengguna' => 'Nama pengguna untuk masuk (huruf, angka, titik, garis bawah; 3–30 karakter). Bila tidak diisi, akan ditanyakan.',
-        '--peran'    => 'admin (bawaan, semua halaman) atau juri (hanya Lembar juri dan Akun). Hanya untuk akun baru.',
+        '--peran'    => 'admin (bawaan, semua halaman), juri (hanya Lembar juri dan Akun), atau wasit (hanya Isian wasit dan Akun). Hanya untuk akun baru.',
     ];
 
     /**
@@ -43,8 +44,8 @@ class BuatAdmin extends BaseCommand
         $model = model(AdminModel::class);
         $peran = $this->opsi($params, 'peran') ?? AdminModel::PERAN_ADMIN;
 
-        if (! in_array($peran, [AdminModel::PERAN_ADMIN, AdminModel::PERAN_JURI], true)) {
-            CLI::error('Peran "' . $peran . '" tidak dikenal. Tulis --peran admin atau --peran juri.');
+        if (! in_array($peran, [AdminModel::PERAN_ADMIN, AdminModel::PERAN_JURI, AdminModel::PERAN_WASIT], true)) {
+            CLI::error('Peran "' . $peran . '" tidak dikenal. Tulis --peran admin, --peran juri, atau --peran wasit.');
 
             return EXIT_ERROR;
         }
@@ -93,9 +94,11 @@ class BuatAdmin extends BaseCommand
             $pesan = 'Kata sandi admin "' . $namaPengguna . '" sudah diganti. Semua sesi yang sedang masuk dengan akun ini akan diminta masuk lagi.';
         } else {
             $galat = $this->simpanAdmin($model, $nama, $namaPengguna, $sandi, $peran);
-            $pesan = $peran === AdminModel::PERAN_JURI
-                ? 'Akun juri "' . $namaPengguna . '" sudah dibuat. Juri masuk di /admin/masuk dan hanya bisa membuka Lembar juri.'
-                : 'Admin "' . $namaPengguna . '" sudah dibuat. Silakan masuk di /admin/masuk.';
+            $pesan = match ($peran) {
+                AdminModel::PERAN_JURI  => 'Akun juri "' . $namaPengguna . '" sudah dibuat. Juri masuk di /admin/masuk dan hanya bisa membuka Lembar juri.',
+                AdminModel::PERAN_WASIT => 'Akun wasit "' . $namaPengguna . '" sudah dibuat. Wasit masuk di /admin/masuk dan hanya bisa membuka Isian wasit.',
+                default                 => 'Admin "' . $namaPengguna . '" sudah dibuat. Silakan masuk di /admin/masuk.',
+            };
         }
 
         if ($galat !== []) {

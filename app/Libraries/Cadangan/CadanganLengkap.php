@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Cadangan;
 
+use App\Libraries\Hasil\FotoLembarJuri;
 use App\Libraries\Panel\BerkasBuktiBayar;
 use App\Libraries\Panel\PaketPendaftaran;
 use App\Libraries\Pendaftaran\FotoPenanggungJawab;
@@ -131,6 +132,8 @@ final class CadanganLengkap
         $peta = [
             'berkas/' . FotoPenanggungJawab::FOLDER => FotoPenanggungJawab::folderDasar() . FotoPenanggungJawab::FOLDER,
             'berkas/' . BerkasBuktiBayar::FOLDER    => BerkasBuktiBayar::folderDasar() . BerkasBuktiBayar::FOLDER,
+            // Foto lembar juri per heat (F13-02, K223).
+            'berkas/' . FotoLembarJuri::FOLDER      => FotoLembarJuri::folderDasar() . FotoLembarJuri::FOLDER,
         ];
 
         foreach (Unggahan::FOLDER as $folder) {

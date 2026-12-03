@@ -21,8 +21,13 @@
 use App\Libraries\SesiAdmin;
 
 $jejak = array_values($jejak ?? []);
-// Akun juri tidak punya Dasbor; jejaknya dimulai dari Lembar juri (F11-16).
-$awal = SesiAdmin::juri() ? ['label' => 'Lembar juri', 'alamat' => 'admin/juri'] : ['label' => 'Dasbor', 'alamat' => 'admin/dasbor'];
+// Akun juri dan wasit tidak punya Dasbor; jejaknya dimulai dari Lembar juri
+// atau Isian wasit (F11-16, K223).
+$awal = match (true) {
+    SesiAdmin::juri()  => ['label' => 'Lembar juri', 'alamat' => 'admin/juri'],
+    SesiAdmin::wasit() => ['label' => 'Isian wasit', 'alamat' => 'admin/wasit'],
+    default            => ['label' => 'Dasbor', 'alamat' => 'admin/dasbor'],
+};
 
 if ($jejak === [] || mb_strtolower($jejak[0]['label']) !== mb_strtolower($awal['label'])) {
     array_unshift($jejak, $awal);
