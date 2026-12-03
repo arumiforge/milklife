@@ -13,6 +13,7 @@ Halaman admin yang dipakai di hari lomba ringkas, jelas langkahnya, dan tidak te
 
 - [ ] **Seri dan lintasan**: tabel ringkas semua babak (KU, nomor, babak, nomor acara, hari/jam, jumlah heat, status Dikunci/Belum dibagi) dengan saringan KU, hari, status, dan cari; tombol unduh per hari berlabel; nomor tanpa babak dikelompokkan sekali, bukan baris "Belum ada babak" berulang; langkah berikutnya jelas.
 - [ ] Temuan alur F13-05: halaman seri babak tidak menampilkan Susun babak berikut sebelum seri dibagi dan hasil ada; setelah dikunci ada tautan ke lembar juri, isian wasit, dan hasil (`admin/seri/babak.php`); halaman Susun tidak menulis label "Babak tujuan" dua kali dan tidak menulis "Babak baru: Final Final" (`admin/seri/susun.php`); halaman Susun memperingatkan bila hasil nomor sudah terbit (babak baru langsung tampil untuk umum).
+- [ ] Sisa F13-02: langkah "Cetak lembar juri" di kotak Alur isian (`admin/hasil/babak.php`) menaut langsung ke `admin/juri/babak/<id>/pdf`; teks NM di `admin/hasil/babak.php` menyebut Isian wasit, bukan Lembar juri; komentar `HasilLomba.php` yang menyebut lembar juri sebagai tempat simpan hasil diperbarui.
 - [ ] **Dasbor**: angka "Persiapan lomba" dan "Angka lain" tidak berulang; bagian jarang dipakai bisa dilipat.
 - [ ] **Pengaturan > Nomor lomba**: satu tabel dengan saringan KU, bukan satu tabel per KU dengan kontrol berulang.
 - [ ] **Sekolah > Nama desa** tidak butuh 10 detik (periksa kueri).
