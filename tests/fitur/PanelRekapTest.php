@@ -492,7 +492,7 @@ final class PanelRekapTest extends UjiBasisData
         // Keadaan kosong pendaftaran hanya bila belum ada pendaftaran.
         $hasil->assertDontSee('Belum ada pendaftaran');
 
-        // Kartu tambahan dan data grafik (K102).
+        // Kartu tambahan (K102).
         $tambahan = [];
 
         foreach ($xpath->query('//*[@id="angka-tambahan"]//*[@data-tambahan]') as $kartu) {
@@ -504,15 +504,11 @@ final class PanelRekapTest extends UjiBasisData
         $this->assertArrayNotHasKey('atlet_putra', $tambahan);
         $this->assertArrayNotHasKey('nomor_dada', $tambahan);
         $this->assertSame(0, $xpath->query('//details[@id="angka-tambahan"][@open]')->length, 'Angka lain terlipat bila tidak ada bukti bayar yang perlu diperiksa.');
-        $this->assertSame(0, $xpath->query('//details[@id="grafik-dasbor"][@open]')->length);
 
-        $grafik = json_decode((string) $xpath->query('//script[@id="data-grafik-dasbor"]')->item(0)?->textContent, true);
-        $this->assertIsArray($grafik);
-        $this->assertSame(['tren', 'status', 'kabupaten', 'kelompok_umur', 'jenjang', 'nomor_lomba', 'jam_daftar', 'pengunjung'], array_keys($grafik));
-        $this->assertSame([2, 2], $grafik['status']['jumlah']);
-        $this->assertSame([$lunas, $belum], $grafik['status']['rupiah']);
-        $this->assertSame(8, array_sum($grafik['kabupaten']['putra']) + array_sum($grafik['kabupaten']['putri']));
-        $this->assertStringContainsString(aset('js/dasbor.js'), $hasil->getBody());
+        // F13-13: grafik pindah ke Analitik; dasbor hanya kartu ringkasan dan tautan Lihat analitik.
+        $this->assertSame(0, $xpath->query('//*[@id="grafik-dasbor"] | //*[@id="data-grafik-dasbor"] | //*[@data-grafik]')->length);
+        $this->assertStringNotContainsString('apexcharts', $hasil->getBody());
+        $this->assertSame(site_url('admin/analitik'), $xpath->query('//a[@id="tautan-analitik"]')->item(0)?->getAttribute('href'));
     }
 
     public function testDasborAtletUnikDanPersiapanLomba(): void

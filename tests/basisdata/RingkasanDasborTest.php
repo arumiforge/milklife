@@ -1,5 +1,7 @@
 <?php
 
+use App\Libraries\Panel\Analitik;
+use App\Libraries\Panel\AnalitikSaringan;
 use App\Libraries\Panel\RingkasanDasbor;
 use App\Libraries\Panel\TahapBerikutnya;
 use App\Libraries\Pengunjung;
@@ -9,7 +11,7 @@ use Tests\Support\PanelDataContoh;
 use Tests\Support\UjiBasisData;
 
 /**
- * Angka tambahan dan data grafik dasbor (K102, `RingkasanDasbor`).
+ * Angka tambahan dasbor (K102, `RingkasanDasbor`); grafiknya kini di Analitik (F13-13).
  *
  * @internal
  */
@@ -35,18 +37,9 @@ final class RingkasanDasborTest extends UjiBasisData
         $this->assertSame(0.0, $angka['rata_atlet']);
         $this->assertSame(0, $angka['pengunjung_hari_ini']);
 
-        $grafik = $r->grafik();
-        $this->assertCount(RingkasanDasbor::HARI_TREN, $grafik['tren']['tanggal']);
-        $this->assertSame('2026-11-15', end($grafik['tren']['tanggal']));
-        $this->assertSame([0, 0], $grafik['status']['jumlah']);
-        $this->assertSame(['Blora', 'Rembang', 'Pati', 'Kudus', 'Jepara'], $grafik['kabupaten']['label']);
-        $this->assertSame(['SD/MI', 'SMP/MTs', 'SMA/SMK/MA'], $grafik['jenjang']['label']);
-        $this->assertSame([], $grafik['nomor_lomba']['label']);
-        $this->assertCount(24, $grafik['jam_daftar']['pendaftaran']);
-        $this->assertCount(RingkasanDasbor::HARI_TREN, $grafik['pengunjung']['tanggal']);
     }
 
-    public function testAngkaDanGrafik(): void
+    public function testAngkaDasborDanGrafikDiAnalitik(): void
     {
         // Menunggu dengan bukti bayar, hari ini pukul 09: 1 putra + 1 putri, Kudus, SD.
         $a = $this->buatPendaftaranPanel(['dibuat_pada' => '2026-11-15 09:15:00']);
@@ -81,32 +74,34 @@ final class RingkasanDasborTest extends UjiBasisData
         $this->assertSame(1, $angka['pengunjung_hari_ini']);
         $this->assertSame(1, $angka['kunjungan_hari_ini']);
 
-        $g = $r->grafik();
+        // Grafik dasbor lama pindah ke Analitik (F13-13): angka yang sama dari data yang sama.
+        $g = (new Analitik($this->db, false, '2026-11-15'))->data('pendaftaran', new AnalitikSaringan());
 
-        $this->assertSame(1, $g['tren']['pendaftaran'][RingkasanDasbor::HARI_TREN - 1]);
-        $this->assertSame(2, $g['tren']['atlet'][RingkasanDasbor::HARI_TREN - 1]);
-        $this->assertSame(1, $g['tren']['pendaftaran'][RingkasanDasbor::HARI_TREN - 2]);
-        $this->assertSame(2, array_sum($g['tren']['pendaftaran']), 'Pendaftaran September di luar 30 hari.');
+        $perHari = array_column($g['tabel']['per_hari']['baris'], 'pendaftaran', 'tanggal');
+        $this->assertSame([1, 1, 1], [$perHari[tanggal_id('2026-09-01')], $perHari[tanggal_id('2026-11-14')], $perHari[tanggal_id('2026-11-15')]]);
+        $this->assertSame(3, array_sum($perHari), 'Analitik memuat semua hari, bukan hanya 30 hari terakhir.');
+        $this->assertSame(2, end($g['tabel']['per_hari']['baris'])['atlet']);
+        $this->assertSame(3, end($g['tabel']['per_hari']['baris'])['pendaftaran_total']);
 
-        $this->assertSame([1, 2], $g['status']['jumlah']);
+        $this->assertSame([1, 2], array_column($g['tabel']['status']['baris'], 'pendaftaran'));
 
-        $kudus  = array_search('Kudus', $g['kabupaten']['label'], true);
-        $jepara = array_search('Jepara', $g['kabupaten']['label'], true);
-        $this->assertSame([2, 2], [$g['kabupaten']['putra'][$kudus], $g['kabupaten']['putri'][$kudus]]);
-        $this->assertSame([0, 1], [$g['kabupaten']['putra'][$jepara], $g['kabupaten']['putri'][$jepara]]);
+        $kab = array_column($g['tabel']['per_kabupaten']['baris'], null, 'kabupaten');
+        $this->assertSame([2, 2], [$kab['Kudus']['putra'], $kab['Kudus']['putri']]);
+        $this->assertSame([0, 1], [$kab['Jepara']['putra'], $kab['Jepara']['putri']]);
 
-        $this->assertSame([4, 1, 0], $g['jenjang']['atlet']);
-        $this->assertSame([2, 1, 0], $g['jenjang']['pendaftaran']);
+        $this->assertSame([4, 1, 0], array_column($g['tabel']['per_jenjang']['baris'], 'atlet'));
+        $this->assertSame([2, 1, 0], array_column($g['tabel']['per_jenjang']['baris'], 'pendaftaran'));
 
-        $this->assertSame(1, $g['jam_daftar']['pendaftaran'][9]);
-        $this->assertSame(1, $g['jam_daftar']['pendaftaran'][20]);
-        $this->assertSame(1, $g['jam_daftar']['pendaftaran'][10]);
+        $jam = $g['grafik']['jam']['seri'][0]['data'];
+        $this->assertSame([1, 1, 1], [$jam[9], $jam[20], $jam[10]]);
 
-        // Nomor terpopuler: Lari 60 m putra (2 peserta) di atas.
-        $this->assertStringContainsString('Lari 60 m putra', $g['nomor_lomba']['label'][0]);
-        $this->assertSame(2, $g['nomor_lomba']['peserta'][0]);
+        // Nomor dengan entri terbanyak: Lari 60 m putra (2 peserta).
+        $nomor = $g['tabel']['per_nomor']['baris'];
+        usort($nomor, static fn (array $a, array $b): int => $b['entri'] <=> $a['entri']);
+        $this->assertStringContainsString('Lari 60 m putra', $nomor[0]['nama']);
+        $this->assertSame(2, $nomor[0]['entri']);
 
-        $this->assertSame(1, end($g['pengunjung']['unik']));
+        $this->assertSame(1, end($g['tabel']['pengunjung']['baris'])['unik']);
     }
 
     public function testPersiapanLomba(): void
