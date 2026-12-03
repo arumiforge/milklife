@@ -90,6 +90,11 @@ $routes->post('notifikasi/langganan', 'NotifikasiController::langganan');
 $routes->post('notifikasi/berhenti', 'NotifikasiController::berhenti');
 // ---------- Akhir notifikasi web push ----------
 
+// ---------- Bagikan halaman (F13-10, K230) ----------
+// PNG kode QR halaman publik untuk panel Bagikan; hanya jalur situs ini.
+$routes->get('bagikan/qr', 'BagikanController::qr');
+// ---------- Akhir bagikan halaman ----------
+
 // ---------- Pendaftaran (Tahap 4) ----------
 // Wizard pendaftaran dan titik akhir JSON-nya (rencana Tahap 4, "Rute dan
 // pengendali"). Pengendali publik, bukan pengaturan admin yang namanya sama.

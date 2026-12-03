@@ -55,6 +55,18 @@ final class HalamanSetelahTutupTest extends UjiBasisData
         $this->assertNotNull($sorot);
         $this->assertStringContainsString(InfoPeserta::TUTUP_JUDUL, $sorot->textContent);
         $this->assertSame(0, $xpath->query('//*[@data-tombol="pendaftaran"]')->length);
+
+        // Tanpa tanggal tutup (K230): "Ditutup" saja di pita fakta, tanpa "sejak <tanggal>".
+        $keadaan = $xpath->query('//*[@data-keadaan="ditutup"]')->item(0);
+        $this->assertNotNull($keadaan);
+        $this->assertSame('Ditutup', trim($xpath->query('.//*[@data-keadaan-ringkas]/p[2]', $keadaan)->item(0)->textContent));
+        $this->assertSame(InfoPeserta::TUTUP_JUDUL . '.', trim($xpath->query('.//*[@data-keadaan-kalimat]', $keadaan)->item(0)->textContent));
+
+        foreach ([$sorot, $keadaan] as $kotak) {
+            $this->assertStringNotContainsString('sejak', $kotak->textContent);
+            $this->assertStringNotContainsString('November', $kotak->textContent);
+        }
+
         $this->assertSame(['cek', 'tahap'], array_map(
             static fn (DOMElement $a): string => $a->getAttribute('data-tombol'),
             iterator_to_array($xpath->query('//*[@data-tombol-utama]//a[@data-tombol]')),

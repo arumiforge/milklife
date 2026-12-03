@@ -144,7 +144,9 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         $this->assertSame(2, $xpath->query('//li[@data-gelembung]//*[@data-avatar][@aria-hidden="true"]')->length);
         $this->assertSame(1, $xpath->query('//li[@data-gelembung][.//*[@data-gelembung-nama][normalize-space()="Siti Gelembung"]]//*[@data-gelembung-nomor][normalize-space()="Lari 60 m putri"]')->length);
         $this->assertSame(1, $xpath->query('//*[@data-ringkas-atlet]//a[@data-tautan-peserta][contains(@href, "peserta")]')->length);
-        $this->assertSame(1, $xpath->query('//button[@data-gelembung-jeda][@hidden][@aria-pressed="false"]')->length);
+        // Tanpa tombol Jeda dan teks di atas gelembung (K230).
+        $this->assertSame(0, $xpath->query('//section[@id="atlet"]//button')->length);
+        $this->assertStringNotContainsString('dipilih acak', $xpath->query('//section[@id="atlet"]')->item(0)->textContent);
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/gelembung-atlet")]')->length);
 
         $html = (string) $hasil->response()->getBody();

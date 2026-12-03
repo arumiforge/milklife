@@ -19,9 +19,9 @@ use Throwable;
  * - `bilahAtas()`: bilah submenu atas di layar `lg` (Unduhan, Galeri, Bantuan,
  *   Tanya panitia), dipilih admin di Pengaturan > Halaman Depan, lalu Masuk panitia;
  * - `mediaSosial()`: ikon media sosial dari Pengaturan > Kontak;
- * - `bawah()`: butir menu bawah ponsel, Cek Pendaftaran paling kanan (F10-08).
+ * - `bawah()`: butir menu bawah ponsel, Bagikan paling kanan (K230).
  *
- * ikon-sprite: house calendar-days trophy users download images circle-help message-circle pencil-line search lock
+ * ikon-sprite: house calendar-days trophy users download images circle-help message-circle pencil-line search lock share-2
  */
 final class MenuPublik
 {
@@ -151,12 +151,15 @@ final class MenuPublik
     }
 
     /**
-     * Butir menu bawah ponsel (K175, F11-12): Beranda, Bantuan, tombol tengah,
-     * Cek, Jadwal. Tombol tengah (`utama`) tampil lebih besar dan menonjol:
-     * Daftar, lalu Hasil setelah pendaftaran ditutup. Bila Jadwal dimatikan,
-     * butir terakhir diganti Unduhan. Menggantikan susunan K154/K157/K168.
+     * Butir menu bawah ponsel (K230, F13-10): Beranda, Cek, tombol tengah,
+     * Jadwal, Bagikan. Tombol tengah (`utama`) tampil lebih besar dan
+     * menonjol: Daftar, lalu Hasil setelah pendaftaran ditutup. Bila Jadwal
+     * dimatikan, butir keempat diganti Unduhan. Butir terakhir (`bagikan`)
+     * berupa tombol yang membuka panel Bagikan (`tata_letak/_bagikan_publik`),
+     * bukan tautan. Bantuan pindah ke bilah atas dan laci. Menggantikan
+     * susunan K175.
      *
-     * @return list<array{label: string, alamat: string, aktif: bool, ikon: string, utama: bool}>
+     * @return list<array{label: string, alamat: string, aktif: bool, ikon: string, utama: bool, bagikan: bool}>
      */
     public static function bawah(): array
     {
@@ -166,18 +169,19 @@ final class MenuPublik
 
         $butir = [
             self::beranda(),
-            self::bantuan(),
-            $tengah + ['utama' => true],
             ['label' => 'Cek', 'alamat' => site_url('cek-pendaftaran'), 'aktif' => url_is('cek-pendaftaran') || url_is('cek-pendaftaran/*'), 'ikon' => 'search'],
+            $tengah + ['utama' => true],
             self::jadwal() ?? ['label' => 'Unduhan', 'alamat' => site_url('unduhan'), 'aktif' => url_is('unduhan'), 'ikon' => 'download'],
+            ['label' => 'Bagikan', 'alamat' => '', 'aktif' => false, 'ikon' => 'share-2', 'bagikan' => true],
         ];
 
         return array_map(static fn (array $b): array => [
-            'label'  => $b['label'],
-            'alamat' => $b['alamat'],
-            'aktif'  => $b['aktif'],
-            'ikon'   => $b['ikon'],
-            'utama'  => $b['utama'] ?? false,
+            'label'   => $b['label'],
+            'alamat'  => $b['alamat'],
+            'aktif'   => $b['aktif'],
+            'ikon'    => $b['ikon'],
+            'utama'   => $b['utama'] ?? false,
+            'bagikan' => $b['bagikan'] ?? false,
         ], $butir);
     }
 

@@ -236,15 +236,16 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//div[@id="laci-publik"]//a[@href="' . site_url('cek-pendaftaran') . '"]')->length);
         $this->assertSame('page', $xpath->query('//ul[@data-laci-tambahan]//a[@href="' . site_url('bantuan') . '"]')->item(0)?->getAttribute('aria-current'));
 
-        // Menu bawah K175: Beranda, Bantuan, Daftar (tengah, menonjol), Cek, Jadwal atau Unduhan; ruang bawah di body.
+        // Menu bawah K230: Beranda, Cek, Daftar (tengah, menonjol), Jadwal atau Unduhan, Bagikan; ruang bawah di body.
         $bawah = $xpath->query('//nav[@data-menu-bawah-publik][@aria-label="Menu bawah"]')->item(0);
         $this->assertNotNull($bawah);
-        $this->assertSame(['Beranda', 'Bantuan', 'Daftar', 'Cek', 'Unduhan'], array_map(
+        $this->assertSame(['Beranda', 'Cek', 'Daftar', 'Unduhan', 'Bagikan'], array_map(
             fn (DOMElement $el): string => $this->teks($el),
             iterator_to_array($xpath->query('.//li/*', $bawah)),
-        ), 'Jadwal mati: butir terakhir Unduhan.');
+        ), 'Jadwal mati: butir keempat Unduhan.');
         $this->assertSame(site_url('pendaftaran'), $xpath->query('.//a[@data-menu-bawah-utama]', $bawah)->item(0)?->getAttribute('href'));
-        $this->assertSame('page', $xpath->query('.//a[@href="' . site_url('bantuan') . '"]', $bawah)->item(0)?->getAttribute('aria-current'));
+        $this->assertSame(0, $xpath->query('.//a[@href="' . site_url('bantuan') . '"]', $bawah)->length, 'Bantuan pindah ke bilah atas dan laci (K230).');
+        $this->assertSame(1, $xpath->query('.//li[last()]/button[@data-buka-bagikan][@aria-controls="jendela-bagikan"]', $bawah)->length);
         $this->assertSame(1, $xpath->query('//body[contains(concat(" ", @class, " "), " ada-menu-bawah ")]')->length);
     }
 
