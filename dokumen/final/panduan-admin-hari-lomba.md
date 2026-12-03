@@ -2,9 +2,10 @@
 
 | | |
 |---|---|
-| Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101) |
-| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026 |
-| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209; tugas F11-01 sampai F11-12, F11-14, F11-16, dan F12-01 sampai F12-11 |
+| Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101) |
+| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 3 Desember 2026 |
+| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K229; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, dan F13-01 sampai F13-09 |
+| Revisi 6 | Tahap 13. **Jam 24 jam** ditulis 07.00 tanpa "WIB" di seluruh panduan dan web (K217). **Cetak BIB** dengan tabel sekolah dan unduhan terpisah: Semua gambar (ZIP JPG) dan Semua PDF (K216). **Batal dari Rekap kehadiran** untuk BIB diambil dan Ikut/Tidak ikut (K224). **Jadwal awal Seri 2** dari panitia (`jadwal:awal`), sesi bernomor lintas hari, butir UPP dan ISHOMA, komponen Trilomba, Isi berurutan dengan centang, kotak Langkah berikutnya, dan denah venue (K218–K222). **Juri memotret lembar juri** per heat dan **wasit mengisi hasil** di Isian wasit dengan akun wasit (K223). **Hapus babak** apa pun namanya dan kotak Alur isian (K224). Seri dan lintasan satu tabel, Dasbor tanpa angka berulang, Nomor lomba satu tabel (K224). Halaman publik: istilah terverifikasi, jendela keputusan sekali per jam, banner dan kartu pasang aplikasi, gelembung Our Athletes (K225–K228). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1.2, 1.4, 1.5, 1.8, 1.9, 1.10, 2.1, 2.4, 3.1, 3.2, 3.4, 3.5, 4.2, 5, dan daftar periksa selama lomba |
 | Revisi 5 | Tahap 12. **Daftar ulang** di menu sendiri saat ofisial mengambil BIB 8 Desember: pindai kode QR dengan kamera atau alat pindai, Ofisial hadir dan BIB diambil, atlet Ikut atau Tidak ikut, Rekap kehadiran, dan angka daftar ulang di dasbor (K195). **BIB** dengan latar panitia yang diunggah admin (K206). **Pembagian seri** diacak dengan paling banyak 3 atlet satu sekolah per seri, babak lanjutan lewat **Susun babak berikut**, dan **hasil diisi apa adanya** dari juri tanpa peringkat otomatis dan tanpa Q/q (K196, K197). **Jadwal dari Excel panitia**, jenis babak tetap, **sesi** dan **UPP** (K208, K209). **Teks berjalan, jendela pengumuman, dan notifikasi** untuk pengunjung (K201, K202). Bagian yang berubah: Tujuan, Cara memakai panduan ini, Ringkasan alur, 1, 1.2, 1.4, 1.5, 1.8, 1.10 (baru), 2 (judul), 2.1, 2.2, 2.4, 3.1, 3.2, 3.4, 3.5, 3.7, 4.1, 4.2, 5, 6, dan semua daftar periksa |
 | Revisi 4 | Videotron bergaya baru dengan logo, latar bawaan diam yang bisa dipilih, dan sebutan Heat (bawaan) atau Seri (K192). Bagian yang berubah: 1.7, 3.7 |
 | Revisi 3 | Ganti atlet seperti Seri 1 (K188): saat pertemuan teknik, saat mengambil nomor atlet, dan di hari lomba, ditambah WA; dua sakelar di Pengaturan → Pendaftaran, dan ganti atlet setelah seri dikunci tidak perlu membuka kunci seri. Bagian yang berubah: 2.2, 5, 6 |
@@ -94,7 +95,7 @@ Cadangan berisi semua data, pengaturan, foto, bukti bayar, dan berkas unggahan. 
 ### 1.2 Pelaksanaan tiap nomor lomba
 
 1. Buka **Pengaturan → Nomor lomba**.
-2. Tekan **Ubah** di baris nomor yang diperiksa. Di layar kecil, tombol ini berupa ikon pensil.
+2. Semua nomor ada dalam satu tabel; kolom **KU** menyebut kelompok umurnya. Pilih kelompok umurnya di **Kelompok umur** supaya tabel hanya berisi nomor itu, atau cari nama nomor di kotak **Cari**. Lalu tekan **Ubah** di baris nomor yang diperiksa. Di layar kecil, tombol ini berupa ikon pensil.
 3. Periksa isian di bawah ini, lalu tekan **Simpan**.
 
 Isian yang dipakai saat lomba:
@@ -329,6 +330,13 @@ Di halaman yang sama ada **Ubah** dan **Hapus**. Saat mengubah, kosongkan kata s
 
 Ada tiga cara memberi kabar lewat web. Ketiganya mati sampai Anda menyalakannya.
 
+Yang tampil sendiri tanpa perlu Anda atur:
+
+- jendela **Keputusan resmi panitia** di halaman depan muncul sekali per jam untuk setiap pengunjung. Di Cek Pendaftaran, jendela itu tetap muncul setiap kali hasil cek tampil;
+- pengunjung yang belum memasang aplikasi melihat banner kecil **Pasang aplikasi di HP Anda** di bawah layar setelah jendela ditutup. Bila pengunjung menekan **Nanti**, banner disembunyikan 3 hari. Di iPhone, tombol **Pasang** membuka petunjuk Tambah ke Layar Utama. Kartu ajakan yang sama ada di halaman depan, Jadwal, dan Hasil;
+- bagian **Our Athletes** di halaman depan menampilkan beberapa atlet terverifikasi secara acak. Atlet yang ditandai Tidak ikut tidak ditampilkan. Gelembung atlet hanya tampil selama halaman Peserta dinyalakan, dan perubahan data muncul paling lambat 5 menit kemudian;
+- di halaman publik umum (halaman depan, Peserta, Jadwal, Hasil), pendaftaran yang sudah Lunas disebut **terverifikasi**. Istilah **Lunas** tetap ada di Cek Pendaftaran, bukti pendaftaran (PDF), dan panel admin. Jawaban di **Bantuan** (kelompok Konten) yang masih menyebut "Lunas" boleh Anda ubah.
+
 | Cara | Cocok untuk | Menu |
 |---|---|---|
 | Teks berjalan | Kabar singkat yang berganti-ganti, misalnya jam pengambilan BIB | Pengaturan → Teks berjalan |
@@ -453,6 +461,8 @@ Periksa nama di jendela konfirmasi, lalu tekan **Ya, batalkan**. Halaman kembali
 
 Angka yang sama tampil di **Dasbor**, bagian **Persiapan lomba**: kartu **Sudah daftar ulang** (pendaftaran Lunas yang BIB-nya sudah diambil), **Atlet Ikut**, dan **Atlet Tidak ikut**. Tekan kartunya untuk membuka Rekap kehadiran. Semua tindakan daftar ulang juga tercatat di menu **Riwayat**.
 
+Di Dasbor, setiap angka hanya tampil sekali. Bagian **Angka lain** dan **Grafik** terlipat; tekan judulnya untuk membukanya. **Angka lain** terbuka sendiri bila ada bukti bayar yang perlu diperiksa.
+
 ### 2.2 Ganti atlet
 
 Sekolah boleh mengganti atlet yang berhalangan dengan siswa lain dari sekolah yang sama. Siapkan nama atlet lama, alasan penggantian, serta nama lengkap, NISN, dan tanggal lahir atlet pengganti.
@@ -495,12 +505,14 @@ Buka **Cetak BIB**, lalu unduh PDF sekolah atlet pengganti di **Per sekolah**. S
 
 Bagi seri boleh dikerjakan sebelum pertemuan teknik, tetapi kunci daftar seri sebaiknya setelah daftar ulang supaya atlet yang tidak datang tidak mendapat lintasan. Bagian ini untuk babak pertama. Babak lanjutan disusun lewat **Susun babak berikut** (bagian 3.4).
 
-1. Buka **Seri dan lintasan**, lalu tekan nama babaknya.
+1. Buka **Seri dan lintasan**. Kotak **Langkah berikutnya** menyebut apa yang perlu Anda kerjakan dan berapa babak yang belum dibagi, belum dikunci, dan sudah dikunci. Di tabel **Semua babak**, pilih **Status** "Belum dibagi" (bisa juga **Kelompok umur** atau **Hari**), lalu tekan **Bagi seri** di baris babaknya.
 2. Di **Bagi otomatis**, centang **Hanya yang sudah hadir di daftar ulang** bila daftar ulang sudah selesai. Dengan centang ini, hanya atlet yang ditandai **Ikut** yang diambil. Atlet **Tidak ikut** tidak pernah diambil, dengan atau tanpa centang.
 3. Tekan **Bagi otomatis** (atau **Bagi ulang** bila sudah pernah dibagi). Banyak seri bisa diatur di **Pilihan lanjutan**; kosong berarti paling sedikit yang muat.
 4. Periksa hasilnya. Untuk memindah peserta, ubah seri dan lintasannya di tabel, lalu tekan **Simpan seri dan lintasan** (untuk lompat dan lempar: **Simpan seri dan urutan**).
 5. Tekan **Kunci daftar seri**.
-6. Unduh PDF untuk juri dan pengeras suara di **Unduh daftar seri per hari** atau **Unduh daftar seri** per nomor.
+6. Unduh PDF untuk juri dan pengeras suara di **Unduh daftar seri per hari** (tombol **PDF** atau **Excel** di baris harinya) atau **Unduh daftar seri** per nomor.
+
+Setelah daftar seri dikunci, halaman seri babak menautkan **Lembar juri**, **Isian wasit**, dan **Hasil** babak itu. Nomor yang belum punya babak dan nomor yang tidak dilombakan dikumpulkan di bagian **Nomor tanpa babak** dan **Tidak dilombakan** di bawah tabel. Tekan judulnya untuk membukanya.
 
 Cara web membagi seri babak pertama:
 
@@ -616,7 +628,7 @@ Peserta babak bisa ditambah atau dikeluarkan di **Peserta babak**, lalu **Simpan
 
 Web tidak lagi mengisi babak berikut sendiri dan tidak memberi Q/q otomatis. Panitia yang memilih atlet yang lolos.
 
-1. Setelah hasil semua seri babak itu diisi, tekan **Susun babak berikut** di halaman hasil babak atau di halaman seri babak itu.
+1. Setelah hasil semua seri babak itu diisi, tekan **Susun babak berikut** di halaman hasil babak atau di halaman seri babak itu. Tombol ini baru muncul di halaman seri babak setelah serinya dibagi dan hasilnya sudah ada.
 2. Daftar peserta tampil urut peringkat isian juri; yang belum berperingkat di bawah. Centang atlet atau regu yang lolos. Untuk mencentang sekian teratas sekaligus, isi angka di **Centang teratas**, lalu tekan **Centang**. **Kosongkan centang** menghapus semua centang.
 3. Pilih **Babak tujuan**: babak berikut yang sudah ada, langsung **Final**, atau babak baru (sesudah Penyisihan: Semi final atau Final; sesudah Semi final: Final). Babak baru dibuat saat disimpan.
 4. Isi **Banyak seri**. Kosong berarti paling sedikit yang muat, misalnya 16 atlet menjadi 2 seri.
@@ -625,6 +637,7 @@ Web tidak lagi mengisi babak berikut sendiri dan tidak memberi Q/q otomatis. Pan
 
 Yang perlu diketahui:
 
+- bila hasil nomor itu sudah terbit, halaman Susun menampilkan peringatan: babak baru dan pesertanya langsung tampil untuk umum. Bila belum siap tampil, tekan **Tarik kembali** di Hasil lomba dulu;
 - menyusun ulang ke babak yang sama mengganti pesertanya dengan yang dicentang;
 - babak yang sudah dikunci atau sudah berisi hasil tidak bisa dipilih sebagai tujuan;
 - tanda **Q** di daftar seri dan hasil berarti atlet itu sudah masuk babak sesudahnya. Tanda q kecil tidak dipakai lagi.
@@ -750,7 +763,7 @@ Unduh cadangan di **Pengaturan → Cadangan** setiap akhir hari lomba, lalu simp
 | Peringatan **Lebih dari 3 atlet satu sekolah dalam satu seri** | Tambah banyak seri di **Pilihan lanjutan** lalu **Bagi ulang**, geser atletnya, atau biarkan bila sekolah itu memang punya terlalu banyak atlet. |
 | Nomor tidak ada di Jadwal, Seri, atau Lembar juri | Periksa bahwa nomor punya babak di Hasil lomba dan tidak ditandai **Tidak dilombakan**. Halaman Jadwal publik hanya memuat babak bertanggal; babak tanpa tanggal ada di Lembar juri di bawah **Belum dijadwalkan**. |
 | Pratinjau Excel jadwal berisi baris **Bermasalah** | Baca alasannya di kolom Keterangan. Biasanya nama nomor, putra/putri, atau KU tidak cocok dengan web. Perbaiki di Excel lalu unggah lagi, atau simpan dulu baris yang benar. |
-| Babak masuk sesi yang salah | Sesi ditentukan jam mulai babak. Periksa jam babak dan **Mulai sesi kedua** di Jadwal pertandingan. |
+| Babak masuk sesi yang salah | Sesi ditentukan hari dan jam mulai babak. Periksa jam babak dan jam mulai sesi hari itu di bagian **Sesi lomba**, Jadwal pertandingan. Hari tanpa sesi disebut di kotak **Langkah berikutnya**. |
 | Babak berikut kosong setelah hasil diisi | Babak berikut tidak lagi terisi sendiri. Tekan **Susun babak berikut** di babak sebelumnya (bagian 3.4). |
 | Babak tujuan tidak bisa dipilih di Susun babak berikut | Babak itu sudah dikunci atau sudah berisi hasil. Buka kuncinya dulu, atau pilih babak lain. |
 | Urutan hasil terlihat salah | Web mengurutkan menurut peringkat yang diisi juri. Perbaiki kolom peringkat di **Isi hasil**, lalu **Simpan hasil**. |
@@ -760,8 +773,9 @@ Unduh cadangan di **Pengaturan → Cadangan** setiap akhir hari lomba, lalu simp
 | BIB tercetak polos hitam-putih | Latar panitia belum diunggah. Unggah di **Cetak BIB → Tampilan BIB**, tekan **Simpan tampilan**, lalu unduh ulang. |
 | Tombol **Ganti** tidak ada atau penggantian ditolak | Pastikan pendaftaran Lunas dan kedua sakelar ganti atlet di **Pengaturan → Pendaftaran** menyala. Bila sakelar **Boleh setelah seri dikunci** sengaja dimatikan, buka kunci daftar seri babak atlet itu, ganti atletnya, lalu kunci lagi. Bila atlet sudah punya hasil, atlet tidak bisa diganti. |
 | Wasit melihat pesan baris diubah orang lain | Muat ulang Isian wasit, periksa isian terbaru, lalu ubah lagi bila perlu. |
-| Status kartu juri tetap **Belum tersimpan** | Sinyal lemah. Tekan **Simpan** di kartu itu, atau pindah ke tempat bersinyal lalu muat ulang halaman. |
-| Juri tiba-tiba diminta masuk lagi | Admin baru mengganti kata sandi akun juri itu. Minta kata sandi baru ke admin panitia. |
+| Heat di Isian wasit belum tersimpan | Bila ada kartu bertanda merah, betulkan isiannya lalu tekan **Simpan seri n** lagi. Selama masih ada kartu merah, tidak ada isian heat itu yang tersimpan. Bila sinyal lemah, pindah ke tempat bersinyal lalu tekan lagi. |
+| Foto lembar juri ditolak | Ikuti pesan di layar. Foto HEIC dari iPhone hanya terbaca bila server mendukungnya; bila ditolak, buka Pengaturan iPhone → Kamera → Format, pilih **Paling Kompatibel**, lalu foto ulang. |
+| Juri atau wasit tiba-tiba diminta masuk lagi | Admin baru mengganti kata sandi akun itu. Minta kata sandi baru ke admin panitia. |
 | Waktu stopwatch tersimpan berbeda dari yang ditulis | Itu pembulatan waktu tangan ke 0,1 detik. Bila nomor itu memakai foto finis, ubah **Cara pencatatan waktu** ke **Elektronik**. |
 | Hasil terbit ternyata salah | Ubah hasilnya; publik, klasemen, dan rekor ikut menyesuaikan. Bila perlu disembunyikan dulu, tekan **Tarik kembali**. |
 | CR muncul di semua nomor | Wajar di Seri 2 karena rekor baru mulai dicatat. Bila panitia punya rekor awal, isi lewat **Tambah rekor** sebelum hasil terbit. |
