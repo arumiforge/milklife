@@ -16,8 +16,7 @@
     <?= view('admin/hari_lomba/_tab', ['aktif' => 'admin/daftar-peserta'], ['saveData' => false]) ?>
 
     <p class="text-gray-700">
-        Daftar peserta untuk pemanggilan atlet dan juri: No, nomor atlet (BIB), nama, sekolah, tanda hadir dari daftar ulang, dan kolom kosong untuk catatan juri.
-        Nomor beregu ditulis per regu, anggota inti dulu lalu cadangan. Hanya atlet dari pendaftaran Lunas.
+        Untuk pemanggilan atlet dan juri. Hanya atlet dari pendaftaran Lunas; nomor beregu ditulis per regu.
         Unduh lagi menjelang pemanggilan supaya tanda hadirnya terbaru.
     </p>
 
