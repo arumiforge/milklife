@@ -198,6 +198,10 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//aside[@data-ajakan-aplikasi][@hidden][@data-butir-aplikasi="pasang"]')->length);
         $this->assertSame(1, $xpath->query('//*[@data-banner-aplikasi]')->length);
 
+        setting('HalamanDepan.tampil_jadwal', true);
+        $xpath = $this->xpathDari($this->get('jadwal'));
+        $this->assertSame(1, $xpath->query('//*[@data-butir-aplikasi="pasang"][@hidden]//aside[@data-ajakan-aplikasi]//button[@data-pasang-aplikasi]')->length);
+
         // Wizard yang sedang dibuka tanpa menu bawah: tanpa banner supaya tombol langkah tidak tertutup.
         setting('Pendaftaran.mulai', '2026-11-01 00:00:00');
         setting('Pendaftaran.akhir', '2026-12-30 23:59:00');
