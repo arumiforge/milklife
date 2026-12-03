@@ -16,7 +16,7 @@ Dokumen panitia dan dokumen agen sesuai hasil tugas lanjutan F13-10 sampai F13-1
 - [x] `dokumen/final/panduan-pemasangan-produksi.md` revisi 21: langkah `data:sesuaikan` `FaqHeat` di bagian 10.
 - [x] `agent/PETA-KODE.md` diperbarui dari usulan laporan F13-10 sampai F13-14.
 - [x] PDF dibuat ulang dengan `php spark dokumen:pdf`.
-- [ ] `agent/PROGRES.md` dan arsip Tahap 13 diperbarui koordinator.
+- [x] `agent/PROGRES.md` dan arsip Tahap 13 diperbarui koordinator.
 
 ## Berkas dan uji
 
