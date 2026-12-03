@@ -11,14 +11,11 @@ Dokumen panitia dan dokumen agen sesuai hasil tugas lanjutan F13-10 sampai F13-1
 
 ## Hasil
 
-- [x] `dokumen/final/panduan-admin-hari-lomba.md` revisi 7 untuk F13-10, F13-11, F13-13, dan F13-14: sebutan heat di seluruh panduan (Cara memakai panduan ini, Ringkasan alur, 1, 1.2, 1.4, 1.5, 2.1, 2.2, 2.4, 3.1, 3.4, 4.2, 5, 6), videotron di 1.7 dan 3.7, jendela untuk pengunjung, menu bawah, dan Membagikan halaman ke sekolah di 1.10, Dasbor tanpa grafik di 2.1, dan Analitik di 4.4 (baru).
-- [ ] Panduan admin: bagian F13-12 (nama menu, daftar 3 kolom, pil).
-- [x] `dokumen/final/rancangan-web-pendaftaran.md` revisi 52 untuk F13-10, F13-11, F13-13, dan F13-14 (bagian 5, 8, 9, 10, 11, 13, 14, 16, 18, 19).
-- [ ] Rancangan: bagian F13-12.
+- [x] `dokumen/final/panduan-admin-hari-lomba.md` revisi 7 untuk F13-10 sampai F13-14: sebutan heat di seluruh panduan (Cara memakai panduan ini, Ringkasan alur, 1, 1.2, 1.4, 1.5, 2.1, 2.2, 2.4, 3.1, 3.4, 4.2, 5, 6), videotron di 1.7 dan 3.7, jendela untuk pengunjung, menu bawah, dan Membagikan halaman ke sekolah di 1.10, Dasbor tanpa grafik di 2.1, Analitik di 4.4 (baru), dan F13-12: Pengaturan → Aturan klasemen (1.3, Ringkasan alur, 3.7, 5), Atlet → Urutkan BIB (1.8), daftar bernomor 3 kolom (2.4, 3.1), dan arti warna pil (Cara memakai panduan ini).
+- [x] `dokumen/final/rancangan-web-pendaftaran.md` revisi 52 untuk F13-10 sampai F13-14 (bagian 5, 8, 9, 10, 11, 13, 14, 16, 18, 19).
 - [x] `dokumen/final/panduan-pemasangan-produksi.md` revisi 21: langkah `data:sesuaikan` `FaqHeat` di bagian 10.
-- [x] `agent/PETA-KODE.md` diperbarui dari usulan laporan F13-10, F13-11, F13-13, dan F13-14.
-- [ ] `agent/PETA-KODE.md` dari laporan F13-12.
-- [ ] PDF dibuat ulang dengan `php spark dokumen:pdf`.
+- [x] `agent/PETA-KODE.md` diperbarui dari usulan laporan F13-10 sampai F13-14.
+- [x] PDF dibuat ulang dengan `php spark dokumen:pdf`.
 - [ ] `agent/PROGRES.md` dan arsip Tahap 13 diperbarui koordinator.
 
 ## Berkas dan uji
@@ -31,12 +28,13 @@ CI hijau dan PDF ikut di PR.
 
 ## Catatan
 
-Dikerjakan sub-agen dokumen untuk koordinator setelah PR #283, #285, #286, dan #287 tergabung. F13-12 menyusul setelah laporannya ada.
+Dikerjakan sub-agen dokumen untuk koordinator setelah PR #283, #285, #286, #287, dan #288 tergabung.
 
 Langkah server:
 
 - F13-10 (#283): tidak ada selain pemasangan biasa (`aset:minify` jalan di image).
 - F13-11 (#285): `php spark data:sesuaikan` sekali untuk kata heat di tanya-jawab bawaan (`Bantuan/FaqHeat`, penanda `Bantuan.faqHeat`); `pembaruan:periksa` menyebutnya sampai dijalankan. Tanpa migrasi.
+- F13-12 (#288): tidak ada selain pemasangan biasa; tanpa migrasi dan tanpa pengaturan baru.
 - F13-13 (#287): tidak ada selain pemasangan biasa; tanpa migrasi.
 - F13-14 (#286): tidak ada. Teks keputusan kosong memakai bawaan `InfoPeserta`, jadi tanpa migrasi dan tanpa `data:sesuaikan`.
 
@@ -57,6 +55,15 @@ Keputusan sub-agen F13-11:
 - Satu tampilan per heat yang berganti sendiri dari daftar start ke hasil, bukan tautan start dan hasil terpisah.
 - Excel jadwal tetap membaca judul kolom lama "Nomor seri"; unduhan bernama `Daftar_Heat_…`, lembar juri tetap `Lembar_Juri_…`.
 - Di server yang belum menjalankan langkah Tahap 12, uji coba `data:sesuaikan` bisa menyebut jawaban ganti atlet di FaqHeat dan FaqTahap12 sekaligus; `data:sesuaikan` menulisnya dengan benar.
+
+Keputusan sub-agen F13-12:
+
+- "Jadwal pertandingan" tidak diganti karena sama dengan nama halaman publik.
+- "Lengkap" (Isian wasit) dan "Ada foto" (Lembar juri) hijau; "Terbit" hijau berikon globe.
+- Babak tanpa peserta berpil abu "Tanpa peserta".
+- Ikon tab Hari lomba disamakan dengan ikon sidebar.
+- Nomor urut mulai dari 1 lagi di setiap heat dan setiap hari.
+- Dibiarkan: "Final 0 peserta" di kartu Hasil lomba kadang terlipat dua baris di 1366 piksel; pil jumlah usulan di tombol Usulan tetap berlatar putih.
 
 Keputusan sub-agen F13-13:
 

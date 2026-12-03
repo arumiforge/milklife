@@ -5,7 +5,7 @@
 | Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101) |
 | Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026 |
 | Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K235; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, dan F13-10 sampai F13-14 |
-| Revisi 7 | Lanjutan Tahap 13. **Heat**, bukan seri, untuk pembagian babak di panel admin, halaman publik, PDF, Excel, dan videotron; pilihan Heat atau Seri di Videotron dihapus; Benih acak menjadi **Kode acak** dengan penjelasan (K231). **Videotron** per heat, daftar `/layar` bernomor dan membuka tab baru, Pagi dan Siang berdampingan, logo di kotak judul, tombol **Buka daftar tampilan** (K234). **Bagikan** halaman dengan kode QR, menu bawah HP baru, tanpa tombol Jeda, dan halaman depan menulis **Ditutup** tanpa tanggal (K230). **Jendela untuk pengunjung** di Pengaturan → Pengumuman: keputusan resmi panitia bisa diubah, dan setiap jendela bisa diaktifkan atau dinonaktifkan (K235). Menu baru **Analitik** berisi grafik dan tabel lengkap; Dasbor tinggal kartu angka (K233). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1, 1.2, 1.4, 1.5, 1.7, 1.10, 2.1, 2.2, 2.4, 3.1, 3.4, 3.7, 4.2, 4.4 (baru), 5, 6, daftar periksa sebelum hari lomba, dan daftar periksa pagi hari lomba |
+| Revisi 7 | Lanjutan Tahap 13. **Heat**, bukan seri, untuk pembagian babak di panel admin, halaman publik, PDF, Excel, dan videotron; pilihan Heat atau Seri di Videotron dihapus; Benih acak menjadi **Kode acak** dengan penjelasan (K231). **Videotron** per heat, daftar `/layar` bernomor dan membuka tab baru, Pagi dan Siang berdampingan, logo di kotak judul, tombol **Buka daftar tampilan** (K234). **Bagikan** halaman dengan kode QR, menu bawah HP baru, tanpa tombol Jeda, dan halaman depan menulis **Ditutup** tanpa tanggal (K230). **Jendela untuk pengunjung** di Pengaturan → Pengumuman: keputusan resmi panitia bisa diubah, dan setiap jendela bisa diaktifkan atau dinonaktifkan (K235). Menu baru **Analitik** berisi grafik dan tabel lengkap; Dasbor tinggal kartu angka (K233). Panel admin dirapikan: nama menu **Urutkan BIB**, **Usulan sekolah**, **Nama desa**, dan Pengaturan → **Aturan klasemen**; daftar peserta dan babak bernomor urut 3 kolom di Heat dan lintasan, Lembar juri, dan Isian wasit; warna pil keadaan seragam menurut artinya (K232). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1, 1.2, 1.3, 1.4, 1.5, 1.7, 1.8, 1.10, 2.1, 2.2, 2.4, 3.1, 3.4, 3.7, 4.2, 4.4 (baru), 5, 6, daftar periksa sebelum hari lomba, dan daftar periksa pagi hari lomba |
 | Revisi 6 | Tahap 13. **Jam 24 jam** ditulis 07.00 tanpa "WIB" di seluruh panduan dan web (K217). **Cetak BIB** dengan tabel sekolah dan unduhan terpisah: Semua gambar (ZIP JPG) dan Semua PDF (K216). **Batal dari Rekap kehadiran** untuk BIB diambil dan Ikut/Tidak ikut (K224). **Jadwal awal Seri 2** dari panitia (`jadwal:awal`), sesi bernomor lintas hari, butir UPP dan ISHOMA, komponen Trilomba, Isi berurutan dengan centang, kotak Langkah berikutnya, dan denah venue (K218–K222). **Juri memotret lembar juri** per heat dan **wasit mengisi hasil** di Isian wasit dengan akun wasit (K223). **Hapus babak** apa pun namanya dan kotak Alur isian (K224). Seri dan lintasan satu tabel, Dasbor tanpa angka berulang, Nomor lomba satu tabel (K224). Halaman publik: istilah terverifikasi, jendela keputusan sekali per jam, banner dan kartu pasang aplikasi, gelembung Our Athletes (K225–K228). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1.2, 1.4, 1.5, 1.8, 1.9, 1.10, 2.1, 2.4, 3.1, 3.2, 3.4, 3.5, 4.2, 5, dan daftar periksa selama lomba |
 | Revisi 5 | Tahap 12. **Daftar ulang** di menu sendiri saat ofisial mengambil BIB 8 Desember: pindai kode QR dengan kamera atau alat pindai, Ofisial hadir dan BIB diambil, atlet Ikut atau Tidak ikut, Rekap kehadiran, dan angka daftar ulang di dasbor (K195). **BIB** dengan latar panitia yang diunggah admin (K206). **Pembagian seri** diacak dengan paling banyak 3 atlet satu sekolah per seri, babak lanjutan lewat **Susun babak berikut**, dan **hasil diisi apa adanya** dari juri tanpa peringkat otomatis dan tanpa Q/q (K196, K197). **Jadwal dari Excel panitia**, jenis babak tetap, **sesi** dan **UPP** (K208, K209). **Teks berjalan, jendela pengumuman, dan notifikasi** untuk pengunjung (K201, K202). Bagian yang berubah: Tujuan, Cara memakai panduan ini, Ringkasan alur, 1, 1.2, 1.4, 1.5, 1.8, 1.10 (baru), 2 (judul), 2.1, 2.2, 2.4, 3.1, 3.2, 3.4, 3.5, 3.7, 4.1, 4.2, 5, 6, dan semua daftar periksa |
 | Revisi 4 | Videotron bergaya baru dengan logo, latar bawaan diam yang bisa dipilih, dan sebutan Heat (bawaan) atau Seri (K192). Bagian yang berubah: 1.7, 3.7 |
@@ -40,7 +40,8 @@ Panduan ini tidak membahas pendaftaran dan pembayaran. Pemasangan dan pembaruan 
 
 - Semua menu yang disebut ada di sidebar panel admin. Di ponsel, buka sidebar dengan tombol menu di kiri atas.
 - Anda juga bisa mencari nama menu di kotak **Cari menu** di kepala halaman. Tekan `/` di papan ketik untuk langsung mengetik. Di ponsel, kotak ini muncul setelah tombol kaca pembesar ditekan.
-- Penulisan **Pengaturan → Hasil** berarti: buka menu **Pengaturan**, lalu pilih **Hasil**.
+- Penulisan **Pengaturan → Aturan klasemen** berarti: buka menu **Pengaturan**, lalu pilih **Aturan klasemen**.
+- Warna pil keadaan di panel admin punya arti tetap: hijau berarti sudah selesai (misalnya Lunas, Terbit, Dikunci), kuning berarti belum atau menunggu, merah berarti ditolak atau tidak dilombakan, dan abu-abu hanya keterangan (misalnya Final). Pil biru hanya untuk pindah halaman atau menyaring.
 - Pembagian babak disebut **heat** di panel admin, halaman publik, dan videotron. Kata **Seri** hanya dipakai untuk seri kejuaraan, misalnya Seri 2 – 2026.
 - Setiap bagian diakhiri daftar periksa. Centang di kertas atau salin ke catatan panitia.
 
@@ -61,7 +62,7 @@ Teks berjalan dan Pengumuman ada di **Pengaturan**. Semua tindakan admin bisa di
 |---|---|---|
 | Sebelum hari lomba | Cadangan awal | Pengaturan → Cadangan |
 | | Pelaksanaan tiap nomor | Pengaturan → Nomor lomba |
-| | Susunan klasemen dan metode | Pengaturan → Hasil |
+| | Susunan klasemen dan metode | Pengaturan → Aturan klasemen |
 | | Periksa jadwal awal, sesi, UPP, ISHOMA, komponen Trilomba, nomor acara, dan denah | Jadwal pertandingan, Pengaturan → Halaman depan |
 | | Babak yang belum ada di Excel | Hasil lomba |
 | | Rekor awal dan sakelar Rekor | Rekor |
@@ -119,7 +120,7 @@ Peringatan batas peserta tampil di **Hasil lomba** dan **Heat dan lintasan** den
 
 ### 1.3 Susunan klasemen dan metode
 
-1. Buka **Pengaturan → Hasil**.
+1. Buka **Pengaturan → Aturan klasemen**.
 2. Di **Metode klasemen juara umum**, pilih **Medali** (bawaan) atau **Poin**. Bila memilih Poin, periksa **Poin per peringkat**.
 3. Di **Susunan klasemen**, beri setiap kelompok umur nomor klasemen. Kelompok umur bernomor sama digabung dalam satu klasemen. Contoh: KU 8 dan KU 10 sama-sama diberi nomor 1, jadi klasemennya bernama "KU 8 dan KU 10".
 4. Tekan **Simpan pengaturan hasil**. Baris **Berlaku sekarang** di bawah isian menunjukkan susunan yang tersimpan.
@@ -306,7 +307,7 @@ Isi BIB sudah tetap dan tidak perlu diatur:
 
 Warna tulisan tidak bisa diubah. Bila memakai latar lain, pilih gambar yang gelap di bagian atas dan terang di bagian tengah, seperti latar panitia. Untuk menghapus latar, centang **Hapus latar** lalu tekan **Simpan tampilan**.
 
-Hanya atlet dari pendaftaran Lunas yang punya nomor atlet (BIB). Bila urutan nomor perlu dirapikan, pakai **Atlet → Urutkan nomor atlet (BIB)** sebelum mencetak. Jangan urutkan lagi setelah BIB dibagikan.
+Hanya atlet dari pendaftaran Lunas yang punya nomor atlet (BIB). Bila urutan nomor perlu dirapikan, pakai **Atlet → Urutkan BIB** sebelum mencetak. Jangan urutkan lagi setelah BIB dibagikan.
 
 Daftar peserta hanya memuat atlet Lunas. Setelah daftar ulang, atlet yang ditandai **Tidak ikut** tidak dicantumkan, dan atlet yang ditandai **Ikut** diberi tanda di kolom Hadir. Unduh ulang daftar peserta setelah daftar ulang selesai.
 
@@ -547,6 +548,8 @@ Bagi heat boleh dikerjakan sebelum pertemuan teknik, tetapi kunci daftar heat se
 5. Tekan **Kunci daftar heat**.
 6. Unduh PDF untuk juri dan pengeras suara di **Unduh daftar heat per hari** (tombol **PDF** atau **Excel** di baris harinya) atau **Unduh daftar heat** per nomor.
 
+Di halaman heat babak, peserta tiap heat diberi nomor urut 1, 2, 3, dan seterusnya, mulai dari 1 lagi di setiap heat. Di laptop tampil 3 kolom, di ponsel 1 kolom. Tabel **Semua babak** punya kolom **No** yang ikut berubah saat tabel disaring atau diurutkan.
+
 Setelah daftar heat dikunci, halaman heat babak menautkan **Lembar juri**, **Isian wasit**, dan **Hasil** babak itu. Nomor yang belum punya babak dan nomor yang tidak dilombakan dikumpulkan di bagian **Nomor tanpa babak** dan **Tidak dilombakan** di bawah tabel. Tekan judulnya untuk membukanya.
 
 Cara web membagi heat babak pertama:
@@ -580,7 +583,7 @@ Hasil diketik dari lembar wasit oleh akun wasit atau admin. Juri di lapangan men
 
 #### Juri: cetak dan foto lembar juri
 
-1. Juri masuk di alamat panel admin dengan akun juri miliknya sendiri. **Lembar juri** langsung terbuka. Babak dikelompokkan per hari; hari ini paling atas.
+1. Juri masuk di alamat panel admin dengan akun juri miliknya sendiri. **Lembar juri** langsung terbuka. Babak dikelompokkan per hari; hari ini paling atas. Setiap babak berupa kartu bernomor dengan satu pil keadaan, misalnya **Ada foto** (hijau) atau **Belum ada foto** (kuning).
 2. Pilih babak, lalu tekan **Cetak lembar juri**. Isi lembar kertasnya di lapangan.
 3. Setelah heat selesai, buka heat itu. Tekan **Buka semua** atau **Tutup semua** untuk membuka atau menutup semua heat sekaligus.
 4. Tekan kotak pilih foto, ambil foto lembar, lalu tekan **Unggah foto**. Pastikan seluruh lembar terlihat jelas. Boleh lebih dari satu foto per heat. Foto besar dikecilkan otomatis.
@@ -590,7 +593,7 @@ Foto yang salah bisa diganti (**Ganti**) atau dihapus (**Hapus**) oleh juri yang
 #### Wasit: mengisi hasil
 
 1. Wasit masuk dengan akun wasit miliknya sendiri. **Isian wasit** langsung terbuka.
-2. Pilih babak, lalu buka heat-nya. Kartu peserta tersusun tiga per baris di laptop dan satu per baris di ponsel.
+2. Pilih babak, lalu buka heat-nya. Kartu peserta diberi nomor urut per heat dan tersusun tiga per baris di laptop dan satu per baris di ponsel. Di daftar babak, pil **Lengkap** (hijau) atau **Belum lengkap** (kuning) menyebut keadaan isiannya.
 3. Tekan foto lembar juri untuk melihatnya. Di laptop foto tampil di samping kartu, jadi Anda bisa mengetik sambil membaca.
 4. Isi tiap peserta persis seperti keputusan wasit: **Lintasan** (untuk lompat dan lempar: **Urutan**), **Peringkat**, **Tiba ke-** (urutan kedatangan), dan prestasi: waktu, atau jarak tiap percobaan dalam meter untuk lompat dan lempar. Tekan tombol X untuk percobaan gagal.
 5. Tekan **Simpan heat …** di bawah heat itu, misalnya **Simpan heat 2**. Untuk lompat dan lempar, tombolnya **Simpan kelompok …**.
@@ -726,7 +729,7 @@ Tampilan yang tersedia:
 |---|---|
 | Per heat | Daftar start heat itu urut lintasan setelah daftar heat dikunci, lalu hasil heat itu urut peringkat isian juri setelah terbit. Judulnya menyebut babak dan **Heat n** |
 | Per sesi | Semua hasil terbit satu sesi: Pagi sebelum 11.00, Siang 11.00 sampai sebelum 15.00, Sore mulai 15.00 |
-| Klasemen | Juara umum satu klasemen, sesuai susunan di Pengaturan → Hasil |
+| Klasemen | Juara umum satu klasemen, sesuai susunan di Pengaturan → Aturan klasemen |
 | Per kelompok umur | Semua hasil terbit satu kelompok umur |
 | Per nomor lomba | Semua babak terbit satu nomor, Final di atas |
 
@@ -843,7 +846,7 @@ Yang perlu Anda ketahui:
 | Hasil terbit ternyata salah | Ubah hasilnya; publik, klasemen, dan rekor ikut menyesuaikan. Bila perlu disembunyikan dulu, tekan **Tarik kembali**. |
 | CR muncul di semua nomor | Wajar di Seri 2 karena rekor baru mulai dicatat. Bila panitia punya rekor awal, isi lewat **Tambah rekor** sebelum hasil terbit. |
 | Klasemen admin berbeda dari klasemen publik | Ada nomor yang belum terbit. Terbitkan nomor itu. |
-| Kelompok umur yang harus digabung tampil terpisah di klasemen | Beri nomor klasemen yang sama di **Pengaturan → Hasil → Susunan klasemen**. |
+| Kelompok umur yang harus digabung tampil terpisah di klasemen | Beri nomor klasemen yang sama di **Pengaturan → Aturan klasemen → Susunan klasemen**. |
 | Peringatan **Peserta kurang dari batas** | Panitia memutuskan sesuai petunjuk teknis. Bila nomor batal, nyalakan **Tidak dilombakan** dan tulis alasannya. |
 | Teks berjalan atau jendela tidak tampil | Periksa sakelarnya di **Pengaturan → Teks berjalan**, atau keadaan **Aktif** di daftar **Jendela untuk pengunjung** di **Pengaturan → Pengumuman**. Teks yang disembunyikan tidak tampil. Pengumuman hanya tampil sekali per pengunjung; centang **Tampilkan lagi** bila perlu. |
 | Tombol **Kirim ke semua** tidak aktif | Belum ada perangkat yang mengizinkan notifikasi. Bila halaman menulis notifikasi belum dinyalakan, hubungi pengelola web. |
