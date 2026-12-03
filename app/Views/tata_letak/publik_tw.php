@@ -34,8 +34,10 @@
  * tampil bila datanya gagal dibaca (misalnya tabel belum dimigrasi).
  *
  * Pasang aplikasi dan notifikasi (F12-05, K201): tombol di bilah atas dan
- * laci, jendela petunjuk iPhone dan data untuk `aset/js/aplikasi.js` di
- * `tata_letak/_aplikasi_publik`; tombol notifikasi hanya bila kunci VAPID ada.
+ * laci, jendela petunjuk iPhone, banner pasang aplikasi (F13-09, K227; tidak
+ * di wizard yang memakai `tanpa_menu_bawah`), dan data untuk
+ * `aset/js/aplikasi.js` di `tata_letak/_aplikasi_publik`; tombol notifikasi
+ * hanya bila kunci VAPID ada.
  *
  * Menu dari `App\Libraries\MenuPublik`; teks dan logo kaki sama dengan tata
  * letak lama (`IsiHalamanDepan::kaki()`, logo Bakti Olahraga Djarum Foundation K84).
@@ -253,7 +255,7 @@ try {
         <?= view('tata_letak/_jendela_pengumuman', ['data' => $pengumuman], ['saveData' => false]) ?>
     <?php endif ?>
 
-    <?= view('tata_letak/_aplikasi_publik', ['vapid' => $vapid], ['saveData' => false]) ?>
+    <?= view('tata_letak/_aplikasi_publik', ['vapid' => $vapid, 'banner' => $menuBawah], ['saveData' => false]) ?>
 
     <script src="<?= base_url('aset/vendor/flowbite/flowbite.min.js') ?>"></script>
     <script src="<?= aset('js/menu-publik.js') ?>"></script>

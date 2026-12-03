@@ -20,7 +20,8 @@
  * | `_kontak.php`  | Narahubung, media sosial, tombol WA                        | `kontak`     |
  *
  * Saat sakelar "Tampilkan hasil di atas (hari lomba)" menyala, `_hasil.php`
- * pindah tepat di bawah pembuka (K143).
+ * pindah tepat di bawah pembuka (K143). Sesudah hasil ada kartu ajakan pasang
+ * aplikasi `tata_letak/_ajakan_aplikasi` (F13-09, K227).
  *
  * Footer ada di tata letak publik (`IsiHalamanDepan::kaki()`). Semua data
  * dari `BerandaController` (lihat `IsiHalamanDepan` untuk bentuk lariknya).
@@ -73,6 +74,8 @@
 <?php if (! $hasilDiAtas) : ?>
     <?= view('beranda/_hasil', ['hasilTerbaru' => $hasilTerbaru], ['saveData' => false]) ?>
 <?php endif ?>
+<?php // Kartu ajakan pasang aplikasi (F13-09, K227), tampil bila peramban bisa memasangnya. ?>
+<?= view('tata_letak/_ajakan_aplikasi', ['bungkus' => true], ['saveData' => false]) ?>
 <?= view('beranda/_pemisah', [], ['saveData' => false]) ?>
 <?= view('beranda/_faq', ['faq' => $faq], ['saveData' => false]) ?>
 <?= view('beranda/_pemisah', [], ['saveData' => false]) ?>
@@ -92,6 +95,9 @@
     <script src="<?= aset('js/carousel-beranda.js') ?>"></script>
 <?php endif ?>
 <script type="module" src="<?= aset('js/adegan-merek.js') ?>"></script>
+<?php if (($atlet['atlet'] ?? []) !== []) : ?>
+    <script src="<?= aset('js/gelembung-atlet.js') ?>" defer></script>
+<?php endif ?>
 <?php if ($bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN) : ?>
     <script src="<?= aset('js/jendela-keputusan.js') ?>" defer></script>
 <?php endif ?>

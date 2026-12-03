@@ -2,7 +2,8 @@
 /**
  * Halaman publik hasil lomba (F8-04, K124), tata letak baru `publik_tw`
  * (F9-03): nomor yang sudah diterbitkan admin per kelompok umur, dengan
- * juara I–III dari babak Final. Pengendali: `App\Controllers\HasilController::index()`.
+ * juara I–III dari babak Final, lalu kartu ajakan pasang aplikasi (F13-09,
+ * K227). Pengendali: `App\Controllers\HasilController::index()`.
  *
  * @var CodeIgniter\View\View $this
  * @var string                $namaAcara
@@ -77,5 +78,8 @@ $medali = [1 => 'bg-yellow-100 text-yellow-800', 2 => 'bg-gray-200 text-gray-800
         <?php // Rekor kejuaraan (F11-06), bila halamannya dinyalakan. ?>
         <p data-tautan-rekor><a href="<?= site_url('rekor') ?>" class="inline-flex min-h-11 items-center gap-1 font-semibold text-primary-700 hover:underline">Lihat rekor kejuaraan<?= ikon('arrow-right', 'size-4') ?></a></p>
     <?php endif ?>
+
+    <?php // Kartu ajakan pasang aplikasi (F13-09, K227), tampil bila peramban bisa memasangnya. ?>
+    <?= view('tata_letak/_ajakan_aplikasi', ['teks' => 'Hasil terbaru setiap nomor lomba terbuka langsung dari layar utama HP Anda, tanpa mengetik alamat web.'], ['saveData' => false]) ?>
 </div>
 <?= $this->endSection() ?>
