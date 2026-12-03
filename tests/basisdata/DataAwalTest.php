@@ -176,7 +176,7 @@ final class DataAwalTest extends UjiBasisData
         $unggahan = new Unggahan();
 
         foreach ($baris as $b) {
-            $this->assertMatchesRegularExpression('#^unggahan/unduhan/[0-9a-f]{32}\.(jpg|pdf|docx|xlsx|png)$#', $b['berkas']);
+            $this->assertMatchesRegularExpression('#^unggahan/unduhan/[0-9a-f]{32}\.(jpg|pdf|docx|xlsx|png|webp)$#', $b['berkas']);
             $this->assertTrue($unggahan->ada($b['berkas']), $b['judul']);
             $this->assertStringStartsWith($this->folderUnggahan, (string) $unggahan->jalurPenuh($b['berkas']), 'Uji tidak menulis ke public/unggahan.');
         }
@@ -185,6 +185,8 @@ final class DataAwalTest extends UjiBasisData
         $this->assertSame(filesize(ROOTPATH . 'sumber/flyer/flyer-seri2-2026.jpg'), $unggahan->ukuran($baris[0]['berkas']));
         $this->assertSame(filesize(ROOTPATH . 'sumber/juknis/petunjuk-teknis-seri2-2026.pdf'), $unggahan->ukuran($baris[2]['berkas']));
         $this->assertSame(0, $unggahan->ukuran($baris[3]['berkas']));
+        // Denah venue Seri 2 (K222) berupa denah asli.
+        $this->assertSame(filesize(FCPATH . 'aset/gambar/jadwal/denah-venue-seri-2.webp'), $unggahan->ukuran($baris[5]['berkas']));
 
         // Tabel yang sudah berisi tidak ditambah lagi.
         $this->assertSame(['tersimpan' => 0, 'gagal' => []], DataAwal::pasangUnduhanBawaan($this->db));

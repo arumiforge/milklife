@@ -212,6 +212,8 @@ final class JejakHalamanAdminTest extends UjiBasisData
         $nomor = $this->idInduk['lari60putra'];
         $this->db->table('babak')->insert(['nomor_lomba_id' => $nomor, 'nama' => 'Final', 'final' => 1, 'urutan' => 1]);
         $babak = (int) $this->db->insertID();
+        $this->db->table('butir_jadwal')->insert(['jenis' => 'ishoma', 'tanggal' => '2026-12-09']);
+        $butir = (int) $this->db->insertID();
 
         $this->kirimSebagaiAdmin('admin/pengaturan/tabel-skor/pasang');
         $tabel    = $this->db->table('tabel_skor')->orderBy('id')->get()->getRowArray();
@@ -224,6 +226,7 @@ final class JejakHalamanAdminTest extends UjiBasisData
             'sekolah ([0-9]+)'                       => $sekolah,
             'nomor ([0-9]+)'                         => $nomor,
             'babak ([0-9]+)'                         => $babak,
+            'butir ([0-9]+)'                         => $butir,
             'kelompok-umur ([0-9]+)'                 => $this->idInduk['ku10'],
             'nomor-lomba ([0-9]+)'                   => $nomor,
             'jadwal ([0-9]+)'                        => $jadwal,

@@ -34,6 +34,9 @@ final class JadwalPertandinganTest extends UjiBasisData
     {
         parent::setUp();
         $this->siapkanDataPanel();
+        // Tanpa tanggal acara: isian hari berupa pilihan tanggal bebas. Hari lomba diuji di JadwalSesiButirTest.
+        setting()->forget('Acara.tanggal_mulai');
+        setting()->forget('Acara.tanggal_selesai');
 
         Services::resetSingle('throttler');
         service('cache')->clean();
@@ -141,7 +144,7 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertSame('jam', $jam->getAttribute('data-kotak'));
         $this->assertSame(0, $xpath->query('//input[@type="time" or @type="datetime-local"]')->length);
         $this->assertSame('07.00', $xpath->query('//input[@id="urut-jam"]')->item(0)->getAttribute('value'));
-        $this->assertSame('07.00', $xpath->query('//input[@name="jam1"]')->item(0)->getAttribute('value'));
+        $this->assertSame('', $xpath->query('//input[@name="jam_mulai"][@id="sesi-baru-jam_mulai"]')->item(0)->getAttribute('value'));
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/isian-jam")]/following-sibling::script[contains(@src, "js/admin-jadwal-pertandingan")]')->length);
         $this->assertSame(2, $xpath->query('//*[@data-unduh-hari]//a')->length);
 
@@ -270,7 +273,7 @@ final class JadwalPertandinganTest extends UjiBasisData
 
         $beri = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan/nomor-acara', ['awal' => '201']);
         $beri->assertRedirectTo(site_url('admin/jadwal-pertandingan') . '#nomor-acara');
-        $beri->assertSessionHas('pesan_sukses', '3 babak terjadwal diberi nomor acara 201 sampai 203.');
+        $beri->assertSessionHas('pesan_sukses', 'Nomor acara 201 sampai 203 diberikan berurutan menurut jadwal (3 nomor).');
 
         $this->assertSame(201, $this->acaraDb($babak['penyisihan']));
         $this->assertSame(202, $this->acaraDb($babak['final']));

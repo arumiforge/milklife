@@ -3,6 +3,7 @@
 use App\Libraries\Bantuan\FaqBawaan;
 use App\Libraries\CarouselHalamanDepan;
 use App\Libraries\Hasil\DataTabelSkor;
+use App\Libraries\Hasil\JadwalBawaan;
 use App\Libraries\PemeriksaPembaruan;
 use CodeIgniter\Test\StreamFilterTrait;
 use Tests\Support\UjiBasisData;
@@ -69,9 +70,9 @@ final class PeriksaPembaruanTest extends UjiBasisData
     {
         $hasil = $this->periksa();
 
-        $this->assertSame(['composer', 'migrasi', 'sekolah', 'gabung', 'tabel_skor', 'faq', 'carousel', 'galeri', 'data_bawaan', 'aset'], array_keys($hasil));
+        $this->assertSame(['composer', 'migrasi', 'sekolah', 'gabung', 'tabel_skor', 'faq', 'carousel', 'galeri', 'jadwal', 'data_bawaan', 'aset'], array_keys($hasil));
         $this->assertSame([], array_filter(array_column($hasil, 'perlu')), json_encode($hasil, JSON_PRETTY_PRINT));
-        $this->assertSame(array_fill(0, 10, null), array_column($hasil, 'perintah'));
+        $this->assertSame(array_fill(0, 11, null), array_column($hasil, 'perintah'));
         $this->assertStringContainsString('migrasi sudah dijalankan', $hasil['migrasi']['keterangan']);
     }
 
@@ -142,6 +143,25 @@ final class PeriksaPembaruanTest extends UjiBasisData
 
         $this->assertSame(EXIT_SUCCESS, service('commands')->run('faq:awal', []));
         $this->assertFalse($this->periksa()['faq']['perlu']);
+    }
+
+    public function testJadwalBawaanBilaJadwalKosong(): void
+    {
+        // F13-04: berkas jadwal ada, nomor lomba ada, jadwal kosong → jadwal:awal.
+        mkdir($this->akar . 'data/jadwal', 0o777, true);
+        copy(ROOTPATH . JadwalBawaan::BERKAS, $this->akar . JadwalBawaan::BERKAS);
+        $this->assertFalse($this->periksa()['jadwal']['perlu'], 'Tanpa nomor lomba tidak ada yang bisa dipasang.');
+
+        $ku = $this->db->table('kelompok_umur')->insert(['nama' => 'KU 10', 'tahun_lahir_awal' => 2016, 'biaya_individu' => 25000]) ? (int) $this->db->insertID() : 0;
+        $this->db->table('nomor_lomba')->insert(['kelompok_umur_id' => $ku, 'nama' => 'Frog Jump', 'jenis' => 'individu', 'kategori' => 'putra']);
+
+        $hasil = $this->periksa()['jadwal'];
+        $this->assertSame('php spark jadwal:awal', $hasil['perintah']);
+        $this->assertStringContainsString('masih kosong', $hasil['keterangan']);
+
+        // Satu sesi saja sudah dianggap jadwal yang diisi admin.
+        $this->db->table('sesi_lomba')->insert(['tanggal' => '2026-12-10', 'keterangan' => 'Pagi', 'jam_mulai' => '07:00:00']);
+        $this->assertFalse($this->periksa()['jadwal']['perlu']);
     }
 
     public function testDataBawaanLama(): void
