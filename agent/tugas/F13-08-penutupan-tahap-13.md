@@ -74,3 +74,19 @@ Langkah server: `php spark migrate --all`, `php spark data:sesuaikan` (denah ke 
 
 Keputusan sub-agen: baris 168 gambar mengulang Final Lari 800 m putra KU 18 → disimpan sebagai seri 2 acara 165 (08.15), nomor 168 tidak dipakai (83 nomor); isian Hari berupa daftar hari lomba bila tanggal lomba diisi; hanya tanggal baru/berubah yang diperiksa di luar hari lomba; baris babak Trilomba tetap di admin, publik/PDF/Excel hanya komponen; tombol Hapus sesi berupa ikon.
 Pertanyaan terbuka: hari 2 09.00 dibaca Kanga's Escape Putri dan Formula 1 Putra (cocok UPP 11.00); UPP hari 3 16.00 "Lari 400M" → KU 15; UPP hari 4 16.00 "1500M" → KU 18; jam tidak urut (109/110 setelah 108, 155 setelah 154, 171 setelah 170) disimpan apa adanya dan ditandai. `PaketPendaftaran` (paket pindah server) belum memuat `sesi_lomba` dan `butir_jadwal`: setelah impor, jalankan `jadwal:awal` lagi (calon tugas lanjutan).
+
+## F13-09 (#281)
+
+PETA-KODE:
+- Halaman depan (F9-03): Pustaka tambah `gelembungAtlet()` setelah `faqTeratas()` dan `GelembungAtlet` (Our Athletes: 12 atlet acak dari kumpulan 48 di tembolok 5 menit, pendaftaran Lunas yang ikut, tanpa NISN/tanggal lahir, F13-09, K228); View "sekali per hari" → "sekali per jam (K226)"; `_tokoh` "Our Athletes" gelembung atlet, angka ringkas, tokoh G10-01 (F10-10, F13-09); kartu ajakan `tata_letak/_ajakan_aplikasi` (F13-09, K227); JS `gelembung-atlet` (gelembung bergantian, Jeda, mati saat kurangi gerak); `localStorage` waktu, sekali per jam (K226).
+- Jadwal pertandingan (F9-07) publik dan Hasil lomba publik (F8-04): View tambah kartu ajakan pasang aplikasi `tata_letak/_ajakan_aplikasi` (F13-09).
+- Pasang aplikasi (F12-05, K201): banner `[data-banner-aplikasi]` di `_aplikasi_publik.php` (tidak di wizard), kartu `tata_letak/_ajakan_aplikasi.php` (F13-09, K227); JS banner muncul setelah semua jendela ditutup, "Nanti" 3 hari (`localStorage` `milklife-banner-aplikasi`); uji f `HalamanDepanAtletAplikasiTest`.
+- Avatar atlet (F12-09, K204): buang `cek_pendaftaran/_kartu.php` dari daftar pemakai, tambah gelembung Our Athletes `beranda/_tokoh.php`; Cek Pendaftaran tanpa avatar (K229); uji `HalamanDepanAtletAplikasiTest`.
+- Gaya editorial (F10-05): tombol berart punya lapisan warna padat setinggi satu baris di bawah kuas, terbaca walau gambar kuas tidak ada (F13-09, K226).
+- Perintah `data:sesuaikan`: tambah teks agenda ambil BIB tanpa "berstatus Lunas" (`JADWAL_BIB_F12`, F13-09, K225).
+
+Panduan: istilah "terverifikasi" di halaman publik umum, "Lunas" tetap di Cek Pendaftaran, bukti PDF, panel; jendela keputusan sekali per jam (Cek Pendaftaran tetap setiap hasil cek); banner "Pasang aplikasi di HP Anda" setelah jendela ditutup, "Nanti" 3 hari, iPhone petunjuk, kartu ajakan di halaman depan, Jadwal, Hasil; Our Athletes atlet terverifikasi acak, tanpa atlet Tidak ikut, hanya saat halaman Peserta menyala, data terlambat paling lama 5 menit; teks Bantuan yang menyebut "Lunas" boleh diganti admin.
+
+Langkah server: `php spark aset:minify`, `php spark data:sesuaikan` (teks agenda ambil BIB). Tanpa migrasi.
+
+Keputusan sub-agen: banner menunggu semua jendela ditutup; gelembung hanya saat Peserta menyala (angka selalu); tembolok 5 menit; banner juga disembunyikan 3 hari setelah prompt pasang peramban ditolak atau petunjuk iPhone dibuka; tanpa banner di wizard; jawaban Bantuan yang menyebut "Lunas" dibiarkan; teks agenda lewat `data:sesuaikan`.
