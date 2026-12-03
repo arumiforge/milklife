@@ -98,9 +98,9 @@ $ringkasTim = static function (array $nomor): string {
             </div>
         <?php endif ?>
 
-        <form class="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5 md:flex-row md:flex-wrap md:items-end" method="get" action="<?= site_url($alamat) ?>" id="saringan" role="search" aria-label="Saring nomor lomba">
-            <div class="w-full md:w-80">
-                <label for="saring-kelompok-umur" class="mb-1.5 block text-sm font-semibold text-gray-900">Kelompok umur</label>
+        <form class="flex flex-wrap items-end gap-x-4 gap-y-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-lembut sm:p-4" method="get" action="<?= site_url($alamat) ?>" id="saringan" role="search" aria-label="Saring nomor lomba">
+            <div class="w-full sm:w-80">
+                <label for="saring-kelompok-umur" class="mb-1 block text-sm font-semibold text-gray-900">Kelompok umur</label>
                 <select class="block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm" id="saring-kelompok-umur" name="kelompok-umur">
                     <option value="">Semua kelompok umur (<?= $jumlahSemua ?> nomor)</option>
                     <?php foreach ($kelompokUmur as $id => $ku) : ?>
@@ -115,7 +115,8 @@ $ringkasTim = static function (array $nomor): string {
                 Belum lengkap saja (<?= $jumlahBelum ?>)
             </label>
             <div class="flex flex-wrap gap-2" data-tombol-aksi>
-                <?= komponen('tombol', ['label' => 'Tampilkan', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'filter']) ?>
+                <?php /* Saringan langsung diterapkan saat diganti (admin-nomor-lomba-saringan.js); tombol hanya bila skrip mati. */ ?>
+                <noscript><?= komponen('tombol', ['label' => 'Tampilkan', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'filter']) ?></noscript>
                 <?php if ($saringKu !== 0 || $saringBelumLengkap) : ?>
                     <?= komponen('tombol', ['label' => 'Hapus saringan', 'href' => site_url($alamat), 'varian' => 'hantu']) ?>
                 <?php endif ?>
@@ -144,14 +145,14 @@ $ringkasTim = static function (array $nomor): string {
                     <caption class="sr-only">Nomor lomba<?= $saringKu !== 0 ? ' ' . esc($kelompokUmur[$saringKu]['nama']) : '' ?>, urut kelompok umur</caption>
                     <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
                         <tr>
-                            <th scope="col" class="px-3 py-3 sm:px-4">KU</th>
+                            <th scope="col" class="px-3 py-2 sm:px-4">KU</th>
                             <th scope="col" class="hidden px-3 py-3 text-end sm:px-4 md:table-cell">Urutan</th>
-                            <th scope="col" class="px-3 py-3 sm:px-4">Nomor</th>
-                            <th scope="col" class="hidden px-3 py-3 sm:px-4 md:table-cell" data-saring-kolom>Jenis</th>
-                            <th scope="col" class="hidden px-3 py-3 sm:px-4 md:table-cell">Kategori</th>
-                            <th scope="col" class="hidden px-3 py-3 sm:px-4 lg:table-cell">Tim</th>
+                            <th scope="col" class="px-3 py-2 sm:px-4">Nomor</th>
+                            <th scope="col" class="hidden px-3 py-2 sm:px-4 md:table-cell" data-saring-kolom>Jenis</th>
+                            <th scope="col" class="hidden px-3 py-2 sm:px-4 md:table-cell">Kategori</th>
+                            <th scope="col" class="hidden px-3 py-2 sm:px-4 lg:table-cell">Tim</th>
                             <th scope="col" class="hidden px-3 py-3 text-end sm:px-4 md:table-cell">Biaya beregu</th>
-                            <th scope="col" class="px-3 py-3 sm:px-4">Aktif</th>
+                            <th scope="col" class="hidden px-3 py-3 sm:table-cell sm:px-4">Aktif</th>
                             <th scope="col" class="px-3 py-3 text-end sm:px-4"><span class="sr-only">Tindakan</span></th>
                         </tr>
                     </thead>
@@ -175,12 +176,24 @@ $ringkasTim = static function (array $nomor): string {
                                     <?php endif ?>
                                 </td>
                                 <td class="hidden px-3 py-3 text-end text-gray-500 sm:px-4 md:table-cell"><?= (int) $nomor['urutan'] ?></td>
-                                <td class="px-3 py-3 sm:px-4">
-                                    <span class="font-semibold text-gray-900"><?= esc($nomor['nama']) ?></span>
+                                <td class="px-3 py-2 sm:px-4" data-tanpa-ringkas>
+                                    <span class="font-semibold text-gray-900 md:whitespace-nowrap"><?= esc($nomor['nama']) ?></span>
                                     <span class="text-gray-600 md:hidden"><?= esc($nomor['kategori']) ?></span>
-                                    <span class="block text-sm text-gray-600 md:hidden">
-                                        <?= esc(NomorLombaModel::JENIS[$nomor['jenis']] ?? $nomor['jenis']) ?><?= $tim !== '' ? ' · ' . esc($tim) : '' ?><?= $biaya !== '' ? ' · ' . $biaya . ' per regu' : '' ?>
-                                    </span>
+                                    <?php if ($nomor['jenis'] === 'beregu') : ?>
+                                        <span class="block text-sm text-gray-600 md:hidden">
+                                            <?= esc(NomorLombaModel::JENIS['beregu']) ?><?= $tim !== '' ? ' · ' . esc($tim) : '' ?><?= $biaya !== '' ? ' · ' . $biaya . ' per regu' : '' ?>
+                                        </span>
+                                    <?php endif ?>
+                                    <?php if ((int) $nomor['aktif'] !== 1 || (int) ($nomor['tidak_dilombakan'] ?? 0) === 1) : ?>
+                                        <span class="mt-1 flex flex-wrap gap-1 sm:hidden">
+                                            <?php if ((int) $nomor['aktif'] !== 1) : ?>
+                                                <?= komponen('lencana', ['label' => 'Tidak aktif', 'warna' => 'abu']) ?>
+                                            <?php endif ?>
+                                            <?php if ((int) ($nomor['tidak_dilombakan'] ?? 0) === 1) : ?>
+                                                <?= komponen('lencana', ['label' => 'Tidak dilombakan', 'warna' => 'merah']) ?>
+                                            <?php endif ?>
+                                        </span>
+                                    <?php endif ?>
                                     <?php if ($tim !== '') : ?>
                                         <span class="hidden text-sm text-gray-600 md:block lg:hidden"><?= esc($tim) ?></span>
                                     <?php endif ?>
@@ -191,11 +204,11 @@ $ringkasTim = static function (array $nomor): string {
                                         </span>
                                     <?php endif ?>
                                 </td>
-                                <td class="hidden px-3 py-3 sm:px-4 md:table-cell"><?= esc(NomorLombaModel::JENIS[$nomor['jenis']] ?? $nomor['jenis']) ?></td>
-                                <td class="hidden px-3 py-3 sm:px-4 md:table-cell"><?= esc(NomorLombaModel::KATEGORI[$nomor['kategori']] ?? $nomor['kategori']) ?></td>
-                                <td class="hidden px-3 py-3 sm:px-4 lg:table-cell"><?= $tim !== '' ? esc($tim) : '<span class="text-gray-500">–</span>' ?></td>
+                                <td class="hidden px-3 py-2 sm:px-4 md:table-cell"><?= esc(NomorLombaModel::JENIS[$nomor['jenis']] ?? $nomor['jenis']) ?></td>
+                                <td class="hidden px-3 py-2 sm:px-4 md:table-cell"><?= esc(NomorLombaModel::KATEGORI[$nomor['kategori']] ?? $nomor['kategori']) ?></td>
+                                <td class="hidden px-3 py-2 sm:px-4 lg:table-cell"><?= $tim !== '' ? esc($tim) : '<span class="text-gray-500">–</span>' ?></td>
                                 <td class="hidden whitespace-nowrap px-3 py-3 text-end sm:px-4 md:table-cell"><?= $biaya !== '' ? $biaya : '<span class="text-gray-500">–</span>' ?></td>
-                                <td class="px-3 py-3 sm:px-4">
+                                <td class="hidden px-3 py-3 sm:table-cell sm:px-4">
                                     <?php if ((int) $nomor['aktif'] === 1) : ?>
                                         <?= komponen('lencana', ['label' => 'Aktif', 'warna' => 'hijau']) ?>
                                     <?php else : ?>
@@ -207,7 +220,7 @@ $ringkasTim = static function (array $nomor): string {
                                 </td>
                                 <td class="px-3 py-3 text-end sm:px-4">
                                     <div class="inline-flex gap-1">
-                                        <a class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold focus:outline-none focus:ring-4 <?= $belum ? 'bg-primary-700 text-white hover:bg-primary-800 focus:ring-primary-300' : 'border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:ring-gray-100' ?>" href="<?= site_url($alamat . '/' . $id . '/ubah') ?>"
+                                        <a class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 pointer-fine:min-h-9 pointer-fine:min-w-9 text-sm font-semibold focus:outline-none focus:ring-4 <?= $belum ? 'bg-primary-700 text-white hover:bg-primary-800 focus:ring-primary-300' : 'border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:ring-gray-100' ?>" href="<?= site_url($alamat . '/' . $id . '/ubah') ?>"
                                             aria-label="<?= esc(($belum ? 'Lengkapi ' : 'Ubah ') . $namaLengkap . ' di ' . $namaKu, 'attr') ?>">
                                             <?= ikon('pencil', 'size-4') ?>
                                             <span class="hidden xl:inline"><?= $belum ? 'Lengkapi' : 'Ubah' ?></span>
@@ -217,7 +230,7 @@ $ringkasTim = static function (array $nomor): string {
                                                 data-konfirmasi="Nomor <?= esc($namaLengkap . ' di ' . $namaKu, 'attr') ?> akan dihapus dan tidak bisa dikembalikan."
                                                 data-konfirmasi-tombol="Hapus nomor">
                                                 <?= csrf_field() ?>
-                                                <button type="submit" class="inline-flex size-11 items-center justify-center rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100" aria-label="<?= esc('Hapus ' . $namaLengkap . ' di ' . $namaKu, 'attr') ?>" title="Hapus">
+                                                <button type="submit" class="inline-flex size-11 items-center justify-center rounded-lg border border-red-300 pointer-fine:size-9 bg-white text-red-700 hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100" aria-label="<?= esc('Hapus ' . $namaLengkap . ' di ' . $namaKu, 'attr') ?>" title="Hapus">
                                                     <?= ikon('trash-2', 'size-4') ?>
                                                 </button>
                                             </form>
