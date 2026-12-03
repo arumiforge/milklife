@@ -164,7 +164,7 @@ $kelasTd = 'px-3 py-2 align-top';
                                 $b['jumlah_seri'] === null ? '' : $b['jumlah_seri'] . ' heat',
                             ]);
                             ?>
-                            <tr class="border-b border-gray-100 last:border-b-0 hover:bg-gray-50 max-sm:grid max-sm:grid-cols-[auto_auto_1fr_auto] max-sm:items-start max-sm:gap-x-2 max-sm:px-1 max-sm:py-2 max-sm:[grid-template-areas:'no_ku_nomor_status'_'no_ku_babak_langkah'_'no_ku_jadwal_langkah']" data-nomor-seri="<?= $n['id'] ?>" data-babak-seri="<?= $b['id'] ?>">
+                            <tr class="border-b border-gray-100 last:border-b-0 hover:bg-gray-50 max-sm:grid max-sm:grid-cols-[auto_auto_1fr_auto] max-sm:items-start max-sm:gap-x-2 max-sm:px-1 max-sm:py-2 max-sm:[grid-template-areas:'no_ku_nomor_nomor'_'no_ku_status_langkah'_'no_ku_babak_langkah'_'no_ku_jadwal_langkah']" data-nomor-seri="<?= $n['id'] ?>" data-babak-seri="<?= $b['id'] ?>">
                                 <td class="<?= $kelasTd ?> text-end text-gray-500 tabular-nums max-sm:min-w-6 max-sm:px-0 max-sm:[grid-area:no]" data-nomor-urut><?= $urut + 1 ?></td>
                                 <td class="<?= $kelasTd ?> font-semibold whitespace-nowrap text-gray-900 max-sm:[grid-area:ku]"><?= esc($r['ku']) ?></td>
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:nomor]" data-tanpa-ringkas>
@@ -180,7 +180,7 @@ $kelasTd = 'px-3 py-2 align-top';
                                 <td class="<?= $kelasTd ?> whitespace-nowrap max-sm:[grid-area:jadwal] max-sm:py-0.5" data-tanpa-ringkas data-order="<?= esc(($b['tanggal'] ?? '9999-12-31') . ' ' . ($b['jam'] ?? '99:99'), 'attr') ?>" data-saring="<?= esc($saringHari, 'attr') ?>">
                                     <?= esc($tampilHari) ?><?php if ($b['jam'] !== null) : ?><span class="block text-xs text-gray-600 max-sm:ms-1 max-sm:inline"><?= esc(jam_id($b['jam'])) ?></span><?php endif ?>
                                 </td>
-                                <td class="<?= $kelasTd ?> max-sm:[grid-area:status] max-sm:text-end max-sm:whitespace-nowrap" data-tanpa-ringkas data-saring="<?= esc($k['saring'], 'attr') ?>" data-order="<?= esc($k['saring'], 'attr') ?>">
+                                <td class="<?= $kelasTd ?> max-sm:[grid-area:status] max-sm:py-0.5" data-tanpa-ringkas data-saring="<?= esc($k['saring'], 'attr') ?>" data-order="<?= esc($k['saring'], 'attr') ?>">
                                     <?= komponen('lencana', ['label' => $k['label'], 'warna' => $k['warna'], 'ikon' => $k['ikon']]) ?>
                                     <?php if ($k['saring'] === 'Menunggu babak sebelumnya' && $r['sebelum'] !== null) : ?>
                                         <span class="mt-0.5 block text-xs text-gray-600">dari <?= esc($r['sebelum']['nama']) ?></span>
@@ -192,7 +192,7 @@ $kelasTd = 'px-3 py-2 align-top';
                                         'href'    => site_url('admin/seri/babak/' . $b['id']),
                                         'varian'  => $k['langkah'] === 'Lihat' ? 'hantu' : 'kedua',
                                         'ukuran'  => 'kecil',
-                                        'kelas'   => 'min-h-11 whitespace-nowrap pointer-fine:min-h-9',
+                                        'kelas'   => 'min-h-11 max-sm:max-w-28 sm:whitespace-nowrap pointer-fine:min-h-9',
                                         'atribut' => ['aria-label' => $k['langkah'] . ' ' . $b['nama'] . ' ' . $n['nama'] . ' ' . $r['ku'], 'data-langkah-babak' => $b['id']],
                                     ]) ?>
                                 </td>

@@ -23,7 +23,7 @@ $terbatas = SesiAdmin::terbatas();
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
-    <p class="text-gray-700">
+    <p class="text-sm text-gray-700">
         Pilih babak, lalu isi hasil tiap heat dari lembar wasit. Foto lembar juri heat itu ada di halaman yang sama.
         <?php if (! $terbatas) : ?>
             Hasil tampil di halaman publik setelah Anda menekan Terbitkan di

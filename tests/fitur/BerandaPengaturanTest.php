@@ -144,8 +144,8 @@ final class BerandaPengaturanTest extends UjiHalaman
         $_SESSION = self::SESI_ADMIN;
         $html     = view('admin/pengaturan/index', ['kelompok' => $kelompok]);
 
-        $this->assertSame(1, substr_count($html, '> Lengkap'));
-        $this->assertSame(1, substr_count($html, '> Belum lengkap'));
+        $this->assertSame(1, substr_count($html, '>Lengkap</span>'));
+        $this->assertSame(1, substr_count($html, '>Belum lengkap</span>'));
         $this->assertStringContainsString('KU 10 belum punya jenjang &lt;sekolah&gt;.', $html);
     }
 
