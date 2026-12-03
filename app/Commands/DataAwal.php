@@ -97,7 +97,7 @@ class DataAwal extends BaseCommand
         ['Batas akhir pendaftaran dan pembayaran', '2026-11-30 23:59:00', 'Web pendaftaran', '', 'Pendaftaran ditutup otomatis. Pastikan bukti transfer sudah diunggah di web pendaftaran sebelum batas ini.'],
         // Technical meeting daring dan pengambilan nomor dada seperti di server produksi (K186); waktu lomba dari juknis (K112).
         ['Pertemuan Teknik (Technical Meeting)', '2026-12-05 13:00:00', 'Zoom Meeting / Teams', '', "Pembahasan teknis lomba bersama ofisial sekolah.\nWajib dihadiri minimal satu penanggung jawab tiap sekolah. Pertemuan teknik dilaksanakan secara daring."],
-        ['Pengambilan nomor atlet (BIB)', '2026-12-08 13:00:00', 'Supersoccer Arena, Kudus', '', 'Bawa bukti pendaftaran berstatus Lunas yang sudah dicetak. Panitia memindai kode QR-nya untuk mencatat kehadiran (daftar ulang) dan menyerahkan nomor atlet.'],
+        ['Pengambilan nomor atlet (BIB)', '2026-12-08 13:00:00', 'Supersoccer Arena, Kudus', '', 'Bawa bukti pendaftaran yang sudah dicetak. Panitia memindai kode QR-nya untuk mencatat kehadiran (daftar ulang) dan menyerahkan nomor atlet.'],
         ['Pelaksanaan lomba', '2026-12-09 06:30:00', 'Supersoccer Arena, Kudus', '', 'Lomba berlangsung 9–12 Desember 2026, pagi pukul 06.30–10.00 dan sore pukul 14.30–17.00. Jadwal per nomor lomba diumumkan saat pertemuan teknik (technical meeting).'],
     ];
 

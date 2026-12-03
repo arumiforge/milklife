@@ -274,19 +274,20 @@
         background-color: var(--color-oranye-700);
     }
 
-    /* F13-09 (K226): di bawah gambar kuas selalu ada lapisan warna padat seukuran
-       teks (kotak isi, `content-box`), jadi teks putih tetap terbaca di atas
-       jendela putih walau gambar kuas belum atau gagal dimuat. Saat gambar ada,
-       lapisan itu tertutup bagian kuas yang padat. */
+    /* F13-09 (K226): di bawah gambar kuas selalu ada lapisan warna padat
+       setinggi satu baris teks dan selebar tombol dikurangi 1rem di kiri-kanan,
+       jadi teks putih tetap terbaca di atas jendela putih walau gambar kuas
+       belum atau gagal dimuat. Saat gambar ada, lapisan itu tertutup bagian
+       kuas yang padat (tepi kuas yang bergerigi tidak tertutup lapisan). */
     .ada-kuas-tombol-biru .tombol-utama-berart:not(.tombol-berart-oranye),
     .ada-kuas-tombol-oranye .tombol-utama-berart.tombol-berart-oranye {
         --warna-inti-kuas: var(--color-primary-700);
         background-color: transparent;
         background-position: center, center;
         background-repeat: no-repeat, no-repeat;
-        background-size: 100% 100%, 100% 80%;
-        background-origin: padding-box, content-box;
-        background-clip: padding-box, content-box;
+        background-size: 100% 100%, calc(100% - 2rem) 1.5rem;
+        background-origin: padding-box, padding-box;
+        background-clip: padding-box, padding-box;
         padding-inline: 1.75rem;
         text-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
     }

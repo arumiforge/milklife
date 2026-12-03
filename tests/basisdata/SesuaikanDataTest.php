@@ -225,7 +225,11 @@ final class SesuaikanDataTest extends UjiBasisData
         }
 
         $this->db->table('faq')->insertBatch($lama);
-        $this->db->table('jadwal')->insert(['judul' => 'Ambil nomor karangan', 'keterangan' => SesuaikanData::JADWAL_BIB_LAMA, 'waktu' => '2026-12-08 13:00:00', 'urutan' => 1]);
+        $this->db->table('jadwal')->insertBatch([
+            ['judul' => 'Ambil nomor karangan', 'keterangan' => SesuaikanData::JADWAL_BIB_LAMA, 'waktu' => '2026-12-08 13:00:00', 'urutan' => 1],
+            // Bawaan F12-04 yang masih menyebut Lunas (F13-09, K225).
+            ['judul' => 'Ambil nomor karangan F12', 'keterangan' => SesuaikanData::JADWAL_BIB_F12, 'waktu' => '2026-12-08 14:00:00', 'urutan' => 2],
+        ]);
         setting('Bantuan.faqTahap11', true);
 
         // Pemeriksaan pembaruan melihatnya tanpa mengubah apa pun.
@@ -255,9 +259,14 @@ final class SesuaikanDataTest extends UjiBasisData
         $this->assertStringContainsString('Tanya-jawab Tahap 12: jawaban bawaan diperbarui (' . (count(FaqTahap12::LAMA) - 1) . ')', $keluaran);
         $this->assertStringContainsString('jawaban yang sudah diubah admin tidak ditimpa; sesuaikan sendiri di Pengaturan > Bantuan bila perlu: ' . $disunting, $keluaran);
         $this->assertStringContainsString('Tanya-jawab baru Tahap 12 ditambahkan (2)', $keluaran);
-        $this->assertStringContainsString('Keterangan jadwal pengambilan nomor atlet: "PDF atau cetak" menjadi bukti yang sudah dicetak (1 jadwal).', $keluaran);
+        $this->assertStringContainsString('Keterangan jadwal pengambilan nomor atlet: bawaan lama diganti bukti yang sudah dicetak, tanpa istilah Lunas (2 jadwal).', $keluaran);
         $this->dontSeeInDatabase('jadwal', ['keterangan' => SesuaikanData::JADWAL_BIB_LAMA]);
-        $this->assertStringContainsString('dicetak', (string) $this->db->table('jadwal')->get()->getRow()->keterangan);
+        $this->dontSeeInDatabase('jadwal', ['keterangan' => SesuaikanData::JADWAL_BIB_F12]);
+
+        foreach ($this->db->table('jadwal')->get()->getResultArray() as $j) {
+            $this->assertStringContainsString('dicetak', (string) $j['keterangan']);
+            $this->assertStringNotContainsString('Lunas', (string) $j['keterangan'], 'K225: tanpa istilah Lunas di Agenda.');
+        }
 
         // Pertanyaan baru dari tanya-jawab Tahap 12 masuk di akhir kategorinya.
         $refund = $this->db->table('faq')->where('pertanyaan', FaqTahap12::BARU[1])->get()->getRowArray();
