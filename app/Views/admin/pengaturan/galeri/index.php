@@ -15,7 +15,7 @@ use App\Models\GaleriModel;
 $alamat   = static fn (string $jalur = ''): string => site_url('admin/pengaturan/galeri' . ($jalur !== '' ? '/' . $jalur : ''));
 $terakhir = count($album) - 1;
 $penuh    = count($album) >= GaleriModel::BATAS;
-// ikon-sprite: arrow-up arrow-down eye eye-off
+// ikon-sprite: arrow-up arrow-down eye eye-off link-2-off
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -105,7 +105,7 @@ $penuh    = count($album) >= GaleriModel::BATAS;
                                             <?= komponen('lencana', ['label' => 'Disembunyikan', 'warna' => 'abu', 'ikon' => 'eye-off']) ?>
                                         <?php endif ?>
                                         <?php if ($tautan === '') : ?>
-                                            <span class="inline-flex items-center gap-1 rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-semibold text-yellow-800" data-tanpa-tautan><?= ikon('link-2-off', 'size-3.5') ?>Belum ada tautan</span>
+                                            <?= komponen('lencana', ['label' => 'Belum ada tautan', 'warna' => 'kuning', 'ikon' => 'link-2-off', 'atribut' => ['data-tanpa-tautan' => true]]) ?>
                                         <?php endif ?>
                                     </div>
                                     <?php if ($tautan !== '') : ?>

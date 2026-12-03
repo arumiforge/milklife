@@ -95,7 +95,7 @@ $jumlah = array_sum(array_map(static fn (array $k): int => count($k['rekor']), $
                                             <span class="font-semibold <?= $r['berlaku'] ? 'text-gray-900' : '' ?>"><?= esc($r['teks']) ?></span>
                                             <span class="mt-1 flex flex-wrap gap-1">
                                                 <?= $r['berlaku'] ? komponen('lencana', ['label' => 'Berlaku', 'warna' => 'hijau']) : komponen('lencana', ['label' => 'Rekor lama', 'warna' => 'abu']) ?>
-                                                <?= $r['otomatis'] ? komponen('lencana', ['label' => 'Dari hasil', 'warna' => 'biru']) : komponen('lencana', ['label' => 'Diisi admin', 'warna' => 'oranye']) ?>
+                                                <?= $r['otomatis'] ? komponen('lencana', ['label' => 'Dari hasil', 'warna' => 'abu']) : komponen('lencana', ['label' => 'Diisi admin', 'warna' => 'abu']) ?>
                                             </span>
                                         </td>
                                         <td class="min-w-48 px-3 py-3 align-top">

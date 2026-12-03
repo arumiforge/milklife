@@ -78,7 +78,8 @@ $kotakKecil = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white 
 $centang    = 'mt-0.5 size-5 shrink-0 rounded border-gray-300 text-primary-600 focus:ring-2 focus:ring-primary-500 aria-invalid:border-red-500 aria-invalid:bg-red-50';
 $label      = 'mb-1.5 block text-sm font-semibold text-gray-900';
 $bantuan    = 'mt-1.5 text-sm text-gray-600';
-$lencanaAbu = 'inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-semibold text-gray-800';
+// Sama dengan `komponen('lencana')` abu (F13-12); kelas ditulis di sini karena dipakai di fungsi kartu.
+$lencanaAbu = 'inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-semibold bg-gray-100 text-gray-800';
 
 /**
  * Tanda dan keterangan galat untuk satu isian: `tanda` (atribut
@@ -231,7 +232,7 @@ $kartuAtlet = static function (string $k, ?int $urut, array $atlet) use ($tandai
                 <?php if ($atlet['nomor_dada'] !== null) : ?>
                     <span class="<?= $lencanaAbu ?>">Nomor atlet (BIB) <?= esc($atlet['nomor_dada']) ?></span>
                 <?php elseif ($atlet['id'] === null) : ?>
-                    <span class="inline-flex items-center rounded-md bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800">Baru</span>
+                    <span class="<?= $lencanaAbu ?>">Baru</span>
                 <?php endif ?>
             </h3>
             <?= komponen('tombol', ['label' => 'Hapus atlet', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'hapus-kartu min-h-11 text-red-700!']) ?>
@@ -289,7 +290,7 @@ $kartuAtlet = static function (string $k, ?int $urut, array $atlet) use ($tandai
                             id="<?= $idDasar ?>-nomor-<?= $id ?>" checked data-isian="nomor"<?= $nomor['tanda'] ?>>
                         <label class="text-sm text-gray-800" for="<?= $idDasar ?>-nomor-<?= $id ?>">
                             <?= esc($nonaktif['nomor_lomba'][$id] ?? 'Nomor lomba') ?>
-                            <span class="inline-flex items-center rounded-md bg-gray-700 px-2 py-0.5 text-xs font-semibold text-white">Sudah ditutup</span>
+                            <?= komponen('lencana', ['label' => 'Sudah ditutup', 'warna' => 'abu']) ?>
                         </label>
                     </div>
                     <?php if (isset($reguAtlet[$id])) : ?>

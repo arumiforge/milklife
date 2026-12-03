@@ -63,8 +63,9 @@ final class WasitTest extends UjiBasisData
         $this->assertSame(1, $x->query('//details[@id="seri-5"]//p[contains(., "tidak punya peserta lagi")]')->length);
         $this->assertSame(0, $x->query('//details[@id="seri-5"]//form')->length);
 
-        // Kartu: 1 per baris di ponsel, 3 di layar lebar; isian lengkap per atlet.
-        $this->assertSame(2, $x->query('//ul[contains(@class, "grid-cols-1")][contains(@class, "lg:grid-cols-3")]')->length);
+        // Kartu bernomor urut (F13-12): 1 per baris di ponsel, 3 di layar lebar; isian lengkap per atlet.
+        $this->assertSame(2, $x->query('//ol[contains(@class, "grid-cols-1")][contains(@class, "lg:grid-cols-3")]')->length);
+        $this->assertSame('1.', trim($x->query('//li[@data-kartu-wasit]//*[@data-nomor-urut]')->item(0)?->textContent ?? ''));
         $this->assertSame(4, $x->query('//li[@data-kartu-wasit]')->length);
         foreach (['lintasan', 'peringkat', 'urutan_tiba', 'prestasi', 'keterangan', 'pasal', 'versi'] as $kotak) {
             $this->assertSame(4, $x->query('//li[@data-kartu-wasit]//*[contains(@name, "[' . $kotak . ']")]')->length, $kotak);

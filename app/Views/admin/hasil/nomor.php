@@ -72,7 +72,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
             <?php if ($nomor['terbit_pada'] !== null) : ?>
                 <p class="mt-1 text-sm text-gray-700"><?= komponen('lencana', ['label' => 'Terbit', 'warna' => 'hijau']) ?> sejak <?= esc(tanggal_id($nomor['terbit_pada'], true)) ?>. Perubahan hasil langsung tampil di halaman publik.</p>
             <?php else : ?>
-                <p class="mt-1 text-sm text-gray-700"><?= komponen('lencana', ['label' => 'Belum terbit', 'warna' => 'abu']) ?> Hasil nomor ini belum tampil di halaman publik dan belum dihitung di klasemen publik.</p>
+                <p class="mt-1 text-sm text-gray-700"><?= komponen('lencana', ['label' => 'Belum terbit', 'warna' => 'kuning']) ?> Hasil nomor ini belum tampil di halaman publik dan belum dihitung di klasemen publik.</p>
             <?php endif ?>
         </div>
         <?php if ($nomor['terbit_pada'] !== null) : ?>
@@ -102,7 +102,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                 <h2 class="me-auto flex min-w-0 flex-wrap items-center gap-2 text-lg font-bold break-words text-gray-900" id="judul-babak-<?= $b['id'] ?>">
                     <?php if (($b['nomor_acara'] ?? null) !== null) : ?><span class="text-gray-600"><?= esc(JadwalPertandingan::labelAcara($b['nomor_acara'])) ?></span><?php endif ?>
                     <?= esc($b['nama']) ?>
-                    <?php if ($b['final']) : ?><?= komponen('lencana', ['label' => 'Final', 'warna' => 'biru']) ?><?php endif ?>
+                    <?php if ($b['final']) : ?><?= komponen('lencana', ['label' => 'Final', 'warna' => 'abu']) ?><?php endif ?>
                 </h2>
                 <?= komponen('tombol', ['label' => 'Isi hasil', 'href' => site_url('admin/hasil/babak/' . $b['id']), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'square-pen', 'kelas' => 'min-h-11']) ?>
                 <?php if (! $b['final']) : ?>

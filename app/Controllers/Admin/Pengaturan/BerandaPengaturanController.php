@@ -132,7 +132,7 @@ class BerandaPengaturanController extends BaseController
             ['teks-berjalan', 'Teks berjalan', 'megaphone', 'admin/pengaturan/teks-berjalan', 'Satu baris pengumuman singkat yang bergerak di atas halaman publik.', $depan],
             ['pengumuman', 'Pengumuman', 'message-square-text', 'admin/pengaturan/pengumuman', 'Jendela untuk pengunjung: keputusan resmi panitia dan pengumuman (teks, gambar, berkas, atau video).', $depan],
             ['tabel-skor', 'Tabel skor', 'table', 'admin/pengaturan/tabel-skor', 'Tabel prestasi ke poin untuk Trilomba dan nomor multi-lomba lain.', 'Hasil lomba'],
-            ['hasil', 'Hasil', 'award', 'admin/pengaturan/hasil', 'Metode klasemen juara umum: medali atau poin per peringkat.', 'Hasil lomba'],
+            ['hasil', 'Aturan klasemen', 'award', 'admin/pengaturan/hasil', 'Metode klasemen juara umum: medali atau poin per peringkat.', 'Hasil lomba'],
             ['videotron', 'Videotron', 'monitor', 'admin/pengaturan/videotron', 'Alamat videotron untuk operator: tampil atau tidak, gambar latar, dan papan putar.', 'Hasil lomba'],
             ['akun-juri', 'Akun juri dan wasit', 'clipboard-pen', 'admin/pengaturan/akun-juri', 'Satu akun per juri (foto lembar juri) atau per wasit (isian hasil).', 'Hasil lomba'],
             ['cadangan', 'Cadangan', 'database-backup', 'admin/pengaturan/cadangan', 'Unduh semua data, pengaturan, dan berkas unggahan, atau pulihkan dari berkas cadangan.', 'Data'],

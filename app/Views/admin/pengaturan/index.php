@@ -13,7 +13,7 @@
  */
 
 // Ikon dari `daftarHalaman()`; tulis juga di sini supaya masuk sprite.
-// ikon-sprite: calendar-days door-open users trophy landmark app-window clock download phone circle-help images table award monitor database-backup user-cog
+// ikon-sprite: calendar-days door-open users trophy landmark app-window clock download phone circle-help images table award monitor database-backup user-cog circle-check circle-alert
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -42,13 +42,9 @@
                                 <span class="kartu-pengaturan-judul block text-base font-bold text-gray-900"><?= esc($butir['label']) ?></span>
                                 <span class="kartu-pengaturan-keterangan mt-1 block text-sm text-gray-600"><?= esc($butir['keterangan']) ?></span>
                                 <?php if ($butir['lengkap'] === true) : ?>
-                                    <span class="tanda-kelengkapan mt-2 inline-flex items-center gap-1 rounded-md bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800" data-lengkap="1">
-                                        <?= ikon('circle-check', 'size-3.5') ?> Lengkap
-                                    </span>
+                                    <?= komponen('lencana', ['label' => 'Lengkap', 'warna' => 'hijau', 'ikon' => 'circle-check', 'kelas' => 'tanda-kelengkapan mt-2', 'atribut' => ['data-lengkap' => '1']]) ?>
                                 <?php elseif ($butir['lengkap'] === false) : ?>
-                                    <span class="tanda-kelengkapan mt-2 inline-flex items-center gap-1 rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-semibold text-yellow-800" data-lengkap="0">
-                                        <?= ikon('circle-alert', 'size-3.5') ?> Belum lengkap
-                                    </span>
+                                    <?= komponen('lencana', ['label' => 'Belum lengkap', 'warna' => 'kuning', 'ikon' => 'circle-alert', 'kelas' => 'tanda-kelengkapan mt-2', 'atribut' => ['data-lengkap' => '0']]) ?>
                                     <?php if (($butir['keterangan_kelengkapan'] ?? '') !== '') : ?>
                                         <span class="keterangan-kelengkapan mt-1 block text-sm text-gray-700"><?= esc($butir['keterangan_kelengkapan']) ?></span>
                                     <?php endif ?>

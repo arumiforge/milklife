@@ -82,7 +82,7 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : ($aturan['tempa
                     <input type="radio" name="tujuan" value="<?= $t['id'] ?>" class="size-5 shrink-0 border-gray-300 text-primary-700 focus:ring-primary-300"<?= $pilihan === (string) $t['id'] ? ' checked' : '' ?>>
                     <span class="min-w-0">
                         <span class="font-semibold break-words"><?= esc($t['nama']) ?></span>
-                        <?php if ($t['final']) : ?> <?= komponen('lencana', ['label' => $t['berikut'] ? 'Final' : 'Langsung Final', 'warna' => 'biru']) ?><?php endif ?>
+                        <?php if ($t['final']) : ?> <?= komponen('lencana', ['label' => $t['berikut'] ? 'Final' : 'Langsung Final', 'warna' => 'abu']) ?><?php endif ?>
                         <span class="block text-gray-600"><?= $t['peserta'] > 0 ? 'Sekarang ' . $t['peserta'] . ' peserta; akan diganti dengan yang dicentang.' : 'Belum ada peserta.' ?></span>
                     </span>
                 </label>
@@ -92,7 +92,7 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : ($aturan['tempa
                 <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 has-checked:border-primary-600 has-checked:bg-primary-50">
                     <input type="radio" name="tujuan" value="baru:<?= esc($jenis, 'attr') ?>" class="size-5 shrink-0 border-gray-300 text-primary-700 focus:ring-primary-300"<?= $pilihan === 'baru:' . $jenis ? ' checked' : '' ?>>
                     <span class="min-w-0">
-                        <span class="font-semibold"><?= esc($jenis) ?></span> <?= komponen('lencana', ['label' => 'Babak baru', 'warna' => 'biru']) ?>
+                        <span class="font-semibold"><?= esc($jenis) ?></span> <?= komponen('lencana', ['label' => 'Babak baru', 'warna' => 'abu']) ?>
                         <span class="block text-gray-600">Dibuat saat disimpan.</span>
                     </span>
                 </label>

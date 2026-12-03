@@ -43,7 +43,8 @@ $kartu       = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm
 $judulKartu  = 'text-lg font-bold text-gray-900';
 $th          = 'border-b border-gray-200 bg-gray-50 px-4 py-3 text-xs font-bold uppercase tracking-wide whitespace-nowrap text-gray-600';
 $td          = 'px-4 py-3 align-top';
-$lencanaRegu = 'inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-semibold text-gray-800';
+// Sama dengan `komponen('lencana')` abu (F13-12).
+$lencanaRegu = 'inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-semibold bg-gray-100 text-gray-800';
 $tautan      = 'font-semibold text-primary-700 underline hover:no-underline';
 $dt          = 'font-semibold text-gray-900';
 $dd          = 'mb-2 text-gray-700 sm:mb-0';
@@ -94,7 +95,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                 <p class="text-lg text-gray-900"><?= esc($p['nama_sekolah']) ?></p>
                 <?php if (! empty($usulanNama)) : ?>
                     <p class="text-sm text-gray-700" id="usulan-nama-pendaftaran">
-                        <?= komponen('lencana', ['label' => 'Nama usulan pendaftar', 'warna' => 'biru']) ?>
+                        <?= komponen('lencana', ['label' => 'Nama usulan pendaftar', 'warna' => 'abu']) ?>
                         Nama di data sekolah: <?= esc($usulanNama['nama_lama']) ?>.
                         <a class="<?= $tautan ?>" href="<?= site_url('admin/sekolah/usulan') ?>">Setujui atau tolak usulannya</a>.
                     </p>
@@ -224,7 +225,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                 <?php // K111: nomor dada sudah diurutkan ulang per sekolah. ?>
                 <p class="text-sm text-gray-600" id="keterangan-nomor-dada">
                     Nomor atlet (BIB) diurutkan ulang per sekolah pada <?= esc(tanggal_id($diurutkanPada)) ?>.
-                    <a class="<?= $tautan ?>" href="<?= site_url('admin/atlet/nomor-dada') ?>">Urutkan nomor atlet (BIB)</a>
+                    <a class="<?= $tautan ?>" href="<?= site_url('admin/atlet/nomor-dada') ?>">Urutkan BIB</a>
                 </p>
             <?php endif ?>
         </div>
@@ -434,11 +435,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                             <?php foreach ($tim['anggota'] as $anggota) : ?>
                                 <li>
                                     <?= esc($anggota['nama']) ?>
-                                    <?php if ($anggota['peran'] === Regu::INTI) : ?>
-                                        <span class="inline-flex items-center rounded-md bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800"><?= esc(Regu::labelPeran($anggota['peran'])) ?></span>
-                                    <?php else : ?>
-                                        <span class="<?= $lencanaRegu ?>"><?= esc(Regu::labelPeran($anggota['peran'])) ?></span>
-                                    <?php endif ?>
+                                    <span class="<?= $lencanaRegu ?>"><?= esc(Regu::labelPeran($anggota['peran'])) ?></span>
                                     <span class="text-sm text-gray-500">(<?= esc($anggota['nisn']) ?><?= $anggota['nomor_dada'] === null ? '' : ', nomor atlet (BIB) ' . esc($anggota['nomor_dada']) ?>)</span>
                                 </li>
                             <?php endforeach; ?>

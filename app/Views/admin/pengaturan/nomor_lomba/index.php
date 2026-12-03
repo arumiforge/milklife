@@ -78,9 +78,9 @@ $ringkasTim = static function (array $nomor): string {
         ]) ?>
     <?php else : ?>
         <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-            <p class="text-gray-700">
+            <p class="text-sm text-gray-700">
                 <?= $jumlahSemua ?> nomor lomba di <?= count($kelompokUmur) ?> kelompok umur.
-                Nomor yang tidak aktif tidak muncul di pendaftaran.
+                Nomor yang tidak aktif tidak muncul di pendaftaran. Nomor yang tidak dilombakan tidak masuk jadwal, daftar heat, dan klasemen.
             </p>
             <?= komponen('tombol', ['label' => 'Tambah nomor lomba', 'href' => site_url($alamat . '/tambah' . ($saringKu !== 0 ? '?kelompok-umur=' . $saringKu : '')), 'ikon' => 'plus', 'kelas' => 'shrink-0 self-start']) ?>
         </div>
@@ -152,7 +152,7 @@ $ringkasTim = static function (array $nomor): string {
                             <th scope="col" class="hidden px-3 py-2 sm:px-4 md:table-cell">Kategori</th>
                             <th scope="col" class="hidden px-3 py-2 sm:px-4 lg:table-cell">Tim</th>
                             <th scope="col" class="hidden px-3 py-3 text-end sm:px-4 md:table-cell">Biaya beregu</th>
-                            <th scope="col" class="hidden px-3 py-3 sm:table-cell sm:px-4">Aktif</th>
+                            <th scope="col" class="hidden px-3 py-3 sm:table-cell sm:px-4">Status</th>
                             <th scope="col" class="px-3 py-3 text-end sm:px-4"><span class="sr-only">Tindakan</span></th>
                         </tr>
                     </thead>
@@ -209,6 +209,7 @@ $ringkasTim = static function (array $nomor): string {
                                 <td class="hidden px-3 py-2 sm:px-4 lg:table-cell"><?= $tim !== '' ? esc($tim) : '<span class="text-gray-500">–</span>' ?></td>
                                 <td class="hidden whitespace-nowrap px-3 py-3 text-end sm:px-4 md:table-cell"><?= $biaya !== '' ? $biaya : '<span class="text-gray-500">–</span>' ?></td>
                                 <td class="hidden px-3 py-3 sm:table-cell sm:px-4">
+                                    <span class="flex flex-wrap gap-1">
                                     <?php if ((int) $nomor['aktif'] === 1) : ?>
                                         <?= komponen('lencana', ['label' => 'Aktif', 'warna' => 'hijau']) ?>
                                     <?php else : ?>
@@ -217,6 +218,7 @@ $ringkasTim = static function (array $nomor): string {
                                     <?php if ((int) ($nomor['tidak_dilombakan'] ?? 0) === 1) : ?>
                                         <?= komponen('lencana', ['label' => 'Tidak dilombakan', 'warna' => 'merah']) ?>
                                     <?php endif ?>
+                                    </span>
                                 </td>
                                 <td class="px-3 py-3 text-end sm:px-4">
                                     <div class="inline-flex gap-1">

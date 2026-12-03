@@ -12,7 +12,7 @@
 $sudah = ($ulangId ?? null) !== null;
 ?>
 <?php if (! $sudah) : ?>
-<span class="inline-flex items-center rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-yellow-800" data-keadaan-ulang="belum">Belum didaftarkan ulang</span>
+<?= komponen('lencana', ['label' => 'Belum didaftarkan ulang', 'warna' => 'kuning', 'kelas' => 'whitespace-nowrap', 'atribut' => ['data-keadaan-ulang' => 'belum']]) ?>
 <?php else : ?>
-<span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-green-800" data-keadaan-ulang="sudah">Sudah didaftarkan ulang</span><div class="mt-1 text-xs whitespace-nowrap"><a class="font-semibold text-primary-700 hover:underline" href="<?= esc((string) $ulangAlamat, 'attr') ?>"><?= esc((string) $ulangId) ?></a></div>
+<?= komponen('lencana', ['label' => 'Sudah didaftarkan ulang', 'warna' => 'hijau', 'kelas' => 'whitespace-nowrap', 'atribut' => ['data-keadaan-ulang' => 'sudah']]) ?><div class="mt-1 text-xs whitespace-nowrap"><a class="font-semibold text-primary-700 hover:underline" href="<?= esc((string) $ulangAlamat, 'attr') ?>"><?= esc((string) $ulangId) ?></a></div>
 <?php endif ?>

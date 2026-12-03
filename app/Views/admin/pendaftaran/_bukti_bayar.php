@@ -64,9 +64,7 @@ $jumlahBaru   = count(array_filter($daftarBukti, static fn (array $b): bool => (
         <h2 id="judul-bukti-bayar" class="flex items-center gap-2 text-lg font-bold text-gray-900">
             <?= ikon('receipt', 'size-5 text-gray-500') ?> Bukti bayar
         </h2>
-        <span class="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-semibold <?= $bolehTambah ? 'border border-gray-200 bg-gray-50 text-gray-800' : 'bg-gray-700 text-white' ?>" id="jumlah-bukti-bayar">
-            <?= $jumlahBukti ?> dari <?= $batasBukti ?> gambar
-        </span>
+        <?= komponen('lencana', ['label' => $jumlahBukti . ' dari ' . $batasBukti . ' gambar', 'warna' => 'abu', 'atribut' => ['id' => 'jumlah-bukti-bayar']]) ?>
     </div>
 
     <?php if ($jumlahBaru > 0) : ?>
@@ -117,7 +115,7 @@ $jumlahBaru   = count(array_filter($daftarBukti, static fn (array $b): bool => (
                                     <span class="flex flex-wrap items-center gap-2 font-semibold text-gray-900">
                                         Bukti ke-<?= $nomorBukti ?>
                                         <?php if (($bukti['diperiksa_pada'] ?? null) === null) : ?>
-                                            <span class="inline-flex items-center rounded-md bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800" data-bukti-baru-tanda>Baru</span>
+                                            <?= komponen('lencana', ['label' => 'Baru', 'warna' => 'kuning', 'atribut' => ['data-bukti-baru-tanda' => true]]) ?>
                                         <?php endif ?>
                                     </span>
                                     <span class="block text-sm text-gray-600">

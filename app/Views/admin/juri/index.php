@@ -25,7 +25,7 @@ $terbatas = SesiAdmin::terbatas();
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
-    <p class="text-gray-700">
+    <p class="text-sm text-gray-700">
         Setelah heat selesai, pilih babaknya di bawah, lalu foto lembar juri yang sudah diisi. Satu heat boleh lebih dari satu foto.
         <?php if (! $terbatas) : ?>
             Hasil diisi dari lembar wasit di

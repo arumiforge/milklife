@@ -2,8 +2,10 @@
 /**
  * Saringan dan daftar babak per hari untuk Lembar juri dan Isian wasit
  * (F9-09, F13-02, K223). Babak dikelompokkan per hari jadwal (F9-07); hari
- * ini paling atas dan terbuka. Saringan dikirim lewat kueri (`hari`, `sesi`,
- * `cari`, `belum`), jadi bekerja tanpa skrip.
+ * ini paling atas dan terbuka. Babak tiap hari berupa kartu bernomor urut
+ * otomatis, 3 kolom di desktop, 2 di tablet, 1 di ponsel (F13-12, K232).
+ * Saringan dikirim lewat kueri (`hari`, `sesi`, `cari`, `belum`), jadi
+ * bekerja tanpa skrip.
  *
  * @var array<string, list<array<string, mixed>>> $hari      'Y-m-d' (atau '' belum dijadwalkan) => babak, sudah disaring (`LembarJuri::daftar()`, `LembarJuri::saring()`)
  * @var list<string>                              $semuaHari semua tanggal yang punya babak (pilihan saringan)
@@ -18,7 +20,7 @@
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
 
-// ikon-sprite: chevron-right chevron-down search image filter-x
+// ikon-sprite: chevron-right chevron-down search image filter-x globe check
 $pertama  = array_key_first($hari);
 $tersaring = $saringan['hari'] !== '' || $saringan['sesi'] !== '' || $saringan['cari'] !== '' || $saringan['belum'];
 $kelasPilih = 'block h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
@@ -72,30 +74,40 @@ $kelasPilih = 'block h-11 w-full rounded-lg border border-gray-300 bg-white px-3
             </span>
             <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
         </summary>
-        <ul class="divide-y divide-gray-100 border-t border-gray-100">
-            <?php foreach ($daftar as $b) : ?>
-                <li>
-                    <a href="<?= site_url($tautan . $b['id']) ?>" class="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus:bg-gray-50 sm:px-5" data-babak-juri="<?= $b['id'] ?>">
-                        <span class="w-14 shrink-0 text-base font-bold text-gray-900"><?= $b['jam'] === null ? '–' : esc(jam_id($b['jam'])) ?></span>
+        <ol class="grid gap-2 border-t border-gray-100 p-3 sm:p-4 md:grid-cols-2 xl:grid-cols-3" aria-label="<?= esc('Babak ' . ($tanggal === '' ? 'belum dijadwalkan' : JadwalPertandingan::namaHari($tanggal)), 'attr') ?>">
+            <?php foreach (array_values($daftar) as $urut => $b) : ?>
+                <?php
+                $lengkap = $b['peserta'] > 0 && $b['terisi'] === $b['peserta'];
+                if ($b['peserta'] === 0) {
+                    $lencana = ['label' => 'Tanpa peserta', 'warna' => 'abu'];
+                } elseif ($b['terbit']) {
+                    $lencana = ['label' => 'Terbit', 'warna' => 'hijau', 'ikon' => 'globe'];
+                } elseif ($isian) {
+                    $lencana = $lengkap ? ['label' => 'Lengkap', 'warna' => 'hijau', 'ikon' => 'check'] : ['label' => 'Belum lengkap', 'warna' => 'kuning'];
+                } else {
+                    $lencana = $b['foto'] > 0 ? ['label' => 'Ada foto', 'warna' => 'hijau', 'ikon' => 'image'] : ['label' => 'Belum ada foto', 'warna' => 'kuning'];
+                }
+                ?>
+                <li class="min-w-0">
+                    <a href="<?= site_url($tautan . $b['id']) ?>" class="group/babak flex h-full items-start gap-2 rounded-xl border border-gray-200 p-2.5 hover:border-primary-600 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-100" data-babak-juri="<?= $b['id'] ?>">
+                        <span class="w-6 shrink-0 pt-0.5 text-end text-sm font-bold text-gray-500 tabular-nums" data-nomor-urut><?= $urut + 1 ?>.</span>
                         <span class="min-w-0 flex-1">
-                            <span class="block font-semibold break-words text-gray-900"><?= esc($b['nomor_lengkap']) ?> <span class="font-normal text-gray-600"><?= esc($b['kelompok_umur']) ?></span></span>
+                            <span class="flex flex-wrap items-baseline gap-x-2">
+                                <span class="text-base font-bold text-gray-900 tabular-nums"><?= $b['jam'] === null ? '–' : esc(jam_id($b['jam'])) ?></span>
+                                <span class="min-w-0 font-semibold break-words text-gray-900 group-hover/babak:underline"><?= esc($b['nomor_lengkap']) ?> <span class="font-normal text-gray-600"><?= esc($b['kelompok_umur']) ?></span></span>
+                            </span>
                             <span class="block text-sm text-gray-600">
                                 <?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'])) ?><?= esc($b['babak']) ?><?= $b['lokasi'] === '' ? '' : ' · ' . esc($b['lokasi']) ?>
-                                · <?= $isian ? $b['terisi'] . '/' . $b['peserta'] . ' terisi' : $b['peserta'] . ' peserta' ?>
-                                · <span data-jumlah-foto="<?= $b['foto'] ?>"><?= $b['foto'] ?> foto</span>
+                            </span>
+                            <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-600">
+                                <span><?= $isian ? $b['terisi'] . '/' . $b['peserta'] . ' terisi' : $b['peserta'] . ' peserta' ?> · <span data-jumlah-foto="<?= $b['foto'] ?>"><?= $b['foto'] ?> foto</span></span>
+                                <?= komponen('lencana', $lencana) ?>
                             </span>
                         </span>
-                        <?php if ($b['terbit']) : ?>
-                            <?= komponen('lencana', ['label' => 'Terbit', 'warna' => 'hijau']) ?>
-                        <?php elseif ($isian && $b['peserta'] > 0 && $b['terisi'] === $b['peserta']) : ?>
-                            <?= komponen('lencana', ['label' => 'Lengkap', 'warna' => 'biru']) ?>
-                        <?php elseif (! $isian && $b['foto'] > 0) : ?>
-                            <?= komponen('lencana', ['label' => 'Ada foto', 'warna' => 'biru', 'ikon' => 'image']) ?>
-                        <?php endif ?>
-                        <?= ikon('chevron-right', 'size-5 shrink-0 text-gray-400') ?>
+                        <?= ikon('chevron-right', 'mt-0.5 size-5 shrink-0 text-gray-400') ?>
                     </a>
                 </li>
             <?php endforeach ?>
-        </ul>
+        </ol>
     </details>
 <?php endforeach ?>

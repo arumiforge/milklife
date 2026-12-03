@@ -134,7 +134,7 @@ $warnaIkon = [
                         <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-gray-900" data-tanggal>
                             <span class="inline-flex items-center gap-1.5"><?= ikon('calendar-days', 'size-4 text-gray-500') ?><?= esc($l['tanggal']) ?></span>
                             <?php if ($l['jarak'] !== null) : ?>
-                                <span class="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700" data-jarak><?= esc($l['jarak']) ?></span>
+                                <?= komponen('lencana', ['label' => $l['jarak'], 'warna' => 'abu', 'atribut' => ['data-jarak' => true]]) ?>
                             <?php endif ?>
                         </p>
                     <?php endif ?>

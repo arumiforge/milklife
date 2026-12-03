@@ -9,6 +9,7 @@
  * - Tiap atlet kartu ringkas: lintasan, BIB, nama, sekolah; isian lintasan,
  *   peringkat, urutan tiba, prestasi (waktu, poin, percobaan lompat/lempar
  *   dengan tombol X, atau komponen multi-lomba), keterangan, dan pasal DQ.
+ *   Kartu bernomor urut otomatis per heat (F13-12, K232).
  *   3 kartu per baris di layar lebar (`lg`), 1 di ponsel; selama panel foto
  *   terbuka di samping, kartu bergeser ke sisi lain (`data-panel-foto`).
  * - Simpan per heat (`IsianWasit::simpanSeri()`): `aset/js/admin-wasit.js`
@@ -123,8 +124,8 @@ $label      = 'block text-xs font-semibold text-gray-600';
                         <form action="<?= site_url('admin/wasit/babak/' . $babak['id']) ?>" method="post" novalidate class="space-y-3" data-form-seri="<?= $n ?>" aria-label="Isian <?= esc($nama, 'attr') ?>">
                             <?= csrf_field() ?>
                             <input type="hidden" name="seri" value="<?= $n ?>">
-                            <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:group-data-[panel-foto=kanan]/wasit:grid-cols-1 lg:group-data-[panel-foto=kiri]/wasit:grid-cols-1 2xl:group-data-[panel-foto=kanan]/wasit:grid-cols-2 2xl:group-data-[panel-foto=kiri]/wasit:grid-cols-2" aria-label="<?= $beregu ? 'Regu' : 'Atlet' ?> <?= esc($nama, 'attr') ?>">
-                                <?php foreach ($s['peserta'] as $p) : ?>
+                            <ol class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:group-data-[panel-foto=kanan]/wasit:grid-cols-1 lg:group-data-[panel-foto=kiri]/wasit:grid-cols-1 2xl:group-data-[panel-foto=kanan]/wasit:grid-cols-2 2xl:group-data-[panel-foto=kiri]/wasit:grid-cols-2" aria-label="<?= $beregu ? 'Regu' : 'Atlet' ?> <?= esc($nama, 'attr') ?>">
+                                <?php foreach (array_values($s['peserta']) as $urut => $p) : ?>
                                     <?php
                                     $id     = $p['id'];
                                     $awal   = 'w-' . $id;
@@ -134,10 +135,11 @@ $label      = 'block text-xs font-semibold text-gray-600';
                                     $salah  = $ulang['galat'][$id] ?? null;
                                     $tanpaCoba = $jenis === JenisHasil::JARAK && $p['percobaan'] === null && $p['prestasi'] !== null;
                                     ?>
-                                    <li id="kartu-<?= $id ?>" class="rounded-xl border-2 border-gray-200 bg-white p-3 data-[keadaan=berubah]:border-oranye-300 data-[keadaan=galat]:border-red-500 data-[keadaan=tersimpan]:border-green-300"
+                                    <li id="kartu-<?= $id ?>" class="rounded-xl border-2 border-gray-200 bg-white p-2.5 data-[keadaan=berubah]:border-oranye-300 data-[keadaan=galat]:border-red-500 data-[keadaan=tersimpan]:border-green-300"
                                         data-kartu-wasit="<?= $id ?>" data-keadaan="<?= $salah === null ? 'awal' : 'galat' ?>" aria-labelledby="<?= $awal ?>-nama">
                                         <input type="hidden" name="<?= $dasar ?>[versi]" value="<?= $p['versi'] ?>" data-versi>
                                         <div class="flex items-start gap-2">
+                                            <span class="w-6 shrink-0 pt-2 text-end text-sm font-bold text-gray-500 tabular-nums" data-nomor-urut><?= $urut + 1 ?>.</span>
                                             <span class="flex w-10 shrink-0 flex-col items-center rounded-lg bg-primary-50 py-0.5 text-primary-900" title="<?= $lintasan ? 'Lintasan' : 'Urutan tampil' ?> dari daftar heat">
                                                 <span class="text-[10px] font-semibold uppercase"><?= $lintasan ? 'Lint.' : 'Urut' ?></span>
                                                 <span class="text-lg leading-tight font-extrabold tabular-nums"><?= $p['lintasan'] ?? '–' ?></span>
@@ -216,7 +218,7 @@ $label      = 'block text-xs font-semibold text-gray-600';
                                         <p class="mt-2 min-h-5 text-sm font-medium text-red-700" data-galat-kartu<?= $salah === null ? ' hidden' : '' ?>><?= $salah === null ? '' : esc($salah) ?></p>
                                     </li>
                                 <?php endforeach ?>
-                            </ul>
+                            </ol>
                             <div class="flex flex-wrap items-center gap-3 rounded-xl bg-gray-50 p-3">
                                 <?= komponen('tombol', ['label' => 'Simpan ' . mb_strtolower($nama), 'tipe' => 'submit', 'ikon' => 'save', 'atribut' => ['data-tombol-simpan-seri' => (string) $n]]) ?>
                                 <p class="min-w-0 flex-1 text-sm font-semibold text-gray-700 data-[keadaan=galat]:text-red-700 data-[keadaan=tersimpan]:text-green-800" role="status" aria-live="polite" data-status-seri data-keadaan="<?= $ulang === null ? 'awal' : 'galat' ?>"><?= $ulang === null ? '' : 'Belum tersimpan. Betulkan kartu yang bertanda merah, lalu simpan lagi.' ?></p>

@@ -7,7 +7,8 @@
  * - Tiap heat satu blok yang bisa dibuka-tutup (Buka semua, Tutup semua):
  *   jam, foto lembar juri (lihat, ganti, hapus), unggah foto (boleh beberapa
  *   sekaligus; `aset/js/admin-juri.js` mengecilkan foto ponsel sebelum
- *   dikirim), dan daftar peserta.
+ *   dikirim), dan daftar peserta bernomor urut otomatis: 3 kolom di desktop,
+ *   2 di tablet, 1 di ponsel (F13-12, K232).
  * - Juri tidak mengisi hasil di sini; hasil diisi di Isian wasit (K223).
  *
  * @var CodeIgniter\View\View $this
@@ -24,7 +25,7 @@ use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\UnduhanSeri;
 use App\Models\AdminModel;
 
-// ikon-sprite: printer image-plus chevron-down chevrons-up-down chevrons-down-up users notebook-pen trophy
+// ikon-sprite: printer image-plus chevron-down chevrons-up-down chevrons-down-up users notebook-pen trophy image list-ordered
 $nomor    = $babak['nomor'];
 $beregu   = $nomor['jenis'] === 'beregu';
 $lintasan = $babak['aturan']['lintasan'];
@@ -46,8 +47,8 @@ $pertama  = array_key_first($seri);
         <h2 id="judul-babak-juri" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?> · <?= esc($babak['nama']) ?></h2>
         <p class="text-sm text-gray-600"><?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?> · <?= $babak['peserta'] ?> <?= $beregu ? 'regu' : 'peserta' ?></p>
         <p class="mt-2 text-sm text-gray-700">
-            Isi lembar juri di kertas. Setelah heat selesai, buka heat-nya di bawah, lalu tekan <span class="font-semibold">Pilih atau ambil foto</span> dan <span class="font-semibold">Unggah foto</span>.
-            Pastikan seluruh lembar terlihat jelas dan tidak buram. Boleh lebih dari satu foto per heat.
+            Setelah heat selesai, buka heat-nya di bawah, pilih atau ambil foto lembar juri, lalu tekan <span class="font-semibold">Unggah foto</span>.
+            Pastikan seluruh lembar terlihat jelas. Boleh lebih dari satu foto per heat.
         </p>
         <div class="mt-3 flex flex-wrap gap-2">
             <?php if ($babak['dibagi'] > 0) : ?>
@@ -80,10 +81,13 @@ $pertama  = array_key_first($seri);
             ?>
             <details id="seri-<?= $n ?>" class="group scroll-mt-20 rounded-2xl border border-gray-200 bg-white shadow-lembut" data-blok-seri="<?= $n ?>"<?= $terbuka ? ' open' : '' ?>>
                 <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
-                    <span>
+                    <span class="min-w-0">
                         <span class="block text-lg font-bold text-gray-900"><?= esc($nama) ?><?= $s['jam'] === null ? '' : ' · ' . esc(jam_id($s['jam'])) ?></span>
                         <span class="block text-sm text-gray-600"><?= count($s['peserta']) ?> <?= $beregu ? 'regu' : 'peserta' ?> · <?= count($s['foto']) ?> foto</span>
                     </span>
+                    <span class="ms-auto shrink-0"><?= $s['foto'] === []
+                        ? komponen('lencana', ['label' => 'Belum ada foto', 'warna' => 'kuning'])
+                        : komponen('lencana', ['label' => 'Ada foto', 'warna' => 'hijau', 'ikon' => 'image']) ?></span>
                     <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
                 </summary>
                 <div class="space-y-4 border-t border-gray-100 p-4 sm:p-5">
@@ -106,13 +110,17 @@ $pertama  = array_key_first($seri);
                     <?php if ($s['peserta'] !== []) : ?>
                         <div>
                             <h3 class="mb-2 text-sm font-bold tracking-wide text-gray-700 uppercase"><?= $beregu ? 'Regu' : 'Peserta' ?></h3>
-                            <ol class="divide-y divide-gray-100 rounded-xl border border-gray-200" aria-label="Peserta <?= esc($nama, 'attr') ?>">
-                                <?php foreach ($s['peserta'] as $p) : ?>
-                                    <li class="flex items-center gap-3 px-3 py-2" data-peserta-seri>
-                                        <span class="w-10 shrink-0 text-center text-lg font-extrabold text-primary-900 tabular-nums" title="<?= $lintasan ? 'Lintasan' : 'Urutan' ?>"><?= $p['lintasan'] ?? '–' ?></span>
+                            <ol class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label="Peserta <?= esc($nama, 'attr') ?>">
+                                <?php foreach (array_values($s['peserta']) as $urut => $p) : ?>
+                                    <li class="flex items-center gap-2 rounded-xl border border-gray-200 p-2" data-peserta-seri>
+                                        <span class="w-6 shrink-0 text-end text-sm font-bold text-gray-500 tabular-nums" data-nomor-urut><?= $urut + 1 ?>.</span>
+                                        <span class="flex w-10 shrink-0 flex-col items-center rounded-lg bg-primary-50 py-0.5 text-primary-900" title="<?= $lintasan ? 'Lintasan' : 'Urutan tampil' ?>">
+                                            <span class="text-[10px] font-semibold uppercase"><?= $lintasan ? 'Lint.' : 'Urut' ?></span>
+                                            <span class="text-lg leading-tight font-extrabold tabular-nums"><?= $p['lintasan'] ?? '–' ?></span>
+                                        </span>
                                         <span class="min-w-0 flex-1">
-                                            <span class="block font-semibold break-words text-gray-900"><?php if (! $beregu && ($p['nomor_dada'] ?? '') !== '') : ?><span class="tabular-nums"><?= esc((string) $p['nomor_dada']) ?></span> · <?php endif ?><?= esc($p['nama']) ?></span>
-                                            <?php if (! $beregu) : ?><span class="block text-sm break-words text-gray-600"><?= esc($p['sekolah']) ?></span><?php endif ?>
+                                            <span class="block text-sm font-semibold break-words text-gray-900"><?php if (! $beregu && ($p['nomor_dada'] ?? '') !== '') : ?><span class="tabular-nums"><?= esc((string) $p['nomor_dada']) ?></span> · <?php endif ?><?= esc($p['nama']) ?></span>
+                                            <?php if (! $beregu) : ?><span class="block truncate text-xs text-gray-600" title="<?= esc($p['sekolah'], 'attr') ?>"><?= esc($p['sekolah']) ?></span><?php endif ?>
                                         </span>
                                     </li>
                                 <?php endforeach ?>

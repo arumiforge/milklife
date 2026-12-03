@@ -74,9 +74,9 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
                             <p class="flex flex-wrap items-center gap-2">
                                 <span class="font-bold text-gray-900"><?= esc($j['nama']) ?></span>
                                 <?php if ($j['aktif']) : ?>
-                                    <span class="rounded-md bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800" data-status-jendela="aktif">Aktif</span>
+                                    <?= komponen('lencana', ['label' => 'Aktif', 'warna' => 'hijau', 'atribut' => ['data-status-jendela' => 'aktif']]) ?>
                                 <?php else : ?>
-                                    <span class="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700" data-status-jendela="nonaktif">Nonaktif</span>
+                                    <?= komponen('lencana', ['label' => 'Nonaktif', 'warna' => 'abu', 'atribut' => ['data-status-jendela' => 'nonaktif']]) ?>
                                 <?php endif ?>
                             </p>
                             <?php if ($j['judul'] !== '') : ?>

@@ -30,9 +30,9 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
-<?= $this->section('judul') ?>Hasil<?= $this->endSection() ?>
+<?= $this->section('judul') ?>Aturan klasemen<?= $this->endSection() ?>
 
-<?= $this->section('judul_halaman') ?>Hasil<?= $this->endSection() ?>
+<?= $this->section('judul_halaman') ?>Aturan klasemen<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">

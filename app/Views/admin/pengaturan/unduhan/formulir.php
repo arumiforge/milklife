@@ -83,7 +83,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
                     <p class="<?= $label ?>">Berkas sekarang</p>
                     <div class="berkas-sekarang mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 p-3" data-berkas-sekarang>
                         <?php if ($info['ada']) : ?>
-                            <span class="inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-semibold text-gray-800"><?= esc($info['jenis']) ?></span>
+                            <?= komponen('lencana', ['label' => $info['jenis'], 'warna' => 'abu']) ?>
                             <span class="text-sm text-gray-600"><?= esc($info['ukuran_teks']) ?></span>
                             <a class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary-700 hover:underline" href="<?= esc($info['alamat'], 'attr') ?>" target="_blank" rel="noopener">
                                 <?= ikon('external-link', 'size-4') ?> Buka berkas<span class="sr-only"> (di tab baru)</span>

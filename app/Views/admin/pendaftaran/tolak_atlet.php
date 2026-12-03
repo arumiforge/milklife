@@ -143,7 +143,7 @@ $kalimatKonfirmasi = 'Atlet yang dicentang akan dikeluarkan dari pendaftaran ' .
                                                 <li>
                                                     <?= esc($n['nama']) ?>
                                                     <?php if ($n['jenis'] === 'beregu' && $n['regu'] !== null) : ?>
-                                                        <span class="inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-semibold text-gray-800"><?= esc(Regu::label((string) $n['regu'])) ?> · <?= esc(Regu::labelPeran($n['peran'])) ?></span>
+                                                        <?= komponen('lencana', ['label' => Regu::label((string) $n['regu']) . ' · ' . Regu::labelPeran($n['peran']), 'warna' => 'abu']) ?>
                                                     <?php endif ?>
                                                 </li>
                                             <?php endforeach ?>
