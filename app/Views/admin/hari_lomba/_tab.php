@@ -2,7 +2,7 @@
 /**
  * Tab halaman hari lomba (F8-03), tata letak `admin_tw`: Cetak BIB (Daftar
  * ulang punya menu dan tab sendiri sejak F12-01), Daftar peserta, Jadwal pertandingan (F9-07), Seri dan lintasan (F9-08),
- * dan Lembar juri (F9-09). Di ponsel deretannya bisa digeser mendatar dan
+ * Lembar juri (F9-09), dan Isian wasit (F13-02). Di ponsel deretannya bisa digeser mendatar dan
  * label panjang dipendekkan supaya muat.
  *
  * @var string $aktif alamat tab yang sedang dibuka
@@ -13,8 +13,9 @@ $tab = [
     'admin/jadwal-pertandingan' => ['Jadwal pertandingan', 'calendar-days', 'Jadwal'],
     'admin/seri'                => ['Seri dan lintasan', 'list-ordered', 'Seri'],
     'admin/juri'                => ['Lembar juri', 'smartphone', 'Juri'],
+    'admin/wasit'               => ['Isian wasit', 'notebook-pen', 'Wasit'],
 ];
-// ikon-sprite: printer list-ordered calendar-days smartphone
+// ikon-sprite: printer list-ordered calendar-days smartphone notebook-pen
 ?>
 <nav class="min-w-0" aria-label="Halaman hari lomba" data-tab-hari-lomba>
     <ul class="relative -mx-4 flex gap-1 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">

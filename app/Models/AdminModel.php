@@ -16,9 +16,10 @@ use CodeIgniter\Model;
  * - Kata sandi diberikan sebagai teks asli ke `insert()`/`update()`, divalidasi,
  *   lalu SELALU diubah menjadi hash oleh callback `hashSandi` sebelum masuk
  *   basis data. Tidak ada jalur lain untuk menyimpan kolom `sandi`.
- * - Peran (F11-16, K181): `admin` (bawaan, semua halaman) atau `juri` (hanya
- *   Lembar juri dan Akun miliknya). Peran dipilih saat akun dibuat dan tidak
- *   diubah sesudahnya.
+ * - Peran (F11-16, K181, K223): `admin` (bawaan, semua halaman), `juri`
+ *   (hanya Lembar juri: daftar heat, cetak lembar, foto lembar juri; dan Akun
+ *   miliknya), atau `wasit` (hanya Isian wasit dan Akun miliknya). Peran
+ *   dipilih saat akun dibuat dan tidak diubah sesudahnya.
  */
 class AdminModel extends Model
 {
@@ -31,6 +32,18 @@ class AdminModel extends Model
 
     public const PERAN_ADMIN = 'admin';
     public const PERAN_JURI  = 'juri';
+    public const PERAN_WASIT = 'wasit';
+
+    /**
+     * Peran akun terbatas yang dibuat admin di Pengaturan > Akun juri dan
+     * wasit (K181, K223), dengan nama tampilannya.
+     *
+     * @var array<string, string>
+     */
+    public const PERAN_TERBATAS = [
+        self::PERAN_JURI  => 'Juri',
+        self::PERAN_WASIT => 'Wasit',
+    ];
 
     protected $table            = 'admin';
     protected $primaryKey       = 'id';
@@ -66,7 +79,7 @@ class AdminModel extends Model
         ],
         'peran' => [
             'label' => 'Peran',
-            'rules' => ['permit_empty', 'in_list[' . self::PERAN_ADMIN . ',' . self::PERAN_JURI . ']'],
+            'rules' => ['permit_empty', 'in_list[' . self::PERAN_ADMIN . ',' . self::PERAN_JURI . ',' . self::PERAN_WASIT . ']'],
         ],
         'sandi' => [
             'label' => 'Kata sandi',
@@ -87,7 +100,7 @@ class AdminModel extends Model
             'is_unique'   => 'Nama pengguna ini sudah dipakai. Pilih nama pengguna lain.',
         ],
         'peran' => [
-            'in_list' => 'Peran hanya boleh admin atau juri.',
+            'in_list' => 'Peran hanya boleh admin, juri, atau wasit.',
         ],
         'sandi' => [
             'required'   => 'Kata sandi belum diisi.',
@@ -168,36 +181,44 @@ class AdminModel extends Model
     }
 
     /**
-     * Peran yang dikenal; nilai lain dibaca sebagai juri supaya akun dengan
-     * peran rusak tidak pernah mendapat hak admin.
+     * Peran yang dikenal; nilai lain dibaca sebagai juri (hak paling sempit)
+     * supaya akun dengan peran rusak tidak pernah mendapat hak admin.
      */
     public static function peranSah(mixed $peran): string
     {
-        return $peran === self::PERAN_ADMIN ? self::PERAN_ADMIN : self::PERAN_JURI;
+        return in_array($peran, [self::PERAN_ADMIN, self::PERAN_WASIT], true) ? $peran : self::PERAN_JURI;
     }
 
     /**
-     * Semua akun juri, urut nama.
+     * Apakah peran ini peran terbatas (juri atau wasit), bukan admin.
+     */
+    public static function terbatas(mixed $peran): bool
+    {
+        return self::peranSah($peran) !== self::PERAN_ADMIN;
+    }
+
+    /**
+     * Semua akun juri dan wasit, urut peran lalu nama.
      *
      * @return list<array<string, mixed>>
      */
-    public function daftarJuri(): array
+    public function daftarJuriWasit(): array
     {
-        return $this->where('peran', self::PERAN_JURI)->orderBy('nama')->orderBy('id')->findAll();
+        return $this->whereIn('peran', array_keys(self::PERAN_TERBATAS))->orderBy('peran')->orderBy('nama')->orderBy('id')->findAll();
     }
 
     /**
-     * Satu akun juri, atau `null` bila tidak ada atau bukan juri.
+     * Satu akun juri atau wasit, atau `null` bila tidak ada atau berperan admin.
      *
      * @return array<string, mixed>|null
      */
-    public function cariJuri(int $id): ?array
+    public function cariJuriWasit(int $id): ?array
     {
         if ($id < 1) {
             return null;
         }
 
-        return $this->where('peran', self::PERAN_JURI)->find($id);
+        return $this->whereIn('peran', array_keys(self::PERAN_TERBATAS))->find($id);
     }
 
     /**

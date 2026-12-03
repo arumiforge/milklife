@@ -3,71 +3,224 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\Hasil\FotoLembarJuri;
 use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Hasil\SesiLomba;
+use App\Libraries\Hasil\UnduhanSeri;
+use App\Libraries\SesiAdmin;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 
 /**
- * Lembar juri di panel admin (F9-09, K140 butir 7d): `admin/juri`.
+ * Lembar juri di panel (F9-09; foto lembar juri F13-02, K223): `admin/juri`.
+ * Juri mengisi lembar kertas; di panel juri hanya melihat daftar heat,
+ * mencetak lembar juri, dan mengunggah foto lembarnya per heat. Hasil diisi
+ * admin atau wasit di Isian wasit (`WasitController`).
  *
- * - `index`: babak per hari jadwal, hari ini di atas.
- * - `babak`: pilih seri, lalu satu baris besar per peserta (BIB, nama,
- *   lintasan) dengan isian peringkat, urutan tiba, lintasan, dan prestasi
- *   berpapan angka ponsel (hasil apa adanya, K197).
- * - `simpan`: satu baris; dari skrip `aset/js/lembar-juri.js` dijawab JSON
- *   (simpan otomatis per baris), tanpa skrip dialihkan kembali ke barisnya.
- *
- * Terbitkan tetap di halaman hasil (F8-04).
+ * - `index`: babak per hari jadwal, hari ini di atas, dengan saringan hari,
+ *   sesi, kata cari, dan belum lengkap.
+ * - `babak`: satu blok per heat: jam, peserta, foto lembar juri, unggah.
+ * - `pdf`: lembar juri satu babak (daftar seri dan lintasan dengan kolom
+ *   prestasi kosong, `UnduhanSeri`).
+ * - `unggah`, `ganti`, `hapusFoto`: foto per heat (`FotoLembarJuri`); juri
+ *   hanya mengganti atau menghapus fotonya sendiri, admin semua foto.
+ * - `foto`: menyajikan foto (`?ukuran=kecil` untuk gambar kecil) untuk
+ *   admin, juri, dan wasit (`AdminFilter`).
+ * - `simpan`: rute isian hasil lama dari ponsel, sekarang selalu ditolak
+ *   dengan pesan yang menunjuk Isian wasit.
  */
 class JuriController extends BaseController
 {
+    public const PESAN_ISIAN_DITUTUP = 'Hasil tidak lagi diisi di Lembar juri. Juri cukup mengunggah foto lembar juri per heat; hasil diisi admin atau wasit di halaman Isian wasit.';
+
     public function index(): string
     {
-        $daftar = (new LembarJuri())->daftar(new DateTimeImmutable());
+        (new FotoLembarJuri())->bersihkanYatim();
+
+        $daftar   = (new LembarJuri())->daftar(new DateTimeImmutable());
+        $saringan = self::saringan($this->request->getGet());
 
         return view('admin/juri/index', [
-            'hari'    => $daftar['hari'],
-            'hariIni' => $daftar['hari_ini'],
+            'hari'      => LembarJuri::saring($daftar['hari'], $saringan),
+            'semuaHari' => array_keys($daftar['hari']),
+            'hariIni'   => $daftar['hari_ini'],
+            'saringan'  => $saringan,
+            'sesi'      => SesiLomba::pengaturan(),
+            'adaBabak'  => $daftar['hari'] !== [],
         ]);
     }
 
     public function babak(int $id): string
     {
-        $seri  = new SeriLintasan();
-        $babak = $seri->babak($id) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan.');
+        $heat = (new LembarJuri())->heat($id) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan.');
+        $buka = $this->request->getGet('seri');
 
-        $perSeri = SeriLintasan::perSeri($seri->peserta($babak));
-        $pilih   = (int) $this->request->getGet('seri');
-        $pilih   = isset($perSeri[$pilih]) ? $pilih : (int) (array_key_first($perSeri) ?? 0);
-
-        return view('admin/juri/babak', [
-            'babak'   => $babak,
-            'perSeri' => $perSeri,
-            'seri'    => $pilih,
+        return view('admin/juri/babak', $heat + [
+            'buka'    => is_numeric($buka) ? (int) $buka : null,
+            'peran'   => SesiAdmin::peran(),
+            'adminId' => self::adminId(),
         ]);
     }
 
+    public function pdf(int $id): ResponseInterface
+    {
+        $daftar = (new SeriLintasan())->untukUnduhan([$id]);
+
+        if ($daftar === []) {
+            throw PageNotFoundException::forPageNotFound('Babak ini belum dibagi ke seri, jadi lembar juri belum bisa dicetak.');
+        }
+
+        $babak = $daftar[0]['babak'];
+        $judul = $babak['nomor']['nama'] . ' – ' . $babak['nomor']['kelompok_umur'] . ' · ' . $babak['nama'];
+        $nama  = str_replace('Daftar_Seri_', 'Lembar_Juri_', UnduhanSeri::namaBerkas($babak['nomor']['kelompok_umur'] . ' ' . $babak['nomor']['nama'] . ' ' . $babak['nama'], 'pdf'));
+
+        return $this->response
+            ->setContentType('application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $nama . '"')
+            ->setBody((new UnduhanSeri($judul, $daftar))->pdf());
+    }
+
+    public function unggah(int $id): RedirectResponse
+    {
+        $heat = (new LembarJuri())->heat($id) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan.');
+        $seri = $this->request->getPost('seri');
+        $seri = is_string($seri) && preg_match('/^\d{1,2}$/D', $seri) === 1 ? (int) $seri : -1;
+
+        if (! isset($heat['seri'][$seri])) {
+            return redirect()->to('admin/juri/babak/' . $id)->with('pesan_galat', 'Seri itu tidak ada lagi di babak ini. Muat ulang halaman, lalu pilih seri yang benar.');
+        }
+
+        $hasil  = (new FotoLembarJuri())->unggah($id, $seri, $this->request->getFileMultiple('foto') ?? []);
+        $alamat = self::alamatSeri($id, $seri);
+
+        if ($hasil['tersimpan'] === 0) {
+            return redirect()->to($alamat)->with('pesan_galat', 'Foto belum tersimpan. ' . implode(' ', $hasil['galat']));
+        }
+
+        $pesan = $hasil['tersimpan'] . ' foto tersimpan di ' . ($seri === 0 ? 'heat peserta yang belum dibagi ke seri' : LembarJuri::namaSeri($heat['babak'], $seri)) . '.';
+
+        if ($hasil['galat'] !== []) {
+            return redirect()->to($alamat)->with('pesan_galat', $pesan . ' Foto lain belum tersimpan. ' . implode(' ', $hasil['galat']));
+        }
+
+        return redirect()->to($alamat)->with('pesan_sukses', $pesan);
+    }
+
+    public function ganti(int $id): RedirectResponse
+    {
+        [$foto, $tolak] = $this->fotoBolehUbah($id);
+
+        if ($foto === null) {
+            return $tolak;
+        }
+
+        $pesan = (new FotoLembarJuri())->ganti($foto, $this->request->getFile('foto'));
+
+        return redirect()->to(self::alamatSeri($foto['babak_id'], $foto['seri']))
+            ->with($pesan === null ? 'pesan_sukses' : 'pesan_galat', $pesan === null ? 'Foto sudah diganti.' : 'Foto belum diganti. ' . $pesan);
+    }
+
+    public function hapusFoto(int $id): RedirectResponse
+    {
+        [$foto, $tolak] = $this->fotoBolehUbah($id);
+
+        if ($foto === null) {
+            return $tolak;
+        }
+
+        (new FotoLembarJuri())->hapus($foto);
+
+        return redirect()->to(self::alamatSeri($foto['babak_id'], $foto['seri']))->with('pesan_sukses', 'Foto sudah dihapus.');
+    }
+
+    public function foto(int $id): ResponseInterface
+    {
+        $berkas = new FotoLembarJuri();
+        $foto   = $berkas->cari($id) ?? throw PageNotFoundException::forPageNotFound('Foto tidak ditemukan.');
+        $kecil  = $this->request->getGet('ukuran') === 'kecil';
+        $penuh  = $berkas->jalurPenuh($foto['berkas'], $kecil);
+
+        // Gambar kecil hilang: kirim foto besarnya.
+        if ($kecil && ($penuh === null || ! is_file($penuh))) {
+            $penuh = $berkas->jalurPenuh($foto['berkas']);
+        }
+
+        if ($penuh === null || ! is_file($penuh)) {
+            throw PageNotFoundException::forPageNotFound('Berkas foto tidak ditemukan di server.');
+        }
+
+        return $this->response
+            ->setContentType('image/jpeg', '')
+            ->setHeader('Content-Disposition', 'inline; filename="lembar-juri-' . $id . ($kecil ? '-kecil' : '') . '.jpg"')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setBody((string) file_get_contents($penuh));
+    }
+
+    /**
+     * Rute simpan hasil per baris lama (F9-09): ditolak sejak K223.
+     */
     public function simpan(int $babakId, int $hasilId): RedirectResponse|ResponseInterface
     {
-        $isian = [];
-
-        foreach (['peringkat', 'urutan_tiba', 'lintasan', 'prestasi', 'percobaan', 'komponen', 'keterangan', 'pasal', 'versi'] as $kotak) {
-            $isian[$kotak] = $this->request->getPost($kotak);
-        }
-
-        $jawaban = (new LembarJuri())->simpan($babakId, $hasilId, $isian);
-
         if ($this->request->isAJAX() || str_contains($this->request->getHeaderLine('Accept'), 'application/json')) {
-            // Selalu 200: keadaan ada di `status`, supaya isian salah tidak menjadi galat di konsol peramban.
-            return $this->response->setJSON($jawaban + ['csrf' => csrf_hash()]);
+            return $this->response->setStatusCode(410)->setJSON(['status' => 'ditolak', 'pesan' => self::PESAN_ISIAN_DITUTUP, 'csrf' => csrf_hash()]);
         }
 
-        $seri    = (string) $this->request->getPost('seri');
-        $kembali = site_url('admin/juri/babak/' . $babakId) . (preg_match('/^\d{1,2}$/D', $seri) === 1 ? '?seri=' . $seri : '') . '#baris-' . $hasilId;
+        return redirect()->to('admin/juri/babak/' . $babakId)->with('pesan_galat', self::PESAN_ISIAN_DITUTUP);
+    }
 
-        return redirect()->to($kembali)->with($jawaban['status'] === 'tersimpan' ? 'pesan_sukses' : 'pesan_galat', $jawaban['status'] === 'tersimpan' ? 'Prestasi tersimpan.' : $jawaban['pesan']);
+    /**
+     * `[foto, null]`, atau `[null, pengalihan dengan pesan]` bila foto tidak
+     * ada atau tidak boleh diubah akun ini.
+     *
+     * @return array{0: array<string, mixed>, 1: null}|array{0: null, 1: RedirectResponse}
+     */
+    private function fotoBolehUbah(int $id): array
+    {
+        $foto = (new FotoLembarJuri())->cari($id);
+
+        if ($foto === null) {
+            return [null, redirect()->to('admin/juri')->with('pesan_galat', 'Foto itu tidak ditemukan, mungkin sudah dihapus.')];
+        }
+
+        if (! FotoLembarJuri::bolehUbah($foto, SesiAdmin::peran(), self::adminId())) {
+            return [null, redirect()->to(self::alamatSeri($foto['babak_id'], $foto['seri']))->with('pesan_galat', 'Foto ini diunggah ' . $foto['nama_pengunggah'] . '. Juri hanya bisa mengganti atau menghapus foto unggahannya sendiri. Minta admin panitia bila foto ini perlu diubah.')];
+        }
+
+        return [$foto, null];
+    }
+
+    /**
+     * Saringan daftar babak dari kueri (`hari`, `sesi`, `cari`, `belum`).
+     *
+     * @param array<string, mixed> $kueri
+     *
+     * @return array{hari: string, sesi: string, cari: string, belum: bool}
+     */
+    public static function saringan(array $kueri): array
+    {
+        $hari = is_string($kueri['hari'] ?? null) && preg_match('/^(\d{4}-\d{2}-\d{2}|belum)$/D', $kueri['hari']) === 1 ? $kueri['hari'] : '';
+        $sesi = is_string($kueri['sesi'] ?? null) && in_array($kueri['sesi'], ['sesi-1', 'sesi-2', 'tanpa-jam'], true) ? $kueri['sesi'] : '';
+
+        return [
+            'hari'  => $hari,
+            'sesi'  => $sesi,
+            'cari'  => is_string($kueri['cari'] ?? null) ? mb_substr(trim($kueri['cari']), 0, 60) : '',
+            'belum' => ($kueri['belum'] ?? null) === '1',
+        ];
+    }
+
+    public static function alamatSeri(int $babakId, int $seri): string
+    {
+        return site_url('admin/juri/babak/' . $babakId) . '?seri=' . $seri . '#seri-' . $seri;
+    }
+
+    public static function adminId(): ?int
+    {
+        $id = session(SesiAdmin::KUNCI_ID);
+
+        return is_int($id) && $id > 0 ? $id : null;
     }
 }

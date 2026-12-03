@@ -53,6 +53,10 @@ final class RiwayatAdmin
     public const DAFTAR_ULANG       = 'daftar_ulang';
     public const BATAL_DAFTAR_ULANG = 'batal_daftar_ulang';
     public const VERIFIKASI_ATLET   = 'verifikasi_atlet';
+    // Foto lembar juri per heat dan isian wasit (F13-02, K223); tanpa pendaftaran (`TANPA_ID`).
+    public const UNGGAH_FOTO_JURI = 'unggah_foto_juri';
+    public const HAPUS_FOTO_JURI  = 'hapus_foto_juri';
+    public const ISIAN_WASIT      = 'isian_wasit';
     public const TANPA_ID       = '-';
 
     /**
@@ -79,6 +83,9 @@ final class RiwayatAdmin
         self::DAFTAR_ULANG       => 'Daftar ulang: BIB diambil',
         self::BATAL_DAFTAR_ULANG => 'Batal daftar ulang',
         self::VERIFIKASI_ATLET   => 'Verifikasi atlet',
+        self::UNGGAH_FOTO_JURI   => 'Unggah foto lembar juri',
+        self::HAPUS_FOTO_JURI    => 'Hapus foto lembar juri',
+        self::ISIAN_WASIT        => 'Isian wasit',
     ];
 
     /**
@@ -87,10 +94,14 @@ final class RiwayatAdmin
      *
      * ikon-sprite: circle-check hourglass pencil user-x trash-2 upload file-x list-ordered
      * ikon-sprite: merge file-check arrow-left-right download database cloud history
+     * ikon-sprite: image-plus image-minus notebook-pen
      *
      * @var array<string, array{0: string, 1: string}> tindakan => [ikon, warna: hijau|kuning|biru|merah|ungu|abu]
      */
     public const IKON = [
+        self::UNGGAH_FOTO_JURI => ['image-plus', 'biru'],
+        self::HAPUS_FOTO_JURI  => ['image-minus', 'merah'],
+        self::ISIAN_WASIT      => ['notebook-pen', 'hijau'],
         self::LUNAS          => ['circle-check', 'hijau'],
         self::MENUNGGU       => ['hourglass', 'kuning'],
         self::UBAH           => ['pencil', 'biru'],

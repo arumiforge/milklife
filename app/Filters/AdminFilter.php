@@ -3,6 +3,7 @@
 namespace App\Filters;
 
 use App\Libraries\SesiAdmin;
+use App\Models\AdminModel;
 use CodeIgniter\Config\Factories;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
@@ -25,11 +26,15 @@ use CodeIgniter\HTTP\ResponseInterface;
  *   tidak ada: sesi diakhiri lalu dialihkan ke `/admin/masuk` dengan pesan
  *   yang menjelaskannya. Lihat `SesiAdmin`.
  *
- * - Akun juri (F11-16, K181) hanya boleh membuka Lembar juri (`admin/juri`
- *   dan di bawahnya), Akun miliknya (`admin/akun`), dan keluar. Alamat lain
- *   dengan `GET` dialihkan ke Lembar juri (`admin` dan `admin/dasbor` tanpa
- *   pesan, lainnya dengan pesan); kiriman formulir dan permintaan skrip
- *   dijawab 403. Halaman masuk selalu dialihkan ke Lembar juri.
+ * - Akun juri (F11-16, K181, K223) hanya boleh membuka Lembar juri
+ *   (`admin/juri` dan di bawahnya: daftar heat, cetak lembar, foto lembar
+ *   juri), Akun miliknya (`admin/akun`), dan keluar. Akun wasit (K223) hanya
+ *   Isian wasit (`admin/wasit` dan di bawahnya), foto lembar juri
+ *   (`admin/juri/foto/<id>`, hanya dilihat), Akun, dan keluar. Alamat lain
+ *   dengan `GET` dialihkan ke halaman awal perannya (`admin` dan
+ *   `admin/dasbor` tanpa pesan, lainnya dengan pesan); kiriman formulir dan
+ *   permintaan skrip dijawab 403. Halaman masuk selalu dialihkan ke halaman
+ *   awal perannya.
  *
  * Pemeriksaan sidik dan peran membaca dua kolom dari tabel `admin` di setiap
  * permintaan halaman admin.
@@ -42,10 +47,15 @@ class AdminFilter implements FilterInterface
 
     public const HALAMAN_JURI = 'admin/juri';
 
+    public const HALAMAN_WASIT = 'admin/wasit';
+
     public const PESAN_JURI = 'Akun juri hanya bisa membuka Lembar juri dan Akun. Minta admin panitia bila Anda perlu halaman lain.';
 
+    public const PESAN_WASIT = 'Akun wasit hanya bisa membuka Isian wasit dan Akun. Minta admin panitia bila Anda perlu halaman lain.';
+
     /**
-     * Alamat awal panel yang membawa akun juri ke Lembar juri tanpa pesan.
+     * Alamat awal panel yang membawa akun juri dan wasit ke halaman awal
+     * perannya tanpa pesan.
      */
     private const AWAL_PANEL = ['admin', 'admin/dasbor'];
 
@@ -62,8 +72,8 @@ class AdminFilter implements FilterInterface
             $hasil = Factories::libraries(SesiAdmin::class)->periksa((int) session(SesiAdmin::KUNCI_ID), session(SesiAdmin::KUNCI_SIDIK));
 
             if ($hasil === SesiAdmin::SAH) {
-                if (SesiAdmin::juri()) {
-                    return $this->batasiJuri($request, $jalur);
+                if (SesiAdmin::terbatas()) {
+                    return $this->batasiPeran($request, $jalur, SesiAdmin::peran());
                 }
 
                 return $halamanMasuk ? redirect()->to('admin/dasbor') : null;
@@ -93,42 +103,81 @@ class AdminFilter implements FilterInterface
     }
 
     /**
-     * Akun juri: lanjut bila alamatnya boleh, selain itu dialihkan ke Lembar
-     * juri (`GET` biasa) atau ditolak 403.
+     * Akun juri atau wasit: lanjut bila alamatnya boleh, selain itu
+     * dialihkan ke halaman awal perannya (`GET` biasa) atau ditolak 403.
      */
-    private function batasiJuri(RequestInterface $request, string $jalur): ?ResponseInterface
+    private function batasiPeran(RequestInterface $request, string $jalur, string $peran): ?ResponseInterface
     {
+        $awal = self::halamanAwal($peran);
+
         if ($jalur === self::HALAMAN_MASUK) {
-            return redirect()->to(self::HALAMAN_JURI);
+            return redirect()->to($awal);
         }
 
-        if (self::bolehUntukJuri($jalur)) {
+        if (self::bolehUntuk($peran, $jalur)) {
             return null;
         }
 
-        $get = $request instanceof IncomingRequest && $request->getMethod() === 'GET' && ! $request->isAJAX();
+        $get   = $request instanceof IncomingRequest && $request->getMethod() === 'GET' && ! $request->isAJAX();
+        $pesan = self::pesanPeran($peran);
 
         if ($get && in_array($jalur, self::AWAL_PANEL, true)) {
-            return redirect()->to(self::HALAMAN_JURI);
+            return redirect()->to($awal);
         }
 
         if ($get) {
-            return redirect()->to(self::HALAMAN_JURI)->with('pesan_galat', self::PESAN_JURI);
+            return redirect()->to($awal)->with('pesan_galat', $pesan);
         }
 
-        return service('response')->setStatusCode(403)->setContentType('text/plain')->setBody(self::PESAN_JURI);
+        return service('response')->setStatusCode(403)->setContentType('text/plain')->setBody($pesan);
     }
 
     /**
-     * Apakah akun juri boleh membuka jalur ini (tanpa kueri, tanpa `/` di
-     * tepi): Lembar juri dan di bawahnya, Akun, dan keluar.
+     * Halaman awal panel untuk peran ini: Lembar juri, Isian wasit, atau Dasbor.
      */
-    public static function bolehUntukJuri(string $jalur): bool
+    public static function halamanAwal(string $peran): string
+    {
+        return match ($peran) {
+            AdminModel::PERAN_JURI  => self::HALAMAN_JURI,
+            AdminModel::PERAN_WASIT => self::HALAMAN_WASIT,
+            default                 => 'admin/dasbor',
+        };
+    }
+
+    /**
+     * Pesan untuk akun juri atau wasit yang membuka halaman di luar perannya.
+     */
+    public static function pesanPeran(string $peran): string
+    {
+        return $peran === AdminModel::PERAN_WASIT ? self::PESAN_WASIT : self::PESAN_JURI;
+    }
+
+    /**
+     * Apakah akun berperan ini boleh membuka jalur ini (tanpa kueri, tanpa
+     * `/` di tepi). Admin boleh semua; juri: Lembar juri dan di bawahnya;
+     * wasit: Isian wasit dan di bawahnya serta foto lembar juri; keduanya
+     * juga Akun dan keluar.
+     */
+    public static function bolehUntuk(string $peran, string $jalur): bool
     {
         $jalur = trim($jalur, '/');
 
-        return in_array($jalur, [self::HALAMAN_JURI, 'admin/akun', 'admin/akun/sandi', 'admin/keluar'], true)
-            || str_starts_with($jalur, self::HALAMAN_JURI . '/');
+        if ($peran === AdminModel::PERAN_ADMIN) {
+            return true;
+        }
+
+        if (in_array($jalur, ['admin/akun', 'admin/akun/sandi', 'admin/keluar'], true)) {
+            return true;
+        }
+
+        $awal = self::halamanAwal($peran);
+
+        if ($jalur === $awal || str_starts_with($jalur, $awal . '/')) {
+            return true;
+        }
+
+        // Wasit melihat foto lembar juri di halaman Isian wasit (K223).
+        return $peran === AdminModel::PERAN_WASIT && preg_match('#\Aadmin/juri/foto/\d+\z#', $jalur) === 1;
     }
 
     /**

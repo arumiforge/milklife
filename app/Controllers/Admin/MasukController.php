@@ -121,10 +121,10 @@ class MasukController extends BaseController
 
         $sesi   = session();
         $tujuan = AdminFilter::tujuanAman($sesi->get(AdminFilter::KUNCI_TUJUAN));
-        $juri   = AdminModel::peranSah($admin['peran'] ?? null) === AdminModel::PERAN_JURI;
+        $peran  = AdminModel::peranSah($admin['peran'] ?? null);
 
-        // Akun juri hanya kembali ke alamat yang boleh dibukanya (F11-16).
-        if ($juri && $tujuan !== null && ! AdminFilter::bolehUntukJuri(explode('?', $tujuan, 2)[0])) {
+        // Akun juri dan wasit hanya kembali ke alamat yang boleh dibukanya (F11-16, K223).
+        if ($tujuan !== null && ! AdminFilter::bolehUntuk($peran, explode('?', $tujuan, 2)[0])) {
             $tujuan = null;
         }
 
@@ -132,7 +132,7 @@ class MasukController extends BaseController
         $sesi->remove(AdminFilter::KUNCI_TUJUAN);
         SesiAdmin::mulai($admin);
 
-        return redirect()->to($tujuan ?? ($juri ? AdminFilter::HALAMAN_JURI : 'admin/dasbor'));
+        return redirect()->to($tujuan ?? AdminFilter::halamanAwal($peran));
     }
 
     /**

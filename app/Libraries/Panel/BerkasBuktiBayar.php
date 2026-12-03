@@ -405,7 +405,7 @@ final class BerkasBuktiBayar
      * Foto ponsel menyimpan arah tegak di tag EXIF, yang hilang saat gambar
      * disimpan ulang dengan GD: putar dulu supaya bukti tidak tampil miring.
      */
-    private static function putarSesuaiExif(GdImage $gambar, string $isi): GdImage
+    public static function putarSesuaiExif(GdImage $gambar, string $isi): GdImage
     {
         if (! function_exists('exif_read_data') || ! str_starts_with($isi, "\xFF\xD8")) {
             return $gambar;

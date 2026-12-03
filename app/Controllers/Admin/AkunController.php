@@ -10,8 +10,9 @@ use CodeIgniter\HTTP\ResponseInterface;
 
 /**
  * Halaman Akun: admin yang sedang masuk mengganti nama, nama pengguna, dan
- * kata sandinya sendiri (K26). Akun juri hanya mengganti nama dan kata
- * sandi; nama pengguna juri diganti admin di Pengaturan > Akun juri (K181).
+ * kata sandinya sendiri (K26). Akun juri dan wasit hanya mengganti nama dan
+ * kata sandi; nama penggunanya diganti admin di Pengaturan > Akun juri dan
+ * wasit (K181, K223).
  * Akun yang diubah selalu `admin_id` di sesi; tidak ada ID di alamat atau
  * formulir.
  *
@@ -74,11 +75,11 @@ class AkunController extends BaseController
         }
 
         $model = model(AdminModel::class);
-        $juri  = ($admin['peran'] ?? AdminModel::PERAN_ADMIN) === AdminModel::PERAN_JURI;
+        $juri  = AdminModel::terbatas($admin['peran'] ?? AdminModel::PERAN_ADMIN);
         $isian = [
             'nama' => trim((string) $this->request->getPost('nama')),
-            // Juri hanya mengganti nama tampilan; nama pengguna juri diganti
-            // admin di Pengaturan > Akun juri (K181). Isian yang dikirim
+            // Juri dan wasit hanya mengganti nama tampilan; nama penggunanya diganti
+            // admin di Pengaturan > Akun juri dan wasit (K181, K223). Isian yang dikirim
             // diabaikan, jadi formulir buatan pun tidak bisa menggantinya.
             'nama_pengguna' => $juri
                 ? (string) $admin['nama_pengguna']

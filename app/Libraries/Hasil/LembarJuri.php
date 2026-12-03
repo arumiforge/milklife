@@ -6,24 +6,20 @@ use CodeIgniter\Database\BaseConnection;
 use DateTimeInterface;
 
 /**
- * Lembar juri (F9-09, K140 butir 7d): isian prestasi cepat dari ponsel di
- * `admin/juri`, memakai akun admin yang sama (K124 butir 9).
+ * Daftar babak untuk Lembar juri dan Isian wasit (F9-09, F13-02, K223).
  *
- * - Daftar babak per hari jadwal (F9-07); hari ini di atas.
- * - Satu baris per peserta, dikelompokkan per seri (F9-08), disimpan satu
- *   per satu lewat `HasilLomba::simpanHasil()` (kunci baris babak dan versi
- *   baris, jadi beberapa admin bisa mengisi babak berbeda bersamaan).
- * - Isian mengikuti jenis hasil nomor: waktu (boleh seperseribu detik),
- *   jarak per percobaan (`Percobaan`), poin, atau prestasi tiap komponen
- *   poin multi-lomba (`komponen`, sama dengan halaman isi hasil babak).
- * - Hasil apa adanya (K197): juri mengisi peringkat, urutan tiba, dan
- *   lintasan per baris; sistem tidak menghitung peringkat.
- * - Terbitkan tetap di halaman hasil (F8-04).
+ * - Daftar babak per hari jadwal (F9-07); hari ini di atas; jumlah peserta,
+ *   baris terisi, dan foto lembar juri per babak.
+ * - Saringan hari, sesi (F12-11), kata cari, dan "belum lengkap" (`saring()`).
+ * - Isian satu baris dari formulir (`isianBaris()`) menjadi isian
+ *   `HasilLomba::simpanHasil()`; dipakai `IsianWasit` (simpan per heat).
+ * - Ringkasan baris tersimpan (`ringkas()`, `ringkasan()`).
+ *
+ * Isian hasil oleh juri di ponsel dihapus (K223): juri hanya mengunggah foto
+ * lembarnya (`FotoLembarJuri`), hasil diisi admin atau wasit.
  *
  *     $juri = new LembarJuri();
  *     $juri->daftar(new DateTimeImmutable());   // ['hari' => ['2026-12-09' => [...], '' => [...]], 'hari_ini' => '2026-12-09']
- *     $juri->simpan(3, 41, ['peringkat' => '1', 'urutan_tiba' => '1', 'lintasan' => '4', 'prestasi' => '9,87', 'keterangan' => '', 'versi' => '0']);
- *     // ['status' => 'tersimpan', 'pesan' => 'Tersimpan.', 'baris' => [...]]
  */
 final class LembarJuri
 {
@@ -52,9 +48,14 @@ final class LembarJuri
         }
 
         $hari = [];
+        $foto = (new FotoLembarJuri($this->db))->jumlahPerBabak();
+        $sesi = SesiLomba::pengaturan();
 
         foreach ((new JadwalPertandingan($this->db))->semua() as $b) {
-            $hari[$b['tanggal'] ?? ''][] = $b + ($hitung[$b['id']] ?? ['peserta' => 0, 'terisi' => 0]);
+            $hari[$b['tanggal'] ?? ''][] = $b + ($hitung[$b['id']] ?? ['peserta' => 0, 'terisi' => 0]) + [
+                'foto' => $foto[$b['id']] ?? 0,
+                'sesi' => $b['tanggal'] === null ? 'tanpa-jam' : SesiLomba::kunci($b['jam'], $sesi),
+            ];
         }
 
         $tanggal = $kini->format('Y-m-d');
@@ -73,27 +74,127 @@ final class LembarJuri
     }
 
     /**
-     * Simpan satu baris dari lembar juri.
+     * Satu babak dengan pesertanya per seri (heat), jam tiap seri, dan foto
+     * lembar juri tiap seri, untuk halaman Lembar juri dan Isian wasit.
+     * Seri yang hanya punya foto (pesertanya sudah dipindah) tetap ikut.
+     * `null` bila babak tidak ada.
      *
-     * `$isian`: `peringkat`, `urutan_tiba`, `lintasan` (F12-02; tidak
-     * dikirim = isian tersimpan tetap), `prestasi` (waktu, poin), `percobaan`
-     * (jarak: daftar teks), `komponen` (poin multi-lomba: kode => teks),
-     * `keterangan`, `pasal` (pasal DQ, F11-05), `versi`.
-     *
-     * @param array<string, mixed> $isian
-     *
-     * @return array{status: 'tersimpan'|'galat'|'bentrok'|'hilang', pesan: string, baris?: array<string, mixed>}
+     * @return array{babak: array<string, mixed>, seri: array<int, array{peserta: list<array<string, mixed>>, foto: list<array<string, mixed>>, jam: string|null}>}|null
      */
-    public function simpan(int $babakId, int $hasilId, array $isian): array
+    public function heat(int $babakId): ?array
     {
-        $hasil = new HasilLomba($this->db);
-        $babak = $hasil->babak($babakId);
+        $seri  = new SeriLintasan($this->db);
+        $babak = $seri->babak($babakId);
 
-        if ($babak === null || $this->db->table('hasil')->where('id', $hasilId)->where('babak_id', $babakId)->countAllResults() === 0) {
-            return ['status' => 'hilang', 'pesan' => 'Peserta ini tidak ada lagi di babak ini. Mungkin admin lain sudah mengeluarkannya. Muat ulang halaman.'];
+        if ($babak === null) {
+            return null;
         }
 
-        $jenis = $babak['nomor']['jenis_hasil'];
+        $perSeri = SeriLintasan::perSeri($seri->peserta($babak));
+        $foto    = (new FotoLembarJuri($this->db))->perSeri($babakId);
+        $jamSeri = JadwalPertandingan::bacaJamSeri($this->db->table('babak')->select('jam_seri')->where('id', $babakId)->get()->getRowArray()['jam_seri'] ?? null);
+        $nomor   = array_unique([...array_keys($perSeri), ...array_keys($foto)]);
+
+        // Urut seri; yang belum dibagi (0) paling akhir.
+        usort($nomor, static fn (int $a, int $b): int => [$a === 0, $a] <=> [$b === 0, $b]);
+
+        $hasil = [];
+
+        foreach ($nomor as $n) {
+            $hasil[$n] = [
+                'peserta' => $perSeri[$n] ?? [],
+                'foto'    => $foto[$n] ?? [],
+                // Tanpa jam per seri, semua seri ikut jam mulai babak (F12-11).
+                'jam'     => $jamSeri === [] ? $babak['jam'] : ($jamSeri[$n] ?? null),
+            ];
+        }
+
+        return ['babak' => $babak, 'seri' => $hasil];
+    }
+
+    /**
+     * Nama seri untuk tampilan: "Seri 2", "Kelompok 2" (nomor tanpa
+     * lintasan), atau "Belum dibagi".
+     *
+     * @param array<string, mixed> $babak `SeriLintasan::babak()`
+     */
+    public static function namaSeri(array $babak, int $seri): string
+    {
+        if ($seri === 0) {
+            return 'Belum dibagi ke seri';
+        }
+
+        return ($babak['aturan']['lintasan'] ?? true) ? 'Seri ' . $seri : 'Kelompok ' . $seri;
+    }
+
+    /**
+     * Saring daftar babak (`daftar()['hari']`), murni.
+     *
+     * `$saringan`: `hari` ('Y-m-d', `belum` = belum dijadwalkan, kosong =
+     * semua), `sesi` (`sesi-1`, `sesi-2`, `tanpa-jam`, kosong = semua), `cari`
+     * (sebagian nama nomor, kelompok umur, atau babak), `belum` (true = hanya
+     * babak yang barisnya belum terisi semua).
+     *
+     * @param array<string, list<array<string, mixed>>> $hari
+     * @param array{hari?: string, sesi?: string, cari?: string, belum?: bool} $saringan
+     *
+     * @return array<string, list<array<string, mixed>>>
+     */
+    public static function saring(array $hari, array $saringan): array
+    {
+        $pilihHari = (string) ($saringan['hari'] ?? '');
+        $sesi      = (string) ($saringan['sesi'] ?? '');
+        $cari      = mb_strtolower(trim((string) ($saringan['cari'] ?? '')));
+        $belum     = ($saringan['belum'] ?? false) === true;
+        $hasil     = [];
+
+        foreach ($hari as $tanggal => $daftar) {
+            if ($pilihHari !== '' && $pilihHari !== ($tanggal === '' ? 'belum' : $tanggal)) {
+                continue;
+            }
+
+            $daftar = array_values(array_filter($daftar, static function (array $b) use ($sesi, $cari, $belum): bool {
+                if ($sesi !== '' && ($b['sesi'] ?? '') !== $sesi) {
+                    return false;
+                }
+
+                if ($belum && $b['peserta'] > 0 && $b['terisi'] >= $b['peserta']) {
+                    return false;
+                }
+
+                return $cari === '' || str_contains(mb_strtolower($b['nomor_lengkap'] . ' ' . $b['kelompok_umur'] . ' ' . $b['babak'] . ' ' . ($b['nomor_acara'] ?? '')), $cari);
+            }));
+
+            if ($daftar !== []) {
+                $hasil[$tanggal] = $daftar;
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Isian satu baris dari formulir menjadi isian `HasilLomba::simpanHasil()`.
+     *
+     * `$isian`: `peringkat`, `urutan_tiba`, `lintasan` (F12-02; tidak dikirim =
+     * isian tersimpan tetap), `prestasi` (waktu, poin; untuk jarak dipakai
+     * bila tanpa percobaan), `percobaan` (jarak: daftar teks), `komponen` (poin
+     * multi-lomba: kode => teks), `keterangan`, `pasal` (pasal DQ, F11-05),
+     * `versi`.
+     *
+     * Nomor jarak: percobaan dipakai bila ada percobaan yang diisi atau baris
+     * sudah punya percobaan tersimpan (`$adaPercobaan`); selain itu prestasi
+     * apa adanya, supaya prestasi yang diisi tanpa percobaan di halaman hasil
+     * tidak terhapus.
+     *
+     * @param array<string, mixed> $nomor `HasilLomba::nomor()`
+     * @param array<string, mixed> $isian
+     *
+     * @return array<string, mixed>
+     */
+    public static function isianBaris(array $nomor, array $isian, bool $adaPercobaan = false): array
+    {
+        $jenis = $nomor['jenis_hasil'];
         $baris = [
             'keterangan' => is_string($isian['keterangan'] ?? null) ? $isian['keterangan'] : '',
             'pasal'      => is_string($isian['pasal'] ?? null) ? $isian['pasal'] : '',
@@ -107,29 +208,18 @@ final class LembarJuri
             }
         }
 
+        $percobaan = array_map(static fn ($p): string => is_string($p) ? $p : '', is_array($isian['percobaan'] ?? null) ? array_values($isian['percobaan']) : []);
+        $prestasi  = is_string($isian['prestasi'] ?? null) ? $isian['prestasi'] : '';
+
         if ($jenis === JenisHasil::MULTI) {
             $baris['komponen'] = array_filter(is_array($isian['komponen'] ?? null) ? $isian['komponen'] : [], 'is_string');
-        } elseif ($jenis === JenisHasil::JARAK) {
-            $baris['percobaan'] = array_map(static fn ($p): string => is_string($p) ? $p : '', is_array($isian['percobaan'] ?? null) ? array_values($isian['percobaan']) : []);
+        } elseif ($jenis === JenisHasil::JARAK && ($adaPercobaan || array_filter($percobaan, static fn (string $p): bool => trim($p) !== '') !== [] || ! array_key_exists('prestasi', $isian))) {
+            $baris['percobaan'] = $percobaan;
         } else {
-            $baris['prestasi'] = is_string($isian['prestasi'] ?? null) ? $isian['prestasi'] : '';
+            $baris['prestasi'] = $prestasi;
         }
 
-        $galat = $hasil->simpanHasil($babakId, [$hasilId => $baris]);
-
-        if ($galat !== []) {
-            $pesan = (string) ($galat[$hasilId] ?? reset($galat));
-
-            return ['status' => $pesan === HasilLomba::PESAN_BENTROK ? 'bentrok' : 'galat', 'pesan' => $pesan];
-        }
-
-        foreach ($hasil->hasilBabak($babakId, $babak['nomor']) as $h) {
-            if ($h['id'] === $hasilId) {
-                return ['status' => 'tersimpan', 'pesan' => 'Tersimpan.', 'baris' => self::ringkas($h)];
-            }
-        }
-
-        return ['status' => 'hilang', 'pesan' => 'Peserta ini tidak ada lagi di babak ini. Muat ulang halaman.'];
+        return $baris;
     }
 
     /**

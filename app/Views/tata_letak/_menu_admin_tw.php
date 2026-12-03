@@ -13,7 +13,8 @@
  *   JavaScript kelompok terbuka dan submenu yang tidak aktif tertutup.
  * - `$tempatMenu = 'bawah'`: menu bawah ponsel, 5 butir Dasbor, Pendaftaran,
  *   Atlet, Rekap, Pengaturan (K174 butir 3); butir aktif ikon dan label
- *   oranye (K133). Akun juri: 2 butir Lembar juri dan Akun (F11-16).
+ *   oranye (K133). Akun juri: 2 butir Lembar juri dan Akun (F11-16); akun
+ *   wasit: Isian wasit dan Akun (K223).
  *
  * Penanda untuk uji dan skrip (tidak bergantung pada kelas CSS):
  * `data-menu-kelompok="<nama>"`, `data-menu-tautan="<alamat>"`,

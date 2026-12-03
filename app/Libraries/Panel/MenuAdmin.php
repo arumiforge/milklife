@@ -23,8 +23,8 @@ use App\Libraries\SesiAdmin;
  *   Menu K157). Sidebar tetap dibuka tombol menu di kepala halaman.
  *
  * Akun juri (F11-16, K181) hanya mendapat kelompok Juri: Lembar juri dan
- * Akun, keduanya juga di menu bawah, tanpa daftar akhir Pengecekan (lihat
- * `AdminFilter`).
+ * Akun; akun wasit (K223) kelompok Wasit: Isian wasit dan Akun. Keduanya
+ * juga di menu bawah, tanpa daftar akhir Pengecekan (lihat `AdminFilter`).
  *
  * Butir: `label`, `ikon` (nama ikon Lucide), `alamat`, pilihan `label_pendek`
  * (menu bawah), `bawah`, `aktif_juga` (alamat lain yang ikut menandai
@@ -36,6 +36,7 @@ use App\Libraries\SesiAdmin;
  * ikon-sprite: scan-qr-code printer list-checks calendar-clock list-ordered clipboard-pen
  * ikon-sprite: trophy medal monitor-play house circle-help images download settings
  * ikon-sprite: clipboard-list external-link chevron-down menu history user-check bell
+ * ikon-sprite: notebook-pen user-cog
  */
 final class MenuAdmin
 {
@@ -46,8 +47,8 @@ final class MenuAdmin
      */
     public static function kelompok(): array
     {
-        if (SesiAdmin::juri()) {
-            return self::kelompokJuri();
+        if (SesiAdmin::terbatas()) {
+            return self::kelompokTerbatas();
         }
 
         $kelompok = [
@@ -74,13 +75,15 @@ final class MenuAdmin
                 ['label' => 'Daftar ulang', 'ikon' => 'scan-qr-code', 'alamat' => 'admin/daftar-ulang'],
                 ['label' => 'Rekap kehadiran', 'ikon' => 'user-check', 'alamat' => 'admin/daftar-ulang/rekap'],
             ],
-            // Hari lomba (F8-03), jadwal pertandingan (F9-07), seri dan lintasan (F9-08), lembar juri (F9-09).
+            // Hari lomba (F8-03), jadwal pertandingan (F9-07), seri dan lintasan (F9-08), lembar juri (F9-09),
+            // foto lembar juri dan isian wasit (F13-02, K223).
             'Hari lomba' => [
                 ['label' => 'Cetak BIB', 'ikon' => 'printer', 'alamat' => 'admin/nomor-atlet/cetak', 'aktif_juga' => ['admin/nomor-atlet']],
                 ['label' => 'Daftar peserta', 'ikon' => 'list-checks', 'alamat' => 'admin/daftar-peserta'],
                 ['label' => 'Jadwal pertandingan', 'ikon' => 'calendar-clock', 'alamat' => 'admin/jadwal-pertandingan'],
                 ['label' => 'Seri dan lintasan', 'ikon' => 'list-ordered', 'alamat' => 'admin/seri'],
                 ['label' => 'Lembar juri', 'ikon' => 'clipboard-pen', 'alamat' => 'admin/juri'],
+                ['label' => 'Isian wasit', 'ikon' => 'notebook-pen', 'alamat' => 'admin/wasit'],
             ],
             // Hasil lomba (F8-04), klasemen (F8-05), rekor (F11-06), papan videotron (F9-13).
             'Hasil' => [
@@ -109,15 +112,19 @@ final class MenuAdmin
     }
 
     /**
-     * Menu akun juri: hanya halaman yang boleh dibukanya.
+     * Menu akun juri atau wasit: hanya halaman yang boleh dibukanya.
      *
      * @return array<string, list<array{label: string, ikon: string, alamat: string, bawah: bool}>>
      */
-    private static function kelompokJuri(): array
+    private static function kelompokTerbatas(): array
     {
+        $halaman = SesiAdmin::wasit()
+            ? ['Wasit', ['label' => 'Isian wasit', 'ikon' => 'notebook-pen', 'alamat' => 'admin/wasit', 'bawah' => true]]
+            : ['Juri', ['label' => 'Lembar juri', 'ikon' => 'clipboard-pen', 'alamat' => 'admin/juri', 'bawah' => true]];
+
         return [
-            'Juri' => [
-                ['label' => 'Lembar juri', 'ikon' => 'clipboard-pen', 'alamat' => 'admin/juri', 'bawah' => true],
+            $halaman[0] => [
+                $halaman[1],
                 ['label' => 'Akun', 'ikon' => 'user-cog', 'alamat' => 'admin/akun', 'bawah' => true],
             ],
         ];
@@ -154,7 +161,7 @@ final class MenuAdmin
      */
     public static function akhir(): array
     {
-        if (SesiAdmin::juri()) {
+        if (SesiAdmin::terbatas()) {
             return [];
         }
 
@@ -197,7 +204,7 @@ final class MenuAdmin
      */
     public static function aktifDiBawah(array $butir, ?string $aktif): bool
     {
-        if ($butir['alamat'] === 'admin/pengaturan' && ! SesiAdmin::juri()) {
+        if ($butir['alamat'] === 'admin/pengaturan' && ! SesiAdmin::terbatas()) {
             return url_is('admin/pengaturan') || self::halamanPengaturan() !== null;
         }
 
@@ -318,8 +325,8 @@ final class MenuAdmin
      */
     private static function halamanPengaturan(): ?array
     {
-        // Akun juri tidak bisa membuka Pengaturan, jadi jejaknya lewat menu juri.
-        if (SesiAdmin::juri()) {
+        // Akun juri dan wasit tidak bisa membuka Pengaturan, jadi jejaknya lewat menunya sendiri.
+        if (SesiAdmin::terbatas()) {
             return null;
         }
 

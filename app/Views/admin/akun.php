@@ -4,9 +4,9 @@
  * tata letak Tailwind `admin_tw`.
  *
  * 1. Nama dan nama pengguna → `POST admin/akun`. Kotak "Kata sandi saat ini"
- *    hanya wajib bila nama pengguna diganti. Akun juri hanya melihat kotak
- *    Nama; nama penggunanya tampil sebagai teks dan diganti admin di
- *    Pengaturan > Akun juri (K181).
+ *    hanya wajib bila nama pengguna diganti. Akun juri dan wasit hanya
+ *    melihat kotak Nama; nama penggunanya tampil sebagai teks dan diganti
+ *    admin di Pengaturan > Akun juri dan wasit (K181, K223).
  * 2. Kata sandi → `POST admin/akun/sandi`.
  *
  * Hanya satu formulir yang dikirim tiap kali, jadi ringkasan isian salah
@@ -23,7 +23,7 @@
 use App\Libraries\SesiAdmin;
 use App\Models\AdminModel;
 
-$juri = ($admin['peran'] ?? AdminModel::PERAN_ADMIN) === AdminModel::PERAN_JURI;
+$juri = AdminModel::terbatas($admin['peran'] ?? AdminModel::PERAN_ADMIN);
 
 $kotakSandi = [
     'sandi_saat_ini' => ['Kata sandi saat ini', 'current-password', 'Kata sandi yang Anda pakai untuk masuk sekarang.'],
@@ -67,7 +67,7 @@ $pesan   = static fn (string $kotak, array $galat): string => isset($galat[$kota
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
-    <?php if (! SesiAdmin::juri()) : ?>
+    <?php if (! SesiAdmin::terbatas()) : ?>
         <?= $this->include('admin/pengaturan/_navigasi') ?>
     <?php endif ?>
 
@@ -80,7 +80,7 @@ $pesan   = static fn (string $kotak, array $galat): string => isset($galat[$kota
             <div>
                 <?php if ($juri) : ?>
                     <h2 id="judul-data-akun" class="text-lg font-bold text-gray-900">Nama</h2>
-                    <p class="mt-1 text-sm text-gray-600">Nama tampil di kepala panel juri.</p>
+                    <p class="mt-1 text-sm text-gray-600">Nama tampil di kepala panel dan di riwayat tindakan.</p>
                 <?php else : ?>
                     <h2 id="judul-data-akun" class="text-lg font-bold text-gray-900">Nama dan nama pengguna</h2>
                     <p class="mt-1 text-sm text-gray-600">Nama tampil di kepala panel admin. Nama pengguna dipakai untuk masuk.</p>

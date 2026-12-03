@@ -304,12 +304,25 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->post('seri/babak/(:num)/(kunci|buka)', 'SeriController::kunci/$1/$2');
     // ---------- Akhir seri dan lintasan ----------
 
-    // ---------- Lembar juri (F9-09, K140 butir 7d) ----------
-    // Isian prestasi cepat dari ponsel per babak dan seri; simpan per baris.
+    // ---------- Lembar juri (F9-09; foto lembar juri F13-02, K223) ----------
+    // Daftar heat, cetak lembar juri, dan foto lembar juri per heat. Isian hasil
+    // per baris dari ponsel ditolak (K223); hasil diisi di Isian wasit.
     $routes->get('juri', 'JuriController::index');
     $routes->get('juri/babak/(:num)', 'JuriController::babak/$1');
+    $routes->get('juri/babak/(:num)/pdf', 'JuriController::pdf/$1');
+    $routes->post('juri/babak/(:num)/foto', 'JuriController::unggah/$1');
     $routes->post('juri/babak/(:num)/(:num)', 'JuriController::simpan/$1/$2');
+    $routes->get('juri/foto/(:num)', 'JuriController::foto/$1');
+    $routes->post('juri/foto/(:num)/ganti', 'JuriController::ganti/$1');
+    $routes->post('juri/foto/(:num)/hapus', 'JuriController::hapusFoto/$1');
     // ---------- Akhir lembar juri ----------
+
+    // ---------- Isian wasit (F13-02, K223) ----------
+    // Hasil dari lembar wasit per heat, untuk admin dan akun wasit.
+    $routes->get('wasit', 'WasitController::index');
+    $routes->get('wasit/babak/(:num)', 'WasitController::babak/$1');
+    $routes->post('wasit/babak/(:num)', 'WasitController::simpan/$1');
+    // ---------- Akhir isian wasit ----------
 
     // Klasemen sekolah per kelompok umur, semua nomor termasuk yang belum terbit (F8-05).
     $routes->get('klasemen', 'KlasemenController::index');
@@ -421,15 +434,15 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         $routes->post('hasil', 'MetodeKlasemenController::simpan');
         // ---------- Akhir metode klasemen (F9-11) ----------
 
-        // ---------- Akun juri (F11-16, K181) ----------
-        // Satu akun per juri; akun juri sendiri hanya bisa membuka Lembar juri dan Akun.
+        // ---------- Akun juri dan wasit (F11-16, K181, K223) ----------
+        // Satu akun per juri atau wasit; akun juri hanya bisa membuka Lembar juri dan Akun, akun wasit Isian wasit dan Akun.
         $routes->get('akun-juri', 'AkunJuriController::index');
         $routes->get('akun-juri/tambah', 'AkunJuriController::tambah');
         $routes->post('akun-juri', 'AkunJuriController::buat');
         $routes->get('akun-juri/(:num)/ubah', 'AkunJuriController::ubah/$1');
         $routes->post('akun-juri/(:num)', 'AkunJuriController::perbarui/$1');
         $routes->post('akun-juri/(:num)/hapus', 'AkunJuriController::hapus/$1');
-        // ---------- Akhir akun juri ----------
+        // ---------- Akhir akun juri dan wasit ----------
 
         // ---------- Papan videotron (F9-13) ----------
         $routes->get('videotron', 'VideotronController::index');
