@@ -59,7 +59,7 @@ $teksSeri = static function (array $b): string {
     }
 
     return '<span class="mt-0.5 block text-xs text-gray-600" data-jam-seri>' . esc(implode(' · ', array_map(
-        static fn (array $s): string => 'Seri ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])),
+        static fn (array $s): string => 'Heat ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])),
         JadwalPertandingan::daftarSeri($b),
     ))) . '</span>';
 };
@@ -74,7 +74,7 @@ $tindakan = static function (array $b, string $status): string {
 
     if (! empty($b['alamat_seri'])) {
         $html .= '<a href="' . esc($b['alamat_seri'], 'attr') . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-seri>'
-            . ikon('list-ordered', 'size-4') . 'Daftar seri<span class="sr-only"> ' . esc($b['nomor_lengkap'] . ' ' . $b['babak']) . '</span></a>';
+            . ikon('list-ordered', 'size-4') . 'Daftar heat<span class="sr-only"> ' . esc($b['nomor_lengkap'] . ' ' . $b['babak']) . '</span></a>';
     }
 
     return $html === '' ? '<span class="text-sm text-gray-500">' . ($status === 'selesai' ? '' : 'Hasil menyusul') . '</span>' : $html;

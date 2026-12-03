@@ -127,7 +127,7 @@ final class ImporJadwalPanitiaTest extends UjiBasisData
         $this->assertSame(9, $xpath->query('//ol[@data-kartu-impor]/li')->length);
         $pratinjau->assertSee('Nomor lomba "Lari 200 m" tidak ada di Putra KU 10. Nomor yang ada: Lari 60 m, Frog Jump, Turbo Throw');
         $pratinjau->assertSee('KU "KU 99" tidak ada di web.');
-        $pratinjau->assertSee('Seri 2 babak ini sudah ada di baris 3.');
+        $pratinjau->assertSee('Heat 2 babak ini sudah ada di baris 3.');
         $pratinjau->assertSee('Waktu mulai "pagi" belum terbaca. Tulis seperti 07.00.');
         $pratinjau->assertSee('Sebelumnya Rabu, 9 Desember 2099 pukul 08.00.');
         $this->assertSame(1, $xpath->query('//button[@data-simpan-impor][contains(., "Simpan 4 baris")]')->length);
@@ -219,7 +219,7 @@ final class ImporJadwalPanitiaTest extends UjiBasisData
         $this->assertSame(['Frog Jump Putra KU 10 ditandai tidak dilombakan. Ubah dulu di Pengaturan > Nomor lomba bila ternyata dilombakan.'], $rencana['baris'][2]['alasan']);
         $this->assertSame(['KU 15 tidak punya nomor Mixed. Periksa kolom Putra/Putri dan KU.'], $rencana['baris'][3]['alasan']);
         $this->assertSame('Babak Final belum ada dan akan dibuat.', $rencana['baris'][4]['keterangan']);
-        $this->assertSame(['Seri lain babak ini dijadwalkan Rabu, 9 Desember 2099. Satu babak harus di satu tanggal; samakan tanggalnya.'], $rencana['baris'][5]['alasan']);
+        $this->assertSame(['Heat lain babak ini dijadwalkan Rabu, 9 Desember 2099. Satu babak harus di satu tanggal; samakan tanggalnya.'], $rencana['baris'][5]['alasan']);
 
         $jumlah = (new ImporJadwal())->simpan($baca['baris']);
         $this->assertSame(['babak_baru' => 1, 'babak_diubah' => 1, 'baris' => 2, 'dilewati' => 4], $jumlah);
@@ -237,7 +237,7 @@ final class ImporJadwalPanitiaTest extends UjiBasisData
         $this->assertSame('{"1":"08:30","2":"08:35","3":"08:40"}', $this->db->table('babak')->where('id', $babak['penyisihan'])->get()->getRow()->jam_seri);
 
         // Jam per seri tampil di halaman admin.
-        $this->assertStringContainsString('Seri 1 08.30 · Seri 2 08.35 · Seri 3 08.40', $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT))->query('//*[@data-jam-seri]')->item(0)->textContent);
+        $this->assertStringContainsString('Heat 1 08.30 · Heat 2 08.35 · Heat 3 08.40', $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT))->query('//*[@data-jam-seri]')->item(0)->textContent);
 
         $zip = tempnam(sys_get_temp_dir(), 'milklife-paket-') . '.zip';
 

@@ -13,7 +13,7 @@
         <?= komponen('peringatan', [
             'jenis' => 'peringatan',
             'judul' => 'Nomor ini tidak dilombakan',
-            'isi'   => esc($nomor['keterangan']) . ' Nomor ini tidak tampil di jadwal, daftar seri, klasemen, dan videotron. Ubah statusnya di <a class="font-semibold underline" href="' . site_url('admin/pengaturan/nomor-lomba/' . (int) $nomor['id'] . '/ubah') . '">Pengaturan > Nomor lomba</a>.',
+            'isi'   => esc($nomor['keterangan']) . ' Nomor ini tidak tampil di jadwal, daftar heat, klasemen, dan videotron. Ubah statusnya di <a class="font-semibold underline" href="' . site_url('admin/pengaturan/nomor-lomba/' . (int) $nomor['id'] . '/ubah') . '">Pengaturan > Nomor lomba</a>.',
         ]) ?>
     </div>
 <?php elseif (($peringatan ?? null) !== null) : ?>

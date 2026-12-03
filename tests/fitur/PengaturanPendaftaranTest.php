@@ -73,12 +73,12 @@ final class PengaturanPendaftaranTest extends UjiBasisData
         // K188: bawaan menyala seperti Seri 1.
         $hasil = $this->bukaSebagaiAdmin(self::ALAMAT);
         $hasil->assertSee('Ganti atlet dibuka');
-        $hasil->assertSee('Boleh setelah seri dikunci');
+        $hasil->assertSee('Boleh setelah heat dikunci');
         $this->assertMatchesRegularExpression('/id="ganti_atlet"[^>]*checked/', (string) $hasil->getBody());
         $this->assertMatchesRegularExpression('/id="ganti_atlet_seri_dikunci"[^>]*checked/', (string) $hasil->getBody());
 
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/ganti-atlet', ['ganti_atlet' => '1', 'ganti_atlet_seri_dikunci' => '0']);
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Ganti atlet dibuka sampai seri babak atlet itu dikunci.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Ganti atlet dibuka sampai heat babak atlet itu dikunci.');
         $this->assertTrue((bool) setting('Pendaftaran.ganti_atlet'));
         $this->assertFalse((bool) setting('Pendaftaran.ganti_atlet_seri_dikunci'));
 

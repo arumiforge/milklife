@@ -16,7 +16,7 @@ use Throwable;
  * - `/layar`: daftar tautan tampilan untuk operator videotron vendor, per
  *   hari dan sesi, klasemen, kelompok umur, dan nomor lomba
  *   (`App\Libraries\Hasil\TampilanVideotron::daftar()`).
- * - `/layar/<jenis>/…` (`seri`, `sesi`, `klasemen`, `kelompok-umur`,
+ * - `/layar/<jenis>/…` (`heat` atau alamat lama `seri`, `sesi`, `klasemen`, `kelompok-umur`,
  *   `nomor`): satu tampilan tetap layar penuh yang tidak berganti sendiri.
  *   Isinya dari JSON `/layar/data/<jenis>/…`, diambil ulang diam-diam setiap
  *   `SEGAR_DETIK` supaya hasil baru masuk tanpa memuat ulang.
@@ -100,7 +100,6 @@ class LayarController extends BaseController
             ->setBody(view('layar/daftar', [
                 'daftar'    => $daftar,
                 'namaAcara' => (new IsiHalamanDepan())->acara()['nama'],
-                'sebutan'   => PapanVideotron::sebutanSeri(),
             ]));
     }
 
@@ -122,11 +121,13 @@ class LayarController extends BaseController
     }
 
     /**
-     * Satu tampilan tetap, misalnya `layar/seri/12/2` atau `layar/klasemen/A`.
+     * Satu tampilan tetap, misalnya `layar/heat/12/2` atau `layar/klasemen/A`.
+     * `heat` sama dengan alamat lama `seri` (F13-11).
      */
     public function tampil(string $jenis, string ...$argumen): ResponseInterface
     {
         $this->pastikanTampil();
+        $jenis = $jenis === 'heat' ? 'seri' : $jenis;
 
         return $this->halamanLayar($this->dataTampilanTembolok($jenis, $argumen), site_url('layar/data/' . $jenis . '/' . implode('/', array_map('rawurlencode', $argumen))));
     }
@@ -134,6 +135,7 @@ class LayarController extends BaseController
     public function dataTampilan(string $jenis, string ...$argumen): ResponseInterface
     {
         $this->pastikanTampil();
+        $jenis = $jenis === 'heat' ? 'seri' : $jenis;
 
         return $this->jawabData(fn (): array => $this->dataTampilanTembolok($jenis, $argumen));
     }

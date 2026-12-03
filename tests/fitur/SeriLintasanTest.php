@@ -130,7 +130,7 @@ final class SeriLintasanTest extends UjiBasisData
         $halaman->assertOK();
 
         $bagi = $this->kirimSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan'] . '/bagi', ['jumlah_seri' => '', 'benih' => '777']);
-        $this->assertBerhasilDialihkan($bagi, 'admin/seri/babak/' . $babak['penyisihan'] . '#daftar-seri', '20 peserta dibagi ke 3 seri, diacak penuh, paling banyak 3 atlet satu sekolah per seri. Periksa dan geser bila perlu, lalu kunci daftarnya.');
+        $this->assertBerhasilDialihkan($bagi, 'admin/seri/babak/' . $babak['penyisihan'] . '#daftar-seri', '20 peserta dibagi ke 3 heat, diacak penuh, paling banyak 3 atlet satu sekolah per heat. Periksa dan geser bila perlu, lalu kunci daftarnya.');
         $bagi->assertSessionMissing('pesan_galat');
 
         $baris = $this->barisHasil($babak['penyisihan']);
@@ -173,7 +173,7 @@ final class SeriLintasanTest extends UjiBasisData
         $bagi = $this->kirimSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan'] . '/bagi', ['benih' => '4']);
         $bagi->assertRedirectTo(site_url('admin/seri/babak/' . $babak['penyisihan']) . '#daftar-seri');
         $bagi->assertSessionHas('pesan_sukses');
-        $bagi->assertSessionHas('pesan_galat', 'Batas 3 atlet satu sekolah per seri tidak bisa dipenuhi, jadi dibagi serata mungkin: SD KARANGAN 30000001 5 atlet di seri 1; SD KARANGAN 30000001 5 atlet di seri 2. Tambah banyak seri bila perlu.');
+        $bagi->assertSessionHas('pesan_galat', 'Batas 3 atlet satu sekolah per heat tidak bisa dipenuhi, jadi dibagi serata mungkin: SD KARANGAN 30000001 5 atlet di heat 1; SD KARANGAN 30000001 5 atlet di heat 2. Tambah banyak heat bila perlu.');
         $perSekolah = $this->sekolahPerSeri($this->barisHasil($babak['penyisihan']));
         ksort($perSekolah['30000001']);
         $this->assertSame([1 => 5, 2 => 5], $perSekolah['30000001']);
@@ -254,7 +254,7 @@ final class SeriLintasanTest extends UjiBasisData
             $a['id'] => ['seri' => '2', 'lintasan' => '1'],
             $b['id'] => ['seri' => '', 'lintasan' => ''],
         ]]);
-        $this->assertBerhasilDialihkan($simpan, 'admin/seri/babak/' . $babak['penyisihan'] . '#daftar-seri', 'Seri dan lintasan tersimpan.');
+        $this->assertBerhasilDialihkan($simpan, 'admin/seri/babak/' . $babak['penyisihan'] . '#daftar-seri', 'Heat dan lintasan tersimpan.');
         $baru = array_column($this->barisHasil($babak['penyisihan']), null, 'id');
         $this->assertSame([2, 1], [$baru[$a['id']]['seri'], $baru[$a['id']]['lintasan']]);
         $this->assertNull($baru[$b['id']]['seri']);
@@ -335,7 +335,7 @@ final class SeriLintasanTest extends UjiBasisData
         $galat->assertRedirectTo(site_url($alamat));
         $galat->assertSessionHas('galat_susun', ['kunci' => 'Centang dulu atlet yang lolos.']);
         $galat = $this->kirimSebagaiAdmin($alamat, ['tujuan' => (string) $babak['final'], 'lolos' => array_slice($urutan, 0, 4), 'jumlah_seri' => '5']);
-        $galat->assertSessionHas('galat_susun', ['jumlah_seri' => 'Banyak seri untuk 4 atlet harus 1 sampai 4. Kosongkan supaya dipilih otomatis.']);
+        $galat->assertSessionHas('galat_susun', ['jumlah_seri' => 'Banyak heat untuk 4 atlet harus 1 sampai 4. Kosongkan supaya dipilih otomatis.']);
         $galat = $this->kirimSebagaiAdmin($alamat, ['tujuan' => '999999', 'lolos' => array_slice($urutan, 0, 4)]);
         $this->assertArrayHasKey('tujuan', (array) $_SESSION['galat_susun']);
         $this->assertSame(0, $this->db->table('hasil')->where('babak_id', $babak['final'])->countAllResults());
@@ -343,7 +343,7 @@ final class SeriLintasanTest extends UjiBasisData
         // Panitia mencentang 8 atlet (urutan kiriman tidak berpengaruh) langsung ke Final.
         $lolos = array_slice($urutan, 0, 8);
         $susun = $this->kirimSebagaiAdmin($alamat, ['tujuan' => (string) $babak['final'], 'lolos' => array_reverse($lolos), 'jumlah_seri' => '']);
-        $this->assertBerhasilDialihkan($susun, 'admin/seri/babak/' . $babak['final'] . '#daftar-seri', '8 atlet yang lolos dibagi ke 1 seri. Periksa dan geser bila perlu, lalu kunci daftarnya.');
+        $this->assertBerhasilDialihkan($susun, 'admin/seri/babak/' . $babak['final'] . '#daftar-seri', '8 atlet yang lolos dibagi ke 1 heat. Periksa dan geser bila perlu, lalu kunci daftarnya.');
 
         $final = $this->barisHasil($babak['final']);
         $this->assertCount(8, $final);
@@ -389,7 +389,7 @@ final class SeriLintasanTest extends UjiBasisData
         $tolak->assertSessionHas('galat_susun', ['nama_baru' => 'Pilih jenis babak baru: Semi final.']);
         $baru = $this->kirimSebagaiAdmin($alamat, ['tujuan' => 'baru:Semi final', 'lolos' => array_slice($urutan, 0, 10), 'jumlah_seri' => '2']);
         $semi = (int) $this->db->table('babak')->where('nomor_lomba_id', $this->idInduk['lari60putra'])->where('nama', 'Semi final')->get()->getRow()->id;
-        $this->assertBerhasilDialihkan($baru, 'admin/seri/babak/' . $semi . '#daftar-seri', '10 atlet yang lolos dibagi ke 2 seri. Periksa dan geser bila perlu, lalu kunci daftarnya.');
+        $this->assertBerhasilDialihkan($baru, 'admin/seri/babak/' . $semi . '#daftar-seri', '10 atlet yang lolos dibagi ke 2 heat. Periksa dan geser bila perlu, lalu kunci daftarnya.');
         $this->assertSame([1 => 5, 2 => 5], $this->hitungPerSeri($this->barisHasil($semi)));
         $this->assertSame([], (new SeriLintasan())->babakBaruSusun((new SeriLintasan())->babak($babak['penyisihan'])), 'Semi final dan Final sudah ada.');
         $this->assertSame([], (new SeriLintasan())->babakBaruSusun((new SeriLintasan())->babak($semi)), 'Final sudah ada.');
@@ -469,7 +469,7 @@ final class SeriLintasanTest extends UjiBasisData
         $pdf->assertOK();
         $this->assertStringStartsWith('application/pdf', $pdf->response()->getHeaderLine('Content-Type'));
         $this->assertStringStartsWith('%PDF', $pdf->response()->getBody());
-        $this->assertStringContainsString('filename="Daftar_Seri_', $pdf->response()->getHeaderLine('Content-Disposition'));
+        $this->assertStringContainsString('filename="Daftar_Heat_', $pdf->response()->getHeaderLine('Content-Disposition'));
 
         $excel = $this->bukaSebagaiAdmin('admin/seri/hari/' . self::HARI . '/excel')->response();
         $this->assertInstanceOf(DownloadResponse::class, $excel);
@@ -484,7 +484,7 @@ final class SeriLintasanTest extends UjiBasisData
             @unlink($berkas);
         }
 
-        $this->assertSame(['Nomor', 'Babak', 'Jadwal', 'Seri', 'Lintasan/Urutan', 'No. Atlet', 'Nama/Regu', 'Anggota', 'Sekolah', 'Prestasi'], $lembar[0]);
+        $this->assertSame(['Nomor', 'Babak', 'Jadwal', 'Heat', 'Lintasan/Urutan', 'No. Atlet', 'Nama/Regu', 'Anggota', 'Sekolah', 'Prestasi'], $lembar[0]);
         $this->assertCount(11, $lembar);
         $this->assertSame('Penyisihan', $lembar[1][1]);
 

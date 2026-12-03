@@ -640,8 +640,8 @@ final class HasilLomba
     {
         $isi = 'Babak ' . $namaBabak . ' ' . $namaNomor . ' akan dihapus'
             . ($info['peserta'] > 0
-                ? ' beserta ' . $info['peserta'] . ' hasil peserta' . ($info['berhasil'] > 0 ? ' (' . $info['berhasil'] . ' sudah diisi)' : '') . ', seri, lintasan, dan jadwalnya.'
-                : ' beserta seri dan jadwalnya. Babak ini belum punya peserta.');
+                ? ' beserta ' . $info['peserta'] . ' hasil peserta' . ($info['berhasil'] > 0 ? ' (' . $info['berhasil'] . ' sudah diisi)' : '') . ', heat, lintasan, dan jadwalnya.'
+                : ' beserta heat dan jadwalnya. Babak ini belum punya peserta.');
         $peringatan = [];
 
         if ($terbit) {
@@ -1178,7 +1178,7 @@ final class HasilLomba
         $galat = [];
 
         if ($nama === '') {
-            $galat['nama'] = 'Nama babak belum diisi. Contoh: Penyisihan seri 1, Semifinal, atau Final.';
+            $galat['nama'] = 'Nama babak belum diisi. Contoh: Penyisihan heat 1, Semifinal, atau Final.';
         } elseif (mb_strlen($nama) > self::NAMA_BABAK_MAKSIMAL) {
             $galat['nama'] = 'Nama babak terlalu panjang. Persingkat menjadi paling banyak ' . self::NAMA_BABAK_MAKSIMAL . ' huruf.';
         } else {
@@ -1189,7 +1189,7 @@ final class HasilLomba
             }
 
             if ($kembar->countAllResults() > 0) {
-                $galat['nama'] = 'Babak ' . $nama . ' sudah ada di nomor ini. Pakai nama lain, misalnya tambahkan nomor serinya.';
+                $galat['nama'] = 'Babak ' . $nama . ' sudah ada di nomor ini. Pakai nama lain, misalnya tambahkan nomor heat-nya.';
             }
         }
 

@@ -57,7 +57,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
     <?= $this->include('admin/pengaturan/_navigasi') ?>
 
     <p class="text-gray-700">
-        Satu berkas cadangan berisi semua data web ini: pendaftaran, atlet, atlet yang diganti dan ditolak, hasil lomba, babak, seri, riwayat tindakan admin,
+        Satu berkas cadangan berisi semua data web ini: pendaftaran, atlet, atlet yang diganti dan ditolak, hasil lomba, babak, heat, riwayat tindakan admin,
         semua pengaturan, serta semua foto, bukti bayar, dan berkas unggahan. Akun admin dan kata sandinya tidak ikut.
     </p>
 

@@ -231,7 +231,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasIsian, $kelasLab
             <details id="excel-jadwal" class="rounded-2xl border border-gray-200 bg-white shadow-lembut"<?= $adaImpor ? ' open' : '' ?>>
                 <summary class="flex min-h-11 cursor-pointer items-center p-4 text-lg font-bold text-gray-900 sm:px-5">Excel jadwal panitia</summary>
                 <div class="border-t border-gray-200 p-4 sm:p-5">
-                    <p class="text-sm text-gray-600">Satu baris untuk satu seri: tanggal, nomor seri, waktu mulai, nomor lomba, putra/putri, KU, dan babak. Anda melihat pratinjaunya dulu sebelum disimpan. Hasil yang sudah diisi juri tidak berubah. Sesi, UPP, dan ISHOMA tidak dibaca dari Excel; aturlah di halaman ini.</p>
+                    <p class="text-sm text-gray-600">Satu baris untuk satu heat: tanggal, nomor heat, waktu mulai, nomor lomba, putra/putri, KU, dan babak. Anda melihat pratinjaunya dulu sebelum disimpan. Hasil yang sudah diisi juri tidak berubah. Sesi, UPP, dan ISHOMA tidak dibaca dari Excel; aturlah di halaman ini.</p>
                     <div class="mt-3">
                         <?= komponen('tombol', ['label' => 'Unduh contoh kosong', 'href' => site_url('admin/jadwal-pertandingan/contoh'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['data-unduh-contoh-jadwal' => '']]) ?>
                     </div>

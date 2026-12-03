@@ -28,7 +28,7 @@ $teksLolos = SeriLintasan::teksLolos($tanda, $ke);
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
-<?= $this->section('judul') ?>Daftar seri <?= esc($nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' ' . $babak['nama']) ?> – <?= esc($namaAcara) ?><?= $this->endSection() ?>
+<?= $this->section('judul') ?>Daftar heat <?= esc($nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' ' . $babak['nama']) ?> – <?= esc($namaAcara) ?><?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <section class="latar-merek border-b border-gray-200/70" aria-labelledby="judul-daftar-seri">
@@ -54,11 +54,11 @@ $teksLolos = SeriLintasan::teksLolos($tanda, $ke);
 </section>
 
 <div class="mx-auto max-w-screen-xl px-4 py-6 sm:py-8">
-    <h2 class="text-xl font-bold text-primary-900 sm:text-2xl"><?= $lintasan ? 'Seri dan lintasan' : 'Kelompok dan urutan tampil' ?></h2>
+    <h2 class="text-xl font-bold text-primary-900 sm:text-2xl"><?= $lintasan ? 'Heat dan lintasan' : 'Kelompok dan urutan tampil' ?></h2>
     <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-daftar-seri>
         <?php foreach ($perSeri as $seri => $peserta) : ?>
             <section class="rounded-2xl border border-gray-200 bg-white shadow-lembut" aria-labelledby="judul-seri-<?= $seri ?>" data-seri="<?= $seri ?>">
-                <h3 id="judul-seri-<?= $seri ?>" class="rounded-t-2xl bg-linear-to-r from-oranye-600 to-magenta-600 px-4 py-2.5 text-base font-bold text-white"><?= $lintasan ? 'Seri ' . $seri : 'Kelompok ' . $seri ?></h3>
+                <h3 id="judul-seri-<?= $seri ?>" class="rounded-t-2xl bg-linear-to-r from-oranye-600 to-magenta-600 px-4 py-2.5 text-base font-bold text-white"><?= $lintasan ? 'Heat ' . $seri : 'Kelompok ' . $seri ?></h3>
                 <ol class="divide-y divide-gray-100">
                     <?php foreach ($peserta as $p) : ?>
                         <?php $t = $tanda[$p['kunci']] ?? null; ?>
@@ -92,7 +92,7 @@ $teksLolos = SeriLintasan::teksLolos($tanda, $ke);
     <?php endif ?>
 
     <p class="mt-8 text-sm text-gray-600">
-        Ada pertanyaan tentang seri dan lintasan? Lihat halaman <a href="<?= site_url('bantuan') ?>" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline">Bantuan</a>.
+        Ada pertanyaan tentang heat dan lintasan? Lihat halaman <a href="<?= site_url('bantuan') ?>" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline">Bantuan</a>.
     </p>
 </div>
 <?= $this->endSection() ?>

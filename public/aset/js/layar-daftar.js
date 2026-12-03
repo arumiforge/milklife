@@ -4,8 +4,9 @@
  *
  * Tombol `[data-salin-alamat]` tersembunyi tanpa JavaScript; skrip ini
  * menampilkannya bila peramban bisa menyalin ke papan klip. Klik menyalin
- * alamat, label tombol berubah "Tersalin" sebentar, dan pesan untuk pembaca
- * layar ditulis di `[data-salin-status]`.
+ * alamat; tombol (ikon saja, F13-11) diberi `data-tersalin` sebentar supaya
+ * ikonnya hijau, label tersembunyinya berubah "Tersalin", dan pesan untuk
+ * pembaca layar ditulis di `[data-salin-status]`.
  */
 (function () {
     'use strict';
@@ -27,6 +28,7 @@
                 if (label) {
                     label.textContent = 'Tersalin';
                 }
+                tombol.setAttribute('data-tersalin', '');
                 if (status) {
                     status.textContent = 'Alamat tersalin.';
                 }
@@ -35,6 +37,7 @@
                     if (label) {
                         label.textContent = 'Salin';
                     }
+                    tombol.removeAttribute('data-tersalin');
                 }, 2000);
             }).catch(function () {
                 if (status) {

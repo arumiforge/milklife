@@ -65,7 +65,7 @@ final class TampilanVideotron
      * @var array<string, string>
      */
     public const JENIS = [
-        'seri'          => 'Per seri',
+        'seri'          => 'Per heat',
         'sesi'          => 'Per sesi',
         'klasemen'      => 'Klasemen',
         'kelompok-umur' => 'Per kelompok umur',
@@ -251,7 +251,7 @@ final class TampilanVideotron
 
         $seri  = (int) $nomorSeri;
         $nomor = $babak['nomor'];
-        $sebutan = PapanVideotron::sebutanSeri();
+        $sebutan = PapanVideotron::SEBUTAN_HEAT;
         $judul   = $nomor['nama'] . ' · ' . $nomor['kelompok_umur'] . ' · ' . $babak['nama'] . ' · ' . $sebutan . ' ' . $seri;
         $dasar = ['judul' => $judul, 'isi' => ['hasil', 'start']];
 
@@ -264,7 +264,7 @@ final class TampilanVideotron
         }
 
         if (! $babak['dikunci']) {
-            return $dasar + ['kosong' => 'Daftar start tampil di sini setelah panitia mengunci daftar seri.'];
+            return $dasar + ['kosong' => 'Daftar start tampil di sini setelah panitia mengunci daftar heat.'];
         }
 
         $lintasan = $this->seri->aturanNomor($nomor)['lintasan'];

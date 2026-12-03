@@ -59,7 +59,7 @@ use App\Libraries\Hasil\UnduhanSeri;
 <div class="subjudul"><?= esc($judul) ?></div>
 
 <?php if ($daftar === []) : ?>
-    <p class="kosong">Belum ada babak yang dibagi ke seri.</p>
+    <p class="kosong">Belum ada babak yang dibagi ke heat.</p>
 <?php endif ?>
 
 <?php foreach ($daftar as $d) : ?>
@@ -77,7 +77,7 @@ use App\Libraries\Hasil\UnduhanSeri;
         <?php if (! $b['dikunci']) : ?> · <span class="belum">Belum dikunci, bisa berubah</span><?php endif ?>
     </div>
     <?php foreach ($d['seri'] as $seri => $peserta) : ?>
-        <h3><?= $seri === 0 ? 'Belum dibagi' : ($lintasan ? 'Seri ' . $seri : 'Kelompok ' . $seri) ?> (<?= count($peserta) ?> <?= $beregu ? 'regu' : 'atlet' ?>)</h3>
+        <h3><?= $seri === 0 ? 'Belum dibagi' : ($lintasan ? 'Heat ' . $seri : 'Kelompok ' . $seri) ?> (<?= count($peserta) ?> <?= $beregu ? 'regu' : 'atlet' ?>)</h3>
         <table class="data">
             <thead>
                 <tr>

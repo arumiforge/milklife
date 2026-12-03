@@ -45,7 +45,7 @@ $rincian = static fn (array $b): string => implode(' · ', [
     $b['kategori'] !== null ? esc(NomorLombaModel::KATEGORI[$b['kategori']] ?? '') : $teks($b, 'kategori'),
     $teks($b, 'ku'),
     $b['babak'] !== null ? esc($b['babak']) : $teks($b, 'babak'),
-    'Seri ' . ($b['seri'] !== null ? $b['seri'] : $teks($b, 'seri')),
+    'Heat ' . ($b['seri'] !== null ? $b['seri'] : $teks($b, 'seri')),
 ]);
 $letak   = static fn (array $b): string => 'Baris ' . $b['baris'] . ($banyakLembar > 1 ? ' (lembar ' . $b['lembar'] . ')' : '');
 $catatan = static function (array $b): string {

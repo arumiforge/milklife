@@ -67,7 +67,7 @@ final class FotoLembarJuriTest extends UjiBasisData
 
         $this->pilihFoto([['seri2.jpg', self::gambarPanel(3000, 2250, 'jpg')], ['seri2b.png', self::gambarPanel(600, 800)]]);
         $hasil = $this->kirimSebagaiAdmin('admin/juri/babak/' . $babak . '/foto', ['seri' => '2'], UjiHalaman::SESI_JURI);
-        $this->assertBerhasilDialihkan($hasil, 'admin/juri/babak/' . $babak . '?seri=2#seri-2', '2 foto tersimpan di Seri 2.');
+        $this->assertBerhasilDialihkan($hasil, 'admin/juri/babak/' . $babak . '?seri=2#seri-2', '2 foto tersimpan di Heat 2.');
 
         $foto = $this->db->table('foto_lembar_juri')->where('babak_id', $babak)->orderBy('id')->get()->getResultArray();
         $this->assertCount(2, $foto);
@@ -89,7 +89,7 @@ final class FotoLembarJuriTest extends UjiBasisData
         $this->assertCount(1, $riwayat);
         $this->assertSame([RiwayatAdmin::TANPA_ID, 'Juri Uji'], [$riwayat[0]['id_pendaftaran'], $riwayat[0]['nama_admin']]);
         $this->assertStringContainsString('2 foto lembar juri diunggah', $riwayat[0]['ringkasan']);
-        $this->assertStringContainsString('Seri 2', $riwayat[0]['ringkasan']);
+        $this->assertStringContainsString('Heat 2', $riwayat[0]['ringkasan']);
 
         // Halaman juri: dua gambar kecil di Seri 2 dengan Ganti dan Hapus; jumlah foto di daftar babak.
         $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri/babak/' . $babak . '?seri=2', UjiHalaman::SESI_JURI));
@@ -120,7 +120,7 @@ final class FotoLembarJuriTest extends UjiBasisData
         // Seri yang tidak ada di babak ini.
         $this->pilihFoto([['a.jpg', self::gambarPanel(40, 30, 'jpg')]]);
         $hasil = $this->kirimSebagaiAdmin('admin/juri/babak/' . $babak . '/foto', ['seri' => '7'], UjiHalaman::SESI_JURI);
-        $this->assertGagalDialihkan($hasil, 'admin/juri/babak/' . $babak, 'Seri itu tidak ada lagi di babak ini. Muat ulang halaman, lalu pilih seri yang benar.');
+        $this->assertGagalDialihkan($hasil, 'admin/juri/babak/' . $babak, 'Heat itu tidak ada lagi di babak ini. Muat ulang halaman, lalu pilih heat yang benar.');
 
         // Terlalu banyak sekaligus.
         $this->pilihFoto(array_fill(0, FotoLembarJuri::SEKALI_UNGGAH + 1, ['a.jpg', self::gambarPanel(40, 30, 'jpg')]));

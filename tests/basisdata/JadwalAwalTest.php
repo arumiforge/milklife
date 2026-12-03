@@ -146,7 +146,7 @@ final class JadwalAwalTest extends UjiBasisData
         $this->assertSame(EXIT_SUCCESS, $this->jalankan());
         $keluaran = $this->getStreamFilterBuffer();
         $this->assertStringContainsString('Dilewati (tidak diubah):', $keluaran);
-        $this->assertStringContainsString('daftar seri sudah dikunci, jadwalnya tidak diubah.', $keluaran);
+        $this->assertStringContainsString('daftar heat sudah dikunci, jadwalnya tidak diubah.', $keluaran);
         $this->assertSame('06:30:00', $this->db->table('babak')->select('jam_mulai')->where('id', $dikunci)->get()->getRow()->jam_mulai);
     }
 

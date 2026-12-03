@@ -333,7 +333,7 @@ $judulBagian = 'px-1 text-sm font-bold text-gray-900';
                                     value="<?= esc($isian['peserta_minimal'] ?? '', 'attr') ?>" aria-describedby="<?= $jelas('peserta_minimal', 'peserta_minimal-bantuan') ?>">
                                 <?= $satuan($beregu ? 'regu' : 'atlet') ?>
                             </div>
-                            <p id="peserta_minimal-bantuan" class="<?= $bantuan ?>">Bila peserta Lunas atau hadir kurang dari angka ini, halaman Hasil dan Seri memberi peringatan. Medali tidak dikurangi otomatis. Kosongkan bila tanpa batas.</p>
+                            <p id="peserta_minimal-bantuan" class="<?= $bantuan ?>">Bila peserta Lunas atau hadir kurang dari angka ini, halaman Hasil dan Heat memberi peringatan. Medali tidak dikurangi otomatis. Kosongkan bila tanpa batas.</p>
                             <?= $pesan('peserta_minimal') ?>
                         </div>
                         <div class="space-y-3">
@@ -341,7 +341,7 @@ $judulBagian = 'px-1 text-sm font-bold text-gray-900';
                                 'label'   => 'Tidak dilombakan',
                                 'nama'    => 'tidak_dilombakan',
                                 'centang' => ($isian['tidak_dilombakan'] ?? '0') === '1',
-                                'bantuan' => 'Nomor ini keluar dari jadwal, seri, klasemen, dan videotron. Halaman hasil menulis alasannya.',
+                                'bantuan' => 'Nomor ini keluar dari jadwal, heat, klasemen, dan videotron. Halaman hasil menulis alasannya.',
                             ]) ?>
                             <div>
                                 <label for="alasan_tidak_dilombakan" class="<?= $label ?>">Alasan</label>
