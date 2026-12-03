@@ -112,23 +112,27 @@
         } else {
             el.insertAdjacentElement('afterend', tombol);
         }
-
-        ukur(sasaran, tombol);
     }
 
-    /** Tombol hanya tampil bila teksnya memang terpotong (atau sedang dibuka). */
-    function ukur(sasaran, tombol) {
-        if (sasaran.classList.contains('teks-ringkas-buka') || !tampak(sasaran)) {
-            return;
-        }
-        tombol.hidden = sasaran.scrollHeight <= sasaran.clientHeight + 1;
-    }
-
+    /**
+     * Tombol hanya tampil bila teksnya memang terpotong (atau sedang dibuka).
+     *
+     * F13-07: semua ukuran dibaca dulu, baru tombol diubah. Membaca lalu
+     * menulis bergantian memaksa peramban menata ulang halaman sekali per sel;
+     * tabel 500 baris (Sekolah > Tambahkan nama desa) jadi butuh 10 detik.
+     */
     function ukurSemua() {
+        var ubah = [];
         Array.prototype.forEach.call(isi.querySelectorAll('[data-tombol-ringkas]'), function (tombol) {
             var sasaran = document.getElementById(tombol.getAttribute('aria-controls'));
-            if (sasaran) {
-                ukur(sasaran, tombol);
+            if (!sasaran || sasaran.classList.contains('teks-ringkas-buka') || !tampak(sasaran)) {
+                return;
+            }
+            ubah.push([tombol, sasaran.scrollHeight <= sasaran.clientHeight + 1]);
+        });
+        ubah.forEach(function (u) {
+            if (u[0].hidden !== u[1]) {
+                u[0].hidden = u[1];
             }
         });
     }
