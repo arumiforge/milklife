@@ -130,7 +130,7 @@ class BerandaPengaturanController extends BaseController
             ['bantuan', 'Bantuan', 'circle-help', 'admin/pengaturan/bantuan', 'Tanya-jawab di halaman Bantuan dan di formulir pendaftaran.', $depan],
             ['galeri', 'Galeri', 'images', 'admin/pengaturan/galeri', 'Album foto acara yang membuka Instagram atau Google Drive panitia.', $depan],
             ['teks-berjalan', 'Teks berjalan', 'megaphone', 'admin/pengaturan/teks-berjalan', 'Satu baris pengumuman singkat yang bergerak di atas halaman publik.', $depan],
-            ['pengumuman', 'Pengumuman', 'message-square-text', 'admin/pengaturan/pengumuman', 'Jendela pengumuman di tengah halaman: teks, gambar, berkas, atau video.', $depan],
+            ['pengumuman', 'Pengumuman', 'message-square-text', 'admin/pengaturan/pengumuman', 'Jendela untuk pengunjung: keputusan resmi panitia dan pengumuman (teks, gambar, berkas, atau video).', $depan],
             ['tabel-skor', 'Tabel skor', 'table', 'admin/pengaturan/tabel-skor', 'Tabel prestasi ke poin untuk Trilomba dan nomor multi-lomba lain.', 'Hasil lomba'],
             ['hasil', 'Hasil', 'award', 'admin/pengaturan/hasil', 'Metode klasemen juara umum: medali atau poin per peringkat.', 'Hasil lomba'],
             ['videotron', 'Videotron', 'monitor', 'admin/pengaturan/videotron', 'Alamat videotron untuk operator: tampil atau tidak, gambar latar, dan papan putar.', 'Hasil lomba'],

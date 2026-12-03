@@ -25,8 +25,12 @@
  * F12-04: bagian "Informasi terbaru" (`data-info-terbaru`) di bawah kepala:
  * keadaan pendaftaran ditutup dengan tautan ke tahap berikutnya (hanya
  * setelah ditutup), pengingat bukti cetak, dan keputusan resmi panitia tanpa
- * pengembalian uang (K200). Langkah panduan "Daftar ulang" menyebut bukti cetak.
+ * pengembalian uang (K200; judul dan isi diatur admin, K235, `JendelaKeputusan`,
+ * tetap tampil walau jendelanya dinonaktifkan). Langkah panduan "Daftar ulang"
+ * menyebut bukti cetak.
  */
+
+$keputusan = App\Libraries\Pengumuman\JendelaKeputusan::isi();
 
 // Ikon pengganti ditulis langsung supaya terbawa ke sprite Lucide (`npm run ikon`).
 $ikonKategori = [
@@ -103,8 +107,8 @@ $ditutup   = $bukaTutup !== null && $bukaTutup->keadaan() === App\Libraries\Buka
             </div>
             <div class="flex flex-col gap-3 rounded-2xl border border-primary-200 bg-white p-5 shadow-lembut" data-keputusan-tetap>
                 <span class="inline-flex size-10 items-center justify-center rounded-full bg-primary-900 text-white" aria-hidden="true"><?= ikon('megaphone', 'size-5') ?></span>
-                <h3 class="text-lg font-bold text-gray-900"><?= esc(App\Libraries\InfoPeserta::KEPUTUSAN_JUDUL) ?></h3>
-                <p class="text-gray-700"><?= esc(implode(' ', App\Libraries\InfoPeserta::KEPUTUSAN)) ?></p>
+                <h3 class="text-lg font-bold text-gray-900"><?= esc($keputusan['judul']) ?></h3>
+                <p class="break-words text-gray-700"><?= esc($keputusan['ringkas']) ?></p>
                 <?php if ($waPanitia !== null) : ?>
                     <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-green-800 hover:underline" href="<?= esc($waPanitia, 'attr') ?>" target="_blank" rel="noopener noreferrer"><?= ikon('message-circle', 'size-4') ?>Hubungi panitia lewat WA<span class="sr-only"> (di tab baru)</span></a>
                 <?php endif ?>
