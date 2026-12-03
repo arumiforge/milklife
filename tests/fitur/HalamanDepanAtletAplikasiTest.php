@@ -220,10 +220,10 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         $this->assertStringContainsString('3 * 24 * 60 * 60 * 1000', $aplikasi);
         $this->assertStringContainsString('display-mode: standalone', $aplikasi);
 
-        // Tombol berart: lapisan warna padat di kotak isi di bawah gambar kuas (K226).
+        // Tombol berart: lapisan warna padat setinggi satu baris teks di bawah gambar kuas (K226).
         $css = (string) file_get_contents(FCPATH . 'aset/css/tw.css');
         $this->assertMatchesRegularExpression('#\.ada-kuas-tombol-oranye \.tombol-utama-berart\.tombol-berart-oranye\s*\{[^}]*kuas-tombol-oranye\.webp"\),\s*linear-gradient\(var\(--warna-inti-kuas\)#', $css);
-        $this->assertMatchesRegularExpression('#background-clip:\s*padding-box,\s*content-box#', $css);
+        $this->assertMatchesRegularExpression('#background-size:\s*100% 100%,\s*calc\(100% - 2rem\) 1\.5rem#', $css);
     }
 
     /**
