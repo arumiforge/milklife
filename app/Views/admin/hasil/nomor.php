@@ -14,6 +14,11 @@
  * @var string|null                $peringatan batas peserta (F11-03)
  * @var array<string, string>      $galat galat formulir tambah babak
  * @var array<string, mixed>       $isian isian formulir tambah babak yang dikembalikan
+ * @var array<int, array<string, mixed>> $infoHapus `HasilLomba::infoHapus()` per id babak
+ *
+ * Tiap babak punya tombol Hapus (F13-05, K224 butir 2) dengan dialog dari
+ * `HasilLomba::pesanHapus()`: menyebut babaknya dan memperingatkan bila hasil
+ * sudah terbit atau babak sudah dipakai menyusun babak berikut.
  *
  * Jenis babak dipilih dari Penyisihan, Semi final, dan Final (K208,
  * `HasilLomba::JENIS_BABAK`); Final menjadi babak penentu juara. Jenis yang
@@ -100,6 +105,16 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                     <?php if ($b['final']) : ?><?= komponen('lencana', ['label' => 'Final', 'warna' => 'biru']) ?><?php endif ?>
                 </h2>
                 <?= komponen('tombol', ['label' => 'Isi hasil', 'href' => site_url('admin/hasil/babak/' . $b['id']), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'square-pen', 'kelas' => 'min-h-11']) ?>
+                <?php if (! $b['final']) : ?>
+                    <?php // Susun babak berikut (F12-02) langsung dari sini setelah Terbitkan (F13-05). ?>
+                    <?= komponen('tombol', ['label' => 'Susun babak berikut', 'href' => site_url('admin/seri/babak/' . $b['id'] . '/susun'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'list-checks', 'kelas' => 'min-h-11']) ?>
+                <?php endif ?>
+                <?php $dialog = HasilLomba::pesanHapus($b['nama'], $nomor['nama'] . ' ' . $nomor['kelompok_umur'], $infoHapus[$b['id']] ?? ['peserta' => count($b['hasil']), 'berhasil' => 0, 'berikut' => null], $nomor['terbit_pada'] !== null); ?>
+                <form action="<?= site_url('admin/hasil/babak/' . $b['id'] . '/hapus') ?>" method="post" data-hapus-babak="<?= $b['id'] ?>" data-peringatan="<?= esc(implode(' ', $dialog['peringatan']), 'attr') ?>"
+                    data-konfirmasi="<?= esc($dialog['isi'], 'attr') ?>" data-konfirmasi-judul="<?= esc($dialog['judul'], 'attr') ?>" data-konfirmasi-tombol="<?= esc($dialog['tombol'], 'attr') ?>">
+                    <?= csrf_field() ?>
+                    <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'bahaya', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Hapus babak ' . $b['nama']]]) ?>
+                </form>
             </div>
             <div class="mt-4"><?= view('hasil/_tabel_tw', ['nomor' => $nomor, 'babak' => $b, 'admin' => true], ['saveData' => false]) ?></div>
         </section>
