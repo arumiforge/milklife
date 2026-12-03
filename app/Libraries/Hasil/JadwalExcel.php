@@ -39,7 +39,7 @@ use Throwable;
  *
  * Kecocokan nomor lomba dan KU dengan data web diperiksa `ImporJadwal`.
  *
- *     $excel = JadwalExcel::ekspor((new JadwalPertandingan())->semua());
+ *     $excel = JadwalExcel::ekspor((new JadwalPertandingan())->semua(), (new SesiLomba())->semua(), (new ButirJadwal())->semua());
  *     $excel->unduh('Jadwal_pertandingan.xlsx');
  *     $baca  = JadwalExcel::bacaBerkas($jalur, 2026);   // ['baris' => […], 'galat' => null]
  */
@@ -113,13 +113,68 @@ final class JadwalExcel
     // ---------- Unduh ----------
 
     /**
-     * Excel jadwal semua babak terjadwal, satu baris per seri.
+     * Excel jadwal semua babak terjadwal, satu baris per seri, ditambah
+     * lembar "Sesi dan acara lain" (sesi, UPP, ISHOMA, komponen Trilomba;
+     * F13-04) bila ada.
      *
      * @param list<array<string, mixed>> $babak `JadwalPertandingan::semua()`
+     * @param list<array<string, mixed>> $sesi  `SesiLomba::semua()`
+     * @param list<array<string, mixed>> $butir `ButirJadwal::semua()`
      */
-    public static function ekspor(array $babak): EksporExcel
+    public static function ekspor(array $babak, array $sesi = [], array $butir = []): EksporExcel
     {
-        return self::lembarJadwal()->tambahBaris(self::barisEkspor($babak))->tambahLembar(self::lembarPetunjuk());
+        $excel = self::lembarJadwal()->tambahBaris(self::barisEkspor($babak));
+
+        if ($sesi !== [] || $butir !== []) {
+            $excel->tambahLembar((new EksporExcel('Sesi dan acara lain', [
+                'tanggal' => 'Tanggal',
+                'jam'     => 'Jam',
+                'jenis'   => 'Jenis',
+                'acara'   => 'Acara',
+                'isi'     => 'Isi',
+            ]))->tambahBaris(self::barisSesiButir($sesi, $butir)));
+        }
+
+        return $excel->tambahLembar(self::lembarPetunjuk());
+    }
+
+    /**
+     * Baris lembar "Sesi dan acara lain" (murni): sesi, UPP, ISHOMA, dan
+     * komponen Trilomba, urut tanggal lalu jam. Lembar ini hanya untuk
+     * dibaca; saat diunggah, lembar tanpa judul kolom Nomor lomba, KU, dan
+     * Babak dilewati (`bacaSel()`).
+     *
+     * @param list<array<string, mixed>> $sesi  `SesiLomba::semua()`
+     * @param list<array<string, mixed>> $butir `ButirJadwal::semua()`
+     *
+     * @return list<array{tanggal: string, jam: string, jenis: string, acara: string, isi: string}>
+     */
+    public static function barisSesiButir(array $sesi, array $butir): array
+    {
+        $baris = [];
+
+        foreach ($sesi as $s) {
+            $baris[] = ['urut' => $s['tanggal'] . ' ' . $s['jam'] . ' 0', 'tanggal' => self::tulisTanggal($s['tanggal']), 'jam' => SesiLomba::tulisJam($s['jam']), 'jenis' => SesiLomba::nama($s), 'acara' => '', 'isi' => (string) $s['keterangan']];
+        }
+
+        foreach ($butir as $u) {
+            $baris[] = [
+                'urut'    => $u['tanggal'] . ' ' . ($u['jam'] ?? '99:99') . ' 1',
+                'tanggal' => self::tulisTanggal($u['tanggal']),
+                'jam'     => $u['jam'] === null ? '' : SesiLomba::tulisJam($u['jam']),
+                'jenis'   => $u['jenis'] === 'komponen' ? 'Komponen Trilomba' : strtoupper($u['jenis']),
+                'acara'   => $u['nomor_acara'] === null ? '' : (string) $u['nomor_acara'],
+                'isi'     => $u['jenis'] === 'komponen' ? trim($u['judul'] . ' · ' . $u['isi']) : $u['isi'],
+            ];
+        }
+
+        usort($baris, static fn (array $a, array $b): int => strcmp($a['urut'], $b['urut']));
+
+        return array_map(static function (array $b): array {
+            unset($b['urut']);
+
+            return $b;
+        }, $baris);
     }
 
     /**

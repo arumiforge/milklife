@@ -48,7 +48,7 @@ class JuriController extends BaseController
             'semuaHari' => array_keys($daftar['hari']),
             'hariIni'   => $daftar['hari_ini'],
             'saringan'  => $saringan,
-            'sesi'      => SesiLomba::pengaturan(),
+            'sesi'      => (new SesiLomba())->semua(),
             'adaBabak'  => $daftar['hari'] !== [],
         ]);
     }
@@ -202,7 +202,7 @@ class JuriController extends BaseController
     public static function saringan(array $kueri): array
     {
         $hari = is_string($kueri['hari'] ?? null) && preg_match('/^(\d{4}-\d{2}-\d{2}|belum)$/D', $kueri['hari']) === 1 ? $kueri['hari'] : '';
-        $sesi = is_string($kueri['sesi'] ?? null) && in_array($kueri['sesi'], ['sesi-1', 'sesi-2', 'tanpa-jam'], true) ? $kueri['sesi'] : '';
+        $sesi = is_string($kueri['sesi'] ?? null) && preg_match('/^(sesi-\d{1,3}|tanpa-jam)$/D', $kueri['sesi']) === 1 ? $kueri['sesi'] : '';
 
         return [
             'hari'  => $hari,

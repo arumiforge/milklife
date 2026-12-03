@@ -4,7 +4,6 @@ use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\ImporJadwal;
 use App\Libraries\Hasil\JadwalExcel;
 use App\Libraries\Hasil\JadwalPertandingan;
-use App\Libraries\Hasil\UnduhanJadwal;
 use App\Libraries\Panel\EksporExcel;
 use App\Libraries\Panel\PaketPendaftaran;
 use App\Libraries\Panel\StatusPembayaran;
@@ -18,11 +17,10 @@ use Tests\Support\UjiBasisData;
 use Tests\Support\UnggahanSementara;
 
 /**
- * Jadwal dari Excel panitia, jenis babak, sesi, dan UPP (F12-11, K208, K209):
- * unduh jadwal dan contoh kosong, unggah dengan pratinjau lalu simpan (tanpa
- * menyentuh hasil juri), baris bermasalah, pengaturan sesi, pengelompokan
- * per sesi dengan blok UPP di halaman publik, PDF, dan admin, serta jenis
- * babak di formulir babak.
+ * Jadwal dari Excel panitia dan jenis babak (F12-11, K208): unduh jadwal dan
+ * contoh kosong, unggah dengan pratinjau lalu simpan (tanpa menyentuh hasil
+ * juri), baris bermasalah, serta jenis babak di formulir babak. Sesi, UPP,
+ * dan ISHOMA (F13-04) diuji `JadwalSesiButirTest`.
  *
  * @internal
  */
@@ -226,52 +224,6 @@ final class ImporJadwalPanitiaTest extends UjiBasisData
         $jumlah = (new ImporJadwal())->simpan($baca['baris']);
         $this->assertSame(['babak_baru' => 1, 'babak_diubah' => 1, 'baris' => 2, 'dilewati' => 4], $jumlah);
         $this->assertSame(['Semifinal', '10:00:00'], array_values((array) $this->db->table('babak')->select('nama, jam_mulai')->where('id', $semi)->get()->getRowArray()));
-    }
-
-    // ---------- Sesi dan UPP ----------
-
-    public function testSesiDiaturAdminDanUppDiJadwalPublikPdfDanAdmin(): void
-    {
-        $salah = $this->kirimSebagaiAdmin(self::ALAMAT . '/sesi', ['nama1' => 'Sesi pagi', 'jam1' => '13:00', 'nama2' => 'Sesi siang', 'jam2' => '07:00', 'jam_upp' => '']);
-        $salah->assertSessionHas('galat_sesi', ['jam2' => 'Sesi kedua harus mulai sesudah sesi pertama. Ubah jam mulainya.']);
-        $this->assertSame('Sesi 1', (string) setting('SesiLomba.nama1'));
-
-        $simpan = $this->kirimSebagaiAdmin(self::ALAMAT . '/sesi', ['nama1' => 'Sesi pagi', 'jam1' => '07:00', 'nama2' => 'Sesi siang', 'jam2' => '12:30', 'jam_upp' => '12.00']);
-        $this->assertBerhasilDialihkan($simpan, self::ALAMAT . '#sesi-lomba', 'Sesi lomba tersimpan.');
-
-        $babak = $this->babakContoh();
-        $turbo = (new HasilLomba())->tambahBabak($this->idInduk['turbo'], 'Final', true, 'kosong')['id'];
-        $jadwal = new JadwalPertandingan();
-        $jadwal->simpan($babak['penyisihan'], ['tanggal' => self::HARI, 'jam_mulai' => '07:00']);
-        $jadwal->simpan($turbo, ['tanggal' => self::HARI, 'jam_mulai' => '09:00']);
-        $jadwal->simpan($babak['final'], ['tanggal' => self::HARI, 'jam_mulai' => '13:00']);
-        $jadwal->simpan($babak['putri'], ['tanggal' => self::HARI]);
-
-        // Halaman publik: sesi, blok UPP di antaranya, lalu jam menyusul.
-        setting('HalamanDepan.tampil_jadwal', true);
-        $xpath = $this->xpathDari($this->get('jadwal'));
-        $this->assertSame(['sesi-1', 'sesi-2', 'tanpa-jam'], array_map(static fn (DOMElement $s): string => $s->getAttribute('data-sesi'), iterator_to_array($xpath->query('//section[@data-sesi]'))));
-        $this->assertStringContainsString('Sesi pagi · mulai 07.00', $xpath->query('//section[@data-sesi="sesi-1"]/h3')->item(0)->textContent);
-        $this->assertSame([(string) $babak['penyisihan'], (string) $turbo], array_map(static fn (DOMElement $tr): string => $tr->getAttribute('data-babak'), iterator_to_array($xpath->query('//section[@data-sesi="sesi-1"]//table[@data-tabel-jadwal]/tbody/tr'))));
-        $upp = $xpath->query('//section[@data-upp]');
-        $this->assertSame(1, $upp->length);
-        $this->assertStringContainsString('UPP (upacara penyerahan piala) · pukul 12.00', $upp->item(0)->textContent);
-        $this->assertSame([(string) $this->idInduk['turbo']], array_map(static fn (DOMElement $li): string => $li->getAttribute('data-upp-nomor'), iterator_to_array($xpath->query('//section[@data-upp]//li'))));
-        // Blok UPP berada di antara sesi pertama dan kedua.
-        $this->assertSame(1, $xpath->query('//section[@data-upp]/preceding-sibling::section[@data-sesi="sesi-1"]')->length);
-        $this->assertSame(1, $xpath->query('//section[@data-upp]/following-sibling::section[@data-sesi="sesi-2"]')->length);
-
-        // PDF.
-        $html = (new UnduhanJadwal(self::HARI, $jadwal->perHari()[self::HARI]))->html(false);
-        $this->assertMatchesRegularExpression('/Sesi pagi · mulai 07\.00.*UPP \(upacara penyerahan piala\) · pukul 12\.00.*Turbo Throw Putra KU 10.*Sesi siang · mulai 12\.30.*Jam menyusul/s', $html);
-
-        // Admin: kelompok per hari dan sesi, blok UPP.
-        $admin = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
-        $this->assertSame([self::HARI], array_map(static fn (DOMElement $li): string => $li->getAttribute('data-kelompok-hari'), iterator_to_array($admin->query('//li[@data-kelompok-hari]'))));
-        $this->assertSame(['sesi-1', 'sesi-2', 'tanpa-jam'], array_map(static fn (DOMElement $li): string => $li->getAttribute('data-kelompok-sesi'), iterator_to_array($admin->query('//li[@data-kelompok-sesi]'))));
-        $this->assertStringContainsString('Turbo Throw Putra KU 10', $admin->query('//li[@data-kelompok-upp]')->item(0)->textContent);
-        $this->assertSame('Sesi siang', $admin->query('//input[@name="nama2"]')->item(0)->getAttribute('value'));
-        $this->assertSame(4, $admin->query('//li[@data-baris-jadwal]')->length);
     }
 
     public function testJamSeriIkutBergeserDanIkutPaket(): void

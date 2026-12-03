@@ -1,14 +1,18 @@
 <?php
 
+use App\Libraries\Hasil\ButirJadwal;
 use App\Libraries\Hasil\ImporJadwal;
 use App\Libraries\Hasil\JadwalExcel;
+use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
- * Excel jadwal panitia, sesi, dan UPP tanpa basis data (F12-11, K208, K209):
- * pembacaan sel yang pemaaf, baris judul, baris bermasalah, format unduhan,
- * pengelompokan sesi, dan daftar UPP.
+ * Excel jadwal panitia, sesi, dan butir jadwal tanpa basis data (F12-11,
+ * K208; F13-04, K218–K221): pembacaan sel yang pemaaf, baris judul, baris
+ * bermasalah, format unduhan, sesi bernomor lintas hari, pengelompokan per
+ * sesi, pemeriksaan UPP/ISHOMA/komponen, jam tidak urut, nomor acara Pa/Pi,
+ * dan lembar "Sesi dan acara lain".
  *
  * @internal
  */
@@ -248,52 +252,157 @@ final class JadwalExcelSesiTest extends CIUnitTestCase
         }
     }
 
-    // ---------- Sesi dan UPP ----------
+    // ---------- Sesi, butir, dan petunjuk (F13-04) ----------
 
-    public function testSesiDariJamMulaiDanUppDiAntaraSesi(): void
+    public function testSesiBernomorLintasHari(): void
     {
-        $sesi = ['sesi' => [['nama' => 'Sesi pagi', 'jam' => '07:00'], ['nama' => 'Sesi siang', 'jam' => '13:00']], 'jam_upp' => '12:00'];
-        $grup = SesiLomba::kelompokkan([
-            $this->babak(['id' => 1, 'nomor_id' => 10, 'nomor' => 'Turbo Throw', 'babak' => 'Final', 'final' => true, 'jam' => '06:30', 'terbit' => true, 'ada_hasil' => true]),
-            $this->babak(['id' => 2, 'nomor_id' => 11, 'babak' => 'Penyisihan', 'jam' => '08:00']),
-            $this->babak(['id' => 3, 'nomor_id' => 12, 'nomor' => 'Frog Jump', 'jenis_kelamin' => 'Putri', 'babak' => 'Final', 'final' => true, 'jam' => '12:59']),
-            $this->babak(['id' => 4, 'nomor_id' => 11, 'babak' => 'Final', 'final' => true, 'jam' => '13:00']),
-            $this->babak(['id' => 5, 'nomor_id' => 13, 'babak' => 'Final', 'final' => true, 'jam' => null]),
-        ], $sesi);
-
-        $this->assertSame(['sesi-1', 'upp', 'sesi-2', 'tanpa-jam'], array_column($grup, 'kunci'));
-        $this->assertSame([1, 2, 3], array_column($grup[0]['babak'], 'id'));
-        $this->assertSame('Sesi pagi · mulai 07.00', SesiLomba::judul($grup[0]));
-        $this->assertSame([
-            ['nomor_id' => 10, 'label' => 'Turbo Throw Putra KU 10', 'selesai' => true],
-            ['nomor_id' => 12, 'label' => 'Frog Jump Putri KU 10', 'selesai' => false],
-        ], $grup[1]['nomor']);
-        $this->assertSame('UPP (upacara penyerahan piala) · pukul 12.00', SesiLomba::judul($grup[1]));
-        $this->assertSame([4], array_column($grup[2]['babak'], 'id'));
-        $this->assertSame('Jam menyusul', SesiLomba::judul($grup[3]));
-
-        // Tanpa Final di sesi pertama, atau tanpa sesi kedua: tanpa blok UPP.
-        $this->assertSame(['sesi-1', 'sesi-2'], array_column(SesiLomba::kelompokkan([$this->babak(['jam' => '08:00']), $this->babak(['jam' => '14:00', 'babak' => 'Final', 'final' => true])], $sesi), 'kunci'));
-        $this->assertSame(['sesi-1'], array_column(SesiLomba::kelompokkan([$this->babak(['jam' => '08:00', 'babak' => 'Final', 'final' => true])], $sesi), 'kunci'));
-        $this->assertSame([], SesiLomba::kelompokkan([], $sesi));
-
-        // Nama babak lama "Final A" tetap dikenali sebagai Final; satu nomor sekali saja.
-        $this->assertSame([10], array_column(SesiLomba::daftarUpp([$this->babak(['nomor_id' => 10, 'babak' => 'Final A']), $this->babak(['nomor_id' => 10, 'babak' => 'Final', 'final' => true])]), 'nomor_id'));
+        // K219: nomor menurut tanggal lalu jam, berlanjut ke hari berikutnya, apa pun urutan masuknya.
+        $sesi = SesiLomba::beriNomor([
+            ['id' => 3, 'tanggal' => '2026-12-10', 'keterangan' => 'Sore', 'jam' => '14:00'],
+            ['id' => 1, 'tanggal' => '2026-12-09', 'keterangan' => 'Sore', 'jam' => '14:00'],
+            ['id' => 4, 'tanggal' => '2026-12-10', 'keterangan' => 'Pagi', 'jam' => '07:00'],
+            ['id' => 2, 'tanggal' => '2026-12-09', 'keterangan' => 'Pagi', 'jam' => '07:00'],
+            ['id' => 5, 'tanggal' => '2026-12-09', 'keterangan' => 'Malam', 'jam' => '19:00'],
+        ]);
+        $this->assertSame([2, 1, 5, 4, 3], array_column($sesi, 'id'));
+        $this->assertSame([1, 2, 3, 4, 5], array_column($sesi, 'nomor'));
+        $this->assertSame('Sesi 4', SesiLomba::nama($sesi[3]));
     }
 
-    public function testPeriksaPengaturanSesi(): void
+    public function testBarisMasukSesiMenurutJam(): void
     {
-        $sah = SesiLomba::periksa(['nama1' => ' Sesi  pagi ', 'jam1' => '7.00', 'nama2' => 'Sesi siang', 'jam2' => '13:30', 'jam_upp' => '12.15']);
+        $sesiHari = [
+            ['id' => 1, 'tanggal' => '2026-12-09', 'keterangan' => 'Pagi', 'jam' => '07:00', 'nomor' => 3],
+            ['id' => 2, 'tanggal' => '2026-12-09', 'keterangan' => '', 'jam' => '14:00', 'nomor' => 4],
+        ];
+        $baris = static fn (string $kunci, string $jenis, ?string $jam): array => ['jenis' => $jenis, 'kunci' => $kunci, 'jam' => $jam];
+        $grup  = SesiLomba::kelompokkan([
+            $baris('babak-1', 'babak', '06:30'),
+            $baris('babak-2', 'babak', '08:00'),
+            $baris('butir-1', 'upp', '11:30'),
+            $baris('babak-3', 'babak', '14:00'),
+            $baris('butir-2', 'ishoma', null),
+            $baris('babak-4', 'babak', null),
+        ], $sesiHari);
+
+        $this->assertSame(['sesi-3', 'sesi-4', 'tanpa-jam'], array_column($grup, 'kunci'));
+        // Lebih awal dari sesi pertama ikut sesi pertama; ISHOMA tanpa jam di akhir sesi pertama.
+        $this->assertSame(['babak-1', 'babak-2', 'butir-1', 'butir-2'], array_column($grup[0]['baris'], 'kunci'));
+        $this->assertSame(['babak-3'], array_column($grup[1]['baris'], 'kunci'));
+        $this->assertSame(['babak-4'], array_column($grup[2]['baris'], 'kunci'));
+        $this->assertSame('Sesi 3 (Pagi) · mulai 07.00', SesiLomba::judul($grup[0]));
+        $this->assertSame('Sesi 4 · mulai 14.00', SesiLomba::judul($grup[1]));
+        $this->assertSame('Jam menyusul', SesiLomba::judul($grup[2]));
+
+        // Hari tanpa sesi: satu kelompok tanpa judul. Sesi kosong dilewati.
+        $tanpa = SesiLomba::kelompokkan([$baris('babak-1', 'babak', '08:00')], []);
+        $this->assertSame(['semua'], array_column($tanpa, 'kunci'));
+        $this->assertSame('', SesiLomba::judul($tanpa[0]));
+        $this->assertSame(['sesi-4'], array_column(SesiLomba::kelompokkan([$baris('babak-1', 'babak', '15:00')], $sesiHari), 'kunci'));
+    }
+
+    public function testPeriksaSesi(): void
+    {
+        $sah = SesiLomba::periksa(['tanggal' => '09/12/2026', 'keterangan' => '  Pagi  hari ', 'jam_mulai' => '7.00']);
         $this->assertSame([], $sah['galat']);
-        $this->assertSame(['nama1' => 'Sesi pagi', 'jam1' => '07:00', 'nama2' => 'Sesi siang', 'jam2' => '13:30', 'jamUpp' => '12:15'], $sah['data']);
+        $this->assertSame(['tanggal' => '2026-12-09', 'keterangan' => 'Pagi hari', 'jam_mulai' => '07:00:00'], $sah['data']);
 
-        $salah = SesiLomba::periksa(['nama1' => '', 'jam1' => '13:00', 'nama2' => str_repeat('a', 31), 'jam2' => '12:00', 'jam_upp' => 'siang']);
-        $this->assertSame(['nama1', 'nama2', 'jam2', 'jam_upp'], array_keys($salah['galat']));
-        $this->assertSame('Sesi kedua harus mulai sesudah sesi pertama. Ubah jam mulainya.', $salah['galat']['jam2']);
+        $salah = SesiLomba::periksa(['tanggal' => '', 'keterangan' => str_repeat('a', SesiLomba::KETERANGAN_MAKSIMAL + 1), 'jam_mulai' => '7 pagi']);
+        $this->assertSame(['tanggal', 'jam_mulai', 'keterangan'], array_keys($salah['galat']));
+        $this->assertStringContainsString('Pilih hari', $salah['galat']['tanggal']);
 
-        $kembar = SesiLomba::periksa(['nama1' => 'Sesi', 'jam1' => '07:00', 'nama2' => 'sesi', 'jam2' => '13:00']);
-        $this->assertSame(['nama2'], array_keys($kembar['galat']));
-        $this->assertSame('', SesiLomba::periksa(['nama1' => 'A', 'jam1' => '07:00', 'nama2' => 'B', 'jam2' => '13:00'])['data']['jamUpp']);
+        // Di luar hari lomba (K218): pesan menyebut rentang dan langkah berikutnya.
+        $luar = SesiLomba::periksa(['tanggal' => '2026-12-13', 'jam_mulai' => '07:00'], ['2026-12-09', '2026-12-10']);
+        $this->assertSame('Tanggal Minggu, 13 Desember 2026 di luar hari lomba (Rabu, 9 Desember 2026 sampai Kamis, 10 Desember 2026). Pilih salah satu hari lomba, atau ubah tanggal acara di Pengaturan > Acara.', $luar['galat']['tanggal']);
+    }
+
+    public function testPeriksaButirUppIshomaKomponen(): void
+    {
+        $periksa = static fn (array $isian): array => ButirJadwal::periksa($isian, [], [10, 11], [7]);
+
+        // UPP harus berisi nomor atau teks; nomor yang tidak sah dibuang.
+        $kosong = $periksa(['jenis' => 'upp', 'tanggal' => '2026-12-09', 'jam' => '11.30', 'nomor' => ['99'], 'teks' => '']);
+        $this->assertSame(['nomor'], array_keys($kosong['galat']));
+        $this->assertStringContainsString('UPP belum berisi', $kosong['galat']['nomor']);
+        $upp = $periksa(['jenis' => 'upp', 'tanggal' => '2026-12-09', 'jam' => '11.30', 'nomor' => ['10', '11', '10', '99'], 'teks' => '']);
+        $this->assertSame([], $upp['galat']);
+        $this->assertSame('[10,11]', $upp['data']['nomor']);
+        $this->assertSame('11:30:00', $upp['data']['jam']);
+        $this->assertSame([], $periksa(['jenis' => 'upp', 'tanggal' => '2026-12-09', 'jam' => '16:00', 'teks' => 'Juara Umum KU 10'])['galat']);
+
+        // ISHOMA boleh tanpa jam; UPP tidak.
+        $this->assertSame([], $periksa(['jenis' => 'ishoma', 'tanggal' => '2026-12-09', 'jam' => ''])['galat']);
+        $this->assertArrayHasKey('jam', $periksa(['jenis' => 'upp', 'tanggal' => '2026-12-09', 'jam' => '', 'teks' => 'x'])['galat']);
+
+        // Komponen: babak Trilomba yang sah, nama, dan nomor acara angka.
+        $komponen = $periksa(['jenis' => 'komponen', 'tanggal' => '2026-12-09', 'jam' => '08.15', 'babak_id' => '7', 'komponen' => 'Lompat Jauh', 'nomor_acara' => '109']);
+        $this->assertSame([], $komponen['galat']);
+        $this->assertSame([7, 'Lompat Jauh', 109], [$komponen['data']['babak_id'], $komponen['data']['komponen'], $komponen['data']['nomor_acara']]);
+        $this->assertSame(['babak_id', 'komponen', 'nomor_acara'], array_keys($periksa(['jenis' => 'komponen', 'tanggal' => '2026-12-09', 'jam' => '08.15', 'babak_id' => '8', 'komponen' => '', 'nomor_acara' => 'A'])['galat']));
+        $this->assertArrayHasKey('jenis', $periksa(['jenis' => 'lain'])['galat']);
+
+        // Isi UPP: putra dan putri nomor yang sama digabung, teks di akhir.
+        $this->assertSame('Lari 1000 m Putra dan Putri KU 12, Tolak Peluru Putra KU 12, Juara Umum', ButirJadwal::isiUpp([
+            ['nama' => 'Lari 1000 m', 'kategori' => 'putra', 'kelompok_umur' => 'KU 12'],
+            ['nama' => 'Lari 1000 m', 'kategori' => 'putri', 'kelompok_umur' => 'KU 12'],
+            ['nama' => 'Tolak Peluru', 'kategori' => 'putra', 'kelompok_umur' => 'KU 12'],
+        ], 'Juara Umum'));
+        $this->assertSame('Trilomba (60 m)', ButirJadwal::judul(['jenis' => 'komponen', 'komponen' => '60 m'], 'Trilomba'));
+    }
+
+    public function testJamTidakUrutMenurutNomorAcara(): void
+    {
+        // K218 butir 4: Hari 1 acara 107–110 (07.50, 08.35, 08.15, 08.15).
+        $baris = static fn (int $acara, string $jam): array => ['jenis' => 'babak', 'kunci' => 'babak-' . $acara, 'jam' => $jam, 'nomor_acara' => $acara];
+        $tidak = JadwalPertandingan::jamTidakUrut([
+            $baris(108, '08:35'), $baris(107, '07:50'), $baris(109, '08:15'), $baris(110, '08:15'), $baris(111, '09:30'),
+            ['jenis' => 'upp', 'kunci' => 'butir-1', 'jam' => '07:00', 'nomor_acara' => null],
+        ]);
+        $this->assertSame(['babak-109'], array_column($tidak, 'kunci'));
+        $this->assertSame([109, '08:15', 108, '08:35'], [$tidak[0]['nomor'], $tidak[0]['jam'], $tidak[0]['nomor_sebelum'], $tidak[0]['jam_sebelum']]);
+
+        // Baris Pa/Pi bernomor sama tidak saling menandai.
+        $this->assertSame([], JadwalPertandingan::jamTidakUrut([$baris(139, '07:00'), $baris(139, '07:00'), $baris(140, '07:00')]));
+    }
+
+    public function testNomorAcaraBolehSamaHanyaUntukPaPiDanKomponen(): void
+    {
+        $babak = static fn (int $pemilik, string $kategori, string $waktu = '2026-12-11 07:00', string $pasangan = 'jalan cepat 2000 m|ku 15|final'): array => ['jenis' => 'babak', 'pemilik' => $pemilik, 'pasangan' => $pasangan, 'kategori' => $kategori, 'waktu' => $waktu];
+        $komponen = static fn (int $pemilik): array => ['jenis' => 'komponen', 'pemilik' => $pemilik, 'pasangan' => '', 'kategori' => '', 'waktu' => ''];
+
+        $this->assertTrue(JadwalPertandingan::bolehBersama([$babak(1, 'putra'), $babak(2, 'putri')]));
+        $this->assertFalse(JadwalPertandingan::bolehBersama([$babak(1, 'putra'), $babak(2, 'putra')]));
+        $this->assertFalse(JadwalPertandingan::bolehBersama([$babak(1, 'putra'), $babak(2, 'putri', '2026-12-11 07:20')]), 'Jam beda: bukan baris Pa/Pi.');
+        $this->assertFalse(JadwalPertandingan::bolehBersama([$babak(1, 'putra'), $babak(2, 'putri', '2026-12-11 07:00', 'lompat tinggi|ku 15|final')]));
+        $this->assertFalse(JadwalPertandingan::bolehBersama([$babak(1, 'putra', '2026-12-11 '), $babak(2, 'putri', '2026-12-11 ')]), 'Tanpa jam belum pasti Pa/Pi.');
+        $this->assertFalse(JadwalPertandingan::bolehBersama([$babak(1, 'putra'), $babak(2, 'putri'), $babak(3, 'mix')]));
+
+        // K221: babak Trilomba dengan satu komponennya, bukan komponen babak lain.
+        $this->assertTrue(JadwalPertandingan::bolehBersama([$babak(7, 'putri', '', ''), $komponen(7)]));
+        $this->assertFalse(JadwalPertandingan::bolehBersama([$babak(8, 'putra', '', ''), $komponen(7)]));
+        $this->assertFalse(JadwalPertandingan::bolehBersama([$komponen(7), $komponen(7)]));
+    }
+
+    public function testLembarSesiDanAcaraLainDiExcel(): void
+    {
+        $sesi  = [['id' => 1, 'tanggal' => '2026-12-09', 'keterangan' => 'Pagi', 'jam' => '07:00', 'nomor' => 1]];
+        $butir = [
+            ['jenis' => 'ishoma', 'tanggal' => '2026-12-09', 'jam' => null, 'nomor_acara' => null, 'judul' => 'ISHOMA (istirahat, salat, makan)', 'isi' => ''],
+            ['jenis' => 'upp', 'tanggal' => '2026-12-09', 'jam' => '11:30', 'nomor_acara' => null, 'judul' => 'UPP (upacara penyerahan piala)', 'isi' => 'Lari 1000 m Putra dan Putri KU 12'],
+            ['jenis' => 'komponen', 'tanggal' => '2026-12-09', 'jam' => '07:30', 'nomor_acara' => 105, 'judul' => 'Trilomba (60 m)', 'isi' => 'Putri · KU 12 · Final'],
+        ];
+
+        $this->assertSame([
+            ['tanggal' => '09/12/2026', 'jam' => '07.00', 'jenis' => 'Sesi 1', 'acara' => '', 'isi' => 'Pagi'],
+            ['tanggal' => '09/12/2026', 'jam' => '07.30', 'jenis' => 'Komponen Trilomba', 'acara' => '105', 'isi' => 'Trilomba (60 m) · Putri · KU 12 · Final'],
+            ['tanggal' => '09/12/2026', 'jam' => '11.30', 'jenis' => 'UPP', 'acara' => '', 'isi' => 'Lari 1000 m Putra dan Putri KU 12'],
+            ['tanggal' => '09/12/2026', 'jam' => '', 'jenis' => 'ISHOMA', 'acara' => '', 'isi' => ''],
+        ], JadwalExcel::barisSesiButir($sesi, $butir));
+
+        // Lembar tambahan tidak terbaca sebagai jadwal saat Excel unduhan diunggah lagi.
+        $buku = JadwalExcel::ekspor([], $sesi, $butir)->lembar();
+        $this->assertSame(['Jadwal', 'Sesi dan acara lain', 'Petunjuk'], $buku->getSheetNames());
+        $this->assertSame([], JadwalExcel::bacaSel([['judul' => 'Sesi dan acara lain', 'sel' => $buku->getSheet(1)->toArray()]], 2026)['baris']);
     }
 
     public function testRapatNomorDanKu(): void

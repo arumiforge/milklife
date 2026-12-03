@@ -284,7 +284,15 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('jadwal-pertandingan/impor', 'JadwalPertandinganController::pratinjau');
     $routes->post('jadwal-pertandingan/impor/simpan', 'JadwalPertandinganController::simpanImpor');
     $routes->post('jadwal-pertandingan/impor/batal', 'JadwalPertandinganController::batalImpor');
-    $routes->post('jadwal-pertandingan/sesi', 'JadwalPertandinganController::sesi');
+    // Sesi per hari, UPP, ISHOMA, dan komponen Trilomba (F13-04, K219–K221).
+    $routes->post('jadwal-pertandingan/sesi', 'JadwalPertandinganController::tambahSesi');
+    $routes->post('jadwal-pertandingan/sesi/(:num)', 'JadwalPertandinganController::ubahSesi/$1');
+    $routes->post('jadwal-pertandingan/sesi/(:num)/hapus', 'JadwalPertandinganController::hapusSesi/$1');
+    $routes->get('jadwal-pertandingan/butir/tambah', 'JadwalPertandinganController::butirBaru');
+    $routes->post('jadwal-pertandingan/butir', 'JadwalPertandinganController::simpanButir');
+    $routes->get('jadwal-pertandingan/butir/(:num)', 'JadwalPertandinganController::ubahButir/$1');
+    $routes->post('jadwal-pertandingan/butir/(:num)', 'JadwalPertandinganController::simpanButir/$1');
+    $routes->post('jadwal-pertandingan/butir/(:num)/hapus', 'JadwalPertandinganController::hapusButir/$1');
     // ---------- Akhir jadwal pertandingan ----------
 
     // ---------- Seri dan lintasan (F9-08) ----------
@@ -391,6 +399,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
 
         // ---------- Sakelar halaman Jadwal pertandingan (F9-07) ----------
         $routes->post('halaman-depan/jadwal', 'HalamanJadwalController::simpan');
+        $routes->post('halaman-depan/jadwal/denah', 'HalamanJadwalController::denah');
         // ---------- Akhir sakelar halaman Jadwal pertandingan ----------
 
         // ---------- Cadangan (F11-11) ----------

@@ -5,6 +5,7 @@ namespace App\Libraries;
 use App\Commands\MinifyAset;
 use App\Commands\SesuaikanData;
 use App\Libraries\Hasil\DataTabelSkor;
+use App\Libraries\Hasil\JadwalBawaan;
 use App\Models\SekolahModel;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
@@ -43,11 +44,14 @@ use Throwable;
  *    (F9-06, K140) → `php spark galeri:awal`.
  *    Ketiganya terjadi pada server yang basis datanya dipulihkan dari versi
  *    sebelum Tahap 9, misalnya saat pindah dari Laragon (F11-19).
- * 9. `data_bawaan`: data bawaan `data:awal` lama yang belum disamakan (nama
+ * 9. `jadwal`: jadwal pertandingan masih kosong (tidak ada babak berhari,
+ *    sesi, maupun UPP/ISHOMA), padahal nomor lomba sudah ada dan berkas
+ *    `data/jadwal/jadwal-seri-2.json` ada (F13-04) → `php spark jadwal:awal`.
+ * 10. `data_bawaan`: data bawaan `data:awal` lama yang belum disamakan (nama
  *    `KU 8 (Seneng Playon)`, nomor WA contoh, media sosial lama; F10-01;
  *    tanya-jawab bawaan Tahap 11 dan 12, F11-08, F12-04) →
  *    `php spark data:sesuaikan`.
- * 10. `aset`: berkas CSS/JS/SVG yang versi `.min`-nya belum ada atau lebih tua
+ * 11. `aset`: berkas CSS/JS/SVG yang versi `.min`-nya belum ada atau lebih tua
  *    dari aslinya → `php spark aset:minify`. Dilewati bila `aplikasi.minify`
  *    mati dan belum ada berkas `.min` sama sekali.
  *
@@ -91,6 +95,7 @@ final class PemeriksaPembaruan
             $this->jalankan('faq', 'Tanya-jawab Bantuan', 'php spark faq:awal', fn (): array => $this->periksaFaq()),
             $this->jalankan('carousel', 'Foto carousel halaman depan', 'php spark halaman-depan:carousel', fn (): array => $this->periksaCarousel()),
             $this->jalankan('galeri', 'Album galeri bawaan', 'php spark galeri:awal', fn (): array => $this->periksaGaleri()),
+            $this->jalankan('jadwal', 'Jadwal pertandingan bawaan', 'php spark jadwal:awal', fn (): array => $this->periksaJadwal()),
             $this->jalankan('data_bawaan', 'Data bawaan terbaru (KU 8, WA, media sosial, tanya-jawab)', 'php spark data:sesuaikan', fn (): array => $this->periksaDataBawaan()),
             $this->jalankan('aset', 'CSS dan JavaScript kecil', 'php spark aset:minify', fn (): array => $this->periksaAset()),
         ];
@@ -445,6 +450,25 @@ final class PemeriksaPembaruan
         }
 
         return [true, 'Galeri belum punya album. Perintahnya memasang album "Seri sebelumnya"; halaman Galeri tetap tersembunyi sampai dinyalakan di Pengaturan > Galeri.'];
+    }
+
+    /**
+     * Jadwal bawaan Seri 2 (F13-04): disarankan bila jadwal masih kosong dan
+     * nomor lomba sudah ada. Jadwal yang sudah diisi admin tidak disentuh.
+     *
+     * @return array{0: bool, 1: string}
+     */
+    private function periksaJadwal(): array
+    {
+        if (! is_file($this->akar . JadwalBawaan::BERKAS) || $this->db->table('nomor_lomba')->countAllResults() === 0) {
+            return [false, 'Tidak ada jadwal bawaan untuk dipasang.'];
+        }
+
+        if (! JadwalBawaan::jadwalKosong($this->db)) {
+            return [false, 'Jadwal sudah diisi.'];
+        }
+
+        return [true, 'Jadwal pertandingan masih kosong. Perintahnya memasang jadwal Seri 2 (babak, nomor acara, sesi, UPP, dan ISHOMA) yang bisa diubah di menu Jadwal pertandingan.'];
     }
 
     /**
