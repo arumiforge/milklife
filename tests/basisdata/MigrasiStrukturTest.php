@@ -389,6 +389,8 @@ final class MigrasiStrukturTest extends UjiBasisData
         'hasil.pendaftaran_id'   => ['pendaftaran', 'CASCADE'],
         // F13-02: foto lembar juri ikut terhapus bersama babaknya.
         'foto_lembar_juri.babak_id' => ['babak', 'CASCADE'],
+        // F13-04: komponen Trilomba ikut terhapus bersama babaknya.
+        'butir_jadwal.babak_id' => ['babak', 'CASCADE'],
         // F9-10: baris ikut tabelnya; tabel yang dipakai nomor tidak bisa dihapus.
         'tabel_skor_baris.tabel_skor_id' => ['tabel_skor', 'CASCADE'],
         'nomor_lomba.tabel_skor_id'      => ['tabel_skor', 'RESTRICT'],
