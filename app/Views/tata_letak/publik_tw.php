@@ -33,6 +33,10 @@
  * akhir `<body>`. Keduanya bersakelar di Pengaturan (bawaan mati) dan tidak
  * tampil bila datanya gagal dibaca (misalnya tabel belum dimigrasi).
  *
+ * Bagikan (F13-10, K230): tombol `[data-buka-bagikan]` di bilah atas dan
+ * menu bawah ponsel membuka panel `tata_letak/_bagikan_publik`
+ * (`aset/js/bagikan.js`) dengan tautan aplikasi, salin tautan, dan kode QR.
+ *
  * Pasang aplikasi dan notifikasi (F12-05, K201): tombol di bilah atas dan
  * laci, jendela petunjuk iPhone, banner pasang aplikasi (F13-09, K227; tidak
  * di wizard yang memakai `tanpa_menu_bawah`), dan data untuk
@@ -45,6 +49,7 @@
  * @var CodeIgniter\View\View $this
  */
 
+use App\Libraries\Bagikan;
 use App\Libraries\GambarOpsional;
 use App\Libraries\IsiHalamanDepan;
 use App\Libraries\MenuPublik;
@@ -89,6 +94,12 @@ if ($keterangan === '') {
     $keterangan = esc('Pendaftaran, jadwal, dan hasil ' . trim($acara['nama'] . ' ' . $acara['seri_tahun']) . '.');
 }
 $gambarBagikan = GambarOpsional::bagikan(uri_string());
+// Panel Bagikan (F13-10, K230): alamat publik halaman ini tanpa kueri atau kode;
+// halaman pribadi (bukti) dibagikan sebagai halaman lain bernama acara.
+$jalurBagikan = Bagikan::jalurHalaman(uri_string());
+$judulBagikan = $jalurBagikan === trim(uri_string(), '/')
+    ? trim(html_entity_decode(strip_tags($judulHalaman), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+    : $acara['nama'];
 $menuBawah     = trim($this->renderSection('tanpa_menu_bawah')) === '';
 
 // Teks berjalan dan jendela pengumuman (F12-06, K202), bawaan mati.
@@ -156,6 +167,10 @@ try {
                         </li>
                     <?php endif ?>
                 </ul>
+                <?php // Bagikan halaman ini (F13-10, K230); di ponsel lewat menu bawah. ?>
+                <button type="button" class="inline-flex min-h-10 items-center gap-1.5 border-e border-white/20 pe-3 ps-2 text-xs font-semibold text-white/80 hover:text-white" aria-haspopup="dialog" aria-controls="jendela-bagikan" data-buka-bagikan data-bilah-atas-bagikan>
+                    <?= ikon('share-2', 'size-4 text-primary-300') ?>Bagikan
+                </button>
                 <?php if ($bilahAtas !== []) : ?>
                     <nav aria-label="Menu tambahan">
                         <ul class="flex items-center gap-1 text-xs font-semibold">
@@ -257,9 +272,12 @@ try {
 
     <?= view('tata_letak/_aplikasi_publik', ['vapid' => $vapid, 'banner' => $menuBawah], ['saveData' => false]) ?>
 
+    <?= view('tata_letak/_bagikan_publik', ['judul' => $judulBagikan, 'jalur' => $jalurBagikan], ['saveData' => false]) ?>
+
     <script src="<?= base_url('aset/vendor/flowbite/flowbite.min.js') ?>"></script>
     <script src="<?= aset('js/menu-publik.js') ?>"></script>
     <script src="<?= aset('js/aplikasi.js') ?>"></script>
+    <script src="<?= aset('js/bagikan.js') ?>"></script>
     <script src="<?= aset('js/salin-id.js') ?>"></script>
     <script src="<?= aset('js/tombol-unduh.js') ?>"></script>
     <?php if ($teksBerjalan !== []) : ?>

@@ -78,9 +78,8 @@ final class TeksBerjalanTest extends UjiBasisData
         // Tautan tidak sah dilepas, teksnya tetap.
         $this->assertSame(2, $xpath->query(self::BARIS_PUBLIK . '//a')->length);
 
-        // Tombol Berikutnya (lebih dari satu butir) dan Jeda; disembunyikan sampai skrip jalan.
-        $this->assertSame(1, $xpath->query(self::BARIS_PUBLIK . '//button[@data-teks-berjalan-berikutnya][@hidden]')->length);
-        $this->assertSame(1, $xpath->query(self::BARIS_PUBLIK . '//button[@data-teks-berjalan-jeda][@hidden]')->length);
+        // Tanpa tombol Berikutnya dan Jeda (K230): berhenti saat ditunjuk, difokus, atau disentuh.
+        $this->assertSame(0, $xpath->query(self::BARIS_PUBLIK . '//button')->length);
     }
 
     // ---------- Pengaturan > Teks berjalan ----------

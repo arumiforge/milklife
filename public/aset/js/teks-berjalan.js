@@ -11,14 +11,14 @@
  * Gerakan memakai animasi CSS `.teks-berjalan-isi.berjalan` (lihat
  * `masukan.css`, blok F12-06) dengan jarak dan lama di variabel CSS yang
  * diisi lewat `style.setProperty()` (CSSOM, tidak ditolak CSP seperti atribut
- * `style`). Animasi berhenti saat ditunjuk tetikus atau difokus (CSS) dan saat
- * tombol Jeda ditekan. Bila pengunjung memilih kurangi gerak
- * (`prefers-reduced-motion`), teks tidak bergeser, boleh dua baris, dan
- * butir berganti lewat tombol Berikutnya saja.
+ * `style`). Tanpa tombol Berikutnya dan Jeda (K230): animasi berhenti saat
+ * ditunjuk tetikus atau difokus (CSS) dan selama disentuh (kelas `jeda`,
+ * sampai `JEDA_SENTUH` milidetik setelah jari diangkat). Bila pengunjung
+ * memilih kurangi gerak (`prefers-reduced-motion`), teks tidak bergeser dan
+ * semua butir tampil bersusun (kelas `gerak-kurang`).
  *
- * Pembaca layar: wadah `aria-live="off"` selama bergiliran sendiri, dan
- * `polite` saat dijeda atau diganti dengan tombol, supaya pergantian otomatis
- * tidak terus dibacakan.
+ * Pembaca layar: wadah `aria-live="off"`, supaya pergantian otomatis tidak
+ * terus dibacakan; semua butir tetap ada di halaman.
  */
 (function () {
     'use strict';
@@ -31,9 +31,6 @@
 
     var butir = Array.prototype.slice.call(akar.querySelectorAll('[data-teks-berjalan-butir]'));
     var wadah = akar.querySelector('[data-teks-berjalan-jendela]');
-    var posisi = akar.querySelector('[data-teks-berjalan-posisi]');
-    var tombolBerikutnya = akar.querySelector('[data-teks-berjalan-berikutnya]');
-    var tombolJeda = akar.querySelector('[data-teks-berjalan-jeda]');
     var kurangGerak = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     // Kecepatan geser (piksel per detik), lama diam butir pendek, dan bagian
@@ -41,10 +38,11 @@
     var KECEPATAN = 70;
     var DIAM_PENDEK = 6;
     var BAGIAN_GESER = 0.76;
+    var JEDA_SENTUH = 5000;
 
     var kini = 0;
-    var dijeda = false;
     var tundaUkur = null;
+    var tundaSentuh = null;
 
     if (butir.length === 0 || !wadah) {
         return;
@@ -52,10 +50,6 @@
 
     function isiKini() {
         return butir[kini].querySelector('[data-teks-berjalan-isi]');
-    }
-
-    function aturSuara() {
-        wadah.setAttribute('aria-live', dijeda || kurangGerak.matches ? 'polite' : 'off');
     }
 
     function jalankan() {
@@ -66,14 +60,12 @@
         isi.style.removeProperty('--lama-geser');
 
         if (kurangGerak.matches) {
-            tombolJeda.hidden = true;
             return;
         }
 
         var lebih = Math.ceil(isi.scrollWidth - wadah.clientWidth);
 
         if (lebih <= 0 && butir.length === 1) {
-            tombolJeda.hidden = true;
             return;
         }
 
@@ -85,29 +77,17 @@
         // Baca ukuran sekali supaya animasi mulai lagi dari awal.
         void isi.offsetWidth;
         isi.classList.add('berjalan');
-        tombolJeda.hidden = false;
     }
 
     function tampilkan(indeks) {
         kini = (indeks + butir.length) % butir.length;
 
+        // Kurangi gerak: semua butir tampil bersusun, tidak bergiliran.
         butir.forEach(function (li, i) {
-            li.hidden = i !== kini;
+            li.hidden = !kurangGerak.matches && i !== kini;
         });
 
-        if (posisi) {
-            posisi.textContent = butir.length > 1 ? 'Teks ' + (kini + 1) + ' dari ' + butir.length : '';
-        }
-
         jalankan();
-    }
-
-    function aturJeda(jeda) {
-        dijeda = jeda;
-        akar.classList.toggle('jeda', jeda);
-        tombolJeda.querySelector('[data-ikon-jeda]').hidden = jeda;
-        tombolJeda.querySelector('[data-ikon-lanjut]').hidden = !jeda;
-        aturSuara();
     }
 
     akar.addEventListener('animationend', function (kejadian) {
@@ -122,19 +102,21 @@
         }
     });
 
-    tombolJeda.addEventListener('click', function () {
-        aturJeda(!dijeda);
-    });
+    // Sentuhan menahan teks sampai beberapa detik setelah jari diangkat.
+    akar.addEventListener('touchstart', function () {
+        window.clearTimeout(tundaSentuh);
+        akar.classList.add('jeda');
+    }, { passive: true });
 
-    if (tombolBerikutnya) {
-        tombolBerikutnya.hidden = false;
-        tombolBerikutnya.addEventListener('click', function () {
-            // Ganti dengan tombol: bacakan butir baru.
-            wadah.setAttribute('aria-live', 'polite');
-            tampilkan(kini + 1);
-        });
-        tombolBerikutnya.addEventListener('blur', aturSuara);
+    function lepasSentuh() {
+        window.clearTimeout(tundaSentuh);
+        tundaSentuh = window.setTimeout(function () {
+            akar.classList.remove('jeda');
+        }, JEDA_SENTUH);
     }
+
+    akar.addEventListener('touchend', lepasSentuh, { passive: true });
+    akar.addEventListener('touchcancel', lepasSentuh, { passive: true });
 
     window.addEventListener('resize', function () {
         window.clearTimeout(tundaUkur);
@@ -143,8 +125,7 @@
 
     function gantiGerak() {
         akar.classList.toggle('gerak-kurang', kurangGerak.matches);
-        aturSuara();
-        jalankan();
+        tampilkan(kini);
     }
 
     if (typeof kurangGerak.addEventListener === 'function') {
@@ -153,6 +134,5 @@
 
     akar.classList.add('siap');
     akar.classList.toggle('gerak-kurang', kurangGerak.matches);
-    aturJeda(false);
     tampilkan(0);
 }());

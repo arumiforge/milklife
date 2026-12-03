@@ -9,7 +9,8 @@
  * avatar `komponen('avatar')`, nama, sekolah, kelompok umur, dan satu nomor
  * lomba. Tanpa JavaScript atau saat pengunjung memilih kurangi gerak, beberapa
  * gelembung pertama tampil diam; `aset/js/gelembung-atlet.js` menggantinya
- * bergantian dengan tombol Jeda. Gelembung hanya tampil selama halaman Peserta
+ * bergantian. Tanpa tombol dan teks di atas gelembung (K230): pergantian
+ * berhenti selama ditunjuk, difokus, atau disentuh. Gelembung hanya tampil selama halaman Peserta
  * dinyalakan, karena nama atlet baru dibuka untuk umum di sana.
  *
  * Angka ringkas (`data-ringkas-atlet`): atlet, sekolah, dan nomor lomba, dengan
@@ -74,15 +75,7 @@ $format       = static fn (int $n): string => number_format($n, 0, ',', '.');
 
         <?php if ($gelembung !== []) : ?>
             <div class="mt-8" data-gelembung-atlet-wadah>
-                <div class="flex min-h-11 items-center justify-between gap-3">
-                    <p class="text-sm font-semibold text-gray-700">Sebagian atlet yang ikut, dipilih acak</p>
-                    <?php // Tombol Jeda baru tampil saat gelembung bergantian (aset/js/gelembung-atlet.js). ?>
-                    <button type="button" class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 hover:text-primary-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" aria-pressed="false" hidden data-gelembung-jeda>
-                        <span class="inline-flex items-center gap-2" data-ikon-jeda><?= ikon('pause', 'size-4') ?>Jeda</span>
-                        <span class="inline-flex items-center gap-2" hidden data-ikon-lanjut><?= ikon('play', 'size-4') ?>Putar lagi</span>
-                    </button>
-                </div>
-                <ul class="gelembung-atlet mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-6" aria-label="Sebagian atlet yang ikut" data-gelembung-atlet>
+                <ul class="gelembung-atlet grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-6" aria-label="Sebagian atlet yang ikut" data-gelembung-atlet>
                     <?php foreach ($gelembung as $i => $a) : ?>
                         <li class="gelembung" data-gelembung="<?= $i ?>">
                             <?= komponen('avatar', ['nama' => $a['nama'], 'ku' => $a['kelompok_umur'], 'jenis_kelamin' => $a['jenis_kelamin'], 'ukuran' => 'besar']) ?>

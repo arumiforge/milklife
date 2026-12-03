@@ -60,6 +60,13 @@
         });
         jendela.showModal();
         document.body.dataset.jendelaTerbuka = '1';
+
+        // `showModal()` memfokus tombol pertama; tanpa cincin fokus saat dibuka (K230).
+        var pertama = jendela.querySelector('[data-jendela-pengumuman-tutup]');
+
+        if (pertama && document.activeElement === pertama) {
+            pertama.focus({ focusVisible: false });
+        }
         terbukaOlehKu = true;
 
         if (!pratinjau) {

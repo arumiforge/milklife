@@ -8,10 +8,11 @@
  * belum tampil, bergiliran dari kiri ke kanan.
  *
  * - Kurangi gerak (`prefers-reduced-motion: reduce`): gelembung diam, tidak
- *   bergantian, tombol Jeda tidak tampil.
- * - Tombol Jeda (`[data-gelembung-jeda]`, `aria-pressed`) menghentikan dan
- *   melanjutkan pergantian. Pergantian juga berhenti selama kursor (perangkat
- *   bertetikus) atau fokus ada di daftar, tab tidak terlihat, atau bagian tidak tampak di layar.
+ *   bergantian.
+ * - Tanpa tombol Jeda (K230): pergantian berhenti selama kursor (perangkat
+ *   bertetikus) atau fokus ada di daftar, selama daftar disentuh (dan
+ *   `JEDA_SENTUH` milidetik sesudahnya), tab tidak terlihat, atau bagian
+ *   tidak tampak di layar.
  * - Daftar `aria-live="off"`: pergantian tidak dibacakan pembaca layar.
  */
 (function () {
@@ -25,14 +26,14 @@
 
     var JEDA_GANTI = 3500;
     var LAMA_KELUAR = 400;
-    var wadah = daftar.closest('[data-gelembung-atlet-wadah]') || daftar.parentNode;
-    var tombol = wadah.querySelector('[data-gelembung-jeda]');
+    var JEDA_SENTUH = 5000;
     var kurangGerak = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     var semua = Array.prototype.slice.call(daftar.querySelectorAll('[data-gelembung]'));
     var giliran = 0;
     var pewaktu = null;
-    var dijeda = false;
     var ditahan = false;
+    var disentuh = false;
+    var tundaSentuh = null;
     var terlihat = true;
 
     function jumlahTampil() {
@@ -97,17 +98,13 @@
     }
 
     function jalan() {
-        return !kurangGerak.matches && !dijeda && !ditahan && terlihat && !document.hidden && semua.length > jumlahTampil();
+        return !kurangGerak.matches && !ditahan && !disentuh && terlihat && !document.hidden && semua.length > jumlahTampil();
     }
 
     function atur() {
         window.clearInterval(pewaktu);
         pewaktu = null;
-        daftar.classList.toggle('jeda', dijeda || ditahan);
-
-        if (tombol) {
-            tombol.hidden = kurangGerak.matches || semua.length <= jumlahTampil();
-        }
+        daftar.classList.toggle('jeda', ditahan || disentuh);
 
         if (jalan()) {
             pewaktu = window.setInterval(function () {
@@ -118,27 +115,27 @@
         }
     }
 
-    function aturTombol() {
-        if (!tombol) {
-            return;
-        }
-
-        tombol.setAttribute('aria-pressed', dijeda ? 'true' : 'false');
-        tombol.querySelector('[data-ikon-jeda]').hidden = dijeda;
-        tombol.querySelector('[data-ikon-lanjut]').hidden = !dijeda;
-    }
-
     daftar.setAttribute('aria-live', 'off');
     aturJumlah();
     daftar.classList.add('siap');
 
-    if (tombol) {
-        tombol.addEventListener('click', function () {
-            dijeda = !dijeda;
-            aturTombol();
+    // Sentuhan di layar sentuh menahan pergantian sampai beberapa detik setelah jari diangkat.
+    daftar.addEventListener('touchstart', function () {
+        window.clearTimeout(tundaSentuh);
+        disentuh = true;
+        atur();
+    }, { passive: true });
+
+    function lepasSentuh() {
+        window.clearTimeout(tundaSentuh);
+        tundaSentuh = window.setTimeout(function () {
+            disentuh = false;
             atur();
-        });
+        }, JEDA_SENTUH);
     }
+
+    daftar.addEventListener('touchend', lepasSentuh, { passive: true });
+    daftar.addEventListener('touchcancel', lepasSentuh, { passive: true });
 
     // Kursor di atas daftar menahan pergantian, hanya di perangkat bertetikus:
     // di layar sentuh ketukan juga memicu `mouseenter` dan menahan terus.
@@ -189,6 +186,5 @@
         }, 200);
     });
 
-    aturTombol();
     atur();
 })();

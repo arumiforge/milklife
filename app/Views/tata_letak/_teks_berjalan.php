@@ -5,11 +5,11 @@
  *
  * Perilaku di `aset/js/teks-berjalan.js`: satu butir tampil pada satu waktu.
  * Butir yang lebih panjang dari lebar layar bergeser sampai ujungnya terbaca,
- * butir pendek diam beberapa detik, lalu butir berikutnya. Berhenti saat
- * ditunjuk tetikus, difokus, atau tombol Jeda ditekan. Bila pengunjung
- * memilih kurangi gerak, teks tidak bergeser dan boleh dua baris; butir
- * berganti lewat tombol Berikutnya. Tanpa JavaScript hanya butir pertama
- * yang tampil.
+ * butir pendek diam beberapa detik, lalu butir berikutnya. Tanpa tombol
+ * Berikutnya dan Jeda (K230): berhenti selama ditunjuk tetikus, difokus, atau
+ * disentuh. Bila pengunjung memilih kurangi gerak, teks tidak bergeser dan
+ * semua butir tampil bersusun. Tanpa JavaScript hanya butir pertama yang
+ * tampil.
  *
  * @var list<array{id: int, teks: string, alamat: string, luar: bool}> $butir `TeksBerjalanModel::publik()`
  */
@@ -17,8 +17,6 @@
 if ($butir === []) {
     return;
 }
-
-$tombol = 'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-white/90 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white';
 ?>
 <div class="teks-berjalan border-b border-primary-950 bg-primary-900 text-white" role="region" aria-label="Pengumuman singkat" data-teks-berjalan>
     <div class="mx-auto flex max-w-screen-xl items-center gap-2 px-4">
@@ -38,15 +36,5 @@ $tombol = 'inline-flex size-10 shrink-0 items-center justify-center rounded-lg t
                 <?php endforeach ?>
             </ul>
         </div>
-        <span class="sr-only" data-teks-berjalan-posisi></span>
-        <?php if (count($butir) > 1) : ?>
-            <button type="button" class="<?= $tombol ?>" hidden data-teks-berjalan-berikutnya>
-                <?= ikon('chevron-right', 'size-5', 'Teks berikutnya') ?>
-            </button>
-        <?php endif ?>
-        <button type="button" class="<?= $tombol ?>" hidden data-teks-berjalan-jeda>
-            <span data-ikon-jeda><?= ikon('pause', 'size-4', 'Jeda teks berjalan') ?></span>
-            <span hidden data-ikon-lanjut><?= ikon('play', 'size-4', 'Lanjutkan teks berjalan') ?></span>
-        </button>
     </div>
 </div>

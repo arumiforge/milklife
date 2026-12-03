@@ -118,7 +118,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 
 - Rilis langsung aktif tanpa sakelar tampilan; selama pendaftaran buka, perilaku wizard, Cek Pendaftaran, dan unggah bukti tetap sama dan diuji di peramban (K153).
 - Logo di kaus tokoh gambar Codex ditempel dari berkas resmi saat pasca-proses, tidak digambar model (K153).
-- Bilah submenu atas publik diatur admin dan memuat Masuk panitia; menu bawah publik ponsel Beranda, Bantuan, Daftar (tengah, menonjol; setelah pendaftaran tutup menjadi Hasil), Cek, Jadwal (bila mati diganti Unduhan) (K175); tombol menu publik ponsel di kanan, laci dari kanan; menu utama tanpa Kategori; sidebar admin `#021F7B`, pojok kiri atas `#234987` dengan logo tanpa wadah putih, submenu Pengaturan tanpa mengulang halaman kelompok lain (K154, K157, K168).
+- Bilah submenu atas publik diatur admin dan memuat Masuk panitia; menu bawah publik ponsel Beranda, Cek, Daftar (tengah, menonjol; setelah pendaftaran tutup menjadi Hasil), Jadwal (bila mati diganti Unduhan), Bagikan; Bantuan di bilah atas dan laci (K230); tombol menu publik ponsel di kanan, laci dari kanan; menu utama tanpa Kategori; sidebar admin `#021F7B`, pojok kiri atas `#234987` dengan logo tanpa wadah putih, submenu Pengaturan tanpa mengulang halaman kelompok lain (K154, K157, K168).
 - Tanpa garis kiri berwarna dan tanpa garis pendek atau latar hiasan sebelum tulisan, di panel admin maupun halaman publik; tautan kembali yang sudah ada di jejak halaman tidak diulang; nomor pendaftaran di halaman publik bisa disalin sekali klik (K168).
 - Judul editorial Inggris di pita judul dan bagian halaman depan hanya hiasan; `<h1>`/`<h2>` tetap Indonesia (K153, K157).
 - Server yang sudah terisi disamakan dengan `php spark data:sesuaikan` (KU 8, WA, media sosial; hanya nilai bawaan lama) (K154).
@@ -164,6 +164,9 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Denah venue tampil di Jadwal publik, bisa diunduh di Unduhan, dan bisa diganti admin (K222).
 - Batal BIB diambil dan batal Ikut/Tidak ikut juga di Rekap kehadiran, dengan konfirmasi dan Riwayat; semua babak (termasuk nama lama) bisa dihapus dengan konfirmasi dan Riwayat (K224).
 - Halaman publik umum tidak memakai "Lunas": "Terverifikasi" atau tanpa istilah; Lunas tetap di Cek Pendaftaran, bukti PDF, dan panel admin (K225).
-- Jendela keputusan panitia di halaman depan sekali per jam per pengunjung; tombol jendela selalu kontras, juga tanpa gambar kuas (K226).
+- Jendela keputusan panitia di halaman depan sekali per jam per pengunjung; tombol jendela selalu kontras, juga tanpa gambar kuas, tanpa garis tambahan saat jendela dibuka (K226, K230).
 - Banner pasang aplikasi setelah jendela pertama, "Nanti" menyembunyikan 3 hari, tidak tampil bila sudah dipasang; kartu ajakan di halaman depan, Jadwal, dan Hasil (K227).
-- "Our Athletes" berisi gelembung atlet acak (avatar, nama, sekolah, KU, satu nomor lomba) dan angka ringkas; avatar art Codex G12-01 per KU dan jenis kelamin (K228).
+- "Our Athletes" berisi gelembung atlet acak (avatar, nama, sekolah, KU, satu nomor lomba) dan angka ringkas; avatar art Codex G12-01 per KU dan jenis kelamin (K228); tanpa teks dan tombol Jeda di atas gelembung (K230).
+- Gelembung atlet dan teks berjalan tanpa tombol Jeda/Berikutnya: berhenti selama ditunjuk, difokus, atau disentuh, dan diam bila pengunjung memilih kurangi gerak (K230).
+- Setelah pendaftaran ditutup, halaman depan cukup menulis "Ditutup" tanpa "sejak" dan tanggal (K230).
+- Tombol Bagikan membuka panel: bagikan lewat aplikasi HP, WhatsApp, Facebook, X, Telegram, salin tautan, dan kode QR halaman (bisa diunduh); yang dibagikan selalu alamat publik tanpa kueri atau kode (K230).

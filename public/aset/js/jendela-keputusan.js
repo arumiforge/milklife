@@ -130,7 +130,9 @@
         }
 
         if (tombolUtama) {
-            tombolUtama.focus();
+            // Tanpa cincin fokus saat jendela dibuka (K230); cincin tetap
+            // muncul begitu pengunjung memakai papan ketik.
+            tombolUtama.focus({ focusVisible: false });
         }
     }
 

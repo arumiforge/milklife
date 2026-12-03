@@ -287,7 +287,8 @@ final class HalamanDepanKepalaTest extends UjiBasisData
         $this->assertKeadaan($this->xpathDari($this->get('/')), 'belum_dibuka', 'Belum dibuka', 'Pendaftaran dibuka 1 Oktober 2026.');
 
         Time::setTestNow('2026-12-01 00:00:00', 'Asia/Jakarta');
-        $this->assertKeadaan($this->xpathDari($this->get('/')), 'ditutup', 'Ditutup', 'Pendaftaran sudah ditutup pada 30 November 2026 pukul 23.59.');
+        // Setelah ditutup tanpa tanggal (K230).
+        $this->assertKeadaan($this->xpathDari($this->get('/')), 'ditutup', 'Ditutup', 'Pendaftaran sudah ditutup.');
     }
 
     // ---------- Tombol ----------

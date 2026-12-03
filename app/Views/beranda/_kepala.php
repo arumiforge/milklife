@@ -54,7 +54,7 @@
  *   sudah ditutup" (`data-sorot-tutup="pembuka"`) tampil di atas tombol, bukan
  *   tombol Pendaftaran nonaktif; tombol menjadi Cek Pendaftaran dan Lihat tahap
  *   berikutnya (`IsiHalamanDepan::tombol()`). Kotak keadaan di pita fakta
- *   berlatar biru tua dengan tanggal tutupnya.
+ *   berlatar biru tua, cukup "Ditutup" tanpa tanggal (K230).
  *
  * Penanda untuk uji dan skrip memakai atribut `data-*`, bukan kelas.
  *
@@ -68,6 +68,7 @@
 
 use App\Libraries\BukaTutupPendaftaran;
 use App\Libraries\IlustrasiBeranda;
+use App\Libraries\InfoPeserta;
 use App\Libraries\IsiHalamanDepan;
 use App\Libraries\PetaLokasi;
 
@@ -234,8 +235,8 @@ $nilaiFakta = 'mt-1 font-tampilan text-[clamp(1.25rem,6.4vw,1.75rem)] font-extra
                     <div class="flex items-start gap-3 rounded-2xl border border-white/25 bg-white/10 p-4 backdrop-blur-sm sm:items-center sm:gap-4" role="status" data-sorot-tutup="pembuka">
                         <span class="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-oranye-500 text-white shadow-lembut sm:size-12" aria-hidden="true"><?= ikon('lock', 'size-5 sm:size-6') ?></span>
                         <div class="min-w-0">
-                            <p class="font-tampilan text-2xl font-extrabold uppercase italic leading-none tracking-wide text-white sm:text-3xl"><?= esc(App\Libraries\InfoPeserta::TUTUP_JUDUL) ?></p>
-                            <p class="mt-1.5 text-sm text-primary-100 sm:text-base">Ditutup <?= esc(tanggal_id($batas, true)) ?>. Lihat data dan status pembayaran sekolah Anda di Cek Pendaftaran.</p>
+                            <p class="font-tampilan text-2xl font-extrabold uppercase italic leading-none tracking-wide text-white sm:text-3xl"><?= esc(InfoPeserta::TUTUP_JUDUL) ?></p>
+                            <p class="mt-1.5 text-sm text-primary-100 sm:text-base">Lihat data dan status pembayaran sekolah Anda di Cek Pendaftaran.</p>
                         </div>
                     </div>
                 <?php endif ?>
@@ -288,11 +289,12 @@ $nilaiFakta = 'mt-1 font-tampilan text-[clamp(1.25rem,6.4vw,1.75rem)] font-extra
                 <?php // Tampilan ringkas; kalimat lengkap tetap dibaca pembaca layar. ?>
                 <div aria-hidden="true" data-keadaan-ringkas>
                     <p class="<?= $labelFakta ?> justify-center sm:justify-start<?= $ditutup ? ' !text-primary-200' : '' ?>"><?= esc($labelKeadaan) ?></p>
-                    <p class="<?= $nilaiFakta ?><?= $sorotKeadaan ? ' text-oranye-700' : ($ditutup ? ' text-oranye-400' : '') ?>"><?= esc($nilaiKeadaan) ?><?php if ($ditutup && $batas !== null) : ?> <span class="mt-1.5 block font-sans text-sm font-semibold text-primary-100">sejak <?= esc(tanggal_id($batas)) ?></span><?php endif ?></p>
+                    <p class="<?= $nilaiFakta ?><?= $sorotKeadaan ? ' text-oranye-700' : ($ditutup ? ' text-oranye-400' : '') ?>"><?= esc($nilaiKeadaan) ?></p>
                 </div>
                 <div class="sr-only">
                     <p data-keadaan-label><?= esc($bukaTutup->label()) ?></p>
-                    <p data-keadaan-kalimat><?= esc($bukaTutup->kalimat()) ?></p>
+                    <?php // Setelah ditutup tanpa tanggal (K230): cukup "Pendaftaran sudah ditutup." ?>
+                    <p data-keadaan-kalimat><?= esc($ditutup ? InfoPeserta::TUTUP_JUDUL . '.' : $bukaTutup->kalimat()) ?></p>
                 </div>
             </div>
         </div>

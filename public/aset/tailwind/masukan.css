@@ -752,6 +752,11 @@
         display: inline;
     }
 
+    /* Kurangi gerak: semua butir bersusun tanpa tombol (K230), jarak antarbutir rapat. */
+    .teks-berjalan.gerak-kurang .teks-berjalan-butir + .teks-berjalan-butir {
+        padding-top: 0;
+    }
+
     /* Jendela pengumuman: tinggi paling besar, isi bergulir di dalam. */
     .jendela-pengumuman-bingkai {
         max-height: min(90dvh, 48rem);
@@ -895,3 +900,15 @@
     }
 }
 /* ===== akhir F13-09 ================================================= */
+
+/* ===== F13-10: tanpa garis tambahan di tombol jendela (K230) ========== */
+@layer utilities {
+    /* Tombol dan tautan di jendela keputusan, pengumuman, petunjuk iPhone,
+       Bagikan, dan banner aplikasi: cincin fokus hanya saat memakai papan
+       ketik (`:focus-visible`), tidak saat diklik atau difokus skrip waktu
+       jendela dibuka. Skrip jendela memanggil `focus({ focusVisible: false })`. */
+    :is([data-jendela-keputusan], [data-jendela-pengumuman], [data-modal-iphone], [data-jendela-bagikan], [data-banner-aplikasi]) :is(a, button):focus:not(:focus-visible) {
+        box-shadow: none;
+    }
+}
+/* ===== akhir F13-10 ================================================= */
