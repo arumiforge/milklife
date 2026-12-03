@@ -71,7 +71,7 @@ $lintasan = App\Libraries\Hasil\PembagiSeri::pakaiLintasan((string) $nomor['jeni
         <thead>
             <tr>
                 <th width="10mm">Per.</th>
-                <th width="10mm"><?= $lintasan ? 'Seri' : 'Klp.' ?></th>
+                <th width="10mm"><?= $lintasan ? 'Heat' : 'Klp.' ?></th>
                 <th width="10mm"><?= $lintasan ? 'Lint.' : 'Urut' ?></th>
                 <th width="10mm">Tiba</th>
                 <?php if (! $beregu) : ?><th width="17mm">No. Atlet</th><?php endif ?>

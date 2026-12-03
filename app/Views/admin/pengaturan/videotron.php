@@ -2,15 +2,15 @@
 /**
  * Pengaturan > Videotron (F9-13, F11-09, `Admin\Pengaturan\VideotronController`):
  * sakelar semua alamat videotron (`/layar` dan turunannya), lalu isi dan lama
- * tiap tampilan papan putar `/layar/putar`. Tata letak `admin_tw`.
+ * tiap tampilan papan putar `/layar/putar`. Tata letak `admin_tw`. Pembagian
+ * babak selalu disebut Heat (F13-11; pilihan Heat atau Seri K192 dihapus).
  *
  * @var CodeIgniter\View\View                               $this
- * @var array{tampil: bool, lama: string, isi: list<string>, latar_bawaan: string, sebutan_seri: string} $isian
+ * @var array{tampil: bool, lama: string, isi: list<string>, latar_bawaan: string} $isian
  * @var array<string, string>                               $galat
  * @var array<string, string>                               $pilihanIsi kode => label (`PapanVideotron::ISI`)
  * @var string|null                                         $latar      jalur gambar latar unggahan (`PapanVideotron::latar()`)
  * @var array<string, string>                               $pilihanLatar   kode => label latar bawaan (`PapanVideotron::LATAR_BAWAAN`, K192)
- * @var list<string>                                        $pilihanSebutan "Heat" dan "Seri" (`PapanVideotron::SEBUTAN_SERI`, K192)
  */
 
 use App\Libraries\Unggahan;
@@ -29,9 +29,9 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
     <?= $this->include('admin/pengaturan/_navigasi') ?>
 
     <p class="text-gray-700">
-        Tampilan hasil untuk videotron di arena. Operator videotron membuka daftar di /layar, lalu memilih satu tampilan:
-        per <?= esc(mb_strtolower($isian['sebutan_seri'])) ?>, per sesi, klasemen, per kelompok umur, atau per nomor lomba. Tampilan itu tidak berganti sendiri.
-        Hanya hasil yang sudah diterbitkan yang tampil.
+        Tampilan hasil untuk videotron di arena. Operator videotron membuka daftar tampilan di /layar, lalu memilih satu tampilan bernomor:
+        per heat, per sesi, klasemen, per kelompok umur, atau per nomor lomba. Tampilan itu tidak berganti sendiri.
+        Hanya daftar start yang sudah dikunci dan hasil yang sudah diterbitkan yang tampil.
     </p>
 
     <div class="space-y-4">
@@ -51,9 +51,12 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
                 <p id="tampil-keterangan" class="mt-1 break-words text-sm text-gray-600">
                     Bila dimatikan, daftar /layar dan semua tampilannya tidak bisa dibuka.
                     <?php if ($isian['tampil']) : ?>
-                        Kirim alamat daftar ini ke operator videotron: <a href="<?= site_url('layar') ?>" target="_blank" rel="noopener" class="font-semibold text-primary-700 underline"><?= esc(site_url('layar')) ?></a>.
+                        Kirim alamat daftar ini ke operator videotron: <strong class="font-semibold text-gray-900"><?= esc(site_url('layar')) ?></strong>.
                     <?php endif ?>
                 </p>
+                <?php if ($isian['tampil']) : ?>
+                    <div class="mt-3"><?= komponen('tombol', ['label' => 'Buka daftar tampilan', 'href' => site_url('layar'), 'varian' => 'kedua', 'ikon' => 'monitor', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['target' => '_blank', 'rel' => 'noopener', 'data-buka-layar' => '']]) ?></div>
+                <?php endif ?>
             </section>
 
             <section class="<?= $kartu ?>" aria-labelledby="judul-latar-videotron" data-latar-videotron>
@@ -90,21 +93,6 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
                             <label class="flex min-h-11 items-center gap-2" for="latar-bawaan-<?= esc($kode, 'attr') ?>">
                                 <input class="size-4 border-gray-300 text-primary-700 focus:ring-primary-300" type="radio" id="latar-bawaan-<?= esc($kode, 'attr') ?>" name="latar_bawaan" value="<?= esc($kode, 'attr') ?>"<?= $isian['latar_bawaan'] === $kode ? ' checked' : '' ?>>
                                 <span class="text-sm text-gray-900"><?= esc($label) ?><?= $kode === 'kuas' ? ' (bawaan)' : '' ?></span>
-                            </label>
-                        <?php endforeach ?>
-                    </div>
-                </fieldset>
-            </section>
-
-            <section class="<?= $kartu ?>" data-sebutan-seri>
-                <fieldset aria-describedby="sebutan-keterangan">
-                    <legend class="text-lg font-bold text-gray-900">Sebutan pembagian babak</legend>
-                    <p id="sebutan-keterangan" class="mb-3 mt-1 text-sm text-gray-600">Tertulis di videotron dan daftar tampilan /layar, misalnya "Babak 1 · Heat 3". Halaman panitia tetap memakai kata seri.</p>
-                    <div class="flex flex-wrap gap-x-6 gap-y-1">
-                        <?php foreach ($pilihanSebutan as $i => $sebutan) : ?>
-                            <label class="inline-flex min-h-11 items-center gap-2" for="sebutan-<?= esc(mb_strtolower($sebutan), 'attr') ?>">
-                                <input class="size-4 border-gray-300 text-primary-700 focus:ring-primary-300" type="radio" id="sebutan-<?= esc(mb_strtolower($sebutan), 'attr') ?>" name="sebutan_seri" value="<?= esc($sebutan, 'attr') ?>"<?= $isian['sebutan_seri'] === $sebutan ? ' checked' : '' ?>>
-                                <span class="text-sm text-gray-900"><?= esc($sebutan) ?><?= $i === 0 ? ' (bawaan)' : '' ?></span>
                             </label>
                         <?php endforeach ?>
                     </div>

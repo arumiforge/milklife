@@ -11,7 +11,7 @@ $tab = [
     'admin/nomor-atlet/cetak'   => ['Cetak BIB', 'printer', null],
     'admin/daftar-peserta'      => ['Daftar peserta', 'list-ordered', 'Peserta'],
     'admin/jadwal-pertandingan' => ['Jadwal pertandingan', 'calendar-days', 'Jadwal'],
-    'admin/seri'                => ['Seri dan lintasan', 'list-ordered', 'Seri'],
+    'admin/seri'                => ['Heat dan lintasan', 'list-ordered', 'Heat'],
     'admin/juri'                => ['Lembar juri', 'smartphone', 'Juri'],
     'admin/wasit'               => ['Isian wasit', 'notebook-pen', 'Wasit'],
 ];

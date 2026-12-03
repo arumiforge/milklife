@@ -12,8 +12,7 @@ use RuntimeException;
 /**
  * Pengaturan > Videotron (F9-13, F11-09): sakelar semua alamat videotron
  * `/layar` (bawaan mati), gambar latar unggahan (K173, folder
- * `unggahan/videotron/`, disimpan WEBP), latar bawaan dan sebutan Heat atau
- * Seri (K192), lalu isi dan lama tiap tampilan papan putar `/layar/putar`.
+ * `unggahan/videotron/`, disimpan WEBP), latar bawaan (K192), lalu isi dan lama tiap tampilan papan putar `/layar/putar`.
  * Kunci `Videotron.*` (`Config\Videotron`).
  */
 class VideotronController extends BaseController
@@ -32,7 +31,6 @@ class VideotronController extends BaseController
             'lama'         => (string) PapanVideotron::pengaturan()['lama'],
             'isi'          => PapanVideotron::pengaturan()['isi'],
             'latar_bawaan' => PapanVideotron::latarBawaan(),
-            'sebutan_seri' => PapanVideotron::sebutanSeri(),
         ]);
     }
 
@@ -43,14 +41,12 @@ class VideotronController extends BaseController
     {
         $isi     = $this->request->getPost('isi');
         $latar   = (string) $this->request->getPost('latar_bawaan');
-        $sebutan = (string) $this->request->getPost('sebutan_seri');
         $isian   = [
             'tampil'       => $this->request->getPost('tampil') === '1',
             'lama'         => trim((string) $this->request->getPost('lama')),
             'isi'          => PapanVideotron::rapikanIsi(is_array($isi) ? $isi : []),
             // Pilihan di luar daftar kembali ke bawaan, sama seperti saat dibaca.
             'latar_bawaan' => isset(PapanVideotron::LATAR_BAWAAN[$latar]) ? $latar : 'kuas',
-            'sebutan_seri' => in_array($sebutan, PapanVideotron::SEBUTAN_SERI, true) ? $sebutan : PapanVideotron::SEBUTAN_SERI[0],
         ];
         $galat = [];
 
@@ -100,10 +96,9 @@ class VideotronController extends BaseController
         setting('Videotron.lama', (int) $isian['lama']);
         setting('Videotron.isi', implode(',', $isian['isi']));
         setting('Videotron.latar_bawaan', $isian['latar_bawaan']);
-        setting('Videotron.sebutan_seri', $isian['sebutan_seri']);
         cache()->delete(LayarController::KUNCI_TEMBOLOK);
         cache()->delete(LayarController::KUNCI_TEMBOLOK_DAFTAR);
-        // Sebutan Heat atau Seri ada di data tampilan tetap yang ditembolok.
+        // Latar dan isi ikut data tampilan tetap yang ditembolok.
         cache()->deleteMatching(LayarController::AWALAN_TEMBOLOK_TAMPILAN . '*');
 
         return redirect()->to('admin/pengaturan/videotron')
@@ -111,7 +106,7 @@ class VideotronController extends BaseController
     }
 
     /**
-     * @param array{tampil: bool, lama: string, isi: list<string>, latar_bawaan: string, sebutan_seri: string} $isian
+     * @param array{tampil: bool, lama: string, isi: list<string>, latar_bawaan: string} $isian
      * @param array<string, string> $galat
      */
     private function tampilkan(array $isian, array $galat = []): string
@@ -121,7 +116,6 @@ class VideotronController extends BaseController
             'galat'          => $galat,
             'pilihanIsi'     => PapanVideotron::ISI,
             'pilihanLatar'   => PapanVideotron::LATAR_BAWAAN,
-            'pilihanSebutan' => PapanVideotron::SEBUTAN_SERI,
             'latar'          => PapanVideotron::latar(),
         ]);
     }

@@ -82,7 +82,7 @@ $latar = match ($jenis) {
                 <?php if ($status !== 'belum') : ?><?= komponen('lencana', ['label' => JadwalPertandingan::STATUS[$status], 'warna' => $warnaStatus[$status], 'ikon' => $ikonStatus[$status]]) ?><?php endif ?>
             </p>
             <?php if ($jamSeri !== []) : ?>
-                <p class="text-xs text-gray-600" data-jam-seri><?= esc(implode(' · ', array_map(static fn (array $s): string => 'Seri ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), $jamSeri))) ?></p>
+                <p class="text-xs text-gray-600" data-jam-seri><?= esc(implode(' · ', array_map(static fn (array $s): string => 'Heat ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), $jamSeri))) ?></p>
             <?php endif ?>
         <?php endif ?>
         <?php foreach ($tanda as $t) : ?>

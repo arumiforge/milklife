@@ -172,7 +172,7 @@ final class JadwalBawaan
 
                     if ((int) ($r['seri'] ?? 1) > 1) {
                         $babak[$kunci]['jam_seri'][(int) $r['seri']] = (string) $r['jam'];
-                        $awas[] = 'Acara ' . $r['acara'] . ' (' . $tanggal . ' ' . $r['jam'] . ') dipasang sebagai seri ' . $r['seri'] . ' ' . $babak[$kunci]['label'] . '; nomor acaranya tidak dipakai.';
+                        $awas[] = 'Acara ' . $r['acara'] . ' (' . $tanggal . ' ' . $r['jam'] . ') dipasang sebagai heat ' . $r['seri'] . ' ' . $babak[$kunci]['label'] . '; nomor acaranya tidak dipakai.';
 
                         continue;
                     }
@@ -375,7 +375,7 @@ final class JadwalBawaan
         $alasan = [];
 
         foreach ($this->db->table('babak')->select('id')->whereIn('id', $id)->where('seri_dikunci_pada IS NOT NULL', null, false)->get()->getResultArray() as $b) {
-            $alasan[(int) $b['id']] = 'daftar seri sudah dikunci';
+            $alasan[(int) $b['id']] = 'daftar heat sudah dikunci';
         }
 
         foreach ($this->db->table('hasil')->select('babak_id')->whereIn('babak_id', $id)

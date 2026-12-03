@@ -93,7 +93,7 @@ class SeriController extends BaseController
         setting('HalamanDepan.tampil_seri', $tampil);
 
         return redirect()->to(site_url('admin/seri') . '#sakelar-seri')
-            ->with('pesan_sukses', $tampil ? 'Daftar seri yang sudah dikunci dan bagan alur babak sekarang tampil untuk umum.' : 'Daftar seri dan bagan disembunyikan dari umum.');
+            ->with('pesan_sukses', $tampil ? 'Daftar heat yang sudah dikunci dan bagan alur babak sekarang tampil untuk umum.' : 'Daftar heat dan bagan disembunyikan dari umum.');
     }
 
     public function nomor(int $id): string
@@ -126,10 +126,10 @@ class SeriController extends BaseController
             return redirect()->to(site_url('admin/seri/nomor/' . $id) . '#aturan-seri')
                 ->with('galat_aturan_seri', $galat)
                 ->with('isian_aturan_seri', $isian)
-                ->with('pesan_galat', 'Aturan seri belum tersimpan. ' . implode(' ', $galat));
+                ->with('pesan_galat', 'Aturan heat belum tersimpan. ' . implode(' ', $galat));
         }
 
-        return redirect()->to(site_url('admin/seri/nomor/' . $id) . '#aturan-seri')->with('pesan_sukses', 'Aturan seri tersimpan. Berlaku untuk pembagian berikutnya.');
+        return redirect()->to(site_url('admin/seri/nomor/' . $id) . '#aturan-seri')->with('pesan_sukses', 'Aturan heat tersimpan. Berlaku untuk pembagian berikutnya.');
     }
 
     public function babak(int $id): string
@@ -160,7 +160,7 @@ class SeriController extends BaseController
 
         if (($jumlah !== '' && preg_match('/^\d{1,2}$/D', $jumlah) !== 1) || ($benih !== '' && preg_match('/^\d{1,10}$/D', $benih) !== 1)) {
             return redirect()->to(site_url('admin/seri/babak/' . $id) . '#bagi-otomatis')
-                ->with('pesan_galat', 'Banyak seri dan benih acak harus berupa angka. Kosongkan bila ingin dipilih otomatis.');
+                ->with('pesan_galat', 'Banyak heat dan kode acak harus berupa angka. Kosongkan bila ingin dipilih otomatis.');
         }
 
         $hasil = (new SeriLintasan())->bagiOtomatis($id, [
@@ -174,11 +174,11 @@ class SeriController extends BaseController
         }
 
         $alih = redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')
-            ->with('pesan_sukses', $hasil['jumlah'] . ' peserta dibagi ke ' . $hasil['seri'] . ' seri, ' . SeriLintasan::MODE[$hasil['mode']] . '. Periksa dan geser bila perlu, lalu kunci daftarnya.');
+            ->with('pesan_sukses', $hasil['jumlah'] . ' peserta dibagi ke ' . $hasil['seri'] . ' heat, ' . SeriLintasan::MODE[$hasil['mode']] . '. Periksa dan geser bila perlu, lalu kunci daftarnya.');
 
         // Batas sekolah per seri tidak mungkin dipenuhi (K196).
         if (($hasil['peringatan'] ?? []) !== []) {
-            $alih->with('pesan_galat', 'Batas 3 atlet satu sekolah per seri tidak bisa dipenuhi, jadi dibagi serata mungkin: ' . SeriLintasan::teksPelanggaran($hasil['peringatan']) . '. Tambah banyak seri bila perlu.');
+            $alih->with('pesan_galat', 'Batas 3 atlet satu sekolah per heat tidak bisa dipenuhi, jadi dibagi serata mungkin: ' . SeriLintasan::teksPelanggaran($hasil['peringatan']) . '. Tambah banyak heat bila perlu.');
         }
 
         return $alih;
@@ -222,7 +222,7 @@ class SeriController extends BaseController
         }
 
         if ($jumlah !== '' && preg_match('/^\d{1,2}$/D', $jumlah) !== 1) {
-            $hasil = ['galat' => ['jumlah_seri' => 'Banyak seri harus berupa angka. Kosongkan supaya dipilih otomatis.']];
+            $hasil = ['galat' => ['jumlah_seri' => 'Banyak heat harus berupa angka. Kosongkan supaya dipilih otomatis.']];
         } else {
             $hasil = (new SeriLintasan())->susun($id, ['jumlah_seri' => $jumlah === '' ? null : (int) $jumlah] + $isian);
         }
@@ -235,7 +235,7 @@ class SeriController extends BaseController
         }
 
         return redirect()->to(site_url('admin/seri/babak/' . $hasil['babak']) . '#daftar-seri')
-            ->with('pesan_sukses', $hasil['jumlah'] . ' atlet yang lolos dibagi ke ' . $hasil['seri'] . ' seri. Periksa dan geser bila perlu, lalu kunci daftarnya.');
+            ->with('pesan_sukses', $hasil['jumlah'] . ' atlet yang lolos dibagi ke ' . $hasil['seri'] . ' heat. Periksa dan geser bila perlu, lalu kunci daftarnya.');
     }
 
     public function geser(int $id): RedirectResponse
@@ -251,10 +251,10 @@ class SeriController extends BaseController
             return redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')
                 ->with('galat_geser', $galat)
                 ->with('isian_geser', $isian)
-                ->with('pesan_galat', $umum ?? 'Seri dan lintasan belum tersimpan: ' . count($galat) . ' peserta isiannya belum benar. Perbaiki yang ditandai merah, lalu simpan lagi.');
+                ->with('pesan_galat', $umum ?? 'Heat dan lintasan belum tersimpan: ' . count($galat) . ' peserta isiannya belum benar. Perbaiki yang ditandai merah, lalu simpan lagi.');
         }
 
-        return redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')->with('pesan_sukses', 'Seri dan lintasan tersimpan.');
+        return redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')->with('pesan_sukses', 'Heat dan lintasan tersimpan.');
     }
 
     public function kunci(int $id, string $aksi): RedirectResponse
@@ -266,7 +266,7 @@ class SeriController extends BaseController
         }
 
         return redirect()->to(site_url('admin/seri/babak/' . $id) . '#kunci-seri')
-            ->with('pesan_sukses', $aksi === 'kunci' ? 'Daftar seri dikunci. Daftar ini yang dicetak dan tampil untuk umum.' : 'Kunci dibuka. Peserta bisa dibagi ulang atau digeser lagi.');
+            ->with('pesan_sukses', $aksi === 'kunci' ? 'Daftar heat dikunci. Daftar ini yang dicetak dan tampil untuk umum.' : 'Kunci dibuka. Peserta bisa dibagi ulang atau digeser lagi.');
     }
 
     public function unduhNomor(int $id, string $jenis): DownloadResponse|ResponseInterface
@@ -285,7 +285,7 @@ class SeriController extends BaseController
         $babak = $seri->babakHari($tanggal);
 
         if ($babak === []) {
-            throw PageNotFoundException::forPageNotFound('Belum ada babak yang dibagi ke seri di tanggal ini.');
+            throw PageNotFoundException::forPageNotFound('Belum ada babak yang dibagi ke heat di tanggal ini.');
         }
 
         return $this->unduh(new UnduhanSeri(JadwalPertandingan::namaHari($tanggal), $seri->untukUnduhan($babak)), (new DateTimeImmutable($tanggal))->format('Ymd'), $jenis);

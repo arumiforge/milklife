@@ -81,7 +81,7 @@ final class MenuAdmin
                 ['label' => 'Cetak BIB', 'ikon' => 'printer', 'alamat' => 'admin/nomor-atlet/cetak', 'aktif_juga' => ['admin/nomor-atlet']],
                 ['label' => 'Daftar peserta', 'ikon' => 'list-checks', 'alamat' => 'admin/daftar-peserta'],
                 ['label' => 'Jadwal pertandingan', 'ikon' => 'calendar-clock', 'alamat' => 'admin/jadwal-pertandingan'],
-                ['label' => 'Seri dan lintasan', 'ikon' => 'list-ordered', 'alamat' => 'admin/seri'],
+                ['label' => 'Heat dan lintasan', 'ikon' => 'list-ordered', 'alamat' => 'admin/seri'],
                 ['label' => 'Lembar juri', 'ikon' => 'clipboard-pen', 'alamat' => 'admin/juri'],
                 ['label' => 'Isian wasit', 'ikon' => 'notebook-pen', 'alamat' => 'admin/wasit'],
             ],

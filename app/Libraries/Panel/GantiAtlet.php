@@ -444,7 +444,7 @@ final class GantiAtlet
             if ($h['prestasi'] !== null || ($h['keterangan'] ?? '') !== '') {
                 $hambatan[] = 'Atlet ini sudah punya hasil di ' . $nama . ', jadi tidak bisa diganti.';
             } elseif ($h['seri_dikunci_pada'] !== null && ! $bolehDikunci) {
-                $hambatan[] = 'Seri ' . $nama . ' sudah dikunci. Buka kunci seri babak itu di menu Seri dulu, atau nyalakan "Boleh setelah seri dikunci" di Pengaturan > Pendaftaran, lalu ganti atlet.';
+                $hambatan[] = 'Daftar heat ' . $nama . ' sudah dikunci. Buka kuncinya di menu Heat dan lintasan dulu, atau nyalakan "Boleh setelah heat dikunci" di Pengaturan > Pendaftaran, lalu ganti atlet.';
             }
         }
 
