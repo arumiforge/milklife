@@ -22,6 +22,7 @@
  * Daftar jendela pengunjung (`#jendela-pengunjung`) di atas formulir: tiap
  * jendela dengan lencana Aktif/Nonaktif, tombol Ubah, dan tombol Aktifkan
  * atau Nonaktifkan (formulir POST; menonaktifkan memakai `konfirmasi.js`).
+ * Teksnya pendek, jadi tidak dipotong `panel-ringkas.js` (`data-tanpa-ringkas`).
  *
  * ikon-sprite: megaphone message-square-text pencil eye-off eye history
  */
@@ -61,7 +62,7 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <?= $this->include('admin/pengaturan/_navigasi') ?>
 
-    <section id="jendela-pengunjung" class="<?= $kartu ?>" aria-labelledby="judul-jendela-pengunjung">
+    <section id="jendela-pengunjung" class="<?= $kartu ?>" aria-labelledby="judul-jendela-pengunjung" data-tanpa-ringkas>
         <h2 id="judul-jendela-pengunjung" class="text-lg font-bold text-gray-900">Jendela untuk pengunjung</h2>
         <p class="mt-1 text-sm text-gray-600">Jendela yang aktif muncul di tengah halaman publik. Dua jendela tidak pernah muncul bersamaan.</p>
         <ul class="mt-3 divide-y divide-gray-200 border-y border-gray-200">
