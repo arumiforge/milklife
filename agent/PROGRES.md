@@ -6,14 +6,7 @@ Diperbarui: 3 Desember 2026
 
 Tahap 13 selesai 3 Desember 2026 dan dipindah ke [`agent/arsip/tahap-13.md`](arsip/tahap-13.md).
 
-Tugas sisipan Tahap 13 (pesan pemilik 3 Desember 2026, K230–K235):
-
-- F13-10 Halaman publik tanpa tombol Jeda, tanpa tanggal tutup, menu bawah dengan Bagikan dan kode QR (K230): selesai, #283.
-- F13-11 Istilah Heat di semua tempat dan videotron dirapikan (K231, K234): dikerjakan sub-agen.
-- F13-12 Panel admin: daftar 3 kolom bernomor, halaman dipoles, nama menu, pil seragam (K232): menunggu F13-11.
-- F13-13 Menu Analitik (K233): dikerjakan sub-agen.
-- F13-14 Jendela keputusan panitia diatur admin, daftar jendela bisa dinyalakan atau dimatikan (K235): berikutnya.
-- Penutupan: panduan admin revisi 7, rancangan revisi 52, PETA-KODE, PDF.
+Tugas sisipan Tahap 13 (pesan pemilik 3 Desember 2026, K230–K235) selesai 3 Desember 2026: F13-10 sampai F13-14 dan penutupan F13-15, dicatat di arsip Tahap 13. Belum ada tahap baru.
 
 Pesanan gambar yang belum dikirim Codex: G12-01 avatar atlet per KU dan putra/putri (`desain/tugas/G12-01-avatar-atlet.md`, K204, K228, K229). Prompt awal Codex diberikan ke pemilik di percakapan, tidak di-commit.
 
@@ -28,12 +21,13 @@ Tugas sisipan Tahap 11:
 - Pembaruan server Tahap 12 (pemilik): `mlk deploy staging`, lalu di staging `php spark migrate --all`, `php spark pembaruan:periksa` dan perintah yang dimintanya (termasuk `data:sesuaikan` untuk tanya-jawab Tahap 12), `php spark notifikasi:kunci` bila `.env` belum punya kunci VAPID (simpan `.env` bersama cadangan); unggah `data/bib/latar-bib-panitia-seri-2.jpg` sebagai latar di Cetak BIB (tidak ada latar bawaan lagi, K206); coba daftar ulang dengan ponsel dan alat pindai panitia sebelum 8 Desember; lalu `mlk deploy produksi`.
 - Pembaruan server Tahap 13 (pemilik), sebelum pengambilan BIB 8 Desember:
   1. `mlk deploy staging`. Perintah ini sudah menjalankan `migrate --all` (tabel `foto_lembar_juri`, `sesi_lomba`, `butir_jadwal`) dan `pembaruan:periksa`. CSS dan JavaScript kecil (`aset:minify`) sudah dibuat di image Docker; menjalankannya lagi tidak apa-apa.
-  2. Di staging: `mlk staging spark migrate --all` (memastikan), `mlk staging spark data:sesuaikan` (tulisan "WIB" di tanya-jawab, denah venue di Unduhan, teks agenda pengambilan BIB tanpa "berstatus Lunas"), `mlk staging spark jadwal:awal` (jawab `y`, atau `--ya`; jadwal panitia 101–184 tanpa 168, sesi 1–8, UPP, ISHOMA, komponen Trilomba), lalu `mlk staging spark pembaruan:periksa` sampai tidak ada `[PERLU]`.
+  2. Di staging: `mlk staging spark migrate --all` (memastikan), `mlk staging spark data:sesuaikan` (tulisan "WIB" di tanya-jawab, denah venue di Unduhan, teks agenda pengambilan BIB tanpa "berstatus Lunas", kata seri menjadi heat di tanya-jawab bawaan F13-11), `mlk staging spark jadwal:awal` (jawab `y`, atau `--ya`; jadwal panitia 101–184 tanpa 168, sesi 1–8, UPP, ISHOMA, komponen Trilomba), lalu `mlk staging spark pembaruan:periksa` sampai tidak ada `[PERLU]`.
   3. Periksa staging: Jadwal pertandingan (kotak Langkah berikutnya; jam tidak urut 109/110, 155, 171 memang dari gambar panitia), Cetak BIB (Semua gambar dan Semua PDF), akun wasit di Pengaturan > Akun juri dan wasit, unggah satu foto lembar juri dari ponsel, Isian wasit, hapus babak uji, Rekap kehadiran, halaman depan (gelembung Our Athletes, banner pasang aplikasi).
   4. Folder `writable/unggahan/lembar-juri/` dibuat sendiri saat foto pertama diunggah dan harus bisa ditulisi www-data. Bila unggah gagal karena izin: `mlk <lingkungan> exec -u root app chown -R www-data:www-data /app/writable/unggahan`.
   5. `mlk deploy produksi`, lalu langkah 2 di produksi (`mlk produksi spark …`). Jangan tekan **Beri nomor acara** setelah `jadwal:awal` karena nomor panitia 101–184 diganti semua.
   6. Pilihan: Imagick dengan HEIC di image Docker supaya foto HEIC iPhone langsung terbaca. Tanpa itu, juri dengan iPhone memilih Pengaturan > Kamera > Format > Paling Kompatibel.
-  Panduan admin hari lomba revisi 6 (`dokumen/pdf/panduan-admin-hari-lomba.pdf`) siap dibagikan ke admin panitia, juri, dan wasit sebelum pertemuan teknik 5 Desember. Pilihan dari gambar jadwal yang perlu dikonfirmasi panitia: hari 2 pukul 09.00 dibaca Kanga's Escape putri dan Formula 1 putra; UPP hari 3 16.00 "Lari 400M" ke KU 15; UPP hari 4 16.00 "1500M" ke KU 18; acara 168 mengulang Final 800 m putra KU 18 sehingga menjadi seri 2 acara 165.
+  Setelah tugas lanjutan F13-10 sampai F13-14, periksa juga di staging: tombol Bagikan dan kode QR di halaman publik, menu bawah HP, sebutan Heat dan daftar `/layar` bernomor (tautan di tab baru, layar per heat), menu Analitik, dan Pengaturan > Pengumuman (jendela keputusan panitia bisa diubah dan dinonaktifkan). Tidak ada migrasi baru.
+  Panduan admin hari lomba revisi 7 (`dokumen/pdf/panduan-admin-hari-lomba.pdf`) siap dibagikan ke admin panitia, juri, dan wasit sebelum pertemuan teknik 5 Desember. Pilihan dari gambar jadwal yang perlu dikonfirmasi panitia: hari 2 pukul 09.00 dibaca Kanga's Escape putri dan Formula 1 putra; UPP hari 3 16.00 "Lari 400M" ke KU 15; UPP hari 4 16.00 "1500M" ke KU 18; acara 168 mengulang Final 800 m putra KU 18 sehingga menjadi seri 2 acara 165.
 - Pendaftaran tutup 30 November, pertemuan teknik daring 5 Desember, pengambilan nomor atlet 8 Desember, lomba 9–12 Desember 2026 (K186).
 
 ## Selesai
@@ -52,7 +46,7 @@ Tugas sisipan Tahap 11:
 - Tahap 11 — Pelajaran hasil Seri 1: [`arsip/tahap-11.md`](arsip/tahap-11.md). Selesai 23 November 2026; F11-01 sampai F11-07 dan F11-09 sampai F11-12 (#211–#224), penutupan F11-08. Gambar G11-01 (kartu kelompok umur, #236) dan G11-02 (latar hero kiri, #237) dari Codex dipasang 24 November 2026; PR #230 dan #231 dari brief lama ditutup.
 - Tugas sisipan Tahap 11 setelah penutupan: F11-15 kartu KU dan pita fakta halaman depan (K179), F11-16 peran juri (K181, #234), F11-17 migrasi server ke Docker (K182, #235), F11-18 tunnel Cloudflare di host VPS (K184, #241), F11-19 pemeriksaan pembaruan untuk data pindahan (K185, #242), F11-20 data awal sesuai isian panitia di produksi (K186, #244), F11-21 salinan cadangan R2 diatur di panel (K187, #243), F11-23 perintah `mlk deploy` dan `mlk pasang` (K189, #245), F11-24 foto hero baru, slideshow 3 detik, dan logo di kanan judul ponsel (K191, #250), F11-25 videotron bergaya baru dan sebutan Heat atau Seri (K192, #251).
 - Tahap 12 — Daftar ulang, hasil apa adanya, dan informasi setelah pendaftaran tutup: [`arsip/tahap-12.md`](arsip/tahap-12.md). Selesai 2 Desember 2026; F12-01 sampai F12-11 (#256–#268), penutupan #270.
-- Tahap 13 — Hari lomba Seri 2: [`arsip/tahap-13.md`](arsip/tahap-13.md). Selesai 3 Desember 2026; F13-01 sampai F13-07 dan F13-09 (#274–#281), penutupan F13-08.
+- Tahap 13 — Hari lomba Seri 2: [`arsip/tahap-13.md`](arsip/tahap-13.md). Selesai 3 Desember 2026; F13-01 sampai F13-07 dan F13-09 (#274–#281), penutupan F13-08; tugas sisipan F13-10 sampai F13-14 (#283, #285–#288) dan penutupan F13-15.
 
 ## Menunggu pemilik
 
