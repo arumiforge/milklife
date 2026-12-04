@@ -84,7 +84,7 @@ final class HalamanPublikSeragamTest extends UjiBasisData
 
         // Daftar heat: jejak ke Jadwal hari babak, tanpa alis oranye di atas judul (K164).
         $xpath = $this->xpathDari($this->get('jadwal/' . $this->babak));
-        $this->assertSame(1, $xpath->query('//nav[@data-jejak-publik]//a[@href="' . site_url('jadwal') . '?hari=2099-12-05"]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@data-jejak-publik]//a[@href="' . site_url('jadwal/sabtu-5-des') . '"]')->length);
         $this->assertSame(0, $xpath->query('//*[@data-pita-judul]//p[contains(@class, "text-oranye-700")]')->length);
         $this->assertStringContainsString('Lari 60 m putra', $xpath->query('//h1')->item(0)->textContent);
     }

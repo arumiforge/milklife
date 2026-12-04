@@ -46,7 +46,7 @@ echo view('tata_letak/_judul_halaman_tw', [
     'teks'    => $teksJudul,
     'jejak'   => [
         ['Beranda', site_url('/')],
-        ['Jadwal', $tampilJadwal ? site_url('jadwal') . ($babak['tanggal'] === null ? '' : '?hari=' . $babak['tanggal']) : null],
+        ['Jadwal', $tampilJadwal ? site_url('jadwal' . ($babak['tanggal'] === null ? '' : '/' . JadwalPertandingan::penggalHari($babak['tanggal']))) : null],
         ['Daftar heat'],
     ],
 ], ['saveData' => false]);

@@ -12,6 +12,7 @@ use App\Libraries\Hasil\UnduhanJadwal;
 use App\Libraries\IsiHalamanDepan;
 use App\Libraries\KertasPdf;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 
@@ -47,7 +48,12 @@ class JadwalController extends BaseController
         return (bool) setting('HalamanDepan.tampil_jadwal');
     }
 
-    public function index(): string
+    /**
+     * @param string|null $penggal hari dari alamat bersih `jadwal/rabu-9-des` (K266)
+     *
+     * @return RedirectResponse|string
+     */
+    public function index(?string $penggal = null)
     {
         $this->pastikanTampil();
 
@@ -55,8 +61,24 @@ class JadwalController extends BaseController
         $butir   = (new ButirJadwal())->semua();
         $hariAda = JadwalPertandingan::hariJadwal($semua, $butir);
         $kini    = new DateTimeImmutable('now');
-        $diminta = $this->request->getGet('hari');
-        $hari    = JadwalPertandingan::pilihHari($hariAda, is_string($diminta) ? $diminta : null, $kini);
+        $diminta = null;
+
+        if ($penggal !== null) {
+            $diminta = JadwalPertandingan::hariDariPenggal($hariAda, $penggal);
+
+            if ($diminta === null) {
+                throw PageNotFoundException::forPageNotFound('Tidak ada jadwal pertandingan di hari ini.');
+            }
+        } else {
+            // Alamat lama `jadwal?hari=Y-m-d` (sudah tersebar) dialihkan permanen ke alamat bersih.
+            $lama = $this->request->getGet('hari');
+
+            if (is_string($lama) && in_array($lama, $hariAda, true)) {
+                return redirect()->to(site_url('jadwal/' . JadwalPertandingan::penggalHari($lama)), 301);
+            }
+        }
+
+        $hari = JadwalPertandingan::pilihHari($hariAda, $diminta, $kini);
 
         // Tautan Daftar seri (F9-08): babak yang daftar serinya sudah dikunci,
         // selama sakelar `HalamanDepan.tampil_seri` menyala.

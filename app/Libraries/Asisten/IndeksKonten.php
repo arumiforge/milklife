@@ -475,7 +475,7 @@ final class IndeksKonten
             $hasil[] = [
                 'judul' => 'Jadwal pertandingan ' . JadwalPertandingan::namaHari($tanggal),
                 'teks'  => 'Jam lomba: ' . implode('; ', array_map(static fn (array $b): string => trim($b[1]), $baris)) . '.',
-                'jalur' => 'jadwal?hari=' . $tanggal,
+                'jalur' => 'jadwal/' . JadwalPertandingan::penggalHari($tanggal),
             ];
         }
 

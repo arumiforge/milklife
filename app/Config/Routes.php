@@ -51,6 +51,8 @@ $routes->get('peserta', 'PesertaController::index');
 // ---------- Jadwal pertandingan publik (F9-07) ----------
 // Babak terjadwal per hari; 404 selama sakelar `HalamanDepan.tampil_jadwal` mati.
 $routes->get('jadwal', 'JadwalController::index');
+// Satu hari dengan alamat bersih (K266), misalnya jadwal/rabu-9-des; `jadwal?hari=Y-m-d` lama dialihkan ke sini.
+$routes->get('jadwal/([a-z]+-\d{1,2}-[a-z]{3})', 'JadwalController::index/$1');
 $routes->get('jadwal/(\d{4}-\d{2}-\d{2})/pdf', 'JadwalController::pdf/$1');
 // Flyer JPG jadwal per hari (F14-07, K251): JPG, atau ZIP bila lebih dari satu gambar.
 $routes->get('jadwal/(\d{4}-\d{2}-\d{2})/jpg', 'JadwalController::jpg/$1');

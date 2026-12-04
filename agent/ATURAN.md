@@ -196,3 +196,4 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Laporan akhir panitia: PDF ringkasan dan Excel rincian hanya untuk admin, ditambah halaman ringkasan publik berisi angka utama; piagam tidak dibuat web (K260, K124).
 - Mode arsip seri dinyalakan dan dimatikan admin di Pengaturan, tidak otomatis: pendaftaran dan daftar ulang tertutup, halaman depan menonjolkan hasil, klasemen, galeri, ringkasan, dan ucapan terima kasih (K260).
 - Panel admin tanpa perintah server, nama berkas pengaturan, atau jalur folder server (php spark, .env, writable/, public/unggahan) di halaman dan pesan galat; contoh format teks dan pengaturan alamat videotron tetap (K265).
+- Alamat publik yang dibagikan memakai jalur bersih, misalnya `/jadwal/rabu-9-des`, dengan alamat `?hari=` lama dialihkan permanen; pencarian, saringan, dan nomor halaman (Peserta, tabel admin) tetap memakai `?` (K266).

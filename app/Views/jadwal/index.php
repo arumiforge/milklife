@@ -4,7 +4,7 @@
  * `publik_tw`. Kolom seperti `sumber/foto-acara/contohjadwal1.jpg`: waktu, nomor, putra/putri,
  * kelompok umur, babak; ditambah status otomatis dan tautan hasil.
  *
- * - Tab hari berupa tautan `?hari=<Y-m-d>` (tanpa JavaScript).
+ * - Tab hari berupa tautan `jadwal/<penggal>`, misalnya `jadwal/rabu-9-des` (tanpa JavaScript, K266).
  * - Pita judul bersama `tata_letak/_judul_halaman_tw` (K247 butir 3).
  * - Ponsel: kartu per babak; layar lebar: tabel berbingkai dan berkepala
  *   gradasi bersama `.tabel-publik` (F14-10), menggulir di dalam bingkainya
@@ -120,7 +120,7 @@ $tindakan = static function (array $b, string $status): string {
                 <?php foreach ($hari as $h) : ?>
                     <?php $tabAktif = $h === $dipilih; [$hariSingkat, $tanggalSingkat] = $labelTab($h); ?>
                     <li class="min-w-18 flex-1 sm:min-w-0 sm:flex-none">
-                        <a href="<?= site_url('jadwal') . '?hari=' . $h ?>" class="<?= $tabAktif ? 'border border-primary-700 bg-primary-700 text-white' : 'border border-gray-300 bg-white text-gray-800 hover:bg-gray-50' ?> relative flex min-h-11 flex-col items-center justify-center rounded-2xl px-2 py-1.5 text-center leading-tight whitespace-nowrap sm:inline-flex sm:flex-row sm:gap-1 sm:rounded-full sm:px-4 sm:py-0 sm:text-sm sm:font-semibold"<?= $tabAktif ? ' aria-current="page"' : '' ?> data-hari="<?= $h ?>">
+                        <a href="<?= site_url('jadwal/' . JadwalPertandingan::penggalHari($h)) ?>" class="<?= $tabAktif ? 'border border-primary-700 bg-primary-700 text-white' : 'border border-gray-300 bg-white text-gray-800 hover:bg-gray-50' ?> relative flex min-h-11 flex-col items-center justify-center rounded-2xl px-2 py-1.5 text-center leading-tight whitespace-nowrap sm:inline-flex sm:flex-row sm:gap-1 sm:rounded-full sm:px-4 sm:py-0 sm:text-sm sm:font-semibold"<?= $tabAktif ? ' aria-current="page"' : '' ?> data-hari="<?= $h ?>">
                             <span aria-hidden="true" class="text-xs font-medium sm:text-sm sm:font-semibold"><?= esc($hariSingkat) ?><span class="hidden sm:inline">,</span></span>
                             <span aria-hidden="true" class="text-sm font-bold sm:font-semibold"><?= esc($tanggalSingkat) ?></span>
                             <span class="sr-only"><?= esc(JadwalPertandingan::namaHari($h)) ?></span>

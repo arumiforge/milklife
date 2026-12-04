@@ -430,11 +430,11 @@ final class SeriLintasanTest extends UjiBasisData
             $this->addToAssertionCount(1);
         }
 
-        $jadwal = $this->get('jadwal?hari=' . self::HARI);
+        $jadwal = $this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI));
         $this->assertSame(0, $this->xpathDari($jadwal)->query('//a[@data-tautan-seri]')->length);
 
         (new SeriLintasan())->kunci($babak['penyisihan'], true);
-        $jadwal = $this->get('jadwal?hari=' . self::HARI);
+        $jadwal = $this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI));
         $this->assertGreaterThan(0, $this->xpathDari($jadwal)->query('//a[@data-tautan-seri][@href="' . site_url('jadwal/' . $babak['penyisihan']) . '"]')->length);
 
         $halaman = $this->get('jadwal/' . $babak['penyisihan']);

@@ -174,9 +174,20 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertSame(site_url('jadwal/' . self::HARI_NANTI . '/pdf'), $xpath->query('//a[@data-unduh-jadwal]')->item(0)->getAttribute('href'));
 
         // Hari lain lewat tab; tanggal yang tidak ada kembali ke bawaan.
-        $kedua = $this->xpathDari($this->get('jadwal?hari=' . self::HARI_NANTI2));
+        $kedua = $this->xpathDari($this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI_NANTI2)));
         $this->assertSame([(string) $babak['putri']], array_map(static fn (DOMElement $tr): string => $tr->getAttribute('data-babak'), iterator_to_array($kedua->query('//table[@data-tabel-jadwal]/tbody/tr'))));
         $this->assertStringContainsString('Menyusul', $kedua->query('//table[@data-tabel-jadwal]/tbody/tr')->item(0)->textContent);
+        // Alamat bersih per hari (K266): alamat ?hari= lama dialihkan permanen, penggal tak dikenal 404.
+        $lama = $this->get('jadwal?hari=' . self::HARI_NANTI2);
+        $lama->assertStatus(301);
+        $this->assertSame(site_url('jadwal/' . JadwalPertandingan::penggalHari(self::HARI_NANTI2)), $lama->response()->getHeaderLine('Location'));
+        $this->assertSame(1, $kedua->query('//nav[@data-tab-hari]//a[@href="' . site_url('jadwal/' . JadwalPertandingan::penggalHari(self::HARI_NANTI2)) . '"]')->length);
+        $this->assertSame('rabu-9-des', JadwalPertandingan::penggalHari('2026-12-09'));
+        try {
+            $this->get('jadwal/senin-1-jan');
+            $this->fail('Penggal hari yang tidak ada di jadwal seharusnya 404.');
+        } catch (\CodeIgniter\Exceptions\PageNotFoundException) {
+        }
         $this->assertSame(self::HARI_NANTI, $this->xpathDari($this->get('jadwal?hari=2001-01-01'))->query('//nav[@data-tab-hari]//a[@aria-current="page"]')->item(0)->getAttribute('data-hari'));
     }
 

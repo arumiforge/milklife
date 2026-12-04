@@ -58,19 +58,19 @@ final class IlustrasiJenisKelaminDenahTest extends UjiBasisData
         $this->taruhGambarUji('nomor/estafet.webp');
         $this->taruhGambarUji('nomor/estafet-putra.webp');
 
-        $lama = $this->xpathDari($this->get('jadwal?hari=' . self::HARI1));
+        $lama = $this->xpathDari($this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI1)));
         $this->assertGambarBabak($lama, $babak['putra'], 'lari-pendek.webp');
         $this->assertGambarBabak($lama, $babak['putri'], 'lari-pendek.webp');
 
         // Gambar putra tiba: babak putra memakainya, babak putri tetap gambar lama sampai berkasnya ada.
         $this->taruhGambarUji('nomor/lari-pendek-putra.webp');
-        $xpath = $this->xpathDari($this->get('jadwal?hari=' . self::HARI1));
+        $xpath = $this->xpathDari($this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI1)));
         $this->assertGambarBabak($xpath, $babak['putra'], 'lari-pendek-putra.webp');
         $this->assertGambarBabak($xpath, $babak['putri'], 'lari-pendek.webp');
         $this->assertGambarBabak($xpath, $babak['estafet'], 'estafet.webp', 'Nomor mixed memakai gambar lama walaupun ada gambar putra.');
 
         $this->taruhGambarUji('nomor/lari-pendek-putri.webp');
-        $this->assertGambarBabak($this->xpathDari($this->get('jadwal?hari=' . self::HARI1)), $babak['putri'], 'lari-pendek-putri.webp');
+        $this->assertGambarBabak($this->xpathDari($this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI1))), $babak['putri'], 'lari-pendek-putri.webp');
     }
 
     public function testHalamanDepanKolomPutraPutriDanBarisGabungan(): void

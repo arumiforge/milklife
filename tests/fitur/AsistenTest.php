@@ -214,7 +214,7 @@ final class AsistenTest extends UjiBasisData
         yield 'bib' => ['Kapan nomor dada dibagikan?', 'bantuan#faq-2'];
         yield 'slb' => ['Siswa SLB boleh ikut?', 'bantuan#faq-3'];
         yield 'cek status' => ['Gimana cek status pendaftaran sekolahku?', 'cek-pendaftaran'];
-        yield 'istirahat' => ['Jam berapa istirahat makan siang?', 'jadwal?hari=2026-12-09'];
+        yield 'istirahat' => ['Jam berapa istirahat makan siang?', 'jadwal/rabu-9-des'];
         yield 'technical meeting' => ['Kapan technical meeting?', '#jadwal'];
         yield 'peserta' => ['Siapa saja atlet SD Karangan Maju?', 'peserta?q=SD+KARANGAN+MAJU'];
         yield 'panitia' => ['Nomor WhatsApp panitia berapa?', 'bantuan#tanya-panitia'];

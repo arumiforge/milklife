@@ -153,7 +153,7 @@ final class JadwalSesiButirTest extends UjiBasisData
         (new ButirJadwal())->simpan(null, ['jenis' => 'ishoma', 'tanggal' => self::HARI1, 'jam' => '']);
         setting('HalamanDepan.tampil_jadwal', true);
 
-        $publik = $this->xpathDari($this->get('jadwal?hari=' . self::HARI1));
+        $publik = $this->xpathDari($this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI1)));
         $this->assertGreaterThan(0, $publik->query('//section[@data-sesi="sesi-1"]//*[@data-butir="upp"]')->length, 'UPP 11.30 di Sesi 1.');
         $this->assertGreaterThan(0, $publik->query('//section[@data-sesi="sesi-1"]//*[@data-butir="ishoma"]')->length, 'ISHOMA tanpa jam di akhir sesi pertama.');
         $this->assertGreaterThan(0, $publik->query('//section[@data-sesi="sesi-2"]//*[@data-babak="' . $babak['frog'] . '"]')->length);
@@ -184,7 +184,7 @@ final class JadwalSesiButirTest extends UjiBasisData
         setting('HalamanDepan.tampil_jadwal', true);
 
         $label  = 'ISHOMA — Istirahat, Sholat, dan Makan';
-        $publik = $this->xpathDari($this->get('jadwal?hari=' . self::HARI1));
+        $publik = $this->xpathDari($this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI1)));
         $this->assertSame(0, $publik->query('//*[@data-butir]//*[local-name()="svg"]')->length, 'UPP dan ISHOMA tanpa ikon (K252).');
         $this->assertStringNotContainsString('salat', $publik->document->textContent);
 
@@ -324,7 +324,7 @@ final class JadwalSesiButirTest extends UjiBasisData
 
         // Publik: babak Trilomba diganti dua baris komponennya.
         setting('HalamanDepan.tampil_jadwal', true);
-        $publik = $this->xpathDari($this->get('jadwal?hari=' . self::HARI1));
+        $publik = $this->xpathDari($this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI1)));
         $this->assertSame(2, $publik->query('//table//tr[@data-babak="' . $trilomba . '"][@data-komponen]')->length);
         $this->assertSame(0, $publik->query('//table//tr[@data-babak="' . $trilomba . '"][not(@data-komponen)]')->length);
         $this->assertStringContainsString('Trilomba (Lompat Jauh)', $publik->query('//table')->item(0)->textContent);

@@ -131,7 +131,7 @@ final class PdfKertasKepalaKakiTest extends UjiBasisData
         $this->assertSame($dasar . '?kertas=f4', $xpath->query($wadah . '//a[@data-kertas="f4"]')->item(0)?->getAttribute('href'));
         $this->assertStringContainsString('"' . aset('js/tombol-pdf.js') . '"', $admin->getBody());
 
-        $publik = $this->get('jadwal?hari=' . self::HARI);
+        $publik = $this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI));
         $publik->assertOK();
         $x = $this->xpathDari($publik);
         $this->assertSame(1, $x->query('//*[@data-tombol-pdf]//a[@data-unduh-jadwal][@data-tombol-pdf-pemicu][@href="' . site_url('jadwal/' . self::HARI . '/pdf') . '"]')->length);
