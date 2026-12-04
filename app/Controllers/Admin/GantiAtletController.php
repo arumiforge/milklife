@@ -57,8 +57,10 @@ class GantiAtletController extends BaseController
         }
 
         $pesan = $form['atlet']['nama'] . ' sudah diganti ' . $hasil['nama']
-            . ($hasil['nomor_dada'] === null ? '.' : ' dengan nomor atlet (BIB) baru ' . $hasil['nomor_dada'] . '.')
-            . ' Nomor lomba, regu, dan tempatnya di heat ikut pindah. Cetak BIB baru di menu Cetak BIB, dan cetak ulang daftar heat bila sudah dibagikan.';
+            . ($hasil['nomor_dada'] === null ? '.' : ' dengan nomor atlet (BIB) baru ' . $hasil['nomor_dada'] . ($hasil['cadangan'] ? ' dari BIB cadangan' : '') . '.')
+            . ' Nomor lomba, regu, dan tempatnya di heat ikut pindah. '
+            . ($hasil['cadangan'] ? 'Berikan BIB cadangan bernomor itu dan tulis nama serta sekolahnya' : 'Cetak BIB baru di menu Cetak BIB')
+            . ', dan cetak ulang daftar heat bila sudah dibagikan.';
 
         return redirect()->to(self::ALAMAT . '/' . $id)->with('pesan_sukses', $pesan);
     }

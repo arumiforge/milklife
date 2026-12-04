@@ -250,6 +250,16 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('nomor-atlet/cetak/data', 'CetakBibController::data');
     $routes->get('nomor-atlet/cetak/sekolah/(:segment)/(pdf|zip)', 'CetakBibController::sekolah/$1/$2');
     $routes->get('nomor-atlet/cetak/semua/(pdf|gambar)', 'CetakBibController::semua/$1');
+    // Cadangan dan pengganti (F14-17, K256): BIB cadangan per KU (pesan, lepas, cetak `?ku=<id>|semua`),
+    // cadangan regu beregu, dan riwayat ganti atlet; tiap tab bisa diunduh Excel.
+    $routes->get('cadangan-pengganti', 'CadanganPenggantiController::index');
+    $routes->get('cadangan-pengganti/regu', 'CadanganPenggantiController::regu');
+    $routes->get('cadangan-pengganti/ganti-atlet', 'CadanganPenggantiController::gantiAtlet');
+    $routes->get('cadangan-pengganti/(bib|regu|ganti-atlet)/excel', 'CadanganPenggantiController::excel/$1');
+    $routes->post('cadangan-pengganti/bib/tambah', 'CadanganPenggantiController::tambah');
+    $routes->post('cadangan-pengganti/bib/lepas', 'CadanganPenggantiController::lepas');
+    $routes->get('cadangan-pengganti/bib/(pdf|zip)', 'CadanganPenggantiController::cetak/$1');
+    $routes->get('cadangan-pengganti/bib/contoh', 'CadanganPenggantiController::contoh');
     // Daftar peserta per nomor lomba (PDF, Excel), juga semua nomor satu kelompok umur.
     $routes->get('daftar-peserta', 'DaftarPesertaController::index');
     $routes->get('daftar-peserta/(:num)/(pdf|excel)', 'DaftarPesertaController::unduh/$1/$2');

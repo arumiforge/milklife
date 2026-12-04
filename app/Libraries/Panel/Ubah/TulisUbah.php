@@ -49,11 +49,12 @@ final class TulisUbah
      */
     public function tulis(array $lama, array $rencana, ?callable $dalamTransaksi = null): array
     {
-        $id        = (int) $lama['pendaftaran']['id'];
-        $fotoBaru  = [];
-        $fotoLama  = [];
-        $nomorDada = [];
-        $gabung    = null;
+        $id           = (int) $lama['pendaftaran']['id'];
+        $fotoBaru     = [];
+        $fotoLama     = [];
+        $nomorDada    = [];
+        $dariCadangan = '';
+        $gabung       = null;
 
         try {
             foreach ($rencana['penanggung_jawab'] as $i => $orang) {
@@ -96,7 +97,8 @@ final class TulisUbah
                         . 'Tambahkan awalan baru di Pengaturan > Kelompok umur, lalu simpan lagi.');
                 }
 
-                $nomorDada = $beri['nomor'];
+                $nomorDada    = $beri['nomor'];
+                $dariCadangan = StatusPembayaran::kalimatCadangan($beri);
             }
 
             // F8-01: riwayat tindakan admin, sebelum digabung supaya ikut pindah ke tujuan.
@@ -105,7 +107,7 @@ final class TulisUbah
                 $nomorBaru = array_values($nomorDada);
                 sort($nomorBaru);
                 (new RiwayatAdmin($this->db))->catat($id, (string) $lama['pendaftaran']['id_pendaftaran'], RiwayatAdmin::UBAH, RiwayatAdmin::ringkasanUbah($lama, $rencana)
-                    . ($nomorBaru === [] ? '' : ' Nomor atlet (BIB) baru: ' . implode(', ', $nomorBaru) . '.'));
+                    . ($nomorBaru === [] ? '' : ' Nomor atlet (BIB) baru: ' . implode(', ', $nomorBaru) . '.' . $dariCadangan));
             }
 
             if ($rencana['status'] === 'lunas') {

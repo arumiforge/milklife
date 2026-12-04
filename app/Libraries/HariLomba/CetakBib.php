@@ -38,6 +38,15 @@ use Mpdf\Mpdf;
  *     $bib->isiZip($zip, '20318001');                    // ZipAlir: gambar JPG satu sekolah
  *     $bib->isiZip($zip, null);                          // gambar JPG semua sekolah, satu folder per sekolah
  *     $bib->isiZip($zip, null, CetakBib::ZIP_PDF);       // satu PDF per sekolah
+ *
+ * BIB cadangan (F14-17, K256): cadangan yang belum dipakai, per KU atau
+ * semua, dengan tampilan BIB biasa tetapi garis isian nama dan sekolah
+ * (`GambarBib::tataLetak()` dengan `cadangan` true):
+ *
+ *     $bib->cadangan(2);                                 // [['nomor_dada' => '2041', 'kelompok_umur' => 'KU 10', 'nama' => '', 'sekolah' => '', 'cadangan' => true], ...]
+ *     $bib->pdfCadangan(2);                              // PDF, dua BIB per A4
+ *     $bib->isiZipCadangan($zip, null);                  // JPG, satu folder per KU
+ *     CetakBib::namaBerkasCadangan('KU 10', 'pdf');      // 'BIB_Cadangan_KU10_MilkLife…_2026.pdf'
  */
 final class CetakBib
 {
@@ -321,9 +330,9 @@ final class CetakBib
      * gambar JPG. Logo dan latar boleh diberikan supaya tidak dibaca ulang
      * dari disk untuk tiap sekolah.
      *
-     * @param list<array{nomor_dada: string, nama: string, sekolah: string, kelompok_umur: string}> $atlet
+     * @param list<array{nomor_dada: string, nama: string, sekolah: string, kelompok_umur: string, cadangan?: bool}> $atlet
      */
-    private function pdfDari(array $atlet, ?string $logo = null, ?string $latar = null): string
+    private function pdfDari(array $atlet, ?string $logo = null, ?string $latar = null, string $kosong = 'Belum ada atlet dengan nomor atlet (BIB) dari pendaftaran Lunas.'): string
     {
         $tampilan = $this->tampilan();
         $logo   ??= TampilanBib::logoPng();
@@ -353,7 +362,7 @@ final class CetakBib
         }
 
         if ($atlet === []) {
-            $mpdf->WriteHTML('<p style="font-family: dejavusans; font-size: 14pt; text-align: center; color: #5B6475; padding-top: 40mm;">Belum ada atlet dengan nomor atlet (BIB) dari pendaftaran Lunas.</p>');
+            $mpdf->WriteHTML('<p style="font-family: dejavusans; font-size: 14pt; text-align: center; color: #5B6475; padding-top: 40mm;">' . esc($kosong) . '</p>');
 
             return $mpdf->Output('', 'S');
         }
@@ -379,8 +388,8 @@ final class CetakBib
     /**
      * Satu BIB di halaman PDF mulai dari `$atas` mm.
      *
-     * @param array{nomor_dada: string, kelompok_umur: string, nama?: string, sekolah?: string} $atlet
-     * @param array{0: float, 1: float}|null                                                  $ukuranLogo
+     * @param array{nomor_dada: string, kelompok_umur: string, nama?: string, sekolah?: string, cadangan?: bool} $atlet
+     * @param array{0: float, 1: float}|null                                                                   $ukuranLogo
      */
     private function gambarBib(Mpdf $mpdf, array $atlet, float $atas, ?array $ukuranLogo, bool $latar, string $huruf): void
     {
@@ -398,6 +407,19 @@ final class CetakBib
             $mpdf->Image('var:logo', $x, $atas + $y, $l, $t, 'png', '', true, false);
         }
 
+        // BIB cadangan (K256): garis isian putih bergaris tepi hitam, atau hitam tanpa latar.
+        foreach ($letak['isian'] as $garis) {
+            $setengah = GambarBib::ISIAN_TEBAL / 2;
+
+            if ($latar) {
+                $mpdf->SetFillColor(...self::rgb(GambarBib::WARNA_GARIS));
+                $mpdf->Rect($garis['x1'] - GambarBib::GARIS_MM, $atas + $garis['y'] - $setengah - GambarBib::GARIS_MM, $garis['x2'] - $garis['x1'] + 2 * GambarBib::GARIS_MM, GambarBib::ISIAN_TEBAL + 2 * GambarBib::GARIS_MM, 'F');
+            }
+
+            $mpdf->SetFillColor(...self::rgb($latar ? GambarBib::WARNA_HIASAN : GambarBib::WARNA_GARIS));
+            $mpdf->Rect($garis['x1'], $atas + $garis['y'] - $setengah, $garis['x2'] - $garis['x1'], GambarBib::ISIAN_TEBAL, 'F');
+        }
+
         foreach ($letak['tulisan'] as $baris) {
             $mpdf->SetFont(self::HURUF_PDF, '', $baris['pt']);
             $x = $baris['x'] - $mpdf->GetStringWidth($baris['teks']) / 2;
@@ -413,6 +435,79 @@ final class CetakBib
             $mpdf->SetTextColor(...self::rgb($baris['warna']));
             $mpdf->WriteText($x, $y, $baris['teks']);
         }
+    }
+
+    /**
+     * BIB cadangan yang belum dipakai (K256), urut kelompok umur lalu urutan
+     * pesan; `null` = semua kelompok umur.
+     *
+     * @return list<array{nomor_dada: string, nama: string, sekolah: string, kelompok_umur: string, kelompok_umur_id: int, cadangan: true}>
+     */
+    public function cadangan(?int $kelompokUmurId): array
+    {
+        $kueri = $this->db->table('bib_cadangan bc')
+            ->select('bc.nomor_dada, bc.kelompok_umur_id, ku.nama AS kelompok_umur')
+            ->join('kelompok_umur ku', 'ku.id = bc.kelompok_umur_id')
+            ->where('bc.dipakai_pada', null)
+            ->orderBy('ku.urutan')->orderBy('ku.id')->orderBy('bc.id');
+
+        if ($kelompokUmurId !== null) {
+            $kueri->where('bc.kelompok_umur_id', $kelompokUmurId);
+        }
+
+        return array_map(static fn (array $c): array => [
+            'nomor_dada'       => (string) $c['nomor_dada'],
+            'nama'             => '',
+            'sekolah'          => '',
+            'kelompok_umur'    => (string) $c['kelompok_umur'],
+            'kelompok_umur_id' => (int) $c['kelompok_umur_id'],
+            'cadangan'         => true,
+        ], $kueri->get()->getResultArray());
+    }
+
+    /**
+     * PDF BIB cadangan yang belum dipakai, dua per A4 seperti BIB biasa.
+     */
+    public function pdfCadangan(?int $kelompokUmurId): string
+    {
+        return $this->pdfDari($this->cadangan($kelompokUmurId), kosong: 'Belum ada BIB cadangan yang belum dipakai.');
+    }
+
+    /**
+     * ZIP gambar JPG BIB cadangan yang belum dipakai: satu KU langsung di
+     * akar ZIP (`<nomor>.jpg`), semua KU satu folder per KU.
+     *
+     * @return int banyak gambar
+     */
+    public function isiZipCadangan(ZipAlir $zip, ?int $kelompokUmurId): int
+    {
+        $daftar = $this->cadangan($kelompokUmurId);
+
+        if ($daftar === []) {
+            $zip->tambah('BACA.txt', 'Belum ada BIB cadangan yang belum dipakai.');
+
+            return 0;
+        }
+
+        $gambar = new GambarBib($this->tampilan(), TampilanBib::logoPng());
+
+        foreach ($daftar as $c) {
+            $awal = $kelompokUmurId === null ? self::namaFolder($c['kelompok_umur']) . '/' : '';
+            $zip->tambah($awal . $c['nomor_dada'] . '.jpg', $gambar->jpg($c));
+        }
+
+        return count($daftar);
+    }
+
+    /**
+     * Nama berkas BIB cadangan: `BIB_Cadangan_<KU>…pdf` atau `…zip`
+     * (`Semua` untuk semua kelompok umur).
+     */
+    public static function namaBerkasCadangan(?string $namaKelompokUmur, string $ekstensi): string
+    {
+        $ku = $namaKelompokUmur === null ? 'Semua' : PdfHariLomba::rapat($namaKelompokUmur);
+
+        return 'BIB_Cadangan_' . $ku . PdfHariLomba::akhiranBerkas() . '.' . ($ekstensi === 'zip' ? 'zip' : 'pdf');
     }
 
     /**

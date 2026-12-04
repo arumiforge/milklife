@@ -230,6 +230,16 @@ final class MigrasiStrukturTest extends UjiBasisData
             'diganti_oleh'         => ['varchar(100)', false, null],
             'dibuat_pada'          => ['datetime', false, null],
         ],
+        // F14-17 (K256): BIB cadangan per kelompok umur.
+        'bib_cadangan' => [
+            'id'               => ['int unsigned', false, null],
+            'kelompok_umur_id' => ['int unsigned', false, null],
+            'nomor_dada'       => ['char(4)', false, null],
+            'atlet_id'         => ['int unsigned', true, null],
+            'dipakai_pada'     => ['datetime', true, null],
+            'dibuat_pada'      => ['datetime', false, null],
+            'dibuat_oleh'      => ['varchar(100)', false, ''],
+        ],
         // F11-06 (K172): rekor kejuaraan mulai Seri 2.
         'rekor' => [
             'id'             => ['int unsigned', false, null],
@@ -378,6 +388,9 @@ final class MigrasiStrukturTest extends UjiBasisData
         'atlet_ditolak.pendaftaran_id' => ['pendaftaran', 'CASCADE'],
         // F11-01: catatan atlet diganti ikut terhapus bersama pendaftarannya.
         'atlet_diganti.pendaftaran_id' => ['pendaftaran', 'CASCADE'],
+        // F14-17: BIB cadangan menahan KU-nya; nomor yang sudah dipakai tetap tercatat bila atletnya dihapus.
+        'bib_cadangan.kelompok_umur_id' => ['kelompok_umur', 'RESTRICT'],
+        'bib_cadangan.atlet_id'         => ['atlet', 'SET NULL'],
         // F8-01: riwayat tetap ada (tanpa pendaftaran_id) setelah pendaftarannya dihapus.
         'riwayat_admin.pendaftaran_id' => ['pendaftaran', 'SET NULL'],
         // F12-01: catatan daftar ulang ikut terhapus bersama pendaftarannya.
@@ -523,6 +536,7 @@ final class MigrasiStrukturTest extends UjiBasisData
             'tabel_skor:kode',
             'tabel_skor_baris:tabel_skor_id,komponen,kategori,prestasi',
             'daftar_ulang:pendaftaran_id',
+            'bib_cadangan:nomor_dada',
         ] as $harapan) {
             $this->assertContains($harapan, $unik, "Kunci unik {$harapan}.");
         }

@@ -28,6 +28,12 @@ use Throwable;
  *   `NomorDada.diurutkan_pada` dan `NomorDada.diurutkan_oleh`; cek, bukti PDF,
  *   dan panel menuliskan keterangannya.
  *
+ * BIB cadangan (K256, `BibCadangan`): bila ada cadangan yang sudah dipakai
+ * atlet, urutkan ulang ditolak karena nomornya sudah tertulis di BIB yang
+ * dibagikan. Bila semua cadangan belum dipakai, cadangan dipesan ulang
+ * dengan jumlah yang sama per KU, tepat setelah nomor atlet terakhir yang
+ * baru (BIB cadangan perlu dicetak ulang).
+ *
  * Ini pengecualian kedua aturan "nomor dada tidak dipakai ulang" (selain K94):
  * jangan dijalankan setelah nomor dada dibagikan ke peserta. Bila awalan satu
  * kelompok umur tidak cukup, tidak ada yang diubah.
@@ -49,7 +55,7 @@ final class UrutkanNomorDada
     /**
      * Keadaan sekarang untuk halaman panel, tanpa mengubah apa pun.
      *
-     * @return array{atlet: int, sekolah: int, menunggu_bernomor: int, per_kelompok_umur: list<array{nama: string, atlet: int, awalan: string, cukup: bool}>, diurutkan_pada: string|null, diurutkan_oleh: string|null}
+     * @return array{atlet: int, sekolah: int, menunggu_bernomor: int, per_kelompok_umur: list<array{nama: string, atlet: int, awalan: string, cukup: bool}>, diurutkan_pada: string|null, diurutkan_oleh: string|null, cadangan: int, cadangan_dipakai: int}
      */
     public function ringkasan(): array
     {
@@ -61,7 +67,9 @@ final class UrutkanNomorDada
             $perKu[(int) $a['kelompok_umur_id']] = ($perKu[(int) $a['kelompok_umur_id']] ?? 0) + 1;
         }
 
-        $daftar = [];
+        $daftar   = [];
+        $hitung   = $this->db->query('SELECT COUNT(*) AS jumlah, COALESCE(SUM(dipakai_pada IS NOT NULL), 0) AS dipakai FROM bib_cadangan')->getRowArray() ?? [];
+        $cadangan = [(int) ($hitung['jumlah'] ?? 0), (int) ($hitung['dipakai'] ?? 0)];
 
         foreach ($this->db->table('kelompok_umur')->select('id, nama')->orderBy('urutan')->orderBy('id')->get()->getResultArray() as $ku) {
             $id = (int) $ku['id'];
@@ -88,13 +96,15 @@ final class UrutkanNomorDada
             'per_kelompok_umur' => $daftar,
             'diurutkan_pada'    => self::waktuTerakhir(),
             'diurutkan_oleh'    => self::olehTerakhir(),
+            'cadangan'          => $cadangan[0],
+            'cadangan_dipakai'  => $cadangan[1],
         ];
     }
 
     /**
      * Buat ulang semua nomor dada, berurutan per sekolah.
      *
-     * @return array{berhasil: bool, pesan: string|null, atlet: int, sekolah: int, dikosongkan: int}
+     * @return array{berhasil: bool, pesan: string|null, atlet: int, sekolah: int, dikosongkan: int, cadangan: int}
      *         `dikosongkan`: atlet pendaftaran Menunggu yang nomornya dikosongkan.
      */
     public function urutkan(string $namaAdmin): array
@@ -104,6 +114,26 @@ final class UrutkanNomorDada
 
         try {
             $awalan = $this->awalan(true);
+
+            // K256: BIB cadangan yang sudah dipakai atlet menolak urutkan ulang;
+            // yang belum dipakai dipesan ulang setelah nomor terakhir yang baru.
+            $cadangan = $this->baca('SELECT id, kelompok_umur_id, nomor_dada, dipakai_pada FROM bib_cadangan ORDER BY id FOR UPDATE', []);
+            $dipakai  = count(array_filter($cadangan, static fn (array $c): bool => $c['dipakai_pada'] !== null));
+
+            if ($dipakai > 0) {
+                $this->db->transRollback();
+
+                return ['berhasil' => false, 'pesan' => 'Nomor atlet (BIB) belum diurutkan ulang dan tidak ada yang berubah karena ' . $dipakai
+                    . ' BIB cadangan sudah dipakai atlet. Nomor itu mungkin sudah tertulis di BIB yang dibagikan, jadi urutkan ulang tidak bisa dipakai lagi.',
+                    'atlet' => 0, 'sekolah' => 0, 'dikosongkan' => 0, 'cadangan' => 0];
+            }
+
+            $cadanganKu = [];
+
+            foreach ($cadangan as $c) {
+                $cadanganKu[(int) $c['kelompok_umur_id']][] = (string) $c['nomor_dada'];
+            }
+
             $sebelum = $this->baca('SELECT id, pendaftaran_id, nomor_dada FROM atlet WHERE nomor_dada IS NOT NULL ORDER BY id FOR UPDATE', []);
             $atlet = $this->atletLunas();
 
@@ -123,12 +153,18 @@ final class UrutkanNomorDada
             }
 
             $nomor    = [];
+            $cadBaru  = [];
             $terakhir = [];
             $penuh    = [];
 
+            foreach ($cadanganKu as $kuId => $_) {
+                $perKu[$kuId] ??= [];
+            }
+
             foreach ($perKu as $kuId => $daftar) {
-                $milik = array_map(static fn (array $a): array => ['awalan' => (string) $a['awalan'], 'nomor_terakhir' => 0], $awalan[$kuId] ?? []);
-                $hasil = NomorDada::bagikan($milik, count($daftar));
+                $milik  = array_map(static fn (array $a): array => ['awalan' => (string) $a['awalan'], 'nomor_terakhir' => 0], $awalan[$kuId] ?? []);
+                $jumCad = count($cadanganKu[$kuId] ?? []);
+                $hasil  = NomorDada::bagikan($milik, count($daftar) + $jumCad);
 
                 if ($hasil === null) {
                     $penuh[$kuId] = $awalan[$kuId] ?? [];
@@ -140,13 +176,17 @@ final class UrutkanNomorDada
                     $nomor[$atletId] = $hasil['nomor'][$i];
                 }
 
+                if ($jumCad > 0) {
+                    $cadBaru[$kuId] = array_slice($hasil['nomor'], count($daftar));
+                }
+
                 $terakhir += $hasil['nomor_terakhir'];
             }
 
             if ($penuh !== []) {
                 $this->db->transRollback();
 
-                return ['berhasil' => false, 'pesan' => $this->pesanPenuh($penuh), 'atlet' => 0, 'sekolah' => 0, 'dikosongkan' => 0];
+                return ['berhasil' => false, 'pesan' => $this->pesanPenuh($penuh), 'atlet' => 0, 'sekolah' => 0, 'dikosongkan' => 0, 'cadangan' => 0];
             }
 
             $dikosongkan = (int) ($this->baca(
@@ -159,8 +199,23 @@ final class UrutkanNomorDada
             // Kosongkan dulu supaya kunci unik nomor dada tidak bentrok saat nomor bertukar.
             $this->pastikan($this->db->table('atlet')->where('nomor_dada IS NOT NULL', null, false)->update(['nomor_dada' => null]));
 
+            if ($cadangan !== []) {
+                $this->pastikan($this->db->table('bib_cadangan')->whereIn('id', array_column($cadangan, 'id'))->delete());
+            }
+
             foreach ($nomor as $atletId => $nomorDada) {
                 $this->pastikan($this->db->table('atlet')->where('id', $atletId)->update(['nomor_dada' => $nomorDada, 'diubah_pada' => $sekarang]));
+            }
+
+            foreach ($cadBaru as $kuId => $daftarNomor) {
+                foreach ($daftarNomor as $nomorDada) {
+                    $this->pastikan($this->db->table('bib_cadangan')->insert([
+                        'kelompok_umur_id' => $kuId,
+                        'nomor_dada'       => $nomorDada,
+                        'dibuat_pada'      => $sekarang,
+                        'dibuat_oleh'      => mb_substr($namaAdmin, 0, 100),
+                    ]));
+                }
             }
 
             $this->pastikan($this->db->table('awalan_nomor_dada')->update(['nomor_terakhir' => 0, 'diubah_pada' => $sekarang]));
@@ -170,6 +225,10 @@ final class UrutkanNomorDada
             }
 
             $this->catatRiwayat($sebelum, $nomor, $atlet);
+
+            if ($cadBaru !== []) {
+                $this->catatCadangan($cadanganKu, $cadBaru);
+            }
 
             if ($this->db->transStatus() === false) {
                 throw $this->galat('Nomor atlet (BIB) gagal diurutkan');
@@ -193,7 +252,27 @@ final class UrutkanNomorDada
             'atlet'       => count($nomor),
             'sekolah'     => count($urutSekolah),
             'dikosongkan' => $dikosongkan,
+            'cadangan'    => count($cadangan),
         ];
+    }
+
+    /**
+     * Riwayat BIB cadangan yang dipesan ulang (K256): satu baris untuk semua KU.
+     *
+     * @param array<int, list<string>> $lama id KU => nomor cadangan sebelum diurutkan
+     * @param array<int, list<string>> $baru id KU => nomor cadangan sesudahnya
+     */
+    private function catatCadangan(array $lama, array $baru): void
+    {
+        $nama   = array_column($this->baca('SELECT id, nama FROM kelompok_umur', []), 'nama', 'id');
+        $bagian = [];
+
+        foreach ($baru as $kuId => $nomor) {
+            $bagian[] = ($nama[$kuId] ?? 'KU') . ' ' . BibCadangan::rentang($nomor) . ' (sebelumnya ' . BibCadangan::rentang($lama[$kuId] ?? []) . ')';
+        }
+
+        (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::BIB_CADANGAN,
+            'BIB cadangan dipesan ulang setelah nomor atlet (BIB) diurutkan ulang: ' . implode('; ', $bagian) . '. Cetak ulang BIB cadangan.');
     }
 
     /**
