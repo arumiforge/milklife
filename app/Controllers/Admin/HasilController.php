@@ -7,6 +7,7 @@ use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\StatusNomor;
 use App\Libraries\Hasil\UnduhanHasil;
+use App\Libraries\KertasPdf;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -123,7 +124,7 @@ class HasilController extends BaseController
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf') . '"')
             ->setHeader('Cache-Control', 'no-store')
-            ->setBody($unduhan->pdf());
+            ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
 
     public function babak(int $id): string

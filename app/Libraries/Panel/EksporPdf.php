@@ -3,11 +3,13 @@
 namespace App\Libraries\Panel;
 
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\KertasPdf;
 use CodeIgniter\HTTP\ResponseInterface;
 use Mpdf\HTMLParserMode;
 
 /**
- * PDF tabel data panel admin (F12-08, K203): A4 mendatar dengan kepala
+ * PDF tabel data panel admin (F12-08, K203): A4 atau F4 mendatar (`?kertas=`,
+ * F14-04, K241) dengan kepala
  * acara dan logo persegi seperti rekap PDF, judul, keterangan saringan
  * aktif, waktu cetak, lalu satu tabel. Kolom dan barisnya sama dengan Excel
  * halaman itu, jadi isinya ikut saringan, pencarian, dan urutan yang sama.
@@ -126,12 +128,11 @@ final class EksporPdf
      * Isi berkas PDF. Tabel ditulis per potongan `BARIS_PER_POTONGAN` baris;
      * judul kolom diulang di setiap potongan dan setiap halaman.
      */
-    public function pdf(): string
+    public function pdf(string $kertas = KertasPdf::A4): string
     {
         perpanjang_batas_waktu(self::BATAS_WAKTU);
 
-        $mpdf = PdfHariLomba::mpdf([
-            'format'        => 'A4-L',
+        $mpdf = PdfHariLomba::mpdf(KertasPdf::opsi($kertas, true) + [
             'simpleTables'  => true,
             'packTableData' => true,
         ]);
@@ -153,14 +154,14 @@ final class EksporPdf
     }
 
     /**
-     * Tanggapan unduhan `<nama>.pdf`.
+     * Tanggapan unduhan `<nama>.pdf`, kertas dari `?kertas=` permintaan.
      */
     public function unduh(string $namaBerkas): ResponseInterface
     {
         return service('response')
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . self::namaBerkasSah($namaBerkas) . '"')
-            ->setBody($this->pdf());
+            ->setBody($this->pdf(KertasPdf::dariPermintaan()));
     }
 
     /**

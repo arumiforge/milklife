@@ -8,6 +8,7 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\StatusNomor;
 use App\Libraries\Hasil\UnduhanSeri;
+use App\Libraries\KertasPdf;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\DownloadResponse;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -301,7 +302,7 @@ class SeriController extends BaseController
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanSeri::namaBerkas($nama, 'pdf') . '"')
             ->setHeader('Cache-Control', 'no-store')
-            ->setBody($unduhan->pdf());
+            ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
 
     /**

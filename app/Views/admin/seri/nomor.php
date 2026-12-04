@@ -75,7 +75,7 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
         <?php if ($adaBagi) : ?>
             <p class="mt-1 text-sm text-gray-600">Semua babak nomor ini yang sudah dibagi. Babak yang belum dikunci ditandai di berkasnya.</p>
             <div class="mt-3 flex flex-wrap gap-2">
-                <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf')]) ?>
+                <?= komponen('tombol_pdf', ['href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf')]) ?>
                 <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/excel')]) ?>
             </div>
         <?php else : ?>

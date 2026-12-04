@@ -8,6 +8,7 @@ use App\Libraries\Hasil\MetodeKlasemen;
 use App\Libraries\Hasil\UnduhanHasil;
 use App\Libraries\Hasil\UnduhanKlasemen;
 use App\Libraries\IsiHalamanDepan;
+use App\Libraries\KertasPdf;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -85,7 +86,7 @@ class HasilController extends BaseController
         return $this->response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanKlasemen::namaBerkas('pdf') . '"')
-            ->setBody($unduhan->pdf());
+            ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
 
     public function unduh(int $id, string $jenis): ResponseInterface
@@ -107,7 +108,7 @@ class HasilController extends BaseController
         return $this->response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf') . '"')
-            ->setBody($unduhan->pdf());
+            ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
 
     /**

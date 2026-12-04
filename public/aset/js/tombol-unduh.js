@@ -13,11 +13,21 @@
  *   tombol unduh lain, atau setelah LAMA_TERBUKA milidetik tanpa ketukan.
  *
  * Nama aksesibel tetap dari `aria-label`; label kecil `aria-hidden`.
+ *
+ * Tombol PDF berpilihan kertas (`komponen('tombol_pdf')`, di dalam
+ * `[data-tombol-pdf]`) diurus `tombol-pdf.js`: ketukan pertama langsung
+ * membuka menu kertas, jadi skrip ini melewatinya.
  */
 (function () {
     'use strict';
 
     var PILIH = '[data-tombol-unduh]';
+
+    /** Tombol unduh di bawah jari/kursor, kecuali tombol PDF berpilihan kertas. */
+    function tombolDari(unsur) {
+        var tombol = unsur.closest ? unsur.closest(PILIH) : null;
+        return tombol && tombol.closest('[data-tombol-pdf]') ? null : tombol;
+    }
     var LAMA_TERBUKA = 4000;
 
     var terbuka = null;
@@ -62,7 +72,7 @@
     }
 
     document.addEventListener('pointerdown', function (e) {
-        var tombol = e.target.closest ? e.target.closest(PILIH) : null;
+        var tombol = tombolDari(e.target);
 
         if (e.pointerType === 'mouse') {
             sentuhTerakhir = null;
@@ -76,7 +86,7 @@
     }, true);
 
     document.addEventListener('click', function (e) {
-        var tombol = e.target.closest ? e.target.closest(PILIH) : null;
+        var tombol = tombolDari(e.target);
         var sentuh = sentuhTerakhir;
         sentuhTerakhir = null;
 
@@ -96,7 +106,7 @@
     }, true);
 
     document.addEventListener('keydown', function (e) {
-        var tombol = e.target.closest ? e.target.closest(PILIH) : null;
+        var tombol = tombolDari(e.target);
         if (tombol && tombol.tagName === 'A' && (e.key === ' ' || e.key === 'Spacebar')) {
             e.preventDefault();
             tombol.click();

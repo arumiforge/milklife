@@ -33,7 +33,7 @@ $metodePoin = $metode === Klasemen::POIN;
             Halaman publik hanya menghitung nomor yang sudah diterbitkan.
         </p>
         <div class="flex flex-wrap gap-2" role="group" aria-label="Unduh klasemen">
-            <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/klasemen/pdf')]) ?>
+            <?= komponen('tombol_pdf', ['href' => site_url('admin/klasemen/pdf')]) ?>
             <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/klasemen/excel')]) ?>
         </div>
     </div>

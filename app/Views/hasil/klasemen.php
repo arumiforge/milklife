@@ -14,7 +14,7 @@ $aksi = komponen('tombol', ['label' => 'Lihat hasil per nomor', 'href' => site_u
 
 if ($klasemen !== []) {
     // Unduhan ikon saja dengan nama aksesibel lengkap (K175, K177).
-    $aksi .= komponen('tombol_unduh', ['tambat' => 'tengah', 'jenis' => 'pdf', 'href' => site_url('hasil/klasemen/pdf'), 'label' => 'Unduh PDF klasemen sekolah'])
+    $aksi .= komponen('tombol_pdf', ['tambat' => 'tengah', 'href' => site_url('hasil/klasemen/pdf'), 'label' => 'Unduh PDF klasemen sekolah'])
         . komponen('tombol_unduh', ['tambat' => 'tengah', 'jenis' => 'excel', 'href' => site_url('hasil/klasemen/excel'), 'label' => 'Unduh Excel klasemen sekolah']);
 }
 ?>

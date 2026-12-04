@@ -1,15 +1,16 @@
 <?php
 /**
- * Hasil satu nomor lomba untuk mPDF (F8-04), A4 tegak, semua babak berurutan
- * dengan Final paling akhir (`App\Libraries\Hasil\UnduhanHasil`).
+ * Hasil satu nomor lomba untuk mPDF (F8-04), A4 atau F4 tegak, semua babak
+ * berurutan dengan Final paling akhir (`App\Libraries\Hasil\UnduhanHasil`).
+ * Kepala kiri "HASIL LOMBA" dan nama nomornya, kanan logo; kaki nama acara dan
+ * "hal : 1/2" (F14-04, K241).
  *
  * @var array<string, mixed>       $nomor     `HasilLomba::nomor()`
  * @var list<array<string, mixed>> $babak     `HasilLomba::semuaBabak()`
- * @var string                     $namaAcara nama acara berhuruf besar
- * @var string                     $seriTahun 'Seri 2 Tahun 2026'
  * @var bool                       $logo      logo persegi ada (`var:logo`)
  */
 
+use App\Libraries\HariLomba\PdfHariLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\Peringkat;
@@ -32,11 +33,6 @@ $lintasan = App\Libraries\Hasil\PembagiSeri::pakaiLintasan((string) $nomor['jeni
 <meta charset="utf-8">
 <style>
     body { font-family: dejavusans; font-size: 9pt; color: #1b2433; }
-    .kepala td { vertical-align: middle; }
-    .judul { text-align: center; color: #021F7B; }
-    .nama-acara { font-size: 14pt; font-weight: bold; }
-    .seri-tahun { font-size: 10pt; font-weight: bold; color: #1b2433; }
-    h1 { font-size: 13pt; color: #021F7B; margin: 4mm 0 1mm; }
     h2 { font-size: 11pt; color: #021F7B; margin: 5mm 0 1.5mm; }
     .keterangan { color: #5B6475; margin-bottom: 2mm; }
     table.data { width: 100%; border-collapse: collapse; }
@@ -50,17 +46,7 @@ $lintasan = App\Libraries\Hasil\PembagiSeri::pakaiLintasan((string) $nomor['jeni
 </style>
 </head>
 <body>
-<table class="kepala" width="100%">
-    <tr>
-        <td width="20mm"><?php if ($logo) : ?><img src="var:logo" height="16mm"><?php endif ?></td>
-        <td class="judul">
-            <div class="nama-acara"><?= esc($namaAcara) ?></div>
-            <?php if ($seriTahun !== '') : ?><div class="seri-tahun"><?= esc($seriTahun) ?></div><?php endif ?>
-        </td>
-        <td width="20mm"></td>
-    </tr>
-</table>
-<h1>Hasil <?= esc($nomor['nama']) ?> – <?= esc($nomor['kelompok_umur']) ?></h1>
+<?= PdfHariLomba::kepala('HASIL LOMBA', $nomor['nama'] . ' – ' . $nomor['kelompok_umur'], $logo) ?>
 <div class="keterangan">Jenis hasil: <?= esc(JenisHasil::LABEL[$nomor['jenis_hasil']]) ?>. <?= esc(Peringkat::legenda($nomor['jenis_hasil'])) ?><?= ! empty($nomor['waktu_tangan']) ? ' ' . esc(App\Libraries\Hasil\Prestasi::TANDA_TANGAN) : '' ?><?= $adaRekor ? ' ' . Rekor::TANDA . ' = ' . Rekor::ARTI_TANDA . '.' : '' ?></div>
 <?php if ($babak === []) : ?>
     <div class="kosong">Belum ada babak.</div>
@@ -74,7 +60,7 @@ $lintasan = App\Libraries\Hasil\PembagiSeri::pakaiLintasan((string) $nomor['jeni
                 <th width="10mm"><?= $lintasan ? 'Heat' : 'Klp.' ?></th>
                 <th width="10mm"><?= $lintasan ? 'Lint.' : 'Urut' ?></th>
                 <th width="10mm">Tiba</th>
-                <?php if (! $beregu) : ?><th width="17mm">No. Atlet</th><?php endif ?>
+                <?php if (! $beregu) : ?><th width="17mm">BIB</th><?php endif ?>
                 <th><?= $beregu ? 'Regu' : 'Nama' ?></th>
                 <?php if (! $beregu) : ?><th>Sekolah</th><?php endif ?>
                 <th width="<?= $nomor['jenis_hasil'] === JenisHasil::MULTI ? '38mm' : '24mm' ?>">Prestasi</th>

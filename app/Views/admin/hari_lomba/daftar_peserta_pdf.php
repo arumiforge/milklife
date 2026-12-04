@@ -1,15 +1,17 @@
 <?php
 /**
- * Daftar peserta per nomor lomba untuk mPDF (F8-03), A4 tegak, satu nomor
- * per halaman (`App\Libraries\HariLomba\DaftarPesertaPdf`). Kolom: No, No.
- * Atlet, nama, sekolah, (peran untuk beregu), hadir, dan kolom kosong untuk
- * catatan juri. Nomor beregu ditulis per regu, inti dulu lalu cadangan.
+ * Daftar peserta per nomor lomba untuk mPDF (F8-03), A4 atau F4 tegak, satu
+ * nomor per halaman (`App\Libraries\HariLomba\DaftarPesertaPdf`). Tiap halaman
+ * berkepala "DAFTAR PESERTA" dan nama nomornya, kanan logo; kaki nama acara dan
+ * "hal : 1/2" (F14-04, K241). Kolom: No, BIB (K248), nama, sekolah, (peran
+ * untuk beregu), hadir, dan kolom kosong untuk catatan juri. Nomor beregu
+ * ditulis per regu, inti dulu lalu cadangan.
  *
  * @var list<array<string, mixed>> $semua     hasil `DaftarPeserta::susun()`
- * @var string                     $namaAcara nama acara berhuruf besar
- * @var string                     $seriTahun 'Seri 2 Tahun 2026'
  * @var bool                       $logo      logo persegi ada (`var:logo`)
  */
+
+use App\Libraries\HariLomba\PdfHariLomba;
 
 $barisPeserta = static function (int $no, array $p, bool $beregu): string {
     return '<tr>'
@@ -29,11 +31,6 @@ $barisPeserta = static function (int $no, array $p, bool $beregu): string {
 <meta charset="utf-8">
 <style>
     body { font-family: dejavusans; font-size: 9pt; color: #1b2433; }
-    .kepala td { vertical-align: middle; }
-    .judul { text-align: center; color: #021F7B; }
-    .nama-acara { font-size: 14pt; font-weight: bold; }
-    .seri-tahun { font-size: 10pt; font-weight: bold; color: #1b2433; }
-    h1 { font-size: 13pt; color: #021F7B; margin: 4mm 0 1mm; }
     .keterangan { color: #5B6475; margin-bottom: 3mm; }
     table.data { width: 100%; border-collapse: collapse; }
     table.data th { background: #021F7B; color: #ffffff; text-align: left; padding: 1.5mm; }
@@ -46,6 +43,7 @@ $barisPeserta = static function (int $no, array $p, bool $beregu): string {
 </head>
 <body>
 <?php if ($semua === []) : ?>
+    <?= PdfHariLomba::kepala('DAFTAR PESERTA', '', $logo) ?>
     <div class="kosong">Belum ada nomor lomba.</div>
 <?php endif ?>
 <?php foreach ($semua as $ke => $daftar) : ?>
@@ -53,24 +51,13 @@ $barisPeserta = static function (int $no, array $p, bool $beregu): string {
     $beregu = $daftar['jenis'] === 'beregu';
     $jumlah = $beregu ? count($daftar['regu']) . ' regu' : count($daftar['peserta']) . ' atlet';
     ?>
-    <?php if ($ke > 0) : ?><pagebreak /><?php endif ?>
-    <table class="kepala" width="100%">
-        <tr>
-            <td width="20mm"><?php if ($logo) : ?><img src="var:logo" height="16mm"><?php endif ?></td>
-            <td class="judul">
-                <div class="nama-acara"><?= esc($namaAcara) ?></div>
-                <?php if ($seriTahun !== '') : ?><div class="seri-tahun"><?= esc($seriTahun) ?></div><?php endif ?>
-            </td>
-            <td width="20mm"></td>
-        </tr>
-    </table>
-    <h1>Daftar Peserta <?= esc($daftar['nama']) ?> – <?= esc($daftar['kelompok_umur']) ?></h1>
+    <?= PdfHariLomba::kepala('DAFTAR PESERTA', $daftar['nama'] . ' – ' . $daftar['kelompok_umur'], $logo, $ke) ?>
     <div class="keterangan"><?= esc($jumlah) ?> dari pendaftaran Lunas. Tanda &#10003; berarti sudah ditandai Ikut saat daftar ulang; atlet Tidak ikut tidak dicantumkan.</div>
     <table class="data">
         <thead>
             <tr>
                 <th width="9mm">No</th>
-                <th width="17mm">No. Atlet</th>
+                <th width="17mm">BIB</th>
                 <th>Nama</th>
                 <th>Sekolah</th>
                 <?php if ($beregu) : ?><th width="20mm">Peran</th><?php endif ?>

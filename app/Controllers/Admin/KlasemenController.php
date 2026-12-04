@@ -7,6 +7,7 @@ use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\MetodeKlasemen;
 use App\Libraries\Hasil\UnduhanKlasemen;
+use App\Libraries\KertasPdf;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
@@ -45,6 +46,6 @@ class KlasemenController extends BaseController
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanKlasemen::namaBerkas('pdf') . '"')
             ->setHeader('Cache-Control', 'no-store')
-            ->setBody($unduhan->pdf());
+            ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
 }

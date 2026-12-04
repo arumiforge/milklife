@@ -335,7 +335,7 @@ final class PanelAtletTest extends UjiBasisData
 
         $baris = $this->bacaExcel($hasil);
         $this->assertSame(
-            ['Nomor Atlet (BIB)', 'Nama', 'NISN', 'Jenis Kelamin', 'Tanggal Lahir', 'Kelompok Umur', 'Nomor Lomba', 'Sekolah', 'ID Pendaftaran', 'Status'],
+            ['BIB', 'Nama', 'NISN', 'Jenis Kelamin', 'Tanggal Lahir', 'Kelompok Umur', 'Nomor Lomba', 'Sekolah', 'ID Pendaftaran', 'Status'],
             $baris[0],
         );
         $this->assertCount(8, $baris);

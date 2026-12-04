@@ -193,7 +193,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasIsian, $kelasLab
                 <div class="mt-3 flex flex-wrap gap-2">
                     <div class="contents" data-unduh-hari>
                         <?php foreach ($hari as $h) : ?>
-                            <?= komponen('tombol', ['label' => 'PDF ' . $hariPendek($h), 'href' => site_url('admin/jadwal-pertandingan/' . $h . '/pdf'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh PDF jadwal ' . JadwalPertandingan::namaHari($h)]]) ?>
+                            <?= komponen('tombol_pdf', ['href' => site_url('admin/jadwal-pertandingan/' . $h . '/pdf'), 'tombol' => ['label' => 'PDF ' . $hariPendek($h), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh PDF jadwal ' . JadwalPertandingan::namaHari($h)]]]) ?>
                         <?php endforeach ?>
                     </div>
                     <?php if ($terjadwal > 0) : ?>
@@ -323,7 +323,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasIsian, $kelasLab
                         <div class="flex flex-wrap items-center gap-x-3 bg-primary-50 px-4 py-1.5 sm:px-6">
                             <input type="checkbox" class="<?= $kelasCentang ?>" aria-label="<?= esc('Centang semua baris ' . JadwalPertandingan::namaHari($tanggal), 'attr') ?>" data-centang-kelompok>
                             <h3 id="judul-hari-<?= $tanggal ?>" class="flex-1 text-base font-bold text-primary-900"><?= esc(JadwalPertandingan::namaHari($tanggal)) ?></h3>
-                            <a href="<?= site_url('admin/jadwal-pertandingan/' . $tanggal . '/pdf') ?>" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-700 underline"><?= ikon('download', 'size-4') ?>PDF <?= esc($hariPendek($tanggal)) ?></a>
+                            <?= komponen('tombol_pdf', ['href' => site_url('admin/jadwal-pertandingan/' . $tanggal . '/pdf'), 'pemicu' => '<a href="' . site_url('admin/jadwal-pertandingan/' . $tanggal . '/pdf') . '" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-700 underline">' . ikon('download', 'size-4') . 'PDF ' . esc($hariPendek($tanggal)) . '</a>']) ?>
                         </div>
                         <?php foreach ($grupHari as $g) : ?>
                             <div data-kelompok="sesi" data-kelompok-sesi="<?= esc($g['kunci'], 'attr') ?>">

@@ -11,6 +11,7 @@ use App\Libraries\Hasil\JadwalExcel;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\Hasil\UnduhanJadwal;
+use App\Libraries\KertasPdf;
 use App\Libraries\Unggahan;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\DownloadResponse;
@@ -356,7 +357,7 @@ class JadwalPertandinganController extends BaseController
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanJadwal::namaBerkas($tanggal) . '"')
             ->setHeader('Cache-Control', 'no-store')
-            ->setBody($unduhan->pdf());
+            ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
 
     /**

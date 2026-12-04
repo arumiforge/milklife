@@ -6,6 +6,7 @@ use App\Controllers\Admin\BuktiBayarController;
 use App\Libraries\BuktiPendaftaran;
 use App\Libraries\DataPendaftaran;
 use App\Libraries\IsiHalamanDepan;
+use App\Libraries\KertasPdf;
 use App\Libraries\Panel\BerkasBuktiBayar;
 use App\Libraries\SesiAdmin;
 use App\Models\BuktiBayarModel;
@@ -92,7 +93,7 @@ class BuktiController extends BaseController
             ->setHeader('Content-Disposition', 'inline; filename="' . $bukti->namaBerkas() . '"')
             ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
             ->setHeader('Pragma', 'no-cache')
-            ->setBody($bukti->pdf());
+            ->setBody($bukti->pdf(KertasPdf::dariPermintaan(KertasPdf::F4)));
     }
 
     public function unggahBayar(string $kode, string $id): ResponseInterface

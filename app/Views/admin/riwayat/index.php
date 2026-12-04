@@ -88,7 +88,7 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
             <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/riwayat/excel'), 'tambat' => 'awal', 'atribut' => ['id' => 'excel-riwayat']]) ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/riwayat/pdf'), 'tambat' => 'awal', 'atribut' => ['id' => 'pdf-riwayat']]) ?>
+                <?= komponen('tombol_pdf', ['href' => site_url('admin/riwayat/pdf'), 'tambat' => 'awal', 'atribut' => ['id' => 'pdf-riwayat']]) ?>
             </div>
         </form>
 

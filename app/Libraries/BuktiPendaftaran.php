@@ -8,7 +8,8 @@ use Mpdf\Mpdf;
 
 /**
  * Bukti pendaftaran PDF, kertas F4 tegak dengan margin atas 1,5 cm dan bawah 2 cm (K77, K78;
- * sebelumnya A4 mendatar, rancangan 8, K49).
+ * sebelumnya A4 mendatar, rancangan 8, K49); bisa juga A4 tegak lewat `?kertas=a4`
+ * (F14-04, K241).
  *
  * Alamatnya `/bukti/<kode acak>/<ID pendaftaran>` (`alamat()`, K77): kode
  * 24 huruf heksadesimal di `pendaftaran.kode_bukti`, supaya bukti tidak bisa
@@ -22,14 +23,15 @@ use Mpdf\Mpdf;
  *
  *     $bukti = new BuktiPendaftaran((new DataPendaftaran())->cariId($id));
  *     $bukti->namaBerkas(); // 'BuktiPendaftaran_MilkLifeAthleticsChallengeSeri2_SDNEGERICONTOH1_2026.pdf'
- *     $bukti->pdf();        // isi berkas PDF
+ *     $bukti->pdf();        // isi berkas PDF, F4
+ *     $bukti->pdf('a4');    // A4
  */
 final class BuktiPendaftaran
 {
     /**
-     * Ukuran kertas F4 (lebar, tinggi) dalam milimeter.
+     * Ukuran kertas bawaan F4 (lebar, tinggi) dalam milimeter.
      */
-    public const KERTAS = [215, 330];
+    public const KERTAS = KertasPdf::UKURAN[KertasPdf::F4];
 
     /**
      * Tinggi blok kode QR di dasar halaman terakhir, dalam mm (QR 38 mm dan sedikit jarak).
@@ -148,11 +150,9 @@ final class BuktiPendaftaran
     /**
      * Isi berkas PDF.
      */
-    public function pdf(): string
+    public function pdf(string $kertas = KertasPdf::F4): string
     {
-        $mpdf = new Mpdf([
-            'format'        => self::KERTAS,
-            'orientation'   => 'P',
+        $mpdf = new Mpdf(KertasPdf::opsi(KertasPdf::sah($kertas, KertasPdf::F4)) + [
             'tempDir'       => WRITEPATH . 'cache/mpdf',
             'margin_left'   => 15,
             'margin_right'  => 15,

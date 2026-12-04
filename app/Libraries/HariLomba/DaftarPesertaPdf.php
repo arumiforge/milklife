@@ -2,11 +2,14 @@
 
 namespace App\Libraries\HariLomba;
 
+use App\Libraries\KertasPdf;
+
 /**
- * PDF daftar peserta (F8-03): satu nomor lomba per halaman, A4 tegak.
+ * PDF daftar peserta (F8-03): satu nomor lomba per halaman, A4 atau F4 tegak,
+ * tiap halaman berkepala "DAFTAR PESERTA" dan nama nomornya (F14-04, K241).
  *
  *     $pdf = new DaftarPesertaPdf([(new DaftarPeserta())->susun(10)]);
- *     $pdf->pdf();                       // isi berkas PDF
+ *     $pdf->pdf('f4');                   // isi berkas PDF
  *     DaftarPesertaPdf::namaBerkas('KU 10 Lari 60 m putra', 'pdf');
  *     // 'DaftarPeserta_KU10Lari60mputra_MilkLifeAthleticsChallenge_2026.pdf'
  */
@@ -27,26 +30,13 @@ final class DaftarPesertaPdf
     public function html(bool $logo): string
     {
         return view('admin/hari_lomba/daftar_peserta_pdf', [
-            'semua'     => $this->semua,
-            'namaAcara' => PdfHariLomba::namaAcara(),
-            'seriTahun' => PdfHariLomba::seriTahun(),
-            'logo'      => $logo,
+            'semua' => $this->semua,
+            'logo'  => $logo,
         ], ['saveData' => false]);
     }
 
-    public function pdf(): string
+    public function pdf(string $kertas = KertasPdf::A4): string
     {
-        $mpdf = PdfHariLomba::mpdf(['format' => 'A4']);
-        $logo = PdfHariLomba::logoPng();
-
-        if ($logo !== null) {
-            $mpdf->imageVars['logo'] = $logo;
-        }
-
-        $mpdf->SetTitle('Daftar Peserta');
-        $mpdf->SetFooter('{PAGENO} / {nbpg}');
-        $mpdf->WriteHTML($this->html($logo !== null));
-
-        return $mpdf->Output('', 'S');
+        return PdfHariLomba::pdf('Daftar Peserta', $this->html(...), $kertas);
     }
 }

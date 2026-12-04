@@ -1,7 +1,9 @@
 <?php
 /**
- * Jadwal pertandingan satu hari untuk mPDF (F9-07), A4 tegak
- * (`App\Libraries\Hasil\UnduhanJadwal`). Kolom seperti `sumber/foto-acara/contohjadwal1.jpg`:
+ * Jadwal pertandingan satu hari untuk mPDF (F9-07), A4 atau F4 tegak
+ * (`App\Libraries\Hasil\UnduhanJadwal`), berkepala "JADWAL PERTANDINGAN" dan
+ * hari-tanggalnya, kanan logo; kaki nama acara dan "hal : 1/2" (F14-04,
+ * K241, `PdfHariLomba::kepala()`). Kolom seperti `sumber/foto-acara/contohjadwal1.jpg`:
  * waktu, nomor, putra/putri, kelompok umur, babak; ditambah lokasi, dan kode
  * (F11-07, K240) bila ada baris hari itu yang punya kode.
  *
@@ -11,11 +13,10 @@
  *
  * @var string                     $hari      "Rabu, 15 Juli 2026"
  * @var list<array<string, mixed>> $grup      `SesiLomba::kelompokkan(JadwalPertandingan::barisHari(…))`
- * @var string                     $namaAcara nama acara berhuruf besar
- * @var string                     $seriTahun 'Seri 2 Tahun 2026'
  * @var bool                       $logo      logo persegi ada (`var:logo`)
  */
 
+use App\Libraries\HariLomba\PdfHariLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
 
@@ -32,12 +33,6 @@ $i          = 0;
 <meta charset="utf-8">
 <style>
     body { font-family: dejavusans; font-size: 10pt; color: #1b2433; }
-    .kepala td { vertical-align: middle; }
-    .judul { text-align: center; color: #021F7B; }
-    .nama-acara { font-size: 14pt; font-weight: bold; }
-    .seri-tahun { font-size: 10pt; font-weight: bold; color: #1b2433; }
-    h1 { font-size: 15pt; color: #021F7B; margin: 5mm 0 1mm; text-align: center; }
-    .hari { text-align: center; font-size: 11pt; font-weight: bold; color: #C4461B; margin-bottom: 4mm; }
     table.data { width: 100%; border-collapse: collapse; }
     table.data th { background: #021F7B; color: #ffffff; text-align: left; padding: 2mm; }
     table.data td { border-bottom: 0.2mm solid #B9C3D3; padding: 2.2mm 2mm; vertical-align: top; }
@@ -53,18 +48,7 @@ $i          = 0;
 </style>
 </head>
 <body>
-<table class="kepala" width="100%">
-    <tr>
-        <td width="20mm"><?php if ($logo) : ?><img src="var:logo" height="16mm"><?php endif ?></td>
-        <td class="judul">
-            <div class="nama-acara"><?= esc($namaAcara) ?></div>
-            <?php if ($seriTahun !== '') : ?><div class="seri-tahun"><?= esc($seriTahun) ?></div><?php endif ?>
-        </td>
-        <td width="20mm"></td>
-    </tr>
-</table>
-<h1>JADWAL PERTANDINGAN</h1>
-<div class="hari"><?= esc($hari) ?></div>
+<?= PdfHariLomba::kepala('JADWAL PERTANDINGAN', $hari, $logo) ?>
 <table class="data">
     <thead>
         <tr>

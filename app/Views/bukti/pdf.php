@@ -206,7 +206,7 @@ $kolomRegu = array_filter($p['beregu'], static fn (array $t): bool => ! ($t['reg
 <?php else : ?>
     <table class="data">
         <thead>
-            <tr><th width="7mm" style="text-align: right;">No</th><th>Nama atlet</th><th width="22mm">NISN</th><th width="17mm" style="white-space: nowrap;">No. Atlet</th><th width="27mm" style="white-space: nowrap;">Kelompok umur</th><th>Nomor lomba</th><th class="uang" width="22mm">Biaya</th></tr>
+            <tr><th width="7mm" style="text-align: right;">No</th><th>Nama atlet</th><th width="22mm">NISN</th><th width="17mm" style="white-space: nowrap;">BIB</th><th width="27mm" style="white-space: nowrap;">Kelompok umur</th><th>Nomor lomba</th><th class="uang" width="22mm">Biaya</th></tr>
         </thead>
         <tbody>
             <?php foreach (array_values($perAtlet) as $i => $atlet) : ?>
@@ -231,7 +231,7 @@ $kolomRegu = array_filter($p['beregu'], static fn (array $t): bool => ! ($t['reg
 <?php else : ?>
     <table class="data beregu">
         <thead>
-            <tr><th width="7mm" style="text-align: right;">No</th><th width="36mm">Nomor lomba</th><?php if ($kolomRegu) : ?><th width="12mm" style="text-align: center;"><?= esc(Regu::awalan()) ?></th><?php endif ?><th>Nama atlet</th><th width="22mm">NISN</th><th width="17mm" style="white-space: nowrap;">No. Atlet</th><th width="16mm">Peran</th><th class="uang" width="22mm">Biaya</th></tr>
+            <tr><th width="7mm" style="text-align: right;">No</th><th width="36mm">Nomor lomba</th><?php if ($kolomRegu) : ?><th width="12mm" style="text-align: center;"><?= esc(Regu::awalan()) ?></th><?php endif ?><th>Nama atlet</th><th width="22mm">NISN</th><th width="17mm" style="white-space: nowrap;">BIB</th><th width="16mm">Peran</th><th class="uang" width="22mm">Biaya</th></tr>
         </thead>
         <tbody>
             <?php foreach ($p['beregu'] as $i => $tim) : ?>

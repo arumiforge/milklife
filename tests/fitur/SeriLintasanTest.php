@@ -499,7 +499,7 @@ final class SeriLintasanTest extends UjiBasisData
         $this->assertSame([self::HARI], $seri->hariDibagi());
 
         $indeks = $this->bukaSebagaiAdmin('admin/seri');
-        $this->assertSame(2, $this->xpathDari($indeks)->query('//*[@data-unduh-hari-seri]//a')->length);
+        $this->assertSame(2, $this->xpathDari($indeks)->query('//*[@data-unduh-hari-seri]//a[not(@data-kertas)]')->length);
 
         $this->expectException(PageNotFoundException::class);
         $this->bukaSebagaiAdmin('admin/seri/hari/2099-12-10/pdf');

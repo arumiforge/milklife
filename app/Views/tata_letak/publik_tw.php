@@ -276,6 +276,7 @@ try {
 
     <script src="<?= base_url('aset/vendor/flowbite/flowbite.min.js') ?>"></script>
     <script src="<?= aset('js/menu-publik.js') ?>"></script>
+    <script src="<?= aset('js/tombol-pdf.js') ?>"></script>
     <script src="<?= aset('js/aplikasi.js') ?>"></script>
     <script src="<?= aset('js/bagikan.js') ?>"></script>
     <script src="<?= aset('js/salin-id.js') ?>"></script>

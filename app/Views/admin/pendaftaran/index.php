@@ -79,7 +79,7 @@ $pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2
             <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/pendaftaran/excel'), 'atribut' => ['id' => 'excel-pendaftaran']]) ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/pendaftaran/pdf'), 'label' => 'Unduh PDF daftar pendaftaran', 'atribut' => ['id' => 'pdf-pendaftaran']]) ?>
+                <?= komponen('tombol_pdf', ['href' => site_url('admin/pendaftaran/pdf'), 'label' => 'Unduh PDF daftar pendaftaran', 'atribut' => ['id' => 'pdf-pendaftaran']]) ?>
             </div>
         </form>
 

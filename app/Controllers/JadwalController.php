@@ -9,6 +9,7 @@ use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\Hasil\UnduhanJadwal;
 use App\Libraries\IsiHalamanDepan;
+use App\Libraries\KertasPdf;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
@@ -92,7 +93,7 @@ class JadwalController extends BaseController
         return $this->response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanJadwal::namaBerkas($tanggal) . '"')
-            ->setBody($unduhan->pdf());
+            ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
 
     private function pastikanTampil(): void

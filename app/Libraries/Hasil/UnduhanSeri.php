@@ -4,6 +4,7 @@ namespace App\Libraries\Hasil;
 
 use App\Libraries\HariLomba\DaftarPeserta;
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\KertasPdf;
 use App\Libraries\Panel\EksporExcel;
 
 /**
@@ -11,23 +12,36 @@ use App\Libraries\Panel\EksporExcel;
  * teknik dan juri: satu nomor (semua babak yang sudah dibagi) atau satu hari
  * (babak terjadwal hari itu, urut jam).
  *
- * - PDF A4 tegak: tiap babak satu bagian, tiap seri satu tabel (lintasan,
- *   nomor atlet, nama, sekolah) dengan kolom Prestasi kosong untuk juri.
- *   Babak yang belum dikunci diberi tanda "Belum dikunci".
+ * - PDF A4 atau F4 tegak berkepala "HEAT DAN LINTASAN" (lembar juri: "LEMBAR
+ *   JURI") dan judulnya (F14-04, K241): tiap babak satu bagian, tiap seri
+ *   satu tabel (lintasan, BIB, nama, sekolah) dengan kolom Prestasi kosong
+ *   untuk juri. Babak yang belum dikunci diberi tanda "Belum dikunci".
  * - Excel: satu lembar per babak, kolom seri dan lintasan.
  * - Nomor acara babak (F11-07) di kepala tiap babak dan kolom Acara Excel.
  *
  *     $unduhan = new UnduhanSeri('Lari 60 m putra – KU 10', $seri->untukUnduhan([12, 13]));
- *     $unduhan->pdf();
+ *     $unduhan->pdf('f4');
+ *     (new UnduhanSeri($judul, $daftar, UnduhanSeri::LEMBAR_JURI))->pdf();
  *     $unduhan->excel()->unduh(UnduhanSeri::namaBerkas('Lari 60 m putra KU 10', 'xlsx'));
  */
 final class UnduhanSeri
 {
     /**
-     * @param string                     $judul  judul kepala, misalnya nama nomor atau hari
-     * @param list<array<string, mixed>> $daftar `SeriLintasan::untukUnduhan()`
+     * Judul kepala PDF daftar heat.
      */
-    public function __construct(private readonly string $judul, private readonly array $daftar)
+    public const HEAT = 'HEAT DAN LINTASAN';
+
+    /**
+     * Judul kepala PDF lembar juri (`admin/juri/babak/<id>/pdf`).
+     */
+    public const LEMBAR_JURI = 'LEMBAR JURI';
+
+    /**
+     * @param string                     $judul    keterangan di bawah judul kepala, misalnya nama nomor, babak, atau hari
+     * @param list<array<string, mixed>> $daftar   `SeriLintasan::untukUnduhan()`
+     * @param string                     $dokumen  judul kepala: `HEAT` atau `LEMBAR_JURI`
+     */
+    public function __construct(private readonly string $judul, private readonly array $daftar, private readonly string $dokumen = self::HEAT)
     {
     }
 
@@ -39,28 +53,16 @@ final class UnduhanSeri
     public function html(bool $logo): string
     {
         return view('seri/pdf', [
-            'judul'     => $this->judul,
-            'daftar'    => $this->daftar,
-            'namaAcara' => PdfHariLomba::namaAcara(),
-            'seriTahun' => PdfHariLomba::seriTahun(),
-            'logo'      => $logo,
+            'dokumen' => $this->dokumen,
+            'judul'   => $this->judul,
+            'daftar'  => $this->daftar,
+            'logo'    => $logo,
         ], ['saveData' => false]);
     }
 
-    public function pdf(): string
+    public function pdf(string $kertas = KertasPdf::A4): string
     {
-        $mpdf = PdfHariLomba::mpdf(['format' => 'A4']);
-        $logo = PdfHariLomba::logoPng();
-
-        if ($logo !== null) {
-            $mpdf->imageVars['logo'] = $logo;
-        }
-
-        $mpdf->SetTitle('Daftar heat ' . $this->judul);
-        $mpdf->SetFooter('{PAGENO} / {nbpg}');
-        $mpdf->WriteHTML($this->html($logo !== null));
-
-        return $mpdf->Output('', 'S');
+        return PdfHariLomba::pdf(($this->dokumen === self::LEMBAR_JURI ? 'Lembar juri ' : 'Daftar heat ') . $this->judul, $this->html(...), $kertas);
     }
 
     public function excel(): EksporExcel

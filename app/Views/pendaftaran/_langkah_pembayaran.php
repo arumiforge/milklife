@@ -97,9 +97,12 @@ $berhasil  = gambar_opsional('keadaan/berhasil.webp', ['class' => 'mx-auto mb-4 
             Catat ID ini untuk Cek Pendaftaran nanti.</p>
         <p class="mt-3 text-gray-700">Status pembayaran tertulis <strong>Menunggu</strong> sampai panitia memeriksa bukti transfer. Setelah diperiksa, pembayaran Anda <strong>terverifikasi</strong> dan statusnya berubah di Cek Pendaftaran.</p>
         <div class="tombol-bayar mt-6 flex flex-wrap justify-center gap-3 [&>a]:flex-[1_1_15rem]">
-            <a class="<?= K::UTAMA_BESAR ?>" id="cetak-bukti" target="_blank" rel="noopener">
-                <?= ikon('printer', 'size-5') ?> Cetak bukti pendaftaran
-            </a>
+            <?php // Bukti F4 (bawaan) atau A4 (F14-04, K241); alamatnya diisi pembayaran.js. ?>
+            <?= komponen('tombol_pdf', [
+                'bawaan' => App\Libraries\KertasPdf::F4,
+                'wadah'  => 'flex-[1_1_15rem] [&>a]:w-full',
+                'pemicu' => '<a class="' . K::UTAMA_BESAR . '" id="cetak-bukti" target="_blank" rel="noopener">' . ikon('printer', 'size-5') . ' Cetak bukti pendaftaran</a>',
+            ]) ?>
             <a class="<?= K::TOMBOL ?> min-h-12 border border-green-700 bg-white px-6 py-3 text-base text-green-800 hover:bg-green-50 focus:ring-green-200" id="bayar-wa" target="_blank" rel="noopener noreferrer" hidden>
                 <?= ikon('message-circle', 'size-5') ?> Konfirmasi lewat WA
             </a>

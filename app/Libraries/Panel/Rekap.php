@@ -297,7 +297,7 @@ final class Rekap
             'kolom' => self::kolom([
                 'kelompok_umur' => 'Kelompok Umur',
                 'nomor_lomba'   => 'Nomor Lomba',
-                'nomor_dada'    => 'Nomor Atlet (BIB)',
+                'nomor_dada'    => 'BIB',
                 'nama'          => 'Nama',
                 'nisn'          => 'NISN',
                 'nama_sekolah'  => 'Sekolah',

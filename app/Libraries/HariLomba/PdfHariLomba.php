@@ -3,6 +3,7 @@
 namespace App\Libraries\HariLomba;
 
 use App\Controllers\Admin\Pengaturan\AcaraController;
+use App\Libraries\KertasPdf;
 use App\Libraries\Unggahan;
 use Mpdf\Mpdf;
 
@@ -10,9 +11,33 @@ use Mpdf\Mpdf;
  * Bagian bersama PDF hari lomba (F8-03): pembuat mPDF, nama acara, seri dan
  * tahun, logo persegi, dan bagian nama berkas. Polanya sama dengan
  * `Panel\RekapPdf` dan bukti pendaftaran.
+ *
+ * Kepala dan kaki baru (F14-04, K241) untuk jadwal, heat dan lintasan, lembar
+ * juri, hasil, klasemen, daftar peserta, dan daftar ulang: kertas F4 atau A4
+ * (`KertasPdf`), kepala kiri judul dokumen dan keterangan, kanan logo; kaki
+ * kiri "MILKLIFE ATHLETICS CHALLENGE Seri 2 Tahun 2026", kanan "hal : 1/2".
+ *
+ *     // di view: kepala dan kaki halaman pertama, lalu kepala baru per bagian
+ *     PdfHariLomba::kepala('JADWAL PERTANDINGAN', 'Rabu, 9 Desember 2026', $logo);
+ *     PdfHariLomba::kepala('DAFTAR PESERTA', 'Lari 60 m putra – KU 10', $logo, 1);
+ *     // di pustaka: isi berkas PDF
+ *     PdfHariLomba::pdf('Jadwal pertandingan', $this->html(...), 'f4');
  */
 final class PdfHariLomba
 {
+    /**
+     * Margin dokumen berkepala-kaki (mm). Kepala setinggi logo (19 mm) mulai
+     * 8 mm dari tepi atas, isi mulai 33 mm; kaki 7 mm dari tepi bawah.
+     *
+     * @var array<string, int>
+     */
+    private const OPSI_BERKEPALA = [
+        'margin_top'    => 33,
+        'margin_header' => 8,
+        'margin_bottom' => 15,
+        'margin_footer' => 7,
+    ];
+
     /**
      * @param array<string, mixed> $opsi opsi mPDF tambahan (format, margin)
      */
@@ -26,6 +51,64 @@ final class PdfHariLomba
             'margin_top'    => 10,
             'margin_bottom' => 12,
         ]);
+    }
+
+    /**
+     * mPDF untuk dokumen berkepala-kaki `kepala()`, kertas F4 atau A4.
+     *
+     * @param array<string, mixed> $opsi opsi mPDF tambahan
+     */
+    public static function mpdfBerkepala(string $kertas, bool $mendatar = false, array $opsi = []): Mpdf
+    {
+        $mpdf = self::mpdf($opsi + KertasPdf::opsi($kertas, $mendatar) + self::OPSI_BERKEPALA);
+        // Judul (h1–h6) tepat sebelum tabel ikut pindah halaman bersama tabelnya.
+        $mpdf->use_kwt = true;
+
+        return $mpdf;
+    }
+
+    /**
+     * Isi berkas PDF dari HTML yang memakai `kepala()`. `$html` menerima
+     * apakah logo ada.
+     *
+     * @param callable(bool): string $html
+     */
+    public static function pdf(string $judul, callable $html, string $kertas, bool $mendatar = false): string
+    {
+        $mpdf = self::mpdfBerkepala($kertas, $mendatar);
+        $logo = self::logoPng();
+
+        if ($logo !== null) {
+            $mpdf->imageVars['logo'] = $logo;
+        }
+
+        $mpdf->SetTitle($judul);
+        $mpdf->WriteHTML($html($logo !== null));
+
+        return $mpdf->Output('', 'S');
+    }
+
+    /**
+     * HTML kepala (dan kaki, untuk `$ke` 0) PDF hari lomba; `$ke` lebih dari
+     * 0 memulai halaman baru berkepala baru.
+     */
+    public static function kepala(string $judul, string $subjudul, bool $logo, int $ke = 0): string
+    {
+        return view('tata_letak/_pdf_hari_lomba', [
+            'judul'    => $judul,
+            'subjudul' => $subjudul,
+            'logo'     => $logo,
+            'kaki'     => self::teksKaki(),
+            'ke'       => $ke,
+        ], ['saveData' => false, 'debug' => false]);
+    }
+
+    /**
+     * Teks kaki kiri: `MILKLIFE ATHLETICS CHALLENGE Seri 2 Tahun 2026`.
+     */
+    public static function teksKaki(): string
+    {
+        return trim(self::namaAcara() . ' ' . self::seriTahun());
     }
 
     public static function namaAcara(): string
