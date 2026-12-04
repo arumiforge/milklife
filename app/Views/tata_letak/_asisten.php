@@ -76,7 +76,7 @@ $pita   = GambarOpsional::img('asisten/sobat-sapa-latar.webp', ['class' => 'bloc
             </span>
             <div class="min-w-0 flex-1 leading-tight">
                 <h2 id="judul-asisten" class="text-base font-extrabold">Sobat MilkLife</h2>
-                <p class="text-xs text-primary-100">Jawaban dari isi web ini, selalu dengan tautan</p>
+                <p class="text-xs text-primary-100">Siap bantu cari info lomba</p>
             </div>
             <button type="button" class="-me-1 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-white/90 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40" data-tutup-asisten>
                 <?= ikon('x', 'size-6', 'Tutup Sobat MilkLife') ?>
@@ -107,7 +107,7 @@ $pita   = GambarOpsional::img('asisten/sobat-sapa-latar.webp', ['class' => 'bloc
                     <?= ikon('send-horizontal', 'size-5', 'Kirim pertanyaan') ?>
                 </button>
             </div>
-            <p id="asisten-privasi" class="mt-1.5 text-xs leading-snug text-gray-500" data-privasi-asisten>Pertanyaanmu disimpan tanpa identitas selama 30 hari untuk memperbaiki jawaban. Jangan tulis NISN atau nomor WA.</p>
+            <p id="asisten-privasi" class="mt-1.5 text-xs leading-snug text-gray-500" data-privasi-asisten>Pertanyaanmu disimpan secara anonim. Butuh jawaban yang lebih pasti? Tanya langsung ke panitia, ya.</p>
         </form>
     </div>
 </div>

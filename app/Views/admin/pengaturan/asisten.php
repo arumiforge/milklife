@@ -26,11 +26,16 @@ $angka = static fn (string $kunci, string $label, string $bantuan): string => ko
     'atribut' => ['inputmode' => 'numeric', 'autocomplete' => 'off'],
 ]);
 ?>
+<?php
+// Pengaturan lanjutan terbuka bila ada galat di isiannya, atau sesudah Coba sambungan/Hapus kunci.
+$bukaLanjutan = array_intersect_key($galat, array_flip(['alamat_dasar', 'model', 'kunci_api', 'suhu', 'token_jawaban', 'batas_waktu', 'token_hari', 'token_bulan'])) !== []
+    || session('lanjutan_asisten') !== null;
+?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
-<?= $this->section('judul') ?>Pengaturan asisten AI<?= $this->endSection() ?>
+<?= $this->section('judul') ?>Pengaturan Sobat MilkLife<?= $this->endSection() ?>
 
-<?= $this->section('judul_halaman') ?>Asisten AI<?= $this->endSection() ?>
+<?= $this->section('judul_halaman') ?>Sobat MilkLife<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
@@ -39,7 +44,7 @@ $angka = static fn (string $kunci, string $label, string $bantuan): string => ko
     <div class="flex flex-wrap items-start justify-between gap-3">
         <p class="max-w-3xl text-gray-700">
             Sobat MilkLife adalah tombol tanya-jawab di kanan bawah halaman publik. Sobat hanya menjawab dari isi web ini dan selalu memberi tautan ke halamannya.
-            Bila AI dimatikan, batas tercapai, atau layanan AI gagal, Sobat tetap menunjukkan halaman yang paling cocok tanpa AI.
+            Bila jawaban lengkap dimatikan, batas tercapai, atau sambungan gagal, Sobat tetap menunjukkan halaman yang paling cocok.
         </p>
         <?= komponen('tombol', ['label' => 'Lihat pemakaian', 'href' => site_url('admin/pengaturan/asisten/pemakaian'), 'varian' => 'kedua', 'ikon' => 'chart-column', 'atribut' => ['data-tautan-pemakaian' => '']]) ?>
     </div>
@@ -53,54 +58,27 @@ $angka = static fn (string $kunci, string $label, string $bantuan): string => ko
             <h2 id="judul-sakelar-asisten" class="mb-3 text-lg font-bold text-gray-900">Tampil di web</h2>
             <div class="space-y-2">
                 <?= komponen('sakelar', ['label' => 'Tampilkan Sobat MilkLife di web', 'nama' => 'tampil', 'centang' => (bool) $isian['tampil'], 'bantuan' => 'Tombol tampil di semua halaman publik, kecuali Daftar, Cek Pendaftaran, bukti, dan videotron.']) ?>
-                <?= komponen('sakelar', ['label' => 'Pakai AI', 'nama' => 'pakai_ai', 'centang' => (bool) $isian['pakai_ai'], 'bantuan' => 'Mati = Sobat hanya menunjukkan tautan halaman yang cocok (mode arahan), tanpa biaya API.']) ?>
+                <?= komponen('sakelar', ['label' => 'Jawaban lengkap', 'nama' => 'pakai_ai', 'centang' => (bool) $isian['pakai_ai'], 'bantuan' => 'Nyala = Sobat menjawab dengan kalimat sendiri. Mati = Sobat hanya menunjukkan tautan halaman yang cocok (arahan), tanpa biaya.']) ?>
             </div>
             <p class="mt-3 text-sm text-gray-600" data-keadaan-asisten>
-                Hari ini: <?= number_format($hariIni['pesan'], 0, ',', '.') ?> pertanyaan, <?= number_format($hariIni['pesan_ai'], 0, ',', '.') ?> dijawab AI, <?= number_format($hariIni['token'], 0, ',', '.') ?> token.
+                Hari ini: <?= number_format($hariIni['pesan'], 0, ',', '.') ?> pertanyaan, <?= number_format($hariIni['pesan_ai'], 0, ',', '.') ?> dijawab lengkap.
                 <?php if ($isian['pakai_ai'] && ! $siapAi) : ?>
-                    <strong class="font-semibold text-red-700">AI belum siap: lengkapi alamat dasar, model, dan kunci API.</strong>
+                    <strong class="font-semibold text-red-700">Jawaban lengkap belum siap: lengkapi sambungan di Pengaturan lanjutan di bawah.</strong>
                 <?php endif ?>
             </p>
         </section>
 
-        <section id="penyedia" class="<?= $kartu ?> scroll-mt-24" aria-labelledby="judul-penyedia">
-            <h2 id="judul-penyedia" class="mb-1 text-lg font-bold text-gray-900">Penyedia AI</h2>
-            <p class="mb-4 text-sm text-gray-600">Layanan apa pun yang kompatibel dengan API OpenAI (chat/completions), misalnya OpenAI, OpenRouter, Groq, atau server sendiri.</p>
-            <div class="grid gap-4 md:grid-cols-2">
-                <?= komponen('isian', ['label' => 'Alamat dasar API', 'nama' => 'alamat_dasar', 'nilai' => (string) $isian['alamat_dasar'], 'bantuan' => 'Diawali https://, biasanya berakhiran /v1. Contoh: https://api.openai.com/v1', 'galat' => $galat['alamat_dasar'] ?? null, 'atribut' => ['inputmode' => 'url', 'spellcheck' => 'false', 'placeholder' => 'https://api.openai.com/v1']]) ?>
-                <?= komponen('isian', ['label' => 'Model', 'nama' => 'model', 'nilai' => (string) $isian['model'], 'bantuan' => 'Nama model persis seperti di penyedia, misalnya gpt-4o-mini.', 'galat' => $galat['model'] ?? null, 'atribut' => ['spellcheck' => 'false', 'placeholder' => 'gpt-4o-mini']]) ?>
-                <div>
-                    <?= komponen('isian', [
-                        'label'   => 'Kunci API',
-                        'nama'    => 'kunci_api',
-                        'tipe'    => 'password',
-                        'nilai'   => '',
-                        'bantuan' => $adaKunci ? 'Kunci tersimpan dan terenkripsi; tidak ditampilkan. Biarkan kosong untuk tetap memakai kunci lama.' : 'Belum ada kunci. Tempel kunci API dari halaman penyedia.',
-                        'galat'   => $galat['kunci_api'] ?? null,
-                        'atribut' => ['autocomplete' => 'new-password', 'spellcheck' => 'false', 'placeholder' => $adaKunci ? 'Kunci tersimpan (tidak ditampilkan)' : 'sk-…'],
-                    ]) ?>
-                    <p class="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold <?= $adaKunci ? 'text-green-800' : 'text-gray-600' ?>" data-keadaan-kunci="<?= $adaKunci ? 'ada' : 'kosong' ?>">
-                        <?= ikon('key-round', 'size-4') ?><?= $adaKunci ? 'Kunci API tersimpan' : 'Kunci API belum diisi' ?>
-                    </p>
-                </div>
-                <?= komponen('isian', ['label' => 'Suhu', 'nama' => 'suhu', 'nilai' => (string) $isian['suhu'], 'bantuan' => 'Angka 0 sampai 2. Makin kecil, jawaban makin tetap dan hemat kata. Disarankan 0,3.', 'galat' => $galat['suhu'] ?? null, 'atribut' => ['inputmode' => 'decimal']]) ?>
-                <?= $angka('token_jawaban', 'Panjang jawaban paling banyak (token)', 'Sekitar 4 huruf = 1 token. Disarankan 400.') ?>
-                <?= $angka('batas_waktu', 'Batas waktu (detik)', 'Lewat dari ini, Sobat langsung menunjukkan tautan tanpa AI. Disarankan 20.') ?>
-            </div>
-        </section>
 
         <section class="<?= $kartu ?>" aria-labelledby="judul-batas-asisten">
-            <h2 id="judul-batas-asisten" class="mb-1 text-lg font-bold text-gray-900">Batas pemakaian AI</h2>
-            <p class="mb-4 text-sm text-gray-600">Isi 0 untuk tanpa batas. Bila batas tercapai, pengunjung tidak melihat galat: Sobat menunjukkan tautan halaman dengan catatan kecil bahwa batas tanya AI hari ini sudah habis.</p>
+            <h2 id="judul-batas-asisten" class="mb-1 text-lg font-bold text-gray-900">Batas pertanyaan</h2>
+            <p class="mb-4 text-sm text-gray-600">Isi 0 untuk tanpa batas. Bila batas tercapai, pengunjung tidak melihat galat: Sobat menunjukkan tautan halaman dengan catatan kecil bahwa batas tanya hari ini sudah habis.</p>
             <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <?= $angka('batas_jam', 'Per pengunjung per jam', 'Bawaan 10 pertanyaan.') ?>
                 <?= $angka('batas_hari', 'Per pengunjung per hari', 'Bawaan 30 pertanyaan.') ?>
                 <?= $angka('batas_situs_hari', 'Seluruh web per hari', 'Bawaan 2.000 pertanyaan.') ?>
-                <?= $angka('token_hari', 'Token per hari', 'Bawaan 300.000 token.') ?>
-                <?= $angka('token_bulan', 'Token per bulan', 'Bawaan 3.000.000 token.') ?>
-                <?= $angka('panjang_tanya', 'Panjang pertanyaan paling banyak (huruf)', 'Bawaan 300 huruf; berlaku juga tanpa AI.') ?>
+                <?= $angka('panjang_tanya', 'Panjang pertanyaan paling banyak (huruf)', 'Bawaan 300 huruf; berlaku juga untuk arahan.') ?>
             </div>
-            <p class="mt-3 text-sm text-gray-600">Pengunjung dikenali dari sidik alamat IP yang disamarkan, hanya di tembolok server, dan tidak disimpan bersama pertanyaannya.</p>
+            <p class="mt-3 text-sm text-gray-600">Pengunjung dikenali dari tanda sementara yang disamarkan, tidak disimpan bersama pertanyaannya.</p>
         </section>
 
         <section class="<?= $kartu ?>" aria-labelledby="judul-obrolan-asisten">
@@ -111,13 +89,44 @@ $angka = static fn (string $kunci, string $label, string $bantuan): string => ko
             </div>
         </section>
 
+        <details id="penyedia" class="<?= $kartu ?> group scroll-mt-24"<?= $bukaLanjutan ? ' open' : '' ?> data-lanjutan-asisten>
+            <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-lg font-bold text-gray-900 [&::-webkit-details-marker]:hidden">
+                <span>Pengaturan lanjutan <span class="text-sm font-normal text-gray-600">(untuk pengelola teknis)</span></span>
+                <?= ikon('chevron-down', 'size-5 shrink-0 transition group-open:rotate-180') ?>
+            </summary>
+            <p class="mt-3 mb-4 text-sm text-gray-600">Sambungan ke layanan penjawab. Cukup diisi sekali oleh pengelola teknis; tidak perlu diubah saat lomba.</p>
+            <div class="grid gap-4 md:grid-cols-2">
+                <?= komponen('isian', ['label' => 'Alamat layanan', 'nama' => 'alamat_dasar', 'nilai' => (string) $isian['alamat_dasar'], 'bantuan' => 'Diawali https://, biasanya berakhiran /v1. Contoh: https://api.openai.com/v1', 'galat' => $galat['alamat_dasar'] ?? null, 'atribut' => ['inputmode' => 'url', 'spellcheck' => 'false', 'placeholder' => 'https://api.openai.com/v1']]) ?>
+                <?= komponen('isian', ['label' => 'Nama model', 'nama' => 'model', 'nilai' => (string) $isian['model'], 'bantuan' => 'Nama model persis seperti di penyedia, misalnya gpt-4o-mini.', 'galat' => $galat['model'] ?? null, 'atribut' => ['spellcheck' => 'false', 'placeholder' => 'gpt-4o-mini']]) ?>
+                <div>
+                    <?= komponen('isian', [
+                        'label'   => 'Kunci layanan',
+                        'nama'    => 'kunci_api',
+                        'tipe'    => 'password',
+                        'nilai'   => '',
+                        'bantuan' => $adaKunci ? 'Kunci tersimpan dan terenkripsi; tidak ditampilkan. Biarkan kosong untuk tetap memakai kunci lama.' : 'Belum ada kunci. Tempel kunci dari halaman penyedia layanan.',
+                        'galat'   => $galat['kunci_api'] ?? null,
+                        'atribut' => ['autocomplete' => 'new-password', 'spellcheck' => 'false', 'placeholder' => $adaKunci ? 'Kunci tersimpan (tidak ditampilkan)' : 'sk-…'],
+                    ]) ?>
+                    <p class="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold <?= $adaKunci ? 'text-green-800' : 'text-gray-600' ?>" data-keadaan-kunci="<?= $adaKunci ? 'ada' : 'kosong' ?>">
+                        <?= ikon('key-round', 'size-4') ?><?= $adaKunci ? 'Kunci tersimpan' : 'Kunci belum diisi' ?>
+                    </p>
+                </div>
+                <?= komponen('isian', ['label' => 'Suhu', 'nama' => 'suhu', 'nilai' => (string) $isian['suhu'], 'bantuan' => 'Angka 0 sampai 2. Makin kecil, jawaban makin tetap dan hemat kata. Disarankan 0,3.', 'galat' => $galat['suhu'] ?? null, 'atribut' => ['inputmode' => 'decimal']]) ?>
+                <?= $angka('token_jawaban', 'Panjang jawaban paling banyak (token)', 'Sekitar 4 huruf = 1 token. Disarankan 400.') ?>
+                <?= $angka('batas_waktu', 'Batas waktu (detik)', 'Lewat dari ini, Sobat langsung menunjukkan tautan. Disarankan 20.') ?>
+                <?= $angka('token_hari', 'Kuota per hari', 'Dalam token. Bawaan 300.000.') ?>
+                <?= $angka('token_bulan', 'Kuota per bulan', 'Dalam token. Bawaan 3.000.000.') ?>
+            </div>
+        </details>
+
         <div class="flex flex-wrap gap-2">
             <?= komponen('tombol', ['label' => 'Simpan pengaturan', 'tipe' => 'submit', 'ikon' => 'check']) ?>
         </div>
     </form>
 
     <section class="<?= $kartu ?>" aria-labelledby="judul-coba-asisten">
-        <h2 id="judul-coba-asisten" class="mb-1 text-lg font-bold text-gray-900">Coba dan hapus kunci</h2>
+        <h2 id="judul-coba-asisten" class="mb-1 text-lg font-bold text-gray-900">Coba sambungan</h2>
         <p class="mb-3 text-sm text-gray-600">Coba sambungan mengirim satu pertanyaan uji dengan pengaturan yang sudah tersimpan. Simpan dulu bila Anda baru mengubahnya.</p>
         <div class="flex flex-wrap gap-2">
             <form action="<?= site_url('admin/pengaturan/asisten/coba') ?>" method="post" data-coba-sambungan>
@@ -126,10 +135,10 @@ $angka = static fn (string $kunci, string $label, string $bantuan): string => ko
             </form>
             <?php if ($adaKunci) : ?>
                 <form action="<?= site_url('admin/pengaturan/asisten/hapus-kunci') ?>" method="post"
-                    data-konfirmasi="Kunci API dihapus dari server. Selama belum diisi lagi, Sobat hanya menunjukkan tautan halaman tanpa AI."
+                    data-konfirmasi="Kunci layanan dihapus. Selama belum diisi lagi, Sobat hanya menunjukkan tautan halaman."
                     data-konfirmasi-tombol="Hapus kunci" data-hapus-kunci>
                     <?= csrf_field() ?>
-                    <?= komponen('tombol', ['label' => 'Hapus kunci API', 'tipe' => 'submit', 'varian' => 'bahaya', 'ikon' => 'trash-2']) ?>
+                    <?= komponen('tombol', ['label' => 'Hapus kunci', 'tipe' => 'submit', 'varian' => 'bahaya', 'ikon' => 'trash-2']) ?>
                 </form>
             <?php endif ?>
         </div>

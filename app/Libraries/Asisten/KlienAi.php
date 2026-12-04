@@ -62,7 +62,7 @@ final class KlienAi
                 'http_errors'     => false,
             ]);
         } catch (Throwable $e) {
-            throw new RuntimeException('Layanan AI tidak menjawab dalam ' . $this->batasWaktu . ' detik atau tidak bisa dihubungi (' . $this->tanpaKunci($e->getMessage()) . ').', 0, $e);
+            throw new RuntimeException('Layanan penjawab tidak menjawab dalam ' . $this->batasWaktu . ' detik atau tidak bisa dihubungi (' . $this->tanpaKunci($e->getMessage()) . ').', 0, $e);
         }
 
         $status = $jawaban->getStatusCode();
@@ -75,13 +75,13 @@ final class KlienAi
         try {
             $json = json_decode($isi, true, 32, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
-            throw new RuntimeException('Jawaban layanan AI bukan JSON yang bisa dibaca. Periksa alamat dasar (biasanya berakhiran /v1).');
+            throw new RuntimeException('Jawaban layanan penjawab bukan JSON yang bisa dibaca. Periksa alamat layanan (biasanya berakhiran /v1).');
         }
 
         $teks = is_array($json) ? ($json['choices'][0]['message']['content'] ?? null) : null;
 
         if (! is_string($teks) || trim($teks) === '') {
-            throw new RuntimeException('Jawaban layanan AI kosong atau tidak berbentuk chat/completions. Periksa alamat dasar dan nama model.');
+            throw new RuntimeException('Jawaban layanan penjawab kosong atau tidak berbentuk chat/completions. Periksa alamat layanan dan nama model.');
         }
 
         $token = is_array($json['usage'] ?? null) && is_numeric($json['usage']['total_tokens'] ?? null) ? (int) $json['usage']['total_tokens'] : null;
@@ -104,11 +104,11 @@ final class KlienAi
     public static function pesanStatus(int $status, string $rinci = ''): string
     {
         $pesan = match (true) {
-            $status === 401, $status === 403 => 'Kunci API ditolak layanan AI. Periksa kunci API dan hak aksesnya.',
-            $status === 404                  => 'Alamat atau model tidak ditemukan. Periksa alamat dasar (biasanya berakhiran /v1) dan nama model.',
-            $status === 429                  => 'Layanan AI menolak karena kuota atau batas permintaan akun habis. Periksa saldo atau batas di penyedia.',
-            $status >= 500                   => 'Layanan AI sedang bermasalah (galat ' . $status . '). Coba lagi nanti.',
-            default                          => 'Layanan AI menolak permintaan (galat ' . $status . ').',
+            $status === 401, $status === 403 => 'Kunci layanan ditolak. Periksa kuncinya dan hak aksesnya.',
+            $status === 404                  => 'Alamat atau model tidak ditemukan. Periksa alamat layanan (biasanya berakhiran /v1) dan nama model.',
+            $status === 429                  => 'Layanan penjawab menolak karena kuota atau batas permintaan akun habis. Periksa saldo atau batas di penyedia.',
+            $status >= 500                   => 'Layanan penjawab sedang bermasalah (galat ' . $status . '). Coba lagi nanti.',
+            default                          => 'Layanan penjawab menolak permintaan (galat ' . $status . ').',
         };
 
         return $rinci === '' ? $pesan : $pesan . ' Pesan penyedia: ' . $rinci;

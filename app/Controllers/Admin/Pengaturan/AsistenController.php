@@ -81,7 +81,7 @@ class AsistenController extends BaseController
         }
 
         if ($kunciBaru !== '' && (strlen($kunciBaru) > 500 || preg_match('/\s/', $kunciBaru) === 1)) {
-            $galat['kunci_api'] = 'Kunci API berupa deretan huruf dan angka tanpa spasi. Salin ulang dari halaman penyedia.';
+            $galat['kunci_api'] = 'Kunci layanan berupa deretan huruf dan angka tanpa spasi. Salin ulang dari halaman penyedia.';
         }
 
         if ($isian['pakai_ai']) {
@@ -90,11 +90,11 @@ class AsistenController extends BaseController
             }
 
             if ($isian['model'] === '' && ! isset($galat['model'])) {
-                $galat['model'] = 'Isi nama model supaya AI bisa dipakai, misalnya gpt-4o-mini.';
+                $galat['model'] = 'Isi nama model supaya jawaban lengkap bisa dipakai, misalnya gpt-4o-mini.';
             }
 
             if ($kunciBaru === '' && ! $adaKunci) {
-                $galat['kunci_api'] = 'Isi kunci API supaya AI bisa dipakai, atau matikan Pakai AI.';
+                $galat['kunci_api'] = 'Isi kunci layanan supaya jawaban lengkap bisa dipakai, atau matikan Jawaban lengkap.';
             }
         }
 
@@ -148,8 +148,8 @@ class AsistenController extends BaseController
 
         $pesan = match (true) {
             ! $isian['tampil']   => 'Pengaturan asisten tersimpan. Sobat MilkLife disembunyikan dari web.',
-            ! $isian['pakai_ai'] => 'Pengaturan asisten tersimpan. Sobat MilkLife tampil di web dan menunjukkan tautan halaman tanpa AI.',
-            default              => 'Pengaturan asisten tersimpan. Sobat MilkLife tampil di web dan menjawab dengan AI. Tekan Coba sambungan untuk memastikan penyedianya bisa dihubungi.',
+            ! $isian['pakai_ai'] => 'Pengaturan Sobat MilkLife tersimpan. Sobat tampil di web dan menunjukkan tautan halaman.',
+            default              => 'Pengaturan Sobat MilkLife tersimpan. Sobat tampil di web dan menjawab lengkap. Tekan Coba sambungan untuk memastikan layanannya bisa dihubungi.',
         };
 
         return redirect()->to(self::ALAMAT)->with('pesan_sukses', $pesan);
@@ -160,10 +160,10 @@ class AsistenController extends BaseController
         try {
             $hasil = (new Asisten())->cobaSambungan();
         } catch (RuntimeException $e) {
-            return redirect()->to(self::ALAMAT . '#penyedia')->with('pesan_galat', 'Sambungan gagal. ' . $e->getMessage());
+            return redirect()->to(self::ALAMAT . '#penyedia')->with('lanjutan_asisten', 1)->with('pesan_galat', 'Sambungan gagal. ' . $e->getMessage());
         }
 
-        return redirect()->to(self::ALAMAT . '#penyedia')->with('pesan_sukses', sprintf(
+        return redirect()->to(self::ALAMAT . '#penyedia')->with('lanjutan_asisten', 1)->with('pesan_sukses', sprintf(
             'Sambungan berhasil. Jawaban uji: "%s" (%s token%s).',
             mb_strimwidth(trim($hasil['teks']), 0, 160, '…'),
             number_format($hasil['token'], 0, ',', '.'),
@@ -175,7 +175,7 @@ class AsistenController extends BaseController
     {
         PengaturanAsisten::simpanKunci('');
 
-        return redirect()->to(self::ALAMAT . '#penyedia')->with('pesan_sukses', 'Kunci API dihapus. Selama belum diisi lagi, Sobat MilkLife hanya menunjukkan tautan halaman tanpa AI.');
+        return redirect()->to(self::ALAMAT . '#penyedia')->with('lanjutan_asisten', 1)->with('pesan_sukses', 'Kunci layanan dihapus. Selama belum diisi lagi, Sobat MilkLife hanya menunjukkan tautan halaman.');
     }
 
     public function pemakaian(): string
