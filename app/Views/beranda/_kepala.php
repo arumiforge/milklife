@@ -202,7 +202,8 @@ $nilaiFakta = 'mt-1 font-tampilan text-[clamp(1.25rem,6.4vw,1.75rem)] font-extra
             <div class="garis-kecepatan tepi-pudar pointer-events-none absolute bottom-0 left-0 z-10 hidden bg-[length:100%_100%] bg-no-repeat h-24 w-[55%] opacity-40 lg:block" aria-hidden="true" data-garis-kecepatan></div>
         <?php endif ?>
 
-        <div class="relative z-10 mx-auto max-w-screen-xl px-4 pb-10 lg:flex lg:min-h-[34rem] lg:items-center lg:py-16 xl:min-h-[38rem] <?= $foto !== [] ? 'pt-2 sm:pt-4' : 'pt-10 sm:pt-14' ?>">
+        <?php // Di layar lebar wadah ini menutupi carousel: ruang kosongnya meneruskan tunjuk dan ketuk ke foto (ketuk untuk menjeda, K238). ?>
+        <div class="relative z-10 mx-auto max-w-screen-xl px-4 pb-10 lg:pointer-events-none lg:*:pointer-events-auto lg:flex lg:min-h-[34rem] lg:items-center lg:py-16 xl:min-h-[38rem] <?= $foto !== [] ? 'pt-2 sm:pt-4' : 'pt-10 sm:pt-14' ?>">
             <div class="flex max-w-2xl flex-col gap-5 sm:gap-6 lg:w-1/2 xl:w-[46%]">
                 <div class="relative">
                     <h1 id="judul-acara" class="font-tampilan text-[clamp(2.75rem,1.6rem+5vw,5.5rem)] font-extrabold uppercase italic leading-[0.9] tracking-tight text-white">

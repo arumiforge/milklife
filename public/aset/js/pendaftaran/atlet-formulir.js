@@ -232,16 +232,17 @@
     }
 
     function bersihkanGalatFormulir() {
-        $$('.is-invalid', L3.formulir).forEach(function (el) { el.classList.remove('is-invalid'); });
+        $$('.is-invalid', L3.formulir).forEach(function (el) { W.lepasSalah(el, umpanFormulir(el)); });
         $$('.invalid-feedback', L3.formulir).forEach(function (el) { el.textContent = ''; });
     }
 
+    function umpanFormulir(masukan) {
+        return masukan.tagName === 'FIELDSET' ? $('.invalid-feedback', masukan) : masukan.parentElement.querySelector('.invalid-feedback');
+    }
+
+    // `aria-invalid` dan `aria-describedby` ikut dipasang (`langkah.js`, K237 butir 4).
     function galatFormulir(masukan, pesan) {
-        masukan.classList.add('is-invalid');
-        var umpan = masukan.tagName === 'FIELDSET' ? $('.invalid-feedback', masukan) : masukan.parentElement.querySelector('.invalid-feedback');
-        if (umpan) {
-            umpan.textContent = pesan;
-        }
+        W.tandaiSalah(masukan, pesan, umpanFormulir(masukan));
     }
 
     function muatAtlet(atlet) {
@@ -277,7 +278,7 @@
     $$('input[name="atlet-jk"]').forEach(function (r) { r.addEventListener('change', isiPilihanNomor); });
     L3.formulir.addEventListener('change', function (e) {
         if (e.target.name === 'atlet-ku') {
-            pilihKu.kotak.classList.remove('is-invalid');
+            W.lepasSalah(pilihKu.kotak, umpanFormulir(pilihKu.kotak));
             isiPilihanNomor();
         }
         if (e.target.name === 'atlet-nomor') {
@@ -336,8 +337,9 @@
 
         if (salah) {
             var pertama = $('.is-invalid', L3.formulir);
-            if (pertama && pertama.focus) {
-                pertama.focus();
+            var fokus = pertama && W.sasaranFokus(pertama);
+            if (fokus) {
+                fokus.focus();
             }
             return;
         }

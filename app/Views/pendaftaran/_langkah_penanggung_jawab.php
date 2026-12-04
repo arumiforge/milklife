@@ -37,12 +37,12 @@ $maksimal = (int) $wizard['aturan']['penanggung_jawab_maksimal'];
             <div class="grid gap-4 md:grid-cols-2">
                 <div>
                     <label class="<?= K::LABEL ?>" data-untuk="nama">Nama lengkap</label>
-                    <input type="text" class="<?= K::ISIAN ?>" data-isian="nama" maxlength="100" autocomplete="name">
+                    <input type="text" class="<?= K::ISIAN ?>" data-isian="nama" maxlength="100" autocomplete="name" aria-required="true">
                     <div class="<?= K::UMPAN ?>"></div>
                 </div>
                 <div>
                     <label class="<?= K::LABEL ?>" data-untuk="nomor_wa">Nomor WA</label>
-                    <input type="tel" class="<?= K::ISIAN ?>" data-isian="nomor_wa" maxlength="20" autocomplete="tel" placeholder="0812-3456-7890">
+                    <input type="tel" class="<?= K::ISIAN ?>" data-isian="nomor_wa" maxlength="20" autocomplete="tel" placeholder="0812-3456-7890" aria-required="true">
                     <div class="<?= K::UMPAN ?>"></div>
                 </div>
                 <div class="md:col-span-2">
@@ -53,7 +53,7 @@ $maksimal = (int) $wizard['aturan']['penanggung_jawab_maksimal'];
                         <div class="foto-tombol min-w-0 flex-[1_1_12rem]">
                             <label class="<?= K::GARIS_KECIL ?> cursor-pointer has-focus-visible:ring-4">
                                 <?= ikon('camera', 'size-4') ?> <span data-teks-foto>Ambil atau pilih foto</span>
-                                <input type="file" accept="image/*" class="sr-only" data-isian="foto">
+                                <input type="file" accept="image/*" class="sr-only" data-isian="foto" aria-required="true">
                             </label>
                             <div class="<?= K::BANTU ?>">Pakai foto wajah yang jelas. Ukurannya diperkecil otomatis sebelum dikirim.</div>
                         </div>

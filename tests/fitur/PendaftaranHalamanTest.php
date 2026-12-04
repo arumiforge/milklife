@@ -65,6 +65,14 @@ final class PendaftaranHalamanTest extends UjiBasisData
 
         // Pilihan jenjang dan lima kabupaten.
         $this->assertSame(3, $xpath->query('//input[@name="sekolah-jenjang"]')->length);
+        // Isian wajib bertanda aria-required (K237 butir 4); pilihan tombol sebagai radiogroup.
+        foreach (['sekolah-jenjang-pilih', 'sekolah-kabupaten', 'sekolah-npsn', 'sekolah-nama', 'atlet-nama', 'atlet-nisn', 'atlet-tanggal-lahir', 'atlet-pilih-ku-daftar'] as $idWajib) {
+            $this->assertSame(1, $xpath->query('//*[@id="' . $idWajib . '"][@aria-required="true"]')->length, $idWajib . ' wajib.');
+        }
+        $this->assertSame(3, $xpath->query('//*[@role="radiogroup"][@aria-required="true"][@aria-labelledby]')->length, 'Jenjang, jenis kelamin, dan pilihan KU.');
+        $this->assertSame(3, $xpath->query('//template[@id="templat-penanggung-jawab"]//input[@aria-required="true"]')->length);
+        // Tombol kecil Salin, Hapus, dan pilih foto paling sedikit 44 px (K237 butir 6).
+        $this->assertSame(0, $xpath->query('//*[contains(concat(" ", @class, " "), " min-h-9 ")][self::button or self::label[.//input[@type="file"]]]')->length);
         $this->assertSame(6, $xpath->query('//select[@id="sekolah-kabupaten"]/option')->length);
 
         // Tampilan Tailwind (F9-05): tanpa Bootstrap dan tanpa CSS sendiri; token CSRF untuk kiriman JSON.

@@ -6,13 +6,16 @@ use App\Libraries\Panel\StatusPembayaran;
 use App\Libraries\PesertaPublik;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\Test\TestResponse;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
 use Tests\Support\UjiBasisData;
 
 /**
- * Halaman Peserta publik (`/peserta`, `/peserta/data`, F9-12): hanya Lunas,
- * tanpa NISN, tanggal lahir, foto, dan data official, sakelar bawaan mati.
+ * Halaman Peserta publik (`/peserta`, F9-12): hanya Lunas, tanpa NISN,
+ * tanggal lahir, foto, data official, dan avatar (K244), sakelar bawaan mati.
+ * Permintaan skrip (`X-Requested-With`) ke alamat yang sama mendapat potongan
+ * hasil saja (F14-05).
  *
  * @internal
  */
@@ -78,10 +81,10 @@ final class PesertaPublikTest extends UjiBasisData
     {
         $this->assertFalse(PesertaController::tampil());
 
-        foreach (['peserta', 'peserta/data'] as $alamat) {
+        foreach ([false, true] as $potongan) {
             try {
-                $this->get($alamat);
-                $this->fail('Alamat ' . $alamat . ' seharusnya 404 selama sakelar mati.');
+                $potongan ? $this->potongan('') : $this->get('peserta');
+                $this->fail('Halaman Peserta seharusnya 404 selama sakelar mati.');
             } catch (PageNotFoundException) {
                 $this->addToAssertionCount(1);
             }
@@ -119,23 +122,12 @@ final class PesertaPublikTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//meta[@name="robots"][@content="noindex"]')->length);
         $hasil->assertSee(aset('js/peserta.js'));
 
-        // Avatar lingkaran per KU dan jenis kelamin (F12-09, K204): selama gambar G12-01 belum ada,
-        // lingkaran berinisial; setiap kartu dan baris punya satu, tanpa foto unggahan.
-        $this->assertSame($total, $xpath->query('//ul[@data-daftar-kartu]/li[@data-peserta]//*[@data-isi="avatar"][@data-avatar]')->length);
-        $this->assertSame($total, $xpath->query('//tbody[@data-daftar-baris]/tr[@data-peserta]//*[@data-isi="avatar"][@data-avatar]')->length);
-        $avatarBudi = $xpath->query('//tbody[@data-daftar-baris]/tr[@data-peserta][.//*[@data-isi="nama"][.="Budi Karangan"]]//*[@data-avatar]')->item(0);
-        $this->assertSame('ku-10-putra', $avatarBudi->getAttribute('data-avatar-kunci'));
-        $this->assertSame('true', $avatarBudi->getAttribute('aria-hidden'));
-        $this->assertSame('BK', trim($avatarBudi->textContent));
-        // Templat avatar untuk kartu yang diisi JS: cadangan dan putra/putri tiap KU (palet dan pilihan).
-        $kunciTemplat = [];
-        foreach ($xpath->query('//template[@data-templat-avatar]//*[@data-avatar-kunci]') as $el) {
-            $kunciTemplat[] = $el->getAttribute('data-avatar-kunci');
-        }
-        $this->assertContains('ku-lain', $kunciTemplat);
-        $this->assertContains('ku-10-putra', $kunciTemplat);
-        $this->assertContains('ku-10-putri', $kunciTemplat);
+        // Tanpa avatar di halaman Peserta (K244) dan tanpa templat untuk skrip.
+        $this->assertSame(0, $xpath->query('//*[@data-avatar]|//*[@data-daftar-peserta]//template')->length);
         $hasil->assertSee('Menampilkan 1–15 dari 15 atlet');
+        $this->assertSame('Menampilkan 1–15 dari 15 atlet', $xpath->query('//*[@data-keterangan-peserta][@aria-live="polite"]')->item(0)?->textContent);
+        // Tanpa saringan: tombol Hapus saringan tersembunyi (tetap ada untuk skrip).
+        $this->assertSame(1, $xpath->query('//a[@data-hapus-saringan][@hidden][@href="' . site_url('peserta') . '"]')->length);
         $this->assertSame(1, $xpath->query('//header//a[@href="' . site_url('peserta') . '"][@aria-current="page"]')->length);
 
         // Atlet Menunggu juga tidak ada di daftar pilihan nomor (KU 15 tanpa peserta Lunas).
@@ -144,41 +136,60 @@ final class PesertaPublikTest extends UjiBasisData
         $this->assertNotEmpty($data['menunggu']['atlet']);
     }
 
-    public function testJsonHanyaKunciAmanDanReguK108(): void
+    public function testPotonganHanyaHasilTanpaDataPribadi(): void
     {
         $this->siapkanPeserta();
         setting('HalamanDepan.tampil_peserta', true);
 
-        $hasil = $this->get('peserta/data');
+        $hasil = $this->potongan('');
         $hasil->assertOK();
-        $hasil->assertHeader('Content-Type', 'application/json; charset=UTF-8');
-        $this->assertDataPribadiTidakAda((string) $hasil->getJSON());
+        $hasil->assertHeader('X-Robots-Tag', 'noindex');
+        $hasil->assertHeader('Vary', 'X-Requested-With');
+        $html = (string) $hasil->getBody();
+        $this->assertDataPribadiTidakAda($html);
+        $this->assertStringNotContainsString('<header', $html);
+        $this->assertStringNotContainsString('<form', $html);
 
-        $json = json_decode((string) $hasil->getJSON(), true);
-        $this->assertSame(['baris', 'total', 'halaman', 'jumlah_halaman', 'per_halaman'], array_keys($json));
-        $this->assertSame(15, $json['total']);
+        $xpath = $this->xpathDari($hasil);
+        $akar  = $xpath->query('//*[@data-hasil-peserta]');
+        $this->assertSame(1, $akar->length);
+        $this->assertSame('Menampilkan 1–15 dari 15 atlet', $akar->item(0)->getAttribute('data-keterangan'));
+        $this->assertSame(15, $xpath->query('//tbody[@data-daftar-baris]/tr[@data-peserta]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-avatar]')->length);
 
-        foreach ($json['baris'] as $baris) {
+        // Halaman utuh berisi potongan yang sama di wadahnya.
+        $utuh = $this->xpathDari($this->get('peserta'));
+        $this->assertSame(1, $utuh->query('//*[@data-daftar-peserta]/*[@data-hasil-peserta]')->length);
+    }
+
+    public function testBarisHanyaKunciAmanDanReguK108(): void
+    {
+        $this->siapkanPeserta();
+
+        $hasil = (new PesertaPublik())->cari(PesertaPublik::saringan([]));
+        $this->assertSame(['baris', 'total', 'halaman', 'jumlah_halaman', 'per_halaman'], array_keys($hasil));
+        $this->assertSame(15, $hasil['total']);
+
+        foreach ($hasil['baris'] as $baris) {
             $this->assertSame(PesertaPublik::KUNCI_BARIS, array_keys($baris));
         }
 
         $peta = [];
-        foreach ($json['baris'] as $b) {
+        foreach ($hasil['baris'] as $b) {
             $peta[$b['sekolah']][] = $b;
         }
 
         // Nomor atlet urut per sekolah (sekolah Lunas lebih dulu mendapat nomor lebih kecil).
-        $nomorAtlet = array_column($json['baris'], 'nomor_atlet');
+        $nomorAtlet = array_column($hasil['baris'], 'nomor_atlet');
         $urut       = $nomorAtlet;
         sort($urut);
         $this->assertSame($urut, $nomorAtlet);
         $this->assertNotContains(null, $nomorAtlet);
 
-        $budi = array_values(array_filter($json['baris'], static fn (array $b): bool => $b['nama'] === 'Budi Karangan'))[0];
+        $budi = array_values(array_filter($hasil['baris'], static fn (array $b): bool => $b['nama'] === 'Budi Karangan'))[0];
         $this->assertSame(['Lari 60 m putra', 'Frog Jump putra'], $budi['nomor']);
         $this->assertSame('KU 10', $budi['kelompok_umur']);
         $this->assertSame('Putra', $budi['jenis_kelamin']);
-        $this->assertSame(['kunci' => 'ku-10-putra', 'inisial' => 'BK'], $budi['avatar']);
 
         // K108: sekolah dengan dua regu menulis nama regunya; regu tunggal tanpa nama regu.
         $nomorMaju = array_merge(...array_column($peta['SD KARANGAN MAJU'], 'nomor'));
@@ -194,7 +205,14 @@ final class PesertaPublikTest extends UjiBasisData
         $this->siapkanPeserta();
         setting('HalamanDepan.tampil_peserta', true);
 
-        $nama = fn (string $kueri): array => array_column(json_decode((string) $this->get('peserta/data?' . $kueri)->getJSON(), true)['baris'], 'nama');
+        $nama = function (string $kueri): array {
+            $nama = [];
+            foreach ($this->xpathDari($this->potongan($kueri))->query('//tbody[@data-daftar-baris]//*[@data-isi="nama"]') as $el) {
+                $nama[] = trim($el->textContent);
+            }
+
+            return $nama;
+        };
 
         $this->assertSame(['Budi Karangan'], $nama('q=budi'));
         $this->assertSame(['Budi Karangan'], $nama('q=' . rawurlencode('karangan  BUDI')), 'Semua kata harus cocok, huruf besar tidak dibedakan.');
@@ -202,7 +220,7 @@ final class PesertaPublikTest extends UjiBasisData
         $this->assertSame([], $nama('q=tono'), 'Atlet Menunggu tidak pernah tampil.');
         $this->assertSame([], $nama('q=9911100001'), 'NISN tidak bisa dipakai mencari.');
 
-        $budi = json_decode((string) $this->get('peserta/data?q=budi')->getJSON(), true)['baris'][0]['nomor_atlet'];
+        $budi = trim($this->xpathDari($this->potongan('q=budi'))->query('//tbody[@data-daftar-baris]//*[@data-isi="nomor_atlet"]')->item(0)->textContent);
         $this->assertSame(['Budi Karangan'], $nama('q=' . $budi), 'Nomor atlet bisa dicari.');
 
         $this->assertSame(['Dewi Karangan'], $nama('ku=' . $this->idInduk['ku12']));
@@ -210,6 +228,28 @@ final class PesertaPublikTest extends UjiBasisData
         $this->assertSame(['Budi Karangan'], $nama('nomor=' . $this->idInduk['frog']));
         $this->assertCount(12, $nama('nomor=' . $this->idInduk['kanga']));
         $this->assertCount(15, $nama('jk=X&ku=abc&nomor=-1'), 'Saringan tidak sah diabaikan.');
+
+        // Halaman utuh bersaringan (tanpa skrip): tombol Hapus saringan tampil, isian terisi.
+        $xpath = $this->xpathDari($this->get('peserta?q=budi&jk=L'));
+        $this->assertSame(1, $xpath->query('//a[@data-hapus-saringan][not(@hidden)]')->length);
+        $this->assertSame(1, $xpath->query('//input[@name="q"][@value="budi"]')->length);
+        $this->assertSame(1, $xpath->query('//select[@name="jk"]/option[@value="L"][@selected]')->length);
+    }
+
+    public function testKalimatKueriDanTandaSaringan(): void
+    {
+        $saring = PesertaPublik::saringan(['q' => ' budi ', 'ku' => '', 'jk' => 'L', 'halaman' => '1']);
+
+        $this->assertTrue(PesertaPublik::disaring($saring));
+        $this->assertFalse(PesertaPublik::disaring(PesertaPublik::saringan(['halaman' => '3'])));
+        $this->assertSame(['q' => 'budi', 'jk' => 'L'], PesertaPublik::kueri($saring, 1));
+        $this->assertSame(['q' => 'budi', 'jk' => 'L', 'halaman' => 2], PesertaPublik::kueri($saring, 2));
+
+        $hasil = ['baris' => array_fill(0, 5, []), 'total' => 1045, 'halaman' => 53, 'per_halaman' => 20];
+        $this->assertSame('Menampilkan 1.041–1.045 dari 1.045 atlet', PesertaPublik::keterangan($hasil, false));
+        $this->assertSame('Tidak ada atlet yang cocok.', PesertaPublik::keterangan(['baris' => [], 'total' => 0, 'halaman' => 1, 'per_halaman' => 20], true));
+        $this->assertSame('Belum ada atlet.', PesertaPublik::keterangan(['baris' => [], 'total' => 0, 'halaman' => 1, 'per_halaman' => 20], false));
+        $this->assertSame('', PesertaPublik::keterangan(null, true));
     }
 
     public function testIlustrasiNomorLombaHanyaBilaBerkasnyaAda(): void
@@ -259,9 +299,7 @@ final class PesertaPublikTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//a[@data-ke-halaman="berikut"][@aria-disabled="true"]')->length);
 
         // Halaman di luar jangkauan dijepit ke halaman terakhir.
-        $json = json_decode((string) $this->get('peserta/data?halaman=99')->getJSON(), true);
-        $this->assertSame(3, $json['halaman']);
-        $this->assertSame(PesertaPublik::PER_HALAMAN, $json['per_halaman']);
+        $this->potongan('halaman=99')->assertSee('Halaman 3 dari 3');
 
         // Saringan ikut di tautan halaman.
         $saring = $this->xpathDari($this->get('peserta?q=urut&jk=L'));
@@ -275,11 +313,13 @@ final class PesertaPublikTest extends UjiBasisData
         $hasil = $this->get('peserta');
         $hasil->assertOK();
         $xpath = $this->xpathDari($hasil);
-        $this->assertSame(0, $xpath->query('//div[@data-kosong-semua][contains(@class, "hidden")]')->length);
+        $this->assertSame(1, $xpath->query('//div[@data-kosong-semua]')->length);
+        $this->assertSame(0, $xpath->query('//div[@data-kosong-cari]|//*[@data-wadah-peserta]|//nav[@data-halaman-peserta]')->length);
         $hasil->assertSee('Belum ada peserta');
 
-        $cari = $this->xpathDari($this->get('peserta?q=tidakada'));
-        $this->assertSame(0, $cari->query('//div[@data-kosong-cari][contains(@class, "hidden")]')->length);
+        $cari = $this->xpathDari($this->potongan('q=tidakada'));
+        $this->assertSame(1, $cari->query('//div[@data-kosong-cari]')->length);
+        $this->assertSame('Tidak ada atlet yang cocok.', $cari->query('//*[@data-hasil-peserta]')->item(0)->getAttribute('data-keterangan'));
     }
 
     public function testDibatasiThrottler(): void
@@ -288,12 +328,14 @@ final class PesertaPublikTest extends UjiBasisData
         service('throttler')->setTestTime(time());
 
         for ($ke = 1; $ke <= PesertaController::BATAS_PERMINTAAN; $ke++) {
-            $this->get($ke % 2 === 0 ? 'peserta/data' : 'peserta')->assertStatus(200);
+            ($ke % 2 === 0 ? $this->potongan('') : $this->get('peserta'))->assertStatus(200);
         }
 
-        $json = $this->get('peserta/data');
-        $json->assertStatus(429);
-        $this->assertSame(['pesan' => PesertaController::PESAN_BATAS], json_decode((string) $json->getJSON(), true));
+        // Potongan 429 tetap berisi pesan, supaya skrip cukup menukar potongannya.
+        $potongan = $this->potongan('q=budi');
+        $potongan->assertStatus(429);
+        $potongan->assertSee(PesertaController::PESAN_BATAS);
+        $this->assertSame(1, $this->xpathDari($potongan)->query('//*[@data-hasil-peserta][@data-keterangan=""]')->length);
 
         $halaman = $this->get('peserta');
         $halaman->assertStatus(429);
@@ -318,6 +360,17 @@ final class PesertaPublikTest extends UjiBasisData
         // Kotak tidak dicentang = mati lagi.
         $this->kirimSebagaiAdmin('admin/pengaturan/halaman-depan/peserta', []);
         $this->assertFalse(PesertaController::tampil());
+    }
+
+    /**
+     * Potongan hasil seperti yang diminta `aset/js/peserta.js`.
+     */
+    private function potongan(string $kueri): TestResponse
+    {
+        $hasil = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('peserta' . ($kueri === '' ? '' : '?' . $kueri));
+        $this->withHeaders([]);
+
+        return $hasil;
     }
 
     private function assertDataPribadiTidakAda(string $keluaran): void

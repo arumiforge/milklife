@@ -93,7 +93,7 @@ $ditutup   = $bukaTutup !== null && $bukaTutup->keadaan() === App\Libraries\Buka
         <div class="mt-4 grid gap-4 <?= $ditutup ? 'lg:grid-cols-3' : 'md:grid-cols-2' ?>">
             <?php if ($ditutup) : ?>
                 <div class="flex flex-col gap-3 rounded-2xl border-2 border-primary-900 bg-primary-900 p-5 text-white shadow-lembut" data-sorot-tutup="bantuan">
-                    <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-oranye-500 px-3 py-1 text-xs font-bold uppercase tracking-wide"><?= ikon('lock', 'size-3.5') ?><?= esc($bukaTutup->label()) ?></span>
+                    <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-oranye-600 px-3 py-1 text-xs font-bold uppercase tracking-wide"><?= ikon('lock', 'size-3.5') ?><?= esc($bukaTutup->label()) ?></span>
                     <h3 class="text-lg font-bold"><?= esc(App\Libraries\InfoPeserta::TUTUP_JUDUL) ?></h3>
                     <p class="text-primary-100"><?= esc($bukaTutup->kalimat()) ?> Atlet tidak bisa ditambah lagi. Atlet yang berhalangan bisa digantikan lewat panitia.</p>
                     <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-oranye-300 hover:underline" href="<?= site_url('/') ?>#tahap-berikutnya"><?= ikon('calendar-days', 'size-4') ?>Lihat tahap berikutnya</a>

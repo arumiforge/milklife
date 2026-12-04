@@ -737,9 +737,11 @@
         animation: teks-berjalan var(--lama-geser, 6s) linear 1 both;
     }
 
-    .teks-berjalan.jeda .teks-berjalan-isi,
-    .teks-berjalan:hover .teks-berjalan-isi,
-    .teks-berjalan:focus-within .teks-berjalan-isi {
+    /* Berhenti selama dijeda ketukan, ditunjuk tetikus, atau difokus papan
+       ketik (`ketuk-jeda.js`, K238); tanpa skrip itu cukup hover dan fokus. */
+    .teks-berjalan[data-berhenti] .teks-berjalan-isi,
+    .teks-berjalan:not([data-ketuk-jeda]):hover .teks-berjalan-isi,
+    .teks-berjalan:not([data-ketuk-jeda]):focus-within .teks-berjalan-isi {
         animation-play-state: paused;
     }
 

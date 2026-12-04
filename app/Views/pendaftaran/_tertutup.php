@@ -31,7 +31,7 @@ $ilustrasi = gambar_opsional('keadaan/pendaftaran-tutup.webp', ['class' => 'h-36
                     <span class="inline-flex size-16 shrink-0 items-center justify-center rounded-full bg-oranye-500" aria-hidden="true"><?= ikon('lock', 'size-8') ?></span>
                 <?php endif ?>
                 <div class="min-w-0">
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-oranye-500 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white"><?= ikon('lock', 'size-3.5') ?><?= esc($bukaTutup->label()) ?></span>
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-oranye-600 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white"><?= ikon('lock', 'size-3.5') ?><?= esc($bukaTutup->label()) ?></span>
                     <h2 class="mt-3 font-tampilan text-3xl font-extrabold uppercase italic leading-none sm:text-4xl"><?= esc(InfoPeserta::TUTUP_JUDUL) ?></h2>
                     <p class="mt-2 text-primary-100"><?= esc($bukaTutup->kalimat()) ?> Formulir pendaftaran tidak bisa diisi lagi. Sekolah yang sudah mendaftar tetap ikut sesuai tahap berikutnya.</p>
                 </div>

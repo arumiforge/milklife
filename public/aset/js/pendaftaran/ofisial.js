@@ -89,7 +89,7 @@
                     W.draf.penanggungJawab[i].foto = dataUrl;
                     simpanDraf();
                     galatFoto.textContent = '';
-                    kotakFoto.classList.remove('is-invalid');
+                    W.lepasSalah(kotakFoto);
                     tampilkanFoto();
                 }).catch(function () {
                     galatFoto.textContent = 'Foto belum bisa dibaca. Pilih foto lain (JPG atau PNG) atau ambil ulang dengan kamera.';

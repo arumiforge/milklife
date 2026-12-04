@@ -178,6 +178,8 @@ final class HalamanSetelahTutupTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('.//a[contains(@href, "cek-pendaftaran")]', $sorot)->length);
         $this->assertSame(1, $xpath->query('.//a[contains(@href, "#tahap-berikutnya")]', $sorot)->length);
         $this->assertSame(0, $xpath->query('//form[@id="formulir-atlet"]')->length);
+        // Lencana putih di atas oranye memakai oranye-600 supaya kontrasnya cukup (K237 butir 5).
+        $this->assertSame(0, $xpath->query('//*[contains(@class, "bg-oranye-500")][contains(@class, "text-white")][normalize-space()]')->length);
     }
 
     public function testBantuanMenampilkanInformasiTerbaru(): void
@@ -189,6 +191,7 @@ final class HalamanSetelahTutupTest extends UjiBasisData
 
         $this->assertNotNull($info);
         $this->assertSame(1, $xpath->query('.//*[@data-sorot-tutup="bantuan"]', $info)->length);
+        $this->assertSame(1, $xpath->query('.//*[@data-sorot-tutup="bantuan"]/span[contains(@class, "bg-oranye-600")]', $info)->length, 'Lencana Ditutup memakai oranye-600 (K237 butir 5).');
         $this->assertStringContainsString(InfoPeserta::CETAK_JUDUL, $xpath->query('.//*[@data-pengingat-cetak]', $info)->item(0)->textContent);
         $this->assertStringContainsString('tidak bisa dikembalikan (refund)', $xpath->query('.//*[@data-keputusan-tetap]', $info)->item(0)->textContent);
 

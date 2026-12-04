@@ -13,9 +13,9 @@ use CodeIgniter\Database\BaseConnection;
  *
  * Hanya atlet dari pendaftaran **Lunas**. Isi tiap baris dibatasi ke daftar
  * kunci tetap: nama, sekolah, nomor atlet (BIB), kelompok umur, putra/putri,
- * nomor lombanya, dan avatar (kunci gambar dan inisial nama, F12-09, K204). NISN, tanggal lahir, foto, dan data ofisial **tidak
- * pernah** dibaca dari basis data di sini, jadi tidak mungkin ikut keluar di
- * HTML maupun JSON.
+ * dan nomor lombanya. Tanpa avatar sejak K244. NISN, tanggal lahir, foto, dan
+ * data ofisial **tidak pernah** dibaca dari basis data di sini, jadi tidak
+ * mungkin ikut keluar di HTML.
  *
  * Nomor beregu ditulis dengan nama regunya hanya bila sekolah itu punya lebih
  * dari satu regu di nomor tersebut (K108); sekolah dihitung per NPSN, atau per
@@ -26,8 +26,7 @@ use CodeIgniter\Database\BaseConnection;
  *     $hasil   = $peserta->cari($saring);
  *     // ['baris' => [['nama' => 'Budi', 'sekolah' => 'SD …', 'nomor_atlet' => '1001',
  *     //               'kelompok_umur' => 'KU 10', 'jenis_kelamin' => 'Putra',
- *     //               'nomor' => ['Lari 60 m putra', "Kanga's Escape putra Regu B"],
- *     //               'avatar' => ['kunci' => 'ku-10-putra', 'inisial' => 'B']]],
+ *     //               'nomor' => ['Lari 60 m putra', "Kanga's Escape putra Regu B"]]],
  *     //  'total' => 1480, 'halaman' => 1, 'jumlah_halaman' => 74, 'per_halaman' => 20]
  */
 final class PesertaPublik
@@ -47,7 +46,7 @@ final class PesertaPublik
     /**
      * Kunci yang boleh keluar per baris. Uji memastikan tidak ada kunci lain.
      */
-    public const KUNCI_BARIS = ['nama', 'sekolah', 'nomor_atlet', 'kelompok_umur', 'jenis_kelamin', 'nomor', 'avatar'];
+    public const KUNCI_BARIS = ['nama', 'sekolah', 'nomor_atlet', 'kelompok_umur', 'jenis_kelamin', 'nomor'];
 
     public const JENIS_KELAMIN = ['L' => 'Putra', 'P' => 'Putri'];
 
@@ -93,11 +92,65 @@ final class PesertaPublik
     }
 
     /**
+     * Ada saringan selain halaman (pencarian, kelompok umur, nomor lomba, putra/putri).
+     *
+     * @param array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
+     */
+    public static function disaring(array $saring): bool
+    {
+        return $saring['q'] !== '' || $saring['ku'] !== null || $saring['nomor'] !== null || $saring['jk'] !== null;
+    }
+
+    /**
+     * Isian GET untuk alamat halaman Peserta dengan saringan yang sama di
+     * halaman lain; yang kosong dan halaman 1 tidak ditulis.
+     *
+     *     PesertaPublik::kueri(['q' => 'budi', 'ku' => null, 'nomor' => null, 'jk' => 'L', 'halaman' => 1], 2);
+     *     // ['q' => 'budi', 'jk' => 'L', 'halaman' => 2]
+     *
+     * @param array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
+     *
+     * @return array<string, int|string>
+     */
+    public static function kueri(array $saring, int $halaman): array
+    {
+        return array_filter([
+            'q'       => $saring['q'],
+            'ku'      => $saring['ku'],
+            'nomor'   => $saring['nomor'],
+            'jk'      => $saring['jk'],
+            'halaman' => $halaman > 1 ? $halaman : null,
+        ], static fn (mixed $v): bool => $v !== null && $v !== '');
+    }
+
+    /**
+     * Kalimat jumlah hasil di atas daftar (dibacakan pembaca layar lewat `aria-live`).
+     *
+     * @param array{baris: list<array<string, mixed>>, total: int, halaman: int, per_halaman: int}|null $hasil null bila pembatas laju menolak
+     */
+    public static function keterangan(?array $hasil, bool $disaring): string
+    {
+        if ($hasil === null) {
+            return '';
+        }
+
+        if ($hasil['total'] === 0) {
+            return $disaring ? 'Tidak ada atlet yang cocok.' : 'Belum ada atlet.';
+        }
+
+        $awal  = ($hasil['halaman'] - 1) * $hasil['per_halaman'] + 1;
+        $akhir = $awal + count($hasil['baris']) - 1;
+
+        return 'Menampilkan ' . number_format($awal, 0, ',', '.') . '–' . number_format($akhir, 0, ',', '.')
+            . ' dari ' . number_format($hasil['total'], 0, ',', '.') . ' atlet';
+    }
+
+    /**
      * Satu halaman atlet yang cocok dengan saringan, urut nomor atlet.
      *
      * @param array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
      *
-     * @return array{baris: list<array{nama: string, sekolah: string, nomor_atlet: string|null, kelompok_umur: string, jenis_kelamin: string, nomor: list<string>, avatar: array{kunci: string, inisial: string}}>, total: int, halaman: int, jumlah_halaman: int, per_halaman: int}
+     * @return array{baris: list<array{nama: string, sekolah: string, nomor_atlet: string|null, kelompok_umur: string, jenis_kelamin: string, nomor: list<string>}>, total: int, halaman: int, jumlah_halaman: int, per_halaman: int}
      */
     public function cari(array $saring): array
     {
@@ -125,7 +178,6 @@ final class PesertaPublik
                 'kelompok_umur' => (string) $a['kelompok_umur'],
                 'jenis_kelamin' => self::JENIS_KELAMIN[$a['jenis_kelamin']] ?? '',
                 'nomor'         => $nomor[(int) $a['id']] ?? [],
-                'avatar'        => AvatarAtlet::data((string) $a['nama'], (string) $a['kelompok_umur'], (string) $a['jenis_kelamin']),
             ];
         }
 

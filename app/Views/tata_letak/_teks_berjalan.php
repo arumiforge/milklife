@@ -6,10 +6,12 @@
  * Perilaku di `aset/js/teks-berjalan.js`: satu butir tampil pada satu waktu.
  * Butir yang lebih panjang dari lebar layar bergeser sampai ujungnya terbaca,
  * butir pendek diam beberapa detik, lalu butir berikutnya. Tanpa tombol
- * Berikutnya dan Jeda (K230): berhenti selama ditunjuk tetikus, difokus, atau
- * disentuh. Bila pengunjung memilih kurangi gerak, teks tidak bergeser dan
- * semua butir tampil bersusun. Tanpa JavaScript hanya butir pertama yang
- * tampil.
+ * Berikutnya dan Jeda (K230): ketuk atau klik bilah untuk menjeda dan ketuk
+ * lagi untuk menjalankan lagi, dengan tanda "Dijeda" di ujung kanan
+ * (`[data-teks-berjalan-baris]`, K238); berhenti juga selama ditunjuk
+ * tetikus atau difokus. Bila pengunjung memilih kurangi gerak, teks tidak
+ * bergeser dan semua butir tampil bersusun. Tanpa JavaScript hanya butir
+ * pertama yang tampil.
  *
  * @var list<array{id: int, teks: string, alamat: string, luar: bool}> $butir `TeksBerjalanModel::publik()`
  */
@@ -19,7 +21,7 @@ if ($butir === []) {
 }
 ?>
 <div class="teks-berjalan border-b border-primary-950 bg-primary-900 text-white" role="region" aria-label="Pengumuman singkat" data-teks-berjalan>
-    <div class="mx-auto flex max-w-screen-xl items-center gap-2 px-4">
+    <div class="mx-auto flex max-w-screen-xl items-center gap-2 px-4" data-teks-berjalan-baris>
         <?= ikon('megaphone', 'size-4 shrink-0 text-oranye-400') ?>
         <div class="teks-berjalan-jendela min-w-0 flex-1" aria-live="off" data-teks-berjalan-jendela>
             <ul class="teks-berjalan-daftar">

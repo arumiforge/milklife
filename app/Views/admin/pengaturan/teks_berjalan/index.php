@@ -140,6 +140,7 @@ $kartu    = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/konfirmasi.js') ?>"></script>
 <?php if ($publik !== []) : ?>
+    <script src="<?= aset('js/ketuk-jeda.js') ?>"></script>
     <script src="<?= aset('js/teks-berjalan.js') ?>"></script>
 <?php endif ?>
 <?= $this->endSection() ?>

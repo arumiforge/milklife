@@ -25,23 +25,23 @@ $maksimalIndividu = (int) $wizard['aturan']['nomor_individu_maksimal'];
         <div class="grid gap-4 md:grid-cols-2">
             <div>
                 <label class="<?= K::LABEL ?>" for="atlet-nama">Nama lengkap</label>
-                <input type="text" class="<?= K::ISIAN ?> huruf-besar uppercase" id="atlet-nama" maxlength="100" autocomplete="off">
+                <input type="text" class="<?= K::ISIAN ?> huruf-besar uppercase" id="atlet-nama" maxlength="100" autocomplete="off" aria-required="true">
                 <div class="<?= K::UMPAN ?>"></div>
             </div>
             <div>
                 <label class="<?= K::LABEL ?>" for="atlet-nisn">NISN</label>
-                <input type="text" class="<?= K::ISIAN ?>" id="atlet-nisn" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="10 angka">
+                <input type="text" class="<?= K::ISIAN ?>" id="atlet-nisn" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="10 angka" aria-required="true">
                 <div class="<?= K::UMPAN ?>"></div>
             </div>
             <div>
                 <label class="<?= K::LABEL ?>" for="atlet-tanggal-lahir">Tanggal lahir</label>
-                <input type="date" class="<?= K::ISIAN ?>" id="atlet-tanggal-lahir">
+                <input type="date" class="<?= K::ISIAN ?>" id="atlet-tanggal-lahir" aria-required="true">
                 <div class="<?= K::UMPAN ?>"></div>
             </div>
             <div>
                 <fieldset id="atlet-jenis-kelamin">
-                    <legend class="<?= K::LABEL ?>">Jenis kelamin</legend>
-                    <div class="pilihan-tombol flex flex-wrap gap-2">
+                    <legend class="<?= K::LABEL ?>" id="atlet-jenis-kelamin-judul">Jenis kelamin</legend>
+                    <div class="pilihan-tombol flex flex-wrap gap-2" role="radiogroup" aria-labelledby="atlet-jenis-kelamin-judul" aria-required="true">
                         <label class="<?= K::PILIHAN ?>" for="atlet-jk-L"><input type="radio" class="sr-only" name="atlet-jk" id="atlet-jk-L" value="L">Laki-laki</label>
                         <label class="<?= K::PILIHAN ?>" for="atlet-jk-P"><input type="radio" class="sr-only" name="atlet-jk" id="atlet-jk-P" value="P">Perempuan</label>
                     </div>
@@ -51,9 +51,9 @@ $maksimalIndividu = (int) $wizard['aturan']['nomor_individu_maksimal'];
         </div>
 
         <fieldset id="atlet-pilih-ku" class="pilih-ku mt-4 rounded-lg border border-yellow-200 bg-yellow-50 px-3.5 py-3 [&.is-invalid]:border-red-500" hidden>
-            <legend class="float-left mb-1 w-full font-bold text-primary-900">Pilih kelompok umur</legend>
+            <legend class="float-left mb-1 w-full font-bold text-primary-900" id="atlet-pilih-ku-judul">Pilih kelompok umur</legend>
             <p class="pilih-ku-keterangan clear-left mb-2 text-sm text-gray-700" id="atlet-pilih-ku-keterangan"></p>
-            <div class="pilihan-tombol flex flex-wrap gap-2" id="atlet-pilih-ku-daftar"></div>
+            <div class="pilihan-tombol flex flex-wrap gap-2" id="atlet-pilih-ku-daftar" role="radiogroup" aria-labelledby="atlet-pilih-ku-judul" aria-required="true"></div>
             <div class="<?= K::UMPAN ?>"></div>
         </fieldset>
 

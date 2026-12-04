@@ -86,18 +86,119 @@
 
     // ------------------------------------------------------------------
     // Galat
+    //
+    // Isian salah ditandai kelas `is-invalid` (gaya) dan `aria-invalid`;
+    // pesannya ditulis ke `.invalid-feedback` yang diberi id unik dan
+    // ditautkan lewat `aria-describedby`, seperti `komponen/isian.php`
+    // (K237 butir 4). Isian di dalam kotak (fieldset pilihan, kotak foto)
+    // ikut ditandai semuanya.
     // ------------------------------------------------------------------
 
+    var nomorGalat = 0;
+    var KONTROL = 'input:not([type="hidden"]), select, textarea';
+
+    function kontrolDari(sasaran) {
+        return sasaran.matches(KONTROL) ? [sasaran] : $$(KONTROL, sasaran);
+    }
+
+    function umpanDari(sasaran) {
+        return sasaran.parentElement.querySelector(':scope > .invalid-feedback')
+            || (sasaran.closest('.input-group') && sasaran.closest('.input-group').querySelector('.invalid-feedback'))
+            || $('.invalid-feedback', sasaran);
+    }
+
+    function idUnik(el, awalan) {
+        if (!el.id) {
+            nomorGalat += 1;
+            el.id = awalan + nomorGalat;
+        }
+        return el.id;
+    }
+
+    function aturTerkait(el, id, ada) {
+        var daftar = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (t) {
+            return t !== '' && t !== id;
+        });
+        if (ada) {
+            daftar.push(id);
+        }
+        if (daftar.length > 0) {
+            el.setAttribute('aria-describedby', daftar.join(' '));
+        } else {
+            el.removeAttribute('aria-describedby');
+        }
+    }
+
+    /**
+     * Tandai satu isian (atau kotak berisi isian) salah. `umpan` diberikan
+     * bila letak pesannya tidak mengikuti pola biasa (formulir atlet).
+     */
+    function tandaiSalah(sasaran, pesan, umpan) {
+        umpan = umpan || umpanDari(sasaran);
+        sasaran.classList.add('is-invalid');
+        if (umpan) {
+            umpan.textContent = pesan;
+            idUnik(umpan, 'galat-isian-');
+        }
+        kontrolDari(sasaran).forEach(function (kontrol) {
+            kontrol.setAttribute('aria-invalid', 'true');
+            if (umpan) {
+                aturTerkait(kontrol, umpan.id, true);
+            }
+        });
+    }
+
+    /** Kebalikan `tandaiSalah`: tanda, pesan, dan tautannya hilang. */
+    function lepasSalah(sasaran, umpan) {
+        umpan = umpan || umpanDari(sasaran);
+        sasaran.classList.remove('is-invalid');
+        if (umpan) {
+            umpan.textContent = '';
+        }
+        kontrolDari(sasaran).forEach(function (kontrol) {
+            kontrol.removeAttribute('aria-invalid');
+            if (umpan && umpan.id) {
+                aturTerkait(kontrol, umpan.id, false);
+            }
+        });
+    }
+
+    function tampak(el) {
+        return !el.disabled && el.getClientRects().length > 0;
+    }
+
+    /**
+     * Tempat fokus untuk isian salah: isian itu sendiri, isian pertama di
+     * dalam kotaknya, atau pengganti yang tampil di sebelahnya (tombol cari
+     * kabupaten di ponsel menggantikan `<select>` yang tersembunyi).
+     */
+    function sasaranFokus(sasaran) {
+        var calon = kontrolDari(sasaran).filter(tampak)[0];
+        if (!calon && sasaran.parentElement) {
+            calon = $$(KONTROL + ', button', sasaran.parentElement).filter(tampak)[0];
+        }
+        return calon || null;
+    }
+
+    function fokuskan(el) {
+        el.focus({ preventScroll: true });
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
     function bersihkanGalat(bagian) {
-        $$('.is-invalid', bagian).forEach(function (el) { el.classList.remove('is-invalid'); });
+        $$('.is-invalid', bagian).forEach(function (el) { lepasSalah(el); });
+        $$('[aria-invalid="true"]', bagian).forEach(function (el) { el.removeAttribute('aria-invalid'); });
         $$('.invalid-feedback', bagian).forEach(function (el) { el.textContent = ''; });
-        $$('.galat-baris', bagian).forEach(function (el) { el.remove(); });
+        $$('.galat-baris', bagian).forEach(function (el) { el.parentNode.removeChild(el); });
         var ringkasan = $('.ringkasan-galat', bagian);
         ringkasan.hidden = true;
         ringkasan.textContent = '';
     }
 
     /**
+     * Ringkasan galat di atas langkah. Tiap butir bertaut ke isiannya, dan
+     * fokus pindah ke isian salah pertama di halaman.
+     *
      * @param {number} langkah
      * @param {Array<{jalur: string, pesan: string}>} galat
      */
@@ -112,13 +213,33 @@
         var ringkasan = $('.ringkasan-galat', bagian);
         ringkasan.appendChild(buat('p', 'mb-1 font-semibold', galat.length === 1 ? 'Ada 1 isian yang perlu diperbaiki:' : 'Ada ' + galat.length + ' isian yang perlu diperbaiki:'));
         var daftar = buat('ul');
+        var pertama = null;
         galat.forEach(function (g) {
-            daftar.appendChild(buat('li', null, g.pesan));
-            tandaiIsian(bagian, g.jalur, g.pesan);
+            var tujuan = tandaiIsian(bagian, g.jalur, g.pesan);
+            var butir = buat('li');
+            if (tujuan) {
+                var tautan = buat('a', W.KELAS.tautanGalat, g.pesan);
+                tautan.href = '#' + idUnik(tujuan, 'isian-salah-');
+                tautan.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    fokuskan(tujuan);
+                });
+                butir.appendChild(tautan);
+                if (!pertama || (tujuan.compareDocumentPosition(pertama) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+                    pertama = tujuan;
+                }
+            } else {
+                butir.textContent = g.pesan;
+            }
+            daftar.appendChild(butir);
         });
         ringkasan.appendChild(daftar);
         ringkasan.hidden = false;
-        ringkasan.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (pertama) {
+            fokuskan(pertama);
+        } else {
+            ringkasan.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
     }
 
     /**
@@ -131,13 +252,7 @@
         if (!isian || !akar.contains(isian)) {
             return;
         }
-        isian.classList.remove('is-invalid');
-        var umpan = isian.parentElement.querySelector(':scope > .invalid-feedback')
-            || (isian.closest('.input-group') && isian.closest('.input-group').querySelector('.invalid-feedback'))
-            || $('.invalid-feedback', isian);
-        if (umpan) {
-            umpan.textContent = '';
-        }
+        lepasSalah(isian);
         var bagian = isian.closest('.langkah');
         var ringkasan = bagian && $('.ringkasan-galat', bagian);
         if (ringkasan && !$('.is-invalid', bagian)) {
@@ -148,6 +263,10 @@
     akar.addEventListener('input', hapusGalatIsian);
     akar.addEventListener('change', hapusGalatIsian);
 
+    /**
+     * Tandai isian untuk satu galat. Hasilnya elemen yang dituju tautan
+     * ringkasan dan fokus, atau `null` bila galatnya tidak punya tempat.
+     */
     function tandaiIsian(bagian, jalur, pesan) {
         var sasaran = $('[data-jalur="' + jalur + '"]', bagian);
 
@@ -161,26 +280,29 @@
             var baris = akarJalur[0] === 'turun'
                 ? $('[data-turun-nomor="' + akarJalur[1] + '"]', bagian)
                 : $('[data-baris-jalur="' + akarJalur.join('.') + '"]', bagian);
-            if (baris) {
-                baris.appendChild(buat('p', W.KELAS.galatBaris, pesan));
+            if (!baris) {
+                return null;
             }
-            return;
+            // Pesan di baris bisa difokus, supaya tautan ringkasan dan
+            // pembaca layar sampai ke barisnya.
+            var pesanBaris = buat('p', W.KELAS.galatBaris, pesan);
+            pesanBaris.tabIndex = -1;
+            baris.appendChild(pesanBaris);
+            return pesanBaris;
         }
 
-        sasaran.classList.add('is-invalid');
-        var umpan = sasaran.parentElement.querySelector(':scope > .invalid-feedback')
-            || (sasaran.closest('.input-group') && sasaran.closest('.input-group').querySelector('.invalid-feedback'))
-            || $('.invalid-feedback', sasaran);
-        if (umpan) {
-            umpan.textContent = pesan;
-        }
+        tandaiSalah(sasaran, pesan);
+        return sasaranFokus(sasaran);
     }
 
     // Dipakai bagian lain.
     W.lanjut = lanjut;
+    W.lepasSalah = lepasSalah;
     W.pemeriksaLangkah = pemeriksaLangkah;
     W.penyiapLangkah = penyiapLangkah;
     W.perbaruiPil = perbaruiPil;
+    W.sasaranFokus = sasaranFokus;
     W.tampilkanGalat = tampilkanGalat;
     W.tampilkanLangkah = tampilkanLangkah;
+    W.tandaiSalah = tandaiSalah;
 }(window.Pendaftaran));
