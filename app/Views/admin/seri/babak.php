@@ -58,7 +58,7 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
     . ($salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100')
     . ' disabled:bg-gray-100 disabled:text-gray-500';
 // Ikon tombol dari `komponen('tombol')`; tulis juga di sini supaya masuk sprite (berkas ini tanpa `ikon()`).
-// ikon-sprite: download list-ordered list-checks lock lock-open save shuffle trophy printer camera clipboard-pen chevron-down
+// ikon-sprite: download list-ordered list-checks lock lock-open save shuffle trophy printer camera clipboard-pen chevron-down image-down
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -103,6 +103,9 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
                 <?php endif ?>
                 <?php if ($babak['dibagi'] > 0) : ?>
                     <?= komponen('tombol_pdf', ['href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf'), 'tombol' => ['label' => 'Unduh PDF nomor ini', 'varian' => 'hantu', 'ikon' => 'download', 'ukuran' => 'kecil', 'kelas' => 'min-h-11']]) ?>
+                    <?php if ($babak['dikunci']) : ?>
+                        <?= komponen('tombol', ['label' => 'Flyer JPG daftar start', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/jpg'), 'varian' => 'hantu', 'ikon' => 'image-down', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh flyer JPG daftar start per heat ' . $babak['nama'], 'data-flyer-jpg' => 'heat']]) ?>
+                    <?php endif ?>
                 <?php endif ?>
             </div>
         </div>

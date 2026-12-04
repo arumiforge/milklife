@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Flyer\UnduhanFlyer;
 use App\Libraries\Hasil\ButirJadwal;
 use App\Libraries\Hasil\DenahVenue;
 use App\Libraries\Hasil\JadwalPertandingan;
@@ -23,6 +24,9 @@ use DateTimeImmutable;
  *   JavaScript. Tanpa `hari`, yang dibuka hari ini atau hari terdekat berikutnya.
  * - Selama sakelar `HalamanDepan.tampil_jadwal` mati (bawaan), keduanya 404.
  * - Unduhan PDF dibatasi per alamat IP seperti unduhan hasil.
+ * - Flyer JPG per hari (`/jadwal/<Y-m-d>/jpg`, F14-07, K251): pembuat flyer
+ *   jadwal admin yang sama, disimpan sementara di `writable/cache/flyer/`
+ *   (kunci = isi jadwal), dibatasi per alamat IP seperti PDF.
  * - Baris sehari (babak, komponen Trilomba, UPP, ISHOMA) urut jam dan
  *   dikelompokkan per sesi bernomor lintas hari (F13-04, K219–K221,
  *   `JadwalPertandingan::barisHari()`, `SesiLomba::kelompokkan()`), di
@@ -94,6 +98,33 @@ class JadwalController extends BaseController
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanJadwal::namaBerkas($tanggal) . '"')
             ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
+    }
+
+    /**
+     * Flyer JPG jadwal satu hari (K251): JPG, atau ZIP bila lebih dari satu gambar.
+     */
+    public function jpg(string $tanggal): ResponseInterface
+    {
+        $this->pastikanTampil();
+
+        if (UnduhanJadwal::untukHari($tanggal) === null) {
+            throw PageNotFoundException::forPageNotFound('Belum ada jadwal pertandingan di tanggal ini.');
+        }
+
+        $pembatas = service('throttler');
+
+        if (! $pembatas->check('jadwal-jpg-' . hash('sha256', $this->request->getIPAddress()), self::BATAS_UNDUHAN, MINUTE)) {
+            return $this->response->setStatusCode(429)->setHeader('Retry-After', (string) max(1, $pembatas->getTokenTime()))
+                ->setBody('Terlalu banyak unduhan dalam satu menit. Tunggu sebentar, lalu coba lagi.');
+        }
+
+        $berkas = (new UnduhanFlyer())->jadwalPublik($tanggal);
+
+        if ($berkas === null) {
+            throw PageNotFoundException::forPageNotFound('Belum ada jadwal pertandingan di tanggal ini.');
+        }
+
+        return $berkas->tanggapan($this->response, 'public, max-age=60');
     }
 
     private function pastikanTampil(): void

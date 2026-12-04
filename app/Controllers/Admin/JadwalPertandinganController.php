@@ -4,6 +4,7 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
 use App\Controllers\JadwalController;
+use App\Libraries\Flyer\UnduhanFlyer;
 use App\Libraries\Hasil\ButirJadwal;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\ImporJadwal;
@@ -38,6 +39,7 @@ use Throwable;
  *   awal (F11-07; Pa/Pi bernomor sama, komponen Trilomba bernomor sendiri).
  * - `simpanBabak`: isian jadwal satu babak dari halaman hasil babak.
  * - `pdf`: jadwal satu hari, juga selama halaman publik belum dibuka.
+ * - `jpg`: flyer JPG jadwal satu hari (F14-07, K242), juga selama halaman publik belum dibuka.
  * - Excel panitia (F12-11, K208): `excel` (jadwal satu baris per seri,
  *   ditambah lembar Sesi dan acara lain), `contoh` (berkas kosong), `unggah`
  *   (baca berkas lalu ke pratinjau), `pratinjau` (baris baru, berubah, sama,
@@ -358,6 +360,20 @@ class JadwalPertandinganController extends BaseController
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanJadwal::namaBerkas($tanggal) . '"')
             ->setHeader('Cache-Control', 'no-store')
             ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
+    }
+
+    /**
+     * Flyer JPG jadwal satu hari (F14-07, K242): JPG, atau ZIP bila lebih dari satu gambar.
+     */
+    public function jpg(string $tanggal): ResponseInterface
+    {
+        $berkas = (new UnduhanFlyer())->jadwal($tanggal);
+
+        if ($berkas === null) {
+            throw PageNotFoundException::forPageNotFound('Belum ada babak di tanggal ini.');
+        }
+
+        return $berkas->tanggapan($this->response);
     }
 
     /**

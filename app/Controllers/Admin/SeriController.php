@@ -3,6 +3,8 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\Flyer\FlyerDitolak;
+use App\Libraries\Flyer\UnduhanFlyer;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SeriLintasan;
@@ -33,6 +35,7 @@ use DateTimeImmutable;
  *   Final, atau babak baru) dan banyak seri; sistem membagi seri dan
  *   lintasan, lalu panitia boleh menggeser sebelum dikunci.
  * - Unduhan PDF/Excel per nomor dan per hari, juga selama halaman publik belum dibuka.
+ * - `jpg`: flyer JPG daftar start per heat untuk babak yang dikunci (F14-07, K242).
  */
 class SeriController extends BaseController
 {
@@ -290,6 +293,18 @@ class SeriController extends BaseController
         }
 
         return $this->unduh(new UnduhanSeri(JadwalPertandingan::namaHari($tanggal), $seri->untukUnduhan($babak)), (new DateTimeImmutable($tanggal))->format('Ymd'), $jenis);
+    }
+
+    /**
+     * Flyer JPG daftar start babak ini, satu gambar per heat (F14-07, K242).
+     */
+    public function jpg(int $id): RedirectResponse|ResponseInterface
+    {
+        try {
+            return (new UnduhanFlyer())->heat($id)->tanggapan($this->response);
+        } catch (FlyerDitolak $e) {
+            return redirect()->to('admin/seri/babak/' . $id)->with('pesan_galat', $e->getMessage());
+        }
     }
 
     private function unduh(UnduhanSeri $unduhan, string $nama, string $jenis): DownloadResponse|ResponseInterface

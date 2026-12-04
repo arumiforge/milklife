@@ -52,6 +52,8 @@ $routes->get('peserta', 'PesertaController::index');
 // Babak terjadwal per hari; 404 selama sakelar `HalamanDepan.tampil_jadwal` mati.
 $routes->get('jadwal', 'JadwalController::index');
 $routes->get('jadwal/(\d{4}-\d{2}-\d{2})/pdf', 'JadwalController::pdf/$1');
+// Flyer JPG jadwal per hari (F14-07, K251): JPG, atau ZIP bila lebih dari satu gambar.
+$routes->get('jadwal/(\d{4}-\d{2}-\d{2})/jpg', 'JadwalController::jpg/$1');
 // ---------- Akhir jadwal pertandingan publik ----------
 
 // ---------- Seri dan lintasan publik (F9-08) ----------
@@ -271,6 +273,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('hasil', 'HasilController::index');
     $routes->get('hasil/nomor/(:num)', 'HasilController::nomor/$1');
     $routes->get('hasil/nomor/(:num)/(pdf|excel)', 'HasilController::unduh/$1/$2');
+    // Flyer JPG hasil final, hanya nomor terbit (F14-07, K242).
+    $routes->get('hasil/nomor/(:num)/jpg', 'HasilController::jpg/$1');
     $routes->post('hasil/nomor/(:num)/babak', 'HasilController::tambahBabak/$1');
     $routes->post('hasil/nomor/(:num)/terbitkan', 'HasilController::terbitkan/$1');
     $routes->post('hasil/nomor/(:num)/tarik', 'HasilController::tarik/$1');
@@ -297,6 +301,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->post('jadwal-pertandingan', 'JadwalPertandinganController::simpan');
     $routes->post('jadwal-pertandingan/nomor-acara', 'JadwalPertandinganController::nomorAcara');
     $routes->get('jadwal-pertandingan/(\d{4}-\d{2}-\d{2})/pdf', 'JadwalPertandinganController::pdf/$1');
+    $routes->get('jadwal-pertandingan/(\d{4}-\d{2}-\d{2})/jpg', 'JadwalPertandinganController::jpg/$1');
     $routes->post('hasil/babak/(:num)/jadwal', 'JadwalPertandinganController::simpanBabak/$1');
     // Excel jadwal panitia, sesi, dan UPP (F12-11, K208, K209).
     $routes->get('jadwal-pertandingan/excel', 'JadwalPertandinganController::excel');
@@ -325,6 +330,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('seri/nomor/(:num)/(pdf|excel)', 'SeriController::unduhNomor/$1/$2');
     $routes->get('seri/hari/(\d{4}-\d{2}-\d{2})/(pdf|excel)', 'SeriController::unduhHari/$1/$2');
     $routes->get('seri/babak/(:num)', 'SeriController::babak/$1');
+    // Flyer JPG daftar start per heat, hanya babak yang dikunci (F14-07, K242).
+    $routes->get('seri/babak/(:num)/jpg', 'SeriController::jpg/$1');
     $routes->post('seri/babak/(:num)/bagi', 'SeriController::bagi/$1');
     $routes->post('seri/babak/(:num)/geser', 'SeriController::geser/$1');
     // Susun babak berikut: panitia mencentang yang lolos (F12-02, K196).
@@ -356,6 +363,9 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     // Klasemen sekolah per kelompok umur, semua nomor termasuk yang belum terbit (F8-05).
     $routes->get('klasemen', 'KlasemenController::index');
     $routes->get('klasemen/(pdf|excel)', 'KlasemenController::unduh/$1');
+    // Flyer JPG juara umum dari nomor terbit: semua klasemen (ZIP) atau satu (F14-07, K242).
+    $routes->get('klasemen/jpg', 'KlasemenController::jpg');
+    $routes->get('klasemen/jpg/(ku-[a-z0-9-]+)', 'KlasemenController::jpg/$1');
 
     // Pengaturan (Tahap 2). Semua rute ditulis F2-01; pengendalinya dibuat
     // tugas masing-masing (rencana Tahap 2, "Rute"). Selama pengendalinya

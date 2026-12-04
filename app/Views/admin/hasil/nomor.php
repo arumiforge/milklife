@@ -2,7 +2,8 @@
 /**
  * Hasil satu nomor lomba di panel admin (F8-04, K124), tata letak Tailwind
  * `admin_tw`: semua babak dan hasilnya, tambah babak, Terbitkan/Tarik
- * kembali, unduh PDF dan Excel. Data dari `HasilController::nomor()`.
+ * kembali, unduh PDF dan Excel, dan flyer JPG hasil final bila nomor sudah
+ * terbit dan Final punya babak (F14-07, K242). Data dari `HasilController::nomor()`.
  *
  * Tabel tiap babak dari `hasil/_tabel_tw.php` (sama dengan halaman publik),
  * urut peringkat isian juri apa adanya (K197).
@@ -28,6 +29,8 @@
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
+
+// ikon-sprite: image-down
 
 $beregu   = $nomor['jenis'] === 'beregu';
 $adaFinal = in_array(true, array_column($babak, 'final'), true);
@@ -61,6 +64,9 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
         <div class="flex flex-wrap gap-2" role="group" aria-label="Unduh hasil">
             <?= komponen('tombol_pdf', ['href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/pdf')]) ?>
             <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/excel')]) ?>
+            <?php if ($nomor['terbit_pada'] !== null && $adaFinal) : ?>
+                <?= komponen('tombol', ['label' => 'Flyer JPG', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/jpg'), 'varian' => 'kedua', 'ikon' => 'image-down', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh flyer JPG hasil final ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'], 'data-flyer-jpg' => 'hasil']]) ?>
+            <?php endif ?>
         </div>
     </div>
 

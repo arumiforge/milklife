@@ -3,6 +3,8 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\Flyer\FlyerDitolak;
+use App\Libraries\Flyer\UnduhanFlyer;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\StatusNomor;
@@ -18,6 +20,7 @@ use CodeIgniter\HTTP\ResponseInterface;
  * - `index`: nomor lomba per kelompok umur dengan banyak babak, ada Final, dan tanda terbit.
  * - `nomor`: babak satu nomor beserta hasilnya, tambah babak, Terbitkan/Tarik kembali, unduh PDF/Excel.
  * - `babak`: isian hasil apa adanya (K197): peringkat, lintasan, urutan tiba, prestasi, dan keterangan; atur peserta; jadwal babak (F9-07); ubah dan hapus babak; kotak Alur isian (F13-05).
+ * - `jpg`: flyer JPG hasil final (F14-07, K242), hanya untuk nomor yang sudah terbit.
  * - Hapus babak (F13-05, K224 butir 2): babak apa pun namanya, dari halaman nomor atau babak; dialognya dari `HasilLomba::pesanHapus()`, dicatat di Riwayat.
  */
 class HasilController extends BaseController
@@ -125,6 +128,21 @@ class HasilController extends BaseController
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf') . '"')
             ->setHeader('Cache-Control', 'no-store')
             ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
+    }
+
+    /**
+     * Flyer JPG hasil final nomor ini (F14-07, K242): satu JPG, atau ZIP bila
+     * lebih dari 8 baris. Nomor yang belum terbit ditolak.
+     */
+    public function jpg(int $id): RedirectResponse|ResponseInterface
+    {
+        $this->cariNomor($id);
+
+        try {
+            return (new UnduhanFlyer())->hasil($id)->tanggapan($this->response);
+        } catch (FlyerDitolak $e) {
+            return redirect()->to('admin/hasil/nomor/' . $id)->with('pesan_galat', $e->getMessage());
+        }
     }
 
     public function babak(int $id): string
