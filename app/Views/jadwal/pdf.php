@@ -9,7 +9,9 @@
  *
  * Baris judul sesi bernomor lintas hari (F13-04, K219), lalu baris urut jam:
  * babak, komponen Trilomba dengan kodenya (K221), serta UPP dan
- * ISHOMA (K220) sebagai baris selebar tabel.
+ * ISHOMA (K220) tanpa ikon dan berwarna sendiri seperti Jadwal publik (K252):
+ * UPP oranye muda dengan jam di sel Kode dan Waktu yang digabung, ISHOMA
+ * hijau muda satu sel rata tengah selebar tabel dengan jam di bawahnya.
  *
  * @var string                     $hari      "Rabu, 15 Juli 2026"
  * @var list<array<string, mixed>> $grup      `SesiLomba::kelompokkan(JadwalPertandingan::barisHari(…))`
@@ -42,8 +44,8 @@ $i          = 0;
     .kosong { color: #5B6475; text-align: center; padding: 6mm 0; }
     tr.sesi td { background: #E6EBF5; color: #021F7B; font-weight: bold; padding: 2mm; }
     .seri { color: #5B6475; font-size: 8pt; }
-    tr.upp td { background: #FFF1E8; color: #8A2E0F; padding: 2.5mm 2mm; }
-    tr.ishoma td { background: #FDF6E3; color: #5B4A1B; padding: 2mm; }
+    tr.upp td { background-color: #FDF4F1; color: #963714; padding: 2.5mm 2mm; }
+    tr.ishoma td { background-color: #ECFDF5; color: #065F46; padding: 2.5mm 2mm; text-align: center; }
     .catatan { color: #5B6475; font-size: 8pt; margin-top: 4mm; }
 </style>
 </head>
@@ -67,8 +69,12 @@ $i          = 0;
                 <tr class="sesi"><td colspan="<?= $kolom ?>"><?= esc(SesiLomba::judul($g)) ?></td></tr>
             <?php endif ?>
             <?php foreach ($g['baris'] as $r) : ?>
-                <?php if ($r['jenis'] === 'upp' || $r['jenis'] === 'ishoma') : ?>
-                    <tr class="<?= $r['jenis'] ?>"><td colspan="<?= $kolom ?>"><b><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) . ' &nbsp; ' ?><?= esc($r['butir']['judul']) ?></b><?php if ($r['butir']['isi'] !== '') : ?><br><?= esc($r['butir']['isi']) ?><?php endif ?></td></tr>
+                <?php if ($r['jenis'] === 'upp') : ?>
+                    <tr class="upp"><td<?= $adaAcara ? ' colspan="2"' : '' ?> class="tebal"><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></td><td colspan="<?= $kolom - ($adaAcara ? 2 : 1) ?>"><b><?= esc($r['butir']['judul']) ?></b><?php if ($r['butir']['isi'] !== '') : ?><br><?= esc($r['butir']['isi']) ?><?php endif ?></td></tr>
+                    <?php continue ?>
+                <?php endif ?>
+                <?php if ($r['jenis'] === 'ishoma') : ?>
+                    <tr class="ishoma"><td colspan="<?= $kolom ?>" align="center"><b><?= esc($r['butir']['judul']) ?></b><?php if ($r['jam'] !== null) : ?><br><b><?= esc(jam_id($r['jam'])) ?></b><?php endif ?><?php if ($r['butir']['isi'] !== '') : ?><br><?= esc($r['butir']['isi']) ?><?php endif ?></td></tr>
                     <?php continue ?>
                 <?php endif ?>
                 <?php $b = JadwalPertandingan::babakBaris($r); ?>

@@ -14,8 +14,10 @@
  * - Baris sehari urut jam dan dikelompokkan per sesi bernomor lintas hari
  *   (F13-04, K219, `SesiLomba::kelompokkan()`): judul sesi, lalu kartu
  *   (ponsel) dan tabel (layar lebar) tiap sesi. UPP dan ISHOMA (K220) tampil
- *   sebagai baris di tempat jamnya; babak Trilomba diganti baris komponennya
- *   dengan kode masing-masing (K221). Jam per seri dari Excel panitia
+ *   sebagai baris di tempat jamnya, tanpa ikon dan berwarna sendiri (K252):
+ *   UPP oranye muda dengan jam di sel Kode dan Waktu yang digabung, ISHOMA
+ *   hijau muda satu sel rata tengah selebar baris. Babak Trilomba diganti
+ *   baris komponennya dengan kode masing-masing (K221). Jam per seri dari Excel panitia
  *   di bawah nama babak.
  * - Denah venue (K222, `DenahVenue`) di bawah jadwal; gambar bisa diperbesar
  *   (tautan ke berkas penuh, bisa dicubit di ponsel).
@@ -38,12 +40,13 @@ use App\Libraries\IlustrasiBeranda;
 // `null` bila nama tidak cocok atau berkasnya belum ada.
 $ilustrasi = static fn (string $nama): ?string => IlustrasiBeranda::nomor($nama);
 
-// ikon-sprite: clock circle-play circle-check award utensils map zoom-in
+// ikon-sprite: clock circle-play circle-check map zoom-in
 $warnaStatus = ['belum' => 'abu', 'berlangsung' => 'oranye', 'selesai' => 'hijau'];
 $ikonStatus  = ['belum' => 'clock', 'berlangsung' => 'circle-play', 'selesai' => 'circle-check'];
 $babakHari   = array_values(array_filter(array_map(JadwalPertandingan::babakBaris(...), $baris)));
 $adaLokasi   = in_array(true, array_map(static fn (array $b): bool => $b['lokasi'] !== '', $babakHari), true);
 $adaAcara    = in_array(true, array_map(static fn (array $b): bool => ($b['nomor_acara'] ?? null) !== null, $baris), true);
+$kolomTabel  = 7 + ($adaAcara ? 1 : 0);
 
 // Label tab pendek: "Sab, 5 Des".
 $labelTab = static function (string $tanggal): string {
@@ -130,13 +133,21 @@ $tindakan = static function (array $b, string $status): string {
 
                 <ol class="mt-3 grid gap-3 md:hidden" data-daftar-kartu-jadwal>
                     <?php foreach ($g['baris'] as $r) : ?>
-                        <?php if ($r['jenis'] === 'upp' || $r['jenis'] === 'ishoma') : ?>
-                            <li class="flex gap-3 rounded-2xl border p-4 <?= $r['jenis'] === 'upp' ? 'border-oranye-200 bg-oranye-50' : 'border-gray-200 bg-gray-50' ?>" data-butir="<?= $r['jenis'] ?>">
-                                <div class="w-16 shrink-0 text-lg font-extrabold leading-tight text-oranye-700"><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></div>
+                        <?php if ($r['jenis'] === 'upp') : ?>
+                            <li class="flex gap-3 rounded-2xl border border-oranye-200 bg-oranye-50 p-4 text-oranye-800" data-butir="upp">
+                                <div class="w-16 shrink-0 text-lg font-extrabold leading-tight" data-jam-butir><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></div>
                                 <div class="min-w-0 flex-1">
-                                    <p class="flex items-center gap-1.5 font-bold text-gray-900"><?= ikon($r['jenis'] === 'upp' ? 'award' : 'utensils', 'size-4 shrink-0 text-oranye-700') ?><?= esc($r['butir']['judul']) ?></p>
-                                    <?php if ($r['butir']['isi'] !== '') : ?><p class="mt-0.5 text-sm break-words text-gray-700"><?= esc($r['butir']['isi']) ?></p><?php endif ?>
+                                    <p class="font-bold"><?= esc($r['butir']['judul']) ?></p>
+                                    <?php if ($r['butir']['isi'] !== '') : ?><p class="mt-0.5 text-sm break-words"><?= esc($r['butir']['isi']) ?></p><?php endif ?>
                                 </div>
+                            </li>
+                            <?php continue ?>
+                        <?php endif ?>
+                        <?php if ($r['jenis'] === 'ishoma') : ?>
+                            <li class="rounded-2xl border border-green-200 bg-green-50 p-4 text-center text-green-800" data-butir="ishoma">
+                                <p class="font-bold"><?= esc($r['butir']['judul']) ?></p>
+                                <?php if ($r['jam'] !== null) : ?><p class="mt-0.5 text-lg font-extrabold leading-tight" data-jam-butir><?= esc(jam_id($r['jam'])) ?></p><?php endif ?>
+                                <?php if ($r['butir']['isi'] !== '') : ?><p class="mt-0.5 text-sm break-words"><?= esc($r['butir']['isi']) ?></p><?php endif ?>
                             </li>
                             <?php continue ?>
                         <?php endif ?>
@@ -180,13 +191,24 @@ $tindakan = static function (array $b, string $status): string {
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             <?php foreach ($g['baris'] as $r) : ?>
-                                <?php if ($r['jenis'] === 'upp' || $r['jenis'] === 'ishoma') : ?>
-                                    <tr class="<?= $r['jenis'] === 'upp' ? 'bg-oranye-50' : 'bg-gray-50' ?>" data-butir="<?= $r['jenis'] ?>">
-                                        <?php if ($adaAcara) : ?><td class="px-4 py-3"></td><?php endif ?>
-                                        <td class="px-4 py-3 text-base font-extrabold whitespace-nowrap text-oranye-700"><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></td>
+                                <?php if ($r['jenis'] === 'upp') : ?>
+                                    <?php // Kode UPP selalu kosong: sel Kode dan Waktu digabung berisi jam (K252). ?>
+                                    <tr class="bg-oranye-50 text-oranye-800" data-butir="upp">
+                                        <td<?= $adaAcara ? ' colspan="2"' : '' ?> class="px-4 py-3 text-base font-extrabold whitespace-nowrap" data-jam-butir><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></td>
                                         <td colspan="6" class="px-4 py-3">
-                                            <span class="flex items-center gap-1.5 font-bold text-gray-900"><?= ikon($r['jenis'] === 'upp' ? 'award' : 'utensils', 'size-4 shrink-0 text-oranye-700') ?><?= esc($r['butir']['judul']) ?></span>
-                                            <?php if ($r['butir']['isi'] !== '') : ?><span class="mt-0.5 block text-gray-700"><?= esc($r['butir']['isi']) ?></span><?php endif ?>
+                                            <span class="block font-bold"><?= esc($r['butir']['judul']) ?></span>
+                                            <?php if ($r['butir']['isi'] !== '') : ?><span class="mt-0.5 block"><?= esc($r['butir']['isi']) ?></span><?php endif ?>
+                                        </td>
+                                    </tr>
+                                    <?php continue ?>
+                                <?php endif ?>
+                                <?php if ($r['jenis'] === 'ishoma') : ?>
+                                    <?php // ISHOMA satu sel selebar baris, rata tengah, jam di bawah judul bila ada (K252). ?>
+                                    <tr class="bg-green-50 text-green-800" data-butir="ishoma">
+                                        <td colspan="<?= $kolomTabel ?>" class="px-4 py-3 text-center">
+                                            <span class="block font-bold"><?= esc($r['butir']['judul']) ?></span>
+                                            <?php if ($r['jam'] !== null) : ?><span class="mt-0.5 block text-base font-extrabold" data-jam-butir><?= esc(jam_id($r['jam'])) ?></span><?php endif ?>
+                                            <?php if ($r['butir']['isi'] !== '') : ?><span class="mt-0.5 block"><?= esc($r['butir']['isi']) ?></span><?php endif ?>
                                         </td>
                                     </tr>
                                     <?php continue ?>
