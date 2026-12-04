@@ -40,6 +40,7 @@ use CodeIgniter\Database\BaseConnection;
  *         'subtotal_individu' => 300000,
  *         'subtotal_beregu'   => 200000,
  *         'total'             => 500000,
+ *         'susulan'           => false,               // true: pendaftaran susulan buatan admin (K258), tanpa biaya
  *         'gabungan_dari'     => ['MAC2A0000926'],  // ID lama yang sudah digabung ke sini (K109)
  *         'penanggung_jawab'  => [['nama' => 'Ibu Contoh', 'nomor_wa' => '0812-3456-7890']], // NomorWa::tampilan()
  *         'atlet'             => [[                 // urutan atlet K207 (UrutanAtlet): kelompok umur, putra lalu putri, nomor atlet setelah Lunas, nama
@@ -83,6 +84,12 @@ final class DataPendaftaran
     public const LABEL_DITOLAK_SEMUA = 'Semua atlet ditolak';
 
     public const JENIS_KELAMIN = ['L' => 'Laki-laki', 'P' => 'Perempuan'];
+
+    /**
+     * Kalimat pengganti rincian biaya pendaftaran susulan (F14-18, K258) di
+     * bukti PDF dan rincian panel.
+     */
+    public const KETERANGAN_SUSULAN = 'Pendaftaran susulan. Pembayaran diurus panitia di luar sistem.';
 
     private BaseConnection $db;
 
@@ -225,6 +232,8 @@ final class DataPendaftaran
                 'subtotal_individu' => (int) $baris['subtotal_individu'],
                 'subtotal_beregu'   => (int) $baris['subtotal_beregu'],
                 'total'             => (int) $baris['total'],
+                // Pendaftaran susulan buatan admin (F14-18, K258); hanya untuk bukti PDF dan panel.
+                'susulan'           => (int) ($baris['susulan'] ?? 0) === 1,
                 'gabungan_dari'     => [],
                 'penanggung_jawab'  => [],
                 'atlet'             => [],

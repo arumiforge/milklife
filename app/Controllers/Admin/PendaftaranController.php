@@ -94,6 +94,7 @@ class PendaftaranController extends BaseController
         $keterangan = EksporPdf::teksSaringan((new DataPanelPendaftaran())->tabel()->parameter($masukan), [
             'status'    => ['Status', ['lunas' => 'Lunas', 'menunggu' => 'Menunggu']],
             'bukti'     => ['Bukti bayar', ['baru' => 'baru belum diperiksa', 'ada' => 'sudah ada']],
+            'jenis'     => ['Jenis pendaftaran', DataPanelPendaftaran::JENIS],
             'jenjang'   => ['Jenjang', Jenjang::semua()],
             'kabupaten' => ['Kabupaten/kota', null],
         ]);
@@ -363,10 +364,12 @@ class PendaftaranController extends BaseController
         }
 
         return view('admin/pendaftaran/ubah', [
-            'isian'    => $isian,
-            'induk'    => (new DataIndukPendaftaran())->untukWizard(),
-            'nonaktif' => $ubah->nonaktifTerpakai($id),
-            'galat'    => $galat,
+            'isian'       => $isian,
+            'induk'       => (new DataIndukPendaftaran())->untukWizard(),
+            'nonaktif'    => $ubah->nonaktifTerpakai($id),
+            'galat'       => $galat,
+            // Mode baru hanya untuk formulir pendaftaran susulan (F14-18).
+            'susulanBaru' => false,
         ]);
     }
 

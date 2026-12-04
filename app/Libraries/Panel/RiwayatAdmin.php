@@ -62,6 +62,8 @@ final class RiwayatAdmin
     public const JENDELA_UBAH   = 'jendela_ubah';
     // BIB cadangan per KU dipesan, dilepas, atau dipesan ulang (F14-17, K256); tanpa pendaftaran.
     public const BIB_CADANGAN   = 'bib_cadangan';
+    // Pendaftaran susulan buatan admin (F14-18, K258).
+    public const SUSULAN        = 'susulan';
     public const TANPA_ID       = '-';
 
     /**
@@ -94,6 +96,7 @@ final class RiwayatAdmin
         self::JENDELA_TAMPIL     => 'Jendela pengunjung aktif/nonaktif',
         self::JENDELA_UBAH       => 'Ubah jendela pengunjung',
         self::BIB_CADANGAN       => 'BIB cadangan',
+        self::SUSULAN            => 'Buat pendaftaran susulan',
     ];
 
     /**
@@ -102,7 +105,7 @@ final class RiwayatAdmin
      *
      * ikon-sprite: circle-check hourglass pencil user-x trash-2 upload file-x list-ordered
      * ikon-sprite: merge file-check arrow-left-right download database cloud history
-     * ikon-sprite: image-plus image-minus notebook-pen toggle-right app-window ticket
+     * ikon-sprite: image-plus image-minus notebook-pen toggle-right app-window ticket user-plus
      *
      * @var array<string, array{0: string, 1: string}> tindakan => [ikon, warna: hijau|kuning|biru|merah|ungu|abu]
      */
@@ -113,6 +116,7 @@ final class RiwayatAdmin
         self::JENDELA_TAMPIL   => ['toggle-right', 'ungu'],
         self::JENDELA_UBAH     => ['app-window', 'biru'],
         self::BIB_CADANGAN     => ['ticket', 'ungu'],
+        self::SUSULAN          => ['user-plus', 'ungu'],
         self::LUNAS          => ['circle-check', 'hijau'],
         self::MENUNGGU       => ['hourglass', 'kuning'],
         self::UBAH           => ['pencil', 'biru'],

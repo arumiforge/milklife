@@ -35,6 +35,7 @@ final class IsianUbah
                 'id'                => (int) $p['id'],
                 'id_pendaftaran'    => (string) $p['id_pendaftaran'],
                 'status'            => (string) $p['status'],
+                'susulan'           => (int) ($p['susulan'] ?? 0) === 1,
                 'subtotal_individu' => (int) $p['subtotal_individu'],
                 'subtotal_beregu'   => (int) $p['subtotal_beregu'],
                 'total'             => (int) $p['total'],

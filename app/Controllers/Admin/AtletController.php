@@ -140,11 +140,14 @@ class AtletController extends BaseController
             'nama_sekolah'   => 'Sekolah',
             'id_pendaftaran' => 'ID Pendaftaran',
             'status'         => 'Status',
+            // Pendaftaran susulan buatan admin (F14-18, K258).
+            'susulan'        => 'Susulan',
         ]);
 
         $excel->tambahBaris(array_map(static fn (array $baris): array => [
             'tanggal_lahir' => tanggal_id((string) $baris['tanggal_lahir']),
             'status'        => self::STATUS[$baris['status']] ?? $baris['status'],
+            'susulan'       => (int) ($baris['susulan'] ?? 0) === 1 ? 'Ya' : '',
         ] + $baris, self::tabel()->semuaBaris(self::pembuat(), $saringan)));
 
         return $excel;
@@ -207,7 +210,7 @@ class AtletController extends BaseController
                 ->select('a.id, a.nomor_dada, a.nama, a.nisn, a.jenis_kelamin, a.tanggal_lahir')
                 ->select('ku.nama AS kelompok_umur')
                 ->select($nomor . ' AS nomor_lomba', false)
-                ->select('p.id AS pendaftaran_id, p.id_pendaftaran, p.nama_sekolah, p.status')
+                ->select('p.id AS pendaftaran_id, p.id_pendaftaran, p.nama_sekolah, p.status, p.susulan')
                 ->join('pendaftaran p', 'p.id = a.pendaftaran_id')
                 ->join('kelompok_umur ku', 'ku.id = a.kelompok_umur_id');
         };

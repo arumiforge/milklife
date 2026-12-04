@@ -14,6 +14,9 @@ use App\Libraries\Pendaftaran\Kabupaten;
  * saringan kabupaten yang berlaku. Tagihan per kelompok umur dihitung dari
  * biaya tiap nomor individu (`atlet_nomor.biaya`) dan biaya regu
  * (`pendaftaran_beregu.biaya_tim`).
+ *
+ * Pendaftaran susulan (F14-18, K258) tidak dihitung sama sekali: biayanya 0
+ * dan pembayarannya diurus panitia di luar sistem.
  */
 final class AnalitikKeuangan extends AnalitikBagian
 {
@@ -22,9 +25,21 @@ final class AnalitikKeuangan extends AnalitikBagian
     private const UANG = "COALESCE(SUM(p.total), 0) AS tagihan, COALESCE(SUM(CASE WHEN p.status = 'lunas' THEN p.total END), 0) AS lunas,"
         . " COALESCE(SUM(CASE WHEN p.status = 'lunas' THEN 0 ELSE p.total END), 0) AS belum, COUNT(*) AS pendaftaran";
 
-    public function susun(AnalitikSaringan $s): array
+    /**
+     * Saringan kabupaten ditambah syarat tanpa pendaftaran susulan (K258).
+     *
+     * @return array{0: string, 1: list<mixed>}
+     */
+    private static function saringan(AnalitikSaringan $s): array
     {
         [$sk, $ik] = $s->sql(['kabupaten' => 'p.kabupaten']);
+
+        return [$sk . ' AND p.susulan = 0', $ik];
+    }
+
+    public function susun(AnalitikSaringan $s): array
+    {
+        [$sk, $ik] = self::saringan($s);
 
         $t = $this->baca('SELECT ' . self::UANG . ', COUNT(DISTINCT ' . self::SEKOLAH . ') AS sekolah, SUM(p.status = \'lunas\') AS jumlah_lunas FROM {pendaftaran} p WHERE 1 = 1' . $sk, $ik)[0];
         $atlet = (int) $this->baca('SELECT COUNT(*) AS n FROM {atlet} a JOIN {pendaftaran} p ON p.id = a.pendaftaran_id WHERE 1 = 1' . $sk, $ik)[0]['n'];
@@ -107,7 +122,7 @@ final class AnalitikKeuangan extends AnalitikBagian
      */
     private function perKabupatenDanJenjang(array &$hasil, AnalitikSaringan $s): void
     {
-        [$sk, $ik] = $s->sql(['kabupaten' => 'p.kabupaten']);
+        [$sk, $ik] = self::saringan($s);
         $isi       = $s->kabupaten === null ? array_fill_keys(Kabupaten::semua(), self::uang([])) : [];
 
         foreach ($this->baca("SELECT COALESCE(NULLIF(p.kabupaten, ''), 'Lainnya') AS kabupaten, " . self::UANG . ' FROM {pendaftaran} p WHERE 1 = 1' . $sk . ' GROUP BY 1', $ik) as $b) {
@@ -157,7 +172,7 @@ final class AnalitikKeuangan extends AnalitikBagian
      */
     private function perKelompokUmur(array &$hasil, AnalitikSaringan $s): void
     {
-        [$sk, $ik] = $s->sql(['kabupaten' => 'p.kabupaten']);
+        [$sk, $ik] = self::saringan($s);
         $isi       = [];
 
         foreach ($this->baca(
@@ -216,7 +231,7 @@ final class AnalitikKeuangan extends AnalitikBagian
      */
     private function perHari(array &$hasil, AnalitikSaringan $s): void
     {
-        [$sk, $ik] = $s->sql(['kabupaten' => 'p.kabupaten']);
+        [$sk, $ik] = self::saringan($s);
         $hari      = [];
 
         foreach ($this->baca('SELECT DATE(p.dibuat_pada) AS t, COALESCE(SUM(p.total), 0) AS n FROM {pendaftaran} p WHERE p.dibuat_pada IS NOT NULL' . $sk . ' GROUP BY 1', $ik) as $b) {
@@ -275,7 +290,7 @@ final class AnalitikKeuangan extends AnalitikBagian
      */
     private function perSekolah(array &$hasil, AnalitikSaringan $s): void
     {
-        [$sk, $ik] = $s->sql(['kabupaten' => 'p.kabupaten']);
+        [$sk, $ik] = self::saringan($s);
 
         $baris = array_map(static fn (array $b): array => [
             'sekolah'   => (string) $b['sekolah'],

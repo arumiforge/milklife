@@ -6,7 +6,7 @@
  *   pilih          kotak centang milik formulir #form-massal (K76)
  *   idPendaftaran  ID pendaftaran sebagai tautan ke rinciannya
  *   rincian        tombol "Rincian" ke halaman rincian
- *   statusBukti    lencana status + tanda "Bukti baru" (F8-02)
+ *   statusBukti    lencana status + tanda "Bukti baru" (F8-02) dan "Susulan" (F14-18)
  * Alamat rincian dari kunci `alamat` di setiap baris JSON
  * (App\Libraries\Panel\DataPanelPendaftaran::bentukBaris()).
  *
@@ -45,6 +45,10 @@
         var baru = parseInt(baris && baris.bukti_baru, 10) || 0;
         if (baru > 0) {
             html += ' <span class="inline-flex items-center rounded-md bg-primary-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-primary-800" data-bukti-baru title="' + baru + ' bukti bayar baru belum diperiksa">Bukti baru</span>';
+        }
+        // F14-18 (K258): pendaftaran susulan buatan admin.
+        if (baris && baris.susulan === true) {
+            html += ' <span class="inline-flex items-center rounded-md bg-gray-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-gray-800" data-susulan title="Pendaftaran susulan buatan admin">Susulan</span>';
         }
         return html;
     };

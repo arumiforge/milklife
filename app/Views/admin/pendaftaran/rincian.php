@@ -27,6 +27,11 @@
  * @var array{label: string, alamat: string} $asal             K117: menu asal halaman ini (`AsalRincian`), untuk jejak navigasi
  * @var list<array<string, mixed>>           $riwayat          F8-01: `RiwayatAdmin::untukPendaftaran()`, terbaru di atas
  *
+ * Pendaftaran susulan (F14-18, K258): lencana Susulan, baris Dibuat oleh,
+ * tanpa tombol Kembalikan ke Menunggu, dan kartu Biaya berisi keterangan
+ * bahwa pembayarannya diurus panitia di luar sistem. Pendaftaran Lunas
+ * punya tombol Buat pendaftaran susulan yang mengisikan data sekolahnya.
+ *
  * Tolak atlet (K116): tombol "Tolak atlet" untuk pendaftaran Menunggu yang
  * punya atlet, tanda di kolom kelompok umur bila tidak cocok lagi dengan
  * pengaturan, dan daftar atlet yang sudah ditolak beserta keadaannya.
@@ -36,6 +41,7 @@ use App\Libraries\Pendaftaran\Regu;
 
 $alamat      = 'admin/pendaftaran/' . (int) $p['id'];
 $lunas       = $p['status'] === 'lunas';
+$susulan     = ! empty($p['susulan']);
 $namaSingkat = $p['id_pendaftaran'] . ' (' . $p['nama_sekolah'] . ')';
 $adaNomor    = $p['jumlah_atlet'] > $p['tanpa_nomor_dada'];
 $strip       = '<span class="text-gray-400">–</span>';
@@ -106,11 +112,16 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                     <?php else : ?>
                         <?= komponen('lencana', ['label' => 'Menunggu Konfirmasi Pembayaran', 'warna' => 'kuning', 'ikon' => 'hourglass']) ?>
                     <?php endif ?>
+                    <?php if ($susulan) : ?>
+                        <?= komponen('lencana', ['label' => 'Susulan', 'warna' => 'abu', 'ikon' => 'user-plus', 'atribut' => ['data-susulan' => '1']]) ?>
+                    <?php endif ?>
                 </p>
             </div>
 
             <div class="flex flex-wrap gap-2" id="tindakan-pendaftaran" data-tombol-aksi>
-                <?php if ($lunas) : ?>
+                <?php if ($lunas && $susulan) : ?>
+                    <?php // K258: pendaftaran susulan selalu Lunas. ?>
+                <?php elseif ($lunas) : ?>
                     <form action="<?= site_url($alamat . '/menunggu') ?>" method="post"
                         data-konfirmasi="<?= esc($kalimatMenunggu, 'attr') ?>"
                         data-konfirmasi-judul="Kembalikan ke Menunggu?"
@@ -136,6 +147,10 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
 
                 <?= komponen('tombol', ['label' => 'Ubah', 'href' => site_url($alamat . '/ubah'), 'varian' => 'kedua', 'ikon' => 'square-pen', 'atribut' => ['id' => 'tombol-ubah']]) ?>
 
+                <?php if ($lunas) : ?>
+                    <?= komponen('tombol', ['label' => 'Buat pendaftaran susulan', 'href' => site_url('admin/pendaftaran-susulan/buat?dari=' . (int) $p['id']), 'varian' => 'kedua', 'ikon' => 'user-plus', 'atribut' => ['id' => 'tombol-susulan', 'title' => 'Pendaftaran susulan baru untuk sekolah ini']]) ?>
+                <?php endif ?>
+
                 <form action="<?= site_url($alamat . '/hapus') ?>" method="post"
                     data-konfirmasi="<?= esc($kalimatHapus, 'attr') ?>"
                     data-konfirmasi-judul="Hapus pendaftaran?"
@@ -151,6 +166,10 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
             <dd class="<?= $dd ?>"><?= esc(tanggal_id($p['dibuat_pada'], true)) ?: $strip ?></dd>
             <dt class="<?= $dt ?>">Waktu lunas</dt>
             <dd class="<?= $dd ?>" id="waktu-lunas"><?= $lunas && $p['waktu_lunas'] !== null ? esc(tanggal_id($p['waktu_lunas'], true)) : '<span class="text-gray-500">Belum lunas</span>' ?></dd>
+            <?php if ($susulan) : ?>
+                <dt class="<?= $dt ?>">Dibuat oleh</dt>
+                <dd class="<?= $dd ?>" id="dibuat-oleh"><?= $p['dibuat_oleh'] === '' ? $strip : esc($p['dibuat_oleh']) ?> (pendaftaran susulan)</dd>
+            <?php endif ?>
             <?php if ($p['gabungan_dari'] !== []): ?>
                 <dt class="<?= $dt ?>">Gabungan dari</dt>
                 <dd class="<?= $dd ?>" id="gabungan-dari"><?= esc(implode(', ', $p['gabungan_dari'])) ?></dd>
@@ -402,9 +421,11 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                         <div class="flex flex-wrap justify-between gap-2">
                             <h3 class="font-bold text-gray-900"><?= esc($tim['nomor_lomba']) ?></h3>
                             <span class="text-sm">
-                                <?= (int) $tim['biaya_tim'] > 0
-                                    ? '<span class="whitespace-nowrap">' . esc(rupiah((int) $tim['biaya_tim'])) . '</span>'
-                                    : '<span class="text-gray-500">Tanpa biaya regu (tambahan anggota regu yang sudah terdaftar)</span>' ?>
+                                <?= match (true) {
+                                    $susulan                    => '<span class="text-gray-500">Tanpa biaya regu (pendaftaran susulan)</span>',
+                                    (int) $tim['biaya_tim'] > 0 => '<span class="whitespace-nowrap">' . esc(rupiah((int) $tim['biaya_tim'])) . '</span>',
+                                    default                     => '<span class="text-gray-500">Tanpa biaya regu (tambahan anggota regu yang sudah terdaftar)</span>',
+                                } ?>
                             </span>
                         </div>
                         <?php if (isset($timTanpaPembayar[$kunci])) : ?>
@@ -448,14 +469,18 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
 
     <section class="<?= $kartu ?>" aria-labelledby="judul-biaya">
         <h2 id="judul-biaya" class="<?= $judulKartu ?> mb-3">Biaya</h2>
-        <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 sm:grid-cols-[12rem_1fr]" id="biaya-pendaftaran">
-            <dt class="text-gray-700">Subtotal individu</dt>
-            <dd class="text-end text-gray-900 sm:text-start"><?= esc(rupiah($p['subtotal_individu'])) ?></dd>
-            <dt class="text-gray-700">Subtotal beregu</dt>
-            <dd class="text-end text-gray-900 sm:text-start"><?= esc(rupiah($p['subtotal_beregu'])) ?></dd>
-            <dt class="font-bold text-gray-900">Total</dt>
-            <dd class="text-end text-lg font-bold text-gray-900 sm:text-start"><?= esc(rupiah($p['total'])) ?></dd>
-        </dl>
+        <?php if ($susulan) : ?>
+            <p class="text-gray-700" id="biaya-pendaftaran" data-biaya-susulan><?= esc(App\Libraries\DataPendaftaran::KETERANGAN_SUSULAN) ?></p>
+        <?php else : ?>
+            <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 sm:grid-cols-[12rem_1fr]" id="biaya-pendaftaran">
+                <dt class="text-gray-700">Subtotal individu</dt>
+                <dd class="text-end text-gray-900 sm:text-start"><?= esc(rupiah($p['subtotal_individu'])) ?></dd>
+                <dt class="text-gray-700">Subtotal beregu</dt>
+                <dd class="text-end text-gray-900 sm:text-start"><?= esc(rupiah($p['subtotal_beregu'])) ?></dd>
+                <dt class="font-bold text-gray-900">Total</dt>
+                <dd class="text-end text-lg font-bold text-gray-900 sm:text-start"><?= esc(rupiah($p['total'])) ?></dd>
+            </dl>
+        <?php endif ?>
     </section>
 
     <?= view('admin/pendaftaran/_bukti_bayar', ['pendaftaran' => $p], ['saveData' => false]) ?>
