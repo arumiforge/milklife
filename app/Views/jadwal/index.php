@@ -58,11 +58,13 @@ $adaAcara    = in_array(true, array_map(static fn (array $b): bool => ($b['nomor
 $kolomTabel  = 7 + ($adaAcara ? 1 : 0);
 
 // Label tab pendek: "Sab, 5 Des".
-$labelTab = static function (string $tanggal): string {
+// Label pil hari: [hari singkat, tanggal singkat], misalnya ['Rab', '9 Des'].
+// Ponsel: dua baris dalam pil selebar sama; layar lebar: satu baris "Rab, 9 Des".
+$labelTab = static function (string $tanggal): array {
     $bagian = explode(', ', JadwalPertandingan::namaHari($tanggal), 2);
     $tgl    = explode(' ', $bagian[1] ?? '');
 
-    return mb_substr($bagian[0], 0, 3) . ', ' . ($tgl[0] ?? '') . ' ' . mb_substr($tgl[1] ?? '', 0, 3);
+    return [mb_substr($bagian[0], 0, 3), ($tgl[0] ?? '') . ' ' . mb_substr($tgl[1] ?? '', 0, 3)];
 };
 
 // Jam per seri dari Excel panitia (F12-11), bila babak punya lebih dari satu seri berjam.
@@ -114,23 +116,26 @@ $tindakan = static function (array $b, string $status): string {
         <?= komponen('kosong', ['gambar' => 'gambar/keadaan/kosong-data.webp', 'ikon' => 'calendar-x', 'judul' => 'Jadwal belum diumumkan', 'teks' => 'Jadwal pertandingan tampil di sini setelah panitia mengisinya. Agenda pendaftaran ada di halaman depan.', 'aksi' => komponen('tombol', ['label' => 'Ke halaman depan', 'href' => site_url('/'), 'varian' => 'kedua', 'ikon' => 'house'])]) ?>
     <?php else : ?>
         <nav aria-label="Pilih hari" data-tab-hari>
-            <ul class="flex flex-wrap gap-2">
+            <ul class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
                 <?php foreach ($hari as $h) : ?>
-                    <?php $tabAktif = $h === $dipilih; ?>
-                    <li class="shrink-0">
-                        <a href="<?= site_url('jadwal') . '?hari=' . $h ?>" class="<?= $tabAktif ? 'bg-primary-700 text-white' : 'border border-gray-300 bg-white text-gray-800 hover:bg-gray-50' ?> relative inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap"<?= $tabAktif ? ' aria-current="page"' : '' ?> data-hari="<?= $h ?>">
-                            <span aria-hidden="true"><?= esc($labelTab($h)) ?></span><span class="sr-only"><?= esc(JadwalPertandingan::namaHari($h)) ?></span>
+                    <?php $tabAktif = $h === $dipilih; [$hariSingkat, $tanggalSingkat] = $labelTab($h); ?>
+                    <li class="min-w-18 flex-1 sm:min-w-0 sm:flex-none">
+                        <a href="<?= site_url('jadwal') . '?hari=' . $h ?>" class="<?= $tabAktif ? 'border border-primary-700 bg-primary-700 text-white' : 'border border-gray-300 bg-white text-gray-800 hover:bg-gray-50' ?> relative flex min-h-11 flex-col items-center justify-center rounded-2xl px-2 py-1.5 text-center leading-tight whitespace-nowrap sm:inline-flex sm:flex-row sm:gap-1 sm:rounded-full sm:px-4 sm:py-0 sm:text-sm sm:font-semibold"<?= $tabAktif ? ' aria-current="page"' : '' ?> data-hari="<?= $h ?>">
+                            <span aria-hidden="true" class="text-xs font-medium sm:text-sm sm:font-semibold"><?= esc($hariSingkat) ?><span class="hidden sm:inline">,</span></span>
+                            <span aria-hidden="true" class="text-sm font-bold sm:font-semibold"><?= esc($tanggalSingkat) ?></span>
+                            <span class="sr-only"><?= esc(JadwalPertandingan::namaHari($h)) ?></span>
                         </a>
                     </li>
                 <?php endforeach ?>
             </ul>
         </nav>
 
-        <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-xl font-bold text-primary-900 sm:text-2xl" data-judul-hari><?= esc(JadwalPertandingan::namaHari($dipilih)) ?></h2>
-            <div class="flex flex-wrap gap-2">
-                <?= komponen('tombol_pdf', ['href' => site_url('jadwal/' . $dipilih . '/pdf'), 'tombol' => ['label' => 'Unduh jadwal (PDF)', 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['data-unduh-jadwal' => '']]]) ?>
-                <?= komponen('tombol', ['label' => 'Unduh JPG', 'href' => site_url('jadwal/' . $dipilih . '/jpg'), 'varian' => 'kedua', 'ikon' => 'image-down', 'atribut' => ['aria-label' => 'Unduh jadwal ' . JadwalPertandingan::namaHari($dipilih) . ' sebagai gambar JPG', 'data-unduh-jpg' => '']]) ?>
+        <?php // Ponsel: tombol unduh ikon saja di samping judul hari; teksnya tampil mulai layar sm. ?>
+        <div class="mt-6 flex items-center justify-between gap-3 sm:flex-wrap">
+            <h2 class="min-w-0 text-xl font-bold text-primary-900 sm:text-2xl" data-judul-hari><?= esc(JadwalPertandingan::namaHari($dipilih)) ?></h2>
+            <div class="flex shrink-0 gap-2">
+                <?= komponen('tombol_pdf', ['href' => site_url('jadwal/' . $dipilih . '/pdf'), 'tombol' => ['label' => 'Unduh jadwal (PDF)', 'labelKelas' => 'sr-only sm:not-sr-only', 'varian' => 'kedua', 'ikon' => 'download', 'kelas' => 'max-sm:w-11 max-sm:px-0', 'atribut' => ['aria-label' => 'Unduh jadwal ' . JadwalPertandingan::namaHari($dipilih) . ' (PDF)', 'title' => 'Unduh jadwal (PDF)', 'data-unduh-jadwal' => '']]]) ?>
+                <?= komponen('tombol', ['label' => 'Unduh JPG', 'labelKelas' => 'sr-only sm:not-sr-only', 'href' => site_url('jadwal/' . $dipilih . '/jpg'), 'varian' => 'kedua', 'ikon' => 'image-down', 'kelas' => 'max-sm:w-11 max-sm:px-0', 'atribut' => ['aria-label' => 'Unduh jadwal ' . JadwalPertandingan::namaHari($dipilih) . ' sebagai gambar JPG', 'title' => 'Unduh JPG', 'data-unduh-jpg' => '']]) ?>
             </div>
         </div>
 
