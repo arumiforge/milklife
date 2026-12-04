@@ -15,7 +15,7 @@ Admin mengunggah foto lomba langsung ke web, dikelompokkan per hari lomba, dan p
 
 - [ ] Migrasi (tambah saja): tabel foto galeri (album atau hari lomba, jalur berkas, ukuran, urutan, keterangan opsional, sembunyikan, waktu unggah). Album lama tetap seperti sekarang.
 - [ ] Pengaturan > Galeri: album bisa berupa **tautan luar** (seperti sekarang) atau **album foto** per hari lomba. Unggah banyak foto sekaligus (JPG, PNG, WebP, HEIC bila Imagick mendukung) lewat `App\Libraries\Unggahan`; web mengecilkan ke sisi panjang 1600 piksel dan pratinjau 480 piksel dalam WebP (pakai `VarianFoto` bila cocok), membuang metadata EXIF termasuk lokasi. Atur urutan, sembunyikan, hapus, dan pilih sampul.
-- [ ] Batas yang jelas di pesan: ukuran per berkas dan jumlah foto per album (usulkan angka di PR). Unggahan tercatat di Riwayat admin.
+- [ ] Batas yang jelas di pesan: **setiap berkas foto paling besar 2 MB** (K260 butir 2; berkas lebih besar ditolak dengan pesan berisi nama berkas dan batasnya, berkas lain dalam unggahan yang sama tetap masuk) dan jumlah foto per album (usulkan angka di PR). Unggahan tercatat di Riwayat admin.
 - [ ] `/galeri`: album foto membuka halaman album `/galeri/<slug>` dengan kisi pratinjau (`loading="lazy"`, ukuran tetap supaya tidak bergeser) dan penampil layar penuh yang bisa digeser, ditutup dengan Esc, dan punya tombol sebelumnya/berikutnya dengan nama aksesibel. Album tautan tetap membuka tab baru.
 - [ ] Sakelar `Galeri.tampil` tetap berlaku. Berkas foto di `writable/unggahan/galeri/` ikut `cadangan:buat` (periksa `app/Libraries/Cadangan/`).
 - [ ] Teks UI mengikuti `.claude/skills/bahasa-indonesia-plain/SKILL.md`.

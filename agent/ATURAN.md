@@ -193,6 +193,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Sobat MilkLife bergerak dengan animasi CSS dan WebP beranimasi G14-03 bila ada, hanya bila tidak kurangi gerak; tanpa GIF (K259).
 - BIB cadangan dipesan per KU setelah nomor terakhir; atlet pengganti dan atlet baru Lunas memakai cadangan terkecil dulu (kecuali atlet susulan, K258); cetak dengan titik-titik tipis rata tengah untuk nama dan sekolah tulis tangan, tanpa label dan garis (K261); panel punya daftar BIB cadangan, cadangan regu estafet, dan riwayat Ganti atlet (K256).
 - Tahap 15 dikerjakan dan digabung mulai 13 Desember 2026; sebelum itu hanya dokumen agen yang masuk `main` (K260).
+- Galeri foto lomba (Tahap 15): setiap berkas foto yang diunggah paling besar 2 MB (K260).
 - Laporan akhir panitia: PDF ringkasan dan Excel rincian hanya untuk admin, ditambah halaman ringkasan publik berisi angka utama; piagam tidak dibuat web (K260, K124).
 - Mode arsip seri dinyalakan dan dimatikan admin di Pengaturan, tidak otomatis: pendaftaran dan daftar ulang tertutup, halaman depan menonjolkan hasil, klasemen, galeri, ringkasan, dan ucapan terima kasih (K260).
 - Panel admin tanpa perintah server, nama berkas pengaturan, atau jalur folder server (php spark, .env, writable/, public/unggahan) di halaman dan pesan galat; contoh format teks dan pengaturan alamat videotron tetap (K265).
