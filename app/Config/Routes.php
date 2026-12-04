@@ -116,6 +116,9 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('analitik', 'AnalitikController::index');
     $routes->get('analitik/(pendaftaran|kehadiran|hasil|keuangan)/data', 'AnalitikController::data/$1');
     $routes->get('analitik/(pendaftaran|kehadiran|hasil|keuangan)/excel', 'AnalitikController::excel/$1');
+    // Sekolah per KU (F14-12, K249): jumlah sekolah, bukan atlet, di tiap kelompok umur.
+    $routes->get('sekolah-per-ku', 'SekolahPerKuController::index');
+    $routes->get('sekolah-per-ku/excel', 'SekolahPerKuController::excel');
     // Pengecekan (K102): keadaan pendaftaran, kelengkapan pengaturan, gambar kepala.
     $routes->get('pengecekan', 'PengecekanController::index');
     // Katalog komponen tampilan baru (Tahap 9, F9-01): untuk menilai gaya di staging.
