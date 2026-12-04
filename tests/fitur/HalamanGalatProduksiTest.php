@@ -181,8 +181,11 @@ final class HalamanGalatProduksiTest extends CIUnitTestCase
         $this->assertStringContainsString('<h1>' . $judul . '</h1>', $html);
         $this->assertStringContainsString('<a class="galat-tombol" href="' . self::$alamatPublik . '/">Kembali ke beranda</a>', $html);
 
+        // Nonce CSP acak bisa kebetulan berisi kata seperti "Sql"; jangan ikut diperiksa.
+        $tanpaNonce = (string) preg_replace('/nonce="[^"]*"/', 'nonce=""', $html);
+
         foreach (self::JEJAK_TEKNIS as $jejak) {
-            $this->assertStringNotContainsStringIgnoringCase($jejak, $html, 'Jejak teknis terlihat: ' . $jejak);
+            $this->assertStringNotContainsStringIgnoringCase($jejak, $tanpaNonce, 'Jejak teknis terlihat: ' . $jejak);
         }
 
         // CSP menyala (K127): gaya halaman galat memakai nonce, tanpa penanda tersisa.
