@@ -111,7 +111,7 @@ final class GambarBib
      */
     private const ISIAN_BAWAH = 2.5;
 
-    private const ISIAN_JARAK = 8.5;
+    private const ISIAN_JARAK = 6.5;
 
     private const ISIAN_RUANG = 7.5;
 
