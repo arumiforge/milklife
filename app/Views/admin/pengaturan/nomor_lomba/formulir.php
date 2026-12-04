@@ -75,24 +75,18 @@ $judulBagian = 'px-1 text-sm font-bold text-gray-900';
             </div>
 
             <?php if ($dipakai) : ?>
-                <div class="flex items-start gap-3 rounded-xl border border-primary-200 bg-primary-100 p-4 text-sm text-primary-900" role="note" id="keterangan-dipakai">
-                    <?= ikon('info', 'mt-0.5 shrink-0') ?>
-                    <div class="min-w-0">
+                <?php ob_start() ?>
                         Nomor ini sudah dipakai atlet atau tim, jadi tidak bisa dihapus. Kelompok umur, jenis, kategori, jumlah inti, batas anggota, dan jumlah putra/putri minimalnya juga dikunci.
                         Nama, biaya beregu, urutan, dan aktif tetap bisa diubah. Biaya baru hanya berlaku untuk pendaftaran berikutnya.
                         Bila tidak dipakai lagi, matikan saja supaya tidak muncul di pendaftaran.
-                    </div>
-                </div>
+                <?= komponen('peringatan', ['jenis' => 'info', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'note', 'id' => 'keterangan-dipakai']]) ?>
             <?php endif ?>
 
             <?php if ($kekurangan !== [] && $galat === []) : ?>
-                <div class="flex items-start gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" role="status" id="keterangan-belum-lengkap">
-                    <?= ikon('circle-alert', 'mt-0.5 shrink-0') ?>
-                    <div class="min-w-0">
+                <?php ob_start() ?>
                         Nomor beregu ini belum lengkap: <?= esc(implode(', ', $kekurangan)) ?> belum diisi.
                         Lengkapi isian tim di bawah, lalu simpan.
-                    </div>
-                </div>
+                <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'status', 'id' => 'keterangan-belum-lengkap']]) ?>
             <?php endif ?>
 
             <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>

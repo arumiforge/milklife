@@ -44,23 +44,17 @@ $ikonAplikasi = aset('gambar/ikon-aplikasi/ikon-192.png');
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <?php if (! $aktif) : ?>
-        <div class="flex items-start gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" role="note" data-notifikasi-mati>
-            <?= ikon('info', 'mt-0.5 shrink-0') ?>
-            <div class="space-y-1">
+        <?php ob_start() ?>
                 <p class="font-semibold">Notifikasi belum dinyalakan di server ini.</p>
                 <p>Selama belum dinyalakan, pengunjung tidak melihat tombol Aktifkan notifikasi dan panitia belum bisa mengirim notifikasi.
                     Minta pengelola server menjalankan <code class="rounded bg-yellow-100 px-1">php spark notifikasi:kunci</code> sekali, lalu muat ulang halaman ini.</p>
-            </div>
-        </div>
+        <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'note', 'data-notifikasi-mati' => true]]) ?>
     <?php else : ?>
-        <div class="flex items-start gap-3 rounded-xl border border-primary-200 bg-primary-100 p-4 text-sm text-primary-900" role="note">
-            <?= ikon('info', 'mt-0.5 shrink-0') ?>
-            <div>
+        <?php ob_start() ?>
                 Notifikasi muncul di ponsel atau komputer pengunjung yang sudah menekan <strong class="font-semibold">Aktifkan notifikasi</strong> di menu halaman publik.
                 Di iPhone dan iPad, notifikasi hanya sampai bila web sudah dipasang sebagai aplikasi di layar utama.
                 Notifikasi yang sudah terkirim tidak bisa ditarik kembali.
-            </div>
-        </div>
+        <?= komponen('peringatan', ['jenis' => 'info', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'note']]) ?>
 
         <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-kirim-notifikasi">
             <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -107,7 +101,7 @@ $ikonAplikasi = aset('gambar/ikon-aplikasi/ikon-192.png');
                     </div>
 
                     <?php if (isset($galat['kirim'])) : ?>
-                        <p id="<?= $id('kirim') ?>" class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800"><?= esc($galat['kirim']) ?></p>
+                        <?= komponen('peringatan', ['jenis' => 'bahaya', 'isi' => esc($galat['kirim']), 'atribut' => ['id' => $id('kirim')]]) ?>
                     <?php endif ?>
 
                     <div class="flex flex-wrap gap-2">
@@ -142,7 +136,7 @@ $ikonAplikasi = aset('gambar/ikon-aplikasi/ikon-192.png');
         </h2>
 
         <?php if ($riwayat['baris'] === []) : ?>
-            <p class="rounded-xl border border-gray-200 px-4 py-3 text-gray-600">Belum ada notifikasi yang dikirim.</p>
+            <p class="text-sm text-gray-600">Belum ada notifikasi yang dikirim.</p>
         <?php else : ?>
             <div class="relative overflow-x-auto rounded-xl border border-gray-200">
                 <table class="w-full text-left text-sm text-gray-700" data-riwayat-notifikasi>
@@ -186,10 +180,10 @@ $ikonAplikasi = aset('gambar/ikon-aplikasi/ikon-192.png');
                     <p class="text-sm text-gray-600">Halaman <?= $riwayat['halaman'] ?> dari <?= $riwayat['jumlahHalaman'] ?></p>
                     <div class="flex gap-2">
                         <?php if ($riwayat['halaman'] > 1) : ?>
-                            <?= komponen('tombol', ['label' => 'Lebih baru', 'href' => $halaman($riwayat['halaman'] - 1), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'chevron-left', 'kelas' => 'min-h-11']) ?>
+                            <?= komponen('tombol', ['label' => 'Lebih baru', 'href' => $halaman($riwayat['halaman'] - 1), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'chevron-left']) ?>
                         <?php endif ?>
                         <?php if ($riwayat['halaman'] < $riwayat['jumlahHalaman']) : ?>
-                            <?= komponen('tombol', ['label' => 'Lebih lama', 'href' => $halaman($riwayat['halaman'] + 1), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'chevron-right', 'ikonKanan' => true, 'kelas' => 'min-h-11']) ?>
+                            <?= komponen('tombol', ['label' => 'Lebih lama', 'href' => $halaman($riwayat['halaman'] + 1), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'chevron-right', 'ikonKanan' => true]) ?>
                         <?php endif ?>
                     </div>
                 </nav>

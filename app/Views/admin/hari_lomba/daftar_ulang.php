@@ -89,18 +89,17 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
     </div>
 
     <?php if ($galat !== null) : ?>
-        <div class="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert" id="galat-cari">
-            <?= ikon('circle-alert', 'mt-0.5 shrink-0') ?>
+        <?php ob_start() ?>
             <p><?= esc($galat) ?></p>
-        </div>
+        <?= komponen('peringatan', ['jenis' => 'bahaya', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'alert', 'id' => 'galat-cari']]) ?>
     <?php endif ?>
 
     <?php if ($p !== null) : ?>
         <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-sekolah" id="hasil-daftar-ulang" data-pendaftaran="<?= esc($p['id_pendaftaran'], 'attr') ?>">
             <?php if ($hasil['digabung_dari'] !== null) : ?>
-                <div class="rounded-xl border border-primary-200 bg-primary-100 p-4 text-sm text-primary-900" id="keterangan-gabung">
+                <?php ob_start() ?>
                     ID <?= esc($hasil['digabung_dari']) ?> sudah digabung ke <?= esc($p['id_pendaftaran']) ?> (pendaftaran sekolah yang sama). Yang tampil di bawah ini pendaftaran gabungannya.
-                </div>
+                <?= komponen('peringatan', ['jenis' => 'info', 'isi' => ob_get_clean(), 'atribut' => ['id' => 'keterangan-gabung']]) ?>
             <?php endif ?>
 
             <div>
@@ -144,10 +143,10 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
             <?php endif ?>
 
             <?php if (! $lunas && ! $p['ditolak_semua']) : ?>
-                <div class="rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" role="alert" id="peringatan-menunggu">
+                <?php ob_start() ?>
                     <strong>Pendaftaran ini belum Lunas.</strong> Atletnya belum punya nomor atlet (BIB), dan daftar ulang belum bisa dicatat.
                     Bila sekolah membayar di tempat, tandai Lunas dulu di <a href="<?= site_url('admin/pendaftaran/' . $hasil['id']) ?>" class="font-semibold underline">rincian pendaftaran</a>, lalu pindai lagi.
-                </div>
+                <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'alert', 'id' => 'peringatan-menunggu']]) ?>
             <?php elseif ($p['ditolak_semua']) : ?>
                 <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-800" id="peringatan-ditolak">Semua atlet pendaftaran ini ditolak panitia. Tidak ada atlet yang ikut lomba.</div>
             <?php endif ?>
@@ -167,7 +166,7 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
                         <form action="<?= site_url('admin/daftar-ulang/' . $hasil['id'] . '/batal-bib') ?>" method="post" class="mt-2" id="formulir-batal-bib"
                             data-konfirmasi="<?= esc('Catatan BIB diambil untuk ' . $p['nama_sekolah'] . ' akan dihapus. Verifikasi atlet tidak berubah.', 'attr') ?>" data-konfirmasi-judul="Batalkan BIB diambil?" data-konfirmasi-tombol="Batalkan">
                             <?= csrf_field() ?>
-                            <?= komponen('tombol', ['label' => 'Batalkan', 'tipe' => 'submit', 'varian' => 'hantu', 'ikon' => 'undo-2', 'ukuran' => 'kecil', 'kelas' => 'min-h-11']) ?>
+                            <?= komponen('tombol', ['label' => 'Batalkan', 'tipe' => 'submit', 'varian' => 'hantu', 'ikon' => 'undo-2', 'ukuran' => 'kecil']) ?>
                         </form>
                     <?php else : ?>
                         <form action="<?= site_url('admin/daftar-ulang/' . $hasil['id'] . '/bib') ?>" method="post" class="mt-2 space-y-3" id="formulir-bib">
@@ -246,7 +245,7 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
                                             <form action="<?= site_url('admin/daftar-ulang/' . $hasil['id'] . '/batal-ikut') ?>" method="post" class="w-full sm:w-auto" data-form-batal-ikut>
                                                 <?= csrf_field() ?>
                                                 <input type="hidden" name="atlet" value="<?= $a['id'] ?>">
-                                                <?= komponen('tombol', ['label' => 'Batal', 'tipe' => 'submit', 'varian' => 'hantu', 'ikon' => 'undo-2', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 w-full sm:w-auto']) ?>
+                                                <?= komponen('tombol', ['label' => 'Batal', 'tipe' => 'submit', 'varian' => 'hantu', 'ikon' => 'undo-2', 'ukuran' => 'kecil', 'kelas' => 'w-full sm:w-auto']) ?>
                                             </form>
                                         <?php endif ?>
                                     </div>

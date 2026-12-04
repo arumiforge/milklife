@@ -38,28 +38,20 @@ $pilihan = kelas_isian();
     </p>
 
     <div class="flex flex-wrap gap-2">
-        <a class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center text-sm font-semibold transition-colors focus:outline-none focus:ring-4 <?= $jumlahUsulan > 0 ? 'bg-primary-700 text-white hover:bg-primary-800 focus:ring-primary-300' : 'border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:ring-gray-100' ?>" href="<?= site_url('admin/sekolah/usulan') ?>" id="tautan-usulan">
-            <?= ikon('message-square-text') ?> Usulan nama dari pendaftar
-            <?php if ($jumlahUsulan > 0) : ?>
-                <span class="ms-1 inline-flex items-center rounded-md bg-white px-2.5 py-0.5 text-xs font-semibold text-primary-800"><?= $jumlahUsulan ?> menunggu</span>
-            <?php endif ?>
-        </a>
+        <?= komponen('tombol', ['labelHtml' => 'Usulan nama dari pendaftar' . ($jumlahUsulan > 0 ? '<span class="ms-1 inline-flex items-center rounded-md bg-white px-2.5 py-0.5 text-xs font-semibold text-primary-800">' . $jumlahUsulan . ' menunggu</span>' : ''), 'href' => site_url('admin/sekolah/usulan'), 'ikon' => 'message-square-text', 'varian' => $jumlahUsulan > 0 ? 'utama' : 'kedua', 'atribut' => ['id' => 'tautan-usulan']]) ?>
         <?php if ($jumlahKembar > 0) : ?>
             <?= komponen('tombol', ['label' => 'Tambahkan nama desa ke nama yang sama', 'href' => site_url('admin/sekolah/nama-desa'), 'varian' => 'kedua', 'ikon' => 'map-pin', 'atribut' => ['id' => 'tautan-nama-desa']]) ?>
         <?php endif ?>
     </div>
 
     <?php if ($jumlahKembar > 0) : ?>
-        <div class="flex items-start gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" role="status" data-peringatan-kembar>
-            <?= ikon('triangle-alert', 'mt-0.5 shrink-0') ?>
-            <div class="min-w-0">
+        <?php ob_start() ?>
                 <strong><?= number_format($jumlahKembar, 0, ',', '.') ?> sekolah</strong> memakai nama yang sama dengan sekolah lain,
                 misalnya beberapa MI dengan nama MUHAMMADIYAH di desa berbeda. Tekan
                 <a class="font-semibold underline hover:no-underline" href="<?= site_url('admin/sekolah/nama-desa') ?>">Tambahkan nama desa ke nama yang sama</a> untuk memberi semuanya
                 nama desa sekaligus, contohnya MIS MUHAMMADIYAH JATI. Bisa juga satu per satu: pilih <em>Sama dengan sekolah lain</em>
                 di saringan Nama, lalu tekan Ubah.
-            </div>
-        </div>
+        <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'status', 'data-peringatan-kembar' => true]]) ?>
     <?php endif ?>
 
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-label="Daftar sekolah">

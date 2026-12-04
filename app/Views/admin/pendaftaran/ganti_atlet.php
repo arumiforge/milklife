@@ -76,7 +76,7 @@ $kalimatKonfirmasi = $a['nama'] . ' akan dikeluarkan dari pendaftaran ' . $p['id
     </section>
 
     <?php if ($form['hambatan'] !== []) : ?>
-        <div class="flex items-start gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" role="status" id="ganti-terhambat">
+        <div class="flex gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" role="status" id="ganti-terhambat">
             <?= ikon('triangle-alert', 'mt-0.5 shrink-0') ?>
             <ul class="space-y-1">
                 <?php foreach ($form['hambatan'] as $pesan) : ?>
@@ -86,7 +86,7 @@ $kalimatKonfirmasi = $a['nama'] . ' akan dikeluarkan dari pendaftaran ' . $p['id
         </div>
     <?php else : ?>
         <?php if (isset($galat['umum'])) : ?>
-            <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert" id="galat-ganti" tabindex="-1">
+            <div class="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert" id="galat-ganti" tabindex="-1">
                 <?= ikon('circle-alert', 'mt-0.5 shrink-0') ?>
                 <p><?= esc($galat['umum']) ?></p>
             </div>

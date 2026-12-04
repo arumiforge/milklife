@@ -96,7 +96,7 @@ $labelStatus  = $keuangan ? 'semua status' : 'status ' . (Rekap::STATUS[$status]
             <h2 class="flex items-center gap-2 text-lg font-bold text-gray-900" id="judul-rekap-gabungan"><?= ikon('layers', 'size-5 text-primary-700') ?> Rekap gabungan</h2>
             <p class="mt-1 text-sm text-gray-600">Semua data dalam satu file Excel, dipisah per sheet: Pendaftaran, Atlet, dan semua rekap di bawah (termasuk Tim Tanpa Pembayar).</p>
         </div>
-        <?= komponen('tombol', ['label' => 'Unduh rekap gabungan', 'href' => site_url('admin/rekap/gabungan/excel'), 'ikon' => 'file-spreadsheet', 'atribut' => ['id' => 'excel-gabungan']]) ?>
+        <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/rekap/gabungan/excel'), 'label' => 'Unduh rekap gabungan (Excel)', 'teks' => 'Unduh rekap gabungan', 'atribut' => ['id' => 'excel-gabungan']]) ?>
     </section>
 
     <section class="<?= $kartu ?>" id="ringkasan-atlet" aria-labelledby="judul-ringkasan-atlet">

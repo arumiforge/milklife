@@ -25,14 +25,11 @@ $jumlah = array_sum(array_map(static fn (array $k): int => count($k['rekor']), $
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
-    <div class="flex items-start gap-3 rounded-xl border border-primary-200 bg-primary-100 p-4 text-sm text-primary-900" role="note">
-        <?= ikon('info', 'mt-0.5 shrink-0') ?>
-        <div>
+    <?php ob_start() ?>
             Rekor dicatat mulai Seri 2. Saat hasil Final diterbitkan, prestasi yang lebih baik dari rekor menjadi rekor baru dan ditandai <?= Rekor::TANDA ?> di hasil dan videotron.
             Rekor dicatat per nomor, spesifikasi alat, dan cara pencatatan waktu: waktu tangan dan elektronik tidak saling memecahkan. NM, DNS, DNF, dan DQ tidak membuat rekor.
             Bila terbitan ditarik, rekor lama berlaku lagi. Anda juga bisa mengisi rekor dengan tangan.
-        </div>
-    </div>
+    <?= komponen('peringatan', ['jenis' => 'info', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'note']]) ?>
 
     <section id="sakelar-rekor" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-sakelar-rekor">
         <h2 id="judul-sakelar-rekor" class="text-lg font-bold text-gray-900">Halaman Rekor</h2>
@@ -60,7 +57,7 @@ $jumlah = array_sum(array_map(static fn (array $k): int => count($k['rekor']), $
         </div>
 
         <?php if ($kelompok === []) : ?>
-            <p class="rounded-xl border border-gray-200 px-4 py-3 text-gray-600" data-rekor-kosong>Belum ada rekor. Rekor tercatat sendiri saat hasil Final diterbitkan, atau tekan <strong class="font-semibold text-gray-900">Tambah rekor</strong> untuk mengisinya.</p>
+            <p class="text-sm text-gray-600" data-rekor-kosong>Belum ada rekor. Rekor tercatat sendiri saat hasil Final diterbitkan, atau tekan <strong class="font-semibold text-gray-900">Tambah rekor</strong> untuk mengisinya.</p>
         <?php endif ?>
 
         <div class="space-y-6">
@@ -109,15 +106,15 @@ $jumlah = array_sum(array_map(static fn (array $k): int => count($k['rekor']), $
                                         <td class="px-3 py-3 align-top">
                                             <div class="flex flex-wrap justify-end gap-2">
                                                 <?php if ($r['otomatis']) : ?>
-                                                    <?= komponen('tombol', ['label' => 'Lihat hasil', 'href' => site_url('admin/hasil/nomor/' . (int) $r['nomor_lomba_id']), 'ikon' => 'trophy', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap', 'atribut' => ['aria-label' => 'Lihat hasil ' . $r['nomor'] . ' ' . $k['kelompok_umur']]]) ?>
+                                                    <?= komponen('tombol', ['label' => 'Lihat hasil', 'href' => site_url('admin/hasil/nomor/' . (int) $r['nomor_lomba_id']), 'ikon' => 'trophy', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Lihat hasil ' . $r['nomor'] . ' ' . $k['kelompok_umur']]]) ?>
                                                 <?php else : ?>
-                                                    <?= komponen('tombol', ['label' => 'Ubah', 'href' => $alamat($r['id'] . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah rekor ' . $r['nomor'] . ' ' . $k['kelompok_umur']]]) ?>
+                                                    <?= komponen('tombol', ['label' => 'Ubah', 'href' => $alamat($r['id'] . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah rekor ' . $r['nomor'] . ' ' . $k['kelompok_umur']]]) ?>
                                                     <form action="<?= $alamat($r['id'] . '/hapus') ?>" method="post"
                                                         data-konfirmasi="<?= esc('Rekor ' . $r['nomor'] . ' ' . $k['kelompok_umur'] . ' (' . $r['teks'] . ', ' . $r['atlet'] . ') akan dihapus. Tindakan ini tidak bisa dibatalkan.', 'attr') ?>"
                                                         data-konfirmasi-judul="Hapus rekor?"
                                                         data-konfirmasi-tombol="Hapus rekor">
                                                         <?= csrf_field() ?>
-                                                        <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap text-red-700 hover:text-red-800', 'atribut' => ['aria-label' => 'Hapus rekor ' . $r['nomor'] . ' ' . $k['kelompok_umur']]]) ?>
+                                                        <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Hapus rekor ' . $r['nomor'] . ' ' . $k['kelompok_umur']]]) ?>
                                                     </form>
                                                 <?php endif ?>
                                             </div>

@@ -112,7 +112,7 @@ $kartu = kelas_kartu();
                     <div>
                         <div class="mb-1.5 flex flex-wrap items-end justify-between gap-2">
                             <label for="templat_pesan" class="block text-sm font-semibold text-gray-900">Isi pesan konfirmasi</label>
-                            <?= komponen('tombol', ['label' => 'Pakai pesan awal', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'rotate-ccw', 'kelas' => 'min-h-11', 'atribut' => ['id' => 'pakai-pesan-awal', 'data-pesan-awal' => $templatAwal]]) ?>
+                            <?= komponen('tombol', ['label' => 'Pakai pesan awal', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'rotate-ccw', 'atribut' => ['id' => 'pakai-pesan-awal', 'data-pesan-awal' => $templatAwal]]) ?>
                         </div>
                         <textarea class="<?= kelas_isian(isset($galat['templat_pesan'])) ?>" id="templat_pesan" name="templat_pesan" rows="10"
                             maxlength="2000"<?= isset($galat['templat_pesan']) ? ' aria-invalid="true"' : '' ?> aria-describedby="templat_pesan-bantuan<?= isset($galat['templat_pesan']) ? ' templat_pesan-galat' : '' ?>"><?= esc($isian['templat_pesan']) ?></textarea>

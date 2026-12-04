@@ -45,7 +45,7 @@ $kelasTd    = 'px-4 py-3 align-top';
         <h2 id="judul-usulan-menunggu" class="text-lg font-bold text-gray-900">Menunggu keputusan (<?= count($menunggu) ?>)</h2>
 
         <?php if ($menunggu === []) : ?>
-            <p class="text-gray-600" id="usulan-kosong">Belum ada usulan yang menunggu.</p>
+            <p class="text-sm text-gray-600" id="usulan-kosong">Belum ada usulan yang menunggu.</p>
         <?php endif ?>
 
         <div class="grid gap-4 xl:grid-cols-2">
@@ -86,7 +86,7 @@ $kelasTd    = 'px-4 py-3 align-top';
                         <label class="<?= $kelasLabel ?>" for="usulan-<?= $id ?>-alasan">Alasan menolak (tidak wajib)</label>
                         <div class="flex flex-wrap gap-2 sm:flex-nowrap">
                             <input type="text" class="<?= $kelasKotak ?>" id="usulan-<?= $id ?>-alasan" name="alasan" maxlength="<?= UsulanNamaSekolahModel::ALASAN_MAKSIMAL ?>">
-                            <?= komponen('tombol', ['label' => 'Tolak', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'x', 'kelas' => 'shrink-0 text-red-700!']) ?>
+                            <?= komponen('tombol', ['label' => 'Tolak', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ikon' => 'x', 'kelas' => 'shrink-0']) ?>
                         </div>
                     </form>
                 </article>

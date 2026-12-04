@@ -84,14 +84,14 @@ $komponen = array_values((array) ($isian['komponen'] ?? []));
                     data-konfirmasi="<?= esc('Tabel ' . $t['nama'] . ' beserta semua barisnya akan dihapus. Tindakan ini tidak bisa dibatalkan.', 'attr') ?>"
                     data-konfirmasi-judul="Hapus tabel skor?" data-konfirmasi-tombol="Hapus tabel">
                     <?= csrf_field() ?>
-                    <?= komponen('tombol', ['label' => 'Hapus tabel', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'trash-2', 'kelas' => 'text-red-700 hover:text-red-800']) ?>
+                    <?= komponen('tombol', ['label' => 'Hapus tabel', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ikon' => 'trash-2']) ?>
                 </form>
             <?php endif ?>
         </section>
     <?php endforeach ?>
 
     <?php if ($daftar === [] && $belumDipasang === []) : ?>
-        <p class="text-gray-600" id="tabel-kosong">Belum ada tabel skor.</p>
+        <p class="text-sm text-gray-600" id="tabel-kosong">Belum ada tabel skor.</p>
     <?php endif ?>
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="tambah-tabel" aria-labelledby="judul-tambah-tabel">

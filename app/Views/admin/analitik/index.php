@@ -100,7 +100,7 @@ $isian      = [
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <?= komponen('tombol', ['label' => 'Muat ulang data', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'refresh-cw', 'atribut' => ['data-muat-ulang' => '']]) ?>
-                        <?= komponen('tombol', ['label' => 'Unduh semua tabel', 'href' => site_url('admin/analitik/' . $kode . '/excel'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'file-spreadsheet', 'atribut' => ['data-excel-semua' => '']]) ?>
+                        <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/analitik/' . $kode . '/excel'), 'label' => 'Unduh semua tabel ' . $judul . ' (Excel)', 'teks' => 'Unduh semua tabel', 'atribut' => ['data-excel-semua' => '']]) ?>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3 md:grid-cols-4" data-angka-bagian></div>

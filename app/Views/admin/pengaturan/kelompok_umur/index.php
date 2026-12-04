@@ -69,9 +69,7 @@ $belumDiisi = static fn (string $teks = 'Belum diisi'): string => '<span class="
         </form>
 
         <?php if ($irisan !== []) : ?>
-            <div class="mt-4 flex items-start gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" role="status">
-                <?= ikon('signpost', 'mt-0.5 shrink-0') ?>
-                <div class="min-w-0">
+            <?php ob_start() ?>
                     <p class="mb-1 font-semibold">Tahun lahir yang kelompok umurnya dipilih pendaftar:</p>
                     <ul class="mb-1 list-disc space-y-0.5 ps-5">
                         <?php foreach ($irisan as $baris) : ?>
@@ -90,8 +88,7 @@ $belumDiisi = static fn (string $teks = 'Belum diisi'): string => '<span class="
                         Periksa bahwa irisan ini memang dari panitia, bukan salah ketik. Atlet lain tetap masuk kelompok umurnya
                         dengan sendirinya.
                     </p>
-                </div>
-            </div>
+            <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'kelas' => 'mt-4', 'atribut' => ['role' => 'status']]) ?>
         <?php elseif ($bolehPilih) : ?>
             <p class="mt-4 flex items-start gap-2 text-sm text-gray-600">
                 <?= ikon('circle-check', 'mt-0.5 size-4 shrink-0 text-green-700') ?>
@@ -161,10 +158,7 @@ $belumDiisi = static fn (string $teks = 'Belum diisi'): string => '<span class="
                                 </td>
                                 <td class="px-4 py-3">
                                     <div class="flex justify-end gap-2">
-                                        <a class="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:outline-none focus:ring-4 focus:ring-gray-100" href="<?= site_url('admin/pengaturan/kelompok-umur/' . (int) $ku['id'] . '/ubah') ?>">
-                                            <?= ikon('pencil', 'size-4') ?>
-                                            Ubah<span class="sr-only"> <?= esc($ku['nama']) ?></span>
-                                        </a>
+                                        <?= komponen('tombol', ['labelHtml' => 'Ubah<span class="sr-only"> ' . esc($ku['nama']) . '</span>', 'href' => site_url('admin/pengaturan/kelompok-umur/' . (int) $ku['id'] . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap']) ?>
                                         <form action="<?= site_url('admin/pengaturan/kelompok-umur/' . (int) $ku['id'] . '/hapus') ?>" method="post"
                                             <?php if ($bisaHapus) : ?>
                                                 data-konfirmasi="<?= esc('Kelompok umur ' . $ku['nama'] . ' akan dihapus beserta jenjang dan awalan nomor atletnya. Tindakan ini tidak bisa dibatalkan.', 'attr') ?>"
@@ -172,10 +166,7 @@ $belumDiisi = static fn (string $teks = 'Belum diisi'): string => '<span class="
                                                 data-konfirmasi-tombol="Hapus kelompok umur"
                                             <?php endif ?>>
                                             <?= csrf_field() ?>
-                                            <button type="submit" class="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-red-300 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100">
-                                                <?= ikon('trash-2', 'size-4') ?>
-                                                Hapus<span class="sr-only"> <?= esc($ku['nama']) ?></span>
-                                            </button>
+                                            <?= komponen('tombol', ['labelHtml' => 'Hapus<span class="sr-only"> ' . esc($ku['nama']) . '</span>', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap']) ?>
                                         </form>
                                     </div>
                                 </td>

@@ -1,7 +1,7 @@
 /*
  * Cetak nomor atlet (BIB) (F13-01, K216): `admin/nomor-atlet/cetak`.
  *
- * 1. Bentuk kolom `unduhBib` untuk `tabel-admin.js`: dua tombol berlabel per
+ * 1. Bentuk kolom `unduhBib` untuk `tabel-admin.js`: dua tombol unduh ikon saja per
  *    sekolah, "Gambar (ZIP JPG)" dan "PDF", disalin dari
  *    `<template id="templat-unduh-bib">` (dibuat server, jadi kelas dan
  *    ikonnya ikut tw.css dan sprite). `__KUNCI__` diganti kunci sekolah

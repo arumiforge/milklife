@@ -38,7 +38,7 @@ $td     = 'px-3 py-2 align-top';
             <h2 class="text-lg font-bold text-gray-900" id="judul-ringkasan">Yang akan diberi nomor</h2>
 
             <?php if ($kosong) : ?>
-                <p class="text-gray-600" id="ringkasan-kosong">Belum ada atlet dari pendaftaran Lunas. Nomor atlet (BIB) hanya dibuat untuk pendaftaran yang sudah Lunas.</p>
+                <p class="text-sm text-gray-600" id="ringkasan-kosong">Belum ada atlet dari pendaftaran Lunas. Nomor atlet (BIB) hanya dibuat untuk pendaftaran yang sudah Lunas.</p>
             <?php else : ?>
                 <p class="text-gray-700" id="ringkasan-jumlah"><strong><?= $ringkasan['atlet'] ?></strong> atlet dari <strong><?= $ringkasan['sekolah'] ?></strong> sekolah dengan pendaftaran Lunas.</p>
                 <div class="relative overflow-x-auto rounded-xl border border-gray-200">
@@ -88,11 +88,10 @@ $td     = 'px-3 py-2 align-top';
                 <?php endif ?>
             </p>
 
-            <div class="flex items-start gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" role="note">
-                <?= ikon('triangle-alert', 'mt-0.5 size-4 shrink-0') ?>
+            <?php ob_start() ?>
                 <p>Semua nomor atlet (BIB) lama diganti. Jangan urutkan ulang setelah nomor atlet dibagikan ke peserta.
                 Pendaftaran yang ditandai Lunas sesudahnya mendapat nomor lanjutan. Bila perlu, urutkan lagi sebelum nomor atlet diambil sekolah.</p>
-            </div>
+            <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'note']]) ?>
 
             <?php if ($kurang !== []) : ?>
                 <p class="text-sm font-medium text-red-700" id="awalan-kurang">

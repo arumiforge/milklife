@@ -29,13 +29,10 @@ $penuh    = count($album) >= GaleriModel::BATAS;
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <?= $this->include('admin/pengaturan/_navigasi') ?>
 
-    <div class="flex items-start gap-3 rounded-xl border border-primary-200 bg-primary-100 p-4 text-sm text-primary-900" role="note">
-        <?= ikon('info', 'mt-0.5 shrink-0') ?>
-        <div>
+    <?php ob_start() ?>
             Foto acara tidak diunggah ke web ini. Setiap album berisi sampul dan tautan ke album Instagram atau Google Drive panitia.
             Pengunjung yang menekan album dibawa ke sana di tab baru. Album tanpa tautan atau yang disembunyikan tidak tampil untuk umum.
-        </div>
-    </div>
+    <?= komponen('peringatan', ['jenis' => 'info', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'note']]) ?>
 
     <section id="sakelar-galeri" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-sakelar-galeri">
         <h2 id="judul-sakelar-galeri" class="text-lg font-bold text-gray-900">Halaman Galeri</h2>
@@ -68,7 +65,7 @@ $penuh    = count($album) >= GaleriModel::BATAS;
         </div>
 
         <?php if ($album === []) : ?>
-            <p class="rounded-xl border border-gray-200 px-4 py-3 text-gray-600">Belum ada album. Tekan <strong class="font-semibold text-gray-900">Tambah album</strong> untuk menambahkan album pertama.</p>
+            <p class="text-sm text-gray-600">Belum ada album. Tekan <strong class="font-semibold text-gray-900">Tambah album</strong> untuk menambahkan album pertama.</p>
         <?php else : ?>
             <div class="relative overflow-x-auto rounded-xl border border-gray-200">
                 <table class="w-full text-left text-sm text-gray-700" data-tabel-klien>
@@ -120,20 +117,20 @@ $penuh    = count($album) >= GaleriModel::BATAS;
                                         <?php foreach (['naik' => ['arrow-up', 'Naikkan', $i === 0], 'turun' => ['arrow-down', 'Turunkan', $i === $terakhir]] as $arah => [$ikon, $label, $mati]) : ?>
                                             <form action="<?= $alamat($id . '/' . $arah) ?>" method="post">
                                                 <?= csrf_field() ?>
-                                                <?= komponen('tombol', ['label' => '', 'ikon' => $ikon, 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 min-w-11', 'nonaktif' => $mati, 'atribut' => ['title' => $label, 'aria-label' => $label . ' ' . $judul]]) ?>
+                                                <?= komponen('tombol', ['label' => '', 'ikon' => $ikon, 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-w-11', 'nonaktif' => $mati, 'atribut' => ['title' => $label, 'aria-label' => $label . ' ' . $judul]]) ?>
                                             </form>
                                         <?php endforeach ?>
-                                        <?= komponen('tombol', ['label' => 'Ubah', 'href' => $alamat($id . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah ' . $judul]]) ?>
+                                        <?= komponen('tombol', ['label' => 'Ubah', 'href' => $alamat($id . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah ' . $judul]]) ?>
                                         <form action="<?= $alamat($id . '/aktif') ?>" method="post">
                                             <?= csrf_field() ?>
-                                            <?= komponen('tombol', ['label' => $aktif ? 'Sembunyikan' : 'Tampilkan', 'ikon' => $aktif ? 'eye-off' : 'eye', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap', 'atribut' => ['aria-label' => ($aktif ? 'Sembunyikan ' : 'Tampilkan ') . $judul]]) ?>
+                                            <?= komponen('tombol', ['label' => $aktif ? 'Sembunyikan' : 'Tampilkan', 'ikon' => $aktif ? 'eye-off' : 'eye', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => ($aktif ? 'Sembunyikan ' : 'Tampilkan ') . $judul]]) ?>
                                         </form>
                                         <form action="<?= $alamat($id . '/hapus') ?>" method="post"
                                             data-konfirmasi="<?= esc('Album "' . $judul . '" dan sampulnya akan dihapus. Foto di Instagram atau Google Drive tidak ikut terhapus. Tindakan ini tidak bisa dibatalkan. Bila hanya ingin menyembunyikannya, tekan Sembunyikan.', 'attr') ?>"
                                             data-konfirmasi-judul="Hapus album?"
                                             data-konfirmasi-tombol="Hapus album">
                                             <?= csrf_field() ?>
-                                            <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap text-red-700 hover:text-red-800', 'atribut' => ['aria-label' => 'Hapus ' . $judul]]) ?>
+                                            <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Hapus ' . $judul]]) ?>
                                         </form>
                                     </div>
                                 </td>

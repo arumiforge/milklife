@@ -70,8 +70,8 @@ $pertama  = array_key_first($seri);
         <?php endif ?>
     <?php else : ?>
         <div class="flex flex-wrap gap-2" data-tombol-blok hidden>
-            <?= komponen('tombol', ['label' => 'Buka semua', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'chevrons-up-down', 'kelas' => 'min-h-11', 'atribut' => ['data-buka-semua' => '1']]) ?>
-            <?= komponen('tombol', ['label' => 'Tutup semua', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'chevrons-down-up', 'kelas' => 'min-h-11', 'atribut' => ['data-tutup-semua' => '1']]) ?>
+            <?= komponen('tombol', ['label' => 'Buka semua', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'chevrons-up-down', 'atribut' => ['data-buka-semua' => '1']]) ?>
+            <?= komponen('tombol', ['label' => 'Tutup semua', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'chevrons-down-up', 'atribut' => ['data-tutup-semua' => '1']]) ?>
         </div>
 
         <?php foreach ($seri as $n => $s) : ?>

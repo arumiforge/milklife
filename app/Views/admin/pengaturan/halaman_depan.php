@@ -218,7 +218,7 @@ $kartu = kelas_kartu();
         </p>
 
         <?php if ($carousel === []) : ?>
-            <p class="mb-4 text-gray-600" data-carousel-kosong>Belum ada foto di carousel.</p>
+            <p class="mb-4 text-sm text-gray-600" data-carousel-kosong>Belum ada foto di carousel.</p>
         <?php else : ?>
             <ol class="mb-6 grid gap-2" data-daftar-carousel>
                 <?php foreach ($carousel as $i => $foto) : ?>
@@ -237,7 +237,7 @@ $kartu = kelas_kartu();
                                     <form action="<?= $alamatFoto . '/' . $arah ?>" method="post">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="berkas" value="<?= esc($foto['berkas'], 'attr') ?>">
-                                        <button type="submit" class="inline-flex size-11 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:outline-none focus:ring-4 focus:ring-gray-100"><?= ikon($ikonArah) ?><span class="sr-only"><?= $labelArah ?> foto <?= $urutan ?></span></button>
+                                        <?= komponen('tombol', ['labelHtml' => '<span class="sr-only">' . $labelArah . ' foto ' . $urutan . '</span>', 'ikon' => $ikonArah, 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-w-11']) ?>
                                     </form>
                                 <?php endif ?>
                             <?php endforeach ?>
@@ -246,7 +246,7 @@ $kartu = kelas_kartu();
                                 data-konfirmasi-judul="Hapus foto?" data-konfirmasi-tombol="Hapus foto">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="berkas" value="<?= esc($foto['berkas'], 'attr') ?>">
-                                <button type="submit" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-300 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100"><?= ikon('trash-2') ?> Hapus<span class="sr-only"> foto <?= $urutan ?></span></button>
+                                <?= komponen('tombol', ['labelHtml' => 'Hapus<span class="sr-only"> foto ' . $urutan . '</span>', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil']) ?>
                             </form>
                         </span>
                     </li>

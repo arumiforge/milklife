@@ -71,9 +71,7 @@ $galatBaris = $galat === [] ? '' : ' aria-describedby="baris-galat"';
                 <h3 class="text-lg font-bold text-gray-900" id="judul-impor">Ganti dari Excel</h3>
                 <p class="mt-1 text-sm text-gray-600">Kolom A prestasi (misalnya <?= $contoh ?><?= $waktu ? ' atau 2:05,10' : '' ?>), kolom B poin. Baris judul boleh ada. Semua baris <?= esc($judul) ?> diganti isi berkas. Bila ada baris yang salah, tidak ada yang diganti.</p>
                 <?php if ($galatImpor !== []) : ?>
-                    <ul class="mt-3 list-disc space-y-0.5 rounded-xl border border-red-200 bg-red-50 p-4 ps-8 text-sm text-red-900" id="galat-impor" role="alert">
-                        <?php foreach ($galatImpor as $pesan) : ?><li><?= esc($pesan) ?></li><?php endforeach ?>
-                    </ul>
+                    <?= komponen('peringatan', ['jenis' => 'bahaya', 'isi' => '<ul class="list-disc space-y-0.5 ps-5">' . implode('', array_map(static fn (string $pesan): string => '<li>' . esc($pesan) . '</li>', $galatImpor)) . '</ul>', 'kelas' => 'mt-3', 'atribut' => ['id' => 'galat-impor']]) ?>
                 <?php endif ?>
                 <form action="<?= site_url($alamat . '/impor') ?>" method="post" enctype="multipart/form-data" class="mt-4 space-y-3"
                     data-konfirmasi="<?= esc('Semua baris ' . $judul . ' akan diganti isi berkas Excel, lalu poin hasil lomba dihitung ulang.', 'attr') ?>"
@@ -85,7 +83,7 @@ $galatBaris = $galat === [] ? '' : ' aria-describedby="baris-galat"';
                     </div>
                     <?= komponen('tombol', ['label' => 'Ganti dari Excel', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'upload']) ?>
                 </form>
-                <a class="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-700 hover:underline" href="<?= site_url($alamat . '/excel') ?>"><?= ikon('sheet', 'size-4') ?> Unduh baris ini sebagai Excel</a>
+                <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url($alamat . '/excel'), 'label' => 'Unduh baris ini sebagai Excel', 'tambat' => 'awal', 'kelas' => 'mt-3']) ?>
             </section>
             <?= komponen('tombol', ['label' => 'Kembali ke daftar tabel', 'href' => site_url('admin/pengaturan/tabel-skor') . '#tabel-' . $tabel['id'], 'varian' => 'kedua', 'ikon' => 'arrow-left']) ?>
         </div>
@@ -94,7 +92,7 @@ $galatBaris = $galat === [] ? '' : ' aria-describedby="baris-galat"';
             <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-baris">
                 <h3 class="text-lg font-bold text-gray-900" id="judul-baris">Baris tabel</h3>
                 <?php if ($baris === []) : ?>
-                    <p class="mt-2 text-gray-600" id="baris-kosong">Belum ada baris. Isi lewat Excel atau satu per satu.</p>
+                    <p class="mt-2 text-sm text-gray-600" id="baris-kosong">Belum ada baris. Isi lewat Excel atau satu per satu.</p>
                 <?php else : ?>
                     <form action="<?= site_url($alamat . '/hapus') ?>" method="post" id="hapus-baris" class="mt-4"
                         data-konfirmasi="<?= esc('Baris yang dipilih akan dihapus dari tabel ' . $judul . ', lalu poin hasil lomba dihitung ulang.', 'attr') ?>"
@@ -112,7 +110,7 @@ $galatBaris = $galat === [] ? '' : ' aria-describedby="baris-galat"';
                                         <tr class="border-t border-gray-100">
                                             <td class="px-4 py-1"><?= $teks ?></td>
                                             <td class="px-4 py-1 text-end"><?= $poin ?></td>
-                                            <td class="px-4 py-1 text-end"><button type="submit" name="prestasi" value="<?= $prestasi ?>" class="inline-flex size-11 items-center justify-center rounded-lg text-red-700 hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100"><?= ikon('trash-2', 'size-4') ?><span class="sr-only"> Hapus baris <?= $teks ?></span></button></td>
+                                            <td class="px-4 py-1 text-end"><?= komponen('tombol', ['labelHtml' => '<span class="sr-only">Hapus baris ' . $teks . '</span>', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'kelas' => 'min-w-11', 'atribut' => ['name' => 'prestasi', 'value' => $prestasi]]) ?></td>
                                         </tr>
                                     <?php endforeach ?>
                                 </tbody>

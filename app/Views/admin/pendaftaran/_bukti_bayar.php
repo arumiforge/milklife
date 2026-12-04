@@ -68,14 +68,14 @@ $jumlahBaru   = count(array_filter($daftarBukti, static fn (array $b): bool => (
     </div>
 
     <?php if ($jumlahBaru > 0) : ?>
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-primary-900" id="bukti-baru" role="status">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-transparent bg-primary-100 p-4 text-sm text-primary-900" id="bukti-baru" role="status">
             <p class="flex min-w-0 flex-1 basis-64 items-start gap-2">
                 <?= ikon('bell', 'mt-0.5 size-4 shrink-0') ?>
                 <span><?= $jumlahBaru ?> bukti bayar baru dari ofisial belum diperiksa. Bukti ikut ditandai sudah diperiksa saat pendaftaran ditandai Lunas.</span>
             </p>
             <form action="<?= site_url($dasarBukti . '/diperiksa') ?>" method="post" id="form-bukti-diperiksa">
                 <?= csrf_field() ?>
-                <?= komponen('tombol', ['label' => 'Sudah diperiksa', 'tipe' => 'submit', 'ukuran' => 'kecil', 'ikon' => 'check', 'kelas' => 'min-h-11 whitespace-nowrap']) ?>
+                <?= komponen('tombol', ['label' => 'Sudah diperiksa', 'tipe' => 'submit', 'ukuran' => 'kecil', 'ikon' => 'check', 'kelas' => 'whitespace-nowrap']) ?>
             </form>
         </div>
     <?php endif ?>
@@ -83,7 +83,7 @@ $jumlahBaru   = count(array_filter($daftarBukti, static fn (array $b): bool => (
     <div class="grid gap-4 lg:grid-cols-3">
         <div class="lg:col-span-2">
             <?php if ($daftarBukti === []) : ?>
-                <div class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center" data-bukti-kosong>
+                <div class="flex flex-col items-center rounded-2xl border border-dashed border-gray-300 bg-white px-4 py-6 text-center" data-bukti-kosong>
                     <span class="mb-2 inline-flex size-12 items-center justify-center rounded-full bg-white text-gray-500 shadow-lembut"><?= ikon('receipt-text', 'size-6') ?></span>
                     <p class="font-semibold text-gray-900">Belum ada bukti bayar</p>
                     <p class="mt-1 max-w-md text-sm text-gray-600">
@@ -123,7 +123,7 @@ $jumlahBaru   = count(array_filter($daftarBukti, static fn (array $b): bool => (
                                         · <?= esc(Unggahan::ukuranTeks((int) $bukti['ukuran'])) ?>
                                     </span>
                                     <div class="flex flex-wrap gap-2 pt-1">
-                                        <a class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-900 hover:bg-gray-50 hover:text-primary-700" href="<?= $alamatUnduh ?>">
+                                        <a class="inline-flex items-center justify-center gap-2 rounded-lg text-center font-semibold transition-colors focus:outline-none focus:ring-4 border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:ring-gray-100 min-h-11 px-3 py-1.5 text-sm" href="<?= $alamatUnduh ?>">
                                             <?= ikon('download', 'size-4') ?> Unduh<span class="sr-only"> <?= esc(lcfirst($keterangan)) ?></span>
                                         </a>
                                         <form action="<?= site_url($dasarBukti . '/' . (int) $bukti['id'] . '/hapus') ?>" method="post"
@@ -131,7 +131,7 @@ $jumlahBaru   = count(array_filter($daftarBukti, static fn (array $b): bool => (
                                             data-konfirmasi-judul="Hapus bukti bayar?"
                                             data-konfirmasi-tombol="Hapus gambar">
                                             <?= csrf_field() ?>
-                                            <button type="submit" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-50">
+                                            <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg text-center font-semibold transition-colors focus:outline-none focus:ring-4 border border-red-600 bg-white text-red-700 hover:bg-red-50 hover:text-red-800 focus:ring-red-200 min-h-11 px-3 py-1.5 text-sm">
                                                 <?= ikon('trash-2', 'size-4') ?> Hapus<span class="sr-only"> <?= esc(lcfirst($keterangan)) ?></span>
                                             </button>
                                         </form>

@@ -4,10 +4,19 @@
  *
  *     komponen('tombol', ['label' => 'Daftarkan sekolah', 'href' => site_url('pendaftaran'), 'ikon' => 'arrow-right', 'ikonKanan' => true]);
  *     komponen('tombol', ['label' => 'Simpan', 'tipe' => 'submit']);
- *     komponen('tombol', ['label' => 'Hapus', 'varian' => 'bahaya', 'atribut' => ['data-konfirmasi' => 'Hapus album ini?']]);
+ *     komponen('tombol', ['label' => 'Hapus', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'tipe' => 'submit', 'atribut' => ['data-konfirmasi' => 'Hapus album ini?']]);
+ *
+ * Tombol hapus dua gaya saja (K247 butir 1): `bahaya-garis` (garis merah, teks
+ * merah, latar putih) untuk menghapus satu baris, `bahaya` (merah penuh) untuk
+ * tindakan final. Semua ukuran paling sedikit 44 piksel tingginya; tambalan
+ * `'kelas' => 'min-h-11'` tidak diperlukan lagi.
  *
  * @var string                     $label
- * @var string|null                $varian    utama (bawaan) | oranye | kedua | bahaya | hantu
+ * @var string|null                $labelHtml HTML label yang sudah di-escape (misalnya label dengan `sr-only` atau
+ *                                            lencana jumlah); bila diisi, menggantikan `label`
+ * @var string|null                $labelKelas kelas pembungkus label, misalnya `hidden xl:inline` untuk label yang
+ *                                            hanya tampil di layar lebar (beri `aria-label` lewat `atribut`)
+ * @var string|null                $varian    utama (bawaan) | oranye | kedua | bahaya | bahaya-garis | hantu
  * @var string|null                $ukuran    sedang (bawaan) | kecil | besar
  * @var string|null                $ikon      nama ikon Lucide
  * @var bool|null                  $ikonKanan ikon di kanan label
@@ -19,26 +28,22 @@
  * @var array<string, scalar|null> $atribut   atribut tambahan (`data-*`, `aria-*`, `id`, …)
  */
 
-$varian = [
-    // Warna dan latar sapuan kuas G10-11 (bila berkasnya ada) dari kelas `tombol-utama-berart` (F10-05).
-    'utama'  => 'tombol-utama-berart focus:ring-primary-300',
-    'oranye' => 'tombol-utama-berart tombol-berart-oranye focus:ring-oranye-300',
-    'kedua'  => 'border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:ring-gray-100',
-    'bahaya' => 'bg-red-700 text-white hover:bg-red-800 focus:ring-red-300',
-    'hantu'  => 'text-primary-700 hover:bg-primary-100 focus:ring-primary-100',
-][$varian ?? 'utama'] ?? '';
+use App\Libraries\KelasTombol;
 
-$ukuran = [
-    'kecil'  => 'min-h-9 px-3 py-1.5 text-sm',
-    'sedang' => 'min-h-11 px-5 py-2.5 text-sm',
-    'besar'  => 'min-h-12 px-6 py-3 text-base',
-][$ukuran ?? 'sedang'] ?? '';
+// Kelas satu sumber dengan tombol wizard (`Libraries/KelasTombol`, K247); varian utama dan oranye
+// memakai warna dan latar sapuan kuas G10-11 (bila berkasnya ada) dari kelas `tombol-utama-berart` (F10-05).
+$varian = KelasTombol::VARIAN[$varian ?? 'utama'] ?? '';
+$ukuran = KelasTombol::UKURAN[$ukuran ?? 'sedang'] ?? '';
 
-$kelasAkhir = trim('inline-flex items-center justify-center gap-2 rounded-lg text-center font-semibold transition-colors focus:outline-none focus:ring-4 '
+$kelasAkhir = trim(KelasTombol::DASAR . ' '
     . $varian . ' ' . $ukuran . (($blok ?? false) ? ' w-full' : '')
     . (($nonaktif ?? false) ? ' pointer-events-none cursor-not-allowed opacity-60' : '') . ' ' . ($kelas ?? ''));
 
-$isi = esc($label);
+$isi = $labelHtml ?? esc($label ?? '');
+
+if (! empty($labelKelas) && $isi !== '') {
+    $isi = '<span class="' . esc($labelKelas) . '">' . $isi . '</span>';
+}
 
 if (! empty($ikon)) {
     $isi = ($ikonKanan ?? false) ? $isi . ikon($ikon) : ikon($ikon) . $isi;

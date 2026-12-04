@@ -86,7 +86,7 @@ use App\Libraries\Pendaftaran\KelasTampilan as K;
         <div id="sekolah-usulan-kotak" class="rounded-xl border border-gray-200 bg-gray-50 p-4" hidden>
             <div class="mb-2 flex items-center justify-between gap-3">
                 <label class="<?= K::LABEL ?> !mb-0 flex items-center gap-2" for="sekolah-nama-usulan"><?= ikon('pencil', 'size-4 text-primary-700') ?>Usulan nama lengkap sekolah</label>
-                <button type="button" class="<?= K::TAUTAN ?> !min-h-9 text-sm" id="sekolah-usulan-batal" hidden><?= ikon('x', 'size-4') ?>Batal</button>
+                <button type="button" class="<?= K::TAUTAN ?> text-sm" id="sekolah-usulan-batal" hidden><?= ikon('x', 'size-4') ?>Batal</button>
             </div>
             <input type="text" class="<?= K::ISIAN ?>" id="sekolah-nama-usulan" maxlength="150" autocomplete="off" data-jalur="sekolah.nama_usulan"
                 placeholder="Contoh: MIS MUHAMMADIYAH JATI" aria-describedby="sekolah-nama-usulan-keterangan">

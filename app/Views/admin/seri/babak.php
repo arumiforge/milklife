@@ -88,23 +88,23 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
             <?php endif ?>
             <div class="mt-2 flex flex-wrap gap-2">
                 <?php if (! $babak['dikunci'] && $babak['dibagi'] === 0 && $bisaBagi) : ?>
-                    <?= komponen('tombol', ['label' => 'Ke Bagi otomatis', 'href' => '#bagi-otomatis', 'ikon' => 'shuffle', 'ukuran' => 'kecil', 'kelas' => 'min-h-11']) ?>
+                    <?= komponen('tombol', ['label' => 'Ke Bagi otomatis', 'href' => '#bagi-otomatis', 'ikon' => 'shuffle', 'ukuran' => 'kecil']) ?>
                 <?php elseif (! $babak['dikunci'] && $babak['peserta'] > 0) : ?>
-                    <?= komponen('tombol', ['label' => 'Ke Kunci daftar heat', 'href' => '#kunci-seri', 'ikon' => 'lock', 'ukuran' => 'kecil', 'kelas' => 'min-h-11']) ?>
+                    <?= komponen('tombol', ['label' => 'Ke Kunci daftar heat', 'href' => '#kunci-seri', 'ikon' => 'lock', 'ukuran' => 'kecil']) ?>
                 <?php endif ?>
                 <?php if ($babak['dikunci']) : ?>
-                    <?= komponen('tombol_pdf', ['href' => site_url('admin/juri/babak/' . $babak['id'] . '/pdf'), 'tombol' => ['label' => 'Cetak lembar juri', 'varian' => $babak['ada_hasil'] ? 'kedua' : 'utama', 'ikon' => 'printer', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['data-tautan-langkah' => 'lembar-juri']]]) ?>
-                    <?= komponen('tombol', ['label' => 'Foto lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'camera', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['data-tautan-langkah' => 'foto-juri']]) ?>
-                    <?= komponen('tombol', ['label' => 'Isian wasit', 'href' => site_url('admin/wasit/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'clipboard-pen', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['data-tautan-langkah' => 'isian-wasit']]) ?>
+                    <?= komponen('tombol_pdf', ['href' => site_url('admin/juri/babak/' . $babak['id'] . '/pdf'), 'tombol' => ['label' => 'Cetak lembar juri', 'varian' => $babak['ada_hasil'] ? 'kedua' : 'utama', 'ikon' => 'printer', 'ukuran' => 'kecil', 'atribut' => ['data-tautan-langkah' => 'lembar-juri']]]) ?>
+                    <?= komponen('tombol', ['label' => 'Foto lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'camera', 'ukuran' => 'kecil', 'atribut' => ['data-tautan-langkah' => 'foto-juri']]) ?>
+                    <?= komponen('tombol', ['label' => 'Isian wasit', 'href' => site_url('admin/wasit/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'clipboard-pen', 'ukuran' => 'kecil', 'atribut' => ['data-tautan-langkah' => 'isian-wasit']]) ?>
                 <?php endif ?>
-                <?= komponen('tombol', ['label' => 'Hasil babak ini', 'href' => site_url('admin/hasil/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'trophy', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['data-tautan-langkah' => 'hasil']]) ?>
+                <?= komponen('tombol', ['label' => 'Hasil babak ini', 'href' => site_url('admin/hasil/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'trophy', 'ukuran' => 'kecil', 'atribut' => ['data-tautan-langkah' => 'hasil']]) ?>
                 <?php if ($bisaSusun) : ?>
-                    <?= komponen('tombol', ['label' => 'Susun babak berikut', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/susun'), 'varian' => 'kedua', 'ikon' => 'list-checks', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['id' => 'tautan-susun-berikut', 'data-tautan-langkah' => 'susun']]) ?>
+                    <?= komponen('tombol', ['label' => 'Susun babak berikut', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/susun'), 'varian' => 'kedua', 'ikon' => 'list-checks', 'ukuran' => 'kecil', 'atribut' => ['id' => 'tautan-susun-berikut', 'data-tautan-langkah' => 'susun']]) ?>
                 <?php endif ?>
                 <?php if ($babak['dibagi'] > 0) : ?>
-                    <?= komponen('tombol_pdf', ['href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf'), 'tombol' => ['label' => 'Unduh PDF nomor ini', 'varian' => 'hantu', 'ikon' => 'download', 'ukuran' => 'kecil', 'kelas' => 'min-h-11']]) ?>
+                    <?= komponen('tombol_pdf', ['href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf'), 'tombol' => ['label' => 'Unduh PDF nomor ini', 'varian' => 'hantu', 'ikon' => 'download', 'ukuran' => 'kecil']]) ?>
                     <?php if ($babak['dikunci']) : ?>
-                        <?= komponen('tombol', ['label' => 'Flyer JPG daftar start', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/jpg'), 'varian' => 'hantu', 'ikon' => 'image-down', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh flyer JPG daftar start per heat ' . $babak['nama'], 'data-flyer-jpg' => 'heat']]) ?>
+                        <?= komponen('tombol_unduh', ['jenis' => 'jpg', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/jpg'), 'label' => 'Unduh flyer JPG daftar start per heat ' . $babak['nama'], 'teks' => 'Flyer JPG daftar start', 'atribut' => ['data-flyer-jpg' => 'heat']]) ?>
                     <?php endif ?>
                 <?php endif ?>
             </div>

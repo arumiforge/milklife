@@ -50,10 +50,9 @@ $panjang = JendelaKeputusan::PANJANG;
     </p>
 
     <?php if (! $aktif) : ?>
-        <div class="flex items-start gap-2 rounded-xl border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-900" role="status" data-keputusan-nonaktif>
-            <?= ikon('info', 'mt-0.5 size-4 shrink-0') ?>
-            <span>Jendela ini sedang nonaktif. Teks tetapnya masih tampil di Cek Pendaftaran dan Bantuan. Aktifkan lagi di <a class="font-semibold underline" href="<?= site_url('admin/pengaturan/pengumuman#jendela-pengunjung') ?>">daftar jendela</a>.</span>
-        </div>
+        <?php ob_start() ?>
+            Jendela ini sedang nonaktif. Teks tetapnya masih tampil di Cek Pendaftaran dan Bantuan. Aktifkan lagi di <a class="font-semibold underline" href="<?= site_url('admin/pengaturan/pengumuman#jendela-pengunjung') ?>">daftar jendela</a>.
+        <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'status', 'data-keputusan-nonaktif' => true]]) ?>
     <?php endif ?>
 
     <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>

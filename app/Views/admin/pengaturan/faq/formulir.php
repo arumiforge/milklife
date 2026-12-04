@@ -82,11 +82,11 @@ $bantuan = kelas_bantuan();
                     </p>
                     <?= $pesan('jawaban') ?>
                     <?php if ($tidakDikenal !== []) : ?>
-                        <div class="mt-2 rounded-xl border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-900" role="status">
+                        <?php ob_start() ?>
                             Isian otomatis ini tidak dikenal dan akan tampil apa adanya:
                             <?= esc(implode(', ', array_map(static fn (string $n): string => '{' . $n . '}', $tidakDikenal))) ?>.
                             Periksa ejaannya dengan daftar di samping.
-                        </div>
+                        <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'kelas' => 'mt-2', 'atribut' => ['role' => 'status']]) ?>
                     <?php endif ?>
                 </div>
 

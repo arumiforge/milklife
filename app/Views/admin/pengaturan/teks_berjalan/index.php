@@ -83,7 +83,7 @@ $kartu    = kelas_kartu();
         <p class="mt-1 text-sm text-gray-600">Urutan di sini sama dengan urutan tampil.</p>
 
         <?php if ($butir === []) : ?>
-            <p class="mt-4 rounded-xl border border-gray-200 px-4 py-3 text-gray-600">Belum ada teks. Tulis teks pertama di bagian Tambah teks.</p>
+            <p class="mt-4 text-sm text-gray-600">Belum ada teks. Tulis teks pertama di bagian Tambah teks.</p>
         <?php else : ?>
             <ol class="mt-4 divide-y divide-gray-100 rounded-xl border border-gray-200">
                 <?php foreach ($butir as $i => $baris) : ?>
@@ -113,20 +113,20 @@ $kartu    = kelas_kartu();
                             <?php foreach (['naik' => ['arrow-up', 'Naikkan', $i === 0], 'turun' => ['arrow-down', 'Turunkan', $i === $terakhir]] as $arah => [$ikon, $label, $mati]) : ?>
                                 <form action="<?= $alamat($id . '/' . $arah) ?>" method="post">
                                     <?= csrf_field() ?>
-                                    <?= komponen('tombol', ['label' => '', 'ikon' => $ikon, 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 min-w-11', 'nonaktif' => $mati, 'atribut' => ['title' => $label, 'aria-label' => $label . ': ' . $ringkas]]) ?>
+                                    <?= komponen('tombol', ['label' => '', 'ikon' => $ikon, 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-w-11', 'nonaktif' => $mati, 'atribut' => ['title' => $label, 'aria-label' => $label . ': ' . $ringkas]]) ?>
                                 </form>
                             <?php endforeach ?>
-                            <?= komponen('tombol', ['label' => 'Ubah', 'href' => $alamat($id . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah: ' . $ringkas]]) ?>
+                            <?= komponen('tombol', ['label' => 'Ubah', 'href' => $alamat($id . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah: ' . $ringkas]]) ?>
                             <form action="<?= $alamat($id . '/aktif') ?>" method="post">
                                 <?= csrf_field() ?>
-                                <?= komponen('tombol', ['label' => $aktif ? 'Sembunyikan' : 'Tampilkan', 'ikon' => $aktif ? 'eye-off' : 'eye', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap', 'atribut' => ['aria-label' => ($aktif ? 'Sembunyikan: ' : 'Tampilkan: ') . $ringkas]]) ?>
+                                <?= komponen('tombol', ['label' => $aktif ? 'Sembunyikan' : 'Tampilkan', 'ikon' => $aktif ? 'eye-off' : 'eye', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => ($aktif ? 'Sembunyikan: ' : 'Tampilkan: ') . $ringkas]]) ?>
                             </form>
                             <form action="<?= $alamat($id . '/hapus') ?>" method="post"
                                 data-konfirmasi="<?= esc('Teks "' . $ringkas . '" akan dihapus dan tidak bisa dikembalikan. Bila hanya ingin menyembunyikannya, tekan Sembunyikan.', 'attr') ?>"
                                 data-konfirmasi-judul="Hapus teks?"
                                 data-konfirmasi-tombol="Hapus teks">
                                 <?= csrf_field() ?>
-                                <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap text-red-700 hover:text-red-800', 'atribut' => ['aria-label' => 'Hapus: ' . $ringkas]]) ?>
+                                <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Hapus: ' . $ringkas]]) ?>
                             </form>
                         </div>
                     </li>

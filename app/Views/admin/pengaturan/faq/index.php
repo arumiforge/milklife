@@ -39,28 +39,23 @@ $ikonKategori = [
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <?= $this->include('admin/pengaturan/_navigasi') ?>
 
-    <div class="flex items-start gap-3 rounded-xl border border-primary-200 bg-primary-100 p-4 text-sm text-primary-900" role="note">
-        <?= ikon('info', 'mt-0.5 shrink-0') ?>
-        <div>
+    <?php ob_start() ?>
             Tanya-jawab ini tampil di halaman Bantuan dan di tombol bantuan formulir pendaftaran.
             Tulis jawaban pendek dengan bahasa sehari-hari dan sebut tombol yang perlu ditekan.
             Tanya-jawab yang disembunyikan tetap tersimpan di sini.
-        </div>
-    </div>
+    <?= komponen('peringatan', ['jenis' => 'info', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'note']]) ?>
 
     <?php if ($jumlah === 0) : ?>
-        <section class="flex flex-col items-center rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-6 text-center" aria-labelledby="judul-bawaan">
-            <span class="mb-4 inline-flex size-14 items-center justify-center rounded-2xl bg-primary-100 text-primary-700"><?= ikon('circle-help', 'size-7') ?></span>
-            <h2 id="judul-bawaan" class="text-lg font-bold text-gray-900">Belum ada tanya-jawab</h2>
-            <p class="mt-1 text-gray-600">
-                Pasang tanya-jawab bawaan yang sudah disusun dari petunjuk teknis, lalu sesuaikan isinya.
-                Atau tambahkan sendiri lewat tombol di tiap kategori di bawah.
-            </p>
-            <form action="<?= $alamat('bawaan') ?>" method="post" class="mt-5">
-                <?= csrf_field() ?>
-                <?= komponen('tombol', ['label' => 'Pasang tanya-jawab bawaan', 'tipe' => 'submit', 'ikon' => 'wand-sparkles']) ?>
-            </form>
-        </section>
+        <?= komponen('kosong', [
+            'padat'   => true,
+            'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'],
+            'ikon'    => 'circle-help',
+            'judul'   => 'Belum ada tanya-jawab',
+            'idJudul' => 'judul-bawaan',
+            'teks'    => 'Pasang tanya-jawab bawaan yang sudah disusun dari petunjuk teknis, lalu sesuaikan isinya. Atau tambahkan sendiri lewat tombol di tiap kategori di bawah.',
+            'aksi'    => '<form action="' . $alamat('bawaan') . '" method="post">' . csrf_field() . komponen('tombol', ['label' => 'Pasang tanya-jawab bawaan', 'tipe' => 'submit', 'ikon' => 'wand-sparkles']) . '</form>',
+            'atribut' => ['role' => 'region', 'aria-labelledby' => 'judul-bawaan'],
+        ]) ?>
     <?php endif ?>
 
     <?php foreach ($perKategori as $kunci => $daftar) : ?>
@@ -85,7 +80,7 @@ $ikonKategori = [
             </div>
 
             <?php if ($daftar === []) : ?>
-                <p class="rounded-xl border border-gray-200 px-4 py-3 text-gray-600">Belum ada tanya-jawab di kategori ini.</p>
+                <p class="text-sm text-gray-600">Belum ada tanya-jawab di kategori ini.</p>
             <?php else : ?>
                 <div class="relative overflow-x-auto rounded-xl border border-gray-200">
                     <table class="w-full text-left text-sm text-gray-700" data-tabel-klien>
@@ -116,20 +111,20 @@ $ikonKategori = [
                                             <?php foreach (['naik' => ['arrow-up', 'Naikkan', $i === 0], 'turun' => ['arrow-down', 'Turunkan', $i === $terakhir]] as $arah => [$ikon, $label, $mati]) : ?>
                                                 <form action="<?= $alamat($id . '/' . $arah) ?>" method="post">
                                                     <?= csrf_field() ?>
-                                                    <?= komponen('tombol', ['label' => '', 'ikon' => $ikon, 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 min-w-11', 'nonaktif' => $mati, 'atribut' => ['title' => $label, 'aria-label' => $label . ' ' . $judul]]) ?>
+                                                    <?= komponen('tombol', ['label' => '', 'ikon' => $ikon, 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-w-11', 'nonaktif' => $mati, 'atribut' => ['title' => $label, 'aria-label' => $label . ' ' . $judul]]) ?>
                                                 </form>
                                             <?php endforeach ?>
-                                            <?= komponen('tombol', ['label' => 'Ubah', 'href' => $alamat($id . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah ' . $judul]]) ?>
+                                            <?= komponen('tombol', ['label' => 'Ubah', 'href' => $alamat($id . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah ' . $judul]]) ?>
                                             <form action="<?= $alamat($id . '/aktif') ?>" method="post">
                                                 <?= csrf_field() ?>
-                                                <?= komponen('tombol', ['label' => $aktif ? 'Sembunyikan' : 'Tampilkan', 'ikon' => $aktif ? 'eye-off' : 'eye', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap', 'atribut' => ['aria-label' => ($aktif ? 'Sembunyikan ' : 'Tampilkan ') . $judul]]) ?>
+                                                <?= komponen('tombol', ['label' => $aktif ? 'Sembunyikan' : 'Tampilkan', 'ikon' => $aktif ? 'eye-off' : 'eye', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => ($aktif ? 'Sembunyikan ' : 'Tampilkan ') . $judul]]) ?>
                                             </form>
                                             <form action="<?= $alamat($id . '/hapus') ?>" method="post"
                                                 data-konfirmasi="<?= esc('Tanya-jawab "' . $judul . '" akan dihapus. Tindakan ini tidak bisa dibatalkan. Bila hanya ingin menyembunyikannya, tekan Sembunyikan.', 'attr') ?>"
                                                 data-konfirmasi-judul="Hapus tanya-jawab?"
                                                 data-konfirmasi-tombol="Hapus tanya-jawab">
                                                 <?= csrf_field() ?>
-                                                <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap text-red-700 hover:text-red-800', 'atribut' => ['aria-label' => 'Hapus ' . $judul]]) ?>
+                                                <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Hapus ' . $judul]]) ?>
                                             </form>
                                         </div>
                                     </td>

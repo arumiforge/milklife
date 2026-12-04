@@ -42,10 +42,7 @@ use App\Models\AdminModel;
         </div>
 
         <?php if ($daftar === []) : ?>
-            <div class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 px-4 py-6 text-center text-gray-600" data-akun-juri-kosong>
-                <span class="mb-2 inline-flex size-12 items-center justify-center rounded-2xl bg-primary-100 text-primary-700"><?= ikon('clipboard-pen', 'size-6') ?></span>
-                <p class="max-w-xl">Belum ada akun juri atau wasit. Tambahkan juri dan wasit yang bertugas, lalu berikan nama pengguna dan kata sandinya kepada masing-masing.</p>
-            </div>
+            <p class="text-sm text-gray-600" data-akun-juri-kosong>Belum ada akun juri atau wasit. Tambahkan juri dan wasit yang bertugas, lalu berikan nama pengguna dan kata sandinya kepada masing-masing.</p>
         <?php else : ?>
             <div class="relative overflow-x-auto rounded-xl border border-gray-200">
                 <table class="w-full text-left text-sm text-gray-700" data-akun-juri data-tabel-klien>
@@ -69,13 +66,13 @@ use App\Models\AdminModel;
                                 <td class="px-4 py-3 align-top whitespace-nowrap"><?= esc(tanggal_id($juri['dibuat_pada'] ?? null)) ?></td>
                                 <td class="px-4 py-3 align-top">
                                     <div class="flex flex-wrap justify-end gap-2">
-                                        <?= komponen('tombol', ['label' => 'Ubah', 'href' => site_url('admin/pengaturan/akun-juri/' . (int) $juri['id'] . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah akun ' . $juri['nama']]]) ?>
+                                        <?= komponen('tombol', ['label' => 'Ubah', 'href' => site_url('admin/pengaturan/akun-juri/' . (int) $juri['id'] . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah akun ' . $juri['nama']]]) ?>
                                         <form action="<?= site_url('admin/pengaturan/akun-juri/' . (int) $juri['id'] . '/hapus') ?>" method="post"
                                             data-konfirmasi="<?= esc('Akun ' . AkunJuriController::namaPeran((string) $juri['peran']) . ' "' . $juri['nama_pengguna'] . '" akan dihapus. Pemilik akun ini tidak bisa masuk lagi, dan bila sedang masuk akan dikeluarkan. Foto dan hasil yang sudah tersimpan tetap ada.', 'attr') ?>"
                                             data-konfirmasi-judul="Hapus akun?"
                                             data-konfirmasi-tombol="Hapus akun">
                                             <?= csrf_field() ?>
-                                            <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap text-red-700 hover:text-red-800', 'atribut' => ['aria-label' => 'Hapus akun ' . $juri['nama']]]) ?>
+                                            <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Hapus akun ' . $juri['nama']]]) ?>
                                         </form>
                                     </div>
                                 </td>
