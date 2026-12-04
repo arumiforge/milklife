@@ -736,7 +736,8 @@ final class HasilLomba
      *   dibuang bila ada percobaan sah; NM dengan prestasi tanpa percobaan
      *   ditolak.
      * - `pasal`: pasal diskualifikasi, misalnya TR16.8 (F11-05); disimpan
-     *   hanya bila keterangan DQ.
+     *   hanya bila keterangan DQ. Tidak dikirim (isian wasit, K239): pasal
+     *   tersimpan tetap selama keterangannya tetap DQ.
      * - `peringkat`, `urutan_tiba`, `lintasan` (F12-02): angka isian juri,
      *   kosong = tidak ada. Peringkat sama boleh. Peringkat dikosongkan
      *   sendiri bila keterangan DNS, DNF, DQ, atau NM. Kunci yang tidak
@@ -1038,7 +1039,7 @@ final class HasilLomba
      * @param array<string, list<array{0: int, 1: int}>> $barisSkor baris tabel skor (multi)
      * @param array<string, mixed>                      $baris     isian baris
      *
-     * @return array{data: array{prestasi: int|null, rincian: string|null, percobaan: string|null, seperseribu: int|null, keterangan: string|null, pasal: string|null}, percobaan: bool}|array{galat: string}
+     * @return array{data: array{prestasi: int|null, rincian: string|null, percobaan: string|null, seperseribu: int|null, keterangan: string|null, pasal?: string|null}, percobaan: bool}|array{galat: string}
      */
     private function uraiBaris(array $nomor, array $barisSkor, array $baris): array
     {
@@ -1100,17 +1101,21 @@ final class HasilLomba
             return ['galat' => 'Pasal "' . trim((string) $baris['pasal']) . '" belum benar. Tulis pendek, paling banyak ' . Peringkat::PANJANG_PASAL . ' huruf, misalnya TR16.8.'];
         }
 
-        return [
-            'data' => [
-                'prestasi'    => $prestasi['nilai'],
-                'rincian'     => $rincian,
-                'percobaan'   => $percobaan,
-                'seperseribu' => $ribu,
-                'keterangan'  => $keterangan,
-                'pasal'       => $keterangan === 'DQ' && is_string($pasal) ? $pasal : null,
-            ],
-            'percobaan' => $adaCoba,
+        $data = [
+            'prestasi'    => $prestasi['nilai'],
+            'rincian'     => $rincian,
+            'percobaan'   => $percobaan,
+            'seperseribu' => $ribu,
+            'keterangan'  => $keterangan,
+            'pasal'       => $keterangan === 'DQ' && is_string($pasal) ? $pasal : null,
         ];
+
+        // Pasal tidak dikirim (isian wasit, K239): pasal DQ tersimpan tidak disentuh.
+        if ($keterangan === 'DQ' && ! array_key_exists('pasal', $baris)) {
+            unset($data['pasal']);
+        }
+
+        return ['data' => $data, 'percobaan' => $adaCoba];
     }
 
     /**

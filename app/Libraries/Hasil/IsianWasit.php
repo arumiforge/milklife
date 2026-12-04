@@ -15,11 +15,26 @@ use CodeIgniter\Database\BaseConnection;
  * kartu mana yang perlu dibetulkan. Simpanan yang mengubah baris dicatat di
  * riwayat admin.
  *
+ * Kotak isian per jenis nomor (K239, `kotakLapangan()`): hanya kotak yang
+ * tampil di kartu yang dibaca dari kiriman. Pasal DQ tidak lagi diisi wasit;
+ * pasal tersimpan tetap (`HasilLomba::simpanHasil()`). Urutan tiba disebut
+ * "Kedatangan" di isian dan pesan galat.
+ *
  *     $hasil = (new IsianWasit())->simpanSeri(12, 2, [41 => ['peringkat' => '1', 'prestasi' => '9,87', 'versi' => '0'], …]);
  *     // ['status' => 'tersimpan', 'pesan' => 'Seri 2 tersimpan. 3 baris berubah.', 'galat' => [], 'baris' => [41 => [...]], 'berubah' => 3]
  */
 final class IsianWasit
 {
+    /**
+     * Kunci kiriman per baris selain kotak lapangan.
+     */
+    private const KUNCI_ISIAN = ['prestasi', 'percobaan', 'komponen', 'keterangan', 'versi'];
+
+    /**
+     * Sebutan di pesan galat `HasilLomba::uraiAngkaLapangan()` yang berbeda di isian wasit.
+     */
+    private const SEBUTAN = ['Urutan tiba "' => 'Kedatangan "'];
+
     private BaseConnection $db;
 
     public function __construct(?BaseConnection $db = null)
@@ -64,6 +79,8 @@ final class IsianWasit
                 return ['status' => 'hilang', 'pesan' => 'Ada peserta yang sudah dikeluarkan dari babak ini sejak halaman dibuka. Muat ulang halaman, lalu isi lagi. Tidak ada yang tersimpan.'] + $kosong;
             }
 
+            // Hanya kotak yang tampil di kartu (K239); pasal DQ tidak dibaca.
+            $isi        = array_intersect_key($isi, array_flip([...self::kotakLapangan($nomor['jenis_hasil']), ...self::KUNCI_ISIAN]));
             $baris[$id] = LembarJuri::isianBaris($nomor, $isi, $ada[$id]['percobaan'] !== null);
         }
 
@@ -79,6 +96,7 @@ final class IsianWasit
 
             foreach ($galat as $id => $teks) {
                 $bentrok = $bentrok || $teks === HasilLomba::PESAN_BENTROK;
+                $teks             = strtr($teks, self::SEBUTAN);
                 $pesan[(int) $id] = isset($ada[$id]) ? self::namaBaris($ada[$id]) . ': ' . $teks : $teks;
             }
 
@@ -117,6 +135,19 @@ final class IsianWasit
             'baris'   => $kini,
             'berubah' => $berubah,
         ];
+    }
+
+    /**
+     * Kotak angka lapangan di kartu wasit menurut jenis hasil nomor (K239):
+     * nomor waktu (lari, jalan cepat, estafet) memakai lintasan, peringkat,
+     * dan kedatangan (`urutan_tiba`); nomor jarak, poin, dan multi-lomba
+     * hanya peringkat (urutan tampil diatur di Heat dan lintasan).
+     *
+     * @return list<'lintasan'|'peringkat'|'urutan_tiba'>
+     */
+    public static function kotakLapangan(string $jenisHasil): array
+    {
+        return PembagiSeri::pakaiLintasan($jenisHasil) ? ['lintasan', 'peringkat', 'urutan_tiba'] : ['peringkat'];
     }
 
     /**
