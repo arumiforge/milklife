@@ -787,73 +787,10 @@
 }
 /* ===== akhir F12-06 ================================================= */
 
-/* ===== F13-09: Our Athletes, banner pasang aplikasi (K227, K228) ======= */
+/* ===== F13-09: banner pasang aplikasi (K227) ========================= */
 @layer components {
-    /* Gelembung atlet acak di `beranda/_tokoh.php`; bergantian oleh `gelembung-atlet.js`. */
-    .gelembung-atlet {
-        --jumlah-gelembung: 4;
-    }
-
-    .gelembung {
-        display: flex;
-        height: 100%;
-        flex-direction: column;
-        align-items: center;
-        border: 1px solid var(--color-gray-100);
-        border-radius: 2rem;
-        background-color: #fff;
-        padding: 1.25rem 0.75rem 1rem;
-        text-align: center;
-        box-shadow: 0 10px 25px -12px rgb(2 31 123 / 0.25);
-    }
-
-    /* Sebelum skrip siap (atau tanpa skrip): hanya gelembung pertama sebanyak `--jumlah-gelembung`. */
-    .gelembung-atlet:not(.siap) > .gelembung:nth-child(n + 5) {
-        display: none;
-    }
-
-    @media (min-width: 48rem) {
-        .gelembung-atlet {
-            --jumlah-gelembung: 6;
-        }
-
-        .gelembung-atlet:not(.siap) > .gelembung:nth-child(n + 5) {
-            display: flex;
-        }
-
-        .gelembung-atlet:not(.siap) > .gelembung:nth-child(n + 7) {
-            display: none;
-        }
-    }
-
     /* Gerak halus hanya bila pengunjung tidak memilih kurangi gerak. */
     @media (prefers-reduced-motion: no-preference) {
-        .gelembung-atlet.siap > .gelembung {
-            animation: gelembung-melayang 6s ease-in-out infinite alternate;
-        }
-
-        .gelembung-atlet.siap > .gelembung:nth-child(3n + 2) {
-            animation-duration: 7s;
-            animation-delay: -2.5s;
-        }
-
-        .gelembung-atlet.siap > .gelembung:nth-child(3n) {
-            animation-duration: 8s;
-            animation-delay: -5s;
-        }
-
-        .gelembung-atlet.siap > .gelembung.masuk {
-            animation: gelembung-masuk 0.6s ease-out both;
-        }
-
-        .gelembung-atlet.siap > .gelembung.keluar {
-            animation: gelembung-keluar 0.4s ease-in both;
-        }
-
-        .gelembung-atlet.jeda > .gelembung {
-            animation-play-state: paused;
-        }
-
         .banner-aplikasi:not([hidden]) {
             animation: banner-aplikasi-masuk 0.3s ease-out;
         }
@@ -871,30 +808,6 @@
     }
 }
 
-@keyframes gelembung-melayang {
-    from {
-        transform: translateY(0);
-    }
-
-    to {
-        transform: translateY(-6px);
-    }
-}
-
-@keyframes gelembung-masuk {
-    from {
-        opacity: 0;
-        transform: translateY(10px) scale(0.9);
-    }
-}
-
-@keyframes gelembung-keluar {
-    to {
-        opacity: 0;
-        transform: scale(0.9);
-    }
-}
-
 @keyframes banner-aplikasi-masuk {
     from {
         opacity: 0;
@@ -902,6 +815,135 @@
     }
 }
 /* ===== akhir F13-09 ================================================= */
+
+/* ===== F14-06: Our Athletes kartu mendatar bergeser (K245, K238) ====== */
+@layer components {
+    /* Markah `beranda/_tokoh.php`, gerak dan ketuk jeda `atlet-berjalan.js`.
+       Bawaan (tanpa skrip, kurangi gerak, satu baris diam, atau difokus papan
+       ketik): kartu diam dan baris bisa digulir mendatar di dalam dirinya. */
+    .atlet-berjalan-jendela {
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+    }
+
+    .atlet-berjalan-jalur {
+        display: flex;
+        width: max-content;
+        /* Ruang bayangan kartu; tepi kiri sejajar isi halaman (max-w-screen-xl, px-4). */
+        padding-block: 0.5rem 1rem;
+        padding-inline: max(1rem, calc((100% - 80rem) / 2 + 1rem));
+    }
+
+    /* Jarak sesudah kartu terakhir sama dengan jarak antarkartu, supaya
+       kelompok asli dan salinannya sama lebar (sambungan tidak terlihat). */
+    .atlet-berjalan-kelompok {
+        display: flex;
+        gap: 0.75rem;
+        padding-inline-end: 0.75rem;
+    }
+
+    [data-atlet-berjalan-salinan] {
+        display: none;
+    }
+
+    /* Lebar tetap dan tinggi sama untuk semua kartu. */
+    .kartu-atlet-berjalan {
+        width: 17rem;
+        flex-shrink: 0;
+    }
+
+    .kartu-atlet-berjalan-isi {
+        display: flex;
+        height: 100%;
+        align-items: center;
+        gap: 0.75rem;
+        border: 1px solid var(--color-gray-100);
+        border-radius: 1.25rem;
+        background-color: #fff;
+        padding: 0.75rem 1rem 0.75rem 0.75rem;
+        box-shadow: 0 10px 25px -12px rgb(2 31 123 / 0.25);
+        transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    a.kartu-atlet-berjalan-isi:hover {
+        border-color: var(--color-primary-200);
+        box-shadow: 0 12px 28px -12px rgb(2 31 123 / 0.4);
+    }
+
+    a.kartu-atlet-berjalan-isi:focus-visible {
+        outline: 3px solid var(--color-primary-600);
+        outline-offset: 2px;
+    }
+
+    @media (min-width: 40rem) {
+        .kartu-atlet-berjalan {
+            width: 18rem;
+        }
+
+        .atlet-berjalan-kelompok {
+            gap: 1rem;
+            padding-inline-end: 1rem;
+        }
+    }
+
+    /* Bergeser tanpa akhir: isi digandakan, jalur bergeser sejauh satu
+       kelompok (`--salinan` = banyak kelompok, diisi skrip). Baris atas ke
+       kiri, baris bawah ke kanan; lama satu putaran `--lama-putaran`. */
+    @media (prefers-reduced-motion: no-preference) {
+        .atlet-berjalan-baris.siap .atlet-berjalan-jendela {
+            overflow: hidden;
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+            mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+        }
+
+        .atlet-berjalan-baris.siap .atlet-berjalan-jalur {
+            padding-inline: 0;
+            animation: atlet-berjalan var(--lama-putaran, 50s) linear infinite;
+            will-change: transform;
+        }
+
+        .atlet-berjalan-baris.siap [data-atlet-berjalan-salinan] {
+            display: flex;
+        }
+
+        .atlet-berjalan-baris.siap[data-arah="kanan"] .atlet-berjalan-jalur {
+            animation-direction: reverse;
+        }
+
+        /* Dijeda ketukan, ditunjuk tetikus, atau difokus (`ketuk-jeda.js`). */
+        .atlet-berjalan-baris[data-berhenti] .atlet-berjalan-jalur {
+            animation-play-state: paused;
+        }
+
+        /* Papan ketik: baris diam dan bisa digulir supaya kartu yang difokus terlihat. */
+        .atlet-berjalan-baris.siap:has(:focus-visible) .atlet-berjalan-jendela {
+            overflow-x: auto;
+            -webkit-mask-image: none;
+            mask-image: none;
+        }
+
+        .atlet-berjalan-baris.siap:has(:focus-visible) .atlet-berjalan-jalur {
+            padding-inline: max(1rem, calc((100% - 80rem) / 2 + 1rem));
+            animation: none;
+        }
+
+        .atlet-berjalan-baris.siap:has(:focus-visible) [data-atlet-berjalan-salinan] {
+            display: none;
+        }
+    }
+}
+
+@keyframes atlet-berjalan {
+    from {
+        transform: translateX(0);
+    }
+
+    to {
+        transform: translateX(calc(-100% / var(--salinan, 2)));
+    }
+}
+/* ===== akhir F14-06 ================================================= */
 
 /* ===== F13-10: tanpa garis tambahan di tombol jendela (K230) ========== */
 @layer utilities {

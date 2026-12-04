@@ -110,7 +110,7 @@ final class AvatarAtletTest extends CIUnitTestCase
         imagewebp($gambar, $this->folder . 'avatar/ku-15-putri.webp', 10);
 
         $html = komponen('avatar', ['nama' => 'Dewi Karangan', 'ku' => 'KU 15', 'jenis_kelamin' => 'P']);
-        $this->assertMatchesRegularExpression('#<img src="[^"]*aset/gambar/avatar/ku-15-putri\.webp\?v=\d+" alt=""#', html_entity_decode($html));
+        $this->assertMatchesRegularExpression('#<img src="[^"]*aset/gambar/avatar/ku-15-putri\.webp\?v=[0-9a-f]{10}" alt=""#', html_entity_decode($html));
         $this->assertStringContainsString('data-avatar-gambar="ya"', $html);
         $this->assertStringNotContainsString('data-avatar-inisial', $html);
 

@@ -9,13 +9,15 @@ use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 
 /**
- * Data bagian "Our Athletes" halaman depan (`beranda/_tokoh.php`, F13-09, K228).
+ * Data bagian "Our Athletes" halaman depan (`beranda/_tokoh.php`, F13-09,
+ * K228; kartu mendatar F14-06, K245). Nama kelas tetap dari masa gelembung.
  *
- * - **Gelembung**: paling banyak `JUMLAH` atlet acak dari pendaftaran
+ * - **Kartu atlet**: paling banyak `JUMLAH` atlet acak dari pendaftaran
  *   terverifikasi (status `lunas`) yang tidak bertanda Tidak ikut
- *   (`AtletIkut::saring()`). Tiap gelembung hanya berisi nama, sekolah,
- *   kelompok umur, satu nomor lomba, dan kunci avatar (K204). NISN, tanggal
- *   lahir, foto, dan data ofisial tidak pernah dibaca.
+ *   (`AtletIkut::saring()`). Tiap atlet hanya berisi nama, sekolah,
+ *   kelompok umur, jenis kelamin (untuk avatar, K204), dan satu nomor lomba.
+ *   NISN, tanggal lahir, foto, dan data ofisial tidak pernah dibaca.
+ *   `bagiBaris()` membagi atlet itu menjadi dua baris kartu yang bergeser.
  * - **Angka ringkas**: banyak atlet dan sekolah (sama dengan
  *   `IsiHalamanDepan::angkaAcara()`) dan banyak nomor lomba yang punya peserta.
  *
@@ -32,21 +34,31 @@ use CodeIgniter\Database\Exceptions\DatabaseException;
 final class GelembungAtlet
 {
     /**
-     * Banyak gelembung yang dikirim ke halaman.
+     * Banyak atlet yang dikirim ke halaman: dua baris masing-masing `PER_BARIS` (K245).
      */
-    public const JUMLAH = 12;
+    public const JUMLAH = 40;
+
+    /**
+     * Banyak kartu paling banyak per baris.
+     */
+    public const PER_BARIS = 20;
+
+    /**
+     * Kurang dari ini, atlet tampil dalam satu baris diam (tidak bergeser).
+     */
+    public const MINIMAL_BERGESER = 6;
 
     /**
      * Banyak atlet acak yang disimpan di tembolok, tempat memilih `JUMLAH` atlet per muat.
      */
-    public const KUMPULAN = 48;
+    public const KUMPULAN = 80;
 
     public const UMUR_TEMBOLOK = 300;
 
     public const KUNCI_TEMBOLOK = 'beranda_gelembung_atlet';
 
     /**
-     * Kunci yang boleh keluar per gelembung. Uji memastikan tidak ada kunci lain.
+     * Kunci yang boleh keluar per atlet. Uji memastikan tidak ada kunci lain.
      */
     public const KUNCI_GELEMBUNG = ['nama', 'sekolah', 'kelompok_umur', 'jenis_kelamin', 'nomor'];
 
@@ -68,7 +80,7 @@ final class GelembungAtlet
     }
 
     /**
-     * Gelembung acak dan angka ringkas, atau `null` bila belum ada atlet terverifikasi.
+     * Atlet acak dan angka ringkas, atau `null` bila belum ada atlet terverifikasi.
      *
      * @return array{atlet: list<array{nama: string, sekolah: string, kelompok_umur: string, jenis_kelamin: string, nomor: string}>, jumlah: array{atlet: int, sekolah: int, nomor: int}}|null
      */
@@ -87,6 +99,40 @@ final class GelembungAtlet
     }
 
     /**
+     * Bagi atlet menjadi baris kartu "Our Athletes" (K245): dua baris sama
+     * banyak (baris pertama mendapat sisa bila ganjil), masing-masing paling
+     * banyak `PER_BARIS`. Kurang dari `MINIMAL_BERGESER` atlet menjadi satu
+     * baris (ditampilkan diam); tanpa atlet, tanpa baris.
+     *
+     *     GelembungAtlet::bagiBaris($atlet40); // [[20 atlet], [20 atlet]]
+     *     GelembungAtlet::bagiBaris($atlet7);  // [[4 atlet], [3 atlet]]
+     *     GelembungAtlet::bagiBaris($atlet5);  // [[5 atlet]]
+     *
+     * @template T
+     *
+     * @param list<T> $atlet
+     *
+     * @return list<list<T>>
+     */
+    public static function bagiBaris(array $atlet): array
+    {
+        $atlet = array_slice($atlet, 0, self::PER_BARIS * 2);
+        $n     = count($atlet);
+
+        if ($n === 0) {
+            return [];
+        }
+
+        if ($n < self::MINIMAL_BERGESER) {
+            return [$atlet];
+        }
+
+        $atas = (int) ceil($n / 2);
+
+        return [array_slice($atlet, 0, $atas), array_slice($atlet, $atas)];
+    }
+
+    /**
      * Kumpulan atlet acak dan angka, dari tembolok bila masih ada.
      *
      * @return array{atlet: list<array{nama: string, sekolah: string, kelompok_umur: string, jenis_kelamin: string, nomor: string}>, jumlah: array{atlet: int, sekolah: int, nomor: int}}|null
@@ -102,7 +148,7 @@ final class GelembungAtlet
         try {
             $isi = $this->baca();
         } catch (DatabaseException $e) {
-            log_message('error', 'Data halaman depan (gelembung atlet) tidak terbaca: {pesan}', ['pesan' => $e->getMessage()]);
+            log_message('error', 'Data halaman depan (Our Athletes) tidak terbaca: {pesan}', ['pesan' => $e->getMessage()]);
 
             return null;
         }

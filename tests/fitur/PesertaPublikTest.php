@@ -280,6 +280,25 @@ final class PesertaPublikTest extends UjiBasisData
         $this->assertStringContainsString('hidden', $semua?->getAttribute('class'));
     }
 
+    public function testIlustrasiNomorSesuaiPutraPutri(): void
+    {
+        $this->siapkanPeserta();
+        setting('HalamanDepan.tampil_peserta', true);
+
+        $this->assertSame('putra', (new PesertaPublik())->pilihan()[0]['nomor'][0]['kategori']);
+
+        // Gambar putra G14-01 ada untuk lari, putri belum: putri memakai gambar lama (K243).
+        $this->taruhGambarUji('nomor/lari-pendek.webp');
+        $this->taruhGambarUji('nomor/lari-pendek-putra.webp');
+
+        $xpath  = $this->xpathDari($this->get('peserta?nomor=' . $this->idInduk['lari60putra']));
+        $gambar = fn (string $kunci): string => basename((string) parse_url((string) $xpath->query('//select[@id="saring-nomor"]//option[@value="' . $this->idInduk[$kunci] . '"]')->item(0)?->getAttribute('data-gambar'), PHP_URL_PATH));
+
+        $this->assertSame('lari-pendek-putra.webp', $gambar('lari60putra'));
+        $this->assertSame('lari-pendek.webp', $gambar('lari60putri'));
+        $this->assertStringContainsString('lari-pendek-putra.webp', $xpath->query('//img[@data-gambar-nomor]')->item(0)?->getAttribute('src'));
+    }
+
     public function testPaginasiServerTanpaJavaScript(): void
     {
         $besar = $this->buatPendaftaranPanel([

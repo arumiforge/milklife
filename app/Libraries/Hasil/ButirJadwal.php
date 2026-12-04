@@ -13,7 +13,7 @@ use RuntimeException;
  *   lomba dari hari mana pun (`nomor`, id nomor lomba) dan teks bebas
  *   (`teks`, misalnya "Juara Umum KU10,12,15,18"). Paling sedikit salah satu
  *   harus diisi. Menggantikan blok UPP otomatis K209.
- * - **ISHOMA** (istirahat, salat, makan): jam boleh kosong (tampil di akhir
+ * - **ISHOMA** (Istirahat, Sholat, dan Makan; K252): jam boleh kosong (tampil di akhir
  *   sesi pertama hari itu, `SesiLomba::kelompokkan()`), teks boleh kosong.
  * - **Komponen Trilomba**: satu komponen (`komponen`, misalnya "60 m") milik
  *   babak nomor multi-lomba (`babak_id`), dengan jam dan nomor acara sendiri.
@@ -33,7 +33,7 @@ final class ButirJadwal
      */
     public const JENIS = [
         'upp'      => 'UPP (upacara penyerahan piala)',
-        'ishoma'   => 'ISHOMA (istirahat, salat, makan)',
+        'ishoma'   => 'ISHOMA — Istirahat, Sholat, dan Makan',
         'komponen' => 'Komponen Trilomba',
     ];
 
@@ -115,8 +115,8 @@ final class ButirJadwal
     }
 
     /**
-     * Judul butir di jadwal: "UPP (upacara penyerahan piala)", "ISHOMA
-     * (istirahat, salat, makan)", atau "Trilomba (60 m)" (murni).
+     * Judul butir di jadwal: "UPP (upacara penyerahan piala)", "ISHOMA —
+     * Istirahat, Sholat, dan Makan" (K252), atau "Trilomba (60 m)" (murni).
      *
      * @param array{jenis: string, komponen?: string} $butir
      * @param string                                  $namaNomor nama nomor babak pemilik komponen

@@ -3,8 +3,9 @@
  * Pasang aplikasi dan notifikasi di tata letak publik (F12-05, K201), untuk
  * `aset/js/aplikasi.js`:
  *
- * - `[data-aplikasi]`: alamat service worker (`sw.js`), cakupannya, kunci
- *   publik VAPID (kosong = fitur notifikasi mati), dan alamat langganan.
+ * - `[data-aplikasi]`: alamat service worker (`sw.js?v=<sidik>`, K253),
+ *   cakupannya, kunci publik VAPID (kosong = fitur notifikasi mati), dan
+ *   alamat langganan.
  * - Jendela petunjuk iPhone dan iPad (`[data-modal-iphone]`): Bagikan, lalu
  *   Tambah ke Layar Utama. Notifikasi di iPhone hanya jalan dari aplikasi
  *   yang sudah dipasang, jadi tombol Aktifkan notifikasi di Safari yang belum
@@ -32,7 +33,7 @@ $cakupan = (string) (parse_url(rtrim(base_url('/'), '/') . '/', PHP_URL_PATH) ?:
 $banner ??= true;
 ?>
 <div hidden data-aplikasi
-    data-sw="<?= esc(base_url('sw.js'), 'attr') ?>"
+    data-sw="<?= esc(alamat_service_worker(), 'attr') ?>"
     data-cakupan="<?= esc($cakupan, 'attr') ?>"
     data-vapid="<?= esc($vapid ?? '', 'attr') ?>"
     data-alamat-token="<?= esc(site_url('notifikasi/token'), 'attr') ?>"
