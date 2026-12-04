@@ -21,19 +21,21 @@ Pesan pemilik 4 Desember 2026 setelah tinjauan keamanan dan UI/UX, wawancara tig
 | 1 | [F14-03](tugas/F14-03-pengamanan-cek-masuk.md) | Pengamanan Cek Pendaftaran, masuk admin, produksi (K236, K237) | selesai, #293 |
 | 2 | [F14-04](tugas/F14-04-pdf-kertas-kepala-kaki.md) | PDF F4/A4, kepala dan kaki baru (K241); setelah F14-02 dan F14-03 | selesai, #301 |
 | 2 | [F14-05](tugas/F14-05-uiux-publik-peserta.md) | UI/UX publik, wizard, ketuk jeda, Peserta tanpa avatar dan saringan langsung (K237, K238, K244) | selesai, #296 |
-| 2 | [F14-06](tugas/F14-06-our-athletes-mendatar.md) | Our Athletes kartu mendatar dua baris (K245); setelah F14-05 | dikerjakan |
-| 3 | [F14-07](tugas/F14-07-flyer-jpg.md) | Flyer JPG jadwal, hasil, juara umum, daftar start (K242), tombol JPG jadwal publik (K251); setelah F14-04 dan F14-14 | rencana |
-| 3 | [F14-08](tugas/F14-08-ilustrasi-jk-denah.md) | Ilustrasi nomor lomba per jenis kelamin dan denah di halaman yang sama (K243, K246); setelah F14-02, F14-04, F14-05 | rencana |
+| 2 | [F14-06](tugas/F14-06-our-athletes-mendatar.md) | Our Athletes kartu mendatar dua baris (K245); setelah F14-05 | selesai, #305 |
+| 3 | [F14-07](tugas/F14-07-flyer-jpg.md) | Flyer JPG jadwal, hasil, juara umum, daftar start (K242), tombol JPG jadwal publik (K251); setelah F14-04 dan F14-14 | dikerjakan |
+| 3 | [F14-08](tugas/F14-08-ilustrasi-jk-denah.md) | Ilustrasi nomor lomba per jenis kelamin dan denah di halaman yang sama (K243, K246); setelah F14-02, F14-04, F14-05 | selesai, #308 |
 | 4 | [F14-09](tugas/F14-09-tombol-pesan-kosong-seragam.md) | Tombol, kotak pesan, dan keadaan kosong seragam (K247); setelah F14-04 sampai F14-08 | rencana |
 | 4 | [F14-10](tugas/F14-10-halaman-publik-seragam-bib.md) | Halaman publik seragam (pita judul, jejak, tabel gradasi, pil) dan judul kolom "BIB" (K247, K248), poles tampilan ponsel (K254) | rencana |
-| 4 | [F14-11](tugas/F14-11-tab-formulir-admin-seragam.md) | Tab dan formulir panel admin seragam (K247) | rencana |
+| 4 | [F14-11](tugas/F14-11-tab-formulir-admin-seragam.md) | Tab dan formulir panel admin seragam (K247) | dikerjakan |
 | 2 | [F14-12](tugas/F14-12-sekolah-per-ku.md) | Menu Sekolah per KU: jumlah sekolah per KU, putra/putri, daftar sekolah, per nomor lomba, Excel (K249) | selesai, #298 |
 | 2 | [F14-13](tugas/F14-13-unduh-grafik-gambar.md) | Tombol unduh gambar PNG di setiap grafik (K250) | selesai, #299 |
-| 3 | [F14-14](tugas/F14-14-baris-upp-ishoma.md) | Baris UPP dan ISHOMA tanpa ikon, sel gabungan, warna khusus, "Istirahat, Sholat, dan Makan" (K252); setelah F14-04 | rencana |
-| 3 | [F14-15](tugas/F14-15-versi-aset-isi.md) | Versi aset dari isi berkas agar deploy langsung memakai berkas baru (K253) | rencana |
-| 3 | [F14-16](tugas/F14-16-asisten-sobat-milklife.md) | Asisten AI "Sobat MilkLife": konten publik saja, API kompatibel OpenAI, batas di panel, mode arahan (K255) | rencana |
+| 3 | [F14-14](tugas/F14-14-baris-upp-ishoma.md) | Baris UPP dan ISHOMA tanpa ikon, sel gabungan, warna khusus, "Istirahat, Sholat, dan Makan" (K252); setelah F14-04 | selesai, #306 |
+| 3 | [F14-15](tugas/F14-15-versi-aset-isi.md) | Versi aset dari isi berkas agar deploy langsung memakai berkas baru (K253) | selesai, #304 |
+| 3 | [F14-16](tugas/F14-16-asisten-sobat-milklife.md) | Asisten AI "Sobat MilkLife": konten publik saja, API kompatibel OpenAI, batas di panel, mode arahan (K255) | dikerjakan |
 | 2 | [F14-17](tugas/F14-17-bib-cadangan.md) | BIB cadangan dipesan per KU, cetak dengan garis isian, daftar BIB cadangan, cadangan regu, dan riwayat ganti atlet (K256); mendesak, sebelum 8 Desember 13.00 | dikerjakan |
 | — | Penutupan Tahap 14 | Panduan admin hari lomba (Kedatangan, tanpa pasal DQ di isian wasit), rancangan web dan panduan produksi ("Kode"), PETA-KODE, arsip | rencana |
+
+Sisipan: sesi agen dipadatkan pada 400 ribu token (K257, #303); uji halaman galat tidak lagi gagal acak karena nonce CSP (#307).
 
 Pesanan gambar Codex: G14-01 ilustrasi nomor lomba putra dan putri, 28 berkas (`desain/tugas/G14-01-nomor-lomba-putra-putri.md`, K243), perlu sebelum 7 Desember; G14-02 maskot asisten Sobat MilkLife, 8 berkas (`desain/tugas/G14-02-maskot-sobat-milklife.md`, K255), perlu sebelum 8 Desember. Latar flyer JPG diambil dari flyer kiriman pemilik (`public/aset/gambar/flyer/`, K242).
 
