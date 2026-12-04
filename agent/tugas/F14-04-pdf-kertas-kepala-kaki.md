@@ -16,6 +16,7 @@ Semua PDF bisa diunduh dalam kertas F4 atau A4, dan PDF hari lomba memakai kepal
 - [ ] Kepala PDF jadwal: kiri "JADWAL PERTANDINGAN" (besar, tebal) dan di bawahnya hari-tanggal ("Rabu, 9 Desember 2026"); kanan logo MilkLife persegi. Tiap hari mulai di halaman baru dengan kepala hari itu.
 - [ ] Kaki semua PDF hari lomba: kiri "MILKLIFE ATHLETICS CHALLENGE Seri 2 Tahun 2026" (dari pengaturan, `PdfHariLomba::namaAcara()` dan `seriTahun()`), kanan "hal : 1/2"; tanpa garis mendatar di atas kaki.
 - [ ] Pola yang sama untuk PDF heat dan lintasan (`seri/pdf.php`), hasil, klasemen, daftar peserta, daftar ulang, dan Lembar juri, dengan judul kiri sesuai dokumen (misalnya "HEAT DAN LINTASAN" lalu nama nomor dan babak). Periksa hasil tiap PDF sebagai gambar (`pdftoppm`) di F4 dan A4; bila tata tabel lama jadi jelek, sesuaikan tabelnya.
+- [ ] Judul kolom nomor atlet di semua PDF "BIB" (K248).
 - [ ] PDF bukti pendaftaran, rekap, dan tabel panel cukup mendapat pilihan kertas; kepala-kakinya tidak wajib diubah.
 - [ ] Uji: kedua kertas menghasilkan ukuran halaman yang benar, nilai `kertas` asing jatuh ke bawaan, kaki berisi "hal :".
 
