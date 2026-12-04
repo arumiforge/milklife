@@ -250,6 +250,41 @@ final class JadwalPertandingan
     }
 
     /**
+     * Penggal alamat halaman Jadwal untuk satu hari (K266): "rabu-9-des" dari
+     * "2026-12-09", dipakai di `jadwal/<penggal>`. Tanpa tahun karena hari
+     * lomba satu seri tidak pernah berulang tanggal dan bulannya.
+     */
+    public static function penggalHari(string $tanggal): string
+    {
+        $waktu = DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal);
+
+        if ($waktu === false) {
+            return $tanggal;
+        }
+
+        $bulan = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'agu', 'sep', 'okt', 'nov', 'des'][(int) $waktu->format('n') - 1];
+
+        return strtolower(self::NAMA_HARI[(int) $waktu->format('w')]) . '-' . $waktu->format('j') . '-' . $bulan;
+    }
+
+    /**
+     * Tanggal 'Y-m-d' dari penggal alamat (K266), dicari di hari yang ada di
+     * jadwal; `null` bila tidak ada.
+     *
+     * @param list<string> $hari 'Y-m-d'
+     */
+    public static function hariDariPenggal(array $hari, string $penggal): ?string
+    {
+        foreach ($hari as $h) {
+            if (self::penggalHari($h) === strtolower($penggal)) {
+                return $h;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Hari yang dibuka: yang diminta bila ada di jadwal, selain itu hari ini,
      * lalu hari terdekat berikutnya, lalu hari terakhir. `null` bila jadwal kosong.
      *

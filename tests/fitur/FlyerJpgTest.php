@@ -74,7 +74,7 @@ final class FlyerJpgTest extends UjiBasisData
         }
 
         setting('HalamanDepan.tampil_jadwal', true);
-        $this->assertSame(site_url('jadwal/' . self::HARI . '/jpg'), $this->xpathDari($this->get('jadwal?hari=' . self::HARI))->query('//a[@data-unduh-jpg]')->item(0)?->getAttribute('href'));
+        $this->assertSame(site_url('jadwal/' . self::HARI . '/jpg'), $this->xpathDari($this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI)))->query('//a[@data-unduh-jpg]')->item(0)?->getAttribute('href'));
 
         $publik = $this->get('jadwal/' . self::HARI . '/jpg');
         $this->assertJpg($publik, 'Flyer_Jadwal_20991209');
