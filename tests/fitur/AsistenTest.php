@@ -7,6 +7,7 @@ use App\Libraries\Asisten\IndeksKonten;
 use App\Libraries\Asisten\PengaturanAsisten;
 use App\Libraries\Asisten\RiwayatAsisten;
 use App\Libraries\Asisten\TeksAsisten;
+use App\Libraries\GambarOpsional;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Security\Exceptions\SecurityException;
@@ -491,6 +492,133 @@ final class AsistenTest extends UjiBasisData
 
         $this->assertSame(1, $xpath->query('//button[@data-buka-asisten]//img[contains(@src, "asisten/sobat-tombol.webp")]')->length);
         $this->assertSame(1, $xpath->query('//*[@id="panel-asisten"]//img[contains(@src, "asisten/sobat-avatar.webp")]')->length);
+    }
+
+    public function testTanpaGambarGerakTidakAdaPictureDanPita(): void
+    {
+        $this->nyalakan(false);
+
+        // Tanpa berkas apa pun: ikon dengan kelas gerak, tanpa `<picture>`, tanpa pita.
+        $xpath = $this->xpathDari($this->get('/'));
+        $this->assertSame(1, $xpath->query('//button[@data-buka-asisten and contains(@class, "tombol-asisten")]//*[name()="svg" and contains(@class, "maskot-tombol")]')->length);
+        $this->assertSame(0, $xpath->query('//picture')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-pita-asisten]')->length);
+        $this->assertSame('', $xpath->query('//*[@id="panel-asisten"]/@data-gambar-berpikir-gerak')->item(0)?->nodeValue);
+
+        // Hanya berkas `-gerak` tanpa berkas diam: tetap ikon (pengunjung kurangi gerak butuh berkas diam).
+        $this->taruhGambarUji('asisten/sobat-tombol-gerak.webp');
+        $this->taruhGambarUji('asisten/sobat-berpikir-gerak.webp');
+        $xpath = $this->xpathDari($this->get('/'));
+        $this->assertSame(0, $xpath->query('//picture')->length);
+        $this->assertSame(0, $xpath->query('//button[@data-buka-asisten]//img')->length);
+        $this->assertSame('', $xpath->query('//*[@id="panel-asisten"]/@data-gambar-berpikir-gerak')->item(0)?->nodeValue);
+
+        // Berkas diam saja: `<img>` biasa dengan kelas gerak, tanpa `<picture>`.
+        $this->taruhGambarUji('asisten/sobat.webp');
+        $xpath = $this->xpathDari($this->get('/'));
+        $this->assertSame(0, $xpath->query('//picture')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-sapaan-asisten]/img[contains(@class, "maskot-asisten") and contains(@class, "maskot-sapa") and contains(@src, "asisten/sobat.webp")]')->length);
+    }
+
+    public function testWebpBeranimasiDipakaiBilaAda(): void
+    {
+        $this->nyalakan(false);
+
+        foreach (['sobat-tombol', 'sobat-tombol-gerak', 'sobat', 'sobat-gerak', 'sobat-berpikir', 'sobat-berpikir-gerak', 'sobat-arahan', 'sobat-maaf', 'sobat-maaf-gerak'] as $nama) {
+            $this->taruhGambarUji('asisten/' . $nama . '.webp', $nama);
+        }
+
+        $xpath = $this->xpathDari($this->get('/'));
+        $media = 'media="(prefers-reduced-motion: no-preference)"';
+
+        foreach (['//button[@data-buka-asisten]' => 'sobat-tombol', '//*[@data-sapaan-asisten]' => 'sobat'] as $induk => $nama) {
+            $picture = $xpath->query($induk . '/picture[contains(@class, "maskot-gerak")]');
+            $this->assertSame(1, $picture->length, $nama);
+            $this->assertSame(1, $xpath->query('source[@media="(prefers-reduced-motion: no-preference)" and @type="image/webp" and contains(@srcset, "asisten/' . $nama . '-gerak.webp?v=")]', $picture->item(0))->length, $nama);
+            // Pengurai HTML libxml tidak mengenal `<source>` sebagai elemen kosong, jadi `<img>` dicari sebagai turunan.
+            $this->assertSame(1, $xpath->query('.//img[@alt="" and contains(@class, "maskot-asisten") and contains(@src, "asisten/' . $nama . '.webp?v=")]', $picture->item(0))->length, $nama);
+        }
+
+        $panel = $xpath->query('//*[@id="panel-asisten"]')->item(0);
+        $this->assertInstanceOf(DOMElement::class, $panel);
+        $this->assertStringContainsString('asisten/sobat-berpikir-gerak.webp?v=', $panel->getAttribute('data-gambar-berpikir-gerak'));
+        $this->assertStringContainsString('asisten/sobat-maaf-gerak.webp?v=', $panel->getAttribute('data-gambar-maaf-gerak'));
+        $this->assertStringContainsString('asisten/sobat-arahan.webp?v=', $panel->getAttribute('data-gambar-arahan'));
+        $this->assertSame('', $panel->getAttribute('data-gambar-arahan-gerak'), 'Tanpa berkas -gerak: hanya gambar diam.');
+        $this->assertSame('(prefers-reduced-motion: no-preference)', $panel->getAttribute('data-media-gerak'));
+        $this->assertSame(2, substr_count(html_entity_decode(GambarOpsional::imgGerak('asisten/sobat.webp') . GambarOpsional::imgGerak('asisten/sobat-tombol.webp')), $media));
+        $this->assertStringStartsWith('<img ', GambarOpsional::imgGerak('asisten/sobat-arahan.webp'));
+        $this->assertSame('', GambarOpsional::imgGerak('asisten/sobat-avatar.webp'));
+        $this->assertSame('asisten/sobat-gerak.webp', GambarOpsional::jalurGerak('asisten/sobat.webp'));
+    }
+
+    public function testPitaSapaanHanyaBilaBerkasAda(): void
+    {
+        $this->nyalakan(false);
+        $this->taruhGambarUji('asisten/sobat-sapa-latar.webp');
+
+        $xpath = $this->xpathDari($this->get('/'));
+        $pita  = $xpath->query('//*[@data-isi-asisten]/img[@data-pita-asisten]');
+        $this->assertSame(1, $pita->length);
+        $img = $pita->item(0);
+        $this->assertInstanceOf(DOMElement::class, $img);
+        $this->assertStringContainsString('asisten/sobat-sapa-latar.webp?v=', $img->getAttribute('src'));
+        $this->assertSame('', $img->getAttribute('alt'));
+        $this->assertSame('lazy', $img->getAttribute('loading'));
+        $this->assertSame(['960', '400'], [$img->getAttribute('width'), $img->getAttribute('height')]);
+        $this->assertStringContainsString('rounded-xl', $img->getAttribute('class'));
+        // Pita di atas gelembung sapaan.
+        $this->assertSame(1, $xpath->query('//*[@data-pita-asisten]/following-sibling::*[1][@data-sapaan-asisten]')->length);
+    }
+
+    public function testGerakCssHanyaBilaTidakKurangiGerak(): void
+    {
+        $css = (string) file_get_contents(FCPATH . 'aset/tailwind/masukan.css');
+        $this->assertSame(1, preg_match('#/\* ===== F14-16.*?/\* ===== akhir F14-16#s', $css, $m));
+        $blok = $m[0];
+
+        // Buang isi setiap `@media (prefers-reduced-motion: no-preference) { … }` (kurung seimbang).
+        $luar  = '';
+        $dalam = '';
+        $pos   = 0;
+
+        while (($awal = strpos($blok, '@media (prefers-reduced-motion: no-preference)', $pos)) !== false) {
+            $luar .= substr($blok, $pos, $awal - $pos);
+            $buka    = strpos($blok, '{', $awal);
+            $tingkat = 0;
+
+            for ($i = $buka, $n = strlen($blok); $i < $n; $i++) {
+                $tingkat += $blok[$i] === '{' ? 1 : ($blok[$i] === '}' ? -1 : 0);
+
+                if ($tingkat === 0) {
+                    break;
+                }
+            }
+
+            $dalam .= substr($blok, $buka, $i - $buka + 1);
+            $pos = $i + 1;
+        }
+
+        $luar .= substr($blok, $pos);
+
+        $this->assertDoesNotMatchRegularExpression('/(^|[;{\s])animation(-name)?\s*:\s*(?!none)/m', $luar, 'Gerak hanya di dalam prefers-reduced-motion: no-preference.');
+
+        foreach (['asisten-ambang', 'asisten-lambai', 'asisten-lompat', 'asisten-pantul', 'asisten-titik', 'asisten-goyang'] as $nama) {
+            $this->assertStringContainsString($nama, $dalam);
+            $this->assertStringContainsString('@keyframes ' . $nama, $luar);
+        }
+
+        foreach (['.tombol-asisten', '.maskot-tombol', '.maskot-sapa', '.maskot-berpikir', '.maskot-goyang', '.titik-asisten'] as $kelas) {
+            $this->assertStringContainsString($kelas, $dalam);
+        }
+
+        $this->assertStringNotContainsString('.gif', $blok);
+
+        $js = (string) file_get_contents(FCPATH . 'aset/js/asisten.js');
+
+        foreach (['maskot-berpikir', 'maskot-goyang', 'titik-asisten', 'data-media-gerak', "'-gerak'", "createElement('picture')", "createElement('source')"] as $teks) {
+            $this->assertStringContainsString($teks, $js);
+        }
     }
 
     public function testServiceWorkerTidakMenyimpanAsisten(): void

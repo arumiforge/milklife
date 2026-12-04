@@ -10,6 +10,11 @@
  *   dengan `textContent`.
  * - Obrolan hanya di `sessionStorage` tab ini; paling banyak 4 giliran
  *   terakhir ikut dikirim sebagai riwayat (server memangkasnya lagi).
+ * - Gambar maskot per keadaan (berpikir, arahan, maaf) dari `data-gambar-*`;
+ *   bila ada `data-gambar-*-gerak` (WebP beranimasi G14-03, F14-19, K259)
+ *   gambar dibungkus `<picture>` dengan `<source>` kueri `data-media-gerak`.
+ *   Gerak CSS lewat kelas `maskot-*` dan `titik-asisten` (blok F14-16
+ *   `masukan.css`), hanya bila tidak kurangi gerak.
  */
 (function () {
     'use strict';
@@ -58,7 +63,7 @@
         return t ? t.content.cloneNode(true) : document.createDocumentFragment();
     }
 
-    function gambar(jenis) {
+    function gambar(jenis, kelasGerak) {
         var alamat = panel.getAttribute('data-gambar-' + jenis);
 
         if (!alamat) {
@@ -70,10 +75,38 @@
         img.alt = '';
         img.width = 384;
         img.height = 384;
-        img.className = 'size-16 shrink-0 object-contain';
+        img.className = 'maskot-asisten ' + (kelasGerak ? kelasGerak + ' ' : '') + 'size-16 shrink-0 object-contain';
         img.decoding = 'async';
+        img.setAttribute('aria-hidden', 'true');
 
-        return img;
+        var gerak = panel.getAttribute('data-gambar-' + jenis + '-gerak');
+
+        if (!gerak) {
+            return img;
+        }
+
+        var bingkai = document.createElement('picture');
+        bingkai.className = 'maskot-gerak';
+        var sumber = document.createElement('source');
+        sumber.srcset = gerak;
+        sumber.type = 'image/webp';
+        sumber.media = panel.getAttribute('data-media-gerak') || '(prefers-reduced-motion: no-preference)';
+        bingkai.appendChild(sumber);
+        bingkai.appendChild(img);
+
+        return bingkai;
+    }
+
+    function titikMengetik() {
+        var titik = document.createElement('span');
+        titik.className = 'titik-asisten';
+        titik.setAttribute('aria-hidden', 'true');
+
+        for (var i = 0; i < 3; i++) {
+            titik.appendChild(document.createElement('span'));
+        }
+
+        return titik;
     }
 
     function balonPengunjung(teks) {
@@ -88,13 +121,14 @@
         return baris;
     }
 
-    function balonSobat(data) {
+    // `baru`: jawaban yang baru tiba (bukan riwayat), maskotnya bergoyang sekali.
+    function balonSobat(data, baru) {
         var baris = document.createElement('div');
         baris.className = 'flex items-start gap-2';
         baris.setAttribute('data-pesan-sobat', data.mode || 'galat');
 
         var jenisGambar = data.mode === 'arahan' ? 'arahan' : (data.mode === 'galat' ? 'maaf' : '');
-        var img = jenisGambar ? gambar(jenisGambar) : null;
+        var img = jenisGambar ? gambar(jenisGambar, baru ? 'maskot-goyang' : '') : null;
 
         if (img) {
             baris.appendChild(img);
@@ -169,13 +203,15 @@
         var baris = document.createElement('div');
         baris.className = 'flex items-center gap-2 text-sm text-gray-600';
         baris.setAttribute('data-berpikir-asisten', '');
-        var img = gambar('berpikir');
+        var img = gambar('berpikir', 'maskot-berpikir');
 
         if (img) {
             baris.appendChild(img);
         } else {
             baris.appendChild(templat('templat-asisten-berpikir'));
         }
+
+        baris.appendChild(titikMengetik());
 
         var teks = document.createElement('span');
         teks.textContent = 'Sobat sedang mencari jawaban…';
@@ -282,9 +318,9 @@
             var data = { peran: 'assistant', mode: json.mode, html: json.html, tautan: json.tautan, catatan: json.catatan };
             pesan.push(data);
             simpan();
-            berpikir.replaceWith(balonSobat(data));
+            berpikir.replaceWith(balonSobat(data, true));
         }).catch(function (galat) {
-            berpikir.replaceWith(balonSobat({ mode: 'galat', pesan: galat && galat.message ? galat.message : '' }));
+            berpikir.replaceWith(balonSobat({ mode: 'galat', pesan: galat && galat.message ? galat.message : '' }, true));
         }).then(function () {
             sibuk = false;
             tombolKirim.disabled = false;
@@ -348,7 +384,14 @@
         }
 
         document.addEventListener('keydown', tombolPapan);
-        gulirBawah();
+
+        // Obrolan kosong: mulai dari atas supaya pita dan sapaan terlihat.
+        if (obrolan.children.length) {
+            gulirBawah();
+        } else {
+            isi.scrollTop = 0;
+        }
+
         kotak.focus({ preventScroll: true });
     }
 
