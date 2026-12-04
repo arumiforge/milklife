@@ -174,6 +174,68 @@ final class JadwalSesiButirTest extends UjiBasisData
         $this->assertSame(3, $admin->query('//input[@data-centang-babak]')->length, 'Kotak centang hanya untuk babak (dua terjadwal, satu belum), bukan UPP dan ISHOMA.');
     }
 
+    public function testBarisUppDanIshomaTanpaIkonDenganSelGabungan(): void
+    {
+        $babak = $this->babakContoh();
+        (new JadwalPertandingan())->simpan($babak['putra'], ['tanggal' => self::HARI1, 'jam_mulai' => '08:00', 'nomor_acara' => '101']);
+        (new ButirJadwal())->simpan(null, ['jenis' => 'upp', 'tanggal' => self::HARI1, 'jam' => '11.30', 'teks' => 'Juara umum KU 10']);
+        (new ButirJadwal())->simpan(null, ['jenis' => 'ishoma', 'tanggal' => self::HARI1, 'jam' => '12.00']);
+        (new ButirJadwal())->simpan(null, ['jenis' => 'ishoma', 'tanggal' => self::HARI1, 'jam' => '']);
+        setting('HalamanDepan.tampil_jadwal', true);
+
+        $label  = 'ISHOMA — Istirahat, Sholat, dan Makan';
+        $publik = $this->xpathDari($this->get('jadwal?hari=' . self::HARI1));
+        $this->assertSame(0, $publik->query('//*[@data-butir]//*[local-name()="svg"]')->length, 'UPP dan ISHOMA tanpa ikon (K252).');
+        $this->assertStringNotContainsString('salat', $publik->document->textContent);
+
+        // Tabel layar lebar: UPP menggabung Kode dan Waktu; ISHOMA satu sel selebar 8 kolom, rata tengah.
+        $upp = $publik->query('//table[@data-tabel-jadwal]//tr[@data-butir="upp"]')->item(0);
+        $this->assertStringContainsString('bg-oranye-50', $upp->getAttribute('class'));
+        $this->assertSame(['2', '6'], array_map(static fn (DOMElement $td): string => $td->getAttribute('colspan'), iterator_to_array($publik->query('td', $upp))));
+        $this->assertSame('11.30', trim($publik->query('td', $upp)->item(0)->textContent));
+
+        $ishoma = $publik->query('//table[@data-tabel-jadwal]//tr[@data-butir="ishoma"]');
+        $this->assertSame(2, $ishoma->length);
+
+        foreach ($ishoma as $tr) {
+            $this->assertStringContainsString('bg-green-50', $tr->getAttribute('class'));
+            $sel = $publik->query('td', $tr);
+            $this->assertSame(1, $sel->length);
+            $this->assertSame('8', $sel->item(0)->getAttribute('colspan'));
+            $this->assertStringContainsString('text-center', $sel->item(0)->getAttribute('class'));
+            $this->assertStringContainsString($label, $sel->item(0)->textContent);
+        }
+
+        $this->assertSame('12.00', trim($publik->query('.//*[@data-jam-butir]', $ishoma->item(0))->item(0)->textContent));
+        $this->assertSame(0, $publik->query('.//*[@data-jam-butir]', $ishoma->item(1))->length, 'ISHOMA tanpa jam tetap tampil, tanpa jam.');
+
+        // Kartu ponsel: warna dan tata yang sama.
+        $kartu = $publik->query('//ol[@data-daftar-kartu-jadwal]/li[@data-butir="ishoma"]');
+        $this->assertSame(2, $kartu->length);
+        $this->assertStringContainsString('bg-green-50', $kartu->item(0)->getAttribute('class'));
+        $this->assertStringContainsString('text-center', $kartu->item(0)->getAttribute('class'));
+        $this->assertStringContainsString($label, $kartu->item(1)->textContent);
+        $this->assertStringContainsString('bg-oranye-50', $publik->query('//ol[@data-daftar-kartu-jadwal]/li[@data-butir="upp"]')->item(0)->getAttribute('class'));
+
+        // PDF: Kode dan Waktu digabung untuk UPP, ISHOMA selebar 6 kolom (Kode, Waktu, Nomor, Putra/Putri, KU, Babak).
+        $html = (new UnduhanJadwal(self::HARI1, (new JadwalPertandingan())->perHari()[self::HARI1]))->html(false);
+        $pdf  = new DOMDocument();
+        @$pdf->loadHTML('<?xml encoding="utf-8">' . $html);
+        $pdf = new DOMXPath($pdf);
+        $this->assertSame(['2', '4'], array_map(static fn (DOMElement $td): string => $td->getAttribute('colspan'), iterator_to_array($pdf->query('//tr[@class="upp"]/td'))));
+        $this->assertSame(['6', '6'], array_map(static fn (DOMElement $td): string => $td->getAttribute('colspan'), iterator_to_array($pdf->query('//tr[@class="ishoma"]/td'))));
+        $this->assertStringContainsString($label, $pdf->query('//tr[@class="ishoma"]')->item(1)->textContent);
+        $this->assertStringContainsString('#ECFDF5', $html);
+        $this->assertStringNotContainsString('salat', $html);
+
+        // Admin: tanpa ikon, berwarna sama.
+        $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan'));
+        $this->assertSame(2, $admin->query('//li[@data-jenis="ishoma"][contains(@class, "bg-green-50")]')->length);
+        $this->assertSame(1, $admin->query('//li[@data-jenis="upp"][contains(@class, "bg-oranye-50")]')->length);
+        $this->assertSame(0, $admin->query('//li[@data-jenis="ishoma" or @data-jenis="upp"]//p[contains(@class, "font-bold")]//*[local-name()="svg"]')->length);
+        $this->assertStringContainsString($label, $admin->query('//li[@data-jenis="ishoma"]')->item(0)->textContent);
+    }
+
     public function testJamButirDisimpanLewatTabelJadwal(): void
     {
         $this->babakContoh();

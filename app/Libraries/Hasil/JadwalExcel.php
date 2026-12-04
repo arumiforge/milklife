@@ -140,9 +140,10 @@ final class JadwalExcel
 
     /**
      * Baris lembar "Sesi dan acara lain" (murni): sesi, UPP, ISHOMA, dan
-     * komponen Trilomba, urut tanggal lalu jam. Lembar ini hanya untuk
-     * dibaca; saat diunggah, lembar tanpa judul kolom Nomor lomba, KU, dan
-     * Babak dilewati (`bacaSel()`).
+     * komponen Trilomba, urut tanggal lalu jam; kolom Jenis memakai sebutan
+     * lengkap, misalnya "ISHOMA — Istirahat, Sholat, dan Makan" (K252).
+     * Lembar ini hanya untuk dibaca; saat diunggah, lembar tanpa judul kolom
+     * Nomor lomba, KU, dan Babak dilewati (`bacaSel()`).
      *
      * @param list<array<string, mixed>> $sesi  `SesiLomba::semua()`
      * @param list<array<string, mixed>> $butir `ButirJadwal::semua()`
@@ -162,7 +163,7 @@ final class JadwalExcel
                 'urut'    => $u['tanggal'] . ' ' . ($u['jam'] ?? '99:99') . ' 1',
                 'tanggal' => self::tulisTanggal($u['tanggal']),
                 'jam'     => $u['jam'] === null ? '' : SesiLomba::tulisJam($u['jam']),
-                'jenis'   => $u['jenis'] === 'komponen' ? 'Komponen Trilomba' : strtoupper($u['jenis']),
+                'jenis'   => ButirJadwal::JENIS[$u['jenis']] ?? strtoupper($u['jenis']),
                 'acara'   => $u['nomor_acara'] === null ? '' : (string) $u['nomor_acara'],
                 'isi'     => $u['jenis'] === 'komponen' ? trim($u['judul'] . ' · ' . $u['isi']) : $u['isi'],
             ];

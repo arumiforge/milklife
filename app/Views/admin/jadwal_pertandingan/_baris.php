@@ -9,6 +9,8 @@
  * dengan nama di atas lalu Kode, Jam, dan Hari sebaris, Lokasi di bawahnya.
  * Label kotak tampil kecil di ponsel dan hanya untuk pembaca layar di layar
  * lebar. Kotak centang (Isi berurutan) tersembunyi sampai skrip berjalan.
+ * UPP dan ISHOMA tanpa ikon, berlatar oranye muda dan hijau muda seperti
+ * Jadwal publik (K252); kotak Jam dan Hari tetap ada agar bisa diubah.
  *
  * @var array<string, mixed>  $r          baris `barisHari()`
  * @var array<string, string> $g          galat baris ini
@@ -28,7 +30,7 @@ $nilai      = static fn (string $kotak, string $asal): string => is_string($isia
 $galatTeks  = static fn (string $id, string $kotak): string => isset($g[$kotak]) ? '<p id="' . $id . '-galat" class="mt-1 text-sm text-red-700">' . esc($g[$kotak]) . '</p>' : '';
 $tandaSalah = static fn (string $id, string $kotak): string => isset($g[$kotak]) ? ' aria-invalid="true" aria-describedby="' . $id . '-galat"' : '';
 
-// ikon-sprite: clock circle-play circle-check award utensils pencil triangle-alert
+// ikon-sprite: clock circle-play circle-check pencil triangle-alert
 $warnaStatus = ['belum' => 'abu', 'berlangsung' => 'kuning', 'selesai' => 'hijau'];
 $ikonStatus  = ['belum' => 'clock', 'berlangsung' => 'circle-play', 'selesai' => 'circle-check'];
 
@@ -53,8 +55,8 @@ if ($jenis === 'babak' && $babak['jam_seri'] !== []) {
 }
 
 $latar = match ($jenis) {
-    'upp'    => 'bg-oranye-50',
-    'ishoma' => 'bg-gray-50',
+    'upp'    => 'bg-oranye-50 text-oranye-800',
+    'ishoma' => 'bg-green-50 text-green-800',
     default  => '',
 };
 ?>
@@ -67,8 +69,8 @@ $latar = match ($jenis) {
 
     <div class="col-start-2 row-start-1 min-w-0 lg:order-4 lg:col-start-auto lg:row-start-auto">
         <?php if ($jenis === 'upp' || $jenis === 'ishoma') : ?>
-            <p class="flex items-center gap-1.5 font-bold text-gray-900"><?= ikon($jenis === 'upp' ? 'award' : 'utensils', 'size-4 shrink-0 text-oranye-700') ?><?= esc($butir['judul']) ?></p>
-            <?php if ($butir['isi'] !== '') : ?><p class="text-sm break-words text-gray-700"><?= esc($butir['isi']) ?></p><?php elseif ($jenis === 'upp') : ?><p class="text-sm font-semibold text-red-700">Belum berisi nomor lomba.</p><?php endif ?>
+            <p class="font-bold"><?= esc($butir['judul']) ?></p>
+            <?php if ($butir['isi'] !== '') : ?><p class="text-sm break-words"><?= esc($butir['isi']) ?></p><?php elseif ($jenis === 'upp') : ?><p class="text-sm font-semibold text-red-700">Belum berisi nomor lomba.</p><?php endif ?>
             <a href="<?= site_url('admin/jadwal-pertandingan/butir/' . $id) ?>" class="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-primary-700 underline"><?= ikon('pencil', 'size-3.5') ?>Ubah isi<span class="sr-only"> <?= esc($butir['judul']) ?></span></a>
         <?php else : ?>
             <?php $b = JadwalPertandingan::babakBaris($r) ?? ['tanggal' => null, 'jam' => null, 'terbit' => false, 'ada_hasil' => false]; $status = JadwalPertandingan::status($b, $kini); ?>

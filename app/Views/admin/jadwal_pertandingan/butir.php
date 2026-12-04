@@ -1,7 +1,7 @@
 <?php
 /**
  * Formulir satu butir jadwal (F13-04, K220, K221): UPP (upacara penyerahan
- * piala), ISHOMA (istirahat, salat, makan), atau komponen Trilomba.
+ * piala), ISHOMA (Istirahat, Sholat, dan Makan, K252), atau komponen Trilomba.
  * `admin/jadwal-pertandingan/butir/tambah?jenis=upp` dan
  * `admin/jadwal-pertandingan/butir/{id}`; data dari
  * `Admin\JadwalPertandinganController::formulirButir()`.
