@@ -270,15 +270,16 @@ final class HariLombaDaftarUlangTest extends UjiBasisData
         $this->assertStringStartsWith('Verifikasi dibatalkan: Siti Karangan (', $ringkasan[3]);
     }
 
-    public function testAvatarAtletDanAngkaDaftarUlangDiDasbor(): void
+    public function testTanpaAvatarDanAngkaDaftarUlangDiDasbor(): void
     {
         $p = $this->buatPendaftaranPanel(['status' => 'lunas']);
         [$satu, $dua] = $p['atlet'];
 
-        // Avatar atlet di baris verifikasi (F12-09, K204).
+        // Tanpa avatar atlet di panel (K262).
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?id=' . $p['id_pendaftaran']));
-        $this->assertSame(1, $xpath->query('//li[@id="atlet-' . $satu . '"]//*[@data-avatar]')->length);
-        $this->assertSame(1, $xpath->query('//li[@id="atlet-' . $dua . '"]//*[@data-avatar]')->length);
+        $this->assertSame(1, $xpath->query('//li[@id="atlet-' . $satu . '"]')->length);
+        $this->assertSame(0, $xpath->query('//li[@id="atlet-' . $satu . '"]//*[@data-avatar]')->length);
+        $this->assertSame(0, $xpath->query('//li[@id="atlet-' . $dua . '"]//*[@data-avatar]')->length);
 
         $kosong = (new RingkasanDasbor($this->db))->persiapan();
         $this->assertSame([0, 0, 0], [$kosong['daftar_ulang'], $kosong['atlet_ikut'], $kosong['atlet_tidak_ikut']]);

@@ -76,14 +76,7 @@ class AtletController extends BaseController
         $jawaban = self::tabel()->jawab(self::pembuat(), $this->request->getGet());
 
         // Kolom ID pendaftaran menjadi tautan ke rincian pendaftarannya.
-        // Avatar lingkaran per kelompok umur dan jenis kelamin (F12-09, K204), HTML dari komponen.
         $jawaban['data'] = array_map(static function (array $baris): array {
-            $baris['avatar'] = komponen('avatar', [
-                'nama'          => (string) $baris['nama'],
-                'ku'            => (string) $baris['kelompok_umur'],
-                'jenis_kelamin' => (string) $baris['jenis_kelamin'],
-                'ukuran'        => 'kecil',
-            ]);
             $baris['id_pendaftaran'] = [
                 'alamat' => site_url('admin/pendaftaran/' . $baris['pendaftaran_id'] . '?dari=atlet'),
                 'teks'   => $baris['id_pendaftaran'],

@@ -226,7 +226,6 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
                         <li id="atlet-<?= $a['id'] ?>" class="scroll-mt-24 px-4 py-3 target:ring-4 target:ring-primary-200 target:ring-inset <?= $latar ?>" data-atlet="<?= $a['id'] ?>" data-keadaan="<?= $keadaan ?>">
                             <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
                                 <div class="min-w-16 font-mono text-2xl font-bold text-gray-900"><?= $a['nomor_dada'] !== null ? esc($a['nomor_dada']) : '<span class="font-sans text-sm font-normal text-gray-500">Belum ada</span>' ?></div>
-                                <?= komponen('avatar', ['nama' => $a['nama'], 'ku' => $a['kelompok_umur'], 'jenis_kelamin' => $a['jenis_kelamin']]) ?>
                                 <div class="min-w-48 flex-1">
                                     <div class="font-semibold break-words text-gray-900"><?= esc($a['nama']) ?></div>
                                     <div class="text-sm text-gray-600"><?= esc($a['kelompok_umur']) ?> · <?= esc(PesertaPublik::JENIS_KELAMIN[$a['jenis_kelamin']] ?? $a['jenis_kelamin']) ?> · <?= esc(implode(', ', $a['nomor_lomba'])) ?></div>

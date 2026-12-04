@@ -148,8 +148,8 @@ final class PanelAtletTest extends UjiBasisData
 
         $this->assertSame(['', 'nomor_dada', 'nama', 'nisn', 'jenis_kelamin', 'tanggal_lahir', 'kelompok_umur', 'nomor_lomba', 'nama_sekolah', 'id_pendaftaran', 'status'], $kolom);
         $this->assertSame('tautan', $xpath->query('.//th[@data-kolom="id_pendaftaran"]', $tabel)->item(0)->getAttribute('data-bentuk'));
-        // Nama didahului avatar dari kunci `avatar` JSON (F12-09, K204).
-        $this->assertSame('avatar', $xpath->query('.//th[@data-kolom="nama"]', $tabel)->item(0)->getAttribute('data-bentuk'));
+        // Tanpa avatar atlet di panel (K262).
+        $this->assertSame('', $xpath->query('.//th[@data-kolom="nama"]', $tabel)->item(0)->getAttribute('data-bentuk'));
 
         // Saringan: kelompok umur, jenis kelamin, nomor lomba (dikelompokkan per kelompok umur), status.
         $nama = [];
@@ -244,12 +244,9 @@ final class PanelAtletTest extends UjiBasisData
         $this->assertSame('Lari 80 m putri', $dewi['nomor_lomba']);
         $this->assertSame('lunas', $dewi['status']);
 
-        // Avatar lingkaran per kelompok umur dan jenis kelamin, tanpa foto (F12-09, K204).
-        $this->assertStringContainsString('data-avatar-kunci="ku-10-putra"', $budi['avatar']);
-        $this->assertStringContainsString('>BK</span>', $budi['avatar']);
-        $this->assertStringContainsString('aria-hidden="true"', $budi['avatar']);
-        $this->assertStringContainsString('data-avatar-kunci="ku-15-putri"', $dewi['avatar']);
-        $this->assertStringNotContainsString('unggahan', $dewi['avatar']);
+        // Tanpa avatar atlet di panel (K262).
+        $this->assertArrayNotHasKey('avatar', $budi);
+        $this->assertArrayNotHasKey('avatar', $dewi);
     }
 
     public function testUrutanBawaanMenurutKelompokUmurLaluNomorDada(): void
