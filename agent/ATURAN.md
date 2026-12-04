@@ -195,3 +195,4 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Tahap 15 dikerjakan dan digabung mulai 13 Desember 2026; sebelum itu hanya dokumen agen yang masuk `main` (K260).
 - Laporan akhir panitia: PDF ringkasan dan Excel rincian hanya untuk admin, ditambah halaman ringkasan publik berisi angka utama; piagam tidak dibuat web (K260, K124).
 - Mode arsip seri dinyalakan dan dimatikan admin di Pengaturan, tidak otomatis: pendaftaran dan daftar ulang tertutup, halaman depan menonjolkan hasil, klasemen, galeri, ringkasan, dan ucapan terima kasih (K260).
+- Panel admin tanpa perintah server, nama berkas pengaturan, atau jalur folder server (php spark, .env, writable/, public/unggahan) di halaman dan pesan galat; contoh format teks dan pengaturan alamat videotron tetap (K265).
