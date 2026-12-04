@@ -252,15 +252,16 @@ final class Rekap
 
     /**
      * Angka dasbor: jumlah pendaftaran, atlet, tim, dan sekolah, serta
-     * tagihan, lunas, dan belum dibayar (rupiah).
+     * tagihan, lunas, dan belum dibayar (rupiah). Pendaftaran susulan (K258)
+     * ikut dihitung sebagai pendaftaran, tetapi tidak menambah rupiah apa pun.
      *
      * @return array{pendaftaran: int, atlet: int, tim: int, sekolah: int, tagihan: int, lunas: int, belum: int, tim_tanpa_pembayar: int}
      */
     public function ringkasan(): array
     {
         $p = $this->baca(
-            'SELECT COUNT(*) AS pendaftaran, COUNT(DISTINCT ' . self::SEKOLAH . ') AS sekolah, COALESCE(SUM(p.total), 0) AS tagihan,'
-            . " COALESCE(SUM(CASE WHEN p.status = 'lunas' THEN p.total ELSE 0 END), 0) AS lunas FROM {pendaftaran} p",
+            'SELECT COUNT(*) AS pendaftaran, COUNT(DISTINCT ' . self::SEKOLAH . ') AS sekolah, COALESCE(SUM(CASE WHEN p.susulan = 0 THEN p.total ELSE 0 END), 0) AS tagihan,'
+            . " COALESCE(SUM(CASE WHEN p.status = 'lunas' AND p.susulan = 0 THEN p.total ELSE 0 END), 0) AS lunas FROM {pendaftaran} p",
         )[0];
 
         $atlet = $this->baca('SELECT COUNT(*) AS n FROM {atlet}')[0]['n'];
@@ -495,7 +496,8 @@ final class Rekap
             'belum'   => $b['status'] === 'lunas' ? 0 : (int) $b['total'],
         ] + self::labelStatus($b), $this->baca(
             'SELECT p.id_pendaftaran, p.nama_sekolah, p.kabupaten, p.dibuat_pada, p.subtotal_individu, p.subtotal_beregu, p.total, p.status'
-            . ' FROM {pendaftaran} p' . $this->saring('WHERE') . ' ORDER BY p.id',
+            // Pendaftaran susulan (K258) tanpa biaya; pembayarannya diurus panitia di luar sistem.
+            . ' FROM {pendaftaran} p WHERE p.susulan = 0' . $this->saring('AND') . ' ORDER BY p.id',
         ));
 
         $kolom = self::kolom([

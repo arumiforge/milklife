@@ -59,7 +59,7 @@ $warna  = ['ikut' => 'hijau', 'tidak_ikut' => 'merah', 'belum' => 'abu'];
                                 <span class="block text-xs text-gray-600 md:hidden"><span class="sm:hidden"><?= esc($b['regu']) ?> · </span><?= esc($b['sekolah']) ?></span>
                             </td>
                             <td class="hidden px-3 py-3 sm:px-4 md:table-cell">
-                                <a class="text-primary-700 hover:underline" href="<?= site_url('admin/pendaftaran/' . $b['pendaftaran_id']) ?>"><?= esc($b['sekolah']) ?></a>
+                                <a class="text-primary-700 hover:underline" href="<?= site_url('admin/pendaftaran/' . $b['pendaftaran_id']) ?>"><?= esc($b['sekolah']) ?></a><?= $b['susulan'] === '' ? '' : ' ' . komponen('lencana', ['label' => 'Susulan', 'warna' => 'abu', 'atribut' => ['data-susulan' => '1']]) ?>
                             </td>
                             <td class="whitespace-nowrap px-3 py-3 font-semibold tabular-nums text-gray-900 sm:px-4"><?= esc($b['nomor_dada'] === '' ? '-' : $b['nomor_dada']) ?></td>
                             <td class="whitespace-nowrap px-3 py-3 sm:px-4" data-saring="<?= esc($b['keadaan'], 'attr') ?>">

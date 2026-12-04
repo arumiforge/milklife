@@ -34,6 +34,12 @@
  * beregu punya pilihan regu dan inti/cadangan, `atlet[<k>][regu][<id>][...]`
  * (K105), yang tampil bila nomornya dicentang.
  *
+ * Pendaftaran susulan (F14-18, K258): dengan `susulanBaru` = true halaman ini
+ * menjadi formulir Buat pendaftaran susulan (`PendaftaranSusulanController`):
+ * dikirim ke `admin/pendaftaran-susulan` dengan `kunci_kirim` (K118), tanpa
+ * status dan total. Pendaftaran susulan yang diubah diberi lencana Susulan
+ * dan keterangan tanpa biaya.
+ *
  * Tata letak `admin_tw` (F9-15). Kotak yang salah ditandai
  * `aria-invalid="true"` (gaya merahnya dari varian `aria-invalid:`), jadi
  * skrip cukup memasang atau melepas atribut itu. Tanggal lahir memakai
@@ -43,9 +49,13 @@
 use App\Libraries\Panel\UbahPendaftaran;
 use App\Libraries\Pendaftaran\Regu;
 
-$p      = $isian['pendaftaran'];
-$alamat = 'admin/pendaftaran/' . (int) $p['id'];
-$lunas  = $p['status'] === 'lunas';
+$p           = $isian['pendaftaran'];
+$alamat      = 'admin/pendaftaran/' . (int) $p['id'];
+$lunas       = $p['status'] === 'lunas';
+$baru        = (bool) ($susulanBaru ?? false);
+$susulan     = $baru || ! empty($p['susulan']);
+$alamatKirim = $baru ? 'admin/pendaftaran-susulan' : $alamat;
+$alamatBatal = $baru ? 'admin/pendaftaran-susulan' : $alamat;
 
 // Galat per isian (jalur → pesan) dan ringkasan untuk admin/_galat_isian_tw.
 $galatIsian = [];
@@ -356,11 +366,14 @@ $kartu = kelas_kartu();
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
-<?= $this->section('judul') ?>Ubah pendaftaran <?= esc($p['id_pendaftaran']) ?><?= $this->endSection() ?>
+<?= $this->section('judul') ?><?= $baru ? 'Buat pendaftaran susulan' : 'Ubah pendaftaran ' . esc($p['id_pendaftaran']) ?><?= $this->endSection() ?>
 
-<?= $this->section('judul_halaman') ?>Ubah pendaftaran<?= $this->endSection() ?>
+<?= $this->section('judul_halaman') ?><?= $baru ? 'Buat pendaftaran susulan' : 'Ubah pendaftaran' ?><?= $this->endSection() ?>
 
-<?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [
+<?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => $baru ? [
+    ['label' => 'Pendaftaran susulan', 'alamat' => 'admin/pendaftaran-susulan'],
+    ['label' => 'Buat'],
+] : [
     App\Libraries\Panel\AsalRincian::untuk((int) $p['id']),
     ['label' => $p['id_pendaftaran'], 'alamat' => $alamat],
     ['label' => 'Ubah'],
@@ -370,33 +383,51 @@ $kartu = kelas_kartu();
 <div class="space-y-4 p-4 sm:px-6 sm:py-4" id="ubah-pendaftaran" data-status="<?= esc($p['status'], 'attr') ?>">
 
     <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-lg font-bold text-gray-900"><?= esc($p['id_pendaftaran']) ?></h2>
-        <?php if ($lunas) : ?>
-            <?= komponen('lencana', ['label' => 'Lunas', 'warna' => 'hijau', 'ikon' => 'circle-check']) ?>
-        <?php else : ?>
-            <?= komponen('lencana', ['label' => 'Menunggu Konfirmasi Pembayaran', 'warna' => 'kuning', 'ikon' => 'hourglass']) ?>
+        <?php if (! $baru) : ?>
+            <h2 class="text-lg font-bold text-gray-900"><?= esc($p['id_pendaftaran']) ?></h2>
+            <?php if ($lunas) : ?>
+                <?= komponen('lencana', ['label' => 'Lunas', 'warna' => 'hijau', 'ikon' => 'circle-check']) ?>
+            <?php else : ?>
+                <?= komponen('lencana', ['label' => 'Menunggu Konfirmasi Pembayaran', 'warna' => 'kuning', 'ikon' => 'hourglass']) ?>
+            <?php endif ?>
         <?php endif ?>
-        <span class="text-gray-600">Total tersimpan <?= esc(rupiah($p['total'])) ?></span>
+        <?php if ($susulan) : ?>
+            <?= komponen('lencana', ['label' => 'Susulan', 'warna' => 'abu', 'ikon' => 'user-plus']) ?>
+        <?php elseif (! $baru) : ?>
+            <span class="text-gray-600">Total tersimpan <?= esc(rupiah($p['total'])) ?></span>
+        <?php endif ?>
     </div>
 
     <div class="flex gap-3 rounded-xl border border-transparent bg-primary-100 p-4 text-sm text-primary-900" id="keterangan-ubah">
         <?= ikon('info', 'mt-0.5 shrink-0') ?>
         <ul class="list-disc space-y-1 ps-4">
-            <li>Aturan pendaftaran tetap berlaku: NISN tidak boleh dipakai pendaftaran lain, kelompok umur mengikuti tahun lahir dan jenjang sekolah, dan regu beregu baru harus lengkap (tepat sejumlah inti). Regu yang sudah terdaftar boleh kurang inti, tetapi tidak boleh lebih. Regu yang kurang inti ditandai di rincian.</li>
-            <li>Biaya nomor lomba dan regu yang tidak berubah tetap seperti saat mendaftar. Nomor lomba dan regu baru memakai tarif sekarang (biaya beregu dihitung per regu).</li>
-            <?php if ($lunas) : ?>
-                <li>Pendaftaran ini sudah Lunas. Bila totalnya berubah, status kembali menjadi Menunggu Konfirmasi Pembayaran. Bila totalnya tetap, atlet baru langsung mendapat nomor atlet (BIB).</li>
+            <?php if ($susulan) : ?>
+                <li>Pendaftaran susulan langsung Lunas tanpa biaya. Pembayarannya diurus panitia di luar sistem. Pendaftaran ini tidak digabung dengan pendaftaran lain dari sekolah yang sama.</li>
+                <li>Aturan pendaftaran tetap berlaku walau pendaftaran sudah tutup: NISN tidak boleh dipakai pendaftaran lain, kelompok umur mengikuti tahun lahir dan jenjang sekolah, batas atlet per nomor lomba dihitung bersama pendaftaran lain dari sekolah yang sama, dan regu beregu baru harus lengkap (tepat sejumlah inti).</li>
+                <li>Setiap atlet langsung mendapat nomor atlet (BIB) baru setelah nomor terakhir kelompok umurnya. BIB cadangan tidak dipakai.</li>
+                <?php if (! $baru) : ?>
+                    <li>Nomor atlet (BIB) yang sudah dibagikan tetap dipegang atletnya.</li>
+                <?php endif ?>
+            <?php else : ?>
+                <li>Aturan pendaftaran tetap berlaku: NISN tidak boleh dipakai pendaftaran lain, kelompok umur mengikuti tahun lahir dan jenjang sekolah, dan regu beregu baru harus lengkap (tepat sejumlah inti). Regu yang sudah terdaftar boleh kurang inti, tetapi tidak boleh lebih. Regu yang kurang inti ditandai di rincian.</li>
+                <li>Biaya nomor lomba dan regu yang tidak berubah tetap seperti saat mendaftar. Nomor lomba dan regu baru memakai tarif sekarang (biaya beregu dihitung per regu).</li>
+                <?php if ($lunas) : ?>
+                    <li>Pendaftaran ini sudah Lunas. Bila totalnya berubah, status kembali menjadi Menunggu Konfirmasi Pembayaran. Bila totalnya tetap, atlet baru langsung mendapat nomor atlet (BIB).</li>
+                <?php endif ?>
+                <li>Nomor atlet (BIB) yang sudah dibagikan tetap dipegang atletnya.</li>
             <?php endif ?>
-            <li>Nomor atlet (BIB) yang sudah dibagikan tetap dipegang atletnya.</li>
         </ul>
     </div>
 
     <?= view('admin/_galat_isian_tw', ['galat' => $ringkasan], ['saveData' => false]) ?>
     <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert" tabindex="-1" id="galat-pratinjau" hidden></div>
 
-    <form action="<?= site_url($alamat) ?>" method="post" id="formulir-ubah" class="space-y-4" novalidate>
+    <form action="<?= site_url($alamatKirim) ?>" method="post" id="formulir-ubah" class="space-y-4" novalidate>
         <?= csrf_field('csrf-ubah') ?>
         <input type="hidden" name="setuju_menunggu" value="0">
+        <?php if ($baru) : ?>
+            <input type="hidden" name="kunci_kirim" value="<?= esc((string) $isian['kunci_kirim'], 'attr') ?>">
+        <?php endif ?>
 
         <section class="<?= $kartu ?>" aria-labelledby="judul-sekolah">
             <h2 id="judul-sekolah" class="mb-3 text-lg font-bold text-gray-900">Sekolah</h2>
@@ -466,7 +497,7 @@ $kartu = kelas_kartu();
             <?= komponen('tombol', ['label' => 'Tambah atlet', 'varian' => 'kedua', 'ikon' => 'plus', 'atribut' => ['id' => 'tambah-atlet']]) ?>
         </section>
 
-        <?php if ($isian['tim_tanpa_pembayar'] !== []) : ?>
+        <?php if ($isian['tim_tanpa_pembayar'] !== [] && ! $susulan) : ?>
             <section class="rounded-2xl border border-yellow-300 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-tim-tanpa-pembayar" id="tim-tanpa-pembayar">
                 <h2 id="judul-tim-tanpa-pembayar" class="text-lg font-bold text-gray-900">Regu tanpa pembayar biaya regu</h2>
                 <p class="mb-3 text-sm text-gray-600">
@@ -487,8 +518,8 @@ $kartu = kelas_kartu();
         <?php endif ?>
 
         <div class="flex flex-wrap gap-2">
-            <?= komponen('tombol', ['label' => 'Simpan perubahan', 'tipe' => 'submit', 'ikon' => 'check', 'kelas' => 'disabled:opacity-60', 'atribut' => ['id' => 'simpan-ubah']]) ?>
-            <?= komponen('tombol', ['label' => 'Batal', 'href' => site_url($alamat), 'varian' => 'kedua', 'ikon' => 'x']) ?>
+            <?= komponen('tombol', ['label' => $baru ? 'Simpan pendaftaran susulan' : 'Simpan perubahan', 'tipe' => 'submit', 'ikon' => 'check', 'kelas' => 'disabled:opacity-60', 'atribut' => ['id' => 'simpan-ubah']]) ?>
+            <?= komponen('tombol', ['label' => 'Batal', 'href' => site_url($alamatBatal), 'varian' => 'kedua', 'ikon' => 'x']) ?>
         </div>
     </form>
 

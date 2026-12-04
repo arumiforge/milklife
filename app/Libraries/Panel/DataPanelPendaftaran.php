@@ -34,7 +34,9 @@ use CodeIgniter\Database\BaseConnection;
  * `subtotal_individu`, `subtotal_beregu`, `total`, `status` (`lunas`/
  * `menunggu`), `status_label`, `waktu_lunas`, `alamat` (rincian).
  * `bukti_baru` (jumlah bukti bayar baru yang belum diperiksa, F8-02).
- * Saringan: `status`, `jenjang` (A/B/C), `kabupaten`, `bukti` (`baru`).
+ * `susulan` (pendaftaran susulan buatan admin, F14-18, K258).
+ * Saringan: `status`, `jenjang` (A/B/C), `kabupaten`, `bukti` (`baru`),
+ * `jenis` (`susulan` atau `biasa`).
  *
  * Rincian: `rincian($id)` (bentuknya di docblock metode itu).
  */
@@ -56,7 +58,15 @@ final class DataPanelPendaftaran
         'total'             => ['judul' => 'Total', 'jenis' => 'rupiah'],
         'status_label'      => 'Status',
         'waktu_lunas'       => 'Waktu Lunas',
+        'susulan_label'     => 'Susulan',
     ];
+
+    /**
+     * Pilihan saringan jenis pendaftaran (F14-18, K258).
+     *
+     * @var array<string, string>
+     */
+    public const JENIS = ['susulan' => 'Susulan', 'biasa' => 'Biasa'];
 
     private const JUMLAH_ATLET = '(SELECT COUNT(*) FROM atlet ja WHERE ja.pendaftaran_id = p.id)';
 
@@ -110,6 +120,12 @@ final class DataPanelPendaftaran
                 // F8-02: `bukti=baru` hanya pendaftaran dengan bukti bayar baru yang belum diperiksa.
                 // F10-04: `bukti=ada` pendaftaran yang sudah punya bukti bayar (tanpa "Semua atlet
                 // ditolak"); dengan `status=menunggu` sama dengan kartu dasbor "Menunggu, bukti sudah ada".
+                // F14-18 (K258): pendaftaran susulan buatan admin atau pendaftaran biasa.
+                'jenis'     => static function (BaseBuilder $builder, string $nilai): void {
+                    if (isset(self::JENIS[$nilai])) {
+                        $builder->where('p.susulan', $nilai === 'susulan' ? 1 : 0);
+                    }
+                },
                 'bukti'     => static function (BaseBuilder $builder, string $nilai): void {
                     if ($nilai === 'baru') {
                         $builder->where(BuktiDiperiksa::SQL_ADA_BUKTI_BARU, null, false);
@@ -135,7 +151,7 @@ final class DataPanelPendaftaran
 
         return static fn (): BaseBuilder => $db->table('pendaftaran p')->select(
             'p.id, p.id_pendaftaran, p.dibuat_pada, p.nama_sekolah, p.npsn, p.jenjang, p.kabupaten, '
-            . 'p.subtotal_individu, p.subtotal_beregu, p.total, p.status, p.waktu_lunas, '
+            . 'p.subtotal_individu, p.subtotal_beregu, p.total, p.status, p.waktu_lunas, p.susulan, '
             . self::JUMLAH_ATLET . ' AS jumlah_atlet, '
             . self::JUMLAH_DITOLAK . ' AS jumlah_ditolak, '
             . self::JUMLAH_BUKTI_BARU . ' AS bukti_baru',
@@ -172,6 +188,8 @@ final class DataPanelPendaftaran
             // F8-02: bukti bayar baru dari ofisial yang belum diperiksa.
             'bukti_baru'        => (int) ($baris['bukti_baru'] ?? 0),
             'waktu_lunas'       => $baris['waktu_lunas'],
+            'susulan'           => (int) ($baris['susulan'] ?? 0) === 1,
+            'susulan_label'     => (int) ($baris['susulan'] ?? 0) === 1 ? 'Ya' : '',
             'alamat'            => site_url('admin/pendaftaran/' . (int) $baris['id'] . '?dari=pendaftaran'),
         ];
     }
@@ -269,6 +287,9 @@ final class DataPanelPendaftaran
             'status'            => $status,
             'status_label'      => PendaftaranModel::STATUS[$status] ?? $status,
             'waktu_lunas'       => $p['waktu_lunas'],
+            // Pendaftaran susulan buatan admin (F14-18, K258).
+            'susulan'           => (int) ($p['susulan'] ?? 0) === 1,
+            'dibuat_oleh'       => (string) ($p['dibuat_oleh'] ?? ''),
             'subtotal_individu' => (int) $p['subtotal_individu'],
             'subtotal_beregu'   => (int) $p['subtotal_beregu'],
             'total'             => (int) $p['total'],

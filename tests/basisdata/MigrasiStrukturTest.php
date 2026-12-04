@@ -88,6 +88,9 @@ final class MigrasiStrukturTest extends UjiBasisData
             'total'             => ['int unsigned', false, null],
             'status'            => ["enum('menunggu','lunas')", false, 'menunggu'],
             'waktu_lunas'       => ['datetime', true, null],
+            // F14-18 (K258): pendaftaran susulan buatan admin.
+            'susulan'           => ['tinyint unsigned', false, '0'],
+            'dibuat_oleh'       => ['varchar(100)', true, null],
             'dibuat_pada'       => ['datetime', true, null],
             'diubah_pada'       => ['datetime', true, null],
         ],

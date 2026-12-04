@@ -36,7 +36,7 @@ use App\Libraries\SesiAdmin;
  * ikon-sprite: scan-qr-code printer list-checks calendar-clock list-ordered clipboard-pen
  * ikon-sprite: trophy medal monitor-play house circle-help images download settings
  * ikon-sprite: clipboard-list external-link chevron-down menu history user-check bell
- * ikon-sprite: notebook-pen user-cog chart-no-axes-combined building-2 id-card
+ * ikon-sprite: notebook-pen user-cog chart-no-axes-combined building-2 id-card user-plus
  */
 final class MenuAdmin
 {
@@ -59,6 +59,8 @@ final class MenuAdmin
                 // Jumlah sekolah, bukan atlet, di tiap kelompok umur (F14-12, K249).
                 ['label' => 'Sekolah per KU', 'ikon' => 'building-2', 'alamat' => 'admin/sekolah-per-ku'],
                 ['label' => 'Pendaftaran', 'ikon' => 'clipboard-check', 'alamat' => 'admin/pendaftaran', 'bawah' => true],
+                // Pendaftaran susulan buatan admin setelah pendaftaran tutup (F14-18, K258).
+                ['label' => 'Pendaftaran susulan', 'label_pendek' => 'Susulan', 'ikon' => 'user-plus', 'alamat' => 'admin/pendaftaran-susulan'],
                 ['label' => 'Atlet', 'ikon' => 'users', 'alamat' => 'admin/atlet', 'bawah' => true, 'anak' => [
                     ['label' => 'Urutkan BIB', 'alamat' => 'admin/atlet/nomor-dada'],
                 ]],

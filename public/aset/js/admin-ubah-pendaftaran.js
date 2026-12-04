@@ -16,6 +16,10 @@
  *   atlet baru langsung mendapat nomor dada). Setelah admin setuju di jendela
  *   konfirmasi, formulir dikirim biasa dengan `setuju_menunggu=1` bila perlu.
  *
+ * Halaman Buat pendaftaran susulan (`admin/pendaftaran-susulan/buat`, F14-18)
+ * memakai skrip yang sama; label tombol setuju diambil dari `tombol` di
+ * jawaban pratinjau bila ada.
+ *
  * Semua aturan diperiksa ulang di server saat menyimpan. Teks dari isian dan
  * server ditulis lewat `textContent`.
  *
@@ -521,7 +525,7 @@
 
             bersihkanGalat();
 
-            konfirmasi(isi.judul || 'Simpan perubahan?', isi.kalimat || '', 'Simpan perubahan').then(function (setuju) {
+            konfirmasi(isi.judul || 'Simpan perubahan?', isi.kalimat || '', isi.tombol || 'Simpan perubahan').then(function (setuju) {
                 if (!setuju) {
                     return;
                 }

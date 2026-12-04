@@ -4,7 +4,7 @@ namespace App\Libraries\Panel;
 
 /**
  * Asal halaman rincian pendaftaran (K117): dari daftar Pendaftaran, Atlet,
- * atau Atlet ditolak.
+ * Atlet ditolak, atau Pendaftaran susulan (F14-18).
  *
  * Rincian pendaftaran bisa dibuka dari beberapa menu. Supaya admin tidak
  * "tersesat" (misalnya dari menu Atlet tiba-tiba jejaknya Pendaftaran), tautan
@@ -28,6 +28,7 @@ final class AsalRincian
         'pendaftaran'   => ['label' => 'Pendaftaran', 'alamat' => 'admin/pendaftaran'],
         'atlet'         => ['label' => 'Atlet', 'alamat' => 'admin/atlet'],
         'atlet-ditolak' => ['label' => 'Atlet ditolak', 'alamat' => 'admin/atlet-ditolak'],
+        'susulan'       => ['label' => 'Pendaftaran susulan', 'alamat' => 'admin/pendaftaran-susulan'],
     ];
 
     private const KUNCI_SESI = 'asal_rincian';
