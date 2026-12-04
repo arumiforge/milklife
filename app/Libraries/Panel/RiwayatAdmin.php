@@ -62,6 +62,8 @@ final class RiwayatAdmin
     public const JENDELA_UBAH   = 'jendela_ubah';
     // BIB cadangan per KU dipesan, dilepas, atau dipesan ulang (F14-17, K256); tanpa pendaftaran.
     public const BIB_CADANGAN   = 'bib_cadangan';
+    // BIB khusus di luar sistem pendaftaran dibuat, diubah, atau dihapus (K268); tanpa pendaftaran.
+    public const BIB_KHUSUS     = 'bib_khusus';
     // Pendaftaran susulan buatan admin (F14-18, K258).
     public const SUSULAN        = 'susulan';
     // Album foto Galeri (F15-01, K267): unggah dan hapus foto, bucket R2 galeri; tanpa pendaftaran.
@@ -100,6 +102,7 @@ final class RiwayatAdmin
         self::JENDELA_TAMPIL     => 'Jendela pengunjung aktif/nonaktif',
         self::JENDELA_UBAH       => 'Ubah jendela pengunjung',
         self::BIB_CADANGAN       => 'BIB cadangan',
+        self::BIB_KHUSUS         => 'BIB khusus',
         self::SUSULAN            => 'Buat pendaftaran susulan',
         self::GALERI_UNGGAH      => 'Unggah foto galeri',
         self::GALERI_HAPUS       => 'Hapus foto galeri',
@@ -112,7 +115,7 @@ final class RiwayatAdmin
      *
      * ikon-sprite: circle-check hourglass pencil user-x trash-2 upload file-x list-ordered
      * ikon-sprite: merge file-check arrow-left-right download database cloud history
-     * ikon-sprite: image-plus image-minus notebook-pen toggle-right app-window ticket user-plus
+     * ikon-sprite: image-plus image-minus notebook-pen toggle-right app-window ticket user-plus badge-plus
      *
      * @var array<string, array{0: string, 1: string}> tindakan => [ikon, warna: hijau|kuning|biru|merah|ungu|abu]
      */
@@ -123,6 +126,7 @@ final class RiwayatAdmin
         self::JENDELA_TAMPIL   => ['toggle-right', 'ungu'],
         self::JENDELA_UBAH     => ['app-window', 'biru'],
         self::BIB_CADANGAN     => ['ticket', 'ungu'],
+        self::BIB_KHUSUS       => ['badge-plus', 'biru'],
         self::SUSULAN          => ['user-plus', 'ungu'],
         self::GALERI_UNGGAH    => ['image-plus', 'biru'],
         self::GALERI_HAPUS     => ['image-minus', 'merah'],

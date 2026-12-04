@@ -2,9 +2,10 @@
 
 | | |
 |---|---|
-| Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101); **revisi 8 4 Desember 2026** (Tahap 14, K240, diubah langsung sesuai K101); **revisi 10 4 Desember 2026** (penutupan Tahap 14, K236–K259, diubah langsung sesuai K101); **revisi 11 4 Desember 2026** (Sobat MilkLife di panel, K264, diubah langsung sesuai K101); **revisi 12 4 Desember 2026** (panel tanpa teks teknis, K265, diubah langsung sesuai K101) |
-| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026, revisi 8 sampai 12 4 Desember 2026 |
-| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K259; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, F13-10 sampai F13-14, dan F14-01 sampai F14-19 |
+| Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101); **revisi 8 4 Desember 2026** (Tahap 14, K240, diubah langsung sesuai K101); **revisi 10 4 Desember 2026** (penutupan Tahap 14, K236–K259, diubah langsung sesuai K101); **revisi 11 4 Desember 2026** (Sobat MilkLife di panel, K264, diubah langsung sesuai K101); **revisi 12 4 Desember 2026** (panel tanpa teks teknis, K265, diubah langsung sesuai K101); **revisi 13 4 Desember 2026** (BIB khusus, K268, diubah langsung sesuai K101) |
+| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026, revisi 8 sampai 13 4 Desember 2026 |
+| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K259, K264, K265, K268; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, F13-10 sampai F13-14, F14-01 sampai F14-19, dan F15-05 |
+| Revisi 13 | Menu **BIB khusus** (kelompok Hari lomba): BIB bernama untuk permintaan khusus panitia, di luar sistem pendaftaran dan tanpa biaya; beberapa nama sekaligus, nomor setelah BIB cadangan KU yang dipilih, unduh JPG per BIB dan ZIP (K268). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1.8 |
 | Revisi 12 | Impor cadangan yang terlalu besar: hubungi pengelola teknis web, tanpa perintah server (K265). |
 | Revisi 11 | Menu **Pengaturan → Sobat MilkLife** (dulu Asisten AI) dengan sakelar **Jawaban lengkap**; sambungan layanan ada di **Pengaturan lanjutan** yang terlipat, cukup diurus pengelola teknis (K264). |
 | Revisi 10 | Penutupan Tahap 14. **Isian wasit**: kotak **Kedatangan** (dulu Tiba ke-), tanpa isian Pasal DQ, kotak sesuai jenis nomor, kiriman berhenti setelah 20 detik, dan isian yang belum tersimpan bisa dipulihkan (K237, K239). **BIB cadangan** dipesan per kelompok umur dan menu **Cadangan dan pengganti** (BIB cadangan, Cadangan regu, Ganti atlet; K256). **Pendaftaran susulan** buatan admin: langsung Lunas Rp0, BIB selalu nomor baru, tidak pernah digabung (K258). Menu **Sekolah per KU** (K249) dan unduh gambar PNG tiap grafik Analitik (K250). **PDF F4 atau A4** lewat menu kecil di tombol PDF, kepala dan kaki PDF baru (K241). **Flyer JPG** jadwal per hari, hasil Final, juara umum, dan daftar start per heat (K242, K251). Judul kolom nomor atlet **BIB** (K248). Halaman depan: **Our Athletes** berupa kartu atlet yang bergeser dalam dua baris, ketuk untuk menjeda (K238, K245); asisten **Sobat MilkLife** (K255, K259). Bagian yang berubah: Tujuan, Cara memakai panduan ini, Ringkasan alur, 1.5, 1.8, 1.10, 1.11 (baru), daftar periksa sebelum hari lomba, 2.2, 2.3, 3.1, 3.2, daftar periksa selama lomba, 4.2, 4.4, 4.5 (baru), dan 5 |
@@ -57,7 +58,7 @@ Menu yang paling sering dipakai saat lomba ada di kelompok sidebar ini:
 | Kelompok | Menu |
 |---|---|
 | Daftar ulang | Daftar ulang, Rekap kehadiran |
-| Hari lomba | Cetak BIB, Cadangan dan pengganti, Daftar peserta, Jadwal pertandingan, Heat dan lintasan, Lembar juri, Isian wasit |
+| Hari lomba | Cetak BIB, Cadangan dan pengganti, BIB khusus, Daftar peserta, Jadwal pertandingan, Heat dan lintasan, Lembar juri, Isian wasit |
 | Hasil | Hasil lomba, Klasemen, Rekor, Videotron |
 | Konten | Notifikasi (juga Halaman depan, Bantuan, Galeri, Unduhan) |
 
@@ -76,6 +77,7 @@ Teks berjalan, Pengumuman, dan Sobat MilkLife ada di **Pengaturan**. **Sekolah p
 | | Sakelar dan latar videotron, alamat `/layar` untuk operator | Videotron |
 | | Unggah latar BIB panitia, cetak BIB dan daftar peserta | Cetak BIB, Daftar peserta |
 | | Pesan dan cetak BIB cadangan per kelompok umur | Cadangan dan pengganti |
+| | BIB bernama di luar pendaftaran, permintaan khusus panitia | BIB khusus |
 | | Akun juri dan wasit | Pengaturan → Akun juri dan wasit |
 | | Teks berjalan, jendela untuk pengunjung, notifikasi | Pengaturan → Teks berjalan, Pengaturan → Pengumuman, Notifikasi |
 | | Atlet yang disetujui panitia setelah pendaftaran tutup | Pendaftaran susulan |
@@ -320,7 +322,7 @@ Isi BIB sudah tetap dan tidak perlu diatur:
 
 Warna tulisan tidak bisa diubah. Bila memakai latar lain, pilih gambar yang gelap di bagian atas dan terang di bagian tengah, seperti latar panitia. Untuk menghapus latar, centang **Hapus latar** lalu tekan **Simpan tampilan**.
 
-Hanya atlet dari pendaftaran Lunas yang punya nomor atlet (BIB). Bila urutan nomor perlu dirapikan, pakai **Atlet → Urutkan BIB** sebelum mencetak dan sebelum memesan BIB cadangan. Jangan urutkan lagi setelah BIB dibagikan. Setelah satu BIB cadangan dipakai atlet, **Urutkan BIB** ditolak.
+Hanya atlet dari pendaftaran Lunas yang punya nomor atlet (BIB). Bila urutan nomor perlu dirapikan, pakai **Atlet → Urutkan BIB** sebelum mencetak dan sebelum memesan BIB cadangan. Jangan urutkan lagi setelah BIB dibagikan. Setelah satu BIB cadangan dipakai atlet, atau selama ada BIB khusus, **Urutkan BIB** ditolak.
 
 Daftar peserta hanya memuat atlet Lunas. Setelah daftar ulang, atlet yang ditandai **Tidak ikut** tidak dicantumkan, dan atlet yang ditandai **Ikut** diberi tanda di kolom Hadir. Unduh ulang daftar peserta setelah daftar ulang selesai.
 
@@ -344,6 +346,24 @@ Yang terjadi kemudian:
 - bila kartu menulis **Awalan sudah penuh**, tambahkan awalan baru di **Pengaturan → Kelompok umur**.
 
 Tab **Cadangan regu** berisi anggota cadangan regu estafet per nomor lomba beserta keadaan daftar ulangnya. Tab **Ganti atlet** berisi riwayat semua penggantian atlet, termasuk tanda bila BIB atlet pengganti berasal dari BIB cadangan. Setiap tab bisa diunduh sebagai Excel.
+
+#### BIB khusus
+
+BIB khusus adalah BIB bernama untuk permintaan khusus panitia, untuk orang yang tidak terdaftar di web (K268). BIB khusus **hanya gambar BIB**: tidak masuk pendaftaran, rekap, biaya, heat, daftar peserta, hasil, klasemen, daftar ulang, atau halaman Peserta. Atlet yang ikut lomba tetap didaftarkan lewat **Pendaftaran susulan** (bagian 1.11), yang masuk sistem tanpa biaya.
+
+1. Buka **BIB khusus** (kelompok Hari lomba).
+2. Di **Buat BIB khusus**, isi satu nama per baris: **Nama**, **Sekolah** (boleh kosong), dan **Kelompok umur**. Tekan **Tambah baris** untuk nama berikutnya; sekolah dan kelompok umur baris sebelumnya ikut tersalin. Paling banyak 50 nama sekali buat. Baris yang namanya kosong dilewati.
+3. Tekan **Buat BIB khusus**. Nomornya melanjutkan nomor terakhir kelompok umur yang dipilih, setelah nomor atlet dan BIB cadangan, dan tidak dipakai atlet lain. Nama kelompok umur tercetak di atas BIB.
+4. Kotak hijau **BIB khusus baru** menyebut nomor yang didapat. Tekan **Unduh ZIP JPG BIB baru** untuk gambar semua BIB yang baru dibuat, atau ikon gambar untuk satu BIB.
+
+Di **Daftar BIB khusus**:
+
+- ikon gambar mengunduh JPG satu BIB, dengan latar yang berlaku di Cetak BIB;
+- centang beberapa BIB lalu tekan **Unduh ZIP yang dipilih**, atau tekan ikon ZIP di kanan atas untuk semua BIB khusus (satu folder per kelompok umur);
+- ikon pensil membuka **Ubah**. Nama dan sekolah bisa diperbaiki tanpa mengubah nomor. Mengganti kelompok umur memberi nomor baru di kelompok umur itu; unduh dan cetak ulang BIB-nya, dan jangan pakai lagi BIB lama;
+- ikon tempat sampah menghapus satu BIB; **Hapus yang dipilih** menghapus semua yang dicentang. Nomor yang dihapus tidak dipakai lagi, kecuali nomor terakhir kelompok umurnya.
+
+Semua pembuatan, perubahan, dan penghapusan BIB khusus tercatat di **Riwayat**.
 
 ### 1.9 Akun juri dan wasit
 

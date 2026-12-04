@@ -248,7 +248,7 @@ final class StatusPembayaran
      * Tanpa cadangan (`$tanpaCadangan`, atau pendaftaran susulan K258): BIB
      * cadangan tidak diambil dan tidak berubah; semua atlet mendapat nomor
      * baru setelah nomor terakhir KU-nya (terbesar dari `nomor_terakhir`
-     * awalan, `atlet`, dan `bib_cadangan`, lihat `kunciMilik()`).
+     * awalan, `atlet`, `bib_cadangan`, dan `bib_khusus`, lihat `kunciMilik()`).
      *
      * Bila ada kelompok umur yang awalannya tidak cukup, tidak ada nomor yang
      * ditulis; `penuh` menyebut kelompok umurnya dan `pesan` kalimat untuk
@@ -464,10 +464,10 @@ final class StatusPembayaran
     /**
      * Kunci awalan kelompok umur ini (`kunciAwalan()`), lalu susun awalan
      * yang siap dibagikan `NomorDada::bagikan()`: `nomor_terakhir` = yang
-     * terbesar dari `nomor_terakhir` awalan, nomor tertinggi di `atlet`, dan
-     * nomor tertinggi di `bib_cadangan`. Dipakai juga `BibCadangan::tambah()`
-     * di dalam transaksinya, jadi pemesanan cadangan dan Lunas menunggu
-     * kunci yang sama.
+     * terbesar dari `nomor_terakhir` awalan dan nomor tertinggi di `atlet`,
+     * `bib_cadangan`, dan `bib_khusus`. Dipakai juga `BibCadangan::tambah()`
+     * dan `BibKhusus` (K268) di dalam transaksinya, jadi pemesanan cadangan,
+     * BIB khusus, dan Lunas menunggu kunci yang sama.
      *
      * @param list<int> $kelompokUmurId
      *
@@ -518,9 +518,10 @@ final class StatusPembayaran
     }
 
     /**
-     * Urut tertinggi yang sudah tersimpan di `atlet.nomor_dada` dan
-     * `bib_cadangan.nomor_dada` per awalan. Pengaman bila `nomor_terakhir`
-     * tertinggal dari data yang ada, supaya nomor tidak pernah dipakai dua kali.
+     * Urut tertinggi yang sudah tersimpan di `atlet.nomor_dada`,
+     * `bib_cadangan.nomor_dada`, dan `bib_khusus.nomor_dada` (K268) per
+     * awalan. Pengaman bila `nomor_terakhir` tertinggal dari data yang ada,
+     * supaya nomor tidak pernah dipakai dua kali.
      *
      * @param list<int|string> $awalan
      *
@@ -531,7 +532,7 @@ final class StatusPembayaran
         $hasil = [];
 
         foreach (array_unique(array_map('strval', $awalan)) as $kode) {
-            foreach (['atlet', 'bib_cadangan'] as $tabel) {
+            foreach (['atlet', 'bib_cadangan', 'bib_khusus'] as $tabel) {
                 $baris = $this->baca("SELECT MAX(nomor_dada) AS tertinggi FROM {$tabel} WHERE nomor_dada LIKE ?", [$kode . '___']);
 
                 $tertinggi = (string) ($baris[0]['tertinggi'] ?? '');

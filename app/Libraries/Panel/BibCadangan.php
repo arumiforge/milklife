@@ -17,8 +17,8 @@ use Throwable;
  * - `tambah()`: pesan `$jumlah` nomor berikutnya untuk satu KU lewat
  *   `NomorDada::bagikan()`, dengan kunci awalan yang sama seperti Lunas
  *   (`StatusPembayaran::kunciMilik()`): nomor terakhir = yang terbesar dari
- *   `nomor_terakhir` awalan, nomor tertinggi di `atlet`, dan nomor tertinggi
- *   di `bib_cadangan`; lanjut ke awalan berikutnya bila penuh. Lalu
+ *   `nomor_terakhir` awalan, nomor tertinggi di `atlet`, `bib_cadangan`,
+ *   dan `bib_khusus` (K268); lanjut ke awalan berikutnya bila penuh. Lalu
  *   `nomor_terakhir` naik, jadi nomor itu tidak dipakai atlet lain. Awalan
  *   yang tidak cukup = tidak ada yang dipesan.
  * - `lepas()`: lepas cadangan yang **belum dipakai** dari nomor terbesar.
@@ -166,30 +166,14 @@ final class BibCadangan
             $this->pastikan($this->db->table('bib_cadangan')->whereIn('id', array_column($lepas, 'id'))->where('dipakai_pada', null)->delete());
 
             // nomor_terakhir turun hanya selama nomor teratasnya termasuk yang dilepas.
-            $dilepas = [];
-
-            foreach ($nomor as $n) {
-                $dilepas[$n[0]][(int) substr($n, 1)] = true;
-            }
-
             $turun = [];
 
-            foreach ($awalan as $a) {
-                $kode  = (string) $a['awalan'];
-                $akhir = (int) $a['nomor_terakhir'];
-                $awal  = $akhir;
-
-                while ($akhir > 0 && isset($dilepas[$kode][$akhir])) {
-                    $akhir--;
-                }
-
-                if ($akhir !== $awal) {
-                    $this->pastikan($this->db->table('awalan_nomor_dada')->where('id', $a['id'])->update([
-                        'nomor_terakhir' => $akhir,
-                        'diubah_pada'    => $sekarang,
-                    ]));
-                    $turun[] = $akhir === 0 ? 'awalan ' . $kode . ' kembali ke awal' : 'nomor terakhir awalan ' . $kode . ' kembali ke ' . NomorDada::format($kode, $akhir);
-                }
+            foreach (NomorDada::turunkan($awalan, $nomor) as $kode => $akhir) {
+                $this->pastikan($this->db->table('awalan_nomor_dada')->where('awalan', (string) $kode)->update([
+                    'nomor_terakhir' => $akhir,
+                    'diubah_pada'    => $sekarang,
+                ]));
+                $turun[] = self::kalimatTurun((string) $kode, $akhir);
             }
 
             $pesan = count($nomor) . ' BIB cadangan ' . $namaKu . ' dilepas: ' . self::rentang($nomor) . '.'
@@ -229,7 +213,7 @@ final class BibCadangan
 
         $tertinggi = [];
 
-        foreach ($this->baca("SELECT LEFT(nomor_dada, 1) AS awalan, MAX(nomor_dada) AS tertinggi FROM (SELECT nomor_dada FROM atlet WHERE nomor_dada IS NOT NULL UNION ALL SELECT nomor_dada FROM bib_cadangan) n GROUP BY LEFT(nomor_dada, 1)", []) as $t) {
+        foreach ($this->baca("SELECT LEFT(nomor_dada, 1) AS awalan, MAX(nomor_dada) AS tertinggi FROM (SELECT nomor_dada FROM atlet WHERE nomor_dada IS NOT NULL UNION ALL SELECT nomor_dada FROM bib_cadangan UNION ALL SELECT nomor_dada FROM bib_khusus) n GROUP BY LEFT(nomor_dada, 1)", []) as $t) {
             $tertinggi[(string) $t['awalan']] = (int) substr((string) $t['tertinggi'], 1);
         }
 
@@ -294,6 +278,15 @@ final class BibCadangan
         }
 
         return implode(', ', $bagian);
+    }
+
+    /**
+     * Kalimat nomor terakhir awalan yang turun setelah nomor dilepas atau
+     * dihapus, misalnya "nomor terakhir awalan 2 kembali ke 2043".
+     */
+    public static function kalimatTurun(string $kode, int $akhir): string
+    {
+        return $akhir === 0 ? 'awalan ' . $kode . ' kembali ke awal' : 'nomor terakhir awalan ' . $kode . ' kembali ke ' . NomorDada::format($kode, $akhir);
     }
 
     private function namaKu(int $kuId): ?string

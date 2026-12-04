@@ -277,6 +277,14 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->post('cadangan-pengganti/bib/lepas', 'CadanganPenggantiController::lepas');
     $routes->get('cadangan-pengganti/bib/(pdf|zip)', 'CadanganPenggantiController::cetak/$1');
     $routes->get('cadangan-pengganti/bib/contoh', 'CadanganPenggantiController::contoh');
+    // BIB khusus di luar sistem pendaftaran (K268): buat beberapa nama, ubah, hapus, JPG per BIB, ZIP semua atau `?id[]=`.
+    $routes->get('bib-khusus', 'BibKhususController::index');
+    $routes->post('bib-khusus', 'BibKhususController::buat');
+    $routes->post('bib-khusus/hapus', 'BibKhususController::hapus');
+    $routes->get('bib-khusus/zip', 'BibKhususController::zip');
+    $routes->get('bib-khusus/(:num)/ubah', 'BibKhususController::formUbah/$1');
+    $routes->post('bib-khusus/(:num)/ubah', 'BibKhususController::ubah/$1');
+    $routes->get('bib-khusus/(:num)/jpg', 'BibKhususController::jpg/$1');
     // Daftar peserta per nomor lomba (PDF, Excel), juga semua nomor satu kelompok umur.
     $routes->get('daftar-peserta', 'DaftarPesertaController::index');
     $routes->get('daftar-peserta/(:num)/(pdf|excel)', 'DaftarPesertaController::unduh/$1/$2');
