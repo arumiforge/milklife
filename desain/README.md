@@ -13,7 +13,7 @@ Status tugas gambar hanya dicatat di `agent/PROGRES.md` oleh koordinator.
 
 ## Urutan Tahap 14 (nomor lomba putra dan putri K243, maskot asisten K255, animasi K259)
 
-Gaya tetap anime Tahap 10. Gambar G14-01 (#312) dan maskot G14-02 (#311) sudah digabung 4 Desember 2026 dan langsung dipakai halaman. G14-03 masih ditunggu dari Codex: sampai berkas `asisten/sobat-*-gerak.webp` tiba, Sobat bergerak dengan animasi CSS saja, lalu WebP beranimasi langsung dipakai tanpa perubahan kode (F14-19). Latar flyer JPG (K242) diambil dari flyer kiriman pemilik, bukan pesanan Codex.
+Gaya tetap anime Tahap 10. Gambar G14-01 (#312), maskot G14-02 (#311), dan animasi G14-03 (#324) sudah digabung 4 Desember 2026 dan langsung dipakai halaman (F14-19 memakai WebP beranimasi tanpa perubahan kode). Latar flyer JPG (K242) diambil dari flyer kiriman pemilik, bukan pesanan Codex.
 
 | Tugas | Isi | Dipakai oleh | Perlu sebelum |
 |---|---|---|---|
