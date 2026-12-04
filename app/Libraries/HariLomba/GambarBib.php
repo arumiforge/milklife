@@ -102,23 +102,26 @@ final class GambarBib
     private const SEKOLAH_BARIS_MAKS = 2;
 
     /**
-     * BIB cadangan (K256): dua garis isian tulis tangan (mm) menggantikan
-     * nama dan sekolah. Garis bawah (sekolah) sejauh `ISIAN_BAWAH` dari tepi
-     * bawah kotak, garis nama `ISIAN_JARAK` di atasnya, ruang tulis di atas
-     * garis nama `ISIAN_RUANG`, tebal garis `ISIAN_TEBAL`, tinggi huruf besar
-     * label kecil "Nama" dan "Sekolah", dan jarak label ke garis.
+     * BIB cadangan (K256): dua baris titik-titik tipis rata tengah untuk
+     * nama dan sekolah tulis tangan (mm), tanpa label dan tanpa garis. Baris
+     * bawah (sekolah) sejauh `ISIAN_BAWAH` dari tepi bawah kotak, baris nama
+     * `ISIAN_JARAK` di atasnya, ruang tulis di atas baris nama
+     * `ISIAN_RUANG`, panjang baris `ISIAN_LEBAR`, garis tengah titik
+     * `ISIAN_TITIK`, dan jarak antartitik (pusat ke pusat) `ISIAN_SELA`.
      */
-    private const ISIAN_BAWAH = 4.5;
+    private const ISIAN_BAWAH = 2.5;
 
-    private const ISIAN_JARAK = 10.0;
+    private const ISIAN_JARAK = 8.5;
 
     private const ISIAN_RUANG = 7.5;
 
-    public const ISIAN_TEBAL = 0.5;
+    private const ISIAN_LEBAR = 140.0;
 
-    private const ISIAN_LABEL_TINGGI = 3.2;
+    public const ISIAN_TITIK = 0.35;
 
-    private const ISIAN_LABEL_JARAK = 2.5;
+    public const ISIAN_SELA = 1.0;
+
+    public const WARNA_ISIAN = '#000000';
 
     public const WARNA_KU = '#FFFFFF';
 
@@ -162,11 +165,6 @@ final class GambarBib
     private \GdImage $dasar;
 
     private string $huruf;
-
-    /**
-     * Latar unggahan terpakai; tanpa latar, garis isian BIB cadangan hitam.
-     */
-    private bool $adaLatar = false;
 
     /**
      * Ukuran logo dalam milimeter: [lebar, tinggi]; `null` bila tanpa logo.
@@ -225,9 +223,9 @@ final class GambarBib
      *   diberi garis tepi hitam (`GARIS_MM`).
      * - `logo`: dua kotak [x, y, lebar, tinggi] (sudut kiri atas, sudut kanan
      *   atas), kosong bila tanpa logo.
-     * - `isian`: BIB cadangan (`cadangan` true, K256): garis isian nama dan
-     *   sekolah [x1, x2, y] untuk ditulis tangan, menggantikan nama dan
-     *   sekolah; labelnya ikut `tulisan`. Kosong untuk BIB biasa.
+     * - `isian`: BIB cadangan (`cadangan` true, K256): baris titik-titik nama
+     *   dan sekolah [x1, x2, y] rata tengah untuk ditulis tangan, menggantikan
+     *   nama dan sekolah, tanpa label. Kosong untuk BIB biasa.
      *
      * @param array{nomor_dada: string, kelompok_umur: string, nama?: string, sekolah?: string, cadangan?: bool} $atlet
      * @param array{0: float, 1: float}|null                                                  $ukuranLogo [lebar, tinggi] mm
@@ -263,13 +261,12 @@ final class GambarBib
         $isian = [];
 
         if (! empty($atlet['cadangan'])) {
-            // BIB cadangan (K256): garis isian nama dan sekolah, tanpa teks nama dan sekolah.
-            [$isian, $label] = self::isian($huruf);
-            $hiasan          = [];
-            $teksNama        = '';
-            $nama            = self::baris('', $huruf, self::HIASAN_TINGGI, $lebarIsi, $tengahX, 0);
-            $bawah           = $isian[0]['y'] - self::ISIAN_RUANG;
-            $baris           = $label;
+            // BIB cadangan (K256): titik-titik nama dan sekolah, tanpa teks dan label.
+            $isian    = self::isian();
+            $hiasan   = [];
+            $teksNama = '';
+            $nama     = self::baris('', $huruf, self::HIASAN_TINGGI, $lebarIsi, $tengahX, 0);
+            $bawah    = $isian[0]['y'] - self::ISIAN_RUANG;
         }
 
         if ($hiasan !== []) {
@@ -312,29 +309,38 @@ final class GambarBib
     }
 
     /**
-     * Garis isian BIB cadangan (K256) dan labelnya: garis nama lalu garis
-     * sekolah, mulai setelah label terlebar sampai tepi kanan isi kotak.
-     * Label rata kiri dengan garis dasar setinggi garisnya.
+     * Baris titik-titik BIB cadangan (K256): nama lalu sekolah, rata tengah
+     * sepanjang `ISIAN_LEBAR`. `label` hanya penanda, tidak dicetak.
      *
-     * @return array{0: list<array{label: string, x1: float, x2: float, y: float}>, 1: list<array{teks: string, pt: float, x: float, dasar: float}>}
+     * @return list<array{label: string, x1: float, x2: float, y: float}>
      */
-    private static function isian(string $huruf): array
+    private static function isian(): array
     {
-        $kiri   = self::KOTAK[0] + self::ISI_TEPI;
-        $kanan  = self::KOTAK[2] - self::ISI_TEPI;
+        $tengah = self::LEBAR_MM / 2;
         $ySek   = self::KOTAK[3] - self::ISIAN_BAWAH;
-        $pt     = self::baris('H', $huruf, self::ISIAN_LABEL_TINGGI, $kanan - $kiri, 0, 0)['pt'];
-        $daftar = ['Nama' => $ySek - self::ISIAN_JARAK, 'Sekolah' => $ySek];
-        $lebar  = max(array_map(static fn (string $t): float => self::lebarTeks($t, $huruf, $pt), array_keys($daftar)));
         $garis  = [];
-        $label  = [];
 
-        foreach ($daftar as $teks => $y) {
-            $garis[] = ['label' => $teks, 'x1' => round($kiri + $lebar + self::ISIAN_LABEL_JARAK, 2), 'x2' => round($kanan, 2), 'y' => round($y, 2)];
-            $label[] = ['teks' => $teks, 'pt' => $pt, 'x' => round($kiri + self::lebarTeks($teks, $huruf, $pt) / 2, 2), 'dasar' => round($y, 2)];
+        foreach (['Nama' => $ySek - self::ISIAN_JARAK, 'Sekolah' => $ySek] as $label => $y) {
+            $garis[] = ['label' => $label, 'x1' => round($tengah - self::ISIAN_LEBAR / 2, 2), 'x2' => round($tengah + self::ISIAN_LEBAR / 2, 2), 'y' => round($y, 2)];
         }
 
-        return [$garis, $label];
+        return $garis;
+    }
+
+    /**
+     * Pusat titik (mm) sepanjang satu baris isian, `ISIAN_SELA` antarpusat,
+     * titik pertama dan terakhir tepat di ujung baris.
+     *
+     * @param array{x1: float, x2: float, y: float} $garis
+     *
+     * @return list<float>
+     */
+    public static function titikIsian(array $garis): array
+    {
+        $jumlah = max(1, (int) round(($garis['x2'] - $garis['x1']) / self::ISIAN_SELA));
+        $sela   = ($garis['x2'] - $garis['x1']) / $jumlah;
+
+        return array_map(static fn (int $i): float => round($garis['x1'] + $i * $sela, 3), range(0, $jumlah));
     }
 
     /**
@@ -390,7 +396,6 @@ final class GambarBib
         if ($latar !== false) {
             imagecopyresampled($dasar, $latar, 0, 0, 0, 0, TampilanBib::LEBAR, TampilanBib::TINGGI, imagesx($latar), imagesy($latar));
             imagedestroy($latar);
-            $this->adaLatar = true;
         } else {
             // BIB polos: hitam di atas, putih di bawah, berbatas di tepi atas kotak.
             imagefill($dasar, 0, 0, self::warna($dasar, self::WARNA_BAWAH_POLOS));
@@ -416,24 +421,19 @@ final class GambarBib
     }
 
     /**
-     * Garis isian BIB cadangan (K256): di atas latar putih bergaris tepi
-     * hitam tipis seperti tulisan nama; tanpa latar hitam polos.
+     * Titik-titik BIB cadangan (K256): titik hitam kecil, sama dengan atau
+     * tanpa latar (kotak latar panitia putih bening).
      *
      * @param array{x1: float, x2: float, y: float} $garis
      */
     private function garisIsian(\GdImage $gambar, array $garis): void
     {
-        $setengah = self::ISIAN_TEBAL / 2;
+        $warna = self::warna($gambar, self::WARNA_ISIAN);
+        $besar = max(2, self::px(self::ISIAN_TITIK));
 
-        if ($this->adaLatar) {
-            $tepi = $setengah + self::GARIS_MM;
-            imagefilledrectangle($gambar, self::px($garis['x1'] - self::GARIS_MM), self::px($garis['y'] - $tepi), self::px($garis['x2'] + self::GARIS_MM), self::px($garis['y'] + $tepi), self::warna($gambar, self::WARNA_GARIS));
-            imagefilledrectangle($gambar, self::px($garis['x1']), self::px($garis['y'] - $setengah), self::px($garis['x2']), self::px($garis['y'] + $setengah), self::warna($gambar, self::WARNA_HIASAN));
-
-            return;
+        foreach (self::titikIsian($garis) as $x) {
+            imagefilledellipse($gambar, self::px($x), self::px($garis['y']), $besar, $besar, $warna);
         }
-
-        imagefilledrectangle($gambar, self::px($garis['x1']), self::px($garis['y'] - $setengah), self::px($garis['x2']), self::px($garis['y'] + $setengah), self::warna($gambar, self::WARNA_GARIS));
     }
 
     /**

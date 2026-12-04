@@ -169,7 +169,7 @@ final class CadanganPenggantiHalamanTest extends UjiBasisData
         $this->bukaSebagaiAdmin(self::ALAMAT . '/bib/pdf?ku=99999');
     }
 
-    public function testTataLetakCadanganGarisIsianTanpaNama(): void
+    public function testTataLetakCadanganTitikIsianTanpaNamaDanLabel(): void
     {
         $letak = GambarBib::tataLetak(['nomor_dada' => '2003', 'kelompok_umur' => 'KU 10', 'cadangan' => true], GambarBib::ukuranLogo(657, 682), GambarBib::huruf());
 
@@ -182,7 +182,12 @@ final class CadanganPenggantiHalamanTest extends UjiBasisData
         $this->assertGreaterThan($nama['x1'] + 50, $nama['x2'], 'Garis cukup panjang untuk ditulis tangan.');
         $this->assertLessThanOrEqual(GambarBib::KOTAK[2], $nama['x2']);
         $this->assertGreaterThan($letak['nomor']['dasar'], $nama['y'], 'Garis di bawah nomor.');
-        $this->assertContains('Nama', array_column($letak['tulisan'], 'teks'));
+        $this->assertSame(['KU 10', '2003'], array_column($letak['tulisan'], 'teks'), 'Tanpa label Nama dan Sekolah.');
+        $this->assertEqualsWithDelta(GambarBib::LEBAR_MM / 2, ($nama['x1'] + $nama['x2']) / 2, 0.01, 'Titik-titik rata tengah.');
+        $titik = GambarBib::titikIsian($nama);
+        $this->assertEqualsWithDelta($nama['x1'], $titik[0], 0.001);
+        $this->assertEqualsWithDelta($nama['x2'], $titik[array_key_last($titik)], 0.001);
+        $this->assertEqualsWithDelta(GambarBib::ISIAN_SELA, $titik[1] - $titik[0], 0.05);
 
         $biasa = GambarBib::tataLetak(['nomor_dada' => '2003', 'kelompok_umur' => 'KU 10', 'nama' => 'Ayu Karangan', 'sekolah' => 'SD Karangan'], GambarBib::ukuranLogo(657, 682), GambarBib::huruf());
         $this->assertSame([], $biasa['isian']);

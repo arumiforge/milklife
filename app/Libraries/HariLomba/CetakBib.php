@@ -407,17 +407,13 @@ final class CetakBib
             $mpdf->Image('var:logo', $x, $atas + $y, $l, $t, 'png', '', true, false);
         }
 
-        // BIB cadangan (K256): garis isian putih bergaris tepi hitam, atau hitam tanpa latar.
+        // BIB cadangan (K256): titik-titik tipis hitam untuk nama dan sekolah.
+        $mpdf->SetFillColor(...self::rgb(GambarBib::WARNA_ISIAN));
+
         foreach ($letak['isian'] as $garis) {
-            $setengah = GambarBib::ISIAN_TEBAL / 2;
-
-            if ($latar) {
-                $mpdf->SetFillColor(...self::rgb(GambarBib::WARNA_GARIS));
-                $mpdf->Rect($garis['x1'] - GambarBib::GARIS_MM, $atas + $garis['y'] - $setengah - GambarBib::GARIS_MM, $garis['x2'] - $garis['x1'] + 2 * GambarBib::GARIS_MM, GambarBib::ISIAN_TEBAL + 2 * GambarBib::GARIS_MM, 'F');
+            foreach (GambarBib::titikIsian($garis) as $x) {
+                $mpdf->Circle($x, $atas + $garis['y'], GambarBib::ISIAN_TITIK / 2, 'F');
             }
-
-            $mpdf->SetFillColor(...self::rgb($latar ? GambarBib::WARNA_HIASAN : GambarBib::WARNA_GARIS));
-            $mpdf->Rect($garis['x1'], $atas + $garis['y'] - $setengah, $garis['x2'] - $garis['x1'], GambarBib::ISIAN_TEBAL, 'F');
         }
 
         foreach ($letak['tulisan'] as $baris) {

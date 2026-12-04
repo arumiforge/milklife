@@ -190,7 +190,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - `aset()` memberi versi dari isi berkas, sehingga deploy hanya mengganti alamat berkas yang berubah (K253).
 - Asisten AI "Sobat MilkLife" hanya menjawab dari konten publik dengan tautan, penyedia kompatibel OpenAI dan semua batas diatur di panel, kunci API terenkripsi, bawaan mati; batas tercapai atau API gagal = mode arahan berisi tautan tanpa AI; pertanyaan disimpan tanpa identitas 30 hari (K255).
 - Sobat MilkLife bergerak dengan animasi CSS dan WebP beranimasi G14-03 bila ada, hanya bila tidak kurangi gerak; tanpa GIF (K259).
-- BIB cadangan dipesan per KU setelah nomor terakhir; atlet pengganti dan atlet baru Lunas memakai cadangan terkecil dulu (kecuali atlet susulan, K258); cetak dengan garis isian nama; panel punya daftar BIB cadangan, cadangan regu estafet, dan riwayat Ganti atlet (K256).
+- BIB cadangan dipesan per KU setelah nomor terakhir; atlet pengganti dan atlet baru Lunas memakai cadangan terkecil dulu (kecuali atlet susulan, K258); cetak dengan titik-titik tipis rata tengah untuk nama dan sekolah tulis tangan, tanpa label dan garis (K261); panel punya daftar BIB cadangan, cadangan regu estafet, dan riwayat Ganti atlet (K256).
 - Tahap 15 dikerjakan dan digabung mulai 13 Desember 2026; sebelum itu hanya dokumen agen yang masuk `main` (K260).
 - Laporan akhir panitia: PDF ringkasan dan Excel rincian hanya untuk admin, ditambah halaman ringkasan publik berisi angka utama; piagam tidak dibuat web (K260, K124).
 - Mode arsip seri dinyalakan dan dimatikan admin di Pengaturan, tidak otomatis: pendaftaran dan daftar ulang tertutup, halaman depan menonjolkan hasil, klasemen, galeri, ringkasan, dan ucapan terima kasih (K260).
