@@ -56,7 +56,7 @@ final class RekapDaftarUlang
      * @var array<string, string>
      */
     public const KOLOM_ATLET = [
-        'nomor_dada'     => 'No. Atlet (BIB)',
+        'nomor_dada'     => 'BIB',
         'nama'           => 'Nama',
         'kelompok_umur'  => 'Kelompok Umur',
         'jenis_kelamin'  => 'Putra/Putri',

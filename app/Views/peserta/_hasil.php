@@ -44,12 +44,13 @@ $alamat   = static function (int $halaman) use ($saring): string {
                 <?php endforeach ?>
             </ul>
 
-            <div class="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-lembut md:block">
+            <div class="tabel-publik hidden md:block">
+                <div class="tabel-publik-gulir">
                 <table class="w-full text-left text-sm text-gray-700">
                     <caption class="sr-only">Daftar peserta</caption>
-                    <thead class="bg-gray-50 text-xs font-semibold tracking-wide text-gray-700 uppercase">
+                    <thead class="kepala-tabel-publik">
                         <tr>
-                            <th scope="col" class="px-4 py-3 whitespace-nowrap">No. atlet</th>
+                            <th scope="col" class="px-4 py-3 whitespace-nowrap">BIB</th>
                             <th scope="col" class="px-4 py-3">Nama</th>
                             <th scope="col" class="px-4 py-3">Sekolah</th>
                             <th scope="col" class="px-4 py-3 whitespace-nowrap">Kelompok umur</th>
@@ -62,6 +63,7 @@ $alamat   = static function (int $halaman) use ($saring): string {
                         <?php endforeach ?>
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
 

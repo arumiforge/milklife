@@ -210,7 +210,7 @@ if (akar) {
             const kolom = [
                 { judul: 'Per.', kelas: 'w-[calc(var(--u)*2.4)]', isi: (b) => { const td = el('td', kelasSel); td.append(lencanaPeringkat(b.peringkat)); return td; } },
             ];
-            if (dada) kolom.push({ judul: 'No. atlet', kelas: 'w-[calc(var(--u)*4)]', isi: (b) => el('td', kelasSel + ' font-semibold tabular-nums text-primary-700', b.nomor_dada || '') });
+            if (dada) kolom.push({ judul: 'BIB', kelas: 'w-[calc(var(--u)*4)]', isi: (b) => el('td', kelasSel + ' font-semibold tabular-nums text-primary-700', b.nomor_dada || '') });
             kolom.push({ judul: beregu ? 'Sekolah / regu' : 'Nama', kelas: '', isi: (b) => selTeks(b.nama, tumpuk ? b.sekolah : null, 'font-bold') });
             if (sekolahSendiri) kolom.push({ judul: 'Sekolah', kelas: 'w-[38%]', isi: (b) => selTeks(b.sekolah, null, 'font-semibold text-primary-700') });
             kolom.push({
@@ -243,7 +243,7 @@ if (akar) {
                     },
                 },
             ];
-            if (dada) kolom.push({ judul: 'No. atlet', kelas: 'w-[calc(var(--u)*4)]', isi: (b) => el('td', kelasSel + ' font-semibold tabular-nums text-primary-700', b.nomor_dada || '') });
+            if (dada) kolom.push({ judul: 'BIB', kelas: 'w-[calc(var(--u)*4)]', isi: (b) => el('td', kelasSel + ' font-semibold tabular-nums text-primary-700', b.nomor_dada || '') });
             kolom.push({ judul: beregu ? 'Sekolah / regu' : 'Nama', kelas: '', isi: (b) => selTeks(b.nama, tumpuk ? b.sekolah : null, 'font-bold') });
             if (sekolahSendiri) kolom.push({ judul: 'Sekolah', kelas: 'w-[40%]', isi: (b) => selTeks(b.sekolah, null, 'font-semibold text-primary-700') });
             return kolom;

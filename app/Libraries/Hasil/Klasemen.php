@@ -56,6 +56,15 @@ final class Klasemen
     public const PERINGKAT_POIN = 8;
 
     /**
+     * Nama medali juara I–III: kunci hitungan klasemen, berkas gambar
+     * `layar/medali-<nama>.webp`, dan warna `komponen('lencana')` (F14-10,
+     * satu peta warna medali untuk semua halaman publik).
+     *
+     * @var array<int, string>
+     */
+    public const NAMA_MEDALI = [1 => 'emas', 2 => 'perak', 3 => 'perunggu'];
+
+    /**
      * Poin peringkat 1–8 bawaan.
      *
      * @var list<int>
@@ -108,7 +117,7 @@ final class Klasemen
                 continue;
             }
 
-            $kontingen[$grup][$kunci][[1 => 'emas', 2 => 'perak', 3 => 'perunggu'][$peringkat]]++;
+            $kontingen[$grup][$kunci][self::NAMA_MEDALI[$peringkat]]++;
             $kontingen[$grup][$kunci]['piala'][] = [
                 'peringkat'     => $peringkat,
                 'nomor'         => (string) ($j['nomor'] ?? ''),

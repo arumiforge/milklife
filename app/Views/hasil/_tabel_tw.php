@@ -9,12 +9,18 @@
  *
  * @var array<string, mixed> $nomor `HasilLomba::nomor()`
  * @var array<string, mixed> $babak satu butir `HasilLomba::semuaBabak()`
- * @var bool|null            $admin dipakai halaman admin (tidak mengubah isi sejak K197)
+ * @var bool|null            $admin dipakai halaman admin (tidak mengubah isi sejak K197); kepala
+ *                                 tabel tetap abu-abu di panel, gradasi merek di halaman publik (K247)
+ *
+ * Judul kolom nomor atlet "BIB" (K248). Di halaman publik tabel memakai
+ * bingkai dan kepala bersama `.tabel-publik` (F14-10).
  */
 
 use App\Libraries\Hasil\PembagiSeri;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\Rekor;
+
+$admin ??= false;
 
 $beregu   = $nomor['jenis'] === 'beregu';
 $lintasan = PembagiSeri::pakaiLintasan((string) $nomor['jenis_hasil']);
@@ -24,13 +30,14 @@ $lapangan = static fn (array $h): string => implode(' · ', array_filter([
     ($h['urutan_tiba'] ?? null) === null ? '' : 'Tiba ' . $h['urutan_tiba'],
 ]));
 ?>
-<div class="relative overflow-x-auto rounded-xl border border-gray-200">
+<div class="<?= $admin ? 'relative overflow-x-auto rounded-xl border border-gray-200' : 'tabel-publik' ?>" data-tabel-hasil>
+    <div class="<?= $admin ? '' : 'tabel-publik-gulir' ?>">
     <table class="w-full text-left text-sm text-gray-700">
         <caption class="sr-only">Hasil <?= esc($babak['nama']) ?></caption>
-        <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
+        <thead class="<?= $admin ? 'bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700' : 'kepala-tabel-publik' ?>">
             <tr>
                 <th scope="col" class="px-2 py-3 sm:px-3 text-center">Per.</th>
-                <?php if (! $beregu) : ?><th scope="col" class="hidden whitespace-nowrap px-2 py-3 sm:px-3 sm:table-cell">No. Atlet</th><?php endif ?>
+                <?php if (! $beregu) : ?><th scope="col" class="hidden whitespace-nowrap px-2 py-3 sm:px-3 sm:table-cell">BIB</th><?php endif ?>
                 <th scope="col" class="px-2 py-3 sm:px-3"><?= $beregu ? 'Regu' : 'Nama' ?></th>
                 <?php if (! $beregu) : ?><th scope="col" class="hidden px-2 py-3 sm:px-3 md:table-cell">Sekolah</th><?php endif ?>
                 <th scope="col" class="px-2 py-3 sm:px-3">Prestasi</th>
@@ -44,16 +51,16 @@ $lapangan = static fn (array $h): string => implode(' · ', array_filter([
                     <?php if (! $beregu) : ?><td class="hidden whitespace-nowrap px-2 py-3 sm:px-3 font-semibold sm:table-cell"><?= esc((string) $h['nomor_dada']) ?></td><?php endif ?>
                     <td class="px-2 py-3 sm:px-3">
                         <span class="font-semibold text-gray-900"><?= esc($h['nama']) ?></span>
-                        <?php if (! $beregu) : ?><span class="block text-gray-500 md:hidden"><span class="sm:hidden">No. <?= esc((string) $h['nomor_dada']) ?> · </span><?= esc($h['sekolah']) ?></span><?php endif ?>
+                        <?php if (! $beregu) : ?><span class="block text-gray-500 md:hidden"><span class="sm:hidden">BIB <?= esc((string) $h['nomor_dada']) ?> · </span><?= esc($h['sekolah']) ?></span><?php endif ?>
                         <?php if ($beregu && $h['anggota'] !== []) : ?><span class="block text-gray-500"><?= esc(implode(', ', $h['anggota'])) ?></span><?php endif ?>
-                        <?php if ($lapangan($h) !== '') : ?><span class="block text-xs text-gray-500" data-lapangan><?= esc($lapangan($h)) ?></span><?php endif ?>
+                        <?php if ($lapangan($h) !== '') : ?><span class="block text-gray-500 <?= $admin ? 'text-xs' : 'text-sm' ?>" data-lapangan><?= esc($lapangan($h)) ?></span><?php endif ?>
                     </td>
                     <?php if (! $beregu) : ?><td class="hidden px-2 py-3 sm:px-3 md:table-cell"><?= esc($h['sekolah']) ?></td><?php endif ?>
                     <td class="whitespace-nowrap px-2 py-3 sm:px-3 font-semibold text-gray-900">
                         <?= esc($h['prestasi_teks']) ?><?= $h['prestasi_teks'] !== '' && ($h['rincian'] ?? []) !== [] ? ' poin' : '' ?><?= ! empty($h['rekor']) ? ' <abbr title="' . Rekor::ARTI_TANDA . '" class="no-underline" data-rekor>' . komponen('lencana', ['label' => Rekor::TANDA, 'warna' => 'merah']) . '</abbr>' : '' ?><?= $h['keterangan'] !== null ? ' ' . komponen('lencana', ['label' => Peringkat::teks($h['keterangan'], $h['pasal'] ?? null), 'warna' => 'abu']) : '' ?>
                         <?php if (($h['rincian'] ?? []) !== []) : ?>
                             <?php // Poin multi-lomba (F9-10): prestasi dan poin tiap komponen. ?>
-                            <ul class="mt-1 whitespace-normal text-xs font-normal text-gray-500" data-rincian-poin>
+                            <ul class="mt-1 whitespace-normal font-normal text-gray-500 <?= $admin ? 'text-xs' : 'text-sm' ?>" data-rincian-poin>
                                 <?php foreach ($h['rincian'] as $r) : ?>
                                     <li><?= esc($r['nama']) ?> <?= $r['prestasi'] === '' ? '– (0)' : esc($r['prestasi']) . ' (' . $r['poin'] . ')' ?></li>
                                 <?php endforeach ?>
@@ -67,4 +74,5 @@ $lapangan = static fn (array $h): string => implode(' · ', array_filter([
             <?php endif ?>
         </tbody>
     </table>
+    </div>
 </div>

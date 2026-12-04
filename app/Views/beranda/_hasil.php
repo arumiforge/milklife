@@ -14,7 +14,7 @@ if ($hasilTerbaru === null) {
 }
 
 $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
-$medali = [1 => 'bg-yellow-100 text-yellow-800', 2 => 'bg-gray-200 text-gray-800', 3 => 'bg-oranye-100 text-oranye-800'];
+$medali = App\Libraries\Hasil\Klasemen::NAMA_MEDALI;
 ?>
 <section id="hasil" class="scroll-mt-20 bg-white" aria-labelledby="judul-hasil">
     <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16">
@@ -35,7 +35,6 @@ $medali = [1 => 'bg-yellow-100 text-yellow-800', 2 => 'bg-gray-200 text-gray-800
                 <?php
                 // Gambar G9-06 bila berkasnya ada (F9-19): piala di judul, medali menggantikan kotak peringkat 1–3.
                 $piala  = gambar_opsional('layar/piala.webp', ['class' => 'size-7 shrink-0 object-contain', 'data-piala-juara-umum' => true]);
-                $berkasMedali = [1 => 'emas', 2 => 'perak', 3 => 'perunggu'];
                 ?>
                 <?php foreach ($hasilTerbaru['juara_umum'] as $jenjang) : ?>
                     <article class="rounded-2xl bg-primary-900 p-5 text-white shadow-angkat" aria-labelledby="hasil-umum-<?= esc($jenjang['kunci'], 'attr') ?>">
@@ -43,7 +42,7 @@ $medali = [1 => 'bg-yellow-100 text-yellow-800', 2 => 'bg-gray-200 text-gray-800
                         <ol class="mt-4 space-y-2">
                             <?php foreach ($jenjang['baris'] as $b) : ?>
                                 <li class="flex items-center gap-3 rounded-xl bg-white/10 p-3">
-                                    <?php $gambarMedali = isset($berkasMedali[(int) $b['peringkat']]) ? gambar_opsional('layar/medali-' . $berkasMedali[(int) $b['peringkat']] . '.webp', ['class' => 'size-9 shrink-0 object-contain', 'data-medali-juara-umum' => (int) $b['peringkat']]) : ''; ?>
+                                    <?php $gambarMedali = isset($medali[(int) $b['peringkat']]) ? gambar_opsional('layar/medali-' . $medali[(int) $b['peringkat']] . '.webp', ['class' => 'size-9 shrink-0 object-contain', 'data-medali-juara-umum' => (int) $b['peringkat']]) : ''; ?>
                                     <?php if ($gambarMedali !== '') : ?>
                                         <?= $gambarMedali ?><span class="sr-only"><?= (int) $b['peringkat'] ?>.</span>
                                     <?php else : ?>
@@ -58,7 +57,7 @@ $medali = [1 => 'bg-yellow-100 text-yellow-800', 2 => 'bg-gray-200 text-gray-800
                                 </li>
                             <?php endforeach ?>
                         </ol>
-                        <p class="mt-3 text-xs text-primary-200"><?= ($hasilTerbaru['metode'] ?? '') === 'poin' ? 'Diurutkan dari poin terbanyak, lalu jumlah juara I, II, dan III.' : 'Diurutkan dari jumlah juara I terbanyak, lalu juara II, lalu juara III.' ?></p>
+                        <p class="mt-3 text-sm text-primary-200"><?= ($hasilTerbaru['metode'] ?? '') === 'poin' ? 'Diurutkan dari poin terbanyak, lalu jumlah juara I, II, dan III.' : 'Diurutkan dari jumlah juara I terbanyak, lalu juara II, lalu juara III.' ?></p>
                     </article>
                 <?php endforeach ?>
             </div>
@@ -77,7 +76,7 @@ $medali = [1 => 'bg-yellow-100 text-yellow-800', 2 => 'bg-gray-200 text-gray-800
                             <ol class="mt-3 space-y-2 text-sm">
                                 <?php foreach ($n['juara'] as $j) : ?>
                                     <li class="flex items-start gap-2">
-                                        <span class="<?= $medali[$j['peringkat']] ?? 'bg-gray-100 text-gray-800' ?> shrink-0 rounded-md px-2 py-0.5 text-xs font-bold">Juara <?= $romawi[$j['peringkat']] ?? (int) $j['peringkat'] ?></span>
+                                        <?= komponen('lencana', ['label' => 'Juara ' . ($romawi[$j['peringkat']] ?? (int) $j['peringkat']), 'warna' => $medali[$j['peringkat']] ?? 'abu', 'kelas' => 'mt-0.5 shrink-0']) ?>
                                         <span class="min-w-0 break-words"><span class="font-semibold text-gray-900"><?= esc($j['nama']) ?></span><?php if (! $n['beregu']) : ?> <span class="block text-gray-500"><?= esc($j['sekolah']) ?></span><?php endif ?></span>
                                     </li>
                                 <?php endforeach ?>

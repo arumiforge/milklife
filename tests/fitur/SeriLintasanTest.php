@@ -484,7 +484,7 @@ final class SeriLintasanTest extends UjiBasisData
             @unlink($berkas);
         }
 
-        $this->assertSame(['Nomor', 'Babak', 'Jadwal', 'Heat', 'Lintasan/Urutan', 'No. Atlet', 'Nama/Regu', 'Anggota', 'Sekolah', 'Prestasi'], $lembar[0]);
+        $this->assertSame(['Nomor', 'Babak', 'Jadwal', 'Heat', 'Lintasan/Urutan', 'BIB', 'Nama/Regu', 'Anggota', 'Sekolah', 'Prestasi'], $lembar[0]);
         $this->assertCount(11, $lembar);
         $this->assertSame('Penyisihan', $lembar[1][1]);
 

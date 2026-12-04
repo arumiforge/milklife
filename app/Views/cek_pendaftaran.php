@@ -91,10 +91,10 @@ $jendelaKeputusan = JendelaKeputusan::aktif();
         <?php if ($sekolah !== null) : ?>
             <section class="cek-hasil mt-8 space-y-6" aria-labelledby="cek-sekolah">
                 <div class="cek-sekolah flex items-start gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-6">
-                    <span class="inline-flex shrink-0 text-primary-700" aria-hidden="true"><?= ikon('school', 'size-10') ?></span>
+                    <span class="hidden shrink-0 text-primary-700 sm:inline-flex" aria-hidden="true"><?= ikon('school', 'size-10') ?></span>
                     <div class="min-w-0 flex-1">
                         <p class="text-sm font-semibold text-oranye-700">Sekolah</p>
-                        <h2 class="text-2xl font-extrabold break-words text-primary-900" id="cek-sekolah"><?= esc($sekolah['nama_sekolah']) ?></h2>
+                        <h2 class="text-xl font-extrabold break-words text-primary-900 sm:text-2xl" id="cek-sekolah"><?= esc($sekolah['nama_sekolah']) ?></h2>
                         <dl class="cek-sekolah-data mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4 [&_dd]:font-semibold [&_dd]:text-gray-900 [&_dt]:text-gray-500">
                             <div><dt>NPSN</dt><dd><?= esc($sekolah['npsn'] ?? 'Tanpa NPSN') ?></dd></div>
                             <div><dt>Jenjang</dt><dd><?= esc($sekolah['jenjang_label']) ?></dd></div>

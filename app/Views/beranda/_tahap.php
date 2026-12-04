@@ -40,7 +40,7 @@ $gaya = [
             <?php foreach ($tahap as $t) : ?>
                 <?php [$lencana, $kotak, $ikonKeadaan] = $gaya[$t['keadaan']]; ?>
                 <li class="flex flex-col gap-3 rounded-2xl border p-5 shadow-lembut <?= $kotak ?>" data-tahap="<?= esc($t['keadaan'], 'attr') ?>"<?= $t['keadaan'] === TahapBerikutnya::BERIKUTNYA || $t['keadaan'] === TahapBerikutnya::BERLANGSUNG ? ' aria-current="step"' : '' ?>>
-                    <span class="inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide <?= $lencana ?>" data-tahap-label><?= $ikonKeadaan ?><?= esc($t['label']) ?></span>
+                    <span class="inline-flex w-fit items-center gap-1.5 rounded-md px-3 py-1 text-xs font-bold uppercase tracking-wide <?= $lencana ?>" data-tahap-label><?= $ikonKeadaan ?><?= esc($t['label']) ?></span>
                     <h3 class="text-lg font-bold text-gray-900<?= $t['keadaan'] === TahapBerikutnya::SELESAI ? ' text-gray-600' : '' ?>"><?= esc($t['judul']) ?></h3>
                     <ul class="space-y-1 text-sm text-gray-700">
                         <li class="flex items-start gap-1.5" data-tahap-waktu><?= ikon('clock', 'mt-0.5 size-4 shrink-0 text-primary-700') ?><span><?= esc($t['waktu']) ?></span></li>

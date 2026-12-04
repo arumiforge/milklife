@@ -64,18 +64,20 @@ $judulBagian = 'flex items-center gap-2 text-xl font-bold text-primary-900';
 <?= $this->section('keterangan') ?>Daftar tampilan videotron per heat, sesi, klasemen, kelompok umur, dan nomor lomba.<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
-<section class="latar-merek border-b border-gray-200/70" aria-labelledby="judul-tampilan-videotron">
-    <div class="mx-auto max-w-screen-xl px-4 py-6 sm:py-8">
-        <?= view('tata_letak/_judul_editorial', ['inggris' => 'Big Screen', 'judul' => 'Tampilan videotron', 'ikon' => 'monitor', 'id' => 'judul-tampilan-videotron'], ['saveData' => false]) ?>
-        <p class="mt-2 max-w-3xl text-gray-700">Pilih tampilan, lalu buka di peramban videotron. Tiap tautan terbuka di tab baru dan tidak berganti sendiri. Hasil baru masuk sendiri tanpa perlu memuat ulang.</p>
-    </div>
-</section>
+<?php // Pita judul bersama (K247 butir 3, F14-10). ?>
+<?= view('tata_letak/_judul_halaman_tw', [
+    'inggris' => 'Big Screen',
+    'judul'   => 'Tampilan videotron',
+    'ikon'    => 'monitor',
+    'id'      => 'judul-tampilan-videotron',
+    'teks'    => 'Pilih tampilan, lalu buka di peramban videotron. Tiap tautan terbuka di tab baru dan tidak berganti sendiri. Hasil baru masuk sendiri tanpa perlu memuat ulang.',
+], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-xl space-y-6 px-4 py-6">
     <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <nav aria-label="Jenis tampilan" class="flex flex-wrap gap-2">
             <?php foreach (['bagian-sesi' => 'Per hari dan sesi', 'bagian-klasemen' => 'Klasemen', 'bagian-kelompok-umur' => 'Kelompok umur dan nomor lomba', 'bagian-putar' => 'Papan putar'] as $id => $label) : ?>
-                <a href="#<?= $id ?>" class="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-800 hover:bg-gray-50"><?= esc($label) ?></a>
+                <a href="#<?= $id ?>" class="inline-flex min-h-11 items-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-800 hover:bg-gray-50"><?= esc($label) ?></a>
             <?php endforeach ?>
         </nav>
         <details class="group rounded-2xl border border-gray-200 bg-white px-4 shadow-lembut lg:max-w-md" data-petunjuk-layar>
@@ -124,7 +126,7 @@ $judulBagian = 'flex items-center gap-2 text-xl font-bold text-primary-900';
                                                 <?php endforeach ?>
                                             </div>
                                         <?php else : ?>
-                                            <p class="text-xs text-gray-500"><?= esc($b['dikunci'] ? 'Babak ini tidak dibagi ke heat.' : 'Pembagian heat belum dikunci panitia.') ?></p>
+                                            <p class="text-sm text-gray-600"><?= esc($b['dikunci'] ? 'Babak ini tidak dibagi ke heat.' : 'Pembagian heat belum dikunci panitia.') ?></p>
                                         <?php endif ?>
                                     </li>
                                 <?php endforeach ?>

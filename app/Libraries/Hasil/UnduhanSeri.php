@@ -73,7 +73,7 @@ final class UnduhanSeri
             'jadwal'     => 'Jadwal',
             'seri'       => ['judul' => 'Heat', 'jenis' => 'angka'],
             'lintasan'   => ['judul' => 'Lintasan/Urutan', 'jenis' => 'angka'],
-            'nomor_dada' => 'No. Atlet',
+            'nomor_dada' => 'BIB',
             'nama'       => 'Nama/Regu',
             'anggota'    => 'Anggota',
             'sekolah'    => 'Sekolah',

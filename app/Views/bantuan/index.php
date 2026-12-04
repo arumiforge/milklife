@@ -58,34 +58,30 @@ $ditutup   = $bukaTutup !== null && $bukaTutup->keadaan() === App\Libraries\Buka
 <?= $this->section('keterangan') ?>Jawaban untuk pertanyaan yang sering ditanyakan sekolah, dari mendaftar sampai hasil lomba.<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
-<section class="relative overflow-hidden border-b border-gray-200 bg-white" aria-labelledby="judul-bantuan">
-    <?php if ($kepala !== null) : ?>
-        <?php // F10-10: kepala anime G10-07 hanya di separuh kanan (tokoh di kanan), tepi kirinya memudar ke putih supaya tidak menimpa judul dan kotak cari. ?>
-        <img src="<?= esc($kepala) ?>" alt="" class="pointer-events-none absolute inset-y-0 end-0 hidden h-full w-1/2 object-cover object-right md:block" width="1920" height="480" loading="lazy" decoding="async" data-kepala-bantuan>
-        <div class="pointer-events-none absolute inset-y-0 end-0 hidden w-1/2 bg-linear-to-r from-white via-white/0 via-30% to-transparent md:block" aria-hidden="true"></div>
-    <?php endif ?>
-    <?php // Gambar di kanan: judul rata kiri mulai md (F12-04, K199). ?>
-    <div class="relative mx-auto max-w-screen-xl px-4 py-10 sm:py-14 md:flex md:items-center md:justify-between md:gap-8"<?= $kepala !== null || ada_gambar('judul/bantuan.webp') ? ' data-judul-berilustrasi' : '' ?>>
-        <div class="min-w-0 max-w-2xl md:flex-1<?= $kepala !== null ? ' md:max-w-[48%]' : '' ?>">
-            <?= view('tata_letak/_judul_editorial', ['inggris' => 'Need Help?', 'judul' => 'Bantuan', 'ikon' => 'life-buoy', 'id' => 'judul-bantuan'], ['saveData' => false]) ?>
-            <p class="mt-3 text-lg text-gray-700">Jawaban untuk pertanyaan yang sering ditanyakan sekolah, dari mendaftar sampai hasil lomba.</p>
-
-            <?php if ($jumlah > 0) : ?>
-                <form class="mt-6" role="search" data-cari-bantuan>
-                    <label for="cari-bantuan" class="mb-2 block font-semibold text-gray-900">Cari pertanyaan</label>
-                    <div class="relative">
-                        <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-4 text-gray-500"><?= ikon('search', 'size-5') ?></span>
-                        <input type="search" id="cari-bantuan" class="block min-h-12 w-full rounded-xl border border-gray-300 bg-white ps-12 pe-4 text-base text-gray-900 shadow-lembut focus:border-primary-600 focus:ring-4 focus:ring-primary-100" placeholder="Contoh: bukti transfer, foto ofisial, KU 10" autocomplete="off" aria-describedby="hasil-cari-bantuan">
-                    </div>
-                    <p id="hasil-cari-bantuan" class="mt-2 min-h-6 text-sm text-gray-600" aria-live="polite"></p>
-                </form>
-            <?php endif ?>
+<?php // Pita judul bersama (K247 butir 3, F14-10); kepala G10-07 di separuh kanan (F10-10), kotak cari di bawah keterangan. ?>
+<?php $cariBantuan = null; ?>
+<?php if ($jumlah > 0) : ?>
+<?php ob_start() ?>
+    <form role="search" data-cari-bantuan>
+        <label for="cari-bantuan" class="mb-2 block font-semibold text-gray-900">Cari pertanyaan</label>
+        <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-4 text-gray-500"><?= ikon('search', 'size-5') ?></span>
+            <input type="search" id="cari-bantuan" class="block min-h-12 w-full rounded-xl border border-gray-300 bg-white ps-12 pe-4 text-base text-gray-900 shadow-lembut focus:border-primary-600 focus:ring-4 focus:ring-primary-100" placeholder="Contoh: bukti transfer, foto ofisial, KU 10" autocomplete="off" aria-describedby="hasil-cari-bantuan">
         </div>
-        <?php if ($kepala === null && ada_gambar('judul/bantuan.webp')) : ?>
-            <div class="hidden shrink-0 md:block" data-judul-ilustrasi><?= gambar_opsional('judul/bantuan.webp', ['class' => 'h-36 w-auto lg:h-44']) ?></div>
-        <?php endif ?>
-    </div>
-</section>
+        <p id="hasil-cari-bantuan" class="mt-2 min-h-6 text-sm text-gray-600" aria-live="polite"></p>
+    </form>
+<?php $cariBantuan = ob_get_clean(); ?>
+<?php endif ?>
+<?= view('tata_letak/_judul_halaman_tw', [
+    'inggris' => 'Need Help?',
+    'judul'   => 'Bantuan',
+    'ikon'    => 'life-buoy',
+    'id'      => 'judul-bantuan',
+    'kepala'  => $kepala,
+    'gambar'  => 'judul/bantuan.webp',
+    'teks'    => 'Jawaban untuk pertanyaan yang sering ditanyakan sekolah, dari mendaftar sampai hasil lomba.',
+    'isi'     => $cariBantuan,
+], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-xl px-4">
     <section class="mt-8" aria-labelledby="judul-info-terbaru" data-info-terbaru>

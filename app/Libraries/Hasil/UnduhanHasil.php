@@ -57,7 +57,7 @@ final class UnduhanHasil
             'seri'        => ['judul' => PembagiSeri::pakaiLintasan($this->nomor['jenis_hasil']) ? 'Heat' : 'Kelompok', 'jenis' => 'angka'],
             'lintasan'    => ['judul' => PembagiSeri::pakaiLintasan($this->nomor['jenis_hasil']) ? 'Lintasan' : 'Urutan Tampil', 'jenis' => 'angka'],
             'urutan_tiba' => ['judul' => 'Urutan Tiba', 'jenis' => 'angka'],
-            'nomor_dada' => 'No. Atlet',
+            'nomor_dada' => 'BIB',
             'nama'       => $beregu ? 'Regu' : 'Nama',
             'anggota'    => 'Anggota',
             'sekolah'    => 'Sekolah',

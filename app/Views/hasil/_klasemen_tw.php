@@ -20,17 +20,18 @@
 use App\Libraries\Hasil\Klasemen;
 
 $romawi     = [1 => 'I', 2 => 'II', 3 => 'III'];
-$medali     = [1 => 'emas', 2 => 'perak', 3 => 'perunggu'];
+$medali     = Klasemen::NAMA_MEDALI;
 $piala      = gambar_opsional('layar/piala.webp', ['class' => 'size-8 shrink-0 object-contain', 'data-piala-klasemen' => true]);
 $metodePoin = ($metode ?? Klasemen::MEDALI) === Klasemen::POIN;
 $admin ??= false;
 ?>
 <?php foreach ($klasemen as $jenjang) : ?>
-    <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-6" aria-labelledby="klasemen-<?= esc($jenjang['kunci'], 'attr') ?>">
+    <section class="<?= $admin ? 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-6' : '' ?>" aria-labelledby="klasemen-<?= esc($jenjang['kunci'], 'attr') ?>">
         <h2 class="<?= $piala === '' ? '' : 'flex items-center gap-2 ' ?>text-xl font-extrabold text-primary-900" id="klasemen-<?= esc($jenjang['kunci'], 'attr') ?>"><?= $piala ?><?= esc($jenjang['label']) ?></h2>
-        <div class="relative mt-4 overflow-x-auto rounded-xl border border-gray-200">
+        <div class="mt-4 <?= $admin ? 'relative overflow-x-auto rounded-xl border border-gray-200' : 'tabel-publik' ?>" data-tabel-klasemen>
+            <div class="<?= $admin ? '' : 'tabel-publik-gulir' ?>">
             <table class="w-full text-left text-sm text-gray-700">
-                <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
+                <thead class="<?= $admin ? 'bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700' : 'kepala-tabel-publik' ?>">
                     <tr>
                         <th scope="col" class="px-2 py-3 text-center sm:px-3">Per.</th>
                         <th scope="col" class="px-2 py-3 sm:px-3">Sekolah</th>
@@ -49,7 +50,7 @@ $admin ??= false;
                                 <span class="font-semibold break-words text-gray-900"><?= esc($b['sekolah']) ?></span>
                                 <?php if ($b['juara_umum'] !== null) : ?>
                                     <?= gambar_opsional('layar/medali-' . $medali[$b['juara_umum']] . '.webp', ['class' => 'inline-block size-6 align-middle', 'data-medali-juara-umum' => (int) $b['juara_umum']]) ?>
-                                    <?= komponen('lencana', ['label' => 'Juara umum ' . $romawi[$b['juara_umum']], 'warna' => 'kuning']) ?>
+                                    <?= komponen('lencana', ['label' => 'Juara umum ' . $romawi[$b['juara_umum']], 'warna' => $medali[$b['juara_umum']] ?? 'kuning']) ?>
                                 <?php endif ?>
                                 <?php if ($b['piala'] === []) : ?>
                                     <span class="mt-1 block text-sm text-gray-600">Tanpa piala; poin dari peringkat 4–<?= Klasemen::PERINGKAT_POIN ?></span>
@@ -73,6 +74,7 @@ $admin ??= false;
                     <?php endforeach ?>
                 </tbody>
             </table>
+            </div>
         </div>
     </section>
 <?php endforeach ?>

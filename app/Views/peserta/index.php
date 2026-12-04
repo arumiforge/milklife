@@ -9,6 +9,9 @@
  * memuat ulang halaman; alamat peramban ikut berganti dan tombol Kembali
  * memulihkan saringan (K244).
  *
+ * Pita judul bersama `tata_letak/_judul_halaman_tw`; formulir saringan di
+ * bawahnya (F14-10, K247 butir 3).
+ *
  * Isi hanya nama, sekolah, nomor atlet, kelompok umur, putra/putri, dan nomor
  * lomba dari pendaftaran Lunas (`App\Libraries\PesertaPublik`; teks halaman
  * menyebutnya "terverifikasi", K225), tanpa avatar (K244).
@@ -63,21 +66,20 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
 <?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
-<section class="border-b border-gray-200 bg-white" aria-labelledby="judul-peserta">
-    <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-12">
-        <div class="md:flex md:items-center md:gap-8"<?= ada_gambar('judul/peserta.webp') ? ' data-judul-berilustrasi' : '' ?>>
-            <div class="min-w-0 md:flex-1">
-                <?= view('tata_letak/_judul_editorial', ['inggris' => 'Meet the Athletes', 'judul' => 'Peserta', 'ikon' => 'users', 'id' => 'judul-peserta'], ['saveData' => false]) ?>
-                <p class="mt-3 max-w-2xl text-lg text-gray-700">Atlet dari sekolah yang pendaftarannya sudah terverifikasi. Cari nama atau sekolah untuk melihat nomor atlet dan nomor lomba.</p>
-            </div>
-            <?php if (ada_gambar('judul/peserta.webp')) : ?>
-                <div class="hidden shrink-0 md:block" data-judul-ilustrasi><?= gambar_opsional('judul/peserta.webp', ['class' => 'h-32 w-auto']) ?></div>
-            <?php endif ?>
-        </div>
+<?= view('tata_letak/_judul_halaman_tw', [
+    'inggris' => 'Meet the Athletes',
+    'judul'   => 'Peserta',
+    'ikon'    => 'users',
+    'id'      => 'judul-peserta',
+    'gambar'  => 'judul/peserta.webp',
+    'teks'    => 'Atlet dari sekolah yang pendaftarannya sudah terverifikasi. Cari nama atau sekolah untuk melihat nomor atlet (BIB) dan nomor lomba.',
+], ['saveData' => false]) ?>
 
-        <form action="<?= site_url('peserta') ?>" method="get" class="mt-6 grid gap-4 md:grid-cols-12 md:items-end" role="search" data-saring-peserta>
+<section class="border-b border-gray-200 bg-white" aria-label="Cari peserta">
+    <div class="mx-auto max-w-screen-xl px-4 py-6">
+        <form action="<?= site_url('peserta') ?>" method="get" class="grid gap-4 md:grid-cols-12 md:items-end" role="search" data-saring-peserta>
             <div class="md:col-span-12 lg:col-span-5">
-                <label for="cari-peserta" class="mb-1.5 block text-sm font-semibold text-gray-900">Cari nama, sekolah, atau nomor atlet</label>
+                <label for="cari-peserta" class="mb-1.5 block text-sm font-semibold text-gray-900">Cari nama, sekolah, atau BIB</label>
                 <div class="relative">
                     <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5 text-gray-500"><?= ikon('search', 'size-5') ?></span>
                     <input type="search" id="cari-peserta" name="q" value="<?= esc($saring['q'], 'attr') ?>" maxlength="<?= PesertaPublik::PANJANG_CARI ?>" class="block min-h-12 w-full rounded-xl border border-gray-300 bg-white ps-11 pe-4 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100" placeholder="Contoh: Budi, SD Negeri 1, atau 1023" autocomplete="off" enterkeyhint="search">

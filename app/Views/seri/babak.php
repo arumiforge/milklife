@@ -3,7 +3,8 @@
  * Daftar seri dan lintasan satu babak untuk umum (`/jadwal/<id babak>`,
  * F9-08), tata letak Tailwind `publik_tw`: kartu per seri berisi lintasan
  * (atau urutan tampil), nama, nomor atlet, dan sekolah; di bawahnya bagan
- * alur babak nomor itu. Data dari `SeriController::babak()`.
+ * alur babak nomor itu. Data dari `SeriController::babak()`. Pita judul
+ * bersama dengan jejak Beranda › Jadwal › Daftar heat (F14-10, K247).
  *
  * @var CodeIgniter\View\View                  $this
  * @var string                                 $namaAcara
@@ -31,27 +32,25 @@ $teksLolos = SeriLintasan::teksLolos($tanda, $ke);
 <?= $this->section('judul') ?>Daftar heat <?= esc($nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' ' . $babak['nama']) ?> – <?= esc($namaAcara) ?><?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
-<section class="latar-merek border-b border-gray-200/70" aria-labelledby="judul-daftar-seri">
-    <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-12 md:flex md:items-center md:gap-8">
-        <div class="min-w-0 md:flex-1">
-        <?php if ($tampilJadwal) : ?>
-            <a href="<?= site_url('jadwal') . ($babak['tanggal'] === null ? '' : '?hari=' . $babak['tanggal']) ?>" class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary-700 hover:underline"><?= ikon('arrow-left', 'size-4') ?>Jadwal pertandingan</a>
-        <?php endif ?>
-        <p class="text-sm font-semibold text-oranye-700"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($nomor['kelompok_umur']) ?> · <?= esc($nomor['nama']) ?></p>
-        <div class="mt-1 flex flex-wrap items-center gap-3">
-            <?= ikon('list-ordered', 'size-9 text-oranye-600 sm:size-11') ?>
-            <h1 id="judul-daftar-seri" class="judul-tampilan min-w-0 break-words"><?= esc($babak['nama']) ?></h1>
-        </div>
-        <p class="mt-3 max-w-3xl text-lg text-gray-700">
-            <?= $jadwal === '' ? 'Jadwal menyusul.' : esc($jadwal) . '.' ?>
-            <?php if ($teksLolos !== '') : ?><?= esc(ucfirst($teksLolos)) ?>.<?php endif ?>
-        </p>
-        </div>
-        <?php if (ada_gambar('judul/seri.webp')) : ?>
-            <div class="hidden shrink-0 md:block" data-judul-ilustrasi><?= gambar_opsional('judul/seri.webp', ['class' => 'h-36 w-auto lg:h-44']) ?></div>
-        <?php endif ?>
-    </div>
-</section>
+<?php
+// Pita judul bersama (K247 butir 3, F14-10): tanpa alis oranye di atas judul (K164);
+// kode acara, nomor, dan kelompok umur pindah ke judul dan keterangan, jejak menggantikan tautan kembali.
+$teksJudul = ltrim(JadwalPertandingan::awalanAcara($babak['nomor_acara']) . ($jadwal === '' ? 'Jadwal menyusul.' : $jadwal . '.')
+    . ($teksLolos === '' ? '' : ' ' . ucfirst($teksLolos) . '.'));
+echo view('tata_letak/_judul_halaman_tw', [
+    'inggris' => 'Start List',
+    'judul'   => trim($nomor['nama'] . ' ' . $nomor['kelompok_umur']) . ' · ' . $babak['nama'],
+    'ikon'    => 'list-ordered',
+    'id'      => 'judul-daftar-seri',
+    'gambar'  => 'judul/seri.webp',
+    'teks'    => $teksJudul,
+    'jejak'   => [
+        ['Beranda', site_url('/')],
+        ['Jadwal', $tampilJadwal ? site_url('jadwal') . ($babak['tanggal'] === null ? '' : '?hari=' . $babak['tanggal']) : null],
+        ['Daftar heat'],
+    ],
+], ['saveData' => false]);
+?>
 
 <div class="mx-auto max-w-screen-xl px-4 py-6 sm:py-8">
     <h2 class="text-xl font-bold text-primary-900 sm:text-2xl"><?= $lintasan ? 'Heat dan lintasan' : 'Kelompok dan urutan tampil' ?></h2>
@@ -69,11 +68,11 @@ $teksLolos = SeriLintasan::teksLolos($tanda, $ke);
                             </span>
                             <span class="min-w-0 flex-1">
                                 <span class="block font-bold break-words text-gray-900"><?= esc($p['nama']) ?></span>
-                                <span class="block text-sm break-words text-gray-600"><?= $beregu ? '' : (($p['nomor_dada'] ?? '') === '' ? '' : 'No. ' . esc($p['nomor_dada']) . ' · ') ?><?= esc($p['sekolah']) ?></span>
-                                <?php if ($p['anggota'] !== []) : ?><span class="block text-xs break-words text-gray-500"><?= esc(implode(', ', $p['anggota'])) ?></span><?php endif ?>
+                                <span class="block text-sm break-words text-gray-600"><?= $beregu ? '' : (($p['nomor_dada'] ?? '') === '' ? '' : 'BIB ' . esc($p['nomor_dada']) . ' · ') ?><?= esc($p['sekolah']) ?></span>
+                                <?php if ($p['anggota'] !== []) : ?><span class="block text-sm break-words text-gray-500"><?= esc(implode(', ', $p['anggota'])) ?></span><?php endif ?>
                             </span>
                             <?php if ($terbit && $p['prestasi_teks'] !== '') : ?><span class="shrink-0 text-sm font-semibold text-gray-800"><?= esc($p['prestasi_teks']) ?></span><?php endif ?>
-                            <?php if ($t !== null) : ?><span class="shrink-0 rounded bg-green-700 px-2 py-0.5 text-xs font-bold text-white" data-tanda-lolos="<?= $t ?>"><?= $t ?></span><?php endif ?>
+                            <?php if ($t !== null) : ?><span class="shrink-0 rounded-md bg-green-700 px-2 py-0.5 text-xs font-bold text-white" title="Lolos ke babak berikutnya" data-tanda-lolos="<?= $t ?>"><?= $t ?></span><?php endif ?>
                         </li>
                     <?php endforeach ?>
                 </ol>

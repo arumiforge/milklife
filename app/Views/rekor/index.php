@@ -5,7 +5,8 @@
  *
  * Satu tabel per kelompok umur berisi rekor yang berlaku tiap nomor,
  * spesifikasi alat, dan cara pencatatan waktu. Di layar sempit atlet dan
- * sekolah pindah ke bawah nama nomor.
+ * sekolah pindah ke bawah nama nomor. Jejak Beranda › Hasil › Rekor dan
+ * tabel berbingkai bersama `.tabel-publik` (F14-10, K247 butir 3).
  *
  * @var CodeIgniter\View\View $this
  * @var string                $namaAcara
@@ -24,11 +25,10 @@
     'judul'   => 'Rekor kejuaraan',
     'ikon'    => 'trophy',
     'teks'    => 'Prestasi terbaik ' . $namaAcara . ' per kelompok umur dan nomor lomba, dicatat mulai Seri 2.',
-    'kembali' => site_url('hasil'),
-    'labelKembali' => 'Hasil lomba',
+    'jejak'   => [['Beranda', site_url('/')], ['Hasil', site_url('hasil')], ['Rekor kejuaraan']],
 ], ['saveData' => false]) ?>
 
-<div class="mx-auto max-w-screen-xl space-y-10 px-4 py-10">
+<div class="mx-auto max-w-screen-xl space-y-10 px-4 py-8 sm:py-10">
     <?php if ($kelompok === []) : ?>
         <div id="rekor-kosong">
             <?= komponen('kosong', [
@@ -46,10 +46,11 @@
     <?php foreach ($kelompok as $i => $k) : ?>
         <section aria-labelledby="rekor-ku-<?= $i ?>">
             <h2 class="text-2xl font-extrabold text-primary-900" id="rekor-ku-<?= $i ?>"><?= esc($k['kelompok_umur']) ?></h2>
-            <div class="relative mt-4 overflow-x-auto rounded-xl border border-gray-200 bg-white">
+            <div class="tabel-publik mt-3">
+                <div class="tabel-publik-gulir">
                 <table class="w-full text-left text-sm text-gray-700" data-tabel-rekor>
                     <caption class="sr-only">Rekor <?= esc($k['kelompok_umur']) ?></caption>
-                    <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
+                    <thead class="kepala-tabel-publik">
                         <tr>
                             <th scope="col" class="px-2 py-3 sm:px-3">Nomor</th>
                             <th scope="col" class="px-2 py-3 sm:px-3">Prestasi</th>
@@ -80,6 +81,7 @@
                         <?php endforeach ?>
                     </tbody>
                 </table>
+                </div>
             </div>
         </section>
     <?php endforeach ?>

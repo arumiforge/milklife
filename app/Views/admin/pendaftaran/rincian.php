@@ -243,7 +243,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                             <th scope="col" class="<?= $th ?>" data-saring-kolom>Jenis kelamin</th>
                             <th scope="col" class="<?= $th ?>" data-saring-kolom>Kelompok umur</th>
                             <th scope="col" class="<?= $th ?>">Nomor lomba</th>
-                            <th scope="col" class="<?= $th ?>">Nomor atlet (BIB)</th>
+                            <th scope="col" class="<?= $th ?>">BIB</th>
                             <?php if ($lunas) : ?>
                                 <th scope="col" class="<?= $th ?>"><span class="sr-only">Tindakan</span></th>
                             <?php endif ?>

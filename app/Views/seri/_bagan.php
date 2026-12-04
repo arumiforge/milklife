@@ -59,7 +59,7 @@ $jumlah      = count($bagan);
                     <div class="mt-3 space-y-3">
                         <?php foreach ($b['seri'] as $nomorSeri => $peserta) : ?>
                             <div>
-                                <p class="text-xs font-bold tracking-wide text-oranye-700 uppercase"><?= $nomorSeri === 0 ? 'Belum dibagi' : ($lintasan ? 'Heat ' . $nomorSeri : 'Kelompok ' . $nomorSeri) ?></p>
+                                <p class="font-bold tracking-wide text-oranye-700 uppercase <?= $publik ? 'text-sm' : 'text-xs' ?>"><?= $nomorSeri === 0 ? 'Belum dibagi' : ($lintasan ? 'Heat ' . $nomorSeri : 'Kelompok ' . $nomorSeri) ?></p>
                                 <ul class="mt-1 divide-y divide-gray-100 rounded-lg border border-gray-100">
                                     <?php foreach ($peserta as $p) : ?>
                                         <?php $tanda = $b['tanda'][$p['kunci']] ?? null; ?>
@@ -67,10 +67,10 @@ $jumlah      = count($bagan);
                                             <span class="w-6 shrink-0 text-center font-bold text-primary-800"><?= $p['lintasan'] ?? '–' ?></span>
                                             <span class="min-w-0 flex-1">
                                                 <span class="block font-semibold break-words text-gray-900"><?= esc($p['nama']) ?></span>
-                                                <span class="block truncate text-xs text-gray-600"><?= esc($p['sekolah']) ?></span>
+                                                <span class="block truncate text-gray-600 <?= $publik ? 'text-sm' : 'text-xs' ?>"><?= esc($p['sekolah']) ?></span>
                                             </span>
-                                            <?php if (($p['prestasi_teks'] ?? '') !== '') : ?><span class="shrink-0 text-xs font-semibold text-gray-700"><?= esc($p['prestasi_teks']) ?></span><?php endif ?>
-                                            <?php if ($tanda !== null) : ?><span class="shrink-0 rounded bg-green-700 px-1.5 py-0.5 text-xs font-bold text-white" title="Lolos ke babak berikutnya" data-tanda-lolos="<?= $tanda ?>"><?= $tanda ?></span><?php endif ?>
+                                            <?php if (($p['prestasi_teks'] ?? '') !== '') : ?><span class="shrink-0 font-semibold text-gray-700 <?= $publik ? 'text-sm' : 'text-xs' ?>"><?= esc($p['prestasi_teks']) ?></span><?php endif ?>
+                                            <?php if ($tanda !== null) : ?><span class="shrink-0 rounded-md bg-green-700 px-1.5 py-0.5 text-xs font-bold text-white" title="Lolos ke babak berikutnya" data-tanda-lolos="<?= $tanda ?>"><?= $tanda ?></span><?php endif ?>
                                         </li>
                                     <?php endforeach ?>
                                 </ul>
