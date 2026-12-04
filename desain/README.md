@@ -19,6 +19,7 @@ Gaya tetap anime Tahap 10. Halaman memakai gambar G10-05 sampai berkas tiba, lal
 |---|---|---|---|
 | [G14-01](tugas/G14-01-nomor-lomba-putra-putri.md) | Ilustrasi nomor lomba putra dan putri (`nomor/<nama>-<putra\|putri>.webp`, 28 berkas) | F14-08 | 7 Desember |
 | [G14-02](tugas/G14-02-maskot-sobat-milklife.md) | Maskot asisten AI "Sobat MilkLife" (`asisten/sobat-*.webp`, 8 berkas, K255) | F14-16 | 8 Desember |
+| [G14-03](tugas/G14-03-animasi-sobat-milklife.md) | Animasi Sobat MilkLife (`asisten/sobat-*-gerak.webp`, 5 WebP beranimasi, K259) | F14-19 | 8 Desember |
 
 ## Urutan Tahap 12 (avatar atlet, K204)
 

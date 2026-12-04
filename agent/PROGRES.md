@@ -34,11 +34,12 @@ Pesan pemilik 4 Desember 2026 setelah tinjauan keamanan dan UI/UX, wawancara tig
 | 3 | [F14-16](tugas/F14-16-asisten-sobat-milklife.md) | Asisten AI "Sobat MilkLife": konten publik saja, API kompatibel OpenAI, batas di panel, mode arahan (K255) | dikerjakan |
 | 2 | [F14-17](tugas/F14-17-bib-cadangan.md) | BIB cadangan dipesan per KU, cetak dengan garis isian, daftar BIB cadangan, cadangan regu, dan riwayat ganti atlet (K256); mendesak, sebelum 8 Desember 13.00 | dikerjakan |
 | 5 | [F14-18](tugas/F14-18-pendaftaran-susulan.md) | Pendaftaran susulan buatan admin: langsung Lunas tanpa biaya, tidak digabung walau NPSN sama, BIB selalu nomor baru (K258); sebelum 8 Desember | dikerjakan |
+| 5 | [F14-19](tugas/F14-19-animasi-sobat.md) | Sobat MilkLife bergerak: animasi CSS dan WebP animasi G14-03 bila ada, hanya bila tidak kurangi gerak (K259) | rencana |
 | — | Penutupan Tahap 14 | Panduan admin hari lomba (Kedatangan, tanpa pasal DQ di isian wasit), rancangan web dan panduan produksi ("Kode"), PETA-KODE, arsip | rencana |
 
 Sisipan: sesi agen dipadatkan pada 400 ribu token (K257, #303); uji halaman galat tidak lagi gagal acak karena nonce CSP (#307).
 
-Pesanan gambar Codex: G14-01 ilustrasi nomor lomba putra dan putri, 28 berkas (`desain/tugas/G14-01-nomor-lomba-putra-putri.md`, K243), perlu sebelum 7 Desember; G14-02 maskot asisten Sobat MilkLife, 8 berkas (`desain/tugas/G14-02-maskot-sobat-milklife.md`, K255), perlu sebelum 8 Desember. Latar flyer JPG diambil dari flyer kiriman pemilik (`public/aset/gambar/flyer/`, K242).
+Pesanan gambar Codex: G14-01 ilustrasi nomor lomba putra dan putri, 28 berkas (`desain/tugas/G14-01-nomor-lomba-putra-putri.md`, K243), perlu sebelum 7 Desember; G14-02 maskot asisten Sobat MilkLife, 8 berkas (`desain/tugas/G14-02-maskot-sobat-milklife.md`, K255), perlu sebelum 8 Desember; G14-03 animasi Sobat, 5 WebP beranimasi (`desain/tugas/G14-03-animasi-sobat-milklife.md`, K259), perlu sebelum 8 Desember. Latar flyer JPG diambil dari flyer kiriman pemilik (`public/aset/gambar/flyer/`, K242).
 
 Tugas sisipan Tahap 11:
 
