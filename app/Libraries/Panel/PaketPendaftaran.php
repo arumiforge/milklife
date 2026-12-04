@@ -148,7 +148,7 @@ final class PaketPendaftaran
         $folder = rtrim($folder ?? self::FOLDER_SEMENTARA, '/');
 
         if (! is_dir($folder) && ! @mkdir($folder, 0700, true) && ! is_dir($folder)) {
-            throw new RuntimeException('Folder sementara untuk Backup data tidak bisa dibuat. Minta pengelola server memeriksa izin tulis folder writable/cache.');
+            throw new RuntimeException('Folder sementara untuk Backup data tidak bisa dibuat.');
         }
 
         self::hapusSementaraLama($folder, $sekarang ?? time());
@@ -517,7 +517,7 @@ final class PaketPendaftaran
                     @unlink($penuh);
                 }
 
-                throw new RuntimeException('Sampul album galeri gagal disalin ke ' . $folder . '. Pastikan folder public/unggahan boleh ditulisi, lalu impor lagi.');
+                throw new RuntimeException('Sampul album galeri gagal disalin. Coba impor lagi.');
             }
 
             @chmod($tujuan, 0644);
@@ -597,7 +597,7 @@ final class PaketPendaftaran
                 'Nama kelompok umur di zip tidak ditemukan di server ini: ' . implode(', ', array_keys($kuHilang))
                 . ' (yang ada: ' . (array_keys($ku) === [] ? 'belum ada kelompok umur' : implode(', ', array_keys($ku))) . ').'
                 . ($nomorLain === [] ? '' : ' Nomor lomba yang juga tidak ditemukan: ' . implode(', ', $nomorLain) . '.')
-                . ' Samakan nama kelompok umur di Pengaturan > Kelompok umur, atau jalankan "php spark data:sesuaikan" bila server ini diisi data awal versi lama, lalu impor lagi. Tidak ada yang diimpor.',
+                . ' Samakan nama kelompok umur di Pengaturan > Kelompok umur, lalu impor lagi. Tidak ada yang diimpor.',
             );
         }
 
@@ -654,7 +654,7 @@ final class PaketPendaftaran
                     @unlink($penuh);
                 }
 
-                throw new RuntimeException('Berkas ' . $jalur . ' gagal disalin ke ' . $folder . '. Pastikan folder writable/unggahan boleh ditulisi, lalu impor lagi.');
+                throw new RuntimeException('Berkas ' . basename($jalur) . ' gagal disalin. Coba impor lagi.');
             }
 
             $tersalin[] = $tujuan;

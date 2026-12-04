@@ -206,7 +206,7 @@ final class BerkasBuktiBayar
             $gambar = self::perkecil($gambar);
 
             if (! is_dir($folder) && ! @mkdir($folder, 0775, true) && ! is_dir($folder)) {
-                throw new RuntimeException('Gambar gagal disimpan karena folder unggahan tidak bisa dibuat. Pastikan folder writable/unggahan boleh ditulisi.');
+                throw new RuntimeException('Gambar gagal disimpan karena folder unggahan tidak bisa dibuat. Coba lagi.');
             }
 
             $jalur = self::FOLDER . '/' . bin2hex(random_bytes(16)) . '.jpg';

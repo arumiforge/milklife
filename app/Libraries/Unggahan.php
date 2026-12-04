@@ -176,7 +176,7 @@ class Unggahan
         $tujuanFolder = self::folderDasar() . $folder;
 
         if (! is_dir($tujuanFolder) && ! @mkdir($tujuanFolder, 0755, true) && ! is_dir($tujuanFolder)) {
-            throw new RuntimeException('Gambar gagal disimpan karena folder unggahan tidak bisa dibuat. Pastikan folder public/unggahan boleh ditulisi, lalu coba lagi.');
+            throw new RuntimeException('Gambar gagal disimpan karena folder unggahan tidak bisa dibuat. Coba lagi.');
         }
 
         $nama   = bin2hex(random_bytes(16)) . '.jpg';
@@ -185,7 +185,7 @@ class Unggahan
         if (! @imagejpeg($gambar, $tujuan, $mutu)) {
             @unlink($tujuan);
 
-            throw new RuntimeException('Gambar gagal disimpan. Pastikan folder public/unggahan boleh ditulisi dan ruang penyimpanan masih cukup, lalu coba lagi.');
+            throw new RuntimeException('Gambar gagal disimpan. Coba lagi.');
         }
 
         @chmod($tujuan, 0644);
@@ -482,7 +482,7 @@ class Unggahan
         $tujuanFolder = self::folderDasar() . $folder;
 
         if (! is_dir($tujuanFolder) && ! @mkdir($tujuanFolder, 0755, true) && ! is_dir($tujuanFolder)) {
-            throw new RuntimeException(ucfirst($sebutan) . ' gagal disimpan karena folder unggahan tidak bisa dibuat. Pastikan folder public/unggahan boleh ditulisi, lalu coba lagi.');
+            throw new RuntimeException(ucfirst($sebutan) . ' gagal disimpan karena folder unggahan tidak bisa dibuat. Coba lagi.');
         }
 
         $nama   = bin2hex(random_bytes(16)) . '.' . $hasil['ekstensi'];
@@ -494,7 +494,7 @@ class Unggahan
             : (self::$folderDasarUji !== null && @copy($sumber, $tujuan));
 
         if (! $berhasil) {
-            throw new RuntimeException(ucfirst($sebutan) . ' gagal disimpan. Pastikan folder public/unggahan boleh ditulisi dan ruang penyimpanan masih cukup, lalu coba lagi.');
+            throw new RuntimeException(ucfirst($sebutan) . ' gagal disimpan. Coba lagi.');
         }
 
         @chmod($tujuan, 0644);

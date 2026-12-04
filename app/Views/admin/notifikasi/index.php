@@ -46,8 +46,7 @@ $ikonAplikasi = aset('gambar/ikon-aplikasi/ikon-192.png');
     <?php if (! $aktif) : ?>
         <?php ob_start() ?>
                 <p class="font-semibold">Notifikasi belum dinyalakan di server ini.</p>
-                <p>Selama belum dinyalakan, pengunjung tidak melihat tombol Aktifkan notifikasi dan panitia belum bisa mengirim notifikasi.
-                    Minta pengelola server menjalankan <code class="rounded bg-yellow-100 px-1">php spark notifikasi:kunci</code> sekali, lalu muat ulang halaman ini.</p>
+                <p>Selama belum dinyalakan, pengunjung tidak melihat tombol Aktifkan notifikasi dan panitia belum bisa mengirim notifikasi.</p>
         <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'note', 'data-notifikasi-mati' => true]]) ?>
     <?php else : ?>
         <?php ob_start() ?>

@@ -46,7 +46,7 @@ final class BerkasFlyer
         $sementara = tempnam(WRITEPATH . 'cache', 'flyer-');
 
         if ($sementara === false) {
-            throw new RuntimeException('Folder writable/cache tidak bisa ditulisi.');
+            throw new RuntimeException('Gambar belum bisa dibuat. Coba lagi.');
         }
 
         try {

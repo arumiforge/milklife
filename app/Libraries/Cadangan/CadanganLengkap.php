@@ -329,7 +329,7 @@ final class CadanganLengkap
         $folder = self::folderOtomatis();
 
         if (! is_dir($folder) && ! @mkdir($folder, 0700, true) && ! is_dir($folder)) {
-            throw new RuntimeException('Folder ' . $folder . ' untuk cadangan otomatis tidak bisa dibuat. Minta pengelola server memeriksa izin tulis folder writable. Tidak ada yang berubah.');
+            throw new RuntimeException('Folder untuk cadangan otomatis tidak bisa dibuat. Tidak ada yang berubah.');
         }
 
         $berkas = $folder . DIRECTORY_SEPARATOR . 'Sebelum_Impor_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.zip';
@@ -359,7 +359,7 @@ final class CadanganLengkap
 
         if ($isi === false) {
             if ($zip->locateName('data.json') !== false) {
-                throw new RuntimeException('Berkas ini Backup data versi lama: hanya berisi pendaftaran, tanpa pengaturan. Berkas seperti ini hanya bisa dimasukkan lewat perintah server "php spark pendaftaran:impor", ke server yang belum punya pendaftaran.' . $tolak);
+                throw new RuntimeException('Berkas ini Backup data versi lama: hanya berisi pendaftaran, tanpa pengaturan. Berkas seperti ini tidak bisa diimpor di panel.' . $tolak);
             }
 
             throw new RuntimeException('Berkas ini bukan cadangan web pendaftaran. Unduh cadangan dari Pengaturan > Cadangan, lalu impor berkas itu.' . $tolak);

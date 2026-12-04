@@ -88,7 +88,7 @@ final class Kanvas
             }
         }
 
-        throw new RuntimeException('Huruf FreeSans atau DejaVu Sans tidak ditemukan di paket mPDF. Jalankan composer install di server, lalu coba lagi.');
+        throw new RuntimeException('Huruf FreeSans atau DejaVu Sans tidak ditemukan di paket mPDF.');
     }
 
     /**

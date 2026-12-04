@@ -59,7 +59,6 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
         <p class="mb-3 text-sm text-gray-600">
             Sekarang ada <?= number_format($isi['pendaftaran'], 0, ',', '.') ?> pendaftaran dan <?= number_format($isi['atlet'], 0, ',', '.') ?> atlet.
             Berkas berisi data pribadi siswa, jadi simpan di tempat yang aman dan jangan dibagikan.
-            Berkas ini juga bisa dimasukkan ke server baru yang masih kosong dengan perintah <code class="rounded bg-gray-100 px-1">php spark pendaftaran:impor</code>.
         </p>
         <form action="<?= site_url('admin/pengaturan/cadangan/unduh') ?>" method="post">
             <?= csrf_field() ?>
@@ -70,7 +69,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
     <section id="salinan-r2" class="<?= $kartu ?>" aria-labelledby="judul-salinan-r2">
         <h2 id="judul-salinan-r2" class="mb-1 text-lg font-bold text-gray-900">Salinan di Cloudflare R2</h2>
         <p class="mb-3 text-sm text-gray-600">
-            Cadangan harian yang dibuat server (<code class="rounded bg-gray-100 px-1">php spark cadangan:buat</code>) ikut dikirim ke bucket Cloudflare R2 panitia,
+            Cadangan harian otomatis ikut dikirim ke bucket Cloudflare R2 panitia,
             jadi tetap ada walau server rusak. Isi folder di bawah menunjukkan cadangan yang sudah sampai.
         </p>
 
@@ -261,14 +260,6 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
             <?= komponen('tombol', ['label' => 'Impor dan ganti semua data', 'tipe' => 'submit', 'varian' => 'bahaya', 'ikon' => 'upload', 'atribut' => ['id' => 'impor-cadangan']]) ?>
         </form>
 
-        <details class="mt-4 text-sm text-gray-700">
-            <summary class="min-h-11 cursor-pointer py-2 font-semibold text-primary-700">Berkas terlalu besar untuk diunggah?</summary>
-            <p class="mt-1">
-                Minta pengelola server menyalin berkas cadangan ke server, lalu menjalankan perintah ini di folder web:
-            </p>
-            <pre class="mt-2 overflow-x-auto rounded-lg bg-gray-100 p-3 text-xs"><code>php spark cadangan:pulihkan &lt;jalur-berkas.zip&gt;</code></pre>
-            <p class="mt-2">Hasilnya sama dengan impor di halaman ini, termasuk cadangan otomatis data sekarang, tanpa batas ukuran unggah dan batas waktu.</p>
-        </details>
     </section>
 
     <section class="<?= $kartu ?>" aria-labelledby="judul-cadangan-otomatis">

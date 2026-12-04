@@ -50,7 +50,7 @@ class SekolahController extends BaseController
 {
     private const ALAMAT = 'admin/sekolah';
 
-    public const PESAN_KOSONG = 'Data sekolah masih kosong. Isi dengan perintah "php spark sekolah:impor" di komputer server.';
+    public const PESAN_KOSONG = 'Data sekolah masih kosong.';
 
     /**
      * Pilihan saringan "Nama" => label.

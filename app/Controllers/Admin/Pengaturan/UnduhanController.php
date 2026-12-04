@@ -216,7 +216,7 @@ class UnduhanController extends BaseController
 
             return redirect()->to(self::ALAMAT)->with(
                 'pesan_galat',
-                'Berkas "' . $baris['judul'] . '" tidak bisa dihapus dari server, jadi datanya tetap disimpan. Pastikan folder public/unggahan boleh ditulisi, lalu coba hapus lagi.',
+                'Berkas "' . $baris['judul'] . '" tidak bisa dihapus dari server, jadi datanya tetap disimpan. Coba hapus lagi.',
             );
         }
 

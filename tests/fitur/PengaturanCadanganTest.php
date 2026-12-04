@@ -167,7 +167,7 @@ final class PengaturanCadanganTest extends UjiBasisData
         });
 
         yield 'bukan zip' => [static fn (string $jalur) => file_put_contents($jalur, 'bukan zip sama sekali'), 'bukan zip', false];
-        yield 'Backup data lama' => [$ubahZip(static fn (ZipArchive $zip) => $zip->deleteName(CadanganLengkap::MANIFES)), 'pendaftaran:impor', false];
+        yield 'Backup data lama' => [$ubahZip(static fn (ZipArchive $zip) => $zip->deleteName(CadanganLengkap::MANIFES)), 'tidak bisa diimpor di panel', false];
         yield 'bukan cadangan' => [$ubahManifes(static fn (array $m): array => ['jenis' => 'lain'] + $m), 'bukan cadangan', false];
         yield 'versi tak dikenal' => [$ubahManifes(static fn (array $m): array => ['versi' => 99] + $m), 'Versi cadangan ini (99)', false];
         yield 'web lebih baru' => [$ubahManifes(static fn (array $m): array => ['migrasi' => '9999-12-31-235959'] + $m), 'versi lebih baru', false];
@@ -231,7 +231,7 @@ final class PengaturanCadanganTest extends UjiBasisData
         $hasil = $this->bukaSebagaiAdmin(self::ALAMAT);
         $hasil->assertOK();
         $hasil->assertSee('Impor mengganti semua data dan pengaturan');
-        $hasil->assertSee('php spark cadangan:pulihkan');
+        $hasil->assertDontSee('php spark'); // panel tanpa perintah server (K265)
         $xpath = $this->xpathDari($hasil);
         $this->assertSame(1, $xpath->query('//form[@action="' . site_url(self::ALAMAT . '/unduh') . '"][@method="post"]//button[@id="unduh-cadangan"]')->length);
         $this->assertSame(1, $xpath->query('//form[@action="' . site_url(self::ALAMAT . '/impor') . '"][@enctype="multipart/form-data"][@data-konfirmasi]//input[@type="password"][@name="sandi"]')->length);
@@ -343,7 +343,8 @@ final class PengaturanCadanganTest extends UjiBasisData
         $this->siapkanBerkas('berkas', 'cadangan.zip', '', UPLOAD_ERR_INI_SIZE);
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/impor', ['sandi' => self::SANDI]);
         $this->assertIsianSalahDitampilkanUlang($hasil, ['berkas']);
-        $hasil->assertSee('cadangan:pulihkan');
+        $hasil->assertSee('lebih besar dari batas unggah');
+        $hasil->assertDontSee('php spark');
 
         // Zip rusak: sandi benar, tetap ditolak dengan pesan di halaman.
         $this->siapkanBerkas('berkas', 'cadangan.zip', 'PK rusak');
