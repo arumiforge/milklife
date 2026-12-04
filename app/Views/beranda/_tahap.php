@@ -52,9 +52,7 @@ $gaya = [
                         <p class="break-words text-sm text-gray-600"><?= nl2br(esc($t['keterangan']), false) ?></p>
                     <?php endif ?>
                     <?php if ($t['tautan'] !== '' && $t['keadaan'] !== TahapBerikutnya::SELESAI) : ?>
-                        <a class="mt-auto inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-primary-800 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-gray-100" href="<?= esc($t['tautan'], 'attr') ?>" target="_blank" rel="noopener noreferrer">
-                            <?= ikon('external-link', 'size-4') ?> Buka tautan<span class="sr-only"> <?= esc($t['judul']) ?> (di tab baru)</span>
-                        </a>
+                        <?= komponen('tombol', ['labelHtml' => 'Buka tautan<span class="sr-only"> ' . esc($t['judul']) . ' (di tab baru)</span>', 'href' => $t['tautan'], 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'external-link', 'kelas' => 'mt-auto w-fit', 'atribut' => ['target' => '_blank', 'rel' => 'noopener noreferrer']]) ?>
                     <?php endif ?>
                 </li>
             <?php endforeach ?>

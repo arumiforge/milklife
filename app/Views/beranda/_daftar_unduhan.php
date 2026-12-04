@@ -35,8 +35,6 @@ $ikonJenis = static fn (string $jenis): string => match ($jenis) {
     default              => 'file',
 };
 // ikon-sprite: file-text file-image file-type file-spreadsheet file download eye x external-link
-
-$kelasTombol = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold focus:outline-none focus:ring-4 focus:ring-primary-200';
 ?>
 <ul class="grid gap-4 md:grid-cols-2" data-daftar-unduhan>
     <?php foreach ($unduhan as $berkas) : ?>
@@ -55,13 +53,9 @@ $kelasTombol = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-l
             </div>
             <div class="flex shrink-0 flex-wrap gap-2">
                 <?php if ($pratinjau !== null) : ?>
-                    <a class="<?= $kelasTombol ?> border border-gray-300 bg-white text-primary-700 hover:bg-gray-50" href="<?= esc(BerkasUnduhan::alamatLihat((int) $berkas['id']), 'attr') ?>" target="_blank" rel="noopener" data-unduhan-lihat data-pratinjau="<?= $pratinjau ?>" data-judul="<?= esc($berkas['judul'], 'attr') ?>" data-unduh="<?= esc($berkas['alamat'], 'attr') ?>" data-nama-simpan="<?= esc($namaSimpan, 'attr') ?>">
-                        <?= ikon('eye', 'size-4') ?> Lihat<span class="sr-only"> <?= esc($berkas['judul']) ?></span>
-                    </a>
+                    <?= komponen('tombol', ['labelHtml' => 'Lihat<span class="sr-only"> ' . esc($berkas['judul']) . '</span>', 'href' => BerkasUnduhan::alamatLihat((int) $berkas['id']), 'varian' => 'kedua', 'ikon' => 'eye', 'atribut' => ['target' => '_blank', 'rel' => 'noopener', 'data-unduhan-lihat' => true, 'data-pratinjau' => $pratinjau, 'data-judul' => $berkas['judul'], 'data-unduh' => $berkas['alamat'], 'data-nama-simpan' => $namaSimpan]]) ?>
                 <?php endif ?>
-                <a class="<?= $kelasTombol ?> bg-primary-700 text-white hover:bg-primary-800" href="<?= esc($berkas['alamat'], 'attr') ?>" download="<?= esc($namaSimpan, 'attr') ?>" data-unduhan-tombol>
-                    <?= ikon('download', 'size-4') ?> Unduh<span class="sr-only"> <?= esc($berkas['judul']) ?><?= $rincian !== '' ? ' (' . esc($rincian) . ')' : '' ?></span>
-                </a>
+                <?= komponen('tombol', ['labelHtml' => 'Unduh<span class="sr-only"> ' . esc($berkas['judul']) . ($rincian !== '' ? ' (' . esc($rincian) . ')' : '') . '</span>', 'href' => $berkas['alamat'], 'ikon' => 'download', 'atribut' => ['download' => $namaSimpan, 'data-unduhan-tombol' => true]]) ?>
             </div>
         </li>
     <?php endforeach ?>
@@ -79,8 +73,8 @@ $kelasTombol = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-l
                 </div>
                 <div class="p-2 sm:p-4" data-pratinjau-isi></div>
                 <div class="flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 p-4 sm:px-6">
-                    <a class="<?= $kelasTombol ?> border border-gray-300 bg-white text-primary-700 hover:bg-gray-50" href="#" target="_blank" rel="noopener" data-pratinjau-tab><?= ikon('external-link', 'size-4') ?> Buka di tab baru</a>
-                    <a class="<?= $kelasTombol ?> bg-primary-700 text-white hover:bg-primary-800" href="#" download data-pratinjau-unduh><?= ikon('download', 'size-4') ?> Unduh</a>
+                    <?= komponen('tombol', ['label' => 'Buka di tab baru', 'href' => '#', 'varian' => 'kedua', 'ikon' => 'external-link', 'atribut' => ['target' => '_blank', 'rel' => 'noopener', 'data-pratinjau-tab' => true]]) ?>
+                    <?= komponen('tombol', ['label' => 'Unduh', 'href' => '#', 'ikon' => 'download', 'atribut' => ['download' => true, 'data-pratinjau-unduh' => true]]) ?>
                 </div>
             </div>
         </div>

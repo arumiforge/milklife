@@ -92,9 +92,7 @@ $banner ??= true;
                     <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-semibold text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300" data-pasang-aplikasi data-banner-pasang>
                         <?= ikon('download', 'size-4') ?>Pasang
                     </button>
-                    <button type="button" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-800 hover:bg-gray-50 hover:text-primary-800 focus:outline-none focus:ring-4 focus:ring-gray-200" data-banner-nanti>
-                        Nanti
-                    </button>
+                    <?= komponen('tombol', ['label' => 'Nanti', 'varian' => 'kedua', 'atribut' => ['data-banner-nanti' => true]]) ?>
                 </div>
             </div>
         </div>

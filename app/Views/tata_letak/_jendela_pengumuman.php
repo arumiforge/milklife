@@ -61,9 +61,9 @@ $judul      = (string) $data['judul'];
                     </span>
                     <span class="flex flex-wrap gap-2">
                         <?php if ($berkas['lihat']) : ?>
-                            <?= komponen('tombol', ['label' => 'Lihat', 'href' => $berkas['alamat'], 'ikon' => 'eye', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['target' => '_blank', 'rel' => 'noopener', 'aria-label' => 'Lihat ' . $berkas['nama'] . ' (di tab baru)']]) ?>
+                            <?= komponen('tombol', ['label' => 'Lihat', 'href' => $berkas['alamat'], 'ikon' => 'eye', 'varian' => 'kedua', 'ukuran' => 'kecil', 'atribut' => ['target' => '_blank', 'rel' => 'noopener', 'aria-label' => 'Lihat ' . $berkas['nama'] . ' (di tab baru)']]) ?>
                         <?php endif ?>
-                        <?= komponen('tombol', ['label' => 'Unduh', 'href' => $berkas['alamat'], 'ikon' => 'download', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['download' => $berkas['nama_simpan'], 'aria-label' => 'Unduh ' . $berkas['nama']]]) ?>
+                        <?= komponen('tombol', ['label' => 'Unduh', 'href' => $berkas['alamat'], 'ikon' => 'download', 'ukuran' => 'kecil', 'atribut' => ['download' => $berkas['nama_simpan'], 'aria-label' => 'Unduh ' . $berkas['nama']]]) ?>
                     </span>
                 </div>
             <?php endif ?>
@@ -71,7 +71,7 @@ $judul      = (string) $data['judul'];
 
         <div class="flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 px-5 py-3">
             <form method="dialog">
-                <?= komponen('tombol', ['label' => 'Tutup', 'tipe' => 'submit', 'varian' => 'kedua', 'kelas' => 'min-h-11']) ?>
+                <?= komponen('tombol', ['label' => 'Tutup', 'tipe' => 'submit', 'varian' => 'kedua']) ?>
             </form>
             <?php if ($data['tombol'] !== null) : ?>
                 <?= komponen('tombol', [
@@ -80,7 +80,6 @@ $judul      = (string) $data['judul'];
                     'varian'    => 'oranye',
                     'ikon'      => $data['tombol']['luar'] ? 'external-link' : 'arrow-right',
                     'ikonKanan' => true,
-                    'kelas'     => 'min-h-11',
                     'atribut'   => $data['tombol']['luar'] ? ['target' => '_blank', 'rel' => 'noopener noreferrer', 'aria-label' => $data['tombol']['teks'] . ' (di tab baru)', 'data-jendela-tindakan' => '1'] : ['data-jendela-tindakan' => '1'],
                 ]) ?>
             <?php endif ?>
