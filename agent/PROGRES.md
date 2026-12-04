@@ -12,6 +12,15 @@ Gambar G12-01 avatar atlet dari Codex digabung 4 Desember 2026 (#290).
 
 Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2 selesai 4 Desember 2026 dan dipindah ke [`agent/arsip/tahap-14.md`](arsip/tahap-14.md): F14-01 sampai F14-19 (#292–#322), sisipan #303 (K257), #307, dan #313, gambar G14-01 (#312), G14-02 (#311), dan G14-03 animasi Sobat (#324).
 
+Tahap 15 — Setelah lomba Seri 2 (K260) direncanakan 4 Desember 2026 dan **mulai dikerjakan 13 Desember 2026**, setelah lomba selesai. Sampai itu `main` hanya menerima dokumen agen. Tugas:
+
+- F15-01 Galeri foto lomba (`agent/tugas/F15-01-galeri-foto-lomba.md`): belum mulai.
+- F15-02 Laporan akhir panitia dan ringkasan publik (`agent/tugas/F15-02-laporan-akhir-ringkasan.md`): belum mulai.
+- F15-03 Mode arsip Seri 2 (`agent/tugas/F15-03-mode-arsip-seri.md`): belum mulai.
+- F15-04 Penutupan Tahap 15 (`agent/tugas/F15-04-penutupan-tahap-15.md`): setelah F15-01 sampai F15-03.
+
+F15-01, F15-02, dan F15-03 bisa dikerjakan sejajar; F15-03 menautkan halaman ringkasan F15-02 bila sakelarnya menyala.
+
 Tugas sisipan Tahap 11:
 
 - F11-22 Ganti atlet seperti Seri 1 dengan dua sakelar (K188): selesai, #246.
