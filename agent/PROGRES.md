@@ -10,9 +10,7 @@ Tugas sisipan Tahap 13 (pesan pemilik 3 Desember 2026, K230–K235) selesai 3 De
 
 Gambar G12-01 avatar atlet dari Codex digabung 4 Desember 2026 (#290).
 
-Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2 selesai 4 Desember 2026 dan dipindah ke [`agent/arsip/tahap-14.md`](arsip/tahap-14.md): F14-01 sampai F14-19 (#292–#322), sisipan #303 (K257), #307, dan #313, gambar G14-01 (#312) dan G14-02 (#311).
-
-Masih terbuka: gambar Codex **G14-03** animasi Sobat, 5 WebP beranimasi (`desain/tugas/G14-03-animasi-sobat-milklife.md`, K259), perlu sebelum 8 Desember. Kode F14-19 otomatis memakainya begitu berkas `asisten/sobat-*-gerak.webp` ada di `public/aset/gambar/asisten/`; sampai itu Sobat bergerak dengan animasi CSS.
+Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2 selesai 4 Desember 2026 dan dipindah ke [`agent/arsip/tahap-14.md`](arsip/tahap-14.md): F14-01 sampai F14-19 (#292–#322), sisipan #303 (K257), #307, dan #313, gambar G14-01 (#312), G14-02 (#311), dan G14-03 animasi Sobat (#324).
 
 Tugas sisipan Tahap 11:
 
@@ -40,7 +38,7 @@ Tugas sisipan Tahap 11:
   5. Flyer JPG perlu GD dengan FreeType dan JPEG serta ekstensi zip (sudah ada di image Docker) dan `writable/cache/` yang bisa ditulisi www-data. Bila unduh JPG gagal karena izin: `mlk <lingkungan> exec -u root app chown -R www-data:www-data /app/writable/cache`.
   6. Periksa staging: Isian wasit (Kedatangan, Pulihkan/Buang), menu PDF F4/A4, unduh JPG jadwal publik dan panel, Sekolah per KU, Cadangan dan pengganti (pesan beberapa BIB cadangan lalu lepas), Pendaftaran susulan (buat satu, lalu hapus), Our Athletes dan ketuk jeda, Sobat MilkLife, denah, dan unduh grafik Analitik.
   7. `mlk deploy produksi`, lalu langkah 3 dan 4 di produksi (`mlk produksi spark …`). Cloudflare tidak perlu dibersihkan karena alamat aset bersidik isi berkas (K253). Jangan tekan **Beri kode** setelah `jadwal:awal`, karena kode panitia 101–184 diganti semua.
-  8. Bila G14-03 datang setelah deploy: gabungkan PR gambarnya lalu `mlk deploy produksi` lagi; tidak ada langkah lain.
+  8. Animasi Sobat G14-03 (#324) sudah di `main`. Bila produksi sudah dideploy sebelum 4 Desember sore, jalankan `mlk deploy produksi` sekali lagi; tidak ada langkah lain.
   Panduan admin hari lomba revisi 10 (`dokumen/pdf/panduan-admin-hari-lomba.pdf`) siap dibagikan ke admin panitia, juri, dan wasit.
 - Pendaftaran tutup 30 November, pertemuan teknik daring 5 Desember, pengambilan nomor atlet 8 Desember, lomba 9–12 Desember 2026 (K186).
 
@@ -61,7 +59,7 @@ Tugas sisipan Tahap 11:
 - Tugas sisipan Tahap 11 setelah penutupan: F11-15 kartu KU dan pita fakta halaman depan (K179), F11-16 peran juri (K181, #234), F11-17 migrasi server ke Docker (K182, #235), F11-18 tunnel Cloudflare di host VPS (K184, #241), F11-19 pemeriksaan pembaruan untuk data pindahan (K185, #242), F11-20 data awal sesuai isian panitia di produksi (K186, #244), F11-21 salinan cadangan R2 diatur di panel (K187, #243), F11-23 perintah `mlk deploy` dan `mlk pasang` (K189, #245), F11-24 foto hero baru, slideshow 3 detik, dan logo di kanan judul ponsel (K191, #250), F11-25 videotron bergaya baru dan sebutan Heat atau Seri (K192, #251).
 - Tahap 12 — Daftar ulang, hasil apa adanya, dan informasi setelah pendaftaran tutup: [`arsip/tahap-12.md`](arsip/tahap-12.md). Selesai 2 Desember 2026; F12-01 sampai F12-11 (#256–#268), penutupan #270.
 - Tahap 13 — Hari lomba Seri 2: [`arsip/tahap-13.md`](arsip/tahap-13.md). Selesai 3 Desember 2026; F13-01 sampai F13-07 dan F13-09 (#274–#281), penutupan F13-08; tugas sisipan F13-10 sampai F13-14 (#283, #285–#288) dan penutupan F13-15.
-- Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2: [`arsip/tahap-14.md`](arsip/tahap-14.md). Selesai 4 Desember 2026; F14-01 sampai F14-19 (#292–#322) dan gambar G14-01 (#312) dan G14-02 (#311); sisipan #303, #307, #313; G14-03 belum dikirim.
+- Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2: [`arsip/tahap-14.md`](arsip/tahap-14.md). Selesai 4 Desember 2026; F14-01 sampai F14-19 (#292–#322) dan gambar G14-01 (#312), G14-02 (#311), dan G14-03 (#324); sisipan #303, #307, #313.
 
 ## Menunggu pemilik
 
