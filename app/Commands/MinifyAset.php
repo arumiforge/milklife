@@ -30,6 +30,9 @@ use SplFileInfo;
  * kali aplikasi dipasang atau diperbarui. Halaman memakai berkas `.min` bila
  * `aplikasi.minify = true` di `.env` (lihat `aset()` di `aplikasi_helper`).
  * Menjalankan ulang aman: berkas `.min` lama ditimpa dengan hasil baru.
+ * Hasilnya tetap sama untuk isi yang sama, dan penanda `?v=` dari `aset()`
+ * memakai sidik isi (K253), jadi berkas `.min` yang dibuat ulang di setiap
+ * image Docker tetap beralamat sama selama isinya tidak berubah.
  */
 class MinifyAset extends BaseCommand
 {

@@ -29,9 +29,9 @@
 	respond @tersembunyi 404
 
 	# Tembolok aset (K237 butir 2). `aset()` memberi CSS, JS, dan gambar
-	# aplikasi penanda versi `?v=<waktu ubah>`, jadi alamatnya berganti
-	# setiap kali berkasnya berubah: boleh disimpan setahun tanpa ditanya
-	# ulang. Aset tanpa penanda (pustaka di `aset/vendor/`, gambar yang
+	# aplikasi penanda versi `?v=<sidik isi>` (K253), jadi alamatnya hanya
+	# berganti bila isi berkasnya berubah: boleh disimpan setahun tanpa
+	# ditanya ulang. Aset tanpa penanda (pustaka di `aset/vendor/`, gambar yang
 	# ditulis langsung) disimpan satu hari. Hanya berkas yang benar-benar
 	# ada; alamat lain tetap ke CodeIgniter tanpa kepala ini.
 	@aset_berversi {

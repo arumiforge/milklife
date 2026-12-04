@@ -25,11 +25,7 @@ if (! function_exists('ikon')) {
     {
         static $sprite = null;
 
-        if ($sprite === null) {
-            $berkas = FCPATH . 'aset/vendor/lucide/lucide.svg';
-            $versi  = @filemtime($berkas);
-            $sprite = base_url('aset/vendor/lucide/lucide.svg') . ($versi === false ? '' : '?v=' . $versi);
-        }
+        $sprite ??= alamat_sprite_ikon();
 
         $kelas = trim('ikon ' . $kelas);
         $aria  = $label === null
@@ -37,6 +33,20 @@ if (! function_exists('ikon')) {
             : ' role="img" aria-label="' . esc($label) . '"';
 
         return '<svg class="' . esc($kelas) . '"' . $aria . '><use href="' . $sprite . '#' . esc($nama) . '"></use></svg>';
+    }
+}
+
+if (! function_exists('alamat_sprite_ikon')) {
+    /**
+     * Alamat sprite Lucide `public/aset/vendor/lucide/lucide.svg` dengan penanda
+     * versi `?v=<sidik isi>` (K253). Sprite ini dibuat `npm run ikon`, jadi
+     * berbeda dari pustaka `vendor/` lain yang tidak diberi versi oleh `aset()`.
+     */
+    function alamat_sprite_ikon(): string
+    {
+        $sidik = sidik_berkas(FCPATH . 'aset/vendor/lucide/lucide.svg');
+
+        return base_url('aset/vendor/lucide/lucide.svg') . ($sidik === null ? '' : '?v=' . $sidik);
     }
 }
 

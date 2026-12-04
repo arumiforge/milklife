@@ -4,8 +4,8 @@
  * cakupan folder web (biasanya `/`).
  *
  * Tembolok (hanya GET di situs sendiri):
- * - `aset/…?v=…` (CSS/JS berversi `aset()`): tembolok dulu, karena alamatnya
- *   berganti setiap berkas berubah. `aset/…` tanpa `?v=` (pustaka, huruf,
+ * - `aset/…?v=…` (berkas berversi `aset()`): tembolok dulu, karena alamatnya
+ *   berganti setiap isi berkas berubah (K253). `aset/…` tanpa `?v=` (pustaka, huruf,
  *   gambar): tembolok lalu diperbarui diam-diam dari jaringan.
  * - Halaman tidak pernah disimpan, karena bisa berisi data pendaftaran.
  *   Halaman umum selalu diambil dari jaringan; tanpa sinyal tampil
@@ -17,18 +17,25 @@
  * (`App\Libraries\Notifikasi\IsiNotifikasi::muatan()`); `notificationclick`
  * membuka tautannya, hanya alamat situs ini atau `https://`.
  *
- * Ganti `VERSI` bila isi berkas ini atau `luring.html` berubah: tembolok
- * lama dihapus saat versi baru aktif.
+ * Pembaruan (K253): halaman mendaftarkan `sw.js?v=<sidik>`
+ * (`alamat_service_worker()`), sidik gabungan isi berkas ini, `luring.html`,
+ * dan ikon. Bila salah satunya berubah sesudah deploy, alamatnya berganti,
+ * peramban memasang service worker baru, nama tembolok ikut berganti, dan
+ * tembolok lama dihapus saat versi baru aktif. `VERSI` tidak perlu diganti
+ * dengan tangan lagi. Berkas pra-muat diambil dengan `cache: 'reload'`
+ * supaya tidak memakai salinan lama dari tembolok HTTP.
  */
 'use strict';
 
-var VERSI = 'f12-05-1';
+var SIDIK = new URL(self.location.href).searchParams.get('v') || '';
+var VERSI = 'f14-15' + (SIDIK ? '-' + SIDIK : '');
 var TEMBOLOK_ASET = 'milklife-aset-' + VERSI;
 var BATAS_ASET = 120;
 
 var dasar = new URL(self.registration.scope);
 var AKAR = dasar.pathname; // diakhiri "/"
 var LURING = AKAR + 'luring.html';
+// Tanpa `?v=`: `luring.html` memuat ikon dengan alamat yang sama saat luring.
 var IKON = AKAR + 'aset/gambar/ikon-aplikasi/ikon-192.png';
 
 // Jalur (setelah AKAR) yang tidak pernah dilewati service worker: data pribadi,
@@ -39,7 +46,9 @@ self.addEventListener('install', function (event) {
     event.waitUntil(
         caches.open(TEMBOLOK_ASET)
             .then(function (tembolok) {
-                return tembolok.addAll([LURING, IKON]);
+                return tembolok.addAll([LURING, IKON].map(function (alamat) {
+                    return new Request(alamat, { cache: 'reload' });
+                }));
             })
             .then(function () {
                 return self.skipWaiting();

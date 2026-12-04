@@ -105,7 +105,7 @@ final class GambarOpsionalTest extends UjiBasisData
 
         $img = $this->elemen(gambar_opsional('admin/masuk.webp', ['class' => 'h-40 w-auto', 'data-uji' => true]), 'img');
 
-        $this->assertMatchesRegularExpression('#^https?://[^/]+/.*aset/gambar/admin/masuk\.webp\?v=\d+$#', $img->getAttribute('src'));
+        $this->assertMatchesRegularExpression('#^https?://[^/]+/.*aset/gambar/admin/masuk\.webp\?v=[0-9a-f]{10}$#', $img->getAttribute('src'));
         $this->assertSame(['1200', '1400'], [$img->getAttribute('width'), $img->getAttribute('height')]);
         $this->assertSame('', $img->getAttribute('alt'));
         $this->assertSame('true', $img->getAttribute('aria-hidden'));
