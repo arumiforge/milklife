@@ -159,7 +159,7 @@ $kelasTd = 'px-3 py-2 align-top';
                             $k = $r['keadaan'];
                             [$tampilHari, $saringHari] = $hariPendek($b['tanggal']);
                             $rinci = array_filter([
-                                $b['nomor_acara'] === null ? '' : 'Acara ' . $b['nomor_acara'],
+                                $b['nomor_acara'] === null ? '' : 'Kode ' . $b['nomor_acara'],
                                 $b['peserta'] . ($n['jenis'] === 'beregu' ? ' regu' : ' peserta'),
                                 $b['jumlah_seri'] === null ? '' : $b['jumlah_seri'] . ' heat',
                             ]);

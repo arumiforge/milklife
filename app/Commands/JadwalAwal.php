@@ -26,7 +26,7 @@ class JadwalAwal extends BaseCommand
 {
     protected $group       = 'Aplikasi';
     protected $name        = 'jadwal:awal';
-    protected $description = 'Memasang jadwal pertandingan Seri 2 (babak, nomor acara, sesi, UPP, ISHOMA, komponen Trilomba) dari data/jadwal. Aman diulang.';
+    protected $description = 'Memasang jadwal pertandingan Seri 2 (babak, kode, sesi, UPP, ISHOMA, komponen Trilomba) dari data/jadwal. Aman diulang.';
     protected $usage       = 'jadwal:awal [--ya]';
     protected $options     = [
         '--ya' => 'Jalankan tanpa pertanyaan konfirmasi.',
@@ -48,10 +48,10 @@ class JadwalAwal extends BaseCommand
         }
 
         $jenis = array_count_values(array_column($rencana['butir'], 'jenis'));
-        CLI::write('Jadwal bawaan: ' . $rencana['acara'] . ' baris acara (' . ($jenis['komponen'] ?? 0) . ' di antaranya komponen Trilomba), ' . ($jenis['upp'] ?? 0) . ' UPP, ' . ($jenis['ishoma'] ?? 0) . ' ISHOMA, ' . count($rencana['sesi']) . ' sesi.', 'yellow');
+        CLI::write('Jadwal bawaan: ' . $rencana['acara'] . ' baris berkode (' . ($jenis['komponen'] ?? 0) . ' di antaranya komponen Trilomba), ' . ($jenis['upp'] ?? 0) . ' UPP, ' . ($jenis['ishoma'] ?? 0) . ' ISHOMA, ' . count($rencana['sesi']) . ' sesi.', 'yellow');
         CLI::write('Babak baru: ' . $rencana['babak_baru'] . '. Babak yang jadwalnya diubah: ' . $rencana['babak_diubah'] . '. Sudah sama: ' . $rencana['babak_sama'] . '.');
         self::daftar('Dilewati (tidak diubah):', $rencana['dilewati']);
-        self::daftar('Nomor acara yang dilepas dari babak lain:', $rencana['acara_dilepas']);
+        self::daftar('Kode yang dilepas dari babak lain:', $rencana['acara_dilepas']);
         self::daftar('Perlu diperiksa:', $rencana['peringatan']);
         CLI::write('Sesi dan butir jadwal di hari-hari itu diganti isi berkas. Lokasi babak tidak diubah.');
 

@@ -9,12 +9,13 @@
  * - Ilustrasi nomor lomba G9-05 hanya bila berkasnya ada (`IlustrasiBeranda::nomor()`, `is_file()`).
  * - Tautan daftar seri (F9-08) tampil bila baris membawa `alamat_seri`.
  * - Kartu ajakan pasang aplikasi `tata_letak/_ajakan_aplikasi` di akhir (F13-09, K227).
- * - Nomor acara (F11-07) tampil bila ada babak hari itu yang punya nomor.
+ * - Kode (F11-07, K240; dulu "nomor acara") tampil bila ada babak hari itu
+ *   yang punya kode.
  * - Baris sehari urut jam dan dikelompokkan per sesi bernomor lintas hari
  *   (F13-04, K219, `SesiLomba::kelompokkan()`): judul sesi, lalu kartu
  *   (ponsel) dan tabel (layar lebar) tiap sesi. UPP dan ISHOMA (K220) tampil
  *   sebagai baris di tempat jamnya; babak Trilomba diganti baris komponennya
- *   dengan nomor acara masing-masing (K221). Jam per seri dari Excel panitia
+ *   dengan kode masing-masing (K221). Jam per seri dari Excel panitia
  *   di bawah nama babak.
  * - Denah venue (K222, `DenahVenue`) di bawah jadwal; gambar bisa diperbesar
  *   (tautan ke berkas penuh, bisa dicubit di ponsel).
@@ -167,7 +168,7 @@ $tindakan = static function (array $b, string $status): string {
                         <caption class="sr-only">Jadwal pertandingan <?= esc(JadwalPertandingan::namaHari($dipilih)) ?><?= $g['nama'] === '' ? '' : ', ' . esc($g['nama']) ?></caption>
                         <thead class="bg-linear-to-r from-oranye-600 to-magenta-600 text-white">
                             <tr>
-                                <?php if ($adaAcara) : ?><th scope="col" class="w-20 px-4 py-3 font-bold">Acara</th><?php endif ?>
+                                <?php if ($adaAcara) : ?><th scope="col" class="w-20 px-4 py-3 font-bold">Kode</th><?php endif ?>
                                 <th scope="col" class="w-28 px-4 py-3 font-bold whitespace-nowrap">Waktu</th>
                                 <th scope="col" class="px-4 py-3 font-bold">Nomor</th>
                                 <th scope="col" class="w-28 px-4 py-3 font-bold whitespace-nowrap">Putra/Putri</th>

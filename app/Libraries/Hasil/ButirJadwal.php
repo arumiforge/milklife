@@ -282,7 +282,7 @@ final class ButirJadwal
             $pemakai = (new JadwalPertandingan($this->db))->pemakaiNomorAcara((int) $data['nomor_acara'], $id === null ? [] : ['butir' => [$id]], (int) $data['babak_id']);
 
             if ($pemakai !== null) {
-                return ['galat' => ['nomor_acara' => 'Nomor acara ' . $data['nomor_acara'] . ' sudah dipakai ' . $pemakai . '. Pilih nomor lain.'], 'id' => $id];
+                return ['galat' => ['nomor_acara' => 'Kode ' . $data['nomor_acara'] . ' sudah dipakai ' . $pemakai . '. Pilih kode lain.'], 'id' => $id];
             }
         }
 

@@ -130,7 +130,7 @@ final class JadwalExcel
                 'tanggal' => 'Tanggal',
                 'jam'     => 'Jam',
                 'jenis'   => 'Jenis',
-                'acara'   => 'Acara',
+                'acara'   => 'Kode',
                 'isi'     => 'Isi',
             ]))->tambahBaris(self::barisSesiButir($sesi, $butir)));
         }

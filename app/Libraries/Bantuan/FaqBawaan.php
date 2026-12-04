@@ -293,10 +293,10 @@ final class FaqBawaan
         ['hari_lomba', 'Bagaimana jika ingin mengajukan protes?', <<<'MD'
             Protes dibuat **tertulis**, ditandatangani pelatih atau ofisial, disertai uang protes **Rp 300.000**. Bila protes diterima, uangnya dikembalikan. Keputusan wasit bersifat mutlak.
             MD],
-        ['hari_lomba', 'Apa itu nomor acara, misalnya Acara 101?', <<<'MD'
-            Nomor acara adalah nomor urut setiap babak di jadwal lomba, misalnya **Acara 101**. Pembawa acara memakai nomor ini saat memanggil atlet. Nomor yang sama tertulis di jadwal, daftar heat, dan lembar hasil.
+        ['hari_lomba', 'Apa itu Kode, misalnya Kode 101?', <<<'MD'
+            Kode adalah nomor urut setiap babak di jadwal lomba, misalnya **Kode 101**. Pembawa acara memakai kode ini saat memanggil atlet. Kode yang sama tertulis di jadwal, daftar heat, dan lembar hasil.
 
-            Lihat nomor acara di halaman **Jadwal** setelah panitia mengumumkannya.
+            Lihat kode setiap babak di halaman **Jadwal** setelah panitia mengumumkannya.
             MD],
 
         // ---------- Hasil dan juara ----------
@@ -368,10 +368,11 @@ final class FaqBawaan
 
         // Tanya-jawab Tahap 11 dan 12 sudah ikut terpasang; `data:sesuaikan`
         // tidak perlu menambahkannya lagi (F11-08, F12-04); kata heat juga
-        // sudah dipakai (F13-11).
+        // sudah dipakai (F13-11), begitu pula sebutan Kode (F14-02).
         setting('Bantuan.faqTahap11', true);
         setting('Bantuan.faqTahap12', true);
         setting('Bantuan.faqHeat', true);
+        setting('Bantuan.faqKode', true);
 
         return count($baris);
     }

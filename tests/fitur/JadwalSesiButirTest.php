@@ -201,8 +201,8 @@ final class JadwalSesiButirTest extends UjiBasisData
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan'));
         $tanda = $xpath->query('//li[@data-baris-jadwal="' . $babak['frog'] . '"]//*[@data-tanda-baris]');
         $this->assertSame(1, $tanda->length);
-        $this->assertStringContainsString('Jam tidak urut: lebih awal dari Acara 101 pukul 09.00.', $tanda->item(0)->textContent);
-        $this->assertStringContainsString('Jam tidak urut di Rabu, 9 Desember 2026: Acara 102 pukul 08.00', $xpath->query('//*[@data-langkah-berikutnya]')->item(0)->textContent);
+        $this->assertStringContainsString('Jam tidak urut: lebih awal dari Kode 101 pukul 09.00.', $tanda->item(0)->textContent);
+        $this->assertStringContainsString('Jam tidak urut di Rabu, 9 Desember 2026: Kode 102 pukul 08.00', $xpath->query('//*[@data-langkah-berikutnya]')->item(0)->textContent);
 
         // Jam diurutkan: tanda hilang.
         $jadwal->simpan($babak['frog'], ['tanggal' => self::HARI1, 'jam_mulai' => '10:00', 'nomor_acara' => '102']);
@@ -225,13 +225,13 @@ final class JadwalSesiButirTest extends UjiBasisData
             $babak['putri'] => ['tanggal' => self::HARI1, 'jam_mulai' => '08.15', 'lokasi' => '', 'nomor_acara' => '120'],
         ]]);
         $beda->assertSessionHas('pesan_galat');
-        $this->assertStringContainsString('Babak putra dan putri boleh bernomor sama hanya bila hari dan jamnya sama.', $_SESSION['galat_jadwal'][$babak['putri']]['nomor_acara']);
+        $this->assertStringContainsString('Babak putra dan putri boleh berkode sama hanya bila hari dan jamnya sama.', $_SESSION['galat_jadwal'][$babak['putri']]['nomor_acara']);
 
         // Nomor sama untuk dua nomor lomba yang berbeda tetap ditolak.
         $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [
             $babak['frog'] => ['tanggal' => self::HARI1, 'jam_mulai' => '08.00', 'lokasi' => '', 'nomor_acara' => '120'],
         ]]);
-        $this->assertStringEndsWith('Pilih nomor lain.', $_SESSION['galat_jadwal'][$babak['frog']]['nomor_acara']);
+        $this->assertStringEndsWith('Pilih kode lain.', $_SESSION['galat_jadwal'][$babak['frog']]['nomor_acara']);
         $this->assertNull($this->acaraDb($babak['frog']));
     }
 
@@ -257,7 +257,7 @@ final class JadwalSesiButirTest extends UjiBasisData
         $this->assertStringContainsString('Pilih babak Trilomba pemilik komponen ini.', $bukanMulti->getBody());
         $jadwal->simpan($babak['putra'], ['tanggal' => self::HARI1, 'jam_mulai' => '07:00', 'nomor_acara' => '107']);
         $dipakai = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan/butir', $komponen + ['jam' => '10.00', 'komponen' => 'Tolak Peluru', 'nomor_acara' => '107']);
-        $this->assertStringContainsString('Nomor acara 107 sudah dipakai Lari 60 m putra KU 10 Final.', $dipakai->getBody());
+        $this->assertStringContainsString('Kode 107 sudah dipakai Lari 60 m putra KU 10 Final.', $dipakai->getBody());
         $this->assertCount(2, (new ButirJadwal())->semua());
 
         // Publik: babak Trilomba diganti dua baris komponennya.
@@ -269,7 +269,7 @@ final class JadwalSesiButirTest extends UjiBasisData
 
         // Beri nomor acara: babak biasa, lalu tiap komponen; babak Trilomba ikut nomor komponen pertama.
         $beri = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan/nomor-acara', ['awal' => '201']);
-        $this->assertBerhasilDialihkan($beri, 'admin/jadwal-pertandingan#nomor-acara', 'Nomor acara 201 sampai 203 diberikan berurutan menurut jadwal (3 nomor).');
+        $this->assertBerhasilDialihkan($beri, 'admin/jadwal-pertandingan#nomor-acara', 'Kode 201 sampai 203 diberikan berurutan menurut jadwal (3 kode).');
         $this->assertSame([201, 202], [$this->acaraDb($babak['putra']), $this->acaraDb($trilomba)]);
         $this->assertSame([202, 203], array_column((new ButirJadwal())->semua(), 'nomor_acara'));
     }

@@ -5,6 +5,7 @@ namespace App\Commands;
 use App\Libraries\Bantuan\FaqBawaan;
 use App\Libraries\Bantuan\FaqTahap12;
 use App\Libraries\Bantuan\FaqHeat;
+use App\Libraries\Bantuan\FaqKode;
 use App\Libraries\Bantuan\FaqTanpaWib;
 use App\Libraries\Hasil\DenahVenue;
 use App\Libraries\NomorWa;
@@ -36,7 +37,7 @@ use Throwable;
  * - jawaban bawaan lama "Bolehkah mengganti atau menambah atlet …" yang belum
  *   diubah admin diganti jawaban baru tentang ganti atlet oleh panitia
  *   (F11-01, F11-08);
- * - tanya-jawab bawaan Tahap 11 (nomor acara, kode hasil, waktu tangan,
+ * - tanya-jawab bawaan Tahap 11 (Kode, kode hasil, waktu tangan,
  *   tidak dilombakan, rekor) ditambahkan **sekali** bila pertanyaannya belum
  *   ada; penanda `Bantuan.faqTahap11` mencegahnya ditambah lagi setelah
  *   dihapus admin. Tabel `faq` yang masih kosong dilewati, karena `faq:awal`
@@ -50,7 +51,9 @@ use Throwable;
  *   bawaan (`Bantuan\FaqTanpaWib`, F13-03, K217: jam `07.00` tanpa "WIB");
  *   kata "seri" untuk pembagian babak menjadi "heat" di kalimat bawaan
  *   yang masih persis bawaan, sekali (`Bantuan\FaqHeat`, F13-11, penanda
- *   `Bantuan.faqHeat`);
+ *   `Bantuan.faqHeat`); sebutan "nomor acara" dan "Acara 101" menjadi
+ *   "Kode" di pertanyaan dan kalimat bawaan yang masih persis bawaan, sekali
+ *   (`Bantuan\FaqKode`, F14-02, K240, penanda `Bantuan.faqKode`);
  * - keterangan bawaan lama jadwal "Pengambilan nomor atlet (BIB)" di Agenda
  *   ("PDF atau cetak", atau "berstatus Lunas" dari F12-04) diganti keterangan
  *   bukti cetak tanpa istilah Lunas (F12-04 K199 butir 4, F13-09 K225) bila
@@ -67,7 +70,7 @@ class SesuaikanData extends BaseCommand
 {
     protected $group       = 'Aplikasi';
     protected $name        = 'data:sesuaikan';
-    protected $description = 'Menyamakan data bawaan lama (nama KU 8, nomor WA contoh, media sosial lama, tanya-jawab juara umum dan ganti atlet, tanya-jawab baru Tahap 11 dan 12, tanya-jawab tanpa WIB, tanya-jawab dengan kata heat, denah venue di Unduhan) dengan data bawaan terbaru. Isian admin tidak ditimpa; aman dijalankan lagi.';
+    protected $description = 'Menyamakan data bawaan lama (nama KU 8, nomor WA contoh, media sosial lama, tanya-jawab juara umum dan ganti atlet, tanya-jawab baru Tahap 11 dan 12, tanya-jawab tanpa WIB, tanya-jawab dengan kata heat dan sebutan Kode, denah venue di Unduhan) dengan data bawaan terbaru. Isian admin tidak ditimpa; aman dijalankan lagi.';
     protected $usage       = 'data:sesuaikan';
 
     /**
@@ -132,7 +135,7 @@ class SesuaikanData extends BaseCommand
      * Pertanyaan bawaan baru Tahap 11 yang ditambahkan sekali ke server lama.
      */
     public const FAQ_TAHAP_11 = [
-        'Apa itu nomor acara, misalnya Acara 101?',
+        'Apa itu Kode, misalnya Kode 101?',
         'Apa arti DNS, DNF, DQ, NM, r, dan CR di hasil lomba?',
         'Mengapa waktu di beberapa nomor hanya satu angka di belakang koma?',
         'Apa artinya nomor lomba bertanda Tidak dilombakan?',
@@ -197,6 +200,7 @@ class SesuaikanData extends BaseCommand
             FaqTahap12::terapkan($db, $waktu, $hasil, false);
             FaqTanpaWib::terapkan($db, $waktu, $hasil, false);
             FaqHeat::terapkan($db, $waktu, $hasil, false);
+            FaqKode::terapkan($db, $waktu, $hasil, false);
             self::jadwalBuktiCetak($db, $waktu, $hasil, false);
             self::denahUnduhan($db, $waktu, $hasil, false);
 
@@ -215,6 +219,7 @@ class SesuaikanData extends BaseCommand
             FaqTahap12::terapkan($db, $waktu, $hasil);
             FaqTanpaWib::terapkan($db, $waktu, $hasil);
             FaqHeat::terapkan($db, $waktu, $hasil);
+            FaqKode::terapkan($db, $waktu, $hasil);
             self::jadwalBuktiCetak($db, $waktu, $hasil);
             self::denahUnduhan($db, $waktu, $hasil);
 
@@ -490,7 +495,8 @@ class SesuaikanData extends BaseCommand
         }
 
         $ada = array_column($db->table('faq')->select('pertanyaan')->get()->getResultArray(), 'pertanyaan');
-        $ada = array_map(static fn ($p): string => mb_strtolower(trim((string) $p)), $ada);
+        // Pertanyaan lama "nomor acara" dianggap sama dengan pertanyaan Kode (F14-02).
+        $ada = array_map(static fn ($p): string => mb_strtolower(trim(FaqKode::pertanyaan((string) $p))), $ada);
 
         $urutan = [];
 

@@ -468,7 +468,7 @@ final class PemeriksaPembaruan
             return [false, 'Jadwal sudah diisi.'];
         }
 
-        return [true, 'Jadwal pertandingan masih kosong. Perintahnya memasang jadwal Seri 2 (babak, nomor acara, sesi, UPP, dan ISHOMA) yang bisa diubah di menu Jadwal pertandingan.'];
+        return [true, 'Jadwal pertandingan masih kosong. Perintahnya memasang jadwal Seri 2 (babak, kode, sesi, UPP, dan ISHOMA) yang bisa diubah di menu Jadwal pertandingan.'];
     }
 
     /**

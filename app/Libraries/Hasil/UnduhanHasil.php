@@ -84,7 +84,7 @@ final class UnduhanHasil
 
         // Nomor acara babak (F11-07), hanya bila ada babak yang punya nomor.
         if (array_filter(array_column($this->babak, 'nomor_acara')) !== []) {
-            $kolom = ['acara' => ['judul' => 'Acara', 'jenis' => 'angka']] + $kolom;
+            $kolom = ['acara' => ['judul' => 'Kode', 'jenis' => 'angka']] + $kolom;
         }
 
         if ($beregu) {

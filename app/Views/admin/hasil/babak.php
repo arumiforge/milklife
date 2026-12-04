@@ -104,7 +104,7 @@ $ringkasJadwal = static function (array $j): string {
     $bagian = array_filter([
         $j['tanggal'] ? tanggal_id((string) $j['tanggal']) : '',
         $j['jam'] ? jam_id((string) $j['jam']) : '',
-        ($j['nomor_acara'] ?? null) !== null ? 'Acara ' . $j['nomor_acara'] : '',
+        ($j['nomor_acara'] ?? null) !== null ? 'Kode ' . $j['nomor_acara'] : '',
         (string) ($j['lokasi'] ?? ''),
     ]);
 
@@ -328,7 +328,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
             <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
         </summary>
         <p class="mt-3 text-sm text-gray-600">
-            Tanggal, jam mulai, lokasi, dan nomor acara babak ini di halaman Jadwal. Semua babak bisa diisi sekaligus di
+            Tanggal, jam mulai, lokasi, dan kode babak ini di halaman Jadwal. Semua babak bisa diisi sekaligus di
             <a href="<?= site_url('admin/jadwal-pertandingan') ?>" class="font-semibold text-primary-700 underline">Jadwal pertandingan</a>.
         </p>
         <form action="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/jadwal') ?>" method="post" class="mt-4 space-y-4" novalidate>
@@ -343,7 +343,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                     <?= komponen('isian_jam', ['label' => 'Jam mulai', 'nama' => 'jam_mulai', 'id' => 'jadwal-jam', 'nilai' => $nilaiJadwal('jam_mulai', (string) $jadwal['jam']), 'galat' => $galatJadwal['jam_mulai'] ?? null]) ?>
                 </div>
                 <div class="lg:col-span-2">
-                    <label for="jadwal-acara" class="mb-1.5 block text-sm font-semibold text-gray-900">Nomor acara</label>
+                    <label for="jadwal-acara" class="mb-1.5 block text-sm font-semibold text-gray-900">Kode</label>
                     <input type="text" class="<?= $kelasIsian(isset($galatJadwal['nomor_acara'])) ?>" id="jadwal-acara" name="nomor_acara" inputmode="numeric" maxlength="4" placeholder="Boleh kosong" value="<?= esc($nilaiJadwal('nomor_acara', (string) $jadwal['nomor_acara']), 'attr') ?>"<?= $tandaJadwal('nomor_acara', 'jadwal-acara') ?>>
                     <?= $pesanJadwal('nomor_acara', 'jadwal-acara') ?>
                 </div>

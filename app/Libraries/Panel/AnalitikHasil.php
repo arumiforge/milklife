@@ -202,7 +202,7 @@ final class AnalitikHasil extends AnalitikBagian
                 ['nama' => 'Heat', 'data' => array_column($jenis, 'heat'), 'warna' => 'oranye'],
             ], ['lebar' => 'separuh', 'tabel' => 'babak']),
             'tabel' => self::tabel('Babak dan heat', [
-                'acara'         => 'Acara',
+                'acara'         => 'Kode',
                 'tanggal'       => 'Jadwal',
                 'kelompok_umur' => 'Kelompok umur',
                 'nomor'         => 'Nomor lomba',

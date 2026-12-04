@@ -2,9 +2,10 @@
 
 | | |
 |---|---|
-| Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101) |
-| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026 |
-| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K235; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, dan F13-10 sampai F13-14 |
+| Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101); **revisi 8 4 Desember 2026** (Tahap 14, K240, diubah langsung sesuai K101) |
+| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026, revisi 8 4 Desember 2026 |
+| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K235, K240; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, F13-10 sampai F13-14, dan F14-02 |
+| Revisi 8 | Tahap 14. Nomor 101, 102, … disebut **Kode**, bukan nomor acara atau Acara, di panel admin, halaman publik, PDF, Excel, dan Bantuan (K240): bagian **Beri kode berurutan** dengan isian **Kode awal** dan tombol **Beri kode**, kolom dan kotak **Kode** di tabel jadwal, serta "Kode 101" di depan nama babak. Bagian yang berubah: Ringkasan alur, 1.4, 1.5, daftar periksa sebelum hari lomba, dan 6 |
 | Revisi 7 | Lanjutan Tahap 13. **Heat**, bukan seri, untuk pembagian babak di panel admin, halaman publik, PDF, Excel, dan videotron; pilihan Heat atau Seri di Videotron dihapus; Benih acak menjadi **Kode acak** dengan penjelasan (K231). **Videotron** per heat, daftar `/layar` bernomor dan membuka tab baru, Pagi dan Siang berdampingan, logo di kotak judul, tombol **Buka daftar tampilan** (K234). **Bagikan** halaman dengan kode QR, menu bawah HP baru, tanpa tombol Jeda, dan halaman depan menulis **Ditutup** tanpa tanggal (K230). **Jendela untuk pengunjung** di Pengaturan → Pengumuman: keputusan resmi panitia bisa diubah, dan setiap jendela bisa diaktifkan atau dinonaktifkan (K235). Menu baru **Analitik** berisi grafik dan tabel lengkap; Dasbor tinggal kartu angka (K233). Panel admin dirapikan: nama menu **Urutkan BIB**, **Usulan sekolah**, **Nama desa**, dan Pengaturan → **Aturan klasemen**; daftar peserta dan babak bernomor urut 3 kolom di Heat dan lintasan, Lembar juri, dan Isian wasit; warna pil keadaan seragam menurut artinya (K232). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1, 1.2, 1.3, 1.4, 1.5, 1.7, 1.8, 1.10, 2.1, 2.2, 2.4, 3.1, 3.4, 3.7, 4.2, 4.4 (baru), 5, 6, daftar periksa sebelum hari lomba, dan daftar periksa pagi hari lomba |
 | Revisi 6 | Tahap 13. **Jam 24 jam** ditulis 07.00 tanpa "WIB" di seluruh panduan dan web (K217). **Cetak BIB** dengan tabel sekolah dan unduhan terpisah: Semua gambar (ZIP JPG) dan Semua PDF (K216). **Batal dari Rekap kehadiran** untuk BIB diambil dan Ikut/Tidak ikut (K224). **Jadwal awal Seri 2** dari panitia (`jadwal:awal`), sesi bernomor lintas hari, butir UPP dan ISHOMA, komponen Trilomba, Isi berurutan dengan centang, kotak Langkah berikutnya, dan denah venue (K218–K222). **Juri memotret lembar juri** per heat dan **wasit mengisi hasil** di Isian wasit dengan akun wasit (K223). **Hapus babak** apa pun namanya dan kotak Alur isian (K224). Seri dan lintasan satu tabel, Dasbor tanpa angka berulang, Nomor lomba satu tabel (K224). Halaman publik: istilah terverifikasi, jendela keputusan sekali per jam, banner dan kartu pasang aplikasi, gelembung Our Athletes (K225–K228). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1.2, 1.4, 1.5, 1.8, 1.9, 1.10, 2.1, 2.4, 3.1, 3.2, 3.4, 3.5, 4.2, 5, dan daftar periksa selama lomba |
 | Revisi 5 | Tahap 12. **Daftar ulang** di menu sendiri saat ofisial mengambil BIB 8 Desember: pindai kode QR dengan kamera atau alat pindai, Ofisial hadir dan BIB diambil, atlet Ikut atau Tidak ikut, Rekap kehadiran, dan angka daftar ulang di dasbor (K195). **BIB** dengan latar panitia yang diunggah admin (K206). **Pembagian seri** diacak dengan paling banyak 3 atlet satu sekolah per seri, babak lanjutan lewat **Susun babak berikut**, dan **hasil diisi apa adanya** dari juri tanpa peringkat otomatis dan tanpa Q/q (K196, K197). **Jadwal dari Excel panitia**, jenis babak tetap, **sesi** dan **UPP** (K208, K209). **Teks berjalan, jendela pengumuman, dan notifikasi** untuk pengunjung (K201, K202). Bagian yang berubah: Tujuan, Cara memakai panduan ini, Ringkasan alur, 1, 1.2, 1.4, 1.5, 1.8, 1.10 (baru), 2 (judul), 2.1, 2.2, 2.4, 3.1, 3.2, 3.4, 3.5, 3.7, 4.1, 4.2, 5, 6, dan semua daftar periksa |
@@ -63,7 +64,7 @@ Teks berjalan dan Pengumuman ada di **Pengaturan**. Semua tindakan admin bisa di
 | Sebelum hari lomba | Cadangan awal | Pengaturan → Cadangan |
 | | Pelaksanaan tiap nomor | Pengaturan → Nomor lomba |
 | | Susunan klasemen dan metode | Pengaturan → Aturan klasemen |
-| | Periksa jadwal awal, sesi, UPP, ISHOMA, komponen Trilomba, nomor acara, dan denah | Jadwal pertandingan, Pengaturan → Halaman depan |
+| | Periksa jadwal awal, sesi, UPP, ISHOMA, komponen Trilomba, kode, dan denah | Jadwal pertandingan, Pengaturan → Halaman depan |
 | | Babak yang belum ada di Excel | Hasil lomba |
 | | Rekor awal dan sakelar Rekor | Rekor |
 | | Sakelar dan latar videotron, alamat `/layar` untuk operator | Videotron |
@@ -153,9 +154,9 @@ Nomor yang langsung final cukup punya satu babak Final. Babak lama yang dulu dib
 - Penghapusan tercatat di menu **Riwayat** dan tidak bisa dibatalkan.
 - Bila hasil nomor itu sudah terbit, jendela konfirmasi menyarankan **Tarik kembali** dulu.
 - Bila babak itu sudah dipakai menyusun babak berikut (misalnya Final), Final tetap ada, tetapi tanda lolos (Q) dari babak yang dihapus hilang.
-- Nomor acara babak yang dihapus tidak diisi ulang di Jadwal.
+- Kode babak yang dihapus tidak diisi ulang di Jadwal.
 
-### 1.5 Jadwal, sesi, dan nomor acara
+### 1.5 Jadwal, sesi, dan kode
 
 Jadwal disusun di **Jadwal pertandingan**. Ada dua cara: unggah Excel jadwal panitia (disarankan), atau isi langsung di daftar babak.
 
@@ -178,22 +179,22 @@ Yang terjadi saat Excel disimpan:
 
 - babak yang belum ada dibuat otomatis, dan babak pertama nomor itu langsung berisi peserta Lunas;
 - yang diubah hanya tanggal, jam mulai babak, dan jam tiap heat;
-- hasil yang sudah diisi juri, lokasi, nomor acara, dan pembagian heat tidak berubah;
+- hasil yang sudah diisi juri, lokasi, kode, dan pembagian heat tidak berubah;
 - babak yang tidak ada di berkas tetap ada dan tidak dihapus.
 
-Web cukup pemaaf membaca berkas dari panitia. Judul kolom boleh seperti di jadwal panitia (Waktu, Kategori, Jenis Kelamin), baris judul tidak harus di baris pertama, dan tulisan seperti "07:00 WIB", "SF", "PA", atau "Estafet 8 X 50 m" tetap dikenali.
+Web cukup pemaaf membaca berkas dari panitia. Judul kolom boleh seperti di jadwal panitia (Waktu, Kategori, Jenis Kelamin), kolom lain seperti **Kode** (atau judul lama Acara) dilewati, baris judul tidak harus di baris pertama, dan tulisan seperti "07:00 WIB", "SF", "PA", atau "Estafet 8 X 50 m" tetap dikenali.
 
 Untuk mengubah jadwal yang sudah ada: tekan **Unduh jadwal (Excel)**, ubah tanggal atau waktunya di Excel, lalu unggah lagi. Pratinjau menandai baris yang **Berubah**. Berkas hasil unduhan ini juga bisa dibagikan ke panitia lain karena formatnya sama.
 
 #### Jadwal awal Seri 2
 
-Jadwal empat hari dari panitia (9–12 Desember, acara 101 sampai 184) sudah disiapkan pengelola web dengan perintah server `php spark jadwal:awal`. Perintah ini juga membuat babak, sesi, UPP, ISHOMA, dan komponen Trilomba. Admin cukup memeriksa hasilnya di **Jadwal pertandingan** dan mengubah bila perlu.
+Jadwal empat hari dari panitia (9–12 Desember, Kode 101 sampai 184) sudah disiapkan pengelola web dengan perintah server `php spark jadwal:awal`. Perintah ini juga membuat babak, sesi, UPP, ISHOMA, dan komponen Trilomba. Admin cukup memeriksa hasilnya di **Jadwal pertandingan** dan mengubah bila perlu.
 
 Beberapa hal di jadwal panitia sengaja disimpan apa adanya:
 
-- jam yang tidak urut (misalnya acara 109 dan 110 sesudah 108) tidak diubah, tetapi ditandai di kotak **Langkah berikutnya**;
-- babak putra dan putri satu nomor memakai nomor acara yang sama;
-- nomor acara 168 tidak dipakai karena mengulang Final Lari 800 m putra KU 18; baris itu disimpan sebagai heat 2 acara 165.
+- jam yang tidak urut (misalnya Kode 109 dan 110 sesudah 108) tidak diubah, tetapi ditandai di kotak **Langkah berikutnya**;
+- babak putra dan putri satu nomor memakai kode yang sama;
+- Kode 168 tidak dipakai karena mengulang Final Lari 800 m putra KU 18; baris itu disimpan sebagai heat 2 Kode 165.
 
 Bila ada yang tidak cocok dengan jadwal kertas panitia, ubah langsung di web (langkah di bawah). Jangan jalankan ulang perintahnya tanpa pengelola web.
 
@@ -225,27 +226,27 @@ UPP (upacara penyerahan piala), ISHOMA (istirahat, salat, makan), dan komponen T
 
 - **UPP**: tekan **Tambah UPP**, pilih hari dan jam, lalu centang **Nomor lomba yang menerima piala**. Nomornya boleh dari hari lain. Bisa juga ditulis di **Teks tambahan**.
 - **ISHOMA**: tekan **Tambah ISHOMA**. Boleh tanpa jam; tanpa jam, ISHOMA tampil di akhir sesi pertama hari itu.
-- **Komponen Trilomba**: hasil Trilomba tetap diisi di satu babak Final. Tekan **Tambah komponen**, pilih babak Trilomba, tulis **Nama komponen** (misalnya 60 m, Lompat Jauh, Tolak Peluru), jam, dan nomor acaranya. Halaman publik, PDF, dan Excel hanya menampilkan baris komponen.
+- **Komponen Trilomba**: hasil Trilomba tetap diisi di satu babak Final. Tekan **Tambah komponen**, pilih babak Trilomba, tulis **Nama komponen** (misalnya 60 m, Lompat Jauh, Tolak Peluru), jam, dan **Kode**-nya. Halaman publik, PDF, dan Excel hanya menampilkan baris komponen.
 
 Tekan **Ubah isi** di barisnya untuk mengubah atau menghapus.
 
 #### Langkah berikutnya
 
-Kotak kuning **Langkah berikutnya** menyebut hal yang perlu diperiksa: hari tanpa sesi, jam tidak urut, nomor acara kembar, UPP kosong, dan babak di luar hari lomba. Tekan tautannya untuk ke baris itu. Jam tidak urut boleh dibiarkan bila memang begitu. Babak putra dan putri boleh bernomor acara sama hanya bila hari dan jamnya sama.
+Kotak kuning **Langkah berikutnya** menyebut hal yang perlu diperiksa: hari tanpa sesi, jam tidak urut, kode kembar, UPP kosong, dan babak di luar hari lomba. Tekan tautannya untuk ke baris itu. Jam tidak urut boleh dibiarkan bila memang begitu. Babak putra dan putri boleh berkode sama hanya bila hari dan jamnya sama.
 
-#### Nomor acara dan sakelar Jadwal
+#### Kode dan sakelar Jadwal
 
-1. Setelah semua tanggal dan jam benar, isi **Nomor awal** (bawaan 101) di bagian **Nomor acara**, lalu tekan **Beri nomor acara**.
+1. Setelah semua tanggal dan jam benar, buka bagian **Beri kode berurutan**, isi **Kode awal** (bawaan 101), lalu tekan **Beri kode**.
 2. Periksa sakelar **Tampil untuk umum**. Nyalakan setelah jadwal diperiksa, supaya halaman Jadwal publik terbuka.
 3. Unduh PDF jadwal tiap hari di **Unduh jadwal**, misalnya **PDF Rabu, 9 Des**, untuk grup ofisial. **Excel semua hari** berisi semua babak dan lembar **Sesi dan acara lain**.
 
-Yang terjadi saat **Beri nomor acara** ditekan:
+Yang terjadi saat **Beri kode** ditekan:
 
-- semua babak bertanggal diberi nomor berurutan menurut tanggal dan jam: Acara 101, 102, dan seterusnya. Komponen Trilomba ikut diberi nomor, dan babak Trilomba memakai nomor komponen pertamanya;
-- nomor acara lama diganti semua, termasuk nomor dari jadwal panitia. Jangan tekan tombol ini bila nomor 101–184 dari panitia sudah benar;
-- babak tanpa tanggal tidak diberi nomor.
+- semua babak bertanggal diberi kode berurutan menurut tanggal dan jam: Kode 101, 102, dan seterusnya. Komponen Trilomba ikut diberi kode, dan babak Trilomba memakai kode komponen pertamanya;
+- kode lama diganti semua, termasuk kode dari jadwal panitia. Jangan tekan tombol ini bila Kode 101–184 dari panitia sudah benar;
+- babak tanpa tanggal tidak diberi kode.
 
-Nomor acara tampil di jadwal, daftar heat, lembar juri, dan hasil. Untuk mengubah satu nomor, ketik di kotak **Nomor acara** barisnya, lalu tekan **Simpan jadwal**. Nomor tidak boleh sama dengan babak lain. Bila jadwal berubah besar setelah nomor diberi, tekan **Beri nomor acara** lagi.
+Kode tampil di jadwal, daftar heat, lembar juri, isian wasit, dan hasil, misalnya "Kode 101 · Final". Untuk mengubah satu kode, ketik di kotak **Kode** barisnya, lalu tekan **Simpan jadwal**. Kode tidak boleh sama dengan babak lain. Bila jadwal berubah besar setelah kode diberi, tekan **Beri kode** lagi.
 
 #### Denah venue
 
@@ -421,7 +422,7 @@ Untuk Instagram, buka panel di HP, lalu tekan **Bagikan lewat aplikasi** dan pil
 - [ ] Susunan klasemen dan metode sudah disimpan dan dicek di Klasemen.
 - [ ] Excel jadwal panitia sudah diunggah dan disimpan tanpa baris bermasalah.
 - [ ] Setiap nomor punya babak, dan tepat satu babak Final.
-- [ ] Semua babak punya tanggal, jam, dan lokasi; nomor acara sudah diberi.
+- [ ] Semua babak punya tanggal, jam, dan lokasi; kode sudah diberi.
 - [ ] Nama dan jam sesi serta jam UPP sudah disimpan.
 - [ ] Halaman Jadwal publik sudah dinyalakan.
 - [ ] Rekor awal (bila ada) sudah diisi; sakelar Rekor dinyalakan bila siap.
@@ -863,7 +864,7 @@ Bila masalah tidak ada di tabel ini, catat jam, halaman, dan pesan di layar, lal
 
 ## 6. Jawaban untuk sekolah di halaman Bantuan
 
-Halaman Bantuan publik sudah memuat jawaban tentang ganti atlet, nomor acara, arti kode DNS/DNF/DQ/NM/r/CR, waktu tangan, nomor tidak dilombakan, rekor, dan cara juara umum dihitung. Sejak Tahap 12 Bantuan juga punya bagian **Informasi terbaru** dan jawaban tentang:
+Halaman Bantuan publik sudah memuat jawaban tentang ganti atlet, Kode (misalnya Kode 101), arti kode DNS/DNF/DQ/NM/r/CR, waktu tangan, nomor tidak dilombakan, rekor, dan cara juara umum dihitung. Sejak Tahap 12 Bantuan juga punya bagian **Informasi terbaru** dan jawaban tentang:
 
 - keadaan pendaftaran saat ini dan tahap berikutnya (pertemuan teknik, pengambilan BIB, lomba);
 - kewajiban membawa bukti pendaftaran yang dicetak untuk daftar ulang dan pengambilan BIB;
@@ -872,4 +873,4 @@ Halaman Bantuan publik sudah memuat jawaban tentang ganti atlet, nomor acara, ar
 
 Arahkan ofisial sekolah ke halaman itu. Sunting atau sembunyikan jawabannya di **Bantuan** (kelompok Konten) bila panitia ingin jawaban lain. Kartu **Tahap berikutnya** di halaman depan diambil dari **Pengaturan → Agenda**, jadi pastikan tanggal pertemuan teknik, pengambilan BIB, dan lomba di sana sudah benar.
 
-Jawaban bawaan tentang ganti atlet menyebut tiga kesempatan seperti Seri 1: pertemuan teknik, pengambilan nomor atlet, dan hari lomba, ditambah WA panitia. Server yang tanya-jawabnya dipasang sebelum 25 November 2026 masih memakai jawaban lama yang hanya menyebut WA; sunting jawabannya di **Bantuan**. Jawaban Tahap 12 dipasang pengelola web saat pembaruan server; jawaban yang pernah Anda sunting tidak ditimpa, jadi periksa sendiri jawaban itu. Begitu juga kata seri di jawaban bawaan tentang ganti atlet dan nomor acara: pengelola web menggantinya dengan heat saat pembaruan server, kecuali kalimat itu sudah Anda sunting.
+Jawaban bawaan tentang ganti atlet menyebut tiga kesempatan seperti Seri 1: pertemuan teknik, pengambilan nomor atlet, dan hari lomba, ditambah WA panitia. Server yang tanya-jawabnya dipasang sebelum 25 November 2026 masih memakai jawaban lama yang hanya menyebut WA; sunting jawabannya di **Bantuan**. Jawaban Tahap 12 dipasang pengelola web saat pembaruan server; jawaban yang pernah Anda sunting tidak ditimpa, jadi periksa sendiri jawaban itu. Begitu juga kata seri di jawaban bawaan tentang ganti atlet dan Kode: pengelola web menggantinya dengan heat saat pembaruan server, kecuali kalimat itu sudah Anda sunting. Sebutan "nomor acara" di pertanyaan dan jawaban bawaan juga diganti "Kode" saat pembaruan server (K240), kecuali teks itu sudah Anda sunting.

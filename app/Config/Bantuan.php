@@ -13,7 +13,7 @@ use CodeIgniter\Config\BaseConfig;
 class Bantuan extends BaseConfig
 {
     /**
-     * Tanya-jawab bawaan Tahap 11 (nomor acara, kode hasil, waktu tangan,
+     * Tanya-jawab bawaan Tahap 11 (Kode, kode hasil, waktu tangan,
      * tidak dilombakan, rekor) sudah ditambahkan ke server ini, oleh
      * `faq:awal`/`data:awal` atau sekali oleh `data:sesuaikan`. Setelah
      * menyala, `data:sesuaikan` tidak menambahkannya lagi, jadi tanya-jawab
@@ -34,4 +34,11 @@ class Bantuan extends BaseConfig
      * `faq:awal` dengan kata heat (F13-11, `Bantuan\FaqHeat`).
      */
     public bool $faqHeat = false;
+
+    /**
+     * Tanya-jawab bawaan "nomor acara" sudah disebut "Kode" (K240) oleh
+     * `data:sesuaikan` sekali, atau tanya-jawab dipasang `faq:awal` dengan
+     * sebutan Kode (F14-02, `Bantuan\FaqKode`).
+     */
+    public bool $faqKode = false;
 }

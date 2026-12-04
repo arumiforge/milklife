@@ -33,7 +33,7 @@ use Throwable;
  * - `simpan`: simpan semua baris babak dan butir sekaligus
  *   (`simpanJadwal()`); bila ada yang salah tidak ada yang tersimpan, dan
  *   pesannya menyebut baris yang perlu diperbaiki.
- * - `nomorAcara`: beri nomor acara berurutan menurut jadwal mulai nomor
+ * - `nomorAcara`: beri kode (dulu nomor acara, K240) berurutan menurut jadwal mulai nomor
  *   awal (F11-07; Pa/Pi bernomor sama, komponen Trilomba bernomor sendiri).
  * - `simpanBabak`: isian jadwal satu babak dari halaman hasil babak.
  * - `pdf`: jadwal satu hari, juga selama halaman publik belum dibuka.
@@ -119,18 +119,18 @@ class JadwalPertandinganController extends BaseController
         if ($periksa['awal'] === null) {
             return redirect()->to(site_url('admin/jadwal-pertandingan') . '#nomor-acara')
                 ->with('isian_acara_awal', is_string($isian) ? $isian : '')
-                ->with('pesan_galat', 'Nomor acara belum diberi. ' . $periksa['galat']);
+                ->with('pesan_galat', 'Kode belum diberi. ' . $periksa['galat']);
         }
 
         if ($terjadwal === 0) {
             return redirect()->to(site_url('admin/jadwal-pertandingan') . '#nomor-acara')
-                ->with('pesan_galat', 'Belum ada babak yang punya tanggal. Isi tanggal babak dan simpan jadwal dulu, lalu beri nomor acara.');
+                ->with('pesan_galat', 'Belum ada babak yang punya tanggal. Isi tanggal babak dan simpan jadwal dulu, lalu beri kode.');
         }
 
         $jumlah = $jadwal->beriNomorAcara($periksa['awal']);
 
         return redirect()->to(site_url('admin/jadwal-pertandingan') . '#nomor-acara')
-            ->with('pesan_sukses', 'Nomor acara ' . $periksa['awal'] . ' sampai ' . ($periksa['awal'] + $jumlah - 1) . ' diberikan berurutan menurut jadwal (' . $jumlah . ' nomor).');
+            ->with('pesan_sukses', 'Kode ' . $periksa['awal'] . ' sampai ' . ($periksa['awal'] + $jumlah - 1) . ' diberikan berurutan menurut jadwal (' . $jumlah . ' kode).');
     }
 
     public function simpanBabak(int $id): RedirectResponse

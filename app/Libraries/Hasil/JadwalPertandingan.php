@@ -40,15 +40,17 @@ use Throwable;
  *     JadwalPertandingan::status($babak, new DateTimeImmutable());   // 'berlangsung'
  *     $jadwal->simpan(12, ['tanggal' => '05/12/2026', 'jam_mulai' => '07.30', 'lokasi' => 'Lintasan utama']);
  *
- * Nomor acara (F11-07, K172 butir 7): `babak.nomor_acara` untuk pembawa
- * acara, juri, dan lembar hasil. `beriNomorAcara()` memberi nomor berurutan
- * menurut jadwal mulai nomor awal pengaturan `NomorAcara.awal`; admin bisa
- * mengubahnya per babak lewat isian `nomor_acara`. Babak tanpa nomor tetap
- * tampil, hanya tanpa label (`labelAcara()` kosong).
+ * Kode (F11-07, K172 butir 7; disebut "Kode" sejak K240, dulu "nomor
+ * acara"): `babak.nomor_acara` untuk pembawa acara, juri, dan lembar hasil.
+ * `beriNomorAcara()` memberi kode berurutan menurut jadwal mulai kode awal
+ * pengaturan `NomorAcara.awal`; admin bisa mengubahnya per babak lewat isian
+ * `nomor_acara`. Babak tanpa kode tetap tampil, hanya tanpa label
+ * (`labelAcara()` kosong). Nama kolom, metode, dan alamat tetap memakai
+ * "acara"; hanya teks tampilan yang berubah.
  *
  *     $jadwal->beriNomorAcara(101);                    // 24 babak terjadwal diberi nomor 101–124
- *     JadwalPertandingan::labelAcara(101);             // 'Acara 101'
- *     JadwalPertandingan::awalanAcara(101) . 'Final';  // 'Acara 101 · Final'
+ *     JadwalPertandingan::labelAcara(101);             // 'Kode 101'
+ *     JadwalPertandingan::awalanAcara(101) . 'Final';  // 'Kode 101 · Final'
  */
 final class JadwalPertandingan
 {
@@ -618,7 +620,7 @@ final class JadwalPertandingan
                         $pasangan[$kunci] = $kini;
 
                         if (! $this->db->table('babak')->where('id', $b['id'])->update(['nomor_acara' => $kini, 'diubah_pada' => $sekarang])) {
-                            throw new RuntimeException('Nomor acara gagal disimpan.');
+                            throw new RuntimeException('Kode gagal disimpan.');
                         }
 
                         $babakAda[$b['id']] = true;
@@ -626,7 +628,7 @@ final class JadwalPertandingan
                         $kini = ++$nomor;
 
                         if (! $this->db->table('butir_jadwal')->where('id', $baris['butir']['id'])->update(['nomor_acara' => $kini, 'diubah_pada' => $sekarang])) {
-                            throw new RuntimeException('Nomor acara gagal disimpan.');
+                            throw new RuntimeException('Kode gagal disimpan.');
                         }
 
                         $pemilik = $baris['butir']['babak_id'];
@@ -652,7 +654,7 @@ final class JadwalPertandingan
     }
 
     /**
-     * Periksa nomor awal isian "Beri nomor acara" (murni): bilangan 1 sampai
+     * Periksa kode awal isian "Beri kode" (murni): bilangan 1 sampai
      * batas, dan cukup untuk `$jumlah` babak.
      *
      * @return array{awal: int|null, galat: string|null}
@@ -662,26 +664,26 @@ final class JadwalPertandingan
         $teks = is_string($isian) ? trim($isian) : '';
 
         if (preg_match('/^\d{1,4}$/D', $teks) !== 1 || (int) $teks < 1) {
-            return ['awal' => null, 'galat' => 'Nomor awal "' . $teks . '" belum benar. Tulis angka, misalnya 101.'];
+            return ['awal' => null, 'galat' => 'Kode awal "' . $teks . '" belum benar. Tulis angka, misalnya 101.'];
         }
 
         if ((int) $teks + max(0, $jumlah - 1) > self::NOMOR_ACARA_MAKSIMAL) {
-            return ['awal' => null, 'galat' => 'Nomor awal terlalu besar untuk ' . $jumlah . ' babak. Nomor acara paling besar ' . self::NOMOR_ACARA_MAKSIMAL . '.'];
+            return ['awal' => null, 'galat' => 'Kode awal terlalu besar untuk ' . $jumlah . ' babak. Kode paling besar ' . self::NOMOR_ACARA_MAKSIMAL . '.'];
         }
 
         return ['awal' => (int) $teks, 'galat' => null];
     }
 
     /**
-     * "Acara 101", atau kosong bila babak belum diberi nomor acara.
+     * "Kode 101" (K240), atau kosong bila babak belum diberi kode.
      */
     public static function labelAcara(?int $nomor): string
     {
-        return $nomor === null ? '' : 'Acara ' . $nomor;
+        return $nomor === null ? '' : 'Kode ' . $nomor;
     }
 
     /**
-     * "Acara 101 · " untuk diletakkan di depan nama babak, atau kosong.
+     * "Kode 101 · " untuk diletakkan di depan nama babak, atau kosong.
      */
     public static function awalanAcara(?int $nomor): string
     {
@@ -755,8 +757,8 @@ final class JadwalPertandingan
                 $lain = array_values(array_filter($anggota, static fn (array $a): bool => $a['kunci'] !== $p['kunci']))[0];
                 $papi = $p['jenis'] === 'babak' && $lain['jenis'] === 'babak' && $p['pasangan'] === $lain['pasangan'] && $p['kategori'] !== $lain['kategori'];
 
-                $galat[$p['kunci']] = 'Nomor acara ' . $nomor . ' sudah dipakai ' . $lain['label'] . '. '
-                    . ($papi ? 'Babak putra dan putri boleh bernomor sama hanya bila hari dan jamnya sama. Samakan jamnya, atau pilih nomor lain.' : 'Pilih nomor lain.');
+                $galat[$p['kunci']] = 'Kode ' . $nomor . ' sudah dipakai ' . $lain['label'] . '. '
+                    . ($papi ? 'Babak putra dan putri boleh berkode sama hanya bila hari dan jamnya sama. Samakan jamnya, atau pilih kode lain.' : 'Pilih kode lain.');
             }
         }
 
@@ -956,7 +958,7 @@ final class JadwalPertandingan
             return ['nomor' => (int) $teks, 'galat' => null];
         }
 
-        return ['nomor' => null, 'galat' => 'Nomor acara "' . $teks . '" belum benar. Tulis angka 1 sampai ' . self::NOMOR_ACARA_MAKSIMAL . ', misalnya 101.'];
+        return ['nomor' => null, 'galat' => 'Kode "' . $teks . '" belum benar. Tulis angka 1 sampai ' . self::NOMOR_ACARA_MAKSIMAL . ', misalnya 101.'];
     }
 
     /**
@@ -1044,7 +1046,7 @@ final class JadwalPertandingan
     }
 
     /**
-     * "Acara 109 · Lari 40 m Putri KU 8 Penyisihan" untuk pesan (murni).
+     * "Kode 109 · Lari 40 m Putri KU 8 Penyisihan" untuk pesan (murni).
      *
      * @param array{jenis: string, nomor_acara: int|null, babak: array<string, mixed>|null, butir: array<string, mixed>|null} $baris
      */
@@ -1145,7 +1147,7 @@ final class JadwalPertandingan
         $tanpaAcara  = array_values(array_filter($babak, static fn (array $b): bool => $b['tanggal'] !== null && $b['nomor_acara'] === null && ! isset($berKomponen[$b['id']])));
 
         if ($tanpaAcara !== [] && count($tanpaAcara) < count(array_filter($babak, static fn (array $b): bool => $b['tanggal'] !== null))) {
-            $daftar[] = ['pesan' => count($tanpaAcara) . ' babak terjadwal belum punya nomor acara, misalnya ' . self::labelBaris(['jenis' => 'babak', 'nomor_acara' => null, 'babak' => $tanpaAcara[0], 'butir' => null]) . '. Isi nomornya di kolom Acara.', 'tautan' => '#jadwal-babak-' . $tanpaAcara[0]['id']];
+            $daftar[] = ['pesan' => count($tanpaAcara) . ' babak terjadwal belum punya kode, misalnya ' . self::labelBaris(['jenis' => 'babak', 'nomor_acara' => null, 'babak' => $tanpaAcara[0], 'butir' => null]) . '. Isi kodenya di kolom Kode.', 'tautan' => '#jadwal-babak-' . $tanpaAcara[0]['id']];
         }
 
         $pemakai = [];
@@ -1158,8 +1160,8 @@ final class JadwalPertandingan
             $baris = self::barisHari($tanggal, $babak, $butir, true);
 
             foreach (self::jamTidakUrut($baris) as $t) {
-                $tanda[$t['kunci']][] = 'Jam tidak urut: lebih awal dari Acara ' . $t['nomor_sebelum'] . ' pukul ' . jam_id($t['jam_sebelum']) . '.';
-                $daftar[]             = ['pesan' => 'Jam tidak urut di ' . self::namaHari($tanggal) . ': Acara ' . $t['nomor'] . ' pukul ' . jam_id($t['jam']) . ', padahal Acara ' . $t['nomor_sebelum'] . ' sebelumnya pukul ' . jam_id($t['jam_sebelum']) . '. Periksa jamnya. Biarkan bila memang begitu.', 'tautan' => '#jadwal-' . $t['kunci']];
+                $tanda[$t['kunci']][] = 'Jam tidak urut: lebih awal dari Kode ' . $t['nomor_sebelum'] . ' pukul ' . jam_id($t['jam_sebelum']) . '.';
+                $daftar[]             = ['pesan' => 'Jam tidak urut di ' . self::namaHari($tanggal) . ': Kode ' . $t['nomor'] . ' pukul ' . jam_id($t['jam']) . ', padahal Kode ' . $t['nomor_sebelum'] . ' sebelumnya pukul ' . jam_id($t['jam_sebelum']) . '. Periksa jamnya. Biarkan bila memang begitu.', 'tautan' => '#jadwal-' . $t['kunci']];
             }
 
             foreach (self::barisHari($tanggal, $babak, $butir, false) as $b) {
@@ -1180,10 +1182,10 @@ final class JadwalPertandingan
 
             if (! self::bolehBersama($ringkas)) {
                 foreach ($anggota as $b) {
-                    $tanda[$b['kunci']][] = 'Nomor acara ' . $nomor . ' kembar.';
+                    $tanda[$b['kunci']][] = 'Kode ' . $nomor . ' kembar.';
                 }
 
-                $daftar[] = ['pesan' => 'Nomor acara ' . $nomor . ' dipakai ' . count($anggota) . ' baris: ' . implode('; ', array_map(self::labelBaris(...), $anggota)) . '. Beri nomor lain pada salah satunya.', 'tautan' => '#jadwal-' . $anggota[0]['kunci']];
+                $daftar[] = ['pesan' => 'Kode ' . $nomor . ' dipakai ' . count($anggota) . ' baris: ' . implode('; ', array_map(self::labelBaris(...), $anggota)) . '. Beri kode lain pada salah satunya.', 'tautan' => '#jadwal-' . $anggota[0]['kunci']];
             }
         }
 
