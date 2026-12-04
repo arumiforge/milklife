@@ -61,7 +61,8 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Status Lunas dan Menunggu (K90). Lunas diubah dan total berubah → kembali Menunggu (K32); total tetap → atlet baru langsung dapat nomor (K59).
 - Nomor atlet dibuat saat Lunas (K11), awalan per kelompok umur, bisa banyak awalan (K05, K33).
 - Reset nomor atlet setelah uji coba (K94); urutkan ulang per sekolah sebelum nomor atlet dibagikan (K111).
-- Pendaftaran Lunas ber-NPSN sama digabung otomatis, tidak bisa dipisah (K109, K110).
+- Pendaftaran Lunas ber-NPSN sama digabung otomatis, tidak bisa dipisah (K109, K110); pendaftaran susulan buatan admin tidak pernah digabung (K258).
+- Pendaftaran susulan: dibuat admin, langsung Lunas, tanpa biaya (dibayar di luar sistem), pemeriksaan sama dengan wizard kecuali tanggal tutup, BIB selalu nomor baru setelah nomor terakhir KU tanpa memakai BIB cadangan, tanda Susulan hanya di panel, Excel, dan bukti PDF (K258).
 - Tolak atlet per atlet dari pendaftaran Menunggu; NISN bisa didaftarkan lagi; catatan di `atlet_ditolak` (K116).
 - Status tampilan "Semua atlet ditolak", bahasa untuk sekolah, menu Atlet ditolak, jejak navigasi (K117).
 
@@ -188,4 +189,4 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Jadwal publik bisa diunduh JPG per hari bergaya flyer (K251). Baris UPP dan ISHOMA tanpa ikon dan berwarna khusus; ISHOMA satu sel rata tengah "ISHOMA — Istirahat, Sholat, dan Makan"; UPP kolom kode dan waktu digabung (K252).
 - `aset()` memberi versi dari isi berkas, sehingga deploy hanya mengganti alamat berkas yang berubah (K253).
 - Asisten AI "Sobat MilkLife" hanya menjawab dari konten publik dengan tautan, penyedia kompatibel OpenAI dan semua batas diatur di panel, kunci API terenkripsi, bawaan mati; batas tercapai atau API gagal = mode arahan berisi tautan tanpa AI; pertanyaan disimpan tanpa identitas 30 hari (K255).
-- BIB cadangan dipesan per KU setelah nomor terakhir; atlet pengganti dan atlet baru Lunas memakai cadangan terkecil dulu; cetak dengan garis isian nama; panel punya daftar BIB cadangan, cadangan regu estafet, dan riwayat Ganti atlet (K256).
+- BIB cadangan dipesan per KU setelah nomor terakhir; atlet pengganti dan atlet baru Lunas memakai cadangan terkecil dulu (kecuali atlet susulan, K258); cetak dengan garis isian nama; panel punya daftar BIB cadangan, cadangan regu estafet, dan riwayat Ganti atlet (K256).
