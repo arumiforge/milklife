@@ -4,6 +4,7 @@ namespace App\Libraries\Panel\Ubah;
 
 use App\Libraries\Panel\TimTanpaPembayar;
 use App\Libraries\Panel\UbahPendaftaran;
+use App\Libraries\Pendaftaran\BiayaPendaftaran;
 use App\Libraries\Pendaftaran\Regu;
 use CodeIgniter\Database\BaseConnection;
 
@@ -16,7 +17,9 @@ use CodeIgniter\Database\BaseConnection;
  * - regu (nomor dan label regu yang sama) mempertahankan biaya tersimpan;
  *   regu baru memakai tarif saat ini (regu susulan tetap Rp 0);
  * - regu tanpa pembayar yang dicentang "Bebankan biaya regu" diberi tarif
- *   saat ini, atau ditolak bila regu itu sudah punya pembayar lain.
+ *   saat ini, atau ditolak bila regu itu sudah punya pembayar lain;
+ * - pendaftaran susulan (F14-18, K258): semua biaya 0 dan tidak ada regu yang
+ *   dibebankan, jadi totalnya tetap 0 dan statusnya tidak kembali ke Menunggu.
  */
 final class BiayaUbah
 {
@@ -39,6 +42,12 @@ final class BiayaUbah
     {
         $galat         = [];
         $timDibebankan = [];
+        $susulan       = (int) ($lama['pendaftaran']['susulan'] ?? 0) === 1;
+
+        if ($susulan) {
+            $data     = BiayaPendaftaran::tanpaBiaya($data);
+            $bebankan = [];
+        }
 
         // Biaya individu: baris tersimpan dipertahankan, baris baru tarif saat ini.
         $biayaIndividu = [];
@@ -47,7 +56,7 @@ final class BiayaUbah
             $simpan = $idAtlet[$i] !== null ? ($lama['nomor'][$idAtlet[$i]] ?? []) : [];
 
             foreach ($a['nomor'] as $j => $nomor) {
-                if (array_key_exists($nomor['nomor_lomba_id'], $simpan)) {
+                if (! $susulan && array_key_exists($nomor['nomor_lomba_id'], $simpan)) {
                     $nomor['biaya'] = $simpan[$nomor['nomor_lomba_id']];
                 }
 
@@ -71,7 +80,7 @@ final class BiayaUbah
             $nomorId = (int) $tim['nomor_lomba_id'];
             $kunci   = Regu::kunci($nomorId, (string) $tim['regu']);
 
-            if (array_key_exists($kunci, $lama['beregu'])) {
+            if (! $susulan && array_key_exists($kunci, $lama['beregu'])) {
                 $tim['biaya_tim'] = $lama['beregu'][$kunci];
             }
 

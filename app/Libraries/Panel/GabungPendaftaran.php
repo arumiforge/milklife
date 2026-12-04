@@ -34,8 +34,10 @@ use Throwable;
  *   lama milik pendaftaran yang ikut digabung, supaya kode QR bukti lama dan
  *   Cek Pendaftaran dengan ID lama tetap sampai ke pendaftaran gabungan.
  *
- * Pendaftaran tanpa NPSN tidak pernah digabung. Penggabungan tidak bisa
- * dipisah lagi.
+ * Pendaftaran tanpa NPSN tidak pernah digabung. Pendaftaran susulan
+ * (`susulan` = 1, F14-18, K258) juga tidak pernah digabung, ke dua arah:
+ * tidak menjadi sumber maupun tujuan, jadi ID dan bukti PDF-nya tetap
+ * sendiri. Penggabungan tidak bisa dipisah lagi.
  *
  * Berjalan di dalam transaksi pemanggil bila ada (transaksi bersarang
  * CodeIgniter hanya menambah kedalaman), selain itu di transaksinya sendiri.
@@ -77,7 +79,7 @@ final class GabungPendaftaran
 
         try {
             $lunas = $this->baca(
-                "SELECT id, id_pendaftaran, kode_bukti, subtotal_individu, subtotal_beregu, total, waktu_lunas FROM pendaftaran WHERE npsn = ? AND status = 'lunas' ORDER BY id FOR UPDATE",
+                "SELECT id, id_pendaftaran, kode_bukti, subtotal_individu, subtotal_beregu, total, waktu_lunas FROM pendaftaran WHERE npsn = ? AND status = 'lunas' AND susulan = 0 ORDER BY id FOR UPDATE",
                 [$npsn],
             );
 

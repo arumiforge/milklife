@@ -25,7 +25,7 @@ class PendaftaranModel extends Model
     protected $returnType       = 'array';
     protected $allowedFields    = [
         'id_pendaftaran', 'kode_bukti', 'kunci_kirim', 'jenjang', 'npsn', 'nama_sekolah', 'kabupaten',
-        'subtotal_individu', 'subtotal_beregu', 'total', 'status', 'waktu_lunas',
+        'subtotal_individu', 'subtotal_beregu', 'total', 'status', 'waktu_lunas', 'susulan', 'dibuat_oleh',
     ];
 
     protected $useTimestamps = true;

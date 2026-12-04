@@ -27,6 +27,33 @@ final class BiayaPendaftaran
     }
 
     /**
+     * Data pendaftaran hasil pemeriksaan (`PemeriksaPendaftaran`, bentuk
+     * `data`) tanpa biaya, untuk pendaftaran susulan (K258): biaya setiap
+     * nomor individu dan biaya regu menjadi 0, subtotal dan total 0. Biaya
+     * nomor beregu atlet (`null`) tetap `null`.
+     *
+     * @param array<string, mixed> $data Kunci `atlet` (dengan `nomor`) dan `beregu` (dengan `biaya_tim`).
+     *
+     * @return array<string, mixed>
+     */
+    public static function tanpaBiaya(array $data): array
+    {
+        foreach ($data['atlet'] ?? [] as $i => $atlet) {
+            foreach ($atlet['nomor'] ?? [] as $j => $nomor) {
+                if (($nomor['biaya'] ?? null) !== null) {
+                    $data['atlet'][$i]['nomor'][$j]['biaya'] = 0;
+                }
+            }
+        }
+
+        foreach ($data['beregu'] ?? [] as $j => $tim) {
+            $data['beregu'][$j]['biaya_tim'] = 0;
+        }
+
+        return self::hitung([], []) + $data;
+    }
+
+    /**
      * @param list<int> $individu Biaya tiap atlet per nomor individu.
      * @param list<int> $beregu   Biaya tiap tim.
      *

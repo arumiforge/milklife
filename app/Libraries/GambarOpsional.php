@@ -47,6 +47,11 @@ final class GambarOpsional
     ];
 
     /**
+     * Kueri media `<source>` WebP beranimasi (F14-19): hanya bila pengunjung tidak memilih kurangi gerak.
+     */
+    public const MEDIA_GERAK = '(prefers-reduced-motion: no-preference)';
+
+    /**
      * Folder pengganti `public/aset/gambar/` untuk uji (berakhiran `/`); null = folder asli.
      */
     public static ?string $folder = null;
@@ -141,6 +146,43 @@ final class GambarOpsional
         }
 
         return '<img src="' . esc($alamat, 'attr') . '" alt="' . esc($alt, 'attr') . '"' . atribut_html($atribut) . '>';
+    }
+
+    /**
+     * Jalur pasangan beranimasi sebuah gambar (F14-19, K259): `asisten/sobat.webp`
+     * menjadi `asisten/sobat-gerak.webp`.
+     */
+    public static function jalurGerak(string $jalur): string
+    {
+        return (string) preg_replace('#\.(webp|png|jpe?g|svg)$#', '-gerak.$1', $jalur);
+    }
+
+    /**
+     * Gambar diam dengan pasangan WebP beranimasi bila ada (F14-19, K259).
+     *
+     * - Berkas diam belum ada: teks kosong (pemanggil memakai ikon).
+     * - Hanya berkas diam: `<img>` biasa seperti `img()`.
+     * - Berkas `-gerak` juga ada: `<picture class="maskot-gerak">` dengan
+     *   `<source media="(prefers-reduced-motion: no-preference)">`, jadi
+     *   pengunjung yang memilih kurangi gerak tetap melihat berkas diam.
+     *
+     * @param array<string, scalar|null> $atribut atribut `<img>`, sama dengan `img()`
+     */
+    public static function imgGerak(string $jalur, array $atribut = []): string
+    {
+        $img = self::img($jalur, $atribut);
+
+        if ($img === '') {
+            return '';
+        }
+
+        $gerak = self::alamat(self::jalurGerak($jalur));
+
+        if ($gerak === null) {
+            return $img;
+        }
+
+        return '<picture class="maskot-gerak"><source srcset="' . esc($gerak, 'attr') . '" type="image/webp" media="' . esc(self::MEDIA_GERAK, 'attr') . '">' . $img . '</picture>';
     }
 
     /**

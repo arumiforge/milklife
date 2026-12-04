@@ -153,6 +153,10 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('pendaftaran/ekspor', 'PendaftaranController::ekspor');
     // Tindakan untuk banyak pendaftaran sekaligus: lunas, menunggu, atau hapus (K76).
     $routes->post('pendaftaran/massal', 'PendaftaranController::massal');
+    // Pendaftaran susulan buatan admin (F14-18, K258): langsung Lunas, tanpa biaya, BIB baru.
+    $routes->get('pendaftaran-susulan', 'PendaftaranSusulanController::index');
+    $routes->get('pendaftaran-susulan/buat', 'PendaftaranSusulanController::buat');
+    $routes->post('pendaftaran-susulan', 'PendaftaranSusulanController::simpan');
     $routes->get('pendaftaran/(:num)', 'PendaftaranController::rincian/$1');
     // Foto penanggung jawab: id pendaftaran, id penanggung jawab.
     $routes->get('pendaftaran/(:num)/foto/(:num)', 'PendaftaranController::foto/$1/$2');

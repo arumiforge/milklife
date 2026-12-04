@@ -335,16 +335,16 @@ final class PanelAtletTest extends UjiBasisData
 
         $baris = $this->bacaExcel($hasil);
         $this->assertSame(
-            ['BIB', 'Nama', 'NISN', 'Jenis Kelamin', 'Tanggal Lahir', 'Kelompok Umur', 'Nomor Lomba', 'Sekolah', 'ID Pendaftaran', 'Status'],
+            ['BIB', 'Nama', 'NISN', 'Jenis Kelamin', 'Tanggal Lahir', 'Kelompok Umur', 'Nomor Lomba', 'Sekolah', 'ID Pendaftaran', 'Status', 'Susulan'],
             $baris[0],
         );
         $this->assertCount(8, $baris);
 
         $dewi = array_values(array_filter($baris, static fn (array $b): bool => $b[1] === 'Dewi Karangan'))[0];
-        $this->assertSame(['4001', 'Dewi Karangan', '0012345678', 'Perempuan', '1 Mei 2012', 'KU 15', 'Lari 80 m putri', 'SMP KARANGAN JAYA', $contoh['b']['id_pendaftaran'], 'Lunas'], $dewi);
+        $this->assertSame(['4001', 'Dewi Karangan', '0012345678', 'Perempuan', '1 Mei 2012', 'KU 15', 'Lari 80 m putri', 'SMP KARANGAN JAYA', $contoh['b']['id_pendaftaran'], 'Lunas', null], $dewi);
 
         $budi = array_values(array_filter($baris, static fn (array $b): bool => $b[1] === 'Budi Karangan'))[0];
-        $this->assertSame([null, 'Budi Karangan', '9900200001', 'Laki-laki', '12 April 2017', 'KU 10', 'Lari 60 m putra, Frog Jump putra', 'SD KARANGAN MAJU', $contoh['a']['id_pendaftaran'], 'Menunggu'], $budi);
+        $this->assertSame([null, 'Budi Karangan', '9900200001', 'Laki-laki', '12 April 2017', 'KU 10', 'Lari 60 m putra, Frog Jump putra', 'SD KARANGAN MAJU', $contoh['a']['id_pendaftaran'], 'Menunggu', null], $budi);
     }
 
     public function testExcelMengikutiSaringanPencarianDanUrutan(): void

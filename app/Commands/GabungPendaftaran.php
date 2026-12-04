@@ -18,6 +18,8 @@ use CodeIgniter\CLI\CLI;
  *
  * Perintah menampilkan daftarnya dulu dan meminta pengguna mengetik GABUNG;
  * `--ya` melewati pertanyaan itu (untuk skrip).
+ *
+ * Pendaftaran susulan (K258) tidak pernah digabung dan tidak dihitung.
  */
 class GabungPendaftaran extends BaseCommand
 {
@@ -33,7 +35,7 @@ class GabungPendaftaran extends BaseCommand
     {
         $db    = db_connect();
         $calon = $db->query(
-            "SELECT npsn, COUNT(*) AS jumlah, MIN(nama_sekolah) AS nama_sekolah FROM pendaftaran WHERE status = 'lunas' AND npsn IS NOT NULL AND npsn <> '' GROUP BY npsn HAVING COUNT(*) > 1 ORDER BY npsn",
+            "SELECT npsn, COUNT(*) AS jumlah, MIN(nama_sekolah) AS nama_sekolah FROM pendaftaran WHERE status = 'lunas' AND susulan = 0 AND npsn IS NOT NULL AND npsn <> '' GROUP BY npsn HAVING COUNT(*) > 1 ORDER BY npsn",
         )->getResultArray();
 
         if ($calon === []) {

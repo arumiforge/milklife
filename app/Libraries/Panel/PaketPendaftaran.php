@@ -44,7 +44,9 @@ use ZipArchive;
  *   sudah digabung ke situ (K109), supaya kode QR bukti lama tetap berlaku,
  *   dan `atlet_ditolak`: atlet yang ditolak panitia (K116; boleh tidak ada),
  *   `atlet_diganti`: atlet yang diganti admin (F11-01; boleh tidak ada), serta
- *   `kunci_kirim` dari wizard (K118; boleh tidak ada).
+ *   `kunci_kirim` dari wizard (K118; boleh tidak ada), serta `susulan` dan
+ *   `dibuat_oleh` untuk pendaftaran susulan buatan admin (F14-18, K258;
+ *   boleh tidak ada).
  *   `riwayat_admin`: riwayat tindakan admin (F8-01), juga milik pendaftaran
  *   yang sudah dihapus (boleh tidak ada).
  *   Atlet membawa `hadir_pada` dan `hadir_oleh` (tanda hadir hari lomba,
@@ -239,6 +241,9 @@ final class PaketPendaftaran
                 'total'             => (int) $p['total'],
                 'status'            => $p['status'],
                 'waktu_lunas'       => $p['waktu_lunas'],
+                // Pendaftaran susulan buatan admin (F14-18, K258).
+                'susulan'           => (int) ($p['susulan'] ?? 0),
+                'dibuat_oleh'       => $p['dibuat_oleh'] ?? null,
                 'dibuat_pada'       => $p['dibuat_pada'],
                 'diubah_pada'       => $p['diubah_pada'],
                 // Ofisial hadir dan BIB diambil (F12-01).
@@ -715,6 +720,9 @@ final class PaketPendaftaran
                 'total'             => (int) $p['total'],
                 'status'            => (string) $p['status'],
                 'waktu_lunas'       => $p['waktu_lunas'],
+                // Pendaftaran susulan (K258); paket lama tidak punya.
+                'susulan'           => (int) ($p['susulan'] ?? 0) === 1 ? 1 : 0,
+                'dibuat_oleh'       => is_string($p['dibuat_oleh'] ?? null) ? mb_substr($p['dibuat_oleh'], 0, 100) : null,
                 'dibuat_pada'       => $p['dibuat_pada'],
                 'diubah_pada'       => $p['diubah_pada'],
             ]);

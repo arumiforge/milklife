@@ -30,6 +30,9 @@
  * @var bool                 $logo      logo persegi ada (`var:logo`, PNG transparan)
  * @var string               $dicetak   tanggal cetak (tanpa pukul) untuk kaki halaman
  *
+ * Pendaftaran susulan buatan admin (F14-18, K258): judul "BUKTI PENDAFTARAN
+ * SUSULAN", sel biaya berisi tanda pisah, dan kotak total diganti kalimat
+ * `DataPendaftaran::KETERANGAN_SUSULAN`.
  */
 
 use App\Libraries\Pendaftaran\Regu;
@@ -38,6 +41,9 @@ use App\Libraries\Pendaftaran\Regu;
 $ikonWa = 'data:image/svg+xml;base64,' . base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path fill="#25D366" d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232"/></svg>');
 
 $lunas = $p['status'] === 'lunas';
+// Pendaftaran susulan (K258): tanpa rincian biaya, pembayaran diurus panitia di luar sistem.
+$susulan = (bool) ($p['susulan'] ?? false);
+$uang    = static fn (?int $rupiah): string => $susulan ? '–' : ($rupiah === null ? '' : esc(rupiah($rupiah)));
 // Semua atlet ditolak panitia (K117): dokumen menjadi keterangan penolakan, tanpa tagihan.
 $ditolakSemua = (bool) ($p['ditolak_semua'] ?? false);
 $semuaDitolak = [...($p['atlet_ditolak'] ?? []), ...($p['atlet_didaftarkan_ulang'] ?? [])];
@@ -147,7 +153,7 @@ $kolomRegu = array_filter($p['beregu'], static fn (array $t): bool => ! ($t['reg
     <tr>
         <td width="26mm"><?php if ($logo) : ?><img src="var:logo" height="22mm"><?php endif ?></td>
         <td class="judul">
-            <div class="label-bukti"><?= $ditolakSemua ? 'KETERANGAN PENOLAKAN ATLET' : 'BUKTI PENDAFTARAN' ?></div>
+            <div class="label-bukti"><?= $ditolakSemua ? 'KETERANGAN PENOLAKAN ATLET' : ($susulan ? 'BUKTI PENDAFTARAN SUSULAN' : 'BUKTI PENDAFTARAN') ?></div>
             <div class="nama-acara"><?= esc($namaAcara) ?></div>
             <?php if ($seriTahun !== '') : ?><div class="seri-tahun"><?= esc($seriTahun) ?></div><?php endif ?>
         </td>
@@ -217,10 +223,10 @@ $kolomRegu = array_filter($p['beregu'], static fn (array $t): bool => ! ($t['reg
                     <td><b><?= esc($atlet['nomor_dada']) ?></b></td>
                     <td><?= esc($atlet['kelompok_umur']) ?></td>
                     <td><?= esc(implode(', ', $atlet['nomor'])) ?></td>
-                    <td class="uang"><?= $atlet['biaya'] === null ? '' : esc(rupiah($atlet['biaya'])) ?></td>
+                    <td class="uang"><?= $atlet['biaya'] === null ? '' : $uang($atlet['biaya']) ?></td>
                 </tr>
             <?php endforeach ?>
-            <tr class="jumlah"><td colspan="6">Subtotal individu</td><td class="uang"><?= esc(rupiah($p['subtotal_individu'])) ?></td></tr>
+            <tr class="jumlah"><td colspan="6">Subtotal individu</td><td class="uang"><?= $uang($p['subtotal_individu']) ?></td></tr>
         </tbody>
     </table>
 <?php endif ?>
@@ -250,12 +256,12 @@ $kolomRegu = array_filter($p['beregu'], static fn (array $t): bool => ! ($t['reg
                         <td><b><?= esc($nomorDada($a)) ?></b></td>
                         <td class="<?= $cadangan ? 'peran-cadangan' : 'peran-inti' ?>"><?= esc(Regu::labelPeran($a['peran'] ?? Regu::INTI)) ?></td>
                         <?php if ($j === 0) : ?>
-                            <td class="uang gabung" rowspan="<?= $baris ?>"><?= $tim['biaya_tim'] === null ? '<span class="kecil">Tanpa biaya<br>' . esc(mb_strtolower(Regu::awalan())) . ' sudah terdaftar</span>' : esc(rupiah($tim['biaya_tim'])) ?></td>
+                            <td class="uang gabung" rowspan="<?= $baris ?>"><?= $tim['biaya_tim'] === null && ! $susulan ? '<span class="kecil">Tanpa biaya<br>' . esc(mb_strtolower(Regu::awalan())) . ' sudah terdaftar</span>' : $uang($tim['biaya_tim']) ?></td>
                         <?php endif ?>
                     </tr>
                 <?php endforeach ?>
             <?php endforeach ?>
-            <tr class="jumlah"><td colspan="<?= $kolomRegu ? 7 : 6 ?>">Subtotal beregu</td><td class="uang"><?= esc(rupiah($p['subtotal_beregu'])) ?></td></tr>
+            <tr class="jumlah"><td colspan="<?= $kolomRegu ? 7 : 6 ?>">Subtotal beregu</td><td class="uang"><?= $uang($p['subtotal_beregu']) ?></td></tr>
         </tbody>
     </table>
 <?php endif ?>
@@ -304,6 +310,8 @@ $kolomRegu = array_filter($p['beregu'], static fn (array $t): bool => ! ($t['reg
                 <?php if ($ditolakSemua) : ?>
                 <tr class="akhir"><td>Total pembayaran</td><td style="text-align: right;"><?= esc(rupiah($p['total'])) ?></td></tr>
                 <tr><td colspan="2" class="kecil" style="text-align: right;">Tidak ada tagihan</td></tr>
+                <?php elseif ($susulan) : ?>
+                <tr class="akhir"><td colspan="2"><?= esc(App\Libraries\DataPendaftaran::KETERANGAN_SUSULAN) ?></td></tr>
                 <?php else : ?>
                 <tr><td>Subtotal individu</td><td style="text-align: right;"><?= esc(rupiah($p['subtotal_individu'])) ?></td></tr>
                 <tr><td>Subtotal beregu</td><td style="text-align: right;"><?= esc(rupiah($p['subtotal_beregu'])) ?></td></tr>

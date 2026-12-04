@@ -14,6 +14,9 @@
  * saringan "Bukti baru belum diperiksa" (`bukti=baru`, juga bisa dibuka
  * langsung dari kartu dasbor lewat `admin/pendaftaran?bukti=baru`).
  *
+ * F14-18 (K258): saringan "Jenis pendaftaran" (Susulan/Biasa, `jenis`) dan
+ * lencana "Susulan" di kolom Status untuk pendaftaran susulan buatan admin.
+ *
  * @var CodeIgniter\View\View  $this
  * @var array<string, string>  $jenjang   kode => label
  * @var list<string>           $kabupaten
@@ -41,7 +44,7 @@ $pilihan = kelas_isian();
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-tabel-pendaftaran">
         <h2 id="judul-tabel-pendaftaran" class="sr-only">Daftar pendaftaran</h2>
 
-        <form id="saringan-pendaftaran" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4" role="search" aria-label="Saring pendaftaran" data-saringan-tabel>
+        <form id="saringan-pendaftaran" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-5" role="search" aria-label="Saring pendaftaran" data-saringan-tabel>
             <div class="min-w-0">
                 <label class="<?= $label ?>" for="saring-status">Status</label>
                 <select class="<?= $pilihan ?>" id="saring-status" name="status">
@@ -56,6 +59,15 @@ $pilihan = kelas_isian();
                     <option value="">Semua</option>
                     <option value="baru">Bukti baru belum diperiksa</option>
                     <option value="ada">Sudah ada bukti</option>
+                </select>
+            </div>
+            <div class="min-w-0">
+                <label class="<?= $label ?>" for="saring-jenis">Jenis pendaftaran</label>
+                <select class="<?= $pilihan ?>" id="saring-jenis" name="jenis">
+                    <option value="">Semua</option>
+                    <?php foreach (App\Libraries\Panel\DataPanelPendaftaran::JENIS as $kode => $labelJenis) : ?>
+                        <option value="<?= esc($kode, 'attr') ?>"><?= esc($labelJenis) ?></option>
+                    <?php endforeach; ?>
                 </select>
             </div>
             <div class="min-w-0">

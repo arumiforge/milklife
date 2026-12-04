@@ -6,6 +6,8 @@ use App\Libraries\BuktiPendaftaran;
 use App\Libraries\DataPendaftaran;
 use App\Libraries\Jenjang;
 use App\Libraries\Panel\BerkasBuktiBayar;
+use App\Libraries\Panel\RiwayatAdmin;
+use App\Libraries\Panel\StatusPembayaran;
 use App\Libraries\Panel\UsulanNamaSekolah;
 use App\Models\BuktiBayarModel;
 use App\Models\AtletModel;
@@ -47,6 +49,16 @@ use Throwable;
  *
  * Pemeriksaan buka-tutup pendaftaran (6.1) dilakukan pengendali sebelum
  * memanggil kelas ini.
+ *
+ * Pendaftaran susulan buatan admin (F14-18, K258) lewat `simpanSusulan()`:
+ * pemeriksaan dan penulisan sama, kecuali tanpa bukti transfer, tanpa
+ * konfirmasi regu susulan (K57, seperti Ubah admin), semua biaya 0
+ * (`BiayaPendaftaran::tanpaBiaya()`), status langsung Lunas dengan
+ * `susulan` = 1 dan `dibuat_oleh`, nomor atlet dibagikan di transaksi yang
+ * sama tanpa BIB cadangan (`StatusPembayaran::beriNomorDada()`), dan
+ * Riwayat admin mencatat `RiwayatAdmin::SUSULAN`. Bila awalan nomor atlet
+ * penuh, tidak ada yang disimpan. Tidak pernah digabung dengan pendaftaran
+ * lain ber-NPSN sama (K109 tidak berlaku).
  *
  *     $hasil = (new SimpanPendaftaran())->simpan($kiriman);
  *
@@ -91,7 +103,47 @@ final class SimpanPendaftaran
      */
     public function simpan(array $kiriman, ?string $hariIni = null): array
     {
-        $hariIni ??= Time::now(config('App')->appTimezone)->format('Y-m-d');
+        return $this->simpanDenganKunci($kiriman, $hariIni ?? self::hariIni(), false);
+    }
+
+    /**
+     * Simpan pendaftaran susulan buatan admin (K258); lihat komentar kelas.
+     * Hasilnya seperti `simpan()`, ditambah `nomor_dada` (id atlet => nomor
+     * atlet yang baru dibagikan; kosong untuk kiriman ulang).
+     *
+     * @param array<string, mixed> $kiriman Lihat `PemeriksaPendaftaran`; `konfirmasi_susulan` dan `bukti_bayar` diabaikan.
+     *
+     * @return array<string, mixed>
+     */
+    public function simpanSusulan(array $kiriman, ?string $hariIni = null): array
+    {
+        unset($kiriman[PemeriksaPendaftaran::KUNCI_KONFIRMASI], $kiriman['bukti_bayar']);
+
+        return $this->simpanDenganKunci($kiriman, $hariIni ?? self::hariIni(), true) + ['nomor_dada' => []];
+    }
+
+    /**
+     * Periksa kiriman pendaftaran susulan tanpa menulis apa pun (pratinjau
+     * formulir admin): galat seperti wizard, dan data serta rincian bila sah.
+     *
+     * @param array<string, mixed> $kiriman
+     *
+     * @return array{galat: list<array{langkah: int, jalur: string, pesan: string}>, data: array<string, mixed>|null, rincian: array<string, mixed>|null}
+     */
+    public function periksaSusulan(array $kiriman, ?string $hariIni = null): array
+    {
+        unset($kiriman[PemeriksaPendaftaran::KUNCI_KONFIRMASI], $kiriman['bukti_bayar']);
+
+        return $this->periksa($kiriman, $hariIni ?? self::hariIni());
+    }
+
+    /**
+     * @param array<string, mixed> $kiriman
+     *
+     * @return array<string, mixed>
+     */
+    private function simpanDenganKunci(array $kiriman, string $hariIni, bool $susulan): array
+    {
         $ulang = $this->tersimpan(self::kunciKirim($kiriman));
 
         if ($ulang !== null) {
@@ -110,7 +162,7 @@ final class SimpanPendaftaran
         }
 
         try {
-            return $this->simpanTerkunci($kiriman, $hariIni);
+            return $this->simpanTerkunci($kiriman, $hariIni, $susulan);
         } finally {
             if ($kunci !== null) {
                 $this->db->query('SELECT RELEASE_LOCK(?)', [$kunci]);
@@ -123,7 +175,7 @@ final class SimpanPendaftaran
      *
      * @return array{galat: list<array{langkah: int, jalur: string, pesan: string}>, pendaftaran: array{id: int, id_pendaftaran: string}|null, rincian: array<string, mixed>|null, ulang: bool}
      */
-    private function simpanTerkunci(array $kiriman, string $hariIni): array
+    private function simpanTerkunci(array $kiriman, string $hariIni, bool $susulan): array
     {
         $kunciKirim = self::kunciKirim($kiriman);
         $ulang      = $this->tersimpan($kunciKirim);
@@ -138,27 +190,35 @@ final class SimpanPendaftaran
             return self::gagal($hasil['galat']);
         }
 
-        $isiBukti = BerkasBuktiBayar::bacaDataUrl($kiriman['bukti_bayar'] ?? null);
-
-        if ($isiBukti === null) {
-            return self::gagal([['langkah' => 5, 'jalur' => 'bukti_bayar', 'pesan' => self::PESAN_TANPA_BUKTI]]);
-        }
-
         $berkasBukti = new BerkasBuktiBayar();
+        $bukti       = null;
 
-        try {
-            $bukti = $berkasBukti->simpanIsi($isiBukti);
-        } catch (RuntimeException $e) {
-            return self::gagal([['langkah' => 5, 'jalur' => 'bukti_bayar', 'pesan' => $e->getMessage()]]);
+        // K258: pendaftaran susulan tanpa bukti transfer; pembayarannya diurus panitia di luar sistem.
+        if (! $susulan) {
+            $isiBukti = BerkasBuktiBayar::bacaDataUrl($kiriman['bukti_bayar'] ?? null);
+
+            if ($isiBukti === null) {
+                return self::gagal([['langkah' => 5, 'jalur' => 'bukti_bayar', 'pesan' => self::PESAN_TANPA_BUKTI]]);
+            }
+
+            try {
+                $bukti = $berkasBukti->simpanIsi($isiBukti);
+            } catch (RuntimeException $e) {
+                return self::gagal([['langkah' => 5, 'jalur' => 'bukti_bayar', 'pesan' => $e->getMessage()]]);
+            }
         }
 
-        $data  = $hasil['data'];
-        $foto  = [];
-        $seri  = setting('Acara.seri');
-        $tahun = setting('Acara.tahun');
+        $data   = $susulan ? BiayaPendaftaran::tanpaBiaya($hasil['data']) : $hasil['data'];
+        $foto   = [];
+        $nomor  = [];
+        $seri   = setting('Acara.seri');
+        $tahun  = setting('Acara.tahun');
+        $pelaku = RiwayatAdmin::pelakuSesi();
 
         if (! is_numeric($seri) || ! is_numeric($tahun)) {
-            $berkasBukti->hapus($bukti['berkas']);
+            if ($bukti !== null) {
+                $berkasBukti->hapus($bukti['berkas']);
+            }
 
             throw new RuntimeException('Seri dan tahun acara belum diisi; ID pendaftaran tidak bisa dibuat.');
         }
@@ -181,7 +241,10 @@ final class SimpanPendaftaran
                 'subtotal_individu' => $data['subtotal_individu'],
                 'subtotal_beregu'   => $data['subtotal_beregu'],
                 'total'             => $data['total'],
-                'status'            => 'menunggu',
+                'status'            => $susulan ? 'lunas' : 'menunggu',
+                'waktu_lunas'       => $susulan ? Time::now(config('App')->appTimezone)->format('Y-m-d H:i:s') : null,
+                'susulan'           => $susulan ? 1 : 0,
+                'dibuat_oleh'       => $susulan ? mb_substr($pelaku['nama'], 0, 100) : null,
                 'kode_bukti'        => BuktiPendaftaran::kodeBaru(),
                 'kunci_kirim'       => $kunciKirim,
             ], true);
@@ -242,7 +305,24 @@ final class SimpanPendaftaran
 
             $this->turunkanInti($data['turun_cadangan'] ?? []);
 
-            self::pastikan(model(BuktiBayarModel::class)->insert(['pendaftaran_id' => $id] + $bukti));
+            if ($bukti !== null) {
+                self::pastikan(model(BuktiBayarModel::class)->insert(['pendaftaran_id' => $id] + $bukti));
+            }
+
+            if ($susulan) {
+                $nomor = $this->beriNomorSusulan((int) $id, $idPendaftaran, $pelaku);
+
+                if ($nomor === null) {
+                    $penuh = $this->penuhSusulan;
+                    $this->db->transRollback();
+
+                    foreach ($foto as $jalur) {
+                        $this->foto->hapus($jalur);
+                    }
+
+                    return self::gagal([['langkah' => 3, 'jalur' => 'simpan', 'pesan' => self::pesanSusulanPenuh($penuh)]]);
+                }
+            }
 
             if ($this->db->transStatus() === false) {
                 throw new RuntimeException('Transaksi pendaftaran gagal.');
@@ -258,7 +338,9 @@ final class SimpanPendaftaran
                 $this->foto->hapus($jalur);
             }
 
-            $berkasBukti->hapus($bukti['berkas']);
+            if ($bukti !== null) {
+                $berkasBukti->hapus($bukti['berkas']);
+            }
 
             // Kiriman yang sama (kunci kirim sama) baru saja tersimpan lebih dulu.
             $ulang = $this->tersimpan($kunciKirim);
@@ -281,9 +363,84 @@ final class SimpanPendaftaran
         return [
             'galat'       => [],
             'pendaftaran' => ['id' => (int) $id, 'id_pendaftaran' => $idPendaftaran],
-            'rincian'     => $hasil['rincian'],
+            'rincian'     => $susulan ? self::rincianTanpaBiaya($hasil['rincian']) : $hasil['rincian'],
             'ulang'       => false,
-        ];
+        ] + ($susulan ? ['nomor_dada' => $nomor] : []);
+    }
+
+    /**
+     * Kelompok umur yang awalan nomor atletnya penuh pada `beriNomorSusulan()` terakhir.
+     *
+     * @var list<string>
+     */
+    private array $penuhSusulan = [];
+
+    /**
+     * Bagikan nomor atlet pendaftaran susulan di transaksi yang sedang
+     * berjalan (K258: selalu nomor baru, tanpa BIB cadangan) dan catat
+     * Riwayat. `null` bila awalan sebuah kelompok umur penuh.
+     *
+     * @param array{id: int|null, nama: string} $pelaku
+     *
+     * @return array<int, string>|null id atlet => nomor atlet
+     */
+    private function beriNomorSusulan(int $id, string $idPendaftaran, array $pelaku): ?array
+    {
+        $beri               = (new StatusPembayaran($this->db))->beriNomorDada($id, true);
+        $this->penuhSusulan = $beri['penuh'];
+
+        if ($beri['penuh'] !== []) {
+            return null;
+        }
+
+        $nomorBaru = array_values($beri['nomor']);
+        sort($nomorBaru);
+
+        (new RiwayatAdmin($this->db, $pelaku))->catat($id, $idPendaftaran, RiwayatAdmin::SUSULAN, 'Pendaftaran susulan dibuat oleh ' . $pelaku['nama']
+            . '. Langsung Lunas tanpa biaya; pembayaran diurus panitia di luar sistem. '
+            . ($nomorBaru === [] ? 'Belum ada nomor atlet (BIB) baru.' : count($nomorBaru) . ' atlet mendapat nomor atlet (BIB) baru: ' . implode(', ', $nomorBaru) . '.'));
+
+        return $beri['nomor'];
+    }
+
+    /**
+     * Kalimat bila awalan nomor atlet tidak cukup untuk pendaftaran susulan.
+     *
+     * @param list<string> $kelompokUmur nama kelompok umur yang penuh
+     */
+    public static function pesanSusulanPenuh(array $kelompokUmur): string
+    {
+        return 'Pendaftaran susulan belum disimpan karena nomor atlet (BIB) ' . implode(', ', $kelompokUmur)
+            . ' sudah habis. Tambahkan awalan nomor atlet di Pengaturan > Kelompok umur, lalu simpan lagi.';
+    }
+
+    /**
+     * Rincian `PemeriksaPendaftaran` dengan semua biaya 0 (pendaftaran susulan).
+     *
+     * @param array<string, mixed>|null $rincian
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function rincianTanpaBiaya(?array $rincian): ?array
+    {
+        if ($rincian === null) {
+            return null;
+        }
+
+        foreach (['individu', 'beregu'] as $kunci) {
+            foreach ($rincian[$kunci] ?? [] as $i => $baris) {
+                if (is_array($baris) && array_key_exists('biaya', $baris)) {
+                    $rincian[$kunci][$i]['biaya'] = 0;
+                }
+            }
+        }
+
+        return array_merge($rincian, ['subtotal_individu' => 0, 'subtotal_beregu' => 0, 'total' => 0]);
+    }
+
+    private static function hariIni(): string
+    {
+        return Time::now(config('App')->appTimezone)->format('Y-m-d');
     }
 
     /**

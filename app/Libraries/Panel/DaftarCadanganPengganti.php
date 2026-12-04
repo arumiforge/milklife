@@ -23,6 +23,8 @@ use CodeIgniter\Database\BaseConnection;
  *   atas, dengan tanda BIB baru dari cadangan.
  *
  * `KOLOM_*` adalah kolom Excel (`EksporExcel`) dari kunci baris yang sama.
+ * Kolom `susulan` ("Ya" atau kosong) menandai atlet dari pendaftaran
+ * susulan buatan admin (F14-18, K258).
  */
 final class DaftarCadanganPengganti
 {
@@ -50,6 +52,7 @@ final class DaftarCadanganPengganti
         'sekolah'     => 'Sekolah',
         'nomor_dada'  => 'BIB',
         'keadaan'     => 'Keadaan',
+        'susulan'     => 'Susulan',
     ];
 
     public const KOLOM_GANTI = [
@@ -64,6 +67,7 @@ final class DaftarCadanganPengganti
         'dari_cadangan'  => 'BIB Baru dari Cadangan',
         'alasan'         => 'Alasan',
         'admin'          => 'Admin',
+        'susulan'        => 'Susulan',
     ];
 
     private BaseConnection $db;
@@ -126,7 +130,7 @@ final class DaftarCadanganPengganti
     public function regu(): array
     {
         $baris = $this->db->table('atlet_nomor an')
-            ->select('an.nomor_lomba_id, an.regu, nl.nama AS nomor, nl.kategori, ku.nama AS ku, a.nama, a.nisn, a.nomor_dada, a.ikut, p.id AS pendaftaran_id, p.nama_sekolah')
+            ->select('an.nomor_lomba_id, an.regu, nl.nama AS nomor, nl.kategori, ku.nama AS ku, a.nama, a.nisn, a.nomor_dada, a.ikut, p.id AS pendaftaran_id, p.nama_sekolah, p.susulan')
             ->join('atlet a', 'a.id = an.atlet_id')
             ->join('pendaftaran p', 'p.id = a.pendaftaran_id')
             ->join('nomor_lomba nl', 'nl.id = an.nomor_lomba_id')
@@ -153,6 +157,8 @@ final class DaftarCadanganPengganti
                 'nomor_dada'     => (string) ($b['nomor_dada'] ?? ''),
                 'keadaan'        => AtletIkut::LABEL[$keadaan],
                 'kunci_keadaan'  => $keadaan,
+                // Pendaftaran susulan buatan admin (F14-18, K258): "Ya" atau kosong.
+                'susulan'        => (int) $b['susulan'] === 1 ? 'Ya' : '',
             ];
         }, $baris);
     }
@@ -164,7 +170,7 @@ final class DaftarCadanganPengganti
     {
         $baris = $this->db->query(
             'SELECT g.id, g.dibuat_pada, g.nama, g.nomor_dada, g.kelompok_umur, g.pengganti_nama, g.pengganti_nomor_dada, g.alasan, g.diganti_oleh,
-                    p.id AS pendaftaran_id, p.id_pendaftaran, p.nama_sekolah, bc.id AS cadangan_id
+                    p.id AS pendaftaran_id, p.id_pendaftaran, p.nama_sekolah, p.susulan, bc.id AS cadangan_id
              FROM atlet_diganti g
              JOIN pendaftaran p ON p.id = g.pendaftaran_id
              LEFT JOIN bib_cadangan bc ON bc.nomor_dada = g.pengganti_nomor_dada
@@ -187,6 +193,7 @@ final class DaftarCadanganPengganti
             'dari_cadangan'  => $b['cadangan_id'] !== null ? 'Ya' : 'Tidak',
             'alasan'         => (string) $b['alasan'],
             'admin'          => (string) $b['diganti_oleh'],
+            'susulan'        => (int) $b['susulan'] === 1 ? 'Ya' : '',
         ], $baris);
     }
 }

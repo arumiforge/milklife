@@ -22,7 +22,12 @@ use Throwable;
  *   Nomor dada tidak dihapus; saat ditandai Lunas lagi nomornya tetap.
  * - `beriNomorDada()`: beri nomor kepada atlet satu pendaftaran yang belum
  *   punya, tanpa mengubah status. Dipakai `tandaiLunas()` dan F6-04 (K59:
- *   atlet baru di pendaftaran Lunas yang totalnya tetap).
+ *   atlet baru di pendaftaran Lunas yang totalnya tetap). Pendaftaran
+ *   susulan (K258) atau `$tanpaCadangan` selalu mendapat nomor baru, tanpa
+ *   BIB cadangan.
+ *
+ * Pendaftaran susulan (F14-18, K258) selalu Lunas: `kembaliMenunggu()`
+ * menolaknya, dan penggabungan NPSN sama melewatinya (`GabungPendaftaran`).
  *
  * Nomor dada tidak pernah dihapus atau dipakai ulang: `nomor_terakhir` awalan
  * hanya naik, dan nomor baru selalu di atas nomor tertinggi yang pernah
@@ -64,6 +69,11 @@ final class StatusPembayaran
      * Lama menunggu kunci sekolah (`GET_LOCK`), dalam detik.
      */
     public const TUNGGU_KUNCI = 10;
+
+    /**
+     * Pesan bila pendaftaran susulan hendak dikembalikan ke Menunggu (K258).
+     */
+    public const PESAN_SUSULAN_LUNAS = 'Pendaftaran susulan selalu Lunas karena pembayarannya diurus panitia di luar sistem. Statusnya tidak bisa dikembalikan ke Menunggu.';
 
     private BaseConnection $db;
 
@@ -198,6 +208,13 @@ final class StatusPembayaran
                 return ['berhasil' => false, 'pesan' => 'Pendaftaran ini memang masih Menunggu Konfirmasi Pembayaran.'];
             }
 
+            // K258: pendaftaran susulan tanpa tagihan, jadi tidak pernah menunggu pembayaran.
+            if (self::susulan($baris)) {
+                $this->db->transRollback();
+
+                return ['berhasil' => false, 'pesan' => self::PESAN_SUSULAN_LUNAS];
+            }
+
             $this->pastikan($this->db->table('pendaftaran')->where('id', $pendaftaranId)->update([
                 'status'      => 'menunggu',
                 'waktu_lunas' => null,
@@ -228,6 +245,11 @@ final class StatusPembayaran
      * baru setelah nomor terakhir. Bila transaksinya dibatalkan (misalnya
      * awalan KU lain penuh), cadangan itu tetap belum dipakai.
      *
+     * Tanpa cadangan (`$tanpaCadangan`, atau pendaftaran susulan K258): BIB
+     * cadangan tidak diambil dan tidak berubah; semua atlet mendapat nomor
+     * baru setelah nomor terakhir KU-nya (terbesar dari `nomor_terakhir`
+     * awalan, `atlet`, dan `bib_cadangan`, lihat `kunciMilik()`).
+     *
      * Bila ada kelompok umur yang awalannya tidak cukup, tidak ada nomor yang
      * ditulis; `penuh` menyebut kelompok umurnya dan `pesan` kalimat untuk
      * admin. Pemanggil yang punya transaksi sendiri membatalkannya.
@@ -235,11 +257,13 @@ final class StatusPembayaran
      * @return array{nomor: array<int, string>, cadangan: list<int>, penuh: list<string>, pesan: string|null}
      *         `nomor`: id atlet => nomor dada baru. `cadangan`: id atlet yang nomornya dari BIB cadangan.
      */
-    public function beriNomorDada(int $pendaftaranId): array
+    public function beriNomorDada(int $pendaftaranId, bool $tanpaCadangan = false): array
     {
         $this->mulai();
 
         try {
+            $tanpaCadangan = $tanpaCadangan || self::susulan($this->baca('SELECT susulan FROM pendaftaran WHERE id = ?', [$pendaftaranId])[0] ?? []);
+
             $atlet = $this->baca(
                 'SELECT id, kelompok_umur_id FROM atlet WHERE pendaftaran_id = ? AND nomor_dada IS NULL ORDER BY id FOR UPDATE',
                 [$pendaftaranId],
@@ -261,7 +285,8 @@ final class StatusPembayaran
 
             // K256: BIB cadangan KU ini yang belum dipakai diambil lebih dulu,
             // urut pesan (nomor terkecil dulu); sisanya nomor baru seperti biasa.
-            $cadangan = $this->kunciCadangan(array_keys($perKu));
+            // K258: pendaftaran susulan selalu nomor baru, cadangan tidak disentuh.
+            $cadangan = $tanpaCadangan ? [] : $this->kunciCadangan(array_keys($perKu));
 
             $nomor    = [];
             $dariCad  = [];
@@ -343,6 +368,16 @@ final class StatusPembayaran
     }
 
     /**
+     * Apakah baris pendaftaran (berkolom `susulan`) adalah pendaftaran susulan (K258).
+     *
+     * @param array<string, mixed> $baris
+     */
+    public static function susulan(array $baris): bool
+    {
+        return (int) ($baris['susulan'] ?? 0) === 1;
+    }
+
+    /**
      * Keterangan riwayat untuk nomor yang berasal dari BIB cadangan (K256),
      * misalnya " Nomor 2011, 2012 dari BIB cadangan.", atau kosong.
      *
@@ -386,7 +421,7 @@ final class StatusPembayaran
      */
     private function kunciPendaftaran(int $pendaftaranId): ?array
     {
-        return $this->baca('SELECT id, id_pendaftaran, status, npsn FROM pendaftaran WHERE id = ? FOR UPDATE', [$pendaftaranId])[0] ?? null;
+        return $this->baca('SELECT id, id_pendaftaran, status, npsn, susulan FROM pendaftaran WHERE id = ? FOR UPDATE', [$pendaftaranId])[0] ?? null;
     }
 
     /**

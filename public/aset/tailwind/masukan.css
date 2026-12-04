@@ -1013,6 +1013,166 @@
     text-decoration: underline;
     overflow-wrap: anywhere;
 }
+
+/* F14-19 (K259): Sobat bergerak. `<picture class="maskot-gerak">` membungkus
+   WebP beranimasi G14-03 bila ada (`GambarOpsional::imgGerak()`); `contents`
+   membuat `<img>` di dalamnya tetap anak flex langsung. Titik "sedang
+   mengetik" diam bila kurangi gerak. Semua gerak hanya di kueri di bawah. */
+.maskot-gerak {
+    display: contents;
+}
+
+.titik-asisten {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.titik-asisten > span {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background-color: var(--color-primary-400);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Tombol mengambang naik-turun pelan; gambar di dalamnya melambai tiap 8 detik. */
+    .tombol-asisten {
+        animation: asisten-ambang 3s ease-in-out infinite;
+    }
+
+    .tombol-asisten .maskot-tombol {
+        transform-origin: 50% 85%;
+        animation: asisten-lambai 8s ease-in-out 2s infinite;
+    }
+
+
+    .tombol-asisten:is(:hover, :focus-visible, [aria-expanded="true"]),
+    .tombol-asisten:is(:hover, :focus-visible, [aria-expanded="true"]) .maskot-tombol {
+        animation-play-state: paused;
+    }
+
+    /* Panel dibuka (lepas dari `display: none`): maskot sapaan melompat sekali. */
+    .maskot-sapa {
+        animation: asisten-lompat 0.6s ease-out 0.15s 1 both;
+    }
+
+    /* WebP beranimasi G14-03 sudah melambai dan melompat sendiri. */
+    .maskot-gerak > :is(.maskot-tombol, .maskot-sapa) {
+        animation: none;
+    }
+
+    /* Menunggu jawaban: maskot memantul, titik bergantian. */
+    .maskot-berpikir {
+        animation: asisten-pantul 0.9s ease-in-out infinite;
+    }
+
+    .titik-asisten > span {
+        animation: asisten-titik 1.2s ease-in-out infinite;
+    }
+
+    .titik-asisten > span:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+
+    .titik-asisten > span:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+
+    /* Jawaban arahan atau maaf yang baru tiba: maskot bergoyang sekali. */
+    .maskot-goyang {
+        transform-origin: 50% 90%;
+        animation: asisten-goyang 0.7s ease-in-out 1;
+    }
+}
+
+@keyframes asisten-ambang {
+    0%,
+    100% {
+        translate: 0 0;
+    }
+
+    50% {
+        translate: 0 -0.3rem;
+    }
+}
+
+@keyframes asisten-lambai {
+    0%,
+    12%,
+    100% {
+        rotate: 0deg;
+    }
+
+    3%,
+    9% {
+        rotate: -10deg;
+    }
+
+    6% {
+        rotate: 10deg;
+    }
+}
+
+@keyframes asisten-lompat {
+    0%,
+    100% {
+        translate: 0 0;
+    }
+
+    40% {
+        translate: 0 -0.6rem;
+    }
+
+    70% {
+        translate: 0 0.1rem;
+    }
+}
+
+@keyframes asisten-pantul {
+    0%,
+    100% {
+        translate: 0 0;
+    }
+
+    50% {
+        translate: 0 -0.25rem;
+    }
+}
+
+@keyframes asisten-titik {
+    0%,
+    60%,
+    100% {
+        opacity: 0.35;
+        translate: 0 0;
+    }
+
+    30% {
+        opacity: 1;
+        translate: 0 -0.2rem;
+    }
+}
+
+@keyframes asisten-goyang {
+    0%,
+    100% {
+        rotate: 0deg;
+    }
+
+    25% {
+        rotate: -8deg;
+    }
+
+    50% {
+        rotate: 6deg;
+    }
+
+    75% {
+        rotate: -3deg;
+    }
+}
 /* ===== akhir F14-16 ================================================= */
 
 /* ===== F14-10: tabel publik seragam (K247 butir 3, K254) ============== */

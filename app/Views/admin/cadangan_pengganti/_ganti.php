@@ -51,7 +51,7 @@ $kepala = 'bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-70
                             <td class="px-3 py-3 text-end text-gray-500 sm:px-4"><?= $i + 1 ?></td>
                             <td class="hidden whitespace-nowrap px-3 py-3 sm:px-4 lg:table-cell" data-order="<?= esc($b['waktu_urut'], 'attr') ?>"><?= esc($b['waktu']) ?></td>
                             <td class="hidden px-3 py-3 sm:px-4 md:table-cell">
-                                <a class="text-primary-700 hover:underline" href="<?= site_url('admin/pendaftaran/' . $b['pendaftaran_id']) ?>"><?= esc($b['sekolah']) ?></a>
+                                <a class="text-primary-700 hover:underline" href="<?= site_url('admin/pendaftaran/' . $b['pendaftaran_id']) ?>"><?= esc($b['sekolah']) ?></a><?= $b['susulan'] === '' ? '' : ' ' . komponen('lencana', ['label' => 'Susulan', 'warna' => 'abu', 'atribut' => ['data-susulan' => '1']]) ?>
                                 <span class="block text-xs text-gray-600"><?= esc($b['id_pendaftaran']) ?></span>
                             </td>
                             <td class="whitespace-nowrap px-3 py-3 sm:px-4"><?= esc($b['ku']) ?></td>

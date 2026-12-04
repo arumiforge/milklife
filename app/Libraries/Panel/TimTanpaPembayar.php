@@ -17,7 +17,9 @@ use CodeIgniter\Database\BaseConnection;
  * adalah "nomor:regu" (`Regu::kunci()`). Tim **tanpa pembayar**
  * bila tidak ada satu pun baris itu yang `biaya_tim`-nya lebih dari 0,
  * sementara tarif beregu nomor itu saat ini lebih dari 0. Sekolah tanpa NPSN
- * tidak bisa punya tim susulan dan tidak pernah ditandai.
+ * tidak bisa punya tim susulan dan tidak pernah ditandai. Regu yang memuat
+ * pendaftaran susulan buatan admin (`pendaftaran.susulan`, F14-18, K258)
+ * dianggap sudah dibayar, karena pembayarannya diurus panitia di luar sistem.
  *
  * Biaya tim tidak dipindah otomatis (K68). Rincian pendaftaran, dasbor, dan
  * rekap keuangan memakai pustaka ini supaya angkanya selalu sama; admin
@@ -224,7 +226,7 @@ final class TimTanpaPembayar
         $a  = $this->db->prefixTable('atlet');
 
         $pembuat = $this->db->table('pendaftaran_beregu pb')
-            ->select('p.id, p.id_pendaftaran, p.status, p.npsn, p.nama_sekolah, p.kabupaten, pb.nomor_lomba_id, pb.regu, pb.biaya_tim,'
+            ->select('p.id, p.id_pendaftaran, p.status, p.susulan, p.npsn, p.nama_sekolah, p.kabupaten, pb.nomor_lomba_id, pb.regu, pb.biaya_tim,'
                 . ' nl.nama, nl.kategori, nl.biaya_beregu, nl.urutan AS urutan_nomor, ku.nama AS kelompok_umur, ku.urutan AS urutan_ku, ku.id AS ku_id')
             ->select("(SELECT COUNT(*) FROM {$an} an JOIN {$a} a ON a.id = an.atlet_id WHERE a.pendaftaran_id = p.id AND an.nomor_lomba_id = pb.nomor_lomba_id AND an.regu = pb.regu) AS anggota", false)
             ->join('pendaftaran p', 'p.id = pb.pendaftaran_id')
@@ -263,6 +265,7 @@ final class TimTanpaPembayar
                 'status'         => (string) $b['status'],
                 'jumlah_anggota' => (int) $b['anggota'],
                 'biaya_tim'      => (int) $b['biaya_tim'],
+                'susulan'        => (int) $b['susulan'] === 1,
             ];
         }
 
@@ -277,7 +280,7 @@ final class TimTanpaPembayar
     private static function tanpaPembayar(array $tim): bool
     {
         foreach ($tim['baris'] as $b) {
-            if ($b['biaya_tim'] > 0) {
+            if ($b['biaya_tim'] > 0 || $b['susulan']) {
                 return false;
             }
         }
@@ -293,7 +296,7 @@ final class TimTanpaPembayar
     private static function bentuk(array $tim): array
     {
         $pendaftaran = array_map(static function (array $b): array {
-            unset($b['biaya_tim']);
+            unset($b['biaya_tim'], $b['susulan']);
 
             return $b;
         }, array_values($tim['baris']));
