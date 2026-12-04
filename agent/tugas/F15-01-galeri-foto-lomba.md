@@ -4,22 +4,25 @@
 |---|---|
 | Tahap | 15 — Setelah lomba Seri 2 |
 | Dibuat | 4 Desember 2026 |
-| Mulai dikerjakan | 13 Desember 2026 (K260 butir 1) |
-| Keputusan | K260 butir 2, melengkapi K140 butir 11 (F9-06) |
+| Mulai dikerjakan | 4 Desember 2026, sebelum lomba (K267, pengecualian K260 butir 1) |
+| Keputusan | K260 butir 2, K267, melengkapi K140 butir 11 (F9-06) |
 
 ## Tujuan
 
-Admin mengunggah foto lomba langsung ke web, dikelompokkan per hari lomba, dan pengunjung melihatnya di `/galeri` dalam kisi dengan penampil layar penuh. Album bertautan Instagram atau Google Drive yang sudah ada tetap dipakai.
+Admin mengunggah foto lomba langsung ke web, dikelompokkan per album berjudul bebas, dan pengunjung melihatnya di penampil di dalam halaman album. Foto disimpan di Cloudflare R2 dan tampil lewat domain publik (K267). Album bertautan Instagram atau Google Drive yang sudah ada tetap dipakai.
 
 ## Hasil
 
-- [ ] Migrasi (tambah saja): tabel foto galeri (album atau hari lomba, jalur berkas, ukuran, urutan, keterangan opsional, sembunyikan, waktu unggah). Album lama tetap seperti sekarang.
-- [ ] Pengaturan > Galeri: album bisa berupa **tautan luar** (seperti sekarang) atau **album foto** per hari lomba. Unggah banyak foto sekaligus (JPG, PNG, WebP, HEIC bila Imagick mendukung) lewat `App\Libraries\Unggahan`; web mengecilkan ke sisi panjang 1600 piksel dan pratinjau 480 piksel dalam WebP (pakai `VarianFoto` bila cocok), membuang metadata EXIF termasuk lokasi. Atur urutan, sembunyikan, hapus, dan pilih sampul.
-- [ ] Batas yang jelas di pesan: **setiap berkas foto paling besar 2 MB** (K260 butir 2; berkas lebih besar ditolak dengan pesan berisi nama berkas dan batasnya, berkas lain dalam unggahan yang sama tetap masuk) dan jumlah foto per album (usulkan angka di PR). Unggahan tercatat di Riwayat admin.
-- [ ] `/galeri`: album foto membuka halaman album `/galeri/<slug>` dengan kisi pratinjau (`loading="lazy"`, ukuran tetap supaya tidak bergeser) dan penampil layar penuh yang bisa digeser, ditutup dengan Esc, dan punya tombol sebelumnya/berikutnya dengan nama aksesibel. Album tautan tetap membuka tab baru.
-- [ ] Sakelar `Galeri.tampil` tetap berlaku. Berkas foto di `writable/unggahan/galeri/` ikut `cadangan:buat` (periksa `app/Libraries/Cadangan/`).
-- [ ] Teks UI mengikuti `.claude/skills/bahasa-indonesia-plain/SKILL.md`.
+- [x] Migrasi (tambah saja) `2026-12-04-200000_TambahAlbumFotoGaleri`: kolom `galeri.jenis` (`tautan`/`foto`, bawaan `tautan`), `galeri.slug` (unik), `galeri.sampul_foto`; tabel `galeri_foto` (album, penyimpanan `lokal`/`r2`, kunci berkas, nama asli, lebar, tinggi, ukuran, keterangan, urutan, aktif) dan `galeri_r2` (bucket, domain, folder). Album lama tetap album tautan.
+- [x] Pengaturan > Galeri: "Tambah album foto" (bawaan) dan "Tambah album tautan". Halaman Foto per album: unggah banyak foto sekaligus (JPG, PNG, WebP; HEIC bila Imagick mendukung), keterangan per foto, urutan (naik/turun, urutkan menurut nama berkas), sembunyikan, jadikan sampul, hapus satu atau yang dicentang. Server membuat WebP 1600 dan 480 piksel lewat Intervention Image (GD), memutar sesuai orientasi kamera, dan membuang EXIF termasuk lokasi.
+- [x] Batas: **setiap berkas paling besar 2 MB** di server; foto yang lebih besar dikecilkan dulu di peramban (`kecilkan-foto.js`, sisi 2560 piksel). Berkas yang ditolak disebut namanya, berkas lain tetap masuk. **300 foto per album.** Unggahan beruntun tercatat sebagai satu baris Riwayat admin (`RiwayatAdmin::catatGabung()`), hapus dan pengaturan R2 juga tercatat.
+- [x] Penyimpanan (K267): Cloudflare R2 lewat Flysystem (adapter AsyncAws S3), ID akun dan kunci akses dari Pengaturan > Cadangan; admin mengisi bucket, domain publik, dan folder di Pengaturan > Galeri. Saat disimpan web menulis `uji-galeri.txt` lalu membacanya lewat domain; bila domain belum aktif, pengaturan tetap tersimpan dengan peringatan. Tanpa R2, foto disimpan di `public/unggahan/galeri/`. Hapus foto atau album ikut menghapus berkasnya; di R2 hanya objek di folder server ini.
+- [x] `/galeri`: kartu album foto membuka `/galeri/<slug>` (badge jumlah foto); album tautan tetap membuka tab baru. Halaman album: penampil di dalam halaman (foto besar, sebelumnya/berikutnya, keterangan, "n / N", daftar pratinjau di kanan dan di bawah pada ponsel, putar otomatis, layar penuh dengan Esc, unduh lewat server, bagikan), panah papan ketik dan geser layar sentuh; tanpa skrip semua tetap tautan `/galeri/<slug>/<id>`.
+- [x] Sakelar `Galeri.tampil` tetap berlaku (404). Foto di server ikut cadangan lengkap (folder `galeri`); foto di R2 tidak ikut cadangan, `galeri_r2` tidak ikut cadangan dan album foto tidak ikut paket pendaftaran.
+- [x] Teks UI mengikuti `.claude/skills/bahasa-indonesia-plain/SKILL.md`.
+
+Catatan deploy: jalankan migrasi (`php spark migrate`, sudah di `mlk deploy`). Untuk R2: buat bucket foto terpisah, hubungkan custom domain, dan beri token Cadangan izin Object Read & Write untuk bucket itu (panduan pemasangan produksi, bagian Galeri).
 
 ## Berkas dan uji
 
-`app/Controllers/GaleriController.php`, `app/Models/GaleriModel.php`, `app/Libraries/Galeri/`, Pengaturan > Galeri di `app/Controllers/Admin/Pengaturan/`, view `galeri/`, `app/Config/Routes.php`, migrasi baru. Uji `--filter "Galeri|Unggahan|Cadangan"`: unggah dan pengecilan, EXIF terbuang, album tersembunyi dan foto tersembunyi tidak tampil, sakelar mati = 404, akses admin saja.
+`app/Controllers/GaleriController.php`, `app/Models/GaleriModel.php`, `app/Libraries/Galeri/`, Pengaturan > Galeri di `app/Controllers/Admin/Pengaturan/`, view `galeri/`, `app/Config/Routes.php`, migrasi baru. Uji `--filter "Galeri|Unggahan|Cadangan"`: unggah dan pengecilan, EXIF terbuang, album tersembunyi dan foto tersembunyi tidak tampil, sakelar mati = 404, akses admin saja. `GaleriFotoTest` mengganti R2 dengan sistem berkas di memori (`PenyimpananGaleri::gantiUntukUji()`).

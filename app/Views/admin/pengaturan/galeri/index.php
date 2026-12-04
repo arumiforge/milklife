@@ -1,13 +1,21 @@
 <?php
 /**
- * Daftar album Galeri (`GET /admin/pengaturan/galeri`, F9-06), tata letak
- * `admin_tw`: sakelar halaman Galeri publik, lalu daftar album dengan sampul, tautan, dan
- * tombol Naik, Turun, Ubah, Sembunyikan/Tampilkan, dan Hapus (dengan konfirmasi).
+ * Daftar album Galeri (`GET /admin/pengaturan/galeri`, F9-06; album foto
+ * F15-01, K267), tata letak `admin_tw`: sakelar halaman Galeri publik, daftar
+ * album (album foto dan album tautan) dengan sampul dan tombol Foto, Naik,
+ * Turun, Ubah, Sembunyikan/Tampilkan, dan Hapus (dengan konfirmasi), lalu
+ * Penyimpanan foto (bucket Cloudflare R2).
  *
  * @var CodeIgniter\View\View       $this
- * @var list<array<string, mixed>>  $album    semua album menurut urutan
- * @var bool                        $tampil   sakelar `Galeri.tampil`
+ * @var list<array<string, mixed>>  $album      semua album menurut urutan
+ * @var bool                        $tampil     sakelar `Galeri.tampil`
  * @var App\Libraries\Unggahan      $unggahan
+ * @var array<int, int>             $jumlahFoto id album foto => jumlah foto
+ * @var array<int, string|null>     $sampulFoto id album foto => alamat sampul kecil
+ * @var array{bucket: string, domain: string, folder: string, diubah_pada: string|null}|null $r2
+ * @var bool                        $adaKunciR2 kunci akses di Pengaturan > Cadangan sudah diatur
+ * @var array<string, string>       $isianR2
+ * @var array<string, string>       $galatR2
  */
 
 use App\Models\GaleriModel;
@@ -15,7 +23,7 @@ use App\Models\GaleriModel;
 $alamat   = static fn (string $jalur = ''): string => site_url('admin/pengaturan/galeri' . ($jalur !== '' ? '/' . $jalur : ''));
 $terakhir = count($album) - 1;
 $penuh    = count($album) >= GaleriModel::BATAS;
-// ikon-sprite: arrow-up arrow-down eye eye-off link-2-off
+// ikon-sprite: arrow-up arrow-down eye eye-off link-2-off images external-link cloud hard-drive
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -30,8 +38,9 @@ $penuh    = count($album) >= GaleriModel::BATAS;
     <?= $this->include('admin/pengaturan/_navigasi') ?>
 
     <?php ob_start() ?>
-            Foto acara tidak diunggah ke web ini. Setiap album berisi sampul dan tautan ke album Instagram atau Google Drive panitia.
-            Pengunjung yang menekan album dibawa ke sana di tab baru. Album tanpa tautan atau yang disembunyikan tidak tampil untuk umum.
+            Ada dua jenis album. <strong class="font-semibold">Album foto</strong> berisi foto yang Anda unggah ke web ini dan dibuka pengunjung di halaman Galeri.
+            <strong class="font-semibold">Album tautan</strong> berisi sampul dan tautan ke album Instagram atau Google Drive panitia, yang dibuka di tab baru.
+            Album kosong, album tanpa tautan, dan album yang disembunyikan tidak tampil untuk umum.
     <?= komponen('peringatan', ['jenis' => 'info', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'note']]) ?>
 
     <section id="sakelar-galeri" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-sakelar-galeri">
@@ -60,12 +69,15 @@ $penuh    = count($album) >= GaleriModel::BATAS;
                 <p class="mt-1 text-sm text-gray-600">Urutan di sini sama dengan urutan di halaman Galeri.</p>
             </div>
             <?php if (! $penuh) : ?>
-                <?= komponen('tombol', ['label' => 'Tambah album', 'href' => $alamat('tambah'), 'ikon' => 'plus']) ?>
+                <div class="flex flex-wrap gap-2">
+                    <?= komponen('tombol', ['label' => 'Tambah album foto', 'href' => $alamat('tambah'), 'ikon' => 'image-plus']) ?>
+                    <?= komponen('tombol', ['label' => 'Tambah album tautan', 'href' => $alamat('tambah') . '?jenis=tautan', 'ikon' => 'link', 'varian' => 'kedua']) ?>
+                </div>
             <?php endif ?>
         </div>
 
         <?php if ($album === []) : ?>
-            <p class="text-sm text-gray-600">Belum ada album. Tekan <strong class="font-semibold text-gray-900">Tambah album</strong> untuk menambahkan album pertama.</p>
+            <p class="text-sm text-gray-600">Belum ada album. Tekan <strong class="font-semibold text-gray-900">Tambah album foto</strong> untuk membuat album pertama.</p>
         <?php else : ?>
             <div class="relative overflow-x-auto rounded-xl border border-gray-200">
                 <table class="w-full text-left text-sm text-gray-700" data-tabel-klien>
@@ -84,13 +96,17 @@ $penuh    = count($album) >= GaleriModel::BATAS;
                             $aktif  = (int) $baris['aktif'] === 1;
                             $judul  = (string) $baris['judul'];
                             $tautan = (string) $baris['tautan'];
-                            $sampul = is_string($baris['sampul']) && $unggahan->ada($baris['sampul']) ? $baris['sampul'] : null;
+                            $foto   = $baris['jenis'] === GaleriModel::JENIS_FOTO;
+                            $jumlah = $jumlahFoto[$id] ?? 0;
+                            $sampul = $foto
+                                ? ($sampulFoto[$id] ?? null)
+                                : (is_string($baris['sampul']) && $unggahan->ada($baris['sampul']) ? base_url($baris['sampul']) : null);
                             ?>
                             <tr id="album-<?= $id ?>" data-album="<?= $id ?>" class="border-t border-gray-100<?= $aktif ? '' : ' text-gray-500' ?>">
                                 <td class="px-4 py-3 text-end align-top text-gray-500"><?= $i + 1 ?></td>
                                 <td class="px-4 py-3 align-top">
                                     <?php if ($sampul !== null) : ?>
-                                        <img src="<?= base_url($sampul) ?>" alt="" width="96" height="64" class="h-16 w-24 max-w-none rounded-lg border border-gray-200 object-cover" loading="lazy">
+                                        <img src="<?= esc($sampul, 'attr') ?>" alt="" width="96" height="64" class="h-16 w-24 max-w-none rounded-lg border border-gray-200 object-cover" loading="lazy">
                                     <?php else : ?>
                                         <span class="inline-flex h-16 w-24 items-center justify-center rounded-lg bg-gray-100 text-gray-500"><?= ikon('image', 'size-6', 'Tanpa sampul') ?></span>
                                     <?php endif ?>
@@ -101,11 +117,17 @@ $penuh    = count($album) >= GaleriModel::BATAS;
                                         <?php if (! $aktif) : ?>
                                             <?= komponen('lencana', ['label' => 'Disembunyikan', 'warna' => 'abu', 'ikon' => 'eye-off']) ?>
                                         <?php endif ?>
-                                        <?php if ($tautan === '') : ?>
+                                        <?php if ($foto) : ?>
+                                            <?= komponen('lencana', ['label' => $jumlah . ' foto', 'warna' => $jumlah > 0 ? 'biru' : 'kuning', 'ikon' => 'images', 'atribut' => ['data-jumlah-foto' => $jumlah]]) ?>
+                                        <?php elseif ($tautan === '') : ?>
                                             <?= komponen('lencana', ['label' => 'Belum ada tautan', 'warna' => 'kuning', 'ikon' => 'link-2-off', 'atribut' => ['data-tanpa-tautan' => true]]) ?>
+                                        <?php else : ?>
+                                            <?= komponen('lencana', ['label' => 'Tautan', 'warna' => 'abu', 'ikon' => 'external-link']) ?>
                                         <?php endif ?>
                                     </div>
-                                    <?php if ($tautan !== '') : ?>
+                                    <?php if ($foto && is_string($baris['slug'])) : ?>
+                                        <a class="mt-1 block text-sm break-all text-primary-700 hover:underline" href="<?= site_url('galeri/' . $baris['slug']) ?>" target="_blank" rel="noopener noreferrer">/galeri/<?= esc($baris['slug']) ?></a>
+                                    <?php elseif ($tautan !== '') : ?>
                                         <a class="mt-1 block text-sm break-all text-primary-700 hover:underline" href="<?= esc($tautan, 'attr') ?>" target="_blank" rel="noopener noreferrer"><?= esc($tautan) ?></a>
                                     <?php endif ?>
                                     <?php if ((string) $baris['keterangan'] !== '') : ?>
@@ -120,13 +142,18 @@ $penuh    = count($album) >= GaleriModel::BATAS;
                                                 <?= komponen('tombol', ['label' => '', 'ikon' => $ikon, 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-w-11', 'nonaktif' => $mati, 'atribut' => ['title' => $label, 'aria-label' => $label . ' ' . $judul]]) ?>
                                             </form>
                                         <?php endforeach ?>
+                                        <?php if ($foto) : ?>
+                                            <?= komponen('tombol', ['label' => 'Foto', 'href' => $alamat($id . '/foto'), 'ikon' => 'images', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Kelola foto ' . $judul]]) ?>
+                                        <?php endif ?>
                                         <?= komponen('tombol', ['label' => 'Ubah', 'href' => $alamat($id . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah ' . $judul]]) ?>
                                         <form action="<?= $alamat($id . '/aktif') ?>" method="post">
                                             <?= csrf_field() ?>
                                             <?= komponen('tombol', ['label' => $aktif ? 'Sembunyikan' : 'Tampilkan', 'ikon' => $aktif ? 'eye-off' : 'eye', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => ($aktif ? 'Sembunyikan ' : 'Tampilkan ') . $judul]]) ?>
                                         </form>
                                         <form action="<?= $alamat($id . '/hapus') ?>" method="post"
-                                            data-konfirmasi="<?= esc('Album "' . $judul . '" dan sampulnya akan dihapus. Foto di Instagram atau Google Drive tidak ikut terhapus. Tindakan ini tidak bisa dibatalkan. Bila hanya ingin menyembunyikannya, tekan Sembunyikan.', 'attr') ?>"
+                                            data-konfirmasi="<?= esc($foto
+                                                ? 'Album "' . $judul . '" dan ' . $jumlah . ' fotonya akan dihapus, termasuk berkasnya di penyimpanan. Tindakan ini tidak bisa dibatalkan. Bila hanya ingin menyembunyikannya, tekan Sembunyikan.'
+                                                : 'Album "' . $judul . '" dan sampulnya akan dihapus. Foto di Instagram atau Google Drive tidak ikut terhapus. Tindakan ini tidak bisa dibatalkan. Bila hanya ingin menyembunyikannya, tekan Sembunyikan.', 'attr') ?>"
                                             data-konfirmasi-judul="Hapus album?"
                                             data-konfirmasi-tombol="Hapus album">
                                             <?= csrf_field() ?>
@@ -141,6 +168,8 @@ $penuh    = count($album) >= GaleriModel::BATAS;
             </div>
         <?php endif ?>
     </section>
+
+    <?= view('admin/pengaturan/galeri/_penyimpanan', ['r2' => $r2, 'adaKunciR2' => $adaKunciR2, 'isian' => $isianR2, 'galat' => $galatR2], ['saveData' => false]) ?>
 </div>
 <?= $this->endSection() ?>
 

@@ -72,10 +72,12 @@ use ZipArchive;
  *   `faq`: tanya-jawab halaman Bantuan (F9-04). Bila ada dan berisi, isinya
  *   menggantikan tanya-jawab di server ini (biasanya bawaan `data:awal`);
  *   bila tidak ada (paket lama) atau kosong, tanya-jawab server ini tetap.
- *   `galeri`: album Galeri (F9-06), sampulnya di `galeri/<acak>.<ekstensi>`
- *   dalam zip. Sama seperti `faq`: bila ada dan berisi, menggantikan album
- *   server ini (sampul lama dihapus setelah impor berhasil); bila tidak ada
- *   atau kosong, album server ini tetap.
+ *   `galeri`: album tautan Galeri (F9-06), sampulnya di
+ *   `galeri/<acak>.<ekstensi>` dalam zip. Sama seperti `faq`: bila ada dan
+ *   berisi, menggantikan album tautan server ini (sampul lama dihapus setelah
+ *   impor berhasil); bila tidak ada atau kosong, album server ini tetap.
+ *   Album foto (F15-01, K267) tidak ikut dan tidak tersentuh impor: fotonya
+ *   diunggah panitia saat lomba, jadi bukan bagian dari data pendaftaran.
  * - `berkas/penanggung-jawab/<acak>.jpg` dan `berkas/bukti-bayar/<acak>.jpg`.
  *
  * Kelompok umur dicocokkan menurut namanya, nomor lomba menurut nama kelompok
@@ -338,6 +340,7 @@ final class PaketPendaftaran
 
         $galeri       = $this->db->table('galeri')
             ->select('judul, keterangan, tautan, sampul, urutan, aktif, dibuat_pada, diubah_pada')
+            ->where('jenis', GaleriModel::JENIS_TAUTAN)
             ->orderBy('urutan')->orderBy('id')->get()->getResultArray();
         $unggahan     = new Unggahan();
         $sampulGaleri = [];
@@ -923,9 +926,10 @@ final class PaketPendaftaran
     }
 
     /**
-     * Album Galeri (F9-06) dari paket menggantikan album server ini. Paket
-     * tanpa album yang sah tidak mengubah apa pun. Sampul album lama dicatat
-     * untuk dihapus setelah impor berhasil.
+     * Album tautan Galeri (F9-06) dari paket menggantikan album tautan server
+     * ini; album foto (F15-01) tetap. Paket tanpa album yang sah tidak
+     * mengubah apa pun. Sampul album lama dicatat untuk dihapus setelah impor
+     * berhasil.
      *
      * @param list<mixed>                                  $daftar sampul sudah diganti `salinSampulGaleri()`
      * @param callable(string, array<string, mixed>): int $tabel
@@ -948,6 +952,7 @@ final class PaketPendaftaran
                 'aktif'       => (int) ($g['aktif'] ?? 1) === 1 ? 1 : 0,
                 'dibuat_pada' => is_string($g['dibuat_pada'] ?? null) ? $g['dibuat_pada'] : null,
                 'diubah_pada' => is_string($g['diubah_pada'] ?? null) ? $g['diubah_pada'] : null,
+                'jenis'       => GaleriModel::JENIS_TAUTAN,
             ];
         }
 
@@ -956,11 +961,11 @@ final class PaketPendaftaran
         }
 
         $this->sampulGaleriLama = array_values(array_filter(array_column(
-            $this->db->table('galeri')->select('sampul')->get()->getResultArray(),
+            $this->db->table('galeri')->select('sampul')->where('jenis', GaleriModel::JENIS_TAUTAN)->get()->getResultArray(),
             'sampul',
         ), 'is_string'));
 
-        if (! $this->db->table('galeri')->where('id >', 0)->delete()) {
+        if (! $this->db->table('galeri')->where('jenis', GaleriModel::JENIS_TAUTAN)->delete()) {
             throw new RuntimeException('Album galeri lama gagal dihapus.');
         }
 

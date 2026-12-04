@@ -1222,3 +1222,61 @@
     }
 }
 /* ===== akhir F14-10 ================================================= */
+
+/* ===== F15-01: penampil album Galeri (K267) ========================== */
+/* Penampil `galeri/album` biasanya di dalam halaman. Tombol Layar penuh
+   (`aset/js/galeri.js`) memberi `data-layar-penuh`: penampil menutupi layar
+   (juga di iPhone yang tidak punya Fullscreen API untuk elemen), panggung
+   foto mengisi sisa tinggi, dan halaman di belakangnya tidak ikut bergulir. */
+.galeri-layar-penuh,
+.galeri-layar-penuh body {
+    overflow: hidden;
+}
+
+.penampil-galeri[data-layar-penuh] {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    border-radius: 0;
+    padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+}
+
+.penampil-galeri[data-layar-penuh] > .grid {
+    flex: 1 1 0%;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.penampil-galeri[data-layar-penuh] > .grid > div {
+    min-height: 0;
+}
+
+.penampil-galeri[data-layar-penuh] .panggung-galeri {
+    aspect-ratio: auto;
+    flex: 1 1 0%;
+    min-height: 0;
+}
+
+.penampil-galeri[data-layar-penuh] .keterangan-galeri {
+    min-height: 0;
+    padding-top: 0.75rem;
+}
+
+@media (min-width: 64rem) {
+    .penampil-galeri[data-layar-penuh] > .grid {
+        grid-template-rows: minmax(0, 1fr);
+    }
+}
+
+.penampil-galeri:focus {
+    outline: none;
+}
+
+/* Garis gulir daftar pratinjau tipis di atas latar gelap. */
+.daftar-pratinjau-galeri {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.35) transparent;
+}
+/* ===== akhir F15-01 ================================================= */
