@@ -93,7 +93,9 @@ $keterangan   = trim((string) preg_replace('/\s+/u', ' ', $this->renderSection('
 if ($keterangan === '') {
     $keterangan = esc('Pendaftaran, jadwal, dan hasil ' . trim($acara['nama'] . ' ' . $acara['seri_tahun']) . '.');
 }
-$gambarBagikan = GambarOpsional::bagikan(uri_string());
+// Halaman boleh memberi gambar pratinjau sendiri (bagian `gambar_bagikan`, misalnya foto Galeri F15-01).
+$gambarHalaman = trim($this->renderSection('gambar_bagikan'));
+$gambarBagikan = $gambarHalaman !== '' ? $gambarHalaman : GambarOpsional::bagikan(uri_string());
 // Panel Bagikan (F13-10, K230): alamat publik halaman ini tanpa kueri atau kode;
 // halaman pribadi (bukti) dibagikan sebagai halaman lain bernama acara.
 $jalurBagikan = Bagikan::jalurHalaman(uri_string());
@@ -133,8 +135,10 @@ try {
     <meta property="og:url" content="<?= esc(current_url()) ?>">
     <?php if ($gambarBagikan !== null) : ?>
         <meta property="og:image" content="<?= esc($gambarBagikan) ?>">
-        <meta property="og:image:width" content="1200">
-        <meta property="og:image:height" content="630">
+        <?php if ($gambarHalaman === '') : ?>
+            <meta property="og:image:width" content="1200">
+            <meta property="og:image:height" content="630">
+        <?php endif ?>
         <meta name="twitter:card" content="summary_large_image">
     <?php else : ?>
         <meta name="twitter:card" content="summary">

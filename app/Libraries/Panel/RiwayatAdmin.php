@@ -64,6 +64,10 @@ final class RiwayatAdmin
     public const BIB_CADANGAN   = 'bib_cadangan';
     // Pendaftaran susulan buatan admin (F14-18, K258).
     public const SUSULAN        = 'susulan';
+    // Album foto Galeri (F15-01, K267): unggah dan hapus foto, bucket R2 galeri; tanpa pendaftaran.
+    public const GALERI_UNGGAH  = 'galeri_unggah';
+    public const GALERI_HAPUS   = 'galeri_hapus';
+    public const GALERI_R2      = 'galeri_r2';
     public const TANPA_ID       = '-';
 
     /**
@@ -97,6 +101,9 @@ final class RiwayatAdmin
         self::JENDELA_UBAH       => 'Ubah jendela pengunjung',
         self::BIB_CADANGAN       => 'BIB cadangan',
         self::SUSULAN            => 'Buat pendaftaran susulan',
+        self::GALERI_UNGGAH      => 'Unggah foto galeri',
+        self::GALERI_HAPUS       => 'Hapus foto galeri',
+        self::GALERI_R2          => 'Atur penyimpanan foto galeri',
     ];
 
     /**
@@ -117,6 +124,9 @@ final class RiwayatAdmin
         self::JENDELA_UBAH     => ['app-window', 'biru'],
         self::BIB_CADANGAN     => ['ticket', 'ungu'],
         self::SUSULAN          => ['user-plus', 'ungu'],
+        self::GALERI_UNGGAH    => ['image-plus', 'biru'],
+        self::GALERI_HAPUS     => ['image-minus', 'merah'],
+        self::GALERI_R2        => ['cloud', 'abu'],
         self::LUNAS          => ['circle-check', 'hijau'],
         self::MENUNGGU       => ['hourglass', 'kuning'],
         self::UBAH           => ['pencil', 'biru'],
@@ -202,6 +212,45 @@ final class RiwayatAdmin
 
             throw new DatabaseException('Riwayat tindakan admin gagal dicatat: ' . (string) ($galat['message'] ?? 'tanpa keterangan') . '.', (int) ($galat['code'] ?? 0));
         }
+    }
+
+    /**
+     * Catat tindakan berulang tanpa pendaftaran sebagai satu baris yang
+     * jumlahnya bertambah (misalnya unggah foto galeri satu per satu, F15-01):
+     * bila admin yang sama mencatat tindakan dan `$awalan` yang sama dalam
+     * `$menit` menit terakhir, baris itu diperbarui menjadi
+     * `<awalan><jumlah lama + $tambah><akhiran>`; selain itu baris baru.
+     *
+     * @throws DatabaseException Bila gagal ditulis.
+     */
+    public function catatGabung(string $tindakan, string $awalan, int $tambah, string $akhiran, int $menit = 15): void
+    {
+        $pembangun = $this->db->table('riwayat_admin')
+            ->select('id, ringkasan')
+            ->where('tindakan', mb_substr($tindakan, 0, 30))
+            ->where('nama_admin', mb_substr($this->pelaku['nama'], 0, 100))
+            ->where('dibuat_pada >=', date('Y-m-d H:i:s', strtotime(self::sekarang()) - $menit * 60))
+            ->like('ringkasan', $awalan, 'after')
+            ->orderBy('id', 'DESC')
+            ->limit(1);
+
+        if ($this->pelaku['id'] === null) {
+            $pembangun->where('admin_id IS NULL', null, false);
+        } else {
+            $pembangun->where('admin_id', $this->pelaku['id']);
+        }
+
+        $baris = $pembangun->get()->getRowArray();
+
+        if (is_array($baris) && preg_match('/^(\d+)/', mb_substr((string) $baris['ringkasan'], mb_strlen($awalan)), $cocok) === 1) {
+            $this->db->table('riwayat_admin')->where('id', (int) $baris['id'])->update([
+                'ringkasan' => $awalan . ((int) $cocok[1] + $tambah) . $akhiran,
+            ]);
+
+            return;
+        }
+
+        $this->catat(null, self::TANPA_ID, $tindakan, $awalan . $tambah . $akhiran);
     }
 
     /**

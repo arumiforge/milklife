@@ -204,7 +204,7 @@ final class JejakHalamanAdminTest extends UjiBasisData
         $unduhan = (int) $this->db->insertID();
         $this->db->table('faq')->insert(['kategori' => 'umum', 'pertanyaan' => 'Pertanyaan karangan?', 'jawaban' => 'Jawaban karangan.']);
         $faq = (int) $this->db->insertID();
-        $this->db->table('galeri')->insert(['judul' => 'Album karangan']);
+        $this->db->table('galeri')->insert(['judul' => 'Album karangan', 'jenis' => 'foto', 'slug' => 'album-karangan']);
         $galeri = (int) $this->db->insertID();
         $this->db->table('teks_berjalan')->insert(['teks' => 'Teks karangan', 'urutan' => 1]);
         $teksBerjalan = (int) $this->db->insertID();

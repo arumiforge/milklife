@@ -13,7 +13,8 @@ use Tests\Support\UnggahanSementara;
 /**
  * Galeri tautan luar (F9-06, K140 butir 11): halaman `/galeri` bersakelar
  * (bawaan mati), Pengaturan > Galeri, album bawaan "Seri sebelumnya", dan
- * ikut Backup data/impor (K76). Judul dan tautan album karangan.
+ * ikut Backup data/impor (K76). Judul dan tautan album karangan. Album foto
+ * (F15-01, K267) diuji di `GaleriFotoTest`.
  *
  * @internal
  */
@@ -151,8 +152,15 @@ final class GaleriTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//tr[@data-album]//form[contains(@action, "/hapus")][@data-konfirmasi]')->length, 'Hapus dengan konfirmasi.');
         $this->assertSame(1, $xpath->query('//a[contains(@class, "navigasi-pengaturan-tautan")][@aria-current="page"][contains(., "Galeri")]')->length);
 
-        $formulir = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '/tambah'));
+        $formulir = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '/tambah?jenis=tautan'));
         $this->assertSame(1, $formulir->query('//form[@data-formulir-album][@enctype="multipart/form-data"]//input[@type="file"][@name="sampul"]')->length);
+        $this->assertSame(1, $formulir->query('//form[@data-formulir-album]//input[@type="hidden"][@name="jenis"][@value="tautan"]')->length);
+
+        // Bawaan "Tambah album" sekarang album foto (F15-01): alamat album, tanpa tautan dan sampul.
+        $foto = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '/tambah'));
+        $this->assertSame(1, $foto->query('//form[@data-formulir-album]//input[@type="hidden"][@name="jenis"][@value="foto"]')->length);
+        $this->assertSame(1, $foto->query('//form[@data-formulir-album]//input[@name="slug"]')->length);
+        $this->assertSame(0, $foto->query('//form[@data-formulir-album]//input[@name="sampul" or @name="tautan"]')->length);
     }
 
     public function testAdminMenambahAlbumDenganSampulWebp(): void

@@ -128,7 +128,7 @@ class BerandaPengaturanController extends BaseController
             ['unduhan', 'Unduhan', 'download', 'admin/pengaturan/unduhan', 'Flyer, juknis, dan berkas lain untuk diunduh sekolah.', $depan],
             ['kontak', 'Kontak', 'phone', 'admin/pengaturan/kontak', 'Narahubung dan media sosial.', $depan],
             ['bantuan', 'Bantuan', 'circle-help', 'admin/pengaturan/bantuan', 'Tanya-jawab di halaman Bantuan dan di formulir pendaftaran.', $depan],
-            ['galeri', 'Galeri', 'images', 'admin/pengaturan/galeri', 'Album foto acara yang membuka Instagram atau Google Drive panitia.', $depan],
+            ['galeri', 'Galeri', 'images', 'admin/pengaturan/galeri', 'Album foto lomba yang diunggah panitia, atau tautan ke Instagram dan Google Drive.', $depan],
             ['teks-berjalan', 'Teks berjalan', 'megaphone', 'admin/pengaturan/teks-berjalan', 'Satu baris pengumuman singkat yang bergerak di atas halaman publik.', $depan],
             ['pengumuman', 'Pengumuman', 'message-square-text', 'admin/pengaturan/pengumuman', 'Jendela untuk pengunjung: keputusan resmi panitia dan pengumuman (teks, gambar, berkas, atau video).', $depan],
             ['asisten', 'Sobat MilkLife', 'bot', 'admin/pengaturan/asisten', 'Tombol tanya-jawab di web: sapaan, saran pertanyaan, batas, dan riwayat pertanyaan.', $depan],

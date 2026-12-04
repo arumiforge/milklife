@@ -64,9 +64,12 @@ $routes->get('jadwal/(\d{4}-\d{2}-\d{2})/jpg', 'JadwalController::jpg/$1');
 $routes->get('jadwal/(:num)', 'SeriController::babak/$1');
 // ---------- Akhir seri dan lintasan publik ----------
 
-// ---------- Galeri publik (F9-06) ----------
+// ---------- Galeri publik (F9-06; album foto F15-01, K267) ----------
 // 404 selama sakelar `Galeri.tampil` mati.
 $routes->get('galeri', 'GaleriController::index');
+$routes->get('galeri/([a-z0-9-]+)', 'GaleriController::album/$1');
+$routes->get('galeri/([a-z0-9-]+)/(:num)', 'GaleriController::album/$1/$2');
+$routes->get('galeri/([a-z0-9-]+)/(:num)/unduh', 'GaleriController::unduh/$1/$2');
 // ---------- Akhir galeri publik ----------
 
 // ---------- Rekor kejuaraan publik (F11-06) ----------
@@ -475,6 +478,18 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         $routes->post('galeri/(:num)/hapus', 'GaleriController::hapus/$1');
         $routes->post('galeri/(:num)/aktif', 'GaleriController::aktif/$1');
         $routes->post('galeri/(:num)/(naik|turun)', 'GaleriController::pindah/$1/$2');
+        // Penyimpanan foto di Cloudflare R2 dan foto album (F15-01, K267).
+        $routes->post('galeri/penyimpanan', 'GaleriController::simpanPenyimpanan');
+        $routes->post('galeri/penyimpanan/hapus', 'GaleriController::hapusPenyimpanan');
+        $routes->get('galeri/(:num)/foto', 'GaleriFotoController::index/$1');
+        $routes->post('galeri/(:num)/foto/unggah', 'GaleriFotoController::unggah/$1');
+        $routes->post('galeri/(:num)/foto/simpan', 'GaleriFotoController::simpan/$1');
+        $routes->post('galeri/(:num)/foto/hapus', 'GaleriFotoController::hapus/$1');
+        $routes->post('galeri/(:num)/foto/urutkan-nama', 'GaleriFotoController::urutkanNama/$1');
+        $routes->post('galeri/(:num)/foto/(:num)/(naik|turun)', 'GaleriFotoController::pindah/$1/$2/$3');
+        $routes->post('galeri/(:num)/foto/(:num)/sampul', 'GaleriFotoController::sampul/$1/$2');
+        $routes->post('galeri/(:num)/foto/(:num)/aktif', 'GaleriFotoController::aktif/$1/$2');
+        $routes->post('galeri/(:num)/foto/(:num)/hapus', 'GaleriFotoController::hapus/$1/$2');
         // ---------- Akhir galeri ----------
 
         // ---------- Tabel skor multi-lomba (F9-10) ----------

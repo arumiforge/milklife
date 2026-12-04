@@ -2,14 +2,20 @@
 
 namespace App\Models;
 
+use App\Libraries\Galeri\PenyimpananGaleri;
 use App\Libraries\Unggahan;
 use CodeIgniter\Model;
 use RuntimeException;
 use Throwable;
 
 /**
- * Album galeri (tabel `galeri`, F9-06, K140 butir 11): sampul dan tautan ke
- * album Instagram atau Google Drive panitia.
+ * Album galeri (tabel `galeri`). Dua jenis (`jenis`):
+ *
+ * - `tautan` (F9-06, K140 butir 11): sampul dan tautan ke album Instagram
+ *   atau Google Drive panitia, dibuka di tab baru.
+ * - `foto` (F15-01, K267): foto diunggah admin (`galeri_foto`, `GaleriFotoModel`)
+ *   dan tampil di `/galeri/<slug>`. Sampulnya foto pilihan (`sampul_foto`)
+ *   atau foto pertama yang tampil.
  *
  * - `tautan`: hanya `https://`; `NULL` = belum diisi. Album tanpa tautan
  *   tidak tampil di `/galeri` walaupun aktif.
@@ -42,6 +48,17 @@ class GaleriModel extends Model
      */
     public const BATAS = 60;
 
+    public const JENIS_TAUTAN = 'tautan';
+
+    public const JENIS_FOTO = 'foto';
+
+    /**
+     * Alamat album foto: huruf kecil, angka, dan tanda hubung.
+     */
+    public const POLA_SLUG = '/^[a-z0-9]+(-[a-z0-9]+)*$/D';
+
+    public const PANJANG_SLUG = 80;
+
     /**
      * Panjang terpanjang tiap kolom teks (huruf).
      *
@@ -59,7 +76,7 @@ class GaleriModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['judul', 'keterangan', 'tautan', 'sampul', 'urutan', 'aktif'];
+    protected $allowedFields    = ['jenis', 'judul', 'slug', 'keterangan', 'tautan', 'sampul', 'sampul_foto', 'urutan', 'aktif'];
 
     protected $useTimestamps = true;
     protected $dateFormat    = 'datetime';
@@ -112,33 +129,155 @@ class GaleriModel extends Model
     }
 
     /**
-     * Album yang tampil di `/galeri`: aktif dan bertautan sah, menurut urutan.
-     * Sampul yang berkasnya hilang dikosongkan (kartu memakai latar pengganti).
+     * Album yang tampil di `/galeri`, menurut urutan:
      *
-     * @return list<array{id: int, judul: string, keterangan: string, tautan: string, sampul: string|null, tempat: string}>
+     * - album tautan yang aktif dan bertautan sah (`luar` = true, tab baru);
+     * - album foto yang aktif dan punya paling sedikit satu foto tampil
+     *   (`tautan` = `/galeri/<slug>`, `jumlah` foto tampil).
+     *
+     * `gambar` = alamat sampul lengkap, `srcset` untuk album foto; `null` bila
+     * tidak ada (kartu memakai latar pengganti).
+     *
+     * @return list<array{id: int, jenis: string, judul: string, keterangan: string, tautan: string, luar: bool, sampul: string|null, gambar: string|null, srcset: string|null, tempat: string, jumlah: int}>
      */
     public function publik(?Unggahan $unggahan = null): array
     {
         $unggahan ??= new Unggahan();
-        $hasil = [];
+        $foto   = model(GaleriFotoModel::class);
+        $jumlah = $foto->jumlahAktifPerAlbum();
+        $hasil  = [];
 
-        foreach ($this->where('aktif', 1)->where('tautan IS NOT NULL', null, false)->orderBy('urutan', 'ASC')->orderBy('id', 'ASC')->findAll() as $baris) {
+        foreach ($this->where('aktif', 1)->orderBy('urutan', 'ASC')->orderBy('id', 'ASC')->findAll() as $baris) {
+            $id = (int) $baris['id'];
+
+            if (($baris['jenis'] ?? self::JENIS_TAUTAN) === self::JENIS_FOTO) {
+                $sampul = $this->fotoSampul($baris);
+
+                if (($jumlah[$id] ?? 0) === 0 || ! is_string($baris['slug']) || $baris['slug'] === '' || $sampul === null) {
+                    continue;
+                }
+
+                $kecil   = GaleriFotoModel::alamat($sampul, 'kecil');
+                $besar   = GaleriFotoModel::alamat($sampul, 'besar');
+                $hasil[] = [
+                    'id'         => $id,
+                    'jenis'      => self::JENIS_FOTO,
+                    'judul'      => (string) $baris['judul'],
+                    'keterangan' => (string) $baris['keterangan'],
+                    'tautan'     => site_url('galeri/' . $baris['slug']),
+                    'luar'       => false,
+                    'sampul'     => null,
+                    'gambar'     => $besar,
+                    'srcset'     => $kecil !== null && $besar !== null
+                        ? $kecil . ' ' . PenyimpananGaleri::UKURAN['kecil'] . 'w, ' . $besar . ' ' . PenyimpananGaleri::UKURAN['besar'] . 'w'
+                        : null,
+                    'tempat' => '',
+                    'jumlah' => $jumlah[$id],
+                ];
+
+                continue;
+            }
+
             if (! self::tautanSah($baris['tautan'])) {
                 continue;
             }
 
             $sampul  = is_string($baris['sampul']) && $unggahan->ada($baris['sampul']) ? $baris['sampul'] : null;
             $hasil[] = [
-                'id'         => (int) $baris['id'],
+                'id'         => $id,
+                'jenis'      => self::JENIS_TAUTAN,
                 'judul'      => (string) $baris['judul'],
                 'keterangan' => (string) $baris['keterangan'],
                 'tautan'     => (string) $baris['tautan'],
+                'luar'       => true,
                 'sampul'     => $sampul,
+                'gambar'     => $sampul === null ? null : base_url($sampul),
+                'srcset'     => null,
                 'tempat'     => self::tempat($baris['tautan']),
+                'jumlah'     => 0,
             ];
         }
 
         return $hasil;
+    }
+
+    /**
+     * Album foto yang tampil untuk umum menurut alamatnya, atau `null`.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function albumFotoPublik(string $slug): ?array
+    {
+        if (preg_match(self::POLA_SLUG, $slug) !== 1) {
+            return null;
+        }
+
+        $baris = $this->where('jenis', self::JENIS_FOTO)->where('slug', $slug)->where('aktif', 1)->first();
+
+        return is_array($baris) ? $baris : null;
+    }
+
+    /**
+     * Foto sampul album foto: pilihan admin bila masih tampil, selain itu
+     * foto pertama yang tampil. `null` bila album belum punya foto tampil.
+     *
+     * @param array<string, mixed> $album
+     *
+     * @return array<string, mixed>|null
+     */
+    public function fotoSampul(array $album): ?array
+    {
+        $foto = model(GaleriFotoModel::class);
+
+        if ($album['sampul_foto'] !== null) {
+            $pilihan = $foto->milik((int) $album['id'], (int) $album['sampul_foto']);
+
+            if ($pilihan !== null && (int) $pilihan['aktif'] === 1) {
+                return $pilihan;
+            }
+        }
+
+        $pertama = $foto->where('galeri_id', (int) $album['id'])->where('aktif', 1)->orderBy('urutan', 'ASC')->orderBy('id', 'ASC')->first();
+
+        return is_array($pertama) ? $pertama : null;
+    }
+
+    /**
+     * Alamat album dari judul: huruf kecil tanpa tanda baca, dipisah tanda
+     * hubung, misalnya "Hari 1 – Lari 60 m" menjadi `hari-1-lari-60-m`.
+     */
+    public static function slugDari(string $judul): string
+    {
+        $ascii = function_exists('iconv') ? (string) @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $judul) : $judul;
+        $slug  = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($ascii)), '-');
+        $slug  = rtrim(mb_substr($slug, 0, self::PANJANG_SLUG - 4), '-');
+
+        return $slug === '' ? 'album' : $slug;
+    }
+
+    /**
+     * Alamat yang belum dipakai album lain: `slug`, lalu `slug-2`, `slug-3`, ….
+     */
+    public function slugUnik(string $slug, ?int $kecuali = null): string
+    {
+        $calon = $slug;
+
+        for ($i = 2; $this->slugDipakai($calon, $kecuali); $i++) {
+            $calon = $slug . '-' . $i;
+        }
+
+        return $calon;
+    }
+
+    public function slugDipakai(string $slug, ?int $kecuali = null): bool
+    {
+        $pembangun = $this->builder()->where('slug', $slug);
+
+        if ($kecuali !== null) {
+            $pembangun->where('id !=', $kecuali);
+        }
+
+        return $pembangun->countAllResults() > 0;
     }
 
     /**
@@ -214,7 +353,7 @@ class GaleriModel extends Model
      * Periksa isian formulir (tanpa sampul). Hasilnya data siap simpan dan
      * pesan galat per kotak (kosong bila semua benar).
      *
-     * @param array<string, string> $isian judul, keterangan, tautan, urutan, aktif (`1` atau kosong)
+     * @param array<string, string> $isian jenis (`tautan`/`foto`), judul, slug, keterangan, tautan, urutan, aktif (`1` atau kosong)
      * @param int|null              $id    Yang sedang diubah, `null` untuk yang baru.
      *
      * @return array{0: array<string, mixed>, 1: array<string, string>}
@@ -236,12 +375,27 @@ class GaleriModel extends Model
             $galat['keterangan'] = 'Keterangan terlalu panjang. Persingkat menjadi paling banyak ' . self::PANJANG['keterangan'] . ' huruf.';
         }
 
-        $tautan = trim($isian['tautan'] ?? '');
+        $jenis  = ($isian['jenis'] ?? '') === self::JENIS_FOTO ? self::JENIS_FOTO : self::JENIS_TAUTAN;
+        $tautan = $jenis === self::JENIS_FOTO ? '' : trim($isian['tautan'] ?? '');
 
         if ($tautan !== '' && ! self::tautanSah($tautan)) {
             $galat['tautan'] = str_starts_with(strtolower($tautan), 'http://')
                 ? 'Tautan harus diawali https:// (dengan huruf s). Buka albumnya di peramban, lalu salin alamat lengkapnya dari kotak alamat.'
                 : 'Tautan belum benar. Salin alamat lengkap album dari kotak alamat peramban, diawali https://, misalnya https://www.instagram.com/… atau https://drive.google.com/….';
+        }
+
+        $slug = null;
+
+        if ($jenis === self::JENIS_FOTO) {
+            $slug = strtolower(trim($isian['slug'] ?? ''));
+
+            if ($slug === '') {
+                $slug = $judul === '' ? '' : $this->slugUnik(self::slugDari($judul), $id);
+            } elseif (mb_strlen($slug) > self::PANJANG_SLUG || preg_match(self::POLA_SLUG, $slug) !== 1) {
+                $galat['slug'] = 'Alamat album belum benar. Pakai huruf kecil, angka, dan tanda hubung tanpa spasi, misalnya hari-1-lari-60-m.';
+            } elseif ($this->slugDipakai($slug, $id)) {
+                $galat['slug'] = 'Alamat /galeri/' . $slug . ' sudah dipakai album lain. Pilih alamat lain, misalnya ' . $this->slugUnik($slug, $id) . '.';
+            }
         }
 
         $urutan  = null;
@@ -256,7 +410,9 @@ class GaleriModel extends Model
         }
 
         return [[
+            'jenis'      => $jenis,
             'judul'      => $judul,
+            'slug'       => $slug === '' ? null : $slug,
             'keterangan' => $keterangan,
             'tautan'     => $tautan === '' ? null : $tautan,
             'urutan'     => $urutan,

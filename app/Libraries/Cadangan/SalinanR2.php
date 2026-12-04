@@ -120,6 +120,29 @@ final class SalinanR2
     }
 
     /**
+     * ID akun dan kunci akses tersimpan, dipakai juga bucket Galeri (F15-01,
+     * K267), atau `null` bila salinan belum diatur.
+     *
+     * @return array{id_akun: string, kunci_id: string, rahasia: string}|null
+     *
+     * @throws RuntimeException Bila rahasia tersimpan tidak bisa dibuka.
+     */
+    public static function kredensial(?BaseConnection $db = null): ?array
+    {
+        $baris = self::baris($db);
+
+        if ($baris === null) {
+            return null;
+        }
+
+        return [
+            'id_akun'  => (string) $baris['id_akun'],
+            'kunci_id' => (string) $baris['kunci_id'],
+            'rahasia'  => self::buka((string) $baris['rahasia']),
+        ];
+    }
+
+    /**
      * Simpan pengaturan. `$rahasia` kosong = pakai rahasia yang sudah tersimpan.
      *
      * @param array{id_akun: string, bucket: string, kunci_id: string, folder: string} $isian Sudah diperiksa.

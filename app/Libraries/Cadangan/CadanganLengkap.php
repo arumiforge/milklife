@@ -67,10 +67,13 @@ final class CadanganLengkap
      * langganan notifikasi (F12-05): langganan hanya bisa dikirimi dengan kunci
      * VAPID di `.env` server yang menerimanya, jadi tidak berguna di server lain,
      * dan impor cadangan produksi ke staging tidak membuat staging mengirim
-     * notifikasi ke pengunjung sungguhan. Cadangan malam `cadangan:buat`
+     * notifikasi ke pengunjung sungguhan. Pengaturan penyimpanan foto Galeri
+     * di R2 (`galeri_r2`, F15-01) juga milik server ini: staging yang memuat
+     * cadangan produksi tetap memakai folder R2-nya sendiri, jadi tidak bisa
+     * menghapus foto produksi. Cadangan malam `cadangan:buat`
      * (mysqldump) tetap memuatnya untuk pemulihan server yang sama.
      */
-    public const TABEL_DILEWATI = ['admin', 'migrations', 'salinan_r2', 'langganan_notifikasi'];
+    public const TABEL_DILEWATI = ['admin', 'migrations', 'salinan_r2', 'galeri_r2', 'langganan_notifikasi'];
 
     /**
      * Banyaknya cadangan otomatis `Sebelum_Impor_*.zip` yang disimpan; yang lebih lama dihapus.
