@@ -15,9 +15,13 @@
  *
  * - Ganti foto tiap JEDA milidetik (3 detik, K191) dengan memudar; hanya titik
  *   penanda, tanpa tombol maju/mundur. Geser di layar sentuh juga berpindah.
- * - Berhenti selama: pengunjung memilih kurangi gerak (`prefers-reduced-motion`,
- *   juga tanpa animasi), tab tidak terlihat, wadah di luar layar, fokus papan
- *   ketik ada di dalam wadah, atau penunjuk tetikus di atasnya.
+ * - Ketuk atau klik foto untuk menjeda, ketuk lagi untuk menjalankan lagi
+ *   (K238, `ketuk-jeda.js`, dimuat lebih dulu oleh `tata_letak/publik_tw`);
+ *   selama dijeda tampil tanda "Dijeda" di pojok atas foto.
+ * - Berhenti juga selama: pengunjung memilih kurangi gerak
+ *   (`prefers-reduced-motion`, juga tanpa animasi), tab tidak terlihat, wadah
+ *   di luar layar, fokus papan ketik ada di dalam wadah, atau penunjuk
+ *   tetikus di atasnya.
  * - Foto selain yang tampil tersembunyi (`hidden`), jadi `loading="lazy"`
  *   menahannya. Foto berikutnya dibuka (masih transparan) SIAPKAN milidetik
  *   sebelum gilirannya, jadi baru diunduh menjelang tampil dan tidak ikut
@@ -41,8 +45,7 @@
         var kurangiGerak = window.matchMedia('(prefers-reduced-motion: reduce)');
         var sekarang = Math.max(0, butir.findIndex(function (b) { return b.getAttribute('data-carousel-item') === 'active'; }));
         var terlihat = true;
-        var difokus = false;
-        var ditunjuk = false;
+        var jeda = null;
         var pewaktu = null;
         var persiapan = null;
 
@@ -84,7 +87,7 @@
         // Satu putaran: siapkan foto berikutnya menjelang gilirannya, lalu tampilkan.
         function jalankan() {
             berhenti();
-            if (!kurangiGerak.matches && terlihat && !difokus && !ditunjuk && !document.hidden) {
+            if (!kurangiGerak.matches && terlihat && !(jeda && jeda.berhenti()) && !document.hidden) {
                 persiapan = window.setTimeout(function () { siapkan((sekarang + 1) % butir.length); }, JEDA - SIAPKAN);
                 pewaktu = window.setTimeout(function () {
                     tampilkan(sekarang + 1);
@@ -106,13 +109,11 @@
             });
         });
 
-        wadah.addEventListener('focusin', function () { difokus = true; jalankan(); });
-        wadah.addEventListener('focusout', function (e) {
-            difokus = wadah.contains(e.relatedTarget);
-            jalankan();
-        });
-        wadah.addEventListener('mouseenter', function () { ditunjuk = true; jalankan(); });
-        wadah.addEventListener('mouseleave', function () { ditunjuk = false; jalankan(); });
+        // Ditunjuk, difokus, dan ketuk untuk menjeda (K238).
+        if (window.KetukJeda) {
+            // Tanda di kiri atas foto di ponsel (kanan atas ada logo), kanan atas di layar lebar.
+            jeda = window.KetukJeda.pasang(wadah, { ubah: jalankan, letakTanda: 'left-3 top-3 lg:left-auto lg:right-3' });
+        }
 
         var awalX = null;
         var awalY = null;

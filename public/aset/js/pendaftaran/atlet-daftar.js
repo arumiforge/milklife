@@ -263,14 +263,14 @@
      */
     function tombolBaris(atlet, hapusNomor, ringkas) {
         var tombol = buat('div', 'baris-atlet-tombol flex flex-none gap-1.5');
-        var ubah = buat('button', W.KELAS.garisKecil + ' min-w-9');
+        var ubah = buat('button', W.KELAS.garisKecil + ' min-w-11');
         ubah.type = 'button';
         ubah.appendChild(ikon('pencil'));
         ubah.appendChild(teksTombol(' Ubah', ringkas));
         ubah.setAttribute('aria-label', 'Ubah ' + atlet.nama);
         ubah.title = 'Ubah';
         ubah.addEventListener('click', function () { muatAtlet(atlet); });
-        var hapus = buat('button', W.KELAS.hapusKecil + ' min-w-9');
+        var hapus = buat('button', W.KELAS.hapusKecil + ' min-w-11');
         hapus.type = 'button';
         hapus.appendChild(ikon('trash-2'));
         hapus.appendChild(teksTombol(' Hapus', ringkas));
@@ -430,8 +430,7 @@
             W.draf.konfirmasiSusulan = W.draf.konfirmasiSusulan.filter(function (k) { return k !== kunci; });
             if (masukan.checked) {
                 W.draf.konfirmasiSusulan.push(kunci);
-                masukan.classList.remove('is-invalid');
-                umpan.textContent = '';
+                W.lepasSalah(masukan, umpan);
             }
             t.dikonfirmasi = masukan.checked;
             lencanaTim(lencana, t);

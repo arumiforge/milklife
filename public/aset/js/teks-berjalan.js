@@ -11,11 +11,14 @@
  * Gerakan memakai animasi CSS `.teks-berjalan-isi.berjalan` (lihat
  * `masukan.css`, blok F12-06) dengan jarak dan lama di variabel CSS yang
  * diisi lewat `style.setProperty()` (CSSOM, tidak ditolak CSP seperti atribut
- * `style`). Tanpa tombol Berikutnya dan Jeda (K230): animasi berhenti saat
- * ditunjuk tetikus atau difokus (CSS) dan selama disentuh (kelas `jeda`,
- * sampai `JEDA_SENTUH` milidetik setelah jari diangkat). Bila pengunjung
- * memilih kurangi gerak (`prefers-reduced-motion`), teks tidak bergeser dan
- * semua butir tampil bersusun (kelas `gerak-kurang`).
+ * `style`). Tanpa tombol Berikutnya dan Jeda (K230). Ketuk atau klik bilah
+ * untuk menjeda, ketuk lagi untuk menjalankan lagi, dengan tanda "Dijeda"
+ * di ujung kanan bilah (K238, `ketuk-jeda.js`, dimuat lebih dulu). Ketukan
+ * jari pertama pada tautan yang sedang bergeser hanya menjeda; tautan
+ * terbuka pada ketukan berikutnya. Animasi juga berhenti saat ditunjuk
+ * tetikus atau difokus papan ketik (atribut `data-berhenti`, CSS blok
+ * F12-06). Bila pengunjung memilih kurangi gerak (`prefers-reduced-motion`),
+ * teks tidak bergeser dan semua butir tampil bersusun (kelas `gerak-kurang`).
  *
  * Pembaca layar: wadah `aria-live="off"`, supaya pergantian otomatis tidak
  * terus dibacakan; semua butir tetap ada di halaman.
@@ -38,11 +41,9 @@
     var KECEPATAN = 70;
     var DIAM_PENDEK = 6;
     var BAGIAN_GESER = 0.76;
-    var JEDA_SENTUH = 5000;
 
     var kini = 0;
     var tundaUkur = null;
-    var tundaSentuh = null;
 
     if (butir.length === 0 || !wadah) {
         return;
@@ -102,21 +103,16 @@
         }
     });
 
-    // Sentuhan menahan teks sampai beberapa detik setelah jari diangkat.
-    akar.addEventListener('touchstart', function () {
-        window.clearTimeout(tundaSentuh);
-        akar.classList.add('jeda');
-    }, { passive: true });
-
-    function lepasSentuh() {
-        window.clearTimeout(tundaSentuh);
-        tundaSentuh = window.setTimeout(function () {
-            akar.classList.remove('jeda');
-        }, JEDA_SENTUH);
+    // Ketuk untuk menjeda (K238); hanya selagi ada yang bergeser atau bergiliran.
+    if (window.KetukJeda) {
+        window.KetukJeda.pasang(akar, {
+            bisa: function () { return isiKini().classList.contains('berjalan'); },
+            tautanMenjedaDulu: true,
+            tempatTanda: akar.querySelector('[data-teks-berjalan-baris]') || akar,
+            tandaMelayang: false,
+            kelasTanda: 'bg-white text-primary-900'
+        });
     }
-
-    akar.addEventListener('touchend', lepasSentuh, { passive: true });
-    akar.addEventListener('touchcancel', lepasSentuh, { passive: true });
 
     window.addEventListener('resize', function () {
         window.clearTimeout(tundaUkur);

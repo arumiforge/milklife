@@ -122,10 +122,12 @@
         // `<label class="pilihan"><input type="radio" class="sr-only">Teks</label>`
         pilihan: 'flex flex-auto cursor-pointer flex-col items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-center font-bold text-primary-700 transition hover:bg-primary-50 has-checked:border-primary-700 has-checked:bg-primary-700 has-checked:text-white has-focus-visible:ring-4 has-focus-visible:ring-primary-200 [fieldset.is-invalid_&]:border-red-500 has-disabled:cursor-not-allowed has-disabled:border-dashed has-disabled:bg-gray-100 has-disabled:text-gray-500 has-disabled:hover:bg-gray-100 has-[:checked:disabled]:border-solid has-[:checked:disabled]:border-gray-600 has-[:checked:disabled]:bg-gray-600 has-[:checked:disabled]:text-white has-[:checked:disabled]:shadow-none',
         pilihanKecil: 'flex flex-1 cursor-pointer items-center justify-center border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-primary-700 first:rounded-s-lg last:rounded-e-lg hover:bg-primary-50 has-checked:border-primary-700 has-checked:bg-primary-700 has-checked:text-white has-focus-visible:ring-4 has-focus-visible:ring-primary-200',
-        garisKecil: TOMBOL + ' min-h-9 border border-gray-300 bg-white px-3 py-1.5 text-sm text-primary-700 hover:bg-primary-50 focus:ring-primary-200',
-        hapusKecil: TOMBOL + ' min-h-9 border border-red-600 bg-white px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 focus:ring-red-200',
+        garisKecil: TOMBOL + ' min-h-11 border border-gray-300 bg-white px-3 py-1.5 text-sm text-primary-700 hover:bg-primary-50 focus:ring-primary-200',
+        hapusKecil: TOMBOL + ' min-h-11 border border-red-600 bg-white px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 focus:ring-red-200',
         tautan: 'inline-flex min-h-9 items-center gap-1.5 text-start text-sm font-semibold text-primary-700 hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-200',
-        galatBaris: 'galat-baris mt-1.5 text-sm text-red-700',
+        galatBaris: 'galat-baris mt-1.5 rounded text-sm text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500',
+        // Butir ringkasan galat yang bertaut ke isiannya (`langkah.js`, K237 butir 4).
+        tautanGalat: 'rounded font-medium underline underline-offset-2 hover:text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500',
         keping: 'nomor-beregu-chip inline-block whitespace-nowrap rounded-full border border-gray-200 bg-primary-50 px-2 py-0.5 text-xs leading-normal text-gray-600',
         kepingInti: 'nomor-beregu-chip chip-inti inline-block whitespace-nowrap rounded-full bg-primary-100 px-2 py-0.5 text-xs font-semibold leading-normal text-primary-900',
         kepingCadangan: 'nomor-beregu-chip chip-cadangan inline-block whitespace-nowrap rounded-full border border-dashed border-gray-300 bg-white px-2 py-0.5 text-xs leading-normal text-gray-800',

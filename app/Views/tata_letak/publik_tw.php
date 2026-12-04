@@ -280,6 +280,8 @@ try {
     <script src="<?= aset('js/bagikan.js') ?>"></script>
     <script src="<?= aset('js/salin-id.js') ?>"></script>
     <script src="<?= aset('js/tombol-unduh.js') ?>"></script>
+    <?php // Ketuk untuk menjeda (K238): dipakai teks berjalan dan skrip halaman (carousel pembuka, Our Athletes). ?>
+    <script src="<?= aset('js/ketuk-jeda.js') ?>"></script>
     <?php if ($teksBerjalan !== []) : ?>
         <script src="<?= aset('js/teks-berjalan.js') ?>"></script>
     <?php endif ?>

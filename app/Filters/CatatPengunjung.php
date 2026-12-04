@@ -14,7 +14,9 @@ use Throwable;
  * `App\Libraries\Pengunjung` (global *after*, lihat `Config\Filters`).
  *
  * Hanya `GET` halaman HTML yang berhasil dari peramban sungguhan; halaman
- * admin, JSON, PDF, dan bot dilewati (`Pengunjung::layakDicatat()`).
+ * admin, JSON, PDF, dan bot dilewati (`Pengunjung::layakDicatat()`), juga
+ * potongan HTML yang diambil skrip halaman (`X-Requested-With`, misalnya
+ * saringan Peserta, F14-05), supaya satu kunjungan tidak terhitung berkali-kali.
  * Kegagalan mencatat tidak pernah menggagalkan halaman, hanya dicatat di log.
  */
 class CatatPengunjung implements FilterInterface
@@ -32,7 +34,7 @@ class CatatPengunjung implements FilterInterface
      */
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null): ?ResponseInterface
     {
-        if (! $request instanceof IncomingRequest) {
+        if (! $request instanceof IncomingRequest || $request->isAJAX()) {
             return null;
         }
 

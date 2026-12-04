@@ -61,6 +61,9 @@ final class TeksBerjalanTest extends UjiBasisData
         // Tepat setelah kepala halaman, sebelum isi utama.
         $this->assertSame(1, $xpath->query('//header/following-sibling::div[@data-teks-berjalan][1]')->length);
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/teks-berjalan.js")]')->length);
+        // Ketuk untuk menjeda (K238): pola bersama dimuat lebih dulu, tanda "Dijeda" di ujung bilah.
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "js/ketuk-jeda.js")][following::script[contains(@src, "js/teks-berjalan.js")]]')->length);
+        $this->assertSame(1, $xpath->query(self::BARIS_PUBLIK . '//*[@data-teks-berjalan-baris]')->length);
 
         $butir = [];
 

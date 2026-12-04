@@ -13,17 +13,20 @@ use CodeIgniter\HTTP\ResponseInterface;
  *
  * - Hanya pendaftaran Lunas; data dari `App\Libraries\PesertaPublik`, yang
  *   tidak pernah membaca NISN, tanggal lahir, foto, atau data official.
- * - `index` merender halaman pertama (dan halaman mana pun lewat `?halaman=`)
- *   di server, jadi tetap bekerja tanpa JavaScript. `data` menjawab JSON
- *   untuk pencarian langsung di `aset/js/peserta.js`.
- * - Keduanya dibatasi `throttler` per alamat IP, seperti Cek Pendaftaran.
- * - Selama sakelar `HalamanDepan.tampil_peserta` mati (bawaan), keduanya 404.
+ * - `index` merender halaman dengan saringan dari GET di server, jadi tetap
+ *   bekerja tanpa JavaScript. Permintaan dari `aset/js/peserta.js` ke alamat
+ *   yang sama (kepala `X-Requested-With: XMLHttpRequest`) hanya mendapat
+ *   potongan HTML hasilnya (`peserta/_hasil`), supaya saringan berganti tanpa
+ *   memuat ulang halaman (K244). `Vary` menjaga tembolok tidak mencampur
+ *   keduanya.
+ * - Dibatasi `throttler` per alamat IP, seperti Cek Pendaftaran.
+ * - Selama sakelar `HalamanDepan.tampil_peserta` mati (bawaan), 404.
  * - Halaman memuat nama anak: mesin pencari diminta tidak mengindeksnya.
  */
 class PesertaController extends BaseController
 {
     /**
-     * Batas permintaan (halaman dan JSON) per alamat IP per menit. Pencarian
+     * Batas permintaan (halaman dan potongan) per alamat IP per menit. Pencarian
      * langsung mengirim satu permintaan tiap jeda ketik, jadi lebih longgar
      * dari Cek Pendaftaran.
      */
@@ -47,31 +50,24 @@ class PesertaController extends BaseController
         $saring  = PesertaPublik::saringan($this->request->getGet());
         $lolos   = $this->lolosBatas();
 
-        $this->response->setHeader('X-Robots-Tag', 'noindex');
+        $this->response->setHeader('X-Robots-Tag', 'noindex')->setHeader('Vary', 'X-Requested-With');
 
         if (! $lolos) {
             $this->response->setStatusCode(429)->setHeader('Retry-After', '60');
+        }
+
+        $hasil = $lolos ? $peserta->cari($saring) : null;
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setBody(view('peserta/_hasil', ['saring' => $saring, 'hasil' => $hasil]));
         }
 
         return $this->response->setBody(view('peserta/index', [
             'namaAcara' => (new IsiHalamanDepan())->acara()['nama'],
             'saring'    => $saring,
             'pilihan'   => $peserta->pilihan(),
-            'hasil'     => $lolos ? $peserta->cari($saring) : null,
+            'hasil'     => $hasil,
         ]));
-    }
-
-    public function data(): ResponseInterface
-    {
-        $this->pastikanTampil();
-        $this->response->setHeader('X-Robots-Tag', 'noindex');
-
-        if (! $this->lolosBatas()) {
-            return $this->response->setStatusCode(429)->setHeader('Retry-After', '60')
-                ->setJSON(['pesan' => self::PESAN_BATAS]);
-        }
-
-        return $this->response->setJSON((new PesertaPublik())->cari(PesertaPublik::saringan($this->request->getGet())));
     }
 
     private function pastikanTampil(): void

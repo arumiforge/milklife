@@ -4,14 +4,18 @@
  *
  * Formulir saringan memakai GET, jadi tanpa JavaScript halaman tetap bisa
  * dicari dan dibuka per halaman (render server). Dengan JavaScript,
- * `aset/js/peserta.js` mengambil `/peserta/data` (JSON) saat mengetik atau
- * memilih, menampilkan kerangka selama memuat, dan mengisi kartu (ponsel) dan
- * tabel (layar lebar) dari `<template>` di bawah.
+ * `aset/js/peserta.js` meminta alamat yang sama sebagai potongan HTML
+ * (`peserta/_hasil`) saat mengetik, memilih, atau berpindah halaman, tanpa
+ * memuat ulang halaman; alamat peramban ikut berganti dan tombol Kembali
+ * memulihkan saringan (K244).
  *
  * Isi hanya nama, sekolah, nomor atlet, kelompok umur, putra/putri, dan nomor
  * lomba dari pendaftaran Lunas (`App\Libraries\PesertaPublik`; teks halaman
- * menyebutnya "terverifikasi", K225), dengan avatar
- * lingkaran per kelompok umur dan jenis kelamin, bukan foto (F12-09, K204).
+ * menyebutnya "terverifikasi", K225), tanpa avatar (K244).
+ *
+ * Kalimat jumlah hasil (`[data-keterangan-peserta]`, `aria-live`) dan tombol
+ * "Hapus saringan" (tombol kedua, hanya bila ada saringan) ada di luar
+ * potongan, jadi tetap di tempatnya saat hasil berganti.
  *
  * Ilustrasi nomor lomba G9-05 (K144, F9-17): saat saringan Nomor lomba
  * dipilih, gambarnya tampil di bawah formulir. Nama nomor dipetakan ke berkas
@@ -25,14 +29,11 @@
  * @var array{baris: list<array<string, mixed>>, total: int, halaman: int, jumlah_halaman: int, per_halaman: int}|null $hasil null bila pembatas laju menolak
  */
 
-use App\Controllers\PesertaController;
-use App\Libraries\AvatarAtlet;
 use App\Libraries\IlustrasiBeranda;
 use App\Libraries\PesertaPublik;
 
 $kelasPilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
-$disaring     = $saring['q'] !== '' || $saring['ku'] !== null || $saring['nomor'] !== null || $saring['jk'] !== null;
-$kosongRow    = ['nama' => '', 'sekolah' => '', 'nomor_atlet' => '', 'kelompok_umur' => '', 'jenis_kelamin' => '', 'nomor' => []];
+$disaring     = PesertaPublik::disaring($saring);
 
 // Ilustrasi G9-05 per nomor lomba (id => alamat), hanya yang berkasnya ada.
 $gambarNomor = [];
@@ -49,35 +50,6 @@ foreach ($pilihan as $ku) {
     }
 }
 $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomor']] ?? null);
-
-// Alamat halaman lain dengan saringan yang sama.
-$alamatHalaman = static function (int $halaman) use ($saring): string {
-    $q = array_filter([
-        'q'       => $saring['q'],
-        'ku'      => $saring['ku'],
-        'nomor'   => $saring['nomor'],
-        'jk'      => $saring['jk'],
-        'halaman' => $halaman > 1 ? $halaman : null,
-    ], static fn ($v): bool => $v !== null && $v !== '');
-
-    return site_url('peserta') . ($q === [] ? '' : '?' . http_build_query($q));
-};
-
-$keterangan = static function (?array $hasil, bool $disaring): string {
-    if ($hasil === null) {
-        return '';
-    }
-
-    if ($hasil['total'] === 0) {
-        return $disaring ? 'Tidak ada atlet yang cocok.' : 'Belum ada atlet.';
-    }
-
-    $awal  = ($hasil['halaman'] - 1) * $hasil['per_halaman'] + 1;
-    $akhir = $awal + count($hasil['baris']) - 1;
-
-    return 'Menampilkan ' . number_format($awal, 0, ',', '.') . '–' . number_format($akhir, 0, ',', '.')
-        . ' dari ' . number_format($hasil['total'], 0, ',', '.') . ' atlet';
-};
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
@@ -102,7 +74,7 @@ $keterangan = static function (?array $hasil, bool $disaring): string {
             <?php endif ?>
         </div>
 
-        <form action="<?= site_url('peserta') ?>" method="get" class="mt-6 grid gap-4 md:grid-cols-12 md:items-end" role="search" data-saring-peserta data-alamat-data="<?= site_url('peserta/data') ?>">
+        <form action="<?= site_url('peserta') ?>" method="get" class="mt-6 grid gap-4 md:grid-cols-12 md:items-end" role="search" data-saring-peserta>
             <div class="md:col-span-12 lg:col-span-5">
                 <label for="cari-peserta" class="mb-1.5 block text-sm font-semibold text-gray-900">Cari nama, sekolah, atau nomor atlet</label>
                 <div class="relative">
@@ -143,11 +115,8 @@ $keterangan = static function (?array $hasil, bool $disaring): string {
                     </select>
                 </div>
             </div>
-            <div class="flex gap-2 md:col-span-3 lg:col-span-2">
+            <div class="flex md:col-span-3 lg:col-span-2">
                 <?= komponen('tombol', ['label' => 'Cari', 'tipe' => 'submit', 'ikon' => 'search', 'kelas' => 'flex-1', 'atribut' => ['data-tombol-cari' => '']]) ?>
-                <span<?= $disaring ? '' : ' class="hidden"' ?> data-hapus-saringan>
-                    <?= komponen('tombol', ['label' => 'Hapus saringan', 'href' => site_url('peserta'), 'varian' => 'kedua', 'ikon' => 'x']) ?>
-                </span>
             </div>
         </form>
 
@@ -163,71 +132,25 @@ $keterangan = static function (?array $hasil, bool $disaring): string {
     </div>
 </section>
 
-<div class="mx-auto max-w-screen-xl px-4 py-6">
-    <?php if ($hasil === null) : ?>
-        <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => esc(PesertaController::PESAN_BATAS)]) ?>
-    <?php else : ?>
-        <p class="mb-4 min-h-6 text-sm font-semibold text-gray-700" aria-live="polite" data-keterangan-peserta><?= esc($keterangan($hasil, $disaring)) ?></p>
+<div class="mx-auto max-w-screen-xl px-4 py-6" data-daftar-peserta>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p class="min-h-6 text-sm font-semibold text-gray-700 focus:outline-none" tabindex="-1" aria-live="polite" data-keterangan-peserta><?= esc(PesertaPublik::keterangan($hasil, $disaring)) ?></p>
+        <?= komponen('tombol', ['label' => 'Hapus saringan', 'href' => site_url('peserta'), 'varian' => 'kedua', 'ikon' => 'x', 'atribut' => ['hidden' => ! $disaring, 'data-hapus-saringan' => '']]) ?>
+    </div>
 
-        <div class="hidden" data-pesan-galat>
-            <?= komponen('peringatan', ['jenis' => 'bahaya', 'isi' => '<span data-teks-galat>Daftar peserta gagal dimuat. Periksa sambungan internet, lalu coba lagi.</span>']) ?>
-        </div>
+    <div class="mb-4" hidden data-pesan-galat>
+        <?= komponen('peringatan', ['jenis' => 'bahaya', 'isi' => 'Daftar peserta gagal dimuat. Periksa sambungan internet, lalu coba lagi.']) ?>
+    </div>
 
-        <div class="hidden" data-kerangka-peserta>
-            <?= komponen('kerangka', ['jenis' => 'tabel', 'baris' => 8, 'label' => 'Memuat daftar peserta…']) ?>
-        </div>
+    <div hidden data-kerangka-peserta>
+        <?= komponen('kerangka', ['jenis' => 'tabel', 'baris' => 8, 'label' => 'Memuat daftar peserta…']) ?>
+    </div>
 
-        <div data-wadah-peserta<?= $hasil['total'] === 0 ? ' class="hidden"' : '' ?>>
-            <ul class="grid gap-3 md:hidden" data-daftar-kartu>
-                <?php foreach ($hasil['baris'] as $p) : ?>
-                    <?= view('peserta/_kartu', ['p' => $p, 'bentuk' => 'kartu'], ['saveData' => false]) ?>
-                <?php endforeach ?>
-            </ul>
+    <?= view('peserta/_hasil', ['saring' => $saring, 'hasil' => $hasil], ['saveData' => false]) ?>
 
-            <div class="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-lembut md:block">
-                <table class="w-full text-left text-sm text-gray-700">
-                    <caption class="sr-only">Daftar peserta</caption>
-                    <thead class="bg-gray-50 text-xs font-semibold tracking-wide text-gray-700 uppercase">
-                        <tr>
-                            <th scope="col" class="px-4 py-3 whitespace-nowrap">No. atlet</th>
-                            <th scope="col" class="px-4 py-3">Nama</th>
-                            <th scope="col" class="px-4 py-3">Sekolah</th>
-                            <th scope="col" class="px-4 py-3 whitespace-nowrap">Kelompok umur</th>
-                            <th scope="col" class="px-4 py-3">Nomor lomba</th>
-                        </tr>
-                    </thead>
-                    <tbody data-daftar-baris>
-                        <?php foreach ($hasil['baris'] as $p) : ?>
-                            <?= view('peserta/_kartu', ['p' => $p, 'bentuk' => 'baris'], ['saveData' => false]) ?>
-                        <?php endforeach ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="<?= $hasil['total'] === 0 && $disaring ? '' : 'hidden' ?>" data-kosong-cari>
-            <?= komponen('kosong', ['gambar' => 'gambar/keadaan/tidak-ketemu.webp', 'ikon' => 'search-x', 'judul' => 'Atlet tidak ditemukan', 'teks' => 'Coba sebagian nama saja, periksa ejaannya, atau hapus saringan. Atlet tampil setelah panitia mengonfirmasi pembayaran sekolahnya.']) ?>
-        </div>
-        <div class="<?= $hasil['total'] === 0 && ! $disaring ? '' : 'hidden' ?>" data-kosong-semua>
-            <?= komponen('kosong', ['gambar' => 'gambar/keadaan/kosong-data.webp', 'ikon' => 'users', 'judul' => 'Belum ada peserta', 'teks' => 'Daftar peserta tampil setelah panitia mengonfirmasi pembayaran sekolah.']) ?>
-        </div>
-
-        <nav class="mt-6 flex flex-wrap items-center justify-between gap-3<?= $hasil['jumlah_halaman'] > 1 ? '' : ' hidden' ?>" aria-label="Halaman daftar peserta" data-halaman-peserta>
-            <?= komponen('tombol', ['label' => 'Sebelumnya', 'href' => $alamatHalaman(max(1, $hasil['halaman'] - 1)), 'varian' => 'kedua', 'ikon' => 'chevron-left', 'nonaktif' => $hasil['halaman'] <= 1, 'atribut' => ['data-ke-halaman' => 'sebelum', 'rel' => 'prev']]) ?>
-            <p class="order-first w-full text-center text-sm text-gray-700 sm:order-none sm:w-auto" data-posisi-halaman>Halaman <?= $hasil['halaman'] ?> dari <?= $hasil['jumlah_halaman'] ?></p>
-            <?= komponen('tombol', ['label' => 'Berikutnya', 'href' => $alamatHalaman(min($hasil['jumlah_halaman'], $hasil['halaman'] + 1)), 'varian' => 'kedua', 'ikon' => 'chevron-right', 'ikonKanan' => true, 'nonaktif' => $hasil['halaman'] >= $hasil['jumlah_halaman'], 'atribut' => ['data-ke-halaman' => 'berikut', 'rel' => 'next']]) ?>
-        </nav>
-
-        <p class="mt-8 text-sm text-gray-600">
-            Nama atau nomor lomba salah? Hubungi panitia lewat halaman <a href="<?= site_url('bantuan') ?>" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline">Bantuan</a>.
-        </p>
-
-        <template data-templat-kartu><?= view('peserta/_kartu', ['p' => $kosongRow, 'bentuk' => 'kartu'], ['saveData' => false]) ?></template>
-        <template data-templat-baris><table><tbody><?= view('peserta/_kartu', ['p' => $kosongRow, 'bentuk' => 'baris'], ['saveData' => false]) ?></tbody></table></template>
-        <?php // Avatar per kelompok umur dan putra/putri untuk kartu yang diisi JS (F12-09, K204); `ku-lain` cadangan. ?>
-        <template data-templat-avatar><?php foreach (AvatarAtlet::pasanganTemplat(array_column($pilihan, 'nama')) as [$angkaKu, $jk]) : ?><?= komponen('avatar', ['ku' => $angkaKu, 'jenis_kelamin' => $jk]) ?><?php endforeach ?></template>
-        <template data-templat-nomor><li class="rounded-full bg-primary-100 px-2.5 py-1 text-xs font-semibold text-primary-800"></li></template>
-    <?php endif ?>
+    <p class="mt-8 text-sm text-gray-600">
+        Nama atau nomor lomba salah? Hubungi panitia lewat halaman <a href="<?= site_url('bantuan') ?>" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline">Bantuan</a>.
+    </p>
 </div>
 <?= $this->endSection() ?>
 

@@ -46,7 +46,6 @@ $routes->get('bantuan', 'BantuanController::index');
 // ---------- Peserta publik (F9-12) ----------
 // Hanya pendaftaran Lunas; 404 selama sakelar `HalamanDepan.tampil_peserta` mati.
 $routes->get('peserta', 'PesertaController::index');
-$routes->get('peserta/data', 'PesertaController::data');
 // ---------- Akhir peserta publik ----------
 
 // ---------- Jadwal pertandingan publik (F9-07) ----------

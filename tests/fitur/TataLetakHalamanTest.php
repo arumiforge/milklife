@@ -246,6 +246,9 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertSame(site_url('pendaftaran'), $xpath->query('.//a[@data-menu-bawah-utama]', $bawah)->item(0)?->getAttribute('href'));
         $this->assertSame(0, $xpath->query('.//a[@href="' . site_url('bantuan') . '"]', $bawah)->length, 'Bantuan pindah ke bilah atas dan laci (K230).');
         $this->assertSame(1, $xpath->query('.//li[last()]/button[@data-buka-bagikan][@aria-controls="jendela-bagikan"]', $bawah)->length);
+        // Label paling kecil 12 px (K237 butir 6).
+        $this->assertSame(0, $xpath->query('.//*[contains(@class, "text-[0.6875rem]")]', $bawah)->length);
+        $this->assertSame(4, $xpath->query('.//li/*[not(@data-menu-bawah-utama)][contains(concat(" ", @class, " "), " text-xs ")]', $bawah)->length);
         $this->assertSame(1, $xpath->query('//body[contains(concat(" ", @class, " "), " ada-menu-bawah ")]')->length);
     }
 

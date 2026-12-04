@@ -15,7 +15,7 @@
  * @var list<array{label: string, alamat: string, aktif: bool, ikon: string, utama?: bool, bagikan?: bool}> $butir
  */
 
-$kelas = 'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-[0.6875rem] font-semibold leading-tight';
+$kelas = 'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold leading-tight';
 ?>
 <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Menu bawah" data-menu-bawah-publik>
     <ul class="mx-auto grid max-w-lg grid-cols-5">

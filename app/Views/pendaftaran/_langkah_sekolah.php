@@ -15,15 +15,15 @@ use App\Libraries\Pendaftaran\KelasTampilan as K;
 
     <div class="<?= K::KARTU ?> space-y-5">
         <fieldset data-jalur="sekolah.jenjang">
-            <legend class="<?= K::LABEL ?> !text-base">Jenjang sekolah</legend>
+            <legend class="<?= K::LABEL ?> !text-base" id="sekolah-jenjang-judul">Jenjang sekolah</legend>
             <?php // Ponsel: daftar pilihan (K162); layar sm ke atas: tombol pilihan. Keduanya disamakan `pendaftaran/sekolah.js`. ?>
-            <select class="<?= K::ISIAN ?> sm:hidden [fieldset.is-invalid_&]:border-red-500 [fieldset.is-invalid_&]:bg-red-50" id="sekolah-jenjang-pilih" aria-label="Jenjang sekolah" data-jenjang-pilih>
+            <select class="<?= K::ISIAN ?> sm:hidden [fieldset.is-invalid_&]:border-red-500 [fieldset.is-invalid_&]:bg-red-50" id="sekolah-jenjang-pilih" aria-label="Jenjang sekolah" aria-required="true" data-jenjang-pilih>
                 <option value="">Pilih jenjang sekolah</option>
                 <?php foreach ($wizard['jenjang'] as $kode => $label) : ?>
                     <option value="<?= esc($kode, 'attr') ?>"><?= esc($label) ?></option>
                 <?php endforeach ?>
             </select>
-            <div class="pilihan-tombol hidden flex-wrap gap-2 sm:flex">
+            <div class="pilihan-tombol hidden flex-wrap gap-2 sm:flex" role="radiogroup" aria-labelledby="sekolah-jenjang-judul" aria-required="true">
                 <?php foreach ($wizard['jenjang'] as $kode => $label) : ?>
                     <label class="<?= K::PILIHAN ?>" for="sekolah-jenjang-<?= esc($kode, 'attr') ?>">
                         <input type="radio" class="sr-only" name="sekolah-jenjang" id="sekolah-jenjang-<?= esc($kode, 'attr') ?>" value="<?= esc($kode, 'attr') ?>"><?= esc($label) ?>
@@ -53,7 +53,7 @@ use App\Libraries\Pendaftaran\KelasTampilan as K;
                     <p class="px-3 py-2 text-sm text-gray-600" data-kabupaten-kosong hidden>Kabupaten tidak ditemukan. Coba ketik nama lain.</p>
                 </div>
             </div>
-            <select class="<?= K::ISIAN ?>" id="sekolah-kabupaten" data-jalur="sekolah.kabupaten">
+            <select class="<?= K::ISIAN ?>" id="sekolah-kabupaten" aria-required="true" data-jalur="sekolah.kabupaten">
                 <option value="">Pilih kabupaten</option>
                 <?php foreach ($wizard['kabupaten'] as $kabupaten) : ?>
                     <option value="<?= esc($kabupaten, 'attr') ?>"><?= esc($kabupaten) ?></option>
@@ -66,7 +66,7 @@ use App\Libraries\Pendaftaran\KelasTampilan as K;
         <div>
             <label class="<?= K::LABEL ?>" for="sekolah-npsn">NPSN</label>
             <div class="input-group flex flex-wrap gap-2">
-                <input type="text" class="<?= K::ISIAN ?> !w-auto min-w-0 flex-1" id="sekolah-npsn" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="8 angka" data-jalur="sekolah.npsn" aria-describedby="sekolah-npsn-keterangan">
+                <input type="text" class="<?= K::ISIAN ?> !w-auto min-w-0 flex-1" id="sekolah-npsn" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="8 angka" data-jalur="sekolah.npsn" aria-required="true" aria-describedby="sekolah-npsn-keterangan">
                 <button type="button" class="<?= K::GARIS ?> min-h-12" id="sekolah-cari">
                     <?= ikon('search', 'size-5') ?> Cari
                 </button>
@@ -99,7 +99,7 @@ use App\Libraries\Pendaftaran\KelasTampilan as K;
 
         <div id="sekolah-nama-kotak" hidden>
             <label class="<?= K::LABEL ?>" for="sekolah-nama">Nama sekolah</label>
-            <input type="text" class="<?= K::ISIAN ?>" id="sekolah-nama" maxlength="150" autocomplete="organization" data-jalur="sekolah.nama" placeholder="Contoh: SD Negeri 1 Kudus">
+            <input type="text" class="<?= K::ISIAN ?>" id="sekolah-nama" maxlength="150" autocomplete="organization" data-jalur="sekolah.nama" aria-required="true" placeholder="Contoh: SD Negeri 1 Kudus">
             <div class="<?= K::UMPAN ?>"></div>
         </div>
     </div>

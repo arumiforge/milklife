@@ -117,6 +117,13 @@
             teks.classList.toggle('text-gray-500', !ada);
             tombol.disabled = pilih.disabled;
             tombol.classList.toggle('is-invalid', pilih.classList.contains('is-invalid'));
+            // Pesan galat `<select>` ikut terbaca saat tombol ini difokus (K237 butir 4).
+            var galat = (pilih.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (id) { return id.indexOf('galat-isian-') === 0; });
+            if (galat.length > 0) {
+                tombol.setAttribute('aria-describedby', galat.join(' '));
+            } else {
+                tombol.removeAttribute('aria-describedby');
+            }
             if (pilih.disabled) {
                 tutup();
             }
@@ -164,7 +171,7 @@
             }
         });
         pilih.addEventListener('change', perbarui);
-        new MutationObserver(perbarui).observe(pilih, { attributes: true, attributeFilter: ['class', 'disabled'] });
+        new MutationObserver(perbarui).observe(pilih, { attributes: true, attributeFilter: ['class', 'disabled', 'aria-describedby'] });
         perbarui();
 
         return { perbarui: perbarui };

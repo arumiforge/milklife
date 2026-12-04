@@ -60,6 +60,17 @@ final class CatatPengunjungTest extends UjiBasisData
         $this->assertSame([], $this->halamanTercatat());
     }
 
+    public function testPotonganDariSkripTidakTercatat(): void
+    {
+        service('superglobals')->setServer('HTTP_USER_AGENT', self::PERAMBAN);
+        Services::resetSingle('response');
+        Services::resetSingle('request');
+
+        $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('cek-pendaftaran');
+
+        $this->assertSame([], $this->halamanTercatat());
+    }
+
     public function testHalamanTetapTampilBilaTabelBelumAda(): void
     {
         $this->db->query('DROP TABLE ' . $this->db->prefixTable('kunjungan'));
