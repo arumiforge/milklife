@@ -33,7 +33,7 @@ $bukaLanjutan = array_intersect_key($galat, array_flip(['alamat_dasar', 'model',
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
-<?= $this->section('judul') ?>Pengaturan Sobat MilkLife<?= $this->endSection() ?>
+<?= $this->section('judul') ?>Pengaturan Sobat<?= $this->endSection() ?>
 
 <?= $this->section('judul_halaman') ?>Sobat MilkLife<?= $this->endSection() ?>
 

@@ -33,7 +33,7 @@ $data   = [
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
-<?= $this->section('judul') ?>Pemakaian Sobat MilkLife<?= $this->endSection() ?>
+<?= $this->section('judul') ?>Pemakaian Sobat<?= $this->endSection() ?>
 
 <?= $this->section('judul_halaman') ?>Pemakaian Sobat MilkLife<?= $this->endSection() ?>
 
