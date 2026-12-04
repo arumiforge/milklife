@@ -20,11 +20,13 @@ Panitia bisa mengunduh flyer JPG siap unggah ke media sosial, bergaya flyer Seri
   - Daftar start per heat: pola hasil dengan kolom lintasan atau urutan di kiri dan tanpa prestasi.
 - [ ] Data melimpah dipecah beberapa gambar ("1/3" di pojok) dan diunduh sebagai ZIP; satu gambar langsung JPG. Teks terlalu panjang dikecilkan atau dipotong rapi, tidak keluar kotak.
 - [ ] Tombol "Flyer JPG" di samping tombol PDF: Jadwal pertandingan (per hari), Hasil lomba per nomor (hanya Final yang sudah terbit), Klasemen per KU, Heat dan lintasan per heat. Hanya untuk admin.
+- [ ] Jadwal publik (K251): tombol "Unduh JPG" per hari di halaman Jadwal publik (`/jadwal`), dekat tombol PDF, memakai pembuat flyer jadwal yang sama; hanya tampil bila halaman Jadwal menyala. Hasil disimpan sementara di `writable/cache` (kunci = isi jadwal) agar unduhan berulang tidak membuat gambar ulang; batasi laju per IP seperti unduhan PDF publik bila ada.
+- [ ] Baris UPP dan ISHOMA di flyer jadwal mengikuti K252: tanpa ikon, UPP oranye muda dengan kode dan waktu digabung, ISHOMA hijau muda satu baris rata tengah "ISHOMA — Istirahat, Sholat, dan Makan".
 - [ ] Uji: ukuran gambar 1080 × 1350, pemecahan baris, nama berkas, hasil belum terbit ditolak.
 
 ## Berkas dan uji
 
-`app/Libraries/Flyer/` (baru), controller admin jadwal, hasil, klasemen, dan heat (`JadwalPertandinganController`, `HasilController`, `KlasemenController`, `SeriController`), rute di `app/Config/Routes.php`, view tempat tombol. Dikerjakan setelah F14-04 digabung (tombol PDF baru). Uji `--filter Flyer`.
+`app/Libraries/Flyer/` (baru), controller admin jadwal, hasil, klasemen, dan heat (`JadwalPertandinganController`, `HasilController`, `KlasemenController`, `SeriController`), rute di `app/Config/Routes.php`, view tempat tombol. Dikerjakan setelah F14-04 digabung (tombol PDF baru). Uji `--filter Flyer`. Untuk jadwal publik juga `JadwalController` publik dan view `app/Views/jadwal/index.php`; kerjakan setelah F14-14 digabung.
 
 ## Selesai bila
 

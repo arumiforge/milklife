@@ -1,4 +1,4 @@
-# F14-10 Halaman publik seragam dan istilah BIB
+# F14-10 Halaman publik seragam, istilah BIB, dan poles ponsel
 
 | | |
 |---|---|
@@ -16,7 +16,8 @@ Semua halaman publik memakai pita judul, jejak, tabel, dan pil yang sama, dan ju
 - [ ] Semua tabel publik (Jadwal, Hasil, Klasemen, Rekor, Peserta, Cek Pendaftaran) memakai kepala gradasi oranye–magenta seperti Jadwal dan satu bingkai (pola `komponen('tabel')`); teks kepala tetap kontras cukup.
 - [ ] Pil keadaan publik memakai `lencana` bersudut kecil; bulat penuh hanya tab hari Jadwal; peta warna medali satu tempat bersama (`hasil/index.php`, `beranda/_hasil.php`, `_klasemen_tw.php`).
 - [ ] Judul kolom nomor atlet "BIB" di semua tabel publik dan panel admin, Excel (`app/Libraries/**/…Excel.php`), dan videotron (`layar.js`); kalimat tetap "nomor atlet (BIB)". PDF diurus F14-04 bila sudah digabung; bila belum, ubah juga di view PDF.
-- [ ] Uji terdampak disesuaikan; halaman dicoba di 1366 px dan 390 px.
+- [ ] Poles tampilan ponsel semua halaman publik (K254) di 360 dan 390 px: Beranda, Jadwal, Hasil, Klasemen, Rekor, Peserta, Bantuan, Pengumuman, Galeri, Unduhan, Cek Pendaftaran. Periksa jarak tepi sama (16 px), tidak ada gulir mendatar halaman (tabel lebar menggulir di dalam bingkainya dengan bayangan tepi), judul panjang terpotong rapi, ukuran huruf minimal 14 px untuk isi, target sentuh minimal 44 px, tab dan pil tidak menumpuk, konten tidak tertutup menu bawah dan tombol mengambang. Lampirkan tangkapan layar sebelum dan sesudah di PR.
+- [ ] Uji terdampak disesuaikan; halaman dicoba di 1366 px, 390 px, dan 360 px.
 
 ## Berkas dan uji
 
@@ -28,4 +29,4 @@ Uji terdampak lulus; grep "No. Atlet\|No. atlet\|Nomor atlet (BIB)" di judul kol
 
 ## Catatan
 
-Temuan tinjauan penyeragaman 4 Desember 2026 butir 7, 8, 11; wawancara tahap 3: gradasi untuk semua tabel publik, "BIB saja" (K247, K248).
+Temuan tinjauan penyeragaman 4 Desember 2026 butir 7, 8, 11; wawancara tahap 3: gradasi untuk semua tabel publik, "BIB saja" (K247, K248). Pesan pemilik 4 Desember 2026: "polish dan rapikan tampilan mobile di beberapa halaman publik" (K254).

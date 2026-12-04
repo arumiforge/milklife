@@ -11,13 +11,14 @@ Folder kerja aset gambar Tahap 9 (K140), Tahap 10 (K153), Tahap 11 (K175), dan T
 
 Status tugas gambar hanya dicatat di `agent/PROGRES.md` oleh koordinator.
 
-## Urutan Tahap 14 (nomor lomba putra dan putri, K243)
+## Urutan Tahap 14 (nomor lomba putra dan putri K243, maskot asisten K255)
 
-Gaya tetap anime Tahap 10. Halaman memakai gambar G10-05 sampai berkas tiba, lalu gambar putra/putri langsung tampil tanpa perubahan kode. Latar flyer JPG (K242) diambil dari flyer kiriman pemilik, bukan pesanan Codex.
+Gaya tetap anime Tahap 10. Halaman memakai gambar G10-05 sampai berkas tiba, lalu gambar putra/putri langsung tampil tanpa perubahan kode. Asisten memakai ikon sementara sampai berkas G14-02 tiba. Latar flyer JPG (K242) diambil dari flyer kiriman pemilik, bukan pesanan Codex.
 
 | Tugas | Isi | Dipakai oleh | Perlu sebelum |
 |---|---|---|---|
 | [G14-01](tugas/G14-01-nomor-lomba-putra-putri.md) | Ilustrasi nomor lomba putra dan putri (`nomor/<nama>-<putra\|putri>.webp`, 28 berkas) | F14-08 | 7 Desember |
+| [G14-02](tugas/G14-02-maskot-sobat-milklife.md) | Maskot asisten AI "Sobat MilkLife" (`asisten/sobat-*.webp`, 8 berkas, K255) | F14-16 | 8 Desember |
 
 ## Urutan Tahap 12 (avatar atlet, K204)
 
