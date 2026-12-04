@@ -33,9 +33,9 @@ $data   = [
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
-<?= $this->section('judul') ?>Pemakaian asisten AI<?= $this->endSection() ?>
+<?= $this->section('judul') ?>Pemakaian Sobat<?= $this->endSection() ?>
 
-<?= $this->section('judul_halaman') ?>Pemakaian asisten AI<?= $this->endSection() ?>
+<?= $this->section('judul_halaman') ?>Pemakaian Sobat MilkLife<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
@@ -52,16 +52,16 @@ $data   = [
             <dd class="text-2xl font-bold text-gray-900" data-angka="pesan"><?= $ribuan($jumlah['pesan']) ?></dd>
         </div>
         <div class="<?= $kartu ?>">
-            <dt class="text-sm text-gray-600">Dijawab AI / arahan</dt>
+            <dt class="text-sm text-gray-600">Dijawab lengkap / arahan</dt>
             <dd class="text-2xl font-bold text-gray-900" data-angka="mode"><?= $ribuan($jumlah['pesan_ai']) ?> / <?= $ribuan($arahan) ?></dd>
         </div>
         <div class="<?= $kartu ?>">
-            <dt class="text-sm text-gray-600">Token hari ini</dt>
+            <dt class="text-sm text-gray-600">Kuota terpakai hari ini</dt>
             <dd class="text-2xl font-bold text-gray-900" data-angka="token-hari"><?= $ribuan($tokenHari) ?></dd>
             <dd class="text-xs text-gray-500"><?= esc($batas($atur['token_hari'])) ?></dd>
         </div>
         <div class="<?= $kartu ?>">
-            <dt class="text-sm text-gray-600">Token bulan ini</dt>
+            <dt class="text-sm text-gray-600">Kuota terpakai bulan ini</dt>
             <dd class="text-2xl font-bold text-gray-900" data-angka="token-bulan"><?= $ribuan($tokenBulan) ?></dd>
             <dd class="text-xs text-gray-500"><?= esc($batas($atur['token_bulan'])) ?></dd>
         </div>
@@ -77,7 +77,7 @@ $data   = [
         <div id="grafik-asisten" class="min-h-72" data-grafik-asisten></div>
         <table class="sr-only">
             <caption>Pertanyaan per hari</caption>
-            <thead><tr><th scope="col">Tanggal</th><th scope="col">AI</th><th scope="col">Arahan</th></tr></thead>
+            <thead><tr><th scope="col">Tanggal</th><th scope="col">Lengkap</th><th scope="col">Arahan</th></tr></thead>
             <tbody>
                 <?php foreach ($perHari as $i => $h) : ?>
                     <tr><td><?= esc($data['tanggal'][$i]) ?></td><td><?= $h['pesan_ai'] ?></td><td><?= $data['arahan'][$i] ?></td></tr>
@@ -123,8 +123,8 @@ $data   = [
                         <li class="rounded-lg border border-gray-200 p-3">
                             <div class="mb-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                                 <span><?= esc(tanggal_id($t['dibuat_pada'], true)) ?></span>
-                                <span class="rounded-full px-2 py-0.5 font-semibold <?= $t['mode'] === RiwayatAsisten::MODE_AI ? 'bg-primary-100 text-primary-800' : 'bg-oranye-100 text-oranye-800' ?>"><?= $t['mode'] === RiwayatAsisten::MODE_AI ? 'AI' : 'Arahan' ?></span>
-                                <?php if ($t['token'] > 0) : ?><span><?= $ribuan($t['token']) ?> token</span><?php endif ?>
+                                <span class="rounded-full px-2 py-0.5 font-semibold <?= $t['mode'] === RiwayatAsisten::MODE_AI ? 'bg-primary-100 text-primary-800' : 'bg-oranye-100 text-oranye-800' ?>"><?= $t['mode'] === RiwayatAsisten::MODE_AI ? 'Lengkap' : 'Arahan' ?></span>
+                                <?php if ($t['token'] > 0) : ?><span><?= $ribuan($t['token']) ?> kuota</span><?php endif ?>
                             </div>
                             <p class="break-words font-semibold text-gray-900"><?= esc($t['pertanyaan']) ?></p>
                             <p class="mt-1 whitespace-pre-line break-words text-gray-700"><?= esc($t['jawaban']) ?></p>

@@ -34,16 +34,17 @@ final class PengaturanAsisten
         'panjang_tanya'    => [20, 1000],
     ];
 
-    public const SAPAAN_BAWAAN = 'Halo, aku Sobat MilkLife! Tanyakan apa saja tentang lomba ini, misalnya jadwal, kelompok umur, atau cara daftar. Aku jawab dari isi web ini dan selalu kasih tautannya.';
+    public const SAPAAN_BAWAAN = 'Hai, aku Sobat MilkLife! Mau cek jadwal hari ini, hasil lomba, atau lokasi venue? Tanya aja, nanti aku tunjukkan halamannya.';
 
     /**
      * @var list<string>
      */
     public const SARAN_BAWAAN = [
-        'Kapan dan di mana lombanya?',
-        'Anakku lahir 2016, ikut kelompok umur apa?',
-        'Bagaimana cara mendaftar?',
-        'Di mana aku bisa melihat hasil lomba?',
+        'Jadwal lomba hari ini apa saja?',
+        'Lokasi venue lombanya di mana?',
+        'Di mana lihat hasil lomba?',
+        'Kapan upacara penyerahan piala?',
+        'Sekolah mana yang memimpin klasemen?',
     ];
 
     public const SARAN_MAKS = 5;

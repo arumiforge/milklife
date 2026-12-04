@@ -34,8 +34,8 @@
             nonce: sumber.getAttribute('data-nonce-gaya') || undefined
         },
         series: [
-            { name: 'Dijawab AI', data: data.ai || [] },
-            { name: 'Arahan (tanpa AI)', data: data.arahan || [] }
+            { name: 'Dijawab lengkap', data: data.ai || [] },
+            { name: 'Arahan (tautan saja)', data: data.arahan || [] }
         ],
         colors: ['#234987', '#E85F31'],
         xaxis: {

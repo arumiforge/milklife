@@ -27,7 +27,7 @@ final class Asisten
 
     public const KALIMAT_KOSONG = 'Sobat belum menemukan halaman yang cocok. Coba kata lain, atau buka salah satu halaman ini:';
 
-    public const CATATAN_BATAS = 'Batas tanya AI hari ini sudah habis. Sobat tetap bisa menunjukkan halamannya.';
+    public const CATATAN_BATAS = 'Batas tanya hari ini sudah habis. Sobat tetap bisa menunjukkan halamannya.';
 
     /**
      * Giliran obrolan sebelumnya yang ikut dikirim (pertanyaan + jawaban = 2 pesan per giliran).
@@ -127,7 +127,7 @@ final class Asisten
         $kunci = PengaturanAsisten::kunci();
 
         if ($kunci === '') {
-            throw new RuntimeException('Kunci API belum diisi atau tidak bisa dibuka. Isi kunci API, lalu simpan.');
+            throw new RuntimeException('Kunci layanan belum diisi atau tidak bisa dibuka. Isi kuncinya di Pengaturan lanjutan, lalu simpan.');
         }
 
         if (! PengaturanAsisten::alamatSah($atur['alamat_dasar']) || $atur['model'] === '') {

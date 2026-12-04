@@ -471,7 +471,8 @@ final class AsistenTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//*[@id="panel-asisten" and @role="dialog" and @aria-modal="true" and @hidden]')->length);
         $this->assertSame(1, $xpath->query('//*[@data-obrolan-asisten and @aria-live="polite"]')->length);
         $this->assertSame(1, $xpath->query('//*[@data-privasi-asisten]')->length);
-        $this->assertSame(4, $xpath->query('//button[@data-saran]')->length);
+        $this->assertSame(5, $xpath->query('//button[@data-saran]')->length, 'Lima saran bawaan untuk hari lomba (K264).');
+        $this->assertStringContainsString('disimpan secara anonim', $xpath->query('//*[@data-privasi-asisten]')->item(0)?->textContent ?? '');
         $this->assertSame(1, $xpath->query('//script[@data-alamat-skrip and contains(@src, "asisten-muat")]')->length);
         $this->assertSame(0, $xpath->query('//script[contains(@src, "js/asisten.js")]')->length, 'asisten.js dimuat malas.');
         // Tanpa gambar maskot: ikon.
@@ -657,7 +658,7 @@ final class AsistenTest extends UjiBasisData
         }
     }
 
-    // ---------- Pengaturan > Asisten AI ----------
+    // ---------- Pengaturan > Sobat MilkLife ----------
 
     /**
      * @return array<string, string>
