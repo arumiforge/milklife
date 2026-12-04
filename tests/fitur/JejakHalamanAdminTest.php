@@ -210,6 +210,8 @@ final class JejakHalamanAdminTest extends UjiBasisData
         $teksBerjalan = (int) $this->db->insertID();
         $this->db->table('rekor')->insert(['nomor_lomba_id' => $this->idInduk['lari60putra'], 'kelompok_umur' => 'KU 10', 'nomor' => 'Lari 60 m putra', 'kategori' => 'putra', 'jenis_hasil' => 'waktu', 'cara_waktu' => 'elektronik', 'prestasi' => 950, 'atlet' => 'ATLET KARANGAN', 'sekolah' => 'SD KARANGAN', 'seri' => 'Seri 2']);
         $rekor = (int) $this->db->insertID();
+        $this->db->table('bib_khusus')->insert(['kelompok_umur_id' => $this->idInduk['ku10'], 'nomor_dada' => '2901', 'nama' => 'Tamu Karangan', 'dibuat_pada' => '2026-12-04 08:00:00']);
+        $bibKhusus = (int) $this->db->insertID();
 
         $nomor = $this->idInduk['lari60putra'];
         $this->db->table('babak')->insert(['nomor_lomba_id' => $nomor, 'nama' => 'Final', 'final' => 1, 'urutan' => 1]);
@@ -239,6 +241,7 @@ final class JejakHalamanAdminTest extends UjiBasisData
             'teks-berjalan ([0-9]+)'                 => $teksBerjalan,
             'akun-juri ([0-9]+)'                     => $juri,
             'rekor ([0-9]+)'                         => $rekor,
+            'bib-khusus ([0-9]+)'                    => $bibKhusus,
             'tabel-skor ([0-9]+)'                    => (int) $tabel['id'],
             'tabel-skor ([0-9]+) ([a-z0-9-]+)'       => (string) ($komponen[0]['kode'] ?? ''),
         ];

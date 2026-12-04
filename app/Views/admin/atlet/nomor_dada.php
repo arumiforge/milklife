@@ -5,7 +5,7 @@
  * Tata letak `admin_tw` (F9-15).
  *
  * @var CodeIgniter\View\View $this
- * @var array{atlet: int, sekolah: int, menunggu_bernomor: int, per_kelompok_umur: list<array{nama: string, atlet: int, awalan: string, cukup: bool}>, diurutkan_pada: string|null, diurutkan_oleh: string|null, cadangan: int, cadangan_dipakai: int} $ringkasan
+ * @var array{atlet: int, sekolah: int, menunggu_bernomor: int, per_kelompok_umur: list<array{nama: string, atlet: int, awalan: string, cukup: bool}>, diurutkan_pada: string|null, diurutkan_oleh: string|null, cadangan: int, cadangan_dipakai: int, khusus: int} $ringkasan
  */
 
 use App\Controllers\Admin\NomorDadaController;
@@ -72,6 +72,12 @@ $td     = 'px-3 py-2 align-top';
                     <?php else : ?>
                         Ada <?= $ringkasan['cadangan'] ?> BIB cadangan yang belum dipakai. Setelah diurutkan, cadangan dipesan ulang dengan jumlah sama setelah nomor terakhir yang baru, jadi BIB cadangan perlu dicetak ulang.
                     <?php endif ?>
+                </p>
+            <?php endif ?>
+
+            <?php if ($ringkasan['khusus'] > 0) : ?>
+                <p class="text-sm text-gray-600" id="keterangan-khusus">
+                    Ada <?= $ringkasan['khusus'] ?> BIB khusus, jadi nomor atlet (BIB) tidak bisa diurutkan ulang. Hapus dulu BIB khususnya di menu BIB khusus bila memang perlu.
                 </p>
             <?php endif ?>
         </section>

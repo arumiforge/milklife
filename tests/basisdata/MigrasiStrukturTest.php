@@ -243,6 +243,17 @@ final class MigrasiStrukturTest extends UjiBasisData
             'dibuat_pada'      => ['datetime', false, null],
             'dibuat_oleh'      => ['varchar(100)', false, ''],
         ],
+        // K268: BIB khusus di luar sistem pendaftaran.
+        'bib_khusus' => [
+            'id'               => ['int unsigned', false, null],
+            'kelompok_umur_id' => ['int unsigned', false, null],
+            'nomor_dada'       => ['char(4)', false, null],
+            'nama'             => ['varchar(100)', false, null],
+            'sekolah'          => ['varchar(150)', false, ''],
+            'dibuat_pada'      => ['datetime', false, null],
+            'dibuat_oleh'      => ['varchar(100)', false, ''],
+            'diubah_pada'      => ['datetime', true, null],
+        ],
         // F11-06 (K172): rekor kejuaraan mulai Seri 2.
         'rekor' => [
             'id'             => ['int unsigned', false, null],
@@ -394,6 +405,8 @@ final class MigrasiStrukturTest extends UjiBasisData
         // F14-17: BIB cadangan menahan KU-nya; nomor yang sudah dipakai tetap tercatat bila atletnya dihapus.
         'bib_cadangan.kelompok_umur_id' => ['kelompok_umur', 'RESTRICT'],
         'bib_cadangan.atlet_id'         => ['atlet', 'SET NULL'],
+        // K268: BIB khusus menahan KU-nya.
+        'bib_khusus.kelompok_umur_id' => ['kelompok_umur', 'RESTRICT'],
         // F8-01: riwayat tetap ada (tanpa pendaftaran_id) setelah pendaftarannya dihapus.
         'riwayat_admin.pendaftaran_id' => ['pendaftaran', 'SET NULL'],
         // F12-01: catatan daftar ulang ikut terhapus bersama pendaftarannya.
@@ -540,6 +553,7 @@ final class MigrasiStrukturTest extends UjiBasisData
             'tabel_skor_baris:tabel_skor_id,komponen,kategori,prestasi',
             'daftar_ulang:pendaftaran_id',
             'bib_cadangan:nomor_dada',
+            'bib_khusus:nomor_dada',
         ] as $harapan) {
             $this->assertContains($harapan, $unik, "Kunci unik {$harapan}.");
         }

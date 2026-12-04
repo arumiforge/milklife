@@ -96,6 +96,47 @@ final class NomorDada
     }
 
     /**
+     * Nomor terakhir baru per awalan setelah nomor `$dilepas` dihapus
+     * (BIB cadangan dilepas K256, BIB khusus dihapus K268): turun hanya
+     * selama nomor teratas awalan itu termasuk yang dilepas, jadi nomor yang
+     * pernah dibagikan di bawahnya tidak pernah dipakai ulang (K11).
+     *
+     *     NomorDada::turunkan([['awalan' => '2', 'nomor_terakhir' => 45]], ['2045', '2044', '2040']);
+     *     // ['2' => 43]
+     *
+     * @param list<array{awalan: int|string, nomor_terakhir: int|string|null}> $awalan
+     * @param list<string>                                                      $dilepas
+     *
+     * @return array<string, int> hanya awalan yang berubah => nomor terakhir baru (0 = kembali ke awal)
+     */
+    public static function turunkan(array $awalan, array $dilepas): array
+    {
+        $lepas = [];
+
+        foreach ($dilepas as $n) {
+            if (preg_match('/^[1-9]\d{3}$/D', $n) === 1) {
+                $lepas[$n[0]][(int) substr($n, 1)] = true;
+            }
+        }
+
+        $hasil = [];
+
+        foreach (self::rapikan($awalan) as [$kode, $akhir]) {
+            $awal = $akhir;
+
+            while ($akhir > 0 && isset($lepas[$kode][$akhir])) {
+                $akhir--;
+            }
+
+            if ($akhir !== $awal) {
+                $hasil[$kode] = $akhir;
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
      * Nomor dada dari awalan dan urut: `format('2', 7)` menjadi `'2007'`.
      *
      * @throws InvalidArgumentException Bila awalan atau urut di luar rentang.

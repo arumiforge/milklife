@@ -34,6 +34,10 @@ use Throwable;
  * dengan jumlah yang sama per KU, tepat setelah nomor atlet terakhir yang
  * baru (BIB cadangan perlu dicetak ulang).
  *
+ * BIB khusus (K268, `BibKhusus`): selama ada BIB khusus, urutkan ulang
+ * ditolak karena nomornya sudah tercetak dengan nama. Hapus dulu BIB
+ * khususnya bila memang perlu mengurutkan ulang.
+ *
  * Ini pengecualian kedua aturan "nomor dada tidak dipakai ulang" (selain K94):
  * jangan dijalankan setelah nomor dada dibagikan ke peserta. Bila awalan satu
  * kelompok umur tidak cukup, tidak ada yang diubah.
@@ -55,7 +59,7 @@ final class UrutkanNomorDada
     /**
      * Keadaan sekarang untuk halaman panel, tanpa mengubah apa pun.
      *
-     * @return array{atlet: int, sekolah: int, menunggu_bernomor: int, per_kelompok_umur: list<array{nama: string, atlet: int, awalan: string, cukup: bool}>, diurutkan_pada: string|null, diurutkan_oleh: string|null, cadangan: int, cadangan_dipakai: int}
+     * @return array{atlet: int, sekolah: int, menunggu_bernomor: int, per_kelompok_umur: list<array{nama: string, atlet: int, awalan: string, cukup: bool}>, diurutkan_pada: string|null, diurutkan_oleh: string|null, cadangan: int, cadangan_dipakai: int, khusus: int}
      */
     public function ringkasan(): array
     {
@@ -98,6 +102,7 @@ final class UrutkanNomorDada
             'diurutkan_oleh'    => self::olehTerakhir(),
             'cadangan'          => $cadangan[0],
             'cadangan_dipakai'  => $cadangan[1],
+            'khusus'            => $this->db->table('bib_khusus')->countAllResults(),
         ];
     }
 
@@ -114,6 +119,17 @@ final class UrutkanNomorDada
 
         try {
             $awalan = $this->awalan(true);
+
+            // K268: BIB khusus sudah tercetak dengan nama, jadi menolak urutkan ulang.
+            $khusus = $this->baca('SELECT id FROM bib_khusus FOR UPDATE', []);
+
+            if ($khusus !== []) {
+                $this->db->transRollback();
+
+                return ['berhasil' => false, 'pesan' => 'Nomor atlet (BIB) belum diurutkan ulang dan tidak ada yang berubah karena ada ' . count($khusus)
+                    . ' BIB khusus. Nomornya mungkin sudah tercetak dengan nama. Bila memang perlu mengurutkan ulang, hapus dulu BIB khususnya di menu BIB khusus.',
+                    'atlet' => 0, 'sekolah' => 0, 'dikosongkan' => 0, 'cadangan' => 0];
+            }
 
             // K256: BIB cadangan yang sudah dipakai atlet menolak urutkan ulang;
             // yang belum dipakai dipesan ulang setelah nomor terakhir yang baru.

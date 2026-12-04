@@ -17,6 +17,8 @@ use Throwable;
  * - `awalan_nomor_dada.nomor_terakhir` kembali 0 (awalannya sendiri tetap);
  * - semua BIB cadangan (`bib_cadangan`, K256) dihapus, yang sudah dipakai
  *   maupun belum; pesan lagi di Cadangan dan pengganti bila perlu;
+ * - semua BIB khusus (`bib_khusus`, K268) dihapus; buat lagi di menu
+ *   BIB khusus bila perlu;
  * - pendaftaran Lunas kembali Menunggu (`waktu_lunas` dikosongkan), karena
  *   pendaftaran Lunas selalu punya nomor dada. Tandai Lunas lagi di panel
  *   untuk memberi nomor baru.
@@ -42,8 +44,9 @@ class ResetNomorDada extends BaseCommand
         $nomor    = $db->table('atlet')->where('nomor_dada IS NOT NULL')->countAllResults();
         $lunas    = $db->table('pendaftaran')->where('status', 'lunas')->countAllResults();
         $cadangan = $db->table('bib_cadangan')->countAllResults();
+        $khusus   = $db->table('bib_khusus')->countAllResults();
 
-        CLI::write("Akan dikosongkan: {$nomor} nomor atlet (BIB). BIB cadangan yang dihapus: {$cadangan}. Pendaftaran Lunas yang kembali menjadi Menunggu: {$lunas}.", 'yellow');
+        CLI::write("Akan dikosongkan: {$nomor} nomor atlet (BIB). BIB cadangan yang dihapus: {$cadangan}. BIB khusus yang dihapus: {$khusus}. Pendaftaran Lunas yang kembali menjadi Menunggu: {$lunas}.", 'yellow');
         CLI::write('Penghitung semua awalan kembali ke awal. Tindakan ini tidak bisa dibatalkan; buat cadangan dulu bila ragu (php spark cadangan:buat).');
 
         if (! array_key_exists('ya', $params) && CLI::getOption('ya') === null
@@ -65,6 +68,7 @@ class ResetNomorDada extends BaseCommand
         try {
             $tulis = [
                 $db->table('bib_cadangan')->where('id >', 0)->delete(),
+                $db->table('bib_khusus')->where('id >', 0)->delete(),
                 $db->table('atlet')->where('nomor_dada IS NOT NULL')->update(['nomor_dada' => null, 'diubah_pada' => $sekarang]),
                 $db->table('awalan_nomor_dada')->update(['nomor_terakhir' => 0, 'diubah_pada' => $sekarang]),
                 $db->table('pendaftaran')->where('status', 'lunas')->update(['status' => 'menunggu', 'waktu_lunas' => null, 'diubah_pada' => $sekarang]),
