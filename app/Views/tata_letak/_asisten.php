@@ -11,7 +11,11 @@
  * hanya di `sessionStorage` peramban; peramban hanya bicara ke `asisten/*`.
  *
  * Gambar maskot G14-02 (`aset/gambar/asisten/sobat-*.webp`) dipakai bila
- * berkasnya ada (`GambarOpsional`), selain itu ikon.
+ * berkasnya ada (`GambarOpsional`), selain itu ikon. Pasangan WebP beranimasi
+ * G14-03 (`sobat-*-gerak.webp`, F14-19, K259) dipakai otomatis bila ada, lewat
+ * `<picture>` yang hanya memilihnya bila pengunjung tidak memilih kurangi gerak.
+ * Kelas gerak CSS (`tombol-asisten`, `maskot-*`, blok F14-16 `masukan.css`)
+ * hanya bergerak di dalam `prefers-reduced-motion: no-preference`.
  *
  * @var CodeIgniter\View\View $this
  */
@@ -32,15 +36,18 @@ try {
 }
 
 $gambar = static fn (string $nama): ?string => GambarOpsional::alamat('asisten/' . $nama . '.webp');
-$tombol = $gambar('sobat-tombol');
+$gerak  = static fn (string $nama): ?string => $gambar($nama) === null ? null : GambarOpsional::alamat('asisten/' . $nama . '-gerak.webp');
+$maskot = static fn (string $nama, array $atribut): string => GambarOpsional::imgGerak('asisten/' . $nama . '.webp', $atribut);
+$tombol = $maskot('sobat-tombol', ['class' => 'maskot-asisten maskot-tombol size-full rounded-full bg-white object-contain', 'width' => 192, 'height' => 192]);
 $avatar = $gambar('sobat-avatar');
-$sobat  = $gambar('sobat');
+$sobat  = $maskot('sobat', ['class' => 'maskot-asisten maskot-sapa size-16 shrink-0 object-contain', 'width' => 768, 'height' => 768]);
+$pita   = GambarOpsional::img('asisten/sobat-sapa-latar.webp', ['class' => 'block h-auto w-full rounded-xl', 'width' => 960, 'height' => 400, 'data-pita-asisten' => true]);
 ?>
 <button type="button" class="tombol-asisten fixed end-4 z-[44] inline-flex size-14 items-center justify-center rounded-full bg-primary-800 text-white shadow-angkat ring-4 ring-white transition hover:bg-primary-900 focus:outline-none focus-visible:ring-oranye-300 motion-safe:hover:-translate-y-0.5 lg:end-6 lg:size-16" aria-haspopup="dialog" aria-controls="panel-asisten" aria-expanded="false" data-buka-asisten>
-    <?php if ($tombol !== null) : ?>
-        <img src="<?= esc($tombol, 'attr') ?>" alt="" width="192" height="192" class="size-full rounded-full bg-white object-contain" loading="lazy" decoding="async">
+    <?php if ($tombol !== '') : ?>
+        <?= $tombol ?>
     <?php else : ?>
-        <?= ikon('bot', 'size-7 lg:size-8') ?>
+        <?= ikon('bot', 'maskot-tombol size-7 lg:size-8') ?>
     <?php endif ?>
     <span class="sr-only">Tanya Sobat MilkLife</span>
 </button>
@@ -51,8 +58,12 @@ $sobat  = $gambar('sobat');
     data-alamat-tanya="<?= esc(site_url('asisten/tanya'), 'attr') ?>"
     data-panjang="<?= (int) $atur['panjang_tanya'] ?>"
     data-gambar-berpikir="<?= esc((string) $gambar('sobat-berpikir'), 'attr') ?>"
+    data-gambar-berpikir-gerak="<?= esc((string) $gerak('sobat-berpikir'), 'attr') ?>"
     data-gambar-arahan="<?= esc((string) $gambar('sobat-arahan'), 'attr') ?>"
-    data-gambar-maaf="<?= esc((string) $gambar('sobat-maaf'), 'attr') ?>">
+    data-gambar-arahan-gerak="<?= esc((string) $gerak('sobat-arahan'), 'attr') ?>"
+    data-gambar-maaf="<?= esc((string) $gambar('sobat-maaf'), 'attr') ?>"
+    data-gambar-maaf-gerak="<?= esc((string) $gerak('sobat-maaf'), 'attr') ?>"
+    data-media-gerak="<?= esc(GambarOpsional::MEDIA_GERAK, 'attr') ?>">
     <div class="absolute inset-0 bg-gray-900/50 sm:hidden" data-tutup-asisten aria-hidden="true"></div>
     <div class="relative flex h-[85dvh] max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-angkat sm:h-[560px] sm:max-h-[calc(100dvh-2rem)] sm:w-[380px] sm:rounded-2xl" data-jendela-asisten>
         <div class="flex items-center gap-3 bg-primary-900 px-4 py-3 text-white">
@@ -73,10 +84,9 @@ $sobat  = $gambar('sobat');
         </div>
 
         <div class="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-primary-50 px-4 py-4" data-isi-asisten>
+            <?= $pita ?>
             <div class="flex items-start gap-2" data-sapaan-asisten>
-                <?php if ($sobat !== null) : ?>
-                    <img src="<?= esc($sobat, 'attr') ?>" alt="" width="768" height="768" class="size-16 shrink-0 object-contain" loading="lazy" decoding="async">
-                <?php endif ?>
+                <?= $sobat ?>
                 <p class="rounded-2xl rounded-ss-sm bg-white px-3 py-2 text-sm text-gray-800 shadow-lembut"><?= esc($atur['sapaan']) ?></p>
             </div>
             <ul class="flex flex-wrap gap-2" aria-label="Saran pertanyaan" data-saran-asisten>
