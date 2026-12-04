@@ -32,12 +32,14 @@ class MasukController extends BaseController
     public const PESAN_GAGAL = 'Nama pengguna atau kata sandi salah.';
 
     /**
-     * Hash bcrypt dari nilai acak yang tidak diketahui siapa pun. Dipakai saat
-     * nama pengguna tidak ditemukan, supaya pemeriksaan kata sandi tetap
-     * dijalankan dan lama waktunya sama dengan nama pengguna yang ada.
-     * Bukan kata sandi akun mana pun.
+     * Kunci cache hash tiruan (K236).
      */
-    private const HASH_TIRUAN = '$2y$10$xLAATrC3TMrynDuoOA9/QO44TdACUlM4b0CXkNx6otaOBGHWsAlD6';
+    public const KUNCI_HASH_TIRUAN = 'masuk_admin_hash_tiruan';
+
+    /**
+     * Lama hash tiruan disimpan di cache, dalam detik (30 hari).
+     */
+    private const LAMA_HASH_TIRUAN = 30 * DAY;
 
     /**
      * GET /admin/masuk
@@ -107,7 +109,7 @@ class MasukController extends BaseController
 
         $model = model(AdminModel::class);
         $admin = $model->cariNamaPengguna($namaPengguna);
-        $hash  = $admin['sandi'] ?? self::HASH_TIRUAN;
+        $hash  = $admin['sandi'] ?? self::hashTiruan();
         $cocok = password_verify($sandi, $hash);
 
         if ($admin === null || ! $cocok) {
@@ -143,6 +145,30 @@ class MasukController extends BaseController
         SesiAdmin::akhiri();
 
         return redirect()->to('admin/masuk')->with('pesan_masuk', 'Anda sudah keluar.');
+    }
+
+    /**
+     * Hash dari nilai acak yang tidak diketahui siapa pun, dipakai saat nama
+     * pengguna tidak ditemukan supaya pemeriksaan kata sandi tetap dijalankan.
+     * Dibuat dengan `PASSWORD_DEFAULT`, sama dengan hash akun (`AdminModel`),
+     * sehingga lamanya sama dan tidak membedakan nama pengguna yang ada dan
+     * tidak ada (K236). Disimpan di cache supaya tidak dibuat setiap
+     * permintaan; dibuat ulang bila biaya bawaan PHP berubah. Bukan kata
+     * sandi akun mana pun.
+     */
+    public static function hashTiruan(): string
+    {
+        $cache = service('cache');
+        $hash  = $cache->get(self::KUNCI_HASH_TIRUAN);
+
+        if (is_string($hash) && password_get_info($hash)['algo'] !== null && ! password_needs_rehash($hash, PASSWORD_DEFAULT)) {
+            return $hash;
+        }
+
+        $hash = password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
+        $cache->save(self::KUNCI_HASH_TIRUAN, $hash, self::LAMA_HASH_TIRUAN);
+
+        return $hash;
     }
 
     private function tampilkan(?string $galat = null, ?string $info = null, string $namaPengguna = ''): string

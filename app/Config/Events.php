@@ -2,6 +2,7 @@
 
 namespace Config;
 
+use App\Libraries\PemeriksaanProduksi;
 use CodeIgniter\Events\Events;
 use CodeIgniter\Exceptions\FrameworkException;
 use CodeIgniter\HotReloader\HotReloader;
@@ -37,6 +38,10 @@ Events::on('pre_system', static function (): void {
 
         ob_start(static fn ($buffer) => $buffer);
     }
+
+    // Produksi berhenti dengan halaman 503 bila cookie.secure atau
+    // app.forceGlobalSecureRequests mati (K236). Uji dan spark tidak diperiksa.
+    PemeriksaanProduksi::jalankan();
 
     /*
      * --------------------------------------------------------------------

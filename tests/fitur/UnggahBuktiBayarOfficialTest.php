@@ -180,5 +180,18 @@ final class UnggahBuktiBayarOfficialTest extends UjiBasisData
         $this->assertSame(1, $form->length, 'Hanya pendaftaran Menunggu yang punya kotak unggah.');
         $this->assertStringContainsString('/MAC2A0000126/bukti-bayar', $form->item(0)->getAttribute('action'));
         $this->assertSame('20300001', $xpath->query('.//input[@name="kembali"]', $form->item(0))->item(0)->getAttribute('value'));
+
+        // Kirim sekali, foto dikecilkan di peramban, keterangan ukuran tertaut (K237 butir 3).
+        $this->assertTrue($form->item(0)->hasAttribute('data-kirim-sekali'));
+        $kotak = $xpath->query('.//input[@type="file"][@name="bukti"]', $form->item(0))->item(0);
+        $this->assertSame((string) BerkasBuktiBayar::SISI_MAKSIMAL, $kotak->getAttribute('data-kecilkan-foto'));
+        $this->assertLessThan(BerkasBuktiBayar::BATAS_SIMPAN, (int) $kotak->getAttribute('data-kecilkan-batas'));
+        $keterangan = $xpath->query('.//*[@id="' . $kotak->getAttribute('aria-describedby') . '"]', $form->item(0))->item(0);
+        $this->assertNotNull($keterangan);
+        $this->assertStringContainsString('paling besar 10 MB', $keterangan->textContent);
+        $this->assertSame(1, $xpath->query('.//button[@type="submit"][@data-teks-dikirim]//*[@data-teks-tombol]', $form->item(0))->length);
+
+        // Pengecil foto bersama dimuat sebelum konfirmasi.js.
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "js/kecilkan-foto.js")][following::script[contains(@src, "js/konfirmasi.js")]]')->length);
     }
 }

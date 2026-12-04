@@ -87,6 +87,7 @@ $sprite  = base_url('aset/vendor/lucide/lucide.svg') . (($versi = @filemtime(FCP
     <script src="<?= aset('js/kemajuan.js') ?>"></script>
     <script src="<?= aset('js/konfirmasi.js') ?>"></script>
     <script src="<?= aset('js/pilih-tanggal.js') ?>"></script>
+    <script src="<?= aset('js/kecilkan-foto.js') ?>"></script>
     <?php
     // Wizard dipecah per bagian (F7-30), tanpa alat bangun. Urutan ini wajib:
     // `pendaftaran/dasar.js` membuat `window.Pendaftaran`, setiap bagian memakai

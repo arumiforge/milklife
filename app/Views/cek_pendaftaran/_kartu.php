@@ -181,15 +181,16 @@ $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 
                     <form method="post" action="<?= esc(App\Libraries\BuktiPendaftaran::alamat($p) . '/bukti-bayar', 'attr') ?>" enctype="multipart/form-data"
                         data-konfirmasi-judul="Kirim bukti bayar?"
                         data-konfirmasi="<?= esc('Gambar ini dikirim ke panitia sebagai bukti transfer pendaftaran ' . $p['id_pendaftaran'] . '. Setelah terkirim, Anda tidak bisa menghapusnya.', 'attr') ?>"
-                        data-konfirmasi-tombol="Kirim bukti" data-konfirmasi-jenis="utama">
+                        data-konfirmasi-tombol="Kirim bukti" data-konfirmasi-jenis="utama" data-kirim-sekali>
                         <?= csrf_field() ?>
                         <input type="hidden" name="kembali" value="<?= esc($kode, 'attr') ?>">
                         <label class="sr-only" for="bukti-<?= $urutan ?>">Gambar bukti transfer <?= esc($p['id_pendaftaran']) ?></label>
                         <div class="flex flex-wrap gap-2">
-                            <input class="<?= K::BERKAS ?> !w-auto min-w-0 flex-[1_1_14rem]" type="file" id="bukti-<?= $urutan ?>" name="bukti" accept="image/jpeg,image/png,image/webp" data-ukuran-maksimal="<?= App\Libraries\Panel\BerkasBuktiBayar::BATAS_BITA ?>" required>
-                            <button class="<?= K::UTAMA ?> min-h-12" type="submit"><?= ikon('upload', 'size-5') ?> Unggah bukti bayar</button>
+                            <?php // Foto dikecilkan di peramban seperti wizard (K237 butir 3): sisi terpanjang sama dengan yang disimpan server. ?>
+                            <input class="<?= K::BERKAS ?> !w-auto min-w-0 flex-[1_1_14rem]" type="file" id="bukti-<?= $urutan ?>" name="bukti" accept="image/jpeg,image/png,image/webp" data-ukuran-maksimal="<?= App\Libraries\Panel\BerkasBuktiBayar::BATAS_BITA ?>" data-kecilkan-foto="<?= App\Libraries\Panel\BerkasBuktiBayar::SISI_MAKSIMAL ?>" data-kecilkan-batas="<?= 1500 * 1024 ?>" aria-describedby="bukti-<?= $urutan ?>-keterangan" required>
+                            <button class="<?= K::UTAMA ?> min-h-12" type="submit" data-teks-dikirim="Mengirim…"><?= ikon('upload', 'size-5') ?> <span data-teks-tombol>Unggah bukti bayar</span></button>
                         </div>
-                        <div class="<?= K::BANTU ?>">JPG, PNG, atau WEBP, paling besar 10 MB.</div>
+                        <div class="<?= K::BANTU ?>" id="bukti-<?= $urutan ?>-keterangan">JPG, PNG, atau WEBP, paling besar 10 MB. Foto besar dikecilkan otomatis sebelum dikirim.</div>
                     </form>
                 <?php endif ?>
             </div>

@@ -44,6 +44,18 @@
  *     <input type="file" id="logo_bank" name="logo_bank"
  *         accept="image/jpeg,image/png,image/webp"
  *         data-ukuran-maksimal="<?= Unggahan::BATAS_GAMBAR ?>">
+ *
+ * Formulir yang hanya boleh terkirim sekali (unggah bukti bayar di Cek
+ * Pendaftaran, K237 butir 3) diberi `data-kirim-sekali`. Setelah disetujui,
+ * tombolnya mati, formulir bertanda `aria-busy="true"` dan
+ * `data-sedang-dikirim`, teks tombol (`[data-teks-tombol]`) menjadi
+ * `data-teks-dikirim` (bawaan "Mengirim…"), dan kiriman kedua diabaikan.
+ * Bila halaman dibuka lagi dari riwayat (`pageshow`), tombol aktif lagi.
+ *
+ * Kotak unggah dengan `data-kecilkan-foto="<sisi piksel>"` (pilihan
+ * `data-kecilkan-batas="<bita>"`) dikecilkan dulu di peramban dengan
+ * `KecilkanFoto` (`kecilkan-foto.js`, dimuat lebih dulu) sebelum terkirim.
+ * Bila peramban tidak bisa mengecilkannya, berkas asli yang dikirim.
  */
 (function () {
     'use strict';
@@ -156,15 +168,108 @@
     };
 
     // Kirim tanpa memicu konfirmasi lagi, dengan tombol pengirim yang sama
-    // (supaya nama dan nilai tombolnya ikut terkirim).
+    // (supaya nama dan nilai tombolnya ikut terkirim). Tombol yang sudah
+    // dimatikan `tandaiDikirim()` dinyalakan sebentar supaya tetap ikut.
     function kirim(formulir, pengirim) {
+        var tombol = pengirim && pengirim.form === formulir ? pengirim : undefined;
+        var mati = tombol ? tombol.disabled : false;
+
         formulir.dataset.konfirmasiDisetujui = '1';
 
+        if (tombol) {
+            tombol.disabled = false;
+        }
+
         if (typeof formulir.requestSubmit === 'function') {
-            formulir.requestSubmit(pengirim && pengirim.form === formulir ? pengirim : undefined);
+            formulir.requestSubmit(tombol);
         } else {
             formulir.submit();
         }
+
+        if (tombol) {
+            tombol.disabled = mati;
+        }
+    }
+
+    // ---------- Kirim sekali (K237 butir 3) ----------
+
+    function tombolKirim(formulir) {
+        return formulir.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]');
+    }
+
+    function tandaiDikirim(formulir) {
+        formulir.dataset.sedangDikirim = '1';
+        formulir.setAttribute('aria-busy', 'true');
+
+        Array.prototype.forEach.call(tombolKirim(formulir), function (tombol) {
+            var teks = tombol.querySelector('[data-teks-tombol]');
+
+            tombol.disabled = true;
+
+            if (teks) {
+                if (!teks.hasAttribute('data-teks-awal')) {
+                    teks.setAttribute('data-teks-awal', teks.textContent);
+                }
+                teks.textContent = tombol.getAttribute('data-teks-dikirim') || 'Mengirim…';
+            }
+        });
+    }
+
+    function pulihkanKirim(formulir) {
+        delete formulir.dataset.sedangDikirim;
+        delete formulir.dataset.konfirmasiDisetujui;
+        formulir.removeAttribute('aria-busy');
+
+        Array.prototype.forEach.call(tombolKirim(formulir), function (tombol) {
+            var teks = tombol.querySelector('[data-teks-tombol][data-teks-awal]');
+
+            tombol.disabled = false;
+
+            if (teks) {
+                teks.textContent = teks.getAttribute('data-teks-awal');
+            }
+        });
+    }
+
+    // Halaman dibuka lagi lewat tombol Kembali (bfcache): tombol aktif lagi.
+    window.addEventListener('pageshow', function () {
+        Array.prototype.forEach.call(document.querySelectorAll('form[data-sedang-dikirim]'), pulihkanKirim);
+    });
+
+    // Kecilkan foto di kotak `data-kecilkan-foto` lalu ganti isi kotaknya.
+    // Selalu selesai (tidak pernah gagal): bila tidak bisa, berkas asli tetap.
+    function kecilkanBerkas(formulir) {
+        var kotak = formulir.querySelectorAll('input[type="file"][data-kecilkan-foto]');
+        var tugas = [];
+
+        if (!window.KecilkanFoto || typeof window.DataTransfer !== 'function' || typeof window.Promise !== 'function') {
+            return Promise.resolve();
+        }
+
+        Array.prototype.forEach.call(kotak, function (masukan) {
+            var berkas = masukan.files && masukan.files[0];
+            var sisi = parseInt(masukan.getAttribute('data-kecilkan-foto'), 10);
+            var batas = parseInt(masukan.getAttribute('data-kecilkan-batas'), 10) || undefined;
+
+            if (!berkas || !(sisi > 0)) {
+                return;
+            }
+
+            tugas.push(window.KecilkanFoto.berkas(berkas, sisi, batas).then(function (baru) {
+                // Hasilnya lebih besar dari aslinya (gambar kecil): kirim yang asli.
+                if (baru.size >= berkas.size) {
+                    return;
+                }
+
+                var wadah = new window.DataTransfer();
+                wadah.items.add(baru);
+                masukan.files = wadah.files;
+            }).catch(function () {
+                // Berkas asli dikirim; server tetap memeriksa dan mengecilkannya.
+            }));
+        });
+
+        return Promise.all(tugas);
     }
 
     function teksUkuran(bita) {
@@ -224,6 +329,17 @@
     document.addEventListener('submit', function (peristiwa) {
         var formulir = peristiwa.target;
 
+        if (formulir instanceof HTMLFormElement && formulir.dataset.konfirmasiDisetujui === '1') {
+            delete formulir.dataset.konfirmasiDisetujui;
+            return;
+        }
+
+        // Kiriman kedua saat formulir masih dikirim diabaikan.
+        if (formulir instanceof HTMLFormElement && formulir.dataset.sedangDikirim === '1') {
+            peristiwa.preventDefault();
+            return;
+        }
+
         if (formulir instanceof HTMLFormElement) {
             var kotakBerkas = formulir.querySelectorAll('input[type="file"][data-ukuran-maksimal]');
 
@@ -236,18 +352,45 @@
             }
         }
 
-        if (!(formulir instanceof HTMLFormElement) || !formulir.hasAttribute('data-konfirmasi')) {
+        if (!(formulir instanceof HTMLFormElement)) {
             return;
         }
 
-        if (formulir.dataset.konfirmasiDisetujui === '1') {
-            delete formulir.dataset.konfirmasiDisetujui;
+        var sekali = formulir.hasAttribute('data-kirim-sekali');
+        var kecilkan = formulir.querySelector('input[type="file"][data-kecilkan-foto]') !== null;
+
+        if (!formulir.hasAttribute('data-konfirmasi') && !kecilkan) {
+            if (sekali) {
+                // Setelah peramban mengambil isian formulir ini.
+                window.setTimeout(function () {
+                    tandaiDikirim(formulir);
+                }, 0);
+            }
             return;
         }
 
         peristiwa.preventDefault();
 
         var pengirim = peristiwa.submitter || null;
+        var lanjut = function () {
+            if (sekali) {
+                tandaiDikirim(formulir);
+            }
+
+            if (!kecilkan) {
+                kirim(formulir, pengirim);
+                return;
+            }
+
+            kecilkanBerkas(formulir).then(function () {
+                kirim(formulir, pengirim);
+            });
+        };
+
+        if (!formulir.hasAttribute('data-konfirmasi')) {
+            lanjut();
+            return;
+        }
 
         tanya(
             formulir.getAttribute('data-konfirmasi-judul'),
@@ -256,7 +399,7 @@
             formulir.getAttribute('data-konfirmasi-jenis'),
             function (setuju) {
                 if (setuju) {
-                    kirim(formulir, pengirim);
+                    lanjut();
                 }
             }
         );

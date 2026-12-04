@@ -62,7 +62,7 @@ $jendelaKeputusan = JendelaKeputusan::aktif();
         <form class="cek-formulir relative -mt-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-angkat sm:p-6" method="get" action="<?= site_url('cek-pendaftaran') ?>" role="search">
             <label class="<?= K::LABEL ?>" for="kode">NPSN atau ID pendaftaran</label>
             <div class="flex flex-wrap gap-2">
-                <input class="<?= K::ISIAN ?><?= $galat !== null ? ' is-invalid' : '' ?> !w-auto min-w-0 flex-1 text-lg" type="text" id="kode" name="kode" value="<?= esc($kode) ?>" maxlength="30" autocomplete="off" required aria-describedby="kode-keterangan<?= $galat !== null ? ' kode-galat' : '' ?>">
+                <input class="<?= K::ISIAN ?><?= $galat !== null ? ' is-invalid' : '' ?> !w-auto min-w-0 flex-1 text-lg" type="text" id="kode" name="kode" value="<?= esc($kode) ?>" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="kode-keterangan<?= $galat !== null ? ' kode-galat' : '' ?>"<?= $galat !== null ? ' aria-invalid="true"' : '' ?>>
                 <button class="<?= K::UTAMA_BESAR ?>" type="submit"><?= ikon('search', 'size-5') ?> Cari</button>
             </div>
             <div class="<?= K::BANTU ?>" id="kode-keterangan" data-tanpa-salin>NPSN menampilkan semua pendaftaran sekolah itu. ID pendaftaran (contoh MAC2A0000126) menampilkan satu pendaftaran.</div>
@@ -147,6 +147,8 @@ $jendelaKeputusan = JendelaKeputusan::aktif();
 <?php endif ?>
 <?php // Bilah muat (K89) dan jendela konfirmasi unggah bukti bayar (K83), seperti di tata letak lama. ?>
 <script src="<?= aset('js/kemajuan.js') ?>"></script>
+<?php // Pengecil foto bersama wizard, dipakai konfirmasi.js untuk unggah bukti bayar (K237 butir 3). ?>
+<script src="<?= aset('js/kecilkan-foto.js') ?>"></script>
 <script src="<?= aset('js/konfirmasi.js') ?>"></script>
 <?php if ($sekolah !== null && $jendelaKeputusan) : ?>
     <script src="<?= aset('js/jendela-keputusan.js') ?>" defer></script>
