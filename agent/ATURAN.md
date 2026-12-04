@@ -188,3 +188,4 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Jadwal publik bisa diunduh JPG per hari bergaya flyer (K251). Baris UPP dan ISHOMA tanpa ikon dan berwarna khusus; ISHOMA satu sel rata tengah "ISHOMA — Istirahat, Sholat, dan Makan"; UPP kolom kode dan waktu digabung (K252).
 - `aset()` memberi versi dari isi berkas, sehingga deploy hanya mengganti alamat berkas yang berubah (K253).
 - Asisten AI "Sobat MilkLife" hanya menjawab dari konten publik dengan tautan, penyedia kompatibel OpenAI dan semua batas diatur di panel, kunci API terenkripsi, bawaan mati; batas tercapai atau API gagal = mode arahan berisi tautan tanpa AI; pertanyaan disimpan tanpa identitas 30 hari (K255).
+- BIB cadangan dipesan per KU setelah nomor terakhir; atlet pengganti dan atlet baru Lunas memakai cadangan terkecil dulu; cetak dengan garis isian nama; panel punya daftar BIB cadangan, cadangan regu estafet, dan riwayat Ganti atlet (K256).
