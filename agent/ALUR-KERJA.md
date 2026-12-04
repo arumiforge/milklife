@@ -32,6 +32,7 @@ How every session works. The short mandatory rules are in `CLAUDE.md`.
 4. Merge when CI is green and there is no conflict; being behind `main` is fine. A stacked chain may be merged in order when each head's tree equals a tree CI tested green. If `main` turns red, fix forward in the next PR.
 5. Wait for CI with one background script; do not poll by hand.
 6. Tests must not hard-code counts that every PR changes (for example the number of menu items); derive them from the source.
+7. Sessions compact at 400k tokens (`.claude/settings.json`, K257). When a coordinator session grows long, hand off to a new session with the open PRs, running sub-agent branches, and next tasks; status stays in `agent/PROGRES.md`.
 
 ## Tests
 
