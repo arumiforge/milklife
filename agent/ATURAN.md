@@ -31,7 +31,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - NISN yang sudah terdaftar ditolak; perubahan atlet terdaftar lewat admin (K06).
 - Pendaftaran baru masuk hanya bersama bukti transfer, di langkah 5 (K90). Ofisial bisa menambah bukti lewat Cek (K83).
 - Kirim pendaftaran idempoten dengan `kunci_kirim` unik (K118 B2). Galat CSRF terlihat, `regenerate = false` (K118 B1).
-- Turnstile di wizard, Cek Pendaftaran, dan masuk admin; kunci kosong = mati; kunci rahasia tidak pernah di git (K122). Cek Pendaftaran tidak diperiksa lagi 30 menit setelah lolos (K128).
+- Turnstile di wizard, Cek Pendaftaran, dan masuk admin; kunci kosong = mati; kunci rahasia tidak pernah di git (K122). Cek Pendaftaran tidak diperiksa lagi 30 menit setelah lolos, selama alamat IP sama dan paling banyak 30 pencarian (K128, K236). Produksi menolak berjalan bila cookie `Secure` atau `forceGlobalSecureRequests` mati (K236).
 - CSP menyala, termasuk izin `challenges.cloudflare.com`; tanpa skrip dan gaya sebaris tanpa nonce (K127).
 - Wizard: isian salah kembali normal saat diubah (K88); jendela konfirmasi, bilah muat, pemilih tanggal (K89).
 - Admin tidak membuat pendaftaran baru dari panel (K58). Ofisial tidak mengubah pendaftaran tersimpan (K32).
@@ -134,7 +134,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Halaman depan: nomor lomba satu KU satu baris di desktop, isi KU bisa disembunyikan, kolom Putra dan Putri terpisah, ikon lebih besar; kartu KU berart khas sebagai latar pudar seluruh kartu (K180) dengan isian huruf bertekstur, angka KU memenuhi kartu dan terpotong kotak di tepi bawah dan kanan, dan jumlah nomor individu dan beregu berupa ikon dan angka di bawah yang boleh menimpa angka (K179); tanpa ikon tanggal/lokasi/pengeras suara di bawah hero, dan di ponsel lokasi Supersoccer Arena ditulis SSA (K179); titik slide ponsel disembunyikan; tombol unduh hasil ikon saja; tombol sejenis di ponsel satu baris dengan satu tombol berteks (K175).
 - Hero halaman depan: slideshow foto berganti tiap 3 detik; sembilan foto bawaan dari pemilik, dan `halaman-depan:carousel` mengganti salinan foto bawaan lama di server yang sudah berjalan tanpa menyentuh foto unggahan admin; di bawah layar lg logo acara di kanan judul, lapisan teratas (K191).
 - Rekor kejuaraan per nomor, spesifikasi alat (teks bebas), dan cara pencatatan waktu (tangan dan elektronik tidak saling memecahkan): rekor baru saat hasil Final terbit bila lebih baik dari rekor yang berlaku (belum ada rekor = prestasi terbaik Final), sama tidak memecahkan; NM, DNS, DNF, DQ tidak membuat rekor; tanda CR di hasil, PDF, Excel, dan videotron; tarik terbitan mengembalikan rekor lama; admin bisa mengisi rekor dengan tangan; halaman Rekor publik bersakelar, bawaan mati (K172).
-- Nomor acara per babak (Acara 101, 102, …): diberi admin dengan satu tombol, berurutan menurut tanggal dan jam mulai nomor awal (bawaan 101), menimpa nomor lama; babak tanpa tanggal tanpa nomor; bisa diubah per babak, tidak boleh kembar; babak tanpa nomor tetap tampil tanpa label (K172).
+- Kode per babak (101, 102, …; dulu "nomor acara", K240): diberi admin dengan satu tombol, berurutan menurut tanggal dan jam mulai nomor awal (bawaan 101), menimpa nomor lama; babak tanpa tanggal tanpa nomor; bisa diubah per babak, tidak boleh kembar; babak tanpa nomor tetap tampil tanpa label (K172).
 - Status nomor: alasan wajib bila "Tidak dilombakan" dan tampil di hasil publik walau belum terbit; terpisah dari sakelar Aktif pendaftaran; batas peserta 1–99 (atlet untuk individu, regu untuk beregu), dihitung dari peserta Lunas sampai ada yang ditandai hadir (K176).
 - Kode NM dan r hanya untuk nomor jarak (lompat dan lempar): NM tanpa peringkat, terisi otomatis saat tersimpan bila semua percobaan gagal; r tetap dinilai bila punya prestasi, boleh lolos dan juara; pasal DQ paling banyak 12 huruf, hanya untuk DQ (K176).
 - Rekor: prestasi terbaik yang sama dicatat sebagai rekor bersama; hanya babak Final; rekor tetap bila atlet dihapus, ikut terhapus bila babak Final dihapus (K176).
@@ -150,7 +150,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - PWA dengan menu Pasang aplikasi; notifikasi web push lewat `minishlink/web-push`, kunci VAPID di server, pengunjung mengizinkan sendiri, panitia mengirim dari panel (K201).
 - Teks berjalan satu baris dan jendela pengumuman (gambar, berkas, teks, video, sematan YouTube/Vimeo `https://`) diatur admin, bersakelar bawaan mati, sekali per versi per pengunjung, tidak bersamaan dengan jendela K200 (K202); tampil satu daftar dengan jendela keputusan panitia, masing-masing bisa diaktifkan atau dinonaktifkan (K235).
 - Panel admin: atlet unik dihitung sekali walau ikut beberapa nomor; kartu tahap berikutnya di dasbor; grafik dan data rinci di menu Analitik, dasbor tinggal kartu ringkas (K233); menu Riwayat langsung menampilkan semua tindakan; semua tabel berhalaman, bersaringan, dan bisa diurutkan; data baru bisa diekspor Excel dan PDF (K203).
-- Daftar atlet memakai avatar lingkaran menurut kelompok umur dan jenis kelamin, bukan foto asli; gambar dari Codex (G12-01), sementara lingkaran berinisial (K204); tidak di Cek Pendaftaran (K229).
+- Daftar atlet memakai avatar lingkaran menurut kelompok umur dan jenis kelamin, bukan foto asli; gambar dari Codex (G12-01), sementara lingkaran berinisial (K204); tidak di Cek Pendaftaran (K229) dan tidak di Peserta publik (K244).
 - Jenis babak hanya Penyisihan, Semi final, dan Final; jadwal bisa diunggah dan diunduh sebagai Excel berformat panitia, satu baris per seri: nomor seri, waktu mulai, nomor lomba, putra/putri, KU, jenis babak (K208).
 - Jadwal hari lomba dikelompokkan per sesi; tiap hari boleh punya sesi berapa saja, nomor sesi otomatis berurutan lintas hari (Sesi 1 sampai sesi terakhir di hari terakhir), keterangan dan jam mulai diatur admin (K219). UPP dan ISHOMA butir jadwal tersendiri yang ditambah admin; isi UPP daftar bebas nomor lomba dari hari mana pun ditambah teks bebas (K220).
 
@@ -159,15 +159,15 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Tahap 13 dikerjakan paling banyak 3 sub-agen per gelombang; jadwal di `sumber/jadwal-seri-2/` adalah data awal yang disunting panitia di panel (K215).
 - Cetak BIB: tabel sekolah bernomor, berhalaman, bersaringan, bisa diurutkan; unduh semua dipisah Gambar (ZIP JPG) dan PDF, begitu juga per sekolah (K216).
 - Jam selalu 24 jam `07.00`, tanpa AM/PM dan tanpa "WIB"; isian jam panel bukan `type="time"`/`datetime-local` bawaan peramban (K217).
-- Data awal jadwal: Hari 1 = 9 Desember 2026, "40 M KU12 Final" = Final 40 m KU 8, nomor acara urut ulang 101–184, baris Pa/Pi = babak putra dan putri bernomor acara sama, jam apa adanya dengan tanda "jam tidak urut" di admin, tidak ada nomor lomba baru (K218).
-- Trilomba satu babak Final; jadwal menampilkan baris per komponen dengan nomor acara dan jam sendiri (K221).
+- Data awal jadwal: Hari 1 = 9 Desember 2026, "40 M KU12 Final" = Final 40 m KU 8, kode urut ulang 101–184, baris Pa/Pi = babak putra dan putri berkode sama, jam apa adanya dengan tanda "jam tidak urut" di admin, tidak ada nomor lomba baru (K218).
+- Trilomba satu babak Final; jadwal menampilkan baris per komponen dengan kode dan jam sendiri (K221, K240).
 - Denah venue tampil di Jadwal publik, bisa diunduh di Unduhan, dan bisa diganti admin (K222).
 - Batal BIB diambil dan batal Ikut/Tidak ikut juga di Rekap kehadiran, dengan konfirmasi dan Riwayat; semua babak (termasuk nama lama) bisa dihapus dengan konfirmasi dan Riwayat (K224).
 - Halaman publik umum tidak memakai "Lunas": "Terverifikasi" atau tanpa istilah; Lunas tetap di Cek Pendaftaran, bukti PDF, dan panel admin (K225).
 - Jendela keputusan panitia di halaman depan sekali per jam per pengunjung; tombol jendela selalu kontras, juga tanpa gambar kuas, tanpa garis tambahan saat jendela dibuka (K226, K230).
 - Banner pasang aplikasi setelah jendela pertama, "Nanti" menyembunyikan 3 hari, tidak tampil bila sudah dipasang; kartu ajakan di halaman depan, Jadwal, dan Hasil (K227).
-- "Our Athletes" berisi gelembung atlet acak (avatar, nama, sekolah, KU, satu nomor lomba) dan angka ringkas; avatar art Codex G12-01 per KU dan jenis kelamin (K228); tanpa teks dan tombol Jeda di atas gelembung (K230).
-- Gelembung atlet dan teks berjalan tanpa tombol Jeda/Berikutnya: berhenti selama ditunjuk, difokus, atau disentuh, dan diam bila pengunjung memilih kurangi gerak (K230).
+- "Our Athletes" berisi kartu atlet acak mendatar yang bergeser tanpa akhir dalam dua baris berlawanan arah (avatar, nama, sekolah, KU, satu nomor lomba) dan angka ringkas; avatar art Codex G12-01 per KU dan jenis kelamin (K228, K245); tanpa tombol Jeda (K230).
+- Carousel pembuka, Our Athletes, dan teks berjalan tanpa tombol Jeda/Berikutnya: ketukan menjeda dan ketukan berikutnya menjalankan lagi, dengan tanda "Dijeda"; berhenti selama ditunjuk atau difokus, dan diam bila pengunjung memilih kurangi gerak (K230, K238).
 - Setelah pendaftaran ditutup, halaman depan cukup menulis "Ditutup" tanpa "sejak" dan tanggal (K230).
 - Tombol Bagikan membuka panel: bagikan lewat aplikasi HP, WhatsApp, Facebook, X, Telegram, salin tautan, dan kode QR halaman (bisa diunduh); yang dibagikan selalu alamat publik tanpa kueri atau kode (K230).
 - Istilah pembagian babak "Heat" di semua tempat, tanpa pilihan Seri; istilah yang kurang dikenal (misalnya "benih") diganti kata akrab, boleh tidak baku, dengan penjelasan singkat; nama acara "Seri 2 – 2026" dan alamat `admin/seri`, `layar/seri` tetap (K231).
@@ -175,3 +175,12 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Menu Analitik: grafik dan tabel data lengkap untuk Pendaftaran & peserta, Daftar ulang & kehadiran, Hasil & prestasi, dan Keuangan (K233).
 - Videotron per heat; kepala layar tanpa tulisan nama acara dan seri, logo di kanan dalam kotak heat; daftar `/layar` bernomor, tautan di tab baru, sesi pagi dan siang berdampingan di desktop (K234).
 - Jendela keputusan panitia diatur admin (judul, isi, tombol); semua jendela pengunjung satu daftar, masing-masing bisa diaktifkan atau dinonaktifkan; aturan tampil K226 tetap (K235).
+
+## Tahap 14 (penyempurnaan sebelum hari lomba Seri 2)
+
+- Isian wasit: "Kedatangan" (bukan "Tiba ke-"), tanpa Pasal DQ, prestasi dan keterangan sebaris, nama dan sekolah di kiri dan BIB di kanan, kotak sesuai jenis nomor; kiriman berbatas waktu dan isian belum tersimpan bisa dipulihkan (K237, K239).
+- Semua PDF bisa F4 atau A4 lewat menu di tombol PDF; kepala kiri judul dan hari-tanggal, kanan logo; kaki kiri nama acara, seri, dan tahun, kanan "hal : n/N" tanpa garis (K241).
+- Flyer JPG 1080 × 1350 bergaya flyer Seri 1 untuk jadwal per hari, hasil final per nomor, juara umum per KU, dan daftar start per heat; latar dari flyer pemilik (K242).
+- Ilustrasi nomor lomba sesuai jenis kelamin; campuran dan berkas yang belum ada memakai gambar lama (K243).
+- Saringan Peserta tanpa muat ulang, alamat diperbarui diam-diam (K244). Denah diperbesar di halaman yang sama (K246).
+- Galat formulir terbaca pembaca layar dan fokus pindah ke isian salah pertama; tombol paling sedikit 44 px; tulisan putih di atas oranye memakai `oranye-600` (K237).

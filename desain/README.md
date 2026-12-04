@@ -4,12 +4,20 @@ Folder kerja aset gambar Tahap 9 (K140), Tahap 10 (K153), Tahap 11 (K175), dan T
 
 | Folder | Isi | Ditulis oleh |
 |---|---|---|
-| `referensi/` | Rujukan gaya dari pemilik: `gaya-anime-lintasan.webp` (gaya ilustrasi Tahap 10) dan `hero-editorial.webp` (tata hero foto editorial), K153; `stadion-ssa-*.webp` (foto Supersoccer Arena Kudus, rujukan bentuk stadion), K158 | Claude |
+| `referensi/` | Rujukan gaya dari pemilik: `flyer-*-seri-1.jpg` (flyer jadwal, hasil dengan nama atlet disamarkan, dan perolehan medali Seri 1), K242; `gaya-anime-lintasan.webp` (gaya ilustrasi Tahap 10) dan `hero-editorial.webp` (tata hero foto editorial), K153; `stadion-ssa-*.webp` (foto Supersoccer Arena Kudus, rujukan bentuk stadion), K158 | Claude |
 | `tugas/` | Brief satu tugas gambar per berkas, `G<tahap>-<urut>-<slug>.md` | Claude |
 | `catatan/` | Catatan pembuatan per tugas: berkas, ukuran, ringkasan prompt | Codex |
 | `../public/aset/gambar/<folder di brief>/` | Gambar jadi yang dipakai web | Codex |
 
 Status tugas gambar hanya dicatat di `agent/PROGRES.md` oleh koordinator.
+
+## Urutan Tahap 14 (nomor lomba putra dan putri, K243)
+
+Gaya tetap anime Tahap 10. Halaman memakai gambar G10-05 sampai berkas tiba, lalu gambar putra/putri langsung tampil tanpa perubahan kode. Latar flyer JPG (K242) diambil dari flyer kiriman pemilik, bukan pesanan Codex.
+
+| Tugas | Isi | Dipakai oleh | Perlu sebelum |
+|---|---|---|---|
+| [G14-01](tugas/G14-01-nomor-lomba-putra-putri.md) | Ilustrasi nomor lomba putra dan putri (`nomor/<nama>-<putra\|putri>.webp`, 28 berkas) | F14-08 | 7 Desember |
 
 ## Urutan Tahap 12 (avatar atlet, K204)
 
