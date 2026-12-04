@@ -403,6 +403,31 @@ final class JadwalExcelSesiTest extends CIUnitTestCase
         $buku = JadwalExcel::ekspor([], $sesi, $butir)->lembar();
         $this->assertSame(['Jadwal', 'Sesi dan acara lain', 'Petunjuk'], $buku->getSheetNames());
         $this->assertSame([], JadwalExcel::bacaSel([['judul' => 'Sesi dan acara lain', 'sel' => $buku->getSheet(1)->toArray()]], 2026)['baris']);
+
+        // K240: kolom nomor 101, 102, … berjudul "Kode".
+        $this->assertSame(['Tanggal', 'Jam', 'Jenis', 'Kode', 'Isi'], $buku->getSheet(1)->rangeToArray('A1:E1')[0]);
+    }
+
+    public function testKolomKodeAtauAcaraLamaTidakMengganggu(): void
+    {
+        // Berkas panitia dengan kolom Kode (K240) atau judul lama "Acara"/"No. Acara"
+        // tetap terbaca; kodenya sendiri tidak diubah lewat Excel.
+        foreach (['Kode', 'Acara', 'No. Acara'] as $judul) {
+            $baca = JadwalExcel::bacaSel([['judul' => 'Jadwal', 'sel' => [
+                [$judul, 'Tanggal', 'Waktu mulai', 'Nomor lomba', 'Putra/Putri', 'KU', 'Babak'],
+                ['101', '09/12/2026', '07.00', 'Lari 40 m', 'Putri', 'KU 8', 'Penyisihan'],
+            ]]], 2026);
+
+            $this->assertNull($baca['galat'], $judul);
+            $this->assertCount(1, $baca['baris'], $judul);
+            $this->assertSame(['2026-12-09', '07:00', 'Lari 40 m'], [$baca['baris'][0]['tanggal'], $baca['baris'][0]['jam'], $baca['baris'][0]['nomor']], $judul);
+        }
+
+        // Lembar "Sesi dan acara lain" unduhan lama (kolom "Acara") tetap dilewati.
+        $this->assertSame([], JadwalExcel::bacaSel([['judul' => 'Sesi dan acara lain', 'sel' => [
+            ['Tanggal', 'Jam', 'Jenis', 'Acara', 'Isi'],
+            ['09/12/2026', '07.30', 'Komponen Trilomba', '105', 'Trilomba (60 m)'],
+        ]]], 2026)['baris']);
     }
 
     public function testRapatNomorDanKu(): void

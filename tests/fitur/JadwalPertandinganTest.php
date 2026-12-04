@@ -260,10 +260,10 @@ final class JadwalPertandinganTest extends UjiBasisData
         $jadwal->simpan($babak['penyisihan'], ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '07:30']);
         $tambahan = (new HasilLomba())->tambahBabak($this->idInduk['lari60putri'], 'Penyisihan', false, 'kosong')['id'];
 
-        // Sebelum diberi nomor: babak tampil wajar tanpa kolom Acara (K139).
+        // Sebelum diberi nomor: babak tampil wajar tanpa kolom Kode (K139).
         setting('HalamanDepan.tampil_jadwal', true);
         $xpath = $this->xpathDari($this->get('jadwal'));
-        $this->assertSame(0, $xpath->query('//table[@data-tabel-jadwal]//th[normalize-space()="Acara"]')->length);
+        $this->assertSame(0, $xpath->query('//table[@data-tabel-jadwal]//th[normalize-space()="Kode"]')->length);
         $this->assertSame(0, $xpath->query('//*[@data-nomor-acara]')->length);
 
         $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan'));
@@ -273,7 +273,7 @@ final class JadwalPertandinganTest extends UjiBasisData
 
         $beri = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan/nomor-acara', ['awal' => '201']);
         $beri->assertRedirectTo(site_url('admin/jadwal-pertandingan') . '#nomor-acara');
-        $beri->assertSessionHas('pesan_sukses', 'Nomor acara 201 sampai 203 diberikan berurutan menurut jadwal (3 nomor).');
+        $beri->assertSessionHas('pesan_sukses', 'Kode 201 sampai 203 diberikan berurutan menurut jadwal (3 kode).');
 
         $this->assertSame(201, $this->acaraDb($babak['penyisihan']));
         $this->assertSame(202, $this->acaraDb($babak['final']));
@@ -283,16 +283,16 @@ final class JadwalPertandinganTest extends UjiBasisData
 
         // Tampil di jadwal publik (tabel dan kartu), PDF jadwal, lembar juri, dan isian admin.
         $xpath = $this->xpathDari($this->get('jadwal'));
-        $this->assertSame(1, $xpath->query('//table[@data-tabel-jadwal]//th[normalize-space()="Acara"]')->length);
+        $this->assertSame(1, $xpath->query('//table[@data-tabel-jadwal]//th[normalize-space()="Kode"]')->length);
         $this->assertSame('201', trim($xpath->query('//table[@data-tabel-jadwal]/tbody/tr[@data-babak="' . $babak['penyisihan'] . '"]/td[1]')->item(0)->textContent));
-        $this->assertSame('Acara 202', trim($xpath->query('//li[@data-babak="' . $babak['final'] . '"]//*[@data-nomor-acara]')->item(0)->textContent));
+        $this->assertSame('Kode 202', trim($xpath->query('//li[@data-babak="' . $babak['final'] . '"]//*[@data-nomor-acara]')->item(0)->textContent));
 
         $html = (new App\Libraries\Hasil\UnduhanJadwal(self::HARI_NANTI, (new JadwalPertandingan())->perHari()[self::HARI_NANTI]))->html(false);
-        $this->assertStringContainsString('<th width="15mm">Acara</th>', $html);
+        $this->assertStringContainsString('<th width="15mm">Kode</th>', $html);
 
         $juri = $this->bukaSebagaiAdmin('admin/juri');
-        $this->assertStringContainsString('Acara 201 · Penyisihan', html_entity_decode((string) $juri->getBody()));
-        $this->assertStringContainsString('Acara 202 · ', html_entity_decode((string) $this->bukaSebagaiAdmin('admin/juri/babak/' . $babak['final'])->getBody()));
+        $this->assertStringContainsString('Kode 201 · Penyisihan', html_entity_decode((string) $juri->getBody()));
+        $this->assertStringContainsString('Kode 202 · ', html_entity_decode((string) $this->bukaSebagaiAdmin('admin/juri/babak/' . $babak['final'])->getBody()));
 
         $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan'));
         $this->assertSame('203', $admin->query('//input[@name="babak[' . $babak['putri'] . '][nomor_acara]"]')->item(0)->getAttribute('value'));
@@ -322,7 +322,7 @@ final class JadwalPertandinganTest extends UjiBasisData
             $babak['putri'] => $isi('110'),
         ]]);
         $kembar->assertSessionHas('galat_jadwal');
-        $this->assertStringContainsString('Nomor acara 110 sudah dipakai Lari 60 m putra KU 10 Final', session('galat_jadwal')[$babak['putri']]['nomor_acara']);
+        $this->assertStringContainsString('Kode 110 sudah dipakai Lari 60 m putra KU 10 Final', session('galat_jadwal')[$babak['putri']]['nomor_acara']);
         $this->assertNull($this->acaraDb($babak['putri']));
 
         $this->assertArrayHasKey('nomor_acara', (new JadwalPertandingan())->simpanBanyak([$babak['putri'] => $isi('A1')])[$babak['putri']]);
@@ -342,7 +342,7 @@ final class JadwalPertandinganTest extends UjiBasisData
         // Nomor awal salah atau belum ada babak terjadwal.
         $salah = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan/nomor-acara', ['awal' => 'seratus']);
         $salah->assertSessionHas('pesan_galat');
-        $this->assertSame(['awal' => null, 'galat' => 'Nomor awal terlalu besar untuk 3 babak. Nomor acara paling besar 9999.'], JadwalPertandingan::periksaAwal('9998', 3));
+        $this->assertSame(['awal' => null, 'galat' => 'Kode awal terlalu besar untuk 3 babak. Kode paling besar 9999.'], JadwalPertandingan::periksaAwal('9998', 3));
         $this->assertSame(['awal' => 9997, 'galat' => null], JadwalPertandingan::periksaAwal('9997', 3));
         $this->assertSame(110, $this->acaraDb($babak['penyisihan']));
     }
@@ -359,12 +359,12 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertSame(107, $hasil->babak($babak['final'])['nomor_acara']);
 
         // Halaman hasil admin dan PDF hasil.
-        $this->assertStringContainsString('Acara 107', (string) $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $this->idInduk['lari60putra'])->getBody());
-        $this->assertStringContainsString('Acara 107 · Final', (new App\Libraries\Hasil\UnduhanHasil($nomor, $semua))->html(false));
+        $this->assertStringContainsString('Kode 107', (string) $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $this->idInduk['lari60putra'])->getBody());
+        $this->assertStringContainsString('Kode 107 · Final', (new App\Libraries\Hasil\UnduhanHasil($nomor, $semua))->html(false));
 
-        // Excel hasil: kolom Acara hanya bila ada babak bernomor.
+        // Excel hasil: kolom Kode hanya bila ada babak bernomor.
         $lembar = (new App\Libraries\Hasil\UnduhanHasil($nomor, $semua))->excel()->lembar();
-        $this->assertSame('Acara', $lembar->getSheet(1)->getCell('A1')->getValue());
+        $this->assertSame('Kode', $lembar->getSheet(1)->getCell('A1')->getValue());
         $this->assertSame(107, (int) $lembar->getSheet(1)->getCell('A2')->getValue());
         $tanpa = (new App\Libraries\Hasil\UnduhanHasil($nomor, [$semua[0]]))->excel()->lembar();
         $this->assertSame('Peringkat', $tanpa->getSheet(0)->getCell('A1')->getValue());
@@ -373,9 +373,9 @@ final class JadwalPertandinganTest extends UjiBasisData
         $seri = new App\Libraries\Hasil\SeriLintasan();
         $this->assertSame(107, $seri->babak($babak['final'])['nomor_acara']);
         $this->assertSame([null, 107], array_column($seri->bagan($this->idInduk['lari60putra'], false), 'nomor_acara'));
-        $this->assertStringContainsString('Acara 107 · Final', html_entity_decode((string) $this->bukaSebagaiAdmin('admin/seri/babak/' . $babak['final'])->getBody()));
+        $this->assertStringContainsString('Kode 107 · Final', html_entity_decode((string) $this->bukaSebagaiAdmin('admin/seri/babak/' . $babak['final'])->getBody()));
         $daftar = [['babak' => $seri->babak($babak['final']), 'seri' => [0 => []], 'lolos' => '']];
-        $this->assertStringContainsString('Acara 107 · Lari 60 m', (new App\Libraries\Hasil\UnduhanSeri('Lari 60 m', $daftar))->html(false));
+        $this->assertStringContainsString('Kode 107 · Lari 60 m', (new App\Libraries\Hasil\UnduhanSeri('Lari 60 m', $daftar))->html(false));
     }
 
     // ---------- Status ----------

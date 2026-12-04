@@ -5,11 +5,11 @@
  *
  * Ringkas sejak F13-04 (K218–K222):
  * - Kotak "Langkah berikutnya" di atas (`JadwalPertandingan::petunjuk()`):
- *   babak tanpa hari atau jam, hari tanpa sesi, jam tidak urut, nomor acara
+ *   babak tanpa hari atau jam, hari tanpa sesi, jam tidak urut, kode
  *   kembar, UPP tanpa isi; tiap butir bertautan ke barisnya.
  * - Kartu Tampil untuk umum dan unduhan: sakelar, tombol PDF per hari
  *   berlabel nama hari, Excel jadwal.
- * - Alat yang jarang dipakai (Excel panitia, Beri nomor acara) dilipat
+ * - Alat yang jarang dipakai (Excel panitia, Beri kode) dilipat
  *   dalam `<details>`.
  * - Sesi lomba (K219): tiap sesi satu baris formulir; nomor Sesi 1, 2, …
  *   diberi sendiri menurut hari lalu jam mulai. Tambah sesi di baris akhir.
@@ -41,7 +41,7 @@
  * @var array<int|string, array<string, string>>  $galatButir id butir => kotak => pesan
  * @var array<int|string, mixed>                  $isian      isian babak yang dikembalikan saat ada galat
  * @var array<int|string, mixed>                  $isianButir
- * @var string                                    $acaraAwal  nomor awal isian Beri nomor acara
+ * @var string                                    $acaraAwal  kode awal isian Beri kode
  * @var array<string, array<string, string>>      $galatSesi  'baru' atau id sesi => kotak => pesan
  * @var array<string, array<string, string>>      $isianSesi
  * @var bool                                      $adaImpor   ada berkas Excel yang menunggu disimpan
@@ -219,7 +219,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasIsian, $kelasLab
         <div class="space-y-4">
             <section id="butir-jadwal" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-butir-jadwal">
                 <h2 id="judul-butir-jadwal" class="text-lg font-bold text-gray-900">UPP, ISHOMA, dan komponen Trilomba</h2>
-                <p class="mt-1 text-sm text-gray-600">Tampil di jadwal menurut jamnya. UPP (upacara penyerahan piala) berisi nomor lomba dari hari mana pun dan teks bebas. Komponen Trilomba punya nomor acara dan jam sendiri; hasilnya tetap satu babak Final.</p>
+                <p class="mt-1 text-sm text-gray-600">Tampil di jadwal menurut jamnya. UPP (upacara penyerahan piala) berisi nomor lomba dari hari mana pun dan teks bebas. Komponen Trilomba punya kode dan jam sendiri; hasilnya tetap satu babak Final.</p>
                 <p class="mt-2 text-sm text-gray-800">Sekarang ada <?= (int) ($jumlahButir['upp'] ?? 0) ?> UPP, <?= (int) ($jumlahButir['ishoma'] ?? 0) ?> ISHOMA, dan <?= (int) ($jumlahButir['komponen'] ?? 0) ?> komponen.</p>
                 <div class="mt-3 flex flex-wrap gap-2">
                     <?php foreach (['upp' => ['Tambah UPP', 'award'], 'ishoma' => ['Tambah ISHOMA', 'utensils'], 'komponen' => ['Tambah komponen', 'plus']] as $jenis => [$label, $ikon]) : ?>
@@ -252,17 +252,17 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasIsian, $kelasLab
 
             <?php if ($babak !== []) : ?>
                 <details id="nomor-acara" class="rounded-2xl border border-gray-200 bg-white shadow-lembut">
-                    <summary class="flex min-h-11 cursor-pointer items-center p-4 text-lg font-bold text-gray-900 sm:px-5">Beri nomor acara berurutan</summary>
+                    <summary class="flex min-h-11 cursor-pointer items-center p-4 text-lg font-bold text-gray-900 sm:px-5">Beri kode berurutan</summary>
                     <div class="border-t border-gray-200 p-4 sm:p-5">
-                        <p class="text-sm text-gray-600">Nomor acara dipakai pembawa acara, juri, dan lembar hasil, misalnya Acara 101. Nomor diberi berurutan menurut hari dan jam di tabel. Babak putra dan putri dengan nomor lomba, KU, babak, dan jam yang sama mendapat satu nomor. Komponen Trilomba mendapat nomor sendiri. Baris tanpa hari tidak diberi nomor. Nomor yang sudah ada diganti; setelah itu Anda masih bisa mengubah nomor tiap baris.</p>
+                        <p class="text-sm text-gray-600">Kode dipakai pembawa acara, juri, dan lembar hasil, misalnya Kode 101. Kode diberi berurutan menurut hari dan jam di tabel. Babak putra dan putri dengan nomor lomba, KU, babak, dan jam yang sama mendapat satu kode. Komponen Trilomba mendapat kode sendiri. Baris tanpa hari tidak diberi kode. Kode yang sudah ada diganti; setelah itu Anda masih bisa mengubah kode tiap baris.</p>
                         <form action="<?= site_url('admin/jadwal-pertandingan/nomor-acara') ?>" method="post" class="mt-3 flex flex-wrap items-end gap-3"
-                            data-konfirmasi="<?= esc('Semua baris yang punya hari akan diberi nomor acara baru berurutan menurut jadwal. Nomor acara yang sudah ada diganti.', 'attr') ?>" data-konfirmasi-judul="Beri nomor acara?" data-konfirmasi-tombol="Beri nomor acara" data-konfirmasi-jenis="utama">
+                            data-konfirmasi="<?= esc('Semua baris yang punya hari akan diberi kode baru berurutan menurut jadwal. Kode yang sudah ada diganti.', 'attr') ?>" data-konfirmasi-judul="Beri kode?" data-konfirmasi-tombol="Beri kode" data-konfirmasi-jenis="utama">
                             <?= csrf_field() ?>
                             <div class="w-40">
-                                <label for="acara-awal" class="mb-1.5 block text-sm font-semibold text-gray-900">Nomor awal</label>
+                                <label for="acara-awal" class="mb-1.5 block text-sm font-semibold text-gray-900">Kode awal</label>
                                 <input type="number" id="acara-awal" name="awal" class="<?= $kelasIsian(false) ?>" value="<?= esc($acaraAwal, 'attr') ?>" min="1" max="<?= JadwalPertandingan::NOMOR_ACARA_MAKSIMAL ?>" inputmode="numeric" required>
                             </div>
-                            <?= komponen('tombol', ['label' => 'Beri nomor acara', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'list-ordered']) ?>
+                            <?= komponen('tombol', ['label' => 'Beri kode', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'list-ordered']) ?>
                         </form>
                     </div>
                 </details>
@@ -314,7 +314,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasIsian, $kelasLab
                 </header>
 
                 <div class="hidden gap-x-3 px-4 py-2 text-xs font-bold tracking-wide text-gray-600 uppercase sm:px-6 lg:grid lg:grid-cols-[1.25rem_5rem_6rem_minmax(0,1fr)_10rem_11rem]" aria-hidden="true">
-                    <span></span><span>Acara</span><span>Jam</span><span>Nomor lomba dan babak</span><span>Hari</span><span>Lokasi</span>
+                    <span></span><span>Kode</span><span>Jam</span><span>Nomor lomba dan babak</span><span>Hari</span><span>Lokasi</span>
                 </div>
 
                 <?php foreach ($hari as $tanggal) : ?>

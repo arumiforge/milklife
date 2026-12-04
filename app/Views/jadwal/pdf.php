@@ -2,11 +2,11 @@
 /**
  * Jadwal pertandingan satu hari untuk mPDF (F9-07), A4 tegak
  * (`App\Libraries\Hasil\UnduhanJadwal`). Kolom seperti `sumber/foto-acara/contohjadwal1.jpg`:
- * waktu, nomor, putra/putri, kelompok umur, babak; ditambah lokasi, dan nomor
- * acara (F11-07) bila ada baris hari itu yang punya nomor.
+ * waktu, nomor, putra/putri, kelompok umur, babak; ditambah lokasi, dan kode
+ * (F11-07, K240) bila ada baris hari itu yang punya kode.
  *
  * Baris judul sesi bernomor lintas hari (F13-04, K219), lalu baris urut jam:
- * babak, komponen Trilomba dengan nomor acaranya (K221), serta UPP dan
+ * babak, komponen Trilomba dengan kodenya (K221), serta UPP dan
  * ISHOMA (K220) sebagai baris selebar tabel.
  *
  * @var string                     $hari      "Rabu, 15 Juli 2026"
@@ -68,7 +68,7 @@ $i          = 0;
 <table class="data">
     <thead>
         <tr>
-            <?php if ($adaAcara) : ?><th width="15mm">Acara</th><?php endif ?>
+            <?php if ($adaAcara) : ?><th width="15mm">Kode</th><?php endif ?>
             <th width="22mm">Waktu</th>
             <th>Nomor</th>
             <th width="22mm">Putra/Putri</th>

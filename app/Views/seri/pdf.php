@@ -3,7 +3,7 @@
  * Daftar seri dan lintasan (*start list*) untuk mPDF (F9-08), A4 tegak
  * (`App\Libraries\Hasil\UnduhanSeri`). Tiap babak satu bagian, tiap seri satu
  * tabel: lintasan (atau urutan), nomor atlet, nama, sekolah, dan kolom
- * prestasi kosong untuk juri. Nomor acara (F11-07) di depan judul babak.
+ * prestasi kosong untuk juri. Kode (F11-07, K240) di depan judul babak.
  *
  * @var string                     $judul     nomor atau hari
  * @var list<array<string, mixed>> $daftar    `SeriLintasan::untukUnduhan()`

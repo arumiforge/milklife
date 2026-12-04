@@ -80,7 +80,7 @@ final class UnduhanSeri
 
         // Nomor acara babak (F11-07), hanya bila ada babak yang punya nomor.
         if (array_filter(array_map(static fn (array $d): ?int => $d['babak']['nomor_acara'] ?? null, $this->daftar)) !== []) {
-            $kolom = ['acara' => ['judul' => 'Acara', 'jenis' => 'angka']] + $kolom;
+            $kolom = ['acara' => ['judul' => 'Kode', 'jenis' => 'angka']] + $kolom;
         }
 
         $pakai = [];

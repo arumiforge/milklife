@@ -4,6 +4,7 @@ use App\Commands\DataAwal;
 use App\Commands\SesuaikanData;
 use App\Libraries\Bantuan\FaqBawaan;
 use App\Libraries\Bantuan\FaqHeat;
+use App\Libraries\Bantuan\FaqKode;
 use App\Libraries\Bantuan\FaqTahap12;
 use App\Libraries\Bantuan\FaqTanpaWib;
 use App\Libraries\Panel\PaketPendaftaran;
@@ -348,7 +349,7 @@ final class SesuaikanDataTest extends UjiBasisData
         foreach (FaqBawaan::baris($waktu) as $b) {
             $b['jawaban'] = strtr($b['jawaban'], $denganSeri);
 
-            if ($b['pertanyaan'] === 'Apa itu nomor acara, misalnya Acara 101?') {
+            if ($b['pertanyaan'] === 'Apa itu Kode, misalnya Kode 101?') {
                 $b['jawaban'] = 'Ditulis ulang admin karangan: lihat daftar seri di papan.';
             }
 
@@ -367,7 +368,7 @@ final class SesuaikanDataTest extends UjiBasisData
         $sekarang = array_column($this->db->table('faq')->get()->getResultArray(), 'jawaban', 'pertanyaan');
 
         foreach (FaqBawaan::baris($waktu) as $b) {
-            $harapan = $b['pertanyaan'] === 'Apa itu nomor acara, misalnya Acara 101?' ? 'Ditulis ulang admin karangan: lihat daftar seri di papan.' : $b['jawaban'];
+            $harapan = $b['pertanyaan'] === 'Apa itu Kode, misalnya Kode 101?' ? 'Ditulis ulang admin karangan: lihat daftar seri di papan.' : $b['jawaban'];
             $this->assertSame($harapan, $sekarang[$b['pertanyaan']], $b['pertanyaan']);
         }
 
@@ -375,8 +376,72 @@ final class SesuaikanDataTest extends UjiBasisData
         $this->assertStringNotContainsString('sesuaikan sendiri', $this->getStreamFilterBuffer(), 'Jawaban ganti atlet yang hanya berbeda kata seri tidak dianggap disunting admin.');
 
         // Kalimat lama yang ditulis lagi admin setelah langkah ini tidak diganti lagi.
-        $this->db->table('faq')->where('pertanyaan', 'Apa itu nomor acara, misalnya Acara 101?')->update(['jawaban' => 'Nomor yang sama ' . array_key_last(FaqHeat::GANTI)]);
+        $this->db->table('faq')->where('pertanyaan', 'Apa itu Kode, misalnya Kode 101?')->update(['jawaban' => 'Nomor yang sama ' . array_key_last(FaqHeat::GANTI)]);
         $this->assertSame([], SesuaikanData::sesuaikan($this->db, false)['diubah']);
+    }
+
+    public function testSebutanNomorAcaraDiTanyaJawabBawaanMenjadiKodeSekali(): void
+    {
+        // Server sebelum F14-02: tanya-jawab bawaan masih menyebut "nomor acara";
+        // satu salinan pertanyaan yang sama ditulis ulang admin.
+        $waktu  = date('Y-m-d H:i:s');
+        $lama   = array_flip(FaqKode::PERTANYAAN);
+        $baris  = [];
+        $tanya  = 'Apa itu Kode, misalnya Kode 101?';
+
+        foreach (FaqBawaan::baris($waktu) as $b) {
+            if ($b['pertanyaan'] === $tanya) {
+                $b['pertanyaan'] = $lama[$tanya];
+                $b['jawaban']    = strtr($b['jawaban'], array_flip(FaqKode::GANTI));
+                $this->assertStringContainsString('**Acara 101**', $b['jawaban']);
+                $baris[] = ['pertanyaan' => 'Nomor acara di papan', 'jawaban' => 'Ditulis ulang admin karangan: nomor acara ada di papan.', 'urutan' => 99] + $b;
+            }
+
+            $baris[] = $b;
+        }
+
+        $this->db->table('faq')->insertBatch($baris);
+        setting('Bantuan.faqTahap11', true);
+        setting('Bantuan.faqTahap12', true);
+        setting('Bantuan.faqHeat', true);
+
+        $rencana = implode("\n", SesuaikanData::sesuaikan($this->db, false)['diubah']);
+        $this->assertStringContainsString('Tanya-jawab dengan sebutan Kode: "nomor acara" diganti "Kode" di teks bawaan (1): ' . $tanya, $rencana, 'pembaruan:periksa melihatnya.');
+        $this->assertFalse((bool) setting('Bantuan.faqKode'), 'Periksa saja tidak menandai.');
+
+        $this->assertSame(EXIT_SUCCESS, $this->jalankan());
+        $sekarang = array_column($this->db->table('faq')->get()->getResultArray(), 'jawaban', 'pertanyaan');
+
+        foreach (FaqBawaan::baris($waktu) as $b) {
+            $this->assertSame($b['jawaban'], $sekarang[$b['pertanyaan']], $b['pertanyaan']);
+        }
+
+        $this->assertArrayNotHasKey($lama[$tanya], $sekarang);
+        $this->assertSame('Ditulis ulang admin karangan: nomor acara ada di papan.', $sekarang['Nomor acara di papan'], 'Tulisan admin tidak diubah.');
+        $this->assertTrue((bool) setting('Bantuan.faqKode'));
+
+        // Teks lama yang ditulis lagi admin setelah langkah ini tidak diganti lagi.
+        $this->db->table('faq')->where('pertanyaan', $tanya)->update(['pertanyaan' => $lama[$tanya]]);
+        $this->assertSame([], SesuaikanData::sesuaikan($this->db, false)['diubah']);
+    }
+
+    public function testTanyaJawabTahap11TidakDitambahLagiBilaPertanyaanNomorAcaraLamaAda(): void
+    {
+        // Server lama tanpa penanda Tahap 11 yang sudah punya pertanyaan "nomor acara":
+        // pertanyaan Kode tidak ditambahkan sebagai salinan kedua.
+        $waktu = date('Y-m-d H:i:s');
+        $baris = array_map(static function (array $b): array {
+            $b['pertanyaan'] = array_flip(FaqKode::PERTANYAAN)[$b['pertanyaan']] ?? $b['pertanyaan'];
+
+            return $b;
+        }, FaqBawaan::baris($waktu));
+        $this->db->table('faq')->insertBatch($baris);
+        setting('Bantuan.faqTahap12', true);
+        setting('Bantuan.faqHeat', true);
+
+        $this->assertSame(EXIT_SUCCESS, $this->jalankan());
+        $this->assertSame(count(FaqBawaan::DAFTAR), $this->db->table('faq')->countAllResults());
+        $this->seeInDatabase('faq', ['pertanyaan' => 'Apa itu Kode, misalnya Kode 101?']);
     }
 
     public function testFaqAwalMenandaiTanyaJawabTahap12(): void
@@ -385,6 +450,7 @@ final class SesuaikanDataTest extends UjiBasisData
         $this->assertSame(count(FaqBawaan::DAFTAR), FaqBawaan::pasang($this->db));
         $this->assertTrue((bool) setting('Bantuan.faqTahap12'));
         $this->assertTrue((bool) setting('Bantuan.faqHeat'));
+        $this->assertTrue((bool) setting('Bantuan.faqKode'));
 
         // Tanya-jawab bawaan baru sudah lengkap: tidak ada yang perlu disesuaikan.
         $this->assertSame([], SesuaikanData::sesuaikan($this->db, false)['diubah']);

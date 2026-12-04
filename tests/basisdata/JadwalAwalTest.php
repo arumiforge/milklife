@@ -51,7 +51,7 @@ final class JadwalAwalTest extends UjiBasisData
         $acara   = array_values(array_unique(array_column(array_filter($babak, static fn (array $r): bool => (int) ($r['seri'] ?? 1) === 1), 'acara')));
         $jumlahB = count(array_unique(array_merge(...array_map(static fn (array $r): array => array_map(static fn (string $k): string => $r['ku'] . '|' . $r['nomor'] . '|' . $k . '|' . $r['babak'], $r['kategori']), $babak))));
 
-        $this->assertStringContainsString('Jadwal bawaan: ' . count($babak) . ' baris acara (' . $jenis['komponen'] . ' di antaranya komponen Trilomba), ' . $jenis['upp'] . ' UPP, ' . $jenis['ishoma'] . ' ISHOMA', $keluaran);
+        $this->assertStringContainsString('Jadwal bawaan: ' . count($babak) . ' baris berkode (' . $jenis['komponen'] . ' di antaranya komponen Trilomba), ' . $jenis['upp'] . ' UPP, ' . $jenis['ishoma'] . ' ISHOMA', $keluaran);
         $this->assertStringContainsString('Selesai. ' . $jumlahB . ' babak dibuat', $keluaran);
         $this->assertStringNotContainsString('Dilewati', $keluaran, 'Semua baris cocok dengan nomor lomba data awal.');
 
@@ -131,10 +131,10 @@ final class JadwalAwalTest extends UjiBasisData
         $this->db->table('babak')->where('id', $lain)->update(['tanggal' => '2026-12-09', 'jam_mulai' => '06:00:00', 'nomor_acara' => $pertama['acara']]);
 
         $rencana = (new JadwalBawaan())->rencana();
-        $this->assertStringStartsWith('Acara ' . $pertama['acara'] . ' ' . $pertama['nomor'], $rencana['acara_dilepas'][0]);
+        $this->assertStringStartsWith('Kode ' . $pertama['acara'] . ' ' . $pertama['nomor'], $rencana['acara_dilepas'][0]);
 
         $this->assertSame(EXIT_SUCCESS, $this->jalankan());
-        $this->assertStringContainsString('Nomor acara yang dilepas dari babak lain:', $this->getStreamFilterBuffer());
+        $this->assertStringContainsString('Kode yang dilepas dari babak lain:', $this->getStreamFilterBuffer());
         $this->assertNull($this->db->table('babak')->select('nomor_acara')->where('id', $lain)->get()->getRow()->nomor_acara);
         $this->assertSame(count($pertama['kategori']), $this->db->table('babak')->where('nomor_acara', $pertama['acara'])->countAllResults());
 

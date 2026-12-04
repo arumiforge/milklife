@@ -4,16 +4,16 @@
  * F13-04): babak, komponen Trilomba, UPP, atau ISHOMA
  * (`JadwalPertandingan::barisHari()`).
  *
- * Layar lebar: satu baris kisi [centang | Acara | Jam | Nomor | Hari |
+ * Layar lebar: satu baris kisi [centang | Kode | Jam | Nomor | Hari |
  * Lokasi] sejajar dengan kepala kolom di `index.php`. Ponsel: kartu ringkas
- * dengan nama di atas lalu Acara, Jam, dan Hari sebaris, Lokasi di bawahnya.
+ * dengan nama di atas lalu Kode, Jam, dan Hari sebaris, Lokasi di bawahnya.
  * Label kotak tampil kecil di ponsel dan hanya untuk pembaca layar di layar
  * lebar. Kotak centang (Isi berurutan) tersembunyi sampai skrip berjalan.
  *
  * @var array<string, mixed>  $r          baris `barisHari()`
  * @var array<string, string> $g          galat baris ini
  * @var array<string, mixed>  $isianBaris isian yang dikembalikan saat ada galat
- * @var list<string>          $tanda      tanda dari `petunjuk()` (jam tidak urut, nomor kembar)
+ * @var list<string>          $tanda      tanda dari `petunjuk()` (jam tidak urut, kode kembar)
  * @var DateTimeInterface     $kini
  * @var Closure               $isianHari  fn (string $nama, string $id, string $nilai, bool $salah, bool $bolehKosong): string
  */
@@ -93,7 +93,7 @@ $latar = match ($jenis) {
     <div class="col-span-2 grid grid-cols-[4.5rem_5.5rem_minmax(0,1fr)] gap-2 lg:contents">
         <div class="lg:order-2">
             <?php if ($acara) : ?>
-                <label for="<?= $awal ?>-acara" class="<?= $kelasLabel ?>">Acara<span class="sr-only"> <?= esc($sebutan) ?></span></label>
+                <label for="<?= $awal ?>-acara" class="<?= $kelasLabel ?>">Kode<span class="sr-only"> <?= esc($sebutan) ?></span></label>
                 <input type="text" id="<?= $awal ?>-acara" name="<?= $nama ?>[nomor_acara]" class="<?= $kelasIsian(isset($g['nomor_acara'])) ?>"
                     value="<?= esc($nilai('nomor_acara', (string) $r['nomor_acara']), 'attr') ?>" inputmode="numeric" maxlength="4" placeholder="–" data-kotak="acara"<?= $tandaSalah($awal . '-acara', 'nomor_acara') ?>>
             <?php endif ?>

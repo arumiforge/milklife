@@ -142,7 +142,7 @@ final class JadwalBawaan
                 }
 
                 foreach ((array) $r['kategori'] as $kategori) {
-                    $label = $r['nomor'] . ' ' . $kategori . ' ' . $r['ku'] . ' ' . $r['babak'] . ' (Acara ' . $r['acara'] . ')';
+                    $label = $r['nomor'] . ' ' . $kategori . ' ' . $r['ku'] . ' ' . $r['babak'] . ' (Kode ' . $r['acara'] . ')';
                     $cocok = $impor->cocokkan((string) $r['ku'], (string) $r['nomor'], (string) $kategori, (string) $r['babak']);
 
                     if ($cocok['galat'] !== null) {
@@ -172,7 +172,7 @@ final class JadwalBawaan
 
                     if ((int) ($r['seri'] ?? 1) > 1) {
                         $babak[$kunci]['jam_seri'][(int) $r['seri']] = (string) $r['jam'];
-                        $awas[] = 'Acara ' . $r['acara'] . ' (' . $tanggal . ' ' . $r['jam'] . ') dipasang sebagai heat ' . $r['seri'] . ' ' . $babak[$kunci]['label'] . '; nomor acaranya tidak dipakai.';
+                        $awas[] = 'Kode ' . $r['acara'] . ' (' . $tanggal . ' ' . $r['jam'] . ') dipasang sebagai heat ' . $r['seri'] . ' ' . $babak[$kunci]['label'] . '; kodenya tidak dipakai.';
 
                         continue;
                     }
@@ -433,13 +433,13 @@ final class JadwalBawaan
         }
 
         foreach ($kueri->orderBy('b.nomor_acara')->get()->getResultArray() as $b) {
-            $hasil[] = 'Acara ' . $b['nomor_acara'] . ' ' . $b['nama'] . ' ' . $b['kategori'] . ' ' . $b['ku'] . ' ' . $b['babak'];
+            $hasil[] = 'Kode ' . $b['nomor_acara'] . ' ' . $b['nama'] . ' ' . $b['kategori'] . ' ' . $b['ku'] . ' ' . $b['babak'];
         }
 
         $tanggal = array_column($this->data()['hari'], 'tanggal');
 
         foreach ($this->db->table('butir_jadwal')->select('nomor_acara, tanggal, komponen')->whereIn('nomor_acara', $acara)->whereNotIn('tanggal', $tanggal)->get()->getResultArray() as $u) {
-            $hasil[] = 'Acara ' . $u['nomor_acara'] . ' komponen ' . $u['komponen'] . ' ' . $u['tanggal'];
+            $hasil[] = 'Kode ' . $u['nomor_acara'] . ' komponen ' . $u['komponen'] . ' ' . $u['tanggal'];
         }
 
         return $hasil;

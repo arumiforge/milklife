@@ -142,12 +142,12 @@ foreach ($nomor as $n) {
                     <?= $pesan('komponen') ?>
                 </div>
                 <div>
-                    <label for="butir-nomor_acara" class="<?= $kelasLabel ?>">Nomor acara</label>
+                    <label for="butir-nomor_acara" class="<?= $kelasLabel ?>">Kode</label>
                     <input type="text" id="butir-nomor_acara" name="nomor_acara" class="<?= $kelasIsian(isset($galat['nomor_acara'])) ?>" value="<?= esc($nilai('nomor_acara', (string) ($butir['nomor_acara'] ?? '')), 'attr') ?>" inputmode="numeric" maxlength="4" placeholder="Boleh kosong"<?= $tanda('nomor_acara') ?>>
                     <?= $pesan('nomor_acara') ?>
                 </div>
             </div>
-            <p class="text-sm text-gray-600">Hasil dan poin Trilomba tetap diisi di satu babak Final. Komponen hanya menampilkan jam dan nomor acara tiap bagian di jadwal.</p>
+            <p class="text-sm text-gray-600">Hasil dan poin Trilomba tetap diisi di satu babak Final. Komponen hanya menampilkan jam dan kode tiap bagian di jadwal.</p>
         </div>
 
         <div class="space-y-4" data-bagian-jenis="upp">
