@@ -133,51 +133,15 @@
     });
 
     /**
-     * Perkecil foto: sisi terpanjang 800 piksel, JPEG. Kualitas diturunkan
-     * bila hasilnya masih terlalu besar.
+     * Perkecil foto: sisi terpanjang `sisi` piksel (bawaan 800), JPEG. Kualitas
+     * diturunkan bila hasilnya masih terlalu besar. Isinya di berkas bersama
+     * `kecilkan-foto.js` (K237 butir 3), dipakai juga Cek Pendaftaran.
      *
      * @param {File} berkas
      * @returns {Promise<string>} data URL `data:image/jpeg;base64,…`
      */
     function kecilkanFoto(berkas, sisi, batas) {
-        sisi = sisi || SISI_FOTO;
-        batas = batas || BATAS_FOTO;
-        return new Promise(function (selesai, gagal) {
-            if (!berkas.type || berkas.type.indexOf('image/') !== 0) {
-                gagal(new Error('bukan gambar'));
-                return;
-            }
-            var alamat = URL.createObjectURL(berkas);
-            var gambar = new Image();
-            gambar.onload = function () {
-                URL.revokeObjectURL(alamat);
-                var skala = Math.min(1, sisi / Math.max(gambar.naturalWidth, gambar.naturalHeight));
-                var kanvas = document.createElement('canvas');
-                kanvas.width = Math.max(1, Math.round(gambar.naturalWidth * skala));
-                kanvas.height = Math.max(1, Math.round(gambar.naturalHeight * skala));
-                var konteks = kanvas.getContext('2d');
-                konteks.fillStyle = '#fff';
-                konteks.fillRect(0, 0, kanvas.width, kanvas.height);
-                konteks.drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
-
-                var kualitas = 0.82;
-                var hasil = kanvas.toDataURL('image/jpeg', kualitas);
-                while (hasil.length * 0.75 > batas && kualitas > 0.4) {
-                    kualitas -= 0.12;
-                    hasil = kanvas.toDataURL('image/jpeg', kualitas);
-                }
-                if (hasil.indexOf('data:image/jpeg;base64,') !== 0 || hasil.length * 0.75 > batas) {
-                    gagal(new Error('terlalu besar'));
-                    return;
-                }
-                selesai(hasil);
-            };
-            gambar.onerror = function () {
-                URL.revokeObjectURL(alamat);
-                gagal(new Error('tidak terbaca'));
-            };
-            gambar.src = alamat;
-        });
+        return window.KecilkanFoto.dataUrl(berkas, sisi || SISI_FOTO, batas || BATAS_FOTO);
     }
 
     pemeriksaLangkah[2] = function () {

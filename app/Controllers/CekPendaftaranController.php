@@ -23,8 +23,12 @@ use App\Models\BuktiBayarModel;
  * Bila Cloudflare Turnstile aktif (K122), formulir memuat pemeriksaan
  * keamanan dan pencarian tanpa token yang sah ditolak dengan 403. Setelah
  * lolos sekali, pengunjung tidak diperiksa lagi selama `LAMA_LOLOS` detik
- * (disimpan di sesi), supaya alamat `?kode=` setelah unggah bukti bayar dan
+ * (izin di sesi, K128), supaya alamat `?kode=` setelah unggah bukti bayar dan
  * muat ulang halaman hasil tetap bisa dibuka; token Turnstile sekali pakai.
+ * Izin itu terikat alamat IP saat lolos dan berlaku untuk paling banyak
+ * `BATAS_PENCARIAN_IZIN` pencarian (K236): alamat IP lain atau pencarian
+ * berikutnya diperiksa Turnstile lagi. Bila Turnstile mati, hanya pembatas
+ * laju per alamat IP yang berlaku.
  */
 class CekPendaftaranController extends BaseController
 {
@@ -44,9 +48,16 @@ class CekPendaftaranController extends BaseController
     public const LAMA_LOLOS = 1800;
 
     /**
-     * Kunci sesi: waktu (Unix) sampai kapan pengunjung dianggap sudah lolos.
+     * Jumlah pencarian paling banyak dengan satu izin Turnstile (K236),
+     * termasuk pencarian yang membuat izin itu.
      */
-    public const KUNCI_LOLOS = 'cek_turnstile_sampai';
+    public const BATAS_PENCARIAN_IZIN = 30;
+
+    /**
+     * Kunci sesi izin Turnstile: `['sampai' => waktu Unix, 'ip' => alamat IP
+     * saat lolos, 'pencarian' => jumlah pencarian dengan izin ini]`.
+     */
+    public const KUNCI_LOLOS = 'cek_turnstile_izin';
 
     public const PESAN_BELUM = 'Pemeriksaan keamanan belum selesai. Tunggu sampai kotak di bawah isian bercentang hijau, lalu tekan Cari.';
 
@@ -73,7 +84,9 @@ class CekPendaftaranController extends BaseController
         ];
 
         $turnstile = new Turnstile();
-        $lolos     = ! $turnstile->aktif() || (int) session()->get(self::KUNCI_LOLOS) > time();
+        $alamatIp  = $this->request->getIPAddress();
+        $izin      = $turnstile->aktif() ? self::izinBerlaku(session()->get(self::KUNCI_LOLOS), $alamatIp) : null;
+        $lolos     = ! $turnstile->aktif() || $izin !== null;
 
         if (! $lolos) {
             $data['turnstile'] = $turnstile->untukHalaman(Turnstile::AKSI_CEK);
@@ -95,7 +108,7 @@ class CekPendaftaranController extends BaseController
         }
 
         $pembatas = service('throttler');
-        if (! $pembatas->check('cek-' . hash('sha256', $this->request->getIPAddress()), self::BATAS_PENCARIAN, self::JENDELA_DETIK)) {
+        if (! $pembatas->check('cek-' . hash('sha256', $alamatIp), self::BATAS_PENCARIAN, self::JENDELA_DETIK)) {
             $detik = max(1, $pembatas->getTokenTime());
 
             $this->response->setStatusCode(429);
@@ -107,7 +120,7 @@ class CekPendaftaranController extends BaseController
 
         if (! $lolos) {
             $token = $this->request->getGet(Turnstile::NAMA_ISIAN);
-            $galat = $token === null || $token === '' ? self::PESAN_BELUM : $turnstile->periksa($token, Turnstile::AKSI_CEK, $this->request->getIPAddress());
+            $galat = $token === null || $token === '' ? self::PESAN_BELUM : $turnstile->periksa($token, Turnstile::AKSI_CEK, $alamatIp);
 
             if ($galat !== null) {
                 $this->response->setStatusCode(403);
@@ -116,8 +129,19 @@ class CekPendaftaranController extends BaseController
                 return view('cek_pendaftaran', $data);
             }
 
-            session()->set(self::KUNCI_LOLOS, time() + self::LAMA_LOLOS);
+            $izin              = ['sampai' => time() + self::LAMA_LOLOS, 'ip' => $alamatIp, 'pencarian' => 0];
             $data['turnstile'] = null;
+        }
+
+        if ($izin !== null) {
+            $izin['pencarian']++;
+            session()->set(self::KUNCI_LOLOS, $izin);
+
+            // Izin habis dipakai: formulir di halaman hasil langsung memuat
+            // pemeriksaan lagi, supaya pencarian berikutnya tidak ditolak.
+            if ($izin['pencarian'] >= self::BATAS_PENCARIAN_IZIN) {
+                $data['turnstile'] = $turnstile->untukHalaman(Turnstile::AKSI_CEK);
+            }
         }
 
         $baca = new DataPendaftaran();
@@ -146,5 +170,27 @@ class CekPendaftaranController extends BaseController
         unset($p);
 
         return view('cek_pendaftaran', $data);
+    }
+
+    /**
+     * Izin Turnstile dari sesi bila masih berlaku untuk alamat IP ini: belum
+     * lewat waktunya, alamat IP sama, dan belum `BATAS_PENCARIAN_IZIN`
+     * pencarian. Izin bentuk lama (hanya waktu) tidak berlaku lagi.
+     *
+     * @return array{sampai: int, ip: string, pencarian: int}|null
+     */
+    public static function izinBerlaku(mixed $izin, string $alamatIp): ?array
+    {
+        if (! is_array($izin) || ! isset($izin['sampai'], $izin['ip'], $izin['pencarian'])) {
+            return null;
+        }
+
+        $izin = ['sampai' => (int) $izin['sampai'], 'ip' => (string) $izin['ip'], 'pencarian' => (int) $izin['pencarian']];
+
+        if ($izin['sampai'] <= time() || ! hash_equals($izin['ip'], $alamatIp) || $izin['pencarian'] >= self::BATAS_PENCARIAN_IZIN) {
+            return null;
+        }
+
+        return $izin;
     }
 }

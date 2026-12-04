@@ -143,6 +143,9 @@ final class PendaftaranHalamanTest extends UjiBasisData
         $this->assertSame('pendaftaran.js', end($skrip));
         $this->assertCount(count($skrip), array_unique($skrip));
         $this->assertEqualsCanonicalizing(array_values($berkas), array_slice($skrip, 0, -1));
+
+        // Pengecil foto bersama (K237 butir 3) dimuat sebelum bagian wizard.
+        $this->assertSame(1, $this->xpathDari($hasil)->query('//script[contains(@src, "aset/js/kecilkan-foto.js")][following::script[contains(@src, "aset/js/pendaftaran/ofisial.js")]]')->length);
     }
 
     /**

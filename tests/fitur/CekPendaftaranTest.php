@@ -189,17 +189,139 @@ final class CekPendaftaranTest extends UjiBasisData
         $dengan->assertSee('SD NEGERI CONTOH 1');
         $dengan->assertDontSee('cf-turnstile');
         $this->assertCount(1, $tiruan->kiriman);
-        $sampai = $_SESSION[CekPendaftaranController::KUNCI_LOLOS];
-        $this->assertGreaterThan(time() + CekPendaftaranController::LAMA_LOLOS - 5, $sampai);
+        $izin = $_SESSION[CekPendaftaranController::KUNCI_LOLOS];
+        $this->assertGreaterThan(time() + CekPendaftaranController::LAMA_LOLOS - 5, $izin['sampai']);
+        $this->assertSame(1, $izin['pencarian']);
 
         // Sudah lolos: alamat ?kode= (misalnya setelah unggah bukti bayar) terbuka tanpa token baru.
-        $lagi = $this->withSession([CekPendaftaranController::KUNCI_LOLOS => $sampai])->get('cek-pendaftaran?kode=20300001');
+        $lagi = $this->withSession([CekPendaftaranController::KUNCI_LOLOS => $izin])->get('cek-pendaftaran?kode=20300001');
         $lagi->assertOK();
         $lagi->assertSee('SD NEGERI CONTOH 1');
         $this->assertCount(1, $tiruan->kiriman);
+        $this->assertSame(2, $_SESSION[CekPendaftaranController::KUNCI_LOLOS]['pencarian']);
 
         // Masa lolos habis: diperiksa lagi.
-        $this->withSession([CekPendaftaranController::KUNCI_LOLOS => time() - 1])->get('cek-pendaftaran?kode=20300001')->assertStatus(403);
+        $this->withSession([CekPendaftaranController::KUNCI_LOLOS => ['sampai' => time() - 1] + $izin])->get('cek-pendaftaran?kode=20300001')->assertStatus(403);
+
+        // Izin bentuk lama (hanya waktu, sebelum K236) tidak berlaku lagi.
+        $this->withSession([CekPendaftaranController::KUNCI_LOLOS => time() + 600])->get('cek-pendaftaran?kode=20300001')->assertStatus(403);
+    }
+
+    /**
+     * Izin Turnstile terikat alamat IP saat lolos (K236): alamat lain diperiksa lagi.
+     */
+    public function testIzinTurnstileDenganAlamatIpLainDitolak(): void
+    {
+        $this->lengkapiPengaturanCek();
+        $this->isiDataCek();
+        $tiruan = $this->nyalakanTurnstile(TiruanSiteverify::RAHASIA_LOLOS, 'cek_pendaftaran');
+
+        service('superglobals')->setServer('REMOTE_ADDR', '198.51.100.7');
+        $this->get('cek-pendaftaran?kode=20300001&cf-turnstile-response=' . rawurlencode(TiruanSiteverify::TOKEN))->assertOK();
+        $izin = $_SESSION[CekPendaftaranController::KUNCI_LOLOS];
+        $this->assertSame('198.51.100.7', $izin['ip']);
+
+        // Alamat sama: tetap lolos.
+        $this->withSession([CekPendaftaranController::KUNCI_LOLOS => $izin])->get('cek-pendaftaran?kode=20300001')->assertOK();
+
+        // Izin dibawa ke alamat lain (misalnya kuki sesi dicuri): diperiksa lagi.
+        service('superglobals')->setServer('REMOTE_ADDR', '203.0.113.9');
+        $lain = $this->withSession([CekPendaftaranController::KUNCI_LOLOS => $izin])->get('cek-pendaftaran?kode=20300001');
+        $lain->assertStatus(403);
+        $lain->assertSee('Pemeriksaan keamanan belum selesai');
+        $lain->assertSee('data-action="cek_pendaftaran"');
+        $lain->assertDontSee('SD NEGERI CONTOH 1');
+        $this->assertCount(1, $tiruan->kiriman);
+    }
+
+    /**
+     * Satu izin Turnstile paling banyak `BATAS_PENCARIAN_IZIN` pencarian (K236).
+     */
+    public function testIzinTurnstileBerlakuPalingBanyak30Pencarian(): void
+    {
+        $this->lengkapiPengaturanCek();
+        $this->isiDataCek();
+        $this->nyalakanTurnstile(TiruanSiteverify::RAHASIA_LOLOS, 'cek_pendaftaran');
+        $this->assertSame(30, CekPendaftaranController::BATAS_PENCARIAN_IZIN);
+
+        service('superglobals')->setServer('REMOTE_ADDR', '198.51.100.7');
+        $izin = ['sampai' => time() + 600, 'ip' => '198.51.100.7', 'pencarian' => CekPendaftaranController::BATAS_PENCARIAN_IZIN - 1];
+
+        // Pencarian ke-30 masih lolos; formulir di hasilnya sudah memuat pemeriksaan lagi.
+        $terakhir = $this->withSession([CekPendaftaranController::KUNCI_LOLOS => $izin])->get('cek-pendaftaran?kode=20300001');
+        $terakhir->assertOK();
+        $terakhir->assertSee('SD NEGERI CONTOH 1');
+        $terakhir->assertSee('data-action="cek_pendaftaran"');
+        $izin = $_SESSION[CekPendaftaranController::KUNCI_LOLOS];
+        $this->assertSame(CekPendaftaranController::BATAS_PENCARIAN_IZIN, $izin['pencarian']);
+
+        // Pencarian ke-31 tanpa token baru ditolak.
+        $lewat = $this->withSession([CekPendaftaranController::KUNCI_LOLOS => $izin])->get('cek-pendaftaran?kode=20300001');
+        $lewat->assertStatus(403);
+        $lewat->assertDontSee('SD NEGERI CONTOH 1');
+
+        // Dengan token baru: izin baru mulai dari satu pencarian.
+        $baru = $this->withSession([CekPendaftaranController::KUNCI_LOLOS => $izin])->get('cek-pendaftaran?kode=20300001&cf-turnstile-response=' . rawurlencode(TiruanSiteverify::TOKEN));
+        $baru->assertOK();
+        $this->assertSame(1, $_SESSION[CekPendaftaranController::KUNCI_LOLOS]['pencarian']);
+
+        // Membuka formulir tanpa mencari tidak dihitung.
+        $this->withSession([CekPendaftaranController::KUNCI_LOLOS => $_SESSION[CekPendaftaranController::KUNCI_LOLOS]])->get('cek-pendaftaran')->assertOK();
+        $this->assertSame(1, $_SESSION[CekPendaftaranController::KUNCI_LOLOS]['pencarian']);
+    }
+
+    /**
+     * Turnstile mati (kunci kosong): tanpa izin di sesi, hanya batas per alamat IP.
+     */
+    public function testTurnstileMatiTanpaIzinSesi(): void
+    {
+        $this->lengkapiPengaturanCek();
+        $this->isiDataCek();
+
+        $this->get('cek-pendaftaran?kode=20300001')->assertSee('SD NEGERI CONTOH 1');
+        $this->assertArrayNotHasKey(CekPendaftaranController::KUNCI_LOLOS, $_SESSION ?? []);
+    }
+
+    /**
+     * Kolom pencarian (K237 butir 7): huruf besar otomatis, tanpa periksa
+     * ejaan, dan bertanda salah serta tertaut ke pesan galat saat galat.
+     */
+    public function testKolomPencarianAksesibel(): void
+    {
+        $this->lengkapiPengaturanCek();
+        $this->isiDataCek();
+
+        $kolom = $this->xpathDari($this->get('cek-pendaftaran'))->query('//input[@id="kode"]')->item(0);
+        $this->assertSame('characters', $kolom->getAttribute('autocapitalize'));
+        $this->assertSame('false', $kolom->getAttribute('spellcheck'));
+        $this->assertFalse($kolom->hasAttribute('aria-invalid'));
+        $this->assertSame('kode-keterangan', $kolom->getAttribute('aria-describedby'));
+
+        $xpath = $this->xpathDari($this->get('cek-pendaftaran?kode=12345'));
+        $kolom = $xpath->query('//input[@id="kode"]')->item(0);
+        $this->assertSame('true', $kolom->getAttribute('aria-invalid'));
+        $this->assertSame('kode-keterangan kode-galat', $kolom->getAttribute('aria-describedby'));
+        $this->assertSame(1, $xpath->query('//*[@id="kode-galat"][@role="alert"]')->length);
+
+        // Hasil yang ditemukan tidak bertanda salah.
+        $this->assertFalse($this->xpathDari($this->get('cek-pendaftaran?kode=20300001'))->query('//input[@id="kode"]')->item(0)->hasAttribute('aria-invalid'));
+    }
+
+    /**
+     * Bentuk izin di sesi (K236): hanya izin lengkap, belum lewat, alamat IP
+     * sama, dan belum habis yang berlaku.
+     */
+    public function testIzinBerlaku(): void
+    {
+        $izin = ['sampai' => time() + 60, 'ip' => '198.51.100.7', 'pencarian' => 3];
+
+        $this->assertSame($izin, CekPendaftaranController::izinBerlaku($izin, '198.51.100.7'));
+        $this->assertNull(CekPendaftaranController::izinBerlaku($izin, '198.51.100.8'));
+        $this->assertNull(CekPendaftaranController::izinBerlaku(['sampai' => time()] + $izin, '198.51.100.7'));
+        $this->assertNull(CekPendaftaranController::izinBerlaku(['pencarian' => CekPendaftaranController::BATAS_PENCARIAN_IZIN] + $izin, '198.51.100.7'));
+        $this->assertNull(CekPendaftaranController::izinBerlaku(time() + 60, '198.51.100.7'));
+        $this->assertNull(CekPendaftaranController::izinBerlaku(['sampai' => time() + 60], '198.51.100.7'));
+        $this->assertNull(CekPendaftaranController::izinBerlaku(null, '198.51.100.7'));
     }
 
     public function testTurnstileGagalDiCekPendaftaran(): void

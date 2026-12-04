@@ -358,4 +358,46 @@ final class MasukAdminTest extends UjiBasisData
         $hasil->assertSee('Pemeriksaan keamanan gagal');
         $hasil->assertSessionMissing('admin_id');
     }
+
+    /**
+     * Hash tiruan untuk nama pengguna yang tidak ada memakai algoritme dan
+     * biaya bawaan yang sama dengan hash akun, dan disimpan di cache (K236).
+     */
+    public function testHashTiruanMemakaiBiayaBawaan(): void
+    {
+        $tiruan = MasukController::hashTiruan();
+        $akun   = model(AdminModel::class, false)->sandiTersimpan($this->idAdmin);
+
+        $this->assertIsString($akun);
+        $this->assertFalse(password_needs_rehash($tiruan, PASSWORD_DEFAULT));
+        $this->assertSame(password_get_info($akun)['algo'], password_get_info($tiruan)['algo']);
+        $this->assertSame(password_get_info($akun)['options'], password_get_info($tiruan)['options']);
+        $this->assertFalse(password_verify('', $tiruan));
+
+        // Disimpan di cache: permintaan berikutnya memakai hash yang sama.
+        $this->assertSame($tiruan, service('cache')->get(MasukController::KUNCI_HASH_TIRUAN));
+        $this->assertSame($tiruan, MasukController::hashTiruan());
+
+        // Hash lama berbiaya lain (misalnya setelah PHP diperbarui) dibuat ulang.
+        $lama = password_hash('nilai-acak-uji', PASSWORD_BCRYPT, ['cost' => 4]);
+        service('cache')->save(MasukController::KUNCI_HASH_TIRUAN, $lama, 60);
+        $baru = MasukController::hashTiruan();
+        $this->assertNotSame($lama, $baru);
+        $this->assertFalse(password_needs_rehash($baru, PASSWORD_DEFAULT));
+
+        // Isi cache rusak juga dibuat ulang.
+        service('cache')->save(MasukController::KUNCI_HASH_TIRUAN, 'bukan-hash', 60);
+        $this->assertFalse(password_needs_rehash(MasukController::hashTiruan(), PASSWORD_DEFAULT));
+    }
+
+    public function testNamaPenggunaTakDikenalMemakaiHashTiruan(): void
+    {
+        service('cache')->delete(MasukController::KUNCI_HASH_TIRUAN);
+
+        $this->kirimMasuk(['nama_pengguna' => 'tidak.ada', 'sandi' => self::SANDI_UJI])->assertSee(MasukController::PESAN_GAGAL);
+
+        $tiruan = service('cache')->get(MasukController::KUNCI_HASH_TIRUAN);
+        $this->assertIsString($tiruan);
+        $this->assertFalse(password_needs_rehash($tiruan, PASSWORD_DEFAULT));
+    }
 }
