@@ -1,0 +1,391 @@
+/*
+ * Panel obrolan asisten Sobat MilkLife (F14-16, K255), dimuat malas oleh
+ * `asisten-muat.js`. Markah panel dari `tata_letak/_asisten.php`.
+ *
+ * - Panel `role="dialog"`: fokus terkunci di dalam panel, Esc dan tombol
+ *   tutup menutup, fokus kembali ke tombol mengambang.
+ * - Pertanyaan dikirim ke `asisten/tanya` (JSON, token CSRF dari
+ *   `asisten/token`, diulang sekali bila token kedaluwarsa). Jawaban `html`
+ *   sudah di-escape dan dibersihkan server; kartu tautan disusun di sini
+ *   dengan `textContent`.
+ * - Obrolan hanya di `sessionStorage` tab ini; paling banyak 4 giliran
+ *   terakhir ikut dikirim sebagai riwayat (server memangkasnya lagi).
+ */
+(function () {
+    'use strict';
+
+    var panel = document.querySelector('[data-panel-asisten]');
+    var tombolBuka = document.querySelector('[data-buka-asisten]');
+
+    if (!panel || !tombolBuka || window.SobatMilkLife) {
+        return;
+    }
+
+    var KUNCI_SIMPAN = 'sobat-milklife-obrolan';
+    var PESAN_SIMPAN = 30;
+    var GILIRAN_KIRIM = 8;
+    var isi = panel.querySelector('[data-isi-asisten]');
+    var obrolan = panel.querySelector('[data-obrolan-asisten]');
+    var formulir = panel.querySelector('[data-form-asisten]');
+    var kotak = panel.querySelector('[data-tanya-asisten]');
+    var tombolKirim = panel.querySelector('[data-kirim-asisten]');
+    var panjang = parseInt(panel.getAttribute('data-panjang') || '300', 10);
+    var token = '';
+    var sibuk = false;
+    var pesan = baca();
+
+    function baca() {
+        try {
+            var data = JSON.parse(window.sessionStorage.getItem(KUNCI_SIMPAN) || '[]');
+
+            return Array.isArray(data) ? data : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function simpan() {
+        try {
+            window.sessionStorage.setItem(KUNCI_SIMPAN, JSON.stringify(pesan.slice(-PESAN_SIMPAN)));
+        } catch (e) {
+            // Penyimpanan penuh atau diblokir: obrolan tetap tampil di halaman ini.
+        }
+    }
+
+    function templat(id) {
+        var t = document.getElementById(id);
+
+        return t ? t.content.cloneNode(true) : document.createDocumentFragment();
+    }
+
+    function gambar(jenis) {
+        var alamat = panel.getAttribute('data-gambar-' + jenis);
+
+        if (!alamat) {
+            return null;
+        }
+
+        var img = document.createElement('img');
+        img.src = alamat;
+        img.alt = '';
+        img.width = 384;
+        img.height = 384;
+        img.className = 'size-16 shrink-0 object-contain';
+        img.decoding = 'async';
+
+        return img;
+    }
+
+    function balonPengunjung(teks) {
+        var baris = document.createElement('div');
+        baris.className = 'flex justify-end';
+        baris.setAttribute('data-pesan-pengunjung', '');
+        var balon = document.createElement('p');
+        balon.className = 'max-w-[85%] whitespace-pre-line break-words rounded-2xl rounded-se-sm bg-primary-800 px-3 py-2 text-sm text-white';
+        balon.textContent = teks;
+        baris.appendChild(balon);
+
+        return baris;
+    }
+
+    function balonSobat(data) {
+        var baris = document.createElement('div');
+        baris.className = 'flex items-start gap-2';
+        baris.setAttribute('data-pesan-sobat', data.mode || 'galat');
+
+        var jenisGambar = data.mode === 'arahan' ? 'arahan' : (data.mode === 'galat' ? 'maaf' : '');
+        var img = jenisGambar ? gambar(jenisGambar) : null;
+
+        if (img) {
+            baris.appendChild(img);
+        }
+
+        var balon = document.createElement('div');
+        balon.className = 'min-w-0 flex-1 space-y-2 rounded-2xl rounded-ss-sm bg-white px-3 py-2 text-sm text-gray-800 shadow-lembut';
+        var jawaban = document.createElement('div');
+        jawaban.className = 'asisten-jawaban break-words';
+
+        if (data.mode === 'galat') {
+            var p = document.createElement('p');
+            p.textContent = data.pesan || 'Sobat sedang tidak bisa dihubungi. Periksa sambungan internet, lalu coba lagi.';
+            jawaban.appendChild(p);
+        } else {
+            // HTML dari server sudah di-escape dan hanya berisi p, strong, em, ul, ol, li, a.
+            jawaban.innerHTML = data.html || '';
+        }
+
+        balon.appendChild(jawaban);
+
+        if (Array.isArray(data.tautan) && data.tautan.length) {
+            var daftar = document.createElement('ul');
+            daftar.className = 'space-y-1.5';
+            daftar.setAttribute('data-kartu-asisten', '');
+
+            data.tautan.forEach(function (t) {
+                if (!t || typeof t.alamat !== 'string' || !/^(https?:)?\//.test(t.alamat)) {
+                    return;
+                }
+
+                var li = document.createElement('li');
+                var a = document.createElement('a');
+                a.href = t.alamat;
+                a.className = 'flex min-h-11 items-start gap-2 rounded-lg border border-gray-200 bg-primary-50 px-3 py-2 hover:border-primary-300 hover:bg-primary-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300';
+                var teks = document.createElement('span');
+                teks.className = 'min-w-0 flex-1';
+                var judul = document.createElement('span');
+                judul.className = 'block font-semibold text-primary-800';
+                judul.textContent = t.judul || t.alamat;
+                teks.appendChild(judul);
+
+                if (t.ringkas) {
+                    var ringkas = document.createElement('span');
+                    ringkas.className = 'block text-xs text-gray-600';
+                    ringkas.textContent = t.ringkas;
+                    teks.appendChild(ringkas);
+                }
+
+                a.appendChild(teks);
+                a.appendChild(templat('templat-asisten-tautan'));
+                li.appendChild(a);
+                daftar.appendChild(li);
+            });
+            balon.appendChild(daftar);
+        }
+
+        if (data.catatan) {
+            var catatan = document.createElement('p');
+            catatan.className = 'text-xs text-gray-500';
+            catatan.setAttribute('data-catatan-asisten', '');
+            catatan.textContent = data.catatan;
+            balon.appendChild(catatan);
+        }
+
+        baris.appendChild(balon);
+
+        return baris;
+    }
+
+    function balonBerpikir() {
+        var baris = document.createElement('div');
+        baris.className = 'flex items-center gap-2 text-sm text-gray-600';
+        baris.setAttribute('data-berpikir-asisten', '');
+        var img = gambar('berpikir');
+
+        if (img) {
+            baris.appendChild(img);
+        } else {
+            baris.appendChild(templat('templat-asisten-berpikir'));
+        }
+
+        var teks = document.createElement('span');
+        teks.textContent = 'Sobat sedang mencari jawaban…';
+        baris.appendChild(teks);
+
+        return baris;
+    }
+
+    function gulirBawah() {
+        isi.scrollTop = isi.scrollHeight;
+    }
+
+    function tampilkanRiwayat() {
+        obrolan.textContent = '';
+        pesan.forEach(function (p) {
+            obrolan.appendChild(p.peran === 'user' ? balonPengunjung(p.teks) : balonSobat(p));
+        });
+        gulirBawah();
+    }
+
+    function teksPolos(html) {
+        var div = document.createElement('div');
+        div.innerHTML = html || '';
+
+        return (div.textContent || '').trim();
+    }
+
+    function riwayatKirim() {
+        return pesan.filter(function (p) {
+            return p.peran === 'user' || (p.peran === 'assistant' && p.mode === 'ai');
+        }).slice(-GILIRAN_KIRIM).map(function (p) {
+            return { peran: p.peran, teks: p.peran === 'user' ? p.teks : teksPolos(p.html) };
+        });
+    }
+
+    function ambilToken() {
+        if (token) {
+            return Promise.resolve(token);
+        }
+
+        return window.fetch(panel.getAttribute('data-alamat-token'), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+            .then(function (j) {
+                return j.json().catch(function () { return {}; }).then(function (json) {
+                    if (!j.ok) {
+                        throw new Error(json.pesan || '');
+                    }
+
+                    token = json.csrf || '';
+
+                    return token;
+                });
+            });
+    }
+
+    function kirimJson(isiKirim, ulang) {
+        return ambilToken().then(function (t) {
+            return window.fetch(panel.getAttribute('data-alamat-tanya'), {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': t },
+                body: JSON.stringify(isiKirim)
+            });
+        }).then(function (j) {
+            return j.json().catch(function () { return {}; }).then(function (json) {
+                if (j.status === 403 && !ulang) {
+                    token = json.csrf || '';
+
+                    return kirimJson(isiKirim, true);
+                }
+
+                if (!j.ok || json.status !== 'ok') {
+                    throw new Error(json.pesan || '');
+                }
+
+                return json;
+            });
+        });
+    }
+
+    function kirim(teks) {
+        teks = (teks || '').trim();
+
+        if (sibuk || !teks) {
+            return;
+        }
+
+        if (teks.length > panjang) {
+            teks = teks.slice(0, panjang);
+        }
+
+        var riwayat = riwayatKirim();
+        sibuk = true;
+        tombolKirim.disabled = true;
+        kotak.value = '';
+        aturTinggi();
+        pesan.push({ peran: 'user', teks: teks });
+        simpan();
+        obrolan.appendChild(balonPengunjung(teks));
+        var berpikir = balonBerpikir();
+        obrolan.appendChild(berpikir);
+        gulirBawah();
+
+        kirimJson({ pertanyaan: teks, riwayat: riwayat }, false).then(function (json) {
+            var data = { peran: 'assistant', mode: json.mode, html: json.html, tautan: json.tautan, catatan: json.catatan };
+            pesan.push(data);
+            simpan();
+            berpikir.replaceWith(balonSobat(data));
+        }).catch(function (galat) {
+            berpikir.replaceWith(balonSobat({ mode: 'galat', pesan: galat && galat.message ? galat.message : '' }));
+        }).then(function () {
+            sibuk = false;
+            tombolKirim.disabled = false;
+            gulirBawah();
+            kotak.focus();
+        });
+    }
+
+    function aturTinggi() {
+        kotak.style.height = 'auto';
+        kotak.style.height = Math.min(kotak.scrollHeight, 112) + 'px';
+    }
+
+    function dapatFokus() {
+        return Array.prototype.filter.call(panel.querySelectorAll('a[href], button:not([disabled]), textarea, input, [tabindex]:not([tabindex="-1"])'), function (el) {
+            return el.offsetParent !== null || el === document.activeElement;
+        });
+    }
+
+    function tombolPapan(e) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            tutup();
+
+            return;
+        }
+
+        if (e.key !== 'Tab') {
+            return;
+        }
+
+        var daftar = dapatFokus();
+
+        if (!daftar.length) {
+            return;
+        }
+
+        var awal = daftar[0];
+        var akhir = daftar[daftar.length - 1];
+
+        if (e.shiftKey && (document.activeElement === awal || !panel.contains(document.activeElement))) {
+            e.preventDefault();
+            akhir.focus();
+        } else if (!e.shiftKey && (document.activeElement === akhir || !panel.contains(document.activeElement))) {
+            e.preventDefault();
+            awal.focus();
+        }
+    }
+
+    function layarKecil() {
+        return window.matchMedia('(max-width: 639px)').matches;
+    }
+
+    function buka() {
+        panel.hidden = false;
+        tombolBuka.setAttribute('aria-expanded', 'true');
+        tombolBuka.hidden = true;
+
+        if (layarKecil()) {
+            document.body.classList.add('laci-terbuka');
+        }
+
+        document.addEventListener('keydown', tombolPapan);
+        gulirBawah();
+        kotak.focus({ preventScroll: true });
+    }
+
+    function tutup() {
+        panel.hidden = true;
+        tombolBuka.hidden = false;
+        tombolBuka.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('laci-terbuka');
+        document.removeEventListener('keydown', tombolPapan);
+        tombolBuka.focus();
+    }
+
+    panel.querySelectorAll('[data-tutup-asisten]').forEach(function (el) {
+        el.addEventListener('click', tutup);
+    });
+
+    panel.querySelectorAll('[data-saran]').forEach(function (el) {
+        el.addEventListener('click', function () {
+            kirim(el.getAttribute('data-saran'));
+        });
+    });
+
+    formulir.addEventListener('submit', function (e) {
+        e.preventDefault();
+        kirim(kotak.value);
+    });
+
+    kotak.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+            e.preventDefault();
+            kirim(kotak.value);
+        }
+    });
+
+    kotak.addEventListener('input', aturTinggi);
+
+    tampilkanRiwayat();
+
+    window.SobatMilkLife = { buka: buka, tutup: tutup };
+})();

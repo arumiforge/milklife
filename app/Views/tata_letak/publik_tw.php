@@ -274,6 +274,9 @@ try {
 
     <?= view('tata_letak/_bagikan_publik', ['judul' => $judulBagikan, 'jalur' => $jalurBagikan], ['saveData' => false]) ?>
 
+    <?php // Asisten Sobat MilkLife (F14-16, K255): tombol mengambang dan panel obrolan, bersakelar. ?>
+    <?= view('tata_letak/_asisten', [], ['saveData' => false]) ?>
+
     <script src="<?= base_url('aset/vendor/flowbite/flowbite.min.js') ?>"></script>
     <script src="<?= aset('js/menu-publik.js') ?>"></script>
     <script src="<?= aset('js/tombol-pdf.js') ?>"></script>

@@ -94,6 +94,12 @@ $routes->post('notifikasi/berhenti', 'NotifikasiController::berhenti');
 $routes->get('bagikan/qr', 'BagikanController::qr');
 // ---------- Akhir bagikan halaman ----------
 
+// ---------- Asisten Sobat MilkLife (F14-16, K255) ----------
+// JSON untuk aset/js/asisten.js; 404 selama sakelar `Asisten.tampil` mati.
+$routes->get('asisten/token', 'AsistenController::token');
+$routes->post('asisten/tanya', 'AsistenController::tanya');
+// ---------- Akhir asisten ----------
+
 // ---------- Pendaftaran (Tahap 4) ----------
 // Wizard pendaftaran dan titik akhir JSON-nya (rencana Tahap 4, "Rute dan
 // pengendali"). Pengendali publik, bukan pengaturan admin yang namanya sama.
@@ -423,6 +429,15 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         $routes->post('cadangan/r2/periksa', 'CadanganController::periksaR2');
         $routes->post('cadangan/r2/hapus', 'CadanganController::hapusR2');
         // ---------- Akhir cadangan ----------
+
+        // ---------- Asisten AI Sobat MilkLife (F14-16, K255) ----------
+        $routes->get('asisten', 'AsistenController::index');
+        $routes->post('asisten', 'AsistenController::simpan');
+        $routes->post('asisten/coba', 'AsistenController::coba');
+        $routes->post('asisten/hapus-kunci', 'AsistenController::hapusKunci');
+        $routes->get('asisten/pemakaian', 'AsistenController::pemakaian');
+        $routes->post('asisten/pemakaian/hapus', 'AsistenController::hapusRiwayat');
+        // ---------- Akhir asisten AI ----------
 
         // ---------- Galeri (F9-06) ----------
         $routes->get('galeri', 'GaleriController::index');

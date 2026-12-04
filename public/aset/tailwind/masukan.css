@@ -956,3 +956,61 @@
     }
 }
 /* ===== akhir F13-10 ================================================= */
+
+/* ===== F14-16: asisten Sobat MilkLife (K255) ======================== */
+/* Tombol mengambang `tata_letak/_asisten` di kanan bawah, di atas menu bawah
+   ponsel (3,5 rem + area aman); di layar lg menu bawah tidak ada. Panel
+   obrolan dibuka `aset/js/asisten.js`. Gerakan hanya bila tidak kurangi gerak. */
+.tombol-asisten {
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+.ada-menu-bawah .tombol-asisten {
+    bottom: calc(3.5rem + 1rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 64rem) {
+    .tombol-asisten,
+    .ada-menu-bawah .tombol-asisten {
+        bottom: 1.5rem;
+    }
+}
+
+[data-panel-asisten][hidden] {
+    display: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-jendela-asisten] {
+        animation: asisten-masuk 0.18s ease-out;
+    }
+}
+
+@keyframes asisten-masuk {
+    from {
+        opacity: 0;
+        transform: translateY(1rem);
+    }
+}
+
+.asisten-jawaban :is(p, ul, ol) + :is(p, ul, ol) {
+    margin-top: 0.5rem;
+}
+
+.asisten-jawaban ul {
+    list-style: disc;
+    padding-inline-start: 1.25rem;
+}
+
+.asisten-jawaban ol {
+    list-style: decimal;
+    padding-inline-start: 1.25rem;
+}
+
+.asisten-jawaban a {
+    color: var(--color-primary-700);
+    font-weight: 600;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+}
+/* ===== akhir F14-16 ================================================= */

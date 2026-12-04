@@ -10,7 +10,7 @@
  * - Halaman tidak pernah disimpan, karena bisa berisi data pendaftaran.
  *   Halaman umum selalu diambil dari jaringan; tanpa sinyal tampil
  *   `luring.html`. Panel admin, Cek Pendaftaran, bukti, wizard pendaftaran,
- *   alamat notifikasi, dan videotron (`JALUR_PRIBADI`) sama sekali tidak
+ *   alamat notifikasi, asisten, dan videotron (`JALUR_PRIBADI`) sama sekali tidak
  *   dilewati service worker, begitu juga kiriman POST dan berkas unggahan.
  *
  * Notifikasi: `push` menampilkan judul, isi, dan ikon dari panitia
@@ -40,7 +40,7 @@ var IKON = AKAR + 'aset/gambar/ikon-aplikasi/ikon-192.png';
 
 // Jalur (setelah AKAR) yang tidak pernah dilewati service worker: data pribadi,
 // panel admin, dan videotron yang punya penyegaran sendiri.
-var JALUR_PRIBADI = /^(admin|cek-pendaftaran|bukti|pendaftaran|notifikasi|layar|unggahan|arumi\.php)(\/|$)/;
+var JALUR_PRIBADI = /^(admin|asisten|cek-pendaftaran|bukti|pendaftaran|notifikasi|layar|unggahan|arumi\.php)(\/|$)/;
 
 self.addEventListener('install', function (event) {
     event.waitUntil(
