@@ -104,7 +104,8 @@ final class NotifikasiTest extends UjiBasisData
 
             $this->assertNotNull($data, $alamat);
             $this->assertSame($config->vapidPublik, $data->getAttribute('data-vapid'));
-            $this->assertSame(base_url('sw.js'), $data->getAttribute('data-sw'));
+            $this->assertSame(alamat_service_worker(), $data->getAttribute('data-sw'));
+            $this->assertMatchesRegularExpression('#^' . preg_quote(base_url('sw.js'), '#') . '\?v=[0-9a-f]{10}$#', $data->getAttribute('data-sw'));
             $this->assertSame('/', $data->getAttribute('data-cakupan'));
             $this->assertSame(site_url('notifikasi/langganan'), $data->getAttribute('data-alamat-langganan'));
 

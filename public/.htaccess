@@ -50,7 +50,7 @@ Options -Indexes
 </IfModule>
 
 # Tembolok aset (K237 butir 2), setara docker/Caddyfile: berkas di aset/
-# dengan penanda versi ?v= disimpan setahun, aset lain satu hari.
+# dengan penanda versi ?v= (sidik isi, K253) disimpan setahun, aset lain satu hari.
 <IfModule mod_headers.c>
 	<If "%{REQUEST_URI} =~ m#/aset/# && -f %{REQUEST_FILENAME} && %{QUERY_STRING} =~ /(^|&)v=/">
 		Header set Cache-Control "public, max-age=31536000, immutable"
