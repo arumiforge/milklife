@@ -36,7 +36,9 @@
  * nama nomor tidak lagi berakhiran putra/putri. Nomor individu campuran dan
  * semua nomor beregu ada di bawahnya; nomor beregu dengan nama dan aturan
  * yang sama digabung menjadi satu baris (misalnya "Estafet — Putra, Putri").
- * Ilustrasi nomor lomba G10-05 tampil di samping nama nomor bila berkasnya ada (K41).
+ * Ilustrasi nomor lomba G10-05 tampil di samping nama nomor bila berkasnya ada (K41);
+ * kolom Putra dan Putri serta baris satu jenis kelamin memakai gambar putra atau
+ * putri G14-01 bila ada (K243), baris gabungan putra dan putri memakai gambar lama.
  *
  * @var bool|null $ditutup pendaftaran sudah ditutup: kotak "Pendaftaran sudah ditutup"
  *     (`data-sorot-tutup="lomba"`) di bawah pengantar, tanpa kalimat "saat Anda mendaftar" (F12-04, K199)
@@ -117,9 +119,15 @@ $keteranganTim = static function (array $nomor): array {
     ], static fn (array $butir): bool => $butir['teks'] !== null));
 };
 
-/** Ilustrasi kecil nomor lomba (G9-05), atau kosong bila belum ada. */
-$gambarNomor = static function (string $nama): string {
-    $alamat = IlustrasiBeranda::nomor($nama);
+/**
+ * Ilustrasi kecil nomor lomba (G9-05), atau kosong bila belum ada. Gambar putra
+ * atau putri dipakai bila baris hanya untuk satu jenis kelamin (K243); baris yang
+ * mewakili putra dan putri sekaligus, atau campuran, memakai gambar lama.
+ *
+ * @param list<string> $kategori kode atau label kategori baris
+ */
+$gambarNomor = static function (string $nama, array $kategori = []): string {
+    $alamat = IlustrasiBeranda::nomor($nama, count($kategori) === 1 ? $kategori[0] : null);
 
     return $alamat === null ? '' : '<img src="' . esc($alamat, 'attr') . '" alt="" class="size-10 shrink-0 sm:size-12" width="512" height="512" loading="lazy">';
 };
@@ -236,7 +244,7 @@ $kartuKu = gambar_opsional('beranda/kartu-ku.webp', ['class' => 'pointer-events-
                                                 <ul class="mt-1 divide-y divide-gray-100" data-lomba-daftar-individu>
                                                     <?php foreach ($kolom[$kunci] as $n) : ?>
                                                         <li class="flex items-center gap-2 py-2 sm:gap-3">
-                                                            <?= $gambarNomor($n['nama']) ?>
+                                                            <?= $gambarNomor($n['nama'], [$kunci]) ?>
                                                             <span class="font-semibold text-gray-900"><?= esc($n['nama']) ?><span class="sr-only"> <?= strtolower($labelKolom) ?></span></span>
                                                         </li>
                                                     <?php endforeach ?>
@@ -253,7 +261,7 @@ $kartuKu = gambar_opsional('beranda/kartu-ku.webp', ['class' => 'pointer-events-
                                             <ul class="mt-1 divide-y divide-gray-100" data-lomba-daftar-campuran>
                                                 <?php foreach ($individuCampuran as $butir) : ?>
                                                     <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                                                        <?= $gambarNomor($butir['nomor']['nama']) ?>
+                                                        <?= $gambarNomor($butir['nomor']['nama'], $butir['kategori']) ?>
                                                         <span class="font-semibold text-gray-900"><?= esc($butir['nomor']['nama']) ?></span>
                                                         <span class="flex flex-wrap gap-1"><span class="sr-only">— </span><?= $lencanaKategori($butir['kategori']) ?></span>
                                                     </li>
@@ -272,7 +280,7 @@ $kartuKu = gambar_opsional('beranda/kartu-ku.webp', ['class' => 'pointer-events-
                                                     }
                                                     ?>
                                                     <li class="flex gap-3 py-2">
-                                                        <?= $gambarNomor($nomor['nama']) ?>
+                                                        <?= $gambarNomor($nomor['nama'], $butir['kategori']) ?>
                                                         <div class="min-w-0">
                                                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1" data-lomba-beregu-kepala>
                                                                 <span class="font-semibold text-gray-900"><?= esc($nomor['nama']) ?></span>

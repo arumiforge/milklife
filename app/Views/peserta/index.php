@@ -19,13 +19,14 @@
  *
  * Ilustrasi nomor lomba G9-05 (K144, F9-17): saat saringan Nomor lomba
  * dipilih, gambarnya tampil di bawah formulir. Nama nomor dipetakan ke berkas
- * oleh `IlustrasiBeranda::nomor()` (milik F9-03); pilihan tanpa berkas tidak
- * diberi gambar (K41). Alamatnya di `data-gambar` tiap `<option>`.
+ * oleh `IlustrasiBeranda::nomor()` (milik F9-03), gambar putra atau putri
+ * sesuai kategori nomor bila ada (K243); pilihan tanpa berkas tidak diberi
+ * gambar (K41). Alamatnya di `data-gambar` tiap `<option>`.
  *
  * @var CodeIgniter\View\View $this
  * @var string $namaAcara
  * @var array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
- * @var list<array{id: int, nama: string, nomor: list<array{id: int, nama: string}>}> $pilihan
+ * @var list<array{id: int, nama: string, nomor: list<array{id: int, nama: string, kategori: string}>}> $pilihan
  * @var array{baris: list<array<string, mixed>>, total: int, halaman: int, jumlah_halaman: int, per_halaman: int}|null $hasil null bila pembatas laju menolak
  */
 
@@ -42,7 +43,7 @@ $namaNomor   = [];
 foreach ($pilihan as $ku) {
     foreach ($ku['nomor'] as $n) {
         $namaNomor[$n['id']] = $n['nama'];
-        $alamat              = IlustrasiBeranda::nomor($n['nama']);
+        $alamat              = IlustrasiBeranda::nomor($n['nama'], $n['kategori'] ?? null);
 
         if ($alamat !== null) {
             $gambarNomor[$n['id']] = $alamat;

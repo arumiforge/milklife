@@ -387,7 +387,7 @@ final class JadwalExcelSesiTest extends CIUnitTestCase
     {
         $sesi  = [['id' => 1, 'tanggal' => '2026-12-09', 'keterangan' => 'Pagi', 'jam' => '07:00', 'nomor' => 1]];
         $butir = [
-            ['jenis' => 'ishoma', 'tanggal' => '2026-12-09', 'jam' => null, 'nomor_acara' => null, 'judul' => 'ISHOMA (istirahat, salat, makan)', 'isi' => ''],
+            ['jenis' => 'ishoma', 'tanggal' => '2026-12-09', 'jam' => null, 'nomor_acara' => null, 'judul' => 'ISHOMA — Istirahat, Sholat, dan Makan', 'isi' => ''],
             ['jenis' => 'upp', 'tanggal' => '2026-12-09', 'jam' => '11:30', 'nomor_acara' => null, 'judul' => 'UPP (upacara penyerahan piala)', 'isi' => 'Lari 1000 m Putra dan Putri KU 12'],
             ['jenis' => 'komponen', 'tanggal' => '2026-12-09', 'jam' => '07:30', 'nomor_acara' => 105, 'judul' => 'Trilomba (60 m)', 'isi' => 'Putri · KU 12 · Final'],
         ];
@@ -395,8 +395,8 @@ final class JadwalExcelSesiTest extends CIUnitTestCase
         $this->assertSame([
             ['tanggal' => '09/12/2026', 'jam' => '07.00', 'jenis' => 'Sesi 1', 'acara' => '', 'isi' => 'Pagi'],
             ['tanggal' => '09/12/2026', 'jam' => '07.30', 'jenis' => 'Komponen Trilomba', 'acara' => '105', 'isi' => 'Trilomba (60 m) · Putri · KU 12 · Final'],
-            ['tanggal' => '09/12/2026', 'jam' => '11.30', 'jenis' => 'UPP', 'acara' => '', 'isi' => 'Lari 1000 m Putra dan Putri KU 12'],
-            ['tanggal' => '09/12/2026', 'jam' => '', 'jenis' => 'ISHOMA', 'acara' => '', 'isi' => ''],
+            ['tanggal' => '09/12/2026', 'jam' => '11.30', 'jenis' => 'UPP (upacara penyerahan piala)', 'acara' => '', 'isi' => 'Lari 1000 m Putra dan Putri KU 12'],
+            ['tanggal' => '09/12/2026', 'jam' => '', 'jenis' => 'ISHOMA — Istirahat, Sholat, dan Makan', 'acara' => '', 'isi' => ''],
         ], JadwalExcel::barisSesiButir($sesi, $butir));
 
         // Lembar tambahan tidak terbaca sebagai jadwal saat Excel unduhan diunggah lagi.

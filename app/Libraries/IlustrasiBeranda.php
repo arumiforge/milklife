@@ -11,8 +11,14 @@ use InvalidArgumentException;
  * Ilustrasi hanya tampil bila berkasnya sudah ada (K41), jadi halaman
  * tetap rapi sebelum Codex menyerahkan gambarnya.
  *
+ * Ilustrasi nomor lomba per jenis kelamin (K243, F14-08, Codex G14-01):
+ * `nomor/<nama>-putra.webp` dan `nomor/<nama>-putri.webp` dipakai bila ada.
+ * Nomor campuran, tanpa jenis kelamin, atau berkas putra/putri yang belum ada
+ * memakai gambar lama `nomor/<nama>.webp` (G9-05/G10-05).
+ *
  *     IlustrasiBeranda::alamat('gambar/beranda/tokoh-lari.webp'); // alamat aset, atau null bila belum ada
  *     IlustrasiBeranda::nomor('Lompat Jauh');                     // alamat gambar/nomor/lompat-jauh.webp, atau null
+ *     IlustrasiBeranda::nomor('Lompat Jauh', 'Putra');            // lompat-jauh-putra.webp bila ada, selain itu lompat-jauh.webp
  */
 final class IlustrasiBeranda
 {
@@ -57,26 +63,64 @@ final class IlustrasiBeranda
     }
 
     /**
-     * Ilustrasi G9-05 untuk nomor lomba, atau `null` bila tidak cocok atau belum ada.
+     * Ilustrasi nomor lomba, atau `null` bila nama tidak cocok atau berkasnya belum ada.
+     *
+     * `$jenisKelamin` boleh kode kategori (`putra`, `putri`, `mix`), labelnya
+     * (`Putra`, `Putri`, `Mixed`), atau kode atlet (`L`, `P`). Putra/putri
+     * memakai `<nama>-putra.webp`/`-putri.webp` bila ada (K243); selain itu
+     * `<nama>.webp`.
      */
-    public static function nomor(string $nama): ?string
+    public static function nomor(string $nama, ?string $jenisKelamin = null): ?string
+    {
+        $berkas = self::berkasNomor($nama);
+
+        if ($berkas === null) {
+            return null;
+        }
+
+        $jk = self::jenisKelamin($jenisKelamin);
+
+        if ($jk !== null) {
+            $alamat = self::alamat('gambar/nomor/' . $berkas . '-' . $jk . '.webp');
+
+            if ($alamat !== null) {
+                return $alamat;
+            }
+        }
+
+        return self::alamat('gambar/nomor/' . $berkas . '.webp');
+    }
+
+    /**
+     * `putra`, `putri`, atau `null` (campuran, kosong, atau tidak dikenal).
+     */
+    public static function jenisKelamin(?string $jenisKelamin): ?string
+    {
+        return match (mb_strtolower(trim((string) $jenisKelamin))) {
+            'putra', 'l', 'laki-laki' => 'putra',
+            'putri', 'p', 'perempuan' => 'putri',
+            default                   => null,
+        };
+    }
+
+    /**
+     * Nama dasar berkas ilustrasi (tanpa `.webp`) untuk nama nomor lomba, atau `null`.
+     */
+    private static function berkasNomor(string $nama): ?string
     {
         $kecil = mb_strtolower($nama);
-        $nama  = null;
 
         foreach (self::NOMOR as $kunci => $berkas) {
             if (str_contains($kecil, $kunci)) {
-                $nama = $berkas;
-
-                break;
+                return $berkas;
             }
         }
 
         // Lari: pendek sampai 100 m, selain itu menengah.
-        if ($nama === null && str_contains($kecil, 'lari')) {
-            $nama = preg_match('/(\d+)\s*m\b/u', $kecil, $c) === 1 && (int) $c[1] <= 100 ? 'lari-pendek' : 'lari-menengah';
+        if (str_contains($kecil, 'lari')) {
+            return preg_match('/(\d+)\s*m\b/u', $kecil, $c) === 1 && (int) $c[1] <= 100 ? 'lari-pendek' : 'lari-menengah';
         }
 
-        return $nama === null ? null : self::alamat('gambar/nomor/' . $nama . '.webp');
+        return null;
     }
 }

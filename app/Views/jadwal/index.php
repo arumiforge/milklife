@@ -6,7 +6,8 @@
  *
  * - Tab hari berupa tautan `?hari=<Y-m-d>` (tanpa JavaScript).
  * - Ponsel: kartu per babak; layar lebar: tabel berkepala gradien merek.
- * - Ilustrasi nomor lomba G9-05 hanya bila berkasnya ada (`IlustrasiBeranda::nomor()`, `is_file()`).
+ * - Ilustrasi nomor lomba hanya bila berkasnya ada (`IlustrasiBeranda::nomor()`, `is_file()`),
+ *   gambar putra atau putri sesuai babak bila ada (K243), selain itu gambar lama.
  * - Tautan daftar seri (F9-08) tampil bila baris membawa `alamat_seri`.
  * - Kartu ajakan pasang aplikasi `tata_letak/_ajakan_aplikasi` di akhir (F13-09, K227).
  * - Kode (F11-07, K240; dulu "nomor acara") tampil bila ada babak hari itu
@@ -14,11 +15,16 @@
  * - Baris sehari urut jam dan dikelompokkan per sesi bernomor lintas hari
  *   (F13-04, K219, `SesiLomba::kelompokkan()`): judul sesi, lalu kartu
  *   (ponsel) dan tabel (layar lebar) tiap sesi. UPP dan ISHOMA (K220) tampil
- *   sebagai baris di tempat jamnya; babak Trilomba diganti baris komponennya
- *   dengan kode masing-masing (K221). Jam per seri dari Excel panitia
+ *   sebagai baris di tempat jamnya, tanpa ikon dan berwarna sendiri (K252):
+ *   UPP oranye muda dengan jam di sel Kode dan Waktu yang digabung, ISHOMA
+ *   hijau muda satu sel rata tengah selebar baris. Babak Trilomba diganti
+ *   baris komponennya dengan kode masing-masing (K221). Jam per seri dari Excel panitia
  *   di bawah nama babak.
- * - Denah venue (K222, `DenahVenue`) di bawah jadwal; gambar bisa diperbesar
- *   (tautan ke berkas penuh, bisa dicubit di ponsel).
+ * - Denah venue (K222, `DenahVenue`) di bawah jadwal. "Perbesar denah" (K246,
+ *   F14-08) membuka penampil layar penuh `<dialog data-penampil-denah>` di
+ *   halaman yang sama (`aset/js/denah.js`): geser, cubit, roda tetikus,
+ *   tombol + dan −, Ukuran awal, Tutup/Esc/ketuk latar. Tanpa JavaScript
+ *   tautannya membuka berkas gambar di tab yang sama.
  *
  * @var CodeIgniter\View\View      $this
  * @var string                     $namaAcara
@@ -34,16 +40,17 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\IlustrasiBeranda;
 
-// Ilustrasi G9-05 lewat pemeta nama nomor milik halaman depan (F9-03, K144):
-// `null` bila nama tidak cocok atau berkasnya belum ada.
-$ilustrasi = static fn (string $nama): ?string => IlustrasiBeranda::nomor($nama);
+// Ilustrasi nomor lomba lewat pemeta nama nomor milik halaman depan (F9-03, K144),
+// sesuai putra/putri babak (K243); `null` bila nama tidak cocok atau berkasnya belum ada.
+$ilustrasi = static fn (string $nama, string $jenisKelamin): ?string => IlustrasiBeranda::nomor($nama, $jenisKelamin);
 
-// ikon-sprite: clock circle-play circle-check award utensils map zoom-in
+// ikon-sprite: clock circle-play circle-check map zoom-in
 $warnaStatus = ['belum' => 'abu', 'berlangsung' => 'oranye', 'selesai' => 'hijau'];
 $ikonStatus  = ['belum' => 'clock', 'berlangsung' => 'circle-play', 'selesai' => 'circle-check'];
 $babakHari   = array_values(array_filter(array_map(JadwalPertandingan::babakBaris(...), $baris)));
 $adaLokasi   = in_array(true, array_map(static fn (array $b): bool => $b['lokasi'] !== '', $babakHari), true);
 $adaAcara    = in_array(true, array_map(static fn (array $b): bool => ($b['nomor_acara'] ?? null) !== null, $baris), true);
+$kolomTabel  = 7 + ($adaAcara ? 1 : 0);
 
 // Label tab pendek: "Sab, 5 Des".
 $labelTab = static function (string $tanggal): string {
@@ -130,19 +137,27 @@ $tindakan = static function (array $b, string $status): string {
 
                 <ol class="mt-3 grid gap-3 md:hidden" data-daftar-kartu-jadwal>
                     <?php foreach ($g['baris'] as $r) : ?>
-                        <?php if ($r['jenis'] === 'upp' || $r['jenis'] === 'ishoma') : ?>
-                            <li class="flex gap-3 rounded-2xl border p-4 <?= $r['jenis'] === 'upp' ? 'border-oranye-200 bg-oranye-50' : 'border-gray-200 bg-gray-50' ?>" data-butir="<?= $r['jenis'] ?>">
-                                <div class="w-16 shrink-0 text-lg font-extrabold leading-tight text-oranye-700"><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></div>
+                        <?php if ($r['jenis'] === 'upp') : ?>
+                            <li class="flex gap-3 rounded-2xl border border-oranye-200 bg-oranye-50 p-4 text-oranye-800" data-butir="upp">
+                                <div class="w-16 shrink-0 text-lg font-extrabold leading-tight" data-jam-butir><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></div>
                                 <div class="min-w-0 flex-1">
-                                    <p class="flex items-center gap-1.5 font-bold text-gray-900"><?= ikon($r['jenis'] === 'upp' ? 'award' : 'utensils', 'size-4 shrink-0 text-oranye-700') ?><?= esc($r['butir']['judul']) ?></p>
-                                    <?php if ($r['butir']['isi'] !== '') : ?><p class="mt-0.5 text-sm break-words text-gray-700"><?= esc($r['butir']['isi']) ?></p><?php endif ?>
+                                    <p class="font-bold"><?= esc($r['butir']['judul']) ?></p>
+                                    <?php if ($r['butir']['isi'] !== '') : ?><p class="mt-0.5 text-sm break-words"><?= esc($r['butir']['isi']) ?></p><?php endif ?>
                                 </div>
+                            </li>
+                            <?php continue ?>
+                        <?php endif ?>
+                        <?php if ($r['jenis'] === 'ishoma') : ?>
+                            <li class="rounded-2xl border border-green-200 bg-green-50 p-4 text-center text-green-800" data-butir="ishoma">
+                                <p class="font-bold"><?= esc($r['butir']['judul']) ?></p>
+                                <?php if ($r['jam'] !== null) : ?><p class="mt-0.5 text-lg font-extrabold leading-tight" data-jam-butir><?= esc(jam_id($r['jam'])) ?></p><?php endif ?>
+                                <?php if ($r['butir']['isi'] !== '') : ?><p class="mt-0.5 text-sm break-words"><?= esc($r['butir']['isi']) ?></p><?php endif ?>
                             </li>
                             <?php continue ?>
                         <?php endif ?>
                         <?php $b = JadwalPertandingan::babakBaris($r); ?>
                         <?php if ($b === null) : ?><?php continue ?><?php endif ?>
-                        <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor']); $judul = $r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']; ?>
+                        <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor'], $b['jenis_kelamin']); $judul = $r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']; ?>
                         <li class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>"<?= $r['jenis'] === 'komponen' ? ' data-komponen="' . $r['butir']['id'] . '"' : '' ?>>
                             <div class="flex items-start gap-3">
                                 <div class="w-16 shrink-0 text-lg font-extrabold leading-tight text-oranye-700"><?= $r['jam'] === null ? '–<span class="block text-xs font-semibold text-gray-600">Jam menyusul</span>' : esc(jam_id($r['jam'])) ?></div>
@@ -180,20 +195,31 @@ $tindakan = static function (array $b, string $status): string {
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             <?php foreach ($g['baris'] as $r) : ?>
-                                <?php if ($r['jenis'] === 'upp' || $r['jenis'] === 'ishoma') : ?>
-                                    <tr class="<?= $r['jenis'] === 'upp' ? 'bg-oranye-50' : 'bg-gray-50' ?>" data-butir="<?= $r['jenis'] ?>">
-                                        <?php if ($adaAcara) : ?><td class="px-4 py-3"></td><?php endif ?>
-                                        <td class="px-4 py-3 text-base font-extrabold whitespace-nowrap text-oranye-700"><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></td>
+                                <?php if ($r['jenis'] === 'upp') : ?>
+                                    <?php // Kode UPP selalu kosong: sel Kode dan Waktu digabung berisi jam (K252). ?>
+                                    <tr class="bg-oranye-50 text-oranye-800" data-butir="upp">
+                                        <td<?= $adaAcara ? ' colspan="2"' : '' ?> class="px-4 py-3 text-base font-extrabold whitespace-nowrap" data-jam-butir><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></td>
                                         <td colspan="6" class="px-4 py-3">
-                                            <span class="flex items-center gap-1.5 font-bold text-gray-900"><?= ikon($r['jenis'] === 'upp' ? 'award' : 'utensils', 'size-4 shrink-0 text-oranye-700') ?><?= esc($r['butir']['judul']) ?></span>
-                                            <?php if ($r['butir']['isi'] !== '') : ?><span class="mt-0.5 block text-gray-700"><?= esc($r['butir']['isi']) ?></span><?php endif ?>
+                                            <span class="block font-bold"><?= esc($r['butir']['judul']) ?></span>
+                                            <?php if ($r['butir']['isi'] !== '') : ?><span class="mt-0.5 block"><?= esc($r['butir']['isi']) ?></span><?php endif ?>
+                                        </td>
+                                    </tr>
+                                    <?php continue ?>
+                                <?php endif ?>
+                                <?php if ($r['jenis'] === 'ishoma') : ?>
+                                    <?php // ISHOMA satu sel selebar baris, rata tengah, jam di bawah judul bila ada (K252). ?>
+                                    <tr class="bg-green-50 text-green-800" data-butir="ishoma">
+                                        <td colspan="<?= $kolomTabel ?>" class="px-4 py-3 text-center">
+                                            <span class="block font-bold"><?= esc($r['butir']['judul']) ?></span>
+                                            <?php if ($r['jam'] !== null) : ?><span class="mt-0.5 block text-base font-extrabold" data-jam-butir><?= esc(jam_id($r['jam'])) ?></span><?php endif ?>
+                                            <?php if ($r['butir']['isi'] !== '') : ?><span class="mt-0.5 block"><?= esc($r['butir']['isi']) ?></span><?php endif ?>
                                         </td>
                                     </tr>
                                     <?php continue ?>
                                 <?php endif ?>
                                 <?php $b = JadwalPertandingan::babakBaris($r); ?>
                                 <?php if ($b === null) : ?><?php continue ?><?php endif ?>
-                                <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor']); $judul = $r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']; ?>
+                                <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor'], $b['jenis_kelamin']); $judul = $r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']; ?>
                                 <tr class="<?= $status === 'berlangsung' ? 'bg-oranye-50' : 'odd:bg-white even:bg-primary-50' ?>" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>"<?= $r['jenis'] === 'komponen' ? ' data-komponen="' . $r['butir']['id'] . '"' : '' ?>>
                                     <?php if ($adaAcara) : ?><td class="px-4 py-3 font-bold whitespace-nowrap text-gray-900"><?= $r['nomor_acara'] ?? '–' ?></td><?php endif ?>
                                     <td class="px-4 py-3 text-base font-extrabold whitespace-nowrap text-oranye-700"><?= $r['jam'] === null ? '<span class="text-sm font-semibold text-gray-600">Menyusul</span>' : esc(jam_id($r['jam'])) ?></td>
@@ -226,14 +252,35 @@ $tindakan = static function (array $b, string $status): string {
     <?php endif ?>
 
     <?php if ($denah !== null) : ?>
+        <?php
+        $altDenah    = 'Denah venue lomba: lintasan lari, lapangan lompat jauh, lompat tinggi, lempar, area Formula One, Lempar Turbo, Frog Jump, roll call, tenda medis, dan tribun penonton';
+        $ukuranDenah = $denah['lebar'] > 0 ? ' width="' . $denah['lebar'] . '" height="' . $denah['tinggi'] . '"' : '';
+        $tombolDenah = 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white';
+        // ikon-sprite: zoom-in zoom-out rotate-ccw x
+        ?>
         <section class="mt-10" aria-labelledby="judul-denah" data-denah>
             <h2 id="judul-denah" class="flex items-center gap-2 text-xl font-bold text-primary-900 sm:text-2xl"><?= ikon('map', 'size-6 shrink-0') ?>Denah venue</h2>
             <p class="mt-1 text-gray-700">Letak lintasan, lapangan lompat dan lempar, area roll call, tenda medis, dan tribun. Ketuk gambar untuk memperbesar.</p>
-            <a href="<?= esc($denah['alamat'], 'attr') ?>" target="_blank" rel="noopener" class="group relative mt-3 block overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" data-perbesar-denah>
-                <img src="<?= esc($denah['alamat'], 'attr') ?>" alt="Denah venue lomba: lintasan lari, lapangan lompat jauh, lompat tinggi, lempar, area Formula One, Lempar Turbo, Frog Jump, roll call, tenda medis, dan tribun penonton" class="h-auto w-full"<?= $denah['lebar'] > 0 ? ' width="' . $denah['lebar'] . '" height="' . $denah['tinggi'] . '"' : '' ?> loading="lazy">
-                <span class="absolute right-3 bottom-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-900/90 px-4 text-sm font-semibold text-white group-hover:bg-primary-800"><?= ikon('zoom-in', 'size-4') ?>Perbesar denah<span class="sr-only"> (terbuka di tab baru)</span></span>
+            <a href="<?= esc($denah['alamat'], 'attr') ?>" class="group relative mt-3 block overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" aria-haspopup="dialog" data-perbesar-denah>
+                <img src="<?= esc($denah['alamat'], 'attr') ?>" alt="<?= esc($altDenah, 'attr') ?>" class="h-auto w-full"<?= $ukuranDenah ?> loading="lazy">
+                <span class="absolute right-3 bottom-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-900/90 px-4 text-sm font-semibold text-white group-hover:bg-primary-800"><?= ikon('zoom-in', 'size-4') ?>Perbesar denah</span>
             </a>
         </section>
+
+        <dialog aria-labelledby="judul-penampil-denah" class="fixed inset-0 m-0 hidden h-full max-h-none w-full max-w-none flex-col bg-gray-950 p-0 text-white open:flex backdrop:bg-gray-950/80" data-penampil-denah>
+            <div class="flex flex-wrap items-center gap-1 border-b border-white/15 px-2 py-1">
+                <h2 id="judul-penampil-denah" class="min-w-0 flex-1 truncate px-2 font-bold">Denah venue</h2>
+                <button type="button" class="<?= $tombolDenah ?>" aria-label="Perkecil denah" data-denah-aksi="kecil"><?= ikon('zoom-out', 'size-5') ?></button>
+                <span class="w-12 text-center text-sm tabular-nums" aria-live="polite" data-denah-skala>100%</span>
+                <button type="button" class="<?= $tombolDenah ?>" aria-label="Perbesar denah" data-denah-aksi="besar"><?= ikon('zoom-in', 'size-5') ?></button>
+                <button type="button" class="<?= $tombolDenah ?>" data-denah-aksi="awal"><?= ikon('rotate-ccw', 'size-5') ?><span class="hidden sm:inline">Ukuran awal</span><span class="sr-only sm:hidden">Ukuran awal</span></button>
+                <button type="button" class="<?= $tombolDenah ?>" data-denah-aksi="tutup"><?= ikon('x', 'size-5') ?>Tutup</button>
+            </div>
+            <div class="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden select-none active:cursor-grabbing" data-denah-wadah>
+                <img src="<?= esc($denah['alamat'], 'attr') ?>" alt="<?= esc($altDenah, 'attr') ?>" class="absolute top-0 left-0 max-w-none origin-top-left" draggable="false"<?= $ukuranDenah ?> loading="lazy" data-denah-gambar>
+            </div>
+            <p class="border-t border-white/15 px-4 py-2 text-center text-xs text-gray-300">Geser untuk melihat bagian lain. Cubit, putar roda tetikus, atau pakai tombol + dan − untuk memperbesar.</p>
+        </dialog>
     <?php endif ?>
 
     <?php // Kartu ajakan pasang aplikasi (F13-09, K227), tampil bila peramban bisa memasangnya. ?>
@@ -241,4 +288,10 @@ $tindakan = static function (array $b, string $status): string {
         <?= view('tata_letak/_ajakan_aplikasi', ['teks' => 'Jadwal setiap hari lomba terbuka langsung dari layar utama HP Anda, tanpa mengetik alamat web.'], ['saveData' => false]) ?>
     </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('skrip') ?>
+<?php if ($denah !== null) : ?>
+    <script src="<?= aset('js/denah.js') ?>"></script>
+<?php endif ?>
 <?= $this->endSection() ?>

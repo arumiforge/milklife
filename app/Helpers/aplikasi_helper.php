@@ -18,9 +18,12 @@ if (! function_exists('aset')) {
      * berkas `.min` yang dipakai.
      * Jalur yang sudah `.min` atau berada di `vendor/` tidak diubah.
      *
-     * Berkas aplikasi (bukan `vendor/`) diberi penanda versi `?v=<waktu ubah>`
-     * supaya peramban dan Cloudflare mengambil berkas baru setiap kali
-     * berkasnya berubah, misalnya sesudah `php spark aset:minify` (K86).
+     * Berkas aplikasi (bukan `vendor/`) diberi penanda versi `?v=<sidik isi>`
+     * dari berkas yang benar-benar dilayani (lihat `sidik_berkas()`, K253):
+     * alamat hanya berganti bila isi berkasnya berubah, jadi sesudah deploy
+     * peramban, Cloudflare, dan service worker mengambil berkas yang berubah
+     * saja, sedangkan berkas lain tetap dari tembolok. Berkas yang tidak ada
+     * tanpa penanda.
      *
      * @param string $jalur Jalur relatif terhadap `public/aset/`, misalnya `css/tw.css`.
      */
@@ -36,9 +39,91 @@ if (! function_exists('aset')) {
             }
         }
 
-        $versi = str_starts_with($jalur, 'vendor/') ? false : @filemtime(FCPATH . 'aset/' . $jalur);
+        $sidik = str_starts_with($jalur, 'vendor/') ? null : sidik_berkas(FCPATH . 'aset/' . $jalur);
 
-        return base_url('aset/' . $jalur) . ($versi === false ? '' : '?v=' . $versi);
+        return base_url('aset/' . $jalur) . ($sidik === null ? '' : '?v=' . $sidik);
+    }
+}
+
+if (! function_exists('sidik_berkas')) {
+    /**
+     * Sidik isi berkas untuk penanda versi `?v=` (K253): 10 huruf pertama
+     * `hash_file('xxh128')` (atau `md5` bila xxh128 tidak ada).
+     *
+     * Isi yang sama selalu memberi sidik yang sama, walau waktu ubahnya
+     * berbeda (misalnya berkas `.min` yang dibuat ulang `aset:minify` di setiap
+     * image Docker). Sidik disimpan di tembolok CI dengan kunci jalur + waktu
+     * ubah + ukuran, jadi berkas hanya di-hash sekali sesudah berubah, bukan
+     * di setiap permintaan.
+     *
+     *     sidik_berkas(FCPATH . 'aset/css/tw.css');  // '3f9a0c1b2d'
+     *     sidik_berkas(FCPATH . 'aset/tidak-ada');   // null
+     *
+     * @param string $berkas Jalur penuh berkas.
+     *
+     * @return string|null `null` bila berkas tidak ada atau tidak terbaca.
+     */
+    function sidik_berkas(string $berkas): ?string
+    {
+        static $simpan = [];
+
+        if (! is_file($berkas) || ($waktu = @filemtime($berkas)) === false || ($ukuran = @filesize($berkas)) === false) {
+            return null;
+        }
+
+        $kunci = 'sidik_berkas_' . md5($berkas . '|' . $waktu . '|' . $ukuran);
+
+        if (isset($simpan[$kunci])) {
+            return $simpan[$kunci];
+        }
+
+        try {
+            $sidik = cache($kunci);
+        } catch (Throwable) {
+            $sidik = null;
+        }
+
+        if (! is_string($sidik) || preg_match('/^[0-9a-f]{10}$/D', $sidik) !== 1) {
+            $hash = @hash_file(in_array('xxh128', hash_algos(), true) ? 'xxh128' : 'md5', $berkas);
+
+            if ($hash === false) {
+                return null;
+            }
+
+            $sidik = substr($hash, 0, 10);
+
+            try {
+                cache()->save($kunci, $sidik, 30 * DAY);
+            } catch (Throwable) {
+                // Tembolok gagal: sidik tetap dipakai, dihitung lagi lain kali.
+            }
+        }
+
+        return $simpan[$kunci] = $sidik;
+    }
+}
+
+if (! function_exists('alamat_service_worker')) {
+    /**
+     * Alamat pendaftaran service worker: `sw.js?v=<sidik>` (K253).
+     *
+     * Sidiknya gabungan isi `sw.js` dan berkas yang dimuat lebih dulu saat
+     * service worker dipasang (`LURING` dan `IKON` di `sw.js`; daftarnya
+     * harus sama, dijaga `ServiceWorkerTest`). Bila salah satunya berubah
+     * sesudah deploy, alamatnya berganti, peramban memasang service worker
+     * baru, dan `sw.js` memakai sidik ini untuk nama temboloknya, sehingga
+     * tembolok lama dihapus. Tanpa perubahan, alamatnya tetap dan tidak ada
+     * pemasangan ulang.
+     */
+    function alamat_service_worker(): string
+    {
+        $gabungan = '';
+
+        foreach (['sw.js', 'luring.html', 'aset/gambar/ikon-aplikasi/ikon-192.png'] as $jalur) {
+            $gabungan .= $jalur . '=' . (sidik_berkas(FCPATH . $jalur) ?? '-') . ';';
+        }
+
+        return base_url('sw.js') . '?v=' . substr(md5($gabungan), 0, 10);
     }
 }
 

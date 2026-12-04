@@ -52,7 +52,7 @@ final class DaftarPeserta
      * Kelompok umur berurutan beserta nomor lombanya dan banyak peserta Lunas.
      * Kelompok umur tanpa nomor lomba dilewati.
      *
-     * @return list<array{id: int, nama: string, nomor: list<array{id: int, nama: string, jenis: string, peserta: int}>}>
+     * @return list<array{id: int, nama: string, nomor: list<array{id: int, nama: string, kategori: string, jenis: string, peserta: int}>}>
      */
     public function kelompokUmur(): array
     {
@@ -68,10 +68,11 @@ final class DaftarPeserta
 
         foreach ($this->db->table('nomor_lomba')->select('id, kelompok_umur_id, nama, kategori, jenis')->orderBy('urutan')->orderBy('id')->get()->getResultArray() as $n) {
             $nomor[(int) $n['kelompok_umur_id']][] = [
-                'id'      => (int) $n['id'],
-                'nama'    => NomorLombaModel::namaLengkap($n),
-                'jenis'   => (string) $n['jenis'],
-                'peserta' => (int) ($jumlah[$n['id']] ?? 0),
+                'id'       => (int) $n['id'],
+                'nama'     => NomorLombaModel::namaLengkap($n),
+                'kategori' => (string) $n['kategori'],
+                'jenis'    => (string) $n['jenis'],
+                'peserta'  => (int) ($jumlah[$n['id']] ?? 0),
             ];
         }
 

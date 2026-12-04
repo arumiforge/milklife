@@ -67,13 +67,19 @@ final class GambarOpsional
     }
 
     /**
-     * Alamat mutlak berkas dengan penanda versi (`?v=<waktu ubah>`), atau `null` bila belum ada.
+     * Alamat mutlak berkas dengan penanda versi (`?v=<sidik isi>`, K253), atau `null` bila belum ada.
      */
     public static function alamat(string $jalur): ?string
     {
         $berkas = self::berkas($jalur);
 
-        return $berkas === null ? null : base_url('aset/gambar/' . ltrim($jalur, '/')) . '?v=' . (int) @filemtime($berkas);
+        if ($berkas === null) {
+            return null;
+        }
+
+        $sidik = sidik_berkas($berkas);
+
+        return base_url('aset/gambar/' . ltrim($jalur, '/')) . ($sidik === null ? '' : '?v=' . $sidik);
     }
 
     /**

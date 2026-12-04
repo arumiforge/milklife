@@ -192,8 +192,9 @@ final class PesertaPublik
 
     /**
      * Pilihan saringan: kelompok umur dan nomor lombanya yang punya peserta Lunas.
+     * `kategori` (`putra`, `putri`, `mix`) memilih ilustrasi nomor (K243).
      *
-     * @return list<array{id: int, nama: string, nomor: list<array{id: int, nama: string}>}>
+     * @return list<array{id: int, nama: string, nomor: list<array{id: int, nama: string, kategori: string}>}>
      */
     public function pilihan(): array
     {
@@ -201,7 +202,7 @@ final class PesertaPublik
 
         foreach ((new DaftarPeserta($this->db))->kelompokUmur() as $ku) {
             $nomor = array_values(array_map(
-                static fn (array $n): array => ['id' => $n['id'], 'nama' => $n['nama']],
+                static fn (array $n): array => ['id' => $n['id'], 'nama' => $n['nama'], 'kategori' => $n['kategori']],
                 array_filter($ku['nomor'], static fn (array $n): bool => $n['peserta'] > 0),
             ));
 
