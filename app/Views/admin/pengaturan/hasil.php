@@ -22,11 +22,7 @@ $keteranganMetode = [
     Klasemen::POIN   => 'Setiap atlet atau regu di peringkat 1 sampai ' . Klasemen::PERINGKAT_POIN . ' babak Final menyumbang poin untuk sekolahnya. Sekolah dengan poin terbanyak menjadi juara umum. Bila sama, yang dibandingkan juara I, lalu II, lalu III.',
 ];
 $poinGalat = array_filter($galat, static fn (string $kunci): bool => str_starts_with($kunci, 'poin'), ARRAY_FILTER_USE_KEY);
-$kelasKotak = static fn (bool $salah): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . ($salah
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
-$kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
+$kartu = kelas_kartu();
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -89,9 +85,9 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
                     <?php foreach ($poin as $i => $nilai) : ?>
                         <?php $id = 'poin_' . ($i + 1); ?>
                         <div class="min-w-0">
-                            <label for="<?= $id ?>" class="mb-1 block text-sm font-semibold text-gray-900">Peringkat <?= $i + 1 ?></label>
+                            <label for="<?= $id ?>" class="<?= kelas_label() ?>">Peringkat <?= $i + 1 ?></label>
                             <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"
-                                class="<?= $kelasKotak(isset($galat[$id])) ?>" id="<?= $id ?>" name="poin[]" value="<?= esc($nilai, 'attr') ?>"<?= isset($galat[$id]) ? ' aria-invalid="true"' : '' ?>
+                                class="<?= kelas_isian(isset($galat[$id])) ?>" id="<?= $id ?>" name="poin[]" value="<?= esc($nilai, 'attr') ?>"<?= isset($galat[$id]) ? ' aria-invalid="true"' : '' ?>
                                 aria-describedby="poin-bantuan<?= isset($galat[$id]) ? ' ' . $id . '-galat' : '' ?>">
                             <?php if (isset($galat[$id])) : ?>
                                 <p id="<?= $id ?>-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galat[$id]) ?></p>
@@ -120,8 +116,8 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
                     <?php foreach ($kelompokUmur as $id => $nama) : ?>
                         <?php $kotak = 'klasemen_' . $id; ?>
                         <div class="min-w-0">
-                            <label for="<?= $kotak ?>" class="mb-1 block text-sm font-semibold text-gray-900"><?= esc($nama) ?></label>
-                            <select class="<?= $kelasKotak(isset($galat[$kotak])) ?>" id="<?= $kotak ?>" name="klasemen[<?= (int) $id ?>]"
+                            <label for="<?= $kotak ?>" class="<?= kelas_label() ?>"><?= esc($nama) ?></label>
+                            <select class="<?= kelas_isian(isset($galat[$kotak])) ?>" id="<?= $kotak ?>" name="klasemen[<?= (int) $id ?>]"
                                 aria-describedby="susunan-bantuan<?= isset($galat[$kotak]) ? ' ' . $kotak . '-galat' : '' ?>"<?= isset($galat[$kotak]) ? ' aria-invalid="true"' : '' ?>>
                                 <?php for ($n = 1; $n <= count($kelompokUmur); $n++) : ?>
                                     <option value="<?= $n ?>"<?= ($nomor[$id] ?? '') === (string) $n ? ' selected' : '' ?>>Klasemen <?= $n ?></option>

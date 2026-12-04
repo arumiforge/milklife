@@ -3,6 +3,8 @@
 /**
  * Pembantu tampilan Tahap 9 (K140, K141): ikon Lucide dan komponen Flowbite Pro.
  * Gambar opsional (F9-19): `gambar_opsional()` dan `ada_gambar()`.
+ * Kelas formulir dan kartu panel (F14-11, K247): `kelas_isian()`, `kelas_label()`,
+ * `kelas_bantuan()`, `kelas_kartu()`.
  * Dimuat otomatis lewat `app/Config/Autoload.php`.
  *
  *     <?= ikon('search') ?>                         // <svg class="ikon" …><use …#search></svg>
@@ -159,5 +161,63 @@ if (! function_exists('ada_gambar')) {
     function ada_gambar(string $jalur): bool
     {
         return App\Libraries\GambarOpsional::ada($jalur);
+    }
+}
+
+if (! function_exists('kelas_isian')) {
+    /**
+     * Kelas kotak isian dan daftar pilihan panel admin, sama dengan
+     * `komponen('isian')` (K247 butir 4): tinggi paling sedikit 44 px, merah bila salah.
+     *
+     *     <input class="<?= kelas_isian(isset($galat['nama'])) ?>" …>
+     *     <select class="<?= kelas_isian(false, 'tabular-nums') ?>" …>
+     *
+     * @param bool   $salah  isian ditandai merah (pasangkan dengan `aria-invalid="true"`)
+     * @param string $tambah kelas tambahan di belakang
+     */
+    function kelas_isian(bool $salah = false, string $tambah = ''): string
+    {
+        return trim('block min-h-11 w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
+            . ($salah
+                ? 'border-red-500 bg-red-50 text-red-900 placeholder-red-400 focus:border-red-500 focus:ring-red-100'
+                : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100')
+            . ' ' . $tambah);
+    }
+}
+
+if (! function_exists('kelas_label')) {
+    /**
+     * Kelas label isian panel admin (K247 butir 4): hitam, tebal sedang.
+     *
+     *     <label class="<?= kelas_label() ?>" for="nama">Nama</label>
+     */
+    function kelas_label(): string
+    {
+        return 'mb-1.5 block text-sm font-semibold text-gray-900';
+    }
+}
+
+if (! function_exists('kelas_bantuan')) {
+    /**
+     * Kelas teks bantuan di bawah isian panel admin (K247 butir 4).
+     *
+     *     <p id="nama-bantuan" class="<?= kelas_bantuan() ?>">…</p>
+     */
+    function kelas_bantuan(): string
+    {
+        return 'mt-1.5 text-sm text-gray-600';
+    }
+}
+
+if (! function_exists('kelas_kartu')) {
+    /**
+     * Kelas kartu bagian panel admin (kepadatan F10-08), untuk bagian yang
+     * tidak memakai `komponen('kartu')`.
+     *
+     *     <section class="<?= kelas_kartu() ?> space-y-4">…</section>
+     */
+    function kelas_kartu(): string
+    {
+        return 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
     }
 }

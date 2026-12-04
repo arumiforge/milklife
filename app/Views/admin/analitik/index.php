@@ -29,8 +29,8 @@
 
 use App\Libraries\Panel\Analitik;
 
-$kotakPilih = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
-$labelIsian = 'mb-1.5 block text-sm font-semibold text-gray-900';
+$kotakPilih = kelas_isian();
+$labelIsian = kelas_label();
 $ikonTab    = ['pendaftaran' => 'users', 'kehadiran' => 'scan-qr-code', 'hasil' => 'trophy', 'keuangan' => 'wallet'];
 $pendek     = ['pendaftaran' => 'Pendaftaran', 'kehadiran' => 'Kehadiran', 'hasil' => 'Hasil', 'keuangan' => 'Keuangan'];
 $isian      = [
@@ -78,11 +78,11 @@ $isian      = [
     </section>
 
     <div class="min-w-0">
-        <div class="-mx-4 flex gap-1 overflow-x-auto border-b border-gray-200 px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Bagian analitik" id="tab-analitik">
+        <div class="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="tablist" aria-label="Bagian analitik" id="tab-analitik">
             <?php foreach (Analitik::BAGIAN as $kode => $judul) : ?>
                 <?php $pertama = $kode === array_key_first(Analitik::BAGIAN); ?>
                 <button type="button" role="tab" id="tab-<?= $kode ?>" aria-controls="bagian-<?= $kode ?>" aria-selected="<?= $pertama ? 'true' : 'false' ?>"<?= $pertama ? '' : ' tabindex="-1"' ?>
-                    class="-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-semibold text-gray-600 hover:border-gray-300 hover:text-gray-900 aria-selected:border-primary-700 aria-selected:text-primary-700"
+                    class="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100 hover:text-primary-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300 aria-selected:bg-primary-700 aria-selected:text-white aria-selected:hover:bg-primary-700 aria-selected:hover:text-white"
                     data-tab-analitik="<?= $kode ?>">
                     <?= ikon($ikonTab[$kode], 'size-4') ?><span class="sm:hidden"><?= $pendek[$kode] ?></span><span class="hidden sm:inline"><?= esc($judul) ?></span>
                 </button>

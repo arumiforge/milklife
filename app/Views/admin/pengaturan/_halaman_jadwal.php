@@ -66,7 +66,7 @@ $denah        = DenahVenue::gambar();
                 <form action="<?= site_url('admin/pengaturan/halaman-depan/jadwal/denah') ?>" method="post" enctype="multipart/form-data" class="space-y-3">
                     <?= csrf_field() ?>
                     <div>
-                        <label for="denah" class="mb-1.5 block text-sm font-semibold text-gray-900">Ganti denah</label>
+                        <label for="denah" class="<?= kelas_label() ?>">Ganti denah</label>
                         <input type="file" id="denah" name="denah" accept="image/jpeg,image/png,image/webp" aria-describedby="denah-bantuan" class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-gray-800 file:px-4 file:font-semibold file:text-white hover:file:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-primary-100">
                         <p id="denah-bantuan" class="mt-1 text-sm text-gray-600">JPG, PNG, atau WebP, paling besar 5 MB. Gambar disimpan sebagai WebP dengan sisi terpanjang <?= number_format(DenahVenue::SISI, 0, ',', '.') ?> piksel.</p>
                     </div>

@@ -16,8 +16,8 @@
 
 use App\Controllers\Admin\AtletDitolakController;
 
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
+$label   = kelas_label();
+$pilihan = kelas_isian();
 $kotak   = 'flex min-h-11 flex-col items-start gap-0.5 rounded-xl border border-gray-200 bg-white px-4 py-3 text-start text-sm font-semibold text-gray-700 shadow-lembut hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-100 aria-pressed:border-primary-300 aria-pressed:bg-primary-50 aria-pressed:ring-2 aria-pressed:ring-primary-300';
 $angka   = 'text-2xl leading-tight font-extrabold text-primary-900';
 ?>

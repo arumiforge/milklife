@@ -18,12 +18,8 @@
 
 use App\Libraries\Unggahan;
 
-$kelasKotak = static fn (bool $salah): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . ($salah
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 
-$kotakTeks = static function (string $nama, string $label, string $bantuan, array $isian, array $galat, array $atribut = []) use ($kelasKotak): string {
+$kotakTeks = static function (string $nama, string $label, string $bantuan, array $isian, array $galat, array $atribut = []): string {
     $salah   = isset($galat[$nama]);
     $jelaskan = trim(($bantuan !== '' ? $nama . '-bantuan ' : '') . ($salah ? $nama . '-galat' : ''));
     $tambahan = '';
@@ -32,15 +28,15 @@ $kotakTeks = static function (string $nama, string $label, string $bantuan, arra
     }
 
     return '<div>'
-        . '<label for="' . $nama . '" class="mb-1.5 block text-sm font-semibold text-gray-900">' . esc($label) . '</label>'
-        . '<input type="text" class="' . $kelasKotak($salah) . '" id="' . $nama . '" name="' . $nama . '"'
+        . '<label for="' . $nama . '" class="' . kelas_label() . '">' . esc($label) . '</label>'
+        . '<input type="text" class="' . kelas_isian($salah) . '" id="' . $nama . '" name="' . $nama . '"'
         . ' value="' . esc($isian[$nama] ?? '', 'attr') . '"' . ($salah ? ' aria-invalid="true"' : '') . ($jelaskan !== '' ? ' aria-describedby="' . $jelaskan . '"' : '') . $tambahan . '>'
         . ($salah ? '<p id="' . $nama . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$nama]) . '</p>' : '')
         . ($bantuan !== '' ? '<p id="' . $nama . '-bantuan" class="mt-1.5 text-sm text-gray-600">' . esc($bantuan) . '</p>' : '')
         . '</div>';
 };
 
-$kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
+$kartu = kelas_kartu();
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -76,7 +72,7 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
                     <?= $kotakTeks('pemilik_rekening', 'Nama pemilik rekening', 'Tulis persis seperti di buku tabungan, supaya ofisial yakin rekeningnya benar.', $isian, $galat, ['maxlength' => '100', 'autocomplete' => 'off']) ?>
 
                     <div>
-                        <span class="mb-1.5 block text-sm font-semibold text-gray-900" id="logo_bank-label">Logo bank</span>
+                        <span class="<?= kelas_label() ?>" id="logo_bank-label">Logo bank</span>
                         <div class="mb-2 max-w-64" data-pratinjau="logo_bank">
                             <?php if ($logo !== '') : ?>
                                 <div class="aspect-video overflow-hidden rounded-lg border border-gray-200 bg-white">
@@ -118,7 +114,7 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
                             <label for="templat_pesan" class="block text-sm font-semibold text-gray-900">Isi pesan konfirmasi</label>
                             <?= komponen('tombol', ['label' => 'Pakai pesan awal', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'rotate-ccw', 'kelas' => 'min-h-11', 'atribut' => ['id' => 'pakai-pesan-awal', 'data-pesan-awal' => $templatAwal]]) ?>
                         </div>
-                        <textarea class="<?= $kelasKotak(isset($galat['templat_pesan'])) ?>" id="templat_pesan" name="templat_pesan" rows="10"
+                        <textarea class="<?= kelas_isian(isset($galat['templat_pesan'])) ?>" id="templat_pesan" name="templat_pesan" rows="10"
                             maxlength="2000"<?= isset($galat['templat_pesan']) ? ' aria-invalid="true"' : '' ?> aria-describedby="templat_pesan-bantuan<?= isset($galat['templat_pesan']) ? ' templat_pesan-galat' : '' ?>"><?= esc($isian['templat_pesan']) ?></textarea>
                         <?php if (isset($galat['templat_pesan'])) : ?>
                             <p id="templat_pesan-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galat['templat_pesan']) ?></p>
@@ -167,9 +163,9 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
 
             <?php $salahBatas = isset($galat['batas_bukti_bayar']); ?>
             <div class="max-w-xs">
-                <label for="batas_bukti_bayar" class="mb-1.5 block text-sm font-semibold text-gray-900">Bukti bayar paling banyak per pendaftaran</label>
+                <label for="batas_bukti_bayar" class="<?= kelas_label() ?>">Bukti bayar paling banyak per pendaftaran</label>
                 <div class="flex">
-                    <input type="number" class="<?= $kelasKotak($salahBatas) ?> rounded-e-none" id="batas_bukti_bayar" name="batas_bukti_bayar"
+                    <input type="number" class="<?= kelas_isian($salahBatas) ?> rounded-e-none" id="batas_bukti_bayar" name="batas_bukti_bayar"
                         value="<?= esc($isian['batas_bukti_bayar'], 'attr') ?>" min="<?= $batasTerkecil ?>" max="<?= $batasTerbesar ?>" step="1" inputmode="numeric" required<?= $salahBatas ? ' aria-invalid="true"' : '' ?>
                         aria-describedby="batas_bukti_bayar-bantuan<?= $salahBatas ? ' batas_bukti_bayar-galat' : '' ?>">
                     <span class="inline-flex items-center rounded-e-lg border border-s-0 border-gray-300 bg-gray-100 px-3 text-sm text-gray-700">gambar</span>

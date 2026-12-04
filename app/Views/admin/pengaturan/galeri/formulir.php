@@ -20,17 +20,13 @@ $tujuan = $baru ? site_url('admin/pengaturan/galeri') : site_url('admin/pengatur
 $judul  = $baru ? 'Tambah album' : 'Ubah album';
 $sampul = ! $baru && is_string($album['sampul']) && $unggahan->ada($album['sampul']) ? $album['sampul'] : null;
 
-$kelasIsian = static fn (string $kotak): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . (isset($galat[$kotak])
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 $uraian = static fn (string $kotak): string => ' aria-describedby="' . $kotak . '-bantuan' . (isset($galat[$kotak]) ? ' ' . $kotak . '-galat' : '') . '"'
     . (isset($galat[$kotak]) ? ' aria-invalid="true"' : '');
 $pesan  = static fn (string $kotak): string => isset($galat[$kotak])
     ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>'
     : '';
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuan = 'mt-1.5 text-sm text-gray-600';
+$label   = kelas_label();
+$bantuan = kelas_bantuan();
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -57,7 +53,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
             <div>
                 <label for="judul" class="<?= $label ?>">Judul album</label>
-                <input type="text" class="<?= $kelasIsian('judul') ?>" id="judul" name="judul"
+                <input type="text" class="<?= kelas_isian(isset($galat['judul'])) ?>" id="judul" name="judul"
                     value="<?= esc($isian['judul'], 'attr') ?>" maxlength="<?= GaleriModel::PANJANG['judul'] ?>" required<?= $uraian('judul') ?>>
                 <p id="judul-bantuan" class="<?= $bantuan ?>">Nama singkat, misalnya "Seri 1 – 2025" atau "Hari kedua".</p>
                 <?= $pesan('judul') ?>
@@ -65,7 +61,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
             <div>
                 <label for="keterangan" class="<?= $label ?>">Keterangan <span class="font-normal text-gray-500">(boleh kosong)</span></label>
-                <input type="text" class="<?= $kelasIsian('keterangan') ?>" id="keterangan" name="keterangan"
+                <input type="text" class="<?= kelas_isian(isset($galat['keterangan'])) ?>" id="keterangan" name="keterangan"
                     value="<?= esc($isian['keterangan'], 'attr') ?>" maxlength="<?= GaleriModel::PANJANG['keterangan'] ?>"<?= $uraian('keterangan') ?>>
                 <p id="keterangan-bantuan" class="<?= $bantuan ?>">Satu kalimat di bawah judul kartu.</p>
                 <?= $pesan('keterangan') ?>
@@ -73,7 +69,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
             <div>
                 <label for="tautan" class="<?= $label ?>">Tautan album <span class="font-normal text-gray-500">(boleh diisi nanti)</span></label>
-                <input type="url" class="<?= $kelasIsian('tautan') ?>" id="tautan" name="tautan" inputmode="url"
+                <input type="url" class="<?= kelas_isian(isset($galat['tautan'])) ?>" id="tautan" name="tautan" inputmode="url"
                     value="<?= esc($isian['tautan'], 'attr') ?>" maxlength="<?= GaleriModel::PANJANG['tautan'] ?>" placeholder="https://drive.google.com/…"<?= $uraian('tautan') ?>>
                 <p id="tautan-bantuan" class="<?= $bantuan ?>">
                     Buka album di Instagram atau Google Drive, lalu salin alamat lengkapnya dari kotak alamat peramban (diawali https://).
@@ -114,7 +110,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
             <div class="grid items-end gap-4 sm:grid-cols-12 lg:col-span-2">
                 <div class="sm:col-span-5">
                     <label for="urutan" class="<?= $label ?>">Urutan</label>
-                    <input type="number" class="<?= $kelasIsian('urutan') ?>" id="urutan" name="urutan"
+                    <input type="number" class="<?= kelas_isian(isset($galat['urutan'])) ?>" id="urutan" name="urutan"
                         value="<?= esc($isian['urutan'], 'attr') ?>" min="0" max="<?= GaleriModel::URUTAN_MAKSIMAL ?>" step="1" inputmode="numeric"<?= $uraian('urutan') ?>>
                     <p id="urutan-bantuan" class="<?= $bantuan ?>">Angka kecil tampil lebih dulu. Kosongkan untuk paling akhir.</p>
                     <?= $pesan('urutan') ?>

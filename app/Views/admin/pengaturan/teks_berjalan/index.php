@@ -18,7 +18,7 @@ use App\Models\TeksBerjalanModel;
 $alamat   = static fn (string $jalur = ''): string => site_url('admin/pengaturan/teks-berjalan' . ($jalur !== '' ? '/' . $jalur : ''));
 $terakhir = count($butir) - 1;
 $penuh    = count($butir) >= TeksBerjalanModel::BATAS;
-$kartu    = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
+$kartu    = kelas_kartu();
 // ikon-sprite: arrow-up arrow-down eye eye-off
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>

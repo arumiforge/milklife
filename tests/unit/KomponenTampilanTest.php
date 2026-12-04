@@ -137,6 +137,52 @@ final class KomponenTampilanTest extends CIUnitTestCase
         $this->assertMatchesRegularExpression('/<input type="checkbox" id="tampil" name="tampil" value="1"[^>]* checked/', $sakelar);
     }
 
+    public function testTabMenandaiHalamanSekarang(): void
+    {
+        $html = komponen('tab', [
+            'label'          => 'Halaman "contoh"',
+            'atribut'        => ['data-tab-contoh' => true],
+            'atribut_daftar' => ['id' => 'tab-contoh'],
+            'butir'          => [
+                ['label' => 'Satu', 'href' => '/satu?a=1&b=2', 'aktif' => true, 'ikon' => 'printer'],
+                ['label' => 'Dua <b>', 'pendek' => 'Dua', 'href' => '/dua', 'atribut' => ['data-tab' => 'dua']],
+            ],
+        ]);
+        $xpath = $this->xpathDari($html);
+
+        $this->assertSame(1, $xpath->query('//nav[@aria-label=\'Halaman "contoh"\'][@data-tab-contoh]/ul[@id="tab-contoh"]')->length);
+        $this->assertSame(2, $xpath->query('//ul/li/a')->length);
+        $this->assertSame('/satu?a=1&b=2', $xpath->query('//a[@aria-current="page"]')->item(0)?->getAttribute('href'));
+        $this->assertSame(1, $xpath->query('//a[@aria-current]')->length, 'Hanya tab yang dibuka ditandai.');
+        $this->assertSame(1, $xpath->query('//a[@data-tab="dua"]/span[@aria-hidden="true"][.="Dua"]')->length, 'Label pendek ponsel disembunyikan dari pembaca layar.');
+        $this->assertStringContainsString('Dua &lt;b&gt;', $html);
+
+        $this->assertSame('true', $this->xpathDari(komponen('tab', ['label' => 'x', 'kini' => 'true', 'butir' => [['label' => 'A', 'href' => '/a', 'aktif' => true]]]))->query('//a')->item(0)?->getAttribute('aria-current'));
+    }
+
+    public function testKelasFormulirPanelSeragam(): void
+    {
+        $this->assertStringContainsString('min-h-11', kelas_isian());
+        $this->assertStringContainsString('border-red-500', kelas_isian(true));
+        $this->assertStringNotContainsString('border-red-500', kelas_isian());
+        $this->assertStringEndsWith(' sm:max-w-sm', kelas_isian(false, 'sm:max-w-sm'));
+        $this->assertStringContainsString('text-gray-900', kelas_label());
+        $this->assertStringContainsString('text-gray-600', kelas_bantuan());
+
+        $isian = komponen('isian', ['label' => 'Nama', 'nama' => 'nama', 'bantuan' => 'Tulis nama.']);
+        $this->assertStringContainsString('class="' . kelas_label() . '"', $isian, 'Komponen isian memakai kelas label bersama.');
+        $this->assertStringContainsString('class="' . kelas_bantuan() . '"', $isian);
+        $this->assertStringContainsString('class="' . kelas_isian() . '"', $isian);
+    }
+
+    private function xpathDari(string $html): DOMXPath
+    {
+        $dom = new DOMDocument();
+        @$dom->loadHTML('<?xml encoding="utf-8"?>' . $html);
+
+        return new DOMXPath($dom);
+    }
+
     public function testTabelMengescapeSelKecualiHtml(): void
     {
         $html = komponen('tabel', ['judul' => 'Hasil', 'kepala' => ['Nama', 'Prestasi'], 'baris' => [['<b>A</b>', ['html' => '<em>8,21</em>']]]]);

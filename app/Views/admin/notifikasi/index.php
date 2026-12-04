@@ -24,17 +24,13 @@ foreach ($galat as $kotak => $teks) {
     $galatTautan[$id($kotak)] = $teks;
 }
 
-$kelasIsian = static fn (string $kotak): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . (isset($galat[$kotak])
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 $uraian = static fn (string $kotak): string => ' aria-describedby="' . $id($kotak) . '-bantuan' . (isset($galat[$kotak]) ? ' ' . $id($kotak) . '-galat' : '') . '"'
     . (isset($galat[$kotak]) ? ' aria-invalid="true"' : '');
 $pesan = static fn (string $kotak): string => isset($galat[$kotak])
     ? '<p id="' . $id($kotak) . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>'
     : '';
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuan = 'mt-1.5 text-sm text-gray-600';
+$label   = kelas_label();
+$bantuan = kelas_bantuan();
 $halaman = static fn (int $n): string => site_url('admin/notifikasi') . ($n > 1 ? '?halaman=' . $n : '') . '#riwayat-notifikasi';
 $ikonAplikasi = aset('gambar/ikon-aplikasi/ikon-192.png');
 // ikon-sprite: bell send smartphone history chevron-left chevron-right
@@ -88,7 +84,7 @@ $ikonAplikasi = aset('gambar/ikon-aplikasi/ikon-192.png');
 
                     <div>
                         <label for="<?= $id('judul') ?>" class="<?= $label ?>">Judul</label>
-                        <input type="text" class="<?= $kelasIsian('judul') ?>" id="<?= $id('judul') ?>" name="judul" value="<?= esc($isian['judul'], 'attr') ?>"
+                        <input type="text" class="<?= kelas_isian(isset($galat['judul'])) ?>" id="<?= $id('judul') ?>" name="judul" value="<?= esc($isian['judul'], 'attr') ?>"
                             maxlength="<?= IsiNotifikasi::PANJANG_JUDUL ?>" required data-isian-notifikasi="judul"<?= $uraian('judul') ?>>
                         <p id="<?= $id('judul') ?>-bantuan" class="<?= $bantuan ?>">Paling banyak <?= IsiNotifikasi::PANJANG_JUDUL ?> huruf, misalnya "Jadwal hari kedua sudah terbit". <span data-hitung="judul"></span></p>
                         <?= $pesan('judul') ?>
@@ -96,7 +92,7 @@ $ikonAplikasi = aset('gambar/ikon-aplikasi/ikon-192.png');
 
                     <div>
                         <label for="<?= $id('isi') ?>" class="<?= $label ?>">Isi</label>
-                        <textarea class="<?= $kelasIsian('isi') ?>" id="<?= $id('isi') ?>" name="isi" rows="3"
+                        <textarea class="<?= kelas_isian(isset($galat['isi'])) ?>" id="<?= $id('isi') ?>" name="isi" rows="3"
                             maxlength="<?= IsiNotifikasi::PANJANG_ISI ?>" required data-isian-notifikasi="isi"<?= $uraian('isi') ?>><?= esc($isian['isi']) ?></textarea>
                         <p id="<?= $id('isi') ?>-bantuan" class="<?= $bantuan ?>">Paling banyak <?= IsiNotifikasi::PANJANG_ISI ?> huruf. Satu atau dua kalimat cukup. <span data-hitung="isi"></span></p>
                         <?= $pesan('isi') ?>
@@ -104,7 +100,7 @@ $ikonAplikasi = aset('gambar/ikon-aplikasi/ikon-192.png');
 
                     <div>
                         <label for="<?= $id('tautan') ?>" class="<?= $label ?>">Tautan <span class="font-normal text-gray-500">(boleh kosong)</span></label>
-                        <input type="text" class="<?= $kelasIsian('tautan') ?>" id="<?= $id('tautan') ?>" name="tautan" inputmode="url" value="<?= esc($isian['tautan'], 'attr') ?>"
+                        <input type="text" class="<?= kelas_isian(isset($galat['tautan'])) ?>" id="<?= $id('tautan') ?>" name="tautan" inputmode="url" value="<?= esc($isian['tautan'], 'attr') ?>"
                             maxlength="<?= IsiNotifikasi::PANJANG_TAUTAN ?>" placeholder="<?= esc(site_url('jadwal'), 'attr') ?>" data-isian-notifikasi="tautan"<?= $uraian('tautan') ?>>
                         <p id="<?= $id('tautan') ?>-bantuan" class="<?= $bantuan ?>">Halaman yang terbuka saat notifikasi ditekan. Hanya halaman di situs ini, misalnya /jadwal atau /hasil. Kosong = halaman depan.</p>
                         <?= $pesan('tautan') ?>

@@ -18,8 +18,8 @@ use App\Models\UsulanNamaSekolahModel;
 $menunggu   = array_values(array_filter($usulan, static fn (array $u): bool => $u['status'] === UsulanNamaSekolahModel::MENUNGGU));
 $diputuskan = array_values(array_filter($usulan, static fn (array $u): bool => $u['status'] !== UsulanNamaSekolahModel::MENUNGGU));
 
-$kelasLabel = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$kelasKotak = 'block min-h-11 w-full min-w-0 flex-1 rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
+$kelasLabel = kelas_label();
+$kelasKotak = kelas_isian(false, 'min-w-0 flex-1');
 $kelasTh    = 'border-b border-gray-200 bg-gray-50 px-4 py-3 text-xs font-bold uppercase tracking-wide whitespace-nowrap text-gray-600';
 $kelasTd    = 'px-4 py-3 align-top';
 ?>

@@ -20,17 +20,13 @@ $peran  = (string) ($isian['peran'] ?? AdminModel::PERAN_JURI);
 $wasit  = $peran === AdminModel::PERAN_WASIT;
 $judul  = $baru ? 'Tambah juri atau wasit' : ($wasit ? 'Ubah akun wasit' : 'Ubah akun juri');
 
-$kelasIsian = static fn (string $kotak): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . (isset($galat[$kotak])
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 $uraian = static fn (string $kotak): string => ' aria-describedby="' . $kotak . '-bantuan' . (isset($galat[$kotak]) ? ' ' . $kotak . '-galat' : '') . '"'
     . (isset($galat[$kotak]) ? ' aria-invalid="true"' : '');
 $pesan  = static fn (string $kotak): string => isset($galat[$kotak])
     ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>'
     : '';
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuan = 'mt-1.5 text-sm text-gray-600';
+$label   = kelas_label();
+$bantuan = kelas_bantuan();
 // ikon-sprite: clipboard-pen check x
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
@@ -82,7 +78,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
             <div>
                 <label for="nama" class="<?= $label ?>">Nama</label>
-                <input type="text" class="<?= $kelasIsian('nama') ?>" id="nama" name="nama" maxlength="100" autocomplete="off"
+                <input type="text" class="<?= kelas_isian(isset($galat['nama'])) ?>" id="nama" name="nama" maxlength="100" autocomplete="off"
                     value="<?= esc($isian['nama'], 'attr') ?>" required<?= $uraian('nama') ?>>
                 <p id="nama-bantuan" class="<?= $bantuan ?>">Tampil di kepala panel dan di riwayat, misalnya Pak Budi (juri lompat jauh).</p>
                 <?= $pesan('nama') ?>
@@ -90,7 +86,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
             <div>
                 <label for="nama_pengguna" class="<?= $label ?>">Nama pengguna</label>
-                <input type="text" class="<?= $kelasIsian('nama_pengguna') ?>" id="nama_pengguna" name="nama_pengguna" maxlength="30"
+                <input type="text" class="<?= kelas_isian(isset($galat['nama_pengguna'])) ?>" id="nama_pengguna" name="nama_pengguna" maxlength="30"
                     autocomplete="off" autocapitalize="none" spellcheck="false"
                     value="<?= esc($isian['nama_pengguna'], 'attr') ?>" required<?= $uraian('nama_pengguna') ?>>
                 <p id="nama_pengguna-bantuan" class="<?= $bantuan ?>">Dipakai untuk masuk. 3–30 karakter: huruf kecil, angka, titik, atau garis bawah, tanpa spasi, misalnya juri.budi atau wasit.sari.</p>
@@ -99,7 +95,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
             <div>
                 <label for="sandi" class="<?= $label ?>"><?= $baru ? 'Kata sandi' : 'Kata sandi baru' ?></label>
-                <input type="password" class="<?= $kelasIsian('sandi') ?>" id="sandi" name="sandi" autocomplete="new-password"
+                <input type="password" class="<?= kelas_isian(isset($galat['sandi'])) ?>" id="sandi" name="sandi" autocomplete="new-password"
                     minlength="<?= AdminModel::SANDI_MINIMAL ?>" maxlength="<?= AdminModel::SANDI_MAKSIMAL ?>"<?= $baru ? ' required' : '' ?><?= $uraian('sandi') ?>>
                 <p id="sandi-bantuan" class="<?= $bantuan ?>"><?= $baru
                     ? 'Paling sedikit ' . AdminModel::SANDI_MINIMAL . ' karakter. Berikan langsung kepada pemilik akun, jangan lewat grup.'
@@ -109,7 +105,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
             <div>
                 <label for="ulangi_sandi" class="<?= $label ?>">Ulangi kata sandi</label>
-                <input type="password" class="<?= $kelasIsian('ulangi_sandi') ?>" id="ulangi_sandi" name="ulangi_sandi" autocomplete="new-password"
+                <input type="password" class="<?= kelas_isian(isset($galat['ulangi_sandi'])) ?>" id="ulangi_sandi" name="ulangi_sandi" autocomplete="new-password"
                     maxlength="<?= AdminModel::SANDI_MAKSIMAL ?>"<?= $baru ? ' required' : '' ?><?= $uraian('ulangi_sandi') ?>>
                 <p id="ulangi_sandi-bantuan" class="<?= $bantuan ?>">Ketik sekali lagi kata sandi yang sama.</p>
                 <?= $pesan('ulangi_sandi') ?>

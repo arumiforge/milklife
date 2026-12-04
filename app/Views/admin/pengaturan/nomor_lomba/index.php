@@ -100,8 +100,8 @@ $ringkasTim = static function (array $nomor): string {
 
         <form class="flex flex-wrap items-end gap-x-4 gap-y-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-lembut sm:p-4" method="get" action="<?= site_url($alamat) ?>" id="saringan" role="search" aria-label="Saring nomor lomba">
             <div class="w-full sm:w-80">
-                <label for="saring-kelompok-umur" class="mb-1 block text-sm font-semibold text-gray-900">Kelompok umur</label>
-                <select class="block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm" id="saring-kelompok-umur" name="kelompok-umur">
+                <label for="saring-kelompok-umur" class="<?= kelas_label() ?>">Kelompok umur</label>
+                <select class="<?= kelas_isian() ?>" id="saring-kelompok-umur" name="kelompok-umur">
                     <option value="">Semua kelompok umur (<?= $jumlahSemua ?> nomor)</option>
                     <?php foreach ($kelompokUmur as $id => $ku) : ?>
                         <option value="<?= $id ?>"<?= $saringKu === $id ? ' selected' : '' ?>>

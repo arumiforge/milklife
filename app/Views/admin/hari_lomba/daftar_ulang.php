@@ -35,7 +35,7 @@ $lunas    = $p !== null && $p['status'] === 'lunas';
 $jumlah   = array_count_values(array_column($atlet, 'keadaan')) + [AtletIkut::IKUT => 0, AtletIkut::TIDAK_IKUT => 0, AtletIkut::BELUM => 0];
 $tautan   = 'font-semibold text-primary-700 underline';
 $isian    = 'block min-h-12 w-full min-w-0 rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100';
-$label    = 'mb-1.5 block text-sm font-semibold text-gray-900';
+$label    = kelas_label();
 $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o): string => trim((string) ($o['nama'] ?? '')), $p['penanggung_jawab'] ?? []))));
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>

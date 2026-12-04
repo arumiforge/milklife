@@ -16,7 +16,7 @@
 use App\Libraries\Unggahan;
 
 
-$kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
+$kartu = kelas_kartu();
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -68,7 +68,7 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
                         <img src="<?= esc(base_url($latar), 'attr') ?>" alt="Gambar latar videotron saat ini" class="size-full object-cover">
                     </div>
                 <?php endif ?>
-                <label for="latar" class="mb-1 block text-sm font-semibold text-gray-900"><?= $latar === null ? 'Unggah gambar latar' : 'Ganti gambar latar' ?></label>
+                <label for="latar" class="<?= kelas_label() ?>"><?= $latar === null ? 'Unggah gambar latar' : 'Ganti gambar latar' ?></label>
                 <input type="file" class="block w-full max-w-md cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 <?= isset($galat['latar']) ? 'border-red-500 bg-red-50 text-red-900' : 'border-gray-300 bg-white text-gray-900' ?>" id="latar" name="latar"
                     accept="image/jpeg,image/png,image/webp" data-ukuran-maksimal="<?= Unggahan::BATAS_GAMBAR ?>"<?= isset($galat['latar']) ? ' aria-invalid="true"' : '' ?>
                     aria-describedby="latar-bantuan<?= isset($galat['latar']) ? ' latar-galat' : '' ?>">
@@ -136,8 +136,8 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
 
             <section class="<?= $kartu ?>" aria-labelledby="judul-lama-tampilan">
                 <h2 id="judul-lama-tampilan" class="mb-4 text-lg font-bold text-gray-900">Lama tiap tampilan</h2>
-                <label for="lama" class="mb-1.5 block text-sm font-semibold text-gray-900">Lama (detik)</label>
-                <input type="number" class="block w-full max-w-40 rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm <?= isset($galat['lama']) ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100' ?>" id="lama" name="lama"
+                <label for="lama" class="<?= kelas_label() ?>">Lama (detik)</label>
+                <input type="number" class="<?= kelas_isian(isset($galat['lama']), 'max-w-40') ?>" id="lama" name="lama"
                     value="<?= esc($isian['lama'], 'attr') ?>" min="5" max="120" step="1" inputmode="numeric"<?= isset($galat['lama']) ? ' aria-invalid="true"' : '' ?>
                     aria-describedby="lama-keterangan<?= isset($galat['lama']) ? ' lama-galat' : '' ?>">
                 <?php if (isset($galat['lama'])) : ?>

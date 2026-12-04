@@ -225,10 +225,15 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
             <?php endforeach ?>
         </div>
 
+        <?= komponen('tab', ['label' => 'Contoh tab halaman', 'susun' => 'lipat', 'atribut' => ['id' => 'tab-halaman-contoh'], 'butir' => [
+            ['label' => 'Cetak BIB', 'ikon' => 'printer', 'href' => '#tab-halaman-contoh', 'aktif' => true],
+            ['label' => 'Daftar peserta', 'ikon' => 'list-checks', 'href' => '#tab-halaman-contoh'],
+        ]]) ?>
+
         <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut">
-            <ul class="flex flex-wrap gap-1 border-b border-gray-200 text-sm font-semibold" id="tab-contoh" data-tabs-toggle="#tab-contoh-isi" data-tabs-active-classes="text-primary-700 border-primary-700" data-tabs-inactive-classes="text-gray-500 border-transparent hover:text-gray-700" role="tablist">
+            <ul class="flex flex-wrap gap-1 text-sm font-semibold" id="tab-contoh" data-tabs-toggle="#tab-contoh-isi" data-tabs-active-classes="bg-primary-700 text-white" data-tabs-inactive-classes="text-gray-700 hover:bg-gray-100 hover:text-primary-700" role="tablist">
                 <?php foreach (['putra' => 'Putra', 'putri' => 'Putri'] as $kunci => $label) : ?>
-                    <li role="presentation"><button class="inline-flex min-h-11 items-center border-b-2 px-4" id="tab-<?= $kunci ?>" data-tabs-target="#isi-<?= $kunci ?>" type="button" role="tab" aria-controls="isi-<?= $kunci ?>" aria-selected="<?= $kunci === 'putra' ? 'true' : 'false' ?>"><?= $label ?></button></li>
+                    <li role="presentation"><button class="inline-flex min-h-11 items-center rounded-lg px-4" id="tab-<?= $kunci ?>" data-tabs-target="#isi-<?= $kunci ?>" type="button" role="tab" aria-controls="isi-<?= $kunci ?>" aria-selected="<?= $kunci === 'putra' ? 'true' : 'false' ?>"><?= $label ?></button></li>
                 <?php endforeach ?>
             </ul>
             <div id="tab-contoh-isi" class="pt-4 text-gray-700">

@@ -23,8 +23,6 @@
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
 
-$kelasIsian = static fn (bool $salah): string => 'block min-h-11 w-full rounded-lg border p-2 text-base tabular-nums sm:text-sm focus:ring-4 '
-    . ($salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 $kelasLabel = 'mb-0.5 block text-xs font-semibold text-gray-700 lg:sr-only';
 $nilai      = static fn (string $kotak, string $asal): string => is_string($isianBaris[$kotak] ?? null) ? $isianBaris[$kotak] : $asal;
 $galatTeks  = static fn (string $id, string $kotak): string => isset($g[$kotak]) ? '<p id="' . $id . '-galat" class="mt-1 text-sm text-red-700">' . esc($g[$kotak]) . '</p>' : '';
@@ -96,7 +94,7 @@ $latar = match ($jenis) {
         <div class="lg:order-2">
             <?php if ($acara) : ?>
                 <label for="<?= $awal ?>-acara" class="<?= $kelasLabel ?>">Kode<span class="sr-only"> <?= esc($sebutan) ?></span></label>
-                <input type="text" id="<?= $awal ?>-acara" name="<?= $nama ?>[nomor_acara]" class="<?= $kelasIsian(isset($g['nomor_acara'])) ?>"
+                <input type="text" id="<?= $awal ?>-acara" name="<?= $nama ?>[nomor_acara]" class="<?= kelas_isian(isset($g['nomor_acara']), 'tabular-nums') ?>"
                     value="<?= esc($nilai('nomor_acara', (string) $r['nomor_acara']), 'attr') ?>" inputmode="numeric" maxlength="4" placeholder="–" data-kotak="acara"<?= $tandaSalah($awal . '-acara', 'nomor_acara') ?>>
             <?php endif ?>
         </div>
@@ -122,7 +120,7 @@ $latar = match ($jenis) {
     <div class="col-span-2 lg:order-6 lg:col-span-1">
         <?php if ($jenis === 'babak') : ?>
             <label for="<?= $awal ?>-lokasi" class="<?= $kelasLabel ?>">Lokasi<span class="sr-only"> <?= esc($sebutan) ?></span></label>
-            <input type="text" id="<?= $awal ?>-lokasi" name="<?= $nama ?>[lokasi]" class="<?= $kelasIsian(isset($g['lokasi'])) ?>"
+            <input type="text" id="<?= $awal ?>-lokasi" name="<?= $nama ?>[lokasi]" class="<?= kelas_isian(isset($g['lokasi']), 'tabular-nums') ?>"
                 value="<?= esc($nilai('lokasi', $babak['lokasi']), 'attr') ?>" maxlength="<?= JadwalPertandingan::LOKASI_MAKSIMAL ?>" placeholder="Boleh kosong" data-kotak="lokasi"<?= $tandaSalah($awal . '-lokasi', 'lokasi') ?>>
         <?php endif ?>
     </div>

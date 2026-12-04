@@ -361,7 +361,7 @@ final class PanelRekapTest extends UjiBasisData
             iterator_to_array($xpath->query('//form[@id="saringan-rekap"]//select')),
         ));
         $this->assertSame(5, $this->tabel('nomor-lomba', ['status' => 'lunas'])['recordsTotal']);
-        $this->assertSame('Lunas', trim($xpath->query('//nav[@id="saringan-status"]/a[@aria-current="page"]')->item(0)->textContent));
+        $this->assertSame('Lunas', trim($xpath->query('//nav[@id="saringan-status"]//a[@aria-current="page"]')->item(0)->textContent));
         $this->assertSame(site_url('admin/rekap/nomor-lomba/excel') . '?status=lunas', $xpath->query('//a[@id="excel-rekap"]')->item(0)->getAttribute('href'));
         $this->assertSame(site_url('admin/rekap/nomor-lomba/pdf') . '?status=lunas', $xpath->query('//a[@id="pdf-rekap"]')->item(0)->getAttribute('href'));
         $this->assertSame(site_url('admin/rekap/sekolah') . '?status=lunas', $xpath->query('//ul[@id="jenis-rekap"]//a[contains(., "Per Sekolah")]')->item(0)->getAttribute('href'));

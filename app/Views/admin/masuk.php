@@ -12,7 +12,6 @@
  * @var array{kunci_situs: string, aksi: string, skrip: string}|null $turnstile pemeriksaan keamanan (K122); null bila mati
  */
 $turnstile ??= null;
-$kelasIsian = 'block w-full rounded-lg border border-gray-300 bg-white p-3 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
 ?>
 <?= $this->extend('tata_letak/polos_tw') ?>
 
@@ -31,16 +30,16 @@ $kelasIsian = 'block w-full rounded-lg border border-gray-300 bg-white p-3 text-
     <?= csrf_field() ?>
 
     <div>
-        <label for="nama_pengguna" class="mb-1.5 block text-sm font-semibold text-gray-900">Nama pengguna</label>
-        <input type="text" class="<?= $kelasIsian ?>" id="nama_pengguna" name="nama_pengguna"
+        <label for="nama_pengguna" class="<?= kelas_label() ?>">Nama pengguna</label>
+        <input type="text" class="<?= kelas_isian() ?>" id="nama_pengguna" name="nama_pengguna"
             value="<?= esc($namaPengguna, 'attr') ?>" maxlength="100"
             autocomplete="username" autocapitalize="none" spellcheck="false" required
             <?= $namaPengguna === '' ? 'autofocus' : '' ?>>
     </div>
 
     <div>
-        <label for="sandi" class="mb-1.5 block text-sm font-semibold text-gray-900">Kata sandi</label>
-        <input type="password" class="<?= $kelasIsian ?>" id="sandi" name="sandi"
+        <label for="sandi" class="<?= kelas_label() ?>">Kata sandi</label>
+        <input type="password" class="<?= kelas_isian() ?>" id="sandi" name="sandi"
             maxlength="255" autocomplete="current-password" required
             <?= $namaPengguna !== '' ? 'autofocus' : '' ?>>
     </div>

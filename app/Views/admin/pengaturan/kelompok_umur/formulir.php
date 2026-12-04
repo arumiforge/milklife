@@ -22,11 +22,7 @@ $aksi   = $baru ? site_url('admin/pengaturan/kelompok-umur') : site_url('admin/p
 $judul  = $baru ? 'Tambah kelompok umur' : 'Ubah ' . $ku['nama'];
 
 // Kelas dan atribut kotak; kotak yang salah ditandai merah dan `aria-invalid`.
-$kelasKotak = static fn (bool $salah): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . ($salah
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
-$kotak = static fn (string $nama, bool $salah = false): string => 'class="' . $kelasKotak($salah || isset($galat[$nama])) . '"'
+$kotak = static fn (string $nama, bool $salah = false): string => 'class="' . kelas_isian($salah || isset($galat[$nama])) . '"'
     . ($salah || isset($galat[$nama]) ? ' aria-invalid="true"' : '');
 $jelaskan  = static function (string $kotak, string $bantuan = '') use ($galat): string {
     $id = trim($bantuan . (isset($galat[$kotak]) ? ' ' . $kotak . '-galat' : ''));
@@ -34,8 +30,8 @@ $jelaskan  = static function (string $kotak, string $bantuan = '') use ($galat):
     return $id === '' ? '' : ' aria-describedby="' . $id . '"';
 };
 $pesan     = static fn (string $kotak): string => isset($galat[$kotak]) ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>' : '';
-$label     = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuan   = 'mt-1.5 text-sm text-gray-600';
+$label     = kelas_label();
+$bantuan   = kelas_bantuan();
 
 // Tabrakan tahun lahir disebut di kotak pertama; kotak kedua ikut ditandai.
 $tahunSalah = isset($galat['tahun_lahir_awal']) || isset($galat['tahun_lahir_akhir']);
