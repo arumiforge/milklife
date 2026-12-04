@@ -12,8 +12,15 @@
  * dikirim bersama setiap permintaan data dan unduhan, dan ditulis ke alamat
  * halaman. Tab aktif disimpan di `#<bagian>`.
  *
+ * Setiap kartu grafik mendapat tombol ikon "Unduh grafik … sebagai gambar"
+ * (F14-13, K250) dari templat `#tombol-unduh-grafik` (gaya
+ * `komponen('tombol_unduh')`, K174, tetapi `<button>` karena gambarnya dibuat
+ * di peramban). `analitik.js` menyusun PNG berlatar putih: judul,
+ * keterangan, grafik, dan keterangan data; huruf grafik Inter dari
+ * `data-huruf`.
+ *
  * ikon-sprite: chart-no-axes-combined file-spreadsheet refresh-cw circle-x table
- * ikon-sprite: arrow-down users scan-qr-code trophy wallet
+ * ikon-sprite: arrow-down users scan-qr-code trophy wallet image-down
  *
  * @var CodeIgniter\View\View                                                                 $this
  * @var array{ku: array<string, string>, jk: array<string, string>, kabupaten: array<string, string>} $pilihan
@@ -107,7 +114,8 @@ $isian      = [
 </div>
 
 <template id="kerangka-grafik"><?= komponen('kerangka', ['jenis' => 'grafik', 'label' => 'Memuat grafik…']) ?></template>
-<script type="application/json" id="data-analitik" data-nonce-gaya="<?= service('csp')->enabled() ? esc(service('csp')->getStyleNonce(), 'attr') : '' ?>"><?= json_encode(['saringan' => $saringan->kueri()], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+<template id="tombol-unduh-grafik"><button type="button" class="group/unduh relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white text-primary-700 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-gray-100 aria-disabled:cursor-wait aria-disabled:opacity-60" aria-label="Unduh grafik sebagai gambar" data-tombol-unduh="gambar" data-unduh-grafik><?= ikon('image-down', 'size-6') ?><span class="pointer-events-none absolute end-0 bottom-full z-30 mb-1.5 hidden whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-xs font-semibold text-white shadow-lg group-hover/unduh:block group-focus-visible/unduh:block group-active/unduh:block group-data-tampil-label/unduh:block" aria-hidden="true">Unduh gambar</span></button></template>
+<script type="application/json" id="data-analitik" data-huruf="<?= esc(aset('vendor/inter/inter-latin-wght-normal.woff2'), 'attr') ?>" data-nonce-gaya="<?= service('csp')->enabled() ? esc(service('csp')->getStyleNonce(), 'attr') : '' ?>"><?= json_encode(['saringan' => $saringan->kueri()], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>
