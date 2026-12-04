@@ -3,17 +3,18 @@
 namespace App\Libraries\Panel;
 
 use App\Controllers\Admin\Pengaturan\AcaraController;
+use App\Libraries\KertasPdf;
 use App\Libraries\Unggahan;
 use Mpdf\Mpdf;
 
 /**
- * Rekap PDF, A4 mendatar, dengan pola `BuktiPendaftaran` (asumsi 6 rencana
+ * Rekap PDF, A4 atau F4 mendatar (F14-04, K241), dengan pola `BuktiPendaftaran` (asumsi 6 rencana
  * Tahap 6): judul dari pengaturan acara dan logo persegi. Isinya hasil
  * `Rekap::susun()`, jadi sama dengan halaman dan Excel-nya.
  *
  *     $pdf = new RekapPdf('sekolah', 'lunas', (new Rekap())->susun('sekolah', 'lunas'));
  *     $pdf->namaBerkas(); // 'RekapSekolahLunas_MilkLifeAthleticsChallenge_2026.pdf'
- *     $pdf->pdf();        // isi berkas PDF
+ *     $pdf->pdf('f4');    // isi berkas PDF
  *
  * Tabel lain bisa memakai bentuk yang sama dengan `RekapPdf::tabel()`
  * (F12-07, misalnya Riwayat): judul sendiri, tanpa baris status.
@@ -85,10 +86,9 @@ final class RekapPdf
         ], ['saveData' => false]);
     }
 
-    public function pdf(): string
+    public function pdf(string $kertas = KertasPdf::A4): string
     {
-        $mpdf = new Mpdf([
-            'format'        => 'A4-L',
+        $mpdf = new Mpdf(KertasPdf::opsi($kertas, true) + [
             'tempDir'       => WRITEPATH . 'cache/mpdf',
             'margin_left'   => 12,
             'margin_right'  => 12,

@@ -5,6 +5,7 @@ namespace App\Controllers\Admin;
 use App\Controllers\BaseController;
 use App\Libraries\HariLomba\DaftarPeserta;
 use App\Libraries\HariLomba\DaftarPesertaPdf;
+use App\Libraries\KertasPdf;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -65,6 +66,6 @@ class DaftarPesertaController extends BaseController
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . DaftarPesertaPdf::namaBerkas($judul, 'pdf') . '"')
             ->setHeader('Cache-Control', 'no-store')
-            ->setBody((new DaftarPesertaPdf($semua))->pdf());
+            ->setBody((new DaftarPesertaPdf($semua))->pdf(KertasPdf::dariPermintaan()));
     }
 }

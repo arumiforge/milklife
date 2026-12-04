@@ -66,9 +66,13 @@ $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 
                     <?= ikon('user-x', 'size-4') ?> <?= $jumlahDitolak ?> atlet ditolak
                 </a>
             <?php endif ?>
-            <a class="<?= K::KEDUA ?>" href="<?= esc(App\Libraries\BuktiPendaftaran::alamat($p), 'attr') ?>" target="_blank" rel="noopener">
-                <?= ikon('printer', 'size-5') ?> <?= $ditolakSemua ? 'Cetak keterangan' : 'Cetak bukti' ?>
-            </a>
+            <?php // Bukti F4 (bawaan) atau A4 (F14-04, K241). ?>
+            <?= komponen('tombol_pdf', [
+                'href'   => App\Libraries\BuktiPendaftaran::alamat($p),
+                'bawaan' => App\Libraries\KertasPdf::F4,
+                'pemicu' => '<a class="' . K::KEDUA . '" href="' . esc(App\Libraries\BuktiPendaftaran::alamat($p), 'attr') . '" target="_blank" rel="noopener">'
+                    . ikon('printer', 'size-5') . ' ' . ($ditolakSemua ? 'Cetak keterangan' : 'Cetak bukti') . '</a>',
+            ]) ?>
         </div>
     </div>
     <?php if (! $ditolakSemua) : ?>

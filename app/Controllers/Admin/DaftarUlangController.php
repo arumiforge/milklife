@@ -8,6 +8,7 @@ use App\Libraries\HariLomba\DaftarUlang;
 use App\Libraries\HariLomba\DaftarUlangPdf;
 use App\Libraries\HariLomba\KodeDaftarUlang;
 use App\Libraries\HariLomba\RekapDaftarUlang;
+use App\Libraries\KertasPdf;
 use App\Libraries\Panel\EksporExcel;
 use App\Libraries\SesiAdmin;
 use App\Models\KelompokUmurModel;
@@ -244,7 +245,7 @@ class DaftarUlangController extends BaseController
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . DaftarUlangPdf::namaBerkas($jenis, 'pdf') . '"')
             ->setHeader('Cache-Control', 'no-store')
-            ->setBody($pdf->pdf());
+            ->setBody($pdf->pdf(KertasPdf::dariPermintaan()));
     }
 
     /**

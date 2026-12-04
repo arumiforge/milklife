@@ -26,6 +26,10 @@
 <p class="mb-4 text-gray-700">Anda sedang masuk sebagai admin. Pilih yang ingin dibuka:</p>
 <div class="space-y-3">
     <?= komponen('tombol', ['label' => 'Buka daftar ulang', 'href' => $alamatDaftarUlang, 'ikon' => 'scan-qr-code', 'ukuran' => 'besar', 'blok' => true, 'atribut' => ['id' => 'tautan-daftar-ulang']]) ?>
-    <?= komponen('tombol', ['label' => 'Buka bukti pendaftaran (PDF)', 'href' => $alamatPdf, 'ikon' => 'file-text', 'varian' => 'kedua', 'blok' => true, 'atribut' => ['id' => 'tautan-bukti-pdf']]) ?>
+    <?= komponen('tombol_pdf', ['href' => $alamatPdf, 'bawaan' => App\Libraries\KertasPdf::F4, 'tombol' => ['label' => 'Buka bukti pendaftaran (PDF)', 'ikon' => 'file-text', 'varian' => 'kedua', 'blok' => true, 'atribut' => ['id' => 'tautan-bukti-pdf']]]) ?>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('skrip') ?>
+    <script src="<?= aset('js/tombol-pdf.js') ?>"></script>
 <?= $this->endSection() ?>

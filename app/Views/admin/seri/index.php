@@ -121,7 +121,7 @@ $kelasTd = 'px-3 py-2 align-top';
                         <?php $nama = JadwalPertandingan::namaHari($h); ?>
                         <li class="flex flex-wrap items-center gap-2 py-2">
                             <span class="min-w-0 flex-1 basis-40 font-semibold text-gray-900"><?= esc($nama) ?></span>
-                            <?= komponen('tombol', ['label' => 'PDF', 'href' => site_url('admin/seri/hari/' . $h . '/pdf'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh PDF daftar heat ' . $nama]]) ?>
+                            <?= komponen('tombol_pdf', ['href' => site_url('admin/seri/hari/' . $h . '/pdf'), 'tombol' => ['label' => 'PDF', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh PDF daftar heat ' . $nama]]]) ?>
                             <?= komponen('tombol', ['label' => 'Excel', 'href' => site_url('admin/seri/hari/' . $h . '/excel'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh Excel daftar heat ' . $nama]]) ?>
                         </li>
                     <?php endforeach ?>

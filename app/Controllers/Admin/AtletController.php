@@ -130,7 +130,7 @@ class AtletController extends BaseController
     public static function lembarExcel(array $saringan = []): EksporExcel
     {
         $excel = new EksporExcel('Atlet', [
-            'nomor_dada'     => 'Nomor Atlet (BIB)',
+            'nomor_dada'     => 'BIB',
             'nama'           => 'Nama',
             'nisn'           => 'NISN',
             'jenis_kelamin'  => 'Jenis Kelamin',

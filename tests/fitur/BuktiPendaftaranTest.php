@@ -67,7 +67,7 @@ final class BuktiPendaftaranTest extends UjiBasisData
         // Menunggu: stempel menunggu, nomor dada kosong walau sudah tersimpan.
         $html = (new BuktiPendaftaran((new DataPendaftaran())->cariId('MAC2A0000126')))->html();
         $this->assertStringContainsString('stempel stempel-menunggu', $html);
-        $this->assertStringContainsString('No. Atlet', $html);
+        $this->assertStringContainsString('>BIB</th>', $html);
         $this->assertStringNotContainsString('2001', $html);
 
         // Ditandai Lunas: alamat yang sama (kode QR) langsung memuat status baru,

@@ -119,7 +119,7 @@ $tindakan = static function (array $b, string $status): string {
 
         <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-xl font-bold text-primary-900 sm:text-2xl" data-judul-hari><?= esc(JadwalPertandingan::namaHari($dipilih)) ?></h2>
-            <?= komponen('tombol', ['label' => 'Unduh jadwal (PDF)', 'href' => site_url('jadwal/' . $dipilih . '/pdf'), 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['data-unduh-jadwal' => '']]) ?>
+            <?= komponen('tombol_pdf', ['href' => site_url('jadwal/' . $dipilih . '/pdf'), 'tombol' => ['label' => 'Unduh jadwal (PDF)', 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['data-unduh-jadwal' => '']]]) ?>
         </div>
 
         <?php foreach ($grup as $g) : ?>

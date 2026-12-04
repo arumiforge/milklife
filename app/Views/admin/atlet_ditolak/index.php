@@ -81,7 +81,7 @@ $angka   = 'text-2xl leading-tight font-extrabold text-primary-900';
             <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/atlet-ditolak/excel'), 'atribut' => ['id' => 'excel-atlet-ditolak']]) ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/atlet-ditolak/pdf'), 'label' => 'Unduh PDF daftar atlet ditolak', 'atribut' => ['id' => 'pdf-atlet-ditolak']]) ?>
+                <?= komponen('tombol_pdf', ['href' => site_url('admin/atlet-ditolak/pdf'), 'label' => 'Unduh PDF daftar atlet ditolak', 'atribut' => ['id' => 'pdf-atlet-ditolak']]) ?>
             </div>
         </form>
 

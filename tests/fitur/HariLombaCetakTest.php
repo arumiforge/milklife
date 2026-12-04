@@ -110,7 +110,11 @@ final class HariLombaCetakTest extends UjiBasisData
         $halaman->assertSee('Semua nomor:');
 
         $html = (new DaftarPesertaPdf([$daftar]))->html(false);
-        $this->assertStringContainsString('Daftar Peserta Lari 60 m putra – KU 10', $html);
+        // Kepala hari lomba (F14-04, K241): judul kiri, nama nomor di bawahnya, kaki "hal :".
+        $this->assertStringContainsString('DAFTAR PESERTA', $html);
+        $this->assertStringContainsString('Lari 60 m putra – KU 10', $html);
+        $this->assertStringContainsString('hal : {PAGENO}/{nbpg}', $html);
+        $this->assertStringContainsString('<th width="17mm">BIB</th>', $html);
         $this->assertStringContainsString('Catatan juri', $html);
         $this->assertStringContainsString('&#10003;', $html);
 
@@ -150,7 +154,7 @@ final class HariLombaCetakTest extends UjiBasisData
         $semua   = (new DaftarPeserta())->susunKelompokUmur($this->idInduk['ku10']);
         $nomorKu = $this->db->table('nomor_lomba')->where('kelompok_umur_id', $this->idInduk['ku10'])->countAllResults();
         $this->assertCount($nomorKu, $semua);
-        $this->assertSame($nomorKu - 1, substr_count((new DaftarPesertaPdf($semua))->html(false), '<pagebreak />'));
+        $this->assertSame($nomorKu - 1, substr_count((new DaftarPesertaPdf($semua))->html(false), '<pagebreak '));
 
         $pdf = $this->bukaSebagaiAdmin('admin/daftar-peserta/kelompok-umur/' . $this->idInduk['ku10'] . '/pdf');
         $this->assertStringStartsWith('%PDF', $pdf->response()->getBody());

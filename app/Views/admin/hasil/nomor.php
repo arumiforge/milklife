@@ -59,7 +59,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
             <p class="text-sm text-gray-600"><?= $calon ?> <?= $beregu ? 'regu' : 'atlet' ?> dari pendaftaran Lunas. Jenis hasil diubah di Pengaturan > Nomor lomba.</p>
         </div>
         <div class="flex flex-wrap gap-2" role="group" aria-label="Unduh hasil">
-            <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/pdf')]) ?>
+            <?= komponen('tombol_pdf', ['href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/pdf')]) ?>
             <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/excel')]) ?>
         </div>
     </div>

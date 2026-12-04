@@ -52,7 +52,7 @@ $pertama  = array_key_first($seri);
         </p>
         <div class="mt-3 flex flex-wrap gap-2">
             <?php if ($babak['dibagi'] > 0) : ?>
-                <?= komponen('tombol', ['label' => 'Cetak lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id'] . '/pdf'), 'varian' => 'kedua', 'ikon' => 'printer', 'atribut' => ['target' => '_blank', 'rel' => 'noopener', 'data-cetak-lembar' => '1']]) ?>
+                <?= komponen('tombol_pdf', ['href' => site_url('admin/juri/babak/' . $babak['id'] . '/pdf'), 'tombol' => ['label' => 'Cetak lembar juri', 'varian' => 'kedua', 'ikon' => 'printer', 'atribut' => ['target' => '_blank', 'rel' => 'noopener', 'data-cetak-lembar' => '1']]]) ?>
             <?php else : ?>
                 <p class="text-sm text-gray-600" data-belum-dibagi>Lembar juri bisa dicetak setelah admin panitia membagi peserta ke heat.</p>
             <?php endif ?>

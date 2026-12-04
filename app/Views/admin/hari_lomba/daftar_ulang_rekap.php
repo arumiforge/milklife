@@ -137,9 +137,9 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
             <div class="col-span-full flex flex-wrap items-center gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url($dasar . '/excel'), 'atribut' => ['id' => 'excel-daftar-ulang']]) ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url($dasar . '/pdf'), 'atribut' => ['id' => 'pdf-daftar-ulang', 'data-ikut-saringan' => '#excel-daftar-ulang']]) ?>
+                <?= komponen('tombol_pdf', ['href' => site_url($dasar . '/pdf'), 'atribut' => ['id' => 'pdf-daftar-ulang', 'data-ikut-saringan' => '#excel-daftar-ulang']]) ?>
                 <?php if (! $atlet) : ?>
-                    <?= komponen('tombol', ['label' => 'Daftar hadir PDF', 'href' => site_url('admin/daftar-ulang/daftar-hadir/pdf'), 'varian' => 'kedua', 'ikon' => 'printer', 'atribut' => ['id' => 'pdf-daftar-hadir', 'data-ikut-saringan' => '#excel-daftar-ulang']]) ?>
+                    <?= komponen('tombol_pdf', ['href' => site_url('admin/daftar-ulang/daftar-hadir/pdf'), 'tombol' => ['label' => 'Daftar hadir PDF', 'varian' => 'kedua', 'ikon' => 'printer', 'atribut' => ['id' => 'pdf-daftar-hadir', 'data-ikut-saringan' => '#excel-daftar-ulang']]]) ?>
                 <?php endif ?>
             </div>
         </form>

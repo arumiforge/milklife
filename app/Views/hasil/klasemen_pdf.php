@@ -1,15 +1,17 @@
 <?php
 /**
- * Klasemen sekolah untuk mPDF (F8-05), A4 tegak, satu tabel per klasemen kelompok umur
- * (`App\Libraries\Hasil\UnduhanKlasemen`).
+ * Klasemen sekolah untuk mPDF (F8-05), A4 atau F4 tegak, satu tabel per
+ * klasemen kelompok umur (`App\Libraries\Hasil\UnduhanKlasemen`). Kepala kiri
+ * "KLASEMEN SEKOLAH", kanan logo; kaki nama acara dan "hal : 1/2" (F14-04, K241).
  *
  * @var array<string, array<string, mixed>> $klasemen   `Klasemen::hitung()`
  * @var bool                                $publik     hanya nomor terbit
  * @var string                              $keterangan `Klasemen::teksSusunan()` dan `Klasemen::keterangan()`
- * @var string                              $namaAcara nama acara berhuruf besar
- * @var string                              $seriTahun 'Seri 2 Tahun 2026'
  * @var bool                                $logo      logo persegi ada (`var:logo`)
  */
+
+use App\Libraries\HariLomba\PdfHariLomba;
+
 ?>
 <!doctype html>
 <html lang="id">
@@ -17,11 +19,6 @@
 <meta charset="utf-8">
 <style>
     body { font-family: dejavusans; font-size: 9pt; color: #1b2433; }
-    .kepala td { vertical-align: middle; }
-    .judul { text-align: center; color: #021F7B; }
-    .nama-acara { font-size: 14pt; font-weight: bold; }
-    .seri-tahun { font-size: 10pt; font-weight: bold; color: #1b2433; }
-    h1 { font-size: 13pt; color: #021F7B; margin: 4mm 0 1mm; }
     h2 { font-size: 11pt; color: #021F7B; margin: 5mm 0 1.5mm; }
     .keterangan { color: #5B6475; margin-bottom: 2mm; }
     table.data { width: 100%; border-collapse: collapse; }
@@ -33,17 +30,7 @@
 </style>
 </head>
 <body>
-<table class="kepala" width="100%">
-    <tr>
-        <td width="20mm"><?php if ($logo) : ?><img src="var:logo" height="16mm"><?php endif ?></td>
-        <td class="judul">
-            <div class="nama-acara"><?= esc($namaAcara) ?></div>
-            <?php if ($seriTahun !== '') : ?><div class="seri-tahun"><?= esc($seriTahun) ?></div><?php endif ?>
-        </td>
-        <td width="20mm"></td>
-    </tr>
-</table>
-<h1>Klasemen Sekolah</h1>
+<?= PdfHariLomba::kepala('KLASEMEN SEKOLAH', 'Juara umum per kelompok umur', $logo) ?>
 <div class="keterangan">
     <?= esc($keterangan) ?> Dihitung dari babak Final<?= $publik ? ' nomor yang hasilnya sudah diterbitkan' : ' semua nomor, termasuk yang belum diterbitkan' ?>.
 </div>
@@ -57,11 +44,11 @@
             <tr>
                 <th width="12mm">Per.</th>
                 <th>Sekolah</th>
-                <th width="16mm" class="tengah">Juara I</th>
-                <th width="16mm" class="tengah">Juara II</th>
-                <th width="16mm" class="tengah">Juara III</th>
-                <th width="16mm" class="tengah">Jumlah</th>
-                <th width="16mm" class="tengah">Poin</th>
+                <th width="18mm" class="tengah">Juara I</th>
+                <th width="18mm" class="tengah">Juara II</th>
+                <th width="18mm" class="tengah">Juara III</th>
+                <th width="18mm" class="tengah">Jumlah</th>
+                <th width="18mm" class="tengah">Poin</th>
             </tr>
         </thead>
         <tbody>

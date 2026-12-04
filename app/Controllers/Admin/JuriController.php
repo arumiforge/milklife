@@ -8,6 +8,7 @@ use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\Hasil\UnduhanSeri;
+use App\Libraries\KertasPdf;
 use App\Libraries\SesiAdmin;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -80,7 +81,7 @@ class JuriController extends BaseController
         return $this->response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'inline; filename="' . $nama . '"')
-            ->setBody((new UnduhanSeri($judul, $daftar))->pdf());
+            ->setBody((new UnduhanSeri($judul, $daftar, UnduhanSeri::LEMBAR_JURI))->pdf(KertasPdf::dariPermintaan()));
     }
 
     public function unggah(int $id): RedirectResponse

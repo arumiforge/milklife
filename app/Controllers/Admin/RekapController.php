@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\KertasPdf;
 use App\Libraries\Panel\EksporExcel;
 use App\Libraries\Panel\Rekap;
 use App\Libraries\Panel\RekapPdf;
@@ -120,7 +121,7 @@ class RekapController extends BaseController
         return $this->response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . $pdf->namaBerkas() . '"')
-            ->setBody($pdf->pdf());
+            ->setBody($pdf->pdf(KertasPdf::dariPermintaan()));
     }
 
     /**

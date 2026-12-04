@@ -1,18 +1,20 @@
 <?php
 /**
- * PDF daftar ulang untuk mPDF (F12-01), A4 mendatar
+ * PDF daftar ulang untuk mPDF (F12-01), A4 atau F4 mendatar
  * (`App\Libraries\HariLomba\DaftarUlangPdf`): rekap per sekolah, rekap per
- * atlet, atau daftar hadir pengambilan BIB dengan kolom tanda tangan.
+ * atlet, atau daftar hadir pengambilan BIB dengan kolom tanda tangan. Kepala
+ * kiri judulnya dan waktu cetak, kanan logo; kaki nama acara dan "hal : 1/2"
+ * (F14-04, K241).
  *
  * @var string                     $jenis      sekolah | atlet | hadir
  * @var string                     $judul
  * @var list<array<string, mixed>> $baris      `RekapDaftarUlang::barisEkspor()`
  * @var string                     $keterangan saringan yang dipakai, boleh kosong
- * @var string                     $namaAcara
- * @var string                     $seriTahun
  * @var bool                       $logo       logo persegi ada (`var:logo`)
  * @var string                     $dicetak    waktu cetak
  */
+
+use App\Libraries\HariLomba\PdfHariLomba;
 
 $kolom = [
     'sekolah' => ['No' => '8mm', 'Sekolah' => '', 'NPSN' => '20mm', 'ID Pendaftaran' => '30mm', 'Kabupaten' => '28mm', 'Atlet' => '12mm', 'Ikut' => '12mm', 'Tidak ikut' => '14mm', 'Belum' => '13mm', 'BIB diambil' => '38mm', 'Pengambil' => '32mm'],
@@ -26,11 +28,6 @@ $kolom = [
 <meta charset="utf-8">
 <style>
     body { font-family: dejavusans; font-size: 8.5pt; color: #1b2433; }
-    .kepala td { vertical-align: middle; }
-    .judul { text-align: center; color: #021F7B; }
-    .nama-acara { font-size: 14pt; font-weight: bold; }
-    .seri-tahun { font-size: 10pt; font-weight: bold; color: #1b2433; }
-    h1 { font-size: 13pt; color: #021F7B; margin: 4mm 0 1mm; }
     .keterangan { color: #5B6475; margin-bottom: 3mm; }
     table.data { width: 100%; border-collapse: collapse; }
     table.data th { background: #021F7B; color: #ffffff; text-align: left; padding: 1.5mm; }
@@ -44,19 +41,9 @@ $kolom = [
 </style>
 </head>
 <body>
-<table class="kepala" width="100%">
-    <tr>
-        <td width="20mm"><?php if ($logo) : ?><img src="var:logo" height="16mm"><?php endif ?></td>
-        <td class="judul">
-            <div class="nama-acara"><?= esc($namaAcara) ?></div>
-            <?php if ($seriTahun !== '') : ?><div class="seri-tahun"><?= esc($seriTahun) ?></div><?php endif ?>
-        </td>
-        <td width="20mm"></td>
-    </tr>
-</table>
-<h1><?= esc($judul) ?></h1>
+<?= PdfHariLomba::kepala(mb_strtoupper($judul), 'Dicetak ' . $dicetak, $logo) ?>
 <div class="keterangan">
-    <?= count($baris) ?> <?= $jenis === 'atlet' ? 'atlet' : 'sekolah' ?> dari pendaftaran Lunas<?= $keterangan !== '' ? ' · ' . esc($keterangan) : '' ?>. Dicetak <?= esc($dicetak) ?>.
+    <?= count($baris) ?> <?= $jenis === 'atlet' ? 'atlet' : 'sekolah' ?> dari pendaftaran Lunas<?= $keterangan !== '' ? ' · ' . esc($keterangan) : '' ?>.
 </div>
 <table class="data<?= $jenis === 'hadir' ? ' hadir' : '' ?>">
     <thead>

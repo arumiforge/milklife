@@ -2,8 +2,11 @@
 
 namespace App\Libraries\HariLomba;
 
+use App\Libraries\KertasPdf;
+
 /**
- * PDF daftar ulang (F12-01, K195), A4 mendatar, pola `DaftarPesertaPdf`:
+ * PDF daftar ulang (F12-01, K195), A4 atau F4 mendatar, pola `DaftarPesertaPdf`
+ * dengan kepala dan kaki hari lomba (F14-04, K241):
  *
  * - `sekolah`: rekap per sekolah (jumlah atlet Ikut/Tidak ikut/belum, BIB diambil);
  * - `atlet`: rekap per atlet (keadaan verifikasi);
@@ -14,7 +17,7 @@ namespace App\Libraries\HariLomba;
  * seperti tabel), lalu `RekapDaftarUlang::barisEkspor()`.
  *
  *     $pdf = new DaftarUlangPdf('hadir', $baris, 'Semua sekolah');
- *     $pdf->pdf();
+ *     $pdf->pdf('f4');
  *     DaftarUlangPdf::namaBerkas('hadir', 'pdf');   // 'DaftarHadirDaftarUlang_20261208_MilkLifeAthleticsChallenge_2026.pdf'
  */
 final class DaftarUlangPdf
@@ -51,26 +54,13 @@ final class DaftarUlangPdf
             'judul'      => self::JUDUL[$this->jenis] ?? 'Daftar Ulang',
             'baris'      => $this->baris,
             'keterangan' => $this->keterangan,
-            'namaAcara'  => PdfHariLomba::namaAcara(),
-            'seriTahun'  => PdfHariLomba::seriTahun(),
             'logo'       => $logo,
             'dicetak'    => tanggal_id(date('Y-m-d H:i:s'), true),
         ], ['saveData' => false]);
     }
 
-    public function pdf(): string
+    public function pdf(string $kertas = KertasPdf::A4): string
     {
-        $mpdf = PdfHariLomba::mpdf(['format' => 'A4-L']);
-        $logo = PdfHariLomba::logoPng();
-
-        if ($logo !== null) {
-            $mpdf->imageVars['logo'] = $logo;
-        }
-
-        $mpdf->SetTitle(self::JUDUL[$this->jenis] ?? 'Daftar Ulang');
-        $mpdf->SetFooter('{PAGENO} / {nbpg}');
-        $mpdf->WriteHTML($this->html($logo !== null));
-
-        return $mpdf->Output('', 'S');
+        return PdfHariLomba::pdf(self::JUDUL[$this->jenis] ?? 'Daftar Ulang', $this->html(...), $kertas, true);
     }
 }

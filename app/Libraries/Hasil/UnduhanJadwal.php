@@ -3,9 +3,11 @@
 namespace App\Libraries\Hasil;
 
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\KertasPdf;
 
 /**
- * Unduhan PDF jadwal pertandingan satu hari (F9-07), A4 tegak: waktu, nomor,
+ * Unduhan PDF jadwal pertandingan satu hari (F9-07), A4 atau F4 tegak
+ * (F14-04, K241) berkepala "JADWAL PERTANDINGAN" dan hari itu: waktu, nomor,
  * putra/putri, kelompok umur, babak, dan lokasi, seperti tabel di halaman
  * publik `jadwal` (tanpa status, karena PDF dicetak sebelum lomba).
  *
@@ -14,7 +16,7 @@ use App\Libraries\HariLomba\PdfHariLomba;
  * (`JadwalPertandingan::barisHari()`, `SesiLomba::kelompokkan()`).
  *
  *     $unduhan = UnduhanJadwal::untukHari('2026-12-09');   // null bila hari itu kosong
- *     $unduhan->pdf();
+ *     $unduhan->pdf('f4');
  *     UnduhanJadwal::namaBerkas('2026-12-05');   // 'Jadwal_20261205_MilkLifeAthleticsChallenge_2026.pdf'
  */
 final class UnduhanJadwal
@@ -80,25 +82,12 @@ final class UnduhanJadwal
         return view('jadwal/pdf', [
             'hari'      => JadwalPertandingan::namaHari($this->tanggal),
             'grup'      => $this->grup(),
-            'namaAcara' => PdfHariLomba::namaAcara(),
-            'seriTahun' => PdfHariLomba::seriTahun(),
             'logo'      => $logo,
         ], ['saveData' => false]);
     }
 
-    public function pdf(): string
+    public function pdf(string $kertas = KertasPdf::A4): string
     {
-        $mpdf = PdfHariLomba::mpdf(['format' => 'A4']);
-        $logo = PdfHariLomba::logoPng();
-
-        if ($logo !== null) {
-            $mpdf->imageVars['logo'] = $logo;
-        }
-
-        $mpdf->SetTitle('Jadwal pertandingan ' . JadwalPertandingan::namaHari($this->tanggal));
-        $mpdf->SetFooter('{PAGENO} / {nbpg}');
-        $mpdf->WriteHTML($this->html($logo !== null));
-
-        return $mpdf->Output('', 'S');
+        return PdfHariLomba::pdf('Jadwal pertandingan ' . JadwalPertandingan::namaHari($this->tanggal), $this->html(...), $kertas);
     }
 }

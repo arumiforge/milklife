@@ -34,7 +34,7 @@
                 <h2 class="me-auto text-lg font-bold text-gray-900" id="judul-ku-<?= $ku['id'] ?>"><?= esc($ku['nama']) ?> <span class="text-sm font-semibold text-gray-600">· <?= count($ku['nomor']) ?> nomor</span></h2>
                 <span class="text-sm text-gray-600 max-sm:sr-only">Semua nomor:</span>
                 <div class="flex gap-2" role="group" aria-label="<?= esc('Unduh semua nomor ' . $ku['nama'], 'attr') ?>">
-                    <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/daftar-peserta/kelompok-umur/' . $ku['id'] . '/pdf')]) ?>
+                    <?= komponen('tombol_pdf', ['href' => site_url('admin/daftar-peserta/kelompok-umur/' . $ku['id'] . '/pdf')]) ?>
                     <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/daftar-peserta/kelompok-umur/' . $ku['id'] . '/excel')]) ?>
                 </div>
             </div>
@@ -46,7 +46,7 @@
                             <div class="text-sm <?= $n['peserta'] === 0 ? 'text-gray-500' : 'text-gray-600' ?>"><?= $n['jenis'] === 'beregu' ? 'Beregu · ' : '' ?><?= $n['peserta'] === 0 ? 'Belum ada peserta' : $n['peserta'] . ' atlet' ?></div>
                         </div>
                         <div class="flex shrink-0 gap-2" role="group" aria-label="<?= esc('Unduh ' . $n['nama'], 'attr') ?>">
-                            <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/daftar-peserta/' . $n['id'] . '/pdf'), 'label' => 'Unduh PDF ' . $n['nama']]) ?>
+                            <?= komponen('tombol_pdf', ['href' => site_url('admin/daftar-peserta/' . $n['id'] . '/pdf'), 'label' => 'Unduh PDF ' . $n['nama']]) ?>
                             <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/daftar-peserta/' . $n['id'] . '/excel'), 'label' => 'Unduh Excel ' . $n['nama']]) ?>
                         </div>
                     </li>

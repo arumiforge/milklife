@@ -146,7 +146,7 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertSame('07.00', $xpath->query('//input[@id="urut-jam"]')->item(0)->getAttribute('value'));
         $this->assertSame('', $xpath->query('//input[@name="jam_mulai"][@id="sesi-baru-jam_mulai"]')->item(0)->getAttribute('value'));
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/isian-jam")]/following-sibling::script[contains(@src, "js/admin-jadwal-pertandingan")]')->length);
-        $this->assertSame(2, $xpath->query('//*[@data-unduh-hari]//a')->length);
+        $this->assertSame(2, $xpath->query('//*[@data-unduh-hari]//a[not(@data-kertas)]')->length);
 
         setting('HalamanDepan.tampil_jadwal', true);
 

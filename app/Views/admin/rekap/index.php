@@ -160,7 +160,7 @@ $labelStatus  = $keuangan ? 'semua status' : 'status ' . (Rekap::STATUS[$status]
             <?php endif ?>
             <div class="flex flex-wrap gap-2">
                 <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url($alamat . '/excel') . ($keuangan ? '' : $kueri), 'atribut' => ['id' => 'excel-rekap']]) ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url($alamat . '/pdf') . ($keuangan ? '' : $kueri), 'atribut' => ['id' => 'pdf-rekap']]) ?>
+                <?= komponen('tombol_pdf', ['href' => site_url($alamat . '/pdf') . ($keuangan ? '' : $kueri), 'atribut' => ['id' => 'pdf-rekap']]) ?>
             </div>
         </div>
 

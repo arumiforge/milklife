@@ -4,14 +4,16 @@ namespace App\Libraries\Hasil;
 
 use App\Libraries\HariLomba\DaftarPeserta;
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\KertasPdf;
 use App\Libraries\Panel\EksporExcel;
 
 /**
  * Unduhan PDF dan Excel hasil satu nomor lomba, semua babak (F8-04, K124 butir 8).
- * PDF A4 tegak, babak berurutan dengan Final paling akhir; Excel satu lembar per babak.
+ * PDF A4 atau F4 tegak berkepala "HASIL LOMBA" dan nama nomornya (F14-04, K241),
+ * babak berurutan dengan Final paling akhir; Excel satu lembar per babak.
  *
  *     $unduhan = new UnduhanHasil($nomor, $semuaBabak);   // HasilLomba::nomor(), ::semuaBabak()
- *     $unduhan->pdf();
+ *     $unduhan->pdf('f4');
  *     $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx'));
  */
 final class UnduhanHasil
@@ -37,26 +39,13 @@ final class UnduhanHasil
         return view('hasil/pdf', [
             'nomor'     => $this->nomor,
             'babak'     => $this->babak,
-            'namaAcara' => PdfHariLomba::namaAcara(),
-            'seriTahun' => PdfHariLomba::seriTahun(),
             'logo'      => $logo,
         ], ['saveData' => false]);
     }
 
-    public function pdf(): string
+    public function pdf(string $kertas = KertasPdf::A4): string
     {
-        $mpdf = PdfHariLomba::mpdf(['format' => 'A4']);
-        $logo = PdfHariLomba::logoPng();
-
-        if ($logo !== null) {
-            $mpdf->imageVars['logo'] = $logo;
-        }
-
-        $mpdf->SetTitle('Hasil ' . $this->nomor['nama'] . ' ' . $this->nomor['kelompok_umur']);
-        $mpdf->SetFooter('{PAGENO} / {nbpg}');
-        $mpdf->WriteHTML($this->html($logo !== null));
-
-        return $mpdf->Output('', 'S');
+        return PdfHariLomba::pdf('Hasil ' . $this->nomor['nama'] . ' ' . $this->nomor['kelompok_umur'], $this->html(...), $kertas);
     }
 
     public function excel(): EksporExcel

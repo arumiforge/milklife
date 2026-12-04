@@ -33,7 +33,7 @@ $dilombakan = $nomor['dilombakan'] ?? true;
         [$nomor['kelompok_umur'], site_url('hasil') . '#hasil-ku-' . (int) $nomor['kelompok_umur_id']],
         [$nomor['nama']],
     ],
-    'aksi' => ! $dilombakan ? null : komponen('tombol_unduh', ['tambat' => 'tengah', 'jenis' => 'pdf', 'href' => site_url('hasil/' . $nomor['id'] . '/pdf'), 'label' => 'Unduh PDF hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])])
+    'aksi' => ! $dilombakan ? null : komponen('tombol_pdf', ['tambat' => 'tengah', 'href' => site_url('hasil/' . $nomor['id'] . '/pdf'), 'label' => 'Unduh PDF hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])])
         . komponen('tombol_unduh', ['tambat' => 'tengah', 'jenis' => 'excel', 'href' => site_url('hasil/' . $nomor['id'] . '/excel'), 'label' => 'Unduh Excel hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])]),
 ], ['saveData' => false]) ?>
 

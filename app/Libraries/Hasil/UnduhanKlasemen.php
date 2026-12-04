@@ -3,16 +3,18 @@
 namespace App\Libraries\Hasil;
 
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\KertasPdf;
 use App\Libraries\Panel\EksporExcel;
 
 /**
- * Unduhan PDF dan Excel klasemen sekolah (F8-05, K124 butir 8). PDF A4 tegak,
- * satu tabel per klasemen kelompok umur (F11-02); Excel satu lembar per
+ * Unduhan PDF dan Excel klasemen sekolah (F8-05, K124 butir 8). PDF A4 atau F4
+ * tegak berkepala "KLASEMEN SEKOLAH" (F14-04, K241), satu tabel per klasemen
+ * kelompok umur (F11-02); Excel satu lembar per
  * klasemen. Kolom poin selalu ada; kalimat susunan klasemen dan cara juara
  * umum ditentukan mengikuti Pengaturan > Hasil (F9-11, F11-02).
  *
  *     $unduhan = new UnduhanKlasemen($hasil->klasemen(true), true);
- *     $unduhan->pdf();
+ *     $unduhan->pdf('f4');
  *     $unduhan->excel()->unduh(UnduhanKlasemen::namaBerkas('xlsx'));
  */
 final class UnduhanKlasemen
@@ -51,26 +53,13 @@ final class UnduhanKlasemen
             'klasemen'   => $this->klasemen,
             'publik'     => $this->publik,
             'keterangan' => Klasemen::teksSusunan(MetodeKlasemen::susunan()) . ' ' . Klasemen::keterangan(MetodeKlasemen::metode(), MetodeKlasemen::poin()),
-            'namaAcara' => PdfHariLomba::namaAcara(),
-            'seriTahun' => PdfHariLomba::seriTahun(),
-            'logo'      => $logo,
+            'logo'       => $logo,
         ], ['saveData' => false]);
     }
 
-    public function pdf(): string
+    public function pdf(string $kertas = KertasPdf::A4): string
     {
-        $mpdf = PdfHariLomba::mpdf(['format' => 'A4']);
-        $logo = PdfHariLomba::logoPng();
-
-        if ($logo !== null) {
-            $mpdf->imageVars['logo'] = $logo;
-        }
-
-        $mpdf->SetTitle('Klasemen Sekolah');
-        $mpdf->SetFooter('{PAGENO} / {nbpg}');
-        $mpdf->WriteHTML($this->html($logo !== null));
-
-        return $mpdf->Output('', 'S');
+        return PdfHariLomba::pdf('Klasemen Sekolah', $this->html(...), $kertas);
     }
 
     public function excel(): EksporExcel

@@ -246,7 +246,8 @@ final class HasilLombaTest extends UjiBasisData
         $this->assertCount(4, $baris[0]['anggota']);
 
         $unduhan = new UnduhanHasil($nomor, $hasil->semuaBabak($nomor));
-        $this->assertStringContainsString('Hasil Kanga&#039;s Escape putra – KU 10', $unduhan->html(false));
+        $this->assertStringContainsString('HASIL LOMBA', $unduhan->html(false));
+        $this->assertStringContainsString('Kanga&#039;s Escape putra – KU 10', $unduhan->html(false));
         $this->assertSame('Hasil_KU10KangasEscapeputra_MilkLifeAthleticsChallenge_2026.pdf', UnduhanHasil::namaBerkas($nomor, 'pdf'));
 
         $this->assertStringStartsWith('%PDF', $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor['id'] . '/pdf')->response()->getBody());
