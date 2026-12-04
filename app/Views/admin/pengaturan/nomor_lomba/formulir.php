@@ -35,12 +35,8 @@ $beregu = $isian['jenis'] === 'beregu';
 $mix    = $beregu && $isian['kategori'] === 'mix';
 
 // Kotak yang salah ditandai merah dan `aria-invalid="true"`.
-$kelasKotak = static fn (bool $salah): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 disabled:cursor-not-allowed disabled:bg-gray-100 [&[readonly]]:bg-gray-100 sm:text-sm '
-    . ($salah
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 // `$bulat` mengganti sudut bulat untuk kotak yang bersambung dengan satuan (`rounded-s-lg`, `rounded-e-lg`).
-$kotak = static fn (string $nama, string $tambah = '', string $bulat = 'rounded-lg'): string => 'class="' . trim(str_replace('rounded-lg', $bulat, $kelasKotak(isset($galat[$nama]))) . ' ' . $tambah) . '"'
+$kotak = static fn (string $nama, string $tambah = '', string $bulat = 'rounded-lg'): string => 'class="' . trim(str_replace('rounded-lg', $bulat, kelas_isian(isset($galat[$nama]), 'disabled:cursor-not-allowed disabled:bg-gray-100 [&[readonly]]:bg-gray-100')) . ' ' . $tambah) . '"'
     . (isset($galat[$nama]) ? ' aria-invalid="true"' : '');
 $pilihan = static fn (string $nama): string => 'class="size-4 ' . (isset($galat[$nama]) ? 'border-red-500' : 'border-gray-300') . ' text-primary-700 focus:ring-primary-300 disabled:cursor-not-allowed disabled:opacity-50"'
     . (isset($galat[$nama]) ? ' aria-invalid="true"' : '');
@@ -55,9 +51,9 @@ $satuan = static fn (string $teks, string $sisi = 'e'): string => '<span class="
 $kunci = $dipakai ? ' disabled' : '';
 // Isian tim yang sudah terisi ikut terkunci; yang masih kosong (data awal) boleh dilengkapi.
 $tetap = static fn (string $kotak): string => $dipakai && (string) ($nomor[$kotak] ?? '') !== '' ? ' readonly' : '';
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
+$label   = kelas_label();
 $legenda = 'mb-2 text-sm font-semibold text-gray-900';
-$bantuan = 'mt-1.5 text-sm text-gray-600';
+$bantuan = kelas_bantuan();
 $opsi    = 'inline-flex min-h-11 items-center gap-2 text-sm text-gray-900';
 $bagian  = 'rounded-xl border border-gray-200 p-4 sm:p-5';
 $judulBagian = 'px-1 text-sm font-bold text-gray-900';

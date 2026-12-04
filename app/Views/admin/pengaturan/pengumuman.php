@@ -30,13 +30,9 @@
 use App\Libraries\Pengumuman\JendelaPengumuman;
 use App\Libraries\Unggahan;
 
-$kartu      = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
-$label      = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuan    = 'mt-1.5 text-sm text-gray-600';
-$kelasIsian = static fn (string $kotak): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . (isset($galat[$kotak])
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
+$kartu      = kelas_kartu();
+$label      = kelas_label();
+$bantuan    = kelas_bantuan();
 $uraian = static fn (string $kotak): string => ' aria-describedby="' . $kotak . '-bantuan' . (isset($galat[$kotak]) ? ' ' . $kotak . '-galat' : '') . '"'
     . (isset($galat[$kotak]) ? ' aria-invalid="true"' : '');
 $pesan = static fn (string $kotak): string => isset($galat[$kotak])
@@ -166,13 +162,13 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
             <h2 id="judul-isi-pengumuman" class="text-lg font-bold text-gray-900">Isi</h2>
             <div>
                 <label for="judul" class="<?= $label ?>">Judul</label>
-                <input type="text" class="<?= $kelasIsian('judul') ?>" id="judul" name="judul" value="<?= esc($isian['judul'], 'attr') ?>" maxlength="<?= $panjang['judul'] ?>"<?= $uraian('judul') ?>>
+                <input type="text" class="<?= kelas_isian(isset($galat['judul'])) ?>" id="judul" name="judul" value="<?= esc($isian['judul'], 'attr') ?>" maxlength="<?= $panjang['judul'] ?>"<?= $uraian('judul') ?>>
                 <p id="judul-bantuan" class="<?= $bantuan ?>">Wajib diisi. Singkat dan jelas, misalnya "Jadwal pengambilan nomor atlet (BIB)".</p>
                 <?= $pesan('judul') ?>
             </div>
             <div>
                 <label for="isi_teks" class="<?= $label ?>">Teks <span class="font-normal text-gray-500">(boleh kosong)</span></label>
-                <textarea class="<?= $kelasIsian('isi_teks') ?>" id="isi_teks" name="isi_teks" rows="6" maxlength="<?= $panjang['isi'] ?>"<?= $uraian('isi_teks') ?>><?= esc($isian['isi']) ?></textarea>
+                <textarea class="<?= kelas_isian(isset($galat['isi_teks'])) ?>" id="isi_teks" name="isi_teks" rows="6" maxlength="<?= $panjang['isi'] ?>"<?= $uraian('isi_teks') ?>><?= esc($isian['isi']) ?></textarea>
                 <p id="isi_teks-bantuan" class="<?= $bantuan ?>">
                     Paling banyak <?= $panjang['isi'] ?> huruf. Pisahkan paragraf dengan satu baris kosong.
                     Bisa memakai <code>**tebal**</code>, <code>*miring*</code>, daftar berawalan <code>- </code>, dan tautan <code>[teks](/jadwal)</code>.
@@ -230,7 +226,7 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
 
             <div data-media-bagian="sematan">
                 <label for="sematan" class="<?= $label ?>">Alamat video YouTube atau Vimeo</label>
-                <input type="url" class="<?= $kelasIsian('sematan') ?>" id="sematan" name="sematan" inputmode="url" autocomplete="off"
+                <input type="url" class="<?= kelas_isian(isset($galat['sematan'])) ?>" id="sematan" name="sematan" inputmode="url" autocomplete="off"
                     value="<?= esc($isian['sematan'], 'attr') ?>" maxlength="<?= $panjang['sematan'] ?>" placeholder="https://www.youtube.com/watch?v=…"<?= $uraian('sematan') ?>>
                 <p id="sematan-bantuan" class="<?= $bantuan ?>">Salin alamat video dari kotak alamat peramban atau tombol Bagikan, diawali https://. Video YouTube diputar tanpa cookie pelacak.</p>
                 <?= $pesan('sematan') ?>
@@ -238,7 +234,7 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
 
             <div data-media-bagian="gambar berkas video sematan">
                 <label for="keterangan_media" class="<?= $label ?>">Keterangan media <span class="font-normal text-gray-500">(boleh kosong)</span></label>
-                <input type="text" class="<?= $kelasIsian('keterangan_media') ?>" id="keterangan_media" name="keterangan_media" value="<?= esc($isian['keterangan_media'], 'attr') ?>" maxlength="<?= $panjang['keterangan_media'] ?>"<?= $uraian('keterangan_media') ?>>
+                <input type="text" class="<?= kelas_isian(isset($galat['keterangan_media'])) ?>" id="keterangan_media" name="keterangan_media" value="<?= esc($isian['keterangan_media'], 'attr') ?>" maxlength="<?= $panjang['keterangan_media'] ?>"<?= $uraian('keterangan_media') ?>>
                 <p id="keterangan_media-bantuan" class="<?= $bantuan ?>">
                     Untuk gambar: tulis isi gambarnya untuk pengunjung yang memakai pembaca layar, misalnya "Poster jadwal lomba hari Sabtu".
                     Untuk berkas: nama berkas, misalnya "Juknis Seri 2". Untuk video: judul video.
@@ -253,13 +249,13 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
             <div class="mt-4 grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-x-6">
                 <div>
                     <label for="tombol_teks" class="<?= $label ?>">Teks tombol</label>
-                    <input type="text" class="<?= $kelasIsian('tombol_teks') ?>" id="tombol_teks" name="tombol_teks" value="<?= esc($isian['tombol_teks'], 'attr') ?>" maxlength="<?= $panjang['tombol_teks'] ?>"<?= $uraian('tombol_teks') ?>>
+                    <input type="text" class="<?= kelas_isian(isset($galat['tombol_teks'])) ?>" id="tombol_teks" name="tombol_teks" value="<?= esc($isian['tombol_teks'], 'attr') ?>" maxlength="<?= $panjang['tombol_teks'] ?>"<?= $uraian('tombol_teks') ?>>
                     <p id="tombol_teks-bantuan" class="<?= $bantuan ?>">Paling banyak <?= $panjang['tombol_teks'] ?> huruf.</p>
                     <?= $pesan('tombol_teks') ?>
                 </div>
                 <div>
                     <label for="tombol_tautan" class="<?= $label ?>">Tautan tombol</label>
-                    <input type="text" class="<?= $kelasIsian('tombol_tautan') ?>" id="tombol_tautan" name="tombol_tautan" inputmode="url" autocomplete="off" value="<?= esc($isian['tombol_tautan'], 'attr') ?>" maxlength="<?= $panjang['tombol_tautan'] ?>" placeholder="/jadwal"<?= $uraian('tombol_tautan') ?>>
+                    <input type="text" class="<?= kelas_isian(isset($galat['tombol_tautan'])) ?>" id="tombol_tautan" name="tombol_tautan" inputmode="url" autocomplete="off" value="<?= esc($isian['tombol_tautan'], 'attr') ?>" maxlength="<?= $panjang['tombol_tautan'] ?>" placeholder="/jadwal"<?= $uraian('tombol_tautan') ?>>
                     <p id="tombol_tautan-bantuan" class="<?= $bantuan ?>">Halaman di web ini, misalnya /jadwal, atau alamat lengkap yang diawali https://.</p>
                     <?= $pesan('tombol_tautan') ?>
                 </div>

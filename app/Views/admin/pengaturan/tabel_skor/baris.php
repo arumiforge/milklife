@@ -21,10 +21,6 @@ $alamat  = 'admin/pengaturan/tabel-skor/' . $tabel['id'] . '/' . $komponen['kode
 $waktu   = $komponen['jenis'] === JenisHasil::WAKTU;
 $contoh  = $waktu ? '7,00' : '4,25';
 $judul   = $komponen['nama'] . ' ' . $kategori;
-$kelasKotak = static fn (bool $salah): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . ($salah
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 // Pesan galat simpan baris dirujuk kedua kotak lewat `aria-describedby`.
 $galatBaris = $galat === [] ? '' : ' aria-describedby="baris-galat"';
 ?>
@@ -54,12 +50,12 @@ $galatBaris = $galat === [] ? '' : ' aria-describedby="baris-galat"';
                     <?= csrf_field() ?>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label for="prestasi" class="mb-1.5 block text-sm font-semibold text-gray-900">Prestasi</label>
-                            <input type="text" inputmode="decimal" class="<?= $kelasKotak(isset($galat['prestasi'])) ?>" id="prestasi" name="prestasi" placeholder="<?= $contoh ?>" value="<?= esc((string) ($isian['prestasi'] ?? ''), 'attr') ?>"<?= isset($galat['prestasi']) ? ' aria-invalid="true"' : '' ?><?= $galatBaris ?>>
+                            <label for="prestasi" class="<?= kelas_label() ?>">Prestasi</label>
+                            <input type="text" inputmode="decimal" class="<?= kelas_isian(isset($galat['prestasi'])) ?>" id="prestasi" name="prestasi" placeholder="<?= $contoh ?>" value="<?= esc((string) ($isian['prestasi'] ?? ''), 'attr') ?>"<?= isset($galat['prestasi']) ? ' aria-invalid="true"' : '' ?><?= $galatBaris ?>>
                         </div>
                         <div>
-                            <label for="poin" class="mb-1.5 block text-sm font-semibold text-gray-900">Poin</label>
-                            <input type="text" inputmode="numeric" class="<?= $kelasKotak(isset($galat['poin'])) ?>" id="poin" name="poin" placeholder="882" value="<?= esc((string) ($isian['poin'] ?? ''), 'attr') ?>"<?= isset($galat['poin']) ? ' aria-invalid="true"' : '' ?><?= $galatBaris ?>>
+                            <label for="poin" class="<?= kelas_label() ?>">Poin</label>
+                            <input type="text" inputmode="numeric" class="<?= kelas_isian(isset($galat['poin'])) ?>" id="poin" name="poin" placeholder="882" value="<?= esc((string) ($isian['poin'] ?? ''), 'attr') ?>"<?= isset($galat['poin']) ? ' aria-invalid="true"' : '' ?><?= $galatBaris ?>>
                         </div>
                     </div>
                     <?php if ($galat !== []) : ?>
@@ -84,7 +80,7 @@ $galatBaris = $galat === [] ? '' : ' aria-describedby="baris-galat"';
                     data-konfirmasi-judul="Ganti baris tabel?" data-konfirmasi-tombol="Ganti dari Excel">
                     <?= csrf_field() ?>
                     <div>
-                        <label for="berkas" class="mb-1.5 block text-sm font-semibold text-gray-900">Berkas Excel</label>
+                        <label for="berkas" class="<?= kelas_label() ?>">Berkas Excel</label>
                         <input type="file" class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-gray-800 file:px-4 file:font-semibold file:text-white hover:file:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-primary-100" id="berkas" name="berkas" accept=".xlsx,.xls,.csv">
                     </div>
                     <?= komponen('tombol', ['label' => 'Ganti dari Excel', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'upload']) ?>

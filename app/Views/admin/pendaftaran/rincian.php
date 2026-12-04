@@ -39,7 +39,7 @@ $lunas       = $p['status'] === 'lunas';
 $namaSingkat = $p['id_pendaftaran'] . ' (' . $p['nama_sekolah'] . ')';
 $adaNomor    = $p['jumlah_atlet'] > $p['tanpa_nomor_dada'];
 $strip       = '<span class="text-gray-400">–</span>';
-$kartu       = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
+$kartu       = kelas_kartu();
 $judulKartu  = 'text-lg font-bold text-gray-900';
 $th          = 'border-b border-gray-200 bg-gray-50 px-4 py-3 text-xs font-bold uppercase tracking-wide whitespace-nowrap text-gray-600';
 $td          = 'px-4 py-3 align-top';

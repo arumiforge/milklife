@@ -54,8 +54,6 @@ $kelasKotak  = static fn (bool $salah, bool $luar = false): string => 'block w-f
     . ($salah
         ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
         : ($luar ? 'border-yellow-500 bg-yellow-50 text-gray-900 focus:border-yellow-500 focus:ring-yellow-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100'));
-$kelasIsian  = static fn (bool $salah): string => 'block w-full rounded-lg border p-2.5 text-base sm:text-sm focus:ring-4 '
-    . ($salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 $luarTabel   = 0;
 foreach ($hasil as $h) {
     foreach ($h['rincian'] as $r) {
@@ -335,21 +333,21 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
             <?= csrf_field() ?>
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
                 <div class="sm:col-span-2 lg:col-span-5">
-                    <label for="jadwal-tanggal" class="mb-1.5 block text-sm font-semibold text-gray-900">Tanggal</label>
-                    <input type="date" class="<?= $kelasIsian(isset($galatJadwal['tanggal'])) ?>" id="jadwal-tanggal" name="tanggal" value="<?= esc($nilaiJadwal('tanggal', (string) $jadwal['tanggal']), 'attr') ?>"<?= JadwalPertandingan::rentangIsian() ?><?= $tandaJadwal('tanggal', 'jadwal-tanggal') ?>>
+                    <label for="jadwal-tanggal" class="<?= kelas_label() ?>">Tanggal</label>
+                    <input type="date" class="<?= kelas_isian(isset($galatJadwal['tanggal'])) ?>" id="jadwal-tanggal" name="tanggal" value="<?= esc($nilaiJadwal('tanggal', (string) $jadwal['tanggal']), 'attr') ?>"<?= JadwalPertandingan::rentangIsian() ?><?= $tandaJadwal('tanggal', 'jadwal-tanggal') ?>>
                     <?= $pesanJadwal('tanggal', 'jadwal-tanggal') ?>
                 </div>
                 <div class="lg:col-span-2">
                     <?= komponen('isian_jam', ['label' => 'Jam mulai', 'nama' => 'jam_mulai', 'id' => 'jadwal-jam', 'nilai' => $nilaiJadwal('jam_mulai', (string) $jadwal['jam']), 'galat' => $galatJadwal['jam_mulai'] ?? null]) ?>
                 </div>
                 <div class="lg:col-span-2">
-                    <label for="jadwal-acara" class="mb-1.5 block text-sm font-semibold text-gray-900">Kode</label>
-                    <input type="text" class="<?= $kelasIsian(isset($galatJadwal['nomor_acara'])) ?>" id="jadwal-acara" name="nomor_acara" inputmode="numeric" maxlength="4" placeholder="Boleh kosong" value="<?= esc($nilaiJadwal('nomor_acara', (string) $jadwal['nomor_acara']), 'attr') ?>"<?= $tandaJadwal('nomor_acara', 'jadwal-acara') ?>>
+                    <label for="jadwal-acara" class="<?= kelas_label() ?>">Kode</label>
+                    <input type="text" class="<?= kelas_isian(isset($galatJadwal['nomor_acara'])) ?>" id="jadwal-acara" name="nomor_acara" inputmode="numeric" maxlength="4" placeholder="Boleh kosong" value="<?= esc($nilaiJadwal('nomor_acara', (string) $jadwal['nomor_acara']), 'attr') ?>"<?= $tandaJadwal('nomor_acara', 'jadwal-acara') ?>>
                     <?= $pesanJadwal('nomor_acara', 'jadwal-acara') ?>
                 </div>
                 <div class="sm:col-span-2 lg:col-span-3">
-                    <label for="jadwal-lokasi" class="mb-1.5 block text-sm font-semibold text-gray-900">Lokasi</label>
-                    <input type="text" class="<?= $kelasIsian(isset($galatJadwal['lokasi'])) ?>" id="jadwal-lokasi" name="lokasi" maxlength="<?= JadwalPertandingan::LOKASI_MAKSIMAL ?>" placeholder="Boleh kosong, misalnya Lintasan utama" value="<?= esc($nilaiJadwal('lokasi', $jadwal['lokasi']), 'attr') ?>"<?= $tandaJadwal('lokasi', 'jadwal-lokasi') ?>>
+                    <label for="jadwal-lokasi" class="<?= kelas_label() ?>">Lokasi</label>
+                    <input type="text" class="<?= kelas_isian(isset($galatJadwal['lokasi'])) ?>" id="jadwal-lokasi" name="lokasi" maxlength="<?= JadwalPertandingan::LOKASI_MAKSIMAL ?>" placeholder="Boleh kosong, misalnya Lintasan utama" value="<?= esc($nilaiJadwal('lokasi', $jadwal['lokasi']), 'attr') ?>"<?= $tandaJadwal('lokasi', 'jadwal-lokasi') ?>>
                     <?= $pesanJadwal('lokasi', 'jadwal-lokasi') ?>
                 </div>
             </div>
@@ -368,8 +366,8 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
             <div class="grid items-end gap-4 sm:grid-cols-2">
                 <div>
                     <?php $namaLama = in_array($babak['nama'], HasilLomba::JENIS_BABAK, true) ? null : $babak['nama']; ?>
-                    <label for="nama" class="mb-1.5 block text-sm font-semibold text-gray-900">Jenis babak</label>
-                    <select class="<?= $kelasIsian(isset($galatBabak['nama'])) ?>" id="nama" name="nama"<?= isset($galatBabak['nama']) || isset($galatBabak['final']) ? ' aria-invalid="true" aria-describedby="nama-galat"' : '' ?> data-jenis-babak>
+                    <label for="nama" class="<?= kelas_label() ?>">Jenis babak</label>
+                    <select class="<?= kelas_isian(isset($galatBabak['nama'])) ?>" id="nama" name="nama"<?= isset($galatBabak['nama']) || isset($galatBabak['final']) ? ' aria-invalid="true" aria-describedby="nama-galat"' : '' ?> data-jenis-babak>
                         <?php if ($namaLama !== null) : ?><option value="<?= esc($namaLama, 'attr') ?>" selected><?= esc($namaLama) ?> (nama lama)</option><?php endif ?>
                         <?php foreach (HasilLomba::JENIS_BABAK as $jenis) : ?>
                             <option value="<?= esc($jenis, 'attr') ?>"<?= $babak['nama'] === $jenis ? ' selected' : '' ?>><?= esc($jenis) ?></option>

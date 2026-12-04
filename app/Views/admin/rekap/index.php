@@ -66,9 +66,9 @@ $tabelKecil = static function (array $bagian, string $id, string $keterangan) us
 
     return $html . '</tbody></table></div>';
 };
-$kartu      = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
-$labelIsian = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$kotakPilih = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
+$kartu      = kelas_kartu();
+$labelIsian = kelas_label();
+$kotakPilih = kelas_isian();
 $judulSaring = [
     'kabupaten'     => ['Kabupaten/Kota', 'Semua kabupaten'],
     'jenjang'       => ['Jenjang', 'Semua jenjang'],
@@ -133,30 +133,31 @@ $labelStatus  = $keuangan ? 'semua status' : 'status ' . (Rekap::STATUS[$status]
         <?php endif ?>
     </section>
 
-    <nav aria-label="Jenis rekap" class="min-w-0">
-        <ul class="-mx-4 flex gap-1 overflow-x-auto border-b border-gray-200 px-4 sm:mx-0 sm:px-0" id="jenis-rekap">
-            <?php foreach (Rekap::JENIS as $kode => $judul) : ?>
-                <?php $kini = $kode === $jenis; ?>
-                <li class="shrink-0">
-                    <a class="-mb-px inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-3 text-sm font-semibold <?= $kini ? 'border-primary-700 text-primary-700' : 'border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900' ?>" href="<?= site_url('admin/rekap/' . $kode) . ($kode === 'keuangan' ? '' : $kueri) ?>"<?= $kini ? ' aria-current="page"' : '' ?>>
-                        <?= esc($judul) ?>
-                    </a>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-    </nav>
+    <?= komponen('tab', [
+        'label'          => 'Jenis rekap',
+        'atribut_daftar' => ['id' => 'jenis-rekap'],
+        'butir'          => array_map(static fn (string $kode, string $judul): array => [
+            'label' => $judul,
+            'href'  => site_url('admin/rekap/' . $kode) . ($kode === 'keuangan' ? '' : $kueri),
+            'aktif' => $kode === $jenis,
+        ], array_keys(Rekap::JENIS), Rekap::JENIS),
+    ]) ?>
 
     <section class="<?= $kartu ?> space-y-4" aria-label="<?= esc('Rekap ' . Rekap::JENIS[$jenis], 'attr') ?>">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <?php if ($keuangan) : ?>
                 <p class="text-sm text-gray-600" id="keterangan-status">Rekap keuangan selalu memuat pendaftaran Lunas dan Menunggu.</p>
             <?php else : ?>
-                <nav class="inline-flex flex-wrap rounded-lg border border-gray-300 bg-white p-0.5" id="saringan-status" aria-label="Saring menurut status pembayaran">
-                    <?php foreach (['' => 'Semua'] + Rekap::STATUS as $kode => $label) : ?>
-                        <?php $aktif = (string) $status === $kode ?>
-                        <a class="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold <?= $aktif ? 'bg-primary-700 text-white' : 'text-gray-700 hover:bg-gray-100 hover:text-primary-700' ?>" href="<?= site_url($alamat) . ($kode === '' ? '' : '?status=' . $kode) ?>"<?= $aktif ? ' aria-current="page"' : '' ?>><?= $label ?></a>
-                    <?php endforeach; ?>
-                </nav>
+                <?= komponen('tab', [
+                    'label'   => 'Saring menurut status pembayaran',
+                    'susun'   => 'lipat',
+                    'atribut' => ['id' => 'saringan-status'],
+                    'butir'   => array_map(static fn (string $kode, string $label): array => [
+                        'label' => $label,
+                        'href'  => site_url($alamat) . ($kode === '' ? '' : '?status=' . $kode),
+                        'aktif' => (string) $status === $kode,
+                    ], array_keys(['' => 'Semua'] + Rekap::STATUS), ['' => 'Semua'] + Rekap::STATUS),
+                ]) ?>
             <?php endif ?>
             <div class="flex flex-wrap gap-2">
                 <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url($alamat . '/excel') . ($keuangan ? '' : $kueri), 'atribut' => ['id' => 'excel-rekap']]) ?>

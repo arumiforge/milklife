@@ -38,10 +38,7 @@ $kotakSandi = [
  */
 $atributKotak = static function (string $kotak, array $galat, bool $adaPetunjuk): string {
     $salah  = isset($galat[$kotak]);
-    $kelas  = 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-        . ($salah
-            ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-            : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
+    $kelas  = kelas_isian($salah);
     $uraian = [];
 
     if ($adaPetunjuk) {
@@ -53,8 +50,8 @@ $atributKotak = static function (string $kotak, array $galat, bool $adaPetunjuk)
 
     return 'class="' . $kelas . '"' . ($salah ? ' aria-invalid="true"' : '') . ($uraian !== [] ? ' aria-describedby="' . implode(' ', $uraian) . '"' : '');
 };
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$petunjuk = 'mt-1.5 text-sm text-gray-600';
+$label   = kelas_label();
+$petunjuk = kelas_bantuan();
 $pesan   = static fn (string $kotak, array $galat): string => isset($galat[$kotak])
     ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>'
     : '';

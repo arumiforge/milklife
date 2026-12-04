@@ -22,10 +22,6 @@ $akhirJenis  = array_pop($jenisBerkas);
 $teksJenis   = implode(', ', $jenisBerkas) . ', atau ' . $akhirJenis;
 $terimaJenis = '.pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx';
 
-$kelasKotak = static fn (string $kotak): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . (isset($galat[$kotak])
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 $uraian     = static function (string $kotak, string $bantuan = '') use ($galat): string {
     $id = [];
     if ($bantuan !== '') {
@@ -41,8 +37,8 @@ $uraian     = static function (string $kotak, string $bantuan = '') use ($galat)
 $pesan = static fn (string $kotak): string => isset($galat[$kotak])
     ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>'
     : '';
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuan = 'mt-1.5 text-sm text-gray-600';
+$label   = kelas_label();
+$bantuan = kelas_bantuan();
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -62,7 +58,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
             <div>
                 <label for="judul" class="<?= $label ?>">Judul</label>
-                <input type="text" class="<?= $kelasKotak('judul') ?>" id="judul" name="judul"
+                <input type="text" class="<?= kelas_isian(isset($galat['judul'])) ?>" id="judul" name="judul"
                     value="<?= esc($isian['judul'], 'attr') ?>" maxlength="<?= UnduhanModel::PANJANG_JUDUL ?>" required
                     <?= $uraian('judul', 'judul-bantuan') ?>>
                 <p id="judul-bantuan" class="<?= $bantuan ?>">Nama berkas yang dilihat sekolah, misalnya Juknis Seri 2 atau Flyer Pendaftaran.</p>
@@ -71,7 +67,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
             <div>
                 <label for="keterangan" class="<?= $label ?>">Keterangan <span class="font-normal text-gray-500">(boleh dikosongkan)</span></label>
-                <textarea class="<?= $kelasKotak('keterangan') ?>" id="keterangan" name="keterangan" rows="3"
+                <textarea class="<?= kelas_isian(isset($galat['keterangan'])) ?>" id="keterangan" name="keterangan" rows="3"
                     maxlength="<?= UnduhanModel::PANJANG_KETERANGAN ?>"<?= $uraian('keterangan', 'keterangan-bantuan') ?>><?= esc($isian['keterangan']) ?></textarea>
                 <p id="keterangan-bantuan" class="<?= $bantuan ?>">Kalimat pendek tentang isi berkas, paling banyak <?= UnduhanModel::PANJANG_KETERANGAN ?> huruf.</p>
                 <?= $pesan('keterangan') ?>
@@ -119,7 +115,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
             <div class="sm:max-w-48">
                 <label for="urutan" class="<?= $label ?>">Urutan</label>
-                <input type="number" class="<?= $kelasKotak('urutan') ?>" id="urutan" name="urutan"
+                <input type="number" class="<?= kelas_isian(isset($galat['urutan'])) ?>" id="urutan" name="urutan"
                     value="<?= esc($isian['urutan'], 'attr') ?>" min="0" max="<?= UnduhanModel::URUTAN_TERBESAR ?>" step="1" inputmode="numeric" required
                     <?= $uraian('urutan', 'urutan-bantuan') ?>>
                 <p id="urutan-bantuan" class="<?= $bantuan ?>">Angka kecil tampil lebih dulu.</p>

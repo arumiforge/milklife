@@ -19,8 +19,8 @@
  * @var list<string>           $kabupaten
  */
 
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
+$label   = kelas_label();
+$pilihan = kelas_isian();
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 

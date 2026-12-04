@@ -32,8 +32,7 @@ use App\Libraries\Hasil\JenisHasil;
 $beregu   = $nomor['jenis'] === 'beregu';
 $adaFinal = in_array(true, array_column($babak, 'final'), true);
 $isi      = (string) ($isian['isi'] ?? ($babak === [] ? 'semua' : 'lolos'));
-$kelas    = static fn (string $kotak): string => 'block w-full rounded-lg border p-2.5 text-base sm:text-sm focus:ring-4 '
-    . (isset($galat[$kotak]) ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
+$kelas    = static fn (string $kotak): string => kelas_isian(isset($galat[$kotak]));
 $tanda    = static fn (string $kotak, string $bantuan = ''): string => isset($galat[$kotak])
     ? ' aria-invalid="true" aria-describedby="' . trim($bantuan . ' ' . $kotak . '-galat') . '"'
     : ($bantuan === '' ? '' : ' aria-describedby="' . $bantuan . '"');
@@ -126,7 +125,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
             <?= csrf_field() ?>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="nama" class="mb-1.5 block text-sm font-semibold text-gray-900">Jenis babak</label>
+                    <label for="nama" class="<?= kelas_label() ?>">Jenis babak</label>
                     <select class="<?= $kelas('nama') ?> min-h-11" id="nama" name="nama"<?= $tanda('nama', 'nama-bantuan') ?> data-jenis-babak>
                         <?php foreach (HasilLomba::JENIS_BABAK as $jenis) : ?>
                             <?php $sudah = in_array($jenis, $jenisAda, true); ?>
@@ -139,7 +138,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                 </div>
             </div>
             <fieldset>
-                <legend class="mb-1.5 block text-sm font-semibold text-gray-900">Peserta</legend>
+                <legend class="<?= kelas_label() ?>">Peserta</legend>
                 <div class="flex flex-col">
                     <?php foreach (HasilLomba::ISI_BABAK as $kode => $label) : ?>
                         <?php if ($kode === 'lolos' && $babak === []) {
@@ -156,7 +155,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
             <?php if ($babak !== []) : ?>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <label for="dari_babak" class="mb-1.5 block text-sm font-semibold text-gray-900">Lolos dari babak</label>
+                        <label for="dari_babak" class="<?= kelas_label() ?>">Lolos dari babak</label>
                         <select class="<?= $kelas('dari_babak') ?>" id="dari_babak" name="dari_babak"<?= $tanda('dari_babak') ?>>
                             <?php foreach ($babak as $b) : ?>
                                 <option value="<?= $b['id'] ?>"<?= (string) ($isian['dari_babak'] ?? '') === (string) $b['id'] ? ' selected' : '' ?>><?= esc($b['nama']) ?></option>
@@ -165,7 +164,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                         <?= $pesan('dari_babak') ?>
                     </div>
                     <div>
-                        <label for="jumlah_lolos" class="mb-1.5 block text-sm font-semibold text-gray-900">Peringkat teratas yang lolos</label>
+                        <label for="jumlah_lolos" class="<?= kelas_label() ?>">Peringkat teratas yang lolos</label>
                         <input type="text" inputmode="numeric" class="<?= $kelas('jumlah_lolos') ?>" id="jumlah_lolos" name="jumlah_lolos"
                             value="<?= esc((string) ($isian['jumlah_lolos'] ?? ''), 'attr') ?>"<?= $tanda('jumlah_lolos', 'jumlah_lolos-bantuan') ?>>
                         <p id="jumlah_lolos-bantuan" class="mt-1.5 text-sm text-gray-600">Misalnya 8: peringkat 1 sampai 8 ikut babak baru. Peserta lain bisa ditambah sesudahnya.</p>

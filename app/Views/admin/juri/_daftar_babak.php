@@ -23,11 +23,11 @@ use App\Libraries\Hasil\SesiLomba;
 // ikon-sprite: chevron-right chevron-down search image filter-x globe check
 $pertama  = array_key_first($hari);
 $tersaring = $saringan['hari'] !== '' || $saringan['sesi'] !== '' || $saringan['cari'] !== '' || $saringan['belum'];
-$kelasPilih = 'block h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
+$kelasPilih = kelas_isian();
 ?>
 <form method="get" action="<?= site_url($alamat) ?>" class="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:grid-cols-2 lg:grid-cols-12 lg:items-end" role="search" aria-label="Saring babak" data-saring-babak>
     <div class="lg:col-span-3">
-        <label for="saring-hari" class="mb-1 block text-sm font-semibold text-gray-900">Hari</label>
+        <label for="saring-hari" class="<?= kelas_label() ?>">Hari</label>
         <select id="saring-hari" name="hari" class="<?= $kelasPilih ?>">
             <option value="">Semua hari</option>
             <?php foreach ($semuaHari as $t) : ?>
@@ -36,7 +36,7 @@ $kelasPilih = 'block h-11 w-full rounded-lg border border-gray-300 bg-white px-3
         </select>
     </div>
     <div class="lg:col-span-2">
-        <label for="saring-sesi" class="mb-1 block text-sm font-semibold text-gray-900">Sesi</label>
+        <label for="saring-sesi" class="<?= kelas_label() ?>">Sesi</label>
         <select id="saring-sesi" name="sesi" class="<?= $kelasPilih ?>">
             <option value="">Semua sesi</option>
             <?php foreach ($sesi as $s) : ?>
@@ -46,7 +46,7 @@ $kelasPilih = 'block h-11 w-full rounded-lg border border-gray-300 bg-white px-3
         </select>
     </div>
     <div class="sm:col-span-2 lg:col-span-3">
-        <label for="saring-cari" class="mb-1 block text-sm font-semibold text-gray-900">Cari nomor</label>
+        <label for="saring-cari" class="<?= kelas_label() ?>">Cari nomor</label>
         <input type="search" id="saring-cari" name="cari" value="<?= esc($saringan['cari'], 'attr') ?>" maxlength="60" placeholder="Misalnya lari 60 atau KU 10" class="<?= $kelasPilih ?>">
     </div>
     <label for="saring-belum" class="flex min-h-11 items-center gap-2 text-sm text-gray-900 lg:col-span-2">

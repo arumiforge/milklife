@@ -28,7 +28,7 @@
  */
 
 $angka   = static fn (int $n): string => number_format($n, 0, ',', '.');
-$kartu   = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
+$kartu   = kelas_kartu();
 $kepala  = 'bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700';
 $jumlah  = $data['jumlah'];
 $kuPilih = $pilih !== null ? ($data['ku'][$pilih] ?? null) : null;
@@ -132,18 +132,19 @@ $kembar  = array_filter(array_count_values(array_map(static fn (array $s): strin
 
         <section class="min-w-0 space-y-4 scroll-mt-20" id="rincian-ku" aria-labelledby="judul-rincian-ku">
             <h2 class="sr-only" id="judul-rincian-ku">Rincian <?= esc($kuPilih['nama'] ?? '') ?></h2>
-            <nav aria-label="Pilih kelompok umur" class="min-w-0">
-                <ul class="-mx-4 flex gap-1 overflow-x-auto border-b border-gray-200 px-4 sm:mx-0 sm:px-0" id="tab-ku">
-                    <?php foreach ($data['ku'] as $id => $ku) : ?>
-                        <?php $kini = $id === $pilih; ?>
-                        <li class="shrink-0">
-                            <a class="relative -mb-px inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 text-sm font-semibold <?= $kini ? 'border-primary-700 text-primary-700' : 'border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900' ?>" href="<?= site_url('admin/sekolah-per-ku') ?>?ku=<?= $id ?>#rincian-ku"<?= $kini ? ' aria-current="page"' : '' ?> data-tab-ku="<?= $id ?>">
-                                <?= esc($ku['nama']) ?> <span class="rounded-full bg-gray-100 px-2 text-xs font-semibold text-gray-700 tabular-nums"><?= $angka($ku['sekolah']) ?><span class="sr-only"> sekolah</span></span>
-                            </a>
-                        </li>
-                    <?php endforeach ?>
-                </ul>
-            </nav>
+            <?php
+            $tabKu = [];
+            foreach ($data['ku'] as $id => $ku) {
+                $tabKu[] = [
+                    'label'   => $ku['nama'],
+                    'isi'     => '<span class="rounded-full bg-gray-100 px-2 text-xs font-semibold text-gray-700 tabular-nums">' . $angka($ku['sekolah']) . '<span class="sr-only"> sekolah</span></span>',
+                    'href'    => site_url('admin/sekolah-per-ku') . '?ku=' . $id . '#rincian-ku',
+                    'aktif'   => $id === $pilih,
+                    'atribut' => ['data-tab-ku' => $id],
+                ];
+            }
+            ?>
+            <?= komponen('tab', ['label' => 'Pilih kelompok umur', 'atribut_daftar' => ['id' => 'tab-ku'], 'butir' => $tabKu]) ?>
 
             <?php if ($kuPilih !== null) : ?>
                 <section class="<?= $kartu ?> space-y-3" aria-labelledby="judul-sekolah-pilih">

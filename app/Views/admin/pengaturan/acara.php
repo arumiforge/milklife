@@ -23,12 +23,9 @@ $kotak = static function (string $nama, string $label, string $jenis, string $ke
         $tambahan .= ' ' . $kunci . '="' . esc($nilai, 'attr') . '"';
     }
 
-    $kelasKotak = $salah
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100';
 
-    return '<label for="' . $nama . '" class="mb-1.5 block text-sm font-semibold text-gray-900">' . esc($label) . '</label>'
-        . '<input type="' . $jenis . '" class="block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm ' . $kelasKotak . '"'
+    return '<label for="' . $nama . '" class="' . kelas_label() . '">' . esc($label) . '</label>'
+        . '<input type="' . $jenis . '" class="' . kelas_isian($salah) . '"'
         . ' id="' . $nama . '" name="' . $nama . '" value="' . esc($isian[$nama] ?? '', 'attr') . '"'
         . ($salah ? ' aria-invalid="true"' : '')
         . ($penjelas !== '' ? ' aria-describedby="' . $penjelas . '"' : '')

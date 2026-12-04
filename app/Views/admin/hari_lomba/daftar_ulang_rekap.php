@@ -35,8 +35,8 @@ use App\Libraries\PesertaPublik;
 
 $atlet   = $jenis === 'atlet';
 $dasar   = 'admin/daftar-ulang/rekap/' . $jenis;
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$pilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
+$label   = kelas_label();
+$pilihan = kelas_isian();
 $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
@@ -74,15 +74,15 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
     </section>
 
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-label="<?= $atlet ? 'Rekap per atlet' : 'Rekap per sekolah' ?>">
-        <nav aria-label="Jenis rekap kehadiran" data-jenis-rekap>
-            <ul class="inline-flex rounded-lg border border-gray-200 p-0.5">
-                <?php foreach (['sekolah' => ['Per sekolah', 'admin/daftar-ulang/rekap'], 'atlet' => ['Per atlet', 'admin/daftar-ulang/rekap/atlet']] as $kunci => [$teks, $alamat]) : ?>
-                    <li>
-                        <a class="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold <?= $kunci === $jenis ? 'bg-primary-700 text-white' : 'text-gray-700 hover:bg-gray-100' ?>" href="<?= site_url($alamat) ?>"<?= $kunci === $jenis ? ' aria-current="true"' : '' ?>><?= esc($teks) ?></a>
-                    </li>
-                <?php endforeach ?>
-            </ul>
-        </nav>
+        <?= komponen('tab', [
+            'label'   => 'Jenis rekap kehadiran',
+            'susun'   => 'lipat',
+            'atribut' => ['data-jenis-rekap' => true],
+            'butir'   => [
+                ['label' => 'Per sekolah', 'href' => site_url('admin/daftar-ulang/rekap'), 'aktif' => $jenis === 'sekolah'],
+                ['label' => 'Per atlet', 'href' => site_url('admin/daftar-ulang/rekap/atlet'), 'aktif' => $jenis === 'atlet'],
+            ],
+        ]) ?>
 
         <form id="saringan-daftar-ulang" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4" role="search" aria-label="Saring rekap kehadiran" data-saringan-tabel>
             <div class="min-w-0">

@@ -15,10 +15,6 @@ use App\Libraries\Hasil\TabelSkor;
 
 $alamat   = 'admin/pengaturan/tabel-skor';
 $komponen = array_values((array) ($isian['komponen'] ?? []));
-$kelasKotak = static fn (bool $salah): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . ($salah
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -104,8 +100,8 @@ $kelasKotak = static fn (bool $salah): string => 'block w-full rounded-lg border
         <form action="<?= site_url($alamat) ?>" method="post" class="mt-4 max-w-2xl space-y-5" novalidate>
             <?= csrf_field() ?>
             <div>
-                <label for="nama" class="mb-1.5 block text-sm font-semibold text-gray-900">Nama tabel</label>
-                <input type="text" class="<?= $kelasKotak(isset($galat['nama'])) ?>" id="nama" name="nama" maxlength="<?= TabelSkor::NAMA_MAKSIMAL ?>" value="<?= esc((string) ($isian['nama'] ?? ''), 'attr') ?>"<?= isset($galat['nama']) ? ' aria-invalid="true" aria-describedby="nama-galat"' : '' ?>>
+                <label for="nama" class="<?= kelas_label() ?>">Nama tabel</label>
+                <input type="text" class="<?= kelas_isian(isset($galat['nama'])) ?>" id="nama" name="nama" maxlength="<?= TabelSkor::NAMA_MAKSIMAL ?>" value="<?= esc((string) ($isian['nama'] ?? ''), 'attr') ?>"<?= isset($galat['nama']) ? ' aria-invalid="true" aria-describedby="nama-galat"' : '' ?>>
                 <?php if (isset($galat['nama'])) : ?><p id="nama-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galat['nama']) ?></p><?php endif ?>
             </div>
             <fieldset<?= isset($galat['komponen']) ? ' aria-describedby="komponen-galat"' : '' ?>>
@@ -115,12 +111,12 @@ $kelasKotak = static fn (bool $salah): string => 'block w-full rounded-lg border
                         <div class="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-2">
                             <div>
                                 <label class="sr-only" for="komponen-nama-<?= $i ?>">Nama komponen <?= $i + 1 ?></label>
-                                <input type="text" class="<?= $kelasKotak(isset($galat['komponen'])) ?>" id="komponen-nama-<?= $i ?>" name="komponen_nama[]" maxlength="<?= TabelSkor::NAMA_KOMPONEN_MAKSIMAL ?>"
+                                <input type="text" class="<?= kelas_isian(isset($galat['komponen'])) ?>" id="komponen-nama-<?= $i ?>" name="komponen_nama[]" maxlength="<?= TabelSkor::NAMA_KOMPONEN_MAKSIMAL ?>"
                                     placeholder="<?= ['Lari 60 m', 'Lompat Jauh', 'Tolak Peluru', '', ''][$i] ?>" value="<?= esc((string) ($komponen[$i]['nama'] ?? ''), 'attr') ?>"<?= isset($galat['komponen']) ? ' aria-invalid="true"' : '' ?>>
                             </div>
                             <div>
                                 <label class="sr-only" for="komponen-jenis-<?= $i ?>">Jenis komponen <?= $i + 1 ?></label>
-                                <select class="<?= $kelasKotak(false) ?> min-h-11" id="komponen-jenis-<?= $i ?>" name="komponen_jenis[]">
+                                <select class="<?= kelas_isian(false) ?> min-h-11" id="komponen-jenis-<?= $i ?>" name="komponen_jenis[]">
                                     <?php foreach (TabelSkor::JENIS_KOMPONEN as $kode => $label) : ?>
                                         <option value="<?= $kode ?>"<?= ($komponen[$i]['jenis'] ?? ($i === 0 ? 'waktu' : 'jarak')) === $kode ? ' selected' : '' ?>><?= esc($label) ?></option>
                                     <?php endforeach ?>

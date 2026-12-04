@@ -50,8 +50,6 @@
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
 
-$kelasIsian = static fn (bool $salah): string => 'block min-h-11 w-full rounded-lg border p-2.5 text-base sm:text-sm focus:ring-4 '
-    . ($salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 $kelasLabelKecil = 'mb-0.5 block text-xs font-semibold text-gray-700';
 $kelasCentang    = 'invisible size-5 rounded border-gray-300 text-primary-700 focus:ring-primary-300';
 
@@ -68,12 +66,12 @@ $hariPendek = static function (string $tanggal): string {
 };
 
 // Isian hari: pilihan hari lomba bila tanggal acara diatur; selain itu isian tanggal (pilih-tanggal.js).
-$isianHari = static function (?string $nama, string $id, string $nilai, bool $salah, bool $bolehKosong = true) use ($hariLomba, $kelasIsian, $rentangTanggal, $hariPendek): string {
+$isianHari = static function (?string $nama, string $id, string $nilai, bool $salah, bool $bolehKosong = true) use ($hariLomba, $rentangTanggal, $hariPendek): string {
     $galat = $salah ? ' aria-invalid="true" aria-describedby="' . $id . '-galat"' : '';
     $name  = $nama === null ? '' : ' name="' . esc($nama, 'attr') . '"';
 
     if ($hariLomba === []) {
-        return '<input type="date" id="' . $id . '"' . $name . ' class="' . $kelasIsian($salah) . '" value="' . esc($nilai, 'attr') . '"' . $rentangTanggal . ' data-kotak="tanggal"' . $galat . '>';
+        return '<input type="date" id="' . $id . '"' . $name . ' class="' . kelas_isian($salah) . '" value="' . esc($nilai, 'attr') . '"' . $rentangTanggal . ' data-kotak="tanggal"' . $galat . '>';
     }
 
     $pilihan = $bolehKosong ? '<option value="">Belum dijadwalkan</option>' : ($nilai === '' ? '<option value="" selected>Pilih hari</option>' : '');
@@ -86,7 +84,7 @@ $isianHari = static function (?string $nama, string $id, string $nilai, bool $sa
         $pilihan .= '<option value="' . $h . '"' . ($h === $nilai ? ' selected' : '') . '>' . esc($hariPendek($h)) . '</option>';
     }
 
-    return '<select id="' . $id . '"' . $name . ' class="' . $kelasIsian($salah) . '" data-kotak="tanggal"' . $galat . '>' . $pilihan . '</select>';
+    return '<select id="' . $id . '"' . $name . ' class="' . kelas_isian($salah) . '" data-kotak="tanggal"' . $galat . '>' . $pilihan . '</select>';
 };
 
 $baris = static fn (array $r): string => view('admin/jadwal_pertandingan/_baris', [
@@ -105,7 +103,7 @@ $pesanSesi    = static fn (string $kunci, string $kotak): string => isset($galat
 $tandaSesi    = static fn (string $kunci, string $kotak): string => isset($galatSesi[$kunci][$kotak]) ? ' aria-invalid="true" aria-describedby="sesi-' . $kunci . '-' . $kotak . '-galat"' : '';
 
 // Satu baris sesi: formulir ubah (atau tambah untuk sesi baru) dan tombol hapus.
-$barisSesi = static function (?array $s) use ($isianHari, $kelasIsian, $kelasLabelKecil, $nilaiSesi, $pesanSesi, $tandaSesi, $galatSesi): string {
+$barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nilaiSesi, $pesanSesi, $tandaSesi, $galatSesi): string {
     $kunci = $s === null ? 'baru' : (string) $s['id'];
     $aksi  = site_url('admin/jadwal-pertandingan/sesi' . ($s === null ? '' : '/' . $s['id']));
     $judul = $s === null ? 'Sesi baru' : SesiLomba::nama($s);
@@ -117,7 +115,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasIsian, $kelasLab
         . '<div class="col-span-2 sm:col-span-1"><label for="sesi-' . $kunci . '-tanggal" class="' . $kelasLabelKecil . '">Hari<span class="sr-only"> ' . esc($judul) . '</span></label>'
         . $isianHari('tanggal', 'sesi-' . $kunci . '-tanggal', $nilaiSesi($kunci, 'tanggal', (string) ($s['tanggal'] ?? '')), isset($galatSesi[$kunci]['tanggal']), false) . '</div>'
         . '<div><label for="sesi-' . $kunci . '-keterangan" class="' . $kelasLabelKecil . '">Keterangan<span class="sr-only"> ' . esc($judul) . '</span></label>'
-        . '<input type="text" id="sesi-' . $kunci . '-keterangan" name="keterangan" class="' . $kelasIsian(isset($galatSesi[$kunci]['keterangan'])) . '" value="' . esc($nilaiSesi($kunci, 'keterangan', (string) ($s['keterangan'] ?? '')), 'attr') . '" maxlength="' . SesiLomba::KETERANGAN_MAKSIMAL . '" placeholder="Pagi"' . $tandaSesi($kunci, 'keterangan') . '></div>'
+        . '<input type="text" id="sesi-' . $kunci . '-keterangan" name="keterangan" class="' . kelas_isian(isset($galatSesi[$kunci]['keterangan'])) . '" value="' . esc($nilaiSesi($kunci, 'keterangan', (string) ($s['keterangan'] ?? '')), 'attr') . '" maxlength="' . SesiLomba::KETERANGAN_MAKSIMAL . '" placeholder="Pagi"' . $tandaSesi($kunci, 'keterangan') . '></div>'
         . komponen('isian_jam', ['label' => 'Jam mulai', 'nama' => 'jam_mulai', 'id' => 'sesi-' . $kunci . '-jam_mulai', 'nilai' => $nilaiSesi($kunci, 'jam_mulai', (string) ($s['jam'] ?? '')), 'bantuan' => false, 'galat' => $galatSesi[$kunci]['jam_mulai'] ?? null, 'pesanGalat' => false, 'kelasLabel' => $kelasLabelKecil, 'atribut' => ['title' => 'Jam mulai ' . $judul]])
         . '<div class="col-span-2 sm:col-span-1">' . komponen('tombol', ['label' => $s === null ? 'Tambah sesi' : 'Simpan', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => $s === null ? 'plus' : 'check', 'atribut' => $s === null ? [] : ['aria-label' => 'Simpan ' . $judul]]) . '</div>'
         . '</form>';
@@ -238,7 +236,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasIsian, $kelasLab
                     <form action="<?= site_url('admin/jadwal-pertandingan/impor') ?>" method="post" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-end gap-3" data-formulir-impor-jadwal>
                         <?= csrf_field() ?>
                         <div class="w-full">
-                            <label for="berkas-jadwal" class="mb-1.5 block text-sm font-semibold text-gray-900">Berkas Excel jadwal</label>
+                            <label for="berkas-jadwal" class="<?= kelas_label() ?>">Berkas Excel jadwal</label>
                             <input type="file" class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-gray-800 file:px-4 file:font-semibold file:text-white hover:file:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-primary-100" id="berkas-jadwal" name="berkas" accept=".xlsx,.xls,.csv" aria-describedby="berkas-jadwal-bantuan" required>
                             <p id="berkas-jadwal-bantuan" class="mt-1 text-sm text-gray-600">Excel (.xlsx, .xls) atau .csv, paling besar 2 MB.</p>
                         </div>
@@ -259,8 +257,8 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasIsian, $kelasLab
                             data-konfirmasi="<?= esc('Semua baris yang punya hari akan diberi kode baru berurutan menurut jadwal. Kode yang sudah ada diganti.', 'attr') ?>" data-konfirmasi-judul="Beri kode?" data-konfirmasi-tombol="Beri kode" data-konfirmasi-jenis="utama">
                             <?= csrf_field() ?>
                             <div class="w-40">
-                                <label for="acara-awal" class="mb-1.5 block text-sm font-semibold text-gray-900">Kode awal</label>
-                                <input type="number" id="acara-awal" name="awal" class="<?= $kelasIsian(false) ?>" value="<?= esc($acaraAwal, 'attr') ?>" min="1" max="<?= JadwalPertandingan::NOMOR_ACARA_MAKSIMAL ?>" inputmode="numeric" required>
+                                <label for="acara-awal" class="<?= kelas_label() ?>">Kode awal</label>
+                                <input type="number" id="acara-awal" name="awal" class="<?= kelas_isian(false) ?>" value="<?= esc($acaraAwal, 'attr') ?>" min="1" max="<?= JadwalPertandingan::NOMOR_ACARA_MAKSIMAL ?>" inputmode="numeric" required>
                             </div>
                             <?= komponen('tombol', ['label' => 'Beri kode', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'list-ordered']) ?>
                         </form>
@@ -291,11 +289,11 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasIsian, $kelasLab
                             <?= komponen('isian_jam', ['label' => 'Jam mulai pertama', 'id' => 'urut-jam', 'nilai' => '07:00', 'bantuan' => false, 'kelasLabel' => $kelasLabelKecil]) ?>
                             <div>
                                 <label for="urut-jeda" class="<?= $kelasLabelKecil ?>">Jeda (menit)</label>
-                                <input type="number" id="urut-jeda" class="<?= $kelasIsian(false) ?>" value="15" min="0" max="600" step="5" inputmode="numeric">
+                                <input type="number" id="urut-jeda" class="<?= kelas_isian(false) ?>" value="15" min="0" max="600" step="5" inputmode="numeric">
                             </div>
                             <div class="col-span-2 sm:col-span-1">
                                 <label for="urut-lokasi" class="<?= $kelasLabelKecil ?>">Lokasi</label>
-                                <input type="text" id="urut-lokasi" class="<?= $kelasIsian(false) ?>" maxlength="<?= JadwalPertandingan::LOKASI_MAKSIMAL ?>" placeholder="Boleh kosong">
+                                <input type="text" id="urut-lokasi" class="<?= kelas_isian(false) ?>" maxlength="<?= JadwalPertandingan::LOKASI_MAKSIMAL ?>" placeholder="Boleh kosong">
                             </div>
                             <label class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-gray-900">
                                 <input type="checkbox" class="size-5 rounded border-gray-300 text-primary-700 focus:ring-primary-300" data-centang-semua>

@@ -21,17 +21,13 @@ $narahubung = $jenis === TautanModel::NARAHUBUNG;
 $tujuan     = $baru ? site_url('admin/pengaturan/kontak') : site_url('admin/pengaturan/kontak/' . (int) $kontak['id']);
 $judul      = ($baru ? 'Tambah ' : 'Ubah ') . $teks['nama'];
 
-$kelasIsian = static fn (string $kotak): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . (isset($galat[$kotak])
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 $uraian = static fn (string $kotak): string => ' aria-describedby="' . $kotak . '-bantuan' . (isset($galat[$kotak]) ? ' ' . $kotak . '-galat' : '') . '"'
     . (isset($galat[$kotak]) ? ' aria-invalid="true"' : '');
 $pesan  = static fn (string $kotak): string => isset($galat[$kotak])
     ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>'
     : '';
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuan = 'mt-1.5 text-sm text-gray-600';
+$label   = kelas_label();
+$bantuan = kelas_bantuan();
 // ikon-sprite: contact share-2
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
@@ -67,7 +63,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
             <div>
                 <label for="label" class="<?= $label ?>"><?= esc($teks['label']) ?></label>
-                <input type="text" class="<?= $kelasIsian('label') ?>" id="label" name="label"
+                <input type="text" class="<?= kelas_isian(isset($galat['label'])) ?>" id="label" name="label"
                     value="<?= esc($isian['label'], 'attr') ?>" maxlength="<?= TautanModel::PANJANG['label'] ?>" required<?= $uraian('label') ?>>
                 <p id="label-bantuan" class="<?= $bantuan ?>"><?= esc($teks['label_bantuan']) ?></p>
                 <?= $pesan('label') ?>
@@ -76,10 +72,10 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
             <div>
                 <label for="nilai" class="<?= $label ?>"><?= esc($teks['nilai']) ?></label>
                 <?php if ($narahubung) : ?>
-                    <input type="tel" inputmode="tel" autocomplete="off" class="<?= $kelasIsian('nilai') ?>" id="nilai" name="nilai"
+                    <input type="tel" inputmode="tel" autocomplete="off" class="<?= kelas_isian(isset($galat['nilai'])) ?>" id="nilai" name="nilai"
                         value="<?= esc($isian['nilai'], 'attr') ?>" maxlength="30" required<?= $uraian('nilai') ?>>
                 <?php else : ?>
-                    <input type="url" inputmode="url" class="<?= $kelasIsian('nilai') ?>" id="nilai" name="nilai"
+                    <input type="url" inputmode="url" class="<?= kelas_isian(isset($galat['nilai'])) ?>" id="nilai" name="nilai"
                         value="<?= esc($isian['nilai'], 'attr') ?>" maxlength="<?= TautanModel::PANJANG['nilai'] ?>"
                         placeholder="https://" autocapitalize="off" spellcheck="false" required<?= $uraian('nilai') ?>>
                 <?php endif ?>
@@ -89,7 +85,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
             <div class="sm:max-w-56">
                 <label for="urutan" class="<?= $label ?>">Urutan</label>
-                <input type="number" class="<?= $kelasIsian('urutan') ?>" id="urutan" name="urutan"
+                <input type="number" class="<?= kelas_isian(isset($galat['urutan'])) ?>" id="urutan" name="urutan"
                     value="<?= esc($isian['urutan'], 'attr') ?>" min="0" max="<?= TautanModel::URUTAN_MAKSIMAL ?>" step="1" inputmode="numeric"<?= $uraian('urutan') ?>>
                 <p id="urutan-bantuan" class="<?= $bantuan ?>">Angka kecil tampil lebih dulu.</p>
                 <?= $pesan('urutan') ?>

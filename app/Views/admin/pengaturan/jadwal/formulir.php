@@ -18,10 +18,6 @@ $baru   = $jadwal === null;
 $tujuan = $baru ? site_url('admin/pengaturan/jadwal') : site_url('admin/pengaturan/jadwal/' . (int) $jadwal['id']);
 
 // Atribut bersama tiap kotak: kelas, tanda salah, dan uraian (bantuan dan pesan galat).
-$kelasIsian = static fn (string $kotak): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . (isset($galat[$kotak])
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 $uraian = static function (string $kotak, bool $adaBantuan = true) use ($galat): string {
     $id = array_filter([$adaBantuan ? $kotak . '-bantuan' : '', isset($galat[$kotak]) ? $kotak . '-galat' : '']);
 
@@ -31,8 +27,8 @@ $uraian = static function (string $kotak, bool $adaBantuan = true) use ($galat):
 $pesan = static fn (string $kotak): string => isset($galat[$kotak])
     ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>'
     : '';
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuan = 'mt-1.5 text-sm text-gray-600';
+$label   = kelas_label();
+$bantuan = kelas_bantuan();
 $pilihan = '<span class="font-normal text-gray-500">(boleh kosong)</span>';
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
@@ -61,7 +57,7 @@ $pilihan = '<span class="font-normal text-gray-500">(boleh kosong)</span>';
             <div class="grid gap-5 md:grid-cols-2">
                 <div class="md:col-span-2">
                     <label for="judul" class="<?= $label ?>">Judul</label>
-                    <input type="text" class="<?= $kelasIsian('judul') ?>" id="judul" name="judul"
+                    <input type="text" class="<?= kelas_isian(isset($galat['judul'])) ?>" id="judul" name="judul"
                         value="<?= esc($isian['judul'], 'attr') ?>" maxlength="<?= JadwalModel::PANJANG['judul'] ?>" required<?= $uraian('judul') ?>>
                     <p id="judul-bantuan" class="<?= $bantuan ?>">Contoh: Pertemuan Teknik (Technical Meeting), Sosialisasi Daring.</p>
                     <?= $pesan('judul') ?>
@@ -80,7 +76,7 @@ $pilihan = '<span class="font-normal text-gray-500">(boleh kosong)</span>';
 
                 <div>
                     <label for="tempat" class="<?= $label ?>">Tempat <?= $pilihan ?></label>
-                    <input type="text" class="<?= $kelasIsian('tempat') ?>" id="tempat" name="tempat"
+                    <input type="text" class="<?= kelas_isian(isset($galat['tempat'])) ?>" id="tempat" name="tempat"
                         value="<?= esc($isian['tempat'], 'attr') ?>" maxlength="<?= JadwalModel::PANJANG['tempat'] ?>"<?= $uraian('tempat') ?>>
                     <p id="tempat-bantuan" class="<?= $bantuan ?>">Untuk kegiatan tatap muka, misalnya Supersoccer Arena, Kudus.</p>
                     <?= $pesan('tempat') ?>
@@ -88,7 +84,7 @@ $pilihan = '<span class="font-normal text-gray-500">(boleh kosong)</span>';
 
                 <div class="md:col-span-2">
                     <label for="tautan" class="<?= $label ?>">Tautan <?= $pilihan ?></label>
-                    <input type="url" inputmode="url" class="<?= $kelasIsian('tautan') ?>" id="tautan" name="tautan"
+                    <input type="url" inputmode="url" class="<?= kelas_isian(isset($galat['tautan'])) ?>" id="tautan" name="tautan"
                         value="<?= esc($isian['tautan'], 'attr') ?>" maxlength="<?= JadwalModel::PANJANG['tautan'] ?>"
                         placeholder="https://" autocapitalize="off" spellcheck="false"<?= $uraian('tautan') ?>>
                     <p id="tautan-bantuan" class="<?= $bantuan ?>">Untuk kegiatan daring, misalnya alamat Zoom, Google Meet, atau siaran YouTube.</p>
@@ -97,7 +93,7 @@ $pilihan = '<span class="font-normal text-gray-500">(boleh kosong)</span>';
 
                 <div class="md:col-span-2">
                     <label for="keterangan" class="<?= $label ?>">Keterangan <?= $pilihan ?></label>
-                    <textarea class="<?= $kelasIsian('keterangan') ?>" id="keterangan" name="keterangan" rows="3"
+                    <textarea class="<?= kelas_isian(isset($galat['keterangan'])) ?>" id="keterangan" name="keterangan" rows="3"
                         maxlength="<?= JadwalModel::PANJANG['keterangan'] ?>"<?= $uraian('keterangan') ?>><?= esc($isian['keterangan']) ?></textarea>
                     <p id="keterangan-bantuan" class="<?= $bantuan ?>">Siapa yang perlu hadir atau apa yang perlu dibawa. Paling banyak <?= JadwalModel::PANJANG['keterangan'] ?> huruf.</p>
                     <?= $pesan('keterangan') ?>
@@ -105,7 +101,7 @@ $pilihan = '<span class="font-normal text-gray-500">(boleh kosong)</span>';
 
                 <div>
                     <label for="urutan" class="<?= $label ?>">Urutan</label>
-                    <input type="number" class="<?= $kelasIsian('urutan') ?>" id="urutan" name="urutan"
+                    <input type="number" class="<?= kelas_isian(isset($galat['urutan'])) ?>" id="urutan" name="urutan"
                         value="<?= esc($isian['urutan'], 'attr') ?>" min="0" max="<?= JadwalModel::URUTAN_MAKSIMAL ?>" step="1" inputmode="numeric"<?= $uraian('urutan') ?>>
                     <p id="urutan-bantuan" class="<?= $bantuan ?>">Angka kecil tampil lebih dulu.</p>
                     <?= $pesan('urutan') ?>

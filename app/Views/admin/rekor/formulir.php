@@ -23,17 +23,13 @@ $judul  = $baru ? 'Tambah rekor' : 'Ubah rekor';
 $dipilih = $nomor[(int) $isian['nomor_lomba_id']] ?? null;
 $waktu   = $dipilih === null || $dipilih['jenis_hasil'] === JenisHasil::WAKTU;
 
-$kelasIsian = static fn (string $kotak): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . (isset($galat[$kotak])
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 $uraian = static fn (string $kotak): string => ' aria-describedby="' . $kotak . '-bantuan' . (isset($galat[$kotak]) ? ' ' . $kotak . '-galat' : '') . '"'
     . (isset($galat[$kotak]) ? ' aria-invalid="true"' : '');
 $pesan  = static fn (string $kotak): string => isset($galat[$kotak])
     ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>'
     : '';
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuan = 'mt-1.5 text-sm text-gray-600';
+$label   = kelas_label();
+$bantuan = kelas_bantuan();
 
 // Data nomor untuk skrip: jenis hasil, cara waktu, dan spesifikasi alat bawaan.
 $dataNomor = [];
@@ -71,7 +67,7 @@ foreach ($nomor as $n) {
 
             <div>
                 <label for="nomor_lomba_id" class="<?= $label ?>">Nomor lomba</label>
-                <select class="<?= $kelasIsian('nomor_lomba_id') ?> min-h-11" id="nomor_lomba_id" name="nomor_lomba_id" data-nomor-rekor="<?= esc((string) json_encode($dataNomor, JSON_UNESCAPED_UNICODE), 'attr') ?>"<?= $uraian('nomor_lomba_id') ?>>
+                <select class="<?= kelas_isian(isset($galat['nomor_lomba_id'])) ?> min-h-11" id="nomor_lomba_id" name="nomor_lomba_id" data-nomor-rekor="<?= esc((string) json_encode($dataNomor, JSON_UNESCAPED_UNICODE), 'attr') ?>"<?= $uraian('nomor_lomba_id') ?>>
                     <option value="">Pilih nomor lomba</option>
                     <?php foreach ($kelompok as $ku => $daftar) : ?>
                         <optgroup label="<?= esc((string) $ku, 'attr') ?>">
@@ -87,7 +83,7 @@ foreach ($nomor as $n) {
 
             <div>
                 <label for="berat_alat" class="<?= $label ?>">Spesifikasi alat <span class="font-normal text-gray-500">(boleh kosong)</span></label>
-                <input type="text" class="<?= $kelasIsian('berat_alat') ?>" id="berat_alat" name="berat_alat" maxlength="<?= Rekor::PANJANG['berat_alat'] ?>" placeholder="Contoh: Peluru 3 kg"
+                <input type="text" class="<?= kelas_isian(isset($galat['berat_alat'])) ?>" id="berat_alat" name="berat_alat" maxlength="<?= Rekor::PANJANG['berat_alat'] ?>" placeholder="Contoh: Peluru 3 kg"
                     value="<?= esc($isian['berat_alat'], 'attr') ?>"<?= $uraian('berat_alat') ?>>
                 <p id="berat_alat-bantuan" class="<?= $bantuan ?>">Samakan dengan spesifikasi alat di Pengaturan &gt; Nomor lomba supaya rekor ini dibandingkan dengan hasil nomor itu.</p>
                 <?= $pesan('berat_alat') ?>
@@ -108,7 +104,7 @@ foreach ($nomor as $n) {
 
             <div>
                 <label for="prestasi" class="<?= $label ?>">Prestasi</label>
-                <input type="text" class="<?= $kelasIsian('prestasi') ?>" id="prestasi" name="prestasi" inputmode="decimal" autocomplete="off"
+                <input type="text" class="<?= kelas_isian(isset($galat['prestasi'])) ?>" id="prestasi" name="prestasi" inputmode="decimal" autocomplete="off"
                     value="<?= esc($isian['prestasi'], 'attr') ?>"<?= $uraian('prestasi') ?>>
                 <p id="prestasi-bantuan" class="<?= $bantuan ?>" data-contoh-prestasi><?= esc(Rekor::contohPrestasi($dipilih['jenis_hasil'] ?? JenisHasil::WAKTU)) ?></p>
                 <?= $pesan('prestasi') ?>
@@ -116,7 +112,7 @@ foreach ($nomor as $n) {
 
             <div>
                 <label for="atlet" class="<?= $label ?>">Nama atlet</label>
-                <input type="text" class="<?= $kelasIsian('atlet') ?>" id="atlet" name="atlet" maxlength="<?= Rekor::PANJANG['atlet'] ?>" autocomplete="off"
+                <input type="text" class="<?= kelas_isian(isset($galat['atlet'])) ?>" id="atlet" name="atlet" maxlength="<?= Rekor::PANJANG['atlet'] ?>" autocomplete="off"
                     value="<?= esc($isian['atlet'], 'attr') ?>"<?= $uraian('atlet') ?>>
                 <p id="atlet-bantuan" class="<?= $bantuan ?>">Untuk nomor beregu, tulis nama anggota regu dipisah koma.</p>
                 <?= $pesan('atlet') ?>
@@ -124,7 +120,7 @@ foreach ($nomor as $n) {
 
             <div>
                 <label for="sekolah" class="<?= $label ?>">Sekolah</label>
-                <input type="text" class="<?= $kelasIsian('sekolah') ?>" id="sekolah" name="sekolah" maxlength="<?= Rekor::PANJANG['sekolah'] ?>" autocomplete="off"
+                <input type="text" class="<?= kelas_isian(isset($galat['sekolah'])) ?>" id="sekolah" name="sekolah" maxlength="<?= Rekor::PANJANG['sekolah'] ?>" autocomplete="off"
                     value="<?= esc($isian['sekolah'], 'attr') ?>"<?= $uraian('sekolah') ?>>
                 <p id="sekolah-bantuan" class="<?= $bantuan ?>">Nama sekolah saat rekor dibuat.</p>
                 <?= $pesan('sekolah') ?>
@@ -132,7 +128,7 @@ foreach ($nomor as $n) {
 
             <div>
                 <label for="seri" class="<?= $label ?>">Seri</label>
-                <input type="text" class="<?= $kelasIsian('seri') ?>" id="seri" name="seri" maxlength="<?= Rekor::PANJANG['seri'] ?>"
+                <input type="text" class="<?= kelas_isian(isset($galat['seri'])) ?>" id="seri" name="seri" maxlength="<?= Rekor::PANJANG['seri'] ?>"
                     value="<?= esc($isian['seri'], 'attr') ?>"<?= $uraian('seri') ?>>
                 <p id="seri-bantuan" class="<?= $bantuan ?>">Contoh: <?= esc(Rekor::seriBawaan()) ?>.</p>
                 <?= $pesan('seri') ?>
@@ -140,7 +136,7 @@ foreach ($nomor as $n) {
 
             <div>
                 <label for="tanggal" class="<?= $label ?>">Tanggal <span class="font-normal text-gray-500">(boleh kosong)</span></label>
-                <input type="date" class="<?= $kelasIsian('tanggal') ?>" id="tanggal" name="tanggal" min="2020-01-01" max="<?= date('Y') + 1 ?>-12-31"
+                <input type="date" class="<?= kelas_isian(isset($galat['tanggal'])) ?>" id="tanggal" name="tanggal" min="2020-01-01" max="<?= date('Y') + 1 ?>-12-31"
                     value="<?= esc($isian['tanggal'], 'attr') ?>"<?= $uraian('tanggal') ?>>
                 <p id="tanggal-bantuan" class="<?= $bantuan ?>">Tanggal lomba saat rekor dibuat.</p>
                 <?= $pesan('tanggal') ?>

@@ -23,15 +23,12 @@ use App\Libraries\Cadangan\CadanganLengkap;
 use App\Libraries\Cadangan\SalinanR2;
 use App\Libraries\Unggahan;
 
-$kartu    = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
-$label    = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$petunjuk = 'mt-1.5 text-sm text-gray-600';
+$kartu    = kelas_kartu();
+$label    = kelas_label();
+$petunjuk = kelas_bantuan();
 $pesan    = static fn (string $kotak): string => isset($galat[$kotak])
     ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>'
     : '';
-$kelasKotak = static fn (string $kotak): string => isset($galat[$kotak])
-    ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-    : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100';
 $uraian = static fn (string $kotak): string => $kotak . '-petunjuk' . (isset($galat[$kotak]) ? ' ' . $kotak . '-galat' : '');
 $batasTeks = $batas > 0 ? Unggahan::ukuranTeks($batas) : null;
 
@@ -39,11 +36,7 @@ $batasTeks = $batas > 0 ? Unggahan::ukuranTeks($batas) : null;
 $pesanR2 = static fn (string $kotak): string => isset($galatR2[$kotak])
     ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galatR2[$kotak]) . '</p>'
     : '';
-$kelasR2 = static fn (string $kotak): string => isset($galatR2[$kotak])
-    ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-    : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100';
 $uraianR2 = static fn (string $kotak): string => $kotak . '-petunjuk' . (isset($galatR2[$kotak]) ? ' ' . $kotak . '-galat' : '');
-$kotakR2  = 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:max-w-md sm:text-sm';
 $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2']) !== [];
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
@@ -99,7 +92,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                         Belum ada. Cadangan harian berikutnya akan dikirim.
                     <?php else : ?>
                         <span class="font-semibold <?= $r2['kirim_berhasil'] ? 'text-green-800' : 'text-red-700' ?>"><?= $r2['kirim_berhasil'] ? 'Berhasil' : 'Gagal' ?></span>,
-                        <?= esc(date('d-m-Y H.i', (int) strtotime($r2['kirim_waktu']))) ?> · <?= esc((string) $r2['kirim_pesan']) ?>
+                        <?= esc(tanggal_id($r2['kirim_waktu'], true)) ?> · <?= esc((string) $r2['kirim_pesan']) ?>
                     <?php endif ?>
                 </dd>
             </dl>
@@ -119,7 +112,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                     <?php foreach ($isiR2['berkas'] as $objek) : ?>
                         <li class="flex flex-wrap items-center justify-between gap-2 py-2">
                             <span class="min-w-0 break-all text-sm">
-                                <span class="font-semibold text-gray-900"><?= esc(date('d-m-Y H.i', $objek['waktu'])) ?></span>
+                                <span class="font-semibold text-gray-900"><?= esc(tanggal_id(date('Y-m-d H:i:s', $objek['waktu']), true)) ?></span>
                                 <span class="text-gray-600">· <?= esc(Unggahan::ukuranTeks($objek['ukuran'])) ?> · <?= esc($objek['nama']) ?></span>
                             </span>
                             <?= komponen('tombol', ['label' => 'Unduh', 'href' => $objek['unduh'], 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['rel' => 'noopener noreferrer', 'aria-label' => 'Unduh dari R2 ' . $objek['nama']]]) ?>
@@ -151,7 +144,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                 <div>
                     <label for="r2-id-akun" class="<?= $label ?>">ID akun Cloudflare</label>
                     <input type="text" id="r2-id-akun" name="id_akun" value="<?= esc($isianR2['id_akun']) ?>" maxlength="200" required spellcheck="false"
-                        class="<?= $kotakR2 ?> <?= $kelasR2('id_akun') ?>"<?= isset($galatR2['id_akun']) ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('id_akun') ?>">
+                        class="<?= kelas_isian(isset($galatR2['id_akun']), 'sm:max-w-md') ?>"<?= isset($galatR2['id_akun']) ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('id_akun') ?>">
                     <?= $pesanR2('id_akun') ?>
                     <p id="id_akun-petunjuk" class="<?= $petunjuk ?>">32 huruf dan angka di halaman R2. Boleh juga tempel alamat S3 API bucket.</p>
                 </div>
@@ -159,7 +152,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                 <div>
                     <label for="r2-bucket" class="<?= $label ?>">Nama bucket</label>
                     <input type="text" id="r2-bucket" name="bucket" value="<?= esc($isianR2['bucket']) ?>" maxlength="63" required spellcheck="false"
-                        class="<?= $kotakR2 ?> <?= $kelasR2('bucket') ?>"<?= isset($galatR2['bucket']) ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('bucket') ?>">
+                        class="<?= kelas_isian(isset($galatR2['bucket']), 'sm:max-w-md') ?>"<?= isset($galatR2['bucket']) ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('bucket') ?>">
                     <?= $pesanR2('bucket') ?>
                     <p id="bucket-petunjuk" class="<?= $petunjuk ?>">Persis seperti di daftar bucket.</p>
                 </div>
@@ -167,7 +160,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                 <div>
                     <label for="r2-kunci-id" class="<?= $label ?>">Access Key ID</label>
                     <input type="text" id="r2-kunci-id" name="kunci_id" value="<?= esc($isianR2['kunci_id']) ?>" maxlength="128" required spellcheck="false"
-                        class="<?= $kotakR2 ?> <?= $kelasR2('kunci_id') ?>"<?= isset($galatR2['kunci_id']) ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('kunci_id') ?>">
+                        class="<?= kelas_isian(isset($galatR2['kunci_id']), 'sm:max-w-md') ?>"<?= isset($galatR2['kunci_id']) ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('kunci_id') ?>">
                     <?= $pesanR2('kunci_id') ?>
                     <p id="kunci_id-petunjuk" class="<?= $petunjuk ?>">Dari halaman token R2.</p>
                 </div>
@@ -176,7 +169,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                     <label for="r2-rahasia" class="<?= $label ?>">Secret Access Key</label>
                     <input type="password" id="r2-rahasia" name="rahasia" maxlength="128" autocomplete="new-password" spellcheck="false"<?= $r2 === null ? ' required' : '' ?>
                         <?= $r2 === null ? '' : 'placeholder="Tersimpan. Kosongkan bila tidak diganti."' ?>
-                        class="<?= $kotakR2 ?> <?= $kelasR2('rahasia') ?>"<?= isset($galatR2['rahasia']) ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('rahasia') ?>">
+                        class="<?= kelas_isian(isset($galatR2['rahasia']), 'sm:max-w-md') ?>"<?= isset($galatR2['rahasia']) ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('rahasia') ?>">
                     <?= $pesanR2('rahasia') ?>
                     <p id="rahasia-petunjuk" class="<?= $petunjuk ?>">Disimpan terenkripsi dan tidak pernah ditampilkan lagi.<?= $r2 === null ? '' : ' Kosongkan bila tidak diganti.' ?></p>
                 </div>
@@ -184,7 +177,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                 <div>
                     <label for="r2-folder" class="<?= $label ?>">Folder di bucket</label>
                     <input type="text" id="r2-folder" name="folder" value="<?= esc($isianR2['folder']) ?>" maxlength="63" spellcheck="false"
-                        class="<?= $kotakR2 ?> <?= $kelasR2('folder') ?>"<?= isset($galatR2['folder']) ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('folder') ?>">
+                        class="<?= kelas_isian(isset($galatR2['folder']), 'sm:max-w-md') ?>"<?= isset($galatR2['folder']) ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('folder') ?>">
                     <?= $pesanR2('folder') ?>
                     <p id="folder-petunjuk" class="<?= $petunjuk ?>">Bawaannya nama alamat web ini (<?= esc(SalinanR2::folderBawaan()) ?>), jadi staging dan produksi bisa memakai bucket yang sama tanpa tercampur.</p>
                 </div>
@@ -192,7 +185,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                 <div>
                     <label for="r2-sandi" class="<?= $label ?>">Kata sandi Anda</label>
                     <input type="password" id="r2-sandi" name="sandi" maxlength="255" autocomplete="current-password" required
-                        class="block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:max-w-sm sm:text-sm <?= $kelasR2('sandi_r2') ?>"
+                        class="<?= kelas_isian(isset($galatR2['sandi_r2']), 'sm:max-w-sm') ?>"
                         <?= isset($galatR2['sandi_r2']) ? 'aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('sandi_r2') ?>">
                     <?= $pesanR2('sandi_r2') ?>
                     <p id="sandi_r2-petunjuk" class="<?= $petunjuk ?>">Kata sandi yang Anda pakai untuk masuk ke panel ini.</p>
@@ -214,7 +207,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                     <div>
                         <label for="r2-sandi-hapus" class="<?= $label ?>">Kata sandi Anda</label>
                         <input type="password" id="r2-sandi-hapus" name="sandi" maxlength="255" autocomplete="current-password" required
-                            class="block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:max-w-sm sm:text-sm <?= $kelasR2('sandi_hapus_r2') ?>"
+                            class="<?= kelas_isian(isset($galatR2['sandi_hapus_r2']), 'sm:max-w-sm') ?>"
                             <?= isset($galatR2['sandi_hapus_r2']) ? 'aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('sandi_hapus_r2') ?>">
                         <?= $pesanR2('sandi_hapus_r2') ?>
                         <p id="sandi_hapus_r2-petunjuk" class="<?= $petunjuk ?>">Pengaturan dan token dihapus dari web ini. Berkas di bucket tetap ada.</p>
@@ -246,7 +239,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
             <div>
                 <label for="berkas" class="<?= $label ?>">Berkas cadangan (.zip)</label>
                 <input type="file" id="berkas" name="berkas" accept=".zip,application/zip" required
-                    class="block w-full cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 <?= $kelasKotak('berkas') ?>"
+                    class="block w-full cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 <?= isset($galat['berkas']) ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100' ?>"
                     <?= $batas > 0 ? 'data-ukuran-maksimal="' . $batas . '"' : '' ?><?= isset($galat['berkas']) ? ' aria-invalid="true"' : '' ?>
                     aria-describedby="<?= $uraian('berkas') ?>">
                 <?= $pesan('berkas') ?>
@@ -259,7 +252,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
             <div>
                 <label for="sandi" class="<?= $label ?>">Kata sandi Anda</label>
                 <input type="password" id="sandi" name="sandi" maxlength="255" autocomplete="current-password" required
-                    class="block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:max-w-sm sm:text-sm <?= $kelasKotak('sandi') ?>"
+                    class="<?= kelas_isian(isset($galat['sandi']), 'sm:max-w-sm') ?>"
                     <?= isset($galat['sandi']) ? 'aria-invalid="true"' : '' ?> aria-describedby="<?= $uraian('sandi') ?>">
                 <?= $pesan('sandi') ?>
                 <p id="sandi-petunjuk" class="<?= $petunjuk ?>">Kata sandi yang Anda pakai untuk masuk ke panel ini, untuk memastikan impor memang Anda yang meminta.</p>
@@ -291,10 +284,10 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                 <?php foreach ($otomatis as $butir) : ?>
                     <li class="flex flex-wrap items-center justify-between gap-2 py-2">
                         <span class="min-w-0 break-all text-sm">
-                            <span class="font-semibold text-gray-900"><?= esc(date('d-m-Y H.i', $butir['waktu'])) ?></span>
+                            <span class="font-semibold text-gray-900"><?= esc(tanggal_id(date('Y-m-d H:i:s', $butir['waktu']), true)) ?></span>
                             <span class="text-gray-600">· <?= esc(Unggahan::ukuranTeks($butir['ukuran'])) ?> · <?= esc($butir['nama']) ?></span>
                         </span>
-                        <?= komponen('tombol', ['label' => 'Unduh', 'href' => site_url('admin/pengaturan/cadangan/' . $butir['nama'] . '/unduh'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh cadangan otomatis ' . date('d-m-Y H.i', $butir['waktu'])]]) ?>
+                        <?= komponen('tombol', ['label' => 'Unduh', 'href' => site_url('admin/pengaturan/cadangan/' . $butir['nama'] . '/unduh'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh cadangan otomatis ' . tanggal_id(date('Y-m-d H:i:s', $butir['waktu']), true)]]) ?>
                     </li>
                 <?php endforeach ?>
             </ul>
@@ -309,7 +302,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
             <ul class="divide-y divide-gray-200 text-sm" data-riwayat-cadangan>
                 <?php foreach ($riwayat as $butir) : ?>
                     <li class="py-2">
-                        <p class="font-semibold text-gray-900"><?= esc($butir['label']) ?> · <?= esc($butir['nama_admin']) ?> · <?= esc($butir['dibuat_pada'] === null ? '' : date('d-m-Y H.i', (int) strtotime($butir['dibuat_pada']))) ?></p>
+                        <p class="font-semibold text-gray-900"><?= esc($butir['label']) ?> · <?= esc($butir['nama_admin']) ?> · <?= esc(tanggal_id($butir['dibuat_pada'], true)) ?></p>
                         <p class="break-words text-gray-700"><?= esc($butir['ringkasan']) ?></p>
                     </li>
                 <?php endforeach ?>

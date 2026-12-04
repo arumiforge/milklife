@@ -25,17 +25,14 @@ $kotak = static function (string $nama, string $label, string $bantuan, array $i
     foreach ($atribut as $kunci => $nilai) {
         $tambahan .= ' ' . $kunci . '="' . esc($nilai, 'attr') . '"';
     }
-    $kelas = 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-        . ($salah
-            ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-            : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
+    $kelas = kelas_isian($salah);
 
     $masukan = $baris > 0
         ? '<textarea class="' . $kelas . '" id="' . $nama . '" name="' . $nama . '" rows="' . $baris . '"' . $tambahan . '>' . esc($isian[$nama] ?? '') . '</textarea>'
         : '<input type="text" class="' . $kelas . '" id="' . $nama . '" name="' . $nama . '" value="' . esc($isian[$nama] ?? '', 'attr') . '"' . $tambahan . '>';
 
     return '<div>'
-        . '<label for="' . $nama . '" class="mb-1.5 block text-sm font-semibold text-gray-900">' . esc($label) . '</label>'
+        . '<label for="' . $nama . '" class="' . kelas_label() . '">' . esc($label) . '</label>'
         . $masukan
         . ($salah ? '<p id="' . $nama . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$nama]) . '</p>' : '')
         . ($bantuan !== '' ? '<p id="' . $nama . '-bantuan" class="mt-1.5 text-sm text-gray-600">' . esc($bantuan) . '</p>' : '')
@@ -50,7 +47,7 @@ $kelasRasio = static fn (string $rasio): string => [
     '21x9' => 'aspect-[21/9]',
 ][$rasio] ?? 'aspect-video';
 
-$kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
+$kartu = kelas_kartu();
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -261,12 +258,12 @@ $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
             <form action="<?= site_url('admin/pengaturan/halaman-depan/carousel') ?>" method="post" enctype="multipart/form-data" class="grid items-start gap-4 md:grid-cols-12" data-tambah-carousel>
                 <?= csrf_field() ?>
                 <div class="min-w-0 md:col-span-5">
-                    <label for="foto-carousel" class="mb-1.5 block text-sm font-semibold text-gray-900">Foto baru</label>
+                    <label for="foto-carousel" class="<?= kelas_label() ?>">Foto baru</label>
                     <input type="file" class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-white text-sm text-gray-900 file:me-3 file:min-h-11 file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200" id="foto-carousel" name="foto" accept="image/jpeg,image/png,image/webp" data-ukuran-maksimal="<?= Unggahan::BATAS_GAMBAR ?>" required>
                 </div>
                 <div class="min-w-0 md:col-span-5">
-                    <label for="keterangan-carousel" class="mb-1.5 block text-sm font-semibold text-gray-900">Keterangan foto</label>
-                    <input type="text" class="block w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm" id="keterangan-carousel" name="keterangan" maxlength="<?= CarouselHalamanDepan::BATAS_KETERANGAN ?>" aria-describedby="keterangan-carousel-bantuan">
+                    <label for="keterangan-carousel" class="<?= kelas_label() ?>">Keterangan foto</label>
+                    <input type="text" class="<?= kelas_isian() ?>" id="keterangan-carousel" name="keterangan" maxlength="<?= CarouselHalamanDepan::BATAS_KETERANGAN ?>" aria-describedby="keterangan-carousel-bantuan">
                     <p id="keterangan-carousel-bantuan" class="mt-1.5 text-sm text-gray-600">Gambarkan isi foto dalam kalimat singkat untuk pembaca layar, misalnya "Atlet melempar lembing".</p>
                 </div>
                 <div class="md:col-span-2 md:pt-7">

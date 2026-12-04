@@ -73,11 +73,11 @@ $nomorAktif = array_column($induk['nomor_lomba'], null, 'id');
 $aturan     = $induk['aturan'];
 
 // Kelas Tailwind kotak isian; tanda salah dari `aria-invalid="true"`.
-$kotak      = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm aria-invalid:border-red-500 aria-invalid:bg-red-50 aria-invalid:text-red-900 aria-invalid:focus:border-red-500 aria-invalid:focus:ring-red-100';
+$kotak      = kelas_isian(false, 'aria-invalid:border-red-500 aria-invalid:bg-red-50 aria-invalid:text-red-900 aria-invalid:focus:border-red-500 aria-invalid:focus:ring-red-100');
 $kotakKecil = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-sm text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 aria-invalid:border-red-500 aria-invalid:bg-red-50 aria-invalid:text-red-900';
 $centang    = 'mt-0.5 size-5 shrink-0 rounded border-gray-300 text-primary-600 focus:ring-2 focus:ring-primary-500 aria-invalid:border-red-500 aria-invalid:bg-red-50';
-$label      = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuan    = 'mt-1.5 text-sm text-gray-600';
+$label      = kelas_label();
+$bantuan    = kelas_bantuan();
 // Sama dengan `komponen('lencana')` abu (F13-12); kelas ditulis di sini karena dipakai di fungsi kartu.
 $lencanaAbu = 'inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-semibold bg-gray-100 text-gray-800';
 
@@ -352,7 +352,7 @@ $galatSekolah = [
     'npsn'      => $tandai($galatIsian, 'sekolah.npsn', 'sekolah-npsn'),
     'nama'      => $tandai($galatIsian, 'sekolah.nama', 'sekolah-nama'),
 ];
-$kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
+$kartu = kelas_kartu();
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 

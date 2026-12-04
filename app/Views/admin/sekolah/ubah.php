@@ -18,16 +18,13 @@
 
 use App\Models\SekolahModel;
 
-$kelasLabel = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuanKls = 'mt-1.5 text-sm text-gray-600';
+$kelasLabel = kelas_label();
+$bantuanKls = kelas_bantuan();
 
 /** Atribut `class`, `aria-invalid`, dan `aria-describedby` untuk satu kotak. */
 $atributKotak = static function (string $kotak, bool $bantuan = false) use ($galat): string {
     $salah  = isset($galat[$kotak]);
-    $kelas  = 'block min-h-11 w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-        . ($salah
-            ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-            : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
+    $kelas  = kelas_isian($salah);
     $uraian = trim(($bantuan ? $kotak . '-bantuan ' : '') . ($salah ? $kotak . '-galat' : ''));
 
     return 'class="' . $kelas . '"' . ($salah ? ' aria-invalid="true"' : '') . ($uraian !== '' ? ' aria-describedby="' . $uraian . '"' : '');

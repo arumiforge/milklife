@@ -18,13 +18,9 @@
 
 use App\Libraries\Pengumuman\JendelaKeputusan;
 
-$kartu      = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
-$label      = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuan    = 'mt-1.5 text-sm text-gray-600';
-$kelasIsian = static fn (string $kotak): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . (isset($galat[$kotak])
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
+$kartu      = kelas_kartu();
+$label      = kelas_label();
+$bantuan    = kelas_bantuan();
 $uraian = static fn (string $kotak): string => ' aria-describedby="' . $kotak . '-bantuan' . (isset($galat[$kotak]) ? ' ' . $kotak . '-galat' : '') . '"'
     . (isset($galat[$kotak]) ? ' aria-invalid="true"' : '');
 $pesan = static fn (string $kotak): string => isset($galat[$kotak])
@@ -68,13 +64,13 @@ $panjang = JendelaKeputusan::PANJANG;
             <h2 id="judul-isi-keputusan" class="flex items-center gap-2 text-lg font-bold text-gray-900"><?= ikon('megaphone', 'text-primary-700') ?> Isi jendela</h2>
             <div>
                 <label for="judul" class="<?= $label ?>">Judul</label>
-                <input type="text" class="<?= $kelasIsian('judul') ?>" id="judul" name="judul" value="<?= esc($isian['judul'], 'attr') ?>" maxlength="<?= $panjang['judul'] ?>" required<?= $uraian('judul') ?>>
+                <input type="text" class="<?= kelas_isian(isset($galat['judul'])) ?>" id="judul" name="judul" value="<?= esc($isian['judul'], 'attr') ?>" maxlength="<?= $panjang['judul'] ?>" required<?= $uraian('judul') ?>>
                 <p id="judul-bantuan" class="<?= $bantuan ?>">Wajib diisi, paling banyak <?= $panjang['judul'] ?> huruf. Bawaan: "<?= esc($bawaan['judul']) ?>".</p>
                 <?= $pesan('judul') ?>
             </div>
             <div>
                 <label for="isi_teks" class="<?= $label ?>">Isi</label>
-                <textarea class="<?= $kelasIsian('isi_teks') ?>" id="isi_teks" name="isi_teks" rows="6" maxlength="<?= $panjang['isi'] ?>" required<?= $uraian('isi_teks') ?>><?= esc($isian['isi']) ?></textarea>
+                <textarea class="<?= kelas_isian(isset($galat['isi_teks'])) ?>" id="isi_teks" name="isi_teks" rows="6" maxlength="<?= $panjang['isi'] ?>" required<?= $uraian('isi_teks') ?>><?= esc($isian['isi']) ?></textarea>
                 <p id="isi_teks-bantuan" class="<?= $bantuan ?>">
                     Wajib diisi, paling banyak <?= $panjang['isi'] ?> huruf dan <?= JendelaKeputusan::PARAGRAF_MAKS ?> baris.
                     Satu baris menjadi satu paragraf; baris pertama ditulis tebal. Teks biasa saja, tanpa tautan atau format.
@@ -83,7 +79,7 @@ $panjang = JendelaKeputusan::PANJANG;
             </div>
             <div>
                 <label for="tombol" class="<?= $label ?>">Tulisan tombol</label>
-                <input type="text" class="<?= $kelasIsian('tombol') ?> max-w-sm" id="tombol" name="tombol" value="<?= esc($isian['tombol'], 'attr') ?>" maxlength="<?= $panjang['tombol'] ?>" required<?= $uraian('tombol') ?>>
+                <input type="text" class="<?= kelas_isian(isset($galat['tombol'])) ?> max-w-sm" id="tombol" name="tombol" value="<?= esc($isian['tombol'], 'attr') ?>" maxlength="<?= $panjang['tombol'] ?>" required<?= $uraian('tombol') ?>>
                 <p id="tombol-bantuan" class="<?= $bantuan ?>">Tombol yang menutup jendela, paling banyak <?= $panjang['tombol'] ?> huruf. Bawaan: "<?= esc($bawaan['tombol']) ?>".</p>
                 <?= $pesan('tombol') ?>
             </div>

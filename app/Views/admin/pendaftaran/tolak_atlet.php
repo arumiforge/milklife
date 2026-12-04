@@ -160,7 +160,7 @@ $kalimatKonfirmasi = 'Atlet yang dicentang akan dikeluarkan dari pendaftaran ' .
             <section class="space-y-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-alasan">
                 <h2 id="judul-alasan" class="text-lg font-bold text-gray-900"><label for="alasan">Alasan penolakan</label></h2>
                 <p class="text-sm text-gray-600" id="alasan-petunjuk">Dibaca sekolah di Cek Pendaftaran. Tulis alasannya dan apa yang perlu dilakukan sekolah.</p>
-                <textarea class="block w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm" id="alasan" name="alasan" rows="3" minlength="<?= $alasanMin ?>" maxlength="<?= $alasanMax ?>" aria-describedby="alasan-petunjuk" required><?= esc($alasan) ?></textarea>
+                <textarea class="<?= kelas_isian() ?>" id="alasan" name="alasan" rows="3" minlength="<?= $alasanMin ?>" maxlength="<?= $alasanMax ?>" aria-describedby="alasan-petunjuk" required><?= esc($alasan) ?></textarea>
                 <p class="text-sm text-gray-600">
                     Biaya regu dihitung ulang seperti di Ubah: regu yang tidak punya anggota lagi di pendaftaran ini tidak ditagih.
                     Bila semua atlet ditolak, pendaftaran tetap ada tanpa atlet dengan total Rp 0, supaya ofisial dan bukti bayarnya tetap tersimpan.

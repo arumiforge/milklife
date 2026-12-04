@@ -38,9 +38,7 @@ $dipilih = array_key_exists('nomor', $isian) && is_array($isian['nomor'])
     ? array_map('intval', $isian['nomor'])
     : array_map('intval', (array) ($butir['nomor'] ?? []));
 
-$kelasIsian = static fn (bool $salah): string => 'block min-h-11 w-full rounded-lg border p-2.5 text-base sm:text-sm focus:ring-4 '
-    . ($salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
-$kelasLabel = 'mb-1.5 block text-sm font-semibold text-gray-900';
+$kelasLabel = kelas_label();
 $pesan      = static fn (string $kotak): string => isset($galat[$kotak]) ? '<p id="butir-' . $kotak . '-galat" class="mt-1 text-sm text-red-700">' . esc($galat[$kotak]) . '</p>' : '';
 $tanda      = static fn (string $kotak, string $bantuan = ''): string => isset($galat[$kotak])
     ? ' aria-invalid="true" aria-describedby="' . trim($bantuan . ' butir-' . $kotak . '-galat') . '"'
@@ -93,7 +91,7 @@ foreach ($nomor as $n) {
             <div>
                 <label for="butir-tanggal" class="<?= $kelasLabel ?>">Hari <span class="text-red-700" aria-hidden="true">*</span></label>
                 <?php if ($hariLomba !== []) : ?>
-                    <select id="butir-tanggal" name="tanggal" class="<?= $kelasIsian(isset($galat['tanggal'])) ?>"<?= $tanda('tanggal') ?> required>
+                    <select id="butir-tanggal" name="tanggal" class="<?= kelas_isian(isset($galat['tanggal'])) ?>"<?= $tanda('tanggal') ?> required>
                         <option value=""<?= $tanggal === '' ? ' selected' : '' ?>>Pilih hari</option>
                         <?php if ($tanggal !== '' && ! in_array($tanggal, $hariLomba, true)) : ?>
                             <option value="<?= esc($tanggal, 'attr') ?>" selected><?= esc($tanggal) ?> (di luar hari lomba)</option>
@@ -103,7 +101,7 @@ foreach ($nomor as $n) {
                         <?php endforeach ?>
                     </select>
                 <?php else : ?>
-                    <input type="date" id="butir-tanggal" name="tanggal" class="<?= $kelasIsian(isset($galat['tanggal'])) ?>" value="<?= esc($tanggal, 'attr') ?>"<?= JadwalPertandingan::rentangIsian($kini) ?><?= $tanda('tanggal') ?> required>
+                    <input type="date" id="butir-tanggal" name="tanggal" class="<?= kelas_isian(isset($galat['tanggal'])) ?>" value="<?= esc($tanggal, 'attr') ?>"<?= JadwalPertandingan::rentangIsian($kini) ?><?= $tanda('tanggal') ?> required>
                 <?php endif ?>
                 <?= $pesan('tanggal') ?>
             </div>
@@ -127,7 +125,7 @@ foreach ($nomor as $n) {
             <div class="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_8rem] lg:max-w-3xl">
                 <div>
                     <label for="butir-babak_id" class="<?= $kelasLabel ?>">Babak Trilomba</label>
-                    <select id="butir-babak_id" name="babak_id" class="<?= $kelasIsian(isset($galat['babak_id'])) ?>"<?= $tanda('babak_id') ?>>
+                    <select id="butir-babak_id" name="babak_id" class="<?= kelas_isian(isset($galat['babak_id'])) ?>"<?= $tanda('babak_id') ?>>
                         <option value="">Pilih babak</option>
                         <?php foreach ($babakMulti as $id => $label) : ?>
                             <option value="<?= $id ?>"<?= (string) $id === $nilai('babak_id', (string) ($butir['babak_id'] ?? '')) ? ' selected' : '' ?>><?= esc($label) ?></option>
@@ -137,13 +135,13 @@ foreach ($nomor as $n) {
                 </div>
                 <div>
                     <label for="butir-komponen" class="<?= $kelasLabel ?>">Nama komponen</label>
-                    <input type="text" id="butir-komponen" name="komponen" class="<?= $kelasIsian(isset($galat['komponen'])) ?>" value="<?= esc($nilai('komponen', (string) ($butir['komponen'] ?? '')), 'attr') ?>" maxlength="<?= ButirJadwal::KOMPONEN_MAKSIMAL ?>" list="daftar-komponen" placeholder="60 m"<?= $tanda('komponen') ?>>
+                    <input type="text" id="butir-komponen" name="komponen" class="<?= kelas_isian(isset($galat['komponen'])) ?>" value="<?= esc($nilai('komponen', (string) ($butir['komponen'] ?? '')), 'attr') ?>" maxlength="<?= ButirJadwal::KOMPONEN_MAKSIMAL ?>" list="daftar-komponen" placeholder="60 m"<?= $tanda('komponen') ?>>
                     <datalist id="daftar-komponen"><option value="60 m"><option value="Lompat Jauh"><option value="Tolak Peluru"></datalist>
                     <?= $pesan('komponen') ?>
                 </div>
                 <div>
                     <label for="butir-nomor_acara" class="<?= $kelasLabel ?>">Kode</label>
-                    <input type="text" id="butir-nomor_acara" name="nomor_acara" class="<?= $kelasIsian(isset($galat['nomor_acara'])) ?>" value="<?= esc($nilai('nomor_acara', (string) ($butir['nomor_acara'] ?? '')), 'attr') ?>" inputmode="numeric" maxlength="4" placeholder="Boleh kosong"<?= $tanda('nomor_acara') ?>>
+                    <input type="text" id="butir-nomor_acara" name="nomor_acara" class="<?= kelas_isian(isset($galat['nomor_acara'])) ?>" value="<?= esc($nilai('nomor_acara', (string) ($butir['nomor_acara'] ?? '')), 'attr') ?>" inputmode="numeric" maxlength="4" placeholder="Boleh kosong"<?= $tanda('nomor_acara') ?>>
                     <?= $pesan('nomor_acara') ?>
                 </div>
             </div>
@@ -177,7 +175,7 @@ foreach ($nomor as $n) {
 
         <div class="lg:max-w-3xl" data-bagian-jenis="upp ishoma">
             <label for="butir-teks" class="<?= $kelasLabel ?>">Teks tambahan</label>
-            <input type="text" id="butir-teks" name="teks" class="<?= $kelasIsian(isset($galat['teks'])) ?>" value="<?= esc($nilai('teks', (string) ($butir['teks'] ?? '')), 'attr') ?>" maxlength="<?= ButirJadwal::TEKS_MAKSIMAL ?>" placeholder="Boleh kosong"<?= $tanda('teks', 'butir-teks-bantuan') ?>>
+            <input type="text" id="butir-teks" name="teks" class="<?= kelas_isian(isset($galat['teks'])) ?>" value="<?= esc($nilai('teks', (string) ($butir['teks'] ?? '')), 'attr') ?>" maxlength="<?= ButirJadwal::TEKS_MAKSIMAL ?>" placeholder="Boleh kosong"<?= $tanda('teks', 'butir-teks-bantuan') ?>>
             <p id="butir-teks-bantuan" class="mt-1 text-sm text-gray-600">Misalnya "Juara Umum KU 10, 12, 15, 18" untuk UPP, atau tempat makan untuk ISHOMA.</p>
             <?= $pesan('teks') ?>
         </div>

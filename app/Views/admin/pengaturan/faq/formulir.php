@@ -19,17 +19,13 @@ $baru   = $faq === null;
 $tujuan = $baru ? site_url('admin/pengaturan/bantuan') : site_url('admin/pengaturan/bantuan/' . (int) $faq['id']);
 $judul  = $baru ? 'Tambah tanya-jawab' : 'Ubah tanya-jawab';
 
-$kelasIsian = static fn (string $kotak): string => 'block w-full rounded-lg border p-2.5 text-base focus:ring-4 sm:text-sm '
-    . (isset($galat[$kotak])
-        ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100'
-        : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100');
 $uraian = static fn (string $kotak): string => ' aria-describedby="' . $kotak . '-bantuan' . (isset($galat[$kotak]) ? ' ' . $kotak . '-galat' : '') . '"'
     . (isset($galat[$kotak]) ? ' aria-invalid="true"' : '');
 $pesan  = static fn (string $kotak): string => isset($galat[$kotak])
     ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>'
     : '';
-$label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
-$bantuan = 'mt-1.5 text-sm text-gray-600';
+$label   = kelas_label();
+$bantuan = kelas_bantuan();
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -57,7 +53,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
                 <div>
                     <label for="kategori" class="<?= $label ?>">Kategori</label>
-                    <select class="<?= $kelasIsian('kategori') ?> min-h-11" id="kategori" name="kategori" required<?= $uraian('kategori') ?>>
+                    <select class="<?= kelas_isian(isset($galat['kategori'])) ?> min-h-11" id="kategori" name="kategori" required<?= $uraian('kategori') ?>>
                         <option value=""<?= $isian['kategori'] === '' ? ' selected' : '' ?>>Pilih kategori</option>
                         <?php foreach (FaqModel::KATEGORI as $kunci => $kategori) : ?>
                             <option value="<?= esc($kunci, 'attr') ?>"<?= $isian['kategori'] === $kunci ? ' selected' : '' ?>><?= esc($kategori['label']) ?></option>
@@ -69,7 +65,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
                 <div>
                     <label for="pertanyaan" class="<?= $label ?>">Pertanyaan</label>
-                    <input type="text" class="<?= $kelasIsian('pertanyaan') ?>" id="pertanyaan" name="pertanyaan"
+                    <input type="text" class="<?= kelas_isian(isset($galat['pertanyaan'])) ?>" id="pertanyaan" name="pertanyaan"
                         value="<?= esc($isian['pertanyaan'], 'attr') ?>" maxlength="<?= FaqModel::PANJANG['pertanyaan'] ?>" required<?= $uraian('pertanyaan') ?>>
                     <p id="pertanyaan-bantuan" class="<?= $bantuan ?>">Tulis seperti yang biasa ditanyakan sekolah, misalnya "Foto ofisial dari HP boleh?".</p>
                     <?= $pesan('pertanyaan') ?>
@@ -77,7 +73,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
 
                 <div>
                     <label for="jawaban" class="<?= $label ?>">Jawaban</label>
-                    <textarea class="<?= $kelasIsian('jawaban') ?> font-mono" id="jawaban" name="jawaban" rows="10"
+                    <textarea class="<?= kelas_isian(isset($galat['jawaban'])) ?> font-mono" id="jawaban" name="jawaban" rows="10"
                         maxlength="<?= FaqModel::PANJANG['jawaban'] ?>" required<?= $uraian('jawaban') ?>><?= esc($isian['jawaban']) ?></textarea>
                     <p id="jawaban-bantuan" class="<?= $bantuan ?>">
                         Baris kosong memisahkan paragraf. <code class="rounded bg-gray-100 px-1 font-mono text-gray-900">**tebal**</code> untuk menebalkan nama tombol,
@@ -97,7 +93,7 @@ $bantuan = 'mt-1.5 text-sm text-gray-600';
                 <div class="grid items-end gap-4 sm:grid-cols-12">
                     <div class="sm:col-span-5">
                         <label for="urutan" class="<?= $label ?>">Urutan</label>
-                        <input type="number" class="<?= $kelasIsian('urutan') ?>" id="urutan" name="urutan"
+                        <input type="number" class="<?= kelas_isian(isset($galat['urutan'])) ?>" id="urutan" name="urutan"
                             value="<?= esc($isian['urutan'], 'attr') ?>" min="0" max="<?= FaqModel::URUTAN_MAKSIMAL ?>" step="1" inputmode="numeric"<?= $uraian('urutan') ?>>
                         <p id="urutan-bantuan" class="<?= $bantuan ?>">Angka kecil tampil lebih dulu. Kosongkan untuk paling akhir.</p>
                         <?= $pesan('urutan') ?>
