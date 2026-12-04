@@ -61,9 +61,7 @@ $kelasTautan = 'flex min-h-12 items-center gap-3 rounded-lg border border-gray-2
                     <label for="bagikan-alamat" class="mb-1.5 block text-sm font-semibold text-gray-900">Tautan halaman</label>
                     <div class="flex gap-2">
                         <input type="text" id="bagikan-alamat" class="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500" value="<?= esc($alamat, 'attr') ?>" readonly data-bagikan-alamat>
-                        <button type="button" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-900 hover:bg-gray-50 hover:text-primary-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" data-salin-tautan>
-                            <?= ikon('copy', 'size-4') ?>Salin tautan
-                        </button>
+                        <?= komponen('tombol', ['label' => 'Salin tautan', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'copy', 'kelas' => 'shrink-0', 'atribut' => ['data-salin-tautan' => true]]) ?>
                     </div>
                     <p class="mt-1.5 min-h-5 text-sm font-semibold text-green-800" role="status" aria-live="polite" data-bagikan-pesan></p>
                 </div>
@@ -72,9 +70,7 @@ $kelasTautan = 'flex min-h-12 items-center gap-3 rounded-lg border border-gray-2
                     <h3 class="flex items-center gap-2 font-bold text-gray-900"><?= ikon('qr-code', 'size-5 text-primary-700') ?>Kode QR halaman ini</h3>
                     <img src="<?= esc(Bagikan::alamatQr($jalur), 'attr') ?>" width="444" height="444" loading="lazy" class="size-44 rounded-lg bg-white sm:size-48" alt="<?= esc('Kode QR menuju ' . $alamat, 'attr') ?>" data-bagikan-gambar-qr>
                     <p class="text-sm text-gray-600">Pindai dengan kamera HP untuk membuka halaman ini, atau cetak untuk ditempel di sekolah.</p>
-                    <a href="<?= esc(Bagikan::alamatQr($jalur), 'attr') ?>" download="<?= esc(Bagikan::namaBerkasQr($jalur), 'attr') ?>" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-900 hover:bg-gray-100 hover:text-primary-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" data-unduh-qr>
-                        <?= ikon('download', 'size-4') ?>Unduh kode QR
-                    </a>
+                    <?= komponen('tombol', ['label' => 'Unduh kode QR', 'href' => Bagikan::alamatQr($jalur), 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['download' => Bagikan::namaBerkasQr($jalur), 'data-unduh-qr' => true]]) ?>
                 </div>
 
                 <p class="flex items-start gap-2 text-sm text-gray-600" data-catatan-instagram>

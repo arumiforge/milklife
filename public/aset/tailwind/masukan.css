@@ -1174,3 +1174,51 @@
     }
 }
 /* ===== akhir F14-16 ================================================= */
+
+/* ===== F14-10: tabel publik seragam (K247 butir 3, K254) ============== */
+@layer components {
+    /* Bingkai satu untuk semua tabel publik (Jadwal, Hasil, Klasemen,
+       Rekor, Peserta, Cek Pendaftaran): sudut bulat, garis, bayangan lembut.
+       Tabel lebar menggulir di dalam `.tabel-publik-gulir`, bukan halaman;
+       bayangan tepi kiri/kanan tampil selama masih ada isi tersembunyi
+       (`data-gulir-kiri`/`data-gulir-kanan`, diisi `aset/js/tabel-publik.js`). */
+    .tabel-publik {
+        @apply relative overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut;
+    }
+
+    .tabel-publik-gulir {
+        @apply overflow-x-auto overscroll-x-contain;
+    }
+
+    .tabel-publik::before,
+    .tabel-publik::after {
+        content: "";
+        @apply pointer-events-none absolute inset-y-0 z-10 w-5 opacity-0 transition-opacity;
+    }
+
+    .tabel-publik::before {
+        left: 0;
+        background-image: linear-gradient(to right, rgb(2 31 123 / 0.18), transparent);
+    }
+
+    .tabel-publik::after {
+        right: 0;
+        background-image: linear-gradient(to left, rgb(2 31 123 / 0.18), transparent);
+    }
+
+    .tabel-publik[data-gulir-kiri]::before,
+    .tabel-publik[data-gulir-kanan]::after {
+        @apply opacity-100;
+    }
+
+    /* Kepala tabel publik: gradasi oranye–magenta seperti flyer. Teks putih
+       tebal di atas oranye-600/magenta-600 (kontras di atas 4,5:1). */
+    .kepala-tabel-publik {
+        @apply bg-linear-to-r from-oranye-600 to-magenta-600 text-sm text-white;
+    }
+
+    .kepala-tabel-publik th {
+        @apply font-bold;
+    }
+}
+/* ===== akhir F14-10 ================================================= */

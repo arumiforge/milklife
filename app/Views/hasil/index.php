@@ -10,8 +10,9 @@
  * @var list<array{id: int, nama: string, nomor: list<array<string, mixed>>}> $kelompokUmur `HasilLomba::daftarNomor(true)`
  * @var array<int, list<array<string, mixed>>> $juara id nomor => juara (`HasilLomba::juara(true)`)
  */
+use App\Libraries\Hasil\Klasemen;
+
 $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
-$medali = [1 => 'bg-yellow-100 text-yellow-800', 2 => 'bg-gray-200 text-gray-800', 3 => 'bg-oranye-100 text-oranye-800'];
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
@@ -49,7 +50,7 @@ $medali = [1 => 'bg-yellow-100 text-yellow-800', 2 => 'bg-gray-200 text-gray-800
             <ul class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <?php foreach ($ku['nomor'] as $n) : ?>
                     <li class="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-lembut" data-hasil-nomor="<?= (int) $n['id'] ?>">
-                        <h3 class="text-lg font-bold"><a class="text-primary-800 hover:underline" href="<?= site_url('hasil/' . $n['id']) ?>"><?= esc($n['nama']) ?></a></h3>
+                        <h3 class="text-lg font-bold"><a class="inline-flex min-h-11 items-center break-words text-primary-800 hover:underline" href="<?= site_url('hasil/' . $n['id']) ?>"><?= esc($n['nama']) ?></a></h3>
                         <?php if (! $n['dilombakan']) : ?>
                             <?php // Nomor yang tidak dilombakan (F11-03). ?>
                             <p class="mt-2 text-sm text-gray-700" data-tidak-dilombakan><?= esc($n['keterangan']) ?></p>
@@ -59,7 +60,7 @@ $medali = [1 => 'bg-yellow-100 text-yellow-800', 2 => 'bg-gray-200 text-gray-800
                             <ol class="mt-3 space-y-2 text-sm">
                                 <?php foreach ($juara[$n['id']] as $j) : ?>
                                     <li class="flex items-start gap-2">
-                                        <span class="<?= $medali[$j['peringkat']] ?? 'bg-gray-100 text-gray-800' ?> shrink-0 rounded-md px-2 py-0.5 text-xs font-bold">Juara <?= $romawi[$j['peringkat']] ?? $j['peringkat'] ?></span>
+                                        <?= komponen('lencana', ['label' => 'Juara ' . ($romawi[$j['peringkat']] ?? $j['peringkat']), 'warna' => Klasemen::NAMA_MEDALI[$j['peringkat']] ?? 'abu', 'kelas' => 'mt-0.5 shrink-0']) ?>
                                         <span class="min-w-0 break-words"><span class="font-semibold text-gray-900"><?= esc($j['nama']) ?></span><?= $n['jenis'] === 'beregu' ? '' : ' <span class="block text-gray-500">' . esc($j['sekolah']) . '</span>' ?></span>
                                     </li>
                                 <?php endforeach ?>

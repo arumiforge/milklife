@@ -5,7 +5,10 @@
  * kelompok umur, babak; ditambah status otomatis dan tautan hasil.
  *
  * - Tab hari berupa tautan `?hari=<Y-m-d>` (tanpa JavaScript).
- * - Ponsel: kartu per babak; layar lebar: tabel berkepala gradien merek.
+ * - Pita judul bersama `tata_letak/_judul_halaman_tw` (K247 butir 3).
+ * - Ponsel: kartu per babak; layar lebar: tabel berbingkai dan berkepala
+ *   gradasi bersama `.tabel-publik` (F14-10), menggulir di dalam bingkainya
+ *   bila lebih lebar dari layar.
  * - Ilustrasi nomor lomba hanya bila berkasnya ada (`IlustrasiBeranda::nomor()`, `is_file()`),
  *   gambar putra atau putri sesuai babak bila ada (K243), selain itu gambar lama.
  * - Tautan daftar seri (F9-08) tampil bila baris membawa `alamat_seri`.
@@ -97,17 +100,14 @@ $tindakan = static function (array $b, string $status): string {
 <?= $this->section('keterangan') ?>Jadwal pertandingan per hari: nomor lomba, babak, jam, dan lokasi.<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
-<section class="latar-merek border-b border-gray-200/70" aria-labelledby="judul-jadwal-pertandingan">
-    <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-12 md:flex md:items-center md:gap-8"<?= ada_gambar('judul/jadwal.webp') ? ' data-judul-berilustrasi' : '' ?>>
-        <div class="min-w-0 md:flex-1">
-        <?= view('tata_letak/_judul_editorial', ['inggris' => 'Race Day', 'judul' => 'Jadwal pertandingan', 'ikon' => 'calendar-clock', 'id' => 'judul-jadwal-pertandingan'], ['saveData' => false]) ?>
-        <p class="mt-3 max-w-3xl text-lg text-gray-700">Urutan lomba tiap hari. Jam bisa bergeser mengikuti jalannya lomba.</p>
-        </div>
-        <?php if (ada_gambar('judul/jadwal.webp')) : ?>
-            <div class="hidden shrink-0 md:block" data-judul-ilustrasi><?= gambar_opsional('judul/jadwal.webp', ['class' => 'h-36 w-auto lg:h-44']) ?></div>
-        <?php endif ?>
-    </div>
-</section>
+<?= view('tata_letak/_judul_halaman_tw', [
+    'inggris' => 'Race Day',
+    'judul'   => 'Jadwal pertandingan',
+    'ikon'    => 'calendar-clock',
+    'id'      => 'judul-jadwal-pertandingan',
+    'gambar'  => 'judul/jadwal.webp',
+    'teks'    => 'Urutan lomba tiap hari. Jam bisa bergeser mengikuti jalannya lomba.',
+], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-xl px-4 py-6 sm:py-8">
     <?php if ($dipilih === null) : ?>
@@ -183,10 +183,11 @@ $tindakan = static function (array $b, string $status): string {
                     <?php endforeach ?>
                 </ol>
 
-                <div class="mt-3 hidden overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut md:block">
-                    <table class="w-full table-fixed text-left text-sm text-gray-800" data-tabel-jadwal>
+                <div class="tabel-publik mt-3 hidden md:block">
+                    <div class="tabel-publik-gulir">
+                    <table class="w-full min-w-[56rem] table-fixed text-left text-sm text-gray-800" data-tabel-jadwal>
                         <caption class="sr-only">Jadwal pertandingan <?= esc(JadwalPertandingan::namaHari($dipilih)) ?><?= $g['nama'] === '' ? '' : ', ' . esc($g['nama']) ?></caption>
-                        <thead class="bg-linear-to-r from-oranye-600 to-magenta-600 text-white">
+                        <thead class="kepala-tabel-publik">
                             <tr>
                                 <?php if ($adaAcara) : ?><th scope="col" class="w-20 px-4 py-3 font-bold">Kode</th><?php endif ?>
                                 <th scope="col" class="w-28 px-4 py-3 font-bold whitespace-nowrap">Waktu</th>
@@ -247,6 +248,7 @@ $tindakan = static function (array $b, string $status): string {
                             <?php endforeach ?>
                         </tbody>
                     </table>
+                    </div>
                 </div>
             </section>
         <?php endforeach ?>

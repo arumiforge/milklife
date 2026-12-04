@@ -32,7 +32,7 @@ final class DaftarPeserta
      */
     public const KOLOM_EXCEL = [
         'no'         => 'No',
-        'nomor_dada' => 'No. Atlet',
+        'nomor_dada' => 'BIB',
         'nama'       => 'Nama',
         'sekolah'    => 'Sekolah',
         'regu'       => 'Regu',

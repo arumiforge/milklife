@@ -33,9 +33,9 @@ $ditolakSemua  = (bool) ($p['ditolak_semua'] ?? false);
 $jumlahDitolak = count($p['atlet_ditolak'] ?? []);
 $keadaan       = $lunas ? 'lunas' : ($ditolakSemua ? 'ditolak' : 'menunggu');
 $gayaKeadaan   = [
-    'lunas'    => ['border-t-4 border-t-green-600', 'bg-green-100 text-green-800', 'circle-check'],
-    'menunggu' => ['', 'bg-yellow-100 text-yellow-900', 'hourglass'],
-    'ditolak'  => ['border-t-4 border-t-red-600', 'bg-red-100 text-red-800', 'circle-x'],
+    'lunas'    => ['border-t-4 border-t-green-600', 'hijau', 'circle-check'],
+    'menunggu' => ['', 'kuning', 'hourglass'],
+    'ditolak'  => ['border-t-4 border-t-red-600', 'merah', 'circle-x'],
 ][$keadaan];
 $jumlahBukti = (int) ($p['jumlah_bukti_bayar'] ?? 0);
 // Nomor dada tampil setelah Lunas (K88); sebelumnya tanda pisah.
@@ -44,7 +44,8 @@ $dada = static fn (array $a): string => $lunas && ($a['nomor_dada'] ?? null) !==
     : '<span class="text-gray-400" title="Nomor atlet (BIB) muncul setelah pembayaran Lunas">–</span>';
 $batasBukti = App\Models\BuktiBayarModel::batas();
 $subjudul   = 'cek-subjudul mt-6 mb-3 flex items-center gap-2 font-bold text-primary-900';
-$jumlah     = 'cek-jumlah rounded-full bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800';
+$jumlah     = 'cek-jumlah rounded-md bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800';
+// Tabel publik bersama (K247 butir 3, F14-10): bingkai `.tabel-publik`, kepala gradasi, judul kolom "BIB" (K248).
 $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 [&_th]:px-3 [&_th]:py-2.5';
 // ikon-sprite: circle-check hourglass circle-x
 ?>
@@ -57,12 +58,9 @@ $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 
             <p class="mt-1 flex items-center gap-1.5 text-sm text-gray-600"><?= ikon('clock', 'size-4') ?> Didaftarkan <?= esc(tanggal_id($p['dibuat_pada'], true)) ?></p>
         </div>
         <div class="cek-kartu-tindakan flex flex-wrap items-center gap-2">
-            <span class="cek-status inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold <?= $gayaKeadaan[1] ?>" data-status="<?= $keadaan ?>">
-                <?= ikon($gayaKeadaan[2], 'size-4') ?>
-                <?= esc($p['status_label']) ?>
-            </span>
+            <?= komponen('lencana', ['label' => $p['status_label'], 'warna' => $gayaKeadaan[1], 'ikon' => $gayaKeadaan[2], 'kelas' => 'cek-status', 'atribut' => ['data-status' => $keadaan]]) ?>
             <?php if (! $ditolakSemua && $jumlahDitolak > 0) : ?>
-                <a class="cek-status cek-status-ditolak inline-flex min-h-8 items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-sm font-semibold text-red-800 hover:bg-red-200" href="#atlet-ditolak-<?= $urutan ?>">
+                <a class="cek-status cek-status-ditolak inline-flex min-h-11 items-center gap-1.5 rounded-md bg-red-100 px-3 py-1 text-sm font-semibold text-red-800 hover:bg-red-200" href="#atlet-ditolak-<?= $urutan ?>">
                     <?= ikon('user-x', 'size-4') ?> <?= $jumlahDitolak ?> atlet ditolak
                 </a>
             <?php endif ?>
@@ -98,15 +96,16 @@ $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 
         <?php if ($keteranganNomorDada !== null) : ?>
             <p class="keterangan-nomor-dada mb-3 flex gap-2 rounded-lg bg-primary-100 px-3 py-2 text-sm text-primary-900" role="note"><?= ikon('info', 'size-4 mt-0.5') ?> <?= esc($keteranganNomorDada) ?></p>
         <?php endif ?>
-        <div class="overflow-x-auto rounded-xl border border-gray-200">
+        <div class="tabel-publik">
+            <div class="tabel-publik-gulir">
             <table class="cek-tabel <?= $tabel ?>">
-                <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+                <thead class="kepala-tabel-publik">
                     <tr>
                         <th scope="col">No</th>
                         <th scope="col">Nama</th>
                         <th scope="col">NISN</th>
                         <th scope="col">L/P</th>
-                        <th scope="col" class="whitespace-nowrap">No. Atlet</th>
+                        <th scope="col" class="whitespace-nowrap">BIB</th>
                         <th scope="col">Kelompok umur</th>
                         <th scope="col">Nomor lomba</th>
                     </tr>
@@ -117,7 +116,7 @@ $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 
                             <td class="text-gray-500"><?= $i + 1 ?></td>
                             <td class="min-w-28 font-semibold text-gray-900"><?= esc($a['nama']) ?></td>
                             <td><?= esc($a['nisn']) ?></td>
-                            <td><abbr class="kategori kategori-<?= $a['jenis_kelamin'] === 'P' ? 'putri' : 'putra' ?> inline-flex size-7 items-center justify-center rounded-full text-xs font-bold no-underline <?= $a['jenis_kelamin'] === 'P' ? 'bg-magenta-500/10 text-magenta-600' : 'bg-primary-100 text-primary-800' ?>" title="<?= esc($a['jenis_kelamin_label'], 'attr') ?>"><?= esc($a['jenis_kelamin']) ?></abbr></td>
+                            <td><abbr class="kategori kategori-<?= $a['jenis_kelamin'] === 'P' ? 'putri' : 'putra' ?> inline-flex size-7 items-center justify-center rounded-md text-xs font-bold no-underline <?= $a['jenis_kelamin'] === 'P' ? 'bg-magenta-500/10 text-magenta-600' : 'bg-primary-100 text-primary-800' ?>" title="<?= esc($a['jenis_kelamin_label'], 'attr') ?>"><?= esc($a['jenis_kelamin']) ?></abbr></td>
                             <td><?= $dada($a) ?></td>
                             <td class="whitespace-nowrap"><?= esc($a['kelompok_umur']) ?></td>
                             <td><?= esc(implode(', ', $a['nomor_lomba'])) ?></td>
@@ -125,6 +124,7 @@ $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 
                     <?php endforeach ?>
                 </tbody>
             </table>
+            </div>
         </div>
         <?php endif ?>
 
@@ -135,12 +135,13 @@ $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 
                     <li class="rounded-xl border border-gray-200 p-3">
                         <div class="cek-tim-kepala flex flex-wrap items-center justify-between gap-2">
                             <strong class="text-primary-900"><?= esc($tim['nomor_lomba']) ?></strong>
-                            <span class="cek-tim-biaya rounded-full bg-oranye-50 px-2.5 py-0.5 text-xs font-semibold text-oranye-800"><?= $tim['biaya_tim'] === null ? 'Tanpa biaya, regu sudah terdaftar' : esc(rupiah($tim['biaya_tim'])) ?></span>
+                            <span class="cek-tim-biaya rounded-md bg-oranye-50 px-2.5 py-0.5 text-xs font-semibold text-oranye-800"><?= $tim['biaya_tim'] === null ? 'Tanpa biaya, regu sudah terdaftar' : esc(rupiah($tim['biaya_tim'])) ?></span>
                         </div>
                         <?php // Satu nama per baris dengan nomor dada (K88). ?>
-                        <div class="mt-2 overflow-x-auto">
-                            <table class="cek-tim-anggota <?= $tabel ?> [&_td]:py-1.5 [&_th]:py-1.5">
-                                <thead class="border-b border-gray-200 text-xs uppercase text-gray-500"><tr><th scope="col">No</th><th scope="col">Nama</th><th scope="col">NISN</th><th scope="col">Peran</th><th scope="col" class="whitespace-nowrap">No. Atlet</th></tr></thead>
+                        <div class="tabel-publik mt-2">
+                            <div class="tabel-publik-gulir">
+                            <table class="cek-tim-anggota <?= $tabel ?> [&_td]:py-1.5">
+                                <thead class="kepala-tabel-publik"><tr><th scope="col">No</th><th scope="col">Nama</th><th scope="col">NISN</th><th scope="col">Peran</th><th scope="col" class="whitespace-nowrap">BIB</th></tr></thead>
                                 <tbody class="divide-y divide-gray-100">
                                     <?php foreach ($tim['anggota'] as $j => $anggota) : ?>
                                         <tr>
@@ -153,6 +154,7 @@ $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 
                                     <?php endforeach ?>
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     </li>
                 <?php endforeach ?>

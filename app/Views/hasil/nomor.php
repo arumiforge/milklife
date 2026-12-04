@@ -37,7 +37,7 @@ $dilombakan = $nomor['dilombakan'] ?? true;
         . komponen('tombol_unduh', ['tambat' => 'tengah', 'jenis' => 'excel', 'href' => site_url('hasil/' . $nomor['id'] . '/excel'), 'label' => 'Unduh Excel hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])]),
 ], ['saveData' => false]) ?>
 
-<div class="mx-auto max-w-screen-xl space-y-6 px-4 py-10">
+<div class="mx-auto max-w-screen-xl space-y-8 px-4 py-8 sm:py-10">
     <?php if (! $dilombakan) : ?>
         <p class="text-gray-700" data-tidak-dilombakan><?= esc($nomor['keterangan']) ?> Nomor ini tidak masuk klasemen sekolah.</p>
     <?php elseif ($babak === []) : ?>
@@ -45,13 +45,14 @@ $dilombakan = $nomor['dilombakan'] ?? true;
     <?php endif ?>
 
     <?php foreach ($babak as $b) : ?>
-        <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-6" aria-labelledby="babak-<?= $b['id'] ?>">
+        <?php // Satu bingkai saja: judul babak di atas tabel berbingkai bersama (K247 butir 3, F14-10). ?>
+        <section aria-labelledby="babak-<?= $b['id'] ?>">
             <h2 class="flex flex-wrap items-center gap-2 text-xl font-extrabold text-primary-900" id="babak-<?= $b['id'] ?>">
                 <?php if (($b['nomor_acara'] ?? null) !== null) : ?><span class="text-base font-bold text-oranye-700" data-nomor-acara><?= esc(JadwalPertandingan::labelAcara($b['nomor_acara'])) ?></span><?php endif ?>
                 <?= esc($b['nama']) ?>
                 <?php if ($b['final'] && mb_strtolower(trim($b['nama'])) !== 'final') : ?><?= komponen('lencana', ['label' => 'Final', 'warna' => 'oranye']) ?><?php endif ?>
             </h2>
-            <div class="mt-4"><?= view('hasil/_tabel_tw', ['nomor' => $nomor, 'babak' => $b], ['saveData' => false]) ?></div>
+            <div class="mt-3"><?= view('hasil/_tabel_tw', ['nomor' => $nomor, 'babak' => $b], ['saveData' => false]) ?></div>
         </section>
     <?php endforeach ?>
 </div>

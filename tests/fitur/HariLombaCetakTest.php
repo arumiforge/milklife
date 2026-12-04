@@ -123,7 +123,7 @@ final class HariLombaCetakTest extends UjiBasisData
         $this->assertStringContainsString('DaftarPeserta_KU10Lari60mputra', $pdf->response()->getHeaderLine('Content-Disposition'));
 
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/daftar-peserta/' . $this->idInduk['lari60putra'] . '/excel'))->getSheet(0)->toArray();
-        $this->assertSame(['No', 'No. Atlet', 'Nama', 'Sekolah', 'Hadir', 'Catatan juri'], $lembar[0]);
+        $this->assertSame(['No', 'BIB', 'Nama', 'Sekolah', 'Hadir', 'Catatan juri'], $lembar[0]);
         $this->assertSame('2001', $lembar[1][1]);
         $this->assertSame('Hadir', $lembar[1][4]);
     }
@@ -162,7 +162,7 @@ final class HariLombaCetakTest extends UjiBasisData
         $buku = $this->bacaExcel($this->bukaSebagaiAdmin('admin/daftar-peserta/kelompok-umur/' . $this->idInduk['ku10'] . '/excel'));
         $this->assertSame($nomorKu, $buku->getSheetCount());
         $kanga = $buku->getSheetByName('KU 10 Kanga s Escape putra')->toArray();
-        $this->assertSame(['No', 'No. Atlet', 'Nama', 'Sekolah', 'Regu', 'Peran', 'Hadir', 'Catatan juri'], $kanga[0]);
+        $this->assertSame(['No', 'BIB', 'Nama', 'Sekolah', 'Regu', 'Peran', 'Hadir', 'Catatan juri'], $kanga[0]);
         $this->assertSame(['Regu A', 'Cadangan'], [$kanga[5][4], $kanga[5][5]]);
         $this->assertSame([1, 'Regu B'], [(int) $kanga[6][0], $kanga[6][4]]);
     }

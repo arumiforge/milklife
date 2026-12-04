@@ -2,6 +2,7 @@
 /**
  * Satu atlet sebagai kartu (ponsel) dan baris tabel (layar lebar), F9-12.
  * Tanpa avatar sejak K244 (avatar tetap di panel admin dan Our Athletes).
+ * Nomor atlet berjudul "BIB" (K248); nomor lomba berupa `lencana` (K247).
  *
  * @var array{nama: string, sekolah: string, nomor_atlet: string|null, kelompok_umur: string, jenis_kelamin: string, nomor: list<string>} $p
  * @var string $bentuk kartu | baris
@@ -18,13 +19,13 @@ $nomorAtlet = $p['nomor_atlet'] ?? null;
             <p class="mt-1 text-sm text-gray-600"><span data-isi="kelompok_umur"><?= esc($p['kelompok_umur']) ?></span> · <span data-isi="jenis_kelamin"><?= esc($p['jenis_kelamin']) ?></span></p>
         </div>
         <div class="shrink-0 rounded-xl bg-primary-800 px-3 py-2 text-center text-white">
-            <span class="block text-xs font-semibold tracking-wide text-primary-100 uppercase">No. atlet</span>
+            <span class="block text-xs font-semibold tracking-wide text-primary-100 uppercase">BIB</span>
             <span class="block text-xl leading-tight font-extrabold tabular-nums" data-isi="nomor_atlet"><?= esc($nomorAtlet ?? '–') ?></span>
         </div>
     </div>
     <ul class="mt-3 flex flex-wrap gap-1.5" aria-label="Nomor lomba" data-isi="nomor">
         <?php foreach ($p['nomor'] as $n) : ?>
-            <li class="rounded-full bg-primary-100 px-2.5 py-1 text-xs font-semibold text-primary-800"><?= esc($n) ?></li>
+            <li><?= komponen('lencana', ['label' => $n]) ?></li>
         <?php endforeach ?>
     </ul>
 </li>
@@ -37,7 +38,7 @@ $nomorAtlet = $p['nomor_atlet'] ?? null;
     <td class="px-4 py-3">
         <ul class="flex flex-wrap gap-1.5" aria-label="Nomor lomba" data-isi="nomor">
             <?php foreach ($p['nomor'] as $n) : ?>
-                <li class="rounded-full bg-primary-100 px-2.5 py-1 text-xs font-semibold text-primary-800"><?= esc($n) ?></li>
+                <li><?= komponen('lencana', ['label' => $n]) ?></li>
             <?php endforeach ?>
         </ul>
     </td>

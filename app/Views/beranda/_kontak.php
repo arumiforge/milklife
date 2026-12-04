@@ -97,13 +97,9 @@ $ikonMedia = static fn (string $nama): string => match ($nama) {
 
             <div class="mt-8 flex flex-col gap-3 sm:flex-row" data-kontak-tombol>
                 <?php if ($waTanya !== null) : ?>
-                    <a class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl tombol-utama-berart px-6 py-3 text-base font-bold focus:outline-none focus:ring-4 focus:ring-primary-300" href="<?= esc($waTanya, 'attr') ?>" target="_blank" rel="noopener noreferrer" data-kontak-tanya>
-                        <?= ikon('message-circle') ?> Tanya panitia lewat WA<?= $tabBaru ?>
-                    </a>
+                    <?= komponen('tombol', ['labelHtml' => 'Tanya panitia lewat WA' . $tabBaru, 'href' => $waTanya, 'ukuran' => 'besar', 'ikon' => 'message-circle', 'atribut' => ['target' => '_blank', 'rel' => 'noopener noreferrer', 'data-kontak-tanya' => true]]) ?>
                 <?php endif ?>
-                <a class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-6 py-3 text-base font-bold text-primary-800 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-200" href="<?= esc($waBagikan, 'attr') ?>" target="_blank" rel="noopener noreferrer" data-kontak-bagikan>
-                    <?= ikon('share-2') ?> Bagikan lewat WA<?= $tabBaru ?>
-                </a>
+                <?= komponen('tombol', ['labelHtml' => 'Bagikan lewat WA' . $tabBaru, 'href' => $waBagikan, 'varian' => 'kedua', 'ukuran' => 'besar', 'ikon' => 'share-2', 'atribut' => ['target' => '_blank', 'rel' => 'noopener noreferrer', 'data-kontak-bagikan' => true]]) ?>
             </div>
         </div>
     </div>

@@ -40,9 +40,9 @@ $tabBaru   = '<span class="sr-only"> (di tab baru)</span>';
                 </p>
             <?php endif ?>
             <?php if ($tautan !== '') : ?>
-                <a class="mt-4 hidden min-h-12 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-3 text-base font-bold text-primary-800 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-200 lg:inline-flex" href="<?= esc($tautan, 'attr') ?>" target="_blank" rel="noopener noreferrer" data-lokasi-tautan>
-                    <?= ikon('external-link', 'size-5') ?> Buka di Google Maps<?= $tabBaru ?>
-                </a>
+                <div class="mt-4 hidden lg:block">
+                    <?= komponen('tombol', ['labelHtml' => 'Buka di Google Maps' . $tabBaru, 'href' => $tautan, 'varian' => 'kedua', 'ukuran' => 'besar', 'ikon' => 'external-link', 'atribut' => ['target' => '_blank', 'rel' => 'noopener noreferrer', 'data-lokasi-tautan' => true]]) ?>
+                </div>
             <?php endif ?>
         </div>
 
@@ -61,9 +61,9 @@ $tabBaru   = '<span class="sr-only"> (di tab baru)</span>';
                 </div>
             </div>
             <?php if ($tautan !== '') : ?>
-                <a class="mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-3 text-base font-bold text-primary-800 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-200 lg:hidden" href="<?= esc($tautan, 'attr') ?>" target="_blank" rel="noopener noreferrer" data-lokasi-tautan>
-                    <?= ikon('external-link', 'size-5') ?> Buka di Google Maps<?= $tabBaru ?>
-                </a>
+                <div class="mt-4 lg:hidden">
+                    <?= komponen('tombol', ['labelHtml' => 'Buka di Google Maps' . $tabBaru, 'href' => $tautan, 'varian' => 'kedua', 'ukuran' => 'besar', 'ikon' => 'external-link', 'atribut' => ['target' => '_blank', 'rel' => 'noopener noreferrer', 'data-lokasi-tautan' => true]]) ?>
+                </div>
             <?php endif ?>
         </div>
     </div>

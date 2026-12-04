@@ -111,7 +111,7 @@ $pilihan = kelas_isian();
             <thead>
                 <tr>
                     <th data-bentuk="nomor" class="text-end">No</th>
-                    <th data-kolom="nomor_dada">Nomor atlet (BIB)</th>
+                    <th data-kolom="nomor_dada">BIB</th>
                     <th data-kolom="nama" data-bentuk="avatar">Nama</th>
                     <th data-kolom="nisn">NISN</th>
                     <th data-kolom="jenis_kelamin">Jenis kelamin</th>
