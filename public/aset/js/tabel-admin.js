@@ -44,9 +44,6 @@
  *           merah "Semua atlet ditolak" bila baris.ditolak_semua (K117)
  *   tautan  nilai {alamat, teks} menjadi <a>; teks di-escape
  *   html    disisipkan apa adanya; hanya untuk HTML yang sudah di-escape server
- *   avatar  teks (di-escape) didahului avatar lingkaran dari baris.avatar, HTML
- *           `komponen('avatar')` yang sudah di-escape server (F12-09, K204);
- *           selnya bertanda data-tanpa-ringkas (tidak dipotong dua baris)
  *   nomor   nomor urut baris (1, 2, …) yang berlanjut antarhalaman; tanpa
  *           data-kolom, tidak bisa diurutkan
  *
@@ -338,11 +335,6 @@
         },
         html: function (nilai) {
             return kosong(nilai) ? '' : String(nilai);
-        },
-        avatar: function (nilai, baris) {
-            var gambar = baris && baris.avatar ? String(baris.avatar) : '';
-            return gambar === '' ? bentuk.teks(nilai)
-                : '<span class="flex items-start gap-2.5"><span class="-my-1.5 flex shrink-0">' + gambar + '</span><span class="min-w-28">' + bentuk.teks(nilai) + '</span></span>';
         }
     };
 
@@ -548,13 +540,6 @@
                     return fungsi(nilai, baris);
                 }
             };
-            if (namaBentuk === 'avatar') {
-                // Sel berisi avatar tidak dipotong dua baris oleh panel-ringkas.js
-                // (lingkarannya ikut terpotong); nama panjang tetap utuh.
-                satuKolom.createdCell = function (sel) {
-                    sel.setAttribute('data-tanpa-ringkas', '');
-                };
-            }
             kolom.push(satuKolom);
         });
 

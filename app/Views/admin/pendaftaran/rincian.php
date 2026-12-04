@@ -1,7 +1,7 @@
 <?php
 /**
  * Rincian satu pendaftaran (F6-02): sekolah, penanggung jawab beserta
- * fotonya (diperbesar di jendela, K76), atlet (avatar F12-09, NISN, tanggal lahir, kelompok umur,
+ * fotonya (diperbesar di jendela, K76), atlet (NISN, tanggal lahir, kelompok umur,
  * nomor lomba, nomor dada), tim beregu, biaya, dan status. Data dari
  * `PendaftaranController::rincian()` (`DataPanelPendaftaran::rincian()`).
  *
@@ -273,10 +273,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                             <tr data-id="<?= (int) $atlet['id'] ?>">
                                 <td class="<?= $td ?> text-end text-gray-500"><?= $i + 1 ?></td>
                                 <th scope="row" class="<?= $td ?> font-semibold text-gray-900">
-                                    <span class="flex items-start gap-3">
-                                        <span class="-my-1.5 flex shrink-0"><?= komponen('avatar', ['nama' => $atlet['nama'], 'ku' => $atlet['kelompok_umur'], 'jenis_kelamin' => $atlet['jenis_kelamin'], 'ukuran' => 'kecil']) ?></span>
-                                        <span class="min-w-28"><?= esc($atlet['nama']) ?></span>
-                                    </span>
+                                    <span class="block min-w-28"><?= esc($atlet['nama']) ?></span>
                                 </th>
                                 <td class="<?= $td ?> whitespace-nowrap"><?= esc($atlet['nisn']) ?></td>
                                 <td class="<?= $td ?> whitespace-nowrap"><?= esc(tanggal_id($atlet['tanggal_lahir'])) ?></td>
