@@ -20,6 +20,8 @@
  *   hijau muda satu sel rata tengah selebar baris. Babak Trilomba diganti
  *   baris komponennya dengan kode masing-masing (K221). Jam per seri dari Excel panitia
  *   di bawah nama babak.
+ * - Tombol "Unduh JPG" (K251) di samping tombol PDF: flyer jadwal hari itu
+ *   bergaya flyer Seri 1 (`Flyer\FlyerJadwal`, JPG atau ZIP).
  * - Denah venue (K222, `DenahVenue`) di bawah jadwal. "Perbesar denah" (K246,
  *   F14-08) membuka penampil layar penuh `<dialog data-penampil-denah>` di
  *   halaman yang sama (`aset/js/denah.js`): geser, cubit, roda tetikus,
@@ -44,7 +46,7 @@ use App\Libraries\IlustrasiBeranda;
 // sesuai putra/putri babak (K243); `null` bila nama tidak cocok atau berkasnya belum ada.
 $ilustrasi = static fn (string $nama, string $jenisKelamin): ?string => IlustrasiBeranda::nomor($nama, $jenisKelamin);
 
-// ikon-sprite: clock circle-play circle-check map zoom-in
+// ikon-sprite: clock circle-play circle-check map zoom-in image-down
 $warnaStatus = ['belum' => 'abu', 'berlangsung' => 'oranye', 'selesai' => 'hijau'];
 $ikonStatus  = ['belum' => 'clock', 'berlangsung' => 'circle-play', 'selesai' => 'circle-check'];
 $babakHari   = array_values(array_filter(array_map(JadwalPertandingan::babakBaris(...), $baris)));
@@ -126,7 +128,10 @@ $tindakan = static function (array $b, string $status): string {
 
         <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-xl font-bold text-primary-900 sm:text-2xl" data-judul-hari><?= esc(JadwalPertandingan::namaHari($dipilih)) ?></h2>
-            <?= komponen('tombol_pdf', ['href' => site_url('jadwal/' . $dipilih . '/pdf'), 'tombol' => ['label' => 'Unduh jadwal (PDF)', 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['data-unduh-jadwal' => '']]]) ?>
+            <div class="flex flex-wrap gap-2">
+                <?= komponen('tombol_pdf', ['href' => site_url('jadwal/' . $dipilih . '/pdf'), 'tombol' => ['label' => 'Unduh jadwal (PDF)', 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['data-unduh-jadwal' => '']]]) ?>
+                <?= komponen('tombol', ['label' => 'Unduh JPG', 'href' => site_url('jadwal/' . $dipilih . '/jpg'), 'varian' => 'kedua', 'ikon' => 'image-down', 'atribut' => ['aria-label' => 'Unduh jadwal ' . JadwalPertandingan::namaHari($dipilih) . ' sebagai gambar JPG', 'data-unduh-jpg' => '']]) ?>
+            </div>
         </div>
 
         <?php foreach ($grup as $g) : ?>

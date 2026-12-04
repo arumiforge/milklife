@@ -8,6 +8,9 @@
  * Kolom poin selalu tampil (F9-11): pada metode poin ditebalkan dan tampil di
  * ponsel, pada metode medali disembunyikan di ponsel.
  *
+ * Flyer JPG juara umum (F14-07, K242): semua klasemen (ZIP) di samping PDF,
+ * dan per klasemen kelompok umur; hanya menghitung nomor yang sudah terbit.
+ *
  * @var CodeIgniter\View\View               $this
  * @var array<string, array<string, mixed>> $klasemen    `Klasemen::hitung()`, semua nomor
  * @var int                                 $belumTerbit nomor ber-juara yang belum terbit
@@ -18,6 +21,7 @@
 use App\Libraries\Hasil\Klasemen;
 
 $metodePoin = $metode === Klasemen::POIN;
+// ikon-sprite: image-down
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -35,8 +39,20 @@ $metodePoin = $metode === Klasemen::POIN;
         <div class="flex flex-wrap gap-2" role="group" aria-label="Unduh klasemen">
             <?= komponen('tombol_pdf', ['href' => site_url('admin/klasemen/pdf')]) ?>
             <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/klasemen/excel')]) ?>
+            <?php if ($klasemen !== []) : ?>
+                <?= komponen('tombol', ['label' => 'Flyer JPG', 'href' => site_url('admin/klasemen/jpg'), 'varian' => 'kedua', 'ikon' => 'image-down', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh flyer JPG juara umum semua kelompok umur', 'data-flyer-jpg' => 'klasemen']]) ?>
+            <?php endif ?>
         </div>
     </div>
+
+    <?php if ($klasemen !== []) : ?>
+        <div class="flex flex-wrap items-center gap-2" data-flyer-klasemen>
+            <span class="text-sm text-gray-700">Flyer JPG juara umum per KU (hanya nomor yang sudah terbit):</span>
+            <?php foreach ($klasemen as $k) : ?>
+                <?= komponen('tombol', ['label' => $k['label'], 'href' => site_url('admin/klasemen/jpg/' . $k['kunci']), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'image-down', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh flyer JPG juara umum ' . $k['label']]]) ?>
+            <?php endforeach ?>
+        </div>
+    <?php endif ?>
 
     <?php if ($belumTerbit > 0) : ?>
         <div id="belum-terbit">

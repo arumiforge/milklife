@@ -35,6 +35,7 @@ final class JejakHalamanAdminTest extends UjiBasisData
         '#^admin$#',                                   // pengalihan ke dasbor
         '#^admin/masuk$#',                             // halaman masuk, tata letak polos
         '#/(data|excel|ekspor|pdf|zip|unduh)$#',       // data tabel dan unduhan
+        '#/jpg(/|$)#',                                 // flyer JPG atau ZIP (F14-07)
         '#\((pdf|xlsx)\|#',                            // unduhan PDF/Excel berjenis
         '#^admin/nomor-atlet/cetak/contoh$#',          // contoh BIB (PDF)
         '#^admin/cadangan-pengganti/bib/contoh$#',     // contoh BIB cadangan (JPG)

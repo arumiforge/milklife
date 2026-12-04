@@ -7,7 +7,8 @@
  * - Kotak "Langkah berikutnya" di atas (`JadwalPertandingan::petunjuk()`):
  *   babak tanpa hari atau jam, hari tanpa sesi, jam tidak urut, kode
  *   kembar, UPP tanpa isi; tiap butir bertautan ke barisnya.
- * - Kartu Tampil untuk umum dan unduhan: sakelar, tombol PDF per hari
+ * - Kartu Tampil untuk umum dan unduhan: sakelar, tombol PDF dan flyer JPG
+ *   (F14-07, K242) per hari
  *   berlabel nama hari, Excel jadwal.
  * - Alat yang jarang dipakai (Excel panitia, Beri kode) dilipat
  *   dalam `<details>`.
@@ -189,11 +190,12 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasIsian, $kelasLab
         <?php if ($hari !== []) : ?>
             <div>
                 <h2 class="text-lg font-bold text-gray-900">Unduh jadwal</h2>
-                <p class="mt-1 text-sm text-gray-600">PDF per hari untuk dicetak atau dibagikan ke grup ofisial. Simpan jadwal dulu supaya perubahan ikut tercetak.</p>
+                <p class="mt-1 text-sm text-gray-600">PDF per hari untuk dicetak atau dibagikan ke grup ofisial. Flyer JPG per hari untuk media sosial (1080 × 1350; ZIP bila lebih dari satu gambar). Simpan jadwal dulu supaya perubahan ikut tercetak.</p>
                 <div class="mt-3 flex flex-wrap gap-2">
                     <div class="contents" data-unduh-hari>
                         <?php foreach ($hari as $h) : ?>
                             <?= komponen('tombol_pdf', ['href' => site_url('admin/jadwal-pertandingan/' . $h . '/pdf'), 'tombol' => ['label' => 'PDF ' . $hariPendek($h), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh PDF jadwal ' . JadwalPertandingan::namaHari($h)]]]) ?>
+                            <?= komponen('tombol', ['label' => 'Flyer JPG ' . $hariPendek($h), 'href' => site_url('admin/jadwal-pertandingan/' . $h . '/jpg'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'image-down', 'atribut' => ['aria-label' => 'Unduh flyer JPG jadwal ' . JadwalPertandingan::namaHari($h), 'data-flyer-jpg' => 'jadwal']]) ?>
                         <?php endforeach ?>
                     </div>
                     <?php if ($terjadwal > 0) : ?>
