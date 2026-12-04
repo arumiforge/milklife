@@ -12,7 +12,7 @@ Gambar G12-01 avatar atlet dari Codex digabung 4 Desember 2026 (#290).
 
 ### Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2
 
-Pesan pemilik 4 Desember 2026 setelah tinjauan keamanan dan UI/UX, wawancara tiga tahap (K236–K248) dan permintaan menu Sekolah per KU (K249). Paling banyak 3 sub-agen bersamaan; semua sebelum pembaruan server 8 Desember.
+Pesan pemilik 4 Desember 2026 setelah tinjauan keamanan dan UI/UX, wawancara tiga tahap (K236–K248) serta permintaan menu Sekolah per KU dan unduh grafik (K249, K250). Paling banyak 3 sub-agen bersamaan; semua sebelum pembaruan server 8 Desember.
 
 | Gelombang | Tugas | Isi | Status |
 |---|---|---|---|
@@ -28,6 +28,7 @@ Pesan pemilik 4 Desember 2026 setelah tinjauan keamanan dan UI/UX, wawancara tig
 | 4 | [F14-10](tugas/F14-10-halaman-publik-seragam-bib.md) | Halaman publik seragam (pita judul, jejak, tabel gradasi, pil) dan judul kolom "BIB" (K247, K248) | rencana |
 | 4 | [F14-11](tugas/F14-11-tab-formulir-admin-seragam.md) | Tab dan formulir panel admin seragam (K247) | rencana |
 | 2 | [F14-12](tugas/F14-12-sekolah-per-ku.md) | Menu Sekolah per KU: jumlah sekolah per KU, putra/putri, daftar sekolah, per nomor lomba, Excel (K249) | dikerjakan |
+| 2 | [F14-13](tugas/F14-13-unduh-grafik-gambar.md) | Tombol unduh gambar PNG di setiap grafik (K250) | dikerjakan |
 | — | Penutupan Tahap 14 | Panduan admin hari lomba (Kedatangan, tanpa pasal DQ di isian wasit), rancangan web dan panduan produksi ("Kode"), PETA-KODE, arsip | rencana |
 
 Pesanan gambar Codex: G14-01 ilustrasi nomor lomba putra dan putri, 28 berkas (`desain/tugas/G14-01-nomor-lomba-putra-putri.md`, K243), perlu sebelum 7 Desember. Latar flyer JPG diambil dari flyer kiriman pemilik (`public/aset/gambar/flyer/`, K242).
