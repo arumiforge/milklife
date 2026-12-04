@@ -105,7 +105,8 @@ final class TataLetakGalatTest extends UjiHalaman
         $this->taruhGambarUji('keadaan/galat-500.webp');
 
         $html = $this->renderGalat('production.php');
-        $this->assertStringContainsString('<img class="galat-gambar" src="' . base_url('aset/gambar/keadaan/galat-500.webp') . '" alt=""', $html);
+        // Ber-`?v=<sidik isi>` (K253).
+        $this->assertStringContainsString('<img class="galat-gambar" src="' . base_url('aset/gambar/keadaan/galat-500.webp') . '?v=', $html);
         $this->assertStringNotContainsString('<img', $this->renderGalat('error_404.php'), '404 memakai berkasnya sendiri.');
     }
 

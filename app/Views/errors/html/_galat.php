@@ -47,7 +47,9 @@ if (preg_match('/^[a-z0-9-]+\.webp$/D', $galatNama) === 1 && $galatFolder !== nu
 
     try {
         if (function_exists('base_url')) {
-            $galatGambar = base_url('aset/gambar/keadaan/' . $galatNama);
+            // Ber-`?v=<sidik isi>` (K253) bila `GambarOpsional` bisa dipakai.
+            $galatGambar = (class_exists(App\Libraries\GambarOpsional::class) && function_exists('sidik_berkas') ? App\Libraries\GambarOpsional::alamat('keadaan/' . $galatNama) : null)
+                ?? base_url('aset/gambar/keadaan/' . $galatNama);
         }
     } catch (Throwable) {
         $galatGambar = '/aset/gambar/keadaan/' . $galatNama;

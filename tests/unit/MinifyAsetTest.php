@@ -147,6 +147,28 @@ final class MinifyAsetTest extends CIUnitTestCase
         $this->assertSame('.baru{margin:0}', file_get_contents($this->folder . '/css/tema.min.css'));
     }
 
+    /**
+     * Image Docker menjalankan `aset:minify` di setiap deploy: berkas `.min` yang
+     * isinya sama tetap memberi sidik `?v=` yang sama walau waktu ubahnya baru (K253).
+     */
+    public function testSidikBerkasMinTetapBilaIsinyaSama(): void
+    {
+        MinifyAset::perkecil($this->folder);
+        touch($this->folder . '/css/tema.min.css', 1_700_000_000);
+        touch($this->folder . '/js/pendaftaran.min.js', 1_700_000_000);
+        clearstatcache();
+        $css = sidik_berkas($this->folder . '/css/tema.min.css');
+        $js  = sidik_berkas($this->folder . '/js/pendaftaran.min.js');
+
+        MinifyAset::perkecil($this->folder);
+        clearstatcache();
+
+        $this->assertNotSame(1_700_000_000, filemtime($this->folder . '/css/tema.min.css'), 'Berkas .min ditulis ulang.');
+        $this->assertNotNull($css);
+        $this->assertSame($css, sidik_berkas($this->folder . '/css/tema.min.css'));
+        $this->assertSame($js, sidik_berkas($this->folder . '/js/pendaftaran.min.js'));
+    }
+
     public function testFolderTidakAdaDitolakDenganPesanRamah(): void
     {
         $this->expectException(RuntimeException::class);

@@ -15,7 +15,7 @@ final class KomponenTampilanTest extends CIUnitTestCase
     {
         $svg = ikon('search', 'size-6');
 
-        $this->assertMatchesRegularExpression('#<use href="[^"]*aset/vendor/lucide/lucide\.svg(\?v=\d+)?\#search">#', $svg);
+        $this->assertMatchesRegularExpression('#<use href="[^"]*aset/vendor/lucide/lucide\.svg(\?v=[0-9a-f]{10})?\#search">#', $svg);
         $this->assertStringContainsString('class="ikon size-6"', $svg);
         $this->assertStringContainsString('aria-hidden="true"', $svg);
 

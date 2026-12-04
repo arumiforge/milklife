@@ -36,7 +36,7 @@ $pesan = static fn (string $kotak): string => isset($galat[$kotak])
 $label   = 'mb-1.5 block text-sm font-semibold text-gray-900';
 $bantuan = 'mt-1.5 text-sm text-gray-600';
 $halaman = static fn (int $n): string => site_url('admin/notifikasi') . ($n > 1 ? '?halaman=' . $n : '') . '#riwayat-notifikasi';
-$ikonAplikasi = base_url('aset/gambar/ikon-aplikasi/ikon-192.png');
+$ikonAplikasi = aset('gambar/ikon-aplikasi/ikon-192.png');
 // ikon-sprite: bell send smartphone history chevron-left chevron-right
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
