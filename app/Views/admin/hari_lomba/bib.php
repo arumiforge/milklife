@@ -34,7 +34,6 @@ use App\Libraries\Unggahan;
 $adaUnggahan = $tampilanBib->unggahan();
 $label       = 'mb-1.5 block text-sm font-semibold text-gray-900';
 $pilihan     = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
-$tombolKecil = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold whitespace-nowrap text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:outline-none focus:ring-4 focus:ring-gray-100';
 $angka       = static fn (int $n): string => number_format($n, 0, ',', '.');
 $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
 ?>
@@ -72,7 +71,7 @@ $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
                 <div class="relative overflow-hidden rounded-lg border border-gray-200 bg-gray-50" data-contoh-wadah>
                     <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-sm text-gray-600" data-contoh-keadaan aria-live="polite">
                         <span data-contoh-pesan>Membuat gambar contoh…</span>
-                        <button type="button" class="<?= $tombolKecil ?>" data-contoh-ulang hidden><?= ikon('refresh-cw', 'size-4') ?>Coba lagi</button>
+                        <?= komponen('tombol', ['label' => 'Coba lagi', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'refresh-cw', 'kelas' => 'whitespace-nowrap', 'atribut' => ['data-contoh-ulang' => true, 'hidden' => true]]) ?>
                     </div>
                     <img src="<?= site_url('admin/nomor-atlet/cetak/contoh') ?>?v=<?= esc(md5((string) $tampilanBib->latar), 'attr') ?>"
                         class="relative block h-auto w-full" id="contoh-bib" alt="Contoh nomor atlet (BIB) dengan tampilan yang berlaku" width="2480" height="1754" decoding="async">
@@ -113,7 +112,7 @@ $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-sekolah-bib">
         <h2 class="text-lg font-bold text-gray-900" id="judul-sekolah-bib">Per sekolah</h2>
         <?php if ($jumlahSekolah === 0) : ?>
-            <p class="text-gray-600" id="bib-sekolah-kosong">Belum ada sekolah yang atletnya sudah punya nomor atlet (BIB).</p>
+            <p class="text-sm text-gray-600" id="bib-sekolah-kosong">Belum ada sekolah yang atletnya sudah punya nomor atlet (BIB).</p>
         <?php else : ?>
             <div class="rounded-xl border border-gray-200 bg-gray-50 p-4" id="unduh-semua-sekolah">
                 <h3 class="font-semibold text-gray-900">Unduh semua sekolah (<?= $angka($jumlahSekolah) ?> sekolah, <?= $angka($jumlahSemua) ?> atlet)</h3>
@@ -175,9 +174,9 @@ $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
             <p class="text-sm text-gray-600">Kolom Kelompok umur: banyak atlet per kelompok umur. Unduhan per sekolah selalu berisi semua atlet sekolah itu.</p>
 
             <template id="templat-unduh-bib">
-                <div class="flex flex-wrap gap-2">
-                    <a class="<?= $tombolKecil ?> flex-1" href="<?= site_url('admin/nomor-atlet/cetak/sekolah/__KUNCI__/zip') ?>" aria-label="Gambar (ZIP JPG) BIB __NAMA__" data-unduh-bib="zip"><?= ikon('file-archive', 'size-4 text-primary-700') ?>Gambar (ZIP JPG)</a>
-                    <a class="<?= $tombolKecil ?> flex-1" href="<?= site_url('admin/nomor-atlet/cetak/sekolah/__KUNCI__/pdf') ?>" aria-label="PDF BIB __NAMA__" data-unduh-bib="pdf"><?= ikon('file-text', 'size-4 text-red-700') ?>PDF</a>
+                <div class="flex gap-2">
+                    <?= komponen('tombol_unduh', ['jenis' => 'zip', 'href' => site_url('admin/nomor-atlet/cetak/sekolah/__KUNCI__/zip'), 'label' => 'Gambar (ZIP JPG) BIB __NAMA__', 'teks' => 'Gambar (ZIP JPG)', 'atribut' => ['data-unduh-bib' => 'zip']]) ?>
+                    <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => site_url('admin/nomor-atlet/cetak/sekolah/__KUNCI__/pdf'), 'label' => 'PDF BIB __NAMA__', 'teks' => 'PDF', 'atribut' => ['data-unduh-bib' => 'pdf']]) ?>
                 </div>
             </template>
         <?php endif ?>
@@ -186,7 +185,7 @@ $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-bib">
         <h2 class="mb-3 text-lg font-bold text-gray-900" id="judul-bib">Per kelompok umur (PDF)</h2>
         <?php if ($jumlahSemua === 0) : ?>
-            <p class="text-gray-600" id="bib-kosong">Belum ada atlet dengan nomor atlet (BIB). Nomor atlet dibuat saat pendaftaran ditandai Lunas.</p>
+            <p class="text-sm text-gray-600" id="bib-kosong">Belum ada atlet dengan nomor atlet (BIB). Nomor atlet dibuat saat pendaftaran ditandai Lunas.</p>
         <?php else : ?>
             <div class="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200" id="daftar-bib">
                 <?php foreach ($kelompokUmur as $ku) : ?>

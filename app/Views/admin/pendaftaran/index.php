@@ -92,9 +92,9 @@ $pilihan = kelas_isian();
                 <span><span id="jumlah-dipilih">0</span> pendaftaran dicentang</span>
             </p>
             <div class="flex flex-wrap gap-2" data-tombol-aksi>
-                <?= komponen('tombol', ['label' => 'Tandai Lunas', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'circle-check', 'kelas' => 'min-h-11 disabled:pointer-events-none disabled:opacity-50', 'atribut' => ['name' => 'tindakan', 'value' => 'lunas', 'disabled' => true]]) ?>
-                <?= komponen('tombol', ['label' => 'Kembalikan ke Menunggu', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'hourglass', 'kelas' => 'min-h-11 disabled:pointer-events-none disabled:opacity-50', 'atribut' => ['name' => 'tindakan', 'value' => 'menunggu', 'disabled' => true]]) ?>
-                <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'min-h-11 text-red-700! disabled:pointer-events-none disabled:opacity-50', 'atribut' => ['name' => 'tindakan', 'value' => 'hapus', 'disabled' => true]]) ?>
+                <?= komponen('tombol', ['label' => 'Tandai Lunas', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'circle-check', 'kelas' => 'disabled:pointer-events-none disabled:opacity-50', 'atribut' => ['name' => 'tindakan', 'value' => 'lunas', 'disabled' => true]]) ?>
+                <?= komponen('tombol', ['label' => 'Kembalikan ke Menunggu', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'hourglass', 'kelas' => 'disabled:pointer-events-none disabled:opacity-50', 'atribut' => ['name' => 'tindakan', 'value' => 'menunggu', 'disabled' => true]]) ?>
+                <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'disabled:pointer-events-none disabled:opacity-50', 'atribut' => ['name' => 'tindakan', 'value' => 'hapus', 'disabled' => true]]) ?>
             </div>
         </form>
 

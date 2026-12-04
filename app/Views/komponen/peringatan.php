@@ -3,11 +3,17 @@
  * Kotak pesan (alert Flowbite Pro). Pembaca layar membacakan jenis bahaya/peringatan segera.
  *
  *     komponen('peringatan', ['jenis' => 'sukses', 'isi' => esc('Pendaftaran tersimpan.')]);
+ *     komponen('peringatan', ['jenis' => 'bahaya', 'isi' => '', 'atribut' => ['id' => 'galat-unggah', 'hidden' => true, 'data-galat' => true]]);
  *
- * @var string|null $jenis info (bawaan) | sukses | peringatan | bahaya
- * @var string|null $judul
- * @var string      $isi   HTML yang sudah di-escape
- * @var string|null $kelas
+ * Semua kotak info/peringatan memakai komponen ini (K247 butir 2), termasuk
+ * kotak yang diisi atau dimunculkan skrip: beri `id`/`data-*` dan `hidden`
+ * lewat `atribut`; skrip menulis isinya ke elemen `[data-peringatan-isi]`.
+ *
+ * @var string|null                $jenis   info (bawaan) | sukses | peringatan | bahaya
+ * @var string|null                $judul
+ * @var string                     $isi     HTML yang sudah di-escape
+ * @var string|null                $kelas
+ * @var array<string, scalar|null> $atribut atribut tambahan pada kotak (`id`, `data-*`, `hidden`, `aria-live`, `role`)
  */
 
 [$warna, $ikonJenis] = [
@@ -17,14 +23,14 @@
     'bahaya'     => ['border-red-200 bg-red-50 text-red-900', 'circle-alert'],
 ][$jenis ?? 'info'] ?? ['', 'info'];
 
-$peran = in_array($jenis ?? 'info', ['bahaya', 'peringatan'], true) ? 'alert' : 'status';
+$atribut = ($atribut ?? []) + ['role' => in_array($jenis ?? 'info', ['bahaya', 'peringatan'], true) ? 'alert' : 'status'];
 ?>
-<div class="<?= esc(trim('flex gap-3 rounded-xl border p-4 text-sm ' . $warna . ' ' . ($kelas ?? ''))) ?>" role="<?= $peran ?>">
+<div class="<?= esc(trim('flex gap-3 rounded-xl border p-4 text-sm ' . $warna . ' ' . ($kelas ?? ''))) ?>"<?= atribut_html($atribut) ?>>
     <?= ikon($ikonJenis, 'mt-0.5') ?>
-    <div>
+    <div class="min-w-0 flex-1">
         <?php if (! empty($judul)) : ?>
             <p class="font-semibold"><?= esc($judul) ?></p>
         <?php endif ?>
-        <div class="<?= empty($judul) ? '' : 'mt-1' ?>"><?= $isi ?></div>
+        <div class="<?= empty($judul) ? '' : 'mt-1' ?>" data-peringatan-isi><?= $isi ?></div>
     </div>
 </div>

@@ -2,6 +2,8 @@
 
 namespace App\Libraries\Pendaftaran;
 
+use App\Libraries\KelasTombol;
+
 /**
  * Kelas Tailwind bersama untuk wizard pendaftaran dan Cek Pendaftaran (F9-05).
  *
@@ -39,21 +41,33 @@ final class KelasTampilan
     /** Pilihan berupa tombol besar: `<label class="PILIHAN"><input type="radio" class="sr-only">Teks</label>`. */
     public const PILIHAN = 'flex flex-auto cursor-pointer flex-col items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-3 text-center font-bold text-primary-700 transition hover:bg-primary-50 has-checked:border-primary-700 has-checked:bg-primary-700 has-checked:text-white has-checked:shadow-lembut has-focus-visible:ring-4 has-focus-visible:ring-primary-200 [fieldset.is-invalid_&]:border-red-500 has-disabled:cursor-not-allowed has-disabled:border-dashed has-disabled:bg-gray-100 has-disabled:text-gray-500 has-disabled:hover:bg-gray-100 has-[:checked:disabled]:border-solid has-[:checked:disabled]:border-gray-600 has-[:checked:disabled]:bg-gray-600 has-[:checked:disabled]:text-white has-[:checked:disabled]:shadow-none';
 
-    public const TOMBOL = 'inline-flex items-center justify-center gap-2 rounded-lg text-center font-semibold transition-colors focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60';
+    /**
+     * Tombol wizard dan Cek Pendaftaran memakai kelas yang sama dengan
+     * `komponen('tombol')` (`Libraries/KelasTombol`, K247): tombol utama
+     * bergaya sapuan kuas, tombol hapus baris bergaris merah.
+     */
+    public const TOMBOL = KelasTombol::DASAR . ' disabled:cursor-not-allowed disabled:opacity-60';
 
-    public const UTAMA = self::TOMBOL . ' min-h-11 bg-primary-700 px-5 py-2.5 text-sm text-white hover:bg-primary-800 focus:ring-primary-300';
+    /** Sama dengan `komponen('tombol')` varian `utama`. */
+    public const UTAMA = self::TOMBOL . ' ' . KelasTombol::UTAMA . ' ' . KelasTombol::SEDANG;
 
-    public const UTAMA_BESAR = self::TOMBOL . ' min-h-12 bg-oranye-600 px-6 py-3 text-base text-white hover:bg-oranye-700 focus:ring-oranye-300';
+    /** Sama dengan `komponen('tombol')` varian `oranye` ukuran `besar`. */
+    public const UTAMA_BESAR = self::TOMBOL . ' ' . KelasTombol::ORANYE . ' ' . KelasTombol::BESAR;
 
-    public const KEDUA = self::TOMBOL . ' min-h-11 border border-gray-300 bg-white px-5 py-2.5 text-sm text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:ring-gray-100';
+    /** Sama dengan `komponen('tombol')` varian `kedua`. */
+    public const KEDUA = self::TOMBOL . ' ' . KelasTombol::KEDUA . ' ' . KelasTombol::SEDANG;
 
-    public const GARIS = self::TOMBOL . ' min-h-11 border border-gray-300 bg-white px-4 py-2 text-sm text-primary-700 hover:bg-primary-50 focus:ring-primary-200';
+    /** Nama lama untuk `KEDUA` (tombol bergaris abu-abu). */
+    public const GARIS = self::KEDUA;
 
-    public const GARIS_KECIL = self::TOMBOL . ' min-h-11 border border-gray-300 bg-white px-3 py-1.5 text-sm text-primary-700 hover:bg-primary-50 focus:ring-primary-200';
+    /** Sama dengan `komponen('tombol')` varian `kedua` ukuran `kecil`. */
+    public const GARIS_KECIL = self::TOMBOL . ' ' . KelasTombol::KEDUA . ' ' . KelasTombol::KECIL;
 
-    public const HAPUS_KECIL = self::TOMBOL . ' min-h-11 border border-red-600 bg-white px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 focus:ring-red-200';
+    /** Sama dengan `komponen('tombol')` varian `bahaya-garis` ukuran `kecil`: hapus satu baris. */
+    public const HAPUS_KECIL = self::TOMBOL . ' ' . KelasTombol::BAHAYA_GARIS . ' ' . KelasTombol::KECIL;
 
-    public const WA = self::TOMBOL . ' min-h-11 bg-green-700 px-5 py-2.5 text-sm text-white hover:bg-green-800 focus:ring-green-300';
+    /** Tombol WhatsApp: warna merek WhatsApp, ukuran sama dengan tombol `sedang`. */
+    public const WA = self::TOMBOL . ' bg-green-700 text-white hover:bg-green-800 focus:ring-green-300 ' . KelasTombol::SEDANG;
 
     public const TAUTAN = 'inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-700 hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-200';
 }

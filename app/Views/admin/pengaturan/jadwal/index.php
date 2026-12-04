@@ -23,17 +23,17 @@ use App\Models\TautanModel;
     <?= $this->include('admin/pengaturan/_navigasi') ?>
 
     <?php if ($daftar === []) : ?>
-        <section class="kartu-kosong flex flex-col items-center rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-6 text-center" aria-labelledby="judul-jadwal-kosong" data-jadwal-kosong>
-            <span class="mb-4 inline-flex size-14 items-center justify-center rounded-2xl bg-primary-100 text-primary-700"><?= ikon('clock', 'size-7') ?></span>
-            <h2 id="judul-jadwal-kosong" class="text-lg font-bold text-gray-900">Belum ada agenda</h2>
-            <p class="mt-1 text-gray-600">
-                Tambahkan sosialisasi daring, pertemuan teknik (technical meeting), atau kegiatan lain supaya sekolah tahu
-                kapan dan di mana harus hadir. Agenda tampil di halaman depan.
-            </p>
-            <div class="mt-5">
-                <?= komponen('tombol', ['label' => 'Tambah agenda', 'href' => site_url('admin/pengaturan/jadwal/tambah'), 'ikon' => 'plus']) ?>
-            </div>
-        </section>
+        <?= komponen('kosong', [
+            'padat'   => true,
+            'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'],
+            'ikon'    => 'clock',
+            'judul'   => 'Belum ada agenda',
+            'idJudul' => 'judul-jadwal-kosong',
+            'teks'    => 'Tambahkan sosialisasi daring, pertemuan teknik (technical meeting), atau kegiatan lain supaya sekolah tahu kapan dan di mana harus hadir. Agenda tampil di halaman depan.',
+            'aksi'    => komponen('tombol', ['label' => 'Tambah agenda', 'href' => site_url('admin/pengaturan/jadwal/tambah'), 'ikon' => 'plus']),
+            'kelas'   => 'kartu-kosong',
+            'atribut' => ['role' => 'region', 'aria-labelledby' => 'judul-jadwal-kosong', 'data-jadwal-kosong' => true],
+        ]) ?>
     <?php else : ?>
         <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-daftar-jadwal">
             <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -99,13 +99,13 @@ use App\Models\TautanModel;
                                 </td>
                                 <td class="px-4 py-3 align-top">
                                     <div class="flex flex-wrap justify-end gap-2">
-                                        <?= komponen('tombol', ['label' => 'Ubah', 'href' => site_url('admin/pengaturan/jadwal/' . (int) $jadwal['id'] . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah ' . $jadwal['judul']]]) ?>
+                                        <?= komponen('tombol', ['label' => 'Ubah', 'href' => site_url('admin/pengaturan/jadwal/' . (int) $jadwal['id'] . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah ' . $jadwal['judul']]]) ?>
                                         <form action="<?= site_url('admin/pengaturan/jadwal/' . (int) $jadwal['id'] . '/hapus') ?>" method="post"
                                             data-konfirmasi="<?= esc('Agenda "' . $jadwal['judul'] . '" akan dihapus dari daftar dan dari halaman depan. Tindakan ini tidak bisa dibatalkan.', 'attr') ?>"
                                             data-konfirmasi-judul="Hapus agenda?"
                                             data-konfirmasi-tombol="Hapus agenda">
                                             <?= csrf_field() ?>
-                                            <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap text-red-700 hover:text-red-800', 'atribut' => ['aria-label' => 'Hapus ' . $jadwal['judul']]]) ?>
+                                            <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Hapus ' . $jadwal['judul']]]) ?>
                                         </form>
                                     </div>
                                 </td>

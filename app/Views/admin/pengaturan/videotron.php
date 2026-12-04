@@ -55,7 +55,7 @@ $kartu = kelas_kartu();
                     <?php endif ?>
                 </p>
                 <?php if ($isian['tampil']) : ?>
-                    <div class="mt-3"><?= komponen('tombol', ['label' => 'Buka daftar tampilan', 'href' => site_url('layar'), 'varian' => 'kedua', 'ikon' => 'monitor', 'ukuran' => 'kecil', 'kelas' => 'min-h-11', 'atribut' => ['target' => '_blank', 'rel' => 'noopener', 'data-buka-layar' => '']]) ?></div>
+                    <div class="mt-3"><?= komponen('tombol', ['label' => 'Buka daftar tampilan', 'href' => site_url('layar'), 'varian' => 'kedua', 'ikon' => 'monitor', 'ukuran' => 'kecil', 'atribut' => ['target' => '_blank', 'rel' => 'noopener', 'data-buka-layar' => '']]) ?></div>
                 <?php endif ?>
             </section>
 

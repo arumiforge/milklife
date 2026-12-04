@@ -107,6 +107,7 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
             <?= komponen('tombol', ['label' => 'Daftar sekarang', 'varian' => 'oranye']) ?>
             <?= komponen('tombol', ['label' => 'Unduh bukti PDF', 'varian' => 'kedua', 'ikon' => 'download']) ?>
             <?= komponen('tombol', ['label' => 'Hapus album', 'varian' => 'bahaya', 'ikon' => 'trash-2']) ?>
+            <?= komponen('tombol', ['label' => 'Hapus baris', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'ikon' => 'trash-2']) ?>
             <?= komponen('tombol', ['label' => 'Batal', 'varian' => 'hantu']) ?>
             <?= komponen('tombol', ['label' => 'Menyimpan…', 'nonaktif' => true, 'ikon' => 'loader-circle', 'kelas' => '[&_svg]:animate-spin']) ?>
             <?= komponen('tombol', ['label' => 'Kecil', 'ukuran' => 'kecil', 'varian' => 'kedua']) ?>
@@ -246,7 +247,7 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
             <?= komponen('tombol', ['label' => 'Pilihan unduhan', 'varian' => 'kedua', 'ikon' => 'chevron-down', 'ikonKanan' => true, 'atribut' => ['id' => 'tombol-dropdown', 'data-dropdown-toggle' => 'dropdown-contoh']]) ?>
             <div id="dropdown-contoh" class="z-10 hidden w-48 rounded-xl border border-gray-200 bg-white p-1 shadow-angkat">
                 <a href="#interaktif" class="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm hover:bg-gray-100"><?= ikon('file-text') ?>PDF</a>
-                <a href="#interaktif" class="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm hover:bg-gray-100"><?= ikon('sheet') ?>Excel</a>
+                <a href="#interaktif" class="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm hover:bg-gray-100"><?= ikon('file-spreadsheet') ?>Excel</a>
             </div>
             <?= komponen('tombol', ['label' => 'Arahkan ke sini', 'varian' => 'hantu', 'ikon' => 'circle-help', 'atribut' => ['data-tooltip-target' => 'tooltip-contoh']]) ?>
             <div id="tooltip-contoh" role="tooltip" class="tooltip invisible absolute z-10 inline-block rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white opacity-0 shadow-xs transition-opacity">Tooltip berisi keterangan singkat.<div class="tooltip-arrow" data-popper-arrow></div></div>

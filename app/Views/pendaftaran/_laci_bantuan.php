@@ -41,7 +41,7 @@ $judul      = [1 => 'Data sekolah', 2 => 'Ofisial', 3 => 'Atlet', 4 => 'Biaya', 
                     <img src="<?= esc($gambar) ?>" alt="" class="gambar-panduan mb-3 h-auto w-full rounded-xl bg-primary-50" width="1200" height="900" loading="lazy">
                 <?php endif ?>
                 <?php if ($butir === []) : ?>
-                    <p class="text-gray-500">Belum ada tanya-jawab untuk langkah ini. Buka semua bantuan atau tanya panitia.</p>
+                    <p class="text-sm text-gray-600">Belum ada tanya-jawab untuk langkah ini. Buka semua bantuan atau tanya panitia.</p>
                 <?php else : ?>
                     <div id="laci-akordeon-<?= $langkah ?>" data-accordion="collapse" data-active-classes="bg-primary-50 text-primary-900" data-inactive-classes="text-gray-900" class="overflow-hidden rounded-xl border border-gray-200">
                         <?php foreach ($butir as $b) : ?>
@@ -62,7 +62,7 @@ $judul      = [1 => 'Data sekolah', 2 => 'Ofisial', 3 => 'Atlet', 4 => 'Biaya', 
             </div>
         <?php endforeach ?>
 
-        <p class="mt-3 text-gray-500" data-cari-kosong-laci hidden>Belum ada jawaban yang cocok. Coba kata lain, atau buka semua bantuan.</p>
+        <p class="mt-3 text-sm text-gray-600" data-cari-kosong-laci hidden>Belum ada jawaban yang cocok. Coba kata lain, atau buka semua bantuan.</p>
 
         <div class="mt-6 grid gap-2">
             <a class="<?= K::GARIS ?>" href="<?= site_url('bantuan') ?>" target="_blank" rel="noopener">

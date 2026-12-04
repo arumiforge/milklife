@@ -60,7 +60,7 @@ $denah        = DenahVenue::gambar();
                     <img src="<?= esc($denah['alamat'], 'attr') ?>" alt="Denah venue yang tampil di halaman Jadwal" class="h-auto w-full" loading="lazy"<?= $denah['lebar'] > 0 ? ' width="' . $denah['lebar'] . '" height="' . $denah['tinggi'] . '"' : '' ?>>
                 </a>
             <?php else : ?>
-                <p class="rounded-xl border border-dashed border-gray-300 p-4 text-sm text-gray-600">Belum ada denah.</p>
+                <p class="text-sm text-gray-600">Belum ada denah.</p>
             <?php endif ?>
             <div class="space-y-3">
                 <form action="<?= site_url('admin/pengaturan/halaman-depan/jadwal/denah') ?>" method="post" enctype="multipart/form-data" class="space-y-3">

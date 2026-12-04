@@ -134,7 +134,7 @@ $kelasBaris   = 'border-b border-gray-100 last:border-b-0 hover:bg-gray-50';
                                 <td class="<?= $kelasTd ?> text-gray-600"><?= esc($s['lokasi']) ?></td>
                                 <td class="<?= $kelasTd ?> text-gray-600"><?= esc($s['alasan']) ?></td>
                                 <td class="<?= $kelasTd ?> text-end">
-                                    <?= komponen('tombol', ['label' => 'Ubah', 'href' => site_url('admin/sekolah/' . (int) $s['id'] . '/ubah'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11']) ?>
+                                    <?= komponen('tombol', ['label' => 'Ubah', 'href' => site_url('admin/sekolah/' . (int) $s['id'] . '/ubah'), 'varian' => 'kedua', 'ukuran' => 'kecil']) ?>
                                 </td>
                             </tr>
                         <?php endforeach ?>

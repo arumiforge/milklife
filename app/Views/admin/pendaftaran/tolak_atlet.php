@@ -55,7 +55,7 @@ $kalimatKonfirmasi = 'Atlet yang dicentang akan dikeluarkan dari pendaftaran ' .
             <p class="text-lg text-gray-900"><?= esc($p['nama_sekolah']) ?> <span class="text-base text-gray-500">· <?= esc($p['jenjang_label']) ?></span></p>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900" role="note">
+        <div class="flex gap-3 rounded-xl border border-transparent bg-primary-100 p-4 text-sm text-primary-900" role="note">
             <?= ikon('info', 'mt-0.5 shrink-0') ?>
             <div>
                 Atlet yang ditolak dikeluarkan dari pendaftaran ini, dan NISN-nya bisa didaftarkan lagi oleh sekolah.
@@ -66,7 +66,7 @@ $kalimatKonfirmasi = 'Atlet yang dicentang akan dikeluarkan dari pendaftaran ' .
     </section>
 
     <?php if ($galat !== []) : ?>
-        <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert" id="galat-tolak" tabindex="-1">
+        <div class="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert" id="galat-tolak" tabindex="-1">
             <?= ikon('circle-alert', 'mt-0.5 shrink-0') ?>
             <ul class="list-disc space-y-0.5 ps-5">
                 <?php foreach ($galat as $pesan) : ?>
@@ -77,7 +77,7 @@ $kalimatKonfirmasi = 'Atlet yang dicentang akan dikeluarkan dari pendaftaran ' .
     <?php endif ?>
 
     <?php if ($lunas) : ?>
-        <div class="flex items-start gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" role="status" id="tolak-lunas">
+        <div class="flex gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" role="status" id="tolak-lunas">
             <?= ikon('triangle-alert', 'mt-0.5 shrink-0') ?>
             <p>
                 Pendaftaran ini sudah Lunas. Atletnya tidak bisa ditolak.

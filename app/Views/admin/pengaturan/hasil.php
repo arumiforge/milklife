@@ -79,7 +79,7 @@ $kartu = kelas_kartu();
                     Angka bulat 0–<?= MetodeKlasemen::POIN_MAKSIMAL ?>, tidak boleh naik untuk peringkat berikutnya. Peringkat sama di Final mendapat poin yang sama.
                 </p>
                 <?php if (isset($galat['poin'])) : ?>
-                    <p class="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-900" id="poin-galat" role="alert"><?= esc($galat['poin']) ?></p>
+                    <?= komponen('peringatan', ['jenis' => 'bahaya', 'isi' => esc($galat['poin']), 'kelas' => 'mb-3', 'atribut' => ['id' => 'poin-galat']]) ?>
                 <?php endif ?>
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <?php foreach ($poin as $i => $nilai) : ?>

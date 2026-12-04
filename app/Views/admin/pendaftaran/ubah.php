@@ -115,7 +115,7 @@ $kartuPj = static function (string $k, ?int $urut, array $orang) use ($tandai, $
         <div class="h-full rounded-xl border border-gray-200 p-4">
             <div class="mb-3 flex items-start justify-between gap-2">
                 <h3 class="font-bold text-gray-900">Ofisial <span class="urut-kartu"><?= $urut === null ? '' : $urut ?></span></h3>
-                <?= komponen('tombol', ['label' => 'Hapus', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'hapus-kartu min-h-11 text-red-700!']) ?>
+                <?= komponen('tombol', ['label' => 'Hapus', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'hapus-kartu']) ?>
             </div>
             <input type="hidden" name="<?= $nameDasar ?>[id]" value="<?= $orang['id'] === null ? '' : (int) $orang['id'] ?>">
             <div class="flex items-start gap-3">
@@ -235,7 +235,7 @@ $kartuAtlet = static function (string $k, ?int $urut, array $atlet) use ($tandai
                     <span class="<?= $lencanaAbu ?>">Baru</span>
                 <?php endif ?>
             </h3>
-            <?= komponen('tombol', ['label' => 'Hapus atlet', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'hapus-kartu min-h-11 text-red-700!']) ?>
+            <?= komponen('tombol', ['label' => 'Hapus atlet', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'hapus-kartu']) ?>
         </div>
         <input type="hidden" name="<?= $nameDasar ?>[id]" value="<?= $atlet['id'] === null ? '' : (int) $atlet['id'] ?>">
         <div class="grid grid-cols-2 gap-4 xl:grid-cols-12">
@@ -379,7 +379,7 @@ $kartu = kelas_kartu();
         <span class="text-gray-600">Total tersimpan <?= esc(rupiah($p['total'])) ?></span>
     </div>
 
-    <div class="flex items-start gap-3 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900" id="keterangan-ubah">
+    <div class="flex gap-3 rounded-xl border border-transparent bg-primary-100 p-4 text-sm text-primary-900" id="keterangan-ubah">
         <?= ikon('info', 'mt-0.5 shrink-0') ?>
         <ul class="list-disc space-y-1 ps-4">
             <li>Aturan pendaftaran tetap berlaku: NISN tidak boleh dipakai pendaftaran lain, kelompok umur mengikuti tahun lahir dan jenjang sekolah, dan regu beregu baru harus lengkap (tepat sejumlah inti). Regu yang sudah terdaftar boleh kurang inti, tetapi tidak boleh lebih. Regu yang kurang inti ditandai di rincian.</li>

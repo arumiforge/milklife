@@ -41,9 +41,9 @@ $sprite  = alamat_sprite_ikon();
         <?= view('tata_letak/_bilah_kemajuan_tw', [], ['saveData' => false]) ?>
 
         <noscript>
-            <div class="mt-6 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900">
+            <?php ob_start() ?>
                 Halaman pendaftaran membutuhkan JavaScript. Nyalakan JavaScript di peramban Anda, lalu muat ulang halaman ini.
-            </div>
+            <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'kelas' => 'mt-6']) ?>
         </noscript>
 
         <div id="wizard-pendaftaran" class="wizard scroll-mt-20" data-sprite="<?= esc($sprite, 'attr') ?>" hidden>
@@ -51,9 +51,9 @@ $sprite  = alamat_sprite_ikon();
                 <?= komponen('langkah', ['daftar' => $langkah, 'tombol' => true]) ?>
             </nav>
 
-            <div id="peringatan-draf" class="mb-4 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" role="status" hidden>
+            <?php ob_start() ?>
                 Isian belum bisa disimpan di peramban ini. Jangan muat ulang halaman sampai pendaftaran tersimpan.
-            </div>
+            <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'kelas' => 'mb-4', 'atribut' => ['id' => 'peringatan-draf', 'role' => 'status', 'hidden' => true]]) ?>
 
             <?= $this->include('pendaftaran/_langkah_sekolah') ?>
             <?= $this->include('pendaftaran/_langkah_penanggung_jawab') ?>

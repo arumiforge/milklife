@@ -79,7 +79,7 @@ $maksimalIndividu = (int) $wizard['aturan']['nomor_individu_maksimal'];
 
     <div class="daftar-sementara mt-6" aria-live="polite">
         <h3 class="flex flex-wrap items-center gap-2 text-xl font-bold text-primary-900">Daftar sementara <span class="rounded-md bg-gray-200 px-2.5 py-0.5 text-sm font-semibold text-gray-800" id="jumlah-atlet">0 atlet</span></h3>
-        <p class="mt-2 text-gray-500" id="daftar-kosong">Belum ada atlet. Isi formulir di atas lalu tekan "Tambahkan ke daftar".</p>
+        <p class="mt-2 text-sm text-gray-600" id="daftar-kosong">Belum ada atlet. Isi formulir di atas lalu tekan "Tambahkan ke daftar".</p>
 
         <div id="bagian-individu" hidden>
             <h4 class="daftar-judul mt-5 mb-2 flex items-center gap-2 font-semibold text-primary-700"><?= ikon('user', 'size-5') ?> Individu</h4>

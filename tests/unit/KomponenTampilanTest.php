@@ -84,6 +84,83 @@ final class KomponenTampilanTest extends CIUnitTestCase
     }
 
     /**
+     * Tombol seragam (K247 butir 1, F14-09): ukuran kecil 44 piksel, varian
+     * hapus baris `bahaya-garis`, label ber-HTML dan label yang hanya tampil di
+     * layar lebar; tombol wizard memakai kelas yang sama dengan komponen.
+     */
+    public function testTombolSeragamDenganTombolWizard(): void
+    {
+        $kecil = komponen('tombol', ['label' => 'Ubah', 'ukuran' => 'kecil', 'varian' => 'kedua']);
+        $this->assertStringContainsString('min-h-11 px-3', $kecil, 'Ukuran kecil paling sedikit 44 piksel tanpa tambalan kelas.');
+        $this->assertStringNotContainsString('min-h-9', $kecil);
+
+        $hapus = komponen('tombol', ['label' => 'Hapus', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'tipe' => 'submit']);
+        $this->assertStringContainsString('border-red-600 bg-white text-red-700', $hapus);
+        $this->assertStringContainsString('bg-red-700 text-white', komponen('tombol', ['label' => 'Hapus', 'varian' => 'bahaya']));
+
+        $html = komponen('tombol', ['labelHtml' => 'Hapus<span class="sr-only"> foto 1</span>', 'label' => '<diabaikan>', 'varian' => 'bahaya-garis']);
+        $this->assertStringContainsString('Hapus<span class="sr-only"> foto 1</span>', $html);
+        $this->assertStringNotContainsString('diabaikan', $html);
+
+        $lebar = komponen('tombol', ['label' => 'Ubah', 'labelKelas' => 'hidden xl:inline', 'ikon' => 'pencil', 'atribut' => ['aria-label' => 'Ubah 60 m']]);
+        $this->assertStringContainsString('<span class="hidden xl:inline">Ubah</span>', $lebar);
+        $this->assertStringContainsString('aria-label="Ubah 60 m"', $lebar);
+
+        $kelasUtama = (string) preg_replace('/^.*class="([^"]*)".*$/s', '$1', komponen('tombol', ['label' => 'Lanjut']));
+        foreach (explode(' ', $kelasUtama) as $kelas) {
+            $this->assertStringContainsString(' ' . $kelas . ' ', ' ' . App\Libraries\Pendaftaran\KelasTampilan::UTAMA . ' ', 'Tombol utama wizard sama dengan komponen: ' . $kelas);
+        }
+        $this->assertStringContainsString('tombol-utama-berart tombol-berart-oranye', App\Libraries\Pendaftaran\KelasTampilan::UTAMA_BESAR, 'Tombol utama publik bergaya sapuan kuas.');
+        $this->assertStringContainsString(App\Libraries\KelasTombol::BAHAYA_GARIS, App\Libraries\Pendaftaran\KelasTampilan::HAPUS_KECIL);
+    }
+
+    /**
+     * Panel admin dan wizard tidak lagi memakai pola tombol lama (K247 butir 1):
+     * tambalan `min-h-11` pada `komponen('tombol')`, tombol hapus bergaris
+     * `border-red-300`, atau tombol `kedua` berteks merah.
+     */
+    public function testPanelDanWizardTanpaPolaTombolLama(): void
+    {
+        $pola = [
+            'tambalan min-h-11'         => "#'kelas'\\s*=>\\s*'[^']*\\bmin-h-11\\b#",
+            'garis border-red-300'      => '#<(a|button)\\b[^>]*border-red-300#',
+            'kedua berteks merah'       => "#'varian'\\s*=>\\s*'kedua'[^\\]]*'kelas'\\s*=>\\s*'[^']*text-red-700#",
+        ];
+
+        foreach (['admin', 'pendaftaran'] as $folder) {
+            $berkas = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(APPPATH . 'Views/' . $folder, FilesystemIterator::SKIP_DOTS));
+
+            foreach ($berkas as $b) {
+                if ($b->getExtension() !== 'php') {
+                    continue;
+                }
+                $isi = (string) file_get_contents($b->getPathname());
+
+                foreach ($pola as $nama => $regex) {
+                    $this->assertDoesNotMatchRegularExpression($regex, $isi, $nama . ' di ' . $folder . '/' . $b->getFilename());
+                }
+            }
+        }
+    }
+
+    /**
+     * Kotak pesan menerima atribut (K247 butir 2): kotak yang dimunculkan
+     * skrip tetap memakai komponen, isinya di `[data-peringatan-isi]`.
+     */
+    public function testPeringatanMenerimaAtribut(): void
+    {
+        $html = komponen('peringatan', ['jenis' => 'bahaya', 'isi' => '', 'atribut' => ['id' => 'galat-unggah', 'hidden' => true, 'data-galat' => true, 'onclick' => 'jahat()']]);
+        $this->assertStringContainsString(' id="galat-unggah" hidden data-galat role="alert"', $html);
+        $this->assertStringNotContainsString('onclick', $html);
+        $this->assertStringContainsString('data-peringatan-isi', $html);
+
+        $catatan = komponen('peringatan', ['isi' => 'Info', 'atribut' => ['role' => 'note']]);
+        $this->assertSame(1, substr_count($catatan, 'role='), 'Peran bawaan bisa diganti tanpa ganda.');
+        $this->assertStringContainsString('role="note"', $catatan);
+        $this->assertStringContainsString('bg-primary-100 text-primary-900', $catatan, 'Satu gaya info.');
+    }
+
+    /**
      * Tombol unduh ikon saja (F11-10, K174 butir 8): nama aksesibel lengkap,
      * label kecil hanya hiasan, ikon lembar kerja atau PDF.
      */
@@ -109,6 +186,13 @@ final class KomponenTampilanTest extends CIUnitTestCase
         $this->assertMatchesRegularExpression('#<span class="[^"]*left-1/2 -translate-x-1/2[^"]*" aria-hidden="true">#', $tengah);
         $this->assertStringNotContainsString(' end-0 ', $tengah);
         $this->assertStringContainsString('start-0', komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => '/x.pdf', 'tambat' => 'awal']));
+
+        // JPG (flyer) dan ZIP juga ikon saja (K247 butir 1).
+        $jpg = komponen('tombol_unduh', ['jenis' => 'jpg', 'href' => '/x.jpg', 'label' => 'Unduh flyer JPG', 'teks' => 'Flyer JPG']);
+        $this->assertStringContainsString('#image-down', $jpg);
+        $this->assertStringContainsString('aria-label="Unduh flyer JPG"', $jpg);
+        $this->assertStringContainsString('data-tombol-unduh="jpg"', $jpg);
+        $this->assertStringContainsString('#file-archive', komponen('tombol_unduh', ['jenis' => 'zip', 'href' => '/x.zip']));
     }
 
     public function testIsianMenandaiGalatUntukPembacaLayar(): void
@@ -199,6 +283,11 @@ final class KomponenTampilanTest extends CIUnitTestCase
 
         $this->assertStringNotContainsString('<img', $html, 'K41: gambar yang belum ada tidak tampil sebagai kotak kosong.');
         $this->assertStringContainsString('#trophy', $html);
+
+        $padat = komponen('kosong', ['padat' => true, 'judul' => 'Belum ada agenda', 'idJudul' => 'judul-kosong', 'teksHtml' => 'Buka <a href="/x">Pengecekan</a>.', 'kelas' => 'kartu-kosong', 'atribut' => ['data-jadwal-kosong' => true]]);
+        $this->assertStringContainsString('<h2 class="text-lg font-bold text-gray-900" id="judul-kosong">', $padat);
+        $this->assertStringContainsString('Buka <a href="/x">Pengecekan</a>.', $padat);
+        $this->assertMatchesRegularExpression('#<div class="[^"]*kartu-kosong" data-jadwal-kosong>#', $padat);
     }
 
     public function testLangkahMenandaiLangkahSekarang(): void

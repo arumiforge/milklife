@@ -179,7 +179,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
             <form action="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/hapus') ?>" method="post" id="hapus-babak" data-peringatan="<?= esc(implode(' ', $dialogHapus['peringatan']), 'attr') ?>"
                 data-konfirmasi="<?= esc($dialogHapus['isi'], 'attr') ?>" data-konfirmasi-judul="<?= esc($dialogHapus['judul'], 'attr') ?>" data-konfirmasi-tombol="<?= esc($dialogHapus['tombol'], 'attr') ?>">
                 <?= csrf_field() ?>
-                <?= komponen('tombol', ['label' => 'Hapus babak', 'tipe' => 'submit', 'varian' => 'bahaya', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'min-h-11']) ?>
+                <?= komponen('tombol', ['label' => 'Hapus babak', 'tipe' => 'submit', 'varian' => 'bahaya', 'ukuran' => 'kecil', 'ikon' => 'trash-2']) ?>
             </form>
         </div>
         <?php if ($hasil === []) : ?>
@@ -289,7 +289,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
         </summary>
         <p class="mt-3 text-sm text-gray-600">Centang <?= $beregu ? 'regu' : 'atlet' ?> yang ikut babak ini. Calon peserta: <?= $beregu ? 'regu' : 'atlet' ?> dari pendaftaran Lunas di nomor ini. Peserta yang dikeluarkan kehilangan prestasinya di babak ini.</p>
         <?php if ($pilihan === []) : ?>
-            <p class="mt-3 text-gray-600" id="calon-kosong">Belum ada <?= $beregu ? 'regu' : 'atlet' ?> dari pendaftaran Lunas di nomor ini.</p>
+            <p class="mt-3 text-sm text-gray-600" id="calon-kosong">Belum ada <?= $beregu ? 'regu' : 'atlet' ?> dari pendaftaran Lunas di nomor ini.</p>
         <?php else : ?>
             <form action="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/peserta') ?>" method="post" class="mt-4 space-y-4"<?= $hasil === [] ? '' : ' data-konfirmasi="Peserta yang tidak dicentang akan dikeluarkan dari babak ini. Prestasinya di babak ini ikut terhapus." data-konfirmasi-judul="Simpan peserta?" data-konfirmasi-tombol="Simpan peserta" data-konfirmasi-jenis="utama"' ?>>
                 <?= csrf_field() ?>

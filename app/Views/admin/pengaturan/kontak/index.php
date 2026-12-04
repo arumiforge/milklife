@@ -75,10 +75,7 @@ $ikonMedia = static fn (string $nama): string => match ($nama) {
             </div>
 
             <?php if ($b['daftar'] === []) : ?>
-                <div class="kontak-kosong flex flex-col items-center rounded-xl border border-dashed border-gray-300 px-4 py-6 text-center text-gray-600" data-kontak-kosong>
-                    <span class="mb-2 inline-flex size-12 items-center justify-center rounded-2xl bg-primary-100 text-primary-700"><?= ikon($b['ikon'], 'size-6') ?></span>
-                    <p class="max-w-xl"><?= esc($b['kosong']) ?></p>
-                </div>
+                <p class="kontak-kosong text-sm text-gray-600" data-kontak-kosong><?= esc($b['kosong']) ?></p>
             <?php else : ?>
                 <div class="relative overflow-x-auto rounded-xl border border-gray-200">
                     <table class="w-full text-left text-sm text-gray-700" data-tabel-klien>
@@ -113,13 +110,13 @@ $ikonMedia = static fn (string $nama): string => match ($nama) {
                                     </td>
                                     <td class="px-4 py-3 align-top">
                                         <div class="flex flex-wrap justify-end gap-2">
-                                            <?= komponen('tombol', ['label' => 'Ubah', 'href' => site_url('admin/pengaturan/kontak/' . (int) $kontak['id'] . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah ' . $kontak['label']]]) ?>
+                                            <?= komponen('tombol', ['label' => 'Ubah', 'href' => site_url('admin/pengaturan/kontak/' . (int) $kontak['id'] . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah ' . $kontak['label']]]) ?>
                                             <form action="<?= site_url('admin/pengaturan/kontak/' . (int) $kontak['id'] . '/hapus') ?>" method="post"
                                                 data-konfirmasi="<?= esc($b['judul'] . ' "' . $kontak['label'] . '" akan dihapus dari daftar dan dari halaman depan. Tindakan ini tidak bisa dibatalkan.', 'attr') ?>"
                                                 data-konfirmasi-judul="Hapus <?= $b['nama'] ?>?"
                                                 data-konfirmasi-tombol="Hapus <?= $b['nama'] ?>">
                                                 <?= csrf_field() ?>
-                                                <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-h-11 whitespace-nowrap text-red-700 hover:text-red-800', 'atribut' => ['aria-label' => 'Hapus ' . $kontak['label']]]) ?>
+                                                <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Hapus ' . $kontak['label']]]) ?>
                                             </form>
                                         </div>
                                     </td>

@@ -78,7 +78,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
 <div class="space-y-4 p-4 sm:px-6 sm:py-4" id="rincian-pendaftaran" data-id="<?= (int) $p['id'] ?>" data-status="<?= esc($p['status'], 'attr') ?>">
     <?php if (! $lunas && $p['atlet'] === [] && $atletDitolak !== []) : ?>
         <?php // Semua atlet ditolak (K117): sekolah melihat "Semua atlet ditolak" tanpa tagihan. ?>
-        <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="status" id="peringatan-ditolak-semua">
+        <div class="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="status" id="peringatan-ditolak-semua">
             <?= ikon('user-x', 'mt-0.5 shrink-0') ?>
             <div>
                 <strong>Semua atlet pendaftaran ini ditolak.</strong>
@@ -131,7 +131,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                 <?php endif ?>
 
                 <?php if (! $lunas && $p['atlet'] !== []) : ?>
-                    <?= komponen('tombol', ['label' => 'Tolak atlet', 'href' => site_url($alamat . '/tolak-atlet'), 'varian' => 'kedua', 'ikon' => 'user-x', 'kelas' => 'text-red-700!', 'atribut' => ['id' => 'tombol-tolak-atlet']]) ?>
+                    <?= komponen('tombol', ['label' => 'Tolak atlet', 'href' => site_url($alamat . '/tolak-atlet'), 'varian' => 'bahaya-garis', 'ikon' => 'user-x', 'atribut' => ['id' => 'tombol-tolak-atlet']]) ?>
                 <?php endif ?>
 
                 <?= komponen('tombol', ['label' => 'Ubah', 'href' => site_url($alamat . '/ubah'), 'varian' => 'kedua', 'ikon' => 'square-pen', 'atribut' => ['id' => 'tombol-ubah']]) ?>
@@ -141,7 +141,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                     data-konfirmasi-judul="Hapus pendaftaran?"
                     data-konfirmasi-tombol="Hapus pendaftaran">
                     <?= csrf_field() ?>
-                    <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'trash-2', 'kelas' => 'text-red-700!']) ?>
+                    <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ikon' => 'trash-2']) ?>
                 </form>
             </div>
         </div>
@@ -176,7 +176,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
         <section class="<?= $kartu ?> xl:col-span-7" aria-labelledby="judul-penanggung-jawab">
             <h2 id="judul-penanggung-jawab" class="<?= $judulKartu ?> mb-3">Ofisial</h2>
             <?php if ($p['penanggung_jawab'] === []) : ?>
-                <p class="text-gray-600">Belum ada ofisial.</p>
+                <p class="text-sm text-gray-600">Belum ada ofisial.</p>
             <?php else : ?>
                 <ul class="grid gap-4 sm:grid-cols-2">
                     <?php foreach ($p['penanggung_jawab'] as $orang) : ?>
@@ -408,7 +408,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                             </span>
                         </div>
                         <?php if (isset($timTanpaPembayar[$kunci])) : ?>
-                            <div class="flex items-start gap-2 rounded-lg border border-yellow-200 bg-yellow-50 px-3 py-2 text-sm text-yellow-900" data-tim-tanpa-pembayar data-regu="<?= esc($kunci, 'attr') ?>">
+                            <div class="flex gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" data-tim-tanpa-pembayar data-regu="<?= esc($kunci, 'attr') ?>">
                                 <?= ikon('triangle-alert', 'mt-0.5 size-4 shrink-0') ?>
                                 <p>
                                     Regu sekolah ini tidak punya pembayar biaya regu (<?= esc(rupiah((int) $timTanpaPembayar[$kunci]['tarif'])) ?>), karena pendaftaran yang membayarnya sudah dihapus atau diubah.
@@ -417,7 +417,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                             </div>
                         <?php endif ?>
                         <?php if ($tim['kurang_inti']) : ?>
-                            <div class="flex items-start gap-2 rounded-lg border border-yellow-200 bg-yellow-50 px-3 py-2 text-sm text-yellow-900" data-regu-kurang-inti data-regu="<?= esc($kunci, 'attr') ?>">
+                            <div class="flex gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" data-regu-kurang-inti data-regu="<?= esc($kunci, 'attr') ?>">
                                 <?= ikon('triangle-alert', 'mt-0.5 size-4 shrink-0') ?>
                                 <p>
                                     Regu ini baru punya <?= (int) $tim['inti_regu'] ?> atlet inti dari <?= (int) $tim['jumlah_inti'] ?>.

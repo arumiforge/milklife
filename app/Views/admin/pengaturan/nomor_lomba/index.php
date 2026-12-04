@@ -86,16 +86,13 @@ $ringkasTim = static function (array $nomor): string {
         </div>
 
         <?php if ($jumlahBelum > 0) : ?>
-            <div class="flex items-start gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900" role="status" id="ringkasan-belum-lengkap">
-                <?= ikon('circle-alert', 'mt-0.5 shrink-0') ?>
-                <div class="min-w-0">
+            <?php ob_start() ?>
                     <strong><?= $jumlahBelum ?> nomor beregu belum lengkap.</strong>
                     Isi jumlah inti, batas anggota, dan biaya beregu (untuk nomor mixed juga jumlah putra dan putri minimal) supaya pendaftaran bisa dibuka.
                     <?php if (! $saringBelumLengkap) : ?>
                         <a class="font-semibold underline hover:no-underline" href="<?= site_url($alamat) ?>?belum-lengkap=1">Tampilkan yang belum lengkap saja</a>
                     <?php endif ?>
-                </div>
-            </div>
+            <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'status', 'id' => 'ringkasan-belum-lengkap']]) ?>
         <?php endif ?>
 
         <form class="flex flex-wrap items-end gap-x-4 gap-y-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-lembut sm:p-4" method="get" action="<?= site_url($alamat) ?>" id="saringan" role="search" aria-label="Saring nomor lomba">
@@ -222,19 +219,13 @@ $ringkasTim = static function (array $nomor): string {
                                 </td>
                                 <td class="px-3 py-3 text-end sm:px-4">
                                     <div class="inline-flex gap-1">
-                                        <a class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 pointer-fine:min-h-9 pointer-fine:min-w-9 text-sm font-semibold focus:outline-none focus:ring-4 <?= $belum ? 'bg-primary-700 text-white hover:bg-primary-800 focus:ring-primary-300' : 'border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 hover:text-primary-700 focus:ring-gray-100' ?>" href="<?= site_url($alamat . '/' . $id . '/ubah') ?>"
-                                            aria-label="<?= esc(($belum ? 'Lengkapi ' : 'Ubah ') . $namaLengkap . ' di ' . $namaKu, 'attr') ?>">
-                                            <?= ikon('pencil', 'size-4') ?>
-                                            <span class="hidden xl:inline"><?= $belum ? 'Lengkapi' : 'Ubah' ?></span>
-                                        </a>
+                                        <?= komponen('tombol', ['label' => $belum ? 'Lengkapi' : 'Ubah', 'labelKelas' => 'hidden xl:inline', 'href' => site_url($alamat . '/' . $id . '/ubah'), 'ikon' => 'pencil', 'varian' => $belum ? 'utama' : 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-w-11 whitespace-nowrap', 'atribut' => ['aria-label' => ($belum ? 'Lengkapi ' : 'Ubah ') . $namaLengkap . ' di ' . $namaKu]]) ?>
                                         <?php if (! $nomor['dipakai']) : ?>
                                             <form method="post" action="<?= site_url($alamat . '/' . $id . '/hapus') ?>"
                                                 data-konfirmasi="Nomor <?= esc($namaLengkap . ' di ' . $namaKu, 'attr') ?> akan dihapus dan tidak bisa dikembalikan."
                                                 data-konfirmasi-tombol="Hapus nomor">
                                                 <?= csrf_field() ?>
-                                                <button type="submit" class="inline-flex size-11 items-center justify-center rounded-lg border border-red-300 pointer-fine:size-9 bg-white text-red-700 hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100" aria-label="<?= esc('Hapus ' . $namaLengkap . ' di ' . $namaKu, 'attr') ?>" title="Hapus">
-                                                    <?= ikon('trash-2', 'size-4') ?>
-                                                </button>
+                                                <?= komponen('tombol', ['label' => '', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'kelas' => 'min-w-11', 'atribut' => ['aria-label' => 'Hapus ' . $namaLengkap . ' di ' . $namaKu, 'title' => 'Hapus']]) ?>
                                             </form>
                                         <?php endif ?>
                                     </div>

@@ -217,10 +217,9 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
                 </div>
                 <?= $pesan('berkas_media') ?>
                 <?php if ($pilihUlang) : ?>
-                    <div class="flex items-start gap-2 rounded-xl border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-900" role="status" data-pilih-ulang>
-                        <?= ikon('info', 'mt-0.5 size-4 shrink-0') ?>
-                        <span>Berkas yang tadi dipilih belum tersimpan karena ada isian lain yang perlu diperbaiki. Pilih berkasnya lagi sebelum menyimpan.</span>
-                    </div>
+                    <?php ob_start() ?>
+                        Berkas yang tadi dipilih belum tersimpan karena ada isian lain yang perlu diperbaiki. Pilih berkasnya lagi sebelum menyimpan.
+                    <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'status', 'data-pilih-ulang' => true]]) ?>
                 <?php endif ?>
             </div>
 

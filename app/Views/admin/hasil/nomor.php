@@ -64,7 +64,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
             <?= komponen('tombol_pdf', ['href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/pdf')]) ?>
             <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/excel')]) ?>
             <?php if ($nomor['terbit_pada'] !== null && $adaFinal) : ?>
-                <?= komponen('tombol', ['label' => 'Flyer JPG', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/jpg'), 'varian' => 'kedua', 'ikon' => 'image-down', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Unduh flyer JPG hasil final ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'], 'data-flyer-jpg' => 'hasil']]) ?>
+                <?= komponen('tombol_unduh', ['jenis' => 'jpg', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/jpg'), 'label' => 'Unduh flyer JPG hasil final ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'], 'teks' => 'Flyer JPG', 'atribut' => ['data-flyer-jpg' => 'hasil']]) ?>
             <?php endif ?>
         </div>
     </div>
@@ -98,7 +98,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
     </section>
 
     <?php if ($babak === []) : ?>
-        <p class="text-gray-600" id="babak-kosong">Belum ada babak. Tambahkan di bawah. Nomor yang langsung final cukup punya satu babak Final.</p>
+        <p class="text-sm text-gray-600" id="babak-kosong">Belum ada babak. Tambahkan di bawah. Nomor yang langsung final cukup punya satu babak Final.</p>
     <?php endif ?>
 
     <?php foreach ($babak as $b) : ?>
@@ -109,16 +109,16 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                     <?= esc($b['nama']) ?>
                     <?php if ($b['final']) : ?><?= komponen('lencana', ['label' => 'Final', 'warna' => 'abu']) ?><?php endif ?>
                 </h2>
-                <?= komponen('tombol', ['label' => 'Isi hasil', 'href' => site_url('admin/hasil/babak/' . $b['id']), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'square-pen', 'kelas' => 'min-h-11']) ?>
+                <?= komponen('tombol', ['label' => 'Isi hasil', 'href' => site_url('admin/hasil/babak/' . $b['id']), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'square-pen']) ?>
                 <?php if (! $b['final']) : ?>
                     <?php // Susun babak berikut (F12-02) langsung dari sini setelah Terbitkan (F13-05). ?>
-                    <?= komponen('tombol', ['label' => 'Susun babak berikut', 'href' => site_url('admin/seri/babak/' . $b['id'] . '/susun'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'list-checks', 'kelas' => 'min-h-11']) ?>
+                    <?= komponen('tombol', ['label' => 'Susun babak berikut', 'href' => site_url('admin/seri/babak/' . $b['id'] . '/susun'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'list-checks']) ?>
                 <?php endif ?>
                 <?php $dialog = HasilLomba::pesanHapus($b['nama'], $nomor['nama'] . ' ' . $nomor['kelompok_umur'], $infoHapus[$b['id']] ?? ['peserta' => count($b['hasil']), 'berhasil' => 0, 'berikut' => null], $nomor['terbit_pada'] !== null); ?>
                 <form action="<?= site_url('admin/hasil/babak/' . $b['id'] . '/hapus') ?>" method="post" data-hapus-babak="<?= $b['id'] ?>" data-peringatan="<?= esc(implode(' ', $dialog['peringatan']), 'attr') ?>"
                     data-konfirmasi="<?= esc($dialog['isi'], 'attr') ?>" data-konfirmasi-judul="<?= esc($dialog['judul'], 'attr') ?>" data-konfirmasi-tombol="<?= esc($dialog['tombol'], 'attr') ?>">
                     <?= csrf_field() ?>
-                    <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'bahaya', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'min-h-11', 'atribut' => ['aria-label' => 'Hapus babak ' . $b['nama']]]) ?>
+                    <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'bahaya', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'atribut' => ['aria-label' => 'Hapus babak ' . $b['nama']]]) ?>
                 </form>
             </div>
             <div class="mt-4"><?= view('hasil/_tabel_tw', ['nomor' => $nomor, 'babak' => $b, 'admin' => true], ['saveData' => false]) ?></div>

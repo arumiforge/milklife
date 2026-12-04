@@ -91,11 +91,12 @@ final class HariLombaBibSekolahTest extends UjiBasisData
         $this->assertSame(['', (string) $this->idInduk['ku10'], (string) $this->idInduk['ku12']], array_map(static fn (DOMElement $o): string => $o->getAttribute('value'), iterator_to_array($xpath->query('//select[@id="saring-ku"]/option'))), 'Hanya kelompok umur yang punya atlet ber-BIB.');
         $this->assertSame(['', 'Kudus'], array_map(static fn (DOMElement $o): string => $o->getAttribute('value'), iterator_to_array($xpath->query('//select[@id="saring-kabupaten"]/option'))));
 
-        // Dua tombol berlabel per sekolah dari templat; kunci dan nama diisi cetak-bib.js.
+        // Dua tombol unduh ikon saja per sekolah dari templat (K247); kunci dan nama diisi cetak-bib.js.
         $tautan = $xpath->query('//template[@id="templat-unduh-bib"]//a');
         $this->assertSame(2, $tautan->length);
         $this->assertSame([site_url(self::ALAMAT . '/sekolah/__KUNCI__/zip'), site_url(self::ALAMAT . '/sekolah/__KUNCI__/pdf')], [$tautan->item(0)->getAttribute('href'), $tautan->item(1)->getAttribute('href')]);
-        $this->assertSame(['Gambar (ZIP JPG)', 'PDF'], [trim($tautan->item(0)->textContent), trim($tautan->item(1)->textContent)]);
+        $this->assertSame(['Gambar (ZIP JPG) BIB __NAMA__', 'PDF BIB __NAMA__'], [$tautan->item(0)->getAttribute('aria-label'), $tautan->item(1)->getAttribute('aria-label')]);
+        $this->assertSame(['zip', 'pdf'], [$tautan->item(0)->getAttribute('data-tombol-unduh'), $tautan->item(1)->getAttribute('data-tombol-unduh')]);
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/cetak-bib.js")]')->length);
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/tabel-admin.js")]')->length);
     }

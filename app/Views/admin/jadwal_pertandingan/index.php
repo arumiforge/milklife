@@ -193,11 +193,11 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
                     <div class="contents" data-unduh-hari>
                         <?php foreach ($hari as $h) : ?>
                             <?= komponen('tombol_pdf', ['href' => site_url('admin/jadwal-pertandingan/' . $h . '/pdf'), 'tombol' => ['label' => 'PDF ' . $hariPendek($h), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh PDF jadwal ' . JadwalPertandingan::namaHari($h)]]]) ?>
-                            <?= komponen('tombol', ['label' => 'Flyer JPG ' . $hariPendek($h), 'href' => site_url('admin/jadwal-pertandingan/' . $h . '/jpg'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'image-down', 'atribut' => ['aria-label' => 'Unduh flyer JPG jadwal ' . JadwalPertandingan::namaHari($h), 'data-flyer-jpg' => 'jadwal']]) ?>
+                            <?= komponen('tombol_unduh', ['jenis' => 'jpg', 'href' => site_url('admin/jadwal-pertandingan/' . $h . '/jpg'), 'label' => 'Unduh flyer JPG jadwal ' . JadwalPertandingan::namaHari($h), 'teks' => 'Flyer JPG ' . $hariPendek($h), 'tambat' => 'awal', 'atribut' => ['data-flyer-jpg' => 'jadwal']]) ?>
                         <?php endforeach ?>
                     </div>
                     <?php if ($terjadwal > 0) : ?>
-                        <?= komponen('tombol', ['label' => 'Excel semua hari', 'href' => site_url('admin/jadwal-pertandingan/excel'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'file-spreadsheet', 'atribut' => ['data-unduh-excel-jadwal' => '']]) ?>
+                        <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/jadwal-pertandingan/excel'), 'label' => 'Unduh Excel jadwal semua hari', 'teks' => 'Excel semua hari', 'atribut' => ['data-unduh-excel-jadwal' => '']]) ?>
                     <?php endif ?>
                 </div>
             </div>
@@ -233,7 +233,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
                 <div class="border-t border-gray-200 p-4 sm:p-5">
                     <p class="text-sm text-gray-600">Satu baris untuk satu heat: tanggal, nomor heat, waktu mulai, nomor lomba, putra/putri, KU, dan babak. Anda melihat pratinjaunya dulu sebelum disimpan. Hasil yang sudah diisi juri tidak berubah. Sesi, UPP, dan ISHOMA tidak dibaca dari Excel; aturlah di halaman ini.</p>
                     <div class="mt-3">
-                        <?= komponen('tombol', ['label' => 'Unduh contoh kosong', 'href' => site_url('admin/jadwal-pertandingan/contoh'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['data-unduh-contoh-jadwal' => '']]) ?>
+                        <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/jadwal-pertandingan/contoh'), 'label' => 'Unduh contoh Excel jadwal panitia (kosong)', 'teks' => 'Unduh contoh kosong', 'tambat' => 'awal', 'atribut' => ['data-unduh-contoh-jadwal' => '']]) ?>
                     </div>
                     <form action="<?= site_url('admin/jadwal-pertandingan/impor') ?>" method="post" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-end gap-3" data-formulir-impor-jadwal>
                         <?= csrf_field() ?>
@@ -302,10 +302,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
                                 Centang semua
                             </label>
                             <div>
-                                <button type="button" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-primary-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60" aria-describedby="alasan-isi-berurutan" data-tombol-isi-berurutan disabled>
-                                    <?= ikon('list-ordered', 'size-4') ?>Isi yang dicentang
-                                    <span class="inline-flex min-w-6 items-center justify-center rounded-full bg-primary-700 px-1.5 text-xs font-bold text-white" data-jumlah-centang>0</span>
-                                </button>
+                                <?= komponen('tombol', ['labelHtml' => 'Isi yang dicentang <span class="inline-flex min-w-6 items-center justify-center rounded-full bg-primary-700 px-1.5 text-xs font-bold text-white" data-jumlah-centang>0</span>', 'ikon' => 'list-ordered', 'varian' => 'kedua', 'blok' => true, 'kelas' => 'disabled:cursor-not-allowed disabled:opacity-60', 'atribut' => ['aria-describedby' => 'alasan-isi-berurutan', 'data-tombol-isi-berurutan' => true, 'disabled' => true]]) ?>
                             </div>
                         </div>
                         <p id="alasan-isi-berurutan" class="mt-2 text-sm text-gray-600" data-alasan-isi-berurutan>Belum ada baris yang dicentang. Centang baris di tabel dulu.</p>

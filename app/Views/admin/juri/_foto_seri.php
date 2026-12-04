@@ -17,7 +17,7 @@ use App\Libraries\Hasil\FotoLembarJuri;
 $ubah ??= null;
 ?>
 <?php if ($foto === []) : ?>
-    <p class="rounded-xl border border-dashed border-gray-300 px-3 py-3 text-sm text-gray-600" data-foto-kosong>Belum ada foto lembar juri untuk <?= esc(mb_strtolower($judul)) ?>.</p>
+    <p class="text-sm text-gray-600" data-foto-kosong>Belum ada foto lembar juri untuk <?= esc(mb_strtolower($judul)) ?>.</p>
 <?php else : ?>
     <ul class="flex flex-wrap gap-3" aria-label="Foto lembar juri <?= esc($judul, 'attr') ?>">
         <?php foreach ($foto as $i => $f) : ?>
@@ -42,14 +42,14 @@ $ubah ??= null;
                             <label for="ganti-<?= $f['id'] ?>" class="sr-only">Foto pengganti</label>
                             <input type="file" id="ganti-<?= $f['id'] ?>" name="foto" accept="image/*,.heic,.heif" required data-ukuran-maksimal="<?= FotoLembarJuri::BATAS_BITA ?>"
                                 class="block w-full text-xs text-gray-700 file:me-2 file:rounded-md file:border-0 file:bg-primary-50 file:px-2 file:py-1.5 file:text-primary-800">
-                            <?= komponen('tombol', ['label' => 'Kirim', 'tipe' => 'submit', 'ukuran' => 'kecil', 'varian' => 'kedua', 'ikon' => 'upload', 'kelas' => 'min-h-11 w-full']) ?>
+                            <?= komponen('tombol', ['label' => 'Kirim', 'tipe' => 'submit', 'ukuran' => 'kecil', 'varian' => 'kedua', 'ikon' => 'upload', 'kelas' => 'w-full']) ?>
                         </form>
                     </details>
                     <form action="<?= site_url('admin/juri/foto/' . $f['id'] . '/hapus') ?>" method="post"
                         data-konfirmasi="<?= esc('Foto ' . ($i + 1) . ' ' . $judul . ' akan dihapus dan tidak bisa dikembalikan.', 'attr') ?>"
                         data-konfirmasi-judul="Hapus foto?" data-konfirmasi-tombol="Hapus foto">
                         <?= csrf_field() ?>
-                        <button type="submit" class="flex min-h-11 items-center gap-1 text-sm font-semibold text-red-700 hover:underline"><?= ikon('trash-2', 'size-4') ?> Hapus<span class="sr-only"> foto <?= $i + 1 ?></span></button>
+                        <?= komponen('tombol', ['labelHtml' => 'Hapus<span class="sr-only"> foto ' . ($i + 1) . '</span>', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil']) ?>
                     </form>
                 <?php endif ?>
             </li>
