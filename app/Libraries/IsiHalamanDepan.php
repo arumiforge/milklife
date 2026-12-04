@@ -162,8 +162,8 @@ use DateTimeZone;
  *   `[['alamat' => 'http://…/unggahan/halaman-depan/….webp', 'keterangan' => 'Atlet melempar lembing', 'ukuran' => ['lebar' => 1500, 'tinggi' => 1000]]]`.
  * - `angkaAcara()`: `['atlet' => 2270, 'sekolah' => 196, 'kabupaten' => 4, 'kelompok_umur' => [['nama' => 'KU 8', 'atlet' => 364], …]]`
  *   dari pendaftaran Lunas, atau `null` bila belum ada.
- * - `gelembungAtlet()`: gelembung atlet acak dan angka ringkas "Our Athletes"
- *   (`GelembungAtlet`, F13-09, K228), atau `null` bila belum ada atlet terverifikasi.
+ * - `gelembungAtlet()`: baris kartu atlet acak dan angka ringkas "Our Athletes"
+ *   (`GelembungAtlet`, F13-09, F14-06, K245), atau `null` bila belum ada atlet terverifikasi.
  * - `hasilTerbaru()`: nomor yang paling akhir terbit beserta juaranya dan
  *   juara umum I–III per jenjang, atau `null` bila belum ada yang terbit.
  * - `faqTeratas()`: tanya-jawab pertama tiap kategori Bantuan (F9-04).
@@ -795,12 +795,15 @@ final class IsiHalamanDepan
     }
 
     /**
-     * Data bagian "Our Athletes" (F13-09, K228): `GelembungAtlet::data()`
-     * ditambah alamat halaman Peserta. Selama halaman Peserta dimatikan, nama
-     * atlet belum dibuka untuk umum, jadi gelembungnya kosong dan alamatnya
-     * `null`; angka ringkas tetap ada.
+     * Data bagian "Our Athletes" (F13-09, F14-06, K245): atlet acak
+     * `GelembungAtlet::data()` dibagi menjadi baris kartu
+     * (`GelembungAtlet::bagiBaris()`: dua baris masing-masing paling banyak
+     * 20, satu baris diam bila kurang dari 6), angka ringkas, dan alamat
+     * halaman Peserta. Selama halaman Peserta dimatikan, nama atlet belum
+     * dibuka untuk umum, jadi barisnya kosong dan alamatnya `null`; angka
+     * ringkas tetap ada.
      *
-     * @return array{atlet: list<array{nama: string, sekolah: string, kelompok_umur: string, jenis_kelamin: string, nomor: string}>, jumlah: array{atlet: int, sekolah: int, nomor: int}, peserta: string|null}|null
+     * @return array{baris: list<list<array{nama: string, sekolah: string, kelompok_umur: string, jenis_kelamin: string, nomor: string}>>, jumlah: array{atlet: int, sekolah: int, nomor: int}, peserta: string|null}|null
      */
     public function gelembungAtlet(): ?array
     {
@@ -813,7 +816,7 @@ final class IsiHalamanDepan
         $peserta = (bool) setting('HalamanDepan.tampil_peserta');
 
         return [
-            'atlet'   => $peserta ? $data['atlet'] : [],
+            'baris'   => $peserta ? GelembungAtlet::bagiBaris($data['atlet']) : [],
             'jumlah'  => $data['jumlah'],
             'peserta' => $peserta ? site_url('peserta') : null,
         ];

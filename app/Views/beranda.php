@@ -10,8 +10,8 @@
  * |                | carousel foto, dan deret kartu kelompok umur               |              |
  * | `_tahap.php`   | Tahap berikutnya setelah pendaftaran ditutup (F12-04)      | `tahap-berikutnya` |
  * | `_lomba.php`   | Kelompok umur, nomor lomba, biaya                          | `lomba`      |
- * | `_tokoh.php`   | "Our Athletes": gelembung atlet acak, angka ringkas, dan   | `atlet`      |
- * |                | tokoh G10-01 (F13-09, K228)                                |              |
+ * | `_tokoh.php`   | "Our Athletes": kartu atlet acak bergeser dua baris, angka | `atlet`      |
+ * |                | ringkas, dan tokoh G10-01 (F13-09, F14-06, K245)           |              |
  * | `_jadwal.php`  | Jadwal                                                     | `jadwal`     |
  * | `_angka.php`   | Angka acara dari pendaftaran terverifikasi (bila sudah ada)| `angka`      |
  * | `_hasil.php`   | Hasil terbaru dan juara umum (bila sudah ada yang terbit)  | `hasil`      |
@@ -41,7 +41,7 @@
  * @var string                                      $waBagikan
  * @var list<array<string, mixed>>                  $carousel
  * @var array<string, mixed>|null                   $angka
- * @var array<string, mixed>|null                   $atlet        "Our Athletes" (`IsiHalamanDepan::gelembungAtlet()`, F13-09)
+ * @var array<string, mixed>|null                   $atlet        "Our Athletes" (`IsiHalamanDepan::gelembungAtlet()`, F13-09, F14-06)
  * @var array<string, mixed>|null                   $hasilTerbaru
  * @var list<array<string, mixed>>                  $faq
  * @var bool                                        $hasilDiAtas  sakelar hari lomba: hasil tepat di bawah pembuka (K143)
@@ -96,8 +96,9 @@
     <script src="<?= aset('js/carousel-beranda.js') ?>"></script>
 <?php endif ?>
 <script type="module" src="<?= aset('js/adegan-merek.js') ?>"></script>
-<?php if (($atlet['atlet'] ?? []) !== []) : ?>
-    <script src="<?= aset('js/gelembung-atlet.js') ?>" defer></script>
+<?php // Kartu atlet bergeser hanya bila ada dua baris (6 atlet atau lebih, F14-06). ?>
+<?php if (count($atlet['baris'] ?? []) > 1) : ?>
+    <script src="<?= aset('js/atlet-berjalan.js') ?>" defer></script>
 <?php endif ?>
 <?php if ($bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN && App\Libraries\Pengumuman\JendelaKeputusan::aktif()) : ?>
     <script src="<?= aset('js/jendela-keputusan.js') ?>" defer></script>
