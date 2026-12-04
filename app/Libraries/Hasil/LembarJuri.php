@@ -179,8 +179,8 @@ final class LembarJuri
      * `$isian`: `peringkat`, `urutan_tiba`, `lintasan` (F12-02; tidak dikirim =
      * isian tersimpan tetap), `prestasi` (waktu, poin; untuk jarak dipakai
      * bila tanpa percobaan), `percobaan` (jarak: daftar teks), `komponen` (poin
-     * multi-lomba: kode => teks), `keterangan`, `pasal` (pasal DQ, F11-05),
-     * `versi`.
+     * multi-lomba: kode => teks), `keterangan`, `pasal` (pasal DQ, F11-05;
+     * tidak dikirim = pasal tersimpan tetap, K239), `versi`.
      *
      * Nomor jarak: percobaan dipakai bila ada percobaan yang diisi atau baris
      * sudah punya percobaan tersimpan (`$adaPercobaan`); selain itu prestasi
@@ -197,9 +197,12 @@ final class LembarJuri
         $jenis = $nomor['jenis_hasil'];
         $baris = [
             'keterangan' => is_string($isian['keterangan'] ?? null) ? $isian['keterangan'] : '',
-            'pasal'      => is_string($isian['pasal'] ?? null) ? $isian['pasal'] : '',
             'versi'      => is_scalar($isian['versi'] ?? null) ? (string) $isian['versi'] : null,
         ];
+
+        if (array_key_exists('pasal', $isian)) {
+            $baris['pasal'] = is_string($isian['pasal']) ? $isian['pasal'] : '';
+        }
 
         // Hasil lapangan apa adanya (F12-02, K197).
         foreach (['peringkat', 'urutan_tiba', 'lintasan'] as $kotak) {

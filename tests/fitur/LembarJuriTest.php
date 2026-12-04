@@ -255,7 +255,8 @@ final class LembarJuriTest extends UjiBasisData
         $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak['id']));
         $this->assertSame(1, $x->query('//li[@data-kartu-wasit="' . $a . '"]//select[@name="hasil[' . $a . '][keterangan]"]/option[@value="NM"]')->length);
         $this->assertSame(1, $x->query('//li[@data-kartu-wasit="' . $a . '"]//select[@name="hasil[' . $a . '][keterangan]"]/option[@value="r"]')->length);
-        $this->assertSame(1, $x->query('//li[@data-kartu-wasit="' . $a . '"]//input[@name="hasil[' . $a . '][pasal]"][@maxlength="12"]')->length);
+        // Pasal DQ tidak diisi di isian wasit (K239); diisi di halaman hasil admin.
+        $this->assertSame(0, $x->query('//input[contains(@name, "[pasal]")]')->length);
 
         $this->simpanJuri($babak['id'], $a, ['peringkat' => '2', 'percobaan' => ['5,00', 'X', 'X'], 'keterangan' => '', 'versi' => '0']);
 
@@ -267,8 +268,9 @@ final class LembarJuriTest extends UjiBasisData
         $nm = $this->simpanJuri($babak['id'], $c, ['peringkat' => '3', 'percobaan' => ['X', 'X', 'X'], 'keterangan' => '', 'versi' => '0']);
         $this->assertSame(['NM', 'Tanpa lompatan atau lemparan sah'], [$nm['isi']['baris']['keterangan'], $nm['isi']['baris']['ringkasan']]);
 
-        // DQ dengan pasal.
-        $dq = $this->simpanJuri($babak['id'], $d, ['peringkat' => '1', 'percobaan' => ['5,50', 'X', 'X'], 'keterangan' => 'DQ', 'pasal' => ' TR16.8 ', 'versi' => '0']);
+        // DQ dengan pasal dari halaman hasil admin; isian wasit tanpa pasal mempertahankannya (K239).
+        $this->assertSame([], (new HasilLomba())->simpanHasil($babak['id'], [$d => ['peringkat' => '1', 'percobaan' => ['5,50', 'X', 'X'], 'keterangan' => 'DQ', 'pasal' => ' TR16.8 ', 'versi' => '0']]));
+        $dq = $this->simpanJuri($babak['id'], $d, ['peringkat' => '1', 'percobaan' => ['5,50', 'X', 'X'], 'keterangan' => 'DQ', 'pasal' => '', 'versi' => '1']);
         $this->assertSame(['DQ', 'TR16.8', 'Diskualifikasi (TR16.8)'], [$dq['isi']['baris']['keterangan'], $dq['isi']['baris']['pasal'], $dq['isi']['baris']['ringkasan']]);
 
         $baris = $this->baris($babak['id']);
@@ -285,9 +287,8 @@ final class LembarJuriTest extends UjiBasisData
         $this->assertSame([2, 1, 3, null], $this->peringkat($babak['id'], [$a, $b, $c, $d]));
 
         // Pasal salah, NM dengan prestasi di halaman hasil, dan NM di nomor lari ditolak.
-        $salah = $this->simpanJuri($babak['id'], $d, ['percobaan' => ['5,50', 'X', 'X'], 'keterangan' => 'DQ', 'pasal' => 'TR16.8 dan TR17.3', 'versi' => '1']);
-        $this->assertSame('galat', $salah['isi']['status']);
-        $this->assertStringContainsString('misalnya TR16.8', $salah['isi']['pesan']);
+        $salah = (new HasilLomba())->simpanHasil($babak['id'], [$d => ['percobaan' => ['5,50', 'X', 'X'], 'keterangan' => 'DQ', 'pasal' => 'TR16.8 dan TR17.3', 'versi' => '1']]);
+        $this->assertStringContainsString('misalnya TR16.8', $salah[$d]);
         $galat = (new HasilLomba())->simpanHasil($babak['id'], [$a => ['prestasi' => '5,00', 'keterangan' => 'NM']]);
         $this->assertStringContainsString('NM berarti tidak ada lompatan atau lemparan sah', $galat[$a]);
         $lari = $this->babakLari(1, 'Final', $this->idInduk['lari60putri'], 'P');
@@ -300,7 +301,7 @@ final class LembarJuriTest extends UjiBasisData
         // Bukan DQ: pasal tidak disimpan.
         $this->simpanJuri($babak['id'], $d, ['percobaan' => ['5,50', 'X', 'X'], 'keterangan' => '', 'pasal' => 'TR16.8', 'versi' => '1']);
         $this->assertNull($this->baris($babak['id'])[$d]['pasal']);
-        $this->simpanJuri($babak['id'], $d, ['percobaan' => ['5,50', 'X', 'X'], 'keterangan' => 'DQ', 'pasal' => 'TR16.8', 'versi' => '2']);
+        (new HasilLomba())->simpanHasil($babak['id'], [$d => ['percobaan' => ['5,50', 'X', 'X'], 'keterangan' => 'DQ', 'pasal' => 'TR16.8', 'versi' => '2']]);
 
         // Halaman hasil admin: isian pasal; simpan ulang tanpa pasal mengosongkannya.
         $halaman = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/babak/' . $babak['id']));
@@ -427,7 +428,7 @@ final class LembarJuriTest extends UjiBasisData
         [$a] = $babak['hasil'];
         $this->simpanJuri($babak['id'], $a, ['percobaan' => ['5,00', '4,80', 'X'], 'versi' => '0']);
         // Pasal DQ (F11-05).
-        $this->simpanJuri($babak['id'], $babak['hasil'][1], ['percobaan' => ['4,00', 'X', 'X'], 'keterangan' => 'DQ', 'pasal' => 'TR16.8', 'versi' => '0']);
+        (new HasilLomba())->simpanHasil($babak['id'], [$babak['hasil'][1] => ['percobaan' => ['4,00', 'X', 'X'], 'keterangan' => 'DQ', 'pasal' => 'TR16.8', 'versi' => '0']]);
         $this->db->table('nomor_lomba')->where('id', $babak['nomor'])->update(['jumlah_percobaan' => 4, 'pemecah_seri' => 0]);
 
         $lari = $this->babakLari(1, 'Final', $this->idInduk['lari60putri'], 'P');

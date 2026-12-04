@@ -1,6 +1,7 @@
 <?php
 
 use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\SeriLintasan;
@@ -17,7 +18,9 @@ use Tests\Support\UjiHalaman;
  * di `admin/wasit/babak/<id>` (kartu ringkas per atlet, foto lembar juri
  * heat itu hanya dilihat), simpanan bertransaksi dengan pesan galat yang
  * menyebut barisnya, versi baris menolak bentrok, dan simpanan yang mengubah
- * baris tercatat di riwayat. Nama dan NISN karangan.
+ * baris tercatat di riwayat. Isian dirapikan (F14-01, K239): kotak sesuai
+ * jenis nomor, "Kedatangan", tanpa pasal DQ, BIB di kanan, salinan isian di
+ * peramban (K237 butir 1). Nama dan NISN karangan.
  *
  * @internal
  */
@@ -67,9 +70,21 @@ final class WasitTest extends UjiBasisData
         $this->assertSame(2, $x->query('//ol[contains(@class, "grid-cols-1")][contains(@class, "lg:grid-cols-3")]')->length);
         $this->assertSame('1.', trim($x->query('//li[@data-kartu-wasit]//*[@data-nomor-urut]')->item(0)?->textContent ?? ''));
         $this->assertSame(4, $x->query('//li[@data-kartu-wasit]')->length);
-        foreach (['lintasan', 'peringkat', 'urutan_tiba', 'prestasi', 'keterangan', 'pasal', 'versi'] as $kotak) {
+        foreach (['lintasan', 'peringkat', 'urutan_tiba', 'prestasi', 'keterangan', 'versi'] as $kotak) {
             $this->assertSame(4, $x->query('//li[@data-kartu-wasit]//*[contains(@name, "[' . $kotak . ']")]')->length, $kotak);
         }
+
+        // K239: "Kedatangan" (bukan "Tiba ke-"), tanpa pasal DQ, nama dan sekolah di kiri dan BIB di kanan.
+        $this->assertSame(4, $x->query('//li[@data-kartu-wasit]//label[normalize-space(.)="Kedatangan"]')->length);
+        $this->assertSame(0, $x->query('//li[@data-kartu-wasit]//*[contains(@name, "[pasal]")]')->length);
+        $body = (string) $halaman->getBody();
+        $this->assertStringNotContainsString('Tiba ke-', $body);
+        $this->assertStringNotContainsString('pasal', mb_strtolower((string) $x->query('//section[@aria-labelledby="judul-babak-wasit"]')->item(0)?->textContent));
+        $this->assertSame(4, $x->query('//li[@data-kartu-wasit]/div[1][div/p[contains(@id, "-nama")]/following-sibling::p][p[last()]//*[@data-bib]]')->length);
+        // Waktu dan keterangan satu baris.
+        $this->assertSame(4, $x->query('//li[@data-kartu-wasit]//div[contains(@class, "grid-cols-2")][.//input[contains(@name, "[prestasi]")]][.//select[contains(@name, "[keterangan]")]]')->length);
+        // Kotak pulihkan isian per heat, tersembunyi sampai skrip menemukan salinan.
+        $this->assertSame(2, $x->query('//form[@data-form-seri][@data-babak="' . $babak . '"]/div[@data-draf-seri][@hidden][.//button[@data-draf-pulihkan]][.//button[@data-draf-buang]]')->length);
 
         // Foto lembar juri: hanya dilihat (tanpa Ganti, Hapus, atau Unggah).
         $this->assertSame(1, $x->query('//details[@id="seri-1"]//a[@data-foto-juri][@href="' . site_url('admin/juri/foto/1') . '"]')->length);
@@ -168,6 +183,78 @@ final class WasitTest extends UjiBasisData
         $this->assertSame(['950', null], [(string) $this->baris($babak, 1)[$a['id']]['prestasi'], $this->baris($babak, 1)[$b['id']]['prestasi']]);
     }
 
+    public function testGalatKedatanganDanKotakSesuaiJenis(): void
+    {
+        $babak = $this->babak(2, 1);
+        [$a] = array_values($this->baris($babak, 1));
+
+        $jawab = $this->simpan($babak, 1, [$a['id'] => ['urutan_tiba' => 'dua', 'prestasi' => '9,87', 'versi' => '0']]);
+        $this->assertSame('galat', $jawab['status']);
+        $this->assertStringContainsString('Kedatangan "dua" belum benar', $jawab['galat'][$a['id']]);
+        $this->assertStringNotContainsString('Urutan tiba', $jawab['pesan']);
+
+        $this->assertSame(['lintasan', 'peringkat', 'urutan_tiba'], IsianWasit::kotakLapangan(JenisHasil::WAKTU));
+
+        foreach ([JenisHasil::JARAK, JenisHasil::POIN, JenisHasil::MULTI] as $jenis) {
+            $this->assertSame(['peringkat'], IsianWasit::kotakLapangan($jenis), $jenis);
+        }
+    }
+
+    public function testNomorJarakTanpaKedatanganDanLintasan(): void
+    {
+        $babak = $this->babak(2, 1, 'turbo', JenisHasil::JARAK);
+        [$a, $b] = array_values($this->baris($babak, 1));
+
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT));
+        $this->assertSame(0, $x->query('//li[@data-kartu-wasit]//input[contains(@name, "[urutan_tiba]") or contains(@name, "[lintasan]") or contains(@name, "[pasal]")]')->length);
+        $this->assertSame(0, $x->query('//li[@data-kartu-wasit]//label[normalize-space(.)="Kedatangan"]')->length);
+        // Percobaan di atas, lalu peringkat, terbaik, dan keterangan satu baris.
+        $this->assertSame(2, $x->query('//li[@data-kartu-wasit][fieldset//input[@data-percobaan]]/fieldset/following-sibling::div[1][.//input[contains(@name, "[peringkat]")]][.//*[@data-terbaik]][.//select[contains(@name, "[keterangan]")]]')->length);
+        $this->assertStringContainsString('tiap percobaan dan peringkat', (string) $x->query('//section[@aria-labelledby="judul-babak-wasit"]')->item(0)?->textContent);
+
+        // Kotak yang tidak tampil tidak dibaca dari kiriman: lintasan (urutan tampil) dan kedatangan tetap.
+        $lintasan = $this->baris($babak, 1)[$a['id']]['lintasan'];
+        $jawab    = $this->simpan($babak, 1, [$a['id'] => ['peringkat' => '1', 'percobaan' => ['5,10', 'X', ''], 'lintasan' => '7', 'urutan_tiba' => '3', 'keterangan' => '', 'versi' => '0']]);
+        $this->assertSame('tersimpan', $jawab['status']);
+        $tersimpan = $this->baris($babak, 1)[$a['id']];
+        $this->assertSame([(string) $lintasan, null, '1', '510'], [(string) $tersimpan['lintasan'], $tersimpan['urutan_tiba'], (string) $tersimpan['peringkat'], (string) $tersimpan['prestasi']]);
+    }
+
+    public function testPasalDqTidakDibacaDanTetapTersimpan(): void
+    {
+        $babak = $this->babak(2, 1);
+        [$a, $b] = array_values($this->baris($babak, 1));
+
+        // Pasal diisi admin di halaman hasil.
+        $this->assertSame([], (new HasilLomba())->simpanHasil($babak, [$a['id'] => ['prestasi' => '', 'keterangan' => 'DQ', 'pasal' => 'TR16.8']]));
+
+        // Wasit menyimpan DQ lagi dengan pasal lain: pasal kiriman diabaikan, pasal lama tetap.
+        $jawab = $this->simpan($babak, 1, [
+            $a['id'] => ['peringkat' => '', 'urutan_tiba' => '2', 'prestasi' => '', 'keterangan' => 'DQ', 'pasal' => 'TR99', 'versi' => '1'],
+            $b['id'] => ['prestasi' => '9,90', 'keterangan' => 'DQ', 'pasal' => 'TR17.3', 'versi' => '0'],
+        ]);
+        $this->assertSame('tersimpan', $jawab['status']);
+        $baris = $this->baris($babak, 1);
+        $this->assertSame(['DQ', 'TR16.8', '2'], [$baris[$a['id']]['keterangan'], $baris[$a['id']]['pasal'], (string) $baris[$a['id']]['urutan_tiba']]);
+        $this->assertSame(['DQ', null], [$baris[$b['id']]['keterangan'], $baris[$b['id']]['pasal']]);
+        $this->assertSame('Diskualifikasi (TR16.8)', $jawab['baris'][$a['id']]['ringkasan']);
+
+        // Keterangan diganti: pasal ikut kosong seperti sebelumnya (pasal hanya untuk DQ).
+        $this->simpan($babak, 1, [$a['id'] => ['prestasi' => '', 'keterangan' => 'DNS', 'versi' => '2']]);
+        $this->assertNull($this->baris($babak, 1)[$a['id']]['pasal']);
+    }
+
+    public function testKepalaKartuRegu(): void
+    {
+        $p = $this->buatPendaftaranPanel(['sekolah' => ['nama' => 'SD KARANGAN REGU'], 'atlet' => $this->timPanel('kanga', 4)]);
+        (new StatusPembayaran())->tandaiLunas($p['id']);
+        $babak = (new HasilLomba())->tambahBabak($this->idInduk['kanga'], 'Final', true, 'semua')['id'];
+
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT));
+        $this->assertSame(1, $x->query('//li[@data-kartu-wasit]//p[contains(@id, "-nama")][normalize-space(.)="Regu A"]/following-sibling::p[normalize-space(.)="SD KARANGAN REGU"]')->length);
+        $this->assertSame(0, $x->query('//li[@data-kartu-wasit]//*[@data-bib]')->length);
+    }
+
     public function testPrestasiJarakTanpaPercobaanTidakTerhapus(): void
     {
         $nomor = ['jenis_hasil' => JenisHasil::JARAK, 'jumlah_percobaan' => 3];
@@ -204,15 +291,19 @@ final class WasitTest extends UjiBasisData
     // ---------- Pembantu ----------
 
     /**
-     * Babak Lari 60 m putra dengan `$jumlah` atlet Lunas, dibagi ke `$seri` seri.
+     * Babak satu nomor (bawaan Lari 60 m putra) dengan `$jumlah` atlet Lunas, dibagi ke `$seri` seri.
      */
-    private function babak(int $jumlah, int $seri): int
+    private function babak(int $jumlah, int $seri, string $nomor = 'lari60putra', ?string $jenisHasil = null): int
     {
-        $atlet = array_map(fn (): array => $this->atletPanel(['nomor' => ['lari60putra']]), range(1, $jumlah));
+        if ($jenisHasil !== null) {
+            $this->db->table('nomor_lomba')->where('id', $this->idInduk[$nomor])->update(['jenis_hasil' => $jenisHasil]);
+        }
+
+        $atlet = array_map(fn (): array => $this->atletPanel(['nomor' => [$nomor]]), range(1, $jumlah));
         $p     = $this->buatPendaftaranPanel(['atlet' => $atlet]);
         (new StatusPembayaran())->tandaiLunas($p['id']);
 
-        $id = (new HasilLomba())->tambahBabak($this->idInduk['lari60putra'], 'Final', true, 'semua')['id'];
+        $id = (new HasilLomba())->tambahBabak($this->idInduk[$nomor], 'Final', true, 'semua')['id'];
         (new SeriLintasan())->bagiOtomatis($id, ['jumlah_seri' => $seri]);
 
         return $id;
