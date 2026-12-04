@@ -102,8 +102,8 @@ class CadanganController extends BaseController
             $galat['berkas'] = 'Pilih berkas cadangan (.zip) yang akan diimpor.';
         } elseif ($berkas->getError() !== UPLOAD_ERR_OK) {
             $galat['berkas'] = $berkas->getError() === UPLOAD_ERR_INI_SIZE || $berkas->getError() === UPLOAD_ERR_FORM_SIZE
-                ? 'Berkas lebih besar dari batas unggah server (' . Unggahan::ukuranTeks(self::batasUnggah()) . '). Pakai perintah server yang dijelaskan di halaman ini.'
-                : 'Berkas gagal terunggah. Coba lagi; bila tetap gagal, pakai perintah server yang dijelaskan di halaman ini.';
+                ? 'Berkas lebih besar dari batas unggah server (' . Unggahan::ukuranTeks(self::batasUnggah()) . ').'
+                : 'Berkas gagal terunggah. Coba lagi.';
         } elseif (strtolower($berkas->getClientExtension()) !== 'zip') {
             $galat['berkas'] = 'Berkas cadangan harus berakhiran .zip, seperti yang diunduh dari halaman ini.';
         }
@@ -127,7 +127,7 @@ class CadanganController extends BaseController
             && (is_uploaded_file($sementara) ? @move_uploaded_file($sementara, $sumber) : (CadanganLengkap::folderDiganti() && @copy($sementara, $sumber)));
 
         if (! $tersimpan) {
-            return $this->tampilkan(['berkas' => 'Berkas tidak bisa disimpan sementara di ' . $folder . '. Minta pengelola server memeriksa izin tulis folder writable. Tidak ada yang berubah.']);
+            return $this->tampilkan(['berkas' => 'Berkas tidak bisa disimpan sementara. Tidak ada yang berubah.']);
         }
 
         // Impor besar bisa lebih lama dari batas waktu biasa; jangan berhenti di tengah bila peramban ditutup.

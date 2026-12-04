@@ -246,7 +246,7 @@ final class FotoLembarJuri
 
         try {
             if (! is_dir($folder) && ! @mkdir($folder, 0775, true) && ! is_dir($folder)) {
-                throw new RuntimeException('Foto gagal disimpan karena folder unggahan tidak bisa dibuat. Pastikan folder writable/unggahan boleh ditulisi.');
+                throw new RuntimeException('Foto gagal disimpan karena folder unggahan tidak bisa dibuat. Coba lagi.');
             }
 
             $besar = self::perkecil($gambar, self::SISI);

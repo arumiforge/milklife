@@ -143,7 +143,7 @@ class BuktiBayarController extends BaseController
 
             return redirect()->to($kembali)->with(
                 'pesan_galat',
-                'Bukti bayar ke-' . $urutan . ' tidak bisa dihapus dari server. Gambarnya masih tersimpan. Pastikan folder writable/unggahan boleh ditulisi, lalu coba hapus lagi.',
+                'Bukti bayar ke-' . $urutan . ' tidak bisa dihapus dari server. Gambarnya masih tersimpan. Coba hapus lagi.',
             );
         }
 

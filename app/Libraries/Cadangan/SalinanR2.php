@@ -255,7 +255,7 @@ final class SalinanR2
         try {
             return base64_encode(service('encrypter')->encrypt($rahasia));
         } catch (EncryptionException) {
-            throw new RuntimeException('Kunci enkripsi web (encryption.key di .env) belum diisi, jadi Secret Access Key tidak bisa disimpan dengan aman. Minta pengelola server mengisinya, lalu simpan lagi.');
+            throw new RuntimeException('Kunci enkripsi web belum diisi, jadi Secret Access Key tidak bisa disimpan dengan aman. Minta pengelola teknis mengisinya, lalu simpan lagi.');
         }
     }
 
@@ -270,7 +270,7 @@ final class SalinanR2
 
             return (string) service('encrypter')->decrypt($mentah);
         } catch (EncryptionException) {
-            throw new RuntimeException('Secret Access Key yang tersimpan tidak bisa dibuka, mungkin karena encryption.key di .env berubah. Isi ulang Secret Access Key di Pengaturan > Cadangan.');
+            throw new RuntimeException('Secret Access Key yang tersimpan tidak bisa dibuka, mungkin karena kunci enkripsi web berubah. Isi ulang Secret Access Key di Pengaturan > Cadangan.');
         }
     }
 }

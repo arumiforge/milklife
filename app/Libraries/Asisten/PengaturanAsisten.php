@@ -153,7 +153,7 @@ final class PengaturanAsisten
         try {
             $tertutup = base64_encode(service('encrypter')->encrypt($kunci));
         } catch (EncryptionException) {
-            throw new RuntimeException('Kunci enkripsi web (encryption.key di .env) belum diisi, jadi kunci API tidak bisa disimpan dengan aman. Minta pengelola server mengisinya, lalu simpan lagi.');
+            throw new RuntimeException('Kunci enkripsi web belum diisi, jadi kunci API tidak bisa disimpan dengan aman. Minta pengelola teknis mengisinya, lalu simpan lagi.');
         }
 
         setting('Asisten.kunci_api', $tertutup);

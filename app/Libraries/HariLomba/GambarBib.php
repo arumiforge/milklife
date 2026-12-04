@@ -207,7 +207,7 @@ final class GambarBib
         $dejavu = dirname((string) (new \ReflectionClass(Mpdf::class))->getFileName(), 2) . '/ttfonts/DejaVuSans-Bold.ttf';
 
         if (! is_file($dejavu)) {
-            throw new RuntimeException('Huruf DejaVu Sans tidak ditemukan di paket mPDF. Jalankan composer install di server, lalu coba lagi.');
+            throw new RuntimeException('Huruf DejaVu Sans tidak ditemukan di paket mPDF.');
         }
 
         return $dejavu;
