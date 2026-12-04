@@ -19,6 +19,16 @@
  * Saringan `#saringan-analitik` ditulis ke alamat halaman (`?ku=…`) dan
  * membuat semua tab dimuat ulang. Tab aktif ada di `#<bagian>`. Tombol Muat
  * ulang data mengirim `segar=1` (melewati tembolok server 60 detik).
+ *
+ * Unduh gambar (F14-13, K250): setiap kartu grafik yang berisi data mendapat
+ * tombol dari templat `#tombol-unduh-grafik` (`pasangTombolUnduh()`, dipanggil
+ * `kartuGrafik()`, jadi grafik baru otomatis ikut). Tombol menggambar ulang
+ * grafik kartu itu di wadah di luar layar (opsi layar lebar, tanpa animasi,
+ * jadi tidak bergantung tab yang tampil atau lebar ponsel), lalu
+ * `gambarKartu()` menyusun PNG dua kali resolusi: latar putih, judul,
+ * keterangan, pilihan di kartu (nomor lomba), grafik dengan legendanya, dan
+ * keterangan data bagian (jam data, saringan). Nama berkas
+ * `<judul tanpa tanda baca>_<YYYY-MM-DD>.png`.
  */
 (function () {
     'use strict';
@@ -125,8 +135,11 @@
     // ---------- Ponsel (F11-10): label dijarangkan, grafik digambar ulang saat lebar berubah ----------
     var mediaSempit = window.matchMedia ? window.matchMedia('(max-width: 639px)') : null;
 
+    // Benar selama grafik unduhan disusun: opsi layar lebar walau dibuka di ponsel.
+    var paksaLebar = false;
+
     function sempit() {
-        return !!(mediaSempit && mediaSempit.matches);
+        return !paksaLebar && !!(mediaSempit && mediaSempit.matches);
     }
 
     /** Kategori dengan hanya tiap ke-n label terisi, paling banyak `paling` label tampil. */
@@ -430,6 +443,331 @@
 
     var OPSI = { kolom: opsiKolom, batang: opsiBatang, donat: opsiDonat, garis: opsiGaris, peta: opsiPeta };
 
+    // ---------- Unduh grafik sebagai gambar PNG (F14-13, K250) ----------
+    var SKALA = 2;
+    var TEPI = 24;
+    var hurufGrafik = null;
+
+    /** Tombol ikon unduh di pojok kanan atas kartu grafik. */
+    function pasangTombolUnduh(kartu, judul) {
+        var templat = document.getElementById('tombol-unduh-grafik');
+        var kepala = kartu.querySelector('[data-kepala-grafik]');
+        if (!templat || !templat.content || !kepala) { return; }
+        var tombol = templat.content.firstElementChild.cloneNode(true);
+        tombol.setAttribute('aria-label', 'Unduh grafik ' + judul + ' sebagai gambar');
+        kepala.appendChild(tombol);
+    }
+
+    function teksDari(el) {
+        return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+    }
+
+    /** "Peta entri kelompok umur × nomor" → "Peta entri kelompok umur nomor_2026-12-04.png" (hanya huruf, angka, spasi). */
+    function namaBerkas(judul) {
+        var bersih = judul.replace(/[^0-9A-Za-z]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Grafik';
+        var kini = new Date();
+        var dua = function (n) { return (n < 10 ? '0' : '') + n; };
+        return bersih + '_' + kini.getFullYear() + '-' + dua(kini.getMonth() + 1) + '-' + dua(kini.getDate()) + '.png';
+    }
+
+    /** Huruf Inter sebagai data URL untuk teks di dalam gambar SVG grafik (gambar SVG tidak memuat berkas luar). */
+    function muatHurufGrafik() {
+        if (!hurufGrafik) {
+            var alamat = konfigurasi.getAttribute('data-huruf');
+            hurufGrafik = !alamat || typeof FileReader !== 'function' ? Promise.resolve('') : fetch(alamat, { credentials: 'same-origin' })
+                .then(function (r) {
+                    if (!r.ok) { throw new Error('huruf'); }
+                    return r.blob();
+                })
+                .then(function (b) {
+                    return new Promise(function (selesai) {
+                        var baca = new FileReader();
+                        baca.onload = function () { selesai(String(baca.result).replace(/^data:[^;,]*/, 'data:font/woff2')); };
+                        baca.onerror = function () { selesai(''); };
+                        baca.readAsDataURL(b);
+                    });
+                })
+                .catch(function () { return ''; });
+        }
+        return hurufGrafik;
+    }
+
+    /** Id grafik ApexCharts di kartu, urut tampil; menunggu sebentar bila grafiknya belum sempat digambar. */
+    function grafikDiKartu(kartu) {
+        var mulai = Date.now();
+        return new Promise(function (selesai, gagal) {
+            (function cek() {
+                var id = Array.prototype.slice.call(kartu.querySelectorAll('[id]'))
+                    .map(function (el) { return el.id; })
+                    .filter(function (i) { return !!penyusun[i]; });
+                if (id.length) { return selesai(id); }
+                if (Date.now() - mulai > 5000) { return gagal(new Error('belum siap')); }
+                window.setTimeout(cek, 50);
+            }());
+        });
+    }
+
+    /**
+     * Gambar ulang satu grafik di luar layar dengan lebar tetap, lalu ambil
+     * SVG-nya (dua kali ukuran) dan letak legenda HTML-nya untuk kanvas.
+     */
+    function salinGrafik(id, lebar, huruf, keluargaHuruf) {
+        paksaLebar = true;
+        var opsi;
+        try {
+            opsi = gabung(dasar, penyusun[id]());
+        } finally {
+            paksaLebar = false;
+        }
+        opsi = gabung(opsi, { chart: { width: lebar, animations: { enabled: false }, redrawOnParentResize: false, redrawOnWindowResize: false } });
+
+        var wadah = document.createElement('div');
+        wadah.setAttribute('aria-hidden', 'true');
+        wadah.style.position = 'fixed';
+        wadah.style.top = '0';
+        wadah.style.left = '-20000px';
+        wadah.style.width = lebar + 'px';
+        wadah.style.pointerEvents = 'none';
+        document.body.appendChild(wadah);
+        var salinan = new window.ApexCharts(wadah, opsi);
+
+        function buang() {
+            salinan.destroy();
+            wadah.remove();
+        }
+
+        return salinan.render().then(function () {
+            var svgAsli = wadah.querySelector('svg.apexcharts-svg') || wadah.querySelector('svg');
+            var kotak = svgAsli.getBoundingClientRect();
+            var w = Math.round(kotak.width);
+            var h = Math.round(kotak.height);
+
+            // Legenda ApexCharts berupa HTML di atas SVG; digambar ulang di kanvas pada letak yang sama.
+            var legenda = Array.prototype.slice.call(wadah.querySelectorAll('.apexcharts-legend-series')).map(function (butir) {
+                var penanda = butir.querySelector('.apexcharts-legend-marker');
+                var teks = butir.querySelector('.apexcharts-legend-text');
+                var isian = penanda ? penanda.querySelector('[fill]') : null;
+                var kp = (isian || penanda) ? (isian || penanda).getBoundingClientRect() : null;
+                // Kotak huruf saja: teks legenda punya padding kiri selebar penanda.
+                var rentang = document.createRange();
+                if (teks) { rentang.selectNodeContents(teks); }
+                var kt = teks ? rentang.getBoundingClientRect() : null;
+                var gaya = teks ? window.getComputedStyle(teks) : null;
+                return {
+                    warna: isian ? isian.getAttribute('fill') : (penanda ? window.getComputedStyle(penanda).backgroundColor : WARNA.abu),
+                    penanda: kp && kp.width ? { x: kp.left - kotak.left + kp.width / 2, y: kp.top - kotak.top + kp.height / 2, r: Math.min(kp.width, kp.height) / 2 } : null,
+                    teks: teksDari(teks),
+                    x: kt ? kt.left - kotak.left : 0,
+                    y: kt ? kt.top - kotak.top + kt.height / 2 : 0,
+                    huruf: gaya ? gaya.fontWeight + ' ' + gaya.fontSize + ' ' + keluargaHuruf : '500 13px ' + keluargaHuruf,
+                    warnaTeks: gaya ? gaya.color : WARNA.label
+                };
+            });
+
+            var svg = svgAsli.cloneNode(true);
+            Array.prototype.slice.call(svg.querySelectorAll('.apexcharts-xcrosshairs, .apexcharts-ycrosshairs, .apexcharts-zoom-rect, .apexcharts-selection-rect, foreignObject'))
+                .forEach(function (el) { el.parentNode.removeChild(el); });
+            svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+            svg.setAttribute('width', String(w * SKALA));
+            svg.setAttribute('height', String(h * SKALA));
+            svg.style.fontFamily = keluargaHuruf;
+            var gayaApex = document.getElementById('apexcharts-css');
+            var gaya = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+            gaya.textContent = (huruf ? '@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;src:url(' + huruf + ') format("woff2")}' : '')
+                + (gayaApex ? gayaApex.textContent : '');
+            svg.insertBefore(gaya, svg.firstChild);
+
+            var hasil = { svg: new XMLSerializer().serializeToString(svg), lebar: w, tinggi: h, legenda: legenda };
+            buang();
+            return hasil;
+        }, function (galat) {
+            buang();
+            throw galat;
+        });
+    }
+
+    function muatGambar(svg) {
+        return new Promise(function (selesai, gagal) {
+            var img = new Image();
+            img.onload = function () { selesai(img); };
+            img.onerror = function () { gagal(new Error('gambar')); };
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        });
+    }
+
+    /** Pecah teks menjadi baris yang muat di `lebar` dengan huruf `ctx.font` saat ini. */
+    function bungkus(ctx, teks, lebar) {
+        var baris = [];
+        var kini = '';
+        teks.split(/\s+/).forEach(function (kata) {
+            if (!kata) { return; }
+            var coba = kini ? kini + ' ' + kata : kata;
+            if (kini && ctx.measureText(coba).width > lebar) {
+                baris.push(kini);
+                kini = kata;
+            } else {
+                kini = coba;
+            }
+        });
+        if (kini) { baris.push(kini); }
+        return baris;
+    }
+
+    var GAYA_TEKS = {
+        judul: ['700 18px', '#111827', 24],
+        ket: ['400 14px', '#4B5563', 20],
+        label: ['600 14px', '#374151', 20],
+        kaki: ['400 12px', '#6B7280', 16]
+    };
+
+    /** PNG satu kartu grafik: latar putih, judul, keterangan, grafik dengan legenda, keterangan data. */
+    function gambarKartu(kartu) {
+        var keluargaHuruf = window.getComputedStyle(kartu).fontFamily || 'sans-serif';
+        var judul = teksDari(kartu.querySelector('h3'));
+        var keterangan = [teksDari(kartu.querySelector('[data-kepala-grafik] p'))];
+        Array.prototype.slice.call(kartu.querySelectorAll('select')).forEach(function (pilih) {
+            var label = kartu.querySelector('label[for="' + pilih.id + '"]');
+            var opsi = pilih.options[pilih.selectedIndex];
+            if (opsi) { keterangan.push((label ? teksDari(label) + ': ' : '') + teksDari(opsi)); }
+        });
+        var panelBagian = kartu.closest('[data-bagian]');
+        var kaki = panelBagian ? teksDari(panelBagian.querySelector('h2')) + '. ' + teksDari(panelBagian.querySelector('[data-keterangan-bagian]')) : '';
+
+        var hurufSiap = document.fonts && document.fonts.load
+            ? Promise.all(Object.keys(GAYA_TEKS).map(function (k) { return document.fonts.load(GAYA_TEKS[k][0] + ' ' + keluargaHuruf); })).catch(function () {})
+            : Promise.resolve();
+
+        return Promise.all([grafikDiKartu(kartu), muatHurufGrafik(), hurufSiap]).then(function (siap) {
+            var huruf = siap[1];
+            // Satu per satu supaya hanya satu salinan grafik ada di halaman.
+            return siap[0].reduce(function (rantai, id) {
+                return rantai.then(function (hasil) {
+                    var el = document.getElementById(id);
+                    // Judul kecil grafik di kartu bergrafik dua (sebaran: Histogram, Kotak per babak).
+                    var label = el.parentElement.querySelector(':scope > p:not([data-unduh-galat])');
+                    return salinGrafik(id, Math.min(1200, Math.max(640, el.clientWidth || 960)), huruf, keluargaHuruf).then(function (s) {
+                        return muatGambar(s.svg).then(function (img) {
+                            s.gambar = img;
+                            s.label = teksDari(label);
+                            hasil.push(s);
+                            return hasil;
+                        });
+                    });
+                });
+            }, Promise.resolve([]));
+        }).then(function (daftar) {
+            var kanvas = document.createElement('canvas');
+            var ctx = kanvas.getContext('2d');
+            var lebarIsi = Math.max.apply(null, daftar.map(function (s) { return s.lebar; }));
+            var susunan = [];
+            var y = TEPI;
+
+            function tulis(jenis, teks) {
+                if (!teks) { return; }
+                ctx.font = GAYA_TEKS[jenis][0] + ' ' + keluargaHuruf;
+                bungkus(ctx, teks, lebarIsi - 8).forEach(function (b) {
+                    susunan.push({ jenis: jenis, teks: b, y: y + GAYA_TEKS[jenis][2] / 2 });
+                    y += GAYA_TEKS[jenis][2];
+                });
+            }
+
+            tulis('judul', judul);
+            y += 2;
+            keterangan.forEach(function (k) { tulis('ket', k); });
+            y += 12;
+            daftar.forEach(function (s) {
+                if (s.label) {
+                    tulis('label', s.label);
+                    y += 4;
+                }
+                susunan.push({ jenis: 'grafik', grafik: s, y: y });
+                y += s.tinggi + 12;
+            });
+            y += 4;
+            tulis('kaki', kaki);
+            y += TEPI;
+
+            // Mengubah ukuran kanvas mengosongkan konteksnya; baru digambar sekarang.
+            kanvas.width = Math.ceil((lebarIsi + 2 * TEPI) * SKALA);
+            kanvas.height = Math.ceil(y * SKALA);
+            ctx = kanvas.getContext('2d');
+            ctx.scale(SKALA, SKALA);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, lebarIsi + 2 * TEPI, y);
+            ctx.textBaseline = 'middle';
+            susunan.forEach(function (b) {
+                if (b.jenis !== 'grafik') {
+                    ctx.font = GAYA_TEKS[b.jenis][0] + ' ' + keluargaHuruf;
+                    ctx.fillStyle = GAYA_TEKS[b.jenis][1];
+                    ctx.fillText(b.teks, TEPI, b.y);
+                    return;
+                }
+                var s = b.grafik;
+                ctx.drawImage(s.gambar, TEPI, b.y, s.lebar, s.tinggi);
+                s.legenda.forEach(function (l) {
+                    if (l.penanda) {
+                        ctx.beginPath();
+                        ctx.arc(TEPI + l.penanda.x, b.y + l.penanda.y, l.penanda.r, 0, Math.PI * 2);
+                        ctx.fillStyle = l.warna;
+                        ctx.fill();
+                    }
+                    ctx.font = l.huruf;
+                    ctx.fillStyle = l.warnaTeks;
+                    ctx.fillText(l.teks, TEPI + l.x, b.y + l.y);
+                });
+            });
+
+            return new Promise(function (selesai, gagal) {
+                try {
+                    kanvas.toBlob(function (blob) {
+                        if (blob) { selesai(blob); } else { gagal(new Error('png')); }
+                    }, 'image/png');
+                } catch (e) {
+                    gagal(e);
+                }
+            });
+        });
+    }
+
+    function simpanBerkas(blob, nama) {
+        var alamat = URL.createObjectURL(blob);
+        var tautan = document.createElement('a');
+        tautan.href = alamat;
+        tautan.download = nama;
+        tautan.hidden = true;
+        document.body.appendChild(tautan);
+        tautan.click();
+        tautan.remove();
+        window.setTimeout(function () { URL.revokeObjectURL(alamat); }, 10000);
+    }
+
+    function unduhGrafik(tombol) {
+        var kartu = tombol.closest('[data-grafik-analitik]');
+        if (!kartu || tombol.getAttribute('aria-disabled') === 'true') { return; }
+        var galatLama = kartu.querySelector('[data-unduh-galat]');
+        if (galatLama) { galatLama.remove(); }
+        tombol.setAttribute('aria-disabled', 'true');
+        if (window.Kemajuan) { window.Kemajuan.mulai(); }
+
+        gambarKartu(kartu)
+            .then(function (blob) {
+                simpanBerkas(blob, namaBerkas(teksDari(kartu.querySelector('h3'))));
+            })
+            .catch(function () {
+                var galat = document.createElement('p');
+                galat.className = 'mb-2 text-sm font-semibold text-red-700';
+                galat.setAttribute('role', 'alert');
+                galat.setAttribute('data-unduh-galat', '');
+                galat.textContent = 'Gambar grafik tidak bisa dibuat. Coba lagi, atau buka halaman ini di peramban lain.';
+                kartu.querySelector('[data-kepala-grafik]').insertAdjacentElement('afterend', galat);
+            })
+            .then(function () {
+                tombol.removeAttribute('aria-disabled');
+                if (window.Kemajuan) { window.Kemajuan.selesai(); }
+            });
+    }
+
     // ---------- Susun isi panel ----------
     function kartuAngka(a) {
         var nilai = a.jenis === 'rupiah' ? rupiah(a.nilai) : angka(a.nilai);
@@ -450,8 +788,8 @@
         var kartu = document.createElement('div');
         kartu.className = 'flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5 ' + (LEBAR[g.lebar] || LEBAR.separuh);
         kartu.setAttribute('data-grafik-analitik', kunci);
-        kartu.innerHTML = '<div class="mb-2 min-w-0"><h3 class="text-base font-bold text-gray-900">' + escape(g.judul) + '</h3>'
-            + '<p class="text-sm text-gray-600">' + escape(g.keterangan) + '</p></div>'
+        kartu.innerHTML = '<div class="mb-2 flex min-w-0 items-start gap-3" data-kepala-grafik><div class="min-w-0 flex-1"><h3 class="text-base font-bold text-gray-900">' + escape(g.judul) + '</h3>'
+            + '<p class="text-sm text-gray-600">' + escape(g.keterangan) + '</p></div></div>'
             + '<div id="' + id + '" class="min-h-[240px] min-w-0 flex-1" role="img" aria-label="' + escape('Grafik ' + g.judul + (tabel ? '. Datanya ada di tabel ' + tabel.judul + '.' : '')) + '"></div>'
             + (tabel ? '<a class="mt-2 inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-primary-700 hover:underline" href="#' + idTabel(bagian, g.tabel) + '" data-buka-tabel>Lihat tabel data<span aria-hidden="true">↓</span></a>' : '');
         var templat = document.getElementById('kerangka-grafik');
@@ -461,8 +799,11 @@
             wadah.removeAttribute('aria-label');
             wadah.className = 'flex min-h-[160px] flex-1 items-center justify-center rounded-xl border border-dashed border-gray-300';
             wadah.innerHTML = '<p class="px-4 text-center text-sm text-gray-600" data-grafik-kosong>Belum ada data untuk grafik ini.</p>';
-        } else if (templat && templat.content) {
-            wadah.appendChild(templat.content.cloneNode(true));
+        } else {
+            if (templat && templat.content) {
+                wadah.appendChild(templat.content.cloneNode(true));
+            }
+            pasangTombolUnduh(kartu, g.judul);
         }
         return { kartu: kartu, id: id };
     }
@@ -681,6 +1022,15 @@
         var tombol = p.querySelector('[data-muat-ulang]');
         if (tombol) {
             tombol.addEventListener('click', function () { muat(p, true); });
+        }
+    });
+
+    // Tombol unduh gambar di kartu grafik.
+    akar.addEventListener('click', function (e) {
+        var tombol = e.target.closest ? e.target.closest('[data-unduh-grafik]') : null;
+        if (tombol) {
+            e.preventDefault();
+            unduhGrafik(tombol);
         }
     });
 

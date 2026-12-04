@@ -105,6 +105,58 @@ final class AnalitikHalamanTest extends UjiBasisData
         $this->assertSame(['Kabupaten: Jepara'], $jepara['saringan']);
     }
 
+    /**
+     * F14-13 (K250): setiap grafik yang dikirim server mendapat tombol ikon
+     * unduh gambar. Kartu grafik disusun `analitik.js` dari data JSON, jadi
+     * yang diperiksa: templat tombol di halaman (gaya `tombol_unduh`, nama
+     * aksesibel, tanpa atribut `style`/`on…`), setiap grafik di data setiap
+     * bagian punya judul untuk nama tombol dan nama berkas, dan kartu grafik
+     * berdata di `analitik.js` selalu memasang tombol dari templat itu.
+     */
+    public function testSetiapGrafikPunyaTombolUnduhGambar(): void
+    {
+        $this->buatPendaftaranPanel(['status' => 'lunas']);
+
+        $hasil = $this->bukaSebagaiAdmin('admin/analitik');
+        $hasil->assertOK();
+        $xpath  = $this->xpathDari($hasil);
+        $templat = $xpath->query('//template[@id="tombol-unduh-grafik"]')->item(0);
+        $this->assertNotNull($templat, 'Templat tombol unduh grafik ada.');
+
+        // DOMDocument menaruh isi <template> sebagai anak biasa.
+        $tombol = $xpath->query('.//button[@type="button"][@data-unduh-grafik][@data-tombol-unduh="gambar"]', $templat);
+        $this->assertSame(1, $tombol->length);
+        $tombol = $tombol->item(0);
+        $this->assertInstanceOf(DOMElement::class, $tombol);
+        $this->assertStringContainsString('size-11', $tombol->getAttribute('class'));
+        $this->assertSame('Unduh grafik sebagai gambar', $tombol->getAttribute('aria-label'));
+        $this->assertSame(1, $xpath->query('.//svg/use[contains(@href, "#image-down")]', $tombol)->length, 'Ikon unduh gambar.');
+        $this->assertSame('Unduh gambar', trim((string) $xpath->query('.//span[@aria-hidden="true"]', $tombol)->item(0)?->textContent));
+        $this->assertStringEndsWith('.woff2', (string) $xpath->query('//script[@id="data-analitik"]')->item(0)?->getAttribute('data-huruf'));
+
+        $grafik = 0;
+
+        foreach (array_keys(Analitik::BAGIAN) as $bagian) {
+            $data = json_decode($this->bukaSebagaiAdmin('admin/analitik/' . $bagian . '/data')->getJSON(), true);
+            $this->assertNotEmpty($data['grafik'], $bagian);
+
+            foreach ($data['grafik'] as $kunci => $g) {
+                $this->assertIsString($g['judul'], $bagian . '.' . $kunci);
+                $this->assertNotSame('', trim($g['judul']), $bagian . '.' . $kunci);
+                $this->assertContains($g['jenis'], ['kolom', 'batang', 'donat', 'garis', 'peta', 'sebaran'], $bagian . '.' . $kunci . ': jenis yang digambar analitik.js.');
+                $grafik++;
+            }
+        }
+        $this->assertGreaterThan(count(Analitik::BAGIAN), $grafik);
+
+        // Satu-satunya pembuat kartu grafik memasang tombol dari templat untuk setiap grafik berdata.
+        $js = (string) file_get_contents(FCPATH . 'aset/js/analitik.js');
+        $this->assertSame(1, substr_count($js, "setAttribute('data-grafik-analitik'"), 'Kartu grafik hanya dibuat kartuGrafik().');
+        $this->assertMatchesRegularExpression('/function kartuGrafik\(.*?pasangTombolUnduh\(kartu, g\.judul\).*?\n    }\n/s', $js);
+        $this->assertStringContainsString("getElementById('tombol-unduh-grafik')", $js);
+        $this->assertStringContainsString("'Unduh grafik ' + judul + ' sebagai gambar'", $js);
+    }
+
     public function testUnduhExcelPerTabelDanSemuaTabel(): void
     {
         $this->buatPendaftaranPanel(['status' => 'lunas']);
