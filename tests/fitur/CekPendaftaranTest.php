@@ -6,6 +6,7 @@ use CodeIgniter\I18n\Time;
 use CodeIgniter\Test\StreamFilterTrait;
 use Tests\Support\CekDataPendaftaran;
 use Tests\Support\KirimFormulir;
+use Tests\Support\PulihkanServer;
 use Tests\Support\TiruanSiteverify;
 use Tests\Support\TurnstileUji;
 use Tests\Support\UjiBasisData;
@@ -20,6 +21,7 @@ final class CekPendaftaranTest extends UjiBasisData
 {
     use CekDataPendaftaran;
     use KirimFormulir;
+    use PulihkanServer;
     use TurnstileUji;
     use StreamFilterTrait;
     use UnggahanSementara;
@@ -27,6 +29,8 @@ final class CekPendaftaranTest extends UjiBasisData
     protected function setUp(): void
     {
         parent::setUp();
+        // Beberapa uji mengganti REMOTE_ADDR; dipulihkan di tearDown supaya tidak bocor ke uji lain.
+        $this->simpanServer();
 
         Time::setTestNow('2026-11-11 10:00:00', 'Asia/Jakarta');
         Services::resetSingle('throttler');
@@ -37,6 +41,7 @@ final class CekPendaftaranTest extends UjiBasisData
     {
         $this->matikanTurnstile();
         Time::setTestNow();
+        $this->pulihkanServer();
 
         parent::tearDown();
     }

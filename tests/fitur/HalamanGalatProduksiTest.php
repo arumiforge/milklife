@@ -15,6 +15,11 @@ use CodeIgniter\Test\CIUnitTestCase;
  *   yang tidak tertangkap (galat umum, 500).
  *
  * Ketiganya harus ramah, berbahasa Indonesia, dan tanpa jejak teknis.
+ *
+ * Pengaturan HTTPS sama dengan produksi (`cookie.secure` dan
+ * `app.forceGlobalSecureRequests` nyala, K236). Server uji memakai HTTP, jadi
+ * permintaan membawa `X-Forwarded-Proto: https` seperti dari cloudflared
+ * (127.0.0.1 ada di `App::$proxyIPs`).
  * Nilai pengaturan diisikan router `tests/_support/server/router-produksi.php`
  * sebelum CodeIgniter memuat `.env`, jadi didahulukan daripada isi `.env`.
  *
@@ -44,6 +49,11 @@ final class HalamanGalatProduksiTest extends CIUnitTestCase
     private static string $alamat = '';
 
     /**
+     * Alamat publik (`app.baseURL`): https, seperti di balik Cloudflare.
+     */
+    private static string $alamatPublik = '';
+
+    /**
      * @var list<string>
      */
     private static array $berkasSesiAwal = [];
@@ -55,12 +65,14 @@ final class HalamanGalatProduksiTest extends CIUnitTestCase
         self::$berkasSesiAwal = glob(WRITEPATH . 'session/*') ?: [];
 
         $port         = self::portKosong();
-        self::$alamat = 'http://127.0.0.1:' . $port;
+        self::$alamat       = 'http://127.0.0.1:' . $port;
+        self::$alamatPublik = 'https://127.0.0.1:' . $port;
 
         $pengaturan = [
             'CI_ENVIRONMENT'                => 'production',
-            'app.baseURL'                   => self::$alamat . '/',
-            'app.forceGlobalSecureRequests' => 'false',
+            'app.baseURL'                   => self::$alamatPublik . '/',
+            'app.forceGlobalSecureRequests' => 'true',
+            'cookie.secure'                 => 'true',
             'database.default.hostname'     => '127.0.0.1',
             'database.default.database'     => self::BASIS_DATA_TIDAK_ADA,
             'logger.threshold'              => '1',
@@ -167,7 +179,7 @@ final class HalamanGalatProduksiTest extends CIUnitTestCase
     {
         $this->assertStringContainsString('<html lang="id">', $html);
         $this->assertStringContainsString('<h1>' . $judul . '</h1>', $html);
-        $this->assertStringContainsString('<a class="galat-tombol" href="' . self::$alamat . '/">Kembali ke beranda</a>', $html);
+        $this->assertStringContainsString('<a class="galat-tombol" href="' . self::$alamatPublik . '/">Kembali ke beranda</a>', $html);
 
         foreach (self::JEJAK_TEKNIS as $jejak) {
             $this->assertStringNotContainsStringIgnoringCase($jejak, $html, 'Jejak teknis terlihat: ' . $jejak);
@@ -190,7 +202,7 @@ final class HalamanGalatProduksiTest extends CIUnitTestCase
             'ignore_errors'   => true,
             'follow_location' => 0,
             'timeout'         => 30,
-            'header'          => "Accept: text/html\r\n",
+            'header'          => "Accept: text/html\r\nX-Forwarded-Proto: https\r\n",
         ]]);
 
         // PHP mengisi ulang $http_response_header bila server menjawab;
