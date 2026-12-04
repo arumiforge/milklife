@@ -11,7 +11,8 @@ use Tests\Support\PanelDataContoh;
 use Tests\Support\UjiBasisData;
 
 /**
- * Halaman publik F13-09 (K225–K229): gelembung "Our Athletes", istilah
+ * Halaman publik F13-09 (K225–K229): "Our Athletes" (kartu mendatar dua
+ * baris sejak F14-06, K245), istilah
  * "Terverifikasi" pengganti "Lunas", jendela keputusan sekali per jam, banner
  * dan kartu ajakan pasang aplikasi. Nama, NISN, dan NPSN karangan.
  *
@@ -60,7 +61,7 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         $this->db->table('atlet')->where('nama', 'Tono Tidak Ikut')->update(['ikut' => 0]);
     }
 
-    public function testGelembungHanyaAtletTerverifikasiYangIkut(): void
+    public function testOurAthletesHanyaAtletTerverifikasiYangIkut(): void
     {
         $this->siapkanAtlet();
 
@@ -86,16 +87,24 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         $this->assertSame(['atlet' => 3, 'sekolah' => 1, 'nomor' => 3], $data['jumlah']);
     }
 
-    public function testGelembungPalingBanyakDuaBelasDanTembolok(): void
+    /**
+     * Sekolah tambahan berisi `$banyak` atlet terverifikasi karangan.
+     */
+    private function tambahAtletBanyak(int $banyak): void
+    {
+        $tambahan = array_map(fn (int $i): array => $this->atletPanel(['nama' => 'Atlet Banyak ' . $i, 'nisn' => (string) (9921200000 + $i)]), range(1, $banyak));
+        $sekolah  = $this->buatPendaftaranPanel(['sekolah' => ['nama' => 'SD KARANGAN BANYAK', 'npsn' => '99999923'], 'atlet' => $tambahan]);
+        (new StatusPembayaran())->tandaiLunas($sekolah['id']);
+    }
+
+    public function testOurAthletesPalingBanyakEmpatPuluhDanTembolok(): void
     {
         $this->siapkanAtlet();
-        $tambahan = array_map(fn (int $i): array => $this->atletPanel(['nama' => 'Atlet Banyak ' . $i, 'nisn' => (string) (9921200000 + $i)]), range(1, 14));
-        $banyak   = $this->buatPendaftaranPanel(['sekolah' => ['nama' => 'SD KARANGAN BANYAK', 'npsn' => '99999923'], 'atlet' => $tambahan]);
-        (new StatusPembayaran())->tandaiLunas($banyak['id']);
+        $this->tambahAtletBanyak(GelembungAtlet::JUMLAH + 1);
 
         $data = (new GelembungAtlet(null, false))->data();
         $this->assertCount(GelembungAtlet::JUMLAH, $data['atlet']);
-        $this->assertSame(17, $data['jumlah']['atlet']);
+        $this->assertSame(GelembungAtlet::JUMLAH + 4, $data['jumlah']['atlet']);
 
         // Kumpulan disimpan di tembolok: atlet yang baru Tidak ikut masih ada sampai tembolok habis.
         $tembolok = new class () extends DummyHandler {
@@ -119,10 +128,10 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         $this->assertArrayHasKey(GelembungAtlet::KUNCI_TEMBOLOK, $tembolok->isi);
         $this->db->table('atlet')->update(['ikut' => 0]);
         $this->assertNotNull((new GelembungAtlet(null, $tembolok))->data());
-        $this->assertSame([], (new GelembungAtlet(null, false))->data()['atlet'], 'Tanpa tembolok: semua Tidak ikut, tidak ada gelembung.');
+        $this->assertSame([], (new GelembungAtlet(null, false))->data()['atlet'], 'Tanpa tembolok: semua Tidak ikut, tidak ada kartu.');
     }
 
-    public function testHalamanDepanMenampilkanGelembungSelamaPesertaMenyala(): void
+    public function testHalamanDepanMenampilkanKartuAtletSelamaPesertaMenyala(): void
     {
         $this->siapkanAtlet();
 
@@ -130,29 +139,74 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         $xpath  = $this->xpathDari($this->get('/'));
         $bagian = $xpath->query('//section[@id="atlet"]')->item(0);
         $this->assertNotNull($bagian, 'Bagian tampil walau art tokoh belum ada.');
-        $this->assertSame(0, $xpath->query('.//*[@data-gelembung-atlet]', $bagian)->length);
+        $this->assertSame(0, $xpath->query('.//*[@data-atlet-berjalan]', $bagian)->length);
         $this->assertSame('3', trim($xpath->query('.//*[@data-ringkas="atlet"]', $bagian)->item(0)->textContent));
         $this->assertSame(0, $xpath->query('.//*[@data-tautan-peserta]', $bagian)->length);
-        $this->assertSame(0, $xpath->query('//script[contains(@src, "js/gelembung-atlet")]')->length);
+        $this->assertSame(0, $xpath->query('//script[contains(@src, "js/atlet-berjalan")]')->length);
 
+        // Dua atlet (kurang dari 6): satu baris diam, tanpa salinan dan tanpa skrip gerak.
         setting('HalamanDepan.tampil_peserta', true);
         $hasil = $this->get('/');
         $xpath = $this->xpathDari($hasil);
 
-        $gelembung = $xpath->query('//section[@id="atlet"]//ul[@data-gelembung-atlet]/li[@data-gelembung]');
-        $this->assertSame(2, $gelembung->length);
-        $this->assertSame(2, $xpath->query('//li[@data-gelembung]//*[@data-avatar][@aria-hidden="true"]')->length);
-        $this->assertSame(1, $xpath->query('//li[@data-gelembung][.//*[@data-gelembung-nama][normalize-space()="Siti Gelembung"]]//*[@data-gelembung-nomor][normalize-space()="Lari 60 m putri"]')->length);
+        $kartu = $xpath->query('//section[@id="atlet"]//*[@data-atlet-diam]//ul/li[@data-kartu-atlet]');
+        $this->assertSame(2, $kartu->length);
+        $this->assertSame(0, $xpath->query('//*[@data-atlet-berjalan-baris]')->length);
+        $this->assertSame(2, $xpath->query('//li[@data-kartu-atlet]//*[@data-avatar][@aria-hidden="true"]')->length);
+        $siti = $xpath->query('//li[@data-kartu-atlet][.//*[@data-kartu-nama][normalize-space()="Siti Gelembung"]]')->item(0);
+        $this->assertNotNull($siti);
+        $this->assertSame('SD KARANGAN GELEMBUNG', trim($xpath->query('.//*[@data-kartu-sekolah]', $siti)->item(0)->textContent));
+        $this->assertSame('KU 10', trim($xpath->query('.//*[@data-kartu-ku]', $siti)->item(0)->textContent));
+        $this->assertSame('Lari 60 m putri', trim($xpath->query('.//*[@data-kartu-nomor]', $siti)->item(0)->textContent));
+        // Kartu menaut ke Peserta dengan pencarian nama atlet itu.
+        $this->assertStringEndsWith('/peserta?q=Siti+Gelembung', $xpath->query('.//a', $siti)->item(0)->getAttribute('href'));
         $this->assertSame(1, $xpath->query('//*[@data-ringkas-atlet]//a[@data-tautan-peserta][contains(@href, "peserta")]')->length);
-        // Tanpa tombol Jeda dan teks di atas gelembung (K230).
+        // Tanpa tombol Jeda dan teks di atas kartu (K230).
         $this->assertSame(0, $xpath->query('//section[@id="atlet"]//button')->length);
         $this->assertStringNotContainsString('dipilih acak', $xpath->query('//section[@id="atlet"]')->item(0)->textContent);
-        $this->assertSame(1, $xpath->query('//script[contains(@src, "js/gelembung-atlet")]')->length);
+        $this->assertSame(0, $xpath->query('//script[contains(@src, "js/atlet-berjalan")]')->length);
+        $this->assertSame(0, $xpath->query('//script[contains(@src, "js/gelembung-atlet")]')->length);
 
         $html = (string) $hasil->response()->getBody();
         $this->assertStringNotContainsString('Tono Tidak Ikut', $html);
         $this->assertStringNotContainsString('Rudi Belum Verifikasi', $html);
         $this->assertStringNotContainsString('9921100001', $html, 'NISN tidak pernah tampil.');
+    }
+
+    public function testKartuAtletDuaBarisBergeserBerlawananArah(): void
+    {
+        $this->siapkanAtlet();
+        $this->tambahAtletBanyak(GelembungAtlet::JUMLAH);
+        setting('HalamanDepan.tampil_peserta', true);
+
+        $xpath = $this->xpathDari($this->get('/'));
+        $baris = $xpath->query('//section[@id="atlet"]//*[@data-atlet-berjalan]/*[@data-atlet-berjalan-baris]');
+        $this->assertSame(2, $baris->length);
+        $this->assertSame(['kiri', 'kanan'], [$baris->item(0)->getAttribute('data-arah'), $baris->item(1)->getAttribute('data-arah')]);
+
+        $nama = [];
+
+        foreach ($baris as $satu) {
+            $asli    = $xpath->query('.//ul[@data-atlet-berjalan-asli]', $satu);
+            $salinan = $xpath->query('.//ul[@data-atlet-berjalan-salinan]', $satu);
+            $this->assertSame(1, $asli->length);
+            $this->assertSame(1, $salinan->length);
+            $this->assertNotSame('', $asli->item(0)->getAttribute('aria-label'));
+            $this->assertFalse($asli->item(0)->hasAttribute('aria-hidden'));
+
+            // Salinan kedua sama persis, tersembunyi dari pembaca layar dan tidak bisa difokus.
+            $this->assertSame('true', $salinan->item(0)->getAttribute('aria-hidden'));
+            $this->assertTrue($salinan->item(0)->hasAttribute('inert'));
+            $this->assertSame(GelembungAtlet::PER_BARIS, $xpath->query('./li[@data-kartu-atlet]', $asli->item(0))->length);
+            $this->assertSame($asli->item(0)->textContent, $salinan->item(0)->textContent);
+
+            foreach ($xpath->query('./li//*[@data-kartu-nama]', $asli->item(0)) as $n) {
+                $nama[] = trim($n->textContent);
+            }
+        }
+
+        $this->assertCount(GelembungAtlet::JUMLAH, array_unique($nama), 'Dua baris berisi 40 atlet berbeda.');
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "js/ketuk-jeda.js")][following::script[contains(@src, "js/atlet-berjalan.js")]]')->length);
     }
 
     public function testTanpaAtletDanTanpaArtBagianTidakDitulis(): void
