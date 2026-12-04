@@ -62,7 +62,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Nomor atlet dibuat saat Lunas (K11), awalan per kelompok umur, bisa banyak awalan (K05, K33).
 - Reset nomor atlet setelah uji coba (K94); urutkan ulang per sekolah sebelum nomor atlet dibagikan (K111).
 - Pendaftaran Lunas ber-NPSN sama digabung otomatis, tidak bisa dipisah (K109, K110); pendaftaran susulan buatan admin tidak pernah digabung (K258).
-- Pendaftaran susulan: dibuat admin, langsung Lunas, tanpa biaya (dibayar di luar sistem), pemeriksaan sama dengan wizard kecuali tanggal tutup, BIB selalu nomor baru setelah nomor terakhir KU tanpa memakai BIB cadangan, tanda Susulan hanya di panel, Excel, dan bukti PDF (K258).
+- Pendaftaran susulan: dibuat admin, langsung Lunas, tanpa biaya (dibayar di luar sistem), pemeriksaan sama dengan wizard kecuali tanggal tutup, BIB selalu nomor baru setelah nomor terakhir KU tanpa memakai BIB cadangan, tanda Susulan hanya di panel, Excel, dan bukti PDF (K258). Saat ini foto penanggung jawab tetap wajib seperti di wizard; angka pendaftaran, atlet, dan sekolah di dasbor ikut menghitung pendaftaran susulan, hanya jumlah rupiah (rekap keuangan, tagihan dan lunas di dasbor, keuangan Analitik) yang tidak; regu di pendaftaran susulan dihitung sudah dibayar (tidak masuk tim tanpa pembayar); pendaftaran susulan tidak bisa dikembalikan ke Menunggu (F14-18).
 - Tolak atlet per atlet dari pendaftaran Menunggu; NISN bisa didaftarkan lagi; catatan di `atlet_ditolak` (K116).
 - Status tampilan "Semua atlet ditolak", bahasa untuk sekolah, menu Atlet ditolak, jejak navigasi (K117).
 
