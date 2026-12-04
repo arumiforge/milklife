@@ -12,7 +12,7 @@ Gambar G12-01 avatar atlet dari Codex digabung 4 Desember 2026 (#290).
 
 ### Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2
 
-Pesan pemilik 4 Desember 2026 setelah tinjauan keamanan dan UI/UX, wawancara tiga tahap (K236–K248) serta permintaan menu Sekolah per KU dan unduh grafik (K249, K250), lalu jadwal JPG, baris UPP dan ISHOMA, versi aset, ponsel, dan asisten AI (K251–K255), dan BIB cadangan (K256). Paling banyak 3 sub-agen bersamaan; semua sebelum pembaruan server 8 Desember.
+Pesan pemilik 4 Desember 2026 setelah tinjauan keamanan dan UI/UX, wawancara tiga tahap (K236–K248) serta permintaan menu Sekolah per KU dan unduh grafik (K249, K250), lalu jadwal JPG, baris UPP dan ISHOMA, versi aset, ponsel, dan asisten AI (K251–K255), dan BIB cadangan (K256), serta pendaftaran susulan (K258). Paling banyak 3 sub-agen bersamaan; semua sebelum pembaruan server 8 Desember.
 
 | Gelombang | Tugas | Isi | Status |
 |---|---|---|---|
@@ -33,6 +33,7 @@ Pesan pemilik 4 Desember 2026 setelah tinjauan keamanan dan UI/UX, wawancara tig
 | 3 | [F14-15](tugas/F14-15-versi-aset-isi.md) | Versi aset dari isi berkas agar deploy langsung memakai berkas baru (K253) | selesai, #304 |
 | 3 | [F14-16](tugas/F14-16-asisten-sobat-milklife.md) | Asisten AI "Sobat MilkLife": konten publik saja, API kompatibel OpenAI, batas di panel, mode arahan (K255) | dikerjakan |
 | 2 | [F14-17](tugas/F14-17-bib-cadangan.md) | BIB cadangan dipesan per KU, cetak dengan garis isian, daftar BIB cadangan, cadangan regu, dan riwayat ganti atlet (K256); mendesak, sebelum 8 Desember 13.00 | dikerjakan |
+| 5 | [F14-18](tugas/F14-18-pendaftaran-susulan.md) | Pendaftaran susulan buatan admin: langsung Lunas tanpa biaya, tidak digabung walau NPSN sama, BIB selalu nomor baru (K258); sebelum 8 Desember | dikerjakan |
 | — | Penutupan Tahap 14 | Panduan admin hari lomba (Kedatangan, tanpa pasal DQ di isian wasit), rancangan web dan panduan produksi ("Kode"), PETA-KODE, arsip | rencana |
 
 Sisipan: sesi agen dipadatkan pada 400 ribu token (K257, #303); uji halaman galat tidak lagi gagal acak karena nonce CSP (#307).
