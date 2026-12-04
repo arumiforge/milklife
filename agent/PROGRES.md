@@ -12,19 +12,24 @@ Gambar G12-01 avatar atlet dari Codex digabung 4 Desember 2026 (#290).
 
 ### Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2
 
-Pesan pemilik 4 Desember 2026 setelah tinjauan keamanan dan UI/UX, wawancara dua tahap (K236–K246). Paling banyak 3 sub-agen bersamaan; semua sebelum pembaruan server 8 Desember.
+Pesan pemilik 4 Desember 2026 setelah tinjauan keamanan dan UI/UX, wawancara tiga tahap (K236–K248) serta permintaan menu Sekolah per KU dan unduh grafik (K249, K250). Paling banyak 3 sub-agen bersamaan; semua sebelum pembaruan server 8 Desember.
 
 | Gelombang | Tugas | Isi | Status |
 |---|---|---|---|
-| 1 | [F14-01](tugas/F14-01-isian-wasit-rapi.md) | Isian wasit dirapikan, berbatas waktu, bisa dipulihkan (K237, K239) | dikerjakan |
-| 1 | [F14-02](tugas/F14-02-istilah-kode.md) | Istilah Kode menggantikan nomor acara (K240) | dikerjakan |
-| 1 | [F14-03](tugas/F14-03-pengamanan-cek-masuk.md) | Pengamanan Cek Pendaftaran, masuk admin, produksi (K236, K237) | dikerjakan |
+| 1 | [F14-01](tugas/F14-01-isian-wasit-rapi.md) | Isian wasit dirapikan, berbatas waktu, bisa dipulihkan (K237, K239) | selesai, #294 |
+| 1 | [F14-02](tugas/F14-02-istilah-kode.md) | Istilah Kode menggantikan nomor acara (K240) | selesai, #292 |
+| 1 | [F14-03](tugas/F14-03-pengamanan-cek-masuk.md) | Pengamanan Cek Pendaftaran, masuk admin, produksi (K236, K237) | menunggu tinjauan, #293 |
 | 2 | [F14-04](tugas/F14-04-pdf-kertas-kepala-kaki.md) | PDF F4/A4, kepala dan kaki baru (K241); setelah F14-02 dan F14-03 | rencana |
-| 2 | [F14-05](tugas/F14-05-uiux-publik-peserta.md) | UI/UX publik, wizard, ketuk jeda, Peserta tanpa avatar dan saringan langsung (K237, K238, K244) | rencana |
+| 2 | [F14-05](tugas/F14-05-uiux-publik-peserta.md) | UI/UX publik, wizard, ketuk jeda, Peserta tanpa avatar dan saringan langsung (K237, K238, K244) | dikerjakan |
 | 2 | [F14-06](tugas/F14-06-our-athletes-mendatar.md) | Our Athletes kartu mendatar dua baris (K245); setelah F14-05 | rencana |
 | 3 | [F14-07](tugas/F14-07-flyer-jpg.md) | Flyer JPG jadwal, hasil, juara umum, daftar start (K242); setelah F14-04 | rencana |
 | 3 | [F14-08](tugas/F14-08-ilustrasi-jk-denah.md) | Ilustrasi nomor lomba per jenis kelamin dan denah di halaman yang sama (K243, K246); setelah F14-02, F14-04, F14-05 | rencana |
-| — | Penyeragaman desain | Tinjauan koordinator atas bagian yang bisa diseragamkan, lalu wawancara tahap 3 dengan pemilik | rencana |
+| 4 | [F14-09](tugas/F14-09-tombol-pesan-kosong-seragam.md) | Tombol, kotak pesan, dan keadaan kosong seragam (K247); setelah F14-04 sampai F14-08 | rencana |
+| 4 | [F14-10](tugas/F14-10-halaman-publik-seragam-bib.md) | Halaman publik seragam (pita judul, jejak, tabel gradasi, pil) dan judul kolom "BIB" (K247, K248) | rencana |
+| 4 | [F14-11](tugas/F14-11-tab-formulir-admin-seragam.md) | Tab dan formulir panel admin seragam (K247) | rencana |
+| 2 | [F14-12](tugas/F14-12-sekolah-per-ku.md) | Menu Sekolah per KU: jumlah sekolah per KU, putra/putri, daftar sekolah, per nomor lomba, Excel (K249) | dikerjakan |
+| 2 | [F14-13](tugas/F14-13-unduh-grafik-gambar.md) | Tombol unduh gambar PNG di setiap grafik (K250) | dikerjakan |
+| — | Penutupan Tahap 14 | Panduan admin hari lomba (Kedatangan, tanpa pasal DQ di isian wasit), rancangan web dan panduan produksi ("Kode"), PETA-KODE, arsip | rencana |
 
 Pesanan gambar Codex: G14-01 ilustrasi nomor lomba putra dan putri, 28 berkas (`desain/tugas/G14-01-nomor-lomba-putra-putri.md`, K243), perlu sebelum 7 Desember. Latar flyer JPG diambil dari flyer kiriman pemilik (`public/aset/gambar/flyer/`, K242).
 

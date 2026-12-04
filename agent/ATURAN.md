@@ -27,7 +27,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Wilayah 5 kabupaten: Blora, Rembang, Pati, Kudus, Jepara (K01). SLB tidak ikut (K28).
 - Data sekolah dari Sekolah Kita; menu Sekolah untuk nama pembeda; sekolah disunting tidak ditimpa `sekolah:impor` (K97).
 - Usulan nama sekolah dari pendaftar, diputuskan admin (K99). Nama desa sekaligus untuk sekolah bernama sama (K114).
-- Ofisial: foto wajib (K50); tampil sebaris di bukti (K52, K108). Istilah "ofisial", "nomor atlet (BIB)", "pertemuan teknik", "mixed" (K113).
+- Ofisial: foto wajib (K50); tampil sebaris di bukti (K52, K108). Istilah "ofisial", "nomor atlet (BIB)" di kalimat dan "BIB" di judul kolom tabel, PDF, Excel, videotron, dan flyer (K113, K248), "pertemuan teknik", "mixed" (K113).
 - NISN yang sudah terdaftar ditolak; perubahan atlet terdaftar lewat admin (K06).
 - Pendaftaran baru masuk hanya bersama bukti transfer, di langkah 5 (K90). Ofisial bisa menambah bukti lewat Cek (K83).
 - Kirim pendaftaran idempoten dengan `kunci_kirim` unik (K118 B2). Galat CSRF terlihat, `regenerate = false` (K118 B1).
@@ -184,3 +184,4 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Ilustrasi nomor lomba sesuai jenis kelamin; campuran dan berkas yang belum ada memakai gambar lama (K243).
 - Saringan Peserta tanpa muat ulang, alamat diperbarui diam-diam (K244). Denah diperbesar di halaman yang sama (K246).
 - Galat formulir terbaca pembaca layar dan fokus pindah ke isian salah pertama; tombol paling sedikit 44 px; tulisan putih di atas oranye memakai `oranye-600` (K237).
+- Desain seragam: tombol lewat `komponen('tombol')`, tombol utama publik sapuan kuas, ukuran kecil 44 px, hapus `bahaya-garis` (baris) atau `bahaya` (final), unduh panel ikon saja kecuali unduhan besar; kotak pesan `peringatan` dan keadaan kosong `kosong`; halaman publik pita judul bersama dan jejak di subhalaman; tabel publik berkepala gradasi oranye–magenta; pil keadaan `lencana`; tab panel satu gaya pil biru terisi; formulir panel satu pola isian (K247).
