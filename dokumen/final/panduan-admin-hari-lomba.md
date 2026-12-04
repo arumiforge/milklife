@@ -2,9 +2,10 @@
 
 | | |
 |---|---|
-| Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101); **revisi 8 4 Desember 2026** (Tahap 14, K240, diubah langsung sesuai K101) |
-| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026, revisi 8 dan 9 4 Desember 2026 |
-| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K235, K240, K252; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, F13-10 sampai F13-14, F14-02, dan F14-14 |
+| Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101); **revisi 8 4 Desember 2026** (Tahap 14, K240, diubah langsung sesuai K101); **revisi 10 4 Desember 2026** (penutupan Tahap 14, K236–K259, diubah langsung sesuai K101) |
+| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026, revisi 8, 9, dan 10 4 Desember 2026 |
+| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K259; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, F13-10 sampai F13-14, dan F14-01 sampai F14-19 |
+| Revisi 10 | Penutupan Tahap 14. **Isian wasit**: kotak **Kedatangan** (dulu Tiba ke-), tanpa isian Pasal DQ, kotak sesuai jenis nomor, kiriman berhenti setelah 20 detik, dan isian yang belum tersimpan bisa dipulihkan (K237, K239). **BIB cadangan** dipesan per kelompok umur dan menu **Cadangan dan pengganti** (BIB cadangan, Cadangan regu, Ganti atlet; K256). **Pendaftaran susulan** buatan admin: langsung Lunas Rp0, BIB selalu nomor baru, tidak pernah digabung (K258). Menu **Sekolah per KU** (K249) dan unduh gambar PNG tiap grafik Analitik (K250). **PDF F4 atau A4** lewat menu kecil di tombol PDF, kepala dan kaki PDF baru (K241). **Flyer JPG** jadwal per hari, hasil Final, juara umum, dan daftar start per heat (K242, K251). Judul kolom nomor atlet **BIB** (K248). Halaman depan: **Our Athletes** berupa kartu atlet yang bergeser dalam dua baris, ketuk untuk menjeda (K238, K245); asisten **Sobat MilkLife** (K255, K259). Bagian yang berubah: Tujuan, Cara memakai panduan ini, Ringkasan alur, 1.5, 1.8, 1.10, 1.11 (baru), daftar periksa sebelum hari lomba, 2.2, 2.3, 3.1, 3.2, daftar periksa selama lomba, 4.2, 4.4, 4.5 (baru), dan 5 |
 | Revisi 9 | Tahap 14. **ISHOMA** ditulis "Istirahat, Sholat, dan Makan"; baris UPP dan ISHOMA di jadwal tanpa ikon, UPP oranye muda dengan jam di sel Kode dan Waktu yang digabung, ISHOMA hijau muda satu sel rata tengah (K252). Bagian yang berubah: 1.5 |
 | Revisi 8 | Tahap 14. Nomor 101, 102, … disebut **Kode**, bukan nomor acara atau Acara, di panel admin, halaman publik, PDF, Excel, dan Bantuan (K240): bagian **Beri kode berurutan** dengan isian **Kode awal** dan tombol **Beri kode**, kolom dan kotak **Kode** di tabel jadwal, serta "Kode 101" di depan nama babak. Bagian yang berubah: Ringkasan alur, 1.4, 1.5, daftar periksa sebelum hari lomba, dan 6 |
 | Revisi 7 | Lanjutan Tahap 13. **Heat**, bukan seri, untuk pembagian babak di panel admin, halaman publik, PDF, Excel, dan videotron; pilihan Heat atau Seri di Videotron dihapus; Benih acak menjadi **Kode acak** dengan penjelasan (K231). **Videotron** per heat, daftar `/layar` bernomor dan membuka tab baru, Pagi dan Siang berdampingan, logo di kotak judul, tombol **Buka daftar tampilan** (K234). **Bagikan** halaman dengan kode QR, menu bawah HP baru, tanpa tombol Jeda, dan halaman depan menulis **Ditutup** tanpa tanggal (K230). **Jendela untuk pengunjung** di Pengaturan → Pengumuman: keputusan resmi panitia bisa diubah, dan setiap jendela bisa diaktifkan atau dinonaktifkan (K235). Menu baru **Analitik** berisi grafik dan tabel lengkap; Dasbor tinggal kartu angka (K233). Panel admin dirapikan: nama menu **Urutkan BIB**, **Usulan sekolah**, **Nama desa**, dan Pengaturan → **Aturan klasemen**; daftar peserta dan babak bernomor urut 3 kolom di Heat dan lintasan, Lembar juri, dan Isian wasit; warna pil keadaan seragam menurut artinya (K232). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1, 1.2, 1.3, 1.4, 1.5, 1.7, 1.8, 1.10, 2.1, 2.2, 2.4, 3.1, 3.4, 3.7, 4.2, 4.4 (baru), 5, 6, daftar periksa sebelum hari lomba, dan daftar periksa pagi hari lomba |
@@ -25,7 +26,7 @@ Panduan ini untuk admin panitia dan juri MilkLife Athletics Challenge Seri 2 –
 - cara memberi kabar kepada pengunjung web;
 - cara memperbaiki kesalahan yang sering terjadi.
 
-Panduan ini tidak membahas pendaftaran dan pembayaran. Pemasangan dan pembaruan server diurus pengelola web.
+Panduan ini tidak membahas pendaftaran dan pembayaran, kecuali pendaftaran susulan buatan admin (bagian 1.11). Pemasangan dan pembaruan server diurus pengelola web.
 
 ## Alamat dan kontak
 
@@ -45,6 +46,8 @@ Panduan ini tidak membahas pendaftaran dan pembayaran. Pemasangan dan pembaruan 
 - Penulisan **Pengaturan → Aturan klasemen** berarti: buka menu **Pengaturan**, lalu pilih **Aturan klasemen**.
 - Warna pil keadaan di panel admin punya arti tetap: hijau berarti sudah selesai (misalnya Lunas, Terbit, Dikunci), kuning berarti belum atau menunggu, merah berarti ditolak atau tidak dilombakan, dan abu-abu hanya keterangan (misalnya Final). Pil biru hanya untuk pindah halaman atau menyaring.
 - Pembagian babak disebut **heat** di panel admin, halaman publik, dan videotron. Kata **Seri** hanya dipakai untuk seri kejuaraan, misalnya Seri 2 – 2026.
+- Di tabel, PDF, Excel, videotron, dan flyer, kolom nomor atlet berjudul **BIB**. Di kalimat, panduan ini menulis "nomor atlet (BIB)".
+- Setiap tombol PDF membuka menu kecil **F4 (215 × 330 mm)** atau **A4**. Pilihan terakhir diingat peramban. Bila menu tidak muncul, PDF memakai kertas bawaannya: F4 untuk bukti pendaftaran, A4 untuk yang lain.
 - Setiap bagian diakhiri daftar periksa. Centang di kertas atau salin ke catatan panitia.
 
 Menu yang paling sering dipakai saat lomba ada di kelompok sidebar ini:
@@ -52,11 +55,11 @@ Menu yang paling sering dipakai saat lomba ada di kelompok sidebar ini:
 | Kelompok | Menu |
 |---|---|
 | Daftar ulang | Daftar ulang, Rekap kehadiran |
-| Hari lomba | Cetak BIB, Daftar peserta, Jadwal pertandingan, Heat dan lintasan, Lembar juri, Isian wasit |
+| Hari lomba | Cetak BIB, Cadangan dan pengganti, Daftar peserta, Jadwal pertandingan, Heat dan lintasan, Lembar juri, Isian wasit |
 | Hasil | Hasil lomba, Klasemen, Rekor, Videotron |
 | Konten | Notifikasi (juga Halaman depan, Bantuan, Galeri, Unduhan) |
 
-Teks berjalan dan Pengumuman ada di **Pengaturan**. Semua tindakan admin bisa dilihat lagi di menu **Riwayat** (kelompok Pendaftaran).
+Teks berjalan, Pengumuman, dan Asisten AI ada di **Pengaturan**. **Sekolah per KU** dan **Pendaftaran susulan** ada di kelompok Pendaftaran. Semua tindakan admin bisa dilihat lagi di menu **Riwayat** (kelompok Pendaftaran).
 
 ## Ringkasan alur
 
@@ -70,8 +73,10 @@ Teks berjalan dan Pengumuman ada di **Pengaturan**. Semua tindakan admin bisa di
 | | Rekor awal dan sakelar Rekor | Rekor |
 | | Sakelar dan latar videotron, alamat `/layar` untuk operator | Videotron |
 | | Unggah latar BIB panitia, cetak BIB dan daftar peserta | Cetak BIB, Daftar peserta |
+| | Pesan dan cetak BIB cadangan per kelompok umur | Cadangan dan pengganti |
 | | Akun juri dan wasit | Pengaturan → Akun juri dan wasit |
 | | Teks berjalan, jendela untuk pengunjung, notifikasi | Pengaturan → Teks berjalan, Pengaturan → Pengumuman, Notifikasi |
+| | Atlet yang disetujui panitia setelah pendaftaran tutup | Pendaftaran susulan |
 | Pengambilan BIB (8 Desember) | Daftar ulang: pindai, BIB diambil, atlet Ikut atau Tidak ikut | Daftar ulang |
 | | Periksa sekolah yang belum datang | Rekap kehadiran, Dasbor |
 | Pagi hari lomba | Daftar ulang susulan dan ganti atlet | Daftar ulang, Pendaftaran |
@@ -80,7 +85,7 @@ Teks berjalan dan Pengumuman ada di **Pengaturan**. Semua tindakan admin bisa di
 | | Periksa, terbitkan hasil, susun babak berikut | Hasil lomba, Heat dan lintasan |
 | | Operator memilih tampilan videotron | Halaman `/layar` |
 | | Kabar untuk pengunjung bila perlu | Notifikasi, Teks berjalan |
-| Akhir hari | Periksa klasemen, unduh hasil, cadangan | Klasemen, Hasil lomba, Pengaturan → Cadangan |
+| Akhir hari | Periksa klasemen, unduh hasil dan flyer JPG, cadangan | Klasemen, Hasil lomba, Pengaturan → Cadangan |
 
 ## 1. Sebelum hari lomba
 
@@ -241,7 +246,9 @@ Kotak kuning **Langkah berikutnya** menyebut hal yang perlu diperiksa: hari tanp
 
 1. Setelah semua tanggal dan jam benar, buka bagian **Beri kode berurutan**, isi **Kode awal** (bawaan 101), lalu tekan **Beri kode**.
 2. Periksa sakelar **Tampil untuk umum**. Nyalakan setelah jadwal diperiksa, supaya halaman Jadwal publik terbuka.
-3. Unduh PDF jadwal tiap hari di **Unduh jadwal**, misalnya **PDF Rabu, 9 Des**, untuk grup ofisial. **Excel semua hari** berisi semua babak dan lembar **Sesi dan acara lain**.
+3. Unduh PDF jadwal tiap hari di **Unduh jadwal**, misalnya **PDF Rabu, 9 Des**, untuk grup ofisial. Ikon JPG di sebelahnya mengunduh **flyer JPG** jadwal hari itu untuk media sosial (1080 × 1350 piksel; bila tidak muat satu gambar, beberapa gambar dalam satu ZIP). **Excel semua hari** berisi semua babak dan lembar **Sesi dan acara lain**.
+
+Di halaman Jadwal publik, pengunjung juga bisa menekan **Unduh JPG** di samping PDF untuk flyer jadwal hari yang dipilih.
 
 Yang terjadi saat **Beri kode** ditekan:
 
@@ -311,9 +318,30 @@ Isi BIB sudah tetap dan tidak perlu diatur:
 
 Warna tulisan tidak bisa diubah. Bila memakai latar lain, pilih gambar yang gelap di bagian atas dan terang di bagian tengah, seperti latar panitia. Untuk menghapus latar, centang **Hapus latar** lalu tekan **Simpan tampilan**.
 
-Hanya atlet dari pendaftaran Lunas yang punya nomor atlet (BIB). Bila urutan nomor perlu dirapikan, pakai **Atlet → Urutkan BIB** sebelum mencetak. Jangan urutkan lagi setelah BIB dibagikan.
+Hanya atlet dari pendaftaran Lunas yang punya nomor atlet (BIB). Bila urutan nomor perlu dirapikan, pakai **Atlet → Urutkan BIB** sebelum mencetak dan sebelum memesan BIB cadangan. Jangan urutkan lagi setelah BIB dibagikan. Setelah satu BIB cadangan dipakai atlet, **Urutkan BIB** ditolak.
 
 Daftar peserta hanya memuat atlet Lunas. Setelah daftar ulang, atlet yang ditandai **Tidak ikut** tidak dicantumkan, dan atlet yang ditandai **Ikut** diberi tanda di kolom Hadir. Unduh ulang daftar peserta setelah daftar ulang selesai.
+
+#### BIB cadangan
+
+BIB cadangan adalah BIB yang dicetak lebih dulu untuk atlet yang datang belakangan, misalnya atlet pengganti. Nomornya dipesan per kelompok umur, melanjutkan nomor atlet (BIB) terakhir KU itu, dan tidak dipakai atlet lain (K256).
+
+1. Buka **Cadangan dan pengganti** (kelompok Hari lomba), tab **BIB cadangan**.
+2. Di kartu kelompok umur, isi **Tambah** dengan banyaknya BIB cadangan (paling banyak 200 sekali pesan), lalu tekan **Pesan cadangan**. Kartu menyebut angka **Dipesan**, **Dipakai**, **Sisa**, dan nomor cadangan berikutnya.
+3. Unduh PDF atau ZIP JPG BIB cadangan per kelompok umur dengan ikon di kartunya, atau semua kelompok umur sekaligus di bagian atas. Gambar contoh di kanan memakai latar yang berlaku di Cetak BIB.
+4. Cetak dan bawa ke pengambilan BIB dan ke lapangan.
+
+BIB cadangan dicetak seperti BIB biasa, tetapi nama dan sekolah berupa garis kosong. Tulis nama dan sekolah atletnya dengan tangan saat BIB diberikan.
+
+Yang terjadi kemudian:
+
+- atlet pengganti (Ganti atlet) dan atlet di pendaftaran yang baru Lunas otomatis memakai BIB cadangan KU-nya lebih dulu, mulai dari nomor terkecil. Bila cadangan habis, atlet mendapat nomor baru seperti biasa;
+- atlet di pendaftaran susulan tidak pernah memakai BIB cadangan (bagian 1.11);
+- daftar di bawah kartu menyebut setiap BIB cadangan: belum dipakai atau dipakai siapa, sekolahnya, dan atlet yang digantikan. Unduh Excel-nya bila perlu;
+- untuk melepas BIB cadangan yang tidak jadi dipakai, isi **Lepas** lalu tekan **Lepas yang belum dipakai**. Yang dilepas mulai dari nomor terbesar. BIB cadangan bernomor itu yang sudah dicetak jangan dipakai lagi;
+- bila kartu menulis **Awalan sudah penuh**, tambahkan awalan baru di **Pengaturan → Kelompok umur**.
+
+Tab **Cadangan regu** berisi anggota cadangan regu estafet per nomor lomba beserta keadaan daftar ulangnya. Tab **Ganti atlet** berisi riwayat semua penggantian atlet, termasuk tanda bila BIB atlet pengganti berasal dari BIB cadangan. Setiap tab bisa diunduh sebagai Excel.
 
 ### 1.9 Akun juri dan wasit
 
@@ -339,10 +367,11 @@ Yang tampil sendiri:
 
 - jendela **Keputusan resmi panitia** di halaman depan muncul sekali per jam untuk setiap pengunjung. Di Cek Pendaftaran, jendela itu muncul setiap kali hasil cek tampil. Jendela ini menyala sejak awal. Isi dan sakelarnya ada di **Jendela untuk pengunjung** (di bawah);
 - pengunjung yang belum memasang aplikasi melihat banner kecil **Pasang aplikasi di HP Anda** di bawah layar setelah jendela ditutup. Bila pengunjung menekan **Nanti**, banner disembunyikan 3 hari. Di iPhone, tombol **Pasang** membuka petunjuk Tambah ke Layar Utama. Kartu ajakan yang sama ada di halaman depan, Jadwal, dan Hasil;
-- bagian **Our Athletes** di halaman depan menampilkan beberapa atlet terverifikasi secara acak. Atlet yang ditandai Tidak ikut tidak ditampilkan. Gelembung atlet hanya tampil selama halaman Peserta dinyalakan, dan perubahan data muncul paling lambat 5 menit kemudian;
+- bagian **Our Athletes** di halaman depan menampilkan sampai 40 atlet terverifikasi secara acak sebagai kartu (avatar, nama, sekolah, kelompok umur, dan satu nomor lomba) yang bergeser tanpa henti dalam dua baris berlawanan arah. Menekan kartu membuka atlet itu di halaman Peserta. Atlet yang ditandai Tidak ikut tidak ditampilkan. Kartu atlet hanya tampil selama halaman Peserta dinyalakan, dan perubahan data muncul paling lambat 5 menit kemudian;
 - di halaman publik umum (halaman depan, Peserta, Jadwal, Hasil), pendaftaran yang sudah Lunas disebut **terverifikasi**. Istilah **Lunas** tetap ada di Cek Pendaftaran, bukti pendaftaran (PDF), dan panel admin. Jawaban di **Bantuan** (kelompok Konten) yang masih menyebut "Lunas" boleh Anda ubah;
 - di HP, menu bawah halaman publik berisi **Beranda**, **Cek**, tombol tengah **Daftar** (setelah pendaftaran ditutup: **Hasil**), **Jadwal** (bila halaman Jadwal mati: **Unduhan**), dan **Bagikan**. **Bantuan** ada di menu utama (tombol menu di kanan atas);
-- teks berjalan dan gelembung Our Athletes tidak punya tombol Jeda. Keduanya berhenti sendiri selama ditunjuk tetikus atau disentuh, dan diam bagi pengunjung yang memilih kurangi gerak di perangkatnya;
+- foto pembuka, teks berjalan, dan kartu Our Athletes tidak punya tombol Jeda. Ketuk atau klik sekali untuk menjeda (tampil tanda kecil **Dijeda**), lalu ketuk lagi untuk menjalankan. Ketiganya juga berhenti selama ditunjuk tetikus, dan diam bagi pengunjung yang memilih kurangi gerak di perangkatnya;
+- bila dinyalakan di **Pengaturan → Asisten AI**, tombol **Sobat MilkLife** tampil di kanan bawah halaman publik (tidak di Cek Pendaftaran, bukti, formulir pendaftaran, dan videotron). Sobat menjawab hanya dari isi web dan selalu menautkan halamannya. Tanpa AI, atau bila batas pemakaian habis, Sobat menunjukkan tautan halaman yang cocok. Sobat tidak bisa membaca data pendaftaran, NISN, nomor WA, atau bukti bayar. Pertanyaan dan pemakaian dilihat di **Lihat pemakaian**;
 - setelah pendaftaran ditutup, halaman depan menulis **Ditutup** saja, tanpa tanggal.
 
 | Cara | Cocok untuk | Menu |
@@ -418,6 +447,31 @@ Tombol ini membuka panel **Bagikan halaman ini**. Dari panel ini Anda bisa:
 
 Untuk Instagram, buka panel di HP, lalu tekan **Bagikan lewat aplikasi** dan pilih Instagram. Tombol ini hanya muncul di perangkat yang mendukungnya. Tautan yang dibagikan tidak pernah memuat kode Cek Pendaftaran sekolah: hasil Cek Pendaftaran dibagikan sebagai halaman Cek Pendaftaran biasa.
 
+### 1.11 Pendaftaran susulan
+
+Pakai menu ini untuk atlet yang disetujui panitia setelah pendaftaran tutup 30 November, misalnya sekolah yang terlambat mendaftar. Hanya akun admin yang bisa membukanya (K258).
+
+1. Buka **Pendaftaran susulan** (kelompok Pendaftaran), lalu tekan **Buat pendaftaran susulan**. Untuk sekolah yang sudah punya pendaftaran Lunas, Anda juga bisa menekan **Buat pendaftaran susulan** di rincian pendaftarannya; data sekolah langsung terisi.
+2. Isi formulirnya seperti formulir pendaftaran: sekolah, penanggung jawab beserta fotonya (tetap wajib), atlet, nomor lomba, dan regu.
+3. Tekan **Simpan pendaftaran susulan**, periksa ringkasannya di jendela konfirmasi, lalu simpan.
+
+Pemeriksaannya sama dengan formulir pendaftaran: umur per kelompok umur, NISN ganda, batas atlet per nomor lomba (dihitung bersama pendaftaran lain sekolah itu), dan aturan regu. Yang tidak diperiksa hanya tanggal tutup dan bukti bayar.
+
+Yang terjadi setelah disimpan:
+
+- pendaftaran langsung **Lunas** dengan biaya **Rp0**. Pembayarannya, bila ada, diurus panitia di luar sistem. Rincian pendaftaran menulis "Pendaftaran susulan. Pembayaran diurus panitia di luar sistem.";
+- setiap atlet langsung mendapat nomor atlet (BIB) baru setelah nomor terakhir KU-nya. BIB cadangan tidak pernah dipakai atau diubah. Cetak BIB-nya di **Cetak BIB**, baris sekolah itu;
+- pendaftaran susulan **tidak pernah digabung** dengan pendaftaran lain, walau NPSN-nya sama. Satu sekolah bisa punya pendaftaran biasa dan pendaftaran susulan;
+- pendaftaran susulan **tidak ikut jumlah uang**: rekap keuangan, tagihan dan lunas di Dasbor, dan tab Keuangan di Analitik. Angka pendaftaran, atlet, dan sekolah di Dasbor tetap menghitungnya;
+- pendaftaran itu bertanda **Susulan** di daftar Pendaftaran (saring dengan **Jenis pendaftaran**), rincian, Excel, Cadangan dan pengganti, dan bukti pendaftaran PDF ("BUKTI PENDAFTARAN SUSULAN"). Halaman publik tidak menampilkan tanda ini;
+- setiap pembuatan dan ubahan tercatat di **Riwayat**.
+
+Untuk mengubahnya, buka rinciannya dari daftar Pendaftaran susulan (tekan ID-nya), lalu tekan **Ubah** seperti biasa. Pendaftaran tetap Lunas Rp0, dan atlet baru mendapat BIB baru. Pendaftaran susulan tidak bisa dikembalikan ke Menunggu.
+
+Bila muncul pesan bahwa awalan nomor atlet sebuah kelompok umur sudah habis, tidak ada yang tersimpan. Tambahkan awalan baru di **Pengaturan → Kelompok umur**, lalu simpan lagi.
+
+Setelah disimpan, tandai kehadiran sekolah itu di **Daftar ulang** seperti sekolah lain.
+
 ### Daftar periksa sebelum hari lomba
 
 - [ ] Cadangan awal sudah diunduh dan disimpan di luar server.
@@ -432,6 +486,8 @@ Untuk Instagram, buka panel di HP, lalu tekan **Bagikan lewat aplikasi** dan pil
 - [ ] Videotron sudah dinyalakan, dicoba, dan alamat `/layar` sudah di tangan operator.
 - [ ] Latar BIB panitia sudah diunggah dan contoh BIB sudah diperiksa.
 - [ ] BIB dan daftar peserta sudah dicetak.
+- [ ] BIB cadangan sudah dipesan per kelompok umur dan dicetak, bila panitia memerlukannya.
+- [ ] Pendaftaran susulan yang disetujui panitia sudah dibuat dan BIB-nya dicetak.
 - [ ] Setiap juri sudah punya akun juri dan sudah mencoba masuk.
 - [ ] Teks berjalan atau pengumuman tentang pengambilan BIB sudah tampil, bila panitia menginginkannya.
 - [ ] Isi dan keadaan jendela Keputusan resmi panitia sudah diperiksa di Pengaturan → Pengumuman.
@@ -521,7 +577,7 @@ Hasilnya:
 
 - atlet pengganti memakai nomor lomba, regu, dan status Inti/Cadangan atlet lama;
 - biaya dan status Lunas tidak berubah;
-- atlet pengganti mendapat nomor atlet (BIB) baru, dan BIB atlet lama tidak dipakai lagi;
+- atlet pengganti mendapat BIB cadangan terkecil kelompok umurnya bila masih ada (bagian 1.8), selain itu nomor atlet (BIB) baru. BIB atlet lama tidak dipakai lagi. Atlet di pendaftaran susulan selalu mendapat nomor baru;
 - bila atlet lama sudah masuk heat, tempatnya (heat dan lintasan) pindah ke atlet pengganti; cetak ulang daftar heat bila sudah dibagikan;
 - atlet lama tercatat di bagian **Atlet diganti** di rincian pendaftaran, bukan sebagai atlet ditolak.
 
@@ -539,7 +595,9 @@ Setelah atlet diganti, buka lagi sekolah itu di **Daftar ulang** dan tandai atle
 
 ### 2.3 Cetak BIB atlet pengganti
 
-Buka **Cetak BIB**, lalu unduh PDF sekolah atlet pengganti di **Per sekolah**. Serahkan BIB baru sebelum atlet masuk lapangan.
+Pesan di layar setelah **Ganti atlet** menyebut BIB yang didapat atlet pengganti. Bila BIB itu dari BIB cadangan, ambil BIB cadangan bernomor itu yang sudah dicetak, lalu tulis nama dan sekolah atlet di garisnya. Bila nomor baru, buka **Cetak BIB**, lalu unduh PDF sekolah atlet pengganti di **Per sekolah**. Serahkan BIB sebelum atlet masuk lapangan.
+
+Riwayat semua penggantian ada di **Cadangan dan pengganti**, tab **Ganti atlet**.
 
 ### 2.4 Daftar heat dan kunci heat
 
@@ -599,10 +657,16 @@ Foto yang salah bisa diganti (**Ganti**) atau dihapus (**Hapus**) oleh juri yang
 1. Wasit masuk dengan akun wasit miliknya sendiri. **Isian wasit** langsung terbuka.
 2. Pilih babak, lalu buka heat-nya. Kartu peserta diberi nomor urut per heat dan tersusun tiga per baris di laptop dan satu per baris di ponsel. Di daftar babak, pil **Lengkap** (hijau) atau **Belum lengkap** (kuning) menyebut keadaan isiannya.
 3. Tekan foto lembar juri untuk melihatnya. Di laptop foto tampil di samping kartu, jadi Anda bisa mengetik sambil membaca.
-4. Isi tiap peserta persis seperti keputusan wasit: **Lintasan** (untuk lompat dan lempar: **Urutan**), **Peringkat**, **Tiba ke-** (urutan kedatangan), dan prestasi: waktu, atau jarak tiap percobaan dalam meter untuk lompat dan lempar. Tekan tombol X untuk percobaan gagal.
+4. Isi tiap peserta persis seperti keputusan wasit. Kepala kartu menyebut nama lengkap dan sekolah di kiri dan BIB di kanan; kartu regu menyebut nama regu dan sekolahnya. Kotaknya mengikuti jenis nomor:
+   - lari, jalan cepat, dan estafet: **Lintasan**, **Peringkat**, dan **Kedatangan** (urutan tiba di garis finis), lalu waktu dan **Keterangan** dalam satu baris;
+   - lompat dan lempar: jarak tiap percobaan dalam meter (tekan tombol X untuk percobaan gagal), lalu **Peringkat**, prestasi terbaik, dan **Keterangan** dalam satu baris. Urutan tampil diatur di Heat dan lintasan;
+   - nomor poin: **Peringkat**, poin, dan **Keterangan** dalam satu baris;
+   - multi-lomba: kotak tiap komponen, lalu **Peringkat**, total, dan **Keterangan**.
 5. Tekan **Simpan heat …** di bawah heat itu, misalnya **Simpan heat 2**. Untuk lompat dan lempar, tombolnya **Simpan kelompok …**.
 
-Bila ada kartu bertanda merah, betulkan isiannya lalu simpan lagi. Selama masih ada kartu merah, tidak ada isian heat itu yang tersimpan. Bila heat ditinggal sebelum disimpan, muncul pengingat **Ada isian yang belum tersimpan**.
+Bila ada kartu bertanda merah, betulkan isiannya lalu simpan lagi. Selama masih ada kartu merah, tidak ada isian heat itu yang tersimpan.
+
+Isian yang belum tersimpan disalin di peramban setiap kali Anda mengetik. Bila sinyal lemah, kiriman berhenti setelah 20 detik dengan pesan **Belum tersambung**, dan tombol simpan bisa ditekan lagi. Bila halaman tertutup atau dimuat ulang sebelum disimpan, saat dibuka lagi muncul kotak **Ada isian yang belum tersimpan**: tekan **Pulihkan** untuk mengembalikan isiannya, atau **Buang**. Salinan dihapus setelah heat tersimpan dan dibuang sendiri setelah 7 hari.
 
 Web tidak menghitung peringkat. Peringkat yang diisi disimpan dan ditampilkan apa adanya, juga bila dua peserta diberi peringkat yang sama. Bila dipilih DNS, DNF, DQ, atau NM, peringkatnya dikosongkan sendiri.
 
@@ -624,7 +688,7 @@ Pilih kode di kotak **Keterangan** untuk peserta yang tidak punya prestasi biasa
 |---|---|---|
 | DNS | Tidak start | Dikosongkan |
 | DNF | Tidak finis | Dikosongkan |
-| DQ | Diskualifikasi. Tulis pasalnya di **Pasal DQ**, misalnya `TR16.8` (paling banyak 12 huruf) | Dikosongkan |
+| DQ | Diskualifikasi | Dikosongkan |
 | NM | Tanpa lompatan atau lemparan sah. Hanya nomor lompat dan lempar | Dikosongkan |
 | r | Mundur. Hanya nomor lompat dan lempar | Diisi juri bila sudah punya prestasi |
 
@@ -632,7 +696,7 @@ Catatan:
 
 - di Isian wasit, NM terisi sendiri bila semua percobaan X, dan hilang sendiri bila ada percobaan sah;
 - prestasi sebelum mundur (r) tetap dinilai, boleh lolos, dan boleh juara;
-- pasal DQ tampil di hasil, PDF, dan Excel.
+- Isian wasit tidak punya isian **Pasal DQ** (K239). Pasal yang sudah tersimpan tetap ada selama keterangannya DQ. Bila panitia ingin mencantumkan pasal, admin mengisinya di **Hasil lomba → Isi hasil**, misalnya `TR16.8` (paling banyak 12 huruf). Pasal DQ tampil di hasil, PDF, dan Excel.
 
 ### 3.3 Waktu tangan
 
@@ -752,7 +816,7 @@ Papan lama yang berganti sendiri masih ada di `/layar/putar`, hanya untuk videot
 
 - [ ] Setiap heat selesai, foto lembar juri sudah diunggah dan Isian wasit sudah disimpan, termasuk peringkat.
 - [ ] Hasil sudah dicocokkan dengan lembar wasit di Hasil lomba sebelum diterbitkan.
-- [ ] DQ sudah berisi pasal.
+- [ ] Pasal DQ, bila panitia ingin mencantumkannya, sudah diisi admin di Hasil lomba.
 - [ ] Babak berikutnya sudah disusun lewat Susun babak berikut dan dikunci.
 - [ ] Nomor yang selesai sudah diterbitkan; operator videotron diberi tahu.
 - [ ] Daftar UPP sesi pertama sudah diteruskan ke pembawa acara dan petugas piala.
@@ -770,19 +834,29 @@ Satu regu juara dihitung satu piala untuk sekolahnya. Sekolah dikenali dari NPSN
 
 ### 4.2 Unduhan PDF dan Excel
 
-Tombol unduh berupa ikon: ikon PDF merah dan ikon lembar kerja hijau untuk Excel. Di komputer, arahkan kursor ke ikon untuk melihat namanya, lalu klik untuk mengunduh. Di ponsel, ketukan pertama menampilkan nama tombolnya; ketuk sekali lagi untuk mengunduh.
+Tombol unduh berupa ikon: ikon PDF merah, ikon lembar kerja hijau untuk Excel, dan ikon gambar untuk flyer JPG. Di komputer, arahkan kursor ke ikon untuk melihat namanya, lalu klik untuk mengunduh. Di ponsel, ketukan pertama menampilkan nama tombolnya; ketuk sekali lagi untuk mengunduh.
+
+Ikon PDF membuka menu kecil: pilih **F4 (215 × 330 mm)** atau **A4**. Pilihan terakhir diingat dan ditandai centang. Semua PDF hari lomba memakai kepala yang sama: judul di kiri dan logo di kanan. Kakinya bertulisan "MILKLIFE ATHLETICS CHALLENGE Seri 2 Tahun 2026" di kiri dan nomor halaman "hal : 1/3" di kanan.
+
+**Flyer JPG** (1080 × 1350 piksel) dibuat di atas latar flyer panitia untuk media sosial. Flyer hasil memakai latar biru untuk putra dan campuran, dan oranye untuk putri. Satu gambar memuat paling banyak 8 baris. Bila lebih, beberapa gambar bertanda "1/2", "2/2" diunduh dalam satu ZIP. Nama atau sekolah yang panjang dikecilkan, lalu dipotong dengan "…".
 
 | Yang diunduh | Menu |
 |---|---|
 | Hasil satu nomor | Hasil lomba → pilih nomor, ikon di kanan atas |
+| Flyer JPG hasil Final satu nomor | Hasil lomba → pilih nomor, ikon JPG. Hanya untuk nomor yang sudah terbit dan Final-nya berisi hasil |
 | Klasemen | Klasemen, ikon di kanan atas |
-| Jadwal per hari (PDF) | Jadwal pertandingan → Unduh jadwal |
+| Flyer JPG juara umum | Klasemen: ikon **Flyer JPG** untuk semua, atau tombol per kelompok umur. Hanya menghitung nomor yang sudah terbit |
+| Jadwal per hari (PDF atau flyer JPG) | Jadwal pertandingan → Unduh jadwal |
 | Jadwal format panitia (Excel) | Jadwal pertandingan → Unduh jadwal (Excel) |
 | Daftar heat per hari atau per nomor | Heat dan lintasan |
+| Flyer JPG daftar start, satu gambar per heat | Heat dan lintasan → buka babak, ikon JPG. Hanya setelah daftar heat dikunci |
 | Peserta per nomor | Daftar peserta |
 | Kehadiran per sekolah atau per atlet, daftar hadir | Rekap kehadiran |
 | Pendaftaran, atlet, sekolah, dan riwayat tindakan | Pendaftaran, Atlet, Sekolah, Riwayat (ikut saringan yang aktif) |
 | Tabel analitik (Excel) | Analitik, **Unduh Excel** di tabel atau **Unduh semua tabel** per tab |
+| Gambar grafik (PNG) | Analitik, ikon unduh di pojok kanan atas tiap grafik |
+| Sekolah per kelompok umur (Excel) | Sekolah per KU |
+| BIB cadangan, cadangan regu, riwayat ganti atlet (Excel) | Cadangan dan pengganti, tiap tab |
 
 ### 4.3 Cadangan akhir hari
 
@@ -801,6 +875,7 @@ Menu **Analitik** ada tepat di bawah **Dasbor**. Isinya grafik dan tabel lengkap
 3. Bila perlu, saring menurut **Kelompok umur**, **Putra atau putri**, atau **Kabupaten**. Saringan berlaku untuk semua tab. Tekan **Kosongkan saringan** untuk melihat semua data lagi.
 4. Tekan **Lihat tabel data** di bawah grafik untuk membuka tabelnya. Tabel bisa diurutkan dan disaring per kolom.
 5. Tekan **Unduh Excel** di tabel itu, atau **Unduh semua tabel** untuk satu berkas Excel berisi semua tabel di tab itu.
+6. Untuk menyimpan grafik sebagai gambar, tekan ikon unduh di pojok kanan atas kartu grafik. Gambar PNG berlatar putih memuat judul, keterangan, dan saringan yang dipakai, cocok untuk laporan atau presentasi.
 
 Kalimat di atas grafik menyebut jam data dibuat dan saringan yang dipakai. Data disimpan sebentar supaya halaman cepat, jadi angka bisa terlambat sampai satu menit. Tekan **Muat ulang data** untuk mengambil angka terbaru.
 
@@ -812,11 +887,23 @@ Yang perlu Anda ketahui:
 - grafik yang besar hanya menampilkan 25 nomor atau 15 sekolah teratas. Tabelnya tetap berisi semua baris;
 - grafik pengunjung halaman publik tidak ikut saringan.
 
+### 4.5 Sekolah per KU
+
+Menu **Sekolah per KU** (kelompok Pendaftaran, hanya akun admin) menghitung sekolah, bukan atlet, di setiap kelompok umur (K249). Angka ini dipakai misalnya untuk menyiapkan piala dan kursi tim.
+
+- Satu sekolah dihitung satu kali di setiap kelompok umur yang diikutinya, berapa pun atletnya. Sekolah dikenali dari NPSN, bukan nama, jadi dua sekolah bernama sama dengan NPSN berbeda dihitung dua dan diberi tanda **Nama sama**.
+- Hanya pendaftaran Lunas. Atlet yang ditandai **Tidak ikut** di daftar ulang tidak dihitung.
+- Anggota regu estafet juga dihitung di kelompok umur regunya.
+- Baris **Jumlah** menghitung setiap sekolah sekali, jadi bisa lebih kecil daripada penjumlahan baris di atasnya.
+
+Tekan nama kelompok umur di tabel ringkas, atau pilih tab kelompok umurnya, untuk melihat daftar sekolah (dengan jumlah atlet putra dan putri) dan sekolah per nomor lomba. Ikon Excel mengunduh semuanya dalam satu berkas: lembar ringkas, satu lembar per kelompok umur, dan lembar per nomor lomba.
+
 ### Daftar periksa akhir hari
 
 - [ ] Semua nomor yang selesai hari ini sudah terbit.
 - [ ] Klasemen sudah diperiksa dan tidak ada peringatan nomor belum terbit.
 - [ ] PDF hasil dan klasemen sudah diunduh untuk arsip panitia.
+- [ ] Flyer JPG hasil Final dan juara umum sudah diunduh untuk media sosial, bila panitia memerlukannya.
 - [ ] Teks berjalan dan pengumuman sudah diperbarui untuk hari berikutnya, atau dimatikan.
 - [ ] Cadangan hari ini sudah diunduh dan disimpan di luar server.
 
@@ -840,6 +927,11 @@ Yang perlu Anda ketahui:
 | Daftar start tidak tampil di halaman publik atau videotron | Kunci daftar heat babak itu, lalu nyalakan **Tampil untuk umum** di Heat dan lintasan. |
 | Hasil tidak tampil di halaman publik atau videotron | Tekan **Terbitkan** di nomor itu. Untuk videotron, pastikan juga **Tampilkan videotron di /layar** menyala. |
 | Videotron menampilkan halaman kosong atau tidak bisa dibuka | Nyalakan **Tampilkan videotron di /layar** di menu Videotron. Periksa sambungan internet komputer videotron. |
+| Pendaftaran susulan tidak tersimpan karena awalan nomor atlet habis | Tambahkan awalan baru di **Pengaturan → Kelompok umur** untuk kelompok umur yang disebut pesan, lalu tekan **Simpan pendaftaran susulan** lagi. |
+| **Pesan cadangan** tidak bisa ditekan atau kartu menulis **Awalan sudah penuh** | Tambahkan awalan baru di **Pengaturan → Kelompok umur**, lalu pesan lagi. |
+| **Urutkan BIB** ditolak | Sudah ada BIB cadangan yang dipakai atlet, jadi nomor atlet tidak boleh diurutkan ulang. Biarkan urutannya. |
+| PDF tercetak dengan ukuran kertas yang salah | Tekan ikon PDF, pilih **F4** atau **A4** di menunya, lalu unduh lagi. |
+| Isian wasit menulis **Belum tersambung** | Sinyal lemah. Isian tetap tersalin di peramban. Pindah ke tempat bersinyal, lalu tekan simpan lagi. Bila halaman sempat tertutup, buka lagi heat itu dan tekan **Pulihkan**. |
 | BIB tercetak polos hitam-putih | Latar panitia belum diunggah. Unggah di **Cetak BIB → Tampilan BIB**, tekan **Simpan tampilan**, lalu unduh ulang. |
 | Tombol **Ganti** tidak ada atau penggantian ditolak | Pastikan pendaftaran Lunas dan kedua sakelar ganti atlet di **Pengaturan → Pendaftaran** menyala. Bila sakelar **Boleh setelah heat dikunci** sengaja dimatikan, buka kunci daftar heat babak atlet itu, ganti atletnya, lalu kunci lagi. Bila atlet sudah punya hasil, atlet tidak bisa diganti. |
 | Wasit melihat pesan baris diubah orang lain | Muat ulang Isian wasit, periksa isian terbaru, lalu ubah lagi bila perlu. |

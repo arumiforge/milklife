@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | **Disetujui pemilik pada 12 November 2026**; **revisi 1 disetujui 14 November 2026** (K100); **revisi 2 16 November 2026** (K109, K112, diubah langsung sesuai K101); **revisi 3 17 November 2026** (K114, diubah langsung sesuai K101); **revisi 4 17 November 2026** (K115, diubah langsung sesuai K101); **revisi 5 17 November 2026** (K122, diubah langsung sesuai K101); **revisi 6 21 November 2026** (K138, diubah langsung sesuai K101); **revisi 7 21 November 2026** (K140 butir 7b, K143, diubah langsung sesuai K101); **revisi 8 21 November 2026** (K140 butir 11, diubah langsung sesuai K101); **revisi 9 22 November 2026** (penutupan Tahap 9, diubah langsung sesuai K101); **revisi 10 22 November 2026** (penutupan Tahap 10, diubah langsung sesuai K101); **revisi 11 22 November 2026** (K174, diubah langsung sesuai K101); **revisi 12 23 November 2026** (penutupan Tahap 11, diubah langsung sesuai K101); **revisi 13 23 November 2026** (K182, ditulis ulang untuk Ubuntu dan Docker, diubah langsung sesuai K101); **revisi 14 24 November 2026** (K184, diubah langsung sesuai K101); **revisi 15 25 November 2026** (K185, diubah langsung sesuai K101); **revisi 16 25 November 2026** (K187, diubah langsung sesuai K101); **revisi 17 25 November 2026** (K189, diubah langsung sesuai K101); **revisi 18 25 November 2026** (K190, diubah langsung sesuai K101); **revisi 19 1 Desember 2026** (K193, diubah langsung sesuai K101); **revisi 20 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 21 3 Desember 2026** (lanjutan Tahap 13, K231, diubah langsung sesuai K101); **revisi 22 4 Desember 2026** (K236, diubah langsung sesuai K101) |
+| Status | **Disetujui pemilik pada 12 November 2026**; **revisi 1 disetujui 14 November 2026** (K100); **revisi 2 16 November 2026** (K109, K112, diubah langsung sesuai K101); **revisi 3 17 November 2026** (K114, diubah langsung sesuai K101); **revisi 4 17 November 2026** (K115, diubah langsung sesuai K101); **revisi 5 17 November 2026** (K122, diubah langsung sesuai K101); **revisi 6 21 November 2026** (K138, diubah langsung sesuai K101); **revisi 7 21 November 2026** (K140 butir 7b, K143, diubah langsung sesuai K101); **revisi 8 21 November 2026** (K140 butir 11, diubah langsung sesuai K101); **revisi 9 22 November 2026** (penutupan Tahap 9, diubah langsung sesuai K101); **revisi 10 22 November 2026** (penutupan Tahap 10, diubah langsung sesuai K101); **revisi 11 22 November 2026** (K174, diubah langsung sesuai K101); **revisi 12 23 November 2026** (penutupan Tahap 11, diubah langsung sesuai K101); **revisi 13 23 November 2026** (K182, ditulis ulang untuk Ubuntu dan Docker, diubah langsung sesuai K101); **revisi 14 24 November 2026** (K184, diubah langsung sesuai K101); **revisi 15 25 November 2026** (K185, diubah langsung sesuai K101); **revisi 16 25 November 2026** (K187, diubah langsung sesuai K101); **revisi 17 25 November 2026** (K189, diubah langsung sesuai K101); **revisi 18 25 November 2026** (K190, diubah langsung sesuai K101); **revisi 19 1 Desember 2026** (K193, diubah langsung sesuai K101); **revisi 20 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 21 3 Desember 2026** (lanjutan Tahap 13, K231, diubah langsung sesuai K101); **revisi 22 4 Desember 2026** (K236, diubah langsung sesuai K101); **revisi 23 4 Desember 2026** (penutupan Tahap 14, K236–K259, diubah langsung sesuai K101) |
+| Revisi 23 | Penutupan Tahap 14 (K236–K259): langkah pembaruan Tahap 14 sebelum pengambilan BIB 8 Desember 13.00, yaitu `.env` produksi (`cookie.secure`, `app.forceGlobalSecureRequests`, `encryption.key` untuk kunci API asisten), migrasi `bib_cadangan`, `asisten_riwayat`, `asisten_pemakaian`, dan kolom `pendaftaran.susulan`/`dibuat_oleh`, isi baru `data:sesuaikan` (pertanyaan "Apa itu Kode" di tanya-jawab bawaan, K240), pengaturan Asisten AI di panel, ekstensi PHP GD (FreeType, JPEG) dan zip untuk flyer JPG, folder `writable/cache/` bisa ditulisi, dan alamat aset bersidik isi berkas sehingga peramban langsung memakai berkas baru (K253). Tombol **Beri nomor acara** kini bernama **Beri kode** (K240). Bagian yang berubah: 10 |
 | Revisi 22 | Pengamanan tambahan (K236, F14-03): di lingkungan produksi aplikasi berhenti dengan halaman "Web belum bisa dibuka" (kode 503) dan catatan log bila `cookie.secure` atau `app.forceGlobalSecureRequests` di `.env` tidak `true`, sehingga `mlk deploy` gagal di cek kesehatan dan kembali ke versi sebelumnya; `app.forceGlobalSecureRequests` tidak boleh lagi dimatikan sementara. Izin Turnstile Cek Pendaftaran selama 30 menit kini terikat alamat IP dan berlaku untuk paling banyak 30 pencarian. Bagian yang berubah: 4, 6, 11 |
 | Revisi 21 | Lanjutan Tahap 13 (K231, F13-11): isi baru `data:sesuaikan` mengganti kata seri dengan heat di dua kalimat bawaan tanya-jawab (ganti atlet dan nomor acara) yang belum diubah admin; sekali jalan, penanda `Bantuan.faqHeat`, dan `pembaruan:periksa` menyebutnya sampai dijalankan. Bagian yang berubah: 10 |
 | Revisi 20 | Penutupan Tahap 13 (K215–K229): perintah sekali jalan `jadwal:awal` untuk jadwal panitia Seri 2, isi baru `data:sesuaikan` (tulisan "WIB" di tanya-jawab, denah venue di Unduhan, teks agenda pengambilan BIB), `jadwal:awal` diulang setelah `pendaftaran:impor`, dan peringatan agar tidak menekan Beri nomor acara setelah `jadwal:awal`. Bagian yang berubah: 10 |
@@ -25,7 +26,7 @@
 | Revisi 3 | Pemeriksaan menu Sekolah menyebut tombol Tambahkan nama desa untuk sekolah bernama sama (K114). Bagian yang berubah: 11 |
 | Revisi 2 | Perintah sekali jalan `php spark pendaftaran:gabung` saat memasang pembaruan penggabungan pendaftaran (K109); pemeriksaan KU 12, juknis, dan jadwal pertemuan teknik (technical meeting) setelah pembaruan (K112). Bagian yang berubah: 10 |
 | Revisi 1 | Data sekolah 4.766 sekolah dari Sekolah Kita, impor sekolah ikut dijalankan saat memperbarui versi, dan pemeriksaan menu Sekolah sebelum dan selama masa pendaftaran (K97, K99). Bagian yang berubah: 6, 10, 11 |
-| Tanggal | 12 November 2026, revisi 14, 16, 17, 21, 22, dan 23 November 2026 (revisi 3 sampai 13), revisi 14 24 November 2026, revisi 15 dan 16 25 November 2026, revisi 20 dan 21 3 Desember 2026, revisi 22 4 Desember 2026 |
+| Tanggal | 12 November 2026, revisi 14, 16, 17, 21, 22, dan 23 November 2026 (revisi 3 sampai 13), revisi 14 24 November 2026, revisi 15 dan 16 25 November 2026, revisi 20 dan 21 3 Desember 2026, revisi 22 dan 23 4 Desember 2026 |
 | Dasar | Rancangan bagian 15; rencana implementasi Tahap 7 bagian "Cadangan" dan "Panduan pemasangan produksi" (K69); Docker di VPS Ubuntu 24.04 (K182, menggantikan Laragon untuk produksi K08); Cloudflare Tunnel (K31, K184); cadangan harian 14 hari (K66); bagian PRODUKSI dan CADANGAN di `.env.example`; `docker/compose.yaml` dan `docker/.env.example` |
 
 ## Tujuan
@@ -482,6 +483,39 @@ Yang diperiksa:
 
 Perintah berakhir dengan kode `1` bila ada `[GAGAL]`.
 
+### Pembaruan Tahap 14 (sebelum 8 Desember 13.00)
+
+Kerjakan di staging dulu, lalu di produksi, sebelum pengambilan BIB Selasa 8 Desember 2026 pukul 13.00.
+
+1. **`.env` produksi.** Pastikan tiga baris ini ada dan terisi (bagian 4):
+
+   ```
+   cookie.secure = true
+   app.forceGlobalSecureRequests = true
+   encryption.key = <kunci yang sudah ada>
+   ```
+
+   Tanpa dua baris pertama, web produksi berhenti dengan halaman "Web belum bisa dibuka" (K236). `encryption.key` dipakai untuk menyimpan kunci API asisten AI terenkripsi, sama seperti token R2. Jangan buat kunci baru bila sudah ada, karena token R2 yang tersimpan tidak bisa dibaca lagi.
+2. **`mlk deploy staging`.** Perintah ini sudah menjalankan `migrate --all`, yang menambah:
+   - tabel `asisten_riwayat` dan `asisten_pemakaian` (`2026-12-04-140000_BuatTabelAsisten`, asisten Sobat MilkLife);
+   - tabel `bib_cadangan` (`2026-12-04-170100_BuatTabelBibCadangan`, BIB cadangan);
+   - kolom `pendaftaran.susulan` dan `pendaftaran.dibuat_oleh` (`2026-12-04-180000_TambahPendaftaranSusulan`, pendaftaran susulan).
+
+   Ketiganya hanya menambah; data lama tidak berubah dan cadangan panel otomatis membawa tabel baru.
+3. **`mlk staging spark data:sesuaikan`.** Mengganti "nomor acara" menjadi "Kode" di tanya-jawab bawaan yang belum diubah admin (`Bantuan.faqKode`, K240). Lalu `mlk staging spark pembaruan:periksa` sampai tidak ada `[PERLU]`.
+4. **Asisten AI** (admin, **Pengaturan → Asisten AI**). Asisten mati sampai dinyalakan:
+   1. Nyalakan **Tampilkan Sobat MilkLife di web**, lalu **Simpan pengaturan**. Sobat hanya menunjukkan tautan halaman (mode arahan), tanpa biaya.
+   2. Bila memakai AI: isi **Alamat dasar API** (diawali `https://`, misalnya `https://api.openai.com/v1`), **Model**, dan **Kunci API**, lalu simpan. Kunci tidak pernah ditampilkan lagi; kosongkan isian untuk mempertahankan kunci lama.
+   3. Tekan **Coba sambungan**.
+   4. Bila berhasil, nyalakan **Pakai AI** dan simpan. Periksa **Batas pemakaian AI** (per pengunjung, per hari, token per hari dan per bulan); pemakaian dilihat di **Lihat pemakaian**.
+5. **Flyer JPG.** Pembuat flyer memakai ekstensi PHP GD dengan FreeType dan JPEG, serta ekstensi zip. Image Docker sudah memasangnya (`install-php-extensions gd zip`). Folder `writable/cache/` harus bisa ditulisi www-data; flyer jadwal publik disimpan di `writable/cache/flyer/`. Bila unduh JPG gagal karena izin: `mlk <lingkungan> exec -u root app chown -R www-data:www-data /app/writable/cache`.
+6. **Periksa staging**: unduh PDF jadwal dengan pilihan F4 dan A4, tombol **Unduh JPG** di Jadwal publik, **Cadangan dan pengganti** (pesan satu BIB cadangan lalu lepas lagi), **Pendaftaran susulan** (buka formulirnya saja), **Sekolah per KU**, Isian wasit, dan tombol Sobat di halaman publik.
+7. **`mlk deploy produksi`**, lalu langkah 3 dan 4 di produksi (`mlk produksi spark …`).
+
+Alamat CSS, JavaScript, dan gambar kini memakai sidik isi berkas (K253). Setelah deploy, peramban, Cloudflare, dan service worker langsung mengambil berkas yang isinya berubah; berkas lain tetap dari tembolok. Tidak perlu membersihkan tembolok Cloudflare.
+
+Gambar animasi Sobat (G14-03) belum ada. Setelah berkas `public/aset/gambar/asisten/sobat-*-gerak.webp` digabung, cukup `mlk deploy` lagi; gambarnya langsung dipakai tanpa langkah lain.
+
 ### Perintah sekali jalan dari pembaruan lama
 
 `pembaruan:periksa` menyebut sendiri perintah mana yang masih perlu. Rinciannya, untuk server yang datanya berasal dari versi lama:
@@ -493,7 +527,7 @@ Perintah berakhir dengan kode `1` bila ada `[GAGAL]`.
 | `spark tabel-skor:impor --trilomba` | K143 | Tabel skor multi-lomba dan nomor Trilomba ke Poin multi-lomba |
 | `spark halaman-depan:carousel` | Tahap 9 | Foto bawaan carousel halaman depan |
 | `spark galeri:awal` | K140 | Album bawaan "Seri sebelumnya"; halaman Galeri tetap tersembunyi sampai dinyalakan |
-| `spark data:sesuaikan` | K154, Tahap 11–13 | Menyamakan data bawaan lama yang belum diubah admin (KU 8, WA, media sosial, tanya-jawab Tahap 11 dan 12, tulisan "WIB" di tanya-jawab, denah venue di Unduhan, teks agenda pengambilan BIB tanpa "berstatus Lunas", kata seri menjadi heat di tanya-jawab bawaan, K231) |
+| `spark data:sesuaikan` | K154, Tahap 11–14 | Menyamakan data bawaan lama yang belum diubah admin (KU 8, WA, media sosial, tanya-jawab Tahap 11 dan 12, tulisan "WIB" di tanya-jawab, denah venue di Unduhan, teks agenda pengambilan BIB tanpa "berstatus Lunas", kata seri menjadi heat di tanya-jawab bawaan, K231; "nomor acara" menjadi "Kode" di tanya-jawab bawaan, penanda `Bantuan.faqKode`, K240) |
 | `spark jadwal:awal` | K218, Tahap 13 | Jadwal panitia Seri 2 (acara 101–184 tanpa 168, sesi 1–8, UPP, ISHOMA, komponen Trilomba). Menampilkan rencana lalu bertanya `y`; lewati pertanyaan dengan `--ya`. Babak yang sudah berisi hasil atau seri terkunci dilewati |
 | `spark pendaftaran:impor <berkas.zip>` | K157 | Memasukkan pendaftaran dari cadangan panel ke server kosong; jalankan paling akhir, setelah `data:sesuaikan`. Paket ini belum membawa sesi dan butir jadwal Tahap 13, jadi jalankan `spark jadwal:awal` lagi sesudahnya |
 
@@ -503,7 +537,7 @@ Setelah pembaruan Tahap 11 (K172–K176), admin memeriksa dan mengatur:
 
 - **Pengaturan → Hasil → Susunan klasemen**: kelompok umur yang digabung dalam satu klasemen, misalnya KU 8 dan KU 10.
 - **Pengaturan → Nomor Lomba**, bagian Pelaksanaan lomba: batas peserta minimal, status Tidak dilombakan, spesifikasi alat, dan cara pencatatan waktu.
-- **Jadwal pertandingan**: sejak Tahap 13 nomor acara 101–184 sudah diisi `jadwal:awal` sesuai jadwal panitia. Jangan tekan **Beri nomor acara** karena semua nomor diberi ulang; tekan hanya bila jadwal diisi sendiri tanpa `jadwal:awal`.
+- **Jadwal pertandingan**: sejak Tahap 13 Kode 101–184 sudah diisi `jadwal:awal` sesuai jadwal panitia. Jangan tekan **Beri kode** (dulu **Beri nomor acara**) karena semua kode diberi ulang; tekan hanya bila jadwal diisi sendiri tanpa `jadwal:awal`.
 - **Hasil → Rekor**: halaman Rekor publik (`/rekor`) **bawaan mati**. Nyalakan setelah isi rekor diperiksa.
 - **Pengaturan → Videotron**: sakelar tampil untuk semua alamat videotron **bawaan mati**. Setelah menyala, berikan alamat **`/layar`** situs produksi kepada operator videotron vendor (K173).
 - **Pengaturan → Cadangan**: unduh cadangan lengkap sebelum dan sesudah hari lomba.

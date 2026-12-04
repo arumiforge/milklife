@@ -10,36 +10,9 @@ Tugas sisipan Tahap 13 (pesan pemilik 3 Desember 2026, K230–K235) selesai 3 De
 
 Gambar G12-01 avatar atlet dari Codex digabung 4 Desember 2026 (#290).
 
-### Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2
+Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2 selesai 4 Desember 2026 dan dipindah ke [`agent/arsip/tahap-14.md`](arsip/tahap-14.md): F14-01 sampai F14-19 (#292–#322), sisipan #303 (K257), #307, dan #313, gambar G14-01 (#312) dan G14-02 (#311).
 
-Pesan pemilik 4 Desember 2026 setelah tinjauan keamanan dan UI/UX, wawancara tiga tahap (K236–K248) serta permintaan menu Sekolah per KU dan unduh grafik (K249, K250), lalu jadwal JPG, baris UPP dan ISHOMA, versi aset, ponsel, dan asisten AI (K251–K255), dan BIB cadangan (K256), serta pendaftaran susulan (K258). Paling banyak 3 sub-agen bersamaan; semua sebelum pembaruan server 8 Desember.
-
-| Gelombang | Tugas | Isi | Status |
-|---|---|---|---|
-| 1 | [F14-01](tugas/F14-01-isian-wasit-rapi.md) | Isian wasit dirapikan, berbatas waktu, bisa dipulihkan (K237, K239) | selesai, #294 |
-| 1 | [F14-02](tugas/F14-02-istilah-kode.md) | Istilah Kode menggantikan nomor acara (K240) | selesai, #292 |
-| 1 | [F14-03](tugas/F14-03-pengamanan-cek-masuk.md) | Pengamanan Cek Pendaftaran, masuk admin, produksi (K236, K237) | selesai, #293 |
-| 2 | [F14-04](tugas/F14-04-pdf-kertas-kepala-kaki.md) | PDF F4/A4, kepala dan kaki baru (K241); setelah F14-02 dan F14-03 | selesai, #301 |
-| 2 | [F14-05](tugas/F14-05-uiux-publik-peserta.md) | UI/UX publik, wizard, ketuk jeda, Peserta tanpa avatar dan saringan langsung (K237, K238, K244) | selesai, #296 |
-| 2 | [F14-06](tugas/F14-06-our-athletes-mendatar.md) | Our Athletes kartu mendatar dua baris (K245); setelah F14-05 | selesai, #305 |
-| 3 | [F14-07](tugas/F14-07-flyer-jpg.md) | Flyer JPG jadwal, hasil, juara umum, daftar start (K242), tombol JPG jadwal publik (K251); setelah F14-04 dan F14-14 | dikerjakan |
-| 3 | [F14-08](tugas/F14-08-ilustrasi-jk-denah.md) | Ilustrasi nomor lomba per jenis kelamin dan denah di halaman yang sama (K243, K246); setelah F14-02, F14-04, F14-05 | selesai, #308 |
-| 4 | [F14-09](tugas/F14-09-tombol-pesan-kosong-seragam.md) | Tombol, kotak pesan, dan keadaan kosong seragam (K247); setelah F14-04 sampai F14-08 | rencana |
-| 4 | [F14-10](tugas/F14-10-halaman-publik-seragam-bib.md) | Halaman publik seragam (pita judul, jejak, tabel gradasi, pil) dan judul kolom "BIB" (K247, K248), poles tampilan ponsel (K254) | rencana |
-| 4 | [F14-11](tugas/F14-11-tab-formulir-admin-seragam.md) | Tab dan formulir panel admin seragam (K247) | dikerjakan |
-| 2 | [F14-12](tugas/F14-12-sekolah-per-ku.md) | Menu Sekolah per KU: jumlah sekolah per KU, putra/putri, daftar sekolah, per nomor lomba, Excel (K249) | selesai, #298 |
-| 2 | [F14-13](tugas/F14-13-unduh-grafik-gambar.md) | Tombol unduh gambar PNG di setiap grafik (K250) | selesai, #299 |
-| 3 | [F14-14](tugas/F14-14-baris-upp-ishoma.md) | Baris UPP dan ISHOMA tanpa ikon, sel gabungan, warna khusus, "Istirahat, Sholat, dan Makan" (K252); setelah F14-04 | selesai, #306 |
-| 3 | [F14-15](tugas/F14-15-versi-aset-isi.md) | Versi aset dari isi berkas agar deploy langsung memakai berkas baru (K253) | selesai, #304 |
-| 3 | [F14-16](tugas/F14-16-asisten-sobat-milklife.md) | Asisten AI "Sobat MilkLife": konten publik saja, API kompatibel OpenAI, batas di panel, mode arahan (K255) | dikerjakan |
-| 2 | [F14-17](tugas/F14-17-bib-cadangan.md) | BIB cadangan dipesan per KU, cetak dengan garis isian, daftar BIB cadangan, cadangan regu, dan riwayat ganti atlet (K256); mendesak, sebelum 8 Desember 13.00 | dikerjakan |
-| 5 | [F14-18](tugas/F14-18-pendaftaran-susulan.md) | Pendaftaran susulan buatan admin: langsung Lunas tanpa biaya, tidak digabung walau NPSN sama, BIB selalu nomor baru (K258); sebelum 8 Desember | dikerjakan |
-| 5 | [F14-19](tugas/F14-19-animasi-sobat.md) | Sobat MilkLife bergerak: animasi CSS dan WebP animasi G14-03 bila ada, hanya bila tidak kurangi gerak (K259) | rencana |
-| — | Penutupan Tahap 14 | Panduan admin hari lomba (Kedatangan, tanpa pasal DQ di isian wasit), rancangan web dan panduan produksi ("Kode"), PETA-KODE, arsip | rencana |
-
-Sisipan: sesi agen dipadatkan pada 400 ribu token (K257, #303); uji halaman galat tidak lagi gagal acak karena nonce CSP (#307).
-
-Pesanan gambar Codex: G14-01 ilustrasi nomor lomba putra dan putri, 28 berkas (`desain/tugas/G14-01-nomor-lomba-putra-putri.md`, K243), perlu sebelum 7 Desember; G14-02 maskot asisten Sobat MilkLife, 8 berkas (`desain/tugas/G14-02-maskot-sobat-milklife.md`, K255), perlu sebelum 8 Desember; G14-03 animasi Sobat, 5 WebP beranimasi (`desain/tugas/G14-03-animasi-sobat-milklife.md`, K259), perlu sebelum 8 Desember. Latar flyer JPG diambil dari flyer kiriman pemilik (`public/aset/gambar/flyer/`, K242).
+Masih terbuka: gambar Codex **G14-03** animasi Sobat, 5 WebP beranimasi (`desain/tugas/G14-03-animasi-sobat-milklife.md`, K259), perlu sebelum 8 Desember. Kode F14-19 otomatis memakainya begitu berkas `asisten/sobat-*-gerak.webp` ada di `public/aset/gambar/asisten/`; sampai itu Sobat bergerak dengan animasi CSS.
 
 Tugas sisipan Tahap 11:
 
@@ -59,6 +32,16 @@ Tugas sisipan Tahap 11:
   6. Pilihan: Imagick dengan HEIC di image Docker supaya foto HEIC iPhone langsung terbaca. Tanpa itu, juri dengan iPhone memilih Pengaturan > Kamera > Format > Paling Kompatibel.
   Setelah tugas lanjutan F13-10 sampai F13-14, periksa juga di staging: tombol Bagikan dan kode QR di halaman publik, menu bawah HP, sebutan Heat dan daftar `/layar` bernomor (tautan di tab baru, layar per heat), menu Analitik, dan Pengaturan > Pengumuman (jendela keputusan panitia bisa diubah dan dinonaktifkan). Tidak ada migrasi baru.
   Panduan admin hari lomba revisi 7 (`dokumen/pdf/panduan-admin-hari-lomba.pdf`) siap dibagikan ke admin panitia, juri, dan wasit sebelum pertemuan teknik 5 Desember. Pilihan dari gambar jadwal yang perlu dikonfirmasi panitia: hari 2 pukul 09.00 dibaca Kanga's Escape putri dan Formula 1 putra; UPP hari 3 16.00 "Lari 400M" ke KU 15; UPP hari 4 16.00 "1500M" ke KU 18; acara 168 mengulang Final 800 m putra KU 18 sehingga menjadi seri 2 acara 165.
+- Pembaruan server Tahap 14 (pemilik), **sebelum pengambilan BIB 8 Desember 13.00**. Rincian di panduan pemasangan produksi revisi 23 bagian 10 (`dokumen/pdf/panduan-pemasangan-produksi.pdf`).
+  1. `.env` produksi (dan staging) berisi `cookie.secure = true` dan `app.forceGlobalSecureRequests = true`. Tanpa keduanya web produksi berhenti dengan halaman 503 "Web belum bisa dibuka" (K236). Pastikan juga ada `encryption.key` (dipakai menyimpan kunci API asisten); simpan `.env` bersama cadangan.
+  2. `mlk deploy staging`. Perintah ini menjalankan `migrate --all` (tabel `asisten_riwayat`, `asisten_pemakaian`, `bib_cadangan`, kolom `pendaftaran.susulan` dan `dibuat_oleh`; semua hanya menambah) dan `pembaruan:periksa`.
+  3. `mlk staging spark data:sesuaikan` sekali ("nomor acara" menjadi "Kode" di tanya-jawab bawaan, penanda `Bantuan.faqKode`), lalu `mlk staging spark pembaruan:periksa` sampai tidak ada `[PERLU]`.
+  4. Di panel staging, Pengaturan > Asisten AI: nyalakan **Tampilkan Sobat MilkLife di web** lalu **Simpan pengaturan**; isi **Alamat dasar API** (harus `https://`), **Model**, dan **Kunci API**; tekan **Coba sambungan**; bila berhasil nyalakan **Pakai AI**; atur **Batas pemakaian AI**. Tanpa AI, Sobat tetap menjawab dalam mode arahan.
+  5. Flyer JPG perlu GD dengan FreeType dan JPEG serta ekstensi zip (sudah ada di image Docker) dan `writable/cache/` yang bisa ditulisi www-data. Bila unduh JPG gagal karena izin: `mlk <lingkungan> exec -u root app chown -R www-data:www-data /app/writable/cache`.
+  6. Periksa staging: Isian wasit (Kedatangan, Pulihkan/Buang), menu PDF F4/A4, unduh JPG jadwal publik dan panel, Sekolah per KU, Cadangan dan pengganti (pesan beberapa BIB cadangan lalu lepas), Pendaftaran susulan (buat satu, lalu hapus), Our Athletes dan ketuk jeda, Sobat MilkLife, denah, dan unduh grafik Analitik.
+  7. `mlk deploy produksi`, lalu langkah 3 dan 4 di produksi (`mlk produksi spark …`). Cloudflare tidak perlu dibersihkan karena alamat aset bersidik isi berkas (K253). Jangan tekan **Beri kode** setelah `jadwal:awal`, karena kode panitia 101–184 diganti semua.
+  8. Bila G14-03 datang setelah deploy: gabungkan PR gambarnya lalu `mlk deploy produksi` lagi; tidak ada langkah lain.
+  Panduan admin hari lomba revisi 10 (`dokumen/pdf/panduan-admin-hari-lomba.pdf`) siap dibagikan ke admin panitia, juri, dan wasit.
 - Pendaftaran tutup 30 November, pertemuan teknik daring 5 Desember, pengambilan nomor atlet 8 Desember, lomba 9–12 Desember 2026 (K186).
 
 ## Selesai
@@ -78,6 +61,7 @@ Tugas sisipan Tahap 11:
 - Tugas sisipan Tahap 11 setelah penutupan: F11-15 kartu KU dan pita fakta halaman depan (K179), F11-16 peran juri (K181, #234), F11-17 migrasi server ke Docker (K182, #235), F11-18 tunnel Cloudflare di host VPS (K184, #241), F11-19 pemeriksaan pembaruan untuk data pindahan (K185, #242), F11-20 data awal sesuai isian panitia di produksi (K186, #244), F11-21 salinan cadangan R2 diatur di panel (K187, #243), F11-23 perintah `mlk deploy` dan `mlk pasang` (K189, #245), F11-24 foto hero baru, slideshow 3 detik, dan logo di kanan judul ponsel (K191, #250), F11-25 videotron bergaya baru dan sebutan Heat atau Seri (K192, #251).
 - Tahap 12 — Daftar ulang, hasil apa adanya, dan informasi setelah pendaftaran tutup: [`arsip/tahap-12.md`](arsip/tahap-12.md). Selesai 2 Desember 2026; F12-01 sampai F12-11 (#256–#268), penutupan #270.
 - Tahap 13 — Hari lomba Seri 2: [`arsip/tahap-13.md`](arsip/tahap-13.md). Selesai 3 Desember 2026; F13-01 sampai F13-07 dan F13-09 (#274–#281), penutupan F13-08; tugas sisipan F13-10 sampai F13-14 (#283, #285–#288) dan penutupan F13-15.
+- Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2: [`arsip/tahap-14.md`](arsip/tahap-14.md). Selesai 4 Desember 2026; F14-01 sampai F14-19 (#292–#322) dan gambar G14-01 (#312) dan G14-02 (#311); sisipan #303, #307, #313; G14-03 belum dikirim.
 
 ## Menunggu pemilik
 
