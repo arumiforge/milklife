@@ -33,7 +33,8 @@ use Throwable;
  * - Atlet baru **mewarisi** nomor lomba, biaya, regu, dan peran inti atau
  *   cadangan. Total pendaftaran tidak berubah, jadi status tetap Lunas.
  * - Atlet baru mendapat **nomor atlet (BIB) baru**; nomor atlet lama tidak
- *   dipakai ulang (K11).
+ *   dipakai ulang (K11). BIB cadangan KU-nya yang belum dipakai diambil
+ *   lebih dulu, nomor terkecil dulu (K256, `BibCadangan`).
  * - Ditutup bila sakelar `Pendaftaran.ganti_atlet` mati (K188).
  * - Ditolak bila atlet lama sudah punya prestasi atau keterangan (DNS, DNF,
  *   DQ) di babak mana pun. Untuk nomor beregu, ditolak bila regunya sudah
@@ -48,7 +49,7 @@ use Throwable;
  *     $ganti = new GantiAtlet();
  *     $form  = $ganti->formulir($id, $atletId);   // null bila tidak ada
  *     $hasil = $ganti->ganti($id, $atletId, ['nama' => '…', 'nisn' => '…', 'tanggal_lahir' => '2014-03-01'], 'Cedera lutut', 'Admin');
- *     // ['galat' => [], 'tersimpan' => true, 'nomor_dada' => '3101', 'nama' => 'DEWI LESTARI']
+ *     // ['galat' => [], 'tersimpan' => true, 'nomor_dada' => '3101', 'cadangan' => false, 'nama' => 'DEWI LESTARI']
  */
 final class GantiAtlet
 {
@@ -226,7 +227,7 @@ final class GantiAtlet
      *
      * @param array<string, mixed> $baru nama, nisn, tanggal_lahir
      *
-     * @return array{galat: array<string, string>, tersimpan: bool, nomor_dada: string|null, nama: string|null}|null
+     * @return array{galat: array<string, string>, tersimpan: bool, nomor_dada: string|null, cadangan: bool, nama: string|null}|null
      */
     public function ganti(int $id, int $atletId, array $baru, string $alasan, string $admin, ?string $hariIni = null): ?array
     {
@@ -236,7 +237,7 @@ final class GantiAtlet
             return null;
         }
 
-        $hasil = ['galat' => [], 'tersimpan' => false, 'nomor_dada' => null, 'nama' => null];
+        $hasil = ['galat' => [], 'tersimpan' => false, 'nomor_dada' => null, 'cadangan' => false, 'nama' => null];
 
         if ($form['hambatan'] !== []) {
             $hasil['galat']['umum'] = implode(' ', $form['hambatan']);
@@ -283,6 +284,8 @@ final class GantiAtlet
                 return $hasil;
             }
         }
+
+        $cadangan = false;
 
         try {
             $this->db->resetTransStatus();
@@ -351,6 +354,7 @@ final class GantiAtlet
             }
 
             $nomorBaru = $bib['nomor'][$baruId] ?? null;
+            $cadangan  = in_array($baruId, $bib['cadangan'], true);
 
             $this->pastikan($this->db->table('atlet')->where('id', $atletId)->delete());
 
@@ -378,7 +382,7 @@ final class GantiAtlet
 
             (new RiwayatAdmin($this->db))->catat($id, $form['pendaftaran']['id_pendaftaran'], RiwayatAdmin::GANTI_ATLET,
                 RiwayatAdmin::namaAtlet($a) . ($lama['nomor_dada'] === null ? '' : ', nomor atlet ' . $lama['nomor_dada'])
-                . ' diganti ' . RiwayatAdmin::namaAtlet($data) . ($nomorBaru === null ? '' : ', nomor atlet ' . $nomorBaru)
+                . ' diganti ' . RiwayatAdmin::namaAtlet($data) . ($nomorBaru === null ? '' : ', nomor atlet ' . $nomorBaru . ($cadangan ? ' (BIB cadangan)' : ''))
                 . '. Alasan: ' . rtrim(trim($alasan), '. ') . '.');
 
             if ($this->db->transStatus() === false) {
@@ -400,6 +404,7 @@ final class GantiAtlet
 
         $hasil['tersimpan']  = true;
         $hasil['nomor_dada'] = $nomorBaru;
+        $hasil['cadangan']   = $cadangan;
         $hasil['nama']       = $data['nama'];
 
         return $hasil;

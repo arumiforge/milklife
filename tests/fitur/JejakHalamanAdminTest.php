@@ -37,6 +37,7 @@ final class JejakHalamanAdminTest extends UjiBasisData
         '#/(data|excel|ekspor|pdf|zip|unduh)$#',       // data tabel dan unduhan
         '#\((pdf|xlsx)\|#',                            // unduhan PDF/Excel berjenis
         '#^admin/nomor-atlet/cetak/contoh$#',          // contoh BIB (PDF)
+        '#^admin/cadangan-pengganti/bib/contoh$#',     // contoh BIB cadangan (JPG)
         '#^admin/pendaftaran/\(\[0-9\]\+\)/foto/#',    // foto penanggung jawab
         '#/bukti-bayar/\(\[0-9\]\+\)$#',               // berkas bukti bayar
         '#^admin/juri/foto/#',                         // foto lembar juri (F13-02)

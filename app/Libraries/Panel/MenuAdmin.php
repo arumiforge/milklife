@@ -36,7 +36,7 @@ use App\Libraries\SesiAdmin;
  * ikon-sprite: scan-qr-code printer list-checks calendar-clock list-ordered clipboard-pen
  * ikon-sprite: trophy medal monitor-play house circle-help images download settings
  * ikon-sprite: clipboard-list external-link chevron-down menu history user-check bell
- * ikon-sprite: notebook-pen user-cog chart-no-axes-combined building-2
+ * ikon-sprite: notebook-pen user-cog chart-no-axes-combined building-2 id-card
  */
 final class MenuAdmin
 {
@@ -83,6 +83,8 @@ final class MenuAdmin
             // foto lembar juri dan isian wasit (F13-02, K223).
             'Hari lomba' => [
                 ['label' => 'Cetak BIB', 'ikon' => 'printer', 'alamat' => 'admin/nomor-atlet/cetak', 'aktif_juga' => ['admin/nomor-atlet']],
+                // BIB cadangan, cadangan regu, dan riwayat ganti atlet (F14-17, K256).
+                ['label' => 'Cadangan dan pengganti', 'label_pendek' => 'Cadangan', 'ikon' => 'id-card', 'alamat' => 'admin/cadangan-pengganti'],
                 ['label' => 'Daftar peserta', 'ikon' => 'list-checks', 'alamat' => 'admin/daftar-peserta'],
                 ['label' => 'Jadwal pertandingan', 'ikon' => 'calendar-clock', 'alamat' => 'admin/jadwal-pertandingan'],
                 ['label' => 'Heat dan lintasan', 'ikon' => 'list-ordered', 'alamat' => 'admin/seri'],

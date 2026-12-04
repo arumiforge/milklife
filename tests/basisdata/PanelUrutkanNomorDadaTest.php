@@ -49,7 +49,7 @@ final class PanelUrutkanNomorDadaTest extends UjiBasisData
 
         $hasil = (new UrutkanNomorDada())->urutkan('Admin Uji');
 
-        $this->assertSame(['berhasil' => true, 'pesan' => null, 'atlet' => 5, 'sekolah' => 3, 'dikosongkan' => 0], $hasil);
+        $this->assertSame(['berhasil' => true, 'pesan' => null, 'atlet' => 5, 'sekolah' => 3, 'dikosongkan' => 0, 'cadangan' => 0], $hasil);
         // X (mendaftar pertama) 2001–2003 termasuk susulannya, lalu Y, lalu sekolah tanpa NPSN.
         $this->assertSame(
             ['2001', '2002', '2003', '2004', '2005'],

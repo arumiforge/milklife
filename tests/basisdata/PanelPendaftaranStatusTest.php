@@ -235,7 +235,7 @@ final class PanelPendaftaranStatusTest extends UjiBasisData
         $this->assertSame('lunas', $this->pendaftaran($p['id'])['status']);
 
         // Dipanggil lagi: tidak ada yang perlu nomor.
-        $this->assertSame(['nomor' => [], 'penuh' => [], 'pesan' => null], $status->beriNomorDada($p['id']));
+        $this->assertSame(['nomor' => [], 'cadangan' => [], 'penuh' => [], 'pesan' => null], $status->beriNomorDada($p['id']));
         $this->assertSame(0, $this->db->transDepth);
     }
 

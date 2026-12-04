@@ -5,7 +5,7 @@
  * Tata letak `admin_tw` (F9-15).
  *
  * @var CodeIgniter\View\View $this
- * @var array{atlet: int, sekolah: int, menunggu_bernomor: int, per_kelompok_umur: list<array{nama: string, atlet: int, awalan: string, cukup: bool}>, diurutkan_pada: string|null, diurutkan_oleh: string|null} $ringkasan
+ * @var array{atlet: int, sekolah: int, menunggu_bernomor: int, per_kelompok_umur: list<array{nama: string, atlet: int, awalan: string, cukup: bool}>, diurutkan_pada: string|null, diurutkan_oleh: string|null, cadangan: int, cadangan_dipakai: int} $ringkasan
  */
 
 use App\Controllers\Admin\NomorDadaController;
@@ -62,6 +62,16 @@ $td     = 'px-3 py-2 align-top';
                 <p class="text-sm text-gray-600">
                     <?= $ringkasan['menunggu_bernomor'] ?> atlet dari pendaftaran yang kembali ke Menunggu masih memegang nomor lama.
                     Nomornya akan dikosongkan, lalu dibuat lagi saat pendaftarannya ditandai Lunas.
+                </p>
+            <?php endif ?>
+
+            <?php if ($ringkasan['cadangan'] > 0) : ?>
+                <p class="text-sm text-gray-600" id="keterangan-cadangan">
+                    <?php if ($ringkasan['cadangan_dipakai'] > 0) : ?>
+                        <?= $ringkasan['cadangan_dipakai'] ?> BIB cadangan sudah dipakai atlet, jadi nomor atlet (BIB) tidak bisa diurutkan ulang lagi.
+                    <?php else : ?>
+                        Ada <?= $ringkasan['cadangan'] ?> BIB cadangan yang belum dipakai. Setelah diurutkan, cadangan dipesan ulang dengan jumlah sama setelah nomor terakhir yang baru, jadi BIB cadangan perlu dicetak ulang.
+                    <?php endif ?>
                 </p>
             <?php endif ?>
         </section>

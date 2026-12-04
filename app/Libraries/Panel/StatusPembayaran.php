@@ -158,6 +158,7 @@ final class StatusPembayaran
             sort($nomorBaru);
             (new RiwayatAdmin($this->db))->catat($pendaftaranId, (string) $baris['id_pendaftaran'], RiwayatAdmin::LUNAS, 'Ditandai Lunas' . ($massal ? ' (tindakan massal)' : '') . '. '
                 . ($nomorBaru === [] ? 'Tidak ada nomor atlet (BIB) baru.' : count($nomorBaru) . ' atlet mendapat nomor atlet (BIB) baru: ' . implode(', ', $nomorBaru) . '.')
+                . self::kalimatCadangan($nomor)
                 . ($diperiksa > 0 ? ' ' . $diperiksa . ' bukti bayar baru ditandai sudah diperiksa.' : ''));
 
             // K109: pendaftaran Lunas lain dengan NPSN sama digabung menjadi satu.
@@ -221,12 +222,18 @@ final class StatusPembayaran
      * urutan simpan (`atlet.id`), dari awalan kelompok umur masing-masing.
      * Status pendaftaran tidak diubah.
      *
+     * BIB cadangan kelompok umur itu yang belum dipakai (K256, `BibCadangan`)
+     * diambil lebih dulu menurut urutan pesannya (nomor terkecil dulu) dan
+     * ditandai dipakai; bila cadangan habis, atlet berikutnya mendapat nomor
+     * baru setelah nomor terakhir. Bila transaksinya dibatalkan (misalnya
+     * awalan KU lain penuh), cadangan itu tetap belum dipakai.
+     *
      * Bila ada kelompok umur yang awalannya tidak cukup, tidak ada nomor yang
      * ditulis; `penuh` menyebut kelompok umurnya dan `pesan` kalimat untuk
      * admin. Pemanggil yang punya transaksi sendiri membatalkannya.
      *
-     * @return array{nomor: array<int, string>, penuh: list<string>, pesan: string|null}
-     *         `nomor`: id atlet => nomor dada baru.
+     * @return array{nomor: array<int, string>, cadangan: list<int>, penuh: list<string>, pesan: string|null}
+     *         `nomor`: id atlet => nomor dada baru. `cadangan`: id atlet yang nomornya dari BIB cadangan.
      */
     public function beriNomorDada(int $pendaftaranId): array
     {
@@ -241,7 +248,7 @@ final class StatusPembayaran
             if ($atlet === []) {
                 $this->selesai();
 
-                return ['nomor' => [], 'penuh' => [], 'pesan' => null];
+                return ['nomor' => [], 'cadangan' => [], 'penuh' => [], 'pesan' => null];
             }
 
             $perKu = [];
@@ -250,23 +257,27 @@ final class StatusPembayaran
                 $perKu[(int) $baris['kelompok_umur_id']][] = (int) $baris['id'];
             }
 
-            $awalan    = $this->kunciAwalan(array_keys($perKu));
-            $tertinggi = $this->urutTertinggi(array_merge(...array_values(array_map(
-                static fn (array $daftar): array => array_column($daftar, 'awalan'),
-                $awalan,
-            ))));
+            [$awalan, $milikKu] = $this->kunciMilik(array_keys($perKu));
+
+            // K256: BIB cadangan KU ini yang belum dipakai diambil lebih dulu,
+            // urut pesan (nomor terkecil dulu); sisanya nomor baru seperti biasa.
+            $cadangan = $this->kunciCadangan(array_keys($perKu));
 
             $nomor    = [];
+            $dariCad  = [];
             $terakhir = [];
             $penuh    = [];
 
             foreach ($perKu as $kuId => $daftarAtlet) {
-                $milik = array_map(static fn (array $a): array => [
-                    'awalan'         => (string) $a['awalan'],
-                    'nomor_terakhir' => max((int) $a['nomor_terakhir'], $tertinggi[(string) $a['awalan']] ?? 0),
-                ], $awalan[$kuId] ?? []);
+                $pakai = array_slice($cadangan[$kuId] ?? [], 0, count($daftarAtlet));
 
-                $hasil = NomorDada::bagikan($milik, count($daftarAtlet));
+                foreach ($pakai as $i => $c) {
+                    $nomor[$daftarAtlet[$i]]   = (string) $c['nomor_dada'];
+                    $dariCad[$daftarAtlet[$i]] = (int) $c['id'];
+                }
+
+                $sisaAtlet = array_slice($daftarAtlet, count($pakai));
+                $hasil     = NomorDada::bagikan($milikKu[$kuId] ?? [], count($sisaAtlet));
 
                 if ($hasil === null) {
                     $penuh[$kuId] = $awalan[$kuId] ?? [];
@@ -274,7 +285,7 @@ final class StatusPembayaran
                     continue;
                 }
 
-                foreach ($daftarAtlet as $i => $atletId) {
+                foreach ($sisaAtlet as $i => $atletId) {
                     $nomor[$atletId] = $hasil['nomor'][$i];
                 }
 
@@ -287,9 +298,10 @@ final class StatusPembayaran
                 $nama = $this->namaKelompokUmur(array_keys($penuh));
 
                 return [
-                    'nomor' => [],
-                    'penuh' => array_values($nama),
-                    'pesan' => self::pesanPenuh($penuh, $nama),
+                    'nomor'    => [],
+                    'cadangan' => [],
+                    'penuh'    => array_values($nama),
+                    'pesan'    => self::pesanPenuh($penuh, $nama),
                 ];
             }
 
@@ -299,6 +311,13 @@ final class StatusPembayaran
                 $this->pastikan($this->db->table('atlet')->where('id', $atletId)->where('nomor_dada', null)->update([
                     'nomor_dada'  => $nomorDada,
                     'diubah_pada' => $sekarang,
+                ]));
+            }
+
+            foreach ($dariCad as $atletId => $cadanganId) {
+                $this->pastikan($this->db->table('bib_cadangan')->where('id', $cadanganId)->where('dipakai_pada', null)->update([
+                    'atlet_id'     => $atletId,
+                    'dipakai_pada' => $sekarang,
                 ]));
             }
 
@@ -312,13 +331,30 @@ final class StatusPembayaran
             $this->selesai();
 
             ksort($nomor);
+            $dariCadangan = array_keys($dariCad);
+            sort($dariCadangan);
 
-            return ['nomor' => $nomor, 'penuh' => [], 'pesan' => null];
+            return ['nomor' => $nomor, 'cadangan' => $dariCadangan, 'penuh' => [], 'pesan' => null];
         } catch (Throwable $e) {
             $this->batal();
 
             throw $e;
         }
+    }
+
+    /**
+     * Keterangan riwayat untuk nomor yang berasal dari BIB cadangan (K256),
+     * misalnya " Nomor 2011, 2012 dari BIB cadangan.", atau kosong.
+     *
+     * @param array{nomor: array<int, string>, cadangan?: list<int>} $hasil hasil `beriNomorDada()`
+     */
+    public static function kalimatCadangan(array $hasil): string
+    {
+        $nomor = array_map(static fn (int $id): string => $hasil['nomor'][$id] ?? '', $hasil['cadangan'] ?? []);
+        $nomor = array_values(array_filter($nomor, static fn (string $n): bool => $n !== ''));
+        sort($nomor);
+
+        return $nomor === [] ? '' : ' Nomor ' . implode(', ', $nomor) . ' dari BIB cadangan.';
     }
 
     /**
@@ -391,9 +427,65 @@ final class StatusPembayaran
     }
 
     /**
-     * Urut tertinggi yang sudah tersimpan di `atlet.nomor_dada` per awalan.
-     * Pengaman bila `nomor_terakhir` tertinggal dari data yang ada, supaya
-     * nomor tidak pernah dipakai dua kali.
+     * Kunci awalan kelompok umur ini (`kunciAwalan()`), lalu susun awalan
+     * yang siap dibagikan `NomorDada::bagikan()`: `nomor_terakhir` = yang
+     * terbesar dari `nomor_terakhir` awalan, nomor tertinggi di `atlet`, dan
+     * nomor tertinggi di `bib_cadangan`. Dipakai juga `BibCadangan::tambah()`
+     * di dalam transaksinya, jadi pemesanan cadangan dan Lunas menunggu
+     * kunci yang sama.
+     *
+     * @param list<int> $kelompokUmurId
+     *
+     * @return array{0: array<int, list<array<string, mixed>>>, 1: array<int, list<array{awalan: string, nomor_terakhir: int}>>}
+     *         [baris awalan terkunci per KU, awalan siap dibagikan per KU]
+     */
+    public function kunciMilik(array $kelompokUmurId): array
+    {
+        $awalan    = $this->kunciAwalan($kelompokUmurId);
+        $tertinggi = $this->urutTertinggi(array_merge([], ...array_values(array_map(
+            static fn (array $daftar): array => array_column($daftar, 'awalan'),
+            $awalan,
+        ))));
+
+        $milik = [];
+
+        foreach ($awalan as $kuId => $daftar) {
+            $milik[$kuId] = array_map(static fn (array $a): array => [
+                'awalan'         => (string) $a['awalan'],
+                'nomor_terakhir' => max((int) $a['nomor_terakhir'], $tertinggi[(string) $a['awalan']] ?? 0),
+            ], $daftar);
+        }
+
+        return [$awalan, $milik];
+    }
+
+    /**
+     * BIB cadangan yang belum dipakai per kelompok umur, dikunci `FOR UPDATE`
+     * dan urut pesan (`id`, sama dengan urutan nomornya).
+     *
+     * @param list<int> $kelompokUmurId
+     *
+     * @return array<int, list<array{id: int|string, nomor_dada: string}>>
+     */
+    private function kunciCadangan(array $kelompokUmurId): array
+    {
+        $tanda = implode(', ', array_fill(0, count($kelompokUmurId), '?'));
+        $hasil = [];
+
+        foreach ($this->baca(
+            "SELECT id, kelompok_umur_id, nomor_dada FROM bib_cadangan WHERE kelompok_umur_id IN ({$tanda}) AND dipakai_pada IS NULL ORDER BY id FOR UPDATE",
+            $kelompokUmurId,
+        ) as $baris) {
+            $hasil[(int) $baris['kelompok_umur_id']][] = ['id' => $baris['id'], 'nomor_dada' => (string) $baris['nomor_dada']];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Urut tertinggi yang sudah tersimpan di `atlet.nomor_dada` dan
+     * `bib_cadangan.nomor_dada` per awalan. Pengaman bila `nomor_terakhir`
+     * tertinggal dari data yang ada, supaya nomor tidak pernah dipakai dua kali.
      *
      * @param list<int|string> $awalan
      *
@@ -404,12 +496,14 @@ final class StatusPembayaran
         $hasil = [];
 
         foreach (array_unique(array_map('strval', $awalan)) as $kode) {
-            $baris = $this->baca('SELECT MAX(nomor_dada) AS tertinggi FROM atlet WHERE nomor_dada LIKE ?', [$kode . '___']);
+            foreach (['atlet', 'bib_cadangan'] as $tabel) {
+                $baris = $this->baca("SELECT MAX(nomor_dada) AS tertinggi FROM {$tabel} WHERE nomor_dada LIKE ?", [$kode . '___']);
 
-            $tertinggi = (string) ($baris[0]['tertinggi'] ?? '');
+                $tertinggi = (string) ($baris[0]['tertinggi'] ?? '');
 
-            if (preg_match('/^\d{4}$/D', $tertinggi) === 1) {
-                $hasil[$kode] = (int) substr($tertinggi, 1);
+                if (preg_match('/^\d{4}$/D', $tertinggi) === 1) {
+                    $hasil[$kode] = max($hasil[$kode] ?? 0, (int) substr($tertinggi, 1));
+                }
             }
         }
 

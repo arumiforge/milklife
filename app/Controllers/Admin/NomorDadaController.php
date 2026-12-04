@@ -56,6 +56,10 @@ class NomorDadaController extends BaseController
             $pesan .= ' Nomor atlet (BIB) ' . $hasil['dikosongkan'] . ' atlet dari pendaftaran yang belum Lunas dikosongkan. Atlet itu mendapat nomor baru saat pendaftarannya ditandai Lunas.';
         }
 
+        if ($hasil['cadangan'] > 0) {
+            $pesan .= ' ' . $hasil['cadangan'] . ' BIB cadangan dipesan ulang setelah nomor terakhir yang baru. Cetak ulang BIB cadangan di menu Cadangan dan pengganti.';
+        }
+
         return redirect()->to(self::ALAMAT)->with('pesan_sukses', $pesan);
     }
 }
