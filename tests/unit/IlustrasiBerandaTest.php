@@ -40,7 +40,7 @@ final class IlustrasiBerandaTest extends CIUnitTestCase
 
         foreach ($contoh as $nama => $berkas) {
             $this->taruhGambarUji('nomor/' . $berkas . '.webp');
-            $this->assertMatchesRegularExpression('#aset/gambar/nomor/' . $berkas . '\.webp\?v=\d+$#', (string) IlustrasiBeranda::nomor($nama), $nama);
+            $this->assertMatchesRegularExpression('#aset/gambar/nomor/' . $berkas . '\.webp\?v=[0-9a-f]{10}$#', (string) IlustrasiBeranda::nomor($nama), $nama);
         }
 
         $this->assertNull(IlustrasiBeranda::nomor('Nomor Karangan'));
