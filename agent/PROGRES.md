@@ -19,7 +19,7 @@ Pesan pemilik 4 Desember 2026 setelah tinjauan keamanan dan UI/UX, wawancara tig
 | 1 | [F14-01](tugas/F14-01-isian-wasit-rapi.md) | Isian wasit dirapikan, berbatas waktu, bisa dipulihkan (K237, K239) | selesai, #294 |
 | 1 | [F14-02](tugas/F14-02-istilah-kode.md) | Istilah Kode menggantikan nomor acara (K240) | selesai, #292 |
 | 1 | [F14-03](tugas/F14-03-pengamanan-cek-masuk.md) | Pengamanan Cek Pendaftaran, masuk admin, produksi (K236, K237) | selesai, #293 |
-| 2 | [F14-04](tugas/F14-04-pdf-kertas-kepala-kaki.md) | PDF F4/A4, kepala dan kaki baru (K241); setelah F14-02 dan F14-03 | dikerjakan |
+| 2 | [F14-04](tugas/F14-04-pdf-kertas-kepala-kaki.md) | PDF F4/A4, kepala dan kaki baru (K241); setelah F14-02 dan F14-03 | selesai, #301 |
 | 2 | [F14-05](tugas/F14-05-uiux-publik-peserta.md) | UI/UX publik, wizard, ketuk jeda, Peserta tanpa avatar dan saringan langsung (K237, K238, K244) | selesai, #296 |
 | 2 | [F14-06](tugas/F14-06-our-athletes-mendatar.md) | Our Athletes kartu mendatar dua baris (K245); setelah F14-05 | dikerjakan |
 | 3 | [F14-07](tugas/F14-07-flyer-jpg.md) | Flyer JPG jadwal, hasil, juara umum, daftar start (K242), tombol JPG jadwal publik (K251); setelah F14-04 dan F14-14 | rencana |
