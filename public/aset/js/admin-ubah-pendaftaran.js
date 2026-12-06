@@ -20,6 +20,14 @@
  * memakai skrip yang sama; label tombol setuju diambil dari `tombol` di
  * jawaban pratinjau bila ada.
  *
+ * Jawaban pratinjau yang bukan jawaban pemeriksaan dibedakan supaya admin
+ * mendapat pesan yang tepat, bukan selalu "terlalu lama terbuka": tidak
+ * tersambung, sesi masuk habis (dialihkan ke `admin/masuk`), token CSRF
+ * kedaluwarsa (`App\Filters\CsrfFilter` menjawab JSON `kedaluwarsa` dengan
+ * token baru; pratinjau langsung diulang sekali), kiriman terlalu besar (413),
+ * tidak boleh (403 teks dari `AdminFilter`), dan galat server (misalnya 500
+ * berisi kosong di produksi). Rincian jawaban ditulis ke konsol peramban.
+ *
  * Semua aturan diperiksa ulang di server saat menyimpan. Teks dari isian dan
  * server ditulis lewat `textContent`.
  *
@@ -391,8 +399,20 @@
         kotakGalat.scrollIntoView({ block: 'start' });
     }
 
+    // Pesan yang bukan tentang isian (sambungan, sesi, server): tanpa judul
+    // "Ada 1 isian yang perlu diperbaiki" supaya admin tidak mencari isian
+    // yang salah.
     function tampilkanPesan(teks) {
-        tampilkanGalat([{ jalur: '', pesan: teks }]);
+        bersihkanGalat();
+
+        var pesan = document.createElement('p');
+        pesan.className = 'font-semibold';
+        pesan.textContent = teks;
+
+        kotakGalat.appendChild(pesan);
+        kotakGalat.hidden = false;
+        kotakGalat.focus();
+        kotakGalat.scrollIntoView({ block: 'start' });
     }
 
     function konfirmasi(judul, kalimat, labelTombol) {
@@ -469,7 +489,80 @@
         return hasil;
     }
 
-    function pratinjau() {
+    var PESAN_SAMBUNGAN = 'Belum tersambung ke server. Periksa sambungan internet, lalu tekan Simpan perubahan lagi.';
+    var PESAN_SESI = 'Sesi masuk Anda sudah habis. Buka panel admin di tab baru dan masuk lagi. Setelah itu, kembali ke tab ini dan tekan Simpan perubahan lagi. Isian di halaman ini tidak hilang.';
+    var PESAN_KEDALUWARSA = 'Halaman ini sudah terlalu lama terbuka atau sesi masuk sudah habis. Muat ulang halaman (masuk lagi bila diminta), lalu ubah lagi.';
+    var PESAN_BESAR = 'Kiriman terlalu besar, biasanya karena foto. Pilih foto yang lebih kecil, lalu tekan Simpan perubahan lagi.';
+
+    function pesanServer(status) {
+        // Kode 2xx tidak membantu admin, jadi hanya kode galat yang disebut.
+        status = status >= 400 ? status : 0;
+        return 'Server sedang bermasalah, jadi perubahan belum diperiksa dan belum disimpan. ' +
+            'Tunggu sebentar, lalu tekan Simpan perubahan lagi. Bila pesan ini terus muncul, ' +
+            'beri tahu pengelola web' + (status ? ' (kode ' + status + ')' : '') + '.';
+    }
+
+    // Jawaban pratinjau menjadi `{ jenis, isi?, pesan? }`. `jenis`:
+    // `periksa` (jawaban pemeriksaan biasa), `kedaluwarsa` (token CSRF),
+    // atau `pesan` (tampilkan `pesan` saja).
+    function bacaJawaban(jawaban) {
+        var jenisIsi = (jawaban.headers.get('Content-Type') || '').toLowerCase();
+
+        function catat(keterangan) {
+            if (window.console && console.error) {
+                console.error('Pratinjau ubah pendaftaran: ' + keterangan, {
+                    status: jawaban.status,
+                    alamat: jawaban.url,
+                    jenisIsi: jenisIsi
+                });
+            }
+        }
+
+        if (jawaban.redirected && /\/admin\/masuk(?:[?#]|$)/.test(jawaban.url)) {
+            return Promise.resolve({ jenis: 'pesan', pesan: PESAN_SESI });
+        }
+
+        if (jenisIsi.indexOf('application/json') !== -1) {
+            return jawaban.json().then(function (isi) {
+                if (isi && isi.status === 'kedaluwarsa') {
+                    return { jenis: 'kedaluwarsa', isi: isi };
+                }
+                if (isi && Array.isArray(isi.galat)) {
+                    return { jenis: 'periksa', isi: isi };
+                }
+                catat('jawaban JSON tanpa daftar galat');
+                if (jawaban.status === 403) {
+                    // Galat CSRF di luar produksi (pengecualian CodeIgniter).
+                    return { jenis: 'pesan', pesan: PESAN_KEDALUWARSA };
+                }
+                return { jenis: 'pesan', pesan: pesanServer(jawaban.status) };
+            }, function () {
+                catat('jawaban JSON tidak terbaca');
+                return { jenis: 'pesan', pesan: pesanServer(jawaban.status) };
+            });
+        }
+
+        if (jawaban.status === 413) {
+            return Promise.resolve({ jenis: 'pesan', pesan: PESAN_BESAR });
+        }
+
+        if (jawaban.status === 403 && jenisIsi.indexOf('text/plain') !== -1) {
+            // `AdminFilter` menolak peran ini dengan kalimat yang sudah jelas.
+            return jawaban.text().then(function (teks) {
+                return { jenis: 'pesan', pesan: teks.trim() || PESAN_KEDALUWARSA };
+            }, function () {
+                return { jenis: 'pesan', pesan: PESAN_KEDALUWARSA };
+            });
+        }
+
+        catat('jawaban bukan JSON');
+        if (jawaban.status === 403) {
+            return Promise.resolve({ jenis: 'pesan', pesan: PESAN_KEDALUWARSA });
+        }
+        return Promise.resolve({ jenis: 'pesan', pesan: pesanServer(jawaban.status) });
+    }
+
+    function pratinjau(sudahDiulang) {
         var isi = new FormData(formulir);
         isi.set('pratinjau', '1');
 
@@ -478,10 +571,26 @@
             body: isi,
             credentials: 'same-origin',
             headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-        }).then(function (jawaban) {
-            return jawaban.json().catch(function () { return null; });
-        }, function () {
-            return undefined;
+        }).then(bacaJawaban, function () {
+            return { jenis: 'pesan', pesan: PESAN_SAMBUNGAN };
+        }).then(function (hasil) {
+            if (hasil.jenis !== 'kedaluwarsa') {
+                return hasil;
+            }
+
+            // Token CSRF di halaman ini sudah tidak berlaku. Pakai token baru
+            // dari server, lalu ulangi sekali.
+            var token = tokenCsrf();
+            if (!sudahDiulang && token && hasil.isi.csrf) {
+                token.value = hasil.isi.csrf;
+                return pratinjau(true);
+            }
+            return { jenis: 'pesan', pesan: PESAN_KEDALUWARSA };
+        }).catch(function (galat) {
+            if (window.console && console.error) {
+                console.error('Pratinjau ubah pendaftaran gagal dibaca', galat);
+            }
+            return { jenis: 'pesan', pesan: pesanServer(0) };
         });
     }
 
@@ -500,18 +609,16 @@
         var tombolSimpan = document.getElementById('simpan-ubah');
         tombolSimpan.disabled = true;
 
-        pratinjau().then(function (isi) {
+        pratinjau(false).then(function (hasil) {
             sedangMengirim = false;
             tombolSimpan.disabled = false;
 
-            if (isi === undefined) {
-                tampilkanPesan('Belum tersambung ke server. Periksa sambungan internet, lalu tekan Simpan perubahan lagi.');
+            if (hasil.jenis !== 'periksa') {
+                tampilkanPesan(hasil.pesan);
                 return;
             }
-            if (!isi) {
-                tampilkanPesan('Halaman ini sudah terlalu lama terbuka. Muat ulang halaman, lalu ubah lagi.');
-                return;
-            }
+
+            var isi = hasil.isi;
 
             var token = tokenCsrf();
             if (token && isi.csrf) {
