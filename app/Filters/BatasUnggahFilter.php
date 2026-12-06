@@ -5,7 +5,6 @@ namespace App\Filters;
 use App\Libraries\Unggahan;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
-use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -33,13 +32,24 @@ use CodeIgniter\HTTP\ResponseInterface;
  * `base_url()`), supaya penjaga ini tidak bisa dipakai mengalihkan ke situs lain.
  *
  * Pesan kilat ditampilkan tata letak (`tata_letak/_pesan_tw`).
+ *
+ * Penjaga kedua: kiriman yang terpotong karena `max_input_vars`. Bila jumlah
+ * isian melebihi batas itu, PHP diam-diam membuang isian sisanya (paling
+ * akhir) dan meneruskan sisanya ke aplikasi. Formulir ubah pendaftaran
+ * dengan banyak atlet bisa melewati batas bawaan 1.000 isian: isian
+ * `pratinjau` dan atlet-atlet terakhir hilang, sehingga pratinjau berubah
+ * menjadi simpan sungguhan dengan data yang tidak lengkap. Kiriman yang
+ * jumlah isiannya mencapai batas dianggap terpotong dan ditolak sebelum
+ * apa pun disimpan: dialihkan kembali dengan `pesan_galat`, atau jawaban
+ * JSON 413 `{status: 'terpotong', pesan}` untuk kiriman `fetch`. Batas di
+ * server dinaikkan di `docker/php.ini`.
  */
 class BatasUnggahFilter implements FilterInterface
 {
     /**
      * @param list<string>|null $arguments
      */
-    public function before(RequestInterface $request, $arguments = null): ?RedirectResponse
+    public function before(RequestInterface $request, $arguments = null): ?ResponseInterface
     {
         if (! $request instanceof IncomingRequest || $request->getMethod() !== 'POST') {
             return null;
@@ -47,11 +57,28 @@ class BatasUnggahFilter implements FilterInterface
 
         $batas = self::bitaDariIni((string) ini_get('post_max_size'));
 
-        if (! self::kebesaran($request, $batas)) {
+        if (self::kebesaran($request, $batas)) {
+            return redirect()->to(self::alamatKembali($request))->with('pesan_galat', self::pesan($batas));
+        }
+
+        $batasIsian = (int) ini_get('max_input_vars');
+
+        if (! self::terpotong($request, $batasIsian)) {
             return null;
         }
 
-        return redirect()->to(self::alamatKembali($request))->with('pesan_galat', self::pesan($batas));
+        log_message('warning', 'Kiriman ke {jalur} ditolak: jumlah isian mencapai max_input_vars ({batas}).', [
+            'jalur' => $request->getPath(),
+            'batas' => $batasIsian,
+        ]);
+
+        $pesan = self::pesanTerpotong($batasIsian);
+
+        if (CsrfFilter::mintaJson($request)) {
+            return service('response')->setStatusCode(413)->setJSON(['status' => 'terpotong', 'pesan' => $pesan]);
+        }
+
+        return redirect()->to(self::alamatKembali($request))->with('pesan_galat', $pesan);
     }
 
     /**
@@ -85,6 +112,43 @@ class BatasUnggahFilter implements FilterInterface
         }
 
         return $request->getPost() === [] && $request->getFiles() === [];
+    }
+
+    /**
+     * Apakah PHP mungkin sudah membuang sebagian isian kiriman ini karena
+     * `max_input_vars` (`$batas`). PHP tidak memberi tanda kepada aplikasi,
+     * jadi kiriman yang jumlah isiannya (setiap nilai, termasuk anggota
+     * larik) mencapai batas dianggap terpotong. Batas `0` atau kurang berarti
+     * tanpa batas.
+     */
+    public static function terpotong(IncomingRequest $request, int $batas): bool
+    {
+        if ($batas <= 0) {
+            return false;
+        }
+
+        $isian = $request->getPost();
+
+        if (! is_array($isian) || $isian === []) {
+            return false;
+        }
+
+        $jumlah = 0;
+        array_walk_recursive($isian, static function () use (&$jumlah): void {
+            $jumlah++;
+        });
+
+        return $jumlah >= $batas;
+    }
+
+    /**
+     * Pesan untuk kiriman yang terpotong karena `max_input_vars`.
+     */
+    public static function pesanTerpotong(int $batas): string
+    {
+        return 'Kiriman tadi tidak disimpan karena isiannya terlalu banyak untuk sekali kirim (batas server '
+            . number_format($batas, 0, ',', '.') . ' isian). Tidak ada data yang berubah.'
+            . ' Beri tahu pengelola web supaya batas max_input_vars di server dinaikkan.';
     }
 
     /**
