@@ -24,7 +24,9 @@
  * mendapat pesan yang tepat, bukan selalu "terlalu lama terbuka": tidak
  * tersambung, sesi masuk habis (dialihkan ke `admin/masuk`), token CSRF
  * kedaluwarsa (`App\Filters\CsrfFilter` menjawab JSON `kedaluwarsa` dengan
- * token baru; pratinjau langsung diulang sekali), kiriman terlalu besar (413),
+ * token baru; pratinjau langsung diulang sekali), penolakan JSON berisi
+ * `pesan` (misalnya kiriman terpotong karena `max_input_vars`,
+ * `App\Filters\BatasUnggahFilter`), kiriman terlalu besar (413),
  * tidak boleh (403 teks dari `AdminFilter`), dan galat server (misalnya 500
  * berisi kosong di produksi). Rincian jawaban ditulis ke konsol peramban.
  *
@@ -529,6 +531,12 @@
                 }
                 if (isi && Array.isArray(isi.galat)) {
                     return { jenis: 'periksa', isi: isi };
+                }
+                if (isi && typeof isi.pesan === 'string' && isi.pesan !== '') {
+                    // Penolakan dengan kalimat dari server, misalnya kiriman
+                    // terpotong (`BatasUnggahFilter`, status `terpotong`).
+                    catat('ditolak server: ' + (isi.status || ''));
+                    return { jenis: 'pesan', pesan: isi.pesan };
                 }
                 catat('jawaban JSON tanpa daftar galat');
                 if (jawaban.status === 403) {

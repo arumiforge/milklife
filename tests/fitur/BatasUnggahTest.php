@@ -13,7 +13,8 @@ use Tests\Support\UjiBasisData;
 use Tests\Support\UjiHalaman;
 
 /**
- * Kiriman yang melebihi `post_max_size` PHP (F3-04).
+ * Kiriman yang melebihi `post_max_size` PHP (F3-04), dan kiriman yang
+ * terpotong karena `max_input_vars`.
  *
  * PHP membuang seluruh isian dan berkas kiriman seperti itu, termasuk token
  * CSRF. Filter `batasunggah` (sebelum `csrf`) mengenalinya dari
@@ -174,6 +175,56 @@ final class BatasUnggahTest extends UjiBasisData
         }
     }
 
+    // ---------- Kiriman terpotong karena max_input_vars ----------
+
+    public function testJumlahIsianYangMencapaiBatasDianggapTerpotong(): void
+    {
+        $permintaan = $this->permintaan('admin/pendaftaran/5');
+
+        // Setiap nilai dihitung, termasuk anggota larik dan isian bersarang.
+        $permintaan->setGlobal('post', ['a' => '1', 'b' => ['1', '2'], 'c' => [['x' => '1'], ['x' => '2']]]);
+        $this->assertFalse(BatasUnggahFilter::terpotong($permintaan, 6));
+        $this->assertTrue(BatasUnggahFilter::terpotong($permintaan, 5));
+        $this->assertTrue(BatasUnggahFilter::terpotong($permintaan, 4));
+        $this->assertFalse(BatasUnggahFilter::terpotong($permintaan, 0), 'Batas 0 berarti tanpa batas.');
+
+        $permintaan->setGlobal('post', []);
+        $this->assertFalse(BatasUnggahFilter::terpotong($permintaan, 1));
+    }
+
+    public function testPesanTerpotongMenyebutBatasDanTidakAdaYangBerubah(): void
+    {
+        $pesan = BatasUnggahFilter::pesanTerpotong(10000);
+
+        $this->assertStringContainsString('batas server 10.000 isian', $pesan);
+        $this->assertStringContainsString('Tidak ada data yang berubah.', $pesan);
+        $this->assertStringContainsString('max_input_vars', $pesan);
+    }
+
+    public function testKirimanTerpotongDitolakTanpaMenyimpan(): void
+    {
+        $asal  = site_url('admin/pengaturan/acara');
+        $hasil = $this->withHeaders(['Referer' => $asal])
+            ->kirimSebagaiAdmin('admin/pengaturan/acara', ['nama' => 'Lomba Lari Karangan'] + $this->isianSampaiBatas());
+
+        $hasil->assertRedirectTo($asal);
+        $this->assertSame(BatasUnggahFilter::pesanTerpotong($this->batasIsian()), $_SESSION['pesan_galat'] ?? null);
+        $this->assertSame('', setting('Acara.nama'), 'Pengaturan tidak boleh berubah.');
+    }
+
+    public function testKirimanFetchTerpotongMendapatJawabanJson(): void
+    {
+        $hasil = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+            ->kirimSebagaiAdmin('admin/pengaturan/acara', ['nama' => 'Lomba Lari Karangan'] + $this->isianSampaiBatas());
+
+        $hasil->assertStatus(413);
+        $this->assertSame(
+            ['status' => 'terpotong', 'pesan' => BatasUnggahFilter::pesanTerpotong($this->batasIsian())],
+            json_decode((string) $hasil->getJSON(), true),
+        );
+        $this->assertSame('', setting('Acara.nama'));
+    }
+
     // ---------- Kiriman lain tidak berubah ----------
 
     public function testKirimanBiasaTetapTersimpan(): void
@@ -300,6 +351,28 @@ final class BatasUnggahTest extends UjiBasisData
         }
 
         return $batas;
+    }
+
+    private function batasIsian(): int
+    {
+        $batas = (int) ini_get('max_input_vars');
+
+        if ($batas <= 0) {
+            $this->markTestSkipped('max_input_vars tidak dibatasi di PHP ini.');
+        }
+
+        return $batas;
+    }
+
+    /**
+     * Isian tambahan sehingga kiriman (dengan token CSRF dan satu isian lain)
+     * berisi tepat `max_input_vars` nilai, seperti kiriman yang dipotong PHP.
+     *
+     * @return array<string, list<string>>
+     */
+    private function isianSampaiBatas(): array
+    {
+        return ['isian_tambahan' => array_fill(0, $this->batasIsian() - 2, 'x')];
     }
 
     private function batasTeks(): string
