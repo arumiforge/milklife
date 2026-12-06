@@ -24,7 +24,7 @@ Tahap 15 — Setelah lomba Seri 2 (K260) direncanakan 4 Desember 2026 dan **mula
 
 F15-01, F15-02, dan F15-03 bisa dikerjakan sejajar; F15-03 menautkan halaman ringkasan F15-02 bila sakelarnya menyala. F15-05, F15-06, dan F15-07 menyentuh berkas yang sama, jadi dikerjakan berurutan, sejajar dengan F15-01 sampai F15-03.
 
-Sisipan 6 Desember 2026 (K269, pengecualian K260 butir 1): #336 digabung. Kiriman yang terpotong `max_input_vars` ditolak, `max_input_vars` dinaikkan menjadi 10.000, dan pesan galat di halaman ubah pendaftaran menyebut penyebab yang sebenarnya.
+Sisipan 6 Desember 2026 (K269, pengecualian K260 butir 1): selesai, #336, dan terpasang di staging dan produksi 6 Desember 2026. Kiriman yang terpotong `max_input_vars` ditolak, `max_input_vars` dinaikkan menjadi 10.000, dan pesan galat di halaman ubah pendaftaran menyebut penyebab yang sebenarnya. Pemilik memastikan pendaftaran yang sebelumnya gagal (MAC2A0012826) tersimpan di produksi tanpa galat.
 
 Tugas sisipan Tahap 11:
 
@@ -33,7 +33,7 @@ Tugas sisipan Tahap 11:
 
 ## Berikutnya
 
-- Pembaruan server #336 (pemilik), secepatnya sebelum lomba: `mlk deploy staging`, lalu `mlk staging exec app php -r 'echo ini_get("max_input_vars"), PHP_EOL;'` harus `10000`. Coba Ubah pendaftaran yang atletnya banyak; jendela konfirmasi harus muncul, lalu tekan Batal. Setelah itu `mlk deploy produksi` dan periksa yang sama dengan `mlk produksi …`. Tidak ada migrasi. Setelah terpasang, buka Riwayat pendaftaran yang atletnya banyak untuk memastikan tidak ada perubahan yang menghapus atlet sebelum perbaikan ini.
+- Sisa dari #336 (pemilik): buka Riwayat pendaftaran yang atletnya banyak untuk memastikan tidak ada perubahan sebelum 6 Desember 2026 yang menghapus atlet tanpa sengaja.
 
 - Pembaruan server produksi Tahap 11 berlangsung sekaligus saat produksi pindah ke Docker (F11-17, panduan produksi bagian 8): `migrate --all` dan perintah yang diminta `pembaruan:periksa`, misalnya `data:sesuaikan` dan `halaman-depan:carousel` (foto hero baru, F11-24). Sakelar Rekor dan Videotron dinyalakan admin setelah dicoba di staging (https://staging.mac2026.web.id, K139), dan alamat `/layar` diberikan ke operator videotron vendor; gaya videotron baru (F11-25, sebutan bawaan Heat, latar sapuan kuas diam) dicoba bersama operator di staging. Panduan admin hari lomba (`dokumen/final/panduan-admin-hari-lomba.md`, K178, revisi 1 K183) siap dibagikan ke admin panitia dan juri sebelum pertemuan teknik; setelah pembaruan server, admin membuat akun juri di Pengaturan > Akun juri dan menyunting jawaban ganti atlet di Bantuan.
 - Pembaruan server Tahap 12 (pemilik): `mlk deploy staging`, lalu di staging `php spark migrate --all`, `php spark pembaruan:periksa` dan perintah yang dimintanya (termasuk `data:sesuaikan` untuk tanya-jawab Tahap 12), `php spark notifikasi:kunci` bila `.env` belum punya kunci VAPID (simpan `.env` bersama cadangan); unggah `data/bib/latar-bib-panitia-seri-2.jpg` sebagai latar di Cetak BIB (tidak ada latar bawaan lagi, K206); coba daftar ulang dengan ponsel dan alat pindai panitia sebelum 8 Desember; lalu `mlk deploy produksi`.
