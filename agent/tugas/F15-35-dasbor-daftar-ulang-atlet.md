@@ -5,7 +5,7 @@
 | Tahap | 15 — Setelah lomba Seri 2 (sisipan K300, dipasang begitu siap; aman dipasang di sela hari lomba) |
 | Dibuat | 7 Desember 2026 |
 | Mulai dikerjakan | Gelombang 13, sejajar dengan F15-31 dan F15-36 |
-| Keputusan | K304 butir 4 dan 6 |
+| Keputusan | K304 butir 4 dan 6; K308 (placeholder Daftar ulang) |
 
 ## Tujuan
 
@@ -21,6 +21,7 @@ Audit kode 7 Desember: Dasbor (`admin/dasbor.php`) menaruh kartu pendaftaran dan
 - [ ] **Daftar ulang cari sekolah**: isian yang sama menerima nama sekolah (paling sedikit 3 huruf); bila cocok lebih dari satu pendaftaran, tampil daftar pilihan (sekolah, ID, jumlah atlet, keadaan daftar ulang) lalu petugas memilih satu; QR dan ID tetap seperti sekarang.
 - [ ] **Atlet**: kolom **Daftar ulang** (Ikut / Belum) dan saringan yang sama, juga di unduhan Excel dan PDF dengan saringan sama (F12-08).
 - [ ] **Pendaftaran**: bilah Tandai Lunas, Kembalikan ke Menunggu, dan Hapus tersembunyi sampai ada baris dicentang, lalu muncul lengket di bawah layar dengan jumlah terpilih; aturan dan konfirmasi K76 tetap.
+- [ ] **Placeholder Daftar ulang** (K308): catatan "Misalnya: diwakili guru olahraga" diperpendek supaya muat di kolom sempit (misalnya "Diwakili guru"), placeholder isian cari baru juga singkat (misalnya "ID atau nama sekolah"). Aturan potong "…" dibuat F15-31.
 
 ## Berkas dan uji
 
