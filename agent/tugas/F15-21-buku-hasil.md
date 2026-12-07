@@ -14,7 +14,7 @@ Setelah hasil ada, panitia mengunduh **Buku Hasil** yang bentuknya sama dengan B
 
 ## Hasil
 
-- [ ] Memakai bingkai Buku Acara dari F15-18 (pustaka, kepala, kaki "n dari N", Courier Prime, A4 atau F4 lewat `KertasPdf`); bingkai dipakai bersama, tidak disalin.
+- [ ] Memakai bingkai Buku Acara dari F15-18 (pustaka, kepala, kaki "n dari N", Courier New (K290), A4 atau F4 lewat `KertasPdf`); bingkai dipakai bersama, tidak disalin.
 - [ ] Judul bagian "HASIL PERLOMBAAN"; halaman jadwal sama dengan Buku Acara (UPP dan ISHOMA, kolom Hal., urut jam K284).
 - [ ] Per acara, urut hari, jam, lalu kode: kepala sama dengan Buku Acara ("Acara 102  Tolak Peluru Putra · KU 12", "Final · 07:00 WIB"). Isi menurut Cara start (K272):
   - Heat dan lintasan: tabel per heat (Lint., BIB, Nama atlet, Sekolah, Waktu, Peringkat heat, Q/q), lalu "Peringkat gabungan" bila lebih dari satu heat.

@@ -5,6 +5,8 @@ namespace App\Libraries\HariLomba;
 use App\Controllers\Admin\Pengaturan\AcaraController;
 use App\Libraries\KertasPdf;
 use App\Libraries\Unggahan;
+use Mpdf\Config\ConfigVariables;
+use Mpdf\Config\FontVariables;
 use Mpdf\Mpdf;
 
 /**
@@ -37,6 +39,38 @@ final class PdfHariLomba
         'margin_bottom' => 15,
         'margin_footer' => 7,
     ];
+
+    /**
+     * Nama huruf lembar resmi di mPDF: Courier New, huruf standar PASI dari
+     * folder `font/` (K290; menggantikan Courier Prime K286).
+     */
+    public const HURUF_RESMI = 'couriernew';
+
+    /**
+     * Folder huruf resmi. Di luar `public/` supaya berkasnya tidak bisa diunduh
+     * dari web: lisensi Courier New hanya untuk dipakai panitia, bukan disebar.
+     */
+    public const FOLDER_HURUF_RESMI = ROOTPATH . 'font';
+
+    /**
+     * Opsi mPDF huruf resmi (K290): Courier New Regular `font/cour.ttf`, dan
+     * Bold `font/courbd.ttf` bila sudah ada (sampai itu bagian tebal memakai
+     * Regular). Huruf di luar latin dasar memakai DejaVu.
+     *
+     * @return array<string, mixed>
+     */
+    public static function opsiHurufResmi(): array
+    {
+        $tebal = is_file(self::FOLDER_HURUF_RESMI . '/courbd.ttf') ? 'courbd.ttf' : 'cour.ttf';
+
+        return [
+            'fontDir'          => [...(new ConfigVariables())->getDefaults()['fontDir'], self::FOLDER_HURUF_RESMI],
+            'fontdata'         => (new FontVariables())->getDefaults()['fontdata'] + [self::HURUF_RESMI => ['R' => 'cour.ttf', 'B' => $tebal]],
+            'default_font'     => self::HURUF_RESMI,
+            'useSubstitutions' => true,
+            'backupSubsFont'   => ['dejavusans'],
+        ];
+    }
 
     /**
      * @param array<string, mixed> $opsi opsi mPDF tambahan (format, margin)

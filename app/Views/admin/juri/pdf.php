@@ -3,7 +3,7 @@
  * Lembar juri satu babak untuk mPDF (F9-09; cara start F15-10, K272; lembar
  * resmi hemat kertas K286), A4 atau F4 tegak (`LembarJuri::pdf()`).
  *
- * Hitam-putih, huruf Courier Prime, garis tipis tanpa warna latar. Kepala
+ * Hitam-putih, huruf Courier New (K290), garis tipis tanpa warna latar. Kepala
  * satu baris di setiap halaman: kode, nomor, KU, babak, jadwal, dan nomor
  * halaman. Tanpa logo, kaki, jumlah atlet, dan catatan: juri sudah tahu
  * tugasnya.
@@ -54,7 +54,7 @@ $ttd   = '<table class="ttd"><tr><td width="50%">Juri: ______________________</t
 <head>
 <meta charset="utf-8">
 <style>
-    body { font-family: courierprime; font-size: 9.5pt; color: #000000; }
+    body { font-family: couriernew; font-size: 9.5pt; color: #000000; }
     table.data { width: 100%; border-collapse: collapse; margin-top: 3mm; }
     table.utuh { page-break-inside: avoid; }
     table.data th { border-top: 0.4mm solid #000000; border-bottom: 0.4mm solid #000000; padding: 1.2mm 1.5mm; text-align: left; font-weight: bold; }
@@ -72,7 +72,7 @@ $ttd   = '<table class="ttd"><tr><td width="50%">Juri: ______________________</t
 <body>
 <htmlpageheader name="kepala">
 <div style="border-bottom: 0.4mm solid #000000; padding-bottom: 1mm;">
-<table width="100%" style="border-collapse: collapse; font-family: courierprime; font-size: 10pt;">
+<table width="100%" style="border-collapse: collapse; font-family: couriernew; font-size: 10pt;">
     <tr>
         <td style="padding: 0; font-weight: bold;"><?= esc($kepala) ?></td>
         <td width="22mm" style="padding: 0; text-align: right; white-space: nowrap;">{PAGENO}/{nbpg}</td>

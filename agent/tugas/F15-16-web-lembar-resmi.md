@@ -14,7 +14,7 @@ Pengunjung melihat hasil di web dengan bentuk yang sama dengan PDF Hasil Lengkap
 
 ## Hasil
 
-- [ ] Halaman hasil per nomor **bawaan bergaya lembar resmi** (Courier Prime, susunan sama dengan PDF F15-15), dengan tombol **Tampilan biasa** yang membuka tampilan sekarang; pilihan pengunjung diingat di peramban.
+- [ ] Halaman hasil per nomor **bawaan bergaya lembar resmi** (Courier New yang terpasang di perangkat pengunjung, cadangan `monospace`, tanpa berkas huruf di web karena lisensinya bukan untuk disebar, K290; susunan sama dengan PDF F15-15), dengan tombol **Tampilan biasa** yang membuka tampilan sekarang; pilihan pengunjung diingat di peramban.
 - [ ] Halaman publik **Hasil Lengkap** (misalnya `/hasil/lengkap`): semua nomor terbit berurutan, daftar isi per hari, tombol unduh PDF F15-15; ikut sakelar halaman Hasil yang ada.
 - [ ] Ponsel: lembar resmi tetap utuh dalam bingkai yang bisa digeser ke samping, dengan petunjuk geser; tidak ada kolom yang disembunyikan.
 - [ ] Huruf dimuat sendiri (`@font-face`, tanpa CDN), alamat aset bersidik isi (K253).

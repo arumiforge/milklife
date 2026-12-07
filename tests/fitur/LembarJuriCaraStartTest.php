@@ -70,6 +70,10 @@ final class LembarJuriCaraStartTest extends UjiBasisData
         $pdf->assertOK();
         $this->assertStringStartsWith('application/pdf', $pdf->response()->getHeaderLine('Content-Type'));
         $this->assertGreaterThanOrEqual(2, preg_match_all('#/Type\s*/Page[^s]#', (string) $pdf->response()->getBody()));
+
+        // Huruf resmi Courier New dari font/ tertanam, Courier Prime tidak lagi (K290).
+        $this->assertMatchesRegularExpression('#/BaseFont\s*/[A-Z]{6}\+CourierNew#', (string) $pdf->response()->getBody());
+        $this->assertStringNotContainsString('CourierPrime', (string) $pdf->response()->getBody());
     }
 
     public function testStartBersamaBeberapaKelompokSatuLembarPerKelompok(): void
