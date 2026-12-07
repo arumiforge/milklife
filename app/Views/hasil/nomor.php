@@ -8,16 +8,37 @@
  * @var array<string, mixed>       $nomor `HasilLomba::nomor()`
  * @var list<array<string, mixed>> $babak `HasilLomba::semuaBabak()`
  *
+ * @var array<string, mixed>|null  $resmi nomor bergaya lembar resmi (`LembarResmi::nomor()`), `null` bila belum ada babak berisi hasil
+ *
  * Nomor yang tidak dilombakan (F11-03) hanya menampilkan keterangannya, tanpa babak dan unduhan.
+ *
+ * Lembar resmi (F15-16, K274 butir 6): bawaan halaman ini bergaya Buku Hasil
+ * (`[data-tampilan="resmi"]`); tombol Tampilan biasa membuka tampilan tabel
+ * lama (`[data-tampilan="biasa"]`). Pilihan disimpan peramban
+ * (`localStorage` `milklife-tampilan-hasil`) dan dipasang di `<html
+ * data-tampilan-hasil>` oleh `aset/js/tampilan-hasil.js` di `<head>` sebelum
+ * halaman tergambar; tanpa JavaScript lembar resmi yang tampil.
  */
 
 use App\Libraries\Hasil\JadwalPertandingan;
 
 $dilombakan = $nomor['dilombakan'] ?? true;
+$resmi ??= null;
+$tombolGanti = static fn (string $ke): string => komponen('tombol', [
+    'label'   => $ke === 'biasa' ? 'Tampilan biasa' : 'Lembar resmi',
+    'varian'  => 'kedua',
+    'ukuran'  => 'kecil',
+    'ikon'    => $ke === 'biasa' ? 'table' : 'file-text',
+    'atribut' => ['data-ganti-tampilan' => $ke],
+]);
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
 <?= $this->section('judul') ?>Hasil <?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?> – <?= esc($namaAcara) ?><?= $this->endSection() ?>
+
+<?= $this->section('kepala') ?>
+<?php if ($resmi !== null) : ?><script src="<?= aset('js/tampilan-hasil.js') ?>"></script><?php endif ?>
+<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <?= view('tata_letak/_judul_halaman_tw', [
@@ -44,6 +65,24 @@ $dilombakan = $nomor['dilombakan'] ?? true;
         <p class="text-gray-600">Belum ada babak.</p>
     <?php endif ?>
 
+    <?php if ($resmi !== null) : ?>
+        <?php // Lembar resmi bawaan (F15-16): susunan sama dengan PDF Buku Hasil. ?>
+        <section class="space-y-3" data-tampilan="resmi" aria-label="Lembar resmi">
+            <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+                <p class="text-sm text-gray-700">Lembar resmi, sama dengan Buku Hasil panitia. Semua hasil lomba ada di <a class="font-semibold text-primary-700 underline" href="<?= site_url('hasil/lengkap') ?>">Hasil Lengkap</a>.</p>
+                <?= $tombolGanti('biasa') ?>
+            </div>
+            <?= view('hasil/lembar_resmi/_bingkai', [
+                'label' => 'Lembar resmi hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur']),
+                'isi'   => view('hasil/lembar_resmi/_nomor', ['e' => $resmi], ['saveData' => false]),
+            ], ['saveData' => false]) ?>
+        </section>
+    <?php endif ?>
+
+    <div class="space-y-8"<?= $resmi !== null ? ' data-tampilan="biasa"' : '' ?>>
+    <?php if ($resmi !== null) : ?>
+        <div class="flex justify-end"><?= $tombolGanti('resmi') ?></div>
+    <?php endif ?>
     <?php foreach ($babak as $b) : ?>
         <?php // Satu bingkai saja: judul babak di atas tabel berbingkai bersama (K247 butir 3, F14-10). ?>
         <section aria-labelledby="babak-<?= $b['id'] ?>">
@@ -55,5 +94,6 @@ $dilombakan = $nomor['dilombakan'] ?? true;
             <div class="mt-3"><?= view('hasil/_tabel_tw', ['nomor' => $nomor, 'babak' => $b], ['saveData' => false]) ?></div>
         </section>
     <?php endforeach ?>
+    </div>
 </div>
 <?= $this->endSection() ?>

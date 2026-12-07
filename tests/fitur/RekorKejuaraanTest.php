@@ -68,7 +68,9 @@ final class RekorKejuaraanTest extends UjiBasisData
         // Tanda CR di hasil publik, PDF/Excel memakai baris yang sama, dan videotron.
         $publik = $this->get('hasil/' . $nomor);
         $publik->assertOK();
-        $this->assertSame(1, $this->xpathDari($publik)->query('//*[@data-rekor]')->length);
+        $this->assertSame(1, $this->xpathDari($publik)->query('//*[@data-tampilan="biasa"]//*[@data-rekor]')->length);
+        // Lembar resmi (F15-16): CR di kolom sendiri seperti Buku Hasil.
+        $this->assertSame(['CR'], array_values(array_filter(array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($this->xpathDari($publik)->query('//*[@data-lembar-resmi]//td[@data-rekor]'))))));
         $panel = (new PapanVideotron())->panelHasil((new HasilLomba())->nomor($nomor), ['id' => $final, 'nama' => 'Final']);
         $this->assertSame([true, false], array_column(array_slice($panel['baris'], 0, 2), 'rekor'));
 

@@ -2,8 +2,10 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\Klasemen;
+use App\Libraries\Hasil\LembarResmi;
 use App\Libraries\Hasil\MetodeKlasemen;
 use App\Libraries\Hasil\UnduhanHasil;
 use App\Libraries\Hasil\UnduhanKlasemen;
@@ -18,6 +20,11 @@ use CodeIgniter\HTTP\ResponseInterface;
  * nomor), unduhan PDF/Excel, dan klasemen sekolah `hasil/klasemen` (F8-05,
  * hanya nomor terbit). Nomor yang belum terbit tidak ditemukan.
  * Unduhan dibatasi per alamat IP supaya pembuatan PDF tidak dibanjiri.
+ *
+ * Lembar resmi (F15-16, K274 butir 6): `hasil/<id>` bawaannya bergaya Buku
+ * Hasil (`LembarResmi::nomor()`), dan `hasil/lengkap` menampilkan semua nomor
+ * terbit dengan daftar isi per hari serta unduhan Buku Hasil
+ * `hasil/lengkap/pdf[?hari=&kertas=]` (PDF yang sama dengan panel, F15-15).
  */
 class HasilController extends BaseController
 {
@@ -25,6 +32,11 @@ class HasilController extends BaseController
      * Unduhan PDF/Excel paling banyak per alamat IP per menit.
      */
     public const BATAS_UNDUHAN = 20;
+
+    /**
+     * Batas waktu membuat Buku Hasil (detik), sama dengan panel.
+     */
+    public const BATAS_WAKTU_BUKU = 300;
 
     public function index(): string
     {
@@ -56,7 +68,56 @@ class HasilController extends BaseController
             'namaAcara' => (new IsiHalamanDepan())->acara()['nama'],
             'nomor'     => $nomor,
             'babak'     => $nomor['dilombakan'] ? $hasil->semuaBabak($nomor) : [],
+            'resmi'     => $nomor['dilombakan'] ? (new LembarResmi())->nomor($id) : null,
         ]);
+    }
+
+    /**
+     * Hasil Lengkap: semua nomor terbit bergaya lembar resmi (F15-16).
+     */
+    public function lengkap(): string
+    {
+        $data = (new LembarResmi())->semua();
+
+        return view('hasil/lengkap', [
+            'namaAcara' => (new IsiHalamanDepan())->acara()['nama'],
+            'data'      => $data,
+            'daftar'    => LembarResmi::daftarPerHari($data['event']),
+        ]);
+    }
+
+    /**
+     * Buku Hasil PDF untuk pengunjung, semua hari atau `?hari=`; hanya babak
+     * terbit seperti di panel. Tidak ditemukan bila belum ada hasil terbit
+     * (di hari itu).
+     */
+    public function unduhLengkap(): ResponseInterface
+    {
+        $hari = $this->request->getGet('hari');
+        $hari = $hari === null || $hari === '' ? null : $hari;
+
+        if ($hari !== null && (! is_string($hari) || preg_match('/^\d{4}-\d{2}-\d{2}$/D', $hari) !== 1)) {
+            throw PageNotFoundException::forPageNotFound('Hari tidak dikenal.');
+        }
+
+        $batas = $this->batasUnduhan();
+
+        if ($batas !== null) {
+            return $batas;
+        }
+
+        $data = (new BukuHasil())->data($hari);
+
+        if (LembarResmi::terbit($data['event']) === []) {
+            throw PageNotFoundException::forPageNotFound('Belum ada hasil yang terbit.');
+        }
+
+        perpanjang_batas_waktu(self::BATAS_WAKTU_BUKU);
+
+        return $this->response
+            ->setContentType('application/pdf')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . BukuHasil::namaBerkas($hari) . '"')
+            ->setBody(BukuHasil::pdfTersimpan($data, KertasPdf::dariPermintaan(), $hari));
     }
 
     public function klasemen(): string

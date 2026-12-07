@@ -118,12 +118,13 @@ final class BukuHasil
     /**
      * Data buku: nomor ("event") dengan babak yang terbit, babak yang belum
      * terbit, perolehan medali per KU, dan hari yang tercakup. `$tanggal`
-     * membatasi ke babak di satu hari. Nomor event tetap sama di buku satu
-     * hari dan semua hari.
+     * membatasi ke babak di satu hari, `$nomorId` ke satu nomor (halaman
+     * hasil per nomor di web, F15-16). Nomor event tetap sama di buku satu
+     * hari, satu nomor, dan semua hari.
      *
      * @return array{tanggal: string|null, hari: list<string>, event: list<array<string, mixed>>, medali: list<array{label: string, baris: list<array<string, mixed>>}>}
      */
-    public function data(?string $tanggal = null): array
+    public function data(?string $tanggal = null, ?int $nomorId = null): array
     {
         $jadwal = [];
 
@@ -151,6 +152,11 @@ final class BukuHasil
                 }
 
                 $no++;
+
+                if ($nomorId !== null && $n['id'] !== $nomorId) {
+                    continue;
+                }
+
                 $nomor = $this->hasil->nomor($n['id']);
 
                 if ($nomor === null) {
@@ -181,7 +187,7 @@ final class BukuHasil
                     }
 
                     $tahun ??= $this->tahunLahir($nomor);
-                    $babak   = $this->babak($nomor, $b, $semua, $tgl, $komponen[$b['id']] ?? [], $tahun);
+                    $babak   = $this->babak($nomor, $b, $semua, $tgl, $komponen[$b['id']] ?? [], $tahun) + ['jam' => $j['jam'] ?? null];
                     $cetak[] = $babak;
 
                     if ($b['final']) {
@@ -199,6 +205,7 @@ final class BukuHasil
 
                 $event[] = [
                     'kunci' => 'nomor-' . $nomor['id'],
+                    'id'    => (int) $nomor['id'],
                     'no'    => $no,
                     'judul' => self::judulNomor($nomor),
                     'babak' => $cetak,
@@ -266,6 +273,9 @@ final class BukuHasil
         $babak = [
             'id'        => $b['id'],
             'judul'     => self::judulBabak($b['nama'], $tanggal, $b['nomor_acara']),
+            'nama'      => self::namaBabak($b['nama']),
+            'tanggal'   => $tanggal,
+            'kode'      => $b['nomor_acara'],
             'final'     => $b['final'],
             'tata'      => $tata,
             'beregu'    => $beregu,

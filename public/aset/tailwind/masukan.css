@@ -1225,6 +1225,184 @@
 }
 /* ===== akhir F14-10 ================================================= */
 
+/* ===== F15-16: hasil bergaya lembar resmi (K274 butir 6, K290) ======= */
+/* Huruf lembar resmi: Courier New yang terpasang di perangkat pengunjung,
+   dimuat lewat `@font-face` dengan `local()` saja. Berkas hurufnya tidak
+   disebar dari web karena lisensinya hanya untuk membuat PDF (K290);
+   perangkat tanpa Courier New memakai `monospace`. */
+@font-face {
+    font-family: "Lembar Resmi";
+    font-style: normal;
+    font-weight: 400;
+    src: local("Courier New"), local("CourierNewPSMT"), local("CourierNew");
+}
+
+@font-face {
+    font-family: "Lembar Resmi";
+    font-style: normal;
+    font-weight: 700;
+    src: local("Courier New Bold"), local("CourierNewPS-BoldMT"), local("CourierNew-Bold");
+}
+
+@font-face {
+    font-family: "Lembar Resmi";
+    font-style: italic;
+    font-weight: 400;
+    src: local("Courier New Italic"), local("CourierNewPS-ItalicMT"), local("CourierNew-Italic");
+}
+
+@font-face {
+    font-family: "Lembar Resmi";
+    font-style: italic;
+    font-weight: 700;
+    src: local("Courier New Bold Italic"), local("CourierNewPS-BoldItalicMT"), local("CourierNew-BoldItalic");
+}
+
+/* Pilihan tampilan hasil per nomor (`aset/js/tampilan-hasil.js`): bawaan
+   lembar resmi, `html[data-tampilan-hasil="biasa"]` tampilan biasa. */
+html[data-tampilan-hasil="biasa"] [data-tampilan="resmi"],
+html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
+    display: none;
+}
+
+/* Lembar resmi: kertas putih hitam-putih seperti Buku Hasil (gaya contoh
+   POPDA/Hy-Tek). Lebar paling kecil selebar isi kertas A4 supaya tidak ada
+   kolom yang disembunyikan; di ponsel lembar digeser di dalam
+   `.tabel-publik-gulir`. Lebar kolom `width="…mm"` dari view PDF diabaikan,
+   tabel mengikuti isinya; jarak antarkolom 1rem supaya kolom pendek tetap
+   terpisah walau nama sekolah panjang. */
+.lembar-resmi {
+    min-width: 46rem;
+    padding: 1.5rem 1.75rem 2rem;
+    background-color: #ffffff;
+    color: #000000;
+    font-family: "Lembar Resmi", "Courier New", Courier, monospace;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    font-variant-ligatures: none;
+}
+
+.lembar-resmi a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.lembar-resmi a:hover {
+    color: var(--color-primary-700);
+}
+
+.lembar-resmi .garis {
+    overflow: hidden;
+    white-space: nowrap;
+    margin: 0.75rem 0 0.25rem;
+}
+
+.lembar-resmi .tebal {
+    font-weight: 700;
+}
+
+.lembar-resmi .tengah {
+    text-align: center;
+}
+
+.lembar-resmi .kecil {
+    font-size: 0.8125rem;
+}
+
+.lembar-resmi .kop-baris {
+    font-weight: 700;
+    text-align: center;
+}
+
+.lembar-resmi .judul-nomor {
+    margin: 0.25rem 0 0.375rem;
+    font-size: inherit;
+    font-weight: 700;
+}
+
+.lembar-resmi .belum-terbit {
+    margin: 0 0 0.25rem;
+}
+
+.lembar-resmi .judul-babak {
+    margin: 0.75rem 0 0.25rem;
+}
+
+.lembar-resmi .aturan {
+    margin: 0 0 0.375rem;
+}
+
+.lembar-resmi h4 {
+    margin: 0.75rem 0 0.25rem;
+    font-size: inherit;
+    font-weight: 400;
+}
+
+.lembar-resmi h4.gabungan {
+    font-weight: 700;
+}
+
+.lembar-resmi table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.lembar-resmi table.hasil th {
+    width: auto;
+    padding: 0.125rem 1rem 0.125rem 0;
+    border-bottom: 1px solid #000000;
+    font-weight: 400;
+    text-align: left;
+    vertical-align: bottom;
+    white-space: nowrap;
+}
+
+.lembar-resmi table.hasil td {
+    width: auto;
+    padding: 0.125rem 1rem 0.125rem 0;
+    vertical-align: top;
+}
+
+.lembar-resmi table.hasil tr.juara td {
+    font-weight: 700;
+}
+
+.lembar-resmi table.hasil td.anggota,
+.lembar-resmi table.hasil td.rincian {
+    padding-bottom: 0.375rem;
+}
+
+.lembar-resmi table.anggota td {
+    width: 50%;
+    padding: 0 0.5rem 0 0;
+}
+
+.lembar-resmi table.hasil th.coba,
+.lembar-resmi table.hasil td.coba {
+    text-align: center;
+}
+
+.lembar-resmi .nomor-resmi {
+    scroll-margin-top: 6rem;
+}
+
+.lembar-resmi .babak-resmi {
+    scroll-margin-top: 6rem;
+}
+
+/* Daftar isi Hasil Lengkap per hari. */
+.lembar-resmi .daftar-isi td {
+    padding: 0.125rem 0.75rem 0.125rem 0;
+    vertical-align: top;
+}
+
+.lembar-resmi .daftar-isi td:first-child,
+.lembar-resmi .daftar-isi td:nth-child(2) {
+    white-space: nowrap;
+}
+/* ===== akhir F15-16 ================================================= */
+
 /* ===== F15-01: penampil album Galeri (K267) ========================== */
 /* Penampil `galeri/album` biasanya di dalam halaman. Tombol Layar penuh
    (`aset/js/galeri.js`) memberi `data-layar-penuh`: penampil menutupi layar

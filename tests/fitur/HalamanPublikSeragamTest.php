@@ -97,8 +97,13 @@ final class HalamanPublikSeragamTest extends UjiBasisData
             $hasil = $this->get($alamat);
             $hasil->assertOK();
             $xpath = $this->xpathDari($hasil);
-            $tabel = $xpath->query('//main//table');
+            // Lembar resmi (F15-16) bergaya Buku Hasil hitam-putih, tetap di bingkai bersama.
+            $tabel = $xpath->query('//main//table[not(ancestor::*[@data-lembar-resmi])]');
             $this->assertGreaterThan(0, $tabel->length, $alamat . ': ada tabel.');
+
+            foreach ($xpath->query('//main//*[@data-lembar-resmi]') as $lembar) {
+                $this->assertSame(1, $xpath->query('./parent::div[contains(concat(" ", normalize-space(@class), " "), " tabel-publik-gulir ")]/parent::div[contains(concat(" ", normalize-space(@class), " "), " tabel-publik ")]', $lembar)->length, $alamat . ': lembar resmi di bingkai bersama.');
+            }
 
             foreach ($tabel as $t) {
                 $this->assertStringContainsString('kepala-tabel-publik', $xpath->query('./thead', $t)->item(0)->getAttribute('class'), $alamat . ': kepala gradasi.');
