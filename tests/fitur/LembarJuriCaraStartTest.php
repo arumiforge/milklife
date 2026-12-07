@@ -72,7 +72,8 @@ final class LembarJuriCaraStartTest extends UjiBasisData
         $this->assertGreaterThanOrEqual(2, preg_match_all('#/Type\s*/Page[^s]#', (string) $pdf->response()->getBody()));
 
         // Huruf resmi Courier New dari font/ tertanam, Courier Prime tidak lagi (K290).
-        $this->assertMatchesRegularExpression('#/BaseFont\s*/[A-Z]{6}\+CourierNew#', (string) $pdf->response()->getBody());
+        $this->assertMatchesRegularExpression('#/BaseFont\s*/[A-Z]{6}\+CourierNewPSMT\b#', (string) $pdf->response()->getBody());
+        $this->assertMatchesRegularExpression('#/BaseFont\s*/[A-Z]{6}\+CourierNewPS-BoldMT\b#', (string) $pdf->response()->getBody(), 'Kepala tebal memakai Courier New Bold.');
         $this->assertStringNotContainsString('CourierPrime', (string) $pdf->response()->getBody());
     }
 

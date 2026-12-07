@@ -53,19 +53,26 @@ final class PdfHariLomba
     public const FOLDER_HURUF_RESMI = ROOTPATH . 'font';
 
     /**
-     * Opsi mPDF huruf resmi (K290): Courier New Regular `font/cour.ttf`, dan
-     * Bold `font/courbd.ttf` bila sudah ada (sampai itu bagian tebal memakai
-     * Regular). Huruf di luar latin dasar memakai DejaVu.
+     * Berkas Courier New per gaya mPDF (nama berkas Windows): Regular, Bold,
+     * Italic, Bold Italic.
+     *
+     * @var array<string, string>
+     */
+    public const BERKAS_HURUF_RESMI = ['R' => 'cour.ttf', 'B' => 'courbd.ttf', 'I' => 'couri.ttf', 'BI' => 'courbi.ttf'];
+
+    /**
+     * Opsi mPDF huruf resmi (K290): Courier New dari `font/`, empat gaya.
+     * Berkas yang hilang membuat mPDF galat (tidak diganti diam-diam, karena
+     * ukuran huruf disimpan di cache `writable/cache/mpdf` yang bertahan antar
+     * deploy). Huruf di luar latin dasar memakai DejaVu.
      *
      * @return array<string, mixed>
      */
     public static function opsiHurufResmi(): array
     {
-        $tebal = is_file(self::FOLDER_HURUF_RESMI . '/courbd.ttf') ? 'courbd.ttf' : 'cour.ttf';
-
         return [
             'fontDir'          => [...(new ConfigVariables())->getDefaults()['fontDir'], self::FOLDER_HURUF_RESMI],
-            'fontdata'         => (new FontVariables())->getDefaults()['fontdata'] + [self::HURUF_RESMI => ['R' => 'cour.ttf', 'B' => $tebal]],
+            'fontdata'         => (new FontVariables())->getDefaults()['fontdata'] + [self::HURUF_RESMI => self::BERKAS_HURUF_RESMI],
             'default_font'     => self::HURUF_RESMI,
             'useSubstitutions' => true,
             'backupSubsFont'   => ['dejavusans'],
