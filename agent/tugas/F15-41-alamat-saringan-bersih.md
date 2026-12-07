@@ -4,7 +4,7 @@
 |---|---|
 | Tahap | 15 — Setelah lomba Seri 2 (sisipan K300) |
 | Dibuat | 8 Desember 2026 |
-| Mulai dikerjakan | Gelombang 15, setelah F15-32 dan F15-33 digabung; sejajar dengan F15-38. Bentuk alamat menunggu tanggapan pemilik atas K307 butir 4; bila pemilik tidak menanggapi, kerjakan seperti tertulis |
+| Mulai dikerjakan | Gelombang 15, setelah F15-32 dan F15-33 digabung; sejajar dengan F15-38. Bentuk alamat sesuai rekomendasi K307 butir 4 (diterima, K312) |
 | Keputusan | K307 butir 4; K266 |
 
 ## Tujuan

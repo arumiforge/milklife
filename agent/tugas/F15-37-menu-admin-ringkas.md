@@ -4,7 +4,7 @@
 |---|---|
 | Tahap | 15 — Setelah lomba Seri 2 (sisipan K300) |
 | Dibuat | 8 Desember 2026 |
-| Mulai dikerjakan | Gelombang 14, setelah F15-34, F15-35, dan F15-36 digabung, dan setelah pemilik menyetujui mockup Dasbor dan Heat dan lintasan (K305 butir 7); sejajar dengan F15-39 dan F15-40 |
+| Mulai dikerjakan | Gelombang 14, setelah F15-34, F15-35, dan F15-36 digabung (mockup Dasbor dan Heat dan lintasan disetujui, K312); sejajar dengan F15-39 dan F15-40 |
 | Keputusan | K305 butir 1, 2; K154, K157, K168, K174 |
 
 ## Tujuan
@@ -13,7 +13,7 @@ Panitia menemukan halaman panel dari sekitar 15 butir menu yang tersusun menurut
 
 ## Latar
 
-Sidebar sekarang biru tua `#021F7B` dengan sekitar 40 butir dalam 6 kelompok (`App\Libraries\Panel\MenuAdmin::kelompok()`). Mockup yang dikirim ke pemilik 8 Desember: `mockup-admin-dasbor.png` dan `mockup-admin-heat-lintasan.png` (dibuat koordinator dari HTML statis; tidak masuk repo, susunannya ditulis di bawah).
+Sidebar sekarang biru tua `#021F7B` dengan sekitar 40 butir dalam 6 kelompok (`App\Libraries\Panel\MenuAdmin::kelompok()`). Mockup yang dikirim ke pemilik 8 Desember: `desain/referensi/mockup-k305-k310/mockup-admin-dasbor.webp` dan `desain/referensi/mockup-k305-k310/mockup-admin-heat-lintasan.webp` (dibuat koordinator dari HTML statis; tidak masuk repo, susunannya ditulis di bawah).
 
 ## Hasil
 

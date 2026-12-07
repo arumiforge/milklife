@@ -13,7 +13,7 @@ Layar pertama halaman depan terasa rapi dan premium: judul, satu kalimat, dua to
 
 ## Latar
 
-Pembuka sekarang (`beranda/_kepala.php`): foto carousel penuh dengan lapisan biru, art lintasan dan sapuan, logo watermark foto, judul, tagar, keterangan, kotak keadaan, dua tombol, titik slide, keterangan foto, lalu pita fakta tiga kotak. Mockup yang dikirim ke pemilik 8 Desember: `mockup-beranda-desktop.png` dan `mockup-beranda-ponsel.png` (HTML statis koordinator, tidak masuk repo; susunan di bawah).
+Pembuka sekarang (`beranda/_kepala.php`): foto carousel penuh dengan lapisan biru, art lintasan dan sapuan, logo watermark foto, judul, tagar, keterangan, kotak keadaan, dua tombol, titik slide, keterangan foto, lalu pita fakta tiga kotak. Mockup yang dikirim ke pemilik 8 Desember: `desain/referensi/mockup-k305-k310/mockup-beranda-desktop.webp`, `mockup-beranda-ponsel.webp`, dan `mockup-kolase-urutan-ganti.webp` (gambar dari HTML statis koordinator; susunan di bawah).
 
 ## Hasil
 

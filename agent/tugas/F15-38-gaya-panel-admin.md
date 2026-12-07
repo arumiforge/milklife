@@ -4,7 +4,7 @@
 |---|---|
 | Tahap | 15 — Setelah lomba Seri 2 (sisipan K300) |
 | Dibuat | 8 Desember 2026 |
-| Mulai dikerjakan | Gelombang 15, setelah F15-31 dan F15-37 digabung dan mockup disetujui pemilik (K305 butir 7); sejajar dengan F15-41 |
+| Mulai dikerjakan | Gelombang 15, setelah F15-31 dan F15-37 digabung (mockup disetujui, K312); sejajar dengan F15-41 |
 | Keputusan | K305 butir 3–6; K247, K156, K168, K174, K237 |
 
 ## Tujuan
@@ -14,6 +14,8 @@ Semua halaman panel terlihat satu keluarga yang tenang: ikon tanpa kotak warna, 
 ## Latar
 
 Tangkapan layar panel 8 Desember: kotak ikon pastel di Dasbor (Ringkasan pendaftaran, Atlet unik, Persiapan lomba), di semua kartu Pengaturan dan langkah Dasbor; kartu langkah selesai bergaris dan berlatar hijau; lencana "Lengkap" hijau; tombol Excel hijau dan PDF merah; tombol jadwal dengan ikon oranye berkotak; Heat dan lintasan menulis "Cara start belum diatur" merah dua kali per baris. Hitungan kasar di `app/Views/admin`, `komponen`, dan tata letak admin: sekitar 95 kelas garis berwarna (`border-red|green|primary|oranye…`) dan 17 kotak ikon berlatar pastel.
+
+Mockup yang disetujui: `desain/referensi/mockup-k305-k310/mockup-admin-dasbor.webp` dan `mockup-admin-heat-lintasan.webp` (K312).
 
 ## Hasil
 
