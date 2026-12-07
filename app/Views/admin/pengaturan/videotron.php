@@ -1,16 +1,19 @@
 <?php
 /**
  * Pengaturan > Videotron (F9-13, F11-09, `Admin\Pengaturan\VideotronController`):
- * sakelar semua alamat videotron (`/layar` dan turunannya), lalu isi dan lama
- * tiap tampilan papan putar `/layar/putar`. Tata letak `admin_tw`. Pembagian
- * babak selalu disebut Heat (F13-11; pilihan Heat atau Seri K192 dihapus).
+ * sakelar semua alamat videotron (`/layar` dan turunannya), gambar latar,
+ * rasio slide (K296 butir 5), lalu isi dan lama tiap tampilan papan putar
+ * `/layar/putar`. Tata letak `admin_tw`. Pembagian babak selalu disebut Heat
+ * (F13-11; pilihan Heat atau Seri K192 dihapus). Pilihan latar bawaan lama
+ * (sapuan kuas, adegan 3D, biru polos, K192) dihapus F15-23: tanpa unggahan
+ * videotron memakai gradien oranye atau biru seperti slide panitia (K296).
  *
- * @var CodeIgniter\View\View                               $this
- * @var array{tampil: bool, lama: string, isi: list<string>, latar_bawaan: string} $isian
- * @var array<string, string>                               $galat
- * @var array<string, string>                               $pilihanIsi kode => label (`PapanVideotron::ISI`)
- * @var string|null                                         $latar      jalur gambar latar unggahan (`PapanVideotron::latar()`)
- * @var array<string, string>                               $pilihanLatar   kode => label latar bawaan (`PapanVideotron::LATAR_BAWAAN`, K192)
+ * @var CodeIgniter\View\View                                         $this
+ * @var array{tampil: bool, lama: string, isi: list<string>, rasio: string} $isian
+ * @var array<string, string>                                         $galat
+ * @var array<string, string>                                         $pilihanIsi   kode => label (`PapanVideotron::ISI`)
+ * @var string|null                                                   $latar        jalur gambar latar unggahan (`PapanVideotron::latar()`)
+ * @var array<string, string>                                         $pilihanRasio kode => label (`PapanVideotron::RASIO`)
  */
 
 use App\Libraries\Unggahan;
@@ -62,7 +65,7 @@ $kartu = kelas_kartu();
             <div class="grid items-start gap-4 lg:grid-cols-2">
             <section class="<?= $kartu ?>" aria-labelledby="judul-latar-videotron" data-latar-videotron>
                 <h2 id="judul-latar-videotron" class="mb-1 text-lg font-bold text-gray-900">Gambar latar</h2>
-                <p class="mb-3 text-sm text-gray-600">Dipakai semua tampilan videotron. Bila kosong, videotron memakai latar bawaan yang dipilih di bawah.</p>
+                <p class="mb-3 text-sm text-gray-600">Dipakai semua slide videotron. Bila kosong, videotron memakai latar bawaan seperti slide panitia: oranye untuk hasil dan klasemen, biru untuk daftar atlet dan hasil per sesi.</p>
                 <?php if ($latar !== null) : ?>
                     <div class="mb-3 aspect-video w-full max-w-sm overflow-hidden rounded-lg border border-gray-200 bg-primary-950">
                         <img src="<?= esc(base_url($latar), 'attr') ?>" alt="Gambar latar videotron saat ini" class="size-full object-cover">
@@ -75,25 +78,25 @@ $kartu = kelas_kartu();
                 <?php if (isset($galat['latar'])) : ?>
                     <p id="latar-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galat['latar']) ?></p>
                 <?php endif ?>
-                <p id="latar-bantuan" class="mt-1.5 text-sm text-gray-600">JPG, PNG, atau WEBP, paling besar <?= esc(Unggahan::ukuranTeks(Unggahan::BATAS_GAMBAR)) ?>. Pilih gambar gelap dan tenang, misalnya 1920 × 1080 piksel, supaya tulisan putih tetap terbaca. Gambar tampil tanpa gerakan.</p>
+                <p id="latar-bantuan" class="mt-1.5 text-sm text-gray-600">JPG, PNG, atau WEBP, paling besar <?= esc(Unggahan::ukuranTeks(Unggahan::BATAS_GAMBAR)) ?>. Ukuran sebaiknya sama dengan rasio slide, misalnya 1920 × 1080 piksel untuk 16:9. Bagian atas gambar ditimpa judul putih dan sisanya ditutup 8 bilah biru tua, jadi pilih gambar yang tenang. Gambar tampil tanpa gerakan dan dipakai untuk semua slide.</p>
                 <?php if ($latar !== null) : ?>
                     <label class="mt-2 inline-flex min-h-11 items-center gap-2" for="hapus_latar">
                         <input class="size-4 rounded border-gray-300 text-primary-700 focus:ring-primary-300" type="checkbox" value="1" id="hapus_latar" name="hapus_latar"
-                            data-konfirmasi-centang="Gambar latar dihapus dari server saat pengaturan disimpan, dan videotron kembali memakai latar bawaan." data-konfirmasi-tombol="Hapus gambar">
-                        <span class="text-sm text-gray-900">Hapus gambar latar, kembali ke latar bawaan</span>
+                            data-konfirmasi-centang="Gambar latar dihapus dari server saat pengaturan disimpan, dan videotron kembali memakai latar bawaan oranye dan biru." data-konfirmasi-tombol="Hapus gambar">
+                        <span class="text-sm text-gray-900">Hapus gambar latar, kembali ke latar bawaan oranye dan biru</span>
                     </label>
                 <?php endif ?>
             </section>
 
-            <section class="<?= $kartu ?>" data-latar-bawaan>
-                <fieldset>
-                    <legend class="text-lg font-bold text-gray-900">Latar bawaan</legend>
-                    <p class="mb-3 mt-1 text-sm text-gray-600">Dipakai bila belum ada gambar latar unggahan. Latar diam lebih tenang untuk dibaca dari tribun.</p>
-                    <div class="space-y-1">
-                        <?php foreach ($pilihanLatar as $kode => $label) : ?>
-                            <label class="flex min-h-11 items-center gap-2" for="latar-bawaan-<?= esc($kode, 'attr') ?>">
-                                <input class="size-4 border-gray-300 text-primary-700 focus:ring-primary-300" type="radio" id="latar-bawaan-<?= esc($kode, 'attr') ?>" name="latar_bawaan" value="<?= esc($kode, 'attr') ?>"<?= $isian['latar_bawaan'] === $kode ? ' checked' : '' ?>>
-                                <span class="text-sm text-gray-900"><?= esc($label) ?><?= $kode === 'kuas' ? ' (bawaan)' : '' ?></span>
+            <section class="<?= $kartu ?>" data-rasio-videotron>
+                <fieldset aria-describedby="rasio-keterangan">
+                    <legend class="text-lg font-bold text-gray-900">Rasio slide</legend>
+                    <p id="rasio-keterangan" class="mb-3 mt-1 text-sm text-gray-600">Bentuk slide di semua tautan videotron. Slide selalu di tengah layar; sisa layar hitam. Pilih yang sama dengan bentuk videotron di arena. Satu tautan bisa diubah sendiri dengan <code>?rasio=4:3</code> di belakang alamatnya.</p>
+                    <div class="grid gap-x-4 sm:grid-cols-2">
+                        <?php foreach ($pilihanRasio as $kode => $label) : ?>
+                            <label class="flex min-h-11 items-center gap-2" for="rasio-<?= esc(str_replace(':', '-', $kode), 'attr') ?>">
+                                <input class="size-4 border-gray-300 text-primary-700 focus:ring-primary-300" type="radio" id="rasio-<?= esc(str_replace(':', '-', $kode), 'attr') ?>" name="rasio" value="<?= esc($kode, 'attr') ?>"<?= $isian['rasio'] === $kode ? ' checked' : '' ?>>
+                                <span class="text-sm text-gray-900"><?= esc($label) ?></span>
                             </label>
                         <?php endforeach ?>
                     </div>
@@ -157,12 +160,11 @@ $kartu = kelas_kartu();
                 <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
             </summary>
             <div class="space-y-2 px-4 pb-4 text-sm text-gray-700 sm:px-5">
-                <p>Tampilan menyesuaikan sendiri dengan ukuran layar. Bila perlu, tambahkan pengaturan di belakang alamat tampilan, misalnya <code>/layar/nomor/12/1</code>:</p>
+                <p>Slide selalu 8 baris dan hurufnya mengecil sendiri bila nama atau sekolah panjang. Bila perlu, tambahkan pengaturan di belakang alamat slide, misalnya <code>/layar/nomor/12/1</code>:</p>
                 <ul class="list-disc space-y-1 ps-5 break-words">
-                    <li><code>?skala=1.3</code>: huruf 30% lebih besar (0.5 sampai 3).</li>
-                    <li><code>?baris=10</code>: 10 baris tabel per halaman di papan putar.</li>
-                    <li><code>?susunan=lebar</code>: paksa susunan <code>lebar</code> (pita LED), <code>datar</code>, <code>tegak</code>, atau <code>kecil</code>.</li>
-                    <li>Bisa digabung: <code>?skala=1.2&amp;susunan=lebar</code>.</li>
+                    <li><code>?skala=1.2</code>: huruf 20% lebih besar (0.5 sampai 3). Huruf yang tidak muat tetap mengecil.</li>
+                    <li><code>?rasio=32:9</code>: bentuk slide untuk tautan itu saja: <code>16:9</code>, <code>4:3</code>, <code>21:9</code>, <code>32:9</code>, <code>9:16</code>, atau <code>penuh</code>.</li>
+                    <li>Bisa digabung: <code>?skala=1.2&amp;rasio=32:9</code>.</li>
                 </ul>
             </div>
         </details>

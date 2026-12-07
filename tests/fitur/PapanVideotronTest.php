@@ -150,32 +150,22 @@ final class PapanVideotronTest extends UjiBasisData
         $this->assertSame('Hari ini', $data['jadwal'][0]['hari']);
     }
 
-    public function testLatarGambarHanyaBilaBerkasnyaAda(): void
+    public function testLatarBawaanTanpaGambarLama(): void
     {
         setting('Videotron.tampil', true);
 
+        // Tanpa unggahan: gradien bawaan dari CSS (K296), tanpa gambar latar,
+        // podium, atau medali lama G9-06 dan tanpa adegan Three.js.
         $layar = $this->xpathDari($this->get('layar/putar'))->query('//*[@data-layar]')->item(0);
         $this->assertInstanceOf(DOMElement::class, $layar);
-        $this->assertFalse($layar->hasAttribute('data-latar-dasar'));
+        $this->assertFalse($layar->hasAttribute('data-latar'));
+        $this->assertSame('16:9', $layar->getAttribute('data-rasio'));
 
-        $this->taruhGambarUji('layar/' . LayarController::GAMBAR_LATAR['dasar']);
-        service('cache')->clean();
-
-        $layar = $this->xpathDari($this->get('layar/putar'))->query('//*[@data-layar]')->item(0);
-        $this->assertInstanceOf(DOMElement::class, $layar);
-        $this->assertStringContainsString('gambar/layar/latar-dasar.webp', $layar->getAttribute('data-latar-dasar'));
-        $this->assertFalse($layar->hasAttribute('data-gambar-podium'));
-
-        // Gambar juara umum G9-06 (podium dan medali) hanya untuk berkas yang ada.
-        $this->taruhGambarUji('layar/podium.webp');
-        $this->taruhGambarUji('layar/medali-emas.webp');
-        service('cache')->clean();
-
-        $layar = $this->xpathDari($this->get('layar/putar'))->query('//*[@data-layar]')->item(0);
-        $this->assertInstanceOf(DOMElement::class, $layar);
-        $this->assertStringContainsString('gambar/layar/podium.webp', $layar->getAttribute('data-gambar-podium'));
-        $this->assertStringContainsString('gambar/layar/medali-emas.webp', $layar->getAttribute('data-gambar-medali-emas'));
-        $this->assertFalse($layar->hasAttribute('data-gambar-medali-perak'));
+        foreach (['data-latar-dasar', 'data-gambar-podium', 'data-gambar-medali-emas', 'data-tanpa-adegan'] as $atribut) {
+            $this->assertFalse($layar->hasAttribute($atribut), $atribut);
+        }
+        $this->assertFileDoesNotExist(FCPATH . 'aset/gambar/layar/latar-dasar.webp');
+        $this->assertFileDoesNotExist(FCPATH . 'aset/gambar/layar/podium.webp');
     }
 
     public function testPengaturanVideotron(): void

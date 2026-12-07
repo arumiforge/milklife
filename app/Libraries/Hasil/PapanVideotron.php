@@ -101,15 +101,21 @@ final class PapanVideotron
     }
 
     /**
-     * Pilihan latar bawaan (K192): kode => label di Pengaturan > Videotron.
+     * Pilihan rasio slide (K296 butir 5): kode => label di Pengaturan >
+     * Videotron. Kode juga nilai `?rasio=` dan `data-rasio` layar.
      *
      * @var array<string, string>
      */
-    public const LATAR_BAWAAN = [
-        'kuas'    => 'Sapuan kuas biru, diam',
-        'polos'   => 'Biru tua polos',
-        'animasi' => 'Sapuan kuas dengan bentuk 3D bergerak pelan',
+    public const RASIO = [
+        '16:9'  => '16:9 (bawaan)',
+        '4:3'   => '4:3',
+        '21:9'  => '21:9',
+        '32:9'  => '32:9 (layar sangat lebar)',
+        '9:16'  => '9:16 tegak',
+        'penuh' => 'Penuh (ikuti layar)',
     ];
+
+    public const RASIO_BAWAAN = '16:9';
 
     /**
      * Sebutan pembagian babak di videotron dan daftar `/layar`: selalu Heat
@@ -119,13 +125,18 @@ final class PapanVideotron
     public const SEBUTAN_HEAT = 'Heat';
 
     /**
-     * Latar bawaan yang berlaku (`kuas` bila isiannya tidak sah).
+     * Rasio slide yang berlaku: `$paksa` (misalnya `?rasio=` satu tautan)
+     * bila sah, selain itu Pengaturan > Videotron, lalu `16:9`.
      */
-    public static function latarBawaan(): string
+    public static function rasio(mixed $paksa = null): string
     {
-        $kode = (string) setting('Videotron.latar_bawaan');
+        if (is_string($paksa) && isset(self::RASIO[$paksa])) {
+            return $paksa;
+        }
 
-        return isset(self::LATAR_BAWAAN[$kode]) ? $kode : 'kuas';
+        $kode = (string) setting('Videotron.rasio');
+
+        return isset(self::RASIO[$kode]) ? $kode : self::RASIO_BAWAAN;
     }
 
     /**

@@ -22,17 +22,19 @@ class Videotron extends BaseConfig
 
     /**
      * Gambar latar unggahan admin (F11-09, K173), jalur relatif
-     * `unggahan/videotron/….webp`; kosong = latar bawaan dengan animasi.
+     * `unggahan/videotron/….webp`; kosong = latar bawaan gradien oranye
+     * (Hasil, klasemen, per KU) atau biru (Daftar atlet, per sesi) seperti
+     * slide panitia Seri 1 (K296 butir 2).
      */
     public string $latar = '';
 
     /**
-     * Latar bawaan bila belum ada gambar unggahan (K192): `kuas` (gambar
-     * sapuan kuas biru G9-06 tanpa gerakan), `polos` (gradien biru tua), atau
-     * `animasi` (gambar G9-06 dengan bentuk 3D bergerak pelan, latar lama).
-     * Lihat `PapanVideotron::LATAR_BAWAAN`.
+     * Rasio slide videotron (K296 butir 5): `16:9` (bawaan), `4:3`, `21:9`,
+     * `32:9`, `9:16`, atau `penuh` (ikuti layar). Sisa layar hitam. Satu
+     * tautan boleh menimpanya dengan `?rasio=`. Lihat `PapanVideotron::RASIO`.
+     * Pengaturan lama `Videotron.latar_bawaan` (K192) diabaikan.
      */
-    public string $latar_bawaan = 'kuas';
+    public string $rasio = '16:9';
 
     /**
      * Isi papan putar `/layar/putar`, dipisah koma, urut tampil. Kode dari

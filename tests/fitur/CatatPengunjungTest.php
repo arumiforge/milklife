@@ -71,6 +71,18 @@ final class CatatPengunjungTest extends UjiBasisData
         $this->assertSame([], $this->halamanTercatat());
     }
 
+    public function testHalamanDalamBingkaiTidakTercatat(): void
+    {
+        // Gambar kecil pratinjau slide di daftar `/layar` (F15-23) bukan kunjungan.
+        service('superglobals')->setServer('HTTP_USER_AGENT', self::PERAMBAN);
+        Services::resetSingle('response');
+        Services::resetSingle('request');
+
+        $this->withHeaders(['Sec-Fetch-Dest' => 'iframe'])->get('cek-pendaftaran');
+
+        $this->assertSame([], $this->halamanTercatat());
+    }
+
     public function testHalamanTetapTampilBilaTabelBelumAda(): void
     {
         $this->db->query('DROP TABLE ' . $this->db->prefixTable('kunjungan'));

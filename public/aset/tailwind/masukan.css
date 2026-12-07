@@ -1460,3 +1460,253 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     scrollbar-color: rgb(255 255 255 / 0.35) transparent;
 }
 /* ===== akhir F15-01 ================================================= */
+
+/* ===== F15-23: videotron bergaya slide panitia Seri 1 (K296) ========= */
+/* `app/Views/layar/index.php` dan `aset/js/layar.js`. Slide berasio tetap
+   di tengah layar, sisa layar hitam (`data-rasio` di `.vt-layar`, butir 5).
+   Semua ukuran di dalam slide memakai unit kontainer slide: `cqh` = persen
+   tinggi slide, `cqw` = persen lebar slide (ukuran acuan tugas F15-23), jadi
+   gambar kecil pratinjau di daftar `/layar` sama persis dengan layar besar.
+   `--skala` dari `?skala=`. Slide tegak (lebar < tinggi) menaruh sekolah di
+   bawah nama dan melebarkan kolom angka. */
+.vt-layar {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #000;
+    container-type: size;
+    --rasio: 1.777778;
+}
+.vt-layar[data-rasio="4:3"] { --rasio: 1.333333; }
+.vt-layar[data-rasio="21:9"] { --rasio: 2.333333; }
+.vt-layar[data-rasio="32:9"] { --rasio: 3.555556; }
+.vt-layar[data-rasio="9:16"] { --rasio: 0.5625; }
+/* Tanpa transisi di dalam slide: aturan gerak dikurangi (`transition-duration`
+   0,01 ms untuk semua elemen) membuat ukuran huruf berubah satu bingkai
+   kemudian, sehingga `layar.js` tidak bisa mengukur judul dan nama yang dikecilkan. */
+.vt-slide,
+.vt-slide * {
+    transition-property: none;
+}
+
+.vt-slide {
+    --skala: 1;
+    --vt-garis: rgb(255 255 255 / 0.85);
+    --vt-huruf: min(3.7cqh, 2.6cqw);
+    --vt-huruf-kotak: min(4cqh, 2.3cqw);
+    position: relative;
+    flex: none;
+    width: min(100cqw, 100cqh * var(--rasio));
+    height: min(100cqh, 100cqw / var(--rasio));
+    overflow: hidden;
+    container-type: size;
+    color: #fff;
+    background-image: linear-gradient(180deg, #e05a33, #e66a30 55%, #f6a51e);
+}
+.vt-layar[data-rasio="penuh"] .vt-slide {
+    width: 100cqw;
+    height: 100cqh;
+}
+.vt-slide[data-latar-bawaan="biru"] {
+    --vt-garis: #9ccbee;
+    background-image: linear-gradient(180deg, #26449a, #2a6cba 55%, #27a6e0);
+}
+.vt-gambar-latar {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Kepala 16 % tinggi: logo kiri, satu judul di tengah (butir 1). */
+.vt-kepala {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 16cqh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.vt-logo {
+    position: absolute;
+    left: 2cqw;
+    top: 1.6cqh;
+    height: 12.5cqh;
+    width: auto;
+    max-width: 22cqw;
+    object-fit: contain;
+}
+.vt-judul {
+    margin: 0;
+    max-width: 72cqw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-align: center;
+    text-transform: uppercase;
+    font-size: calc(5.6cqh * var(--skala));
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+/* Tabel: 8 bilah sama tinggi (butir 3). */
+.vt-tabel {
+    position: absolute;
+    inset-inline: 1cqw;
+    top: 16.4cqh;
+    bottom: 2.6cqh;
+    display: grid;
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    row-gap: 0.9cqh;
+}
+.vt-bilah {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    column-gap: 1cqw;
+    min-height: 0;
+    padding-inline-end: 1.4cqw;
+    background: #203a7e;
+    box-shadow: 0 0.35cqh 0 0 var(--vt-garis);
+    font-size: calc(var(--vt-huruf) * var(--skala));
+    font-weight: 700;
+    line-height: 1.08;
+    text-transform: uppercase;
+}
+.vt-bilah[data-kolom="orang"] {
+    grid-template-columns: 5cqw 8cqw minmax(0, 1fr) minmax(0, 1fr) 14cqw;
+    grid-template-areas: "no bib nama sekolah kotak";
+}
+.vt-bilah[data-kolom="regu"] {
+    grid-template-columns: 5cqw minmax(0, 1fr) 14cqw;
+    grid-template-areas: "no nama kotak";
+}
+.vt-bilah[data-kolom="klasemen"] {
+    grid-template-columns: 5cqw minmax(0, 1fr) 6cqw 6cqw 6cqw 14cqw;
+    grid-template-areas: "no nama e p g kotak";
+}
+.vt-bilah[data-kolom="jadwal"] {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 14cqw;
+    grid-template-areas: "nama sekolah kotak";
+    padding-inline-start: 1.4cqw;
+}
+.vt-sel {
+    min-width: 0;
+    max-height: 100%;
+    overflow: hidden;
+    overflow-wrap: break-word;
+}
+/* Isi sel berbentuk blok: tingginya mengikuti baris teks, bukan kotak huruf
+   sebaris yang lebih tinggi dari `line-height`, jadi tidak terpotong sel. */
+.vt-sel > span {
+    display: block;
+}
+.vt-no { grid-area: no; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vt-bib { grid-area: bib; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vt-nama { grid-area: nama; }
+.vt-sekolah { grid-area: sekolah; }
+.vt-e { grid-area: e; }
+.vt-p { grid-area: p; }
+.vt-g { grid-area: g; }
+
+/* Kotak prestasi biru muda di kanan, 70 % tinggi bilah (butir 3 dan 4). */
+.vt-kotak,
+.vt-medali {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    height: 70%;
+    max-height: 70%;
+    padding-inline: 0.5cqw;
+    border-radius: 1cqh;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    color: #0f2050;
+}
+.vt-kotak {
+    grid-area: kotak;
+    background: #9ccbee;
+    font-size: calc(var(--vt-huruf-kotak) * var(--skala));
+}
+.vt-kotak[data-kode] { color: #c81e1e; }
+/* Emas, perak, perunggu klasemen dalam kotak warna medali (tanpa judul kolom). */
+.vt-medali.vt-e { background: #fcd34d; }
+.vt-medali.vt-p { background: #e2e8f0; }
+.vt-medali.vt-g { background: #f6a77c; }
+
+/* Keterangan besar tampilan kosong di tengah tabel (K280 butir 3). */
+.vt-kosong {
+    position: absolute;
+    inset-inline: 1cqw;
+    top: 16.4cqh;
+    bottom: 2.6cqh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.vt-kosong:empty { display: none; }
+.vt-kosong p {
+    margin: 0;
+    max-width: 80cqw;
+    padding: 2cqh 4cqw;
+    border-radius: 1.5cqh;
+    background: rgb(15 32 80 / 0.94);
+    box-shadow: 0 0 0 0.4cqh var(--vt-garis);
+    text-align: center;
+    font-size: calc(min(7cqh, 4.5cqw) * var(--skala));
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.vt-kaki {
+    position: fixed;
+    inset-inline-end: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 20;
+    pointer-events: none;
+}
+
+/* Slide tegak (9:16, atau Penuh di layar tegak): sekolah di bawah nama,
+   kolom angka dan kotak lebih lebar, huruf mengikuti lebar slide. */
+@container (aspect-ratio < 1) {
+    .vt-bilah {
+        --vt-huruf: min(2.2cqh, 3.4cqw);
+        --vt-huruf-kotak: min(2.4cqh, 3.8cqw);
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+        row-gap: 0.3cqh;
+        align-content: center;
+    }
+    .vt-bilah[data-kolom="orang"] {
+        grid-template-columns: 8cqw 12cqw minmax(0, 1fr) 22cqw;
+        grid-template-areas: "no bib nama kotak" "no bib sekolah kotak";
+    }
+    .vt-bilah[data-kolom="regu"] {
+        grid-template-columns: 8cqw minmax(0, 1fr) 22cqw;
+        grid-template-areas: "no nama kotak" "no nama kotak";
+    }
+    .vt-bilah[data-kolom="klasemen"] {
+        grid-template-columns: 8cqw minmax(0, 1fr) 9cqw 9cqw 9cqw 18cqw;
+        grid-template-areas: "no nama e p g kotak" "no nama e p g kotak";
+    }
+    .vt-bilah[data-kolom="jadwal"] {
+        grid-template-columns: minmax(0, 1fr) 22cqw;
+        grid-template-areas: "nama kotak" "sekolah kotak";
+    }
+    .vt-bilah .vt-nama { align-self: end; }
+    .vt-bilah .vt-sekolah { align-self: start; font-size: 0.85em; }
+    .vt-bilah[data-kolom="regu"] .vt-nama,
+    .vt-bilah[data-kolom="klasemen"] .vt-nama { align-self: center; }
+    .vt-kotak, .vt-medali { height: 60%; max-height: 60%; }
+    /* Kepala tegak: logo di atas, judul selebar slide di bawahnya. */
+    .vt-kepala { flex-direction: column; gap: 0.6cqh; }
+    .vt-logo { position: static; height: 8cqh; max-width: 40cqw; }
+    .vt-judul { max-width: 96cqw; font-size: calc(min(4cqh, 6cqw) * var(--skala)); }
+}
+/* ===== akhir F15-23 ================================================= */

@@ -2,7 +2,6 @@
 
 namespace App\Controllers;
 
-use App\Libraries\GambarOpsional;
 use App\Libraries\IsiHalamanDepan;
 use App\Libraries\Hasil\PapanVideotron;
 use App\Libraries\Hasil\TampilanVideotron;
@@ -32,11 +31,14 @@ use Throwable;
  * - JSON ditembolok di server `TEMBOLOK_DETIK` dan boleh ditembolok
  *   peramban/proksi sebentar; `ETag` membuat pengambilan ulang tanpa
  *   perubahan cukup dijawab 304. Batas `BATAS_PERMINTAAN` per alamat IP.
- * - Latar: gambar unggahan admin di Pengaturan > Videotron (K173), tanpa
- *   adegan Three.js; bila kosong, latar bawaan pilihan admin (K192): potongan
- *   G9-06 (`aset/gambar/layar/`) yang berkasnya ada tanpa gerakan (bawaan),
- *   gradien biru polos, atau potongan G9-06 dengan adegan Three.js.
- * - Logo acara di kanan kepala layar (`IsiHalamanDepan::logoBesar()`, K192).
+ * - Gaya slide panitia Seri 1 (K296): logo acara di kiri atas
+ *   (`IsiHalamanDepan::logoBesar()`), satu judul di tengah, 8 bilah. Latar:
+ *   gambar unggahan admin di Pengaturan > Videotron (K173) untuk semua slide;
+ *   bila kosong, gradien bawaan oranye atau biru dari `latar` di data.
+ * - Rasio slide (K296 butir 5): Pengaturan > Videotron atau `?rasio=` untuk
+ *   satu tautan (`PapanVideotron::rasio()`), di `data-rasio`.
+ * - `?pratinjau=1`: gambar kecil di daftar `/layar` (K296 butir 7), tanpa
+ *   pengambilan data berkala dan tanpa tombol layar penuh (`data-pratinjau`).
  * - Istilah Pengaturan > Istilah (F15-13) ikut di JSON (`istilah`) untuk
  *   tampilan tetap dan papan putar (`TampilanVideotron::denganIstilah()`).
  */
@@ -62,30 +64,6 @@ class LayarController extends BaseController
     public const BATAS_PERMINTAAN = 120;
 
     /**
-     * Potongan latar G9-06: kunci atribut => berkas di `public/aset/gambar/layar/`.
-     *
-     * @var array<string, string>
-     */
-    public const GAMBAR_LATAR = [
-        'dasar'      => 'latar-dasar.webp',
-        'pita'       => 'pita-tepi.webp',
-        'kiri-atas'  => 'hiasan-kiri-atas.webp',
-        'kanan-bawah' => 'hiasan-kanan-bawah.webp',
-    ];
-
-    /**
-     * Gambar juara umum G9-06: kunci atribut `data-gambar-*` => berkas di `public/aset/gambar/layar/`.
-     *
-     * @var array<string, string>
-     */
-    public const GAMBAR_JUARA = [
-        'podium'          => 'podium.webp',
-        'medali-emas'     => 'medali-emas.webp',
-        'medali-perak'    => 'medali-perak.webp',
-        'medali-perunggu' => 'medali-perunggu.webp',
-    ];
-
-    /**
      * Halaman daftar tampilan untuk operator videotron.
      */
     public function index(): ResponseInterface
@@ -104,6 +82,8 @@ class LayarController extends BaseController
             ->setBody(view('layar/daftar', [
                 'daftar'    => $daftar,
                 'namaAcara' => (new IsiHalamanDepan())->acara()['nama'],
+                // Rasio gambar kecil pratinjau sama dengan slide (K296 butir 7).
+                'rasio'     => PapanVideotron::rasio(),
             ]));
     }
 
@@ -169,54 +149,26 @@ class LayarController extends BaseController
      */
     private function halamanLayar(array $data, string $sumber): ResponseInterface
     {
-        $gambar = [];
-
-        foreach (self::GAMBAR_JUARA as $kunci => $berkas) {
-            $alamat = GambarOpsional::alamat('layar/' . $berkas);
-
-            if ($alamat !== null) {
-                $gambar[$kunci] = $alamat;
-            }
-        }
-
-        $latar = [];
-
-        foreach (self::GAMBAR_LATAR as $kunci => $berkas) {
-            $alamat = GambarOpsional::alamat('layar/' . $berkas);
-
-            if ($alamat !== null) {
-                $latar[$kunci] = $alamat;
-            }
-        }
-
-        // Latar unggahan admin (K173) menggantikan potongan G9-06 dan adegan Three.js.
-        // Tanpa unggahan, latar bawaan pilihan admin (K192): sapuan kuas diam, biru polos, atau animasi lama.
-        $unggahan    = PapanVideotron::latar();
-        $latarBawaan = PapanVideotron::latarBawaan();
-
-        if ($unggahan !== null) {
-            $latar = ['dasar' => base_url($unggahan)];
-        } elseif ($latarBawaan === 'polos') {
-            $latar = [];
-        }
-
-        // Logo acara di kepala layar (K192).
+        // Logo acara di kiri atas slide (K296 butir 1).
         try {
             $logo = IsiHalamanDepan::logoBesar((new IsiHalamanDepan())->tampilan());
         } catch (Throwable) {
             $logo = IsiHalamanDepan::logoBesar([]);
         }
 
+        $latar = PapanVideotron::latar();
+
         return $this->response
             ->setHeader('X-Robots-Tag', 'noindex')
             ->setBody(view('layar/index', [
-                'data'        => $data,
-                'sumber'      => $sumber,
-                'latar'       => $latar,
-                'gambar'      => $gambar,
-                'tanpaAdegan' => $unggahan !== null || $latarBawaan !== 'animasi',
-                'logo'        => $logo['alamat'] ?? null,
-                'segar'       => self::SEGAR_DETIK,
+                'data'      => $data,
+                'sumber'    => $sumber,
+                // Latar unggahan admin (K173) menggantikan gradien bawaan di semua slide.
+                'latar'     => $latar === null ? null : base_url($latar),
+                'logo'      => $logo['alamat'] ?? null,
+                'rasio'     => PapanVideotron::rasio($this->request->getGet('rasio')),
+                'pratinjau' => $this->request->getGet('pratinjau') === '1',
+                'segar'     => self::SEGAR_DETIK,
             ]));
     }
 

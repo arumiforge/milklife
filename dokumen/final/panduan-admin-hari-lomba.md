@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101); **revisi 8 4 Desember 2026** (Tahap 14, K240, diubah langsung sesuai K101); **revisi 10 4 Desember 2026** (penutupan Tahap 14, K236–K259, diubah langsung sesuai K101); **revisi 11 4 Desember 2026** (Sobat MilkLife di panel, K264, diubah langsung sesuai K101); **revisi 12 4 Desember 2026** (panel tanpa teks teknis, K265, diubah langsung sesuai K101); **revisi 13 4 Desember 2026** (BIB khusus, K268, diubah langsung sesuai K101); **revisi 14 7 Desember 2026** (jadwal FIKS, K271, K275, diubah langsung sesuai K101); **revisi 15 7 Desember 2026** (jadwal urut jam, K284, diubah langsung sesuai K101); **revisi 16 7 Desember 2026** (videotron seperti slide, K280, diubah langsung sesuai K101); **revisi 17 7 Desember 2026** (jadwal dengan UPP, K288, diubah langsung sesuai K101); **revisi 18 7 Desember 2026** (UPP sesudah lomba, K289, diubah langsung sesuai K101) |
-| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026, revisi 8 sampai 13 4 Desember 2026, revisi 14 sampai 18 7 Desember 2026 |
-| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K259, K264, K265, K268, K271, K275, K280, K284, K288, K289; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, F13-10 sampai F13-14, F14-01 sampai F14-19, F15-05, F15-08, F15-19, dan F15-20 |
+| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026, revisi 8 sampai 13 4 Desember 2026, revisi 14 sampai 19 7 Desember 2026 |
+| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K259, K264, K265, K268, K271, K275, K280, K284, K288, K289, K296; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, F13-10 sampai F13-14, F14-01 sampai F14-19, F15-05, F15-08, F15-19, F15-20, dan F15-23 |
+| Revisi 19 | **Videotron bergaya slide panitia Seri 1** (K296): logo di kiri atas, satu judul di tengah, selalu 8 bilah biru tua dengan kotak biru muda di kanan, latar oranye untuk hasil dan klasemen atau biru untuk daftar atlet dan per sesi. Pilihan **Latar bawaan** lama diganti **Rasio slide** (16:9 bawaan, 4:3, 21:9, 32:9, 9:16, Penuh); gambar latar unggahan menggantikan latar bawaan. Daftar `/layar` menampilkan gambar kecil setiap slide. Bagian yang berubah: 1.7, 3.7 |
 | Revisi 18 | **UPP sesudah lomba** (K289): UPP hanya bisa berisi nomor yang lombanya sudah selesai; **Langkah berikutnya** menandai UPP yang babaknya dipindah ke jam sesudahnya. Lari 1500 m KU 15 dan KU 18 di UPP Jumat 16.00, Lari 400 m KU 15 dan KU 18 di UPP Sabtu 16.00, sesuai jadwal FIKS lengkap panitia. Bagian yang berubah: 1.5 |
 | Revisi 17 | **Jadwal dengan UPP** panitia (K288): Penyisihan Lari 100 m KU 18 putri pukul 08.15 dan putra 08.50 di hari 4, baris kedua Final 800 m putra KU 18 dihapus, dan kode menjadi 101 sampai 187 tanpa celah. Bagian yang berubah: 1.5 |
 | Revisi 16 | **Videotron seperti slide** (K280): daftar `/layar` per hari lalu per acara urut jam dan kode, masing-masing dengan tautan **Daftar atlet** dan **Hasil** (per heat, lalu **Hasil gabungan**). Satu tautan satu tampilan, paling banyak 8 baris; daftar yang lebih panjang punya tautan per halaman, misalnya **Daftar atlet 1/4**. Semua tautan sudah bisa dibuka sebelum heat dikunci atau hasil terbit. Bagian yang berubah: 3.7 |
@@ -290,12 +291,13 @@ Videotron arena dijalankan operator vendor. Web hanya menyediakan tampilan yang 
 
 1. Buka **Videotron** (kelompok Hasil).
 2. Nyalakan **Tampilkan videotron di /layar**. Bawaannya mati, dan saat mati semua alamat videotron tidak bisa dibuka.
-3. Bila perlu, unggah **Gambar latar**: JPG, PNG, atau WEBP, sebaiknya gelap dan tenang, misalnya 1920 × 1080 piksel. Bila kosong, videotron memakai **Latar bawaan**: sapuan kuas biru yang diam (bawaan), biru tua polos, atau sapuan kuas dengan bentuk 3D bergerak pelan.
-4. Tekan **Simpan pengaturan videotron**.
-5. Kirim alamat `https://mac2026.web.id/layar` kepada operator videotron. Alamat lengkapnya tertulis di halaman Videotron; tombol **Buka daftar tampilan** membuka `/layar` di tab baru. Tombol ini muncul setelah sakelar videotron menyala dan disimpan.
-6. Coba buka `/layar` di peramban komputer videotron sebelum hari lomba, bersama operator.
+3. Bila perlu, unggah **Gambar latar**: JPG, PNG, atau WEBP yang tenang, sebaiknya serasio dengan slide, misalnya 1920 × 1080 piksel untuk 16:9. Bila kosong, videotron memakai latar bawaan seperti slide panitia Seri 1: oranye untuk hasil dan klasemen, biru untuk daftar atlet dan hasil per sesi. Gambar unggahan menggantikan kedua latar itu di semua slide. Untuk kembali ke latar bawaan, centang **Hapus gambar latar**.
+4. Pilih **Rasio slide** yang sama dengan bentuk videotron di arena: **16:9** (bawaan), **4:3**, **21:9**, **32:9**, **9:16** (tegak), atau **Penuh** (mengikuti layar). Slide selalu di tengah layar dan sisa layar hitam, jadi tulisan tidak pernah meregang.
+5. Tekan **Simpan pengaturan videotron**.
+6. Kirim alamat `https://mac2026.web.id/layar` kepada operator videotron. Alamat lengkapnya tertulis di halaman Videotron; tombol **Buka daftar tampilan** membuka `/layar` di tab baru. Tombol ini muncul setelah sakelar videotron menyala dan disimpan.
+7. Coba buka `/layar` di peramban komputer videotron sebelum hari lomba, bersama operator. Gambar kecil di setiap tautan menunjukkan rupa slide-nya.
 
-Videotron selalu menyebut pembagian babak **Heat**, misalnya "Penyisihan · Heat 3". Cara operator memakainya ada di bagian 3.7.
+Daftar `/layar` menyebut pembagian babak **Heat**, misalnya **Hasil heat 2**. Judul di slide tidak menyebut heat, misalnya "HASIL LARI 1000 M - PUTRI KU 12 FINAL", seperti slide panitia. Cara operator memakainya ada di bagian 3.7.
 
 ### 1.8 Cetak BIB dan daftar peserta
 
@@ -817,10 +819,10 @@ Bagian ini bisa diteruskan kepada operator videotron.
 2. Cari acaranya. Tautan dikelompokkan per hari, lalu per acara urut jam dan kode, misalnya "101 · Lari 1000 m putri · KU 12 · Final". Setiap acara punya dua kelompok tautan:
    - **Daftar atlet**, dipakai sebelum lomba: satu tautan per heat (**Heat 1**, **Heat 2**, …), per kelompok untuk start bersama yang dibagi, atau satu daftar untuk nomor lapangan dan start bersama tanpa kelompok;
    - **Hasil**, dipakai setelah lomba: satu tautan per heat (**Hasil heat 1**, …), lalu **Hasil gabungan** berisi peringkat semua heat. Untuk Final, Hasil gabungan berisi juara urut peringkat yang diisi juri.
-3. Setiap tautan berisi **satu tampilan, paling banyak 8 baris**, seperti satu slide. Daftar yang lebih panjang dibagi beberapa tampilan, dan setiap halamannya punya tautan sendiri, misalnya **Daftar atlet 1/4** sampai **Daftar atlet 4/4**. Tampilan tidak pernah berganti sendiri.
+3. Setiap tautan berisi **satu slide** dengan 8 bilah, seperti slide panitia Seri 1. Gambar kecil di setiap tautan menunjukkan isi slide-nya, jadi operator bisa memeriksa sebelum membukanya. Bilah yang tidak terisi tetap tampil kosong. Daftar yang lebih panjang dibagi beberapa tampilan, dan setiap halamannya punya tautan sendiri, misalnya **Daftar atlet 1/4** sampai **Daftar atlet 4/4**. Tampilan tidak pernah berganti sendiri.
 4. Setiap tautan bernomor 1, 2, 3, dan seterusnya, jadi panitia dan operator cukup menyebut nomornya, misalnya "buka nomor 12". Tautan terbuka di tab baru, jadi daftar `/layar` tetap terbuka di tab pertama. Tekan tombol layar penuh di pojok kanan atas, atau tombol **F** di papan ketik.
 
-Semua tautan sudah ada dan bisa dibuka sebelum datanya siap. Selama heat belum dikunci atau hasil belum terbit, tampilan menulis judul acaranya dan keterangan besar **Daftar atlet belum ada** atau **Hasil belum ada**. Biarkan terbuka: isinya masuk sendiri begitu panitia mengunci heat atau menerbitkan hasil. Banyak tautan dihitung dari peserta Lunas sampai pembagian heat selesai; babak yang pesertanya belum diketahui, misalnya Final sebelum peserta lolos dipilih, didaftar sebagai satu tautan **1/1** dulu. Muat ulang `/layar` setelah heat dibagi supaya banyak tautannya sesuai.
+Semua tautan sudah ada dan bisa dibuka sebelum datanya siap. Selama heat belum dikunci atau hasil belum terbit, slide menulis judul acaranya, 8 bilah kosong, dan keterangan besar **Daftar atlet belum ada** atau **Hasil belum ada**. Biarkan terbuka: isinya masuk sendiri begitu panitia mengunci heat atau menerbitkan hasil. Banyak tautan dihitung dari peserta Lunas sampai pembagian heat selesai; babak yang pesertanya belum diketahui, misalnya Final sebelum peserta lolos dipilih, didaftar sebagai satu tautan **1/1** dulu. Muat ulang `/layar` setelah heat dibagi supaya banyak tautannya sesuai.
 
 Alamat lengkap tampilan muncul saat kursor diarahkan ke tautannya. Salin alamatnya lewat klik kanan; tautan papan putar punya tombol salin (ikon dua lembar).
 
@@ -836,7 +838,9 @@ Di bagian bawah `/layar` ada tampilan lain dengan aturan 8 baris dan tautan per 
 Yang perlu diketahui operator:
 
 - isi tampilan diperbarui sendiri setiap 30 detik tanpa pindah halaman;
-- layar tidak menulis nama acara di bagian atas. Logo acara ada di kanan kotak judul;
+- logo acara ada di kiri atas, judul slide di tengah. Hasil dan klasemen berlatar oranye, daftar atlet dan hasil per sesi berlatar biru, kecuali admin mengunggah gambar latar;
+- kotak biru muda di kanan setiap bilah berisi prestasi. Di daftar atlet kotaknya kosong. DNS, DNF, DQ, dan NM ditulis merah;
+- bentuk slide mengikuti **Rasio slide** di Pengaturan, sisa layar hitam. Untuk satu tautan saja, tambahkan `?rasio=4:3` (atau `16:9`, `21:9`, `32:9`, `9:16`, `penuh`) di belakang alamat;
 - videotron hanya menampilkan hasil yang sudah terbit dan daftar heat yang sudah dikunci;
 - sesi di videotron (Pagi, Siang, Sore) berbeda dari Sesi 1 dan Sesi 2 di jadwal; pilih menurut jam;
 - bila tulisan terlalu besar atau kecil, tambahkan `?skala=1.3` (huruf 30% lebih besar) atau `?skala=0.8` (lebih kecil) di belakang alamat;

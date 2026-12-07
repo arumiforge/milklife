@@ -131,6 +131,9 @@ final class TampilanVideotronTest extends UjiBasisData
         $tautanHeat = $x->query('//*[@data-tautan-layar="layar/atlet/' . $babak['penyisihan'] . '/2/1"]/a')->item(0);
         $this->assertInstanceOf(DOMElement::class, $tautanHeat);
         $this->assertSame(['_blank', 'noopener'], [$tautanHeat->getAttribute('target'), $tautanHeat->getAttribute('rel')], 'Tampilan dibuka di tab baru.');
+        // Gambar kecil pratinjau (K296 butir 7): alamat slide `?pratinjau=1`, dimuat `layar-daftar.js` saat terlihat.
+        $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/atlet/' . $babak['penyisihan'] . '/2/1"]//*[@data-pratinjau-layar="' . site_url('layar/atlet/' . $babak['penyisihan'] . '/2/1') . '?pratinjau=1"]')->length);
+        $this->assertSame(0, $x->query('//*[@data-pratinjau-layar]//iframe')->length, 'Bingkai baru dipasang skrip, tidak dari server.');
         // Tiap tampilan bernomor urut 1, 2, 3, … tanpa celah.
         $nomor = array_map(static fn (DOMElement $e): int => (int) $e->textContent, iterator_to_array($x->query('//*[@data-nomor-tampilan]')));
         $this->assertSame(range(1, count($nomor)), $nomor);
@@ -382,26 +385,34 @@ final class TampilanVideotronTest extends UjiBasisData
         setting('Videotron.tampil', true);
         $this->assertNull(PapanVideotron::latar());
 
-        // Tanpa latar unggahan: latar bawaan sapuan kuas tanpa adegan Three.js (K192).
-        $this->assertSame('kuas', PapanVideotron::latarBawaan());
+        // Tanpa latar unggahan: gradien bawaan dari CSS (K296), tanpa `data-latar`.
         $layar = $this->xpathDari($this->get('layar/putar'))->query('//*[@data-layar]')->item(0);
         $this->assertInstanceOf(DOMElement::class, $layar);
-        $this->assertTrue($layar->hasAttribute('data-tanpa-adegan'));
+        $this->assertFalse($layar->hasAttribute('data-latar'));
+        $this->assertSame('16:9', $layar->getAttribute('data-rasio'));
 
-        // Latar bawaan lain: animasi lama, atau biru polos tanpa gambar.
-        $this->kirimSebagaiAdmin('admin/pengaturan/videotron', ['tampil' => '1', 'lama' => '12', 'isi' => ['hasil'], 'latar_bawaan' => 'animasi']);
-        $this->assertSame('animasi', PapanVideotron::latarBawaan());
-        $layar = $this->xpathDari($this->get('layar/putar'))->query('//*[@data-layar]')->item(0);
-        $this->assertFalse($layar->hasAttribute('data-tanpa-adegan'));
-        $this->kirimSebagaiAdmin('admin/pengaturan/videotron', ['tampil' => '1', 'lama' => '12', 'isi' => ['hasil'], 'latar_bawaan' => 'polos']);
-        $this->assertSame('polos', PapanVideotron::latarBawaan());
-        $layar = $this->xpathDari($this->get('layar/putar'))->query('//*[@data-layar]')->item(0);
-        $this->assertTrue($layar->hasAttribute('data-tanpa-adegan'));
-        $this->assertFalse($layar->hasAttribute('data-latar-dasar'));
+        // Rasio slide (K296 butir 5): pilihan Pengaturan > Videotron, `?rasio=` menimpanya.
         $halaman = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/videotron'));
-        $this->assertSame(1, $halaman->query('//input[@name="latar_bawaan"][@value="polos"][@checked]')->length);
+        $this->assertSame(array_keys(PapanVideotron::RASIO), array_map(static fn (DOMElement $e): string => $e->getAttribute('value'), iterator_to_array($halaman->query('//*[@data-rasio-videotron]//input[@name="rasio"]'))));
+        $this->assertSame(1, $halaman->query('//input[@name="rasio"][@value="16:9"][@checked]')->length);
+        $this->assertSame(0, $halaman->query('//input[@name="latar_bawaan"]')->length, 'Pilihan latar bawaan lama (kuas, Three.js, polos) sudah dihapus.');
         $this->assertSame(0, $halaman->query('//input[@name="sebutan_seri"]')->length, 'Pilihan Heat atau Seri sudah dihapus (F13-11).');
-        setting('Videotron.latar_bawaan', 'kuas');
+
+        $this->kirimSebagaiAdmin('admin/pengaturan/videotron', ['tampil' => '1', 'lama' => '12', 'isi' => ['hasil'], 'rasio' => '4:3']);
+        $this->assertSame('4:3', PapanVideotron::rasio());
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/videotron'))->query('//input[@name="rasio"][@value="4:3"][@checked]')->length);
+
+        foreach (['layar/putar' => '4:3', 'layar/putar?rasio=9:16' => '9:16', 'layar/putar?rasio=penuh' => 'penuh', 'layar/putar?rasio=salah' => '4:3'] as $alamat => $rasio) {
+            $layar = $this->xpathDari($this->get($alamat))->query('//*[@data-layar]')->item(0);
+            $this->assertInstanceOf(DOMElement::class, $layar);
+            $this->assertSame($rasio, $layar->getAttribute('data-rasio'), $alamat);
+        }
+
+        // Rasio yang tidak dikenal (kiriman atau isi tersimpan) menjadi 16:9.
+        $this->kirimSebagaiAdmin('admin/pengaturan/videotron', ['tampil' => '1', 'lama' => '12', 'isi' => ['hasil'], 'rasio' => '5:4']);
+        $this->assertSame('16:9', (string) setting('Videotron.rasio'));
+        setting('Videotron.rasio', 'lama');
+        $this->assertSame('16:9', PapanVideotron::rasio());
 
         // Bukan gambar ditolak, pengaturan tidak berubah.
         $this->siapkanBerkas('latar', 'latar.pdf', self::isiPdf());
@@ -416,12 +427,11 @@ final class TampilanVideotronTest extends UjiBasisData
         $this->assertStringStartsWith('unggahan/videotron/', $jalur);
         $this->assertFileExists($this->jalurUnggahan($jalur));
 
-        // Semua tampilan memakai latar unggahan tanpa adegan Three.js.
+        // Semua tampilan memakai latar unggahan menggantikan gradien bawaan.
         foreach (['layar/putar', 'layar/nomor/' . $this->idInduk['lari60putra']] as $alamat) {
             $layar = $this->xpathDari($this->get($alamat))->query('//*[@data-layar]')->item(0);
             $this->assertInstanceOf(DOMElement::class, $layar);
-            $this->assertSame(base_url($jalur), $layar->getAttribute('data-latar-dasar'), $alamat);
-            $this->assertTrue($layar->hasAttribute('data-tanpa-adegan'), $alamat);
+            $this->assertSame(base_url($jalur), $layar->getAttribute('data-latar'), $alamat);
         }
 
         $halaman = $this->bukaSebagaiAdmin('admin/pengaturan/videotron');
@@ -439,7 +449,7 @@ final class TampilanVideotronTest extends UjiBasisData
     {
         setting('Videotron.tampil', true);
 
-        // K192: logo unggahan admin di kanan kepala layar.
+        // Logo unggahan admin di kiri atas slide (K296).
         $jalur = 'unggahan/halaman-depan/' . str_repeat('f', 32) . '.png';
         mkdir(dirname($this->jalurUnggahan($jalur)), 0777, true);
         file_put_contents($this->jalurUnggahan($jalur), self::isiPng());
@@ -481,6 +491,10 @@ final class TampilanVideotronTest extends UjiBasisData
         $data = $this->dataTampilan('hasil/' . $babak['penyisihan'] . '/2/1');
         $this->assertSame(['judul' => 'Lari 60 m Boys', 'ku' => 'AG 10', 'sub' => 'Preliminaries · Heat 2'], $data['kepala']);
         $this->assertSame(['Lari 60 m Boys', 'AG 10', 'Preliminaries · Heat 2'], [$data['hasil'][0]['nomor'], $data['hasil'][0]['kelompok_umur'], $data['hasil'][0]['babak']]);
+        // Judul slide gaya panitia (K296): satu baris tanpa heat, kategori sesudah tanda pisah.
+        $this->assertSame('Hasil Lari 60 m - Boys AG 10 Preliminaries', $data['judul_slide']);
+        $this->assertSame('Hasil Lari 60 m - Boys AG 10 Preliminaries', $data['hasil'][0]['judul_slide']);
+        $this->assertSame('Daftar atlet Lari 60 m - Boys AG 10 Preliminaries', $this->dataTampilan('atlet/' . $babak['penyisihan'] . '/2/1')['judul_slide']);
         $this->assertSame(['COMP', 'TEAM', 'RANK', 'MARK', 'Lane'], [$data['istilah']['bib'], $data['istilah']['sekolah'], $data['istilah']['peringkat'], $data['istilah']['prestasi'], $data['istilah']['lintasan']]);
         $this->assertSame(['Heat', 'Section'], $data['istilah']['seri']);
         $this->assertSame('DNS', $data['istilah']['kode']['DNS']);
@@ -493,6 +507,7 @@ final class TampilanVideotronTest extends UjiBasisData
         // Papan putar: hasil terbaru dan klasemen ikut istilah.
         $putar = json_decode($this->get('layar/data')->getJSON(), true);
         $this->assertSame(['Lari 60 m Boys', 'AG 10', 'Finals'], [$putar['hasil'][0]['nomor'], $putar['hasil'][0]['kelompok_umur'], $putar['hasil'][0]['babak']]);
+        $this->assertSame('Hasil Lari 60 m - Boys AG 10 Finals', $putar['hasil'][0]['judul_slide']);
         $this->assertSame('COMP', $putar['istilah']['bib']);
         $this->assertStringStartsWith('AG ', $putar['juara_umum'][0]['label']);
 
@@ -501,6 +516,21 @@ final class TampilanVideotronTest extends UjiBasisData
         service('cache')->clean();
         $data = $this->dataTampilan('hasil/' . $babak['penyisihan'] . '/2/1');
         $this->assertSame(['judul' => 'Lari 60 m putra', 'ku' => 'KU 10', 'sub' => 'Penyisihan · Heat 2'], $data['kepala']);
+        $this->assertSame('Hasil Lari 60 m - Putra KU 10 Penyisihan', $data['judul_slide']);
+        $this->assertSame('oranye', $data['latar']);
+        $atlet = $this->dataTampilan('atlet/' . $babak['penyisihan'] . '/2/1');
+        $this->assertSame(['Daftar atlet Lari 60 m - Putra KU 10 Penyisihan', 'biru'], [$atlet['judul_slide'], $atlet['latar']]);
+        $this->assertSame('Hasil Lari 60 m - Putra KU 10 Final', $this->dataTampilan('nomor/' . $babak['nomor'])['judul_slide']);
+        // Per kelompok umur: satu babak per tampilan, judulnya judul babak itu.
+        $ku = $this->dataTampilan('kelompok-umur/' . $this->idInduk['ku10']);
+        $this->assertSame(['Hasil Lari 60 m - Putra KU 10 Final', 'oranye'], [$ku['judul_slide'], $ku['latar']]);
+        // Per sesi berlatar biru; judulnya babak yang tampil, atau nama sesi bila kosong.
+        $sesi = $this->dataTampilan('sesi/' . self::TANGGAL . '/pagi');
+        $this->assertSame(['Hasil Lari 60 m - Putra KU 10 Penyisihan', 'biru'], [$sesi['judul_slide'], $sesi['latar']]);
+        $this->assertStringStartsWith('Hasil sesi siang - ', $this->dataTampilan('sesi/' . self::TANGGAL . '/siang')['judul_slide']);
+        $klasemen = $this->dataTampilan('klasemen/TIDAKADA');
+        $this->assertStringStartsWith('Klasemen juara umum', $klasemen['judul_slide']);
+        $this->assertSame('oranye', $klasemen['latar']);
         $this->assertSame(['Per.', 'BIB', 'Sekolah', 'Sekolah / regu', 'Prestasi', 'Lint.', 'Urut', 'Juara umum', 'Juara I', 'Poin'], [
             $data['istilah']['peringkat'], $data['istilah']['bib'], $data['istilah']['sekolah'], $data['istilah']['sekolah_regu'], $data['istilah']['prestasi'],
             $data['istilah']['lintasan'], $data['istilah']['urutan'], $data['istilah']['juara_umum'], $data['istilah']['emas'], $data['istilah']['poin'],
