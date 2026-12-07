@@ -24,14 +24,14 @@ Tahap 15 — Setelah lomba Seri 2 (K260) direncanakan 4 Desember 2026 dan **mula
 
 F15-01, F15-02, dan F15-03 bisa dikerjakan sejajar; F15-03 menautkan halaman ringkasan F15-02 bila sakelarnya menyala. F15-05, F15-06, dan F15-07 menyentuh berkas yang sama, jadi dikerjakan berurutan, sejajar dengan F15-01 sampai F15-03.
 
-Sisipan sebelum lomba (wawancara 7 Desember 2026, K271–K280, pengecualian K260 butir 1). Satu tugas satu sesi agen (paling banyak 200 ribu token konteks). Semua PDF baru A4 atau F4. Pemilik menjalankan satu gelombang setiap kali; gelombang berikutnya setelah gelombang sebelumnya digabung (K278):
+Sisipan sebelum lomba (wawancara 7 Desember 2026, K271–K283, pengecualian K260 butir 1). Satu tugas satu sesi agen (paling banyak 200 ribu token konteks). Semua PDF baru A4 atau F4. Pemilik menjalankan satu gelombang setiap kali; gelombang berikutnya setelah gelombang sebelumnya digabung (K278):
 
 Cara menjalankan (K279): buka **satu sesi baru per tugas** dengan pesan "Kerjakan F15-xx sesuai `agent/tugas/<berkas>`". Sesi bekerja sampai PR-nya hijau dan memperbarui baris tugasnya sendiri di sini. Tugas sejajar dalam satu gelombang dibuka di sesi terpisah pada waktu yang sama. Stempel waktu migrasi yang sudah ditetapkan: F15-09 `2026-12-07-100000`, F15-14 `2026-12-07-140000`, F15-12 `2026-12-07-120000` (bila perlu tabel), F15-08 dan lainnya tanpa migrasi kecuali disebut di PR.
 
 - **Gelombang 1:** F15-08 Timpa jadwal FIKS, kode 101–188 (`agent/tugas/F15-08-timpa-jadwal-fiks.md`): selesai 7 Desember 2026 (#342); belum dipasang di server: setelah deploy jalankan `mlk staging spark jadwal:awal --timpa`, lalu `mlk produksi spark jadwal:awal --timpa` (panduan pemasangan produksi bagian 10). F15-09 Cara start: pengaturan dan pembagian (`agent/tugas/F15-09-cara-start-nomor.md`): belum mulai. F15-09 harus terpasang sebelum 9 Desember 07.00 (1000 m KU 12).
 - **Gelombang 2:** F15-10 Cara start: lembar juri dan isian wasit (`agent/tugas/F15-10-cara-start-lembar-isian.md`), F15-11 Cara start: publik, PDF, dan Excel (`agent/tugas/F15-11-cara-start-publik-unduhan.md`), dan F15-19 Videotron seperti slide (`agent/tugas/F15-19-videotron-slide.md`, K280): belum mulai, tiga sesi sejajar.
 - **Gelombang 3:** F15-17 Rekap juara per UPP (`agent/tugas/F15-17-rekap-upp.md`; UPP pertama Rabu 9 Desember 11.30) dan F15-12 Menu Istilah (`agent/tugas/F15-12-menu-istilah.md`): belum mulai.
-- **Gelombang 4:** F15-18 Buku resmi dan jadwal cetak dua versi (`agent/tugas/F15-18-buku-resmi-jadwal-cetak.md`) dan F15-14 Isian untuk laporan (`agent/tugas/F15-14-isian-data-laporan.md`): belum mulai.
+- **Gelombang 4:** F15-18 Buku resmi dan jadwal cetak (dengan UPP dan ISHOMA, K283) (`agent/tugas/F15-18-buku-resmi-jadwal-cetak.md`) dan F15-14 Isian untuk laporan (`agent/tugas/F15-14-isian-data-laporan.md`): belum mulai.
 - **Gelombang 5:** F15-15 PDF Hasil Lengkap (`agent/tugas/F15-15-pdf-hasil-lengkap.md`): belum mulai.
 - **Gelombang 6:** F15-16 Web lembar resmi dan halaman Hasil Lengkap (`agent/tugas/F15-16-web-lembar-resmi.md`): belum mulai.
 - **Gelombang 7:** F15-13 Istilah diterapkan di semua keluaran (`agent/tugas/F15-13-istilah-diterapkan.md`): belum mulai.
