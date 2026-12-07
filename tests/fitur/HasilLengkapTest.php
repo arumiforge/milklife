@@ -1,0 +1,217 @@
+<?php
+
+use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\LembarResmi;
+use App\Libraries\Istilah;
+use CodeIgniter\Exceptions\PageNotFoundException;
+use Tests\Support\HasilBukuContoh;
+use Tests\Support\KirimFormulir;
+use Tests\Support\PanelDataContoh;
+use Tests\Support\UjiBasisData;
+
+/**
+ * Hasil di web bergaya lembar resmi (F15-16, K274 butir 6, K290): halaman
+ * hasil per nomor bawaan lembar resmi dengan tombol Tampilan biasa, halaman
+ * publik Hasil Lengkap (hanya nomor terbit, daftar isi per hari, unduh Buku
+ * Hasil PDF), lembar di bingkai geser tanpa kolom tersembunyi, dan huruf
+ * Courier New dari perangkat pengunjung tanpa berkas huruf di web. Semua
+ * nama dan NISN karangan.
+ *
+ * @internal
+ */
+final class HasilLengkapTest extends UjiBasisData
+{
+    use HasilBukuContoh;
+    use KirimFormulir;
+    use PanelDataContoh;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->siapkanDataPanel();
+        Istilah::lupakan();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->bersihkanBerkasPanel();
+        parent::tearDown();
+    }
+
+    public function testHasilPerNomorBawaanLembarResmiDenganTampilanBiasa(): void
+    {
+        $this->siapkanHasil();
+        $halaman = $this->get('hasil/' . $this->idInduk['lari60putra']);
+        $halaman->assertOK();
+        $xpath = $this->xpathDari($halaman);
+
+        // Lembar resmi lebih dulu, tampilan biasa sesudahnya; keduanya punya tombol beralih.
+        $tampilan = array_map(static fn (DOMElement $e): string => $e->getAttribute('data-tampilan'), iterator_to_array($xpath->query('//main//*[@data-tampilan]')));
+        $this->assertSame(['resmi', 'biasa'], $tampilan);
+        $this->assertSame('Tampilan biasa', trim($xpath->query('//*[@data-tampilan="resmi"]//button[@data-ganti-tampilan="biasa"]')->item(0)->textContent));
+        $this->assertSame('Lembar resmi', trim($xpath->query('//*[@data-tampilan="biasa"]//button[@data-ganti-tampilan="resmi"]')->item(0)->textContent));
+        $this->assertSame('button', $xpath->query('//button[@data-ganti-tampilan="biasa"]')->item(0)->getAttribute('type'));
+
+        // Pilihan dipasang di <head> sebelum halaman tergambar, alamat aset bersidik isi (K253).
+        $skrip = $xpath->query('//head/script[contains(@src, "js/tampilan-hasil")]');
+        $this->assertSame(1, $skrip->length);
+        $this->assertMatchesRegularExpression('/\?v=[0-9a-f]+$/', $skrip->item(0)->getAttribute('src'));
+        $this->assertFalse($skrip->item(0)->hasAttribute('defer'));
+
+        // Susunan sama dengan Buku Hasil: Event, judul babak, heat dengan angin, gabungan, Q/q.
+        $lembar = $xpath->query('//*[@data-tampilan="resmi"]//*[@data-lembar-resmi]')->item(0);
+        $teks   = preg_replace('/[ \t\r\n]+/', ' ', $lembar->textContent);
+        $this->assertMatchesRegularExpression('/Event 1\x{00A0} KU 10 Putra Lari 60 m/u', $teks);
+        $this->assertStringContainsString('Hasil – Penyisihan – Rabu 09/12/26 – Kode 101', $teks);
+        $this->assertStringContainsString('Hasil – Final – Kamis 10/12/26 – Kode 105', $teks);
+        $this->assertMatchesRegularExpression('/Heat 1\x{00A0}\x{00A0} Angin: \+1\.2/u', $teks);
+        $this->assertStringContainsString('Peringkat gabungan semua heat', $teks);
+        $this->assertSame(3, $xpath->query('(.//*[@data-heat])[1]/following-sibling::table[1]//tr[@data-baris]', $lembar)->length);
+        $this->assertSame(['Q', 'Q', 'q'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('(.//table[@data-tabel-hasil])[1]//tr[@data-baris]/td[last()]', $lembar))));
+        $this->assertSame(3, $xpath->query('.//*[@id="resmi-babak-' . $this->babak['final'] . '"]//tr[contains(@class, "juara")]', $lembar)->length);
+        $this->assertSame(1, $xpath->query('.//*[@id="resmi-babak-' . $this->babak['penyisihan'] . '"]', $lembar)->length);
+
+        // Tidak ada kolom yang disembunyikan; lembar di bingkai geser dengan petunjuk geser.
+        $this->assertSame(0, $xpath->query('.//*[contains(@class, "hidden")]', $lembar)->length);
+        $this->assertSame(['RANK', 'BIB', 'Nama atlet', 'YR', 'Sekolah', 'Time', ''], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('(.//table[@data-tabel-hasil])[1]//th', $lembar))));
+        $gulir = $xpath->query('./parent::div[contains(@class, "tabel-publik-gulir")]', $lembar)->item(0);
+        $this->assertSame('region', $gulir->getAttribute('role'));
+        $this->assertSame('0', $gulir->getAttribute('tabindex'));
+        $this->assertSame(1, $xpath->query('//*[@data-tampilan="resmi"]//*[@data-petunjuk-geser]')->length);
+
+        // Tampilan biasa tetap seperti sebelumnya, berkepala gradasi.
+        $biasa = $xpath->query('//*[@data-tampilan="biasa"]//*[@data-tabel-hasil]');
+        $this->assertSame(2, $biasa->length);
+        $this->assertStringContainsString('kepala-tabel-publik', $xpath->query('.//thead', $biasa->item(0))->item(0)->getAttribute('class'));
+        $this->assertSame(1, $xpath->query('//*[@data-tampilan="resmi"]//a[@href="' . site_url('hasil/lengkap') . '"]')->length);
+    }
+
+    public function testBabakBelumTerbitDanNomorTanpaIsi(): void
+    {
+        $this->siapkanHasil();
+
+        // Final dikosongkan: lembar resmi hanya Penyisihan, Final disebut belum terbit.
+        $this->db->table('hasil')->where('babak_id', $this->babak['final'])->update(['prestasi' => null, 'peringkat' => null]);
+        $xpath = $this->xpathDari($this->get('hasil/' . $this->idInduk['lari60putra']));
+        $this->assertSame('(Final belum terbit)', trim($xpath->query('//*[@data-tampilan="resmi"]//*[@data-belum-terbit]')->item(0)->textContent));
+        $this->assertSame(1, $xpath->query('//*[@data-tampilan="resmi"]//*[@data-babak]')->length);
+
+        // Nomor terbit tanpa babak berisi hasil: hanya tampilan biasa, tanpa tombol dan skrip.
+        $this->db->table('hasil')->where('babak_id', $this->babak['belum'])->update(['prestasi' => null, 'peringkat' => null]);
+        (new HasilLomba())->terbitkan($this->idInduk['lari80putri'], true);
+        $halaman = $this->get('hasil/' . $this->idInduk['lari80putri']);
+        $halaman->assertOK();
+        $xpath = $this->xpathDari($halaman);
+        $this->assertSame(0, $xpath->query('//*[@data-tampilan] | //*[@data-ganti-tampilan] | //*[@data-lembar-resmi]')->length);
+        $this->assertSame(0, $xpath->query('//script[contains(@src, "tampilan-hasil")]')->length);
+        $this->assertSame(1, $xpath->query('//main//*[@data-tabel-hasil]')->length);
+    }
+
+    public function testHasilLengkapHanyaNomorTerbitDenganDaftarIsiPerHari(): void
+    {
+        $this->siapkanHasil();
+        $halaman = $this->get('hasil/lengkap');
+        $halaman->assertOK();
+        $xpath = $this->xpathDari($halaman);
+
+        // Menu Hasil aktif; jejak Beranda > Hasil > Hasil Lengkap.
+        $this->assertSame('Hasil', trim($xpath->query('//nav[@aria-label="Menu utama"]//a[@aria-current="page"]')->item(0)->textContent));
+        $this->assertSame([site_url('/'), site_url('hasil')], array_map(static fn (DOMElement $a): string => $a->getAttribute('href'), iterator_to_array($xpath->query('//nav[@data-jejak-publik]//a'))));
+
+        // Hanya nomor terbit, urut seperti Buku Hasil, judul menaut ke halaman nomornya.
+        $judul = array_map(static fn (DOMNode $n): string => preg_replace('/[ \t\r\n]+/', ' ', trim($n->textContent)), iterator_to_array($xpath->query('//*[@data-lembar-resmi]//h2[contains(@class, "judul-nomor")]')));
+        $this->assertSame(
+            ["Event 1\u{00A0} KU 10 Putra Lari 60 m", "Event 2\u{00A0} KU 10 Putri Lari 60 m", "Event 3\u{00A0} KU 10 Putra Lompat Jauh", "Event 4\u{00A0} KU 10 Putra Lompat Tinggi", "Event 5\u{00A0} KU 10 Putra Kanga's Escape", "Event 6\u{00A0} KU 12 Putra Trilomba"],
+            $judul,
+        );
+        $this->assertStringNotContainsString('Lari 80 m', (string) $halaman->getBody());
+        $this->assertSame(site_url('hasil/' . $this->idInduk['lari60putra']), $xpath->query('//*[@data-lembar-resmi]//h2//a')->item(0)->getAttribute('href'));
+
+        // Kop tiga baris dan garis ==== antar-nomor.
+        $kop = $xpath->query('//*[@data-kop-hasil-lengkap]/p');
+        $this->assertSame(3, $kop->length);
+        $this->assertSame('HASIL LENGKAP SERI 2 TAHUN 2026', trim($kop->item(1)->textContent));
+        $this->assertSame(6, $xpath->query('//*[@data-lembar-resmi]//div[@class="garis"]')->length);
+
+        // Daftar isi per hari, urut jam lalu kode, menaut ke babak di lembar.
+        $this->assertSame([self::RABU, self::KAMIS], array_map(static fn (DOMElement $s): string => $s->getAttribute('data-hari'), iterator_to_array($xpath->query('//*[@data-daftar-isi]//section[@data-hari]'))));
+        $kode = static fn (string $hari): array => array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('//section[@data-hari="' . $hari . '"]//a[@data-isi-babak]/span[1]')));
+        $this->assertSame(['Kode 101', 'Kode 102', 'Kode 103', 'Kode 104'], $kode(self::RABU));
+        $this->assertSame(['Kode 105', 'Kode 106', 'Kode 107'], $kode(self::KAMIS));
+
+        foreach ($xpath->query('//a[@data-isi-babak]') as $a) {
+            $this->assertSame(1, $xpath->query('//*[@data-lembar-resmi]//*[@id="' . substr($a->getAttribute('href'), 1) . '"]')->length, $a->getAttribute('href'));
+        }
+
+        $this->assertStringContainsString('KU 10 Putra Lari 60 m – Penyisihan', $xpath->query('//section[@data-hari="' . self::RABU . '"]//a[@data-isi-babak]')->item(0)->textContent);
+
+        // Unduh Buku Hasil semua hari dan per hari, dengan pilihan kertas.
+        $this->assertSame(site_url('hasil/lengkap/pdf'), $xpath->query('//*[@data-pita-judul]//a[@data-unduh-buku-hasil]')->item(0)->getAttribute('href'));
+        $this->assertSame(site_url('hasil/lengkap/pdf') . '?hari=' . self::KAMIS . '&kertas=f4', $xpath->query('//section[@data-hari="' . self::KAMIS . '"]//a[@data-kertas="f4"]')->item(0)->getAttribute('href'));
+
+        // Halaman Hasil menaut ke Hasil Lengkap.
+        $this->assertSame(site_url('hasil/lengkap'), $this->xpathDari($this->get('hasil'))->query('//a[@data-tautan-hasil-lengkap]')->item(0)->getAttribute('href'));
+    }
+
+    public function testHasilLengkapKosongDanUnduhan(): void
+    {
+        $kosong = $this->get('hasil/lengkap');
+        $kosong->assertOK();
+        $kosong->assertSeeElement('#hasil-lengkap-kosong');
+        $this->assertTidakDitemukan('hasil/lengkap/pdf');
+
+        $this->siapkanHasil();
+        $unduh = $this->get('hasil/lengkap/pdf?hari=' . self::KAMIS . '&kertas=f4');
+        $unduh->assertOK();
+        $this->assertStringStartsWith('application/pdf', $unduh->response()->getHeaderLine('Content-Type'));
+        $this->assertStringContainsString('BukuHasil_20261210', $unduh->response()->getHeaderLine('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF', (string) $unduh->response()->getBody());
+
+        foreach (['hasil/lengkap/pdf?hari=2027-01-01', 'hasil/lengkap/pdf?hari=besok'] as $alamat) {
+            $this->assertTidakDitemukan($alamat);
+        }
+
+        helper('filesystem');
+        delete_files(App\Libraries\Hasil\BukuHasil::FOLDER_TEMBOLOK);
+    }
+
+    public function testDaftarPerHariUrutJamLaluKode(): void
+    {
+        $babak = static fn (int $id, ?string $tanggal, ?string $jam, ?int $kode): array => ['id' => $id, 'nama' => 'Final', 'tanggal' => $tanggal, 'jam' => $jam, 'kode' => $kode];
+        $event = [
+            ['no' => 1, 'judul' => 'KU 10 Putra Lari 60 m', 'babak' => [$babak(1, '2026-12-10', '09:00', 110), $babak(2, null, null, null)]],
+            ['no' => 2, 'judul' => 'KU 10 Putri Lari 60 m', 'babak' => [$babak(3, '2026-12-10', '08:00', 120), $babak(4, '2026-12-09', null, 101), $babak(5, '2026-12-10', '09:00', 105)]],
+        ];
+
+        $daftar = LembarResmi::daftarPerHari($event);
+        $this->assertSame(['2026-12-09', '2026-12-10', null], array_column($daftar, 'tanggal'));
+        $this->assertSame([3, 5, 1], array_column($daftar[1]['babak'], 'id'));
+        $this->assertSame([2], array_column($daftar[2]['babak'], 'id'));
+        $this->assertSame('KU 10 Putri Lari 60 m', $daftar[0]['babak'][0]['nomor']);
+        $this->assertSame([['no' => 1, 'babak' => [1]]], LembarResmi::terbit([['no' => 1, 'babak' => [1]], ['no' => 2, 'babak' => []]]));
+    }
+
+    public function testHurufCourierNewDariPerangkatTanpaBerkasHuruf(): void
+    {
+        $css = (string) file_get_contents(FCPATH . 'aset/tailwind/masukan.css');
+        $awal = strpos($css, '/* ===== F15-16');
+        $blok = substr($css, $awal, strpos($css, '/* ===== akhir F15-16') - $awal);
+
+        // @font-face hanya local(): tidak ada berkas huruf yang disebar, tanpa CDN (K290).
+        $this->assertSame(4, substr_count($blok, '@font-face {'));
+        $this->assertStringContainsString('local("Courier New")', $blok);
+        $this->assertStringNotContainsString('url(', $blok);
+        $this->assertMatchesRegularExpression('/font-family: "Lembar Resmi", "Courier New", Courier, monospace;/', $blok);
+        $this->assertSame([], glob(FCPATH . 'aset/{,*/,*/*/,*/*/*/}cour*.{ttf,otf,woff,woff2}', GLOB_BRACE) ?: []);
+    }
+
+    private function assertTidakDitemukan(string $alamat): void
+    {
+        try {
+            $this->get($alamat);
+            $this->fail('Seharusnya tidak ditemukan: ' . $alamat);
+        } catch (PageNotFoundException) {
+            $this->addToAssertionCount(1);
+        }
+    }
+}

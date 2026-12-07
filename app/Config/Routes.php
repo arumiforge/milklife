@@ -32,6 +32,9 @@ $routes->post('bukti/([0-9a-f]{24})/(:segment)/bukti-bayar', 'BuktiController::u
 // ---------- Hasil lomba publik (F8-04, K124) ----------
 // Hanya nomor yang hasilnya sudah diterbitkan admin.
 $routes->get('hasil', 'HasilController::index');
+// Hasil Lengkap bergaya lembar resmi dan Buku Hasil PDF (F15-16, K274 butir 6).
+$routes->get('hasil/lengkap', 'HasilController::lengkap');
+$routes->get('hasil/lengkap/pdf', 'HasilController::unduhLengkap');
 $routes->get('hasil/(:num)', 'HasilController::nomor/$1');
 $routes->get('hasil/(:num)/(pdf|excel)', 'HasilController::unduh/$1/$2');
 // Klasemen sekolah per kelompok umur dari nomor yang terbit (F8-05).

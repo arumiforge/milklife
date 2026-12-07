@@ -3,7 +3,7 @@
  * Halaman publik hasil lomba (F8-04, K124), tata letak baru `publik_tw`
  * (F9-03): nomor yang sudah diterbitkan admin per kelompok umur, dengan
  * juara I–III dari babak Final, lalu kartu ajakan pasang aplikasi (F13-09,
- * K227). Pengendali: `App\Controllers\HasilController::index()`.
+ * K227). Tombol Hasil Lengkap membuka semua hasil bergaya lembar resmi (F15-16). Pengendali: `App\Controllers\HasilController::index()`.
  *
  * @var CodeIgniter\View\View $this
  * @var string                $namaAcara
@@ -28,7 +28,9 @@ $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
     'gambar' => 'judul/hasil.webp',
     'teks'  => 'Hasil resmi ' . $namaAcara . ' dari panitia, per kelompok umur dan nomor lomba.',
     'jejak' => [['Beranda', site_url('/')], ['Hasil']],
-    'aksi'  => $kelompokUmur === [] ? null : komponen('tombol', ['label' => 'Lihat klasemen sekolah', 'href' => site_url('hasil/klasemen'), 'varian' => 'kedua', 'ikon' => 'award', 'atribut' => ['data-tautan-klasemen' => true]]),
+    // Hasil Lengkap bergaya lembar resmi (F15-16) di samping klasemen.
+    'aksi'  => $kelompokUmur === [] ? null : komponen('tombol', ['label' => 'Hasil Lengkap', 'href' => site_url('hasil/lengkap'), 'varian' => 'kedua', 'ikon' => 'file-text', 'atribut' => ['data-tautan-hasil-lengkap' => true]])
+        . komponen('tombol', ['label' => 'Lihat klasemen sekolah', 'href' => site_url('hasil/klasemen'), 'varian' => 'kedua', 'ikon' => 'award', 'atribut' => ['data-tautan-klasemen' => true]]),
 ], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-xl space-y-10 px-4 py-10">
