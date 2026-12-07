@@ -40,7 +40,17 @@ use Throwable;
  *         ],
  *     ]
  *
- * Penanggung jawab dan atlet tersimpan yang tidak ada di kiriman dihapus.
+ * Penanggung jawab dan atlet tersimpan hanya dihapus bila id-nya ada di
+ * `hapus_pj[]` atau `hapus_atlet[]` (`KUNCI_HAPUS_PJ`, `KUNCI_HAPUS_ATLET`;
+ * F15-05, K270): admin menekan Hapus pada kartunya. Baris tersimpan yang
+ * tidak ada di kiriman dan tidak ada di daftar hapus membuat kiriman ditolak
+ * ("Data <nama> tidak ikut terkirim"), begitu pula id di daftar hapus yang
+ * bukan milik pendaftaran ini, tercatat dua kali, atau ikut terkirim sebagai
+ * baris. Kiriman yang rusak (skrip bermasalah, tab lama, kiriman terpotong)
+ * tidak pernah lagi menghapus data.
+ *
+ *     ['hapus_atlet' => [12], 'hapus_pj' => [8]]
+ *
  * Kunci `konfirmasi_susulan` dan `turun_cadangan` diabaikan: admin tidak
  * diminta mengonfirmasi regu susulan (K57), dan inti atlet pendaftaran lain
  * diubah lewat Ubah pendaftaran itu. Kunci `bebankan_tim` (`KUNCI_BEBANKAN`)
@@ -102,6 +112,8 @@ use Throwable;
  *         'total_lama'        => 450000,
  *         'subtotal_individu' => 300000, 'subtotal_beregu' => 100000, 'total' => 400000,
  *         'atlet_baru'        => 1,       // atlet tanpa id di kiriman
+ *         'atlet_dihapus'     => [12 => 'SITI KARANGAN'],   // id => nama, dari `hapus_atlet`
+ *         'pj_dihapus'        => [8 => 'Bapak Karangan'],   // id => nama, dari `hapus_pj`
  *         'nomor_dada'        => [21 => '2005'],   // nomor dada yang baru dibagikan (K59), hanya simpan()
  *         'tim_dibebankan'    => ['12:A'], // regu yang biaya regunya baru dibebankan (K68)
  *         'tim_ditinggalkan'  => [ … ],   // `TimTanpaPembayar::ditinggalkan()` untuk perubahan ini
@@ -129,6 +141,16 @@ final class UbahPendaftaran
      * Kunci kiriman: regu ("nomor:regu") yang biaya regunya dibebankan ke pendaftaran ini (K68).
      */
     public const KUNCI_BEBANKAN = 'bebankan_tim';
+
+    /**
+     * Kiriman: id atlet tersimpan yang ditekan Hapus oleh admin (F15-05).
+     */
+    public const KUNCI_HAPUS_ATLET = 'hapus_atlet';
+
+    /**
+     * Kiriman: id penanggung jawab tersimpan yang ditekan Hapus oleh admin (F15-05).
+     */
+    public const KUNCI_HAPUS_PJ = 'hapus_pj';
 
     private BaseConnection $db;
 
@@ -268,8 +290,9 @@ final class UbahPendaftaran
 
     /**
      * Kalimat jendela konfirmasi simpan dari hasil `periksa()` tanpa galat:
-     * akibat K32 bila status akan kembali ke Menunggu, selain itu total baru
-     * dan nomor dada atlet baru (K59).
+     * diawali jumlah dan nama atlet serta ofisial yang akan dihapus (F15-05),
+     * lalu akibat K32 bila status akan kembali ke Menunggu, selain itu total
+     * baru dan nomor dada atlet baru (K59).
      *
      * @param array<string, mixed> $hasil
      */
@@ -367,7 +390,7 @@ final class UbahPendaftaran
     {
         return array_intersect_key($rencana, array_flip([
             'galat', 'id_pendaftaran', 'perlu_setuju', 'tersimpan', 'status_lama', 'status', 'kembali_menunggu',
-            'total_lama', 'subtotal_individu', 'subtotal_beregu', 'total', 'atlet_baru', 'nomor_dada',
+            'total_lama', 'subtotal_individu', 'subtotal_beregu', 'total', 'atlet_baru', 'atlet_dihapus', 'pj_dihapus', 'nomor_dada',
             'tim_dibebankan', 'tim_ditinggalkan', 'gabung',
         ]));
     }
@@ -394,6 +417,8 @@ final class UbahPendaftaran
             'subtotal_beregu'   => (int) $p['subtotal_beregu'],
             'total'             => (int) $p['total'],
             'atlet_baru'        => 0,
+            'atlet_dihapus'     => [],
+            'pj_dihapus'        => [],
             'nomor_dada'        => [],
             'tim_dibebankan'    => [],
             'tim_ditinggalkan'  => [],

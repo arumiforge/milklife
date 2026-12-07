@@ -110,6 +110,7 @@ final class PanelRiwayatAdminTest extends UjiBasisData
         $isian = $this->isianDari($p['id']);
         $hapus = $isian['atlet'][1];
         unset($isian['atlet'][1]);
+        $isian['hapus_atlet']      = [$hapus['id']];
         $isian['atlet']            = array_values($isian['atlet']);
         $isian['atlet'][0]['nama'] = 'Budi Karangan Baru';
 

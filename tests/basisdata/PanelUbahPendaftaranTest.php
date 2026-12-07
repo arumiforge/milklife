@@ -237,6 +237,163 @@ final class PanelUbahPendaftaranTest extends UjiBasisData
     }
 
     // ---------------------------------------------------------------
+    // Hapus eksplisit dan kiriman ramping (F15-05, K270)
+    // ---------------------------------------------------------------
+
+    public function testAtletAtauOfisialTersimpanYangTidakTerkirimDitolakDanDataUtuh(): void
+    {
+        $p = $this->buatPendaftaranPanel([
+            'foto'             => true,
+            'penanggung_jawab' => [['nama' => 'Ibu Karangan', 'nomor_wa' => '6281200000001'], ['nama' => 'Bapak Karangan', 'nomor_wa' => '6281200000002']],
+        ]);
+        $nomorAwal = $this->db->table('atlet_nomor')->whereIn('atlet_id', $p['atlet'])->countAllResults();
+        $kiriman   = $this->kirimanDari($p['id']);
+        $hilang    = $kiriman['atlet'][1]['nama'];
+
+        // Seperti kiriman terpotong: atlet terakhir dan ofisial kedua tidak ikut, tanpa daftar hapus.
+        array_pop($kiriman['atlet']);
+        array_pop($kiriman['penanggung_jawab']);
+
+        foreach (['periksa', 'simpan'] as $cara) {
+            $hasil = (new UbahPendaftaran())->{$cara}($p['id'], $kiriman);
+
+            $this->assertFalse($hasil['tersimpan']);
+            $this->assertSame([
+                ['jalur' => 'penanggung_jawab', 'pesan' => 'Data Bapak Karangan tidak ikut terkirim. Muat ulang halaman, lalu ubah lagi.'],
+                ['jalur' => 'atlet', 'pesan' => "Data {$hilang} tidak ikut terkirim. Muat ulang halaman, lalu ubah lagi."],
+            ], $hasil['galat']);
+        }
+
+        $this->assertSame($p['atlet'], $this->idAtlet($p['id']));
+        $this->assertSame($p['penanggung_jawab'], array_map('intval', array_column($this->db->table('penanggung_jawab')->select('id')->where('pendaftaran_id', $p['id'])->orderBy('id')->get()->getResultArray(), 'id')));
+        $this->assertSame($nomorAwal, $this->db->table('atlet_nomor')->whereIn('atlet_id', $p['atlet'])->countAllResults());
+        $this->assertSame($p['total'], $this->pendaftaran($p['id'])['total']);
+        $this->assertSame(0, $this->db->table('riwayat_admin')->countAllResults());
+    }
+
+    public function testHapusAtletMenghapusAtletNomorDadaDanReguSepertiSebelumnya(): void
+    {
+        $p = $this->buatPendaftaranPanel(['foto' => true, 'status' => 'lunas', 'atlet' => [$this->atletPanel(), ...$this->timPanel('kanga', 5)]]);
+        $this->beriNomor($p['atlet'], ['2001', '2002', '2003', '2004', '2005', '2006']);
+        $cadangan = $p['atlet'][5];
+        $nama     = (string) $this->db->table('atlet')->where('id', $cadangan)->get()->getRow()->nama;
+
+        $hasil = (new UbahPendaftaran())->simpan(
+            $p['id'],
+            $this->kirimanDari($p['id'], static fn (array $a): bool => $a['id'] !== $cadangan),
+            setujuMenunggu: true,
+        );
+
+        $this->assertSame([], $hasil['galat']);
+        $this->assertTrue($hasil['tersimpan']);
+        $this->assertSame([$cadangan => $nama], $hasil['atlet_dihapus']);
+        $this->assertSame(array_slice($p['atlet'], 0, 5), $this->idAtlet($p['id']));
+        $this->assertSame(0, $this->db->table('atlet_nomor')->where('atlet_id', $cadangan)->countAllResults(), 'Nomor lomba dan regunya ikut terhapus.');
+        $this->assertSame(0, $this->db->table('atlet')->where('nomor_dada', '2006')->countAllResults(), 'Nomor atlet (BIB) ikut terhapus.');
+        $this->assertSame(4, $this->db->table('atlet_nomor')->where('nomor_lomba_id', $this->idInduk['kanga'])->whereIn('atlet_id', $p['atlet'])->countAllResults());
+        $this->assertSame(1, $this->db->table('pendaftaran_beregu')->where('pendaftaran_id', $p['id'])->countAllResults(), 'Regu dengan anggota lain tetap ada.');
+        $this->assertStringContainsString('Atlet dihapus: ' . $nama, (string) $this->db->table('riwayat_admin')->get()->getRow()->ringkasan);
+    }
+
+    public function testHapusOfisialMenghapusFotonya(): void
+    {
+        $p = $this->buatPendaftaranPanel([
+            'foto'             => true,
+            'penanggung_jawab' => [['nama' => 'Ibu Karangan', 'nomor_wa' => '6281200000001'], ['nama' => 'Bapak Karangan', 'nomor_wa' => '6281200000002']],
+        ]);
+        $foto    = (string) $this->db->table('penanggung_jawab')->where('id', $p['penanggung_jawab'][1])->get()->getRow()->foto;
+        $kiriman = $this->kirimanDari($p['id']);
+        array_pop($kiriman['penanggung_jawab']);
+        $kiriman[UbahPendaftaran::KUNCI_HAPUS_PJ] = [(string) $p['penanggung_jawab'][1]];
+
+        $hasil = (new UbahPendaftaran())->simpan($p['id'], $kiriman);
+
+        $this->assertSame([], $hasil['galat']);
+        $this->assertSame([$p['penanggung_jawab'][1] => 'Bapak Karangan'], $hasil['pj_dihapus']);
+        $this->assertSame(1, $this->db->table('penanggung_jawab')->where('pendaftaran_id', $p['id'])->countAllResults());
+        $this->assertFileDoesNotExist((string) (new FotoPenanggungJawab())->jalurPenuh($foto));
+    }
+
+    public function testDaftarHapusDenganIdAsingGandaAtauIkutTerkirimDitolak(): void
+    {
+        $a = $this->buatPendaftaranPanel(['foto' => true]);
+        $b = $this->buatPendaftaranPanel(['foto' => true, 'sekolah' => ['npsn' => null, 'nama' => 'SD KARANGAN LAIN']]);
+
+        $tanpaPutri = $this->kirimanDari($b['id']);
+        $putri      = array_pop($tanpaPutri['atlet']);
+        $nama       = $putri['nama'];
+
+        $kasus = [
+            'id milik pendaftaran lain' => [$tanpaPutri, [$b['atlet'][1], $a['atlet'][0]], 'Data yang akan dihapus tidak dikenal. Muat ulang halaman, lalu ubah lagi.'],
+            'bukan angka'               => [$tanpaPutri, [$b['atlet'][1], 'x'], 'Data yang akan dihapus tidak dikenal. Muat ulang halaman, lalu ubah lagi.'],
+            'tercatat dua kali'         => [$tanpaPutri, [$b['atlet'][1], (string) $b['atlet'][1]], "Data {$nama} tercatat dua kali untuk dihapus. Muat ulang halaman, lalu ubah lagi."],
+            'ikut terkirim'             => [$this->kirimanDari($b['id']), [$b['atlet'][1]], "Data {$nama} ikut terkirim, padahal akan dihapus. Muat ulang halaman, lalu ubah lagi."],
+        ];
+
+        foreach ($kasus as $sebab => [$kiriman, $hapus, $pesan]) {
+            $kiriman[UbahPendaftaran::KUNCI_HAPUS_ATLET] = $hapus;
+
+            $hasil = (new UbahPendaftaran())->simpan($b['id'], $kiriman);
+
+            $this->assertFalse($hasil['tersimpan'], $sebab);
+            $this->assertSame([['jalur' => UbahPendaftaran::KUNCI_HAPUS_ATLET, 'pesan' => $pesan]], $hasil['galat'], $sebab);
+        }
+
+        $kiriman                                  = $this->kirimanDari($b['id']);
+        $kiriman[UbahPendaftaran::KUNCI_HAPUS_PJ] = [$a['penanggung_jawab'][0]];
+        $this->assertSame([UbahPendaftaran::KUNCI_HAPUS_PJ], array_column((new UbahPendaftaran())->simpan($b['id'], $kiriman)['galat'], 'jalur'));
+
+        $this->assertSame($a['atlet'], $this->idAtlet($a['id']));
+        $this->assertSame($b['atlet'], $this->idAtlet($b['id']));
+        $this->assertSame(1, $this->db->table('penanggung_jawab')->where('pendaftaran_id', $a['id'])->countAllResults());
+    }
+
+    public function testKalimatKonfirmasiMenyebutNamaYangDihapusSebelumKalimatLain(): void
+    {
+        $p = $this->buatPendaftaranPanel([
+            'foto'             => true,
+            'atlet'            => [$this->atletPanel(), $this->atletPanel(['nama' => 'SITI KARANGAN']), $this->atletPanel(['nama' => 'BUDI CONTOH'])],
+            'penanggung_jawab' => [['nama' => 'Ibu Karangan', 'nomor_wa' => '6281200000001'], ['nama' => 'Bapak Karangan', 'nomor_wa' => '6281200000002']],
+        ]);
+        $kiriman = $this->kirimanDari($p['id'], static fn (array $a): bool => $a['id'] === $p['atlet'][0]);
+        array_pop($kiriman['penanggung_jawab']);
+        $kiriman[UbahPendaftaran::KUNCI_HAPUS_PJ] = [$p['penanggung_jawab'][1]];
+
+        $hasil = (new UbahPendaftaran())->periksa($p['id'], $kiriman);
+
+        $this->assertSame([], $hasil['galat']);
+        $this->assertSame(
+            '2 atlet akan dihapus: SITI KARANGAN, BUDI CONTOH. 1 ofisial akan dihapus: Bapak Karangan. '
+            . 'Perubahan pendaftaran ' . $p['id_pendaftaran'] . ' akan disimpan. Total berubah dari Rp 450.000 menjadi Rp 150.000.',
+            UbahPendaftaran::kalimatKonfirmasi($hasil),
+        );
+
+        // K32: kalimat hapus tetap paling depan.
+        $this->db->table('pendaftaran')->where('id', $p['id'])->update(['status' => 'lunas']);
+        $hasil = (new UbahPendaftaran())->periksa($p['id'], $kiriman);
+
+        $this->assertTrue($hasil['kembali_menunggu']);
+        $this->assertStringStartsWith('2 atlet akan dihapus: SITI KARANGAN, BUDI CONTOH. 1 ofisial akan dihapus: Bapak Karangan. Pendaftaran ini sudah Lunas', UbahPendaftaran::kalimatKonfirmasi($hasil));
+        $this->assertSame(3, $this->db->table('atlet')->where('pendaftaran_id', $p['id'])->countAllResults(), 'Pratinjau tidak menghapus apa pun.');
+    }
+
+    public function testIsianReguNomorYangTidakDipilihDiabaikan(): void
+    {
+        $p       = $this->buatPendaftaranPanel(['foto' => true]);
+        $kiriman = $this->kirimanDari($p['id']);
+        // Atlet putra tanpa Kanga's Escape, tetapi isian regunya terkirim (misalnya tanpa skrip).
+        $kiriman['atlet'][0]['regu'] = [$this->idInduk['kanga'] => ['regu' => 'ZZZ', 'peran' => 'bukan-peran']];
+
+        $hasil = (new UbahPendaftaran())->simpan($p['id'], $kiriman);
+
+        $this->assertSame([], $hasil['galat']);
+        $this->assertSame($p['total'], $hasil['total']);
+        $this->assertSame(0, $this->db->table('pendaftaran_beregu')->where('pendaftaran_id', $p['id'])->countAllResults());
+        $this->assertSame(0, $this->db->table('atlet_nomor')->where('atlet_id', $p['atlet'][0])->where('regu IS NOT NULL')->countAllResults());
+        $this->assertSame([], (new UbahPendaftaran())->isian($p['id'])['atlet'][0]['regu']);
+    }
+
+    // ---------------------------------------------------------------
     // Biaya
     // ---------------------------------------------------------------
 
@@ -614,7 +771,8 @@ final class PanelUbahPendaftaranTest extends UjiBasisData
         $kiriman = $this->kirimanDari($p['id']);
         $kiriman['penanggung_jawab'][0]['foto']     = self::fotoContoh(60, 40);   // ganti foto
         $kiriman['penanggung_jawab'][0]['nomor_wa'] = '0812-0000-0009';
-        unset($kiriman['penanggung_jawab'][1]);                                     // hapus
+        $kiriman[UbahPendaftaran::KUNCI_HAPUS_PJ] = [$kiriman['penanggung_jawab'][1]['id']];   // hapus
+        unset($kiriman['penanggung_jawab'][1]);
         $kiriman['penanggung_jawab'][] = ['nama' => 'Kak Karangan', 'nomor_wa' => '081200000003', 'foto' => self::fotoContoh()];
 
         $hasil = (new UbahPendaftaran())->simpan($p['id'], $kiriman);
@@ -711,6 +869,8 @@ final class PanelUbahPendaftaranTest extends UjiBasisData
             'sekolah'          => $isian['sekolah'],
             'penanggung_jawab' => $isian['penanggung_jawab'],
             'atlet'            => $atlet,
+            // Atlet yang tersaring ditekan Hapus (F15-05).
+            UbahPendaftaran::KUNCI_HAPUS_ATLET => array_values(array_diff(array_column($isian['atlet'], 'id'), array_column($atlet, 'id'))),
         ];
     }
 

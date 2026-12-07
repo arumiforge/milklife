@@ -13,7 +13,9 @@ use App\Models\SekolahModel;
  * `UbahPendaftaran`, F7-30):
  *
  * 1. `id` penanggung jawab dan atlet harus milik pendaftaran ini, sekali saja;
- *    foto baru harus terbaca.
+ *    foto baru harus terbaca. Setiap baris tersimpan harus ada di kiriman
+ *    atau di daftar hapus (`hapus_pj`, `hapus_atlet`; F15-05, K270), tidak
+ *    keduanya; baris yang tidak ikut terkirim membuat kiriman ditolak.
  * 2. `PemeriksaPendaftaran` dengan data "sudah ada" tanpa pendaftaran ini
  *    (NISN pendaftaran lain, regu tersimpan, induk dengan data nonaktif K98).
  * 3. Biaya (`BiayaUbah`) dan status (`StatusUbah`, K32).
@@ -48,8 +50,16 @@ final class RencanaUbah
         $idAtlet = [];
         $fotoIsi = [];
 
-        $bebankan = MasukanUbah::reguBebankan($kiriman);
-        unset($kiriman[PemeriksaPendaftaran::KUNCI_KONFIRMASI], $kiriman[PemeriksaPendaftaran::KUNCI_TURUN], $kiriman[UbahPendaftaran::KUNCI_BEBANKAN]);
+        $bebankan   = MasukanUbah::reguBebankan($kiriman);
+        $hapusPj    = MasukanUbah::daftar($kiriman[UbahPendaftaran::KUNCI_HAPUS_PJ] ?? null);
+        $hapusAtlet = MasukanUbah::daftar($kiriman[UbahPendaftaran::KUNCI_HAPUS_ATLET] ?? null);
+        unset(
+            $kiriman[PemeriksaPendaftaran::KUNCI_KONFIRMASI],
+            $kiriman[PemeriksaPendaftaran::KUNCI_TURUN],
+            $kiriman[UbahPendaftaran::KUNCI_BEBANKAN],
+            $kiriman[UbahPendaftaran::KUNCI_HAPUS_PJ],
+            $kiriman[UbahPendaftaran::KUNCI_HAPUS_ATLET],
+        );
 
         foreach ($pj as $i => $orang) {
             $orang = is_array($orang) ? $orang : [];
@@ -91,6 +101,10 @@ final class RencanaUbah
 
             $idAtlet[$i] = $id;
         }
+
+        // F15-05: hanya baris yang ditekan Hapus yang dihapus.
+        $pjDihapus    = self::dihapus($hapusPj, $lama['penanggung_jawab'], $idPj, 'penanggung_jawab', UbahPendaftaran::KUNCI_HAPUS_PJ, $galat);
+        $atletDihapus = self::dihapus($hapusAtlet, $lama['atlet'], $idAtlet, 'atlet', UbahPendaftaran::KUNCI_HAPUS_ATLET, $galat);
 
         $kiriman['penanggung_jawab'] = $pj;
         $kiriman['atlet']            = $atlet;
@@ -137,6 +151,8 @@ final class RencanaUbah
             'subtotal_beregu'   => (int) $lama['pendaftaran']['subtotal_beregu'],
             'total'             => $totalLama,
             'atlet_baru'        => count(array_filter($idAtlet, static fn (?int $id): bool => $id === null)),
+            'atlet_dihapus'     => $atletDihapus,
+            'pj_dihapus'        => $pjDihapus,
             'nomor_dada'        => [],
             'tim_dibebankan'    => [],
             'tim_ditinggalkan'  => [],
@@ -177,5 +193,52 @@ final class RencanaUbah
             'atlet'            => $data['atlet'],
             'beregu'           => $data['beregu'],
         ] + $total + $rencana;
+    }
+
+    /**
+     * Daftar hapus satu jenis baris (F15-05): id yang sah dihapus, dengan
+     * namanya. Galat ditambahkan ke `$galat` untuk id yang bukan milik
+     * pendaftaran ini (`$jalurHapus`), id yang tercatat dua kali, id yang
+     * ikut terkirim sebagai baris, dan baris tersimpan yang tidak terkirim dan
+     * tidak ada di daftar hapus (`$jalurBaris`).
+     *
+     * @param list<mixed>                       $daftar    Isi `hapus_pj` atau `hapus_atlet`.
+     * @param array<int, array<string, mixed>> $tersimpan Baris tersimpan per id.
+     * @param array<int, int|null>             $terkirim  Id baris di kiriman (`null` untuk baris baru).
+     * @param list<array{jalur: string, pesan: string}> $galat
+     *
+     * @return array<int, string> id => nama
+     */
+    private static function dihapus(array $daftar, array $tersimpan, array $terkirim, string $jalurBaris, string $jalurHapus, array &$galat): array
+    {
+        $hasil = [];
+
+        foreach ($daftar as $nilai) {
+            $id   = MasukanUbah::id($nilai);
+            $nama = $id !== null && isset($tersimpan[$id]) ? (string) $tersimpan[$id]['nama'] : null;
+
+            $pesan = match (true) {
+                $nama === null                    => 'Data yang akan dihapus tidak dikenal. Muat ulang halaman, lalu ubah lagi.',
+                isset($hasil[$id])                => "Data {$nama} tercatat dua kali untuk dihapus. Muat ulang halaman, lalu ubah lagi.",
+                in_array($id, $terkirim, true)    => "Data {$nama} ikut terkirim, padahal akan dihapus. Muat ulang halaman, lalu ubah lagi.",
+                default                           => null,
+            };
+
+            if ($pesan !== null) {
+                $galat[] = ['jalur' => $jalurHapus, 'pesan' => $pesan];
+
+                continue;
+            }
+
+            $hasil[$id] = $nama;
+        }
+
+        foreach ($tersimpan as $id => $baris) {
+            if (! in_array($id, $terkirim, true) && ! isset($hasil[$id])) {
+                $galat[] = ['jalur' => $jalurBaris, 'pesan' => 'Data ' . $baris['nama'] . ' tidak ikut terkirim. Muat ulang halaman, lalu ubah lagi.'];
+            }
+        }
+
+        return $hasil;
     }
 }

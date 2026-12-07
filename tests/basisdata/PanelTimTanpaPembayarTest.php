@@ -338,6 +338,8 @@ final class PanelTimTanpaPembayarTest extends UjiBasisData
             'sekolah'          => $isian['sekolah'],
             'penanggung_jawab' => $isian['penanggung_jawab'],
             'atlet'            => $atlet,
+            // Atlet yang tersaring ditekan Hapus (F15-05).
+            UbahPendaftaran::KUNCI_HAPUS_ATLET => array_values(array_diff(array_column($isian['atlet'], 'id'), array_column($atlet, 'id'))),
         ];
     }
 

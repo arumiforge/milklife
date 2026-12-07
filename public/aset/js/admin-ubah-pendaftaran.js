@@ -5,11 +5,19 @@
  * formulir, templat kartu (`#templat-pj`, `#templat-atlet`), dan data JSON
  * `#data-ubah` (jenjang, kelompok umur aktif, aturan). Skrip ini:
  *
- * - menambah dan menghapus kartu penanggung jawab dan atlet,
+ * - menambah dan menghapus kartu penanggung jawab dan atlet. Kartu baru
+ *   langsung dibuang; kartu tersimpan diciutkan menjadi baris "Atlet <nama>
+ *   akan dihapus saat disimpan." dengan tombol Batalkan, isiannya dimatikan
+ *   (`fieldset.isi-kartu` disabled, jadi tidak terkirim), dan id-nya dikirim
+ *   di `hapus_atlet[]` atau `hapus_pj[]` (F15-05, K270). Server menolak
+ *   kiriman yang tidak membawa baris tersimpan dan tidak menghapusnya,
  * - memperkecil foto baru di peramban (sisi terpanjang 800 piksel, JPEG) ke
  *   isian tersembunyi `penanggung_jawab[<k>][foto]`, seperti wizard,
  * - menampilkan kelompok umur atlet dan hanya pilihan nomor lomba yang cocok
  *   (yang sudah dicentang tetap tampil supaya bisa dihapus centangnya),
+ * - menampilkan dan menyalakan pilihan regu dan inti/cadangan hanya untuk
+ *   nomor beregu yang dicentang; yang lain dimatikan supaya tidak terkirim
+ *   (kiriman ramping, F15-05),
  * - sebelum menyimpan, mengirim isian dengan `pratinjau=1` ke alamat yang
  *   sama. Server memeriksa semua aturan tanpa menulis apa pun dan menjawab
  *   galat, atau kalimat konfirmasi (K32: status kembali ke Menunggu; K59:
@@ -67,10 +75,50 @@
     // Kartu: tambah, hapus, nomor urut
     // ------------------------------------------------------------------
 
+    // Kartu yang ikut terkirim, urut seperti di kiriman (jalur galat server
+    // `atlet.2` = kartu ketiga di sini). Kartu yang akan dihapus dilewati.
+    function kartuAktif(pemilih, daftar) {
+        return $$(pemilih, daftar).filter(function (kartu) { return !kartu.hasAttribute('data-dihapus'); });
+    }
+
     function nomoriKartu() {
-        [daftarPj, daftarAtlet].forEach(function (daftar) {
-            $$('.urut-kartu', daftar).forEach(function (el, i) { el.textContent = String(i + 1); });
+        [kartuAktif('.kartu-pj', daftarPj), kartuAktif('.kartu-atlet', daftarAtlet)].forEach(function (daftar) {
+            daftar.forEach(function (kartu, i) {
+                var urut = kartu.querySelector('.urut-kartu');
+                if (urut) {
+                    urut.textContent = String(i + 1);
+                }
+            });
         });
+    }
+
+    // Kartu tersimpan: ciutkan menjadi baris "akan dihapus" (atau kembalikan).
+    function tandaiHapus(kartu, hapus) {
+        var isi = kartu.querySelector('.isi-kartu');
+        var baris = kartu.querySelector('.baris-hapus');
+        var teks = baris.querySelector('.teks-hapus');
+        var kotakNama = isi.querySelector('[data-isian="nama"]');
+        var nama = kotakNama ? kotakNama.value.trim() : '';
+        if (kotakNama && kotakNama.classList.contains('uppercase')) {
+            nama = nama.toUpperCase();
+        }
+
+        if (hapus) {
+            teks.textContent = teks.getAttribute('data-sebutan') + ' ' + (nama || 'ini') + ' akan dihapus saat disimpan.';
+            kartu.setAttribute('data-dihapus', '1');
+        } else {
+            kartu.removeAttribute('data-dihapus');
+        }
+        isi.disabled = hapus;
+        isi.hidden = hapus;
+        baris.hidden = !hapus;
+        baris.querySelector('input[type="hidden"]').disabled = !hapus;
+        nomoriKartu();
+
+        var fokus = hapus ? baris.querySelector('.batal-hapus') : isi.querySelector('.hapus-kartu');
+        if (fokus) {
+            fokus.focus();
+        }
     }
 
     function tambahKartu(idTemplat, daftar) {
@@ -97,9 +145,18 @@
         var hapus = kartu.querySelector('.hapus-kartu');
         if (hapus) {
             hapus.addEventListener('click', function () {
+                if (kartu.querySelector('.baris-hapus')) {
+                    tandaiHapus(kartu, true);
+                    return;
+                }
                 kartu.remove();
                 nomoriKartu();
             });
+        }
+
+        var batal = kartu.querySelector('.batal-hapus');
+        if (batal) {
+            batal.addEventListener('click', function () { tandaiHapus(kartu, false); });
         }
 
         var foto = kartu.querySelector('.pilih-foto');
@@ -112,7 +169,8 @@
                 el.addEventListener('change', function () { saringNomor(kartu); });
             });
             $$('input[data-isian="nomor"]', kartu).forEach(function (el) {
-                el.addEventListener('change', function () { saringNomor(kartu); tampilkanRegu(el); });
+                el.addEventListener('change', function () { saringNomor(kartu); tampilkanRegu(kartu, el); });
+                tampilkanRegu(kartu, el);
             });
             saringNomor(kartu);
         }
@@ -277,12 +335,13 @@
         return kategori === 'mix' || (kategori === 'putra' && jk === 'L') || (kategori === 'putri' && jk === 'P');
     }
 
-    // Pilihan regu dan inti/cadangan hanya tampil untuk nomor beregu yang dicentang (K105).
-    function tampilkanRegu(kotak) {
-        var pilihan = kotak.closest('.form-check');
-        var regu = pilihan ? pilihan.querySelector('[data-regu-untuk]') : null;
+    // Pilihan regu dan inti/cadangan hanya tampil dan terkirim untuk nomor
+    // beregu yang dicentang (K105, F15-05).
+    function tampilkanRegu(kartu, kotak) {
+        var regu = kartu.querySelector('[data-regu-untuk="' + kotak.value + '"]');
         if (regu) {
             regu.hidden = !kotak.checked;
+            $$('select, input', regu).forEach(function (el) { el.disabled = !kotak.checked; });
         }
     }
 
@@ -358,10 +417,10 @@
             return [formulir.querySelector('#judul-sekolah').closest('section').querySelector('[data-isian="' + bagian[1] + '"]')];
         }
         if (bagian[0] === 'atlet' && bagian.length >= 2) {
-            kartu = $$('.kartu-atlet', daftarAtlet)[Number(bagian[1])];
+            kartu = kartuAktif('.kartu-atlet', daftarAtlet)[Number(bagian[1])];
         }
         if (bagian[0] === 'penanggung_jawab' && bagian.length >= 2) {
-            kartu = $$('.kartu-pj', daftarPj)[Number(bagian[1])];
+            kartu = kartuAktif('.kartu-pj', daftarPj)[Number(bagian[1])];
         }
         if (!kartu || !bagian[2]) {
             return [];
