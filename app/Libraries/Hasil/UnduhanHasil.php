@@ -12,6 +12,11 @@ use App\Libraries\Panel\EksporExcel;
  * PDF A4 atau F4 tegak berkepala "HASIL LOMBA" dan nama nomornya (F14-04, K241),
  * babak berurutan dengan Final paling akhir; Excel satu lembar per babak.
  *
+ * Cara start (F15-11, K272): kolom Heat dan Lintasan hanya untuk Heat dan
+ * lintasan; start bersama berkolom Kelompok (bila lebih dari satu) dan
+ * Urutan; lapangan hanya Urutan. Babak berperingkat gabungan (Final beberapa
+ * heat, start bersama beberapa kelompok) diberi catatan di PDF.
+ *
  *     $unduhan = new UnduhanHasil($nomor, $semuaBabak);   // HasilLomba::nomor(), ::semuaBabak()
  *     $unduhan->pdf('f4');
  *     $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx'));
@@ -53,9 +58,9 @@ final class UnduhanHasil
         $beregu = $this->nomor['jenis'] === 'beregu';
         $kolom  = [
             'peringkat'  => ['judul' => 'Peringkat', 'jenis' => 'angka'],
-            // Hasil lapangan apa adanya (F12-02, K197).
-            'seri'        => ['judul' => PembagiSeri::pakaiLintasan($this->nomor['jenis_hasil']) ? 'Heat' : 'Kelompok', 'jenis' => 'angka'],
-            'lintasan'    => ['judul' => PembagiSeri::pakaiLintasan($this->nomor['jenis_hasil']) ? 'Lintasan' : 'Urutan Tampil', 'jenis' => 'angka'],
+            // Hasil lapangan apa adanya (F12-02, K197); judul menurut cara start per babak (F15-11).
+            'seri'        => ['judul' => 'Heat', 'jenis' => 'angka'],
+            'lintasan'    => ['judul' => 'Lintasan', 'jenis' => 'angka'],
             'urutan_tiba' => ['judul' => 'Urutan Tiba', 'jenis' => 'angka'],
             'nomor_dada' => 'BIB',
             'nama'       => $beregu ? 'Regu' : 'Nama',
@@ -86,7 +91,7 @@ final class UnduhanHasil
         $utama = null;
 
         foreach ($this->babak as $b) {
-            $lembar = (new EksporExcel(DaftarPeserta::judulLembar($b['nama'], $pakai), $kolom))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + [
+            $lembar = (new EksporExcel(DaftarPeserta::judulLembar($b['nama'], $pakai), self::kolomBabak($kolom, CaraStart::tampilHasil($this->nomor, $b)['kolom'])))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + [
                 'acara'      => $b['nomor_acara'] ?? null,
                 'peringkat'  => $h['peringkat'],
                 'seri'        => $h['seri'],
@@ -110,6 +115,28 @@ final class UnduhanHasil
         }
 
         return $utama ?? new EksporExcel('Hasil', $kolom);
+    }
+
+    /**
+     * Kolom Excel satu babak: Heat hanya bila ada heat atau kelompok, judul
+     * Lintasan atau Urutan menurut cara start (F15-11).
+     *
+     * @param array<string, array{judul: string, jenis?: string}|string> $kolom
+     * @param array{seri: string|null, tempat: string}                   $tempat `CaraStart::kolom()`
+     *
+     * @return array<string, array{judul: string, jenis?: string}|string>
+     */
+    private static function kolomBabak(array $kolom, array $tempat): array
+    {
+        if ($tempat['seri'] === null) {
+            unset($kolom['seri']);
+        } else {
+            $kolom['seri'] = ['judul' => $tempat['seri'], 'jenis' => 'angka'];
+        }
+
+        $kolom['lintasan'] = ['judul' => $tempat['tempat'], 'jenis' => 'angka'];
+
+        return $kolom;
     }
 
     /**

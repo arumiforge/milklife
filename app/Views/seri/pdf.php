@@ -7,6 +7,11 @@
  * satu tabel: lintasan (atau urutan), BIB (K248), nama, sekolah, dan kolom
  * prestasi kosong untuk juri. Kode (F11-07, K240) di depan judul babak.
  *
+ * Cara start (F15-11, K272): kolom Heat dan Lint. hanya untuk Heat dan
+ * lintasan; start bersama per kelompok berkolom Urut (judul "Kelompok n",
+ * atau "Urutan start" bila satu daftar); lapangan satu daftar "Urutan
+ * tampil" berkolom Urut. Babak berperingkat gabungan diberi catatan.
+ *
  * @var string                     $dokumen judul kepala, `UnduhanSeri::HEAT` atau `LEMBAR_JURI`
  * @var string                     $judul   nomor, babak, atau hari
  * @var list<array<string, mixed>> $daftar  `SeriLintasan::untukUnduhan()`
@@ -14,6 +19,7 @@
  */
 
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\UnduhanSeri;
@@ -50,7 +56,8 @@ use App\Libraries\Hasil\UnduhanSeri;
 <?php foreach ($daftar as $d) : ?>
     <?php
     $b        = $d['babak'];
-    $lintasan = $b['aturan']['lintasan'];
+    $cara     = $b['aturan']['cara_start'];
+    $kolom    = $b['kolom'];
     $jadwal   = UnduhanSeri::jadwal($b);
     $lolos    = $d['lolos'];
     $beregu   = $b['nomor']['jenis'] === 'beregu';
@@ -68,13 +75,15 @@ use App\Libraries\Hasil\UnduhanSeri;
                     <tr><td class="info" colspan="<?= $lebar ?>">
                         <?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?>
                         <?php if ($lolos !== '') : ?> · <?= esc(ucfirst($lolos)) ?><?php endif ?>
+                        <?php if ($cara !== null && $cara !== CaraStart::LINTASAN) : ?> · <?= esc(CaraStart::LABEL[$cara]) ?>, tanpa lintasan<?php endif ?>
+                        <?php if ($b['peringkat_gabungan']) : ?> · Peringkat gabungan semua <?= esc(mb_strtolower((string) $kolom['seri'])) ?><?php endif ?>
                         <?php if (! $b['dikunci']) : ?> · <span class="belum">Belum dikunci, bisa berubah</span><?php endif ?>
                     </td></tr>
                 <?php endif ?>
                 <?php $pertama = false ?>
-                <tr><td class="heat" colspan="<?= $lebar ?>"><?= $seri === 0 ? 'Belum dibagi' : ($lintasan ? 'Heat ' . $seri : 'Kelompok ' . $seri) ?> (<?= count($peserta) ?> <?= $beregu ? 'regu' : 'atlet' ?>)</td></tr>
+                <tr><td class="heat" colspan="<?= $lebar ?>"><?= esc(CaraStart::judulSeri($cara, $kolom, $seri)) ?> (<?= count($peserta) ?> <?= $beregu ? 'regu' : 'atlet' ?>)</td></tr>
                 <tr>
-                    <th width="16mm"><?= $lintasan ? 'Lintasan' : 'Urutan' ?></th>
+                    <th width="16mm"><?= esc(CaraStart::singkat($kolom['tempat'])) ?></th>
                     <?php if (! $beregu) : ?><th width="20mm">BIB</th><?php endif ?>
                     <th<?= $beregu ? '' : ' width="46mm"' ?>><?= $beregu ? 'Regu' : 'Nama' ?></th>
                     <th>Sekolah</th>
@@ -97,6 +106,7 @@ use App\Libraries\Hasil\UnduhanSeri;
     <?php endforeach ?>
 <?php endforeach ?>
 
-<div class="catatan">Q berarti lolos ke babak berikutnya, dipilih panitia dari hasil lapangan. Daftar terbaru ada di panel admin dan halaman Jadwal situs pendaftaran.</div>
+<?php // Tanda Q hanya untuk Heat dan lintasan (K272 butir 5). ?>
+<div class="catatan"><?= in_array('Heat', array_map(static fn (array $d): ?string => $d['babak']['kolom']['seri'], $daftar), true) ? 'Q berarti lolos ke babak berikutnya, dipilih panitia dari hasil lapangan. ' : '' ?>Daftar terbaru ada di panel admin dan halaman Jadwal situs pendaftaran.</div>
 </body>
 </html>

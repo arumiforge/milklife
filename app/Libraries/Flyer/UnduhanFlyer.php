@@ -2,11 +2,11 @@
 
 namespace App\Libraries\Flyer;
 
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\MetodeKlasemen;
-use App\Libraries\Hasil\PembagiSeri;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\UnduhanJadwal;
 
@@ -20,6 +20,9 @@ use App\Libraries\Hasil\UnduhanJadwal;
  * - Juara umum hanya menghitung nomor yang sudah terbit, seperti klasemen
  *   publik, karena flyer untuk media sosial.
  * - Daftar start hanya untuk babak yang daftar heat-nya sudah dikunci.
+ *   Sebutan mengikuti cara start (F15-11, K272): Heat dan Lintasan, Kelompok
+ *   dan Urutan (start bersama beberapa kelompok), atau satu daftar Urutan
+ *   (start bersama satu kelompok, lapangan).
  * - Jadwal publik (`jadwalPublik()`) disimpan di `writable/cache/flyer/`
  *   dengan kunci isi jadwal, jadi unduhan berulang tidak menggambar ulang.
  *
@@ -185,8 +188,9 @@ final class UnduhanFlyer
     }
 
     /**
-     * Flyer daftar start satu babak: satu gambar per heat (heat yang lebih
-     * dari 8 peserta dipecah).
+     * Flyer daftar start satu babak: satu gambar per heat atau kelompok
+     * (yang lebih dari 8 peserta dipecah), atau satu daftar untuk start
+     * bersama tanpa kelompok dan lapangan.
      *
      * @throws FlyerDitolak babak tidak ada, belum dibagi, atau belum dikunci
      */
@@ -207,7 +211,8 @@ final class UnduhanFlyer
             throw new FlyerDitolak('Babak ' . $babak['nama'] . ' belum dibagi ke heat.');
         }
 
-        $lintasan = PembagiSeri::pakaiLintasan((string) $nomor['jenis_hasil']);
+        $cara     = $babak['aturan']['cara_start'];
+        $kolom    = $babak['kolom'];
         $beregu   = $nomor['jenis'] === 'beregu';
         $jamSeri  = JadwalPertandingan::bacaJamSeri(db_connect()->table('babak')->select('jam_seri')->where('id', $babakId)->get()->getRow()?->jam_seri);
         $jpg      = [];
@@ -222,11 +227,11 @@ final class UnduhanFlyer
             }
 
             $gambar = FlyerHasil::gambar([
-                'kecil'      => 'Daftar start ' . $babak['nama'] . ' · ' . ($lintasan ? 'Heat ' : 'Kelompok ') . $nomorSeri,
+                'kecil'      => 'Daftar start ' . $babak['nama'] . ' · ' . CaraStart::judulSeri($cara, $kolom, $nomorSeri),
                 'judul'      => $nomor['nama'] . ' ' . $nomor['kelompok_umur'],
                 'keterangan' => [IdentitasAcara::namaSeri(), implode(' | ', $hariTempat)],
                 'kategori'   => $nomor['kategori'],
-                'label_kiri' => $lintasan ? 'Lintasan' : 'Urutan',
+                'label_kiri' => $kolom['tempat'],
                 'prestasi'   => false,
             ], array_map(static fn (array $p): array => [
                 'kiri'    => $p['lintasan'] === null ? '–' : (string) $p['lintasan'],
@@ -237,7 +242,7 @@ final class UnduhanFlyer
 
             foreach ($gambar as $i => $isi) {
                 $jpg[]    = $isi;
-                $bagian[] = ($lintasan ? 'Heat' : 'Kelompok') . $nomorSeri . (count($gambar) > 1 ? '_' . ($i + 1) : '');
+                $bagian[] = ($kolom['seri'] === null ? 'Daftar' : $kolom['seri'] . $nomorSeri) . (count($gambar) > 1 ? '_' . ($i + 1) : '');
             }
         }
 

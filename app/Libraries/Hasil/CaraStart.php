@@ -112,6 +112,86 @@ final class CaraStart
     }
 
     /**
+     * Judul satu heat atau kelompok di daftar start (F15-11): "Heat 2",
+     * "Kelompok 1", "Urutan start" (start bersama satu daftar), "Urutan
+     * tampil" (lapangan), atau "Belum dibagi" untuk seri 0.
+     *
+     * @param array{seri: string|null, tempat: string} $kolom `kolom()`
+     */
+    public static function judulSeri(?string $cara, array $kolom, int $seri): string
+    {
+        if ($seri === 0) {
+            return 'Belum dibagi';
+        }
+
+        if ($kolom['seri'] === null) {
+            return $cara === self::LAPANGAN ? 'Urutan tampil' : 'Urutan start';
+        }
+
+        return $kolom['seri'] . ' ' . $seri;
+    }
+
+    /**
+     * Judul kolom singkat untuk tabel sempit (F15-11): Lintasan => "Lint.",
+     * Urutan => "Urut", Kelompok => "Klp.", Heat tetap.
+     */
+    public static function singkat(string $judul): string
+    {
+        return ['Lintasan' => 'Lint.', 'Urutan' => 'Urut', 'Kelompok' => 'Klp.'][$judul] ?? $judul;
+    }
+
+    /**
+     * Banyak heat atau kelompok yang berisi peserta di baris hasil.
+     *
+     * @param list<array<string, mixed>> $baris `HasilLomba::hasilBabak()`
+     */
+    public static function jumlahSeri(array $baris): int
+    {
+        return count(array_unique(array_filter(array_map(static fn (array $h): ?int => isset($h['seri']) ? (int) $h['seri'] : null, $baris), static fn (?int $s): bool => $s !== null)));
+    }
+
+    /**
+     * Tampilan hasil satu babak menurut cara start nomornya (F15-11):
+     * `kolom` judul kolom (`kolom()`), `gabungan` peringkat gabungan semua
+     * heat atau kelompok, dan `sebutan` ("heat" atau "kelompok") untuk
+     * catatan peringkat gabungan.
+     *
+     * @param array<string, mixed> $nomor `HasilLomba::nomor()`
+     * @param array<string, mixed> $babak satu butir `HasilLomba::semuaBabak()`
+     *
+     * @return array{kolom: array{seri: string|null, tempat: string}, gabungan: bool, jumlah_seri: int, sebutan: string}
+     */
+    public static function tampilHasil(array $nomor, array $babak): array
+    {
+        $cara   = self::dari($nomor['cara_start'] ?? null);
+        $jumlah = self::jumlahSeri($babak['hasil'] ?? []);
+        $kolom  = self::kolom($cara, $jumlah, (string) $nomor['jenis_hasil']);
+
+        return [
+            'kolom'       => $kolom,
+            'gabungan'    => self::peringkatGabungan($cara, (bool) ($babak['final'] ?? false), $jumlah),
+            'jumlah_seri' => $jumlah,
+            'sebutan'     => $cara === self::BERSAMA ? 'kelompok' : 'heat',
+        ];
+    }
+
+    /**
+     * Tempat satu baris hasil di lapangan (F15-11), misalnya "Heat 2 · Lint. 4",
+     * "Kelompok 2 · Urut 5", atau "Urut 3"; heat atau kelompok hanya ditulis
+     * bila kolomnya ada.
+     *
+     * @param array{seri: string|null, tempat: string} $kolom `kolom()`
+     * @param array<string, mixed>                     $h     satu baris `HasilLomba::hasilBabak()`
+     */
+    public static function teksTempat(array $kolom, array $h): string
+    {
+        return implode(' · ', array_filter([
+            $kolom['seri'] === null || ($h['seri'] ?? null) === null ? '' : $kolom['seri'] . ' ' . $h['seri'],
+            ($h['lintasan'] ?? null) === null ? '' : self::singkat($kolom['tempat']) . ' ' . $h['lintasan'],
+        ]));
+    }
+
+    /**
      * Peringkat babak ini gabungan semua heat atau kelompok (K272 butir 1
      * dan 3)? Final Heat dan lintasan yang dibagi lebih dari satu heat, dan
      * start bersama yang dibagi lebih dari satu kelompok. Juri tetap mengisi

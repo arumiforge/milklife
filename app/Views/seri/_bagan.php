@@ -5,22 +5,26 @@
  * beserta tanda lolos Q (dipilih panitia, K196). Dipakai halaman publik `jadwal/<id babak>` dan halaman
  * admin Seri dan lintasan per nomor. Tailwind, tanpa JavaScript.
  *
+ * Cara start (F15-11, K272): sebutan mengikuti `kolom` tiap babak, yaitu
+ * Heat dan lintasan, Kelompok dan urutan (start bersama beberapa kelompok),
+ * atau satu daftar urutan (start bersama satu kelompok, lapangan). Babak
+ * berperingkat gabungan diberi catatan.
+ *
  *     <?= view('seri/_bagan', ['bagan' => $bagan, 'jenisHasil' => 'waktu', 'publik' => true, 'aktif' => 12], ['saveData' => false]) ?>
  *
  * @var list<array<string, mixed>> $bagan      `SeriLintasan::bagan()`
  * @var string                     $jenisHasil jenis hasil nomor
  * @var bool                       $publik     tautan ke halaman publik (true) atau admin (false)
  * @var int|null                   $aktif      id babak yang sedang dibuka
- * @var bool|null                  $lintasan   nomor berlintasan (false = urutan tampil)
  */
 
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SeriLintasan;
 
 // ikon-sprite: clock circle-play circle-check arrow-right arrow-down lock
 $warnaStatus = ['belum' => 'abu', 'berlangsung' => 'oranye', 'selesai' => 'hijau'];
 $ikonStatus  = ['belum' => 'clock', 'berlangsung' => 'circle-play', 'selesai' => 'circle-check'];
-$lintasan  ??= true;
 $aktif     ??= null;
 $jumlah      = count($bagan);
 ?>
@@ -30,6 +34,7 @@ $jumlah      = count($bagan);
         $teksLolos = SeriLintasan::teksLolos($b['tanda'], $b['ke']);
         $alamat    = $publik ? ($b['dikunci'] ? site_url('jadwal/' . $b['id']) : null) : site_url('admin/seri/babak/' . $b['id']);
         $ini       = $aktif === $b['id'];
+        $kolom     = $b['kolom'];
         ?>
         <li class="flex min-w-0 flex-col lg:flex-row" data-bagan-babak="<?= $b['id'] ?>" data-status="<?= esc($b['status'], 'attr') ?>">
             <section class="min-w-0 flex-1 rounded-2xl border <?= $ini ? 'border-gray-200 bg-primary-50' : 'border-gray-200 bg-white' ?> p-4 shadow-lembut" aria-label="<?= esc($b['nama'], 'attr') ?>">
@@ -45,8 +50,11 @@ $jumlah      = count($bagan);
                 </header>
                 <p class="mt-1 text-sm text-gray-600">
                     <?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'] ?? null)) ?><?= $b['tanggal'] === null ? 'Jadwal menyusul' : esc(JadwalPertandingan::namaHari($b['tanggal']) . ($b['jam'] === null ? '' : ', ' . jam_id($b['jam']))) ?>
-                    <?php if ($b['jumlah_seri'] > 1) : ?> · <?= $b['jumlah_seri'] ?> <?= $lintasan ? 'seri' : 'kelompok' ?><?php endif ?>
+                    <?php if ($b['jumlah_seri'] > 1 && $kolom['seri'] !== null) : ?> · <?= $b['jumlah_seri'] ?> <?= esc(mb_strtolower($kolom['seri'])) ?><?php endif ?>
                 </p>
+                <?php if ($b['peringkat_gabungan']) : ?>
+                    <p class="mt-1 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>Peringkat gabungan semua <?= esc(mb_strtolower((string) $kolom['seri'])) ?> menurut waktu.</p>
+                <?php endif ?>
                 <?php if ($teksLolos !== '') : ?>
                     <p class="mt-1 text-sm font-semibold text-gray-800" data-aturan-lolos><?= esc($teksLolos) ?></p>
                 <?php endif ?>
@@ -59,12 +67,12 @@ $jumlah      = count($bagan);
                     <div class="mt-3 space-y-3">
                         <?php foreach ($b['seri'] as $nomorSeri => $peserta) : ?>
                             <div>
-                                <p class="font-bold tracking-wide text-oranye-700 uppercase <?= $publik ? 'text-sm' : 'text-xs' ?>"><?= $nomorSeri === 0 ? 'Belum dibagi' : ($lintasan ? 'Heat ' . $nomorSeri : 'Kelompok ' . $nomorSeri) ?></p>
+                                <p class="font-bold tracking-wide text-oranye-700 uppercase <?= $publik ? 'text-sm' : 'text-xs' ?>"><?= esc(CaraStart::judulSeri($b['cara_start'], $kolom, $nomorSeri)) ?></p>
                                 <ul class="mt-1 divide-y divide-gray-100 rounded-lg border border-gray-100">
                                     <?php foreach ($peserta as $p) : ?>
                                         <?php $tanda = $b['tanda'][$p['kunci']] ?? null; ?>
                                         <li class="flex items-center gap-2 px-2 py-1.5 text-sm<?= $tanda !== null ? ' bg-green-50' : '' ?>" data-peserta-bagan="<?= esc($p['kunci'], 'attr') ?>">
-                                            <span class="w-6 shrink-0 text-center font-bold text-primary-800"><?= $p['lintasan'] ?? '–' ?></span>
+                                            <span class="w-6 shrink-0 text-center font-bold text-primary-800" title="<?= esc($kolom['tempat'], 'attr') ?>"><?= $p['lintasan'] ?? '–' ?></span>
                                             <span class="min-w-0 flex-1">
                                                 <span class="block font-semibold break-words text-gray-900"><?= esc($p['nama']) ?></span>
                                                 <span class="block truncate text-gray-600 <?= $publik ? 'text-sm' : 'text-xs' ?>"><?= esc($p['sekolah']) ?></span>
