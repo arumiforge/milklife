@@ -5,6 +5,7 @@ Folder kerja aset gambar Tahap 9 (K140), Tahap 10 (K153), Tahap 11 (K175), dan T
 | Folder | Isi | Ditulis oleh |
 |---|---|---|
 | `referensi/` | Rujukan gaya dari pemilik: `flyer-*-seri-1.jpg` (flyer jadwal, hasil dengan nama atlet disamarkan, dan perolehan medali Seri 1), K242; `gaya-anime-lintasan.webp` (gaya ilustrasi Tahap 10) dan `hero-editorial.webp` (tata hero foto editorial), K153; `stadion-ssa-*.webp` (foto Supersoccer Arena Kudus, rujukan bentuk stadion), K158 | Claude |
+| `referensi/mockup-k305-k310/` | Mockup koordinator 7 Desember 2026 yang disetujui pemilik (K312): Dasbor admin dan Heat dan lintasan (K305, F15-37, F15-38), Beranda desktop dan ponsel dengan kolase dan urutan ganti per kotak (K307, F15-40), kepala logo tengah posisi atas dan kapsul (K310, F15-30). Data contoh rekaan | Claude |
 | `tugas/` | Brief satu tugas gambar per berkas, `G<tahap>-<urut>-<slug>.md` | Claude |
 | `catatan/` | Catatan pembuatan per tugas: berkas, ukuran, ringkasan prompt | Codex |
 | `../public/aset/gambar/<folder di brief>/` | Gambar jadi yang dipakai web | Codex |
