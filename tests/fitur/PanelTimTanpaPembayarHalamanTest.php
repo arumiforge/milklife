@@ -96,7 +96,7 @@ final class PanelTimTanpaPembayarHalamanTest extends UjiBasisData
 
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/rekap/keuangan/excel'));
         $this->assertSame(['Keuangan', 'Tim Tanpa Pembayar'], array_keys($lembar));
-        $this->assertSame('Biaya Regu Belum Ditagih', $lembar['Tim Tanpa Pembayar'][0][5]);
+        $this->assertSame('Biaya regu belum ditagih', $lembar['Tim Tanpa Pembayar'][0][5]);
         $this->assertSame("Kanga's Escape putra Regu A", $lembar['Tim Tanpa Pembayar'][1][1]);
         $this->assertSame(100000, (int) $lembar['Tim Tanpa Pembayar'][1][5]);
         $this->assertCount(2, $lembar['Tim Tanpa Pembayar']);

@@ -299,8 +299,8 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertSame('201', trim($xpath->query('//table[@data-tabel-jadwal]/tbody/tr[@data-babak="' . $babak['penyisihan'] . '"]/td[1]')->item(0)->textContent));
         $this->assertSame('Kode 202', trim($xpath->query('//li[@data-babak="' . $babak['final'] . '"]//*[@data-nomor-acara]')->item(0)->textContent));
 
-        $html = (new App\Libraries\Hasil\UnduhanJadwal(self::HARI_NANTI, (new JadwalPertandingan())->perHari()[self::HARI_NANTI]))->html(false);
-        $this->assertStringContainsString('<th width="15mm">Kode</th>', $html);
+        $html = (new App\Libraries\Hasil\UnduhanJadwal(self::HARI_NANTI, (new JadwalPertandingan())->perHari()[self::HARI_NANTI]))->html();
+        $this->assertStringContainsString('<th width="13mm">Kode</th>', $html);
 
         $juri = $this->bukaSebagaiAdmin('admin/juri');
         $this->assertStringContainsString('Kode 201 · Penyisihan', html_entity_decode((string) $juri->getBody()));
@@ -372,7 +372,8 @@ final class JadwalPertandinganTest extends UjiBasisData
 
         // Halaman hasil admin dan PDF hasil.
         $this->assertStringContainsString('Kode 107', (string) $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $this->idInduk['lari60putra'])->getBody());
-        $this->assertStringContainsString('Kode 107 · Final', (new App\Libraries\Hasil\UnduhanHasil($nomor, $semua))->html(false));
+        // PDF hasil = Buku Hasil satu nomor (F15-26): babak tanpa hasil belum dicetak; kode di judul babak diuji di BukuHasilTest.
+        $this->assertStringContainsString(App\Libraries\Hasil\BukuHasil::KOSONG_NOMOR, (new App\Libraries\Hasil\UnduhanHasil($nomor, $semua))->html());
 
         // Excel hasil: kolom Kode hanya bila ada babak bernomor.
         $lembar = (new App\Libraries\Hasil\UnduhanHasil($nomor, $semua))->excel()->lembar();
@@ -387,7 +388,7 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertSame([null, 107], array_column($seri->bagan($this->idInduk['lari60putra'], false), 'nomor_acara'));
         $this->assertStringContainsString('Kode 107 · Final', html_entity_decode((string) $this->bukaSebagaiAdmin('admin/seri/babak/' . $babak['final'])->getBody()));
         $daftar = [['babak' => $seri->babak($babak['final']), 'seri' => [0 => []], 'lolos' => '']];
-        $this->assertStringContainsString('Kode 107 · Lari 60 m', (new App\Libraries\Hasil\UnduhanSeri('Lari 60 m', $daftar))->html(false));
+        $this->assertStringContainsString('Kode 107 · Lari 60 m', (new App\Libraries\Hasil\UnduhanSeri('Lari 60 m', $daftar))->html());
     }
 
     // ---------- Status ----------
@@ -480,7 +481,7 @@ final class JadwalPertandinganTest extends UjiBasisData
         $publik->assertOK();
         $this->assertStringStartsWith('%PDF', $publik->response()->getBody());
 
-        $html = (new App\Libraries\Hasil\UnduhanJadwal(self::HARI_NANTI, (new JadwalPertandingan())->perHari()[self::HARI_NANTI]))->html(false);
+        $html = (new App\Libraries\Hasil\UnduhanJadwal(self::HARI_NANTI, (new JadwalPertandingan())->perHari()[self::HARI_NANTI]))->html();
         $this->assertStringContainsString('Sabtu, 5 Desember 2099', $html);
         $this->assertStringContainsString('07.30', $html);
         $this->assertStringNotContainsString('07:30', $html);

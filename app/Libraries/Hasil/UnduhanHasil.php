@@ -10,20 +10,19 @@ use App\Libraries\Panel\EksporExcel;
 
 /**
  * Unduhan PDF dan Excel hasil satu nomor lomba, semua babak (F8-04, K124 butir 8).
- * PDF A4 atau F4 tegak berkepala "HASIL LOMBA" dan nama nomornya (F14-04, K241),
- * babak berurutan dengan Final paling akhir; Excel satu lembar per babak.
  *
- * Cara start (F15-11, K272): kolom Heat dan Lintasan hanya untuk Heat dan
- * lintasan; start bersama berkolom Kelompok (bila lebih dari satu) dan
- * Urutan; lapangan hanya Urutan. Babak berperingkat gabungan (Final beberapa
- * heat, start bersama beberapa kelompok) diberi catatan di PDF.
+ * PDF A4 atau F4 tegak = halaman Buku Hasil untuk nomor itu saja (F15-26,
+ * K298, `BukuHasil::pdfNomor()`): kop, "Event n", tabel per babak dan heat
+ * bergaya Hy-Tek, tanpa sampul, daftar isi, medali, dan tanda tangan. Di
+ * panel babak yang belum terbit ikut tercetak supaya bisa diperiksa dulu.
  *
- * Judul kolom, nama nomor, nama lembar babak, dan kode keterangan memakai
- * label laporan Pengaturan > Istilah (F15-13, K273); nama berkas tetap.
- *
- * Tanda hasil (F15-25, K297, K298): sel prestasi berisi prestasi lalu kode
- * dan pasal bila ada; CR di kolom tanpa judul tepat setelah prestasi
- * (seperti Buku Hasil, K295), hanya di lembar babak yang punya rekor.
+ * Excel satu lembar per babak. Cara start (F15-11, K272): kolom Heat dan
+ * Lintasan hanya untuk Heat dan lintasan; start bersama berkolom Kelompok
+ * (bila lebih dari satu) dan Urutan; lapangan hanya Urutan. Judul kolom,
+ * nama lembar babak, dan kode memakai label laporan Pengaturan > Istilah
+ * (F15-13, K273); nama berkas tetap. Sel prestasi berisi prestasi lalu kode
+ * dan pasal bila ada; CR di kolom tanpa judul tepat setelah prestasi, hanya
+ * di lembar babak yang punya rekor (F15-25, K297, K298).
  *
  *     $unduhan = new UnduhanHasil($nomor, $semuaBabak);   // HasilLomba::nomor(), ::semuaBabak()
  *     $unduhan->pdf('f4');
@@ -47,20 +46,29 @@ final class UnduhanHasil
         return 'Hasil_' . PdfHariLomba::rapat($nomor['kelompok_umur'] . ' ' . $nomor['nama']) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
     }
 
-    public function html(bool $logo): string
+    /**
+     * Data Buku Hasil nomor ini, termasuk babak yang belum terbit.
+     *
+     * @return array<string, mixed>
+     */
+    public function data(): array
     {
-        return view('hasil/pdf', [
-            'nomor'     => $this->nomor,
-            'babak'     => $this->babak,
-            'logo'      => $logo,
-        ], ['saveData' => false]);
+        return (new BukuHasil())->data(null, (int) $this->nomor['id'], true);
+    }
+
+    /**
+     * HTML isi PDF (kop, judul nomor, babak), untuk pemeriksaan.
+     */
+    public function html(): string
+    {
+        return BukuHasil::htmlNomor($this->data());
     }
 
     public function pdf(string $kertas = KertasPdf::A4): string
     {
         $nomor = Istilah::nomor($this->nomor, 'laporan');
 
-        return PdfHariLomba::pdf('Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'], $this->html(...), $kertas);
+        return BukuHasil::pdfNomor($this->data(), $kertas, 'Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur']);
     }
 
     public function excel(): EksporExcel
@@ -71,7 +79,7 @@ final class UnduhanHasil
             // Hasil lapangan apa adanya (F12-02, K197); judul menurut cara start per babak (F15-11).
             'seri'        => ['judul' => Istilah::laporan('heat'), 'jenis' => 'angka'],
             'lintasan'    => ['judul' => Istilah::laporan('lintasan'), 'jenis' => 'angka'],
-            'urutan_tiba' => ['judul' => 'Urutan Tiba', 'jenis' => 'angka'],
+            'urutan_tiba' => ['judul' => 'Urutan tiba', 'jenis' => 'angka'],
             'nomor_dada' => Istilah::laporan('bib'),
             'nama'       => $beregu ? 'Regu' : 'Nama',
             'anggota'    => 'Anggota',

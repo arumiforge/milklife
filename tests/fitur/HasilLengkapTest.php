@@ -73,7 +73,7 @@ final class HasilLengkapTest extends UjiBasisData
 
         // Tidak ada kolom yang disembunyikan; lembar di bingkai geser dengan petunjuk geser.
         $this->assertSame(0, $xpath->query('.//*[contains(@class, "hidden")]', $lembar)->length);
-        $this->assertSame(['RANK', 'BIB', 'Nama atlet', 'YR', 'Sekolah', 'Time', ''], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('(.//table[@data-tabel-hasil])[1]//th', $lembar))));
+        $this->assertSame(['Rank', 'BIB', 'Nama atlet', 'YR', 'Sekolah', 'Time', ''], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('(.//table[@data-tabel-hasil])[1]//th', $lembar))));
         $gulir = $xpath->query('./parent::div[contains(@class, "tabel-publik-gulir")]', $lembar)->item(0);
         $this->assertSame('region', $gulir->getAttribute('role'));
         $this->assertSame('0', $gulir->getAttribute('tabindex'));

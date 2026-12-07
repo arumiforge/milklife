@@ -10,7 +10,8 @@
  * (`BukuHasil::lebarKolom()`). Beregu: Peringkat, sekolah
  * + regu, prestasi, Q/q, dan anggota "1) Nama YR" dua per baris di bawahnya
  * (`anggota`). Trilomba: rincian komponen di bawah baris (`rincian`).
- * Nama dan sekolah utuh, turun baris bila panjang (K274 butir 2).
+ * Nama dan sekolah utuh, turun baris bila panjang (K274 butir 2). BIB dan
+ * Tahun lahir yang kosong di semua baris tabel tidak ditampilkan (K298).
  *
  * @var list<array<string, mixed>> $baris    baris `BukuHasil` berkolom `pl`
  * @var bool                       $beregu
@@ -26,16 +27,18 @@ use App\Libraries\Istilah;
 $adaRekor  = array_filter(array_column($baris, 'rekor')) !== [];
 $peringkat = Istilah::laporan('peringkat');
 $tahun     = Istilah::laporan('tahun_lahir');
-$kolom     = ($beregu ? 3 : 6) + ($tanda ? 1 : 0) + ($adaRekor ? 1 : 0);
+$adaBib    = array_filter(array_column($baris, 'bib'), static fn (string $v): bool => $v !== '') !== [];
+$adaYr     = array_filter(array_column($baris, 'yr'), static fn (string $v): bool => $v !== '') !== [];
+$kolom     = ($beregu ? 3 : 4 + ($adaBib ? 1 : 0) + ($adaYr ? 1 : 0)) + ($tanda ? 1 : 0) + ($adaRekor ? 1 : 0);
 ?>
 <table class="hasil" data-tabel-hasil>
     <thead>
         <tr>
             <th width="<?= BukuHasil::lebarKolom($peringkat, 10) ?>mm"><?= esc($peringkat) ?></th>
             <?php if (! $beregu) : ?>
-                <th width="14mm"><?= esc(Istilah::laporan('bib')) ?></th>
+                <?php if ($adaBib) : ?><th width="14mm"><?= esc(Istilah::laporan('bib')) ?></th><?php endif ?>
                 <th width="46mm">Nama atlet</th>
-                <th width="<?= BukuHasil::lebarKolom($tahun, 9) ?>mm"><?= esc($tahun) ?></th>
+                <?php if ($adaYr) : ?><th width="<?= BukuHasil::lebarKolom($tahun, 9) ?>mm"><?= esc($tahun) ?></th><?php endif ?>
             <?php endif ?>
             <th><?= esc(Istilah::laporan('sekolah')) ?></th>
             <th width="<?= BukuHasil::lebarKolom($prestasi, 18) ?>mm"><?= esc($prestasi) ?></th>
@@ -48,9 +51,9 @@ $kolom     = ($beregu ? 3 : 6) + ($tanda ? 1 : 0) + ($adaRekor ? 1 : 0);
             <tr<?= $r['juara'] ? ' class="juara"' : '' ?> data-baris="<?= esc($r['kunci'], 'attr') ?>">
                 <td><?= $r['pl'] ?? '--' ?></td>
                 <?php if (! $beregu) : ?>
-                    <td><?= esc($r['bib']) ?></td>
+                    <?php if ($adaBib) : ?><td><?= esc($r['bib']) ?></td><?php endif ?>
                     <td><?= esc($r['nama']) ?></td>
-                    <td><?= esc($r['yr']) ?></td>
+                    <?php if ($adaYr) : ?><td><?= esc($r['yr']) ?></td><?php endif ?>
                     <td><?= esc($r['sekolah']) ?></td>
                 <?php else : ?>
                     <td><?= esc($r['nama']) ?></td>

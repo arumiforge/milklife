@@ -14,31 +14,43 @@ use Mpdf\Mpdf;
  * tahun, logo persegi, dan bagian nama berkas. Polanya sama dengan
  * `Panel\RekapPdf` dan bukti pendaftaran.
  *
- * Kepala dan kaki baru (F14-04, K241) untuk jadwal, heat dan lintasan, lembar
- * juri, hasil, klasemen, daftar peserta, dan daftar ulang: kertas F4 atau A4
- * (`KertasPdf`), kepala kiri judul dokumen dan keterangan, kanan logo; kaki
- * kiri "MILKLIFE ATHLETICS CHALLENGE Seri 2 Tahun 2026", kanan "hal : 1/2".
+ * Gaya mono resmi (F15-26, K298, K290) untuk jadwal, heat dan lintasan,
+ * klasemen, daftar peserta, dan daftar ulang, seperti Buku Hasil dan Rekap
+ * UPP: Courier New hitam-putih, kertas F4 atau A4 (`KertasPdf`), kepala rata
+ * tengah (nama acara, seri dan tahun, judul dokumen, keterangan) dengan garis
+ * tebal di bawahnya, judul kolom bergaris titik, tanpa garis sel dan warna
+ * latar (`gaya()`). Kaki sama dengan Buku Hasil dan Buku Acara:
+ * "n | N A M A  A C A R A" (`BingkaiBuku::kaki()`). Kolom yang kosong di
+ * semua baris dibuang dengan `kolomTerisi()`.
  *
  *     // di view: kepala dan kaki halaman pertama, lalu kepala baru per bagian
- *     PdfHariLomba::kepala('JADWAL PERTANDINGAN', 'Rabu, 9 Desember 2026', $logo);
- *     PdfHariLomba::kepala('DAFTAR PESERTA', 'Lari 60 m putra – KU 10', $logo, 1);
+ *     PdfHariLomba::kepala('JADWAL PERTANDINGAN', 'Rabu, 9 Desember 2026');
+ *     PdfHariLomba::kepala('DAFTAR PESERTA', 'Lari 60 m putra – KU 10', 1);
  *     // di pustaka: isi berkas PDF
  *     PdfHariLomba::pdf('Jadwal pertandingan', $this->html(...), 'f4');
  */
 final class PdfHariLomba
 {
     /**
-     * Margin dokumen berkepala-kaki (mm). Kepala setinggi logo (19 mm) mulai
-     * 8 mm dari tepi atas, isi mulai 33 mm; kaki 7 mm dari tepi bawah.
+     * Margin dokumen berkepala-kaki (mm). Kepala empat baris mulai 9 mm dari
+     * tepi atas, isi mulai 37 mm; kaki 7 mm dari tepi bawah, seperti Buku
+     * Hasil.
      *
      * @var array<string, int>
      */
     private const OPSI_BERKEPALA = [
-        'margin_top'    => 33,
-        'margin_header' => 8,
-        'margin_bottom' => 15,
+        'margin_left'   => BingkaiBuku::MARGIN,
+        'margin_right'  => BingkaiBuku::MARGIN,
+        'margin_top'    => 37,
+        'margin_header' => 9,
+        'margin_bottom' => 16,
         'margin_footer' => 7,
     ];
+
+    /**
+     * Ukuran huruf isi bawaan PDF hari lomba (pt).
+     */
+    public const UKURAN_HURUF = 9.5;
 
     /**
      * Nama huruf lembar resmi di mPDF: Courier New, huruf standar PASI dari
@@ -101,7 +113,7 @@ final class PdfHariLomba
      */
     public static function mpdfBerkepala(string $kertas, bool $mendatar = false, array $opsi = []): Mpdf
     {
-        $mpdf = self::mpdf($opsi + KertasPdf::opsi($kertas, $mendatar) + self::OPSI_BERKEPALA);
+        $mpdf = self::mpdf($opsi + KertasPdf::opsi($kertas, $mendatar) + self::OPSI_BERKEPALA + BingkaiBuku::opsiHuruf());
         // Judul (h1–h6) tepat sebelum tabel ikut pindah halaman bersama tabelnya.
         $mpdf->use_kwt = true;
 
@@ -109,22 +121,15 @@ final class PdfHariLomba
     }
 
     /**
-     * Isi berkas PDF dari HTML yang memakai `kepala()`. `$html` menerima
-     * apakah logo ada.
+     * Isi berkas PDF dari HTML yang memakai `kepala()`.
      *
-     * @param callable(bool): string $html
+     * @param callable(): string $html
      */
     public static function pdf(string $judul, callable $html, string $kertas, bool $mendatar = false): string
     {
         $mpdf = self::mpdfBerkepala($kertas, $mendatar);
-        $logo = self::logoPng();
-
-        if ($logo !== null) {
-            $mpdf->imageVars['logo'] = $logo;
-        }
-
         $mpdf->SetTitle($judul);
-        $mpdf->WriteHTML($html($logo !== null));
+        $mpdf->WriteHTML($html());
 
         return $mpdf->Output('', 'S');
     }
@@ -133,23 +138,85 @@ final class PdfHariLomba
      * HTML kepala (dan kaki, untuk `$ke` 0) PDF hari lomba; `$ke` lebih dari
      * 0 memulai halaman baru berkepala baru.
      */
-    public static function kepala(string $judul, string $subjudul, bool $logo, int $ke = 0): string
+    public static function kepala(string $judul, string $subjudul = '', int $ke = 0): string
     {
         return view('tata_letak/_pdf_hari_lomba', [
+            'acara'    => self::barisAcara(),
             'judul'    => $judul,
             'subjudul' => $subjudul,
-            'logo'     => $logo,
-            'kaki'     => self::teksKaki(),
             'ke'       => $ke,
         ], ['saveData' => false, 'debug' => false]);
     }
 
     /**
-     * Teks kaki kiri: `MILKLIFE ATHLETICS CHALLENGE Seri 2 Tahun 2026`.
+     * Baris atas kepala: nama acara dan "SERI 2 TAHUN 2026", huruf besar;
+     * bagian yang kosong dilewati. Sama dengan kepala Rekap UPP.
+     *
+     * @return list<string>
      */
-    public static function teksKaki(): string
+    public static function barisAcara(): array
     {
-        return trim(self::namaAcara() . ' ' . self::seriTahun());
+        return array_values(array_filter([self::namaAcara(), mb_strtoupper(self::seriTahun())], static fn (string $b): bool => $b !== ''));
+    }
+
+    /**
+     * CSS mono resmi PDF hari lomba (K298): Courier New hitam, tabel
+     * `table.data` tanpa garis sel dan warna latar, judul kolom tebal bergaris
+     * titik, baris juara tebal (`tr.juara`), kolom isian tangan bergaris
+     * titik (`.isian`).
+     */
+    public static function gaya(float $ukuran = self::UKURAN_HURUF): string
+    {
+        return view('tata_letak/_gaya_pdf_hari_lomba', ['ukuran' => $ukuran], ['saveData' => false, 'debug' => false]);
+    }
+
+    /**
+     * Kolom yang terisi di sedikitnya satu baris (K298): kolom yang kosong di
+     * semua baris tidak ditampilkan. `$wajib` tetap tampil walau kosong,
+     * misalnya kolom isian tangan (Tanda tangan, Catatan juri). Nilai `null`,
+     * `''`, dan spasi dianggap kosong; `0` terisi. Tanpa baris semua kolom
+     * tetap, supaya tabel kosong masih berjudul.
+     *
+     * @template T
+     *
+     * @param array<string, T>                                     $kolom kunci => definisi kolom
+     * @param list<array<string, mixed>>                           $baris
+     * @param (callable(array<string, mixed>, string): mixed)|null $nilai isi sel; bawaan `$baris[$kunci]`
+     * @param list<string>                                         $wajib
+     *
+     * @return array<string, T>
+     */
+    public static function kolomTerisi(array $kolom, array $baris, ?callable $nilai = null, array $wajib = []): array
+    {
+        if ($baris === []) {
+            return $kolom;
+        }
+
+        $nilai ??= static fn (array $b, string $k): mixed => $b[$k] ?? null;
+
+        return array_filter($kolom, static function (string $kunci) use ($baris, $nilai, $wajib): bool {
+            if (in_array($kunci, $wajib, true)) {
+                return true;
+            }
+
+            foreach ($baris as $b) {
+                $isi = $nilai($b, $kunci);
+
+                if ($isi !== null && trim(is_scalar($isi) ? (string) $isi : '') !== '') {
+                    return true;
+                }
+            }
+
+            return false;
+        }, ARRAY_FILTER_USE_KEY);
+    }
+
+    /**
+     * Teks kaki: "n | NAMA ACARA" seperti Buku Hasil (`BingkaiBuku::teksKaki()`).
+     */
+    public static function teksKaki(string $halaman = '{PAGENO}'): string
+    {
+        return BingkaiBuku::teksKaki($halaman);
     }
 
     public static function namaAcara(): string

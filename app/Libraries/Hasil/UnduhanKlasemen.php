@@ -68,13 +68,12 @@ final class UnduhanKlasemen
         return 'Klasemen' . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
     }
 
-    public function html(bool $logo): string
+    public function html(): string
     {
         return view('hasil/klasemen_pdf', [
             'klasemen'   => $this->klasemen,
             'publik'     => $this->publik,
             'keterangan' => Klasemen::teksSusunan(MetodeKlasemen::susunan()) . ' ' . Klasemen::keterangan(MetodeKlasemen::metode(), MetodeKlasemen::poin()),
-            'logo'       => $logo,
         ], ['saveData' => false]);
     }
 

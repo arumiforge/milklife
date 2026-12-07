@@ -322,7 +322,7 @@ final class PanelRiwayatAdminTest extends UjiBasisData
             unlink($berkas);
         }
 
-        $this->assertSame(['Waktu', 'Tindakan', 'ID Pendaftaran', 'Sekolah', 'Admin', 'Ringkasan'], $baris[0]);
+        $this->assertSame(['Waktu', 'Tindakan', 'ID pendaftaran', 'Sekolah', 'Admin', 'Ringkasan'], $baris[0]);
         $this->assertCount(2, $baris);
         $this->assertSame([RiwayatAdmin::LABEL[RiwayatAdmin::UBAH], $a['id_pendaftaran'], 'SD KARANGAN MAJU', 'Admin Uji', 'Nama atlet diubah.'], array_slice($baris[1], 1));
 

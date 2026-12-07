@@ -57,6 +57,7 @@ final class BukuHasil
     public const JUDUL_DAFTAR = 'DAFTAR ISI';
     public const JUDUL_MEDALI = 'PEROLEHAN MEDALI';
     public const KUNCI_MEDALI = 'medali';
+    public const KOSONG_NOMOR = 'Belum ada hasil.';
 
     /**
      * Ukuran huruf isi (pt), seperti contoh.
@@ -77,7 +78,7 @@ final class BukuHasil
 
     public const RUANG_BABAK = 32;
 
-    public const RUANG_TTD = 75;
+    public const RUANG_TTD = 95;
 
     /**
      * Ketinggian Lompat Tinggi per baris tabel.
@@ -87,7 +88,7 @@ final class BukuHasil
     /**
      * Versi tata letak; naikkan bila bentuk PDF berubah supaya tembolok lama tidak dipakai.
      */
-    public const VERSI = 2;
+    public const VERSI = 3;
 
     /**
      * Folder tembolok PDF.
@@ -119,11 +120,13 @@ final class BukuHasil
      * terbit, perolehan medali per KU, dan hari yang tercakup. `$tanggal`
      * membatasi ke babak di satu hari, `$nomorId` ke satu nomor (halaman
      * hasil per nomor di web, F15-16). Nomor event tetap sama di buku satu
-     * hari, satu nomor, dan semua hari.
+     * hari, satu nomor, dan semua hari. `$belumTerbit` ikut mencetak babak
+     * berisi dari nomor yang belum terbit (PDF hasil satu nomor di panel,
+     * F15-26).
      *
      * @return array{tanggal: string|null, hari: list<string>, event: list<array<string, mixed>>, medali: list<array{label: string, baris: list<array<string, mixed>>}>}
      */
-    public function data(?string $tanggal = null, ?int $nomorId = null): array
+    public function data(?string $tanggal = null, ?int $nomorId = null, bool $belumTerbit = false): array
     {
         $jadwal = [];
 
@@ -179,7 +182,7 @@ final class BukuHasil
                         $hari[$tgl] = true;
                     }
 
-                    if ($nomor['terbit_pada'] === null || ! self::adaIsi($b['hasil'])) {
+                    if (($nomor['terbit_pada'] === null && ! $belumTerbit) || ! self::adaIsi($b['hasil'])) {
                         $belum[] = self::namaBabak($b['nama']);
 
                         continue;
@@ -375,10 +378,13 @@ final class BukuHasil
         $kode   = $h['keterangan'];
         $beregu = $nomor['jenis'] === 'beregu';
 
+        // Kode di sel prestasi, DQ dengan pasalnya: "DQ (TR16.8)", "5.20m r" (K298).
+        $teksKode = Peringkat::teks($kode, $h['pasal'] ?? null, 'laporan');
+
         if ($kode !== null && Peringkat::tanpaPeringkat($kode)) {
-            $prestasi = Istilah::laporan(strtolower($kode));
+            $prestasi = $teksKode;
         } else {
-            $prestasi = self::tulisPrestasi((string) $h['prestasi_teks'], $jenis) . ($kode === null ? '' : ' ' . $kode);
+            $prestasi = self::tulisPrestasi((string) $h['prestasi_teks'], $jenis) . ($teksKode === '' ? '' : ' ' . $teksKode);
         }
 
         $regu     = $beregu ? (string) substr((string) strrchr((string) $h['kunci'], ':'), 1) : '';
@@ -762,8 +768,8 @@ final class BukuHasil
     {
         $kertas = KertasPdf::sah($kertas);
         $sampul ??= PengaturanBuku::gambar('sampul_hasil');
-        $garis  = str_repeat('=', BingkaiBuku::lebarGaris($kertas, self::UKURAN_HURUF));
-        $kop    = self::view('_kop', ['baris' => self::barisKop($data['hari']), 'kiri' => PengaturanBuku::gambar('logo_kiri'), 'kanan' => PengaturanBuku::gambar('logo_kanan'), 'garis' => $garis]);
+        $garis  = self::garis($kertas);
+        $kop    = self::kop($data, $kertas);
         $penutup = $data['medali'] !== [] || $data['event'] !== [];
 
         return BingkaiBuku::denganHal(static function (array $hal, array &$catat) use ($data, $kertas, $sampul, $garis, $kop, $penutup): Mpdf {
@@ -780,30 +786,10 @@ final class BukuHasil
             BingkaiBuku::tulis($mpdf, self::view('_daftar_isi', ['event' => $data['event'], 'hal' => $hal, 'medali' => $penutup, 'tanggal' => $data['tanggal']]));
 
             // Isi: kop sekali, lalu nomor bersambung.
-            BingkaiBuku::tulis($mpdf, self::pindah() . $kop);
-
-            $pertama = true;
-
-            foreach ($data['event'] as $e) {
-                // Nomor tanpa babak terbit hanya ada di daftar isi.
-                if ($e['babak'] === []) {
-                    continue;
-                }
-
-                self::ruang($mpdf, self::RUANG_NOMOR);
-                BingkaiBuku::tulis($mpdf, ($pertama ? '' : '<div class="garis">' . $garis . '</div>') . self::view('_event', ['e' => $e]));
-                $pertama = false;
-                BingkaiBuku::catatHalaman($mpdf, $catat, $e['kunci']);
-
-                foreach ($e['babak'] as $b) {
-                    self::ruang($mpdf, self::RUANG_BABAK);
-                    BingkaiBuku::tulis($mpdf, view('hasil/buku_hasil_pdf', ['b' => $b, 'perBaris' => self::TINGGI_PER_BARIS], ['saveData' => false, 'debug' => false]));
-                }
-            }
-
-            if ($pertama) {
-                BingkaiBuku::tulis($mpdf, '<p>Belum ada hasil yang terbit.</p>');
-            }
+            BingkaiBuku::tulis($mpdf, self::pindah());
+            self::isi($data, $kop, $garis, 'Belum ada hasil yang terbit.', self::penulis($mpdf), static function (string $kunci) use ($mpdf, &$catat): void {
+                BingkaiBuku::catatHalaman($mpdf, $catat, $kunci);
+            });
 
             if ($penutup) {
                 self::ruang($mpdf, self::RUANG_NOMOR);
@@ -816,6 +802,114 @@ final class BukuHasil
 
             return $mpdf;
         });
+    }
+
+    /**
+     * PDF hasil satu nomor (F15-26, K298): isi dan gaya halaman Buku Hasil
+     * untuk nomor itu saja (kop, judul "Event n", tabel per babak dan heat,
+     * CR, kode di sel prestasi, angin, Q/q, percobaan, ketinggian,
+     * Trilomba), tanpa sampul, daftar isi, perolehan medali, dan tanda
+     * tangan; kaki sama dengan Buku Hasil.
+     *
+     * @param array<string, mixed> $data `data(null, $nomorId, …)`
+     */
+    public static function pdfNomor(array $data, string $kertas = KertasPdf::A4, string $judul = 'Hasil'): string
+    {
+        $kertas = KertasPdf::sah($kertas);
+        $mpdf   = BingkaiBuku::mpdf($kertas, ['margin_top' => self::MARGIN_ATAS, 'margin_header' => 0]);
+        $mpdf->SetTitle($judul);
+        $mpdf->shrink_tables_to_fit = 1;
+        $mpdf->WriteHTML(self::view('_gaya', ['ukuran' => self::UKURAN_HURUF]), HTMLParserMode::HEADER_CSS);
+        BingkaiBuku::tulis($mpdf, BingkaiBuku::kaki() . '<sethtmlpagefooter name="kaki" value="on" />');
+        self::isi($data, self::kop($data, $kertas), self::garis($kertas), self::KOSONG_NOMOR, self::penulis($mpdf), static function (string $kunci): void {});
+
+        return $mpdf->Output('', 'S');
+    }
+
+    /**
+     * HTML isi PDF hasil satu nomor (`pdfNomor()`) tanpa pindah halaman;
+     * untuk pemeriksaan.
+     *
+     * @param array<string, mixed> $data
+     */
+    public static function htmlNomor(array $data, string $kertas = KertasPdf::A4): string
+    {
+        $html = '';
+        self::isi($data, self::kop($data, KertasPdf::sah($kertas)), self::garis(KertasPdf::sah($kertas)), self::KOSONG_NOMOR, static function (string $bagian) use (&$html): void {
+            $html .= $bagian;
+        }, static function (string $kunci): void {});
+
+        return $html;
+    }
+
+    /**
+     * Kop, lalu tiap nomor yang punya babak tercetak: garis `====` (kecuali
+     * nomor pertama), judul "Event n", dan babaknya. `$tulis` menerima HTML
+     * dan ruang (mm) yang dibutuhkan sebelum bagian itu; `$catat` menerima
+     * kunci nomor tepat setelah judulnya ditulis.
+     *
+     * @param array<string, mixed>       $data
+     * @param callable(string, int): void $tulis
+     * @param callable(string): void     $catat
+     */
+    private static function isi(array $data, string $kop, string $garis, string $kosong, callable $tulis, callable $catat): void
+    {
+        $tulis($kop, 0);
+        $pertama = true;
+
+        foreach ($data['event'] as $e) {
+            // Nomor tanpa babak tercetak hanya ada di daftar isi.
+            if ($e['babak'] === []) {
+                continue;
+            }
+
+            $tulis(($pertama ? '' : '<div class="garis">' . $garis . '</div>') . self::view('_event', ['e' => $e]), self::RUANG_NOMOR);
+            $pertama = false;
+            $catat($e['kunci']);
+
+            foreach ($e['babak'] as $b) {
+                $tulis(view('hasil/buku_hasil_pdf', ['b' => $b, 'perBaris' => self::TINGGI_PER_BARIS], ['saveData' => false, 'debug' => false]), self::RUANG_BABAK);
+            }
+        }
+
+        if ($pertama) {
+            $tulis('<p>' . esc($kosong) . '</p>', 0);
+        }
+    }
+
+    /**
+     * Penulis ke mPDF: pindah halaman bila sisa halaman kurang dari ruang
+     * yang dibutuhkan, lalu tulis.
+     *
+     * @return callable(string, int): void
+     */
+    private static function penulis(Mpdf $mpdf): callable
+    {
+        return static function (string $html, int $ruang) use ($mpdf): void {
+            if ($ruang > 0) {
+                self::ruang($mpdf, $ruang);
+            }
+
+            BingkaiBuku::tulis($mpdf, $html);
+        };
+    }
+
+    /**
+     * Garis `====` selebar isi halaman.
+     */
+    private static function garis(string $kertas): string
+    {
+        return str_repeat('=', BingkaiBuku::lebarGaris($kertas, self::UKURAN_HURUF));
+    }
+
+    /**
+     * Kop tiga baris berlogo dengan garis `====` di bawahnya.
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function kop(array $data, string $kertas): string
+    {
+        return self::view('_kop', ['baris' => self::barisKop($data['hari']), 'kiri' => PengaturanBuku::gambar('logo_kiri'), 'kanan' => PengaturanBuku::gambar('logo_kanan'), 'garis' => self::garis($kertas)]);
     }
 
     /**

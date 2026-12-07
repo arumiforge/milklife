@@ -160,7 +160,7 @@ final class JadwalSesiButirTest extends UjiBasisData
         $this->assertStringContainsString('Lari 60 m Putra KU 10', $publik->query('//*[@data-butir="upp"]')->item(0)->textContent);
         $this->assertStringNotContainsString('WIB', $publik->document->textContent);
 
-        $html = (new UnduhanJadwal(self::HARI1, (new JadwalPertandingan())->perHari()[self::HARI1]))->html(false);
+        $html = (new UnduhanJadwal(self::HARI1, (new JadwalPertandingan())->perHari()[self::HARI1]))->html();
         $this->assertStringContainsString('Sesi 1 (Pagi) · mulai 07.00', $html);
         $this->assertStringContainsString('UPP', $html);
         $this->assertStringContainsString('ISHOMA', $html);
@@ -218,14 +218,15 @@ final class JadwalSesiButirTest extends UjiBasisData
         $this->assertStringContainsString('bg-oranye-50', $publik->query('//ol[@data-daftar-kartu-jadwal]/li[@data-butir="upp"]')->item(0)->getAttribute('class'));
 
         // PDF: Kode dan Waktu digabung untuk UPP, ISHOMA selebar 6 kolom (Kode, Waktu, Nomor, Putra/Putri, KU, Babak).
-        $html = (new UnduhanJadwal(self::HARI1, (new JadwalPertandingan())->perHari()[self::HARI1]))->html(false);
+        $html = (new UnduhanJadwal(self::HARI1, (new JadwalPertandingan())->perHari()[self::HARI1]))->html();
         $pdf  = new DOMDocument();
         @$pdf->loadHTML('<?xml encoding="utf-8">' . $html);
         $pdf = new DOMXPath($pdf);
         $this->assertSame(['2', '4'], array_map(static fn (DOMElement $td): string => $td->getAttribute('colspan'), iterator_to_array($pdf->query('//tr[@class="upp"]/td'))));
         $this->assertSame(['6', '6'], array_map(static fn (DOMElement $td): string => $td->getAttribute('colspan'), iterator_to_array($pdf->query('//tr[@class="ishoma"]/td'))));
         $this->assertStringContainsString($label, $pdf->query('//tr[@class="ishoma"]')->item(1)->textContent);
-        $this->assertStringContainsString('#ECFDF5', $html);
+        // Gaya mono resmi (F15-26, K298): tanpa warna latar.
+        $this->assertStringNotContainsString('background', $html);
         $this->assertStringNotContainsString('salat', $html);
 
         // Admin: tanpa ikon, berwarna sama.

@@ -77,12 +77,11 @@ final class UnduhanJadwal
         return SesiLomba::kelompokkan(JadwalPertandingan::barisHari($this->tanggal, $babak, $this->butir, true), $this->sesiHari);
     }
 
-    public function html(bool $logo): string
+    public function html(): string
     {
         return view('jadwal/pdf', [
             'hari'      => JadwalPertandingan::namaHari($this->tanggal),
             'grup'      => $this->grup(),
-            'logo'      => $logo,
         ], ['saveData' => false]);
     }
 

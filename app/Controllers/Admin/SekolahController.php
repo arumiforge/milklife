@@ -247,9 +247,9 @@ class SekolahController extends BaseController
             'desa_kelurahan' => 'Desa/Kelurahan',
             'kecamatan'      => 'Kecamatan',
             'kabupaten'      => 'Kabupaten',
-            'nama_sama'      => 'Sekolah Lain Bernama Sama',
-            'disunting'      => 'Disunting Admin',
-            'pendaftaran'    => ['judul' => 'Jumlah Pendaftaran', 'jenis' => 'angka'],
+            'nama_sama'      => 'Sekolah lain bernama sama',
+            'disunting'      => 'Disunting admin',
+            'pendaftaran'    => ['judul' => 'Jumlah pendaftaran', 'jenis' => 'angka'],
         ]);
 
         return $excel->tambahBaris(self::tabel()->semuaBaris(self::pembuat(), $masukan));

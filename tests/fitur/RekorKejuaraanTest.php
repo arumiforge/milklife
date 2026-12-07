@@ -78,9 +78,9 @@ final class RekorKejuaraanTest extends UjiBasisData
         $this->assertSame(0, $biasa->query('//*[@data-tampilan="biasa"]//th[@data-kolom-ket]')->length, 'Tanpa kolom Ket.');
 
         $unduhan = new UnduhanHasil((new HasilLomba())->nomor($nomor), (new HasilLomba())->semuaBabak((new HasilLomba())->nomor($nomor)));
-        $html    = $unduhan->html(false);
-        $this->assertMatchesRegularExpression('/9,50\s*<\/td>\s*<td class="tebal" data-rekor>CR<\/td>/', $html, 'PDF: CR di kolom sendiri.');
-        $this->assertMatchesRegularExpression('/DNS\s*<\/td>\s*<td class="tebal" data-rekor><\/td>/', $html, 'PDF: DNS di sel prestasi.');
+        $html    = $unduhan->html();
+        $this->assertMatchesRegularExpression('/9\.50<\/td>\s*<td data-rekor>CR<\/td>/', $html, 'PDF: CR di kolom sendiri.');
+        $this->assertMatchesRegularExpression('/DNS<\/td>\s*<td data-rekor><\/td>/', $html, 'PDF: DNS di sel prestasi.');
         $this->assertStringNotContainsString('Ket.', $html);
         $excel = $unduhan->excel();
         $this->assertSame('', $excel->kolom()['rekor']['judul'], 'Excel: CR kolom tanpa judul setelah prestasi.');

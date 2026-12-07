@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Hasil;
 
+use App\Libraries\HariLomba\BingkaiBuku;
 use App\Libraries\HariLomba\PdfHariLomba;
 use App\Libraries\KertasPdf;
 
@@ -14,7 +15,8 @@ use App\Libraries\KertasPdf;
  * New dari `font/` (`PdfHariLomba::opsiHurufResmi()`), hitam-putih, kepala
  * rata tengah "MILKLIFE ATHLETICS CHALLENGE / SERI 2 TAHUN 2026 / REKAP JUARA
  * UPP / Rabu, 9 Desember 2026 pukul 11.30 WIB" dengan garis tebal di
- * bawahnya, kaki "n dari N".
+ * bawahnya, kaki seperti semua PDF hari lomba "n | N A M A  A C A R A"
+ * (`BingkaiBuku::kaki()`, F15-26, K298).
  *
  *     $rekap = (new RekapUpp())->rekap(12);
  *     UnduhanRekapUpp::pdf([$rekap], 'f4');
@@ -82,8 +84,8 @@ final class UnduhanRekapUpp
             'margin_top'    => 34,
             'margin_header' => 9,
             'margin_bottom' => 16,
-            'margin_footer' => 8,
-        ] + PdfHariLomba::opsiHurufResmi());
+            'margin_footer' => 7,
+        ] + BingkaiBuku::opsiHuruf());
         $mpdf->use_kwt = true;
         $mpdf->SetTitle(count($rekap) === 1 ? self::judulBerkas($rekap[0]) : 'Rekap juara UPP ' . (isset($rekap[0]) ? JadwalPertandingan::namaHari($rekap[0]['butir']['tanggal']) : ''));
         $mpdf->WriteHTML(self::html($rekap));

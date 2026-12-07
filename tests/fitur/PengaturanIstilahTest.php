@@ -49,9 +49,9 @@ final class PengaturanIstilahTest extends UjiBasisData
         }
 
         $this->assertSame('COMP', Istilah::bawaan('bib', 'internasional'));
-        $this->assertSame('TEAM', Istilah::bawaan('sekolah', 'internasional'));
-        $this->assertSame('RANK', Istilah::bawaan('peringkat', 'internasional'));
-        $this->assertSame('MARK', Istilah::bawaan('prestasi', 'internasional'));
+        $this->assertSame('Team', Istilah::bawaan('sekolah', 'internasional'));
+        $this->assertSame('Rank', Istilah::bawaan('peringkat', 'internasional'));
+        $this->assertSame('Mark', Istilah::bawaan('prestasi', 'internasional'));
         $this->assertSame('Compiled By Time', Istilah::bawaan('hasil_gabungan', 'internasional'));
     }
 
@@ -62,8 +62,8 @@ final class PengaturanIstilahTest extends UjiBasisData
      */
     public function testPembantuPenerapanIstilah(): void
     {
-        // Bawaan sistem: Peringkat sudah RANK (K295), lainnya bentuk lama.
-        $this->assertSame('RANK', Istilah::atau('peringkat', 'Per.'));
+        // Bawaan sistem: Peringkat sudah Rank (K295), lainnya bentuk lama.
+        $this->assertSame('Rank', Istilah::atau('peringkat', 'Per.'));
         $this->assertSame('Lint.', Istilah::atau('lintasan', 'Lint.'));
         $this->assertSame('DQ', Istilah::kode('DQ'));
         $this->assertSame('r', Istilah::kode('r'));
@@ -75,7 +75,7 @@ final class PengaturanIstilahTest extends UjiBasisData
         $this->assertSame('Penyisihan', Istilah::babak('penyisihan'));
 
         Istilah::pakaiPaket('internasional');
-        $this->assertSame('RANK', Istilah::atau('peringkat', 'Per.', 'laporan'));
+        $this->assertSame('Rank', Istilah::atau('peringkat', 'Per.', 'laporan'));
         $this->assertSame('Lane', Istilah::atau('lintasan', 'Lint.'));
         $this->assertSame('Preliminaries', Istilah::babak('Penyisihan'));
         $this->assertSame('Semi-Finals', Istilah::babak('Semi Final'));
@@ -102,7 +102,7 @@ final class PengaturanIstilahTest extends UjiBasisData
         $this->assertSame('BIB', Istilah::laporan('bib'));
         $this->assertSame('Heat', Istilah::web('heat'));
         // Bawaan sistem = paket Indonesia, kecuali judul kolom hasil yang memakai label Internasional (K295).
-        $this->assertSame('RANK', Istilah::laporan('peringkat'));
+        $this->assertSame('Rank', Istilah::laporan('peringkat'));
         $this->assertSame('YR', Istilah::laporan('tahun_lahir'));
         $this->assertSame('Time', Istilah::laporan('waktu'));
         $this->assertSame('Distance', Istilah::laporan('jarak'));
@@ -161,7 +161,7 @@ final class PengaturanIstilahTest extends UjiBasisData
         $this->assertSame('12', $xpath->query('//input[@id="laporan-bib"]')->item(0)->getAttribute('maxlength'));
         $this->assertSame(0, $xpath->query('//button[@data-kembalikan]')->length, 'Belum ada yang diubah, jadi belum ada tombol Kembalikan bawaan.');
         $this->assertSame('bawaan', $xpath->query('//*[@data-paket-sekarang]')->item(0)->getAttribute('data-paket-sekarang'));
-        $this->assertSame('RANK', $xpath->query('//input[@id="laporan-peringkat"]')->item(0)->getAttribute('value'));
+        $this->assertSame('Rank', $xpath->query('//input[@id="laporan-peringkat"]')->item(0)->getAttribute('value'));
 
         foreach (['indonesia', 'internasional'] as $paket) {
             $tombol = $xpath->query('//button[@data-paket="' . $paket . '"]')->item(0);
@@ -204,8 +204,8 @@ final class PengaturanIstilahTest extends UjiBasisData
         // Tempat contoh: judul kolom BIB di Daftar atlet panel (web) dan PDF Daftar peserta (laporan).
         $atlet = $this->xpathDari($this->bukaSebagaiAdmin('admin/atlet'));
         $this->assertSame('COMP', trim($atlet->query('//table[@id="tabel-atlet"]//th[@data-kolom="nomor_dada"]')->item(0)->textContent));
-        $html = (new DaftarPesertaPdf([['id' => 1, 'nama' => 'Lari 60 m putra', 'kelompok_umur' => 'KU 10', 'jenis' => 'individu', 'peserta' => [], 'regu' => []]]))->html(false);
-        $this->assertStringContainsString('<th width="17mm">COMP</th>', $html);
+        $html = (new DaftarPesertaPdf([['id' => 1, 'nama' => 'Lari 60 m putra', 'kelompok_umur' => 'KU 10', 'jenis' => 'individu', 'peserta' => [], 'regu' => []]]))->html();
+        $this->assertStringContainsString('<th width="16mm">COMP</th>', $html);
 
         // Simpan lagi tanpa perubahan: tidak dicatat.
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['web' => ['bib' => 'COMP']]);
@@ -234,7 +234,7 @@ final class PengaturanIstilahTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//tr[@data-istilah="bib"]//button[@data-kembalikan="bib"]')->length);
         $this->assertSame(0, $xpath->query('//tr[@data-istilah="dns"]//button[@data-kembalikan]')->length, 'DNS sama di kedua paket.');
 
-        // Kembalikan bawaan baris BIB, sambil mengetik label TEAM yang lain: keduanya tersimpan.
+        // Kembalikan bawaan baris BIB, sambil mengetik label Team yang lain: keduanya tersimpan.
         $web     = array_map(static fn (array $l): string => $l['web'], Istilah::labelSekarang());
         $laporan = array_map(static fn (array $l): string => $l['laporan'], Istilah::labelSekarang());
         $web['sekolah'] = 'Club';
@@ -244,11 +244,11 @@ final class PengaturanIstilahTest extends UjiBasisData
         $this->assertSame('BIB', Istilah::web('bib'));
         $this->assertSame('BIB', Istilah::laporan('bib'));
         $this->assertSame('Club', Istilah::web('sekolah'));
-        $this->assertSame('TEAM', Istilah::laporan('sekolah'));
-        $this->assertSame('RANK', Istilah::web('peringkat'));
+        $this->assertSame('Team', Istilah::laporan('sekolah'));
+        $this->assertSame('Rank', Istilah::web('peringkat'));
         $this->assertNull(Istilah::paketSekarang());
 
-        // Kembalikan satu baris saja. Peringkat sudah RANK = bawaan sistem (K295), jadi tanpa tombol.
+        // Kembalikan satu baris saja. Peringkat sudah Rank = bawaan sistem (K295), jadi tanpa tombol.
         $this->assertSame(0, $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT))->query('//tr[@data-istilah="peringkat"]//button[@data-kembalikan]')->length);
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['kembalikan' => 'sekolah']);
         $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah Sekolah kembali ke bawaan.');
@@ -279,7 +279,7 @@ final class PengaturanIstilahTest extends UjiBasisData
     public function testIsianSalahDitampilkanUlangTanpaMenyimpan(): void
     {
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, [
-            'web'     => ['bib' => '   ', 'sekolah' => 'TEAM', 'aturan_lolos' => 'Lolos {n} terbaik tiap heat.'],
+            'web'     => ['bib' => '   ', 'sekolah' => 'Team', 'aturan_lolos' => 'Lolos {n} terbaik tiap heat.'],
             'laporan' => ['bib' => str_repeat('A', 13)],
         ]);
 
@@ -288,7 +288,7 @@ final class PengaturanIstilahTest extends UjiBasisData
         $hasil->assertSee('Label laporan BIB (nomor atlet) terlalu panjang (13 huruf). Persingkat menjadi paling banyak 12 huruf.');
         $hasil->assertSee('harus memuat {m} sebagai tempat angka.');
         // Isian yang diketik tetap tampil.
-        $this->assertSame('TEAM', $this->xpathDari($hasil)->query('//input[@id="web-sekolah"]')->item(0)->getAttribute('value'));
+        $this->assertSame('Team', $this->xpathDari($hasil)->query('//input[@id="web-sekolah"]')->item(0)->getAttribute('value'));
         $this->assertSame('', (string) setting('Istilah.isian'));
         $this->assertSame(0, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISTILAH)->countAllResults());
     }

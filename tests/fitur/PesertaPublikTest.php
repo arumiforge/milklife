@@ -91,7 +91,7 @@ final class PesertaPublikTest extends UjiBasisData
         Istilah::pakaiPaket('internasional');
         $xpath = $this->xpathDari($this->get('peserta'));
         $kepala = array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('//table//thead//th')));
-        $this->assertSame(['COMP', 'Nama', 'TEAM', 'Age Group', 'Nomor lomba'], $kepala);
+        $this->assertSame(['COMP', 'Nama', 'Team', 'Age Group', 'Nomor lomba'], $kepala);
         $this->assertSame('Boys/Girls', trim((string) $xpath->query('//label[@for="saring-jk"]')->item(0)?->textContent));
         $this->assertSame(['Boys', 'Girls'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('//select[@id="saring-jk"]/option[@value!=""]'))));
         $this->assertSame(1, $xpath->query('//select[@id="saring-ku"]/option[.="AG 10"]')->length);

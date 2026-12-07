@@ -148,8 +148,10 @@ final class TabelSkorTest extends UjiBasisData
         $hasil   = new HasilLomba();
         $data    = $hasil->nomor($nomor);
         $unduhan = new UnduhanHasil($data, $hasil->semuaBabak($data));
-        $this->assertStringContainsString('Lompat Jauh 8,10 (1086)', $unduhan->html(false));
-        $this->assertStringContainsString('Tolak Peluru – (0)', $unduhan->html(false));
+        // PDF = Buku Hasil satu nomor (F15-26): rincian komponen di bawah baris, komponen kosong "--".
+        $html = $unduhan->html();
+        $this->assertStringContainsString('Lompat Jauh 8.10m (1086)', $html);
+        $this->assertStringContainsString('Tolak Peluru -- (0)', $html);
         $lembar = $unduhan->excel()->lembar()->getActiveSheet()->toArray();
         $this->assertContains('Poin Tolak Peluru', $lembar[0]);
         $this->assertContains('–', array_merge(...$lembar));

@@ -109,12 +109,14 @@ final class HariLombaCetakTest extends UjiBasisData
         $halaman->assertSee('Lari 60 m putra');
         $halaman->assertSee('Semua nomor:');
 
-        $html = (new DaftarPesertaPdf([$daftar]))->html(false);
-        // Kepala hari lomba (F14-04, K241): judul kiri, nama nomor di bawahnya, kaki "hal :".
+        $html = (new DaftarPesertaPdf([$daftar]))->html();
+        // Gaya mono resmi (F15-26, K298): kepala rata tengah, kaki seperti Buku Hasil.
         $this->assertStringContainsString('DAFTAR PESERTA', $html);
         $this->assertStringContainsString('Lari 60 m putra – KU 10', $html);
-        $this->assertStringContainsString('hal : {PAGENO}/{nbpg}', $html);
-        $this->assertStringContainsString('<th width="17mm">BIB</th>', $html);
+        $this->assertStringContainsString('{PAGENO} | ', $html);
+        $this->assertStringNotContainsString('hal :', $html);
+        $this->assertStringContainsString('<th width="16mm">BIB</th>', $html);
+        $this->assertStringNotContainsString('>Peran</th>', $html, 'Kolom Peran hanya untuk nomor beregu.');
         $this->assertStringContainsString('Catatan juri', $html);
         $this->assertStringContainsString('&#10003;', $html);
 
@@ -146,7 +148,7 @@ final class HariLombaCetakTest extends UjiBasisData
         $this->assertSame('Cadangan Karangan', $daftar['regu'][0]['anggota'][4]['nama']);
         $this->assertCount(4, $daftar['regu'][1]['anggota']);
 
-        $html = (new DaftarPesertaPdf([$daftar]))->html(false);
+        $html = (new DaftarPesertaPdf([$daftar]))->html();
         $this->assertSame(2, substr_count($html, 'class="regu"'));
         $this->assertStringContainsString('2 regu', $html);
 
@@ -154,7 +156,7 @@ final class HariLombaCetakTest extends UjiBasisData
         $semua   = (new DaftarPeserta())->susunKelompokUmur($this->idInduk['ku10']);
         $nomorKu = $this->db->table('nomor_lomba')->where('kelompok_umur_id', $this->idInduk['ku10'])->countAllResults();
         $this->assertCount($nomorKu, $semua);
-        $this->assertSame($nomorKu - 1, substr_count((new DaftarPesertaPdf($semua))->html(false), '<pagebreak '));
+        $this->assertSame($nomorKu - 1, substr_count((new DaftarPesertaPdf($semua))->html(), '<pagebreak '));
 
         $pdf = $this->bukaSebagaiAdmin('admin/daftar-peserta/kelompok-umur/' . $this->idInduk['ku10'] . '/pdf');
         $this->assertStringStartsWith('%PDF', $pdf->response()->getBody());

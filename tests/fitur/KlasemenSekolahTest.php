@@ -87,7 +87,7 @@ final class KlasemenSekolahTest extends UjiBasisData
         // Unduhan.
         $this->assertStringStartsWith('%PDF', $this->get('hasil/klasemen/pdf')->response()->getBody());
         $this->assertStringStartsWith('%PDF', $this->bukaSebagaiAdmin('admin/klasemen/pdf')->response()->getBody());
-        $this->assertStringContainsString('Juara umum I', (new UnduhanKlasemen($semua, false))->html(false));
+        $this->assertStringContainsString('Juara umum I', (new UnduhanKlasemen($semua, false))->html());
 
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/klasemen/excel'));
         $this->assertSame(array_values(UnduhanKlasemen::kolomExcel()), $lembar[0]);
@@ -114,7 +114,7 @@ final class KlasemenSekolahTest extends UjiBasisData
         $admin->assertSee('sekolah dengan poin terbanyak');
         $admin->assertSee('Poin');
 
-        $this->assertStringContainsString('sekolah dengan poin terbanyak', (new UnduhanKlasemen((new HasilLomba())->klasemen(), false))->html(false));
+        $this->assertStringContainsString('sekolah dengan poin terbanyak', (new UnduhanKlasemen((new HasilLomba())->klasemen(), false))->html());
         $this->get('hasil/klasemen')->assertSee('sekolah dengan poin terbanyak');
         $this->assertSame('poin', (new IsiHalamanDepan())->hasilTerbaru()['metode']);
         $this->assertSame([7, 7], array_column((new IsiHalamanDepan())->hasilTerbaru()['juara_umum'][0]['baris'], 'poin'));
@@ -186,7 +186,7 @@ final class KlasemenSekolahTest extends UjiBasisData
         $this->get('hasil/klasemen')->assertSee($teks);
         $this->bukaSebagaiAdmin('admin/klasemen')->assertSee($teks);
         $this->bukaSebagaiAdmin('admin/pengaturan/hasil')->assertSee('KU 10 dan KU 12');
-        $this->assertStringContainsString($teks, (new UnduhanKlasemen($klasemen, true))->html(false));
+        $this->assertStringContainsString($teks, (new UnduhanKlasemen($klasemen, true))->html());
         $this->assertStringContainsString($teks, (new JawabanFaq())->teks('{cara_juara_umum}'));
         $this->assertSame('KU 10 dan KU 12', (new IsiHalamanDepan())->hasilTerbaru()['juara_umum'][0]['label']);
 

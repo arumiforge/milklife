@@ -8,18 +8,20 @@ use mysqli_sql_exception;
 
 /**
  * Istilah sistem yang bisa diganti admin (F15-12, K273), misalnya BIB menjadi
- * COMP atau Sekolah menjadi TEAM. Setiap istilah punya dua label: **web**
+ * COMP atau Sekolah menjadi Team. Setiap istilah punya dua label: **web**
  * (publik, panel, videotron, flyer) dan **laporan** (PDF dan Excel resmi).
  *
  *     Istilah::web('bib');                                  // 'BIB', atau isian admin
- *     Istilah::laporan('sekolah');                          // 'Sekolah', atau 'TEAM'
+ *     Istilah::laporan('sekolah');                          // 'Sekolah', atau 'Team'
  *     Istilah::web('aturan_lolos', ['n' => 2, 'm' => 3]);   // tempat {n} dan {m} diisi angka
  *
  * - Daftar kunci tetap di kode (`DAFTAR`): paket Indonesia, paket
  *   Internasional (gaya Hy-Tek), bawaan sistem, batas panjang, dan tempat
  *   pemakaian. Bawaan sistem = paket Indonesia, kecuali judul kolom hasil
  *   Peringkat, Tahun lahir, Waktu, Jarak, Tinggi, dan Poin yang memakai label
- *   Internasional supaya tabel PDF ringkas (`awal`, K295).
+ *   Internasional supaya tabel PDF ringkas (`awal`, K295). Judul kolom huruf
+ *   awal kapital (Rank, Time, …); singkatan (BIB, YR, COMP, CR) tetap
+ *   (K298).
  * - Isian admin disimpan di `setting('Istilah.isian')` (`Config\Istilah`)
  *   sebagai JSON, hanya yang berbeda dari bawaan sistem. Label kosong atau
  *   rusak kembali ke bawaan. Ikut cadangan pengaturan (tabel `settings`).
@@ -96,7 +98,7 @@ final class Istilah
             'dipakai'  => 'Daftar atlet, daftar peserta, daftar heat, lembar juri, hasil, videotron',
         ],
         'sekolah' => [
-            'kelompok' => 'atlet', 'istilah' => 'Sekolah', 'indonesia' => 'Sekolah', 'internasional' => 'TEAM', 'panjang' => 20,
+            'kelompok' => 'atlet', 'istilah' => 'Sekolah', 'indonesia' => 'Sekolah', 'internasional' => 'Team', 'panjang' => 20,
             'dipakai'  => 'Daftar peserta, daftar heat, lembar juri, hasil, rekap juara',
         ],
         'kelompok_umur' => [
@@ -156,11 +158,11 @@ final class Istilah
 
         // Kolom hasil
         'peringkat' => [
-            'kelompok' => 'kolom', 'istilah' => 'Peringkat', 'indonesia' => 'Peringkat', 'internasional' => 'RANK', 'awal' => 'RANK', 'panjang' => 16,
+            'kelompok' => 'kolom', 'istilah' => 'Peringkat', 'indonesia' => 'Peringkat', 'internasional' => 'Rank', 'awal' => 'Rank', 'panjang' => 16,
             'dipakai'  => 'Kolom hasil dan klasemen',
         ],
         'prestasi' => [
-            'kelompok' => 'kolom', 'istilah' => 'Prestasi', 'indonesia' => 'Prestasi', 'internasional' => 'MARK', 'panjang' => 16,
+            'kelompok' => 'kolom', 'istilah' => 'Prestasi', 'indonesia' => 'Prestasi', 'internasional' => 'Mark', 'panjang' => 16,
             'dipakai'  => 'Kolom hasil, lembar juri, isian wasit',
         ],
         'waktu' => [
@@ -311,7 +313,7 @@ final class Istilah
      * (F15-13): `$asli` tetap dipakai selama label sama dengan paket
      * Indonesia, supaya tampilan dengan paket Indonesia tidak berubah.
      *
-     *     Istilah::atau('peringkat', 'Per.');            // 'Per.' (paket Indonesia), 'RANK' (bawaan, Internasional)
+     *     Istilah::atau('peringkat', 'Per.');            // 'Per.' (paket Indonesia), 'Rank' (bawaan, Internasional)
      *     Istilah::atau('lintasan', 'Lint.', 'laporan'); // 'Lint.' atau 'Lane'
      */
     public static function atau(string $kunci, string $asli, string $jenis = 'web'): string

@@ -336,7 +336,7 @@ final class PanelRekapTest extends UjiBasisData
         $this->assertStringContainsString('Rekap Atlet Unik', $html);
         $this->assertStringContainsString('Status: Semua status · Kabupaten: Jepara · Pencarian: &quot;JAYA&quot; · Dicetak', $html);
         $this->assertStringContainsString(esc(Rekap::CATATAN_ATLET_UNIK), $html);
-        $this->assertStringContainsString('Entri Nomor Lomba', $html);
+        $this->assertStringContainsString('Entri nomor lomba', $html);
     }
 
     // ---------------------------------------------------------------
@@ -386,7 +386,7 @@ final class PanelRekapTest extends UjiBasisData
         $unduhan->buildHeaders();
         $this->assertStringContainsString('filename="RekapNomorLombaLunas_', $unduhan->getHeaderLine('Content-Disposition'));
         $baris = $this->bacaExcel($hasil);
-        $this->assertSame(['Kelompok Umur', 'Nomor Lomba', 'BIB', 'Nama', 'NISN', 'Sekolah', 'Kabupaten', 'Status'], $baris[0]);
+        $this->assertSame(['Kelompok umur', 'Nomor lomba', 'BIB', 'Nama', 'NISN', 'Sekolah', 'Kabupaten', 'Status'], $baris[0]);
         $this->assertCount(6, $baris);
 
         // Baris jumlah ikut di akhir, rupiah tetap angka.

@@ -1,25 +1,23 @@
 <?php
 /**
  * Jadwal pertandingan satu hari untuk mPDF (F9-07), A4 atau F4 tegak
- * (`App\Libraries\Hasil\UnduhanJadwal`), berkepala "JADWAL PERTANDINGAN" dan
- * hari-tanggalnya, kanan logo; kaki nama acara dan "hal : 1/2" (F14-04,
- * K241, `PdfHariLomba::kepala()`). Kolom seperti `sumber/foto-acara/contohjadwal1.jpg`:
- * waktu, nomor, putra/putri, kelompok umur, babak; ditambah lokasi, dan kode
- * (F11-07, K240) bila ada baris hari itu yang punya kode.
+ * (`App\Libraries\Hasil\UnduhanJadwal`). Gaya mono resmi (F15-26, K298):
+ * kepala rata tengah "JADWAL PERTANDINGAN" dan hari-tanggalnya, kaki seperti
+ * Buku Hasil (`PdfHariLomba::kepala()`), judul kolom bergaris titik, tanpa
+ * garis sel dan warna. Kolom seperti `sumber/foto-acara/contohjadwal1.jpg`:
+ * kode, waktu, nomor, putra/putri, kelompok umur, babak, lokasi; kolom yang
+ * kosong di semua baris tidak ditampilkan (`PdfHariLomba::kolomTerisi()`).
  *
  * Baris judul sesi bernomor lintas hari (F13-04, K219), lalu baris urut jam:
- * babak, komponen Trilomba dengan kodenya (K221), serta UPP dan
- * ISHOMA (K220) tanpa ikon dan berwarna sendiri seperti Jadwal publik (K252):
- * UPP oranye muda dengan jam di sel Kode dan Waktu yang digabung, ISHOMA
- * hijau muda satu sel rata tengah selebar tabel dengan jam di bawahnya.
+ * babak, komponen Trilomba dengan kodenya (K221), serta UPP (jam tebal,
+ * judul tebal dan isinya) dan ISHOMA (rata tengah, tebal) di tempat jamnya.
  *
  * Istilah (F15-13): judul kolom Putra/Putri dan KU, isi putra/putri,
  * kelompok umur, nama babak, dan "Heat n" memakai label laporan Pengaturan >
  * Istilah. "Kode" dan "Waktu" (jam jadwal, bukan prestasi) tetap.
  *
- * @var string                     $hari      "Rabu, 15 Juli 2026"
- * @var list<array<string, mixed>> $grup      `SesiLomba::kelompokkan(JadwalPertandingan::barisHari(…))`
- * @var bool                       $logo      logo persegi ada (`var:logo`)
+ * @var string                     $hari "Rabu, 15 Juli 2026"
+ * @var list<array<string, mixed>> $grup `SesiLomba::kelompokkan(JadwalPertandingan::barisHari(…))`
  */
 
 use App\Libraries\HariLomba\PdfHariLomba;
@@ -27,77 +25,98 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\Istilah;
 
-$semuaBaris = array_merge([], ...array_column($grup, 'baris'));
-$babakBaris = array_values(array_filter(array_map(JadwalPertandingan::babakBaris(...), $semuaBaris)));
-$adaLokasi  = in_array(true, array_map(static fn (array $b): bool => ($b['lokasi'] ?? '') !== '', $babakBaris), true);
-$adaAcara   = in_array(true, array_map(static fn (array $b): bool => ($b['nomor_acara'] ?? null) !== null, $semuaBaris), true);
-$kolom      = 5 + ($adaLokasi ? 1 : 0) + ($adaAcara ? 1 : 0);
-$i          = 0;
-$heat       = Istilah::laporan('heat');
+$heat  = Istilah::laporan('heat');
+$baris = [];
+
+// Isi sel tiap baris babak dan komponen ("sesi-baris" => sel); UPP dan ISHOMA ditulis sendiri.
+foreach ($grup as $gi => $g) {
+    foreach ($g['baris'] as $ri => $r) {
+        $b = in_array($r['jenis'], ['upp', 'ishoma'], true) ? null : JadwalPertandingan::babakBaris($r);
+
+        if ($b === null) {
+            continue;
+        }
+
+        $baris[$gi . '-' . $ri] = [
+            'kode'     => (string) ($r['nomor_acara'] ?? ''),
+            'waktu'    => ($r['jam'] ?? null) === null ? '' : jam_id($r['jam']),
+            'nomor'    => (string) ($r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']),
+            'kategori' => (string) (in_array($b['kategori'] ?? '', ['putra', 'putri', 'mix'], true) ? Istilah::atau((string) $b['kategori'], (string) $b['jenis_kelamin'], 'laporan') : $b['jenis_kelamin']),
+            'ku'       => Istilah::kelompokUmur((string) $b['kelompok_umur'], 'laporan'),
+            'babak'    => Istilah::babak((string) $b['babak'], 'laporan'),
+            'heat'     => count($b['jam_seri'] ?? []) > 1 ? implode(' · ', array_map(static fn (array $s): string => $heat . ' ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), JadwalPertandingan::daftarSeri($b))) : '',
+            'lokasi'   => (string) ($b['lokasi'] ?? ''),
+        ];
+    }
+}
+
+$kolom = PdfHariLomba::kolomTerisi([
+    'kode'     => ['Kode', '13mm'],
+    'waktu'    => ['Waktu', '16mm'],
+    'nomor'    => ['Nomor', ''],
+    'kategori' => [Istilah::laporan('putra') . '/' . Istilah::laporan('putri'), '24mm'],
+    'ku'       => [Istilah::laporan('ku'), '18mm'],
+    'babak'    => ['Babak', ''],
+    'lokasi'   => ['Lokasi', ''],
+], array_values($baris), null, ['nomor', 'babak']);
+// UPP: jam di sel Kode dan Waktu; tanpa keduanya jam ditulis di depan judul.
+$jamUpp  = (int) isset($kolom['kode']) + (int) isset($kolom['waktu']);
+$jumlah  = count($kolom);
 ?>
 <!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<?= PdfHariLomba::gaya(9.5) ?>
 <style>
-    body { font-family: dejavusans; font-size: 10pt; color: #1b2433; }
-    table.data { width: 100%; border-collapse: collapse; }
-    table.data th { background: #021F7B; color: #ffffff; text-align: left; padding: 2mm; }
-    table.data td { border-bottom: 0.2mm solid #B9C3D3; padding: 2.2mm 2mm; vertical-align: top; }
-    tr.genap td { background: #F3F6FB; }
-    .waktu { font-weight: bold; color: #C4461B; white-space: nowrap; }
-    .tebal { font-weight: bold; }
-    .kosong { color: #5B6475; text-align: center; padding: 6mm 0; }
-    tr.sesi td { background: #E6EBF5; color: #021F7B; font-weight: bold; padding: 2mm; }
-    .seri { color: #5B6475; font-size: 8pt; }
-    tr.upp td { background-color: #FDF4F1; color: #963714; padding: 2.5mm 2mm; }
-    tr.ishoma td { background-color: #ECFDF5; color: #065F46; padding: 2.5mm 2mm; text-align: center; }
-    .catatan { color: #5B6475; font-size: 8pt; margin-top: 4mm; }
+    table.data tr.sesi td { font-weight: bold; padding-top: 3mm; }
+    table.data tr.upp td { padding-top: 2mm; padding-bottom: 2mm; }
+    table.data tr.ishoma td { padding-top: 2mm; padding-bottom: 2mm; text-align: center; font-weight: bold; }
 </style>
 </head>
 <body>
-<?= PdfHariLomba::kepala('JADWAL PERTANDINGAN', $hari, $logo) ?>
-<table class="data">
+<?= PdfHariLomba::kepala('JADWAL PERTANDINGAN', $hari) ?>
+<table class="data" data-jadwal-pdf>
     <thead>
         <tr>
-            <?php if ($adaAcara) : ?><th width="15mm">Kode</th><?php endif ?>
-            <th width="22mm">Waktu</th>
-            <th>Nomor</th>
-            <th width="22mm"><?= esc(Istilah::laporan('putra') . '/' . Istilah::laporan('putri')) ?></th>
-            <th width="22mm"><?= esc(Istilah::laporan('ku')) ?></th>
-            <th>Babak</th>
-            <?php if ($adaLokasi) : ?><th>Lokasi</th><?php endif ?>
+            <?php foreach ($kolom as [$judul, $lebar]) : ?>
+                <th<?= $lebar === '' ? '' : ' width="' . $lebar . '"' ?>><?= esc($judul) ?></th>
+            <?php endforeach ?>
         </tr>
     </thead>
     <tbody>
-        <?php foreach ($grup as $g) : ?>
+        <?php foreach ($grup as $gi => $g) : ?>
             <?php if ($g['nama'] !== '') : ?>
-                <tr class="sesi"><td colspan="<?= $kolom ?>"><?= esc(SesiLomba::judul($g)) ?></td></tr>
+                <tr class="sesi"><td colspan="<?= $jumlah ?>"><?= esc(SesiLomba::judul($g)) ?></td></tr>
             <?php endif ?>
-            <?php foreach ($g['baris'] as $r) : ?>
+            <?php foreach ($g['baris'] as $ri => $r) : ?>
+                <?php $jam = $r['jam'] === null ? '' : jam_id($r['jam']) ?>
                 <?php if ($r['jenis'] === 'upp') : ?>
-                    <tr class="upp"><td<?= $adaAcara ? ' colspan="2"' : '' ?> class="tebal"><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></td><td colspan="<?= $kolom - ($adaAcara ? 2 : 1) ?>"><b><?= esc($r['butir']['judul']) ?></b><?php if ($r['butir']['isi'] !== '') : ?><br><?= esc($r['butir']['isi']) ?><?php endif ?></td></tr>
+                    <tr class="upp">
+                        <?php if ($jamUpp > 0) : ?><td<?= $jamUpp > 1 ? ' colspan="2"' : '' ?> class="tebal"><?= esc($jam) ?></td><?php endif ?>
+                        <td colspan="<?= $jumlah - $jamUpp ?>"><b><?= $jamUpp === 0 && $jam !== '' ? esc($jam) . ' ' : '' ?><?= esc($r['butir']['judul']) ?></b><?php if ($r['butir']['isi'] !== '') : ?><br><?= esc($r['butir']['isi']) ?><?php endif ?></td>
+                    </tr>
                     <?php continue ?>
                 <?php endif ?>
                 <?php if ($r['jenis'] === 'ishoma') : ?>
-                    <tr class="ishoma"><td colspan="<?= $kolom ?>" align="center"><b><?= esc($r['butir']['judul']) ?></b><?php if ($r['jam'] !== null) : ?><br><b><?= esc(jam_id($r['jam'])) ?></b><?php endif ?><?php if ($r['butir']['isi'] !== '') : ?><br><?= esc($r['butir']['isi']) ?><?php endif ?></td></tr>
+                    <tr class="ishoma"><td colspan="<?= $jumlah ?>" align="center"><?= esc($r['butir']['judul']) ?><?php if ($jam !== '') : ?><br><?= esc($jam) ?><?php endif ?><?php if ($r['butir']['isi'] !== '') : ?><br><span style="font-weight: normal;"><?= esc($r['butir']['isi']) ?></span><?php endif ?></td></tr>
                     <?php continue ?>
                 <?php endif ?>
-                <?php $b = JadwalPertandingan::babakBaris($r); ?>
-                <?php if ($b === null) : ?><?php continue ?><?php endif ?>
-                <tr<?= $i++ % 2 === 1 ? ' class="genap"' : '' ?>>
-                    <?php if ($adaAcara) : ?><td class="tebal"><?= $r['nomor_acara'] ?? '–' ?></td><?php endif ?>
-                    <td class="waktu"><?= $r['jam'] === null ? '–' : esc(jam_id($r['jam'])) ?></td>
-                    <td class="tebal"><?= esc($r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']) ?></td>
-                    <td><?= esc(in_array($b['kategori'] ?? '', ['putra', 'putri', 'mix'], true) ? Istilah::atau((string) $b['kategori'], (string) $b['jenis_kelamin'], 'laporan') : $b['jenis_kelamin']) ?></td>
-                    <td><?= esc(Istilah::kelompokUmur((string) $b['kelompok_umur'], 'laporan')) ?></td>
-                    <td><?= esc(Istilah::babak((string) $b['babak'], 'laporan')) ?><?php if (count($b['jam_seri'] ?? []) > 1) : ?><br><span class="seri"><?= esc(implode(' · ', array_map(static fn (array $s): string => $heat . ' ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), JadwalPertandingan::daftarSeri($b)))) ?></span><?php endif ?></td>
-                    <?php if ($adaLokasi) : ?><td><?= esc($b['lokasi']) ?></td><?php endif ?>
+                <?php $isi = $baris[$gi . '-' . $ri] ?? null ?>
+                <?php if ($isi === null) : ?><?php continue ?><?php endif ?>
+                <tr>
+                    <?php foreach (array_keys($kolom) as $k) : ?>
+                        <?php if ($k === 'babak') : ?>
+                            <td><?= esc($isi['babak']) ?><?php if ($isi['heat'] !== '') : ?><br><span class="kecil"><?= esc($isi['heat']) ?></span><?php endif ?></td>
+                        <?php else : ?>
+                            <td<?= in_array($k, ['kode', 'waktu', 'nomor'], true) ? ' class="tebal"' : '' ?>><?= esc($isi[$k]) ?></td>
+                        <?php endif ?>
+                    <?php endforeach ?>
                 </tr>
             <?php endforeach ?>
         <?php endforeach ?>
-        <?php if ($semuaBaris === []) : ?>
-            <tr><td colspan="<?= $kolom ?>" class="kosong">Belum ada babak di hari ini.</td></tr>
+        <?php if ($grup === [] || array_merge([], ...array_column($grup, 'baris')) === []) : ?>
+            <tr><td colspan="<?= $jumlah ?>" class="kosong">Belum ada babak di hari ini.</td></tr>
         <?php endif ?>
     </tbody>
 </table>

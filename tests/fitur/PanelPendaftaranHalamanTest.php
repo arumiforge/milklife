@@ -181,8 +181,8 @@ final class PanelPendaftaranHalamanTest extends UjiBasisData
 
         $lembar = $this->bacaExcel($hasil)->getActiveSheet();
 
-        $this->assertSame('ID Pendaftaran', $lembar->getCell('A1')->getValue());
-        $this->assertSame('Waktu Lunas', $lembar->getCell('L1')->getValue());
+        $this->assertSame('ID pendaftaran', $lembar->getCell('A1')->getValue());
+        $this->assertSame('Waktu lunas', $lembar->getCell('L1')->getValue());
         $this->assertSame($lunas['id_pendaftaran'], $lembar->getCell('A2')->getValue());
         $this->assertSame('SMP KARANGAN JAYA', $lembar->getCell('C2')->getValue());
         $this->assertSame('99999913', $lembar->getCell('D2')->getValue());
