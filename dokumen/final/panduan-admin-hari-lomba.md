@@ -2,9 +2,10 @@
 
 | | |
 |---|---|
-| Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101); **revisi 8 4 Desember 2026** (Tahap 14, K240, diubah langsung sesuai K101); **revisi 10 4 Desember 2026** (penutupan Tahap 14, K236–K259, diubah langsung sesuai K101); **revisi 11 4 Desember 2026** (Sobat MilkLife di panel, K264, diubah langsung sesuai K101); **revisi 12 4 Desember 2026** (panel tanpa teks teknis, K265, diubah langsung sesuai K101); **revisi 13 4 Desember 2026** (BIB khusus, K268, diubah langsung sesuai K101) |
-| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026, revisi 8 sampai 13 4 Desember 2026 |
-| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K259, K264, K265, K268; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, F13-10 sampai F13-14, F14-01 sampai F14-19, dan F15-05 |
+| Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101); **revisi 8 4 Desember 2026** (Tahap 14, K240, diubah langsung sesuai K101); **revisi 10 4 Desember 2026** (penutupan Tahap 14, K236–K259, diubah langsung sesuai K101); **revisi 11 4 Desember 2026** (Sobat MilkLife di panel, K264, diubah langsung sesuai K101); **revisi 12 4 Desember 2026** (panel tanpa teks teknis, K265, diubah langsung sesuai K101); **revisi 13 4 Desember 2026** (BIB khusus, K268, diubah langsung sesuai K101); **revisi 14 7 Desember 2026** (jadwal FIKS, K271, K275, diubah langsung sesuai K101) |
+| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026, revisi 8 sampai 13 4 Desember 2026, revisi 14 7 Desember 2026 |
+| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K259, K264, K265, K268, K271, K275; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, F13-10 sampai F13-14, F14-01 sampai F14-19, F15-05, dan F15-08 |
+| Revisi 14 | **Jadwal FIKS** panitia dipasang pengelola web: Kode 101 sampai 188 menurut urutan baris jadwal FIKS, Penyisihan Kanga's Escape dan Formula 1 KU 10 di hari 2 pagi berisi semua regu, dan Kode 172 menjadi heat 2 Kode 169 (K271, K275). Bagian yang berubah: 1.5 |
 | Revisi 13 | Menu **BIB khusus** (kelompok Hari lomba): BIB bernama untuk permintaan khusus panitia, di luar sistem pendaftaran dan tanpa biaya; beberapa nama sekaligus, nomor setelah BIB cadangan KU yang dipilih, unduh JPG per BIB dan ZIP (K268). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1.8 |
 | Revisi 12 | Impor cadangan yang terlalu besar: hubungi pengelola teknis web, tanpa perintah server (K265). |
 | Revisi 11 | Menu **Pengaturan → Sobat MilkLife** (dulu Asisten AI) dengan sakelar **Jawaban lengkap**; sambungan layanan ada di **Pengaturan lanjutan** yang terlipat, cukup diurus pengelola teknis (K264). |
@@ -198,13 +199,16 @@ Untuk mengubah jadwal yang sudah ada: tekan **Unduh jadwal (Excel)**, ubah tangg
 
 #### Jadwal awal Seri 2
 
-Jadwal empat hari dari panitia (9–12 Desember, Kode 101 sampai 184) sudah disiapkan pengelola web dengan perintah server `php spark jadwal:awal`. Perintah ini juga membuat babak, sesi, UPP, ISHOMA, dan komponen Trilomba. Admin cukup memeriksa hasilnya di **Jadwal pertandingan** dan mengubah bila perlu.
+Jadwal FIKS empat hari dari panitia (9–12 Desember, Kode 101 sampai 188) sudah dipasang pengelola web dengan perintah server `php spark jadwal:awal --timpa`. Perintah ini juga membuat babak, sesi, UPP, ISHOMA, dan komponen Trilomba. Admin cukup memeriksa hasilnya di **Jadwal pertandingan** dan mengubah bila perlu.
+
+Kode diberi berurutan menurut baris jadwal FIKS, karena jadwal FIKS dan buku panitia memakai beberapa kode dua kali. Akibatnya kode hari 3 sore dan hari 4 di web berbeda dengan buku cetakan panitia revisi 2. Pakai kode di web.
 
 Beberapa hal di jadwal panitia sengaja disimpan apa adanya:
 
 - jam yang tidak urut (misalnya Kode 109 dan 110 sesudah 108) tidak diubah, tetapi ditandai di kotak **Langkah berikutnya**;
 - babak putra dan putri satu nomor memakai kode yang sama;
-- Kode 168 tidak dipakai karena mengulang Final Lari 800 m putra KU 18; baris itu disimpan sebagai heat 2 Kode 165.
+- Kode 172 tidak dipakai karena mengulang Final Lari 800 m putra KU 18; baris itu disimpan sebagai heat 2 Kode 169;
+- Kanga's Escape dan Formula 1 KU 10 punya Penyisihan di hari 2 pagi yang berisi semua regu. Finalnya di sore hari diisi lewat **Susun babak berikut**.
 
 Bila ada yang tidak cocok dengan jadwal kertas panitia, ubah langsung di web (langkah di bawah). Jangan jalankan ulang perintahnya tanpa pengelola web.
 
