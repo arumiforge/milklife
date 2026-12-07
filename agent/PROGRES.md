@@ -14,7 +14,7 @@ Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2 selesai 4 Desember 2026 dan
 
 Tahap 15 — Setelah lomba Seri 2 (K260) direncanakan 4 Desember 2026 dan **mulai dikerjakan 13 Desember 2026**, setelah lomba selesai. Sampai itu `main` hanya menerima dokumen agen. Tugas:
 
-- F15-01 Galeri foto lomba (`agent/tugas/F15-01-galeri-foto-lomba.md`): belum mulai.
+- F15-01 Galeri foto lomba (`agent/tugas/F15-01-galeri-foto-lomba.md`): selesai 4 Desember 2026 (#334, K267, digabung sebelum lomba sebagai pengecualian K260 butir 1); diperiksa ulang 7 Desember 2026 di `main` (semua butir Hasil ada, uji `Galeri|Unggahan|Cadangan` hijau). Pemasangan: deploy menjalankan migrasi `2026-12-04-200000` (kolom album foto di `galeri`, tabel `galeri_foto` dan `galeri_r2`); untuk R2 buat bucket foto terpisah dengan custom domain, beri token Cadangan izin Object Read & Write untuk bucket itu, lalu isi bucket, domain, dan folder di Pengaturan > Galeri (panduan pemasangan produksi, bagian Galeri). Tanpa R2, foto disimpan di server.
 - F15-02 Laporan akhir panitia dan ringkasan publik (`agent/tugas/F15-02-laporan-akhir-ringkasan.md`): belum mulai.
 - F15-03 Mode arsip Seri 2 (`agent/tugas/F15-03-mode-arsip-seri.md`): belum mulai.
 - F15-05 Ubah pendaftaran: hapus eksplisit dan kiriman ramping (`agent/tugas/F15-05-ubah-pendaftaran-hapus-eksplisit.md`, K270): belum mulai.
