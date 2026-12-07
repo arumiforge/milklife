@@ -9,6 +9,7 @@ use App\Libraries\Istilah;
 use App\Libraries\Panel\StatusPembayaran;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\I18n\Time;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
 use Tests\Support\UnggahanSementara;
@@ -49,6 +50,7 @@ final class TampilanVideotronTest extends UjiBasisData
     {
         $this->bersihkanBerkasPanel();
         service('cache')->clean();
+        Time::setTestNow();
         parent::tearDown();
     }
 
@@ -131,9 +133,18 @@ final class TampilanVideotronTest extends UjiBasisData
         $tautanHeat = $x->query('//*[@data-tautan-layar="layar/atlet/' . $babak['penyisihan'] . '/2/1"]/a')->item(0);
         $this->assertInstanceOf(DOMElement::class, $tautanHeat);
         $this->assertSame(['_blank', 'noopener'], [$tautanHeat->getAttribute('target'), $tautanHeat->getAttribute('rel')], 'Tampilan dibuka di tab baru.');
-        // Gambar kecil pratinjau (K296 butir 7): alamat slide `?pratinjau=1`, dimuat `layar-daftar.js` saat terlihat.
-        $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/atlet/' . $babak['penyisihan'] . '/2/1"]//*[@data-pratinjau-layar="' . site_url('layar/atlet/' . $babak['penyisihan'] . '/2/1') . '?pratinjau=1"]')->length);
-        $this->assertSame(0, $x->query('//*[@data-pratinjau-layar]//iframe')->length, 'Bingkai baru dipasang skrip, tidak dari server.');
+        // Label ringkas (K301 butir 3): "Heat 1", "Hasil heat 1", "Gabungan 1/1".
+        $this->assertSame([$heat . ' 1', $heat . ' 2'], $this->labelTampil($x, $babak['penyisihan'], 'atlet'));
+        $this->assertSame(['Hasil ' . mb_strtolower($heat) . ' 1', 'Hasil ' . mb_strtolower($heat) . ' 2', 'Gabungan 1/1'], $this->labelTampil($x, $babak['penyisihan'], 'hasil'));
+        // Pratinjau hanya saat diminta (K301 butir 4): tanpa bingkai dan tanpa tempat gambar kecil dari server;
+        // tombol Pratinjau per acara (tersembunyi tanpa skrip) dan rasio slide untuk `layar-daftar.js`.
+        $html = (string) $halaman->response()->getBody();
+        $this->assertStringNotContainsString('<iframe', $html);
+        $this->assertSame(0, $x->query('//*[@data-pratinjau-layar]')->length);
+        $tombol = $x->query('//*[@data-acara-layar="' . $babak['penyisihan'] . '"]//button[@data-pratinjau-acara][@hidden]')->item(0);
+        $this->assertInstanceOf(DOMElement::class, $tombol);
+        $this->assertSame(1, $x->query('//*[@id="' . $tombol->getAttribute('aria-controls') . '"][@data-pratinjau-tempat][@hidden][not(*)]')->length);
+        $this->assertSame('aspect-video', $x->query('//*[@data-daftar-hari]')->item(0)?->getAttribute('data-aspek'));
         // Tiap tampilan bernomor urut 1, 2, 3, … tanpa celah.
         $nomor = array_map(static fn (DOMElement $e): int => (int) $e->textContent, iterator_to_array($x->query('//*[@data-nomor-tampilan]')));
         $this->assertSame(range(1, count($nomor)), $nomor);
@@ -147,6 +158,91 @@ final class TampilanVideotronTest extends UjiBasisData
         $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/putar"]//a[@href="' . site_url('layar/putar') . '"]')->length);
         $this->assertSame(1, $x->query('//button[@data-salin-alamat="' . site_url('layar/putar') . '"]')->length);
         $this->assertSame(1, $x->query('//script[contains(@src, "layar-daftar.js")]')->length);
+    }
+
+    /**
+     * Daftar ringkas (F15-28, K301): tab hari bawaan menurut tanggal (hari
+     * lomba = hari ini, selain itu hari pertama, `?hari=` menang), semua hari
+     * tetap ada di HTML untuk tanpa JavaScript, tanpa `iframe`, dan setiap
+     * slide tetap punya tautan dan nomor urut yang sama (urutan `daftar()`).
+     */
+    public function testTabHariBawaanDanNomorUrutTetap(): void
+    {
+        $babak = $this->siapkanBabak();
+        $kamis = '2026-12-10';
+        $this->db->table('babak')->where('id', $babak['final'])->update(['tanggal' => $kamis, 'nomor_acara' => 102]);
+        setting('Videotron.tampil', true);
+
+        $bawaan = function (string $alamat, string $kini): array {
+            Time::setTestNow($kini, 'Asia/Jakarta');
+            $x = $this->xpathDari($this->get($alamat));
+
+            return [
+                $x->query('//*[@data-daftar-hari]')->item(0)?->getAttribute('data-hari-bawaan'),
+                array_map(static fn (DOMElement $a): string => $a->getAttribute('data-hari'), iterator_to_array($x->query('//nav[@data-tab-hari-layar]//a[@aria-current="true"]'))),
+                array_map(static fn (DOMElement $d): string => $d->getAttribute('data-hari-layar'), iterator_to_array($x->query('//*[@data-hari-layar][@data-hari-aktif]'))),
+            ];
+        };
+
+        // Hari lomba: tab hari ini. Di luar hari lomba: hari pertama. `?hari=` yang sah menang.
+        $this->assertSame([$kamis, [$kamis], [$kamis]], $bawaan('layar', '2026-12-10 08:00:00'));
+        $this->assertSame([self::TANGGAL, [self::TANGGAL], [self::TANGGAL]], $bawaan('layar', '2026-12-01 10:00:00'));
+        $this->assertSame([self::TANGGAL, [self::TANGGAL], [self::TANGGAL]], $bawaan('layar', '2026-12-11 23:59:00'));
+        $this->assertSame([$kamis, [$kamis], [$kamis]], $bawaan('layar?hari=' . $kamis, '2026-12-01 10:00:00'));
+        $this->assertSame([self::TANGGAL, [self::TANGGAL], [self::TANGGAL]], $bawaan('layar?hari=2026-13-40', '2026-12-01 10:00:00'));
+
+        Time::setTestNow('2026-12-09 09:00:00', 'Asia/Jakarta');
+        $halaman = $this->get('layar');
+        $x       = $this->xpathDari($halaman);
+        $this->assertStringNotContainsString('<iframe', (string) $halaman->response()->getBody());
+
+        // Tab berupa tautan `#hari-<tanggal>` ke panel hari; tanpa skrip semua panel tampil bersusun.
+        $this->assertSame(['#hari-' . self::TANGGAL, '#hari-' . $kamis], array_map(static fn (DOMElement $a): string => $a->getAttribute('href'), iterator_to_array($x->query('//nav[@data-tab-hari-layar]//a'))));
+        $this->assertSame(['hari-' . self::TANGGAL, 'hari-' . $kamis], array_map(static fn (DOMElement $d): string => $d->getAttribute('id'), iterator_to_array($x->query('//*[@data-hari-layar][not(@hidden)]'))));
+        $this->assertSame((string) $babak['final'], $x->query('//*[@data-hari-layar="' . $kamis . '"]//*[@data-acara-layar]')->item(0)?->getAttribute('data-acara-layar'));
+        // Cari, Sekarang, Pratinjau, dan Salin hanya dengan skrip.
+        $this->assertSame(1, $x->query('//*[@data-alat-cari][@hidden]//input[@data-cari-acara][@type="search"]')->length);
+        $this->assertSame(1, $x->query('//button[@data-sekarang][@hidden]')->length);
+        $this->assertSame($x->query('//*[@data-acara-layar]')->length, $x->query('//*[@data-acara-layar]//button[@data-pratinjau-acara][@hidden]')->length);
+        $this->assertSame($x->query('//*[@data-tautan-layar]')->length, $x->query('//*[@data-tautan-layar]//button[@data-salin-alamat][contains(@class, "hidden")]')->length);
+        // Teks cari berisi kode, nomor (putra/putri), KU, dan babak dalam huruf kecil.
+        $this->assertSame(mb_strtolower('102 · Lari 60 m putra · ' . Istilah::kelompokUmur('KU 10') . ' · ' . Istilah::web('final')), $x->query('//*[@data-acara-layar="' . $babak['final'] . '"]')->item(0)?->getAttribute('data-cari'));
+        $this->assertSame('08.30', $x->query('//*[@data-acara-layar="' . $babak['penyisihan'] . '"]')->item(0)?->getAttribute('data-jam'));
+
+        // Nomor urut dan alamat sama dengan urutan `daftar()` (seperti sebelum F15-28).
+        $d      = (new TampilanVideotron())->daftar();
+        $alamat = [];
+
+        foreach ($d['hari'] as $h) {
+            foreach ($h['acara'] as $a) {
+                array_push($alamat, ...array_column($a['atlet'], 'alamat'), ...array_column($a['hasil'], 'alamat'));
+            }
+        }
+
+        foreach ($d['sesi'] as $h) {
+            foreach ($h['sesi'] as $sesi) {
+                array_push($alamat, ...array_column($sesi['tautan'], 'alamat'));
+            }
+        }
+
+        foreach ($d['klasemen'] as $k) {
+            array_push($alamat, ...array_column($k['tautan'], 'alamat'));
+        }
+
+        foreach ($d['kelompok_umur'] as $ku) {
+            array_push($alamat, ...array_column($ku['tautan'], 'alamat'));
+
+            foreach ($ku['nomor'] as $n) {
+                array_push($alamat, ...array_column($n['tautan'], 'alamat'));
+            }
+        }
+
+        $alamat[] = 'layar/putar';
+        $this->assertSame(array_map(static fn (int $i, string $a): array => [$i + 1, $a], array_keys($alamat), $alamat), $this->nomorDanAlamat($x));
+
+        foreach ($x->query('//*[@data-tautan-layar]') as $e) {
+            $this->assertSame(site_url($e->getAttribute('data-tautan-layar')), $x->query('.//a', $e)->item(0)?->getAttribute('href'));
+        }
     }
 
     public function testStartBersamaTigaPuluhAtletEmpatHalaman(): void
@@ -172,6 +268,8 @@ final class TampilanVideotronTest extends UjiBasisData
         $hasilDaftar = $this->tautanGrup($x, $final, 'hasil');
         $this->assertSame(['Daftar atlet 1/4', 'Daftar atlet 2/4', 'Daftar atlet 3/4', 'Daftar atlet 4/4'], array_column($atletDaftar, 0));
         $this->assertSame(['Hasil gabungan 1/4', 'Hasil gabungan 2/4', 'Hasil gabungan 3/4', 'Hasil gabungan 4/4'], array_column($hasilDaftar, 0));
+        $this->assertSame(['1/4', '2/4', '3/4', '4/4'], $this->labelTampil($x, $final, 'atlet'));
+        $this->assertSame(['Gabungan 1/4', 'Gabungan 2/4', 'Gabungan 3/4', 'Gabungan 4/4'], $this->labelTampil($x, $final, 'hasil'));
 
         foreach ([...$atletDaftar, ...$hasilDaftar] as [, $alamat]) {
             $this->get($alamat)->assertOK();
@@ -607,7 +705,8 @@ final class TampilanVideotronTest extends UjiBasisData
     }
 
     /**
-     * Label dan alamat tautan satu kelompok (`atlet` atau `hasil`) satu acara di daftar `/layar`.
+     * Label lengkap (data K280, tidak berubah) dan alamat tautan satu kelompok
+     * (`atlet` atau `hasil`) satu acara di daftar `/layar`.
      *
      * @return list<array{0: string, 1: string}>
      */
@@ -617,12 +716,32 @@ final class TampilanVideotronTest extends UjiBasisData
 
         foreach ($x->query('//*[@data-acara-layar="' . $babak . '"]//*[@data-grup-layar="' . $grup . '"]//*[@data-tautan-layar]') as $e) {
             $a        = $x->query('.//a', $e)->item(0);
-            $label    = trim((string) preg_replace('/\s+/', ' ', str_replace('(membuka tab baru)', '', (string) $x->query('.//a/text()', $e)->item(0)?->textContent)));
-            $tautan[] = [$label, $e->getAttribute('data-tautan-layar')];
+            $tautan[] = [$e->getAttribute('data-label-penuh'), $e->getAttribute('data-tautan-layar')];
             $this->assertInstanceOf(DOMElement::class, $a);
+            $this->assertSame(['_blank', 'noopener'], [$a->getAttribute('target'), $a->getAttribute('rel')], 'Tampilan dibuka di tab baru.');
         }
 
         return $tautan;
+    }
+
+    /**
+     * Label ringkas yang tampil di tombol satu kelompok (K301 butir 3).
+     *
+     * @return list<string>
+     */
+    private function labelTampil(DOMXPath $x, int $babak, string $grup): array
+    {
+        return array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//*[@data-acara-layar="' . $babak . '"]//*[@data-grup-layar="' . $grup . '"]//*[@data-label-tautan]')));
+    }
+
+    /**
+     * Pasangan nomor urut dan alamat semua tombol tampilan di daftar `/layar`, urut dokumen.
+     *
+     * @return list<array{0: int, 1: string}>
+     */
+    private function nomorDanAlamat(DOMXPath $x): array
+    {
+        return array_map(static fn (DOMElement $e): array => [(int) $x->query('.//*[@data-nomor-tampilan]', $e)->item(0)?->textContent, $e->getAttribute('data-tautan-layar')], iterator_to_array($x->query('//*[@data-tautan-layar]')));
     }
 
     /**

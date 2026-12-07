@@ -17,8 +17,9 @@
 // tanpa Q dan CR, tidak berganti sendiri, data baru tidak memindah slide,
 // tampilan kosong berkepala lengkap dengan keterangan besar; pilihan rasio
 // (`data-rasio`) dan `?rasio=`; pratinjau `?pratinjau=1` tanpa pengambilan
-// berkala; daftar `/layar` dengan ratusan gambar kecil tanpa ratusan
-// permintaan sekaligus. Terakhir satu uji lama berjalan: ribuan pergantian
+// berkala; daftar `/layar` ringkas (F15-28, K301): tanpa bingkai saat dibuka
+// dan digulir, tab hari, cari, dan Pratinjau per acara yang memasang dan
+// melepas bingkai, satu acara sekaligus. Terakhir satu uji lama berjalan: ribuan pergantian
 // slide dan pembaruan data tanpa jumlah elemen dan memori JS yang terus naik.
 //
 // Jalankan: npm run uji:layar   (atau node alat/uji-layar.mjs)
@@ -191,17 +192,42 @@ ${pratinjau ? '' : '<button type="button" data-layar-penuh class="fixed end-3 to
 }
 
 /**
- * Tiruan daftar `/layar` dengan `jumlah` gambar kecil, bentuknya sama dengan
- * kartu `chip` di app/Views/layar/daftar.php, untuk memeriksa pemuatan bertahap.
+ * Tiruan daftar `/layar` (F15-28, K301) dengan `hari` tab hari berisi `acara`
+ * baris acara, masing-masing dua tombol Daftar atlet dan dua tombol Hasil;
+ * bentuknya sama dengan app/Views/layar/daftar.php (atribut `data-*` yang
+ * dipakai `layar-daftar.js`).
  */
-function halamanDaftar(jumlah) {
-    const kartu = Array.from({ length: jumlah }, (_, i) => `<span class="inline-flex" data-tautan-layar="layar/tetap/${i}">`
-        + `<a href="/layar/tetap?no=${i}" target="_blank" rel="noopener" class="grid w-44 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 gap-y-1.5 p-1.5 text-sm">`
-        + `<span class="col-span-2 block overflow-hidden rounded-md bg-black aspect-video" data-pratinjau-layar="/layar/tetap?pratinjau=1&amp;no=${i}" aria-hidden="true"></span>`
-        + `<span data-nomor-tampilan>${i + 1}</span>Hasil ${i + 1}</a></span>`).join('');
+function halamanDaftar(hari, acara) {
+    const tanggal = Array.from({ length: hari }, (_, h) => `2026-12-${String(9 + h).padStart(2, '0')}`);
+    let no = 0;
+    const tombol = (label, alamat) => {
+        no++;
+        return `<span class="layar-tombol" data-tautan-layar="${alamat}" data-label-penuh="${label}"><a href="/layar/tetap?no=${encodeURIComponent(alamat)}" target="_blank" rel="noopener" class="layar-tombol-buka"><span class="layar-nomor" data-nomor-tampilan>${no}</span><span data-label-tautan>${label}</span></a>`
+            + `<button type="button" class="layar-tombol-salin hidden" data-salin-alamat="/${alamat}" title="Salin alamat"><span class="sr-only">Salin</span></button></span>`;
+    };
+    const panel = tanggal.map((t, h) => {
+        const baris = Array.from({ length: acara }, (_, i) => {
+            const id = h * 100 + i;
+            const kode = 101 + h * acara + i;
+            const jam = `${String(7 + Math.floor(i / 3)).padStart(2, '0')}.${String((i % 3) * 20).padStart(2, '0')}`;
+            const nama = `Lari ${60 + i} m ${i % 2 ? 'putri' : 'putra'} · KU ${8 + (i % 3) * 2} · Final`;
+            return `<li class="layar-acara px-3 py-2" data-acara-layar="${id}" data-jam="${jam}" data-cari="${(kode + ' · ' + nama).toLowerCase()}" tabindex="-1">`
+                + `<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5"><p class="flex min-w-0 basis-full items-baseline gap-x-2 text-sm lg:shrink-0 lg:basis-96"><span class="w-11 shrink-0">${jam}</span><span class="shrink-0">${kode}</span><span class="min-w-0 break-words">${nama}</span></p>`
+                + `<div class="layar-grup" data-grup-layar="atlet"><span class="layar-label-grup">Daftar atlet</span>${tombol('Heat 1', `layar/tetap/${id}/a1`)}${tombol('Heat 2', `layar/tetap/${id}/a2`)}</div>`
+                + `<div class="layar-grup" data-grup-layar="hasil"><span class="layar-label-grup">Hasil</span>${tombol('Hasil heat 1', `layar/tetap/${id}/h1`)}${tombol('Gabungan 1/1', `layar/tetap/${id}/g1`)}</div>`
+                + `<button type="button" class="layar-pratinjau-buka" hidden aria-expanded="false" aria-controls="pratinjau-acara-${id}" data-pratinjau-acara><span data-pratinjau-teks>Pratinjau</span></button></div>`
+                + `<div id="pratinjau-acara-${id}" class="mt-2 flex flex-wrap gap-2" hidden data-pratinjau-tempat></div></li>`;
+        }).join('');
+        return `<div id="hari-${t}" class="layar-hari space-y-2" data-hari-layar="${t}"${h === 0 ? ' data-hari-aktif' : ''}><h3>Hari ${h + 1}</h3><ul class="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white">${baris}</ul></div>`;
+    }).join('');
+    const tab = tanggal.map((t, h) => `<li><a href="#hari-${t}" data-hari="${t}"${h === 0 ? ' aria-current="true"' : ''}>Hari ${h + 1}</a></li>`).join('');
     return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uji daftar</title><link rel="stylesheet" href="/aset/css/tw.css"></head>
-<body><main class="flex flex-wrap gap-2 p-4">${kartu}</main><script src="/aset/js/layar-daftar.js" defer></script></body></html>`;
+<body><main class="mx-auto max-w-screen-xl p-4"><section id="bagian-acara" data-daftar-hari data-hari-bawaan="${tanggal[0]}" data-lebar="w-44" data-aspek="aspect-video">
+<nav data-tab-hari-layar><ul class="flex gap-2">${tab}</ul></nav>
+<div hidden data-alat-cari><input type="search" data-cari-acara><button type="button" hidden data-sekarang>Sekarang</button></div>
+<p role="status" data-cari-status></p><p hidden data-cari-kosong>Tidak ada acara yang cocok.</p>${panel}</section>
+<p class="sr-only" role="status" data-salin-status></p></main><script src="/aset/js/layar-daftar.js" defer></script></body></html>`;
 }
 
 const JENIS = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png' };
@@ -217,7 +243,7 @@ export function mulaiServer(data) {
         }
         if (alamat.pathname === '/layar') {
             jawab.writeHead(200, { ...kepala, 'Content-Type': 'text/html; charset=utf-8' });
-            return jawab.end(halamanDaftar(Number(alamat.searchParams.get('jumlah')) || 300));
+            return jawab.end(halamanDaftar(Number(alamat.searchParams.get('hari')) || 4, Number(alamat.searchParams.get('acara')) || 22));
         }
         if (alamat.pathname === '/layar/data') {
             // Selama uji jaringan dianggap putus: data terakhir harus tetap tampil.
@@ -510,7 +536,8 @@ async function ujiRasio(peramban, alamat) {
 /**
  * Pratinjau (K296 butir 7): `?pratinjau=1` tidak mengambil data berkala dan
  * tanpa tombol layar penuh; slide biasa tetap mengambil. Daftar `/layar`
- * dengan 300 gambar kecil hanya memuat yang dekat layar, beberapa sekaligus.
+ * ringkas (K301): tanpa bingkai saat dibuka dan digulir; tab hari, cari, dan
+ * Pratinjau satu acara sekaligus yang dilepas saat ditutup.
  */
 async function ujiPratinjau(peramban, alamat, server) {
     const masalah = [];
@@ -526,26 +553,60 @@ async function ujiPratinjau(peramban, alamat, server) {
         if (!harusAmbil && (await halaman.locator('[data-layar-penuh]').count())) masalah.push('pratinjau berisi tombol layar penuh');
     }
 
+    // Daftar ringkas (K301): 4 hari × 22 acara × 4 slide. Dibuka dan digulir tanpa bingkai.
     server.permintaanSlide = 0;
-    await halaman.goto(alamat + '/layar?jumlah=300', { waitUntil: 'load' });
-    await halaman.waitForTimeout(3000);
-    const awal = { permintaan: server.permintaanSlide, bingkai: await halaman.locator('[data-pratinjau-layar] iframe').count() };
-    if (awal.bingkai < 1) masalah.push('daftar: tidak ada gambar kecil yang dimuat');
-    if (awal.permintaan > 60) masalah.push(`daftar: ${awal.permintaan} permintaan slide sekaligus saat dibuka`);
-    // Bingkai tidak bisa difokus dan tidak menangkap klik; tautan membuka tab baru.
-    const bingkai = await halaman.locator('[data-pratinjau-layar] iframe').first();
-    if ((await bingkai.getAttribute('tabindex')) !== '-1') masalah.push('daftar: bingkai pratinjau bisa difokus');
-    if ((await bingkai.evaluate((e) => getComputedStyle(e).pointerEvents)) !== 'none') masalah.push('daftar: bingkai menangkap klik');
-    const isiBingkai = await (await bingkai.elementHandle()).contentFrame();
+    await halaman.goto(alamat + '/layar?hari=4&acara=22', { waitUntil: 'load' });
+    await halaman.waitForTimeout(500);
+    const bingkai = () => halaman.locator('iframe').count();
+    if (await bingkai()) masalah.push(`daftar: ${await bingkai()} bingkai saat dibuka`);
+    await halaman.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await halaman.waitForTimeout(800);
+    if (await bingkai()) masalah.push(`daftar: ${await bingkai()} bingkai setelah digulir`);
+    if (server.permintaanSlide) masalah.push(`daftar: ${server.permintaanSlide} permintaan slide tanpa Pratinjau`);
+    // Tab hari: hanya satu hari tampil; pindah tab menulis #hari-… tanpa memuat ulang.
+    const hariTampil = () => halaman.evaluate(() => [...document.querySelectorAll('[data-hari-layar]')].filter((h) => h.offsetParent !== null).map((h) => h.dataset.hariLayar).join());
+    if ((await hariTampil()) !== '2026-12-09') masalah.push(`daftar: hari tampil ${await hariTampil()}, seharusnya hanya hari pertama`);
+    await halaman.evaluate(() => { window.__belumDimuatUlang = true; });
+    await halaman.click('[data-tab-hari-layar] a[data-hari="2026-12-11"]');
+    if ((await hariTampil()) !== '2026-12-11') masalah.push('daftar: tab hari ketiga tidak tampil');
+    if (!(await halaman.evaluate(() => location.hash === '#hari-2026-12-11' && window.__belumDimuatUlang))) masalah.push('daftar: tab tidak menulis #hari-… atau memuat ulang');
+    if ((await halaman.getAttribute('[data-tab-hari-layar] a[aria-current="true"]', 'data-hari')) !== '2026-12-11') masalah.push('daftar: tab aktif tidak ditandai');
+    // Alamat #hari-… dibuka langsung: tab itu terpilih.
+    await halaman.goto(alamat + '/layar?hari=4&acara=22#hari-2026-12-10', { waitUntil: 'load' });
+    await halaman.waitForTimeout(300);
+    if ((await hariTampil()) !== '2026-12-10') masalah.push('daftar: alamat #hari-2026-12-10 tidak memilih tab kedua');
+    // Cari: semua hari ikut dicari, tanpa beda huruf besar/kecil; kosong bila tidak cocok.
+    const acaraTampil = () => halaman.evaluate(() => [...document.querySelectorAll('[data-acara-layar]')].filter((a) => a.offsetParent !== null).length);
+    await halaman.fill('[data-cari-acara]', 'LARI 61 m putri');
+    if ((await acaraTampil()) !== 4) masalah.push(`daftar: cari "LARI 61 m putri" menemukan ${await acaraTampil()} acara, seharusnya 4 (satu per hari)`);
+    await halaman.fill('[data-cari-acara]', 'ku10');
+    if ((await acaraTampil()) < 4) masalah.push(`daftar: cari "ku10" menemukan ${await acaraTampil()} acara`);
+    await halaman.fill('[data-cari-acara]', 'lompat galah');
+    if (!(await halaman.isVisible('[data-cari-kosong]'))) masalah.push('daftar: keadaan kosong cari tidak tampil');
+    await halaman.fill('[data-cari-acara]', '');
+    if ((await hariTampil()) !== '2026-12-10') masalah.push('daftar: setelah cari dikosongkan tab aktif hilang');
+    // Pratinjau: satu acara; buka acara lain menutup yang lama; Tutup melepas bingkai.
+    const tombolPratinjau = halaman.locator('[data-hari-layar="2026-12-10"] [data-pratinjau-acara]');
+    await tombolPratinjau.nth(0).click();
+    if ((await bingkai()) !== 4) masalah.push(`daftar: Pratinjau memasang ${await bingkai()} bingkai, seharusnya 4`);
+    const satu = halaman.locator('[data-pratinjau-layar] iframe').first();
+    if ((await satu.getAttribute('tabindex')) !== '-1') masalah.push('daftar: bingkai pratinjau bisa difokus');
+    if ((await satu.evaluate((e) => getComputedStyle(e).pointerEvents)) !== 'none') masalah.push('daftar: bingkai menangkap klik');
+    if (!/[?&]pratinjau=1$/.test(await satu.getAttribute('src'))) masalah.push('daftar: bingkai tanpa ?pratinjau=1');
+    const isiBingkai = await (await satu.elementHandle()).contentFrame();
     await isiBingkai.waitForFunction(() => window.layarUji && window.layarUji.pratinjau());
     if ((await isiBingkai.evaluate(() => document.querySelectorAll('.vt-bilah').length)) !== 8) masalah.push('daftar: gambar kecil tanpa 8 bilah');
     if (process.env.LAYAR_GAMBAR) await halaman.screenshot({ path: join(process.env.LAYAR_GAMBAR, 'daftar-pratinjau.png') });
-    // Digulir ke bawah: yang baru terlihat ikut dimuat, tetapi tidak semuanya.
-    await halaman.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await halaman.waitForTimeout(3000);
-    const akhir = await halaman.locator('[data-pratinjau-layar] iframe').count();
-    if (akhir <= awal.bingkai) masalah.push('daftar: gambar kecil di bawah tidak dimuat saat digulir');
-    if (akhir > 150) masalah.push(`daftar: ${akhir} dari 300 gambar kecil dimuat`);
+    await tombolPratinjau.nth(1).click();
+    const terbuka = await halaman.locator('[data-pratinjau-acara][aria-expanded="true"]').count();
+    if (terbuka !== 1 || (await bingkai()) !== 4) masalah.push(`daftar: ${terbuka} acara terbuka dengan ${await bingkai()} bingkai setelah membuka acara lain`);
+    await tombolPratinjau.nth(1).click();
+    if (await bingkai()) masalah.push('daftar: menutup Pratinjau tidak melepas bingkai');
+    // Ponsel 390 px: baris membungkus tanpa geser samping.
+    await halaman.setViewportSize({ width: 390, height: 844 });
+    await halaman.waitForTimeout(300);
+    const lebih = await halaman.evaluate(() => document.documentElement.scrollWidth > window.innerWidth ? [document.documentElement.scrollWidth, window.innerWidth, ...[...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).slice(0, 5).map((e) => e.tagName + '.' + e.className)].join(' ') : '');
+    if (lebih) masalah.push('daftar: geser samping di ponsel ' + lebih);
     await konteks.close();
     return masalah;
 }
@@ -610,7 +671,7 @@ async function utama() {
         }
         lapor('tampilan tetap (judul tanpa heat, 8 bilah berkotak, DNF merah, tidak berganti sendiri, data baru, kosong berkepala)', await ujiTetap(peramban, alamat));
         lapor('rasio (16:9 tidak meregang, pilihan dan ?rasio=, penuh, 4:3, 9:16)', await ujiRasio(peramban, alamat));
-        lapor('pratinjau (tanpa pengambilan berkala, daftar dimuat bertahap)', await ujiPratinjau(peramban, alamat, server));
+        lapor('pratinjau (tanpa pengambilan berkala; daftar tanpa bingkai, tab hari, cari, Pratinjau satu acara)', await ujiPratinjau(peramban, alamat, server));
         const lama = await ujiLama(peramban, alamat);
         lapor(`berjalan lama (elemen ${lama.awal.elemen} → ${lama.akhir.elemen}, memori ${(lama.awal.memori / 1e6).toFixed(1)} → ${(lama.akhir.memori / 1e6).toFixed(1)} MB)`, lama.masalah);
     } finally {
