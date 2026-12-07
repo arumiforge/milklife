@@ -84,8 +84,8 @@ final class JadwalPertandingan
     /**
      * Semua babak beserta jadwalnya. Urut: yang terjadwal menurut tanggal dan
      * jam (jam kosong di akhir harinya), lalu yang belum dijadwalkan; dalam
-     * waktu yang sama menurut kelompok umur, nomor lomba, lalu babak (Final
-     * paling akhir).
+     * waktu yang sama menurut kode (K284, kode kosong di akhir), lalu
+     * kelompok umur, nomor lomba, babak (Final paling akhir), dan id.
      *
      * `jam_seri` (F12-11): jam mulai per seri dari Excel jadwal panitia
      * (nomor seri => 'HH:MM'); seri tanpa jam mengikuti `jam`.
@@ -108,6 +108,8 @@ final class JadwalPertandingan
             ->where('nl.tidak_dilombakan', 0)
             ->orderBy('b.tanggal IS NULL', '', false)->orderBy('b.tanggal')
             ->orderBy('b.jam_mulai IS NULL', '', false)->orderBy('b.jam_mulai')
+            // Jam sama: urut kode (K284), babak tanpa kode di akhir.
+            ->orderBy('b.nomor_acara IS NULL', '', false)->orderBy('b.nomor_acara')
             ->orderBy('ku.urutan')->orderBy('ku.id')
             ->orderBy('nl.urutan')->orderBy('nl.id')
             ->orderBy('b.final')->orderBy('b.urutan')->orderBy('b.id')
@@ -1102,8 +1104,9 @@ final class JadwalPertandingan
 
     /**
      * Baris yang jamnya lebih awal dari baris bernomor acara sebelumnya di
-     * hari yang sama (murni, K218: jam disimpan apa adanya, panitia diberi
-     * tanda "jam tidak urut"). Baris bernomor sama (Pa/Pi) tidak dibandingkan.
+     * hari yang sama (murni). Jadwal bawaan selalu urut jam dan kodenya ikut
+     * jam (K284), jadi tanda "jam tidak urut" hanya muncul bila kode atau jam
+     * diubah tangan tanpa sejalan. Baris bernomor sama (Pa/Pi) tidak dibandingkan.
      *
      * @param list<array{kunci: string, jam: string|null, nomor_acara: int|null}> $baris satu hari
      *
