@@ -33,6 +33,7 @@ How every session works. The short mandatory rules are in `CLAUDE.md`.
 5. Wait for CI with one background script; do not poll by hand.
 6. Tests must not hard-code counts that every PR changes (for example the number of menu items); derive them from the source.
 7. Sessions compact at 400k tokens (`.claude/settings.json`, K257). When a coordinator session grows long, hand off to a new session with the open PRs, running sub-agent branches, and next tasks; status stays in `agent/PROGRES.md`.
+8. One session, one task (K279): a session opened with a task ID reads `agent/PROGRES.md` and that task file, finishes every result item, runs the affected tests and `npm run bangun`, opens the PR, and keeps it until CI is green. In the same PR it updates only its own task line in `agent/PROGRES.md` ("menunggu tinjauan, #PR"); it merges only when the owner asks in that session. The next task starts in a new session. Parallel tasks of one wave run in separate sessions, using the migration timestamps listed in `agent/PROGRES.md`.
 
 ## Tests
 

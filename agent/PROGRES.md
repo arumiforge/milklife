@@ -26,6 +26,8 @@ F15-01, F15-02, dan F15-03 bisa dikerjakan sejajar; F15-03 menautkan halaman rin
 
 Sisipan sebelum lomba (wawancara 7 Desember 2026, K271–K278, pengecualian K260 butir 1). Satu tugas satu sesi agen (paling banyak 200 ribu token konteks). Semua PDF baru A4 atau F4. Pemilik menjalankan satu gelombang setiap kali; gelombang berikutnya setelah gelombang sebelumnya digabung (K278):
 
+Cara menjalankan (K279): buka **satu sesi baru per tugas** dengan pesan "Kerjakan F15-xx sesuai `agent/tugas/<berkas>`". Sesi bekerja sampai PR-nya hijau dan memperbarui baris tugasnya sendiri di sini. Tugas sejajar dalam satu gelombang dibuka di sesi terpisah pada waktu yang sama. Stempel waktu migrasi yang sudah ditetapkan: F15-09 `2026-12-07-100000`, F15-14 `2026-12-07-140000`, F15-12 `2026-12-07-120000` (bila perlu tabel), F15-08 dan lainnya tanpa migrasi kecuali disebut di PR.
+
 - **Gelombang 1:** F15-08 Timpa jadwal FIKS, kode 101–188 (`agent/tugas/F15-08-timpa-jadwal-fiks.md`) dan F15-09 Cara start: pengaturan dan pembagian (`agent/tugas/F15-09-cara-start-nomor.md`): belum mulai. F15-09 harus terpasang sebelum 9 Desember 07.00 (1000 m KU 12).
 - **Gelombang 2:** F15-10 Cara start: lembar juri dan isian wasit (`agent/tugas/F15-10-cara-start-lembar-isian.md`) dan F15-11 Cara start: publik, videotron, PDF, dan Excel (`agent/tugas/F15-11-cara-start-publik-unduhan.md`): belum mulai.
 - **Gelombang 3:** F15-17 Rekap juara per UPP (`agent/tugas/F15-17-rekap-upp.md`; UPP pertama Rabu 9 Desember 11.30) dan F15-12 Menu Istilah (`agent/tugas/F15-12-menu-istilah.md`): belum mulai.
