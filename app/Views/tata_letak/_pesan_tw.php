@@ -2,7 +2,8 @@
 /**
  * Pesan kilat untuk tata letak bertampilan baru (`publik_tw.php`, `admin_tw.php`).
  *
- * Membaca `pesan_sukses` (hijau) dan `pesan_galat` (merah) dari sesi kilat;
+ * Membaca `pesan_sukses` (hijau), `pesan_galat` (merah), dan
+ * `pesan_peringatan` (kuning, F15-27) dari sesi kilat;
  * teks biasa, di-escape di sini. Tombol tutup memakai `data-dismiss-target` Flowbite.
  */
 
@@ -11,6 +12,8 @@ $daftarPesan = [];
 foreach ([
     'pesan_sukses' => ['warna' => 'border-green-200 bg-green-50 text-green-900', 'ikon' => 'circle-check', 'peran' => 'status'],
     'pesan_galat'  => ['warna' => 'border-red-200 bg-red-50 text-red-900', 'ikon' => 'circle-alert', 'peran' => 'alert'],
+    // Pemberitahuan yang tidak menolak simpanan, misalnya peringkat berbeda dari urutan prestasi (F15-27).
+    'pesan_peringatan' => ['warna' => 'border-yellow-300 bg-yellow-50 text-yellow-900', 'ikon' => 'triangle-alert', 'peran' => 'status'],
 ] as $kunci => $gaya) {
     $teks = session()->getFlashdata($kunci);
 

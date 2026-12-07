@@ -7,9 +7,11 @@ use App\Libraries\Flyer\FlyerDitolak;
 use App\Libraries\Flyer\UnduhanFlyer;
 use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\StatusNomor;
 use App\Libraries\Hasil\UnduhanHasil;
+use App\Libraries\Hasil\UrutPeringkat;
 use App\Libraries\KertasPdf;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -20,7 +22,7 @@ use CodeIgniter\HTTP\ResponseInterface;
  *
  * - `index`: nomor lomba per kelompok umur dengan banyak babak, ada Final, dan tanda terbit.
  * - `nomor`: babak satu nomor beserta hasilnya, tambah babak, Terbitkan/Tarik kembali, unduh PDF/Excel.
- * - `babak`: isian hasil apa adanya (K197): peringkat, lintasan, urutan tiba, prestasi, dan keterangan; atur peserta; jadwal babak (F9-07); ubah dan hapus babak; kotak Alur isian (F13-05).
+ * - `babak`: isian hasil apa adanya (K197): peringkat, lintasan, urutan tiba, prestasi, dan keterangan; atur peserta; jadwal babak (F9-07); ubah dan hapus babak; kotak Alur isian (F13-05). Tombol Isi peringkat dari prestasi dan pemberitahuan peringkat berbeda (F15-27, K299).
  * - `jpg`: flyer JPG hasil final (F14-07, K242), hanya untuk nomor yang sudah terbit.
  * - `buku`: Buku Hasil (F15-15, K294), hasil terbit semua nomor gaya contoh
  *   POPDA, semua hari atau `?hari=`, A4 atau F4. Disimpan di tembolok dan
@@ -196,7 +198,21 @@ class HasilController extends BaseController
                 ->with('pesan_galat', 'Hasil belum tersimpan: ' . count($galat) . ' isian belum benar. Perbaiki yang ditandai merah, lalu simpan lagi.');
         }
 
-        return redirect()->to('admin/hasil/babak/' . $id)->with('pesan_sukses', 'Hasil tersimpan apa adanya.');
+        $alih = redirect()->to('admin/hasil/babak/' . $id)->with('pesan_sukses', 'Hasil tersimpan apa adanya.');
+
+        // Peringkat berbeda dari urutan prestasi (F15-27, K299): tetap tersimpan,
+        // diberitahukan kecuali sudah dijawab Tetap simpan di dialog.
+        if ($this->request->getPost('tetap_simpan') !== '1') {
+            $babak = $this->cariBabak($id);
+            $beda  = UrutPeringkat::bedaBabak($this->hasil->hasilBabak($id, $babak['nomor']), $babak['nomor']['jenis_hasil'], IsianWasit::gabungan($babak));
+            $pesan = UrutPeringkat::pesan($beda);
+
+            if ($pesan !== null) {
+                $alih->with('pesan_peringatan', $pesan);
+            }
+        }
+
+        return $alih;
     }
 
     public function peserta(int $id): RedirectResponse

@@ -32,6 +32,12 @@
  *   (`LompatTinggi::adalah()`): daftar ketinggian per babak (formulir
  *   `#ketinggian`) dan tanda O/X/P per ketinggian di kartu; prestasi Lompat
  *   Tinggi diisi langsung, tanpa kotak percobaan.
+ * - Bantu urut peringkat (F15-27, K299): tombol Isi peringkat dari prestasi
+ *   di bawah tiap heat (`[data-isi-peringkat]`, tersembunyi sampai skrip
+ *   jalan; babak berperingkat gabungan: satu urutan semua heat), tanda
+ *   prestasi sama di kartu (`[data-tanda-sama]`), dan dialog peringkat
+ *   berbeda sebelum simpan (`admin/_dialog_peringkat`). Logika di
+ *   `aset/js/urut-peringkat.js`, sama dengan `UrutPeringkat`.
  *
  * @var CodeIgniter\View\View $this
  * @var array<string, mixed>  $babak  `SeriLintasan::babak()`
@@ -51,9 +57,10 @@ use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\UnduhanSeri;
+use App\Libraries\Hasil\UrutPeringkat;
 use App\Libraries\Pendaftaran\Regu;
 
-// ikon-sprite: chevron-down chevrons-up-down chevrons-down-up save trophy clipboard-pen users list-ordered rotate-ccw trash-2
+// ikon-sprite: chevron-down chevrons-up-down chevrons-down-up save trophy clipboard-pen users list-ordered rotate-ccw trash-2 arrow-down-wide-narrow triangle-alert
 $nomor    = $babak['nomor'];
 $jenis    = $nomor['jenis_hasil'];
 $beregu   = $nomor['jenis'] === 'beregu';
@@ -122,7 +129,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
 <?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Isian wasit', 'alamat' => 'admin/wasit'], ['label' => $nomor['nama'] . ' ' . $nomor['kelompok_umur']], ['label' => $babak['nama']]]], ['saveData' => false]) ?><?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
-<div class="group/wasit space-y-4 p-4 sm:px-6 sm:py-4 lg:data-[panel-foto=kanan]:pe-[calc(42vw+2rem)] lg:data-[panel-foto=kiri]:ps-[calc(42vw-16rem)]" data-halaman-wasit data-ruang-penampil data-panel-foto="tutup">
+<div class="group/wasit space-y-4 p-4 sm:px-6 sm:py-4 lg:data-[panel-foto=kanan]:pe-[calc(42vw+2rem)] lg:data-[panel-foto=kiri]:ps-[calc(42vw-16rem)]" data-halaman-wasit data-ruang-penampil data-panel-foto="tutup" data-jenis-hasil="<?= esc($jenis, 'attr') ?>" data-waktu-tangan="<?= $tangan ? '1' : '0' ?>" data-gabungan="<?= $gabungan ? '1' : '0' ?>">
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-babak-wasit">
         <h2 id="judul-babak-wasit" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?> · <?= esc($babak['nama']) ?></h2>
@@ -133,7 +140,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
             <?php else : ?>
                 Isi tiap <?= esc($sebutanBagian) ?> dari lembar wasit: <?= $isiApa ?>, lalu tekan Simpan di bawah <?= esc($sebutanBagian) ?> itu.
             <?php endif ?>
-            Sistem menyimpan persis seperti yang diisi dan tidak menghitung peringkat. Peringkat yang sama boleh. <?= esc($petunjuk) ?>
+            Tombol Isi peringkat dari prestasi membantu mengurutkan peringkat dari <?= $jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi' ?> yang sudah diisi. Periksa hasilnya: peringkat yang disimpan adalah keputusan wasit dan boleh diubah. <?= esc($petunjuk) ?>
             Pilih DNS, DNF, atau DQ untuk peserta yang tidak start, tidak finis, atau didiskualifikasi.
             <?php if ($jenis === JenisHasil::JARAK) : ?>Pilih r bila peserta mundur: prestasi sebelum mundur tetap dinilai.<?php endif ?>
             <?php if ($anginHeat) : ?>Angin tiap heat boleh diisi untuk laporan, misalnya +1,2 atau -0,7, atau NWI bila tidak terukur.<?php endif ?>
@@ -142,7 +149,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
         <?php if ($gabungan) : ?>
             <p class="mt-3 flex items-start gap-1.5 rounded-xl bg-oranye-50 p-3 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>
                 <?= ikon('list-ordered', 'mt-0.5 size-4 shrink-0') ?>
-                <span>Peringkat gabungan semua <?= esc($sebutanBagian) ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= esc($sebutanBagian) ?>. Isi peringkat menurut <?= $jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi' ?> dari semua <?= esc($sebutanBagian) ?> sekaligus, bukan per <?= esc($sebutanBagian) ?>.</span>
+                <span>Peringkat gabungan semua <?= esc($sebutanBagian) ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= esc($sebutanBagian) ?>. Isi peringkat menurut <?= $jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi' ?> dari semua <?= esc($sebutanBagian) ?> sekaligus, bukan per <?= esc($sebutanBagian) ?>. Tombol Isi peringkat gabungan dari prestasi mengurutkan semua <?= esc($sebutanBagian) ?> sekaligus.</span>
             </p>
         <?php endif ?>
         <?php if ($admin) : ?>
@@ -330,7 +337,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                     <p class="<?= $kelasTampil ?>" aria-labelledby="<?= $awal ?>-terbaik" data-terbaik><?= $p['prestasi'] === null ? '–' : esc($p['prestasi_teks']) ?></p>
                                                 <?php elseif ($jenis === JenisHasil::MULTI) : ?>
                                                     <span class="<?= $label ?> text-center" id="<?= $awal ?>-terbaik">Total</span>
-                                                    <p class="<?= $kelasTampil ?>" aria-labelledby="<?= $awal ?>-terbaik" data-terbaik><?= $p['prestasi'] === null ? '–' : esc($p['prestasi_teks']) . ' poin' ?></p>
+                                                    <p class="<?= $kelasTampil ?>" aria-labelledby="<?= $awal ?>-terbaik" data-terbaik data-nilai="<?= $p['prestasi'] === null ? '' : (int) $p['prestasi'] ?>"><?= $p['prestasi'] === null ? '–' : esc($p['prestasi_teks']) . ' poin' ?></p>
                                                 <?php else : ?>
                                                     <label for="<?= $awal ?>-prestasi" class="<?= $label ?> text-center"><?= match (true) {
                                                         $jenis === JenisHasil::WAKTU => 'Waktu (detik)',
@@ -358,13 +365,16 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                             <p class="mt-1 text-xs text-gray-600">Prestasi ini diisi di halaman hasil tanpa percobaan. Bila percobaan diisi, prestasinya dihitung dari percobaan.</p>
                                         <?php endif ?>
 
+                                        <p class="mt-2 flex items-start gap-1.5 rounded-lg bg-yellow-100 px-2 py-1 text-sm font-semibold text-yellow-900" data-tanda-sama hidden><?= ikon('triangle-alert', 'mt-0.5 size-4 shrink-0') ?><span><?= esc(UrutPeringkat::TANDA_SAMA) ?></span></p>
                                         <p class="mt-2 min-h-5 text-sm font-medium text-red-700" data-galat-kartu<?= $salah === null ? ' hidden' : '' ?>><?= $salah === null ? '' : esc($salah) ?></p>
                                     </li>
                                 <?php endforeach ?>
                             </ol>
                             <div class="flex flex-wrap items-center gap-3 rounded-xl bg-gray-50 p-3">
+                                <?php // Bantu urut peringkat (F15-27): tersembunyi tanpa skrip. ?>
+                                <?= komponen('tombol', ['label' => $gabungan ? 'Isi peringkat gabungan dari prestasi' : 'Isi peringkat dari prestasi', 'varian' => 'kedua', 'ikon' => 'arrow-down-wide-narrow', 'atribut' => ['data-isi-peringkat' => $gabungan ? 'gabungan' : 'heat', 'hidden' => true]]) ?>
                                 <?= komponen('tombol', ['label' => $judulBlok === null ? 'Simpan isian' : 'Simpan ' . mb_strtolower($nama), 'tipe' => 'submit', 'ikon' => 'save', 'atribut' => ['data-tombol-simpan-seri' => (string) $n]]) ?>
-                                <p class="min-w-0 flex-1 text-sm font-semibold text-gray-700 data-[keadaan=galat]:text-red-700 data-[keadaan=tersimpan]:text-green-800" role="status" aria-live="polite" data-status-seri data-keadaan="<?= $ulang === null ? 'awal' : 'galat' ?>"><?= $ulang === null ? '' : 'Belum tersimpan. Betulkan kartu yang bertanda merah, lalu simpan lagi.' ?></p>
+                                <p class="min-w-0 flex-1 text-sm font-semibold text-gray-700 data-[keadaan=galat]:text-red-700 data-[keadaan=peringatan]:text-yellow-800 data-[keadaan=tersimpan]:text-green-800" role="status" aria-live="polite" data-status-seri data-keadaan="<?= $ulang === null ? 'awal' : 'galat' ?>"><?= $ulang === null ? '' : 'Belum tersimpan. Betulkan kartu yang bertanda merah, lalu simpan lagi.' ?></p>
                             </div>
                         </form>
                     <?php elseif ($s['peserta'] === []) : ?>
@@ -376,9 +386,11 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
     <?php endif ?>
 </div>
 <?= view('admin/juri/_penampil_foto', [], ['saveData' => false]) ?>
+<?= view('admin/_dialog_peringkat', [], ['saveData' => false]) ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/admin-juri.js') ?>"></script>
+<script src="<?= aset('js/urut-peringkat.js') ?>"></script>
 <script src="<?= aset('js/admin-wasit.js') ?>"></script>
 <?= $this->endSection() ?>

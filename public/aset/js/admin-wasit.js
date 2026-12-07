@@ -27,6 +27,15 @@
  *   kartu) ikut dikirim dengan heatnya dan ditandai belum tersimpan bila
  *   berubah; angin tiap lompatan dan tanda O/X/P Lompat Tinggi ada di kartu
  *   dan diisi ulang dari jawaban server (`baris.angin`, `baris.ketinggian`).
+ * - Bantu urut peringkat (F15-27, K299, `urut-peringkat.js`): tombol
+ *   `[data-isi-peringkat]` mengisi kotak Peringkat dari prestasi di layar
+ *   (`gabungan`: semua heat sekaligus), menandai kartu berprestasi sama
+ *   (`[data-tanda-sama]`), dan menandai kartu yang berubah belum tersimpan.
+ *   Multi-lomba memakai total poin tersimpan (`data-nilai`); bila komponen
+ *   diubah, wasit diminta menyimpan dulu. Sebelum Simpan, peringkat yang
+ *   berbeda dari urutan prestasi ditanyakan di `[data-dialog-peringkat]`
+ *   (Tetap simpan atau Periksa lagi); `peringatan` dari server ditampilkan
+ *   bila dialog tidak muncul.
  * - Peringatan sebelum meninggalkan halaman bila ada isian yang belum tersimpan.
  * - Tanpa skrip, tombol Simpan mengirim formulir biasa.
  */
@@ -42,6 +51,12 @@
     var AWALAN_DRAF = 'milklife-wasit:';
     var UMUR_DRAF = 7 * 24 * 60 * 60 * 1000;
     var PESAN_PUTUS = 'Belum tersambung ke server. Isian tetap di layar; tekan Simpan lagi setelah sinyal kembali.';
+    var U = window.UrutPeringkat || null;
+    var halaman = document.querySelector('[data-halaman-wasit]');
+    var JENIS = halaman ? halaman.getAttribute('data-jenis-hasil') : '';
+    var TANGAN = halaman ? halaman.getAttribute('data-waktu-tangan') === '1' : false;
+    var GABUNGAN = halaman ? halaman.getAttribute('data-gabungan') === '1' : false;
+    var dialogPeringkat = document.querySelector('[data-dialog-peringkat]');
 
     function jam(waktu) {
         var kini = waktu ? new Date(waktu) : new Date();
@@ -187,8 +202,59 @@
         var terbaik = kartu.querySelector('[data-terbaik]');
         if (terbaik) {
             terbaik.textContent = baris.prestasi === '' ? '–' : baris.prestasi + ((baris.rincian || []).length > 0 ? ' poin' : '');
+            if (terbaik.hasAttribute('data-nilai')) {
+                terbaik.setAttribute('data-nilai', typeof baris.nilai === 'number' ? String(baris.nilai) : '');
+            }
         }
+        // Komponen multi-lomba yang sudah tersimpan: total poinnya sudah terhitung (F15-27).
+        kartu.querySelectorAll('[data-isian-wasit="komponen"]').forEach(function (kotak) {
+            kotak.defaultValue = kotak.value;
+        });
         aturPrestasiJarak(kartu);
+    }
+
+    // ---------- Bantu urut peringkat (F15-27) ----------
+
+    // Prestasi di layar satu kartu, seperti yang akan tersimpan.
+    function prestasiKartu(kartu) {
+        if (JENIS === 'multi') {
+            var total = kartu.querySelector('[data-terbaik]');
+            return { prestasi: total ? total.getAttribute('data-nilai') : null, seperseribu: null };
+        }
+        var percobaan = Array.prototype.map.call(kartu.querySelectorAll('[data-isian-wasit="percobaan"]'), function (kotak) {
+            return kotak.value.trim();
+        });
+        if (percobaan.some(function (teks) { return teks !== ''; })) {
+            return { prestasi: U.terbaikPercobaan(percobaan), seperseribu: null };
+        }
+        var kotak = kotakTeks(kartu, 'prestasi');
+        return (kotak && U.uraiPrestasi(kotak.value, JENIS, TANGAN)) || { prestasi: null, seperseribu: null };
+    }
+
+    function barisKartu(kartu) {
+        var prestasi = prestasiKartu(kartu);
+        var tiba = kotakTeks(kartu, 'urutan_tiba');
+        var ket = kotakTeks(kartu, 'keterangan');
+        return {
+            id: kartu.getAttribute('data-kartu-wasit'),
+            prestasi: prestasi.prestasi,
+            seperseribu: prestasi.seperseribu,
+            keterangan: ket ? ket.value : '',
+            urutan_tiba: tiba ? tiba.value.trim() : ''
+        };
+    }
+
+    function namaKartu(kartu) {
+        var nama = kartu.querySelector('[id$="-nama"]');
+        var bib = kartu.querySelector('[data-bib]');
+        return (bib ? 'BIB ' + bib.textContent.trim() + ' ' : '') + (nama ? nama.textContent.trim() : '');
+    }
+
+    // Komponen multi-lomba diubah tetapi belum tersimpan: total poin di layar belum baru.
+    function totalBelumBaru(kartu) {
+        return Array.prototype.some.call(kartu.querySelectorAll('[data-isian-wasit="komponen"]'), function (kotak) {
+            return kotak.value !== kotak.defaultValue;
+        });
     }
 
     // ---------- Satu heat ----------
@@ -269,6 +335,116 @@
         if (!this.sedang) {
             this.tulis('berubah', 'Ada isian yang belum tersimpan. Tekan Simpan setelah semua kartu selesai diisi.');
         }
+    };
+
+    // Heat yang diurutkan bersama: semua heat bila peringkatnya gabungan.
+    Seri.prototype.kelompok = function () {
+        return GABUNGAN ? semua : [this];
+    };
+
+    Seri.prototype.isiPeringkat = function () {
+        var kelompok = this.kelompok();
+        var kartu = [];
+        kelompok.forEach(function (seri) {
+            kartu = kartu.concat(seri.kartu);
+        });
+        var nama = GABUNGAN ? 'semua heat' : 'heat ini';
+
+        if (JENIS === 'multi' && kartu.some(totalBelumBaru)) {
+            this.tulis('peringatan', 'Total poin baru dihitung saat disimpan. Simpan dulu ' + nama + ', lalu tekan Isi peringkat dari prestasi lagi.');
+            return;
+        }
+
+        var baris = kartu.map(barisKartu);
+        var usul = U.usul(baris, JENIS);
+        var sama = {};
+        usul.sama.forEach(function (id) {
+            sama[id] = true;
+        });
+        var adaUsul = Object.keys(usul.rentang).length > 0;
+
+        kartu.forEach(function (k, i) {
+            var b = baris[i];
+            var kotak = kotakTeks(k, 'peringkat');
+            var tanda = k.querySelector('[data-tanda-sama]');
+            var nilai = usul.peringkat[b.id];
+            var baru = nilai !== null ? String(nilai) : (U.tanpaPeringkat(b.keterangan) ? '' : null);
+
+            if (tanda) {
+                tanda.hidden = !sama[b.id];
+            }
+            if (kotak && baru !== null && kotak.value !== baru) {
+                kotak.value = baru;
+                kotak.removeAttribute('aria-invalid');
+                semua.forEach(function (seri) {
+                    if (seri.kartu.indexOf(k) !== -1) {
+                        seri.ubah(k);
+                    }
+                });
+            }
+        });
+
+        var pesan = !adaUsul
+            ? 'Belum ada prestasi untuk diurutkan. Isi ' + (JENIS === 'waktu' ? 'waktunya' : 'prestasinya') + ' dulu.'
+            : 'Peringkat terisi dari prestasi ' + nama + (usul.sama.length > 0 ? '. Ada prestasi sama: tentukan peringkat kartu yang bertanda kuning.' : '.') + ' Periksa, lalu tekan Simpan.';
+        kelompok.forEach(function (seri) {
+            seri.tulis(adaUsul ? (usul.sama.length > 0 ? 'peringatan' : 'berubah') : 'peringatan', pesan);
+        });
+    };
+
+    // Kartu heat ini yang peringkat isiannya berbeda dari urutan prestasi: [{kartu, teks}].
+    Seri.prototype.bedaPeringkat = function () {
+        var kartu = [];
+        this.kelompok().forEach(function (seri) {
+            kartu = kartu.concat(seri.kartu);
+        });
+        if (JENIS === 'multi' && kartu.some(totalBelumBaru)) {
+            // Total poin belum terhitung: server memberi tahu sesudah simpan.
+            return [];
+        }
+        var baris = kartu.map(barisKartu);
+        var diisi = {};
+        kartu.forEach(function (k, i) {
+            var kotak = kotakTeks(k, 'peringkat');
+            diisi[baris[i].id] = kotak ? kotak.value.trim() : '';
+        });
+        var ini = this;
+        function kartuId(id) {
+            return kartu[baris.findIndex(function (x) { return x.id === id; })];
+        }
+        return U.beda(baris, JENIS, diisi).map(function (b) {
+            var k = kartuId(b.id);
+            return { kartu: k, teks: namaKartu(k) + ': ' + U.teksBeda(b, b.dengan === null ? '' : namaKartu(kartuId(b.dengan))) };
+        }).filter(function (b) {
+            return ini.kartu.indexOf(b.kartu) !== -1;
+        });
+    };
+
+    // Simpan, setelah bertanya bila peringkat berbeda dari urutan prestasi.
+    Seri.prototype.simpan = function () {
+        var ini = this;
+        if (this.sedang) {
+            return;
+        }
+        var beda = U && dialogPeringkat ? this.bedaPeringkat() : [];
+        this.dikonfirmasi = false;
+        if (beda.length === 0) {
+            this.kirim();
+            return;
+        }
+        U.tanya(dialogPeringkat, beda.map(function (b) { return b.teks; }), function (ya) {
+            if (ya) {
+                ini.dikonfirmasi = true;
+                ini.kirim();
+                return;
+            }
+            ini.tulis('peringatan', 'Belum disimpan. Periksa peringkat yang ditanyakan, lalu tekan Simpan lagi.');
+            var kotak = kotakTeks(beda[0].kartu, 'peringkat');
+            if (kotak) {
+                kotak.focus();
+                kotak.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }
+        });
     };
 
     Seri.prototype.belum = function () {
@@ -462,7 +638,13 @@
         if (jumlah) {
             jumlah.textContent = terisi + '/' + this.kartu.length + ' terisi';
         }
-        this.tulis('tersimpan', isi.pesan + ' (' + jam() + ')' + (Object.keys(this.ubahan).length > 0 ? ' Ada isian baru yang belum tersimpan.' : ''));
+        var sisa = Object.keys(this.ubahan).length > 0 ? ' Ada isian baru yang belum tersimpan.' : '';
+        if (isi.peringatan && !this.dikonfirmasi) {
+            // Peringkat berbeda yang tidak sempat ditanyakan (misalnya total poin baru terhitung): tetap tersimpan.
+            this.tulis('peringatan', isi.pesan + ' (' + jam() + ') ' + isi.peringatan + sisa);
+            return;
+        }
+        this.tulis('tersimpan', isi.pesan + ' (' + jam() + ')' + sisa);
     };
 
     var semua = formulir.map(function (form) {
@@ -496,6 +678,13 @@
                 aturTombolGagal(kartu, peristiwa.target);
                 aturPrestasiJarak(kartu);
             }
+            // Peringkat diubah sendiri: tanda prestasi sama sudah dijawab.
+            if (peristiwa.target.matches('[data-isian-wasit="peringkat"]')) {
+                var tanda = kartu.querySelector('[data-tanda-sama]');
+                if (tanda) {
+                    tanda.hidden = true;
+                }
+            }
             seri.ubah(kartu);
         };
         form.addEventListener('input', catat);
@@ -503,8 +692,16 @@
 
         form.addEventListener('submit', function (peristiwa) {
             peristiwa.preventDefault();
-            seri.kirim();
+            seri.simpan();
         });
+
+        var tombolUrut = form.querySelector('[data-isi-peringkat]');
+        if (tombolUrut && U) {
+            tombolUrut.hidden = false;
+            tombolUrut.addEventListener('click', function () {
+                seri.isiPeringkat();
+            });
+        }
 
         // Halaman dimuat dengan isian yang ditolak (tanpa skrip sebelumnya): tandai belum tersimpan.
         if (seri.status.getAttribute('data-keadaan') === 'galat') {

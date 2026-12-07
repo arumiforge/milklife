@@ -1,0 +1,182 @@
+/*
+ * Isian hasil satu babak di panel admin (admin/hasil/babak/<id>): bantu urut
+ * peringkat (F15-27, K299) dengan `urut-peringkat.js`.
+ *
+ * - Tombol `[data-isi-peringkat]` mengisi kotak Peringkat dari prestasi di
+ *   layar: per heat (`data-seri` baris), atau semua heat sekaligus bila
+ *   formulir `data-gabungan="1"`. DNS, DNF, DQ, dan NM dikosongkan; baris
+ *   tanpa prestasi dibiarkan. Baris berprestasi sama diberi tanda
+ *   `[data-tanda-sama]`; tanda hilang saat peringkat baris itu diubah.
+ * - Multi-lomba memakai total poin tersimpan (`data-nilai`); bila komponen
+ *   diubah, admin diminta menyimpan dulu.
+ * - Sebelum simpan, peringkat yang berbeda dari urutan prestasi ditanyakan di
+ *   `[data-dialog-peringkat]`: Tetap simpan mengirim formulir apa adanya
+ *   (`tetap_simpan=1`, server tidak mengulang pemberitahuan), Periksa lagi
+ *   kembali ke kotak Peringkat pertama yang ditanyakan.
+ * - Tanpa skrip tombol tetap tersembunyi dan formulir dikirim biasa; server
+ *   memberi tahu peringkat berbeda sesudah simpan.
+ */
+(function () {
+    'use strict';
+
+    var U = window.UrutPeringkat;
+    var form = document.querySelector('form[data-form-hasil-babak]');
+    if (!U || !form) {
+        return;
+    }
+
+    var JENIS = form.getAttribute('data-jenis-hasil');
+    var TANGAN = form.getAttribute('data-waktu-tangan') === '1';
+    var GABUNGAN = form.getAttribute('data-gabungan') === '1';
+    var dialog = document.querySelector('[data-dialog-peringkat]');
+    var bantu = form.querySelector('[data-bantu-peringkat]');
+    var status = form.querySelector('[data-status-peringkat]');
+    var tetap = form.querySelector('[data-tetap-simpan]');
+    var barisTabel = Array.prototype.slice.call(form.querySelectorAll('[data-baris-hasil]'));
+
+    function kotak(tr, nama) {
+        return tr.querySelector('[data-kotak="' + nama + '"]');
+    }
+
+    function totalBelumBaru(tr) {
+        return Array.prototype.some.call(tr.querySelectorAll('[data-kotak="komponen"]'), function (k) {
+            return k.value !== k.defaultValue;
+        });
+    }
+
+    function baca(tr) {
+        var prestasi = { prestasi: null, seperseribu: null };
+        if (JENIS === 'multi') {
+            var total = tr.querySelector('[data-total-poin]');
+            prestasi.prestasi = total ? total.getAttribute('data-nilai') : null;
+        } else {
+            var isian = kotak(tr, 'prestasi');
+            prestasi = (isian && U.uraiPrestasi(isian.value, JENIS, TANGAN)) || prestasi;
+        }
+        var tiba = kotak(tr, 'urutan_tiba');
+        var ket = kotak(tr, 'keterangan');
+        return {
+            id: tr.getAttribute('data-baris-hasil'),
+            prestasi: prestasi.prestasi,
+            seperseribu: prestasi.seperseribu,
+            keterangan: ket ? ket.value : '',
+            urutan_tiba: tiba ? tiba.value.trim() : ''
+        };
+    }
+
+    // Baris per kelompok urut: satu kelompok bila gabungan, selain itu per heat.
+    function kelompok() {
+        var hasil = {};
+        barisTabel.forEach(function (tr) {
+            var kunci = GABUNGAN ? 'semua' : tr.getAttribute('data-seri') || '0';
+            (hasil[kunci] = hasil[kunci] || []).push(tr);
+        });
+        return Object.keys(hasil).map(function (k) {
+            return hasil[k];
+        });
+    }
+
+    function tulis(keadaan, pesan) {
+        status.setAttribute('data-keadaan', keadaan);
+        status.textContent = pesan;
+    }
+
+    function isi() {
+        if (JENIS === 'multi' && barisTabel.some(totalBelumBaru)) {
+            tulis('peringatan', 'Total poin baru dihitung saat disimpan. Simpan hasil dulu, lalu tekan tombol ini lagi.');
+            return;
+        }
+        var adaUsul = false;
+        var adaSama = false;
+        kelompok().forEach(function (daftar) {
+            var baris = daftar.map(baca);
+            var usul = U.usul(baris, JENIS);
+            adaUsul = adaUsul || Object.keys(usul.rentang).length > 0;
+            adaSama = adaSama || usul.sama.length > 0;
+            daftar.forEach(function (tr, i) {
+                var b = baris[i];
+                var isian = kotak(tr, 'peringkat');
+                var tanda = tr.querySelector('[data-tanda-sama]');
+                var nilai = usul.peringkat[b.id];
+                if (tanda) {
+                    tanda.hidden = usul.sama.indexOf(b.id) === -1;
+                }
+                if (isian && nilai !== null) {
+                    isian.value = String(nilai);
+                } else if (isian && U.tanpaPeringkat(b.keterangan)) {
+                    isian.value = '';
+                }
+            });
+        });
+        if (!adaUsul) {
+            tulis('peringatan', 'Belum ada prestasi untuk diurutkan. Isi prestasinya dulu.');
+            return;
+        }
+        tulis(adaSama ? 'peringatan' : 'berubah', 'Peringkat terisi dari prestasi' + (GABUNGAN ? ' semua heat' : ' tiap heat')
+            + (adaSama ? '. Ada prestasi sama: tentukan peringkat baris yang bertanda kuning.' : '.') + ' Periksa, lalu tekan Simpan hasil.');
+    }
+
+    function beda() {
+        if (JENIS === 'multi' && barisTabel.some(totalBelumBaru)) {
+            return [];
+        }
+        var daftar = [];
+        kelompok().forEach(function (trs) {
+            var baris = trs.map(baca);
+            var diisi = {};
+            trs.forEach(function (tr, i) {
+                var isian = kotak(tr, 'peringkat');
+                diisi[baris[i].id] = isian ? isian.value.trim() : '';
+            });
+            function trId(id) {
+                return trs[baris.findIndex(function (x) { return x.id === id; })];
+            }
+            U.beda(baris, JENIS, diisi).forEach(function (b) {
+                var tr = trId(b.id);
+                var dengan = b.dengan === null ? '' : trId(b.dengan).getAttribute('data-nama-baris');
+                daftar.push({ tr: tr, teks: tr.getAttribute('data-nama-baris') + ': ' + U.teksBeda(b, dengan) });
+            });
+        });
+        return daftar;
+    }
+
+    if (bantu) {
+        bantu.hidden = false;
+        bantu.querySelector('[data-isi-peringkat]').addEventListener('click', isi);
+    }
+
+    form.addEventListener('input', function (peristiwa) {
+        if (peristiwa.target.matches('[data-kotak="peringkat"]')) {
+            var tanda = peristiwa.target.closest('[data-baris-hasil]').querySelector('[data-tanda-sama]');
+            if (tanda) {
+                tanda.hidden = true;
+            }
+        }
+    });
+
+    form.addEventListener('submit', function (peristiwa) {
+        if (!dialog || (tetap && tetap.value === '1')) {
+            return;
+        }
+        var daftar = beda();
+        if (daftar.length === 0) {
+            return;
+        }
+        peristiwa.preventDefault();
+        U.tanya(dialog, daftar.map(function (b) { return b.teks; }), function (ya) {
+            if (ya) {
+                if (tetap) {
+                    tetap.value = '1';
+                }
+                form.submit();
+                return;
+            }
+            tulis('peringatan', 'Belum disimpan. Periksa peringkat yang ditanyakan, lalu tekan Simpan hasil lagi.');
+            var isian = kotak(daftar[0].tr, 'peringkat');
+            if (isian) {
+                isian.focus();
+                isian.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }
+        });
+    });
+}());
