@@ -299,6 +299,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     // ---------- Hasil lomba (F8-04, K124) ----------
     // Nomor lomba per kelompok umur, babak per nomor, isian prestasi per babak.
     $routes->get('hasil', 'HasilController::index');
+    // Buku Hasil: hasil terbit semua nomor gaya contoh POPDA, semua hari atau `?hari=` (F15-15, K294).
+    $routes->get('hasil/buku/pdf', 'HasilController::buku');
     $routes->get('hasil/nomor/(:num)', 'HasilController::nomor/$1');
     $routes->get('hasil/nomor/(:num)/(pdf|excel)', 'HasilController::unduh/$1/$2');
     // Flyer JPG hasil final, hanya nomor terbit (F14-07, K242).

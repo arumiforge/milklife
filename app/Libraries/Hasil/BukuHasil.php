@@ -1,0 +1,889 @@
+<?php
+
+namespace App\Libraries\Hasil;
+
+use App\Libraries\HariLomba\BingkaiBuku;
+use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\HariLomba\PengaturanBuku;
+use App\Libraries\Istilah;
+use App\Libraries\KertasPdf;
+use App\Libraries\Pendaftaran\Regu;
+use CodeIgniter\Database\BaseConnection;
+use DateTimeImmutable;
+use Mpdf\HTMLParserMode;
+use Mpdf\Mpdf;
+
+/**
+ * Buku Hasil (F15-15, K274, K285, K294): satu PDF hasil seluruh lomba bergaya
+ * contoh Hasil POPDA Jateng 2026 dan Hasil Lengkap Jateng Open 2026 (keluaran
+ * Hy-Tek), dengan tim berupa sekolah. Satu-satunya dokumen hasil; Buku Hasil
+ * berbingkai Buku Acara (F15-21 lama) tidak dibuat.
+ *
+ * Isi (`pdf()`), A4 atau F4 tegak, Courier New 10 pt (K290):
+ * 1. sampul Buku Hasil dari Pengaturan > Buku bila diunggah (`BingkaiBuku`);
+ * 2. **daftar isi** per nomor dengan Hal. (dua lintasan,
+ *    `BingkaiBuku::denganHal()`); babak yang belum terbit ditulis "belum
+ *    terbit" di samping nomornya;
+ * 3. **kop** tiga baris tebal rata tengah dengan logo kiri dan kanan dan
+ *    garis `====`, sekali di halaman isi pertama;
+ * 4. **hasil per nomor**, urut kelompok umur lalu urutan nomor (semua babak
+ *    satu nomor berkumpul, bukan urut jam; K294, pengecualian K284 butir 2),
+ *    bersambung dan dipisah garis `====`: "Event 3  KU 10 Putri Lari 60 m",
+ *    lalu per babak yang terbit "Hasil – Penyisihan – Rabu 09/12/26 – Kode
+ *    113". Isinya menurut Cara start (`tata`): heat dan lintasan (tabel per
+ *    heat dengan angin, lalu peringkat gabungan; Q/q dan kalimat aturan
+ *    lolos), start bersama (per kelompok lalu gabungan), lapangan (lalu seri
+ *    percobaan dan angin per lompatan), Lompat Tinggi (tabel ketinggian
+ *    O/X/P), regu (sekolah + regu dan anggota "1) Nama YR" dua per baris),
+ *    dan Trilomba (per komponen dengan poin, lalu rekap);
+ * 5. **penutup**: perolehan medali per KU (urutan juknis: emas, perak,
+ *    perunggu), kota dan tanggal, "Mengetahui", sampai dua penanda tangan
+ *    dengan gambar tanda tangan bila diunggah.
+ *
+ * Babak dicetak bila nomornya terbit dan babaknya sudah berisi hasil. Juri
+ * mengisi peringkat apa adanya (K197): peringkat gabungan = isian juri;
+ * PL di tabel heat = urutan isian juri di heat itu. Prestasi ditulis gaya
+ * contoh: titik desimal, jarak bersatuan m ("5.03m"). Label kolom dan kalimat
+ * dari `Istilah::laporan()` (K273).
+ *
+ *     $buku = new BukuHasil();
+ *     $data = $buku->data();                        // semua hari; $buku->data('2026-12-09') satu hari
+ *     BukuHasil::pdf($data, 'f4')['pdf'];
+ *     BukuHasil::pdfTersimpan($data, 'a4', null);   // memakai tembolok bila datanya sama
+ */
+final class BukuHasil
+{
+    public const BELUM_TERBIT = 'belum terbit';
+    public const JUDUL_DAFTAR = 'DAFTAR ISI';
+    public const JUDUL_MEDALI = 'PEROLEHAN MEDALI';
+    public const KUNCI_MEDALI = 'medali';
+
+    /**
+     * Ukuran huruf isi (pt), seperti contoh.
+     */
+    public const UKURAN_HURUF = 10;
+
+    /**
+     * Margin atas halaman (mm): tanpa kepala berjalan, kop hanya sekali.
+     */
+    public const MARGIN_ATAS = 14;
+
+    /**
+     * Ruang paling sedikit (mm) di sisa halaman untuk memulai nomor baru,
+     * babak baru, dan blok tanda tangan; kurang dari itu pindah halaman,
+     * supaya judul tidak tertinggal sendirian dan kolom Hal. tepat.
+     */
+    public const RUANG_NOMOR = 50;
+
+    public const RUANG_BABAK = 32;
+
+    public const RUANG_TTD = 75;
+
+    /**
+     * Ketinggian Lompat Tinggi per baris tabel.
+     */
+    public const TINGGI_PER_BARIS = 8;
+
+    /**
+     * Versi tata letak; naikkan bila bentuk PDF berubah supaya tembolok lama tidak dipakai.
+     */
+    public const VERSI = 1;
+
+    /**
+     * Folder tembolok PDF.
+     */
+    public const FOLDER_TEMBOLOK = WRITEPATH . 'cache/buku-hasil/';
+
+    /**
+     * Nama hari pendek untuk judul babak dan kop.
+     */
+    private const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+    /**
+     * Jenis babak (`HasilLomba::JENIS_BABAK`) => kunci istilah.
+     */
+    private const ISTILAH_BABAK = ['Penyisihan' => 'penyisihan', 'Semi final' => 'semi_final', 'Final' => 'final'];
+
+    private BaseConnection $db;
+    private HasilLomba $hasil;
+
+    public function __construct(?BaseConnection $db = null)
+    {
+        $this->db    = $db ?? db_connect();
+        $this->hasil = new HasilLomba($this->db);
+    }
+
+    // ---------- Data ----------
+
+    /**
+     * Data buku: nomor ("event") dengan babak yang terbit, babak yang belum
+     * terbit, perolehan medali per KU, dan hari yang tercakup. `$tanggal`
+     * membatasi ke babak di satu hari. Nomor event tetap sama di buku satu
+     * hari dan semua hari.
+     *
+     * @return array{tanggal: string|null, hari: list<string>, event: list<array<string, mixed>>, medali: list<array{label: string, baris: list<array<string, mixed>>}>}
+     */
+    public function data(?string $tanggal = null): array
+    {
+        $jadwal = [];
+
+        foreach ((new JadwalPertandingan($this->db))->semua() as $b) {
+            $jadwal[$b['id']] = $b;
+        }
+
+        $komponen = [];
+
+        foreach ((new ButirJadwal($this->db))->semua() as $u) {
+            if ($u['jenis'] === 'komponen' && $u['babak_id'] !== null) {
+                $komponen[$u['babak_id']][mb_strtolower($u['komponen'])] = $u['nomor_acara'];
+            }
+        }
+
+        $event = [];
+        $hari  = [];
+        $juara = [];
+        $no    = 0;
+
+        foreach ($this->hasil->daftarNomor() as $ku) {
+            foreach ($ku['nomor'] as $n) {
+                if (! $n['dilombakan'] || $n['babak'] === 0) {
+                    continue;
+                }
+
+                $no++;
+                $nomor = $this->hasil->nomor($n['id']);
+
+                if ($nomor === null) {
+                    continue;
+                }
+
+                $semua = $this->hasil->semuaBabak($nomor);
+                $cetak = [];
+                $belum = [];
+                $tahun = null;
+
+                foreach ($semua as $b) {
+                    $j   = $jadwal[$b['id']] ?? null;
+                    $tgl = $j['tanggal'] ?? null;
+
+                    if ($tanggal !== null && $tgl !== $tanggal) {
+                        continue;
+                    }
+
+                    if ($tgl !== null) {
+                        $hari[$tgl] = true;
+                    }
+
+                    if ($nomor['terbit_pada'] === null || ! self::adaIsi($b['hasil'])) {
+                        $belum[] = self::namaBabak($b['nama']);
+
+                        continue;
+                    }
+
+                    $tahun ??= $this->tahunLahir($nomor);
+                    $babak   = $this->babak($nomor, $b, $semua, $tgl, $komponen[$b['id']] ?? [], $tahun);
+                    $cetak[] = $babak;
+
+                    if ($b['final']) {
+                        foreach ($b['hasil'] as $h) {
+                            if ($h['peringkat'] !== null && $h['peringkat'] >= 1 && $h['peringkat'] <= 3) {
+                                $juara[] = ['peringkat' => $h['peringkat'], 'kelompok_umur_id' => $ku['id'], 'kelompok_umur' => $ku['nama'], 'sekolah' => $h['sekolah'], 'npsn' => $h['npsn'], 'pendaftaran_id' => $h['pendaftaran_id']];
+                            }
+                        }
+                    }
+                }
+
+                if ($cetak === [] && $belum === []) {
+                    continue;
+                }
+
+                $event[] = [
+                    'kunci' => 'nomor-' . $nomor['id'],
+                    'no'    => $no,
+                    'judul' => self::judulNomor($nomor),
+                    'babak' => $cetak,
+                    'belum' => $belum,
+                ];
+            }
+        }
+
+        $medali = [];
+
+        foreach (Klasemen::hitung($juara, Klasemen::MEDALI) as $k) {
+            $medali[] = ['label' => $k['label'], 'baris' => array_map(static fn (array $r): array => [
+                'peringkat' => $r['peringkat'], 'sekolah' => $r['sekolah'], 'emas' => $r['emas'], 'perak' => $r['perak'], 'perunggu' => $r['perunggu'], 'jumlah' => $r['jumlah'],
+            ], $k['baris'])];
+        }
+
+        $hari = array_keys($hari);
+        sort($hari);
+
+        return ['tanggal' => $tanggal, 'hari' => $hari, 'event' => $event, 'medali' => $medali];
+    }
+
+    /**
+     * Ada baris berprestasi atau berketerangan (DNS, DNF, …)?
+     *
+     * @param list<array<string, mixed>> $hasil
+     */
+    private static function adaIsi(array $hasil): bool
+    {
+        foreach ($hasil as $h) {
+            if ($h['prestasi'] !== null || $h['keterangan'] !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Satu babak siap cetak.
+     *
+     * @param array<string, mixed>       $nomor    `HasilLomba::nomor()`
+     * @param array<string, mixed>       $b        satu babak `HasilLomba::semuaBabak()`
+     * @param list<array<string, mixed>> $semua    semua babak nomor itu
+     * @param array<string, int|null>    $komponen nama komponen (huruf kecil) => kode jadwal
+     * @param array<string, mixed>       $tahun    `tahunLahir()`
+     *
+     * @return array<string, mixed>
+     */
+    private function babak(array $nomor, array $b, array $semua, ?string $tanggal, array $komponen, array $tahun): array
+    {
+        $detail = $this->hasil->babak($b['id']);
+        $cara   = CaraStart::dari($nomor['cara_start'] ?? null);
+        $jenis  = (string) $nomor['jenis_hasil'];
+        $beregu = $nomor['jenis'] === 'beregu';
+        $tata   = match (true) {
+            $jenis === JenisHasil::MULTI                => 'multi',
+            LompatTinggi::adalah($nomor)                => 'tinggi',
+            CaraStart::pakaiLintasan($cara, $jenis)     => CaraStart::LINTASAN,
+            $cara === CaraStart::BERSAMA                => CaraStart::BERSAMA,
+            default                                     => CaraStart::LAPANGAN,
+        };
+        $baris = array_map(fn (array $h): array => $this->baris($h, $nomor, $tahun, $b['final']), $b['hasil']);
+
+        $babak = [
+            'id'        => $b['id'],
+            'judul'     => self::judulBabak($b['nama'], $tanggal, $b['nomor_acara']),
+            'final'     => $b['final'],
+            'tata'      => $tata,
+            'beregu'    => $beregu,
+            'prestasi'  => self::labelPrestasi($jenis),
+            'baris'     => $baris,
+            'heat'      => [],
+            'sebutan'   => $tata === CaraStart::BERSAMA ? Istilah::laporan('kelompok_start') : Istilah::laporan('heat'),
+            'gabungan'  => '',
+            'aturan'    => '',
+            'angin'     => '',
+            'percobaan' => 0,
+            'ketinggian' => [],
+            'komponen'  => [],
+        ];
+
+        if ($tata === CaraStart::LINTASAN || $tata === CaraStart::BERSAMA) {
+            $anginHeat = $tata === CaraStart::LINTASAN && Angin::perHeat($nomor) ? ($detail['angin_seri'] ?? []) : [];
+            $tanda     = $tata === CaraStart::LINTASAN && ! $b['final'] ? self::tandaLolos($b, $semua) : [];
+            $perSeri   = [];
+
+            foreach ($baris as $r) {
+                $perSeri[$r['seri'] ?? 0][] = $r;
+            }
+
+            ksort($perSeri);
+            $heat = array_filter(array_keys($perSeri), static fn (int $s): bool => $s > 0);
+
+            if (count($heat) <= 1) {
+                $babak['angin'] = (string) ($anginHeat[$heat === [] ? 1 : reset($heat)] ?? '');
+                $babak['baris'] = self::pasangTanda([array_map(static fn (array $r): array => ['pl' => $r['peringkat']] + $r, $baris)], $tanda, $babak['aturan'])[0];
+            } else {
+                $kelompok = [];
+
+                foreach ($perSeri as $s => $isi) {
+                    $kelompok[$s] = self::plHeat($isi);
+                }
+
+                $kelompok = self::pasangTanda($kelompok, $tanda, $babak['aturan']);
+
+                foreach ($kelompok as $s => $isi) {
+                    $babak['heat'][] = ['judul' => $s === 0 ? 'Tanpa ' . mb_strtolower($babak['sebutan']) : $babak['sebutan'] . ' ' . $s, 'angin' => (string) ($anginHeat[$s] ?? ''), 'baris' => $isi];
+                }
+
+                // Peringkat gabungan semua heat: isian juri (K197) dengan tanda lolos yang sama.
+                $tandaKunci = [];
+
+                foreach ($kelompok as $isi) {
+                    foreach ($isi as $r) {
+                        $tandaKunci[$r['kunci']] = $r['tanda'];
+                    }
+                }
+
+                $babak['baris']    = array_map(static fn (array $r): array => ['pl' => $r['peringkat'], 'tanda' => $tandaKunci[$r['kunci']] ?? ''] + $r, $baris);
+                $babak['gabungan'] = $b['final'] || $tata === CaraStart::BERSAMA ? Istilah::laporan('hasil_gabungan') : 'Peringkat gabungan semua ' . mb_strtolower($babak['sebutan']);
+            }
+        } elseif ($tata === 'multi') {
+            $babak['baris']    = array_map(static fn (array $r): array => ['pl' => $r['peringkat']] + $r, $baris);
+            $babak['komponen'] = self::komponen($nomor, $baris, $komponen);
+        } else {
+            $babak['baris'] = array_map(static fn (array $r): array => ['pl' => $r['peringkat']] + $r, $baris);
+
+            if ($tata === 'tinggi') {
+                $babak['ketinggian'] = array_values(array_filter($detail['ketinggian'] ?? [], static function (int $cm) use ($baris): bool {
+                    foreach ($baris as $r) {
+                        if (($r['tinggi'][$cm] ?? '') !== '') {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                }));
+            } elseif ($jenis === JenisHasil::JARAK) {
+                $ada = false;
+
+                foreach ($baris as $r) {
+                    $ada = $ada || implode('', $r['percobaan']) !== '';
+                }
+
+                $babak['percobaan'] = $ada ? max(array_map(static fn (array $r): int => count($r['percobaan']), $baris)) : 0;
+            }
+        }
+
+        return $babak;
+    }
+
+    /**
+     * Satu baris hasil siap cetak.
+     *
+     * @param array<string, mixed> $h     satu baris `HasilLomba::hasilBabak()`
+     * @param array<string, mixed> $nomor `HasilLomba::nomor()`
+     * @param array<string, mixed> $tahun `tahunLahir()`
+     *
+     * @return array<string, mixed>
+     */
+    private function baris(array $h, array $nomor, array $tahun, bool $final): array
+    {
+        $jenis  = (string) $nomor['jenis_hasil'];
+        $kode   = $h['keterangan'];
+        $beregu = $nomor['jenis'] === 'beregu';
+
+        if ($kode !== null && Peringkat::tanpaPeringkat($kode)) {
+            $prestasi = Istilah::laporan(strtolower($kode));
+        } else {
+            $prestasi = self::tulisPrestasi((string) $h['prestasi_teks'], $jenis) . ($kode === null ? '' : ' ' . $kode);
+        }
+
+        if (! empty($h['rekor'])) {
+            $prestasi .= ' ' . Istilah::laporan('rekor');
+        }
+
+        $regu     = $beregu ? (string) substr((string) strrchr((string) $h['kunci'], ':'), 1) : '';
+        $komponen = (array) ($nomor['komponen'] ?? []);
+        $rincian  = [];
+
+        foreach ($h['rincian'] ?? [] as $i => $k) {
+            $rincian[] = $k['nama'] . ' ' . ($k['prestasi'] === '' ? '--' : self::tulisPrestasi($k['prestasi'], (string) ($komponen[$i]['jenis'] ?? JenisHasil::POIN))) . ' (' . $k['poin'] . ')';
+        }
+
+        return [
+            'kunci'     => (string) $h['kunci'],
+            'peringkat' => $h['peringkat'],
+            'seri'      => $h['seri'],
+            'juara'     => $final && $h['peringkat'] !== null && $h['peringkat'] >= 1 && $h['peringkat'] <= 3,
+            'bib'       => (string) ($h['nomor_dada'] ?? ''),
+            'nama'      => $beregu ? trim($h['sekolah'] . ' – ' . Regu::label($regu)) : (string) $h['nama'],
+            'yr'        => $beregu ? '' : (string) ($tahun['atlet'][$h['kunci']] ?? ''),
+            'sekolah'   => (string) $h['sekolah'],
+            'prestasi'  => trim($prestasi),
+            'tanda'     => '',
+            'anggota'   => $beregu ? ($tahun['anggota'][$h['kunci']] ?? []) : [],
+            'percobaan' => array_map(static fn (string $p): string => self::tulisPrestasi($p, JenisHasil::POIN), $h['percobaan_teks'] ?? []),
+            'angin'     => array_map('strval', $h['angin_teks'] ?? []),
+            'tinggi'    => $h['ketinggian'] ?? [],
+            'rincian'   => $h['rincian'] ?? [],
+            // Trilomba: "Lari 60 m 9.87 (512) · Lompat Jauh 3.45m (400)".
+            'rincian_teks' => implode(' · ', $rincian),
+        ];
+    }
+
+    /**
+     * PL tiap baris satu heat: urutan isian juri di heat itu (peringkat sama
+     * = PL sama); tanpa peringkat = kosong.
+     *
+     * @param list<array<string, mixed>> $baris urut peringkat isian
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function plHeat(array $baris): array
+    {
+        $ke    = 0;
+        $akhir = null;
+        $pl    = null;
+
+        foreach ($baris as $i => $r) {
+            if ($r['peringkat'] === null) {
+                $baris[$i]['pl'] = null;
+
+                continue;
+            }
+
+            $ke++;
+
+            if ($r['peringkat'] !== $akhir) {
+                $pl    = $ke;
+                $akhir = $r['peringkat'];
+            }
+
+            $baris[$i]['pl'] = $pl;
+        }
+
+        return $baris;
+    }
+
+    /**
+     * Tanda lolos per heat dari yang dipilih panitia (K196): n = banyak
+     * peringkat teratas berurutan yang lolos di setiap heat (yang paling
+     * sedikit), bertanda Q; yang lolos lainnya bertanda q (m orang). Kalimat
+     * aturan lolos diisi n dan m.
+     *
+     * @param array<int, list<array<string, mixed>>> $kelompok heat => baris berkolom `pl`
+     * @param array<string, true>                    $lolos    kunci yang lolos
+     *
+     * @return array<int, list<array<string, mixed>>>
+     */
+    public static function pasangTanda(array $kelompok, array $lolos, string &$aturan): array
+    {
+        foreach ($kelompok as $s => $isi) {
+            foreach ($isi as $i => $r) {
+                $kelompok[$s][$i]['tanda'] = '';
+            }
+        }
+
+        if ($lolos === []) {
+            return $kelompok;
+        }
+
+        $n = null;
+
+        foreach ($kelompok as $isi) {
+            $urut = array_values(array_filter($isi, static fn (array $r): bool => $r['pl'] !== null));
+            usort($urut, static fn (array $a, array $b): int => $a['pl'] <=> $b['pl']);
+            $k = 0;
+
+            while (isset($urut[$k]) && isset($lolos[$urut[$k]['kunci']])) {
+                $k++;
+            }
+
+            if ($urut !== []) {
+                $n = $n === null ? $k : min($n, $k);
+            }
+        }
+
+        $n ??= 0;
+        $m = 0;
+
+        foreach ($kelompok as $s => $isi) {
+            foreach ($isi as $i => $r) {
+                if (! isset($lolos[$r['kunci']])) {
+                    continue;
+                }
+
+                $q                         = $r['pl'] !== null && $r['pl'] <= $n;
+                $kelompok[$s][$i]['tanda'] = $q ? Istilah::laporan('lolos_peringkat') : Istilah::laporan('lolos_waktu');
+                $m += $q ? 0 : 1;
+            }
+        }
+
+        $aturan = Istilah::laporan('aturan_lolos', ['n' => $n, 'm' => $m]);
+
+        return $kelompok;
+    }
+
+    /**
+     * Kunci peserta babak ini yang masuk babak sesudahnya yang sudah
+     * berpeserta (seperti `SeriLintasan::lolosDari()`, K196).
+     *
+     * @param array<string, mixed>       $babak
+     * @param list<array<string, mixed>> $semua `HasilLomba::semuaBabak()`
+     *
+     * @return array<string, true>
+     */
+    private static function tandaLolos(array $babak, array $semua): array
+    {
+        $lewat = false;
+
+        foreach ($semua as $b) {
+            if ($lewat && $b['hasil'] !== []) {
+                return array_fill_keys(array_column($b['hasil'], 'kunci'), true);
+            }
+
+            $lewat = $lewat || $b['id'] === $babak['id'];
+        }
+
+        return [];
+    }
+
+    /**
+     * Tabel tiap komponen Trilomba: prestasi dan poin per atlet, urut poin
+     * terbanyak (tanpa peringkat, K197), dan kode jadwal komponen bila ada.
+     *
+     * @param array<string, mixed>       $nomor
+     * @param list<array<string, mixed>> $baris
+     * @param array<string, int|null>    $kode  nama komponen (huruf kecil) => kode jadwal
+     *
+     * @return list<array{nama: string, kode: int|null, label: string, baris: list<array<string, mixed>>}>
+     */
+    private static function komponen(array $nomor, array $baris, array $kode): array
+    {
+        $hasil = [];
+
+        foreach ((array) ($nomor['komponen'] ?? []) as $i => $k) {
+            $isi = [];
+
+            foreach ($baris as $r) {
+                $rinci = $r['rincian'][$i] ?? null;
+
+                if ($rinci === null) {
+                    continue;
+                }
+
+                $isi[] = ['nilai' => $rinci['prestasi'] === '' ? '--' : self::tulisPrestasi($rinci['prestasi'], $k['jenis']), 'poin' => (int) $rinci['poin']] + $r;
+            }
+
+            usort($isi, static fn (array $a, array $b): int => $b['poin'] <=> $a['poin']);
+            $hasil[] = ['nama' => (string) $k['nama'], 'kode' => $kode[mb_strtolower((string) $k['nama'])] ?? null, 'label' => self::labelPrestasi((string) $k['jenis']), 'baris' => $isi];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Tahun lahir dua angka (YR) atlet nomor individu, dan anggota inti tiap
+     * regu nomor beregu ("Nama", YR), urut BIB lalu nama. Regu tanpa anggota
+     * inti memakai semua anggotanya.
+     *
+     * @param array<string, mixed> $nomor
+     *
+     * @return array{atlet: array<string, string>, anggota: array<string, list<array{nama: string, yr: string}>>}
+     */
+    private function tahunLahir(array $nomor): array
+    {
+        $atlet   = [];
+        $anggota = [];
+        $semua   = [];
+
+        foreach ($this->db->table('atlet_nomor an')
+            ->select('a.id, a.pendaftaran_id, a.nama, a.tanggal_lahir, an.regu, an.peran')
+            ->join('atlet a', 'a.id = an.atlet_id')
+            ->where('an.nomor_lomba_id', $nomor['id'])
+            ->orderBy('a.nomor_dada IS NULL', '', false)->orderBy('a.nomor_dada')->orderBy('a.nama')
+            ->get()->getResultArray() as $a) {
+            $yr = $a['tanggal_lahir'] === null ? '' : substr((string) $a['tanggal_lahir'], 2, 2);
+
+            if ($a['regu'] === null) {
+                $atlet['a:' . $a['id']] = $yr;
+
+                continue;
+            }
+
+            $kunci           = 'r:' . $a['pendaftaran_id'] . ':' . $a['regu'];
+            $satu            = ['nama' => (string) $a['nama'], 'yr' => $yr];
+            $semua[$kunci][] = $satu;
+
+            if ($a['peran'] === Regu::INTI) {
+                $anggota[$kunci][] = $satu;
+            }
+        }
+
+        foreach ($semua as $kunci => $isi) {
+            $anggota[$kunci] ??= $isi;
+        }
+
+        // Atlet yang tidak lagi terdaftar di nomor ini (misalnya diganti) tetap punya tahun lahir.
+        if ($nomor['jenis'] !== 'beregu') {
+            foreach ($this->db->table('hasil h')->select('a.id, a.tanggal_lahir')->join('babak b', 'b.id = h.babak_id')->join('atlet a', 'a.id = h.atlet_id')
+                ->where('b.nomor_lomba_id', $nomor['id'])->get()->getResultArray() as $a) {
+                $atlet['a:' . $a['id']] ??= $a['tanggal_lahir'] === null ? '' : substr((string) $a['tanggal_lahir'], 2, 2);
+            }
+        }
+
+        return ['atlet' => $atlet, 'anggota' => $anggota];
+    }
+
+    // ---------- Teks ----------
+
+    /**
+     * Prestasi gaya contoh: titik desimal, jarak bersatuan m. "5,03" => "5.03m",
+     * "1:05,20" => "1:05.20". Teks lain (X, -, poin) tetap.
+     */
+    public static function tulisPrestasi(string $teks, string $jenis): string
+    {
+        if ($teks === '') {
+            return '';
+        }
+
+        $teks = str_replace(',', '.', $teks);
+
+        return $jenis === JenisHasil::JARAK && preg_match('/^\d/', $teks) === 1 ? $teks . 'm' : $teks;
+    }
+
+    /**
+     * Judul kolom prestasi menurut jenis hasil (Pengaturan > Istilah).
+     */
+    public static function labelPrestasi(string $jenis): string
+    {
+        return Istilah::laporan(match ($jenis) {
+            JenisHasil::WAKTU => 'waktu',
+            JenisHasil::JARAK => 'jarak',
+            JenisHasil::POIN, JenisHasil::MULTI => 'poin',
+            default           => 'prestasi',
+        });
+    }
+
+    /**
+     * "KU 12 Putri Lari 60 m" (kelompok umur, kategori, nama nomor).
+     *
+     * @param array<string, mixed> $nomor `HasilLomba::nomor()`
+     */
+    public static function judulNomor(array $nomor): string
+    {
+        $kategori = (string) ($nomor['kategori'] ?? '');
+        $akhiran  = $kategori === 'mix' ? 'mixed' : $kategori;
+        $nama     = $akhiran === '' ? (string) $nomor['nama'] : (string) preg_replace('/\s+' . preg_quote($akhiran, '/') . '$/iu', '', (string) $nomor['nama']);
+        $label    = in_array($kategori, ['putra', 'putri', 'mix'], true) ? Istilah::laporan($kategori) : '';
+
+        return trim(preg_replace('/\s+/u', ' ', $nomor['kelompok_umur'] . ' ' . $label . ' ' . $nama) ?? '');
+    }
+
+    /**
+     * Nama babak dengan istilah laporan (Penyisihan, Semi final, Final).
+     */
+    public static function namaBabak(string $nama): string
+    {
+        $jenis = HasilLomba::jenisBabak($nama);
+
+        return $jenis !== null && mb_strtolower(str_replace([' ', '-'], '', $nama)) === mb_strtolower(str_replace(' ', '', $jenis)) ? Istilah::laporan(self::ISTILAH_BABAK[$jenis]) : $nama;
+    }
+
+    /**
+     * "Hasil – Penyisihan – Rabu 09/12/26 – Kode 113" (K274 butir 1, K294);
+     * tanggal dan kode dilewati bila kosong.
+     */
+    public static function judulBabak(string $nama, ?string $tanggal, ?int $kode): string
+    {
+        return implode(' – ', array_filter(['Hasil', self::namaBabak($nama), $tanggal === null ? '' : self::hariPendek($tanggal), $kode === null ? '' : 'Kode ' . $kode], static fn (string $b): bool => $b !== ''));
+    }
+
+    /**
+     * "Rabu 09/12/26".
+     */
+    public static function hariPendek(string $tanggal): string
+    {
+        $waktu = DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal);
+
+        return $waktu === false ? $tanggal : self::NAMA_HARI[(int) $waktu->format('w')] . ' ' . $waktu->format('d/m/y');
+    }
+
+    /**
+     * Tiga baris kop: nama kejuaraan, nama dokumen, tempat dan tanggal.
+     *
+     * @param list<string> $hari hari buku, untuk tanggal bila tanggal acara belum diatur
+     *
+     * @return list<string>
+     */
+    public static function barisKop(array $hari = []): array
+    {
+        $mulai   = trim((string) setting('Acara.tanggal_mulai'));
+        $selesai = trim((string) setting('Acara.tanggal_selesai'));
+        $mulai   = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $mulai) === 1 ? $mulai : ($hari[0] ?? '');
+        $selesai = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $selesai) === 1 ? $selesai : ($hari === [] ? $mulai : $hari[count($hari) - 1]);
+        $tanggal = $mulai === '' ? '' : self::hariPendek($mulai) . ($selesai !== '' && $selesai !== $mulai ? ' s.d. ' . self::hariPendek($selesai) : '');
+        $tempat  = mb_strtoupper(trim((string) setting('Acara.tempat')));
+
+        return [
+            PdfHariLomba::namaAcara(),
+            trim('HASIL LENGKAP ' . mb_strtoupper(PdfHariLomba::seriTahun())),
+            implode(' - ', array_filter([$tempat, $tanggal], static fn (string $b): bool => $b !== '')),
+        ];
+    }
+
+    /**
+     * Kota dan tanggal penutup: "Kudus, 12 Desember 2026" (hari terakhir buku,
+     * atau tanggal selesai acara).
+     *
+     * @param list<string> $hari
+     */
+    public static function kotaTanggal(array $hari): string
+    {
+        $selesai = $hari === [] ? trim((string) setting('Acara.tanggal_selesai')) : $hari[count($hari) - 1];
+
+        return implode(', ', array_filter([PengaturanBuku::semua()['kota'], tanggal_id($selesai === '' ? null : $selesai)], static fn (string $b): bool => $b !== ''));
+    }
+
+    /**
+     * Penanda tangan penutup; tanpa isian satu Technical Delegate kosong.
+     *
+     * @return list<array{jabatan: string, nama: string, gambar: string|null}>
+     */
+    public static function penandaTangan(): array
+    {
+        return PengaturanBuku::penandaTangan() ?: [['jabatan' => Istilah::laporan('technical_delegate'), 'nama' => '', 'gambar' => null]];
+    }
+
+    // ---------- PDF ----------
+
+    /**
+     * PDF Buku Hasil. `halaman` = kunci nomor (dan `medali`) => halaman awalnya.
+     *
+     * @param array<string, mixed> $data `data()`
+     *
+     * @return array{pdf: string, halaman: array<string, int>}
+     */
+    public static function pdf(array $data, string $kertas = KertasPdf::A4, ?string $sampul = null): array
+    {
+        $kertas = KertasPdf::sah($kertas);
+        $sampul ??= PengaturanBuku::gambar('sampul_hasil');
+        $garis  = str_repeat('=', BingkaiBuku::lebarGaris($kertas, self::UKURAN_HURUF));
+        $kop    = self::view('_kop', ['baris' => self::barisKop($data['hari']), 'kiri' => PengaturanBuku::gambar('logo_kiri'), 'kanan' => PengaturanBuku::gambar('logo_kanan'), 'garis' => $garis]);
+        $penutup = $data['medali'] !== [] || $data['event'] !== [];
+
+        return BingkaiBuku::denganHal(static function (array $hal, array &$catat) use ($data, $kertas, $sampul, $garis, $kop, $penutup): Mpdf {
+            $mpdf = BingkaiBuku::mpdf($kertas, ['margin_top' => self::MARGIN_ATAS, 'margin_header' => 0]);
+            $mpdf->SetTitle('Buku Hasil');
+            // Ukuran huruf tetap seperti contoh; kolom panjang turun baris.
+            $mpdf->shrink_tables_to_fit = 1;
+            $ada = BingkaiBuku::tulisSampul($mpdf, $sampul);
+            $mpdf->WriteHTML(self::view('_gaya', ['ukuran' => self::UKURAN_HURUF]), HTMLParserMode::HEADER_CSS);
+            BingkaiBuku::tulis($mpdf, BingkaiBuku::kaki() . '<htmlpageheader name="kosong"></htmlpageheader>');
+
+            // Daftar isi, mulai halaman 1 setelah sampul.
+            BingkaiBuku::tulis($mpdf, $ada ? self::pindah(true) : '<sethtmlpagefooter name="kaki" value="on" />');
+            BingkaiBuku::tulis($mpdf, self::view('_daftar_isi', ['event' => $data['event'], 'hal' => $hal, 'medali' => $penutup, 'tanggal' => $data['tanggal']]));
+
+            // Isi: kop sekali, lalu nomor bersambung.
+            BingkaiBuku::tulis($mpdf, self::pindah() . $kop);
+
+            $pertama = true;
+
+            foreach ($data['event'] as $e) {
+                // Nomor tanpa babak terbit hanya ada di daftar isi.
+                if ($e['babak'] === []) {
+                    continue;
+                }
+
+                self::ruang($mpdf, self::RUANG_NOMOR);
+                BingkaiBuku::tulis($mpdf, ($pertama ? '' : '<div class="garis">' . $garis . '</div>') . self::view('_event', ['e' => $e]));
+                $pertama = false;
+                BingkaiBuku::catatHalaman($mpdf, $catat, $e['kunci']);
+
+                foreach ($e['babak'] as $b) {
+                    self::ruang($mpdf, self::RUANG_BABAK);
+                    BingkaiBuku::tulis($mpdf, view('hasil/buku_hasil_pdf', ['b' => $b, 'perBaris' => self::TINGGI_PER_BARIS], ['saveData' => false, 'debug' => false]));
+                }
+            }
+
+            if ($pertama) {
+                BingkaiBuku::tulis($mpdf, '<p>Belum ada hasil yang terbit.</p>');
+            }
+
+            if ($penutup) {
+                self::ruang($mpdf, self::RUANG_NOMOR);
+                BingkaiBuku::tulis($mpdf, '<div class="garis">' . $garis . '</div><div class="judul-nomor">' . esc(mb_strtoupper(Istilah::laporan('perolehan_medali'))) . '</div>');
+                BingkaiBuku::catatHalaman($mpdf, $catat, self::KUNCI_MEDALI);
+                BingkaiBuku::tulis($mpdf, self::view('_medali', ['medali' => $data['medali']]));
+                self::ruang($mpdf, self::RUANG_TTD);
+                BingkaiBuku::tulis($mpdf, self::view('_ttd', ['kotaTanggal' => self::kotaTanggal($data['hari']), 'penanda' => self::penandaTangan()]));
+            }
+
+            return $mpdf;
+        });
+    }
+
+    /**
+     * PDF dari tembolok bila data, pengaturan, dan kertasnya sama; selain itu
+     * dibuat lalu disimpan. Hasil yang terbit, ditarik, atau diubah membuat
+     * kunci baru, jadi buku dibuat ulang; berkas lama dengan pilihan hari dan
+     * kertas yang sama dihapus.
+     *
+     * @param array<string, mixed> $data `data()`
+     */
+    public static function pdfTersimpan(array $data, string $kertas, ?string $tanggal): string
+    {
+        $kertas = KertasPdf::sah($kertas);
+        $awalan = 'buku-hasil_' . ($tanggal === null ? 'semua' : PdfHariLomba::rapat($tanggal)) . '_' . $kertas . '_';
+        $berkas = self::FOLDER_TEMBOLOK . $awalan . self::kunciTembolok($data, $kertas) . '.pdf';
+
+        if (is_file($berkas)) {
+            $isi = @file_get_contents($berkas);
+
+            if (is_string($isi) && str_starts_with($isi, '%PDF')) {
+                return $isi;
+            }
+        }
+
+        $pdf = self::pdf($data, $kertas)['pdf'];
+
+        if (is_dir(self::FOLDER_TEMBOLOK) || @mkdir(self::FOLDER_TEMBOLOK, 0755, true)) {
+            foreach (glob(self::FOLDER_TEMBOLOK . $awalan . '*.pdf') ?: [] as $lama) {
+                @unlink($lama);
+            }
+
+            $sementara = $berkas . '.' . bin2hex(random_bytes(4)) . '.tmp';
+
+            if (@file_put_contents($sementara, $pdf) !== false) {
+                @rename($sementara, $berkas);
+            }
+        }
+
+        return $pdf;
+    }
+
+    /**
+     * Kunci tembolok: data buku, pengaturan buku dan istilah, nama acara,
+     * kertas, dan versi tata letak (berkas kode dan view).
+     *
+     * @param array<string, mixed> $data
+     */
+    public static function kunciTembolok(array $data, string $kertas): string
+    {
+        $berkas = [__FILE__, APPPATH . 'Views/hasil/buku_hasil_pdf.php', ...(glob(APPPATH . 'Views/hasil/buku_hasil_pdf/*.php') ?: []), APPPATH . 'Libraries/HariLomba/BingkaiBuku.php'];
+        $waktu  = array_map(static fn (string $b): int => (int) @filemtime($b), $berkas);
+
+        return sha1(serialize([self::VERSI, $data, $kertas, PengaturanBuku::semua(), Istilah::labelSekarang(), self::barisKop($data['hari']), self::kotaTanggal($data['hari']), PdfHariLomba::teksKaki(), $waktu]));
+    }
+
+    /**
+     * Pindah halaman bila sisa halaman kurang dari `$mm`.
+     */
+    private static function ruang(Mpdf $mpdf, int $mm): void
+    {
+        if ($mpdf->y + $mm > $mpdf->PageBreakTrigger) {
+            BingkaiBuku::tulis($mpdf, self::pindah());
+        }
+    }
+
+    /**
+     * `<pagebreak>` halaman isi: tanpa kepala, dengan kaki.
+     */
+    private static function pindah(bool $mulaiLagi = false): string
+    {
+        return BingkaiBuku::pindahHalaman('kosong', ['margin-top' => self::MARGIN_ATAS, 'margin-header' => 0], $mulaiLagi);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private static function view(string $nama, array $data): string
+    {
+        return view('hasil/buku_hasil_pdf/' . $nama, $data, ['saveData' => false, 'debug' => false]);
+    }
+
+    // ---------- Nama berkas ----------
+
+    /**
+     * `BukuHasil_MilkLifeAthleticsChallenge_2026.pdf`, satu hari `BukuHasil_20261209_…`.
+     */
+    public static function namaBerkas(?string $tanggal = null): string
+    {
+        return 'BukuHasil' . ($tanggal === null ? '' : '_' . PdfHariLomba::rapat($tanggal)) . PdfHariLomba::akhiranBerkas() . '.pdf';
+    }
+}

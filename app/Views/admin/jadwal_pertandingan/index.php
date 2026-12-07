@@ -203,13 +203,14 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
             </div>
             <?php if ($terjadwal > 0) : ?>
                 <div data-unduh-buku-acara>
-                    <h2 class="text-lg font-bold text-gray-900">Buku Acara dan jadwal cetak</h2>
-                    <p class="mt-1 text-sm text-gray-600">Untuk petugas lomba, huruf ketik seperti buku panitia. Buku Acara berisi jadwal dengan nomor halaman, lalu daftar start tiap acara. Hanya atlet lunas yang tercetak. Buku semua hari bisa makan waktu sampai setengah menit. Sampul dan kaki halaman diatur di <a href="<?= site_url('admin/pengaturan/buku') ?>" class="font-semibold text-primary-700 underline">Pengaturan Buku</a>.</p>
+                    <h2 class="text-lg font-bold text-gray-900">Buku Acara, Buku Hasil, dan jadwal cetak</h2>
+                    <p class="mt-1 text-sm text-gray-600">Untuk petugas lomba, huruf ketik seperti buku panitia. Buku Acara berisi jadwal dengan nomor halaman, lalu daftar start tiap acara. Buku Hasil berisi hasil yang sudah terbit, per nomor. Hanya atlet lunas yang tercetak. Buku semua hari bisa makan waktu sampai setengah menit. Sampul dan kaki halaman diatur di <a href="<?= site_url('admin/pengaturan/buku') ?>" class="font-semibold text-primary-700 underline">Pengaturan Buku</a>.</p>
                     <div class="mt-3 flex flex-wrap gap-2">
                         <?= komponen('tombol_pdf', ['href' => site_url('admin/buku-acara/pdf'), 'tombol' => ['label' => 'Unduh Buku Acara', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'book-open', 'atribut' => ['aria-label' => 'Unduh Buku Acara semua hari']]]) ?>
                         <?php foreach ($hari as $h) : ?>
                             <?= komponen('tombol_pdf', ['href' => site_url('admin/buku-acara/pdf?hari=' . $h), 'tombol' => ['label' => 'Buku ' . $hariPendek($h), 'varian' => 'hantu', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh Buku Acara ' . JadwalPertandingan::namaHari($h)]]]) ?>
                         <?php endforeach ?>
+                        <?= komponen('tombol_pdf', ['href' => site_url('admin/hasil/buku/pdf'), 'tombol' => ['label' => 'Unduh Buku Hasil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'book-open', 'atribut' => ['aria-label' => 'Unduh Buku Hasil semua hari', 'data-unduh-buku-hasil' => '']]]) ?>
                         <?= komponen('tombol_pdf', ['href' => site_url('admin/jadwal-cetak/pdf'), 'tombol' => ['label' => 'Unduh jadwal cetak', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'printer', 'atribut' => ['aria-label' => 'Unduh jadwal cetak semua hari']]]) ?>
                         <?php foreach ($hari as $h) : ?>
                             <?= komponen('tombol_pdf', ['href' => site_url('admin/jadwal-cetak/pdf?hari=' . $h), 'tombol' => ['label' => 'Jadwal ' . $hariPendek($h), 'varian' => 'hantu', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh jadwal cetak ' . JadwalPertandingan::namaHari($h)]]]) ?>
