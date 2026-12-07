@@ -13,11 +13,11 @@ Panitia dan sponsor mendapat laporan akhir Seri 2 dari panel, dan pengunjung mel
 
 ## Hasil
 
-- [ ] Satu pustaka data ringkasan (misalnya `App\Libraries\Panel\RingkasanSeri`) yang memakai ulang `Analitik*`, `Rekap`, dan klasemen yang ada, bukan menghitung ulang: jumlah pendaftaran Lunas, atlet per KU dan jenis kelamin, sekolah per jenjang dan kabupaten, kehadiran daftar ulang, nomor yang hasilnya terbit, juara I–III per nomor, juara umum per jenjang, rekor baru bila ada, dan angka pemakaian web (kunjungan, pemasangan aplikasi, pemakaian Sobat) yang sudah dicatat. Pendaftaran susulan dihitung sebagai atlet, tidak dihitung dalam uang (K258).
-- [ ] Panel: menu **Laporan akhir** (hanya admin) dengan pratinjau dan tombol **Unduh PDF** (ringkasan dan grafik, logo acara, ukuran kertas dari `KertasPdf`) dan **Unduh Excel** (lembar per bagian: sekolah, atlet per KU, kehadiran, juara per nomor, klasemen). Uang hanya di laporan admin.
-- [ ] Publik: halaman `/ringkasan` berisi angka utama (atlet, sekolah, nomor lomba, kehadiran), juara umum per jenjang, dan tautan ke Hasil, Klasemen, dan Galeri. Tanpa uang, NISN, atau data pribadi selain nama juara yang sudah tampil di Hasil. Bersakelar `Ringkasan.tampil` bawaan mati; hanya menghitung nomor yang sudah terbit.
-- [ ] Grafik mengikuti gaya grafik Analitik yang ada.
-- [ ] Laporan Hasil Lengkap bergaya POPDA (Buku Hasil, K294) dibuat di F15-15 dan F15-16, bukan di sini (K274); menu Laporan akhir dan halaman `/ringkasan` cukup menautkan PDF dan halaman Hasil Lengkap bila sudah ada.
+- [x] Satu pustaka data ringkasan (misalnya `App\Libraries\Panel\RingkasanSeri`) yang memakai ulang `Analitik*`, `Rekap`, dan klasemen yang ada, bukan menghitung ulang: jumlah pendaftaran Lunas, atlet per KU dan jenis kelamin, sekolah per jenjang dan kabupaten, kehadiran daftar ulang, nomor yang hasilnya terbit, juara I–III per nomor, juara umum per jenjang, rekor baru bila ada, dan angka pemakaian web (kunjungan, pemasangan aplikasi, pemakaian Sobat) yang sudah dicatat. Pendaftaran susulan dihitung sebagai atlet, tidak dihitung dalam uang (K258).
+- [x] Panel: menu **Laporan akhir** (hanya admin) dengan pratinjau dan tombol **Unduh PDF** (ringkasan dan grafik, logo acara, ukuran kertas dari `KertasPdf`) dan **Unduh Excel** (lembar per bagian: sekolah, atlet per KU, kehadiran, juara per nomor, klasemen). Uang hanya di laporan admin.
+- [x] Publik: halaman `/ringkasan` berisi angka utama (atlet, sekolah, nomor lomba, kehadiran), juara umum per jenjang, dan tautan ke Hasil, Klasemen, dan Galeri. Tanpa uang, NISN, atau data pribadi selain nama juara yang sudah tampil di Hasil. Bersakelar `Ringkasan.tampil` bawaan mati; hanya menghitung nomor yang sudah terbit.
+- [x] Grafik mengikuti gaya grafik Analitik yang ada.
+- [x] Laporan Hasil Lengkap bergaya POPDA (Buku Hasil, K294) dibuat di F15-15 dan F15-16, bukan di sini (K274); menu Laporan akhir dan halaman `/ringkasan` cukup menautkan PDF dan halaman Hasil Lengkap bila sudah ada.
 
 ## Berkas dan uji
 

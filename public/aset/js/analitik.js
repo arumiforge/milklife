@@ -16,6 +16,9 @@
  *   "Lihat tabel" di kartu grafik membuka tabelnya. Tombol Excel membawa
  *   saringan yang sama.
  *
+ * Halaman tanpa tab (`[data-tab-analitik]`), seperti Laporan akhir (F15-02),
+ * langsung memuat semua `[data-bagian]` dan tidak menulis `#<bagian>`.
+ *
  * Saringan `#saringan-analitik` ditulis ke alamat halaman (`?ku=…`) dan
  * membuat semua tab dimuat ulang. Tab aktif ada di `#<bagian>`. Tombol Muat
  * ulang data mengirim `segar=1` (melewati tembolok server 60 detik).
@@ -1088,6 +1091,11 @@
     }
 
     perbaruiAlamatUnduh();
+    // Halaman tanpa tab (Laporan akhir, F15-02): semua bagian langsung dimuat.
+    if (!tombolTab.length) {
+        panel.forEach(function (p) { muat(p, false); });
+        return;
+    }
     var awal = window.location.hash.replace('#', '');
     aktifkan(tombolTab.some(function (t) { return t.getAttribute('data-tab-analitik') === awal; }) ? awal : tombolTab[0].getAttribute('data-tab-analitik'), false);
 }());

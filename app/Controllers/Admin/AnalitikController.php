@@ -79,7 +79,7 @@ class AnalitikController extends BaseController
      *
      * @param list<string> $sudah
      */
-    private static function judulLembar(string $judul, array &$sudah): string
+    public static function judulLembar(string $judul, array &$sudah): string
     {
         $dasar = rtrim(mb_substr((string) preg_replace('/[\\\\\/\?\*:\[\]×]+/u', ' ', $judul), 0, 28));
         $hasil = $dasar;
