@@ -111,6 +111,19 @@ final class BatasUnggahTest extends UjiBasisData
         $this->assertSame('Judul lama', setting('HalamanDepan.judul'), 'Pengaturan tidak boleh berubah.');
     }
 
+    public function testKirimanFetchKebesaranMendapatJawabanJson(): void
+    {
+        // Halaman ubah pendaftaran mengirim badan JSON lewat `fetch` (F15-07).
+        $hasil = $this->kirimKebesaran('admin/pendaftaran/1', ['Content-Type' => 'application/json', 'Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest']);
+
+        $hasil->assertStatus(413);
+        $this->assertFalse($hasil->isRedirect());
+        $this->assertSame(
+            ['status' => 'kebesaran', 'pesan' => BatasUnggahFilter::pesan($this->batas())],
+            json_decode((string) $hasil->getJSON(), true),
+        );
+    }
+
     public function testPesanTampilDiHalamanPengaturan(): void
     {
         $this->kirimKebesaran(self::HALAMAN, ['Referer' => site_url(self::HALAMAN)]);

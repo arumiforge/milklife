@@ -73,10 +73,15 @@ final class PanelGabunganTest extends UjiBasisData
         $token = bin2hex(random_bytes(32));
         Services::resetSingle('security');
 
-        return $this->withSession([config('Security')->tokenName => $token])
-            ->withHeaders(['X-CSRF-TOKEN' => $token, 'Content-Type' => 'application/json'])
-            ->withBodyFormat('json')
-            ->post($alamat, self::kirimanUntukBasisData($kiriman, $this->idInduk));
+        try {
+            return $this->withSession([config('Security')->tokenName => $token])
+                ->withHeaders(['X-CSRF-TOKEN' => $token, 'Content-Type' => 'application/json'])
+                ->withBodyFormat('json')
+                ->post($alamat, self::kirimanUntukBasisData($kiriman, $this->idInduk));
+        } finally {
+            // Kiriman formulir admin sesudahnya tidak ikut berbadan JSON (F15-07 membedakannya).
+            $this->withHeaders([])->withBodyFormat('');
+        }
     }
 
     /**

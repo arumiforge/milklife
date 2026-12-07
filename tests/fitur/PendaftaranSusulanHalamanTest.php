@@ -6,6 +6,7 @@ use App\Libraries\DataPendaftaran;
 use App\Libraries\Panel\StatusPembayaran;
 use App\Libraries\Pendaftaran\SimpanPendaftaran;
 use App\Libraries\SesiAdmin;
+use CodeIgniter\Security\Exceptions\SecurityException;
 use CodeIgniter\Test\TestResponse;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
@@ -193,6 +194,57 @@ final class PendaftaranSusulanHalamanTest extends UjiBasisData
         $hasil->assertSee('sudah terdaftar');
         $hasil->assertSee('Buat pendaftaran susulan');
         $this->assertSame(1, $this->db->table('pendaftaran')->countAllResults());
+    }
+
+    // Kiriman JSON (F15-07)
+
+    public function testPratinjauDanSimpanJsonPindahKeRincian(): void
+    {
+        $isian = $this->isian();
+
+        $pratinjau = $this->json($this->kirimJsonSebagaiAdmin(self::ALAMAT, $isian + ['pratinjau' => true, 'setuju_menunggu' => false]));
+        $this->assertSame([], $pratinjau['galat']);
+        $this->assertSame('Simpan pendaftaran susulan', $pratinjau['tombol']);
+        $this->assertSame(0, $this->db->table('pendaftaran')->countAllResults());
+
+        $jawaban = $this->kirimJsonSebagaiAdmin(self::ALAMAT, $isian + ['pratinjau' => false, 'setuju_menunggu' => false]);
+
+        $p = $this->db->table('pendaftaran')->get()->getRowArray();
+        $this->assertNotNull($p);
+        $jawaban->assertStatus(200);
+        $this->assertSame(['alamat' => site_url('admin/pendaftaran/' . $p['id'] . '?dari=susulan')], $this->json($jawaban));
+        $jawaban->assertSessionHas('pesan_sukses', 'Pendaftaran susulan ' . $p['id_pendaftaran'] . ' tersimpan dengan status Lunas. 1 atlet mendapat nomor atlet (BIB): 2001.');
+        $this->assertSame(1, (int) $p['susulan']);
+
+        // Kiriman ulang dengan kunci yang sama tidak membuat pendaftaran kedua.
+        $ulang = $this->kirimJsonSebagaiAdmin(self::ALAMAT, $isian + ['pratinjau' => false]);
+        $this->assertSame(site_url('admin/pendaftaran/' . $p['id'] . '?dari=susulan'), $this->json($ulang)['alamat']);
+        $this->assertSame(1, $this->db->table('pendaftaran')->countAllResults());
+    }
+
+    public function testSimpanJsonGagalMenjawabGalat(): void
+    {
+        $this->buatPendaftaranPanel(['atlet' => [$this->atletPanel(['nisn' => '9956000201'])]]);
+
+        $jawaban = $this->kirimJsonSebagaiAdmin(self::ALAMAT, $this->isian('9956000201') + ['pratinjau' => false]);
+
+        $jawaban->assertStatus(422);
+        $isi = $this->json($jawaban);
+        $this->assertSame(['atlet.0.nisn'], array_column($isi['galat'], 'jalur'));
+        $this->assertNotEmpty($isi['csrf']);
+        $this->assertSame(1, $this->db->table('pendaftaran')->countAllResults());
+    }
+
+    public function testJsonTanpaTokenCsrfDitolak(): void
+    {
+        try {
+            $this->kirimJsonSebagaiAdmin(self::ALAMAT, $this->isian() + ['pratinjau' => false], false);
+            $this->fail('Kiriman JSON tanpa token CSRF seharusnya ditolak.');
+        } catch (SecurityException $e) {
+            $this->assertSame(403, $e->getCode());
+        }
+
+        $this->assertSame(0, $this->db->table('pendaftaran')->countAllResults());
     }
 
     // Tanda Susulan dan biaya

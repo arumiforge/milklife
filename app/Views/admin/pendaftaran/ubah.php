@@ -23,6 +23,16 @@
  * jenis kelamin, dan menampilkan jendela konfirmasi (K32, K59) dari
  * pratinjau server sebelum menyimpan.
  *
+ * Kiriman JSON (F15-07, K270 butir 3): skrip mengirim pratinjau dan simpan
+ * lewat `fetch` dengan badan JSON yang disusun dari nama isian di formulir
+ * ini, token CSRF di kepala `data-csrf-kepala` (`Config\Security::$headerName`).
+ * Jumlah atlet tidak lagi bergantung pada `max_input_vars`. `batas_kiriman`
+ * di `#data-ubah` (`post_max_size` dalam bita) dipakai skrip untuk menolak
+ * kiriman yang terlalu besar sebelum dikirim. Formulir tanpa JavaScript tidak
+ * didukung: halaman ini sudah bergantung pada skrip untuk pratinjau, dan
+ * tombol Simpan tanpa skrip mengirim formulir biasa yang hanya diterima
+ * server selama masa peralihan.
+ *
  * @var CodeIgniter\View\View                    $this
  * @var array<string, mixed>                     $isian
  * @var array<string, mixed>                     $induk
@@ -57,6 +67,7 @@
  * pemilih tanggal K89 (`aset/js/pilih-tanggal.js`).
  */
 
+use App\Filters\BatasUnggahFilter;
 use App\Libraries\Panel\UbahPendaftaran;
 use App\Libraries\Pendaftaran\Regu;
 
@@ -400,6 +411,8 @@ $dataSkrip = [
     'kelompok_umur'          => $induk['kelompok_umur'],
     'kelompok_umur_nonaktif' => (object) $nonaktif['kelompok_umur'],
     'aturan'                 => $aturan,
+    // F15-07: batas ukuran sekali kirim (`post_max_size`), 0 = tanpa batas.
+    'batas_kiriman'          => BatasUnggahFilter::bitaDariIni((string) ini_get('post_max_size')),
 ];
 
 $s = $isian['sekolah'];
@@ -469,9 +482,8 @@ $kartu = kelas_kartu();
     <?= view('admin/_galat_isian_tw', ['galat' => $ringkasan], ['saveData' => false]) ?>
     <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert" tabindex="-1" id="galat-pratinjau" hidden></div>
 
-    <form action="<?= site_url($alamatKirim) ?>" method="post" id="formulir-ubah" class="space-y-4" novalidate>
+    <form action="<?= site_url($alamatKirim) ?>" method="post" id="formulir-ubah" class="space-y-4" novalidate data-csrf-kepala="<?= esc(csrf_header(), 'attr') ?>">
         <?= csrf_field('csrf-ubah') ?>
-        <input type="hidden" name="setuju_menunggu" value="0">
         <?php if ($baru) : ?>
             <input type="hidden" name="kunci_kirim" value="<?= esc((string) $isian['kunci_kirim'], 'attr') ?>">
         <?php else : ?>

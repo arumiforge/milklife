@@ -31,7 +31,9 @@ use CodeIgniter\HTTP\ResponseInterface;
  * Alamat 1 dan 2 hanya dipakai bila masih di situs sendiri (diawali
  * `base_url()`), supaya penjaga ini tidak bisa dipakai mengalihkan ke situs lain.
  *
- * Pesan kilat ditampilkan tata letak (`tata_letak/_pesan_tw`).
+ * Pesan kilat ditampilkan tata letak (`tata_letak/_pesan_tw`). Kiriman
+ * `fetch` yang meminta JSON (halaman ubah pendaftaran, F15-07) mendapat
+ * jawaban JSON 413 `{status: 'kebesaran', pesan}`, bukan pengalihan.
  *
  * Penjaga kedua: kiriman yang terpotong karena `max_input_vars`. Bila jumlah
  * isian melebihi batas itu, PHP diam-diam membuang isian sisanya (paling
@@ -42,7 +44,9 @@ use CodeIgniter\HTTP\ResponseInterface;
  * jumlah isiannya mencapai batas dianggap terpotong dan ditolak sebelum
  * apa pun disimpan: dialihkan kembali dengan `pesan_galat`, atau jawaban
  * JSON 413 `{status: 'terpotong', pesan}` untuk kiriman `fetch`. Batas di
- * server dinaikkan di `docker/php.ini`.
+ * server dinaikkan di `docker/php.ini`. Badan JSON tidak dihitung PHP
+ * sebagai isian, jadi halaman ubah pendaftaran yang mengirim JSON (F15-07)
+ * tidak lagi kena batas ini; penjaga ini tetap untuk formulir lain (K269).
  */
 class BatasUnggahFilter implements FilterInterface
 {
@@ -58,6 +62,10 @@ class BatasUnggahFilter implements FilterInterface
         $batas = self::bitaDariIni((string) ini_get('post_max_size'));
 
         if (self::kebesaran($request, $batas)) {
+            if (CsrfFilter::mintaJson($request)) {
+                return service('response')->setStatusCode(413)->setJSON(['status' => 'kebesaran', 'pesan' => self::pesan($batas)]);
+            }
+
             return redirect()->to(self::alamatKembali($request))->with('pesan_galat', self::pesan($batas));
         }
 

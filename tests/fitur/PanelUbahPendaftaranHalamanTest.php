@@ -1,7 +1,10 @@
 <?php
 
+use App\Libraries\Panel\KirimanUbah;
 use App\Libraries\Panel\UbahPendaftaran;
+use CodeIgniter\Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\Security\Exceptions\SecurityException;
 use CodeIgniter\Test\TestResponse;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
@@ -323,6 +326,132 @@ final class PanelUbahPendaftaranHalamanTest extends UjiBasisData
 
         $this->assertSame(1, $xpath->query('//form[@id="formulir-ubah"]//input[@name="kunci_kirim"]')->length);
         $this->assertSame(0, $xpath->query('//input[@name="versi"]')->length);
+    }
+
+    // ---------- Kiriman JSON (F15-07) ----------
+
+    public function testPratinjauDanSimpanJsonPindahKeRincian(): void
+    {
+        $p   = $this->buatPendaftaranPanel(['foto' => true]);
+        $isi = $this->isianDari($p['id']) + ['bebankan_tim' => [], 'hapus_atlet' => [], 'hapus_pj' => [], 'setuju_menunggu' => false];
+        $isi['atlet'][1]['nama'] = 'siti karangan json';
+
+        $jawaban = $this->kirimJsonSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isi + ['pratinjau' => true]);
+        $jawaban->assertStatus(200);
+        $pratinjau = $this->json($jawaban);
+        $this->assertSame([], $pratinjau['galat']);
+        $this->assertNotEmpty($pratinjau['kalimat']);
+        $this->assertSame('Siti Karangan', $this->db->table('atlet')->where('id', $p['atlet'][1])->get()->getRow()->nama);
+
+        $jawaban = $this->kirimJsonSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isi + ['pratinjau' => false]);
+
+        $jawaban->assertStatus(200);
+        $this->assertFalse($jawaban->isRedirect());
+        $this->assertSame(['alamat' => site_url('admin/pendaftaran/' . $p['id'])], $this->json($jawaban));
+        $jawaban->assertSessionHas('pesan_sukses', 'Perubahan pendaftaran ' . $p['id_pendaftaran'] . ' tersimpan. Total sekarang Rp 450.000.');
+        $this->assertSame('SITI KARANGAN JSON', $this->db->table('atlet')->where('id', $p['atlet'][1])->get()->getRow()->nama);
+    }
+
+    public function testSimpanJsonGagalMenjawabGalatTanpaMenyimpan(): void
+    {
+        $p   = $this->buatPendaftaranPanel(['foto' => true, 'status' => 'lunas']);
+        $isi = $this->isianDari($p['id']);
+        $isi['atlet'][0]['nama'] = 'Nama Baru Karangan';
+        $isi['atlet'][1]['nama'] = '';
+
+        $jawaban = $this->kirimJsonSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isi + ['pratinjau' => false]);
+
+        $jawaban->assertStatus(422);
+        $galat = $this->json($jawaban);
+        $this->assertSame(['atlet.1.nama'], array_column($galat['galat'], 'jalur'));
+        $this->assertNotEmpty($galat['csrf']);
+        $this->assertArrayNotHasKey('pesan_sukses', $_SESSION);
+        $this->assertNotSame('NAMA BARU KARANGAN', $this->db->table('atlet')->where('id', $p['atlet'][0])->get()->getRow()->nama);
+
+        // K32 tanpa persetujuan juga dijawab galat, lalu tersimpan setelah disetujui.
+        $isi                 = $this->isianDari($p['id']);
+        $isi['hapus_atlet']  = [$isi['atlet'][1]['id']];
+        $isi['atlet']        = [$isi['atlet'][0]];
+        $tolak               = $this->kirimJsonSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isi + ['pratinjau' => false, 'setuju_menunggu' => false]);
+        $tolak->assertStatus(422);
+        $this->assertStringContainsString('Tekan Simpan perubahan lagi', $this->json($tolak)['galat'][0]['pesan']);
+
+        $setuju = $this->kirimJsonSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isi + ['pratinjau' => false, 'setuju_menunggu' => true]);
+        $setuju->assertStatus(200);
+        $this->assertSame(site_url('admin/pendaftaran/' . $p['id']), $this->json($setuju)['alamat']);
+        $this->assertSame('menunggu', $this->db->table('pendaftaran')->where('id', $p['id'])->get()->getRow()->status);
+    }
+
+    public function testJsonTanpaTokenCsrfDitolak(): void
+    {
+        $p   = $this->buatPendaftaranPanel(['foto' => true]);
+        $isi = $this->isianDari($p['id']);
+        $isi['atlet'][1]['nama'] = 'Nama Tanpa Token';
+
+        // Tanpa kepala X-CSRF-TOKEN (dan tanpa token di badan): ditolak sebelum sampai ke pengendali.
+        try {
+            $this->kirimJsonSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isi + ['pratinjau' => false], false);
+            $this->fail('Kiriman JSON tanpa token CSRF seharusnya ditolak.');
+        } catch (SecurityException $e) {
+            $this->assertSame(403, $e->getCode());
+        }
+
+        // Di produksi (Config\Security::$redirect): JSON 403 `kedaluwarsa` dengan token baru untuk diulang sekali.
+        $alihkan = config('Security')->redirect;
+        config('Security')->redirect = true;
+
+        try {
+            $jawaban = $this->kirimJsonSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isi + ['pratinjau' => true], false);
+        } finally {
+            config('Security')->redirect = $alihkan;
+            Services::resetSingle('security');
+        }
+
+        $jawaban->assertStatus(403);
+        $isiJawaban = $this->json($jawaban);
+        $this->assertSame('kedaluwarsa', $isiJawaban['status']);
+        $this->assertNotEmpty($isiJawaban['csrf']);
+        $this->assertSame('Siti Karangan', $this->db->table('atlet')->where('id', $p['atlet'][1])->get()->getRow()->nama);
+    }
+
+    public function testJsonTidakTerbacaDitolakDenganPesan(): void
+    {
+        $p = $this->buatPendaftaranPanel(['foto' => true]);
+
+        $jawaban = $this->kirimJsonSebagaiAdmin('admin/pendaftaran/' . $p['id'], ['bukan', 'objek']);
+
+        $jawaban->assertStatus(400);
+        $this->assertSame(['status' => 'tidak_sah', 'pesan' => KirimanUbah::PESAN_TIDAK_TERBACA], $this->json($jawaban));
+    }
+
+    public function testJsonLebihDariSeribuNilaiDiprosesUtuh(): void
+    {
+        // Kuota per nomor dimatikan supaya 180 atlet satu sekolah boleh di Lari 60 m.
+        setting('Pendaftaran.atlet_per_nomor_maksimal', 0);
+        $atlet = [];
+
+        for ($i = 0; $i < 180; $i++) {
+            $atlet[] = $this->atletPanel(['nisn' => (string) (9957000000 + $i), 'nama' => 'Atlet Karangan ' . $i]);
+        }
+
+        $p   = $this->buatPendaftaranPanel(['foto' => true, 'atlet' => $atlet]);
+        $isi = $this->isianDari($p['id']) + ['bebankan_tim' => [], 'hapus_atlet' => [], 'hapus_pj' => []];
+        $isi['atlet'][179]['nama'] = 'Atlet Terakhir Karangan';
+
+        $jumlah = 0;
+        array_walk_recursive($isi, static function () use (&$jumlah): void {
+            $jumlah++;
+        });
+        $this->assertGreaterThan(1000, $jumlah, 'Kiriman uji harus lebih dari 1.000 nilai (batas bawaan max_input_vars).');
+
+        $pratinjau = $this->json($this->kirimJsonSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isi + ['pratinjau' => true]));
+        $this->assertSame([], $pratinjau['galat']);
+
+        $jawaban = $this->kirimJsonSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isi + ['pratinjau' => false]);
+
+        $this->assertSame(site_url('admin/pendaftaran/' . $p['id']), $this->json($jawaban)['alamat']);
+        $this->assertSame(180, $this->db->table('atlet')->where('pendaftaran_id', $p['id'])->countAllResults());
+        $this->assertSame('ATLET TERAKHIR KARANGAN', $this->db->table('atlet')->where('id', $p['atlet'][179])->get()->getRow()->nama);
     }
 
     /**

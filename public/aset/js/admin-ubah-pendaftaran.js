@@ -18,25 +18,42 @@
  * - menampilkan dan menyalakan pilihan regu dan inti/cadangan hanya untuk
  *   nomor beregu yang dicentang; yang lain dimatikan supaya tidak terkirim
  *   (kiriman ramping, F15-05),
- * - sebelum menyimpan, mengirim isian dengan `pratinjau=1` ke alamat yang
+ * - sebelum menyimpan, mengirim isian dengan `pratinjau: true` ke alamat yang
  *   sama. Server memeriksa semua aturan tanpa menulis apa pun dan menjawab
  *   galat, atau kalimat konfirmasi (K32: status kembali ke Menunggu; K59:
  *   atlet baru langsung mendapat nomor dada). Setelah admin setuju di jendela
- *   konfirmasi, formulir dikirim biasa dengan `setuju_menunggu=1` bila perlu.
+ *   konfirmasi, isian dikirim lagi dengan `pratinjau: false` dan
+ *   `setuju_menunggu` bila perlu.
+ *
+ * Kiriman JSON (F15-07, K270 butir 3): pratinjau dan simpan dikirim lewat
+ * `fetch` dengan badan JSON `{sekolah, penanggung_jawab, atlet, bebankan_tim,
+ * hapus_atlet, hapus_pj, versi, setuju_menunggu, pratinjau}` (ditambah
+ * `kunci_kirim` di formulir susulan), disusun dari nama isian formulir seperti
+ * PHP membaca `atlet[<k>][nomor][]`. Kartu ofisial dan atlet menjadi daftar
+ * urut seperti di halaman, jadi jalur galat `atlet.2` tetap kartu ketiga.
+ * Isian yang dimatikan (kartu yang akan dihapus, regu nomor tak dicentang)
+ * tidak ikut, sama seperti formulir. Token CSRF dikirim di kepala
+ * `data-csrf-kepala` (`X-CSRF-TOKEN`), tidak di badan. Badan JSON tidak
+ * dibatasi `max_input_vars`; kiriman yang lebih besar dari `batas_kiriman`
+ * (`post_max_size`) tidak dikirim. Simpan yang berhasil menjawab `{alamat}`
+ * (pesan kilat diatur server) lalu halaman pindah ke sana; yang gagal
+ * menjawab `{galat}` dan galatnya ditampilkan tanpa memuat ulang, jadi isian
+ * admin tidak hilang.
  *
  * Halaman Buat pendaftaran susulan (`admin/pendaftaran-susulan/buat`, F14-18)
  * memakai skrip yang sama; label tombol setuju diambil dari `tombol` di
  * jawaban pratinjau bila ada.
  *
- * Jawaban pratinjau yang bukan jawaban pemeriksaan dibedakan supaya admin
- * mendapat pesan yang tepat, bukan selalu "terlalu lama terbuka": tidak
- * tersambung, sesi masuk habis (dialihkan ke `admin/masuk`), token CSRF
- * kedaluwarsa (`App\Filters\CsrfFilter` menjawab JSON `kedaluwarsa` dengan
- * token baru; pratinjau langsung diulang sekali), penolakan JSON berisi
- * `pesan` (misalnya kiriman terpotong karena `max_input_vars`,
- * `App\Filters\BatasUnggahFilter`), kiriman terlalu besar (413),
- * tidak boleh (403 teks dari `AdminFilter`), dan galat server (misalnya 500
- * berisi kosong di produksi). Rincian jawaban ditulis ke konsol peramban.
+ * Jawaban pratinjau dan simpan yang bukan jawaban pemeriksaan dibedakan
+ * supaya admin mendapat pesan yang tepat, bukan selalu "terlalu lama
+ * terbuka": tidak tersambung, sesi masuk habis (dialihkan ke `admin/masuk`),
+ * token CSRF kedaluwarsa (`App\Filters\CsrfFilter` menjawab JSON
+ * `kedaluwarsa` dengan token baru; kiriman langsung diulang sekali),
+ * penolakan JSON berisi `pesan` (misalnya kiriman terlalu besar,
+ * `App\Filters\BatasUnggahFilter`, atau isian tidak terbaca), kiriman
+ * terlalu besar (413), tidak boleh (403 teks dari `AdminFilter`), dan galat
+ * server (misalnya 500 berisi kosong di produksi). Rincian jawaban ditulis
+ * ke konsol peramban.
  *
  * Semua aturan diperiksa ulang di server saat menyimpan. Teks dari isian dan
  * server ditulis lewat `textContent`.
@@ -555,23 +572,36 @@
     var PESAN_KEDALUWARSA = 'Halaman ini sudah terlalu lama terbuka atau sesi masuk sudah habis. Muat ulang halaman (masuk lagi bila diminta), lalu ubah lagi.';
     var PESAN_BESAR = 'Kiriman terlalu besar, biasanya karena foto. Pilih foto yang lebih kecil, lalu tekan Simpan perubahan lagi.';
 
-    function pesanServer(status) {
+    function pesanServer(status, simpan) {
         // Kode 2xx tidak membantu admin, jadi hanya kode galat yang disebut.
         status = status >= 400 ? status : 0;
-        return 'Server sedang bermasalah, jadi perubahan belum diperiksa dan belum disimpan. ' +
+        return (simpan
+            ? 'Server sedang bermasalah, jadi perubahan mungkin belum tersimpan. '
+            : 'Server sedang bermasalah, jadi perubahan belum diperiksa dan belum disimpan. ') +
             'Tunggu sebentar, lalu tekan Simpan perubahan lagi. Bila pesan ini terus muncul, ' +
             'beri tahu pengelola web' + (status ? ' (kode ' + status + ')' : '') + '.';
     }
 
-    // Jawaban pratinjau menjadi `{ jenis, isi?, pesan? }`. `jenis`:
-    // `periksa` (jawaban pemeriksaan biasa), `kedaluwarsa` (token CSRF),
+    // Alamat tujuan setelah simpan, hanya di situs ini.
+    function alamatSendiri(alamat) {
+        try {
+            var tujuan = new URL(alamat, window.location.href);
+            return tujuan.origin === window.location.origin ? tujuan.href : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // Jawaban server menjadi `{ jenis, isi?, pesan?, alamat? }`. `jenis`:
+    // `periksa` (jawaban pemeriksaan: galat, atau kalimat konfirmasi),
+    // `pindah` (simpan berhasil, buka `alamat`), `kedaluwarsa` (token CSRF),
     // atau `pesan` (tampilkan `pesan` saja).
-    function bacaJawaban(jawaban) {
+    function bacaJawaban(jawaban, simpan) {
         var jenisIsi = (jawaban.headers.get('Content-Type') || '').toLowerCase();
 
         function catat(keterangan) {
             if (window.console && console.error) {
-                console.error('Pratinjau ubah pendaftaran: ' + keterangan, {
+                console.error((simpan ? 'Simpan' : 'Pratinjau') + ' ubah pendaftaran: ' + keterangan, {
                     status: jawaban.status,
                     alamat: jawaban.url,
                     jenisIsi: jenisIsi
@@ -588,12 +618,15 @@
                 if (isi && isi.status === 'kedaluwarsa') {
                     return { jenis: 'kedaluwarsa', isi: isi };
                 }
+                if (simpan && isi && typeof isi.alamat === 'string' && alamatSendiri(isi.alamat)) {
+                    return { jenis: 'pindah', alamat: alamatSendiri(isi.alamat) };
+                }
                 if (isi && Array.isArray(isi.galat)) {
                     return { jenis: 'periksa', isi: isi };
                 }
                 if (isi && typeof isi.pesan === 'string' && isi.pesan !== '') {
                     // Penolakan dengan kalimat dari server, misalnya kiriman
-                    // terpotong (`BatasUnggahFilter`, status `terpotong`).
+                    // terlalu besar (`BatasUnggahFilter`) atau tidak terbaca.
                     catat('ditolak server: ' + (isi.status || ''));
                     return { jenis: 'pesan', pesan: isi.pesan };
                 }
@@ -602,10 +635,10 @@
                     // Galat CSRF di luar produksi (pengecualian CodeIgniter).
                     return { jenis: 'pesan', pesan: PESAN_KEDALUWARSA };
                 }
-                return { jenis: 'pesan', pesan: pesanServer(jawaban.status) };
+                return { jenis: 'pesan', pesan: pesanServer(jawaban.status, simpan) };
             }, function () {
                 catat('jawaban JSON tidak terbaca');
-                return { jenis: 'pesan', pesan: pesanServer(jawaban.status) };
+                return { jenis: 'pesan', pesan: pesanServer(jawaban.status, simpan) };
             });
         }
 
@@ -626,19 +659,119 @@
         if (jawaban.status === 403) {
             return Promise.resolve({ jenis: 'pesan', pesan: PESAN_KEDALUWARSA });
         }
-        return Promise.resolve({ jenis: 'pesan', pesan: pesanServer(jawaban.status) });
+        return Promise.resolve({ jenis: 'pesan', pesan: pesanServer(jawaban.status, simpan) });
     }
 
-    function pratinjau(sudahDiulang) {
-        var isi = new FormData(formulir);
-        isi.set('pratinjau', '1');
+    // ------------------------------------------------------------------
+    // Badan JSON dari isian formulir (F15-07)
+    // ------------------------------------------------------------------
+
+    // `atlet[3][regu][12][peran]` → ['atlet', '3', 'regu', '12', 'peran'];
+    // `hapus_atlet[]` → ['hapus_atlet', ''].
+    function pecahNama(nama) {
+        var cocok = /^([^[\]]+)((?:\[[^[\]]*\])*)$/.exec(nama);
+        if (!cocok) {
+            return null;
+        }
+        var bagian = [cocok[1]];
+        cocok[2].replace(/\[([^[\]]*)\]/g, function (semua, kunci) {
+            bagian.push(kunci);
+            return '';
+        });
+        return bagian;
+    }
+
+    // Taruh `nilai` di `wadah` menurut `bagian`, seperti PHP membaca nama
+    // isian formulir: `[]` menambah ke daftar, kunci lain mengisi objek.
+    function taruh(wadah, bagian, nilai) {
+        for (var i = 0; i < bagian.length - 1; i++) {
+            var kunci = bagian[i];
+            var baru = bagian[i + 1] === '' ? [] : {};
+            if (kunci === '' && Array.isArray(wadah)) {
+                wadah.push(baru);
+                wadah = baru;
+                continue;
+            }
+            if (wadah[kunci] === null || typeof wadah[kunci] !== 'object') {
+                wadah[kunci] = baru;
+            }
+            wadah = wadah[kunci];
+        }
+        var terakhir = bagian[bagian.length - 1];
+        if (terakhir === '' && Array.isArray(wadah)) {
+            wadah.push(nilai);
+        } else {
+            wadah[terakhir] = nilai;
+        }
+    }
+
+    function isianJson(pilihan) {
+        var isi = {
+            sekolah: {},
+            penanggung_jawab: [],
+            atlet: [],
+            bebankan_tim: [],
+            hapus_atlet: [],
+            hapus_pj: []
+        };
+        // Urutan kartu seperti di halaman: kunci kartu (`3`, `b1`) → indeks.
+        var urutKartu = { penanggung_jawab: {}, atlet: {} };
+        var token = tokenCsrf();
+
+        new FormData(formulir).forEach(function (nilai, nama) {
+            if (typeof nilai !== 'string' || (token && nama === token.name)) {
+                return;
+            }
+            var bagian = pecahNama(nama);
+            if (!bagian) {
+                return;
+            }
+            var urut = urutKartu[bagian[0]];
+            if (urut && bagian.length > 2) {
+                var daftar = isi[bagian[0]];
+                if (!Object.prototype.hasOwnProperty.call(urut, bagian[1])) {
+                    urut[bagian[1]] = daftar.length;
+                    daftar.push({});
+                }
+                taruh(daftar[urut[bagian[1]]], bagian.slice(2), nilai);
+                return;
+            }
+            taruh(isi, bagian, nilai);
+        });
+
+        isi.setuju_menunggu = Boolean(pilihan.setuju);
+        isi.pratinjau = Boolean(pilihan.pratinjau);
+        return isi;
+    }
+
+    // Kirim isian sebagai JSON: `pilihan` = `{ pratinjau, setuju }`.
+    function kirim(pilihan, sudahDiulang) {
+        var simpan = !pilihan.pratinjau;
+        var badan = JSON.stringify(isianJson(pilihan));
+        var batas = Number(DATA.batas_kiriman) || 0;
+
+        if (batas > 0 && new Blob([badan]).size > batas) {
+            return Promise.resolve({ jenis: 'pesan', pesan: PESAN_BESAR });
+        }
+
+        var kepala = {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        };
+        var token = tokenCsrf();
+        if (token) {
+            kepala[formulir.getAttribute('data-csrf-kepala') || 'X-CSRF-TOKEN'] = token.value;
+        }
 
         return fetch(formulir.action, {
             method: 'POST',
-            body: isi,
+            body: badan,
             credentials: 'same-origin',
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-        }).then(bacaJawaban, function () {
+            headers: kepala
+        }).then(function (jawaban) {
+            return bacaJawaban(jawaban, simpan);
+        }, function () {
             return { jenis: 'pesan', pesan: PESAN_SAMBUNGAN };
         }).then(function (hasil) {
             if (hasil.jenis !== 'kedaluwarsa') {
@@ -647,25 +780,62 @@
 
             // Token CSRF di halaman ini sudah tidak berlaku. Pakai token baru
             // dari server, lalu ulangi sekali.
-            var token = tokenCsrf();
             if (!sudahDiulang && token && hasil.isi.csrf) {
                 token.value = hasil.isi.csrf;
-                return pratinjau(true);
+                return kirim(pilihan, true);
             }
             return { jenis: 'pesan', pesan: PESAN_KEDALUWARSA };
         }).catch(function (galat) {
             if (window.console && console.error) {
-                console.error('Pratinjau ubah pendaftaran gagal dibaca', galat);
+                console.error((simpan ? 'Simpan' : 'Pratinjau') + ' ubah pendaftaran gagal dibaca', galat);
             }
-            return { jenis: 'pesan', pesan: pesanServer(0) };
+            return { jenis: 'pesan', pesan: pesanServer(0, simpan) };
+        });
+    }
+
+    var tombolSimpan = document.getElementById('simpan-ubah');
+
+    function selesaiKirim() {
+        sedangMengirim = false;
+        tombolSimpan.disabled = false;
+    }
+
+    // Jawaban pemeriksaan: token baru dipakai untuk kiriman berikutnya.
+    function perbaruiToken(isi) {
+        var token = tokenCsrf();
+        if (token && isi && isi.csrf) {
+            token.value = isi.csrf;
+        }
+    }
+
+    function simpanSetelahSetuju(setuju) {
+        sedangMengirim = true;
+        tombolSimpan.disabled = true;
+
+        kirim({ pratinjau: false, setuju: setuju }, false).then(function (hasil) {
+            if (hasil.jenis === 'pindah') {
+                // Tombol tetap mati sampai halaman berikutnya terbuka.
+                window.location.assign(hasil.alamat);
+                return;
+            }
+
+            selesaiKirim();
+
+            if (hasil.jenis !== 'periksa') {
+                tampilkanPesan(hasil.pesan);
+                return;
+            }
+
+            perbaruiToken(hasil.isi);
+            if (hasil.isi.galat.length > 0) {
+                tampilkanGalat(hasil.isi.galat);
+                return;
+            }
+            tampilkanPesan(pesanServer(0, true));
         });
     }
 
     formulir.addEventListener('submit', function (peristiwa) {
-        if (formulir.dataset.disetujui === '1') {
-            return;
-        }
-
         peristiwa.preventDefault();
 
         if (sedangMengirim) {
@@ -673,12 +843,10 @@
         }
 
         sedangMengirim = true;
-        var tombolSimpan = document.getElementById('simpan-ubah');
         tombolSimpan.disabled = true;
 
-        pratinjau(false).then(function (hasil) {
-            sedangMengirim = false;
-            tombolSimpan.disabled = false;
+        kirim({ pratinjau: true, setuju: false }, false).then(function (hasil) {
+            selesaiKirim();
 
             if (hasil.jenis !== 'periksa') {
                 tampilkanPesan(hasil.pesan);
@@ -686,11 +854,7 @@
             }
 
             var isi = hasil.isi;
-
-            var token = tokenCsrf();
-            if (token && isi.csrf) {
-                token.value = isi.csrf;
-            }
+            perbaruiToken(isi);
 
             if (isi.galat && isi.galat.length > 0) {
                 tampilkanGalat(isi.galat);
@@ -700,13 +864,9 @@
             bersihkanGalat();
 
             konfirmasi(isi.judul || 'Simpan perubahan?', isi.kalimat || '', isi.tombol || 'Simpan perubahan').then(function (setuju) {
-                if (!setuju) {
-                    return;
+                if (setuju && !sedangMengirim) {
+                    simpanSetelahSetuju(Boolean(isi.kembali_menunggu));
                 }
-                formulir.querySelector('input[name="setuju_menunggu"]').value = isi.kembali_menunggu ? '1' : '0';
-                formulir.dataset.disetujui = '1';
-                tombolSimpan.disabled = true;
-                formulir.submit();
             });
         });
     });
