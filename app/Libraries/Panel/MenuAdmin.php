@@ -36,7 +36,7 @@ use App\Libraries\SesiAdmin;
  * ikon-sprite: scan-qr-code printer list-checks calendar-clock list-ordered clipboard-pen
  * ikon-sprite: trophy medal monitor-play house circle-help images download settings
  * ikon-sprite: clipboard-list external-link chevron-down menu history user-check bell
- * ikon-sprite: notebook-pen user-cog chart-no-axes-combined building-2 id-card user-plus badge-plus
+ * ikon-sprite: notebook-pen user-cog chart-no-axes-combined building-2 id-card user-plus badge-plus award
  */
 final class MenuAdmin
 {
@@ -94,6 +94,8 @@ final class MenuAdmin
                 ['label' => 'Heat dan lintasan', 'ikon' => 'list-ordered', 'alamat' => 'admin/seri'],
                 ['label' => 'Lembar juri', 'ikon' => 'clipboard-pen', 'alamat' => 'admin/juri'],
                 ['label' => 'Isian wasit', 'ikon' => 'notebook-pen', 'alamat' => 'admin/wasit'],
+                // Rekap juara per UPP untuk panitia dan pembawa acara (F15-17, K276).
+                ['label' => 'Rekap UPP', 'ikon' => 'award', 'alamat' => 'admin/rekap-upp'],
             ],
             // Hasil lomba (F8-04), klasemen (F8-05), rekor (F11-06), papan videotron (F9-13).
             'Hasil' => [

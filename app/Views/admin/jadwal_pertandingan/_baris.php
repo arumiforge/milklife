@@ -11,6 +11,7 @@
  * lebar. Kotak centang (Isi berurutan) tersembunyi sampai skrip berjalan.
  * UPP dan ISHOMA tanpa ikon, berlatar oranye muda dan hijau muda seperti
  * Jadwal publik (K252); kotak Jam dan Hari tetap ada agar bisa diubah.
+ * Baris UPP bertautan "Rekap juara" ke Rekap UPP (F15-17, K276).
  *
  * @var array<string, mixed>  $r          baris `barisHari()`
  * @var array<string, string> $g          galat baris ini
@@ -28,7 +29,7 @@ $nilai      = static fn (string $kotak, string $asal): string => is_string($isia
 $galatTeks  = static fn (string $id, string $kotak): string => isset($g[$kotak]) ? '<p id="' . $id . '-galat" class="mt-1 text-sm text-red-700">' . esc($g[$kotak]) . '</p>' : '';
 $tandaSalah = static fn (string $id, string $kotak): string => isset($g[$kotak]) ? ' aria-invalid="true" aria-describedby="' . $id . '-galat"' : '';
 
-// ikon-sprite: clock circle-play circle-check pencil triangle-alert
+// ikon-sprite: clock circle-play circle-check pencil triangle-alert award
 $warnaStatus = ['belum' => 'abu', 'berlangsung' => 'kuning', 'selesai' => 'hijau'];
 $ikonStatus  = ['belum' => 'clock', 'berlangsung' => 'circle-play', 'selesai' => 'circle-check'];
 
@@ -69,7 +70,13 @@ $latar = match ($jenis) {
         <?php if ($jenis === 'upp' || $jenis === 'ishoma') : ?>
             <p class="font-bold"><?= esc($butir['judul']) ?></p>
             <?php if ($butir['isi'] !== '') : ?><p class="text-sm break-words"><?= esc($butir['isi']) ?></p><?php elseif ($jenis === 'upp') : ?><p class="text-sm font-semibold text-red-700">Belum berisi nomor lomba.</p><?php endif ?>
-            <a href="<?= site_url('admin/jadwal-pertandingan/butir/' . $id) ?>" class="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-primary-700 underline"><?= ikon('pencil', 'size-3.5') ?>Ubah isi<span class="sr-only"> <?= esc($butir['judul']) ?></span></a>
+            <p class="flex flex-wrap gap-x-4">
+                <a href="<?= site_url('admin/jadwal-pertandingan/butir/' . $id) ?>" class="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-primary-700 underline"><?= ikon('pencil', 'size-3.5') ?>Ubah isi<span class="sr-only"> <?= esc($butir['judul']) ?></span></a>
+                <?php if ($jenis === 'upp') : ?>
+                    <?php // Rekap juara UPP ini untuk panitia dan pembawa acara (F15-17, K276). ?>
+                    <a href="<?= site_url('admin/rekap-upp?upp=' . $id) ?>" class="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-primary-700 underline" data-rekap-upp><?= ikon('award', 'size-3.5') ?>Rekap juara<span class="sr-only"> <?= esc($butir['judul']) ?> <?= esc((string) $butir['jam']) ?></span></a>
+                <?php endif ?>
+            </p>
         <?php else : ?>
             <?php $b = JadwalPertandingan::babakBaris($r) ?? ['tanggal' => null, 'jam' => null, 'terbit' => false, 'ada_hasil' => false]; $status = JadwalPertandingan::status($b, $kini); ?>
             <p class="leading-snug text-gray-900">

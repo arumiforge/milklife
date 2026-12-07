@@ -395,6 +395,11 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('klasemen/jpg', 'KlasemenController::jpg');
     $routes->get('klasemen/jpg/(ku-[a-z0-9-]+)', 'KlasemenController::jpg/$1');
 
+    // Rekap juara per UPP untuk panitia, termasuk hasil Final belum terbit (F15-17, K276).
+    $routes->get('rekap-upp', 'RekapUppController::index');
+    $routes->get('rekap-upp/(:num)/pdf', 'RekapUppController::pdf/$1');
+    $routes->get('rekap-upp/(\d{4}-\d{2}-\d{2})/pdf', 'RekapUppController::pdfHari/$1');
+
     // Pengaturan (Tahap 2). Semua rute ditulis F2-01; pengendalinya dibuat
     // tugas masing-masing (rencana Tahap 2, "Rute"). Selama pengendalinya
     // belum ada, alamatnya menampilkan halaman tidak ditemukan.
