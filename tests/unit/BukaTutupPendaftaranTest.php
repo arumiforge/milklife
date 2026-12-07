@@ -204,6 +204,47 @@ final class BukaTutupPendaftaranTest extends CIUnitTestCase
         $this->assertNull(BukaTutupPendaftaran::bacaWaktu(20261130));
     }
 
+    // ---------- Mode arsip (F15-03) ----------
+
+    public function testModeArsipSelaluDitutupWalauJadwalAtauBukaManualBerlaku(): void
+    {
+        foreach ([
+            'sebelum dibuka'   => ['2026-09-15 12:00:00', false, null],
+            'di tengah jadwal' => ['2026-11-11 10:00:00', false, null],
+            'buka manual'      => ['2026-12-05 10:00:00', true, '2026-12-31 23:59:00'],
+            'sesudah ditutup'  => ['2026-12-13 08:00:00', false, null],
+        ] as $nama => [$sekarang, $manual, $sampai]) {
+            $hasil = new BukaTutupPendaftaran(true, self::MULAI, self::AKHIR, $manual, $sampai, self::waktu($sekarang), arsip: true);
+
+            $this->assertSame(BukaTutupPendaftaran::DITUTUP, $hasil->keadaan(), $nama);
+            $this->assertFalse($hasil->terbuka(), $nama);
+            $this->assertFalse($hasil->lewatManual(), $nama);
+            $this->assertTrue($hasil->arsip(), $nama);
+            $this->assertFalse($hasil->daftarUlangTerbuka(), $nama);
+            $this->assertSame('Lomba sudah selesai. Pendaftaran dan daftar ulang sudah ditutup.', $hasil->kalimat(), $nama);
+            $this->assertSame(['Lomba', 'Selesai'], $hasil->ringkas(), $nama);
+            $this->assertSame('Selesai', $hasil->label(), $nama);
+        }
+
+        // Pengaturan belum lengkap pun tetap ditutup, tidak "sedang disiapkan".
+        $belumLengkap = new BukaTutupPendaftaran(false, null, null, false, null, self::waktu('2026-12-13 08:00:00'), arsip: true);
+        $this->assertSame(BukaTutupPendaftaran::DITUTUP, $belumLengkap->keadaan());
+        $this->assertNull($belumLengkap->batas());
+    }
+
+    public function testTanpaModeArsipDaftarUlangTerbuka(): void
+    {
+        foreach (['2026-09-15 12:00:00', '2026-11-11 10:00:00', '2026-12-13 08:00:00'] as $sekarang) {
+            $hasil = $this->hitung($sekarang);
+
+            $this->assertFalse($hasil->arsip(), $sekarang);
+            $this->assertTrue($hasil->daftarUlangTerbuka(), $sekarang);
+        }
+
+        $this->assertSame('Pendaftaran sudah ditutup pada 30 November 2026 pukul 23.59.', $this->hitung('2026-12-13 08:00:00')->kalimat());
+        $this->assertSame('Ditutup', $this->hitung('2026-12-13 08:00:00')->label());
+    }
+
     // ---------- Bantuan ----------
 
     private function hitung(

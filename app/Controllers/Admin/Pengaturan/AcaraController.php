@@ -3,6 +3,9 @@
 namespace App\Controllers\Admin\Pengaturan;
 
 use App\Controllers\BaseController;
+use App\Libraries\Asisten\IndeksKonten;
+use App\Libraries\ModeArsip;
+use App\Libraries\Panel\RiwayatAdmin;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
@@ -13,6 +16,13 @@ use CodeIgniter\HTTP\ResponseInterface;
  * diisi, karena semuanya dibutuhkan sebelum pendaftaran dibuka (rancangan 6.1).
  * Nama, seri, tahun, tempat, dan tanggal acara langsung dipakai tata letak dan
  * halaman depan.
+ *
+ * Mode arsip (F15-03, K260 butir 4): `POST /admin/pengaturan/acara/arsip`
+ * (`arsip`) menyimpan sakelar `Arsip.aktif` dan ucapan terima kasih
+ * `Arsip.ucapan` (Markdown sederhana, `ModeArsip`). Tombol Pratinjau
+ * (`aksi=pratinjau`) hanya menampilkan ucapan yang diketik tanpa menyimpan.
+ * Setiap perubahan dicatat di Riwayat (`RiwayatAdmin::MODE_ARSIP`). Tidak ada
+ * penyalaan otomatis.
  */
 class AcaraController extends BaseController
 {
@@ -33,14 +43,7 @@ class AcaraController extends BaseController
 
     public function index(): string
     {
-        return $this->tampilkan([
-            'nama'            => (string) setting('Acara.nama'),
-            'seri'            => self::teks(setting('Acara.seri')),
-            'tahun'           => self::teks(setting('Acara.tahun')),
-            'tempat'          => (string) setting('Acara.tempat'),
-            'tanggal_mulai'   => self::teks(setting('Acara.tanggal_mulai')),
-            'tanggal_selesai' => self::teks(setting('Acara.tanggal_selesai')),
-        ]);
+        return $this->tampilkan(self::isianTersimpan());
     }
 
     public function simpan(): ResponseInterface|string
@@ -66,6 +69,71 @@ class AcaraController extends BaseController
         setting('Acara.tanggal_selesai', $isian['tanggal_selesai']);
 
         return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Data acara tersimpan.');
+    }
+
+    /**
+     * Simpan atau pratinjau mode arsip (F15-03).
+     */
+    public function arsip(): ResponseInterface|string
+    {
+        $aktif  = $this->request->getPost('arsip_aktif') === '1';
+        $ucapan = is_string($nilai = $this->request->getPost('ucapan')) ? trim(str_replace("\r\n", "\n", $nilai)) : '';
+        $arsip  = ['aktif' => $aktif, 'ucapan' => $ucapan, 'pratinjau' => false];
+
+        if (mb_strlen($ucapan) > ModeArsip::PANJANG_UCAPAN) {
+            return $this->tampilkan(self::isianTersimpan(), [], $arsip, ['ucapan' => 'Ucapan terlalu panjang. Persingkat menjadi paling banyak ' . ModeArsip::PANJANG_UCAPAN . ' huruf.']);
+        }
+
+        if ($this->request->getPost('aksi') === 'pratinjau') {
+            return $this->tampilkan(self::isianTersimpan(), [], ['pratinjau' => true] + $arsip);
+        }
+
+        $lamaAktif  = ModeArsip::aktif();
+        $lamaUcapan = ModeArsip::ucapanTersimpan();
+
+        setting('Arsip.aktif', $aktif);
+        setting('Arsip.ucapan', $ucapan);
+
+        $berubah = [];
+
+        if ($lamaAktif !== $aktif) {
+            $berubah[] = $aktif ? 'Mode arsip dinyalakan' : 'Mode arsip dimatikan';
+        }
+
+        if ($lamaUcapan !== $ucapan) {
+            $berubah[] = $ucapan === '' ? 'ucapan terima kasih kembali ke bawaan' : 'ucapan terima kasih diubah';
+        }
+
+        if ($berubah !== []) {
+            (new RiwayatAdmin())->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::MODE_ARSIP, ucfirst(implode(', ', $berubah)) . '.');
+            // Jawaban Sobat mengikuti konten yang tampil.
+            IndeksKonten::lupakan();
+        }
+
+        $pesan = match (true) {
+            $aktif && ! $lamaAktif => 'Mode arsip menyala. Pendaftaran dan daftar ulang tertutup, dan halaman depan menampilkan ucapan terima kasih, juara umum, dan tautan hasil.',
+            ! $aktif && $lamaAktif => 'Mode arsip dimatikan. Web kembali seperti sebelumnya.',
+            default                => 'Pengaturan mode arsip tersimpan.',
+        };
+
+        return redirect()->to(self::ALAMAT . '#mode-arsip')->with('pesan_sukses', $pesan);
+    }
+
+    /**
+     * Nilai Data acara yang tersimpan, untuk kotak formulir.
+     *
+     * @return array<string, string>
+     */
+    private static function isianTersimpan(): array
+    {
+        return [
+            'nama'            => (string) setting('Acara.nama'),
+            'seri'            => self::teks(setting('Acara.seri')),
+            'tahun'           => self::teks(setting('Acara.tahun')),
+            'tempat'          => (string) setting('Acara.tempat'),
+            'tanggal_mulai'   => self::teks(setting('Acara.tanggal_mulai')),
+            'tanggal_selesai' => self::teks(setting('Acara.tanggal_selesai')),
+        ];
     }
 
     /**
@@ -157,11 +225,21 @@ class AcaraController extends BaseController
     }
 
     /**
-     * @param array<string, string> $isian
-     * @param array<string, string> $galat
+     * @param array<string, string>                                     $isian
+     * @param array<string, string>                                     $galat
+     * @param array{aktif?: bool, ucapan?: string, pratinjau?: bool}|null $arsip      isian mode arsip yang tadi dikirim; null = nilai tersimpan
+     * @param array<string, string>                                     $galatArsip
      */
-    private function tampilkan(array $isian, array $galat = []): string
+    private function tampilkan(array $isian, array $galat = [], ?array $arsip = null, array $galatArsip = []): string
     {
-        return view('admin/pengaturan/acara', ['isian' => $isian, 'galat' => $galat]);
+        $arsip ??= ['aktif' => ModeArsip::aktif(), 'ucapan' => ModeArsip::ucapanTersimpan(), 'pratinjau' => false];
+
+        return view('admin/pengaturan/acara', [
+            'isian'      => $isian,
+            'galat'      => $galat,
+            'arsip'      => $arsip + ['tersimpan' => ModeArsip::aktif(), 'bawaan' => ModeArsip::ucapanBawaan(), 'judul' => ModeArsip::judul()],
+            'pratinjau'  => ModeArsip::ucapanHtml($arsip['ucapan'] === '' ? ModeArsip::ucapanBawaan() : $arsip['ucapan']),
+            'galatArsip' => $galatArsip,
+        ]);
     }
 }

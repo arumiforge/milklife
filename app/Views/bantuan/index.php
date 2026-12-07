@@ -90,9 +90,16 @@ $ditutup   = $bukaTutup !== null && $bukaTutup->keadaan() === App\Libraries\Buka
             <?php if ($ditutup) : ?>
                 <div class="flex flex-col gap-3 rounded-2xl border-2 border-primary-900 bg-primary-900 p-5 text-white shadow-lembut" data-sorot-tutup="bantuan">
                     <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-oranye-600 px-3 py-1 text-xs font-bold uppercase tracking-wide"><?= ikon('lock', 'size-3.5') ?><?= esc($bukaTutup->label()) ?></span>
-                    <h3 class="text-lg font-bold"><?= esc(App\Libraries\InfoPeserta::TUTUP_JUDUL) ?></h3>
-                    <p class="text-primary-100"><?= esc($bukaTutup->kalimat()) ?> Atlet tidak bisa ditambah lagi. Atlet yang berhalangan bisa digantikan lewat panitia.</p>
-                    <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-oranye-300 hover:underline" href="<?= site_url('/') ?>#tahap-berikutnya"><?= ikon('calendar-days', 'size-4') ?>Lihat tahap berikutnya</a>
+                    <?php if ($bukaTutup->arsip()) : ?>
+                        <?php // Mode arsip (F15-03): tanpa tahap berikutnya, arahkan ke hasil. ?>
+                        <h3 class="text-lg font-bold"><?= esc(App\Libraries\ModeArsip::judul()) ?></h3>
+                        <p class="text-primary-100">Pendaftaran dan daftar ulang sudah ditutup. Terima kasih sudah ikut. Hasil lomba dan klasemen sekolah tetap bisa dilihat.</p>
+                        <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-oranye-300 hover:underline" href="<?= site_url('hasil') ?>" data-tautan-arsip><?= ikon('trophy', 'size-4') ?>Lihat hasil lomba</a>
+                    <?php else : ?>
+                        <h3 class="text-lg font-bold"><?= esc(App\Libraries\InfoPeserta::TUTUP_JUDUL) ?></h3>
+                        <p class="text-primary-100"><?= esc($bukaTutup->kalimat()) ?> Atlet tidak bisa ditambah lagi. Atlet yang berhalangan bisa digantikan lewat panitia.</p>
+                        <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-oranye-300 hover:underline" href="<?= site_url('/') ?>#tahap-berikutnya"><?= ikon('calendar-days', 'size-4') ?>Lihat tahap berikutnya</a>
+                    <?php endif ?>
                 </div>
             <?php endif ?>
             <div class="flex flex-col gap-3 rounded-2xl border-2 border-oranye-300 bg-oranye-50 p-5 shadow-lembut" data-pengingat-cetak>

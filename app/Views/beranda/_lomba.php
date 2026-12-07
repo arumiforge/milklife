@@ -40,6 +40,7 @@
  * kolom Putra dan Putri serta baris satu jenis kelamin memakai gambar putra atau
  * putri G14-01 bila ada (K243), baris gabungan putra dan putri memakai gambar lama.
  *
+ * @var bool|null $arsip   mode arsip (F15-03): judul "The Races", pengantar tanpa ajakan mendaftar, tanpa biaya
  * @var bool|null $ditutup pendaftaran sudah ditutup: kotak "Pendaftaran sudah ditutup"
  *     (`data-sorot-tutup="lomba"`) di bawah pengantar, tanpa kalimat "saat Anda mendaftar" (F12-04, K199)
  */
@@ -52,6 +53,7 @@ if ($kelompokUmur === []) {
 
 $tampilkanBiaya = (bool) ($tampilkanBiaya ?? false);
 $ditutup        = (bool) ($ditutup ?? false);
+$arsip          = (bool) ($arsip ?? false);
 
 /** Label kategori sebagai lencana berwarna (K76); pemisah koma tetap terbaca pembaca layar. */
 $lencanaKategori = static fn (array $kategori): string => implode('<span class="sr-only">, </span>', array_map(
@@ -139,12 +141,14 @@ $kartuKu = gambar_opsional('beranda/kartu-ku.webp', ['class' => 'pointer-events-
 ?>
 <section id="lomba" class="scroll-mt-20 bg-white" aria-labelledby="judul-lomba">
     <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16">
-        <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris>Choose Your Race</p>
+        <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris><?= $arsip ? 'The Races' : 'Choose Your Race' ?></p>
         <h2 id="judul-lomba" class="judul-keterangan mt-2">Kelompok umur dan nomor lomba</h2>
         <p class="mt-3 max-w-3xl text-lg text-gray-600" data-lomba-pengantar>
             Kelompok umur ditentukan dari tahun lahir atlet.
             <?php if ($tampilkanBiaya) : ?>
                 Biaya individu dihitung per atlet untuk tiap nomor yang diikuti. Biaya beregu dihitung per regu. Satu sekolah boleh mendaftarkan lebih dari satu regu di satu nomor beregu.
+            <?php elseif ($arsip) : ?>
+                Ini kelompok umur dan nomor yang dilombakan di seri ini.
             <?php elseif (! $ditutup) : ?>
                 Rincian biaya tampil di langkah pembayaran saat Anda mendaftar.
             <?php endif ?>

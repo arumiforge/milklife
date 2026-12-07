@@ -53,7 +53,8 @@ final class DataKelengkapan
     }
 
     /**
-     * Keadaan pendaftaran pada `$sekarang` (bawaan: jam sekarang, zona waktu aplikasi).
+     * Keadaan pendaftaran pada `$sekarang` (bawaan: jam sekarang, zona waktu aplikasi),
+     * termasuk mode arsip (F15-03).
      */
     public function bukaTutup(?DateTimeInterface $sekarang = null): BukaTutupPendaftaran
     {
@@ -65,6 +66,7 @@ final class DataKelengkapan
             bukaManualSampai: self::teksAtauNull(setting('Pendaftaran.buka_manual_sampai')),
             sekarang: $sekarang ?? Time::now(config('App')->appTimezone),
             zona: config('App')->appTimezone,
+            arsip: ModeArsip::aktif(),
         );
     }
 

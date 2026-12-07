@@ -23,6 +23,12 @@
  * pindah tepat di bawah pembuka (K143). Sesudah hasil ada kartu ajakan pasang
  * aplikasi `tata_letak/_ajakan_aplikasi` (F13-09, K227).
  *
+ * Mode arsip (F15-03, `$arsip`): pembuka berisi ucapan terima kasih dan
+ * tautan besar ke Hasil, Klasemen, Galeri, dan Ringkasan; `_hasil.php`
+ * (juara umum per jenjang) tepat di bawah pembuka; `_tahap.php`,
+ * `_jadwal.php`, biaya di `_lomba.php`, dan jendela keputusan panitia tidak
+ * ditulis. Mematikan sakelar mengembalikan susunan biasa.
+ *
  * Footer ada di tata letak publik (`IsiHalamanDepan::kaki()`). Semua data
  * dari `BerandaController` (lihat `IsiHalamanDepan` untuk bentuk lariknya).
  *
@@ -47,6 +53,8 @@
  * @var bool                                        $hasilDiAtas  sakelar hari lomba: hasil tepat di bawah pembuka (K143)
  * @var list<array<string, mixed>>                  $tahap        tahap setelah pendaftaran ditutup (F12-04)
  * @var string|null                                 $waPanitia    alamat WA panitia untuk jendela keputusan K200
+ * @var bool                                        $arsip        mode arsip menyala (F15-03)
+ * @var string|null                                 $ucapanArsip  ucapan terima kasih (HTML aman), null bila mode arsip mati
  *
  * Jendela "Keputusan resmi panitia" (K200, `tata_letak/_jendela_keputusan`)
  * tampil sekali per jam per pengunjung (K226) selama pendaftaran tidak sedang
@@ -63,14 +71,19 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
-<?= view('beranda/_kepala', ['acara' => $acara, 'tampilan' => $tampilan, 'bukaTutup' => $bukaTutup, 'tombol' => $tombol, 'kelompokUmur' => $kelompokUmur, 'carousel' => $carousel], ['saveData' => false]) ?>
+<?php $hasilDiAtas = $hasilDiAtas || $arsip; ?>
+<?= view('beranda/_kepala', ['acara' => $acara, 'tampilan' => $tampilan, 'bukaTutup' => $bukaTutup, 'tombol' => $tombol, 'kelompokUmur' => $kelompokUmur, 'carousel' => $carousel, 'ucapanArsip' => $ucapanArsip], ['saveData' => false]) ?>
 <?php if ($hasilDiAtas) : ?>
-    <?= view('beranda/_hasil', ['hasilTerbaru' => $hasilTerbaru], ['saveData' => false]) ?>
+    <?= view('beranda/_hasil', ['hasilTerbaru' => $hasilTerbaru, 'arsip' => $arsip], ['saveData' => false]) ?>
 <?php endif ?>
-<?= view('beranda/_tahap', ['bukaTutup' => $bukaTutup, 'tahap' => $tahap], ['saveData' => false]) ?>
-<?= view('beranda/_lomba', ['kelompokUmur' => $kelompokUmur, 'tampilkanBiaya' => $tampilkanBiaya, 'ditutup' => $bukaTutup->keadaan() === App\Libraries\BukaTutupPendaftaran::DITUTUP], ['saveData' => false]) ?>
+<?php if (! $arsip) : ?>
+    <?= view('beranda/_tahap', ['bukaTutup' => $bukaTutup, 'tahap' => $tahap], ['saveData' => false]) ?>
+<?php endif ?>
+<?= view('beranda/_lomba', ['kelompokUmur' => $kelompokUmur, 'tampilkanBiaya' => $tampilkanBiaya, 'ditutup' => ! $arsip && $bukaTutup->keadaan() === App\Libraries\BukaTutupPendaftaran::DITUTUP, 'arsip' => $arsip], ['saveData' => false]) ?>
 <?= view('beranda/_tokoh', ['atlet' => $atlet], ['saveData' => false]) ?>
-<?= view('beranda/_jadwal', ['jadwal' => $jadwal], ['saveData' => false]) ?>
+<?php if (! $arsip) : ?>
+    <?= view('beranda/_jadwal', ['jadwal' => $jadwal], ['saveData' => false]) ?>
+<?php endif ?>
 <?= view('beranda/_angka', ['angka' => $angka, 'acara' => $acara], ['saveData' => false]) ?>
 <?php if (! $hasilDiAtas) : ?>
     <?= view('beranda/_hasil', ['hasilTerbaru' => $hasilTerbaru], ['saveData' => false]) ?>
@@ -83,7 +96,7 @@
 <?= view('beranda/_unduhan', ['unduhan' => $unduhan], ['saveData' => false]) ?>
 <?= view('beranda/_lokasi', ['tempat' => $acara['tempat']], ['saveData' => false]) ?>
 <?= view('beranda/_kontak', ['narahubung' => $narahubung, 'mediaSosial' => $mediaSosial, 'waTanya' => $waTanya, 'waBagikan' => $waBagikan], ['saveData' => false]) ?>
-<?php if ($bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN && App\Libraries\Pengumuman\JendelaKeputusan::aktif()) : ?>
+<?php if (! $arsip && $bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN && App\Libraries\Pengumuman\JendelaKeputusan::aktif()) : ?>
     <?= view('tata_letak/_jendela_keputusan', ['mode' => 'jam', 'wa' => $waPanitia], ['saveData' => false]) ?>
 <?php endif ?>
 <?= $this->endSection() ?>
@@ -100,7 +113,7 @@
 <?php if (count($atlet['baris'] ?? []) > 1) : ?>
     <script src="<?= aset('js/atlet-berjalan.js') ?>" defer></script>
 <?php endif ?>
-<?php if ($bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN && App\Libraries\Pengumuman\JendelaKeputusan::aktif()) : ?>
+<?php if (! $arsip && $bukaTutup->keadaan() !== App\Libraries\BukaTutupPendaftaran::DISIAPKAN && App\Libraries\Pengumuman\JendelaKeputusan::aktif()) : ?>
     <script src="<?= aset('js/jendela-keputusan.js') ?>" defer></script>
 <?php endif ?>
 <?php if (App\Libraries\PetaLokasi::embed() !== '') : ?>
