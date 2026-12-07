@@ -32,7 +32,13 @@
  * Regu tanpa pembayar (K68): kotak centang `bebankan_tim[]` ("nomor:regu")
  * per regu yang ditandai (`isian['tim_tanpa_pembayar']`). Setiap nomor
  * beregu punya pilihan regu dan inti/cadangan, `atlet[<k>][regu][<id>][...]`
- * (K105), yang tampil bila nomornya dicentang.
+ * (K105), yang tampil dan terkirim hanya bila nomornya dicentang (F15-05).
+ *
+ * Hapus eksplisit (F15-05, K270): kartu tersimpan yang ditekan Hapus
+ * diciutkan menjadi baris "Atlet <nama> akan dihapus saat disimpan." dengan
+ * tombol Batalkan (`$barisHapus`), dan id-nya dikirim di `hapus_atlet[]` atau
+ * `hapus_pj[]`. Baris isian dengan `hapus` = true (tampilan ulang) langsung
+ * tampil diciutkan, sesudah baris lain supaya nomor urut galat tetap cocok.
  *
  * Pendaftaran susulan (F14-18, K258): dengan `susulanBaru` = true halaman ini
  * menjadi formulir Buat pendaftaran susulan (`PendaftaranSusulanController`):
@@ -108,11 +114,30 @@ $tandai = static function (array $galatIsian, string $jalur, string $idKotak): a
 };
 
 /**
+ * Baris pengganti kartu tersimpan yang ditekan Hapus (F15-05, K270): kartu
+ * diciutkan menjadi satu kalimat dengan tombol Batalkan, dan id-nya dikirim
+ * di `hapus_atlet[]` atau `hapus_pj[]`. Isian di kartunya ada di dalam
+ * `fieldset.isi-kartu` yang dimatikan, jadi tidak ikut terkirim. Kartu baru
+ * (belum tersimpan) tidak punya baris ini dan langsung dibuang.
+ */
+$barisHapus = static function (string $sebutan, string $kunci, int $id, string $nama, bool $dihapus): string {
+    ob_start(); ?>
+    <div class="baris-hapus flex flex-wrap items-center justify-between gap-2"<?= $dihapus ? '' : ' hidden' ?>>
+        <p class="teks-hapus text-sm text-gray-900" data-sebutan="<?= esc($sebutan, 'attr') ?>"><?= esc($sebutan . ' ' . $nama . ' akan dihapus saat disimpan.') ?></p>
+        <input type="hidden" name="<?= esc($kunci, 'attr') ?>[]" value="<?= $id ?>"<?= $dihapus ? '' : ' disabled' ?>>
+        <?= komponen('tombol', ['label' => 'Batalkan', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'undo-2', 'kelas' => 'batal-hapus']) ?>
+    </div>
+    <?php
+
+    return (string) ob_get_clean();
+};
+
+/**
  * Satu kartu penanggung jawab. `$k` kunci baris (angka, atau `__k__` untuk templat).
  *
  * @param array<string, mixed> $orang
  */
-$kartuPj = static function (string $k, ?int $urut, array $orang) use ($tandai, $galatIsian, $alamat, $kotak, $label, $bantuan): string {
+$kartuPj = static function (string $k, ?int $urut, array $orang) use ($tandai, $galatIsian, $alamat, $kotak, $label, $bantuan, $barisHapus): string {
     $jalur  = 'penanggung_jawab.' . $k;
     $idDasar = 'penanggung-jawab-' . $k;
     $nama   = $tandai($galatIsian, $jalur . '.nama', $idDasar . '-nama');
@@ -120,9 +145,13 @@ $kartuPj = static function (string $k, ?int $urut, array $orang) use ($tandai, $
     $foto   = $tandai($galatIsian, $jalur . '.foto', $idDasar . '-foto');
     $nameDasar = 'penanggung_jawab[' . $k . ']';
 
+    $tersimpan = ! empty($orang['id']);
+    $dihapus   = $tersimpan && ! empty($orang['hapus']);
+
     ob_start(); ?>
-    <li class="kartu-pj" data-kunci="<?= esc($k, 'attr') ?>">
-        <div class="h-full rounded-xl border border-gray-200 p-4">
+    <li class="kartu-pj" data-kunci="<?= esc($k, 'attr') ?>"<?= $dihapus ? ' data-dihapus="1"' : '' ?>>
+        <div class="h-full rounded-xl border border-gray-200 p-4 in-data-dihapus:border-dashed in-data-dihapus:bg-gray-50">
+            <fieldset class="isi-kartu min-w-0"<?= $dihapus ? ' disabled hidden' : '' ?>>
             <div class="mb-3 flex items-start justify-between gap-2">
                 <h3 class="font-bold text-gray-900">Ofisial <span class="urut-kartu"><?= $urut === null ? '' : $urut ?></span></h3>
                 <?= komponen('tombol', ['label' => 'Hapus', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'hapus-kartu']) ?>
@@ -161,6 +190,10 @@ $kartuPj = static function (string $k, ?int $urut, array $orang) use ($tandai, $
                     </div>
                 </div>
             </div>
+            </fieldset>
+            <?php if ($tersimpan) : ?>
+                <?= $barisHapus('Ofisial', UbahPendaftaran::KUNCI_HAPUS_PJ, (int) $orang['id'], (string) $orang['nama'], $dihapus) ?>
+            <?php endif ?>
         </div>
     </li>
     <?php
@@ -182,6 +215,8 @@ $pilihanRegu = static function (string $nameDasar, string $idDasar, int $nomorId
     $label = Regu::dibolehkan($maksimal, ($aturan['regu_label'] ?? []) ?: null);
     $regu  = (string) ($terpilih['regu'] ?? '');
     $peran = (string) ($terpilih['peran'] ?? '');
+    // Nomor yang tidak dicentang: pilihan regunya tidak dikirim (F15-05).
+    $mati  = $tampil ? '' : ' disabled';
 
     if ($regu !== '' && Regu::sah($regu) && ! in_array($regu, $label, true)) {
         $label[] = $regu;
@@ -193,9 +228,9 @@ $pilihanRegu = static function (string $nameDasar, string $idDasar, int $nomorId
             <label class="mb-0.5 block text-xs font-semibold text-gray-700" for="<?= $idDasar ?>-regu-<?= $nomorId ?>"><?= esc(Regu::awalan()) ?></label>
             <?php if ($bebas) : ?>
                 <input type="text" class="<?= $kotakKecil ?>" id="<?= $idDasar ?>-regu-<?= $nomorId ?>" name="<?= $nameDasar ?>[regu][<?= $nomorId ?>][regu]"
-                    value="<?= esc($regu, 'attr') ?>" maxlength="<?= Regu::PANJANG_MAKSIMAL ?>" placeholder="misalnya A atau Merah" data-isian="regu"<?= $tanda ?>>
+                    value="<?= esc($regu, 'attr') ?>" maxlength="<?= Regu::PANJANG_MAKSIMAL ?>" placeholder="misalnya A atau Merah" data-isian="regu"<?= $tanda . $mati ?>>
             <?php else : ?>
-                <select class="<?= $kotakKecil ?>" id="<?= $idDasar ?>-regu-<?= $nomorId ?>" name="<?= $nameDasar ?>[regu][<?= $nomorId ?>][regu]" data-isian="regu"<?= $tanda ?>>
+                <select class="<?= $kotakKecil ?>" id="<?= $idDasar ?>-regu-<?= $nomorId ?>" name="<?= $nameDasar ?>[regu][<?= $nomorId ?>][regu]" data-isian="regu"<?= $tanda . $mati ?>>
                     <option value="">Pilih <?= esc(mb_strtolower(Regu::awalan())) ?></option>
                     <?php foreach ($label as $l) : ?>
                         <option value="<?= esc($l, 'attr') ?>"<?= $l === $regu ? ' selected' : '' ?>><?= esc(Regu::label($l)) ?></option>
@@ -205,7 +240,7 @@ $pilihanRegu = static function (string $nameDasar, string $idDasar, int $nomorId
         </div>
         <div>
             <label class="mb-0.5 block text-xs font-semibold text-gray-700" for="<?= $idDasar ?>-peran-<?= $nomorId ?>">Sebagai</label>
-            <select class="<?= $kotakKecil ?>" id="<?= $idDasar ?>-peran-<?= $nomorId ?>" name="<?= $nameDasar ?>[regu][<?= $nomorId ?>][peran]" data-isian="regu"<?= $tanda ?>>
+            <select class="<?= $kotakKecil ?>" id="<?= $idDasar ?>-peran-<?= $nomorId ?>" name="<?= $nameDasar ?>[regu][<?= $nomorId ?>][peran]" data-isian="regu"<?= $tanda . $mati ?>>
                 <option value="">Pilih</option>
                 <?php foreach (Regu::PERAN as $nilai => $teks) : ?>
                     <option value="<?= $nilai ?>"<?= $nilai === $peran ? ' selected' : '' ?>><?= $teks ?></option>
@@ -218,7 +253,7 @@ $pilihanRegu = static function (string $nameDasar, string $idDasar, int $nomorId
     return (string) ob_get_clean();
 };
 
-$kartuAtlet = static function (string $k, ?int $urut, array $atlet) use ($tandai, $galatIsian, $induk, $nomorPerKu, $nomorAktif, $nonaktif, $pilihanRegu, $kotak, $centang, $label, $bantuan, $lencanaAbu): string {
+$kartuAtlet = static function (string $k, ?int $urut, array $atlet) use ($tandai, $galatIsian, $induk, $nomorPerKu, $nomorAktif, $nonaktif, $pilihanRegu, $kotak, $centang, $label, $bantuan, $lencanaAbu, $barisHapus): string {
     $jalur     = 'atlet.' . $k;
     $idDasar   = 'atlet-' . $k;
     $nameDasar = 'atlet[' . $k . ']';
@@ -233,9 +268,12 @@ $kartuAtlet = static function (string $k, ?int $urut, array $atlet) use ($tandai
     $dipilih   = array_map('intval', $atlet['nomor']);
     $reguAtlet = $atlet['regu'] ?? [];
     $tertutup  = array_values(array_filter($dipilih, static fn (int $id): bool => ! isset($nomorAktif[$id])));
+    $tersimpan = ! empty($atlet['id']);
+    $dihapus   = $tersimpan && ! empty($atlet['hapus']);
 
     ob_start(); ?>
-    <li class="kartu-atlet rounded-xl border border-gray-200 p-4" data-kunci="<?= esc($k, 'attr') ?>"<?= isset($nonaktif['kelompok_umur'][(int) ($atlet['ku_lama'] ?? 0)]) ? ' data-ku-lama="' . (int) $atlet['ku_lama'] . '"' : '' ?>>
+    <li class="kartu-atlet rounded-xl border border-gray-200 p-4 data-dihapus:border-dashed data-dihapus:bg-gray-50" data-kunci="<?= esc($k, 'attr') ?>"<?= isset($nonaktif['kelompok_umur'][(int) ($atlet['ku_lama'] ?? 0)]) ? ' data-ku-lama="' . (int) $atlet['ku_lama'] . '"' : '' ?><?= $dihapus ? ' data-dihapus="1"' : '' ?>>
+        <fieldset class="isi-kartu min-w-0"<?= $dihapus ? ' disabled hidden' : '' ?>>
         <div class="mb-3 flex flex-wrap items-start justify-between gap-2">
             <h3 class="flex flex-wrap items-center gap-2 font-bold text-gray-900">
                 <span>Atlet <span class="urut-kartu"><?= $urut === null ? '' : $urut ?></span></span>
@@ -339,6 +377,10 @@ $kartuAtlet = static function (string $k, ?int $urut, array $atlet) use ($tandai
             <?= $nomor['pesan'] ?>
             <?= $reguSalah['pesan'] ?>
         </fieldset>
+        </fieldset>
+        <?php if ($tersimpan) : ?>
+            <?= $barisHapus('Atlet', UbahPendaftaran::KUNCI_HAPUS_ATLET, (int) $atlet['id'], (string) $atlet['nama'], $dihapus) ?>
+        <?php endif ?>
     </li>
     <?php
 
@@ -474,8 +516,9 @@ $kartu = kelas_kartu();
                 Minimal <?= (int) $aturan['penanggung_jawab_minimal'] ?>, paling banyak <?= (int) $aturan['penanggung_jawab_maksimal'] ?> orang. Setiap ofisial wajib berfoto.
             </p>
             <ul class="mb-4 grid gap-4 lg:grid-cols-2 2xl:grid-cols-3" id="daftar-pj">
+                <?php $urut = 0 ?>
                 <?php foreach ($isian['penanggung_jawab'] as $i => $orang) : ?>
-                    <?= $kartuPj((string) $i, $i + 1, $orang) ?>
+                    <?= $kartuPj((string) $i, empty($orang['hapus']) ? ++$urut : null, $orang) ?>
                 <?php endforeach; ?>
             </ul>
             <?= komponen('tombol', ['label' => 'Tambah ofisial', 'varian' => 'kedua', 'ikon' => 'user-plus', 'atribut' => ['id' => 'tambah-pj']]) ?>
@@ -490,8 +533,9 @@ $kartu = kelas_kartu();
                 <?php endif ?>
             </p>
             <ol class="mb-4 space-y-4" id="daftar-atlet">
+                <?php $urut = 0 ?>
                 <?php foreach ($isian['atlet'] as $i => $atlet) : ?>
-                    <?= $kartuAtlet((string) $i, $i + 1, $atlet) ?>
+                    <?= $kartuAtlet((string) $i, empty($atlet['hapus']) ? ++$urut : null, $atlet) ?>
                 <?php endforeach; ?>
             </ol>
             <?= komponen('tombol', ['label' => 'Tambah atlet', 'varian' => 'kedua', 'ikon' => 'plus', 'atribut' => ['id' => 'tambah-atlet']]) ?>

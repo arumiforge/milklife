@@ -391,6 +391,9 @@ class PendaftaranController extends BaseController
             'penanggung_jawab' => is_array($post['penanggung_jawab'] ?? null) ? $post['penanggung_jawab'] : [],
             'atlet'            => is_array($post['atlet'] ?? null) ? $post['atlet'] : [],
             UbahPendaftaran::KUNCI_BEBANKAN => is_array($post[UbahPendaftaran::KUNCI_BEBANKAN] ?? null) ? $post[UbahPendaftaran::KUNCI_BEBANKAN] : [],
+            // F15-05: kartu tersimpan yang ditekan Hapus.
+            UbahPendaftaran::KUNCI_HAPUS_ATLET => is_array($post[UbahPendaftaran::KUNCI_HAPUS_ATLET] ?? null) ? $post[UbahPendaftaran::KUNCI_HAPUS_ATLET] : [],
+            UbahPendaftaran::KUNCI_HAPUS_PJ    => is_array($post[UbahPendaftaran::KUNCI_HAPUS_PJ] ?? null) ? $post[UbahPendaftaran::KUNCI_HAPUS_PJ] : [],
         ];
         $ubah = new UbahPendaftaran();
 

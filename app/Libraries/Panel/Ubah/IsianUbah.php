@@ -4,12 +4,15 @@ namespace App\Libraries\Panel\Ubah;
 
 use App\Libraries\NomorWa;
 use App\Libraries\Panel\TimTanpaPembayar;
+use App\Libraries\Panel\UbahPendaftaran;
 use App\Libraries\Pendaftaran\FotoPenanggungJawab;
 use CodeIgniter\Database\BaseConnection;
 
 /**
  * Isian formulir Ubah pendaftaran (bagian dari `UbahPendaftaran::isian()`,
  * F7-30): dari data tersimpan, atau dari kiriman yang ditampilkan ulang.
+ * Setiap baris membawa `hapus` (F15-05): `true` untuk baris tersimpan yang
+ * ditekan Hapus, ditampilkan diciutkan dengan tombol Batalkan.
  */
 final class IsianUbah
 {
@@ -57,26 +60,8 @@ final class IsianUbah
                 'nama'      => (string) $p['nama_sekolah'],
             ];
 
-            $hasil['penanggung_jawab'] = array_map(fn (array $o): array => [
-                'id'       => (int) $o['id'],
-                'nama'     => (string) $o['nama'],
-                'nomor_wa' => NomorWa::tampilan((string) $o['nomor_wa']),
-                'foto'     => '',
-                'ada_foto' => $this->tersimpan->adaFoto($o['foto']),
-            ], array_values($lama['penanggung_jawab']));
-
-            $hasil['atlet'] = array_map(static fn (array $a): array => [
-                'id'               => (int) $a['id'],
-                'nama'             => (string) $a['nama'],
-                'nisn'             => (string) $a['nisn'],
-                'tanggal_lahir'    => (string) $a['tanggal_lahir'],
-                'jenis_kelamin'    => (string) $a['jenis_kelamin'],
-                'kelompok_umur_id' => (int) $a['kelompok_umur_id'],
-                'nomor'            => array_keys($lama['nomor'][(int) $a['id']] ?? []),
-                'regu'             => $lama['regu'][(int) $a['id']] ?? [],
-                'nomor_dada'       => $a['nomor_dada'] === null || $a['nomor_dada'] === '' ? null : (string) $a['nomor_dada'],
-                'ku_lama'          => (int) $a['kelompok_umur_id'],
-            ], array_values($lama['atlet']));
+            $hasil['penanggung_jawab'] = array_map(fn (array $o): array => $this->pjTersimpan($o, false), array_values($lama['penanggung_jawab']));
+            $hasil['atlet']            = array_map(static fn (array $a): array => self::atletTersimpan($lama, $a, false), array_values($lama['atlet']));
 
             return $hasil;
         }
@@ -102,7 +87,12 @@ final class IsianUbah
                 'nomor_wa' => MasukanUbah::teks($o['nomor_wa'] ?? null),
                 'foto'     => FotoPenanggungJawab::baca($baru) !== null ? $baru : '',
                 'ada_foto' => isset($lama['penanggung_jawab'][$idPj]) && $this->tersimpan->adaFoto($lama['penanggung_jawab'][$idPj]['foto']),
+                'hapus'    => false,
             ];
+        }
+
+        foreach (self::sisa($lama['penanggung_jawab'], $hasil['penanggung_jawab'], $kiriman[UbahPendaftaran::KUNCI_HAPUS_PJ] ?? null) as [$o, $hapus]) {
+            $hasil['penanggung_jawab'][] = $this->pjTersimpan($o, $hapus);
         }
 
         $hasil['atlet'] = [];
@@ -123,9 +113,87 @@ final class IsianUbah
                 'regu'             => MasukanUbah::reguIsian($a['regu'] ?? null),
                 'nomor_dada'       => $simpan !== null && $simpan['nomor_dada'] !== null && $simpan['nomor_dada'] !== '' ? (string) $simpan['nomor_dada'] : null,
                 'ku_lama'          => $simpan !== null ? (int) $simpan['kelompok_umur_id'] : null,
+                'hapus'            => false,
             ];
         }
 
+        foreach (self::sisa($lama['atlet'], $hasil['atlet'], $kiriman[UbahPendaftaran::KUNCI_HAPUS_ATLET] ?? null) as [$a, $hapus]) {
+            $hasil['atlet'][] = self::atletTersimpan($lama, $a, $hapus);
+        }
+
         return $hasil;
+    }
+
+    /**
+     * Baris tersimpan yang tidak ada di kiriman yang ditampilkan ulang
+     * (F15-05), sesudah baris kiriman supaya nomor urut galat tetap cocok:
+     * dulu yang tidak ikut terkirim (tampil biasa, jadi tidak hilang dari
+     * formulir), lalu yang ditekan Hapus (`$hapus` = true, tampil diciutkan).
+     *
+     * @param array<int, array<string, mixed>> $tersimpan
+     * @param list<array<string, mixed>>       $terkirim  Baris isian dari kiriman.
+     *
+     * @return list<array{0: array<string, mixed>, 1: bool}>
+     */
+    private static function sisa(array $tersimpan, array $terkirim, mixed $daftarHapus): array
+    {
+        $ada     = array_filter(array_column($terkirim, 'id'));
+        $hapus   = array_filter(array_map(MasukanUbah::id(...), MasukanUbah::daftar($daftarHapus)));
+        $hilang  = [];
+        $dihapus = [];
+
+        foreach ($tersimpan as $id => $baris) {
+            if (in_array($id, $ada, true)) {
+                continue;
+            }
+
+            if (in_array($id, $hapus, true)) {
+                $dihapus[] = [$baris, true];
+            } else {
+                $hilang[] = [$baris, false];
+            }
+        }
+
+        return [...$hilang, ...$dihapus];
+    }
+
+    /**
+     * @param array<string, mixed> $o Baris `penanggung_jawab` tersimpan.
+     *
+     * @return array<string, mixed>
+     */
+    private function pjTersimpan(array $o, bool $hapus): array
+    {
+        return [
+            'id'       => (int) $o['id'],
+            'nama'     => (string) $o['nama'],
+            'nomor_wa' => NomorWa::tampilan((string) $o['nomor_wa']),
+            'foto'     => '',
+            'ada_foto' => $this->tersimpan->adaFoto($o['foto']),
+            'hapus'    => $hapus,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $lama Data tersimpan.
+     * @param array<string, mixed> $a    Baris `atlet` tersimpan.
+     *
+     * @return array<string, mixed>
+     */
+    private static function atletTersimpan(array $lama, array $a, bool $hapus): array
+    {
+        return [
+            'id'               => (int) $a['id'],
+            'nama'             => (string) $a['nama'],
+            'nisn'             => (string) $a['nisn'],
+            'tanggal_lahir'    => (string) $a['tanggal_lahir'],
+            'jenis_kelamin'    => (string) $a['jenis_kelamin'],
+            'kelompok_umur_id' => (int) $a['kelompok_umur_id'],
+            'nomor'            => array_keys($lama['nomor'][(int) $a['id']] ?? []),
+            'regu'             => $lama['regu'][(int) $a['id']] ?? [],
+            'nomor_dada'       => $a['nomor_dada'] === null || $a['nomor_dada'] === '' ? null : (string) $a['nomor_dada'],
+            'ku_lama'          => (int) $a['kelompok_umur_id'],
+            'hapus'            => $hapus,
+        ];
     }
 }
