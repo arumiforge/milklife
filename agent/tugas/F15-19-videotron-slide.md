@@ -18,7 +18,7 @@ Sekarang (`TampilanVideotron`, `PapanVideotron`, `LayarController`, `app/Views/l
 
 ## Hasil
 
-- [ ] Daftar `/layar` dikelompokkan per hari (urut tanggal) lalu per acara urut kode jadwal: "101 · Lari 1000 m Putri · KU 12 · Final". Tiap acara berisi dua kelompok tautan: **Daftar atlet** dan **Hasil**. Tautan dibuka di tab baru dan bernomor seperti sekarang.
+- [ ] Daftar `/layar` dikelompokkan per hari (urut tanggal) lalu per acara urut jam lalu kode jadwal (K284): "101 · Lari 1000 m Putri · KU 12 · Final". Tiap acara berisi dua kelompok tautan: **Daftar atlet** dan **Hasil**. Tautan dibuka di tab baru dan bernomor seperti sekarang.
 - [ ] Daftar atlet mengikuti Cara start (F15-09): satu tautan per heat untuk Heat dan lintasan, per kelompok untuk Start bersama, satu daftar untuk Lapangan. Hasil: satu tautan per heat, lalu satu tautan **peringkat gabungan** babak; Final berisi juara (urut peringkat isian juri, K197). Nomor beregu menampilkan sekolah + regu.
 - [ ] **Paling banyak 8 baris per tampilan.** Daftar atau hasil yang lebih panjang dibagi menjadi beberapa tampilan, dan **setiap halaman didaftar sebagai tautan tersendiri** ("Daftar atlet 1/4", "2/4", …; "Hasil gabungan 1/3", …). Tidak ada pergantian halaman otomatis di tautan mana pun selain `/layar/putar`.
 - [ ] **Semua tautan selalu ada dan bisa diklik**, juga sebelum heat dikunci atau hasil terbit. Tampilan yang belum siap menampilkan judul acaranya dan satu keterangan besar "Daftar atlet belum ada" atau "Hasil belum ada", lalu berisi sendiri begitu data siap (pembaruan diam-diam). Jumlah halaman yang belum diketahui didaftar sebagai satu tautan "1/1" sampai datanya ada. Hasil hanya dari babak terbit; daftar atlet hanya dari heat yang dikunci (privasi dan aturan K140 butir 8 tetap).

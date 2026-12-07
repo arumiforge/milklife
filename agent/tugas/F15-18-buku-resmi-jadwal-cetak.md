@@ -1,4 +1,4 @@
-# F15-18 Buku resmi panitia dan jadwal cetak
+# F15-18 Buku Acara dan jadwal cetak
 
 | | |
 |---|---|
@@ -6,11 +6,11 @@
 | Dibuat | 7 Desember 2026 |
 | Mulai dikerjakan | Gelombang 4, sejajar dengan F15-14; sebelum lomba, pengecualian K260 butir 1 (K278) |
 | Bergantung | F15-08 (kode 101–188), F15-09 (Cara start) |
-| Keputusan | K277, K278, K283 |
+| Keputusan | K277, K278, K283, K284, K285 |
 
 ## Tujuan
 
-Panitia mengunduh buku resmi "Daftar start dan pencatatan hasil" langsung dari sistem, dan bisa mencetak jadwal bergaya sama. Keduanya memuat UPP dan ISHOMA (K283).
+Panitia mengunduh **Buku Acara** (buku resmi "Daftar start dan pencatatan hasil", sebelum hasil ada) langsung dari sistem, dan bisa mencetak jadwal bergaya sama. Keduanya memuat UPP dan ISHOMA (K283).
 
 ## Contoh acuan
 
@@ -23,11 +23,11 @@ Panitia mengunduh buku resmi "Daftar start dan pencatatan hasil" langsung dari s
 ## Hasil
 
 - [ ] Courier Prime dipakai (dari F15-17, atau ditambahkan di sini bila belum).
-- [ ] Pustaka buku (misalnya `App\Libraries\HariLomba\BukuResmi`) membuat PDF A4 atau F4 (`KertasPdf`, K278): halaman jadwal semua hari **dengan UPP dan ISHOMA** (K283: UPP baris tebal bergaris di tabel sesi, kolom Acara "UPP", Nomor lomba berisi daftar nomornya, Hal. kosong; ISHOMA baris pemisah rata tengah "ISHOMA — Istirahat, Sholat, dan Makan"; ringkasan "Upacara Penghormatan Pemenang (UPP)" per hari di bawah tabel) dengan kolom Hal. yang benar (dua lintasan render: hitung halaman dulu, lalu isi nomor), disusul daftar start setiap babak urut hari lalu kode. Komponen Trilomba tampil sebagai acara sendiri seperti di jadwal.
+- [ ] Pustaka buku (misalnya `App\Libraries\HariLomba\BukuResmi`) membuat PDF A4 atau F4 (`KertasPdf`, K278): halaman jadwal semua hari **dengan UPP dan ISHOMA** (K283: UPP baris tebal bergaris di tabel sesi, kolom Acara "UPP", Nomor lomba berisi daftar nomornya, Hal. kosong; ISHOMA baris pemisah rata tengah "ISHOMA — Istirahat, Sholat, dan Makan"; ringkasan "Upacara Penghormatan Pemenang (UPP)" per hari di bawah tabel) dengan kolom Hal. yang benar (dua lintasan render: hitung halaman dulu, lalu isi nomor), disusul daftar start setiap babak urut hari, jam, lalu kode (K284). Bingkai buku (kepala, kaki, halaman jadwal, hitung Hal.) dibuat bisa dipakai ulang oleh Buku Hasil (F15-21, K285). Komponen Trilomba tampil sebagai acara sendiri seperti di jadwal.
 - [ ] Isi daftar start mengikuti Cara start (K272) dan pembagian yang ada; hanya atlet Lunas dan Ikut (K195); atlet pengganti (K188) tampil sebagai atlet barunya.
 - [ ] Babak lanjutan yang belum dibagi: halaman acara berisi kepala dan "Daftar start dicetak setelah pembagian." Tombol **Cetak lembar acara** per babak di panel (Daftar heat atau Jadwal pertandingan) menghasilkan halaman acara yang sama untuk satu babak setelah dibagi.
 - [ ] **Jadwal cetak** (satu versi, K283): PDF A4 atau F4, semua hari atau satu hari, bergaya sama dengan halaman jadwal buku termasuk UPP dan ISHOMA, tanpa kolom Hal. Rekap UPP tidak dijilid di buku. Unduhan jadwal publik di web tidak berubah (sudah memuat UPP dan ISHOMA).
-- [ ] Panel: tombol **Unduh buku resmi** dan **Unduh jadwal cetak** (admin). Bila pembuatan buku 170-an halaman melewati batas waktu permintaan, buat di latar dan simpan sementara, atau batasi per hari; catat pilihannya di PR.
+- [ ] Panel: tombol **Unduh Buku Acara** dan **Unduh jadwal cetak** (admin). Bila pembuatan buku 170-an halaman melewati batas waktu permintaan, buat di latar dan simpan sementara, atau batasi per hari; catat pilihannya di PR.
 
 ## Berkas dan uji
 
