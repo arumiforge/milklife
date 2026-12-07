@@ -30,6 +30,10 @@
  *   halaman yang sama (`aset/js/denah.js`): geser, cubit, roda tetikus,
  *   tombol + dan −, Ukuran awal, Tutup/Esc/ketuk latar. Tanpa JavaScript
  *   tautannya membuka berkas gambar di tab yang sama.
+ * - Istilah (F15-13): judul kolom Putra/Putri dan KU, isi putra/putri,
+ *   kelompok umur, nama babak, "Heat n" jam per seri, dan tautan "Daftar
+ *   heat" memakai label web Pengaturan > Istilah. "Kode" dan "Waktu" (jam
+ *   jadwal, bukan prestasi) tetap.
  *
  * @var CodeIgniter\View\View      $this
  * @var string                     $namaAcara
@@ -44,6 +48,7 @@
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\IlustrasiBeranda;
+use App\Libraries\Istilah;
 
 // Ilustrasi nomor lomba lewat pemeta nama nomor milik halaman depan (F9-03, K144),
 // sesuai putra/putri babak (K243); `null` bila nama tidak cocok atau berkasnya belum ada.
@@ -56,6 +61,14 @@ $babakHari   = array_values(array_filter(array_map(JadwalPertandingan::babakBari
 $adaLokasi   = in_array(true, array_map(static fn (array $b): bool => $b['lokasi'] !== '', $babakHari), true);
 $adaAcara    = in_array(true, array_map(static fn (array $b): bool => ($b['nomor_acara'] ?? null) !== null, $baris), true);
 $kolomTabel  = 7 + ($adaAcara ? 1 : 0);
+
+// Istilah (F15-13): putra/putri ("Mixed" tetap selama label Mix paket Indonesia), kelompok umur, dan babak.
+$istilah = static fn (array $b): array => [
+    'jenis_kelamin' => in_array($b['kategori'] ?? '', ['putra', 'putri', 'mix'], true) ? Istilah::atau((string) $b['kategori'], (string) $b['jenis_kelamin']) : (string) $b['jenis_kelamin'],
+    'kelompok_umur' => Istilah::kelompokUmur((string) $b['kelompok_umur']),
+    'babak'         => Istilah::babak((string) $b['babak']),
+    'nomor_lengkap' => Istilah::namaNomor((string) $b['nomor_lengkap'], (string) ($b['kategori'] ?? '')),
+];
 
 // Label tab pendek: "Sab, 5 Des".
 // Label pil hari: [hari singkat, tanggal singkat], misalnya ['Rab', '9 Des'].
@@ -74,22 +87,23 @@ $teksSeri = static function (array $b): string {
     }
 
     return '<span class="mt-0.5 block text-xs text-gray-600" data-jam-seri>' . esc(implode(' · ', array_map(
-        static fn (array $s): string => 'Heat ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])),
+        static fn (array $s): string => Istilah::web('heat') . ' ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])),
         JadwalPertandingan::daftarSeri($b),
     ))) . '</span>';
 };
 
-$tindakan = static function (array $b, string $status): string {
+$tindakan = static function (array $b, string $status) use ($istilah): string {
     $html = '';
+    $teks = $istilah($b);
 
     if ($b['terbit']) {
         $html .= '<a href="' . site_url('hasil/' . $b['nomor_id']) . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-hasil>'
-            . ikon('trophy', 'size-4') . 'Lihat hasil<span class="sr-only"> ' . esc($b['nomor_lengkap'] . ' ' . $b['kelompok_umur']) . '</span></a>';
+            . ikon('trophy', 'size-4') . 'Lihat hasil<span class="sr-only"> ' . esc($teks['nomor_lengkap'] . ' ' . $teks['kelompok_umur']) . '</span></a>';
     }
 
     if (! empty($b['alamat_seri'])) {
         $html .= '<a href="' . esc($b['alamat_seri'], 'attr') . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-seri>'
-            . ikon('list-ordered', 'size-4') . 'Daftar heat<span class="sr-only"> ' . esc($b['nomor_lengkap'] . ' ' . $b['babak']) . '</span></a>';
+            . ikon('list-ordered', 'size-4') . 'Daftar ' . esc(mb_strtolower(Istilah::web('heat'))) . '<span class="sr-only"> ' . esc($teks['nomor_lengkap'] . ' ' . $teks['babak']) . '</span></a>';
     }
 
     return $html === '' ? '<span class="text-sm text-gray-500">' . ($status === 'selesai' ? '' : 'Hasil menyusul') . '</span>' : $html;
@@ -167,14 +181,14 @@ $tindakan = static function (array $b, string $status): string {
                         <?php endif ?>
                         <?php $b = JadwalPertandingan::babakBaris($r); ?>
                         <?php if ($b === null) : ?><?php continue ?><?php endif ?>
-                        <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor'], $b['jenis_kelamin']); $judul = $r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']; ?>
+                        <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor'], $b['jenis_kelamin']); $judul = $r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']; $t = $istilah($b); ?>
                         <li class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>"<?= $r['jenis'] === 'komponen' ? ' data-komponen="' . $r['butir']['id'] . '"' : '' ?>>
                             <div class="flex items-start gap-3">
                                 <div class="w-16 shrink-0 text-lg font-extrabold leading-tight text-oranye-700"><?= $r['jam'] === null ? '–<span class="block text-xs font-semibold text-gray-600">Jam menyusul</span>' : esc(jam_id($r['jam'])) ?></div>
                                 <div class="min-w-0 flex-1">
                                     <?php if ($r['nomor_acara'] !== null) : ?><p class="text-xs font-bold tracking-wide text-primary-700 uppercase" data-nomor-acara><?= esc(JadwalPertandingan::labelAcara($r['nomor_acara'])) ?></p><?php endif ?>
                                     <p class="font-bold break-words text-gray-900"><?= esc($judul) ?></p>
-                                    <p class="text-sm text-gray-700"><?= esc($b['jenis_kelamin']) ?> · <?= esc($b['kelompok_umur']) ?> · <?= esc($b['babak']) ?></p>
+                                    <p class="text-sm text-gray-700"><?= esc($t['jenis_kelamin']) ?> · <?= esc($t['kelompok_umur']) ?> · <?= esc($t['babak']) ?></p>
                                     <?= $teksSeri($b) ?>
                                     <?php if ($b['lokasi'] !== '') : ?><p class="mt-0.5 flex items-center gap-1 text-sm text-gray-600"><?= ikon('map-pin', 'size-4 shrink-0') ?><span class="break-words"><?= esc($b['lokasi']) ?></span></p><?php endif ?>
                                 </div>
@@ -197,8 +211,8 @@ $tindakan = static function (array $b, string $status): string {
                                 <?php if ($adaAcara) : ?><th scope="col" class="w-20 px-4 py-3 font-bold">Kode</th><?php endif ?>
                                 <th scope="col" class="w-28 px-4 py-3 font-bold whitespace-nowrap">Waktu</th>
                                 <th scope="col" class="px-4 py-3 font-bold">Nomor</th>
-                                <th scope="col" class="w-28 px-4 py-3 font-bold whitespace-nowrap">Putra/Putri</th>
-                                <th scope="col" class="w-20 px-4 py-3 font-bold">KU</th>
+                                <th scope="col" class="w-28 px-4 py-3 font-bold whitespace-nowrap"><?= esc(Istilah::web('putra') . '/' . Istilah::web('putri')) ?></th>
+                                <th scope="col" class="w-20 px-4 py-3 font-bold"><?= esc(Istilah::web('ku')) ?></th>
                                 <th scope="col" class="w-52 px-4 py-3 font-bold">Babak</th>
                                 <th scope="col" class="w-36 px-4 py-3 font-bold">Status</th>
                                 <th scope="col" class="w-36 px-4 py-3 font-bold"><span class="sr-only">Tautan</span></th>
@@ -230,7 +244,7 @@ $tindakan = static function (array $b, string $status): string {
                                 <?php endif ?>
                                 <?php $b = JadwalPertandingan::babakBaris($r); ?>
                                 <?php if ($b === null) : ?><?php continue ?><?php endif ?>
-                                <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor'], $b['jenis_kelamin']); $judul = $r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']; ?>
+                                <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor'], $b['jenis_kelamin']); $judul = $r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']; $t = $istilah($b); ?>
                                 <tr class="<?= $status === 'berlangsung' ? 'bg-oranye-50' : 'odd:bg-white even:bg-primary-50' ?>" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>"<?= $r['jenis'] === 'komponen' ? ' data-komponen="' . $r['butir']['id'] . '"' : '' ?>>
                                     <?php if ($adaAcara) : ?><td class="px-4 py-3 font-bold whitespace-nowrap text-gray-900"><?= $r['nomor_acara'] ?? '–' ?></td><?php endif ?>
                                     <td class="px-4 py-3 text-base font-extrabold whitespace-nowrap text-oranye-700"><?= $r['jam'] === null ? '<span class="text-sm font-semibold text-gray-600">Menyusul</span>' : esc(jam_id($r['jam'])) ?></td>
@@ -240,10 +254,10 @@ $tindakan = static function (array $b, string $status): string {
                                             <span class="font-bold text-gray-900"><?= esc($judul) ?></span>
                                         </span>
                                     </td>
-                                    <td class="px-4 py-3"><?= esc($b['jenis_kelamin']) ?></td>
-                                    <td class="px-4 py-3"><?= esc($b['kelompok_umur']) ?></td>
+                                    <td class="px-4 py-3"><?= esc($t['jenis_kelamin']) ?></td>
+                                    <td class="px-4 py-3"><?= esc($t['kelompok_umur']) ?></td>
                                     <td class="px-4 py-3">
-                                        <?= esc($b['babak']) ?>
+                                        <?= esc($t['babak']) ?>
                                         <?= $teksSeri($b) ?>
                                         <?php if ($adaLokasi && $b['lokasi'] !== '') : ?><span class="mt-0.5 flex items-center gap-1 text-xs text-gray-600"><?= ikon('map-pin', 'size-3.5 shrink-0') ?><?= esc($b['lokasi']) ?></span><?php endif ?>
                                     </td>

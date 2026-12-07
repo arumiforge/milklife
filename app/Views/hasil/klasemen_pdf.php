@@ -11,7 +11,16 @@
  */
 
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\Istilah;
 
+// Judul kolom dan juara umum memakai label laporan Pengaturan > Istilah (F15-13);
+// "Per." dan "Juara I–III" tetap selama labelnya paket Indonesia.
+$judul = [
+    'peringkat' => Istilah::atau('peringkat', 'Per.', 'laporan'),
+    'emas'      => Istilah::atau('emas', 'Juara I', 'laporan'),
+    'perak'     => Istilah::atau('perak', 'Juara II', 'laporan'),
+    'perunggu'  => Istilah::atau('perunggu', 'Juara III', 'laporan'),
+];
 ?>
 <!doctype html>
 <html lang="id">
@@ -30,7 +39,7 @@ use App\Libraries\HariLomba\PdfHariLomba;
 </style>
 </head>
 <body>
-<?= PdfHariLomba::kepala('KLASEMEN SEKOLAH', 'Juara umum per kelompok umur', $logo) ?>
+<?= PdfHariLomba::kepala('KLASEMEN SEKOLAH', Istilah::laporan('juara_umum') . ' per kelompok umur', $logo) ?>
 <div class="keterangan">
     <?= esc($keterangan) ?> Dihitung dari babak Final<?= $publik ? ' nomor yang hasilnya sudah diterbitkan' : ' semua nomor, termasuk yang belum diterbitkan' ?>.
 </div>
@@ -38,24 +47,24 @@ use App\Libraries\HariLomba\PdfHariLomba;
     <div class="kosong">Belum ada juara.</div>
 <?php endif ?>
 <?php foreach ($klasemen as $jenjang) : ?>
-    <h2><?= esc($jenjang['label']) ?></h2>
+    <h2><?= esc(Istilah::kelompokUmur($jenjang['label'], 'laporan')) ?></h2>
     <table class="data">
         <thead>
             <tr>
-                <th width="12mm">Per.</th>
-                <th>Sekolah</th>
-                <th width="18mm" class="tengah">Juara I</th>
-                <th width="18mm" class="tengah">Juara II</th>
-                <th width="18mm" class="tengah">Juara III</th>
+                <th width="<?= max(12, mb_strlen($judul['peringkat']) * 2 + 3) ?>mm"><?= esc($judul['peringkat']) ?></th>
+                <th><?= esc(Istilah::laporan('sekolah')) ?></th>
+                <th width="18mm" class="tengah"><?= esc($judul['emas']) ?></th>
+                <th width="18mm" class="tengah"><?= esc($judul['perak']) ?></th>
+                <th width="18mm" class="tengah"><?= esc($judul['perunggu']) ?></th>
                 <th width="18mm" class="tengah">Jumlah</th>
-                <th width="18mm" class="tengah">Poin</th>
+                <th width="18mm" class="tengah"><?= esc(Istilah::laporan('poin')) ?></th>
             </tr>
         </thead>
         <tbody>
             <?php foreach ($jenjang['baris'] as $b) : ?>
                 <tr<?= $b['juara_umum'] !== null ? ' class="juara"' : '' ?>>
                     <td class="tengah"><?= $b['peringkat'] ?></td>
-                    <td><?= esc($b['sekolah']) ?><?= $b['juara_umum'] !== null ? ' (Juara umum ' . str_repeat('I', $b['juara_umum']) . ')' : '' ?></td>
+                    <td><?= esc($b['sekolah']) ?><?= $b['juara_umum'] !== null ? ' (' . esc(Istilah::laporan('juara_umum')) . ' ' . str_repeat('I', $b['juara_umum']) . ')' : '' ?></td>
                     <td class="tengah"><?= $b['emas'] ?></td>
                     <td class="tengah"><?= $b['perak'] ?></td>
                     <td class="tengah"><?= $b['perunggu'] ?></td>

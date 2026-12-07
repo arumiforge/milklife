@@ -4,6 +4,7 @@ namespace App\Libraries\Hasil;
 
 use App\Libraries\HariLomba\DaftarPeserta;
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\Istilah;
 use App\Libraries\KertasPdf;
 use App\Libraries\Panel\EksporExcel;
 
@@ -22,6 +23,9 @@ use App\Libraries\Panel\EksporExcel;
  *   lintasan; start bersama berkolom Kelompok (bila lebih dari satu) dan
  *   Urutan; lapangan hanya Urutan. Kepala PDF yang semua babaknya tanpa
  *   lintasan berjudul "DAFTAR START".
+ * - Istilah (F15-13): judul kolom, kepala "HEAT DAN LINTASAN", nama nomor,
+ *   kelompok umur, dan nama babak memakai label laporan Pengaturan >
+ *   Istilah. Konstanta `HEAT` tetap penanda jenis dokumen.
  *
  *     $unduhan = new UnduhanSeri('Lari 60 m putra – KU 10', $seri->untukUnduhan([12, 13]));
  *     $unduhan->pdf('f4');
@@ -77,16 +81,21 @@ final class UnduhanSeri
 
     /**
      * Judul kepala PDF: "DAFTAR START" bila semua babak tanpa lintasan.
+     * Kepala daftar heat memakai label laporan Heat dan Lintasan (F15-13).
      */
     private function kepala(): string
     {
-        if ($this->dokumen !== self::HEAT || $this->daftar === []) {
+        if ($this->dokumen !== self::HEAT) {
             return $this->dokumen;
+        }
+
+        if ($this->daftar === []) {
+            return self::judulHeat();
         }
 
         foreach ($this->daftar as $d) {
             if (($d['babak']['kolom'] ?? CaraStart::kolom(null, 0))['seri'] === 'Heat') {
-                return $this->dokumen;
+                return self::judulHeat();
             }
         }
 
@@ -94,7 +103,17 @@ final class UnduhanSeri
     }
 
     /**
-     * Kolom Excel satu babak menurut cara startnya (F15-11).
+     * "HEAT DAN LINTASAN" dengan label laporan (F15-13); sama dengan `HEAT`
+     * selama istilahnya paket Indonesia.
+     */
+    public static function judulHeat(): string
+    {
+        return mb_strtoupper(Istilah::laporan('heat') . ' dan ' . CaraStart::label('Lintasan', 'laporan'));
+    }
+
+    /**
+     * Kolom Excel satu babak menurut cara startnya (F15-11). Judul kolom
+     * memakai label laporan (F15-13); kunci kolom tetap.
      *
      * @param array{seri: string|null, tempat: string} $tempat `CaraStart::kolom()`
      *
@@ -109,16 +128,16 @@ final class UnduhanSeri
         ];
 
         if ($tempat['seri'] !== null) {
-            $kolom['seri'] = ['judul' => $tempat['seri'], 'jenis' => 'angka'];
+            $kolom['seri'] = ['judul' => CaraStart::label($tempat['seri'], 'laporan'), 'jenis' => 'angka'];
         }
 
         return $kolom + [
-            'lintasan'   => ['judul' => $tempat['tempat'], 'jenis' => 'angka'],
-            'nomor_dada' => 'BIB',
+            'lintasan'   => ['judul' => CaraStart::label($tempat['tempat'], 'laporan'), 'jenis' => 'angka'],
+            'nomor_dada' => Istilah::laporan('bib'),
             'nama'       => 'Nama/Regu',
             'anggota'    => 'Anggota',
-            'sekolah'    => 'Sekolah',
-            'prestasi'   => 'Prestasi',
+            'sekolah'    => Istilah::laporan('sekolah'),
+            'prestasi'   => Istilah::laporan('prestasi'),
         ];
     }
 
@@ -131,6 +150,8 @@ final class UnduhanSeri
 
         foreach ($this->daftar as $d) {
             $b      = $d['babak'];
+            $nomor  = Istilah::nomor($b['nomor'], 'laporan');
+            $babak  = Istilah::babak($b['nama'], 'laporan');
             $kolom  = self::kolomExcel($b['kolom'] ?? CaraStart::kolom(null, 0), $acara);
             $jadwal = self::jadwal($b);
             $baris  = [];
@@ -139,8 +160,8 @@ final class UnduhanSeri
                 foreach ($peserta as $p) {
                     $baris[] = [
                         'acara'      => $b['nomor_acara'] ?? null,
-                        'nomor'      => $b['nomor']['nama'] . ' – ' . $b['nomor']['kelompok_umur'],
-                        'babak'      => $b['nama'],
+                        'nomor'      => $nomor['nama'] . ' – ' . $nomor['kelompok_umur'],
+                        'babak'      => $babak,
                         'jadwal'     => $jadwal,
                         'seri'       => $seri === 0 ? null : $seri,
                         'lintasan'   => $p['lintasan'],
@@ -153,7 +174,7 @@ final class UnduhanSeri
                 }
             }
 
-            $lembar = (new EksporExcel(DaftarPeserta::judulLembar($b['nomor']['kelompok_umur'] . ' ' . $b['nomor']['nama'] . ' ' . $b['nama'], $pakai), $kolom))->tambahBaris($baris);
+            $lembar = (new EksporExcel(DaftarPeserta::judulLembar($nomor['kelompok_umur'] . ' ' . $nomor['nama'] . ' ' . $babak, $pakai), $kolom))->tambahBaris($baris);
 
             if ($utama === null) {
                 $utama = $lembar;

@@ -11,6 +11,7 @@
  * @var array<int, list<array<string, mixed>>> $juara id nomor => juara (`HasilLomba::juara(true)`)
  */
 use App\Libraries\Hasil\Klasemen;
+use App\Libraries\Istilah;
 
 $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
 ?>
@@ -48,9 +49,10 @@ $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
 
     <?php foreach ($kelompokUmur as $ku) : ?>
         <section aria-labelledby="hasil-ku-<?= $ku['id'] ?>">
-            <h2 class="text-2xl font-extrabold text-primary-900" id="hasil-ku-<?= $ku['id'] ?>"><?= esc($ku['nama']) ?></h2>
+            <h2 class="text-2xl font-extrabold text-primary-900" id="hasil-ku-<?= $ku['id'] ?>"><?= esc(Istilah::kelompokUmur($ku['nama'])) ?></h2>
             <ul class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <?php foreach ($ku['nomor'] as $n) : ?>
+                    <?php $n = Istilah::nomor($n); // nama nomor dengan label Putra/Putri/Mix (F15-13) ?>
                     <li class="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-lembut" data-hasil-nomor="<?= (int) $n['id'] ?>">
                         <h3 class="text-lg font-bold"><a class="inline-flex min-h-11 items-center break-words text-primary-800 hover:underline" href="<?= site_url('hasil/' . $n['id']) ?>"><?= esc($n['nama']) ?></a></h3>
                         <?php if (! $n['dilombakan']) : ?>

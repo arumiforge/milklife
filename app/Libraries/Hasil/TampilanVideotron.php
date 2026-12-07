@@ -3,6 +3,7 @@
 namespace App\Libraries\Hasil;
 
 use App\Libraries\IsiHalamanDepan;
+use App\Libraries\Istilah;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\I18n\Time;
 
@@ -45,6 +46,14 @@ use CodeIgniter\I18n\Time;
  * nomor yang `hasil_terbit_pada`-nya terisi, daftar atlet dari babak yang
  * daftar heat-nya dikunci (K140 butir 8). Baris hasil dan klasemen dari
  * `PapanVideotron::panelHasil()` dan `PapanVideotron::juaraUmum()`.
+ *
+ * Istilah (F15-13): nama nomor (Putra, Putri, Mix), kelompok umur (KU),
+ * babak (Penyisihan, Semi final, Final), Heat, dan Kelompok memakai label web
+ * Pengaturan > Istilah di daftar dan di isi tampilan. Judul kolom dan kode
+ * (BIB, Sekolah, Per., DNS, Q, CR, …) digambar `layar.js` dari `istilah`
+ * (`istilah()`) yang ikut di JSON; papan putar mendapatkannya lewat
+ * `denganIstilah()`. Penanda data (`sebutan`, `keterangan`, `tanda`) tetap
+ * nilai aslinya.
  *
  * Isi tampilan (`tampilan()`) berbentuk sama dengan JSON papan putar, dibaca
  * `public/aset/js/layar.js` dalam mode tetap (`pengaturan.tetap`):
@@ -244,9 +253,9 @@ final class TampilanVideotron
                     'id'      => $b['id'],
                     'judul'   => implode(' · ', array_filter([
                         $b['nomor_acara'] === null ? '' : (string) $b['nomor_acara'],
-                        $b['nomor_lengkap'],
-                        $b['kelompok_umur'],
-                        $b['babak'],
+                        Istilah::namaNomor($b['nomor_lengkap'], $b['kategori']),
+                        Istilah::kelompokUmur($b['kelompok_umur']),
+                        Istilah::babak($b['babak']),
                     ], static fn (string $t): bool => $t !== '')),
                     'jam'     => $b['jam'] === null ? '' : str_replace(':', '.', $b['jam']),
                     'lokasi'  => $b['lokasi'],
@@ -292,8 +301,8 @@ final class TampilanVideotron
 
         $klasemen = array_map(static fn (array $k): array => [
             'kunci'  => $k['kunci'],
-            'label'  => $k['label'],
-            'tautan' => self::tautanHalaman('Klasemen ' . $k['label'], 'layar/klasemen/' . rawurlencode($k['kunci']), count($k['baris'])),
+            'label'  => self::labelKu($k['label']),
+            'tautan' => self::tautanHalaman('Klasemen ' . self::labelKu($k['label']), 'layar/klasemen/' . rawurlencode($k['kunci']), count($k['baris'])),
         ], $this->papan->juaraUmum());
 
         $kelompokUmur = [];
@@ -310,12 +319,13 @@ final class TampilanVideotron
 
                 $terbit = $n['terbit_pada'] !== null;
                 $baris  = $terbit ? array_values(array_filter($info['hasil_nomor'][$n['id']] ?? [], static fn (int $j): bool => $j > 0)) : [];
+                $nama   = Istilah::namaNomor($n['nama'], (string) ($n['kategori'] ?? ''));
                 array_push($barisKu, ...$baris);
                 $nomor[] = [
                     'id'     => $n['id'],
-                    'nama'   => $n['nama'],
+                    'nama'   => $nama,
                     'terbit' => $terbit,
-                    'tautan' => self::tautanPanel($n['nama'], 'layar/nomor/' . $n['id'], $baris),
+                    'tautan' => self::tautanPanel($nama, 'layar/nomor/' . $n['id'], $baris),
                 ];
             }
 
@@ -323,11 +333,12 @@ final class TampilanVideotron
                 continue;
             }
 
+            $namaKu         = Istilah::kelompokUmur($ku['nama']);
             $kelompokUmur[] = [
                 'id'     => $ku['id'],
-                'nama'   => $ku['nama'],
+                'nama'   => $namaKu,
                 'terbit' => count(array_filter($nomor, static fn (array $n): bool => $n['terbit'])),
-                'tautan' => self::tautanPanel('Semua hasil ' . $ku['nama'], 'layar/kelompok-umur/' . $ku['id'], $barisKu),
+                'tautan' => self::tautanPanel('Semua hasil ' . $namaKu, 'layar/kelompok-umur/' . $ku['id'], $barisKu),
                 'nomor'  => $nomor,
             ];
         }
@@ -373,9 +384,141 @@ final class TampilanVideotron
             'start'      => $isi['start'] ?? [],
             'hasil'      => $isi['hasil'] ?? [],
             'juara_umum' => $isi['juara_umum'] ?? [],
+            // Judul kolom dan kode di layar (F15-13).
+            'istilah'    => self::istilah(),
         ];
 
         return ['versi' => substr(md5((string) json_encode($data)), 0, 16)] + $data;
+    }
+
+    /**
+     * Label istilah untuk `layar.js` (F15-13): judul kolom, pil, dan kode
+     * keterangan, tanda lolos, dan rekor. Dengan paket Indonesia sama dengan
+     * teks lama di layar ("Per.", "Lint.", "Urut", "Sekolah / regu", "Juara I").
+     *
+     * @return array<string, mixed>
+     */
+    public static function istilah(): array
+    {
+        $kode = [];
+
+        foreach (array_keys(Istilah::KODE) as $k) {
+            $kode[$k] = Istilah::kode($k);
+        }
+
+        return [
+            'peringkat'         => Istilah::atau('peringkat', 'Per.'),
+            'peringkat_panjang' => Istilah::web('peringkat'),
+            'bib'               => Istilah::web('bib'),
+            'sekolah'           => Istilah::web('sekolah'),
+            'sekolah_regu'      => Istilah::atau('sekolah', 'Sekolah / regu'),
+            'prestasi'          => Istilah::web('prestasi'),
+            'lintasan'          => CaraStart::label('Lintasan', 'web', true),
+            'lintasan_panjang'  => CaraStart::label('Lintasan'),
+            'urutan'            => CaraStart::label('Urutan', 'web', true),
+            'urutan_panjang'    => Istilah::web('urutan_tampil'),
+            'juara_umum'        => Istilah::web('juara_umum'),
+            'emas'              => Istilah::atau('emas', 'Juara I'),
+            'perak'             => Istilah::atau('perak', 'Juara II'),
+            'perunggu'          => Istilah::atau('perunggu', 'Juara III'),
+            'poin'              => Istilah::web('poin'),
+            // Kata pil heat atau kelompok ("Heat 2"), supaya pil itu tetap berwarna.
+            'seri'              => [CaraStart::label('Heat'), CaraStart::label('Kelompok')],
+            'kode'              => $kode,
+        ];
+    }
+
+    /**
+     * Data papan putar (`PapanVideotron::data()`) dengan istilah (F15-13):
+     * nama nomor, kelompok umur, dan babak di hasil dan jadwal, kelompok
+     * umur di judul klasemen, serta `istilah` untuk `layar.js`. `versi`
+     * dihitung ulang supaya label baru ikut sampai ke layar.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    public static function denganIstilah(array $data): array
+    {
+        $acara = static function (array $b): array {
+            if (isset($b['nomor']) && is_string($b['nomor'])) {
+                $b['nomor'] = self::namaNomorTanpaKategori($b['nomor']);
+            }
+
+            if (isset($b['kelompok_umur']) && is_string($b['kelompok_umur'])) {
+                $b['kelompok_umur'] = Istilah::kelompokUmur($b['kelompok_umur']);
+            }
+
+            if (isset($b['babak']) && is_string($b['babak'])) {
+                $b['babak'] = self::babakSeri($b['babak']);
+            }
+
+            return $b;
+        };
+
+        foreach (['hasil', 'jadwal', 'berlangsung'] as $bagian) {
+            if (isset($data[$bagian]) && is_array($data[$bagian])) {
+                $data[$bagian] = array_map($acara, $data[$bagian]);
+            }
+        }
+
+        if (isset($data['juara_umum']) && is_array($data['juara_umum'])) {
+            $data['juara_umum'] = array_map(static fn (array $k): array => array_merge($k, ['label' => self::labelKu((string) ($k['label'] ?? ''))]), $data['juara_umum']);
+        }
+
+        unset($data['versi']);
+        $data['istilah'] = self::istilah();
+
+        return ['versi' => substr(md5((string) json_encode($data)), 0, 16)] + $data;
+    }
+
+    /**
+     * Semua singkatan KU di teks dengan label istilah, misalnya judul
+     * klasemen "KU 8 dan KU 10" (F15-13; `Istilah::kelompokUmur()` hanya
+     * mengganti KU di awal).
+     */
+    private static function labelKu(string $teks): string
+    {
+        return implode(' ', array_map(
+            static fn (string $kata): string => Istilah::kelompokUmur($kata),
+            explode(' ', $teks),
+        ));
+    }
+
+    /**
+     * Nama nomor yang kategorinya tidak ikut di data (papan putar): akhiran
+     * putra, putri, atau mixed diganti istilahnya (F15-13).
+     */
+    private static function namaNomorTanpaKategori(string $nama): string
+    {
+        foreach (['putra', 'putri', 'mix'] as $kategori) {
+            $baru = Istilah::namaNomor($nama, $kategori);
+
+            if ($baru !== $nama) {
+                return $baru;
+            }
+        }
+
+        return $nama;
+    }
+
+    /**
+     * Babak dengan istilah, juga bila diikuti heat atau kelompok, misalnya
+     * "Penyisihan · Heat 2" (F15-13).
+     */
+    private static function babakSeri(string $babak): string
+    {
+        $bagian = explode(' · ', $babak);
+
+        foreach ($bagian as $i => $teks) {
+            if ($i === 0) {
+                $bagian[0] = Istilah::babak($teks);
+            } elseif (preg_match('/^(Heat|Kelompok) (\d+)$/', $teks, $m) === 1) {
+                $bagian[$i] = CaraStart::label($m[1]) . ' ' . $m[2];
+            }
+        }
+
+        return implode(' · ', $bagian);
     }
 
     // ---------- Tampilan per acara ----------
@@ -394,7 +537,7 @@ final class TampilanVideotron
         }
 
         $seri  = (int) $nomorSeri;
-        $nomor = $babak['nomor'];
+        $nomor = Istilah::nomor($babak['nomor']);
         $dasar = $this->dasarAcara($babak, $seri) + ['isi' => ['start']];
 
         if (! $nomor['dilombakan']) {
@@ -453,7 +596,7 @@ final class TampilanVideotron
         }
 
         $seri  = $gabungan ? null : (int) $nomorSeri;
-        $nomor = $babak['nomor'];
+        $nomor = Istilah::nomor($babak['nomor']);
         $dasar = $this->dasarAcara($babak, $seri) + ['isi' => ['hasil']];
 
         if (! $nomor['dilombakan']) {
@@ -515,7 +658,8 @@ final class TampilanVideotron
      * Judul dan kepala tampilan satu acara: "101 · Lari 60 m putra · KU 10 ·
      * Final · Heat 2". Kelompok untuk Start bersama yang dibagi; tanpa heat
      * untuk satu daftar (Lapangan, Start bersama satu kelompok) dan untuk
-     * peringkat gabungan.
+     * peringkat gabungan. Nama nomor, kelompok umur, babak, Heat, dan
+     * Kelompok memakai istilah (F15-13).
      *
      * @param array<string, mixed> $babak `SeriLintasan::babak()`
      *
@@ -523,12 +667,12 @@ final class TampilanVideotron
      */
     private function dasarAcara(array $babak, ?int $seri): array
     {
-        $nomor  = $babak['nomor'];
+        $nomor  = Istilah::nomor($babak['nomor']);
         $jumlah = (int) ($babak['jumlah_seri'] ?? 0);
-        $sub    = $babak['nama'];
+        $sub    = Istilah::babak((string) $babak['nama']);
 
         if ($seri !== null && ($babak['aturan']['lintasan'] || $jumlah > 1)) {
-            $sub .= ' · ' . ($babak['aturan']['lintasan'] ? PapanVideotron::SEBUTAN_HEAT : 'Kelompok') . ' ' . $seri;
+            $sub .= ' · ' . CaraStart::label($babak['aturan']['lintasan'] ? PapanVideotron::SEBUTAN_HEAT : 'Kelompok') . ' ' . $seri;
         } elseif ($seri === null && $jumlah > 1) {
             $sub .= ' · Gabungan';
         }
@@ -589,17 +733,19 @@ final class TampilanVideotron
         }
 
         $klasemen = array_values(array_filter($this->papan->juaraUmum(), static fn (array $k): bool => $k['kunci'] === $kunci));
-        $judul    = 'Klasemen juara umum' . ($klasemen === [] ? '' : ' · ' . $klasemen[0]['label']);
+        $judulKu  = 'Klasemen ' . mb_strtolower(Istilah::web('juara_umum'));
+        $label    = $klasemen === [] ? '' : self::labelKu($klasemen[0]['label']);
+        $judul    = $judulKu . ($klasemen === [] ? '' : ' · ' . $label);
         $baris    = $klasemen === [] ? [] : $klasemen[0]['baris'];
         $potong   = array_slice($baris, ($halaman - 1) * self::BARIS, self::BARIS);
 
         return [
             'judul'      => $judul,
-            'kepala'     => ['judul' => $klasemen === [] ? 'Klasemen juara umum' : $klasemen[0]['label'], 'ku' => '', 'sub' => ''],
+            'kepala'     => ['judul' => $klasemen === [] ? $judulKu : $label, 'ku' => '', 'sub' => ''],
             'isi'        => ['juara_umum'],
             'dari'       => self::jumlahHalaman(count($baris)),
             'kosong'     => $baris !== [] && $potong === [] ? 'Tidak ada sekolah di halaman ini.' : 'Klasemen belum ada',
-            'juara_umum' => $potong === [] ? [] : [['kunci' => $kunci . ':' . $halaman, 'baris' => $potong] + $klasemen[0]],
+            'juara_umum' => $potong === [] ? [] : [['kunci' => $kunci . ':' . $halaman, 'baris' => $potong, 'label' => $label] + $klasemen[0]],
         ];
     }
 
@@ -635,7 +781,7 @@ final class TampilanVideotron
         }
 
         return $this->halamanPanel([
-            'judul'  => 'Hasil ' . $ku['nama'],
+            'judul'  => 'Hasil ' . Istilah::kelompokUmur((string) $ku['nama']),
             'isi'    => ['hasil'],
             'kosong' => self::BELUM_HASIL,
         ], $panel, $halaman);
@@ -652,6 +798,7 @@ final class TampilanVideotron
             return null;
         }
 
+        $nomor = Istilah::nomor($nomor);
         $dasar = [
             'judul'  => $nomor['nama'] . ' · ' . $nomor['kelompok_umur'],
             'kepala' => ['judul' => (string) $nomor['nama'], 'ku' => (string) $nomor['kelompok_umur'], 'sub' => ''],
@@ -709,6 +856,7 @@ final class TampilanVideotron
 
     /**
      * Panel hasil satu babak dengan tanda lolos Q (pilihan panitia, K196).
+     * Nama nomor, kelompok umur, dan babak memakai istilah (F15-13).
      *
      * @param array<string, mixed>        $nomor
      * @param array{id: int, nama: string} $babak
@@ -720,7 +868,7 @@ final class TampilanVideotron
         $lengkap = $this->seri->babak($babak['id']);
 
         // Tanda lolos: peserta yang sudah masuk babak sesudahnya (sama dengan bagan publik).
-        return $this->papan->panelHasil($nomor, $babak, $this->hasil, null, $lengkap === null ? [] : $this->seri->lolosDari($lengkap));
+        return $this->papan->panelHasil(Istilah::nomor($nomor), ['id' => $babak['id'], 'nama' => Istilah::babak($babak['nama'])], $this->hasil, null, $lengkap === null ? [] : $this->seri->lolosDari($lengkap));
     }
 
     // ---------- Tautan di daftar ----------
@@ -761,7 +909,7 @@ final class TampilanVideotron
             $alamat = 'layar/atlet/' . $babakId . '/' . $s;
             array_push($tautan, ...($i['satu_daftar']
                 ? self::tautanHalaman('Daftar atlet', $alamat, $n)
-                : self::tautanHalaman($i['sebutan'] . ' ' . $s, $alamat, $n, false)));
+                : self::tautanHalaman(CaraStart::label($i['sebutan']) . ' ' . $s, $alamat, $n, false)));
         }
 
         return $tautan;
@@ -782,7 +930,7 @@ final class TampilanVideotron
 
         if (count($i['seri']) > 1) {
             foreach ($i['seri'] as $s => $n) {
-                array_push($tautan, ...self::tautanHalaman('Hasil ' . mb_strtolower($i['sebutan']) . ' ' . $s, 'layar/hasil/' . $babakId . '/' . $s, $terbit ? ($i['hasil_seri'][$s] ?? 0) : $n, false));
+                array_push($tautan, ...self::tautanHalaman('Hasil ' . mb_strtolower(CaraStart::label($i['sebutan'])) . ' ' . $s, 'layar/hasil/' . $babakId . '/' . $s, $terbit ? ($i['hasil_seri'][$s] ?? 0) : $n, false));
             }
         }
 
@@ -800,6 +948,8 @@ final class TampilanVideotron
      *   perkiraan satu heat kosong (tautan "1/1").
      * - `hasil_seri`, `hasil_total`: banyak baris berhasil per heat dan babak.
      * - `satu_daftar`: tanpa heat (Lapangan, Start bersama satu kelompok).
+     * - `sebutan`: penanda `Heat` atau `Kelompok` (`CaraStart::kolom()`);
+     *   tampil lewat `CaraStart::label()` (F15-13).
      * - `hasil_nomor`: id nomor => banyak baris berhasil tiap babaknya.
      *
      * @return array{babak: array<int, array<string, mixed>>, hasil_nomor: array<int, list<int>>}

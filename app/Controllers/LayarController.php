@@ -37,6 +37,8 @@ use Throwable;
  *   G9-06 (`aset/gambar/layar/`) yang berkasnya ada tanpa gerakan (bawaan),
  *   gradien biru polos, atau potongan G9-06 dengan adegan Three.js.
  * - Logo acara di kanan kepala layar (`IsiHalamanDepan::logoBesar()`, K192).
+ * - Istilah Pengaturan > Istilah (F15-13) ikut di JSON (`istilah`) untuk
+ *   tampilan tetap dan papan putar (`TampilanVideotron::denganIstilah()`).
  */
 class LayarController extends BaseController
 {
@@ -280,7 +282,8 @@ class LayarController extends BaseController
         $data = cache(self::KUNCI_TEMBOLOK);
 
         if (! is_array($data) || ! isset($data['versi'])) {
-            $data = (new PapanVideotron())->data();
+            // Nama nomor, kelompok umur, babak, dan judul kolom memakai istilah (F15-13).
+            $data = TampilanVideotron::denganIstilah((new PapanVideotron())->data());
             cache()->save(self::KUNCI_TEMBOLOK, $data, self::TEMBOLOK_DETIK);
         }
 

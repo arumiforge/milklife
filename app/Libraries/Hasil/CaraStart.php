@@ -2,6 +2,8 @@
 
 namespace App\Libraries\Hasil;
 
+use App\Libraries\Istilah;
+
 /**
  * Cara start per nomor (F15-09, K272), murni tanpa basis data.
  *
@@ -118,26 +120,45 @@ final class CaraStart
      *
      * @param array{seri: string|null, tempat: string} $kolom `kolom()`
      */
-    public static function judulSeri(?string $cara, array $kolom, int $seri): string
+    public static function judulSeri(?string $cara, array $kolom, int $seri, string $jenis = 'web'): string
     {
         if ($seri === 0) {
             return 'Belum dibagi';
         }
 
         if ($kolom['seri'] === null) {
-            return $cara === self::LAPANGAN ? 'Urutan tampil' : 'Urutan start';
+            return $cara === self::LAPANGAN ? Istilah::label('urutan_tampil', $jenis) : Istilah::atau('urutan_tampil', 'Urutan start', $jenis);
         }
 
-        return $kolom['seri'] . ' ' . $seri;
+        return self::label($kolom['seri'], $jenis) . ' ' . $seri;
     }
 
     /**
      * Judul kolom singkat untuk tabel sempit (F15-11): Lintasan => "Lint.",
-     * Urutan => "Urut", Kelompok => "Klp.", Heat tetap.
+     * Urutan => "Urut", Kelompok => "Klp.", Heat tetap. Memakai istilah
+     * (F15-13) bila labelnya bukan paket Indonesia.
      */
-    public static function singkat(string $judul): string
+    public static function singkat(string $judul, string $jenis = 'web'): string
     {
-        return ['Lintasan' => 'Lint.', 'Urutan' => 'Urut', 'Kelompok' => 'Klp.'][$judul] ?? $judul;
+        return self::label($judul, $jenis, true);
+    }
+
+    /**
+     * Judul kolom `kolom()` (Heat, Kelompok, Lintasan, Urutan) dengan label
+     * Pengaturan > Istilah (F15-13). Nilai `kolom()` sendiri tetap kata
+     * Indonesia karena dipakai sebagai penanda; tampilan memakai fungsi ini.
+     * Bentuk lama ("Kelompok", "Urutan", singkatan "Lint.") tetap dipakai
+     * selama labelnya paket Indonesia.
+     */
+    public static function label(string $judul, string $jenis = 'web', bool $singkat = false): string
+    {
+        return match ($judul) {
+            'Heat'     => Istilah::label('heat', $jenis),
+            'Lintasan' => Istilah::atau('lintasan', $singkat ? 'Lint.' : 'Lintasan', $jenis),
+            'Kelompok' => Istilah::atau('kelompok_start', $singkat ? 'Klp.' : 'Kelompok', $jenis),
+            'Urutan'   => Istilah::atau('urutan_tampil', $singkat ? 'Urut' : 'Urutan', $jenis),
+            default    => $judul,
+        };
     }
 
     /**
@@ -161,7 +182,7 @@ final class CaraStart
      *
      * @return array{kolom: array{seri: string|null, tempat: string}, gabungan: bool, jumlah_seri: int, sebutan: string}
      */
-    public static function tampilHasil(array $nomor, array $babak): array
+    public static function tampilHasil(array $nomor, array $babak, string $jenis = 'web'): array
     {
         $cara   = self::dari($nomor['cara_start'] ?? null);
         $jumlah = self::jumlahSeri($babak['hasil'] ?? []);
@@ -171,7 +192,7 @@ final class CaraStart
             'kolom'       => $kolom,
             'gabungan'    => self::peringkatGabungan($cara, (bool) ($babak['final'] ?? false), $jumlah),
             'jumlah_seri' => $jumlah,
-            'sebutan'     => $cara === self::BERSAMA ? 'kelompok' : 'heat',
+            'sebutan'     => mb_strtolower(self::label($cara === self::BERSAMA ? 'Kelompok' : 'Heat', $jenis)),
         ];
     }
 
@@ -183,11 +204,11 @@ final class CaraStart
      * @param array{seri: string|null, tempat: string} $kolom `kolom()`
      * @param array<string, mixed>                     $h     satu baris `HasilLomba::hasilBabak()`
      */
-    public static function teksTempat(array $kolom, array $h): string
+    public static function teksTempat(array $kolom, array $h, string $jenis = 'web'): string
     {
         return implode(' · ', array_filter([
-            $kolom['seri'] === null || ($h['seri'] ?? null) === null ? '' : $kolom['seri'] . ' ' . $h['seri'],
-            ($h['lintasan'] ?? null) === null ? '' : self::singkat($kolom['tempat']) . ' ' . $h['lintasan'],
+            $kolom['seri'] === null || ($h['seri'] ?? null) === null ? '' : self::label($kolom['seri'], $jenis) . ' ' . $h['seri'],
+            ($h['lintasan'] ?? null) === null ? '' : self::singkat($kolom['tempat'], $jenis) . ' ' . $h['lintasan'],
         ]));
     }
 

@@ -8,12 +8,15 @@
  * kepala `X-Requested-With` (`PesertaController::index`, K244). Skrip
  * mengganti `[data-hasil-peserta]` dengan potongan baru dan menyalin
  * `data-keterangan` ke kalimat jumlah hasil (`aria-live`) di luar potongan.
+ * Judul kolom BIB, Sekolah, dan Kelompok umur memakai label web Pengaturan >
+ * Istilah (F15-13).
  *
  * @var array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
  * @var array{baris: list<array<string, mixed>>, total: int, halaman: int, jumlah_halaman: int, per_halaman: int}|null $hasil null bila pembatas laju menolak
  */
 
 use App\Controllers\PesertaController;
+use App\Libraries\Istilah;
 use App\Libraries\PesertaPublik;
 
 $disaring = PesertaPublik::disaring($saring);
@@ -50,10 +53,10 @@ $alamat   = static function (int $halaman) use ($saring): string {
                     <caption class="sr-only">Daftar peserta</caption>
                     <thead class="kepala-tabel-publik">
                         <tr>
-                            <th scope="col" class="px-4 py-3 whitespace-nowrap">BIB</th>
+                            <th scope="col" class="px-4 py-3 whitespace-nowrap"><?= esc(Istilah::web('bib')) ?></th>
                             <th scope="col" class="px-4 py-3">Nama</th>
-                            <th scope="col" class="px-4 py-3">Sekolah</th>
-                            <th scope="col" class="px-4 py-3 whitespace-nowrap">Kelompok umur</th>
+                            <th scope="col" class="px-4 py-3"><?= esc(Istilah::web('sekolah')) ?></th>
+                            <th scope="col" class="px-4 py-3 whitespace-nowrap"><?= esc(Istilah::web('kelompok_umur')) ?></th>
                             <th scope="col" class="px-4 py-3">Nomor lomba</th>
                         </tr>
                     </thead>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Controllers\PesertaController;
+use App\Libraries\Istilah;
 use App\Libraries\MenuPublik;
 use App\Libraries\Panel\StatusPembayaran;
 use App\Libraries\PesertaPublik;
@@ -15,7 +16,7 @@ use Tests\Support\UjiBasisData;
  * Halaman Peserta publik (`/peserta`, F9-12): hanya Lunas, tanpa NISN,
  * tanggal lahir, foto, data official, dan avatar (K244), sakelar bawaan mati.
  * Permintaan skrip (`X-Requested-With`) ke alamat yang sama mendapat potongan
- * hasil saja (F14-05).
+ * hasil saja (F14-05). Istilah paket Internasional di judul kolom dan isi (F15-13).
  *
  * @internal
  */
@@ -75,6 +76,33 @@ final class PesertaPublikTest extends UjiBasisData
         $status->tandaiLunas($lain['id']);
 
         return ['lunas' => $lunas, 'lain' => $lain, 'menunggu' => $menunggu];
+    }
+
+    public function testIstilahInternasionalDiJudulKolomSaringanDanIsi(): void
+    {
+        $this->siapkanPeserta();
+        setting('HalamanDepan.tampil_peserta', true);
+        Istilah::lupakan();
+
+        $indonesia = (string) $this->get('peserta')->getBody();
+        $this->assertStringContainsString('>Putra/putri</label>', $indonesia);
+        $this->assertStringContainsString('Lari 60 m putra', $indonesia);
+
+        Istilah::pakaiPaket('internasional');
+        $xpath = $this->xpathDari($this->get('peserta'));
+        $kepala = array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('//table//thead//th')));
+        $this->assertSame(['COMP', 'Nama', 'TEAM', 'Age Group', 'Nomor lomba'], $kepala);
+        $this->assertSame('Boys/Girls', trim((string) $xpath->query('//label[@for="saring-jk"]')->item(0)?->textContent));
+        $this->assertSame(['Boys', 'Girls'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('//select[@id="saring-jk"]/option[@value!=""]'))));
+        $this->assertSame(1, $xpath->query('//select[@id="saring-ku"]/option[.="AG 10"]')->length);
+        $this->assertSame(1, $xpath->query('//select[@id="saring-nomor"]/optgroup[@label="AG 10"]/option[.="Lari 60 m Boys"]')->length);
+
+        $budi = $xpath->query('//tbody[@data-daftar-baris]/tr[@data-peserta][th[.="Budi Karangan"]]')->item(0);
+        $this->assertNotNull($budi);
+        $this->assertSame('AG 10', trim((string) $xpath->query('.//*[@data-isi="kelompok_umur"]', $budi)->item(0)?->textContent));
+        $this->assertSame('Boys', trim((string) $xpath->query('.//*[@data-isi="jenis_kelamin"]', $budi)->item(0)?->textContent));
+        $this->assertStringContainsString('Lari 60 m Boys', (string) $xpath->query('.//*[@data-isi="nomor"]', $budi)->item(0)?->textContent);
+        $this->assertGreaterThan(0, $xpath->query('//*[@data-isi="nomor"]//*[contains(., "Kanga\'s Escape Boys Regu B")]')->length);
     }
 
     public function testSakelarBawaanMatiMenjawab404DanMenuTersembunyi(): void

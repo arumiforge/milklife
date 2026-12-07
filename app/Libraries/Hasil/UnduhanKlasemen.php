@@ -3,6 +3,7 @@
 namespace App\Libraries\Hasil;
 
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\Istilah;
 use App\Libraries\KertasPdf;
 use App\Libraries\Panel\EksporExcel;
 
@@ -35,6 +36,26 @@ final class UnduhanKlasemen
     ];
 
     /**
+     * Judul kolom Excel dengan label laporan Pengaturan > Istilah (F15-13):
+     * Peringkat, Sekolah, Poin, dan Juara umum; Juara I–III tetap selama
+     * label Emas, Perak, dan Perunggu paket Indonesia.
+     *
+     * @return array<string, string>
+     */
+    public static function kolomExcel(): array
+    {
+        return array_replace(self::KOLOM_EXCEL, [
+            'peringkat'  => Istilah::laporan('peringkat'),
+            'sekolah'    => Istilah::laporan('sekolah'),
+            'emas'       => Istilah::atau('emas', self::KOLOM_EXCEL['emas'], 'laporan'),
+            'perak'      => Istilah::atau('perak', self::KOLOM_EXCEL['perak'], 'laporan'),
+            'perunggu'   => Istilah::atau('perunggu', self::KOLOM_EXCEL['perunggu'], 'laporan'),
+            'poin'       => Istilah::laporan('poin'),
+            'juara_umum' => Istilah::laporan('juara_umum'),
+        ]);
+    }
+
+    /**
      * @param array<string, array<string, mixed>> $klasemen `HasilLomba::klasemen()` atau `Klasemen::hitung()`
      * @param bool                                $publik   hanya nomor terbit (judul berbeda)
      */
@@ -64,17 +85,18 @@ final class UnduhanKlasemen
 
     public function excel(): EksporExcel
     {
-        $kolom = self::KOLOM_EXCEL;
+        $judul = self::kolomExcel();
+        $kolom = $judul;
 
         foreach (['peringkat', 'emas', 'perak', 'perunggu', 'jumlah', 'poin'] as $angka) {
-            $kolom[$angka] = ['judul' => self::KOLOM_EXCEL[$angka], 'jenis' => 'angka'];
+            $kolom[$angka] = ['judul' => $judul[$angka], 'jenis' => 'angka'];
         }
 
         $utama = null;
 
         foreach ($this->klasemen as $klasemen) {
-            $lembar = (new EksporExcel(str_replace('/', ' ', $klasemen['label']), $kolom))->tambahBaris(array_map(static fn (array $b): array => [
-                'juara_umum' => $b['juara_umum'] === null ? '' : 'Juara umum ' . str_repeat('I', $b['juara_umum']),
+            $lembar = (new EksporExcel(str_replace('/', ' ', Istilah::kelompokUmur($klasemen['label'], 'laporan')), $kolom))->tambahBaris(array_map(static fn (array $b): array => [
+                'juara_umum' => $b['juara_umum'] === null ? '' : Istilah::laporan('juara_umum') . ' ' . str_repeat('I', $b['juara_umum']),
             ] + $b, $klasemen['baris']));
 
             if ($utama === null) {

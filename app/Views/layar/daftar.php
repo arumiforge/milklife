@@ -19,10 +19,18 @@
  * kelompok **Daftar atlet** dan **Hasil**; lalu hasil per sesi, klasemen,
  * kelompok umur dan nomor lomba, dan papan putar.
  *
+ * Istilah (F15-13): Heat, Juara umum, dan Kelompok umur di judul dan lencana
+ * memakai label web Pengaturan > Istilah; nama acara dan tautan sudah memakai
+ * istilah dari `TampilanVideotron::daftar()`. Petunjuk dan keterangan bagian
+ * adalah teks bebas (K273 butir 5).
+ *
  * @var CodeIgniter\View\View $this
  * @var string                $namaAcara
  * @var array<string, mixed>  $daftar    `TampilanVideotron::daftar()`
  */
+
+use App\Libraries\Hasil\CaraStart;
+use App\Libraries\Istilah;
 
 // ikon-sprite: monitor copy calendar-days calendar-clock trophy users repeat chevron-down
 $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut';
@@ -59,6 +67,8 @@ $tautan = static function (string $label, string $alamat, string $keterangan = '
         . $salin . '</div>';
 };
 $judulBagian = 'flex items-center gap-2 text-xl font-bold text-primary-900';
+$judulKu     = Istilah::web('kelompok_umur') . ' dan nomor lomba';
+$judulJuara  = 'Klasemen ' . mb_strtolower(Istilah::web('juara_umum'));
 
 /**
  * Deret tautan kecil (`chip`) satu kelompok, misalnya semua halaman Daftar atlet satu acara.
@@ -94,7 +104,7 @@ $deret = static function (array $daftarTautan) use ($tautan): string {
 <div class="mx-auto max-w-screen-xl space-y-6 px-4 py-6">
     <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <nav aria-label="Jenis tampilan" class="flex flex-wrap gap-2">
-            <?php foreach (['bagian-acara' => 'Per hari dan acara', 'bagian-sesi' => 'Per sesi', 'bagian-klasemen' => 'Klasemen', 'bagian-kelompok-umur' => 'Kelompok umur dan nomor lomba', 'bagian-putar' => 'Papan putar'] as $id => $label) : ?>
+            <?php foreach (['bagian-acara' => 'Per hari dan acara', 'bagian-sesi' => 'Per sesi', 'bagian-klasemen' => 'Klasemen', 'bagian-kelompok-umur' => $judulKu, 'bagian-putar' => 'Papan putar'] as $id => $label) : ?>
                 <a href="#<?= $id ?>" class="inline-flex min-h-11 items-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-800 hover:bg-gray-50"><?= esc($label) ?></a>
             <?php endforeach ?>
         </nav>
@@ -130,7 +140,7 @@ $deret = static function (array $daftarTautan) use ($tautan): string {
                             <p class="text-sm font-semibold break-words text-gray-900">
                                 <?php if ($a['jam'] !== '') : ?><span class="me-1 text-oranye-700 tabular-nums"><?= esc($a['jam']) ?></span><?php endif ?>
                                 <?= esc($a['judul']) ?>
-                                <?= $a['terbit'] ? komponen('lencana', ['label' => 'Hasil terbit', 'warna' => 'hijau']) : ($a['dikunci'] ? komponen('lencana', ['label' => 'Heat dikunci', 'warna' => 'biru']) : '') ?>
+                                <?= $a['terbit'] ? komponen('lencana', ['label' => 'Hasil terbit', 'warna' => 'hijau']) : ($a['dikunci'] ? komponen('lencana', ['label' => CaraStart::label('Heat') . ' dikunci', 'warna' => 'biru']) : '') ?>
                             </p>
                             <div class="grid gap-2 sm:grid-cols-[auto_1fr] sm:items-start sm:gap-x-3" data-grup-layar="atlet">
                                 <p class="text-xs font-bold uppercase tracking-wide text-gray-600 sm:min-h-11 sm:w-24 sm:pt-3.5">Daftar atlet</p>
@@ -169,7 +179,7 @@ $deret = static function (array $daftarTautan) use ($tautan): string {
     </section>
 
     <section id="bagian-klasemen" class="scroll-mt-24 space-y-3" aria-labelledby="judul-bagian-klasemen" data-bagian-layar="klasemen">
-        <h2 id="judul-bagian-klasemen" class="<?= $judulBagian ?>"><?= ikon('trophy', 'size-6 text-oranye-600') ?>Klasemen juara umum</h2>
+        <h2 id="judul-bagian-klasemen" class="<?= $judulBagian ?>"><?= ikon('trophy', 'size-6 text-oranye-600') ?><?= esc($judulJuara) ?></h2>
         <div class="<?= $kartu ?>">
             <?php if ($daftar['klasemen'] === []) : ?>
                 <p class="text-gray-700">Klasemen muncul di sini setelah ada hasil Final yang terbit.</p>
@@ -184,7 +194,7 @@ $deret = static function (array $daftarTautan) use ($tautan): string {
     </section>
 
     <section id="bagian-kelompok-umur" class="scroll-mt-24 space-y-3" aria-labelledby="judul-bagian-kelompok-umur" data-bagian-layar="kelompok-umur">
-        <h2 id="judul-bagian-kelompok-umur" class="<?= $judulBagian ?>"><?= ikon('users', 'size-6 text-oranye-600') ?>Kelompok umur dan nomor lomba</h2>
+        <h2 id="judul-bagian-kelompok-umur" class="<?= $judulBagian ?>"><?= ikon('users', 'size-6 text-oranye-600') ?><?= esc($judulKu) ?></h2>
         <p class="text-sm text-gray-700">Semua babak yang sudah terbit, Final paling atas, satu babak per tampilan.</p>
         <?php if ($daftar['kelompok_umur'] === []) : ?>
             <p class="<?= $kartu ?> text-gray-700">Nomor lomba belum ada.</p>

@@ -21,7 +21,10 @@
  */
 
 use App\Libraries\Hasil\JadwalPertandingan;
+use App\Libraries\Istilah;
 
+// Nama nomor, kelompok umur, dan nama babak memakai label web Pengaturan > Istilah (F15-13).
+$nomor      = Istilah::nomor($nomor);
 $dilombakan = $nomor['dilombakan'] ?? true;
 $resmi ??= null;
 $tombolGanti = static fn (string $ke): string => komponen('tombol', [
@@ -88,8 +91,8 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
         <section aria-labelledby="babak-<?= $b['id'] ?>">
             <h2 class="flex flex-wrap items-center gap-2 text-xl font-extrabold text-primary-900" id="babak-<?= $b['id'] ?>">
                 <?php if (($b['nomor_acara'] ?? null) !== null) : ?><span class="text-base font-bold text-oranye-700" data-nomor-acara><?= esc(JadwalPertandingan::labelAcara($b['nomor_acara'])) ?></span><?php endif ?>
-                <?= esc($b['nama']) ?>
-                <?php if ($b['final'] && mb_strtolower(trim($b['nama'])) !== 'final') : ?><?= komponen('lencana', ['label' => 'Final', 'warna' => 'oranye']) ?><?php endif ?>
+                <?= esc(Istilah::babak($b['nama'])) ?>
+                <?php if ($b['final'] && mb_strtolower(trim($b['nama'])) !== 'final') : ?><?= komponen('lencana', ['label' => Istilah::web('final'), 'warna' => 'oranye']) ?><?php endif ?>
             </h2>
             <div class="mt-3"><?= view('hasil/_tabel_tw', ['nomor' => $nomor, 'babak' => $b], ['saveData' => false]) ?></div>
         </section>

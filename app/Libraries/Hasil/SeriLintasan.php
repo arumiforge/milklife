@@ -3,6 +3,7 @@
 namespace App\Libraries\Hasil;
 
 use App\Libraries\HariLomba\AtletIkut;
+use App\Libraries\Istilah;
 use CodeIgniter\Database\BaseConnection;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -1154,7 +1155,8 @@ final class SeriLintasan
     }
 
     /**
-     * Daftar seri untuk unduhan: babak yang sudah dibagi, dengan pesertanya per seri.
+     * Daftar seri untuk unduhan: babak yang sudah dibagi, dengan pesertanya
+     * per seri. `lolos` memakai label laporan (F15-13) karena untuk PDF.
      *
      * @param list<int> $babakId urut tampil
      *
@@ -1172,7 +1174,7 @@ final class SeriLintasan
             }
 
             $tanda    = $this->lolosDari($babak);
-            $daftar[] = ['babak' => $babak, 'seri' => self::perSeri($this->peserta($babak)), 'lolos' => self::teksLolos($tanda, $tanda === [] ? null : ($this->babakLolos($babak)['nama'] ?? null))];
+            $daftar[] = ['babak' => $babak, 'seri' => self::perSeri($this->peserta($babak)), 'lolos' => self::teksLolos($tanda, $tanda === [] ? null : ($this->babakLolos($babak)['nama'] ?? null), 'laporan')];
         }
 
         return $daftar;
@@ -1202,17 +1204,18 @@ final class SeriLintasan
 
     /**
      * Keterangan yang lolos (K196): "8 atlet lolos ke Final, dipilih
-     * panitia". Kosong bila belum ada yang lolos.
+     * panitia". Kosong bila belum ada yang lolos. Nama babak tujuan memakai
+     * istilah (`Istilah::babak()`, F15-13); `$jenis` = `web` atau `laporan`.
      *
      * @param array<string, string> $tanda `lolosDari()`
      */
-    public static function teksLolos(array $tanda, ?string $ke): string
+    public static function teksLolos(array $tanda, ?string $ke, string $jenis = 'web'): string
     {
         if ($tanda === [] || $ke === null) {
             return '';
         }
 
-        return count($tanda) . ' lolos ke ' . $ke . ', dipilih panitia';
+        return count($tanda) . ' lolos ke ' . Istilah::babak($ke, $jenis) . ', dipilih panitia';
     }
 
     /**

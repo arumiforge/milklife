@@ -12,6 +12,10 @@
  * atau "Urutan start" bila satu daftar); lapangan satu daftar "Urutan
  * tampil" berkolom Urut. Babak berperingkat gabungan diberi catatan.
  *
+ * Istilah (F15-13): judul kolom (Lint./Urut, BIB, Sekolah, Prestasi), judul
+ * heat atau kelompok, nama nomor, kelompok umur, nama babak, dan Q memakai
+ * label laporan Pengaturan > Istilah.
+ *
  * @var string                     $dokumen judul kepala, `UnduhanSeri::HEAT` atau `LEMBAR_JURI`
  * @var string                     $judul   nomor, babak, atau hari
  * @var list<array<string, mixed>> $daftar  `SeriLintasan::untukUnduhan()`
@@ -23,6 +27,9 @@ use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\UnduhanSeri;
+use App\Libraries\Istilah;
+
+$lap = static fn (string $kunci): string => Istilah::laporan($kunci);
 ?>
 <!doctype html>
 <html lang="id">
@@ -50,12 +57,13 @@ use App\Libraries\Hasil\UnduhanSeri;
 <?= PdfHariLomba::kepala($dokumen, $judul, $logo) ?>
 
 <?php if ($daftar === []) : ?>
-    <p class="kosong">Belum ada babak yang dibagi ke heat.</p>
+    <p class="kosong">Belum ada babak yang dibagi ke <?= esc(mb_strtolower($lap('heat'))) ?>.</p>
 <?php endif ?>
 
 <?php foreach ($daftar as $d) : ?>
     <?php
     $b        = $d['babak'];
+    $nomor    = Istilah::nomor($b['nomor'], 'laporan');
     $cara     = $b['aturan']['cara_start'];
     $kolom    = $b['kolom'];
     $jadwal   = UnduhanSeri::jadwal($b);
@@ -71,23 +79,23 @@ use App\Libraries\Hasil\UnduhanSeri;
         <table class="data">
             <tbody>
                 <?php if ($pertama) : ?>
-                    <tr><td class="babak" colspan="<?= $lebar ?>"><?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'] ?? null)) ?><?= esc($b['nomor']['nama']) ?> – <?= esc($b['nomor']['kelompok_umur']) ?> · <?= esc($b['nama']) ?></td></tr>
+                    <tr><td class="babak" colspan="<?= $lebar ?>"><?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'] ?? null)) ?><?= esc($nomor['nama']) ?> – <?= esc($nomor['kelompok_umur']) ?> · <?= esc(Istilah::babak($b['nama'], 'laporan')) ?></td></tr>
                     <tr><td class="info" colspan="<?= $lebar ?>">
                         <?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?>
                         <?php if ($lolos !== '') : ?> · <?= esc(ucfirst($lolos)) ?><?php endif ?>
                         <?php if ($cara !== null && $cara !== CaraStart::LINTASAN) : ?> · <?= esc(CaraStart::LABEL[$cara]) ?>, tanpa lintasan<?php endif ?>
-                        <?php if ($b['peringkat_gabungan']) : ?> · Peringkat gabungan semua <?= esc(mb_strtolower((string) $kolom['seri'])) ?><?php endif ?>
+                        <?php if ($b['peringkat_gabungan']) : ?> · Peringkat gabungan semua <?= esc(mb_strtolower(CaraStart::label((string) $kolom['seri'], 'laporan'))) ?><?php endif ?>
                         <?php if (! $b['dikunci']) : ?> · <span class="belum">Belum dikunci, bisa berubah</span><?php endif ?>
                     </td></tr>
                 <?php endif ?>
                 <?php $pertama = false ?>
-                <tr><td class="heat" colspan="<?= $lebar ?>"><?= esc(CaraStart::judulSeri($cara, $kolom, $seri)) ?> (<?= count($peserta) ?> <?= $beregu ? 'regu' : 'atlet' ?>)</td></tr>
+                <tr><td class="heat" colspan="<?= $lebar ?>"><?= esc(CaraStart::judulSeri($cara, $kolom, $seri, 'laporan')) ?> (<?= count($peserta) ?> <?= $beregu ? 'regu' : 'atlet' ?>)</td></tr>
                 <tr>
-                    <th width="16mm"><?= esc(CaraStart::singkat($kolom['tempat'])) ?></th>
-                    <?php if (! $beregu) : ?><th width="20mm">BIB</th><?php endif ?>
+                    <th width="16mm"><?= esc(CaraStart::singkat($kolom['tempat'], 'laporan')) ?></th>
+                    <?php if (! $beregu) : ?><th width="20mm"><?= esc($lap('bib')) ?></th><?php endif ?>
                     <th<?= $beregu ? '' : ' width="46mm"' ?>><?= $beregu ? 'Regu' : 'Nama' ?></th>
-                    <th>Sekolah</th>
-                    <th width="28mm">Prestasi</th>
+                    <th><?= esc($lap('sekolah')) ?></th>
+                    <th width="28mm"><?= esc($lap('prestasi')) ?></th>
                 </tr>
                 <?php foreach ($peserta as $i => $p) : ?>
                     <tr<?= $i % 2 === 1 ? ' class="genap"' : '' ?>>
@@ -107,6 +115,6 @@ use App\Libraries\Hasil\UnduhanSeri;
 <?php endforeach ?>
 
 <?php // Tanda Q hanya untuk Heat dan lintasan (K272 butir 5). ?>
-<div class="catatan"><?= in_array('Heat', array_map(static fn (array $d): ?string => $d['babak']['kolom']['seri'], $daftar), true) ? 'Q berarti lolos ke babak berikutnya, dipilih panitia dari hasil lapangan. ' : '' ?>Daftar terbaru ada di panel admin dan halaman Jadwal situs pendaftaran.</div>
+<div class="catatan"><?= in_array('Heat', array_map(static fn (array $d): ?string => $d['babak']['kolom']['seri'], $daftar), true) ? esc(Istilah::kode('Q', 'laporan')) . ' berarti lolos ke babak berikutnya, dipilih panitia dari hasil lapangan. ' : '' ?>Daftar terbaru ada di panel admin dan halaman Jadwal situs pendaftaran.</div>
 </body>
 </html>

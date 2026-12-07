@@ -124,6 +124,7 @@ final class HasilLomba
             $nomor[(int) $n['kelompok_umur_id']][] = [
                 'id'          => $id,
                 'nama'        => NomorLombaModel::namaLengkap($n),
+                'kategori'    => (string) $n['kategori'],
                 'jenis'       => (string) $n['jenis'],
                 'jenis_hasil' => (string) $n['jenis_hasil'],
                 // Cara start (F15-09, K272); null = belum diatur.

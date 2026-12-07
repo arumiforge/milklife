@@ -5,6 +5,7 @@ use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Istilah;
 use App\Libraries\Panel\PaketPendaftaran;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Config\Services;
@@ -662,9 +663,10 @@ final class SeriLintasanTest extends UjiBasisData
             @unlink($berkas);
         }
 
-        $this->assertSame(['Nomor', 'Babak', 'Jadwal', 'Heat', 'Lintasan', 'BIB', 'Nama/Regu', 'Anggota', 'Sekolah', 'Prestasi'], $lembar[0]);
+        // Judul kolom memakai label laporan istilah (F15-13).
+        $this->assertSame(['Nomor', 'Babak', 'Jadwal', Istilah::laporan('heat'), Istilah::laporan('lintasan'), Istilah::laporan('bib'), 'Nama/Regu', 'Anggota', Istilah::laporan('sekolah'), Istilah::laporan('prestasi')], $lembar[0]);
         $this->assertCount(11, $lembar);
-        $this->assertSame('Penyisihan', $lembar[1][1]);
+        $this->assertSame(Istilah::babak('Penyisihan', 'laporan'), $lembar[1][1]);
 
         $this->bukaSebagaiAdmin('admin/seri/hari/' . self::HARI . '/pdf')->assertOK();
 

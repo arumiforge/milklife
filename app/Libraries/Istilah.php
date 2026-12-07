@@ -2,7 +2,9 @@
 
 namespace App\Libraries;
 
+use CodeIgniter\Database\Exceptions\DatabaseException;
 use InvalidArgumentException;
+use mysqli_sql_exception;
 
 /**
  * Istilah sistem yang bisa diganti admin (F15-12, K273), misalnya BIB menjadi
@@ -25,9 +27,11 @@ use InvalidArgumentException;
  *   tersimpannya sama (`setting()` sendiri sudah menembolok per permintaan).
  * - Teks bebas (tanya-jawab, pengumuman, panduan) tidak memakai pustaka ini (K273 butir 5).
  *
- * Halaman pengaturan: `Admin\Pengaturan\IstilahController`. Penerapan di semua
- * keluaran menyusul di F15-13; sekarang baru judul kolom BIB di Daftar atlet
- * panel (web) dan PDF Daftar peserta (laporan).
+ * Halaman pengaturan: `Admin\Pengaturan\IstilahController`. Penerapan
+ * (F15-13): `atau()` untuk singkatan bawaan ("Per.", "Lint."), `kode()` untuk
+ * DNS/DNF/DQ/NM/Q/q/CR di tampilan saja, `babak()`, `namaNomor()`,
+ * `kelompokUmur()`, dan `nomor()` untuk nama yang tersimpan dalam bahasa
+ * Indonesia.
  */
 final class Istilah
 {
@@ -250,6 +254,28 @@ final class Istilah
     ];
 
     /**
+     * Kode tersimpan => kunci istilah (`kode()`).
+     *
+     * @var array<string, string>
+     */
+    public const KODE = [
+        'DNS' => 'dns',
+        'DNF' => 'dnf',
+        'DQ'  => 'dq',
+        'NM'  => 'nm',
+        'Q'   => 'lolos_peringkat',
+        'q'   => 'lolos_waktu',
+        'CR'  => 'rekor',
+    ];
+
+    /**
+     * Nama babak tersimpan => kunci istilah (`babak()`).
+     *
+     * @var array<string, string>
+     */
+    public const BABAK = ['Penyisihan' => 'penyisihan', 'Semi final' => 'semi_final', 'Final' => 'final'];
+
+    /**
      * Teks tersimpan yang terakhir diurai, dan hasilnya.
      */
     private static ?string $mentah = null;
@@ -277,6 +303,113 @@ final class Istilah
     public static function laporan(string $kunci, array $angka = []): string
     {
         return self::isiAngka(self::label($kunci, 'laporan'), $angka);
+    }
+
+    /**
+     * Label untuk tempat yang memakai bentuk lain dari paket Indonesia,
+     * misalnya singkatan "Per." untuk Peringkat atau "Lint." untuk Lintasan
+     * (F15-13): `$asli` tetap dipakai selama label sama dengan paket
+     * Indonesia, supaya tampilan dengan paket Indonesia tidak berubah.
+     *
+     *     Istilah::atau('peringkat', 'Per.');            // 'Per.' (paket Indonesia), 'RANK' (bawaan, Internasional)
+     *     Istilah::atau('lintasan', 'Lint.', 'laporan'); // 'Lint.' atau 'Lane'
+     */
+    public static function atau(string $kunci, string $asli, string $jenis = 'web'): string
+    {
+        $label = self::label($kunci, $jenis);
+
+        return $label === self::DAFTAR[$kunci]['indonesia'] ? $asli : $label;
+    }
+
+    /**
+     * Kode keterangan dan tanda hasil dengan label istilah (F15-13): DNS,
+     * DNF, DQ, NM, Q, q, CR. Hanya untuk tampilan; nilai tersimpan tetap
+     * kode aslinya. Kode lain (misalnya r) dikembalikan apa adanya.
+     */
+    public static function kode(string $kode, string $jenis = 'web'): string
+    {
+        $kunci = self::KODE[$kode] ?? null;
+
+        return $kunci === null ? $kode : self::label($kunci, $jenis);
+    }
+
+    /**
+     * Nama babak dengan istilah (Penyisihan, Semi final, Final); nama lain
+     * (misalnya "Final A") apa adanya.
+     */
+    public static function babak(string $nama, string $jenis = 'web'): string
+    {
+        $rapat = mb_strtolower(str_replace([' ', '-'], '', trim($nama)));
+
+        foreach (self::BABAK as $asli => $kunci) {
+            if ($rapat === mb_strtolower(str_replace(' ', '', $asli))) {
+                return self::label($kunci, $jenis);
+            }
+        }
+
+        return $nama;
+    }
+
+    /**
+     * Nama nomor lomba dengan istilah kategori di akhir nama, misalnya
+     * "Lari 60 m Putra" menjadi "Lari 60 m Boys" (F15-13). Nama tidak
+     * diubah selama label kategori sama dengan paket Indonesia, atau bila
+     * akhir namanya bukan kata kategori. Tanpa `$kategori`, kategori dibaca
+     * dari kata terakhir nama (putra, putri, mixed).
+     */
+    public static function namaNomor(string $nama, string $kategori = '', string $jenis = 'web'): string
+    {
+        if ($kategori === '' && preg_match('/\s(putra|putri|mix|mixed)$/iu', $nama, $cocok) === 1) {
+            $kategori = str_starts_with(mb_strtolower($cocok[1]), 'mix') ? 'mix' : mb_strtolower($cocok[1]);
+        }
+
+        if (! in_array($kategori, ['putra', 'putri', 'mix'], true)) {
+            return $nama;
+        }
+
+        $label = self::label($kategori, $jenis);
+
+        if ($label === self::DAFTAR[$kategori]['indonesia']) {
+            return $nama;
+        }
+
+        $akhiran = $kategori === 'mix' ? '(?:mix|mixed|campuran)' : $kategori;
+
+        return (string) preg_replace('/(?<=\s)' . $akhiran . '$/iu', $label, $nama);
+    }
+
+    /**
+     * Nama kelompok umur dengan singkatan KU dari istilah, misalnya "KU 12"
+     * menjadi "AG 12", juga di gabungan "KU 8 dan KU 10" (F15-13). Nama
+     * tanpa KU apa adanya.
+     */
+    public static function kelompokUmur(string $nama, string $jenis = 'web'): string
+    {
+        $label = self::label('ku', $jenis);
+
+        return $label === self::DAFTAR['ku']['indonesia'] ? $nama : (string) preg_replace('/(?<!\p{L})KU(?=\s|\d|$)/u', $label, $nama);
+    }
+
+    /**
+     * Data nomor lomba (`HasilLomba::nomor()` atau baris yang punya `nama`,
+     * `kategori`, dan `kelompok_umur`) dengan nama nomor dan kelompok umur
+     * memakai istilah. Kunci lain tidak berubah.
+     *
+     * @param array<string, mixed> $nomor
+     *
+     * @return array<string, mixed>
+     */
+    public static function nomor(array $nomor, string $jenis = 'web'): array
+    {
+        if (isset($nomor['nama'], $nomor['kategori'])) {
+            $nomor['nama'] = self::namaNomor((string) $nomor['nama'], (string) $nomor['kategori'], $jenis);
+        }
+
+        if (isset($nomor['kelompok_umur']) && is_string($nomor['kelompok_umur'])) {
+            $nomor['kelompok_umur'] = self::kelompokUmur($nomor['kelompok_umur'], $jenis);
+        }
+
+        return $nomor;
     }
 
     /**
@@ -503,7 +636,13 @@ final class Istilah
      */
     private static function tersimpan(): array
     {
-        $mentah = (string) setting('Istilah.isian');
+        try {
+            $mentah = (string) setting('Istilah.isian');
+        } catch (DatabaseException|mysqli_sql_exception) {
+            // Tabel pengaturan belum ada (sebelum migrasi, uji unit tanpa
+            // basis data): pakai bawaan sistem tanpa mengingat hasilnya.
+            return [];
+        }
 
         if ($mentah === self::$mentah) {
             return self::$urai;

@@ -9,6 +9,11 @@
  * lintasan, Kelompok (bila lebih dari satu) dan Urut untuk start bersama,
  * Urut untuk lapangan. Babak berperingkat gabungan diberi catatan.
  *
+ * Judul kolom, nama nomor, nama babak, kode keterangan, dan tanda CR memakai
+ * label laporan Pengaturan > Istilah (F15-13, K273); "Per." dan "Lint."
+ * tetap selama labelnya paket Indonesia. Lebar kolom sempit mengikuti
+ * panjang labelnya supaya judul tidak turun baris.
+ *
  * @var array<string, mixed>       $nomor     `HasilLomba::nomor()`
  * @var list<array<string, mixed>> $babak     `HasilLomba::semuaBabak()`
  * @var bool                       $logo      logo persegi ada (`var:logo`)
@@ -20,7 +25,17 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\Rekor;
+use App\Libraries\Istilah;
 
+$nomor  = Istilah::nomor($nomor, 'laporan');
+// Lebar kolom (mm) yang memuat judulnya: DejaVu Sans 9 pt tebal kira-kira 2 mm per huruf.
+$lebar  = static fn (string $judul, int $minimal): int => max($minimal, (int) ceil(mb_strlen($judul) * 2 + 3));
+$judul  = [
+    'peringkat' => Istilah::atau('peringkat', 'Per.', 'laporan'),
+    'bib'       => Istilah::laporan('bib'),
+    'sekolah'   => Istilah::laporan('sekolah'),
+    'prestasi'  => Istilah::laporan('prestasi'),
+];
 $beregu = $nomor['jenis'] === 'beregu';
 // Rekor kejuaraan (F11-06): legenda CR hanya bila ada hasil yang membuat rekor.
 $adaRekor = false;
@@ -51,31 +66,31 @@ foreach ($babak as $b) {
 </head>
 <body>
 <?= PdfHariLomba::kepala('HASIL LOMBA', $nomor['nama'] . ' – ' . $nomor['kelompok_umur'], $logo) ?>
-<div class="keterangan">Jenis hasil: <?= esc(JenisHasil::LABEL[$nomor['jenis_hasil']]) ?>. <?= esc(Peringkat::legenda($nomor['jenis_hasil'])) ?><?= ! empty($nomor['waktu_tangan']) ? ' ' . esc(App\Libraries\Hasil\Prestasi::TANDA_TANGAN) : '' ?><?= $adaRekor ? ' ' . Rekor::TANDA . ' = ' . Rekor::ARTI_TANDA . '.' : '' ?></div>
+<div class="keterangan">Jenis hasil: <?= esc(JenisHasil::LABEL[$nomor['jenis_hasil']]) ?>. <?= esc(Peringkat::legenda($nomor['jenis_hasil'], 'laporan')) ?><?= ! empty($nomor['waktu_tangan']) ? ' ' . esc(App\Libraries\Hasil\Prestasi::TANDA_TANGAN) : '' ?><?= $adaRekor ? ' ' . esc(Istilah::kode(Rekor::TANDA, 'laporan')) . ' = ' . Rekor::ARTI_TANDA . '.' : '' ?></div>
 <?php if ($babak === []) : ?>
     <div class="kosong">Belum ada babak.</div>
 <?php endif ?>
 <?php foreach ($babak as $b) : ?>
     <?php
-    $tampil = CaraStart::tampilHasil($nomor, $b);
+    $tampil = CaraStart::tampilHasil($nomor, $b, 'laporan');
     $adaSeri = $tampil['kolom']['seri'] !== null;
     $kolom   = ($beregu ? 6 : 8) + ($adaSeri ? 1 : 0);
     ?>
-    <h2><?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'] ?? null)) ?><?= esc($b['nama']) ?><?= $b['final'] ? ' (Final)' : '' ?></h2>
+    <h2><?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'] ?? null)) ?><?= esc(Istilah::babak($b['nama'], 'laporan')) ?><?= $b['final'] ? ' (' . esc(Istilah::laporan('final')) . ')' : '' ?></h2>
     <?php if ($tampil['gabungan']) : ?>
         <div class="gabungan">Peringkat gabungan <?= $tampil['jumlah_seri'] ?> <?= $tampil['sebutan'] ?> menurut waktu.</div>
     <?php endif ?>
     <table class="data">
         <thead>
             <tr>
-                <th width="10mm">Per.</th>
-                <?php if ($adaSeri) : ?><th width="<?= $tampil['kolom']['seri'] === 'Heat' ? '10mm' : '16mm' ?>"><?= esc($tampil['kolom']['seri']) ?></th><?php endif ?>
-                <th width="10mm"><?= esc(CaraStart::singkat($tampil['kolom']['tempat'])) ?></th>
+                <th width="<?= $lebar($judul['peringkat'], 10) ?>mm"><?= esc($judul['peringkat']) ?></th>
+                <?php if ($adaSeri) : ?><?php $seri = CaraStart::label($tampil['kolom']['seri'], 'laporan') ?><th width="<?= $lebar($seri, $tampil['kolom']['seri'] === 'Heat' ? 10 : 16) ?>mm"><?= esc($seri) ?></th><?php endif ?>
+                <?php $tempat = CaraStart::singkat($tampil['kolom']['tempat'], 'laporan') ?><th width="<?= $lebar($tempat, 10) ?>mm"><?= esc($tempat) ?></th>
                 <th width="10mm">Tiba</th>
-                <?php if (! $beregu) : ?><th width="17mm">BIB</th><?php endif ?>
+                <?php if (! $beregu) : ?><th width="<?= $lebar($judul['bib'], 17) ?>mm"><?= esc($judul['bib']) ?></th><?php endif ?>
                 <th><?= $beregu ? 'Regu' : 'Nama' ?></th>
-                <?php if (! $beregu) : ?><th>Sekolah</th><?php endif ?>
-                <th width="<?= $nomor['jenis_hasil'] === JenisHasil::MULTI ? '38mm' : '24mm' ?>">Prestasi</th>
+                <?php if (! $beregu) : ?><th><?= esc($judul['sekolah']) ?></th><?php endif ?>
+                <th width="<?= $nomor['jenis_hasil'] === JenisHasil::MULTI ? '38mm' : '24mm' ?>"><?= esc($judul['prestasi']) ?></th>
                 <th width="18mm">Ket.</th>
             </tr>
         </thead>
@@ -93,10 +108,10 @@ foreach ($babak as $b) {
                     </td>
                     <?php if (! $beregu) : ?><td><?= esc($h['sekolah']) ?></td><?php endif ?>
                     <td>
-                        <?= esc($h['prestasi_teks']) ?><?= ! empty($h['rekor']) ? ' <b>' . Rekor::TANDA . '</b>' : '' ?>
+                        <?= esc($h['prestasi_teks']) ?><?= ! empty($h['rekor']) ? ' <b>' . esc(Istilah::kode(Rekor::TANDA, 'laporan')) . '</b>' : '' ?>
                         <?php foreach ($h['rincian'] ?? [] as $r) : ?><div class="anggota"><?= esc($r['nama']) ?> <?= $r['prestasi'] === '' ? '– (0)' : esc($r['prestasi']) . ' (' . $r['poin'] . ')' ?></div><?php endforeach ?>
                     </td>
-                    <td><?= esc(Peringkat::teks($h['keterangan'], $h['pasal'] ?? null)) ?></td>
+                    <td><?= esc(Peringkat::teks($h['keterangan'], $h['pasal'] ?? null, 'laporan')) ?></td>
                 </tr>
             <?php endforeach ?>
             <?php if ($b['hasil'] === []) : ?>

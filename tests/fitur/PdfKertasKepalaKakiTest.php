@@ -110,7 +110,7 @@ final class PdfKertasKepalaKakiTest extends UjiBasisData
         // Heat dan lintasan, lembar juri: judul kiri sesuai dokumen, kolom BIB (K248).
         $daftar = (new SeriLintasan())->untukUnduhan([$babak]);
         $heat   = (new UnduhanSeri('Lari 60 m – KU 10', $daftar))->html(false);
-        $this->assertStringContainsString('HEAT DAN LINTASAN', $heat);
+        $this->assertStringContainsString(UnduhanSeri::judulHeat(), $heat);
         $this->assertStringContainsString('>BIB</th>', $heat);
         $this->assertStringNotContainsString('No. Atlet', $heat);
         $this->assertStringContainsString('hal : {PAGENO}/{nbpg}', $heat);

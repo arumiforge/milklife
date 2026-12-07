@@ -10,6 +10,10 @@
  * satu daftar urutan start (atau per kelompok) tanpa lintasan; Lapangan satu
  * daftar urutan tampil. Final beberapa heat diberi catatan peringkat gabungan.
  *
+ * Istilah (F15-13): BIB, Heat, Lintasan, Urutan tampil, nama nomor (Putra,
+ * Putri, Mix), kelompok umur (KU), nama babak, dan tanda Q memakai label web
+ * Pengaturan > Istilah. Penanda `data-*` dan alamat tetap.
+ *
  * @var CodeIgniter\View\View                  $this
  * @var string                                 $namaAcara
  * @var array<string, mixed>                   $babak       `SeriLintasan::babak()`
@@ -25,19 +29,25 @@ use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\UnduhanSeri;
+use App\Libraries\Istilah;
 
-$nomor     = $babak['nomor'];
+$nomor     = Istilah::nomor($babak['nomor']);
 $cara      = $babak['aturan']['cara_start'];
 $kolom     = $babak['kolom'];
 $lintasan  = $kolom['seri'] === 'Heat';
-$sebutan   = $lintasan ? 'Daftar heat' : 'Daftar start';
+$heat      = mb_strtolower(Istilah::web('heat'));
+$sebutan   = $lintasan ? 'Daftar ' . $heat : 'Daftar start';
+$namaBabak = Istilah::babak($babak['nama']);
+$sebutSeri = $kolom['seri'] === null ? '' : mb_strtolower(CaraStart::label($kolom['seri']));
+$sebutTempat = mb_strtolower(CaraStart::label($kolom['tempat']));
 $beregu    = $nomor['jenis'] === 'beregu';
 $jadwal    = UnduhanSeri::jadwal($babak);
 $teksLolos = SeriLintasan::teksLolos($tanda, $ke);
+$kodeQ     = Istilah::kode('Q');
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
-<?= $this->section('judul') ?><?= $sebutan ?> <?= esc($nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' ' . $babak['nama']) ?> – <?= esc($namaAcara) ?><?= $this->endSection() ?>
+<?= $this->section('judul') ?><?= esc($sebutan) ?> <?= esc($nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' ' . $namaBabak) ?> – <?= esc($namaAcara) ?><?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <?php
@@ -47,7 +57,7 @@ $teksJudul = ltrim(JadwalPertandingan::awalanAcara($babak['nomor_acara']) . ($ja
     . ($teksLolos === '' ? '' : ' ' . ucfirst($teksLolos) . '.'));
 echo view('tata_letak/_judul_halaman_tw', [
     'inggris' => 'Start List',
-    'judul'   => trim($nomor['nama'] . ' ' . $nomor['kelompok_umur']) . ' · ' . $babak['nama'],
+    'judul'   => trim($nomor['nama'] . ' ' . $nomor['kelompok_umur']) . ' · ' . $namaBabak,
     'ikon'    => 'list-ordered',
     'id'      => 'judul-daftar-seri',
     'gambar'  => 'judul/seri.webp',
@@ -61,14 +71,14 @@ echo view('tata_letak/_judul_halaman_tw', [
 ?>
 
 <div class="mx-auto max-w-screen-xl px-4 py-6 sm:py-8">
-    <h2 class="text-xl font-bold text-primary-900 sm:text-2xl" data-judul-cara-start="<?= esc($cara ?? '', 'attr') ?>"><?= $kolom['seri'] === null ? ($cara === CaraStart::LAPANGAN ? 'Urutan tampil' : 'Start bersama') : esc($kolom['seri'] . ' dan ' . mb_strtolower($kolom['tempat'])) ?></h2>
+    <h2 class="text-xl font-bold text-primary-900 sm:text-2xl" data-judul-cara-start="<?= esc($cara ?? '', 'attr') ?>"><?= $kolom['seri'] === null ? ($cara === CaraStart::LAPANGAN ? esc(Istilah::web('urutan_tampil')) : 'Start bersama') : esc(CaraStart::label($kolom['seri']) . ' dan ' . $sebutTempat) ?></h2>
     <?php if ($cara === CaraStart::BERSAMA) : ?>
-        <p class="mt-1 text-sm text-gray-600">Semua atlet start bersama tanpa lintasan. Urutan mengikuti BIB.</p>
+        <p class="mt-1 text-sm text-gray-600">Semua atlet start bersama tanpa lintasan. Urutan mengikuti <?= esc(Istilah::web('bib')) ?>.</p>
     <?php elseif ($cara === CaraStart::LAPANGAN) : ?>
         <p class="mt-1 text-sm text-gray-600">Atlet tampil sesuai urutan ini.</p>
     <?php endif ?>
     <?php if ($babak['peringkat_gabungan']) : ?>
-        <p class="mt-2 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>Babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= esc(mb_strtolower((string) $kolom['seri'])) ?>. Peringkatnya digabung dari semua <?= esc(mb_strtolower((string) $kolom['seri'])) ?> menurut waktu.</p>
+        <p class="mt-2 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>Babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= esc($sebutSeri) ?>. Peringkatnya digabung dari semua <?= esc($sebutSeri) ?> menurut waktu.</p>
     <?php endif ?>
     <div class="mt-4 grid gap-4 <?= $kolom['seri'] === null ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3' ?>" data-daftar-seri>
         <?php foreach ($perSeri as $seri => $peserta) : ?>
@@ -80,15 +90,15 @@ echo view('tata_letak/_judul_halaman_tw', [
                         <li class="flex items-center gap-3 px-4 py-2.5" data-peserta="<?= esc($p['kunci'], 'attr') ?>">
                             <span class="flex w-10 shrink-0 flex-col items-center justify-center text-primary-900">
                                 <span class="font-tampilan text-3xl leading-none font-extrabold"><?= $p['lintasan'] ?? '–' ?></span>
-                                <span class="sr-only"><?= esc(mb_strtolower($kolom['tempat'])) ?></span>
+                                <span class="sr-only"><?= esc($sebutTempat) ?></span>
                             </span>
                             <span class="min-w-0 flex-1">
                                 <span class="block font-bold break-words text-gray-900"><?= esc($p['nama']) ?></span>
-                                <span class="block text-sm break-words text-gray-600"><?= $beregu ? '' : (($p['nomor_dada'] ?? '') === '' ? '' : 'BIB ' . esc($p['nomor_dada']) . ' · ') ?><?= esc($p['sekolah']) ?></span>
+                                <span class="block text-sm break-words text-gray-600"><?= $beregu ? '' : (($p['nomor_dada'] ?? '') === '' ? '' : esc(Istilah::web('bib')) . ' ' . esc($p['nomor_dada']) . ' · ') ?><?= esc($p['sekolah']) ?></span>
                                 <?php if ($p['anggota'] !== []) : ?><span class="block text-sm break-words text-gray-500"><?= esc(implode(', ', $p['anggota'])) ?></span><?php endif ?>
                             </span>
                             <?php if ($terbit && $p['prestasi_teks'] !== '') : ?><span class="shrink-0 text-sm font-semibold text-gray-800"><?= esc($p['prestasi_teks']) ?></span><?php endif ?>
-                            <?php if ($t !== null) : ?><span class="shrink-0 rounded-md bg-green-700 px-2 py-0.5 text-xs font-bold text-white" title="Lolos ke babak berikutnya" data-tanda-lolos="<?= $t ?>"><?= $t ?></span><?php endif ?>
+                            <?php if ($t !== null) : ?><span class="shrink-0 rounded-md bg-green-700 px-2 py-0.5 text-xs font-bold text-white" title="Lolos ke babak berikutnya" data-tanda-lolos="<?= $t ?>"><?= esc(Istilah::kode($t)) ?></span><?php endif ?>
                         </li>
                     <?php endforeach ?>
                 </ol>
@@ -98,7 +108,7 @@ echo view('tata_letak/_judul_halaman_tw', [
 
     <h2 class="mt-10 text-xl font-bold text-primary-900 sm:text-2xl">Alur babak</h2>
     <?php if ($lintasan) : ?>
-        <p class="mt-1 text-sm text-gray-600">Q berarti lolos ke babak berikutnya. Yang lolos ditentukan panitia dari hasil lapangan. Tanda lolos tampil setelah hasil diumumkan.</p>
+        <p class="mt-1 text-sm text-gray-600"><?= esc($kodeQ) ?> berarti lolos ke babak berikutnya. Yang lolos ditentukan panitia dari hasil lapangan. Tanda lolos tampil setelah hasil diumumkan.</p>
     <?php endif ?>
     <div class="mt-4">
         <?= view('seri/_bagan', ['bagan' => $bagan, 'jenisHasil' => (string) $nomor['jenis_hasil'], 'publik' => true, 'aktif' => $babak['id']], ['saveData' => false]) ?>
@@ -109,7 +119,7 @@ echo view('tata_letak/_judul_halaman_tw', [
     <?php endif ?>
 
     <p class="mt-8 text-sm text-gray-600">
-        Ada pertanyaan tentang <?= $lintasan ? 'heat dan lintasan' : 'daftar start' ?>? Lihat halaman <a href="<?= site_url('bantuan') ?>" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline">Bantuan</a>.
+        Ada pertanyaan tentang <?= $lintasan ? esc($heat . ' dan ' . $sebutTempat) : 'daftar start' ?>? Lihat halaman <a href="<?= site_url('bantuan') ?>" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline">Bantuan</a>.
     </p>
 </div>
 <?= $this->endSection() ?>

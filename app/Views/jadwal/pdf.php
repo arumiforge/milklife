@@ -13,6 +13,10 @@
  * UPP oranye muda dengan jam di sel Kode dan Waktu yang digabung, ISHOMA
  * hijau muda satu sel rata tengah selebar tabel dengan jam di bawahnya.
  *
+ * Istilah (F15-13): judul kolom Putra/Putri dan KU, isi putra/putri,
+ * kelompok umur, nama babak, dan "Heat n" memakai label laporan Pengaturan >
+ * Istilah. "Kode" dan "Waktu" (jam jadwal, bukan prestasi) tetap.
+ *
  * @var string                     $hari      "Rabu, 15 Juli 2026"
  * @var list<array<string, mixed>> $grup      `SesiLomba::kelompokkan(JadwalPertandingan::barisHari(…))`
  * @var bool                       $logo      logo persegi ada (`var:logo`)
@@ -21,6 +25,7 @@
 use App\Libraries\HariLomba\PdfHariLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
+use App\Libraries\Istilah;
 
 $semuaBaris = array_merge([], ...array_column($grup, 'baris'));
 $babakBaris = array_values(array_filter(array_map(JadwalPertandingan::babakBaris(...), $semuaBaris)));
@@ -28,6 +33,7 @@ $adaLokasi  = in_array(true, array_map(static fn (array $b): bool => ($b['lokasi
 $adaAcara   = in_array(true, array_map(static fn (array $b): bool => ($b['nomor_acara'] ?? null) !== null, $semuaBaris), true);
 $kolom      = 5 + ($adaLokasi ? 1 : 0) + ($adaAcara ? 1 : 0);
 $i          = 0;
+$heat       = Istilah::laporan('heat');
 ?>
 <!doctype html>
 <html lang="id">
@@ -57,8 +63,8 @@ $i          = 0;
             <?php if ($adaAcara) : ?><th width="15mm">Kode</th><?php endif ?>
             <th width="22mm">Waktu</th>
             <th>Nomor</th>
-            <th width="22mm">Putra/Putri</th>
-            <th width="22mm">KU</th>
+            <th width="22mm"><?= esc(Istilah::laporan('putra') . '/' . Istilah::laporan('putri')) ?></th>
+            <th width="22mm"><?= esc(Istilah::laporan('ku')) ?></th>
             <th>Babak</th>
             <?php if ($adaLokasi) : ?><th>Lokasi</th><?php endif ?>
         </tr>
@@ -83,9 +89,9 @@ $i          = 0;
                     <?php if ($adaAcara) : ?><td class="tebal"><?= $r['nomor_acara'] ?? '–' ?></td><?php endif ?>
                     <td class="waktu"><?= $r['jam'] === null ? '–' : esc(jam_id($r['jam'])) ?></td>
                     <td class="tebal"><?= esc($r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']) ?></td>
-                    <td><?= esc($b['jenis_kelamin']) ?></td>
-                    <td><?= esc($b['kelompok_umur']) ?></td>
-                    <td><?= esc($b['babak']) ?><?php if (count($b['jam_seri'] ?? []) > 1) : ?><br><span class="seri"><?= esc(implode(' · ', array_map(static fn (array $s): string => 'Heat ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), JadwalPertandingan::daftarSeri($b)))) ?></span><?php endif ?></td>
+                    <td><?= esc(in_array($b['kategori'] ?? '', ['putra', 'putri', 'mix'], true) ? Istilah::atau((string) $b['kategori'], (string) $b['jenis_kelamin'], 'laporan') : $b['jenis_kelamin']) ?></td>
+                    <td><?= esc(Istilah::kelompokUmur((string) $b['kelompok_umur'], 'laporan')) ?></td>
+                    <td><?= esc(Istilah::babak((string) $b['babak'], 'laporan')) ?><?php if (count($b['jam_seri'] ?? []) > 1) : ?><br><span class="seri"><?= esc(implode(' · ', array_map(static fn (array $s): string => $heat . ' ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), JadwalPertandingan::daftarSeri($b)))) ?></span><?php endif ?></td>
                     <?php if ($adaLokasi) : ?><td><?= esc($b['lokasi']) ?></td><?php endif ?>
                 </tr>
             <?php endforeach ?>

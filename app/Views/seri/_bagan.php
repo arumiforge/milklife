@@ -10,6 +10,9 @@
  * atau satu daftar urutan (start bersama satu kelompok, lapangan). Babak
  * berperingkat gabungan diberi catatan.
  *
+ * Istilah (F15-13): nama babak, judul heat atau kelompok, lintasan, dan
+ * tanda lolos Q memakai label web Pengaturan > Istilah.
+ *
  *     <?= view('seri/_bagan', ['bagan' => $bagan, 'jenisHasil' => 'waktu', 'publik' => true, 'aktif' => 12], ['saveData' => false]) ?>
  *
  * @var list<array<string, mixed>> $bagan      `SeriLintasan::bagan()`
@@ -21,6 +24,7 @@
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Istilah;
 
 // ikon-sprite: clock circle-play circle-check arrow-right arrow-down lock
 $warnaStatus = ['belum' => 'abu', 'berlangsung' => 'oranye', 'selesai' => 'hijau'];
@@ -35,25 +39,27 @@ $jumlah      = count($bagan);
         $alamat    = $publik ? ($b['dikunci'] ? site_url('jadwal/' . $b['id']) : null) : site_url('admin/seri/babak/' . $b['id']);
         $ini       = $aktif === $b['id'];
         $kolom     = $b['kolom'];
+        $namaBabak = Istilah::babak($b['nama']);
+        $sebutSeri = $kolom['seri'] === null ? '' : mb_strtolower(CaraStart::label($kolom['seri']));
         ?>
         <li class="flex min-w-0 flex-col lg:flex-row" data-bagan-babak="<?= $b['id'] ?>" data-status="<?= esc($b['status'], 'attr') ?>">
-            <section class="min-w-0 flex-1 rounded-2xl border <?= $ini ? 'border-gray-200 bg-primary-50' : 'border-gray-200 bg-white' ?> p-4 shadow-lembut" aria-label="<?= esc($b['nama'], 'attr') ?>">
+            <section class="min-w-0 flex-1 rounded-2xl border <?= $ini ? 'border-gray-200 bg-primary-50' : 'border-gray-200 bg-white' ?> p-4 shadow-lembut" aria-label="<?= esc($namaBabak, 'attr') ?>">
                 <header class="flex flex-wrap items-start justify-between gap-2">
                     <h3 class="min-w-0 text-base font-bold break-words text-primary-900">
                         <?php if ($alamat !== null && ! $ini) : ?>
-                            <a href="<?= esc($alamat, 'attr') ?>" class="underline hover:text-primary-700"><?= esc($b['nama']) ?></a>
+                            <a href="<?= esc($alamat, 'attr') ?>" class="underline hover:text-primary-700"><?= esc($namaBabak) ?></a>
                         <?php else : ?>
-                            <?= esc($b['nama']) ?>
+                            <?= esc($namaBabak) ?>
                         <?php endif ?>
                     </h3>
                     <?= komponen('lencana', ['label' => JadwalPertandingan::STATUS[$b['status']], 'warna' => $warnaStatus[$b['status']], 'ikon' => $ikonStatus[$b['status']]]) ?>
                 </header>
                 <p class="mt-1 text-sm text-gray-600">
                     <?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'] ?? null)) ?><?= $b['tanggal'] === null ? 'Jadwal menyusul' : esc(JadwalPertandingan::namaHari($b['tanggal']) . ($b['jam'] === null ? '' : ', ' . jam_id($b['jam']))) ?>
-                    <?php if ($b['jumlah_seri'] > 1 && $kolom['seri'] !== null) : ?> · <?= $b['jumlah_seri'] ?> <?= esc(mb_strtolower($kolom['seri'])) ?><?php endif ?>
+                    <?php if ($b['jumlah_seri'] > 1 && $kolom['seri'] !== null) : ?> · <?= $b['jumlah_seri'] ?> <?= esc($sebutSeri) ?><?php endif ?>
                 </p>
                 <?php if ($b['peringkat_gabungan']) : ?>
-                    <p class="mt-1 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>Peringkat gabungan semua <?= esc(mb_strtolower((string) $kolom['seri'])) ?> menurut waktu.</p>
+                    <p class="mt-1 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>Peringkat gabungan semua <?= esc($sebutSeri) ?> menurut waktu.</p>
                 <?php endif ?>
                 <?php if ($teksLolos !== '') : ?>
                     <p class="mt-1 text-sm font-semibold text-gray-800" data-aturan-lolos><?= esc($teksLolos) ?></p>
@@ -72,13 +78,13 @@ $jumlah      = count($bagan);
                                     <?php foreach ($peserta as $p) : ?>
                                         <?php $tanda = $b['tanda'][$p['kunci']] ?? null; ?>
                                         <li class="flex items-center gap-2 px-2 py-1.5 text-sm<?= $tanda !== null ? ' bg-green-50' : '' ?>" data-peserta-bagan="<?= esc($p['kunci'], 'attr') ?>">
-                                            <span class="w-6 shrink-0 text-center font-bold text-primary-800" title="<?= esc($kolom['tempat'], 'attr') ?>"><?= $p['lintasan'] ?? '–' ?></span>
+                                            <span class="w-6 shrink-0 text-center font-bold text-primary-800" title="<?= esc(CaraStart::label($kolom['tempat']), 'attr') ?>"><?= $p['lintasan'] ?? '–' ?></span>
                                             <span class="min-w-0 flex-1">
                                                 <span class="block font-semibold break-words text-gray-900"><?= esc($p['nama']) ?></span>
                                                 <span class="block truncate text-gray-600 <?= $publik ? 'text-sm' : 'text-xs' ?>"><?= esc($p['sekolah']) ?></span>
                                             </span>
                                             <?php if (($p['prestasi_teks'] ?? '') !== '') : ?><span class="shrink-0 font-semibold text-gray-700 <?= $publik ? 'text-sm' : 'text-xs' ?>"><?= esc($p['prestasi_teks']) ?></span><?php endif ?>
-                                            <?php if ($tanda !== null) : ?><span class="shrink-0 rounded-md bg-green-700 px-1.5 py-0.5 text-xs font-bold text-white" title="Lolos ke babak berikutnya" data-tanda-lolos="<?= $tanda ?>"><?= $tanda ?></span><?php endif ?>
+                                            <?php if ($tanda !== null) : ?><span class="shrink-0 rounded-md bg-green-700 px-1.5 py-0.5 text-xs font-bold text-white" title="Lolos ke babak berikutnya" data-tanda-lolos="<?= $tanda ?>"><?= esc(Istilah::kode($tanda)) ?></span><?php endif ?>
                                         </li>
                                     <?php endforeach ?>
                                 </ul>
