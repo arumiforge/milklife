@@ -10,7 +10,7 @@ Huruf standar PASI untuk dokumen resmi lomba (K290). Lisensinya ditangani penyel
 | `courbi.ttf` | Courier New Bold Italic |
 | `cour.otf` | Courier New Regular, bentuk OpenType CFF. Tidak dipakai mPDF (mPDF hanya membaca TTF) dan tidak ikut image Docker |
 
-Keempat TTF dipakai semua PDF resmi lewat `PdfHariLomba::opsiHurufResmi()`: lembar juri resmi, lalu Rekap UPP, Buku Acara, Buku Hasil, dan PDF Hasil Lengkap.
+Keempat TTF dipakai semua PDF resmi lewat `PdfHariLomba::opsiHurufResmi()`: lembar juri resmi, lalu Rekap UPP, Buku Acara, dan Buku Hasil (Hasil Lengkap).
 
 Bila berkas huruf diganti, hapus cache ukurannya di server supaya dibuat ulang: `writable/cache/mpdf/mpdf/ttfontdata/couriernew*` di volume app.
 
