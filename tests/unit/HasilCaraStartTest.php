@@ -73,4 +73,27 @@ final class HasilCaraStartTest extends CIUnitTestCase
         ];
         $this->assertSame(['a:3' => 1, 'a:1' => 2, 'a:2' => 3], SeriLintasan::urutanKomponenLapangan($peserta));
     }
+
+    public function testJudulSeriDanTempatHasil(): void
+    {
+        $this->assertSame('Heat 2', CaraStart::judulSeri('lintasan', CaraStart::kolom('lintasan', 2), 2));
+        $this->assertSame('Kelompok 1', CaraStart::judulSeri('bersama', CaraStart::kolom('bersama', 2), 1));
+        $this->assertSame('Urutan start', CaraStart::judulSeri('bersama', CaraStart::kolom('bersama', 1), 1));
+        $this->assertSame('Urutan tampil', CaraStart::judulSeri('lapangan', CaraStart::kolom('lapangan', 1), 1));
+        $this->assertSame('Belum dibagi', CaraStart::judulSeri('lintasan', CaraStart::kolom('lintasan', 2), 0));
+        $this->assertSame(['Lint.', 'Urut', 'Klp.', 'Heat'], array_map(CaraStart::singkat(...), ['Lintasan', 'Urutan', 'Kelompok', 'Heat']));
+
+        $baris = [['seri' => 2, 'lintasan' => 4], ['seri' => 1, 'lintasan' => 5], ['seri' => null, 'lintasan' => null]];
+        $this->assertSame(2, CaraStart::jumlahSeri($baris));
+        $this->assertSame('Heat 2 · Lint. 4', CaraStart::teksTempat(CaraStart::kolom('lintasan', 2), $baris[0]));
+        $this->assertSame('Kelompok 2 · Urut 4', CaraStart::teksTempat(CaraStart::kolom('bersama', 2), $baris[0]));
+        $this->assertSame('Urut 4', CaraStart::teksTempat(CaraStart::kolom('lapangan', 1), $baris[0]));
+        $this->assertSame('', CaraStart::teksTempat(CaraStart::kolom('lintasan', 2), $baris[2]));
+
+        $nomor = ['cara_start' => 'lintasan', 'jenis_hasil' => JenisHasil::WAKTU];
+        $this->assertSame(['kolom' => ['seri' => 'Heat', 'tempat' => 'Lintasan'], 'gabungan' => true, 'jumlah_seri' => 2, 'sebutan' => 'heat'], CaraStart::tampilHasil($nomor, ['final' => true, 'hasil' => $baris]));
+        $this->assertFalse(CaraStart::tampilHasil($nomor, ['final' => false, 'hasil' => $baris])['gabungan']);
+        $this->assertSame('kelompok', CaraStart::tampilHasil(['cara_start' => 'bersama'] + $nomor, ['final' => false, 'hasil' => $baris])['sebutan']);
+        $this->assertSame(['seri' => null, 'tempat' => 'Urutan'], CaraStart::tampilHasil(['cara_start' => 'bersama'] + $nomor, ['final' => true, 'hasil' => [$baris[0]]])['kolom']);
+    }
 }

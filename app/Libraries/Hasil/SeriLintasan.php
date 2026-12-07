@@ -1106,7 +1106,7 @@ final class SeriLintasan
      * serinya dikunci; tanda lolos (pilihan panitia, K196) dan prestasi hanya
      * bila hasil nomornya terbit. `ke` = nama babak tujuan yang lolos.
      *
-     * @return list<array{id: int, nama: string, final: bool, dikunci: bool, status: string, tanggal: string|null, jam: string|null, nomor_acara: int|null, jumlah_seri: int, peserta: int, seri: array<int, list<array<string, mixed>>>, tanda: array<string, string>, ke: string|null}>
+     * @return list<array{id: int, nama: string, final: bool, dikunci: bool, status: string, tanggal: string|null, jam: string|null, nomor_acara: int|null, jumlah_seri: int, peserta: int, seri: array<int, list<array<string, mixed>>>, tanda: array<string, string>, ke: string|null, cara_start: string|null, kolom: array{seri: string|null, tempat: string}, peringkat_gabungan: bool}>
      */
     public function bagan(int $nomorId, bool $publik, ?DateTimeInterface $kini = null): array
     {
@@ -1143,6 +1143,10 @@ final class SeriLintasan
                 'seri'        => $tampil ? self::perSeri($peserta) : [],
                 'tanda'       => $tanda,
                 'ke'          => $tanda === [] || $babak === null ? null : ($this->babakLolos($babak)['nama'] ?? null),
+                // Cara start (F15-11, K272): judul kolom dan peringkat gabungan.
+                'cara_start'  => $babak['aturan']['cara_start'] ?? null,
+                'kolom'       => $babak['kolom'] ?? CaraStart::kolom(null, 0),
+                'peringkat_gabungan' => $babak['peringkat_gabungan'] ?? false,
             ];
         }
 

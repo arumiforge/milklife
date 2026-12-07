@@ -14,22 +14,29 @@
  *
  * Judul kolom nomor atlet "BIB" (K248). Di halaman publik tabel memakai
  * bingkai dan kepala bersama `.tabel-publik` (F14-10).
+ *
+ * Cara start (F15-11, K272): tempat di bawah nama "Heat 2 · Lint. 4" untuk
+ * Heat dan lintasan, "Kelompok 2 · Urut 5" untuk start bersama beberapa
+ * kelompok, "Urut 3" untuk start bersama satu daftar dan lapangan. Babak
+ * berperingkat gabungan (Final beberapa heat) diberi catatan di atas tabel.
  */
 
-use App\Libraries\Hasil\PembagiSeri;
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\Rekor;
 
 $admin ??= false;
 
 $beregu   = $nomor['jenis'] === 'beregu';
-$lintasan = PembagiSeri::pakaiLintasan((string) $nomor['jenis_hasil']);
+$tampil   = CaraStart::tampilHasil($nomor, $babak);
 $lapangan = static fn (array $h): string => implode(' · ', array_filter([
-    ($h['seri'] ?? null) === null ? '' : ($lintasan ? 'Heat ' : 'Kelompok ') . $h['seri'],
-    ($h['lintasan'] ?? null) === null ? '' : ($lintasan ? 'Lint. ' : 'Urut ') . $h['lintasan'],
+    CaraStart::teksTempat($tampil['kolom'], $h),
     ($h['urutan_tiba'] ?? null) === null ? '' : 'Tiba ' . $h['urutan_tiba'],
 ]));
 ?>
+<?php if ($tampil['gabungan']) : ?>
+    <p class="mb-2 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>Peringkat gabungan <?= $tampil['jumlah_seri'] ?> <?= $tampil['sebutan'] ?> menurut waktu.</p>
+<?php endif ?>
 <div class="<?= $admin ? 'relative overflow-x-auto rounded-xl border border-gray-200' : 'tabel-publik' ?>" data-tabel-hasil>
     <div class="<?= $admin ? '' : 'tabel-publik-gulir' ?>">
     <table class="w-full text-left text-sm text-gray-700">
