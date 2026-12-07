@@ -112,7 +112,7 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
         <?php else : ?>
             <p class="mt-1 text-sm text-gray-600">Tekan nama babak untuk membagi, menggeser, atau mengunci daftar heat-nya.</p>
             <div class="mt-3">
-                <?= view('seri/_bagan', ['bagan' => $bagan, 'jenisHasil' => (string) $nomor['jenis_hasil'], 'publik' => false, 'aktif' => null, 'lintasan' => $lintasan], ['saveData' => false]) ?>
+                <?= view('seri/_bagan', ['bagan' => $bagan, 'jenisHasil' => (string) $nomor['jenis_hasil'], 'publik' => false, 'aktif' => null], ['saveData' => false]) ?>
             </div>
         <?php endif ?>
     </section>

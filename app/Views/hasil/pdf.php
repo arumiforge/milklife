@@ -5,12 +5,17 @@
  * Kepala kiri "HASIL LOMBA" dan nama nomornya, kanan logo; kaki nama acara dan
  * "hal : 1/2" (F14-04, K241).
  *
+ * Cara start (F15-11, K272): kolom Heat dan Lint. hanya untuk Heat dan
+ * lintasan, Kelompok (bila lebih dari satu) dan Urut untuk start bersama,
+ * Urut untuk lapangan. Babak berperingkat gabungan diberi catatan.
+ *
  * @var array<string, mixed>       $nomor     `HasilLomba::nomor()`
  * @var list<array<string, mixed>> $babak     `HasilLomba::semuaBabak()`
  * @var bool                       $logo      logo persegi ada (`var:logo`)
  */
 
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\Peringkat;
@@ -23,9 +28,7 @@ $adaRekor = false;
 foreach ($babak as $b) {
     $adaRekor = $adaRekor || in_array(true, array_column($b['hasil'], 'rekor'), true);
 }
-$kolom  = $beregu ? 7 : 9;
 // Hasil lapangan apa adanya (F12-02, K197): seri, lintasan, dan urutan tiba isian juri.
-$lintasan = App\Libraries\Hasil\PembagiSeri::pakaiLintasan((string) $nomor['jenis_hasil']);
 ?>
 <!doctype html>
 <html lang="id">
@@ -43,6 +46,7 @@ $lintasan = App\Libraries\Hasil\PembagiSeri::pakaiLintasan((string) $nomor['jeni
     .tebal { font-weight: bold; }
     .anggota { color: #5B6475; font-size: 8pt; }
     .kosong { color: #5B6475; text-align: center; padding: 6mm 0; }
+    .gabungan { color: #9A3412; font-weight: bold; margin-bottom: 1.5mm; }
 </style>
 </head>
 <body>
@@ -52,13 +56,21 @@ $lintasan = App\Libraries\Hasil\PembagiSeri::pakaiLintasan((string) $nomor['jeni
     <div class="kosong">Belum ada babak.</div>
 <?php endif ?>
 <?php foreach ($babak as $b) : ?>
+    <?php
+    $tampil = CaraStart::tampilHasil($nomor, $b);
+    $adaSeri = $tampil['kolom']['seri'] !== null;
+    $kolom   = ($beregu ? 6 : 8) + ($adaSeri ? 1 : 0);
+    ?>
     <h2><?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'] ?? null)) ?><?= esc($b['nama']) ?><?= $b['final'] ? ' (Final)' : '' ?></h2>
+    <?php if ($tampil['gabungan']) : ?>
+        <div class="gabungan">Peringkat gabungan <?= $tampil['jumlah_seri'] ?> <?= $tampil['sebutan'] ?> menurut waktu.</div>
+    <?php endif ?>
     <table class="data">
         <thead>
             <tr>
                 <th width="10mm">Per.</th>
-                <th width="10mm"><?= $lintasan ? 'Heat' : 'Klp.' ?></th>
-                <th width="10mm"><?= $lintasan ? 'Lint.' : 'Urut' ?></th>
+                <?php if ($adaSeri) : ?><th width="<?= $tampil['kolom']['seri'] === 'Heat' ? '10mm' : '16mm' ?>"><?= esc($tampil['kolom']['seri']) ?></th><?php endif ?>
+                <th width="10mm"><?= esc(CaraStart::singkat($tampil['kolom']['tempat'])) ?></th>
                 <th width="10mm">Tiba</th>
                 <?php if (! $beregu) : ?><th width="17mm">BIB</th><?php endif ?>
                 <th><?= $beregu ? 'Regu' : 'Nama' ?></th>
@@ -71,7 +83,7 @@ $lintasan = App\Libraries\Hasil\PembagiSeri::pakaiLintasan((string) $nomor['jeni
             <?php foreach ($b['hasil'] as $h) : ?>
                 <tr<?= $b['final'] && $h['peringkat'] !== null && $h['peringkat'] <= 3 ? ' class="juara"' : '' ?>>
                     <td class="tengah tebal"><?= $h['peringkat'] ?? '' ?></td>
-                    <td class="tengah"><?= $h['seri'] ?? '' ?></td>
+                    <?php if ($adaSeri) : ?><td class="tengah"><?= $h['seri'] ?? '' ?></td><?php endif ?>
                     <td class="tengah"><?= $h['lintasan'] ?? '' ?></td>
                     <td class="tengah"><?= $h['urutan_tiba'] ?? '' ?></td>
                     <?php if (! $beregu) : ?><td class="tebal"><?= esc((string) $h['nomor_dada']) ?></td><?php endif ?>

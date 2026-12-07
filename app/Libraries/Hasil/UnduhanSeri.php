@@ -18,6 +18,10 @@ use App\Libraries\Panel\EksporExcel;
  *   untuk juri. Babak yang belum dikunci diberi tanda "Belum dikunci".
  * - Excel: satu lembar per babak, kolom seri dan lintasan.
  * - Nomor acara babak (F11-07) di kepala tiap babak dan kolom Acara Excel.
+ * - Cara start (F15-11, K272): kolom Heat dan Lintasan hanya untuk Heat dan
+ *   lintasan; start bersama berkolom Kelompok (bila lebih dari satu) dan
+ *   Urutan; lapangan hanya Urutan. Kepala PDF yang semua babaknya tanpa
+ *   lintasan berjudul "DAFTAR START".
  *
  *     $unduhan = new UnduhanSeri('Lari 60 m putra – KU 10', $seri->untukUnduhan([12, 13]));
  *     $unduhan->pdf('f4');
@@ -37,6 +41,12 @@ final class UnduhanSeri
     public const LEMBAR_JURI = 'LEMBAR JURI';
 
     /**
+     * Judul kepala PDF daftar heat bila semua babaknya tanpa lintasan (start
+     * bersama atau lapangan, F15-11).
+     */
+    public const DAFTAR_START = 'DAFTAR START';
+
+    /**
      * @param string                     $judul    keterangan di bawah judul kepala, misalnya nama nomor, babak, atau hari
      * @param list<array<string, mixed>> $daftar   `SeriLintasan::untukUnduhan()`
      * @param string                     $dokumen  judul kepala: `HEAT` atau `LEMBAR_JURI`
@@ -53,7 +63,7 @@ final class UnduhanSeri
     public function html(bool $logo): string
     {
         return view('seri/pdf', [
-            'dokumen' => $this->dokumen,
+            'dokumen' => $this->kepala(),
             'judul'   => $this->judul,
             'daftar'  => $this->daftar,
             'logo'    => $logo,
@@ -65,31 +75,63 @@ final class UnduhanSeri
         return PdfHariLomba::pdf(($this->dokumen === self::LEMBAR_JURI ? 'Lembar juri ' : 'Daftar heat ') . $this->judul, $this->html(...), $kertas);
     }
 
-    public function excel(): EksporExcel
+    /**
+     * Judul kepala PDF: "DAFTAR START" bila semua babak tanpa lintasan.
+     */
+    private function kepala(): string
     {
-        $kolom = [
+        if ($this->dokumen !== self::HEAT || $this->daftar === []) {
+            return $this->dokumen;
+        }
+
+        foreach ($this->daftar as $d) {
+            if (($d['babak']['kolom'] ?? CaraStart::kolom(null, 0))['seri'] === 'Heat') {
+                return $this->dokumen;
+            }
+        }
+
+        return self::DAFTAR_START;
+    }
+
+    /**
+     * Kolom Excel satu babak menurut cara startnya (F15-11).
+     *
+     * @param array{seri: string|null, tempat: string} $tempat `CaraStart::kolom()`
+     *
+     * @return array<string, array{judul: string, jenis?: string}|string>
+     */
+    public static function kolomExcel(array $tempat, bool $acara): array
+    {
+        $kolom = ($acara ? ['acara' => ['judul' => 'Kode', 'jenis' => 'angka']] : []) + [
             'nomor'      => 'Nomor',
             'babak'      => 'Babak',
             'jadwal'     => 'Jadwal',
-            'seri'       => ['judul' => 'Heat', 'jenis' => 'angka'],
-            'lintasan'   => ['judul' => 'Lintasan/Urutan', 'jenis' => 'angka'],
+        ];
+
+        if ($tempat['seri'] !== null) {
+            $kolom['seri'] = ['judul' => $tempat['seri'], 'jenis' => 'angka'];
+        }
+
+        return $kolom + [
+            'lintasan'   => ['judul' => $tempat['tempat'], 'jenis' => 'angka'],
             'nomor_dada' => 'BIB',
             'nama'       => 'Nama/Regu',
             'anggota'    => 'Anggota',
             'sekolah'    => 'Sekolah',
             'prestasi'   => 'Prestasi',
         ];
+    }
 
+    public function excel(): EksporExcel
+    {
         // Nomor acara babak (F11-07), hanya bila ada babak yang punya nomor.
-        if (array_filter(array_map(static fn (array $d): ?int => $d['babak']['nomor_acara'] ?? null, $this->daftar)) !== []) {
-            $kolom = ['acara' => ['judul' => 'Kode', 'jenis' => 'angka']] + $kolom;
-        }
-
+        $acara = array_filter(array_map(static fn (array $d): ?int => $d['babak']['nomor_acara'] ?? null, $this->daftar)) !== [];
         $pakai = [];
         $utama = null;
 
         foreach ($this->daftar as $d) {
             $b      = $d['babak'];
+            $kolom  = self::kolomExcel($b['kolom'] ?? CaraStart::kolom(null, 0), $acara);
             $jadwal = self::jadwal($b);
             $baris  = [];
 
@@ -120,7 +162,7 @@ final class UnduhanSeri
             }
         }
 
-        return $utama ?? new EksporExcel('Daftar heat', $kolom);
+        return $utama ?? new EksporExcel('Daftar heat', self::kolomExcel(CaraStart::kolom(null, 0), false));
     }
 
     /**
