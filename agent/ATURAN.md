@@ -161,7 +161,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Tahap 13 dikerjakan paling banyak 3 sub-agen per gelombang; jadwal di `sumber/jadwal-seri-2/` adalah data awal yang disunting panitia di panel (K215).
 - Cetak BIB: tabel sekolah bernomor, berhalaman, bersaringan, bisa diurutkan; unduh semua dipisah Gambar (ZIP JPG) dan PDF, begitu juga per sekolah (K216).
 - Jam selalu 24 jam `07.00`, tanpa AM/PM dan tanpa "WIB"; isian jam panel bukan `type="time"`/`datetime-local` bawaan peramban (K217).
-- Data awal jadwal: Hari 1 = 9 Desember 2026, "40 M KU12 Final" = Final 40 m KU 8, kode urut ulang 101–184, baris Pa/Pi = babak putra dan putri berkode sama, jam apa adanya dengan tanda "jam tidak urut" di admin, tidak ada nomor lomba baru (K218).
+- Data awal jadwal: Hari 1 = 9 Desember 2026, "40 M KU12 Final" = Final 40 m KU 8, kode urut ulang menurut urutan baris (sejak jadwal FIKS 101–188, K275), baris Pa/Pi = babak putra dan putri berkode sama, jam apa adanya dengan tanda "jam tidak urut" di admin, tidak ada nomor lomba baru (K218).
 - Trilomba satu babak Final; jadwal menampilkan baris per komponen dengan kode dan jam sendiri (K221, K240).
 - Denah venue tampil di Jadwal publik, bisa diunduh di Unduhan, dan bisa diganti admin (K222).
 - Batal BIB diambil dan batal Ikut/Tidak ikut juga di Rekap kehadiran, dengan konfirmasi dan Riwayat; semua babak (termasuk nama lama) bisa dihapus dengan konfirmasi dan Riwayat (K224).
