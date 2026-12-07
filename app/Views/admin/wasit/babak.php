@@ -91,8 +91,8 @@ $pertama ??= array_key_first($seri);
 
 $petunjuk = match (true) {
     $tinggi                       => 'Lompat Tinggi: isi daftar ketinggian babak ini dulu, lalu tanda tiap ketinggian per atlet: O berhasil, XO, XXO, XXX gagal tiga kali, P lewat. Prestasi (tinggi terbaik dalam meter, misalnya 1,35) diisi dari lembar wasit; sistem tidak menghitungnya dari tanda.',
-    $tangan                       => 'Waktu tangan: tulis waktu stopwatch seperti 12,34 atau 12,4; dibulatkan ke atas ke 0,1 detik saat tersimpan.',
-    $jenis === JenisHasil::WAKTU => 'Tulis waktu seperti 12,34, atau 2:05,10 untuk lari jauh. Waktu foto finis boleh sampai seperseribu detik, misalnya 12,345.',
+    $tangan                       => 'Waktu tangan: tulis waktu stopwatch seperti 12,34, 12,4, atau 01\'05"1; dibulatkan ke atas ke 0,1 detik saat tersimpan.',
+    $jenis === JenisHasil::WAKTU => 'Tulis waktu seperti 12,34, atau 01\'05"10 (boleh juga 1:05,10) mulai satu menit. Waktu foto finis boleh sampai seperseribu detik, misalnya 12,345.',
     $jenis === JenisHasil::JARAK => 'Tulis jarak tiap percobaan dalam meter, misalnya 3,45. Tekan X untuk percobaan gagal; kosongkan percobaan yang tidak dilakukan. Prestasinya jarak sah terjauh; bila semua X, keterangan NM terisi sendiri.',
     $jenis === JenisHasil::POIN  => 'Tulis poin akhir berupa angka bulat, misalnya 1250.',
     default                       => 'Tulis prestasi tiap komponen: waktu lari seperti 7,00 dan jarak dalam meter seperti 4,25. Poinnya dihitung dari tabel skor saat tersimpan.',

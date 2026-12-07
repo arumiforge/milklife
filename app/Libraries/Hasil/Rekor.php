@@ -547,7 +547,7 @@ final class Rekor
         return match ($jenisHasil) {
             JenisHasil::JARAK => 'Tulis dalam meter, misalnya 3,45.',
             JenisHasil::POIN, JenisHasil::MULTI => 'Tulis poinnya, misalnya 1250.',
-            default => 'Tulis waktunya, misalnya 12,34 atau 2:05,10.',
+            default => 'Tulis waktunya, misalnya 12,34 atau 01\'05"10.',
         };
     }
 

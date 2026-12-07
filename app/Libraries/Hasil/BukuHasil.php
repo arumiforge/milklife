@@ -620,7 +620,9 @@ final class BukuHasil
 
     /**
      * Prestasi gaya contoh: titik desimal, jarak bersatuan m. "5,03" => "5.03m",
-     * "1:05,20" => "1:05.20". Teks lain (X, -, poin) tetap.
+     * "1:05,20" => "1:05.20". Waktu gaya panitia ("01'05"20", K296) kembali ke
+     * format lama dulu, sehingga Buku Hasil dan lembar resmi tidak berubah.
+     * Teks lain (X, -, poin) tetap.
      */
     public static function tulisPrestasi(string $teks, string $jenis): string
     {
@@ -628,7 +630,7 @@ final class BukuHasil
             return '';
         }
 
-        $teks = str_replace(',', '.', $teks);
+        $teks = str_replace(',', '.', Prestasi::keResmi($teks));
 
         return $jenis === JenisHasil::JARAK && preg_match('/^\d/', $teks) === 1 ? $teks . 'm' : $teks;
     }

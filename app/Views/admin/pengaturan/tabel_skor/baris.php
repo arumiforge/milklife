@@ -69,7 +69,7 @@ $galatBaris = $galat === [] ? '' : ' aria-describedby="baris-galat"';
 
             <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="impor" aria-labelledby="judul-impor">
                 <h3 class="text-lg font-bold text-gray-900" id="judul-impor">Ganti dari Excel</h3>
-                <p class="mt-1 text-sm text-gray-600">Kolom A prestasi (misalnya <?= $contoh ?><?= $waktu ? ' atau 2:05,10' : '' ?>), kolom B poin. Baris judul boleh ada. Semua baris <?= esc($judul) ?> diganti isi berkas. Bila ada baris yang salah, tidak ada yang diganti.</p>
+                <p class="mt-1 text-sm text-gray-600">Kolom A prestasi (misalnya <?= $contoh ?><?= $waktu ? ' atau 02\'05"10' : '' ?>), kolom B poin. Baris judul boleh ada. Semua baris <?= esc($judul) ?> diganti isi berkas. Bila ada baris yang salah, tidak ada yang diganti.</p>
                 <?php if ($galatImpor !== []) : ?>
                     <?= komponen('peringatan', ['jenis' => 'bahaya', 'isi' => '<ul class="list-disc space-y-0.5 ps-5">' . implode('', array_map(static fn (string $pesan): string => '<li>' . esc($pesan) . '</li>', $galatImpor)) . '</ul>', 'kelas' => 'mt-3', 'atribut' => ['id' => 'galat-impor']]) ?>
                 <?php endif ?>

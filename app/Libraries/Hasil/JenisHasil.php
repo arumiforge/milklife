@@ -43,7 +43,7 @@ final class JenisHasil
      * @var array<string, string>
      */
     public const KETERANGAN = [
-        self::WAKTU => 'makin kecil makin baik; ditulis 12,34 atau 2:05,10',
+        self::WAKTU => 'makin kecil makin baik; ditulis 12,34 atau 02\'05"10',
         self::JARAK => 'makin jauh makin baik; ditulis dalam meter, misalnya 3,45',
         self::POIN  => 'makin besar makin baik; poin akhir ditulis langsung, misalnya 1250',
         self::MULTI => 'makin besar makin baik; prestasi tiap komponen diisi, poinnya dihitung dari tabel skor',

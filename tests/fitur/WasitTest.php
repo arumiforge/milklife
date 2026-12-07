@@ -169,6 +169,29 @@ final class WasitTest extends UjiBasisData
         $this->assertSame('hilang', $this->simpan(999999, 1, [$a['id'] => ['prestasi' => '9,87']])['status']);
     }
 
+    public function testWaktuFormatLamaDanGayaPanitiaDiterima(): void
+    {
+        // F15-24, K296 butir 8: isian menerima 3:38,25 dan 03'38"25 (juga petik ponsel); tampil gaya panitia.
+        $babak = $this->babak(3, 1);
+        [$a, $b, $c] = array_values($this->baris($babak, 1));
+
+        $jawab = $this->simpan($babak, 1, [
+            $a['id'] => ['prestasi' => '3:38,25', 'versi' => '0'],
+            $b['id'] => ['prestasi' => '03\'38"26', 'versi' => '0'],
+            $c['id'] => ['prestasi' => '3’38”27', 'versi' => '0'],
+        ]);
+        $this->assertSame('tersimpan', $jawab['status']);
+        $tersimpan = $this->baris($babak, 1);
+        $this->assertSame(['21825', '21826', '21827'], [(string) $tersimpan[$a['id']]['prestasi'], (string) $tersimpan[$b['id']]['prestasi'], (string) $tersimpan[$c['id']]['prestasi']]);
+        $this->assertSame('03\'38"25', $jawab['baris'][$a['id']]['prestasi']);
+        $this->assertSame('03\'38"25', $jawab['baris'][$a['id']]['isian']);
+
+        // Halaman isian menulis gaya panitia dan contoh yang menyebutnya.
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT));
+        $this->assertSame('03\'38"25', $x->query('//input[@name="hasil[' . $a['id'] . '][prestasi]"]')->item(0)->getAttribute('value'));
+        $this->assertStringContainsString('01\'05"10', $x->document->textContent);
+    }
+
     public function testVersiBarisMenolakIsianLama(): void
     {
         $babak = $this->babak(2, 1);

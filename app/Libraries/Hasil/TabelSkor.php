@@ -283,9 +283,9 @@ final class TabelSkor
      * Baris tabel dari sel Excel (dua kolom: prestasi, poin). Baris pertama
      * yang bukan angka (judul kolom) dan baris kosong dilewati.
      *
-     * Prestasi boleh ditulis seperti di formulir hasil (7,00; 2:05,10; 4,25)
-     * atau angka Excel. Waktu yang dibaca Excel sebagai jam (pecahan hari,
-     * misalnya 2:05,10) diubah ke detik.
+     * Prestasi boleh ditulis seperti di formulir hasil (7,00; 02'05"10;
+     * 2:05,10; 4,25) atau angka Excel. Waktu yang dibaca Excel sebagai jam
+     * (pecahan hari, misalnya 2:05,10) diubah ke detik.
      *
      * @param list<list<mixed>> $sel
      *

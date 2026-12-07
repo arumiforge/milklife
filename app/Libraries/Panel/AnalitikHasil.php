@@ -349,7 +349,7 @@ final class AnalitikHasil extends AnalitikBagian
             'median'        => 'Median',
             'rata'          => 'Rata-rata',
             'terlemah'      => 'Terlemah',
-        ], $baris, false, 'Waktu dalam detik (menit:detik bila lebih dari satu menit), jarak dalam meter. Semua babak.');
+        ], $baris, false, 'Waktu dalam detik (menit\'detik"perseratus bila satu menit atau lebih, misalnya 03\'38"25), jarak dalam meter. Semua babak.');
     }
 
     /**
