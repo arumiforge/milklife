@@ -10,6 +10,8 @@
  * @var array{hari: string, sesi: string, cari: string, belum: bool} $saringan
  * @var array<string, mixed>                      $sesi
  * @var bool                                      $adaBabak  ada babak sebelum disaring
+ * @var bool                                      $bawaan    saringan bawaan hari lomba (F15-34)
+ * @var string                                    $kueriDaftar kueri saringan aktif untuk tautan babak
  */
 
 use App\Libraries\SesiAdmin;
@@ -38,7 +40,7 @@ $terbatas = SesiAdmin::terbatas();
     <?php elseif (! $adaBabak) : ?>
         <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'calendar-x', 'judul' => 'Belum ada babak', 'teks' => 'Isian wasit dibuat dari babak tiap nomor lomba. Tambahkan babak (misalnya Penyisihan dan Final) di Hasil lomba, lalu kembali ke sini.', 'aksi' => komponen('tombol', ['label' => 'Buka hasil lomba', 'href' => site_url('admin/hasil'), 'ikon' => 'trophy'])]) ?>
     <?php else : ?>
-        <?= view('admin/juri/_daftar_babak', ['hari' => $hari, 'semuaHari' => $semuaHari, 'hariIni' => $hariIni, 'saringan' => $saringan, 'sesi' => $sesi, 'alamat' => 'admin/wasit', 'tautan' => 'admin/wasit/babak/', 'isian' => true], ['saveData' => false]) ?>
+        <?= view('admin/juri/_daftar_babak', ['hari' => $hari, 'semuaHari' => $semuaHari, 'hariIni' => $hariIni, 'saringan' => $saringan, 'bawaan' => $bawaan, 'kueriDaftar' => $kueriDaftar, 'sesi' => $sesi, 'alamat' => 'admin/wasit', 'tautan' => 'admin/wasit/babak/', 'isian' => true], ['saveData' => false]) ?>
     <?php endif ?>
 </div>
 <?= $this->endSection() ?>

@@ -7,12 +7,11 @@ use App\Libraries\Hasil\FotoLembarJuri;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\LembarJuri;
-use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\SesiAdmin;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
-use DateTimeImmutable;
+use CodeIgniter\I18n\Time;
 
 /**
  * Isian wasit (F13-02, K223): `admin/wasit`, untuk admin dan akun wasit.
@@ -20,10 +19,13 @@ use DateTimeImmutable;
  * apa adanya (K197), satu heat sekali simpan.
  *
  * - `index`: babak per hari jadwal dengan saringan hari, sesi, kata cari,
- *   dan belum lengkap (sama dengan Lembar juri).
+ *   dan belum lengkap (sama dengan Lembar juri), termasuk saringan bawaan
+ *   hari lomba (F15-34, `JuriController::saringanBawaan()`).
  * - `babak`: tiap heat satu blok yang bisa dibuka-tutup (Buka semua, Tutup
  *   semua), kartu ringkas per atlet (3 per baris di layar lebar, 1 di
  *   ponsel), dan foto lembar juri heat itu (`aset/js/admin-juri.js`).
+ *   Kembali ke daftar (saringan dari `?kembali=`) dan Babak berikutnya di
+ *   sesi yang sama (F15-34, `JuriController::dataNavigasi()`).
  * - `simpan`: satu heat lewat `IsianWasit::simpanSeri()`. Dari skrip
  *   (`aset/js/admin-wasit.js`) dijawab JSON, tanpa skrip dialihkan kembali ke
  *   heat itu (isian yang salah dikembalikan lewat sesi kilat). Angin heat
@@ -38,17 +40,8 @@ class WasitController extends BaseController
     {
         // Foto babak yang sudah dihapus (baris terhapus berantai) dibersihkan di sini juga.
         (new FotoLembarJuri())->bersihkanYatim();
-        $daftar   = (new LembarJuri())->daftar(new DateTimeImmutable());
-        $saringan = JuriController::saringan($this->request->getGet());
 
-        return view('admin/wasit/index', [
-            'hari'      => LembarJuri::saring($daftar['hari'], $saringan),
-            'semuaHari' => array_keys($daftar['hari']),
-            'hariIni'   => $daftar['hari_ini'],
-            'saringan'  => $saringan,
-            'sesi'      => (new SesiLomba())->semua(),
-            'adaBabak'  => $daftar['hari'] !== [],
-        ]);
+        return view('admin/wasit/index', JuriController::dataDaftar($this->request->getGet(), Time::now()));
     }
 
     public function babak(int $id): string
@@ -59,7 +52,7 @@ class WasitController extends BaseController
 
         $isian   = (new HasilLomba())->babak($id);
 
-        return view('admin/wasit/babak', $heat + [
+        return view('admin/wasit/babak', $heat + JuriController::dataNavigasi($id, 'admin/wasit', $this->request->getGet('kembali')) + [
             // Isian laporan (F15-14): angin per heat dan daftar ketinggian Lompat Tinggi.
             'anginSeri'  => $isian['angin_seri'] ?? [],
             'ketinggian' => $isian['ketinggian'] ?? [],
@@ -82,7 +75,8 @@ class WasitController extends BaseController
             return $this->response->setJSON($hasil + ['csrf' => csrf_hash()]);
         }
 
-        $alamat = site_url('admin/wasit/babak/' . $id) . '?seri=' . $seri . '#seri-' . $seri;
+        $daftar = JuriController::kueriKembali($this->request->getPost('kembali'), 'admin/wasit');
+        $alamat = site_url('admin/wasit/babak/' . $id) . '?seri=' . $seri . ($daftar === '' ? '' : '&kembali=' . rawurlencode('admin/wasit?' . $daftar)) . '#seri-' . $seri;
 
         if ($hasil['status'] === 'tersimpan') {
             // Peringkat berbeda dari urutan prestasi (F15-27): tetap tersimpan, diberitahukan.

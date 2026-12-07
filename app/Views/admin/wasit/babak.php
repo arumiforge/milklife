@@ -41,6 +41,10 @@
  *   prestasi sama di kartu (`[data-tanda-sama]`), dan dialog peringkat
  *   berbeda sebelum simpan (`admin/_dialog_peringkat`). Logika di
  *   `aset/js/urut-peringkat.js`, sama dengan `UrutPeringkat`.
+ * - Navigasi (F15-34, `admin/juri/_navigasi_babak`): Kembali ke daftar
+ *   dengan saringan yang dipakai dan Babak berikutnya di sesi yang sama;
+ *   saringan daftar ikut terkirim (`kembali`) supaya simpan tanpa skrip
+ *   tidak menghilangkannya.
  *
  * @var CodeIgniter\View\View $this
  * @var array<string, mixed>  $babak  `SeriLintasan::babak()`
@@ -50,6 +54,9 @@
  * @var bool                  $admin   akun admin (tautan ke hasil nomor untuk Terbitkan, dan ke foto lembar juri)
  * @var array<int, string>    $anginSeri  angin tersimpan per heat (F15-14)
  * @var list<int>             $ketinggian daftar ketinggian Lompat Tinggi (F15-14)
+ * @var string                $alamatDaftar daftar Isian wasit dengan saringan (F15-34)
+ * @var string                $kueriDaftar  kueri saringan daftar, boleh kosong
+ * @var array<string, mixed>|null $berikutnya babak berikutnya di sesi yang sama
  */
 
 use App\Libraries\Hasil\Angin;
@@ -137,6 +144,8 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
 
 <?= $this->section('isi') ?>
 <div class="group/wasit space-y-4 p-4 sm:px-6 sm:py-4 lg:data-[panel-foto=kanan]:pe-[calc(42vw+2rem)] lg:data-[panel-foto=kiri]:ps-[calc(42vw-16rem)]" data-halaman-wasit data-ruang-penampil data-panel-foto="tutup" data-jenis-hasil="<?= esc($jenis, 'attr') ?>" data-waktu-tangan="<?= $tangan ? '1' : '0' ?>" data-gabungan="<?= $gabungan ? '1' : '0' ?>">
+
+    <?= view('admin/juri/_navigasi_babak', ['alamat' => 'admin/wasit', 'alamatDaftar' => $alamatDaftar ?? site_url('admin/wasit'), 'kueriDaftar' => $kueriDaftar ?? '', 'berikutnya' => $berikutnya ?? null], ['saveData' => false]) ?>
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-babak-wasit">
         <h2 id="judul-babak-wasit" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($istilah['nama']) ?> <?= esc($istilah['kelompok_umur']) ?> · <?= esc($istilah['babak']) ?></h2>
@@ -226,6 +235,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                         <form action="<?= site_url('admin/wasit/babak/' . $babak['id']) ?>" method="post" novalidate class="space-y-3" data-form-seri="<?= $n ?>" data-babak="<?= $babak['id'] ?>" aria-label="Isian <?= esc($nama, 'attr') ?>">
                             <?= csrf_field() ?>
                             <input type="hidden" name="seri" value="<?= $n ?>">
+                            <?php if (($kueriDaftar ?? '') !== '') : ?><input type="hidden" name="kembali" value="<?= esc('admin/wasit?' . $kueriDaftar, 'attr') ?>"><?php endif ?>
                             <div class="flex flex-wrap items-center gap-3 rounded-xl border border-oranye-300 bg-oranye-50 p-3" role="region" aria-labelledby="draf-<?= $n ?>-judul" data-draf-seri="<?= esc($sebutan, 'attr') ?>" hidden>
                                 <p class="min-w-0 flex-1 basis-60 text-sm text-gray-800">
                                     <span id="draf-<?= $n ?>-judul" class="block font-bold text-gray-900">Ada isian yang belum tersimpan</span>

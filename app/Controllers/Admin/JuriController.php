@@ -13,7 +13,8 @@ use App\Libraries\SesiAdmin;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
-use DateTimeImmutable;
+use CodeIgniter\I18n\Time;
+use DateTimeInterface;
 
 /**
  * Lembar juri di panel (F9-09; foto lembar juri F13-02, K223): `admin/juri`.
@@ -22,8 +23,14 @@ use DateTimeImmutable;
  * admin atau wasit di Isian wasit (`WasitController`).
  *
  * - `index`: babak per hari jadwal, hari ini di atas, dengan saringan hari,
- *   sesi, kata cari, dan belum lengkap.
+ *   sesi, kata cari, dan belum lengkap. Tanpa saringan di alamat, pada hari
+ *   lomba daftar langsung tersaring hari ini, sesi yang sedang berjalan
+ *   menurut jam WIB, dan belum lengkap (F15-34, K304 butir 1;
+ *   `saringanBawaan()`); `?semua=1` menampilkan semua babak.
  * - `babak`: satu blok per heat: jam, peserta, foto lembar juri, unggah.
+ *   Kembali ke daftar membawa saringan dari `?kembali=` (hanya alamat daftar
+ *   panel ini, `kueriKembali()`), dan Babak berikutnya di sesi yang sama
+ *   (`babakBerikutnya()`).
  * - `pdf`: lembar juri satu babak menurut cara start (`LembarJuri::pdf()`,
  *   F15-10): per heat dengan lintasan, per kelompok start bersama dengan
  *   urutan tiba dan waktu, atau satu daftar lapangan dengan percobaan.
@@ -42,17 +49,7 @@ class JuriController extends BaseController
     {
         (new FotoLembarJuri())->bersihkanYatim();
 
-        $daftar   = (new LembarJuri())->daftar(new DateTimeImmutable());
-        $saringan = self::saringan($this->request->getGet());
-
-        return view('admin/juri/index', [
-            'hari'      => LembarJuri::saring($daftar['hari'], $saringan),
-            'semuaHari' => array_keys($daftar['hari']),
-            'hariIni'   => $daftar['hari_ini'],
-            'saringan'  => $saringan,
-            'sesi'      => (new SesiLomba())->semua(),
-            'adaBabak'  => $daftar['hari'] !== [],
-        ]);
+        return view('admin/juri/index', self::dataDaftar($this->request->getGet(), Time::now()));
     }
 
     public function babak(int $id): string
@@ -60,7 +57,7 @@ class JuriController extends BaseController
         $heat = (new LembarJuri())->heat($id) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan.');
         $buka = $this->request->getGet('seri');
 
-        return view('admin/juri/babak', $heat + [
+        return view('admin/juri/babak', $heat + self::dataNavigasi($id, 'admin/juri', $this->request->getGet('kembali')) + [
             'buka'    => is_numeric($buka) ? (int) $buka : null,
             'peran'   => SesiAdmin::peran(),
             'adminId' => self::adminId(),
@@ -95,7 +92,7 @@ class JuriController extends BaseController
         }
 
         $hasil  = (new FotoLembarJuri())->unggah($id, $seri, $this->request->getFileMultiple('foto') ?? []);
-        $alamat = self::alamatSeri($id, $seri);
+        $alamat = self::alamatSeri($id, $seri, self::kueriKembali($this->request->getPost('kembali'), 'admin/juri'));
 
         if ($hasil['tersimpan'] === 0) {
             return redirect()->to($alamat)->with('pesan_galat', 'Foto belum tersimpan. ' . implode(' ', $hasil['galat']));
@@ -217,9 +214,178 @@ class JuriController extends BaseController
         ];
     }
 
-    public static function alamatSeri(int $babakId, int $seri): string
+    /**
+     * Data halaman daftar babak Lembar juri dan Isian wasit: daftar tersaring,
+     * saringan aktif, apakah itu saringan bawaan (F15-34), dan kueri saringan
+     * untuk tautan babak (`kembali`).
+     *
+     * @param array<string, mixed> $kueri
+     *
+     * @return array<string, mixed>
+     */
+    public static function dataDaftar(array $kueri, DateTimeInterface $kini): array
     {
-        return site_url('admin/juri/babak/' . $babakId) . '?seri=' . $seri . '#seri-' . $seri;
+        $daftar = (new LembarJuri())->daftar($kini);
+        $sesi   = (new SesiLomba())->semua();
+        $hariIni = $daftar['hari_ini'];
+        $pilih  = self::saringanBawaan($kueri, $hariIni, array_values(array_filter($sesi, static fn (array $s): bool => $s['tanggal'] === $hariIni)), $kini);
+
+        return [
+            'hari'        => LembarJuri::saring($daftar['hari'], $pilih['saringan']),
+            'semuaHari'   => array_keys($daftar['hari']),
+            'hariIni'     => $hariIni,
+            'saringan'    => $pilih['saringan'],
+            'bawaan'      => $pilih['bawaan'],
+            // Di luar hari lomba tanpa saringan: tautan babak tanpa `kembali` (daftar biasa sama saja).
+            'kueriDaftar' => ($kueriSaring = self::kueriDaftar($pilih['saringan'])) === 'semua=1' && $hariIni === null ? '' : $kueriSaring,
+            'sesi'        => $sesi,
+            'adaBabak'    => $daftar['hari'] !== [],
+        ];
+    }
+
+    /**
+     * Saringan daftar babak dengan saringan bawaan hari lomba (murni, F15-34,
+     * K304 butir 1). Bila kueri membawa salah satu saringan (`hari`, `sesi`,
+     * `cari`, `belum`) atau `semua`, kueri itu dipakai apa adanya. Bila tidak
+     * dan hari ini punya babak (`$hariIni`), saringannya hari ini, sesi yang
+     * sedang berjalan menurut jam `$kini` (sesi terakhir yang sudah mulai;
+     * sebelum sesi pertama: sesi pertama, yaitu sesi berikutnya), dan belum
+     * lengkap. Di luar hari lomba tanpa saringan, seperti sebelumnya.
+     *
+     * @param array<string, mixed>                 $kueri
+     * @param list<array{jam: string, nomor: int}> $sesiHari sesi hari ini, urut jam
+     *
+     * @return array{saringan: array{hari: string, sesi: string, cari: string, belum: bool}, bawaan: bool}
+     */
+    public static function saringanBawaan(array $kueri, ?string $hariIni, array $sesiHari, DateTimeInterface $kini): array
+    {
+        foreach (['hari', 'sesi', 'cari', 'belum', 'semua'] as $kunci) {
+            if (array_key_exists($kunci, $kueri)) {
+                return ['saringan' => self::saringan($kueri), 'bawaan' => false];
+            }
+        }
+
+        if ($hariIni === null) {
+            return ['saringan' => self::saringan([]), 'bawaan' => false];
+        }
+
+        $sesiHari = array_values($sesiHari);
+        $indeks   = SesiLomba::indeks($kini->format('H:i'), $sesiHari);
+
+        return [
+            'saringan' => [
+                'hari'  => $hariIni,
+                'sesi'  => $indeks === null ? '' : 'sesi-' . $sesiHari[$indeks]['nomor'],
+                'cari'  => '',
+                'belum' => true,
+            ],
+            'bawaan' => true,
+        ];
+    }
+
+    /**
+     * Kueri alamat daftar untuk saringan ini (`hari=…&sesi=…&belum=1`);
+     * tanpa saringan apa pun `semua=1`, supaya kembali ke daftar tidak
+     * memasang saringan bawaan lagi.
+     *
+     * @param array{hari: string, sesi: string, cari: string, belum: bool} $saringan
+     */
+    public static function kueriDaftar(array $saringan): string
+    {
+        $kueri = array_filter([
+            'hari'  => $saringan['hari'],
+            'sesi'  => $saringan['sesi'],
+            'cari'  => $saringan['cari'],
+            'belum' => $saringan['belum'] ? '1' : '',
+        ], static fn (string $nilai): bool => $nilai !== '');
+
+        return $kueri === [] ? 'semua=1' : http_build_query($kueri, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
+     * Kueri daftar dari isian `kembali` (murni, F15-34): hanya alamat daftar
+     * panel ini sendiri (`$alamat`, misalnya `admin/wasit?hari=…`, boleh
+     * diawali `/`). Saringannya dibaca ulang lewat `saringan()` lalu ditulis
+     * ulang, jadi alamat luar, skema, atau isian asing tidak pernah ikut.
+     * `''` bila `kembali` kosong atau ditolak (daftar dengan saringan bawaan).
+     */
+    public static function kueriKembali(mixed $kembali, string $alamat): string
+    {
+        if (! is_string($kembali) || $kembali === '' || strlen($kembali) > 300) {
+            return '';
+        }
+
+        if (preg_match('#^/?' . preg_quote($alamat, '#') . '(?:\?([A-Za-z0-9_.~%&=+-]*))?$#D', $kembali, $cocok) !== 1) {
+            return '';
+        }
+
+        parse_str($cocok[1] ?? '', $kueri);
+
+        return self::kueriDaftar(self::saringan($kueri));
+    }
+
+    /**
+     * Tautan Kembali ke daftar dan Babak berikutnya di halaman satu babak
+     * (F15-34): `kueriDaftar` (kueri daftar yang sudah diperiksa, kosong bila
+     * tanpa `kembali`), `alamatDaftar`, dan `berikutnya` (butir
+     * `LembarJuri::daftar()` atau null).
+     *
+     * @return array{kueriDaftar: string, alamatDaftar: string, berikutnya: array<string, mixed>|null}
+     */
+    public static function dataNavigasi(int $id, string $alamat, mixed $kembali): array
+    {
+        $kueri = self::kueriKembali($kembali, $alamat);
+
+        return [
+            'kueriDaftar'  => $kueri,
+            'alamatDaftar' => site_url($alamat) . ($kueri === '' ? '' : '?' . $kueri),
+            'berikutnya'   => self::babakBerikutnya((new LembarJuri())->daftar(Time::now())['hari'], $id),
+        ];
+    }
+
+    /**
+     * Babak sesudah `$id` di hari dan sesi yang sama (murni, F15-34), menurut
+     * urutan `LembarJuri::daftar()` (jam, lalu kode). `null` bila `$id`
+     * babak terakhir sesinya atau tidak ada di daftar. Babak tanpa jam hanya
+     * bersambung dengan babak tanpa jam di hari yang sama.
+     *
+     * @param array<string, list<array<string, mixed>>> $hari `LembarJuri::daftar()['hari']`
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function babakBerikutnya(array $hari, int $id): ?array
+    {
+        foreach ($hari as $daftar) {
+            $daftar = array_values($daftar);
+
+            foreach ($daftar as $i => $b) {
+                if ($b['id'] !== $id) {
+                    continue;
+                }
+
+                $lanjut = $daftar[$i + 1] ?? null;
+
+                return $lanjut !== null && ($lanjut['sesi'] ?? '') === ($b['sesi'] ?? '') ? $lanjut : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Alamat satu babak yang membawa saringan daftar (`?kembali=`), untuk
+     * kartu babak di daftar dan tombol Babak berikutnya (F15-34).
+     */
+    public static function alamatBabak(string $alamat, int $id, string $kueriDaftar): string
+    {
+        return site_url($alamat . '/babak/' . $id) . ($kueriDaftar === '' ? '' : '?kembali=' . rawurlencode($alamat . '?' . $kueriDaftar));
+    }
+
+    public static function alamatSeri(int $babakId, int $seri, string $kueriDaftar = ''): string
+    {
+        $kembali = $kueriDaftar === '' ? '' : '&kembali=' . rawurlencode('admin/juri?' . $kueriDaftar);
+
+        return site_url('admin/juri/babak/' . $babakId) . '?seri=' . $seri . $kembali . '#seri-' . $seri;
     }
 
     public static function adminId(): ?int

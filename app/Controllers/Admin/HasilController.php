@@ -21,6 +21,9 @@ use CodeIgniter\HTTP\ResponseInterface;
  * Hasil lomba di panel admin (F8-04, K124): `admin/hasil`.
  *
  * - `index`: nomor lomba per kelompok umur dengan banyak babak, ada Final, dan tanda terbit.
+ *   Saringan hari, keadaan (belum diisi, diisi belum terbit, terbit), dan cari
+ *   nama nomor atau kode lewat kueri `hari`, `keadaan`, `cari`, dengan jumlah
+ *   per keadaan (F15-34, K304 butir 3; `saringanNomor()`, `saringNomor()`).
  * - `nomor`: babak satu nomor beserta hasilnya, tambah babak, Terbitkan/Tarik kembali, unduh PDF/Excel.
  * - `babak`: isian hasil apa adanya (K197): peringkat, lintasan, urutan tiba, prestasi, dan keterangan; atur peserta; jadwal babak (F9-07); ubah dan hapus babak; kotak Alur isian (F13-05). Tombol Isi peringkat dari prestasi dan pemberitahuan peringkat berbeda (F15-27, K299).
  * - `jpg`: flyer JPG hasil final (F14-07, K242), hanya untuk nomor yang sudah terbit.
@@ -43,18 +46,117 @@ class HasilController extends BaseController
         $this->hasil = new HasilLomba();
     }
 
+    /**
+     * Keadaan hasil satu nomor untuk saringan Hasil lomba (F15-34).
+     */
+    public const KEADAAN_NOMOR = ['belum' => 'Belum diisi', 'diisi' => 'Diisi, belum terbit', 'terbit' => 'Terbit'];
+
     public function index(): string
     {
-        $ku = $this->hasil->daftarNomor();
+        $ku       = $this->hasil->daftarNomor();
+        $babak    = (new JadwalPertandingan())->semua();
+        $saringan = self::saringanNomor($this->request->getGet());
+        $saring   = self::saringNomor($ku, $babak, $saringan);
 
         return view('admin/hasil/index', [
-            'kelompokUmur' => $ku,
-            // Tombol Buku Hasil per hari (F15-15).
-            'hari'      => JadwalPertandingan::hariJadwal((new JadwalPertandingan())->semua(), []),
+            'kelompokUmur' => $saring['ku'],
+            'adaNomor'     => $ku !== [],
+            'saringan'     => $saringan,
+            'jumlah'       => $saring['jumlah'],
+            // Tombol Buku Hasil per hari (F15-15), juga pilihan saringan Hari.
+            'hari'      => JadwalPertandingan::hariJadwal($babak, []),
             'adaTerbit' => $this->hasil->adaTerbit(),
             // Peringatan batas peserta (F11-03).
             'peringatan' => (new StatusNomor())->peringatanNomor(array_merge(...array_column($ku, 'nomor'))),
         ]);
+    }
+
+    /**
+     * Saringan daftar nomor Hasil lomba dari kueri (`hari`, `keadaan`, `cari`).
+     *
+     * @param array<string, mixed> $kueri
+     *
+     * @return array{hari: string, keadaan: string, cari: string}
+     */
+    public static function saringanNomor(array $kueri): array
+    {
+        $hari    = $kueri['hari'] ?? null;
+        $keadaan = $kueri['keadaan'] ?? null;
+
+        return [
+            'hari'    => is_string($hari) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $hari) === 1 ? $hari : '',
+            'keadaan' => is_string($keadaan) && isset(self::KEADAAN_NOMOR[$keadaan]) ? $keadaan : '',
+            'cari'    => is_string($kueri['cari'] ?? null) ? mb_substr(trim($kueri['cari']), 0, 60) : '',
+        ];
+    }
+
+    /**
+     * Saring nomor per KU (murni, F15-34). Keadaan nomor: `terbit` (hasil
+     * terbit), `diisi` (ada babak yang barisnya terisi, belum terbit), atau
+     * `belum`; nomor tidak dilombakan tanpa keadaan (hilang bila keadaan
+     * dipilih). Hari: nomor yang punya babak di tanggal itu. Cari: sebagian
+     * nama nomor, KU, atau kode babak. `jumlah` per keadaan dihitung dari
+     * nomor yang lolos saringan hari dan cari, `semua` termasuk.
+     *
+     * @param list<array{id: int, nama: string, nomor: list<array<string, mixed>>}> $ku    `HasilLomba::daftarNomor()`
+     * @param list<array<string, mixed>>                                         $babak `JadwalPertandingan::semua()`
+     * @param array{hari: string, keadaan: string, cari: string}                 $saringan
+     *
+     * @return array{ku: list<array{id: int, nama: string, nomor: list<array<string, mixed>>}>, jumlah: array{semua: int, belum: int, diisi: int, terbit: int}}
+     */
+    public static function saringNomor(array $ku, array $babak, array $saringan): array
+    {
+        $perNomor = [];
+
+        foreach ($babak as $b) {
+            $perNomor[$b['nomor_id']]['hari'][(string) $b['tanggal']] = true;
+            $perNomor[$b['nomor_id']]['kode'][] = $b['nomor_acara'] === null ? '' : (string) $b['nomor_acara'];
+            $perNomor[$b['nomor_id']]['diisi'] = ($perNomor[$b['nomor_id']]['diisi'] ?? false) || $b['ada_hasil'];
+        }
+
+        $cari   = mb_strtolower($saringan['cari']);
+        $jumlah = ['semua' => 0, 'belum' => 0, 'diisi' => 0, 'terbit' => 0];
+        $hasil  = [];
+
+        foreach ($ku as $k) {
+            $nomor = [];
+
+            foreach ($k['nomor'] as $n) {
+                $info    = $perNomor[$n['id']] ?? ['hari' => [], 'kode' => [], 'diisi' => false];
+                $keadaan = match (true) {
+                    ! $n['dilombakan']         => null,
+                    $n['terbit_pada'] !== null => 'terbit',
+                    $info['diisi']             => 'diisi',
+                    default                    => 'belum',
+                };
+
+                if ($saringan['hari'] !== '' && ! isset($info['hari'][$saringan['hari']])) {
+                    continue;
+                }
+
+                if ($cari !== '' && ! str_contains(mb_strtolower($n['nama'] . ' ' . $k['nama'] . ' ' . implode(' ', $info['kode'])), $cari)) {
+                    continue;
+                }
+
+                $jumlah['semua']++;
+
+                if ($keadaan !== null) {
+                    $jumlah[$keadaan]++;
+                }
+
+                if ($saringan['keadaan'] !== '' && $saringan['keadaan'] !== $keadaan) {
+                    continue;
+                }
+
+                $nomor[] = $n + ['keadaan' => $keadaan];
+            }
+
+            if ($nomor !== []) {
+                $hasil[] = ['nomor' => $nomor] + $k;
+            }
+        }
+
+        return ['ku' => $hasil, 'jumlah' => $jumlah];
     }
 
     public function nomor(int $id): string

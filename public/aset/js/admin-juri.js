@@ -258,7 +258,13 @@
         var seri = form.querySelector('input[name="seri"]');
         var nilai = seri ? seri.value : (form.closest('details[data-blok-seri]') || { getAttribute: function () { return ''; } }).getAttribute('data-blok-seri');
         var alamat = window.location.pathname;
-        return nilai === '' || nilai === null ? alamat : alamat + '?seri=' + nilai + '#seri-' + nilai;
+        // Saringan daftar (`kembali`, F15-34) ikut supaya Kembali ke daftar tetap tersaring.
+        var kembali = new URLSearchParams(window.location.search).get('kembali');
+        var ekor = kembali ? 'kembali=' + encodeURIComponent(kembali) : '';
+        if (nilai === '' || nilai === null) {
+            return alamat + (ekor ? '?' + ekor : '');
+        }
+        return alamat + '?seri=' + nilai + (ekor ? '&' + ekor : '') + '#seri-' + nilai;
     }
 
     document.querySelectorAll('form[data-unggah-foto]').forEach(function (form) {
