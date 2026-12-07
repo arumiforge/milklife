@@ -15,6 +15,13 @@
  * (`aset/js/layar-daftar.js`; tautan kecil tanpa tombol Salin supaya ringkas);
  * alamatnya juga tertulis di keterangan tautan (`title`).
  *
+ * Pratinjau (F15-23, K296 butir 7): setiap tautan slide berisi gambar kecil
+ * slide itu, berasio sama dengan Pengaturan > Videotron. Tempatnya
+ * `[data-pratinjau-layar]` berisi alamat slide `?pratinjau=1`; bingkainya
+ * dipasang `layar-daftar.js` hanya saat masuk layar, beberapa sekaligus,
+ * jadi daftar dengan ratusan slide tetap ringan. Klik gambar atau teks
+ * membuka slide di tab baru.
+ *
  * Urutan: per hari (urut tanggal), acara urut jam lalu kode (K284) dengan
  * kelompok **Daftar atlet** dan **Hasil**; lalu hasil per sesi, klasemen,
  * kelompok umur dan nomor lomba, dan papan putar.
@@ -27,6 +34,7 @@
  * @var CodeIgniter\View\View $this
  * @var string                $namaAcara
  * @var array<string, mixed>  $daftar    `TampilanVideotron::daftar()`
+ * @var string                $rasio     kode rasio slide (`PapanVideotron::rasio()`)
  */
 
 use App\Libraries\Hasil\CaraStart;
@@ -35,12 +43,20 @@ use App\Libraries\Istilah;
 // ikon-sprite: monitor copy calendar-days calendar-clock trophy users repeat chevron-down
 $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut';
 $no    = 0;
+// Lebar kartu dan rasio gambar kecil pratinjau mengikuti rasio slide (K296 butir 7).
+[$lebarPratinjau, $aspekPratinjau] = match ($rasio ?? '16:9') {
+    '4:3'   => ['w-36', 'aspect-[4/3]'],
+    '21:9'  => ['w-52', 'aspect-[21/9]'],
+    '32:9'  => ['w-64', 'aspect-[32/9]'],
+    '9:16'  => ['w-24', 'aspect-[9/16]'],
+    default => ['w-44', 'aspect-video'],
+};
 
 /**
  * Satu tautan tampilan bernomor urut: nomor dan label dalam tautan (tab
  * baru), keterangan pendek, dan tombol Salin alamat.
  */
-$tautan = static function (string $label, string $alamat, string $keterangan = '', string $gaya = 'baris') use (&$no): string {
+$tautan = static function (string $label, string $alamat, string $keterangan = '', string $gaya = 'baris') use (&$no, $lebarPratinjau, $aspekPratinjau): string {
     $url = site_url($alamat);
     $no++;
     $nomor = '<span class="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1 text-xs font-bold tabular-nums '
@@ -54,9 +70,11 @@ $tautan = static function (string $label, string $alamat, string $keterangan = '
         . ikon('copy', 'size-4') . '<span class="sr-only">Salin</span><span class="sr-only"> alamat tampilan ' . $no . ', ' . esc($label) . '</span></button>';
 
     if ($gaya === 'chip') {
-        // Tautan kecil tanpa tombol Salin supaya ringkas; alamatnya di `title` dan menu klik kanan.
-        return '<span class="inline-flex items-center rounded-lg border border-gray-200 bg-gray-50" data-tautan-layar="' . esc($alamat, 'attr') . '">'
-            . '<a href="' . esc($url, 'attr') . '" target="_blank" rel="noopener" title="' . esc($url, 'attr') . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg pe-3 text-sm focus:outline-none focus:ring-4 focus:ring-primary-300 ' . $kelasTautan . '">'
+        // Kartu kecil dengan gambar pratinjau slide di atas nomor dan label (K296 butir 7), tanpa
+        // tombol Salin supaya ringkas; alamatnya di `title` dan menu klik kanan.
+        return '<span class="inline-flex" data-tautan-layar="' . esc($alamat, 'attr') . '">'
+            . '<a href="' . esc($url, 'attr') . '" target="_blank" rel="noopener" title="' . esc($url, 'attr') . '" class="grid ' . $lebarPratinjau . ' min-h-11 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 gap-y-1.5 rounded-lg border border-gray-200 bg-gray-50 p-1.5 text-sm leading-tight break-words hover:border-primary-300 focus:outline-none focus:ring-4 focus:ring-primary-300 ' . $kelasTautan . '">'
+            . '<span class="col-span-2 block overflow-hidden rounded-md bg-black ' . $aspekPratinjau . '" data-pratinjau-layar="' . esc($url . '?pratinjau=1', 'attr') . '" aria-hidden="true"></span>'
             . $nomor . esc($label) . '<span class="sr-only"> (membuka tab baru)</span></a></span>';
     }
 
@@ -82,7 +100,7 @@ $deret = static function (array $daftarTautan) use ($tautan): string {
         $html .= $tautan($t['label'], $t['alamat'], '', 'chip');
     }
 
-    return '<div class="flex flex-wrap gap-1.5">' . $html . '</div>';
+    return '<div class="flex flex-wrap gap-2">' . $html . '</div>';
 };
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
@@ -98,7 +116,7 @@ $deret = static function (array $daftarTautan) use ($tautan): string {
     'judul'   => 'Tampilan videotron',
     'ikon'    => 'monitor',
     'id'      => 'judul-tampilan-videotron',
-    'teks'    => 'Cari acaranya, lalu tekan tautan Daftar atlet sebelum lomba atau Hasil setelah lomba. Satu tautan satu tampilan: terbuka di tab baru, tidak berganti sendiri, dan isinya masuk sendiri tanpa memuat ulang.',
+    'teks'    => 'Cari acaranya, lalu tekan gambar atau tautan Daftar atlet sebelum lomba atau Hasil setelah lomba. Satu tautan satu slide: terbuka di tab baru, tidak berganti sendiri, dan isinya masuk sendiri tanpa memuat ulang.',
 ], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-xl space-y-6 px-4 py-6">
@@ -115,17 +133,17 @@ $deret = static function (array $daftarTautan) use ($tautan): string {
             </summary>
             <ol class="mb-4 mt-1 list-decimal space-y-1.5 ps-5 text-sm text-gray-700">
                 <li>Cari acaranya menurut hari dan jam. Sebelum lomba, tekan tautan di <strong>Daftar atlet</strong>. Setelah lomba, tekan tautan di <strong>Hasil</strong>.</li>
-                <li>Satu tautan berisi satu tampilan, paling banyak 8 baris. Daftar yang lebih panjang punya beberapa tautan, misalnya <strong>Daftar atlet 1/4</strong> sampai <strong>4/4</strong>. Tampilan tidak berganti sendiri.</li>
-                <li>Tampilan terbuka di tab baru. Tekan tombol <kbd class="rounded border border-gray-300 bg-gray-50 px-1.5 text-sm">F</kbd> atau tombol layar penuh di pojok kanan atas.</li>
-                <li>Semua tautan sudah bisa dibuka sebelum datanya ada. Tampilan menulis "Daftar atlet belum ada" atau "Hasil belum ada". Biarkan terbuka; isinya masuk sendiri setelah panitia mengunci heat atau menerbitkan hasil.</li>
-                <li>Huruf terlalu kecil atau terlalu besar? Tambahkan <code class="rounded bg-gray-100 px-1">?skala=1.3</code> (lebih besar) atau <code class="rounded bg-gray-100 px-1">?skala=0.8</code> (lebih kecil) di belakang alamat.</li>
+                <li>Satu tautan berisi satu slide dengan 8 baris. Gambar kecil di atas tautan menunjukkan isi slide itu. Daftar yang lebih panjang punya beberapa tautan, misalnya <strong>Daftar atlet 1/4</strong> sampai <strong>4/4</strong>. Slide tidak berganti sendiri.</li>
+                <li>Slide terbuka di tab baru. Tekan tombol <kbd class="rounded border border-gray-300 bg-gray-50 px-1.5 text-sm">F</kbd> atau tombol layar penuh di pojok kanan atas. <?= ($rasio ?? '16:9') === 'penuh' ? 'Slide memenuhi layar.' : 'Slide selalu berbentuk ' . esc($rasio ?? '16:9') . ' di tengah layar; sisa layar hitam.' ?></li>
+                <li>Semua tautan sudah bisa dibuka sebelum datanya ada. Slide menulis "Daftar atlet belum ada" atau "Hasil belum ada". Biarkan terbuka; isinya masuk sendiri setelah panitia mengunci heat atau menerbitkan hasil.</li>
+                <li>Bentuk slide tidak cocok dengan layar? Tambahkan <code class="rounded bg-gray-100 px-1">?rasio=4:3</code>, <code class="rounded bg-gray-100 px-1">?rasio=32:9</code>, <code class="rounded bg-gray-100 px-1">?rasio=9:16</code>, atau <code class="rounded bg-gray-100 px-1">?rasio=penuh</code> di belakang alamat. Huruf terlalu kecil atau terlalu besar? Tambahkan <code class="rounded bg-gray-100 px-1">?skala=1.2</code> atau <code class="rounded bg-gray-100 px-1">?skala=0.9</code>.</li>
             </ol>
         </details>
     </div>
 
     <section id="bagian-acara" class="scroll-mt-24 space-y-3" aria-labelledby="judul-bagian-acara" data-bagian-layar="acara">
         <h2 id="judul-bagian-acara" class="<?= $judulBagian ?>"><?= ikon('calendar-days', 'size-6 text-oranye-600') ?>Per hari dan acara</h2>
-        <p class="text-sm text-gray-700">Acara urut jam lalu kode. Daftar atlet tampil setelah panitia mengunci daftar heat. Hasil tampil setelah panitia menerbitkannya. Hasil gabungan berisi peringkat semua heat; untuk Final berisi juara.</p>
+        <p class="text-sm text-gray-700">Acara urut jam lalu kode. Daftar atlet tampil setelah panitia mengunci daftar heat. Hasil tampil setelah panitia menerbitkannya. Hasil gabungan berisi peringkat semua heat; untuk Final berisi juara. Gambar kecil dimuat saat digulir ke layar.</p>
 
         <?php if ($daftar['hari'] === []) : ?>
             <p class="<?= $kartu ?> text-gray-700">Jadwal pertandingan belum diisi panitia. Tautan per acara muncul di sini setelah babak diberi tanggal.</p>

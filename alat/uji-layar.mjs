@@ -1,22 +1,28 @@
-// Uji tampilan videotron (F9-13, K141, F11-09, K173) dengan Playwright (Chromium).
+// Uji tampilan videotron (F9-13, K141, F11-09, K173; gaya slide panitia
+// F15-23, K296) dengan Playwright (Chromium).
 //
 // Menyajikan public/ lewat server Node kecil dengan CSP seketat aplikasi
 // (Config/ContentSecurityPolicy.php), memuat kerangka yang sama dengan
 // app/Views/layar/index.php berisi data karangan yang panjang: papan putar
-// (/layar/putar) dan tampilan tetap (/layar/<jenis>/…: hasil dan daftar start
-// beberapa nomor, klasemen, keadaan kosong). Untuk setiap ukuran layar semua
-// halaman tampilan dibuka dan diperiksa:
-// - tidak ada teks yang keluar dari layar, terpotong, atau saling tindih;
-// - huruf tidak lebih kecil dari batas baca;
+// (/layar/putar) dan tampilan tetap (/layar/<jenis>/…: hasil lari dengan DNF,
+// daftar atlet 6 orang, hasil beregu, hasil lapangan, klasemen, kosong). Untuk
+// setiap ukuran layar semua slide dibuka dan diperiksa:
+// - slide berasio 16:9 di tengah layar (tidak meregang), selalu 8 bilah
+//   dengan kotak kanan;
+// - tidak ada teks yang keluar dari slide, terpotong, atau saling tindih;
+// - huruf tidak lebih kecil dari batas baca (7,5 px, atau 1,9 % tinggi slide di layar kecil);
 // - tanpa galat konsol dan tanpa pelanggaran CSP.
-// Lalu tampilan tetap (seperti slide, F15-19, K280): paling banyak 8 baris dari
-// server tampil utuh dalam satu tampilan, tidak berganti sendiri, `?halaman=`
-// tidak dibaca di layar (halaman dipilih lewat alamat), data baru tidak memindah
-// tampilan, tampilan kosong menulis judul acara dan "Hasil belum ada", tanpa jam,
-// waktu pembaruan, dan nomor halaman. Terakhir satu uji lama berjalan: ribuan pergantian
-// tampilan dan pembaruan data tanpa jumlah elemen dan memori JS yang terus naik.
+// Lalu tampilan tetap (seperti slide, F15-19, K280; gaya K296): judul satu baris
+// tanpa heat dan pil, kotak kosong di daftar atlet dan bilah sisa, DNF merah
+// tanpa Q dan CR, tidak berganti sendiri, data baru tidak memindah slide,
+// tampilan kosong berkepala lengkap dengan keterangan besar; pilihan rasio
+// (`data-rasio`) dan `?rasio=`; pratinjau `?pratinjau=1` tanpa pengambilan
+// berkala; daftar `/layar` dengan ratusan gambar kecil tanpa ratusan
+// permintaan sekaligus. Terakhir satu uji lama berjalan: ribuan pergantian
+// slide dan pembaruan data tanpa jumlah elemen dan memori JS yang terus naik.
 //
 // Jalankan: npm run uji:layar   (atau node alat/uji-layar.mjs)
+// Tangkapan layar: LAYAR_GAMBAR=/folder npm run uji:layar
 // Butuh Chromium Playwright, atau Chrome lain lewat CHROMIUM_PATH (di CI: Chrome bawaan runner).
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -36,6 +42,7 @@ export const UKURAN = [
 const CSP = [
     "default-src 'self'", "script-src 'self'", "style-src 'self'", "style-src-attr 'self'",
     "img-src 'self' data: blob:", "connect-src 'self'", "font-src 'self'", "object-src 'none'", "base-uri 'self'",
+    "frame-src 'self'", "frame-ancestors 'self'",
 ].join('; ');
 
 // ---------- Data karangan (nama, sekolah, NISN tidak ada yang asli) ----------
@@ -50,20 +57,21 @@ export function dataUji(versi = 'uji-1') {
         const jumlah = [16, 24, 8, 30, 12, 3][i];
         hasil.push({
             id: i + 1, nomor: n, kelompok_umur: 'KU ' + (10 + (i % 3) * 2), babak: i === 2 ? 'Penyisihan · Heat 2' : 'Final',
+            judul_slide: 'Hasil ' + n.replace(/ (putra|putri|mixed)$/, '') + ' - ' + (n.match(/(putra|putri|mixed)$/)?.[0] || '') + ' KU ' + (10 + (i % 3) * 2) + (i === 2 ? ' Penyisihan' : ' Final'),
             beregu, satuan: n.includes('Lompat') || n.includes('Throw') ? 'm' : n.includes('Trilomba') ? 'poin' : '',
             baris: Array.from({ length: jumlah }, (_, j) => ({
                 peringkat: j === jumlah - 1 ? null : j + 1,
                 nama: beregu ? sekolah[j % sekolah.length] + (j > 5 ? ' – Regu B' : '') : namaDepan[j % namaDepan.length] + ' ' + namaBelakang[(j + i) % namaBelakang.length],
                 sekolah: sekolah[(j + i) % sekolah.length],
                 nomor_dada: beregu ? null : String(1000 + j * 7 + i),
-                prestasi: j === jumlah - 1 ? '' : n.includes('Trilomba') ? String(2400 - j * 37) : n.includes('estafet') ? '1:0' + (j % 10) + ',2' + (j % 10) : (9 + j / 10).toFixed(2).replace('.', ','),
+                prestasi: j === jumlah - 1 ? '' : n.includes('Trilomba') ? String(2400 - j * 37) : n.includes('estafet') ? '01\'0' + (j % 10) + '"2' + (j % 10) : (9 + j / 10).toFixed(2).replace('.', ','),
                 keterangan: j === jumlah - 1 ? 'DNS' : null,
             })),
         });
     });
     const klasemen = [['ku-1-2', 'KU 8 dan KU 10', 14], ['ku-3', 'KU 12', 6], ['ku-4', 'KU 15', 3]];
     const juara_umum = klasemen.map(([kunci, label, n]) => ({
-        kunci, label,
+        kunci, label, judul_slide: 'Klasemen juara umum ' + label,
         baris: Array.from({ length: n }, (_, j) => ({
             peringkat: j + 1, juara_umum: j < 3 ? j + 1 : null, sekolah: sekolah[j % sekolah.length] + (j > 5 ? ' ' + j : ''),
             emas: Math.max(0, 9 - j), perak: (j * 3) % 7, perunggu: (j * 5) % 6, jumlah: 20 - j,
@@ -81,12 +89,12 @@ export function dataUji(versi = 'uji-1') {
         juara_umum,
         berlangsung: [babak(0, 'Hari ini'), babak(1, 'Hari ini'), babak(2, 'Hari ini')],
         jadwal: Array.from({ length: 24 }, (_, j) => babak(j + 3, j < 12 ? 'Hari ini' : j < 20 ? 'Besok' : 'Sabtu, 12 Desember')),
+        istilah: { kode: { DNS: 'DNS', DNF: 'DNF', DQ: 'DQ', NM: 'NM', Q: 'Q', q: 'q', CR: 'CR' } },
     };
 }
 
 // Tampilan tetap (TampilanVideotron::tampilan()): satu panel paling banyak
-// 8 baris (BARIS) yang sudah dipotong server: hasil satu heat dengan tanda lolos,
-// daftar atlet satu heat, satu halaman klasemen, atau keadaan kosong.
+// 8 baris (BARIS) yang sudah dipotong server.
 export const BARIS_TETAP = 8;
 
 export function dataTetap(jenis = 'hasil', versi = 'tetap-1') {
@@ -95,6 +103,8 @@ export function dataTetap(jenis = 'hasil', versi = 'tetap-1') {
         versi,
         acara: dasar.acara,
         judul: '101 · Lari 60 m putra · KU 10 · Penyisihan · Heat 2',
+        judul_slide: 'Hasil Lari 60 m - Putra KU 10 Penyisihan',
+        latar: 'oranye',
         kepala: { judul: 'Lari 60 m putra', ku: 'KU 10', sub: 'Penyisihan · Heat 2' },
         pengaturan: { isi: ['hasil'], tetap: true },
         halaman: { ke: 1, dari: 2 },
@@ -102,26 +112,47 @@ export function dataTetap(jenis = 'hasil', versi = 'tetap-1') {
         start: [],
         hasil: [],
         juara_umum: [],
+        istilah: dasar.istilah,
     };
     if (jenis === 'hasil') {
-        // Nama dan sekolah terpanjang dari data karangan supaya pemeriksaan tumpang tindih teruji.
+        // Nama dan sekolah terpanjang dari data karangan supaya pemeriksaan tumpang tindih teruji;
+        // satu DNF, dua tanda lolos Q, dan satu CR yang tidak boleh tampil.
         const n = dasar.hasil[0];
         data.hasil = [{
-            ...n, kunci: 'babak:1:2:1', babak: 'Penyisihan · Heat 2',
-            baris: n.baris.slice(0, BARIS_TETAP).map((b, j) => ({ ...b, tanda: j < 2 ? 'Q' : null, rekor: j === 0 })),
+            ...n, kunci: 'babak:1:2:1', babak: 'Penyisihan · Heat 2', judul_slide: data.judul_slide,
+            baris: n.baris.slice(0, BARIS_TETAP).map((b, j) => ({
+                ...b, tanda: j < 2 ? 'Q' : null, rekor: j === 0,
+                ...(j === BARIS_TETAP - 1 ? { peringkat: null, prestasi: '', keterangan: 'DNF' } : {}),
+            })),
         }];
     } else if (jenis === 'atlet') {
         data.pengaturan.isi = ['start'];
         data.kosong = 'Daftar atlet belum ada';
+        data.latar = 'biru';
+        data.judul_slide = 'Daftar atlet Lari 60 m - Putra KU 10 Penyisihan';
         data.start = [{
             id: 9, kunci: 'start:9:2:1', nomor: 'Lari 60 m putra', kelompok_umur: 'KU 10', babak: 'Penyisihan · Heat 2', beregu: false, lintasan: true,
-            baris: dasar.hasil[0].baris.slice(0, BARIS_TETAP).map((b, j) => ({ lintasan: j + 1, nama: b.nama, sekolah: b.sekolah, nomor_dada: b.nomor_dada })),
+            baris: dasar.hasil[0].baris.slice(0, 6).map((b, j) => ({ lintasan: j + 2, nama: b.nama, sekolah: b.sekolah, nomor_dada: b.nomor_dada })),
         }];
+    } else if (jenis === 'regu') {
+        const n = dasar.hasil[4];
+        data.judul_slide = 'Hasil Lari 4 × 50 m estafet - Putri KU 12 Final';
+        data.hasil = [{ ...n, kunci: 'babak:5:1', judul_slide: data.judul_slide, baris: n.baris.slice(0, BARIS_TETAP) }];
+    } else if (jenis === 'lapangan') {
+        const n = dasar.hasil[1];
+        data.judul_slide = 'Hasil Lompat jauh tanpa awalan - Putri KU 12 Final';
+        data.hasil = [{ ...n, kunci: 'babak:2:1', judul_slide: data.judul_slide, baris: n.baris.slice(0, BARIS_TETAP) }];
     } else if (jenis === 'klasemen') {
         data.judul = 'Klasemen juara umum · KU 8 dan KU 10';
+        data.judul_slide = 'Klasemen juara umum KU 8 dan KU 10';
         data.kepala = { judul: 'KU 8 dan KU 10', ku: '', sub: '' };
         data.pengaturan.isi = ['juara_umum'];
-        data.juara_umum = [{ ...dasar.juara_umum[0], kunci: 'ku-1-2:1', baris: dasar.juara_umum[0].baris.slice(0, BARIS_TETAP) }];
+        data.juara_umum = [{ ...dasar.juara_umum[0], kunci: 'ku-1-2:1', baris: dasar.juara_umum[0].baris.slice(0, BARIS_TETAP), metode: 'medali' }];
+    } else if (jenis === 'kosong-atlet') {
+        data.pengaturan.isi = ['start'];
+        data.kosong = 'Daftar atlet belum ada';
+        data.latar = 'biru';
+        data.judul_slide = 'Daftar atlet Lari 1000 m - Putri KU 12 Final';
     }
     return data;
 }
@@ -129,30 +160,48 @@ export function dataTetap(jenis = 'hasil', versi = 'tetap-1') {
 const HALAMAN_TETAP = {
     '/layar/tetap': () => dataTetap('hasil'),
     '/layar/tetap-atlet': () => dataTetap('atlet'),
+    '/layar/tetap-regu': () => dataTetap('regu'),
+    '/layar/tetap-lapangan': () => dataTetap('lapangan'),
     '/layar/tetap-klasemen': () => dataTetap('klasemen'),
     '/layar/tetap-kosong': () => dataTetap('kosong'),
+    '/layar/tetap-kosong-atlet': () => dataTetap('kosong-atlet'),
 };
 
-// Gambar juara umum G9-06 yang berkasnya ada, seperti LayarController::GAMBAR_JUARA.
-const GAMBAR_JUARA = { podium: 'podium.webp', 'medali-emas': 'medali-emas.webp', 'medali-perak': 'medali-perak.webp', 'medali-perunggu': 'medali-perunggu.webp' };
-
-function halamanUji(data) {
+/**
+ * Kerangka seperti app/Views/layar/index.php, ditambah `data-uji` dan tanpa
+ * sumber jaringan. `?atur=` meniru Pengaturan > Videotron (`data-rasio`),
+ * `?segar=` detik pengambilan data.
+ */
+function halamanUji(data, kueri) {
     const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-    const gambar = Object.entries(GAMBAR_JUARA)
-        .filter(([, berkas]) => existsSync(join(publik, 'aset/gambar/layar', berkas)))
-        .map(([kunci, berkas]) => ` data-gambar-${kunci}="/aset/gambar/layar/${berkas}"`).join('')
-        // Logo acara di kepala layar (K192), seperti LayarController bila logo bawaan ada.
-        + (existsSync(join(publik, 'aset/gambar/logo.webp')) ? ' data-logo="/aset/gambar/logo.webp"' : '');
-    // Sama dengan app/Views/layar/index.php, ditambah data-uji dan tanpa sumber jaringan.
+    const pratinjau = kueri.get('pratinjau') === '1';
+    const atribut = ` data-rasio="${attr(kueri.get('atur') || '16:9')}"`
+        // Logo acara di kiri atas (K296), seperti LayarController bila logo bawaan ada.
+        + (existsSync(join(publik, 'aset/gambar/logo.webp')) ? ' data-logo="/aset/gambar/logo.webp"' : '')
+        + (pratinjau ? ' data-pratinjau' : '');
     return `<!doctype html>
-<html lang="id" class="h-full bg-primary-950">
+<html lang="id" class="h-full bg-black">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uji papan hasil</title><link rel="stylesheet" href="/aset/css/tw.css"></head>
-<body class="h-full overflow-hidden bg-primary-950 font-sans text-white antialiased">
-<div id="layar" class="fixed inset-0 overflow-hidden" data-layar data-uji data-sumber="/layar/data" data-segar="30" data-awal="${attr(JSON.stringify(data))}"${gambar}><h1 class="sr-only">Papan hasil</h1></div>
-<button type="button" data-layar-penuh class="fixed end-3 top-3 z-30 hidden size-11 items-center justify-center rounded-lg bg-primary-900/80 text-white ring-1 ring-white/30 transition-opacity hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-white/60" aria-label="Layar penuh"><svg class="ikon size-6"></svg><svg class="ikon hidden size-6"></svg></button>
+<body class="h-full overflow-hidden bg-black font-sans text-white antialiased">
+<div id="layar" class="vt-layar" data-layar data-uji data-sumber="/layar/data" data-segar="${Number(kueri.get('segar')) || 30}" data-awal="${attr(JSON.stringify(data))}"${atribut}><h1 class="sr-only">Papan hasil</h1></div>
+${pratinjau ? '' : '<button type="button" data-layar-penuh class="fixed end-3 top-3 z-30 hidden size-11 items-center justify-center rounded-lg bg-primary-900/80 text-white ring-1 ring-white/30 transition-opacity hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-white/60" aria-label="Layar penuh"><svg class="ikon size-6"></svg><svg class="ikon hidden size-6"></svg></button>'}
 <script type="module" src="/aset/js/layar.js"></script>
 </body></html>`;
+}
+
+/**
+ * Tiruan daftar `/layar` dengan `jumlah` gambar kecil, bentuknya sama dengan
+ * kartu `chip` di app/Views/layar/daftar.php, untuk memeriksa pemuatan bertahap.
+ */
+function halamanDaftar(jumlah) {
+    const kartu = Array.from({ length: jumlah }, (_, i) => `<span class="inline-flex" data-tautan-layar="layar/tetap/${i}">`
+        + `<a href="/layar/tetap?no=${i}" target="_blank" rel="noopener" class="grid w-44 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 gap-y-1.5 p-1.5 text-sm">`
+        + `<span class="col-span-2 block overflow-hidden rounded-md bg-black aspect-video" data-pratinjau-layar="/layar/tetap?pratinjau=1&amp;no=${i}" aria-hidden="true"></span>`
+        + `<span data-nomor-tampilan>${i + 1}</span>Hasil ${i + 1}</a></span>`).join('');
+    return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uji daftar</title><link rel="stylesheet" href="/aset/css/tw.css"></head>
+<body><main class="flex flex-wrap gap-2 p-4">${kartu}</main><script src="/aset/js/layar-daftar.js" defer></script></body></html>`;
 }
 
 const JENIS = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png' };
@@ -162,8 +211,13 @@ export function mulaiServer(data) {
         const alamat = new URL(minta.url, 'http://x');
         const kepala = { 'Content-Security-Policy': CSP };
         if (alamat.pathname === '/layar/putar' || HALAMAN_TETAP[alamat.pathname]) {
+            server.permintaanSlide = (server.permintaanSlide || 0) + 1;
             jawab.writeHead(200, { ...kepala, 'Content-Type': 'text/html; charset=utf-8' });
-            return jawab.end(halamanUji(HALAMAN_TETAP[alamat.pathname]?.() ?? data));
+            return jawab.end(halamanUji(HALAMAN_TETAP[alamat.pathname]?.() ?? data, alamat.searchParams));
+        }
+        if (alamat.pathname === '/layar') {
+            jawab.writeHead(200, { ...kepala, 'Content-Type': 'text/html; charset=utf-8' });
+            return jawab.end(halamanDaftar(Number(alamat.searchParams.get('jumlah')) || 300));
         }
         if (alamat.pathname === '/layar/data') {
             // Selama uji jaringan dianggap putus: data terakhir harus tetap tampil.
@@ -192,6 +246,10 @@ function periksaHalaman() {
     const masalah = [];
     const L = window.innerWidth;
     const T = window.innerHeight;
+    const slide = document.querySelector('#layar .vt-slide');
+    if (!slide) return ['slide tidak ada'];
+    const rs = slide.getBoundingClientRect();
+    const batasHuruf = Math.min(7.5, rs.height * 0.019);
     const daun = [];
     for (const e of document.querySelectorAll('#layar *')) {
         if (e.closest('.sr-only, .invisible, .hidden') || e.matches('.sr-only')) continue;
@@ -203,8 +261,9 @@ function periksaHalaman() {
         if (r.width === 0 || r.height === 0) continue;
         const teks = e.textContent.trim().slice(0, 40);
         if (r.left < -1 || r.top < -1 || r.right > L + 1 || r.bottom > T + 1) masalah.push(`keluar layar: "${teks}"`);
+        if (!e.closest('.vt-kaki') && (r.left < rs.left - 1 || r.top < rs.top - 1 || r.right > rs.right + 1 || r.bottom > rs.bottom + 1)) masalah.push(`keluar slide: "${teks}"`);
         if (e.scrollWidth > e.clientWidth + 1 && gaya.display !== 'inline') masalah.push(`terpotong mendatar: "${teks}"`);
-        if (parseFloat(gaya.fontSize) < 7.5) masalah.push(`huruf ${gaya.fontSize}: "${teks}"`);
+        if (parseFloat(gaya.fontSize) < batasHuruf) masalah.push(`huruf ${gaya.fontSize}: "${teks}"`);
         // Terpotong oleh induk yang menyembunyikan luapan.
         for (let p = e.parentElement; p && p.id !== 'layar'; p = p.parentElement) {
             const g = getComputedStyle(p);
@@ -222,9 +281,19 @@ function periksaHalaman() {
             for (const k of range.getClientRects()) if (k.width > 0.5 && k.height > 0.5) daun.push({ k, teks, e });
         }
     }
-    // Tombol layar penuh (tampil saat tetikus bergerak) tidak boleh menutupi teks, kecuali di susunan kecil.
+    // Logo kiri atas tidak boleh ditimpa judul.
+    const logo = document.querySelector('#layar [data-logo-layar]');
+    const judul = document.querySelector('#layar [data-judul-slide]');
+    if (logo && judul && logo.naturalWidth) {
+        const a = logo.getBoundingClientRect();
+        const r = document.createRange();
+        r.selectNodeContents(judul);
+        const b = r.getBoundingClientRect();
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) masalah.push('judul menimpa logo');
+    }
+    // Tombol layar penuh (tampil saat tetikus bergerak) tidak boleh menutupi teks, kecuali di layar kecil.
     const tombol = document.querySelector('[data-layar-penuh]');
-    if (tombol && !tombol.classList.contains('hidden') && document.querySelector('#layar').dataset.susunan !== 'kecil') {
+    if (tombol && !tombol.classList.contains('hidden') && Math.min(L, T) >= 400) {
         const b = tombol.getBoundingClientRect();
         for (const { k: a, teks } of daun) {
             if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) masalah.push(`tertutup tombol: "${teks}"`);
@@ -239,10 +308,32 @@ function periksaHalaman() {
             if (x > 1 && y > 1 && daun[i].e !== daun[j].e) masalah.push(`tindih: "${daun[i].teks}" × "${daun[j].teks}"`);
         }
     }
+    // Selalu 8 bilah, masing-masing dengan kotak kanan.
+    const bilah = [...document.querySelectorAll('#layar .vt-bilah')];
+    if (bilah.length !== 8) masalah.push(`${bilah.length} bilah, seharusnya 8`);
+    if (bilah.some((b) => !b.querySelector('.vt-kotak'))) masalah.push('bilah tanpa kotak');
     return masalah;
 }
 
-async function ujiUkuran(peramban, alamat, [l, t], jalur = '/layar/putar') {
+/** Ukuran slide dan letaknya: rasio, terpusat, tidak keluar layar. */
+function ukuranSlide() {
+    const r = document.querySelector('#layar .vt-slide').getBoundingClientRect();
+    return { l: r.width, t: r.height, kiri: r.left, atas: r.top, kanan: window.innerWidth - r.right, bawah: window.innerHeight - r.bottom };
+}
+
+function periksaRasio(u, rasio, [L, T]) {
+    const masalah = [];
+    if (rasio === null) {
+        if (Math.abs(u.l - L) > 1 || Math.abs(u.t - T) > 1) masalah.push(`rasio penuh: slide ${u.l}×${u.t} di layar ${L}×${T}`);
+        return masalah;
+    }
+    if (Math.abs(u.l / u.t - rasio) > 0.01) masalah.push(`rasio slide ${(u.l / u.t).toFixed(3)}, seharusnya ${rasio.toFixed(3)}`);
+    if (Math.abs(u.kiri - u.kanan) > 1.5 || Math.abs(u.atas - u.bawah) > 1.5) masalah.push('slide tidak di tengah');
+    if (Math.min(Math.abs(u.l - L), Math.abs(u.t - T)) > 1.5) masalah.push('slide tidak memenuhi salah satu sisi layar');
+    return masalah;
+}
+
+async function bukaHalaman(peramban, alamat, [l, t], jalur) {
     const konteks = await peramban.newContext({ viewport: { width: l, height: t }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
     const halaman = await konteks.newPage();
     const galat = [];
@@ -254,16 +345,20 @@ async function ujiUkuran(peramban, alamat, [l, t], jalur = '/layar/putar') {
     await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
     await halaman.evaluate(() => document.fonts.ready);
     await halaman.evaluate(() => { window.layarUji.susunUlang(); window.layarUji.kendali(); });
-    const susunan = await halaman.evaluate(() => window.layarUji.susunan());
+    return { konteks, halaman, galat };
+}
+
+async function ujiUkuran(peramban, alamat, ukuran, jalur = '/layar/putar') {
+    const { konteks, halaman, galat } = await bukaHalaman(peramban, alamat, ukuran, jalur);
     const jumlah = await halaman.evaluate(() => window.layarUji.jumlah());
-    const masalah = [];
+    const masalah = periksaRasio(await halaman.evaluate(ukuranSlide), 16 / 9, ukuran);
     for (let i = 0; i < jumlah; i++) {
         await halaman.evaluate((n) => window.layarUji.tampilkan(n), i);
-        for (const m of await halaman.evaluate(periksaHalaman)) masalah.push(`tampilan ${i + 1}: ${m}`);
+        for (const m of await halaman.evaluate(periksaHalaman)) masalah.push(`slide ${i + 1}: ${m}`);
     }
     if (process.env.LAYAR_GAMBAR) {
-        await halaman.evaluate(() => window.layarUji.tampilkan(0));
-        await halaman.screenshot({ path: join(process.env.LAYAR_GAMBAR, `${jalur.slice(1).replace(/\//g, '-')}-${l}x${t}.png`) });
+        await halaman.evaluate(() => { window.layarUji.tampilkan(0); document.querySelector('[data-layar-penuh]')?.style.setProperty('visibility', 'hidden'); });
+        await halaman.screenshot({ path: join(process.env.LAYAR_GAMBAR, `${jalur.slice(1).replace(/\//g, '-')}-${ukuran[0]}x${ukuran[1]}.png`) });
     }
     // Jaringan putus (server uji menjawab 503): data terakhir tetap tampil dengan tanda.
     const putus = await halaman.evaluate(async () => {
@@ -272,72 +367,186 @@ async function ujiUkuran(peramban, alamat, [l, t], jalur = '/layar/putar') {
     });
     if (!putus.putus || putus.jumlah !== jumlah) masalah.push('jaringan putus: data terakhir tidak tetap tampil');
     await konteks.close();
-    return { susunan, jumlah, masalah: [...galat, ...masalah] };
+    return { jumlah, masalah: [...galat, ...masalah] };
 }
 
 /**
- * Tampilan tetap (seperti slide): 8 baris server tampil utuh dalam satu
- * tampilan, tidak berganti sendiri walau `?lama=` pendek, `?halaman=` tidak
- * dibaca di layar, data baru tidak memindah tampilan, tampilan kosong menulis
- * judul acara dan keterangan besar, dan di layar lebar semua 8 baris tetap tampil.
+ * Tampilan tetap (seperti slide) bergaya slide panitia: judul satu baris tanpa
+ * heat dan pil, 8 bilah tanpa judul kolom, kotak kosong di daftar atlet dan
+ * bilah sisa, DNF merah tanpa Q dan CR, tidak berganti sendiri, data baru masuk
+ * di slide yang sama, tampilan kosong berkepala lengkap dengan keterangan besar.
  */
 async function ujiTetap(peramban, alamat) {
     const masalah = [];
-    const barisTampil = (halaman) => halaman.evaluate(() => document.querySelectorAll('#layar section[data-jenis] tbody tr').length);
-    const konteks = await peramban.newContext({ viewport: { width: 1920, height: 1080 }, reducedMotion: 'reduce' });
-    const halaman = await konteks.newPage();
-    await halaman.goto(alamat + '/layar/tetap?halaman=2&lama=3', { waitUntil: 'load' });
-    await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
-    const awal = await halaman.evaluate(() => ({ tetap: window.layarUji.tetap(), indeks: window.layarUji.indeks(), jumlah: window.layarUji.jumlah(), judul: window.layarUji.judulPanel() }));
+    const { konteks, halaman } = await bukaHalaman(peramban, alamat, [1920, 1080], '/layar/tetap?halaman=2&lama=3');
+    const isiBilah = () => halaman.evaluate(() => [...document.querySelectorAll('#layar .vt-bilah')].map((b) => ({
+        kosong: b.hasAttribute('data-kosong'),
+        sel: [...b.querySelectorAll('.vt-sel')].map((s) => s.textContent),
+        kotak: b.querySelector('.vt-kotak')?.textContent ?? null,
+        kode: b.querySelector('.vt-kotak')?.dataset.kode ?? null,
+        merah: getComputedStyle(b.querySelector('.vt-kotak')).color,
+    })));
+    const awal = await halaman.evaluate(() => ({ tetap: window.layarUji.tetap(), indeks: window.layarUji.indeks(), jumlah: window.layarUji.jumlah(), judul: window.layarUji.judul() }));
     if (!awal.tetap) masalah.push('pengaturan.tetap tidak terbaca');
-    if (awal.jumlah !== 1) masalah.push(`8 baris dipecah menjadi ${awal.jumlah} tampilan di 1920×1080`);
-    if (awal.indeks !== 0) masalah.push(`?halaman=2 masih dibaca layar (tampilan ${awal.indeks + 1})`);
-    if ((await barisTampil(halaman)) !== BARIS_TETAP) masalah.push(`baris tampil ${await barisTampil(halaman)}, seharusnya ${BARIS_TETAP}`);
-    // Tanpa jam, waktu pembaruan, dan nomor halaman (K173).
-    const teksKaki = (await halaman.locator('#layar footer').innerText()).trim();
-    if (teksKaki !== '') masalah.push(`kaki layar berisi teks: "${teksKaki}"`);
-    // Tanpa kepala nama acara dan seri acara (F13-11); logo di kanan kotak judul panel bila ada.
-    if (await halaman.locator('#layar header').count()) masalah.push('kepala layar masih ada');
+    if (awal.jumlah !== 1) masalah.push(`8 baris dipecah menjadi ${awal.jumlah} slide`);
+    if (awal.indeks !== 0) masalah.push(`?halaman=2 masih dibaca layar (slide ${awal.indeks + 1})`);
+    // Judul satu baris kapital tanpa heat, tanpa pil, tanpa judul kolom (K296 butir 1 dan 3).
+    const judulTampil = await halaman.locator('#layar [data-judul-slide]').innerText();
+    if (judulTampil !== 'HASIL LARI 60 M - PUTRA KU 10 PENYISIHAN') masalah.push(`judul "${judulTampil}"`);
+    if (/HEAT/i.test(judulTampil)) masalah.push('judul masih menulis heat');
+    const tinggiJudul = await halaman.evaluate(() => {
+        const r = document.createRange();
+        r.selectNodeContents(document.querySelector('#layar [data-judul-slide]'));
+        return r.getClientRects().length;
+    });
+    if (tinggiJudul !== 1) masalah.push(`judul ${tinggiJudul} baris`);
+    if (await halaman.locator('#layar [data-pil-heat], #layar thead, #layar th').count()) masalah.push('pil atau judul kolom masih ada');
     const teksLayar = await halaman.locator('#layar').innerText();
     if (teksLayar.includes('MilkLife Athletics Challenge') || teksLayar.includes('Seri 2 – 2026')) masalah.push('nama atau seri acara masih tampil');
-    if (/\b\d{2}\.\d{2}\b/.test(await halaman.locator('#layar section[data-jenis] h2').first().innerText())) masalah.push('jam masih tampil di kepala panel');
-    if (existsSync(join(publik, 'aset/gambar/logo.webp')) && (await halaman.locator('#layar section[data-jenis] [data-logo-layar]').count()) !== 1) masalah.push('logo tidak ada di kotak judul panel');
+    if (/\bCR\b|\bQ\b/.test(teksLayar)) masalah.push('tanda Q atau CR masih tampil');
+    if (existsSync(join(publik, 'aset/gambar/logo.webp')) && (await halaman.locator('#layar [data-logo-layar]').count()) !== 1) masalah.push('logo kiri atas tidak ada');
+    const latar = await halaman.evaluate(() => document.querySelector('#layar .vt-slide').dataset.latarBawaan);
+    if (latar !== 'oranye') masalah.push(`latar hasil ${latar}, seharusnya oranye`);
+    // Peringkat polos, DNF merah di kotak.
+    const bilah = await isiBilah();
+    if (bilah[0].sel[0] !== '1') masalah.push(`kolom pertama bilah 1 "${bilah[0].sel[0]}"`);
+    if (bilah[7].kotak !== 'DNF' || bilah[7].kode !== 'DNF' || bilah[7].merah !== 'rgb(200, 30, 30)') masalah.push(`DNF tidak merah di kotak: ${JSON.stringify(bilah[7])}`);
+    if (bilah[1].kotak !== '9,10') masalah.push(`prestasi bilah 2 "${bilah[1].kotak}"`);
+    if ((await halaman.locator('#layar footer').innerText()).trim() !== '') masalah.push('kaki layar berisi teks');
+
     await halaman.waitForTimeout(4500);
-    const sesudah = await halaman.evaluate(() => ({ indeks: window.layarUji.indeks(), judul: window.layarUji.judulPanel() }));
-    if (sesudah.indeks !== 0 || sesudah.judul.join('|') !== awal.judul.join('|')) masalah.push('tampilan tetap berganti sendiri');
-    // Data baru (versi lain, prestasi berubah) masuk diam-diam di tampilan yang sama.
+    const sesudah = await halaman.evaluate(() => ({ indeks: window.layarUji.indeks(), judul: window.layarUji.judul() }));
+    if (sesudah.indeks !== 0 || sesudah.judul !== awal.judul) masalah.push('tampilan tetap berganti sendiri');
+    // Data baru (versi lain, prestasi berubah) masuk diam-diam di slide yang sama.
     await halaman.evaluate((baru) => window.layarUji.terapkan(baru), (() => {
         const d = dataTetap('hasil', 'tetap-2');
-        d.hasil[0].baris[7] = { ...d.hasil[0].baris[7], nama: 'Atlet Susulan Rekaan', peringkat: null, prestasi: '', keterangan: 'DNF' };
+        d.hasil[0].baris[6] = { ...d.hasil[0].baris[6], nama: 'Atlet Susulan Rekaan', peringkat: null, prestasi: '', keterangan: 'DQ' };
         return d;
     })());
-    const baru = await halaman.evaluate(() => ({ indeks: window.layarUji.indeks(), judul: window.layarUji.judulPanel(), teks: document.querySelector('#layar').innerText }));
-    if (baru.indeks !== 0 || baru.judul.join('|') !== awal.judul.join('|')) masalah.push('data baru memindah tampilan');
-    if (!baru.teks.toUpperCase().includes('ATLET SUSULAN REKAAN')) masalah.push('data baru tidak masuk');
-    // Panah kanan tidak memindah apa pun: satu tautan satu tampilan.
+    const baru = await halaman.evaluate(() => ({ indeks: window.layarUji.indeks(), judul: window.layarUji.judul(), teks: document.querySelector('#layar').innerText }));
+    if (baru.indeks !== 0 || baru.judul !== awal.judul) masalah.push('data baru memindah tampilan');
+    if (!baru.teks.includes('ATLET SUSULAN REKAAN')) masalah.push('data baru tidak masuk');
     await halaman.keyboard.press('ArrowRight');
     if ((await halaman.evaluate(() => window.layarUji.indeks())) !== 0) masalah.push('panah kanan memindah tampilan tetap');
-    // Tampilan belum berisi: judul acara dan satu keterangan besar.
-    await halaman.goto(alamat + '/layar/tetap-kosong', { waitUntil: 'load' });
-    await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
-    const kosong = await halaman.locator('#layar section[data-jenis]').innerText();
-    if (!kosong.toUpperCase().includes('LARI 60 M PUTRA') || !kosong.includes('Hasil belum ada')) masalah.push(`tampilan kosong tanpa judul atau keterangan: "${kosong.replace(/\s+/g, ' ')}"`);
-    const ukuranKosong = await halaman.evaluate(() => {
-        const p = [...document.querySelectorAll('#layar section[data-jenis] p')].find((e) => e.textContent === 'Hasil belum ada');
-        return p ? parseFloat(getComputedStyle(p).fontSize) / parseFloat(getComputedStyle(p.closest('section')).fontSize) : 0;
-    });
-    if (ukuranKosong < 1.5) masalah.push(`keterangan kosong kurang besar (${ukuranKosong.toFixed(2)}×)`);
-    await konteks.close();
 
-    // Layar lebar: 8 baris boleh dipecah berdampingan, tetapi semuanya tampil sekaligus.
-    const lebar = await peramban.newContext({ viewport: { width: 3840, height: 1080 }, reducedMotion: 'reduce' });
-    const pita = await lebar.newPage();
-    await pita.goto(alamat + '/layar/tetap', { waitUntil: 'load' });
-    await pita.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
-    const jumlahLebar = await pita.evaluate(() => window.layarUji.jumlah());
-    if (jumlahLebar !== 1) masalah.push(`layar lebar butuh ${jumlahLebar} tampilan`);
-    if ((await barisTampil(pita)) !== BARIS_TETAP) masalah.push(`layar lebar menampilkan ${await barisTampil(pita)} baris`);
-    await lebar.close();
+    // Daftar atlet heat: 6 atlet + 2 bilah kosong, kotak kosong semua, lintasan di kolom pertama, latar biru.
+    await halaman.goto(alamat + '/layar/tetap-atlet', { waitUntil: 'load' });
+    await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
+    const atlet = await isiBilah();
+    if (atlet.filter((b) => b.kosong).length !== 2) masalah.push(`daftar atlet: ${atlet.filter((b) => b.kosong).length} bilah kosong, seharusnya 2`);
+    if (atlet.some((b) => b.kotak !== '')) masalah.push('daftar atlet: kotak tidak kosong');
+    if (atlet.slice(0, 6).map((b) => b.sel[0]).join(',') !== '2,3,4,5,6,7') masalah.push('daftar atlet: kolom pertama bukan lintasan');
+    if ((await halaman.locator('#layar [data-judul-slide]').innerText()) !== 'DAFTAR ATLET LARI 60 M - PUTRA KU 10 PENYISIHAN') masalah.push('judul daftar atlet salah');
+    if ((await halaman.evaluate(() => document.querySelector('#layar .vt-slide').dataset.latarBawaan)) !== 'biru') masalah.push('daftar atlet tidak berlatar biru');
+
+    // Beregu: kolom pertama, sekolah + regu, kotak.
+    await halaman.goto(alamat + '/layar/tetap-regu', { waitUntil: 'load' });
+    await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
+    const regu = await isiBilah();
+    if (regu[0].sel.length !== 3 || !regu[0].kotak) masalah.push(`beregu: ${JSON.stringify(regu[0])}`);
+
+    // Kosong: kepala lengkap, 8 bilah kosong berkotak, keterangan besar.
+    for (const [jalur, teks, judulKosong] of [
+        ['/layar/tetap-kosong', 'Hasil belum ada', 'HASIL LARI 60 M - PUTRA KU 10 PENYISIHAN'],
+        ['/layar/tetap-kosong-atlet', 'Daftar atlet belum ada', 'DAFTAR ATLET LARI 1000 M - PUTRI KU 12 FINAL'],
+    ]) {
+        await halaman.goto(alamat + jalur, { waitUntil: 'load' });
+        await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
+        const k = await isiBilah();
+        if (k.length !== 8 || k.some((b) => !b.kosong || b.kotak !== '')) masalah.push(`${jalur}: bilah tidak kosong berkotak`);
+        if ((await halaman.locator('#layar [data-judul-slide]').innerText()) !== judulKosong) masalah.push(`${jalur}: judul kosong salah`);
+        const keterangan = await halaman.evaluate(() => {
+            const p = document.querySelector('#layar .vt-kosong p');
+            return p ? { teks: p.textContent, rasio: parseFloat(getComputedStyle(p).fontSize) / parseFloat(getComputedStyle(document.querySelector('#layar .vt-bilah')).fontSize) } : null;
+        });
+        if (!keterangan || keterangan.teks !== teks) masalah.push(`${jalur}: keterangan "${keterangan?.teks}"`);
+        else if (keterangan.rasio < 1.5) masalah.push(`${jalur}: keterangan kurang besar (${keterangan.rasio.toFixed(2)}×)`);
+    }
+    await konteks.close();
+    return masalah;
+}
+
+/**
+ * Rasio (K296 butir 5): bawaan 16:9 di layar 3840 × 1080 dan 1080 × 1920 tanpa
+ * meregang, pilihan Pengaturan (`data-rasio`) dan `?rasio=` menimpanya, Penuh
+ * memenuhi layar, 9:16 dan 4:3 tetap tanpa teks terpotong.
+ */
+async function ujiRasio(peramban, alamat) {
+    const masalah = [];
+    const kasus = [
+        ['/layar/tetap', [3840, 1080], 16 / 9],
+        ['/layar/tetap', [1080, 1920], 16 / 9],
+        ['/layar/tetap?atur=4:3', [1920, 1080], 4 / 3],
+        ['/layar/tetap?atur=4:3&rasio=21:9', [1920, 1080], 21 / 9],
+        ['/layar/tetap?rasio=32:9', [3840, 1080], 32 / 9],
+        ['/layar/tetap?rasio=9:16', [1080, 1920], 9 / 16],
+        ['/layar/tetap-klasemen?rasio=9:16', [1080, 1920], 9 / 16],
+        ['/layar/tetap-atlet?rasio=9:16', [1920, 1080], 9 / 16],
+        ['/layar/tetap?rasio=4:3', [1024, 768], 4 / 3],
+        ['/layar/tetap-regu?rasio=4:3', [1920, 1080], 4 / 3],
+        ['/layar/tetap?rasio=penuh', [1920, 480], null],
+        ['/layar/tetap?rasio=salah', [1920, 1080], 16 / 9],
+        ['/layar/putar?rasio=9:16', [1080, 1920], 9 / 16],
+    ];
+    for (const [jalur, ukuran, rasio] of kasus) {
+        const { konteks, halaman, galat } = await bukaHalaman(peramban, alamat, ukuran, jalur);
+        const label = `${jalur} ${ukuran.join('×')}`;
+        for (const m of periksaRasio(await halaman.evaluate(ukuranSlide), rasio, ukuran)) masalah.push(`${label}: ${m}`);
+        const jumlah = await halaman.evaluate(() => window.layarUji.jumlah());
+        for (let i = 0; i < jumlah; i++) {
+            await halaman.evaluate((n) => window.layarUji.tampilkan(n), i);
+            for (const m of await halaman.evaluate(periksaHalaman)) masalah.push(`${label} slide ${i + 1}: ${m}`);
+        }
+        masalah.push(...galat.map((g) => `${label}: ${g}`));
+        if (process.env.LAYAR_GAMBAR) {
+            await halaman.evaluate(() => { window.layarUji.tampilkan(0); document.querySelector('[data-layar-penuh]')?.style.setProperty('visibility', 'hidden'); });
+            await halaman.screenshot({ path: join(process.env.LAYAR_GAMBAR, `rasio-${jalur.slice(1).replace(/[/?&=:]/g, '-')}-${ukuran.join('x')}.png`) });
+        }
+        await konteks.close();
+    }
+    return masalah;
+}
+
+/**
+ * Pratinjau (K296 butir 7): `?pratinjau=1` tidak mengambil data berkala dan
+ * tanpa tombol layar penuh; slide biasa tetap mengambil. Daftar `/layar`
+ * dengan 300 gambar kecil hanya memuat yang dekat layar, beberapa sekaligus.
+ */
+async function ujiPratinjau(peramban, alamat, server) {
+    const masalah = [];
+    const konteks = await peramban.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+    const halaman = await konteks.newPage();
+    for (const [jalur, harusAmbil] of [['/layar/tetap?pratinjau=1&segar=5', false], ['/layar/tetap?segar=5', true]]) {
+        await halaman.goto(alamat + jalur, { waitUntil: 'load' });
+        await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
+        await halaman.waitForTimeout(6500);
+        const ambil = await halaman.evaluate(() => window.layarUji.jumlahAmbil());
+        if (harusAmbil && ambil < 1) masalah.push(`${jalur}: tidak mengambil data berkala`);
+        if (!harusAmbil && ambil !== 0) masalah.push(`${jalur}: pratinjau mengambil data ${ambil} kali`);
+        if (!harusAmbil && (await halaman.locator('[data-layar-penuh]').count())) masalah.push('pratinjau berisi tombol layar penuh');
+    }
+
+    server.permintaanSlide = 0;
+    await halaman.goto(alamat + '/layar?jumlah=300', { waitUntil: 'load' });
+    await halaman.waitForTimeout(3000);
+    const awal = { permintaan: server.permintaanSlide, bingkai: await halaman.locator('[data-pratinjau-layar] iframe').count() };
+    if (awal.bingkai < 1) masalah.push('daftar: tidak ada gambar kecil yang dimuat');
+    if (awal.permintaan > 60) masalah.push(`daftar: ${awal.permintaan} permintaan slide sekaligus saat dibuka`);
+    // Bingkai tidak bisa difokus dan tidak menangkap klik; tautan membuka tab baru.
+    const bingkai = await halaman.locator('[data-pratinjau-layar] iframe').first();
+    if ((await bingkai.getAttribute('tabindex')) !== '-1') masalah.push('daftar: bingkai pratinjau bisa difokus');
+    if ((await bingkai.evaluate((e) => getComputedStyle(e).pointerEvents)) !== 'none') masalah.push('daftar: bingkai menangkap klik');
+    const isiBingkai = await (await bingkai.elementHandle()).contentFrame();
+    await isiBingkai.waitForFunction(() => window.layarUji && window.layarUji.pratinjau());
+    if ((await isiBingkai.evaluate(() => document.querySelectorAll('.vt-bilah').length)) !== 8) masalah.push('daftar: gambar kecil tanpa 8 bilah');
+    if (process.env.LAYAR_GAMBAR) await halaman.screenshot({ path: join(process.env.LAYAR_GAMBAR, 'daftar-pratinjau.png') });
+    // Digulir ke bawah: yang baru terlihat ikut dimuat, tetapi tidak semuanya.
+    await halaman.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await halaman.waitForTimeout(3000);
+    const akhir = await halaman.locator('[data-pratinjau-layar] iframe').count();
+    if (akhir <= awal.bingkai) masalah.push('daftar: gambar kecil di bawah tidak dimuat saat digulir');
+    if (akhir > 150) masalah.push(`daftar: ${akhir} dari 300 gambar kecil dimuat`);
+    await konteks.close();
     return masalah;
 }
 
@@ -348,7 +557,7 @@ async function ujiLama(peramban, alamat) {
     await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
     const cdp = await konteks.newCDPSession(halaman);
     const ukur = async () => {
-        // Ukur di tampilan yang sama supaya jumlah baris tabel sebanding.
+        // Ukur di slide yang sama supaya isinya sebanding.
         await halaman.evaluate(() => window.layarUji.tampilkan(0));
         await cdp.send('HeapProfiler.collectGarbage');
         const { usedSize } = await cdp.send('Runtime.getHeapUsage');
@@ -383,34 +592,27 @@ async function utama() {
     const alamat = `http://127.0.0.1:${server.address().port}`;
     const peramban = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
     let gagal = 0;
+    const lapor = (judul, masalah) => {
+        if (masalah.length) {
+            gagal++;
+            console.log(`GAGAL ${judul}`);
+            for (const m of [...new Set(masalah)].slice(0, 25)) console.log('  - ' + m);
+        } else {
+            console.log(`lulus ${judul}`);
+        }
+    };
     try {
         for (const jalur of ['/layar/putar', ...Object.keys(HALAMAN_TETAP)]) {
             for (const ukuran of UKURAN) {
-                const { susunan, jumlah, masalah } = await ujiUkuran(peramban, alamat, ukuran, jalur);
-                const label = `${jalur} ${ukuran[0]}×${ukuran[1]} (${susunan}, ${jumlah} tampilan)`;
-                if (masalah.length) {
-                    gagal++;
-                    console.log(`GAGAL ${label}`);
-                    for (const m of [...new Set(masalah)].slice(0, 25)) console.log('  - ' + m);
-                } else {
-                    console.log(`lulus ${label}`);
-                }
+                const { jumlah, masalah } = await ujiUkuran(peramban, alamat, ukuran, jalur);
+                lapor(`${jalur} ${ukuran[0]}×${ukuran[1]} (${jumlah} slide)`, masalah);
             }
         }
-        const tetap = await ujiTetap(peramban, alamat);
-        if (tetap.length) {
-            gagal++;
-            console.log('GAGAL tampilan tetap: ' + tetap.join('; '));
-        } else {
-            console.log('lulus tampilan tetap (8 baris satu tampilan, tidak berganti sendiri, data baru, kosong berjudul, layar lebar)');
-        }
+        lapor('tampilan tetap (judul tanpa heat, 8 bilah berkotak, DNF merah, tidak berganti sendiri, data baru, kosong berkepala)', await ujiTetap(peramban, alamat));
+        lapor('rasio (16:9 tidak meregang, pilihan dan ?rasio=, penuh, 4:3, 9:16)', await ujiRasio(peramban, alamat));
+        lapor('pratinjau (tanpa pengambilan berkala, daftar dimuat bertahap)', await ujiPratinjau(peramban, alamat, server));
         const lama = await ujiLama(peramban, alamat);
-        if (lama.masalah.length) {
-            gagal++;
-            console.log('GAGAL berjalan lama: ' + lama.masalah.join('; '));
-        } else {
-            console.log(`lulus berjalan lama (elemen ${lama.awal.elemen} → ${lama.akhir.elemen}, memori ${(lama.awal.memori / 1e6).toFixed(1)} → ${(lama.akhir.memori / 1e6).toFixed(1)} MB)`);
-        }
+        lapor(`berjalan lama (elemen ${lama.awal.elemen} → ${lama.akhir.elemen}, memori ${(lama.awal.memori / 1e6).toFixed(1)} → ${(lama.akhir.memori / 1e6).toFixed(1)} MB)`, lama.masalah);
     } finally {
         await peramban.close();
         server.close();

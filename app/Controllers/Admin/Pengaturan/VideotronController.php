@@ -12,8 +12,10 @@ use RuntimeException;
 /**
  * Pengaturan > Videotron (F9-13, F11-09): sakelar semua alamat videotron
  * `/layar` (bawaan mati), gambar latar unggahan (K173, folder
- * `unggahan/videotron/`, disimpan WEBP), latar bawaan (K192), lalu isi dan lama tiap tampilan papan putar `/layar/putar`.
- * Kunci `Videotron.*` (`Config\Videotron`).
+ * `unggahan/videotron/`, disimpan WEBP; tanpa unggahan gradien bawaan
+ * oranye/biru, K296 butir 2), rasio slide (K296 butir 5), lalu isi dan lama
+ * tiap tampilan papan putar `/layar/putar`. Kunci `Videotron.*` (`Config\Videotron`);
+ * pilihan latar bawaan lama (`Videotron.latar_bawaan`, K192) sudah dihapus.
  */
 class VideotronController extends BaseController
 {
@@ -27,10 +29,10 @@ class VideotronController extends BaseController
     public function index(): string
     {
         return $this->tampilkan([
-            'tampil'       => PapanVideotron::tampil(),
-            'lama'         => (string) PapanVideotron::pengaturan()['lama'],
-            'isi'          => PapanVideotron::pengaturan()['isi'],
-            'latar_bawaan' => PapanVideotron::latarBawaan(),
+            'tampil' => PapanVideotron::tampil(),
+            'lama'   => (string) PapanVideotron::pengaturan()['lama'],
+            'isi'    => PapanVideotron::pengaturan()['isi'],
+            'rasio'  => PapanVideotron::rasio(),
         ]);
     }
 
@@ -39,14 +41,14 @@ class VideotronController extends BaseController
      */
     public function simpan()
     {
-        $isi     = $this->request->getPost('isi');
-        $latar   = (string) $this->request->getPost('latar_bawaan');
-        $isian   = [
-            'tampil'       => $this->request->getPost('tampil') === '1',
-            'lama'         => trim((string) $this->request->getPost('lama')),
-            'isi'          => PapanVideotron::rapikanIsi(is_array($isi) ? $isi : []),
-            // Pilihan di luar daftar kembali ke bawaan, sama seperti saat dibaca.
-            'latar_bawaan' => isset(PapanVideotron::LATAR_BAWAAN[$latar]) ? $latar : 'kuas',
+        $isi   = $this->request->getPost('isi');
+        $rasio = (string) $this->request->getPost('rasio');
+        $isian = [
+            'tampil' => $this->request->getPost('tampil') === '1',
+            'lama'   => trim((string) $this->request->getPost('lama')),
+            'isi'    => PapanVideotron::rapikanIsi(is_array($isi) ? $isi : []),
+            // Pilihan di luar daftar kembali ke 16:9, sama seperti saat dibaca.
+            'rasio'  => isset(PapanVideotron::RASIO[$rasio]) ? $rasio : PapanVideotron::RASIO_BAWAAN,
         ];
         $galat = [];
 
@@ -95,7 +97,7 @@ class VideotronController extends BaseController
         setting('Videotron.tampil', $isian['tampil']);
         setting('Videotron.lama', (int) $isian['lama']);
         setting('Videotron.isi', implode(',', $isian['isi']));
-        setting('Videotron.latar_bawaan', $isian['latar_bawaan']);
+        setting('Videotron.rasio', $isian['rasio']);
         cache()->delete(LayarController::KUNCI_TEMBOLOK);
         cache()->delete(LayarController::KUNCI_TEMBOLOK_DAFTAR);
         // Latar dan isi ikut data tampilan tetap yang ditembolok.
@@ -106,17 +108,17 @@ class VideotronController extends BaseController
     }
 
     /**
-     * @param array{tampil: bool, lama: string, isi: list<string>, latar_bawaan: string} $isian
+     * @param array{tampil: bool, lama: string, isi: list<string>, rasio: string} $isian
      * @param array<string, string> $galat
      */
     private function tampilkan(array $isian, array $galat = []): string
     {
         return view('admin/pengaturan/videotron', [
-            'isian'          => $isian,
-            'galat'          => $galat,
-            'pilihanIsi'     => PapanVideotron::ISI,
-            'pilihanLatar'   => PapanVideotron::LATAR_BAWAAN,
-            'latar'          => PapanVideotron::latar(),
+            'isian'        => $isian,
+            'galat'        => $galat,
+            'pilihanIsi'   => PapanVideotron::ISI,
+            'pilihanRasio' => PapanVideotron::RASIO,
+            'latar'        => PapanVideotron::latar(),
         ]);
     }
 }
