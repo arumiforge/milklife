@@ -17,11 +17,13 @@ use Throwable;
  *   pendaftaran ditutup, `ditutup()` membuat tata letak menulis lencana
  *   "Pendaftaran ditutup" (bukan tautan) di tempat Daftar (F12-04);
  * - `bilahAtas()`: bilah submenu atas di layar `lg` (Unduhan, Galeri, Bantuan,
- *   Tanya panitia), dipilih admin di Pengaturan > Halaman Depan, lalu Masuk panitia;
+ *   Tanya panitia), dipilih admin di Pengaturan > Halaman Depan, Ringkasan
+ *   bila sakelarnya di Laporan akhir menyala (F15-02), lalu Masuk panitia;
  * - `mediaSosial()`: ikon media sosial dari Pengaturan > Kontak;
  * - `bawah()`: butir menu bawah ponsel, Bagikan paling kanan (K230).
  *
  * ikon-sprite: house calendar-days trophy users download images circle-help message-circle pencil-line search lock share-2
+ * ikon-sprite: chart-pie
  */
 final class MenuPublik
 {
@@ -98,6 +100,11 @@ final class MenuPublik
         // Galeri (F9-06): hanya bila sakelar Pengaturan > Galeri juga menyala.
         if (self::dipilih('galeri') && self::sakelar('Galeri.tampil')) {
             $butir[] = ['kunci' => 'galeri', 'label' => 'Galeri', 'alamat' => site_url('galeri'), 'aktif' => url_is('galeri'), 'ikon' => 'images', 'luar' => false];
+        }
+
+        // Ringkasan seri (F15-02): hanya bila sakelar di panel Laporan akhir menyala.
+        if (self::sakelar('Ringkasan.tampil')) {
+            $butir[] = ['kunci' => 'ringkasan', 'label' => 'Ringkasan', 'alamat' => site_url('ringkasan'), 'aktif' => url_is('ringkasan'), 'ikon' => 'chart-pie', 'luar' => false];
         }
 
         if (self::dipilih('bantuan')) {

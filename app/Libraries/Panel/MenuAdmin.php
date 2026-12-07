@@ -37,6 +37,7 @@ use App\Libraries\SesiAdmin;
  * ikon-sprite: trophy medal monitor-play house circle-help images download settings
  * ikon-sprite: clipboard-list external-link chevron-down menu history user-check bell
  * ikon-sprite: notebook-pen user-cog chart-no-axes-combined building-2 id-card user-plus badge-plus award
+ * ikon-sprite: file-chart-column
  */
 final class MenuAdmin
 {
@@ -102,6 +103,8 @@ final class MenuAdmin
                 ['label' => 'Hasil lomba', 'ikon' => 'trophy', 'alamat' => 'admin/hasil'],
                 ['label' => 'Klasemen', 'ikon' => 'medal', 'alamat' => 'admin/klasemen'],
                 ['label' => 'Rekor', 'ikon' => 'timer', 'alamat' => 'admin/rekor'],
+                // Laporan akhir panitia dan sakelar halaman Ringkasan publik (F15-02, K260 butir 3).
+                ['label' => 'Laporan akhir', 'ikon' => 'file-chart-column', 'alamat' => 'admin/laporan-akhir'],
                 ['label' => 'Videotron', 'ikon' => 'monitor-play', 'alamat' => 'admin/pengaturan/videotron'],
             ],
             // Isi halaman publik; halamannya tetap di bawah Pengaturan (F2-05, F2-07, F9-04, F9-06), dan Notifikasi (F12-05).

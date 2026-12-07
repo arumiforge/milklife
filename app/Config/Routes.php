@@ -75,6 +75,11 @@ $routes->get('galeri/([a-z0-9-]+)/(:num)', 'GaleriController::album/$1/$2');
 $routes->get('galeri/([a-z0-9-]+)/(:num)/unduh', 'GaleriController::unduh/$1/$2');
 // ---------- Akhir galeri publik ----------
 
+// ---------- Ringkasan seri publik (F15-02, K260 butir 3) ----------
+// 404 selama sakelar `Ringkasan.tampil` mati (bawaan); sakelarnya di admin/laporan-akhir.
+$routes->get('ringkasan', 'RingkasanController::index');
+// ---------- Akhir ringkasan publik ----------
+
 // ---------- Rekor kejuaraan publik (F11-06) ----------
 // 404 selama sakelar Rekor.tampil mati (bawaan).
 $routes->get('rekor', 'RekorController::index');
@@ -140,6 +145,12 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     // Sekolah per KU (F14-12, K249): jumlah sekolah, bukan atlet, di tiap kelompok umur.
     $routes->get('sekolah-per-ku', 'SekolahPerKuController::index');
     $routes->get('sekolah-per-ku/excel', 'SekolahPerKuController::excel');
+    // Laporan akhir panitia (F15-02, K260 butir 3): pratinjau, PDF, Excel, sakelar halaman Ringkasan.
+    $routes->get('laporan-akhir', 'LaporanAkhirController::index');
+    $routes->get('laporan-akhir/data', 'LaporanAkhirController::data');
+    $routes->get('laporan-akhir/pdf', 'LaporanAkhirController::pdf');
+    $routes->get('laporan-akhir/excel', 'LaporanAkhirController::excel');
+    $routes->post('laporan-akhir/ringkasan', 'LaporanAkhirController::tampil');
     // Pengecekan (K102): keadaan pendaftaran, kelengkapan pengaturan, gambar kepala.
     $routes->get('pengecekan', 'PengecekanController::index');
     // Katalog komponen tampilan baru (Tahap 9, F9-01): untuk menilai gaya di staging.
