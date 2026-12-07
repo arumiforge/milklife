@@ -318,14 +318,14 @@ final class LembarJuriTest extends UjiBasisData
         $nomor   = $hasil->nomor($babak['nomor']);
         $unduhan = new UnduhanHasil($nomor, $hasil->semuaBabak($nomor));
         $html    = $unduhan->html(false);
-        $this->assertStringContainsString('<td>DQ (TR16.8)</td>', $html);
-        $this->assertStringContainsString('<td>r</td>', $html);
+        // Kode dan pasal di sel prestasi setelah angka (K298); CR di kolom sendiri (F15-25).
+        $this->assertStringContainsString('5,50 DQ (TR16.8)', $html);
+        $this->assertStringContainsString('5,20 r', $html);
         $this->assertStringContainsString('NM = tanpa lompatan atau lemparan sah', $html);
-        // Ket. hanya kode dan pasal; CR di kolom sendiri (F15-25, K297).
-        $ket = array_column($unduhan->excel()->baris(), 'keterangan');
-        $this->assertContains('DQ (TR16.8)', $ket);
+        $prestasi = array_column($unduhan->excel()->baris(), 'prestasi');
+        $this->assertContains('5,50 DQ (TR16.8)', $prestasi);
         // r tetap dinilai, jadi prestasinya bisa sekaligus membuat rekor kejuaraan (F11-06).
-        $this->assertContains('r', $ket);
+        $this->assertContains('5,20 r', $prestasi);
     }
 
     public function testHalamanHasilMempertahankanPercobaan(): void

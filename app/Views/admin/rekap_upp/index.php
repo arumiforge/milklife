@@ -6,8 +6,8 @@
  * Tab hari, lalu tab UPP hari itu (jam), lalu rekap UPP yang dipilih dalam
  * tampilan besar bergaya mono (`font-resmi`, Courier New dari perangkat
  * pengunjung; K290) untuk dibaca pembawa acara di ponsel: per nomor juara
- * 1–3 dengan BIB, nama, sekolah, dan prestasi (CR dan kode sebagai lencana
- * terpisah di samping prestasi, F15-25); nomor beregu dengan anggota;
+ * 1–3 dengan BIB, nama, sekolah, dan prestasi (dengan kode bila ada, K298;
+ * CR sebagai lencana terpisah, F15-25); nomor beregu dengan anggota;
  * tanda "Hasil belum lengkap"; juara umum per KU di UPP yang memuatnya.
  * Juara diambil dari hasil Final yang sudah diisi walau belum terbit.
  *
@@ -96,7 +96,7 @@ $idPilih = $rekap['butir']['id'] ?? null;
                                         <div class="min-w-0">
                                             <p class="text-xl leading-snug font-bold break-words"><?= esc($j['nama']) ?></p>
                                             <?php if (! $n['beregu']) : ?><p class="text-base break-words"><?= esc($j['sekolah']) ?></p><?php endif ?>
-                                            <p class="text-base text-gray-700"><?= $j['bib'] !== '' ? 'BIB ' . esc($j['bib']) . ' · ' : '' ?><span data-prestasi><?= esc($j['prestasi'] === '' ? 'prestasi belum diisi' : $j['prestasi']) ?></span><?php if ($j['rekor']) : ?> <abbr title="<?= Rekor::ARTI_TANDA ?>" class="font-sans no-underline" data-rekor><?= komponen('lencana', ['label' => Rekor::TANDA, 'warna' => 'merah']) ?></abbr><?php endif ?><?php if ($j['kode'] !== '') : ?> <span class="font-sans" data-kode><?= komponen('lencana', ['label' => $j['kode'], 'warna' => 'abu']) ?></span><?php endif ?></p>
+                                            <p class="text-base text-gray-700"><?= $j['bib'] !== '' ? 'BIB ' . esc($j['bib']) . ' · ' : '' ?><span data-prestasi><?= esc($j['prestasi'] === '' ? 'prestasi belum diisi' : $j['prestasi']) ?></span><?php if ($j['rekor']) : ?> <abbr title="<?= Rekor::ARTI_TANDA ?>" class="font-sans no-underline" data-rekor><?= komponen('lencana', ['label' => Rekor::TANDA, 'warna' => 'merah']) ?></abbr><?php endif ?></p>
                                             <?php if ($j['anggota'] !== []) : ?>
                                                 <ul class="mt-1 text-base" data-anggota>
                                                     <?php foreach ($j['anggota'] as $a) : ?>

@@ -183,10 +183,6 @@ final class Istilah
             'kelompok' => 'kolom', 'istilah' => 'Angin', 'indonesia' => 'Angin', 'internasional' => 'Wind', 'panjang' => 16,
             'dipakai'  => 'Kolom hasil nomor yang diukur anginnya',
         ],
-        'keterangan' => [
-            'kelompok' => 'kolom', 'istilah' => 'Keterangan (DNS, DNF, DQ, NM, r)', 'indonesia' => 'Ket.', 'internasional' => 'Remarks', 'panjang' => 16,
-            'dipakai'  => 'Kolom kode hasil di hasil web, panel, PDF dan Excel hasil, rekap juara',
-        ],
 
         // Kode
         'dns' => [

@@ -21,9 +21,9 @@ use App\Libraries\Panel\EksporExcel;
  * Judul kolom, nama nomor, nama lembar babak, dan kode keterangan memakai
  * label laporan Pengaturan > Istilah (F15-13, K273); nama berkas tetap.
  *
- * Tanda hasil di kolom sendiri (F15-25, K297): prestasi hanya angka; CR di
- * kolom tanpa judul tepat setelah prestasi (seperti Buku Hasil, K295), hanya
- * di lembar babak yang punya rekor; kolom Ket. hanya kode dan pasal.
+ * Tanda hasil (F15-25, K297, K298): sel prestasi berisi prestasi lalu kode
+ * dan pasal bila ada; CR di kolom tanpa judul tepat setelah prestasi
+ * (seperti Buku Hasil, K295), hanya di lembar babak yang punya rekor.
  *
  *     $unduhan = new UnduhanHasil($nomor, $semuaBabak);   // HasilLomba::nomor(), ::semuaBabak()
  *     $unduhan->pdf('f4');
@@ -78,7 +78,6 @@ final class UnduhanHasil
             'sekolah'    => Istilah::laporan('sekolah'),
             'prestasi'   => Istilah::laporan('prestasi') . ' (' . JenisHasil::LABEL[$this->nomor['jenis_hasil']] . (! empty($this->nomor['waktu_tangan']) ? ' tangan' : '') . ')',
             'rekor'      => '',
-            'keterangan' => Istilah::laporan('keterangan'),
         ];
 
         // Poin multi-lomba (F9-10): prestasi dan poin tiap komponen.
@@ -113,9 +112,8 @@ final class UnduhanHasil
                 'nama'       => $h['nama'],
                 'anggota'    => implode(', ', $h['anggota']),
                 'sekolah'    => $h['sekolah'],
-                'prestasi'   => $h['prestasi_teks'],
+                'prestasi'   => Peringkat::prestasiKode($h['prestasi_teks'], $h['keterangan'], $h['pasal'] ?? null, 'laporan'),
                 'rekor'      => empty($h['rekor']) ? '' : Istilah::kode(Rekor::TANDA, 'laporan'),
-                'keterangan' => Peringkat::teks($h['keterangan'], $h['pasal'] ?? null, 'laporan'),
             ], $b['hasil']));
 
             if ($utama === null) {

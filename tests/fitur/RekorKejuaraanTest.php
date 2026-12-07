@@ -71,23 +71,22 @@ final class RekorKejuaraanTest extends UjiBasisData
         $publik->assertOK();
         $biasa = $this->xpathDari($publik);
         $this->assertSame(1, $biasa->query('//*[@data-tampilan="biasa"]//*[@data-rekor]')->length);
-        // Tanda di kolom sendiri (F15-25, K297): sel prestasi hanya angka, CR di
-        // kolom tanpa judul, DNS di kolom Ket.
-        $this->assertSame(['9,50', '9,87', ''], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($biasa->query('//*[@data-tampilan="biasa"]//*[@data-prestasi]'))));
+        // CR di kolom sendiri tanpa judul (F15-25, K297); kode DNS di sel prestasi (K298).
+        $this->assertSame(['9,50', '9,87', 'DNS'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($biasa->query('//*[@data-tampilan="biasa"]//*[@data-prestasi]'))));
         $this->assertSame(1, $biasa->query('//*[@data-tampilan="biasa"]//th[@data-kolom-rekor]')->length);
         $this->assertSame(Rekor::ARTI_TANDA, trim($biasa->query('//*[@data-tampilan="biasa"]//th[@data-kolom-rekor]/span[@class="sr-only"]')->item(0)->textContent), 'Judul kolom CR hanya untuk pembaca layar.');
-        $this->assertSame('Ket.', trim($biasa->query('//*[@data-tampilan="biasa"]//th[@data-kolom-ket]')->item(0)->textContent));
-        $this->assertSame(['', '', 'DNS'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($biasa->query('//*[@data-tampilan="biasa"]//td[@data-ket]'))));
-        $this->assertSame(['DNS'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($biasa->query('//*[@data-tampilan="biasa"]//*[@data-kode-sempit]'))), 'Di ponsel kode tampil di bawah nama.');
+        $this->assertSame(0, $biasa->query('//*[@data-tampilan="biasa"]//th[@data-kolom-ket]')->length, 'Tanpa kolom Ket.');
 
         $unduhan = new UnduhanHasil((new HasilLomba())->nomor($nomor), (new HasilLomba())->semuaBabak((new HasilLomba())->nomor($nomor)));
         $html    = $unduhan->html(false);
-        $this->assertMatchesRegularExpression('/9,50\s*<\/td>\s*<td class="tebal" data-rekor>CR<\/td>\s*<td><\/td>/', $html, 'PDF: CR di kolom sendiri, Ket. kosong.');
-        $this->assertMatchesRegularExpression('/<td class="tebal" data-rekor><\/td>\s*<td>DNS<\/td>/', $html);
+        $this->assertMatchesRegularExpression('/9,50\s*<\/td>\s*<td class="tebal" data-rekor>CR<\/td>/', $html, 'PDF: CR di kolom sendiri.');
+        $this->assertMatchesRegularExpression('/DNS\s*<\/td>\s*<td class="tebal" data-rekor><\/td>/', $html, 'PDF: DNS di sel prestasi.');
+        $this->assertStringNotContainsString('Ket.', $html);
         $excel = $unduhan->excel();
-        $judul = array_column($excel->kolom(), 'judul');
-        $this->assertSame(['', 'Ket.'], array_slice($judul, array_search('prestasi', array_keys($excel->kolom()), true) + 1, 2), 'Excel: CR kolom tanpa judul setelah prestasi.');
-        $this->assertSame([['9,50', 'CR', ''], ['9,87', '', ''], ['', '', 'DNS']], array_map(static fn (array $b): array => [$b['prestasi'], $b['rekor'], $b['keterangan']], $excel->baris()));
+        $this->assertSame('', $excel->kolom()['rekor']['judul'], 'Excel: CR kolom tanpa judul setelah prestasi.');
+        $this->assertSame(['rekor'], array_slice(array_keys($excel->kolom()), array_search('prestasi', array_keys($excel->kolom()), true) + 1, 1));
+        $this->assertArrayNotHasKey('keterangan', $excel->kolom());
+        $this->assertSame([['9,50', 'CR'], ['9,87', ''], ['DNS', '']], array_map(static fn (array $b): array => [$b['prestasi'], $b['rekor']], $excel->baris()));
         // Lembar resmi (F15-16): CR di kolom sendiri seperti Buku Hasil.
         $this->assertSame(['CR'], array_values(array_filter(array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($this->xpathDari($publik)->query('//*[@data-lembar-resmi]//td[@data-rekor]'))))));
         $panel = (new PapanVideotron())->panelHasil((new HasilLomba())->nomor($nomor), ['id' => $final, 'nama' => 'Final']);

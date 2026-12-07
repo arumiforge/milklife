@@ -34,24 +34,22 @@ final class UnduhanRekapUpp
     public const MARGIN = 13;
 
     /**
-     * Kolom tabel juara: judul => lebar mm (`null` = sisa). CR (tanpa judul)
-     * dan Ket. hanya dalam `kolom()` bila nomor itu memakainya.
+     * Kolom tabel juara: judul => lebar mm (`null` = sisa). Kolom CR (tanpa
+     * judul) hanya dalam `kolom()` bila nomor itu punya rekor.
      *
      * @var array<string, int|null>
      */
     public const KOLOM = ['Juara' => 14, 'BIB' => 14, 'Nama' => null, 'Sekolah' => 52, 'Prestasi' => 25, 'Paraf' => 24];
 
     /**
-     * Judul kolom CR (kosong, seperti Buku Hasil) dan kolom kode.
+     * Judul kolom CR: kosong, seperti Buku Hasil.
      */
     public const KOLOM_REKOR = '';
 
-    public const KOLOM_KODE = 'Ket.';
-
     /**
      * Kolom tabel juara satu nomor (F15-25, K297): CR di kolom tanpa judul
-     * tepat setelah Prestasi bila ada juara yang membuat rekor, lalu Ket.
-     * bila ada kode di samping prestasi; Sekolah menyempit seperlunya.
+     * tepat setelah Prestasi bila ada juara yang membuat rekor; Sekolah
+     * menyempit seperlunya.
      *
      * @param list<array<string, mixed>> $juara `RekapUpp::rekap()['nomor'][…]['juara']`
      *
@@ -59,16 +57,15 @@ final class UnduhanRekapUpp
      */
     public static function kolom(array $juara): array
     {
-        $rekor = in_array(true, array_column($juara, 'rekor'), true);
-        $kode  = array_filter(array_column($juara, 'kode')) !== [];
+        if (! in_array(true, array_column($juara, 'rekor'), true)) {
+            return self::KOLOM;
+        }
+
         $kolom = self::KOLOM;
         unset($kolom['Paraf']);
-        $kolom['Sekolah'] = (int) self::KOLOM['Sekolah'] - ($rekor ? 6 : 0) - ($kode ? 12 : 0);
+        $kolom['Sekolah'] = (int) self::KOLOM['Sekolah'] - 10;
 
-        return $kolom
-            + ($rekor ? [self::KOLOM_REKOR => 10] : [])
-            + ($kode ? [self::KOLOM_KODE => 18] : [])
-            + ['Paraf' => self::KOLOM['Paraf']];
+        return $kolom + [self::KOLOM_REKOR => 10, 'Paraf' => self::KOLOM['Paraf']];
     }
 
     /**
