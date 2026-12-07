@@ -1,6 +1,7 @@
 <?php
 
 use App\Libraries\Cadangan\CadanganLengkap;
+use App\Libraries\Istilah;
 use App\Libraries\Panel\BerkasBuktiBayar;
 use App\Libraries\Panel\PaketPendaftaran;
 use App\Libraries\Panel\RiwayatAdmin;
@@ -107,6 +108,9 @@ final class PengaturanCadanganTest extends UjiBasisData
         $this->assertSame([], $impor['peringatan']);
         $this->assertSame('[{"nama":"Gabungan SD","kelompok_umur":[1,2]}]', (string) setting('Klasemen.gabungan'));
         $this->assertSame('unggahan/videotron/' . str_repeat('ab', 16) . '.webp', (string) setting('Videotron.latar'));
+        // Istilah (F15-12) ikut cadangan pengaturan.
+        $this->assertSame('COMP', Istilah::web('bib'));
+        $this->assertSame('COMP', Istilah::laporan('bib'));
         $this->assertSame([], glob(Unggahan::folderDasar() . '*.{pulih,lama}-*', GLOB_BRACE) ?: [], 'Folder sementara impor sudah dibersihkan.');
 
         // Cadangan otomatis menyimpan data yang tadi diganti.
@@ -391,6 +395,7 @@ final class PengaturanCadanganTest extends UjiBasisData
 
         setting('Klasemen.gabungan', '[{"nama":"Gabungan SD","kelompok_umur":[1,2]}]');
         setting('Videotron.latar', 'unggahan/videotron/' . str_repeat('ab', 16) . '.webp');
+        Istilah::simpan(['bib' => ['web' => 'COMP', 'laporan' => 'COMP']]);
         $this->tulisUnggahan('videotron/' . str_repeat('ab', 16) . '.webp', 'RIFF-latar-karangan');
         $this->tulisUnggahan('unduhan/' . str_repeat('cd', 16) . '.pdf', '%PDF-1.4 juknis karangan');
         Services::resetSingle('settings');
@@ -405,6 +410,7 @@ final class PengaturanCadanganTest extends UjiBasisData
         $this->db->table('atlet_diganti')->where('id >', 0)->delete();
         setting('Klasemen.gabungan', '[]');
         setting('Acara.nama', 'Acara Karangan Baru');
+        Istilah::pakaiPaket('indonesia');
         unlink(Unggahan::folderDasar() . 'videotron' . DIRECTORY_SEPARATOR . str_repeat('ab', 16) . '.webp');
         $this->tulisUnggahan('galeri/' . str_repeat('ef', 16) . '.webp', 'RIFF-sampul-baru');
         Services::resetSingle('settings');

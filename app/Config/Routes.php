@@ -556,5 +556,11 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         $routes->post('pengumuman/keputusan/tampil', 'KeputusanPanitiaController::tampil');
         $routes->post('pengumuman/keputusan/bawaan', 'KeputusanPanitiaController::bawaan');
         // ---------- Akhir teks berjalan dan jendela pengumuman ----------
+
+        // ---------- Istilah (F15-12, K273) ----------
+        $routes->get('istilah', 'IstilahController::index');
+        $routes->post('istilah', 'IstilahController::simpan');
+        $routes->post('istilah/paket', 'IstilahController::paket');
+        // ---------- Akhir istilah ----------
     });
 });

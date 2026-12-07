@@ -18,6 +18,7 @@
  */
 
 use App\Controllers\Admin\AtletController;
+use App\Libraries\Istilah;
 
 $label   = kelas_label();
 $pilihan = kelas_isian();
@@ -110,7 +111,7 @@ $pilihan = kelas_isian();
             <thead>
                 <tr>
                     <th data-bentuk="nomor" class="text-end">No</th>
-                    <th data-kolom="nomor_dada">BIB</th>
+                    <th data-kolom="nomor_dada"><?= esc(Istilah::web('bib')) ?></th>
                     <th data-kolom="nama">Nama</th>
                     <th data-kolom="nisn">NISN</th>
                     <th data-kolom="jenis_kelamin">Jenis kelamin</th>

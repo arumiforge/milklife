@@ -196,6 +196,7 @@ final class DasborKelengkapanTest extends UjiBasisData
             'hasil'         => null,
             'videotron'     => null,
             'akun-juri'     => null,
+            'istilah'       => null,
             'cadangan'      => null,
             'akun'          => null,
         ], $tanda);

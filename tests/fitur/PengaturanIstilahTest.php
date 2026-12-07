@@ -1,0 +1,247 @@
+<?php
+
+use App\Libraries\HariLomba\DaftarPesertaPdf;
+use App\Libraries\Istilah;
+use App\Libraries\Panel\RiwayatAdmin;
+use CodeIgniter\Config\Services;
+use Tests\Support\KirimFormulir;
+use Tests\Support\UjiBasisData;
+
+/**
+ * Pengaturan > Istilah (F15-12, K273): bawaan tanpa data apa pun, ubah label
+ * web dan laporan BIB menjadi COMP, paket Indonesia dan Internasional,
+ * Kembalikan bawaan per baris, pemeriksaan isian, Riwayat, dan satu tempat
+ * contoh (judul kolom BIB di Daftar atlet dan PDF Daftar peserta).
+ *
+ * @internal
+ */
+final class PengaturanIstilahTest extends UjiBasisData
+{
+    use KirimFormulir;
+
+    private const ALAMAT = 'admin/pengaturan/istilah';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Istilah::lupakan();
+    }
+
+    // ---------- Pustaka ----------
+
+    public function testDaftarIstilahLengkapDanPaketSah(): void
+    {
+        foreach (['bib', 'heat', 'lintasan', 'urutan_tampil', 'kelompok_start', 'sekolah', 'kelompok_umur', 'ku', 'putra', 'putri', 'mix',
+            'penyisihan', 'semi_final', 'final', 'peringkat', 'prestasi', 'waktu', 'jarak', 'poin', 'tahun_lahir',
+            'dns', 'dnf', 'dq', 'nm', 'lolos_peringkat', 'lolos_waktu', 'rekor', 'juara_umum', 'perolehan_medali', 'emas', 'perak', 'perunggu',
+            'hasil_gabungan', 'aturan_lolos', 'angin', 'technical_delegate'] as $kunci) {
+            $this->assertArrayHasKey($kunci, Istilah::DAFTAR, "Istilah {$kunci} (K273 butir 4) belum ada.");
+        }
+
+        foreach (Istilah::DAFTAR as $kunci => $butir) {
+            $this->assertArrayHasKey($butir['kelompok'], Istilah::KELOMPOK, $kunci);
+            $this->assertNotSame('', $butir['dipakai'], $kunci);
+
+            foreach (array_keys(Istilah::PAKET) as $paket) {
+                $this->assertNull(Istilah::periksa($kunci, $butir[$paket]), "Paket {$paket} untuk {$kunci} harus lolos pemeriksaan.");
+            }
+        }
+
+        $this->assertSame('COMP', Istilah::bawaan('bib', 'internasional'));
+        $this->assertSame('TEAM', Istilah::bawaan('sekolah', 'internasional'));
+        $this->assertSame('RANK', Istilah::bawaan('peringkat', 'internasional'));
+        $this->assertSame('MARK', Istilah::bawaan('prestasi', 'internasional'));
+        $this->assertSame('Compiled By Time', Istilah::bawaan('hasil_gabungan', 'internasional'));
+    }
+
+    public function testBawaanIndonesiaTanpaDataApaPun(): void
+    {
+        $this->assertSame(0, $this->db->table('settings')->where('class', 'Config\Istilah')->countAllResults());
+        $this->assertSame('BIB', Istilah::web('bib'));
+        $this->assertSame('BIB', Istilah::laporan('bib'));
+        $this->assertSame('Heat', Istilah::web('heat'));
+        $this->assertSame('indonesia', Istilah::paketSekarang());
+        $this->assertSame(
+            'Lolos ke babak berikutnya: 2 terbaik tiap heat (Q) dan 3 prestasi terbaik berikutnya (q).',
+            Istilah::web('aturan_lolos', ['n' => 2, 'm' => 3]),
+        );
+
+        // Isian rusak, kosong, atau kepanjangan kembali ke bawaan.
+        setting('Istilah.isian', '{rusak');
+        $this->assertSame('BIB', Istilah::web('bib'));
+        setting('Istilah.isian', json_encode(['bib' => ['web' => '   ', 'laporan' => str_repeat('X', 13)], 'tidak_ada' => ['web' => 'Z']]));
+        $this->assertSame('BIB', Istilah::web('bib'));
+        $this->assertSame('BIB', Istilah::laporan('bib'));
+        setting('Istilah.isian', json_encode(['bib' => ['web' => 'COMP']]));
+        $this->assertSame('COMP', Istilah::web('bib'), 'Isian baru langsung terbaca dalam permintaan yang sama.');
+        $this->assertSame('BIB', Istilah::laporan('bib'));
+        $this->assertNull(Istilah::paketSekarang());
+
+        $this->expectException(InvalidArgumentException::class);
+        Istilah::web('tidak_ada');
+    }
+
+    // ---------- Halaman ----------
+
+    public function testHalamanBerkelompokDanTertutupUntukYangBelumMasuk(): void
+    {
+        $this->assertBelumMasukDialihkan(self::ALAMAT);
+        $this->assertBelumMasukDialihkan(self::ALAMAT, 'post');
+        $this->assertBelumMasukDialihkan(self::ALAMAT . '/paket', 'post');
+
+        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT);
+        $hasil->assertOK();
+        $xpath = $this->xpathDari($hasil);
+
+        $kelompok = [];
+
+        foreach ($xpath->query('//*[@data-kelompok-istilah]') as $bagian) {
+            $kelompok[] = trim($xpath->query('.//h2', $bagian)->item(0)->textContent);
+        }
+
+        $this->assertSame(array_values(Istilah::KELOMPOK), $kelompok);
+        $this->assertSame(count(Istilah::DAFTAR), $xpath->query('//tr[@data-istilah]')->length);
+
+        foreach (['Istilah', 'Label web', 'Label laporan', 'Dipakai di'] as $kolom) {
+            $this->assertGreaterThan(0, $xpath->query('//th[normalize-space()="' . $kolom . '"]')->length, $kolom);
+        }
+
+        $this->assertSame('BIB', $xpath->query('//input[@id="web-bib"]')->item(0)->getAttribute('value'));
+        $this->assertSame('12', $xpath->query('//input[@id="laporan-bib"]')->item(0)->getAttribute('maxlength'));
+        $this->assertSame(0, $xpath->query('//button[@data-kembalikan]')->length, 'Belum ada yang diubah, jadi belum ada tombol Kembalikan bawaan.');
+        $this->assertSame('indonesia', $xpath->query('//*[@data-paket-sekarang]')->item(0)->getAttribute('data-paket-sekarang'));
+
+        foreach (['indonesia', 'internasional'] as $paket) {
+            $tombol = $xpath->query('//button[@data-paket="' . $paket . '"]')->item(0);
+            $this->assertNotNull($tombol);
+            $this->assertNotSame('', $tombol->parentNode->getAttribute('data-konfirmasi'), 'Paket ' . $paket . ' perlu konfirmasi.');
+        }
+
+        // Tombol pertama formulir (Enter) adalah Simpan, bukan Kembalikan bawaan.
+        $this->assertSame('Simpan istilah', trim($xpath->query('//form[@data-formulir-istilah]//button[@type="submit"]')->item(0)->textContent));
+
+        // Tautan di daftar dan navigasi pengaturan.
+        $this->assertGreaterThan(0, $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan'))->query('//a[@href="' . site_url(self::ALAMAT) . '"]')->length);
+    }
+
+    public function testGantiBibMenjadiCompDiWebDanLaporan(): void
+    {
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, [
+            'web'     => ['bib' => '  COMP ', 'heat' => 'Seri'],
+            'laporan' => ['bib' => 'COMP'],
+        ]);
+
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah tersimpan: 2 istilah berubah.');
+        Services::resetSingle('settings');
+        $this->assertSame('COMP', Istilah::web('bib'));
+        $this->assertSame('COMP', Istilah::laporan('bib'));
+        // "Seri" boleh tanpa peringatan (K273 butir 3); label laporan heat tetap.
+        $this->assertSame('Seri', Istilah::web('heat'));
+        $this->assertSame('Heat', Istilah::laporan('heat'));
+        $this->assertSame('Sekolah', Istilah::web('sekolah'));
+        $this->assertSame(['bib' => ['web' => 'COMP', 'laporan' => 'COMP'], 'heat' => ['web' => 'Seri']], json_decode((string) setting('Istilah.isian'), true));
+
+        $riwayat = $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISTILAH)->get()->getResultArray();
+        $this->assertCount(1, $riwayat);
+        $this->assertSame(
+            'Istilah diubah: BIB (nomor atlet): web "BIB" menjadi "COMP", laporan "BIB" menjadi "COMP"; Heat: web "Heat" menjadi "Seri".',
+            $riwayat[0]['ringkasan'],
+        );
+        $this->assertNull($riwayat[0]['pendaftaran_id']);
+
+        // Tempat contoh: judul kolom BIB di Daftar atlet panel (web) dan PDF Daftar peserta (laporan).
+        $atlet = $this->xpathDari($this->bukaSebagaiAdmin('admin/atlet'));
+        $this->assertSame('COMP', trim($atlet->query('//table[@id="tabel-atlet"]//th[@data-kolom="nomor_dada"]')->item(0)->textContent));
+        $html = (new DaftarPesertaPdf([['id' => 1, 'nama' => 'Lari 60 m putra', 'kelompok_umur' => 'KU 10', 'jenis' => 'individu', 'peserta' => [], 'regu' => []]]))->html(false);
+        $this->assertStringContainsString('<th width="17mm">COMP</th>', $html);
+
+        // Simpan lagi tanpa perubahan: tidak dicatat.
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['web' => ['bib' => 'COMP']]);
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah tersimpan tanpa perubahan.');
+        $this->assertSame(1, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISTILAH)->countAllResults());
+    }
+
+    public function testPaketInternasionalMengisiSemuaLabelLaluKembalikanBawaan(): void
+    {
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/paket', ['paket' => 'internasional']);
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Paket Internasional dipakai untuk semua label web dan laporan. Label masih bisa diubah satu per satu.');
+        Services::resetSingle('settings');
+
+        foreach (Istilah::DAFTAR as $kunci => $butir) {
+            $this->assertSame($butir['internasional'], Istilah::web($kunci), $kunci);
+            $this->assertSame($butir['internasional'], Istilah::laporan($kunci), $kunci);
+        }
+
+        $this->assertSame('internasional', Istilah::paketSekarang());
+        $this->assertSame('Qualifying: first 2 in each heat (Q) and the next 2 best (q) advance.', Istilah::laporan('aturan_lolos', ['n' => 2, 'm' => 2]));
+        $this->assertStringStartsWith('Paket istilah Internasional dipakai: ', (string) $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISTILAH)->get()->getRow()->ringkasan);
+
+        // Halaman menampilkan tombol Kembalikan bawaan di baris yang diubah saja.
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $this->assertSame('internasional', $xpath->query('//*[@data-paket-sekarang]')->item(0)->getAttribute('data-paket-sekarang'));
+        $this->assertSame(1, $xpath->query('//tr[@data-istilah="bib"]//button[@data-kembalikan="bib"]')->length);
+        $this->assertSame(0, $xpath->query('//tr[@data-istilah="dns"]//button[@data-kembalikan]')->length, 'DNS sama di kedua paket.');
+
+        // Kembalikan bawaan baris BIB, sambil mengetik label TEAM yang lain: keduanya tersimpan.
+        $web     = array_map(static fn (array $l): string => $l['web'], Istilah::labelSekarang());
+        $laporan = array_map(static fn (array $l): string => $l['laporan'], Istilah::labelSekarang());
+        $web['sekolah'] = 'Club';
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['web' => $web, 'laporan' => $laporan, 'kembalikan' => 'bib']);
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah tersimpan: 2 istilah berubah.');
+        Services::resetSingle('settings');
+        $this->assertSame('BIB', Istilah::web('bib'));
+        $this->assertSame('BIB', Istilah::laporan('bib'));
+        $this->assertSame('Club', Istilah::web('sekolah'));
+        $this->assertSame('TEAM', Istilah::laporan('sekolah'));
+        $this->assertSame('RANK', Istilah::web('peringkat'));
+        $this->assertNull(Istilah::paketSekarang());
+
+        // Kembalikan satu baris saja.
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['kembalikan' => 'peringkat']);
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah Peringkat kembali ke bawaan.');
+        Services::resetSingle('settings');
+        $this->assertSame('Peringkat', Istilah::laporan('peringkat'));
+
+        // Paket Indonesia: semua kembali ke bawaan dan isian tersimpan dibuang.
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/paket', ['paket' => 'indonesia']);
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Paket Indonesia dipakai untuk semua label web dan laporan. Label masih bisa diubah satu per satu.');
+        Services::resetSingle('settings');
+        $this->assertSame('indonesia', Istilah::paketSekarang());
+        $this->assertSame('', (string) setting('Istilah.isian'));
+        $this->assertSame(4, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISTILAH)->countAllResults());
+
+        // Paket yang sudah terpakai: tidak dicatat lagi.
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/paket', ['paket' => 'indonesia']);
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Semua istilah sudah memakai paket Indonesia.');
+        $this->assertSame(4, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISTILAH)->countAllResults());
+
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/paket', ['paket' => 'klingon']);
+        $hasil->assertRedirectTo(site_url(self::ALAMAT));
+        $hasil->assertSessionHas('pesan_galat');
+    }
+
+    public function testIsianSalahDitampilkanUlangTanpaMenyimpan(): void
+    {
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, [
+            'web'     => ['bib' => '   ', 'sekolah' => 'TEAM', 'aturan_lolos' => 'Lolos {n} terbaik tiap heat.'],
+            'laporan' => ['bib' => str_repeat('A', 13)],
+        ]);
+
+        $this->assertIsianSalahDitampilkanUlang($hasil, ['web[bib]', 'laporan[bib]', 'web[aturan_lolos]']);
+        $hasil->assertSee('Label web BIB (nomor atlet) belum diisi.');
+        $hasil->assertSee('Label laporan BIB (nomor atlet) terlalu panjang (13 huruf). Persingkat menjadi paling banyak 12 huruf.');
+        $hasil->assertSee('harus memuat {m} sebagai tempat angka.');
+        // Isian yang diketik tetap tampil.
+        $this->assertSame('TEAM', $this->xpathDari($hasil)->query('//input[@id="web-sekolah"]')->item(0)->getAttribute('value'));
+        $this->assertSame('', (string) setting('Istilah.isian'));
+        $this->assertSame(0, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISTILAH)->countAllResults());
+    }
+
+    public function testTokenCsrfWajib(): void
+    {
+        $this->assertTokenCsrfWajib(self::ALAMAT, ['web' => ['bib' => 'COMP']]);
+        $this->assertTokenCsrfWajib(self::ALAMAT . '/paket', ['paket' => 'internasional']);
+        $this->assertSame('', (string) setting('Istilah.isian'));
+    }
+}

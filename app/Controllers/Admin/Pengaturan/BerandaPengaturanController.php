@@ -136,6 +136,7 @@ class BerandaPengaturanController extends BaseController
             ['hasil', 'Aturan klasemen', 'award', 'admin/pengaturan/hasil', 'Metode klasemen juara umum: medali atau poin per peringkat.', 'Hasil lomba'],
             ['videotron', 'Videotron', 'monitor', 'admin/pengaturan/videotron', 'Alamat videotron untuk operator: tampil atau tidak, gambar latar, dan papan putar.', 'Hasil lomba'],
             ['akun-juri', 'Akun juri dan wasit', 'clipboard-pen', 'admin/pengaturan/akun-juri', 'Satu akun per juri (foto lembar juri) atau per wasit (isian hasil).', 'Hasil lomba'],
+            ['istilah', 'Istilah', 'languages', 'admin/pengaturan/istilah', 'Sebutan sistem di web dan laporan resmi, misalnya BIB atau COMP, Sekolah atau TEAM.', 'Hasil lomba'],
             ['cadangan', 'Cadangan', 'database-backup', 'admin/pengaturan/cadangan', 'Unduh semua data, pengaturan, dan berkas unggahan, atau pulihkan dari berkas cadangan.', 'Data'],
             ['akun', 'Akun', 'user-cog', 'admin/akun', 'Ganti nama, nama pengguna, dan kata sandi Anda.', $sendiri],
         ];

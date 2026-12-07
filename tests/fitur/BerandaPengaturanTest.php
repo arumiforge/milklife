@@ -91,6 +91,7 @@ final class BerandaPengaturanTest extends UjiHalaman
             ['hasil', 'Aturan klasemen', site_url('admin/pengaturan/hasil')],
             ['videotron', 'Videotron', site_url('admin/pengaturan/videotron')],
             ['akun-juri', 'Akun juri dan wasit', site_url('admin/pengaturan/akun-juri')],
+            ['istilah', 'Istilah', site_url('admin/pengaturan/istilah')],
             ['cadangan', 'Cadangan', site_url('admin/pengaturan/cadangan')],
             ['akun', 'Akun', site_url('admin/akun')],
         ], $kartu);
@@ -154,7 +155,7 @@ final class BerandaPengaturanTest extends UjiHalaman
     {
         $halaman = BerandaPengaturanController::daftarHalaman();
 
-        $this->assertCount(20, $halaman);
+        $this->assertCount(21, $halaman);
         $this->assertSame(array_unique(array_column($halaman, 'kunci')), array_column($halaman, 'kunci'));
 
         foreach ($halaman as $butir) {

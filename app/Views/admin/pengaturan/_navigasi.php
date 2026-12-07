@@ -23,7 +23,7 @@ use App\Controllers\Admin\Pengaturan\BerandaPengaturanController;
 
 $halamanPengaturan = BerandaPengaturanController::daftarHalaman();
 // Ikon dari `daftarHalaman()`; tulis juga di sini supaya masuk sprite.
-// ikon-sprite: calendar-days door-open users trophy landmark app-window clock download phone circle-help images megaphone message-square-text bot table award monitor clipboard-pen database-backup user-cog
+// ikon-sprite: calendar-days door-open users trophy landmark app-window clock download phone circle-help images megaphone message-square-text bot table award monitor clipboard-pen languages database-backup user-cog
 ?>
 <?= komponen('tab', [
     'label'        => 'Navigasi pengaturan',
