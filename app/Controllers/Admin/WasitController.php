@@ -27,7 +27,9 @@ use DateTimeImmutable;
  * - `simpan`: satu heat lewat `IsianWasit::simpanSeri()`. Dari skrip
  *   (`aset/js/admin-wasit.js`) dijawab JSON, tanpa skrip dialihkan kembali ke
  *   heat itu (isian yang salah dikembalikan lewat sesi kilat). Angin heat
- *   (`angin`, F15-14) ikut disimpan.
+ *   (`angin`, F15-14) ikut disimpan. Peringkat yang berbeda dari urutan
+ *   prestasi tidak ditolak (F15-27, K299): JSON membawa `peringatan`, tanpa
+ *   skrip menjadi pesan kilat `pesan_peringatan`.
  * - `ketinggian`: daftar ketinggian Lompat Tinggi satu babak (F15-14).
  */
 class WasitController extends BaseController
@@ -83,7 +85,10 @@ class WasitController extends BaseController
         $alamat = site_url('admin/wasit/babak/' . $id) . '?seri=' . $seri . '#seri-' . $seri;
 
         if ($hasil['status'] === 'tersimpan') {
-            return redirect()->to($alamat)->with('pesan_sukses', $hasil['pesan']);
+            // Peringkat berbeda dari urutan prestasi (F15-27): tetap tersimpan, diberitahukan.
+            return $hasil['peringatan'] === null
+                ? redirect()->to($alamat)->with('pesan_sukses', $hasil['pesan'])
+                : redirect()->to($alamat)->with('pesan_sukses', $hasil['pesan'])->with('pesan_peringatan', $hasil['peringatan']);
         }
 
         return redirect()->to($alamat)

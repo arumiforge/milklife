@@ -91,6 +91,14 @@ jobs:
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
 
+      # Bantu urut peringkat (F15-27, K299): contoh bersama dengan uji PHP,
+      # tombol, tanda prestasi sama, dan dialog Tetap simpan/Periksa lagi
+      # (alat/uji-peringkat.mjs).
+      - name: Uji bantu urut peringkat
+        run: npm run uji:peringkat
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+
   docker:
     # Image aplikasi untuk staging dan produksi (K182) harus tetap bisa
     # dibangun: ekstensi PHP, klien MySQL 8.4 untuk cadangan, pustaka

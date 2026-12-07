@@ -363,6 +363,8 @@ final class LembarJuri
             'urutan_tiba' => $h['urutan_tiba'] === null ? '' : (string) $h['urutan_tiba'],
             'lintasan'    => $h['lintasan'] === null ? '' : (string) $h['lintasan'],
             'prestasi'   => (string) $h['prestasi_teks'],
+            // Total poin multi-lomba untuk tombol Isi peringkat dari prestasi (F15-27).
+            'nilai'      => $h['prestasi'],
             'isian'      => (string) $h['prestasi_isian'],
             'percobaan'  => $h['percobaan_teks'],
             // Isian laporan (F15-14).

@@ -1,0 +1,252 @@
+{
+    "_catatan": "Contoh bersama untuk UrutPeringkat (PHP, tests/unit/UrutPeringkatTest.php) dan urut-peringkat.js (peramban, alat/uji-peringkat.mjs), F15-27, K299. Prestasi dalam satuan terkecil: waktu perseratus detik (seperseribu bila ada), jarak sentimeter, poin apa adanya.",
+    "urut": [
+        {
+            "nama": "waktu: tercepat dulu",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": 1234},
+                {"id": 2, "prestasi": 1201},
+                {"id": 3, "prestasi": 1250}
+            ],
+            "peringkat": {"1": 2, "2": 1, "3": 3},
+            "sama": []
+        },
+        {
+            "nama": "waktu: DNS, DNF, DQ, dan NM tanpa peringkat, baris kosong tanpa peringkat",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": 1290},
+                {"id": 2, "prestasi": null, "keterangan": "DNS"},
+                {"id": 3, "prestasi": 1100, "keterangan": "DQ"},
+                {"id": 4, "prestasi": null, "keterangan": "DNF"},
+                {"id": 5, "prestasi": null},
+                {"id": 6, "prestasi": 1310},
+                {"id": 7, "prestasi": 1000, "keterangan": "dnf"}
+            ],
+            "peringkat": {"1": 1, "2": null, "3": null, "4": null, "5": null, "6": 2, "7": null},
+            "sama": []
+        },
+        {
+            "nama": "waktu sama: diurutkan menurut Kedatangan",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": 1201, "urutan_tiba": 3},
+                {"id": 2, "prestasi": 1201, "urutan_tiba": 2},
+                {"id": 3, "prestasi": 1300, "urutan_tiba": 4},
+                {"id": 4, "prestasi": 1180, "urutan_tiba": 1}
+            ],
+            "peringkat": {"1": 3, "2": 2, "3": 4, "4": 1},
+            "sama": []
+        },
+        {
+            "nama": "waktu sama tanpa Kedatangan: berperingkat sama dan ditandai",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": 1201},
+                {"id": 2, "prestasi": 1201},
+                {"id": 3, "prestasi": 1150},
+                {"id": 4, "prestasi": 1400}
+            ],
+            "peringkat": {"1": 2, "2": 2, "3": 1, "4": 4},
+            "sama": [1, 2]
+        },
+        {
+            "nama": "waktu sama, satu Kedatangan kosong: berperingkat sama",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": 1201, "urutan_tiba": 1},
+                {"id": 2, "prestasi": 1201}
+            ],
+            "peringkat": {"1": 1, "2": 1},
+            "sama": [1, 2]
+        },
+        {
+            "nama": "waktu sama, Kedatangan sama: berperingkat sama",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": 1201, "urutan_tiba": 2},
+                {"id": 2, "prestasi": 1201, "urutan_tiba": 2},
+                {"id": 3, "prestasi": 1100, "urutan_tiba": 1}
+            ],
+            "peringkat": {"1": 2, "2": 2, "3": 1},
+            "sama": [1, 2]
+        },
+        {
+            "nama": "waktu: seperseribu memisahkan perseratus yang sama",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": 1235, "seperseribu": 12348},
+                {"id": 2, "prestasi": 1235, "seperseribu": 12341}
+            ],
+            "peringkat": {"1": 2, "2": 1},
+            "sama": []
+        },
+        {
+            "nama": "jarak: terjauh dulu, jarak sama berperingkat sama (1, 2, 2, 4)",
+            "jenis": "jarak",
+            "baris": [
+                {"id": 1, "prestasi": 345},
+                {"id": 2, "prestasi": 410},
+                {"id": 3, "prestasi": 345, "urutan_tiba": 1},
+                {"id": 4, "prestasi": 290}
+            ],
+            "peringkat": {"1": 2, "2": 1, "3": 2, "4": 4},
+            "sama": [1, 3]
+        },
+        {
+            "nama": "jarak: r tetap berperingkat, NM tanpa peringkat",
+            "jenis": "jarak",
+            "baris": [
+                {"id": 1, "prestasi": 300, "keterangan": "r"},
+                {"id": 2, "prestasi": null, "keterangan": "NM"},
+                {"id": 3, "prestasi": 310},
+                {"id": 4, "prestasi": null, "keterangan": "r"}
+            ],
+            "peringkat": {"1": 2, "2": null, "3": 1, "4": null},
+            "sama": []
+        },
+        {
+            "nama": "poin: terbesar dulu, poin sama berperingkat sama",
+            "jenis": "poin",
+            "baris": [
+                {"id": 1, "prestasi": 1250},
+                {"id": 2, "prestasi": 980},
+                {"id": 3, "prestasi": 1250}
+            ],
+            "peringkat": {"1": 1, "2": 3, "3": 1},
+            "sama": [1, 3]
+        },
+        {
+            "nama": "multi-lomba: total poin terbesar dulu",
+            "jenis": "multi",
+            "baris": [
+                {"id": 1, "prestasi": 2105},
+                {"id": 2, "prestasi": 2380},
+                {"id": 3, "prestasi": null, "keterangan": "DNS"},
+                {"id": 4, "prestasi": 1999}
+            ],
+            "peringkat": {"1": 2, "2": 1, "3": null, "4": 3},
+            "sama": []
+        },
+        {
+            "nama": "kosong semua",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": null},
+                {"id": 2, "prestasi": null}
+            ],
+            "peringkat": {"1": null, "2": null},
+            "sama": []
+        }
+    ],
+    "beda": [
+        {
+            "nama": "waktu: peringkat tertukar",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": 1201},
+                {"id": 2, "prestasi": 1234},
+                {"id": 3, "prestasi": 1300}
+            ],
+            "diisi": {"1": 2, "2": 1, "3": 3},
+            "harap": [{"id": 1, "diisi": 2, "dari": 1, "sampai": 1, "dengan": null}, {"id": 2, "diisi": 1, "dari": 2, "sampai": 2, "dengan": null}]
+        },
+        {
+            "nama": "prestasi sama diberi peringkat berbeda bukan perbedaan",
+            "jenis": "jarak",
+            "baris": [
+                {"id": 1, "prestasi": 410},
+                {"id": 2, "prestasi": 345},
+                {"id": 3, "prestasi": 345}
+            ],
+            "diisi": {"1": 1, "2": 3, "3": 2},
+            "harap": []
+        },
+        {
+            "nama": "waktu sama dengan Kedatangan: tertukar bukan perbedaan",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": 1201, "urutan_tiba": 1},
+                {"id": 2, "prestasi": 1201, "urutan_tiba": 2}
+            ],
+            "diisi": {"1": 2, "2": 1},
+            "harap": []
+        },
+        {
+            "nama": "peringkat kosong, DNS, dan baris tanpa prestasi tidak dibandingkan",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": 1201},
+                {"id": 2, "prestasi": 1234},
+                {"id": 3, "prestasi": null, "keterangan": "DNS"},
+                {"id": 4, "prestasi": null}
+            ],
+            "diisi": {"1": null, "2": 2, "3": 1, "4": 3},
+            "harap": []
+        },
+        {
+            "nama": "jarak sama di luar rentang adalah perbedaan",
+            "jenis": "jarak",
+            "baris": [
+                {"id": 1, "prestasi": 410},
+                {"id": 2, "prestasi": 345},
+                {"id": 3, "prestasi": 345}
+            ],
+            "diisi": {"1": 1, "2": 2, "3": 4},
+            "harap": [{"id": 3, "diisi": 4, "dari": 2, "sampai": 3, "dengan": null}]
+        },
+        {
+            "nama": "belum lengkap: baris tanpa prestasi melonggarkan rentang (heat lain babak gabungan belum diisi)",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": 1000},
+                {"id": 2, "prestasi": 1050},
+                {"id": 3, "prestasi": null},
+                {"id": 4, "prestasi": null}
+            ],
+            "diisi": {"1": 2, "2": 3},
+            "harap": []
+        },
+        {
+            "nama": "belum lengkap: peringkat terbalik tetap berbeda",
+            "jenis": "waktu",
+            "baris": [
+                {"id": 1, "prestasi": 1000},
+                {"id": 2, "prestasi": 1050},
+                {"id": 3, "prestasi": null},
+                {"id": 4, "prestasi": null}
+            ],
+            "diisi": {"1": 3, "2": 2},
+            "harap": [{"id": 1, "diisi": 3, "dari": 1, "sampai": 3, "dengan": 2}, {"id": 2, "diisi": 2, "dari": 2, "sampai": 4, "dengan": 1}]
+        },
+        {
+            "nama": "belum lengkap: prestasi berbeda berperingkat sama",
+            "jenis": "jarak",
+            "baris": [
+                {"id": 1, "prestasi": 410},
+                {"id": 2, "prestasi": 390},
+                {"id": 3, "prestasi": null},
+                {"id": 4, "prestasi": null, "keterangan": "NM"}
+            ],
+            "diisi": {"1": 2, "2": 2},
+            "harap": [{"id": 1, "diisi": 2, "dari": 1, "sampai": 2, "dengan": 2}, {"id": 2, "diisi": 2, "dari": 2, "sampai": 3, "dengan": 1}]
+        }
+    ],
+    "urai": [
+        {"teks": "12,34", "jenis": "waktu", "tangan": false, "prestasi": 1234, "seperseribu": null},
+        {"teks": "12.3", "jenis": "waktu", "tangan": false, "prestasi": 1230, "seperseribu": null},
+        {"teks": "12,345", "jenis": "waktu", "tangan": false, "prestasi": 1235, "seperseribu": 12345},
+        {"teks": "01'05\"10", "jenis": "waktu", "tangan": false, "prestasi": 6510, "seperseribu": null},
+        {"teks": "1:05,10", "jenis": "waktu", "tangan": false, "prestasi": 6510, "seperseribu": null},
+        {"teks": "03'38\"25", "jenis": "waktu", "tangan": false, "prestasi": 21825, "seperseribu": null},
+        {"teks": "12,34", "jenis": "waktu", "tangan": true, "prestasi": 1240, "seperseribu": null},
+        {"teks": "salah", "jenis": "waktu", "tangan": false, "prestasi": null, "seperseribu": null},
+        {"teks": "", "jenis": "waktu", "tangan": false, "prestasi": null, "seperseribu": null},
+        {"teks": "3,45", "jenis": "jarak", "tangan": false, "prestasi": 345, "seperseribu": null},
+        {"teks": "3,5", "jenis": "jarak", "tangan": false, "prestasi": 350, "seperseribu": null},
+        {"teks": "X", "jenis": "jarak", "tangan": false, "prestasi": null, "seperseribu": null},
+        {"teks": "1250", "jenis": "poin", "tangan": false, "prestasi": 1250, "seperseribu": null},
+        {"teks": "12,5", "jenis": "poin", "tangan": false, "prestasi": null, "seperseribu": null}
+    ]
+}

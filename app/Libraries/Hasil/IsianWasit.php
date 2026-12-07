@@ -30,8 +30,13 @@ use Throwable;
  * (`simpanKetinggian()`) dan tanda O/X/P per atlet (kunci `ketinggian`).
  * Prestasi Lompat Tinggi tetap diisi wasit langsung (K197, K146).
  *
+ * Bantu urut peringkat (F15-27, K299): simpanan tidak pernah ditolak karena
+ * peringkat; bila peringkat heat ini berbeda dari urutan prestasi (gabungan
+ * semua heat bila babaknya berperingkat gabungan), `peringatan` berisi
+ * pemberitahuan `UrutPeringkat::pesan()`. Rekap wasit tetap final.
+ *
  *     $hasil = (new IsianWasit())->simpanSeri(12, 2, [41 => ['peringkat' => '1', 'prestasi' => '9,87', 'versi' => '0'], …], '+1,2');
- *     // ['status' => 'tersimpan', 'pesan' => 'Heat 2 tersimpan. 3 baris berubah. Angin +1.2.', 'galat' => [], 'baris' => [41 => [...]], 'berubah' => 3, 'angin' => '+1.2']
+ *     // ['status' => 'tersimpan', 'pesan' => 'Heat 2 tersimpan. 3 baris berubah. Angin +1.2.', 'galat' => [], 'baris' => [41 => [...]], 'berubah' => 3, 'angin' => '+1.2', 'peringatan' => null]
  */
 final class IsianWasit
 {
@@ -58,13 +63,13 @@ final class IsianWasit
      * @param array<int|string, mixed> $isian id hasil => isian baris (`LembarJuri::isianBaris()`)
      * @param mixed                    $angin angin heat ini (F15-14); `null` = tidak dikirim, angin tersimpan tetap
      *
-     * @return array{status: 'tersimpan'|'galat'|'bentrok'|'hilang', pesan: string, galat: array<int, string>, baris: array<int, array<string, mixed>>, berubah: int, angin: string}
+     * @return array{status: 'tersimpan'|'galat'|'bentrok'|'hilang', pesan: string, galat: array<int, string>, baris: array<int, array<string, mixed>>, berubah: int, angin: string, peringatan: string|null}
      */
     public function simpanSeri(int $babakId, int $seri, array $isian, mixed $angin = null): array
     {
         $hasil = new HasilLomba($this->db);
         $babak = $hasil->babak($babakId);
-        $kosong = ['galat' => [], 'baris' => [], 'berubah' => 0, 'angin' => ''];
+        $kosong = ['galat' => [], 'baris' => [], 'berubah' => 0, 'angin' => '', 'peringatan' => null];
 
         if ($babak === null) {
             return ['status' => 'hilang', 'pesan' => 'Babak ini sudah tidak ada. Mungkin admin menghapusnya. Kembali ke daftar babak.'] + $kosong;
@@ -131,6 +136,7 @@ final class IsianWasit
                 'baris'   => [],
                 'berubah' => 0,
                 'angin'   => '',
+                'peringatan' => null,
             ];
         }
 
@@ -139,8 +145,9 @@ final class IsianWasit
 
         $kini    = [];
         $berubah = 0;
+        $semua   = $hasil->hasilBabak($babakId, $nomor);
 
-        foreach ($hasil->hasilBabak($babakId, $nomor) as $h) {
+        foreach ($semua as $h) {
             if (isset($baris[$h['id']])) {
                 $kini[$h['id']] = LembarJuri::ringkas($h);
                 $berubah += $h['versi'] !== $ada[$h['id']]['versi'] ? 1 : 0;
@@ -165,6 +172,8 @@ final class IsianWasit
             'baris'   => $kini,
             'berubah' => $berubah,
             'angin'   => $anginKini,
+            // Peringkat berbeda dari urutan prestasi (F15-27): diberitahukan, tetap tersimpan.
+            'peringatan' => UrutPeringkat::pesan(UrutPeringkat::bedaBabak($semua, $nomor['jenis_hasil'], self::gabungan($babak), $seri)),
         ];
     }
 
@@ -270,6 +279,16 @@ final class IsianWasit
         }
 
         return CaraStart::pakaiLintasan($caraStart, $jenisHasil) ? ['lintasan', 'peringkat', 'urutan_tiba'] : ['peringkat', 'urutan_tiba'];
+    }
+
+    /**
+     * Babak berperingkat gabungan semua heat atau kelompok (K272, F15-27)?
+     *
+     * @param array<string, mixed> $babak `HasilLomba::babak()`
+     */
+    public static function gabungan(array $babak): bool
+    {
+        return CaraStart::peringkatGabungan($babak['nomor']['cara_start'] ?? null, (bool) $babak['final'], (int) ($babak['jumlah_seri'] ?? 0));
     }
 
     /**
