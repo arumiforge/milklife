@@ -1,8 +1,11 @@
 <?php
 
+use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Panel\GantiAtlet;
 use App\Libraries\Panel\RiwayatAdmin;
 use Tests\Support\PanelDataContoh;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\UjiBasisData;
 
 /**
@@ -204,6 +207,43 @@ final class PanelGantiAtletTest extends UjiBasisData
         $baris = $this->db->table('hasil')->where('babak_id', $babak)->get()->getRowArray();
         $this->assertSame($baru, (int) $baris['atlet_id']);
         $this->assertSame([3, 6], [(int) $baris['seri'], (int) $baris['lintasan']]);
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function caraStart(): array
+    {
+        return ['Heat dan lintasan' => ['lintasan'], 'Start bersama' => ['bersama'], 'Lapangan' => ['lapangan']];
+    }
+
+    /**
+     * K188 di ketiga cara start (F15-09, K272): atlet pengganti mengambil
+     * tempat atlet lama di daftar yang sudah dibagi dan dikunci, dan atlet
+     * Tidak ikut (daftar ulang) keluar dari pembagian.
+     */
+    #[DataProvider('caraStart')]
+    public function testGantiAtletDanTidakIkutDiSemuaCaraStart(string $cara): void
+    {
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk['lari60putra'])->update(['cara_start' => $cara]);
+        $p      = $this->pendaftaranLunas();
+        $tidak  = $this->buatPendaftaranPanel(['status' => 'lunas', 'sekolah' => ['npsn' => '99999912', 'nama' => 'SD KARANGAN MUNDUR'], 'atlet' => [$this->atletPanel(['nomor_dada' => '2003'])]]);
+        $this->db->table('atlet')->where('id', $tidak['atlet'][0])->update(['ikut' => 0]);
+        $babak  = (new HasilLomba())->tambahBabak($this->idInduk['lari60putra'], 'Final', true, 'kosong')['id'];
+        $seri   = new SeriLintasan();
+        $bagi   = $seri->bagiOtomatis($babak, ['benih' => 3]);
+        $this->assertSame(1, $bagi['jumlah'], 'Atlet Tidak ikut tidak ikut dibagi.');
+        $lama   = $this->db->table('hasil')->where('babak_id', $babak)->get()->getRowArray();
+        $this->assertSame($p['atlet'][0], (int) $lama['atlet_id']);
+        $this->assertNull($seri->kunci($babak, true));
+
+        $hasil = (new GantiAtlet())->ganti($p['id'], $p['atlet'][0], $this->pengganti(), self::ALASAN, 'Admin Uji', '2026-12-09');
+        $this->assertTrue($hasil['tersimpan'], json_encode($hasil['galat']));
+
+        $baru  = (int) $this->db->table('atlet')->where('nisn', '9900199001')->get()->getRow()->id;
+        $baris = $this->db->table('hasil')->where('babak_id', $babak)->get()->getResultArray();
+        $this->assertCount(1, $baris);
+        $this->assertSame([$baru, $lama['seri'], $lama['lintasan']], [(int) $baris[0]['atlet_id'], $baris[0]['seri'], $baris[0]['lintasan']]);
     }
 
     public function testGantiAtletDitutup(): void

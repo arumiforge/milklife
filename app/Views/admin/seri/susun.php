@@ -13,6 +13,9 @@
  * - Banyak seri boleh dipilih; kosong = paling sedikit yang muat. Sistem
  *   membagi seri dan lintasan dari urutan centang (pola unggulan), lalu
  *   panitia bisa menggeser di halaman seri babak tujuan.
+ * - Cara start babak tujuan (F15-09, K272): Heat dan lintasan dibagi pola
+ *   unggulan; Start bersama urut BIB ke banyak kelompok pilihan (bawaan 1);
+ *   Lapangan satu daftar urutan tampil diacak tanpa isian banyak heat.
  * - `aset/js/susun-babak.js`: tombol "Centang teratas" dan hitungan yang
  *   dicentang. Tanpa skrip, kotak tetap bisa dicentang satu per satu.
  *
@@ -26,6 +29,7 @@
  * @var array<string, mixed>       $isian  isian yang dikembalikan saat ada galat
  */
 
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\PembagiSeri;
@@ -34,6 +38,8 @@ use App\Libraries\Hasil\PembagiSeri;
 $nomor     = $babak['nomor'];
 $aturan    = $babak['aturan'];
 $lintasan  = $aturan['lintasan'];
+$cara      = $aturan['cara_start'];
+$kolom     = $babak['kolom'];
 $beregu    = $nomor['jenis'] === 'beregu';
 $adaIsian  = $isian !== [];
 $dicentang = array_flip($adaIsian ? (array) ($isian['kunci'] ?? []) : array_keys($tanda));
@@ -41,7 +47,7 @@ $pilihan   = $adaIsian
     ? ((string) ($isian['tujuan'] ?? '') === 'baru' ? 'baru:' . ($isian['nama_baru'] ?? '') : (string) ($isian['tujuan'] ?? ''))
     : (isset($tujuan[0]) ? (string) $tujuan[0]['id'] : (isset($baru[0]) ? 'baru:' . $baru[0] : ''));
 $pesan = static fn (string $kotak): string => isset($galat[$kotak]) ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>' : '';
-$tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : ($aturan['tempat'] > 0 ? $aturan['tempat'] . ' peserta per kelompok' : 'satu kelompok');
+$tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : 'satu kelompok';
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -138,7 +144,7 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : ($aturan['tempa
                                 <span class="block font-semibold break-words text-gray-900"><?php if (! $beregu && ($c['nomor_dada'] ?? '') !== '') : ?><span class="text-gray-600"><?= esc((string) $c['nomor_dada']) ?></span> · <?php endif ?><?= esc($c['nama']) ?></span>
                                 <span class="block text-sm break-words text-gray-600"><?= esc(implode(' · ', array_filter([
                                     $beregu ? '' : $c['sekolah'],
-                                    $c['seri'] === null ? '' : ($lintasan ? 'Heat ' : 'Kelompok ') . $c['seri'],
+                                    $c['seri'] === null || $kolom['seri'] === null ? '' : $kolom['seri'] . ' ' . $c['seri'],
                                     $c['lintasan'] === null ? '' : ($lintasan ? 'Lint. ' : 'Urut ') . $c['lintasan'],
                                     $c['urutan_tiba'] === null ? '' : 'Tiba ' . $c['urutan_tiba'],
                                 ]))) ?></span>
@@ -154,14 +160,21 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : ($aturan['tempa
         <?php endif ?>
     </section>
 
+    <?php if ($cara === null) : ?>
+        <?= komponen('peringatan', ['jenis' => 'peringatan', 'judul' => 'Cara start belum diatur', 'isi' => 'Babak berikut belum bisa disusun. Atur cara start nomor ini di <a class="font-semibold underline" href="' . site_url('admin/pengaturan/nomor-lomba/' . $nomor['id'] . '/ubah') . '#bagian-cara-start">Pengaturan &gt; Nomor lomba</a> dulu.']) ?>
+    <?php elseif ($cara !== CaraStart::LAPANGAN) : ?>
+    <?php $sebutanSeri = $cara === CaraStart::BERSAMA ? 'kelompok' : 'heat'; ?>
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-banyak-seri">
-        <h2 id="judul-banyak-seri" class="text-lg font-bold text-gray-900">Banyak heat</h2>
+        <h2 id="judul-banyak-seri" class="text-lg font-bold text-gray-900">Banyak <?= $sebutanSeri ?></h2>
         <div class="mt-3 max-w-xs">
-            <?= komponen('isian', ['label' => 'Banyak heat di babak tujuan', 'nama' => 'jumlah_seri', 'tipe' => 'number', 'nilai' => (string) ($isian['jumlah_seri'] ?? ''), 'galat' => $galat['jumlah_seri'] ?? null,
-                'bantuan' => 'Bila kosong, dipakai paling sedikit yang muat (' . $tempat . '). Contoh: 16 atlet dengan 8 lintasan menjadi 2 heat. Final biasanya 1 heat.',
+            <?= komponen('isian', ['label' => 'Banyak ' . $sebutanSeri . ' di babak tujuan', 'nama' => 'jumlah_seri', 'tipe' => 'number', 'nilai' => (string) ($isian['jumlah_seri'] ?? ''), 'galat' => $galat['jumlah_seri'] ?? null,
+                'bantuan' => $cara === CaraStart::BERSAMA
+                    ? 'Bila kosong, semua start bersama dalam satu kelompok, urut BIB.'
+                    : 'Bila kosong, dipakai paling sedikit yang muat (' . $tempat . '). Contoh: 16 atlet dengan 8 lintasan menjadi 2 heat. Final biasanya 1 heat.',
                 'atribut' => ['min' => 1, 'max' => PembagiSeri::SERI_MAKSIMAL, 'inputmode' => 'numeric']]) ?>
         </div>
     </section>
+    <?php endif ?>
 
     <div class="sticky bottom-16 flex flex-wrap gap-2 rounded-2xl border border-gray-200 bg-white/95 p-4 backdrop-blur lg:bottom-0">
         <?= komponen('tombol', ['label' => 'Susun dan bagi heat', 'tipe' => 'submit', 'ikon' => 'shuffle', 'nonaktif' => $calon === []]) ?>

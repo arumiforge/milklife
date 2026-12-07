@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Panel;
 
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\DataTabelSkor;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
@@ -63,7 +64,8 @@ use ZipArchive;
  *   percobaan dan seperseribu detik (F9-09). Nomor membawa cara pencatatan
  *   waktu (F11-04; paket lama = elektronik). Hasil membawa pasal
  *   diskualifikasi (F11-05; boleh tidak ada). Nomor membawa spesifikasi
- *   alat (F11-06; boleh tidak ada).
+ *   alat (F11-06; boleh tidak ada) dan cara start (F15-09; paket lama =
+ *   belum diatur).
  *   `rekor`: rekor kejuaraan yang diisi admin (F11-06; boleh tidak ada).
  *   Bila ada, menggantikan rekor isian admin server ini; rekor dari hasil
  *   terbit dihitung ulang dari hasil yang diimpor.
@@ -1242,10 +1244,10 @@ final class PaketPendaftaran
 
         $kodeTabel = array_column($this->db->table('tabel_skor')->select('id, kode')->get()->getResultArray(), 'kode', 'id');
 
-        foreach ($this->db->table('nomor_lomba')->select('id, jenis_hasil, tabel_skor_id, komponen_skor, tempat_per_seri, urutan_lintasan, jumlah_percobaan, pemecah_seri, tidak_dilombakan, alasan_tidak_dilombakan, peserta_minimal, cara_waktu, berat_alat, hasil_terbit_pada')->orderBy('id')->get()->getResultArray() as $n) {
+        foreach ($this->db->table('nomor_lomba')->select('id, jenis_hasil, cara_start, tabel_skor_id, komponen_skor, tempat_per_seri, urutan_lintasan, jumlah_percobaan, pemecah_seri, tidak_dilombakan, alasan_tidak_dilombakan, peserta_minimal, cara_waktu, berat_alat, hasil_terbit_pada')->orderBy('id')->get()->getResultArray() as $n) {
             $id = (int) $n['id'];
 
-            if (isset($nomor[$id]) && (isset($babak[$id]) || $n['hasil_terbit_pada'] !== null || $n['tabel_skor_id'] !== null || $n['tempat_per_seri'] !== null || $n['urutan_lintasan'] !== null
+            if (isset($nomor[$id]) && (isset($babak[$id]) || $n['hasil_terbit_pada'] !== null || $n['cara_start'] !== null || $n['tabel_skor_id'] !== null || $n['tempat_per_seri'] !== null || $n['urutan_lintasan'] !== null
                 || $n['jumlah_percobaan'] !== null || (int) $n['pemecah_seri'] === 0
                 || (int) $n['tidak_dilombakan'] === 1 || $n['peserta_minimal'] !== null || $n['cara_waktu'] === 'tangan' || $n['berat_alat'] !== null)) {
                 $daftar[] = $nomor[$id] + [
@@ -1253,6 +1255,8 @@ final class PaketPendaftaran
                     'tabel_skor'    => $kodeTabel[$n['tabel_skor_id']] ?? null,
                     'komponen_skor' => $n['komponen_skor'],
                     'terbit_pada'   => $n['hasil_terbit_pada'],
+                    // Cara start (F15-09, K272).
+                    'cara_start'    => $n['cara_start'],
                     // Aturan seri (F9-08).
                     'tempat_per_seri' => $n['tempat_per_seri'] === null ? null : (int) $n['tempat_per_seri'],
                     'urutan_lintasan' => $n['urutan_lintasan'],
@@ -1316,6 +1320,9 @@ final class PaketPendaftaran
                 $ubah['tabel_skor_id'] = $idTabel;
                 $ubah['komponen_skor'] = is_string($n['komponen_skor'] ?? null) && $n['komponen_skor'] !== '' ? mb_substr($n['komponen_skor'], 0, 255) : null;
             }
+
+            // Cara start (F15-09, K272); paket lama atau isian salah = belum diatur.
+            $ubah['cara_start'] = CaraStart::dari($n['cara_start'] ?? null);
 
             // Aturan seri (F9-08); paket lama tanpa aturan = bawaan.
             $ubah += self::aturanSeriNomor($n);

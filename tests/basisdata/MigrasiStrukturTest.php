@@ -48,6 +48,8 @@ final class MigrasiStrukturTest extends UjiBasisData
             // F9-10: tabel skor untuk jenis hasil poin multi-lomba.
             'tabel_skor_id'    => ['int unsigned', true, null],
             'komponen_skor'    => ['varchar(255)', true, null],
+            // F15-09: cara start (kosong = belum diatur).
+            'cara_start'       => ['varchar(10)', true, null],
             // F9-08: aturan seri dan lintasan.
             'tempat_per_seri'  => ['tinyint unsigned', true, null],
             'urutan_lintasan'  => ['varchar(60)', true, null],

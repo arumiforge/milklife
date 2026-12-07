@@ -85,6 +85,10 @@ trait PanelDataContoh
     {
         $this->idInduk = $this->bukaPendaftaranUji();
 
+        // Cara start (F15-09, K272): data uji memakai Heat dan lintasan untuk
+        // nomor waktu dan Lapangan untuk lainnya; uji cara start mengubahnya sendiri.
+        $this->db->query("UPDATE nomor_lomba SET cara_start = IF(jenis_hasil = 'waktu', 'lintasan', 'lapangan')");
+
         return $this->idInduk;
     }
 

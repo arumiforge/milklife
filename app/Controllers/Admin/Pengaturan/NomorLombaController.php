@@ -3,8 +3,10 @@
 namespace App\Controllers\Admin\Pengaturan;
 
 use App\Controllers\BaseController;
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\DataTabelSkor;
 use App\Libraries\Hasil\JenisHasil;
+use App\Libraries\Hasil\SeriLintasan;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -19,6 +21,10 @@ use CodeIgniter\HTTP\ResponseInterface;
  *   `data:awal` yang belum lengkap ditandai di daftar.
  * - Nomor yang sudah dipakai atlet atau tim tidak bisa dihapus, dan kelompok
  *   umur, jenis, kategori, dan isian timnya (selain biaya) tidak bisa diubah.
+ * - Cara start (F15-09, K272): nomor tanpa cara start ditandai di daftar.
+ *   Mengganti cara start ditolak bila ada daftar heat dikunci atau hasil;
+ *   bila heat sudah dibagi, admin mencentang konfirmasi lalu pembagian lama
+ *   dihapus.
  *
  * Kelompok umur dibaca dengan pembangun kueri (`kelompok_umur` milik F2-03).
  */
@@ -47,6 +53,7 @@ class NomorLombaController extends BaseController
 
         $jumlahPerKu  = array_fill_keys(array_keys($kelompokUmur), 0);
         $jumlahBelum  = 0;
+        $tanpaCara    = 0;
         $daftar       = [];
 
         // Urutan daftar: kelompok umur, lalu urutan nomor (`daftarLengkap()`).
@@ -58,6 +65,13 @@ class NomorLombaController extends BaseController
 
             if ($nomor['kekurangan'] !== []) {
                 $jumlahBelum++;
+            }
+
+            // Cara start belum diatur (F15-09, K272); nomor tidak dilombakan tidak perlu.
+            $nomor['tanpa_cara'] = CaraStart::dari($nomor['cara_start'] ?? null) === null && (int) ($nomor['tidak_dilombakan'] ?? 0) !== 1;
+
+            if ($nomor['tanpa_cara']) {
+                $tanpaCara++;
             }
 
             if (($saringKu !== 0 && $kuId !== $saringKu) || ($saringBelumLengkap && $nomor['kekurangan'] === [])) {
@@ -73,6 +87,7 @@ class NomorLombaController extends BaseController
             'jumlahSemua'        => count($semuaNomor),
             'jumlahPerKu'        => $jumlahPerKu,
             'jumlahBelum'        => $jumlahBelum,
+            'tanpaCara'          => $tanpaCara,
             'saringKu'           => $saringKu,
             'saringBelumLengkap' => $saringBelumLengkap,
         ]);
@@ -88,6 +103,7 @@ class NomorLombaController extends BaseController
             'jenis'            => 'individu',
             'kategori'         => 'putra',
             'jenis_hasil'      => 'waktu',
+            'cara_start'       => '',
             'tabel_skor_id'    => '',
             'komponen_skor'    => '',
             'jumlah_inti'      => '',
@@ -141,6 +157,11 @@ class NomorLombaController extends BaseController
             $isian['jenis_hasil'] = (string) $nomor['jenis_hasil'];
         }
 
+        // Cara start tidak dikirim (pilihan radio tidak bisa dikosongkan): tetap yang lama (F15-09).
+        if ($isian['cara_start'] === '') {
+            $isian['cara_start'] = (string) ($nomor['cara_start'] ?? '');
+        }
+
         $galat = $this->periksa($isian, $nomor);
 
         if ($galat !== []) {
@@ -156,9 +177,19 @@ class NomorLombaController extends BaseController
                 : $this->model->urutanBerikutnya($data['kelompok_umur_id']);
         }
 
+        // Cara start diganti (F15-09): pembagian heat lama dihapus (sudah dikonfirmasi di `periksa()`).
+        $gantiCara = $data['cara_start'] !== CaraStart::dari($nomor['cara_start'] ?? null);
+        $seri      = new SeriLintasan();
+        $hapusBagi = $gantiCara && $seri->pembagianNomor($id)['dibagi'];
+
         $this->model->update($id, $data);
 
-        return $this->kembaliKeDaftar($data, $id, 'Perubahan nomor ' . $this->namaDiKu($data) . ' tersimpan.');
+        if ($hapusBagi) {
+            $seri->hapusPembagianNomor($id);
+        }
+
+        return $this->kembaliKeDaftar($data, $id, 'Perubahan nomor ' . $this->namaDiKu($data) . ' tersimpan.'
+            . ($hapusBagi ? ' Pembagian heat lama dihapus karena cara startnya diganti. Bagi lagi di menu Heat dan lintasan.' : ''));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -214,7 +245,7 @@ class NomorLombaController extends BaseController
     {
         $kiriman = [];
 
-        foreach (['kelompok_umur_id', 'nama', 'jenis', 'kategori', 'jenis_hasil', 'jumlah_inti', 'batas_anggota', 'regu_maksimal', 'jumlah_putra', 'jumlah_putri', 'biaya_beregu', 'urutan', 'aktif', 'jumlah_percobaan', 'pemecah_seri', 'tidak_dilombakan', 'alasan_tidak_dilombakan', 'peserta_minimal', 'cara_waktu', 'berat_alat'] as $kotak) {
+        foreach (['kelompok_umur_id', 'nama', 'jenis', 'kategori', 'jenis_hasil', 'cara_start', 'jumlah_inti', 'batas_anggota', 'regu_maksimal', 'jumlah_putra', 'jumlah_putri', 'biaya_beregu', 'urutan', 'aktif', 'jumlah_percobaan', 'pemecah_seri', 'tidak_dilombakan', 'alasan_tidak_dilombakan', 'peserta_minimal', 'cara_waktu', 'berat_alat'] as $kotak) {
             $kiriman[$kotak] = $this->request->getPost($kotak);
         }
 
@@ -269,6 +300,19 @@ class NomorLombaController extends BaseController
             $galat['tabel_skor_id'] = 'Nomor ini sudah punya prestasi di hasil lomba, jadi tabel skor dan komponennya tidak bisa diganti. Baris tabelnya tetap bisa diubah di Pengaturan > Tabel skor.';
         }
 
+        // Mengganti cara start (F15-09, K272): ditolak bila ada daftar dikunci
+        // atau hasil; bila heat sudah dibagi, wajib dikonfirmasi.
+        if ($lama !== null && ! isset($galat['cara_start']) && CaraStart::dari($isian['cara_start']) !== CaraStart::dari($lama['cara_start'] ?? null)) {
+            $bagi = (new SeriLintasan())->pembagianNomor((int) $lama['id']);
+
+            if ($bagi['dikunci'] || $bagi['ada_hasil']) {
+                $galat['cara_start'] = 'Cara start tidak bisa diganti karena ' . ($bagi['ada_hasil'] ? 'nomor ini sudah punya hasil' : 'ada daftar heat yang sudah dikunci')
+                    . '. ' . ($bagi['ada_hasil'] ? 'Kosongkan hasilnya dan buka kunci daftar heat-nya dulu bila memang perlu diganti.' : 'Buka kunci daftar heat-nya di menu Heat dan lintasan dulu bila memang perlu diganti.');
+            } elseif ($bagi['dibagi'] && $this->request->getPost('hapus_pembagian') !== '1') {
+                $galat['cara_start'] = 'Nomor ini sudah dibagi ke heat. Centang "Hapus pembagian heat lama" supaya cara start bisa diganti, lalu simpan lagi.';
+            }
+        }
+
         if (array_intersect_key($galat, array_flip(['kelompok_umur_id', 'nama', 'kategori'])) === []
             && $this->model->adaKembar((int) $isian['kelompok_umur_id'], $isian['nama'], $isian['kategori'], $lama === null ? null : (int) $lama['id'])) {
             $ku            = $kelompokUmur[(int) $isian['kelompok_umur_id']]['nama'];
@@ -292,6 +336,8 @@ class NomorLombaController extends BaseController
             'kekurangan'   => $nomor !== null ? NomorLombaModel::kekuranganTim($nomor) : [],
             'kelompokUmur' => $this->kelompokUmur(),
             'tabelSkor'    => (new DataTabelSkor())->pilihan(),
+            // Keadaan pembagian heat untuk mengganti cara start (F15-09).
+            'pembagian'    => $nomor !== null ? (new SeriLintasan())->pembagianNomor((int) $nomor['id']) : ['dikunci' => false, 'ada_hasil' => false, 'dibagi' => false],
             'galat'        => $galat,
         ]);
     }

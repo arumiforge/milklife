@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Hasil\StatusNomor;
@@ -25,6 +26,10 @@ use CodeIgniter\Model;
  * Jenis hasil `multi` (poin multi-lomba, F9-10) hanya untuk nomor individu
  * putra/putri dan wajib memilih tabel skor; `komponen_skor` berisi kode
  * komponen tabel yang dipakai, dipisah koma (kosong = semua komponen).
+ *
+ * Cara start (F15-09, K272) diisi admin: `lintasan`, `bersama`, `lapangan`,
+ * atau kosong (belum diatur, nomornya tidak bisa dibagi ke heat). Tidak ada
+ * tebakan dari nama.
  *
  * Nomor yang sudah dipakai atlet (`atlet_nomor`) atau tim
  * (`pendaftaran_beregu`) tidak bisa dihapus, dan kelompok umur, jenis,
@@ -98,6 +103,8 @@ class NomorLombaModel extends Model
     protected $useAutoIncrement = true;
     protected $allowedFields    = [
         'kelompok_umur_id', 'nama', 'jenis', 'kategori', 'jenis_hasil', 'tabel_skor_id', 'komponen_skor',
+        // Cara start (F15-09, K272).
+        'cara_start',
         'jumlah_inti', 'batas_anggota', 'regu_maksimal', 'jumlah_putra', 'jumlah_putri', 'biaya_beregu',
         'urutan', 'aktif',
         // Aturan nomor lompat/lempar (F9-09).
@@ -126,7 +133,7 @@ class NomorLombaModel extends Model
      *
      * @param array<string, mixed> $mentah
      *
-     * @return array{kelompok_umur_id: string, nama: string, jenis: string, kategori: string, jenis_hasil: string, tabel_skor_id: string, komponen_skor: string, jumlah_inti: string, batas_anggota: string, regu_maksimal: string, jumlah_putra: string, jumlah_putri: string, biaya_beregu: string, urutan: string, aktif: string, jumlah_percobaan: string, pemecah_seri: string, tidak_dilombakan: string, alasan_tidak_dilombakan: string, peserta_minimal: string, cara_waktu: string, berat_alat: string}
+     * @return array{kelompok_umur_id: string, nama: string, jenis: string, kategori: string, jenis_hasil: string, cara_start: string, tabel_skor_id: string, komponen_skor: string, jumlah_inti: string, batas_anggota: string, regu_maksimal: string, jumlah_putra: string, jumlah_putri: string, biaya_beregu: string, urutan: string, aktif: string, jumlah_percobaan: string, pemecah_seri: string, tidak_dilombakan: string, alasan_tidak_dilombakan: string, peserta_minimal: string, cara_waktu: string, berat_alat: string}
      */
     public static function rapikanIsian(array $mentah): array
     {
@@ -138,6 +145,8 @@ class NomorLombaModel extends Model
             'jenis'            => $teks('jenis'),
             'kategori'         => $teks('kategori'),
             'jenis_hasil'      => $teks('jenis_hasil'),
+            // Cara start (F15-09, K272); kosong = belum diatur.
+            'cara_start'       => $teks('cara_start'),
             'tabel_skor_id'    => $teks('tabel_skor_id'),
             'komponen_skor'    => (string) preg_replace('/\s+/', '', $teks('komponen_skor')),
             'jumlah_inti'      => $teks('jumlah_inti'),
@@ -217,6 +226,11 @@ class NomorLombaModel extends Model
             $galat += self::periksaMulti($isian, $tabelSkor);
         }
 
+        // Cara start (F15-09, K272): boleh kosong (belum diatur), selain itu salah satu dari tiga.
+        if (($isian['cara_start'] ?? '') !== '' && ! CaraStart::sah($isian['cara_start'])) {
+            $galat['cara_start'] = 'Cara start belum benar. Pilih Heat dan lintasan, Start bersama, atau Lapangan.';
+        }
+
         // Percobaan lompat/lempar (F9-09): kosong = 3. Jenis hasil kosong = ditebak dari nama.
         $jenisHasil = ($isian['jenis_hasil'] ?? '') === '' ? JenisHasil::tebak($isian['nama']) : $isian['jenis_hasil'];
 
@@ -264,6 +278,8 @@ class NomorLombaModel extends Model
             'jenis'            => $isian['jenis'],
             'kategori'         => $isian['kategori'],
             'jenis_hasil'      => $jenisHasil,
+            // Cara start (F15-09, K272); kosong = null (belum diatur).
+            'cara_start'       => CaraStart::dari($isian['cara_start'] ?? null),
             'tabel_skor_id'    => $multi ? $angka($isian['tabel_skor_id'] ?? '') : null,
             'komponen_skor'    => $multi && ($isian['komponen_skor'] ?? '') !== '' ? $isian['komponen_skor'] : null,
             'jumlah_inti'      => $angka($isian['jumlah_inti']),
@@ -299,7 +315,7 @@ class NomorLombaModel extends Model
     {
         $isian = [];
 
-        foreach (['kelompok_umur_id', 'nama', 'jenis', 'kategori', 'jenis_hasil', 'tabel_skor_id', 'komponen_skor', 'jumlah_inti', 'batas_anggota', 'regu_maksimal', 'jumlah_putra', 'jumlah_putri', 'biaya_beregu', 'urutan'] as $kolom) {
+        foreach (['kelompok_umur_id', 'nama', 'jenis', 'kategori', 'jenis_hasil', 'cara_start', 'tabel_skor_id', 'komponen_skor', 'jumlah_inti', 'batas_anggota', 'regu_maksimal', 'jumlah_putra', 'jumlah_putri', 'biaya_beregu', 'urutan'] as $kolom) {
             $isian[$kolom] = (string) ($baris[$kolom] ?? '');
         }
 
