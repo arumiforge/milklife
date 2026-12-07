@@ -3,6 +3,7 @@
 use App\Libraries\HariLomba\PengaturanBuku;
 use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\Prestasi;
 use App\Libraries\Istilah;
 use App\Libraries\Unggahan;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -283,6 +284,52 @@ final class BukuHasilTest extends UjiBasisData
         $dengan = BukuHasil::pdf($data, 'a4');
         $this->assertCount(count($teks) + 1, $this->teksPdf($dengan['pdf']));
         $this->assertSame($hal, $dengan['halaman']);
+    }
+
+    public function testWaktuMenitTetapFormatLama(): void
+    {
+        // F15-24, K296 butir 8: keluaran lain memakai 03'38"25, Buku Hasil tetap 3:38.25.
+        $this->siapkanHasil();
+        $final = fn (): array => array_column((new BukuHasil())->data()['event'], null, 'kunci')['nomor-' . $this->idInduk['lari60putra']]['babak'][1];
+        $this->db->table('hasil')->where('babak_id', $this->babak['final'])->where('atlet_id', $this->atlet['P1'])->update(['prestasi' => 21825]);
+        $this->db->table('hasil')->where('babak_id', $this->babak['final'])->where('atlet_id', $this->atlet['P4'])->update(['prestasi' => 6000]);
+        $this->db->table('hasil')->where('babak_id', $this->babak['final'])->where('atlet_id', $this->atlet['P2'])->update(['prestasi' => 5999]);
+
+        $babak = $final();
+        $this->assertSame(['3:38.25', '1:00.00', '59.99', '10.30', '10.45'], array_column($babak['baris'], 'prestasi'));
+        // Pembanding: sama persis dengan format lama Prestasi::tulisResmi() bertitik desimal.
+        $this->assertSame(
+            array_map(static fn (int $v): string => str_replace(',', '.', Prestasi::tulisResmi($v, 'waktu')), [21825, 6000, 5999, 1030, 1045]),
+            array_column($babak['baris'], 'prestasi'),
+        );
+        $html = $this->htmlBabak($babak);
+        $this->assertStringContainsString('<td>3:38.25</td>', $html);
+        $this->assertStringNotContainsString('&#039;38', $html);
+        // Hasil yang sama di halaman lain gaya panitia.
+        $lomba = new HasilLomba();
+        $hasil = array_column($lomba->hasilBabak($this->babak['final'], (array) $lomba->nomor($this->idInduk['lari60putra'])), 'prestasi_teks');
+        $this->assertContains('03\'38"25', $hasil);
+        $this->assertContains('01\'00"00', $hasil);
+
+        // Waktu tangan: satu desimal, tetap format lama.
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk['lari60putra'])->update(['cara_waktu' => 'tangan']);
+        $this->assertSame(['3:38.3', '1:00.0', '1:00.0', '10.3', '10.5'], array_column($final()['baris'], 'prestasi'));
+
+        // PDF Buku Hasil juga format lama.
+        $teks = implode("\n", $this->teksPdf(BukuHasil::pdf((new BukuHasil())->data(), 'a4')['pdf']));
+        $this->assertStringContainsString('3:38.3', $teks);
+        $this->assertStringNotContainsString("03'38", $teks);
+    }
+
+    public function testTulisPrestasiMengembalikanFormatLama(): void
+    {
+        $this->assertSame('3:38.25', BukuHasil::tulisPrestasi('03\'38"25', 'waktu'));
+        $this->assertSame('3:38.25', BukuHasil::tulisPrestasi('3:38,25', 'waktu'));
+        $this->assertSame('1:02.4', BukuHasil::tulisPrestasi('01\'02"4', 'waktu'));
+        $this->assertSame('1:09.713', BukuHasil::tulisPrestasi('01\'09"713', 'waktu'));
+        $this->assertSame('7.30', BukuHasil::tulisPrestasi('7,30', 'waktu'));
+        $this->assertSame('5.03m', BukuHasil::tulisPrestasi('5,03', 'jarak'));
+        $this->assertSame('1250', BukuHasil::tulisPrestasi('1250', 'poin'));
     }
 
     public function testTembolokDibuatUlangSaatHasilBerubah(): void

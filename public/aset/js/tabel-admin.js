@@ -72,7 +72,8 @@
  *     kembali ke urutan semula dari server. Judul mendapat `aria-sort`.
  *     Jenis isi kolom ditebak dari teks sel yang terlihat: tanggal Indonesia
  *     ("12 November 2026", "12 Nov 2026 pukul 09.15", juga 2026-11-12),
- *     angka Indonesia ("1.234", "Rp 150.000", "12,50", "1:02,34"), selain
+ *     angka Indonesia ("1.234", "Rp 150.000", "12,50"), waktu ("01'02\"34"
+ *     gaya panitia K296, juga "1:02,34"), selain
  *     itu teks yang dibandingkan dengan aturan bahasa Indonesia
  *     (Intl.Collator 'id', sama dengan localeCompare('id'); angka di dalam
  *     teks diurutkan sebagai angka: "KU 8" sebelum "KU 10");
@@ -761,9 +762,9 @@
         return Date.UTC(+id[3], BULAN_URUT[id[2].toLowerCase()], +id[1], +(id[4] || 0), +(id[5] || 0));
     }
 
-    /** "1.234", "Rp 150.000", "12,50", "-3", "1:02,34", "12 baris" → angka; selain itu null. */
+    /** "1.234", "Rp 150.000", "12,50", "-3", "01'02\"34", "1:02,34", "12 baris" → angka; selain itu null. */
     function angkaDari(teks) {
-        var waktu = /^(\d+):(\d{2})(?:,(\d+))?$/.exec(teks);
+        var waktu = /^(\d+)[:'’′](\d{2})(?:[,"”″](\d+))?$/.exec(teks);
         if (waktu) {
             return Number(waktu[1]) * 60 + Number(waktu[2]) + (waktu[3] ? Number('0.' + waktu[3]) : 0);
         }

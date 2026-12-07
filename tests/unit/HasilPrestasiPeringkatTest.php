@@ -79,8 +79,8 @@ final class HasilPrestasiPeringkatTest extends CIUnitTestCase
     {
         $this->assertSame('9,87', Prestasi::tulis(987, 'waktu'));
         $this->assertSame('12,30', Prestasi::tulis(1230, 'waktu'));
-        $this->assertSame('1:00,00', Prestasi::tulis(6000, 'waktu'));
-        $this->assertSame('2:05,10', Prestasi::tulis(12510, 'waktu'));
+        $this->assertSame('01\'00"00', Prestasi::tulis(6000, 'waktu'));
+        $this->assertSame('02\'05"10', Prestasi::tulis(12510, 'waktu'));
         $this->assertSame('3,05', Prestasi::tulis(305, 'jarak'));
         $this->assertSame('1250', Prestasi::tulis(1250, 'poin'));
         $this->assertSame('', Prestasi::tulis(null, 'jarak'));
@@ -89,6 +89,96 @@ final class HasilPrestasiPeringkatTest extends CIUnitTestCase
         foreach ([[12510, 'waktu'], [987, 'waktu'], [345, 'jarak']] as [$nilai, $jenis]) {
             $this->assertSame($nilai, Prestasi::urai(Prestasi::tulis($nilai, $jenis), $jenis)['nilai']);
         }
+    }
+
+    // ---------- Format waktu gaya panitia (F15-24, K296 butir 8) ----------
+
+    /**
+     * @return iterable<string, array{0: int, 1: string, 2: string}>
+     */
+    public static function waktuGayaPanitia(): iterable
+    {
+        // nilai (perseratus detik), gaya panitia, format lama (Buku Hasil, lembar resmi)
+        yield '7,30'       => [730, '7,30', '7,30'];
+        yield '10,09'      => [1009, '10,09', '10,09'];
+        yield 'batas 59,99' => [5999, '59,99', '59,99'];
+        yield 'batas 60,00' => [6000, '01\'00"00', '1:00,00'];
+        yield '01\'09"71'  => [6971, '01\'09"71', '1:09,71'];
+        yield '03\'38"25'  => [21825, '03\'38"25', '3:38,25'];
+        yield '12\'05"30'  => [72530, '12\'05"30', '12:05,30'];
+    }
+
+    /**
+     * @dataProvider waktuGayaPanitia
+     */
+    public function testWaktuGayaPanitiaDanFormatLama(int $nilai, string $panitia, string $lama): void
+    {
+        $this->assertSame($panitia, Prestasi::tulis($nilai, 'waktu'));
+        $this->assertSame($lama, Prestasi::tulisResmi($nilai, 'waktu'));
+        $this->assertSame($lama, Prestasi::tulis($nilai, 'waktu', false, true));
+        $this->assertSame($lama, Prestasi::keResmi($panitia));
+        $this->assertSame($nilai, Prestasi::urai($panitia, 'waktu')['nilai']);
+        $this->assertSame($nilai, Prestasi::urai($lama, 'waktu')['nilai']);
+    }
+
+    public function testWaktuGayaPanitiaTanganSeperseribuDanLainnya(): void
+    {
+        // Waktu tangan satu desimal.
+        $this->assertSame('12,4', Prestasi::tulis(1234, 'waktu', true));
+        $this->assertSame('01\'02"4', Prestasi::tulis(6231, 'waktu', true));
+        $this->assertSame('1:02,4', Prestasi::tulisResmi(6231, 'waktu', true));
+        $this->assertSame('1:02,4', Prestasi::keResmi('01\'02"4'));
+        // Seperseribu tiga angka.
+        $this->assertSame('10,091', Prestasi::tulisSeperseribu(10091));
+        $this->assertSame('01\'09"713', Prestasi::tulisSeperseribu(69713));
+        $this->assertSame('1:09,713', Prestasi::tulisSeperseribu(69713, true));
+        $this->assertSame('1:09,713', Prestasi::keResmi('01\'09"713'));
+        // Menit di atas 99 ditulis apa adanya.
+        $this->assertSame('100\'00"00', Prestasi::tulis(600000, 'waktu'));
+        // Jarak dan poin tidak berubah; teks lain tidak diubah keResmi.
+        $this->assertSame('3,45', Prestasi::tulis(345, 'jarak'));
+        $this->assertSame('1250', Prestasi::tulis(1250, 'poin'));
+        foreach (['7,30', '3,45', '1250', 'DNS', '', 'X'] as $teks) {
+            $this->assertSame($teks, Prestasi::keResmi($teks));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function isianTigaMenit(): iterable
+    {
+        foreach (['3:38,25', '3:38.25', '3.38,25', '03\'38"25', '3\'38"25', '3\'38\'\'25', "3’38”25", "03′38″25", "3 ' 38 \" 25", " 03'38\"25 ", "3’ 38’’ 25", "3'38,25"] as $teks) {
+            yield $teks => [$teks];
+        }
+    }
+
+    /**
+     * @dataProvider isianTigaMenit
+     */
+    public function testIsianWaktuFormatLamaDanBaruDiterima(string $teks): void
+    {
+        $this->assertSame(['nilai' => 21825, 'galat' => null], Prestasi::urai($teks, 'waktu'));
+        $this->assertSame(['nilai' => 21825, 'seperseribu' => null, 'galat' => null], Prestasi::uraiWaktuRinci($teks));
+    }
+
+    public function testIsianWaktuDetikSajaDanSeperseribu(): void
+    {
+        $this->assertSame(730, Prestasi::urai('7,30', 'waktu')['nilai']);
+        $this->assertSame(730, Prestasi::urai('7.30', 'waktu')['nilai']);
+        // Titik tanpa koma tetap desimal detik: 2.05 = 2,05 detik.
+        $this->assertSame(205, Prestasi::urai('2.05', 'waktu')['nilai']);
+        $this->assertSame(21800, Prestasi::urai('03\'38"', 'waktu')['nilai']);
+        $this->assertSame(21800, Prestasi::urai('3:38', 'waktu')['nilai']);
+        $this->assertSame(['nilai' => 6972, 'seperseribu' => 69713, 'galat' => null], Prestasi::uraiWaktuRinci('01\'09"713'));
+        $this->assertSame(['nilai' => 6972, 'seperseribu' => 69713, 'galat' => null], Prestasi::uraiWaktuRinci('1:09,713'));
+        $this->assertSame(['nilai' => 1010, 'seperseribu' => 10091, 'galat' => null], Prestasi::uraiWaktuRinci('10,091'));
+        // Bentuk yang salah tetap ditolak, pesan menyebut format baru.
+        foreach (['3\'60"00', '1:2,3', '3"38\'25', '3::38', '01\'09"7134'] as $salah) {
+            $this->assertNull(Prestasi::urai($salah, 'waktu')['nilai'], $salah);
+        }
+        $this->assertNull(Prestasi::urai('01\'09"713', 'waktu')['nilai']);
+        $this->assertStringContainsString('01\'05"10', (string) Prestasi::urai('3x', 'waktu')['galat']);
     }
 
     public function testKeteranganSah(): void
@@ -185,7 +275,7 @@ final class HasilPrestasiPeringkatTest extends CIUnitTestCase
         $this->assertStringContainsString('12,345', (string) Prestasi::uraiWaktuRinci('12,3456')['galat']);
         $this->assertNotNull(Prestasi::uraiWaktuRinci('0,000')['galat']);
         $this->assertSame('12,341', Prestasi::tulisSeperseribu(12341));
-        $this->assertSame('2:05,003', Prestasi::tulisSeperseribu(125003));
+        $this->assertSame('02\'05"003', Prestasi::tulisSeperseribu(125003));
 
         // Urai biasa (tabel skor, isian lain) tetap menolak tiga angka.
         $this->assertNull(Prestasi::urai('12,341', 'waktu')['nilai']);
@@ -213,8 +303,8 @@ final class HasilPrestasiPeringkatTest extends CIUnitTestCase
         $this->assertSame('12,4', Prestasi::tulis(1234, 'waktu', true));
         $this->assertSame('12,3', Prestasi::tulis(1230, 'waktu', true));
         $this->assertSame('9,1', Prestasi::tulis(901, 'waktu', true));
-        $this->assertSame('1:00,0', Prestasi::tulisTangan(5991));
-        $this->assertSame('2:05,1', Prestasi::tulisTangan(12501));
+        $this->assertSame('01\'00"0', Prestasi::tulisTangan(5991));
+        $this->assertSame('02\'05"1', Prestasi::tulisTangan(12501));
 
         // Elektronik dan jenis lain tetap dua angka desimal.
         $this->assertSame('12,34', Prestasi::tulis(1234, 'waktu'));

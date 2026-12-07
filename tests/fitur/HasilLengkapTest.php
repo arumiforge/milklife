@@ -86,6 +86,53 @@ final class HasilLengkapTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//*[@data-tampilan="resmi"]//a[@href="' . site_url('hasil/lengkap') . '"]')->length);
     }
 
+    public function testLembarResmiTetapFormatLamaTampilanBiasaGayaPanitia(): void
+    {
+        // F15-24, K296 butir 8: lembar resmi dan Hasil Lengkap tetap 3:38.25; tampilan biasa 03'38"25.
+        $this->siapkanHasil();
+        $this->db->table('hasil')->where('babak_id', $this->babak['final'])->where('atlet_id', $this->atlet['P1'])->update(['prestasi' => 21825]);
+        $this->db->table('hasil')->where('babak_id', $this->babak['final'])->where('atlet_id', $this->atlet['P4'])->update(['prestasi' => 730]);
+
+        $xpath  = $this->xpathDari($this->get('hasil/' . $this->idInduk['lari60putra']));
+        $resmi  = $xpath->query('//*[@data-tampilan="resmi"]')->item(0)->textContent;
+        $biasa  = $xpath->query('//*[@data-tampilan="biasa"]')->item(0)->textContent;
+        $this->assertStringContainsString('3:38.25', $resmi);
+        $this->assertStringNotContainsString("03'38", $resmi);
+        $this->assertStringContainsString('7.30', $resmi);
+        $this->assertStringContainsString("03'38\"25", $biasa);
+        $this->assertStringContainsString('7,30', $biasa);
+        $this->assertStringNotContainsString('3:38', $biasa);
+
+        $lengkap = $this->xpathDari($this->get('hasil/lengkap'))->query('//main')->item(0)->textContent;
+        $this->assertStringContainsString('3:38.25', $lengkap);
+        $this->assertStringNotContainsString("03'38", $lengkap);
+
+        // Excel hasil: gaya panitia sebagai teks.
+        $tanggapan = $this->get('hasil/' . $this->idInduk['lari60putra'] . '/excel')->response();
+        $this->assertInstanceOf(CodeIgniter\HTTP\DownloadResponse::class, $tanggapan);
+        ob_start();
+        $tanggapan->sendBody();
+        $berkas = tempnam(sys_get_temp_dir(), 'milklife-resmi-') . '.xlsx';
+        file_put_contents($berkas, (string) ob_get_clean());
+
+        try {
+            $sel = null;
+
+            foreach (PhpOffice\PhpSpreadsheet\IOFactory::load($berkas)->getAllSheets() as $lembar) {
+                foreach ($lembar->getRowIterator() as $baris) {
+                    foreach ($baris->getCellIterator() as $c) {
+                        $sel ??= $c->getValue() === "03'38\"25" ? $c : null;
+                    }
+                }
+            }
+
+            $this->assertNotNull($sel, 'Excel memuat 03\'38"25.');
+            $this->assertSame(PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING, $sel->getDataType());
+        } finally {
+            @unlink($berkas);
+        }
+    }
+
     public function testBabakBelumTerbitDanNomorTanpaIsi(): void
     {
         $this->siapkanHasil();
