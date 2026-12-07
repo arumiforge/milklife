@@ -9,6 +9,10 @@
  * daftar hadir (Nama pengambil, Waktu, Tanda tangan) selalu ada, bergaris
  * titik.
  *
+ * Judul kolom BIB, KU, Putra/Putri, dan Sekolah memakai label laporan
+ * Pengaturan > Istilah (F15-22); isi KU dan putra/putri sudah berlabel dari
+ * `RekapDaftarUlang::barisEkspor()`.
+ *
  * @var string                     $jenis      sekolah | atlet | hadir
  * @var string                     $judul
  * @var list<array<string, mixed>> $baris      `RekapDaftarUlang::barisEkspor()`
@@ -17,14 +21,17 @@
  */
 
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\Istilah;
 
 // Kunci => [judul, lebar, isi sel]; `no` diisi urutan baris.
-$teks  = static fn (string $k): Closure => static fn (array $b): string => (string) ($b[$k] ?? '');
-$angka = static fn (string $k): Closure => static fn (array $b): string => (string) (int) ($b[$k] ?? 0);
-$kolom = [
+$teks    = static fn (string $k): Closure => static fn (array $b): string => (string) ($b[$k] ?? '');
+$angka   = static fn (string $k): Closure => static fn (array $b): string => (string) (int) ($b[$k] ?? 0);
+$bib     = Istilah::laporan('bib');
+$sekolah = Istilah::laporan('sekolah');
+$kolom   = [
     'sekolah' => [
         'no'               => ['No', '8mm', null],
-        'nama_sekolah'     => ['Sekolah', '', $teks('nama_sekolah')],
+        'nama_sekolah'     => [$sekolah, '', $teks('nama_sekolah')],
         'npsn'             => ['NPSN', '20mm', $teks('npsn')],
         'id_pendaftaran'   => ['ID pendaftaran', '32mm', $teks('id_pendaftaran')],
         'kabupaten'        => ['Kabupaten', '30mm', $teks('kabupaten')],
@@ -32,23 +39,23 @@ $kolom = [
         'jumlah_ikut'      => ['Ikut', '12mm', $angka('jumlah_ikut')],
         'jumlah_tidak'     => ['Tidak ikut', '18mm', $angka('jumlah_tidak')],
         'jumlah_belum'     => ['Belum', '13mm', $angka('jumlah_belum')],
-        'bib_diambil_pada' => ['BIB diambil', '38mm', static fn (array $b): string => (string) $b['bib_diambil_pada'] !== '' ? (string) $b['bib_diambil_pada'] : 'Belum'],
+        'bib_diambil_pada' => [$bib . ' diambil', '38mm', static fn (array $b): string => (string) $b['bib_diambil_pada'] !== '' ? (string) $b['bib_diambil_pada'] : 'Belum'],
         'nama_pengambil'   => ['Pengambil', '32mm', $teks('nama_pengambil')],
     ],
     'atlet' => [
         'no'            => ['No', '8mm', null],
-        'nomor_dada'    => ['BIB', '13mm', $teks('nomor_dada')],
+        'nomor_dada'    => [$bib, '13mm', $teks('nomor_dada')],
         'nama'          => ['Nama', '', $teks('nama')],
-        'kelompok_umur' => ['KU', '16mm', $teks('kelompok_umur')],
-        'jenis_kelamin' => ['Putra/Putri', '20mm', $teks('jenis_kelamin')],
+        'kelompok_umur' => [Istilah::laporan('ku'), '16mm', $teks('kelompok_umur')],
+        'jenis_kelamin' => [Istilah::laporan('putra') . '/' . Istilah::laporan('putri'), '20mm', $teks('jenis_kelamin')],
         'nomor_lomba'   => ['Nomor lomba', '58mm', $teks('nomor_lomba')],
-        'nama_sekolah'  => ['Sekolah', '52mm', $teks('nama_sekolah')],
+        'nama_sekolah'  => [$sekolah, '52mm', $teks('nama_sekolah')],
         'keadaan'       => ['Verifikasi', '24mm', $teks('keadaan')],
-        'status'        => ['BIB sekolah', '20mm', static fn (array $b): string => str_starts_with((string) $b['status'], 'Sudah') ? 'Sudah' : 'Belum'],
+        'status'        => [$bib . ' sekolah', '20mm', static fn (array $b): string => str_starts_with((string) $b['status'], 'Sudah') ? 'Sudah' : 'Belum'],
     ],
     'hadir' => [
         'no'               => ['No', '8mm', null],
-        'nama_sekolah'     => ['Sekolah', '', $teks('nama_sekolah')],
+        'nama_sekolah'     => [$sekolah, '', $teks('nama_sekolah')],
         'npsn'             => ['NPSN', '20mm', $teks('npsn')],
         'id_pendaftaran'   => ['ID pendaftaran', '32mm', $teks('id_pendaftaran')],
         'jumlah_atlet'     => ['Atlet', '13mm', $angka('jumlah_atlet')],

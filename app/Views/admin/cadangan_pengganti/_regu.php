@@ -9,6 +9,9 @@
  *
  * @var list<array<string, mixed>> $baris `DaftarCadanganPengganti::regu()`
  */
+
+use App\Libraries\Istilah;
+
 $kartu  = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
 $kepala = 'bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700';
 $warna  = ['ikut' => 'hijau', 'tidak_ikut' => 'merah', 'belum' => 'abu'];
@@ -42,8 +45,8 @@ $warna  = ['ikut' => 'hijau', 'tidak_ikut' => 'merah', 'belum' => 'abu'];
                         <th scope="col" class="px-3 py-3 sm:px-4" data-saring-kolom>KU</th>
                         <th scope="col" class="hidden px-3 py-3 sm:table-cell sm:px-4">Regu</th>
                         <th scope="col" class="px-3 py-3 sm:px-4">Nama</th>
-                        <th scope="col" class="hidden px-3 py-3 sm:px-4 md:table-cell" data-saring-kolom>Sekolah</th>
-                        <th scope="col" class="px-3 py-3 sm:px-4">BIB</th>
+                        <th scope="col" class="hidden px-3 py-3 sm:px-4 md:table-cell" data-saring-kolom><?= esc(Istilah::web('sekolah')) ?></th>
+                        <th scope="col" class="px-3 py-3 sm:px-4"><?= esc(Istilah::web('bib')) ?></th>
                         <th scope="col" class="px-3 py-3 sm:px-4" data-saring-kolom>Keadaan</th>
                     </tr>
                 </thead>

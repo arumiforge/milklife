@@ -19,6 +19,12 @@
  *
  * Baris tanda tangan juri di akhir setiap lembar.
  *
+ * Judul kolom (BIB, Sekolah, Lint./Urut, Waktu, Prestasi), kepala (nama
+ * nomor, KU, babak), judul heat atau kelompok, dan kode Ket. memakai label
+ * laporan Pengaturan > Istilah (F15-22, K273); "Lint." dan "Urut" tetap
+ * selama labelnya paket Indonesia. Lebar kolom sempit mengikuti panjang
+ * labelnya.
+ *
  * @var string                                                                                       $kepala `LembarJuri::judulBabak(…, true)`
  * @var array{babak: array<string, mixed>, seri: array<int, list<array<string, mixed>>>, lolos: string} $daftar satu butir `SeriLintasan::untukUnduhan()`
  */
@@ -26,6 +32,7 @@
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\LembarJuri;
+use App\Libraries\Istilah;
 
 $b        = $daftar['babak'];
 $nomor    = $b['nomor'];
@@ -38,11 +45,18 @@ $satu     = LembarJuri::satuDaftar($b);
 $tata     = $cara === CaraStart::BERSAMA || $cara === CaraStart::LAPANGAN ? $cara : CaraStart::LINTASAN;
 $coba     = $tata === CaraStart::LAPANGAN && $jenis === JenisHasil::JARAK ? (int) ($nomor['jumlah_percobaan'] ?? 3) : 0;
 $nama     = $beregu ? 'Regu' : 'Nama';
+$lap      = static fn (string $kunci): string => Istilah::laporan($kunci);
+$sekolah  = $lap('sekolah');
+$prestasi = $lap('prestasi');
+$urut     = CaraStart::singkat('Urutan', 'laporan');
+// Lebar kolom (mm) yang memuat judulnya: Courier New 9,5 pt tebal 2 mm per huruf.
+$muat = static fn (string $judul, int $minimal): int => max($minimal, mb_strlen($judul) * 2 + 3);
+$bib  = $beregu ? null : [$lap('bib'), $muat($lap('bib'), 14), true];
 // Kolom: [judul, lebar mm (null = sisa), rata tengah].
 $kolom = array_values(array_filter(match ($tata) {
-    CaraStart::BERSAMA  => [['No', 10, true], $beregu ? null : ['BIB', 14, true], [$nama, null, false], ['Sekolah', 52, false], ['Tiba', 14, true], [$jenis === JenisHasil::WAKTU ? 'Waktu' : 'Prestasi', 26, true], ['Ket.', 14, true]],
-    CaraStart::LAPANGAN => [['Urut', 11, true], $beregu ? null : ['BIB', 14, true], [$nama . ' / Sekolah', null, false], ...($coba > 0 ? [...array_map(static fn (int $i): array => [(string) $i, $coba > 4 ? 13 : 16, true], range(1, $coba)), ['Terbaik', 18, true]] : [['Prestasi', 26, true]]), ['Ket.', 12, true]],
-    default             => [[$lintasan ? 'Lint.' : 'Urut', 13, true], $beregu ? null : ['BIB', 14, true], [$nama, null, false], ['Sekolah', 56, false], ['Prestasi', 26, true], ['Ket.', 14, true]],
+    CaraStart::BERSAMA  => [['No', 10, true], $bib, [$nama, null, false], [$sekolah, 52, false], ['Tiba', 14, true], [$jenis === JenisHasil::WAKTU ? $lap('waktu') : $prestasi, 26, true], ['Ket.', 14, true]],
+    CaraStart::LAPANGAN => [[$urut, $muat($urut, 11), true], $bib, [$nama . ' / ' . $sekolah, null, false], ...($coba > 0 ? [...array_map(static fn (int $i): array => [(string) $i, $coba > 4 ? 13 : 16, true], range(1, $coba)), ['Terbaik', 18, true]] : [[$prestasi, 26, true]]), ['Ket.', 12, true]],
+    default             => [[$lintasan ? CaraStart::singkat('Lintasan', 'laporan') : $urut, $muat($lintasan ? CaraStart::singkat('Lintasan', 'laporan') : $urut, 13), true], $bib, [$nama, null, false], [$sekolah, 56, false], [$prestasi, 26, true], ['Ket.', 14, true]],
 }));
 $lebar = count($kolom);
 // Lebar kolom juga di sel isi: tabel heat tanpa judul kolom tetap sejajar dengan tabel pertama.
@@ -88,7 +102,7 @@ $ttd   = '<table class="ttd"><tr><td width="50%">Juri: ______________________</t
         <?= $ttd ?>
         <pagebreak />
     <?php endif ?>
-    <?php $judulSeri = $seri === 0 ? 'Belum dibagi' : ($satu ? null : LembarJuri::namaSeri($b, $seri)) ?>
+    <?php $judulSeri = $seri === 0 ? 'Belum dibagi' : ($satu ? null : LembarJuri::namaSeri($b, $seri, 'laporan')) ?>
     <table class="data <?= $tata === CaraStart::LINTASAN ? 'utuh' : 'tulis' ?>" data-cara-start="<?= esc($tata, 'attr') ?>">
         <?php // Heat lintasan: judul kolom hanya sekali; kelompok dan lapangan: diulang bila tabel berlanjut ke halaman berikut. ?>
         <?php if ($pertama || $tata !== CaraStart::LINTASAN) : ?>
@@ -122,7 +136,7 @@ $ttd   = '<table class="ttd"><tr><td width="50%">Juri: ______________________</t
                         <td<?= $mm($c++) ?> class="kotak tengah"><?= esc((string) ($p['percobaan_teks'][$k] ?? '')) ?></td>
                     <?php endfor ?>
                     <td<?= $mm($c++) ?> class="kotak tengah"><?= esc($p['prestasi_teks']) ?></td>
-                    <td<?= $mm($c++) ?> class="kotak tengah"><?= esc((string) ($p['keterangan'] ?? '')) ?></td>
+                    <td<?= $mm($c++) ?> class="kotak tengah"><?= esc(Istilah::kode((string) ($p['keterangan'] ?? ''), 'laporan')) ?></td>
                 </tr>
             <?php endforeach ?>
         </tbody>

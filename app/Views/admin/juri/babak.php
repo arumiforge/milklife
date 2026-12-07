@@ -13,6 +13,8 @@
  * - Cara start (F15-10, K272): blok per heat (Heat dan lintasan), per
  *   kelompok (start bersama beberapa kelompok), atau satu daftar tanpa
  *   judul (lapangan, start bersama satu kelompok); foto tetap per blok.
+ * - Istilah (F15-22, K273): nama nomor, KU, babak, nama heat, dan Lint./Urut
+ *   memakai label web Pengaturan > Istilah.
  *
  * @var CodeIgniter\View\View $this
  * @var array<string, mixed>  $babak   `SeriLintasan::babak()`
@@ -22,10 +24,12 @@
  * @var int|null              $adminId akun sesi
  */
 
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\FotoLembarJuri;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\UnduhanSeri;
+use App\Libraries\Istilah;
 use App\Models\AdminModel;
 
 // ikon-sprite: printer image-plus chevron-down chevrons-up-down chevrons-down-up users notebook-pen trophy image list-ordered
@@ -39,18 +43,20 @@ $pertama  = array_key_first($seri);
 // Satu daftar tanpa judul pembungkus; selain itu "heat" atau "kelompok" (F15-10).
 $satu     = LembarJuri::satuDaftar($babak);
 $bagian   = LembarJuri::sebutanSeri($babak);
+// Nama nomor, KU, dan babak dengan label web Istilah (F15-22).
+$istilah  = ['babak' => Istilah::babak($babak['nama'])] + Istilah::nomor($nomor);
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
-<?= $this->section('judul') ?>Juri <?= esc($babak['nama']) ?> <?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?><?= $this->endSection() ?>
+<?= $this->section('judul') ?>Juri <?= esc($istilah['babak']) ?> <?= esc($istilah['nama']) ?> <?= esc($istilah['kelompok_umur']) ?><?= $this->endSection() ?>
 
-<?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Lembar juri', 'alamat' => 'admin/juri'], ['label' => $nomor['nama'] . ' ' . $nomor['kelompok_umur']], ['label' => $babak['nama']]]], ['saveData' => false]) ?><?= $this->endSection() ?>
+<?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Lembar juri', 'alamat' => 'admin/juri'], ['label' => $istilah['nama'] . ' ' . $istilah['kelompok_umur']], ['label' => $istilah['babak']]]], ['saveData' => false]) ?><?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4" data-lembar-juri>
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-babak-juri">
-        <h2 id="judul-babak-juri" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?> · <?= esc($babak['nama']) ?></h2>
+        <h2 id="judul-babak-juri" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($istilah['nama']) ?> <?= esc($istilah['kelompok_umur']) ?> · <?= esc($istilah['babak']) ?></h2>
         <p class="text-sm text-gray-600"><?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?> · <?= $babak['peserta'] ?> <?= $beregu ? 'regu' : 'peserta' ?></p>
         <p class="mt-2 text-sm text-gray-700" data-petunjuk-juri>
             <?php if ($satu) : ?>
@@ -127,8 +133,8 @@ $bagian   = LembarJuri::sebutanSeri($babak);
                                 <?php foreach (array_values($s['peserta']) as $urut => $p) : ?>
                                     <li class="flex items-center gap-2 rounded-xl border border-gray-200 p-2" data-peserta-seri>
                                         <span class="w-6 shrink-0 text-end text-sm font-bold text-gray-500 tabular-nums" data-nomor-urut><?= $urut + 1 ?>.</span>
-                                        <span class="flex w-10 shrink-0 flex-col items-center rounded-lg bg-primary-50 py-0.5 text-primary-900" title="<?= $lintasan ? 'Lintasan' : 'Urutan tampil' ?>">
-                                            <span class="text-[10px] font-semibold uppercase"><?= $lintasan ? 'Lint.' : 'Urut' ?></span>
+                                        <span class="flex w-10 shrink-0 flex-col items-center rounded-lg bg-primary-50 py-0.5 text-primary-900" title="<?= esc($lintasan ? Istilah::web('lintasan') : Istilah::web('urutan_tampil'), 'attr') ?>">
+                                            <span class="text-[10px] font-semibold uppercase"><?= esc(CaraStart::singkat($lintasan ? 'Lintasan' : 'Urutan')) ?></span>
                                             <span class="text-lg leading-tight font-extrabold tabular-nums"><?= $p['lintasan'] ?? '–' ?></span>
                                         </span>
                                         <span class="min-w-0 flex-1">

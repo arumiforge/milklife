@@ -5,7 +5,8 @@
  * ini paling atas dan terbuka. Babak tiap hari berupa kartu bernomor urut
  * otomatis, 3 kolom di desktop, 2 di tablet, 1 di ponsel (F13-12, K232).
  * Saringan dikirim lewat kueri (`hari`, `sesi`, `cari`, `belum`), jadi
- * bekerja tanpa skrip.
+ * bekerja tanpa skrip. Nama nomor, KU, dan babak memakai label web
+ * Pengaturan > Istilah (F15-22).
  *
  * @var array<string, list<array<string, mixed>>> $hari      'Y-m-d' (atau '' belum dijadwalkan) => babak, sudah disaring (`LembarJuri::daftar()`, `LembarJuri::saring()`)
  * @var list<string>                              $semuaHari semua tanggal yang punya babak (pilihan saringan)
@@ -19,6 +20,7 @@
 
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
+use App\Libraries\Istilah;
 
 // ikon-sprite: chevron-right chevron-down search image filter-x globe check
 $pertama  = array_key_first($hari);
@@ -94,10 +96,10 @@ $kelasPilih = kelas_isian();
                         <span class="min-w-0 flex-1">
                             <span class="flex flex-wrap items-baseline gap-x-2">
                                 <span class="text-base font-bold text-gray-900 tabular-nums"><?= $b['jam'] === null ? '–' : esc(jam_id($b['jam'])) ?></span>
-                                <span class="min-w-0 font-semibold break-words text-gray-900 group-hover/babak:underline"><?= esc($b['nomor_lengkap']) ?> <span class="font-normal text-gray-600"><?= esc($b['kelompok_umur']) ?></span></span>
+                                <span class="min-w-0 font-semibold break-words text-gray-900 group-hover/babak:underline"><?= esc(Istilah::namaNomor($b['nomor_lengkap'], $b['kategori'])) ?> <span class="font-normal text-gray-600"><?= esc(Istilah::kelompokUmur($b['kelompok_umur'])) ?></span></span>
                             </span>
                             <span class="block text-sm text-gray-600">
-                                <?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'])) ?><?= esc($b['babak']) ?><?= $b['lokasi'] === '' ? '' : ' · ' . esc($b['lokasi']) ?>
+                                <?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'])) ?><?= esc(Istilah::babak($b['babak'])) ?><?= $b['lokasi'] === '' ? '' : ' · ' . esc($b['lokasi']) ?>
                             </span>
                             <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-600">
                                 <span><?= $isian ? $b['terisi'] . '/' . $b['peserta'] . ' terisi' : $b['peserta'] . ' peserta' ?> · <span data-jumlah-foto="<?= $b['foto'] ?>"><?= $b['foto'] ?> foto</span></span>

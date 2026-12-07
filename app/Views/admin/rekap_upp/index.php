@@ -13,6 +13,9 @@
  *
  * Unduhan: PDF UPP ini dan PDF semua UPP hari itu (A4 atau F4).
  *
+ * Istilah (F15-22): judul nomor, BIB, kode, CR, juara umum, dan KU memakai
+ * label web Pengaturan > Istilah; teks penjelasan tetap (K273 butir 5).
+ *
  * @var CodeIgniter\View\View                     $this
  * @var array<string, list<array<string, mixed>>> $perHari `RekapUpp::perHari()`
  * @var string|null                               $hari    'Y-m-d' yang dibuka
@@ -24,6 +27,7 @@ use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\RekapUpp;
 use App\Libraries\Hasil\Rekor;
 use App\Libraries\Hasil\SesiLomba;
+use App\Libraries\Istilah;
 
 // ikon-sprite: award calendar-clock file-text triangle-alert
 $idPilih = $rekap['butir']['id'] ?? null;
@@ -96,7 +100,7 @@ $idPilih = $rekap['butir']['id'] ?? null;
                                         <div class="min-w-0">
                                             <p class="text-xl leading-snug font-bold break-words"><?= esc($j['nama']) ?></p>
                                             <?php if (! $n['beregu']) : ?><p class="text-base break-words"><?= esc($j['sekolah']) ?></p><?php endif ?>
-                                            <p class="text-base text-gray-700"><?= $j['bib'] !== '' ? 'BIB ' . esc($j['bib']) . ' · ' : '' ?><span data-prestasi><?= esc($j['prestasi'] === '' ? 'prestasi belum diisi' : $j['prestasi']) ?></span><?php if ($j['rekor']) : ?> <abbr title="<?= Rekor::ARTI_TANDA ?>" class="font-sans no-underline" data-rekor><?= komponen('lencana', ['label' => Rekor::TANDA, 'warna' => 'merah']) ?></abbr><?php endif ?></p>
+                                            <p class="text-base text-gray-700"><?= $j['bib'] !== '' ? esc(Istilah::web('bib')) . ' ' . esc($j['bib']) . ' · ' : '' ?><span data-prestasi><?= esc($j['prestasi'] === '' ? 'prestasi belum diisi' : $j['prestasi']) ?></span><?php if ($j['rekor']) : ?> <abbr title="<?= Rekor::ARTI_TANDA ?>" class="font-sans no-underline" data-rekor><?= komponen('lencana', ['label' => Istilah::kode(Rekor::TANDA), 'warna' => 'merah']) ?></abbr><?php endif ?></p>
                                             <?php if ($j['anggota'] !== []) : ?>
                                                 <ul class="mt-1 text-base" data-anggota>
                                                     <?php foreach ($j['anggota'] as $a) : ?>
@@ -115,10 +119,10 @@ $idPilih = $rekap['butir']['id'] ?? null;
                 <?php if ($rekap['juara_umum'] !== null) : ?>
                     <?php $poin = $rekap['juara_umum']['metode'] === Klasemen::POIN ?>
                     <section class="mt-8" data-juara-umum-upp>
-                        <h2 class="border-y-2 border-double border-gray-900 py-1 text-center text-lg font-bold sm:text-xl">JUARA UMUM</h2>
+                        <h2 class="border-y-2 border-double border-gray-900 py-1 text-center text-lg font-bold sm:text-xl"><?= esc(mb_strtoupper(Istilah::web('juara_umum'))) ?></h2>
                         <?php if ($rekap['juara_umum']['klasemen'] === []) : ?><p class="mt-2 text-base">Belum ada juara umum.</p><?php endif ?>
                         <?php foreach ($rekap['juara_umum']['klasemen'] as $k) : ?>
-                            <h3 class="mt-4 text-lg font-bold"><?= esc($k['label']) ?></h3>
+                            <h3 class="mt-4 text-lg font-bold"><?= esc(Istilah::kelompokUmur((string) $k['label'])) ?></h3>
                             <ol class="mt-1 divide-y divide-gray-300 border-y border-gray-900">
                                 <?php foreach ($k['baris'] as $b) : ?>
                                     <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 py-2" data-juara-umum="<?= (int) $b['juara_umum'] ?>">

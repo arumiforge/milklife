@@ -32,8 +32,8 @@ use mysqli_sql_exception;
  * Halaman pengaturan: `Admin\Pengaturan\IstilahController`. Penerapan
  * (F15-13): `atau()` untuk singkatan bawaan ("Per.", "Lint."), `kode()` untuk
  * DNS/DNF/DQ/NM/Q/q/CR di tampilan saja, `babak()`, `namaNomor()`,
- * `kelompokUmur()`, dan `nomor()` untuk nama yang tersimpan dalam bahasa
- * Indonesia.
+ * `kelompokUmur()`, `jenisKelamin()` (F15-22), dan `nomor()` untuk nama yang
+ * tersimpan dalam bahasa Indonesia.
  */
 final class Istilah
 {
@@ -390,6 +390,19 @@ final class Istilah
         $label = self::label('ku', $jenis);
 
         return $label === self::DAFTAR['ku']['indonesia'] ? $nama : (string) preg_replace('/(?<!\p{L})KU(?=\s|\d|$)/u', $label, $nama);
+    }
+
+    /**
+     * Teks putra, putri, atau mix (`$tampil`, misalnya "Putra" dari
+     * `NomorLombaModel::KATEGORI`) dengan label istilah kategori `$kategori`
+     * (F15-22). Teks tetap selama labelnya paket Indonesia; kategori lain
+     * apa adanya.
+     *
+     *     Istilah::jenisKelamin('putra', 'Putra');    // 'Putra', atau 'Boys'
+     */
+    public static function jenisKelamin(string $kategori, string $tampil, string $jenis = 'web'): string
+    {
+        return in_array($kategori, ['putra', 'putri', 'mix'], true) ? self::atau($kategori, $tampil, $jenis) : $tampil;
     }
 
     /**

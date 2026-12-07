@@ -26,6 +26,9 @@
  *   (lapangan, start bersama satu kelompok) tanpa judul. Babak berperingkat
  *   gabungan (Final beberapa heat, start bersama beberapa kelompok) diberi
  *   catatan bahwa peringkat diisi gabungan semua heat atau kelompok.
+ * - Istilah (F15-22, K273): nama nomor, KU, babak, judul kotak (Lintasan,
+ *   Peringkat, Waktu, Prestasi, Poin), tulisan BIB, nama heat, dan kode
+ *   keterangan memakai label web Pengaturan > Istilah; teks bantuan tetap.
  * - Isian laporan (F15-14), tidak wajib: kotak Angin per heat untuk nomor
  *   waktu Heat dan lintasan (`Angin::perHeat()`), kotak angin di bawah tiap
  *   percobaan Lompat Jauh (`Angin::perLompatan()`), dan Lompat Tinggi
@@ -50,6 +53,7 @@
  */
 
 use App\Libraries\Hasil\Angin;
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
@@ -58,6 +62,7 @@ use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\UnduhanSeri;
 use App\Libraries\Hasil\UrutPeringkat;
+use App\Libraries\Istilah;
 use App\Libraries\Pendaftaran\Regu;
 
 // ikon-sprite: chevron-down chevrons-up-down chevrons-down-up save trophy clipboard-pen users list-ordered rotate-ccw trash-2 arrow-down-wide-narrow triangle-alert
@@ -66,6 +71,8 @@ $jenis    = $nomor['jenis_hasil'];
 $beregu   = $nomor['jenis'] === 'beregu';
 $lintasan = $babak['aturan']['lintasan'];
 $jadwal   = UnduhanSeri::jadwal($babak);
+// Nama nomor, KU, dan babak dengan label web Istilah (F15-22).
+$istilah  = ['babak' => Istilah::babak($babak['nama'])] + Istilah::nomor($nomor);
 $komponen = $jenis === JenisHasil::MULTI ? $nomor['komponen'] : [];
 $bisaIsi  = $jenis !== JenisHasil::MULTI || $komponen !== [];
 $tangan   = $jenis === JenisHasil::WAKTU && ! empty($nomor['waktu_tangan']);
@@ -115,7 +122,7 @@ $kelasAngka = 'block h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-wh
 $kelasTeks  = 'block h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white ps-2 pe-7 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
 $kelasTampil = 'flex h-11 items-center justify-center rounded-lg bg-gray-100 px-1 text-base font-bold text-gray-900 tabular-nums';
 $label      = 'block truncate text-xs font-semibold text-gray-600';
-$judulKotak = ['lintasan' => $lintasan ? 'Lintasan' : 'Urutan', 'peringkat' => 'Peringkat', 'urutan_tiba' => 'Kedatangan'];
+$judulKotak = ['lintasan' => CaraStart::label($lintasan ? 'Lintasan' : 'Urutan'), 'peringkat' => Istilah::web('peringkat'), 'urutan_tiba' => 'Kedatangan'];
 // Satu kotak angka lapangan (lintasan, peringkat, kedatangan) di kartu.
 $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi): string => '<div class="min-w-0">'
     . '<label for="' . $awal . '-' . $kotak . '" class="' . $label . ' text-center">' . $judulKotak[$kotak] . '</label>'
@@ -124,15 +131,15 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
-<?= $this->section('judul') ?>Wasit <?= esc($babak['nama']) ?> <?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?><?= $this->endSection() ?>
+<?= $this->section('judul') ?>Wasit <?= esc($istilah['babak']) ?> <?= esc($istilah['nama']) ?> <?= esc($istilah['kelompok_umur']) ?><?= $this->endSection() ?>
 
-<?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Isian wasit', 'alamat' => 'admin/wasit'], ['label' => $nomor['nama'] . ' ' . $nomor['kelompok_umur']], ['label' => $babak['nama']]]], ['saveData' => false]) ?><?= $this->endSection() ?>
+<?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Isian wasit', 'alamat' => 'admin/wasit'], ['label' => $istilah['nama'] . ' ' . $istilah['kelompok_umur']], ['label' => $istilah['babak']]]], ['saveData' => false]) ?><?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <div class="group/wasit space-y-4 p-4 sm:px-6 sm:py-4 lg:data-[panel-foto=kanan]:pe-[calc(42vw+2rem)] lg:data-[panel-foto=kiri]:ps-[calc(42vw-16rem)]" data-halaman-wasit data-ruang-penampil data-panel-foto="tutup" data-jenis-hasil="<?= esc($jenis, 'attr') ?>" data-waktu-tangan="<?= $tangan ? '1' : '0' ?>" data-gabungan="<?= $gabungan ? '1' : '0' ?>">
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-babak-wasit">
-        <h2 id="judul-babak-wasit" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?> · <?= esc($babak['nama']) ?></h2>
+        <h2 id="judul-babak-wasit" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($istilah['nama']) ?> <?= esc($istilah['kelompok_umur']) ?> · <?= esc($istilah['babak']) ?></h2>
         <p class="text-sm text-gray-600"><?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?> · <?= $babak['peserta'] ?> <?= $beregu ? 'regu' : 'peserta' ?></p>
         <p class="mt-2 text-sm text-gray-700">
             <?php if ($satu) : ?>
@@ -262,7 +269,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                 <p class="truncate text-sm text-gray-600" title="<?= esc($p['sekolah'], 'attr') ?>"><?= esc($p['sekolah']) ?></p>
                                             </div>
                                             <?php if ($bib !== '') : ?>
-                                                <p class="shrink-0 text-end leading-tight"><span class="block text-[10px] font-semibold text-gray-500 uppercase">BIB</span><span class="block text-lg font-extrabold text-primary-900 tabular-nums" data-bib><?= esc($bib) ?></span></p>
+                                                <p class="shrink-0 text-end leading-tight"><span class="block text-[10px] font-semibold text-gray-500 uppercase"><?= esc(Istilah::web('bib')) ?></span><span class="block text-lg font-extrabold text-primary-900 tabular-nums" data-bib><?= esc($bib) ?></span></p>
                                             <?php endif ?>
                                         </div>
 
@@ -340,9 +347,9 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                     <p class="<?= $kelasTampil ?>" aria-labelledby="<?= $awal ?>-terbaik" data-terbaik data-nilai="<?= $p['prestasi'] === null ? '' : (int) $p['prestasi'] ?>"><?= $p['prestasi'] === null ? '–' : esc($p['prestasi_teks']) . ' poin' ?></p>
                                                 <?php else : ?>
                                                     <label for="<?= $awal ?>-prestasi" class="<?= $label ?> text-center"><?= match (true) {
-                                                        $jenis === JenisHasil::WAKTU => 'Waktu (detik)',
-                                                        $jenis === JenisHasil::JARAK => 'Prestasi (m)',
-                                                        default                      => 'Poin',
+                                                        $jenis === JenisHasil::WAKTU => esc(Istilah::web('waktu')) . ' (detik)',
+                                                        $jenis === JenisHasil::JARAK => esc(Istilah::web('prestasi')) . ' (m)',
+                                                        default                      => esc(Istilah::web('poin')),
                                                     } ?></label>
                                                     <input type="text" id="<?= $awal ?>-prestasi" name="<?= $dasar ?>[prestasi]" value="<?= esc($nilai('prestasi', $p['prestasi_isian']), 'attr') ?>" inputmode="<?= $jenis === JenisHasil::POIN ? 'numeric' : 'decimal' ?>" autocomplete="off" maxlength="10" placeholder="<?= match (true) {
                                                         $jenis === JenisHasil::WAKTU => $tangan ? '12,4' : '12,34',
@@ -356,7 +363,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                 <select id="<?= $awal ?>-keterangan" name="<?= $dasar ?>[keterangan]" class="<?= $kelasTeks ?>" data-isian-wasit="keterangan">
                                                     <option value="">Ada prestasi</option>
                                                     <?php foreach (Peringkat::pilihan($jenis) as $kode => $arti) : ?>
-                                                        <option value="<?= $kode ?>"<?= $nilai('keterangan', (string) $p['keterangan']) === $kode ? ' selected' : '' ?>><?= $kode ?> – <?= esc($arti) ?></option>
+                                                        <option value="<?= $kode ?>"<?= $nilai('keterangan', (string) $p['keterangan']) === $kode ? ' selected' : '' ?>><?= esc(Istilah::kode($kode)) ?> – <?= esc($arti) ?></option>
                                                     <?php endforeach ?>
                                                 </select>
                                             </div>

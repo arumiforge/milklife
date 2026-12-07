@@ -8,6 +8,9 @@
  *
  * @var list<array<string, mixed>> $baris `DaftarCadanganPengganti::gantiAtlet()`
  */
+
+use App\Libraries\Istilah;
+
 $kartu  = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
 $kepala = 'bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700';
 ?>
@@ -37,11 +40,11 @@ $kepala = 'bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-70
                     <tr>
                         <th scope="col" class="px-3 py-3 text-end sm:px-4" data-bentuk="nomor">No</th>
                         <th scope="col" class="hidden px-3 py-3 sm:px-4 lg:table-cell">Waktu</th>
-                        <th scope="col" class="hidden px-3 py-3 sm:px-4 md:table-cell" data-saring-kolom>Sekolah</th>
+                        <th scope="col" class="hidden px-3 py-3 sm:px-4 md:table-cell" data-saring-kolom><?= esc(Istilah::web('sekolah')) ?></th>
                         <th scope="col" class="px-3 py-3 sm:px-4" data-saring-kolom>KU</th>
                         <th scope="col" class="px-3 py-3 sm:px-4">Atlet lama</th>
                         <th scope="col" class="px-3 py-3 sm:px-4">Atlet baru</th>
-                        <th scope="col" class="hidden px-3 py-3 sm:table-cell sm:px-4" data-saring-kolom="BIB baru">BIB baru dari</th>
+                        <th scope="col" class="hidden px-3 py-3 sm:table-cell sm:px-4" data-saring-kolom="BIB baru"><?= esc(Istilah::web('bib')) ?> baru dari</th>
                         <th scope="col" class="hidden px-3 py-3 sm:px-4 lg:table-cell" data-saring-kolom>Admin</th>
                     </tr>
                 </thead>
@@ -57,12 +60,12 @@ $kepala = 'bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-70
                             <td class="whitespace-nowrap px-3 py-3 sm:px-4"><?= esc($b['ku']) ?></td>
                             <td class="px-3 py-3 sm:px-4" data-tanpa-ringkas>
                                 <span class="text-gray-900"><?= esc($b['atlet_lama']) ?></span>
-                                <span class="block text-xs tabular-nums text-gray-600">BIB <?= esc($b['bib_lama'] === '' ? '-' : $b['bib_lama']) ?></span>
+                                <span class="block text-xs tabular-nums text-gray-600"><?= esc(Istilah::web('bib')) ?> <?= esc($b['bib_lama'] === '' ? '-' : $b['bib_lama']) ?></span>
                                 <span class="block text-xs text-gray-600 md:hidden"><?= esc($b['sekolah']) ?></span>
                             </td>
                             <td class="px-3 py-3 sm:px-4" data-tanpa-ringkas>
                                 <span class="font-semibold text-gray-900"><?= esc($b['atlet_baru']) ?></span>
-                                <span class="block text-xs tabular-nums text-gray-600">BIB <?= esc($b['bib_baru'] === '' ? '-' : $b['bib_baru']) ?></span>
+                                <span class="block text-xs tabular-nums text-gray-600"><?= esc(Istilah::web('bib')) ?> <?= esc($b['bib_baru'] === '' ? '-' : $b['bib_baru']) ?></span>
                                 <span class="block text-xs text-gray-600 lg:hidden"><?= esc($b['waktu']) ?></span>
                             </td>
                             <td class="hidden whitespace-nowrap px-3 py-3 sm:table-cell sm:px-4" data-saring="<?= $b['cadangan'] ? 'Cadangan' : 'Nomor baru' ?>">

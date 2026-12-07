@@ -4,13 +4,15 @@ namespace App\Libraries\Flyer;
 
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
+use App\Libraries\Istilah;
 
 /**
  * Flyer jadwal pertandingan satu hari (F14-07, K242, K251), mengikuti
  * `desain/referensi/flyer-jadwal-seri-1.jpg`: "JADWAL PERTANDINGAN" kuning,
  * nama acara dan seri, hari-tanggal | tempat, garis tipis, kepala tabel
  * gradien oranye ke merah muda (Kode, Waktu, Nomor lomba, Putra/Putri, KU,
- * Babak), lalu baris membulat biru. Latar `latar-jadwal.jpg` (1440 × 1808)
+ * Babak), lalu baris membulat biru. Putra/Putri, KU, dan nama babak memakai
+ * label web Pengaturan > Istilah (F15-22). Latar `latar-jadwal.jpg` (1440 × 1808)
  * dikecilkan ke lebar 1080.
  *
  * - Kolom Kode hanya bila ada baris hari itu yang punya kode (seperti PDF).
@@ -68,6 +70,19 @@ final class FlyerJadwal
     private const JUDUL_KOLOM = ['kode' => 'Kode', 'waktu' => 'Waktu', 'nomor' => 'Nomor lomba', 'jk' => 'Putra/Putri', 'ku' => 'KU', 'babak' => 'Babak'];
 
     /**
+     * Judul kolom tabel: Putra/Putri dan KU memakai label web Pengaturan >
+     * Istilah (F15-22); Kode, Waktu (jam jadwal), Nomor lomba, dan Babak tetap.
+     */
+    public static function judulKolom(string $kunci): string
+    {
+        return match ($kunci) {
+            'jk'    => Istilah::web('putra') . '/' . Istilah::web('putri'),
+            'ku'    => Istilah::web('ku'),
+            default => self::JUDUL_KOLOM[$kunci],
+        };
+    }
+
+    /**
      * Baris flyer dari kelompok sesi satu hari (murni).
      *
      * @param list<array<string, mixed>> $grup `SesiLomba::kelompokkan(JadwalPertandingan::barisHari(…, true), …)`
@@ -109,9 +124,9 @@ final class FlyerJadwal
                     'kode'  => $r['nomor_acara'] === null ? '' : (string) $r['nomor_acara'],
                     'waktu' => $jam === '' ? '–' : $jam,
                     'nomor' => $r['jenis'] === 'komponen' ? (string) $r['butir']['judul'] : (string) $b['nomor'],
-                    'jk'    => (string) $b['jenis_kelamin'],
-                    'ku'    => (string) $b['kelompok_umur'],
-                    'babak' => (string) $b['babak'],
+                    'jk'    => Istilah::jenisKelamin((string) ($b['kategori'] ?? ''), (string) $b['jenis_kelamin']),
+                    'ku'    => Istilah::kelompokUmur((string) $b['kelompok_umur']),
+                    'babak' => Istilah::babak((string) $b['babak']),
                 ];
             }
         }
@@ -230,7 +245,7 @@ final class FlyerJadwal
                 $k->garisTegak($x, 525, 28, 2, '#7A1F3A', 70);
             }
 
-            $k->teks(self::JUDUL_KOLOM[$kunci], $x + $lebar / 2, 539, 22, self::PUTIH, 'tengah', $lebar - 12);
+            $k->teks(self::judulKolom($kunci), $x + $lebar / 2, 539, 22, self::PUTIH, 'tengah', $lebar - 12);
             $x += $lebar;
         }
     }

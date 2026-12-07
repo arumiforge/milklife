@@ -31,6 +31,7 @@
 
 use App\Libraries\HariLomba\AtletIkut;
 use App\Libraries\HariLomba\RekapDaftarUlang;
+use App\Libraries\Istilah;
 use App\Libraries\PesertaPublik;
 
 $atlet   = $jenis === 'atlet';
@@ -155,12 +156,12 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
                 <thead>
                     <tr>
                         <th data-bentuk="nomor" class="text-end">No</th>
-                        <th data-kolom="nomor_dada">BIB</th>
+                        <th data-kolom="nomor_dada"><?= esc(Istilah::web('bib')) ?></th>
                         <th data-kolom="nama" data-bentuk="atletRekap">Nama</th>
                         <th data-kolom="nomor_lomba" data-urut="tidak">Nomor lomba</th>
-                        <th data-kolom="nama_sekolah" data-bentuk="sekolahAtletRekap">Sekolah</th>
+                        <th data-kolom="nama_sekolah" data-bentuk="sekolahAtletRekap"><?= esc(Istilah::web('sekolah')) ?></th>
                         <th data-kolom="keadaan" data-bentuk="verifikasiRekap">Verifikasi</th>
-                        <th data-kolom="status" data-bentuk="statusDaftarUlang">BIB sekolah</th>
+                        <th data-kolom="status" data-bentuk="statusDaftarUlang"><?= esc(Istilah::web('bib')) ?> sekolah</th>
                     </tr>
                 </thead>
             </table>
@@ -175,7 +176,7 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
                 <thead>
                     <tr>
                         <th data-bentuk="nomor" class="text-end">No</th>
-                        <th data-kolom="nama_sekolah" data-bentuk="sekolahRekap">Sekolah</th>
+                        <th data-kolom="nama_sekolah" data-bentuk="sekolahRekap"><?= esc(Istilah::web('sekolah')) ?></th>
                         <th data-kolom="jumlah_atlet" class="text-end">Atlet</th>
                         <th data-kolom="jumlah_ikut" class="text-end">Ikut</th>
                         <th data-kolom="jumlah_tidak" class="text-end">Tidak ikut</th>

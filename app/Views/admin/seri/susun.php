@@ -25,6 +25,9 @@
  * @var list<array{id: int, nama: string, final: bool, peserta: int, berikut: bool}> $tujuan `SeriLintasan::tujuanSusun()`
  * @var list<string>               $baru   jenis babak baru yang boleh dibuat (`HasilLomba::JENIS_BABAK`)
  * @var array<string, string>      $tanda  kunci => Q (sudah masuk babak sesudahnya)
+ * Istilah (F15-22, K273): nama nomor, KU, babak, Per., heat atau kelompok,
+ * Lint./Urut, dan Final memakai label web Pengaturan > Istilah.
+ *
  * @var array<string, string>      $galat  kotak => pesan
  * @var array<string, mixed>       $isian  isian yang dikembalikan saat ada galat
  */
@@ -33,6 +36,7 @@ use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\PembagiSeri;
+use App\Libraries\Istilah;
 
 // ikon-sprite: list-ordered shuffle arrow-left check
 $nomor     = $babak['nomor'];
@@ -48,15 +52,18 @@ $pilihan   = $adaIsian
     : (isset($tujuan[0]) ? (string) $tujuan[0]['id'] : (isset($baru[0]) ? 'baru:' . $baru[0] : ''));
 $pesan = static fn (string $kotak): string => isset($galat[$kotak]) ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>' : '';
 $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : 'satu kelompok';
+// Nama nomor, KU, dan babak dengan label web Istilah (F15-22).
+$label     = Istilah::nomor($nomor);
+$namaBabak = Istilah::babak($babak['nama']);
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
-<?= $this->section('judul') ?>Susun babak berikut <?= esc($babak['nama']) ?> <?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?><?= $this->endSection() ?>
+<?= $this->section('judul') ?>Susun babak berikut <?= esc($namaBabak) ?> <?= esc($label['nama']) ?> <?= esc($label['kelompok_umur']) ?><?= $this->endSection() ?>
 
 <?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [
     ['label' => 'Heat dan lintasan', 'alamat' => 'admin/seri'],
-    ['label' => $nomor['nama'] . ' ' . $nomor['kelompok_umur'], 'alamat' => 'admin/seri/nomor/' . $nomor['id']],
-    ['label' => $babak['nama'], 'alamat' => 'admin/seri/babak/' . $babak['id']],
+    ['label' => $label['nama'] . ' ' . $label['kelompok_umur'], 'alamat' => 'admin/seri/nomor/' . $nomor['id']],
+    ['label' => $namaBabak, 'alamat' => 'admin/seri/babak/' . $babak['id']],
     ['label' => 'Susun babak berikut'],
 ]], ['saveData' => false]) ?><?= $this->endSection() ?>
 
@@ -73,7 +80,7 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : 'satu kelompok'
     <?php endif ?>
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-susun">
-        <h2 id="judul-susun" class="text-lg font-bold break-words text-gray-900">Susun babak berikut dari <?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($babak['nama']) ?></h2>
+        <h2 id="judul-susun" class="text-lg font-bold break-words text-gray-900">Susun babak berikut dari <?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($namaBabak) ?></h2>
         <p class="mt-1 text-sm text-gray-700">
             Centang <?= $beregu ? 'regu' : 'atlet' ?> yang lolos menurut keputusan panitia. Daftar urut peringkat isian juri; yang belum berperingkat di bawah.
             Yang dicentang dibagi ke heat dan lintasan menurut urutan ini, dan masih bisa digeser sebelum dikunci.
@@ -87,8 +94,8 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : 'satu kelompok'
                 <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 has-checked:border-primary-600 has-checked:bg-primary-50">
                     <input type="radio" name="tujuan" value="<?= $t['id'] ?>" class="size-5 shrink-0 border-gray-300 text-primary-700 focus:ring-primary-300"<?= $pilihan === (string) $t['id'] ? ' checked' : '' ?>>
                     <span class="min-w-0">
-                        <span class="font-semibold break-words"><?= esc($t['nama']) ?></span>
-                        <?php if ($t['final']) : ?> <?= komponen('lencana', ['label' => $t['berikut'] ? 'Final' : 'Langsung Final', 'warna' => 'abu']) ?><?php endif ?>
+                        <span class="font-semibold break-words"><?= esc(Istilah::babak($t['nama'])) ?></span>
+                        <?php if ($t['final']) : ?> <?= komponen('lencana', ['label' => $t['berikut'] ? Istilah::web('final') : 'Langsung ' . Istilah::web('final'), 'warna' => 'abu']) ?><?php endif ?>
                         <span class="block text-gray-600"><?= $t['peserta'] > 0 ? 'Sekarang ' . $t['peserta'] . ' peserta; akan diganti dengan yang dicentang.' : 'Belum ada peserta.' ?></span>
                     </span>
                 </label>
@@ -98,7 +105,7 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : 'satu kelompok'
                 <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 has-checked:border-primary-600 has-checked:bg-primary-50">
                     <input type="radio" name="tujuan" value="baru:<?= esc($jenis, 'attr') ?>" class="size-5 shrink-0 border-gray-300 text-primary-700 focus:ring-primary-300"<?= $pilihan === 'baru:' . $jenis ? ' checked' : '' ?>>
                     <span class="min-w-0">
-                        <span class="font-semibold"><?= esc($jenis) ?></span> <?= komponen('lencana', ['label' => 'Babak baru', 'warna' => 'abu']) ?>
+                        <span class="font-semibold"><?= esc(Istilah::babak($jenis)) ?></span> <?= komponen('lencana', ['label' => 'Babak baru', 'warna' => 'abu']) ?>
                         <span class="block text-gray-600">Dibuat saat disimpan.</span>
                     </span>
                 </label>
@@ -137,15 +144,15 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : 'satu kelompok'
                         <label for="<?= $idKotak ?>" class="flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2.5 has-checked:bg-green-50 sm:px-5" data-calon-lolos="<?= esc($c['kunci'], 'attr') ?>">
                             <input type="checkbox" name="lolos[]" id="<?= $idKotak ?>" value="<?= esc($c['kunci'], 'attr') ?>" class="size-5 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300"<?= isset($dicentang[$c['kunci']]) ? ' checked' : '' ?>>
                             <span class="flex w-10 shrink-0 flex-col items-center text-gray-900">
-                                <span class="text-xs font-semibold text-gray-600">Per.</span>
+                                <span class="text-xs font-semibold text-gray-600"><?= esc(Istilah::atau('peringkat', 'Per.')) ?></span>
                                 <span class="text-lg font-extrabold tabular-nums"><?= $c['peringkat'] ?? '–' ?></span>
                             </span>
                             <span class="min-w-0 flex-1">
                                 <span class="block font-semibold break-words text-gray-900"><?php if (! $beregu && ($c['nomor_dada'] ?? '') !== '') : ?><span class="text-gray-600"><?= esc((string) $c['nomor_dada']) ?></span> · <?php endif ?><?= esc($c['nama']) ?></span>
                                 <span class="block text-sm break-words text-gray-600"><?= esc(implode(' · ', array_filter([
                                     $beregu ? '' : $c['sekolah'],
-                                    $c['seri'] === null || $kolom['seri'] === null ? '' : $kolom['seri'] . ' ' . $c['seri'],
-                                    $c['lintasan'] === null ? '' : ($lintasan ? 'Lint. ' : 'Urut ') . $c['lintasan'],
+                                    $c['seri'] === null || $kolom['seri'] === null ? '' : CaraStart::label($kolom['seri']) . ' ' . $c['seri'],
+                                    $c['lintasan'] === null ? '' : CaraStart::singkat($lintasan ? 'Lintasan' : 'Urutan') . ' ' . $c['lintasan'],
                                     $c['urutan_tiba'] === null ? '' : 'Tiba ' . $c['urutan_tiba'],
                                 ]))) ?></span>
                             </span>
@@ -163,7 +170,7 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : 'satu kelompok'
     <?php if ($cara === null) : ?>
         <?= komponen('peringatan', ['jenis' => 'peringatan', 'judul' => 'Cara start belum diatur', 'isi' => 'Babak berikut belum bisa disusun. Atur cara start nomor ini di <a class="font-semibold underline" href="' . site_url('admin/pengaturan/nomor-lomba/' . $nomor['id'] . '/ubah') . '#bagian-cara-start">Pengaturan &gt; Nomor lomba</a> dulu.']) ?>
     <?php elseif ($cara !== CaraStart::LAPANGAN) : ?>
-    <?php $sebutanSeri = $cara === CaraStart::BERSAMA ? 'kelompok' : 'heat'; ?>
+    <?php $sebutanSeri = mb_strtolower(CaraStart::label($cara === CaraStart::BERSAMA ? 'Kelompok' : 'Heat')); ?>
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-banyak-seri">
         <h2 id="judul-banyak-seri" class="text-lg font-bold text-gray-900">Banyak <?= $sebutanSeri ?></h2>
         <div class="mt-3 max-w-xs">
@@ -179,7 +186,7 @@ $tempat = $lintasan ? $aturan['tempat'] . ' lintasan per heat' : 'satu kelompok'
     <div class="sticky bottom-16 flex flex-wrap gap-2 rounded-2xl border border-gray-200 bg-white/95 p-4 backdrop-blur lg:bottom-0">
         <?= komponen('tombol', ['label' => 'Susun dan bagi heat', 'tipe' => 'submit', 'ikon' => 'shuffle', 'nonaktif' => $calon === []]) ?>
         <?php // Di ponsel jalan kembali lewat jejak di atas, supaya bilah tombol tetap pendek. ?>
-        <div class="hidden sm:block"><?= komponen('tombol', ['label' => 'Kembali ke heat ' . $babak['nama'], 'href' => site_url('admin/seri/babak/' . $babak['id']), 'varian' => 'hantu', 'ikon' => 'arrow-left']) ?></div>
+        <div class="hidden sm:block"><?= komponen('tombol', ['label' => 'Kembali ke heat ' . $namaBabak, 'href' => site_url('admin/seri/babak/' . $babak['id']), 'varian' => 'hantu', 'ikon' => 'arrow-left']) ?></div>
     </div>
 </form>
 <?= $this->endSection() ?>

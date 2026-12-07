@@ -13,6 +13,9 @@
  * Jadwal publik (K252); kotak Jam dan Hari tetap ada agar bisa diubah.
  * Baris UPP bertautan "Rekap juara" ke Rekap UPP (F15-17, K276).
  *
+ * Putra/putri, KU, nama babak, dan "Heat n" memakai label web Pengaturan >
+ * Istilah (F15-22).
+ *
  * @var array<string, mixed>  $r          baris `barisHari()`
  * @var array<string, string> $g          galat baris ini
  * @var array<string, mixed>  $isianBaris isian yang dikembalikan saat ada galat
@@ -23,6 +26,7 @@
 
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
+use App\Libraries\Istilah;
 
 $kelasLabel = 'mb-0.5 block text-xs font-semibold text-gray-700 lg:sr-only';
 $nilai      = static fn (string $kotak, string $asal): string => is_string($isianBaris[$kotak] ?? null) ? $isianBaris[$kotak] : $asal;
@@ -81,15 +85,15 @@ $latar = match ($jenis) {
             <?php $b = JadwalPertandingan::babakBaris($r) ?? ['tanggal' => null, 'jam' => null, 'terbit' => false, 'ada_hasil' => false]; $status = JadwalPertandingan::status($b, $kini); ?>
             <p class="leading-snug text-gray-900">
                 <span class="font-bold break-words"><?= esc($jenis === 'komponen' ? $butir['judul'] : $babak['nomor']) ?></span>
-                <?php if ($babak !== null) : ?><span class="text-sm text-gray-600"><?= esc($babak['jenis_kelamin']) ?> · <?= esc($babak['kelompok_umur']) ?></span><?php endif ?>
+                <?php if ($babak !== null) : ?><span class="text-sm text-gray-600"><?= esc(Istilah::jenisKelamin($babak['kategori'], $babak['jenis_kelamin'])) ?> · <?= esc(Istilah::kelompokUmur($babak['kelompok_umur'])) ?></span><?php endif ?>
             </p>
             <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-700">
-                <?php if ($babak !== null) : ?><a href="<?= site_url('admin/hasil/babak/' . $babak['id']) ?>" class="font-semibold text-primary-700 underline"><?= esc($babak['babak']) ?></a><?php endif ?>
+                <?php if ($babak !== null) : ?><a href="<?= site_url('admin/hasil/babak/' . $babak['id']) ?>" class="font-semibold text-primary-700 underline"><?= esc(Istilah::babak($babak['babak'])) ?></a><?php endif ?>
                 <?php if ($jenis === 'komponen') : ?><a href="<?= site_url('admin/jadwal-pertandingan/butir/' . $id) ?>" class="inline-flex items-center gap-1 font-semibold text-primary-700 underline"><?= ikon('pencil', 'size-3.5') ?>Ubah<span class="sr-only"> <?= esc($sebutan) ?></span></a><?php endif ?>
                 <?php if ($status !== 'belum') : ?><?= komponen('lencana', ['label' => JadwalPertandingan::STATUS[$status], 'warna' => $warnaStatus[$status], 'ikon' => $ikonStatus[$status]]) ?><?php endif ?>
             </p>
             <?php if ($jamSeri !== []) : ?>
-                <p class="text-xs text-gray-600" data-jam-seri><?= esc(implode(' · ', array_map(static fn (array $s): string => 'Heat ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), $jamSeri))) ?></p>
+                <p class="text-xs text-gray-600" data-jam-seri><?= esc(implode(' · ', array_map(static fn (array $s): string => Istilah::web('heat') . ' ' . $s['seri'] . ' ' . ($s['jam'] === null ? '–' : SesiLomba::tulisJam($s['jam'])), $jamSeri))) ?></p>
             <?php endif ?>
         <?php endif ?>
         <?php foreach ($tanda as $t) : ?>

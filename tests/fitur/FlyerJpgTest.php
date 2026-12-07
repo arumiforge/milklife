@@ -1,10 +1,13 @@
 <?php
 
 use App\Controllers\JadwalController;
+use App\Libraries\Flyer\FlyerJadwal;
 use App\Libraries\Flyer\UnduhanFlyer;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Hasil\UnduhanJadwal;
+use App\Libraries\Istilah;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\TestResponse;
 use Config\Services;
@@ -16,6 +19,7 @@ use Tests\Support\UjiBasisData;
  * Flyer JPG (F14-07, K242, K251): jadwal per hari (admin dan publik
  * bertembolok), hasil final hanya nomor terbit, juara umum per kelompok
  * umur, dan daftar start per heat; satu gambar JPG, lebih dari satu ZIP.
+ * Istilah (F15-22): tulisan flyer mengikuti paket Pengaturan > Istilah.
  * Nama atlet dan sekolah karangan.
  *
  * @internal
@@ -37,12 +41,15 @@ final class FlyerJpgTest extends UjiBasisData
         Services::resetSingle('throttler');
         service('cache')->clean();
         $this->hapusTembolok();
+        Istilah::lupakan();
     }
 
     protected function tearDown(): void
     {
         $this->hapusTembolok();
         $this->bersihkanBerkasPanel();
+        Istilah::pakaiPaket('indonesia');
+        Istilah::lupakan();
         parent::tearDown();
     }
 
@@ -188,6 +195,62 @@ final class FlyerJpgTest extends UjiBasisData
 
         $zip = $this->isiZip($this->bukaSebagaiAdmin($alamat . '/jpg'), 'Flyer_Start_KU10Lari60mputraPenyisihan');
         $this->assertSame(['_Heat1.jpg', '_Heat2.jpg'], array_map(static fn (string $n): string => substr($n, -10), array_keys($zip)));
+    }
+
+    public function testPaketInternasionalMengubahTulisanFlyer(): void
+    {
+        $babak = $this->penyisihanDanFinal(6);
+        $hasil = new HasilLomba();
+        $seri  = new SeriLintasan();
+        (new JadwalPertandingan())->simpan($babak['penyisihan'], ['tanggal' => self::HARI, 'jam_mulai' => '07:30', 'lokasi' => '']);
+        $this->assertArrayNotHasKey('galat', $seri->bagiOtomatis($babak['penyisihan']));
+        $this->assertNull($seri->kunci($babak['penyisihan'], true));
+        $hasil->aturPeserta($babak['final'], array_keys($hasil->calon($hasil->nomor($this->idInduk['lari60putra']))));
+        $id = array_map('intval', array_column($this->db->table('hasil')->where('babak_id', $babak['final'])->orderBy('id')->get()->getResultArray(), 'id'));
+        $this->assertSame([], $hasil->simpanHasil($babak['final'], [$id[0] => ['prestasi' => '9,50', 'peringkat' => '1'], $id[1] => ['keterangan' => 'DNS']]));
+        $hasil->terbitkan($this->idInduk['lari60putra'], true);
+
+        $gambar = function () use ($babak): array {
+            $flyer = new UnduhanFlyer();
+
+            return [
+                'jadwal'   => $flyer->jadwal(self::HARI)?->isi,
+                'hasil'    => $flyer->hasil($this->idInduk['lari60putra'])->isi,
+                'heat'     => $flyer->heat($babak['penyisihan'])->isi,
+                'klasemen' => $flyer->klasemen()->isi,
+            ];
+        };
+
+        // Baris dan judul kolom jadwal: paket Indonesia seperti sebelumnya.
+        Istilah::pakaiPaket('indonesia');
+        $baris = array_values(array_filter(FlyerJadwal::baris(UnduhanJadwal::untukHari(self::HARI)?->grup() ?? []), static fn (array $b): bool => $b['jenis'] === 'babak'));
+        $this->assertSame(['Putra', 'KU 10', 'Penyisihan'], [$baris[0]['jk'], $baris[0]['ku'], $baris[0]['babak']]);
+        $this->assertSame(['Putra/Putri', 'KU'], [FlyerJadwal::judulKolom('jk'), FlyerJadwal::judulKolom('ku')]);
+        $indonesia = $gambar();
+        $this->assertSame($indonesia, $gambar(), 'Gambar yang sama untuk isian yang sama.');
+
+        // Paket Internasional: Boys, AG, Preliminaries, dan gambar lain (COMP, Lane, Finals, Medal Standings, Team, …).
+        Istilah::pakaiPaket('internasional');
+        $baris = array_values(array_filter(FlyerJadwal::baris(UnduhanJadwal::untukHari(self::HARI)?->grup() ?? []), static fn (array $b): bool => $b['jenis'] === 'babak'));
+        $this->assertSame(['Boys', 'AG 10', 'Preliminaries'], [$baris[0]['jk'], $baris[0]['ku'], $baris[0]['babak']]);
+        $this->assertSame(['Boys/Girls', 'AG'], [FlyerJadwal::judulKolom('jk'), FlyerJadwal::judulKolom('ku')]);
+        $internasional = $gambar();
+
+        foreach ($indonesia as $jenis => $isi) {
+            $this->assertNotSame($isi, $internasional[$jenis], 'Flyer ' . $jenis . ' memakai istilah.');
+            $this->assertUkuranFlyer((string) $internasional[$jenis]);
+        }
+
+        // Tembolok jadwal publik ikut berganti saat istilah berubah.
+        setting('HalamanDepan.tampil_jadwal', true);
+        Istilah::pakaiPaket('indonesia');
+        $this->get('jadwal/' . self::HARI . '/jpg')->assertOK();
+        $lama = glob(UnduhanFlyer::folderTembolok() . 'jadwal-20991209-*') ?: [];
+        Istilah::pakaiPaket('internasional');
+        $this->get('jadwal/' . self::HARI . '/jpg')->assertOK();
+        $baru = glob(UnduhanFlyer::folderTembolok() . 'jadwal-20991209-*') ?: [];
+        $this->assertCount(1, $baru);
+        $this->assertNotSame($lama, $baru);
     }
 
     private function assertJpg(TestResponse $hasil, string $awalanNama): void

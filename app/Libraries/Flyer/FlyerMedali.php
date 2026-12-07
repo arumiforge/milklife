@@ -2,6 +2,8 @@
 
 namespace App\Libraries\Flyer;
 
+use App\Libraries\Istilah;
+
 /**
  * Flyer juara umum (perolehan medali) satu klasemen kelompok umur (F14-07,
  * K242), mengikuti `desain/referensi/flyer-medali-seri-1.jpg`:
@@ -13,6 +15,10 @@ namespace App\Libraries\Flyer;
  *
  * Kolom total: jumlah medali (metode Medali) atau poin (metode Poin), dengan
  * judul kolom "TOTAL" atau "POIN".
+ *
+ * "PEROLEHAN MEDALI", "JUARA UMUM", KU, "SEKOLAH", dan "POIN" memakai label
+ * web Pengaturan > Istilah (F15-22, K273); medali tetap lingkaran bernomor
+ * 1–3 tanpa tulisan Emas, Perak, Perunggu.
  *
  *     $jpg = FlyerMedali::gambar('KU 15', $klasemen['baris'], false, IdentitasAcara::namaSeri());
  */
@@ -90,13 +96,13 @@ final class FlyerMedali
     private static function kepala(Kanvas $k, string $label, bool $poin, string $acara): void
     {
         $tengah = Kanvas::LEBAR / 2;
-        $k->teks('PEROLEHAN MEDALI', $tengah, 237, 36, self::PUTIH, 'tengah', 1000, true, true);
-        $k->teks('JUARA UMUM ' . mb_strtoupper($label), $tengah, 294, 72, self::PUTIH, 'tengah', 1000, true, true);
+        $k->teks(mb_strtoupper(Istilah::web('perolehan_medali')), $tengah, 237, 36, self::PUTIH, 'tengah', 1000, true, true);
+        $k->teks(mb_strtoupper(Istilah::web('juara_umum') . ' ' . Istilah::kelompokUmur($label)), $tengah, 294, 72, self::PUTIH, 'tengah', 1000, true, true);
         $k->teks($acara, $tengah, 352, 28, self::PUTIH, 'tengah', 1000, true, true);
 
         // Kepala kolom.
         $k->teks('NO', 81, 431, 24, self::PUTIH, 'tengah');
-        $k->teks('SEKOLAH', 377, 431, 24, self::PUTIH, 'tengah');
+        $k->teks(mb_strtoupper(Istilah::web('sekolah')), 377, 431, 24, self::PUTIH, 'tengah');
 
         foreach (self::KOLOM_MEDALI as $i => $x) {
             [$luar, $dalam, $tulisan] = self::WARNA_MEDALI[$i];
@@ -105,7 +111,7 @@ final class FlyerMedali
             $k->teks((string) ($i + 1), $x, 431, 28, $tulisan, 'tengah');
         }
 
-        $k->teks($poin ? 'POIN' : 'TOTAL', 973, 431, 24, self::PUTIH, 'tengah');
+        $k->teks($poin ? mb_strtoupper(Istilah::web('poin')) : 'TOTAL', 973, 431, 24, self::PUTIH, 'tengah', 120);
     }
 
     /**

@@ -18,6 +18,7 @@
  */
 
 use App\Libraries\Panel\BibCadangan;
+use App\Libraries\Istilah;
 
 $angka     = static fn (int $n): string => number_format($n, 0, ',', '.');
 $kartu     = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
@@ -146,11 +147,11 @@ $alamat    = site_url('admin/cadangan-pengganti/bib');
                 <thead class="<?= $kepala ?>">
                     <tr>
                         <th scope="col" class="px-3 py-3 text-end sm:px-4" data-bentuk="nomor">No</th>
-                        <th scope="col" class="px-3 py-3 sm:px-4">BIB</th>
-                        <th scope="col" class="px-3 py-3 sm:px-4" data-saring-kolom>KU</th>
+                        <th scope="col" class="px-3 py-3 sm:px-4"><?= esc(Istilah::web('bib')) ?></th>
+                        <th scope="col" class="px-3 py-3 sm:px-4" data-saring-kolom><?= esc(Istilah::web('ku')) ?></th>
                         <th scope="col" class="px-3 py-3 sm:px-4" data-saring-kolom>Keadaan</th>
                         <th scope="col" class="px-3 py-3 sm:px-4">Atlet</th>
-                        <th scope="col" class="hidden px-3 py-3 sm:px-4 md:table-cell">Sekolah</th>
+                        <th scope="col" class="hidden px-3 py-3 sm:px-4 md:table-cell"><?= esc(Istilah::web('sekolah')) ?></th>
                         <th scope="col" class="hidden px-3 py-3 sm:px-4 lg:table-cell">Menggantikan</th>
                         <th scope="col" class="hidden px-3 py-3 sm:px-4 lg:table-cell">Dipakai</th>
                     </tr>

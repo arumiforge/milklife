@@ -9,6 +9,7 @@ use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\MetodeKlasemen;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\UnduhanJadwal;
+use App\Libraries\Istilah;
 
 /**
  * Flyer JPG dari basis data (F14-07, K242, K251): jadwal per hari, hasil
@@ -23,6 +24,9 @@ use App\Libraries\Hasil\UnduhanJadwal;
  *   Sebutan mengikuti cara start (F15-11, K272): Heat dan Lintasan, Kelompok
  *   dan Urutan (start bersama beberapa kelompok), atau satu daftar Urutan
  *   (start bersama satu kelompok, lapangan).
+ * - Nama nomor, KU, nama babak, judul heat atau kelompok, label lintasan,
+ *   "HASIL FINAL", dan kode keterangan memakai label web Pengaturan >
+ *   Istilah (F15-22). Nama berkas tetap memakai nama tersimpan.
  * - Jadwal publik (`jadwalPublik()`) disimpan di `writable/cache/flyer/`
  *   dengan kunci isi jadwal, jadi unduhan berulang tidak menggambar ulang.
  *
@@ -69,7 +73,9 @@ final class UnduhanFlyer
         }
 
         $folder = self::folderTembolok();
-        $kunci  = hash('sha256', json_encode([self::VERSI, $data, @filemtime(FCPATH . 'aset/gambar/flyer/' . FlyerJadwal::LATAR)], JSON_THROW_ON_ERROR));
+        // Judul kolom ikut kunci: Pengaturan > Istilah yang berubah membuat gambar baru (F15-22).
+        $judul  = array_map(FlyerJadwal::judulKolom(...), ['jk', 'ku']);
+        $kunci  = hash('sha256', json_encode([self::VERSI, $data, $judul, @filemtime(FCPATH . 'aset/gambar/flyer/' . FlyerJadwal::LATAR)], JSON_THROW_ON_ERROR));
         $awalan = 'jadwal-' . preg_replace('/\D/', '', $tanggal) . '-';
 
         foreach (['jpg' => BerkasFlyer::JPG, 'zip' => BerkasFlyer::ZIP] as $akhiran => $jenis) {
@@ -132,13 +138,14 @@ final class UnduhanFlyer
             'bib'      => $beregu ? null : (string) ($h['nomor_dada'] ?? '–'),
             'nama'     => (string) $h['nama'],
             'sekolah'  => $beregu ? implode(', ', $h['anggota']) : (string) $h['sekolah'],
-            'prestasi' => $h['prestasi_teks'] !== '' ? $h['prestasi_teks'] : (string) ($h['keterangan'] ?? ''),
+            'prestasi' => $h['prestasi_teks'] !== '' ? $h['prestasi_teks'] : Istilah::kode((string) ($h['keterangan'] ?? '')),
         ], $isi);
 
         $jadwal = (new JadwalPertandingan())->babak((int) $final['id']);
+        $label  = Istilah::nomor($nomor);
         $jpg    = FlyerHasil::gambar([
-            'kecil'      => 'HASIL FINAL',
-            'judul'      => $nomor['nama'] . ' ' . $nomor['kelompok_umur'],
+            'kecil'      => 'HASIL ' . mb_strtoupper(Istilah::web('final')),
+            'judul'      => $label['nama'] . ' ' . $label['kelompok_umur'],
             'keterangan' => [IdentitasAcara::namaSeri(), IdentitasAcara::hariTempat($jadwal['tanggal'] ?? null)],
             'kategori'   => $nomor['kategori'],
             'label_kiri' => null,
@@ -213,6 +220,7 @@ final class UnduhanFlyer
 
         $cara     = $babak['aturan']['cara_start'];
         $kolom    = $babak['kolom'];
+        $label    = Istilah::nomor($nomor);
         $beregu   = $nomor['jenis'] === 'beregu';
         $jamSeri  = JadwalPertandingan::bacaJamSeri(db_connect()->table('babak')->select('jam_seri')->where('id', $babakId)->get()->getRow()?->jam_seri);
         $jpg      = [];
@@ -227,11 +235,11 @@ final class UnduhanFlyer
             }
 
             $gambar = FlyerHasil::gambar([
-                'kecil'      => 'Daftar start ' . $babak['nama'] . ' · ' . CaraStart::judulSeri($cara, $kolom, $nomorSeri),
-                'judul'      => $nomor['nama'] . ' ' . $nomor['kelompok_umur'],
+                'kecil'      => 'Daftar start ' . Istilah::babak((string) $babak['nama']) . ' · ' . CaraStart::judulSeri($cara, $kolom, $nomorSeri),
+                'judul'      => $label['nama'] . ' ' . $label['kelompok_umur'],
                 'keterangan' => [IdentitasAcara::namaSeri(), implode(' | ', $hariTempat)],
                 'kategori'   => $nomor['kategori'],
-                'label_kiri' => $kolom['tempat'],
+                'label_kiri' => CaraStart::label($kolom['tempat']),
                 'prestasi'   => false,
             ], array_map(static fn (array $p): array => [
                 'kiri'    => $p['lintasan'] === null ? '–' : (string) $p['lintasan'],

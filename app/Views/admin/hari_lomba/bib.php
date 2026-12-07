@@ -29,6 +29,7 @@
 
 use App\Libraries\HariLomba\CetakBib;
 use App\Libraries\HariLomba\TampilanBib;
+use App\Libraries\Istilah;
 use App\Libraries\Unggahan;
 
 $adaUnggahan = $tampilanBib->unggahan();
@@ -162,10 +163,10 @@ $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
                 <thead>
                     <tr>
                         <th data-bentuk="nomor" class="text-end">No</th>
-                        <th data-kolom="nama">Sekolah</th>
+                        <th data-kolom="nama"><?= esc(Istilah::web('sekolah')) ?></th>
                         <th data-kolom="npsn">NPSN</th>
                         <th data-kolom="kabupaten">Kabupaten</th>
-                        <th data-kolom="ku">Kelompok umur</th>
+                        <th data-kolom="ku"><?= esc(Istilah::web('kelompok_umur')) ?></th>
                         <th data-kolom="atlet" data-bentuk="angka" class="text-end">Jumlah atlet</th>
                         <th data-kolom="kunci" data-bentuk="unduhBib" data-urut="tidak">Unduh</th>
                     </tr>

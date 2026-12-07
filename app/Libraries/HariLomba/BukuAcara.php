@@ -9,6 +9,7 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\SesiLomba;
+use App\Libraries\Istilah;
 use App\Libraries\KertasPdf;
 use App\Libraries\Pendaftaran\Regu;
 use CodeIgniter\Database\BaseConnection;
@@ -38,6 +39,10 @@ use Mpdf\Mpdf;
  *    dengan anggota dan tanda Cadangan. Babak yang belum dibagi hanya kepala
  *    dan "Daftar start dicetak setelah pembagian." Di akhir acara: "Peserta
  *    tambahan / susulan", "Catatan petugas", paraf juri, paraf wasit (K294).
+ *
+ * Nama putra/putri, KU, babak, judul heat atau kelompok, dan judul kolom
+ * (Lint./Urut, BIB, Sekolah, Waktu, Jarak, Prestasi, Peringkat) memakai
+ * label laporan Pengaturan > Istilah (F15-22, K273).
  *
  * Kop teks gaya panitia di setiap halaman (seperti Rekap UPP, K291); kaki
  * gaya contoh Hasil POPDA tanpa jumlah halaman (K294).
@@ -180,19 +185,21 @@ final class BukuAcara
     private function acara(array $r, array $b): array
     {
         $komponen = $r['jenis'] === 'komponen' ? (string) $r['butir']['komponen'] : null;
-        $judul    = trim($b['nomor'] . ($komponen === null ? '' : ' - ' . $komponen) . ' ' . $b['jenis_kelamin']) . ' · ' . $b['kelompok_umur'];
+        // Istilah laporan (F15-22): putra/putri, KU, nama babak, dan judul kolom hasil.
+        $kelamin  = Istilah::jenisKelamin((string) ($b['kategori'] ?? ''), (string) $b['jenis_kelamin'], 'laporan');
+        $judul    = trim($b['nomor'] . ($komponen === null ? '' : ' - ' . $komponen) . ' ' . $kelamin) . ' · ' . Istilah::kelompokUmur((string) $b['kelompok_umur'], 'laporan');
         $data     = $this->babakDanPeserta((int) $b['id']);
         $acara    = [
             'kunci'   => (string) $r['kunci'],
             'kode'    => $r['nomor_acara'] === null ? null : (int) $r['nomor_acara'],
             'judul'   => $judul,
-            'babak'   => (string) $b['babak'],
+            'babak'   => Istilah::babak((string) $b['babak'], 'laporan'),
             'tanggal' => (string) $b['tanggal'],
             'hari'    => JadwalPertandingan::namaHari((string) $b['tanggal']),
             'jam'     => $r['jam'],
             'tata'    => CaraStart::LINTASAN,
             'beregu'  => false,
-            'hasil'   => 'Waktu (d)',
+            'hasil'   => Istilah::laporan('waktu') . ' (d)',
             'dibagi'  => false,
             'seri'    => [],
         ];
@@ -213,9 +220,9 @@ final class BukuAcara
 
         $acara['beregu'] = $nomor['jenis'] === 'beregu';
         $acara['hasil']  = match ($jenis) {
-            JenisHasil::WAKTU => 'Waktu (d)',
-            JenisHasil::JARAK => 'Jarak (m)',
-            default           => 'Prestasi',
+            JenisHasil::WAKTU => Istilah::laporan('waktu') . ' (d)',
+            JenisHasil::JARAK => Istilah::laporan('jarak') . ' (m)',
+            default           => Istilah::laporan('prestasi'),
         };
         $acara['tata']   = $lapang ? CaraStart::LAPANGAN : ($cara === CaraStart::BERSAMA || $cara === CaraStart::LAPANGAN ? $cara : CaraStart::LINTASAN);
         $acara['dibagi'] = $babak['dibagi'] > 0;
@@ -252,7 +259,7 @@ final class BukuAcara
             $judul = match (true) {
                 $s === 0               => 'Belum dibagi',
                 $kolom['seri'] === null => '',
-                default                => $kolom['seri'] . ' ' . $s . ' dari ' . $jumlah,
+                default                => CaraStart::label($kolom['seri'], 'laporan') . ' ' . $s . ' dari ' . $jumlah,
             };
             $acara['seri'][] = ['judul' => $judul, 'peserta' => array_map(static fn (array $p): array => $bentuk($p, $p['lintasan'] === null ? null : (int) $p['lintasan']), $peserta)];
         }

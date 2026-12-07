@@ -8,6 +8,8 @@
  * `Istilah`, F15-12), nama, sekolah, (peran untuk beregu), hadir, dan kolom
  * isian Catatan juri bergaris titik. BIB dan Peran yang kosong di semua baris
  * tidak ditampilkan. Nomor beregu ditulis per regu, inti dulu lalu cadangan.
+ * Judul Sekolah, nama nomor (putra/putri), dan KU juga memakai label laporan
+ * Istilah (F15-22).
  *
  * @var list<array<string, mixed>> $semua hasil `DaftarPeserta::susun()`
  */
@@ -40,7 +42,7 @@ use App\Libraries\Istilah;
         'no'         => ['No', '9mm'],
         'nomor_dada' => [Istilah::laporan('bib'), '16mm'],
         'nama'       => ['Nama', ''],
-        'sekolah'    => ['Sekolah', ''],
+        'sekolah'    => [Istilah::laporan('sekolah'), ''],
         'peran'      => ['Peran', '20mm'],
         'hadir'      => ['Hadir', '13mm'],
         'catatan'    => ['Catatan juri', $beregu ? '32mm' : '40mm'],
@@ -50,7 +52,7 @@ use App\Libraries\Istilah;
         unset($kolom['peran']);
     }
     ?>
-    <?= PdfHariLomba::kepala('DAFTAR PESERTA', $daftar['nama'] . ' – ' . $daftar['kelompok_umur'], $ke) ?>
+    <?= PdfHariLomba::kepala('DAFTAR PESERTA', Istilah::namaNomor($daftar['nama'], '', 'laporan') . ' – ' . Istilah::kelompokUmur($daftar['kelompok_umur'], 'laporan'), $ke) ?>
     <p class="keterangan"><?= esc($jumlah) ?> dari pendaftaran Lunas. Tanda <span class="simbol">&#10003;</span> berarti sudah ditandai Ikut saat daftar ulang; atlet Tidak ikut tidak dicantumkan.</p>
     <table class="data">
         <thead>
