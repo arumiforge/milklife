@@ -116,9 +116,12 @@ final class HasilPublikCaraStartTest extends UjiBasisData
         $id = $this->hasilTerbit('lintasan', 10, 2);
         Istilah::pakaiPaket('internasional');
 
-        $body = $this->get('hasil/' . $id)->getBody();
+        $halaman = $this->get('hasil/' . $id);
+        $body    = $halaman->getBody();
+        // Isi teks sel, bukan HTML mentah: titik tengah bisa ditulis "·" atau "&middot;".
+        $this->assertMatchesRegularExpression('/^Heat \d · Lane \d · Tiba \d$/', trim((string) $this->xpathDari($halaman)->query('//*[@data-lapangan]')->item(0)?->textContent));
         $this->assertStringContainsString('Lari 60 m Boys', $body);
-        foreach (['>RANK</th>', '>COMP</th>', '>TEAM</th>', '>MARK</th>', 'Heat 1 &middot; Lane '] as $teks) {
+        foreach (['>RANK</th>', '>COMP</th>', '>TEAM</th>', '>MARK</th>'] as $teks) {
             $this->assertStringContainsString($teks, $body);
         }
         $this->assertStringNotContainsString('>Per.</th>', $body);
@@ -137,8 +140,10 @@ final class HasilPublikCaraStartTest extends UjiBasisData
 
         Istilah::pakaiPaket('indonesia');
 
-        $body = $this->get('hasil/' . $id)->getBody();
-        foreach (['>Per.</th>', '>BIB</th>', '>Sekolah</th>', '>Prestasi</th>', 'Heat 1 &middot; Lint. ', 'Lari 60 m putra'] as $teks) {
+        $halaman = $this->get('hasil/' . $id);
+        $body    = $halaman->getBody();
+        $this->assertMatchesRegularExpression('/^Heat \d · Lint\. \d · Tiba \d$/', trim((string) $this->xpathDari($halaman)->query('//*[@data-lapangan]')->item(0)?->textContent));
+        foreach (['>Per.</th>', '>BIB</th>', '>Sekolah</th>', '>Prestasi</th>', 'Lari 60 m putra'] as $teks) {
             $this->assertStringContainsString($teks, $body);
         }
 
