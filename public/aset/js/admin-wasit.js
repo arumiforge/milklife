@@ -244,7 +244,7 @@
             kartu.setAttribute('data-keadaan', 'berubah');
         }
         if (!this.sedang) {
-            this.tulis('berubah', 'Ada isian yang belum tersimpan. Tekan Simpan setelah heat ini selesai diisi.');
+            this.tulis('berubah', 'Ada isian yang belum tersimpan. Tekan Simpan setelah semua kartu selesai diisi.');
         }
         this.salin();
     };

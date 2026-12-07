@@ -24,8 +24,9 @@ use DateTimeImmutable;
  * - `index`: babak per hari jadwal, hari ini di atas, dengan saringan hari,
  *   sesi, kata cari, dan belum lengkap.
  * - `babak`: satu blok per heat: jam, peserta, foto lembar juri, unggah.
- * - `pdf`: lembar juri satu babak (daftar seri dan lintasan dengan kolom
- *   prestasi kosong, `UnduhanSeri`).
+ * - `pdf`: lembar juri satu babak menurut cara start (`LembarJuri::pdf()`,
+ *   F15-10): per heat dengan lintasan, per kelompok start bersama dengan
+ *   urutan tiba dan waktu, atau satu daftar lapangan dengan percobaan.
  * - `unggah`, `ganti`, `hapusFoto`: foto per heat (`FotoLembarJuri`); juri
  *   hanya mengganti atau menghapus fotonya sendiri, admin semua foto.
  * - `foto`: menyajikan foto (`?ukuran=kecil` untuk gambar kecil) untuk
@@ -75,13 +76,12 @@ class JuriController extends BaseController
         }
 
         $babak = $daftar[0]['babak'];
-        $judul = $babak['nomor']['nama'] . ' – ' . $babak['nomor']['kelompok_umur'] . ' · ' . $babak['nama'];
         $nama  = str_replace('Daftar_Heat_', 'Lembar_Juri_', UnduhanSeri::namaBerkas($babak['nomor']['kelompok_umur'] . ' ' . $babak['nomor']['nama'] . ' ' . $babak['nama'], 'pdf'));
 
         return $this->response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'inline; filename="' . $nama . '"')
-            ->setBody((new UnduhanSeri($judul, $daftar, UnduhanSeri::LEMBAR_JURI))->pdf(KertasPdf::dariPermintaan()));
+            ->setBody(LembarJuri::pdf($daftar[0], KertasPdf::dariPermintaan()));
     }
 
     public function unggah(int $id): RedirectResponse
@@ -101,7 +101,11 @@ class JuriController extends BaseController
             return redirect()->to($alamat)->with('pesan_galat', 'Foto belum tersimpan. ' . implode(' ', $hasil['galat']));
         }
 
-        $pesan = $hasil['tersimpan'] . ' foto tersimpan di ' . ($seri === 0 ? 'peserta yang belum dibagi ke heat' : LembarJuri::namaSeri($heat['babak'], $seri)) . '.';
+        $pesan = $hasil['tersimpan'] . ' foto tersimpan' . match (true) {
+            $seri === 0                              => ' di peserta yang belum dibagi ke heat',
+            LembarJuri::satuDaftar($heat['babak']) => '',
+            default                                  => ' di ' . LembarJuri::namaSeri($heat['babak'], $seri),
+        } . '.';
 
         if ($hasil['galat'] !== []) {
             return redirect()->to($alamat)->with('pesan_galat', $pesan . ' Foto lain belum tersimpan. ' . implode(' ', $hasil['galat']));
