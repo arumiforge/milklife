@@ -4,7 +4,10 @@
  * peringkat gabungan, daftar lapangan, atau rekap Trilomba.
  *
  * Individu: Peringkat (PL heat atau peringkat isian juri), BIB, Nama atlet,
- * Tahun lahir (YR), Sekolah, prestasi, tanda Q/q. Beregu: Peringkat, sekolah
+ * Tahun lahir (YR), Sekolah, prestasi, CR, tanda Q/q. Angka rata kiri; CR di
+ * kolom sendiri tanpa judul, hanya bila tabel itu punya rekor (K295). Lebar
+ * kolom Peringkat dan Tahun lahir mengikuti panjang labelnya
+ * (`BukuHasil::lebarKolom()`). Beregu: Peringkat, sekolah
  * + regu, prestasi, Q/q, dan anggota "1) Nama YR" dua per baris di bawahnya
  * (`anggota`). Trilomba: rincian komponen di bawah baris (`rincian`).
  * Nama dan sekolah utuh, turun baris bila panjang (K274 butir 2).
@@ -17,21 +20,26 @@
  * @var bool                       $rincian  rincian komponen Trilomba
  */
 
+use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Istilah;
 
-$kolom = $beregu ? 3 + ($tanda ? 1 : 0) : 6 + ($tanda ? 1 : 0);
+$adaRekor  = array_filter(array_column($baris, 'rekor')) !== [];
+$peringkat = Istilah::laporan('peringkat');
+$tahun     = Istilah::laporan('tahun_lahir');
+$kolom     = ($beregu ? 3 : 6) + ($tanda ? 1 : 0) + ($adaRekor ? 1 : 0);
 ?>
 <table class="hasil" data-tabel-hasil>
     <thead>
         <tr>
-            <th width="21mm"><?= esc(Istilah::laporan('peringkat')) ?></th>
+            <th width="<?= BukuHasil::lebarKolom($peringkat, 10) ?>mm"><?= esc($peringkat) ?></th>
             <?php if (! $beregu) : ?>
                 <th width="14mm"><?= esc(Istilah::laporan('bib')) ?></th>
                 <th width="46mm">Nama atlet</th>
-                <th width="13mm"><?= esc(Istilah::laporan('tahun_lahir')) ?></th>
+                <th width="<?= BukuHasil::lebarKolom($tahun, 9) ?>mm"><?= esc($tahun) ?></th>
             <?php endif ?>
             <th><?= esc(Istilah::laporan('sekolah')) ?></th>
-            <th width="24mm" class="kanan"><?= esc($prestasi) ?></th>
+            <th width="<?= BukuHasil::lebarKolom($prestasi, 18) ?>mm"><?= esc($prestasi) ?></th>
+            <?php if ($adaRekor) : ?><th width="9mm"></th><?php endif ?>
             <?php if ($tanda) : ?><th width="7mm"></th><?php endif ?>
         </tr>
     </thead>
@@ -47,7 +55,8 @@ $kolom = $beregu ? 3 + ($tanda ? 1 : 0) : 6 + ($tanda ? 1 : 0);
                 <?php else : ?>
                     <td><?= esc($r['nama']) ?></td>
                 <?php endif ?>
-                <td class="kanan"><?= esc($r['prestasi']) ?></td>
+                <td><?= esc($r['prestasi']) ?></td>
+                <?php if ($adaRekor) : ?><td data-rekor><?= esc($r['rekor']) ?></td><?php endif ?>
                 <?php if ($tanda) : ?><td><?= esc($r['tanda']) ?></td><?php endif ?>
             </tr>
             <?php if ($anggota && $r['anggota'] !== []) : ?>

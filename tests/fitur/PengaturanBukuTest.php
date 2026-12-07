@@ -42,7 +42,7 @@ final class PengaturanBukuTest extends UjiBasisData
         $nilai = PengaturanBuku::semua();
         $this->assertSame('Kejuaraan Karangan', $nilai['kaki']);
         $this->assertSame('KEJUARAAN KARANGAN', PengaturanBuku::teksKaki());
-        $this->assertSame('12 | K E J U A R A A N ' . "\u{00A0}" . ' K A R A N G A N', BingkaiBuku::teksKaki('12'));
+        $this->assertSame('12 | KEJUARAAN KARANGAN', BingkaiBuku::teksKaki('12'));
         $this->assertMatchesRegularExpression('#^unggahan/buku/[0-9a-f]{32}\.jpg$#', $nilai['sampul_acara']);
         $this->assertMatchesRegularExpression('#^unggahan/buku/[0-9a-f]{32}\.png$#', $nilai['ttd1_gambar']);
         $this->assertSame([['jabatan' => 'Technical Delegate', 'nama' => 'Budi Karangan', 'gambar' => $this->jalurUnggahan($nilai['ttd1_gambar'])]], PengaturanBuku::penandaTangan());

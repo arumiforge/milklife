@@ -3,7 +3,7 @@
  * Gaya Buku Hasil untuk mPDF (F15-15, `App\Libraries\Hasil\BukuHasil`): CSS
  * saja, ditulis sekali per berkas. Gaya contoh Hasil POPDA (keluaran Hy-Tek):
  * Courier New hitam-putih berjarak sama (K290), judul kolom bergaris bawah,
- * tanpa garis sel dan tanpa warna latar; juara 1–3 tebal.
+ * tanpa garis sel dan tanpa warna latar; juara 1–3 tebal; angka rata kiri (K295).
  *
  * @var float|int $ukuran ukuran huruf isi (pt)
  */
@@ -19,7 +19,6 @@ p { margin: 0 0 1.5mm; }
 .judul-nomor { font-weight: bold; margin: 1mm 0 1.5mm; }
 .judul-babak { margin: 2.5mm 0 1mm; }
 .aturan { margin: 0 0 1.5mm; }
-.angin { margin: 1mm 0 0; }
 h4 { font-family: couriernew; font-size: <?= $ukuran ?>pt; font-weight: normal; margin: 2.5mm 0 0.8mm; }
 h4.gabungan { font-weight: bold; }
 table.hasil { width: 100%; border-collapse: collapse; }
@@ -30,7 +29,6 @@ table.hasil td.anggota { padding: 0 1mm 1.2mm; }
 table.anggota { width: 100%; border-collapse: collapse; }
 table.anggota td { padding: 0 1mm 0 0; vertical-align: top; }
 table.hasil td.rincian { padding: 0 1mm 1.2mm; }
-table.hasil th.kanan, table.hasil td.kanan { text-align: right; }
 table.hasil th.coba, table.hasil td.coba { text-align: center; }
 table.daftar { width: 100%; border-collapse: collapse; }
 table.daftar td { padding: 0.7mm 1mm; vertical-align: top; }

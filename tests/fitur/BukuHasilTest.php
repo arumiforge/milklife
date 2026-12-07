@@ -120,8 +120,13 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertStringContainsString('Heat 1&nbsp;&nbsp; Angin: +1.2', $html);
         $this->assertStringContainsString('Peringkat gabungan semua heat', $html);
         $this->assertStringContainsString('data-aturan-lolos', $html);
-        $this->assertStringContainsString('Tahun lahir', $html);
+        // Judul kolom bawaan sistem gaya Internasional (K295), lebar kolom mengikuti labelnya.
+        $this->assertStringContainsString('>YR</th>', $html);
+        $this->assertStringContainsString('>RANK</th>', $html);
+        $this->assertStringContainsString('>Time</th>', $html);
+        $this->assertStringContainsString('<th width="' . BukuHasil::lebarKolom('RANK', 10) . 'mm">RANK</th>', $html);
         $this->assertStringNotContainsString('Lintasan', $html);
+        $this->assertStringNotContainsString('data-rekor', $html, 'Tabel tanpa rekor tanpa kolom CR.');
 
         // Final satu heat: satu tabel, juara 1–3 tebal, angin, tanpa Q.
         $this->assertSame([], $final['heat']);
@@ -130,7 +135,14 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertSame('', $final['aturan']);
         $htmlFinal = $this->htmlBabak($final);
         $this->assertSame(3, substr_count($htmlFinal, 'class="juara"'));
-        $this->assertStringContainsString('9.80 CR', $htmlFinal);
+        // CR di kolom sendiri tanpa judul (K295); prestasi rata kiri; angin di atas tabel seperti heat.
+        $this->assertSame(['CR', '', '', '', ''], array_column($final['baris'], 'rekor'));
+        $this->assertSame('9.80', $final['baris'][0]['prestasi']);
+        $this->assertMatchesRegularExpression('/<td>9\.80<\/td>\s*<td data-rekor>CR<\/td>/', $htmlFinal);
+        $this->assertSame(5, substr_count($htmlFinal, 'data-rekor'));
+        $this->assertStringContainsString('<th width="9mm"></th>', $htmlFinal);
+        $this->assertStringNotContainsString('class="kanan"', $htmlFinal);
+        $this->assertLessThan(strpos($htmlFinal, 'data-tabel-hasil'), strpos($htmlFinal, 'data-angin>Angin: +0.8<'));
 
         // Start bersama: satu daftar tanpa angin dan tanpa Q; sekolah utuh.
         $putri = $event['nomor-' . $this->idInduk['lari60putri']]['babak'][0];
@@ -149,14 +161,15 @@ final class BukuHasilTest extends UjiBasisData
         $lj = $event['nomor-' . $this->idInduk['frog']]['babak'][0];
         $this->assertSame('lapangan', $lj['tata']);
         // Prestasi terbaik Final pertama menjadi rekor kejuaraan (CR).
-        $this->assertSame(['3.50m CR', '3.10m', 'NM'], array_column($lj['baris'], 'prestasi'));
+        $this->assertSame(['3.50m', '3.10m', 'NM'], array_column($lj['baris'], 'prestasi'));
+        $this->assertSame(['CR', '', ''], array_column($lj['baris'], 'rekor'));
         $this->assertSame([1, 2, null], array_column($lj['baris'], 'pl'));
         $this->assertSame(3, $lj['percobaan']);
         $this->assertSame(['3.45', 'X', '3.50'], $lj['baris'][0]['percobaan']);
         $html = $this->htmlBabak($lj);
         $this->assertStringContainsString('Seri percobaan', $html);
         $this->assertStringContainsString('data-angin-lompatan>+1.0<', $html);
-        $this->assertStringContainsString('Jarak', $html);
+        $this->assertStringContainsString('>Distance</th>', $html);
 
         // Lompat Tinggi: tabel ketinggian O/X/P.
         $tinggi = $event['nomor-' . $this->idInduk['turbo']]['babak'][0];
@@ -164,6 +177,9 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertSame([100, 105, 110], $tinggi['ketinggian']);
         $html = $this->htmlBabak($tinggi);
         $this->assertStringContainsString('Ketinggian (cm)', $html);
+        // Lompat Tinggi berjudul Tinggi, bukan Jarak (K295).
+        $this->assertStringContainsString('>Height</th>', $html);
+        $this->assertStringNotContainsString('Distance', $html);
         $this->assertMatchesRegularExpression('/>100<.*>105<.*>110<.*>O<.*>XO<.*>XXX</s', $html);
 
         // Regu: sekolah + regu, anggota "1) Nama YR" dua per baris (inti saja).
@@ -320,8 +336,18 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertStringContainsString('COMP', $html);
         $this->assertStringContainsString('TEAM', $html);
         $this->assertStringContainsString('Wind: +1.2', $html);
+
         $this->assertSame('KU 10 Boys Lari 60 m', $event['nomor-' . $this->idInduk['lari60putra']]['judul']);
         $this->assertStringContainsString('Compiled By Time', $this->htmlBabak($this->babakDuaHeatFinal()));
+
+        // Paket Indonesia: judul kolom Indonesia, kolom melebar supaya tidak turun baris.
+        Istilah::pakaiPaket('indonesia');
+        $indonesia = array_column((new BukuHasil())->data()['event'], null, 'kunci');
+        $html      = $this->htmlBabak($indonesia['nomor-' . $this->idInduk['lari60putra']]['babak'][0]);
+        $this->assertStringContainsString('<th width="' . BukuHasil::lebarKolom('Tahun lahir', 9) . 'mm">Tahun lahir</th>', $html);
+        $this->assertStringContainsString('>Peringkat</th>', $html);
+        $this->assertStringContainsString('>Waktu</th>', $html);
+        $this->assertGreaterThan(BukuHasil::lebarKolom('YR', 9), BukuHasil::lebarKolom('Tahun lahir', 9));
     }
 
     public function testUnduhanPanel(): void

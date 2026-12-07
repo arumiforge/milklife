@@ -14,7 +14,7 @@ use CodeIgniter\HTTP\RedirectResponse;
  *   Label laporan setiap istilah.
  * - `simpan`: simpan semua label. Tombol "Kembalikan bawaan" di setiap baris
  *   mengirim formulir yang sama dengan `kembalikan=<kunci>`: label baris itu
- *   kembali ke bawaan Indonesia, label lain yang sudah diketik ikut tersimpan.
+ *   kembali ke bawaan sistem (`Istilah::bawaan()`), label lain yang sudah diketik ikut tersimpan.
  * - `paket`: isi semua label dengan paket Indonesia atau Internasional.
  *
  * Setiap perubahan dicatat di Riwayat (`RiwayatAdmin::ISTILAH`).
@@ -143,6 +143,7 @@ class IstilahController extends BaseController
             'galat'    => $galat,
             'kelompok' => Istilah::semua(),
             'paket'    => Istilah::paketSekarang(),
+            'bawaan'   => Istilah::masihBawaan(),
         ]);
     }
 }
