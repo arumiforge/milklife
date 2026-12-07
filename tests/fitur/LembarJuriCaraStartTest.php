@@ -68,7 +68,6 @@ final class LembarJuriCaraStartTest extends UjiBasisData
         $pdf = $this->bukaSebagaiAdmin('admin/juri/babak/' . $babak . '/pdf');
         $pdf->assertOK();
         $this->assertStringStartsWith('application/pdf', $pdf->response()->getHeaderLine('Content-Type'));
-        file_put_contents('/tmp/claude-0/s/399137578841/scratchpad/bersama.pdf', (string) $pdf->response()->getBody());
         $this->assertGreaterThanOrEqual(2, preg_match_all('#/Type\s*/Page[^s]#', (string) $pdf->response()->getBody()));
     }
 
