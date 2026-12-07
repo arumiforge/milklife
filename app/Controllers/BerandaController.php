@@ -10,7 +10,9 @@ use App\Libraries\IsiHalamanDepan;
  * Semua data dibaca lewat `IsiHalamanDepan`; tampilan `beranda.php` hanya
  * menyusun bagian dengan urutan K42 (pembuka → lomba → jadwal → unduhan →
  * kontak; footer di tata letak publik), ditambah carousel foto, angka acara,
- * dan hasil terbaru (F9-03).
+ * dan hasil terbaru (F9-03). Saat mode arsip (F15-03) bagian pembuka berisi
+ * ucapan terima kasih dan tautan besar, juara umum tepat di bawahnya, dan
+ * jadwal, biaya, serta tahap pendaftaran tidak ditulis.
  */
 class BerandaController extends BaseController
 {
@@ -39,6 +41,8 @@ class BerandaController extends BaseController
             'hasilDiAtas'    => $isi->hasilDiAtas(),
             'tahap'          => $isi->tahapBerikutnya(),
             'waPanitia'      => $isi->waPanitia(),
+            'arsip'          => $isi->arsip(),
+            'ucapanArsip'    => $isi->ucapanArsip(),
         ]);
     }
 }

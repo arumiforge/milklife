@@ -9,6 +9,10 @@
  * Istilah (F15-13): "Juara umum", kelompok umur (KU), dan kata kategori di
  * nama nomor memakai label web Pengaturan > Istilah.
  *
+ * Mode arsip (F15-03, `$arsip`): judul "Juara umum" dan kartu juara umum per
+ * jenjang saja, tanpa daftar "Baru diterbitkan"; bagian ini tepat di bawah pembuka.
+ *
+ * @var bool|null $arsip
  * @var array{nomor: list<array{id: int, nama: string, kelompok_umur: string, beregu: bool, juara: list<array{peringkat: int, nama: string, sekolah: string}>}>, juara_umum: list<array{kunci: string, label: string, baris: list<array<string, mixed>>}>, metode: string}|null $hasilTerbaru
  */
 
@@ -16,6 +20,7 @@ if ($hasilTerbaru === null) {
     return;
 }
 
+$arsip  = (bool) ($arsip ?? false);
 $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
 $medali = App\Libraries\Hasil\Klasemen::NAMA_MEDALI;
 
@@ -29,12 +34,12 @@ $namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
     1,
 );
 ?>
-<section id="hasil" class="scroll-mt-20 bg-white" aria-labelledby="judul-hasil">
+<section id="hasil" class="scroll-mt-20 bg-white" aria-labelledby="judul-hasil"<?= $arsip ? ' data-hasil-arsip' : '' ?>>
     <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16">
         <div class="flex flex-col items-center gap-4 text-center">
             <div>
-                <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris>Results</p>
-                <h2 id="judul-hasil" class="judul-keterangan mt-2">Hasil dan juara umum terbaru</h2>
+                <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris><?= $arsip ? 'Champions' : 'Results' ?></p>
+                <h2 id="judul-hasil" class="judul-keterangan mt-2"><?= $arsip ? esc(App\Libraries\Istilah::web('juara_umum')) . ' tiap jenjang' : 'Hasil dan juara umum terbaru' ?></h2>
             </div>
             <?php // Di ponsel satu baris: satu tombol berteks, lainnya ikon (K175). ?>
             <?= komponen('deret_tombol', ['tombol' => [
@@ -76,7 +81,7 @@ $namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
             </div>
         <?php endif ?>
 
-        <?php if ($hasilTerbaru['nomor'] !== []) : ?>
+        <?php if (! $arsip && $hasilTerbaru['nomor'] !== []) : ?>
             <h3 class="mt-10 text-xl font-bold text-gray-900">Baru diterbitkan</h3>
             <ul class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-hasil-terbaru>
                 <?php foreach ($hasilTerbaru['nomor'] as $n) : ?>

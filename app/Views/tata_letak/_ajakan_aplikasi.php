@@ -14,7 +14,10 @@
  * @var bool|null   $bungkus bungkus dengan wadah `max-w-screen-xl px-4 py-6` (bawaan false)
  */
 
-$teks ??= 'Jadwal, hasil, dan pengumuman panitia terbuka langsung dari layar utama HP Anda, tanpa mengetik alamat web.';
+// Mode arsip (F15-03): tanpa jadwal dan pengumuman, yang tersisa hasil dan foto.
+$teks ??= App\Libraries\ModeArsip::aktif()
+    ? 'Hasil lomba, klasemen sekolah, dan foto terbuka langsung dari layar utama HP Anda, tanpa mengetik alamat web.'
+    : 'Jadwal, hasil, dan pengumuman panitia terbuka langsung dari layar utama HP Anda, tanpa mengetik alamat web.';
 $bungkus ??= false;
 ?>
 <?php if ($bungkus) : ?><div class="mx-auto max-w-screen-xl px-4 py-6" hidden data-butir-aplikasi="pasang"><?php endif ?>
