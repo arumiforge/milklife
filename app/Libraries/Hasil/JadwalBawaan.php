@@ -284,17 +284,25 @@ final class JadwalBawaan
 
         $terakhir = ButirJadwal::lombaTerakhir($jadwal);
         $uppSalah = [];
+        // Satu nomor hanya di satu UPP (K293).
+        $pemilik  = [];
 
-        foreach ($butir as $u) {
+        foreach ($butir as $i => $u) {
             if ($u['jenis'] !== 'upp' || $u['nomor'] === null) {
                 continue;
             }
 
-            $upp = ['tanggal' => $u['tanggal'], 'jam' => $u['jam'], 'nomor' => json_decode((string) $u['nomor'], true)];
+            $upp = ['id' => -1 - $i, 'tanggal' => $u['tanggal'], 'jam' => $u['jam'], 'nomor' => array_map('intval', (array) json_decode((string) $u['nomor'], true))];
 
             foreach (ButirJadwal::nomorBelumDilombakan($upp, $terakhir) as $l) {
                 $uppSalah[] = ButirJadwal::pesanBelumDilombakan($upp, $nama[$l['nomor_id']], $l);
             }
+
+            foreach (ButirJadwal::nomorGanda($upp, $pemilik) as $g) {
+                $uppSalah[] = ButirJadwal::labelUpp($upp) . ': ' . ButirJadwal::pesanGanda($nama[$g['nomor_id']] ?? 'Nomor ini', $g['upp']);
+            }
+
+            $pemilik += ButirJadwal::pemilikUpp([$upp]);
         }
 
         return [
@@ -331,7 +339,7 @@ final class JadwalBawaan
         $rencana    = $this->rencana($timpa);
 
         if ($rencana['upp_salah'] !== []) {
-            throw new RuntimeException('Berkas jadwal memuat UPP sebelum lombanya: ' . implode(' ', $rencana['upp_salah']));
+            throw new RuntimeException('Berkas jadwal memuat UPP yang salah: ' . implode(' ', $rencana['upp_salah']));
         }
 
         $hasilLomba = new HasilLomba($this->db);

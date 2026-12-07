@@ -81,6 +81,9 @@ $idPilih = $rekap['butir']['id'] ?? null;
                         <?php if (! $n['lengkap']) : ?>
                             <p class="mt-1 inline-flex items-center gap-1 rounded bg-yellow-100 px-2 py-0.5 font-sans text-sm font-semibold text-yellow-900" data-belum-lengkap><?= ikon('triangle-alert', 'size-4 shrink-0') ?><?= RekapUpp::BELUM_LENGKAP ?><?= $n['final'] ? '' : ': babak Final belum ada' ?></p>
                         <?php endif ?>
+                        <?php if ($n['upp_lain'] !== []) : ?>
+                            <p class="mt-1 rounded bg-yellow-100 px-2 py-0.5 font-sans text-sm font-semibold text-yellow-900" data-upp-lain><?= ikon('triangle-alert', 'mr-1 inline size-4 align-[-0.2em]') ?>Juga ada di <?= esc(implode(', ', $n['upp_lain'])) ?>. Satu nomor hanya di satu UPP: <a href="<?= site_url('admin/jadwal-pertandingan/butir/' . $butir['id']) ?>" class="underline">hapus dari salah satunya</a>.</p>
+                        <?php endif ?>
                         <?php if ($n['juara'] === []) : ?>
                             <p class="mt-2 text-base text-gray-700">Belum ada juara.</p>
                         <?php else : ?>

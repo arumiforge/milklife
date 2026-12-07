@@ -62,4 +62,16 @@ final class RekapUppMurniTest extends CIUnitTestCase
         $this->assertSame('REKAP JUARA UPP — Rabu, 9 Desember 2026 pukul 11.30', RekapUpp::judul(['tanggal' => '2026-12-09', 'jam' => '11:30']));
         $this->assertSame('Rabu, 9 Desember 2026', RekapUpp::waktu(['tanggal' => '2026-12-09', 'jam' => null]));
     }
+
+    public function testUppLainYangMemuatNomorSama(): void
+    {
+        $semua = [
+            ['id' => 5, 'tanggal' => '2026-12-11', 'jam' => '10:30', 'nomor' => [1, 2]],
+            ['id' => 7, 'tanggal' => '2026-12-11', 'jam' => '16:00', 'nomor' => [2]],
+        ];
+
+        $this->assertSame(['UPP Jumat, 11 Desember 2026 pukul 10.30'], RekapUpp::uppLain(2, 7, $semua));
+        $this->assertSame(['UPP Jumat, 11 Desember 2026 pukul 16.00'], RekapUpp::uppLain(2, 5, $semua));
+        $this->assertSame([], RekapUpp::uppLain(1, 5, $semua));
+    }
 }

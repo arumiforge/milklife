@@ -70,9 +70,9 @@ class JadwalAwal extends BaseCommand
         self::daftar('Kode yang dilepas dari babak lain:', $rencana['acara_dilepas']);
         self::daftar('Perlu diperiksa:', $rencana['peringatan']);
 
-        // UPP sebelum lombanya selesai tidak dipasang (K289).
+        // UPP sebelum lombanya selesai (K289) atau nomor di dua UPP (K293) tidak dipasang.
         if ($rencana['upp_salah'] !== []) {
-            self::daftar('UPP sebelum lombanya:', $rencana['upp_salah']);
+            self::daftar('UPP yang salah:', $rencana['upp_salah']);
             CLI::error('Jadwal tidak dipasang. Perbaiki UPP di ' . JadwalBawaan::BERKAS . ' dulu. Tidak ada yang diubah.');
 
             return EXIT_ERROR;

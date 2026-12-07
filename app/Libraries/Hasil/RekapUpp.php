@@ -120,9 +120,11 @@ final class RekapUpp
             }
         }
 
-        // Urut ulang nomor 1, 2, … setelah nomor yang hilang dilewati.
+        // Urut ulang nomor 1, 2, … setelah nomor yang hilang dilewati, dan
+        // tandai nomor yang juga masuk UPP lain (satu nomor satu UPP).
         foreach ($nomor as $i => $n) {
-            $nomor[$i]['urut'] = $i + 1;
+            $nomor[$i]['urut']     = $i + 1;
+            $nomor[$i]['upp_lain'] = self::uppLain((int) $n['nomor_id'], $id, $this->semua());
         }
 
         return [
@@ -132,6 +134,28 @@ final class RekapUpp
             'nomor'      => $nomor,
             'juara_umum' => self::perluJuaraUmum($butir, $this->semua(), JadwalPertandingan::hariLomba()) ? $this->juaraUmum() : null,
         ];
+    }
+
+    /**
+     * Label UPP lain yang juga memuat nomor ini (murni), mis.
+     * ["UPP Jumat, 11 Desember 2026 pukul 10.30"]. Seharusnya kosong: simpan
+     * butir UPP menolak nomor ganda, tetapi data lama bisa masih begitu.
+     *
+     * @param list<array<string, mixed>> $semua `semua()`
+     *
+     * @return list<string>
+     */
+    public static function uppLain(int $nomorId, int $uppId, array $semua): array
+    {
+        $lain = [];
+
+        foreach ($semua as $u) {
+            if ((int) $u['id'] !== $uppId && in_array($nomorId, array_map('intval', (array) $u['nomor']), true)) {
+                $lain[] = ButirJadwal::labelUpp($u);
+            }
+        }
+
+        return $lain;
     }
 
     /**

@@ -17,6 +17,7 @@
  * @var list<string>              $hariLomba
  * @var list<string>              $hari       hari yang sudah punya jadwal
  * @var array<int, array<string, mixed>> $nomor `ButirJadwal::daftarNomor()`
+ * @var array<int, array{id: int, tanggal: string, jam: string|null}> $pemilik UPP lain yang sudah memuat tiap nomor (`ButirJadwal::pemilikUpp()`)
  * @var array<int, string>        $babakMulti `ButirJadwal::pilihanBabakKomponen()`
  * @var DateTimeInterface         $kini
  */
@@ -151,7 +152,7 @@ foreach ($nomor as $n) {
         <div class="space-y-4" data-bagian-jenis="upp">
             <fieldset>
                 <legend class="<?= $kelasLabel ?>">Nomor lomba yang menerima piala</legend>
-                <p id="butir-nomor-bantuan" class="mb-2 text-sm text-gray-600">Centang nomor dari hari mana pun. Di jadwal, nomor putra dan putri yang sama digabung, misalnya "Lari 1000 m Putra dan Putri KU 12".</p>
+                <p id="butir-nomor-bantuan" class="mb-2 text-sm text-gray-600">Centang nomor dari hari mana pun. Di jadwal, nomor putra dan putri yang sama digabung, misalnya "Lari 1000 m Putra dan Putri KU 12". Satu nomor hanya di satu UPP: nomor yang sudah masuk UPP lain diberi keterangan.</p>
                 <?= $pesan('nomor') ?>
                 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <?php foreach ($perKu as $ku => $daftar) : ?>
@@ -162,7 +163,12 @@ foreach ($nomor as $n) {
                                     <li>
                                         <label class="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-gray-900">
                                             <input type="checkbox" name="nomor[]" value="<?= $n['id'] ?>" class="size-4 rounded border-gray-300 text-primary-700 focus:ring-primary-300"<?= in_array($n['id'], $dipilih, true) ? ' checked' : '' ?><?= $tanda('nomor', 'butir-nomor-bantuan') ?>>
-                                            <?= esc($n['nama'] . ' ' . (NomorLombaModel::KATEGORI[$n['kategori']] ?? $n['kategori'])) ?>
+                                            <span>
+                                                <?= esc($n['nama'] . ' ' . (NomorLombaModel::KATEGORI[$n['kategori']] ?? $n['kategori'])) ?>
+                                                <?php if (isset($pemilik[$n['id']])) : ?>
+                                                    <span class="block text-xs text-yellow-800" data-upp-lain="<?= (int) $pemilik[$n['id']]['id'] ?>">Sudah di <?= esc(ButirJadwal::labelUpp($pemilik[$n['id']])) ?></span>
+                                                <?php endif ?>
+                                            </span>
                                         </label>
                                     </li>
                                 <?php endforeach ?>

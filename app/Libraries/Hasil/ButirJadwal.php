@@ -23,6 +23,10 @@ use RuntimeException;
  *     $butir = new ButirJadwal();
  *     $butir->simpan(null, ['jenis' => 'upp', 'tanggal' => '2026-12-09', 'jam' => '11.30', 'nomor' => [12, 13], 'teks' => '']);
  *     $butir->perHari();                 // ['2026-12-09' => [[…, 'judul' => 'UPP (upacara penyerahan piala)', 'isi' => 'Lari 1000 m Putra dan Putri KU 12'], …]]
+ *
+ * UPP ditolak bila memuat nomor yang lombanya belum selesai (K289) atau nomor
+ * yang sudah masuk UPP lain (K293, `nomorGanda()`); data lama yang begitu
+ * ditandai di Langkah berikutnya Jadwal pertandingan dan di Rekap UPP.
  */
 final class ButirJadwal
 {
@@ -196,6 +200,74 @@ final class ButirJadwal
         return 'UPP ' . JadwalPertandingan::namaHari($upp['tanggal']) . ($upp['jam'] === null || $upp['jam'] === '' ? '' : ' pukul ' . jam_id(substr((string) $upp['jam'], 0, 5)))
             . ' memuat ' . $namaNomor . ', padahal lombanya baru ' . JadwalPertandingan::namaHari($lomba['tanggal']) . ' pukul ' . jam_id($lomba['jam'])
             . '. Pindahkan nomor itu ke UPP sesudah lombanya, atau ubah jam UPP.';
+    }
+
+    /**
+     * UPP pemilik tiap nomor lomba (murni): id nomor => UPP pertama (urut
+     * masukan) yang memuatnya. UPP `$kecuali` (yang sedang diubah) dilewati.
+     *
+     * @param list<array{id: int, jenis?: string, tanggal: string, jam: string|null, nomor: list<int>}> $upp
+     *
+     * @return array<int, array{id: int, tanggal: string, jam: string|null}>
+     */
+    public static function pemilikUpp(array $upp, ?int $kecuali = null): array
+    {
+        $pemilik = [];
+
+        foreach ($upp as $u) {
+            if (($u['jenis'] ?? 'upp') !== 'upp' || $u['id'] === $kecuali) {
+                continue;
+            }
+
+            foreach ($u['nomor'] as $id) {
+                $pemilik[(int) $id] ??= ['id' => $u['id'], 'tanggal' => $u['tanggal'], 'jam' => $u['jam']];
+            }
+        }
+
+        return $pemilik;
+    }
+
+    /**
+     * Nomor UPP ini yang sudah masuk UPP lain (murni): satu nomor lomba hanya
+     * menerima piala di satu UPP.
+     *
+     * @param array{nomor: list<int>}                                      $upp
+     * @param array<int, array{id: int, tanggal: string, jam: string|null}> $pemilik `pemilikUpp()` tanpa UPP ini
+     *
+     * @return list<array{nomor_id: int, upp: array{id: int, tanggal: string, jam: string|null}}> urut daftar UPP
+     */
+    public static function nomorGanda(array $upp, array $pemilik): array
+    {
+        $ganda = [];
+
+        foreach (array_unique(array_map('intval', $upp['nomor'])) as $id) {
+            if (isset($pemilik[$id])) {
+                $ganda[] = ['nomor_id' => $id, 'upp' => $pemilik[$id]];
+            }
+        }
+
+        return $ganda;
+    }
+
+    /**
+     * "UPP Rabu, 9 Desember 2026 pukul 11.30" (tanpa jam: hanya hari).
+     *
+     * @param array{tanggal: string, jam: string|null} $upp
+     */
+    public static function labelUpp(array $upp): string
+    {
+        return 'UPP ' . JadwalPertandingan::namaHari($upp['tanggal']) . ($upp['jam'] === null || $upp['jam'] === '' ? '' : ' pukul ' . jam_id(substr((string) $upp['jam'], 0, 5)));
+    }
+
+    /**
+     * "Lari 60 m Putra KU 10 sudah masuk UPP Rabu, 9 Desember 2026 pukul
+     * 11.30. Satu nomor hanya di satu UPP: hapus dari salah satunya."
+     *
+     * @param array{tanggal: string, jam: string|null} $lain UPP yang sudah memuat nomor itu
+     */
+    public static function pesanGanda(string $namaNomor, array $lain): string
+    {
+        return $namaNomor . ' sudah masuk ' . self::labelUpp($lain) . '. Satu nomor hanya di satu UPP: hapus dari salah satunya.';
     }
 
     /**
@@ -386,6 +458,13 @@ final class ButirJadwal
             $lomba = self::jadwalLomba($babak, $this->semua());
             $upp   = ['tanggal' => (string) $data['tanggal'], 'jam' => $data['jam'], 'nomor' => json_decode((string) $data['nomor'], true)];
             $salah = array_map(static fn (array $l): string => self::pesanBelumDilombakan($upp, $lomba['nama'][$l['nomor_id']] ?? 'nomor ini', $l), self::nomorBelumDilombakan($upp, self::lombaTerakhir($lomba['jadwal'])));
+
+            // Satu nomor hanya di satu UPP (K293).
+            foreach (self::nomorGanda($upp, self::pemilikUpp($this->semua(), $id)) as $g) {
+                $n       = $this->daftarNomor()[$g['nomor_id']] ?? null;
+                $nama    = $lomba['nama'][$g['nomor_id']] ?? ($n === null ? 'Nomor ini' : trim($n['nama'] . ' ' . $n['kategori'] . ' ' . $n['kelompok_umur']));
+                $salah[] = self::pesanGanda($nama, $g['upp']);
+            }
 
             if ($salah !== []) {
                 return ['galat' => ['nomor' => implode(' ', $salah)], 'id' => $id];

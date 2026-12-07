@@ -159,7 +159,7 @@ final class JadwalAwalTest extends UjiBasisData
 
     public function testUppSebelumLombanyaTidakDipasang(): void
     {
-        // K289: berkas bawaan sah, setiap nomor lomba ada di UPP sesudah lombanya.
+        // K289: berkas bawaan sah, setiap nomor lomba ada di UPP sesudah lombanya, dan tidak ada nomor di dua UPP (F15-17).
         $this->assertSame([], (new JadwalBawaan())->rencana()['upp_salah']);
 
         // Salinan berkas dengan Lari 400 m KU 15 di UPP Jumat 16.00, padahal lombanya Sabtu sore.
@@ -176,13 +176,17 @@ final class JadwalAwalTest extends UjiBasisData
 
         try {
             $bawaan = new JadwalBawaan(null, $berkas);
-            $this->assertSame(['UPP Jumat, 11 Desember 2026 pukul 16.00 memuat Lari 400 m putra KU 15, padahal lombanya baru Sabtu, 12 Desember 2026 pukul 14.20. Pindahkan nomor itu ke UPP sesudah lombanya, atau ubah jam UPP.'], $bawaan->rencana()['upp_salah']);
+            // Lari 400 m KU 15 juga sudah di UPP Sabtu 16.00: nomor di dua UPP ikut ditolak (F15-17).
+            $this->assertSame([
+                'UPP Jumat, 11 Desember 2026 pukul 16.00 memuat Lari 400 m putra KU 15, padahal lombanya baru Sabtu, 12 Desember 2026 pukul 14.20. Pindahkan nomor itu ke UPP sesudah lombanya, atau ubah jam UPP.',
+                'UPP Sabtu, 12 Desember 2026 pukul 16.00: Lari 400 m putra KU 15 sudah masuk UPP Jumat, 11 Desember 2026 pukul 16.00. Satu nomor hanya di satu UPP: hapus dari salah satunya.',
+            ], $bawaan->rencana()['upp_salah']);
 
             try {
                 $bawaan->pasang();
                 $this->fail('Jadwal dengan UPP sebelum lombanya tidak boleh dipasang.');
             } catch (RuntimeException $e) {
-                $this->assertStringContainsString('Berkas jadwal memuat UPP sebelum lombanya', $e->getMessage());
+                $this->assertStringContainsString('Berkas jadwal memuat UPP yang salah: UPP Jumat', $e->getMessage());
             }
 
             $this->assertTrue(JadwalBawaan::jadwalKosong($this->db), 'Tidak ada yang berubah.');

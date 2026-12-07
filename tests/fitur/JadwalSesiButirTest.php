@@ -426,6 +426,45 @@ final class JadwalSesiButirTest extends UjiBasisData
 
     // ---------- Bantuan ----------
 
+    public function testNomorDiDuaUppDitolakDanDitandai(): void
+    {
+        // K293: satu nomor lomba hanya di satu UPP.
+        $putra = $this->idInduk['lari60putra'];
+        (new JadwalPertandingan())->simpan($this->babakContoh()['putra'], ['tanggal' => self::HARI1, 'jam_mulai' => '08:00']);
+        $pagi  = (new ButirJadwal())->simpan(null, ['jenis' => 'upp', 'tanggal' => self::HARI1, 'jam' => '11.30', 'teks' => '', 'nomor' => [$putra]]);
+        $this->assertSame([], $pagi['galat']);
+        $sore = ['jenis' => 'upp', 'tanggal' => self::HARI1, 'jam' => '16.00', 'teks' => ''];
+
+        // Formulir UPP baru memberi keterangan pada nomor yang sudah masuk UPP lain.
+        $formulir = $this->bukaSebagaiAdmin('admin/jadwal-pertandingan/butir/tambah?jenis=upp');
+        $formulir->assertOK();
+        $label = $this->xpathDari($formulir)->query('//*[@data-upp-lain="' . $pagi['id'] . '"]');
+        $this->assertSame(1, $label->length);
+        $this->assertStringContainsString('Sudah di UPP Rabu, 9 Desember 2026 pukul 11.30', trim((string) $label->item(0)?->textContent));
+
+        // Menyimpan nomor yang sama di UPP lain ditolak.
+        $tolak = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan/butir', $sore + ['nomor' => [(string) $putra, (string) $this->idInduk['lari60putri']]]);
+        $tolak->assertOK();
+        $this->assertStringContainsString('Lari 60 m putra KU 10 sudah masuk UPP Rabu, 9 Desember 2026 pukul 11.30. Satu nomor hanya di satu UPP: hapus dari salah satunya.', html_entity_decode((string) $tolak->getBody()));
+        $this->assertSame(1, $this->db->table('butir_jadwal')->where('jenis', 'upp')->countAllResults());
+
+        // UPP itu sendiri boleh disimpan ulang dengan nomor yang sama.
+        $this->assertSame([], (new ButirJadwal())->simpan($pagi['id'], ['jam' => '11.45', 'nomor' => [$putra]] + $sore)['galat']);
+
+        // Data lama yang ganda ditandai di Langkah berikutnya, di kedua baris UPP, dan di Rekap UPP.
+        $this->db->table('butir_jadwal')->insert(['jenis' => 'upp', 'tanggal' => self::HARI1, 'jam' => '16:00:00', 'nomor' => json_encode([$putra]), 'teks' => '']);
+        $ganda = (int) $this->db->insertID();
+        $admin = html_entity_decode((string) $this->bukaSebagaiAdmin('admin/jadwal-pertandingan')->getBody());
+        $this->assertStringContainsString('UPP Rabu, 9 Desember 2026 pukul 16.00: Lari 60 m putra KU 10 sudah masuk UPP Rabu, 9 Desember 2026 pukul 11.45.', $admin);
+        $this->assertStringContainsString('Lari 60 m putra KU 10 juga di UPP Rabu, 9 Desember 2026 pukul 16.00.', $admin);
+        $this->assertStringContainsString('Lari 60 m putra KU 10 juga di UPP Rabu, 9 Desember 2026 pukul 11.45.', $admin);
+
+        $rekap = $this->bukaSebagaiAdmin('admin/rekap-upp?upp=' . $ganda);
+        $tanda = $this->xpathDari($rekap)->query('//*[@data-upp-lain]');
+        $this->assertSame(1, $tanda->length);
+        $this->assertStringContainsString('Juga ada di UPP Rabu, 9 Desember 2026 pukul 11.45.', preg_replace('/\s+/', ' ', (string) $tanda->item(0)?->textContent));
+    }
+
     /**
      * Final Lari 60 m putra dan putri KU 10 dan Final Frog Jump KU 10, tanpa jadwal.
      *
