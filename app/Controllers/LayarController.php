@@ -13,12 +13,14 @@ use Throwable;
 /**
  * Videotron (F9-13, K141, F11-09, K173), tanpa masuk.
  *
- * - `/layar`: daftar tautan tampilan untuk operator videotron vendor, per
- *   hari dan sesi, klasemen, kelompok umur, dan nomor lomba
- *   (`App\Libraries\Hasil\TampilanVideotron::daftar()`).
- * - `/layar/<jenis>/…` (`heat` atau alamat lama `seri`, `sesi`, `klasemen`, `kelompok-umur`,
- *   `nomor`): satu tampilan tetap layar penuh yang tidak berganti sendiri.
- *   Isinya dari JSON `/layar/data/<jenis>/…`, diambil ulang diam-diam setiap
+ * - `/layar`: daftar tautan tampilan untuk operator videotron vendor: per
+ *   hari dan acara (Daftar atlet dan Hasil), lalu per sesi, klasemen,
+ *   kelompok umur, dan nomor lomba (`App\Libraries\Hasil\TampilanVideotron::daftar()`).
+ * - `/layar/<jenis>/…/<halaman>` (`atlet`, `hasil`, `sesi`, `klasemen`,
+ *   `kelompok-umur`, `nomor`; alamat lama `seri`/`heat` dan alamat tanpa
+ *   halaman tetap jalan): satu tampilan tetap layar penuh, paling banyak
+ *   delapan baris, yang tidak berganti sendiri (F15-19, K280).
+ *   Isinya dari JSON `/layar/data/<jenis>/…/<halaman>`, diambil ulang diam-diam setiap
  *   `SEGAR_DETIK` supaya hasil baru masuk tanpa memuat ulang.
  * - `/layar/putar`: papan putar lama (hasil terbaru, juara umum, sedang
  *   berlangsung, jadwal berikutnya bergantian) dari JSON `/layar/data`.
@@ -44,12 +46,12 @@ class LayarController extends BaseController
 
     public const KUNCI_TEMBOLOK = 'layar-data';
 
-    public const KUNCI_TEMBOLOK_DAFTAR = 'layar-daftar';
+    public const KUNCI_TEMBOLOK_DAFTAR = 'layar-daftar-slide';
 
     /**
      * Awalan kunci tembolok tampilan tetap; diikuti md5 jenis dan argumennya.
      */
-    public const AWALAN_TEMBOLOK_TAMPILAN = 'layar-tampilan-';
+    public const AWALAN_TEMBOLOK_TAMPILAN = 'layar-slide-';
 
     /**
      * Permintaan data paling banyak per alamat IP per menit (satu layar
@@ -90,7 +92,7 @@ class LayarController extends BaseController
 
         $daftar = cache(self::KUNCI_TEMBOLOK_DAFTAR);
 
-        if (! is_array($daftar) || ! isset($daftar['hari'])) {
+        if (! is_array($daftar) || ! isset($daftar['hari'], $daftar['sesi'])) {
             $daftar = (new TampilanVideotron())->daftar();
             cache()->save(self::KUNCI_TEMBOLOK_DAFTAR, $daftar, self::TEMBOLOK_DETIK);
         }
@@ -121,23 +123,43 @@ class LayarController extends BaseController
     }
 
     /**
-     * Satu tampilan tetap, misalnya `layar/heat/12/2` atau `layar/klasemen/A`.
-     * `heat` sama dengan alamat lama `seri` (F13-11).
+     * Satu tampilan tetap, misalnya `layar/atlet/12/2/1` atau `layar/klasemen/A`.
+     * `heat` sama dengan alamat lama `seri` (F13-11); tanpa nomor halaman
+     * dipakai `?halaman=` atau halaman 1 (F15-19).
      */
     public function tampil(string $jenis, string ...$argumen): ResponseInterface
     {
         $this->pastikanTampil();
-        $jenis = $jenis === 'heat' ? 'seri' : $jenis;
+        [$jenis, $argumen, $halaman] = $this->alamatTampilan($jenis, $argumen);
 
-        return $this->halamanLayar($this->dataTampilanTembolok($jenis, $argumen), site_url('layar/data/' . $jenis . '/' . implode('/', array_map('rawurlencode', $argumen))));
+        return $this->halamanLayar(
+            $this->dataTampilanTembolok($jenis, $argumen, $halaman),
+            site_url('layar/data/' . $jenis . '/' . implode('/', array_map('rawurlencode', $argumen)) . '/' . $halaman),
+        );
     }
 
     public function dataTampilan(string $jenis, string ...$argumen): ResponseInterface
     {
         $this->pastikanTampil();
-        $jenis = $jenis === 'heat' ? 'seri' : $jenis;
+        [$jenis, $argumen, $halaman] = $this->alamatTampilan($jenis, $argumen);
 
-        return $this->jawabData(fn (): array => $this->dataTampilanTembolok($jenis, $argumen));
+        return $this->jawabData(fn (): array => $this->dataTampilanTembolok($jenis, $argumen, $halaman));
+    }
+
+    /**
+     * @param list<string> $argumen
+     *
+     * @return array{0: string, 1: list<string>, 2: int}
+     */
+    private function alamatTampilan(string $jenis, array $argumen): array
+    {
+        $urai = TampilanVideotron::uraiAlamat($jenis, $argumen, $this->request->getGet('halaman'));
+
+        if ($urai === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $urai;
     }
 
     /**
@@ -232,13 +254,13 @@ class LayarController extends BaseController
      *
      * @return array<string, mixed>
      */
-    private function dataTampilanTembolok(string $jenis, array $argumen): array
+    private function dataTampilanTembolok(string $jenis, array $argumen, int $halaman): array
     {
-        $kunci = self::AWALAN_TEMBOLOK_TAMPILAN . md5($jenis . '/' . implode('/', $argumen));
+        $kunci = self::AWALAN_TEMBOLOK_TAMPILAN . md5($jenis . '/' . implode('/', $argumen) . '/' . $halaman);
         $data  = cache($kunci);
 
         if (! is_array($data) || ! isset($data['versi'])) {
-            $data = (new TampilanVideotron())->tampilan($jenis, $argumen);
+            $data = (new TampilanVideotron())->tampilan($jenis, $argumen, $halaman);
 
             if ($data === null) {
                 throw PageNotFoundException::forPageNotFound();

@@ -4,11 +4,14 @@
  * - Data awal dari atribut `data-awal`, lalu `fetch(data-sumber)` setiap
  *   `data-segar` detik. Bila jaringan putus atau server menolak, data
  *   terakhir tetap tampil dengan tanda "Sambungan terputus".
- * - **Tampilan tetap** (`pengaturan.tetap`, alamat `/layar/<jenis>/…`): satu
- *   tampilan yang tidak berganti sendiri. Data baru masuk diam-diam di
- *   halaman yang sama. Bila tabel tidak muat satu layar, tabel dibagi
- *   halaman: `?halaman=2` memilih halaman yang tampil, panah kiri/kanan
- *   berpindah halaman (nomor halaman tidak ditulis di layar). Di susunan `lebar` dua halaman tampil berdampingan.
+ * - **Tampilan tetap** (`pengaturan.tetap`, alamat `/layar/<jenis>/…/<halaman>`):
+ *   satu tautan satu tampilan, seperti slide (F15-19, K280). Server sudah
+ *   memotong tabel per 8 baris dan setiap halaman punya alamat sendiri, jadi
+ *   `?halaman=` tidak dibaca di sini. Data baru masuk diam-diam tanpa pindah
+ *   halaman. Tampilan yang belum berisi menulis judul acaranya (`data.kepala`)
+ *   dan satu keterangan besar ("Daftar atlet belum ada", "Hasil belum ada").
+ *   Bila 8 baris tetap tidak muat (layar sangat kecil), tabel dipecah lagi di
+ *   layar dan panah kiri/kanan berpindah; di susunan `lebar` potongannya tampil berdampingan.
  * - **Papan putar** (`/layar/putar`): isi diputar per `pengaturan.lama`
  *   detik: hasil nomor yang baru terbit, juara umum per kelompok umur, sedang berlangsung,
  *   jadwal berikutnya (urutan dan pilihan dari Pengaturan > Videotron). Isi
@@ -45,7 +48,7 @@ const akar = document.querySelector('[data-layar]');
 const SUSUNAN = ['lebar', 'datar', 'tegak', 'kecil'];
 const LABEL = {
     hasil: 'Hasil',
-    start: 'Daftar start',
+    start: 'Daftar atlet',
     juara_umum: 'Juara umum',
     berlangsung: 'Sedang berlangsung',
     jadwal: 'Jadwal berikutnya',
@@ -87,7 +90,8 @@ if (akar) {
     const keadaan = {
         susunan: 'datar',
         slide: [],
-        indeks: (paksa.halaman ?? 1) - 1,
+        // Tampilan tetap: halaman dipilih server lewat alamat (F15-19).
+        indeks: data?.pengaturan?.tetap ? 0 : (paksa.halaman ?? 1) - 1,
         gantiPada: 0,
         ambilPada: Date.now() + segarMs,
         sedangAmbil: false,
@@ -329,7 +333,7 @@ if (akar) {
         // Kelompok umur di pil sendiri (F13-11; dulu menyambung judul dan bisa tertindih saat judul terlipat).
         if (halaman.ku) pil.append(el('span', 'shrink-0 ' + kelasPil + 'bg-primary-950/60 text-oranye-200 ring-2 ring-oranye-300', halaman.ku));
         for (const bagian of String(halaman.sub || '').split(' · ').filter(Boolean)) {
-            const heat = /^heat\s+\d+$/i.test(bagian);
+            const heat = /^(heat|kelompok)\s+\d+$/i.test(bagian);
             const p = el('span', 'min-w-0 wrap-anywhere ' + kelasPil + (heat ? 'bg-amber-300 text-primary-950' : 'bg-primary-700 text-white'), bagian);
             if (heat) p.dataset.pilHeat = '';
             pil.append(p);
@@ -352,7 +356,8 @@ if (akar) {
         const badan = el('div', 'min-h-0 flex-1 overflow-hidden');
         if (halaman.kosong) {
             badan.className = 'flex min-h-0 flex-1 items-center justify-center overflow-hidden text-center';
-            badan.append(el('p', 'max-w-[30em] text-[length:calc(var(--u)*1.1)] font-semibold text-primary-100 wrap-anywhere', halaman.kosong));
+            // Satu keterangan besar, misalnya "Hasil belum ada" (K280 butir 3).
+            badan.append(el('p', 'max-w-[24em] text-[length:calc(var(--u)*1.7)] font-bold leading-tight text-white wrap-anywhere in-data-[susunan=kecil]:text-[length:calc(var(--u)*1.1)]', halaman.kosong));
             panel.append(badan);
             return { panel, badan, tbody: null };
         }
@@ -524,9 +529,12 @@ if (akar) {
         const urutan = urutanIsi();
         let butir = urutan.flatMap((jenis) => butirIsi(jenis));
         if (!butir.length) {
+            // Judul acara tetap tampil walau datanya belum ada (K280 butir 3).
+            const kepala = data?.kepala || {};
             butir = [{
-                jenis: urutan[0] || 'hasil', kunci: 'kosong', judul: data?.judul || data?.acara?.nama || 'Papan hasil', sub: '',
-                kosong: data?.kosong || 'Hasil tampil di sini setelah panitia menerbitkannya.',
+                jenis: urutan[0] || 'hasil', kunci: 'kosong', judul: kepala.judul || data?.judul || data?.acara?.nama || 'Papan hasil',
+                ku: kepala.ku || '', sub: kepala.sub || '',
+                kosong: data?.kosong || 'Hasil belum ada',
             }];
         }
 

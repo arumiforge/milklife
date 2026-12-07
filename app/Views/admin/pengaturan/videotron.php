@@ -29,9 +29,9 @@ $kartu = kelas_kartu();
     <?= $this->include('admin/pengaturan/_navigasi') ?>
 
     <p class="text-gray-700">
-        Tampilan hasil untuk videotron di arena. Operator videotron membuka daftar tampilan di /layar, lalu memilih satu tampilan bernomor:
-        per heat, per sesi, klasemen, per kelompok umur, atau per nomor lomba. Tampilan itu tidak berganti sendiri.
-        Hanya daftar start yang sudah dikunci dan hasil yang sudah diterbitkan yang tampil.
+        Tampilan untuk videotron di arena. Operator videotron membuka daftar tampilan di /layar, mencari acaranya, lalu memilih satu tautan bernomor:
+        Daftar atlet sebelum lomba atau Hasil setelah lomba. Satu tautan satu tampilan, paling banyak 8 baris, dan tidak berganti sendiri.
+        Hanya daftar heat yang sudah dikunci dan hasil yang sudah diterbitkan yang tampil.
     </p>
 
     <div class="space-y-4">
@@ -157,13 +157,12 @@ $kartu = kelas_kartu();
                 <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
             </summary>
             <div class="space-y-2 px-4 pb-4 text-sm text-gray-700 sm:px-5">
-                <p>Tampilan menyesuaikan sendiri dengan ukuran layar. Bila perlu, tambahkan pengaturan di belakang alamat tampilan, misalnya <code>/layar/nomor/12</code>:</p>
+                <p>Tampilan menyesuaikan sendiri dengan ukuran layar. Bila perlu, tambahkan pengaturan di belakang alamat tampilan, misalnya <code>/layar/nomor/12/1</code>:</p>
                 <ul class="list-disc space-y-1 ps-5 break-words">
                     <li><code>?skala=1.3</code>: huruf 30% lebih besar (0.5 sampai 3).</li>
-                    <li><code>?baris=10</code>: 10 baris tabel per halaman.</li>
-                    <li><code>?halaman=2</code>: halaman kedua tabel yang panjang (tampilan tetap).</li>
+                    <li><code>?baris=10</code>: 10 baris tabel per halaman di papan putar.</li>
                     <li><code>?susunan=lebar</code>: paksa susunan <code>lebar</code> (pita LED), <code>datar</code>, <code>tegak</code>, atau <code>kecil</code>.</li>
-                    <li>Bisa digabung: <code>?skala=1.2&amp;baris=8</code>.</li>
+                    <li>Bisa digabung: <code>?skala=1.2&amp;susunan=lebar</code>.</li>
                 </ul>
             </div>
         </details>

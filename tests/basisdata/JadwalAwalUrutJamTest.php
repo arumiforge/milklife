@@ -139,10 +139,10 @@ final class JadwalAwalUrutJamTest extends UjiBasisData
         sort($urut);
         $this->assertSame($urut, $acara);
 
-        // Daftar /layar: babak per sesi urut jam lalu kode.
+        // Daftar /layar: acara per hari urut jam lalu kode (F15-19).
         foreach ((new TampilanVideotron())->daftar()['hari'] as $hari) {
             $perId = array_column($semua, null, 'id');
-            $babak = array_map(static fn (array $b): array => $perId[$b['id']], array_merge(...array_column($hari['sesi'], 'babak')));
+            $babak = array_map(static fn (array $b): array => $perId[$b['id']], $hari['acara']);
             $this->assertUrut($babak, $hari['tanggal'] . ' /layar');
         }
 
