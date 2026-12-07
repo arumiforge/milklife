@@ -45,6 +45,7 @@ final class HiasanBerandaTest extends UjiBasisData
 
         $this->assertSame(1, $xpath->query('//*[@data-pembuka-ku]')->length, 'Prasyarat: kartu kelompok umur tampil.');
         $this->assertSame(0, $xpath->query('//*[@data-hiasan]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-latar-lintasan-gradien]')->length, 'Tanpa latar lintasan tanpa gradien.');
         $this->assertSame(0, $xpath->query('//section[@id="pembuka"]//img')->length);
         $this->assertStringNotContainsString('pola-titik', (string) $xpath->query('//body')->item(0)?->getAttribute('class'));
 
@@ -75,7 +76,15 @@ final class HiasanBerandaTest extends UjiBasisData
         // Tokoh yang berkasnya ada dipakai walaupun bukan giliran harinya.
         $this->assertStringContainsString('beranda/tokoh-lompat.webp', (string) $xpath->query('//section[@id="pembuka"]//img[contains(@src, "tokoh-")]')->item(0)?->getAttribute('src'));
 
-        $this->assertStringContainsString('md:block', (string) $xpath->query('//*[@data-pembuka-ku]/img[@data-hiasan="latar-lintasan"]')->item(0)?->getAttribute('class'));
+        // Latar lintasan di pembungkus selebar halaman (bukan di wadah max-w-screen-xl), juga di ponsel
+        // dengan gradien terang yang hanya di bawah md (K307 butir 2).
+        $kuDeret = $xpath->query('//*[@data-pembuka-ku]')->item(0);
+        $this->assertStringNotContainsString('max-w-screen-xl', (string) $kuDeret?->getAttribute('class'));
+        $latarKu = (string) $xpath->query('//*[@data-pembuka-ku]/img[@data-hiasan="latar-lintasan"]')->item(0)?->getAttribute('class');
+        $this->assertStringContainsString('size-full', $latarKu);
+        $this->assertDoesNotMatchRegularExpression('/(^| )hidden( |$)/', $latarKu);
+        $this->assertStringContainsString('md:hidden', (string) $xpath->query('//*[@data-pembuka-ku]/*[@data-latar-lintasan-gradien]')->item(0)?->getAttribute('class'));
+        $this->assertSame(1, $xpath->query('//*[@data-pembuka-ku]/div[contains(@class, "max-w-screen-xl")]/ul//a[@data-ku-kartu]')->length);
         $this->assertSame(1, $xpath->query('//article[@data-lomba-ku]//img[@data-hiasan="kartu-ku"]')->length);
         $this->assertSame(1, $xpath->query('//article[@data-lomba-ku]//h3[text()="KU Karangan"]')->length, 'Judul kartu tetap ada.');
         $this->assertGreaterThanOrEqual(1, $xpath->query('//div[@data-hiasan="garis-lintasan"][@aria-hidden="true"]/img[contains(@src, "pola/garis-lintasan.webp")]')->length);

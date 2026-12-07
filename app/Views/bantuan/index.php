@@ -28,6 +28,11 @@
  * pengembalian uang (K200; judul dan isi diatur admin, K235, `JendelaKeputusan`,
  * tetap tampil walau jendelanya dinonaktifkan). Langkah panduan "Daftar ulang"
  * menyebut bukti cetak.
+ *
+ * K302 butir 4: setelah pendaftaran ditutup (juga mode arsip) panduan "Cara
+ * mendaftar" tidak ditulis, dan kartu kategori serta daftar tanya-jawab
+ * mendahulukan Hari lomba lalu Hasil dan juara, baru kategori pendaftaran
+ * (urutan sisanya tetap). Pencarian tetap mencari semua tanya-jawab.
  */
 
 $keputusan = App\Libraries\Pengumuman\JendelaKeputusan::isi();
@@ -50,6 +55,12 @@ $adaWa  = $kontak['wa_tanya'] !== null || $kontak['narahubung'] !== [];
 $bukaTutup ??= null;
 $waPanitia ??= null;
 $ditutup   = $bukaTutup !== null && $bukaTutup->keadaan() === App\Libraries\BukaTutupPendaftaran::DITUTUP;
+
+// Setelah ditutup, kategori hari lomba dan hasil lebih dulu (K302 butir 4); `usort` stabil, urutan lain tetap.
+if ($ditutup) {
+    $urutDulu = ['hari_lomba' => 0, 'hasil' => 1];
+    usort($kategori, static fn (array $a, array $b): int => ($urutDulu[$a['kunci']] ?? 2) <=> ($urutDulu[$b['kunci']] ?? 2));
+}
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
@@ -142,28 +153,31 @@ $ditutup   = $bukaTutup !== null && $bukaTutup->keadaan() === App\Libraries\Buka
         </nav>
     <?php endif ?>
 
-    <section class="mt-12" aria-labelledby="judul-panduan" data-bagian-panduan>
-        <h2 id="judul-panduan" class="text-2xl font-bold text-primary-900">Cara mendaftar</h2>
-        <p class="mt-1 text-gray-600">Tidak perlu akun. Ikuti langkah ini dari HP atau komputer.</p>
-        <ol class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <?php foreach ($panduan as $i => $p) : ?>
-                <li class="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut">
-                    <?php if ($p['gambar'] !== null) : ?>
-                        <img src="<?= esc($p['gambar']) ?>" alt="" class="aspect-[4/3] w-full bg-primary-50 object-cover" width="1200" height="900" loading="lazy">
-                    <?php else : ?>
-                        <span class="flex aspect-[4/3] w-full items-center justify-center bg-primary-50 text-primary-700"><?= $ikonPanduan[$i] ?? ikon('circle-help', 'size-8') ?></span>
-                    <?php endif ?>
-                    <div class="flex gap-3 p-4">
-                        <span class="w-6 shrink-0 font-tampilan text-3xl font-extrabold leading-none text-oranye-600" aria-hidden="true"><?= (int) $p['nomor'] ?></span>
-                        <div>
-                            <h3 class="font-bold text-gray-900"><span class="sr-only">Langkah <?= (int) $p['nomor'] ?>: </span><?= esc($p['judul']) ?></h3>
-                            <p class="mt-1 text-sm text-gray-700"><?= esc($p['keterangan']) ?></p>
+    <?php // Panduan mendaftar hanya selama pendaftaran belum ditutup (K302 butir 4). ?>
+    <?php if (! $ditutup) : ?>
+        <section class="mt-12" aria-labelledby="judul-panduan" data-bagian-panduan>
+            <h2 id="judul-panduan" class="text-2xl font-bold text-primary-900">Cara mendaftar</h2>
+            <p class="mt-1 text-gray-600">Tidak perlu akun. Ikuti langkah ini dari HP atau komputer.</p>
+            <ol class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <?php foreach ($panduan as $i => $p) : ?>
+                    <li class="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut">
+                        <?php if ($p['gambar'] !== null) : ?>
+                            <img src="<?= esc($p['gambar']) ?>" alt="" class="aspect-[4/3] w-full bg-primary-50 object-cover" width="1200" height="900" loading="lazy">
+                        <?php else : ?>
+                            <span class="flex aspect-[4/3] w-full items-center justify-center bg-primary-50 text-primary-700"><?= $ikonPanduan[$i] ?? ikon('circle-help', 'size-8') ?></span>
+                        <?php endif ?>
+                        <div class="flex gap-3 p-4">
+                            <span class="w-6 shrink-0 font-tampilan text-3xl font-extrabold leading-none text-oranye-600" aria-hidden="true"><?= (int) $p['nomor'] ?></span>
+                            <div>
+                                <h3 class="font-bold text-gray-900"><span class="sr-only">Langkah <?= (int) $p['nomor'] ?>: </span><?= esc($p['judul']) ?></h3>
+                                <p class="mt-1 text-sm text-gray-700"><?= esc($p['keterangan']) ?></p>
+                            </div>
                         </div>
-                    </div>
-                </li>
-            <?php endforeach ?>
-        </ol>
-    </section>
+                    </li>
+                <?php endforeach ?>
+            </ol>
+        </section>
+    <?php endif ?>
 
     <div class="mt-12 space-y-10" data-daftar-faq>
         <?php if ($kategori === []) : ?>

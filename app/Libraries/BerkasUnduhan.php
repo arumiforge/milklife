@@ -13,7 +13,8 @@ final class BerkasUnduhan
 {
     /**
      * Jenis berkas (`Unggahan::jenis()`) yang bisa dilihat di peramban =>
-     * jenis isi (MIME) yang dikirim rute pratinjau.
+     * jenis isi (MIME) yang dikirim rute pratinjau. WEBP dan GIF ikut dilihat
+     * di modal seperti JPG dan PNG (K302 butir 5).
      *
      * @var array<string, string>
      */
@@ -22,6 +23,8 @@ final class BerkasUnduhan
         'JPG'  => 'image/jpeg',
         'JPEG' => 'image/jpeg',
         'PNG'  => 'image/png',
+        'WEBP' => 'image/webp',
+        'GIF'  => 'image/gif',
     ];
 
     /**
@@ -54,6 +57,15 @@ final class BerkasUnduhan
         }
 
         return false;
+    }
+
+    /**
+     * Rincian kecil di kartu unduhan (K302 butir 5): jenis dan ukuran berkas,
+     * misalnya "PDF · 2,4 MB"; bagian yang kosong tidak ditulis.
+     */
+    public static function rincian(string $jenis, string $ukuran): string
+    {
+        return implode(' · ', array_filter([strtoupper($jenis), $ukuran], static fn (string $s): bool => $s !== ''));
     }
 
     /**

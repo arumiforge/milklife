@@ -137,10 +137,39 @@ final class HalamanUnduhanTest extends UjiBasisData
             null,
         ], $lihat);
 
-        // Jenis dan ukuran berkas tidak tampil (F10-09).
-        $this->assertSame(0, $xpath->query('//main//*[@data-unduhan-rincian]')->length);
+        // Jenis dan ukuran berkas tampil kecil di kartu (K302 butir 5).
+        $rincian = array_map($this->teksSimpul(...), iterator_to_array($xpath->query('//main//*[@data-unduhan-rincian]')));
+        $this->assertCount(3, $rincian);
+        $this->assertMatchesRegularExpression('/^PDF · \d+ (bita|KB)$/u', $rincian[0]);
+        $this->assertMatchesRegularExpression('/^PNG · \d+ (bita|KB)$/u', $rincian[1]);
+        $this->assertMatchesRegularExpression('/^DOCX · \d+ (bita|KB)$/u', $rincian[2]);
         $this->assertSame(1, $xpath->query('//main//*[@data-pratinjau-modal]')->length);
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/unduhan-pratinjau")]')->length);
+    }
+
+    public function testWebpDanGifBisaDilihatSepertiJpgDanPng(): void
+    {
+        // Denah venue Seri 2 di produksi berupa WEBP (K302 butir 5).
+        $this->tambahUnduhan(['judul' => 'Denah venue', 'urutan' => 1, 'berkas' => $this->simpanBerkasUji('webp', 'RIFF karangan WEBP')]);
+        $idWebp = (int) $this->db->insertID();
+        $this->tambahUnduhan(['judul' => 'Peta gerak', 'urutan' => 2, 'berkas' => $this->simpanBerkasUji('gif', 'GIF89a karangan')]);
+        $idGif = (int) $this->db->insertID();
+
+        $xpath = $this->xpathDari($this->get('unduhan'));
+        $lihat = $xpath->query('//main//a[@data-unduhan-lihat]');
+        $this->assertSame(2, $lihat->length);
+        $this->assertSame([site_url('unduhan/' . $idWebp . '/lihat'), site_url('unduhan/' . $idGif . '/lihat')], array_map(static fn (DOMElement $a): string => $a->getAttribute('href'), iterator_to_array($lihat)));
+        $this->assertSame(['gambar', 'gambar'], array_map(static fn (DOMElement $a): string => $a->getAttribute('data-pratinjau'), iterator_to_array($lihat)));
+        $this->assertSame(2, $xpath->query('//main//*[@data-ikon-jenis="file-image"]')->length);
+        $this->assertStringStartsWith('WEBP · ', $this->teks($xpath, '(//main//*[@data-unduhan-rincian])[1]'));
+        $this->assertSame(1, $xpath->query('//main//*[@data-pratinjau-modal]')->length);
+
+        foreach ([$idWebp => 'image/webp', $idGif => 'image/gif'] as $id => $mime) {
+            $hasil = $this->get('unduhan/' . $id . '/lihat');
+            $hasil->assertOK();
+            $this->assertStringStartsWith($mime, $hasil->response()->getHeaderLine('Content-Type'));
+            $this->assertStringStartsWith('inline;', $hasil->response()->getHeaderLine('Content-Disposition'));
+        }
     }
 
     public function testTanpaPdfAtauGambarTidakAdaModalPratinjau(): void
