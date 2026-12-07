@@ -33,6 +33,7 @@ How every session works. The short mandatory rules are in `CLAUDE.md`.
 5. Wait for CI with one background script; do not poll by hand.
 6. Tests must not hard-code counts that every PR changes (for example the number of menu items); derive them from the source.
 7. Sessions compact at 400k tokens (`.claude/settings.json`, K257). When a coordinator session grows long, hand off to a new session with the open PRs, running sub-agent branches, and next tasks; status stays in `agent/PROGRES.md`.
+8. One session, one task (K279): work until its PR is green, update only that task's PROGRES line, merge only if the owner asks; the next task starts in a new session.
 
 ## Tests
 
