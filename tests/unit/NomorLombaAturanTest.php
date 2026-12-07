@@ -305,6 +305,22 @@ final class NomorLombaAturanTest extends CIUnitTestCase
         $this->assertFalse(NomorLombaModel::waktuTangan(['jenis_hasil' => 'waktu']));
     }
 
+    public function testCaraStart(): void
+    {
+        // F15-09, K272: kosong boleh (belum diatur), tidak ditebak dari nama; isian salah ditolak.
+        $this->assertSame('', NomorLombaModel::rapikanIsian([])['cara_start']);
+        $this->assertSame([], NomorLombaModel::periksaIsian(self::individu(['nama' => 'Lari 1000 m']), self::KU));
+        $this->assertNull(NomorLombaModel::untukDisimpan(self::individu(['nama' => 'Lari 1000 m']))['cara_start']);
+        $this->assertArrayHasKey('cara_start', NomorLombaModel::periksaIsian(self::individu(['cara_start' => 'acak']), self::KU));
+
+        foreach (['lintasan', 'bersama', 'lapangan'] as $cara) {
+            $isian = self::individu(['cara_start' => ' ' . $cara . ' ']);
+            $this->assertSame([], NomorLombaModel::periksaIsian($isian, self::KU), $cara);
+            $this->assertSame($cara, NomorLombaModel::untukDisimpan($isian)['cara_start']);
+            $this->assertSame($cara, NomorLombaModel::isianDariBaris(['cara_start' => $cara])['cara_start']);
+        }
+    }
+
     public function testSpesifikasiAlat(): void
     {
         // F11-06: teks bebas, spasi dirapikan, kosong = null, paling banyak 60 huruf.
@@ -325,6 +341,8 @@ final class NomorLombaAturanTest extends CIUnitTestCase
             'kategori'         => 'mix',
             // F8-04: kosong = ditebak dari nama.
             'jenis_hasil'      => 'waktu',
+            // F15-09: kosong = belum diatur, tanpa tebakan dari nama.
+            'cara_start'       => null,
             'tabel_skor_id'    => null,
             'komponen_skor'    => null,
             'jumlah_inti'      => 8,
@@ -366,7 +384,7 @@ final class NomorLombaAturanTest extends CIUnitTestCase
         ]);
 
         $this->assertSame([
-            'kelompok_umur_id' => '2', 'nama' => 'Formula 1', 'jenis' => 'beregu', 'kategori' => 'putri', 'jenis_hasil' => '',
+            'kelompok_umur_id' => '2', 'nama' => 'Formula 1', 'jenis' => 'beregu', 'kategori' => 'putri', 'jenis_hasil' => '', 'cara_start' => '',
             'tabel_skor_id' => '', 'komponen_skor' => '', 'jumlah_inti' => '4', 'batas_anggota' => '', 'regu_maksimal' => '', 'jumlah_putra' => '', 'jumlah_putri' => '',
             'biaya_beregu' => '100000', 'urutan' => '10', 'aktif' => '1', 'jumlah_percobaan' => '', 'pemecah_seri' => '1',
             'tidak_dilombakan' => '0', 'alasan_tidak_dilombakan' => '', 'peserta_minimal' => '', 'cara_waktu' => 'elektronik', 'berat_alat' => '',

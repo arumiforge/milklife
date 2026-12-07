@@ -1,8 +1,9 @@
 <?php
 /**
  * Seri dan lintasan satu nomor di panel admin (F9-08), tata letak Tailwind
- * `admin_tw`: aturan seri nomor itu, unduhan daftar seri, dan bagan alur
- * babak. Data dari `Admin\SeriController::nomor()`.
+ * `admin_tw`: cara start (F15-09, K272; diubah di Pengaturan > Nomor lomba),
+ * aturan lintasan untuk Heat dan lintasan, unduhan daftar seri, dan bagan
+ * alur babak. Data dari `Admin\SeriController::nomor()`.
  *
  * @var CodeIgniter\View\View      $this
  * @var array<string, mixed>       $nomor  `HasilLomba::nomor()`
@@ -14,13 +15,16 @@
  * @var array<string, mixed>       $isian  isian yang dikembalikan saat ada galat
  */
 
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\PembagiSeri;
 
 $lintasan = $aturan['lintasan'];
+$cara     = $aturan['cara_start'];
+$ubahCara = site_url('admin/pengaturan/nomor-lomba/' . $nomor['id'] . '/ubah') . '#bagian-cara-start';
 $nilai    = static fn (string $kotak, string $asal): string => is_string($isian[$kotak] ?? null) ? $isian[$kotak] : $asal;
 $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] > 0, $babak), true);
 // Ikon tombol dari `komponen('tombol')`; tulis juga di sini supaya masuk sprite (berkas ini tanpa `ikon()`).
-// ikon-sprite: download list-ordered save trophy
+// ikon-sprite: download list-ordered save trophy settings
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -32,6 +36,20 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <?= view('admin/hasil/_status_nomor', ['nomor' => $nomor, 'peringatan' => $peringatan], ['saveData' => false]) ?>
 
+    <?php // Cara start (F15-09, K272). ?>
+    <section id="cara-start" class="rounded-2xl border <?= $cara === null ? 'border-red-200' : 'border-gray-200' ?> bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-cara-start">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+                <h2 id="judul-cara-start" class="text-lg font-bold text-gray-900">Cara start: <span data-cara-start="<?= esc($cara ?? '', 'attr') ?>"><?= $cara === null ? 'belum diatur' : esc(CaraStart::LABEL[$cara]) ?></span></h2>
+                <p class="mt-1 text-sm text-gray-600">
+                    <?= $cara === null ? 'Nomor ini belum bisa dibagi. Pilih Heat dan lintasan, Start bersama, atau Lapangan di Pengaturan > Nomor lomba.' : esc(CaraStart::KETERANGAN[$cara]) ?>
+                </p>
+            </div>
+            <?= komponen('tombol', ['label' => $cara === null ? 'Atur cara start' : 'Ganti cara start', 'href' => $ubahCara, 'varian' => $cara === null ? 'utama' : 'hantu', 'ikon' => 'settings', 'ukuran' => 'kecil']) ?>
+        </div>
+    </section>
+
+    <?php if ($cara === CaraStart::LINTASAN) : ?>
     <section id="aturan-seri" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-aturan-seri">
         <h2 id="judul-aturan-seri" class="text-lg font-bold text-gray-900">Aturan heat nomor ini</h2>
         <p class="mt-1 text-sm text-gray-600">
@@ -69,6 +87,7 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
             </div>
         </form>
     </section>
+    <?php endif ?>
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-unduh-nomor">
         <h2 id="judul-unduh-nomor" class="text-lg font-bold text-gray-900">Unduh daftar heat</h2>

@@ -24,12 +24,15 @@ use DateTimeImmutable;
  *   seri, keadaan, langkah berikutnya) bersaringan KU, hari, dan status;
  *   nomor tanpa babak dan nomor tidak dilombakan dikelompokkan sekali;
  *   sakelar tampil untuk umum dan unduhan daftar seri per hari (F13-07).
- * - `nomor`: aturan seri nomor itu (lintasan per seri atau peserta per
- *   kelompok, urutan lintasan unggulan), daftar babak, bagan alur babak,
- *   dan unduhan daftar seri nomor itu.
- * - `babak`: bagi otomatis (babak pertama acak penuh dengan paling banyak 3
- *   atlet satu sekolah per seri, peringatan bila tidak mungkin, K196), geser
- *   peserta antarseri dan lintasan, kunci daftar seri.
+ * - `nomor`: cara start nomor itu (F15-09, K272; diatur di Pengaturan >
+ *   Nomor lomba), aturan lintasan untuk Heat dan lintasan (lintasan per
+ *   heat, urutan lintasan unggulan), daftar babak, bagan alur babak, dan
+ *   unduhan daftar seri nomor itu.
+ * - `babak`: bagi otomatis menurut cara start (Heat dan lintasan: babak
+ *   pertama acak penuh dengan paling banyak 3 atlet satu sekolah per seri,
+ *   peringatan bila tidak mungkin, K196; Start bersama: urut BIB, banyak
+ *   kelompok pilihan admin; Lapangan: satu daftar urutan tampil diacak;
+ *   nomor tanpa cara start ditolak), geser peserta, kunci daftar seri.
  * - `susun`: susun babak berikut (K196): centang atlet yang lolos dari
  *   daftar urut peringkat isian juri, pilih babak tujuan (berikut, langsung
  *   Final, atau babak baru) dan banyak seri; sistem membagi seri dan
@@ -69,7 +72,7 @@ class SeriController extends BaseController
                 }
 
                 foreach ($babak as $i => $b) {
-                    $baris[] = ['ku' => $k['nama'], 'nomor' => $n, 'babak' => $b, 'keadaan' => SeriLintasan::keadaan($b, $i === 0), 'sebelum' => $babak[$i - 1] ?? null];
+                    $baris[] = ['ku' => $k['nama'], 'nomor' => $n, 'babak' => $b, 'keadaan' => SeriLintasan::keadaan($b, $i === 0, $n['cara_start'] !== null), 'sebelum' => $babak[$i - 1] ?? null];
                 }
             }
         }
@@ -178,7 +181,7 @@ class SeriController extends BaseController
         }
 
         $alih = redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')
-            ->with('pesan_sukses', $hasil['jumlah'] . ' peserta dibagi ke ' . $hasil['seri'] . ' heat, ' . SeriLintasan::MODE[$hasil['mode']] . '. Periksa dan geser bila perlu, lalu kunci daftarnya.');
+            ->with('pesan_sukses', SeriLintasan::teksHasilBagi($hasil) . ' Periksa dan geser bila perlu, lalu kunci daftarnya.');
 
         // Batas sekolah per seri tidak mungkin dipenuhi (K196).
         if (($hasil['peringatan'] ?? []) !== []) {
@@ -239,7 +242,7 @@ class SeriController extends BaseController
         }
 
         return redirect()->to(site_url('admin/seri/babak/' . $hasil['babak']) . '#daftar-seri')
-            ->with('pesan_sukses', $hasil['jumlah'] . ' atlet yang lolos dibagi ke ' . $hasil['seri'] . ' heat. Periksa dan geser bila perlu, lalu kunci daftarnya.');
+            ->with('pesan_sukses', ($hasil['mode'] === 'unggulan' ? $hasil['jumlah'] . ' atlet yang lolos dibagi ke ' . $hasil['seri'] . ' heat.' : 'Yang lolos sudah disusun. ' . SeriLintasan::teksHasilBagi($hasil)) . ' Periksa dan geser bila perlu, lalu kunci daftarnya.');
     }
 
     public function geser(int $id): RedirectResponse

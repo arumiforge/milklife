@@ -33,6 +33,7 @@
  * @var array{peserta: int, berhasil: int, berikut: array{nama: string, peserta: int}|null} $infoHapus `HasilLomba::infoHapus()` babak ini
  */
 
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
@@ -43,6 +44,9 @@ $nomor  = $babak['nomor'];
 $beregu = $nomor['jenis'] === 'beregu';
 $final  = $babak['final'];
 $pakaiLintasan = PembagiSeri::pakaiLintasan($nomor['jenis_hasil']);
+// Final beberapa heat atau start bersama beberapa kelompok: peringkat gabungan (F15-09, K272).
+$gabungan = CaraStart::peringkatGabungan($nomor['cara_start'] ?? null, $final, (int) ($babak['jumlah_seri'] ?? 0));
+$sebutanGabungan = ($nomor['cara_start'] ?? null) === CaraStart::BERSAMA ? 'kelompok' : 'heat';
 $contoh = ['waktu' => empty($nomor['waktu_tangan']) ? '12,34' : '12,4', 'jarak' => '3,45', 'poin' => '1250'][$nomor['jenis_hasil']] ?? '';
 $nilai  = static fn (array $h, string $kotak, string $asal): string => (string) ($isian[$h['id']][$kotak] ?? $asal);
 
@@ -156,6 +160,9 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                 </li>
             <?php endforeach ?>
         </ol>
+        <?php if ($gabungan) : ?>
+            <p class="mt-3 rounded-xl bg-oranye-50 p-3 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>Peringkat gabungan semua <?= $sebutanGabungan ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= $sebutanGabungan ?>, dan peringkat diisi menurut waktu dari semua <?= $sebutanGabungan ?> sekaligus.</p>
+        <?php endif ?>
         <details class="group mt-3" id="cara-mengisi">
             <summary class="<?= $ringkasPanel ?> text-sm font-semibold text-primary-700">
                 Cara mengisi hasil di halaman ini

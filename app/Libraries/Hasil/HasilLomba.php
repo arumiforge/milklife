@@ -93,7 +93,7 @@ final class HasilLomba
      * `$hanyaTerbit` (halaman publik): nomor yang terbit, ditambah nomor yang
      * tidak dilombakan supaya keterangannya tampil (F11-03).
      *
-     * @return list<array{id: int, nama: string, nomor: list<array{id: int, nama: string, jenis: string, jenis_hasil: string, terbit_pada: string|null, babak: int, final: bool, peserta: int, dilombakan: bool, keterangan: string, peserta_minimal: int|null}>}>
+     * @return list<array{id: int, nama: string, nomor: list<array{id: int, nama: string, jenis: string, jenis_hasil: string, cara_start: string|null, terbit_pada: string|null, babak: int, final: bool, peserta: int, dilombakan: bool, keterangan: string, peserta_minimal: int|null}>}>
      */
     public function daftarNomor(bool $hanyaTerbit = false): array
     {
@@ -110,7 +110,7 @@ final class HasilLomba
             ->groupBy('b.nomor_lomba_id')
             ->get()->getResultArray(), 'jumlah', 'nomor_lomba_id');
 
-        $kueri = $this->db->table('nomor_lomba')->select('id, kelompok_umur_id, nama, kategori, jenis, jenis_hasil, hasil_terbit_pada, tidak_dilombakan, alasan_tidak_dilombakan, peserta_minimal');
+        $kueri = $this->db->table('nomor_lomba')->select('id, kelompok_umur_id, nama, kategori, jenis, jenis_hasil, cara_start, hasil_terbit_pada, tidak_dilombakan, alasan_tidak_dilombakan, peserta_minimal');
 
         if ($hanyaTerbit) {
             $kueri->groupStart()->where('hasil_terbit_pada IS NOT NULL', null, false)->orWhere('tidak_dilombakan', 1)->groupEnd();
@@ -126,6 +126,8 @@ final class HasilLomba
                 'nama'        => NomorLombaModel::namaLengkap($n),
                 'jenis'       => (string) $n['jenis'],
                 'jenis_hasil' => (string) $n['jenis_hasil'],
+                // Cara start (F15-09, K272); null = belum diatur.
+                'cara_start'  => CaraStart::dari($n['cara_start']),
                 'terbit_pada' => $n['hasil_terbit_pada'],
                 'babak'       => $babak[$id]['jumlah'] ?? 0,
                 'final'       => $babak[$id]['final'] ?? false,
@@ -165,12 +167,14 @@ final class HasilLomba
      *
      * `waktu_tangan` (F11-04): cara pencatatan waktu tangan.
      *
-     * @return array{id: int, nama: string, jenis: string, kategori: string, jenis_hasil: string, terbit_pada: string|null, kelompok_umur_id: int, kelompok_umur: string, tabel_skor_id: int|null, komponen: list<array{kode: string, nama: string, jenis: string}>, jumlah_percobaan: int, pemecah_seri: bool, dilombakan: bool, keterangan: string, peserta_minimal: int|null, waktu_tangan: bool}|null
+     * `cara_start` (F15-09, K272): `CaraStart` atau `null` bila belum diatur.
+     *
+     * @return array{id: int, nama: string, jenis: string, kategori: string, jenis_hasil: string, cara_start: string|null, terbit_pada: string|null, kelompok_umur_id: int, kelompok_umur: string, tabel_skor_id: int|null, komponen: list<array{kode: string, nama: string, jenis: string}>, jumlah_percobaan: int, pemecah_seri: bool, dilombakan: bool, keterangan: string, peserta_minimal: int|null, waktu_tangan: bool}|null
      */
     public function nomor(int $id): ?array
     {
         $n = $this->db->table('nomor_lomba nl')
-            ->select('nl.id, nl.nama, nl.kategori, nl.jenis, nl.jenis_hasil, nl.tabel_skor_id, nl.komponen_skor, nl.hasil_terbit_pada, nl.kelompok_umur_id, nl.jumlah_percobaan, nl.pemecah_seri, nl.tidak_dilombakan, nl.alasan_tidak_dilombakan, nl.peserta_minimal, nl.cara_waktu, ku.nama AS kelompok_umur')
+            ->select('nl.id, nl.nama, nl.kategori, nl.jenis, nl.jenis_hasil, nl.cara_start, nl.tabel_skor_id, nl.komponen_skor, nl.hasil_terbit_pada, nl.kelompok_umur_id, nl.jumlah_percobaan, nl.pemecah_seri, nl.tidak_dilombakan, nl.alasan_tidak_dilombakan, nl.peserta_minimal, nl.cara_waktu, ku.nama AS kelompok_umur')
             ->join('kelompok_umur ku', 'ku.id = nl.kelompok_umur_id')
             ->where('nl.id', $id)
             ->get()->getRowArray();
@@ -188,6 +192,8 @@ final class HasilLomba
             'jenis'            => (string) $n['jenis'],
             'kategori'         => (string) $n['kategori'],
             'jenis_hasil'      => $jenisHasil,
+            // Cara start (F15-09, K272); null = belum diatur.
+            'cara_start'       => CaraStart::dari($n['cara_start']),
             'terbit_pada'      => $n['hasil_terbit_pada'],
             'kelompok_umur_id' => (int) $n['kelompok_umur_id'],
             'kelompok_umur'    => (string) $n['kelompok_umur'],

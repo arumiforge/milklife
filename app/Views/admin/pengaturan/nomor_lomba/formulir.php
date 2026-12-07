@@ -13,6 +13,12 @@
  * tersembunyi), isian tim yang sudah terisi hanya-baca, dan tombol hapus
  * tidak tampil (F6-07).
  *
+ * Cara start (F15-09, K272): tiga pilihan dengan penjelasan dan contoh;
+ * kosong = belum diatur (nomor tidak bisa dibagi ke heat). Bila heat sudah
+ * dibagi, kotak centang "Hapus pembagian heat lama" wajib dicentang untuk
+ * menggantinya; bila ada daftar dikunci atau hasil, cara start tidak bisa
+ * diganti (diperiksa di server).
+ *
  * @var CodeIgniter\View\View                                 $this
  * @var array<string, string>                                 $isian
  * @var array<string, mixed>|null                             $nomor        baris yang diubah; null untuk nomor baru
@@ -20,9 +26,11 @@
  * @var list<string>                                          $kekurangan   isian tim yang belum diisi (nomor yang diubah)
  * @var array<int, array{id: int, nama: string, aktif: bool}> $kelompokUmur
  * @var array<int, array{nama: string, komponen: list<array{kode: string, nama: string, jenis: string}>}> $tabelSkor pilihan tabel skor (F9-10)
+ * @var array{dikunci: bool, ada_hasil: bool, dibagi: bool}   $pembagian    keadaan heat nomor ini (F15-09)
  * @var array<string, string>                                 $galat
  */
 
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JenisHasil;
 use App\Models\NomorLombaModel;
 
@@ -171,6 +179,41 @@ $judulBagian = 'px-1 text-sm font-bold text-gray-900';
                     </div>
                     <p id="jenis_hasil-bantuan" class="<?= $bantuan ?>">Cara hasil lomba diisi. Waktu untuk lari, jalan cepat, dan estafet (makin kecil makin baik). Jarak untuk lompat, lempar, dan tolak. Poin bila poin akhir ditulis langsung. Poin multi-lomba untuk Trilomba: prestasi tiap komponen diisi, lalu poinnya dihitung dari tabel skor.</p>
                     <?= $pesan('jenis_hasil') ?>
+                </fieldset>
+
+                <?php // Cara start (F15-09, K272): admin mengisi sendiri, tanpa tebakan dari nama. ?>
+                <?php $caraIsian = (string) ($isian['cara_start'] ?? ''); ?>
+                <fieldset class="<?= $bagian ?>" id="bagian-cara-start" tabindex="-1" aria-describedby="<?= $jelas('cara_start', 'cara_start-bantuan') ?>">
+                    <legend class="<?= $judulBagian ?>">Cara start</legend>
+                    <?php if ($caraIsian === '') : ?>
+                        <p class="mb-3 flex items-start gap-1 text-sm font-medium text-yellow-800" data-cara-start-belum>
+                            <?= ikon('circle-alert', 'mt-0.5 size-4 shrink-0') ?>
+                            <span>Cara start belum diatur. Nomor ini belum bisa dibagi ke heat sampai cara start dipilih.</span>
+                        </p>
+                    <?php endif ?>
+                    <div class="grid gap-3 md:grid-cols-3">
+                        <?php foreach (CaraStart::LABEL as $kode => $teks) : ?>
+                            <label class="flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-checked:border-primary-600 has-checked:bg-primary-50 <?= isset($galat['cara_start']) ? 'border-red-500' : 'border-gray-200' ?>" for="cara_start-<?= $kode ?>">
+                                <input <?= str_replace('class="size-4 ', 'class="mt-0.5 size-4 shrink-0 ', $pilihan('cara_start')) ?> type="radio" name="cara_start" id="cara_start-<?= $kode ?>" value="<?= $kode ?>"
+                                    <?= $caraIsian === $kode ? 'checked' : '' ?>>
+                                <span class="min-w-0 text-sm">
+                                    <span class="block font-semibold text-gray-900"><?= esc($teks) ?></span>
+                                    <span class="mt-0.5 block text-gray-700"><?= esc(CaraStart::KETERANGAN[$kode]) ?></span>
+                                    <span class="mt-1 block text-gray-600">Contoh: <?= esc(CaraStart::CONTOH[$kode]) ?>.</span>
+                                </span>
+                            </label>
+                        <?php endforeach ?>
+                    </div>
+                    <p id="cara_start-bantuan" class="<?= $bantuan ?>">Dipakai saat membagi heat, di lembar juri, dan di daftar start. Trilomba memakai Heat dan lintasan untuk 60 m; Lompat Jauh dan Tolak Peluru-nya mengikuti satu urutan tampil.</p>
+                    <?php if ($pembagian['dikunci'] || $pembagian['ada_hasil']) : ?>
+                        <p class="mt-2 text-sm text-gray-700" data-cara-start-terkunci>Cara start tidak bisa diganti karena <?= $pembagian['ada_hasil'] ? 'nomor ini sudah punya hasil' : 'ada daftar heat yang sudah dikunci' ?>.</p>
+                    <?php elseif ($pembagian['dibagi']) : ?>
+                        <label class="mt-3 flex min-h-11 items-start gap-2 text-sm text-gray-900" for="hapus_pembagian">
+                            <input class="mt-0.5 size-4 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300" type="checkbox" id="hapus_pembagian" name="hapus_pembagian" value="1">
+                            <span><strong>Hapus pembagian heat lama</strong> bila cara start diganti. Nomor ini sudah dibagi ke heat; pembagiannya dihapus dan perlu dibagi lagi di menu Heat dan lintasan.</span>
+                        </label>
+                    <?php endif ?>
+                    <?= $pesan('cara_start') ?>
                 </fieldset>
 
                 <?php $multi = ($isian['jenis_hasil'] ?? '') === JenisHasil::MULTI; ?>

@@ -18,8 +18,10 @@
  * @var int                                                          $jumlahBelum
  * @var int                                                          $saringKu
  * @var bool                                                         $saringBelumLengkap
+ * @var int                                                          $tanpaCara nomor dilombakan tanpa cara start (F15-09)
  */
 
+use App\Libraries\Hasil\CaraStart;
 use App\Models\NomorLombaModel;
 
 $alamat = 'admin/pengaturan/nomor-lomba';
@@ -93,6 +95,10 @@ $ringkasTim = static function (array $nomor): string {
                         <a class="font-semibold underline hover:no-underline" href="<?= site_url($alamat) ?>?belum-lengkap=1">Tampilkan yang belum lengkap saja</a>
                     <?php endif ?>
             <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'status', 'id' => 'ringkasan-belum-lengkap']]) ?>
+        <?php endif ?>
+
+        <?php if ($tanpaCara > 0) : ?>
+            <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => '<strong>' . $tanpaCara . ' nomor belum punya cara start.</strong> Nomor itu belum bisa dibagi ke heat. Buka nomornya, lalu pilih Heat dan lintasan, Start bersama, atau Lapangan.', 'atribut' => ['role' => 'status', 'id' => 'ringkasan-tanpa-cara-start']]) ?>
         <?php endif ?>
 
         <form class="flex flex-wrap items-end gap-x-4 gap-y-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-lembut sm:p-4" method="get" action="<?= site_url($alamat) ?>" id="saringan" role="search" aria-label="Saring nomor lomba">
@@ -193,6 +199,14 @@ $ringkasTim = static function (array $nomor): string {
                                     <?php endif ?>
                                     <?php if ($tim !== '') : ?>
                                         <span class="hidden text-sm text-gray-600 md:block lg:hidden"><?= esc($tim) ?></span>
+                                    <?php endif ?>
+                                    <?php if ($nomor['tanpa_cara']) : ?>
+                                        <span class="mt-1 flex items-start gap-1 text-sm font-medium text-yellow-800" data-tanpa-cara-start>
+                                            <?= ikon('circle-alert', 'mt-0.5 size-4 shrink-0') ?>
+                                            <span>Cara start belum diatur</span>
+                                        </span>
+                                    <?php elseif (CaraStart::sah($nomor['cara_start'] ?? null)) : ?>
+                                        <span class="block text-sm text-gray-600" data-cara-start="<?= esc($nomor['cara_start'], 'attr') ?>"><?= esc(CaraStart::LABEL[$nomor['cara_start']]) ?></span>
                                     <?php endif ?>
                                     <?php if ($belum) : ?>
                                         <span class="mt-1 flex items-start gap-1 text-sm font-medium text-yellow-800">

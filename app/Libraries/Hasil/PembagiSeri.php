@@ -19,8 +19,13 @@ use Random\Randomizer;
  *   lintasan unggulan. Bawaan World Athletics untuk 8 lintasan: empat
  *   pertama diundi di lintasan 3–6, dua berikutnya di 7–8, dua terakhir di
  *   1–2 (`3,4,5,6;7,8;1,2`). Sistem tidak menghitung siapa yang lolos (K197).
- * - **Tanpa lintasan** (lompat, lempar, poin): nomor urut tampil 1, 2, …
- *   diacak; `tempat` = peserta per kelompok, 0 = semua satu kelompok.
+ * - **Tanpa lintasan** (data lama sebelum cara start): nomor urut tampil
+ *   1, 2, … diacak; `tempat` = peserta per kelompok, 0 = semua satu kelompok.
+ * - **Start bersama** (`bagiBersama()`, F15-09, K272): urut BIB, dibagi ke
+ *   `$jumlahKelompok` kelompok berurutan (bawaan 1), urutan start 1, 2, …
+ *   di tiap kelompok; tanpa acak dan tanpa batas sekolah.
+ * - **Lapangan** (`bagiLapangan()`, F15-09, K272): satu daftar, urutan
+ *   tampil 1, 2, … diacak berbenih.
  * - Acak memakai Mt19937 dengan **benih** yang disimpan, jadi pembagian yang
  *   sama bisa diulang persis.
  *
@@ -28,6 +33,8 @@ use Random\Randomizer;
  *     // ['a:1' => ['seri' => 2, 'lintasan' => 5], …]
  *     PembagiSeri::pelanggaran([['sekolah' => 'n20301234', 'seri' => 1], …]);   // [['sekolah' => …, 'seri' => 1, 'jumlah' => 4]]
  *     PembagiSeri::bagiUnggulan(['a:7', 'a:3', …], 8, true, 12345);
+ *     PembagiSeri::bagiBersama(['a:1', 'a:2', 'a:3'], 2);   // ['a:1' => ['seri' => 1, 'lintasan' => 1], 'a:2' => [1, 2], 'a:3' => [2, 1]]
+ *     PembagiSeri::bagiLapangan(['a:1', 'a:2', 'a:3'], 12345);   // semua seri 1, urutan diacak
  */
 final class PembagiSeri
 {
@@ -515,6 +522,58 @@ final class PembagiSeri
                     $j++;
                 }
             }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Start bersama (F15-09, K272): peserta yang sudah urut BIB dibagi ke
+     * `$jumlahKelompok` kelompok berurutan yang sama rata (kelompok awal
+     * mendapat sisanya); urutan start 1, 2, … di tiap kelompok. Tanpa acak,
+     * tanpa batas sekolah, dan tanpa lintasan.
+     *
+     * @param list<string> $kunci          urut BIB
+     * @param int          $jumlahKelompok paling sedikit 1, paling banyak sebanyak peserta
+     *
+     * @return array<string, array{seri: int, lintasan: int}> `lintasan` = urutan start
+     */
+    public static function bagiBersama(array $kunci, int $jumlahKelompok = 1): array
+    {
+        $n = count($kunci);
+
+        if ($n === 0) {
+            return [];
+        }
+
+        $hasil = [];
+        $awal  = 0;
+
+        foreach (self::ukuranSeri($n, max(1, min($jumlahKelompok, $n, self::SERI_MAKSIMAL))) as $s => $ukuran) {
+            foreach (array_slice($kunci, $awal, $ukuran) as $j => $k) {
+                $hasil[$k] = ['seri' => $s + 1, 'lintasan' => $j + 1];
+            }
+
+            $awal += $ukuran;
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Lapangan (F15-09, K272): satu daftar, urutan tampil 1, 2, … diacak
+     * dengan benih, tanpa kelompok.
+     *
+     * @param list<string> $kunci urutan masukan tetap (misalnya urut BIB) supaya benih yang sama memberi hasil yang sama
+     *
+     * @return array<string, array{seri: int, lintasan: int}> `seri` selalu 1, `lintasan` = urutan tampil
+     */
+    public static function bagiLapangan(array $kunci, int $benih): array
+    {
+        $hasil = [];
+
+        foreach ((new Randomizer(new Mt19937($benih)))->shuffleArray($kunci) as $j => $k) {
+            $hasil[$k] = ['seri' => 1, 'lintasan' => $j + 1];
         }
 
         return $hasil;

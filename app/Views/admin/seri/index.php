@@ -11,6 +11,10 @@
  *   kolom, dan tombol langkah berikutnya per babak (`SeriLintasan::keadaan()`).
  * - Nomor tanpa babak dan nomor yang tidak dilombakan dikelompokkan sekali
  *   per kelompok umur di bagian yang bisa dibuka-tutup.
+ * - Cara start (F15-09, K272) tertulis di bawah nama nomor; nomor tanpa cara
+ *   start bertanda dan langkahnya Atur cara start ke Pengaturan > Nomor
+ *   lomba. Rincian babak menyebut heat, kelompok, atau satu daftar, dan
+ *   babak berperingkat gabungan diberi tanda.
  *
  * @var CodeIgniter\View\View $this
  * @var list<array{ku: string, nomor: array<string, mixed>, babak: array<string, mixed>, keadaan: array<string, string>, sebelum: array<string, mixed>|null}> $baris urut jadwal
@@ -22,9 +26,10 @@
  * @var list<string>       $hari       'Y-m-d' yang punya babak sudah dibagi
  */
 
+use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JadwalPertandingan;
 
-// ikon-sprite: lock lock-open list-ordered circle-dashed download triangle-alert chevron-down check
+// ikon-sprite: lock lock-open list-ordered circle-dashed circle-alert download triangle-alert chevron-down check
 $namaHari   = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 $bulan      = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 $hariPendek = static function (?string $tanggal) use ($namaHari, $bulan): array {
@@ -47,11 +52,16 @@ foreach ($baris as $r) {
     $jumlah[$r['keadaan']['saring']]++;
 }
 
+// Nomor berbabak yang cara startnya belum diatur (F15-09, K272).
+$tanpaCara = count(array_unique(array_map(static fn (array $r): int => $r['nomor']['id'], array_filter($baris, static fn (array $r): bool => $r['nomor']['cara_start'] === null))));
+
 $jumlahTanpa = array_sum(array_map('count', $tanpaBabak));
 $jumlahTidak = array_sum(array_map('count', $tidak));
 
 if ($baris === []) {
     $langkah = 'Tambahkan babak tiap nomor di Hasil lomba, lalu bagi heat-nya di sini.';
+} elseif ($tanpaCara > 0) {
+    $langkah = 'Atur dulu cara start ' . $tanpaCara . ' nomor di Pengaturan > Nomor lomba (Heat dan lintasan, Start bersama, atau Lapangan). Nomor tanpa cara start tidak bisa dibagi.';
 } elseif ($jumlah['Belum dibagi'] > 0) {
     $langkah = 'Bagi heat ' . $jumlah['Belum dibagi'] . ' babak yang belum dibagi. Pilih Status "Belum dibagi" di tabel, lalu tekan Bagi heat.';
 } elseif ($jumlah['Belum dikunci'] > 0) {
@@ -158,17 +168,25 @@ $kelasTd = 'px-3 py-2 align-top';
                             $b = $r['babak'];
                             $k = $r['keadaan'];
                             [$tampilHari, $saringHari] = $hariPendek($b['tanggal']);
+                            $cara  = $n['cara_start'];
+                            $kolom = CaraStart::kolom($cara, (int) $b['jumlah_seri'], (string) $n['jenis_hasil']);
                             $rinci = array_filter([
                                 $b['nomor_acara'] === null ? '' : 'Kode ' . $b['nomor_acara'],
                                 $b['peserta'] . ($n['jenis'] === 'beregu' ? ' regu' : ' peserta'),
-                                $b['jumlah_seri'] === null ? '' : $b['jumlah_seri'] . ' heat',
+                                $b['jumlah_seri'] === null ? '' : ($kolom['seri'] === null ? 'satu daftar' : $b['jumlah_seri'] . ' ' . mb_strtolower($kolom['seri'])),
                             ]);
+                            $gabungan = CaraStart::peringkatGabungan($cara, $b['final'], (int) $b['jumlah_seri']);
                             ?>
                             <tr class="border-b border-gray-100 last:border-b-0 hover:bg-gray-50 max-sm:grid max-sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-2 max-sm:px-1 max-sm:py-2 max-sm:[grid-template-areas:'no_ku_nomor_nomor'_'no_ku_status_langkah'_'no_ku_babak_langkah'_'no_ku_jadwal_langkah']" data-nomor-seri="<?= $n['id'] ?>" data-babak-seri="<?= $b['id'] ?>">
                                 <td class="<?= $kelasTd ?> text-end text-gray-500 tabular-nums max-sm:min-w-6 max-sm:px-0 max-sm:[grid-area:no]" data-nomor-urut><?= $urut + 1 ?></td>
                                 <td class="<?= $kelasTd ?> font-semibold whitespace-nowrap text-gray-900 max-sm:[grid-area:ku]"><?= esc($r['ku']) ?></td>
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:nomor]" data-tanpa-ringkas>
                                     <a href="<?= site_url('admin/seri/nomor/' . $n['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc($n['nama']) ?></a>
+                                    <?php if ($cara === null) : ?>
+                                        <span class="mt-0.5 flex items-center gap-1 text-xs font-medium text-red-800" data-tanpa-cara-start><?= ikon('circle-alert', 'size-3.5 shrink-0') ?>Cara start belum diatur</span>
+                                    <?php else : ?>
+                                        <span class="block text-xs text-gray-600" data-cara-start="<?= esc($cara, 'attr') ?>"><?= esc(CaraStart::LABEL[$cara]) ?></span>
+                                    <?php endif ?>
                                     <?php if (isset($peringatan[$n['id']])) : ?>
                                         <span class="mt-0.5 flex items-center gap-1 text-xs font-medium text-yellow-800" data-peserta-kurang><?= ikon('triangle-alert', 'size-3.5 shrink-0') ?>Peserta kurang dari batas</span>
                                     <?php endif ?>
@@ -176,6 +194,9 @@ $kelasTd = 'px-3 py-2 align-top';
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:babak] max-sm:py-0.5" data-tanpa-ringkas data-order="<?= $b['nomor_acara'] ?? 99999 ?>">
                                     <a href="<?= site_url('admin/seri/babak/' . $b['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc($b['nama']) ?></a>
                                     <span class="block text-xs text-gray-600 sm:whitespace-nowrap"><?= esc(implode(' · ', $rinci)) ?></span>
+                                    <?php if ($gabungan) : ?>
+                                        <span class="block text-xs font-medium text-oranye-700" data-peringkat-gabungan>Peringkat gabungan semua <?= esc(mb_strtolower((string) $kolom['seri'])) ?></span>
+                                    <?php endif ?>
                                 </td>
                                 <td class="<?= $kelasTd ?> whitespace-nowrap max-sm:[grid-area:jadwal] max-sm:py-0.5" data-tanpa-ringkas data-order="<?= esc(($b['tanggal'] ?? '9999-12-31') . ' ' . ($b['jam'] ?? '99:99'), 'attr') ?>" data-saring="<?= esc($saringHari, 'attr') ?>">
                                     <?= esc($tampilHari) ?><?php if ($b['jam'] !== null) : ?><span class="block text-xs text-gray-600 max-sm:ms-1 max-sm:inline"><?= esc(jam_id($b['jam'])) ?></span><?php endif ?>
@@ -189,7 +210,7 @@ $kelasTd = 'px-3 py-2 align-top';
                                 <td class="<?= $kelasTd ?> max-sm:self-center max-sm:px-1 max-sm:[grid-area:langkah]">
                                     <?= komponen('tombol', [
                                         'label'   => $k['langkah'],
-                                        'href'    => site_url('admin/seri/babak/' . $b['id']),
+                                        'href'    => $cara === null && $k['langkah'] === 'Atur cara start' ? site_url('admin/pengaturan/nomor-lomba/' . $n['id'] . '/ubah') . '#bagian-cara-start' : site_url('admin/seri/babak/' . $b['id']),
                                         'varian'  => $k['langkah'] === 'Lihat' ? 'hantu' : 'kedua',
                                         'ukuran'  => 'kecil',
                                         'kelas'   => 'max-sm:max-w-28 sm:whitespace-nowrap',

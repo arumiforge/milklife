@@ -286,4 +286,38 @@ final class HasilPembagiSeriTest extends CIUnitTestCase
         $lima = PembagiSeri::bagiUnggulan(array_slice($peringkat, 0, 5), 8, true, 3);
         $this->assertContains($lima['a:5']['lintasan'], [7, 8]);
     }
+
+    public function testStartBersamaUrutBibDanKelompokBerurutan(): void
+    {
+        // F15-09, K272: satu daftar tanpa acak; urutan start = urutan masukan (urut BIB).
+        $kunci = array_map(static fn (int $i): string => 'a:' . $i, range(1, 30));
+        $satu  = PembagiSeri::bagiBersama($kunci);
+        $this->assertSame([1], array_values(array_unique(array_column($satu, 'seri'))));
+        $this->assertSame(range(1, 30), array_column($satu, 'lintasan'));
+        $this->assertSame($kunci, array_keys($satu));
+
+        // Tiga kelompok sama rata, berurutan; kelompok awal mendapat sisanya.
+        $tiga = PembagiSeri::bagiBersama(array_slice($kunci, 0, 10), 3);
+        $this->assertSame(['seri' => 1, 'lintasan' => 4], $tiga['a:4']);
+        $this->assertSame(['seri' => 2, 'lintasan' => 1], $tiga['a:5']);
+        $this->assertSame(['seri' => 3, 'lintasan' => 3], $tiga['a:10']);
+
+        // Kelompok lebih banyak dari peserta tidak menghasilkan kelompok kosong.
+        $this->assertSame([1, 2], array_values(array_unique(array_column(PembagiSeri::bagiBersama(['a:1', 'a:2'], 5), 'seri'))));
+        $this->assertSame([], PembagiSeri::bagiBersama([]));
+    }
+
+    public function testLapanganSatuDaftarAcakBerbenih(): void
+    {
+        $kunci = array_map(static fn (int $i): string => 'a:' . $i, range(1, 12));
+        $bagi  = PembagiSeri::bagiLapangan($kunci, 99);
+
+        $this->assertSame([1], array_values(array_unique(array_column($bagi, 'seri'))));
+        $urut = array_column($bagi, 'lintasan');
+        sort($urut);
+        $this->assertSame(range(1, 12), $urut);
+        $this->assertSame($bagi, PembagiSeri::bagiLapangan($kunci, 99), 'Benih sama, urutan sama.');
+        $this->assertNotSame(array_keys($bagi), array_keys(PembagiSeri::bagiLapangan($kunci, 100)), 'Benih lain, urutan lain.');
+        $this->assertNotSame($kunci, array_keys($bagi), 'Urutan diacak.');
+    }
 }
