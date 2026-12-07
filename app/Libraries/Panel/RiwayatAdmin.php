@@ -74,6 +74,8 @@ final class RiwayatAdmin
     public const TIMPA_JADWAL   = 'timpa_jadwal';
     // Label istilah di Pengaturan > Istilah diubah, paket dipakai, atau kembali ke bawaan (F15-12, K273).
     public const ISTILAH        = 'istilah';
+    // Mode arsip dinyalakan atau dimatikan, atau ucapannya diubah, di Pengaturan > Data acara (F15-03).
+    public const MODE_ARSIP     = 'mode_arsip';
     public const TANPA_ID       = '-';
 
     /**
@@ -113,6 +115,7 @@ final class RiwayatAdmin
         self::GALERI_R2          => 'Atur penyimpanan foto galeri',
         self::TIMPA_JADWAL       => 'Timpa jadwal',
         self::ISTILAH            => 'Ubah istilah',
+        self::MODE_ARSIP         => 'Mode arsip',
     ];
 
     /**
@@ -121,7 +124,7 @@ final class RiwayatAdmin
      *
      * ikon-sprite: circle-check hourglass pencil user-x trash-2 upload file-x list-ordered
      * ikon-sprite: merge file-check arrow-left-right download database cloud history
-     * ikon-sprite: image-plus image-minus notebook-pen toggle-right app-window ticket user-plus badge-plus calendar-clock languages
+     * ikon-sprite: image-plus image-minus notebook-pen toggle-right app-window ticket user-plus badge-plus calendar-clock languages archive
      *
      * @var array<string, array{0: string, 1: string}> tindakan => [ikon, warna: hijau|kuning|biru|merah|ungu|abu]
      */
@@ -139,6 +142,7 @@ final class RiwayatAdmin
         self::GALERI_R2        => ['cloud', 'abu'],
         self::TIMPA_JADWAL     => ['calendar-clock', 'kuning'],
         self::ISTILAH          => ['languages', 'biru'],
+        self::MODE_ARSIP       => ['archive', 'ungu'],
         self::LUNAS          => ['circle-check', 'hijau'],
         self::MENUNGGU       => ['hourglass', 'kuning'],
         self::UBAH           => ['pencil', 'biru'],

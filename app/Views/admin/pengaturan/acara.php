@@ -4,9 +4,17 @@
  * tanggal acara yang disimpan di sini langsung dipakai tata letak dan halaman
  * depan. Tata letak `admin_tw`.
  *
+ * Di bawahnya formulir Mode arsip (`#mode-arsip`, F15-03, K260 butir 4):
+ * sakelar bawaan mati, ucapan terima kasih Markdown sederhana, tombol
+ * Pratinjau (tanpa menyimpan) dan Simpan, serta kotak pratinjau
+ * (`data-pratinjau-arsip`) seperti di halaman depan.
+ *
  * @var CodeIgniter\View\View  $this
- * @var array<string, string>  $isian nilai kotak (tersimpan atau yang tadi diketik)
- * @var array<string, string>  $galat kotak => pesan; kosong bila tidak ada isian salah
+ * @var array<string, string>  $isian      nilai kotak (tersimpan atau yang tadi diketik)
+ * @var array<string, string>  $galat      kotak => pesan; kosong bila tidak ada isian salah
+ * @var array{aktif: bool, ucapan: string, pratinjau: bool, tersimpan: bool, bawaan: string, judul: string} $arsip
+ * @var string                 $pratinjau  ucapan sebagai HTML aman (`ModeArsip::ucapanHtml()`)
+ * @var array<string, string>  $galatArsip
  */
 
 /**
@@ -88,6 +96,59 @@ $kotak = static function (string $nama, string $label, string $jenis, string $ke
             <?= komponen('tombol', ['label' => 'Simpan data acara', 'tipe' => 'submit', 'ikon' => 'check']) ?>
         </form>
     </div>
+
+    <?php $salahUcapan = isset($galatArsip['ucapan']); ?>
+    <section id="mode-arsip" class="scroll-mt-20 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-mode-arsip">
+        <div class="flex flex-wrap items-center gap-3">
+            <h2 id="judul-mode-arsip" class="text-lg font-bold text-gray-900">Mode arsip</h2>
+            <?= komponen('lencana', ['label' => $arsip['tersimpan'] ? 'Menyala' : 'Mati', 'warna' => $arsip['tersimpan'] ? 'hijau' : 'abu', 'atribut' => ['data-keadaan-arsip' => $arsip['tersimpan'] ? 'menyala' : 'mati']]) ?>
+        </div>
+        <p class="mt-1 text-sm text-gray-600">
+            Nyalakan setelah lomba selesai supaya web menjadi arsip seri ini. Pendaftaran dan daftar ulang tertutup,
+            sedangkan Cek Pendaftaran dan bukti pendaftaran tetap bisa dibuka. Halaman depan menampilkan ucapan terima kasih,
+            juara umum, dan tautan ke Hasil, Klasemen, Galeri, dan Ringkasan, tanpa jadwal, biaya, dan tahap pendaftaran.
+            Mode arsip tidak pernah menyala sendiri. Bila dimatikan, web kembali seperti sebelumnya.
+        </p>
+
+        <?= view('admin/_galat_isian_tw', ['galat' => $galatArsip], ['saveData' => false]) ?>
+
+        <form action="<?= site_url('admin/pengaturan/acara/arsip') ?>#mode-arsip" method="post" novalidate class="mt-4 space-y-4">
+            <?= csrf_field() ?>
+            <?= komponen('sakelar', [
+                'label'   => 'Mode arsip menyala',
+                'nama'    => 'arsip_aktif',
+                'centang' => $arsip['aktif'],
+                'bantuan' => 'Mati: web berjalan seperti biasa.',
+            ]) ?>
+            <div>
+                <label for="ucapan" class="<?= kelas_label() ?>">Ucapan terima kasih <span class="font-normal text-gray-500">(boleh kosong)</span></label>
+                <textarea class="<?= kelas_isian($salahUcapan) ?>" id="ucapan" name="ucapan" rows="5" maxlength="<?= App\Libraries\ModeArsip::PANJANG_UCAPAN ?>" placeholder="<?= esc($arsip['bawaan'], 'attr') ?>" aria-describedby="ucapan-bantuan<?= $salahUcapan ? ' ucapan-galat' : '' ?>"<?= $salahUcapan ? ' aria-invalid="true"' : '' ?>><?= esc($arsip['ucapan']) ?></textarea>
+                <?php if ($salahUcapan) : ?>
+                    <p id="ucapan-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galatArsip['ucapan']) ?></p>
+                <?php endif ?>
+                <p id="ucapan-bantuan" class="mt-1.5 text-sm text-gray-600">
+                    Tampil di bagian atas halaman depan selama mode arsip menyala. Kosong = ucapan bawaan.
+                    Pisahkan paragraf dengan satu baris kosong. Bisa memakai <code>**tebal**</code>, <code>*miring*</code>,
+                    daftar berawalan <code>- </code>, dan tautan <code>[teks](/hasil)</code>.
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <?= komponen('tombol', ['label' => 'Pratinjau', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'eye', 'atribut' => ['name' => 'aksi', 'value' => 'pratinjau']]) ?>
+                <?= komponen('tombol', ['label' => 'Simpan mode arsip', 'tipe' => 'submit', 'ikon' => 'check', 'atribut' => ['name' => 'aksi', 'value' => 'simpan']]) ?>
+            </div>
+        </form>
+
+        <div class="mt-5" aria-labelledby="judul-pratinjau-arsip">
+            <h3 id="judul-pratinjau-arsip" class="text-base font-bold text-gray-900">Pratinjau di halaman depan</h3>
+            <?php if ($arsip['pratinjau']) : ?>
+                <p class="mt-1 text-sm text-gray-600" data-pratinjau-belum-disimpan>Ucapan yang baru diketik, belum disimpan. Tekan Simpan mode arsip untuk memakainya.</p>
+            <?php endif ?>
+            <div class="mt-2 rounded-2xl bg-primary-900 p-4 text-white sm:p-5" data-pratinjau-arsip>
+                <p class="font-tampilan text-2xl font-extrabold uppercase italic leading-none tracking-wide"><?= esc($arsip['judul']) ?></p>
+                <div class="mt-3 space-y-2 break-words text-primary-100 [&_a]:font-semibold [&_a]:text-oranye-300 [&_a]:underline [&_li]:ms-5 [&_ol]:list-decimal [&_strong]:text-white [&_ul]:list-disc"><?= $pratinjau ?></div>
+            </div>
+        </div>
+    </section>
 </div>
 <?= $this->endSection() ?>
 

@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Asisten;
 
+use App\Libraries\ModeArsip;
 use CodeIgniter\Encryption\Exceptions\EncryptionException;
 use RuntimeException;
 use Throwable;
@@ -47,6 +48,24 @@ final class PengaturanAsisten
         'Sekolah mana yang memimpin klasemen?',
     ];
 
+    /**
+     * Sapaan bawaan saat mode arsip (F15-03): lomba sudah selesai.
+     */
+    public const SAPAAN_ARSIP = 'Hai, aku Sobat MilkLife! Lombanya sudah selesai. Mau lihat hasil lomba, klasemen sekolah, atau foto? Tanya aja, nanti aku tunjukkan halamannya.';
+
+    /**
+     * Saran bawaan saat mode arsip (F15-03), tanpa jadwal dan pendaftaran.
+     *
+     * @var list<string>
+     */
+    public const SARAN_ARSIP = [
+        'Di mana lihat hasil lomba?',
+        'Sekolah mana juara umumnya?',
+        'Bagaimana klasemen sekolah?',
+        'Ada foto lombanya?',
+        'Di mana unduh bukti pendaftaran?',
+    ];
+
     public const SARAN_MAKS = 5;
 
     public static function tampil(): bool
@@ -80,10 +99,12 @@ final class PengaturanAsisten
             $hasil[$kunci] = $nilai < $min || $nilai > $maks ? (int) $bawaan->{$kunci} : $nilai;
         }
 
+        // Sapaan dan saran isian admin tetap dipakai; bawaannya mengikuti mode arsip (F15-03).
+        $arsip           = ModeArsip::aktif();
         $sapaan          = trim((string) setting('Asisten.sapaan'));
-        $hasil['sapaan'] = $sapaan === '' ? self::SAPAAN_BAWAAN : $sapaan;
+        $hasil['sapaan'] = $sapaan === '' ? ($arsip ? self::SAPAAN_ARSIP : self::SAPAAN_BAWAAN) : $sapaan;
         $saran           = self::barisSaran((string) setting('Asisten.saran'));
-        $hasil['saran']  = $saran === [] ? self::SARAN_BAWAAN : $saran;
+        $hasil['saran']  = $saran === [] ? ($arsip ? self::SARAN_ARSIP : self::SARAN_BAWAAN) : $saran;
 
         return $hasil;
     }

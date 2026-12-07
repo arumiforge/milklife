@@ -91,7 +91,8 @@ try {
 $judulHalaman = trim((string) preg_replace('/\s+/u', ' ', $this->renderSection('judul')));
 $keterangan   = trim((string) preg_replace('/\s+/u', ' ', $this->renderSection('keterangan')));
 if ($keterangan === '') {
-    $keterangan = esc('Pendaftaran, jadwal, dan hasil ' . trim($acara['nama'] . ' ' . $acara['seri_tahun']) . '.');
+    // Mode arsip (F15-03): tanpa kata pendaftaran dan jadwal.
+    $keterangan = esc((App\Libraries\ModeArsip::aktif() ? 'Hasil, klasemen, dan foto ' : 'Pendaftaran, jadwal, dan hasil ') . trim($acara['nama'] . ' ' . $acara['seri_tahun']) . '.');
 }
 // Halaman boleh memberi gambar pratinjau sendiri (bagian `gambar_bagikan`, misalnya foto Galeri F15-01).
 $gambarHalaman = trim($this->renderSection('gambar_bagikan'));

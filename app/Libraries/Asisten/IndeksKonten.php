@@ -11,6 +11,7 @@ use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\Rekor;
 use App\Libraries\IsiHalamanDepan;
+use App\Libraries\ModeArsip;
 use App\Libraries\Pengumuman\JendelaKeputusan;
 use App\Libraries\Pengumuman\JendelaPengumuman;
 use App\Models\TeksBerjalanModel;
@@ -279,8 +280,11 @@ final class IndeksKonten
      */
     private function menu(): array
     {
-        $menu = [
-            ['Halaman Beranda', 'Halaman depan: info acara, kelompok umur, nomor lomba, agenda, unduhan, lokasi, dan kontak panitia.', ''],
+        $arsip = ModeArsip::aktif();
+        $menu  = [
+            $arsip
+                ? ['Halaman Beranda', 'Halaman depan: ucapan terima kasih, juara umum tiap jenjang, kelompok umur, nomor lomba, unduhan, lokasi, dan kontak panitia.', '']
+                : ['Halaman Beranda', 'Halaman depan: info acara, kelompok umur, nomor lomba, agenda, unduhan, lokasi, dan kontak panitia.', ''],
             ['Halaman Bantuan', 'Tanya-jawab (FAQ), panduan langkah pendaftaran bergambar, dan tombol tanya panitia lewat WhatsApp.', 'bantuan'],
             ['Halaman Cek Pendaftaran', 'Cek status pendaftaran, bukti pendaftaran, dan unggah bukti bayar dengan ID pendaftaran.', 'cek-pendaftaran'],
             ['Halaman Unduhan', 'Unduh juknis, flyer, dan berkas lain dari panitia.', 'unduhan'],
@@ -315,6 +319,11 @@ final class IndeksKonten
             $menu[] = ['Halaman Galeri', 'Album foto acara.', 'galeri'];
         }
 
+        // Ringkasan seri (F15-02), ditautkan selama sakelarnya menyala.
+        if ($arsip && (bool) setting('Ringkasan.tampil')) {
+            $menu[] = ['Halaman Ringkasan', 'Ringkasan seri: jumlah atlet, sekolah, nomor lomba, kehadiran, dan juara umum.', 'ringkasan'];
+        }
+
         return array_map(static fn (array $m): array => ['judul' => $m[0], 'teks' => $m[1], 'jalur' => $m[2]], $menu);
     }
 
@@ -333,6 +342,16 @@ final class IndeksKonten
 
         if ($acara['tempat'] !== '') {
             $teks .= ' Tempat lomba: ' . $acara['tempat'] . '.';
+        }
+
+        // Mode arsip (F15-03): tanpa ajakan mendaftar; ucapan terima kasih halaman depan ikut diindeks.
+        if ($isi->arsip()) {
+            return [
+                ['judul' => 'Waktu dan tempat lomba', 'teks' => $teks . ' Lomba sudah selesai. Kapan dan di mana lomba diadakan, lokasi venue.', 'jalur' => '#lokasi'],
+                ['judul' => 'Lomba sudah selesai, pendaftaran ditutup', 'teks' => ModeArsip::judul() . '. Pendaftaran dan daftar ulang sudah ditutup. Data sekolah dan bukti pendaftaran tetap bisa dilihat di Cek Pendaftaran.', 'jalur' => 'cek-pendaftaran'],
+                ['judul' => 'Ucapan terima kasih panitia', 'teks' => strip_tags(ModeArsip::ucapanHtml()), 'jalur' => ''],
+                ['judul' => 'Tanya panitia', 'teks' => 'Hubungi atau kontak panitia lewat WhatsApp untuk pertanyaan yang belum terjawab.', 'jalur' => 'bantuan#tanya-panitia'],
+            ];
         }
 
         $hasil = [
@@ -406,6 +425,11 @@ final class IndeksKonten
     private function agenda(): array
     {
         $hasil = [];
+
+        // Bagian jadwal halaman depan disembunyikan saat mode arsip (F15-03).
+        if (ModeArsip::aktif()) {
+            return [];
+        }
 
         foreach ((new IsiHalamanDepan())->jadwal() as $j) {
             $teks = $j['judul'];

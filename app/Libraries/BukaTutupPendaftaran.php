@@ -23,6 +23,12 @@ use DateTimeZone;
  * 4. Waktu sekarang sebelum mulai → `belum_dibuka`.
  * 5. Selain itu → `ditutup`.
  *
+ * Mode arsip (F15-03, K260 butir 4, `ModeArsip::aktif()`) mendahului semua
+ * aturan di atas: keadaan selalu `ditutup`, juga daftar ulang
+ * (`daftarUlangTerbuka()` false), dengan kalimat "Lomba sudah selesai…".
+ * Halaman yang sudah menangani `ditutup` tetap berjalan; yang perlu teks
+ * berbeda memeriksa `arsip()`.
+ *
  * Batas waktu dibaca dengan ketelitian menit, sama dengan formulir
  * pengaturan: mulai `08.00` berarti terbuka sejak 08.00.00, akhir `23.59`
  * berarti masih terbuka sampai 23.59.59 dan tertutup pada 00.00.00. Waktu
@@ -67,6 +73,11 @@ final class BukaTutupPendaftaran
      */
     public const ZONA = 'Asia/Jakarta';
 
+    /**
+     * Judul keadaan saat mode arsip menyala dan seri belum diisi (`ModeArsip::judul()`).
+     */
+    public const ARSIP_JUDUL = 'Lomba sudah selesai';
+
     private const LABEL = [
         self::DISIAPKAN    => 'Sedang disiapkan',
         self::BELUM_DIBUKA => 'Belum dibuka',
@@ -80,6 +91,8 @@ final class BukaTutupPendaftaran
 
     private bool $lewatManual = false;
 
+    private bool $arsip = false;
+
     /**
      * @param bool                          $lengkap          Hasil `KelengkapanPengaturan::lengkap()`.
      * @param DateTimeInterface|string|null $mulai            Waktu buka pendaftaran (`Y-m-d H:i:s`).
@@ -88,6 +101,7 @@ final class BukaTutupPendaftaran
      * @param DateTimeInterface|string|null $bukaManualSampai Batas buka manual.
      * @param DateTimeInterface             $sekarang         Waktu sekarang.
      * @param string                        $zona             Zona waktu untuk membaca teks waktu.
+     * @param bool                          $arsip            Mode arsip menyala (`Arsip.aktif`, F15-03).
      */
     public function __construct(
         bool $lengkap,
@@ -97,12 +111,22 @@ final class BukaTutupPendaftaran
         DateTimeInterface|string|null $bukaManualSampai,
         DateTimeInterface $sekarang,
         string $zona = self::ZONA,
+        bool $arsip = false,
     ) {
         $zonaWaktu = new DateTimeZone($zona);
         $sekarang  = DateTimeImmutable::createFromInterface($sekarang);
         $awal      = self::bacaWaktu($mulai, $zonaWaktu);
         $tutup     = self::akhirMenit(self::bacaWaktu($akhir, $zonaWaktu));
         $manual    = $bukaManual ? self::akhirMenit(self::bacaWaktu($bukaManualSampai, $zonaWaktu)) : null;
+
+        // Mode arsip: selalu ditutup, buka manual dan jadwal tidak berlaku (F15-03).
+        if ($arsip) {
+            $this->keadaan = self::DITUTUP;
+            $this->arsip   = true;
+            $this->batas   = $tutup;
+
+            return;
+        }
 
         if (! $lengkap || $awal === null || $tutup === null) {
             $this->keadaan = self::DISIAPKAN;
@@ -163,6 +187,24 @@ final class BukaTutupPendaftaran
     }
 
     /**
+     * Apakah mode arsip menyala (F15-03). Keadaannya selalu `ditutup`.
+     */
+    public function arsip(): bool
+    {
+        return $this->arsip;
+    }
+
+    /**
+     * Apakah panitia boleh mencatat daftar ulang (ofisial hadir, BIB diambil,
+     * verifikasi atlet). Tertutup hanya saat mode arsip menyala; rekapnya
+     * tetap bisa dibuka.
+     */
+    public function daftarUlangTerbuka(): bool
+    {
+        return ! $this->arsip;
+    }
+
+    /**
      * Waktu penting keadaan ini: saat dibuka (`belum_dibuka`), batas terbuka
      * (`terbuka`, sampai 59 detik menit terakhir), saat ditutup (`ditutup`),
      * atau `null` (`disiapkan`).
@@ -173,11 +215,11 @@ final class BukaTutupPendaftaran
     }
 
     /**
-     * Label pendek untuk lencana, contoh "Belum dibuka".
+     * Label pendek untuk lencana, contoh "Belum dibuka"; "Selesai" saat mode arsip.
      */
     public function label(): string
     {
-        return self::LABEL[$this->keadaan];
+        return $this->arsip ? 'Selesai' : self::LABEL[$this->keadaan];
     }
 
     /**
@@ -187,9 +229,14 @@ final class BukaTutupPendaftaran
      * - "Pendaftaran dibuka 1 Oktober 2026." (jam disebut bila bukan 00.00)
      * - "Pendaftaran dibuka sampai 30 November 2026 pukul 23.59."
      * - "Pendaftaran sudah ditutup pada 30 November 2026 pukul 23.59."
+     * - mode arsip: "Lomba sudah selesai. Pendaftaran dan daftar ulang sudah ditutup."
      */
     public function kalimat(): string
     {
+        if ($this->arsip) {
+            return self::ARSIP_JUDUL . '. Pendaftaran dan daftar ulang sudah ditutup.';
+        }
+
         return match ($this->keadaan) {
             self::DISIAPKAN    => 'Pendaftaran sedang disiapkan.',
             self::BELUM_DIBUKA => 'Pendaftaran dibuka ' . self::tulisWaktu($this->batas) . '.',
@@ -206,6 +253,7 @@ final class BukaTutupPendaftaran
      * - belum_dibuka: ["Dibuka", "1 Oktober 2026"]
      * - terbuka:      ["Daftar sampai", "30 November 2026"]
      * - ditutup:      ["Pendaftaran", "Ditutup"]
+     * - mode arsip:   ["Lomba", "Selesai"]
      *
      * Kalimat lengkapnya tetap dari `kalimat()`.
      *
@@ -213,6 +261,10 @@ final class BukaTutupPendaftaran
      */
     public function ringkas(): array
     {
+        if ($this->arsip) {
+            return ['Lomba', 'Selesai'];
+        }
+
         $tanggal = $this->batas === null ? '' : (int) $this->batas->format('j') . ' ' . _aplikasi_nama_bulan((int) $this->batas->format('n')) . ' ' . $this->batas->format('Y');
 
         return match ($this->keadaan) {

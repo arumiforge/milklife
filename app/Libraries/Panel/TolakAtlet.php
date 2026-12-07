@@ -312,6 +312,8 @@ final class TolakAtlet
                 'nomor'         => $a['nomor'],
                 'regu'          => $a['regu'],
             ], array_filter($isian['atlet'], static fn (array $a): bool => ! in_array((int) $a['id'], $pilih, true)))),
+            // Atlet yang ditolak dihapus secara eksplisit (F15-05).
+            UbahPendaftaran::KUNCI_HAPUS_ATLET => array_values($pilih),
         ];
 
         $catat = function (BaseConnection $db, array $rencana) use ($form, $ditolak, $alasan, $admin): void {

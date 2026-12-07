@@ -85,6 +85,9 @@ use DateTimeZone;
  *     // menaut hanya saat terbuka; Cek hanya saat pengaturan lengkap.
  *     // Alamat diisi di ALAMAT_PENDAFTARAN dan ALAMAT_CEK_PENDAFTARAN (Tahap 4 dan 5).
  *
+ *     // Mode arsip (F15-03, `tombolArsip()`): Hasil lomba (utama), Klasemen sekolah,
+ *     // Galeri foto, dan Ringkasan seri bila halamannya dinyalakan.
+ *
  *     // Setelah pendaftaran ditutup (F12-04, K199): Cek Pendaftaran menjadi tombol
  *     // utama, lalu "Lihat tahap berikutnya" (`#tahap-berikutnya`) selama ada tahap
  *     // yang belum lewat. Tombol Pendaftaran nonaktif tidak ditulis; keadaan tutup
@@ -437,6 +440,11 @@ final class IsiHalamanDepan
     {
         $terbuka = $this->bukaTutup()->terbuka();
 
+        // Mode arsip (F15-03): tautan besar ke Hasil, Klasemen, Galeri, dan Ringkasan, tanpa ajakan mendaftar.
+        if ($this->arsip()) {
+            return self::tombolArsip();
+        }
+
         // Setelah ditutup: Cek Pendaftaran jadi ajakan utama, lalu tahap berikutnya (F12-04, K199).
         if ($this->bukaTutup()->keadaan() === BukaTutupPendaftaran::DITUTUP) {
             $tombol = [['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => self::ALAMAT_CEK_PENDAFTARAN, 'utama' => true]];
@@ -455,6 +463,48 @@ final class IsiHalamanDepan
             // Cek hanya bisa dipakai bila pengaturan lengkap (rancangan 6.1).
             ['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => $this->bukaTutup()->keadaan() === BukaTutupPendaftaran::DISIAPKAN ? null : self::ALAMAT_CEK_PENDAFTARAN, 'utama' => false],
         ];
+    }
+
+    /**
+     * Mode arsip menyala (F15-03, `ModeArsip`), dibaca lewat keadaan pendaftaran.
+     */
+    public function arsip(): bool
+    {
+        return $this->bukaTutup()->arsip();
+    }
+
+    /**
+     * Ucapan terima kasih mode arsip sebagai HTML aman, atau `null` bila mode
+     * arsip mati.
+     */
+    public function ucapanArsip(): ?string
+    {
+        return $this->arsip() ? ModeArsip::ucapanHtml() : null;
+    }
+
+    /**
+     * Tombol pembuka saat mode arsip (F15-03): Hasil (utama), Klasemen,
+     * Galeri bila halamannya dinyalakan, dan Ringkasan bila sakelar
+     * `Ringkasan.tampil` (F15-02) menyala.
+     *
+     * @return list<array{kunci: string, label: string, alamat: string, utama: bool}>
+     */
+    public static function tombolArsip(): array
+    {
+        $tombol = [
+            ['kunci' => 'hasil', 'label' => 'Hasil lomba', 'alamat' => 'hasil', 'utama' => true],
+            ['kunci' => 'klasemen', 'label' => 'Klasemen sekolah', 'alamat' => 'hasil/klasemen', 'utama' => false],
+        ];
+
+        if ((bool) setting('Galeri.tampil')) {
+            $tombol[] = ['kunci' => 'galeri', 'label' => 'Galeri foto', 'alamat' => 'galeri', 'utama' => false];
+        }
+
+        if ((bool) setting('Ringkasan.tampil')) {
+            $tombol[] = ['kunci' => 'ringkasan', 'label' => 'Ringkasan seri', 'alamat' => 'ringkasan', 'utama' => false];
+        }
+
+        return $tombol;
     }
 
     /**
@@ -548,11 +598,13 @@ final class IsiHalamanDepan
     }
 
     /**
-     * Apakah biaya individu dan biaya tim ditampilkan di bagian lomba.
+     * Apakah biaya individu dan biaya tim ditampilkan di bagian lomba
+     * (selalu tidak saat mode arsip).
      */
     public function tampilkanBiaya(): bool
     {
-        return (bool) setting('HalamanDepan.tampilkan_biaya');
+        // Mode arsip menyembunyikan biaya (F15-03); sakelarnya tetap tersimpan.
+        return ! $this->arsip() && (bool) setting('HalamanDepan.tampilkan_biaya');
     }
 
     /**
@@ -584,11 +636,17 @@ final class IsiHalamanDepan
      * Tahap setelah pendaftaran ditutup (F12-04, K199): jadwal Agenda yang
      * bertanggal sesudah batas pendaftaran, dengan keadaannya pada waktu
      * sekarang (`Time::now()`, bisa diatur uji lewat `Time::setTestNow()`).
+     * Kosong saat mode arsip (F15-03).
      *
      * @return list<array<string, mixed>> lihat `TahapBerikutnya::susun()`
      */
     public function tahapBerikutnya(): array
     {
+        // Mode arsip (F15-03): tidak ada tahap lagi yang perlu diikuti sekolah.
+        if ($this->arsip()) {
+            return [];
+        }
+
         return $this->tahap ??= TahapBerikutnya::susun(
             $this->jadwal(),
             BukaTutupPendaftaran::bacaWaktu(self::teks(setting('Pendaftaran.akhir')), new DateTimeZone(config('App')->appTimezone)),

@@ -148,7 +148,8 @@ final class PanelUbahPendaftaranHalamanTest extends UjiBasisData
         $this->assertNotEmpty($galat['csrf']);
 
         $isian = $this->isianDari($p['id']);
-        unset($isian['atlet'][1]);          // total turun
+        $isian['hapus_atlet'] = [$isian['atlet'][1]['id']];   // total turun
+        unset($isian['atlet'][1]);
         $isian['atlet'] = array_values($isian['atlet']);
 
         $jawaban = $this->kirimSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isian + ['pratinjau' => '1']);
@@ -209,6 +210,73 @@ final class PanelUbahPendaftaranHalamanTest extends UjiBasisData
             'Perubahan pendaftaran ' . $p['id_pendaftaran'] . ' tersimpan. Total sekarang Rp 100.000. 1 atlet baru mendapat nomor atlet (BIB).',
         );
         $this->assertSame(0, $this->db->table('atlet')->where('pendaftaran_id', $p['id'])->where('nomor_dada', null)->countAllResults());
+    }
+
+    public function testKartuTersimpanPunyaBarisHapusDanReguNomorTakDicentangMati(): void
+    {
+        $p     = $this->buatPendaftaranPanel(['foto' => true, 'atlet' => [$this->atletPanel(), ...$this->timPanel('kanga', 4)]]);
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/pendaftaran/' . $p['id'] . '/ubah'));
+
+        // F15-05: baris hapus tersembunyi dengan id yang belum ikut terkirim.
+        $hapus = $xpath->query('//li[@data-kunci="0"]//div[contains(@class, "baris-hapus") and @hidden]//input[@name="hapus_atlet[]"]');
+        $this->assertSame(1, $hapus->length);
+        $this->assertSame((string) $p['atlet'][0], $hapus->item(0)->getAttribute('value'));
+        $this->assertTrue($hapus->item(0)->hasAttribute('disabled'));
+        $this->assertSame(1, $xpath->query('//li[contains(@class, "kartu-pj")]//input[@name="hapus_pj[]" and @disabled]')->length);
+        $this->assertSame(0, $xpath->query('//template//div[contains(@class, "baris-hapus")]')->length, 'Kartu baru langsung dibuang.');
+        $this->assertSame(0, $xpath->query('//form//fieldset[contains(@class, "isi-kartu") and @disabled]')->length);
+
+        // Kiriman ramping: pilihan regu nomor beregu yang tidak dicentang mati, yang dicentang hidup.
+        $kanga = $this->idInduk['kanga'];
+        $this->assertSame(2, $xpath->query('//select[@name="atlet[0][regu][' . $kanga . '][regu]" or @name="atlet[0][regu][' . $kanga . '][peran]"][@disabled]')->length);
+        $this->assertSame(0, $xpath->query('//select[@name="atlet[1][regu][' . $kanga . '][regu]" or @name="atlet[1][regu][' . $kanga . '][peran]"][@disabled]')->length);
+    }
+
+    public function testTampilanUlangMembawaKartuDihapusDanMengembalikanBarisTakTerkirim(): void
+    {
+        $p     = $this->buatPendaftaranPanel(['foto' => true, 'atlet' => [$this->atletPanel(), $this->atletPanel(['nama' => 'SITI KARANGAN']), $this->atletPanel(['nama' => 'BUDI CONTOH'])]]);
+        $isian = $this->isianDari($p['id']);
+        $isian['atlet'][0]['nisn'] = '12';                     // galat isian
+        $isian['hapus_atlet']      = [(string) $p['atlet'][1]];
+        $isian['atlet']            = [$isian['atlet'][0]];      // atlet ketiga tidak ikut terkirim
+
+        $hasil = $this->kirimSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isian);
+
+        $hasil->assertOK();
+        $hasil->assertSee('Data BUDI CONTOH tidak ikut terkirim. Muat ulang halaman, lalu ubah lagi.');
+        $this->assertSame(3, $this->db->table('atlet')->where('pendaftaran_id', $p['id'])->countAllResults());
+
+        $xpath = $this->xpathDari($hasil);
+        $kartu = $xpath->query('//ol[@id="daftar-atlet"]/li');
+        $this->assertSame(3, $kartu->length);
+        // Urutan: baris kiriman, yang tidak terkirim (tampil biasa), lalu yang ditekan Hapus (diciutkan).
+        $this->assertSame([(string) $p['atlet'][0], (string) $p['atlet'][2], (string) $p['atlet'][1]], array_map(
+            static fn (int $i): string => $xpath->query('.//input[contains(@name, "[id]")]', $kartu->item($i))->item(0)->getAttribute('value'),
+            [0, 1, 2],
+        ));
+        $this->assertFalse($kartu->item(1)->hasAttribute('data-dihapus'));
+        $this->assertSame('1', $kartu->item(2)->getAttribute('data-dihapus'));
+        $this->assertSame(1, $xpath->query('.//fieldset[contains(@class, "isi-kartu") and @disabled and @hidden]', $kartu->item(2))->length);
+        $baris = $xpath->query('.//div[contains(@class, "baris-hapus") and not(@hidden)]', $kartu->item(2));
+        $this->assertSame(1, $baris->length);
+        $this->assertSame('Atlet SITI KARANGAN akan dihapus saat disimpan.', trim($xpath->query('.//p', $baris->item(0))->item(0)->textContent));
+        $this->assertFalse($xpath->query('.//input[@name="hapus_atlet[]"]', $baris->item(0))->item(0)->hasAttribute('disabled'));
+    }
+
+    public function testPratinjauMenyebutAtletYangDihapusLaluSimpanMenghapusnya(): void
+    {
+        $p     = $this->buatPendaftaranPanel(['foto' => true, 'atlet' => [$this->atletPanel(), $this->atletPanel(['nama' => 'SITI KARANGAN'])]]);
+        $isian = $this->isianDari($p['id']);
+        $isian['hapus_atlet'] = [(string) $p['atlet'][1]];
+        $isian['atlet']       = [$isian['atlet'][0]];
+
+        $isi = $this->json($this->kirimSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isian + ['pratinjau' => '1']));
+
+        $this->assertSame([], $isi['galat']);
+        $this->assertStringStartsWith('1 atlet akan dihapus: SITI KARANGAN. Perubahan pendaftaran', $isi['kalimat']);
+
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/pendaftaran/' . $p['id'], $isian), 'admin/pendaftaran/' . $p['id']);
+        $this->assertSame([$p['atlet'][0]], array_map('intval', array_column($this->db->table('atlet')->select('id')->where('pendaftaran_id', $p['id'])->get()->getResultArray(), 'id')));
     }
 
     /**

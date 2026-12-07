@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\DataKelengkapan;
 use App\Libraries\HariLomba\AtletIkut;
 use App\Libraries\HariLomba\DaftarUlang;
 use App\Libraries\HariLomba\DaftarUlangPdf;
@@ -37,6 +38,10 @@ use CodeIgniter\HTTP\ResponseInterface;
  * `kueri` (saringan, urut, halaman tabel): admin kembali ke rekap yang sama
  * di baris yang sama (`#sekolah-<id>` / `#atlet-<id>`).
  *
+ * Mode arsip (F15-03, `BukaTutupPendaftaran::daftarUlangTerbuka()`): halaman
+ * pindai diganti keterangan tertutup dan semua tindakan ditolak dengan
+ * `PESAN_ARSIP`; rekap kehadiran tetap bisa dibuka dan diunduh.
+ *
  * Rekap kehadiran (`rekap`, `rekap/atlet`): kartu angka dan tabel sisi
  * server (`data`, termasuk tombol batal per baris dari
  * `RekapDaftarUlang::batal()`), Excel dan PDF dengan saringan yang sama, serta daftar
@@ -55,10 +60,16 @@ class DaftarUlangController extends BaseController
      */
     private const KUERI_REKAP = ['status', 'ikut', 'kelompok_umur', 'jenis_kelamin', 'kabupaten', 'cari', 'urut', 'arah', 'halaman', 'baris'];
 
+    public const PESAN_ARSIP = 'Daftar ulang sudah ditutup karena Mode arsip menyala. Rekap kehadiran tetap bisa dibuka. Bila masih perlu mencatat, matikan Mode arsip di Pengaturan > Data acara.';
+
     public const PESAN_BELUM_LUNAS = 'Pendaftaran %s belum Lunas. Daftar ulang belum bisa dicatat. Periksa pembayarannya dulu di menu Pendaftaran.';
 
     public function index(): string
     {
+        if (! self::terbuka()) {
+            return view('admin/hari_lomba/daftar_ulang_tertutup');
+        }
+
         $masukan = trim((string) $this->request->getGet('id'));
         $hasil   = null;
         $galat   = null;
@@ -83,6 +94,10 @@ class DaftarUlangController extends BaseController
 
     public function ambilBib(int $id): RedirectResponse
     {
+        if (! self::terbuka()) {
+            return $this->tolakArsip();
+        }
+
         $pendaftaran = $this->pendaftaran($id);
 
         if ($pendaftaran === null) {
@@ -102,6 +117,10 @@ class DaftarUlangController extends BaseController
 
     public function batalBib(int $id): RedirectResponse
     {
+        if (! self::terbuka()) {
+            return $this->tolakArsip();
+        }
+
         $pendaftaran = $this->pendaftaran($id);
 
         if ($pendaftaran === null) {
@@ -128,6 +147,10 @@ class DaftarUlangController extends BaseController
 
     public function ikut(int $id): RedirectResponse
     {
+        if (! self::terbuka()) {
+            return $this->tolakArsip();
+        }
+
         $pendaftaran = $this->pendaftaran($id);
 
         if ($pendaftaran === null) {
@@ -161,6 +184,10 @@ class DaftarUlangController extends BaseController
 
     public function batalIkut(int $id): RedirectResponse
     {
+        if (! self::terbuka()) {
+            return $this->tolakArsip();
+        }
+
         $pendaftaran = $this->pendaftaran($id);
 
         if ($pendaftaran === null) {
@@ -301,6 +328,19 @@ class DaftarUlangController extends BaseController
         $baris = db_connect()->table('pendaftaran')->select('id_pendaftaran, status, nama_sekolah')->where('id', $id)->get()->getRowArray();
 
         return is_array($baris) ? ['id_pendaftaran' => (string) $baris['id_pendaftaran'], 'status' => (string) $baris['status'], 'nama_sekolah' => (string) $baris['nama_sekolah']] : null;
+    }
+
+    /**
+     * Daftar ulang boleh dicatat: tertutup hanya saat mode arsip (F15-03).
+     */
+    private static function terbuka(): bool
+    {
+        return (new DataKelengkapan())->bukaTutup()->daftarUlangTerbuka();
+    }
+
+    private function tolakArsip(): RedirectResponse
+    {
+        return redirect()->to(self::ALAMAT)->with('pesan_galat', self::PESAN_ARSIP);
     }
 
     private function tidakAda(): RedirectResponse

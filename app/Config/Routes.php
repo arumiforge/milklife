@@ -447,6 +447,9 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         $routes->post('halaman-depan/carousel/(:num)/hapus', 'CarouselController::hapus/$1');
         // ---------- Akhir foto carousel halaman depan ----------
 
+        // Mode arsip seri di halaman Data acara (F15-03).
+        $routes->post('acara/arsip', 'AcaraController::arsip');
+
         // Sakelar ganti atlet di halaman Pendaftaran (K188).
         $routes->post('pendaftaran/ganti-atlet', 'PendaftaranController::gantiAtlet');
 

@@ -168,7 +168,9 @@ final class PanelTimTanpaPembayarHalamanTest extends UjiBasisData
         [$a] = $this->contoh();
 
         $isian          = $this->isianDari($a['id']);
-        $isian['atlet'] = array_values(array_filter($isian['atlet'], fn (array $atlet): bool => ! in_array((string) $this->idInduk['kanga'], $atlet['nomor'], true)));
+        $sisa           = array_values(array_filter($isian['atlet'], fn (array $atlet): bool => ! in_array((string) $this->idInduk['kanga'], $atlet['nomor'], true)));
+        $isian['hapus_atlet'] = array_values(array_diff(array_column($isian['atlet'], 'id'), array_column($sisa, 'id')));
+        $isian['atlet']       = $sisa;
 
         $pratinjau = json_decode((string) $this->kirimSebagaiAdmin('admin/pendaftaran/' . $a['id'], $isian + ['pratinjau' => '1'])->response()->getBody(), true, 512, JSON_THROW_ON_ERROR);
 

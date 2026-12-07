@@ -87,7 +87,7 @@ $banner ??= true;
             <?php endif ?>
             <div class="min-w-0 flex-1">
                 <p id="banner-aplikasi-judul" class="font-bold leading-snug text-gray-900">Pasang aplikasi di HP Anda</p>
-                <p class="mt-0.5 text-sm leading-snug text-gray-600">Jadwal dan hasil lomba terbuka langsung dari layar utama.</p>
+                <p class="mt-0.5 text-sm leading-snug text-gray-600"><?= App\Libraries\ModeArsip::aktif() ? 'Hasil lomba dan klasemen sekolah terbuka langsung dari layar utama.' : 'Jadwal dan hasil lomba terbuka langsung dari layar utama.' ?></p>
                 <div class="mt-3 flex flex-wrap gap-2">
                     <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-semibold text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300" data-pasang-aplikasi data-banner-pasang>
                         <?= ikon('download', 'size-4') ?>Pasang
