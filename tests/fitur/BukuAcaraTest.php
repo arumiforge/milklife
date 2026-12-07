@@ -1,0 +1,384 @@
+<?php
+
+use App\Libraries\HariLomba\BingkaiBuku;
+use App\Libraries\HariLomba\BukuAcara;
+use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Panel\StatusPembayaran;
+use App\Libraries\Unggahan;
+use App\Models\AdminModel;
+use CodeIgniter\Config\Services;
+use CodeIgniter\Exceptions\PageNotFoundException;
+use Tests\Support\KirimFormulir;
+use Tests\Support\PanelDataContoh;
+use Tests\Support\UjiBasisData;
+
+/**
+ * Buku Acara dan jadwal cetak (F15-18, K277, K283–K285, K294): jadwal dengan
+ * UPP dan ISHOMA di tempat jamnya dan kolom Hal. yang menunjuk halaman awal
+ * acara, daftar start menurut Cara start (heat, start bersama, lapangan,
+ * regu berkotak), hanya atlet Lunas dan bukan Tidak ikut, babak belum dibagi
+ * berupa kepala saja, paraf juri dan wasit, kaki gaya contoh tanpa jumlah
+ * halaman, sampul hanya bila diunggah, dan lembar acara per babak. Semua
+ * nama dan NISN karangan.
+ *
+ * @internal
+ */
+final class BukuAcaraTest extends UjiBasisData
+{
+    use KirimFormulir;
+    use PanelDataContoh;
+
+    private const RABU  = '2026-12-09';
+    private const KAMIS = '2026-12-10';
+
+    /**
+     * @var array<string, int> id babak
+     */
+    private array $babak = [];
+
+    private string $folder = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->siapkanDataPanel();
+        $this->folder = WRITEPATH . 'uji-buku-' . bin2hex(random_bytes(4));
+        mkdir($this->folder . '/buku', 0755, true);
+        Unggahan::gantiFolderDasar($this->folder);
+    }
+
+    protected function tearDown(): void
+    {
+        Unggahan::gantiFolderDasar(null);
+        helper('filesystem');
+        delete_files($this->folder, true);
+        @rmdir($this->folder);
+        $this->bersihkanBerkasPanel();
+        parent::tearDown();
+    }
+
+    public function testJadwalUrutJamDenganUppDanIshoma(): void
+    {
+        $this->siapkanBuku();
+        $data = (new BukuAcara())->data();
+
+        $this->assertSame([self::RABU, self::KAMIS], array_column($data['hari'], 'tanggal'));
+        $rabu  = $data['hari'][0];
+        $jenis = [];
+
+        foreach ($rabu['grup'] as $g) {
+            foreach ($g['baris'] as $r) {
+                $jenis[] = $r['jenis'] === 'acara' ? (string) $r['kode'] : $r['jenis'];
+            }
+        }
+
+        // 07.00 Lari 60 m putra (101), 08.00 Frog (102), 09.00 Kanga (103), 10.00 UPP, 11.00 Lari 60 m putri (104), 12.00 ISHOMA.
+        $this->assertSame(['101', '102', '103', 'upp', '104', 'ishoma'], $jenis);
+        $this->assertSame('Lari 60 m Putra · KU 10', $rabu['grup'][0]['baris'][0]['nomor']);
+        $this->assertCount(1, $rabu['upp']);
+        $this->assertStringContainsString('Lari 60 m Putra', $rabu['upp'][0]['isi']);
+
+        // Acara urut hari, jam, lalu kode (K284).
+        $this->assertSame([101, 102, 103, 104, 105], array_column($data['acara'], 'kode'));
+
+        // Satu hari saja.
+        $kamis = (new BukuAcara())->data(self::KAMIS);
+        $this->assertSame([self::KAMIS], array_column($kamis['hari'], 'tanggal'));
+        $this->assertSame([105], array_column($kamis['acara'], 'kode'));
+
+        // HTML jadwal buku dan jadwal cetak: baris UPP dan ISHOMA di tempat jamnya.
+        foreach ([[], null] as $hal) {
+            $html = BukuAcara::htmlJadwal($rabu, $hal);
+            $this->assertMatchesRegularExpression('/data-baris-acara="babak-' . $this->babak['kanga'] . '".*data-baris-upp.*>UPP<.*data-baris-acara="babak-' . $this->babak['putri'] . '".*data-baris-ishoma.*' . preg_quote(BukuAcara::ISHOMA, '/') . '/s', $html);
+            $this->assertStringContainsString(BukuAcara::JUDUL_UPP, $html);
+            $this->assertStringContainsString('Waktu dalam WIB.', $html);
+            $this->assertSame($hal !== null, str_contains($html, 'Hal.'));
+        }
+    }
+
+    public function testDaftarStartMenurutCaraStart(): void
+    {
+        $this->siapkanBuku();
+        $acara = array_column((new BukuAcara())->data()['acara'], null, 'kode');
+
+        // Heat dan lintasan: dua heat, Lint., atlet Tidak ikut dan belum Lunas tidak ikut.
+        $lari = $acara[101];
+        $this->assertSame('lintasan', $lari['tata']);
+        $this->assertSame(['Heat 1 dari 2', 'Heat 2 dari 2'], array_column($lari['seri'], 'judul'));
+        $nama = array_merge(...array_map(static fn (array $s): array => array_column($s['peserta'], 'nama'), $lari['seri']));
+        $this->assertCount(9, $nama);
+        $this->assertNotContains('Atlet Tidak Ikut', $nama);
+        $this->assertNotContains('Atlet Belum Lunas', $nama);
+        $html = BukuAcara::htmlAcara($lari);
+        $this->assertStringContainsString('Heat 1 dari 2 · ', $html);
+        $this->assertStringContainsString('Lint.', $html);
+        $this->assertStringContainsString('Waktu (d)', $html);
+        $this->assertStringContainsString('Peserta tambahan / susulan', $html);
+        $this->assertMatchesRegularExpression('/Catatan petugas.*Paraf juri.*Paraf wasit/s', $html);
+
+        // Lapangan: satu daftar Urut, Jarak (m).
+        $frog = BukuAcara::htmlAcara($acara[102]);
+        $this->assertSame('lapangan', $acara[102]['tata']);
+        $this->assertCount(1, $acara[102]['seri']);
+        $this->assertStringContainsString('Jarak (m)', $frog);
+        $this->assertStringContainsString('>Urut<', $frog);
+        $this->assertStringNotContainsString('Heat', $frog);
+
+        // Beregu: kotak per sekolah dan regu, anggota dengan Cadangan.
+        $kanga = BukuAcara::htmlAcara($acara[103]);
+        $this->assertTrue($acara[103]['beregu']);
+        $this->assertSame(2, substr_count($kanga, 'data-regu'));
+        $this->assertStringContainsString('SD KARANGAN MAJU / Regu A', $kanga);
+        $this->assertStringContainsString('Cadangan', $kanga);
+        $this->assertStringContainsString('Keterangan', $kanga);
+
+        // Start bersama: satu daftar Urut.
+        $this->assertSame('bersama', $acara[104]['tata']);
+        $this->assertSame([''], array_column($acara[104]['seri'], 'judul'));
+        $this->assertStringContainsString('3 atlet', BukuAcara::htmlAcara($acara[104]));
+
+        // Belum dibagi: kepala saja.
+        $belum = BukuAcara::htmlAcara($acara[105]);
+        $this->assertFalse($acara[105]['dibagi']);
+        $this->assertStringContainsString(BukuAcara::BELUM_DIBAGI, $belum);
+        $this->assertStringNotContainsString('Paraf', $belum);
+        $this->assertStringNotContainsString('data-daftar-start', $belum);
+
+        // Kepala acara dan sambungannya.
+        $this->assertSame('Acara 101  Lari 60 m Putra · KU 10', BukuAcara::judulAcara($lari));
+        $this->assertSame('Final · 07.00 WIB', BukuAcara::babakAcara($lari));
+        $this->assertSame('Final · 07.00 WIB · Lanjutan', BukuAcara::babakAcara($lari, true));
+        $kop = BukuAcara::kop('acara0l', BukuAcara::JUDUL_ACARA, $lari['hari'], $lari, true);
+        $this->assertStringContainsString('DAFTAR START DAN PENCATATAN HASIL', $kop);
+        $this->assertStringContainsString('Rabu, 9 Desember 2026', $kop);
+        $this->assertStringContainsString('====', $kop);
+    }
+
+    public function testPdfBukuHalDanKaki(): void
+    {
+        $this->siapkanBuku();
+        $data = (new BukuAcara())->data();
+        $buku = BukuAcara::pdf($data, 'a4');
+
+        $this->assertStringStartsWith('%PDF', $buku['pdf']);
+        // Jadwal dua hari: halaman 1 dan 2; acara 101 mulai halaman 3, tiap acara halaman baru.
+        $hal = $buku['halaman'];
+        $this->assertSame(3, $hal['babak-' . $this->babak['lari']]);
+        $urut = array_values($hal);
+        $this->assertSame($urut, array_values(array_unique($urut)));
+        $this->assertSame($urut, array_values(array_filter($urut, static fn (int $h): bool => $h >= 3)));
+        sort($urut);
+        $this->assertSame($urut, array_values($hal));
+
+        // Hal. di jadwal menunjuk halaman tempat acara itu mulai.
+        $teks = $this->teksPdf($buku['pdf']);
+        $this->assertCount(count($hal) + 2, $teks);
+        foreach ($data['acara'] as $a) {
+            $this->assertStringContainsString(preg_replace('/\s+/', ' ', BukuAcara::judulAcara($a)), preg_replace('/\s+/', ' ', $teks[$hal[$a['kunci']] - 1]));
+        }
+        $html = BukuAcara::htmlJadwal($data['hari'][0], $hal);
+        $this->assertStringContainsString('data-hal>3<', $html);
+
+        // Kaki gaya contoh, tanpa jumlah halaman; tanpa sampul halaman 1 sudah jadwal.
+        $this->assertStringContainsString('JADWAL PERLOMBAAN', $teks[0]);
+        $this->assertMatchesRegularExpression('/\n\s*1\s*\|\s*M\s*I\s*L\s*K\s*L\s*I\s*F\s*E/', $teks[0]);
+        $this->assertStringNotContainsString(' dari ', $teks[0]);
+        $this->assertStringContainsString('{PAGENO} | ', BingkaiBuku::kaki('MilkLife Athletics'));
+        $this->assertSame('7 | M I L K L I F E   A T H L E T I C S', str_replace("\u{00A0}", ' ', BingkaiBuku::teksKaki('7', 'MILKLIFE ATHLETICS')));
+
+        // Kaki dari Pengaturan > Buku.
+        setting('Buku.kaki', 'Seri Dua');
+        $this->assertStringContainsString('S E R I', str_replace("\u{00A0}", ' ', BingkaiBuku::kaki()));
+    }
+
+    public function testSampulHanyaBilaDiunggah(): void
+    {
+        $this->siapkanBuku();
+        $data  = (new BukuAcara())->data(self::KAMIS);
+        $tanpa = BukuAcara::pdf($data, 'f4');
+        $this->assertSame(['babak-' . $this->babak['belum'] => 2], $tanpa['halaman']);
+
+        $gambar = $this->folder . '/buku/' . str_repeat('a', 32) . '.png';
+        file_put_contents($gambar, self::gambarPanel(420, 594));
+        setting('Buku.sampul_acara', 'unggahan/buku/' . str_repeat('a', 32) . '.png');
+
+        $dengan = BukuAcara::pdf($data, 'f4');
+        $teks   = $this->teksPdf($dengan['pdf']);
+        $this->assertCount(3, $teks, 'Sampul menambah satu halaman.');
+        $this->assertStringNotContainsString('JADWAL PERLOMBAAN', $teks[0]);
+        // Nomor halaman isi mulai 1 setelah sampul.
+        $this->assertSame(['babak-' . $this->babak['belum'] => 2], $dengan['halaman']);
+        $this->assertMatchesRegularExpression('/\n\s*1\s*\|\s*M/', $teks[1]);
+    }
+
+    public function testJadwalCetakDanLembarAcara(): void
+    {
+        $this->siapkanBuku();
+        $buku = new BukuAcara();
+        $data = $buku->data();
+
+        $jadwal = BukuAcara::pdfJadwal($data['hari'], 'f4');
+        $teks   = $this->teksPdf($jadwal);
+        $this->assertCount(2, $teks);
+        $this->assertStringContainsString('UPP', $teks[0]);
+        $this->assertStringContainsString('ISHOMA', $teks[0]);
+        $this->assertStringNotContainsString('Hal.', $teks[0]);
+
+        $lembar = $buku->acaraBabak($this->babak['lari']);
+        $this->assertCount(1, $lembar);
+        $this->assertSame(101, $lembar[0]['kode']);
+        $pdf = BukuAcara::pdfLembar($lembar, 'a4');
+        $this->assertStringStartsWith('%PDF', $pdf);
+        $this->assertStringContainsString('Acara 101', $this->teksPdf($pdf)[0]);
+        $this->assertSame([], $buku->acaraBabak(999999));
+        $this->assertSame('LembarAcara_101' . substr(BukuAcara::namaBerkas(), strlen('BukuAcara')), BukuAcara::namaBerkasLembar($lembar, $this->babak['lari']));
+    }
+
+    public function testUnduhanHanyaUntukAdmin(): void
+    {
+        $this->siapkanBuku();
+        $alamat = ['admin/buku-acara/pdf', 'admin/jadwal-cetak/pdf?hari=' . self::RABU, 'admin/seri/babak/' . $this->babak['lari'] . '/lembar-acara/pdf'];
+
+        foreach ($alamat as $a) {
+            $this->assertBelumMasukDialihkan($a);
+        }
+
+        // Akun juri dan wasit dialihkan ke halaman perannya.
+        $this->pakaiSesiAdminAsli();
+        Services::resetSingle('throttler');
+        $model = model(AdminModel::class, false);
+
+        foreach ([AdminModel::PERAN_JURI => 'admin/juri', AdminModel::PERAN_WASIT => 'admin/wasit'] as $peran => $awal) {
+            $id = (int) $model->insert(['nama' => 'Petugas Karangan', 'nama_pengguna' => 'petugas.' . $peran, 'peran' => $peran, 'sandi' => 'sandi-karangan-12']);
+
+            foreach ($alamat as $a) {
+                $this->withSession($this->sesiAdminAsli($id, 'Petugas Karangan'))->get($a)->assertRedirectTo(site_url($awal));
+            }
+        }
+    }
+
+    public function testTombolDanUnduhanPanel(): void
+    {
+        $this->siapkanBuku();
+
+        $jadwal = $this->bukaSebagaiAdmin('admin/jadwal-pertandingan');
+        $jadwal->assertOK();
+        $jadwal->assertSee('Unduh Buku Acara');
+        $jadwal->assertSee('Unduh jadwal cetak');
+        $this->assertStringContainsString(site_url('admin/buku-acara/pdf?hari=' . self::KAMIS), (string) $jadwal->getBody());
+
+        $babak = $this->bukaSebagaiAdmin('admin/seri/babak/' . $this->babak['lari']);
+        $babak->assertSee('Cetak lembar acara');
+        $this->bukaSebagaiAdmin('admin/seri/babak/' . $this->babak['belum'])->assertDontSee('Cetak lembar acara');
+
+        $buku = $this->bukaSebagaiAdmin('admin/buku-acara/pdf?hari=' . self::RABU . '&kertas=f4');
+        $buku->assertOK();
+        $this->assertStringStartsWith('application/pdf', $buku->response()->getHeaderLine('Content-Type'));
+        $this->assertStringContainsString('BukuAcara_20261209', $buku->response()->getHeaderLine('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF', (string) $buku->response()->getBody());
+
+        $cetak = $this->bukaSebagaiAdmin('admin/jadwal-cetak/pdf');
+        $this->assertStringContainsString('JadwalCetak', $cetak->response()->getHeaderLine('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF', (string) $cetak->response()->getBody());
+
+        $lembar = $this->bukaSebagaiAdmin('admin/seri/babak/' . $this->babak['lari'] . '/lembar-acara/pdf');
+        $this->assertStringContainsString('LembarAcara_101', $lembar->response()->getHeaderLine('Content-Disposition'));
+
+        foreach (['admin/seri/babak/999999/lembar-acara/pdf', 'admin/buku-acara/pdf?hari=2027-01-01', 'admin/jadwal-cetak/pdf?hari=besok'] as $alamat) {
+            try {
+                $this->bukaSebagaiAdmin($alamat);
+                $this->fail('Seharusnya tidak ditemukan: ' . $alamat);
+            } catch (PageNotFoundException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    /**
+     * Teks per halaman PDF (pdftotext), atau lewati uji bila alatnya tidak ada.
+     *
+     * @return list<string>
+     */
+    private function teksPdf(string $pdf): array
+    {
+        if (trim((string) shell_exec('command -v pdftotext')) === '') {
+            $this->markTestSkipped('pdftotext tidak terpasang.');
+        }
+
+        $berkas = $this->folder . '/buku.pdf';
+        file_put_contents($berkas, $pdf);
+
+        // Simpan untuk diperiksa mata: BUKU_SIMPAN=/folder vendor/bin/phpunit --filter BukuAcara
+        if (is_string(getenv('BUKU_SIMPAN')) && getenv('BUKU_SIMPAN') !== '') {
+            copy($berkas, rtrim((string) getenv('BUKU_SIMPAN'), '/') . '/' . $this->name() . '-' . substr(md5($pdf), 0, 6) . '.pdf');
+        }
+        $teks = (string) shell_exec('pdftotext -layout ' . escapeshellarg($berkas) . ' -');
+
+        $halaman = explode("\f", $teks);
+        // pdftotext menutup setiap halaman dengan \f, jadi potongan terakhir kosong.
+        array_pop($halaman);
+
+        return $halaman;
+    }
+
+    /**
+     * Rabu 9 Desember: 07.00 Lari 60 m putra KU 10 Final (101, Heat dan
+     * lintasan, dua heat), 08.00 Frog Jump (102, Lapangan), 09.00 Kanga's
+     * Escape (103, beregu dua regu), 10.00 UPP, 11.00 Lari 60 m putri (104,
+     * Start bersama), 12.00 ISHOMA. Kamis 10 Desember: 07.00 Lari 80 m putri
+     * KU 12 (105) belum dibagi.
+     */
+    private function siapkanBuku(): void
+    {
+        $status = new StatusPembayaran();
+        $hasil  = new HasilLomba();
+        $seri   = new SeriLintasan();
+
+        $putra = [];
+        for ($i = 1; $i <= 9; $i++) {
+            $putra[] = $this->atletPanel(['nama' => 'Atlet Putra ' . $i, 'nomor_dada' => (string) (2000 + $i), 'nomor' => $i <= 4 ? ['lari60putra', 'frog'] : ['lari60putra']]);
+        }
+        $putra[] = $this->atletPanel(['nama' => 'Atlet Tidak Ikut', 'nomor_dada' => '2099']);
+        $putri   = [];
+        for ($i = 1; $i <= 3; $i++) {
+            $putri[] = $this->atletPanel(['nama' => 'Atlet Putri ' . $i, 'jenis_kelamin' => 'P', 'nomor_dada' => (string) (2100 + $i), 'nomor' => ['lari60putri']]);
+        }
+
+        $maju = $this->buatPendaftaranPanel(['atlet' => [...$putra, ...$putri, ...$this->timPanel('kanga', 5)]]);
+        $lain = $this->buatPendaftaranPanel(['sekolah' => ['npsn' => '99999915', 'nama' => 'SD KARANGAN LAIN'], 'atlet' => $this->timPanel('kanga', 4)]);
+        $this->buatPendaftaranPanel(['sekolah' => ['npsn' => '99999916', 'nama' => 'SD KARANGAN BELUM'], 'atlet' => [$this->atletPanel(['nama' => 'Atlet Belum Lunas'])]]);
+        $status->tandaiLunas($maju['id']);
+        $status->tandaiLunas($lain['id']);
+
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk['lari60putri'])->update(['cara_start' => 'bersama']);
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['cara_start' => 'lapangan', 'jenis_hasil' => 'jarak']);
+        $tanpaLari = $this->db->table('atlet')->where('nama', 'Atlet Tidak Ikut')->get()->getRowArray();
+
+        foreach ([
+            'lari'  => ['lari60putra', self::RABU, '07:00:00', 101, ['jumlah_seri' => 2]],
+            'frog'  => ['frog', self::RABU, '08:00:00', 102, []],
+            'kanga' => ['kanga', self::RABU, '09:00:00', 103, []],
+            'putri' => ['lari60putri', self::RABU, '11:00:00', 104, []],
+            'belum' => ['lari80putri', self::KAMIS, '07:00:00', 105, null],
+        ] as $kunci => [$nomor, $tanggal, $jam, $kode, $bagi]) {
+            $id = $hasil->tambahBabak($this->idInduk[$nomor], 'Final', true, 'kosong')['id'];
+            $this->db->table('babak')->where('id', $id)->update(['tanggal' => $tanggal, 'jam_mulai' => $jam, 'nomor_acara' => $kode]);
+            $this->babak[$kunci] = $id;
+
+            if ($bagi !== null) {
+                $hasilBagi = $seri->bagiOtomatis($id, $bagi + ['benih' => 7]);
+                $this->assertArrayNotHasKey('galat', $hasilBagi, (string) ($hasilBagi['galat'] ?? ''));
+            }
+        }
+
+        // Ditandai Tidak ikut setelah dibagi: keluar dari daftar start.
+        $this->db->table('atlet')->where('id', $tanpaLari['id'])->update(['ikut' => 0]);
+
+        $sekarang = date('Y-m-d H:i:s');
+        $this->db->table('butir_jadwal')->insertBatch([
+            ['jenis' => 'upp', 'tanggal' => self::RABU, 'jam' => '10:00:00', 'nomor' => json_encode([$this->idInduk['lari60putra']]), 'teks' => '', 'dibuat_pada' => $sekarang, 'diubah_pada' => $sekarang],
+            ['jenis' => 'ishoma', 'tanggal' => self::RABU, 'jam' => '12:00:00', 'nomor' => null, 'teks' => '', 'dibuat_pada' => $sekarang, 'diubah_pada' => $sekarang],
+        ]);
+    }
+}

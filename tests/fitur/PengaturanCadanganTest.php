@@ -1,6 +1,7 @@
 <?php
 
 use App\Libraries\Cadangan\CadanganLengkap;
+use App\Libraries\HariLomba\PengaturanBuku;
 use App\Libraries\Istilah;
 use App\Libraries\Panel\BerkasBuktiBayar;
 use App\Libraries\Panel\PaketPendaftaran;
@@ -91,6 +92,7 @@ final class PengaturanCadanganTest extends UjiBasisData
         $this->assertFalse($zip->locateName('tabel/admin.jsonl'), 'Akun admin tidak ikut cadangan.');
         $this->assertFalse($zip->locateName('tabel/migrations.jsonl'));
         $this->assertNotFalse($zip->locateName('unggahan/videotron/' . str_repeat('ab', 16) . '.webp'));
+        $this->assertNotFalse($zip->locateName('unggahan/buku/' . str_repeat('ab', 16) . '.jpg'));
         $this->assertNotFalse($zip->locateName('unggahan/unduhan/' . str_repeat('cd', 16) . '.pdf'));
         $zip->close();
         $this->assertSame(CadanganLengkap::VERSI, $manifes['versi']);
@@ -108,6 +110,8 @@ final class PengaturanCadanganTest extends UjiBasisData
         $this->assertSame([], $impor['peringatan']);
         $this->assertSame('[{"nama":"Gabungan SD","kelompok_umur":[1,2]}]', (string) setting('Klasemen.gabungan'));
         $this->assertSame('unggahan/videotron/' . str_repeat('ab', 16) . '.webp', (string) setting('Videotron.latar'));
+        $this->assertSame('KEJUARAAN KARANGAN', PengaturanBuku::teksKaki());
+        $this->assertSame('JPG-sampul-karangan', file_get_contents((string) PengaturanBuku::gambar('sampul_acara')));
         // Istilah (F15-12) ikut cadangan pengaturan.
         $this->assertSame('COMP', Istilah::web('bib'));
         $this->assertSame('COMP', Istilah::laporan('bib'));
@@ -397,6 +401,10 @@ final class PengaturanCadanganTest extends UjiBasisData
         setting('Videotron.latar', 'unggahan/videotron/' . str_repeat('ab', 16) . '.webp');
         Istilah::simpan(['bib' => ['web' => 'COMP', 'laporan' => 'COMP']]);
         $this->tulisUnggahan('videotron/' . str_repeat('ab', 16) . '.webp', 'RIFF-latar-karangan');
+        // Pengaturan Buku (F15-18) dan gambarnya ikut cadangan.
+        setting('Buku.sampul_acara', 'unggahan/buku/' . str_repeat('ab', 16) . '.jpg');
+        setting('Buku.kaki', 'Kejuaraan Karangan');
+        $this->tulisUnggahan('buku/' . str_repeat('ab', 16) . '.jpg', 'JPG-sampul-karangan');
         $this->tulisUnggahan('unduhan/' . str_repeat('cd', 16) . '.pdf', '%PDF-1.4 juknis karangan');
         Services::resetSingle('settings');
     }
@@ -412,6 +420,8 @@ final class PengaturanCadanganTest extends UjiBasisData
         setting('Acara.nama', 'Acara Karangan Baru');
         Istilah::pakaiPaket('indonesia');
         unlink(Unggahan::folderDasar() . 'videotron' . DIRECTORY_SEPARATOR . str_repeat('ab', 16) . '.webp');
+        unlink(Unggahan::folderDasar() . 'buku' . DIRECTORY_SEPARATOR . str_repeat('ab', 16) . '.jpg');
+        setting('Buku.kaki', '');
         $this->tulisUnggahan('galeri/' . str_repeat('ef', 16) . '.webp', 'RIFF-sampul-baru');
         Services::resetSingle('settings');
     }

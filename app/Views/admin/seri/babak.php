@@ -129,6 +129,7 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
                     <?= komponen('tombol', ['label' => 'Susun babak berikut', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/susun'), 'varian' => 'kedua', 'ikon' => 'list-checks', 'ukuran' => 'kecil', 'atribut' => ['id' => 'tautan-susun-berikut', 'data-tautan-langkah' => 'susun']]) ?>
                 <?php endif ?>
                 <?php if ($babak['dibagi'] > 0) : ?>
+                    <?= komponen('tombol_pdf', ['href' => site_url('admin/seri/babak/' . $babak['id'] . '/lembar-acara/pdf'), 'tombol' => ['label' => 'Cetak lembar acara', 'varian' => 'hantu', 'ikon' => 'printer', 'ukuran' => 'kecil', 'atribut' => ['data-tautan-langkah' => 'lembar-acara']]]) ?>
                     <?= komponen('tombol_pdf', ['href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf'), 'tombol' => ['label' => 'Unduh PDF nomor ini', 'varian' => 'hantu', 'ikon' => 'download', 'ukuran' => 'kecil']]) ?>
                     <?php if ($babak['dikunci']) : ?>
                         <?= komponen('tombol_unduh', ['jenis' => 'jpg', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/jpg'), 'label' => 'Unduh flyer JPG daftar start per heat ' . $babak['nama'], 'teks' => 'Flyer JPG daftar start', 'atribut' => ['data-flyer-jpg' => 'heat']]) ?>

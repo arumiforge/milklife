@@ -1,8 +1,10 @@
 <?php
 
+use App\Libraries\HariLomba\PengaturanBuku;
 use App\Libraries\Panel\BerkasBuktiBayar;
 use App\Libraries\Panel\PaketPendaftaran;
 use App\Libraries\Pendaftaran\FotoPenanggungJawab;
+use App\Libraries\Unggahan;
 use CodeIgniter\HTTP\DownloadResponse;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
@@ -192,6 +194,60 @@ final class PanelPaketPendaftaranTest extends UjiBasisData
         (new PaketPendaftaran())->impor($this->zip);
 
         $this->seeNumRecords($jumlah, 'faq', []);
+    }
+
+    public function testPengaturanBukuIkutPindah(): void
+    {
+        $folder = WRITEPATH . 'uji-paket-buku-' . bin2hex(random_bytes(4));
+        mkdir($folder . '/buku', 0755, true);
+        Unggahan::gantiFolderDasar($folder);
+
+        try {
+            $sampul = 'unggahan/buku/' . str_repeat('ab', 16) . '.jpg';
+            $ttd    = 'unggahan/buku/' . str_repeat('cd', 16) . '.png';
+            file_put_contents($folder . '/buku/' . str_repeat('ab', 16) . '.jpg', 'JPG-sampul-karangan');
+            file_put_contents($folder . '/buku/' . str_repeat('cd', 16) . '.png', 'PNG-ttd-karangan');
+            setting('Buku.sampul_acara', $sampul);
+            setting('Buku.ttd1_gambar', $ttd);
+            setting('Buku.kaki', 'Kejuaraan Karangan');
+            setting('Buku.ttd1_nama', 'Budi Karangan');
+            $this->buatPendaftaranPanel();
+
+            (new PaketPendaftaran())->ekspor($this->zip);
+
+            $zip = new ZipArchive();
+            $this->assertTrue($zip->open($this->zip));
+            $this->assertSame('JPG-sampul-karangan', $zip->getFromName('buku/' . str_repeat('ab', 16) . '.jpg'));
+            $zip->close();
+
+            // Server baru: tanpa pendaftaran, pengaturan buku lain dengan gambar lain.
+            $this->db->query('DELETE FROM pendaftaran');
+            $this->hapusBerkas();
+            helper('filesystem');
+            delete_files($folder . '/buku');
+            file_put_contents($folder . '/buku/' . str_repeat('ef', 16) . '.png', 'PNG-logo-lama');
+            setting('Buku.sampul_acara', '');
+            setting('Buku.ttd1_gambar', '');
+            setting('Buku.logo_kiri', 'unggahan/buku/' . str_repeat('ef', 16) . '.png');
+            setting('Buku.kaki', 'Lain');
+            setting('Buku.ttd1_nama', '');
+
+            (new PaketPendaftaran())->impor($this->zip);
+
+            $nilai = PengaturanBuku::semua();
+            $this->assertSame('Kejuaraan Karangan', $nilai['kaki']);
+            $this->assertSame('Budi Karangan', $nilai['ttd1_nama']);
+            $this->assertSame('', $nilai['logo_kiri']);
+            $this->assertFileDoesNotExist($folder . '/buku/' . str_repeat('ef', 16) . '.png', 'Gambar buku lama server ini dihapus.');
+            $this->assertMatchesRegularExpression(PengaturanBuku::POLA_JALUR, $nilai['sampul_acara']);
+            $this->assertSame('JPG-sampul-karangan', file_get_contents((string) PengaturanBuku::gambar('sampul_acara')));
+            $this->assertSame('PNG-ttd-karangan', file_get_contents((string) PengaturanBuku::gambar('ttd1_gambar')));
+        } finally {
+            Unggahan::gantiFolderDasar(null);
+            helper('filesystem');
+            delete_files($folder, true);
+            @rmdir($folder);
+        }
     }
 
     public function testImporDitolakBilaNomorLombaTidakAdaDanTidakAdaYangTersimpan(): void
