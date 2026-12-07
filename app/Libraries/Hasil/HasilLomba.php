@@ -231,7 +231,10 @@ final class HasilLomba
      * `nomor_acara` (F11-07): nomor acara babak, `null` bila belum diberi.
      * `jumlah_seri` dan `seri_dikunci` (F9-08): seri sudah dibagi dan dikunci.
      *
-     * @return array{id: int, nama: string, final: bool, urutan: int, nomor_acara: int|null, jumlah_seri: int|null, seri_dikunci: bool, nomor: array<string, mixed>}|null
+     * `angin_seri` dan `ketinggian` (F15-14): angin per heat (heat => teks) dan
+     * daftar ketinggian Lompat Tinggi (sentimeter, naik).
+     *
+     * @return array{id: int, nama: string, final: bool, urutan: int, nomor_acara: int|null, jumlah_seri: int|null, seri_dikunci: bool, angin_seri: array<int, string>, ketinggian: list<int>, nomor: array<string, mixed>}|null
      */
     public function babak(int $id): ?array
     {
@@ -247,6 +250,8 @@ final class HasilLomba
             'id' => (int) $b['id'], 'nama' => (string) $b['nama'], 'final' => (int) $b['final'] === 1, 'urutan' => (int) $b['urutan'], 'nomor_acara' => self::nomorAcara($b),
             // Keadaan seri untuk kotak Alur isian (F13-05).
             'jumlah_seri' => isset($b['jumlah_seri']) ? (int) $b['jumlah_seri'] : null, 'seri_dikunci' => ($b['seri_dikunci_pada'] ?? null) !== null,
+            // Isian laporan (F15-14): angin per heat dan daftar ketinggian Lompat Tinggi.
+            'angin_seri' => Angin::bacaSeri($b['angin_seri'] ?? null), 'ketinggian' => LompatTinggi::bacaDaftar($b['ketinggian'] ?? null),
             'nomor' => $nomor,
         ];
     }
@@ -297,11 +302,15 @@ final class HasilLomba
      * teks untuk kotak isian (dengan seperseribu bila ada), `versi` penanda
      * perubahan baris.
      *
+     * F15-14: `angin_percobaan` angin tiap lompatan (Lompat Jauh, `null` bila
+     * tidak diisi), `angin_teks` teksnya sepanjang percobaan, `ketinggian`
+     * tanda O/X/P per ketinggian (Lompat Tinggi, sentimeter => tanda).
+     *
      * `peringkat` dan `urutan_tiba` (F12-02, K197): isian juri apa adanya.
      *
      * `rekor` (F11-06): hasil ini membuat rekor kejuaraan (tanda CR).
      *
-     * @return list<array{id: int, kunci: string, nama: string, sekolah: string, npsn: string|null, jenjang: string, pendaftaran_id: int, nomor_dada: string|null, anggota: list<string>, prestasi: int|null, prestasi_teks: string, rincian: list<array{nama: string, prestasi: string, poin: int, luar: string|null}>, rincian_isian: array<string, string>, keterangan: string|null, pasal: string|null, peringkat: int|null, urutan_tiba: int|null, seri: int|null, lintasan: int|null, percobaan: list<int|string|null>|null, percobaan_teks: list<string>, seperseribu: int|null, prestasi_isian: string, versi: int, rekor: bool}>
+     * @return list<array{id: int, kunci: string, nama: string, sekolah: string, npsn: string|null, jenjang: string, pendaftaran_id: int, nomor_dada: string|null, anggota: list<string>, prestasi: int|null, prestasi_teks: string, rincian: list<array{nama: string, prestasi: string, poin: int, luar: string|null}>, rincian_isian: array<string, string>, keterangan: string|null, pasal: string|null, peringkat: int|null, urutan_tiba: int|null, seri: int|null, lintasan: int|null, percobaan: list<int|string|null>|null, percobaan_teks: list<string>, angin_percobaan: list<string|null>|null, angin_teks: list<string>, ketinggian: array<int, string>|null, seperseribu: int|null, prestasi_isian: string, versi: int, rekor: bool}>
      */
     public function hasilBabak(int $babakId, array $nomor): array
     {
@@ -327,6 +336,8 @@ final class HasilLomba
         $jarak      = $jenisHasil === JenisHasil::JARAK;
         $jumlahP    = (int) ($nomor['jumlah_percobaan'] ?? Percobaan::BAWAAN);
         $tangan     = $jenisHasil === JenisHasil::WAKTU && ($nomor['waktu_tangan'] ?? false) === true;
+        $anginCoba  = Angin::perLompatan($nomor);
+        $tinggi     = LompatTinggi::adalah($nomor);
 
         foreach ($baris as $b) {
             $prestasi  = $b['prestasi'] === null ? null : (int) $b['prestasi'];
@@ -379,6 +390,10 @@ final class HasilLomba
                 // Aturan nomor: percobaan lompat/lempar dan seperseribu (F9-09).
                 'percobaan'      => $percobaan,
                 'percobaan_teks' => $jarak ? Percobaan::teks($percobaan, max($jumlahP, count($percobaan ?? []))) : [],
+                // Isian laporan (F15-14): angin tiap lompatan (Lompat Jauh) dan tanda O/X/P (Lompat Tinggi).
+                'angin_percobaan' => $anginCoba ? Angin::bacaPercobaan($b['angin_percobaan'] ?? null) : null,
+                'angin_teks'      => $anginCoba ? Angin::teks(Angin::bacaPercobaan($b['angin_percobaan'] ?? null), max($jumlahP, count($percobaan ?? []))) : [],
+                'ketinggian'      => $tinggi ? LompatTinggi::baca($b['ketinggian'] ?? null) : null,
                 'seperseribu'    => $ribu,
                 'prestasi_isian' => $ribu !== null ? Prestasi::tulisSeperseribu($ribu) : $teks,
                 'versi'          => (int) ($b['versi'] ?? 0),
@@ -748,6 +763,10 @@ final class HasilLomba
      *   kosong = tidak ada. Peringkat sama boleh. Peringkat dikosongkan
      *   sendiri bila keterangan DNS, DNF, DQ, atau NM. Kunci yang tidak
      *   dikirim mempertahankan isian tersimpan.
+     * - `angin`: daftar teks angin tiap lompatan, sejajar `percobaan` (Lompat
+     *   Jauh, F15-14); tidak dikirim = angin tersimpan tetap.
+     * - `ketinggian`: sentimeter => tanda O/X/P (Lompat Tinggi, F15-14), hanya
+     *   ketinggian di daftar babak; tidak dikirim = tanda tersimpan tetap.
      * - `versi`: `hasilBabak()['versi']` saat isian dibuka; bila baris sudah
      *   diubah sejak itu, simpanan ditolak dengan `PESAN_BENTROK`.
      *
@@ -787,7 +806,7 @@ final class HasilLomba
                 continue;
             }
 
-            $urai = $this->uraiBaris($nomor, $barisSkor, $baris);
+            $urai = $this->uraiBaris($nomor, $barisSkor, $baris, $babak['ketinggian']);
 
             if (isset($urai['galat'])) {
                 $galat[$id] = $urai['galat'];
@@ -832,7 +851,7 @@ final class HasilLomba
             $ubah    = [];
             $bentrok = [];
 
-            foreach ($this->db->table('hasil')->select('id, prestasi, rincian, percobaan, seperseribu, keterangan, pasal, peringkat, urutan_tiba, lintasan, versi')->where('babak_id', $babakId)->get()->getResultArray() as $h) {
+            foreach ($this->db->table('hasil')->select('id, prestasi, rincian, percobaan, angin_percobaan, seperseribu, ketinggian, keterangan, pasal, peringkat, urutan_tiba, lintasan, versi')->where('babak_id', $babakId)->get()->getResultArray() as $h) {
                 $kini[(int) $h['id']] = $h;
             }
 
@@ -1044,10 +1063,11 @@ final class HasilLomba
      * @param array<string, mixed>                      $nomor     `nomor()`
      * @param array<string, list<array{0: int, 1: int}>> $barisSkor baris tabel skor (multi)
      * @param array<string, mixed>                      $baris     isian baris
+     * @param list<int>                                 $tinggi    daftar ketinggian babak (Lompat Tinggi, F15-14)
      *
-     * @return array{data: array{prestasi: int|null, rincian: string|null, percobaan: string|null, seperseribu: int|null, keterangan: string|null, pasal?: string|null}, percobaan: bool}|array{galat: string}
+     * @return array{data: array{prestasi: int|null, rincian: string|null, percobaan: string|null, seperseribu: int|null, keterangan: string|null, pasal?: string|null, angin_percobaan?: string|null, ketinggian?: string|null}, percobaan: bool}|array{galat: string}
      */
-    private function uraiBaris(array $nomor, array $barisSkor, array $baris): array
+    private function uraiBaris(array $nomor, array $barisSkor, array $baris, array $tinggi = []): array
     {
         $jenis     = $nomor['jenis_hasil'];
         $rincian   = null;
@@ -1119,6 +1139,27 @@ final class HasilLomba
         // Pasal tidak dikirim (isian wasit, K239): pasal DQ tersimpan tidak disentuh.
         if ($keterangan === 'DQ' && ! array_key_exists('pasal', $baris)) {
             unset($data['pasal']);
+        }
+
+        // Isian laporan (F15-14), hanya bila dikirim: angin tiap lompatan dan tanda O/X/P.
+        if (is_array($baris['angin'] ?? null) && Angin::perLompatan($nomor)) {
+            $angin = Angin::uraiPercobaan($baris['angin'], (int) $nomor['jumlah_percobaan']);
+
+            if ($angin['galat'] !== null) {
+                return ['galat' => $angin['galat']];
+            }
+
+            $data['angin_percobaan'] = Angin::tulisPercobaan($angin['angin']);
+        }
+
+        if (is_array($baris['ketinggian'] ?? null) && LompatTinggi::adalah($nomor)) {
+            $tanda = LompatTinggi::urai($baris['ketinggian'], $tinggi);
+
+            if ($tanda['galat'] !== null) {
+                return ['galat' => $tanda['galat']];
+            }
+
+            $data['ketinggian'] = LompatTinggi::tulis($tanda['ketinggian']);
         }
 
         return ['data' => $data, 'percobaan' => $adaCoba];

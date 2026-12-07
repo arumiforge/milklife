@@ -26,6 +26,12 @@
  *   (lapangan, start bersama satu kelompok) tanpa judul. Babak berperingkat
  *   gabungan (Final beberapa heat, start bersama beberapa kelompok) diberi
  *   catatan bahwa peringkat diisi gabungan semua heat atau kelompok.
+ * - Isian laporan (F15-14), tidak wajib: kotak Angin per heat untuk nomor
+ *   waktu Heat dan lintasan (`Angin::perHeat()`), kotak angin di bawah tiap
+ *   percobaan Lompat Jauh (`Angin::perLompatan()`), dan Lompat Tinggi
+ *   (`LompatTinggi::adalah()`): daftar ketinggian per babak (formulir
+ *   `#ketinggian`) dan tanda O/X/P per ketinggian di kartu; prestasi Lompat
+ *   Tinggi diisi langsung, tanpa kotak percobaan.
  *
  * @var CodeIgniter\View\View $this
  * @var array<string, mixed>  $babak  `SeriLintasan::babak()`
@@ -33,12 +39,16 @@
  * @var int|null              $buka    seri yang dibuka (`?seri=`)
  * @var array{seri: int, isian: array<int|string, mixed>, galat: array<int, string>}|null $kembali isian yang ditolak (tanpa skrip)
  * @var bool                  $admin   akun admin (tautan ke hasil nomor untuk Terbitkan, dan ke foto lembar juri)
+ * @var array<int, string>    $anginSeri  angin tersimpan per heat (F15-14)
+ * @var list<int>             $ketinggian daftar ketinggian Lompat Tinggi (F15-14)
  */
 
+use App\Libraries\Hasil\Angin;
 use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\LembarJuri;
+use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\UnduhanSeri;
 use App\Libraries\Pendaftaran\Regu;
@@ -60,6 +70,14 @@ $satu     = LembarJuri::satuDaftar($babak);
 $sebutanBagian = LembarJuri::sebutanSeri($babak);
 $gabungan = (bool) ($babak['peringkat_gabungan'] ?? false);
 $sebaris  = $lapangan === ['peringkat'];
+// Isian laporan (F15-14).
+$anginHeat  = Angin::perHeat($nomor);
+$anginCoba  = Angin::perLompatan($nomor);
+$tinggi     = LompatTinggi::adalah($nomor);
+$anginSeri  ??= [];
+$ketinggian ??= [];
+$ulangTinggi = session()->getFlashdata('ketinggian_wasit');
+$teksTinggi  = is_array($ulangTinggi) && ($ulangTinggi['babak'] ?? null) === $babak['id'] ? (string) $ulangTinggi['teks'] : implode(' ', array_map(LompatTinggi::tulisTinggi(...), $ketinggian));
 $pertama  = null;
 
 foreach ($seri as $n => $s) {
@@ -72,6 +90,7 @@ foreach ($seri as $n => $s) {
 $pertama ??= array_key_first($seri);
 
 $petunjuk = match (true) {
+    $tinggi                       => 'Lompat Tinggi: isi daftar ketinggian babak ini dulu, lalu tanda tiap ketinggian per atlet: O berhasil, XO, XXO, XXX gagal tiga kali, P lewat. Prestasi (tinggi terbaik dalam meter, misalnya 1,35) diisi dari lembar wasit; sistem tidak menghitungnya dari tanda.',
     $tangan                       => 'Waktu tangan: tulis waktu stopwatch seperti 12,34 atau 12,4; dibulatkan ke atas ke 0,1 detik saat tersimpan.',
     $jenis === JenisHasil::WAKTU => 'Tulis waktu seperti 12,34, atau 2:05,10 untuk lari jauh. Waktu foto finis boleh sampai seperseribu detik, misalnya 12,345.',
     $jenis === JenisHasil::JARAK => 'Tulis jarak tiap percobaan dalam meter, misalnya 3,45. Tekan X untuk percobaan gagal; kosongkan percobaan yang tidak dilakukan. Prestasinya jarak sah terjauh; bila semua X, keterangan NM terisi sendiri.',
@@ -80,7 +99,7 @@ $petunjuk = match (true) {
 };
 $isiApa = match ($jenis) {
     JenisHasil::WAKTU => in_array('lintasan', $lapangan, true) ? 'lintasan, peringkat, kedatangan, dan waktu' : 'peringkat, kedatangan, dan waktu',
-    JenisHasil::JARAK => 'tiap percobaan dan peringkat',
+    JenisHasil::JARAK => $tinggi ? 'tanda tiap ketinggian, prestasi, dan peringkat' : 'tiap percobaan dan peringkat',
     JenisHasil::POIN  => 'peringkat dan poin',
     default           => 'prestasi tiap komponen dan peringkat',
 };
@@ -117,6 +136,8 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
             Sistem menyimpan persis seperti yang diisi dan tidak menghitung peringkat. Peringkat yang sama boleh. <?= esc($petunjuk) ?>
             Pilih DNS, DNF, atau DQ untuk peserta yang tidak start, tidak finis, atau didiskualifikasi.
             <?php if ($jenis === JenisHasil::JARAK) : ?>Pilih r bila peserta mundur: prestasi sebelum mundur tetap dinilai.<?php endif ?>
+            <?php if ($anginHeat) : ?>Angin tiap heat boleh diisi untuk laporan, misalnya +1,2 atau -0,7, atau NWI bila tidak terukur.<?php endif ?>
+            <?php if ($anginCoba) : ?>Angin tiap lompatan boleh diisi di bawah percobaannya, misalnya +1,2 atau -0,7, atau NWI.<?php endif ?>
         </p>
         <?php if ($gabungan) : ?>
             <p class="mt-3 flex items-start gap-1.5 rounded-xl bg-oranye-50 p-3 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>
@@ -134,6 +155,22 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
             <div class="mt-3"><?= komponen('peringatan', ['jenis' => 'peringatan', 'judul' => 'Tabel skor belum dipilih', 'isi' => 'Nomor ini belum punya tabel skor, jadi hasilnya belum bisa diisi. ' . ($admin ? 'Pilih tabel skor dan komponennya di Pengaturan &gt; Nomor lomba.' : 'Minta admin panitia memilih tabel skornya.')]) ?></div>
         <?php endif ?>
     </section>
+
+    <?php if ($tinggi) : ?>
+        <section id="ketinggian" class="scroll-mt-20 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-ketinggian" data-ketinggian>
+            <h2 id="judul-ketinggian" class="text-base font-bold text-gray-900">Daftar ketinggian</h2>
+            <p class="text-sm text-gray-600">Tulis semua ketinggian babak ini dari yang terendah, dipisah spasi, dalam meter seperti 1,10 atau sentimeter seperti 110. Daftar ini menjadi kolom tanda O/X/P di kartu atlet dan di laporan.</p>
+            <form action="<?= site_url('admin/wasit/babak/' . $babak['id'] . '/ketinggian') ?>" method="post" class="mt-3 flex flex-wrap items-end gap-2">
+                <?= csrf_field() ?>
+                <div class="min-w-0 flex-1 basis-64">
+                    <label for="isian-ketinggian" class="block text-xs font-semibold text-gray-600">Ketinggian (m)</label>
+                    <input type="text" id="isian-ketinggian" name="ketinggian" value="<?= esc($teksTinggi, 'attr') ?>" autocomplete="off" maxlength="400" placeholder="1,10 1,15 1,20 1,25" class="<?= $kelasTeks ?> pe-2" data-isian-ketinggian>
+                </div>
+                <?= komponen('tombol', ['label' => 'Simpan daftar ketinggian', 'tipe' => 'submit', 'ikon' => 'save', 'varian' => 'kedua']) ?>
+            </form>
+            <p class="mt-2 text-sm text-gray-700"><?= $ketinggian === [] ? 'Belum ada ketinggian.' : count($ketinggian) . ' ketinggian: ' . esc(implode(' · ', array_map(LompatTinggi::tulisTinggi(...), $ketinggian))) . ' m.' ?></p>
+        </section>
+    <?php endif ?>
 
     <?php if ($seri === []) : ?>
         <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'users', 'judul' => 'Belum ada peserta', 'teks' => $admin ? 'Babak ini belum punya peserta. Atur pesertanya di halaman hasil babak atau di Heat dan lintasan.' : 'Babak ini belum punya peserta. Minta admin panitia mengatur pesertanya, lalu muat ulang halaman ini.']) ?>
@@ -185,6 +222,14 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                     <?= komponen('tombol', ['label' => 'Buang', 'varian' => 'kedua', 'ikon' => 'trash-2', 'atribut' => ['data-draf-buang' => '1']]) ?>
                                 </div>
                             </div>
+                            <?php if ($anginHeat && $n !== 0) : ?>
+                                <?php $nilaiAngin = is_string($ulang['angin'] ?? null) ? $ulang['angin'] : ($anginSeri[$n] ?? ''); ?>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <label for="angin-<?= $n ?>" class="text-sm font-semibold text-gray-700">Angin <?= esc(mb_strtolower($nama)) ?> (m/s)</label>
+                                    <input type="text" id="angin-<?= $n ?>" name="angin" value="<?= esc($nilaiAngin, 'attr') ?>" autocomplete="off" maxlength="5" placeholder="+1,2" class="<?= $kelasAngka ?> w-24 text-base" data-angin-seri aria-describedby="angin-<?= $n ?>-bantu">
+                                    <span id="angin-<?= $n ?>-bantu" class="text-xs text-gray-600">Tidak wajib. Contoh +1,2, -0,7, atau NWI.</span>
+                                </div>
+                            <?php endif ?>
                             <ol class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:group-data-[panel-foto=kanan]/wasit:grid-cols-1 lg:group-data-[panel-foto=kiri]/wasit:grid-cols-1 2xl:group-data-[panel-foto=kanan]/wasit:grid-cols-2 2xl:group-data-[panel-foto=kiri]/wasit:grid-cols-2" aria-label="<?= $beregu ? 'Regu' : 'Atlet' ?> <?= esc($nama, 'attr') ?>">
                                 <?php foreach (array_values($s['peserta']) as $urut => $p) : ?>
                                     <?php
@@ -195,7 +240,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                     $nilai  = static fn (string $k, string $asal): string => is_string($isi[$k] ?? null) ? $isi[$k] : $asal;
                                     $angka  = static fn (string $k): string => $nilai($k, $p[$k] === null ? '' : (string) $p[$k]);
                                     $salah  = $ulang['galat'][$id] ?? null;
-                                    $tanpaCoba = $jenis === JenisHasil::JARAK && $p['percobaan'] === null && $p['prestasi'] !== null;
+                                    $tanpaCoba = ! $tinggi && $jenis === JenisHasil::JARAK && $p['percobaan'] === null && $p['prestasi'] !== null;
                                     // Regu: nama regu dari kunci `r:<pendaftaran>:<regu>`; sekolah di baris kedua.
                                     $judul  = $beregu ? Regu::label(explode(':', (string) $p['kunci'], 3)[2] ?? '') : $p['nama'];
                                     $bib    = $beregu ? '' : (string) ($p['nomor_dada'] ?? '');
@@ -222,7 +267,24 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                             </div>
                                         <?php endif ?>
 
-                                        <?php if ($jenis === JenisHasil::JARAK) : ?>
+                                        <?php if ($tinggi) : ?>
+                                            <fieldset class="mt-2">
+                                                <legend class="<?= $label ?>">Ketinggian (O/X/P)</legend>
+                                                <?php if ($ketinggian === []) : ?>
+                                                    <p class="text-xs text-gray-600">Isi daftar ketinggian di atas dulu.</p>
+                                                <?php else : ?>
+                                                    <div class="grid grid-cols-4 gap-1.5">
+                                                        <?php foreach ($ketinggian as $cm) : ?>
+                                                            <?php $tanda = is_array($isi['ketinggian'] ?? null) && is_string($isi['ketinggian'][$cm] ?? null) ? $isi['ketinggian'][$cm] : ($p['ketinggian'][$cm] ?? ''); ?>
+                                                            <div class="min-w-0">
+                                                                <label for="<?= $awal ?>-t<?= $cm ?>" class="block text-center text-[11px] font-semibold text-gray-600 tabular-nums"><?= esc(LompatTinggi::tulisTinggi($cm)) ?></label>
+                                                                <input type="text" id="<?= $awal ?>-t<?= $cm ?>" name="<?= $dasar ?>[ketinggian][<?= $cm ?>]" value="<?= esc($tanda, 'attr') ?>" autocomplete="off" autocapitalize="characters" maxlength="3" placeholder="–" class="<?= $kelasAngka ?> h-10 text-base uppercase" data-isian-wasit="ketinggian" data-tinggi="<?= $cm ?>">
+                                                            </div>
+                                                        <?php endforeach ?>
+                                                    </div>
+                                                <?php endif ?>
+                                            </fieldset>
+                                        <?php elseif ($jenis === JenisHasil::JARAK) : ?>
                                             <fieldset class="mt-2">
                                                 <legend class="<?= $label ?>">Percobaan (meter)</legend>
                                                 <div class="grid grid-cols-3 gap-2">
@@ -234,6 +296,15 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                             <button type="button" hidden class="h-11 w-8 shrink-0 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 aria-pressed:border-red-600 aria-pressed:bg-red-600 aria-pressed:text-white" data-tombol-gagal="<?= $awal ?>-p<?= $i ?>" aria-pressed="<?= strtoupper($teks) === 'X' ? 'true' : 'false' ?>" aria-label="Percobaan <?= $i + 1 ?> gagal">X</button>
                                                         </div>
                                                     <?php endforeach ?>
+                                                    <?php if ($anginCoba) : ?>
+                                                        <?php foreach ($p['angin_teks'] as $i => $teksAngin) : ?>
+                                                            <?php $teksAngin = is_array($isi['angin'] ?? null) && is_string($isi['angin'][$i] ?? null) ? $isi['angin'][$i] : $teksAngin; ?>
+                                                            <div class="min-w-0">
+                                                                <label for="<?= $awal ?>-a<?= $i ?>" class="block truncate text-center text-[11px] font-semibold text-gray-600">Angin <?= $i + 1 ?></label>
+                                                                <input type="text" id="<?= $awal ?>-a<?= $i ?>" name="<?= $dasar ?>[angin][]" value="<?= esc($teksAngin, 'attr') ?>" autocomplete="off" maxlength="5" placeholder="+1,2" class="<?= $kelasAngka ?> h-9 text-sm" data-isian-wasit="angin" data-angin="<?= $i ?>">
+                                                            </div>
+                                                        <?php endforeach ?>
+                                                    <?php endif ?>
                                                 </div>
                                             </fieldset>
                                         <?php elseif ($jenis === JenisHasil::MULTI) : ?>
@@ -254,7 +325,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                 <?= $kotakAngka('peringkat', $awal, $dasar, $angka('peringkat')) ?>
                                             <?php endif ?>
                                             <div class="min-w-0">
-                                                <?php if ($jenis === JenisHasil::JARAK && ! $tanpaCoba) : ?>
+                                                <?php if ($jenis === JenisHasil::JARAK && ! $tanpaCoba && ! $tinggi) : ?>
                                                     <span class="<?= $label ?> text-center" id="<?= $awal ?>-terbaik">Terbaik (m)</span>
                                                     <p class="<?= $kelasTampil ?>" aria-labelledby="<?= $awal ?>-terbaik" data-terbaik><?= $p['prestasi'] === null ? '–' : esc($p['prestasi_teks']) ?></p>
                                                 <?php elseif ($jenis === JenisHasil::MULTI) : ?>

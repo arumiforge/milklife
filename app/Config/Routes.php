@@ -386,6 +386,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('wasit', 'WasitController::index');
     $routes->get('wasit/babak/(:num)', 'WasitController::babak/$1');
     $routes->post('wasit/babak/(:num)', 'WasitController::simpan/$1');
+    // Daftar ketinggian Lompat Tinggi untuk laporan (F15-14).
+    $routes->post('wasit/babak/(:num)/ketinggian', 'WasitController::ketinggian/$1');
     // ---------- Akhir isian wasit ----------
 
     // Klasemen sekolah per kelompok umur, semua nomor termasuk yang belum terbit (F8-05).

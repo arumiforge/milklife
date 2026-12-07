@@ -21,6 +21,10 @@
  * `JadwalPertandingan::periksa()` juga menerima `05/12/2026`. Jam mulai memakai
  * `komponen('isian_jam')` (24 jam `07.00`, `aset/js/isian-jam.js`, K217).
  *
+ * F15-14: angin per heat di samping nama heat, angin tiap lompatan dan
+ * tanda O/X/P Lompat Tinggi di bawah prestasi; diisi di Isian wasit, di sini
+ * hanya ditampilkan.
+ *
  * @var CodeIgniter\View\View      $this
  * @var array<string, mixed>       $babak      `HasilLomba::babak()`
  * @var list<array<string, mixed>> $hasil      `HasilLomba::hasilBabak()`
@@ -39,6 +43,7 @@ use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\LembarJuri;
+use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\Peringkat;
 
 $nomor  = $babak['nomor'];
@@ -233,7 +238,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                         <?php if (! $beregu) : ?><span class="font-semibold text-gray-600"><?= esc((string) $h['nomor_dada']) ?></span><?php endif ?>
                                         <span class="font-semibold break-words text-gray-900"><?= esc($h['nama']) ?></span>
                                         <?php if (! $beregu) : ?><span class="block text-sm break-words text-gray-600"><?= esc($h['sekolah']) ?></span><?php endif ?>
-                                        <?php if ($h['seri'] !== null && ! $satuDaftar) : ?><span class="block text-xs font-semibold text-oranye-700"><?= esc(LembarJuri::namaSeri($babak, (int) $h['seri'])) ?></span><?php endif ?>
+                                        <?php if ($h['seri'] !== null && ! $satuDaftar) : ?><span class="block text-xs font-semibold text-oranye-700"><?= esc(LembarJuri::namaSeri($babak, (int) $h['seri'])) ?><?php if (isset($babak['angin_seri'][(int) $h['seri']])) : ?><span class="font-normal text-gray-600" data-angin-seri> · angin <?= esc($babak['angin_seri'][(int) $h['seri']]) ?></span><?php endif ?></span><?php endif ?>
                                         <?php // Versi baris (F9-09): simpanan ditolak bila baris ini sudah diubah di Isian wasit sejak halaman dibuka. ?>
                                         <input type="hidden" name="hasil[<?= $h['id'] ?>][versi]" value="<?= $h['versi'] ?>">
                                     </td>
@@ -265,6 +270,13 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                             <?= $salah ? 'aria-invalid="true" aria-describedby="' . $id . '-galat"' : '' ?>>
                                         <?php if ($h['percobaan'] !== null) : ?>
                                             <p class="mt-1 text-xs text-gray-600" data-percobaan>Percobaan: <?= esc(implode(' / ', array_map(static fn (string $p): string => $p === '' ? '–' : $p, $h['percobaan_teks']))) ?></p>
+                                        <?php endif ?>
+                                        <?php // Isian laporan dari Isian wasit (F15-14), hanya ditampilkan. ?>
+                                        <?php if (($h['angin_percobaan'] ?? null) !== null) : ?>
+                                            <p class="mt-1 text-xs text-gray-600" data-angin-percobaan>Angin: <?= esc(implode(' / ', array_map(static fn (string $a): string => $a === '' ? '–' : $a, $h['angin_teks']))) ?></p>
+                                        <?php endif ?>
+                                        <?php if (($h['ketinggian'] ?? null) !== null) : ?>
+                                            <p class="mt-1 text-xs text-gray-600" data-ketinggian>Ketinggian: <?= esc(LompatTinggi::ringkasan($h['ketinggian'])) ?></p>
                                         <?php endif ?>
                                         <?php if ($salah) : ?><p id="<?= $id ?>-galat" class="mt-1 text-sm font-medium text-red-700"><?= esc($galat[$h['id']]) ?></p><?php endif ?>
                                     </td>

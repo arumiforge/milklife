@@ -4,6 +4,7 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
 use App\Libraries\Hasil\FotoLembarJuri;
+use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\SesiLomba;
@@ -25,7 +26,9 @@ use DateTimeImmutable;
  *   ponsel), dan foto lembar juri heat itu (`aset/js/admin-juri.js`).
  * - `simpan`: satu heat lewat `IsianWasit::simpanSeri()`. Dari skrip
  *   (`aset/js/admin-wasit.js`) dijawab JSON, tanpa skrip dialihkan kembali ke
- *   heat itu (isian yang salah dikembalikan lewat sesi kilat).
+ *   heat itu (isian yang salah dikembalikan lewat sesi kilat). Angin heat
+ *   (`angin`, F15-14) ikut disimpan.
+ * - `ketinggian`: daftar ketinggian Lompat Tinggi satu babak (F15-14).
  */
 class WasitController extends BaseController
 {
@@ -52,7 +55,12 @@ class WasitController extends BaseController
         $buka    = $this->request->getGet('seri');
         $kembali = session()->getFlashdata('isian_wasit');
 
+        $isian   = (new HasilLomba())->babak($id);
+
         return view('admin/wasit/babak', $heat + [
+            // Isian laporan (F15-14): angin per heat dan daftar ketinggian Lompat Tinggi.
+            'anginSeri'  => $isian['angin_seri'] ?? [],
+            'ketinggian' => $isian['ketinggian'] ?? [],
             'buka'    => is_numeric($buka) ? (int) $buka : null,
             'kembali' => is_array($kembali) && ($kembali['babak'] ?? null) === $id ? $kembali : null,
             'admin'   => ! SesiAdmin::terbatas(),
@@ -64,7 +72,8 @@ class WasitController extends BaseController
         $seri  = $this->request->getPost('seri');
         $seri  = is_string($seri) && preg_match('/^\d{1,2}$/D', $seri) === 1 ? (int) $seri : 0;
         $isian = $this->request->getPost('hasil');
-        $hasil = (new IsianWasit())->simpanSeri($id, $seri, is_array($isian) ? $isian : []);
+        $angin = $this->request->getPost('angin');
+        $hasil = (new IsianWasit())->simpanSeri($id, $seri, is_array($isian) ? $isian : [], is_string($angin) ? $angin : null);
 
         if ($this->request->isAJAX() || str_contains($this->request->getHeaderLine('Accept'), 'application/json')) {
             // Selalu 200: keadaan ada di `status`, supaya isian salah tidak menjadi galat di konsol peramban.
@@ -79,6 +88,24 @@ class WasitController extends BaseController
 
         return redirect()->to($alamat)
             ->with('pesan_galat', $hasil['pesan'])
-            ->with('isian_wasit', ['babak' => $id, 'seri' => $seri, 'isian' => is_array($isian) ? $isian : [], 'galat' => $hasil['galat']]);
+            ->with('isian_wasit', ['babak' => $id, 'seri' => $seri, 'isian' => is_array($isian) ? $isian : [], 'galat' => $hasil['galat'], 'angin' => is_string($angin) ? $angin : null]);
+    }
+
+    /**
+     * Daftar ketinggian Lompat Tinggi satu babak (F15-14), formulir biasa.
+     */
+    public function ketinggian(int $id): RedirectResponse
+    {
+        $teks  = $this->request->getPost('ketinggian');
+        $hasil = (new IsianWasit())->simpanKetinggian($id, is_string($teks) ? $teks : '');
+        $alamat = site_url('admin/wasit/babak/' . $id) . '#ketinggian';
+
+        if ($hasil['status'] === 'hilang') {
+            return redirect()->to(site_url('admin/wasit'))->with('pesan_galat', $hasil['pesan']);
+        }
+
+        return $hasil['status'] === 'tersimpan'
+            ? redirect()->to($alamat)->with('pesan_sukses', $hasil['pesan'])
+            : redirect()->to($alamat)->with('pesan_galat', $hasil['pesan'])->with('ketinggian_wasit', ['babak' => $id, 'teks' => is_string($teks) ? $teks : '']);
     }
 }
