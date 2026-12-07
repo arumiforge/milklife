@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Panel;
 
+use App\Libraries\HariLomba\PengaturanBuku;
 use App\Libraries\Hasil\Angin;
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\DataTabelSkor;
@@ -84,6 +85,10 @@ use ZipArchive;
  *   impor berhasil); bila tidak ada atau kosong, album server ini tetap.
  *   Album foto (F15-01, K267) tidak ikut dan tidak tersentuh impor: fotonya
  *   diunggah panitia saat lomba, jadi bukan bagian dari data pendaftaran.
+ *   `buku`: Pengaturan > Buku (F15-18): teks kaki, kota, penanda tangan,
+ *   dan jalur gambar; gambarnya di `buku/<acak>.<ekstensi>` dalam zip. Bila
+ *   ada, menggantikan pengaturan buku server ini (gambar lama dihapus); bila
+ *   tidak ada (paket lama), pengaturan buku server ini tetap.
  * - `berkas/penanggung-jawab/<acak>.jpg` dan `berkas/bukti-bayar/<acak>.jpg`.
  *
  * Kelompok umur dicocokkan menurut namanya, nomor lomba menurut nama kelompok
@@ -359,6 +364,7 @@ final class PaketPendaftaran
             }
         }
 
+        [$buku, $gambarBuku] = PengaturanBuku::untukPaket();
         $isi = [
             'versi'           => self::VERSI,
             'dibuat'          => date('Y-m-d H:i:s'),
@@ -388,6 +394,8 @@ final class PaketPendaftaran
             'galeri' => $galeri,
             // Rekor kejuaraan yang diisi admin (F11-06); rekor dari hasil dihitung ulang saat impor.
             'rekor' => (new Rekor($this->db))->ekspor($nomor),
+            // Pengaturan Buku Acara dan Buku Hasil (F15-18); gambarnya di folder `buku/` zip.
+            'buku' => $buku,
             'sekolah_disunting' => $this->db->table('sekolah')
                 ->select('npsn, nama, bentuk, jenjang, status, alamat, desa_kelurahan, kecamatan, kabupaten, disunting_pada')
                 ->where('disunting_pada IS NOT NULL', null, false)->orderBy('npsn')->get()->getResultArray(),
@@ -411,6 +419,10 @@ final class PaketPendaftaran
 
         foreach ($sampulGaleri as $jalur => $penuh) {
             $zip->addFile($penuh, 'galeri/' . basename($jalur));
+        }
+
+        foreach ($gambarBuku as $nama => $penuh) {
+            $zip->addFile($penuh, $nama);
         }
 
         if (! $zip->close()) {
@@ -463,6 +475,18 @@ final class PaketPendaftaran
             }
 
             $berkas = array_merge($berkas, $sampulBaru);
+            // Gambar buku dibaca sekarang (zip ditutup sebelum simpan), dipasang setelah simpan berhasil.
+            $buku       = is_array($isi['buku'] ?? null) ? $isi['buku'] : null;
+            $gambarBuku = [];
+
+            foreach ($buku === null ? [] : array_keys(PengaturanBuku::GAMBAR) as $kunci) {
+                $jalur = $buku[$kunci] ?? null;
+                $nama  = is_string($jalur) && preg_match(PengaturanBuku::POLA_JALUR, $jalur) === 1 ? PengaturanBuku::FOLDER . '/' . basename($jalur) : null;
+
+                if ($nama !== null) {
+                    $gambarBuku[$nama] = $zip->getFromName($nama);
+                }
+            }
         } finally {
             $zip->close();
         }
@@ -475,6 +499,11 @@ final class PaketPendaftaran
             }
 
             throw new RuntimeException('Data gagal disimpan, dan tidak ada yang tersimpan: ' . $e->getMessage(), 0, $e);
+        }
+
+        // Pengaturan buku dari paket (F15-18); paket lama tanpa `buku` membiarkan pengaturan server ini.
+        if ($buku !== null) {
+            PengaturanBuku::dariPaket($buku, static fn (string $nama): string|false => $gambarBuku[$nama] ?? false);
         }
 
         // Sampul album Galeri lama yang sudah diganti album dari paket (F9-06).

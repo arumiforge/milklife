@@ -360,6 +360,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('seri/babak/(:num)', 'SeriController::babak/$1');
     // Flyer JPG daftar start per heat, hanya babak yang dikunci (F14-07, K242).
     $routes->get('seri/babak/(:num)/jpg', 'SeriController::jpg/$1');
+    // Lembar acara satu babak setelah dibagi, sama dengan halaman Buku Acara (F15-18, K294).
+    $routes->get('seri/babak/(:num)/lembar-acara/pdf', 'BukuAcaraController::lembar/$1');
     $routes->post('seri/babak/(:num)/bagi', 'SeriController::bagi/$1');
     $routes->post('seri/babak/(:num)/geser', 'SeriController::geser/$1');
     // Susun babak berikut: panitia mencentang yang lolos (F12-02, K196).
@@ -401,6 +403,10 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('rekap-upp', 'RekapUppController::index');
     $routes->get('rekap-upp/(:num)/pdf', 'RekapUppController::pdf/$1');
     $routes->get('rekap-upp/(\d{4}-\d{2}-\d{2})/pdf', 'RekapUppController::pdfHari/$1');
+
+    // Buku Acara dan jadwal cetak, semua hari atau `?hari=` (F15-18, K294).
+    $routes->get('buku-acara/pdf', 'BukuAcaraController::buku');
+    $routes->get('jadwal-cetak/pdf', 'BukuAcaraController::jadwal');
 
     // Pengaturan (Tahap 2). Semua rute ditulis F2-01; pengendalinya dibuat
     // tugas masing-masing (rencana Tahap 2, "Rute"). Selama pengendalinya
@@ -544,6 +550,11 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         $routes->get('videotron', 'VideotronController::index');
         $routes->post('videotron', 'VideotronController::simpan');
         // ---------- Akhir papan videotron ----------
+
+        // ---------- Buku Acara dan Buku Hasil (F15-18, K294) ----------
+        $routes->get('buku', 'BukuController::index');
+        $routes->post('buku', 'BukuController::simpan');
+        // ---------- Akhir buku ----------
 
         // ---------- Teks berjalan dan jendela pengumuman (F12-06, K202) ----------
         $routes->get('teks-berjalan', 'TeksBerjalanController::index');
