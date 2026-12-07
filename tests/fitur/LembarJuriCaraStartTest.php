@@ -18,10 +18,11 @@ use Tests\Support\UjiHalaman;
  * Lembar juri dan isian wasit menurut cara start (F15-10, K272 butir 5):
  * Start bersama satu lembar per kelompok tanpa lintasan dengan urutan tiba
  * dan waktu, Lapangan satu daftar dengan kolom percobaan, Heat dan lintasan
- * tidak berubah; isian wasit tanpa kotak lintasan untuk start bersama dan
- * lapangan, sebutan pembungkus Heat n, Kelompok n, atau tanpa judul, dan
- * catatan peringkat gabungan untuk Final beberapa heat. Nama dan BIB
- * karangan.
+ * per heat; lembar resmi hemat kertas (K286): kepala satu baris, kolom Ket.,
+ * tanda tangan juri, tanpa catatan tambahan; isian wasit tanpa kotak
+ * lintasan untuk start bersama dan lapangan, sebutan pembungkus Heat n,
+ * Kelompok n, atau tanpa judul, dan catatan peringkat gabungan untuk Final
+ * beberapa heat. Nama dan BIB karangan.
  *
  * @internal
  */
@@ -46,14 +47,14 @@ final class LembarJuriCaraStartTest extends UjiBasisData
 
     public function testStartBersamaLembarJuriSatuDaftarTanpaLintasan(): void
     {
-        $babak = $this->babak('lari60putra', 'bersama', 30);
-        $x     = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0], false));
+        $babak = $this->babak('lari60putra', 'bersama', 40);
+        $x     = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0]));
 
-        // Satu daftar 30 atlet: tanpa lintasan dan tanpa judul heat, berkolom urutan tiba dan waktu.
+        // Satu daftar 40 atlet: tanpa lintasan dan tanpa judul heat, berkolom urutan tiba dan waktu.
         $this->assertSame(1, $x->query('//table[@data-cara-start="bersama"]')->length);
-        $this->assertSame(['No', 'BIB', 'Nama', 'Sekolah', 'Urutan tiba', 'Waktu'], $this->judulKolom($x));
-        $this->assertSame(30, $x->query('//table[@data-cara-start]/tbody/tr')->length);
-        $this->assertSame('(30 atlet)', trim((string) $x->query('//td[@class="heat"]')->item(0)?->textContent));
+        $this->assertSame(['No', 'BIB', 'Nama', 'Sekolah', 'Tiba', 'Waktu', 'Ket.'], $this->judulKolom($x));
+        $this->assertSame(40, $x->query('//table[@data-cara-start]/tbody/tr')->length);
+        $this->assertSame(0, $x->query('//td[@class="seri"]')->length, 'Satu daftar tanpa judul pembungkus.');
         $teks = (string) $x->query('//body')->item(0)?->textContent;
         $this->assertStringNotContainsString('Lintasan', $teks);
         $this->assertStringNotContainsString('Heat', $teks);
@@ -62,9 +63,9 @@ final class LembarJuriCaraStartTest extends UjiBasisData
         $this->assertSame(1, $x->query('//table[@data-cara-start]/thead[.//th[.="BIB"]]')->length);
 
         // BIB urut seperti urutan start.
-        $this->assertSame(array_map(static fn (int $i): string => sprintf('5%03d', $i), range(1, 30)), array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//table[@data-cara-start]/tbody/tr/td[2]'))));
+        $this->assertSame(array_map(static fn (int $i): string => sprintf('5%03d', $i), range(1, 40)), array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//table[@data-cara-start]/tbody/tr/td[2]'))));
 
-        // PDF dari panel: 30 baris tulis tidak muat satu halaman A4.
+        // PDF dari panel: 30 baris muat satu halaman A4, 40 baris berlanjut ke halaman kedua.
         $pdf = $this->bukaSebagaiAdmin('admin/juri/babak/' . $babak . '/pdf');
         $pdf->assertOK();
         $this->assertStringStartsWith('application/pdf', $pdf->response()->getHeaderLine('Content-Type'));
@@ -74,25 +75,24 @@ final class LembarJuriCaraStartTest extends UjiBasisData
     public function testStartBersamaBeberapaKelompokSatuLembarPerKelompok(): void
     {
         $babak = $this->babak('lari60putra', 'bersama', 12, 2);
-        $html  = LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0], false);
+        $html  = LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0]);
         $x     = $this->xpathHtml($html);
 
-        $this->assertSame(['Kelompok 1 (6 atlet)', 'Kelompok 2 (6 atlet)'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//td[@class="heat"]'))));
+        $this->assertSame(['Kelompok 1', 'Kelompok 2'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//td[@class="seri"]'))));
+        // Satu lembar per kelompok, masing-masing dengan tanda tangan juri.
         $this->assertSame(1, substr_count($html, '<pagebreak'));
-        // Judul babak diulang di setiap lembar, dengan catatan peringkat gabungan.
-        $this->assertSame(2, $x->query('//td[@class="babak"]')->length);
-        $this->assertStringContainsString('Peringkat gabungan semua kelompok', (string) $x->query('//td[@class="gabungan"]')->item(0)?->textContent);
+        $this->assertSame(2, $x->query('//table[@class="ttd"]')->length);
     }
 
     public function testLapanganLembarJuriSatuDaftarDenganPercobaan(): void
     {
         $babak = $this->babak('frog', 'lapangan', 9, null, JenisHasil::JARAK);
         $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['jumlah_percobaan' => 3]);
-        $x = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0], false));
+        $x = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0]));
 
-        $this->assertSame(['Urut', 'BIB', 'Nama / sekolah', '1', '2', '3', 'Terbaik'], $this->judulKolom($x));
+        $this->assertSame(['Urut', 'BIB', 'Nama / Sekolah', '1', '2', '3', 'Terbaik', 'Ket.'], $this->judulKolom($x));
         $this->assertSame(9, $x->query('//table[@data-cara-start]/tbody/tr')->length);
-        $this->assertSame('(9 atlet)', trim((string) $x->query('//td[@class="heat"]')->item(0)?->textContent));
+        $this->assertSame(0, $x->query('//td[@class="seri"]')->length);
         $this->assertStringNotContainsString('Heat', (string) $x->query('//body')->item(0)?->textContent);
         $this->assertStringNotContainsString('Kelompok', (string) $x->query('//body')->item(0)?->textContent);
     }
@@ -101,16 +101,24 @@ final class LembarJuriCaraStartTest extends UjiBasisData
     {
         // Penyisihan 60 m dua heat seperti sebelum F15-10.
         $babak = $this->babak('lari60putra', 'lintasan', 10, 2, null, false);
-        $x     = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0], false));
+        $x     = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0]));
 
-        $this->assertSame(['Lintasan', 'BIB', 'Nama', 'Sekolah', 'Prestasi'], $this->judulKolom($x));
-        $this->assertSame(['Heat 1 (5 atlet)', 'Heat 2 (5 atlet)'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//td[@class="heat"]'))));
-        // Tiap heat satu tabel utuh (tidak terpotong halaman), judul babak sekali, tanpa pindah halaman paksa.
+        $this->assertSame(['Lint.', 'BIB', 'Nama', 'Sekolah', 'Prestasi', 'Ket.'], $this->judulKolom($x));
+        $this->assertSame(['Heat 1', 'Heat 2'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//td[@class="seri"]'))));
+        // Tiap heat satu tabel utuh (tidak terpotong halaman); judul kolom hanya sekali; tanpa pindah halaman paksa.
         $this->assertSame(2, $x->query('//table[contains(@class, "utuh")]')->length);
-        $this->assertSame(1, $x->query('//td[@class="babak"]')->length);
+        $this->assertSame(1, $x->query('//th[.="BIB"]')->length);
         $this->assertSame(0, $x->query('//pagebreak')->length);
-        $this->assertSame(0, $x->query('//td[@class="gabungan"]')->length);
-        $this->assertStringContainsString('Q berarti lolos ke babak berikutnya', (string) $x->query('//div[@class="catatan"]')->item(0)?->textContent);
+        $this->assertSame(1, $x->query('//table[@class="ttd"]')->length);
+
+        // Kepala satu baris tanpa catatan, logo, atau jumlah atlet.
+        $kepala = trim((string) $x->query('//htmlpageheader')->item(0)?->textContent);
+        $this->assertStringStartsWith('Lari 60 m putra KU 10 · Penyisihan', $kepala);
+        $teks = (string) $x->query('//body')->item(0)?->textContent;
+        foreach (['LEMBAR JURI', 'atlet)', 'Q berarti', 'Belum dikunci', 'MILKLIFE'] as $hilang) {
+            $this->assertStringNotContainsString($hilang, $teks, $hilang);
+        }
+        $this->assertSame(0, $x->query('//img')->length);
     }
 
     public function testIsianWasitStartBersamaTanpaLintasanDanTanpaJudul(): void

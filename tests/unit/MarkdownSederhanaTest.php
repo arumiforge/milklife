@@ -6,7 +6,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\StreamFilterTrait;
 
 /**
- * Pengubah Markdown dan perintah `dokumen:pdf` (F5-04).
+ * Pengubah Markdown dan perintah `dokumen:pdf` (F5-04), A4 atau F4 (K287).
  *
  * @internal
  */
@@ -86,14 +86,37 @@ final class MarkdownSederhanaTest extends CIUnitTestCase
         DokumenPdf::$folderPdf   = $dasar . 'pdf/';
 
         try {
+            // Bawaan A4 (595 × 842 pt).
             $this->assertSame(EXIT_SUCCESS, service('commands')->run('dokumen:pdf', []));
             $this->assertStringStartsWith('%PDF', (string) file_get_contents($dasar . 'pdf/contoh.pdf'));
-            $this->assertStringContainsString('dokumen/pdf/contoh.pdf', $this->getStreamFilterBuffer());
+            $this->assertStringContainsString('dokumen/pdf/contoh.pdf (A4)', $this->getStreamFilterBuffer());
+            $this->assertSame([595, 842], $this->ukuran($dasar . 'pdf/contoh.pdf'));
+
+            // --kertas f4 (215 × 330 mm = 609 × 935 pt, K287), nama berkas sama.
+            $this->assertSame(EXIT_SUCCESS, service('commands')->run('dokumen:pdf', ['kertas' => 'F4']));
+            $this->assertStringContainsString('dokumen/pdf/contoh.pdf (F4)', $this->getStreamFilterBuffer());
+            $this->assertSame([609, 935], $this->ukuran($dasar . 'pdf/contoh.pdf'));
+
+            // Kertas lain ditolak.
+            $this->assertSame(EXIT_ERROR, service('commands')->run('dokumen:pdf', ['kertas' => 'a3']));
+            $this->assertStringContainsString('Kertas harus a4 atau f4.', $this->getStreamFilterBuffer());
         } finally {
             [DokumenPdf::$folderFinal, DokumenPdf::$folderPdf] = $asal;
             array_map('unlink', glob($dasar . '*/*'));
             array_map('rmdir', glob($dasar . '*'));
             rmdir($dasar);
         }
+    }
+
+    /**
+     * Ukuran halaman pertama dari `/MediaBox`, dibulatkan ke poin.
+     *
+     * @return array{0: int, 1: int}
+     */
+    private function ukuran(string $berkas): array
+    {
+        $this->assertSame(1, preg_match('#/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]#', (string) file_get_contents($berkas), $m));
+
+        return [(int) round((float) $m[1]), (int) round((float) $m[2])];
     }
 }
