@@ -14,6 +14,7 @@ use App\Libraries\Panel\GantiAtlet;
 use App\Libraries\Panel\GabungPendaftaran;
 use App\Libraries\Panel\AsalRincian;
 use App\Libraries\Panel\HapusPendaftaran;
+use App\Libraries\Panel\KirimanUbah;
 use App\Libraries\Panel\RiwayatAdmin;
 use App\Libraries\Panel\StatusPembayaran;
 use App\Libraries\Panel\TimTanpaPembayar;
@@ -379,14 +380,25 @@ class PendaftaranController extends BaseController
      * Dengan `pratinjau=1` (dikirim `aset/js/admin-ubah-pendaftaran.js`
      * sebelum jendela konfirmasi) tidak ada yang ditulis: jawabannya JSON
      * berisi galat atau kalimat konfirmasi (K32, K59) dan token CSRF baru.
-     * Tanpa itu: berhasil dialihkan ke rincian dengan pesan kilat; galat
-     * menampilkan ulang formulir. Kiriman dengan `versi` yang tertinggal
-     * (pendaftaran sudah berubah sejak halaman dibuka, F15-06) ditolak di
-     * keduanya dengan galat biasa.
+     * Kiriman dengan `versi` yang tertinggal (pendaftaran sudah berubah sejak
+     * halaman dibuka, F15-06) ditolak di keduanya dengan galat biasa.
+     *
+     * Skrip mengirim pratinjau dan simpan sebagai badan JSON (F15-07,
+     * `KirimanUbah`). Simpan JSON yang berhasil menjawab `{alamat}` dan pesan
+     * kilat disimpan di sesi; yang gagal menjawab `{galat, csrf}` (422) supaya
+     * skrip menampilkannya tanpa memuat ulang halaman. Kiriman formulir biasa
+     * (masa peralihan): berhasil dialihkan ke rincian dengan pesan kilat, galat
+     * menampilkan ulang formulir.
      */
     public function perbarui(int $id): RedirectResponse|ResponseInterface|string
     {
-        $post      = $this->request->getPost();
+        $json = KirimanUbah::json($this->request);
+        $post = KirimanUbah::baca($this->request);
+
+        if ($post === null) {
+            return $this->jawabJson(400, ['status' => 'tidak_sah', 'pesan' => KirimanUbah::PESAN_TIDAK_TERBACA]);
+        }
+
         $pratinjau = ($post['pratinjau'] ?? '') === '1';
         $kiriman   = [
             'sekolah'          => is_array($post['sekolah'] ?? null) ? $post['sekolah'] : [],
@@ -412,15 +424,15 @@ class PendaftaranController extends BaseController
         }
 
         if ($hasil === null) {
-            return $pratinjau
-                ? $this->response->setStatusCode(404)->setJSON(['galat' => [['jalur' => 'simpan', 'pesan' => 'Pendaftaran ini tidak ditemukan. Mungkin sudah dihapus.']], 'csrf' => csrf_hash()])
+            return $pratinjau || $json
+                ? $this->jawabJson(404, ['galat' => [['jalur' => 'simpan', 'pesan' => 'Pendaftaran ini tidak ditemukan. Mungkin sudah dihapus.']], 'csrf' => csrf_hash()])
                 : redirect()->to(self::ALAMAT)->with('pesan_galat', 'Pendaftaran ini tidak ditemukan. Mungkin sudah dihapus.');
         }
 
         $idPendaftaran = (string) ($hasil['id_pendaftaran'] ?? '');
 
         if ($pratinjau) {
-            return $this->response->setHeader('Cache-Control', 'no-store')->setJSON([
+            return $this->jawabJson(200, [
                 'galat'            => $hasil['galat'],
                 'kembali_menunggu' => $hasil['kembali_menunggu'] ?? false,
                 'total_lama'       => $hasil['total_lama'] ?? null,
@@ -436,7 +448,9 @@ class PendaftaranController extends BaseController
         }
 
         if ($hasil['galat'] !== []) {
-            return $this->ubah($id, $kiriman, $hasil['galat']);
+            return $json
+                ? $this->jawabJson(422, ['galat' => $hasil['galat'], 'csrf' => csrf_hash()])
+                : $this->ubah($id, $kiriman, $hasil['galat']);
         }
 
         $pesan = 'Perubahan pendaftaran ' . $idPendaftaran . ' tersimpan. Total sekarang ' . rupiah($hasil['total']) . '.';
@@ -463,6 +477,22 @@ class PendaftaranController extends BaseController
             $id = $hasil['gabung']['tujuan']['id'];
         }
 
+        if ($json) {
+            session()->setFlashdata('pesan_sukses', $pesan);
+
+            return $this->jawabJson(200, ['alamat' => site_url(self::ALAMAT . '/' . $id)]);
+        }
+
         return redirect()->to(self::ALAMAT . '/' . $id)->with('pesan_sukses', $pesan);
+    }
+
+    /**
+     * Jawaban JSON halaman ubah yang tidak boleh disimpan tembolok.
+     *
+     * @param array<string, mixed> $isi
+     */
+    private function jawabJson(int $status, array $isi): ResponseInterface
+    {
+        return $this->response->setStatusCode($status)->setHeader('Cache-Control', 'no-store')->setJSON($isi);
     }
 }
