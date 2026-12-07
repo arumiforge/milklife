@@ -86,6 +86,25 @@ use Throwable;
  *   berubah. ID pendaftaran tidak berubah, juga bila jenjang sekolah diubah,
  *   supaya bukti dan cek pendaftaran yang sudah dipegang official tetap berlaku.
  *
+ * ## Penjaga versi (F15-06, K270 butir 2)
+ *
+ * Halaman ubah membawa isian tersembunyi `versi` (`KUNCI_VERSI`): sidik
+ * data tersimpan saat halaman dibuka (`DataTersimpan::sidik()`, daftar
+ * kolomnya di sana). `periksa()` dan `simpan()` menghitung ulang sidik dari
+ * data sekarang (`simpan()` setelah kunci NPSN didapat); bila berbeda,
+ * kiriman ditolak tanpa menulis apa pun dengan galat `jalur: 'simpan'`
+ * (`pesanVersi()`), sehingga dua admin, atau satu admin di dua tab, tidak
+ * saling menimpa. Sidik dihitung dari data, jadi perubahan dari jalur lain
+ * (Tandai Lunas, ganti atlet K188, gabung K109) ikut terjaga, sedangkan
+ * daftar ulang, verifikasi atlet, bukti bayar, dan hasil lomba tidak membuat
+ * simpan ditolak. Kiriman tanpa kunci `versi` tidak diperiksa (pemanggil
+ * dalam kode seperti `TolakAtlet`); kiriman dari halaman ubah selalu
+ * membawanya, juga kosong, supaya tab lama tanpa `versi` ikut ditolak.
+ * Buat pendaftaran susulan tidak memakai `versi` karena belum ada data
+ * tersimpan.
+ *
+ *     ['versi' => '9f86d081884c7d65…']   // 64 huruf heksadesimal
+ *
  * ## Penyimpanan
  *
  * Kunci bernama per NPSN seperti `SimpanPendaftaran` (NPSN lama dan baru bila
@@ -98,7 +117,7 @@ use Throwable;
  * ## Pemakaian
  *
  *     $ubah  = new UbahPendaftaran();
- *     $isian = $ubah->isian($id);                 // isian formulir, null bila tidak ada
+ *     $isian = $ubah->isian($id);                 // isian formulir dengan 'versi', null bila tidak ada
  *     $cek   = $ubah->periksa($id, $kiriman);     // pratinjau tanpa menulis
  *     $hasil = $ubah->simpan($id, $kiriman, setujuMenunggu: true);
  *
@@ -152,6 +171,22 @@ final class UbahPendaftaran
      */
     public const KUNCI_HAPUS_PJ = 'hapus_pj';
 
+    /**
+     * Kiriman: sidik data tersimpan saat halaman ubah dibuka (`DataTersimpan::sidik()`, F15-06).
+     */
+    public const KUNCI_VERSI = 'versi';
+
+    /**
+     * Tindakan Riwayat yang tidak mengubah data di sidik, dilewati saat
+     * mencari admin yang mengubah pendaftaran (`pesanVersi()`).
+     *
+     * @var list<string>
+     */
+    private const RIWAYAT_TANPA_SIDIK = [
+        RiwayatAdmin::DAFTAR_ULANG, RiwayatAdmin::BATAL_DAFTAR_ULANG, RiwayatAdmin::VERIFIKASI_ATLET,
+        RiwayatAdmin::UNGGAH_BUKTI, RiwayatAdmin::HAPUS_BUKTI, RiwayatAdmin::PERIKSA_BUKTI, RiwayatAdmin::URUTKAN,
+    ];
+
     private BaseConnection $db;
 
     private DataTersimpan $tersimpan;
@@ -183,10 +218,13 @@ final class UbahPendaftaran
      *                                 'jenis_kelamin' => 'L', 'nomor' => [3, 7], 'regu' => [7 => ['regu' => 'A', 'peran' => 'inti']],
      *                                 'nomor_dada' => '2001']],
      *         'tim_tanpa_pembayar' => ['12:A' => [… bentuk TimTanpaPembayar …, 'dibebankan' => false]],
+     *         'versi'            => '9f86d081…',   // F15-06
      *     ]
      *
      * `id` bernilai `null` untuk baris baru; `foto` berisi data URL foto baru
-     * yang belum tersimpan (hanya pada tampilan ulang).
+     * yang belum tersimpan (hanya pada tampilan ulang). `versi` adalah sidik
+     * data tersimpan sekarang, atau pada tampilan ulang `versi` kiriman, supaya
+     * kiriman yang sudah tertinggal tetap ditolak sampai halaman dimuat ulang.
      *
      * @param array<string, mixed>|null $kiriman
      *
@@ -200,7 +238,12 @@ final class UbahPendaftaran
             return null;
         }
 
-        return (new IsianUbah($this->db, $this->tersimpan))->susun($id, $lama, $kiriman);
+        $isian = (new IsianUbah($this->db, $this->tersimpan))->susun($id, $lama, $kiriman);
+        $isian[self::KUNCI_VERSI] = $kiriman !== null && array_key_exists(self::KUNCI_VERSI, $kiriman)
+            ? MasukanUbah::teks($kiriman[self::KUNCI_VERSI])
+            : DataTersimpan::sidik($lama);
+
+        return $isian;
     }
 
     /**
@@ -218,6 +261,14 @@ final class UbahPendaftaran
         if ($lama === null) {
             return null;
         }
+
+        $berubah = $this->tolakVersi($lama, $kiriman);
+
+        if ($berubah !== null) {
+            return $berubah;
+        }
+
+        unset($kiriman[self::KUNCI_VERSI]);
 
         return self::ringkas($this->rencana->hitung($lama, $kiriman, $hariIni ?? self::hariIni()));
     }
@@ -272,6 +323,14 @@ final class UbahPendaftaran
                 return null;
             }
 
+            $berubah = $this->tolakVersi($lama, $kiriman);
+
+            if ($berubah !== null) {
+                return $berubah;
+            }
+
+            unset($kiriman[self::KUNCI_VERSI]);
+
             return $this->simpanTerkunci($lama, $kiriman, $setujuMenunggu, $hariIni, $dalamTransaksi);
         } finally {
             foreach ($dipegang as $nama) {
@@ -325,6 +384,50 @@ final class UbahPendaftaran
         }
 
         return ['nomor_lomba' => $nomor, 'kelompok_umur' => $ku];
+    }
+
+    /**
+     * Galat penjaga versi (F15-06) bila kiriman membawa `versi` yang berbeda
+     * dengan sidik data tersimpan sekarang, selain itu `null`.
+     *
+     * @param array<string, mixed> $lama
+     * @param array<string, mixed> $kiriman
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tolakVersi(array $lama, array $kiriman): ?array
+    {
+        if (! array_key_exists(self::KUNCI_VERSI, $kiriman)) {
+            return null;
+        }
+
+        $versi = $kiriman[self::KUNCI_VERSI];
+
+        if (is_string($versi) && hash_equals(DataTersimpan::sidik($lama), $versi)) {
+            return null;
+        }
+
+        return self::ringkas(self::gagal($lama, 'simpan', $this->pesanVersi((int) $lama['pendaftaran']['id'])));
+    }
+
+    /**
+     * Pesan penolakan penjaga versi, dengan nama admin dan jam dari Riwayat
+     * terakhir pendaftaran ini yang bisa mengubah datanya. Jam dari hari lain
+     * ditambah tanggal. Tanpa Riwayat, keterangan dalam kurung dihilangkan.
+     */
+    private function pesanVersi(int $id): string
+    {
+        $riwayat = (new RiwayatAdmin($this->db, ['id' => null, 'nama' => RiwayatAdmin::SISTEM]))->terakhir($id, self::RIWAYAT_TANPA_SIDIK);
+        $oleh    = '';
+
+        if ($riwayat !== null && $riwayat['dibuat_pada'] !== null && jam_id($riwayat['dibuat_pada']) !== '') {
+            $tanggal = substr($riwayat['dibuat_pada'], 0, 10);
+            $oleh    = ' (oleh ' . $riwayat['nama_admin']
+                . ($tanggal === self::hariIni() ? ' pukul ' . jam_id($riwayat['dibuat_pada']) : ' pada ' . tanggal_id($riwayat['dibuat_pada'], true))
+                . ' WIB)';
+        }
+
+        return 'Pendaftaran ini sudah diubah sejak halaman ini dibuka' . $oleh . '. Muat ulang halaman untuk melihat data terbaru, lalu ubah lagi.';
     }
 
     /**

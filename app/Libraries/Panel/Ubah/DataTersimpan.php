@@ -78,6 +78,89 @@ final class DataTersimpan
     }
 
     /**
+     * Sidik (SHA-256, 64 huruf heksadesimal) data tersimpan yang bisa diubah
+     * lewat formulir Ubah pendaftaran, untuk penjaga versi (F15-06, K270
+     * butir 2). Dihitung dari data, bukan dari `pendaftaran.diubah_pada`,
+     * jadi perubahan dari jalur lain (Tandai Lunas, ganti atlet K188, gabung
+     * K109, regu susulan) ikut terjaga.
+     *
+     * Kolom yang masuk sidik:
+     *
+     * - `pendaftaran`: `id_pendaftaran`, `jenjang`, `npsn`, `nama_sekolah`,
+     *   `kabupaten`, `status`, `subtotal_individu`, `subtotal_beregu`, `total`;
+     * - `penanggung_jawab`: `id`, `nama`, `nomor_wa`, `foto`;
+     * - `atlet`: `id`, `nama`, `nisn`, `tanggal_lahir`, `jenis_kelamin`,
+     *   `kelompok_umur_id`;
+     * - `atlet_nomor`: `atlet_id`, `nomor_lomba_id`, dan untuk nomor beregu
+     *   `regu` dan `peran`;
+     * - `pendaftaran_beregu`: `nomor_lomba_id`, `regu`, `biaya_tim`.
+     *
+     * Yang sengaja tidak masuk, karena tidak bisa diubah lewat formulir ini
+     * dan tidak bertabrakan dengannya: nomor atlet (`atlet.nomor_dada`,
+     * dipertahankan saat simpan), daftar ulang dan verifikasi (`hadir_*`,
+     * `ikut*`), `waktu_lunas`, `kode_bukti`, `kunci_kirim`, `susulan`,
+     * `dibuat_oleh`, biaya per baris `atlet_nomor.biaya` (sudah terwakili
+     * total), bukti bayar, hasil lomba, catatan juri, dan semua kolom
+     * `dibuat_pada` / `diubah_pada`.
+     *
+     * @param array<string, mixed> $lama Hasil `baca()`.
+     */
+    public static function sidik(array $lama): string
+    {
+        $p    = $lama['pendaftaran'];
+        $data = [
+            'pendaftaran' => [
+                (string) $p['id_pendaftaran'],
+                (string) $p['jenjang'],
+                (string) ($p['npsn'] ?? ''),
+                (string) $p['nama_sekolah'],
+                (string) $p['kabupaten'],
+                (string) $p['status'],
+                (int) $p['subtotal_individu'],
+                (int) $p['subtotal_beregu'],
+                (int) $p['total'],
+            ],
+            'penanggung_jawab' => [],
+            'atlet'            => [],
+            'beregu'           => [],
+        ];
+
+        foreach ($lama['penanggung_jawab'] as $id => $o) {
+            $data['penanggung_jawab'][(int) $id] = [(string) $o['nama'], (string) $o['nomor_wa'], (string) ($o['foto'] ?? '')];
+        }
+
+        foreach ($lama['atlet'] as $id => $a) {
+            $id    = (int) $id;
+            $nomor = [];
+
+            foreach (array_keys($lama['nomor'][$id] ?? []) as $nomorId) {
+                $regu                  = $lama['regu'][$id][(int) $nomorId] ?? null;
+                $nomor[(int) $nomorId] = $regu === null ? null : [(string) $regu['regu'], (string) $regu['peran']];
+            }
+
+            ksort($nomor);
+            $data['atlet'][$id] = [
+                (string) $a['nama'],
+                (string) $a['nisn'],
+                (string) $a['tanggal_lahir'],
+                (string) $a['jenis_kelamin'],
+                (int) $a['kelompok_umur_id'],
+                $nomor,
+            ];
+        }
+
+        foreach ($lama['beregu'] as $kunci => $biaya) {
+            $data['beregu'][(string) $kunci] = (int) $biaya;
+        }
+
+        ksort($data['penanggung_jawab']);
+        ksort($data['atlet']);
+        ksort($data['beregu']);
+
+        return hash('sha256', json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
      * Induk aktif ditambah kelompok umur dan nomor lomba nonaktif yang masih
      * dipakai pendaftaran ini, serta peta atlet tersimpan untuk
      * `PemeriksaPendaftaran` (K98).

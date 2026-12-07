@@ -279,6 +279,52 @@ final class PanelUbahPendaftaranHalamanTest extends UjiBasisData
         $this->assertSame([$p['atlet'][0]], array_map('intval', array_column($this->db->table('atlet')->select('id')->where('pendaftaran_id', $p['id'])->get()->getResultArray(), 'id')));
     }
 
+    public function testDuaTabYangKeduaDitolakDanPerubahanPertamaTetapAda(): void
+    {
+        $p = $this->buatPendaftaranPanel(['foto' => true]);
+
+        // F15-06: halaman membawa sidik data tersimpan.
+        $versi = $this->xpathDari($this->bukaSebagaiAdmin('admin/pendaftaran/' . $p['id'] . '/ubah'))
+            ->query('//form[@id="formulir-ubah"]//input[@type="hidden" and @name="versi"]')->item(0)->getAttribute('value');
+        $this->assertSame((new UbahPendaftaran())->isian($p['id'])['versi'], $versi);
+
+        $tab1 = $this->isianDari($p['id']);
+        $tab2 = $tab1;
+        $tab1['atlet'][1]['nama'] = 'Nama Dari Tab Pertama';
+        $tab2['atlet'][1]['nama'] = 'Nama Dari Tab Kedua';
+
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/pendaftaran/' . $p['id'], $tab1), 'admin/pendaftaran/' . $p['id']);
+        $admin = (string) $this->db->table('riwayat_admin')->where('pendaftaran_id', $p['id'])->get()->getRow()->nama_admin;
+        $pesan = 'Pendaftaran ini sudah diubah sejak halaman ini dibuka (oleh ' . $admin . ' pukul ';
+
+        // Pratinjau tab kedua: galat biasa, jendela konfirmasi tidak muncul.
+        $pratinjau = $this->json($this->kirimSebagaiAdmin('admin/pendaftaran/' . $p['id'], $tab2 + ['pratinjau' => '1']));
+        $this->assertSame('simpan', $pratinjau['galat'][0]['jalur']);
+        $this->assertStringStartsWith($pesan, $pratinjau['galat'][0]['pesan']);
+        $this->assertNull($pratinjau['kalimat']);
+
+        // Simpan tab kedua: formulir tampil ulang dengan pesan, versi lama tetap dibawa.
+        $hasil = $this->kirimSebagaiAdmin('admin/pendaftaran/' . $p['id'], $tab2);
+        $hasil->assertOK();
+        $hasil->assertSee($pesan);
+        $hasil->assertSee('Muat ulang halaman untuk melihat data terbaru, lalu ubah lagi.');
+        $this->assertSame($versi, $this->xpathDari($hasil)->query('//input[@name="versi"]')->item(0)->getAttribute('value'));
+        $this->assertSame('NAMA DARI TAB PERTAMA', $this->db->table('atlet')->where('id', $p['atlet'][1])->get()->getRow()->nama);
+
+        // Tanpa isian versi (tab yang dibuka sebelum F15-06) juga ditolak.
+        unset($tab2['versi']);
+        $this->kirimSebagaiAdmin('admin/pendaftaran/' . $p['id'], $tab2)->assertSee('Pendaftaran ini sudah diubah sejak halaman ini dibuka');
+        $this->assertSame('NAMA DARI TAB PERTAMA', $this->db->table('atlet')->where('id', $p['atlet'][1])->get()->getRow()->nama);
+    }
+
+    public function testFormulirPendaftaranSusulanTanpaVersi(): void
+    {
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/pendaftaran-susulan/buat'));
+
+        $this->assertSame(1, $xpath->query('//form[@id="formulir-ubah"]//input[@name="kunci_kirim"]')->length);
+        $this->assertSame(0, $xpath->query('//input[@name="versi"]')->length);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -310,6 +356,8 @@ final class PanelUbahPendaftaranHalamanTest extends UjiBasisData
                 'nomor'         => array_map('strval', $a['nomor']),
                 'regu'          => $a['regu'],
             ], $isian['atlet']),
+            // F15-06: penjaga versi dari isian tersembunyi.
+            'versi' => $isian['versi'],
         ];
     }
 }

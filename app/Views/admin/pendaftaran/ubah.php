@@ -40,6 +40,11 @@
  * `hapus_pj[]`. Baris isian dengan `hapus` = true (tampilan ulang) langsung
  * tampil diciutkan, sesudah baris lain supaya nomor urut galat tetap cocok.
  *
+ * Penjaga versi (F15-06, K270 butir 2): isian tersembunyi `versi` berisi
+ * `isian['versi']`, sidik data tersimpan saat halaman dibuka. Bila
+ * pendaftaran sudah berubah, pratinjau dan simpan ditolak dengan galat biasa.
+ * Formulir Buat pendaftaran susulan tidak membawanya.
+ *
  * Pendaftaran susulan (F14-18, K258): dengan `susulanBaru` = true halaman ini
  * menjadi formulir Buat pendaftaran susulan (`PendaftaranSusulanController`):
  * dikirim ke `admin/pendaftaran-susulan` dengan `kunci_kirim` (K118), tanpa
@@ -469,6 +474,9 @@ $kartu = kelas_kartu();
         <input type="hidden" name="setuju_menunggu" value="0">
         <?php if ($baru) : ?>
             <input type="hidden" name="kunci_kirim" value="<?= esc((string) $isian['kunci_kirim'], 'attr') ?>">
+        <?php else : ?>
+            <?php // Penjaga versi (F15-06): sidik data tersimpan saat halaman dibuka. ?>
+            <input type="hidden" name="<?= esc(UbahPendaftaran::KUNCI_VERSI, 'attr') ?>" value="<?= esc((string) ($isian[UbahPendaftaran::KUNCI_VERSI] ?? ''), 'attr') ?>">
         <?php endif ?>
 
         <section class="<?= $kartu ?>" aria-labelledby="judul-sekolah">

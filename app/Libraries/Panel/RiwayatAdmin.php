@@ -313,6 +313,27 @@ final class RiwayatAdmin
     }
 
     /**
+     * Riwayat terakhir satu pendaftaran, tanpa tindakan di `$kecuali`, atau
+     * `null` (penjaga versi Ubah pendaftaran, F15-06).
+     *
+     * @param list<string> $kecuali
+     *
+     * @return array{id: int, pendaftaran_id: int|null, id_pendaftaran: string, nama_admin: string, tindakan: string, label: string, ringkasan: string, dibuat_pada: string|null}|null
+     */
+    public function terakhir(int $pendaftaranId, array $kecuali = []): ?array
+    {
+        $pembangun = $this->db->table('riwayat_admin')->where('pendaftaran_id', $pendaftaranId);
+
+        if ($kecuali !== []) {
+            $pembangun->whereNotIn('tindakan', $kecuali);
+        }
+
+        $baris = $pembangun->orderBy('dibuat_pada', 'DESC')->orderBy('id', 'DESC')->limit(1)->get()->getRowArray();
+
+        return is_array($baris) ? self::bentuk($baris) : null;
+    }
+
+    /**
      * Riwayat unduh dan impor cadangan (F11-11), terbaru di atas.
      *
      * @return list<array{id: int, pendaftaran_id: int|null, id_pendaftaran: string, nama_admin: string, tindakan: string, label: string, ringkasan: string, dibuat_pada: string|null}>

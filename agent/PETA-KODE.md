@@ -37,7 +37,7 @@ Pecahan berkas besar (F7-30), pintu masuk tetap sama:
 
 - Wizard JS: bagian di `public/aset/js/pendaftaran/` (`dasar`, `draf`, `langkah`, `sekolah`, `ofisial`, `atlet`, `regu`, `atlet-formulir`, `atlet-daftar`, `biaya`, `turnstile`, `pembayaran`), lalu `pendaftaran.js` yang menjalankan wizard. Urutan muat di `app/Views/pendaftaran.php`; keadaan dan fungsi antarbagian di `window.Pendaftaran` (`dasar.js`). Tampilan Tailwind (F9-05, `publik_tw`): kelas bersama di `Pendaftaran/KelasTampilan` (PHP) dan `W.KELAS` (`dasar.js`); `is-invalid`/`invalid-feedback` tetap kait galat, ikon JS dari sprite Lucide (`data-sprite`). Cek Pendaftaran dan unggah bukti juga di `publik_tw`; `konfirmasi.js` memakai modal Flowbite; tanggal lahir lewat `pilih-tanggal.js` (K89). Tanpa alat bangun; `aset:minify` memperkecil subfolder juga.
 - `Pendaftaran/Pemeriksa/`: `PeriksaSekolah`, `PeriksaPenanggungJawab`, `PeriksaAtlet` (+ `PeriksaNisn`, `PeriksaKelompokUmur`, `PeriksaNomor`, `PeriksaRegu`), `PeriksaTim`, `PeriksaKuota`, `SusunHasil`; bersama `IndukPeriksa`, `DaftarGalat`, `MasukanPeriksa`.
-- `Panel/Ubah/`: `DataTersimpan`, `IsianUbah`, `RencanaUbah`, `BiayaUbah` (K68), `StatusUbah` (K32), `TulisUbah` (transaksi, K59, riwayat F8-01, K109), `MasukanUbah`.
+- `Panel/Ubah/`: `DataTersimpan` (`sidik()` untuk penjaga versi `versi`, F15-06), `IsianUbah`, `RencanaUbah`, `BiayaUbah` (K68), `StatusUbah` (K32), `TulisUbah` (transaksi, K59, riwayat F8-01, K109), `MasukanUbah`.
 
 ## Admin (`admin/…`, filter `admin`)
 
@@ -130,7 +130,7 @@ Ikon Lucide baru: tulis `ikon('nama')` (atau `'ikon' => 'nama'` di berkas yang m
 ## Invarian kritis
 
 - NISN, `nomor_dada` unik di DB (`Migrations/…BuatTabelAtlet.php`); `sekolah.npsn` dan `pendaftaran.kode_bukti` juga unik. Bentrok NISN → galat NISN biasa.
-- Simpan: `GET_LOCK('milklife-pendaftaran-<npsn>')`, periksa ulang, satu transaksi; gagal → rollback + hapus berkas (`Pendaftaran/SimpanPendaftaran`). Ubah/tolak/lunas: `GET_LOCK` + `SELECT … FOR UPDATE` (`Panel/UbahPendaftaran` dan `Panel/Ubah/TulisUbah`, `TolakAtlet`, `StatusPembayaran`).
+- Simpan: `GET_LOCK('milklife-pendaftaran-<npsn>')`, periksa ulang, satu transaksi; gagal → rollback + hapus berkas (`Pendaftaran/SimpanPendaftaran`). Ubah/tolak/lunas: `GET_LOCK` + `SELECT … FOR UPDATE` (`Panel/UbahPendaftaran` dan `Panel/Ubah/TulisUbah`, `TolakAtlet`, `StatusPembayaran`). Halaman ubah membawa `versi` (sidik data, `DataTersimpan::sidik()`); pratinjau dan simpan ditolak bila pendaftaran sudah berubah sejak halaman dibuka (F15-06).
 - Nomor dada dibagi saat Lunas, dalam transaksi; `awalan_nomor_dada` dikunci `FOR UPDATE`; `nomor_terakhir` hanya naik; awalan penuh → penandaan batal (`Panel/StatusPembayaran`).
 - Uang = bilangan bulat rupiah; tim susulan biaya 0 (`Pendaftaran/BiayaPendaftaran`). Biaya dihitung ulang di server dari data DB (`Pendaftaran/Pemeriksa/SusunHasil`).
 - Bukti transfer wajib (K90). Foto penanggung jawab dan bukti bayar di `WRITEPATH/unggahan/…`, di luar `public/` (`Pendaftaran/FotoPenanggungJawab`, `Panel/BerkasBuktiBayar`).

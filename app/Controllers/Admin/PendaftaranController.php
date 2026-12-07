@@ -380,7 +380,9 @@ class PendaftaranController extends BaseController
      * sebelum jendela konfirmasi) tidak ada yang ditulis: jawabannya JSON
      * berisi galat atau kalimat konfirmasi (K32, K59) dan token CSRF baru.
      * Tanpa itu: berhasil dialihkan ke rincian dengan pesan kilat; galat
-     * menampilkan ulang formulir.
+     * menampilkan ulang formulir. Kiriman dengan `versi` yang tertinggal
+     * (pendaftaran sudah berubah sejak halaman dibuka, F15-06) ditolak di
+     * keduanya dengan galat biasa.
      */
     public function perbarui(int $id): RedirectResponse|ResponseInterface|string
     {
@@ -394,6 +396,8 @@ class PendaftaranController extends BaseController
             // F15-05: kartu tersimpan yang ditekan Hapus.
             UbahPendaftaran::KUNCI_HAPUS_ATLET => is_array($post[UbahPendaftaran::KUNCI_HAPUS_ATLET] ?? null) ? $post[UbahPendaftaran::KUNCI_HAPUS_ATLET] : [],
             UbahPendaftaran::KUNCI_HAPUS_PJ    => is_array($post[UbahPendaftaran::KUNCI_HAPUS_PJ] ?? null) ? $post[UbahPendaftaran::KUNCI_HAPUS_PJ] : [],
+            // F15-06: penjaga versi; selalu dikirim, kosong pun, supaya tab lama tanpa versi ikut ditolak.
+            UbahPendaftaran::KUNCI_VERSI => is_string($post[UbahPendaftaran::KUNCI_VERSI] ?? null) ? $post[UbahPendaftaran::KUNCI_VERSI] : '',
         ];
         $ubah = new UbahPendaftaran();
 
