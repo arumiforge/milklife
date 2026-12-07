@@ -34,18 +34,18 @@ final class DaftarCadanganPengganti
 
     public const KOLOM_BIB = [
         'nomor_dada'   => 'BIB',
-        'ku'           => 'Kelompok Umur',
+        'ku'           => 'Kelompok umur',
         'keadaan'      => 'Keadaan',
         'atlet'        => 'Atlet',
         'sekolah'      => 'Sekolah',
         'menggantikan' => 'Menggantikan',
-        'dipakai_pada' => 'Waktu Dipakai',
-        'dibuat_pada'  => 'Waktu Dipesan',
+        'dipakai_pada' => 'Waktu dipakai',
+        'dibuat_pada'  => 'Waktu dipesan',
     ];
 
     public const KOLOM_REGU = [
-        'nomor_lomba' => 'Nomor Lomba',
-        'ku'          => 'Kelompok Umur',
+        'nomor_lomba' => 'Nomor lomba',
+        'ku'          => 'Kelompok umur',
         'regu'        => 'Regu',
         'nama'        => 'Nama',
         'nisn'        => 'NISN',
@@ -57,14 +57,14 @@ final class DaftarCadanganPengganti
 
     public const KOLOM_GANTI = [
         'waktu'          => 'Waktu',
-        'id_pendaftaran' => 'ID Pendaftaran',
+        'id_pendaftaran' => 'ID pendaftaran',
         'sekolah'        => 'Sekolah',
-        'ku'             => 'Kelompok Umur',
-        'atlet_lama'     => 'Atlet Lama',
-        'bib_lama'       => 'BIB Lama',
-        'atlet_baru'     => 'Atlet Baru',
-        'bib_baru'       => 'BIB Baru',
-        'dari_cadangan'  => 'BIB Baru dari Cadangan',
+        'ku'             => 'Kelompok umur',
+        'atlet_lama'     => 'Atlet lama',
+        'bib_lama'       => 'BIB lama',
+        'atlet_baru'     => 'Atlet baru',
+        'bib_baru'       => 'BIB baru',
+        'dari_cadangan'  => 'BIB baru dari cadangan',
         'alasan'         => 'Alasan',
         'admin'          => 'Admin',
         'susulan'        => 'Susulan',

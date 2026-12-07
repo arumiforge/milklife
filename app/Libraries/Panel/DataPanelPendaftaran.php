@@ -46,18 +46,18 @@ final class DataPanelPendaftaran
      * Kolom Excel: kunci baris => judul (dan jenis).
      */
     public const KOLOM_EXCEL = [
-        'id_pendaftaran'    => 'ID Pendaftaran',
-        'tanggal'           => 'Tanggal Daftar',
+        'id_pendaftaran'    => 'ID pendaftaran',
+        'tanggal'           => 'Tanggal daftar',
         'nama_sekolah'      => 'Sekolah',
         'npsn'              => 'NPSN',
         'jenjang'           => 'Jenjang',
         'kabupaten'         => 'Kabupaten/Kota',
-        'jumlah_atlet'      => ['judul' => 'Jumlah Atlet', 'jenis' => 'angka'],
-        'subtotal_individu' => ['judul' => 'Subtotal Individu', 'jenis' => 'rupiah'],
-        'subtotal_beregu'   => ['judul' => 'Subtotal Beregu', 'jenis' => 'rupiah'],
+        'jumlah_atlet'      => ['judul' => 'Jumlah atlet', 'jenis' => 'angka'],
+        'subtotal_individu' => ['judul' => 'Subtotal individu', 'jenis' => 'rupiah'],
+        'subtotal_beregu'   => ['judul' => 'Subtotal beregu', 'jenis' => 'rupiah'],
         'total'             => ['judul' => 'Total', 'jenis' => 'rupiah'],
         'status_label'      => 'Status',
-        'waktu_lunas'       => 'Waktu Lunas',
+        'waktu_lunas'       => 'Waktu lunas',
         'susulan_label'     => 'Susulan',
     ];
 

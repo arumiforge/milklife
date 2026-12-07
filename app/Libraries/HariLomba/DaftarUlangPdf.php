@@ -47,14 +47,13 @@ final class DaftarUlangPdf
         return $awal . '_' . date('Ymd') . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
     }
 
-    public function html(bool $logo): string
+    public function html(): string
     {
         return view('admin/hari_lomba/daftar_ulang_pdf', [
             'jenis'      => $this->jenis,
             'judul'      => self::JUDUL[$this->jenis] ?? 'Daftar Ulang',
             'baris'      => $this->baris,
             'keterangan' => $this->keterangan,
-            'logo'       => $logo,
             'dicetak'    => tanggal_id(date('Y-m-d H:i:s'), true),
         ], ['saveData' => false]);
     }

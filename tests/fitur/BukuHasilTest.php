@@ -109,9 +109,9 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertStringContainsString('data-aturan-lolos', $html);
         // Judul kolom bawaan sistem gaya Internasional (K295), lebar kolom mengikuti labelnya.
         $this->assertStringContainsString('>YR</th>', $html);
-        $this->assertStringContainsString('>RANK</th>', $html);
+        $this->assertStringContainsString('>Rank</th>', $html);
         $this->assertStringContainsString('>Time</th>', $html);
-        $this->assertStringContainsString('<th width="' . BukuHasil::lebarKolom('RANK', 10) . 'mm">RANK</th>', $html);
+        $this->assertStringContainsString('<th width="' . BukuHasil::lebarKolom('Rank', 10) . 'mm">Rank</th>', $html);
         $this->assertStringNotContainsString('Lintasan', $html);
         $this->assertStringNotContainsString('data-rekor', $html, 'Tabel tanpa rekor tanpa kolom CR.');
 
@@ -365,9 +365,9 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertSame('Hasil – Preliminaries – Rabu 09/12/26 – Kode 101', $babak[0]['judul']);
         $this->assertSame('Qualifying: first 2 in each heat (Q) and the next 1 best (q) advance.', $babak[0]['aturan']);
         $html = $this->htmlBabak($babak[0]);
-        $this->assertStringContainsString('RANK', $html);
+        $this->assertStringContainsString('Rank', $html);
         $this->assertStringContainsString('COMP', $html);
-        $this->assertStringContainsString('TEAM', $html);
+        $this->assertStringContainsString('Team', $html);
         $this->assertStringContainsString('Wind: +1.2', $html);
 
         $this->assertSame('KU 10 Boys Lari 60 m', $event['nomor-' . $this->idInduk['lari60putra']]['judul']);

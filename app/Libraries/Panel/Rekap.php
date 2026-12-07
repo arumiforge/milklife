@@ -296,8 +296,8 @@ final class Rekap
 
         return [
             'kolom' => self::kolom([
-                'kelompok_umur' => 'Kelompok Umur',
-                'nomor_lomba'   => 'Nomor Lomba',
+                'kelompok_umur' => 'Kelompok umur',
+                'nomor_lomba'   => 'Nomor lomba',
                 'nomor_dada'    => 'BIB',
                 'nama'          => 'Nama',
                 'nisn'          => 'NISN',
@@ -354,7 +354,7 @@ final class Rekap
             'nama_sekolah' => 'Sekolah',
             'jenjang'      => 'Jenjang',
             'kabupaten'    => 'Kabupaten',
-            'atlet'        => ['judul' => 'Atlet Unik', 'jenis' => 'angka'],
+            'atlet'        => ['judul' => 'Atlet unik', 'jenis' => 'angka'],
             'putra'        => ['judul' => 'Putra', 'jenis' => 'angka'],
             'putri'        => ['judul' => 'Putri', 'jenis' => 'angka'],
         ];
@@ -363,7 +363,7 @@ final class Rekap
             $kolom['ku_' . (int) $k['id']] = ['judul' => (string) $k['nama'], 'jenis' => 'angka'];
         }
 
-        $kolom['entri_nomor'] = ['judul' => 'Entri Nomor Lomba', 'jenis' => 'angka'];
+        $kolom['entri_nomor'] = ['judul' => 'Entri nomor lomba', 'jenis' => 'angka'];
         $kolom                = self::kolom($kolom);
 
         return [
@@ -399,13 +399,13 @@ final class Rekap
 
         return [
             'kolom' => self::kolom([
-                'kelompok_umur'  => 'Kelompok Umur',
-                'nomor_lomba'    => 'Nomor Lomba',
+                'kelompok_umur'  => 'Kelompok umur',
+                'nomor_lomba'    => 'Nomor lomba',
                 'regu'           => Regu::awalan(),
                 'nama_sekolah'   => 'Sekolah',
                 'kabupaten'      => 'Kabupaten',
                 'jumlah_inti'    => ['judul' => 'Inti', 'jenis' => 'angka'],
-                'jumlah_anggota' => ['judul' => 'Jumlah Anggota', 'jenis' => 'angka'],
+                'jumlah_anggota' => ['judul' => 'Jumlah anggota', 'jenis' => 'angka'],
                 'anggota'        => 'Anggota',
                 'keterangan'     => 'Keterangan',
             ]),
@@ -473,11 +473,11 @@ final class Rekap
         $baris = array_map(static fn (array $b): array => ['jumlah_atlet' => (int) $b['putra'] + (int) $b['putri']] + $b, $baris);
 
         $kolom = self::kolom([
-            'nama'         => 'Kelompok Umur',
-            'putra'        => ['judul' => 'Atlet Putra', 'jenis' => 'angka'],
-            'putri'        => ['judul' => 'Atlet Putri', 'jenis' => 'angka'],
-            'jumlah_atlet' => ['judul' => 'Atlet Unik', 'jenis' => 'angka'],
-            'entri_nomor'  => ['judul' => 'Entri Nomor Lomba', 'jenis' => 'angka'],
+            'nama'         => 'Kelompok umur',
+            'putra'        => ['judul' => 'Atlet putra', 'jenis' => 'angka'],
+            'putri'        => ['judul' => 'Atlet putri', 'jenis' => 'angka'],
+            'jumlah_atlet' => ['judul' => 'Atlet unik', 'jenis' => 'angka'],
+            'entri_nomor'  => ['judul' => 'Entri nomor lomba', 'jenis' => 'angka'],
             'tim'          => ['judul' => 'Tim', 'jenis' => 'angka'],
         ]);
 
@@ -501,16 +501,16 @@ final class Rekap
         ));
 
         $kolom = self::kolom([
-            'id_pendaftaran'    => 'ID Pendaftaran',
+            'id_pendaftaran'    => 'ID pendaftaran',
             'nama_sekolah'      => 'Sekolah',
             'kabupaten'         => 'Kabupaten',
-            'tanggal'           => 'Tanggal Daftar',
+            'tanggal'           => 'Tanggal daftar',
             'subtotal_individu' => ['judul' => 'Individu', 'jenis' => 'rupiah'],
             'subtotal_beregu'   => ['judul' => 'Beregu', 'jenis' => 'rupiah'],
             'total'             => ['judul' => 'Tagihan', 'jenis' => 'rupiah'],
             'status'            => 'Status',
             'lunas'             => ['judul' => 'Lunas', 'jenis' => 'rupiah'],
-            'belum'             => ['judul' => 'Belum Dibayar', 'jenis' => 'rupiah'],
+            'belum'             => ['judul' => 'Belum dibayar', 'jenis' => 'rupiah'],
         ]);
 
         return [
@@ -520,13 +520,13 @@ final class Rekap
 
             'tim_tanpa_pembayar' => [
                 'kolom' => self::kolom([
-                    'kelompok_umur'  => 'Kelompok Umur',
-                    'nomor_lomba'    => 'Nomor Lomba',
+                    'kelompok_umur'  => 'Kelompok umur',
+                    'nomor_lomba'    => 'Nomor lomba',
                     'nama_sekolah'   => 'Sekolah',
                     'kabupaten'      => 'Kabupaten',
                     'jumlah_anggota' => ['judul' => 'Anggota', 'jenis' => 'angka'],
-                    'tarif'          => ['judul' => 'Biaya Regu Belum Ditagih', 'jenis' => 'rupiah'],
-                    'pendaftaran'    => 'Pendaftaran Anggota',
+                    'tarif'          => ['judul' => 'Biaya regu belum ditagih', 'jenis' => 'rupiah'],
+                    'pendaftaran'    => 'Pendaftaran anggota',
                 ]),
                 'baris' => array_map(static fn (array $t): array => [
                     'pendaftaran' => implode('; ', array_map(static fn (array $p): string => $p['id_pendaftaran']

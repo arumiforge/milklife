@@ -64,13 +64,12 @@ final class UnduhanSeri
         return 'Daftar_Heat_' . PdfHariLomba::rapat($judul) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
     }
 
-    public function html(bool $logo): string
+    public function html(): string
     {
         return view('seri/pdf', [
             'dokumen' => $this->kepala(),
             'judul'   => $this->judul,
             'daftar'  => $this->daftar,
-            'logo'    => $logo,
         ], ['saveData' => false]);
     }
 

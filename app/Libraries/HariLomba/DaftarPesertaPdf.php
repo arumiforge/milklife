@@ -27,11 +27,10 @@ final class DaftarPesertaPdf
         return 'DaftarPeserta_' . PdfHariLomba::rapat($judul) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
     }
 
-    public function html(bool $logo): string
+    public function html(): string
     {
         return view('admin/hari_lomba/daftar_peserta_pdf', [
             'semua' => $this->semua,
-            'logo'  => $logo,
         ], ['saveData' => false]);
     }
 

@@ -270,13 +270,13 @@
         wadah.appendChild(sekolah);
 
         if (W.rincian.individu.length > 0) {
-            wadah.appendChild(tabel('Individu', ['No', 'Nama', 'NISN', 'Kelompok Umur', 'Nomor Lomba', 'Biaya'],
+            wadah.appendChild(tabel('Individu', ['No', 'Nama', 'NISN', 'Kelompok umur', 'Nomor lomba', 'Biaya'],
                 W.rincian.individu.map(function (b, i) { return [String(i + 1), b.nama, b.nisn, b.kelompok_umur, b.nomor, rupiah(b.biaya)]; }),
                 'Subtotal individu', W.rincian.subtotal_individu));
         }
 
         if (W.rincian.beregu.length > 0) {
-            wadah.appendChild(tabel('Beregu', ['No', 'Nomor Lomba Beregu', 'Biaya'],
+            wadah.appendChild(tabel('Beregu', ['No', 'Nomor lomba beregu', 'Biaya'],
                 W.rincian.beregu.map(function (b, i) {
                     return [String(i + 1), (b.regu_tunggal ? b.nomor : b.nomor + ' ' + labelReguLengkap(b.regu)) + ' (' + b.kelompok_umur + ', ' + b.anggota + ' atlet: ' + b.inti + ' inti, ' + b.cadangan + ' cadangan'
                         + (b.susulan ? '; tambahan anggota regu yang sudah terdaftar' : '')

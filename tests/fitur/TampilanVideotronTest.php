@@ -463,7 +463,7 @@ final class TampilanVideotronTest extends UjiBasisData
     /**
      * Paket Internasional (F15-13): daftar `/layar`, tampilan tetap, dan papan
      * putar memakai Boys, AG, Preliminaries, Finals, dan label kolom COMP,
-     * TEAM, RANK; paket Indonesia sama dengan teks lama.
+     * Team, Rank; paket Indonesia sama dengan teks lama.
      */
     public function testIstilahPaketInternasionalDanIndonesia(): void
     {
@@ -495,7 +495,7 @@ final class TampilanVideotronTest extends UjiBasisData
         $this->assertSame('Hasil Lari 60 m - Boys AG 10 Preliminaries', $data['judul_slide']);
         $this->assertSame('Hasil Lari 60 m - Boys AG 10 Preliminaries', $data['hasil'][0]['judul_slide']);
         $this->assertSame('Daftar atlet Lari 60 m - Boys AG 10 Preliminaries', $this->dataTampilan('atlet/' . $babak['penyisihan'] . '/2/1')['judul_slide']);
-        $this->assertSame(['COMP', 'TEAM', 'RANK', 'MARK', 'Lane'], [$data['istilah']['bib'], $data['istilah']['sekolah'], $data['istilah']['peringkat'], $data['istilah']['prestasi'], $data['istilah']['lintasan']]);
+        $this->assertSame(['COMP', 'Team', 'Rank', 'Mark', 'Lane'], [$data['istilah']['bib'], $data['istilah']['sekolah'], $data['istilah']['peringkat'], $data['istilah']['prestasi'], $data['istilah']['lintasan']]);
         $this->assertSame(['Heat', 'Section'], $data['istilah']['seri']);
         $this->assertSame('DNS', $data['istilah']['kode']['DNS']);
         $this->assertSame('Finals', $this->dataTampilan('nomor/' . $babak['nomor'])['hasil'][0]['babak']);

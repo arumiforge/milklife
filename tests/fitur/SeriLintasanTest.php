@@ -671,8 +671,8 @@ final class SeriLintasanTest extends UjiBasisData
         $this->bukaSebagaiAdmin('admin/seri/hari/' . self::HARI . '/pdf')->assertOK();
 
         $seri = new SeriLintasan();
-        $html = (new App\Libraries\Hasil\UnduhanSeri('Contoh', $seri->untukUnduhan($seri->babakHari(self::HARI))))->html(false);
-        $this->assertStringContainsString('Seri 2', $html);
+        $html = (new App\Libraries\Hasil\UnduhanSeri('Contoh', $seri->untukUnduhan($seri->babakHari(self::HARI))))->html();
+        $this->assertStringContainsString('Heat 2 (5 atlet)', $html);
         $this->assertStringContainsString('07.30', $html);
         $this->assertStringNotContainsString('WIB', $html);
         $this->assertStringContainsString('Belum dikunci', $html);

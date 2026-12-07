@@ -34,7 +34,7 @@ final class PanelEksporExcelTest extends CIUnitTestCase
     private function excelContoh(): EksporExcel
     {
         $excel = new EksporExcel('Pendaftaran', [
-            'id_pendaftaran' => 'ID Pendaftaran',
+            'id_pendaftaran' => 'ID pendaftaran',
             'nisn'           => 'NISN',
             'nama_sekolah'   => 'Sekolah',
             'jumlah_atlet'   => ['judul' => 'Jumlah atlet', 'jenis' => 'angka'],
@@ -69,7 +69,7 @@ final class PanelEksporExcelTest extends CIUnitTestCase
         $this->assertSame('Pendaftaran', $lembar->getTitle());
         $this->assertSame(
             [
-                ['ID Pendaftaran', 'NISN', 'Sekolah', 'Jumlah atlet', 'Total'],
+                ['ID pendaftaran', 'NISN', 'Sekolah', 'Jumlah atlet', 'Total'],
                 ['MAC2A0000126', '0099000001', 'SD KARANGAN MAJU', 2, 450000],
                 ['MAC2B0000226', '9900000002', '=1+2', 1, 200000],
                 ['MAC2A0000326', null, 'SD "Karangan" <Ceria>', null, null],

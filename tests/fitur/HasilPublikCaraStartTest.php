@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\UnduhanHasil;
@@ -50,11 +51,13 @@ final class HasilPublikCaraStartTest extends UjiBasisData
         $this->assertStringNotContainsString('Kelompok 1', $halaman->getBody());
         $this->assertSame(0, $xpath->query('//*[@data-peringkat-gabungan]')->length);
 
+        // PDF = Buku Hasil satu nomor (F15-26): tanpa kolom tempat dan Heat.
         [$html, $kepala] = $this->unduhan($id);
-        $this->assertStringContainsString('>Urut</th>', $html);
+        $this->assertStringContainsString('data-tata="bersama"', $html);
         $this->assertStringNotContainsString('Lint.', $html);
         $this->assertStringNotContainsString('>Heat</th>', $html);
-        $this->assertSame(['Kode', Istilah::laporan('peringkat'), 'Urutan', 'Urutan Tiba', 'BIB'], array_slice($kepala, 0, 5));
+        $this->assertStringNotContainsString('>Urut</th>', $html);
+        $this->assertSame(['Kode', Istilah::laporan('peringkat'), 'Urutan', 'Urutan tiba', 'BIB'], array_slice($kepala, 0, 5));
     }
 
     public function testStartBersamaBeberapaKelompokBerperingkatGabungan(): void
@@ -68,10 +71,9 @@ final class HasilPublikCaraStartTest extends UjiBasisData
         $this->assertStringNotContainsString('Lint.', $halaman->getBody());
 
         [$html, $kepala] = $this->unduhan($id);
-        $this->assertStringContainsString('>Kelompok</th>', $html);
-        $this->assertStringContainsString('>Urut</th>', $html);
-        $this->assertStringContainsString('Peringkat gabungan 2 kelompok', $html);
-        $this->assertSame(['Kode', Istilah::laporan('peringkat'), 'Kelompok', 'Urutan', 'Urutan Tiba'], array_slice($kepala, 0, 5));
+        $this->assertStringContainsString('<h4 data-heat>' . Istilah::laporan('kelompok_start') . ' 2', $html);
+        $this->assertStringContainsString(Istilah::laporan('hasil_gabungan'), $html);
+        $this->assertSame(['Kode', Istilah::laporan('peringkat'), 'Kelompok', 'Urutan', 'Urutan tiba'], array_slice($kepala, 0, 5));
     }
 
     public function testLapanganHanyaUrut(): void
@@ -81,10 +83,11 @@ final class HasilPublikCaraStartTest extends UjiBasisData
         $halaman = $this->get('hasil/' . $id);
         $this->assertMatchesRegularExpression('/^Urut \d · Tiba \d$/', trim((string) $this->xpathDari($halaman)->query('//*[@data-lapangan]')->item(0)?->textContent));
 
+        // Tanpa prestasi belum ada yang dicetak, seperti Buku Hasil.
         [$html, $kepala] = $this->unduhan($id);
-        $this->assertStringContainsString('>Urut</th>', $html);
+        $this->assertStringContainsString(BukuHasil::KOSONG_NOMOR, $html);
         $this->assertStringNotContainsString('>Heat</th>', $html);
-        $this->assertSame(['Kode', Istilah::laporan('peringkat'), 'Urutan', 'Urutan Tiba'], array_slice($kepala, 0, 4));
+        $this->assertSame(['Kode', Istilah::laporan('peringkat'), 'Urutan', 'Urutan tiba'], array_slice($kepala, 0, 4));
     }
 
     public function testFinalBeberapaHeatPeringkatGabungan(): void
@@ -99,15 +102,18 @@ final class HasilPublikCaraStartTest extends UjiBasisData
         $this->assertSame(['1', '2', '3'], array_map(static fn (DOMNode $n): string => trim($n->textContent), array_slice(iterator_to_array($xpath->query('//*[@data-tabel-hasil]//tbody/tr/td[1]')), 0, 3)));
 
         [$html, $kepala] = $this->unduhan($id);
-        $this->assertStringContainsString('>Heat</th>', $html);
-        $this->assertStringContainsString('>Lint.</th>', $html);
-        $this->assertStringContainsString('Peringkat gabungan 2 heat', $html);
-        $this->assertSame(['Kode', Istilah::laporan('peringkat'), 'Heat', 'Lintasan', 'Urutan Tiba'], array_slice($kepala, 0, 5));
+        $this->assertStringContainsString('<h4 data-heat>Heat 2', $html);
+        $this->assertStringNotContainsString('>Lint.</th>', $html);
+        $this->assertStringContainsString(Istilah::laporan('hasil_gabungan'), $html);
+        $this->assertStringContainsString('Hasil – Final – ', $html);
+        $this->assertStringNotContainsString('Final (Final)', $html);
+        $this->assertStringNotContainsString('Jenis hasil', $html);
+        $this->assertSame(['Kode', Istilah::laporan('peringkat'), 'Heat', 'Lintasan', 'Urutan tiba'], array_slice($kepala, 0, 5));
     }
 
     /**
      * Istilah diterapkan (F15-13, K273): dengan paket Internasional halaman
-     * hasil, PDF, Excel, dan klasemen memakai COMP, TEAM, RANK, Lane, Boys,
+     * hasil, PDF, Excel, dan klasemen memakai COMP, Team, Rank, Lane, Boys,
      * Finals, dan seterusnya; dengan paket Indonesia tampilannya seperti
      * sebelum menu Istilah ada (Per., BIB, Sekolah, Lint., Juara I).
      */
@@ -121,20 +127,20 @@ final class HasilPublikCaraStartTest extends UjiBasisData
         // Isi teks sel, bukan HTML mentah: titik tengah bisa ditulis "·" atau "&middot;".
         $this->assertMatchesRegularExpression('/^Heat \d · Lane \d · Tiba \d$/', trim((string) $this->xpathDari($halaman)->query('//*[@data-lapangan]')->item(0)?->textContent));
         $this->assertStringContainsString('Lari 60 m Boys', $body);
-        foreach (['>RANK</th>', '>COMP</th>', '>TEAM</th>', '>MARK</th>'] as $teks) {
+        foreach (['>Rank</th>', '>COMP</th>', '>Team</th>', '>Mark</th>'] as $teks) {
             $this->assertStringContainsString($teks, $body);
         }
         $this->assertStringNotContainsString('>Per.</th>', $body);
         $this->assertStringNotContainsString('Lint.', $body);
 
         [$html, $kepala] = $this->unduhan($id);
-        foreach (['>RANK</th>', '>COMP</th>', '>TEAM</th>', '>MARK</th>', '>Lane</th>', 'Finals (Finals)', 'Lari 60 m Boys'] as $teks) {
+        foreach (['>Rank</th>', '>COMP</th>', '>Team</th>', '>Time</th>', 'Hasil – Finals – ', 'KU 10 Boys Lari 60 m'] as $teks) {
             $this->assertStringContainsString($teks, $html);
         }
-        $this->assertSame(['Kode', 'RANK', 'Heat', 'Lane', 'Urutan Tiba', 'COMP', 'Nama', 'TEAM', 'MARK (Waktu)'], array_slice($kepala, 0, 9));
+        $this->assertSame(['Kode', 'Rank', 'Heat', 'Lane', 'Urutan tiba', 'COMP', 'Nama', 'Team', 'Mark (Waktu)'], array_slice($kepala, 0, 9));
 
         $klasemen = $this->get('hasil/klasemen')->getBody();
-        foreach (['>RANK</th>', '>TEAM</th>', '>Gold</th>', '>Silver</th>', '>Bronze</th>', 'Overall Champion I'] as $teks) {
+        foreach (['>Rank</th>', '>Team</th>', '>Gold</th>', '>Silver</th>', '>Bronze</th>', 'Overall Champion I'] as $teks) {
             $this->assertStringContainsString($teks, $klasemen);
         }
 
@@ -148,10 +154,11 @@ final class HasilPublikCaraStartTest extends UjiBasisData
         }
 
         [$html, $kepala] = $this->unduhan($id);
-        foreach (['>Per.</th>', '>Lint.</th>', '>BIB</th>', 'Final (Final)'] as $teks) {
+        foreach (['>Peringkat</th>', '>BIB</th>', '>Waktu</th>', 'Hasil – Final – '] as $teks) {
             $this->assertStringContainsString($teks, $html);
         }
-        $this->assertSame(['Kode', 'Peringkat', 'Heat', 'Lintasan', 'Urutan Tiba', 'BIB', 'Nama', 'Sekolah', 'Prestasi (Waktu)'], array_slice($kepala, 0, 9));
+        $this->assertStringNotContainsString('Final (Final)', $html);
+        $this->assertSame(['Kode', 'Peringkat', 'Heat', 'Lintasan', 'Urutan tiba', 'BIB', 'Nama', 'Sekolah', 'Prestasi (Waktu)'], array_slice($kepala, 0, 9));
 
         $klasemen = $this->get('hasil/klasemen')->getBody();
         foreach (['>Per.</th>', '<span class="sr-only">Juara </span>I</th>', 'Juara umum I'] as $teks) {
@@ -202,6 +209,6 @@ final class HasilPublikCaraStartTest extends UjiBasisData
         $nomor   = $hasil->nomor($id);
         $unduhan = new UnduhanHasil($nomor, $hasil->semuaBabak($nomor));
 
-        return [$unduhan->html(false), $unduhan->excel()->lembar()->getSheet(0)->toArray()[0]];
+        return [$unduhan->html(), $unduhan->excel()->lembar()->getSheet(0)->toArray()[0]];
     }
 }

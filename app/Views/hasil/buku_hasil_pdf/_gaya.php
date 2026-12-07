@@ -35,6 +35,8 @@ table.daftar td { padding: 0.7mm 1mm; vertical-align: top; }
 table.daftar td.hal { text-align: right; white-space: nowrap; }
 table.kop { width: 100%; border-collapse: collapse; }
 table.kop td { vertical-align: middle; padding: 0; }
-table.ttd { width: 100%; border-collapse: collapse; margin-top: 2mm; }
+table.ttd { width: 100%; border-collapse: collapse; margin-top: 4mm; }
 table.ttd td { text-align: center; vertical-align: top; padding: 0 2mm; }
-.ruang-ttd { height: 22mm; }
+table.ttd td.ruang-ttd { height: 30mm; vertical-align: middle; }
+.jabatan-ttd { padding-bottom: 3mm; }
+.nama-ttd { padding-top: 3mm; }

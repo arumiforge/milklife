@@ -18,7 +18,7 @@ use Tests\Support\UjiBasisData;
  * per kelompok) tanpa lintasan; Lapangan satu daftar urutan tampil; Final
  * beberapa heat bercatatan peringkat gabungan. Nama dan BIB karangan.
  * Istilah paket Internasional (F15-13): daftar heat publik, PDF, Excel, dan
- * Jadwal memakai COMP, TEAM, Lane, dan seterusnya.
+ * Jadwal memakai COMP, Team, Lane, dan seterusnya.
  *
  * @internal
  */
@@ -65,7 +65,7 @@ final class SeriPublikCaraStartTest extends UjiBasisData
 
         // PDF: kepala DAFTAR START, kolom Urut, tanpa Lintasan.
         $daftar = $seri->untukUnduhan([$babak]);
-        $html   = (new UnduhanSeri('Lari 1000 m', $daftar))->html(false);
+        $html   = (new UnduhanSeri('Lari 1000 m', $daftar))->html();
         $this->assertStringContainsString(UnduhanSeri::DAFTAR_START, $html);
         $this->assertStringContainsString('Urutan start (12 atlet)', $html);
         $this->assertStringContainsString('>Urut</th>', $html);
@@ -99,7 +99,7 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//*[@data-bagan-babak="' . $babak . '"]//*[@data-peringkat-gabungan]')->length);
 
         $daftar = $seri->untukUnduhan([$babak]);
-        $html   = (new UnduhanSeri('Lari 1000 m', $daftar))->html(false);
+        $html   = (new UnduhanSeri('Lari 1000 m', $daftar))->html();
         $this->assertStringContainsString('Kelompok 2 (5 atlet)', $html);
         $this->assertStringContainsString('Peringkat gabungan semua kelompok', $html);
         $this->assertStringNotContainsString('Lintasan</th>', $html);
@@ -123,7 +123,7 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $this->assertSame('Urutan tampil', trim((string) $xpath->query('//*[@data-judul-cara-start="lapangan"]')->item(0)?->textContent));
 
         $daftar = $seri->untukUnduhan([$babak]);
-        $html   = (new UnduhanSeri('Lari 60 m', $daftar))->html(false);
+        $html   = (new UnduhanSeri('Lari 60 m', $daftar))->html();
         $this->assertStringContainsString('Urutan tampil (6 atlet)', $html);
         $this->assertStringContainsString('Lapangan, tanpa lintasan', $html);
         $lembar = (new UnduhanSeri('Lari 60 m', $daftar))->excel()->lembar()->getSheet(0)->toArray();
@@ -147,12 +147,13 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $this->assertStringContainsString('<title>Daftar heat', $halaman->getBody());
 
         $daftar = $seri->untukUnduhan([$babak]);
-        $html   = (new UnduhanSeri('Lari 60 m', $daftar))->html(false);
+        $html   = (new UnduhanSeri('Lari 60 m', $daftar))->html();
         $this->assertStringContainsString(UnduhanSeri::HEAT, $html);
         $this->assertStringContainsString('Heat 2 (5 atlet)', $html);
         $this->assertStringContainsString('>Lint.</th>', $html);
         $this->assertStringContainsString('Peringkat gabungan semua heat', $html);
-        $this->assertStringContainsString('Q berarti', $html);
+        // Legenda Q hanya bila Q tampil di tabel; daftar heat PDF tidak menandai Q (K298).
+        $this->assertStringNotContainsString('Q berarti', $html);
         $this->assertStringContainsString('Q berarti', $halaman->getBody());
 
         $lembar = (new UnduhanSeri('Lari 60 m', $daftar))->excel()->lembar()->getSheet(0)->toArray();
@@ -177,12 +178,12 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $this->assertSame('Heat dan lintasan', trim((string) $xpath->query('//*[@data-judul-cara-start="lintasan"]')->item(0)?->textContent));
         $this->assertStringContainsString('BIB 3001', $halaman->getBody());
         $this->assertStringContainsString('Lari 60 m putra KU 10 Final', $halaman->getBody());
-        $html = (new UnduhanSeri('Lari 60 m', $seri->untukUnduhan([$babak])))->html(false);
+        $html = (new UnduhanSeri('Lari 60 m', $seri->untukUnduhan([$babak])))->html();
         $this->assertStringContainsString('HEAT DAN LINTASAN', $html);
         $this->assertStringContainsString('>Lint.</th>', $html);
         $this->assertStringContainsString('>BIB</th>', $html);
 
-        // Paket Internasional: COMP, TEAM, Lane, MARK, Boys, AG, Finals.
+        // Paket Internasional: COMP, Team, Lane, Mark, Boys, AG, Finals.
         Istilah::pakaiPaket('internasional');
         $halaman = $this->get('jadwal/' . $babak);
         $halaman->assertOK();
@@ -196,16 +197,17 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//*[@data-bagan-babak="' . $babak . '"]//h3[contains(., "Finals")]')->length);
 
         $daftar = $seri->untukUnduhan([$babak]);
-        $html   = (new UnduhanSeri('Lari 60 m', $daftar))->html(false);
+        $html   = (new UnduhanSeri('Lari 60 m', $daftar))->html();
         $this->assertStringContainsString('HEAT DAN LANE', $html);
-        foreach (['>Lane</th>', '>COMP</th>', '>TEAM</th>', '>MARK</th>', 'Lari 60 m Boys – AG 10 · Finals', 'Peringkat gabungan semua heat'] as $teks) {
+        foreach (['>Lane</th>', '>COMP</th>', '>Team</th>', 'Lari 60 m Boys – AG 10 · Finals', 'Peringkat gabungan semua heat'] as $teks) {
             $this->assertStringContainsString($teks, $html);
         }
+        $this->assertStringNotContainsString('>Mark</th>', $html, 'Prestasi yang kosong di semua baris tidak ditampilkan (K298).');
         $this->assertStringNotContainsString('>BIB</th>', $html);
         $this->assertStringNotContainsString('Sekolah</th>', $html);
 
         $lembar = (new UnduhanSeri('Lari 60 m', $daftar))->excel()->lembar()->getSheet(0)->toArray();
-        $this->assertSame(['Kode', 'Nomor', 'Babak', 'Jadwal', 'Heat', 'Lane', 'COMP', 'Nama/Regu', 'Anggota', 'TEAM', 'MARK'], $lembar[0]);
+        $this->assertSame(['Kode', 'Nomor', 'Babak', 'Jadwal', 'Heat', 'Lane', 'COMP', 'Nama/Regu', 'Anggota', 'Team', 'Mark'], $lembar[0]);
         $this->assertSame(['Lari 60 m Boys – AG 10', 'Finals'], [$lembar[1][1], $lembar[1][2]]);
 
         // Jadwal publik dan PDF jadwal: kolom dan isi putra/putri, KU, dan babak.
@@ -214,7 +216,7 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $this->assertContains('Boys/Girls', $kepala);
         $this->assertContains('AG', $kepala);
         $this->assertStringContainsString('Boys · AG 10 · Finals', (string) $jadwal->query('//*[@data-daftar-kartu-jadwal]//li[@data-babak="' . $babak . '"]')->item(0)?->textContent);
-        $pdf = UnduhanJadwal::untukHari('2099-12-09')?->html(false) ?? '';
+        $pdf = UnduhanJadwal::untukHari('2099-12-09')?->html() ?? '';
         $this->assertStringContainsString('>Boys/Girls</th>', $pdf);
         $this->assertStringContainsString('>AG</th>', $pdf);
         $this->assertStringContainsString('<td>Finals', $pdf);

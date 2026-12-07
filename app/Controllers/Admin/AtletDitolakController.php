@@ -100,18 +100,18 @@ class AtletDitolakController extends BaseController
         $excel = new EksporExcel('Atlet ditolak', [
             'nama'                 => 'Nama',
             'nisn'                 => 'NISN',
-            'jenis_kelamin'        => 'Jenis Kelamin',
-            'tanggal_lahir'        => 'Tanggal Lahir',
+            'jenis_kelamin'        => 'Jenis kelamin',
+            'tanggal_lahir'        => 'Tanggal lahir',
             'nama_sekolah'         => 'Sekolah',
-            'id_pendaftaran'       => 'ID Pendaftaran',
-            'kelompok_umur'        => 'Kelompok Umur Didaftarkan',
-            'nomor_lomba'          => 'Nomor Lomba Didaftarkan',
-            'kelompok_umur_sesuai' => 'Kelompok Umur Sesuai',
+            'id_pendaftaran'       => 'ID pendaftaran',
+            'kelompok_umur'        => 'Kelompok umur didaftarkan',
+            'nomor_lomba'          => 'Nomor lomba didaftarkan',
+            'kelompok_umur_sesuai' => 'Kelompok umur sesuai',
             'alasan'               => 'Alasan',
-            'dibuat_pada'          => 'Ditolak Pada',
-            'ditolak_oleh'         => 'Ditolak Oleh',
+            'dibuat_pada'          => 'Ditolak pada',
+            'ditolak_oleh'         => 'Ditolak oleh',
             'keadaan'              => 'Keadaan',
-            'ulang_id'             => 'ID Pendaftaran Ulang',
+            'ulang_id'             => 'ID pendaftaran ulang',
         ]);
 
         return $excel->tambahBaris(array_map(static fn (array $baris): array => [

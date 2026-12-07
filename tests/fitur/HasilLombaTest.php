@@ -246,14 +246,18 @@ final class HasilLombaTest extends UjiBasisData
         $this->assertSame(['SD KARANGAN MAJU – Regu B', 'SD KARANGAN MAJU – Regu A', 'SD KARANGAN LAIN'], array_column($baris, 'nama'));
         $this->assertCount(4, $baris[0]['anggota']);
 
+        // PDF = Buku Hasil satu nomor (F15-26): regu sekolah + regu, anggota di bawahnya; belum terbit tetap tercetak di panel.
         $unduhan = new UnduhanHasil($nomor, $hasil->semuaBabak($nomor));
-        $this->assertStringContainsString('HASIL LOMBA', $unduhan->html(false));
-        $this->assertStringContainsString('Kanga&#039;s Escape putra – KU 10', $unduhan->html(false));
+        $html    = $unduhan->html();
+        $this->assertStringContainsString('HASIL LENGKAP', $html);
+        $this->assertStringContainsString('KU 10 Putra Kanga&#039;s Escape', $html);
+        $this->assertStringContainsString('SD KARANGAN MAJU – Regu B', $html);
+        $this->assertStringContainsString('data-anggota', $html);
         $this->assertSame('Hasil_KU10KangasEscapeputra_MilkLifeAthleticsChallenge_2026.pdf', UnduhanHasil::namaBerkas($nomor, 'pdf'));
 
         $this->assertStringStartsWith('%PDF', $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor['id'] . '/pdf')->response()->getBody());
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor['id'] . '/excel'))->getSheet(0)->toArray();
-        $this->assertSame([Istilah::laporan('peringkat'), 'Heat', 'Lintasan', 'Urutan Tiba', 'Regu', 'Anggota', 'Sekolah', 'Prestasi (Waktu)'], $lembar[0], 'Tanpa rekor tanpa kolom CR (F15-25); kode di sel prestasi (K298).');
+        $this->assertSame([Istilah::laporan('peringkat'), 'Heat', 'Lintasan', 'Urutan tiba', 'Regu', 'Anggota', 'Sekolah', 'Prestasi (Waktu)'], $lembar[0], 'Tanpa rekor tanpa kolom CR (F15-25); kode di sel prestasi (K298).');
         $this->assertSame([1, 'SD KARANGAN MAJU – Regu B', '44,90'], [(int) $lembar[1][0], $lembar[1][4], $lembar[1][7]]);
     }
 
@@ -341,7 +345,7 @@ final class HasilLombaTest extends UjiBasisData
         $this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak)->assertSee('dibulatkan ke atas ke 0,1 detik');
 
         $unduhan = new UnduhanHasil($data, $hasil->semuaBabak($data));
-        $this->assertStringContainsString('Waktu tangan: dicatat dengan stopwatch', $unduhan->html(false));
+        $this->assertStringContainsString('<td>12.3</td>', $unduhan->html());
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor . '/excel'))->getSheet(0)->toArray();
         $this->assertSame('Prestasi (Waktu tangan)', $lembar[0][7]);
         $this->assertSame('12,3', $lembar[1][7]);

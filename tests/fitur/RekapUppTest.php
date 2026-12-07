@@ -182,7 +182,7 @@ final class RekapUppTest extends UjiBasisData
         $this->assertStringContainsString('1. Lari 60 m putra Putra · KU 10 (Kode 101)', $html);
         $this->assertStringContainsString('[Hasil belum lengkap]', $html);
         $this->assertStringContainsString('Paraf', $html);
-        $this->assertStringContainsString('{PAGENO} dari {nbpg}', $html);
+        $this->assertStringContainsString('{PAGENO} | ', $html, 'Kaki seperti Buku Hasil (F15-26).');
         $this->assertStringContainsString('font-family: couriernew', $html);
     }
 

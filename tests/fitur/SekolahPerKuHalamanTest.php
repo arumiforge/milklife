@@ -120,19 +120,19 @@ final class SekolahPerKuHalamanTest extends UjiBasisData
         $this->assertSame(['Ringkas', 'KU 10', 'KU 12', 'KU 15', 'Per nomor lomba'], $buku->getSheetNames());
 
         $ringkas = $buku->getSheetByName('Ringkas');
-        $this->assertSame(['Kelompok Umur', 'Sekolah', 'Sekolah Putra', 'Sekolah Putri'], $ringkas->rangeToArray('A1:D1')[0]);
+        $this->assertSame(['Kelompok umur', 'Sekolah', 'Sekolah putra', 'Sekolah putri'], $ringkas->rangeToArray('A1:D1')[0]);
         $this->assertSame(['KU 10', 3, 3, 0], $ringkas->rangeToArray('A2:D2', null, false, false)[0]);
         $this->assertSame(['Jumlah', 3, 3, 0], $ringkas->rangeToArray('A5:D5', null, false, false)[0]);
         $this->assertSame(DataType::TYPE_NUMERIC, $ringkas->getCell('B2')->getDataType());
 
         $ku10 = $buku->getSheetByName('KU 10');
-        $this->assertSame(['No', 'Sekolah', 'NPSN', 'Kabupaten', 'Atlet Putra', 'Atlet Putri', 'Jumlah Atlet'], $ku10->rangeToArray('A1:G1')[0]);
+        $this->assertSame(['No', 'Sekolah', 'NPSN', 'Kabupaten', 'Atlet putra', 'Atlet putri', 'Jumlah atlet'], $ku10->rangeToArray('A1:G1')[0]);
         $this->assertSame(4, $ku10->getHighestDataRow(), 'Tiga sekolah di KU 10.');
         $this->assertSame(DataType::TYPE_STRING, $ku10->getCell('C2')->getDataType(), 'NPSN sebagai teks.');
         $this->assertSame(1, $buku->getSheetByName('KU 15')->getHighestDataRow(), 'KU tanpa sekolah: hanya judul kolom.');
 
         $nomor = $buku->getSheetByName('Per nomor lomba');
-        $this->assertSame(['Kelompok Umur', 'Nomor Lomba', 'Kategori', 'Jenis', 'Sekolah', 'Atlet', 'Regu'], $nomor->rangeToArray('A1:G1')[0]);
+        $this->assertSame(['Kelompok umur', 'Nomor lomba', 'Kategori', 'Jenis', 'Sekolah', 'Atlet', 'Regu'], $nomor->rangeToArray('A1:G1')[0]);
         $this->assertSame(['KU 10', 'Lari 60 m', 'Putra', 'Individu', 2], $nomor->rangeToArray('A2:E2', null, false, false)[0]);
     }
 

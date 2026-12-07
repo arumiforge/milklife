@@ -27,7 +27,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  * Pemakaian di pengendali (saringan sama dengan JSON-nya, lihat `TabelSisiServer`):
  *
  *     $excel = new EksporExcel('Pendaftaran', [
- *         'id_pendaftaran' => 'ID Pendaftaran',
+ *         'id_pendaftaran' => 'ID pendaftaran',
  *         'nama_sekolah'   => 'Sekolah',
  *         'total'          => ['judul' => 'Total', 'jenis' => 'rupiah'],
  *     ]);

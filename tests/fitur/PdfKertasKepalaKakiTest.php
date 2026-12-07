@@ -14,11 +14,11 @@ use Tests\Support\PanelDataContoh;
 use Tests\Support\UjiBasisData;
 
 /**
- * PDF F4 atau A4 dengan kepala dan kaki baru (F14-04, K241): ukuran halaman
- * mengikuti `?kertas=`, nilai asing jatuh ke bawaan (bukti F4, lainnya A4),
- * kepala hari lomba (judul kiri, keterangan, logo kanan), kaki "MILKLIFE
- * ATHLETICS CHALLENGE Seri 2 Tahun 2026" dan "hal : 1/2" tanpa garis, judul
- * kolom "BIB" (K248), dan tombol PDF bermenu kertas di panel dan halaman publik.
+ * PDF F4 atau A4 (F14-04, K241): ukuran halaman mengikuti `?kertas=`, nilai
+ * asing jatuh ke bawaan (bukti F4, lainnya A4), kepala dan kaki hari lomba
+ * bergaya mono resmi (F15-26, K298: kepala rata tengah bergaris tebal, kaki
+ * "n | NAMA ACARA" seperti Buku Hasil, Courier New, tanpa warna), judul kolom
+ * "BIB" (K248), dan tombol PDF bermenu kertas di panel dan halaman publik.
  *
  * @internal
  */
@@ -98,23 +98,63 @@ final class PdfKertasKepalaKakiTest extends UjiBasisData
     public function testKepalaDanKakiHariLomba(): void
     {
         $babak  = $this->babakTerjadwal();
-        $jadwal = (new UnduhanJadwal(self::HARI, (new JadwalPertandingan())->perHari()[self::HARI]))->html(true);
+        $jadwal = (new UnduhanJadwal(self::HARI, (new JadwalPertandingan())->perHari()[self::HARI]))->html();
 
-        // Kepala jadwal: kiri judul dan hari-tanggal, kanan logo; kaki tanpa garis dengan "hal :".
-        $this->assertMatchesRegularExpression('#<htmlpageheader name="kepala0">.*JADWAL PERTANDINGAN.*Rabu, 9 Desember 2026.*var:logo.*</htmlpageheader>#s', $jadwal);
-        $this->assertMatchesRegularExpression('#<htmlpagefooter name="kaki">.*MILKLIFE ATHLETICS CHALLENGE Seri 2 Tahun 2026.*hal : \{PAGENO\}/\{nbpg\}.*</htmlpagefooter>#s', $jadwal);
+        // Gaya mono resmi (F15-26, K298): kepala rata tengah nama acara, seri, judul, dan hari; garis tebal di bawahnya, tanpa logo.
+        $this->assertMatchesRegularExpression('#<htmlpageheader name="kepala0">.*text-align: center.*couriernew.*MILKLIFE ATHLETICS CHALLENGE.*SERI 2 TAHUN 2026.*JADWAL PERTANDINGAN.*Rabu, 9 Desember 2026.*</htmlpageheader>#s', $jadwal);
+        $this->assertMatchesRegularExpression('#<htmlpageheader name="kepala0">.*border-bottom: 0.6mm solid.*</htmlpageheader>#s', $jadwal);
+        $this->assertStringNotContainsString('var:logo', $jadwal);
+        // Kaki satu gaya dengan Buku Hasil: "n | NAMA ACARA".
+        $this->assertMatchesRegularExpression('#<htmlpagefooter name="kaki">.*data-kaki-buku.*\{PAGENO\} \| MILKLIFE ATHLETICS CHALLENGE.*</htmlpagefooter>#s', $jadwal);
         $this->assertStringContainsString('<sethtmlpagefooter name="kaki" value="on" />', $jadwal);
-        $this->assertStringNotContainsString('border-top', $jadwal);
+        $this->assertStringNotContainsString('hal :', $jadwal);
         $this->assertStringNotContainsString('<h1>', $jadwal, 'Judul lama di tengah halaman diganti kepala.');
+        // Tanpa warna latar dan garis sel; judul kolom bergaris titik.
+        $this->assertStringNotContainsString('background', $jadwal);
+        $this->assertStringNotContainsString('#021F7B', $jadwal);
+        $this->assertStringContainsString('table.data th { border-bottom: 0.3mm dotted', $jadwal);
 
-        // Heat dan lintasan, lembar juri: judul kiri sesuai dokumen, kolom BIB (K248).
+        // Heat dan lintasan: judul sesuai dokumen, kolom BIB (K248); Prestasi yang kosong di semua baris tidak ditampilkan.
         $daftar = (new SeriLintasan())->untukUnduhan([$babak]);
-        $heat   = (new UnduhanSeri('Lari 60 m – KU 10', $daftar))->html(false);
+        $heat   = (new UnduhanSeri('Lari 60 m – KU 10', $daftar))->html();
         $this->assertStringContainsString(UnduhanSeri::judulHeat(), $heat);
         $this->assertStringContainsString('>BIB</th>', $heat);
         $this->assertStringNotContainsString('No. Atlet', $heat);
-        $this->assertStringContainsString('hal : {PAGENO}/{nbpg}', $heat);
-        $this->assertStringContainsString('LEMBAR JURI', (new UnduhanSeri('Lari 60 m – KU 10 · Final', $daftar, UnduhanSeri::LEMBAR_JURI))->html(false));
+        $this->assertStringNotContainsString('>Prestasi</th>', $heat);
+        $this->assertStringContainsString('{PAGENO} | ', $heat);
+        $this->assertStringNotContainsString('background', $heat);
+        $this->assertStringContainsString('LEMBAR JURI', (new UnduhanSeri('Lari 60 m – KU 10 · Final', $daftar, UnduhanSeri::LEMBAR_JURI))->html());
+    }
+
+    /**
+     * Setiap PDF hari lomba tetap terbuat dan memakai Courier New (F15-26, K298).
+     */
+    public function testPdfHariLombaBerhurufMono(): void
+    {
+        $babak = $this->babakTerjadwal();
+        $nomor = $this->idInduk['lari60putra'];
+        $isian = [];
+
+        foreach ($this->db->table('hasil')->select('id')->where('babak_id', $babak)->get()->getResultArray() as $i => $h) {
+            $isian[$h['id']] = ['prestasi' => '9,5' . $i, 'peringkat' => (string) ($i + 1)];
+        }
+
+        $this->assertSame([], (new HasilLomba())->simpanHasil($babak, $isian));
+
+        foreach ([
+            'admin/jadwal-pertandingan/' . self::HARI . '/pdf',
+            'admin/seri/hari/' . self::HARI . '/pdf',
+            'admin/klasemen/pdf',
+            'admin/daftar-peserta/' . $nomor . '/pdf',
+            'admin/daftar-ulang/daftar-hadir/pdf',
+            'admin/daftar-ulang/rekap/sekolah/pdf',
+            'admin/daftar-ulang/rekap/atlet/pdf',
+            'admin/hasil/nomor/' . $nomor . '/pdf',
+        ] as $jalur) {
+            $isi = (string) $this->bukaSebagaiAdmin($jalur)->response()->getBody();
+            $this->assertStringStartsWith('%PDF', $isi, $jalur);
+            $this->assertMatchesRegularExpression('#/BaseFont /[A-Z]+\+CourierNew#', $isi, $jalur . ' berhuruf Courier New');
+        }
     }
 
     public function testTombolPdfBermenuKertasDiPanelDanPublik(): void

@@ -45,10 +45,10 @@ final class SekolahPerKu
      * @var array<string, array{judul: string, jenis: string}>
      */
     public const KOLOM_RINGKAS = [
-        'kelompok_umur' => ['judul' => 'Kelompok Umur', 'jenis' => 'teks'],
+        'kelompok_umur' => ['judul' => 'Kelompok umur', 'jenis' => 'teks'],
         'sekolah'       => ['judul' => 'Sekolah', 'jenis' => 'angka'],
-        'putra'         => ['judul' => 'Sekolah Putra', 'jenis' => 'angka'],
-        'putri'         => ['judul' => 'Sekolah Putri', 'jenis' => 'angka'],
+        'putra'         => ['judul' => 'Sekolah putra', 'jenis' => 'angka'],
+        'putri'         => ['judul' => 'Sekolah putri', 'jenis' => 'angka'],
     ];
 
     /**
@@ -61,9 +61,9 @@ final class SekolahPerKu
         'nama'      => ['judul' => 'Sekolah', 'jenis' => 'teks'],
         'npsn'      => ['judul' => 'NPSN', 'jenis' => 'teks'],
         'kabupaten' => ['judul' => 'Kabupaten', 'jenis' => 'teks'],
-        'putra'     => ['judul' => 'Atlet Putra', 'jenis' => 'angka'],
-        'putri'     => ['judul' => 'Atlet Putri', 'jenis' => 'angka'],
-        'atlet'     => ['judul' => 'Jumlah Atlet', 'jenis' => 'angka'],
+        'putra'     => ['judul' => 'Atlet putra', 'jenis' => 'angka'],
+        'putri'     => ['judul' => 'Atlet putri', 'jenis' => 'angka'],
+        'atlet'     => ['judul' => 'Jumlah atlet', 'jenis' => 'angka'],
     ];
 
     /**
@@ -72,8 +72,8 @@ final class SekolahPerKu
      * @var array<string, array{judul: string, jenis: string}>
      */
     public const KOLOM_NOMOR = [
-        'kelompok_umur' => ['judul' => 'Kelompok Umur', 'jenis' => 'teks'],
-        'nama'          => ['judul' => 'Nomor Lomba', 'jenis' => 'teks'],
+        'kelompok_umur' => ['judul' => 'Kelompok umur', 'jenis' => 'teks'],
+        'nama'          => ['judul' => 'Nomor lomba', 'jenis' => 'teks'],
         'kategori'      => ['judul' => 'Kategori', 'jenis' => 'teks'],
         'jenis'         => ['judul' => 'Jenis', 'jenis' => 'teks'],
         'sekolah'       => ['judul' => 'Sekolah', 'jenis' => 'angka'],

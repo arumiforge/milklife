@@ -121,7 +121,7 @@ class RiwayatController extends BaseController
         return [
             'waktu'          => ['judul' => 'Waktu', 'jenis' => 'teks'],
             'tindakan'       => ['judul' => 'Tindakan', 'jenis' => 'teks'],
-            'id_pendaftaran' => ['judul' => 'ID Pendaftaran', 'jenis' => 'teks'],
+            'id_pendaftaran' => ['judul' => 'ID pendaftaran', 'jenis' => 'teks'],
             'nama_sekolah'   => ['judul' => 'Sekolah', 'jenis' => 'teks'],
             'nama_admin'     => ['judul' => 'Admin', 'jenis' => 'teks'],
             'ringkasan'      => ['judul' => 'Ringkasan', 'jenis' => 'teks'],

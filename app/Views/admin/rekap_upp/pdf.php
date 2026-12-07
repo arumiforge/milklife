@@ -6,8 +6,8 @@
  *
  * Lembar resmi mono (K290) seperti Buku Acara panitia Seri 2: Courier New,
  * hitam-putih. Kepala rata tengah di setiap halaman: nama acara, seri dan
- * tahun, "REKAP JUARA UPP", hari dan jam, lalu garis tebal. Kaki "n dari N"
- * rata kanan, per UPP. Judul kolom bergaris titik. Per nomor: "1. Lari 1000 m
+ * tahun, "REKAP JUARA UPP", hari dan jam, lalu garis tebal. Kaki seperti
+ * semua PDF hari lomba "n | N A M A  A C A R A" (F15-26), nomor per UPP. Judul kolom bergaris titik. Per nomor: "1. Lari 1000 m
  * Putri · KU 12 (Kode 101)" dan tanda "[Hasil belum lengkap]", lalu tabel
  * Juara, BIB, Nama, Sekolah, Prestasi (dengan kode bila ada, K298), [CR],
  * Paraf (CR tanpa judul hanya bila nomor itu punya rekor, F15-25, K297);
@@ -18,6 +18,7 @@
  * @var list<string>               $acara `UnduhanRekapUpp::kepalaAcara()`
  */
 
+use App\Libraries\HariLomba\BingkaiBuku;
 use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\RekapUpp;
 use App\Libraries\Hasil\Rekor;
@@ -48,9 +49,7 @@ $lebar = static fn (?int $mm): string => $mm === null ? '' : ' width="' . $mm . 
 </style>
 </head>
 <body>
-<htmlpagefooter name="kaki">
-<div style="text-align: right; font-family: couriernew; font-size: 9pt;">{PAGENO} dari {nbpg}</div>
-</htmlpagefooter>
+<?= BingkaiBuku::kaki() ?>
 
 <?php foreach ($rekap as $ke => $r) : ?>
 <htmlpageheader name="kepala<?= $ke ?>">

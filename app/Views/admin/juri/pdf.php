@@ -65,7 +65,7 @@ $ttd   = '<table class="ttd"><tr><td width="50%">Juri: ______________________</t
     td.kotak { border-left: 0.15mm solid #000000; }
     .tebal { font-weight: bold; }
     .kecil { font-size: 8pt; }
-    table.ttd { width: 100%; margin-top: 7mm; }
+    table.ttd { width: 100%; margin-top: 12mm; }
     table.ttd td { padding: 0; }
 </style>
 </head>
