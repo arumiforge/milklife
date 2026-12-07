@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\Istilah;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Test\StreamFilterTrait;
 use Tests\Support\KirimFormulir;
@@ -124,6 +125,13 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
         $this->assertStringContainsString('medali-perak.webp', (string) $xpath->query('//*[@data-hasil-juara-umum]//li[2]/img[@data-medali-juara-umum="2"]')->item(0)?->getAttribute('src'));
         $umum = array_map($this->teksSimpul(...), iterator_to_array($xpath->query('//*[@data-hasil-juara-umum]//li')));
         $this->assertStringStartsWith('1. SD KARANGAN SATU 1', $umum[0]);
+        $this->assertStringStartsWith('Juara umum ', trim((string) $xpath->query('//*[@data-hasil-juara-umum]//h3')->item(0)?->textContent));
+
+        // Istilah paket Internasional (F15-13): judul juara umum dan kelompok umur.
+        Istilah::pakaiPaket('internasional');
+        $xpath = $this->xpathDari($this->get('/'));
+        $this->assertStringStartsWith('Overall Champion ', trim((string) $xpath->query('//*[@data-hasil-juara-umum]//h3')->item(0)?->textContent));
+        $this->assertSame('AG 10', trim((string) $xpath->query('//*[@data-hasil-terbaru]/li/p[1]')->item(0)?->textContent));
     }
 
     public function testSakelarHasilDiAtasSaatHariLomba(): void

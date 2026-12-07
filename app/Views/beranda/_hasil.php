@@ -6,6 +6,9 @@
  * diterbitkan panitia; bagian tidak tampil sebelum ada yang terbit
  * (`IsiHalamanDepan::hasilTerbaru()` = `null`).
  *
+ * Istilah (F15-13): "Juara umum", kelompok umur (KU), dan kata kategori di
+ * nama nomor memakai label web Pengaturan > Istilah.
+ *
  * @var array{nomor: list<array{id: int, nama: string, kelompok_umur: string, beregu: bool, juara: list<array{peringkat: int, nama: string, sekolah: string}>}>, juara_umum: list<array{kunci: string, label: string, baris: list<array<string, mixed>>}>, metode: string}|null $hasilTerbaru
  */
 
@@ -15,6 +18,16 @@ if ($hasilTerbaru === null) {
 
 $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
 $medali = App\Libraries\Hasil\Klasemen::NAMA_MEDALI;
+
+// Istilah (F15-13): "KU" di nama kelompok umur ("KU 8 dan KU 10") dan kata
+// kategori pertama di nama nomor ("Lari 60 m putra"), hanya di tampilan.
+$ku        = static fn (string $nama): string => (string) preg_replace_callback('/(?<![\p{L}\d])KU(?=\s|\d|$)/u', static fn (array $m): string => App\Libraries\Istilah::kelompokUmur($m[0]), $nama);
+$namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
+    '/(?<=\s)(putra|putri|mixed)(?=\s|$)/iu',
+    static fn (array $m): string => App\Libraries\Istilah::atau(['putra' => 'putra', 'putri' => 'putri', 'mixed' => 'mix'][mb_strtolower($m[0])], $m[0]),
+    $nama,
+    1,
+);
 ?>
 <section id="hasil" class="scroll-mt-20 bg-white" aria-labelledby="judul-hasil">
     <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16">
@@ -38,7 +51,7 @@ $medali = App\Libraries\Hasil\Klasemen::NAMA_MEDALI;
                 ?>
                 <?php foreach ($hasilTerbaru['juara_umum'] as $jenjang) : ?>
                     <article class="rounded-2xl bg-primary-900 p-5 text-white shadow-angkat" aria-labelledby="hasil-umum-<?= esc($jenjang['kunci'], 'attr') ?>">
-                        <h3 id="hasil-umum-<?= esc($jenjang['kunci'], 'attr') ?>" class="flex items-center gap-2 text-lg font-extrabold"><?= $piala !== '' ? $piala : ikon('medal', 'text-oranye-400') ?>Juara umum <?= esc($jenjang['label']) ?></h3>
+                        <h3 id="hasil-umum-<?= esc($jenjang['kunci'], 'attr') ?>" class="flex items-center gap-2 text-lg font-extrabold"><?= $piala !== '' ? $piala : ikon('medal', 'text-oranye-400') ?><?= esc(App\Libraries\Istilah::web('juara_umum')) ?> <?= esc($ku($jenjang['label'])) ?></h3>
                         <ol class="mt-4 space-y-2">
                             <?php foreach ($jenjang['baris'] as $b) : ?>
                                 <li class="flex items-center gap-3 rounded-xl bg-white/10 p-3">
@@ -68,8 +81,8 @@ $medali = App\Libraries\Hasil\Klasemen::NAMA_MEDALI;
             <ul class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-hasil-terbaru>
                 <?php foreach ($hasilTerbaru['nomor'] as $n) : ?>
                     <li class="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-lembut" data-hasil-nomor="<?= (int) $n['id'] ?>">
-                        <p class="text-sm font-semibold text-oranye-700"><?= esc($n['kelompok_umur']) ?></p>
-                        <h4 class="text-lg font-bold text-primary-900"><?= esc($n['nama']) ?></h4>
+                        <p class="text-sm font-semibold text-oranye-700"><?= esc($ku($n['kelompok_umur'])) ?></p>
+                        <h4 class="text-lg font-bold text-primary-900"><?= esc($namaNomor($n['nama'])) ?></h4>
                         <?php if ($n['juara'] === []) : ?>
                             <p class="mt-2 text-sm text-gray-600">Juara belum ditetapkan. Lihat hasil semua babak.</p>
                         <?php else : ?>
@@ -82,7 +95,7 @@ $medali = App\Libraries\Hasil\Klasemen::NAMA_MEDALI;
                                 <?php endforeach ?>
                             </ol>
                         <?php endif ?>
-                        <a href="<?= site_url('hasil/' . $n['id']) ?>" class="mt-auto inline-flex min-h-11 items-center gap-1 pt-3 text-sm font-semibold text-primary-700 hover:underline">Lihat hasil<span class="sr-only"> <?= esc($n['nama'] . ' ' . $n['kelompok_umur']) ?></span><?= ikon('arrow-right', 'size-4') ?></a>
+                        <a href="<?= site_url('hasil/' . $n['id']) ?>" class="mt-auto inline-flex min-h-11 items-center gap-1 pt-3 text-sm font-semibold text-primary-700 hover:underline">Lihat hasil<span class="sr-only"> <?= esc($namaNomor($n['nama']) . ' ' . $ku($n['kelompok_umur'])) ?></span><?= ikon('arrow-right', 'size-4') ?></a>
                     </li>
                 <?php endforeach ?>
             </ul>

@@ -379,7 +379,7 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertSame('Kode', $lembar->getSheet(1)->getCell('A1')->getValue());
         $this->assertSame(107, (int) $lembar->getSheet(1)->getCell('A2')->getValue());
         $tanpa = (new App\Libraries\Hasil\UnduhanHasil($nomor, [$semua[0]]))->excel()->lembar();
-        $this->assertSame('Peringkat', $tanpa->getSheet(0)->getCell('A1')->getValue());
+        $this->assertSame(App\Libraries\Istilah::laporan('peringkat'), $tanpa->getSheet(0)->getCell('A1')->getValue());
 
         // Daftar seri: bagan, halaman admin, PDF, dan Excel.
         $seri = new App\Libraries\Hasil\SeriLintasan();

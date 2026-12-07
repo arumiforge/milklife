@@ -2,7 +2,9 @@
 
 namespace App\Libraries;
 
+use CodeIgniter\Database\Exceptions\DatabaseException;
 use InvalidArgumentException;
+use mysqli_sql_exception;
 
 /**
  * Istilah sistem yang bisa diganti admin (F15-12, K273), misalnya BIB menjadi
@@ -634,7 +636,13 @@ final class Istilah
      */
     private static function tersimpan(): array
     {
-        $mentah = (string) setting('Istilah.isian');
+        try {
+            $mentah = (string) setting('Istilah.isian');
+        } catch (DatabaseException|mysqli_sql_exception) {
+            // Tabel pengaturan belum ada (sebelum migrasi, uji unit tanpa
+            // basis data): pakai bawaan sistem tanpa mengingat hasilnya.
+            return [];
+        }
 
         if ($mentah === self::$mentah) {
             return self::$urai;

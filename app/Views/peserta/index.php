@@ -26,6 +26,10 @@
  * sesuai kategori nomor bila ada (K243); pilihan tanpa berkas tidak diberi
  * gambar (K41). Alamatnya di `data-gambar` tiap `<option>`.
  *
+ * Istilah (F15-13): BIB, Kelompok umur, Putra/putri, nama kelompok umur
+ * (KU), dan kata kategori di nama nomor memakai label web Pengaturan >
+ * Istilah. Nilai saringan (`ku`, `jk`, `nomor`) dan alamat ilustrasi tetap.
+ *
  * @var CodeIgniter\View\View $this
  * @var string $namaAcara
  * @var array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
@@ -34,6 +38,7 @@
  */
 
 use App\Libraries\IlustrasiBeranda;
+use App\Libraries\Istilah;
 use App\Libraries\PesertaPublik;
 
 $kelasPilihan = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
@@ -45,7 +50,7 @@ $namaNomor   = [];
 
 foreach ($pilihan as $ku) {
     foreach ($ku['nomor'] as $n) {
-        $namaNomor[$n['id']] = $n['nama'];
+        $namaNomor[$n['id']] = Istilah::namaNomor($n['nama'], $n['kategori'] ?? '');
         $alamat              = IlustrasiBeranda::nomor($n['nama'], $n['kategori'] ?? null);
 
         if ($alamat !== null) {
@@ -72,14 +77,14 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
     'ikon'    => 'users',
     'id'      => 'judul-peserta',
     'gambar'  => 'judul/peserta.webp',
-    'teks'    => 'Atlet dari sekolah yang pendaftarannya sudah terverifikasi. Cari nama atau sekolah untuk melihat nomor atlet (BIB) dan nomor lomba.',
+    'teks'    => 'Atlet dari sekolah yang pendaftarannya sudah terverifikasi. Cari nama atau sekolah untuk melihat nomor atlet (' . Istilah::web('bib') . ') dan nomor lomba.',
 ], ['saveData' => false]) ?>
 
 <section class="border-b border-gray-200 bg-white" aria-label="Cari peserta">
     <div class="mx-auto max-w-screen-xl px-4 py-6">
         <form action="<?= site_url('peserta') ?>" method="get" class="grid gap-4 md:grid-cols-12 md:items-end" role="search" data-saring-peserta>
             <div class="md:col-span-12 lg:col-span-5">
-                <label for="cari-peserta" class="mb-1.5 block text-sm font-semibold text-gray-900">Cari nama, sekolah, atau BIB</label>
+                <label for="cari-peserta" class="mb-1.5 block text-sm font-semibold text-gray-900">Cari nama, sekolah, atau <?= esc(Istilah::web('bib')) ?></label>
                 <div class="relative">
                     <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5 text-gray-500"><?= ikon('search', 'size-5') ?></span>
                     <input type="search" id="cari-peserta" name="q" value="<?= esc($saring['q'], 'attr') ?>" maxlength="<?= PesertaPublik::PANJANG_CARI ?>" class="block min-h-12 w-full rounded-xl border border-gray-300 bg-white ps-11 pe-4 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100" placeholder="Contoh: Budi, SD Negeri 1, atau 1023" autocomplete="off" enterkeyhint="search">
@@ -87,20 +92,20 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
             </div>
             <div class="grid grid-cols-2 gap-3 md:col-span-9 md:grid-cols-3 lg:col-span-5">
                 <div>
-                    <label for="saring-ku" class="mb-1.5 block text-sm font-semibold text-gray-900">Kelompok umur</label>
+                    <label for="saring-ku" class="mb-1.5 block text-sm font-semibold text-gray-900"><?= esc(Istilah::web('kelompok_umur')) ?></label>
                     <select id="saring-ku" name="ku" class="<?= $kelasPilihan ?>">
                         <option value="">Semua</option>
                         <?php foreach ($pilihan as $ku) : ?>
-                            <option value="<?= $ku['id'] ?>"<?= $saring['ku'] === $ku['id'] ? ' selected' : '' ?>><?= esc($ku['nama']) ?></option>
+                            <option value="<?= $ku['id'] ?>"<?= $saring['ku'] === $ku['id'] ? ' selected' : '' ?>><?= esc(Istilah::kelompokUmur($ku['nama'])) ?></option>
                         <?php endforeach ?>
                     </select>
                 </div>
                 <div>
-                    <label for="saring-jk" class="mb-1.5 block text-sm font-semibold text-gray-900">Putra/putri</label>
+                    <label for="saring-jk" class="mb-1.5 block text-sm font-semibold text-gray-900"><?= esc(Istilah::web('putra') . '/' . Istilah::atau('putri', 'putri')) ?></label>
                     <select id="saring-jk" name="jk" class="<?= $kelasPilihan ?>">
                         <option value="">Semua</option>
                         <?php foreach (PesertaPublik::JENIS_KELAMIN as $kode => $label) : ?>
-                            <option value="<?= $kode ?>"<?= $saring['jk'] === $kode ? ' selected' : '' ?>><?= $label ?></option>
+                            <option value="<?= $kode ?>"<?= $saring['jk'] === $kode ? ' selected' : '' ?>><?= esc(['L' => Istilah::web('putra'), 'P' => Istilah::web('putri')][$kode] ?? $label) ?></option>
                         <?php endforeach ?>
                     </select>
                 </div>
@@ -109,9 +114,9 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
                     <select id="saring-nomor" name="nomor" class="<?= $kelasPilihan ?>">
                         <option value="">Semua</option>
                         <?php foreach ($pilihan as $ku) : ?>
-                            <optgroup label="<?= esc($ku['nama'], 'attr') ?>" data-ku="<?= $ku['id'] ?>">
+                            <optgroup label="<?= esc(Istilah::kelompokUmur($ku['nama']), 'attr') ?>" data-ku="<?= $ku['id'] ?>">
                                 <?php foreach ($ku['nomor'] as $n) : ?>
-                                    <option value="<?= $n['id'] ?>"<?= $saring['nomor'] === $n['id'] ? ' selected' : '' ?><?= isset($gambarNomor[$n['id']]) ? ' data-gambar="' . esc($gambarNomor[$n['id']], 'attr') . '"' : '' ?>><?= esc($n['nama']) ?></option>
+                                    <option value="<?= $n['id'] ?>"<?= $saring['nomor'] === $n['id'] ? ' selected' : '' ?><?= isset($gambarNomor[$n['id']]) ? ' data-gambar="' . esc($gambarNomor[$n['id']], 'attr') . '"' : '' ?>><?= esc($namaNomor[$n['id']]) ?></option>
                                 <?php endforeach ?>
                             </optgroup>
                         <?php endforeach ?>
