@@ -4,6 +4,7 @@ namespace App\Libraries\Hasil;
 
 use App\Libraries\HariLomba\BingkaiBuku;
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\Istilah;
 use App\Libraries\KertasPdf;
 
 /**
@@ -68,6 +69,22 @@ final class UnduhanRekapUpp
         $kolom['Sekolah'] = (int) self::KOLOM['Sekolah'] - 10;
 
         return $kolom + [self::KOLOM_REKOR => 10, 'Paraf' => self::KOLOM['Paraf']];
+    }
+
+    /**
+     * Judul kolom yang tampil di PDF untuk kunci `KOLOM` atau
+     * `kolomJuaraUmum()`: BIB, Sekolah, Prestasi, dan Poin memakai label
+     * laporan Pengaturan > Istilah (F15-22); kunci lain apa adanya.
+     */
+    public static function judulKolom(string $kunci): string
+    {
+        return match ($kunci) {
+            'BIB'      => Istilah::laporan('bib'),
+            'Sekolah'  => Istilah::laporan('sekolah'),
+            'Prestasi' => Istilah::laporan('prestasi'),
+            'Poin'     => Istilah::laporan('poin'),
+            default    => $kunci,
+        };
     }
 
     /**

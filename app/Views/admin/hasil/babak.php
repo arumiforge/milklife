@@ -32,6 +32,10 @@
  * (`admin/_dialog_peringkat`, `aset/js/admin-hasil-babak.js`). Tanpa skrip,
  * pemberitahuan yang sama tampil sesudah simpan (`pesan_peringatan`).
  *
+ * F15-22 (K273): judul kolom (Per., Lint./Urut, Prestasi), nama babak, tanda
+ * Final, kode keterangan, dan nama heat memakai label web Pengaturan >
+ * Istilah; nilai tersimpan dan teks penjelasan tetap (K273 butir 5).
+ *
  * @var CodeIgniter\View\View      $this
  * @var array<string, mixed>       $babak      `HasilLomba::babak()`
  * @var list<array<string, mixed>> $hasil      `HasilLomba::hasilBabak()`
@@ -54,6 +58,7 @@ use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\UrutPeringkat;
+use App\Libraries\Istilah;
 
 // ikon-sprite: arrow-down-wide-narrow triangle-alert
 
@@ -66,7 +71,7 @@ $satuDaftar    = LembarJuri::satuDaftar($babak);
 $bagianSeri    = LembarJuri::sebutanSeri($babak);
 // Final beberapa heat atau start bersama beberapa kelompok: peringkat gabungan (F15-09, K272).
 $gabungan = CaraStart::peringkatGabungan($nomor['cara_start'] ?? null, $final, (int) ($babak['jumlah_seri'] ?? 0));
-$sebutanGabungan = ($nomor['cara_start'] ?? null) === CaraStart::BERSAMA ? 'kelompok' : 'heat';
+$sebutanGabungan = mb_strtolower(CaraStart::label(($nomor['cara_start'] ?? null) === CaraStart::BERSAMA ? 'Kelompok' : 'Heat'));
 $contoh = ['waktu' => empty($nomor['waktu_tangan']) ? '12,34' : '12,4', 'jarak' => '3,45', 'poin' => '1250'][$nomor['jenis_hasil']] ?? '';
 $nilai  = static fn (array $h, string $kotak, string $asal): string => (string) ($isian[$h['id']][$kotak] ?? $asal);
 
@@ -203,7 +208,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="hasil-babak" aria-labelledby="judul-hasil">
         <div class="flex flex-wrap items-center gap-3">
-            <h2 class="me-auto flex min-w-0 flex-wrap items-center gap-2 text-lg font-bold break-words text-gray-900" id="judul-hasil"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($babak['nama']) ?><?php if ($final) : ?> <?= komponen('lencana', ['label' => 'Final', 'warna' => 'abu']) ?><?php endif ?></h2>
+            <h2 class="me-auto flex min-w-0 flex-wrap items-center gap-2 text-lg font-bold break-words text-gray-900" id="judul-hasil"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc(Istilah::babak($babak['nama'])) ?><?php if ($final) : ?> <?= komponen('lencana', ['label' => Istilah::web('final'), 'warna' => 'abu']) ?><?php endif ?></h2>
             <?php // Hapus babak (F13-05, K224 butir 2): dialog menyebut babak, hasil terbit, dan babak berikut. ?>
             <form action="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/hapus') ?>" method="post" id="hapus-babak" data-peringatan="<?= esc(implode(' ', $dialogHapus['peringatan']), 'attr') ?>"
                 data-konfirmasi="<?= esc($dialogHapus['isi'], 'attr') ?>" data-konfirmasi-judul="<?= esc($dialogHapus['judul'], 'attr') ?>" data-konfirmasi-tombol="<?= esc($dialogHapus['tombol'], 'attr') ?>">
@@ -227,15 +232,15 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                     <table class="w-full text-left text-sm text-gray-700">
                         <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
                             <tr>
-                                <th scope="col" class="px-3 py-3 text-center">Per.</th>
-                                <th scope="col" class="px-3 py-3 text-center"><?= $pakaiLintasan ? 'Lint.' : 'Urut' ?></th>
+                                <th scope="col" class="px-3 py-3 text-center"><?= esc(Istilah::atau('peringkat', 'Per.')) ?></th>
+                                <th scope="col" class="px-3 py-3 text-center"><?= esc(CaraStart::singkat($pakaiLintasan ? 'Lintasan' : 'Urutan')) ?></th>
                                 <th scope="col" class="px-3 py-3 text-center">Tiba</th>
                                 <th scope="col" class="px-3 py-3"><?= $beregu ? 'Regu' : 'Atlet' ?></th>
                                 <?php if ($multi) : ?>
                                     <?php foreach ($komponen as $k) : ?><th scope="col" class="px-3 py-3"><?= esc($k['nama']) ?></th><?php endforeach ?>
                                     <th scope="col" class="px-3 py-3 text-end">Total poin</th>
                                 <?php else : ?>
-                                    <th scope="col" class="px-3 py-3">Prestasi</th>
+                                    <th scope="col" class="px-3 py-3"><?= esc(Istilah::web('prestasi')) ?></th>
                                 <?php endif ?>
                                 <th scope="col" class="px-3 py-3">Ket.</th>
                             </tr>
@@ -245,9 +250,9 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                 <?php $id = 'hasil-' . $h['id']; $salah = isset($galat[$h['id']]); ?>
                                 <tr class="border-t border-gray-100 align-top" data-baris-hasil="<?= $h['id'] ?>" data-seri="<?= (int) ($h['seri'] ?? 0) ?>" data-nama-baris="<?= esc(IsianWasit::namaBaris($h), 'attr') ?>">
                                     <?php // Peringkat, lintasan, dan urutan tiba isian juri apa adanya (F12-02, K197). ?>
-                                    <?php foreach (['peringkat' => 'Peringkat', 'lintasan' => $pakaiLintasan ? 'Lintasan' : 'Urutan tampil', 'urutan_tiba' => 'Urutan tiba'] as $kotak => $judulKotak) : ?>
+                                    <?php foreach (['peringkat' => Istilah::web('peringkat'), 'lintasan' => $pakaiLintasan ? Istilah::web('lintasan') : Istilah::web('urutan_tampil'), 'urutan_tiba' => 'Urutan tiba'] as $kotak => $judulKotak) : ?>
                                         <td class="px-2 py-3">
-                                            <label class="sr-only" for="<?= $id ?>-<?= $kotak ?>"><?= $judulKotak ?> <?= esc($h['nama']) ?></label>
+                                            <label class="sr-only" for="<?= $id ?>-<?= $kotak ?>"><?= esc($judulKotak) ?> <?= esc($h['nama']) ?></label>
                                             <input type="text" inputmode="numeric" maxlength="3" autocomplete="off" class="kotak-angka-lapangan block w-14 rounded-lg border p-2 text-center text-base sm:text-sm focus:ring-4 <?= $salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100' ?>" id="<?= $id ?>-<?= $kotak ?>" name="hasil[<?= $h['id'] ?>][<?= $kotak ?>]" data-kotak="<?= $kotak ?>"
                                                 value="<?= esc($nilai($h, $kotak, $h[$kotak] === null ? '' : (string) $h[$kotak]), 'attr') ?>">
                                         </td>
@@ -283,7 +288,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                         </td>
                                     <?php else : ?>
                                     <td class="px-3 py-3">
-                                        <label class="sr-only" for="<?= $id ?>-prestasi">Prestasi <?= esc($h['nama']) ?></label>
+                                        <label class="sr-only" for="<?= $id ?>-prestasi"><?= esc(Istilah::web('prestasi')) ?> <?= esc($h['nama']) ?></label>
                                         <input type="text" inputmode="decimal" data-kotak="prestasi" class="kotak-prestasi <?= $kelasKotak($salah) ?>" id="<?= $id ?>-prestasi"
                                             name="hasil[<?= $h['id'] ?>][prestasi]" placeholder="<?= esc($contoh, 'attr') ?>" value="<?= esc($nilai($h, 'prestasi', $h['prestasi_isian']), 'attr') ?>"
                                             <?= $salah ? 'aria-invalid="true" aria-describedby="' . $id . '-galat"' : '' ?>>
@@ -305,7 +310,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                         <select class="<?= $kelasKotak(false) ?>" id="<?= $id ?>-keterangan" name="hasil[<?= $h['id'] ?>][keterangan]" data-kotak="keterangan">
                                             <option value="">–</option>
                                             <?php foreach (Peringkat::pilihan($nomor['jenis_hasil']) as $kode => $arti) : ?>
-                                                <option value="<?= $kode ?>" title="<?= esc($arti, 'attr') ?>"<?= $nilai($h, 'keterangan', (string) $h['keterangan']) === $kode ? ' selected' : '' ?>><?= $kode ?></option>
+                                                <option value="<?= $kode ?>" title="<?= esc($arti, 'attr') ?>"<?= $nilai($h, 'keterangan', (string) $h['keterangan']) === $kode ? ' selected' : '' ?>><?= esc(Istilah::kode($kode)) ?></option>
                                             <?php endforeach ?>
                                         </select>
                                         <?php // Pasal diskualifikasi (F11-05), disimpan bila keterangan DQ. ?>
@@ -414,7 +419,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                     <select class="<?= kelas_isian(isset($galatBabak['nama'])) ?>" id="nama" name="nama"<?= isset($galatBabak['nama']) || isset($galatBabak['final']) ? ' aria-invalid="true" aria-describedby="nama-galat"' : '' ?> data-jenis-babak>
                         <?php if ($namaLama !== null) : ?><option value="<?= esc($namaLama, 'attr') ?>" selected><?= esc($namaLama) ?> (nama lama)</option><?php endif ?>
                         <?php foreach (HasilLomba::JENIS_BABAK as $jenis) : ?>
-                            <option value="<?= esc($jenis, 'attr') ?>"<?= $babak['nama'] === $jenis ? ' selected' : '' ?>><?= esc($jenis) ?></option>
+                            <option value="<?= esc($jenis, 'attr') ?>"<?= $babak['nama'] === $jenis ? ' selected' : '' ?>><?= esc(Istilah::babak($jenis)) ?></option>
                         <?php endforeach ?>
                     </select>
                     <?php if (isset($galatBabak['nama']) || isset($galatBabak['final'])) : ?><p id="nama-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc(implode(' ', array_filter([$galatBabak['nama'] ?? null, $galatBabak['final'] ?? null]))) ?></p><?php endif ?>

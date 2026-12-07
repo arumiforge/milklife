@@ -14,6 +14,10 @@
  * nomor beregu berisi sekolah +
  * regu lalu anggota (cadangan bertanda). Juara umum per KU di akhir bila ada.
  *
+ * Istilah (F15-22, K273): judul nomor (putra/putri, KU), judul kolom BIB,
+ * Sekolah, Prestasi, Poin, kode keterangan, CR, dan "JUARA UMUM" memakai
+ * label laporan Pengaturan > Istilah.
+ *
  * @var list<array<string, mixed>> $rekap `RekapUpp::rekap()`
  * @var list<string>               $acara `UnduhanRekapUpp::kepalaAcara()`
  */
@@ -23,6 +27,7 @@ use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\RekapUpp;
 use App\Libraries\Hasil\Rekor;
 use App\Libraries\Hasil\UnduhanRekapUpp;
+use App\Libraries\Istilah;
 
 $lebar = static fn (?int $mm): string => $mm === null ? '' : ' width="' . $mm . 'mm"';
 ?>
@@ -79,12 +84,12 @@ $lebar = static fn (?int $mm): string => $mm === null ? '' : ' width="' . $mm . 
     $adaRekor    = isset($kolom[UnduhanRekapUpp::KOLOM_REKOR]);
     $jumlahKolom = count($kolom);
     ?>
-    <h2><?= $n['urut'] ?>. <?= esc($n['judul']) ?><?= $n['lengkap'] ? '' : '  [' . RekapUpp::BELUM_LENGKAP . ']' ?></h2>
+    <h2><?= $n['urut'] ?>. <?= esc($n['judul_laporan']) ?><?= $n['lengkap'] ? '' : '  [' . RekapUpp::BELUM_LENGKAP . ']' ?></h2>
     <table class="data" data-nomor="<?= (int) $n['nomor_id'] ?>">
         <thead>
             <tr>
                 <?php foreach ($kolom as $teks => $mm) : ?>
-                    <th<?= $lebar($mm) ?><?= in_array((string) $teks, ['Juara', 'BIB', 'Prestasi', UnduhanRekapUpp::KOLOM_REKOR], true) ? ' class="tengah"' : '' ?>><?= esc((string) $teks) ?></th>
+                    <th<?= $lebar($mm) ?><?= in_array((string) $teks, ['Juara', 'BIB', 'Prestasi', UnduhanRekapUpp::KOLOM_REKOR], true) ? ' class="tengah"' : '' ?>><?= esc(UnduhanRekapUpp::judulKolom((string) $teks)) ?></th>
                 <?php endforeach ?>
             </tr>
         </thead>
@@ -103,8 +108,8 @@ $lebar = static fn (?int $mm): string => $mm === null ? '' : ' width="' . $mm . 
                         <td class="tebal"><?= esc($j['nama']) ?></td>
                         <td><?= esc($j['sekolah']) ?></td>
                     <?php endif ?>
-                    <td class="tengah"><?= esc($j['prestasi']) ?></td>
-                    <?php if ($adaRekor) : ?><td class="tengah tebal" data-rekor><?= $j['rekor'] ? Rekor::TANDA : '' ?></td><?php endif ?>
+                    <td class="tengah"><?= esc($j['prestasi_laporan']) ?></td>
+                    <?php if ($adaRekor) : ?><td class="tengah tebal" data-rekor><?= $j['rekor'] ? esc(Istilah::kode(Rekor::TANDA, 'laporan')) : '' ?></td><?php endif ?>
                     <td class="paraf"<?= $adaAnggota ? ' rowspan="' . (count($j['anggota']) + 1) . '"' : '' ?>></td>
                 </tr>
                 <?php foreach ($j['anggota'] as $i => $a) : ?>
@@ -123,15 +128,15 @@ $lebar = static fn (?int $mm): string => $mm === null ? '' : ' width="' . $mm . 
 
 <?php if ($r['juara_umum'] !== null) : ?>
     <?php $poin = $r['juara_umum']['metode'] === Klasemen::POIN; $kolomJu = UnduhanRekapUpp::kolomJuaraUmum($poin) ?>
-    <h2>JUARA UMUM</h2>
+    <h2><?= esc(mb_strtoupper(Istilah::laporan('juara_umum'))) ?></h2>
     <?php if ($r['juara_umum']['klasemen'] === []) : ?><p>Belum ada juara umum.</p><?php endif ?>
     <?php foreach ($r['juara_umum']['klasemen'] as $k) : ?>
-        <h3><?= esc($k['label']) ?></h3>
+        <h3><?= esc(Istilah::kelompokUmur((string) $k['label'], 'laporan')) ?></h3>
         <table class="data" data-juara-umum>
             <thead>
                 <tr>
                     <?php foreach ($kolomJu as $teks => $mm) : ?>
-                        <th<?= $lebar($mm) ?><?= $teks === 'Sekolah' || $teks === 'Paraf' ? '' : ' class="tengah"' ?>><?= esc($teks) ?></th>
+                        <th<?= $lebar($mm) ?><?= $teks === 'Sekolah' || $teks === 'Paraf' ? '' : ' class="tengah"' ?>><?= esc(UnduhanRekapUpp::judulKolom($teks)) ?></th>
                     <?php endforeach ?>
                 </tr>
             </thead>

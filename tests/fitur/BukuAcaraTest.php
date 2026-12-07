@@ -4,6 +4,7 @@ use App\Libraries\HariLomba\BingkaiBuku;
 use App\Libraries\HariLomba\BukuAcara;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Istilah;
 use App\Libraries\Panel\StatusPembayaran;
 use App\Libraries\Unggahan;
 use App\Models\AdminModel;
@@ -19,8 +20,9 @@ use Tests\Support\UjiBasisData;
  * acara, daftar start menurut Cara start (heat, start bersama, lapangan,
  * regu berkotak), hanya atlet Lunas dan bukan Tidak ikut, babak belum dibagi
  * berupa kepala saja, paraf juri dan wasit, kaki gaya contoh tanpa jumlah
- * halaman, sampul hanya bila diunggah, dan lembar acara per babak. Semua
- * nama dan NISN karangan.
+ * halaman, sampul hanya bila diunggah, dan lembar acara per babak. Istilah
+ * paket Internasional (F15-22): Boys, AG, Finals, Lane, COMP, Team, Rank.
+ * Semua nama dan NISN karangan.
  *
  * @internal
  */
@@ -46,6 +48,7 @@ final class BukuAcaraTest extends UjiBasisData
         $this->folder = WRITEPATH . 'uji-buku-' . bin2hex(random_bytes(4));
         mkdir($this->folder . '/buku', 0755, true);
         Unggahan::gantiFolderDasar($this->folder);
+        Istilah::lupakan();
     }
 
     protected function tearDown(): void
@@ -55,6 +58,8 @@ final class BukuAcaraTest extends UjiBasisData
         delete_files($this->folder, true);
         @rmdir($this->folder);
         $this->bersihkanBerkasPanel();
+        Istilah::pakaiPaket('indonesia');
+        Istilah::lupakan();
         parent::tearDown();
     }
 
@@ -113,7 +118,7 @@ final class BukuAcaraTest extends UjiBasisData
         $html = BukuAcara::htmlAcara($lari);
         $this->assertStringContainsString('Heat 1 dari 2 · ', $html);
         $this->assertStringContainsString('Lint.', $html);
-        $this->assertStringContainsString('Waktu (d)', $html);
+        $this->assertStringContainsString(Istilah::laporan('waktu') . ' (d)', $html);
         $this->assertStringContainsString('Peserta tambahan / susulan', $html);
         $this->assertMatchesRegularExpression('/Catatan petugas.*Paraf juri.*Paraf wasit/s', $html);
 
@@ -121,7 +126,7 @@ final class BukuAcaraTest extends UjiBasisData
         $frog = BukuAcara::htmlAcara($acara[102]);
         $this->assertSame('lapangan', $acara[102]['tata']);
         $this->assertCount(1, $acara[102]['seri']);
-        $this->assertStringContainsString('Jarak (m)', $frog);
+        $this->assertStringContainsString(Istilah::laporan('jarak') . ' (m)', $frog);
         $this->assertStringContainsString('>Urut<', $frog);
         $this->assertStringNotContainsString('Heat', $frog);
 
@@ -295,6 +300,40 @@ final class BukuAcaraTest extends UjiBasisData
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    public function testPaketInternasionalJadwalDanDaftarStart(): void
+    {
+        $this->siapkanBuku();
+
+        // Paket Indonesia: seperti sebelum F15-22.
+        Istilah::pakaiPaket('indonesia');
+        $data = (new BukuAcara())->data();
+        $this->assertSame('Lari 60 m Putra · KU 10', $data['hari'][0]['grup'][0]['baris'][0]['nomor']);
+        $lari = array_column($data['acara'], null, 'kode')[101];
+        $html = BukuAcara::htmlAcara($lari);
+        foreach (['>Lint.<', '>BIB<', '>Sekolah<', '>Peringkat<', 'Waktu (d)', 'Heat 1 dari 2'] as $teks) {
+            $this->assertStringContainsString($teks, $html, $teks);
+        }
+        $this->assertStringContainsString('Final · 07.00 WIB', BukuAcara::babakAcara($lari));
+
+        // Paket Internasional.
+        Istilah::pakaiPaket('internasional');
+        $data  = (new BukuAcara())->data();
+        $acara = array_column($data['acara'], null, 'kode');
+        $this->assertSame('Lari 60 m Boys · AG 10', $data['hari'][0]['grup'][0]['baris'][0]['nomor']);
+        $this->assertSame('Finals', $data['hari'][0]['grup'][0]['baris'][0]['babak']);
+        $this->assertStringContainsString('Lari 60 m Boys · AG 10', BukuAcara::judulAcara($acara[101]));
+        $html = BukuAcara::htmlAcara($acara[101]);
+        foreach (['>Lane<', '>COMP<', '>Team<', '>Rank<', 'Time (d)', 'Heat 1 dari 2'] as $teks) {
+            $this->assertStringContainsString($teks, $html, $teks);
+        }
+        foreach (['>Lint.<', '>BIB<', '>Sekolah<', '>Peringkat<'] as $teks) {
+            $this->assertStringNotContainsString($teks, $html, $teks);
+        }
+        $this->assertStringContainsString('>Order<', BukuAcara::htmlAcara($acara[102]));
+        $this->assertStringContainsString('Distance (m)', BukuAcara::htmlAcara($acara[102]));
+        $this->assertStringContainsString('Lari 60 m Girls · AG 10', $acara[104]['judul']);
     }
 
     /**

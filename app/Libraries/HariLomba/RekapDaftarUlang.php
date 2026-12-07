@@ -2,6 +2,7 @@
 
 namespace App\Libraries\HariLomba;
 
+use App\Libraries\Istilah;
 use App\Libraries\Panel\TabelSisiServer;
 use App\Libraries\PesertaPublik;
 use Closure;
@@ -336,6 +337,36 @@ final class RekapDaftarUlang
         return array_map(static fn (array $b): array => [
             'status'  => self::STATUS_SEKOLAH[$b['status']] ?? $b['status'],
             'keadaan' => isset($b['keadaan']) ? (AtletIkut::LABEL[$b['keadaan']] ?? $b['keadaan']) : null,
+            // Label laporan Istilah (F15-22): "KU 10" dan "Putra" seperti paket yang dipakai.
+            ...(isset($b['kelompok_umur']) ? ['kelompok_umur' => Istilah::kelompokUmur((string) $b['kelompok_umur'], 'laporan')] : []),
+            ...(isset($b['jenis_kelamin']) ? ['jenis_kelamin' => Istilah::jenisKelamin(mb_strtolower((string) $b['jenis_kelamin']), (string) $b['jenis_kelamin'], 'laporan')] : []),
         ] + $b, $baris);
+    }
+
+    /**
+     * Kolom Excel per sekolah atau per atlet (`KOLOM_SEKOLAH`, `KOLOM_ATLET`)
+     * dengan judul BIB, Sekolah, Kelompok umur, dan Putra/Putri dari label
+     * laporan Pengaturan > Istilah (F15-22).
+     *
+     * @return array<string, string>
+     */
+    public static function kolomEkspor(string $jenis): array
+    {
+        $bib   = Istilah::laporan('bib');
+        $ganti = [
+            'nomor_dada'       => $bib,
+            'nama_sekolah'     => Istilah::laporan('sekolah'),
+            'kelompok_umur'    => Istilah::laporan('kelompok_umur'),
+            'jenis_kelamin'    => Istilah::laporan('putra') . '/' . Istilah::laporan('putri'),
+            'bib_diambil_pada' => $bib . ' diambil',
+        ];
+        $kolom = self::KOLOM_SEKOLAH;
+
+        if ($jenis === 'atlet') {
+            $kolom           = self::KOLOM_ATLET;
+            $ganti['status'] = $bib . ' sekolah';
+        }
+
+        return array_merge($kolom, array_intersect_key($ganti, $kolom));
     }
 }

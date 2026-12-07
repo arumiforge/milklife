@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Hasil;
 
+use App\Libraries\Istilah;
 use App\Libraries\Pendaftaran\Regu;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Database\BaseConnection;
@@ -256,11 +257,11 @@ final class RekapUpp
      * Teks prestasi untuk rekap: "12,34", "3,45", "2345 poin", lalu kode
      * keterangan bila ada, dalam satu sel (K298): "DNS", "DQ (TR16.8)",
      * "3,45 r". CR tidak ditempel di sini, tetapi di kolom sendiri
-     * (F15-25, K297). Murni.
+     * (F15-25, K297). Kode memakai label Istilah `$label` (F15-22). Murni.
      *
      * @param array{prestasi_teks: string, keterangan?: string|null, pasal?: string|null} $hasil
      */
-    public static function prestasi(array $hasil, string $jenisHasil): string
+    public static function prestasi(array $hasil, string $jenisHasil, string $label = 'web'): string
     {
         $teks = $hasil['prestasi_teks'];
 
@@ -268,10 +269,11 @@ final class RekapUpp
             $teks .= ' poin';
         }
 
-        $kode  = (string) ($hasil['keterangan'] ?? '');
+        $asli  = (string) ($hasil['keterangan'] ?? '');
+        $kode  = Istilah::kode($asli, $label);
         $pasal = (string) ($hasil['pasal'] ?? '');
 
-        if ($kode === 'DQ' && $pasal !== '') {
+        if ($asli === 'DQ' && $pasal !== '') {
             $kode .= ' (' . $pasal . ')';
         }
 
@@ -279,13 +281,15 @@ final class RekapUpp
     }
 
     /**
-     * Judul nomor: "Lari 1000 m Putri · KU 12 (Kode 101)".
+     * Judul nomor: "Lari 1000 m Putri · KU 12 (Kode 101)"; putra/putri dan
+     * KU memakai label Istilah `$label` (F15-22).
      *
      * @param array{nama: string, kategori: string, kelompok_umur: string, kode: list<int>} $acara
      */
-    public static function judulNomor(array $acara): string
+    public static function judulNomor(array $acara, string $label = 'web'): string
     {
-        $judul = trim($acara['nama'] . ' ' . $acara['kategori']) . ' · ' . $acara['kelompok_umur'];
+        $kategori = Istilah::jenisKelamin(mb_strtolower($acara['kategori']), $acara['kategori'], $label);
+        $judul    = trim($acara['nama'] . ' ' . $kategori) . ' · ' . Istilah::kelompokUmur($acara['kelompok_umur'], $label);
 
         return $acara['kode'] === [] ? $judul : $judul . ' (Kode ' . implode(', ', $acara['kode']) . ')';
     }
@@ -321,14 +325,16 @@ final class RekapUpp
                 continue;
             }
 
+            // Prestasi dengan kode berlabel web (panel) dan laporan (PDF; F15-22).
             $juara[] = [
-                'peringkat' => $h['peringkat'],
-                'bib'       => $beregu ? '' : (string) ($h['nomor_dada'] ?? ''),
-                'nama'      => $h['nama'],
-                'sekolah'   => $h['sekolah'],
-                'prestasi'  => self::prestasi($h, (string) $nomor['jenis_hasil']),
-                'rekor'     => ! empty($h['rekor']) && $h['prestasi_teks'] !== '',
-                'anggota'   => $beregu ? ($anggota[$h['kunci']] ?? []) : [],
+                'peringkat'        => $h['peringkat'],
+                'bib'              => $beregu ? '' : (string) ($h['nomor_dada'] ?? ''),
+                'nama'             => $h['nama'],
+                'sekolah'          => $h['sekolah'],
+                'prestasi'         => self::prestasi($h, (string) $nomor['jenis_hasil']),
+                'prestasi_laporan' => self::prestasi($h, (string) $nomor['jenis_hasil'], 'laporan'),
+                'rekor'            => ! empty($h['rekor']) && $h['prestasi_teks'] !== '',
+                'anggota'          => $beregu ? ($anggota[$h['kunci']] ?? []) : [],
             ];
         }
 
@@ -346,7 +352,8 @@ final class RekapUpp
             'terbit'        => $nomor['terbit_pada'] !== null,
             'juara'         => $juara,
         ];
-        $acara['judul'] = self::judulNomor($acara);
+        $acara['judul']         = self::judulNomor($acara);
+        $acara['judul_laporan'] = self::judulNomor($acara, 'laporan');
 
         return $acara;
     }

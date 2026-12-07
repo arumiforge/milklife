@@ -221,7 +221,7 @@ class DaftarUlangController extends BaseController
     public function excel(string $jenis): ResponseInterface
     {
         [$tabel, $pembuat] = self::tabel($jenis);
-        $kolom             = $jenis === 'atlet' ? RekapDaftarUlang::KOLOM_ATLET : RekapDaftarUlang::KOLOM_SEKOLAH;
+        $kolom             = RekapDaftarUlang::kolomEkspor($jenis === 'atlet' ? 'atlet' : 'sekolah');
 
         if ($jenis === 'sekolah') {
             foreach (['jumlah_atlet', 'jumlah_ikut', 'jumlah_tidak', 'jumlah_belum'] as $angka) {

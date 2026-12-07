@@ -13,13 +13,21 @@
  * - Penutup: "Peserta tambahan / susulan" dua baris kosong, "Catatan
  *   petugas", paraf juri, dan paraf wasit.
  *
+ * Judul kolom Lint./Urut, BIB, Sekolah, dan Peringkat memakai label laporan
+ * Pengaturan > Istilah (F15-22); "Lint." dan "Urut" tetap selama labelnya
+ * paket Indonesia.
+ *
  * @var array<string, mixed> $a     satu acara `BukuAcara::data()['acara']`
  * @var string               $belum "Daftar start dicetak setelah pembagian."
  */
 
 use App\Libraries\Hasil\CaraStart;
+use App\Libraries\Istilah;
 
-$tempat  = $a['tata'] === CaraStart::LINTASAN ? 'Lint.' : 'Urut';
+$tempat  = CaraStart::singkat($a['tata'] === CaraStart::LINTASAN ? 'Lintasan' : 'Urutan', 'laporan');
+$bib     = Istilah::laporan('bib');
+$sekolah = Istilah::laporan('sekolah');
+$per     = Istilah::laporan('peringkat');
 $sebutan = $a['beregu'] ? 'regu' : 'atlet';
 $isian   = '________';
 $rank    = '_____';
@@ -37,9 +45,9 @@ $sel     = static fn (int $mm): string => ' width="' . $mm . 'mm"';
                     <tr class="kepala-regu">
                         <td width="22mm" style="white-space: nowrap;"><?= esc($tempat) ?> <?= $p['tempat'] ?? '–' ?></td>
                         <td colspan="2"><?= esc($p['sekolah']) ?><?= $p['regu'] === null ? '' : ' / Regu ' . esc($p['regu']) ?></td>
-                        <td width="52mm" class="kanan"><?= esc($a['hasil']) ?> <?= $isian ?><br>Peringkat <?= $rank ?></td>
+                        <td width="52mm" class="kanan"><?= esc($a['hasil']) ?> <?= $isian ?><br><?= esc($per) ?> <?= $rank ?></td>
                     </tr>
-                    <tr class="judul-anggota"><td>No.</td><td width="18mm">BIB</td><td>Nama atlet</td><td>Keterangan</td></tr>
+                    <tr class="judul-anggota"><td>No.</td><td width="18mm"><?= esc($bib) ?></td><td>Nama atlet</td><td>Keterangan</td></tr>
                     <?php foreach ($p['anggota'] as $i => $m) : ?>
                         <tr class="anggota">
                             <td><?= $i + 1 ?></td>
@@ -58,11 +66,11 @@ $sel     = static fn (int $mm): string => ' width="' . $mm . 'mm"';
                 <thead>
                     <tr>
                         <th<?= $sel(12) ?> class="tengah"><?= esc($tempat) ?></th>
-                        <th<?= $sel(14) ?> class="tengah">BIB</th>
+                        <th<?= $sel(14) ?> class="tengah"><?= esc($bib) ?></th>
                         <th>Nama atlet</th>
-                        <th<?= $sel(52) ?>>Sekolah</th>
+                        <th<?= $sel(52) ?>><?= esc($sekolah) ?></th>
                         <th<?= $sel(24) ?> class="tengah"><?= esc($a['hasil']) ?></th>
-                        <th<?= $sel(20) ?> class="tengah">Peringkat</th>
+                        <th<?= $sel(20) ?> class="tengah"><?= esc($per) ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -87,11 +95,11 @@ $sel     = static fn (int $mm): string => ' width="' . $mm . 'mm"';
             <thead>
                 <tr>
                     <th<?= $sel(12) ?> class="tengah"><?= esc($tempat) ?></th>
-                    <th<?= $sel(14) ?> class="tengah">BIB</th>
-                    <th><?= $a['beregu'] ? 'Sekolah / Regu' : 'Nama atlet' ?></th>
-                    <th<?= $sel(52) ?>><?= $a['beregu'] ? 'Anggota' : 'Sekolah' ?></th>
+                    <th<?= $sel(14) ?> class="tengah"><?= esc($bib) ?></th>
+                    <th><?= $a['beregu'] ? esc($sekolah) . ' / Regu' : 'Nama atlet' ?></th>
+                    <th<?= $sel(52) ?>><?= $a['beregu'] ? 'Anggota' : esc($sekolah) ?></th>
                     <th<?= $sel(24) ?> class="tengah"><?= esc($a['hasil']) ?></th>
-                    <th<?= $sel(20) ?> class="tengah">Peringkat</th>
+                    <th<?= $sel(20) ?> class="tengah"><?= esc($per) ?></th>
                 </tr>
             </thead>
             <tbody>

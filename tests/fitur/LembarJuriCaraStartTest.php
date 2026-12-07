@@ -6,6 +6,7 @@ use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Istilah;
 use App\Libraries\Panel\RiwayatAdmin;
 use App\Libraries\Panel\StatusPembayaran;
 use CodeIgniter\Config\Services;
@@ -22,7 +23,9 @@ use Tests\Support\UjiHalaman;
  * tanda tangan juri, tanpa catatan tambahan; isian wasit tanpa kotak
  * lintasan untuk start bersama dan lapangan, sebutan pembungkus Heat n,
  * Kelompok n, atau tanpa judul, dan catatan peringkat gabungan untuk Final
- * beberapa heat. Nama dan BIB karangan.
+ * beberapa heat. Istilah paket Internasional (F15-22): lembar juri, isian
+ * wasit, dan Lembar juri panel memakai Lane, COMP, Team, dan seterusnya;
+ * paket Indonesia seperti sebelumnya. Nama dan BIB karangan.
  *
  * @internal
  */
@@ -37,11 +40,14 @@ final class LembarJuriCaraStartTest extends UjiBasisData
         $this->siapkanDataPanel();
         Services::resetSingle('throttler');
         service('cache')->clean();
+        Istilah::lupakan();
     }
 
     protected function tearDown(): void
     {
         $this->bersihkanBerkasPanel();
+        Istilah::pakaiPaket('indonesia');
+        Istilah::lupakan();
         parent::tearDown();
     }
 
@@ -52,7 +58,7 @@ final class LembarJuriCaraStartTest extends UjiBasisData
 
         // Satu daftar 40 atlet: tanpa lintasan dan tanpa judul heat, berkolom urutan tiba dan waktu.
         $this->assertSame(1, $x->query('//table[@data-cara-start="bersama"]')->length);
-        $this->assertSame(['No', 'BIB', 'Nama', 'Sekolah', 'Tiba', 'Waktu', 'Ket.'], $this->judulKolom($x));
+        $this->assertSame(['No', Istilah::laporan('bib'), 'Nama', Istilah::laporan('sekolah'), 'Tiba', Istilah::laporan('waktu'), 'Ket.'], $this->judulKolom($x));
         $this->assertSame(40, $x->query('//table[@data-cara-start]/tbody/tr')->length);
         $this->assertSame(0, $x->query('//td[@class="seri"]')->length, 'Satu daftar tanpa judul pembungkus.');
         $teks = (string) $x->query('//body')->item(0)?->textContent;
@@ -108,7 +114,7 @@ final class LembarJuriCaraStartTest extends UjiBasisData
         $babak = $this->babak('lari60putra', 'lintasan', 10, 2, null, false);
         $x     = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0]));
 
-        $this->assertSame(['Lint.', 'BIB', 'Nama', 'Sekolah', 'Prestasi', 'Ket.'], $this->judulKolom($x));
+        $this->assertSame(['Lint.', Istilah::laporan('bib'), 'Nama', Istilah::laporan('sekolah'), Istilah::laporan('prestasi'), 'Ket.'], $this->judulKolom($x));
         $this->assertSame(['Heat 1', 'Heat 2'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//td[@class="seri"]'))));
         // Tiap heat satu tabel utuh (tidak terpotong halaman); judul kolom hanya sekali; tanpa pindah halaman paksa.
         $this->assertSame(2, $x->query('//table[contains(@class, "utuh")]')->length);
@@ -215,6 +221,44 @@ final class LembarJuriCaraStartTest extends UjiBasisData
         $this->assertSame(['peringkat', 'urutan_tiba'], IsianWasit::kotakLapangan(JenisHasil::WAKTU, 'lapangan'));
         $this->assertSame(['peringkat'], IsianWasit::kotakLapangan(JenisHasil::JARAK, 'lapangan'));
         $this->assertSame(['peringkat'], IsianWasit::kotakLapangan(JenisHasil::MULTI, 'lintasan'));
+    }
+
+    public function testPaketInternasionalLembarJuriIsianWasitDanPanelJuri(): void
+    {
+        $babak  = $this->babak('lari60putra', 'lintasan', 10, 2, null, false);
+        $daftar = static fn (): array => (new SeriLintasan())->untukUnduhan([$babak])[0];
+
+        // Paket Indonesia: seperti sebelum F15-22.
+        Istilah::pakaiPaket('indonesia');
+        $x = $this->xpathHtml(LembarJuri::html($daftar()));
+        $this->assertSame(['Lint.', 'BIB', 'Nama', 'Sekolah', 'Prestasi', 'Ket.'], $this->judulKolom($x));
+        $this->assertStringStartsWith('Lari 60 m putra KU 10 · Penyisihan', trim((string) $x->query('//htmlpageheader')->item(0)?->textContent));
+
+        // Paket Internasional: Lane, COMP, Team, Mark, Boys, AG, Preliminaries.
+        Istilah::pakaiPaket('internasional');
+        $x = $this->xpathHtml(LembarJuri::html($daftar()));
+        $this->assertSame(['Lane', 'COMP', 'Nama', 'Team', 'Mark', 'Ket.'], $this->judulKolom($x));
+        $this->assertSame(['Heat 1', 'Heat 2'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//td[@class="seri"]'))));
+        $this->assertStringStartsWith('Lari 60 m Boys AG 10 · Preliminaries', trim((string) $x->query('//htmlpageheader')->item(0)?->textContent));
+
+        // Start bersama: kolom Time.
+        $bersama = $this->babak('frog', 'bersama', 4, null, JenisHasil::WAKTU);
+        $this->assertSame(['No', 'COMP', 'Nama', 'Team', 'Tiba', 'Time', 'Ket.'], $this->judulKolom($this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$bersama])[0]))));
+
+        // Isian wasit: judul, kotak Lane dan Rank, tulisan COMP.
+        $wasit = $this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT);
+        $wasit->assertOK();
+        $w = $this->xpathDari($wasit);
+        $this->assertStringContainsString('Lari 60 m Boys AG 10 · Preliminaries', (string) $w->query('//h2[@id="judul-babak-wasit"]')->item(0)?->textContent);
+        $this->assertGreaterThan(0, $w->query('//li[@data-kartu-wasit]//label[normalize-space(.)="Lane"]')->length);
+        $this->assertGreaterThan(0, $w->query('//li[@data-kartu-wasit]//label[normalize-space(.)="Rank"]')->length);
+        $this->assertGreaterThan(0, $w->query('//li[@data-kartu-wasit]//span[normalize-space(.)="COMP"]')->length);
+
+        // Lembar juri panel: kepala dan Lint. menjadi Lane.
+        $juri = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri/babak/' . $babak));
+        $this->assertStringContainsString('Lari 60 m Boys AG 10 · Preliminaries', (string) $juri->query('//h2[@id="judul-babak-juri"]')->item(0)?->textContent);
+        $this->assertGreaterThan(0, $juri->query('//span[normalize-space(.)="Lane"]')->length);
+        $this->assertSame(0, $juri->query('//span[normalize-space(.)="Lint."]')->length);
     }
 
     /**

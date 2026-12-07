@@ -2,6 +2,7 @@
 
 namespace App\Libraries\HariLomba;
 
+use App\Libraries\Istilah;
 use App\Libraries\Pendaftaran\Regu;
 use App\Libraries\Panel\EksporExcel;
 use App\Models\NomorLombaModel;
@@ -224,8 +225,12 @@ final class DaftarPeserta
             }
 
             $kolom['no'] = ['judul' => 'No', 'jenis' => 'angka'];
+            // Judul BIB, Sekolah, nama nomor, dan KU: label laporan Istilah (F15-22).
+            $kolom['nomor_dada'] = Istilah::laporan('bib');
+            $kolom['sekolah']    = Istilah::laporan('sekolah');
+            $judul               = Istilah::kelompokUmur($daftar['kelompok_umur'], 'laporan') . ' ' . Istilah::namaNomor($daftar['nama'], '', 'laporan');
 
-            $lembar = (new EksporExcel(self::judulLembar($daftar['kelompok_umur'] . ' ' . $daftar['nama'], $pakai), $kolom))->tambahBaris(self::barisExcel($daftar));
+            $lembar = (new EksporExcel(self::judulLembar($judul, $pakai), $kolom))->tambahBaris(self::barisExcel($daftar));
 
             if ($utama === null) {
                 $utama = $lembar;

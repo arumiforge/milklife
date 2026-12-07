@@ -2,6 +2,8 @@
 
 namespace App\Libraries\Flyer;
 
+use App\Libraries\Istilah;
+
 /**
  * Flyer hasil final per nomor dan daftar start per heat (F14-07, K242),
  * mengikuti `desain/referensi/flyer-hasil-seri-1-disamarkan.jpg`.
@@ -16,6 +18,8 @@ namespace App\Libraries\Flyer;
  * - Paling banyak `BARIS_PER_GAMBAR` baris per gambar; sisanya gambar
  *   berikutnya dengan tanda "1/3" di pojok kanan bawah.
  * - Latar biru untuk putra dan campuran, oranye untuk putri (`latar()`).
+ * - Tulisan kecil di bawah nomor atlet memakai label web BIB Pengaturan >
+ *   Istilah (F15-22).
  *
  *     $jpg = FlyerHasil::gambar(['kecil' => 'HASIL FINAL', 'judul' => 'LARI 60 M PUTRA KU 10', 'keterangan' => ['MilkLife …', 'Rabu, …'], 'kategori' => 'putra', 'label_kiri' => null, 'prestasi' => true], $baris);
  */
@@ -146,7 +150,7 @@ final class FlyerHasil
 
         if ($b['bib'] !== null) {
             $k->teks($b['bib'], 221, $y + 37, 36, self::PUTIH, 'tengah', 160);
-            $k->teks('BIB', 221, $y + 69, 18, self::PUTIH, 'tengah');
+            $k->teks(Istilah::web('bib'), 221, $y + 69, 18, self::PUTIH, 'tengah', 160);
             $k->garisTegak(308, $y + 8, self::TINGGI - 16, 2, self::PUTIH, 60);
             $xNama = 334;
         }

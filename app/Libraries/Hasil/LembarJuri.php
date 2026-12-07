@@ -3,6 +3,7 @@
 namespace App\Libraries\Hasil;
 
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\Istilah;
 use App\Libraries\KertasPdf;
 use CodeIgniter\Database\BaseConnection;
 use DateTimeInterface;
@@ -126,23 +127,18 @@ final class LembarJuri
      * Nama seri untuk tampilan menurut cara start (F15-10, K272): "Heat 2"
      * (Heat dan lintasan), "Kelompok 2" (start bersama beberapa kelompok),
      * "Urutan start" atau "Urutan tampil" (satu daftar, start bersama satu
-     * kelompok atau lapangan), atau "Belum dibagi ke heat".
+     * kelompok atau lapangan), atau "Belum dibagi ke heat". Memakai label
+     * Pengaturan > Istilah (`$jenis` web atau laporan, F15-22).
      *
      * @param array<string, mixed> $babak `SeriLintasan::babak()` atau `HasilLomba::babak()`
      */
-    public static function namaSeri(array $babak, int $seri): string
+    public static function namaSeri(array $babak, int $seri, string $jenis = 'web'): string
     {
         if ($seri === 0) {
-            return 'Belum dibagi ke heat';
+            return 'Belum dibagi ke ' . mb_strtolower(Istilah::label('heat', $jenis));
         }
 
-        $kolom = self::kolom($babak);
-
-        if ($kolom['seri'] === null) {
-            return ($babak['nomor']['cara_start'] ?? null) === CaraStart::LAPANGAN ? 'Urutan tampil' : 'Urutan start';
-        }
-
-        return $kolom['seri'] . ' ' . $seri;
+        return CaraStart::judulSeri(CaraStart::dari($babak['nomor']['cara_start'] ?? null), self::kolom($babak), $seri, $jenis);
     }
 
     /**
@@ -161,11 +157,11 @@ final class LembarJuri
      *
      * @param array<string, mixed> $babak `SeriLintasan::babak()` atau `HasilLomba::babak()`
      */
-    public static function sebutanSeri(array $babak): string
+    public static function sebutanSeri(array $babak, string $jenis = 'web'): string
     {
         $seri = self::kolom($babak)['seri'];
 
-        return $seri === null ? 'daftar' : mb_strtolower($seri);
+        return $seri === null ? 'daftar' : mb_strtolower(CaraStart::label($seri, $jenis));
     }
 
     /**
@@ -189,7 +185,7 @@ final class LembarJuri
             'margin_bottom' => 10,
             'margin_footer' => 0,
         ] + PdfHariLomba::opsiHurufResmi());
-        $mpdf->SetTitle('Lembar juri ' . self::judulBabak($daftar['babak']));
+        $mpdf->SetTitle('Lembar juri ' . self::judulBabak($daftar['babak'], false, 'laporan'));
         $mpdf->WriteHTML(self::html($daftar));
 
         return $mpdf->Output('', 'S');
@@ -203,23 +199,25 @@ final class LembarJuri
     public static function html(array $daftar): string
     {
         return view('admin/juri/pdf', [
-            'kepala' => self::judulBabak($daftar['babak'], true),
+            'kepala' => self::judulBabak($daftar['babak'], true, 'laporan'),
             'daftar' => $daftar,
         ], ['saveData' => false]);
     }
 
     /**
      * "Kode 112 · Lari 1000 m putra KU 12 · Final", ditambah jadwal bila
-     * `$jadwal` ("· Rabu, 9 Desember 2026 07.00 · Lintasan utama").
+     * `$jadwal` ("· Rabu, 9 Desember 2026 07.00 · Lintasan utama"). Nama
+     * nomor, kelompok umur, dan babak memakai label Istilah (F15-22).
      *
      * @param array<string, mixed> $babak `SeriLintasan::babak()`
      */
-    public static function judulBabak(array $babak, bool $jadwal = false): string
+    public static function judulBabak(array $babak, bool $jadwal = false, string $jenis = 'web'): string
     {
+        $nomor  = Istilah::nomor($babak['nomor'], $jenis);
         $bagian = [
             ($babak['nomor_acara'] ?? null) === null ? null : 'Kode ' . $babak['nomor_acara'],
-            $babak['nomor']['nama'] . ' ' . $babak['nomor']['kelompok_umur'],
-            $babak['nama'],
+            $nomor['nama'] . ' ' . $nomor['kelompok_umur'],
+            Istilah::babak((string) $babak['nama'], $jenis),
             $jadwal ? UnduhanSeri::jadwal($babak) : null,
         ];
 

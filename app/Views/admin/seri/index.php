@@ -15,6 +15,8 @@
  *   start bertanda dan langkahnya Atur cara start ke Pengaturan > Nomor
  *   lomba. Rincian babak menyebut heat, kelompok, atau satu daftar, dan
  *   babak berperingkat gabungan diberi tanda.
+ * - Judul KU, nama nomor, KU, nama babak, dan sebutan heat atau kelompok
+ *   memakai label web Pengaturan > Istilah (F15-22, K273).
  *
  * @var CodeIgniter\View\View $this
  * @var list<array{ku: string, nomor: array<string, mixed>, babak: array<string, mixed>, keadaan: array<string, string>, sebelum: array<string, mixed>|null}> $baris urut jadwal
@@ -28,6 +30,7 @@
 
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JadwalPertandingan;
+use App\Libraries\Istilah;
 
 // ikon-sprite: lock lock-open list-ordered circle-dashed circle-alert download triangle-alert chevron-down check
 $namaHari   = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -153,7 +156,7 @@ $kelasTd = 'px-3 py-2 align-top';
                     <thead class="max-sm:hidden">
                         <tr>
                             <th scope="col" class="<?= $kelasTh ?> text-end" data-bentuk="nomor">No</th>
-                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Kelompok umur">KU</th>
+                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Kelompok umur"><?= esc(Istilah::web('ku')) ?></th>
                             <th scope="col" class="<?= $kelasTh ?>">Nomor lomba</th>
                             <th scope="col" class="<?= $kelasTh ?>" data-jenis-urut="angka">Babak</th>
                             <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Hari" data-jenis-urut="teks">Jadwal</th>
@@ -173,15 +176,15 @@ $kelasTd = 'px-3 py-2 align-top';
                             $rinci = array_filter([
                                 $b['nomor_acara'] === null ? '' : 'Kode ' . $b['nomor_acara'],
                                 $b['peserta'] . ($n['jenis'] === 'beregu' ? ' regu' : ' peserta'),
-                                $b['jumlah_seri'] === null ? '' : ($kolom['seri'] === null ? 'satu daftar' : $b['jumlah_seri'] . ' ' . mb_strtolower($kolom['seri'])),
+                                $b['jumlah_seri'] === null ? '' : ($kolom['seri'] === null ? 'satu daftar' : $b['jumlah_seri'] . ' ' . mb_strtolower(CaraStart::label($kolom['seri']))),
                             ]);
                             $gabungan = CaraStart::peringkatGabungan($cara, $b['final'], (int) $b['jumlah_seri']);
                             ?>
                             <tr class="border-b border-gray-100 last:border-b-0 hover:bg-gray-50 max-sm:grid max-sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-2 max-sm:px-1 max-sm:py-2 max-sm:[grid-template-areas:'no_ku_nomor_nomor'_'no_ku_status_langkah'_'no_ku_babak_langkah'_'no_ku_jadwal_langkah']" data-nomor-seri="<?= $n['id'] ?>" data-babak-seri="<?= $b['id'] ?>">
                                 <td class="<?= $kelasTd ?> text-end text-gray-500 tabular-nums max-sm:min-w-6 max-sm:px-0 max-sm:[grid-area:no]" data-nomor-urut><?= $urut + 1 ?></td>
-                                <td class="<?= $kelasTd ?> font-semibold whitespace-nowrap text-gray-900 max-sm:[grid-area:ku]"><?= esc($r['ku']) ?></td>
+                                <td class="<?= $kelasTd ?> font-semibold whitespace-nowrap text-gray-900 max-sm:[grid-area:ku]"><?= esc(Istilah::kelompokUmur($r['ku'])) ?></td>
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:nomor]" data-tanpa-ringkas>
-                                    <a href="<?= site_url('admin/seri/nomor/' . $n['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc($n['nama']) ?></a>
+                                    <a href="<?= site_url('admin/seri/nomor/' . $n['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc(Istilah::nomor($n)['nama']) ?></a>
                                     <?php if ($cara === null) : ?>
                                         <span class="mt-0.5 flex items-center gap-1 text-xs font-medium text-red-800" data-tanpa-cara-start><?= ikon('circle-alert', 'size-3.5 shrink-0') ?>Cara start belum diatur</span>
                                     <?php else : ?>
@@ -192,10 +195,10 @@ $kelasTd = 'px-3 py-2 align-top';
                                     <?php endif ?>
                                 </td>
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:babak] max-sm:py-0.5" data-tanpa-ringkas data-order="<?= $b['nomor_acara'] ?? 99999 ?>">
-                                    <a href="<?= site_url('admin/seri/babak/' . $b['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc($b['nama']) ?></a>
+                                    <a href="<?= site_url('admin/seri/babak/' . $b['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc(Istilah::babak($b['nama'])) ?></a>
                                     <span class="block text-xs text-gray-600 sm:whitespace-nowrap"><?= esc(implode(' · ', $rinci)) ?></span>
                                     <?php if ($gabungan) : ?>
-                                        <span class="block text-xs font-medium text-oranye-700" data-peringkat-gabungan>Peringkat gabungan semua <?= esc(mb_strtolower((string) $kolom['seri'])) ?></span>
+                                        <span class="block text-xs font-medium text-oranye-700" data-peringkat-gabungan>Peringkat gabungan semua <?= esc(mb_strtolower(CaraStart::label((string) $kolom['seri']))) ?></span>
                                     <?php endif ?>
                                 </td>
                                 <td class="<?= $kelasTd ?> whitespace-nowrap max-sm:[grid-area:jadwal] max-sm:py-0.5" data-tanpa-ringkas data-order="<?= esc(($b['tanggal'] ?? '9999-12-31') . ' ' . ($b['jam'] ?? '99:99'), 'attr') ?>" data-saring="<?= esc($saringHari, 'attr') ?>">
@@ -204,7 +207,7 @@ $kelasTd = 'px-3 py-2 align-top';
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:status] max-sm:py-0.5" data-tanpa-ringkas data-saring="<?= esc($k['saring'], 'attr') ?>" data-order="<?= esc($k['saring'], 'attr') ?>">
                                     <?= komponen('lencana', ['label' => $k['label'], 'warna' => $k['warna'], 'ikon' => $k['ikon']]) ?>
                                     <?php if ($k['saring'] === 'Menunggu babak sebelumnya' && $r['sebelum'] !== null) : ?>
-                                        <span class="mt-0.5 block text-xs text-gray-600">dari <?= esc($r['sebelum']['nama']) ?></span>
+                                        <span class="mt-0.5 block text-xs text-gray-600">dari <?= esc(Istilah::babak($r['sebelum']['nama'])) ?></span>
                                     <?php endif ?>
                                 </td>
                                 <td class="<?= $kelasTd ?> max-sm:self-center max-sm:px-1 max-sm:[grid-area:langkah]">
@@ -242,12 +245,12 @@ $kelasTd = 'px-3 py-2 align-top';
                 <dl class="divide-y divide-gray-100">
                     <?php foreach ($kelompok['data'] as $namaKu => $daftar) : ?>
                         <div class="grid gap-x-4 py-1 sm:grid-cols-[5rem_1fr]">
-                            <dt class="pt-3 text-sm font-bold text-gray-900"><?= esc($namaKu) ?></dt>
+                            <dt class="pt-3 text-sm font-bold text-gray-900"><?= esc(Istilah::kelompokUmur((string) $namaKu)) ?></dt>
                             <dd>
                                 <ul class="flex flex-wrap gap-x-4">
                                     <?php foreach ($daftar as $n) : ?>
                                         <li class="inline-flex min-h-11 flex-wrap items-center gap-x-1.5 text-sm" data-nomor-seri="<?= $n['id'] ?>">
-                                            <a href="<?= site_url($kelompok['alamat'] . $n['id']) ?>" class="font-semibold text-primary-800 underline"><?= esc($n['nama']) ?></a>
+                                            <a href="<?= site_url($kelompok['alamat'] . $n['id']) ?>" class="font-semibold text-primary-800 underline"><?= esc(Istilah::nomor($n)['nama']) ?></a>
                                             <?php if (! $n['dilombakan']) : ?>
                                                 <span class="text-xs text-gray-600" data-tidak-dilombakan><?= esc($n['keterangan']) ?></span>
                                             <?php elseif (isset($peringatan[$n['id']])) : ?>

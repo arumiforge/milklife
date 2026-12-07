@@ -14,11 +14,11 @@ Sisa penerapan Pengaturan > Istilah yang tidak muat di PR F15-13: halaman panel 
 
 ## Hasil
 
-- [ ] Panel (label web): Hasil lomba > babak (`admin/hasil/babak.php`), Seri dan lintasan (`admin/seri/index.php`, `babak.php`, `susun.php`), Isian wasit (`admin/wasit/babak.php`), Lembar juri (`admin/juri/babak.php`), Jadwal pertandingan, Rekap UPP, Cetak BIB dan Daftar ulang (judul kolom BIB dan Sekolah), Daftar atlet dan Cadangan dan pengganti (kolom BIB). Teks bantuan dan penjelasan di panel tetap (K273 butir 5).
-- [ ] Flyer JPG (label web): `Flyer/FlyerHasil` (tulisan kecil "BIB"), `Flyer/FlyerJadwal` (judul kolom Putra/Putri, KU, nama babak), `Flyer/UnduhanFlyer` (Heat, Lintasan, nama babak), `Flyer/FlyerMedali` (Emas, Perak, Perunggu, Poin).
-- [ ] PDF dan Excel hari lomba (label laporan): lembar juri (`admin/juri/pdf.php`, `Hasil/LembarJuri`), Buku Acara (`HariLomba/BukuAcara`, `admin/buku_acara_pdf/`), Rekap UPP (`Hasil/RekapUpp`, `UnduhanRekapUpp`, `admin/rekap_upp/pdf.php`), Daftar peserta (kolom selain BIB di `HariLomba/DaftarPeserta`), Daftar ulang, jadwal pertandingan admin.
-- [ ] Pakai pembantu F15-13: `Istilah::atau()` untuk singkatan lama ("Per.", "Lint."), `Istilah::kode()`, `Istilah::babak()`, `Istilah::nomor()`, `CaraStart::label()`; nilai tersimpan dan penanda (`CaraStart::kolom()`) tetap.
-- [ ] Uji yang mencari teks tetap memakai nilai dari `Istilah`; tambah uji paket Internasional untuk lembar juri, Buku Acara, dan flyer.
+- [x] Panel (label web): Hasil lomba > babak (`admin/hasil/babak.php`), Seri dan lintasan (`admin/seri/index.php`, `babak.php`, `susun.php`), Isian wasit (`admin/wasit/babak.php`), Lembar juri (`admin/juri/babak.php`), Jadwal pertandingan, Rekap UPP, Cetak BIB dan Daftar ulang (judul kolom BIB dan Sekolah), Daftar atlet dan Cadangan dan pengganti (kolom BIB). Teks bantuan dan penjelasan di panel tetap (K273 butir 5).
+- [x] Flyer JPG (label web): `Flyer/FlyerHasil` (tulisan kecil "BIB"), `Flyer/FlyerJadwal` (judul kolom Putra/Putri, KU, nama babak), `Flyer/UnduhanFlyer` (Heat, Lintasan, nama babak), `Flyer/FlyerMedali` (Emas, Perak, Perunggu, Poin).
+- [x] PDF dan Excel hari lomba (label laporan): lembar juri (`admin/juri/pdf.php`, `Hasil/LembarJuri`), Buku Acara (`HariLomba/BukuAcara`, `admin/buku_acara_pdf/`), Rekap UPP (`Hasil/RekapUpp`, `UnduhanRekapUpp`, `admin/rekap_upp/pdf.php`), Daftar peserta (kolom selain BIB di `HariLomba/DaftarPeserta`), Daftar ulang, jadwal pertandingan admin.
+- [x] Pakai pembantu F15-13: `Istilah::atau()` untuk singkatan lama ("Per.", "Lint."), `Istilah::kode()`, `Istilah::babak()`, `Istilah::nomor()`, `CaraStart::label()`; nilai tersimpan dan penanda (`CaraStart::kolom()`) tetap.
+- [x] Uji yang mencari teks tetap memakai nilai dari `Istilah`; tambah uji paket Internasional untuk lembar juri, Buku Acara, dan flyer.
 
 ## Berkas dan uji
 
