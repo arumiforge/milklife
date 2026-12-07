@@ -36,6 +36,11 @@
  *   huruf tampilan miring, label dan babak (misalnya "Babak 1 · Heat 3") dalam
  *   pil, dan tiap baris kotak putih berhuruf biru tua kapital dengan lencana
  *   1–3, lintasan dalam kotak gelap, dan tanda Q/q.
+ * - Istilah (F15-13): judul kolom (Per., BIB, Sekolah, Prestasi, Lint., …),
+ *   label Juara umum, kata pil heat, dan kode DNS/DNF/DQ/NM/Q/q/CR dari
+ *   `data.istilah` (`TampilanVideotron::istilah()`, Pengaturan > Istilah).
+ *   Tanpa `istilah` dipakai teks paket Indonesia (`ISTILAH_ASLI`). Nilai
+ *   `keterangan` dan `tanda` di data tetap kode aslinya.
  * - Satu `setInterval` (detak 1 detik) mengatur putaran, kendali, dan pengambilan
  *   data; tidak ada pewaktu lain yang menumpuk, dan adegan dibuang saat
  *   halaman ditutup, jadi aman berjalan berjam-jam.
@@ -52,6 +57,26 @@ const LABEL = {
     juara_umum: 'Juara umum',
     berlangsung: 'Sedang berlangsung',
     jadwal: 'Jadwal berikutnya',
+};
+// Teks paket Indonesia bila data belum membawa `istilah` (F15-13).
+const ISTILAH_ASLI = {
+    peringkat: 'Per.',
+    peringkat_panjang: 'Peringkat',
+    bib: 'BIB',
+    sekolah: 'Sekolah',
+    sekolah_regu: 'Sekolah / regu',
+    prestasi: 'Prestasi',
+    lintasan: 'Lint.',
+    lintasan_panjang: 'Lintasan',
+    urutan: 'Urut',
+    urutan_panjang: 'Urutan tampil',
+    juara_umum: 'Juara umum',
+    emas: 'Juara I',
+    perak: 'Juara II',
+    perunggu: 'Juara III',
+    poin: 'Poin',
+    seri: ['Heat', 'Kelompok'],
+    kode: {},
 };
 const kurangiGerak = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -160,6 +185,21 @@ if (akar) {
         return Array.isArray(isiData) ? isiData.filter((k) => LABEL[k]) : Object.keys(LABEL);
     }
 
+    /** Label istilah dari data (F15-13), dengan cadangan paket Indonesia. */
+    function istilah() {
+        return { ...ISTILAH_ASLI, ...(data?.istilah || {}) };
+    }
+
+    /** Label kode keterangan, tanda lolos, atau rekor; kode lain apa adanya. */
+    function labelKode(kode) {
+        return istilah().kode?.[kode] || kode;
+    }
+
+    /** Label isi di pil pertama kepala panel; Juara umum dari istilah. */
+    function labelIsi(jenis) {
+        return jenis === 'juara_umum' ? istilah().juara_umum : LABEL[jenis];
+    }
+
     function lamaTampil() {
         return (paksa.lama ?? angka(data?.pengaturan?.lama, 3, 600) ?? 12) * 1000;
     }
@@ -188,7 +228,7 @@ if (akar) {
         if (!alamat) return lencanaPeringkat(peringkat);
         const img = el('img', 'size-[calc(var(--u)*1.7)] object-contain');
         img.src = alamat;
-        img.alt = 'Peringkat ' + peringkat;
+        img.alt = istilah().peringkat_panjang + ' ' + peringkat;
         img.dataset.medali = String(peringkat);
         return img;
     }
@@ -206,26 +246,29 @@ if (akar) {
      */
     function kolomUntuk(jenis, butir, lebarU, susunan) {
         const kecil = susunan === 'kecil';
+        const t = istilah();
+        // Label istilah yang lebih panjang dari singkatan bawaan mendapat kolom lebih lebar.
+        const lebarPeringkat = t.peringkat.length > 5 ? 'w-[calc(var(--u)*4)]' : 'w-[calc(var(--u)*2.4)]';
         if (jenis === 'hasil') {
             const beregu = !!butir.beregu;
             const dada = !kecil && !beregu && lebarU >= 46 && butir.baris.some((b) => b.nomor_dada);
             const sekolahSendiri = !kecil && !beregu && lebarU >= 38;
             const tumpuk = !kecil && !beregu && !sekolahSendiri;
             const kolom = [
-                { judul: 'Per.', kelas: 'w-[calc(var(--u)*2.4)]', isi: (b) => { const td = el('td', kelasSel); td.append(lencanaPeringkat(b.peringkat)); return td; } },
+                { judul: t.peringkat, kelas: lebarPeringkat, isi: (b) => { const td = el('td', kelasSel); td.append(lencanaPeringkat(b.peringkat)); return td; } },
             ];
-            if (dada) kolom.push({ judul: 'BIB', kelas: 'w-[calc(var(--u)*4)]', isi: (b) => el('td', kelasSel + ' font-semibold tabular-nums text-primary-700', b.nomor_dada || '') });
-            kolom.push({ judul: beregu ? 'Sekolah / regu' : 'Nama', kelas: '', isi: (b) => selTeks(b.nama, tumpuk ? b.sekolah : null, 'font-bold') });
-            if (sekolahSendiri) kolom.push({ judul: 'Sekolah', kelas: 'w-[38%]', isi: (b) => selTeks(b.sekolah, null, 'font-semibold text-primary-700') });
+            if (dada) kolom.push({ judul: t.bib, kelas: 'w-[calc(var(--u)*4)]', isi: (b) => el('td', kelasSel + ' font-semibold tabular-nums text-primary-700', b.nomor_dada || '') });
+            kolom.push({ judul: beregu ? t.sekolah_regu : 'Nama', kelas: '', isi: (b) => selTeks(b.nama, tumpuk ? b.sekolah : null, 'font-bold') });
+            if (sekolahSendiri) kolom.push({ judul: t.sekolah, kelas: 'w-[38%]', isi: (b) => selTeks(b.sekolah, null, 'font-semibold text-primary-700') });
             kolom.push({
-                judul: butir.satuan ? 'Prestasi (' + butir.satuan + ')' : 'Prestasi',
+                judul: butir.satuan ? t.prestasi + ' (' + butir.satuan + ')' : t.prestasi,
                 kelas: (butir.baris.some((b) => b.tanda || b.rekor) ? 'w-[calc(var(--u)*6.6)]' : 'w-[calc(var(--u)*5.2)]') + ' text-end',
                 isi: (b) => {
-                    const td = el('td', kelasSel + ' whitespace-nowrap text-end font-extrabold tabular-nums ' + (b.prestasi ? 'text-primary-950' : 'text-red-700'), b.prestasi ? b.prestasi + (b.keterangan === 'r' ? ' r' : '') : (b.keterangan || '–'));
+                    const td = el('td', kelasSel + ' whitespace-nowrap text-end font-extrabold tabular-nums ' + (b.prestasi ? 'text-primary-950' : 'text-red-700'), b.prestasi ? b.prestasi + (b.keterangan === 'r' ? ' r' : '') : (b.keterangan ? labelKode(b.keterangan) : '–'));
                     // Rekor kejuaraan (F11-06).
-                    if (b.rekor) td.append(' ', el('span', 'rounded bg-red-600 px-[calc(var(--u)*0.2)] text-[length:calc(var(--u)*0.7)] font-bold text-white', 'CR'));
+                    if (b.rekor) td.append(' ', el('span', 'rounded bg-red-600 px-[calc(var(--u)*0.2)] text-[length:calc(var(--u)*0.7)] font-bold text-white', labelKode('CR')));
                     // Tanda lolos Q/q ke babak berikutnya (tampilan tetap).
-                    if (b.tanda) td.append(' ', el('span', 'rounded-[calc(var(--u)*0.2)] bg-primary-900 px-[calc(var(--u)*0.25)] text-[length:calc(var(--u)*0.7)] font-bold text-white', b.tanda));
+                    if (b.tanda) td.append(' ', el('span', 'rounded-[calc(var(--u)*0.2)] bg-primary-900 px-[calc(var(--u)*0.25)] text-[length:calc(var(--u)*0.7)] font-bold text-white', labelKode(b.tanda)));
                     return td;
                 },
             });
@@ -238,7 +281,9 @@ if (akar) {
             const tumpuk = !kecil && !beregu && !sekolahSendiri;
             const kolom = [
                 {
-                    judul: butir.lintasan ? 'Lint.' : 'Urut', judulPanjang: butir.lintasan ? 'Lintasan' : 'Urutan tampil', kelas: 'w-[calc(var(--u)*2.6)] text-center',
+                    judul: butir.lintasan ? t.lintasan : t.urutan,
+                    judulPanjang: butir.lintasan ? t.lintasan_panjang : t.urutan_panjang,
+                    kelas: (butir.lintasan ? t.lintasan : t.urutan).length > 5 ? 'w-[calc(var(--u)*4)] text-center' : 'w-[calc(var(--u)*2.6)] text-center',
                     isi: (b) => {
                         // Lintasan dalam kotak biru tua (K192).
                         const td = el('td', kelasSel + ' text-center');
@@ -247,9 +292,9 @@ if (akar) {
                     },
                 },
             ];
-            if (dada) kolom.push({ judul: 'BIB', kelas: 'w-[calc(var(--u)*4)]', isi: (b) => el('td', kelasSel + ' font-semibold tabular-nums text-primary-700', b.nomor_dada || '') });
-            kolom.push({ judul: beregu ? 'Sekolah / regu' : 'Nama', kelas: '', isi: (b) => selTeks(b.nama, tumpuk ? b.sekolah : null, 'font-bold') });
-            if (sekolahSendiri) kolom.push({ judul: 'Sekolah', kelas: 'w-[40%]', isi: (b) => selTeks(b.sekolah, null, 'font-semibold text-primary-700') });
+            if (dada) kolom.push({ judul: t.bib, kelas: 'w-[calc(var(--u)*4)]', isi: (b) => el('td', kelasSel + ' font-semibold tabular-nums text-primary-700', b.nomor_dada || '') });
+            kolom.push({ judul: beregu ? t.sekolah_regu : 'Nama', kelas: '', isi: (b) => selTeks(b.nama, tumpuk ? b.sekolah : null, 'font-bold') });
+            if (sekolahSendiri) kolom.push({ judul: t.sekolah, kelas: 'w-[40%]', isi: (b) => selTeks(b.sekolah, null, 'font-semibold text-primary-700') });
             return kolom;
         }
         if (jenis === 'juara_umum') {
@@ -262,19 +307,19 @@ if (akar) {
             const metodePoin = butir.metode === 'poin';
             const medali = sempit && metodePoin ? [] : [['emas', 'I', 'bg-amber-300'], ['perak', 'II', 'bg-slate-200'], ['perunggu', 'III', 'bg-oranye-300']];
             const kolom = [
-                { judul: 'Per.', kelas: 'w-[calc(var(--u)*2.4)]', isi: (b) => { const td = el('td', kelasSel); td.append(medaliPeringkat(b.peringkat)); return td; } },
-                { judul: 'Sekolah', kelas: '', isi: (b) => selTeks(b.sekolah, null, 'font-bold') },
+                { judul: t.peringkat, kelas: lebarPeringkat, isi: (b) => { const td = el('td', kelasSel); td.append(medaliPeringkat(b.peringkat)); return td; } },
+                { judul: t.sekolah, kelas: '', isi: (b) => selTeks(b.sekolah, null, 'font-bold') },
             ];
             for (const [kunci, label, warna] of medali) {
                 kolom.push({
                     judul: label, judulKelas: 'inline-flex min-w-[calc(var(--u)*1.5)] justify-center rounded-full text-primary-950 ' + warna,
-                    judulPanjang: 'Juara ' + label,
+                    judulPanjang: t[kunci],
                     kelas: 'w-[calc(var(--u)*2.3)] text-center',
                     isi: (b) => el('td', kelasSel + ' text-center font-bold tabular-nums', b[kunci] ?? 0),
                 });
             }
             if (jumlah) kolom.push({ judul: 'Jml', judulPanjang: 'Jumlah', kelas: 'w-[calc(var(--u)*2.6)] text-center', isi: (b) => el('td', kelasSel + ' text-center tabular-nums text-primary-700', b.jumlah ?? '') });
-            if (adaPoin && !(sempit && !metodePoin)) kolom.push({ judul: 'Poin', kelas: 'w-[calc(var(--u)*3.2)] text-end', isi: (b) => el('td', kelasSel + ' text-end font-extrabold tabular-nums text-primary-950', b.poin ?? '') });
+            if (adaPoin && !(sempit && !metodePoin)) kolom.push({ judul: t.poin, kelas: 'w-[calc(var(--u)*3.2)] text-end', isi: (b) => el('td', kelasSel + ' text-end font-extrabold tabular-nums text-primary-950', b.poin ?? '') });
             return kolom;
         }
         // jadwal dan berlangsung
@@ -329,11 +374,14 @@ if (akar) {
         // pil heat berwarna supaya terbaca dari jauh (F13-11).
         const pil = el('div', 'flex flex-wrap items-center gap-[calc(var(--u)*0.35)]');
         const kelasPil = 'rounded-[calc(var(--u)*0.3)] px-[calc(var(--u)*0.55)] py-[calc(var(--u)*0.1)] text-[length:calc(var(--u)*0.8)] font-bold uppercase tracking-wide ';
-        pil.append(el('span', 'shrink-0 ' + kelasPil + warnaLabel, LABEL[halaman.jenis]));
+        pil.append(el('span', 'shrink-0 ' + kelasPil + warnaLabel, labelIsi(halaman.jenis)));
         // Kelompok umur di pil sendiri (F13-11; dulu menyambung judul dan bisa tertindih saat judul terlipat).
         if (halaman.ku) pil.append(el('span', 'shrink-0 ' + kelasPil + 'bg-primary-950/60 text-oranye-200 ring-2 ring-oranye-300', halaman.ku));
+        // Kata heat dan kelompok dari istilah (F15-13), misalnya "Heat 3" atau "Section 2".
+        const kataSeri = istilah().seri.map((k) => String(k).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+        const polaSeri = new RegExp('^(' + kataSeri + ')\\s+\\d+$', 'i');
         for (const bagian of String(halaman.sub || '').split(' · ').filter(Boolean)) {
-            const heat = /^(heat|kelompok)\s+\d+$/i.test(bagian);
+            const heat = polaSeri.test(bagian);
             const p = el('span', 'min-w-0 wrap-anywhere ' + kelasPil + (heat ? 'bg-amber-300 text-primary-950' : 'bg-primary-700 text-white'), bagian);
             if (heat) p.dataset.pilHeat = '';
             pil.append(p);

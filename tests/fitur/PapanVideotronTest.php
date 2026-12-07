@@ -3,6 +3,7 @@
 use App\Controllers\LayarController;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\PapanVideotron;
+use App\Libraries\Istilah;
 use App\Libraries\Panel\StatusPembayaran;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -82,7 +83,7 @@ final class PapanVideotronTest extends UjiBasisData
 
         $this->assertSame([$terbit], array_column($data['hasil'], 'id'));
         $this->assertNotContains($belum, array_column($data['hasil'], 'id'));
-        $this->assertSame('Final', $data['hasil'][0]['babak']);
+        $this->assertSame(Istilah::web('final'), $data['hasil'][0]['babak']);
         $this->assertSame([1, 2, 3], array_column($data['hasil'][0]['baris'], 'peringkat'));
         $this->assertSame('9,40', $data['hasil'][0]['baris'][0]['prestasi']);
         $this->assertArrayNotHasKey('nisn', $data['hasil'][0]['baris'][0]);
@@ -93,7 +94,7 @@ final class PapanVideotronTest extends UjiBasisData
         $this->assertCount(1, $data['juara_umum']);
         $this->assertSame('medali', $data['juara_umum'][0]['metode'], 'Metode ikut terkirim untuk layar sempit.');
         $this->assertSame(['kunci', 'label'], [array_key_first($data['juara_umum'][0]), array_keys($data['juara_umum'][0])[1]], 'Klasemen per kelompok umur (F11-02).');
-        $this->assertStringStartsWith('KU ', $data['juara_umum'][0]['label']);
+        $this->assertStringStartsWith(Istilah::web('ku') . ' ', $data['juara_umum'][0]['label']);
         $baris = $data['juara_umum'][0]['baris'];
         $this->assertSame('SD KARANGAN MAJU', $baris[0]['sekolah']);
         $this->assertSame([1, 1, 1], [$baris[0]['emas'], $baris[0]['perak'], $baris[0]['perunggu']]);
