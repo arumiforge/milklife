@@ -1,5 +1,7 @@
 <?php
 
+use App\Libraries\Panel\RiwayatAdmin;
+use App\Libraries\Panel\Ubah\DataTersimpan;
 use App\Libraries\Panel\UbahPendaftaran;
 use App\Libraries\Pendaftaran\DataIndukPendaftaran;
 use App\Libraries\Pendaftaran\FotoPenanggungJawab;
@@ -237,6 +239,135 @@ final class PanelUbahPendaftaranTest extends UjiBasisData
     }
 
     // ---------------------------------------------------------------
+    // Penjaga versi (F15-06, K270 butir 2)
+    // ---------------------------------------------------------------
+
+    public function testSidikSamaUntukDataYangSama(): void
+    {
+        $p     = $this->buatPendaftaranPanel(['foto' => true, 'atlet' => [$this->atletPanel(), ...$this->timPanel('kanga', 4)]]);
+        $sidik = $this->sidik($p['id']);
+
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/D', $sidik);
+        $this->assertSame($sidik, $this->sidik($p['id']));
+        $this->assertSame($sidik, (new UbahPendaftaran())->isian($p['id'])['versi']);
+
+        // Simpan pertama merapikan nama data contoh (huruf kapital); sesudahnya simpan tanpa perubahan tidak mengubah sidik.
+        $this->assertTrue((new UbahPendaftaran())->simpan($p['id'], $this->kirimanDari($p['id']))['tersimpan']);
+        $sidik = $this->sidik($p['id']);
+        $this->assertTrue((new UbahPendaftaran())->simpan($p['id'], $this->kirimanDari($p['id']))['tersimpan']);
+        $this->assertSame($sidik, $this->sidik($p['id']));
+    }
+
+    public function testSidikBerubahBilaDataFormulirBerubah(): void
+    {
+        $p     = $this->buatPendaftaranPanel(['foto' => true, 'atlet' => [$this->atletPanel(), ...$this->timPanel('kanga', 5)]]);
+        $atlet = $p['atlet'][0];
+        $tim   = $p['atlet'][5];
+        $ubah  = [
+            'nama atlet'        => fn () => $this->db->table('atlet')->where('id', $atlet)->update(['nama' => 'NAMA KARANGAN BARU']),
+            'nomor lomba'       => fn () => $this->db->table('atlet_nomor')->where('atlet_id', $atlet)->update(['nomor_lomba_id' => $this->idInduk['turbo']]),
+            'regu'              => fn () => $this->db->table('atlet_nomor')->where('atlet_id', $tim)->update(['peran' => 'inti']),
+            'penanggung jawab'  => fn () => $this->db->table('penanggung_jawab')->where('pendaftaran_id', $p['id'])->update(['nomor_wa' => '6281299999999']),
+            'foto'              => fn () => $this->db->table('penanggung_jawab')->where('pendaftaran_id', $p['id'])->update(['foto' => 'penanggung-jawab/lain.jpg']),
+            'status'            => fn () => $this->db->table('pendaftaran')->where('id', $p['id'])->update(['status' => 'lunas']),
+            'total'             => fn () => $this->db->table('pendaftaran')->where('id', $p['id'])->update(['total' => 1]),
+            'sekolah'           => fn () => $this->db->table('pendaftaran')->where('id', $p['id'])->update(['nama_sekolah' => 'SD KARANGAN BARU']),
+            'atlet baru'        => fn () => $this->db->table('atlet')->insert(['pendaftaran_id' => $p['id'], 'nama' => 'ATLET KARANGAN SUSULAN', 'nisn' => '0099999901', 'tanggal_lahir' => '2017-04-12', 'jenis_kelamin' => 'L', 'kelompok_umur_id' => $this->idInduk['ku10']]),
+        ];
+
+        foreach ($ubah as $apa => $lakukan) {
+            $sebelum = $this->sidik($p['id']);
+            $lakukan();
+            $this->assertNotSame($sebelum, $this->sidik($p['id']), "Sidik berubah bila {$apa} berubah.");
+        }
+    }
+
+    public function testSidikTidakBerubahOlehDaftarUlangNomorDadaDanWaktuUbah(): void
+    {
+        $p     = $this->buatPendaftaranPanel(['foto' => true]);
+        $sidik = $this->sidik($p['id']);
+
+        $this->db->table('atlet')->where('id', $p['atlet'][0])->update([
+            'hadir_pada' => '2026-12-08 13:05:00', 'hadir_oleh' => 'Admin Karangan',
+            'ikut'       => 1, 'ikut_pada' => '2026-12-08 13:06:00', 'ikut_oleh' => 'Admin Karangan',
+            'nomor_dada' => '2001', 'diubah_pada' => '2026-12-08 13:06:00',
+        ]);
+        $this->db->table('pendaftaran')->where('id', $p['id'])->update(['diubah_pada' => '2026-12-08 13:06:00', 'waktu_lunas' => '2026-12-08 13:00:00']);
+
+        $this->assertSame($sidik, $this->sidik($p['id']));
+    }
+
+    public function testVersiLamaDitolakTanpaMenyimpanApaPun(): void
+    {
+        $p       = $this->buatPendaftaranPanel(['foto' => true]);
+        $kiriman = $this->kirimanDari($p['id']);
+        $kiriman['atlet'][0]['nama'] = 'NAMA DARI TAB KEDUA';
+
+        // Tab pertama menyimpan lebih dulu.
+        $pertama = $this->kirimanDari($p['id']);
+        $pertama['atlet'][0]['nama'] = 'NAMA DARI TAB PERTAMA';
+        $this->assertTrue((new UbahPendaftaran())->simpan($p['id'], $pertama)['tersimpan']);
+        $riwayat = $this->db->table('riwayat_admin')->countAllResults();
+
+        foreach (['periksa', 'simpan'] as $cara) {
+            $hasil = (new UbahPendaftaran())->{$cara}($p['id'], $kiriman);
+
+            $this->assertFalse($hasil['tersimpan']);
+            $this->assertSame('simpan', $hasil['galat'][0]['jalur']);
+            $this->assertStringStartsWith('Pendaftaran ini sudah diubah sejak halaman ini dibuka', $hasil['galat'][0]['pesan']);
+            $this->assertStringEndsWith('Muat ulang halaman untuk melihat data terbaru, lalu ubah lagi.', $hasil['galat'][0]['pesan']);
+        }
+
+        $this->assertSame('NAMA DARI TAB PERTAMA', (string) $this->db->table('atlet')->where('id', $p['atlet'][0])->get()->getRow()->nama);
+        $this->assertSame($riwayat, $this->db->table('riwayat_admin')->countAllResults());
+
+        // Versi kosong (tab lama tanpa isian versi) juga ditolak; tanpa kunci versi tidak diperiksa.
+        $kosong = ['versi' => ''] + $this->kirimanDari($p['id']);
+        $this->assertFalse((new UbahPendaftaran())->simpan($p['id'], $kosong)['tersimpan']);
+        unset($kosong['versi']);
+        $this->assertTrue((new UbahPendaftaran())->simpan($p['id'], $kosong)['tersimpan']);
+    }
+
+    public function testVersiDariJalurLainIkutTerjaga(): void
+    {
+        $p       = $this->buatPendaftaranPanel(['foto' => true]);
+        $kiriman = $this->kirimanDari($p['id']);
+
+        // Seperti Tandai Lunas oleh admin lain.
+        $this->db->table('pendaftaran')->where('id', $p['id'])->update(['status' => 'lunas']);
+
+        $hasil = (new UbahPendaftaran())->simpan($p['id'], $kiriman, setujuMenunggu: true);
+
+        $this->assertFalse($hasil['tersimpan']);
+        $this->assertSame('lunas', $this->pendaftaran($p['id'])['status']);
+    }
+
+    public function testPesanVersiMenyebutAdminDariRiwayatTerakhir(): void
+    {
+        $p       = $this->buatPendaftaranPanel(['foto' => true]);
+        $kiriman = $this->kirimanDari($p['id']);
+        $tanpa   = 'Pendaftaran ini sudah diubah sejak halaman ini dibuka. Muat ulang halaman untuk melihat data terbaru, lalu ubah lagi.';
+
+        // Tanpa Riwayat: keterangan dalam kurung dihilangkan.
+        $this->db->table('atlet')->where('id', $p['atlet'][0])->update(['nama' => 'NAMA KARANGAN BARU']);
+        $this->assertSame($tanpa, (new UbahPendaftaran())->simpan($p['id'], $kiriman)['galat'][0]['pesan']);
+
+        (new RiwayatAdmin($this->db, ['id' => null, 'nama' => 'Admin Karangan']))->catat($p['id'], $p['id_pendaftaran'], RiwayatAdmin::UBAH, 'Ubah.');
+        // Daftar ulang sesudahnya tidak mengubah data formulir, jadi dilewati.
+        (new RiwayatAdmin($this->db, ['id' => null, 'nama' => 'Petugas Daftar Ulang']))->catat($p['id'], $p['id_pendaftaran'], RiwayatAdmin::DAFTAR_ULANG, 'Ofisial hadir.');
+        $baris = $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::UBAH)->get()->getRowArray();
+
+        $this->assertSame(
+            'Pendaftaran ini sudah diubah sejak halaman ini dibuka (oleh Admin Karangan pukul ' . jam_id((string) $baris['dibuat_pada']) . ' WIB). Muat ulang halaman untuk melihat data terbaru, lalu ubah lagi.',
+            (new UbahPendaftaran())->periksa($p['id'], $kiriman)['galat'][0]['pesan'],
+        );
+
+        // Riwayat dari hari lain ditambah tanggal.
+        $this->db->table('riwayat_admin')->where('id', $baris['id'])->update(['dibuat_pada' => '2026-01-05 13:30:00']);
+        $this->assertStringContainsString('(oleh Admin Karangan pada 5 Januari 2026 pukul 13.30 WIB)', (new UbahPendaftaran())->simpan($p['id'], $kiriman)['galat'][0]['pesan']);
+    }
+
+    // ---------------------------------------------------------------
     // Hapus eksplisit dan kiriman ramping (F15-05, K270)
     // ---------------------------------------------------------------
 
@@ -370,6 +501,7 @@ final class PanelUbahPendaftaranTest extends UjiBasisData
 
         // K32: kalimat hapus tetap paling depan.
         $this->db->table('pendaftaran')->where('id', $p['id'])->update(['status' => 'lunas']);
+        $kiriman[UbahPendaftaran::KUNCI_VERSI] = $this->sidik($p['id']);   // halaman dimuat ulang (F15-06)
         $hasil = (new UbahPendaftaran())->periksa($p['id'], $kiriman);
 
         $this->assertTrue($hasil['kembali_menunggu']);
@@ -869,9 +1001,20 @@ final class PanelUbahPendaftaranTest extends UjiBasisData
             'sekolah'          => $isian['sekolah'],
             'penanggung_jawab' => $isian['penanggung_jawab'],
             'atlet'            => $atlet,
+            UbahPendaftaran::KUNCI_VERSI => $isian['versi'],
             // Atlet yang tersaring ditekan Hapus (F15-05).
             UbahPendaftaran::KUNCI_HAPUS_ATLET => array_values(array_diff(array_column($isian['atlet'], 'id'), array_column($atlet, 'id'))),
         ];
+    }
+
+    /**
+     * Sidik data tersimpan saat ini (F15-06).
+     */
+    private function sidik(int $id): string
+    {
+        $lama = (new DataTersimpan($this->db, new DataIndukPendaftaran(), new FotoPenanggungJawab()))->baca($id);
+
+        return DataTersimpan::sidik($lama);
     }
 
     /**

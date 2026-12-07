@@ -464,6 +464,7 @@ final class PanelRiwayatAdminTest extends UjiBasisData
                 'nomor'         => array_map('strval', $a['nomor']),
                 'regu'          => $a['regu'],
             ], $isian['atlet']),
+            'versi' => $isian['versi'],
         ];
     }
 

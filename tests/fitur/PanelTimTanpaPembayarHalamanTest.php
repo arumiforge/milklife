@@ -235,6 +235,7 @@ final class PanelTimTanpaPembayarHalamanTest extends UjiBasisData
                 'id' => (string) $o['id'], 'nama' => $o['nama'], 'nomor_wa' => $o['nomor_wa'], 'foto' => '',
             ], $isian['penanggung_jawab']),
             'atlet' => $atlet,
+            'versi' => $isian['versi'],
         ];
     }
 
