@@ -132,10 +132,10 @@ final class JadwalAwalTimpaTest extends UjiBasisData
         $this->assertSame([], $rencana['dilewati']);
         $this->assertSame([], $rencana['acara_dilepas']);
 
-        // Kode 101–188: tiap kode berkas dipakai, kode heat 2 (172) tidak.
+        // Kode 101–187 tanpa celah: tiap kode berkas dipakai (K286).
         $kode = array_map('intval', array_column($this->db->table('babak')->select('nomor_acara')->where('nomor_acara IS NOT NULL', null, false)->get()->getResultArray(), 'nomor_acara'));
         $kode = array_merge($kode, array_map('intval', array_column($this->db->table('butir_jadwal')->select('nomor_acara')->where('nomor_acara IS NOT NULL', null, false)->get()->getResultArray(), 'nomor_acara')));
-        $this->assertSame(array_values(array_diff(range(101, 188), [172])), $this->urut(array_unique($kode)));
+        $this->assertSame(range(101, 187), $this->urut(array_unique($kode)));
 
         // Penyisihan Kanga's Escape dan Formula 1 berisi semua peserta; Finalnya kosong.
         foreach ($nomor as $i => $n) {

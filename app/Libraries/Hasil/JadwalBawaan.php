@@ -29,7 +29,7 @@ use Throwable;
  * (`ImporJadwal::cocokkan()`), yang belum ada dibuat, yang sudah ada diubah
  * hari, jam, jam seri, dan nomor acaranya (lokasi tetap). Babak yang sudah
  * punya hasil atau daftar serinya dikunci tidak diubah dan dilaporkan.
- * Nomor acara 101–188 yang dipakai babak atau komponen lain dilepas dan
+ * Nomor acara 101–187 yang dipakai babak atau komponen lain dilepas dan
  * dilaporkan. Sesi dan butir di hari-hari berkas diganti isi berkas.
  * Semua dalam satu transaksi.
  *
