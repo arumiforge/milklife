@@ -14,6 +14,9 @@
  * tetap selama labelnya paket Indonesia. Lebar kolom sempit mengikuti
  * panjang labelnya supaya judul tidak turun baris.
  *
+ * CR di kolom sendiri tanpa judul di kanan prestasi, hanya di babak yang
+ * punya rekor; kode DNS/DNF/DQ/NM/r di kolom Ket. (F15-25, K297).
+ *
  * @var array<string, mixed>       $nomor     `HasilLomba::nomor()`
  * @var list<array<string, mixed>> $babak     `HasilLomba::semuaBabak()`
  * @var bool                       $logo      logo persegi ada (`var:logo`)
@@ -35,6 +38,7 @@ $judul  = [
     'bib'       => Istilah::laporan('bib'),
     'sekolah'   => Istilah::laporan('sekolah'),
     'prestasi'  => Istilah::laporan('prestasi'),
+    'ket'       => Istilah::laporan('keterangan'),
 ];
 $beregu = $nomor['jenis'] === 'beregu';
 // Rekor kejuaraan (F11-06): legenda CR hanya bila ada hasil yang membuat rekor.
@@ -72,9 +76,10 @@ foreach ($babak as $b) {
 <?php endif ?>
 <?php foreach ($babak as $b) : ?>
     <?php
-    $tampil = CaraStart::tampilHasil($nomor, $b, 'laporan');
-    $adaSeri = $tampil['kolom']['seri'] !== null;
-    $kolom   = ($beregu ? 6 : 8) + ($adaSeri ? 1 : 0);
+    $tampil     = CaraStart::tampilHasil($nomor, $b, 'laporan');
+    $adaSeri    = $tampil['kolom']['seri'] !== null;
+    $rekorBabak = in_array(true, array_map(static fn (array $h): bool => ! empty($h['rekor']), $b['hasil']), true);
+    $kolom      = ($beregu ? 6 : 8) + ($adaSeri ? 1 : 0) + ($rekorBabak ? 1 : 0);
     ?>
     <h2><?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'] ?? null)) ?><?= esc(Istilah::babak($b['nama'], 'laporan')) ?><?= $b['final'] ? ' (' . esc(Istilah::laporan('final')) . ')' : '' ?></h2>
     <?php if ($tampil['gabungan']) : ?>
@@ -91,7 +96,8 @@ foreach ($babak as $b) {
                 <th><?= $beregu ? 'Regu' : 'Nama' ?></th>
                 <?php if (! $beregu) : ?><th><?= esc($judul['sekolah']) ?></th><?php endif ?>
                 <th width="<?= $nomor['jenis_hasil'] === JenisHasil::MULTI ? '38mm' : '24mm' ?>"><?= esc($judul['prestasi']) ?></th>
-                <th width="18mm">Ket.</th>
+                <?php if ($rekorBabak) : ?><th width="<?= $lebar(Istilah::kode(Rekor::TANDA, 'laporan'), 9) ?>mm"></th><?php endif ?>
+                <th width="<?= $lebar($judul['ket'], 22) ?>mm"><?= esc($judul['ket']) ?></th>
             </tr>
         </thead>
         <tbody>
@@ -108,9 +114,10 @@ foreach ($babak as $b) {
                     </td>
                     <?php if (! $beregu) : ?><td><?= esc($h['sekolah']) ?></td><?php endif ?>
                     <td>
-                        <?= esc($h['prestasi_teks']) ?><?= ! empty($h['rekor']) ? ' <b>' . esc(Istilah::kode(Rekor::TANDA, 'laporan')) . '</b>' : '' ?>
+                        <?= esc($h['prestasi_teks']) ?>
                         <?php foreach ($h['rincian'] ?? [] as $r) : ?><div class="anggota"><?= esc($r['nama']) ?> <?= $r['prestasi'] === '' ? '– (0)' : esc($r['prestasi']) . ' (' . $r['poin'] . ')' ?></div><?php endforeach ?>
                     </td>
+                    <?php if ($rekorBabak) : ?><td class="tebal" data-rekor><?= ! empty($h['rekor']) ? esc(Istilah::kode(Rekor::TANDA, 'laporan')) : '' ?></td><?php endif ?>
                     <td><?= esc(Peringkat::teks($h['keterangan'], $h['pasal'] ?? null, 'laporan')) ?></td>
                 </tr>
             <?php endforeach ?>

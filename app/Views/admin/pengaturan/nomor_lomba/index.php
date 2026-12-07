@@ -181,7 +181,7 @@ $ringkasTim = static function (array $nomor): string {
                                 <td class="hidden px-3 py-3 text-end text-gray-500 sm:px-4 md:table-cell"><?= (int) $nomor['urutan'] ?></td>
                                 <td class="px-3 py-2 sm:px-4" data-tanpa-ringkas>
                                     <span class="font-semibold text-gray-900 md:whitespace-nowrap"><?= esc($nomor['nama']) ?></span>
-                                    <span class="text-gray-600 md:hidden"><?= esc($nomor['kategori']) ?></span>
+                                    <span class="text-gray-600 md:hidden"><?= esc(NomorLombaModel::KATEGORI[$nomor['kategori']] ?? $nomor['kategori']) ?></span>
                                     <?php if ($nomor['jenis'] === 'beregu') : ?>
                                         <span class="block text-sm text-gray-600 md:hidden">
                                             <?= esc(NomorLombaModel::JENIS['beregu']) ?><?= $tim !== '' ? ' · ' . esc($tim) : '' ?><?= $biaya !== '' ? ' · ' . $biaya . ' per regu' : '' ?>

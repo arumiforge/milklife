@@ -186,6 +186,39 @@ final class RekapUppTest extends UjiBasisData
         $this->assertStringContainsString('font-family: couriernew', $html);
     }
 
+    public function testCrDanKodeDiKolomSendiri(): void
+    {
+        $this->siapkanRekap();
+        $hasil = new HasilLomba();
+        $nomor = $hasil->nomor($this->idInduk['lari60putra']);
+        $babak = (int) $this->db->table('babak')->where('nomor_lomba_id', $nomor['id'])->get()->getRow()->id;
+
+        // Rekor dari hasil terbaik saat terbit; satu juara diberi kode di samping prestasinya.
+        $this->kirimSebagaiAdmin('admin/hasil/nomor/' . $nomor['id'] . '/terbitkan');
+        $this->db->table('hasil')->where('babak_id', $babak)->where('prestasi', 980)->limit(1)->update(['keterangan' => 'DQ', 'pasal' => 'TR 17.3']);
+
+        $lari = (new RekapUpp())->rekap($this->upp['rabu'])['nomor'][0];
+        $this->assertSame(['9,50', '9,80', '9,80'], array_column($lari['juara'], 'prestasi'), 'Prestasi tanpa " CR" (F15-25).');
+        $this->assertSame([true, false, false], array_column($lari['juara'], 'rekor'));
+        $this->assertContains('DQ (TR 17.3)', array_column($lari['juara'], 'kode'));
+
+        // Panel: CR dan kode lencana terpisah dari prestasi.
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/rekap-upp?upp=' . $this->upp['rabu']));
+        $juara = '//section[@data-nomor-upp="' . $nomor['id'] . '"]//li[@data-juara]';
+        $this->assertSame(['9,50', '9,80', '9,80'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query($juara . '//*[@data-prestasi]'))));
+        $this->assertSame(1, $x->query($juara . '//*[@data-rekor]')->length);
+        $this->assertSame(['DQ (TR 17.3)'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query($juara . '//*[@data-kode]'))));
+
+        // PDF: kolom CR tanpa judul dan Ket. hanya di nomor yang memakainya.
+        $this->assertSame(['Juara' => 14, 'BIB' => 14, 'Nama' => null, 'Sekolah' => 34, 'Prestasi' => 25, '' => 10, 'Ket.' => 18, 'Paraf' => 24], UnduhanRekapUpp::kolom($lari['juara']));
+        $this->assertSame(UnduhanRekapUpp::KOLOM, UnduhanRekapUpp::kolom([['rekor' => false, 'kode' => '']]));
+        $html = UnduhanRekapUpp::html([(new RekapUpp())->rekap($this->upp['rabu'])]);
+        $this->assertMatchesRegularExpression('/<td class="tengah">9,50<\/td>\s*<td class="tengah tebal" data-rekor>CR<\/td>\s*<td data-kode><\/td>/', $html);
+        $this->assertStringContainsString('<td data-kode>DQ (TR 17.3)</td>', $html);
+        $this->assertSame(3, substr_count($html, 'data-rekor'), 'Hanya tabel Lari yang punya kolom CR.');
+        $this->assertStringNotContainsString(' CR<', str_replace('>CR<', '', $html));
+    }
+
     public function testUppAwalMenurutJam(): void
     {
         $upp = [['id' => 1, 'jam' => '11:30'], ['id' => 2, 'jam' => '16:00']];

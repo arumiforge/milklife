@@ -51,7 +51,12 @@ final class RekapUppMurniTest extends CIUnitTestCase
     public function testPrestasiDanJudulNomor(): void
     {
         $this->assertSame('9,50', RekapUpp::prestasi(['prestasi_teks' => '9,50'], JenisHasil::WAKTU));
-        $this->assertSame('9,50 CR', RekapUpp::prestasi(['prestasi_teks' => '9,50', 'rekor' => true], JenisHasil::WAKTU));
+        // CR dan kode di kolom sendiri (F15-25, K297): prestasi tanpa " CR".
+        $this->assertSame('9,50', RekapUpp::prestasi(['prestasi_teks' => '9,50', 'rekor' => true], JenisHasil::WAKTU));
+        $this->assertSame('', RekapUpp::kode(['prestasi_teks' => '', 'keterangan' => 'DQ']), 'Kode tanpa prestasi di tempat prestasi.');
+        $this->assertSame('r', RekapUpp::kode(['prestasi_teks' => '3,45', 'keterangan' => 'r']));
+        $this->assertSame('DQ (TR 17.3)', RekapUpp::kode(['prestasi_teks' => '9,50', 'keterangan' => 'DQ', 'pasal' => 'TR 17.3']));
+        $this->assertSame('', RekapUpp::kode(['prestasi_teks' => '9,50']));
         $this->assertSame('2345 poin', RekapUpp::prestasi(['prestasi_teks' => '2345'], JenisHasil::MULTI));
         $this->assertSame('DQ', RekapUpp::prestasi(['prestasi_teks' => '', 'keterangan' => 'DQ'], JenisHasil::WAKTU));
         $this->assertSame('', RekapUpp::prestasi(['prestasi_teks' => '', 'rekor' => true], JenisHasil::WAKTU));

@@ -321,10 +321,11 @@ final class LembarJuriTest extends UjiBasisData
         $this->assertStringContainsString('<td>DQ (TR16.8)</td>', $html);
         $this->assertStringContainsString('<td>r</td>', $html);
         $this->assertStringContainsString('NM = tanpa lompatan atau lemparan sah', $html);
-        $ket = array_column($unduhan->excel()->lembar()->getSheet(0)->toArray(), 8);
-        $this->assertContains('DQ (Diskualifikasi, TR16.8)', $ket);
+        // Ket. hanya kode dan pasal; CR di kolom sendiri (F15-25, K297).
+        $ket = array_column($unduhan->excel()->baris(), 'keterangan');
+        $this->assertContains('DQ (TR16.8)', $ket);
         // r tetap dinilai, jadi prestasinya bisa sekaligus membuat rekor kejuaraan (F11-06).
-        $this->assertNotSame([], array_filter($ket, static fn (mixed $k): bool => is_string($k) && str_starts_with($k, 'r (Mundur)')));
+        $this->assertContains('r', $ket);
     }
 
     public function testHalamanHasilMempertahankanPercobaan(): void

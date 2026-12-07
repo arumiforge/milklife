@@ -14,7 +14,9 @@ use CodeIgniter\Database\BaseConnection;
  * isian juri, **walau hasilnya belum terbit** (panel saja). Peringkat diambil
  * apa adanya (K197): peringkat sama tampil semua, urut peringkat.
  *
- * - Nomor individu: Juara, BIB, Nama, Sekolah, Prestasi (CR bila membuat rekor).
+ * - Nomor individu: Juara, BIB, Nama, Sekolah, Prestasi; CR dan kode
+ *   (DNS, DNF, DQ, NM, r) di kolom sendiri (F15-25, K297): `rekor` dan
+ *   `kode`. Kode tanpa prestasi tampil di tempat prestasi.
  * - Nomor `multi` (Trilomba) dan `poin`: prestasi = total poin.
  * - Nomor beregu: nama sekolah (+ regu bila sekolah itu punya lebih dari satu
  *   regu, `HasilLomba::namaRegu()`), lalu anggota regu: inti dulu, cadangan
@@ -252,10 +254,11 @@ final class RekapUpp
     }
 
     /**
-     * Teks prestasi untuk rekap: "12,34", "3,45", "2345 poin", ditambah " CR"
-     * bila membuat rekor kejuaraan. Murni.
+     * Teks prestasi untuk rekap: "12,34", "3,45", "2345 poin"; kode
+     * keterangan (DNS, DQ, …) bila prestasinya kosong. CR tidak ditempel di
+     * sini, tetapi di kolom sendiri (F15-25, K297). Murni.
      *
-     * @param array{prestasi_teks: string, rekor?: bool, keterangan?: string|null} $hasil
+     * @param array{prestasi_teks: string, keterangan?: string|null} $hasil
      */
     public static function prestasi(array $hasil, string $jenisHasil): string
     {
@@ -269,7 +272,26 @@ final class RekapUpp
             $teks = (string) $hasil['keterangan'];
         }
 
-        return $teks !== '' && ($hasil['rekor'] ?? false) ? $teks . ' CR' : $teks;
+        return $teks;
+    }
+
+    /**
+     * Kode keterangan untuk kolom Ket.: hanya bila prestasinya ada (kode
+     * tanpa prestasi sudah di tempat prestasi, `prestasi()`). Murni.
+     *
+     * @param array{prestasi_teks: string, keterangan?: string|null, pasal?: string|null} $hasil
+     */
+    public static function kode(array $hasil): string
+    {
+        $kode = $hasil['keterangan'] ?? null;
+
+        if ($kode === null || $kode === '' || $hasil['prestasi_teks'] === '') {
+            return '';
+        }
+
+        $pasal = $hasil['pasal'] ?? null;
+
+        return $kode === 'DQ' && $pasal !== null && $pasal !== '' ? $kode . ' (' . $pasal . ')' : $kode;
     }
 
     /**
@@ -321,7 +343,8 @@ final class RekapUpp
                 'nama'      => $h['nama'],
                 'sekolah'   => $h['sekolah'],
                 'prestasi'  => self::prestasi($h, (string) $nomor['jenis_hasil']),
-                'rekor'     => $h['rekor'],
+                'rekor'     => ! empty($h['rekor']) && $h['prestasi_teks'] !== '',
+                'kode'      => self::kode($h),
                 'anggota'   => $beregu ? ($anggota[$h['kunci']] ?? []) : [],
             ];
         }

@@ -316,7 +316,7 @@ class NomorLombaController extends BaseController
         if (array_intersect_key($galat, array_flip(['kelompok_umur_id', 'nama', 'kategori'])) === []
             && $this->model->adaKembar((int) $isian['kelompok_umur_id'], $isian['nama'], $isian['kategori'], $lama === null ? null : (int) $lama['id'])) {
             $ku            = $kelompokUmur[(int) $isian['kelompok_umur_id']]['nama'];
-            $galat['nama'] = "Nomor {$isian['nama']} {$isian['kategori']} sudah ada di {$ku}. Ganti nama atau kategorinya, atau ubah nomor yang sudah ada.";
+            $galat['nama'] = 'Nomor ' . NomorLombaModel::namaLengkap($isian) . " sudah ada di {$ku}. Ganti nama atau kategorinya, atau ubah nomor yang sudah ada.";
         }
 
         return $galat;
