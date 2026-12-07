@@ -1138,7 +1138,8 @@ final class JadwalPertandingan
      * Petunjuk "Langkah berikutnya" di halaman admin (murni): babak tanpa
      * hari atau jam, babak di luar hari lomba, hari tanpa sesi, jam tidak
      * urut, nomor acara kembar, babak tanpa nomor acara, UPP tanpa isi, dan
-     * UPP sebelum lomba nomornya selesai (K289).
+     * UPP sebelum lomba nomornya selesai (K289), dan nomor yang masuk dua UPP
+     * (K293).
      *
      * @param list<array<string, mixed>>                $babak     `semua()`
      * @param list<array<string, mixed>>                $butir     `ButirJadwal::semua()`
@@ -1241,6 +1242,24 @@ final class JadwalPertandingan
                 $tanda['butir-' . $u['id']][] = 'UPP sebelum lomba ' . ($lomba['nama'][$l['nomor_id']] ?? '') . '.';
                 $daftar[] = ['pesan' => ButirJadwal::pesanBelumDilombakan($u, $lomba['nama'][$l['nomor_id']] ?? 'nomor ini', $l), 'tautan' => site_url('admin/jadwal-pertandingan/butir/' . $u['id'])];
             }
+        }
+
+        // Satu nomor hanya di satu UPP (K293): UPP sesudahnya yang memuat nomor yang sama ditandai.
+        $pemilik = [];
+
+        foreach ($butir as $u) {
+            if ($u['jenis'] !== 'upp') {
+                continue;
+            }
+
+            foreach (ButirJadwal::nomorGanda($u, $pemilik) as $g) {
+                $nama = $lomba['nama'][$g['nomor_id']] ?? 'Nomor ini';
+                $tanda['butir-' . $u['id']][] = $nama . ' juga di ' . ButirJadwal::labelUpp($g['upp']) . '.';
+                $tanda['butir-' . $g['upp']['id']][] = $nama . ' juga di ' . ButirJadwal::labelUpp($u) . '.';
+                $daftar[] = ['pesan' => ButirJadwal::labelUpp($u) . ': ' . ButirJadwal::pesanGanda($nama, $g['upp']), 'tautan' => site_url('admin/jadwal-pertandingan/butir/' . $u['id'])];
+            }
+
+            $pemilik += ButirJadwal::pemilikUpp([$u]);
         }
 
         foreach ($butir as $u) {

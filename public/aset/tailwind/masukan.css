@@ -154,6 +154,8 @@
     --font-tampilan: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', ui-sans-serif, system-ui, sans-serif;
     --color-krem: #F5EFE6;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    /* F15-17, K290: lembar resmi di panel (Rekap UPP). Tanpa @font-face: berkas `font/` tidak boleh diunduh dari web. */
+    --font-resmi: 'Courier New', monospace;
 
     /* Bayangan lembut dan gradien merek (inspirasi railway.com, mode terang). */
     --shadow-lembut: 0 1px 2px rgb(2 31 123 / 0.04), 0 4px 16px rgb(2 31 123 / 0.06);

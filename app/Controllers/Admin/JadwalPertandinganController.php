@@ -435,14 +435,16 @@ class JadwalPertandinganController extends BaseController
     private function formulirButir(?array $butir, array $isian, array $galat = []): string
     {
         $daftar = new ButirJadwal();
+        $semua  = $daftar->semua();
 
         return view('admin/jadwal_pertandingan/butir', [
             'butir'      => $butir,
             'isian'      => $isian,
             'galat'      => $galat,
             'hariLomba'  => JadwalPertandingan::hariLomba(),
-            'hari'       => JadwalPertandingan::hariJadwal((new JadwalPertandingan())->semua(), $daftar->semua()),
+            'hari'       => JadwalPertandingan::hariJadwal((new JadwalPertandingan())->semua(), $semua),
             'nomor'      => $daftar->daftarNomor(),
+            'pemilik'    => ButirJadwal::pemilikUpp($semua, $butir === null ? null : (int) $butir['id']),
             'babakMulti' => $daftar->pilihanBabakKomponen(),
             'kini'       => new DateTimeImmutable('now'),
         ]);
