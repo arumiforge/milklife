@@ -2,10 +2,12 @@
 
 namespace App\Libraries\Panel;
 
+use App\Libraries\Hasil\Angin;
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\DataTabelSkor;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
+use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\PembagiSeri;
 use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Hasil\Peringkat;
@@ -61,7 +63,9 @@ use ZipArchive;
  *   per komponen (F9-10). Babak membawa jadwal (F9-07) dan keadaan seri,
  *   hasil membawa seri dan lintasan, nomor membawa aturan seri (F9-08).
  *   Nomor membawa aturan percobaan dan pemecah seri, hasil membawa
- *   percobaan dan seperseribu detik (F9-09). Nomor membawa cara pencatatan
+ *   percobaan dan seperseribu detik (F9-09). Babak membawa angin per heat
+ *   dan daftar ketinggian, hasil membawa angin tiap lompatan dan tanda O/X/P
+ *   Lompat Tinggi (F15-14). Nomor membawa cara pencatatan
  *   waktu (F11-04; paket lama = elektronik). Hasil membawa pasal
  *   diskualifikasi (F11-05; boleh tidak ada). Nomor membawa spesifikasi
  *   alat (F11-06; boleh tidak ada) dan cara start (F15-09; paket lama =
@@ -1219,6 +1223,9 @@ final class PaketPendaftaran
                 // Aturan nomor dan lembar juri (F9-09).
                 'percobaan'   => $h['percobaan'],
                 'seperseribu' => $h['seperseribu'] === null ? null : (int) $h['seperseribu'],
+                // Isian laporan (F15-14): angin tiap lompatan dan tanda O/X/P.
+                'angin_percobaan' => $h['angin_percobaan'] ?? null,
+                'ketinggian'      => $h['ketinggian'] ?? null,
             ];
         }
 
@@ -1236,6 +1243,8 @@ final class PaketPendaftaran
                 // Seri dan lintasan (F9-08).
                 'jumlah_seri' => $b['jumlah_seri'], 'lolos_q' => $b['lolos_q'], 'lolos_q_kecil' => $b['lolos_q_kecil'],
                 'benih' => $b['benih'], 'seri_dikunci_pada' => $b['seri_dikunci_pada'],
+                // Isian laporan (F15-14): angin per heat dan daftar ketinggian.
+                'angin_seri' => $b['angin_seri'] ?? null, 'ketinggian' => $b['ketinggian'] ?? null,
                 'hasil' => $hasil[(int) $b['id']] ?? [],
             ];
         }
@@ -1354,6 +1363,9 @@ final class PaketPendaftaran
                     'nomor_lomba_id' => $idNomor, 'nama' => mb_substr($b['nama'], 0, 60), 'final' => (int) ($b['final'] ?? 0) === 1 ? 1 : 0,
                     'urutan' => (int) ($b['urutan'] ?? 0), 'dibuat_pada' => $b['dibuat_pada'] ?? null, 'diubah_pada' => $b['dibuat_pada'] ?? null,
                     // Jadwal pertandingan (F9-07) menyusul; paket lama tanpa jadwal = belum dijadwalkan.
+                    // Isian laporan (F15-14); paket lama tanpa angin dan ketinggian.
+                    'angin_seri' => Angin::tulisSeri(Angin::bacaSeri($b['angin_seri'] ?? null)),
+                    'ketinggian' => LompatTinggi::tulisDaftar(LompatTinggi::bacaDaftar($b['ketinggian'] ?? null)),
                 ] + self::jadwalBabak($b) + self::seriBabak($b));
 
                 foreach (is_array($b['hasil'] ?? null) ? $b['hasil'] : [] as $h) {
@@ -1384,6 +1396,9 @@ final class PaketPendaftaran
                         // Aturan nomor dan lembar juri (F9-09).
                         'percobaan'   => Percobaan::tulis(Percobaan::baca($h['percobaan'] ?? null)),
                         'seperseribu' => is_int($h['seperseribu'] ?? null) && $h['seperseribu'] > 0 && $h['seperseribu'] < 10 * Prestasi::BATAS[JenisHasil::WAKTU] ? $h['seperseribu'] : null,
+                        // Isian laporan (F15-14); paket lama tanpa angin dan tanda O/X/P.
+                        'angin_percobaan' => Angin::tulisPercobaan(Angin::bacaPercobaan($h['angin_percobaan'] ?? null)),
+                        'ketinggian'      => LompatTinggi::tulis(LompatTinggi::baca($h['ketinggian'] ?? null)),
                     ]);
                 }
             }

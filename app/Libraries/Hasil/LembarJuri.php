@@ -291,7 +291,9 @@ final class LembarJuri
      * isian tersimpan tetap), `prestasi` (waktu, poin; untuk jarak dipakai
      * bila tanpa percobaan), `percobaan` (jarak: daftar teks), `komponen` (poin
      * multi-lomba: kode => teks), `keterangan`, `pasal` (pasal DQ, F11-05;
-     * tidak dikirim = pasal tersimpan tetap, K239), `versi`.
+     * tidak dikirim = pasal tersimpan tetap, K239), `angin` (daftar teks angin
+     * tiap lompatan) dan `ketinggian` (sentimeter => tanda O/X/P) untuk
+     * laporan (F15-14), `versi`.
      *
      * Nomor jarak: percobaan dipakai bila ada percobaan yang diisi atau baris
      * sudah punya percobaan tersimpan (`$adaPercobaan`); selain itu prestasi
@@ -322,6 +324,15 @@ final class LembarJuri
             }
         }
 
+        // Isian laporan (F15-14): angin tiap lompatan dan tanda O/X/P, hanya bila dikirim.
+        if (is_array($isian['angin'] ?? null)) {
+            $baris['angin'] = array_map(static fn ($a): string => is_string($a) ? $a : '', array_values($isian['angin']));
+        }
+
+        if (is_array($isian['ketinggian'] ?? null)) {
+            $baris['ketinggian'] = array_map(static fn ($t): string => is_string($t) ? $t : '', $isian['ketinggian']);
+        }
+
         $percobaan = array_map(static fn ($p): string => is_string($p) ? $p : '', is_array($isian['percobaan'] ?? null) ? array_values($isian['percobaan']) : []);
         $prestasi  = is_string($isian['prestasi'] ?? null) ? $isian['prestasi'] : '';
 
@@ -341,7 +352,7 @@ final class LembarJuri
      *
      * @param array<string, mixed> $h `HasilLomba::hasilBabak()`
      *
-     * @return array{id: int, versi: int, peringkat: string, urutan_tiba: string, lintasan: string, prestasi: string, isian: string, percobaan: list<string>, komponen: array<string, string>, rincian: list<array<string, mixed>>, keterangan: string, pasal: string, ringkasan: string}
+     * @return array{id: int, versi: int, peringkat: string, urutan_tiba: string, lintasan: string, prestasi: string, isian: string, percobaan: list<string>, angin: list<string>, ketinggian: array<int, string>, komponen: array<string, string>, rincian: list<array<string, mixed>>, keterangan: string, pasal: string, ringkasan: string}
      */
     public static function ringkas(array $h): array
     {
@@ -354,6 +365,9 @@ final class LembarJuri
             'prestasi'   => (string) $h['prestasi_teks'],
             'isian'      => (string) $h['prestasi_isian'],
             'percobaan'  => $h['percobaan_teks'],
+            // Isian laporan (F15-14).
+            'angin'      => $h['angin_teks'] ?? [],
+            'ketinggian' => array_map('strval', $h['ketinggian'] ?? []),
             'komponen'   => $h['rincian_isian'],
             'rincian'    => $h['rincian'],
             'keterangan' => (string) $h['keterangan'],

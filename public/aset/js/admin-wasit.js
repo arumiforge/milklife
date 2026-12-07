@@ -23,6 +23,10 @@
  * - Isian yang diubah lagi selama menyimpan tidak ditimpa jawaban server.
  * - Tombol X mengisi atau mengosongkan percobaan gagal (lompat/lempar). Kotak
  *   prestasi tanpa percobaan hanya bisa diisi selama percobaan kosong.
+ * - Isian laporan (F15-14): kotak angin heat (`[data-angin-seri]`, di luar
+ *   kartu) ikut dikirim dengan heatnya dan ditandai belum tersimpan bila
+ *   berubah; angin tiap lompatan dan tanda O/X/P Lompat Tinggi ada di kartu
+ *   dan diisi ulang dari jawaban server (`baris.angin`, `baris.ketinggian`).
  * - Peringatan sebelum meninggalkan halaman bila ada isian yang belum tersimpan.
  * - Tanpa skrip, tombol Simpan mengirim formulir biasa.
  */
@@ -166,6 +170,14 @@
             kotak.value = typeof teks === 'string' ? teks : '';
             aturTombolGagal(kartu, kotak);
         });
+        kartu.querySelectorAll('[data-isian-wasit="angin"]').forEach(function (kotak, i) {
+            var teks = (baris.angin || [])[i];
+            kotak.value = typeof teks === 'string' ? teks : '';
+        });
+        kartu.querySelectorAll('[data-isian-wasit="ketinggian"]').forEach(function (kotak) {
+            var teks = (baris.ketinggian || {})[kotak.getAttribute('data-tinggi')];
+            kotak.value = typeof teks === 'string' ? teks : '';
+        });
         (baris.rincian || []).forEach(function (r, i) {
             var poin = kartu.querySelector('[data-poin-komponen="' + i + '"]');
             if (poin) {
@@ -187,6 +199,7 @@
         this.status = form.querySelector('[data-status-seri]');
         this.tombol = form.querySelector('[data-tombol-simpan-seri]');
         this.draf = form.querySelector('[data-draf-seri]');
+        this.angin = form.querySelector('[data-angin-seri]');
         this.awalanKunci = AWALAN_DRAF + (form.getAttribute('data-babak') || '0') + ':' + form.getAttribute('data-form-seri') + ':';
         this.sedang = false;
         // id kartu => nomor ubahan; isian yang berubah selama menyimpan tetap ditandai belum tersimpan.
@@ -247,6 +260,15 @@
             this.tulis('berubah', 'Ada isian yang belum tersimpan. Tekan Simpan setelah semua kartu selesai diisi.');
         }
         this.salin();
+    };
+
+    // Angin heat berubah (F15-14): bukan kartu, jadi dicatat dengan kunci sendiri.
+    Seri.prototype.ubahAngin = function () {
+        this.nomor++;
+        this.ubahan.angin = this.nomor;
+        if (!this.sedang) {
+            this.tulis('berubah', 'Ada isian yang belum tersimpan. Tekan Simpan setelah semua kartu selesai diisi.');
+        }
     };
 
     Seri.prototype.belum = function () {
@@ -423,6 +445,12 @@
             kartu.setAttribute('data-keadaan', 'tersimpan');
         });
 
+        if (this.angin && typeof isi.angin === 'string' && (this.ubahan.angin || 0) <= batas) {
+            this.angin.value = isi.angin;
+            this.angin.removeAttribute('aria-invalid');
+            delete this.ubahan.angin;
+        }
+
         // Versi baris berubah: salinan lama dihapus, ubahan yang tersisa disalin dengan kunci baru.
         hapusDraf(kunciLama);
         this.salin();
@@ -456,6 +484,10 @@
         });
 
         var catat = function (peristiwa) {
+            if (peristiwa.target === seri.angin) {
+                seri.ubahAngin();
+                return;
+            }
             var kartu = peristiwa.target.closest('[data-kartu-wasit]');
             if (!kartu || !peristiwa.target.matches('[data-isian-wasit]')) {
                 return;

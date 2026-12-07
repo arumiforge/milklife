@@ -318,6 +318,9 @@ final class MigrasiStrukturTest extends UjiBasisData
             'lolos_q_kecil'     => ['tinyint unsigned', true, null],
             'benih'             => ['int unsigned', true, null],
             'seri_dikunci_pada' => ['datetime', true, null],
+            // F15-14: angin per heat dan daftar ketinggian Lompat Tinggi.
+            'angin_seri'        => ['text', true, null],
+            'ketinggian'        => ['text', true, null],
             'dibuat_pada'    => ['datetime', true, null],
             'diubah_pada'    => ['datetime', true, null],
         ],
@@ -335,7 +338,11 @@ final class MigrasiStrukturTest extends UjiBasisData
             'rincian'          => ['text', true, null],
             // F9-09: percobaan lompat/lempar dan seperseribu detik.
             'percobaan'        => ['varchar(255)', true, null],
+            // F15-14: angin tiap lompatan Lompat Jauh.
+            'angin_percobaan'  => ['varchar(100)', true, null],
             'seperseribu'      => ['int unsigned', true, null],
+            // F15-14: tanda O/X/P Lompat Tinggi.
+            'ketinggian'       => ['text', true, null],
             'keterangan'       => ['varchar(3)', true, null],
             // F11-05: pasal diskualifikasi.
             'pasal'            => ['varchar(12)', true, null],

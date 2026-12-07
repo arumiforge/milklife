@@ -4,6 +4,7 @@ namespace App\Libraries\Hasil;
 
 use App\Libraries\Panel\RiwayatAdmin;
 use CodeIgniter\Database\BaseConnection;
+use Throwable;
 
 /**
  * Isian wasit per heat (F13-02, K223): hasil satu seri dari lembar wasit
@@ -22,15 +23,22 @@ use CodeIgniter\Database\BaseConnection;
  * kotak lintasan; pesan menyebut heat, kelompok, atau daftar menurut cara
  * start (F15-10, K272).
  *
- *     $hasil = (new IsianWasit())->simpanSeri(12, 2, [41 => ['peringkat' => '1', 'prestasi' => '9,87', 'versi' => '0'], …]);
- *     // ['status' => 'tersimpan', 'pesan' => 'Seri 2 tersimpan. 3 baris berubah.', 'galat' => [], 'baris' => [41 => [...]], 'berubah' => 3]
+ * Isian laporan (F15-14, K274 butir 3), tidak wajib: angin per heat untuk
+ * nomor waktu bercara start Heat dan lintasan (`$angin` di `simpanSeri()`,
+ * disimpan di `babak.angin_seri`), angin tiap lompatan Lompat Jauh (kunci
+ * `angin` per baris), dan Lompat Tinggi: daftar ketinggian per babak
+ * (`simpanKetinggian()`) dan tanda O/X/P per atlet (kunci `ketinggian`).
+ * Prestasi Lompat Tinggi tetap diisi wasit langsung (K197, K146).
+ *
+ *     $hasil = (new IsianWasit())->simpanSeri(12, 2, [41 => ['peringkat' => '1', 'prestasi' => '9,87', 'versi' => '0'], …], '+1,2');
+ *     // ['status' => 'tersimpan', 'pesan' => 'Heat 2 tersimpan. 3 baris berubah. Angin +1.2.', 'galat' => [], 'baris' => [41 => [...]], 'berubah' => 3, 'angin' => '+1.2']
  */
 final class IsianWasit
 {
     /**
      * Kunci kiriman per baris selain kotak lapangan.
      */
-    private const KUNCI_ISIAN = ['prestasi', 'percobaan', 'komponen', 'keterangan', 'versi'];
+    private const KUNCI_ISIAN = ['prestasi', 'percobaan', 'komponen', 'keterangan', 'versi', 'angin', 'ketinggian'];
 
     /**
      * Sebutan di pesan galat `HasilLomba::uraiAngkaLapangan()` yang berbeda di isian wasit.
@@ -48,20 +56,30 @@ final class IsianWasit
      * Simpan isian beberapa baris satu seri.
      *
      * @param array<int|string, mixed> $isian id hasil => isian baris (`LembarJuri::isianBaris()`)
+     * @param mixed                    $angin angin heat ini (F15-14); `null` = tidak dikirim, angin tersimpan tetap
      *
-     * @return array{status: 'tersimpan'|'galat'|'bentrok'|'hilang', pesan: string, galat: array<int, string>, baris: array<int, array<string, mixed>>, berubah: int}
+     * @return array{status: 'tersimpan'|'galat'|'bentrok'|'hilang', pesan: string, galat: array<int, string>, baris: array<int, array<string, mixed>>, berubah: int, angin: string}
      */
-    public function simpanSeri(int $babakId, int $seri, array $isian): array
+    public function simpanSeri(int $babakId, int $seri, array $isian, mixed $angin = null): array
     {
         $hasil = new HasilLomba($this->db);
         $babak = $hasil->babak($babakId);
-        $kosong = ['galat' => [], 'baris' => [], 'berubah' => 0];
+        $kosong = ['galat' => [], 'baris' => [], 'berubah' => 0, 'angin' => ''];
 
         if ($babak === null) {
             return ['status' => 'hilang', 'pesan' => 'Babak ini sudah tidak ada. Mungkin admin menghapusnya. Kembali ke daftar babak.'] + $kosong;
         }
 
         $nomor  = $babak['nomor'];
+        // Angin per heat (F15-14): hanya heat bernomor di nomor waktu Heat dan lintasan.
+        $pakaiAngin = $angin !== null && $seri >= 1 && Angin::perHeat($nomor);
+        $anginBaru  = $pakaiAngin ? Angin::urai($angin) : ['nilai' => null, 'galat' => null];
+
+        if ($anginBaru['galat'] !== null) {
+            return ['status' => 'galat', 'pesan' => $anginBaru['galat'] . ' Tidak ada yang tersimpan di ' . LembarJuri::sebutanSeri($babak) . ' ini.'] + $kosong;
+        }
+
+        $tinggi = LompatTinggi::adalah($nomor);
         $ada    = [];
         $diSini = 'di ' . LembarJuri::sebutanSeri($babak) . ' ini';
 
@@ -84,14 +102,15 @@ final class IsianWasit
 
             // Hanya kotak yang tampil di kartu (K239); pasal DQ tidak dibaca.
             $isi        = array_intersect_key($isi, array_flip([...self::kotakLapangan($nomor['jenis_hasil'], $nomor['cara_start'] ?? null), ...self::KUNCI_ISIAN]));
-            $baris[$id] = LembarJuri::isianBaris($nomor, $isi, $ada[$id]['percobaan'] !== null);
+            // Lompat Tinggi (F15-14): prestasi diisi langsung, tanpa kotak percobaan.
+            $baris[$id] = LembarJuri::isianBaris($nomor, $isi, ! $tinggi && $ada[$id]['percobaan'] !== null);
         }
 
-        if ($baris === []) {
+        if ($baris === [] && ! $pakaiAngin) {
             return ['status' => 'galat', 'pesan' => 'Tidak ada baris yang dikirim. Muat ulang halaman, lalu isi lagi.'] + $kosong;
         }
 
-        $galat = $hasil->simpanHasil($babakId, $baris);
+        $galat = $baris === [] ? [] : $hasil->simpanHasil($babakId, $baris);
 
         if ($galat !== []) {
             $pesan = [];
@@ -111,8 +130,12 @@ final class IsianWasit
                 'galat'   => $pesan,
                 'baris'   => [],
                 'berubah' => 0,
+                'angin'   => '',
             ];
         }
+
+        $anginUbah = $pakaiAngin && $this->simpanAnginSeri($babakId, $seri, $anginBaru['nilai']);
+        $anginKini = $pakaiAngin ? (string) $anginBaru['nilai'] : (string) ($babak['angin_seri'][$seri] ?? '');
 
         $kini    = [];
         $berubah = 0;
@@ -128,18 +151,106 @@ final class IsianWasit
         // Satu daftar (lapangan, start bersama satu kelompok) tanpa sebutan pembungkus (F15-10).
         $judul = $seri !== 0 && LembarJuri::satuDaftar($babak) ? 'Isian' : $namaSeri;
 
-        if ($berubah > 0) {
+        $teksAngin = ! $anginUbah ? '' : ($anginKini === '' ? 'Angin dikosongkan.' : 'Angin ' . $anginKini . '.');
+
+        if ($berubah > 0 || $anginUbah) {
             (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::ISIAN_WASIT, 'Isian wasit disimpan: '
-                . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' · ' . $babak['nama'] . ' · ' . $namaSeri . ', ' . $berubah . ' baris berubah.');
+                . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' · ' . $babak['nama'] . ' · ' . $namaSeri . ', ' . $berubah . ' baris berubah.' . ($teksAngin === '' ? '' : ' ' . $teksAngin));
         }
 
         return [
             'status'  => 'tersimpan',
-            'pesan'   => $judul . ' tersimpan. ' . ($berubah === 0 ? 'Tidak ada yang berubah.' : $berubah . ' baris berubah.'),
+            'pesan'   => $judul . ' tersimpan. ' . ($berubah === 0 && ! $anginUbah ? 'Tidak ada yang berubah.' : ($berubah === 0 ? '' : $berubah . ' baris berubah.' . ($teksAngin === '' ? '' : ' ')) . $teksAngin),
             'galat'   => [],
             'baris'   => $kini,
             'berubah' => $berubah,
+            'angin'   => $anginKini,
         ];
+    }
+
+    /**
+     * Simpan angin satu heat di `babak.angin_seri` (F15-14). Baris babak
+     * dikunci selama membaca dan menulis, supaya simpanan heat lain di
+     * waktu yang sama tidak saling menimpa.
+     *
+     * @return bool angin heat itu berubah
+     */
+    private function simpanAnginSeri(int $babakId, int $seri, ?string $angin): bool
+    {
+        $this->db->transBegin();
+
+        try {
+            $baris = $this->db->query('SELECT angin_seri FROM ' . $this->db->prefixTable('babak') . ' WHERE id = ? FOR UPDATE', [$babakId])->getRowArray();
+            $semua = Angin::bacaSeri($baris['angin_seri'] ?? null);
+            $lama  = $semua[$seri] ?? null;
+
+            if ($lama === $angin || ! is_array($baris)) {
+                $this->db->transCommit();
+
+                return false;
+            }
+
+            $semua[$seri] = $angin;
+            $this->db->table('babak')->where('id', $babakId)->update(['angin_seri' => Angin::tulisSeri($semua)]);
+            $this->db->transCommit();
+
+            return true;
+        } catch (Throwable $e) {
+            $this->db->transRollback();
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Simpan daftar ketinggian Lompat Tinggi satu babak (F15-14). Ketinggian
+     * yang sudah punya tanda O/X/P tidak boleh dihapus dari daftar, supaya
+     * isian atlet tidak hilang diam-diam.
+     *
+     * @return array{status: 'tersimpan'|'galat'|'hilang', pesan: string, ketinggian: list<int>}
+     */
+    public function simpanKetinggian(int $babakId, string $teks): array
+    {
+        $babak = (new HasilLomba($this->db))->babak($babakId);
+
+        if ($babak === null) {
+            return ['status' => 'hilang', 'pesan' => 'Babak ini sudah tidak ada. Mungkin admin menghapusnya. Kembali ke daftar babak.', 'ketinggian' => []];
+        }
+
+        if (! LompatTinggi::adalah($babak['nomor'])) {
+            return ['status' => 'galat', 'pesan' => 'Daftar ketinggian hanya untuk Lompat Tinggi.', 'ketinggian' => $babak['ketinggian']];
+        }
+
+        $urai = LompatTinggi::uraiDaftar($teks);
+
+        if ($urai['galat'] !== null) {
+            return ['status' => 'galat', 'pesan' => $urai['galat'] . ' Daftar ketinggian belum tersimpan.', 'ketinggian' => $babak['ketinggian']];
+        }
+
+        $terpakai = [];
+
+        foreach ($this->db->table('hasil')->select('ketinggian')->where('babak_id', $babakId)->where('ketinggian IS NOT NULL', null, false)->get()->getResultArray() as $h) {
+            foreach (array_keys(LompatTinggi::baca($h['ketinggian']) ?? []) as $cm) {
+                $terpakai[$cm] = $cm;
+            }
+        }
+
+        $hilang = array_diff($terpakai, $urai['ketinggian']);
+
+        if ($hilang !== []) {
+            sort($hilang);
+
+            return ['status' => 'galat', 'pesan' => 'Tinggi ' . implode(', ', array_map(LompatTinggi::tulisTinggi(...), $hilang)) . ' m sudah punya isian O/X/P atlet. Kosongkan dulu tandanya di kartu atlet, lalu hapus dari daftar. Daftar ketinggian belum tersimpan.', 'ketinggian' => $babak['ketinggian']];
+        }
+
+        if ($urai['ketinggian'] !== $babak['ketinggian']) {
+            $nomor = $babak['nomor'];
+            $this->db->table('babak')->where('id', $babakId)->update(['ketinggian' => LompatTinggi::tulisDaftar($urai['ketinggian'])]);
+            (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::ISIAN_WASIT, 'Daftar ketinggian disimpan: '
+                . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' · ' . $babak['nama'] . ' · ' . ($urai['ketinggian'] === [] ? 'dikosongkan' : implode(' ', array_map(LompatTinggi::tulisTinggi(...), $urai['ketinggian']))) . '.');
+        }
+
+        return ['status' => 'tersimpan', 'pesan' => $urai['ketinggian'] === [] ? 'Daftar ketinggian dikosongkan.' : 'Daftar ketinggian tersimpan: ' . count($urai['ketinggian']) . ' ketinggian.', 'ketinggian' => $urai['ketinggian']];
     }
 
     /**
