@@ -15,7 +15,7 @@ How every session works. The short mandatory rules are in `CLAUDE.md`.
 
 - Task ID `F<stage>-<two digits>`, file from `dokumen/templat/tugas.md`: goal, results (checkboxes), files touched, tests, K numbers. No status in task files.
 - Status only in `agent/PROGRES.md`: `rencana` → `dikerjakan` → `menunggu tinjauan` → `selesai`. A finished stage moves to `agent/arsip/tahap-<n>.md`.
-- New documents start in `dokumen/draf/` from `dokumen/templat/dokumen.md`, move to `dokumen/final/` once approved, and may then be edited directly with a revision row in the header (K101). PDFs come from `php spark dokumen:pdf` in the same PR.
+- New documents start in `dokumen/draf/` from `dokumen/templat/dokumen.md`, move to `dokumen/final/` once approved, and may then be edited directly with a revision row in the header (K101). PDFs come from `php spark dokumen:pdf` in the same PR (A4 by default; `--kertas f4` for F4, K287).
 - Ask owner-only questions at the start, before writing code. Old decisions are never deleted; a change adds a new K row naming what it replaces.
 
 ## Git

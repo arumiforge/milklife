@@ -181,7 +181,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 ## Tahap 14 (penyempurnaan sebelum hari lomba Seri 2)
 
 - Isian wasit: "Kedatangan" (bukan "Tiba ke-"), tanpa Pasal DQ, prestasi dan keterangan sebaris, nama dan sekolah di kiri dan BIB di kanan, kotak sesuai jenis nomor; kiriman berbatas waktu dan isian belum tersimpan bisa dipulihkan (K237, K239).
-- Semua PDF bisa F4 atau A4 lewat menu di tombol PDF; kepala kiri judul dan hari-tanggal, kanan logo; kaki kiri nama acara, seri, dan tahun, kanan "hal : n/N" tanpa garis (K241).
+- Semua PDF bisa F4 atau A4 lewat menu di tombol PDF, termasuk langkah Cetak lembar juri di Alur isian; kecuali cetak BIB, tetap A4 karena ukuran BIB tetap. Dokumen panitia (`dokumen/pdf/`) A4, atau F4 dengan `php spark dokumen:pdf --kertas f4`. Kepala kiri judul dan hari-tanggal, kanan logo; kaki kiri nama acara, seri, dan tahun, kanan "hal : n/N" tanpa garis (K241, K287).
 - Flyer JPG 1080 × 1350 bergaya flyer Seri 1 untuk jadwal per hari, hasil final per nomor, juara umum per KU, dan daftar start per heat; latar dari flyer pemilik (K242).
 - Ilustrasi nomor lomba sesuai jenis kelamin; campuran dan berkas yang belum ada memakai gambar lama (K243).
 - Saringan Peserta tanpa muat ulang, alamat diperbarui diam-diam (K244). Denah diperbesar di halaman yang sama (K246).

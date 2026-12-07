@@ -2,6 +2,7 @@
 
 namespace App\Commands;
 
+use App\Libraries\KertasPdf;
 use App\Libraries\MarkdownSederhana;
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
@@ -11,13 +12,21 @@ use Mpdf\Mpdf;
  * Membuat PDF di `dokumen/pdf/` dari setiap dokumen final
  * (`dokumen/final/*.md`). PDF tidak disunting tangan (ALUR-KERJA bagian
  * Dokumen): setiap dokumen final berubah, jalankan perintah ini lagi.
+ *
+ * Kertas A4, atau F4 dengan `--kertas f4` (K287); nama berkas tetap sama.
+ *
+ *     php spark dokumen:pdf
+ *     php spark dokumen:pdf --kertas f4
  */
 class DokumenPdf extends BaseCommand
 {
     protected $group       = 'Dokumen';
     protected $name        = 'dokumen:pdf';
     protected $description = 'Membuat PDF di dokumen/pdf/ dari semua dokumen final (dokumen/final/*.md).';
-    protected $usage       = 'dokumen:pdf';
+    protected $usage       = 'dokumen:pdf [--kertas a4|f4]';
+    protected $options     = [
+        '--kertas' => 'Ukuran kertas: a4 (bawaan) atau f4 (215 × 330 mm).',
+    ];
 
     /**
      * Folder sumber dan hasil; bisa diganti uji.
@@ -40,6 +49,15 @@ class DokumenPdf extends BaseCommand
 
     public function run(array $params): int
     {
+        $pilihan = $params['kertas'] ?? CLI::getOption('kertas') ?? KertasPdf::A4;
+        $kertas  = is_string($pilihan) ? strtolower(trim($pilihan)) : '';
+
+        if (! isset(KertasPdf::UKURAN[$kertas])) {
+            CLI::error('Kertas harus a4 atau f4.');
+
+            return EXIT_ERROR;
+        }
+
         $berkas = glob(self::$folderFinal . '*.md') ?: [];
 
         if ($berkas === []) {
@@ -56,13 +74,13 @@ class DokumenPdf extends BaseCommand
             $nama = basename($md, '.md');
             $teks = (string) file_get_contents($md);
 
-            $mpdf = new Mpdf(['format' => 'A4', 'tempDir' => WRITEPATH . 'cache/mpdf']);
+            $mpdf = new Mpdf(KertasPdf::opsi($kertas) + ['tempDir' => WRITEPATH . 'cache/mpdf']);
             $mpdf->SetTitle(preg_match('/^#\s+(.+)$/m', $teks, $m) === 1 ? trim($m[1]) : $nama);
             $mpdf->setFooter('{PAGENO} / {nbpg}');
             $mpdf->WriteHTML('<style>' . self::GAYA . '</style>' . MarkdownSederhana::html($teks));
             $mpdf->Output(self::$folderPdf . $nama . '.pdf', 'F');
 
-            CLI::write('Dibuat: dokumen/pdf/' . $nama . '.pdf');
+            CLI::write('Dibuat: dokumen/pdf/' . $nama . '.pdf (' . strtoupper($kertas) . ')');
         }
 
         return EXIT_SUCCESS;
