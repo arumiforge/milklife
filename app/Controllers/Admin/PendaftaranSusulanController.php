@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\Panel\KirimanUbah;
 use App\Libraries\Panel\PendaftaranSusulan;
 use App\Libraries\Pendaftaran\DataIndukPendaftaran;
 use App\Libraries\Pendaftaran\SimpanPendaftaran;
@@ -18,8 +19,12 @@ use CodeIgniter\HTTP\ResponseInterface;
  *   mengisikan data sekolah pendaftaran itu.
  * - `simpan`: dengan `pratinjau=1` (dari `aset/js/admin-ubah-pendaftaran.js`)
  *   hanya memeriksa dan menjawab JSON seperti `PendaftaranController::perbarui()`;
- *   tanpa itu menyimpan (`SimpanPendaftaran::simpanSusulan()`) lalu membuka
- *   rincian pendaftaran baru, atau menampilkan ulang formulir dengan galat.
+ *   tanpa itu menyimpan (`SimpanPendaftaran::simpanSusulan()`). Skrip
+ *   mengirim keduanya sebagai badan JSON (F15-07, `KirimanUbah`): simpan
+ *   yang berhasil menjawab `{alamat}` rincian pendaftaran baru (pesan kilat
+ *   di sesi), yang gagal `{galat, csrf}` (422). Kiriman formulir biasa (masa
+ *   peralihan) dialihkan ke rincian, atau formulir ditampilkan ulang dengan
+ *   galat.
  *
  * Hanya peran admin: akun juri dan wasit ditolak `AdminFilter` seperti
  * halaman admin lain.
@@ -48,7 +53,13 @@ class PendaftaranSusulanController extends BaseController
 
     public function simpan(): RedirectResponse|ResponseInterface|string
     {
-        $post      = $this->request->getPost();
+        $json = KirimanUbah::json($this->request);
+        $post = KirimanUbah::baca($this->request);
+
+        if ($post === null) {
+            return $this->jawabJson(400, ['status' => 'tidak_sah', 'pesan' => KirimanUbah::PESAN_TIDAK_TERBACA]);
+        }
+
         $pratinjau = ($post['pratinjau'] ?? '') === '1';
         $kiriman   = PendaftaranSusulan::kiriman($post);
         $simpan    = new SimpanPendaftaran();
@@ -66,7 +77,7 @@ class PendaftaranSusulanController extends BaseController
         if ($pratinjau) {
             $jumlah = count(is_array($kiriman['atlet']) ? $kiriman['atlet'] : []);
 
-            return $this->response->setHeader('Cache-Control', 'no-store')->setJSON([
+            return $this->jawabJson(200, [
                 'galat'            => $galat,
                 'kembali_menunggu' => false,
                 'total_lama'       => 0,
@@ -80,7 +91,9 @@ class PendaftaranSusulanController extends BaseController
         }
 
         if ($galat !== []) {
-            return $this->formulir($kiriman, $galat);
+            return $json
+                ? $this->jawabJson(422, ['galat' => $galat, 'csrf' => csrf_hash()])
+                : $this->formulir($kiriman, $galat);
         }
 
         $p     = $hasil['pendaftaran'];
@@ -90,8 +103,25 @@ class PendaftaranSusulanController extends BaseController
             ? 'Pendaftaran susulan ' . $p['id_pendaftaran'] . ' sudah tersimpan sebelumnya.'
             : 'Pendaftaran susulan ' . $p['id_pendaftaran'] . ' tersimpan dengan status Lunas.'
                 . ($nomor === [] ? '' : ' ' . count($nomor) . ' atlet mendapat nomor atlet (BIB): ' . implode(', ', $nomor) . '.');
+        $alamat = 'admin/pendaftaran/' . (int) $p['id'] . '?dari=susulan';
 
-        return redirect()->to('admin/pendaftaran/' . (int) $p['id'] . '?dari=susulan')->with('pesan_sukses', $pesan);
+        if ($json) {
+            session()->setFlashdata('pesan_sukses', $pesan);
+
+            return $this->jawabJson(200, ['alamat' => site_url($alamat)]);
+        }
+
+        return redirect()->to($alamat)->with('pesan_sukses', $pesan);
+    }
+
+    /**
+     * Jawaban JSON yang tidak boleh disimpan tembolok.
+     *
+     * @param array<string, mixed> $isi
+     */
+    private function jawabJson(int $status, array $isi): ResponseInterface
+    {
+        return $this->response->setStatusCode($status)->setHeader('Cache-Control', 'no-store')->setJSON($isi);
     }
 
     /**

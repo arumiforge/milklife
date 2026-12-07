@@ -96,6 +96,39 @@ trait KirimFormulir
     }
 
     /**
+     * Kirim badan JSON `POST` sebagai admin yang sudah masuk, seperti `fetch`
+     * di halaman ubah pendaftaran (F15-07): `Content-Type: application/json`
+     * dan token CSRF di kepala `Config\Security::$headerName`, bukan di badan.
+     * `$_POST` kosong, sama seperti PHP yang tidak membaca badan JSON sebagai
+     * isian formulir.
+     *
+     * @param array<string, mixed> $isi
+     * @param array<string, mixed> $sesi Isi sesi tambahan (menimpa sesi admin bawaan).
+     */
+    protected function kirimJsonSebagaiAdmin(string $alamat, array $isi, bool $denganToken = true, array $sesi = []): TestResponse
+    {
+        $security = config('Security');
+        $token    = bin2hex(random_bytes(32));
+        $kepala   = ['Content-Type' => 'application/json', 'Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'];
+
+        if ($denganToken) {
+            $kepala[$security->headerName] = $token;
+        }
+
+        Services::resetSingle('security');
+
+        try {
+            return $this->withSession([$security->tokenName => $token] + $sesi + UjiHalaman::SESI_ADMIN)
+                ->withHeaders($kepala)
+                ->withBody(json_encode($isi, JSON_THROW_ON_ERROR))
+                ->post($alamat);
+        } finally {
+            // Kepala dan badan tidak terbawa ke kiriman berikutnya di uji yang sama.
+            $this->withHeaders([])->withBody('');
+        }
+    }
+
+    /**
      * Halaman admin yang dibuka tanpa masuk dialihkan ke halaman masuk.
      *
      * Untuk `post`, token CSRF sah ikut dikirim supaya yang diuji memang
