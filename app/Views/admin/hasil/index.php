@@ -6,11 +6,14 @@
  * @var CodeIgniter\View\View $this
  * @var list<array{id: int, nama: string, nomor: list<array<string, mixed>>}> $kelompokUmur `HasilLomba::daftarNomor()`
  * @var array<int, string> $peringatan id nomor => peringatan batas peserta (F11-03)
+ * @var list<string>       $hari       'Y-m-d' yang punya babak (tombol Buku Hasil per hari, F15-15)
+ * @var bool               $adaTerbit  ada nomor yang hasilnya terbit
  */
 
+use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 
-// ikon-sprite: trophy chevron-right triangle-alert settings
+// ikon-sprite: trophy chevron-right triangle-alert settings book-open download
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -25,6 +28,25 @@ use App\Libraries\Hasil\JenisHasil;
         </p>
         <?= gambar_opsional('admin/hasil-lomba.webp', ['class' => 'hidden h-20 w-auto shrink-0 sm:block', 'data-gambar-admin' => 'hasil-lomba']) ?>
     </div>
+
+    <?php if ($hari !== []) : ?>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:px-5" data-unduh-buku-hasil aria-labelledby="judul-buku-hasil">
+            <h2 class="text-lg font-bold text-gray-900" id="judul-buku-hasil">Buku Hasil dan Buku Acara</h2>
+            <p class="mt-1 text-sm text-gray-600">
+                Buku Hasil berisi hasil semua nomor yang sudah terbit, urut per nomor, dengan daftar isi dan perolehan medali per KU di akhir. Babak yang belum terbit ditandai di daftar isi.
+                <?= $adaTerbit ? '' : '<strong>Belum ada hasil yang terbit.</strong>' ?>
+                Sampul, logo, kaki halaman, dan penanda tangan diatur di <a href="<?= site_url('admin/pengaturan/buku') ?>" class="font-semibold text-primary-700 underline">Pengaturan Buku</a>.
+            </p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <?= komponen('tombol_pdf', ['href' => site_url('admin/hasil/buku/pdf'), 'tombol' => ['label' => 'Unduh Buku Hasil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'book-open', 'atribut' => ['aria-label' => 'Unduh Buku Hasil semua hari']]]) ?>
+                <?php foreach ($hari as $h) : ?>
+                    <?php [$namaHari, $sisa] = explode(', ', JadwalPertandingan::namaHari($h), 2) + [1 => '']; ?>
+                    <?= komponen('tombol_pdf', ['href' => site_url('admin/hasil/buku/pdf?hari=' . $h), 'tombol' => ['label' => 'Hasil ' . $namaHari . ' ' . explode(' ', $sisa)[0], 'varian' => 'hantu', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh Buku Hasil ' . JadwalPertandingan::namaHari($h)]]]) ?>
+                <?php endforeach ?>
+                <?= komponen('tombol_pdf', ['href' => site_url('admin/buku-acara/pdf'), 'tombol' => ['label' => 'Unduh Buku Acara', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'book-open', 'atribut' => ['aria-label' => 'Unduh Buku Acara semua hari']]]) ?>
+            </div>
+        </section>
+    <?php endif ?>
 
     <?php if ($kelompokUmur === []) : ?>
         <div id="hasil-kosong">

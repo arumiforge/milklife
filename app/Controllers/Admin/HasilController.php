@@ -5,6 +5,7 @@ namespace App\Controllers\Admin;
 use App\Controllers\BaseController;
 use App\Libraries\Flyer\FlyerDitolak;
 use App\Libraries\Flyer\UnduhanFlyer;
+use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\StatusNomor;
@@ -21,10 +22,18 @@ use CodeIgniter\HTTP\ResponseInterface;
  * - `nomor`: babak satu nomor beserta hasilnya, tambah babak, Terbitkan/Tarik kembali, unduh PDF/Excel.
  * - `babak`: isian hasil apa adanya (K197): peringkat, lintasan, urutan tiba, prestasi, dan keterangan; atur peserta; jadwal babak (F9-07); ubah dan hapus babak; kotak Alur isian (F13-05).
  * - `jpg`: flyer JPG hasil final (F14-07, K242), hanya untuk nomor yang sudah terbit.
+ * - `buku`: Buku Hasil (F15-15, K294), hasil terbit semua nomor gaya contoh
+ *   POPDA, semua hari atau `?hari=`, A4 atau F4. Disimpan di tembolok dan
+ *   dibuat ulang bila ada hasil yang terbit, ditarik, atau diubah.
  * - Hapus babak (F13-05, K224 butir 2): babak apa pun namanya, dari halaman nomor atau babak; dialognya dari `HasilLomba::pesanHapus()`, dicatat di Riwayat.
  */
 class HasilController extends BaseController
 {
+    /**
+     * Batas waktu pembuatan Buku Hasil (detik), seperti Buku Acara.
+     */
+    public const BATAS_WAKTU_BUKU = 300;
+
     private HasilLomba $hasil;
 
     public function __construct()
@@ -38,6 +47,9 @@ class HasilController extends BaseController
 
         return view('admin/hasil/index', [
             'kelompokUmur' => $ku,
+            // Tombol Buku Hasil per hari (F15-15).
+            'hari'      => JadwalPertandingan::hariJadwal((new JadwalPertandingan())->semua(), []),
+            'adaTerbit' => $this->hasil->adaTerbit(),
             // Peringatan batas peserta (F11-03).
             'peringatan' => (new StatusNomor())->peringatanNomor(array_merge(...array_column($ku, 'nomor'))),
         ]);
@@ -233,6 +245,33 @@ class HasilController extends BaseController
 
         return redirect()->to($ke)->with('pesan_sukses', 'Babak ' . $hapus['nama'] . ' beserta ' . $hapus['hasil'] . ' hasil dihapus dan dicatat di Riwayat.'
             . ($hapus['terbit'] ? ' Hasil nomor ini masih terbit di halaman publik, kini tanpa babak itu.' : ''));
+    }
+
+    /**
+     * Unduh Buku Hasil (F15-15): semua hari atau `?hari=Y-m-d`, `?kertas=`.
+     */
+    public function buku(): ResponseInterface
+    {
+        $hari = $this->request->getGet('hari');
+        $hari = $hari === null || $hari === '' ? null : $hari;
+
+        if ($hari !== null && (! is_string($hari) || preg_match('/^\d{4}-\d{2}-\d{2}$/D', $hari) !== 1)) {
+            throw PageNotFoundException::forPageNotFound('Hari tidak dikenal.');
+        }
+
+        $data = (new BukuHasil())->data($hari);
+
+        if ($data['event'] === []) {
+            throw PageNotFoundException::forPageNotFound($hari === null ? 'Belum ada babak lomba.' : 'Belum ada babak lomba di tanggal ini.');
+        }
+
+        perpanjang_batas_waktu(self::BATAS_WAKTU_BUKU);
+
+        return $this->response
+            ->setContentType('application/pdf')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . BukuHasil::namaBerkas($hari) . '"')
+            ->setHeader('Cache-Control', 'no-store')
+            ->setBody(BukuHasil::pdfTersimpan($data, KertasPdf::dariPermintaan(), $hari));
     }
 
     /**
