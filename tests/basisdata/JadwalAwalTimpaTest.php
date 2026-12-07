@@ -13,7 +13,8 @@ use Tests\Support\UjiBasisData;
 /**
  * `php spark jadwal:awal --timpa` (F15-08, K271, K275): jadwal FIKS
  * menimpa jadwal lama (`tests/_support/data/jadwal-seri-2-sebelum-fiks.json`,
- * salinan berkas sebelum F15-08) di basis data yang sudah berisi daftar heat
+ * salinan berkas sebelum F15-08; Lari 400 m KU 15 dihapus dari UPP Jumat 16.00 karena
+ * `jadwal:awal` menolak UPP sebelum lombanya, K289) di basis data yang sudah berisi daftar heat
  * dikunci dan hasil uji coba. Nama sekolah dan regu karangan.
  *
  * @internal

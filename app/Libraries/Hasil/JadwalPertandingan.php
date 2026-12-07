@@ -1137,7 +1137,8 @@ final class JadwalPertandingan
     /**
      * Petunjuk "Langkah berikutnya" di halaman admin (murni): babak tanpa
      * hari atau jam, babak di luar hari lomba, hari tanpa sesi, jam tidak
-     * urut, nomor acara kembar, babak tanpa nomor acara, dan UPP tanpa isi.
+     * urut, nomor acara kembar, babak tanpa nomor acara, UPP tanpa isi, dan
+     * UPP sebelum lomba nomornya selesai (K289).
      *
      * @param list<array<string, mixed>>                $babak     `semua()`
      * @param list<array<string, mixed>>                $butir     `ButirJadwal::semua()`
@@ -1224,6 +1225,21 @@ final class JadwalPertandingan
                 }
 
                 $daftar[] = ['pesan' => 'Kode ' . $nomor . ' dipakai ' . count($anggota) . ' baris: ' . implode('; ', array_map(self::labelBaris(...), $anggota)) . '. Beri kode lain pada salah satunya.', 'tautan' => '#jadwal-' . $anggota[0]['kunci']];
+            }
+        }
+
+        // UPP sebelum lomba terakhir nomornya, misalnya karena babaknya dipindah (K289).
+        $lomba    = ButirJadwal::jadwalLomba($babak, $butir);
+        $terakhir = ButirJadwal::lombaTerakhir($lomba['jadwal']);
+
+        foreach ($butir as $u) {
+            if ($u['jenis'] !== 'upp') {
+                continue;
+            }
+
+            foreach (ButirJadwal::nomorBelumDilombakan($u, $terakhir) as $l) {
+                $tanda['butir-' . $u['id']][] = 'UPP sebelum lomba ' . ($lomba['nama'][$l['nomor_id']] ?? '') . '.';
+                $daftar[] = ['pesan' => ButirJadwal::pesanBelumDilombakan($u, $lomba['nama'][$l['nomor_id']] ?? 'nomor ini', $l), 'tautan' => site_url('admin/jadwal-pertandingan/butir/' . $u['id'])];
             }
         }
 

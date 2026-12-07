@@ -131,6 +131,108 @@ final class ButirJadwal
     }
 
     /**
+     * Lomba terakhir tiap nomor (murni, K289): hari dan jam paling akhir dari
+     * babak, heat (`jam_seri`), dan komponen Trilomba nomor itu.
+     *
+     * @param list<array{nomor_id: int, tanggal: string|null, jam: string|null}> $jadwal jam 'H:i' atau 'H:i:s'; baris tanpa hari atau jam dilewati
+     *
+     * @return array<int, array{tanggal: string, jam: string}> id nomor => lomba terakhir (jam 'H:i')
+     */
+    public static function lombaTerakhir(array $jadwal): array
+    {
+        $akhir = [];
+
+        foreach ($jadwal as $j) {
+            if ($j['tanggal'] === null || $j['jam'] === null || $j['jam'] === '') {
+                continue;
+            }
+
+            $waktu = ['tanggal' => (string) $j['tanggal'], 'jam' => substr((string) $j['jam'], 0, 5)];
+            $lama  = $akhir[(int) $j['nomor_id']] ?? null;
+
+            if ($lama === null || $waktu['tanggal'] . ' ' . $waktu['jam'] > $lama['tanggal'] . ' ' . $lama['jam']) {
+                $akhir[(int) $j['nomor_id']] = $waktu;
+            }
+        }
+
+        return $akhir;
+    }
+
+    /**
+     * Nomor di UPP yang lombanya belum selesai (murni, K289): lomba terakhir
+     * nomor itu di hari sesudah UPP, atau di hari yang sama pada jam UPP atau
+     * sesudahnya. UPP tanpa jam dianggap di akhir hari.
+     *
+     * @param array{tanggal: string, jam: string|null, nomor: list<int>} $upp
+     * @param array<int, array{tanggal: string, jam: string}>             $lomba `lombaTerakhir()`
+     *
+     * @return list<array{nomor_id: int, tanggal: string, jam: string}> lomba terakhir tiap nomor yang salah, urut daftar UPP
+     */
+    public static function nomorBelumDilombakan(array $upp, array $lomba): array
+    {
+        $waktuUpp = $upp['tanggal'] . ' ' . ($upp['jam'] === null || $upp['jam'] === '' ? '24:00' : substr((string) $upp['jam'], 0, 5));
+        $salah    = [];
+
+        foreach ($upp['nomor'] as $id) {
+            $l = $lomba[(int) $id] ?? null;
+
+            if ($l !== null && $l['tanggal'] . ' ' . $l['jam'] >= $waktuUpp) {
+                $salah[] = ['nomor_id' => (int) $id] + $l;
+            }
+        }
+
+        return $salah;
+    }
+
+    /**
+     * "UPP Jumat, 11 Desember 2026 pukul 16.00 memuat Lari 400 m Putra KU 15,
+     * padahal lombanya baru Sabtu, 12 Desember 2026 pukul 14.20. …" (K289).
+     *
+     * @param array{tanggal: string, jam: string|null}  $upp
+     * @param array{tanggal: string, jam: string}       $lomba
+     */
+    public static function pesanBelumDilombakan(array $upp, string $namaNomor, array $lomba): string
+    {
+        return 'UPP ' . JadwalPertandingan::namaHari($upp['tanggal']) . ($upp['jam'] === null || $upp['jam'] === '' ? '' : ' pukul ' . jam_id(substr((string) $upp['jam'], 0, 5)))
+            . ' memuat ' . $namaNomor . ', padahal lombanya baru ' . JadwalPertandingan::namaHari($lomba['tanggal']) . ' pukul ' . jam_id($lomba['jam'])
+            . '. Pindahkan nomor itu ke UPP sesudah lombanya, atau ubah jam UPP.';
+    }
+
+    /**
+     * Jadwal lomba untuk `lombaTerakhir()` dari babak (`JadwalPertandingan::semua()`)
+     * dan komponen Trilomba (`semua()`), dengan nama tiap nomor.
+     *
+     * @param list<array<string, mixed>> $babak
+     * @param list<array<string, mixed>> $butir
+     *
+     * @return array{jadwal: list<array{nomor_id: int, tanggal: string|null, jam: string|null}>, nama: array<int, string>}
+     */
+    public static function jadwalLomba(array $babak, array $butir): array
+    {
+        $jadwal  = [];
+        $nama    = [];
+        $pemilik = [];
+
+        foreach ($babak as $b) {
+            $pemilik[$b['id']] = $b['nomor_id'];
+            $nama[$b['nomor_id']] = trim($b['nomor_lengkap'] . ' ' . $b['kelompok_umur']);
+            $jadwal[] = ['nomor_id' => $b['nomor_id'], 'tanggal' => $b['tanggal'], 'jam' => $b['jam']];
+
+            foreach ($b['jam_seri'] ?? [] as $jam) {
+                $jadwal[] = ['nomor_id' => $b['nomor_id'], 'tanggal' => $b['tanggal'], 'jam' => (string) $jam];
+            }
+        }
+
+        foreach ($butir as $u) {
+            if ($u['jenis'] === 'komponen' && isset($pemilik[$u['babak_id']])) {
+                $jadwal[] = ['nomor_id' => $pemilik[$u['babak_id']], 'tanggal' => $u['tanggal'], 'jam' => $u['jam']];
+            }
+        }
+
+        return ['jadwal' => $jadwal, 'nama' => $nama];
+    }
+
+    /**
      * Isi UPP dari daftar nomor (murni): nomor yang sama di kelompok umur yang
      * sama digabung, misalnya "Lari 1000 m Putra dan Putri KU 12", lalu teks
      * bebas di akhir.
@@ -277,6 +379,18 @@ final class ButirJadwal
         }
 
         $data = $periksa['data'];
+
+        // UPP hanya untuk nomor yang lombanya sudah selesai (K289).
+        if ($data['jenis'] === 'upp' && $data['nomor'] !== null) {
+            $babak = (new JadwalPertandingan($this->db))->semua();
+            $lomba = self::jadwalLomba($babak, $this->semua());
+            $upp   = ['tanggal' => (string) $data['tanggal'], 'jam' => $data['jam'], 'nomor' => json_decode((string) $data['nomor'], true)];
+            $salah = array_map(static fn (array $l): string => self::pesanBelumDilombakan($upp, $lomba['nama'][$l['nomor_id']] ?? 'nomor ini', $l), self::nomorBelumDilombakan($upp, self::lombaTerakhir($lomba['jadwal'])));
+
+            if ($salah !== []) {
+                return ['galat' => ['nomor' => implode(' ', $salah)], 'id' => $id];
+            }
+        }
 
         if ($data['nomor_acara'] !== null) {
             $pemakai = (new JadwalPertandingan($this->db))->pemakaiNomorAcara((int) $data['nomor_acara'], $id === null ? [] : ['butir' => [$id]], (int) $data['babak_id']);

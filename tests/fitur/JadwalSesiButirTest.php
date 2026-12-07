@@ -431,6 +431,42 @@ final class JadwalSesiButirTest extends UjiBasisData
      *
      * @return array{putra: int, putri: int, frog: int}
      */
+    public function testUppSebelumLombaDitolakDanDitandai(): void
+    {
+        // K289: UPP hanya untuk nomor yang lombanya sudah selesai.
+        $babak    = $this->babakContoh();
+        $trilomba = $this->babakTrilomba();
+        $jadwal   = new JadwalPertandingan();
+        $jadwal->simpan($babak['putra'], ['tanggal' => self::HARI2, 'jam_mulai' => '08:00']);
+        $jadwal->simpan($babak['putri'], ['tanggal' => self::HARI1, 'jam_mulai' => '08:00']);
+        $jadwal->simpan($trilomba, ['tanggal' => self::HARI1, 'jam_mulai' => '09:00']);
+        (new ButirJadwal())->simpan(null, ['jenis' => 'komponen', 'tanggal' => self::HARI1, 'jam' => '14.00', 'babak_id' => (string) $trilomba, 'komponen' => 'Tolak Peluru', 'nomor_acara' => '150']);
+        $idTrilomba = (int) $this->db->table('babak')->select('nomor_lomba_id')->where('id', $trilomba)->get()->getRow()->nomor_lomba_id;
+        $upp        = ['jenis' => 'upp', 'tanggal' => self::HARI1, 'jam' => '11.30', 'teks' => ''];
+
+        // Lomba di hari berikutnya.
+        $besok = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan/butir', $upp + ['nomor' => [(string) $this->idInduk['lari60putra']]]);
+        $besok->assertOK();
+        $this->assertStringContainsString('UPP Rabu, 9 Desember 2026 pukul 11.30 memuat Lari 60 m putra KU 10, padahal lombanya baru Kamis, 10 Desember 2026 pukul 08.00. Pindahkan nomor itu ke UPP sesudah lombanya, atau ubah jam UPP.', html_entity_decode((string) $besok->getBody()));
+
+        // Lomba di jam yang sama, dan komponen Trilomba terakhir sesudah UPP.
+        $samaJam = (new ButirJadwal())->simpan(null, ['jam' => '08.00', 'nomor' => [$this->idInduk['lari60putri']]] + $upp);
+        $this->assertStringContainsString('lombanya baru Rabu, 9 Desember 2026 pukul 08.00.', $samaJam['galat']['nomor']);
+        $komponen = (new ButirJadwal())->simpan(null, ['nomor' => [$idTrilomba]] + $upp);
+        $this->assertStringContainsString('Trilomba putra KU 12, padahal lombanya baru Rabu, 9 Desember 2026 pukul 14.00.', $komponen['galat']['nomor']);
+        $this->assertSame(0, $this->db->table('butir_jadwal')->where('jenis', 'upp')->countAllResults(), 'Tidak ada UPP yang tersimpan.');
+
+        // Sesudah lomba boleh.
+        $sah = (new ButirJadwal())->simpan(null, ['tanggal' => self::HARI2, 'nomor' => [$this->idInduk['lari60putra'], $this->idInduk['lari60putri'], $idTrilomba]] + $upp);
+        $this->assertSame([], $sah['galat']);
+
+        // Babak dipindah sesudah UPP: panel menandainya di Langkah berikutnya.
+        $jadwal->simpan($babak['putra'], ['tanggal' => self::HARI2, 'jam_mulai' => '13:00']);
+        $admin = html_entity_decode((string) $this->bukaSebagaiAdmin('admin/jadwal-pertandingan')->getBody());
+        $this->assertStringContainsString('UPP Kamis, 10 Desember 2026 pukul 11.30 memuat Lari 60 m putra KU 10, padahal lombanya baru Kamis, 10 Desember 2026 pukul 13.00.', $admin);
+        $this->assertStringContainsString('UPP sebelum lomba Lari 60 m putra KU 10.', $admin);
+    }
+
     private function babakContoh(): array
     {
         $hasil = new HasilLomba();

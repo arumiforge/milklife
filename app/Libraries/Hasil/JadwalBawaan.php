@@ -106,7 +106,7 @@ final class JadwalBawaan
      * jadwalnya (`ditimpa`), dan nomor yang mendapat babak pertama baru
      * dilaporkan di `struktur` (selain nomor yang hasilnya terbit).
      *
-     * @return array{baris: int, acara: int, babak: array<int|string, array<string, mixed>>, butir: list<array<string, mixed>>, sesi: list<array<string, mixed>>, dilewati: list<string>, peringatan: list<string>, acara_dilepas: list<string>, babak_baru: int, babak_diubah: int, babak_sama: int, ditimpa: list<string>, struktur: list<array{nomor_id: int, baru: string, jenis: string, lama: int, label_baru: string, label_lama: string, peserta: int, dikunci: bool, hasil: int}>}
+     * @return array{baris: int, acara: int, babak: array<int|string, array<string, mixed>>, butir: list<array<string, mixed>>, sesi: list<array<string, mixed>>, dilewati: list<string>, peringatan: list<string>, acara_dilepas: list<string>, babak_baru: int, babak_diubah: int, babak_sama: int, ditimpa: list<string>, struktur: list<array{nomor_id: int, baru: string, jenis: string, lama: int, label_baru: string, label_lama: string, peserta: int, dikunci: bool, hasil: int}>, upp_salah: list<string>}
      */
     public function rencana(bool $timpa = false): array
     {
@@ -265,6 +265,38 @@ final class JadwalBawaan
             }
         }
 
+        // UPP hanya untuk nomor yang lombanya sudah selesai (K289).
+        $jadwal = [];
+        $nama   = [];
+
+        foreach ($babak as $b) {
+            $nama[$b['nomor_id']] = $b['nomor'];
+            $jadwal[] = ['nomor_id' => $b['nomor_id'], 'tanggal' => $b['tanggal'], 'jam' => $b['jam']];
+
+            foreach ($b['jam_seri'] as $jam) {
+                $jadwal[] = ['nomor_id' => $b['nomor_id'], 'tanggal' => $b['tanggal'], 'jam' => (string) $jam];
+            }
+
+            foreach ($b['komponen'] ?? [] as $k) {
+                $jadwal[] = ['nomor_id' => $b['nomor_id'], 'tanggal' => $k['tanggal'], 'jam' => $k['jam']];
+            }
+        }
+
+        $terakhir = ButirJadwal::lombaTerakhir($jadwal);
+        $uppSalah = [];
+
+        foreach ($butir as $u) {
+            if ($u['jenis'] !== 'upp' || $u['nomor'] === null) {
+                continue;
+            }
+
+            $upp = ['tanggal' => $u['tanggal'], 'jam' => $u['jam'], 'nomor' => json_decode((string) $u['nomor'], true)];
+
+            foreach (ButirJadwal::nomorBelumDilombakan($upp, $terakhir) as $l) {
+                $uppSalah[] = ButirJadwal::pesanBelumDilombakan($upp, $nama[$l['nomor_id']], $l);
+            }
+        }
+
         return [
             'baris'         => $baris,
             'acara'         => $acara,
@@ -276,6 +308,7 @@ final class JadwalBawaan
             'acara_dilepas' => $this->acaraDilepas($babak),
             'ditimpa'       => $ditimpa,
             'struktur'      => $struktur,
+            'upp_salah'     => $uppSalah,
         ] + $jumlah;
     }
 
@@ -296,6 +329,11 @@ final class JadwalBawaan
     public function pasang(bool $timpa = false, ?array $setuju = null): array
     {
         $rencana    = $this->rencana($timpa);
+
+        if ($rencana['upp_salah'] !== []) {
+            throw new RuntimeException('Berkas jadwal memuat UPP sebelum lombanya: ' . implode(' ', $rencana['upp_salah']));
+        }
+
         $hasilLomba = new HasilLomba($this->db);
         $sekarang   = date('Y-m-d H:i:s');
         $tanggal    = array_values(array_unique(array_column($this->data()['hari'], 'tanggal')));

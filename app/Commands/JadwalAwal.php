@@ -17,6 +17,9 @@ use Throwable;
  * `php spark data:awal` dan `php spark migrate --all`; `pembaruan:periksa`
  * menyarankannya bila jadwal masih kosong.
  *
+ * Berkas yang memuat UPP sebelum lomba nomornya selesai tidak dipasang
+ * (K289): perintah menyebut UPP itu lalu berhenti tanpa mengubah apa pun.
+ *
  * Aman diulang (`JadwalBawaan`): babak yang sudah punya hasil atau daftar
  * heatnya dikunci tidak diubah dan disebut di laporan; sesi dan butir di
  * empat hari lomba diganti isi berkas. Perintah menampilkan rencana dulu dan
@@ -66,6 +69,15 @@ class JadwalAwal extends BaseCommand
         self::daftar('Dilewati (tidak diubah):', $rencana['dilewati']);
         self::daftar('Kode yang dilepas dari babak lain:', $rencana['acara_dilepas']);
         self::daftar('Perlu diperiksa:', $rencana['peringatan']);
+
+        // UPP sebelum lombanya selesai tidak dipasang (K289).
+        if ($rencana['upp_salah'] !== []) {
+            self::daftar('UPP sebelum lombanya:', $rencana['upp_salah']);
+            CLI::error('Jadwal tidak dipasang. Perbaiki UPP di ' . JadwalBawaan::BERKAS . ' dulu. Tidak ada yang diubah.');
+
+            return EXIT_ERROR;
+        }
+
         CLI::write('Sesi dan butir jadwal di hari-hari itu diganti isi berkas. Lokasi babak tidak diubah.');
 
         $setuju = [];

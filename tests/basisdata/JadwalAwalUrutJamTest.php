@@ -17,7 +17,8 @@ use Tests\Support\UjiBasisData;
 /**
  * Jadwal urut jam, kode ikut jam (F15-20, K284): `jadwal:awal --timpa`
  * menukar kode jadwal F15-08 (`tests/_support/data/jadwal-seri-2-fiks-k275.json`,
- * salinan berkas sebelum F15-20, kode menurut urutan baris FIKS) menjadi
+ * salinan berkas sebelum F15-20, kode menurut urutan baris FIKS; Lari 400 m KU 15 dihapus dari UPP Jumat 16.00 karena
+ * `jadwal:awal` menolak UPP sebelum lombanya, K289) menjadi
  * kode urut jam, juga bila kode dijaga unik, tanpa menyentuh daftar heat dan
  * hasil uji coba; setiap keluaran jadwal urut tanggal, jam, lalu kode.
  * Nama atlet dan sekolah karangan.

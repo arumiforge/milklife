@@ -36,6 +36,7 @@ Cara menjalankan (K279): buka **satu sesi baru per tugas** dengan pesan "Kerjaka
 - **Gelombang 6:** F15-16 Web lembar resmi dan halaman Hasil Lengkap (`agent/tugas/F15-16-web-lembar-resmi.md`): belum mulai.
 - **Gelombang 7:** F15-13 Istilah diterapkan di semua keluaran (`agent/tugas/F15-13-istilah-diterapkan.md`): belum mulai.
 - **Sisipan K288** (pesan pemilik 7 Desember 2026): jadwal dengan UPP panitia mengubah pagi hari 4 (Penyisihan Lari 100 m KU 18 putri 08.15 dan putra 08.50, baris kedua 800 m putra KU 18 dihapus), kode menjadi 101–187 tanpa celah, PDF di `sumber/jadwal-seri-2/`. Rekap gabungan pendaftaran tidak masuk repo; staging diisi dengan memulihkan cadangan produksi (panduan pemasangan produksi bagian 9). Selesai 7 Desember 2026; belum dipasang di server, tanpa migrasi: setelah deploy jalankan `mlk staging spark jadwal:awal --timpa`, lalu `mlk produksi spark jadwal:awal --timpa`. Beri tahu panitia Kode 172, 173, dan 176–187 hari 4 yang baru.
+- **Sisipan K289** (pesan pemilik 7 Desember 2026): UPP hanya untuk nomor yang lombanya sudah selesai (ditolak saat disimpan dan saat `jadwal:awal`, ditandai di Langkah berikutnya), UPP Jumat dan Sabtu 16.00 mengikuti jadwal FIKS lengkap (Lari 1500 m di Jumat, Lari 400 m di Sabtu), PDF di `sumber/jadwal-seri-2/`. Selesai 7 Desember 2026, satu PR dengan K288; pemasangan sama: `jadwal:awal --timpa` di staging lalu produksi.
 
 ### Prompt sesi per tugas (K279, K282)
 

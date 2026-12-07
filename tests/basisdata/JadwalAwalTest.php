@@ -157,6 +157,40 @@ final class JadwalAwalTest extends UjiBasisData
         $this->assertTrue(JadwalBawaan::jadwalKosong($this->db), 'Rencana tidak mengubah apa pun.');
     }
 
+    public function testUppSebelumLombanyaTidakDipasang(): void
+    {
+        // K289: berkas bawaan sah, setiap nomor lomba ada di UPP sesudah lombanya.
+        $this->assertSame([], (new JadwalBawaan())->rencana()['upp_salah']);
+
+        // Salinan berkas dengan Lari 400 m KU 15 di UPP Jumat 16.00, padahal lombanya Sabtu sore.
+        $json = $this->json;
+
+        foreach ($json['hari'][2]['baris'] as $i => $r) {
+            if (($r['jenis'] ?? '') === 'upp' && $r['jam'] === '16:00') {
+                $json['hari'][2]['baris'][$i]['nomor'][] = ['ku' => 'KU 15', 'nomor' => 'Lari 400 m', 'kategori' => ['putra']];
+            }
+        }
+
+        $berkas = WRITEPATH . 'uploads/jadwal-upp-salah-' . bin2hex(random_bytes(4)) . '.json';
+        file_put_contents($berkas, json_encode($json, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+        try {
+            $bawaan = new JadwalBawaan(null, $berkas);
+            $this->assertSame(['UPP Jumat, 11 Desember 2026 pukul 16.00 memuat Lari 400 m putra KU 15, padahal lombanya baru Sabtu, 12 Desember 2026 pukul 14.20. Pindahkan nomor itu ke UPP sesudah lombanya, atau ubah jam UPP.'], $bawaan->rencana()['upp_salah']);
+
+            try {
+                $bawaan->pasang();
+                $this->fail('Jadwal dengan UPP sebelum lombanya tidak boleh dipasang.');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('Berkas jadwal memuat UPP sebelum lombanya', $e->getMessage());
+            }
+
+            $this->assertTrue(JadwalBawaan::jadwalKosong($this->db), 'Tidak ada yang berubah.');
+        } finally {
+            unlink($berkas);
+        }
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
