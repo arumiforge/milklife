@@ -7,7 +7,8 @@ use App\Libraries\Panel\TimTanpaPembayar;
 /**
  * Akibat Ubah pendaftaran pada status pembayaran (bagian dari
  * `UbahPendaftaran`, F7-30): K32 (Lunas yang totalnya berubah kembali ke
- * Menunggu) dan kalimat jendela konfirmasinya, termasuk nomor atlet baru (K59).
+ * Menunggu) dan kalimat jendela konfirmasinya, termasuk nomor atlet baru (K59)
+ * dan nama yang akan dihapus (F15-05).
  */
 final class StatusUbah
 {
@@ -31,8 +32,9 @@ final class StatusUbah
 
     /**
      * Kalimat jendela konfirmasi simpan dari hasil `periksa()` tanpa galat:
-     * akibat K32 bila status akan kembali ke Menunggu, selain itu total baru
-     * dan nomor dada atlet baru (K59).
+     * diawali atlet dan ofisial yang akan dihapus (F15-05), lalu akibat K32
+     * bila status akan kembali ke Menunggu, selain itu total baru dan nomor
+     * dada atlet baru (K59).
      *
      * @param array<string, mixed> $hasil
      */
@@ -41,11 +43,13 @@ final class StatusUbah
         $tim = TimTanpaPembayar::kalimatDitinggalkan($hasil['tim_ditinggalkan'] ?? []);
         $tim = $tim === '' ? '' : ' ' . $tim;
 
+        $hapus = self::kalimatHapus($hasil['atlet_dihapus'] ?? [], $hasil['pj_dihapus'] ?? []);
+
         if ($hasil['kembali_menunggu']) {
-            return self::kalimatMenunggu((int) $hasil['total_lama'], (int) $hasil['total']) . $tim;
+            return $hapus . self::kalimatMenunggu((int) $hasil['total_lama'], (int) $hasil['total']) . $tim;
         }
 
-        $kalimat = 'Perubahan pendaftaran ' . $hasil['id_pendaftaran'] . ' akan disimpan. '
+        $kalimat = $hapus . 'Perubahan pendaftaran ' . $hasil['id_pendaftaran'] . ' akan disimpan. '
             . ((int) $hasil['total'] === (int) $hasil['total_lama']
                 ? 'Total tetap ' . rupiah((int) $hasil['total']) . '.'
                 : 'Total berubah dari ' . rupiah((int) $hasil['total_lama']) . ' menjadi ' . rupiah((int) $hasil['total']) . '.');
@@ -55,5 +59,26 @@ final class StatusUbah
         }
 
         return $kalimat . $tim;
+    }
+
+    /**
+     * Jumlah dan nama yang akan dihapus (F15-05), misalnya "2 atlet akan
+     * dihapus: SITI KARANGAN, BUDI CONTOH. " (dengan spasi penutup), atau
+     * kosong bila tidak ada.
+     *
+     * @param array<int, string> $atlet id => nama
+     * @param array<int, string> $pj    id => nama
+     */
+    public static function kalimatHapus(array $atlet, array $pj): string
+    {
+        $kalimat = '';
+
+        foreach (['atlet' => $atlet, 'ofisial' => $pj] as $sebutan => $nama) {
+            if ($nama !== []) {
+                $kalimat .= count($nama) . ' ' . $sebutan . ' akan dihapus: ' . implode(', ', $nama) . '. ';
+            }
+        }
+
+        return $kalimat;
     }
 }

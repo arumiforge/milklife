@@ -21,6 +21,7 @@ use Throwable;
  * 2. baris `pendaftaran` dikunci (`FOR UPDATE`) dan dibandingkan dengan yang
  *    dibaca saat pemeriksaan; bila sudah berubah, perubahan dibatalkan;
  * 3. pendaftaran, penanggung jawab, atlet dan nomornya, serta regu beregu;
+ *    yang dihapus hanya baris di `pj_dihapus` dan `atlet_dihapus` (F15-05);
  * 4. K59: pendaftaran Lunas langsung memberi nomor atlet (BIB) kepada atlet
  *    yang belum punya; awalan penuh membatalkan seluruh perubahan;
  * 5. F8-01: riwayat tindakan admin "Ubah", kecuali pemanggil dengan
@@ -173,13 +174,10 @@ final class TulisUbah
         $id       = (int) $lama['pendaftaran']['id'];
         $fotoLama = [];
 
-        $dipakaiPj = array_filter(array_column($rencana['penanggung_jawab'], 'id'));
-
-        foreach ($lama['penanggung_jawab'] as $idPj => $orang) {
-            if (! in_array($idPj, $dipakaiPj, true)) {
-                $this->pastikan($this->db->table('penanggung_jawab')->where('id', $idPj)->delete());
-                $fotoLama[] = $orang['foto'];
-            }
+        // Hanya yang ditekan Hapus (F15-05); `RencanaUbah` sudah menolak baris yang tidak terkirim.
+        foreach (array_keys($rencana['pj_dihapus']) as $idPj) {
+            $this->pastikan($this->db->table('penanggung_jawab')->where('id', $idPj)->where('pendaftaran_id', $id)->delete());
+            $fotoLama[] = $lama['penanggung_jawab'][$idPj]['foto'];
         }
 
         foreach ($rencana['penanggung_jawab'] as $i => $orang) {
@@ -213,13 +211,10 @@ final class TulisUbah
     {
         $id = (int) $lama['pendaftaran']['id'];
 
-        // Atlet yang dihapus (nomor atletnya ikut terhapus lewat kunci asing).
-        $dipakaiAtlet = array_filter(array_column($rencana['atlet'], 'id'));
-
-        foreach (array_keys($lama['atlet']) as $idAtlet) {
-            if (! in_array($idAtlet, $dipakaiAtlet, true)) {
-                $this->pastikan($this->db->table('atlet')->where('id', $idAtlet)->delete());
-            }
+        // Atlet yang ditekan Hapus (F15-05); nomor lomba, regu, dan nomor
+        // atletnya ikut terhapus lewat kunci asing.
+        foreach (array_keys($rencana['atlet_dihapus']) as $idAtlet) {
+            $this->pastikan($this->db->table('atlet')->where('id', $idAtlet)->where('pendaftaran_id', $id)->delete());
         }
 
         // NISN yang bertukar antar-atlet pendaftaran ini: kosongkan dulu
