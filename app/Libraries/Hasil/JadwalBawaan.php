@@ -13,7 +13,8 @@ use Throwable;
  * K218–K221), dipasang `php spark jadwal:awal`.
  *
  * Isi berkas: per hari `tanggal`, `sesi` (keterangan, jam), dan `baris`
- * berurutan seperti gambar panitia:
+ * urut jam, lalu urutan baris berkas FIKS bila jamnya sama; kode ikut urutan
+ * itu (K284, F15-20):
  *
  * - babak: `acara`, `jam`, `ku`, `nomor`, `kategori` (daftar; dua untuk
  *   baris Pa/Pi = dua babak bernomor acara dan jam sama), `babak`;
@@ -370,6 +371,14 @@ final class JadwalBawaan
 
                 $lepas->update(['nomor_acara' => null, 'diubah_pada' => $sekarang]);
                 $this->db->table('butir_jadwal')->whereIn('nomor_acara', $acara)->whereNotIn('tanggal', $tanggal)->update(['nomor_acara' => null, 'diubah_pada' => $sekarang]);
+            }
+
+            // Kode babak yang dipasang dikosongkan dulu (kode sementara), lalu
+            // diberi kode baru: kode yang bertukar (F15-20, K284, misalnya 108 dan
+            // 110) tidak pernah dipakai dua babak sekaligus, juga bila kode kelak
+            // dijaga unik. Masih di dalam satu transaksi.
+            if ($idPasang !== []) {
+                $this->db->table('babak')->whereIn('id', $idPasang)->where('nomor_acara IS NOT NULL', null, false)->update(['nomor_acara' => null]);
             }
 
             foreach ($dipasang as $b) {

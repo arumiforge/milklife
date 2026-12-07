@@ -74,7 +74,7 @@ final class ButirJadwal
         $hasil = [];
 
         foreach ($this->db->table('butir_jadwal')
-            ->orderBy('tanggal')->orderBy('jam IS NULL', '', false)->orderBy('jam')->orderBy('nomor_acara')->orderBy('id')
+            ->orderBy('tanggal')->orderBy('jam IS NULL', '', false)->orderBy('jam')->orderBy('nomor_acara IS NULL', '', false)->orderBy('nomor_acara')->orderBy('id')
             ->get()->getResultArray() as $b) {
             $hasil[] = $this->bentuk($b, $babak[(int) $b['babak_id']] ?? null);
         }

@@ -160,7 +160,7 @@ final class JadwalExcel
 
         foreach ($butir as $u) {
             $baris[] = [
-                'urut'    => $u['tanggal'] . ' ' . ($u['jam'] ?? '99:99') . ' 1',
+                'urut'    => $u['tanggal'] . ' ' . ($u['jam'] ?? '99:99') . ' 1 ' . sprintf('%05d %010d', $u['nomor_acara'] ?? 99999, $u['id'] ?? 0),
                 'tanggal' => self::tulisTanggal($u['tanggal']),
                 'jam'     => $u['jam'] === null ? '' : SesiLomba::tulisJam($u['jam']),
                 'jenis'   => ButirJadwal::JENIS[$u['jenis']] ?? strtoupper($u['jenis']),
