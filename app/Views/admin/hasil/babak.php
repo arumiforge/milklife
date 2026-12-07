@@ -37,13 +37,16 @@ use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
-use App\Libraries\Hasil\PembagiSeri;
+use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\Peringkat;
 
 $nomor  = $babak['nomor'];
 $beregu = $nomor['jenis'] === 'beregu';
 $final  = $babak['final'];
-$pakaiLintasan = PembagiSeri::pakaiLintasan($nomor['jenis_hasil']);
+// Lintasan hanya untuk Heat dan lintasan; start bersama dan lapangan memakai urutan (F15-10, K272).
+$pakaiLintasan = CaraStart::pakaiLintasan($nomor['cara_start'] ?? null, $nomor['jenis_hasil']);
+$satuDaftar    = LembarJuri::satuDaftar($babak);
+$bagianSeri    = LembarJuri::sebutanSeri($babak);
 // Final beberapa heat atau start bersama beberapa kelompok: peringkat gabungan (F15-09, K272).
 $gabungan = CaraStart::peringkatGabungan($nomor['cara_start'] ?? null, $final, (int) ($babak['jumlah_seri'] ?? 0));
 $sebutanGabungan = ($nomor['cara_start'] ?? null) === CaraStart::BERSAMA ? 'kelompok' : 'heat';
@@ -80,10 +83,10 @@ $terbit    = $nomor['terbit_pada'] !== null;
 $alur      = [
     ['label' => 'Buat babak', 'href' => site_url('admin/hasil/nomor/' . $nomor['id']) . '#tambah-babak', 'keadaan' => 'Sudah', 'selesai' => true, 'id' => null],
     ['label' => 'Bagi heat dan kunci', 'href' => site_url('admin/seri/babak/' . $babak['id']), 'id' => 'tautan-seri-babak',
-        'keadaan' => ! empty($babak['seri_dikunci']) ? 'Sudah dikunci' : (($babak['jumlah_seri'] ?? null) !== null ? $babak['jumlah_seri'] . ' heat, belum dikunci' : 'Belum dibagi'),
+        'keadaan' => ! empty($babak['seri_dikunci']) ? 'Sudah dikunci' : (($babak['jumlah_seri'] ?? null) !== null ? ($satuDaftar ? 'Satu daftar' : $babak['jumlah_seri'] . ' ' . $bagianSeri) . ', belum dikunci' : 'Belum dibagi'),
         'selesai' => ! empty($babak['seri_dikunci'])],
     ['label' => 'Cetak lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id'] . '/pdf'), 'id' => 'tautan-lembar-juri', 'keadaan' => 'Untuk juri di lapangan', 'selesai' => null],
-    ['label' => 'Foto lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id']), 'id' => 'tautan-foto-juri', 'keadaan' => 'Unggah per heat', 'selesai' => null],
+    ['label' => 'Foto lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id']), 'id' => 'tautan-foto-juri', 'keadaan' => $satuDaftar ? 'Unggah foto lembarnya' : 'Unggah per ' . $bagianSeri, 'selesai' => null],
     ['label' => 'Isian wasit', 'href' => site_url('admin/wasit/babak/' . $babak['id']), 'id' => 'tautan-isian-wasit',
         'keadaan' => $infoHapus['peserta'] === 0 ? 'Belum ada peserta' : $infoHapus['berhasil'] . ' dari ' . $infoHapus['peserta'] . ' terisi',
         'selesai' => $infoHapus['peserta'] > 0 && $infoHapus['berhasil'] >= $infoHapus['peserta']],
@@ -227,7 +230,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                         <?php if (! $beregu) : ?><span class="font-semibold text-gray-600"><?= esc((string) $h['nomor_dada']) ?></span><?php endif ?>
                                         <span class="font-semibold break-words text-gray-900"><?= esc($h['nama']) ?></span>
                                         <?php if (! $beregu) : ?><span class="block text-sm break-words text-gray-600"><?= esc($h['sekolah']) ?></span><?php endif ?>
-                                        <?php if ($h['seri'] !== null) : ?><span class="block text-xs font-semibold text-oranye-700"><?= $pakaiLintasan ? 'Heat' : 'Kelompok' ?> <?= $h['seri'] ?></span><?php endif ?>
+                                        <?php if ($h['seri'] !== null && ! $satuDaftar) : ?><span class="block text-xs font-semibold text-oranye-700"><?= esc(LembarJuri::namaSeri($babak, (int) $h['seri'])) ?></span><?php endif ?>
                                         <?php // Versi baris (F9-09): simpanan ditolak bila baris ini sudah diubah di Isian wasit sejak halaman dibuka. ?>
                                         <input type="hidden" name="hasil[<?= $h['id'] ?>][versi]" value="<?= $h['versi'] ?>">
                                     </td>

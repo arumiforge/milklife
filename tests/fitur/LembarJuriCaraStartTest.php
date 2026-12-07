@@ -1,0 +1,260 @@
+<?php
+
+use App\Libraries\Hasil\FotoLembarJuri;
+use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\IsianWasit;
+use App\Libraries\Hasil\JenisHasil;
+use App\Libraries\Hasil\LembarJuri;
+use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Panel\RiwayatAdmin;
+use App\Libraries\Panel\StatusPembayaran;
+use CodeIgniter\Config\Services;
+use Tests\Support\KirimFormulir;
+use Tests\Support\PanelDataContoh;
+use Tests\Support\UjiBasisData;
+use Tests\Support\UjiHalaman;
+
+/**
+ * Lembar juri dan isian wasit menurut cara start (F15-10, K272 butir 5):
+ * Start bersama satu lembar per kelompok tanpa lintasan dengan urutan tiba
+ * dan waktu, Lapangan satu daftar dengan kolom percobaan, Heat dan lintasan
+ * tidak berubah; isian wasit tanpa kotak lintasan untuk start bersama dan
+ * lapangan, sebutan pembungkus Heat n, Kelompok n, atau tanpa judul, dan
+ * catatan peringkat gabungan untuk Final beberapa heat. Nama dan BIB
+ * karangan.
+ *
+ * @internal
+ */
+final class LembarJuriCaraStartTest extends UjiBasisData
+{
+    use KirimFormulir;
+    use PanelDataContoh;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->siapkanDataPanel();
+        Services::resetSingle('throttler');
+        service('cache')->clean();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->bersihkanBerkasPanel();
+        parent::tearDown();
+    }
+
+    public function testStartBersamaLembarJuriSatuDaftarTanpaLintasan(): void
+    {
+        $babak = $this->babak('lari60putra', 'bersama', 30);
+        $x     = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0], false));
+
+        // Satu daftar 30 atlet: tanpa lintasan dan tanpa judul heat, berkolom urutan tiba dan waktu.
+        $this->assertSame(1, $x->query('//table[@data-cara-start="bersama"]')->length);
+        $this->assertSame(['No', 'BIB', 'Nama', 'Sekolah', 'Urutan tiba', 'Waktu'], $this->judulKolom($x));
+        $this->assertSame(30, $x->query('//table[@data-cara-start]/tbody/tr')->length);
+        $this->assertSame('(30 atlet)', trim((string) $x->query('//td[@class="heat"]')->item(0)?->textContent));
+        $teks = (string) $x->query('//body')->item(0)?->textContent;
+        $this->assertStringNotContainsString('Lintasan', $teks);
+        $this->assertStringNotContainsString('Heat', $teks);
+        // Tabel panjang boleh berlanjut ke halaman berikut, kepala tabel diulang.
+        $this->assertSame(0, $x->query('//table[contains(@class, "utuh")]')->length);
+        $this->assertSame(1, $x->query('//table[@data-cara-start]/thead[.//th[.="BIB"]]')->length);
+
+        // BIB urut seperti urutan start.
+        $this->assertSame(array_map(static fn (int $i): string => sprintf('5%03d', $i), range(1, 30)), array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//table[@data-cara-start]/tbody/tr/td[2]'))));
+
+        // PDF dari panel: 30 baris tulis tidak muat satu halaman A4.
+        $pdf = $this->bukaSebagaiAdmin('admin/juri/babak/' . $babak . '/pdf');
+        $pdf->assertOK();
+        $this->assertStringStartsWith('application/pdf', $pdf->response()->getHeaderLine('Content-Type'));
+        file_put_contents('/tmp/claude-0/s/399137578841/scratchpad/bersama.pdf', (string) $pdf->response()->getBody());
+        $this->assertGreaterThanOrEqual(2, preg_match_all('#/Type\s*/Page[^s]#', (string) $pdf->response()->getBody()));
+    }
+
+    public function testStartBersamaBeberapaKelompokSatuLembarPerKelompok(): void
+    {
+        $babak = $this->babak('lari60putra', 'bersama', 12, 2);
+        $html  = LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0], false);
+        $x     = $this->xpathHtml($html);
+
+        $this->assertSame(['Kelompok 1 (6 atlet)', 'Kelompok 2 (6 atlet)'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//td[@class="heat"]'))));
+        $this->assertSame(1, substr_count($html, '<pagebreak'));
+        // Judul babak diulang di setiap lembar, dengan catatan peringkat gabungan.
+        $this->assertSame(2, $x->query('//td[@class="babak"]')->length);
+        $this->assertStringContainsString('Peringkat gabungan semua kelompok', (string) $x->query('//td[@class="gabungan"]')->item(0)?->textContent);
+    }
+
+    public function testLapanganLembarJuriSatuDaftarDenganPercobaan(): void
+    {
+        $babak = $this->babak('frog', 'lapangan', 9, null, JenisHasil::JARAK);
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['jumlah_percobaan' => 3]);
+        $x = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0], false));
+
+        $this->assertSame(['Urut', 'BIB', 'Nama / sekolah', '1', '2', '3', 'Terbaik'], $this->judulKolom($x));
+        $this->assertSame(9, $x->query('//table[@data-cara-start]/tbody/tr')->length);
+        $this->assertSame('(9 atlet)', trim((string) $x->query('//td[@class="heat"]')->item(0)?->textContent));
+        $this->assertStringNotContainsString('Heat', (string) $x->query('//body')->item(0)?->textContent);
+        $this->assertStringNotContainsString('Kelompok', (string) $x->query('//body')->item(0)?->textContent);
+    }
+
+    public function testHeatDanLintasanLembarJuriTidakBerubah(): void
+    {
+        // Penyisihan 60 m dua heat seperti sebelum F15-10.
+        $babak = $this->babak('lari60putra', 'lintasan', 10, 2, null, false);
+        $x     = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0], false));
+
+        $this->assertSame(['Lintasan', 'BIB', 'Nama', 'Sekolah', 'Prestasi'], $this->judulKolom($x));
+        $this->assertSame(['Heat 1 (5 atlet)', 'Heat 2 (5 atlet)'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//td[@class="heat"]'))));
+        // Tiap heat satu tabel utuh (tidak terpotong halaman), judul babak sekali, tanpa pindah halaman paksa.
+        $this->assertSame(2, $x->query('//table[contains(@class, "utuh")]')->length);
+        $this->assertSame(1, $x->query('//td[@class="babak"]')->length);
+        $this->assertSame(0, $x->query('//pagebreak')->length);
+        $this->assertSame(0, $x->query('//td[@class="gabungan"]')->length);
+        $this->assertStringContainsString('Q berarti lolos ke babak berikutnya', (string) $x->query('//div[@class="catatan"]')->item(0)?->textContent);
+    }
+
+    public function testIsianWasitStartBersamaTanpaLintasanDanTanpaJudul(): void
+    {
+        $babak = $this->babak('lari60putra', 'bersama', 6);
+
+        $halaman = $this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT);
+        $halaman->assertOK();
+        $x = $this->xpathDari($halaman);
+
+        $this->assertSame(1, $x->query('//details[@data-blok-seri]')->length);
+        $this->assertSame(1, $x->query('//details[@data-blok-seri]//*[@data-judul-blok=""]')->length, 'Satu daftar tanpa judul pembungkus.');
+        $this->assertSame(0, $x->query('//li[@data-kartu-wasit]//input[contains(@name, "[lintasan]")]')->length);
+        $this->assertSame(6, $x->query('//li[@data-kartu-wasit]//input[contains(@name, "[peringkat]")]')->length);
+        $this->assertSame(6, $x->query('//li[@data-kartu-wasit]//input[contains(@name, "[urutan_tiba]")]')->length);
+        $this->assertSame(1, $x->query('//button[@data-tombol-simpan-seri][normalize-space(.)="Simpan isian"]')->length);
+        $this->assertStringNotContainsString('heat', mb_strtolower((string) $x->query('//main')->item(0)?->textContent));
+        $this->assertSame(0, $x->query('//*[@data-peringkat-gabungan]')->length);
+
+        // Lintasan (urutan start) tidak dibaca dari kiriman.
+        $baris = $this->db->table('hasil')->where('babak_id', $babak)->orderBy('lintasan')->get()->getRowArray();
+        $jawab = $this->simpan($babak, 1, [$baris['id'] => ['peringkat' => '1', 'urutan_tiba' => '1', 'lintasan' => '9', 'prestasi' => '3:05,20', 'keterangan' => '', 'versi' => '0']]);
+        $this->assertSame('tersimpan', $jawab['status']);
+        $this->assertSame('Isian tersimpan. 1 baris berubah.', $jawab['pesan']);
+        $simpan = $this->db->table('hasil')->where('id', $baris['id'])->get()->getRowArray();
+        $this->assertSame([(string) $baris['lintasan'], '1', '1'], [(string) $simpan['lintasan'], (string) $simpan['peringkat'], (string) $simpan['urutan_tiba']]);
+        $this->assertStringEndsWith('· Urutan start, 1 baris berubah.', (string) $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISIAN_WASIT)->get()->getRowArray()['ringkasan']);
+    }
+
+    public function testIsianWasitStartBersamaBeberapaKelompok(): void
+    {
+        $babak = $this->babak('lari60putra', 'bersama', 10, 2);
+        $x     = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT));
+
+        $this->assertSame(['Kelompok 1', 'Kelompok 2'], array_map(static fn (DOMNode $n): string => $n->getAttribute('data-judul-blok'), iterator_to_array($x->query('//*[@data-judul-blok]'))));
+        $this->assertSame(0, $x->query('//li[@data-kartu-wasit]//input[contains(@name, "[lintasan]")]')->length);
+        $this->assertStringContainsString('Peringkat gabungan semua kelompok', (string) $x->query('//*[@data-peringkat-gabungan]')->item(0)?->textContent);
+
+        $baris = $this->db->table('hasil')->where('babak_id', $babak)->where('seri', 2)->get()->getRowArray();
+        $jawab = $this->simpan($babak, 2, [$baris['id'] => ['peringkat' => 'satu', 'prestasi' => '3:05,20', 'keterangan' => '', 'versi' => '0']]);
+        $this->assertSame('galat', $jawab['status']);
+        $this->assertStringEndsWith('Tidak ada yang tersimpan di kelompok ini.', $jawab['pesan']);
+    }
+
+    public function testFinalBeberapaHeatCatatanPeringkatGabungan(): void
+    {
+        $babak = $this->babak('lari60putra', 'lintasan', 12, 2);
+        $x     = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT));
+
+        $this->assertSame(['Heat 1', 'Heat 2'], array_map(static fn (DOMNode $n): string => $n->getAttribute('data-judul-blok'), iterator_to_array($x->query('//*[@data-judul-blok]'))));
+        $this->assertSame(12, $x->query('//li[@data-kartu-wasit]//input[contains(@name, "[lintasan]")]')->length, 'Heat dan lintasan tetap berkotak lintasan.');
+        $catatan = (string) $x->query('//*[@data-peringkat-gabungan]')->item(0)?->textContent;
+        $this->assertStringContainsString('Peringkat gabungan semua heat', $catatan);
+        $this->assertStringContainsString('dibagi 2 heat', $catatan);
+
+        // Satu heat saja: tanpa catatan gabungan.
+        (new SeriLintasan())->bagiOtomatis($babak, ['jumlah_seri' => 1]);
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk['lari60putra'])->update(['tempat_per_seri' => 12]);
+        (new SeriLintasan())->bagiOtomatis($babak, ['jumlah_seri' => 1]);
+        $satu = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT));
+        $this->assertSame(0, $satu->query('//*[@data-peringkat-gabungan]')->length);
+    }
+
+    public function testLembarJuriLapanganSatuDaftarDanFoto(): void
+    {
+        $babak = $this->babak('frog', 'lapangan', 5, null, JenisHasil::JARAK);
+
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri/babak/' . $babak));
+        $this->assertSame(1, $x->query('//details[@data-blok-seri="1"]')->length);
+        $this->assertSame(1, $x->query('//*[@data-judul-blok=""]')->length);
+        $this->assertStringNotContainsString('heat', mb_strtolower((string) $x->query('//*[@data-petunjuk-juri]')->item(0)?->textContent));
+        $this->assertSame(1, $x->query('//form[@data-unggah-foto]//input[@name="seri"][@value="1"]')->length, 'Foto lapangan satu daftar (seri 1).');
+
+        $this->assertStringEndsWith('· Final · Urutan tampil', (new FotoLembarJuri())->namaHeat($babak, 1));
+        $this->assertSame('Urutan tampil', LembarJuri::namaSeri((new HasilLomba())->babak($babak), 1));
+
+        // Start bersama beberapa kelompok: blok per kelompok.
+        $kelompok = $this->babak('lari60putra', 'bersama', 8, 2);
+        $y        = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri/babak/' . $kelompok));
+        $this->assertSame(['Kelompok 1', 'Kelompok 2'], array_map(static fn (DOMNode $n): string => $n->getAttribute('data-judul-blok'), iterator_to_array($y->query('//*[@data-judul-blok]'))));
+        $this->assertStringEndsWith('· Kelompok 2', (new FotoLembarJuri())->namaHeat($kelompok, 2));
+    }
+
+    public function testKotakLapanganMenurutCaraStart(): void
+    {
+        $this->assertSame(['lintasan', 'peringkat', 'urutan_tiba'], IsianWasit::kotakLapangan(JenisHasil::WAKTU, 'lintasan'));
+        $this->assertSame(['lintasan', 'peringkat', 'urutan_tiba'], IsianWasit::kotakLapangan(JenisHasil::WAKTU, null), 'Belum diatur: seperti dulu.');
+        $this->assertSame(['peringkat', 'urutan_tiba'], IsianWasit::kotakLapangan(JenisHasil::WAKTU, 'bersama'));
+        $this->assertSame(['peringkat', 'urutan_tiba'], IsianWasit::kotakLapangan(JenisHasil::WAKTU, 'lapangan'));
+        $this->assertSame(['peringkat'], IsianWasit::kotakLapangan(JenisHasil::JARAK, 'lapangan'));
+        $this->assertSame(['peringkat'], IsianWasit::kotakLapangan(JenisHasil::MULTI, 'lintasan'));
+    }
+
+    /**
+     * Babak Final berpeserta `$jumlah` atlet Lunas (BIB 5001, 5002, …) yang
+     * sudah dibagi menurut cara start `$cara`.
+     */
+    private function babak(string $nomor, string $cara, int $jumlah, ?int $seri = null, ?string $jenisHasil = null, bool $final = true): int
+    {
+        $ubah = ['cara_start' => $cara] + ($jenisHasil === null ? [] : ['jenis_hasil' => $jenisHasil]);
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk[$nomor])->update($ubah);
+
+        $awal  = $nomor === 'frog' ? 7000 : 5000;
+        $atlet = array_map(fn (int $i): array => $this->atletPanel(['nomor' => [$nomor], 'nomor_dada' => (string) ($awal + $i)]), range(1, $jumlah));
+        $p     = $this->buatPendaftaranPanel(['atlet' => $atlet]);
+        (new StatusPembayaran())->tandaiLunas($p['id']);
+
+        $id = (new HasilLomba())->tambahBabak($this->idInduk[$nomor], $final ? 'Final' : 'Penyisihan', $final, 'semua')['id'];
+        (new SeriLintasan())->bagiOtomatis($id, $seri === null ? [] : ['jumlah_seri' => $seri]);
+
+        return $id;
+    }
+
+    /**
+     * Simpan satu bagian sebagai wasit seperti `admin-wasit.js`.
+     *
+     * @param array<int|string, array<string, mixed>> $isian
+     *
+     * @return array<string, mixed>
+     */
+    private function simpan(int $babak, int $seri, array $isian): array
+    {
+        $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json']);
+        $jawaban = $this->kirimSebagaiAdmin('admin/wasit/babak/' . $babak, ['seri' => (string) $seri, 'hasil' => $isian], UjiHalaman::SESI_WASIT);
+        $this->withHeaders([]);
+        $jawaban->assertStatus(200);
+
+        return (array) json_decode((string) $jawaban->getJSON(), true);
+    }
+
+    private function xpathHtml(string $html): DOMXPath
+    {
+        $dok = new DOMDocument();
+        @$dok->loadHTML('<?xml encoding="utf-8"?>' . $html);
+
+        return new DOMXPath($dok);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function judulKolom(DOMXPath $x): array
+    {
+        return array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('(//table[@data-cara-start])[1]/thead/tr/th')));
+    }
+}

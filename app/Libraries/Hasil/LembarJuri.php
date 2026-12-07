@@ -2,6 +2,8 @@
 
 namespace App\Libraries\Hasil;
 
+use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\KertasPdf;
 use CodeIgniter\Database\BaseConnection;
 use DateTimeInterface;
 
@@ -14,6 +16,9 @@ use DateTimeInterface;
  * - Isian satu baris dari formulir (`isianBaris()`) menjadi isian
  *   `HasilLomba::simpanHasil()`; dipakai `IsianWasit` (simpan per heat).
  * - Ringkasan baris tersimpan (`ringkas()`, `ringkasan()`).
+ * - Sebutan pembungkus peserta menurut cara start (`namaSeri()`,
+ *   `satuDaftar()`, `sebutanSeri()`) dan PDF lembar juri (`pdf()`; F15-10,
+ *   K272).
  *
  * Isian hasil oleh juri di ponsel dihapus (K223): juri hanya mengunggah foto
  * lembarnya (`FotoLembarJuri`), hasil diisi admin atau wasit.
@@ -113,10 +118,12 @@ final class LembarJuri
     }
 
     /**
-     * Nama seri untuk tampilan: "Seri 2", "Kelompok 2" (nomor tanpa
-     * lintasan), atau "Belum dibagi".
+     * Nama seri untuk tampilan menurut cara start (F15-10, K272): "Heat 2"
+     * (Heat dan lintasan), "Kelompok 2" (start bersama beberapa kelompok),
+     * "Urutan start" atau "Urutan tampil" (satu daftar, start bersama satu
+     * kelompok atau lapangan), atau "Belum dibagi ke heat".
      *
-     * @param array<string, mixed> $babak `SeriLintasan::babak()`
+     * @param array<string, mixed> $babak `SeriLintasan::babak()` atau `HasilLomba::babak()`
      */
     public static function namaSeri(array $babak, int $seri): string
     {
@@ -124,7 +131,81 @@ final class LembarJuri
             return 'Belum dibagi ke heat';
         }
 
-        return ($babak['aturan']['lintasan'] ?? true) ? 'Heat ' . $seri : 'Kelompok ' . $seri;
+        $kolom = self::kolom($babak);
+
+        if ($kolom['seri'] === null) {
+            return ($babak['nomor']['cara_start'] ?? null) === CaraStart::LAPANGAN ? 'Urutan tampil' : 'Urutan start';
+        }
+
+        return $kolom['seri'] . ' ' . $seri;
+    }
+
+    /**
+     * Babak ini satu daftar tanpa judul pembungkus (lapangan, atau start
+     * bersama satu kelompok; F15-10)?
+     *
+     * @param array<string, mixed> $babak `SeriLintasan::babak()` atau `HasilLomba::babak()`
+     */
+    public static function satuDaftar(array $babak): bool
+    {
+        return self::kolom($babak)['seri'] === null;
+    }
+
+    /**
+     * Sebutan pembungkus untuk kalimat: "heat", "kelompok", atau "daftar".
+     *
+     * @param array<string, mixed> $babak `SeriLintasan::babak()` atau `HasilLomba::babak()`
+     */
+    public static function sebutanSeri(array $babak): string
+    {
+        $seri = self::kolom($babak)['seri'];
+
+        return $seri === null ? 'daftar' : mb_strtolower($seri);
+    }
+
+    /**
+     * Lembar juri satu babak sebagai PDF (F9-09; cara start F15-10, K272):
+     * Heat dan lintasan satu tabel per heat (lintasan, BIB, nama, sekolah,
+     * prestasi kosong); Start bersama satu lembar per kelompok tanpa
+     * lintasan dengan kolom urutan tiba dan waktu, berlanjut ke halaman
+     * berikut; Lapangan satu daftar urutan tampil dengan kolom percobaan.
+     *
+     * @param array{babak: array<string, mixed>, seri: array<int, list<array<string, mixed>>>, lolos: string} $daftar satu butir `SeriLintasan::untukUnduhan()`
+     */
+    public static function pdf(array $daftar, string $kertas = KertasPdf::A4): string
+    {
+        $babak = $daftar['babak'];
+        $judul = $babak['nomor']['nama'] . ' – ' . $babak['nomor']['kelompok_umur'] . ' · ' . $babak['nama'];
+
+        return PdfHariLomba::pdf('Lembar juri ' . $judul, static fn (bool $logo): string => self::html($daftar, $logo), $kertas);
+    }
+
+    /**
+     * HTML lembar juri untuk mPDF (`pdf()`).
+     *
+     * @param array{babak: array<string, mixed>, seri: array<int, list<array<string, mixed>>>, lolos: string} $daftar satu butir `SeriLintasan::untukUnduhan()`
+     */
+    public static function html(array $daftar, bool $logo): string
+    {
+        $babak = $daftar['babak'];
+
+        return view('admin/juri/pdf', [
+            'judul'  => $babak['nomor']['nama'] . ' – ' . $babak['nomor']['kelompok_umur'] . ' · ' . $babak['nama'],
+            'daftar' => $daftar,
+            'logo'   => $logo,
+        ], ['saveData' => false]);
+    }
+
+    /**
+     * @param array<string, mixed> $babak
+     *
+     * @return array{seri: string|null, tempat: string}
+     */
+    private static function kolom(array $babak): array
+    {
+        $nomor = (array) ($babak['nomor'] ?? []);
+
+        return $babak['kolom'] ?? CaraStart::kolom($nomor['cara_start'] ?? null, (int) ($babak['jumlah_seri'] ?? 0), (string) ($nomor['jenis_hasil'] ?? JenisHasil::WAKTU));
     }
 
     /**

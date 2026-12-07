@@ -18,7 +18,9 @@ use CodeIgniter\Database\BaseConnection;
  * Kotak isian per jenis nomor (K239, `kotakLapangan()`): hanya kotak yang
  * tampil di kartu yang dibaca dari kiriman. Pasal DQ tidak lagi diisi wasit;
  * pasal tersimpan tetap (`HasilLomba::simpanHasil()`). Urutan tiba disebut
- * "Kedatangan" di isian dan pesan galat.
+ * "Kedatangan" di isian dan pesan galat. Start bersama dan lapangan tanpa
+ * kotak lintasan; pesan menyebut heat, kelompok, atau daftar menurut cara
+ * start (F15-10, K272).
  *
  *     $hasil = (new IsianWasit())->simpanSeri(12, 2, [41 => ['peringkat' => '1', 'prestasi' => '9,87', 'versi' => '0'], …]);
  *     // ['status' => 'tersimpan', 'pesan' => 'Seri 2 tersimpan. 3 baris berubah.', 'galat' => [], 'baris' => [41 => [...]], 'berubah' => 3]
@@ -59,8 +61,9 @@ final class IsianWasit
             return ['status' => 'hilang', 'pesan' => 'Babak ini sudah tidak ada. Mungkin admin menghapusnya. Kembali ke daftar babak.'] + $kosong;
         }
 
-        $nomor = $babak['nomor'];
-        $ada   = [];
+        $nomor  = $babak['nomor'];
+        $ada    = [];
+        $diSini = 'di ' . LembarJuri::sebutanSeri($babak) . ' ini';
 
         foreach ($hasil->hasilBabak($babakId, $nomor) as $h) {
             $ada[$h['id']] = $h;
@@ -80,7 +83,7 @@ final class IsianWasit
             }
 
             // Hanya kotak yang tampil di kartu (K239); pasal DQ tidak dibaca.
-            $isi        = array_intersect_key($isi, array_flip([...self::kotakLapangan($nomor['jenis_hasil']), ...self::KUNCI_ISIAN]));
+            $isi        = array_intersect_key($isi, array_flip([...self::kotakLapangan($nomor['jenis_hasil'], $nomor['cara_start'] ?? null), ...self::KUNCI_ISIAN]));
             $baris[$id] = LembarJuri::isianBaris($nomor, $isi, $ada[$id]['percobaan'] !== null);
         }
 
@@ -104,7 +107,7 @@ final class IsianWasit
 
             return [
                 'status'  => $bentrok ? 'bentrok' : 'galat',
-                'pesan'   => ($jumlah === 1 ? reset($pesan) : $jumlah . ' baris perlu dibetulkan: ' . implode(' ', $pesan)) . ' Tidak ada yang tersimpan di heat ini.',
+                'pesan'   => ($jumlah === 1 ? reset($pesan) : $jumlah . ' baris perlu dibetulkan: ' . implode(' ', $pesan)) . ' Tidak ada yang tersimpan ' . $diSini . '.',
                 'galat'   => $pesan,
                 'baris'   => [],
                 'berubah' => 0,
@@ -121,7 +124,9 @@ final class IsianWasit
             }
         }
 
-        $namaSeri = $seri === 0 ? 'Peserta yang belum dibagi' : 'Heat ' . $seri;
+        $namaSeri = $seri === 0 ? 'Peserta yang belum dibagi' : LembarJuri::namaSeri($babak, $seri);
+        // Satu daftar (lapangan, start bersama satu kelompok) tanpa sebutan pembungkus (F15-10).
+        $judul = $seri !== 0 && LembarJuri::satuDaftar($babak) ? 'Isian' : $namaSeri;
 
         if ($berubah > 0) {
             (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::ISIAN_WASIT, 'Isian wasit disimpan: '
@@ -130,7 +135,7 @@ final class IsianWasit
 
         return [
             'status'  => 'tersimpan',
-            'pesan'   => $namaSeri . ' tersimpan. ' . ($berubah === 0 ? 'Tidak ada yang berubah.' : $berubah . ' baris berubah.'),
+            'pesan'   => $judul . ' tersimpan. ' . ($berubah === 0 ? 'Tidak ada yang berubah.' : $berubah . ' baris berubah.'),
             'galat'   => [],
             'baris'   => $kini,
             'berubah' => $berubah,
@@ -138,16 +143,22 @@ final class IsianWasit
     }
 
     /**
-     * Kotak angka lapangan di kartu wasit menurut jenis hasil nomor (K239):
-     * nomor waktu (lari, jalan cepat, estafet) memakai lintasan, peringkat,
-     * dan kedatangan (`urutan_tiba`); nomor jarak, poin, dan multi-lomba
-     * hanya peringkat (urutan tampil diatur di Heat dan lintasan).
+     * Kotak angka lapangan di kartu wasit menurut jenis hasil nomor (K239)
+     * dan cara start (F15-10, K272): nomor waktu (lari, jalan cepat,
+     * estafet) memakai peringkat dan kedatangan (`urutan_tiba`), ditambah
+     * lintasan hanya untuk Heat dan lintasan (atau cara start yang belum
+     * diatur); nomor jarak, poin, dan multi-lomba hanya peringkat (urutan
+     * tampil diatur di Heat dan lintasan).
      *
      * @return list<'lintasan'|'peringkat'|'urutan_tiba'>
      */
-    public static function kotakLapangan(string $jenisHasil): array
+    public static function kotakLapangan(string $jenisHasil, ?string $caraStart = null): array
     {
-        return PembagiSeri::pakaiLintasan($jenisHasil) ? ['lintasan', 'peringkat', 'urutan_tiba'] : ['peringkat'];
+        if (! PembagiSeri::pakaiLintasan($jenisHasil)) {
+            return ['peringkat'];
+        }
+
+        return CaraStart::pakaiLintasan($caraStart, $jenisHasil) ? ['lintasan', 'peringkat', 'urutan_tiba'] : ['peringkat', 'urutan_tiba'];
     }
 
     /**

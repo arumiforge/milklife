@@ -16,6 +16,8 @@ use Throwable;
 /**
  * Foto lembar juri per heat (F13-02, K223). Juri mengisi lembar kertas;
  * panel hanya menyimpan fotonya per babak dan seri, boleh beberapa foto.
+ * Seri = heat, kelompok start bersama, atau satu daftar lapangan (seri 1;
+ * F15-10, K272).
  *
  * - Diterima: JPG, PNG, atau WEBP, paling besar `BATAS_BITA` per foto;
  *   HEIC/HEIF (foto iPhone) diubah ke JPG bila server punya Imagick dengan
@@ -296,7 +298,7 @@ final class FotoLembarJuri
         $ada = $this->db->table('foto_lembar_juri')->where('babak_id', $babakId)->where('seri', $seri)->countAllResults();
 
         if ($ada + count($unggahan) > self::PER_SERI) {
-            return ['tersimpan' => 0, 'galat' => ['Heat ini sudah punya ' . $ada . ' foto; paling banyak ' . self::PER_SERI . '. Hapus foto yang tidak terpakai dulu.']];
+            return ['tersimpan' => 0, 'galat' => [ucfirst($this->sebutan($babakId, $seri)) . ' ini sudah punya ' . $ada . ' foto; paling banyak ' . self::PER_SERI . '. Hapus foto yang tidak terpakai dulu.']];
         }
 
         $pelaku = RiwayatAdmin::pelakuSesi();
@@ -422,14 +424,26 @@ final class FotoLembarJuri
     }
 
     /**
-     * "Lari 60 m putra KU 10 · Penyisihan · Seri 2" untuk riwayat.
+     * "Lari 60 m putra KU 10 · Penyisihan · Heat 2" untuk riwayat; sebutan
+     * pembungkus menurut cara start (Kelompok 2, Urutan start, Urutan
+     * tampil; F15-10, K272).
      */
     public function namaHeat(int $babakId, int $seri): string
     {
         $babak = (new HasilLomba($this->db))->babak($babakId);
         $nama  = $babak === null ? 'Babak ' . $babakId : $babak['nomor']['nama'] . ' ' . $babak['nomor']['kelompok_umur'] . ' · ' . $babak['nama'];
 
-        return $nama . ' · ' . ($seri === 0 ? 'belum dibagi ke heat' : 'Heat ' . $seri);
+        return $nama . ' · ' . ($seri === 0 ? 'belum dibagi ke heat' : ($babak === null ? 'Heat ' . $seri : LembarJuri::namaSeri($babak, $seri)));
+    }
+
+    /**
+     * "heat", "kelompok", atau "daftar" untuk pesan; "heat" bila babak tidak ada.
+     */
+    private function sebutan(int $babakId, int $seri): string
+    {
+        $babak = $seri === 0 ? null : (new HasilLomba($this->db))->babak($babakId);
+
+        return $babak === null ? 'heat' : LembarJuri::sebutanSeri($babak);
     }
 
     private function hapusBerkas(string $berkas): void

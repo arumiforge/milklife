@@ -21,6 +21,11 @@
  *   layar; tanpa skrip formulir dikirim biasa. Hasil apa adanya (K197).
  *   Kiriman berhenti setelah 20 detik; isian yang belum tersimpan disalin ke
  *   peramban dan bisa dipulihkan (`[data-draf-seri]`, K237 butir 1).
+ * - Cara start (F15-10, K272): kotak Lintasan hanya untuk Heat dan
+ *   lintasan; pembungkus disebut Heat n atau Kelompok n, dan satu daftar
+ *   (lapangan, start bersama satu kelompok) tanpa judul. Babak berperingkat
+ *   gabungan (Final beberapa heat, start bersama beberapa kelompok) diberi
+ *   catatan bahwa peringkat diisi gabungan semua heat atau kelompok.
  *
  * @var CodeIgniter\View\View $this
  * @var array<string, mixed>  $babak  `SeriLintasan::babak()`
@@ -48,7 +53,12 @@ $komponen = $jenis === JenisHasil::MULTI ? $nomor['komponen'] : [];
 $bisaIsi  = $jenis !== JenisHasil::MULTI || $komponen !== [];
 $tangan   = $jenis === JenisHasil::WAKTU && ! empty($nomor['waktu_tangan']);
 // Kotak angka lapangan menurut jenis nomor (K239). Bila hanya peringkat, kotaknya ikut baris prestasi dan keterangan.
-$lapangan = IsianWasit::kotakLapangan($jenis);
+$cara     = $babak['aturan']['cara_start'] ?? null;
+$lapangan = IsianWasit::kotakLapangan($jenis, $cara);
+// Satu daftar tanpa judul pembungkus; selain itu "heat" atau "kelompok" (F15-10).
+$satu     = LembarJuri::satuDaftar($babak);
+$sebutanBagian = LembarJuri::sebutanSeri($babak);
+$gabungan = (bool) ($babak['peringkat_gabungan'] ?? false);
 $sebaris  = $lapangan === ['peringkat'];
 $pertama  = null;
 
@@ -69,7 +79,7 @@ $petunjuk = match (true) {
     default                       => 'Tulis prestasi tiap komponen: waktu lari seperti 7,00 dan jarak dalam meter seperti 4,25. Poinnya dihitung dari tabel skor saat tersimpan.',
 };
 $isiApa = match ($jenis) {
-    JenisHasil::WAKTU => 'lintasan, peringkat, kedatangan, dan waktu',
+    JenisHasil::WAKTU => in_array('lintasan', $lapangan, true) ? 'lintasan, peringkat, kedatangan, dan waktu' : 'peringkat, kedatangan, dan waktu',
     JenisHasil::JARAK => 'tiap percobaan dan peringkat',
     JenisHasil::POIN  => 'peringkat dan poin',
     default           => 'prestasi tiap komponen dan peringkat',
@@ -99,11 +109,21 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
         <h2 id="judul-babak-wasit" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?> · <?= esc($babak['nama']) ?></h2>
         <p class="text-sm text-gray-600"><?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?> · <?= $babak['peserta'] ?> <?= $beregu ? 'regu' : 'peserta' ?></p>
         <p class="mt-2 text-sm text-gray-700">
-            Isi tiap heat dari lembar wasit: <?= $isiApa ?>, lalu tekan Simpan di bawah heat itu.
+            <?php if ($satu) : ?>
+                Isi hasil dari lembar wasit: <?= $isiApa ?>, lalu tekan Simpan isian di bawah daftar.
+            <?php else : ?>
+                Isi tiap <?= esc($sebutanBagian) ?> dari lembar wasit: <?= $isiApa ?>, lalu tekan Simpan di bawah <?= esc($sebutanBagian) ?> itu.
+            <?php endif ?>
             Sistem menyimpan persis seperti yang diisi dan tidak menghitung peringkat. Peringkat yang sama boleh. <?= esc($petunjuk) ?>
             Pilih DNS, DNF, atau DQ untuk peserta yang tidak start, tidak finis, atau didiskualifikasi.
             <?php if ($jenis === JenisHasil::JARAK) : ?>Pilih r bila peserta mundur: prestasi sebelum mundur tetap dinilai.<?php endif ?>
         </p>
+        <?php if ($gabungan) : ?>
+            <p class="mt-3 flex items-start gap-1.5 rounded-xl bg-oranye-50 p-3 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>
+                <?= ikon('list-ordered', 'mt-0.5 size-4 shrink-0') ?>
+                <span>Peringkat gabungan semua <?= esc($sebutanBagian) ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= esc($sebutanBagian) ?>. Isi peringkat menurut <?= $jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi' ?> dari semua <?= esc($sebutanBagian) ?> sekaligus, bukan per <?= esc($sebutanBagian) ?>.</span>
+            </p>
+        <?php endif ?>
         <?php if ($admin) : ?>
             <div class="mt-3 flex flex-wrap gap-2">
                 <?= komponen('tombol', ['label' => 'Hasil dan Terbitkan', 'href' => site_url('admin/hasil/nomor/' . $nomor['id']), 'varian' => 'kedua', 'ikon' => 'trophy']) ?>
@@ -126,7 +146,13 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
         <?php foreach ($seri as $n => $s) : ?>
             <?php
             $nama    = LembarJuri::namaSeri($babak, $n);
-            $sebutan = $n === 0 ? 'peserta yang belum dibagi ke heat' : mb_strtolower($nama);
+            $sebutan = match (true) {
+                $n === 0 => 'peserta yang belum dibagi ke heat',
+                $satu    => 'babak ini',
+                default  => mb_strtolower($nama),
+            };
+            // Satu daftar: tanpa judul pembungkus, kepala blok berisi jumlah peserta.
+            $judulBlok = $n !== 0 && $satu ? null : $nama;
             $ulang   = $kembali !== null && $kembali['seri'] === $n ? $kembali : null;
             $terbuka = $ulang !== null || ($buka === null ? $n === $pertama : $buka === $n);
             $terisi  = count(array_filter($s['peserta'], static fn (array $p): bool => $p['prestasi'] !== null || $p['keterangan'] !== null));
@@ -134,7 +160,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
             <details id="seri-<?= $n ?>" class="group/seri scroll-mt-20 rounded-2xl border border-gray-200 bg-white shadow-lembut" data-blok-seri="<?= $n ?>"<?= $terbuka ? ' open' : '' ?>>
                 <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
                     <span>
-                        <span class="block text-lg font-bold text-gray-900"><?= esc($nama) ?><?= $s['jam'] === null ? '' : ' · ' . esc(jam_id($s['jam'])) ?></span>
+                        <span class="block text-lg font-bold text-gray-900" data-judul-blok="<?= $judulBlok === null ? '' : esc($judulBlok, 'attr') ?>"><?= $judulBlok === null ? count($s['peserta']) . ' ' . ($beregu ? 'regu' : 'peserta') : esc($judulBlok) ?><?= $s['jam'] === null ? '' : ' · ' . esc(jam_id($s['jam'])) ?></span>
                         <span class="block text-sm text-gray-600"><span data-terisi-seri><?= $terisi ?>/<?= count($s['peserta']) ?> terisi</span> · <?= count($s['foto']) ?> foto lembar juri</span>
                     </span>
                     <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open/seri:rotate-180') ?>
@@ -189,7 +215,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                         </div>
 
                                         <?php if (! $sebaris) : ?>
-                                            <div class="mt-2 grid grid-cols-3 gap-2">
+                                            <div class="mt-2 grid <?= count($lapangan) === 3 ? 'grid-cols-3' : 'grid-cols-2' ?> gap-2">
                                                 <?php foreach ($lapangan as $kotak) : ?>
                                                     <?= $kotakAngka($kotak, $awal, $dasar, $angka($kotak)) ?>
                                                 <?php endforeach ?>
@@ -266,12 +292,12 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                 <?php endforeach ?>
                             </ol>
                             <div class="flex flex-wrap items-center gap-3 rounded-xl bg-gray-50 p-3">
-                                <?= komponen('tombol', ['label' => 'Simpan ' . mb_strtolower($nama), 'tipe' => 'submit', 'ikon' => 'save', 'atribut' => ['data-tombol-simpan-seri' => (string) $n]]) ?>
+                                <?= komponen('tombol', ['label' => $judulBlok === null ? 'Simpan isian' : 'Simpan ' . mb_strtolower($nama), 'tipe' => 'submit', 'ikon' => 'save', 'atribut' => ['data-tombol-simpan-seri' => (string) $n]]) ?>
                                 <p class="min-w-0 flex-1 text-sm font-semibold text-gray-700 data-[keadaan=galat]:text-red-700 data-[keadaan=tersimpan]:text-green-800" role="status" aria-live="polite" data-status-seri data-keadaan="<?= $ulang === null ? 'awal' : 'galat' ?>"><?= $ulang === null ? '' : 'Belum tersimpan. Betulkan kartu yang bertanda merah, lalu simpan lagi.' ?></p>
                             </div>
                         </form>
                     <?php elseif ($s['peserta'] === []) : ?>
-                        <p class="text-sm text-gray-600">Heat ini tidak punya peserta lagi. Foto di atas tetap tersimpan.</p>
+                        <p class="text-sm text-gray-600"><?= esc($judulBlok ?? 'Daftar ini') ?> tidak punya peserta lagi. Foto di atas tetap tersimpan.</p>
                     <?php endif ?>
                 </div>
             </details>

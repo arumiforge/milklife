@@ -10,6 +10,9 @@
  *   dikirim), dan daftar peserta bernomor urut otomatis: 3 kolom di desktop,
  *   2 di tablet, 1 di ponsel (F13-12, K232).
  * - Juri tidak mengisi hasil di sini; hasil diisi di Isian wasit (K223).
+ * - Cara start (F15-10, K272): blok per heat (Heat dan lintasan), per
+ *   kelompok (start bersama beberapa kelompok), atau satu daftar tanpa
+ *   judul (lapangan, start bersama satu kelompok); foto tetap per blok.
  *
  * @var CodeIgniter\View\View $this
  * @var array<string, mixed>  $babak   `SeriLintasan::babak()`
@@ -33,6 +36,9 @@ $jadwal   = UnduhanSeri::jadwal($babak);
 $admin    = $peran === AdminModel::PERAN_ADMIN;
 $ubah     = static fn (array $f): bool => FotoLembarJuri::bolehUbah($f, $peran, $adminId);
 $pertama  = array_key_first($seri);
+// Satu daftar tanpa judul pembungkus; selain itu "heat" atau "kelompok" (F15-10).
+$satu     = LembarJuri::satuDaftar($babak);
+$bagian   = LembarJuri::sebutanSeri($babak);
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -46,9 +52,14 @@ $pertama  = array_key_first($seri);
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-babak-juri">
         <h2 id="judul-babak-juri" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?> · <?= esc($babak['nama']) ?></h2>
         <p class="text-sm text-gray-600"><?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?> · <?= $babak['peserta'] ?> <?= $beregu ? 'regu' : 'peserta' ?></p>
-        <p class="mt-2 text-sm text-gray-700">
-            Setelah heat selesai, buka heat-nya di bawah, pilih atau ambil foto lembar juri, lalu tekan <span class="font-semibold">Unggah foto</span>.
-            Pastikan seluruh lembar terlihat jelas. Boleh lebih dari satu foto per heat.
+        <p class="mt-2 text-sm text-gray-700" data-petunjuk-juri>
+            <?php if ($satu) : ?>
+                Setelah lomba selesai, pilih atau ambil foto lembar juri di bawah, lalu tekan <span class="font-semibold">Unggah foto</span>.
+                Pastikan seluruh lembar terlihat jelas. Boleh lebih dari satu foto, misalnya bila lembarnya lebih dari satu halaman.
+            <?php else : ?>
+                Setelah <?= esc($bagian) ?> selesai, buka <?= esc($bagian) ?>-nya di bawah, pilih atau ambil foto lembar juri, lalu tekan <span class="font-semibold">Unggah foto</span>.
+                Pastikan seluruh lembar terlihat jelas. Boleh lebih dari satu foto per <?= esc($bagian) ?>.
+            <?php endif ?>
         </p>
         <div class="mt-3 flex flex-wrap gap-2">
             <?php if ($babak['dibagi'] > 0) : ?>
@@ -76,13 +87,15 @@ $pertama  = array_key_first($seri);
 
         <?php foreach ($seri as $n => $s) : ?>
             <?php
-            $nama   = LembarJuri::namaSeri($babak, $n);
+            $nama    = LembarJuri::namaSeri($babak, $n);
             $terbuka = $buka === null ? $n === $pertama : $buka === $n;
+            // Satu daftar: tanpa judul pembungkus, kepala blok berisi jumlah peserta.
+            $judulBlok = $n !== 0 && $satu ? null : $nama;
             ?>
             <details id="seri-<?= $n ?>" class="group scroll-mt-20 rounded-2xl border border-gray-200 bg-white shadow-lembut" data-blok-seri="<?= $n ?>"<?= $terbuka ? ' open' : '' ?>>
                 <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
                     <span class="min-w-0">
-                        <span class="block text-lg font-bold text-gray-900"><?= esc($nama) ?><?= $s['jam'] === null ? '' : ' · ' . esc(jam_id($s['jam'])) ?></span>
+                        <span class="block text-lg font-bold text-gray-900" data-judul-blok="<?= $judulBlok === null ? '' : esc($judulBlok, 'attr') ?>"><?= $judulBlok === null ? 'Foto lembar juri' : esc($judulBlok) ?><?= $s['jam'] === null ? '' : ' · ' . esc(jam_id($s['jam'])) ?></span>
                         <span class="block text-sm text-gray-600"><?= count($s['peserta']) ?> <?= $beregu ? 'regu' : 'peserta' ?> · <?= count($s['foto']) ?> foto</span>
                     </span>
                     <span class="ms-auto shrink-0"><?= $s['foto'] === []
@@ -99,7 +112,7 @@ $pertama  = array_key_first($seri);
                     <form action="<?= site_url('admin/juri/babak/' . $babak['id'] . '/foto') ?>" method="post" enctype="multipart/form-data" class="space-y-2 rounded-xl bg-primary-50 p-3" data-unggah-foto>
                         <?= csrf_field() ?>
                         <input type="hidden" name="seri" value="<?= $n ?>">
-                        <label for="foto-<?= $n ?>" class="block text-sm font-semibold text-gray-900">Pilih atau ambil foto <?= esc(mb_strtolower($nama)) ?></label>
+                        <label for="foto-<?= $n ?>" class="block text-sm font-semibold text-gray-900">Pilih atau ambil foto <?= $judulBlok === null ? 'lembar juri' : esc(mb_strtolower($nama)) ?></label>
                         <input type="file" id="foto-<?= $n ?>" name="foto[]" multiple accept="image/*,.heic,.heif" required data-ukuran-maksimal="<?= FotoLembarJuri::BATAS_BITA ?>" aria-describedby="foto-<?= $n ?>-bantuan"
                             class="block w-full rounded-lg border border-gray-300 bg-white text-base text-gray-900 file:me-3 file:min-h-11 file:border-0 file:bg-primary-700 file:px-4 file:font-semibold file:text-white">
                         <p id="foto-<?= $n ?>-bantuan" class="text-sm text-gray-600">JPG, PNG, atau WEBP, paling besar <?= FotoLembarJuri::BATAS_BITA / 1024 / 1024 ?> MB per foto, paling banyak <?= FotoLembarJuri::SEKALI_UNGGAH ?> foto sekali unggah. Foto besar dikecilkan otomatis.</p>
