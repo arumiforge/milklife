@@ -12,7 +12,7 @@ use Throwable;
  *
  * Memasang jadwal pertandingan Seri 2 dari `data/jadwal/jadwal-seri-2.json`
  * (F13-04, K218–K221; jadwal FIKS F15-08, K271, K275): babak (dibuat bila
- * belum ada) dengan hari, jam, dan kode 101–187 (K286), sesi Pagi dan Sore tiap
+ * belum ada) dengan hari, jam, dan kode 101–187 (K288), sesi Pagi dan Sore tiap
  * hari (Sesi 1–8), UPP, ISHOMA, dan komponen Trilomba. Dijalankan setelah
  * `php spark data:awal` dan `php spark migrate --all`; `pembaruan:periksa`
  * menyarankannya bila jadwal masih kosong.

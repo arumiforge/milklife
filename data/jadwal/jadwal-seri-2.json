@@ -1,6 +1,6 @@
 {
  "judul": "Jadwal pertandingan Seri 2 – 2026",
- "sumber": "sumber/jadwal-seri-2/ (gambar jadwal panitia, 4 hari), ditimpa jadwal FIKS panitia revisi 2 (7 Desember 2026, K271, K275; berkasnya tidak disimpan di repo), lalu jadwal dengan UPP panitia (7 Desember 2026, K286, sumber/jadwal-seri-2/jadwal-upp-seri-2-2026.pdf)",
+ "sumber": "sumber/jadwal-seri-2/ (gambar jadwal panitia, 4 hari), ditimpa jadwal FIKS panitia revisi 2 (7 Desember 2026, K271, K275; berkasnya tidak disimpan di repo), lalu jadwal dengan UPP panitia (7 Desember 2026, K288, sumber/jadwal-seri-2/jadwal-upp-seri-2-2026.pdf)",
  "tafsiran": [
   "K218: RABU 9 NOVEMBER dibaca 9 Desember 2026.",
   "K218: 40 M KU12 Final pukul 14.25 dan 14.30 = Final Lari 40 m putri dan putra KU 8; Lempar Turbo = Turbo Throw; Kanga Escape = Kanga's Escape.",
@@ -9,7 +9,7 @@
   "K219: sesi Pagi 07.00 dan Sore 14.00 tiap hari, bernomor Sesi 1-8 lintas hari. K220: UPP dan ISHOMA persis gambar; ISHOMA tanpa jam.",
   "K275: jadwal FIKS menambah hari 2 Penyisihan Kanga's Escape dan Formula 1 (pagi) dan Finalnya sore; kode berganda di berkas FIKS diurutkan ulang 101-188: hari 1 101-124, hari 2 125-142, hari 3 143-163, hari 4 164-188.",
   "K284: baris tiap hari urut jam, lalu urutan baris berkas FIKS bila jamnya sama; kode ikut urutan itu (hari 1 108-110, hari 3 158-160, hari 4 174-176 berbeda dengan berkas FIKS).",
-  "K286: jadwal dengan UPP panitia mengubah pagi hari 4: Lari 100 m Putri KU 18 Penyisihan 08.15 (dulu 08.50), Lari 100 m Putra KU 18 Penyisihan 08.50 (dulu 09.15), dan baris kedua Lari 800 m Putra KU 18 (08.15, dulu kode 172 tanpa babak) dihapus. Kode hari 4 diurutkan ulang menurut jam tanpa celah: 164-187, jadi kode 101-187. Nomor acara di PDF panitia tidak dipakai (hari 3 sore dan hari 4 berganda dengan kode lain).",
+  "K288: jadwal dengan UPP panitia mengubah pagi hari 4: Lari 100 m Putri KU 18 Penyisihan 08.15 (dulu 08.50), Lari 100 m Putra KU 18 Penyisihan 08.50 (dulu 09.15), dan baris kedua Lari 800 m Putra KU 18 (08.15, dulu kode 172 tanpa babak) dihapus. Kode hari 4 diurutkan ulang menurut jam tanpa celah: 164-187, jadi kode 101-187. Nomor acara di PDF panitia tidak dipakai (hari 3 sore dan hari 4 berganda dengan kode lain).",
   "UPP Hari 3 16.00 menyebut Lari 400 m (lombanya Hari 4) dan dibaca KU 15; UPP Hari 4 16.00 menyebut 1500 m dan dibaca KU 18."
  ],
  "hari": [

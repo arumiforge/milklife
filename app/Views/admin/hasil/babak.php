@@ -10,7 +10,8 @@
  * F13-05 (K224 butir 2): kotak "Alur isian" di atas (buat babak, bagi seri
  * dan kunci, cetak dan foto lembar juri, isian wasit `admin/wasit/babak/<id>`
  * dari F13-02, periksa, Terbitkan, susun babak berikut) dengan keadaan tiap
- * langkah dan langkah berikutnya. Tombol Hapus babak di kepala tabel hasil,
+ * langkah dan langkah berikutnya; langkah Cetak lembar juri bermenu kertas
+ * A4 atau F4 (`komponen('tombol_pdf')`, K287). Tombol Hapus babak di kepala tabel hasil,
  * dialognya dari `HasilLomba::pesanHapus()`. Cara mengisi, Peserta, Jadwal,
  * dan Ubah babak dilipat (`<details>`) supaya halaman tetap pendek; bagian
  * yang punya galat atau belum berisi peserta terbuka sendiri.
@@ -85,7 +86,7 @@ $alur      = [
     ['label' => 'Bagi heat dan kunci', 'href' => site_url('admin/seri/babak/' . $babak['id']), 'id' => 'tautan-seri-babak',
         'keadaan' => ! empty($babak['seri_dikunci']) ? 'Sudah dikunci' : (($babak['jumlah_seri'] ?? null) !== null ? ($satuDaftar ? 'Satu daftar' : $babak['jumlah_seri'] . ' ' . $bagianSeri) . ', belum dikunci' : 'Belum dibagi'),
         'selesai' => ! empty($babak['seri_dikunci'])],
-    ['label' => 'Cetak lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id'] . '/pdf'), 'id' => 'tautan-lembar-juri', 'keadaan' => 'Untuk juri di lapangan', 'selesai' => null],
+    ['label' => 'Cetak lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id'] . '/pdf'), 'id' => 'tautan-lembar-juri', 'keadaan' => 'Untuk juri di lapangan', 'selesai' => null, 'pdf' => true],
     ['label' => 'Foto lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id']), 'id' => 'tautan-foto-juri', 'keadaan' => $satuDaftar ? 'Unggah foto lembarnya' : 'Unggah per ' . $bagianSeri, 'selesai' => null],
     ['label' => 'Isian wasit', 'href' => site_url('admin/wasit/babak/' . $babak['id']), 'id' => 'tautan-isian-wasit',
         'keadaan' => $infoHapus['peserta'] === 0 ? 'Belum ada peserta' : $infoHapus['berhasil'] . ' dari ' . $infoHapus['peserta'] . ' terisi',
@@ -156,7 +157,9 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                 ?>
                 <li<?= $kini ? ' aria-current="step"' : '' ?> data-langkah="<?= $i + 1 ?>">
                     <?php if ($langkah['href'] !== null) : ?>
-                        <a class="group <?= $kotak ?> hover:border-primary-600 focus:outline-none focus:ring-4 focus:ring-primary-100" href="<?= esc($langkah['href'], 'attr') ?>"<?= $langkah['id'] !== null ? ' id="' . $langkah['id'] . '"' : '' ?>><?= $isiLangkah ?></a>
+                        <?php $tautan = '<a class="group ' . $kotak . ' w-full hover:border-primary-600 focus:outline-none focus:ring-4 focus:ring-primary-100" href="' . esc($langkah['href'], 'attr') . '"' . ($langkah['id'] !== null ? ' id="' . $langkah['id'] . '"' : '') . '>' . $isiLangkah . '</a>' ?>
+                        <?php // Lembar juri: menu kertas A4 atau F4 seperti tombol PDF lain (K241, K287). ?>
+                        <?= ! empty($langkah['pdf']) ? komponen('tombol_pdf', ['href' => $langkah['href'], 'pemicu' => $tautan, 'wadah' => 'h-full w-full']) : $tautan ?>
                     <?php else : ?>
                         <div class="<?= $kotak ?>"><?= $isiLangkah ?></div>
                     <?php endif ?>

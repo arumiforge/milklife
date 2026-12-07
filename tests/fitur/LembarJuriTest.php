@@ -338,6 +338,9 @@ final class LembarJuriTest extends UjiBasisData
         $halaman = $this->bukaSebagaiAdmin('admin/hasil/babak/' . $babak['id']);
         $this->assertStringContainsString('Percobaan: 5,00 / 4,80 / X', $halaman->getBody());
         $this->assertSame(1, $this->xpathDari($halaman)->query('//a[@id="tautan-lembar-juri"]')->length);
+        // Langkah Cetak lembar juri bermenu kertas A4 atau F4 (K287).
+        $menu = '//*[@data-tombol-pdf][.//a[@id="tautan-lembar-juri"][@data-tombol-pdf-pemicu]]//a[@data-kertas="f4"]';
+        $this->assertSame(site_url('admin/juri/babak/' . $babak['id'] . '/pdf') . '?kertas=f4', $this->xpathDari($halaman)->query($menu)->item(0)?->getAttribute('href'));
 
         // Prestasi tidak diubah: percobaan tetap; peringkat isian admin tersimpan.
         $this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak['id'], ['hasil' => [

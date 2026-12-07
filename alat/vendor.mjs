@@ -31,13 +31,15 @@ const salinan = [
         return [`@fontsource/barlow-condensed/files/${nama}`, `barlow-condensed/${nama}`];
     }))),
     ['@fontsource/barlow-condensed/LICENSE', 'barlow-condensed/LICENSE'],
+    // Huruf lembar resmi Courier Prime (OFL, K274, K286): lisensinya; TTF-nya dibuat di bawah.
+    ['@fontsource/courier-prime/LICENSE', 'courier-prime/LICENSE'],
     // jsQR (Apache-2.0, K195, F12-01): pembaca kode QR cadangan di halaman Daftar ulang bila peramban
     // tidak punya BarcodeDetector; dimuat lokal lewat <script src>, tanpa CDN.
     ['jsqr/dist/jsQR.js', 'jsqr/jsQR.js'],
     ['jsqr/LICENSE', 'jsqr/LICENSE'],
 ];
 
-for (const folder of ['three', 'inter', 'barlow-condensed', 'jsqr']) {
+for (const folder of ['three', 'inter', 'barlow-condensed', 'courier-prime', 'jsqr']) {
     rmSync(tujuan(folder), { recursive: true, force: true });
 }
 
@@ -54,10 +56,18 @@ writeFileSync(
     woffKeTtf(readFileSync(nm('@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff'))),
 );
 
+// Courier Prime 400 dan 700 sebagai TTF untuk lembar resmi mPDF (lembar juri, K286).
+for (const berat of ['400', '700']) {
+    writeFileSync(
+        tujuan(`courier-prime/courier-prime-latin-${berat}-normal.ttf`),
+        woffKeTtf(readFileSync(nm(`@fontsource/courier-prime/files/courier-prime-latin-${berat}-normal.woff`))),
+    );
+}
+
 const versi = (p) => JSON.parse(readFileSync(nm(p + '/package.json'), 'utf8')).version;
 writeFileSync(
     tujuan('VERSI-TAMPILAN.txt'),
-    ['flowbite', 'flowbite-datepicker', 'three', '@fontsource-variable/inter', '@fontsource/barlow-condensed', 'lucide-static', 'tailwindcss', 'jsqr']
+    ['flowbite', 'flowbite-datepicker', 'three', '@fontsource-variable/inter', '@fontsource/barlow-condensed', '@fontsource/courier-prime', 'lucide-static', 'tailwindcss', 'jsqr']
         .map((p) => `${p} ${versi(p)}`)
         .join('\n') + '\n',
 );

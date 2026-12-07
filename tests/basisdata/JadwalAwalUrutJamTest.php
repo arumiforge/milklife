@@ -43,7 +43,7 @@ final class JadwalAwalUrutJamTest extends UjiBasisData
         ['KU 15', 'Lari 80 m', 'putra', 'Final', 158, 160, null],
         ['KU 18', 'Tolak Peluru', 'putra', 'Final', 175, 174, null],
         ['KU 18', 'Lempar Lembing', 'putri', 'Final', 176, 175, null],
-        // Jadwal dengan UPP (K286): Penyisihan 100 m Putra KU 18 maju ke 08.50.
+        // Jadwal dengan UPP (K288): Penyisihan 100 m Putra KU 18 maju ke 08.50.
         ['KU 18', 'Lari 100 m', 'putra', 'Penyisihan', 174, 173, null],
     ];
 

@@ -6,6 +6,8 @@ use App\Libraries\HariLomba\PdfHariLomba;
 use App\Libraries\KertasPdf;
 use CodeIgniter\Database\BaseConnection;
 use DateTimeInterface;
+use Mpdf\Config\ConfigVariables;
+use Mpdf\Config\FontVariables;
 
 /**
  * Daftar babak untuk Lembar juri dan Isian wasit (F9-09, F13-02, K223).
@@ -28,6 +30,11 @@ use DateTimeInterface;
  */
 final class LembarJuri
 {
+    /**
+     * Nama huruf lembar resmi di mPDF (Courier Prime, OFL; K274, K286).
+     */
+    public const HURUF_PDF = 'courierprime';
+
     private BaseConnection $db;
 
     public function __construct(?BaseConnection $db = null)
@@ -164,20 +171,39 @@ final class LembarJuri
     }
 
     /**
-     * Lembar juri satu babak sebagai PDF (F9-09; cara start F15-10, K272):
-     * Heat dan lintasan satu tabel per heat (lintasan, BIB, nama, sekolah,
-     * prestasi kosong); Start bersama satu lembar per kelompok tanpa
-     * lintasan dengan kolom urutan tiba dan waktu, berlanjut ke halaman
-     * berikut; Lapangan satu daftar urutan tampil dengan kolom percobaan.
+     * Lembar juri satu babak sebagai PDF (F9-09; cara start F15-10, K272;
+     * lembar resmi hemat kertas K286): hitam-putih Courier Prime, kepala
+     * satu baris (kode, nomor, babak, jadwal, halaman) di setiap halaman,
+     * tanpa logo, kaki, dan catatan. Heat dan lintasan satu tabel per heat;
+     * Start bersama satu lembar per kelompok dengan urutan tiba dan waktu;
+     * Lapangan satu daftar dengan kolom percobaan. Kolom Ket. dan baris
+     * tanda tangan juri di setiap lembar.
      *
      * @param array{babak: array<string, mixed>, seri: array<int, list<array<string, mixed>>>, lolos: string} $daftar satu butir `SeriLintasan::untukUnduhan()`
      */
     public static function pdf(array $daftar, string $kertas = KertasPdf::A4): string
     {
-        $babak = $daftar['babak'];
-        $judul = $babak['nomor']['nama'] . ' – ' . $babak['nomor']['kelompok_umur'] . ' · ' . $babak['nama'];
+        $mpdf = PdfHariLomba::mpdf(KertasPdf::opsi($kertas) + [
+            'margin_left'   => 10,
+            'margin_right'  => 10,
+            'margin_top'    => 16,
+            'margin_header' => 8,
+            'margin_bottom' => 10,
+            'margin_footer' => 0,
+            'fontDir'       => [...(new ConfigVariables())->getDefaults()['fontDir'], FCPATH . 'aset/vendor/courier-prime'],
+            'fontdata'      => (new FontVariables())->getDefaults()['fontdata'] + [self::HURUF_PDF => [
+                'R' => 'courier-prime-latin-400-normal.ttf',
+                'B' => 'courier-prime-latin-700-normal.ttf',
+            ]],
+            'default_font'  => self::HURUF_PDF,
+            // Huruf di luar latin dasar (nama dengan tanda baca asing) memakai DejaVu.
+            'useSubstitutions' => true,
+            'backupSubsFont'   => ['dejavusans'],
+        ]);
+        $mpdf->SetTitle('Lembar juri ' . self::judulBabak($daftar['babak']));
+        $mpdf->WriteHTML(self::html($daftar));
 
-        return PdfHariLomba::pdf('Lembar juri ' . $judul, static fn (bool $logo): string => self::html($daftar, $logo), $kertas);
+        return $mpdf->Output('', 'S');
     }
 
     /**
@@ -185,15 +211,30 @@ final class LembarJuri
      *
      * @param array{babak: array<string, mixed>, seri: array<int, list<array<string, mixed>>>, lolos: string} $daftar satu butir `SeriLintasan::untukUnduhan()`
      */
-    public static function html(array $daftar, bool $logo): string
+    public static function html(array $daftar): string
     {
-        $babak = $daftar['babak'];
-
         return view('admin/juri/pdf', [
-            'judul'  => $babak['nomor']['nama'] . ' – ' . $babak['nomor']['kelompok_umur'] . ' · ' . $babak['nama'],
+            'kepala' => self::judulBabak($daftar['babak'], true),
             'daftar' => $daftar,
-            'logo'   => $logo,
         ], ['saveData' => false]);
+    }
+
+    /**
+     * "Kode 112 · Lari 1000 m putra KU 12 · Final", ditambah jadwal bila
+     * `$jadwal` ("· Rabu, 9 Desember 2026 07.00 · Lintasan utama").
+     *
+     * @param array<string, mixed> $babak `SeriLintasan::babak()`
+     */
+    public static function judulBabak(array $babak, bool $jadwal = false): string
+    {
+        $bagian = [
+            ($babak['nomor_acara'] ?? null) === null ? null : 'Kode ' . $babak['nomor_acara'],
+            $babak['nomor']['nama'] . ' ' . $babak['nomor']['kelompok_umur'],
+            $babak['nama'],
+            $jadwal ? UnduhanSeri::jadwal($babak) : null,
+        ];
+
+        return implode(' · ', array_filter($bagian, static fn (?string $b): bool => $b !== null && $b !== ''));
     }
 
     /**

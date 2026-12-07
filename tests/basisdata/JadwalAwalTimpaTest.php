@@ -132,7 +132,7 @@ final class JadwalAwalTimpaTest extends UjiBasisData
         $this->assertSame([], $rencana['dilewati']);
         $this->assertSame([], $rencana['acara_dilepas']);
 
-        // Kode 101–187 tanpa celah: tiap kode berkas dipakai (K286).
+        // Kode 101–187 tanpa celah: tiap kode berkas dipakai (K288).
         $kode = array_map('intval', array_column($this->db->table('babak')->select('nomor_acara')->where('nomor_acara IS NOT NULL', null, false)->get()->getResultArray(), 'nomor_acara'));
         $kode = array_merge($kode, array_map('intval', array_column($this->db->table('butir_jadwal')->select('nomor_acara')->where('nomor_acara IS NOT NULL', null, false)->get()->getResultArray(), 'nomor_acara')));
         $this->assertSame(range(101, 187), $this->urut(array_unique($kode)));
