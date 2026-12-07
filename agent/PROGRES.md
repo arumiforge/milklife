@@ -36,6 +36,72 @@ Cara menjalankan (K279): buka **satu sesi baru per tugas** dengan pesan "Kerjaka
 - **Gelombang 6:** F15-16 Web lembar resmi dan halaman Hasil Lengkap (`agent/tugas/F15-16-web-lembar-resmi.md`): belum mulai.
 - **Gelombang 7:** F15-13 Istilah diterapkan di semua keluaran (`agent/tugas/F15-13-istilah-diterapkan.md`): belum mulai.
 
+### Prompt sesi per tugas (K279, K282)
+
+Salin satu blok ke satu sesi baru. Mulai gelombang berikutnya setelah semua PR gelombang sebelumnya digabung. Di akhir sesi, minta "tampilkan prompt berikutnya" untuk mendapat blok dari daftar ini.
+
+Gelombang 1:
+
+```
+Kerjakan F15-08 sesuai agent/tugas/F15-08-timpa-jadwal-fiks.md. Satu sesi satu tugas (K279, K281): kerjakan semua butir Hasil, jalankan uji terkait dan npm run bangun, buka PR, perbaiki sampai CI hijau, perbarui hanya baris F15-08 di agent/PROGRES.md, lalu gabungkan PR kalau CI sudah hijau. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+```
+
+```
+Kerjakan F15-09 sesuai agent/tugas/F15-09-cara-start-nomor.md. Satu sesi satu tugas (K279, K281): kerjakan semua butir Hasil, jalankan uji terkait dan npm run bangun, buka PR, perbaiki sampai CI hijau, perbarui hanya baris F15-09 di agent/PROGRES.md, lalu gabungkan PR kalau CI sudah hijau. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+```
+
+Gelombang 2:
+
+```
+Kerjakan F15-10 sesuai agent/tugas/F15-10-cara-start-lembar-isian.md. Satu sesi satu tugas (K279, K281): kerjakan semua butir Hasil, jalankan uji terkait dan npm run bangun, buka PR, perbaiki sampai CI hijau, perbarui hanya baris F15-10 di agent/PROGRES.md, lalu gabungkan PR kalau CI sudah hijau. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+```
+
+```
+Kerjakan F15-11 sesuai agent/tugas/F15-11-cara-start-publik-unduhan.md. Satu sesi satu tugas (K279, K281): kerjakan semua butir Hasil, jalankan uji terkait dan npm run bangun, buka PR, perbaiki sampai CI hijau, perbarui hanya baris F15-11 di agent/PROGRES.md, lalu gabungkan PR kalau CI sudah hijau. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+```
+
+```
+Kerjakan F15-19 sesuai agent/tugas/F15-19-videotron-slide.md. Satu sesi satu tugas (K279, K281): kerjakan semua butir Hasil, jalankan uji terkait dan npm run bangun, buka PR, perbaiki sampai CI hijau, perbarui hanya baris F15-19 di agent/PROGRES.md, lalu gabungkan PR kalau CI sudah hijau. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+```
+
+Gelombang 3:
+
+```
+Kerjakan F15-17 sesuai agent/tugas/F15-17-rekap-upp.md. Satu sesi satu tugas (K279, K281): kerjakan semua butir Hasil, jalankan uji terkait dan npm run bangun, buka PR, perbaiki sampai CI hijau, perbarui hanya baris F15-17 di agent/PROGRES.md, lalu gabungkan PR kalau CI sudah hijau. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+```
+
+```
+Kerjakan F15-12 sesuai agent/tugas/F15-12-menu-istilah.md. Satu sesi satu tugas (K279, K281): kerjakan semua butir Hasil, jalankan uji terkait dan npm run bangun, buka PR, perbaiki sampai CI hijau, perbarui hanya baris F15-12 di agent/PROGRES.md, lalu gabungkan PR kalau CI sudah hijau. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+```
+
+Gelombang 4:
+
+```
+Kerjakan F15-18 sesuai agent/tugas/F15-18-buku-resmi-jadwal-cetak.md. Satu sesi satu tugas (K279, K281): kerjakan semua butir Hasil, jalankan uji terkait dan npm run bangun, buka PR, perbaiki sampai CI hijau, perbarui hanya baris F15-18 di agent/PROGRES.md, lalu gabungkan PR kalau CI sudah hijau. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+```
+
+```
+Kerjakan F15-14 sesuai agent/tugas/F15-14-isian-data-laporan.md. Satu sesi satu tugas (K279, K281): kerjakan semua butir Hasil, jalankan uji terkait dan npm run bangun, buka PR, perbaiki sampai CI hijau, perbarui hanya baris F15-14 di agent/PROGRES.md, lalu gabungkan PR kalau CI sudah hijau. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+```
+
+Gelombang 5:
+
+```
+Kerjakan F15-15 sesuai agent/tugas/F15-15-pdf-hasil-lengkap.md. Satu sesi satu tugas (K279, K281): kerjakan semua butir Hasil, jalankan uji terkait dan npm run bangun, buka PR, perbaiki sampai CI hijau, perbarui hanya baris F15-15 di agent/PROGRES.md, lalu gabungkan PR kalau CI sudah hijau. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+```
+
+Gelombang 6:
+
+```
+Kerjakan F15-16 sesuai agent/tugas/F15-16-web-lembar-resmi.md. Satu sesi satu tugas (K279, K281): kerjakan semua butir Hasil, jalankan uji terkait dan npm run bangun, buka PR, perbaiki sampai CI hijau, perbarui hanya baris F15-16 di agent/PROGRES.md, lalu gabungkan PR kalau CI sudah hijau. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+```
+
+Gelombang 7:
+
+```
+Kerjakan F15-13 sesuai agent/tugas/F15-13-istilah-diterapkan.md. Satu sesi satu tugas (K279, K281): kerjakan semua butir Hasil, jalankan uji terkait dan npm run bangun, buka PR, perbaiki sampai CI hijau, perbarui hanya baris F15-13 di agent/PROGRES.md, lalu gabungkan PR kalau CI sudah hijau. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+```
+
 Setelah F15-09 terpasang, admin wajib mengisi Cara start semua nomor di Pengaturan > Nomor lomba sebelum membagi heat; jadwal FIKS dipasang dengan `mlk produksi spark jadwal:awal --timpa`. Kode web hari 3 sore dan hari 4 berbeda dengan buku cetakan panitia revisi 2 (K275); panitia perlu diberi tahu.
 
 Sisipan 6 Desember 2026 (K269, pengecualian K260 butir 1): selesai, #336, dan terpasang di staging dan produksi 6 Desember 2026. Kiriman yang terpotong `max_input_vars` ditolak, `max_input_vars` dinaikkan menjadi 10.000, dan pesan galat di halaman ubah pendaftaran menyebut penyebab yang sebenarnya. Pemilik memastikan pendaftaran yang sebelumnya gagal (MAC2A0012826) tersimpan di produksi tanpa galat, dan 7 Desember 2026 memeriksa Riwayat pendaftaran yang atletnya banyak: tidak ada atlet yang terhapus tanpa sengaja.
