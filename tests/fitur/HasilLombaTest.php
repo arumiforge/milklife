@@ -2,6 +2,7 @@
 
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\UnduhanHasil;
+use App\Libraries\Istilah;
 use App\Libraries\Panel\PaketPendaftaran;
 use App\Libraries\Panel\StatusPembayaran;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -252,7 +253,7 @@ final class HasilLombaTest extends UjiBasisData
 
         $this->assertStringStartsWith('%PDF', $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor['id'] . '/pdf')->response()->getBody());
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor['id'] . '/excel'))->getSheet(0)->toArray();
-        $this->assertSame(['Peringkat', 'Heat', 'Lintasan', 'Urutan Tiba', 'Regu', 'Anggota', 'Sekolah', 'Prestasi (Waktu)', 'Keterangan'], $lembar[0]);
+        $this->assertSame([Istilah::laporan('peringkat'), 'Heat', 'Lintasan', 'Urutan Tiba', 'Regu', 'Anggota', 'Sekolah', 'Prestasi (Waktu)', 'Keterangan'], $lembar[0]);
         $this->assertSame([1, 'SD KARANGAN MAJU – Regu B', '44,90'], [(int) $lembar[1][0], $lembar[1][4], $lembar[1][7]]);
     }
 

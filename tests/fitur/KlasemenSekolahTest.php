@@ -90,7 +90,7 @@ final class KlasemenSekolahTest extends UjiBasisData
         $this->assertStringContainsString('Juara umum I', (new UnduhanKlasemen($semua, false))->html(false));
 
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/klasemen/excel'));
-        $this->assertSame(['Peringkat', 'Sekolah', 'NPSN', 'Juara I', 'Juara II', 'Juara III', 'Jumlah', 'Poin', 'Juara umum'], $lembar[0]);
+        $this->assertSame(array_values(UnduhanKlasemen::kolomExcel()), $lembar[0]);
         $this->assertSame(['SD KARANGAN MAJU', '99999911', 2, 14, 'Juara umum I'], [$lembar[1][1], (string) $lembar[1][2], (int) $lembar[1][3], (int) $lembar[1][7], $lembar[1][8]]);
     }
 
@@ -119,7 +119,7 @@ final class KlasemenSekolahTest extends UjiBasisData
         $this->assertSame('poin', (new IsiHalamanDepan())->hasilTerbaru()['metode']);
         $this->assertSame([7, 7], array_column((new IsiHalamanDepan())->hasilTerbaru()['juara_umum'][0]['baris'], 'poin'));
         $this->assertStringContainsString('sekolah dengan poin terbanyak (peringkat 1 = 7, 2 = 7, 3 = 4', (new JawabanFaq())->teks('{cara_juara_umum}'));
-        $this->assertSame(['Peringkat', 'Sekolah', 'NPSN', 'Juara I', 'Juara II', 'Juara III', 'Jumlah', 'Poin', 'Juara umum'], $this->bacaExcel($this->bukaSebagaiAdmin('admin/klasemen/excel'))[0]);
+        $this->assertSame(array_values(UnduhanKlasemen::kolomExcel()), $this->bacaExcel($this->bukaSebagaiAdmin('admin/klasemen/excel'))[0]);
     }
 
     public function testPengaturanHasilMenolakIsianSalah(): void

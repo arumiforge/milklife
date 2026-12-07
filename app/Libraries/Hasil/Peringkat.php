@@ -2,6 +2,8 @@
 
 namespace App\Libraries\Hasil;
 
+use App\Libraries\Istilah;
+
 /**
  * Keterangan hasil dan aturan peringkat (F8-04, F11-05). Tanpa basis data; ada uji unit.
  *
@@ -106,22 +108,27 @@ final class Peringkat
      * Arti kode keterangan untuk keterangan halaman dan PDF hasil satu nomor.
      * NM dan r hanya disebut di nomor jarak (F11-05).
      */
-    public static function legenda(string $jenis): string
+    public static function legenda(string $jenis, string $label = 'web'): string
     {
-        return 'DNS = tidak start, DNF = tidak finis, DQ = diskualifikasi.'
-            . ($jenis === JenisHasil::JARAK ? ' NM = tanpa lompatan atau lemparan sah, r = mundur (prestasi sebelum mundur tetap dinilai).' : '');
+        $k = static fn (string $kode): string => Istilah::kode($kode, $label);
+
+        return $k('DNS') . ' = tidak start, ' . $k('DNF') . ' = tidak finis, ' . $k('DQ') . ' = diskualifikasi.'
+            . ($jenis === JenisHasil::JARAK ? ' ' . $k('NM') . ' = tanpa lompatan atau lemparan sah, r = mundur (prestasi sebelum mundur tetap dinilai).' : '');
     }
 
     /**
      * Teks keterangan untuk tampilan: kode, ditambah pasal untuk DQ, misalnya
-     * `DQ (TR16.8)`. Kosong bila tanpa keterangan.
+     * `DQ (TR16.8)`. Kosong bila tanpa keterangan. Kode memakai istilah
+     * (`Istilah::kode()`, F15-13); `$label` = `web` atau `laporan`.
      */
-    public static function teks(?string $keterangan, ?string $pasal = null): string
+    public static function teks(?string $keterangan, ?string $pasal = null, string $label = 'web'): string
     {
         if ($keterangan === null || $keterangan === '') {
             return '';
         }
 
-        return $keterangan === 'DQ' && $pasal !== null && $pasal !== '' ? 'DQ (' . $pasal . ')' : $keterangan;
+        $kode = Istilah::kode($keterangan, $label);
+
+        return $keterangan === 'DQ' && $pasal !== null && $pasal !== '' ? $kode . ' (' . $pasal . ')' : $kode;
     }
 }

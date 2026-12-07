@@ -55,6 +55,46 @@ final class PengaturanIstilahTest extends UjiBasisData
         $this->assertSame('Compiled By Time', Istilah::bawaan('hasil_gabungan', 'internasional'));
     }
 
+    /**
+     * Pembantu penerapan istilah (F15-13): bentuk lama tetap dengan paket
+     * Indonesia, label dipakai dengan paket Internasional; nilai tersimpan
+     * tidak berubah.
+     */
+    public function testPembantuPenerapanIstilah(): void
+    {
+        // Bawaan sistem: Peringkat sudah RANK (K295), lainnya bentuk lama.
+        $this->assertSame('RANK', Istilah::atau('peringkat', 'Per.'));
+        $this->assertSame('Lint.', Istilah::atau('lintasan', 'Lint.'));
+        $this->assertSame('DQ', Istilah::kode('DQ'));
+        $this->assertSame('r', Istilah::kode('r'));
+        $this->assertSame('Lari 60 m putra', Istilah::namaNomor('Lari 60 m putra', 'putra'));
+        $this->assertSame('KU 8 dan KU 10', Istilah::kelompokUmur('KU 8 dan KU 10'));
+
+        Istilah::pakaiPaket('indonesia');
+        $this->assertSame('Per.', Istilah::atau('peringkat', 'Per.'));
+        $this->assertSame('Penyisihan', Istilah::babak('penyisihan'));
+
+        Istilah::pakaiPaket('internasional');
+        $this->assertSame('RANK', Istilah::atau('peringkat', 'Per.', 'laporan'));
+        $this->assertSame('Lane', Istilah::atau('lintasan', 'Lint.'));
+        $this->assertSame('Preliminaries', Istilah::babak('Penyisihan'));
+        $this->assertSame('Semi-Finals', Istilah::babak('Semi Final'));
+        $this->assertSame('Final A', Istilah::babak('Final A'));
+        $this->assertSame('Lari 60 m Boys', Istilah::namaNomor('Lari 60 m putra', 'putra'));
+        $this->assertSame('Estafet 4 × 50 m Mixed', Istilah::namaNomor('Estafet 4 × 50 m mixed'));
+        $this->assertSame('Lari Putraputra', Istilah::namaNomor('Lari Putraputra', 'putri'));
+        $this->assertSame('AG 8 dan AG 10', Istilah::kelompokUmur('KU 8 dan KU 10'));
+        $this->assertSame(['nama' => 'Lari 60 m Girls', 'kategori' => 'putri', 'kelompok_umur' => 'AG 12'], Istilah::nomor(['nama' => 'Lari 60 m putri', 'kategori' => 'putri', 'kelompok_umur' => 'KU 12']));
+
+        setting('Istilah.isian', json_encode(['dns' => ['web' => 'Absen', 'laporan' => 'DNS'], 'lolos_waktu' => ['web' => 'qq', 'laporan' => 'q']]));
+        Istilah::lupakan();
+        $this->assertSame('Absen', Istilah::kode('DNS'));
+        $this->assertSame('DNS', Istilah::kode('DNS', 'laporan'));
+        $this->assertSame('qq', Istilah::kode('q'));
+        $this->assertSame('Q', Istilah::kode('Q'));
+        $this->assertSame('Absen', App\Libraries\Hasil\Peringkat::teks('DNS'));
+    }
+
     public function testBawaanIndonesiaTanpaDataApaPun(): void
     {
         $this->assertSame(0, $this->db->table('settings')->where('class', 'Config\Istilah')->countAllResults());

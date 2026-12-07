@@ -4,6 +4,7 @@ namespace App\Libraries\Hasil;
 
 use App\Libraries\HariLomba\DaftarPeserta;
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\Istilah;
 use App\Libraries\KertasPdf;
 use App\Libraries\Panel\EksporExcel;
 
@@ -16,6 +17,9 @@ use App\Libraries\Panel\EksporExcel;
  * lintasan; start bersama berkolom Kelompok (bila lebih dari satu) dan
  * Urutan; lapangan hanya Urutan. Babak berperingkat gabungan (Final beberapa
  * heat, start bersama beberapa kelompok) diberi catatan di PDF.
+ *
+ * Judul kolom, nama nomor, nama lembar babak, dan kode keterangan memakai
+ * label laporan Pengaturan > Istilah (F15-13, K273); nama berkas tetap.
  *
  *     $unduhan = new UnduhanHasil($nomor, $semuaBabak);   // HasilLomba::nomor(), ::semuaBabak()
  *     $unduhan->pdf('f4');
@@ -50,23 +54,25 @@ final class UnduhanHasil
 
     public function pdf(string $kertas = KertasPdf::A4): string
     {
-        return PdfHariLomba::pdf('Hasil ' . $this->nomor['nama'] . ' ' . $this->nomor['kelompok_umur'], $this->html(...), $kertas);
+        $nomor = Istilah::nomor($this->nomor, 'laporan');
+
+        return PdfHariLomba::pdf('Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'], $this->html(...), $kertas);
     }
 
     public function excel(): EksporExcel
     {
         $beregu = $this->nomor['jenis'] === 'beregu';
         $kolom  = [
-            'peringkat'  => ['judul' => 'Peringkat', 'jenis' => 'angka'],
+            'peringkat'  => ['judul' => Istilah::laporan('peringkat'), 'jenis' => 'angka'],
             // Hasil lapangan apa adanya (F12-02, K197); judul menurut cara start per babak (F15-11).
-            'seri'        => ['judul' => 'Heat', 'jenis' => 'angka'],
-            'lintasan'    => ['judul' => 'Lintasan', 'jenis' => 'angka'],
+            'seri'        => ['judul' => Istilah::laporan('heat'), 'jenis' => 'angka'],
+            'lintasan'    => ['judul' => Istilah::laporan('lintasan'), 'jenis' => 'angka'],
             'urutan_tiba' => ['judul' => 'Urutan Tiba', 'jenis' => 'angka'],
-            'nomor_dada' => 'BIB',
+            'nomor_dada' => Istilah::laporan('bib'),
             'nama'       => $beregu ? 'Regu' : 'Nama',
             'anggota'    => 'Anggota',
-            'sekolah'    => 'Sekolah',
-            'prestasi'   => 'Prestasi (' . JenisHasil::LABEL[$this->nomor['jenis_hasil']] . (! empty($this->nomor['waktu_tangan']) ? ' tangan' : '') . ')',
+            'sekolah'    => Istilah::laporan('sekolah'),
+            'prestasi'   => Istilah::laporan('prestasi') . ' (' . JenisHasil::LABEL[$this->nomor['jenis_hasil']] . (! empty($this->nomor['waktu_tangan']) ? ' tangan' : '') . ')',
             'keterangan' => 'Keterangan',
         ];
 
@@ -91,7 +97,7 @@ final class UnduhanHasil
         $utama = null;
 
         foreach ($this->babak as $b) {
-            $lembar = (new EksporExcel(DaftarPeserta::judulLembar($b['nama'], $pakai), self::kolomBabak($kolom, CaraStart::tampilHasil($this->nomor, $b)['kolom'])))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + [
+            $lembar = (new EksporExcel(DaftarPeserta::judulLembar(Istilah::babak($b['nama'], 'laporan'), $pakai), self::kolomBabak($kolom, CaraStart::tampilHasil($this->nomor, $b, 'laporan')['kolom'])))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + [
                 'acara'      => $b['nomor_acara'] ?? null,
                 'peringkat'  => $h['peringkat'],
                 'seri'        => $h['seri'],
@@ -102,9 +108,9 @@ final class UnduhanHasil
                 'anggota'    => implode(', ', $h['anggota']),
                 'sekolah'    => $h['sekolah'],
                 'prestasi'   => $h['prestasi_teks'],
-                'keterangan' => trim(($h['keterangan'] === null ? '' : $h['keterangan'] . ' (' . Peringkat::KETERANGAN[$h['keterangan']] . (($h['pasal'] ?? null) !== null ? ', ' . $h['pasal'] : '') . ')')
+                'keterangan' => trim(($h['keterangan'] === null ? '' : Istilah::kode($h['keterangan'], 'laporan') . ' (' . Peringkat::KETERANGAN[$h['keterangan']] . (($h['pasal'] ?? null) !== null ? ', ' . $h['pasal'] : '') . ')')
                     // Rekor kejuaraan (F11-06).
-                    . (! empty($h['rekor']) ? ' ' . Rekor::TANDA . ' (' . Rekor::ARTI_TANDA . ')' : '')),
+                    . (! empty($h['rekor']) ? ' ' . Istilah::kode(Rekor::TANDA, 'laporan') . ' (' . Rekor::ARTI_TANDA . ')' : '')),
             ], $b['hasil']));
 
             if ($utama === null) {
@@ -131,10 +137,10 @@ final class UnduhanHasil
         if ($tempat['seri'] === null) {
             unset($kolom['seri']);
         } else {
-            $kolom['seri'] = ['judul' => $tempat['seri'], 'jenis' => 'angka'];
+            $kolom['seri'] = ['judul' => CaraStart::label($tempat['seri'], 'laporan'), 'jenis' => 'angka'];
         }
 
-        $kolom['lintasan'] = ['judul' => $tempat['tempat'], 'jenis' => 'angka'];
+        $kolom['lintasan'] = ['judul' => CaraStart::label($tempat['tempat'], 'laporan'), 'jenis' => 'angka'];
 
         return $kolom;
     }

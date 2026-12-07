@@ -102,7 +102,6 @@ final class BukuHasil
     /**
      * Jenis babak (`HasilLomba::JENIS_BABAK`) => kunci istilah.
      */
-    private const ISTILAH_BABAK = ['Penyisihan' => 'penyisihan', 'Semi final' => 'semi_final', 'Final' => 'final'];
 
     private BaseConnection $db;
     private HasilLomba $hasil;
@@ -680,9 +679,7 @@ final class BukuHasil
      */
     public static function namaBabak(string $nama): string
     {
-        $jenis = HasilLomba::jenisBabak($nama);
-
-        return $jenis !== null && mb_strtolower(str_replace([' ', '-'], '', $nama)) === mb_strtolower(str_replace(' ', '', $jenis)) ? Istilah::laporan(self::ISTILAH_BABAK[$jenis]) : $nama;
+        return Istilah::babak($nama, 'laporan');
     }
 
     /**
