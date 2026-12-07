@@ -87,7 +87,7 @@ final class BukuHasil
     /**
      * Versi tata letak; naikkan bila bentuk PDF berubah supaya tembolok lama tidak dipakai.
      */
-    public const VERSI = 1;
+    public const VERSI = 2;
 
     /**
      * Folder tembolok PDF.
@@ -269,7 +269,7 @@ final class BukuHasil
             'final'     => $b['final'],
             'tata'      => $tata,
             'beregu'    => $beregu,
-            'prestasi'  => self::labelPrestasi($jenis),
+            'prestasi'  => $tata === 'tinggi' ? Istilah::laporan('tinggi') : self::labelPrestasi($jenis),
             'baris'     => $baris,
             'heat'      => [],
             'sebutan'   => $tata === CaraStart::BERSAMA ? Istilah::laporan('kelompok_start') : Istilah::laporan('heat'),
@@ -372,10 +372,6 @@ final class BukuHasil
             $prestasi = self::tulisPrestasi((string) $h['prestasi_teks'], $jenis) . ($kode === null ? '' : ' ' . $kode);
         }
 
-        if (! empty($h['rekor'])) {
-            $prestasi .= ' ' . Istilah::laporan('rekor');
-        }
-
         $regu     = $beregu ? (string) substr((string) strrchr((string) $h['kunci'], ':'), 1) : '';
         $komponen = (array) ($nomor['komponen'] ?? []);
         $rincian  = [];
@@ -394,6 +390,8 @@ final class BukuHasil
             'yr'        => $beregu ? '' : (string) ($tahun['atlet'][$h['kunci']] ?? ''),
             'sekolah'   => (string) $h['sekolah'],
             'prestasi'  => trim($prestasi),
+            // Rekor kejuaraan di kolom sendiri tanpa judul, supaya prestasi tetap lurus (K295).
+            'rekor'     => empty($h['rekor']) ? '' : Istilah::laporan('rekor'),
             'tanda'     => '',
             'anggota'   => $beregu ? ($tahun['anggota'][$h['kunci']] ?? []) : [],
             'percobaan' => array_map(static fn (string $p): string => self::tulisPrestasi($p, JenisHasil::POIN), $h['percobaan_teks'] ?? []),
@@ -637,6 +635,19 @@ final class BukuHasil
             JenisHasil::POIN, JenisHasil::MULTI => 'poin',
             default           => 'prestasi',
         });
+    }
+
+    /**
+     * Lebar kolom (mm) yang memuat judulnya tanpa turun baris, paling sedikit
+     * `$minimal`: Courier New `UKURAN_HURUF` pt selebar 0,6 em per huruf,
+     * ditambah padding sel. Judul kolom dari Pengaturan > Istilah bisa
+     * pendek (RANK, YR) atau panjang (Peringkat, Tahun lahir), K295.
+     */
+    public static function lebarKolom(string $judul, int $minimal): int
+    {
+        $huruf = self::UKURAN_HURUF * 0.6 * 25.4 / 72;
+
+        return max($minimal, (int) ceil(mb_strlen($judul) * $huruf + 2.5));
     }
 
     /**

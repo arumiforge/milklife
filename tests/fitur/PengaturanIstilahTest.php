@@ -61,7 +61,16 @@ final class PengaturanIstilahTest extends UjiBasisData
         $this->assertSame('BIB', Istilah::web('bib'));
         $this->assertSame('BIB', Istilah::laporan('bib'));
         $this->assertSame('Heat', Istilah::web('heat'));
-        $this->assertSame('indonesia', Istilah::paketSekarang());
+        // Bawaan sistem = paket Indonesia, kecuali judul kolom hasil yang memakai label Internasional (K295).
+        $this->assertSame('RANK', Istilah::laporan('peringkat'));
+        $this->assertSame('YR', Istilah::laporan('tahun_lahir'));
+        $this->assertSame('Time', Istilah::laporan('waktu'));
+        $this->assertSame('Distance', Istilah::laporan('jarak'));
+        $this->assertSame('Height', Istilah::laporan('tinggi'));
+        $this->assertSame('Points', Istilah::laporan('poin'));
+        $this->assertSame('Peringkat', Istilah::bawaan('peringkat', 'indonesia'));
+        $this->assertNull(Istilah::paketSekarang());
+        $this->assertTrue(Istilah::masihBawaan());
         $this->assertSame(
             'Lolos ke babak berikutnya: 2 terbaik tiap heat (Q) dan 3 prestasi terbaik berikutnya (q).',
             Istilah::web('aturan_lolos', ['n' => 2, 'm' => 3]),
@@ -77,6 +86,7 @@ final class PengaturanIstilahTest extends UjiBasisData
         $this->assertSame('COMP', Istilah::web('bib'), 'Isian baru langsung terbaca dalam permintaan yang sama.');
         $this->assertSame('BIB', Istilah::laporan('bib'));
         $this->assertNull(Istilah::paketSekarang());
+        $this->assertFalse(Istilah::masihBawaan());
 
         $this->expectException(InvalidArgumentException::class);
         Istilah::web('tidak_ada');
@@ -110,7 +120,8 @@ final class PengaturanIstilahTest extends UjiBasisData
         $this->assertSame('BIB', $xpath->query('//input[@id="web-bib"]')->item(0)->getAttribute('value'));
         $this->assertSame('12', $xpath->query('//input[@id="laporan-bib"]')->item(0)->getAttribute('maxlength'));
         $this->assertSame(0, $xpath->query('//button[@data-kembalikan]')->length, 'Belum ada yang diubah, jadi belum ada tombol Kembalikan bawaan.');
-        $this->assertSame('indonesia', $xpath->query('//*[@data-paket-sekarang]')->item(0)->getAttribute('data-paket-sekarang'));
+        $this->assertSame('bawaan', $xpath->query('//*[@data-paket-sekarang]')->item(0)->getAttribute('data-paket-sekarang'));
+        $this->assertSame('RANK', $xpath->query('//input[@id="laporan-peringkat"]')->item(0)->getAttribute('value'));
 
         foreach (['indonesia', 'internasional'] as $paket) {
             $tombol = $xpath->query('//button[@data-paket="' . $paket . '"]')->item(0);
@@ -197,18 +208,22 @@ final class PengaturanIstilahTest extends UjiBasisData
         $this->assertSame('RANK', Istilah::web('peringkat'));
         $this->assertNull(Istilah::paketSekarang());
 
-        // Kembalikan satu baris saja.
-        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['kembalikan' => 'peringkat']);
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah Peringkat kembali ke bawaan.');
+        // Kembalikan satu baris saja. Peringkat sudah RANK = bawaan sistem (K295), jadi tanpa tombol.
+        $this->assertSame(0, $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT))->query('//tr[@data-istilah="peringkat"]//button[@data-kembalikan]')->length);
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['kembalikan' => 'sekolah']);
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah Sekolah kembali ke bawaan.');
         Services::resetSingle('settings');
-        $this->assertSame('Peringkat', Istilah::laporan('peringkat'));
+        $this->assertSame('Sekolah', Istilah::web('sekolah'));
+        $this->assertSame('Sekolah', Istilah::laporan('sekolah'));
 
-        // Paket Indonesia: semua kembali ke bawaan dan isian tersimpan dibuang.
+        // Paket Indonesia: semua label Indonesia, termasuk judul kolom hasil yang bawaannya Internasional.
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/paket', ['paket' => 'indonesia']);
         $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Paket Indonesia dipakai untuk semua label web dan laporan. Label masih bisa diubah satu per satu.');
         Services::resetSingle('settings');
         $this->assertSame('indonesia', Istilah::paketSekarang());
-        $this->assertSame('', (string) setting('Istilah.isian'));
+        $this->assertSame('Peringkat', Istilah::laporan('peringkat'));
+        $this->assertSame('Tahun lahir', Istilah::laporan('tahun_lahir'));
+        $this->assertSame(array_keys(array_filter(Istilah::DAFTAR, static fn (array $b): bool => isset($b['awal']))), array_keys(json_decode((string) setting('Istilah.isian'), true)));
         $this->assertSame(4, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISTILAH)->countAllResults());
 
         // Paket yang sudah terpakai: tidak dicatat lagi.

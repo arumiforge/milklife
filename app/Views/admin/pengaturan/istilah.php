@@ -14,6 +14,7 @@
  * @var array<string, string>                                                $galat    pesan per kotak
  * @var array<string, list<array{kunci: string, istilah: string, web: string, laporan: string, bawaan: string, panjang: int, dipakai: string, disunting: bool}>> $kelompok
  * @var string|null                                                          $paket    paket yang sama persis dengan label sekarang
+ * @var bool                                                                 $bawaan   semua label masih bawaan sistem
  *
  * ikon-sprite: languages rotate-ccw check globe flag
  */
@@ -49,9 +50,11 @@ $kartu = kelas_kartu();
 
     <section class="<?= $kartu ?> space-y-3" aria-labelledby="judul-paket-istilah">
         <h2 id="judul-paket-istilah" class="flex items-center gap-2 text-lg font-bold text-gray-900"><?= ikon('languages', 'text-primary-700') ?> Paket istilah</h2>
-        <p class="text-sm text-gray-600" data-paket-sekarang="<?= esc($paket ?? 'campuran', 'attr') ?>">
+        <p class="text-sm text-gray-600" data-paket-sekarang="<?= esc($paket ?? ($bawaan ? 'bawaan' : 'campuran'), 'attr') ?>">
             <?php if ($paket !== null) : ?>
                 Semua label sekarang memakai paket <strong><?= esc(Istilah::PAKET[$paket]) ?></strong>.
+            <?php elseif ($bawaan) : ?>
+                Semua label sekarang memakai <strong>bawaan sistem</strong>: paket Indonesia, kecuali judul kolom hasil (Peringkat, Tahun lahir, Waktu, Jarak, Tinggi, Poin) yang memakai label Internasional supaya tabel PDF ringkas.
             <?php else : ?>
                 Label sekarang campuran: sudah diubah satu per satu.
             <?php endif ?>

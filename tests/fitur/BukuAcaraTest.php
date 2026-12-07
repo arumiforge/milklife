@@ -185,11 +185,13 @@ final class BukuAcaraTest extends UjiBasisData
         $this->assertMatchesRegularExpression('/\n\s*1\s*\|\s*M\s*I\s*L\s*K\s*L\s*I\s*F\s*E/', $teks[0]);
         $this->assertStringNotContainsString(' dari ', $teks[0]);
         $this->assertStringContainsString('{PAGENO} | ', BingkaiBuku::kaki('MilkLife Athletics'));
-        $this->assertSame('7 | M I L K L I F E   A T H L E T I C S', str_replace("\u{00A0}", ' ', BingkaiBuku::teksKaki('7', 'MILKLIFE ATHLETICS')));
+        $this->assertSame('7 | MILKLIFE ATHLETICS', BingkaiBuku::teksKaki('7', ' MILKLIFE   ATHLETICS'));
+        // Renggang huruf dari CSS, bukan spasi di antara huruf: spasi Caladea di mPDF terlalu sempit (K295).
+        $this->assertMatchesRegularExpression('/letter-spacing: [0-9.]+mm; word-spacing: [0-9.]+mm/', BingkaiBuku::kaki('MilkLife Athletics'));
 
         // Kaki dari Pengaturan > Buku.
         setting('Buku.kaki', 'Seri Dua');
-        $this->assertStringContainsString('S E R I', str_replace("\u{00A0}", ' ', BingkaiBuku::kaki()));
+        $this->assertStringContainsString('{PAGENO} | SERI DUA', BingkaiBuku::kaki());
     }
 
     public function testSampulHanyaBilaDiunggah(): void

@@ -6,7 +6,8 @@
  *
  * - `lintasan` dan `bersama`: tabel per heat atau kelompok (PL urut isian
  *   juri, angin per heat bila diisi, Q/q), lalu peringkat gabungan; satu
- *   heat = satu tabel. Regu hanya sekolah + regu di tabel heat, anggota di
+ *   heat = satu tabel. Angin selalu di atas tabelnya, sebaris dengan judul
+ *   heat atau sendiri bila hanya satu heat (gaya Hy-Tek, K295). Regu hanya sekolah + regu di tabel heat, anggota di
  *   tabel gabungan.
  * - `lapangan`: satu daftar, lalu seri percobaan 1–6 dengan angin per
  *   lompatan bila diisi.
@@ -18,8 +19,13 @@
  * @var int                  $perBaris ketinggian per baris tabel Lompat Tinggi
  */
 
+use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Istilah;
+
+$peringkat = Istilah::laporan('peringkat');
+$lebarPl   = BukuHasil::lebarKolom($peringkat, 10);
+$tahun     = Istilah::laporan('tahun_lahir');
 
 $tabel = static fn (array $baris, array $opsi = []): string => view('hasil/buku_hasil_pdf/_tabel', $opsi + [
     'baris' => $baris, 'beregu' => $b['beregu'], 'prestasi' => $b['prestasi'], 'tanda' => false, 'anggota' => true, 'rincian' => false,
@@ -40,8 +46,8 @@ $angin    = static fn (string $a): string => $a === '' ? '' : Istilah::laporan('
         <h4 class="gabungan" data-gabungan><?= esc($b['gabungan']) ?></h4>
         <?= $tabel($b['baris'], ['tanda' => $adaTanda($b['baris'])]) ?>
     <?php else : ?>
+        <?php if ($b['angin'] !== '') : ?><h4 data-angin><?= esc($angin($b['angin'])) ?></h4><?php endif ?>
         <?= $tabel($b['baris'], ['tanda' => $adaTanda($b['baris'])]) ?>
-        <?php if ($b['angin'] !== '') : ?><div class="angin" data-angin><?= esc($angin($b['angin'])) ?></div><?php endif ?>
     <?php endif ?>
 
 <?php elseif ($b['tata'] === 'multi') : ?>
@@ -52,10 +58,10 @@ $angin    = static fn (string $a): string => $a === '' ? '' : Istilah::laporan('
                 <tr>
                     <th width="14mm"><?= esc(Istilah::laporan('bib')) ?></th>
                     <th width="46mm">Nama atlet</th>
-                    <th width="13mm"><?= esc(Istilah::laporan('tahun_lahir')) ?></th>
+                    <th width="<?= BukuHasil::lebarKolom($tahun, 9) ?>mm"><?= esc($tahun) ?></th>
                     <th><?= esc(Istilah::laporan('sekolah')) ?></th>
-                    <th width="24mm" class="kanan"><?= esc($k['label']) ?></th>
-                    <th width="18mm" class="kanan"><?= esc(Istilah::laporan('poin')) ?></th>
+                    <th width="<?= BukuHasil::lebarKolom($k['label'], 18) ?>mm"><?= esc($k['label']) ?></th>
+                    <th width="<?= BukuHasil::lebarKolom(Istilah::laporan('poin'), 16) ?>mm"><?= esc(Istilah::laporan('poin')) ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -65,8 +71,8 @@ $angin    = static fn (string $a): string => $a === '' ? '' : Istilah::laporan('
                         <td><?= esc($r['nama']) ?></td>
                         <td><?= esc($r['yr']) ?></td>
                         <td><?= esc($r['sekolah']) ?></td>
-                        <td class="kanan"><?= esc($r['nilai']) ?></td>
-                        <td class="kanan"><?= $r['poin'] ?></td>
+                        <td><?= esc($r['nilai']) ?></td>
+                        <td><?= $r['poin'] ?></td>
                     </tr>
                 <?php endforeach ?>
             </tbody>
@@ -82,7 +88,7 @@ $angin    = static fn (string $a): string => $a === '' ? '' : Istilah::laporan('
         <table class="hasil" data-tabel-percobaan>
             <thead>
                 <tr>
-                    <th width="21mm"><?= esc(Istilah::laporan('peringkat')) ?></th>
+                    <th width="<?= $lebarPl ?>mm"><?= esc($peringkat) ?></th>
                     <th>Nama atlet</th>
                     <?php for ($i = 1; $i <= $b['percobaan']; $i++) : ?><th width="16mm" class="coba"><?= $i ?></th><?php endfor ?>
                 </tr>
@@ -106,7 +112,7 @@ $angin    = static fn (string $a): string => $a === '' ? '' : Istilah::laporan('
             <table class="hasil" data-tabel-ketinggian>
                 <thead>
                     <tr>
-                        <th width="21mm"><?= esc(Istilah::laporan('peringkat')) ?></th>
+                        <th width="<?= $lebarPl ?>mm"><?= esc($peringkat) ?></th>
                         <th>Nama atlet</th>
                         <?php foreach ($tinggi as $cm) : ?><th width="13mm" class="coba"><?= $cm ?></th><?php endforeach ?>
                     </tr>

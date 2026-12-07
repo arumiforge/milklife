@@ -3,12 +3,15 @@
  * Perolehan medali per KU di penutup Buku Hasil (F15-15, K294 butir 3):
  * sekolah, Emas, Perak, Perunggu, Total; urutan juknis (emas, lalu perak,
  * lalu perunggu; masih sama = peringkat bersama). Hanya Final yang tercetak
- * di buku ini.
+ * di buku ini. Angka rata kiri seperti tabel hasil (K295).
  *
  * @var list<array{label: string, baris: list<array<string, mixed>>}> $medali `BukuHasil::data()['medali']`
  */
 
+use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Istilah;
+
+$peringkat = Istilah::laporan('peringkat');
 ?>
 <div data-medali>
 <?php foreach ($medali as $ku) : ?>
@@ -16,12 +19,12 @@ use App\Libraries\Istilah;
     <table class="hasil" data-medali-ku="<?= esc($ku['label'], 'attr') ?>">
         <thead>
             <tr>
-                <th width="21mm"><?= esc(Istilah::laporan('peringkat')) ?></th>
+                <th width="<?= BukuHasil::lebarKolom($peringkat, 10) ?>mm"><?= esc($peringkat) ?></th>
                 <th><?= esc(Istilah::laporan('sekolah')) ?></th>
-                <th width="18mm" class="kanan"><?= esc(Istilah::laporan('emas')) ?></th>
-                <th width="18mm" class="kanan"><?= esc(Istilah::laporan('perak')) ?></th>
-                <th width="20mm" class="kanan"><?= esc(Istilah::laporan('perunggu')) ?></th>
-                <th width="16mm" class="kanan">Total</th>
+                <th width="<?= BukuHasil::lebarKolom(Istilah::laporan('emas'), 14) ?>mm"><?= esc(Istilah::laporan('emas')) ?></th>
+                <th width="<?= BukuHasil::lebarKolom(Istilah::laporan('perak'), 14) ?>mm"><?= esc(Istilah::laporan('perak')) ?></th>
+                <th width="<?= BukuHasil::lebarKolom(Istilah::laporan('perunggu'), 14) ?>mm"><?= esc(Istilah::laporan('perunggu')) ?></th>
+                <th width="14mm">Total</th>
             </tr>
         </thead>
         <tbody>
@@ -29,10 +32,10 @@ use App\Libraries\Istilah;
                 <tr>
                     <td><?= $r['peringkat'] ?></td>
                     <td><?= esc($r['sekolah']) ?></td>
-                    <td class="kanan"><?= $r['emas'] ?></td>
-                    <td class="kanan"><?= $r['perak'] ?></td>
-                    <td class="kanan"><?= $r['perunggu'] ?></td>
-                    <td class="kanan"><?= $r['jumlah'] ?></td>
+                    <td><?= $r['emas'] ?></td>
+                    <td><?= $r['perak'] ?></td>
+                    <td><?= $r['perunggu'] ?></td>
+                    <td><?= $r['jumlah'] ?></td>
                 </tr>
             <?php endforeach ?>
         </tbody>

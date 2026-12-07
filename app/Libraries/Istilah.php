@@ -13,10 +13,13 @@ use InvalidArgumentException;
  *     Istilah::laporan('sekolah');                          // 'Sekolah', atau 'TEAM'
  *     Istilah::web('aturan_lolos', ['n' => 2, 'm' => 3]);   // tempat {n} dan {m} diisi angka
  *
- * - Daftar kunci tetap di kode (`DAFTAR`): bawaan Indonesia, bawaan
- *   Internasional (gaya Hy-Tek), batas panjang, dan tempat pemakaian.
+ * - Daftar kunci tetap di kode (`DAFTAR`): paket Indonesia, paket
+ *   Internasional (gaya Hy-Tek), bawaan sistem, batas panjang, dan tempat
+ *   pemakaian. Bawaan sistem = paket Indonesia, kecuali judul kolom hasil
+ *   Peringkat, Tahun lahir, Waktu, Jarak, Tinggi, dan Poin yang memakai label
+ *   Internasional supaya tabel PDF ringkas (`awal`, K295).
  * - Isian admin disimpan di `setting('Istilah.isian')` (`Config\Istilah`)
- *   sebagai JSON, hanya yang berbeda dari bawaan Indonesia. Label kosong atau
+ *   sebagai JSON, hanya yang berbeda dari bawaan sistem. Label kosong atau
  *   rusak kembali ke bawaan. Ikut cadangan pengaturan (tabel `settings`).
  * - Dibaca sekali per permintaan: hasil urai JSON disimpan selama teks
  *   tersimpannya sama (`setting()` sendiri sudah menembolok per permintaan).
@@ -75,11 +78,12 @@ final class Istilah
      * - `kelompok`: kunci `KELOMPOK`.
      * - `istilah`: nama istilah di halaman pengaturan.
      * - `indonesia`, `internasional`: isi paket.
+     * - `awal`: bawaan sistem bila berbeda dari paket Indonesia (K295).
      * - `panjang`: huruf terbanyak label.
      * - `dipakai`: tempat pemakaian, untuk admin.
      * - `angka`: tempat angka yang wajib ada di label (kalimat aturan lolos).
      *
-     * @var array<string, array{kelompok: string, istilah: string, indonesia: string, internasional: string, panjang: int, dipakai: string, angka?: list<string>}>
+     * @var array<string, array{kelompok: string, istilah: string, indonesia: string, internasional: string, awal?: string, panjang: int, dipakai: string, angka?: list<string>}>
      */
     public const DAFTAR = [
         // Atlet dan sekolah
@@ -112,7 +116,7 @@ final class Istilah
             'dipakai'  => 'Nama nomor beregu campuran',
         ],
         'tahun_lahir' => [
-            'kelompok' => 'atlet', 'istilah' => 'Tahun lahir', 'indonesia' => 'Tahun lahir', 'internasional' => 'YR', 'panjang' => 16,
+            'kelompok' => 'atlet', 'istilah' => 'Tahun lahir', 'indonesia' => 'Tahun lahir', 'internasional' => 'YR', 'awal' => 'YR', 'panjang' => 16,
             'dipakai'  => 'Kolom daftar peserta dan hasil',
         ],
 
@@ -148,7 +152,7 @@ final class Istilah
 
         // Kolom hasil
         'peringkat' => [
-            'kelompok' => 'kolom', 'istilah' => 'Peringkat', 'indonesia' => 'Peringkat', 'internasional' => 'RANK', 'panjang' => 16,
+            'kelompok' => 'kolom', 'istilah' => 'Peringkat', 'indonesia' => 'Peringkat', 'internasional' => 'RANK', 'awal' => 'RANK', 'panjang' => 16,
             'dipakai'  => 'Kolom hasil dan klasemen',
         ],
         'prestasi' => [
@@ -156,15 +160,19 @@ final class Istilah
             'dipakai'  => 'Kolom hasil, lembar juri, isian wasit',
         ],
         'waktu' => [
-            'kelompok' => 'kolom', 'istilah' => 'Prestasi waktu', 'indonesia' => 'Waktu', 'internasional' => 'Time', 'panjang' => 16,
+            'kelompok' => 'kolom', 'istilah' => 'Prestasi waktu', 'indonesia' => 'Waktu', 'internasional' => 'Time', 'awal' => 'Time', 'panjang' => 16,
             'dipakai'  => 'Kolom hasil nomor lari dan jalan',
         ],
         'jarak' => [
-            'kelompok' => 'kolom', 'istilah' => 'Prestasi jarak', 'indonesia' => 'Jarak', 'internasional' => 'Distance', 'panjang' => 16,
+            'kelompok' => 'kolom', 'istilah' => 'Prestasi jarak', 'indonesia' => 'Jarak', 'internasional' => 'Distance', 'awal' => 'Distance', 'panjang' => 16,
             'dipakai'  => 'Kolom hasil nomor lompat dan lempar',
         ],
+        'tinggi' => [
+            'kelompok' => 'kolom', 'istilah' => 'Prestasi tinggi', 'indonesia' => 'Tinggi', 'internasional' => 'Height', 'awal' => 'Height', 'panjang' => 16,
+            'dipakai'  => 'Kolom hasil nomor lompat tinggi',
+        ],
         'poin' => [
-            'kelompok' => 'kolom', 'istilah' => 'Prestasi poin', 'indonesia' => 'Poin', 'internasional' => 'Points', 'panjang' => 16,
+            'kelompok' => 'kolom', 'istilah' => 'Prestasi poin', 'indonesia' => 'Poin', 'internasional' => 'Points', 'awal' => 'Points', 'panjang' => 16,
             'dipakai'  => 'Kolom hasil nomor multi-lomba dan klasemen poin',
         ],
         'angin' => [
@@ -272,7 +280,7 @@ final class Istilah
     }
 
     /**
-     * Label tersimpan atau bawaan Indonesia, tanpa mengisi tempat angka.
+     * Label tersimpan atau bawaan sistem, tanpa mengisi tempat angka.
      */
     public static function label(string $kunci, string $jenis): string
     {
@@ -288,11 +296,16 @@ final class Istilah
     }
 
     /**
-     * Isi paket untuk satu istilah; bawaan sistem = paket Indonesia.
+     * Bawaan sistem satu istilah (tanpa `$paket`), atau isi satu paket.
+     * Bawaan sistem = paket Indonesia, kecuali istilah yang punya `awal` (K295).
      */
-    public static function bawaan(string $kunci, string $paket = 'indonesia'): string
+    public static function bawaan(string $kunci, ?string $paket = null): string
     {
         self::pastikanKunci($kunci);
+
+        if ($paket === null) {
+            return self::DAFTAR[$kunci]['awal'] ?? self::DAFTAR[$kunci]['indonesia'];
+        }
 
         if (! isset(self::PAKET[$paket])) {
             throw new InvalidArgumentException('Paket istilah tidak dikenal: ' . $paket);
@@ -313,16 +326,17 @@ final class Istilah
         foreach (self::DAFTAR as $kunci => $butir) {
             $web     = self::label($kunci, 'web');
             $laporan = self::label($kunci, 'laporan');
+            $bawaan  = self::bawaan($kunci);
 
             $hasil[$butir['kelompok']][] = [
                 'kunci'     => $kunci,
                 'istilah'   => $butir['istilah'],
                 'web'       => $web,
                 'laporan'   => $laporan,
-                'bawaan'    => $butir['indonesia'],
+                'bawaan'    => $bawaan,
                 'panjang'   => $butir['panjang'],
                 'dipakai'   => $butir['dipakai'],
-                'disunting' => $web !== $butir['indonesia'] || $laporan !== $butir['indonesia'],
+                'disunting' => $web !== $bawaan || $laporan !== $bawaan,
             ];
         }
 
@@ -356,6 +370,23 @@ final class Istilah
     }
 
     /**
+     * Semua label web dan laporan masih bawaan sistem (belum ada isian admin
+     * yang berbeda).
+     */
+    public static function masihBawaan(): bool
+    {
+        foreach (array_keys(self::DAFTAR) as $kunci) {
+            $bawaan = self::bawaan($kunci);
+
+            if (self::label($kunci, 'web') !== $bawaan || self::label($kunci, 'laporan') !== $bawaan) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Rapikan label ketikan admin: satu baris, spasi berlebih dibuang.
      */
     public static function rapikan(string $nilai): string
@@ -374,7 +405,7 @@ final class Istilah
         $butir = self::DAFTAR[$kunci];
 
         if ($nilai === '') {
-            return 'belum diisi. Tulis labelnya, misalnya "' . $butir['indonesia'] . '".';
+            return 'belum diisi. Tulis labelnya, misalnya "' . self::bawaan($kunci) . '".';
         }
 
         if (mb_strlen($nilai) > $butir['panjang']) {
@@ -384,14 +415,14 @@ final class Istilah
         $hilang = array_values(array_filter($butir['angka'] ?? [], static fn (string $tempat): bool => ! str_contains($nilai, $tempat)));
 
         if ($hilang !== []) {
-            return 'harus memuat ' . implode(' dan ', $hilang) . ' sebagai tempat angka. Contoh: "' . $butir['indonesia'] . '".';
+            return 'harus memuat ' . implode(' dan ', $hilang) . ' sebagai tempat angka. Contoh: "' . self::bawaan($kunci) . '".';
         }
 
         return null;
     }
 
     /**
-     * Simpan semua label. Label yang sama dengan bawaan Indonesia tidak
+     * Simpan semua label. Label yang sama dengan bawaan sistem tidak
      * disimpan, jadi bawaan yang berubah di kode ikut terpakai. Label harus
      * sudah lolos `periksa()`.
      *

@@ -13,7 +13,10 @@ use Mpdf\Mpdf;
  *   ditambah Caladea (OFL, `font/OFL-Caladea.txt`) untuk kaki;
  * - **kaki gaya contoh Hasil POPDA**: "n | N A M A  A C A R A" rata kiri,
  *   tebal miring berspasi, garis tipis di atasnya, tanpa jumlah halaman
- *   (`kaki()`, teks dari `PengaturanBuku::teksKaki()`);
+ *   (`kaki()`, teks dari `PengaturanBuku::teksKaki()`). Jarak huruf dan kata
+ *   memakai `letter-spacing` dan `word-spacing`, bukan spasi di antara huruf:
+ *   spasi Caladea di mPDF terlalu sempit sehingga kaki terbaca
+ *   "2|MILKLIFE" (K295);
  * - **sampul** gambar unggahan satu halaman penuh tanpa kepala dan kaki
  *   (`tulisSampul()`); tanpa gambar, tanpa sampul. Nomor halaman isi mulai
  *   dari 1 setelah sampul;
@@ -52,6 +55,13 @@ final class BingkaiBuku
      * Ukuran huruf kaki (pt).
      */
     public const UKURAN_KAKI = 9;
+
+    /**
+     * Jarak antarhuruf dan tambahan jarak antarkata kaki (CSS mPDF).
+     */
+    public const JARAK_HURUF_KAKI = '0.6mm';
+
+    public const JARAK_KATA_KAKI = '1.4mm';
 
     /**
      * Margin kiri dan kanan isi (mm).
@@ -99,23 +109,12 @@ final class BingkaiBuku
     }
 
     /**
-     * Teks berspasi gaya contoh: huruf dipisah satu spasi, kata dipisah dua
-     * spasi tak putus. "Milk Life" => "M I L K  L I F E".
-     */
-    public static function renggang(string $teks): string
-    {
-        $kata = preg_split('/\s+/u', trim($teks), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-
-        return implode(" \u{00A0} ", array_map(static fn (string $k): string => implode(' ', mb_str_split($k)), $kata));
-    }
-
-    /**
-     * Teks kaki untuk halaman `$halaman`: "12 | M I L K L I F E …" (untuk uji
-     * dan tampilan pratinjau; PDF memakai `{PAGENO}`).
+     * Teks kaki untuk halaman `$halaman`: "12 | MILKLIFE ATHLETICS CHALLENGE"
+     * (PDF memakai `{PAGENO}`); renggangnya dari gaya `kaki()`.
      */
     public static function teksKaki(string $halaman, ?string $kaki = null): string
     {
-        return $halaman . ' | ' . self::renggang($kaki ?? PengaturanBuku::teksKaki());
+        return $halaman . ' | ' . trim((string) preg_replace('/\s+/u', ' ', $kaki ?? PengaturanBuku::teksKaki()));
     }
 
     /**
@@ -124,7 +123,7 @@ final class BingkaiBuku
     public static function kaki(?string $kaki = null): string
     {
         return '<htmlpagefooter name="kaki"><div data-kaki-buku style="border-top: 0.2mm solid #000000; padding-top: 1.2mm; text-align: left; font-family: '
-            . self::HURUF_KAKI . '; font-weight: bold; font-style: italic; font-size: ' . self::UKURAN_KAKI . 'pt; color: #000000;">'
+            . self::HURUF_KAKI . '; font-weight: bold; font-style: italic; font-size: ' . self::UKURAN_KAKI . 'pt; letter-spacing: ' . self::JARAK_HURUF_KAKI . '; word-spacing: ' . self::JARAK_KATA_KAKI . '; color: #000000;">'
             . esc(self::teksKaki('{PAGENO}', $kaki)) . '</div></htmlpagefooter>';
     }
 
