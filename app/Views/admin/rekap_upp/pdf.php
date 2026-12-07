@@ -9,20 +9,21 @@
  * tahun, "REKAP JUARA UPP", hari dan jam, lalu garis tebal. Kaki "n dari N"
  * rata kanan, per UPP. Judul kolom bergaris titik. Per nomor: "1. Lari 1000 m
  * Putri · KU 12 (Kode 101)" dan tanda "[Hasil belum lengkap]", lalu tabel
- * Juara, BIB, Nama, Sekolah, Prestasi, Paraf; nomor beregu berisi sekolah +
+ * Juara, BIB, Nama, Sekolah, Prestasi (dengan kode bila ada, K298), [CR],
+ * Paraf (CR tanpa judul hanya bila nomor itu punya rekor, F15-25, K297);
+ * nomor beregu berisi sekolah +
  * regu lalu anggota (cadangan bertanda). Juara umum per KU di akhir bila ada.
  *
  * @var list<array<string, mixed>> $rekap `RekapUpp::rekap()`
  * @var list<string>               $acara `UnduhanRekapUpp::kepalaAcara()`
- * @var array<string, int|null>    $kolom `UnduhanRekapUpp::KOLOM`
  */
 
 use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\RekapUpp;
+use App\Libraries\Hasil\Rekor;
 use App\Libraries\Hasil\UnduhanRekapUpp;
 
-$jumlahKolom = count($kolom);
-$lebar       = static fn (?int $mm): string => $mm === null ? '' : ' width="' . $mm . 'mm"';
+$lebar = static fn (?int $mm): string => $mm === null ? '' : ' width="' . $mm . 'mm"';
 ?>
 <!doctype html>
 <html lang="id">
@@ -74,12 +75,17 @@ $lebar       = static fn (?int $mm): string => $mm === null ? '' : ' width="' . 
 <?php endif ?>
 
 <?php foreach ($r['nomor'] as $n) : ?>
+    <?php
+    $kolom       = UnduhanRekapUpp::kolom($n['juara']);
+    $adaRekor    = isset($kolom[UnduhanRekapUpp::KOLOM_REKOR]);
+    $jumlahKolom = count($kolom);
+    ?>
     <h2><?= $n['urut'] ?>. <?= esc($n['judul']) ?><?= $n['lengkap'] ? '' : '  [' . RekapUpp::BELUM_LENGKAP . ']' ?></h2>
     <table class="data" data-nomor="<?= (int) $n['nomor_id'] ?>">
         <thead>
             <tr>
                 <?php foreach ($kolom as $teks => $mm) : ?>
-                    <th<?= $lebar($mm) ?><?= in_array($teks, ['Juara', 'BIB', 'Prestasi'], true) ? ' class="tengah"' : '' ?>><?= esc($teks) ?></th>
+                    <th<?= $lebar($mm) ?><?= in_array((string) $teks, ['Juara', 'BIB', 'Prestasi', UnduhanRekapUpp::KOLOM_REKOR], true) ? ' class="tengah"' : '' ?>><?= esc((string) $teks) ?></th>
                 <?php endforeach ?>
             </tr>
         </thead>
@@ -99,6 +105,7 @@ $lebar       = static fn (?int $mm): string => $mm === null ? '' : ' width="' . 
                         <td><?= esc($j['sekolah']) ?></td>
                     <?php endif ?>
                     <td class="tengah"><?= esc($j['prestasi']) ?></td>
+                    <?php if ($adaRekor) : ?><td class="tengah tebal" data-rekor><?= $j['rekor'] ? Rekor::TANDA : '' ?></td><?php endif ?>
                     <td class="paraf"<?= $adaAnggota ? ' rowspan="' . (count($j['anggota']) + 1) . '"' : '' ?>></td>
                 </tr>
                 <?php foreach ($j['anggota'] as $i => $a) : ?>
@@ -107,6 +114,7 @@ $lebar       = static fn (?int $mm): string => $mm === null ? '' : ' width="' . 
                         <td class="anggota tengah"><?= esc($a['bib']) ?></td>
                         <td class="anggota" colspan="2">- <?= esc($a['nama']) ?><?= $a['cadangan'] ? ' (cadangan)' : '' ?></td>
                         <td class="anggota"></td>
+                        <?php if ($adaRekor) : ?><td class="anggota"></td><?php endif ?>
                     </tr>
                 <?php endforeach ?>
             <?php endforeach ?>

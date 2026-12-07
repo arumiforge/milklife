@@ -21,6 +21,10 @@ use App\Libraries\Panel\EksporExcel;
  * Judul kolom, nama nomor, nama lembar babak, dan kode keterangan memakai
  * label laporan Pengaturan > Istilah (F15-13, K273); nama berkas tetap.
  *
+ * Tanda hasil (F15-25, K297, K298): sel prestasi berisi prestasi lalu kode
+ * dan pasal bila ada; CR di kolom tanpa judul tepat setelah prestasi
+ * (seperti Buku Hasil, K295), hanya di lembar babak yang punya rekor.
+ *
  *     $unduhan = new UnduhanHasil($nomor, $semuaBabak);   // HasilLomba::nomor(), ::semuaBabak()
  *     $unduhan->pdf('f4');
  *     $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx'));
@@ -73,7 +77,7 @@ final class UnduhanHasil
             'anggota'    => 'Anggota',
             'sekolah'    => Istilah::laporan('sekolah'),
             'prestasi'   => Istilah::laporan('prestasi') . ' (' . JenisHasil::LABEL[$this->nomor['jenis_hasil']] . (! empty($this->nomor['waktu_tangan']) ? ' tangan' : '') . ')',
-            'keterangan' => 'Keterangan',
+            'rekor'      => '',
         ];
 
         // Poin multi-lomba (F9-10): prestasi dan poin tiap komponen.
@@ -97,7 +101,8 @@ final class UnduhanHasil
         $utama = null;
 
         foreach ($this->babak as $b) {
-            $lembar = (new EksporExcel(DaftarPeserta::judulLembar(Istilah::babak($b['nama'], 'laporan'), $pakai), self::kolomBabak($kolom, CaraStart::tampilHasil($this->nomor, $b, 'laporan')['kolom'])))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + [
+            $rekor  = in_array(true, array_map(static fn (array $h): bool => ! empty($h['rekor']), $b['hasil']), true);
+            $lembar = (new EksporExcel(DaftarPeserta::judulLembar(Istilah::babak($b['nama'], 'laporan'), $pakai), self::kolomBabak($kolom, CaraStart::tampilHasil($this->nomor, $b, 'laporan')['kolom'], $rekor)))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + [
                 'acara'      => $b['nomor_acara'] ?? null,
                 'peringkat'  => $h['peringkat'],
                 'seri'        => $h['seri'],
@@ -107,10 +112,8 @@ final class UnduhanHasil
                 'nama'       => $h['nama'],
                 'anggota'    => implode(', ', $h['anggota']),
                 'sekolah'    => $h['sekolah'],
-                'prestasi'   => $h['prestasi_teks'],
-                'keterangan' => trim(($h['keterangan'] === null ? '' : Istilah::kode($h['keterangan'], 'laporan') . ' (' . Peringkat::KETERANGAN[$h['keterangan']] . (($h['pasal'] ?? null) !== null ? ', ' . $h['pasal'] : '') . ')')
-                    // Rekor kejuaraan (F11-06).
-                    . (! empty($h['rekor']) ? ' ' . Istilah::kode(Rekor::TANDA, 'laporan') . ' (' . Rekor::ARTI_TANDA . ')' : '')),
+                'prestasi'   => Peringkat::prestasiKode($h['prestasi_teks'], $h['keterangan'], $h['pasal'] ?? null, 'laporan'),
+                'rekor'      => empty($h['rekor']) ? '' : Istilah::kode(Rekor::TANDA, 'laporan'),
             ], $b['hasil']));
 
             if ($utama === null) {
@@ -120,20 +123,27 @@ final class UnduhanHasil
             }
         }
 
+        unset($kolom['rekor']);
+
         return $utama ?? new EksporExcel('Hasil', $kolom);
     }
 
     /**
      * Kolom Excel satu babak: Heat hanya bila ada heat atau kelompok, judul
-     * Lintasan atau Urutan menurut cara start (F15-11).
+     * Lintasan atau Urutan menurut cara start (F15-11), kolom CR hanya bila
+     * babak itu punya rekor (F15-25).
      *
      * @param array<string, array{judul: string, jenis?: string}|string> $kolom
      * @param array{seri: string|null, tempat: string}                   $tempat `CaraStart::kolom()`
      *
      * @return array<string, array{judul: string, jenis?: string}|string>
      */
-    private static function kolomBabak(array $kolom, array $tempat): array
+    private static function kolomBabak(array $kolom, array $tempat, bool $rekor): array
     {
+        if (! $rekor) {
+            unset($kolom['rekor']);
+        }
+
         if ($tempat['seri'] === null) {
             unset($kolom['seri']);
         } else {

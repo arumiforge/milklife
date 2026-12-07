@@ -14,7 +14,8 @@ use CodeIgniter\Database\BaseConnection;
  * isian juri, **walau hasilnya belum terbit** (panel saja). Peringkat diambil
  * apa adanya (K197): peringkat sama tampil semua, urut peringkat.
  *
- * - Nomor individu: Juara, BIB, Nama, Sekolah, Prestasi (CR bila membuat rekor).
+ * - Nomor individu: Juara, BIB, Nama, Sekolah, Prestasi (dengan kode DNS,
+ *   DNF, DQ, NM, r bila ada, K298); CR di kolom sendiri (`rekor`, F15-25, K297).
  * - Nomor `multi` (Trilomba) dan `poin`: prestasi = total poin.
  * - Nomor beregu: nama sekolah (+ regu bila sekolah itu punya lebih dari satu
  *   regu, `HasilLomba::namaRegu()`), lalu anggota regu: inti dulu, cadangan
@@ -252,10 +253,12 @@ final class RekapUpp
     }
 
     /**
-     * Teks prestasi untuk rekap: "12,34", "3,45", "2345 poin", ditambah " CR"
-     * bila membuat rekor kejuaraan. Murni.
+     * Teks prestasi untuk rekap: "12,34", "3,45", "2345 poin", lalu kode
+     * keterangan bila ada, dalam satu sel (K298): "DNS", "DQ (TR16.8)",
+     * "3,45 r". CR tidak ditempel di sini, tetapi di kolom sendiri
+     * (F15-25, K297). Murni.
      *
-     * @param array{prestasi_teks: string, rekor?: bool, keterangan?: string|null} $hasil
+     * @param array{prestasi_teks: string, keterangan?: string|null, pasal?: string|null} $hasil
      */
     public static function prestasi(array $hasil, string $jenisHasil): string
     {
@@ -265,11 +268,14 @@ final class RekapUpp
             $teks .= ' poin';
         }
 
-        if ($teks === '' && ($hasil['keterangan'] ?? null) !== null) {
-            $teks = (string) $hasil['keterangan'];
+        $kode  = (string) ($hasil['keterangan'] ?? '');
+        $pasal = (string) ($hasil['pasal'] ?? '');
+
+        if ($kode === 'DQ' && $pasal !== '') {
+            $kode .= ' (' . $pasal . ')';
         }
 
-        return $teks !== '' && ($hasil['rekor'] ?? false) ? $teks . ' CR' : $teks;
+        return trim($teks . ' ' . $kode);
     }
 
     /**
@@ -321,7 +327,7 @@ final class RekapUpp
                 'nama'      => $h['nama'],
                 'sekolah'   => $h['sekolah'],
                 'prestasi'  => self::prestasi($h, (string) $nomor['jenis_hasil']),
-                'rekor'     => $h['rekor'],
+                'rekor'     => ! empty($h['rekor']) && $h['prestasi_teks'] !== '',
                 'anggota'   => $beregu ? ($anggota[$h['kunci']] ?? []) : [],
             ];
         }

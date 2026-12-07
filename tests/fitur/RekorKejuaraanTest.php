@@ -3,6 +3,7 @@
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\PapanVideotron;
 use App\Libraries\Hasil\Rekor;
+use App\Libraries\Hasil\UnduhanHasil;
 use App\Libraries\Panel\PaketPendaftaran;
 use App\Libraries\Panel\StatusPembayaran;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -68,7 +69,24 @@ final class RekorKejuaraanTest extends UjiBasisData
         // Tanda CR di hasil publik, PDF/Excel memakai baris yang sama, dan videotron.
         $publik = $this->get('hasil/' . $nomor);
         $publik->assertOK();
-        $this->assertSame(1, $this->xpathDari($publik)->query('//*[@data-tampilan="biasa"]//*[@data-rekor]')->length);
+        $biasa = $this->xpathDari($publik);
+        $this->assertSame(1, $biasa->query('//*[@data-tampilan="biasa"]//*[@data-rekor]')->length);
+        // CR di kolom sendiri tanpa judul (F15-25, K297); kode DNS di sel prestasi (K298).
+        $this->assertSame(['9,50', '9,87', 'DNS'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($biasa->query('//*[@data-tampilan="biasa"]//*[@data-prestasi]'))));
+        $this->assertSame(1, $biasa->query('//*[@data-tampilan="biasa"]//th[@data-kolom-rekor]')->length);
+        $this->assertSame(Rekor::ARTI_TANDA, trim($biasa->query('//*[@data-tampilan="biasa"]//th[@data-kolom-rekor]/span[@class="sr-only"]')->item(0)->textContent), 'Judul kolom CR hanya untuk pembaca layar.');
+        $this->assertSame(0, $biasa->query('//*[@data-tampilan="biasa"]//th[@data-kolom-ket]')->length, 'Tanpa kolom Ket.');
+
+        $unduhan = new UnduhanHasil((new HasilLomba())->nomor($nomor), (new HasilLomba())->semuaBabak((new HasilLomba())->nomor($nomor)));
+        $html    = $unduhan->html(false);
+        $this->assertMatchesRegularExpression('/9,50\s*<\/td>\s*<td class="tebal" data-rekor>CR<\/td>/', $html, 'PDF: CR di kolom sendiri.');
+        $this->assertMatchesRegularExpression('/DNS\s*<\/td>\s*<td class="tebal" data-rekor><\/td>/', $html, 'PDF: DNS di sel prestasi.');
+        $this->assertStringNotContainsString('Ket.', $html);
+        $excel = $unduhan->excel();
+        $this->assertSame('', $excel->kolom()['rekor']['judul'], 'Excel: CR kolom tanpa judul setelah prestasi.');
+        $this->assertSame(['rekor'], array_slice(array_keys($excel->kolom()), array_search('prestasi', array_keys($excel->kolom()), true) + 1, 1));
+        $this->assertArrayNotHasKey('keterangan', $excel->kolom());
+        $this->assertSame([['9,50', 'CR'], ['9,87', ''], ['DNS', '']], array_map(static fn (array $b): array => [$b['prestasi'], $b['rekor']], $excel->baris()));
         // Lembar resmi (F15-16): CR di kolom sendiri seperti Buku Hasil.
         $this->assertSame(['CR'], array_values(array_filter(array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($this->xpathDari($publik)->query('//*[@data-lembar-resmi]//td[@data-rekor]'))))));
         $panel = (new PapanVideotron())->panelHasil((new HasilLomba())->nomor($nomor), ['id' => $final, 'nama' => 'Final']);
@@ -83,7 +101,10 @@ final class RekorKejuaraanTest extends UjiBasisData
         ]), 'admin/rekor');
         $this->kirimSebagaiAdmin('admin/hasil/nomor/' . $nomor . '/terbitkan');
         $this->assertSame(0, $this->db->table('rekor')->where('hasil_id IS NOT NULL', null, false)->countAllResults(), 'Prestasi 9,50 tidak memecahkan rekor 9,40.');
-        $this->assertSame(0, $this->xpathDari($this->get('hasil/' . $nomor))->query('//*[@data-rekor]')->length);
+        $tanpaRekor = $this->xpathDari($this->get('hasil/' . $nomor));
+        $this->assertSame(0, $tanpaRekor->query('//*[@data-rekor]')->length);
+        $this->assertSame(0, $tanpaRekor->query('//*[@data-tampilan="biasa"]//th[@data-kolom-rekor]')->length, 'Tanpa rekor tanpa kolom CR.');
+        $this->assertArrayNotHasKey('rekor', (new UnduhanHasil((new HasilLomba())->nomor($nomor), (new HasilLomba())->semuaBabak((new HasilLomba())->nomor($nomor))))->excel()->kolom());
 
         // Hasil terbit dikoreksi menjadi 9,30: rekor baru tanpa perlu terbit ulang.
         $this->kirimSebagaiAdmin('admin/hasil/babak/' . $final, ['hasil' => [$id[$atlet[1]] => ['prestasi' => '9,30']]]);

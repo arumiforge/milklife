@@ -17,6 +17,11 @@
  * Peringkat paket Indonesia. Di halaman publik tabel memakai
  * bingkai dan kepala bersama `.tabel-publik` (F14-10).
  *
+ * Tanda hasil (F15-25, K297, K298): sel prestasi berisi prestasi (dan "poin"
+ * multi-lomba) lalu kode DNS/DNF/DQ/NM/r bila ada (`Peringkat::prestasiKode()`).
+ * CR di kolom sendiri tanpa judul di kanan prestasi, hanya bila babak itu
+ * punya rekor.
+ *
  * Cara start (F15-11, K272): tempat di bawah nama "Heat 2 · Lint. 4" untuk
  * Heat dan lintasan, "Kelompok 2 · Urut 5" untuk start bersama beberapa
  * kelompok, "Urut 3" untuk start bersama satu daftar dan lapangan. Babak
@@ -36,6 +41,8 @@ $lapangan = static fn (array $h): string => implode(' · ', array_filter([
     CaraStart::teksTempat($tampil['kolom'], $h),
     ($h['urutan_tiba'] ?? null) === null ? '' : 'Tiba ' . $h['urutan_tiba'],
 ]));
+$adaRekor = array_filter($babak['hasil'], static fn (array $h): bool => ! empty($h['rekor'])) !== [];
+$kolom    = ($beregu ? 3 : 5) + ($adaRekor ? 1 : 0);
 ?>
 <?php if ($tampil['gabungan']) : ?>
     <p class="mb-2 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>Peringkat gabungan <?= $tampil['jumlah_seri'] ?> <?= $tampil['sebutan'] ?> menurut waktu.</p>
@@ -51,6 +58,7 @@ $lapangan = static fn (array $h): string => implode(' · ', array_filter([
                 <th scope="col" class="px-2 py-3 sm:px-3"><?= $beregu ? 'Regu' : 'Nama' ?></th>
                 <?php if (! $beregu) : ?><th scope="col" class="hidden px-2 py-3 sm:px-3 md:table-cell"><?= esc(Istilah::web('sekolah')) ?></th><?php endif ?>
                 <th scope="col" class="px-2 py-3 sm:px-3"><?= esc(Istilah::web('prestasi')) ?></th>
+                <?php if ($adaRekor) : ?><th scope="col" class="px-1 py-3 sm:px-2" data-kolom-rekor><span class="sr-only"><?= Rekor::ARTI_TANDA ?></span></th><?php endif ?>
             </tr>
         </thead>
         <tbody>
@@ -67,7 +75,7 @@ $lapangan = static fn (array $h): string => implode(' · ', array_filter([
                     </td>
                     <?php if (! $beregu) : ?><td class="hidden px-2 py-3 sm:px-3 md:table-cell"><?= esc($h['sekolah']) ?></td><?php endif ?>
                     <td class="whitespace-nowrap px-2 py-3 sm:px-3 font-semibold text-gray-900">
-                        <?= esc($h['prestasi_teks']) ?><?= $h['prestasi_teks'] !== '' && ($h['rincian'] ?? []) !== [] ? ' poin' : '' ?><?= ! empty($h['rekor']) ? ' <abbr title="' . Rekor::ARTI_TANDA . '" class="no-underline" data-rekor>' . komponen('lencana', ['label' => Istilah::kode(Rekor::TANDA), 'warna' => 'merah']) . '</abbr>' : '' ?><?= $h['keterangan'] !== null ? ' ' . komponen('lencana', ['label' => Peringkat::teks($h['keterangan'], $h['pasal'] ?? null), 'warna' => 'abu']) : '' ?>
+                        <span data-prestasi><?= esc(Peringkat::prestasiKode($h['prestasi_teks'] . ($h['prestasi_teks'] !== '' && ($h['rincian'] ?? []) !== [] ? ' poin' : ''), $h['keterangan'], $h['pasal'] ?? null)) ?></span>
                         <?php if (($h['rincian'] ?? []) !== []) : ?>
                             <?php // Poin multi-lomba (F9-10): prestasi dan poin tiap komponen. ?>
                             <ul class="mt-1 whitespace-normal font-normal text-gray-500 <?= $admin ? 'text-xs' : 'text-sm' ?>" data-rincian-poin>
@@ -77,10 +85,11 @@ $lapangan = static fn (array $h): string => implode(' · ', array_filter([
                             </ul>
                         <?php endif ?>
                     </td>
+                    <?php if ($adaRekor) : ?><td class="px-1 py-3 sm:px-2"><?= ! empty($h['rekor']) ? '<abbr title="' . Rekor::ARTI_TANDA . '" class="no-underline" data-rekor>' . komponen('lencana', ['label' => Istilah::kode(Rekor::TANDA), 'warna' => 'merah']) . '</abbr>' : '' ?></td><?php endif ?>
                 </tr>
             <?php endforeach ?>
             <?php if ($babak['hasil'] === []) : ?>
-                <tr><td colspan="<?= $beregu ? 3 : 5 ?>" class="px-3 py-6 text-center text-gray-500">Belum ada peserta.</td></tr>
+                <tr><td colspan="<?= $kolom ?>" class="px-3 py-6 text-center text-gray-500">Belum ada peserta.</td></tr>
             <?php endif ?>
         </tbody>
     </table>

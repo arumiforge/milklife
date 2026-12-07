@@ -34,11 +34,39 @@ final class UnduhanRekapUpp
     public const MARGIN = 13;
 
     /**
-     * Kolom tabel juara: judul => lebar mm (`null` = sisa).
+     * Kolom tabel juara: judul => lebar mm (`null` = sisa). Kolom CR (tanpa
+     * judul) hanya dalam `kolom()` bila nomor itu punya rekor.
      *
      * @var array<string, int|null>
      */
     public const KOLOM = ['Juara' => 14, 'BIB' => 14, 'Nama' => null, 'Sekolah' => 52, 'Prestasi' => 25, 'Paraf' => 24];
+
+    /**
+     * Judul kolom CR: kosong, seperti Buku Hasil.
+     */
+    public const KOLOM_REKOR = '';
+
+    /**
+     * Kolom tabel juara satu nomor (F15-25, K297): CR di kolom tanpa judul
+     * tepat setelah Prestasi bila ada juara yang membuat rekor; Sekolah
+     * menyempit seperlunya.
+     *
+     * @param list<array<string, mixed>> $juara `RekapUpp::rekap()['nomor'][…]['juara']`
+     *
+     * @return array<string, int|null>
+     */
+    public static function kolom(array $juara): array
+    {
+        if (! in_array(true, array_column($juara, 'rekor'), true)) {
+            return self::KOLOM;
+        }
+
+        $kolom = self::KOLOM;
+        unset($kolom['Paraf']);
+        $kolom['Sekolah'] = (int) self::KOLOM['Sekolah'] - 10;
+
+        return $kolom + [self::KOLOM_REKOR => 10, 'Paraf' => self::KOLOM['Paraf']];
+    }
 
     /**
      * PDF satu UPP atau beberapa UPP (satu hari). Tiap UPP mulai halaman
@@ -73,7 +101,6 @@ final class UnduhanRekapUpp
         return view('admin/rekap_upp/pdf', [
             'rekap' => $rekap,
             'acara' => self::kepalaAcara(),
-            'kolom' => self::KOLOM,
         ], ['saveData' => false, 'debug' => false]);
     }
 

@@ -462,7 +462,7 @@ final class ButirJadwal
             // Satu nomor hanya di satu UPP (K293).
             foreach (self::nomorGanda($upp, self::pemilikUpp($this->semua(), $id)) as $g) {
                 $n       = $this->daftarNomor()[$g['nomor_id']] ?? null;
-                $nama    = $lomba['nama'][$g['nomor_id']] ?? ($n === null ? 'Nomor ini' : trim($n['nama'] . ' ' . $n['kategori'] . ' ' . $n['kelompok_umur']));
+                $nama    = $lomba['nama'][$g['nomor_id']] ?? ($n === null ? 'Nomor ini' : NomorLombaModel::namaLengkap($n) . ' ' . $n['kelompok_umur']);
                 $salah[] = self::pesanGanda($nama, $g['upp']);
             }
 

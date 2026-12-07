@@ -117,6 +117,16 @@ final class Peringkat
     }
 
     /**
+     * Isi sel prestasi (K298): prestasi, lalu kode keterangan bila ada, dalam
+     * satu sel: "9,42", "DNS", "DQ (TR16.8)", "3,45 r". CR tidak ikut; CR
+     * di kolom sendiri.
+     */
+    public static function prestasiKode(string $prestasi, ?string $keterangan, ?string $pasal = null, string $label = 'web'): string
+    {
+        return trim($prestasi . ' ' . self::teks($keterangan, $pasal, $label));
+    }
+
+    /**
      * Teks keterangan untuk tampilan: kode, ditambah pasal untuk DQ, misalnya
      * `DQ (TR16.8)`. Kosong bila tanpa keterangan. Kode memakai istilah
      * (`Istilah::kode()`, F15-13); `$label` = `web` atau `laporan`.
