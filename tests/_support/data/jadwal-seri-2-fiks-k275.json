@@ -102,7 +102,7 @@
     {"acara": 161, "jam": "14:30", "ku": "KU 15", "nomor": "Tolak Peluru", "kategori": ["putri"], "babak": "Final"},
     {"acara": 162, "jam": "14:30", "ku": "KU 15", "nomor": "Estafet 5 × 80 m", "kategori": ["putri"], "babak": "Final"},
     {"acara": 163, "jam": "14:50", "ku": "KU 15", "nomor": "Estafet 5 × 80 m", "kategori": ["putra"], "babak": "Final"},
-    {"jenis": "upp", "jam": "16:00", "nomor": [{"ku": "KU 15", "nomor": "Lari 80 m", "kategori": ["putra", "putri"]}, {"ku": "KU 15", "nomor": "Lompat Tinggi", "kategori": ["putra", "putri"]}, {"ku": "KU 15", "nomor": "Lempar Lembing", "kategori": ["putra", "putri"]}, {"ku": "KU 15", "nomor": "Tolak Peluru", "kategori": ["putra", "putri"]}, {"ku": "KU 15", "nomor": "Lari 400 m", "kategori": ["putra", "putri"]}, {"ku": "KU 15", "nomor": "Estafet 5 × 80 m", "kategori": ["putra", "putri"]}], "teks": ""}
+    {"jenis": "upp", "jam": "16:00", "nomor": [{"ku": "KU 15", "nomor": "Lari 80 m", "kategori": ["putra", "putri"]}, {"ku": "KU 15", "nomor": "Lompat Tinggi", "kategori": ["putra", "putri"]}, {"ku": "KU 15", "nomor": "Lempar Lembing", "kategori": ["putra", "putri"]}, {"ku": "KU 15", "nomor": "Tolak Peluru", "kategori": ["putra", "putri"]}, {"ku": "KU 15", "nomor": "Estafet 5 × 80 m", "kategori": ["putra", "putri"]}], "teks": ""}
    ]
   },
   {

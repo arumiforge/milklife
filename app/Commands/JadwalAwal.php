@@ -12,10 +12,13 @@ use Throwable;
  *
  * Memasang jadwal pertandingan Seri 2 dari `data/jadwal/jadwal-seri-2.json`
  * (F13-04, K218–K221; jadwal FIKS F15-08, K271, K275): babak (dibuat bila
- * belum ada) dengan hari, jam, dan kode 101–188, sesi Pagi dan Sore tiap
+ * belum ada) dengan hari, jam, dan kode 101–187 (K288), sesi Pagi dan Sore tiap
  * hari (Sesi 1–8), UPP, ISHOMA, dan komponen Trilomba. Dijalankan setelah
  * `php spark data:awal` dan `php spark migrate --all`; `pembaruan:periksa`
  * menyarankannya bila jadwal masih kosong.
+ *
+ * Berkas yang memuat UPP sebelum lomba nomornya selesai tidak dipasang
+ * (K289): perintah menyebut UPP itu lalu berhenti tanpa mengubah apa pun.
  *
  * Aman diulang (`JadwalBawaan`): babak yang sudah punya hasil atau daftar
  * heatnya dikunci tidak diubah dan disebut di laporan; sesi dan butir di
@@ -66,6 +69,15 @@ class JadwalAwal extends BaseCommand
         self::daftar('Dilewati (tidak diubah):', $rencana['dilewati']);
         self::daftar('Kode yang dilepas dari babak lain:', $rencana['acara_dilepas']);
         self::daftar('Perlu diperiksa:', $rencana['peringatan']);
+
+        // UPP sebelum lombanya selesai tidak dipasang (K289).
+        if ($rencana['upp_salah'] !== []) {
+            self::daftar('UPP sebelum lombanya:', $rencana['upp_salah']);
+            CLI::error('Jadwal tidak dipasang. Perbaiki UPP di ' . JadwalBawaan::BERKAS . ' dulu. Tidak ada yang diubah.');
+
+            return EXIT_ERROR;
+        }
+
         CLI::write('Sesi dan butir jadwal di hari-hari itu diganti isi berkas. Lokasi babak tidak diubah.');
 
         $setuju = [];

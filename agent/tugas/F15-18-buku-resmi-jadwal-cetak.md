@@ -22,7 +22,7 @@ Panitia mengunduh **Buku Acara** (buku resmi "Daftar start dan pencatatan hasil"
 
 ## Hasil
 
-- [ ] Courier Prime dipakai (dari F15-17, atau ditambahkan di sini bila belum).
+- [ ] Courier New dari `font/` dipakai lewat `PdfHariLomba::opsiHurufResmi()` (K290).
 - [ ] Pustaka buku (misalnya `App\Libraries\HariLomba\BukuResmi`) membuat PDF A4 atau F4 (`KertasPdf`, K278): halaman jadwal semua hari **dengan UPP dan ISHOMA** (K283: UPP baris tebal bergaris di tabel sesi, kolom Acara "UPP", Nomor lomba berisi daftar nomornya, Hal. kosong; ISHOMA baris pemisah rata tengah "ISHOMA — Istirahat, Sholat, dan Makan"; ringkasan "Upacara Penghormatan Pemenang (UPP)" per hari di bawah tabel) dengan kolom Hal. yang benar (dua lintasan render: hitung halaman dulu, lalu isi nomor), disusul daftar start setiap babak urut hari, jam, lalu kode (K284). Bingkai buku (kepala, kaki, halaman jadwal, hitung Hal.) dibuat bisa dipakai ulang oleh Buku Hasil (F15-21, K285). Komponen Trilomba tampil sebagai acara sendiri seperti di jadwal.
 - [ ] Isi daftar start mengikuti Cara start (K272) dan pembagian yang ada; hanya atlet Lunas dan Ikut (K195); atlet pengganti (K188) tampil sebagai atlet barunya.
 - [ ] Babak lanjutan yang belum dibagi: halaman acara berisi kepala dan "Daftar start dicetak setelah pembagian." Tombol **Cetak lembar acara** per babak di panel (Daftar heat atau Jadwal pertandingan) menghasilkan halaman acara yang sama untuk satu babak setelah dibagi.

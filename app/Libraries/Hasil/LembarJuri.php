@@ -6,8 +6,6 @@ use App\Libraries\HariLomba\PdfHariLomba;
 use App\Libraries\KertasPdf;
 use CodeIgniter\Database\BaseConnection;
 use DateTimeInterface;
-use Mpdf\Config\ConfigVariables;
-use Mpdf\Config\FontVariables;
 
 /**
  * Daftar babak untuk Lembar juri dan Isian wasit (F9-09, F13-02, K223).
@@ -31,9 +29,9 @@ use Mpdf\Config\FontVariables;
 final class LembarJuri
 {
     /**
-     * Nama huruf lembar resmi di mPDF (Courier Prime, OFL; K274, K286).
+     * Nama huruf lembar resmi di mPDF (Courier New, K290).
      */
-    public const HURUF_PDF = 'courierprime';
+    public const HURUF_PDF = PdfHariLomba::HURUF_RESMI;
 
     private BaseConnection $db;
 
@@ -172,7 +170,7 @@ final class LembarJuri
 
     /**
      * Lembar juri satu babak sebagai PDF (F9-09; cara start F15-10, K272;
-     * lembar resmi hemat kertas K286): hitam-putih Courier Prime, kepala
+     * lembar resmi hemat kertas K286): hitam-putih Courier New (K290), kepala
      * satu baris (kode, nomor, babak, jadwal, halaman) di setiap halaman,
      * tanpa logo, kaki, dan catatan. Heat dan lintasan satu tabel per heat;
      * Start bersama satu lembar per kelompok dengan urutan tiba dan waktu;
@@ -190,16 +188,7 @@ final class LembarJuri
             'margin_header' => 8,
             'margin_bottom' => 10,
             'margin_footer' => 0,
-            'fontDir'       => [...(new ConfigVariables())->getDefaults()['fontDir'], FCPATH . 'aset/vendor/courier-prime'],
-            'fontdata'      => (new FontVariables())->getDefaults()['fontdata'] + [self::HURUF_PDF => [
-                'R' => 'courier-prime-latin-400-normal.ttf',
-                'B' => 'courier-prime-latin-700-normal.ttf',
-            ]],
-            'default_font'  => self::HURUF_PDF,
-            // Huruf di luar latin dasar (nama dengan tanda baca asing) memakai DejaVu.
-            'useSubstitutions' => true,
-            'backupSubsFont'   => ['dejavusans'],
-        ]);
+        ] + PdfHariLomba::opsiHurufResmi());
         $mpdf->SetTitle('Lembar juri ' . self::judulBabak($daftar['babak']));
         $mpdf->WriteHTML(self::html($daftar));
 

@@ -5,6 +5,8 @@ namespace App\Libraries\HariLomba;
 use App\Controllers\Admin\Pengaturan\AcaraController;
 use App\Libraries\KertasPdf;
 use App\Libraries\Unggahan;
+use Mpdf\Config\ConfigVariables;
+use Mpdf\Config\FontVariables;
 use Mpdf\Mpdf;
 
 /**
@@ -37,6 +39,45 @@ final class PdfHariLomba
         'margin_bottom' => 15,
         'margin_footer' => 7,
     ];
+
+    /**
+     * Nama huruf lembar resmi di mPDF: Courier New, huruf standar PASI dari
+     * folder `font/` (K290; menggantikan Courier Prime K286).
+     */
+    public const HURUF_RESMI = 'couriernew';
+
+    /**
+     * Folder huruf resmi. Di luar `public/` supaya berkasnya tidak bisa diunduh
+     * dari web: lisensi Courier New hanya untuk dipakai panitia, bukan disebar.
+     */
+    public const FOLDER_HURUF_RESMI = ROOTPATH . 'font';
+
+    /**
+     * Berkas Courier New per gaya mPDF (nama berkas Windows): Regular, Bold,
+     * Italic, Bold Italic.
+     *
+     * @var array<string, string>
+     */
+    public const BERKAS_HURUF_RESMI = ['R' => 'cour.ttf', 'B' => 'courbd.ttf', 'I' => 'couri.ttf', 'BI' => 'courbi.ttf'];
+
+    /**
+     * Opsi mPDF huruf resmi (K290): Courier New dari `font/`, empat gaya.
+     * Berkas yang hilang membuat mPDF galat (tidak diganti diam-diam, karena
+     * ukuran huruf disimpan di cache `writable/cache/mpdf` yang bertahan antar
+     * deploy). Huruf di luar latin dasar memakai DejaVu.
+     *
+     * @return array<string, mixed>
+     */
+    public static function opsiHurufResmi(): array
+    {
+        return [
+            'fontDir'          => [...(new ConfigVariables())->getDefaults()['fontDir'], self::FOLDER_HURUF_RESMI],
+            'fontdata'         => (new FontVariables())->getDefaults()['fontdata'] + [self::HURUF_RESMI => self::BERKAS_HURUF_RESMI],
+            'default_font'     => self::HURUF_RESMI,
+            'useSubstitutions' => true,
+            'backupSubsFont'   => ['dejavusans'],
+        ];
+    }
 
     /**
      * @param array<string, mixed> $opsi opsi mPDF tambahan (format, margin)

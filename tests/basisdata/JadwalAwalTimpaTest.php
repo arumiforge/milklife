@@ -13,7 +13,8 @@ use Tests\Support\UjiBasisData;
 /**
  * `php spark jadwal:awal --timpa` (F15-08, K271, K275): jadwal FIKS
  * menimpa jadwal lama (`tests/_support/data/jadwal-seri-2-sebelum-fiks.json`,
- * salinan berkas sebelum F15-08) di basis data yang sudah berisi daftar heat
+ * salinan berkas sebelum F15-08; Lari 400 m KU 15 dihapus dari UPP Jumat 16.00 karena
+ * `jadwal:awal` menolak UPP sebelum lombanya, K289) di basis data yang sudah berisi daftar heat
  * dikunci dan hasil uji coba. Nama sekolah dan regu karangan.
  *
  * @internal
@@ -132,10 +133,10 @@ final class JadwalAwalTimpaTest extends UjiBasisData
         $this->assertSame([], $rencana['dilewati']);
         $this->assertSame([], $rencana['acara_dilepas']);
 
-        // Kode 101–188: tiap kode berkas dipakai, kode heat 2 (172) tidak.
+        // Kode 101–187 tanpa celah: tiap kode berkas dipakai (K288).
         $kode = array_map('intval', array_column($this->db->table('babak')->select('nomor_acara')->where('nomor_acara IS NOT NULL', null, false)->get()->getResultArray(), 'nomor_acara'));
         $kode = array_merge($kode, array_map('intval', array_column($this->db->table('butir_jadwal')->select('nomor_acara')->where('nomor_acara IS NOT NULL', null, false)->get()->getResultArray(), 'nomor_acara')));
-        $this->assertSame(array_values(array_diff(range(101, 188), [172])), $this->urut(array_unique($kode)));
+        $this->assertSame(range(101, 187), $this->urut(array_unique($kode)));
 
         // Penyisihan Kanga's Escape dan Formula 1 berisi semua peserta; Finalnya kosong.
         foreach ($nomor as $i => $n) {
