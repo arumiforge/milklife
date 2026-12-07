@@ -15,10 +15,12 @@ use Tests\Support\UjiBasisData;
 
 /**
  * Daftar tampilan videotron `/layar` dan tampilan tetap `/layar/<jenis>/…`
- * (F11-09, K173): sakelar `Videotron.tampil` berlaku untuk semua alamat,
- * daftar per hari dan sesi, daftar start per seri setelah dikunci lalu hasil
- * seri setelah terbit, hasil per sesi, kelompok umur, nomor, dan klasemen;
- * hanya data terbit; JSON bertembolok dengan `ETag`; alamat salah 404.
+ * (F11-09, K173; seperti slide F15-19, K280): sakelar `Videotron.tampil`
+ * berlaku untuk semua alamat; daftar per hari lalu acara dengan tautan Daftar
+ * atlet dan Hasil yang selalu ada; paling banyak 8 baris per tampilan dengan
+ * tautan per halaman; daftar atlet setelah dikunci dan hasil setelah terbit;
+ * hasil per sesi, kelompok umur, nomor, dan klasemen; alamat lama tetap jalan;
+ * JSON bertembolok dengan `ETag`; alamat salah 404.
  *
  * @internal
  */
@@ -60,12 +62,35 @@ final class TampilanVideotronTest extends UjiBasisData
     {
         $babak = $this->siapkanBabak();
 
-        foreach (['layar', 'layar/seri/' . $babak['penyisihan'] . '/1', 'layar/data/seri/' . $babak['penyisihan'] . '/1', 'layar/nomor/' . $babak['nomor'], 'layar/data/klasemen/A'] as $alamat) {
+        foreach (['layar', 'layar/seri/' . $babak['penyisihan'] . '/1', 'layar/data/seri/' . $babak['penyisihan'] . '/1', 'layar/atlet/' . $babak['penyisihan'] . '/1/1', 'layar/data/hasil/' . $babak['penyisihan'] . '/gabungan/1', 'layar/nomor/' . $babak['nomor'], 'layar/data/klasemen/A'] as $alamat) {
             $this->assert404($alamat);
         }
     }
 
-    public function testDaftarPerHariSesiSeriDanNomor(): void
+    public function testUraiAlamatDanJumlahHalaman(): void
+    {
+        $this->assertSame(1, TampilanVideotron::jumlahHalaman(0));
+        $this->assertSame(1, TampilanVideotron::jumlahHalaman(8));
+        $this->assertSame(2, TampilanVideotron::jumlahHalaman(9));
+        $this->assertSame(4, TampilanVideotron::jumlahHalaman(30));
+
+        $this->assertSame(['atlet', ['12', '2'], 3], TampilanVideotron::uraiAlamat('atlet', ['12', '2', '3']));
+        $this->assertSame(['hasil', ['12', 'gabungan'], 1], TampilanVideotron::uraiAlamat('hasil', ['12', 'gabungan']));
+        // Alamat lama: `heat` = `seri`, halaman dari `?halaman=`.
+        $this->assertSame(['seri', ['12', '2'], 2], TampilanVideotron::uraiAlamat('heat', ['12', '2'], '2'));
+        $this->assertSame(['klasemen', ['A'], 1], TampilanVideotron::uraiAlamat('klasemen', ['A'], 'x'));
+        $this->assertSame(['nomor', ['5'], 2], TampilanVideotron::uraiAlamat('nomor', ['5', '2']));
+        $this->assertNull(TampilanVideotron::uraiAlamat('nomor', ['5', '0']));
+        $this->assertNull(TampilanVideotron::uraiAlamat('nomor', ['5', 'dua']));
+        $this->assertNull(TampilanVideotron::uraiAlamat('nomor', ['5', '1', '1']));
+        $this->assertNull(TampilanVideotron::uraiAlamat('lain', ['1']));
+
+        $this->assertSame([['label' => 'Heat 2', 'alamat' => 'x/1']], TampilanVideotron::tautanHalaman('Heat 2', 'x', 8, false));
+        $this->assertSame(['Heat 2 · 1/2', 'Heat 2 · 2/2'], array_column(TampilanVideotron::tautanHalaman('Heat 2', 'x', 9, false), 'label'));
+        $this->assertSame(['Daftar atlet 1/1'], array_column(TampilanVideotron::tautanHalaman('Daftar atlet', 'x', 0), 'label'));
+    }
+
+    public function testDaftarPerHariAcaraDenganDaftarAtletDanHasil(): void
     {
         $babak = $this->siapkanBabak();
         setting('Videotron.tampil', true);
@@ -76,45 +101,144 @@ final class TampilanVideotronTest extends UjiBasisData
         $halaman->assertSee('Tampilan videotron');
         $this->assertStringNotContainsString('9922', (string) $halaman->response()->getBody(), 'NISN tidak boleh tampil.');
 
-        $x = $this->xpathDari($halaman);
+        $x    = $this->xpathDari($halaman);
         $hari = '//*[@data-hari-layar="' . self::TANGGAL . '"]';
-        $this->assertSame(['pagi', 'sore'], array_map(static fn (DOMElement $e): string => $e->getAttribute('data-sesi-layar'), iterator_to_array($x->query($hari . '//*[@data-sesi-layar]'))));
-        $this->assertSame(1, $x->query($hari . '//*[@data-tautan-layar="layar/sesi/' . self::TANGGAL . '/pagi"]')->length);
+        // Acara urut jam (K284): Penyisihan 08.30 lalu Final 15.30.
+        $this->assertSame([(string) $babak['penyisihan'], (string) $babak['final']], array_map(static fn (DOMElement $e): string => $e->getAttribute('data-acara-layar'), iterator_to_array($x->query($hari . '//*[@data-acara-layar]'))));
+        $acara = $x->query('//*[@data-acara-layar="' . $babak['penyisihan'] . '"]')->item(0);
+        $this->assertInstanceOf(DOMElement::class, $acara);
+        $this->assertStringContainsString('Lari 60 m putra · KU 10 · Penyisihan', $acara->textContent);
 
-        // Heat hanya untuk babak yang daftar heat-nya dikunci (alamat `layar/heat/…`, F13-11).
-        $this->assertSame(1, $x->query('//*[@data-babak-layar="' . $babak['penyisihan'] . '"]//*[@data-tautan-layar="layar/heat/' . $babak['penyisihan'] . '/1"]')->length);
-        $this->assertSame(1, $x->query('//*[@data-babak-layar="' . $babak['penyisihan'] . '"]//*[@data-tautan-layar="layar/heat/' . $babak['penyisihan'] . '/2"]')->length);
-        $this->assertSame(0, $x->query('//*[@data-babak-layar="' . $babak['final'] . '"]//*[starts-with(@data-tautan-layar, "layar/heat/")]')->length);
-        // Selalu bersebutan "Heat": pengaturan lama "Seri" (K192) diabaikan (F13-11).
-        setting('Videotron.sebutan_seri', 'Seri');
-        service('cache')->clean();
-        $x    = $this->xpathDari($this->get('layar'));
-        $heat = $x->query('//*[@data-tautan-layar="layar/heat/' . $babak['penyisihan'] . '/2"]/a')->item(0);
+        // Penyisihan dibagi dua heat dan dikunci: daftar atlet per heat, hasil per heat lalu gabungan.
+        $this->assertSame(
+            [['Heat 1', 'layar/atlet/' . $babak['penyisihan'] . '/1/1'], ['Heat 2', 'layar/atlet/' . $babak['penyisihan'] . '/2/1']],
+            $this->tautanGrup($x, $babak['penyisihan'], 'atlet'),
+        );
+        $this->assertSame(
+            [['Hasil heat 1', 'layar/hasil/' . $babak['penyisihan'] . '/1/1'], ['Hasil heat 2', 'layar/hasil/' . $babak['penyisihan'] . '/2/1'], ['Hasil gabungan 1/1', 'layar/hasil/' . $babak['penyisihan'] . '/gabungan/1']],
+            $this->tautanGrup($x, $babak['penyisihan'], 'hasil'),
+        );
+        // Final belum dibagi: tautan tetap ada (perkiraan satu heat), juga sebelum dikunci.
+        $this->assertSame([['Heat 1', 'layar/atlet/' . $babak['final'] . '/1/1']], $this->tautanGrup($x, $babak['final'], 'atlet'));
+        $this->assertSame([['Hasil gabungan 1/1', 'layar/hasil/' . $babak['final'] . '/gabungan/1']], $this->tautanGrup($x, $babak['final'], 'hasil'));
+        $this->assertSame(TampilanVideotron::BELUM_ATLET, $this->dataTampilan('atlet/' . $babak['final'] . '/1/1')['kosong']);
+
+        $heat = $x->query('//*[@data-tautan-layar="layar/atlet/' . $babak['penyisihan'] . '/2/1"]/a')->item(0);
         $this->assertInstanceOf(DOMElement::class, $heat);
-        $this->assertStringContainsString('Heat 2', $heat->textContent);
         $this->assertSame(['_blank', 'noopener'], [$heat->getAttribute('target'), $heat->getAttribute('rel')], 'Tampilan dibuka di tab baru.');
-        $this->assertStringContainsString('Heat 2', (string) $this->dataTampilan('heat/' . $babak['penyisihan'] . '/2')['judul']);
         // Tiap tampilan bernomor urut 1, 2, 3, … tanpa celah.
         $nomor = array_map(static fn (DOMElement $e): int => (int) $e->textContent, iterator_to_array($x->query('//*[@data-nomor-tampilan]')));
         $this->assertSame(range(1, count($nomor)), $nomor);
         $this->assertSame(count($nomor), $x->query('//*[@data-tautan-layar]//a[@target="_blank"]')->length);
 
-        // Kelompok umur dan nomor, juga yang belum terbit; papan putar tetap ada.
-        $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/kelompok-umur/' . $this->idInduk['ku10'] . '"]')->length);
-        $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/nomor/' . $babak['nomor'] . '"]')->length);
+        // Bagian bawah: per sesi, kelompok umur, nomor, papan putar.
+        $this->assertSame(1, $x->query('//*[@data-sesi-hari-layar="' . self::TANGGAL . '"]//*[@data-tautan-layar="layar/sesi/' . self::TANGGAL . '/pagi/1"]')->length);
+        $this->assertSame(['pagi', 'sore'], array_map(static fn (DOMElement $e): string => $e->getAttribute('data-sesi-layar'), iterator_to_array($x->query('//*[@data-sesi-hari-layar="' . self::TANGGAL . '"]//*[@data-sesi-layar]'))));
+        $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/kelompok-umur/' . $this->idInduk['ku10'] . '/1"]')->length);
+        $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/nomor/' . $babak['nomor'] . '/1"]')->length);
         $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/putar"]//a[@href="' . site_url('layar/putar') . '"]')->length);
-        $this->assertSame(1, $x->query('//button[@data-salin-alamat="' . site_url('layar/nomor/' . $babak['nomor']) . '"]')->length);
+        $this->assertSame(1, $x->query('//button[@data-salin-alamat="' . site_url('layar/putar') . '"]')->length);
         $this->assertSame(1, $x->query('//script[contains(@src, "layar-daftar.js")]')->length);
-        $halaman->assertSee('Klasemen muncul di sini setelah ada hasil Final yang terbit.');
     }
 
-    public function testSeriDaftarStartLaluHasilSetelahTerbit(): void
+    public function testStartBersamaTigaPuluhAtletEmpatHalaman(): void
+    {
+        // Lari 1000 m putri, start bersama (K272), 30 atlet Lunas, kode 101.
+        $nomorId = $this->idInduk['lari60putri'];
+        $this->db->table('nomor_lomba')->where('id', $nomorId)->update(['nama' => 'Lari 1000 m', 'cara_start' => 'bersama']);
+        $atlet = [];
+
+        foreach (range(1, 30) as $i) {
+            $atlet[] = $this->atletPanel(['jenis_kelamin' => 'P', 'tanggal_lahir' => '2016-08-30', 'nomor' => ['lari60putri'], 'nama' => 'Putri Rekaan ' . $i, 'nomor_dada' => sprintf('2%03d', $i)]);
+        }
+
+        $this->buatPendaftaranPanel(['status' => 'lunas', 'atlet' => $atlet]);
+        $final = (new HasilLomba())->tambahBabak($nomorId, 'Final', true, 'kosong')['id'];
+        $this->db->table('babak')->where('id', $final)->update(['tanggal' => self::TANGGAL, 'jam_mulai' => '08:00:00', 'nomor_acara' => 101]);
+        setting('Videotron.tampil', true);
+
+        // Sebelum dibagi: 4 tautan Daftar atlet dan 4 tautan Hasil gabungan, semua bisa dibuka.
+        $x = $this->xpathDari($this->get('layar'));
+        $this->assertStringContainsString('101 · Lari 1000 m putri · KU 10 · Final', $x->query('//*[@data-acara-layar="' . $final . '"]')->item(0)->textContent);
+        $atletDaftar = $this->tautanGrup($x, $final, 'atlet');
+        $hasilDaftar = $this->tautanGrup($x, $final, 'hasil');
+        $this->assertSame(['Daftar atlet 1/4', 'Daftar atlet 2/4', 'Daftar atlet 3/4', 'Daftar atlet 4/4'], array_column($atletDaftar, 0));
+        $this->assertSame(['Hasil gabungan 1/4', 'Hasil gabungan 2/4', 'Hasil gabungan 3/4', 'Hasil gabungan 4/4'], array_column($hasilDaftar, 0));
+
+        foreach ([...$atletDaftar, ...$hasilDaftar] as [, $alamat]) {
+            $this->get($alamat)->assertOK();
+        }
+
+        $kosong = $this->dataTampilan('atlet/' . $final . '/1/4');
+        $this->assertSame(TampilanVideotron::BELUM_ATLET, $kosong['kosong']);
+        $this->assertSame([], $kosong['start']);
+        $this->assertSame(['judul' => 'Lari 1000 m putri', 'ku' => 'KU 10', 'sub' => 'Final'], $kosong['kepala'], 'Judul acara tetap tampil sebelum data siap.');
+        $this->assertSame(TampilanVideotron::BELUM_HASIL, $this->dataTampilan('hasil/' . $final . '/gabungan/1')['kosong']);
+
+        // Dibagi dan dikunci: 8, 8, 8, 6 baris urut BIB tanpa lintasan.
+        $seri = new SeriLintasan();
+        $seri->bagiOtomatis($final);
+        $this->assertNull($seri->kunci($final, true));
+        service('cache')->clean();
+        $baris = [];
+
+        foreach (range(1, 4) as $h) {
+            $data = $this->dataTampilan('atlet/' . $final . '/1/' . $h);
+            $this->assertSame(['ke' => $h, 'dari' => 4], $data['halaman']);
+            $this->assertFalse($data['start'][0]['lintasan']);
+            $baris[] = $data['start'][0]['baris'];
+        }
+
+        $this->assertSame([8, 8, 8, 6], array_map('count', $baris));
+        $this->assertSame(array_map(static fn (int $i): string => sprintf('2%03d', $i), range(1, 30)), array_column(array_merge(...$baris), 'nomor_dada'));
+        $this->assertSame(TampilanVideotron::KOSONG_HALAMAN_ATLET, $this->dataTampilan('atlet/' . $final . '/1/5')['kosong']);
+
+        // Terbit: hasil gabungan 4 halaman urut peringkat isian juri.
+        $isian = [];
+
+        foreach ($this->db->table('hasil')->where('babak_id', $final)->orderBy('lintasan')->get()->getResultArray() as $i => $h) {
+            $isian[(int) $h['id']] = ['prestasi' => '4:' . sprintf('%02d', 10 + $i) . ',00', 'keterangan' => '', 'peringkat' => (string) ($i + 1)];
+        }
+
+        $this->assertSame([], (new HasilLomba())->simpanHasil($final, $isian));
+        (new HasilLomba())->terbitkan($nomorId, true);
+        service('cache')->clean();
+        $this->assertSame(range(9, 16), array_column($this->dataTampilan('hasil/' . $final . '/gabungan/2')['hasil'][0]['baris'], 'peringkat'));
+        $this->assertCount(6, $this->dataTampilan('hasil/' . $final . '/gabungan/4')['hasil'][0]['baris']);
+        $x = $this->xpathDari($this->get('layar'));
+        $this->assertSame(['Hasil gabungan 1/4', 'Hasil gabungan 2/4', 'Hasil gabungan 3/4', 'Hasil gabungan 4/4'], array_column($this->tautanGrup($x, $final, 'hasil'), 0));
+    }
+
+    public function testLapanganSatuDaftar(): void
+    {
+        $nomorId = $this->idInduk['frog'];
+        $this->db->table('nomor_lomba')->where('id', $nomorId)->update(['jenis_hasil' => 'jarak', 'cara_start' => 'lapangan']);
+        $atlet   = array_map(fn (int $i): array => $this->atletPanel(['nomor' => ['frog'], 'nama' => 'Atlet Lompat ' . $i]), range(1, 3));
+        $this->buatPendaftaranPanel(['status' => 'lunas', 'atlet' => $atlet]);
+        $babak = (new HasilLomba())->tambahBabak($nomorId, 'Final', true, 'kosong')['id'];
+        $this->db->table('babak')->where('id', $babak)->update(['tanggal' => self::TANGGAL, 'jam_mulai' => '09:00:00']);
+        setting('Videotron.tampil', true);
+
+        $x = $this->xpathDari($this->get('layar'));
+        $this->assertSame([['Daftar atlet 1/1', 'layar/atlet/' . $babak . '/1/1']], $this->tautanGrup($x, $babak, 'atlet'));
+        $this->assertSame([['Hasil gabungan 1/1', 'layar/hasil/' . $babak . '/gabungan/1']], $this->tautanGrup($x, $babak, 'hasil'));
+
+        $seri = new SeriLintasan();
+        $seri->bagiOtomatis($babak);
+        $seri->kunci($babak, true);
+        service('cache')->clean();
+        $data = $this->dataTampilan('atlet/' . $babak . '/1/1');
+        $this->assertSame('Final', $data['start'][0]['babak'], 'Satu daftar lapangan tanpa sebutan heat.');
+        $this->assertSame([1, 2, 3], array_column($data['start'][0]['baris'], 'lintasan'));
+    }
+
+    public function testDaftarAtletLaluHasilSetelahTerbit(): void
     {
         $babak = $this->siapkanBabak();
         setting('Videotron.tampil', true);
-        $alamat = 'seri/' . $babak['penyisihan'] . '/2';
+        $alamat = 'atlet/' . $babak['penyisihan'] . '/2/1';
 
-        // Belum terbit: daftar start seri 2 urut lintasan, tanpa NISN.
+        // Daftar atlet heat 2 urut lintasan, tanpa NISN.
         $halaman = $this->get('layar/' . $alamat);
         $halaman->assertOK();
         $layar = $this->xpathDari($halaman)->query('//*[@data-layar]')->item(0);
@@ -123,29 +247,39 @@ final class TampilanVideotronTest extends UjiBasisData
 
         $data = $this->dataTampilan($alamat);
         $this->assertTrue($data['pengaturan']['tetap']);
-        $this->assertSame([], $data['hasil']);
+        $this->assertSame(['start'], $data['pengaturan']['isi']);
         $this->assertCount(1, $data['start']);
         $this->assertTrue($data['start'][0]['lintasan']);
-        $this->assertStringContainsString('Heat 2', $data['judul'], 'Sebutan bawaan Heat (K192).');
-        $this->assertStringEndsWith(' · Heat 2', $data['start'][0]['babak']);
+        $this->assertStringContainsString('Heat 2', $data['judul']);
+        $this->assertSame('Penyisihan · Heat 2', $data['start'][0]['babak']);
         $diSeri2 = $this->db->table('hasil')->where('babak_id', $babak['penyisihan'])->where('seri', 2)->orderBy('lintasan')->get()->getResultArray();
         $this->assertSame(array_map('intval', array_column($diSeri2, 'lintasan')), array_column($data['start'][0]['baris'], 'lintasan'));
         $this->assertArrayNotHasKey('nisn', $data['start'][0]['baris'][0]);
 
-        // Hasil tersimpan tetapi belum terbit: tetap daftar start.
+        // Hasil tersimpan tetapi belum terbit: "Hasil belum ada".
         $this->isiHasil($babak['penyisihan']);
         service('cache')->clean();
-        $this->assertSame([], $this->dataTampilan($alamat)['hasil']);
+        $hasil = $this->dataTampilan('hasil/' . $babak['penyisihan'] . '/2/1');
+        $this->assertSame([], $hasil['hasil']);
+        $this->assertSame(TampilanVideotron::BELUM_HASIL, $hasil['kosong']);
+        $this->assertSame('Penyisihan · Heat 2', $hasil['kepala']['sub']);
+        // Alamat lama `layar/heat/…` tetap jalan: daftar atlet selama hasil belum terbit.
+        $this->assertCount(1, $this->dataTampilan('heat/' . $babak['penyisihan'] . '/2')['start']);
 
-        // Terbit: hasil seri 2 saja, peringkat seperti diisi juri per seri (K197).
+        // Terbit: hasil heat 2 saja, peringkat seperti diisi juri per heat (K197); gabungan semua heat.
         (new HasilLomba())->terbitkan($babak['nomor'], true);
         service('cache')->clean();
-        $data = $this->dataTampilan($alamat);
-        $this->assertSame([], $data['start']);
+        $data = $this->dataTampilan('hasil/' . $babak['penyisihan'] . '/2/1');
         $this->assertCount(1, $data['hasil']);
         $this->assertCount(count($diSeri2), $data['hasil'][0]['baris']);
         $this->assertSame(range(1, count($diSeri2)), array_column($data['hasil'][0]['baris'], 'peringkat'));
         $this->assertNotSame('', $data['hasil'][0]['baris'][0]['prestasi']);
+        $gabungan = $this->dataTampilan('hasil/' . $babak['penyisihan'] . '/gabungan/1');
+        $this->assertCount(6, $gabungan['hasil'][0]['baris']);
+        $this->assertSame('Penyisihan · Gabungan', $gabungan['hasil'][0]['babak']);
+        // Alamat lama: hasil setelah terbit.
+        $this->assertCount(count($diSeri2), $this->dataTampilan('seri/' . $babak['penyisihan'] . '/2')['hasil'][0]['baris']);
+        $this->get('layar/heat/' . $babak['penyisihan'] . '/2?halaman=1')->assertOK();
     }
 
     public function testSesiNomorKelompokUmurDanKlasemen(): void
@@ -159,38 +293,43 @@ final class TampilanVideotronTest extends UjiBasisData
         foreach (['sesi/' . self::TANGGAL . '/pagi', 'nomor/' . $babak['nomor'], 'kelompok-umur/' . $this->idInduk['ku10']] as $alamat) {
             $data = $this->dataTampilan($alamat);
             $this->assertSame([], $data['hasil'], $alamat);
-            $this->assertNotSame('', $data['kosong']);
+            $this->assertSame(TampilanVideotron::BELUM_HASIL, $data['kosong']);
         }
 
         (new HasilLomba())->terbitkan($babak['nomor'], true);
         service('cache')->clean();
 
-        $pagi = $this->dataTampilan('sesi/' . self::TANGGAL . '/pagi');
-        $this->assertSame(['babak:' . $babak['penyisihan']], array_column($pagi['hasil'], 'kunci'));
+        $pagi = $this->dataTampilan('sesi/' . self::TANGGAL . '/pagi/1');
+        $this->assertSame(['babak:' . $babak['penyisihan'] . ':1'], array_column($pagi['hasil'], 'kunci'));
         $this->assertStringContainsString('Sesi pagi', $pagi['judul']);
         $sore = $this->dataTampilan('sesi/' . self::TANGGAL . '/sore');
-        $this->assertSame(['babak:' . $babak['final']], array_column($sore['hasil'], 'kunci'));
+        $this->assertSame(['babak:' . $babak['final'] . ':1'], array_column($sore['hasil'], 'kunci'));
         $this->assertSame([], $this->dataTampilan('sesi/' . self::TANGGAL . '/siang')['hasil']);
 
-        // Per nomor dan per kelompok umur: Final di atas.
+        // Per nomor dan per kelompok umur: satu babak per tampilan, Final di halaman 1.
         $nomor = $this->dataTampilan('nomor/' . $babak['nomor']);
-        $this->assertSame(['babak:' . $babak['final'], 'babak:' . $babak['penyisihan']], array_column($nomor['hasil'], 'kunci'));
+        $this->assertSame(['babak:' . $babak['final'] . ':1'], array_column($nomor['hasil'], 'kunci'));
+        $this->assertSame(['ke' => 1, 'dari' => 2], $nomor['halaman']);
         $this->assertSame([1, 2, 3, 4, 5, 6], array_column($nomor['hasil'][0]['baris'], 'peringkat'));
+        $this->assertSame(['babak:' . $babak['penyisihan'] . ':1'], array_column($this->dataTampilan('nomor/' . $babak['nomor'] . '/2')['hasil'], 'kunci'));
+        $this->assertSame(TampilanVideotron::KOSONG_HALAMAN_HASIL, $this->dataTampilan('nomor/' . $babak['nomor'] . '/3')['kosong']);
         $ku = $this->dataTampilan('kelompok-umur/' . $this->idInduk['ku10']);
         $this->assertSame(array_column($nomor['hasil'], 'kunci'), array_column($ku['hasil'], 'kunci'));
         $this->assertSame([], $this->dataTampilan('kelompok-umur/' . $this->idInduk['ku12'])['hasil']);
 
+        $x = $this->xpathDari($this->get('layar'));
+        $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/nomor/' . $babak['nomor'] . '/2"]')->length, 'Tiap halaman punya tautan sendiri.');
+        $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/sesi/' . self::TANGGAL . '/pagi/1"]')->length);
+
         // Klasemen dari HasilLomba::klasemen(), lewat kunci yang dipakai daftar.
-        $klasemen = (new PapanVideotron())->juaraUmum();
+        $klasemen = array_values(array_filter((new PapanVideotron())->juaraUmum(), static fn (array $k): bool => $k['baris'] !== []));
         $this->assertNotSame([], $klasemen);
         $data = $this->dataTampilan('klasemen/' . $klasemen[0]['kunci']);
         $this->assertSame(['juara_umum'], $data['pengaturan']['isi']);
-        $this->assertSame($klasemen[0]['baris'], $data['juara_umum'][0]['baris']);
+        $this->assertSame(array_slice($klasemen[0]['baris'], 0, TampilanVideotron::BARIS), $data['juara_umum'][0]['baris']);
         $this->assertArrayNotHasKey('npsn', $data['juara_umum'][0]['baris'][0]);
         $this->assertSame([], $this->dataTampilan('klasemen/TIDAKADA')['juara_umum']);
-
-        $daftar = $this->xpathDari($this->get('layar'));
-        $this->assertSame(1, $daftar->query('//*[@data-tautan-layar="layar/klasemen/' . $klasemen[0]['kunci'] . '"]')->length);
+        $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/klasemen/' . $klasemen[0]['kunci'] . '/1"]')->length);
     }
 
     public function testNomorTidakDilombakanKeluarDariVideotron(): void
@@ -204,8 +343,10 @@ final class TampilanVideotronTest extends UjiBasisData
         service('cache')->clean();
 
         $x = $this->xpathDari($this->get('layar'));
-        $this->assertSame(0, $x->query('//*[@data-tautan-layar="layar/nomor/' . $this->idInduk['lari60putri'] . '"]')->length);
-        $this->assertSame(0, $x->query('//*[@data-tautan-layar="layar/nomor/' . $babak['nomor'] . '"]')->length);
+        $this->assertSame(0, $x->query('//*[@data-tautan-layar="layar/nomor/' . $this->idInduk['lari60putri'] . '/1"]')->length);
+        $this->assertSame(0, $x->query('//*[@data-tautan-layar="layar/nomor/' . $babak['nomor'] . '/1"]')->length);
+        $this->assertSame(0, $x->query('//*[@data-acara-layar="' . $babak['final'] . '"]')->length);
+        $this->assertSame('Nomor ini tidak dilombakan.', $this->dataTampilan('hasil/' . $babak['final'] . '/gabungan/1')['kosong']);
 
         $data = $this->dataTampilan('nomor/' . $babak['nomor']);
         $this->assertSame([], $data['hasil']);
@@ -312,6 +453,8 @@ final class TampilanVideotronTest extends UjiBasisData
             'layar/seri/999999/1', 'layar/seri/abc/1', 'layar/seri/' . $babak['penyisihan'] . '/0',
             'layar/sesi/2026-13-40/pagi', 'layar/sesi/' . self::TANGGAL . '/malam', 'layar/data/sesi/kemarin/pagi',
             'layar/nomor/999999', 'layar/kelompok-umur/999999', 'layar/klasemen/' . str_repeat('a', 41), 'layar/lain/1',
+            'layar/atlet/' . $babak['penyisihan'] . '/1/0', 'layar/atlet/' . $babak['penyisihan'] . '/gabungan/1', 'layar/hasil/' . $babak['penyisihan'] . '/semua/1',
+            'layar/hasil/999999/gabungan/1', 'layar/data/atlet/' . $babak['penyisihan'] . '/1/abc', 'layar/nomor/' . $babak['nomor'] . '/1000',
         ] as $alamat) {
             $this->assert404($alamat);
         }
@@ -362,6 +505,25 @@ final class TampilanVideotronTest extends UjiBasisData
         }
 
         $this->assertSame([], (new HasilLomba())->simpanHasil($babak, $isian));
+    }
+
+    /**
+     * Label dan alamat tautan satu kelompok (`atlet` atau `hasil`) satu acara di daftar `/layar`.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private function tautanGrup(DOMXPath $x, int $babak, string $grup): array
+    {
+        $tautan = [];
+
+        foreach ($x->query('//*[@data-acara-layar="' . $babak . '"]//*[@data-grup-layar="' . $grup . '"]//*[@data-tautan-layar]') as $e) {
+            $a        = $x->query('.//a', $e)->item(0);
+            $label    = trim((string) preg_replace('/\s+/', ' ', str_replace('(membuka tab baru)', '', (string) $x->query('.//a/text()', $e)->item(0)?->textContent)));
+            $tautan[] = [$label, $e->getAttribute('data-tautan-layar')];
+            $this->assertInstanceOf(DOMElement::class, $a);
+        }
+
+        return $tautan;
     }
 
     /**

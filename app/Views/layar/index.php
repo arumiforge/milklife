@@ -8,8 +8,9 @@
  *
  * Parameter alamat (dibaca JS, untuk memaksa bila perlu): `?skala=1.2`
  * (perbesar/perkecil huruf, 0,5–3), `?susunan=lebar|datar|tegak|kecil`,
- * `?baris=12` (baris tabel per halaman), `?halaman=2` (halaman tabel yang
- * tampil di tampilan tetap), `?lama=15` (detik per tampilan papan putar).
+ * `?baris=12` (baris tabel per halaman), `?halaman=2` (papan putar saja;
+ * tampilan tetap memilih halaman lewat alamat, F15-19), `?lama=15` (detik
+ * per tampilan papan putar).
  *
  * Latar: adegan Three.js (`aset/vendor/three/`), dengan cadangan potongan
  * gambar G9-06 (`data-latar-*`, hanya yang berkasnya ada) bila adegan tidak

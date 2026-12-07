@@ -7,36 +7,52 @@ use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\I18n\Time;
 
 /**
- * Daftar tampilan videotron dan isi tiap tampilan tetap (F11-09, K173).
+ * Daftar tampilan videotron dan isi tiap tampilan tetap (F11-09, K173;
+ * seperti slide sejak F15-19, K280).
  *
  * Videotron di arena dijalankan operator vendor. Mereka membuka halaman daftar
- * `/layar`, memilih satu tautan sesuai keadaan, lalu tampilan itu tetap di
- * layar sampai operator memilih yang lain: tidak berganti sendiri. Isinya
- * diperbarui diam-diam supaya hasil baru masuk tanpa memuat ulang.
+ * `/layar`, mencari acaranya, lalu mengeklik satu tautan: daftar atlet sebelum
+ * lomba, hasil setelah lomba. **Satu tautan satu tampilan**, seperti satu
+ * slide: paling banyak `BARIS` baris, tidak berganti sendiri. Tabel yang lebih
+ * panjang dibagi beberapa tampilan dan setiap halamannya punya tautan sendiri
+ * ("Daftar atlet 1/4", "2/4", …). Isinya diperbarui diam-diam supaya data
+ * baru masuk tanpa memuat ulang.
  *
- * Jenis tampilan (alamat di bawah `layar/`):
+ * Jenis tampilan (alamat di bawah `layar/`, `<halaman>` mulai 1):
  *
- * - `seri/<id babak>/<seri>`: daftar start (urutan lintasan) setelah daftar
- *   seri dikunci, lalu hasil seri itu setelah hasil nomornya terbit.
- * - `sesi/<Y-m-d>/<pagi|siang|sore|tanpa-jam>`: semua hasil terbit di satu
- *   sesi. Sesi = tanggal dan bagian hari dari jam mulai babak (`bagianHari()`).
- * - `klasemen/<kunci>`: satu klasemen juara umum dari `HasilLomba::klasemen()`.
- * - `kelompok-umur/<id>`: semua hasil terbit satu kelompok umur.
- * - `nomor/<id>`: semua babak terbit satu nomor, Final paling atas.
+ * - `atlet/<id babak>/<heat>/<halaman>`: daftar atlet satu heat (Heat dan
+ *   lintasan), satu kelompok (Start bersama), atau satu daftar (Lapangan,
+ *   heat 1), hanya setelah daftar heat dikunci (K272).
+ * - `hasil/<id babak>/<heat>/<halaman>`: hasil satu heat atau kelompok.
+ * - `hasil/<id babak>/gabungan/<halaman>`: peringkat gabungan babak; untuk
+ *   Final berisi juara urut peringkat isian juri (K197).
+ * - `sesi/<Y-m-d>/<pagi|siang|sore|tanpa-jam>[/<halaman>]`: semua hasil
+ *   terbit di satu sesi. Sesi = tanggal dan bagian hari dari jam mulai babak.
+ * - `klasemen/<kunci>[/<halaman>]`: satu klasemen juara umum.
+ * - `kelompok-umur/<id>[/<halaman>]`: semua hasil terbit satu kelompok umur.
+ * - `nomor/<id>[/<halaman>]`: semua babak terbit satu nomor, Final paling atas.
+ * - Alamat lama `seri/<id babak>/<heat>` (juga `heat/…`): hasil heat bila
+ *   sudah terbit, selain itu daftar atlet heat itu. Alamat tanpa halaman
+ *   memakai `?halaman=` atau halaman 1, jadi tautan lama tetap jalan.
+ *
+ * **Semua tautan selalu ada**, juga sebelum heat dikunci atau hasil terbit.
+ * Tampilan yang belum siap berisi judul acara dan keterangan "Daftar atlet
+ * belum ada" atau "Hasil belum ada". Banyak heat dan halaman di daftar
+ * diperkirakan dari peserta (babak pertama: peserta Lunas nomor itu) sampai
+ * datanya ada; yang belum bisa diperkirakan didaftar sebagai "1/1".
  *
  * Hanya data terbit, sama dengan papan putar (`PapanVideotron`): hasil dari
- * nomor yang `hasil_terbit_pada`-nya terisi, daftar start dari babak yang
- * daftar serinya dikunci. Baris hasil dan klasemen diambil dari
- * `PapanVideotron::panelHasil()` dan `PapanVideotron::juaraUmum()`, jadi
- * format prestasi dan susunan klasemen selalu sama dengan papan putar dan
- * halaman hasil.
+ * nomor yang `hasil_terbit_pada`-nya terisi, daftar atlet dari babak yang
+ * daftar heat-nya dikunci (K140 butir 8). Baris hasil dan klasemen dari
+ * `PapanVideotron::panelHasil()` dan `PapanVideotron::juaraUmum()`.
  *
  * Isi tampilan (`tampilan()`) berbentuk sama dengan JSON papan putar, dibaca
  * `public/aset/js/layar.js` dalam mode tetap (`pengaturan.tetap`):
  *
  *     $t = new TampilanVideotron();
- *     $t->daftar();                          // ['hari' => […], 'klasemen' => […], 'kelompok_umur' => […]]
- *     $t->tampilan('seri', ['12', '2']);     // ['versi' => …, 'judul' => 'Lari 60 m putra …', 'start' => […], …] atau null
+ *     $t->daftar();                                // ['hari' => […], 'sesi' => […], 'klasemen' => […], 'kelompok_umur' => […]]
+ *     $t->tampilan('atlet', ['12', '2'], 1);       // ['versi' => …, 'judul' => '101 · Lari 60 m putra · KU 10 · Final · Heat 2', 'start' => […], …] atau null
+ *     TampilanVideotron::jumlahHalaman(30);        // 4
  */
 final class TampilanVideotron
 {
@@ -60,19 +76,37 @@ final class TampilanVideotron
     public const MULAI_SORE = '15:00';
 
     /**
-     * Jenis tampilan tetap => label di halaman daftar.
-     *
-     * @var array<string, string>
+     * Baris paling banyak per tampilan (K280 butir 2).
      */
-    public const JENIS = [
-        'seri'          => 'Per heat',
-        'sesi'          => 'Per sesi',
-        'klasemen'      => 'Klasemen',
-        'kelompok-umur' => 'Per kelompok umur',
-        'nomor'         => 'Per nomor lomba',
+    public const BARIS = 8;
+
+    /**
+     * Jenis tampilan tetap => banyak bagian alamat sebelum nomor halaman.
+     *
+     * @var array<string, int>
+     */
+    public const ARGUMEN = [
+        'atlet'         => 2,
+        'hasil'         => 2,
+        'seri'          => 2,
+        'sesi'          => 2,
+        'klasemen'      => 1,
+        'kelompok-umur' => 1,
+        'nomor'         => 1,
     ];
 
-    public const KOSONG_HASIL = 'Hasil tampil di sini setelah panitia menerbitkannya.';
+    /**
+     * Halaman paling besar yang diterima di alamat.
+     */
+    public const HALAMAN_MAKS = 999;
+
+    public const BELUM_ATLET = 'Daftar atlet belum ada';
+
+    public const BELUM_HASIL = 'Hasil belum ada';
+
+    public const KOSONG_HALAMAN_ATLET = 'Tidak ada atlet di halaman ini.';
+
+    public const KOSONG_HALAMAN_HASIL = 'Tidak ada hasil di halaman ini.';
 
     private BaseConnection $db;
 
@@ -109,77 +143,181 @@ final class TampilanVideotron
     }
 
     /**
+     * Banyak tampilan untuk `$baris` baris (paling sedikit 1).
+     */
+    public static function jumlahHalaman(int $baris): int
+    {
+        return max(1, intdiv($baris + self::BARIS - 1, self::BARIS));
+    }
+
+    /**
+     * Tautan per halaman: `$label` diikuti "1/4", "2/4", …; dengan
+     * `$nomorBila1` false, satu halaman cukup `$label` saja (misalnya "Heat 2").
+     *
+     * @return list<array{label: string, alamat: string}>
+     */
+    public static function tautanHalaman(string $label, string $alamat, int $baris, bool $nomorBila1 = true): array
+    {
+        $jumlah  = self::jumlahHalaman($baris);
+        $tautan  = [];
+        $pemisah = $nomorBila1 ? ' ' : ' · ';
+
+        for ($i = 1; $i <= $jumlah; $i++) {
+            $tautan[] = [
+                'label'  => $jumlah === 1 && ! $nomorBila1 ? $label : $label . $pemisah . $i . '/' . $jumlah,
+                'alamat' => $alamat . '/' . $i,
+            ];
+        }
+
+        return $tautan;
+    }
+
+    /**
+     * Bagian alamat dan nomor halaman tampilan tetap, atau `null` bila
+     * alamatnya tidak sah. Halaman di akhir alamat; tanpa itu dari `?halaman=`
+     * (alamat lama) atau 1. `heat` = `seri` (F13-11).
+     *
+     * @param list<string> $argumen
+     *
+     * @return array{0: string, 1: list<string>, 2: int}|null
+     */
+    public static function uraiAlamat(string $jenis, array $argumen, mixed $halamanKueri = null): ?array
+    {
+        $jenis = $jenis === 'heat' ? 'seri' : $jenis;
+        $n     = self::ARGUMEN[$jenis] ?? null;
+
+        if ($n === null) {
+            return null;
+        }
+
+        $halaman = 1;
+
+        if (count($argumen) === $n + 1) {
+            $teks = (string) array_pop($argumen);
+
+            if (! ctype_digit($teks)) {
+                return null;
+            }
+
+            $halaman = (int) $teks;
+        } elseif (count($argumen) !== $n) {
+            return null;
+        } elseif (is_string($halamanKueri) && ctype_digit($halamanKueri)) {
+            $halaman = (int) $halamanKueri;
+        }
+
+        return $halaman < 1 || $halaman > self::HALAMAN_MAKS ? null : [$jenis, array_values($argumen), $halaman];
+    }
+
+    /**
      * Isi halaman daftar `/layar`.
      *
-     * `hari`: babak terjadwal per tanggal lalu sesi, tiap babak dengan nomor
-     * seri yang sudah dikunci. `klasemen`: klasemen yang sudah punya isi.
-     * `kelompok_umur`: semua kelompok umur dan nomornya, juga yang belum
-     * terbit, supaya operator bisa menyiapkan tautan lebih dulu.
+     * - `hari`: per tanggal, acara (babak) urut jam lalu kode (K284), masing-
+     *   masing dengan tautan `atlet` (Daftar atlet) dan `hasil` (Hasil).
+     * - `sesi`: per tanggal, tautan hasil per sesi (Pagi, Siang, Sore).
+     * - `klasemen`: tautan per klasemen juara umum.
+     * - `kelompok_umur`: tautan per kelompok umur dan per nomor.
      *
-     * @return array{hari: list<array{tanggal: string, label: string, sesi: list<array{bagian: string, label: string, alamat: string, terbit: int, babak: list<array<string, mixed>>}>}>, klasemen: list<array{kunci: string, label: string, alamat: string}>, kelompok_umur: list<array{id: int, nama: string, alamat: string, terbit: int, nomor: list<array{id: int, nama: string, terbit: bool, alamat: string}>}>}
+     * @return array{hari: list<array<string, mixed>>, sesi: list<array<string, mixed>>, klasemen: list<array<string, mixed>>, kelompok_umur: list<array<string, mixed>>}
      */
     public function daftar(): array
     {
-        $seriDikunci = $this->seriDikunci();
-        $hari        = [];
+        $info   = $this->infoBabak();
+        $hari   = [];
+        $sesi   = [];
+        $jadwal = (new JadwalPertandingan($this->db))->perHari();
 
-        foreach ((new JadwalPertandingan($this->db))->perHari() as $tanggal => $daftarBabak) {
-            $sesi = [];
+        foreach ($jadwal as $tanggal => $daftarBabak) {
+            $acara     = [];
+            $sesiHari  = [];
+            $labelHari = JadwalPertandingan::namaHari($tanggal);
 
             foreach ($daftarBabak as $b) {
-                $bagian = self::bagianHari($b['jam']);
-                $sesi[$bagian] ??= [
-                    'bagian' => $bagian,
-                    'label'  => self::BAGIAN[$bagian],
-                    'alamat' => 'layar/sesi/' . $tanggal . '/' . $bagian,
-                    'terbit' => 0,
-                    'babak'  => [],
+                $i      = $info['babak'][$b['id']] ?? null;
+                $terbit = $b['terbit'] && $b['ada_hasil'];
+
+                if ($i === null) {
+                    continue;
+                }
+
+                $acara[] = [
+                    'id'      => $b['id'],
+                    'judul'   => implode(' · ', array_filter([
+                        $b['nomor_acara'] === null ? '' : (string) $b['nomor_acara'],
+                        $b['nomor_lengkap'],
+                        $b['kelompok_umur'],
+                        $b['babak'],
+                    ], static fn (string $t): bool => $t !== '')),
+                    'jam'     => $b['jam'] === null ? '' : str_replace(':', '.', $b['jam']),
+                    'lokasi'  => $b['lokasi'],
+                    'terbit'  => $terbit,
+                    'dikunci' => $b['seri_dikunci'],
+                    'atlet'   => $this->tautanAtlet($b['id'], $i),
+                    'hasil'   => $this->tautanHasil($b['id'], $i, $terbit),
                 ];
 
-                $terbit = $b['terbit'] && $b['ada_hasil'];
-                $sesi[$bagian]['terbit'] += $terbit ? 1 : 0;
-                $sesi[$bagian]['babak'][] = [
-                    'id'            => $b['id'],
-                    'nomor_id'      => $b['nomor_id'],
-                    'nomor'         => $b['nomor_lengkap'],
-                    'kelompok_umur' => $b['kelompok_umur'],
-                    'babak'         => $b['babak'],
-                    'jam'           => $b['jam'] === null ? '' : str_replace(':', '.', $b['jam']),
-                    'lokasi'        => $b['lokasi'],
-                    'terbit'        => $terbit,
-                    'seri'          => $b['seri_dikunci'] ? ($seriDikunci[$b['id']] ?? []) : [],
-                    'dikunci'       => $b['seri_dikunci'],
-                ];
+                $bagian = self::bagianHari($b['jam']);
+                $sesiHari[$bagian] ??= ['bagian' => $bagian, 'label' => self::BAGIAN[$bagian], 'terbit' => 0, 'babak' => 0, 'baris' => []];
+                $sesiHari[$bagian]['babak']++;
+
+                if ($terbit && $i['hasil_total'] > 0) {
+                    $sesiHari[$bagian]['terbit']++;
+                    $sesiHari[$bagian]['baris'][] = $i['hasil_total'];
+                }
             }
+
+            $hari[] = ['tanggal' => $tanggal, 'label' => $labelHari, 'acara' => $acara];
 
             // Urutan tetap Pagi, Siang, Sore, lalu yang jamnya menyusul.
             $urut = [];
 
             foreach (array_keys(self::BAGIAN) as $bagian) {
-                if (isset($sesi[$bagian])) {
-                    $urut[] = $sesi[$bagian];
+                if (! isset($sesiHari[$bagian])) {
+                    continue;
                 }
+
+                $s      = $sesiHari[$bagian];
+                $label  = $bagian === 'tanpa-jam' ? 'Hasil jam menyusul' : 'Hasil sesi ' . mb_strtolower($s['label']);
+                $urut[] = [
+                    'bagian' => $bagian,
+                    'label'  => $s['label'],
+                    'terbit' => $s['terbit'],
+                    'babak'  => $s['babak'],
+                    'tautan' => self::tautanPanel($label, 'layar/sesi/' . $tanggal . '/' . $bagian, $s['baris']),
+                ];
             }
 
-            $hari[] = ['tanggal' => $tanggal, 'label' => JadwalPertandingan::namaHari($tanggal), 'sesi' => $urut];
+            $sesi[] = ['tanggal' => $tanggal, 'label' => $labelHari, 'sesi' => $urut];
         }
 
         $klasemen = array_map(static fn (array $k): array => [
             'kunci'  => $k['kunci'],
             'label'  => $k['label'],
-            'alamat' => 'layar/klasemen/' . rawurlencode($k['kunci']),
-        ], array_values(array_filter($this->papan->juaraUmum(), static fn (array $k): bool => $k['baris'] !== [])));
+            'tautan' => self::tautanHalaman('Klasemen ' . $k['label'], 'layar/klasemen/' . rawurlencode($k['kunci']), count($k['baris'])),
+        ], $this->papan->juaraUmum());
 
         $kelompokUmur = [];
 
         foreach ($this->hasil->daftarNomor() as $ku) {
+            $nomor   = [];
+            $barisKu = [];
+
             // Nomor "Tidak dilombakan" keluar dari videotron (F11-03).
-            $nomor = array_map(static fn (array $n): array => [
-                'id'     => $n['id'],
-                'nama'   => $n['nama'],
-                'terbit' => $n['terbit_pada'] !== null,
-                'alamat' => 'layar/nomor/' . $n['id'],
-            ], array_values(array_filter($ku['nomor'], static fn (array $n): bool => $n['dilombakan'])));
+            foreach ($ku['nomor'] as $n) {
+                if (! $n['dilombakan']) {
+                    continue;
+                }
+
+                $terbit = $n['terbit_pada'] !== null;
+                $baris  = $terbit ? array_values(array_filter($info['hasil_nomor'][$n['id']] ?? [], static fn (int $j): bool => $j > 0)) : [];
+                array_push($barisKu, ...$baris);
+                $nomor[] = [
+                    'id'     => $n['id'],
+                    'nama'   => $n['nama'],
+                    'terbit' => $terbit,
+                    'tautan' => self::tautanPanel($n['nama'], 'layar/nomor/' . $n['id'], $baris),
+                ];
+            }
 
             if ($nomor === []) {
                 continue;
@@ -188,31 +326,34 @@ final class TampilanVideotron
             $kelompokUmur[] = [
                 'id'     => $ku['id'],
                 'nama'   => $ku['nama'],
-                'alamat' => 'layar/kelompok-umur/' . $ku['id'],
                 'terbit' => count(array_filter($nomor, static fn (array $n): bool => $n['terbit'])),
+                'tautan' => self::tautanPanel('Semua hasil ' . $ku['nama'], 'layar/kelompok-umur/' . $ku['id'], $barisKu),
                 'nomor'  => $nomor,
             ];
         }
 
-        return ['hari' => $hari, 'klasemen' => $klasemen, 'kelompok_umur' => $kelompokUmur];
+        return ['hari' => $hari, 'sesi' => $sesi, 'klasemen' => $klasemen, 'kelompok_umur' => $kelompokUmur];
     }
 
     /**
      * Isi satu tampilan tetap, atau `null` bila alamatnya tidak sah (babak,
      * nomor, atau kelompok umur tidak ada; tanggal atau bagian hari salah).
      *
-     * @param list<string> $argumen bagian alamat setelah jenis
+     * @param list<string> $argumen bagian alamat setelah jenis, tanpa halaman
      *
      * @return array<string, mixed>|null
      */
-    public function tampilan(string $jenis, array $argumen): ?array
+    public function tampilan(string $jenis, array $argumen, int $halaman = 1): ?array
     {
-        $isi = match ($jenis) {
-            'seri'          => $this->tampilanSeri($argumen[0] ?? '', $argumen[1] ?? ''),
-            'sesi'          => $this->tampilanSesi($argumen[0] ?? '', $argumen[1] ?? ''),
-            'klasemen'      => $this->tampilanKlasemen($argumen[0] ?? ''),
-            'kelompok-umur' => $this->tampilanKelompokUmur($argumen[0] ?? ''),
-            'nomor'         => $this->tampilanNomor($argumen[0] ?? ''),
+        $halaman = max(1, $halaman);
+        $isi     = match ($jenis) {
+            'atlet'         => $this->tampilanAtlet($argumen[0] ?? '', $argumen[1] ?? '', $halaman),
+            'hasil'         => $this->tampilanHasil($argumen[0] ?? '', $argumen[1] ?? '', $halaman),
+            'seri', 'heat'  => $this->tampilanSeri($argumen[0] ?? '', $argumen[1] ?? '', $halaman),
+            'sesi'          => $this->tampilanSesi($argumen[0] ?? '', $argumen[1] ?? '', $halaman),
+            'klasemen'      => $this->tampilanKlasemen($argumen[0] ?? '', $halaman),
+            'kelompok-umur' => $this->tampilanKelompokUmur($argumen[0] ?? '', $halaman),
+            'nomor'         => $this->tampilanNomor($argumen[0] ?? '', $halaman),
             default         => null,
         };
 
@@ -224,7 +365,10 @@ final class TampilanVideotron
         $data  = [
             'acara'      => ['nama' => (string) $acara['nama'], 'seri_tahun' => (string) ($acara['seri_tahun'] ?? '')],
             'judul'      => $isi['judul'],
+            // Kepala panel saat tampilan belum berisi: nama nomor, KU, babak (K280 butir 3).
+            'kepala'     => $isi['kepala'] ?? ['judul' => $isi['judul'], 'ku' => '', 'sub' => ''],
             'pengaturan' => ['isi' => $isi['isi'], 'tetap' => true],
+            'halaman'    => ['ke' => $halaman, 'dari' => $isi['dari'] ?? 1],
             'kosong'     => $isi['kosong'],
             'start'      => $isi['start'] ?? [],
             'hasil'      => $isi['hasil'] ?? [],
@@ -234,16 +378,16 @@ final class TampilanVideotron
         return ['versi' => substr(md5((string) json_encode($data)), 0, 16)] + $data;
     }
 
+    // ---------- Tampilan per acara ----------
+
     /**
+     * Daftar atlet satu heat, kelompok, atau daftar lapangan, setelah dikunci.
+     *
      * @return array<string, mixed>|null
      */
-    private function tampilanSeri(string $babakId, string $nomorSeri): ?array
+    private function tampilanAtlet(string $babakId, string $nomorSeri, int $halaman): ?array
     {
-        if (! ctype_digit($babakId) || ! ctype_digit($nomorSeri) || (int) $nomorSeri < 1) {
-            return null;
-        }
-
-        $babak = $this->seri->babak((int) $babakId);
+        $babak = $this->babakSah($babakId, $nomorSeri);
 
         if ($babak === null) {
             return null;
@@ -251,24 +395,17 @@ final class TampilanVideotron
 
         $seri  = (int) $nomorSeri;
         $nomor = $babak['nomor'];
-        $sebutan = PapanVideotron::SEBUTAN_HEAT;
-        $judul   = $nomor['nama'] . ' · ' . $nomor['kelompok_umur'] . ' · ' . $babak['nama'] . ' · ' . $sebutan . ' ' . $seri;
-        $dasar = ['judul' => $judul, 'isi' => ['hasil', 'start']];
+        $dasar = $this->dasarAcara($babak, $seri) + ['isi' => ['start']];
 
-        if ($nomor['terbit_pada'] !== null && $babak['ada_hasil']) {
-            $panel = $this->papan->panelHasil($nomor, ['id' => $babak['id'], 'nama' => $babak['nama']], $this->hasil, $seri, $this->seri->lolosDari($babak));
-
-            if ($panel['baris'] !== []) {
-                return $dasar + ['kosong' => self::KOSONG_HASIL, 'hasil' => [$panel]];
-            }
+        if (! $nomor['dilombakan']) {
+            return $dasar + ['kosong' => 'Nomor ini tidak dilombakan.'];
         }
 
         if (! $babak['dikunci']) {
-            return $dasar + ['kosong' => 'Daftar start tampil di sini setelah panitia mengunci daftar heat.'];
+            return $dasar + ['kosong' => self::BELUM_ATLET];
         }
 
-        $lintasan = $this->seri->aturanNomor($nomor)['lintasan'];
-        $baris    = [];
+        $baris = [];
 
         foreach ($this->seri->peserta($babak) as $p) {
             if ($p['seri'] === $seri) {
@@ -281,24 +418,137 @@ final class TampilanVideotron
             }
         }
 
-        $start = $baris === [] ? [] : [[
+        $potong = array_slice($baris, ($halaman - 1) * self::BARIS, self::BARIS);
+        $dasar += ['dari' => self::jumlahHalaman(count($baris))];
+
+        if ($potong === []) {
+            return $dasar + ['kosong' => $baris === [] ? self::BELUM_ATLET : self::KOSONG_HALAMAN_ATLET];
+        }
+
+        return $dasar + ['kosong' => self::BELUM_ATLET, 'start' => [[
             'id'            => $nomor['id'],
-            'kunci'         => 'start:' . $babak['id'] . ':' . $seri,
+            'kunci'         => 'start:' . $babak['id'] . ':' . $seri . ':' . $halaman,
             'nomor'         => $nomor['nama'],
             'kelompok_umur' => $nomor['kelompok_umur'],
-            'babak'         => $babak['nama'] . ' · ' . $sebutan . ' ' . $seri,
+            'babak'         => $dasar['kepala']['sub'],
             'beregu'        => $nomor['jenis'] === 'beregu',
-            'lintasan'      => $lintasan,
-            'baris'         => $baris,
-        ]];
-
-        return $dasar + ['kosong' => $sebutan . ' ini tidak punya peserta.', 'start' => $start];
+            'lintasan'      => $babak['aturan']['lintasan'],
+            'baris'         => $potong,
+        ]]];
     }
+
+    /**
+     * Hasil satu heat atau kelompok (`$nomorSeri` angka) atau peringkat
+     * gabungan babak (`gabungan`), setelah hasil nomornya terbit.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tampilanHasil(string $babakId, string $nomorSeri, int $halaman): ?array
+    {
+        $gabungan = $nomorSeri === 'gabungan';
+        $babak    = $this->babakSah($babakId, $gabungan ? '1' : $nomorSeri);
+
+        if ($babak === null) {
+            return null;
+        }
+
+        $seri  = $gabungan ? null : (int) $nomorSeri;
+        $nomor = $babak['nomor'];
+        $dasar = $this->dasarAcara($babak, $seri) + ['isi' => ['hasil']];
+
+        if (! $nomor['dilombakan']) {
+            return $dasar + ['kosong' => 'Nomor ini tidak dilombakan.'];
+        }
+
+        if ($nomor['terbit_pada'] === null || ! $babak['ada_hasil']) {
+            return $dasar + ['kosong' => self::BELUM_HASIL];
+        }
+
+        $panel  = $this->papan->panelHasil($nomor, ['id' => $babak['id'], 'nama' => $babak['nama']], $this->hasil, $seri, $this->seri->lolosDari($babak));
+        $semua  = $panel['baris'];
+        $potong = array_slice($semua, ($halaman - 1) * self::BARIS, self::BARIS);
+        $dasar += ['dari' => self::jumlahHalaman(count($semua))];
+
+        if ($potong === []) {
+            return $dasar + ['kosong' => $semua === [] ? self::BELUM_HASIL : self::KOSONG_HALAMAN_HASIL];
+        }
+
+        return $dasar + ['kosong' => self::BELUM_HASIL, 'hasil' => [[
+            'kunci' => $panel['kunci'] . ':' . $halaman,
+            'babak' => $dasar['kepala']['sub'],
+            'baris' => $potong,
+        ] + $panel]];
+    }
+
+    /**
+     * Alamat lama `seri/<babak>/<heat>` (F11-09): hasil heat bila sudah
+     * terbit dan berisi, selain itu daftar atlet heat itu.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tampilanSeri(string $babakId, string $nomorSeri, int $halaman): ?array
+    {
+        $hasil = $this->tampilanHasil($babakId, $nomorSeri, $halaman);
+
+        if ($hasil === null || ($hasil['hasil'] ?? []) !== []) {
+            return $hasil;
+        }
+
+        return $this->tampilanAtlet($babakId, $nomorSeri, $halaman);
+    }
+
+    /**
+     * Babak dari alamat bila sah (`SeriLintasan::babak()`), atau `null`.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function babakSah(string $babakId, string $nomorSeri): ?array
+    {
+        if (! ctype_digit($babakId) || ! ctype_digit($nomorSeri) || (int) $nomorSeri < 1) {
+            return null;
+        }
+
+        return $this->seri->babak((int) $babakId);
+    }
+
+    /**
+     * Judul dan kepala tampilan satu acara: "101 · Lari 60 m putra · KU 10 ·
+     * Final · Heat 2". Kelompok untuk Start bersama yang dibagi; tanpa heat
+     * untuk satu daftar (Lapangan, Start bersama satu kelompok) dan untuk
+     * peringkat gabungan.
+     *
+     * @param array<string, mixed> $babak `SeriLintasan::babak()`
+     *
+     * @return array{judul: string, kepala: array{judul: string, ku: string, sub: string}}
+     */
+    private function dasarAcara(array $babak, ?int $seri): array
+    {
+        $nomor  = $babak['nomor'];
+        $jumlah = (int) ($babak['jumlah_seri'] ?? 0);
+        $sub    = $babak['nama'];
+
+        if ($seri !== null && ($babak['aturan']['lintasan'] || $jumlah > 1)) {
+            $sub .= ' · ' . ($babak['aturan']['lintasan'] ? PapanVideotron::SEBUTAN_HEAT : 'Kelompok') . ' ' . $seri;
+        } elseif ($seri === null && $jumlah > 1) {
+            $sub .= ' · Gabungan';
+        }
+
+        $judul = implode(' · ', array_filter([
+            $babak['nomor_acara'] === null ? '' : (string) $babak['nomor_acara'],
+            (string) $nomor['nama'],
+            (string) $nomor['kelompok_umur'],
+            $sub,
+        ], static fn (string $t): bool => $t !== ''));
+
+        return ['judul' => $judul, 'kepala' => ['judul' => (string) $nomor['nama'], 'ku' => (string) $nomor['kelompok_umur'], 'sub' => $sub]];
+    }
+
+    // ---------- Tampilan gabungan ----------
 
     /**
      * @return array<string, mixed>|null
      */
-    private function tampilanSesi(string $tanggal, string $bagian): ?array
+    private function tampilanSesi(string $tanggal, string $bagian, int $halaman): ?array
     {
         $waktu = \DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal);
 
@@ -322,38 +572,41 @@ final class TampilanVideotron
 
         $label = $bagian === 'tanpa-jam' ? 'Sesi jam menyusul' : 'Sesi ' . mb_strtolower(self::BAGIAN[$bagian]);
 
-        return [
+        return $this->halamanPanel([
             'judul'  => $label . ' · ' . JadwalPertandingan::namaHari($tanggal),
             'isi'    => ['hasil'],
-            'kosong' => 'Hasil sesi ini tampil di sini setelah panitia menerbitkannya.',
-            'hasil'  => $this->tanpaKosong($panel),
-        ];
+            'kosong' => self::BELUM_HASIL,
+        ], $panel, $halaman);
     }
 
     /**
      * @return array<string, mixed>|null
      */
-    private function tampilanKlasemen(string $kunci): ?array
+    private function tampilanKlasemen(string $kunci, int $halaman): ?array
     {
         if (preg_match('/^[A-Za-z0-9_-]{1,40}$/', $kunci) !== 1) {
             return null;
         }
 
         $klasemen = array_values(array_filter($this->papan->juaraUmum(), static fn (array $k): bool => $k['kunci'] === $kunci));
-        $label    = $klasemen === [] ? '' : ' · ' . $klasemen[0]['label'];
+        $judul    = 'Klasemen juara umum' . ($klasemen === [] ? '' : ' · ' . $klasemen[0]['label']);
+        $baris    = $klasemen === [] ? [] : $klasemen[0]['baris'];
+        $potong   = array_slice($baris, ($halaman - 1) * self::BARIS, self::BARIS);
 
         return [
-            'judul'      => 'Klasemen juara umum' . $label,
+            'judul'      => $judul,
+            'kepala'     => ['judul' => $klasemen === [] ? 'Klasemen juara umum' : $klasemen[0]['label'], 'ku' => '', 'sub' => ''],
             'isi'        => ['juara_umum'],
-            'kosong'     => 'Klasemen tampil di sini setelah ada hasil Final yang terbit.',
-            'juara_umum' => array_values(array_filter($klasemen, static fn (array $k): bool => $k['baris'] !== [])),
+            'dari'       => self::jumlahHalaman(count($baris)),
+            'kosong'     => $baris !== [] && $potong === [] ? 'Tidak ada sekolah di halaman ini.' : 'Klasemen belum ada',
+            'juara_umum' => $potong === [] ? [] : [['kunci' => $kunci . ':' . $halaman, 'baris' => $potong] + $klasemen[0]],
         ];
     }
 
     /**
      * @return array<string, mixed>|null
      */
-    private function tampilanKelompokUmur(string $id): ?array
+    private function tampilanKelompokUmur(string $id, int $halaman): ?array
     {
         if (! ctype_digit($id)) {
             return null;
@@ -381,18 +634,17 @@ final class TampilanVideotron
             }
         }
 
-        return [
+        return $this->halamanPanel([
             'judul'  => 'Hasil ' . $ku['nama'],
             'isi'    => ['hasil'],
-            'kosong' => self::KOSONG_HASIL,
-            'hasil'  => $this->tanpaKosong($panel),
-        ];
+            'kosong' => self::BELUM_HASIL,
+        ], $panel, $halaman);
     }
 
     /**
      * @return array<string, mixed>|null
      */
-    private function tampilanNomor(string $id): ?array
+    private function tampilanNomor(string $id, int $halaman): ?array
     {
         $nomor = ctype_digit($id) ? $this->hasil->nomor((int) $id) : null;
 
@@ -400,16 +652,47 @@ final class TampilanVideotron
             return null;
         }
 
-        return [
+        $dasar = [
             'judul'  => $nomor['nama'] . ' · ' . $nomor['kelompok_umur'],
+            'kepala' => ['judul' => (string) $nomor['nama'], 'ku' => (string) $nomor['kelompok_umur'], 'sub' => ''],
             'isi'    => ['hasil'],
-            'kosong' => $nomor['dilombakan'] ? self::KOSONG_HASIL : 'Nomor ini tidak dilombakan.',
-            'hasil'  => $nomor['terbit_pada'] === null || ! $nomor['dilombakan'] ? [] : $this->tanpaKosong($this->panelNomor($nomor)),
+            'kosong' => $nomor['dilombakan'] ? self::BELUM_HASIL : 'Nomor ini tidak dilombakan.',
         ];
+
+        return $this->halamanPanel($dasar, $nomor['terbit_pada'] === null || ! $nomor['dilombakan'] ? [] : $this->panelNomor($nomor), $halaman);
     }
 
     /**
-     * Panel semua babak satu nomor terbit, Final paling atas lalu babak yang lebih akhir.
+     * Pecah panel hasil per `BARIS` baris (satu panel per tampilan, panel
+     * berikutnya mulai di tampilan baru) lalu ambil tampilan `$halaman`.
+     *
+     * @param array<string, mixed>       $dasar
+     * @param list<array<string, mixed>> $panel
+     *
+     * @return array<string, mixed>
+     */
+    private function halamanPanel(array $dasar, array $panel, int $halaman): array
+    {
+        $potong = [];
+
+        foreach ($panel as $p) {
+            foreach (array_chunk($p['baris'], self::BARIS) as $i => $baris) {
+                $potong[] = ['kunci' => $p['kunci'] . ':' . ($i + 1), 'baris' => $baris] + $p;
+            }
+        }
+
+        $dasar['dari'] = max(1, count($potong));
+
+        if ($potong !== [] && ! isset($potong[$halaman - 1])) {
+            $dasar['kosong'] = self::KOSONG_HALAMAN_HASIL;
+        }
+
+        return $dasar + ['hasil' => isset($potong[$halaman - 1]) ? [$potong[$halaman - 1]] : []];
+    }
+
+    /**
+     * Panel semua babak satu nomor terbit, Final paling atas lalu babak yang
+     * lebih akhir; babak tanpa baris tidak ikut.
      *
      * @param array<string, mixed> $nomor `HasilLomba::nomor()`
      *
@@ -440,30 +723,189 @@ final class TampilanVideotron
         return $this->papan->panelHasil($nomor, $babak, $this->hasil, null, $lengkap === null ? [] : $this->seri->lolosDari($lengkap));
     }
 
+    // ---------- Tautan di daftar ----------
+
     /**
-     * @param list<array<string, mixed>> $panel
+     * Tautan per halaman untuk tampilan berisi beberapa panel (sesi, kelompok
+     * umur, nomor): satu panel per tampilan, jadi banyak halaman = jumlah
+     * halaman tiap panel. Belum ada panel = satu tautan "1/1".
      *
-     * @return list<array<string, mixed>>
+     * @param list<int> $barisPanel banyak baris tiap panel yang berisi
+     *
+     * @return list<array{label: string, alamat: string}>
      */
-    private function tanpaKosong(array $panel): array
+    private static function tautanPanel(string $label, string $alamat, array $barisPanel): array
     {
-        return array_values(array_filter($panel, static fn (array $p): bool => $p['baris'] !== []));
+        $jumlah = 0;
+
+        foreach ($barisPanel as $n) {
+            $jumlah += $n > 0 ? self::jumlahHalaman($n) : 0;
+        }
+
+        return self::tautanHalaman($label, $alamat, max(1, $jumlah) * self::BARIS);
     }
 
     /**
-     * Nomor seri tiap babak yang pesertanya sudah dibagi.
+     * Tautan Daftar atlet satu acara: per heat (Heat dan lintasan), per
+     * kelompok (Start bersama yang dibagi), atau satu daftar.
      *
-     * @return array<int, list<int>> id babak => nomor seri urut
+     * @param array<string, mixed> $i `infoBabak()`
+     *
+     * @return list<array{label: string, alamat: string}>
      */
-    private function seriDikunci(): array
+    private function tautanAtlet(int $babakId, array $i): array
     {
-        $seri = [];
+        $tautan = [];
 
-        foreach ($this->db->table('hasil')->select('babak_id, seri')->where('seri IS NOT NULL', null, false)
-            ->groupBy('babak_id, seri')->orderBy('babak_id')->orderBy('seri')->get()->getResultArray() as $h) {
-            $seri[(int) $h['babak_id']][] = (int) $h['seri'];
+        foreach ($i['seri'] as $s => $n) {
+            $alamat = 'layar/atlet/' . $babakId . '/' . $s;
+            array_push($tautan, ...($i['satu_daftar']
+                ? self::tautanHalaman('Daftar atlet', $alamat, $n)
+                : self::tautanHalaman($i['sebutan'] . ' ' . $s, $alamat, $n, false)));
         }
 
-        return $seri;
+        return $tautan;
+    }
+
+    /**
+     * Tautan Hasil satu acara: per heat atau kelompok bila lebih dari satu,
+     * lalu peringkat gabungan babak. Sebelum terbit banyak halamannya
+     * diperkirakan dari peserta.
+     *
+     * @param array<string, mixed> $i `infoBabak()`
+     *
+     * @return list<array{label: string, alamat: string}>
+     */
+    private function tautanHasil(int $babakId, array $i, bool $terbit): array
+    {
+        $tautan = [];
+
+        if (count($i['seri']) > 1) {
+            foreach ($i['seri'] as $s => $n) {
+                array_push($tautan, ...self::tautanHalaman('Hasil ' . mb_strtolower($i['sebutan']) . ' ' . $s, 'layar/hasil/' . $babakId . '/' . $s, $terbit ? ($i['hasil_seri'][$s] ?? 0) : $n, false));
+            }
+        }
+
+        array_push($tautan, ...self::tautanHalaman('Hasil gabungan', 'layar/hasil/' . $babakId . '/gabungan', $terbit ? $i['hasil_total'] : array_sum($i['seri'])));
+
+        return $tautan;
+    }
+
+    /**
+     * Keadaan semua babak untuk daftar, dari beberapa kueri sekaligus:
+     *
+     * - `seri`: nomor heat atau kelompok => banyak peserta. Setelah dibagi
+     *   dari pembagiannya; sebelum itu diperkirakan dari peserta (babak
+     *   pertama: peserta Lunas nomor itu) menurut cara start (K272); tanpa
+     *   perkiraan satu heat kosong (tautan "1/1").
+     * - `hasil_seri`, `hasil_total`: banyak baris berhasil per heat dan babak.
+     * - `satu_daftar`: tanpa heat (Lapangan, Start bersama satu kelompok).
+     * - `hasil_nomor`: id nomor => banyak baris berhasil tiap babaknya.
+     *
+     * @return array{babak: array<int, array<string, mixed>>, hasil_nomor: array<int, list<int>>}
+     */
+    private function infoBabak(): array
+    {
+        $hitung = [];
+
+        foreach ($this->db->table('hasil')
+            ->select('babak_id, seri, COUNT(*) AS peserta, SUM(peringkat IS NOT NULL OR prestasi IS NOT NULL OR (keterangan IS NOT NULL AND keterangan <> \'\')) AS berhasil', false)
+            ->groupBy('babak_id, seri')->get()->getResultArray() as $h) {
+            $hitung[(int) $h['babak_id']][$h['seri'] === null ? 0 : (int) $h['seri']] = ['peserta' => (int) $h['peserta'], 'berhasil' => (int) $h['berhasil']];
+        }
+
+        $nomor = [];
+
+        foreach ($this->db->table('nomor_lomba')->select('id, jenis, jenis_hasil, cara_start, tempat_per_seri')->get()->getResultArray() as $n) {
+            $cara     = CaraStart::dari($n['cara_start']);
+            $lintasan = CaraStart::pakaiLintasan($cara, (string) $n['jenis_hasil']);
+            $tempat   = $n['tempat_per_seri'] === null ? PembagiSeri::tempatBawaan((string) $n['jenis_hasil']) : (int) $n['tempat_per_seri'];
+
+            $nomor[(int) $n['id']] = [
+                'beregu'   => $n['jenis'] === 'beregu',
+                'lintasan' => $lintasan,
+                'tempat'   => $lintasan && $tempat < 1 ? PembagiSeri::LINTASAN_BAWAAN : ($lintasan ? $tempat : 0),
+            ];
+        }
+
+        $calon      = $this->jumlahCalon($nomor);
+        $babak      = [];
+        $hasilNomor = [];
+
+        foreach ($this->seri->semuaBabak() as $nomorId => $daftar) {
+            $n = $nomor[$nomorId] ?? ['beregu' => false, 'lintasan' => true, 'tempat' => PembagiSeri::LINTASAN_BAWAAN];
+
+            foreach ($daftar as $urut => $b) {
+                $h         = $hitung[$b['id']] ?? [];
+                $hasilSeri = [];
+                $total     = 0;
+
+                foreach ($h as $s => $j) {
+                    $total += $j['berhasil'];
+
+                    if ($s > 0) {
+                        $hasilSeri[$s] = $j['berhasil'];
+                    }
+                }
+
+                $peserta = $b['peserta'] > 0 ? $b['peserta'] : ($urut === 0 ? ($calon[$nomorId] ?? 0) : 0);
+                $seri    = [];
+
+                if ($b['dibagi'] > 0) {
+                    foreach ($h as $s => $j) {
+                        if ($s > 0) {
+                            $seri[$s] = $j['peserta'];
+                        }
+                    }
+
+                    ksort($seri);
+                } elseif ($peserta > 0 && $n['lintasan']) {
+                    foreach (PembagiSeri::ukuranSeri($peserta, PembagiSeri::jumlahSeri($peserta, $n['tempat'])) as $s => $ukuran) {
+                        $seri[$s + 1] = $ukuran;
+                    }
+                }
+
+                if ($seri === []) {
+                    $seri = [1 => $peserta];
+                }
+
+                $babak[$b['id']] = [
+                    'seri'        => $seri,
+                    'satu_daftar' => ! $n['lintasan'] && count($seri) === 1,
+                    'sebutan'     => $n['lintasan'] ? PapanVideotron::SEBUTAN_HEAT : 'Kelompok',
+                    'hasil_seri'  => $hasilSeri,
+                    'hasil_total' => $total,
+                ];
+                $hasilNomor[$nomorId][] = $total;
+            }
+        }
+
+        return ['babak' => $babak, 'hasil_nomor' => $hasilNomor];
+    }
+
+    /**
+     * Banyak calon peserta (Lunas) per nomor: atlet untuk nomor individu,
+     * regu untuk nomor beregu. Hanya untuk memperkirakan banyak tautan.
+     *
+     * @param array<int, array{beregu: bool}> $nomor
+     *
+     * @return array<int, int>
+     */
+    private function jumlahCalon(array $nomor): array
+    {
+        $jumlah = [];
+
+        foreach ($this->db->table('atlet_nomor an')
+            ->select("an.nomor_lomba_id, COUNT(DISTINCT CASE WHEN an.regu IS NULL THEN a.id END) AS atlet, COUNT(DISTINCT CASE WHEN an.regu IS NOT NULL THEN CONCAT(a.pendaftaran_id, ':', an.regu) END) AS regu", false)
+            ->join('atlet a', 'a.id = an.atlet_id')
+            ->join('pendaftaran p', 'p.id = a.pendaftaran_id')
+            ->where('p.status', 'lunas')
+            ->groupBy('an.nomor_lomba_id')
+            ->get()->getResultArray() as $r) {
+            $id          = (int) $r['nomor_lomba_id'];
+            $jumlah[$id] = ($nomor[$id]['beregu'] ?? false) ? (int) $r['regu'] : (int) $r['atlet'];
+        }
+
+        return $jumlah;
     }
 }

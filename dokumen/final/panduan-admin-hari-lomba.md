@@ -2,9 +2,10 @@
 
 | | |
 |---|---|
-| Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101); **revisi 8 4 Desember 2026** (Tahap 14, K240, diubah langsung sesuai K101); **revisi 10 4 Desember 2026** (penutupan Tahap 14, K236–K259, diubah langsung sesuai K101); **revisi 11 4 Desember 2026** (Sobat MilkLife di panel, K264, diubah langsung sesuai K101); **revisi 12 4 Desember 2026** (panel tanpa teks teknis, K265, diubah langsung sesuai K101); **revisi 13 4 Desember 2026** (BIB khusus, K268, diubah langsung sesuai K101); **revisi 14 7 Desember 2026** (jadwal FIKS, K271, K275, diubah langsung sesuai K101); **revisi 15 7 Desember 2026** (jadwal urut jam, K284, diubah langsung sesuai K101) |
-| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026, revisi 8 sampai 13 4 Desember 2026, revisi 14 dan 15 7 Desember 2026 |
-| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K259, K264, K265, K268, K271, K275, K284; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, F13-10 sampai F13-14, F14-01 sampai F14-19, F15-05, F15-08, dan F15-20 |
+| Status | **Disetujui pemilik pada 23 November 2026** (K178); **revisi 1 23 November 2026** (K181, K183, diubah langsung sesuai K101); **revisi 2 25 November 2026** (K186, diubah langsung sesuai K101); **revisi 3 25 November 2026** (K188, diubah langsung sesuai K101); **revisi 4 26 November 2026** (K192, diubah langsung sesuai K101); **revisi 5 2 Desember 2026** (penutupan Tahap 12, K195–K209, diubah langsung sesuai K101); **revisi 6 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 7 3 Desember 2026** (lanjutan Tahap 13, K230–K235, diubah langsung sesuai K101); **revisi 8 4 Desember 2026** (Tahap 14, K240, diubah langsung sesuai K101); **revisi 10 4 Desember 2026** (penutupan Tahap 14, K236–K259, diubah langsung sesuai K101); **revisi 11 4 Desember 2026** (Sobat MilkLife di panel, K264, diubah langsung sesuai K101); **revisi 12 4 Desember 2026** (panel tanpa teks teknis, K265, diubah langsung sesuai K101); **revisi 13 4 Desember 2026** (BIB khusus, K268, diubah langsung sesuai K101); **revisi 14 7 Desember 2026** (jadwal FIKS, K271, K275, diubah langsung sesuai K101); **revisi 15 7 Desember 2026** (jadwal urut jam, K284, diubah langsung sesuai K101); **revisi 16 7 Desember 2026** (videotron seperti slide, K280, diubah langsung sesuai K101) |
+| Tanggal | 23 November 2026, revisi 2 dan 3 25 November 2026, revisi 4 26 November 2026, revisi 5 2 Desember 2026, revisi 6 dan 7 3 Desember 2026, revisi 8 sampai 13 4 Desember 2026, revisi 14 sampai 16 7 Desember 2026 |
+| Dasar | Rancangan web bagian 9, 10, dan 18; K124, K140, K141, K172–K176, K178, K181, K183, K186, K188, K192, K195–K209, K215–K259, K264, K265, K268, K271, K275, K280, K284; tugas F11-01 sampai F11-12, F11-14, F11-16, F12-01 sampai F12-11, F13-01 sampai F13-09, F13-10 sampai F13-14, F14-01 sampai F14-19, F15-05, F15-08, F15-19, dan F15-20 |
+| Revisi 16 | **Videotron seperti slide** (K280): daftar `/layar` per hari lalu per acara urut jam dan kode, masing-masing dengan tautan **Daftar atlet** dan **Hasil** (per heat, lalu **Hasil gabungan**). Satu tautan satu tampilan, paling banyak 8 baris; daftar yang lebih panjang punya tautan per halaman, misalnya **Daftar atlet 1/4**. Semua tautan sudah bisa dibuka sebelum heat dikunci atau hasil terbit. Bagian yang berubah: 3.7 |
 | Revisi 15 | **Jadwal urut jam, kode ikut jam** (K284): di setiap hari jadwal urut jam, lalu urutan baris jadwal FIKS bila jamnya sama, dan kode mengikuti urutan itu. Kode 108–110, 158–160, dan 174–176 berbeda dengan jadwal FIKS. Tanda **Jam tidak urut** hanya untuk perubahan tangan. Bagian yang berubah: 1.5 |
 | Revisi 14 | **Jadwal FIKS** panitia dipasang pengelola web: Kode 101 sampai 188 menurut urutan baris jadwal FIKS, Penyisihan Kanga's Escape dan Formula 1 KU 10 di hari 2 pagi berisi semua regu, dan Kode 172 menjadi heat 2 Kode 169 (K271, K275). Bagian yang berubah: 1.5 |
 | Revisi 13 | Menu **BIB khusus** (kelompok Hari lomba): BIB bernama untuk permintaan khusus panitia, di luar sistem pendaftaran dan tanpa biaya; beberapa nama sekaligus, nomor setelah BIB cadangan KU yang dipilih, unduh JPG per BIB dan ZIP (K268). Bagian yang berubah: Cara memakai panduan ini, Ringkasan alur, 1.8 |
@@ -812,29 +813,33 @@ Lihat rekor yang berlaku dan riwayatnya di **Rekor**. Rekor bertanda **Dari hasi
 Bagian ini bisa diteruskan kepada operator videotron.
 
 1. Buka alamat `/layar` di peramban komputer videotron. Halaman ini tidak perlu masuk.
-2. Pilih tautan tampilan. Setiap tampilan bernomor 1, 2, 3, dan seterusnya, jadi panitia dan operator cukup menyebut nomornya, misalnya "buka nomor 12". Tautan dikelompokkan per hari dan sesi (di layar lebar, Pagi dan Siang berdampingan), lalu klasemen, kelompok umur, dan nomor lomba. Setiap babak punya tautan **Heat 1**, **Heat 2**, dan seterusnya.
-3. Tautan terbuka di tab baru, jadi daftar `/layar` tetap terbuka di tab pertama. Tampilan tidak berganti sendiri. Tekan tombol layar penuh di pojok kanan atas, atau tombol **F** di papan ketik. Untuk tampilan lain, kembali ke tab `/layar` dan pilih tautan lain.
+2. Cari acaranya. Tautan dikelompokkan per hari, lalu per acara urut jam dan kode, misalnya "101 · Lari 1000 m putri · KU 12 · Final". Setiap acara punya dua kelompok tautan:
+   - **Daftar atlet**, dipakai sebelum lomba: satu tautan per heat (**Heat 1**, **Heat 2**, …), per kelompok untuk start bersama yang dibagi, atau satu daftar untuk nomor lapangan dan start bersama tanpa kelompok;
+   - **Hasil**, dipakai setelah lomba: satu tautan per heat (**Hasil heat 1**, …), lalu **Hasil gabungan** berisi peringkat semua heat. Untuk Final, Hasil gabungan berisi juara urut peringkat yang diisi juri.
+3. Setiap tautan berisi **satu tampilan, paling banyak 8 baris**, seperti satu slide. Daftar yang lebih panjang dibagi beberapa tampilan, dan setiap halamannya punya tautan sendiri, misalnya **Daftar atlet 1/4** sampai **Daftar atlet 4/4**. Tampilan tidak pernah berganti sendiri.
+4. Setiap tautan bernomor 1, 2, 3, dan seterusnya, jadi panitia dan operator cukup menyebut nomornya, misalnya "buka nomor 12". Tautan terbuka di tab baru, jadi daftar `/layar` tetap terbuka di tab pertama. Tekan tombol layar penuh di pojok kanan atas, atau tombol **F** di papan ketik.
 
-Alamat lengkap tampilan muncul saat kursor diarahkan ke tautannya. Tombol salin (ikon dua lembar) di samping tautan menyalin alamat itu; tombolnya berubah hijau setelah alamat tersalin. Tautan Heat tidak punya tombol salin; salin alamatnya lewat klik kanan.
+Semua tautan sudah ada dan bisa dibuka sebelum datanya siap. Selama heat belum dikunci atau hasil belum terbit, tampilan menulis judul acaranya dan keterangan besar **Daftar atlet belum ada** atau **Hasil belum ada**. Biarkan terbuka: isinya masuk sendiri begitu panitia mengunci heat atau menerbitkan hasil. Banyak tautan dihitung dari peserta Lunas sampai pembagian heat selesai; babak yang pesertanya belum diketahui, misalnya Final sebelum peserta lolos dipilih, didaftar sebagai satu tautan **1/1** dulu. Muat ulang `/layar` setelah heat dibagi supaya banyak tautannya sesuai.
 
-Tampilan yang tersedia:
+Alamat lengkap tampilan muncul saat kursor diarahkan ke tautannya. Salin alamatnya lewat klik kanan; tautan papan putar punya tombol salin (ikon dua lembar).
+
+Di bagian bawah `/layar` ada tampilan lain dengan aturan 8 baris dan tautan per halaman yang sama:
 
 | Tampilan | Isi |
 |---|---|
-| Per heat | Daftar start heat itu urut lintasan setelah daftar heat dikunci, lalu hasil heat itu urut peringkat isian juri setelah terbit. Judulnya menyebut babak dan **Heat n** |
-| Per sesi | Semua hasil terbit satu sesi: Pagi sebelum 11.00, Siang 11.00 sampai sebelum 15.00, Sore mulai 15.00 |
+| Hasil per sesi | Semua hasil terbit satu sesi, satu babak per tampilan: Pagi sebelum 11.00, Siang 11.00 sampai sebelum 15.00, Sore mulai 15.00 |
 | Klasemen | Juara umum satu klasemen, sesuai susunan di Pengaturan → Aturan klasemen |
-| Per kelompok umur | Semua hasil terbit satu kelompok umur |
-| Per nomor lomba | Semua babak terbit satu nomor, Final di atas |
+| Per kelompok umur | Semua hasil terbit satu kelompok umur, satu babak per tampilan |
+| Per nomor lomba | Semua babak terbit satu nomor, Final di halaman pertama |
 
 Yang perlu diketahui operator:
 
-- isi tampilan diperbarui sendiri setiap 30 detik;
+- isi tampilan diperbarui sendiri setiap 30 detik tanpa pindah halaman;
 - layar tidak menulis nama acara di bagian atas. Logo acara ada di kanan kotak judul;
-- tabel yang panjang dibagi beberapa halaman. Pindah halaman dengan tombol panah kiri dan kanan di papan ketik;
 - videotron hanya menampilkan hasil yang sudah terbit dan daftar heat yang sudah dikunci;
 - sesi di videotron (Pagi, Siang, Sore) berbeda dari Sesi 1 dan Sesi 2 di jadwal; pilih menurut jam;
-- bila tulisan terlalu besar atau kecil, tambahkan `?skala=1.3` (huruf 30% lebih besar) atau `?baris=10` (10 baris per halaman) di belakang alamat. Contoh lain ada di halaman Videotron panel admin.
+- bila tulisan terlalu besar atau kecil, tambahkan `?skala=1.3` (huruf 30% lebih besar) atau `?skala=0.8` (lebih kecil) di belakang alamat;
+- tautan lama yang sudah dibagikan sebelum Seri 2, misalnya `/layar/heat/…`, tetap bisa dibuka.
 
 Papan lama yang berganti sendiri masih ada di `/layar/putar`, hanya untuk videotron tanpa operator.
 
