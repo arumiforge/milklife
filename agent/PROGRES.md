@@ -20,23 +20,21 @@ Tahap 15 — Setelah lomba Seri 2 (K260) direncanakan 4 Desember 2026 dan **mula
 - F15-05 Ubah pendaftaran: hapus eksplisit dan kiriman ramping (`agent/tugas/F15-05-ubah-pendaftaran-hapus-eksplisit.md`, K270): belum mulai.
 - F15-06 Ubah pendaftaran: penjaga versi (`agent/tugas/F15-06-ubah-pendaftaran-penjaga-versi.md`, K270): belum mulai, setelah F15-05.
 - F15-07 Ubah pendaftaran: kiriman JSON (`agent/tugas/F15-07-ubah-pendaftaran-kiriman-json.md`, K270): belum mulai, setelah F15-06.
-- F15-12 Menu Istilah (`agent/tugas/F15-12-menu-istilah.md`, K273): belum mulai.
-- F15-13 Istilah diterapkan di semua keluaran (`agent/tugas/F15-13-istilah-diterapkan.md`, K273): belum mulai, setelah F15-12.
-- F15-14 Isian untuk laporan: angin, O/X/P Lompat Tinggi, penanda tangan, sampul (`agent/tugas/F15-14-isian-data-laporan.md`, K274): belum mulai.
-- F15-15 PDF Hasil Lengkap bergaya POPDA (`agent/tugas/F15-15-pdf-hasil-lengkap.md`, K274): belum mulai, setelah F15-14 dan F15-12.
-- F15-16 Web lembar resmi dan halaman Hasil Lengkap (`agent/tugas/F15-16-web-lembar-resmi.md`, K274): belum mulai, setelah F15-15.
-- F15-04 Penutupan Tahap 15 (`agent/tugas/F15-04-penutupan-tahap-15.md`): setelah F15-01 sampai F15-03 dan F15-05 sampai F15-16.
+- F15-04 Penutupan Tahap 15 (`agent/tugas/F15-04-penutupan-tahap-15.md`): setelah F15-01 sampai F15-03 dan F15-05 sampai F15-18.
 
 F15-01, F15-02, dan F15-03 bisa dikerjakan sejajar; F15-03 menautkan halaman ringkasan F15-02 bila sakelarnya menyala. F15-05, F15-06, dan F15-07 menyentuh berkas yang sama, jadi dikerjakan berurutan, sejajar dengan F15-01 sampai F15-03.
 
-Sisipan sebelum lomba (wawancara 7 Desember 2026, K271 dan K272, pengecualian K260 butir 1). Satu tugas satu sesi agen (paling banyak 200 ribu token konteks):
+Sisipan sebelum lomba (wawancara 7 Desember 2026, K271–K278, pengecualian K260 butir 1). Satu tugas satu sesi agen (paling banyak 200 ribu token konteks). Semua PDF baru A4 atau F4. Pemilik menjalankan satu gelombang setiap kali; gelombang berikutnya setelah gelombang sebelumnya digabung (K278):
 
-- F15-09 Cara start per nomor: pengaturan dan pembagian (`agent/tugas/F15-09-cara-start-nomor.md`, K272): belum mulai, **paling mendesak**, digabung sebelum 9 Desember 07.00.
-- F15-10 Cara start: lembar juri dan isian wasit (`agent/tugas/F15-10-cara-start-lembar-isian.md`): belum mulai, setelah F15-09.
-- F15-11 Cara start: publik, videotron, PDF, dan Excel (`agent/tugas/F15-11-cara-start-publik-unduhan.md`): belum mulai, setelah F15-09, sejajar dengan F15-10.
-- F15-08 Timpa jadwal dengan jadwal FIKS (`agent/tugas/F15-08-timpa-jadwal-fiks.md`, K271): menunggu berkas FIKS panitia yang kodenya sudah dibetulkan; digabung sebelum hari 2 (10 Desember). Berkasnya berbeda dengan F15-09 sampai F15-11, jadi bisa sejajar.
+- **Gelombang 1:** F15-08 Timpa jadwal FIKS, kode 101–188 (`agent/tugas/F15-08-timpa-jadwal-fiks.md`) dan F15-09 Cara start: pengaturan dan pembagian (`agent/tugas/F15-09-cara-start-nomor.md`): belum mulai. F15-09 harus terpasang sebelum 9 Desember 07.00 (1000 m KU 12).
+- **Gelombang 2:** F15-10 Cara start: lembar juri dan isian wasit (`agent/tugas/F15-10-cara-start-lembar-isian.md`) dan F15-11 Cara start: publik, videotron, PDF, dan Excel (`agent/tugas/F15-11-cara-start-publik-unduhan.md`): belum mulai.
+- **Gelombang 3:** F15-17 Rekap juara per UPP (`agent/tugas/F15-17-rekap-upp.md`; UPP pertama Rabu 9 Desember 11.30) dan F15-12 Menu Istilah (`agent/tugas/F15-12-menu-istilah.md`): belum mulai.
+- **Gelombang 4:** F15-18 Buku resmi dan jadwal cetak dua versi (`agent/tugas/F15-18-buku-resmi-jadwal-cetak.md`) dan F15-14 Isian untuk laporan (`agent/tugas/F15-14-isian-data-laporan.md`): belum mulai.
+- **Gelombang 5:** F15-15 PDF Hasil Lengkap (`agent/tugas/F15-15-pdf-hasil-lengkap.md`): belum mulai.
+- **Gelombang 6:** F15-16 Web lembar resmi dan halaman Hasil Lengkap (`agent/tugas/F15-16-web-lembar-resmi.md`): belum mulai.
+- **Gelombang 7:** F15-13 Istilah diterapkan di semua keluaran (`agent/tugas/F15-13-istilah-diterapkan.md`): belum mulai.
 
-Setelah F15-09 terpasang, admin wajib mengisi Cara start semua nomor di Pengaturan > Nomor lomba sebelum membagi heat; jadwal FIKS dipasang dengan `mlk produksi spark jadwal:awal --timpa`.
+Setelah F15-09 terpasang, admin wajib mengisi Cara start semua nomor di Pengaturan > Nomor lomba sebelum membagi heat; jadwal FIKS dipasang dengan `mlk produksi spark jadwal:awal --timpa`. Kode web hari 3 sore dan hari 4 berbeda dengan buku cetakan panitia revisi 2 (K275); panitia perlu diberi tahu.
 
 Sisipan 6 Desember 2026 (K269, pengecualian K260 butir 1): selesai, #336, dan terpasang di staging dan produksi 6 Desember 2026. Kiriman yang terpotong `max_input_vars` ditolak, `max_input_vars` dinaikkan menjadi 10.000, dan pesan galat di halaman ubah pendaftaran menyebut penyebab yang sebenarnya. Pemilik memastikan pendaftaran yang sebelumnya gagal (MAC2A0012826) tersimpan di produksi tanpa galat, dan 7 Desember 2026 memeriksa Riwayat pendaftaran yang atletnya banyak: tidak ada atlet yang terhapus tanpa sengaja.
 

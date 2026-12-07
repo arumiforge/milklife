@@ -4,8 +4,8 @@
 |---|---|
 | Tahap | 15 — Setelah lomba Seri 2 (sisipan sebelum lomba) |
 | Dibuat | 7 Desember 2026 |
-| Mulai dikerjakan | Segera; digabung sebelum lomba 9 Desember 07.00 (1000 m KU 12 nomor pertama), pengecualian K260 butir 1 |
-| Keputusan | K272 |
+| Mulai dikerjakan | Gelombang 1, sejajar dengan F15-08; harus terpasang sebelum 9 Desember 07.00; sebelum lomba, pengecualian K260 butir 1 (K278) |
+| Keputusan | K272, K278 |
 
 ## Tujuan
 

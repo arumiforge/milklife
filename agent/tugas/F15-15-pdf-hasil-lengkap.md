@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Tahap | 15 — Setelah lomba Seri 2 |
+| Tahap | 15 — Setelah lomba Seri 2 (sisipan sebelum lomba) |
 | Dibuat | 7 Desember 2026 |
-| Mulai dikerjakan | Setelah F15-14; sebaiknya setelah F15-12 (label laporan) |
+| Mulai dikerjakan | Gelombang 5; sebelum lomba, pengecualian K260 butir 1 (K278) |
 | Bergantung | F15-14, F15-12 |
-| Keputusan | K274 |
+| Keputusan | K274, K278 |
 
 ## Tujuan
 
@@ -18,7 +18,7 @@ Dua PDF dari pemilik (tidak disimpan di repo; minta lagi bila perlu): "HASIL POP
 
 ## Hasil
 
-- [ ] Huruf **Courier Prime** dan **Caladea** (OFL; sertakan berkas lisensinya) didaftarkan di mPDF; tidak memakai Courier New.
+- [ ] Huruf **Courier Prime** dari F15-17 dipakai; **Caladea** (OFL, sertakan lisensinya) ditambahkan untuk kaki halaman; tidak memakai Courier New.
 - [ ] Sampul dari gambar unggahan (F15-14), lalu per nomor urut lomba: "Event n KU 12 Putri Lari 60 m"; per babak "Hasil – Penyisihan – Rabu 09/12/26 – Kode 113" (kode jadwal per babak, K274 butir 1), kalimat aturan lolos bila ada Q/q.
 - [ ] Heat dan lintasan: tabel per heat (PL, BIB, NAMA ATLET, YR, SEKOLAH, WAKTU, Q/q) dengan angin per heat bila diisi, lalu peringkat gabungan semua heat; Final "Hasil gabungan menurut waktu". Start bersama: satu daftar (per kelompok lalu gabungan). Lapangan: RANK, BIB, NAMA, YR, SEKOLAH, MARK (5.03m), lalu tabel percobaan 1–6 dan angin per lompatan; Lompat Tinggi tabel ketinggian O/X/P.
 - [ ] Estafet: nama sekolah utuh + regu, prestasi, anggota bernomor "1) Nama YR" di bawahnya.

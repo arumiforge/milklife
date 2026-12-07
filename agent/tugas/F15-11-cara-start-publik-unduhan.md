@@ -4,9 +4,9 @@
 |---|---|
 | Tahap | 15 — Setelah lomba Seri 2 (sisipan sebelum lomba) |
 | Dibuat | 7 Desember 2026 |
-| Mulai dikerjakan | Setelah F15-09 digabung, sejajar dengan F15-10 (berkasnya tidak sama); digabung sebelum lomba, pengecualian K260 butir 1 |
+| Mulai dikerjakan | Gelombang 2, setelah F15-09, sejajar dengan F15-10; sebelum lomba, pengecualian K260 butir 1 (K278) |
 | Bergantung | F15-09 |
-| Keputusan | K272 butir 5 |
+| Keputusan | K272 butir 5, K278 |
 
 ## Tujuan
 

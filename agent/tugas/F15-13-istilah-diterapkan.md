@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Tahap | 15 — Setelah lomba Seri 2 |
+| Tahap | 15 — Setelah lomba Seri 2 (sisipan sebelum lomba) |
 | Dibuat | 7 Desember 2026 |
-| Mulai dikerjakan | Setelah F15-12 |
+| Mulai dikerjakan | Gelombang 7 (terakhir); sebelum lomba, pengecualian K260 butir 1 (K278) |
 | Bergantung | F15-12; sebaiknya setelah F15-09 sampai F15-11 (kolom cara start) |
-| Keputusan | K273 |
+| Keputusan | K273, K278 |
 
 ## Tujuan
 
