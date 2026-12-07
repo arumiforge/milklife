@@ -3,7 +3,7 @@
  * Daftar peserta per nomor lomba untuk mPDF (F8-03), A4 atau F4 tegak, satu
  * nomor per halaman (`App\Libraries\HariLomba\DaftarPesertaPdf`). Tiap halaman
  * berkepala "DAFTAR PESERTA" dan nama nomornya, kanan logo; kaki nama acara dan
- * "hal : 1/2" (F14-04, K241). Kolom: No, BIB (K248), nama, sekolah, (peran
+ * "hal : 1/2" (F14-04, K241). Kolom: No, BIB (K248; judulnya label laporan `Istilah`, F15-12), nama, sekolah, (peran
  * untuk beregu), hadir, dan kolom kosong untuk catatan juri. Nomor beregu
  * ditulis per regu, inti dulu lalu cadangan.
  *
@@ -12,6 +12,7 @@
  */
 
 use App\Libraries\HariLomba\PdfHariLomba;
+use App\Libraries\Istilah;
 
 $barisPeserta = static function (int $no, array $p, bool $beregu): string {
     return '<tr>'
@@ -57,7 +58,7 @@ $barisPeserta = static function (int $no, array $p, bool $beregu): string {
         <thead>
             <tr>
                 <th width="9mm">No</th>
-                <th width="17mm">BIB</th>
+                <th width="17mm"><?= esc(Istilah::laporan('bib')) ?></th>
                 <th>Nama</th>
                 <th>Sekolah</th>
                 <?php if ($beregu) : ?><th width="20mm">Peran</th><?php endif ?>
