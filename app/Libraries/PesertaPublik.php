@@ -3,6 +3,7 @@
 namespace App\Libraries;
 
 use App\Libraries\HariLomba\DaftarPeserta;
+use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Pendaftaran\Regu;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Database\BaseBuilder;
@@ -21,12 +22,18 @@ use CodeIgniter\Database\BaseConnection;
  * dari satu regu di nomor tersebut (K108); sekolah dihitung per NPSN, atau per
  * pendaftaran bila tanpa NPSN.
  *
+ * Lencana nomor lomba bertautan (F15-33, K303 butir 7): tiap nomor membawa
+ * `alamat` ke hasil nomornya bila sudah terbit, selain itu ke halaman babak
+ * terakhir yang daftar heat-nya sudah dikunci (selama halaman daftar heat
+ * menyala), atau `null`. Paginasi bernomor dari `halamanTombol()`.
+ *
  *     $peserta = new PesertaPublik();
  *     $saring  = PesertaPublik::saringan($request->getGet());
  *     $hasil   = $peserta->cari($saring);
  *     // ['baris' => [['nama' => 'Budi', 'sekolah' => 'SD …', 'nomor_atlet' => '1001',
  *     //               'kelompok_umur' => 'KU 10', 'jenis_kelamin' => 'Putra',
- *     //               'nomor' => ['Lari 60 m putra', "Kanga's Escape putra Regu B"]]],
+ *     //               'nomor' => [['nama' => 'Lari 60 m putra', 'alamat' => 'https://…/hasil/3'],
+ *     //                           ['nama' => "Kanga's Escape putra Regu B", 'alamat' => null]]]],
  *     //  'total' => 1480, 'halaman' => 1, 'jumlah_halaman' => 74, 'per_halaman' => 20]
  */
 final class PesertaPublik
@@ -49,6 +56,11 @@ final class PesertaPublik
     public const KUNCI_BARIS = ['nama', 'sekolah', 'nomor_atlet', 'kelompok_umur', 'jenis_kelamin', 'nomor'];
 
     public const JENIS_KELAMIN = ['L' => 'Putra', 'P' => 'Putri'];
+
+    /**
+     * Nomor halaman di kiri dan kanan halaman aktif pada paginasi bernomor.
+     */
+    public const SEKITAR_HALAMAN = 1;
 
     private BaseConnection $db;
 
@@ -124,6 +136,47 @@ final class PesertaPublik
     }
 
     /**
+     * Tombol paginasi bernomor (K303 butir 7): halaman pertama, terakhir, dan
+     * sekitar halaman aktif; `null` = elipsis. Celah satu halaman ditulis
+     * angkanya, bukan elipsis.
+     *
+     *     PesertaPublik::halamanTombol(1, 83);  // [1, 2, null, 83]
+     *     PesertaPublik::halamanTombol(5, 83);  // [1, null, 4, 5, 6, null, 83]
+     *     PesertaPublik::halamanTombol(3, 5);   // [1, 2, 3, 4, 5]
+     *
+     * @return list<int|null>
+     */
+    public static function halamanTombol(int $halaman, int $jumlah): array
+    {
+        $jumlah  = max(1, $jumlah);
+        $halaman = min(max(1, $halaman), $jumlah);
+        $pilih   = [1, $jumlah];
+
+        for ($i = $halaman - self::SEKITAR_HALAMAN; $i <= $halaman + self::SEKITAR_HALAMAN; $i++) {
+            $pilih[] = $i;
+        }
+
+        $pilih = array_values(array_unique(array_filter($pilih, static fn (int $i): bool => $i >= 1 && $i <= $jumlah)));
+        sort($pilih);
+
+        $hasil = [];
+        $lalu  = 0;
+
+        foreach ($pilih as $i) {
+            if ($i - $lalu === 2) {
+                $hasil[] = $i - 1;
+            } elseif ($i - $lalu > 2) {
+                $hasil[] = null;
+            }
+
+            $hasil[] = $i;
+            $lalu    = $i;
+        }
+
+        return $hasil;
+    }
+
+    /**
      * Kalimat jumlah hasil di atas daftar (dibacakan pembaca layar lewat `aria-live`).
      *
      * @param array{baris: list<array<string, mixed>>, total: int, halaman: int, per_halaman: int}|null $hasil null bila pembatas laju menolak
@@ -150,7 +203,7 @@ final class PesertaPublik
      *
      * @param array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
      *
-     * @return array{baris: list<array{nama: string, sekolah: string, nomor_atlet: string|null, kelompok_umur: string, jenis_kelamin: string, nomor: list<string>}>, total: int, halaman: int, jumlah_halaman: int, per_halaman: int}
+     * @return array{baris: list<array{nama: string, sekolah: string, nomor_atlet: string|null, kelompok_umur: string, jenis_kelamin: string, nomor: list<array{nama: string, alamat: string|null}>}>, total: int, halaman: int, jumlah_halaman: int, per_halaman: int}
      */
     public function cari(array $saring): array
     {
@@ -252,11 +305,12 @@ final class PesertaPublik
     }
 
     /**
-     * Nama nomor lomba tiap atlet, urut seperti pengaturan nomor lomba.
+     * Nama nomor lomba tiap atlet dan alamat tautannya (`alamatNomor()`),
+     * urut seperti pengaturan nomor lomba.
      *
      * @param list<array<string, mixed>> $atlet
      *
-     * @return array<int, list<string>> id atlet => nama nomor
+     * @return array<int, list<array{nama: string, alamat: string|null}>> id atlet => nomor
      */
     private function nomorAtlet(array $atlet): array
     {
@@ -271,7 +325,7 @@ final class PesertaPublik
         }
 
         $baris = $this->db->table('atlet_nomor an')
-            ->select('an.atlet_id, an.nomor_lomba_id, an.regu, nl.nama, nl.kategori, nl.jenis')
+            ->select('an.atlet_id, an.nomor_lomba_id, an.regu, nl.nama, nl.kategori, nl.jenis, nl.hasil_terbit_pada, nl.tidak_dilombakan')
             ->join('nomor_lomba nl', 'nl.id = an.nomor_lomba_id')
             ->join('kelompok_umur ku', 'ku.id = nl.kelompok_umur_id')
             ->whereIn('an.atlet_id', array_keys($sekolah))
@@ -283,6 +337,7 @@ final class PesertaPublik
             array_filter($baris, static fn (array $b): bool => $b['jenis'] === 'beregu'),
         )));
         $banyakRegu = $this->banyakRegu($beregu);
+        $alamat     = $this->alamatNomor($baris);
         $hasil      = [];
 
         foreach ($baris as $b) {
@@ -294,10 +349,54 @@ final class PesertaPublik
                 $nama    = Regu::nama($nama, $regu, $tunggal);
             }
 
-            $hasil[(int) $b['atlet_id']][] = $nama;
+            $hasil[(int) $b['atlet_id']][] = ['nama' => $nama, 'alamat' => $alamat[(int) $b['nomor_lomba_id']] ?? null];
         }
 
         return $hasil;
+    }
+
+    /**
+     * Alamat tautan lencana nomor lomba (F15-33, K303 butir 7): hasil nomor
+     * bila sudah terbit; selain itu halaman babak terakhir (urutan babak)
+     * yang daftar heat-nya sudah dikunci, selama sakelar halaman daftar heat
+     * menyala dan nomornya dilombakan. Nomor tanpa keduanya tidak bertautan.
+     *
+     * @param list<array<string, mixed>> $baris baris `atlet_nomor` dengan kolom nomor lomba
+     *
+     * @return array<int, string> id nomor lomba => alamat
+     */
+    private function alamatNomor(array $baris): array
+    {
+        $alamat = [];
+        $cari   = [];
+
+        foreach ($baris as $b) {
+            $id = (int) $b['nomor_lomba_id'];
+
+            if ($b['hasil_terbit_pada'] !== null) {
+                $alamat[$id] = site_url('hasil/' . $id);
+            } elseif (! (bool) $b['tidak_dilombakan']) {
+                $cari[$id] = $id;
+            }
+        }
+
+        if ($cari === [] || ! SeriLintasan::tampil()) {
+            return $alamat;
+        }
+
+        $babak = $this->db->table('babak')
+            ->select('id, nomor_lomba_id')
+            ->whereIn('nomor_lomba_id', array_values($cari))
+            ->where('seri_dikunci_pada IS NOT NULL')
+            ->orderBy('urutan')->orderBy('id')
+            ->get()->getResultArray();
+
+        foreach ($babak as $b) {
+            // Urut naik: babak terakhir yang dikunci menimpa yang sebelumnya.
+            $alamat[(int) $b['nomor_lomba_id']] = site_url('jadwal/' . (int) $b['id']);
+        }
+
+        return $alamat;
     }
 
     /**

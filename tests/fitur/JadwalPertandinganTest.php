@@ -462,6 +462,53 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertSame(site_url('hasil/' . $this->idInduk['lari60putra']), $xpath->query('//tr[@data-babak="' . $babak['final'] . '"]//a[@data-tautan-hasil]')->item(0)->getAttribute('href'));
     }
 
+    public function testTombolSekarangChipKuDanTanpaKartuAjakan(): void
+    {
+        $babak = $this->babakContoh();
+        $ku12  = (new HasilLomba())->tambahBabak($this->idInduk['lari60putraKu12'], 'Final', true, 'kosong')['id'];
+        (new JadwalPertandingan())->simpanBanyak([
+            $babak['penyisihan'] => ['tanggal' => self::HARI_LALU, 'jam_mulai' => '07:00'],
+            $ku12                => ['tanggal' => self::HARI_LALU, 'jam_mulai' => '08:00'],
+            $babak['final']      => ['tanggal' => self::HARI_LALU, 'jam_mulai' => '09:00'],
+        ]);
+        setting('HalamanDepan.tampil_jadwal', true);
+
+        $xpath = $this->xpathDari($this->get('jadwal'));
+
+        // Alat tersembunyi tanpa skrip; Sekarang hanya dimunculkan skrip pada hari lomba.
+        $this->assertSame(1, $xpath->query('//*[@data-alat-jadwal][@hidden][@data-jadwal-hari="' . self::HARI_LALU . '"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-alat-jadwal]//button[@data-sekarang][@hidden][normalize-space()="Sekarang"]')->length);
+        $chip = $xpath->query('//*[@data-alat-jadwal]//*[@data-saring-ku]/button[@data-ku-pilih]');
+        $this->assertSame(['', 'ku-10', 'ku-12'], array_map(static fn (DOMElement $c): string => $c->getAttribute('data-ku-pilih'), iterator_to_array($chip)));
+        $this->assertSame(['true', 'false', 'false'], array_map(static fn (DOMElement $c): string => $c->getAttribute('aria-pressed'), iterator_to_array($chip)));
+        $this->assertSame('Semua', trim($chip->item(0)->textContent));
+
+        // Kartu ponsel dan baris tabel satu acara berpasangan lewat kunci, jam, dan KU.
+        foreach (['li', 'tr'] as $tag) {
+            $acara = $xpath->query('//' . $tag . '[@data-babak="' . $ku12 . '"]')->item(0);
+            $this->assertSame('babak-' . $ku12, $acara->getAttribute('data-kunci-acara'), $tag);
+            $this->assertSame('08:00', $acara->getAttribute('data-jam'), $tag);
+            $this->assertSame('ku-12', $acara->getAttribute('data-ku'), $tag);
+            $this->assertStringContainsString('acara-jadwal', $acara->getAttribute('class'), $tag);
+        }
+
+        // Kartu ponsel acara Berlangsung disorot seperti barisnya.
+        $this->assertSame('berlangsung', $xpath->query('//li[@data-babak="' . $babak['final'] . '"]')->item(0)->getAttribute('data-status'));
+        $this->assertStringContainsString('bg-oranye-50', $xpath->query('//li[@data-babak="' . $babak['final'] . '"]')->item(0)->getAttribute('class'));
+        $this->assertStringContainsString('bg-oranye-50', $xpath->query('//tr[@data-babak="' . $babak['final'] . '"]')->item(0)->getAttribute('class'));
+
+        // Kartu ajakan pasang aplikasi dihapus dari Jadwal (K300 butir 3).
+        $this->assertSame(0, $xpath->query('//aside[@data-ajakan-aplikasi]')->length);
+
+        // K313: penjelasan terlipat di <details> yang tertutup, bukan teks terbuka.
+        $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)][summary[contains(., "Keterangan")]]//p[contains(., "Jam bisa bergeser")]')->length);
+        $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)]//p[contains(., "Tombol Sekarang")]')->length);
+        $this->assertSame(0, $xpath->query('//p[contains(., "Jam bisa bergeser")][not(ancestor::details)]')->length);
+
+        $this->assertSame('ku-10', JadwalController::kunciKu('KU 10'));
+        $this->assertSame('ku', JadwalController::kunciKu('—'));
+    }
+
     // ---------- Unduhan ----------
 
     public function testUnduhPdfPerHari(): void

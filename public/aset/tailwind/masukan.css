@@ -1231,6 +1231,80 @@
 }
 /* ===== akhir F14-10 ================================================= */
 
+/* ===== F15-33: Jadwal, halaman babak, Peserta, cari atlet (K303) ===== */
+@layer components {
+    /* Chip saring KU Jadwal dan tautan lompat antar-heat: pil putih
+       bergaris, terpilih biru tua (`aria-pressed`). */
+    .chip-ku {
+        @apply inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white px-4 text-sm font-semibold whitespace-nowrap text-gray-800 hover:bg-gray-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300 aria-pressed:border-primary-700 aria-pressed:bg-primary-700 aria-pressed:text-white;
+    }
+
+    /* Kotak Cari atlet (`seri/_cari_atlet`) lengket di bawah kepala halaman,
+       jadi jumlah kecocokan dan tombol Berikutnya tetap terlihat saat
+       halaman menggulir ke atlet yang cocok. */
+    .cari-atlet {
+        @apply sticky top-18 z-30 rounded-2xl border border-gray-200 bg-white/95 p-3 shadow-lembut backdrop-blur;
+    }
+
+    /* Nomor halaman Peserta: kotak 44 piksel, halaman aktif biru tua. */
+    .nomor-halaman {
+        @apply inline-flex size-11 items-center justify-center rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-800 tabular-nums hover:bg-gray-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300 aria-[current=page]:border-primary-700 aria-[current=page]:bg-primary-700 aria-[current=page]:text-white;
+    }
+}
+
+/* Target jangkar dan gulir tidak tertutup kepala lengket (K303 butir 9). */
+.target-jangkar,
+.acara-jadwal,
+[data-hasil-nomor] [id],
+[data-cari-cocok] {
+    scroll-margin-top: 6rem;
+}
+
+/* Selama kotak Cari atlet lengket tampil, jangkar turun di bawahnya juga. */
+:has(> .cari-atlet:not([hidden])) .target-jangkar,
+:has(> .cari-atlet:not([hidden])) [id] {
+    scroll-margin-top: 12rem;
+}
+
+/* Tombol Sekarang menyorot kartu dan baris acara sebentar. */
+.acara-jadwal {
+    transition: background-color 0.6s ease;
+}
+
+.acara-jadwal[data-sorot],
+tr.acara-jadwal[data-sorot] > td {
+    background-color: var(--color-oranye-100);
+}
+
+.acara-jadwal[data-sorot] {
+    outline: 3px solid var(--color-oranye-400);
+    outline-offset: -3px;
+}
+
+.acara-jadwal:focus {
+    outline: none;
+}
+
+.acara-jadwal[data-sorot]:focus {
+    outline: 3px solid var(--color-oranye-400);
+}
+
+/* Cari atlet: semua yang cocok kuning muda, yang ditunjuk bergaris. */
+[data-cari-cocok],
+tr[data-cari-cocok] > td {
+    background-color: var(--color-yellow-100);
+}
+
+[data-cari-kini] {
+    outline: 3px solid var(--color-yellow-400);
+    outline-offset: -3px;
+}
+
+tr[data-cari-kini] > td {
+    background-color: var(--color-yellow-200);
+}
+/* ===== akhir F15-33 ================================================= */
+
 /* ===== F15-16: hasil bergaya lembar resmi (K274 butir 6, K290) ======= */
 /* Huruf lembar resmi: Courier New yang terpasang di perangkat pengunjung,
    dimuat lewat `@font-face` dengan `local()` saja. Berkas hurufnya tidak
