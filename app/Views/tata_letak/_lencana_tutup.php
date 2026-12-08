@@ -1,7 +1,8 @@
 <?php
 /**
- * Lencana "Pendaftaran ditutup" di menu publik (F12-04, K199 butir 2), di
+ * Lencana "Pendaftaran ditutup" di laci ponsel (F12-04, K199 butir 2), di
  * tempat tombol Daftar setelah pendaftaran ditutup (`MenuPublik::ditutup()`).
+ * Tidak lagi tampil di kepala halaman (K310 butir 4, F15-30).
  * Keadaan, bukan tombol: tidak bisa ditekan, bergaris putus-putus dengan ikon
  * gembok, jadi tidak tampak seperti tombol nonaktif yang rusak.
  *

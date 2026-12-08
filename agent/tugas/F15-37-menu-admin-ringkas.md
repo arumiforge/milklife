@@ -31,3 +31,5 @@ Sidebar sekarang biru tua `#021F7B` dengan sekitar 40 butir dalam 6 kelompok (`A
 ## Selesai bila
 
 Uji lulus; tangkapan layar PR desktop 1440 dan ponsel 390 (laci) sesuai mockup yang disetujui, dengan dan tanpa pendaftaran ditutup.
+
+Art panel admin G10-08 (Masuk, sapaan Dasbor, kosong admin, cetak BIB, daftar ulang, hasil lomba) tetap dipakai; gaya ikon polos K305 hanya untuk ikon antarmuka (K315).

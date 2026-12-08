@@ -32,3 +32,5 @@ Mockup yang disetujui: `desain/referensi/mockup-k305-k310/mockup-admin-dasbor.we
 ## Selesai bila
 
 CI hijau; `grep` kelas garis berwarna di `app/Views/admin` hanya tersisa untuk galat, fokus, dan bahaya (daftar sisa ditulis di PR); tangkapan layar PR Dasbor, Pengaturan, Heat dan lintasan, Jadwal pertandingan, Pendaftaran, desktop dan ponsel.
+
+Art panel admin G10-08 (Masuk, sapaan Dasbor, kosong admin, cetak BIB, daftar ulang, hasil lomba) tetap dipakai; gaya ikon polos K305 hanya untuk ikon antarmuka (K315).

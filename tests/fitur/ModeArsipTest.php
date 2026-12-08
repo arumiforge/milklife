@@ -160,7 +160,9 @@ final class ModeArsipTest extends UjiBasisData
         $this->assertSame(site_url('hasil/klasemen'), $xpath->query('//a[@data-tombol="klasemen"]')->item(0)->getAttribute('href'));
         $this->assertSame('Selesai', trim($xpath->query('//*[@data-keadaan-ringkas]/p[2]')->item(0)->textContent));
         $this->assertSame(0, $xpath->query('//a[@href="' . site_url('pendaftaran') . '"]')->length);
-        $this->assertSame(2, $xpath->query('//*[@data-lencana-tutup][contains(., "Lomba selesai")]')->length);
+        // Lencana hanya di laci ponsel; kepala tanpa lencana (K310 butir 4).
+        $this->assertSame(1, $xpath->query('//*[@data-laci-publik]//*[@data-lencana-tutup][contains(., "Lomba selesai")]')->length);
+        $this->assertSame(0, $xpath->query('//header//*[@data-lencana-tutup]')->length);
 
         // Juara umum per jenjang tepat di bawah pembuka; jadwal, tahap, biaya, dan jendela keputusan disembunyikan.
         $urutan = array_map(static fn (DOMElement $s): string => $s->getAttribute('id'), iterator_to_array($xpath->query('//main/section')));

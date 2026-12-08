@@ -75,7 +75,8 @@ final class HalamanDepanKepalaTest extends UjiBasisData
         $logoKepala = $xpath->query('//header//a[@data-merek]/img')->item(0);
         $this->assertNotNull($logoKepala);
         $this->assertSame(base_url($jalur['logo_persegi']), $logoKepala->getAttribute('src'));
-        $this->assertSame('Logo Lomba Lari Karangan', $logoKepala->getAttribute('alt'));
+        // Kepala logo tengah (K310): alt nama acara, tanpa tulisan nama di sampingnya.
+        $this->assertSame('Lomba Lari Karangan', $logoKepala->getAttribute('alt'));
         $this->assertSame('1', $logoKepala->getAttribute('width'));
 
         $logo = [];
@@ -156,8 +157,8 @@ final class HalamanDepanKepalaTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//h1')->length, 'Tepat satu h1.');
         $this->assertSame('MilkLife Athletics Challenge', $this->teks($xpath, '//h1[@id="judul-acara"]'));
         $this->assertSame(0, $xpath->query('//*[@data-pembuka-teks]')->length, 'Teks kosong tidak ditampilkan.');
-        $this->assertSame('Seri 2 – 2026', $this->teks($xpath, '//header//*[@data-kepala-seri]'));
-        // Pembuka tanpa alis (K164): seri hanya di kepala halaman.
+        $this->assertSame('Seri 2 – 2026', $this->teks($xpath, '//footer//*[@data-kaki-seri]'));
+        // Pembuka tanpa alis (K164); kepala logo tengah tanpa tulisan seri (K310): seri di kaki halaman.
         $this->assertSame(0, $xpath->query('//section[@id="pembuka"]//*[@data-pembuka-seri or contains(concat(" ", @class, " "), " alis ")]')->length);
         $this->assertSame('Hari lomba 9–12 Desember 2026 Lokasi Supersoccer Arena, Kudus', $this->teksDibaca($xpath->query('//*[@data-pembuka-waktu]')->item(0)));
 

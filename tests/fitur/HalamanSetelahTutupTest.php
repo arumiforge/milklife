@@ -73,8 +73,9 @@ final class HalamanSetelahTutupTest extends UjiBasisData
         ));
         $this->assertSame('#tahap-berikutnya', $xpath->query('//a[@data-tombol="tahap"]')->item(0)->getAttribute('href'));
 
-        // Menu: lencana "Pendaftaran ditutup" di tempat tombol Daftar (bilah dan laci).
-        $this->assertSame(2, $xpath->query('//*[@data-lencana-tutup]')->length);
+        // Menu: lencana "Pendaftaran ditutup" di tempat tombol Daftar, hanya di laci (kepala tanpa lencana, K310 butir 4).
+        $this->assertSame(1, $xpath->query('//*[@data-laci-publik]//*[@data-lencana-tutup]')->length);
+        $this->assertSame(0, $xpath->query('//header//*[@data-lencana-tutup]')->length);
         $this->assertSame(0, $xpath->query('//header//a[@href="' . site_url('pendaftaran') . '"]')->length);
 
         // Kartu tahap berikutnya dari Agenda: tiga tahap sesudah 30 November.
