@@ -2,8 +2,10 @@
 
 namespace App\Libraries\Hasil;
 
+use App\Libraries\Panel\RiwayatAdmin;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\I18n\Time;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
@@ -71,6 +73,23 @@ final class JadwalPertandingan
         'berlangsung' => 'Berlangsung',
         'selesai'     => 'Selesai',
     ];
+
+    /**
+     * Tab "Belum dijadwalkan" (babak tanpa tanggal) di halaman admin (F15-36).
+     */
+    public const HARI_BELUM = 'belum';
+
+    /**
+     * Kiriman tabel jadwal: sidik `versiHari()` saat halaman dibuka (F15-36).
+     */
+    public const KUNCI_VERSI = 'versi';
+
+    /**
+     * Kunci bernama MySQL simpanan tabel jadwal (`simpanHari()`) dan lama menunggunya (detik).
+     */
+    private const KUNCI_SIMPAN = 'jadwal_pertandingan_simpan';
+
+    private const TUNGGU_KUNCI = 10;
 
     private const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
@@ -438,12 +457,14 @@ final class JadwalPertandingan
      * @param array<int|string, mixed> $isianBabak id babak => isian
      * @param array<int|string, mixed> $isianButir id butir => ['tanggal' => …, 'jam' => …, 'nomor_acara' => …]
      * @param bool                     $periksaHariLomba
+     * @param callable|null            $dalamTransaksi   fn (array $ubahBabak, array $ubahButir): void, dipanggil
+     *                                                   sebelum commit bila ada yang berubah (Riwayat, `simpanHari()`)
      *
      * @return array{babak: array<int, array<string, string>>, butir: array<int, array<string, string>>} galat; keduanya kosong bila tersimpan
      *
      * @throws RuntimeException bila basis data gagal menyimpan; tidak ada yang berubah
      */
-    public function simpanJadwal(array $isianBabak, array $isianButir = [], bool $periksaHariLomba = false): array
+    public function simpanJadwal(array $isianBabak, array $isianButir = [], bool $periksaHariLomba = false, ?callable $dalamTransaksi = null): array
     {
         $hasil     = ['babak' => [], 'butir' => []];
         $hariLomba = $periksaHariLomba ? self::hariLomba() : [];
@@ -561,6 +582,10 @@ final class JadwalPertandingan
                 }
             }
 
+            if ($dalamTransaksi !== null) {
+                $dalamTransaksi($ubahBabak, $ubahButir);
+            }
+
             $this->db->transCommit();
         } catch (Throwable $e) {
             $this->db->transRollback();
@@ -569,6 +594,246 @@ final class JadwalPertandingan
         }
 
         return $hasil;
+    }
+
+    /**
+     * Tab hari halaman admin (F15-36, K304 butir 5): yang diminta bila ada
+     * (tanggal di `$hari`, atau `HARI_BELUM` bila ada babak tanpa hari),
+     * selain itu hari ini bila ada di jadwal (selama lomba), selain itu hari
+     * pertama, lalu "Belum dijadwalkan". `null` bila tidak ada tab. Murni.
+     *
+     * @param list<string> $hari 'Y-m-d' urut
+     */
+    public static function tabHari(array $hari, bool $adaBelum, ?string $diminta, DateTimeInterface $kini): ?string
+    {
+        if ($diminta !== null && (in_array($diminta, $hari, true) || ($adaBelum && $diminta === self::HARI_BELUM))) {
+            return $diminta;
+        }
+
+        $hariIni = $kini->format('Y-m-d');
+
+        if (in_array($hariIni, $hari, true)) {
+            return $hariIni;
+        }
+
+        return $hari[0] ?? ($adaBelum ? self::HARI_BELUM : null);
+    }
+
+    /**
+     * Sebutan satu tab hari: "Rabu, 9 Desember 2026", atau "Belum dijadwalkan".
+     */
+    public static function sebutanHari(string $hari): string
+    {
+        return $hari === self::HARI_BELUM ? 'Belum dijadwalkan' : self::namaHari($hari);
+    }
+
+    /**
+     * Penjaga versi satu hari (F15-36, K304 butir 5, pola F15-06/K270): sidik
+     * SHA-256 jadwal tersimpan hari itu, yaitu kolom jadwal semua babak di
+     * tanggal itu (`HARI_BELUM`: babak tanpa tanggal) dan butir jadwal di
+     * tanggal itu. Dihitung dari data, jadi perubahan dari jalur mana pun
+     * (tabel ini, halaman babak, Beri kode, impor Excel, `jadwal:awal
+     * --timpa`, butir baru atau dihapus, babak dipindah ke atau dari hari
+     * itu) mengubah versinya. Daftar heat, hasil, dan isi UPP tidak termasuk.
+     */
+    public function versiHari(string $hari): string
+    {
+        return self::sidik($this->dataHari($hari));
+    }
+
+    /**
+     * Simpan tabel jadwal satu tab hari (F15-36, K304 butir 5).
+     *
+     * - Ditolak tanpa menulis apa pun bila `$versi` berbeda dengan
+     *   `versiHari($hari)` sekarang (jadwal hari itu sudah diubah sejak
+     *   halaman dibuka) atau `$hari` tidak sah (tab lama tanpa `hari`).
+     *   Pesannya menyebut admin dan jam perubahan terakhir hari itu dari
+     *   Riwayat bila tercatat sejak `$dibuka` (`pesanVersi()`).
+     * - Hanya babak dan butir yang sekarang ada di hari itu yang dibaca;
+     *   baris hari lain di kiriman diabaikan, jadi simpanan satu hari tidak
+     *   pernah mengubah hari lain. Baris hari itu boleh dipindah ke hari lain.
+     * - Pemeriksaan dan penulisan seperti `simpanJadwal()`, di bawah kunci
+     *   bernama supaya dua simpanan tidak lolos pemeriksaan versi bersamaan.
+     * - Bila ada yang berubah, Riwayat `RiwayatAdmin::UBAH_JADWAL` dicatat di
+     *   transaksi yang sama (`ringkasanRiwayat()`).
+     *
+     * @param array<int|string, mixed> $isianBabak
+     * @param array<int|string, mixed> $isianButir
+     * @param string|null              $dibuka     'Y-m-d H:i:s' saat halaman dibuka
+     *
+     * @return array{babak: array<int, array<string, string>>, butir: array<int, array<string, string>>, tolak: string|null}
+     *
+     * @throws RuntimeException bila basis data gagal menyimpan; tidak ada yang berubah
+     */
+    public function simpanHari(string $hari, string $versi, array $isianBabak, array $isianButir, ?string $dibuka = null): array
+    {
+        $hasil = ['babak' => [], 'butir' => [], 'tolak' => null];
+
+        if (! self::hariSah($hari)) {
+            return ['tolak' => $this->pesanVersi($hari, null)] + $hasil;
+        }
+
+        $kunci = $this->db->query('SELECT GET_LOCK(?, ?) AS dapat', [self::KUNCI_SIMPAN, self::TUNGGU_KUNCI])->getRowArray();
+
+        if ((int) ($kunci['dapat'] ?? 0) !== 1) {
+            return ['tolak' => 'Jadwal sedang disimpan admin lain. Tunggu sebentar, lalu tekan Simpan jadwal lagi.'] + $hasil;
+        }
+
+        try {
+            $data = $this->dataHari($hari);
+
+            if (! hash_equals(self::sidik($data), $versi)) {
+                return ['tolak' => $this->pesanVersi($hari, $dibuka)] + $hasil;
+            }
+
+            $galat = $this->simpanJadwal(
+                array_intersect_key($isianBabak, $data['babak']),
+                array_intersect_key($isianButir, $data['butir']),
+                true,
+                function (array $ubahBabak, array $ubahButir) use ($hari): void {
+                    (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::UBAH_JADWAL, self::ringkasanRiwayat($hari, $ubahBabak, $ubahButir));
+                },
+            );
+        } finally {
+            $this->db->query('SELECT RELEASE_LOCK(?)', [self::KUNCI_SIMPAN]);
+        }
+
+        return $galat + $hasil;
+    }
+
+    /**
+     * Ringkasan Riwayat simpanan satu hari, misalnya "Jadwal Rabu, 9
+     * Desember 2026: 3 babak dan 1 butir diubah. Pindah hari: 1 baris ke
+     * Kamis, 10 Desember 2026." Hari tujuan pindah ikut disebut supaya
+     * penjaga versi hari itu juga menemukan admin-nya. Murni.
+     *
+     * @param array<int, array<string, mixed>> $ubahBabak
+     * @param array<int, array<string, mixed>> $ubahButir
+     */
+    public static function ringkasanRiwayat(string $hari, array $ubahBabak, array $ubahButir): string
+    {
+        $bagian = [];
+
+        if ($ubahBabak !== []) {
+            $bagian[] = count($ubahBabak) . ' babak';
+        }
+
+        if ($ubahButir !== []) {
+            $bagian[] = count($ubahButir) . ' butir';
+        }
+
+        $pindah = [];
+
+        foreach (array_merge(array_values($ubahBabak), array_values($ubahButir)) as $data) {
+            $tujuan = $data['tanggal'] ?? null;
+            $tujuan = $tujuan === null ? self::HARI_BELUM : (string) $tujuan;
+
+            if ($tujuan !== $hari) {
+                $pindah[$tujuan] = ($pindah[$tujuan] ?? 0) + 1;
+            }
+        }
+
+        ksort($pindah);
+        $teks = 'Jadwal ' . self::sebutanHari($hari) . ': ' . implode(' dan ', $bagian) . ' diubah.';
+
+        if ($pindah !== []) {
+            $teks .= ' Pindah hari: ' . implode(', ', array_map(static fn (string $h, int $n): string => $n . ' baris ke ' . self::sebutanHari($h), array_keys($pindah), $pindah)) . '.';
+        }
+
+        return $teks;
+    }
+
+    /**
+     * Alamat satu baris di tab hari halaman admin Jadwal pertandingan
+     * (F15-36): `admin/jadwal-pertandingan?hari=<hari>#<jangkar>`.
+     */
+    public static function tautanTab(string $hari, string $jangkar = ''): string
+    {
+        return site_url('admin/jadwal-pertandingan') . '?hari=' . rawurlencode($hari) . ($jangkar === '' ? '' : '#' . $jangkar);
+    }
+
+    /**
+     * `HARI_BELUM` atau tanggal 'Y-m-d' yang sah.
+     */
+    public static function hariSah(string $hari): bool
+    {
+        if ($hari === self::HARI_BELUM) {
+            return true;
+        }
+
+        $waktu = DateTimeImmutable::createFromFormat('!Y-m-d', $hari);
+
+        return $waktu !== false && $waktu->format('Y-m-d') === $hari;
+    }
+
+    /**
+     * @param array{babak: array<int, array<string, string|null>>, butir: array<int, array<string, string|null>>} $data `dataHari()`
+     */
+    private static function sidik(array $data): string
+    {
+        return hash('sha256', (string) json_encode([array_values($data['babak']), array_values($data['butir'])]));
+    }
+
+    /**
+     * Kolom jadwal babak dan butir satu hari, berkunci id, urut id.
+     *
+     * @return array{babak: array<int, array<string, string|null>>, butir: array<int, array<string, string|null>>}
+     */
+    private function dataHari(string $hari): array
+    {
+        $teks  = static fn (array $baris): array => array_map(static fn (mixed $n): ?string => $n === null ? null : (string) $n, $baris);
+        $babak = $this->db->table('babak')->select('id, tanggal, jam_mulai, jam_seri, lokasi, nomor_acara');
+        $hasil = ['babak' => [], 'butir' => []];
+
+        if ($hari === self::HARI_BELUM) {
+            $babak->where('tanggal IS NULL', null, false);
+        } else {
+            $babak->where('tanggal', $hari);
+        }
+
+        foreach ($babak->orderBy('id')->get()->getResultArray() as $b) {
+            $hasil['babak'][(int) $b['id']] = $teks($b);
+        }
+
+        if ($hari !== self::HARI_BELUM) {
+            foreach ($this->db->table('butir_jadwal')->select('id, jenis, tanggal, jam, nomor_acara')->where('tanggal', $hari)->orderBy('id')->get()->getResultArray() as $u) {
+                $hasil['butir'][(int) $u['id']] = $teks($u);
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Pesan penolakan penjaga versi satu hari, dengan nama admin dan jam dari
+     * Riwayat terakhir hari itu (simpanan tabel yang menyebut hari itu, atau
+     * `jadwal:awal --timpa`) yang tercatat sejak halaman dibuka. Jam dari
+     * hari lain ditambah tanggal. Tanpa Riwayat yang cocok (misalnya impor
+     * Excel atau Beri kode), keterangan dalam kurung dihilangkan.
+     */
+    private function pesanVersi(string $hari, ?string $dibuka): string
+    {
+        $oleh = '';
+
+        if ($dibuka !== null && DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $dibuka) !== false && self::hariSah($hari)) {
+            $riwayat = $this->db->table('riwayat_admin')
+                ->groupStart()
+                ->groupStart()->where('tindakan', RiwayatAdmin::UBAH_JADWAL)->like('ringkasan', self::sebutanHari($hari))->groupEnd()
+                ->orWhere('tindakan', RiwayatAdmin::TIMPA_JADWAL)
+                ->groupEnd()
+                ->where('dibuat_pada >=', $dibuka)
+                ->orderBy('dibuat_pada', 'DESC')->orderBy('id', 'DESC')
+                ->limit(1)->get()->getRowArray();
+
+            if (is_array($riwayat) && $riwayat['dibuat_pada'] !== null && jam_id((string) $riwayat['dibuat_pada']) !== '') {
+                $tanggal = substr((string) $riwayat['dibuat_pada'], 0, 10);
+                $oleh    = ' (oleh ' . $riwayat['nama_admin']
+                    . ($tanggal === Time::now(config('App')->appTimezone)->format('Y-m-d') ? ' pukul ' . jam_id((string) $riwayat['dibuat_pada']) : ' pada ' . tanggal_id((string) $riwayat['dibuat_pada'], true))
+                    . ' WIB)';
+            }
+        }
+
+        return ($hari === self::HARI_BELUM ? 'Daftar babak yang belum dijadwalkan' : 'Jadwal hari ini') . ' sudah diubah sejak halaman ini dibuka' . $oleh . '. Muat ulang halaman, lalu ubah lagi.';
     }
 
     /**
@@ -1156,20 +1421,20 @@ final class JadwalPertandingan
         $tanpaHari = array_values(array_filter($babak, static fn (array $b): bool => $b['tanggal'] === null));
 
         if ($tanpaHari !== []) {
-            $daftar[] = ['pesan' => count($tanpaHari) . ' babak belum punya hari, jadi belum tampil di halaman Jadwal. Pilih harinya di kelompok "Belum dijadwalkan", lalu tekan Simpan jadwal.', 'tautan' => '#belum-dijadwalkan'];
+            $daftar[] = ['pesan' => count($tanpaHari) . ' babak belum punya hari, jadi belum tampil di halaman Jadwal. Pilih harinya di kelompok "Belum dijadwalkan", lalu tekan Simpan jadwal.', 'tautan' => self::tautanTab(self::HARI_BELUM, 'belum-dijadwalkan')];
         }
 
         $tanpaJam = array_values(array_filter($babak, static fn (array $b): bool => $b['tanggal'] !== null && $b['jam'] === null));
 
         if ($tanpaJam !== []) {
-            $daftar[] = ['pesan' => count($tanpaJam) . ' babak sudah punya hari tetapi belum punya jam, misalnya ' . self::labelBaris(['jenis' => 'babak', 'nomor_acara' => $tanpaJam[0]['nomor_acara'], 'babak' => $tanpaJam[0], 'butir' => null]) . '. Isi jamnya.', 'tautan' => '#jadwal-babak-' . $tanpaJam[0]['id']];
+            $daftar[] = ['pesan' => count($tanpaJam) . ' babak sudah punya hari tetapi belum punya jam, misalnya ' . self::labelBaris(['jenis' => 'babak', 'nomor_acara' => $tanpaJam[0]['nomor_acara'], 'babak' => $tanpaJam[0], 'butir' => null]) . '. Isi jamnya.', 'tautan' => self::tautanTab((string) $tanpaJam[0]['tanggal'], 'jadwal-babak-' . $tanpaJam[0]['id'])];
         }
 
         if ($hariLomba !== []) {
             $luar = array_values(array_filter($babak, static fn (array $b): bool => $b['tanggal'] !== null && ! in_array($b['tanggal'], $hariLomba, true)));
 
             if ($luar !== []) {
-                $daftar[] = ['pesan' => count($luar) . ' babak dijadwalkan di luar hari lomba, misalnya ' . self::namaHari((string) $luar[0]['tanggal']) . '. Pilih salah satu hari lomba, atau ubah tanggal acara di Pengaturan > Acara.', 'tautan' => '#jadwal-babak-' . $luar[0]['id']];
+                $daftar[] = ['pesan' => count($luar) . ' babak dijadwalkan di luar hari lomba, misalnya ' . self::namaHari((string) $luar[0]['tanggal']) . '. Pilih salah satu hari lomba, atau ubah tanggal acara di Pengaturan > Acara.', 'tautan' => self::tautanTab((string) $luar[0]['tanggal'], 'jadwal-babak-' . $luar[0]['id'])];
             }
 
             foreach ($luar as $b) {
@@ -1187,7 +1452,7 @@ final class JadwalPertandingan
         $tanpaAcara  = array_values(array_filter($babak, static fn (array $b): bool => $b['tanggal'] !== null && $b['nomor_acara'] === null && ! isset($berKomponen[$b['id']])));
 
         if ($tanpaAcara !== [] && count($tanpaAcara) < count(array_filter($babak, static fn (array $b): bool => $b['tanggal'] !== null))) {
-            $daftar[] = ['pesan' => count($tanpaAcara) . ' babak terjadwal belum punya kode, misalnya ' . self::labelBaris(['jenis' => 'babak', 'nomor_acara' => null, 'babak' => $tanpaAcara[0], 'butir' => null]) . '. Isi kodenya di kolom Kode.', 'tautan' => '#jadwal-babak-' . $tanpaAcara[0]['id']];
+            $daftar[] = ['pesan' => count($tanpaAcara) . ' babak terjadwal belum punya kode, misalnya ' . self::labelBaris(['jenis' => 'babak', 'nomor_acara' => null, 'babak' => $tanpaAcara[0], 'butir' => null]) . '. Isi kodenya di kolom Kode.', 'tautan' => self::tautanTab((string) $tanpaAcara[0]['tanggal'], 'jadwal-babak-' . $tanpaAcara[0]['id'])];
         }
 
         $pemakai = [];
@@ -1201,7 +1466,7 @@ final class JadwalPertandingan
 
             foreach (self::jamTidakUrut($baris) as $t) {
                 $tanda[$t['kunci']][] = 'Jam tidak urut: lebih awal dari Kode ' . $t['nomor_sebelum'] . ' pukul ' . jam_id($t['jam_sebelum']) . '.';
-                $daftar[]             = ['pesan' => 'Jam tidak urut di ' . self::namaHari($tanggal) . ': Kode ' . $t['nomor'] . ' pukul ' . jam_id($t['jam']) . ', padahal Kode ' . $t['nomor_sebelum'] . ' sebelumnya pukul ' . jam_id($t['jam_sebelum']) . '. Periksa jamnya. Biarkan bila memang begitu.', 'tautan' => '#jadwal-' . $t['kunci']];
+                $daftar[]             = ['pesan' => 'Jam tidak urut di ' . self::namaHari($tanggal) . ': Kode ' . $t['nomor'] . ' pukul ' . jam_id($t['jam']) . ', padahal Kode ' . $t['nomor_sebelum'] . ' sebelumnya pukul ' . jam_id($t['jam_sebelum']) . '. Periksa jamnya. Biarkan bila memang begitu.', 'tautan' => self::tautanTab($tanggal, 'jadwal-' . $t['kunci'])];
             }
 
             foreach (self::barisHari($tanggal, $babak, $butir, false) as $b) {
@@ -1225,7 +1490,7 @@ final class JadwalPertandingan
                     $tanda[$b['kunci']][] = 'Kode ' . $nomor . ' kembar.';
                 }
 
-                $daftar[] = ['pesan' => 'Kode ' . $nomor . ' dipakai ' . count($anggota) . ' baris: ' . implode('; ', array_map(self::labelBaris(...), $anggota)) . '. Beri kode lain pada salah satunya.', 'tautan' => '#jadwal-' . $anggota[0]['kunci']];
+                $daftar[] = ['pesan' => 'Kode ' . $nomor . ' dipakai ' . count($anggota) . ' baris: ' . implode('; ', array_map(self::labelBaris(...), $anggota)) . '. Beri kode lain pada salah satunya.', 'tautan' => self::tautanTab((string) ($anggota[0]['jenis'] === 'babak' ? $anggota[0]['babak']['tanggal'] : $anggota[0]['butir']['tanggal']), 'jadwal-' . $anggota[0]['kunci'])];
             }
         }
 

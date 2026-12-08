@@ -5,9 +5,11 @@ use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\MenuPublik;
 use App\Libraries\Panel\PaketPendaftaran;
+use App\Libraries\Panel\RiwayatAdmin;
 use App\Libraries\Panel\StatusPembayaran;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\Test\TestResponse;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
 use Tests\Support\UjiBasisData;
@@ -16,8 +18,9 @@ use Tests\Support\UjiBasisData;
  * Jadwal pertandingan (F9-07): tanggal, jam mulai, dan lokasi per babak,
  * halaman admin (isi semua babak sekaligus dan dari halaman babak), halaman
  * publik `/jadwal` bersakelar bawaan mati, status otomatis, unduhan PDF per
- * hari, paket pindah server, dan transaksi yang tidak terganggu status gagal
- * yang tertinggal di koneksi.
+ * hari, paket pindah server, transaksi yang tidak terganggu status gagal
+ * yang tertinggal di koneksi, serta tab hari dan penjaga versi per hari
+ * (F15-36, K304 butir 5).
  *
  * @internal
  */
@@ -123,12 +126,12 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/pilih-tanggal")]')->length);
         $this->assertSame(0, $xpath->query('//*[@data-pemilih-tanggal]|//script[contains(@src, "pemilih-tanggal-tw")]')->length);
 
-        $simpan = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [
+        $simpan = $this->simpanTab(JadwalPertandingan::HARI_BELUM, ['babak' => [
             $babak['penyisihan'] => ['tanggal' => '05/12/2099', 'jam_mulai' => '7.30', 'lokasi' => '  Lintasan   utama '],
             $babak['final']      => ['tanggal' => '5-12-2099', 'jam_mulai' => '10:00', 'lokasi' => ''],
             $babak['putri']      => ['tanggal' => '06/12/2099', 'jam_mulai' => '', 'lokasi' => 'Lapangan B'],
         ]]);
-        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan', 'Jadwal pertandingan tersimpan.');
+        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan?hari=belum', 'Jadwal pertandingan tersimpan.');
 
         $this->assertSame([self::HARI_NANTI, '07:30:00', 'Lintasan utama'], $this->jadwalDb($babak['penyisihan']));
         $this->assertSame([self::HARI_NANTI, '10:00:00', null], $this->jadwalDb($babak['final']));
@@ -206,12 +209,12 @@ final class JadwalPertandinganTest extends UjiBasisData
     {
         $babak = $this->babakContoh();
 
-        $hasil = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [
+        $hasil = $this->simpanTab(JadwalPertandingan::HARI_BELUM, ['babak' => [
             $babak['penyisihan'] => ['tanggal' => '05/12/2099', 'jam_mulai' => '07:30', 'lokasi' => ''],
             $babak['final']      => ['tanggal' => '31/02/2099', 'jam_mulai' => '7.5', 'lokasi' => str_repeat('L', JadwalPertandingan::LOKASI_MAKSIMAL + 1)],
             $babak['putri']      => ['tanggal' => '', 'jam_mulai' => '08:00', 'lokasi' => ''],
         ]]);
-        $hasil->assertRedirectTo(site_url('admin/jadwal-pertandingan') . '#jadwal-babak-' . $babak['final']);
+        $hasil->assertRedirectTo(JadwalPertandingan::tautanTab(JadwalPertandingan::HARI_BELUM, 'jadwal-babak-' . $babak['final']));
         $hasil->assertSessionHas('pesan_galat');
 
         $galat = session('galat_jadwal');
@@ -306,8 +309,10 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertStringContainsString('Kode 201 · Penyisihan', html_entity_decode((string) $juri->getBody()));
         $this->assertStringContainsString('Kode 202 · ', html_entity_decode((string) $this->bukaSebagaiAdmin('admin/juri/babak/' . $babak['final'])->getBody()));
 
-        $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan'));
+        // Satu tab hari per halaman (F15-36): Final putri di hari kedua, babak tambahan di Belum dijadwalkan.
+        $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan?hari=' . self::HARI_NANTI2));
         $this->assertSame('203', $admin->query('//input[@name="babak[' . $babak['putri'] . '][nomor_acara]"]')->item(0)->getAttribute('value'));
+        $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan?hari=belum'));
         $this->assertSame('', $admin->query('//input[@name="babak[' . $tambahan . '][nomor_acara]"]')->item(0)->getAttribute('value'));
         $this->assertSame('201', $admin->query('//input[@name="awal"]')->item(0)->getAttribute('value'));
 
@@ -321,16 +326,16 @@ final class JadwalPertandinganTest extends UjiBasisData
         $babak = $this->babakContoh();
         $isi   = static fn (string $acara): array => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '', 'lokasi' => '', 'nomor_acara' => $acara];
 
-        $simpan = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [
+        $simpan = $this->simpanTab(JadwalPertandingan::HARI_BELUM, ['babak' => [
             $babak['penyisihan'] => $isi('105'),
             $babak['final']      => $isi(' 110 '),
             $babak['putri']      => $isi(''),
         ]]);
-        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan', 'Jadwal pertandingan tersimpan.');
+        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan?hari=belum', 'Jadwal pertandingan tersimpan.');
         $this->assertSame([105, 110, null], [$this->acaraDb($babak['penyisihan']), $this->acaraDb($babak['final']), $this->acaraDb($babak['putri'])]);
 
         // Kembar dengan babak lain atau bukan angka: tidak ada yang tersimpan.
-        $kembar = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [
+        $kembar = $this->simpanTab(self::HARI_NANTI, ['babak' => [
             $babak['putri'] => $isi('110'),
         ]]);
         $kembar->assertSessionHas('galat_jadwal');
@@ -511,6 +516,135 @@ final class JadwalPertandinganTest extends UjiBasisData
 
     // ---------- Unduhan ----------
 
+    // ---------- Tab hari dan penjaga versi (F15-36, K304 butir 5) ----------
+
+    public function testTabHariDanSimpanSatuHariTidakMenyentuhHariLain(): void
+    {
+        $babak  = $this->babakContoh();
+        $jadwal = new JadwalPertandingan();
+        $jadwal->simpan($babak['penyisihan'], ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '07:30']);
+        $jadwal->simpan($babak['final'], ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '10:00']);
+        $jadwal->simpan($babak['putri'], ['tanggal' => self::HARI_NANTI2, 'jam_mulai' => '08:00', 'lokasi' => 'Lapangan B']);
+        $tambahan = (new HasilLomba())->tambahBabak($this->idInduk['lari60putri'], 'Penyisihan', false, 'kosong')['id'];
+
+        // Tanpa ?hari: hari pertama (hari ini bukan hari lomba); tab ada di alamat, ditambah Belum dijadwalkan.
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan'));
+        $tab   = $xpath->query('//nav[@data-tab-hari-jadwal]//a');
+        $this->assertSame([self::HARI_NANTI, self::HARI_NANTI2, JadwalPertandingan::HARI_BELUM], array_map(static fn (DOMElement $a): string => $a->getAttribute('data-hari'), iterator_to_array($tab)));
+        $this->assertSame(JadwalPertandingan::tautanTab(self::HARI_NANTI2), $tab->item(1)->getAttribute('href'));
+        $this->assertSame(self::HARI_NANTI, $xpath->query('//nav[@data-tab-hari-jadwal]//a[@aria-current="page"]')->item(0)->getAttribute('data-hari'));
+        $this->assertSame([(string) $babak['penyisihan'], (string) $babak['final']], array_map(static fn (DOMElement $li): string => $li->getAttribute('data-baris-jadwal'), iterator_to_array($xpath->query('//form[@data-formulir-jadwal]//li[@data-baris-jadwal]'))));
+        $this->assertSame(self::HARI_NANTI, $xpath->query('//form[@data-formulir-jadwal]//input[@type="hidden"][@name="hari"]')->item(0)->getAttribute('value'));
+        $this->assertSame($jadwal->versiHari(self::HARI_NANTI), $xpath->query('//form[@data-formulir-jadwal]//input[@name="versi"]')->item(0)->getAttribute('value'));
+        $this->assertSame(1, $xpath->query('//form[@data-formulir-jadwal]//button[@data-simpan-jadwal]')->length, 'Satu tombol Simpan untuk hari yang tampil.');
+        // Bagian sesi, UPP, unduhan, dan sakelar tetap ada di setiap tab.
+        $this->assertSame(1, $xpath->query('//section[@id="sesi-lomba"]')->length);
+        $this->assertSame(1, $xpath->query('//section[@id="butir-jadwal"]')->length);
+        $this->assertSame(2, $xpath->query('//*[@data-unduh-hari]//a[not(@data-kertas)][not(@data-flyer-jpg)]')->length);
+        $this->assertGreaterThan(0, $xpath->query('//section[@id="sakelar-jadwal"]//input[@name="tampil_jadwal"]')->length);
+
+        $kedua = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan?hari=' . self::HARI_NANTI2));
+        $this->assertSame([(string) $babak['putri']], array_map(static fn (DOMElement $li): string => $li->getAttribute('data-baris-jadwal'), iterator_to_array($kedua->query('//li[@data-baris-jadwal]'))));
+        $belum = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan?hari=belum'));
+        $this->assertSame([(string) $tambahan], array_map(static fn (DOMElement $li): string => $li->getAttribute('data-baris-jadwal'), iterator_to_array($belum->query('//li[@data-baris-jadwal]'))));
+        $this->assertSame(self::HARI_NANTI, $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan?hari=2001-01-01'))->query('//nav[@data-tab-hari-jadwal]//a[@aria-current="page"]')->item(0)->getAttribute('data-hari'));
+
+        // Selama lomba: hari ini.
+        $this->assertSame(self::HARI_NANTI2, JadwalPertandingan::tabHari([self::HARI_NANTI, self::HARI_NANTI2], true, null, new DateTimeImmutable(self::HARI_NANTI2 . ' 09:00')));
+        $this->assertSame(self::HARI_NANTI, JadwalPertandingan::tabHari([self::HARI_NANTI, self::HARI_NANTI2], true, 'salah', new DateTimeImmutable('2099-12-20')));
+        $this->assertSame(JadwalPertandingan::HARI_BELUM, JadwalPertandingan::tabHari([], true, null, new DateTimeImmutable()));
+        $this->assertNull(JadwalPertandingan::tabHari([], false, JadwalPertandingan::HARI_BELUM, new DateTimeImmutable()));
+
+        // Kiriman hari pertama yang ikut membawa baris hari lain dan babak tanpa hari: hanya baris hari itu yang berubah.
+        $versiKedua = $jadwal->versiHari(self::HARI_NANTI2);
+        $simpan     = $this->simpanTab(self::HARI_NANTI, ['babak' => [
+            $babak['penyisihan'] => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '07.45', 'lokasi' => 'Lintasan utama'],
+            $babak['final']      => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '10.00', 'lokasi' => ''],
+            $babak['putri']      => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '12.00', 'lokasi' => ''],
+            $tambahan            => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '13.00', 'lokasi' => ''],
+        ]]);
+        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan?hari=' . self::HARI_NANTI, 'Jadwal pertandingan tersimpan.');
+        $this->assertSame([self::HARI_NANTI, '07:45:00', 'Lintasan utama'], $this->jadwalDb($babak['penyisihan']));
+        $this->assertSame([self::HARI_NANTI2, '08:00:00', 'Lapangan B'], $this->jadwalDb($babak['putri']), 'Baris hari lain tidak berubah.');
+        $this->assertSame([null, null, null], $this->jadwalDb($tambahan));
+        $this->assertSame($versiKedua, $jadwal->versiHari(self::HARI_NANTI2));
+
+        // Riwayat admin mencatat simpanannya.
+        $riwayat = $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::UBAH_JADWAL)->get()->getResultArray();
+        $this->assertCount(1, $riwayat);
+        $this->assertSame(['Admin Uji', 'Jadwal Sabtu, 5 Desember 2099: 1 babak diubah.'], [$riwayat[0]['nama_admin'], $riwayat[0]['ringkasan']]);
+
+        // Simpan tanpa perubahan tidak menambah Riwayat; baris yang dipindah hari ikut disebut.
+        $this->simpanTab(self::HARI_NANTI, ['babak' => [$babak['final'] => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '10.00', 'lokasi' => '']]]);
+        $this->assertSame(1, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::UBAH_JADWAL)->countAllResults());
+        $this->simpanTab(self::HARI_NANTI, ['babak' => [$babak['final'] => ['tanggal' => self::HARI_NANTI2, 'jam_mulai' => '10.00', 'lokasi' => '']]]);
+        $this->assertSame('Jadwal Sabtu, 5 Desember 2099: 1 babak diubah. Pindah hari: 1 baris ke Minggu, 6 Desember 2099.', $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::UBAH_JADWAL)->orderBy('id', 'DESC')->get()->getRow()->ringkasan);
+        $this->assertSame([self::HARI_NANTI2, '10:00:00', null], $this->jadwalDb($babak['final']));
+    }
+
+    public function testDuaTabTabKeduaDitolakDanPerubahanTabPertamaTetap(): void
+    {
+        $babak  = $this->babakContoh();
+        $jadwal = new JadwalPertandingan();
+        $jadwal->simpan($babak['penyisihan'], ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '07:30']);
+        $jadwal->simpan($babak['putri'], ['tanggal' => self::HARI_NANTI2, 'jam_mulai' => '08:00']);
+
+        // Dua tab dibuka sebelum ada yang menyimpan.
+        $halaman = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan?hari=' . self::HARI_NANTI));
+        $kiriman = [
+            'hari'   => self::HARI_NANTI,
+            'versi'  => $halaman->query('//input[@name="versi"]')->item(0)->getAttribute('value'),
+            'dibuka' => $halaman->query('//input[@name="dibuka"]')->item(0)->getAttribute('value'),
+        ];
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $kiriman['dibuka']);
+
+        $pertama = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', $kiriman + ['babak' => [$babak['penyisihan'] => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '08.00', 'lokasi' => '']]], ['admin_nama' => 'Admin Satu']);
+        $this->assertBerhasilDialihkan($pertama, 'admin/jadwal-pertandingan?hari=' . self::HARI_NANTI, 'Jadwal pertandingan tersimpan.');
+
+        $kedua = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', $kiriman + ['babak' => [$babak['penyisihan'] => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '09.00', 'lokasi' => 'Lapangan A']]]);
+        $jam   = jam_id((string) $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::UBAH_JADWAL)->get()->getRow()->dibuat_pada);
+        $this->assertGagalDialihkan($kedua, 'admin/jadwal-pertandingan?hari=' . self::HARI_NANTI, 'Jadwal hari ini sudah diubah sejak halaman ini dibuka (oleh Admin Satu pukul ' . $jam . ' WIB). Muat ulang halaman, lalu ubah lagi.');
+        $this->assertSame([self::HARI_NANTI, '08:00:00', null], $this->jadwalDb($babak['penyisihan']), 'Perubahan tab pertama tetap.');
+        $this->assertSame(1, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::UBAH_JADWAL)->countAllResults());
+
+        // Tampilan ulang setelah ditolak: isian tab kedua dengan versi lama, jadi tetap ditolak sampai dimuat ulang.
+        $ulang = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan?hari=' . self::HARI_NANTI, [
+            'hari_jadwal'  => self::HARI_NANTI, 'versi_jadwal' => $kiriman['versi'], 'dibuka_jadwal' => $kiriman['dibuka'],
+            'isian_jadwal' => [$babak['penyisihan'] => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '09.00', 'lokasi' => 'Lapangan A']],
+        ]));
+        $this->assertSame($kiriman['versi'], $ulang->query('//input[@name="versi"]')->item(0)->getAttribute('value'));
+        $this->assertSame('Lapangan A', $ulang->query('//input[@name="babak[' . $babak['penyisihan'] . '][lokasi]"]')->item(0)->getAttribute('value'));
+        $muatUlang = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan?hari=' . self::HARI_NANTI));
+        $this->assertSame($jadwal->versiHari(self::HARI_NANTI), $muatUlang->query('//input[@name="versi"]')->item(0)->getAttribute('value'));
+        $this->assertNotSame($kiriman['versi'], $jadwal->versiHari(self::HARI_NANTI));
+
+        // Hari lain tidak ikut tertolak.
+        $hariLain = $this->simpanTab(self::HARI_NANTI2, ['babak' => [$babak['putri'] => ['tanggal' => self::HARI_NANTI2, 'jam_mulai' => '08.30', 'lokasi' => '']]]);
+        $this->assertBerhasilDialihkan($hariLain, 'admin/jadwal-pertandingan?hari=' . self::HARI_NANTI2, 'Jadwal pertandingan tersimpan.');
+
+        // Perubahan dari halaman babak (tanpa Riwayat jadwal) juga mengubah versi; pesannya tanpa nama admin.
+        $versi  = $jadwal->versiHari(self::HARI_NANTI);
+        $dibuka = $kiriman['dibuka'];
+        $this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak['penyisihan'] . '/jadwal', ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '08:15', 'lokasi' => '']);
+        $this->assertNotSame($versi, $jadwal->versiHari(self::HARI_NANTI));
+        $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::UBAH_JADWAL)->update(['dibuat_pada' => '2001-01-01 08:00:00']);
+        $lama = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['hari' => self::HARI_NANTI, 'versi' => $versi, 'dibuka' => $dibuka, 'babak' => [$babak['penyisihan'] => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '10.00', 'lokasi' => '']]]);
+        $this->assertGagalDialihkan($lama, 'admin/jadwal-pertandingan?hari=' . self::HARI_NANTI, 'Jadwal hari ini sudah diubah sejak halaman ini dibuka. Muat ulang halaman, lalu ubah lagi.');
+        $this->assertSame([self::HARI_NANTI, '08:15:00', null], $this->jadwalDb($babak['penyisihan']));
+
+        // Tab yang dibuka sebelum F15-36 (tanpa hari dan versi) ditolak sekali.
+        $tabLama = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [$babak['penyisihan'] => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '11.00', 'lokasi' => '']]]);
+        $this->assertGagalDialihkan($tabLama, 'admin/jadwal-pertandingan', 'Jadwal hari ini sudah diubah sejak halaman ini dibuka. Muat ulang halaman, lalu ubah lagi.');
+        $tanpaVersi = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['hari' => self::HARI_NANTI, 'babak' => [$babak['penyisihan'] => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '11.00', 'lokasi' => '']]]);
+        $tanpaVersi->assertSessionHas('pesan_galat');
+        $this->assertSame([self::HARI_NANTI, '08:15:00', null], $this->jadwalDb($babak['penyisihan']));
+
+        // Beri kode mengubah versi semua hari yang kodenya berubah.
+        $versi = $jadwal->versiHari(self::HARI_NANTI2);
+        $this->kirimSebagaiAdmin('admin/jadwal-pertandingan/nomor-acara', ['awal' => '301']);
+        $this->assertNotSame($versi, $jadwal->versiHari(self::HARI_NANTI2));
+    }
+
     public function testUnduhPdfPerHari(): void
     {
         $babak = $this->babakContoh();
@@ -622,5 +756,16 @@ final class JadwalPertandinganTest extends UjiBasisData
         $b = $this->db->table('babak')->select('tanggal, jam_mulai, lokasi')->where('id', $babak)->get()->getRow();
 
         return [$b->tanggal, $b->jam_mulai, $b->lokasi];
+    }
+
+    /**
+     * Kirim tabel jadwal satu tab hari (F15-36) dengan versi hari itu sekarang.
+     *
+     * @param array<string, mixed> $isian
+     * @param array<string, mixed> $sesi
+     */
+    private function simpanTab(string $hari, array $isian, array $sesi = []): TestResponse
+    {
+        return $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', $isian + ['hari' => $hari, 'versi' => (new JadwalPertandingan())->versiHari($hari)], $sesi);
     }
 }
