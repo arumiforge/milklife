@@ -59,6 +59,7 @@ Satu kali deploy memasang semua PR Tahap 15. Waktu: malam 8 Desember, sebelum lo
 ### Lainnya
 
 - **Langkah panel tanpa kode** (panitia): nyalakan halaman Jadwal (produksi 7 Desember menjawab 404 di `/jadwal`) dan, saat lomba, sakelar "Tampilkan hasil di atas (hari lomba)"; perbaiki teks tahap "REGISTRASI ULANG, PENGAMBILAN NOMER BIB dan ID CARD" (NOMER → NOMOR, huruf besar-kecil) dan spasi sebelum tanda baca ("online .", "ulang :") di data acara; ganti teks kaki "Developed by : Mr. F" bila perlu; langkah panel K302 butir 6.
+- Temuan penutupan, belum punya tugas: kotak info di Pengaturan > Istilah masih menulis label baru hanya dipakai kolom BIB Daftar atlet dan PDF Daftar peserta ("Halaman dan dokumen lain menyusul"), padahal sejak F15-13 dan F15-22 Istilah dipakai hampir semua keluaran (`app/Views/admin/pengaturan/istilah.php`).
 - Ditunda tanpa berkas tugas: unduhan Word Rekap UPP (K291). Kolom Tanggal Daftar dan Waktu Lunas di Excel pendaftaran masih bentuk basis data (`2026-11-02 10:22:33`); ubah bila pemilik meminta (catatan F15-25).
 - Lomba 9–12 Desember 2026 (K186); Tahap 15 sudah ditutup, tahap baru direncanakan setelah lomba.
 
