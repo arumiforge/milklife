@@ -67,6 +67,7 @@ $routes->get('jadwal/([a-z]+-\d{1,2}-[a-z]{3})', 'JadwalController::index/$1');
 $routes->get('jadwal/(\d{4}-\d{2}-\d{2})/pdf', 'JadwalController::pdf/$1');
 // Flyer JPG jadwal per hari (F14-07, K251): JPG, atau ZIP bila lebih dari satu gambar.
 $routes->get('jadwal/(\d{4}-\d{2}-\d{2})/jpg', 'JadwalController::jpg/$1');
+$routes->get('cek-jadwal', 'CekJadwalController::index'); // Cek Jadwal (F16-03, K319): cari acara atlet lewat ?cari=; 404 selama Jadwal mati.
 // ---------- Akhir jadwal pertandingan publik ----------
 
 // ---------- Seri dan lintasan publik (F9-08) ----------
