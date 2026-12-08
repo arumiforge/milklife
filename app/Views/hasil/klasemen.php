@@ -9,6 +9,8 @@
  * chip menjadi tautan lompat), tiap tabel 10 baris pertama dengan tombol
  * "Lihat semua", dan kotak Cari sekolah yang menyaring baris yang cocok di
  * semua tabel, menyorotnya, dan menampilkan tabelnya. PDF dan Excel tetap.
+ * Penjelasan cara menghitung ada di `<details>` "Cara menghitung" yang
+ * tertutup bawaan (K313), bukan di pita judul.
  *
  * @var CodeIgniter\View\View               $this
  * @var string                              $namaAcara
@@ -39,7 +41,8 @@ if ($klasemen !== []) {
     'judul' => 'Klasemen sekolah',
     'ikon'  => 'award',
     'gambar' => 'judul/klasemen.webp',
-    'teks'  => $keterangan . ' Klasemen dihitung dari nomor yang hasilnya sudah diterbitkan panitia.',
+    // Penjelasan cara menghitung dilipat di bawah pita (K313); pita hanya satu kalimat pendek.
+    'teks'  => 'Perolehan medali dan poin sekolah dari hasil yang sudah diterbitkan panitia.',
     'jejak' => [['Beranda', site_url('/')], ['Hasil', site_url('hasil')], ['Klasemen sekolah']],
     'aksi'  => $aksi,
 ], ['saveData' => false]) ?>
@@ -55,6 +58,12 @@ if ($klasemen !== []) {
             ]) ?>
         </div>
     <?php endif ?>
+
+    <?php // Cara menghitung klasemen tertutup bawaan (K313): <details> bisa dibuka tanpa skrip, dengan papan ketik, dan dibaca pembaca layar. ?>
+    <details class="group max-w-3xl rounded-xl border border-gray-200 bg-white text-sm text-gray-700" data-keterangan-klasemen>
+        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 font-semibold text-primary-800 [&::-webkit-details-marker]:hidden"><?= ikon('info', 'size-4 shrink-0') ?>Cara menghitung<?= ikon('chevron-down', 'ms-auto size-4 shrink-0 transition-transform group-open:rotate-180') ?></summary>
+        <p class="border-t border-gray-100 px-4 py-3" data-teks-keterangan><?= esc($keterangan . ' Klasemen dihitung dari nomor yang hasilnya sudah diterbitkan panitia.') ?></p>
+    </details>
 
     <?php if ($klasemen !== []) : ?>
         <div class="space-y-3">

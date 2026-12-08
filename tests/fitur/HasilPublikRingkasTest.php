@@ -16,7 +16,8 @@ use Tests\Support\UjiBasisData;
  * K303 butir 1, 2, 3, 8, 9): Hasil Lengkap per hari dengan alamat bersih
  * dan hari bawaan menurut tanggal (dibekukan), strip Terbaru urut waktu
  * terbit, chip KU dan bagian KU yang bisa dilipat dengan satu tautan per
- * kartu, klasemen 10 baris dengan tombol Lihat semua dan Cari sekolah.
+ * kartu, klasemen 10 baris dengan tombol Lihat semua dan Cari sekolah,
+ * serta penjelasan cara menghitung klasemen yang tertutup bawaan (K313).
  * Semua nama dan NISN karangan.
  *
  * @internal
@@ -235,6 +236,12 @@ final class HasilPublikRingkasTest extends UjiBasisData
         $this->assertSame(1, $halaman->query('//script[contains(@src, "js/hasil-publik.js")]')->length);
         $this->assertSame(1, $halaman->query('//a[@href="' . site_url('hasil/klasemen/pdf') . '"]')->length);
         $this->assertSame(1, $halaman->query('//a[@href="' . site_url('hasil/klasemen/excel') . '"]')->length);
+        // K313: penjelasan cara menghitung tidak terbuka; ada di <details> tertutup bawaan, bukan di pita judul.
+        $keterangan = $halaman->query('//main//details[@data-keterangan-klasemen][not(@open)]');
+        $this->assertSame(1, $keterangan->length);
+        $this->assertSame('Cara menghitung', trim($halaman->query('./summary', $keterangan->item(0))->item(0)->textContent));
+        $this->assertStringContainsString('Klasemen dihitung per kelompok umur.', $halaman->query('.//*[@data-teks-keterangan]', $keterangan->item(0))->item(0)->textContent);
+        $this->assertStringNotContainsString('Klasemen dihitung', $halaman->query('//*[@data-pita-judul]')->item(0)->textContent);
     }
 
     public function testGayaJangkarDanSkrip(): void
