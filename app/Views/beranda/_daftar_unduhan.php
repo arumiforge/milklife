@@ -4,11 +4,12 @@
  * (`beranda/_unduhan.php`) dan halaman `/unduhan` (`unduhan.php`).
  *
  * Tiap berkas menjadi satu kartu (tata letak baru Tailwind, F9-03): ikon
- * jenis, judul, keterangan (baris baru menjadi `<br>`), dan tombol. Jenis dan
- * ukuran berkas tidak ditampilkan (F10-09); pembaca layar tetap mendengarnya
- * di label tombol Unduh. Penanda uji berupa atribut `data-*`. Teks admin di-escape.
+ * jenis, judul, rincian kecil jenis dan ukuran berkas ("PDF · 2,4 MB",
+ * `data-unduhan-rincian`, K302 butir 5, menggantikan F10-09 yang
+ * menyembunyikannya), keterangan (baris baru menjadi `<br>`), dan tombol.
+ * Penanda uji berupa atribut `data-*`. Teks admin di-escape.
  *
- * F10-09: PDF dan gambar punya tombol "Lihat" (rute `unduhan/<id>/lihat`,
+ * F10-09: PDF dan gambar (JPG, PNG, WEBP, GIF; K302 butir 5) punya tombol "Lihat" (rute `unduhan/<id>/lihat`,
  * `inline`). `unduhan-pratinjau.js` (dimuat halaman pemanggil di bagian
  * `skrip` bila `BerkasUnduhan::adaPratinjau()`) membukanya di modal Flowbite
  * di semua ukuran layar (`<img>` untuk gambar, `<iframe>` untuk PDF dari
@@ -29,7 +30,7 @@ $tingkatJudul = ($tingkatJudul ?? 'h3') === 'h2' ? 'h2' : 'h3';
 // Ikon Lucide per jenis berkas yang boleh diunggah (Unggahan, F2-07).
 $ikonJenis = static fn (string $jenis): string => match ($jenis) {
     'PDF'                => 'file-text',
-    'JPG', 'JPEG', 'PNG' => 'file-image',
+    'JPG', 'JPEG', 'PNG', 'WEBP', 'GIF' => 'file-image',
     'DOC', 'DOCX'        => 'file-type',
     'XLS', 'XLSX'        => 'file-spreadsheet',
     default              => 'file',
@@ -39,7 +40,7 @@ $ikonJenis = static fn (string $jenis): string => match ($jenis) {
 <ul class="grid gap-4 md:grid-cols-2" data-daftar-unduhan>
     <?php foreach ($unduhan as $berkas) : ?>
         <?php
-        $rincian   = trim($berkas['jenis'] . ($berkas['jenis'] !== '' && $berkas['ukuran'] !== '' ? ' · ' : '') . $berkas['ukuran']);
+        $rincian   = BerkasUnduhan::rincian($berkas['jenis'], $berkas['ukuran']);
         $pratinjau = BerkasUnduhan::pratinjau($berkas['jenis']);
         $namaSimpan = BerkasUnduhan::namaSimpan($berkas['judul'], $berkas['jenis']);
         ?>
@@ -47,6 +48,9 @@ $ikonJenis = static fn (string $jenis): string => match ($jenis) {
             <span class="flex shrink-0 text-primary-700" data-ikon-jenis="<?= esc($ikonJenis($berkas['jenis']), 'attr') ?>"><?= ikon($ikonJenis($berkas['jenis']), 'size-9') ?></span>
             <div class="min-w-0 flex-1">
                 <<?= $tingkatJudul ?> class="text-lg font-bold text-gray-900 break-words"><?= esc($berkas['judul']) ?></<?= $tingkatJudul ?>>
+                <?php if ($rincian !== '') : ?>
+                    <p class="mt-0.5 text-xs font-semibold text-gray-500 tabular-nums" data-unduhan-rincian><?= esc($rincian) ?></p>
+                <?php endif ?>
                 <?php if ($berkas['keterangan'] !== '') : ?>
                     <p class="mt-1 text-gray-600 break-words" data-unduhan-keterangan><?= nl2br(esc($berkas['keterangan']), false) ?></p>
                 <?php endif ?>

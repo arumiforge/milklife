@@ -62,25 +62,31 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
         $this->buatPendaftaran('SEKOLAH TANPA NPSN', null, 'Kudus', 'lunas', ['KU 15' => 2]);
         $this->buatPendaftaran('SD KARANGAN MENUNGGU', '99990009', 'Pati', 'menunggu', ['KU 8' => 5]);
 
-        $xpath = $this->xpathDari($this->get('/'));
-        $bagian = $xpath->query('//section[@id="angka"]')->item(0);
-        $this->assertNotNull($bagian);
-        $this->assertSame('judul-angka', $bagian->getAttribute('aria-labelledby'));
+        $hasil = $this->get('/');
+        $xpath = $this->xpathDari($hasil);
 
-        $this->assertSame('1.206', $this->teks($xpath, '//*[@data-angka-atlet]'));
-        $this->assertSame('3', $this->teks($xpath, '//*[@data-angka-sekolah]'));
-        $this->assertSame('2', $this->teks($xpath, '//*[@data-angka-kabupaten]'));
+        // Satu baris angka di Our Athletes (K302 butir 3); blok biru tua "Sudah bergabung" tidak ada lagi.
+        $this->assertSame(0, $xpath->query('//section[@id="angka"]')->length);
+        $hasil->assertDontSee('Sudah bergabung');
+        $baris = $xpath->query('//section[@id="atlet"]//*[@data-ringkas-atlet]')->item(0);
+        $this->assertNotNull($baris);
+        $angka = static fn (string $kunci): string => trim((string) $xpath->query('.//*[@data-ringkas="' . $kunci . '"]', $baris)->item(0)?->textContent);
+        $this->assertSame(['1.206', '3', '2'], [$angka('atlet'), $angka('sekolah'), $angka('kabupaten')]);
+        $this->assertSame('0', $angka('nomor'), 'Atlet karangan tanpa nomor lomba.');
+        $this->assertSame(['atlet', 'sekolah', 'kabupaten', 'nomor'], array_map(static fn (DOMElement $dd): string => $dd->getAttribute('data-ringkas'), iterator_to_array($xpath->query('.//dd[@data-ringkas]', $baris))));
+        $this->assertSame(4, $xpath->query('.//dd[@data-ringkas][contains(@class, "tabular-nums")]', $baris)->length);
         $this->assertSame(
             ['KU 10 1.203 atlet', 'KU 12 1 atlet', 'KU 15 2 atlet'],
-            array_map($this->teksSimpul(...), iterator_to_array($xpath->query('//ul[@data-angka-ku]/li'))),
+            array_map($this->teksSimpul(...), iterator_to_array($xpath->query('.//ul[@data-angka-ku]/li', $baris))),
         );
 
-        // Urutan bagian: angka sesudah jadwal, sebelum unduhan. Hari lomba sesudah
-        // pendaftaran ditutup, jadi kartu tahap berikutnya ada di bawah pembuka (F12-04).
+        // Urutan bagian. Hari lomba sesudah pendaftaran ditutup, jadi bagian
+        // tahap (What's Next) ada di bawah pembuka dan Agenda tidak ditulis lagi (K302 butir 2).
         // "Our Athletes" (`atlet`, F13-09) tampil karena sudah ada atlet terverifikasi.
         $urutan = array_map(static fn (DOMElement $s): string => $s->getAttribute('id'), iterator_to_array($xpath->query('//main/section')));
         $this->assertContains('atlet', $urutan);
-        $this->assertSame(array_values(array_intersect(['pembuka', 'tahap-berikutnya', 'lomba', 'atlet', 'jadwal', 'angka', 'hasil', 'faq', 'unduhan', 'lokasi', 'kontak'], $urutan)), $urutan);
+        $this->assertNotContains('jadwal', $urutan);
+        $this->assertSame(array_values(array_intersect(['pembuka', 'tahap-berikutnya', 'lomba', 'atlet', 'hasil', 'faq', 'unduhan', 'lokasi', 'kontak'], $urutan)), $urutan);
     }
 
     public function testHasilTerbaruDanJuaraUmumHanyaYangTerbit(): void
@@ -148,7 +154,7 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
         $this->buatFinal(true, $sd);
         $biasa = $urutan();
         // Hari lomba sesudah pendaftaran ditutup: kartu tahap berikutnya di bawah pembuka (F12-04).
-        $this->assertSame(['pembuka', 'tahap-berikutnya', 'lomba', 'atlet', 'jadwal', 'angka', 'hasil'], array_slice($biasa, 0, 7));
+        $this->assertSame(['pembuka', 'tahap-berikutnya', 'lomba', 'atlet', 'hasil'], array_slice($biasa, 0, 5));
 
         // Menyala: hasil tepat di bawah pembuka, sekali saja.
         setting('HalamanDepan.hasil_di_atas', true);

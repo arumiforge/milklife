@@ -2,6 +2,7 @@
 
 use App\Libraries\Bantuan\FaqBawaan;
 use App\Models\FaqModel;
+use CodeIgniter\I18n\Time;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PendaftaranContoh;
 use Tests\Support\UjiBasisData;
@@ -19,6 +20,13 @@ final class BantuanFaqTest extends UjiBasisData
     private function buatFaq(string $kategori, string $pertanyaan, string $jawaban = 'Jawaban.', int $aktif = 1, int $urutan = 1): int
     {
         return (int) model(FaqModel::class)->insert(['kategori' => $kategori, 'pertanyaan' => $pertanyaan, 'jawaban' => $jawaban, 'urutan' => $urutan, 'aktif' => $aktif]);
+    }
+
+    protected function tearDown(): void
+    {
+        Time::setTestNow();
+
+        parent::tearDown();
     }
 
     // ---------- Halaman /bantuan ----------
@@ -115,6 +123,43 @@ final class BantuanFaqTest extends UjiBasisData
         $this->assertSame(count(FaqBawaan::DAFTAR), $xpath->query('//*[@data-butir-faq]')->length);
         $this->assertSame(count(FaqModel::KATEGORI), $xpath->query('//section[@data-kategori-faq]')->length);
         $this->assertDoesNotMatchRegularExpression('/\{[a-z_]+\}/', (string) $hasil->getBody(), 'Semua isian otomatis bawaan dikenal.');
+    }
+
+    public function testSetelahDitutupTanpaCaraMendaftarDanHariLombaLebihDulu(): void
+    {
+        // K302 butir 4. Data awal menyiapkan pendaftaran (1 Oktober–30 November); tanya-jawabnya karangan.
+        $this->assertSame(EXIT_SUCCESS, service('commands')->run('data:awal', []));
+        $this->db->table('faq')->emptyTable();
+        $sebelum = $this->buatFaq('sebelum', 'Siapa yang boleh ikut lomba karangan?');
+        $this->buatFaq('pembayaran', 'Ke mana transfer biaya karangan?');
+        $this->buatFaq('hasil', 'Kapan hasil karangan terbit?');
+        $this->buatFaq('hari_lomba', 'Jam berapa harus datang ke lintasan karangan?');
+
+        $urutan = static fn (DOMXPath $xpath, string $kueri, string $atribut): array => array_map(
+            static fn (DOMElement $e): string => $e->getAttribute($atribut),
+            iterator_to_array($xpath->query($kueri)),
+        );
+
+        // Selama buka: tetap seperti sebelumnya (urutan KATEGORI dan panduan tujuh langkah).
+        Time::setTestNow('2026-11-11 10:00:00', 'Asia/Jakarta');
+        $xpath = $this->xpathDari($this->get('bantuan'));
+        $this->assertSame(['kategori-sebelum', 'kategori-pembayaran', 'kategori-hari-lomba', 'kategori-hasil'], $urutan($xpath, '//section[@data-kategori-faq]', 'id'));
+        $this->assertSame(1, $xpath->query('//section[@data-bagian-panduan]')->length);
+
+        // Setelah ditutup: tanpa Cara mendaftar; Hari lomba dan Hasil lebih dulu, di kartu dan di daftar.
+        Time::setTestNow('2026-12-02 10:00:00', 'Asia/Jakarta');
+        $hasil = $this->get('bantuan');
+        $xpath = $this->xpathDari($hasil);
+        $this->assertSame(1, $xpath->query('//*[@data-sorot-tutup="bantuan"]')->length, 'Prasyarat: pendaftaran ditutup.');
+        $this->assertSame(0, $xpath->query('//section[@data-bagian-panduan]')->length);
+        $hasil->assertDontSee('Cara mendaftar');
+        $harapan = ['kategori-hari-lomba', 'kategori-hasil', 'kategori-sebelum', 'kategori-pembayaran'];
+        $this->assertSame($harapan, $urutan($xpath, '//section[@data-kategori-faq]', 'id'));
+        $this->assertSame(array_map(static fn (string $id): string => '#' . $id, $harapan), $urutan($xpath, '//nav[@aria-label="Kategori bantuan"]//a', 'href'));
+
+        // Pencarian tetap mencakup semua tanya-jawab, termasuk kategori pendaftaran.
+        $this->assertSame(4, $xpath->query('//*[@data-butir-faq][@data-cari]')->length);
+        $this->assertSame(1, $xpath->query('//*[@id="faq-' . $sebelum . '"][@data-cari]')->length);
     }
 
     public function testMenuBantuanDiTataLetakBaruDanLama(): void

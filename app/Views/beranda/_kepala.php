@@ -145,7 +145,8 @@ $pitaSudut     = $foto === [] ? gambar_opsional('pola/pita-sudut.webp', ['class'
 // Latar art hero kiri G11-02 (K175): tepi kanannya memudar ke foto; versi tegak di ponsel di bawah foto.
 $heroKiri       = gambar_opsional('beranda/hero-kiri.webp', ['class' => 'pointer-events-none absolute inset-y-0 left-0 z-10 hidden h-full w-[62%] select-none object-cover object-left lg:block', 'loading' => false, 'data-hiasan' => 'hero-kiri']);
 $heroKiriPonsel = gambar_opsional('beranda/hero-kiri-ponsel.webp', ['class' => 'pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[75%] w-full select-none object-cover object-top lg:hidden', 'data-hiasan' => 'hero-kiri-ponsel']);
-$latarLintasan = gambar_opsional('beranda/latar-lintasan.webp', ['class' => 'pointer-events-none absolute inset-0 -z-10 hidden size-full select-none object-cover md:block', 'data-hiasan' => 'latar-lintasan']);
+// Latar deret kartu KU selebar halaman, juga di ponsel (K307 butir 2).
+$latarLintasan = gambar_opsional('beranda/latar-lintasan.webp', ['class' => 'pointer-events-none absolute inset-0 -z-10 size-full select-none object-cover', 'data-hiasan' => 'latar-lintasan']);
 
 // Logo merek di kanan judul, hanya di bawah lg saat foto di atas judul (K191): logo unggahan admin
 // (salinan 400 piksel supaya tajam di layar ponsel) atau logo bawaan.
@@ -334,52 +335,58 @@ $nilaiFakta = 'mt-1 font-tampilan text-[clamp(1.25rem,6.4vw,1.75rem)] font-extra
     </div>
 
     <?php if ($kelompokUmur !== []) : ?>
-        <div class="relative isolate mx-auto max-w-screen-xl px-4 py-10" data-pembuka-ku>
-            <?= $latarLintasan ?>
-            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 <?= [3 => 'lg:grid-cols-3', 4 => 'lg:grid-cols-4', 5 => 'lg:grid-cols-5'][min(5, max(3, count($kelompokUmur)))] ?>">
-                <?php foreach ($kelompokUmur as $i => $ku) : ?>
-                    <?php
-                    [$namaKu, $julukan] = $pisahNama($ku['nama']);
-                    // Angka KU besar berisian tekstur G11-01 (`ku/ku-<n>-isian.webp`) bila ada, selain itu gradien (K175).
-                    // Art G11-01 (`ku/ku-<n>-art.webp`, 5:4) menjadi latar pudar seluruh kartu di belakang angka (K180).
-                    $angkaKu  = preg_match('/^(.*?)(\d+)\s*$/u', $namaKu, $c) === 1 ? [trim($c[1]), $c[2]] : null;
-                    $isian    = $angkaKu !== null && ada_gambar('ku/ku-' . $angkaKu[1] . '-isian.webp');
-                    $artKu    = $angkaKu === null ? '' : gambar_opsional('ku/ku-' . $angkaKu[1] . '-art.webp', ['class' => 'pointer-events-none absolute inset-0 -z-10 size-full select-none object-cover', 'data-hiasan' => 'ku-art']);
-                    $individu = count($ku['nomor_individu'] ?? []);
-                    $beregu   = count($ku['nomor_beregu'] ?? []);
-                    ?>
-                    <li>
-                        <a class="kartu-ku group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white px-3 pt-2 shadow-lembut transition hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-angkat focus:outline-none focus:ring-4 focus:ring-primary-200 sm:px-4<?= $artKu === '' ? ' kartu-ku-garis kartu-ku-garis-' . ($i % 5 + 1) : '' ?>" href="#lomba-ku-<?= (int) $ku['id'] ?>" data-ku-kartu>
-                            <?= $artKu ?>
-                            <?php
-                            // Angka KU memenuhi kartu: melewati tepi bawah dan kanan lalu terpotong kotak. Jumlah nomor
-                            // berupa ikon dan angka di bawah, boleh menimpa angka KU; nama aksesibel tetap lengkap (K88, K179).
-                            ?>
-                            <span class="angka-ku flex items-baseline gap-[0.04em] whitespace-nowrap font-tampilan font-extrabold uppercase italic text-primary-900" data-ku-nama>
-                                <?php if ($angkaKu !== null) : ?>
-                                    <?php if ($angkaKu[0] !== '') : ?><span class="relative -top-[1.6em] text-[0.22em]"><?= esc($angkaKu[0]) ?></span> <?php endif ?>
-                                    <span class="isian-ku isian-ku-<?= $i % 5 + 1 ?> relative left-[0.06em] -mb-[0.3em] -mt-[0.17em] pr-[0.08em] tracking-tight<?= $isian ? ' isian-ku-gambar-' . esc($angkaKu[1], 'attr') : '' ?>" data-ku-angka<?= $isian ? ' data-isian-gambar' : '' ?>><?= esc($angkaKu[1]) ?></span>
-                                <?php else : ?>
-                                    <span class="mb-12 mt-2 whitespace-normal text-2xl"><?= esc($namaKu) ?></span>
-                                <?php endif ?>
-                            </span>
-                            <?php if ($julukan !== '') : ?>
-                                <span class="absolute left-3 top-2 z-10 text-sm font-semibold text-oranye-700 sm:left-4"><?= esc($julukan) ?></span>
-                            <?php endif ?>
-                            <?php if ($individu + $beregu > 0) : ?>
-                                <span class="kartu-ku-jumlah absolute bottom-2 left-3 z-10 flex items-center gap-1 font-bold text-primary-900 sm:left-4" data-ku-jumlah>
-                                    <?php if ($individu > 0) : ?>
-                                        <span class="flex items-center gap-1 rounded-full bg-white/90 px-1.5 py-0.5 shadow-sm" data-ku-jumlah-individu><?= ikon('user', 'size-[1.15em] shrink-0 text-primary-700') ?><span aria-hidden="true"><?= $individu ?></span><span class="sr-only"><?= $individu ?> nomor individu</span></span>
-                                    <?php endif ?>
-                                    <?php if ($beregu > 0) : ?>
-                                        <span class="flex items-center gap-1 rounded-full bg-white/90 px-1.5 py-0.5 shadow-sm" data-ku-jumlah-beregu><?= ikon('users', 'size-[1.15em] shrink-0 text-oranye-600') ?><span aria-hidden="true"><?= $beregu ?></span><span class="sr-only"><?= $beregu ?> nomor beregu</span></span>
+        <?php // Latar lintasan di pembungkus selebar halaman, bukan di wadah 1280 px (K307 butir 2); di bawah md diberi gradien terang supaya kartu terbaca. ?>
+        <div class="relative isolate" data-pembuka-ku>
+            <?php if ($latarLintasan !== '') : ?>
+                <?= $latarLintasan ?>
+                <span class="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-white/85 via-white/55 to-white/85 md:hidden" aria-hidden="true" data-latar-lintasan-gradien></span>
+            <?php endif ?>
+            <div class="mx-auto max-w-screen-xl px-4 py-10">
+                <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 <?= [3 => 'lg:grid-cols-3', 4 => 'lg:grid-cols-4', 5 => 'lg:grid-cols-5'][min(5, max(3, count($kelompokUmur)))] ?>">
+                    <?php foreach ($kelompokUmur as $i => $ku) : ?>
+                        <?php
+                        [$namaKu, $julukan] = $pisahNama($ku['nama']);
+                        // Angka KU besar berisian tekstur G11-01 (`ku/ku-<n>-isian.webp`) bila ada, selain itu gradien (K175).
+                        // Art G11-01 (`ku/ku-<n>-art.webp`, 5:4) menjadi latar pudar seluruh kartu di belakang angka (K180).
+                        $angkaKu  = preg_match('/^(.*?)(\d+)\s*$/u', $namaKu, $c) === 1 ? [trim($c[1]), $c[2]] : null;
+                        $isian    = $angkaKu !== null && ada_gambar('ku/ku-' . $angkaKu[1] . '-isian.webp');
+                        $artKu    = $angkaKu === null ? '' : gambar_opsional('ku/ku-' . $angkaKu[1] . '-art.webp', ['class' => 'pointer-events-none absolute inset-0 -z-10 size-full select-none object-cover', 'data-hiasan' => 'ku-art']);
+                        $individu = count($ku['nomor_individu'] ?? []);
+                        $beregu   = count($ku['nomor_beregu'] ?? []);
+                        ?>
+                        <li>
+                            <a class="kartu-ku group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white px-3 pt-2 shadow-lembut transition hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-angkat focus:outline-none focus:ring-4 focus:ring-primary-200 sm:px-4<?= $artKu === '' ? ' kartu-ku-garis kartu-ku-garis-' . ($i % 5 + 1) : '' ?>" href="#lomba-ku-<?= (int) $ku['id'] ?>" data-ku-kartu>
+                                <?= $artKu ?>
+                                <?php
+                                // Angka KU memenuhi kartu: melewati tepi bawah dan kanan lalu terpotong kotak. Jumlah nomor
+                                // berupa ikon dan angka di bawah, boleh menimpa angka KU; nama aksesibel tetap lengkap (K88, K179).
+                                ?>
+                                <span class="angka-ku flex items-baseline gap-[0.04em] whitespace-nowrap font-tampilan font-extrabold uppercase italic text-primary-900" data-ku-nama>
+                                    <?php if ($angkaKu !== null) : ?>
+                                        <?php if ($angkaKu[0] !== '') : ?><span class="relative -top-[1.6em] text-[0.22em]"><?= esc($angkaKu[0]) ?></span> <?php endif ?>
+                                        <span class="isian-ku isian-ku-<?= $i % 5 + 1 ?> relative left-[0.06em] -mb-[0.3em] -mt-[0.17em] pr-[0.08em] tracking-tight<?= $isian ? ' isian-ku-gambar-' . esc($angkaKu[1], 'attr') : '' ?>" data-ku-angka<?= $isian ? ' data-isian-gambar' : '' ?>><?= esc($angkaKu[1]) ?></span>
+                                    <?php else : ?>
+                                        <span class="mb-12 mt-2 whitespace-normal text-2xl"><?= esc($namaKu) ?></span>
                                     <?php endif ?>
                                 </span>
-                            <?php endif ?>
-                        </a>
-                    </li>
-                <?php endforeach ?>
-            </ul>
+                                <?php if ($julukan !== '') : ?>
+                                    <span class="absolute left-3 top-2 z-10 text-sm font-semibold text-oranye-700 sm:left-4"><?= esc($julukan) ?></span>
+                                <?php endif ?>
+                                <?php if ($individu + $beregu > 0) : ?>
+                                    <span class="kartu-ku-jumlah absolute bottom-2 left-3 z-10 flex items-center gap-1 font-bold text-primary-900 sm:left-4" data-ku-jumlah>
+                                        <?php if ($individu > 0) : ?>
+                                            <span class="flex items-center gap-1 rounded-full bg-white/90 px-1.5 py-0.5 shadow-sm" data-ku-jumlah-individu><?= ikon('user', 'size-[1.15em] shrink-0 text-primary-700') ?><span aria-hidden="true"><?= $individu ?></span><span class="sr-only"><?= $individu ?> nomor individu</span></span>
+                                        <?php endif ?>
+                                        <?php if ($beregu > 0) : ?>
+                                            <span class="flex items-center gap-1 rounded-full bg-white/90 px-1.5 py-0.5 shadow-sm" data-ku-jumlah-beregu><?= ikon('users', 'size-[1.15em] shrink-0 text-oranye-600') ?><span aria-hidden="true"><?= $beregu ?></span><span class="sr-only"><?= $beregu ?> nomor beregu</span></span>
+                                        <?php endif ?>
+                                    </span>
+                                <?php endif ?>
+                            </a>
+                        </li>
+                    <?php endforeach ?>
+                </ul>
+            </div>
         </div>
     <?php endif ?>
 </section>

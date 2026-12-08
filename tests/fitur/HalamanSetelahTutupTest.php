@@ -90,6 +90,22 @@ final class HalamanSetelahTutupTest extends UjiBasisData
         $this->assertSame('step', $tahap->item(0)->getAttribute('aria-current'));
         $this->assertStringContainsString(InfoPeserta::CETAK_JUDUL, $xpath->query('//section[@id="tahap-berikutnya"]//*[@data-pengingat-cetak]')->item(0)->textContent);
 
+        // Tahap dan tanggal penting satu bagian "What's Next" (K302 butir 2): Agenda tidak ditulis
+        // lagi, jadi tiap tanggal tahap hanya sekali di luar pembuka (dan jawaban tanya-jawab yang
+        // tertutup); jangkar lama `#jadwal` tetap ada.
+        $this->assertSame("What's Next", trim($xpath->query('//section[@id="tahap-berikutnya"]//*[@data-judul-inggris]')->item(0)->textContent));
+        $this->assertSame(0, $xpath->query('//section[@id="jadwal"] | //*[@data-jadwal-butir]')->length);
+        $this->assertSame(1, $xpath->query('//section[@id="tahap-berikutnya"]//*[@id="jadwal"]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-judul-inggris][normalize-space()="Key Dates"]')->length);
+        $this->assertSame(3, $xpath->query('//section[@id="tahap-berikutnya"]//ol[@data-deret-tahap]/li')->length);
+        $isi = implode(' ', array_map(
+            static fn (DOMElement $s): string => $s->textContent,
+            iterator_to_array($xpath->query('//main/section[not(@id="pembuka" or @id="faq")]')),
+        ));
+        foreach ($xpath->query('//section[@id="tahap-berikutnya"]//*[@data-tahap-waktu]') as $waktu) {
+            $this->assertSame(1, substr_count($isi, trim($waktu->textContent)), 'Tanggal tidak tertulis dua kali: ' . trim($waktu->textContent));
+        }
+
         // Daftar kelompok umur hanya informasi.
         $this->assertSame(1, $xpath->query('//*[@data-sorot-tutup="lomba"]')->length);
 

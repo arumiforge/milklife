@@ -1,8 +1,12 @@
 <?php
 /**
- * Bagian Agenda halaman depan (`#jadwal`, judul "Agenda" sejak F9-07 supaya beda dari Jadwal pertandingan): sosialisasi, technical meeting,
- * dan jadwal lain yang ditandai tampil oleh admin, berurutan seperti di panel
- * admin.
+ * Bagian "What's Next" halaman depan berisi tanggal penting (`#jadwal`,
+ * judul "Agenda" sejak F9-07 supaya beda dari Jadwal pertandingan):
+ * sosialisasi, technical meeting, dan jadwal lain yang ditandai tampil oleh
+ * admin, berurutan seperti di panel admin. Tampil selama pendaftaran belum
+ * ditutup, atau setelah ditutup bila tidak ada tahap yang tersisa; selama
+ * masih ada tahap, bagian yang sama berisi tahap dari `beranda/_tahap.php`
+ * (K302 butir 2), jadi tanggal Agenda tidak tertulis dua kali.
  *
  * Tiap jadwal menjadi satu kartu: kotak tanggal, judul, waktu, tempat,
  * tautan (tab baru), dan keterangan (baris baru menjadi `<br>`). Teks admin
@@ -30,16 +34,17 @@ if ($jadwal === []) {
 ?>
 <section id="jadwal" class="scroll-mt-20" aria-labelledby="judul-jadwal">
     <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16">
-        <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris>Key Dates</p>
+        <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris>What's Next</p>
         <h2 id="judul-jadwal" class="judul-keterangan mt-2">Agenda</h2>
 
-        <ol class="mt-8 grid gap-4 md:grid-cols-2">
+        <?php // Satu baris mendatar di layar lebar sampai empat tanggal; lebih dari itu bersambung ke baris berikutnya. ?>
+        <ol class="mt-8 grid gap-4 <?= [1 => '', 2 => 'md:grid-cols-2', 3 => 'md:grid-cols-2 lg:grid-cols-3'][count($jadwal)] ?? 'md:grid-cols-2 lg:grid-cols-4' ?>" data-deret-jadwal>
             <?php foreach ($jadwal as $butir) : ?>
                 <?php
                 // Kotak tanggal: angka hari dan tiga huruf awal bulan ("9", "Des").
                 $tanggal = $butir['waktu'] === null ? null : explode(' ', tanggal_id($butir['waktu']));
                 ?>
-                <li class="flex gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-lembut" data-jadwal-butir data-id="<?= (int) $butir['id'] ?>">
+                <li class="flex min-w-0 gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-lembut" data-jadwal-butir data-id="<?= (int) $butir['id'] ?>">
                     <?php if ($tanggal === null || count($tanggal) < 3) : ?>
                         <span class="flex w-14 shrink-0 justify-center pt-1 text-gray-400" aria-hidden="true" data-jadwal-tanggal><?= ikon('hourglass', 'size-8') ?></span>
                     <?php else : ?>
@@ -50,7 +55,7 @@ if ($jadwal === []) {
                     <?php endif ?>
 
                     <div class="min-w-0 flex-1">
-                        <h3 class="text-lg font-bold text-gray-900"><?= esc($butir['judul']) ?></h3>
+                        <h3 class="break-words text-lg font-bold text-gray-900"><?= esc($butir['judul']) ?></h3>
 
                         <ul class="mt-1 space-y-1 text-sm text-gray-600">
                             <li class="flex items-start gap-1.5" data-jadwal-waktu>

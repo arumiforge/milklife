@@ -49,6 +49,9 @@ final class HalamanDepanJadwalKontakTest extends UjiBasisData
         $this->assertNotNull($bagian);
         $this->assertSame('judul-jadwal', $bagian->getAttribute('aria-labelledby'));
         $this->assertSame('Agenda', $this->teks($xpath, '//section[@id="jadwal"]//h2[@id="judul-jadwal"]'));
+        // Selama pendaftaran belum ditutup bagian What's Next berisi tanggal penting (K302 butir 2).
+        $this->assertSame("What's Next", $this->teks($xpath, '//section[@id="jadwal"]//*[@data-judul-inggris]'));
+        $this->assertSame(0, $xpath->query('//*[@id="tahap-berikutnya"]')->length);
 
         $butir = $xpath->query('//section[@id="jadwal"]//li[@data-jadwal-butir]');
         $this->assertSame(2, $butir->length, 'Jadwal yang disembunyikan tidak tampil.');
@@ -111,7 +114,8 @@ final class HalamanDepanJadwalKontakTest extends UjiBasisData
         $this->assertSame('Juknis: Lomba/Seri 2', $this->teks($xpath, './/h3', $butir->item(0)));
         $this->assertSame('Wajib dibaca. Versi terbaru.', $this->teks($xpath, './/*[@data-unduhan-keterangan]', $butir->item(0)));
         $this->assertSame(1, $xpath->query('.//*[@data-unduhan-keterangan]/br', $butir->item(0))->length);
-        $this->assertSame(0, $xpath->query('.//*[@data-unduhan-rincian]', $butir->item(0))->length, 'Jenis dan ukuran tidak tampil (F10-09).');
+        // Jenis dan ukuran berkas kecil di kartu (K302 butir 5).
+        $this->assertMatchesRegularExpression('/^PDF · \d+ (bita|KB)$/u', $this->teks($xpath, './/*[@data-unduhan-rincian]', $butir->item(0)));
         $this->assertSame(1, $xpath->query('.//*[@data-ikon-jenis="file-text"]', $butir->item(0))->length);
 
         $tombol = $xpath->query('.//a[@data-unduhan-tombol]', $butir->item(0))->item(0);

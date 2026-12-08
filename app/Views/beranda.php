@@ -8,20 +8,27 @@
  * |----------------|------------------------------------------------------------|--------------|
  * | `_kepala.php`  | Pembuka (K81): judul, info acara, keadaan, dua tombol,     | `pembuka`    |
  * |                | carousel foto, dan deret kartu kelompok umur               |              |
- * | `_tahap.php`   | Tahap berikutnya setelah pendaftaran ditutup (F12-04)      | `tahap-berikutnya` |
+ * | `_tahap.php`   | "What's Next" setelah pendaftaran ditutup: tahap dari      | `tahap-berikutnya` |
+ * |                | Agenda (F12-04, K302 butir 2), jangkar lama `#jadwal` ikut |              |
  * | `_lomba.php`   | Kelompok umur, nomor lomba, biaya                          | `lomba`      |
- * | `_tokoh.php`   | "Our Athletes": kartu atlet acak bergeser dua baris, angka | `atlet`      |
- * |                | ringkas, dan tokoh G10-01 (F13-09, F14-06, K245)           |              |
- * | `_jadwal.php`  | Jadwal                                                     | `jadwal`     |
- * | `_angka.php`   | Angka acara dari pendaftaran terverifikasi (bila sudah ada)| `angka`      |
+ * | `_tokoh.php`   | "Our Athletes": kartu atlet acak bergeser dua baris, satu  | `atlet`      |
+ * |                | baris angka (K302 butir 3), dan tokoh G10-01 (K245)        |              |
+ * | `_jadwal.php`  | "What's Next" selama tidak ada tahap: tanggal penting      | `jadwal`     |
  * | `_hasil.php`   | Hasil terbaru dan juara umum (bila sudah ada yang terbit)  | `hasil`      |
  * | `_unduhan.php` | Unduhan                                                    | `unduhan`    |
  * | `_lokasi.php`  | Alamat dan peta Google Maps (bila alamat embed diisi)      | `lokasi`     |
  * | `_kontak.php`  | Narahubung, media sosial, tombol WA                        | `kontak`     |
  *
+ * Tahap dan tanggal penting satu bagian saja (K302 butir 2): selama
+ * pendaftaran ditutup dan masih ada tahap yang belum lewat, `_tahap.php`
+ * tepat di bawah pembuka; selain itu `_jadwal.php` di tempat lamanya (K42),
+ * supaya kartu KU di pembuka tetap langsung disusul bagian lomba. Jadi tidak ada tanggal Agenda yang tertulis dua
+ * kali. Blok angka "Sudah bergabung" digabung ke Our Athletes (K302 butir 3)
+ * dan kartu ajakan pasang aplikasi tidak ada lagi di halaman depan (K300
+ * butir 3; banner pasang di tata letak tetap).
+ *
  * Saat sakelar "Tampilkan hasil di atas (hari lomba)" menyala, `_hasil.php`
- * pindah tepat di bawah pembuka (K143). Sesudah hasil ada kartu ajakan pasang
- * aplikasi `tata_letak/_ajakan_aplikasi` (F13-09, K227).
+ * pindah tepat di bawah pembuka (K143).
  *
  * Mode arsip (F15-03, `$arsip`): pembuka berisi ucapan terima kasih dan
  * tautan besar ke Hasil, Klasemen, Galeri, dan Ringkasan; `_hasil.php`
@@ -76,20 +83,21 @@
 <?php if ($hasilDiAtas) : ?>
     <?= view('beranda/_hasil', ['hasilTerbaru' => $hasilTerbaru, 'arsip' => $arsip], ['saveData' => false]) ?>
 <?php endif ?>
-<?php if (! $arsip) : ?>
-    <?= view('beranda/_tahap', ['bukaTutup' => $bukaTutup, 'tahap' => $tahap], ['saveData' => false]) ?>
+<?php
+$ditutup   = ! $arsip && $bukaTutup->keadaan() === App\Libraries\BukaTutupPendaftaran::DITUTUP;
+$modeTahap = $ditutup && App\Libraries\TahapBerikutnya::masihBerjalan($tahap);
+?>
+<?php if ($modeTahap) : ?>
+    <?= view('beranda/_tahap', ['tahap' => $tahap], ['saveData' => false]) ?>
 <?php endif ?>
-<?= view('beranda/_lomba', ['kelompokUmur' => $kelompokUmur, 'tampilkanBiaya' => $tampilkanBiaya, 'ditutup' => ! $arsip && $bukaTutup->keadaan() === App\Libraries\BukaTutupPendaftaran::DITUTUP, 'arsip' => $arsip], ['saveData' => false]) ?>
-<?= view('beranda/_tokoh', ['atlet' => $atlet], ['saveData' => false]) ?>
-<?php if (! $arsip) : ?>
+<?= view('beranda/_lomba', ['kelompokUmur' => $kelompokUmur, 'tampilkanBiaya' => $tampilkanBiaya, 'ditutup' => $ditutup, 'arsip' => $arsip], ['saveData' => false]) ?>
+<?= view('beranda/_tokoh', ['atlet' => $atlet, 'angka' => $angka], ['saveData' => false]) ?>
+<?php if (! $modeTahap && ! $arsip) : ?>
     <?= view('beranda/_jadwal', ['jadwal' => $jadwal], ['saveData' => false]) ?>
 <?php endif ?>
-<?= view('beranda/_angka', ['angka' => $angka, 'acara' => $acara], ['saveData' => false]) ?>
 <?php if (! $hasilDiAtas) : ?>
     <?= view('beranda/_hasil', ['hasilTerbaru' => $hasilTerbaru], ['saveData' => false]) ?>
 <?php endif ?>
-<?php // Kartu ajakan pasang aplikasi (F13-09, K227), tampil bila peramban bisa memasangnya. ?>
-<?= view('tata_letak/_ajakan_aplikasi', ['bungkus' => true], ['saveData' => false]) ?>
 <?= view('beranda/_pemisah', [], ['saveData' => false]) ?>
 <?= view('beranda/_faq', ['faq' => $faq], ['saveData' => false]) ?>
 <?= view('beranda/_pemisah', [], ['saveData' => false]) ?>

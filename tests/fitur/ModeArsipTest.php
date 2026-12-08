@@ -135,11 +135,15 @@ final class ModeArsipTest extends UjiBasisData
         $sebelum = self::bakukanHtml($halaman);
         $xpath   = $this->xpathDari($halaman);
         $this->assertSame(['cek', 'tahap'], $this->kunciTombol($xpath));
+        // Tahap dan Agenda satu bagian (K302 butir 2): jangkar lama `#jadwal` ada di dalamnya.
         $this->assertSame(1, $xpath->query('//section[@id="tahap-berikutnya"]')->length);
-        $this->assertSame(1, $xpath->query('//section[@id="jadwal"]')->length);
+        $this->assertSame(1, $xpath->query('//section[@id="tahap-berikutnya"]//*[@id="jadwal"]')->length);
+        $this->assertSame(0, $xpath->query('//section[@id="jadwal"]')->length);
         $this->assertSame(1, $xpath->query('//*[@data-jendela-keputusan]')->length);
         $this->assertSame(0, $xpath->query('//*[@data-sorot-arsip]')->length);
-        $this->assertStringContainsString('Biaya individu dihitung', $xpath->query('//*[@data-lomba-pengantar]')->item(0)->textContent);
+        // Setelah ditutup tanpa biaya walau sakelar biaya menyala, isi nomor tertutup (K302 butir 1).
+        $this->assertStringNotContainsString('Biaya', $xpath->query('//section[@id="lomba"]')->item(0)->textContent);
+        $this->assertSame(0, $xpath->query('//details[@data-lomba-nomor][@open]')->length);
 
         setting('Arsip.aktif', true);
         $hasil = $this->get('/');
@@ -170,7 +174,9 @@ final class ModeArsipTest extends UjiBasisData
         $this->assertSame(0, $xpath->query('//*[@data-sorot-tutup="lomba"]')->length);
         $this->assertSame(0, $xpath->query('//*[@data-jendela-keputusan]')->length);
         $this->assertSame(0, $xpath->query('//script[contains(@src, "js/jendela-keputusan")]')->length);
-        $this->assertStringContainsString('Hasil lomba, klasemen sekolah, dan foto', $xpath->query('//*[@data-ajakan-aplikasi]')->item(0)->textContent);
+        // Kartu ajakan pasang aplikasi tidak lagi di halaman depan (K300 butir 3).
+        $this->assertSame(0, $xpath->query('//*[@data-ajakan-aplikasi]')->length);
+        $this->assertSame(0, $xpath->query('//details[@data-lomba-nomor][@open]')->length);
         $this->assertSame([], (new IsiHalamanDepan())->tahapBerikutnya());
 
         // Ringkasan (F15-02) ditautkan bila sakelarnya menyala.

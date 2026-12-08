@@ -246,9 +246,8 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         // Tombol banner dan kartu berwarna padat: tidak memakai latar kuas transparan.
         $this->assertSame(0, $xpath->query('//*[@data-banner-aplikasi or @data-ajakan-aplikasi]//*[contains(@class, "tombol-utama-berart")]')->length);
 
-        $kartu = $xpath->query('//*[@data-butir-aplikasi="pasang"][@hidden]//aside[@data-ajakan-aplikasi]')->item(0);
-        $this->assertNotNull($kartu);
-        $this->assertSame(1, $xpath->query('.//button[@data-pasang-aplikasi]', $kartu)->length);
+        // Kartu ajakan tidak lagi di halaman depan (K300 butir 3); banner di atas tetap.
+        $this->assertSame(0, $xpath->query('//aside[@data-ajakan-aplikasi]')->length);
 
         $xpath = $this->xpathDari($this->get('hasil'));
         $this->assertSame(1, $xpath->query('//aside[@data-ajakan-aplikasi][@hidden][@data-butir-aplikasi="pasang"]')->length);

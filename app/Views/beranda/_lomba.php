@@ -29,8 +29,12 @@
  * Susunan (K175, F11-12): satu kartu per kelompok umur (`#lomba-ku-<id>`),
  * di layar lebar satu baris penuh per KU dengan kepala (nama, tahun lahir,
  * jenjang, biaya individu) di kiri dan daftar nomor di kanan. Daftar nomor
- * ada di `<details open>`: tampil semua secara bawaan dan bisa disembunyikan
- * seluruhnya, sehingga hanya kepala KU yang tersisa; tanpa skrip.
+ * ada di `<details>`: selama pendaftaran belum ditutup terbuka bawaan (`open`)
+ * dan bisa disembunyikan seluruhnya, sehingga hanya kepala KU yang tersisa;
+ * tanpa skrip. Setelah ditutup dan di mode arsip (K302 butir 1) tertutup
+ * bawaan dengan ringkasan "Lihat nomor lomba" dan jumlah nomornya, dan biaya
+ * individu, biaya regu, serta kalimat biaya di pengantar tidak ditulis walau
+ * sakelar biaya menyala.
  *
  * Nomor individu dibagi dua kolom berkepala **Putra** dan **Putri**, jadi
  * nama nomor tidak lagi berakhiran putra/putri. Nomor individu campuran dan
@@ -51,9 +55,12 @@ if ($kelompokUmur === []) {
     return;
 }
 
-$tampilkanBiaya = (bool) ($tampilkanBiaya ?? false);
 $ditutup        = (bool) ($ditutup ?? false);
 $arsip          = (bool) ($arsip ?? false);
+// Setelah ditutup biaya tidak berguna lagi bagi pengunjung (K302 butir 1).
+$tampilkanBiaya = (bool) ($tampilkanBiaya ?? false) && ! $ditutup && ! $arsip;
+// Isi nomor lomba terbuka bawaan hanya selama pendaftaran belum ditutup (K175, K302 butir 1).
+$nomorTerbuka = ! $ditutup && ! $arsip;
 
 /** Label kategori sebagai lencana berwarna (K76); pemisah koma tetap terbaca pembaca layar. */
 $lencanaKategori = static fn (array $kategori): string => implode('<span class="sr-only">, </span>', array_map(
@@ -187,14 +194,15 @@ $kartuKu = gambar_opsional('beranda/kartu-ku.webp', ['class' => 'pointer-events-
                 $jumlahBeregu   = count($ku['nomor_beregu']);
                 $idJudul        = 'judul-lomba-ku-' . $ku['id'];
                 ?>
-                <article id="lomba-ku-<?= $ku['id'] ?>" class="scroll-mt-24 rounded-2xl border border-gray-200 bg-primary-50/60 p-5 shadow-lembut sm:p-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8" aria-labelledby="<?= $idJudul ?>" data-lomba-ku>
+                <article id="lomba-ku-<?= $ku['id'] ?>" class="scroll-mt-24 rounded-2xl border border-gray-200 bg-primary-50/60 p-5 shadow-lembut sm:p-6 lg:grid lg:gap-8 <?= $nomorTerbuka ? 'lg:grid-cols-[17rem_minmax(0,1fr)]' : 'lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start' ?>" aria-labelledby="<?= $idJudul ?>" data-lomba-ku>
                     <div data-lomba-ku-kepala>
                         <div class="flex items-start justify-between gap-3">
                             <h3 id="<?= $idJudul ?>" class="font-tampilan text-3xl font-extrabold uppercase text-primary-900"><?= esc($ku['nama']) ?></h3>
                             <?= $kartuKu ?>
                         </div>
 
-                        <dl class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-1" data-lomba-ku-info>
+                        <?php // Setelah ditutup info KU berdampingan supaya kartu tetap pendek (K302 butir 1). ?>
+                        <dl class="mt-3 grid grid-cols-2 gap-3<?= $nomorTerbuka ? ' lg:grid-cols-1' : '' ?>" data-lomba-ku-info>
                             <div class="rounded-xl bg-white p-3">
                                 <dt class="flex items-center gap-1.5 text-sm font-semibold text-gray-500"><?= ikon('calendar-days', 'size-4') ?> Tahun lahir</dt>
                                 <dd class="mt-0.5 font-bold text-gray-900" data-lomba-tahun-lahir><?= esc($ku['tahun_lahir'] !== '' ? $ku['tahun_lahir'] : 'Tahun lahir segera diumumkan') ?></dd>
@@ -222,7 +230,7 @@ $kartuKu = gambar_opsional('beranda/kartu-ku.webp', ['class' => 'pointer-events-
                     <?php if ($jumlahIndividu + $jumlahBeregu === 0) : ?>
                         <p class="mt-4 flex items-center gap-2 text-gray-600 lg:mt-0 lg:self-center" data-lomba-kosong><?= ikon('hourglass', 'size-4') ?> Nomor lomba segera diumumkan.</p>
                     <?php else : ?>
-                        <details class="group mt-4 min-w-0 rounded-xl border border-gray-200 bg-white lg:mt-0" open data-lomba-nomor>
+                        <details class="group mt-4 min-w-0 rounded-xl border border-gray-200 bg-white lg:mt-0"<?= $nomorTerbuka ? ' open' : '' ?> data-lomba-nomor>
                             <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 font-semibold text-primary-800 [&::-webkit-details-marker]:hidden">
                                 <span class="flex flex-wrap items-baseline gap-x-2">
                                     <span><span class="hidden group-open:inline">Sembunyikan nomor lomba</span><span class="group-open:hidden">Lihat nomor lomba</span></span>

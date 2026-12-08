@@ -1,5 +1,6 @@
 <?php
 
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Test\StreamFilterTrait;
 use Tests\Support\KirimFormulir;
 use Tests\Support\UjiBasisData;
@@ -15,6 +16,13 @@ final class HalamanDepanLombaTest extends UjiBasisData
 {
     use KirimFormulir;
     use StreamFilterTrait;
+
+    protected function tearDown(): void
+    {
+        Time::setTestNow();
+
+        parent::tearDown();
+    }
 
     // ---------- Bagian kosong ----------
 
@@ -36,6 +44,8 @@ final class HalamanDepanLombaTest extends UjiBasisData
 
     public function testDataAwalLimaKelompokUmurDan69Nomor(): void
     {
+        // Selama pendaftaran data awal masih buka (1 Oktober–30 November).
+        Time::setTestNow('2026-11-11 10:00:00', 'Asia/Jakarta');
         $this->assertSame(EXIT_SUCCESS, service('commands')->run('data:awal', []));
         setting('HalamanDepan.tampilkan_biaya', true);
 
@@ -115,6 +125,32 @@ final class HalamanDepanLombaTest extends UjiBasisData
     }
 
     // ---------- Data tersembunyi ----------
+
+    public function testSetelahDitutupNomorTertutupDanTanpaBiaya(): void
+    {
+        // K302 butir 1: setelah ditutup tiap KU hanya kepalanya; isi nomor bisa dibuka, biaya tidak ditulis.
+        Time::setTestNow('2026-12-02 10:00:00', 'Asia/Jakarta');
+        $this->assertSame(EXIT_SUCCESS, service('commands')->run('data:awal', []));
+        setting('HalamanDepan.tampilkan_biaya', true);
+
+        $xpath  = $this->xpathDari($this->get('/'));
+        $bagian = $xpath->query('//section[@id="lomba"]')->item(0);
+        $this->assertNotNull($bagian);
+        $this->assertSame(5, $xpath->query('//article[@data-lomba-ku]/details[@data-lomba-nomor]')->length);
+        $this->assertSame(0, $xpath->query('//article[@data-lomba-ku]/details[@open]')->length);
+        $this->assertSame(5, $xpath->query('//details[@data-lomba-nomor]/summary[contains(., "Lihat nomor lomba")]')->length);
+        $this->assertSame('6 individu · 5 beregu', trim($xpath->query('(//*[@data-lomba-nomor-jumlah])[2]')->item(0)->textContent));
+        $this->assertSame(0, $xpath->query('//*[@data-lomba-biaya-individu or @data-lomba-biaya-beregu]')->length);
+        $this->assertStringNotContainsString('Biaya', $bagian->textContent);
+        $this->assertStringNotContainsString('Rp ', $bagian->textContent);
+        $this->assertSame(1, $xpath->query('//*[@data-sorot-tutup="lomba"]')->length);
+
+        // Selama buka tetap seperti K175: terbuka dan biaya mengikuti sakelar.
+        Time::setTestNow('2026-11-11 10:00:00', 'Asia/Jakarta');
+        $xpath = $this->xpathDari($this->get('/'));
+        $this->assertSame(5, $xpath->query('//article[@data-lomba-ku]/details[@open]')->length);
+        $this->assertSame(5, $xpath->query('//*[@data-lomba-biaya-individu]')->length);
+    }
 
     public function testKelompokUmurDanNomorMatiTidakTampil(): void
     {
