@@ -42,10 +42,17 @@ $bukaLanjutan = array_intersect_key($galat, array_flip(['alamat_dasar', 'model',
     <?= $this->include('admin/pengaturan/_navigasi') ?>
 
     <div class="flex flex-wrap items-start justify-between gap-3">
-        <p class="max-w-3xl text-gray-700">
-            Sobat MilkLife adalah tombol tanya-jawab di kanan bawah halaman publik. Sobat hanya menjawab dari isi web ini dan selalu memberi tautan ke halamannya.
-            Bila jawaban lengkap dimatikan, batas tercapai, atau sambungan gagal, Sobat tetap menunjukkan halaman yang paling cocok.
-        </p>
+        <div class="max-w-3xl space-y-2">
+            <p class="text-gray-700">
+                Sobat MilkLife adalah tombol tanya-jawab di kanan bawah halaman publik. Sobat menjawab dari isi web ini dan memberi tautan ke halamannya bila halaman itu menyala.
+                Bila jawaban lengkap dimatikan, batas tercapai, atau sambungan gagal, Sobat tetap menunjukkan halaman dan data yang paling cocok.
+            </p>
+            <p class="text-sm text-gray-600" data-cakupan-asisten>
+                Selain isi halaman, Sobat juga membaca data peserta (nama, sekolah, BIB, KU, tahun lahir, putra/putri, nomor lomba), heat dan lintasan yang sudah dikunci, hasil yang sudah terbit, klasemen, rekor,
+                keadaan pendaftaran tiap sekolah (Lunas, menunggu, atau ditolak, jumlah atlet, sudah atau belum daftar ulang), dan nama ofisial sekolah, walau halaman Peserta, Rekor, atau Jadwal dimatikan.
+                Sobat tidak pernah membaca NISN, nomor WA, tanggal lahir lengkap, foto, alamat, nominal dan bukti bayar, ID pendaftaran, kode bukti, atau catatan admin.
+            </p>
+        </div>
         <?= komponen('tombol', ['label' => 'Lihat pemakaian', 'href' => site_url('admin/pengaturan/asisten/pemakaian'), 'varian' => 'kedua', 'ikon' => 'chart-column', 'atribut' => ['data-tautan-pemakaian' => '']]) ?>
     </div>
 

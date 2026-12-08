@@ -175,9 +175,12 @@ final class AsistenTest extends UjiBasisData
         $this->assertStringContainsString('Peserta dari SD KARANGAN MAJU', $semua);
         $this->assertStringContainsString('Siti Karangan', $semua);
 
-        foreach (['9900100001', '9900100002', '6281200000001', '6281200000099', '6281200000077', '1234567890', 'Bank Karangan', 'Ibu Karangan', 'MAC2A'] as $pribadi) {
+        foreach (['9900100001', '9900100002', '6281200000001', '6281200000099', '6281200000077', '1234567890', 'Bank Karangan', 'MAC2A', '2017-04-12', '12 April 2017'] as $pribadi) {
             $this->assertStringNotContainsString($pribadi, $semua, "Indeks tidak boleh memuat {$pribadi}.");
         }
+
+        // Nama ofisial boleh (K306), nomor WA-nya tidak.
+        $this->assertStringContainsString('Ofisial atau guru pendamping (penanggung jawab) SD KARANGAN MAJU: Ibu Karangan.', $semua);
 
         // Tidak ada deretan angka panjang (NISN, WA, rekening) sama sekali.
         $this->assertDoesNotMatchRegularExpression('/\d{9,}/', $semua);
@@ -231,6 +234,313 @@ final class AsistenTest extends UjiBasisData
 
         $this->assertNotSame([], $hasil, $pertanyaan);
         $this->assertSame($jalur, $hasil[0]['jalur'], $pertanyaan . ' → ' . json_encode(array_slice($hasil, 0, 3), JSON_UNESCAPED_UNICODE));
+    }
+
+    // ---------- Data luas (F15-39, K306) ----------
+
+    /**
+     * Nilai data uji yang tidak boleh muncul di potongan mana pun.
+     *
+     * @var list<string>
+     */
+    private array $terlarang = [];
+
+    /**
+     * Data lomba karangan: SD CONTOH 1 Lunas (Budi Santoso BIB 1023, Sari
+     * Wulandari), sudah daftar ulang, dengan ofisial bernomor WA dan foto;
+     * SD CONTOH 2 Menunggu dengan bukti bayar; SD CONTOH 3 semua atletnya
+     * ditolak. Lari 60 m putra: Penyisihan dikunci (Budi heat 2 lintasan 4)
+     * dan Final belum dikunci, hasilnya belum terbit. Frog Jump putra:
+     * Final dikunci dan hasilnya terbit (Budi juara 1, 2,15). Satu rekor.
+     *
+     * @return array{penyisihan: int, final_lari: int, final_frog: int}
+     */
+    private function isiDataLomba(): array
+    {
+        $this->siapkanDataPanel();
+        $waktu = date('Y-m-d H:i:s');
+
+        $satu = $this->buatPendaftaranPanel([
+            'status'           => 'lunas',
+            'sekolah'          => ['nama' => 'SD CONTOH 1', 'npsn' => '99999801'],
+            'foto'             => true,
+            'penanggung_jawab' => [['nama' => 'Pak Guru Contoh', 'nomor_wa' => '6281277778888']],
+            'atlet'            => [
+                $this->atletPanel(['nama' => 'Budi Santoso', 'nisn' => '9900200001', 'tanggal_lahir' => '2017-04-12', 'nomor_dada' => '1023', 'nomor' => ['lari60putra', 'frog']]),
+                $this->atletPanel(['nama' => 'Sari Wulandari', 'nisn' => '9900200002', 'tanggal_lahir' => '2016-08-30', 'jenis_kelamin' => 'P', 'nomor_dada' => '1024', 'nomor' => ['lari60putri']]),
+            ],
+        ]);
+        $this->db->table('pendaftaran')->where('id', $satu['id'])->update(['total' => 987654, 'subtotal_individu' => 987654, 'kode_bukti' => 'KODEBUKTI9', 'kunci_kirim' => 'kuncikirimrahasia']);
+        $this->db->table('daftar_ulang')->insert([
+            'pendaftaran_id' => $satu['id'], 'bib_diambil_pada' => $waktu, 'petugas' => 'Admin Rahasia',
+            'nama_pengambil' => 'Pengambil Rahasia', 'catatan' => 'Catatan daftar ulang rahasia', 'dibuat_pada' => $waktu, 'diubah_pada' => $waktu,
+        ]);
+
+        $dua = $this->buatPendaftaranPanel([
+            'sekolah'          => ['nama' => 'SD CONTOH 2', 'npsn' => '99999802'],
+            'penanggung_jawab' => [['nama' => 'Bu Guru Kedua', 'nomor_wa' => '081299990000']],
+            'atlet'            => [$this->atletPanel(['nama' => 'Andi Menunggu', 'nisn' => '9900200003', 'tanggal_lahir' => '2015-01-05', 'ku' => 'ku12', 'nomor' => ['lari60putraKu12']])],
+        ]);
+        $this->db->table('bukti_bayar')->insert(['pendaftaran_id' => $dua['id'], 'berkas' => 'bukti-rahasia-777.jpg', 'ukuran' => 1234, 'waktu_unggah' => $waktu]);
+
+        $tiga = $this->buatPendaftaranPanel([
+            'sekolah'          => ['nama' => 'SD CONTOH 3', 'npsn' => '99999803'],
+            'penanggung_jawab' => [['nama' => 'Pak Guru Ketiga', 'nomor_wa' => '6285211112222']],
+            'atlet'            => [],
+        ]);
+        $this->db->table('atlet_ditolak')->insert([
+            'pendaftaran_id' => $tiga['id'], 'nama' => 'Dodi Ditolak', 'nisn' => '9900200004', 'tanggal_lahir' => '2014-02-03', 'jenis_kelamin' => 'L',
+            'kelompok_umur' => 'KU 10', 'nomor_lomba' => '[]', 'alasan' => 'Alasan tolak rahasia', 'total_sebelum' => 555111, 'total_sesudah' => 0,
+            'ditolak_oleh' => 'Admin Penolak', 'dibuat_pada' => $waktu,
+        ]);
+
+        $budi = $satu['atlet'][0];
+        $lari = $this->idInduk['lari60putra'];
+        $frog = $this->idInduk['frog'];
+
+        $babak = function (int $nomor, string $nama, bool $final, bool $kunci, ?string $jamSeri = null) use ($waktu): int {
+            $this->db->table('babak')->insert([
+                'nomor_lomba_id' => $nomor, 'nama' => $nama, 'final' => $final ? 1 : 0, 'urutan' => $final ? 2 : 1,
+                'tanggal' => '2026-12-09', 'jam_mulai' => '08:00:00', 'jam_seri' => $jamSeri, 'lokasi' => 'Lintasan utama',
+                'jumlah_seri' => 2, 'seri_dikunci_pada' => $kunci ? $waktu : null, 'dibuat_pada' => $waktu, 'diubah_pada' => $waktu,
+            ]);
+
+            return (int) $this->db->insertID();
+        };
+
+        $penyisihan = $babak($lari, 'Penyisihan', false, true, '{"2":"08:10"}');
+        $finalLari  = $babak($lari, 'Final', true, false);
+        $finalFrog  = $babak($frog, 'Final', true, true);
+
+        $this->db->table('hasil')->insertBatch([
+            ['babak_id' => $penyisihan, 'atlet_id' => $budi, 'seri' => 2, 'lintasan' => 4, 'prestasi' => 1234, 'peringkat' => 1, 'dibuat_pada' => $waktu, 'diubah_pada' => $waktu],
+            ['babak_id' => $finalLari, 'atlet_id' => $budi, 'seri' => 1, 'lintasan' => 7, 'prestasi' => 1199, 'peringkat' => 1, 'dibuat_pada' => $waktu, 'diubah_pada' => $waktu],
+            ['babak_id' => $finalFrog, 'atlet_id' => $budi, 'seri' => 1, 'lintasan' => 3, 'prestasi' => 215, 'peringkat' => 1, 'dibuat_pada' => $waktu, 'diubah_pada' => $waktu],
+        ]);
+        $this->db->table('nomor_lomba')->where('id', $frog)->update(['hasil_terbit_pada' => $waktu]);
+
+        $this->db->table('rekor')->insert([
+            'nomor_lomba_id' => $frog, 'kelompok_umur' => 'KU 10', 'nomor' => 'Frog Jump', 'kategori' => 'putra', 'jenis_hasil' => 'jarak',
+            'prestasi' => 215, 'atlet' => 'Budi Santoso', 'sekolah' => 'SD CONTOH 1', 'seri' => 'Seri 2 2026', 'tanggal' => '2026-12-09',
+            'dibuat_pada' => $waktu, 'diubah_pada' => $waktu,
+        ]);
+
+        $foto = (string) $this->db->table('penanggung_jawab')->select('foto')->where('pendaftaran_id', $satu['id'])->get()->getRow('foto');
+        $this->assertNotSame('', $foto, 'Data uji punya foto ofisial.');
+
+        $this->terlarang = [
+            // NISN.
+            '9900200001', '9900200002', '9900200003', '9900200004',
+            // Nomor WA dalam beberapa bentuk.
+            '6281277778888', '081277778888', '81277778888', '081299990000', '6285211112222',
+            // Tanggal lahir lengkap.
+            '2017-04-12', '12 April 2017', '12-04-2017', '12/04/2017', '2016-08-30', '30 Agustus 2016', '2015-01-05', '2014-02-03',
+            // Foto, berkas, catatan, petugas.
+            $foto, basename($foto), 'bukti-rahasia-777', 'Catatan daftar ulang rahasia', 'Admin Rahasia', 'Pengambil Rahasia', 'Alasan tolak rahasia', 'Admin Penolak',
+            // Nominal, ID pendaftaran, kode bukti.
+            '987654', '987.654', '555111', '555.111', $satu['id_pendaftaran'], $dua['id_pendaftaran'], $tiga['id_pendaftaran'], 'KODEBUKTI9', 'kuncikirimrahasia',
+            // Atlet ditolak, heat belum dikunci, hasil belum terbit.
+            'Dodi Ditolak', 'lintasan 7', '12,34', '11,99',
+        ];
+
+        IndeksKonten::lupakan();
+
+        return ['penyisihan' => $penyisihan, 'final_lari' => $finalLari, 'final_frog' => $finalFrog];
+    }
+
+    public function testKolomTerlarangDitolakPembangunIndeks(): void
+    {
+        foreach (['nisn', 'nik', 'nomor_wa', 'tanggal_lahir', 'foto', 'alamat', 'berkas', 'catatan', 'total', 'biaya', 'id_pendaftaran', 'kode_bukti'] as $kolom) {
+            $this->assertContains($kolom, IndeksKonten::KOLOM_TERLARANG);
+        }
+
+        $this->assertContains('bukti_bayar', IndeksKonten::TABEL_TERLARANG);
+        $this->assertSame('a.nama, ' . IndeksKonten::TAHUN_LAHIR, IndeksKonten::kolom('a.nama', IndeksKonten::TAHUN_LAHIR));
+
+        foreach (['a.nisn', 'pj.nomor_wa', 'a.tanggal_lahir', 'DATE(a.tanggal_lahir) AS lahir', 'p.total AS jumlah', 'p.id_pendaftaran', 'kode_bukti', 'pj.`foto`', '(SELECT MAX(bb.berkas) FROM bukti_bayar bb) AS b'] as $kolom) {
+            try {
+                IndeksKonten::kolom('a.nama', $kolom);
+                $this->fail("Kolom {$kolom} harus ditolak.");
+            } catch (LogicException $e) {
+                $this->assertStringContainsString('kolom terlarang', $e->getMessage());
+            }
+        }
+    }
+
+    public function testDataLuasTanpaKolomTerlarang(): void
+    {
+        $this->isiDataLomba();
+
+        $potongan = (new IndeksKonten())->potongan();
+        $semua    = json_encode($potongan, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        $this->assertFalse(TestLogger::didLog('error', 'Asisten: sebagian indeks konten dilewati', false), 'Semua pembangun indeks berjalan tanpa galat.');
+
+        // Yang boleh (K306), walau halaman Peserta, Jadwal, heat, dan Rekor mati.
+        foreach ([
+            'Budi Santoso dari SD CONTOH 1: atlet putra KU 10, tahun lahir 2017, BIB 1023. Nomor lomba yang diikuti: Lari 60 m putra, Frog Jump putra.',
+            'Budi Santoso (BIB 1023, SD CONTOH 1) lomba Lari 60 m putra KU 10, babak Penyisihan: heat 2, lintasan 4. Hari Rabu, 9 Desember 2026, jam 08.10 WIB, di Lintasan utama.',
+            'Final heat 1: prestasi 2,15, peringkat 1 (juara 1)',
+            'Keadaan pendaftaran SD CONTOH 1: Lunas, 2 atlet, daftar ulang sudah.',
+            'Keadaan pendaftaran SD CONTOH 2: Menunggu Konfirmasi Pembayaran (belum lunas), 1 atlet, daftar ulang belum.',
+            'Keadaan pendaftaran SD CONTOH 3: Semua atlet ditolak, 0 atlet, daftar ulang belum.',
+            'SD CONTOH 1: Pak Guru Contoh.',
+            'Rekor kejuaraan KU 10',
+        ] as $boleh) {
+            $this->assertStringContainsString($boleh, $semua);
+        }
+
+        // Atlet Menunggu tidak masuk daftar peserta (hanya Lunas, seperti halaman Peserta).
+        $this->assertNotContains('Peserta Andi Menunggu (SD CONTOH 2)', array_column($potongan, 'judul'));
+
+        // Daftar larangan: tidak satu pun nilai kolom terlarang dari data uji.
+        foreach ($this->terlarang as $nilai) {
+            $this->assertStringNotContainsString($nilai, $semua, "Indeks tidak boleh memuat {$nilai}.");
+        }
+
+        $this->assertDoesNotMatchRegularExpression('/\d{9,}/', $semua);
+
+        // Babak yang belum dikunci tidak dibaca; hasil belum terbit tidak dibaca.
+        foreach ($potongan as $p) {
+            $this->assertStringNotContainsString('Lari 60 m putra KU 10 Final', $p['judul']);
+            $this->assertStringNotContainsString('Hasil Budi Santoso: Lari 60 m', $p['judul']);
+        }
+
+        // Halaman mati: data tetap ada, tanpa tautan halaman itu.
+        $jalur = array_column($potongan, 'jalur', 'judul');
+        $this->assertSame(IndeksKonten::TANPA_TAUTAN, $jalur['Peserta Budi Santoso (SD CONTOH 1)']);
+        $this->assertSame(IndeksKonten::TANPA_TAUTAN, $jalur['Heat dan jadwal lomba Budi Santoso (BIB 1023): Lari 60 m putra KU 10 Penyisihan']);
+        $this->assertSame(IndeksKonten::TANPA_TAUTAN, $jalur['Rekor kejuaraan KU 10']);
+        $this->assertSame(IndeksKonten::TANPA_TAUTAN, $jalur['Ofisial SD CONTOH 1']);
+        $this->assertSame('cek-pendaftaran', $jalur['Keadaan pendaftaran SD CONTOH 1']);
+        $this->assertStringStartsWith('hasil/', $jalur['Hasil Budi Santoso: Frog Jump putra KU 10']);
+    }
+
+    public function testTautanDataMengikutiSakelarHalaman(): void
+    {
+        $babak = $this->isiDataLomba();
+        setting('HalamanDepan.tampil_peserta', true);
+        setting('HalamanDepan.tampil_jadwal', true);
+        setting('Rekor.tampil', true);
+
+        $jalur = array_column((new IndeksKonten())->potongan(), 'jalur', 'judul');
+        $this->assertSame('peserta?q=Budi+Santoso', $jalur['Peserta Budi Santoso (SD CONTOH 1)']);
+        $this->assertSame('jadwal/rabu-9-des', $jalur['Heat dan jadwal lomba Budi Santoso (BIB 1023): Lari 60 m putra KU 10 Penyisihan']);
+        $this->assertSame('rekor#rekor-ku-0', $jalur['Rekor kejuaraan KU 10']);
+
+        setting('HalamanDepan.tampil_seri', true);
+        IndeksKonten::lupakan();
+
+        $jalur = array_column((new IndeksKonten())->potongan(), 'jalur', 'judul');
+        $this->assertSame('jadwal/' . $babak['penyisihan'], $jalur['Heat dan jadwal lomba Budi Santoso (BIB 1023): Lari 60 m putra KU 10 Penyisihan']);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function pertanyaanDataLomba(): iterable
+    {
+        yield 'kapan lomba' => ['kapan Budi Santoso lomba?', 'Heat dan jadwal lomba Budi Santoso (BIB 1023): ', 'Hari Rabu, 9 Desember 2026'];
+        yield 'heat BIB' => ['heat berapa BIB 1023?', 'Heat dan jadwal lomba Budi Santoso (BIB 1023): ', 'BIB 1023'];
+        yield 'lunas' => ['pendaftaran SD Contoh 1 sudah lunas?', 'Keadaan pendaftaran SD CONTOH 1', 'Lunas'];
+        yield 'belum lunas' => ['pendaftaran SD Contoh 2 sudah lunas?', 'Keadaan pendaftaran SD CONTOH 2', 'belum lunas'];
+        yield 'hasil' => ['hasil Budi Santoso frog jump berapa?', 'Hasil Budi Santoso: Frog Jump putra KU 10', '2,15'];
+        yield 'ofisial' => ['siapa ofisial SD Contoh 1?', 'Ofisial SD CONTOH 1', 'Pak Guru Contoh'];
+        yield 'peserta' => ['Sari Wulandari ikut nomor apa?', 'Peserta Sari Wulandari (SD CONTOH 1)', 'Lari 60 m putri'];
+    }
+
+    /**
+     * @dataProvider pertanyaanDataLomba
+     */
+    public function testPertanyaanDataLomba(string $pertanyaan, string $judul, string $isi): void
+    {
+        $this->isiDataLomba();
+
+        $hasil = (new IndeksKonten())->cari($pertanyaan);
+
+        $this->assertNotSame([], $hasil, $pertanyaan);
+        $this->assertStringStartsWith($judul, $hasil[0]['judul'], $pertanyaan . ' → ' . json_encode(array_slice($hasil, 0, 3), JSON_UNESCAPED_UNICODE));
+        $this->assertStringContainsString($isi, $hasil[0]['teks']);
+    }
+
+    public function testSidikBerubahSaatHeatDikunciDanHasilTerbit(): void
+    {
+        $babak = $this->isiDataLomba();
+        $sidik = IndeksKonten::sidik();
+
+        $this->db->table('babak')->where('id', $babak['final_lari'])->update(['seri_dikunci_pada' => date('Y-m-d H:i:s')]);
+        cache()->delete(IndeksKonten::KUNCI_SIDIK);
+        $dikunci = IndeksKonten::sidik();
+        $this->assertNotSame($sidik, $dikunci);
+        $this->assertStringContainsString('lintasan 7', json_encode((new IndeksKonten())->potongan(), JSON_UNESCAPED_UNICODE));
+
+        // Terbitkan tidak mengubah `diubah_pada` nomor lomba, tetapi tetap mengubah sidik.
+        (new App\Libraries\Hasil\HasilLomba())->terbitkan($this->idInduk['lari60putra'], true);
+        cache()->delete(IndeksKonten::KUNCI_SIDIK);
+        $this->assertNotSame($dikunci, IndeksKonten::sidik());
+        $this->assertContains('Hasil Budi Santoso: Lari 60 m putra KU 10', array_column((new IndeksKonten())->potongan(), 'judul'));
+    }
+
+    public function testModeArahanMenulisDataLomba(): void
+    {
+        $this->isiDataLomba();
+        $this->nyalakan(false);
+
+        $jawab = $this->tanyaOk('heat berapa BIB 1023?');
+
+        $this->assertSame('arahan', $jawab['mode']);
+        $this->assertStringContainsString(esc(Asisten::KALIMAT_DATA), $jawab['html']);
+        $this->assertStringContainsString('heat 2, lintasan 4', $jawab['html']);
+
+        // Halaman Jadwal dan heat mati: tidak ada kartu ke halaman itu, Bantuan tetap ada.
+        $alamat = array_column($jawab['tautan'], 'alamat');
+        $this->assertContains(site_url('bantuan'), $alamat);
+
+        foreach ($alamat as $a) {
+            $this->assertStringNotContainsString('/' . IndeksKonten::TANPA_TAUTAN, $a);
+            $this->assertStringNotContainsString('jadwal', $a);
+        }
+
+        foreach ($this->terlarang as $nilai) {
+            $this->assertStringNotContainsString($nilai, json_encode($jawab, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        }
+
+        $this->assertStringNotContainsString(IndeksKonten::TANPA_TAUTAN . '"', (string) $this->db->table('asisten_riwayat')->get()->getRowArray()['tautan']);
+    }
+
+    public function testModeAiMemakaiDataLombaTanpaDataTerlarang(): void
+    {
+        $this->isiDataLomba();
+        $this->nyalakan();
+        $this->tiruan->teks = 'Budi lomba di **heat 2, lintasan 4**. [Info](' . site_url(IndeksKonten::TANPA_TAUTAN) . '). NISN 9900200001, WA 0812-7777-8888, lahir 12 April 2017.';
+
+        $jawab = $this->tanyaOk('kapan Budi Santoso lomba?');
+
+        $this->assertSame('ai', $jawab['mode']);
+        $this->assertStringContainsString('<strong>heat 2, lintasan 4</strong>', $jawab['html']);
+        $this->assertStringNotContainsString('href', $jawab['html'], 'Potongan tanpa tautan tidak boleh ditautkan.');
+        $this->assertStringNotContainsString('9900200001', $jawab['html']);
+        $this->assertStringNotContainsString('7777', $jawab['html']);
+        $this->assertStringNotContainsString('12 April', $jawab['html']);
+        $this->assertStringContainsString('lahir 2017', $jawab['html']);
+
+        $kiriman = json_encode($this->tiruan->kiriman[0], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $this->assertStringContainsString('heat 2, lintasan 4', $kiriman);
+        $this->assertStringContainsString('Alamat: (tanpa tautan)', $kiriman);
+        $this->assertStringContainsString('ofisial sekolah', $kiriman, 'Prompt sistem menyebut cakupan baru.');
+
+        foreach ($this->terlarang as $nilai) {
+            $this->assertStringNotContainsString($nilai, $kiriman, "Kiriman ke API tidak boleh memuat {$nilai}.");
+        }
+    }
+
+    public function testPanelMenyebutCakupanSobat(): void
+    {
+        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT);
+
+        $hasil->assertOK();
+        $hasil->assertSee('heat dan lintasan yang sudah dikunci');
+        $hasil->assertSee('Sobat tidak pernah membaca NISN, nomor WA, tanggal lahir lengkap');
     }
 
     // ---------- Mode arahan ----------

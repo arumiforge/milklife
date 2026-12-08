@@ -6,7 +6,9 @@ namespace App\Libraries\Asisten;
  * Pembersih jawaban AI (F14-16, K255): teks polos menjadi HTML aman dengan
  * paragraf, **tebal**, *miring*, daftar sederhana, dan tautan yang ada di
  * daftar potongan saja. Semua teks di-escape lebih dulu; tautan asing
- * dibuang (label tautan Markdown tetap tampil sebagai teks biasa).
+ * dibuang (label tautan Markdown tetap tampil sebagai teks biasa). NISN,
+ * nomor WA, dan tanggal lahir lengkap yang dikarang model disamarkan dulu
+ * (`TeksAsisten::samarkan()`, F15-39, K306).
  *
  *     $html = PembersihJawaban::html($teksAi, [site_url('bantuan#faq-3')]);
  */
@@ -17,7 +19,9 @@ final class PembersihJawaban
      */
     public static function html(string $teks, array $boleh): string
     {
-        $teks   = str_replace(["\r\n", "\r"], "\n", trim($teks));
+        // 0. Data terlarang yang dikarang model (K306): NISN (10 angka), nomor
+        //    WA (08…/62…), dan tanggal lahir lengkap (diringkas jadi tahunnya).
+        $teks   = TeksAsisten::samarkan(str_replace(["\r\n", "\r"], "\n", trim($teks)));
         $tautan = [];
 
         // 1. Tautan Markdown [label](alamat) dan alamat polos diganti penanda dulu.
