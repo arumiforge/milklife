@@ -126,9 +126,9 @@ $jendelaKeputusan = JendelaKeputusan::aktif();
                 <?php endforeach ?>
 
                 <?php if (count($hasil) > 1) : ?>
-                    <div class="cek-total-semua flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-primary-900 px-5 py-4 text-white shadow-angkat">
+                    <div class="cek-total-semua latar-gradasi-biru flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4 text-white shadow-angkat">
                         <span class="flex items-center gap-2 font-semibold"><?= ikon('wallet', 'size-5') ?> Total semua pendaftaran</span>
-                        <strong class="text-2xl font-extrabold"><?= rupiah(array_sum(array_column($hasil, 'total'))) ?></strong>
+                        <strong class="text-2xl font-extrabold tabular-nums"><?= rupiah(array_sum(array_column($hasil, 'total'))) ?></strong>
                     </div>
                 <?php endif ?>
             </section>

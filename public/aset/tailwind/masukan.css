@@ -188,6 +188,32 @@
         white-space: nowrap;
     }
 
+    /* ----- Isian: placeholder satu baris (K308, F15-31) -----
+       Placeholder tidak pernah berganti baris; yang tidak muat dipotong
+       dengan "…". Teks yang diketik tidak ikut dipotong (aturan hanya saat
+       `:placeholder-shown`), dan textarea berganti baris lagi begitu diisi
+       (tinggi otomatis kotak tanya Sobat di `asisten.js` tetap benar). */
+    input:placeholder-shown {
+        text-overflow: ellipsis;
+    }
+
+    ::placeholder {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    textarea:placeholder-shown {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Angka sejajar (K300 butir 5): tabel, tanggal, dan BIB. */
+    :is(table, time, [data-bib]) {
+        font-variant-numeric: tabular-nums;
+    }
+
     @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
             animation-duration: 0.01ms !important;
@@ -257,10 +283,12 @@
         color: var(--color-oranye-700);
     }
 
-    /* Tombol utama berart: warna padat (biru; `tombol-berart-oranye` untuk oranye), latar sapuan kuas
-       G10-11 bila berkasnya ada. Fokus memakai cincin `focus:ring-*` dari komponen. */
+    /* Tombol utama berart (K300 butir 1): latar penuh biru tua (`tombol-berart-oranye`: oranye-600,
+       kontras AA dengan teks putih, K237 butir 5), bersudut 10 px dari `KelasTombol::DASAR`.
+       Sapuan kuas G10-11 hanya dengan kelas `tombol-kuas` (pembuka halaman depan).
+       Fokus memakai cincin `focus:ring-*` dari komponen. */
     .tombol-utama-berart {
-        background-color: var(--color-primary-700);
+        background-color: var(--color-primary-900);
         color: #fff;
     }
 
@@ -278,11 +306,11 @@
 
     /* F13-09 (K226): di bawah gambar kuas selalu ada lapisan warna padat
        setinggi satu baris teks dan selebar tombol dikurangi 1rem di kiri-kanan,
-       jadi teks putih tetap terbaca di atas jendela putih walau gambar kuas
-       belum atau gagal dimuat. Saat gambar ada, lapisan itu tertutup bagian
-       kuas yang padat (tepi kuas yang bergerigi tidak tertutup lapisan). */
-    .ada-kuas-tombol-biru .tombol-utama-berart:not(.tombol-berart-oranye),
-    .ada-kuas-tombol-oranye .tombol-utama-berart.tombol-berart-oranye {
+       jadi teks putih tetap terbaca walau gambar kuas belum atau gagal dimuat
+       (tanpa penanda `ada-kuas-*` tombol tetap berlatar penuh). Saat gambar
+       ada, lapisan itu tertutup bagian kuas yang padat. */
+    .ada-kuas-tombol-biru .tombol-utama-berart.tombol-kuas:not(.tombol-berart-oranye),
+    .ada-kuas-tombol-oranye .tombol-utama-berart.tombol-kuas.tombol-berart-oranye {
         --warna-inti-kuas: var(--color-primary-700);
         background-color: transparent;
         background-position: center, center;
@@ -294,20 +322,20 @@
         text-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
     }
 
-    .ada-kuas-tombol-oranye .tombol-utama-berart.tombol-berart-oranye {
+    .ada-kuas-tombol-oranye .tombol-utama-berart.tombol-kuas.tombol-berart-oranye {
         --warna-inti-kuas: var(--color-oranye-600);
     }
 
-    .ada-kuas-tombol-biru .tombol-utama-berart:not(.tombol-berart-oranye) {
+    .ada-kuas-tombol-biru .tombol-utama-berart.tombol-kuas:not(.tombol-berart-oranye) {
         background-image: url("../gambar/elemen/kuas-tombol-biru.webp"), linear-gradient(var(--warna-inti-kuas), var(--warna-inti-kuas));
     }
 
-    .ada-kuas-tombol-oranye .tombol-utama-berart.tombol-berart-oranye {
+    .ada-kuas-tombol-oranye .tombol-utama-berart.tombol-kuas.tombol-berart-oranye {
         background-image: url("../gambar/elemen/kuas-tombol-oranye.webp"), linear-gradient(var(--warna-inti-kuas), var(--warna-inti-kuas));
     }
 
-    .ada-kuas-tombol-biru .tombol-utama-berart:not(.tombol-berart-oranye):hover,
-    .ada-kuas-tombol-oranye .tombol-utama-berart.tombol-berart-oranye:hover {
+    .ada-kuas-tombol-biru .tombol-utama-berart.tombol-kuas:not(.tombol-berart-oranye):hover,
+    .ada-kuas-tombol-oranye .tombol-utama-berart.tombol-kuas.tombol-berart-oranye:hover {
         background-color: transparent;
         filter: brightness(0.9);
     }
@@ -962,9 +990,12 @@
 /* ===== F14-16: asisten Sobat MilkLife (K255) ======================== */
 /* Tombol mengambang `tata_letak/_asisten` di kanan bawah, di atas menu bawah
    ponsel (3,5 rem + area aman); di layar lg menu bawah tidak ada. Panel
-   obrolan dibuka `aset/js/asisten.js`. Gerakan hanya bila tidak kurangi gerak. */
+   obrolan dibuka `aset/js/asisten.js`. Gerakan hanya bila tidak kurangi gerak.
+   F15-31 (K300 butir 2): 48 px di ponsel, 56 px di lg, 24 px dari kanan dan
+   bawah (ponsel: 16 px di atas menu bawah). */
 .tombol-asisten {
-    bottom: calc(1rem + env(safe-area-inset-bottom));
+    bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    transition: opacity 0.2s ease, visibility 0.2s, translate 0.2s ease, background-color 0.15s ease;
 }
 
 .ada-menu-bawah .tombol-asisten {
@@ -975,6 +1006,36 @@
     .tombol-asisten,
     .ada-menu-bawah .tombol-asisten {
         bottom: 1.5rem;
+    }
+}
+
+/* Isi halaman tidak tertutup tombol Sobat: `main` diberi ruang bawah setinggi
+   tombol ditambah jaraknya, jadi isi terakhir, tombol Unduh, dan panah
+   tanya-jawab tetap bisa diketuk. Menu bawah sudah diberi ruang di `body`. */
+body:has(.tombol-asisten) #isi {
+    padding-bottom: 4.5rem;
+}
+
+@media (min-width: 64rem) {
+    body:has(.tombol-asisten) #isi {
+        padding-bottom: 5.5rem;
+    }
+}
+
+/* Kaki halaman masuk layar (`asisten-muat.js`, `IntersectionObserver`): tombol
+   memudar supaya logo dan tautan kaki tidak tertutup. Tetap tampil selama
+   panel terbuka atau tombol difokus papan ketik. */
+.tombol-asisten[data-dekat-kaki]:not([aria-expanded="true"], :focus-visible) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    translate: 0 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tombol-asisten {
+        translate: none !important;
+        transition: none;
     }
 }
 
@@ -2091,11 +2152,12 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 
     /* ----- Kaki tiga kolom biru tua (K300 butir 6) ----- */
     .kaki-publik {
-        @apply bg-primary-900 text-white;
+        @apply latar-gradasi-biru text-white;
     }
 
+    /* Primary-100 (bukan 200) supaya tetap AA di ujung gradasi paling terang (K311). */
     .kaki-judul {
-        @apply text-xs font-bold tracking-wider text-primary-200 uppercase;
+        @apply text-xs font-bold tracking-wider text-primary-100 uppercase;
     }
 
     .kaki-tautan {
@@ -2186,3 +2248,16 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     box-shadow: inset 4px 0 0 var(--color-oranye-500);
 }
 /* ===== akhir F15-32 ================================================= */
+
+/* ===== F15-31: tombol, permukaan, Sobat, gradasi (K300, K308, K311) ===== */
+/* Gradasi blok biru (K311): hanya permukaan biru tua yang besar (Our Athletes,
+   kartu keadaan Bantuan, total Cek Pendaftaran, pita pendaftaran ditutup,
+   kaki tiga kolom, kotak Ditutup di pita fakta). Warna dasar #021F7B sebagai
+   cadangan. Teks putih AA sampai ujung paling terang (#1F6FC0, 5,1 : 1); teks
+   sekunder memakai primary-100 (4,6 : 1), bukan primary-200. Tombol, lencana,
+   chip, bilah tipis, jendela, menu bawah, videotron, dan panel admin tidak. */
+@utility latar-gradasi-biru {
+    background-color: #021F7B;
+    background-image: linear-gradient(160deg, #021F7B 0%, #123C9C 55%, #1F6FC0 100%);
+}
+/* ===== akhir F15-31 ================================================= */

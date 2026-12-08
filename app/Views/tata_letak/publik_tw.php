@@ -174,7 +174,7 @@ try {
     <link rel="stylesheet" href="<?= aset('css/tw.css') ?>">
     <?= $this->renderSection('kepala') ?>
 </head>
-<body class="ada-kepala-publik flex min-h-screen flex-col bg-primary-50<?= $menuBawah ? ' ada-menu-bawah' : '' ?>">
+<body class="ada-kepala-publik flex min-h-screen flex-col bg-slate-50<?= $menuBawah ? ' ada-menu-bawah' : '' ?>">
     <a href="#isi" class="sr-only z-50 rounded-lg bg-white px-4 py-3 font-semibold text-primary-800 shadow-angkat focus:not-sr-only focus:fixed focus:start-4 focus:top-4">Lompat ke isi</a>
 
     <?php // ---------- Kepala logo tengah (F15-30, K310) ----------
@@ -337,7 +337,7 @@ try {
             </div>
         </div>
         <div class="kaki-bawah">
-            <p class="mx-auto max-w-screen-xl px-4 text-center text-xs text-primary-200 sm:px-6 lg:px-8 lg:text-start" data-kaki-teks><?= nl2br(esc($kaki), false) ?></p>
+            <p class="mx-auto max-w-screen-xl px-4 text-center text-xs text-primary-100 sm:px-6 lg:px-8 lg:text-start" data-kaki-teks><?= nl2br(esc($kaki), false) ?></p>
         </div>
     </footer>
     <?php // ---------- Akhir kaki ---------- ?>

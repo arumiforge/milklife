@@ -31,7 +31,7 @@ $arsip     = $bukaTutup->arsip();
 <div class="pendaftaran-tertutup mt-8" data-pendaftaran-tertutup>
     <?php if ($bukaTutup->keadaan() === $bukaTutup::DITUTUP) : ?>
         <div class="overflow-hidden rounded-2xl border-2 border-primary-900 bg-white shadow-angkat" data-sorot-tutup="pendaftaran"<?= $arsip ? ' data-sorot-arsip="pendaftaran"' : '' ?>>
-            <div class="flex flex-col items-center gap-4 bg-primary-900 px-6 py-8 text-center text-white sm:flex-row sm:text-start">
+            <div class="latar-gradasi-biru flex flex-col items-center gap-4 px-6 py-8 text-center text-white sm:flex-row sm:text-start">
                 <?php if ($ilustrasi !== '') : ?>
                     <?= $ilustrasi ?>
                 <?php else : ?>

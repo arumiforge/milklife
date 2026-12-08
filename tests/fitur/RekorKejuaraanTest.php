@@ -203,6 +203,8 @@ final class RekorKejuaraanTest extends UjiBasisData
         $publik->assertOK();
         $publik->assertSee('2,50 m');
         $publik->assertSee('ATLET LOMPAT KARANGAN');
+        // Penjelasan cara mencatat rekor terlipat (K313).
+        $this->assertSame(1, $this->xpathDari($publik)->query('//main//details[@data-keterangan][not(@open)][contains(., "Rekor dicatat per spesifikasi")]')->length);
         $this->assertSame(1, $this->xpathDari($this->get('hasil'))->query('//*[@data-tautan-rekor]')->length);
 
         // Hapus.

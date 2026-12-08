@@ -92,7 +92,7 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
                 <label for="cari-peserta" class="mb-1.5 block text-sm font-semibold text-gray-900">Cari nama, sekolah, atau <?= esc(Istilah::web('bib')) ?></label>
                 <div class="relative">
                     <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5 text-gray-500"><?= ikon('search', 'size-5') ?></span>
-                    <input type="search" id="cari-peserta" name="q" value="<?= esc($saring['q'], 'attr') ?>" maxlength="<?= PesertaPublik::PANJANG_CARI ?>" class="block min-h-12 w-full rounded-xl border border-gray-300 bg-white ps-11 pe-4 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100" placeholder="Contoh: Budi, SD Negeri 1, atau 1023" autocomplete="off" enterkeyhint="search">
+                    <input type="search" id="cari-peserta" name="q" value="<?= esc($saring['q'], 'attr') ?>" maxlength="<?= PesertaPublik::PANJANG_CARI ?>" class="block min-h-12 w-full rounded-xl border border-gray-300 bg-white ps-11 pe-4 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100" placeholder="Nama, sekolah, atau <?= esc(Istilah::web('bib'), 'attr') ?>" autocomplete="off" enterkeyhint="search">
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-3 md:col-span-9 md:grid-cols-3 lg:col-span-5">

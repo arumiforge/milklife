@@ -77,6 +77,7 @@ use App\Libraries\BukaTutupPendaftaran;
 use App\Libraries\IlustrasiBeranda;
 use App\Libraries\InfoPeserta;
 use App\Libraries\IsiHalamanDepan;
+use App\Libraries\KelasTombol;
 use App\Libraries\ModeArsip;
 use App\Libraries\PetaLokasi;
 
@@ -158,7 +159,7 @@ $ukuranAtribut = static fn (?array $ukuran): string => $ukuran === null ? '' : '
 $pisahNama = static fn (string $nama): array => preg_match('/^(.*?)\s*\((.+)\)\s*$/u', $nama, $c) === 1 ? [$c[1], $c[2]] : [$nama, ''];
 
 $labelFakta = 'flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-gray-600';
-$nilaiFakta = 'mt-1 font-tampilan text-[clamp(1.25rem,6.4vw,1.75rem)] font-extrabold leading-none sm:text-4xl';
+$nilaiFakta = 'mt-1 font-tampilan text-[clamp(1.25rem,6.4vw,1.75rem)] font-extrabold leading-none tabular-nums sm:text-4xl';
 ?>
 <section id="pembuka" class="relative" aria-labelledby="judul-acara"<?= $foto !== [] ? ' data-pembuka-foto="' . count($foto) . '"' : '' ?>>
     <div class="relative isolate overflow-hidden bg-primary-900 text-white" data-pembuka-hero>
@@ -268,8 +269,11 @@ $nilaiFakta = 'mt-1 font-tampilan text-[clamp(1.25rem,6.4vw,1.75rem)] font-extra
                 <nav class="flex flex-col gap-3 sm:flex-row<?= $arsip ? ' sm:flex-wrap' : '' ?>" aria-label="<?= $arsip ? 'Arsip lomba' : ($ditutup ? 'Setelah pendaftaran ditutup' : 'Pendaftaran') ?>" data-tombol-utama>
                     <?php foreach ($tombol as $butir) : ?>
                         <?php
-                        $kelas = 'inline-flex min-h-14 items-center justify-center gap-2 rounded-lg px-6 py-3 text-lg font-bold transition-colors focus:outline-none focus:ring-4 '
-                            . ($butir['utama'] ? 'tombol-utama-berart tombol-berart-oranye focus:ring-oranye-300' : 'border border-white/70 text-white hover:bg-white/10 focus:ring-white/40');
+                        // Satu-satunya tempat sapuan kuas (K300 butir 1): tombol utama oranye bergaya kuas, tetap
+                        // berlatar penuh bila gambar kuas gagal (K226). Tombol kedua di atas foto: latar gelap
+                        // semi-transparan berkabur dengan garis putih tipis supaya selalu terbaca.
+                        $kelas = 'inline-flex min-h-14 items-center justify-center gap-2 rounded-[10px] px-6 py-3 text-lg font-bold transition-colors focus:outline-none focus:ring-4 '
+                            . ($butir['utama'] ? KelasTombol::ORANYE . ' ' . KelasTombol::KUAS : 'border border-white/40 bg-primary-950/45 text-white backdrop-blur-md hover:bg-primary-950/65 focus:ring-white/40');
                         ?>
                         <?php if ($butir['alamat'] === null) : ?>
                             <a class="<?= $kelas ?> cursor-not-allowed opacity-70" role="link" aria-disabled="true" data-tombol="<?= esc($butir['kunci'], 'attr') ?>"<?= $butir['utama'] ? ' data-utama' : '' ?>>
@@ -319,7 +323,7 @@ $nilaiFakta = 'mt-1 font-tampilan text-[clamp(1.25rem,6.4vw,1.75rem)] font-extra
                 <?php endif ?>
             </div>
 
-            <div class="<?= $ditutup ? 'bg-primary-900 text-white' : ($sorotKeadaan ? 'bg-oranye-100/60' : 'bg-primary-900/5') ?> col-span-2 border-t border-primary-900/10 px-4 py-4 text-center sm:col-span-1 sm:border-t-0 sm:py-5 sm:text-left" data-keadaan="<?= esc($keadaan, 'attr') ?>">
+            <div class="<?= $ditutup ? 'latar-gradasi-biru text-white' : ($sorotKeadaan ? 'bg-oranye-100/60' : 'bg-primary-900/5') ?> col-span-2 border-t border-primary-900/10 px-4 py-4 text-center sm:col-span-1 sm:border-t-0 sm:py-5 sm:text-left" data-keadaan="<?= esc($keadaan, 'attr') ?>">
                 <?php // Tampilan ringkas; kalimat lengkap tetap dibaca pembaca layar. ?>
                 <div aria-hidden="true" data-keadaan-ringkas>
                     <p class="<?= $labelFakta ?> justify-center sm:justify-start<?= $ditutup ? ' !text-primary-200' : '' ?>"><?= esc($labelKeadaan) ?></p>

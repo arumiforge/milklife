@@ -165,13 +165,14 @@ $format       = static fn (int $n): string => number_format($n, 0, ',', '.');
             }
             $perKu = $angka['kelompok_umur'] ?? [];
             ?>
-            <div class="mt-8 rounded-2xl border border-gray-200 bg-white/90 p-5 shadow-lembut sm:p-6" data-ringkas-atlet>
+            <?php // Permukaan biru besar bergradasi (K311); teks sekunder primary-100 supaya AA di ujung terang. ?>
+            <div class="latar-gradasi-biru mt-8 rounded-2xl p-5 text-white shadow-lembut sm:p-6" data-ringkas-atlet>
                 <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                     <dl class="grid grid-cols-2 gap-4 text-center sm:flex sm:flex-wrap sm:gap-x-10 sm:text-start">
                         <?php foreach ($ringkas as $kunci => [$label, $nilai]) : ?>
                             <div class="flex flex-col-reverse">
-                                <dt class="text-sm font-semibold text-gray-600"><?= $label ?></dt>
-                                <dd class="font-tampilan text-4xl font-extrabold leading-none tabular-nums text-primary-900 sm:text-5xl" data-ringkas="<?= $kunci ?>"><?= $format($nilai) ?></dd>
+                                <dt class="text-sm font-semibold text-primary-100"><?= $label ?></dt>
+                                <dd class="font-tampilan text-4xl font-extrabold leading-none tabular-nums text-white sm:text-5xl" data-ringkas="<?= $kunci ?>"><?= $format($nilai) ?></dd>
                             </div>
                         <?php endforeach ?>
                     </dl>
@@ -180,17 +181,17 @@ $format       = static fn (int $n): string => number_format($n, 0, ',', '.');
                     <?php endif ?>
                 </div>
                 <?php if ($perKu !== []) : ?>
-                    <ul class="mt-5 flex flex-wrap gap-2 border-t border-gray-100 pt-4" aria-label="Atlet per kelompok umur" data-angka-ku>
+                    <ul class="mt-5 flex flex-wrap gap-2 border-t border-white/15 pt-4" aria-label="Atlet per kelompok umur" data-angka-ku>
                         <?php foreach ($perKu as $ku) : ?>
-                            <li class="inline-flex items-baseline gap-1.5 rounded-full bg-primary-50 px-3 py-1 text-sm text-gray-700">
-                                <span class="font-bold text-primary-900"><?= esc($ku['nama']) ?></span>
-                                <span class="font-bold tabular-nums text-oranye-700"><?= $format($ku['atlet']) ?></span>
+                            <li class="inline-flex items-baseline gap-1.5 rounded-full bg-primary-950/35 px-3 py-1 text-sm text-primary-100">
+                                <span class="font-bold text-white"><?= esc($ku['nama']) ?></span>
+                                <span class="font-bold tabular-nums text-oranye-200"><?= $format($ku['atlet']) ?></span>
                                 <span>atlet</span>
                             </li>
                         <?php endforeach ?>
                     </ul>
                 <?php endif ?>
-                <p class="mt-3 text-sm text-gray-500">Angka ini hanya menghitung pendaftaran yang sudah terverifikasi.</p>
+                <?= view('seri/_keterangan', ['nada' => 'terang', 'kelas' => 'mt-2', 'isi' => '<p>Angka ini hanya menghitung pendaftaran yang sudah terverifikasi.</p>'], ['saveData' => false]) ?>
             </div>
         <?php endif ?>
 

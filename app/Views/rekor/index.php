@@ -40,7 +40,7 @@
             ]) ?>
         </div>
     <?php else : ?>
-        <p class="text-gray-700">Rekor dicatat per spesifikasi alat dan cara pencatatan waktu. Rekor waktu tangan (dengan stopwatch) dan waktu elektronik dicatat terpisah.</p>
+        <?= view('seri/_keterangan', ['isi' => '<p>Rekor dicatat per spesifikasi alat dan cara pencatatan waktu. Rekor waktu tangan (dengan stopwatch) dan waktu elektronik dicatat terpisah.</p>'], ['saveData' => false]) ?>
     <?php endif ?>
 
     <?php foreach ($kelompok as $i => $k) : ?>

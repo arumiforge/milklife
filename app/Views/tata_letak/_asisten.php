@@ -2,6 +2,9 @@
 /**
  * Asisten "Sobat MilkLife" di tata letak publik (F14-16, K255): tombol
  * mengambang kanan bawah (di atas menu bawah ponsel) dan panel obrolan.
+ * Tombol 48 px di ponsel dan 56 px di layar lebar, 24 px dari tepi; `main`
+ * diberi ruang bawah setinggi tombol dan tombol memudar saat kaki halaman
+ * terlihat (`asisten-muat.js`, blok F14-16 `masukan.css`; F15-31, K300 butir 2).
  * Satu-satunya kaitan di `tata_letak/publik_tw.php`.
  *
  * Tidak dirender bila sakelar `Asisten.tampil` mati, atau di wizard Daftar,
@@ -43,11 +46,11 @@ $avatar = $gambar('sobat-avatar');
 $sobat  = $maskot('sobat', ['class' => 'maskot-asisten maskot-sapa size-16 shrink-0 object-contain', 'width' => 768, 'height' => 768]);
 $pita   = GambarOpsional::img('asisten/sobat-sapa-latar.webp', ['class' => 'block h-auto w-full rounded-xl', 'width' => 960, 'height' => 400, 'data-pita-asisten' => true]);
 ?>
-<button type="button" class="tombol-asisten fixed end-4 z-[44] inline-flex size-14 items-center justify-center rounded-full bg-primary-800 text-white shadow-angkat ring-4 ring-white transition hover:bg-primary-900 focus:outline-none focus-visible:ring-oranye-300 motion-safe:hover:-translate-y-0.5 lg:end-6 lg:size-16" aria-haspopup="dialog" aria-controls="panel-asisten" aria-expanded="false" data-buka-asisten>
+<button type="button" class="tombol-asisten fixed end-6 z-[44] inline-flex size-12 items-center justify-center rounded-full bg-primary-800 text-white shadow-angkat ring-[3px] ring-white hover:bg-primary-900 focus:outline-none focus-visible:ring-oranye-300 lg:size-14" aria-haspopup="dialog" aria-controls="panel-asisten" aria-expanded="false" data-buka-asisten>
     <?php if ($tombol !== '') : ?>
         <?= $tombol ?>
     <?php else : ?>
-        <?= ikon('bot', 'maskot-tombol size-7 lg:size-8') ?>
+        <?= ikon('bot', 'maskot-tombol size-6 lg:size-7') ?>
     <?php endif ?>
     <span class="sr-only">Tanya Sobat MilkLife</span>
 </button>

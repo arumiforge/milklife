@@ -67,7 +67,7 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
     </section>
 
     <section aria-labelledby="editorial" data-katalog-editorial>
-        <?= $bagian('editorial', 'Gaya editorial (F10-05)', 'Barlow Condensed (OFL) untuk judul, alis oranye tanpa garis (F10-08), tombol utama berart, pemisah lintasan, bingkai foto, dan tekstur kertas. Art G10-11 tampil bila berkasnya sudah ada; tanpa berkas memakai warna padat.') ?>
+        <?= $bagian('editorial', 'Gaya editorial (F10-05)', 'Barlow Condensed (OFL) untuk judul, alis oranye tanpa garis (F10-08), tombol kuas (hanya pembuka halaman depan, K300 butir 1), pemisah lintasan, bingkai foto, dan tekstur kertas. Art G10-11 tampil bila berkasnya sudah ada; tanpa berkas memakai warna padat.') ?>
         <?php // Kelas penanda `ada-*` di pembungkus supaya contoh art tampil walaupun tata letak admin tidak memasangnya. ?>
         <div class="<?= esc(trim('space-y-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-lembut ' . App\Libraries\GambarOpsional::penandaElemen())) ?>">
             <div>
@@ -76,9 +76,8 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
                 <p class="mt-1 text-gray-600">Judul Inggris (slogan, judul editorial) selalu diberi keterangan berbahasa Indonesia; tombol dan menu tetap Indonesia.</p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                <?= komponen('tombol', ['label' => 'Daftarkan sekolah', 'ikon' => 'arrow-right', 'ikonKanan' => true]) ?>
-                <?= komponen('tombol', ['label' => 'Daftar sekarang', 'varian' => 'oranye', 'ukuran' => 'besar']) ?>
-                <span class="text-sm text-gray-500">tombol-utama-berart, tombol-berart-oranye</span>
+                <?= komponen('tombol', ['label' => 'Cek Pendaftaran', 'varian' => 'oranye', 'ukuran' => 'besar', 'gaya' => 'kuas', 'ikon' => 'search']) ?>
+                <span class="text-sm text-gray-500">'gaya' => 'kuas' (tombol-utama-berart tombol-kuas): hanya tombol pembuka halaman depan</span>
             </div>
             <div>
                 <div class="pemisah-lintasan" aria-hidden="true"></div>
@@ -101,7 +100,7 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
     </section>
 
     <section aria-labelledby="tombol">
-        <?= $bagian('tombol', 'Tombol', 'Satu tombol utama per layar. Label berupa kata kerja. Tinggi paling kecil 44 piksel.') ?>
+        <?= $bagian('tombol', 'Tombol', 'Satu tombol utama per layar. Label berupa kata kerja. Bersudut 10 piksel, tinggi paling kecil 44 piksel (K300 butir 1, K247): utama biru tua, oranye (oranye-600), kedua putih bergaris abu-abu, hantu tanpa garis. Tanpa sapuan kuas kecuali pembuka halaman depan.') ?>
         <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white p-6 shadow-lembut">
             <?= komponen('tombol', ['label' => 'Daftarkan sekolah', 'ikon' => 'arrow-right', 'ikonKanan' => true]) ?>
             <?= komponen('tombol', ['label' => 'Daftar sekarang', 'varian' => 'oranye']) ?>
