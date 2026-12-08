@@ -38,6 +38,8 @@ Catatan gelombang 2 dan F16-05:
 - **Untuk dikonfirmasi pemilik (F16-02, K319):** (1) selama pendaftaran dibuka dan Jadwal menyala, tombol hero kedua tetap "Lihat jadwal lomba" (perilaku F15-40), bukan Cek Pendaftaran seperti bunyi K319 butir 2; (2) pilihan tombol kepala admin hanya mengganti tombol Cek, Daftar tetap di sebelahnya selama pendaftaran dibuka; label pengganti hanya untuk tombol yang dipilih; (3) mode arsip: hero mengabaikan pilihan admin, kepala dan menu tetap mengikuti; (4) Bagikan, notifikasi, dan Pasang aplikasi hanya bisa Lainnya atau Sembunyi; (5) pada Otomatis, butir yang sudah menjadi tombol kepala disembunyikan dari menu. `app/Config/HalamanDepan.php` masih menyimpan bawaan `bilah_atas_*` untuk pembacaan awal sekali.
 - **Untuk dikonfirmasi pemilik (F16-05, K321):** judul ringkasan UPP di Buku Acara tetap "Upacara Penghormatan Pemenang" (sebutan panitia) selama kepanjangan UPP di Istilah masih bawaan, sedangkan keluaran lain memakai "upacara penyerahan piala"; satu baris di `BukuAcara::judulUpp()` bila pemilik ingin satu sebutan.
 
+Sisipan pemilik 8 Desember (K328): menu bawah ponsel pada masa lomba tanpa Cek Jadwal (labelnya terpotong): Beranda, Jadwal, Hasil, Bantuan, Bagikan (`MenuPublik::bawah()`, PR `perbaikan/menu-bawah-hari-lomba`).
+
 ### Tahap 15 (selesai)
 
 Tahap 15 — Setelah lomba Seri 2 **selesai 8 Desember 2026** dan dipindah ke [`agent/arsip/tahap-15.md`](arsip/tahap-15.md). Semua tugasnya dikerjakan lebih awal atas permintaan pemilik (pengecualian K260 butir 1), termasuk penutupan F15-04 (K316): F15-01 sampai F15-42 kecuali F15-21 (digabung ke F15-15, K294), PR #334–#399.

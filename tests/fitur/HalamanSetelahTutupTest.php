@@ -122,8 +122,8 @@ final class HalamanSetelahTutupTest extends UjiBasisData
     /**
      * Hari lomba 9 Desember dengan Jadwal menyala dan tanpa isian admin
      * (F16-02, K319 butir 2): kepala Cek Jadwal, Cek Pendaftaran dan Bantuan
-     * di Lainnya, hero Cek Jadwal bergaya kuas, butir Cek menu bawah ke Cek
-     * Jadwal. Pilihan admin menimpanya.
+     * di Lainnya, hero Cek Jadwal bergaya kuas, menu bawah Beranda, Jadwal, Hasil,
+     * Bantuan, Bagikan (K328). Pilihan admin menimpanya.
      */
     public function testHariLombaMenampilkanCekJadwal(): void
     {
@@ -151,9 +151,14 @@ final class HalamanSetelahTutupTest extends UjiBasisData
         $this->assertSame(site_url('cek-jadwal'), $hero->item(0)?->getAttribute('href'));
         $this->assertSame('jadwal', $hero->item(1)?->getAttribute('data-tombol'));
 
-        $bawah = $xpath->query('//nav[@data-menu-bawah-publik]//li[2]/a')->item(0);
-        $this->assertSame(site_url('cek-jadwal'), $bawah?->getAttribute('href'));
-        $this->assertSame('Cek Jadwal', trim((string) $bawah?->textContent));
+        // Menu bawah ponsel masa lomba (K328): Beranda, Jadwal, Hasil, Bantuan, Bagikan; tanpa Cek Jadwal.
+        $this->assertSame(['Beranda', 'Jadwal', 'Hasil', 'Bantuan', 'Bagikan'], array_map(
+            static fn (DOMElement $li): string => trim((string) $li->textContent),
+            iterator_to_array($xpath->query('//nav[@data-menu-bawah-publik]//li')),
+        ));
+        $this->assertSame(site_url('jadwal'), $xpath->query('//nav[@data-menu-bawah-publik]//li[2]/a')->item(0)?->getAttribute('href'));
+        $this->assertSame(site_url('bantuan'), $xpath->query('//nav[@data-menu-bawah-publik]//li[4]/a')->item(0)?->getAttribute('href'));
+        $this->assertSame(0, $xpath->query('//nav[@data-menu-bawah-publik]//a[@href="' . site_url('cek-jadwal') . '"]')->length);
 
         // Laci ponsel: tombol Cek Jadwal, Cek Pendaftaran di daftar bawah.
         $this->assertSame(1, $xpath->query('//*[@data-laci-publik]//a[@href="' . site_url('cek-jadwal') . '"]')->length);
