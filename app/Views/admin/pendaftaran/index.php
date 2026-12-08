@@ -46,7 +46,8 @@ $pilihan = kelas_isian();
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-tabel-pendaftaran">
         <h2 id="judul-tabel-pendaftaran" class="sr-only">Daftar pendaftaran</h2>
 
-        <form id="saringan-pendaftaran" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-5" role="search" aria-label="Saring pendaftaran" data-saringan-tabel>
+        <?php /* Tombol di sel terakhir kisi saringan, bukan baris sendiri (K324 butir 2). */ ?>
+        <form id="saringan-pendaftaran" class="grid grid-cols-2 items-end gap-3 sm:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]" role="search" aria-label="Saring pendaftaran" data-saringan-tabel>
             <div class="min-w-0">
                 <label class="<?= $label ?>" for="saring-status">Status</label>
                 <select class="<?= $pilihan ?>" id="saring-status" name="status">
@@ -90,7 +91,7 @@ $pilihan = kelas_isian();
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
+            <div class="flex min-w-0 flex-wrap items-center gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh daftar pendaftaran', 'butir' => [
                     ['jenis' => 'excel', 'href' => site_url('admin/pendaftaran/excel'), 'atribut' => ['id' => 'excel-pendaftaran']],
@@ -107,20 +108,20 @@ $pilihan = kelas_isian();
             data-kosong-saring="Tidak ada pendaftaran yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
             <thead>
                 <tr>
-                    <th data-kolom="id" data-bentuk="pilih" data-urut="tidak" class="w-10">
+                    <th data-kolom="id" data-bentuk="pilih" data-urut="tidak" class="w-px">
                         <input class="size-5 rounded border-gray-300 text-primary-600 focus:ring-2 focus:ring-primary-500" type="checkbox" id="pilih-semua" aria-label="Centang semua pendaftaran di halaman ini">
                     </th>
                     <th data-bentuk="nomor" class="text-end">No</th>
-                    <th data-kolom="id_pendaftaran" data-bentuk="idPendaftaran">ID</th>
-                    <th data-kolom="tanggal" data-bentuk="tanggal">Tanggal</th>
+                    <th data-kolom="id_pendaftaran" data-bentuk="idPendaftaran" class="w-px whitespace-nowrap">ID</th>
+                    <th data-kolom="tanggal" data-bentuk="tanggal" class="w-px whitespace-nowrap">Tanggal</th>
                     <th data-kolom="nama_sekolah">Sekolah</th>
-                    <th data-kolom="npsn">NPSN</th>
-                    <th data-kolom="jenjang">Jenjang</th>
+                    <th data-kolom="npsn" class="w-px whitespace-nowrap">NPSN</th>
+                    <th data-kolom="jenjang" class="w-px whitespace-nowrap">Jenjang</th>
                     <th data-kolom="kabupaten">Kabupaten/Kota</th>
-                    <th data-kolom="jumlah_atlet" data-bentuk="angka" class="text-end">Atlet</th>
-                    <th data-kolom="total" data-bentuk="rupiah" class="text-end">Total</th>
-                    <th data-kolom="status" data-bentuk="statusBukti">Status</th>
-                    <th data-kolom="alamat" data-bentuk="rincian" data-urut="tidak" class="text-end"><span class="sr-only">Tindakan</span></th>
+                    <th data-kolom="jumlah_atlet" data-bentuk="angka" class="w-px whitespace-nowrap text-end">Atlet</th>
+                    <th data-kolom="total" data-bentuk="rupiah" class="w-px whitespace-nowrap text-end">Total</th>
+                    <th data-kolom="status" data-bentuk="statusBukti" class="w-px whitespace-nowrap">Status</th>
+                    <th data-kolom="alamat" data-bentuk="rincian" data-urut="tidak" class="w-px whitespace-nowrap text-end"><span class="sr-only">Tindakan</span></th>
                 </tr>
             </thead>
         </table>

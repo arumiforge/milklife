@@ -117,7 +117,7 @@ if ($bawaan) {
             </span>
             <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
         </summary>
-        <ol class="grid gap-2 border-t border-gray-100 p-3 sm:p-4 md:grid-cols-2 xl:grid-cols-3" aria-label="<?= esc('Babak ' . ($tanggal === '' ? 'belum dijadwalkan' : JadwalPertandingan::namaHari($tanggal)), 'attr') ?>">
+        <ol class="grid gap-2 border-t border-gray-100 p-3 sm:p-4 md:grid-cols-2 xl:grid-cols-3" data-daftar-berhalaman data-panjang="24" aria-label="<?= esc('Babak ' . ($tanggal === '' ? 'belum dijadwalkan' : JadwalPertandingan::namaHari($tanggal)), 'attr') ?>">
             <?php foreach (array_values($daftar) as $urut => $b) : ?>
                 <?php
                 $lengkap = $b['peserta'] > 0 && $b['terisi'] === $b['peserta'];

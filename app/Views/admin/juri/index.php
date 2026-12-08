@@ -25,6 +25,8 @@ $terbatas = SesiAdmin::terbatas();
 
 <?= $this->section('judul') ?>Lembar juri<?= $this->endSection() ?>
 
+<?= $this->section('daftar') ?>ya<?= $this->endSection() ?>
+
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <p class="text-sm text-gray-700">

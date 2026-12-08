@@ -55,7 +55,8 @@ $pilihan = kelas_isian();
     <?php endif ?>
 
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-label="Daftar sekolah">
-        <form id="saringan-sekolah" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-5" role="search" aria-label="Saring daftar sekolah" data-saringan-tabel>
+        <?php /* Tombol di sel terakhir kisi saringan, bukan baris sendiri (K324 butir 2). */ ?>
+        <form id="saringan-sekolah" class="grid grid-cols-2 items-end gap-3 sm:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]" role="search" aria-label="Saring daftar sekolah" data-saringan-tabel>
             <div class="min-w-0">
                 <label class="<?= $label ?>" for="saring-kabupaten">Kabupaten</label>
                 <select class="<?= $pilihan ?>" id="saring-kabupaten" name="kabupaten">
@@ -101,7 +102,7 @@ $pilihan = kelas_isian();
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
+            <div class="flex min-w-0 flex-wrap items-center gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh daftar sekolah', 'butir' => [
                     ['jenis' => 'excel', 'href' => site_url('admin/sekolah/excel'), 'atribut' => ['id' => 'excel-sekolah']],
@@ -119,18 +120,18 @@ $pilihan = kelas_isian();
             <thead>
                 <tr>
                     <th data-bentuk="nomor" class="text-end">No</th>
-                    <th data-kolom="npsn">NPSN</th>
+                    <th data-kolom="npsn" class="w-px whitespace-nowrap">NPSN</th>
                     <th data-kolom="nama">Nama</th>
-                    <th data-kolom="bentuk">Bentuk</th>
-                    <th data-kolom="jenjang">Jenjang</th>
-                    <th data-kolom="status">Status</th>
+                    <th data-kolom="bentuk" class="w-px whitespace-nowrap">Bentuk</th>
+                    <th data-kolom="jenjang" class="w-px whitespace-nowrap">Jenjang</th>
+                    <th data-kolom="status" class="w-px whitespace-nowrap">Status</th>
                     <th data-kolom="desa_kelurahan">Desa/kelurahan</th>
                     <th data-kolom="kecamatan">Kecamatan</th>
                     <th data-kolom="kabupaten">Kabupaten</th>
-                    <th data-kolom="nama_sama" data-bentuk="angka" class="text-end">Nama sama</th>
-                    <th data-kolom="disunting">Disunting</th>
-                    <th data-kolom="pendaftaran" data-bentuk="angka" class="text-end">Pendaftaran</th>
-                    <th data-kolom="ubah" data-bentuk="tautan" data-urut="tidak"><span class="sr-only">Tindakan</span></th>
+                    <th data-kolom="nama_sama" data-bentuk="angka" class="w-px whitespace-nowrap text-end">Nama sama</th>
+                    <th data-kolom="disunting" class="w-px whitespace-nowrap">Disunting</th>
+                    <th data-kolom="pendaftaran" data-bentuk="angka" class="w-px whitespace-nowrap text-end">Pendaftaran</th>
+                    <th data-kolom="ubah" data-bentuk="tautan" data-urut="tidak" class="w-px whitespace-nowrap"><span class="sr-only">Tindakan</span></th>
                 </tr>
             </thead>
         </table>

@@ -40,6 +40,8 @@ $terima   = 'image/jpeg,image/png,image/webp' . ($heic ? ',image/heic,image/heif
 
 <?= $this->section('judul') ?>Foto <?= esc($judul) ?><?= $this->endSection() ?>
 
+<?= $this->section('daftar') ?>ya<?= $this->endSection() ?>
+
 <?= $this->section('judul_halaman') ?>Galeri<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
@@ -146,7 +148,8 @@ $terima   = 'image/jpeg,image/png,image/webp' . ($heic ? ',image/heic,image/heif
                     <?= komponen('tombol', ['label' => 'Simpan keterangan', 'tipe' => 'submit', 'ukuran' => 'kecil', 'ikon' => 'check']) ?>
                 </div>
 
-                <ol class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <?php /* Lebih dari 24 foto dibagi per halaman (K324 butir 3, tabel-admin.js); 24 supaya kisi 2 dan 3 kolom penuh. */ ?>
+                <ol class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-daftar-berhalaman data-panjang="24">
                     <?php foreach ($foto as $i => $f) : ?>
                         <?php
                         $idFoto = (int) $f['id'];

@@ -161,7 +161,8 @@
         if (!alamat) {
             return '';
         }
-        return '<a class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold whitespace-nowrap text-gray-900 hover:bg-gray-50 hover:text-primary-700" href="' + escape(alamat) + '">'
+        // Tombol ringkas di sel tabel (K324 butir 1): padanan `KelasTombol::RINGKAS`.
+        return '<a class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-sm font-semibold whitespace-nowrap text-gray-900 hover:bg-gray-50 hover:text-primary-700 lg:pointer-fine:min-h-9" href="' + escape(alamat) + '">'
             + 'Rincian'
             + '<span class="sr-only"> ' + escape(baris && baris.id_pendaftaran) + '</span></a>';
     };

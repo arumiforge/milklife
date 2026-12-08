@@ -77,12 +77,18 @@
  *     itu teks yang dibandingkan dengan aturan bahasa Indonesia
  *     (Intl.Collator 'id', sama dengan localeCompare('id'); angka di dalam
  *     teks diurutkan sebagai angka: "KU 8" sebelum "KU 10");
- *   - kotak cari, pilihan jumlah baris (10, 25, 50, 100, Semua), keterangan
- *     baris, dan tombol halaman tampil bila baris lebih dari 10; tombol
- *     halaman disembunyikan bila semua baris muat satu halaman;
+ *   - kotak cari, keterangan baris, dan tombol halaman tampil bila baris
+ *     lebih dari 10; bawaan 25 baris per halaman, jadi tabel berhalaman di
+ *     atas 25 baris (K324 butir 3) dan tombol halaman disembunyikan bila
+ *     semua baris muat satu halaman; pilihan jumlah baris (10, 25, 50, 100,
+ *     Semua) hanya bila baris lebih dari 25;
  *   - saringan pilihan per kolom bila judul kolomnya diberi
  *     `data-saring-kolom` dan baris lebih dari 10: kotak pilihan berisi
- *     semua isi berbeda kolom itu.
+ *     semua isi berbeda kolom itu, sebaris dengan pilihan jumlah baris di
+ *     kiri bilah atas; kotak cari di kanan (K324 butir 2).
+ *   - kolom pendek (BIB, kode, status, tanggal, tombol) selebar isinya:
+ *     beri judul dan selnya `w-px whitespace-nowrap` (K324 butir 1); pada
+ *     tabel sisi server kelas itu di judul ikut dipasang ke selnya.
  * Tabel dengan baris yang tidak rata (colspan/rowspan di badan tabel) atau
  * kurang dari dua baris dibiarkan apa adanya.
  *
@@ -137,7 +143,7 @@
     'use strict';
 
     // ---------- F10-04: daftar berhalaman (tanpa DataTables) ----------
-    var KELAS_TOMBOL_DAFTAR = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100 disabled:pointer-events-none disabled:opacity-50';
+    var KELAS_TOMBOL_DAFTAR = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100 disabled:pointer-events-none disabled:opacity-50 lg:pointer-fine:min-h-9';
 
     function buatDaftar(daftar) {
         if (daftar.getAttribute('data-daftar-siap') === 'ya') {
@@ -209,30 +215,32 @@
         container: 'dt-container space-y-3',
         info: { container: 'dt-info text-sm text-gray-600' },
         layout: {
-            row: 'dt-layout-row flex flex-wrap items-center justify-between gap-3',
-            cell: 'dt-layout-cell flex flex-wrap items-center gap-2',
+            row: 'dt-layout-row flex flex-wrap items-center justify-between gap-x-4 gap-y-2',
+            cell: 'dt-layout-cell flex flex-wrap items-center gap-x-4 gap-y-2',
             tableRow: 'dt-layout-table',
             tableCell: 'relative block! w-full min-w-0 overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-lembut',
-            start: 'dt-layout-start',
-            end: 'dt-layout-end sm:ms-auto',
+            // K324 butir 2 (F16-08): bilah atas satu baris selama muat; per halaman
+            // dan saringan kolom di kiri, cari di kanan (penuh hanya di bawah `sm`).
+            start: 'dt-layout-start min-w-0',
+            end: 'dt-layout-end w-full sm:ms-auto sm:w-auto',
             full: 'dt-layout-full w-full'
         },
         length: {
-            container: 'dt-length flex items-center gap-2 text-sm text-gray-700',
-            select: 'dt-input min-h-11 rounded-lg border border-gray-300 bg-white py-2 ps-3 pe-8 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500'
+            container: 'dt-length flex items-center gap-2 text-sm whitespace-nowrap text-gray-700',
+            select: 'dt-input min-h-11 rounded-lg border border-gray-300 bg-white py-1.5 ps-3 pe-8 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 lg:min-h-9'
         },
         search: {
-            container: 'dt-search flex flex-wrap items-center gap-2 text-sm text-gray-700',
-            input: 'dt-input min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 sm:w-64'
+            container: 'dt-search flex w-full items-center gap-2 text-sm text-gray-700 sm:w-auto',
+            input: 'dt-input min-h-11 w-full min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 sm:w-60 sm:flex-none lg:min-h-9'
         },
         table: 'dataTable w-full text-left text-sm text-gray-700',
-        thead: { row: '', cell: 'border-b border-gray-200 bg-gray-50 px-4 py-3 text-xs font-bold uppercase tracking-wide whitespace-nowrap text-gray-600' },
-        tbody: { row: 'border-b border-gray-100 last:border-b-0 hover:bg-gray-50', cell: 'px-4 py-2.5 align-top' },
+        thead: { row: '', cell: 'border-b border-gray-200 bg-gray-50 px-3 py-2.5 text-xs font-bold uppercase tracking-wide whitespace-nowrap text-gray-600' },
+        tbody: { row: 'border-b border-gray-100 last:border-b-0 hover:bg-gray-50', cell: 'px-3 py-2 align-top' },
         empty: { row: 'dt-empty px-4 py-8 text-center text-gray-500' },
         paging: {
             container: 'dt-paging',
             nav: 'flex flex-wrap items-center gap-1',
-            button: 'dt-paging-button inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50',
+            button: 'dt-paging-button inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50 lg:pointer-fine:min-h-9 lg:pointer-fine:min-w-9',
             active: 'current border-primary-700! bg-primary-700! text-white!',
             disabled: 'disabled pointer-events-none opacity-50'
         }
@@ -268,7 +276,7 @@
         for (var b = 0; b < jumlahBaris; b++) {
             html += '<tr class="border-b border-gray-100 last:border-b-0" data-baris-kerangka>';
             for (var k = 0; k < jumlahKolom; k++) {
-                html += '<td class="px-4 py-3.5">' + (b === 0 && k === 0 ? '<span class="sr-only">Memuat data…</span>' : '')
+                html += '<td class="px-3 py-3">' + (b === 0 && k === 0 ? '<span class="sr-only">Memuat data…</span>' : '')
                     + '<div class="kerangka h-4 ' + LEBAR_KERANGKA[(b + k) % LEBAR_KERANGKA.length] + '" aria-hidden="true"></div></td>';
             }
             html += '</tr>';
@@ -537,13 +545,15 @@
         tabel.querySelectorAll('thead th').forEach(function (th) {
             var namaBentuk = th.getAttribute('data-bentuk') || 'teks';
             var nomorUrut = namaBentuk === 'nomor';
+            // Perataan dan lebar kolom (K324 butir 1): `w-px whitespace-nowrap` di
+            // judul membuat kolom pendek selebar isinya; ikut dipasang di selnya.
             var kelas = (th.className || '').split(/\s+/).filter(function (k) {
-                return /^text-/.test(k);
+                return /^(text-|min-w-|max-w-)/.test(k) || k === 'w-px' || k === 'whitespace-nowrap';
             }).join(' ');
             var satuKolom = {
                 data: nomorUrut ? null : th.getAttribute('data-kolom'),
                 orderable: !nomorUrut && th.getAttribute('data-urut') !== 'tidak',
-                className: nomorUrut ? 'text-end text-gray-500' : kelas,
+                className: nomorUrut ? 'w-px whitespace-nowrap text-end text-gray-500' : kelas,
                 render: function (nilai, jenis, baris, meta) {
                     if (nomorUrut) {
                         return jenis === 'display' ? String(meta.settings._iDisplayStart + meta.row + 1) : null;
@@ -844,13 +854,15 @@
     }
 
     var nomorPilihan = 0;
-    var KELAS_LABEL_SARING = 'mb-1.5 block text-sm font-semibold text-gray-900';
-    var KELAS_PILIHAN_SARING = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
+    // K324 butir 2 (F16-08): label di samping kotak pilihan, sebaris dengan
+    // pilihan jumlah baris, supaya bilah atas tabel tetap satu baris.
+    var KELAS_LABEL_SARING = 'shrink-0 text-sm font-semibold whitespace-nowrap text-gray-700';
+    var KELAS_PILIHAN_SARING = 'block min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white py-1.5 ps-3 pe-8 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:w-auto sm:max-w-52 sm:text-sm lg:min-h-9';
 
-    /** Kotak pilihan saringan per kolom (`data-saring-kolom`) di atas tabel. */
+    /** Kotak pilihan saringan per kolom (`data-saring-kolom`) di bilah atas tabel, kiri. */
     function buatSaringanKolom(saringan, nilaiSaring, padaPerubahan) {
         var wadah = document.createElement('div');
-        wadah.className = 'grid w-full grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-end';
+        wadah.className = 'flex w-full flex-wrap items-center gap-x-4 gap-y-2 sm:w-auto';
         wadah.setAttribute('role', 'group');
         wadah.setAttribute('aria-label', 'Saring tabel');
         wadah.setAttribute('data-saringan-kolom', '');
@@ -865,7 +877,7 @@
             var nilai = Object.keys(berbeda).sort(pembanding.compare);
             var id = 'saring-kolom-' + (++nomorPilihan);
             var kotak = document.createElement('div');
-            kotak.className = 'min-w-0 sm:w-52';
+            kotak.className = 'flex min-w-0 flex-1 items-center gap-2 sm:flex-none';
             var html = '<label class="' + KELAS_LABEL_SARING + '" for="' + id + '">' + escape(s.label) + '</label>'
                 + '<select class="' + KELAS_PILIHAN_SARING + '" id="' + id + '" data-saring-kolom-ke="' + s.kolom + '">'
                 + '<option value="">Semua</option>';
@@ -972,14 +984,21 @@
             dt.draw();
         }) : null;
 
-        var tata = lengkap
-            ? { topStart: 'pageLength', topEnd: 'search', bottomStart: 'info', bottomEnd: { paging: { firstLast: false, buttons: 5 } } }
-            : { topStart: null, topEnd: null, bottomStart: null, bottomEnd: null };
-        if (elSaringan) {
-            tata.top2 = function () {
-                return elSaringan;
-            };
+        // K324 butir 3 (F16-08): pilihan jumlah baris hanya bila baris lebih
+        // dari 25 (atau `data-panjang` yang lebih kecil); saringan kolom sebaris
+        // dengannya di kiri, cari di kanan.
+        var kiri = [];
+        if (lengkap && baris.length > Math.min(panjang, 25)) {
+            kiri.push('pageLength');
         }
+        if (elSaringan) {
+            kiri.push(function () {
+                return elSaringan;
+            });
+        }
+        var tata = lengkap
+            ? { topStart: kiri.length ? kiri : null, topEnd: 'search', bottomStart: 'info', bottomEnd: { paging: { firstLast: false, buttons: 5 } } }
+            : { topStart: null, topEnd: null, bottomStart: null, bottomEnd: null };
 
         DataTable.ext.errMode = 'none';
         dt = new DataTable(tabel, {

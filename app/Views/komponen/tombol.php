@@ -22,7 +22,8 @@
  * @var string|null                $labelKelas kelas pembungkus label, misalnya `hidden xl:inline` untuk label yang
  *                                            hanya tampil di layar lebar (beri `aria-label` lewat `atribut`)
  * @var string|null                $varian    utama (bawaan) | oranye | kedua | bahaya | bahaya-garis | hantu
- * @var string|null                $ukuran    sedang (bawaan) | kecil | besar
+ * @var string|null                $ukuran    sedang (bawaan) | kecil | besar | ringkas (sel tabel dan baris
+ *                                            daftar: 44 px di layar sentuh, 36 px mulai `lg` dengan tetikus, K324)
  * @var string|null                $gaya      `kuas`: latar sapuan kuas G10-11 (hanya varian utama dan oranye;
  *                                            khusus pembuka halaman depan, K300 butir 1)
  * @var string|null                $ikon      nama ikon Lucide

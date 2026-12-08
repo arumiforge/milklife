@@ -56,6 +56,13 @@ final class KelasTombol
 
     public const BESAR = 'min-h-12 px-6 py-3 text-base';
 
+    /**
+     * Ringkas (K324 butir 1, F16-08): tombol di dalam sel tabel dan baris
+     * daftar. 44 px di layar sentuh, 36 px mulai `lg` bila penunjuknya halus
+     * (tetikus); tidak berganti baris.
+     */
+    public const RINGKAS = 'min-h-11 whitespace-nowrap px-2.5 py-1 text-sm lg:pointer-fine:min-h-9';
+
     /** Kelas dasar tombol panel admin (K305 butir 5): sudut 8 px, ikon 16 px. */
     public const DASAR_PANEL = 'inline-flex items-center justify-center gap-2 rounded-lg text-center font-semibold transition-colors focus:outline-none focus:ring-4';
 
@@ -69,11 +76,15 @@ final class KelasTombol
         'hantu'        => 'text-gray-700 hover:bg-gray-100 hover:text-gray-900 focus:ring-gray-100',
     ];
 
-    /** @var array<string, string> ukuran panel admin → kelas: 44 px di ponsel, 36 px (kecil 32 px) mulai `lg` */
+    /**
+     * @var array<string, string> ukuran panel admin → kelas: 44 px di ponsel, 36 px (kecil 32 px) mulai `lg`;
+     *                            `ringkas` untuk sel tabel dan baris daftar (K324)
+     */
     public const UKURAN_PANEL = [
-        'kecil'  => 'min-h-11 px-3 py-1.5 text-sm lg:min-h-8 lg:py-1',
-        'sedang' => 'min-h-11 px-3.5 py-2 text-sm lg:min-h-9 lg:py-1.5',
-        'besar'  => 'min-h-12 px-5 py-2.5 text-base lg:min-h-10',
+        'ringkas' => self::RINGKAS,
+        'kecil'   => 'min-h-11 px-3 py-1.5 text-sm lg:min-h-8 lg:py-1',
+        'sedang'  => 'min-h-11 px-3.5 py-2 text-sm lg:min-h-9 lg:py-1.5',
+        'besar'   => 'min-h-12 px-5 py-2.5 text-base lg:min-h-10',
     ];
 
     /** Ikon tombol panel: 16 px. */
@@ -114,8 +125,9 @@ final class KelasTombol
 
     /** @var array<string, string> ukuran `komponen('tombol')` → kelas */
     public const UKURAN = [
-        'kecil'  => self::KECIL,
-        'sedang' => self::SEDANG,
-        'besar'  => self::BESAR,
+        'ringkas' => self::RINGKAS,
+        'kecil'   => self::KECIL,
+        'sedang'  => self::SEDANG,
+        'besar'   => self::BESAR,
     ];
 }
