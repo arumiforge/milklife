@@ -524,8 +524,8 @@ final class PanelRekapTest extends UjiBasisData
         $this->assertSame('8', $nilai('//*[@id="atlet-unik"]//*[@data-atlet-unik="atlet"]//*[@data-nilai]'));
         $this->assertSame('5 dari pendaftaran Lunas', $nilai('//*[@id="atlet-unik"]//*[@data-atlet-unik="atlet"]//*[@data-lunas]'));
         $this->assertSame('9', $nilai('//*[@id="atlet-unik"]//*[@data-atlet-unik="entri"]//*[@data-nilai]'));
-        $this->assertSame('Atlet unik', $nilai('//*[@data-angka="atlet"]/div/div/p[1]'));
-        $this->assertSame('9 entri nomor lomba', $nilai('//*[@data-angka="atlet"]/p'));
+        $this->assertSame('Atlet unik', $nilai('//*[@data-angka="atlet"]/div/p[1]'));
+        $this->assertSame('9 entri nomor lomba', $nilai('//*[@data-angka="atlet"]/p[not(@data-nilai)]'));
         // Kelompok umur aktif tetap tampil walau belum ada atletnya.
         $this->assertSame(['KU 10', 'KU 12', 'KU 15'], array_map(
             static fn (DOMNode $tr): string => $tr->getAttribute('data-ku'),

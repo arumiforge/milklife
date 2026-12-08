@@ -107,16 +107,15 @@ $labelStatus  = $keuangan ? 'semua status' : 'status ' . (Rekap::STATUS[$status]
         <p class="mt-1 text-sm text-gray-600">Satu atlet dihitung sekali walau ikut beberapa nomor. Entri nomor lomba menghitung setiap nomor yang diikuti atlet.</p>
         <dl class="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
             <?php foreach ([
-                'atlet' => ['Atlet unik', 'user-round', 'bg-oranye-100 text-oranye-700'],
-                'putra' => ['Putra', 'user', 'bg-primary-100 text-primary-700'],
-                'putri' => ['Putri', 'user-round', 'bg-purple-100 text-purple-700'],
-                'entri' => ['Entri nomor lomba', 'list-checks', 'bg-green-100 text-green-700'],
-            ] as $kunci => [$label, $ikon, $warna]) : ?>
-                <div class="flex items-center gap-3 rounded-xl border border-gray-200 p-3" data-atlet-unik="<?= $kunci ?>">
-                    <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl <?= $warna ?>"><?= ikon($ikon) ?></span>
+                'atlet' => ['Atlet unik', 'user-round'],
+                'putra' => ['Putra', 'user'],
+                'putri' => ['Putri', 'user-round'],
+                'entri' => ['Entri nomor lomba', 'list-checks'],
+            ] as $kunci => [$label, $ikon]) : ?>
+                <div class="rounded-xl border border-gray-200 p-3" data-atlet-unik="<?= $kunci ?>">
                     <div class="min-w-0">
-                        <dt class="text-sm font-medium text-gray-500"><?= $label ?></dt>
-                        <dd class="text-2xl font-extrabold tracking-tight text-gray-900 tabular-nums" data-nilai><?= $angka($atlet[$kunci]) ?></dd>
+                        <dt class="flex items-center gap-2 text-sm font-medium text-gray-600"><?= ikon($ikon, 'size-4 shrink-0 text-gray-500') ?><?= $label ?></dt>
+                        <dd class="mt-1 text-2xl font-bold tracking-tight text-gray-900 tabular-nums" data-nilai><?= $angka($atlet[$kunci]) ?></dd>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -160,8 +159,10 @@ $labelStatus  = $keuangan ? 'semua status' : 'status ' . (Rekap::STATUS[$status]
                 ]) ?>
             <?php endif ?>
             <div class="flex flex-wrap gap-2">
-                <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url($alamat . '/excel') . ($keuangan ? '' : $kueri), 'atribut' => ['id' => 'excel-rekap']]) ?>
-                <?= komponen('tombol_pdf', ['href' => site_url($alamat . '/pdf') . ($keuangan ? '' : $kueri), 'atribut' => ['id' => 'pdf-rekap']]) ?>
+                <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh rekap', 'butir' => [
+                    ['jenis' => 'excel', 'href' => site_url($alamat . '/excel') . ($keuangan ? '' : $kueri), 'atribut' => ['id' => 'excel-rekap']],
+                    ['jenis' => 'pdf', 'href' => site_url($alamat . '/pdf') . ($keuangan ? '' : $kueri), 'atribut' => ['id' => 'pdf-rekap']],
+                ]]) ?>
             </div>
         </div>
 

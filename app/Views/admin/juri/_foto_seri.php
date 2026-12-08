@@ -41,7 +41,7 @@ $ubah ??= null;
                             <?= csrf_field() ?>
                             <label for="ganti-<?= $f['id'] ?>" class="sr-only">Foto pengganti</label>
                             <input type="file" id="ganti-<?= $f['id'] ?>" name="foto" accept="image/*,.heic,.heif" required data-ukuran-maksimal="<?= FotoLembarJuri::BATAS_BITA ?>"
-                                class="block w-full text-xs text-gray-700 file:me-2 file:rounded-md file:border-0 file:bg-primary-50 file:px-2 file:py-1.5 file:text-primary-800">
+                                class="block w-full text-xs text-gray-700 file:me-2 file:rounded-md file:border-0 file:bg-gray-100 file:px-2 file:py-1.5 file:text-gray-800">
                             <?= komponen('tombol', ['label' => 'Kirim', 'tipe' => 'submit', 'ukuran' => 'kecil', 'varian' => 'kedua', 'ikon' => 'upload', 'kelas' => 'w-full']) ?>
                         </form>
                     </details>

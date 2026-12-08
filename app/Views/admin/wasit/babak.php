@@ -163,7 +163,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
             <?php if ($anginCoba) : ?>Angin tiap lompatan boleh diisi di bawah percobaannya, misalnya +1,2 atau -0,7, atau NWI.<?php endif ?>
         </p>
         <?php if ($gabungan) : ?>
-            <p class="mt-3 flex items-start gap-1.5 rounded-xl bg-oranye-50 p-3 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>
+            <p class="mt-3 flex items-start gap-1.5 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800" data-peringkat-gabungan>
                 <?= ikon('list-ordered', 'mt-0.5 size-4 shrink-0') ?>
                 <span>Peringkat gabungan semua <?= esc($sebutanBagian) ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= esc($sebutanBagian) ?>. Isi peringkat menurut <?= $jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi' ?> dari semua <?= esc($sebutanBagian) ?> sekaligus, bukan per <?= esc($sebutanBagian) ?>. Tombol Isi peringkat gabungan dari prestasi mengurutkan semua <?= esc($sebutanBagian) ?> sekaligus.</span>
             </p>
@@ -236,7 +236,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                             <?= csrf_field() ?>
                             <input type="hidden" name="seri" value="<?= $n ?>">
                             <?php if (($kueriDaftar ?? '') !== '') : ?><input type="hidden" name="kembali" value="<?= esc('admin/wasit?' . $kueriDaftar, 'attr') ?>"><?php endif ?>
-                            <div class="flex flex-wrap items-center gap-3 rounded-xl border border-oranye-300 bg-oranye-50 p-3" role="region" aria-labelledby="draf-<?= $n ?>-judul" data-draf-seri="<?= esc($sebutan, 'attr') ?>" hidden>
+                            <div class="flex flex-wrap items-center gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-3" role="region" aria-labelledby="draf-<?= $n ?>-judul" data-draf-seri="<?= esc($sebutan, 'attr') ?>" hidden>
                                 <p class="min-w-0 flex-1 basis-60 text-sm text-gray-800">
                                     <span id="draf-<?= $n ?>-judul" class="block font-bold text-gray-900">Ada isian yang belum tersimpan</span>
                                     <span data-draf-teks>Isian <?= esc($sebutan) ?> di perangkat ini belum terkirim ke server.</span>

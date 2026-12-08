@@ -36,13 +36,12 @@ $metodePoin = $metode === Klasemen::POIN;
             Metode dan gabungan kelompok umur diatur di <a href="<?= site_url('admin/pengaturan/hasil') ?>" class="font-semibold text-primary-700 underline">Pengaturan &gt; Hasil</a>.
             Halaman publik hanya menghitung nomor yang sudah diterbitkan.
         </p>
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Unduh klasemen">
-            <?= komponen('tombol_pdf', ['href' => site_url('admin/klasemen/pdf')]) ?>
-            <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/klasemen/excel')]) ?>
-            <?php if ($klasemen !== []) : ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'jpg', 'href' => site_url('admin/klasemen/jpg'), 'label' => 'Unduh flyer JPG juara umum semua kelompok umur', 'teks' => 'Flyer JPG', 'atribut' => ['data-flyer-jpg' => 'klasemen']]) ?>
-            <?php endif ?>
-        </div>
+        <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh klasemen', 'butir' => array_merge([
+            ['jenis' => 'pdf', 'href' => site_url('admin/klasemen/pdf')],
+            ['jenis' => 'excel', 'href' => site_url('admin/klasemen/excel')],
+        ], $klasemen === [] ? [] : [
+            ['jenis' => 'jpg', 'href' => site_url('admin/klasemen/jpg'), 'teks' => 'Flyer juara umum', 'atribut' => ['data-flyer-jpg' => 'klasemen']],
+        ])]) ?>
     </div>
 
     <?php if ($klasemen !== []) : ?>

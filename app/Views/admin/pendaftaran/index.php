@@ -92,8 +92,10 @@ $pilihan = kelas_isian();
             </div>
             <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/pendaftaran/excel'), 'atribut' => ['id' => 'excel-pendaftaran']]) ?>
-                <?= komponen('tombol_pdf', ['href' => site_url('admin/pendaftaran/pdf'), 'label' => 'Unduh PDF daftar pendaftaran', 'atribut' => ['id' => 'pdf-pendaftaran']]) ?>
+                <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh daftar pendaftaran', 'butir' => [
+                    ['jenis' => 'excel', 'href' => site_url('admin/pendaftaran/excel'), 'atribut' => ['id' => 'excel-pendaftaran']],
+                    ['jenis' => 'pdf', 'href' => site_url('admin/pendaftaran/pdf'), 'atribut' => ['id' => 'pdf-pendaftaran']],
+                ]]) ?>
             </div>
         </form>
 
@@ -124,7 +126,7 @@ $pilihan = kelas_isian();
         </table>
 
         <?php // F15-35 (K304 butir 6): bilah aksi massal tersembunyi sampai ada baris dicentang, lalu lengket di bawah layar. ?>
-        <form id="form-massal" class="sticky bottom-16 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-primary-300 bg-primary-50/95 px-3 py-2 text-sm font-semibold text-primary-900 shadow-angkat backdrop-blur lg:bottom-4"
+        <form id="form-massal" class="sticky bottom-16 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-gray-200 bg-white/95 px-3 py-2 text-sm font-semibold text-gray-900 shadow-angkat backdrop-blur lg:bottom-4"
             action="<?= site_url('admin/pendaftaran/massal') ?>" method="post"
             data-konfirmasi="" aria-label="Tindakan untuk pendaftaran yang dicentang" data-bilah-massal hidden>
             <?= csrf_field() ?>

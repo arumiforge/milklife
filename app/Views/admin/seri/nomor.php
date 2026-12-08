@@ -37,7 +37,7 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
     <?= view('admin/hasil/_status_nomor', ['nomor' => $nomor, 'peringatan' => $peringatan], ['saveData' => false]) ?>
 
     <?php // Cara start (F15-09, K272). ?>
-    <section id="cara-start" class="rounded-2xl border <?= $cara === null ? 'border-red-200' : 'border-gray-200' ?> bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-cara-start">
+    <section id="cara-start" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-cara-start">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0">
                 <h2 id="judul-cara-start" class="text-lg font-bold text-gray-900">Cara start: <span data-cara-start="<?= esc($cara ?? '', 'attr') ?>"><?= $cara === null ? 'belum diatur' : esc(CaraStart::LABEL[$cara]) ?></span></h2>
@@ -94,8 +94,10 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
         <?php if ($adaBagi) : ?>
             <p class="mt-1 text-sm text-gray-600">Semua babak nomor ini yang sudah dibagi. Babak yang belum dikunci ditandai di berkasnya.</p>
             <div class="mt-3 flex flex-wrap gap-2">
-                <?= komponen('tombol_pdf', ['href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf')]) ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/excel')]) ?>
+                <?= komponen('menu_unduh', ['label' => 'Unduh daftar heat', 'butir' => [
+                    ['jenis' => 'pdf', 'href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf')],
+                    ['jenis' => 'excel', 'href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/excel')],
+                ]]) ?>
             </div>
         <?php else : ?>
             <p class="mt-1 text-sm text-gray-600">Belum ada babak yang dibagi. Buka babak di bawah, lalu tekan Bagi otomatis.</p>

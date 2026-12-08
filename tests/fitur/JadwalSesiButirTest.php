@@ -230,10 +230,10 @@ final class JadwalSesiButirTest extends UjiBasisData
         $this->assertStringNotContainsString('background', $html);
         $this->assertStringNotContainsString('salat', $html);
 
-        // Admin: tanpa ikon, berwarna sama.
+        // Admin: tanpa ikon, berlatar abu-abu muda (F15-38, K305 butir 4).
         $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan'));
-        $this->assertSame(2, $admin->query('//li[@data-jenis="ishoma"][contains(@class, "bg-green-50")]')->length);
-        $this->assertSame(1, $admin->query('//li[@data-jenis="upp"][contains(@class, "bg-oranye-50")]')->length);
+        $this->assertSame(2, $admin->query('//li[@data-jenis="ishoma"][contains(@class, "bg-gray-50")]')->length);
+        $this->assertSame(1, $admin->query('//li[@data-jenis="upp"][contains(@class, "bg-gray-50")]')->length);
         $this->assertSame(0, $admin->query('//li[@data-jenis="ishoma" or @data-jenis="upp"]//p[contains(@class, "font-bold")]//*[local-name()="svg"]')->length);
         $this->assertStringContainsString($label, $admin->query('//li[@data-jenis="ishoma"]')->item(0)->textContent);
     }

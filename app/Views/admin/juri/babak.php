@@ -123,7 +123,7 @@ $istilah  = ['babak' => Istilah::babak($babak['nama'])] + Istilah::nomor($nomor)
                         <?= view('admin/juri/_foto_seri', ['foto' => $s['foto'], 'judul' => $nama, 'galeri' => 'seri-' . $n, 'ubah' => $ubah], ['saveData' => false]) ?>
                     </div>
 
-                    <form action="<?= site_url('admin/juri/babak/' . $babak['id'] . '/foto') ?>" method="post" enctype="multipart/form-data" class="space-y-2 rounded-xl bg-primary-50 p-3" data-unggah-foto>
+                    <form action="<?= site_url('admin/juri/babak/' . $babak['id'] . '/foto') ?>" method="post" enctype="multipart/form-data" class="space-y-2 rounded-xl border border-gray-200 bg-gray-50 p-3" data-unggah-foto>
                         <?= csrf_field() ?>
                         <input type="hidden" name="seri" value="<?= $n ?>">
                         <?php if (($kueriDaftar ?? '') !== '') : ?><input type="hidden" name="kembali" value="<?= esc('admin/juri?' . $kueriDaftar, 'attr') ?>"><?php endif ?>
@@ -142,7 +142,7 @@ $istilah  = ['babak' => Istilah::babak($babak['nama'])] + Istilah::nomor($nomor)
                                 <?php foreach (array_values($s['peserta']) as $urut => $p) : ?>
                                     <li class="flex items-center gap-2 rounded-xl border border-gray-200 p-2" data-peserta-seri>
                                         <span class="w-6 shrink-0 text-end text-sm font-bold text-gray-500 tabular-nums" data-nomor-urut><?= $urut + 1 ?>.</span>
-                                        <span class="flex w-10 shrink-0 flex-col items-center rounded-lg bg-primary-50 py-0.5 text-primary-900" title="<?= esc($lintasan ? Istilah::web('lintasan') : Istilah::web('urutan_tampil'), 'attr') ?>">
+                                        <span class="flex w-10 shrink-0 flex-col items-center rounded-lg bg-gray-100 py-0.5 text-gray-900" title="<?= esc($lintasan ? Istilah::web('lintasan') : Istilah::web('urutan_tampil'), 'attr') ?>">
                                             <span class="text-[10px] font-semibold uppercase"><?= esc(CaraStart::singkat($lintasan ? 'Lintasan' : 'Urutan')) ?></span>
                                             <span class="text-lg leading-tight font-extrabold tabular-nums"><?= $p['lintasan'] ?? '–' ?></span>
                                         </span>

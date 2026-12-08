@@ -108,13 +108,13 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
                 : komponen('lencana', ['label' => 'Belum dikunci', 'warna' => 'kuning', 'ikon' => 'lock-open']) ?>
         </div>
         <?php if ($babak['peringkat_gabungan']) : ?>
-            <p class="mt-3 flex items-start gap-1.5 rounded-xl bg-oranye-50 p-3 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>
+            <p class="mt-3 flex items-start gap-1.5 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800" data-peringkat-gabungan>
                 <?= ikon('list-ordered', 'mt-0.5 size-4 shrink-0') ?>
                 <span>Peringkat gabungan semua <?= esc(mb_strtolower((string) $namaSeri)) ?>: juri mengisi satu peringkat untuk semua <?= esc(mb_strtolower((string) $namaSeri)) ?> babak ini menurut waktu.</span>
             </p>
         <?php endif ?>
         <?php // Langkah berikutnya (F13-07, temuan alur F13-05). ?>
-        <div class="mt-3 rounded-xl bg-primary-50 p-3" data-langkah-babak>
+        <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3" data-langkah-babak>
             <p class="text-sm font-semibold text-gray-900"><?= esc($langkah) ?></p>
             <?php if ($bisaSusun && $teksLolos !== '') : ?>
                 <p class="mt-1 text-sm text-gray-700">Babak berikut sekarang: <strong data-lolos-berlaku><?= esc(ucfirst($teksLolos)) ?></strong>.</p>
@@ -138,11 +138,18 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
                     <?= komponen('tombol', ['label' => 'Susun babak berikut', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/susun'), 'varian' => 'kedua', 'ikon' => 'list-checks', 'ukuran' => 'kecil', 'atribut' => ['id' => 'tautan-susun-berikut', 'data-tautan-langkah' => 'susun']]) ?>
                 <?php endif ?>
                 <?php if ($babak['dibagi'] > 0) : ?>
-                    <?= komponen('tombol_pdf', ['href' => site_url('admin/seri/babak/' . $babak['id'] . '/lembar-acara/pdf'), 'tombol' => ['label' => 'Cetak lembar acara', 'varian' => 'hantu', 'ikon' => 'printer', 'ukuran' => 'kecil', 'atribut' => ['data-tautan-langkah' => 'lembar-acara']]]) ?>
-                    <?= komponen('tombol_pdf', ['href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf'), 'tombol' => ['label' => 'Unduh PDF nomor ini', 'varian' => 'hantu', 'ikon' => 'download', 'ukuran' => 'kecil']]) ?>
-                    <?php if ($babak['dikunci']) : ?>
-                        <?= komponen('tombol_unduh', ['jenis' => 'jpg', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/jpg'), 'label' => 'Unduh flyer JPG daftar start per heat ' . $babak['nama'], 'teks' => 'Flyer JPG daftar start', 'atribut' => ['data-flyer-jpg' => 'heat']]) ?>
-                    <?php endif ?>
+                    <?php
+                    // Lembar acara, PDF nomor, dan flyer JPG dalam satu menu Unduh (K305 butir 5).
+                    $butirUnduh = [
+                        ['jenis' => 'pdf', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/lembar-acara/pdf'), 'teks' => 'Cetak lembar acara', 'atribut' => ['data-tautan-langkah' => 'lembar-acara']],
+                        ['jenis' => 'pdf', 'href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf'), 'teks' => 'Daftar heat nomor ini'],
+                    ];
+
+                    if ($babak['dikunci']) {
+                        $butirUnduh[] = ['jenis' => 'jpg', 'href' => site_url('admin/seri/babak/' . $babak['id'] . '/jpg'), 'teks' => 'Flyer daftar start', 'atribut' => ['data-flyer-jpg' => 'heat']];
+                    }
+                    ?>
+                    <?= komponen('menu_unduh', ['butir' => $butirUnduh, 'ukuran' => 'kecil', 'namaAksesibel' => 'Unduh lembar acara, daftar heat, atau flyer']) ?>
                 <?php endif ?>
             </div>
         </div>
@@ -236,11 +243,11 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
 
             <?php foreach ($perSeri as $seri => $daftar) : ?>
                 <div class="border-b border-gray-100 last:border-b-0" data-seri-admin="<?= $seri ?>">
-                    <h3 class="bg-gray-50 px-4 py-2 text-sm font-bold tracking-wide text-oranye-700 uppercase sm:px-5"><?= esc($judulSeri($seri)) ?> <span class="font-semibold text-gray-600 normal-case">(<?= count($daftar) ?>)</span></h3>
+                    <h3 class="bg-gray-50 px-4 py-2 text-sm font-bold tracking-wide text-gray-700 uppercase sm:px-5"><?= esc($judulSeri($seri)) ?> <span class="font-semibold text-gray-600 normal-case">(<?= count($daftar) ?>)</span></h3>
                     <ol class="grid gap-2 p-3 sm:p-4 md:grid-cols-2 xl:grid-cols-3" aria-label="<?= esc($judulSeri($seri), 'attr') ?>">
                         <?php foreach (array_values($daftar) as $urut => $p) : ?>
                             <?php $g = $galat[$p['id']] ?? null; $t = $tanda[$p['kunci']] ?? null; $awal = 'posisi-' . $p['id']; ?>
-                            <li class="flex items-start gap-2 rounded-xl border p-2.5 <?= $g !== null ? 'border-red-300 bg-red-50' : ($t !== null ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-white') ?>" data-baris-seri="<?= $p['id'] ?>">
+                            <li class="flex items-start gap-2 rounded-xl border p-2.5 <?= $g !== null ? 'border-red-300 bg-red-50' : 'border-gray-200 bg-white' ?>" data-baris-seri="<?= $p['id'] ?>">
                                 <span class="w-6 shrink-0 pt-0.5 text-end text-sm font-bold text-gray-500 tabular-nums" data-nomor-urut><?= $urut + 1 ?>.</span>
                                 <div class="min-w-0 flex-1">
                                     <p class="text-sm font-semibold break-words text-gray-900">

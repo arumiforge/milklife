@@ -43,8 +43,10 @@ $kartu = kelas_kartu();
                 <p class="mt-1 text-sm text-gray-600">Hanya pendaftaran Lunas. Juara, klasemen, dan rekor hanya dari nomor yang hasilnya sudah terbit. Pendaftaran susulan dihitung sebagai atlet, tidak dihitung dalam uang. Bagian uang hanya ada di laporan ini, tidak di halaman Ringkasan.</p>
             </div>
             <div class="flex flex-wrap gap-2">
-                <?= komponen('tombol_pdf', ['href' => site_url('admin/laporan-akhir/pdf'), 'tombol' => ['label' => 'Unduh PDF', 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['id' => 'pdf-laporan-akhir']]]) ?>
-                <?= komponen('tombol', ['label' => 'Unduh Excel', 'href' => site_url('admin/laporan-akhir/excel'), 'varian' => 'kedua', 'ikon' => 'file-spreadsheet', 'atribut' => ['id' => 'excel-laporan-akhir']]) ?>
+                <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh laporan akhir', 'butir' => [
+                    ['jenis' => 'pdf', 'href' => site_url('admin/laporan-akhir/pdf'), 'atribut' => ['id' => 'pdf-laporan-akhir']],
+                    ['jenis' => 'excel', 'href' => site_url('admin/laporan-akhir/excel'), 'atribut' => ['id' => 'excel-laporan-akhir']],
+                ]]) ?>
             </div>
         </div>
         <?php if ($adaTerbit) : ?>

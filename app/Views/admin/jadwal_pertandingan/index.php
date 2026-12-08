@@ -161,8 +161,8 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
     </p>
 
     <?php if ($petunjuk['daftar'] !== []) : ?>
-        <section id="langkah-berikutnya" class="rounded-2xl border border-yellow-300 bg-yellow-50 p-4 sm:p-5" aria-labelledby="judul-langkah-berikutnya" data-langkah-berikutnya>
-            <h2 id="judul-langkah-berikutnya" class="flex items-center gap-2 text-lg font-bold text-yellow-900"><?= ikon('triangle-alert', 'size-5 shrink-0') ?>Langkah berikutnya</h2>
+        <section id="langkah-berikutnya" class="rounded-2xl border border-yellow-200 bg-yellow-50 p-4 sm:p-5" aria-labelledby="judul-langkah-berikutnya" data-langkah-berikutnya>
+            <h2 id="judul-langkah-berikutnya" class="flex items-center gap-2 text-lg font-bold text-gray-900"><?= ikon('triangle-alert', 'size-5 shrink-0 text-yellow-700') ?>Langkah berikutnya</h2>
             <ul class="mt-2 list-disc space-y-1 ps-5 text-sm text-gray-900">
                 <?php foreach (array_slice($petunjuk['daftar'], 0, 5) as $p) : ?>
                     <li><?= esc($p['pesan']) ?><?php if ($p['tautan'] !== null) : ?> <a href="<?= esc($p['tautan'], 'attr') ?>" class="font-semibold text-primary-700 underline">Buka</a><?php endif ?></li>
@@ -204,15 +204,20 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
                 <h2 class="text-lg font-bold text-gray-900">Unduh jadwal</h2>
                 <p class="mt-1 text-sm text-gray-600">PDF per hari untuk dicetak atau dibagikan ke grup ofisial. Flyer JPG per hari untuk media sosial (1080 × 1350; ZIP bila lebih dari satu gambar). Simpan jadwal dulu supaya perubahan ikut tercetak.</p>
                 <div class="mt-3 flex flex-wrap gap-2">
-                    <div class="contents" data-unduh-hari>
-                        <?php foreach ($hari as $h) : ?>
-                            <?= komponen('tombol_pdf', ['href' => site_url('admin/jadwal-pertandingan/' . $h . '/pdf'), 'tombol' => ['label' => 'PDF ' . $hariPendek($h), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh PDF jadwal ' . JadwalPertandingan::namaHari($h)]]]) ?>
-                            <?= komponen('tombol_unduh', ['jenis' => 'jpg', 'href' => site_url('admin/jadwal-pertandingan/' . $h . '/jpg'), 'label' => 'Unduh flyer JPG jadwal ' . JadwalPertandingan::namaHari($h), 'teks' => 'Flyer JPG ' . $hariPendek($h), 'tambat' => 'awal', 'atribut' => ['data-flyer-jpg' => 'jadwal']]) ?>
-                        <?php endforeach ?>
-                    </div>
-                    <?php if ($terjadwal > 0) : ?>
-                        <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/jadwal-pertandingan/excel'), 'label' => 'Unduh Excel jadwal semua hari', 'teks' => 'Excel semua hari', 'atribut' => ['data-unduh-excel-jadwal' => '']]) ?>
-                    <?php endif ?>
+                    <?php
+                    // Satu tombol Unduh bermenu (K305 butir 5): PDF dan flyer JPG per hari, Excel semua hari.
+                    $butirUnduhJadwal = [];
+
+                    foreach ($hari as $h) {
+                        $butirUnduhJadwal[] = ['jenis' => 'pdf', 'grup' => JadwalPertandingan::namaHari($h), 'href' => site_url('admin/jadwal-pertandingan/' . $h . '/pdf'), 'teks' => 'PDF ' . $hariPendek($h)];
+                        $butirUnduhJadwal[] = ['jenis' => 'jpg', 'grup' => JadwalPertandingan::namaHari($h), 'href' => site_url('admin/jadwal-pertandingan/' . $h . '/jpg'), 'teks' => 'Flyer JPG ' . $hariPendek($h), 'atribut' => ['data-flyer-jpg' => 'jadwal']];
+                    }
+
+                    if ($terjadwal > 0) {
+                        $butirUnduhJadwal[] = ['jenis' => 'excel', 'grup' => 'Semua hari', 'href' => site_url('admin/jadwal-pertandingan/excel'), 'teks' => 'Excel semua hari', 'atribut' => ['data-unduh-excel-jadwal' => '']];
+                    }
+                    ?>
+                    <?= komponen('menu_unduh', ['label' => 'Unduh jadwal', 'butir' => $butirUnduhJadwal, 'atribut' => ['data-unduh-hari' => true]]) ?>
                 </div>
             </div>
             <?php if ($terjadwal > 0) : ?>
@@ -220,15 +225,16 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
                     <h2 class="text-lg font-bold text-gray-900">Buku Acara, Buku Hasil, dan jadwal cetak</h2>
                     <p class="mt-1 text-sm text-gray-600">Untuk petugas lomba, huruf ketik seperti buku panitia. Buku Acara berisi jadwal dengan nomor halaman, lalu daftar start tiap acara. Buku Hasil berisi hasil yang sudah terbit, per nomor. Hanya atlet lunas yang tercetak. Buku semua hari bisa makan waktu sampai setengah menit. Sampul dan kaki halaman diatur di <a href="<?= site_url('admin/pengaturan/buku') ?>" class="font-semibold text-primary-700 underline">Pengaturan Buku</a>.</p>
                     <div class="mt-3 flex flex-wrap gap-2">
-                        <?= komponen('tombol_pdf', ['href' => site_url('admin/buku-acara/pdf'), 'tombol' => ['label' => 'Unduh Buku Acara', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'book-open', 'atribut' => ['aria-label' => 'Unduh Buku Acara semua hari']]]) ?>
-                        <?php foreach ($hari as $h) : ?>
-                            <?= komponen('tombol_pdf', ['href' => site_url('admin/buku-acara/pdf?hari=' . $h), 'tombol' => ['label' => 'Buku ' . $hariPendek($h), 'varian' => 'hantu', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh Buku Acara ' . JadwalPertandingan::namaHari($h)]]]) ?>
-                        <?php endforeach ?>
+                        <?php
+                        // Satu tombol bermenu per dokumen (K305 butir 5): semua hari lalu per hari.
+                        $butirPerHari = static fn (string $alamat, string $awalan): array => array_merge(
+                            [['jenis' => 'pdf', 'href' => site_url($alamat), 'teks' => 'Semua hari']],
+                            array_map(static fn (string $h): array => ['jenis' => 'pdf', 'href' => site_url($alamat . '?hari=' . $h), 'teks' => $awalan . $hariPendek($h)], $hari),
+                        );
+                        ?>
+                        <?= komponen('menu_unduh', ['label' => 'Unduh Buku Acara', 'ikon' => 'book-open', 'ukuran' => 'kecil', 'butir' => $butirPerHari('admin/buku-acara/pdf', 'Buku ')]) ?>
                         <?= komponen('tombol_pdf', ['href' => site_url('admin/hasil/buku/pdf'), 'tombol' => ['label' => 'Unduh Buku Hasil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'book-open', 'atribut' => ['aria-label' => 'Unduh Buku Hasil semua hari', 'data-unduh-buku-hasil' => '']]]) ?>
-                        <?= komponen('tombol_pdf', ['href' => site_url('admin/jadwal-cetak/pdf'), 'tombol' => ['label' => 'Unduh jadwal cetak', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'printer', 'atribut' => ['aria-label' => 'Unduh jadwal cetak semua hari']]]) ?>
-                        <?php foreach ($hari as $h) : ?>
-                            <?= komponen('tombol_pdf', ['href' => site_url('admin/jadwal-cetak/pdf?hari=' . $h), 'tombol' => ['label' => 'Jadwal ' . $hariPendek($h), 'varian' => 'hantu', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh jadwal cetak ' . JadwalPertandingan::namaHari($h)]]]) ?>
-                        <?php endforeach ?>
+                        <?= komponen('menu_unduh', ['label' => 'Unduh jadwal cetak', 'ikon' => 'printer', 'ukuran' => 'kecil', 'butir' => $butirPerHari('admin/jadwal-cetak/pdf', 'Jadwal ')]) ?>
                     </div>
                 </div>
             <?php endif ?>
@@ -352,9 +358,9 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
                 <?php foreach (array_values(array_filter($hari, static fn (string $h): bool => $h === $tab)) as $tanggal) : ?>
                     <?php $grupHari = SesiLomba::kelompokkan(JadwalPertandingan::barisHari($tanggal, $babak, $butir, false), $sesiHari[$tanggal] ?? []); ?>
                     <section class="border-t border-gray-200" aria-labelledby="judul-hari-<?= $tanggal ?>" data-kelompok="hari" data-kelompok-hari="<?= esc($tanggal, 'attr') ?>">
-                        <div class="flex flex-wrap items-center gap-x-3 bg-primary-50 px-4 py-1.5 sm:px-6">
+                        <div class="flex flex-wrap items-center gap-x-3 bg-gray-50 px-4 py-1.5 sm:px-6">
                             <input type="checkbox" class="<?= $kelasCentang ?>" aria-label="<?= esc('Centang semua baris ' . JadwalPertandingan::namaHari($tanggal), 'attr') ?>" data-centang-kelompok>
-                            <h3 id="judul-hari-<?= $tanggal ?>" class="flex-1 text-base font-bold text-primary-900"><?= esc(JadwalPertandingan::namaHari($tanggal)) ?></h3>
+                            <h3 id="judul-hari-<?= $tanggal ?>" class="flex-1 text-base font-bold text-gray-900"><?= esc(JadwalPertandingan::namaHari($tanggal)) ?></h3>
                             <?= komponen('tombol_pdf', ['href' => site_url('admin/jadwal-pertandingan/' . $tanggal . '/pdf'), 'pemicu' => '<a href="' . site_url('admin/jadwal-pertandingan/' . $tanggal . '/pdf') . '" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-700 underline">' . ikon('download', 'size-4') . 'PDF ' . esc($hariPendek($tanggal)) . '</a>']) ?>
                         </div>
                         <?php foreach ($grupHari as $g) : ?>

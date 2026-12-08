@@ -76,7 +76,7 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
                 <p class="mt-1 text-gray-600">Judul Inggris (slogan, judul editorial) selalu diberi keterangan berbahasa Indonesia; tombol dan menu tetap Indonesia.</p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                <?= komponen('tombol', ['label' => 'Cek Pendaftaran', 'varian' => 'oranye', 'ukuran' => 'besar', 'gaya' => 'kuas', 'ikon' => 'search']) ?>
+                <?= komponen('tombol', ['label' => 'Cek Pendaftaran', 'varian' => 'oranye', 'ukuran' => 'besar', 'gaya' => 'kuas', 'ikon' => 'search', 'panel' => false]) ?>
                 <span class="text-sm text-gray-500">'gaya' => 'kuas' (tombol-utama-berart tombol-kuas): hanya tombol pembuka halaman depan</span>
             </div>
             <div>

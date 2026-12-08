@@ -106,7 +106,7 @@ final class BerandaPengaturanPolaHalamanTest extends UjiBasisData
         $pesan   = $xpath->query('//main//*[@data-pesan="pesan_sukses"][@role="status"]')->item(0);
         $this->assertNotNull($pesan);
         $this->assertStringContainsString('Data acara tersimpan.', $pesan->textContent);
-        $this->assertStringContainsString('bg-green-50', $pesan->getAttribute('class'));
+        $this->assertStringContainsString('border-gray-200 bg-white', $pesan->getAttribute('class'), 'Pesan sukses panel netral (K305 butir 4).');
     }
 
     public function testGagalKarenaKeadaanDataDialihkanDenganPesanGalat(): void

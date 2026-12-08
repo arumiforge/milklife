@@ -5,9 +5,11 @@
  * - Klik, Enter, Spasi, atau panah bawah pada tombol membuka menu dan memfokus
  *   pilihan pertama; panah atas/bawah, Home, dan End berpindah pilihan; Esc
  *   menutup dan kembali ke tombol; Tab atau klik di luar menutup.
- * - Pilihan PDF kertas lain (`data-kertas-dari`) disusun ulang dari alamat
- *   pilihan PDF sebelumnya (`data-kertas-dasar`) setiap kali menu dibuka, jadi
- *   saringan tabel yang mengubah `href` pilihan bawaan tetap ikut.
+ * - Pilihan kertas PDF (`[data-kertas]`, A4 atau F4) di atas menu: pilihan
+ *   terakhir disimpan di `localStorage` (`milklife-kertas-pdf`, sama dengan
+ *   `tombol-pdf.js`); tanpa simpanan, kertas bawaan menu
+ *   (`data-kertas-bawaan`). `?kertas=` baru dipasang ke alamat PDF saat
+ *   diklik, jadi saringan tabel yang mengubah `href` tetap ikut.
  * - Menu `position: fixed` di bawah tombol, rata kanan (di atasnya bila ruang
  *   bawah kurang), jadi tidak terpotong wadah bergeser.
  */
@@ -16,7 +18,26 @@
 
     var JARAK = 4;
     var TEPI = 8;
+    var KUNCI = 'milklife-kertas-pdf';
+    var KERTAS = ['f4', 'a4'];
     var terbuka = null;
+
+    function bacaPilihan() {
+        try {
+            var nilai = window.localStorage.getItem(KUNCI);
+            return KERTAS.indexOf(nilai) === -1 ? null : nilai;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function simpanPilihan(kertas) {
+        try {
+            window.localStorage.setItem(KUNCI, kertas);
+        } catch (e) {
+            // Penyimpanan diblokir: pilihan tidak diingat.
+        }
+    }
 
     function bagian(wadah) {
         return {
@@ -26,28 +47,42 @@
     }
 
     function pilihan(menu) {
-        return Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]'));
+        return Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"]'));
     }
 
-    function alamatKertas(href, kertas) {
+    function tandaiKertas(wadah, kertas) {
+        Array.prototype.forEach.call(wadah.querySelectorAll('[data-kertas]'), function (t) {
+            t.setAttribute('aria-checked', t.getAttribute('data-kertas') === kertas ? 'true' : 'false');
+        });
+    }
+
+    function kertasTerpilih(wadah) {
+        var t = wadah.querySelector('[data-kertas][aria-checked="true"]');
+        return t ? t.getAttribute('data-kertas') : (wadah.getAttribute('data-kertas-bawaan') || 'a4');
+    }
+
+    function segarkan(wadah) {
+        tandaiKertas(wadah, bacaPilihan() || wadah.getAttribute('data-kertas-bawaan') || 'a4');
+    }
+
+    /** Pasang `?kertas=` pilihan ke alamat PDF tepat sebelum diunduh. */
+    function pasangKertas(wadah, tautan) {
+        var href = tautan.getAttribute('href');
+        if (!href) {
+            return;
+        }
         try {
             var alamat = new URL(href, window.location.href);
-            alamat.searchParams.set('kertas', kertas);
-            return alamat.href;
-        } catch (e) {
-            return href;
-        }
-    }
-
-    function segarkan(menu) {
-        var dasar = null;
-        pilihan(menu).forEach(function (a) {
-            if (a.hasAttribute('data-kertas-dasar')) {
-                dasar = a;
-            } else if (a.hasAttribute('data-kertas-dari') && dasar && dasar.getAttribute('href')) {
-                a.setAttribute('href', alamatKertas(dasar.getAttribute('href'), a.getAttribute('data-kertas')));
+            var kertas = kertasTerpilih(wadah);
+            if (kertas === (wadah.getAttribute('data-kertas-bawaan') || 'a4')) {
+                alamat.searchParams.delete('kertas');
+            } else {
+                alamat.searchParams.set('kertas', kertas);
             }
-        });
+            tautan.setAttribute('href', alamat.href);
+        } catch (e) {
+            // Alamat tidak terbaca: unduh dengan kertas bawaan.
+        }
     }
 
     function letakkan(wadah) {
@@ -84,7 +119,7 @@
     function buka(wadah, fokusAkhir) {
         var b = bagian(wadah);
         tutup(false);
-        segarkan(b.menu);
+        segarkan(wadah);
         b.menu.hidden = false;
         b.pemicu.setAttribute('aria-expanded', 'true');
         terbuka = wadah;
@@ -119,7 +154,20 @@
         }
         if (terbuka && !terbuka.contains(e.target)) {
             tutup(false);
-        } else if (terbuka && e.target.closest && e.target.closest('[role="menuitem"]')) {
+            return;
+        }
+        var radio = terbuka && e.target.closest ? e.target.closest('[data-kertas]') : null;
+        if (radio) {
+            tandaiKertas(terbuka, radio.getAttribute('data-kertas'));
+            simpanPilihan(radio.getAttribute('data-kertas'));
+            radio.focus();
+            return;
+        }
+        var butir = terbuka && e.target.closest ? e.target.closest('[role="menuitem"]') : null;
+        if (butir) {
+            if (butir.getAttribute('data-menu-unduh-jenis') === 'pdf') {
+                pasangKertas(terbuka, butir);
+            }
             // Unduhan berjalan; menu ditutup supaya tidak tertinggal terbuka.
             window.setTimeout(function () { tutup(false); }, 0);
         }

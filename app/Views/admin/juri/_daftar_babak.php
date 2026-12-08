@@ -58,7 +58,7 @@ if ($bawaan) {
 }
 ?>
 <?php if ($bawaan) : ?>
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-primary-50 px-3 py-2 text-sm text-primary-900" data-saringan-bawaan>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-800" data-saringan-bawaan>
         <p class="flex min-w-0 flex-1 basis-60 items-start gap-1.5">
             <?= ikon('list-filter', 'mt-0.5 size-4 shrink-0') ?>
             <span>Yang tampil: babak <?= esc($keteranganBawaan) ?>.</span>
@@ -132,7 +132,7 @@ if ($bawaan) {
                 }
                 ?>
                 <li class="min-w-0">
-                    <a href="<?= esc(JuriController::alamatBabak($alamat, $b['id'], $kueriDaftar), 'attr') ?>" class="group/babak flex h-full items-start gap-2 rounded-xl border border-gray-200 p-2.5 hover:border-primary-600 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-100" data-babak-juri="<?= $b['id'] ?>">
+                    <a href="<?= esc(JuriController::alamatBabak($alamat, $b['id'], $kueriDaftar), 'attr') ?>" class="group/babak flex h-full items-start gap-2 rounded-xl border border-gray-200 p-2.5 hover:border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-100" data-babak-juri="<?= $b['id'] ?>">
                         <span class="w-6 shrink-0 pt-0.5 text-end text-sm font-bold text-gray-500 tabular-nums" data-nomor-urut><?= $urut + 1 ?>.</span>
                         <span class="min-w-0 flex-1">
                             <span class="flex flex-wrap items-baseline gap-x-2">

@@ -75,7 +75,7 @@ foreach ($nomor as $n) {
                 <legend class="<?= $kelasLabel ?>">Jenis</legend>
                 <div class="flex flex-wrap gap-2">
                     <?php foreach (ButirJadwal::JENIS as $kode => $sebutan) : ?>
-                        <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm font-semibold text-gray-900 has-checked:border-primary-600 has-checked:bg-primary-50">
+                        <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm font-semibold text-gray-900 has-checked:border-gray-900 has-checked:bg-gray-50">
                             <input type="radio" name="jenis" value="<?= $kode ?>" class="size-4 border-gray-300 text-primary-700 focus:ring-primary-300"<?= $kode === $jenis ? ' checked' : '' ?> data-pilih-jenis>
                             <?= esc($sebutan) ?>
                         </label>
