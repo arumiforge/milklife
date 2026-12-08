@@ -1,69 +1,37 @@
 # Progres
 
-Diperbarui: 8 Desember 2026 (Tahap 16 gelombang 1–4 selesai, tinggal penutupan F16-10)
+Diperbarui: 8 Desember 2026 (Tahap 16 selesai dan diarsipkan, F16-10)
 
 ## Sedang berjalan
 
-### Tahap 16 — Tampilan hari lomba dan panel admin ringkas
+Tidak ada tahap yang sedang dikerjakan. Menunggu deploy Tahap 15 dan 16 serta jawaban pemilik atas butir konfirmasi Tahap 16.
 
-Direncanakan 8 Desember 2026 dari pesan dan wawancara pemilik (K317–K326). Dikerjakan **selama lomba** sebagai pengecualian pemilik (K317): PR hijau langsung digabung, dan **server diperbarui sekali setelah semua tugas Tahap 16 beres, kapan pun waktunya** (K327, menggantikan aturan pemasangan malam hari K317 butir 2). Diperiksa 8 Desember: tidak ada PR terbuka atau tugas tersisa yang sudah menangani permintaan ini. Paling banyak tiga sub-agen sekaligus (K212); berkas bersama `app/Config/Routes.php` dan `masukan.css` dirapikan koordinator saat rebase.
+### Tahap 16 (selesai)
 
-| Tugas | Status | Gelombang | PR |
-|---|---|---|---|
-| [F16-11 Cara start banyak nomor sekaligus](tugas/F16-11-cara-start-massal.md) (K326) | selesai | 1 | #405 |
-| [F16-01 Kapsul kepala bergradasi saat digulir, kaki putih empat kolom, Sponsor rata tengah](tugas/F16-01-kepala-kaki-sponsor.md) (K318) | selesai | 1 | #406 |
-| [F16-03 Halaman Cek Jadwal](tugas/F16-03-cek-jadwal.md) (K319 butir 1) | selesai | 1 | #407 |
-| [F16-04 Unduh jadwal publik PDF/JPG tanpa ZIP](tugas/F16-04-unduh-jadwal-gambar.md) (K320) | selesai | 2 | #409 |
-| [F16-02 Tombol kepala, hero, dan menu diatur dari panel](tugas/F16-02-tombol-menu-diatur.md) (K319) | selesai | 2 | #411 |
-| [F16-07 Tahap berikutnya di dasbor diatur dari panel](tugas/F16-07-tahap-dasbor-diatur.md) (K323; migrasi `2026-12-09-100000`) | selesai | 2 | #410 |
-| [F16-05 UPP dan ISHOMA di menu Istilah](tugas/F16-05-istilah-upp-ishoma.md) (K321) | selesai | 3 | #412 |
-| [F16-08 Tabel panel ringkas](tugas/F16-08-tabel-admin-ringkas.md) (K324) | selesai | 3 | #414 |
-| [F16-09 Pil di halaman Pengaturan yang penuh](tugas/F16-09-pil-pengaturan.md) (K325) | selesai | 3 | #415 |
-| [F16-06 Jendela pesan untuk tindakan penting](tugas/F16-06-jendela-pesan-admin.md) (K322) | selesai | 4 | #418 |
-| [F16-10 Penutupan Tahap 16](tugas/F16-10-penutupan-tahap-16.md) | rencana | sesudah 4 | |
+Tahap 16 — Tampilan hari lomba dan panel admin ringkas **selesai 8 Desember 2026** dan dipindah ke [`agent/arsip/tahap-16.md`](arsip/tahap-16.md). Dikerjakan selama lomba sebagai pengecualian pemilik (K317): F16-01 sampai F16-09 dan F16-11 (#405–#418), sisipan K328 menu bawah ponsel (#417), penutupan F16-10. Deploy sekali kapan pun (K327): lihat **Daftar periksa deploy Tahap 16** di bagian Berikutnya.
 
-Urutan gelombang mengikuti berkas yang disentuh dan kebutuhan hari lomba: F16-11 paling dulu karena cara start harus terisi sebelum heat dibagi (K326); F16-02 menunggu kaki F16-01 dan rute Cek Jadwal F16-03; F16-05 menunggu bagian unduh `jadwal/index.php` F16-04; F16-08 menunggu kolom centang F16-11 di `nomor_lomba/index.php`; F16-09 menunggu bagian Tombol dan menu F16-02 di `halaman_depan.php`; F16-06 menyentuh banyak pengendali sehingga berjalan sendiri setelah F16-08 dan F16-09.
+**Untuk dikonfirmasi pemilik** (pilihan sub-agen yang berbeda dari bunyi keputusan; bila pemilik setuju, cukup dicatat; bila tidak, jadi tugas kecil):
 
-Catatan gelombang 1 (untuk tugas berikutnya atau penutupan F16-10):
+1. Tombol dan menu (F16-02, K319): (a) selama pendaftaran dibuka dan Jadwal menyala, tombol hero kedua tetap "Lihat jadwal lomba", bukan Cek Pendaftaran seperti bunyi K319 butir 2; (b) pilihan tombol kepala hanya mengganti tombol Cek, Daftar tetap di sebelahnya selama pendaftaran dibuka; (c) mode arsip: hero mengabaikan pilihan admin, kepala dan menu tetap mengikuti; (d) Bagikan, notifikasi, dan Pasang aplikasi hanya bisa Lainnya atau Sembunyi; (e) pada Otomatis, butir yang sudah menjadi tombol kepala disembunyikan dari menu.
+2. Unduh jadwal JPG (F16-04, K320): hari dengan satu gambar bernama `jadwal-<hari>.jpg` tanpa `-1`.
+3. UPP di Buku Acara (F16-05, K321): judul ringkasan tetap "Upacara Penghormatan Pemenang" selama kepanjangan UPP di Istilah masih bawaan; keluaran lain memakai "upacara penyerahan piala".
+4. Jendela pesan (F16-06, K322): (a) bila jendela dan galat datang bersama, galat tampil sebagai kotak di bawah jendela; (b) jendela pendaftaran massal menjadi peringatan kuning bila sebagian baris tidak berubah.
+5. Tahap dasbor (F16-07, K323): delapan langkah lama (termasuk klasemen), bukan tujuh; tanggal langkah disalin dari Agenda sekali dan tidak mengikuti ubahan Agenda sesudahnya.
+6. Tabel ringkas (F16-08, K324): 24 per halaman (bukan 25) supaya kisi 2 dan 3 kolom penuh; Daftar peserta hari lomba tidak berhalaman.
+7. Pil Pengaturan (F16-09, K325): nama dan pengelompokan pil sedikit berbeda dari berkas tugas (lihat arsip Tahap 16, catatan gelombang 3).
 
-- Komentar blok F15-31 di `masukan.css` (sekitar baris 2280) masih menyebut "kaki tiga kolom" di antara permukaan bergradasi; ganti menjadi "baris bawah kaki dan kapsul kepala" saat ada PR yang menyentuh blok itu (F16-01 tidak boleh menyentuhnya).
-- `HasilCaraStartTest::testJudulSeriDanTempatHasil` bisa gagal bergantung urutan uji di satu basis data ("Section 1" alih-alih "Kelompok 1", sisa Istilah dari uji lain); terjadi juga di `main` sebelum F16-11. Belum diperbaiki.
-- Formulir ubah satu nomor belum mencatat riwayat admin saat cara start diganti (pengisian massal F16-11 mencatatnya); tindak lanjut kecil bila pemilik mau.
-- Cek Jadwal memakai sebutan keadaan halaman Jadwal (Belum mulai, Berlangsung, Selesai) dan menampilkan 30 atlet pertama dengan ajakan mempersempit pencarian bila lebih.
-
-Catatan gelombang 2 dan F16-05:
-
-- Deploy Tahap 16 menjalankan migrasi `2026-12-09-100000_BuatTabelLangkahDasbor` (F16-07, hanya menambah tabel `langkah_dasbor`); langkah dasbor terisi sendiri saat dasbor pertama dibuka (delapan langkah lama, termasuk klasemen, bukan tujuh seperti K323). Tanggal langkah disalin dari Agenda sekali saat terisi dan tidak mengikuti ubahan Agenda sesudahnya.
-- Jadwal publik JPG (F16-04): hari dengan satu gambar bernama `jadwal-<hari>.jpg` tanpa `-1`; hari dengan banyak gambar `-1`, `-2`, dan seterusnya.
-- **Untuk dikonfirmasi pemilik (F16-02, K319):** (1) selama pendaftaran dibuka dan Jadwal menyala, tombol hero kedua tetap "Lihat jadwal lomba" (perilaku F15-40), bukan Cek Pendaftaran seperti bunyi K319 butir 2; (2) pilihan tombol kepala admin hanya mengganti tombol Cek, Daftar tetap di sebelahnya selama pendaftaran dibuka; label pengganti hanya untuk tombol yang dipilih; (3) mode arsip: hero mengabaikan pilihan admin, kepala dan menu tetap mengikuti; (4) Bagikan, notifikasi, dan Pasang aplikasi hanya bisa Lainnya atau Sembunyi; (5) pada Otomatis, butir yang sudah menjadi tombol kepala disembunyikan dari menu. `app/Config/HalamanDepan.php` masih menyimpan bawaan `bilah_atas_*` untuk pembacaan awal sekali.
-- **Untuk dikonfirmasi pemilik (F16-05, K321):** judul ringkasan UPP di Buku Acara tetap "Upacara Penghormatan Pemenang" (sebutan panitia) selama kepanjangan UPP di Istilah masih bawaan, sedangkan keluaran lain memakai "upacara penyerahan piala"; satu baris di `BukuAcara::judulUpp()` bila pemilik ingin satu sebutan.
-
-Catatan gelombang 3:
-
-- Tabel panel ringkas (F16-08): Galeri foto dan daftar hari Lembar juri/Isian wasit berhalaman 24 (bukan 25 seperti K324) supaya kisi 2 dan 3 kolom berakhir penuh; Daftar peserta hari lomba tidak berhalaman (dikelompokkan per KU). Bilah saringan Nomor lomba masih dua baris di 1024 px; tabel lebar (Atlet, Rekap kehadiran per atlet) tetap bergulir mendatar di dalam bingkainya.
-- Pil Pengaturan (F16-09): nama dan pengelompokan pil sedikit berbeda dari berkas tugas (Pendaftaran "Batas dan regu" termasuk Tampilan usia; isian WhatsApp di pil Tombol dan menu; Buku "Kaki halaman" terpisah dari "Kop dan logo"; Sobat MilkLife pil "Sambungan"; Pengumuman pil "Pratinjau"; Cadangan impor di "Unduh dan impor"). Tautan lama berjangkar (`cadangan#salinan-r2`) dialihkan ke pil yang benar. Menyalakan Pengumuman tanpa judul kini kembali ke `?tab=pengumuman#judul` dengan pesan.
-
-Sisipan pemilik 8 Desember (K328): menu bawah ponsel pada masa lomba tanpa Cek Jadwal (labelnya terpotong): Beranda, Jadwal, Hasil, Bantuan, Bagikan (`MenuPublik::bawah()`, #417).
-
-Catatan gelombang 4:
-
-- Jendela pesan panel (F16-06): simpanan dan tindakan penting memakai `pesan_jendela()` (jendela `<dialog>` dengan daftar yang berubah, mis. "Batas atlet per sekolah pada satu nomor: 25 → 30"); `pesan_sukses` biasa menjadi pesan singkat yang hilang sendiri sekitar 6 detik; `pesan_galat` biasa menjadi jendela "Belum berhasil". Galat yang menyertai isian bertanda merah tetap kotak lewat `->with('pesan_singkat', true)` (Jadwal, Hasil, Seri, Tabel skor, dan enam halaman hari lomba seperti Daftar ulang). Pengendali baru ikut pola ini. Tanpa migrasi.
-- **Untuk dikonfirmasi pemilik (F16-06, K322):** (1) bila jendela dan galat datang bersama, galat tampil sebagai kotak di bawah jendela (mis. peringatan Seri bagi bahwa batas 3 atlet per sekolah tidak terpenuhi); (2) jendela pendaftaran massal menjadi peringatan kuning bila sebagian baris tidak berubah, galat merah hanya bila tidak ada yang berhasil.
+Tindak lanjut kecil yang belum dikerjakan (dari catatan gelombang 1): komentar "kaki tiga kolom" di blok F15-31 `masukan.css`; `HasilCaraStartTest::testJudulSeriDanTempatHasil` bisa gagal bergantung urutan uji; ubah satu nomor belum mencatat riwayat admin saat cara start diganti.
 
 ### Tahap 15 (selesai)
 
-Tahap 15 — Setelah lomba Seri 2 **selesai 8 Desember 2026** dan dipindah ke [`agent/arsip/tahap-15.md`](arsip/tahap-15.md). Semua tugasnya dikerjakan lebih awal atas permintaan pemilik (pengecualian K260 butir 1), termasuk penutupan F15-04 (K316): F15-01 sampai F15-42 kecuali F15-21 (digabung ke F15-15, K294), PR #334–#399.
-
-- **Dua berkas tugas bernomor F15-05**: `agent/tugas/F15-05-bib-khusus.md` (BIB khusus, K268, #335, 4 Desember 2026) dan `agent/tugas/F15-05-ubah-pendaftaran-hapus-eksplisit.md` (ubah pendaftaran hapus eksplisit, K270, #372, 7 Desember 2026). Keduanya selesai; nomornya tidak diubah supaya tautan lama tetap benar. Sebut dengan nama berkasnya bila perlu dibedakan.
-- BIB khusus (F15-05, K268) sebelumnya belum tercatat di sini: menu **Hari lomba > BIB > BIB khusus**, hanya akun admin; BIB bernama di luar sistem pendaftaran (tanpa biaya, rekap, heat, hasil), nomor melanjutkan nomor terakhir KU setelah BIB cadangan, unduh JPG per BIB dan ZIP. Deploy menjalankan migrasi `2026-12-04-210000` (tabel `bib_khusus`).
-- Lomba 9–12 Desember 2026; sampai 13 Desember `main` hanya menerima dokumen agen dan pengecualian pemilik (K260 butir 1), termasuk Tahap 16 (K317). Semua PR Tahap 15 kecuali #336 belum tercatat terpasang di server: lihat **Daftar periksa deploy Tahap 15** di bagian Berikutnya.
+Tahap 15 — Setelah lomba Seri 2 **selesai 8 Desember 2026**: [`agent/arsip/tahap-15.md`](arsip/tahap-15.md). Semua PR Tahap 15 kecuali #336 belum tercatat terpasang di server: lihat **Daftar periksa deploy Tahap 15** di bagian Berikutnya.
 
 ### Prompt sesi berikutnya
 
-Salin ke satu sesi baru (penutupan Tahap 16):
+Salin ke satu sesi baru (setelah pemilik menjawab butir konfirmasi Tahap 16):
 
 ```
-Kerjakan F16-10 Penutupan Tahap 16 repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, agent/ALUR-KERJA.md, dan agent/tugas/F16-10-penutupan-tahap-16.md. Arsipkan Tahap 16 ke agent/arsip/tahap-16.md (tabel tugas, PR #405–#418, catatan gelombang 1–4, sisipan K328) dan ringkas bagian Sedang berjalan. Tulis Daftar periksa deploy Tahap 16 di PROGRES (satu kali deploy kapan pun, K327; migrasi 2026-12-09-100000 tabel langkah_dasbor; periksa Tombol dan menu, langkah dasbor, Cek Jadwal, unduh jadwal JPG, jendela pesan, menu bawah ponsel K328). Perbarui panduan admin hari lomba dan rancangan web lalu buat ulang PDF (php spark dokumen:pdf) dengan baris revisi. Kumpulkan butir "Untuk dikonfirmasi pemilik" (F16-02, F16-04, F16-05, F16-06, F16-07, F16-08, F16-09) menjadi satu daftar untuk pemilik. Satu PR dokumen (judul dan isi bahasa Inggris), tunggu CI hijau, gabungkan, lalu tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+Kerjakan tindak lanjut Tahap 16 repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Tanyakan ke pemilik tujuh butir "Untuk dikonfirmasi pemilik" Tahap 16 di PROGRES yang belum dijawab, catat jawabannya di agent/KEPUTUSAN.md (K baru) dan agent/ATURAN.md bila aturannya berubah. Butir yang ditolak pemilik dikerjakan sebagai tugas kecil, satu tugas satu PR (judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI); jalankan uji yang terkena, tunggu CI hijau, gabungkan bila pemilik meminta, perbarui PROGRES. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
 ```
 
 ## Berikutnya
@@ -104,11 +72,29 @@ Satu kali deploy memasang semua PR Tahap 15. Waktu: malam 8 Desember, sebelum lo
     - [ ] **Pengaturan > Data acara > Mode arsip**: nyalakan **Mode arsip menyala**, isi ucapan terima kasih atau biarkan kosong untuk ucapan bawaan, lihat **Pratinjau**, lalu simpan (F15-03). Mematikannya mengembalikan web seperti semula.
     - [ ] **Hasil > Laporan akhir**: nyalakan **Tampilkan halaman Ringkasan** lalu **Simpan** supaya `/ringkasan` terbuka untuk umum (bawaan mati, 404) (F15-02); unduh Laporan akhir PDF dan Excel untuk panitia.
 
+### Daftar periksa deploy Tahap 16 (pemilik)
+
+Satu kali deploy kapan pun setelah Tahap 16 selesai (K327); boleh bersamaan dengan deploy Tahap 15 di atas, karena `mlk deploy` memasang isi `main` dan menjalankan semua migrasi yang belum. Rincian di panduan pemasangan produksi revisi 31 bagian 10. Kerjakan di staging dulu, lalu produksi.
+
+1. [ ] `mlk deploy staging`. Migrasi Tahap 16 hanya satu dan hanya menambah tabel:
+   - [ ] `2026-12-09-100000_BuatTabelLangkahDasbor` (F16-07: tabel `langkah_dasbor`). Periksa dengan `mlk staging spark migrate:status`.
+2. [ ] Buka **Dasbor** sekali: langkah **Tahap berikutnya** terisi sendiri (delapan langkah lama). Ubah, urutkan, atau tambah langkah di **Pengaturan > Tahap dasbor** bila perlu (F16-07).
+3. [ ] **Pengaturan > Halaman depan**, pil **Tombol dan menu**: periksa pilihan tombol kepala, tombol hero, dan tempat butir menu; bawaan **Otomatis** mengikuti keadaan pendaftaran dan masa lomba (F16-02).
+4. [ ] **Pengaturan > Istilah**, kelompok Jadwal: isi UPP dan ISHOMA bila panitia ingin sebutan lain (F16-05).
+5. [ ] **Pengaturan > Nomor lomba**: isi **Cara start** nomor yang belum diatur sekaligus lewat saringan dan kotak centang (F16-11).
+6. [ ] Periksa staging:
+   - [ ] Halaman publik di ponsel: kapsul kepala bergradasi saat digulir, kaki putih empat kolom, Sponsor rata tengah (F16-01); menu bawah masa lomba Beranda, Jadwal, Hasil, Bantuan, Bagikan (K328).
+   - [ ] `/cek-jadwal`: cari nama atlet atau sekolah, hasil 30 pertama dengan ajakan mempersempit pencarian (F16-03).
+   - [ ] Halaman Jadwal: **Unduh** PDF dan JPG per hari tanpa ZIP; hari dengan banyak gambar memberi beberapa JPG (F16-04).
+   - [ ] Panel: simpan satu pengaturan (jendela pesan mendaftar yang berubah), Daftar ulang **Ikut** (pesan singkat yang hilang sendiri), galat isian tetap kotak merah (F16-06); pil di Pengaturan yang penuh (F16-09); tabel ringkas berhalaman 24 (F16-08).
+7. [ ] `mlk deploy produksi`, lalu langkah 2–5 di produksi. Cloudflare tidak perlu dibersihkan (K253).
+8. [ ] Beri tahu admin: pesan simpan kini muncul di jendela; tekan **Tutup** atau Esc. Panduan admin hari lomba revisi 22 (`dokumen/pdf/panduan-admin-hari-lomba.pdf`) siap dibagikan.
+
 ### Lainnya
 
 - **Langkah panel tanpa kode** (panitia): nyalakan halaman Jadwal (produksi 7 Desember menjawab 404 di `/jadwal`) dan, saat lomba, sakelar "Tampilkan hasil di atas (hari lomba)"; perbaiki teks tahap "REGISTRASI ULANG, PENGAMBILAN NOMER BIB dan ID CARD" (NOMER → NOMOR, huruf besar-kecil) dan spasi sebelum tanda baca ("online .", "ulang :") di data acara; ganti teks kaki "Developed by : Mr. F" bila perlu; langkah panel K302 butir 6.
 - Ditunda tanpa berkas tugas: unduhan Word Rekap UPP (K291). Kolom Tanggal Daftar dan Waktu Lunas di Excel pendaftaran masih bentuk basis data (`2026-11-02 10:22:33`); ubah bila pemilik meminta (catatan F15-25).
-- Lomba 9–12 Desember 2026 (K186); Tahap 15 sudah ditutup; Tahap 16 direncanakan 8 Desember dan dikerjakan selama lomba (K317).
+- Lomba 9–12 Desember 2026 (K186); Tahap 15 dan Tahap 16 sudah ditutup (Tahap 16 dikerjakan selama lomba, K317).
 
 ## Selesai
 
@@ -129,9 +115,11 @@ Satu kali deploy memasang semua PR Tahap 15. Waktu: malam 8 Desember, sebelum lo
 - Tahap 13 — Hari lomba Seri 2: [`arsip/tahap-13.md`](arsip/tahap-13.md). Selesai 3 Desember 2026; F13-01 sampai F13-07 dan F13-09 (#274–#281), penutupan F13-08; tugas sisipan F13-10 sampai F13-14 (#283, #285–#288) dan penutupan F13-15.
 - Tahap 14 — Penyempurnaan sebelum hari lomba Seri 2: [`arsip/tahap-14.md`](arsip/tahap-14.md). Selesai 4 Desember 2026; F14-01 sampai F14-19 (#292–#322) dan gambar G14-01 (#312), G14-02 (#311), dan G14-03 (#324); sisipan #303, #307, #313.
 - Tahap 15 — Setelah lomba Seri 2 (dikerjakan sebelum lomba): [`arsip/tahap-15.md`](arsip/tahap-15.md). Selesai 8 Desember 2026 (K316); F15-01 sampai F15-42 tanpa F15-21 (digabung ke F15-15), termasuk dua berkas F15-05 (BIB khusus #335 dan ubah pendaftaran hapus eksplisit #372), PR #334–#399; sisipan K261–K269 (#327–#332, #336) dan K288–K290 (#351); penutupan F15-04.
+- Tahap 16 — Tampilan hari lomba dan panel admin ringkas: [`arsip/tahap-16.md`](arsip/tahap-16.md). Selesai 8 Desember 2026; F16-01 sampai F16-09 dan F16-11 (#405–#418), sisipan K328 (#417), penutupan F16-10.
 
 ## Menunggu pemilik
 
-- Deploy Tahap 15 ke staging dan produksi: daftar periksa di bagian Berikutnya (agen tidak punya akses ke VPS, K182).
+- Deploy Tahap 15 dan Tahap 16 ke staging dan produksi: daftar periksa di bagian Berikutnya (agen tidak punya akses ke VPS, K182).
+- Jawaban atas tujuh butir **Untuk dikonfirmasi pemilik** Tahap 16 di bagian Sedang berjalan.
 - Pemeriksaan di perangkat nyata yang tidak bisa dilakukan agen: kotak tanya Sobat di Android dan iPhone (F15-42), unggah foto Galeri ke R2 sungguhan (F15-01), dan videotron arena dengan rasio selain 16:9 (F15-23).
 - Temuan F11-26 dari luar server yang belum tercatat diperbaiki: `http://mac2026.web.id/` belum dialihkan ke `https://` dan staging belum mengirim `X-Robots-Tag: noindex`. Periksa dengan `sudo mlk periksa` di VPS.
