@@ -129,7 +129,7 @@ $kartu = kelas_kartu();
                         <ul class="flex flex-wrap gap-2" id="daftar-penanda">
                             <?php foreach ($penanda as $kode => $keterangan) : ?>
                                 <li class="min-w-0">
-                                    <button type="button" class="min-h-11 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-start hover:bg-primary-50 focus:outline-none focus:ring-4 focus:ring-primary-100" data-penanda="<?= esc($kode, 'attr') ?>"
+                                    <button type="button" class="min-h-11 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-start hover:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-primary-100" data-penanda="<?= esc($kode, 'attr') ?>"
                                         title="Tambahkan <?= esc($kode, 'attr') ?> ke pesan">
                                         <code class="text-sm font-semibold text-primary-800"><?= esc($kode) ?></code>
                                         <span class="block text-xs text-gray-600"><?= esc($keterangan) ?></span>

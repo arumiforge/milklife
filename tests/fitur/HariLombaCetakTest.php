@@ -107,7 +107,7 @@ final class HariLombaCetakTest extends UjiBasisData
         $halaman = $this->bukaSebagaiAdmin('admin/daftar-peserta');
         $halaman->assertOK();
         $halaman->assertSee('Lari 60 m putra');
-        $halaman->assertSee('Semua nomor:');
+        $halaman->assertSee('Unduh semua nomor');
 
         $html = (new DaftarPesertaPdf([$daftar]))->html();
         // Gaya mono resmi (F15-26, K298): kepala rata tengah, kaki seperti Buku Hasil.

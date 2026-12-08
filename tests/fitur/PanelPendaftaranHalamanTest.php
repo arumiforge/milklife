@@ -87,9 +87,11 @@ final class PanelPendaftaranHalamanTest extends UjiBasisData
         }
 
         $this->assertSame(site_url('admin/pendaftaran/excel'), $xpath->query('//a[@id="excel-pendaftaran"]')->item(0)->getAttribute('href'));
-        // Unduh Excel ikon saja dengan nama aksesibel lengkap; saringan dua isian
+        // Excel dan PDF dalam satu tombol Unduh bermenu (F15-38, K305 butir 5); saringan dua isian
         // per baris dan tombol aksi bertanda untuk tampilan ponsel (F11-10, K174).
-        $this->assertSame('Unduh Excel', $xpath->query('//a[@id="excel-pendaftaran"]')->item(0)->getAttribute('aria-label'));
+        $this->assertSame('menuitem', $xpath->query('//*[@data-menu-unduh]//a[@id="excel-pendaftaran"]')->item(0)->getAttribute('role'));
+        $this->assertSame(1, $xpath->query('//*[@data-menu-unduh]//a[@id="pdf-pendaftaran"]')->length);
+        $this->assertStringContainsString('Unduh', $xpath->query('//*[@data-menu-unduh]//button[@data-menu-unduh-pemicu]')->item(0)->textContent);
         $this->assertStringContainsString('grid-cols-2', $xpath->query('//form[@id="saringan-pendaftaran"]')->item(0)->getAttribute('class'));
         $this->assertSame(2, $xpath->query('//*[@data-tombol-aksi]')->length);
 

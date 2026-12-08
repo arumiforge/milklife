@@ -57,10 +57,10 @@ if ($jenis === 'babak' && $babak['jam_seri'] !== []) {
     $jamSeri = count($jamSeri) > 1 ? $jamSeri : [];
 }
 
+// UPP dan ISHOMA berlatar abu-abu muda, bukan oranye/hijau (K305 butir 4).
 $latar = match ($jenis) {
-    'upp'    => 'bg-oranye-50 text-oranye-800',
-    'ishoma' => 'bg-green-50 text-green-800',
-    default  => '',
+    'upp', 'ishoma' => 'bg-gray-50 text-gray-800',
+    default         => '',
 };
 ?>
 <li id="jadwal-<?= $awal ?>" class="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:grid-cols-[1.25rem_5rem_6rem_minmax(0,1fr)_10rem_11rem] lg:items-center lg:py-1.5 <?= $latar ?>" data-baris-jadwal="<?= $jenis === 'babak' ? $id : 'b' . $id ?>" data-jenis="<?= $jenis ?>">

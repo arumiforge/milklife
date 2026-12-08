@@ -56,11 +56,15 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
                 Sampul, logo, kaki halaman, dan penanda tangan diatur di <a href="<?= site_url('admin/pengaturan/buku') ?>" class="font-semibold text-primary-700 underline">Pengaturan Buku</a>.
             </p>
             <div class="mt-3 flex flex-wrap gap-2">
-                <?= komponen('tombol_pdf', ['href' => site_url('admin/hasil/buku/pdf'), 'tombol' => ['label' => 'Unduh Buku Hasil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'book-open', 'atribut' => ['aria-label' => 'Unduh Buku Hasil semua hari']]]) ?>
-                <?php foreach ($hari as $h) : ?>
-                    <?php [$namaHari, $sisa] = explode(', ', JadwalPertandingan::namaHari($h), 2) + [1 => '']; ?>
-                    <?= komponen('tombol_pdf', ['href' => site_url('admin/hasil/buku/pdf?hari=' . $h), 'tombol' => ['label' => 'Hasil ' . $namaHari . ' ' . explode(' ', $sisa)[0], 'varian' => 'hantu', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh Buku Hasil ' . JadwalPertandingan::namaHari($h)]]]) ?>
-                <?php endforeach ?>
+                <?php
+                // Buku Hasil semua hari dan per hari dalam satu menu Unduh (K305 butir 5).
+                $butirBuku = [['jenis' => 'pdf', 'href' => site_url('admin/hasil/buku/pdf'), 'teks' => 'Semua hari']];
+
+                foreach ($hari as $h) {
+                    $butirBuku[] = ['jenis' => 'pdf', 'href' => site_url('admin/hasil/buku/pdf?hari=' . $h), 'teks' => JadwalPertandingan::namaHari($h)];
+                }
+                ?>
+                <?= komponen('menu_unduh', ['butir' => $butirBuku, 'label' => 'Unduh Buku Hasil', 'ikon' => 'book-open', 'ukuran' => 'kecil']) ?>
                 <?= komponen('tombol_pdf', ['href' => site_url('admin/buku-acara/pdf'), 'tombol' => ['label' => 'Unduh Buku Acara', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'book-open', 'atribut' => ['aria-label' => 'Unduh Buku Acara semua hari']]]) ?>
             </div>
         </section>
@@ -97,7 +101,7 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
                     <?php foreach (['' => 'Semua'] + HasilController::KEADAAN_NOMOR as $kunci => $label) : ?>
                         <?php $aktif = $saringan['keadaan'] === $kunci; ?>
                         <li>
-                            <a href="<?= esc($alamatKeadaan($kunci), 'attr') ?>" class="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-semibold sm:w-auto <?= $aktif ? 'border-primary-700 bg-primary-700 text-white' : 'border-gray-300 bg-white text-gray-900 hover:bg-gray-50' ?> focus:outline-none focus:ring-4 focus:ring-primary-100"<?= $aktif ? ' aria-current="true"' : '' ?> data-keadaan="<?= esc($kunci === '' ? 'semua' : $kunci, 'attr') ?>">
+                            <a href="<?= esc($alamatKeadaan($kunci), 'attr') ?>" class="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-semibold sm:w-auto <?= $aktif ? 'border-transparent bg-primary-700 text-white' : 'border-gray-200 bg-white text-gray-900 hover:bg-gray-50' ?> focus:outline-none focus:ring-4 focus:ring-primary-100"<?= $aktif ? ' aria-current="true"' : '' ?> data-keadaan="<?= esc($kunci === '' ? 'semua' : $kunci, 'attr') ?>">
                                 <span><?= esc($label) ?></span>
                                 <span class="rounded-full px-2 text-sm tabular-nums <?= $aktif ? 'bg-white/20' : 'bg-gray-100 text-gray-700' ?>" data-jumlah-keadaan><?= $jumlah[$kunci === '' ? 'semua' : $kunci] ?></span>
                             </a>
@@ -118,6 +122,16 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
         </div>
     <?php endif ?>
 
+    <?php if ($peringatan !== []) : ?>
+        <?php // Satu kotak ringkas untuk banyak baris (K305 butir 6, F15-38); tiap baris hanya bertanda ikon. ?>
+        <?= komponen('peringatan', [
+            'jenis'   => 'peringatan',
+            'isi'     => '<strong class="font-semibold text-gray-900">' . count($peringatan) . ' nomor pesertanya kurang dari batas.</strong> <span class="text-gray-700">Nomornya bertanda ' . ikon('triangle-alert', 'inline size-4 align-[-0.15em] text-yellow-600') . ' di daftar. Hasil tetap bisa diisi dan diterbitkan.</span>',
+            'aksi'    => komponen('tombol', ['label' => 'Atur batas', 'href' => site_url('admin/pengaturan/nomor-lomba'), 'varian' => 'kedua', 'ukuran' => 'kecil']),
+            'atribut' => ['id' => 'ringkas-peserta-kurang'],
+        ]) ?>
+    <?php endif ?>
+
     <?php foreach ($kelompokUmur as $ku) : ?>
         <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut" aria-labelledby="judul-ku-<?= $ku['id'] ?>">
             <?php $terbit = count(array_filter($ku['nomor'], static fn (array $n): bool => $n['dilombakan'] && $n['terbit_pada'] !== null)); ?>
@@ -127,14 +141,11 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
                     <li class="border-t border-gray-100">
                         <a href="<?= site_url('admin/hasil/nomor/' . $n['id']) ?>" class="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus:bg-gray-50 sm:px-5">
                             <span class="min-w-0 flex-1">
-                                <span class="block font-semibold break-words text-primary-700"><?= esc($n['nama']) ?></span>
+                                <span class="block font-semibold break-words text-primary-700"><?= esc($n['nama']) ?><?php if (isset($peringatan[$n['id']])) : ?><span class="ms-1.5 inline-flex align-[-0.15em] text-yellow-600" title="Peserta kurang dari batas" data-peserta-kurang><?= ikon('triangle-alert', 'size-4') ?><span class="sr-only">Peserta kurang dari batas</span></span><?php endif ?></span>
                                 <span class="block text-sm text-gray-600">
                                     <?= esc(JenisHasil::LABEL[$n['jenis_hasil']] ?? $n['jenis_hasil']) ?><?= $n['jenis'] === 'beregu' ? ' · beregu' : '' ?>
                                     · <?= $n['babak'] ?> babak<?= $n['final'] ? ' · Final ' . $n['peserta'] . ' peserta' : '' ?>
                                 </span>
-                                <?php if (isset($peringatan[$n['id']])) : ?>
-                                    <span class="mt-0.5 flex items-center gap-1 text-sm font-medium text-yellow-800" data-peserta-kurang><?= ikon('triangle-alert', 'size-4 shrink-0') ?>Peserta kurang dari batas</span>
-                                <?php endif ?>
                             </span>
                             <?php if (! $n['dilombakan']) : ?>
                                 <?= komponen('lencana', ['label' => 'Tidak dilombakan', 'warna' => 'merah']) ?>

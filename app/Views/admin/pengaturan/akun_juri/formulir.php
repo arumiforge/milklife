@@ -61,7 +61,7 @@ $bantuan = kelas_bantuan();
                     <legend class="<?= $label ?>">Peran</legend>
                     <div class="grid gap-3 sm:grid-cols-2">
                         <?php foreach ([AdminModel::PERAN_JURI => 'Foto lembar juri per heat dan cetak lembar juri.', AdminModel::PERAN_WASIT => 'Isi hasil dari lembar wasit di halaman Isian wasit.'] as $kode => $arti) : ?>
-                            <label for="peran-<?= $kode ?>" class="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-gray-200 p-3 has-checked:border-primary-600 has-checked:bg-primary-50">
+                            <label for="peran-<?= $kode ?>" class="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-gray-200 p-3 has-checked:border-gray-900 has-checked:bg-gray-50">
                                 <input type="radio" id="peran-<?= $kode ?>" name="peran" value="<?= $kode ?>" class="mt-1 size-4 border-gray-300 text-primary-700 focus:ring-primary-300"<?= $peran === $kode ? ' checked' : '' ?>>
                                 <span><span class="block font-semibold text-gray-900"><?= esc(AdminModel::PERAN_TERBATAS[$kode]) ?></span><span class="block text-sm text-gray-600"><?= esc($arti) ?></span></span>
                             </label>

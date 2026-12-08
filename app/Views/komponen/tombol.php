@@ -33,17 +33,30 @@
  * @var bool|null                  $nonaktif
  * @var string|null                $kelas     kelas tambahan
  * @var array<string, scalar|null> $atribut   atribut tambahan (`data-*`, `aria-*`, `id`, …)
+ * @var bool|null                  $panel     gaya panel admin (K305 butir 5); bawaan: benar di halaman `admin/…`
+ *
+ * Gaya panel admin (F15-38): sudut 8 px, tinggi 44 px di ponsel dan 36 px
+ * mulai `lg`, ikon 16 px di kiri teks berjarak 8 px; `utama` (dan `oranye`)
+ * biru tua padat, `kedua` putih bergaris `gray-200`, `hantu` tanpa garis,
+ * `bahaya-garis` putih bergaris merah muda berteks merah, `bahaya` merah padat.
  */
 
 use App\Libraries\KelasTombol;
 
 // Kelas satu sumber dengan tombol wizard (`Libraries/KelasTombol`, K247); varian utama dan oranye
 // berlatar penuh dari kelas `tombol-utama-berart`, sapuan kuas hanya dengan `gaya` kuas (K300 butir 1).
-$kuas   = ($gaya ?? null) === 'kuas' && in_array($varian ?? 'utama', ['utama', 'oranye'], true);
-$varian = (KelasTombol::VARIAN[$varian ?? 'utama'] ?? '') . ($kuas ? ' ' . KelasTombol::KUAS : '');
-$ukuran = KelasTombol::UKURAN[$ukuran ?? 'sedang'] ?? '';
+$panel ??= KelasTombol::panel();
 
-$kelasAkhir = trim(KelasTombol::DASAR . ' '
+if ($panel) {
+    $varian = KelasTombol::VARIAN_PANEL[$varian ?? 'utama'] ?? '';
+    $ukuran = KelasTombol::UKURAN_PANEL[$ukuran ?? 'sedang'] ?? '';
+} else {
+    $kuas   = ($gaya ?? null) === 'kuas' && in_array($varian ?? 'utama', ['utama', 'oranye'], true);
+    $varian = (KelasTombol::VARIAN[$varian ?? 'utama'] ?? '') . ($kuas ? ' ' . KelasTombol::KUAS : '');
+    $ukuran = KelasTombol::UKURAN[$ukuran ?? 'sedang'] ?? '';
+}
+
+$kelasAkhir = trim(($panel ? KelasTombol::DASAR_PANEL : KelasTombol::DASAR) . ' '
     . $varian . ' ' . $ukuran . (($blok ?? false) ? ' w-full' : '')
     . (($nonaktif ?? false) ? ' pointer-events-none cursor-not-allowed opacity-60' : '') . ' ' . ($kelas ?? ''));
 
@@ -54,7 +67,8 @@ if (! empty($labelKelas) && $isi !== '') {
 }
 
 if (! empty($ikon)) {
-    $isi = ($ikonKanan ?? false) ? $isi . ikon($ikon) : ikon($ikon) . $isi;
+    $kelasIkon = $panel ? KelasTombol::IKON_PANEL : '';
+    $isi       = ($ikonKanan ?? false) ? $isi . ikon($ikon, $kelasIkon) : ikon($ikon, $kelasIkon) . $isi;
 }
 
 $atribut ??= [];

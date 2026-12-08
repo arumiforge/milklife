@@ -107,8 +107,10 @@ $pilihan = kelas_isian();
             </div>
             <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/atlet/excel'), 'atribut' => ['id' => 'excel-atlet']]) ?>
-                <?= komponen('tombol_pdf', ['href' => site_url('admin/atlet/pdf'), 'label' => 'Unduh PDF daftar atlet', 'atribut' => ['id' => 'pdf-atlet']]) ?>
+                <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh daftar atlet', 'butir' => [
+                    ['jenis' => 'excel', 'href' => site_url('admin/atlet/excel'), 'atribut' => ['id' => 'excel-atlet']],
+                    ['jenis' => 'pdf', 'href' => site_url('admin/atlet/pdf'), 'atribut' => ['id' => 'pdf-atlet']],
+                ]]) ?>
             </div>
         </form>
 

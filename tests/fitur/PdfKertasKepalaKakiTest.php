@@ -166,7 +166,13 @@ final class PdfKertasKepalaKakiTest extends UjiBasisData
         $admin->assertOK();
         $xpath  = $this->xpathDari($admin);
         $dasar  = site_url('admin/jadwal-pertandingan/' . self::HARI . '/pdf');
-        $wadah  = '//*[@data-unduh-hari]//*[@data-tombol-pdf][@data-kertas-bawaan="a4"]';
+        // Menu Unduh jadwal (F15-38): pilihan kertas di kepala menu, alamat PDF dasar.
+        $menu = '//*[@data-unduh-hari][@data-menu-unduh][@data-kertas-bawaan="a4"]';
+        $this->assertSame($dasar, $xpath->query($menu . '//a[@data-menu-unduh-jenis="pdf"]')->item(0)?->getAttribute('href'));
+        $this->assertSame(['f4', 'a4'], array_map(static fn ($b): string => $b->getAttribute('data-kertas'), iterator_to_array($xpath->query($menu . '//*[@data-menu-unduh-kertas]/button[@role="menuitemradio"]'))));
+        $this->assertStringContainsString('"' . aset('js/menu-unduh.js') . '"', $admin->getBody());
+        // PDF per hari di kepala kelompok hari tetap bermenu kertas.
+        $wadah = '//*[@data-kelompok-hari]//*[@data-tombol-pdf][@data-kertas-bawaan="a4"]';
         $this->assertSame($dasar, $xpath->query($wadah . '//a[@data-tombol-pdf-pemicu]')->item(0)?->getAttribute('href'));
         $this->assertSame($dasar . '?kertas=f4', $xpath->query($wadah . '//a[@data-kertas="f4"]')->item(0)?->getAttribute('href'));
         $this->assertStringContainsString('"' . aset('js/tombol-pdf.js') . '"', $admin->getBody());

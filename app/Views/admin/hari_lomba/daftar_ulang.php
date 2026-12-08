@@ -105,7 +105,7 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
             <ul class="mt-3 divide-y divide-gray-200 rounded-xl border border-gray-200">
                 <?php foreach ($pilihan as $pil) : ?>
                     <?php $warnaPil = ['sudah' => 'hijau', 'belum' => 'kuning', 'menunggu' => 'abu'][$pil['keadaan']] ?? 'abu'; ?>
-                    <li class="relative flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2.5 hover:bg-primary-50" data-pilihan="<?= esc($pil['id_pendaftaran'], 'attr') ?>" data-keadaan-pilihan="<?= esc($pil['keadaan'], 'attr') ?>">
+                    <li class="relative flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2.5 hover:bg-gray-50" data-pilihan="<?= esc($pil['id_pendaftaran'], 'attr') ?>" data-keadaan-pilihan="<?= esc($pil['keadaan'], 'attr') ?>">
                         <div class="min-w-0 flex-1 basis-56">
                             <a class="font-semibold break-words text-primary-800 underline after:absolute after:inset-0 hover:no-underline" href="<?= site_url('admin/daftar-ulang') . '?id=' . rawurlencode($pil['id_pendaftaran']) ?>"><?= esc($pil['nama_sekolah']) ?></a>
                             <p class="text-sm text-gray-600"><?= esc($pil['id_pendaftaran']) ?><?= $pil['kabupaten'] !== '' ? ' · ' . esc($pil['kabupaten']) : '' ?></p>
@@ -153,14 +153,15 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
             <?php if ($atlet !== []) : ?>
                 <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4" id="jumlah-atlet">
                     <?php foreach ([
-                        'atlet'               => ['Atlet', count($atlet), 'border-gray-200 bg-gray-50 text-gray-900'],
-                        AtletIkut::IKUT       => ['Ikut', $jumlah[AtletIkut::IKUT], 'border-green-200 bg-green-50 text-green-900'],
-                        AtletIkut::TIDAK_IKUT => ['Tidak ikut', $jumlah[AtletIkut::TIDAK_IKUT], 'border-red-200 bg-red-50 text-red-900'],
-                        AtletIkut::BELUM      => ['Belum diverifikasi', $jumlah[AtletIkut::BELUM], 'border-yellow-200 bg-yellow-50 text-yellow-900'],
-                    ] as $kunci => [$labelAngka, $nilai, $warna]) : ?>
-                        <div class="rounded-xl border px-3 py-2 <?= $warna ?>" data-jumlah="<?= $kunci ?>">
-                            <dt class="text-sm font-medium"><?= esc($labelAngka) ?></dt>
-                            <dd class="text-2xl font-extrabold" data-nilai><?= $nilai ?></dd>
+                        'atlet'               => ['Atlet', count($atlet), ''],
+                        AtletIkut::IKUT       => ['Ikut', $jumlah[AtletIkut::IKUT], 'bg-green-600'],
+                        AtletIkut::TIDAK_IKUT => ['Tidak ikut', $jumlah[AtletIkut::TIDAK_IKUT], 'bg-red-600'],
+                        AtletIkut::BELUM      => ['Belum diverifikasi', $jumlah[AtletIkut::BELUM], 'bg-yellow-400'],
+                    ] as $kunci => [$labelAngka, $nilai, $titik]) : ?>
+                        <?php // Kartu angka netral; warna hanya pada titik kecil (F15-38, K305 butir 4). ?>
+                        <div class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-gray-900" data-jumlah="<?= $kunci ?>">
+                            <dt class="flex items-center gap-1.5 text-sm font-medium text-gray-600"><?php if ($titik !== '') : ?><span class="size-1.5 shrink-0 rounded-full <?= $titik ?>" aria-hidden="true"></span><?php endif ?><?= esc($labelAngka) ?></dt>
+                            <dd class="text-2xl font-bold tabular-nums" data-nilai><?= $nilai ?></dd>
                         </div>
                     <?php endforeach ?>
                 </dl>
@@ -176,11 +177,11 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
             <?php endif ?>
 
             <?php if ($lunas && $atlet !== []) : ?>
-                <div id="kartu-bib" class="scroll-mt-24 rounded-xl border p-4 <?= $bib !== null ? 'border-green-200 bg-green-50' : 'border-oranye-200 bg-oranye-50' ?>">
-                    <h3 class="text-base font-bold text-gray-900">Ofisial dan BIB</h3>
+                <div id="kartu-bib" class="scroll-mt-24 rounded-xl border border-gray-200 bg-white p-4">
+                    <h3 class="flex flex-wrap items-center gap-2 text-base font-bold text-gray-900">Ofisial dan BIB <?= komponen('lencana', ['label' => $bib !== null ? 'BIB diambil' : 'Belum diambil', 'warna' => $bib !== null ? 'hijau' : 'kuning']) ?></h3>
                     <?php if ($bib !== null) : ?>
-                        <p class="mt-1 flex items-start gap-2 text-green-900" id="bib-tercatat">
-                            <?= ikon('ticket-check', 'mt-0.5 shrink-0') ?>
+                        <p class="mt-1 flex items-start gap-2 text-gray-800" id="bib-tercatat">
+                            <?= ikon('ticket-check', 'mt-0.5 shrink-0 text-green-600') ?>
                             <span>
                                 Ofisial hadir, BIB diambil <?= esc(tanggal_id($bib['bib_diambil_pada'], true)) ?>, dicatat <?= esc($bib['petugas']) ?>.
                                 <?php if ($bib['nama_pengambil'] !== null) : ?><br>Pengambil: <strong><?= esc($bib['nama_pengambil']) ?></strong>.<?php endif ?>
@@ -236,7 +237,7 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
                     <?php foreach ($atlet as $a) : ?>
                         <?php
                         $keadaan = $a['keadaan'];
-                        $latar   = [AtletIkut::IKUT => 'bg-green-50', AtletIkut::TIDAK_IKUT => 'bg-red-50'][$keadaan] ?? '';
+                        $latar   = '';
                         $alamat  = site_url('admin/daftar-ulang/' . $hasil['id'] . '/ikut');
                         $tombol  = static function (string $nilai, string $teks, string $ikonTombol, bool $tekan, string $warnaTekan) use ($alamat, $a): string {
                             return '<form action="' . esc($alamat, 'attr') . '" method="post" class="min-w-0 flex-1 sm:flex-none">' . csrf_field()
@@ -254,15 +255,15 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
                                     <div class="font-semibold break-words text-gray-900"><?= esc($a['nama']) ?></div>
                                     <div class="text-sm text-gray-600"><?= esc($a['kelompok_umur']) ?> · <?= esc(PesertaPublik::JENIS_KELAMIN[$a['jenis_kelamin']] ?? $a['jenis_kelamin']) ?> · <?= esc(implode(', ', $a['nomor_lomba'])) ?></div>
                                     <?php if ($keadaan !== AtletIkut::BELUM) : ?>
-                                        <div class="mt-0.5 flex items-center gap-1 text-sm font-medium <?= $keadaan === AtletIkut::IKUT ? 'text-green-800' : 'text-red-800' ?>" data-keterangan-ikut>
-                                            <?= ikon($keadaan === AtletIkut::IKUT ? 'circle-check' : 'user-x', 'size-4 shrink-0') ?>
+                                        <div class="mt-0.5 flex items-center gap-1 text-sm font-medium text-gray-700" data-keterangan-ikut>
+                                            <?= ikon($keadaan === AtletIkut::IKUT ? 'circle-check' : 'user-x', 'size-4 shrink-0 ' . ($keadaan === AtletIkut::IKUT ? 'text-green-600' : 'text-red-600')) ?>
                                             <?= esc(AtletIkut::LABEL[$keadaan]) ?> · <?= esc(tanggal_id($a['ikut_pada'], true)) ?><?= $a['ikut_oleh'] !== null ? ' oleh ' . esc($a['ikut_oleh']) : '' ?>
                                         </div>
                                     <?php endif ?>
                                 </div>
                                 <?php if ($lunas) : ?>
                                     <div class="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto">
-                                        <?= $tombol(AtletIkut::IKUT, 'Ikut', 'check', $keadaan === AtletIkut::IKUT, 'border-green-700 bg-green-700 text-white hover:bg-green-800 focus:ring-green-300') ?>
+                                        <?= $tombol(AtletIkut::IKUT, 'Ikut', 'check', $keadaan === AtletIkut::IKUT, 'border-primary-900 bg-primary-900 text-white hover:bg-primary-800 focus:ring-primary-300') ?>
                                         <?= $tombol(AtletIkut::TIDAK_IKUT, 'Tidak ikut', 'x', $keadaan === AtletIkut::TIDAK_IKUT, 'border-red-700 bg-red-700 text-white hover:bg-red-800 focus:ring-red-300') ?>
                                         <?php if ($keadaan !== AtletIkut::BELUM) : ?>
                                             <form action="<?= site_url('admin/daftar-ulang/' . $hasil['id'] . '/batal-ikut') ?>" method="post" class="w-full sm:w-auto" data-form-batal-ikut>

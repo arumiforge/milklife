@@ -65,7 +65,7 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
             <?php foreach ($jendela as $j) : ?>
                 <li class="flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between" data-jendela-pengunjung="<?= esc($j['kunci'], 'attr') ?>">
                     <div class="flex min-w-0 items-start gap-3">
-                        <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full <?= $j['kunci'] === 'keputusan' ? 'bg-primary-900 text-white' : 'bg-oranye-100 text-oranye-700' ?>" aria-hidden="true"><?= ikon($j['kunci'] === 'keputusan' ? 'megaphone' : 'message-square-text', 'size-5') ?></span>
+                        <span class="inline-flex shrink-0 pt-0.5 text-gray-700" aria-hidden="true"><?= ikon($j['kunci'] === 'keputusan' ? 'megaphone' : 'message-square-text', 'size-5') ?></span>
                         <div class="min-w-0">
                             <p class="flex flex-wrap items-center gap-2">
                                 <span class="font-bold text-gray-900"><?= esc($j['nama']) ?></span>

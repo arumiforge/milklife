@@ -44,6 +44,12 @@
  * `aset/js/cari-menu.js`, `data-cari-menu`). Di ponsel kotak cari berupa ikon
  * saja dan terbuka menutupi kepala; jejak menjadi satu tautan kembali.
  *
+ * Gaya panel (K305 butir 3–6, F15-38): `<body class="panel-admin">` membatasi
+ * blok F15-38 `masukan.css` (kartu bersudut 12 px tanpa bayangan) ke panel;
+ * komponen tombol, lencana, kartu, peringatan, dan unduh memilih varian
+ * panelnya sendiri (`KelasTombol::panel()`); tombol Unduh bermenu
+ * (`komponen('menu_unduh')`) diatur `aset/js/menu-unduh.js`.
+ *
  * Baris tab (F15-37): halaman anggota butir bertab (`MenuAdmin::barisTab()`)
  * mendapat baris tab yang sama (`komponen('tab')`, `data-tab-menu`) di atas
  * isi, tepat di bawah kepala.
@@ -103,7 +109,7 @@ $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri
     <script src="<?= aset('js/menu-admin.js') ?>"></script>
     <?= $this->renderSection('kepala') ?>
 </head>
-<body class="bg-white" data-tata="tw">
+<body class="panel-admin bg-white" data-tata="tw">
     <div id="bilah-kemajuan" class="fixed inset-x-0 top-0 z-50 h-[3px]" hidden aria-hidden="true">
         <div class="bilah-kemajuan-isi h-full w-0 bg-oranye-500 transition-[width,opacity] duration-300 ease-out [.selesai_&]:opacity-0"></div>
     </div>
@@ -213,6 +219,7 @@ $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri
     <script src="<?= aset('js/panel-ringkas.js') ?>"></script>
     <script src="<?= aset('js/tombol-unduh.js') ?>"></script>
     <script src="<?= aset('js/tombol-pdf.js') ?>"></script>
+    <script src="<?= aset('js/menu-unduh.js') ?>"></script>
     <?php if ($pakaiTabel) : ?>
     <script src="<?= aset('vendor/jquery/jquery.min.js') ?>"></script>
     <script src="<?= aset('vendor/datatables/js/dataTables.min.js') ?>"></script>

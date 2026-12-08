@@ -60,13 +60,12 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
             </p>
             <p class="text-sm text-gray-600"><?= $calon ?> <?= $beregu ? 'regu' : 'atlet' ?> dari pendaftaran Lunas. Jenis hasil diubah di Pengaturan > Nomor lomba.</p>
         </div>
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Unduh hasil">
-            <?= komponen('tombol_pdf', ['href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/pdf')]) ?>
-            <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/excel')]) ?>
-            <?php if ($nomor['terbit_pada'] !== null && $adaFinal) : ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'jpg', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/jpg'), 'label' => 'Unduh flyer JPG hasil final ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'], 'teks' => 'Flyer JPG', 'atribut' => ['data-flyer-jpg' => 'hasil']]) ?>
-            <?php endif ?>
-        </div>
+        <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'], 'butir' => array_merge([
+            ['jenis' => 'pdf', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/pdf')],
+            ['jenis' => 'excel', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/excel')],
+        ], $nomor['terbit_pada'] !== null && $adaFinal ? [
+            ['jenis' => 'jpg', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/jpg'), 'teks' => 'Flyer hasil final', 'atribut' => ['data-flyer-jpg' => 'hasil']],
+        ] : [])]) ?>
     </div>
 
     <?= view('admin/hasil/_status_nomor', ['nomor' => $nomor, 'peringatan' => $peringatan], ['saveData' => false]) ?>

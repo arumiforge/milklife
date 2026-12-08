@@ -76,7 +76,7 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
                 <p class="mt-1 text-gray-600">Judul Inggris (slogan, judul editorial) selalu diberi keterangan berbahasa Indonesia; tombol dan menu tetap Indonesia.</p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                <?= komponen('tombol', ['label' => 'Cek Pendaftaran', 'varian' => 'oranye', 'ukuran' => 'besar', 'gaya' => 'kuas', 'ikon' => 'search']) ?>
+                <?= komponen('tombol', ['label' => 'Cek Pendaftaran', 'varian' => 'oranye', 'ukuran' => 'besar', 'gaya' => 'kuas', 'ikon' => 'search', 'panel' => false]) ?>
                 <span class="text-sm text-gray-500">'gaya' => 'kuas' (tombol-utama-berart tombol-kuas): hanya tombol pembuka halaman depan</span>
             </div>
             <div>
@@ -100,17 +100,40 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
     </section>
 
     <section aria-labelledby="tombol">
-        <?= $bagian('tombol', 'Tombol', 'Satu tombol utama per layar. Label berupa kata kerja. Bersudut 10 piksel, tinggi paling kecil 44 piksel (K300 butir 1, K247): utama biru tua, oranye (oranye-600), kedua putih bergaris abu-abu, hantu tanpa garis. Tanpa sapuan kuas kecuali pembuka halaman depan.') ?>
-        <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white p-6 shadow-lembut">
-            <?= komponen('tombol', ['label' => 'Daftarkan sekolah', 'ikon' => 'arrow-right', 'ikonKanan' => true]) ?>
-            <?= komponen('tombol', ['label' => 'Daftar sekarang', 'varian' => 'oranye']) ?>
-            <?= komponen('tombol', ['label' => 'Unduh bukti PDF', 'varian' => 'kedua', 'ikon' => 'download']) ?>
-            <?= komponen('tombol', ['label' => 'Hapus album', 'varian' => 'bahaya', 'ikon' => 'trash-2']) ?>
-            <?= komponen('tombol', ['label' => 'Hapus baris', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'ikon' => 'trash-2']) ?>
-            <?= komponen('tombol', ['label' => 'Batal', 'varian' => 'hantu']) ?>
-            <?= komponen('tombol', ['label' => 'Menyimpan…', 'nonaktif' => true, 'ikon' => 'loader-circle', 'kelas' => '[&_svg]:animate-spin']) ?>
-            <?= komponen('tombol', ['label' => 'Kecil', 'ukuran' => 'kecil', 'varian' => 'kedua']) ?>
-            <?= komponen('tombol', ['label' => 'Besar', 'ukuran' => 'besar']) ?>
+        <?= $bagian('tombol', 'Tombol', 'Satu tombol utama per layar. Label berupa kata kerja. Panel admin (F15-38, K305): sudut 8 piksel, tinggi 36 piksel di layar lebar dan 44 piksel di ponsel, ikon 16 piksel berjarak 8 piksel; utama biru tua padat, kedua putih bergaris abu-abu, hantu tanpa garis, bahaya-garis putih bergaris merah muda, bahaya merah padat. Halaman umum: sudut 10 piksel, tinggi paling kecil 44 piksel (K300 butir 1, K247).') ?>
+        <div class="space-y-4 rounded-xl border border-gray-200 bg-white p-6" data-katalog-tombol="panel">
+            <p class="text-sm font-semibold text-gray-700">Panel admin</p>
+            <div class="flex flex-wrap items-center gap-3">
+                <?= komponen('tombol', ['label' => 'Simpan', 'ikon' => 'check']) ?>
+                <?= komponen('tombol', ['label' => 'Tambah atlet', 'varian' => 'kedua', 'ikon' => 'plus']) ?>
+                <?= komponen('tombol', ['label' => 'Batal', 'varian' => 'hantu']) ?>
+                <?= komponen('tombol', ['label' => 'Hapus baris', 'varian' => 'bahaya-garis', 'ikon' => 'trash-2']) ?>
+                <?= komponen('tombol', ['label' => 'Hapus album', 'varian' => 'bahaya', 'ikon' => 'trash-2']) ?>
+                <?= komponen('tombol', ['label' => 'Menyimpan…', 'nonaktif' => true, 'ikon' => 'loader-circle', 'kelas' => '[&_svg]:animate-spin']) ?>
+                <?= komponen('tombol', ['label' => 'Kecil', 'ukuran' => 'kecil', 'varian' => 'kedua']) ?>
+            </div>
+            <p class="text-sm font-semibold text-gray-700">Unduh: satu tombol bermenu untuk beberapa format (K305 butir 5)</p>
+            <div class="flex flex-wrap items-center gap-3">
+                <?= komponen('menu_unduh', ['butir' => [
+                    ['jenis' => 'excel', 'href' => '#tombol'],
+                    ['jenis' => 'pdf', 'href' => '#tombol'],
+                    ['jenis' => 'jpg', 'href' => '#tombol', 'teks' => 'Flyer JPG'],
+                ]]) ?>
+                <?= komponen('menu_unduh', ['ikonSaja' => true, 'namaAksesibel' => 'Unduh baris contoh', 'butir' => [
+                    ['jenis' => 'pdf', 'href' => '#tombol'],
+                    ['jenis' => 'zip', 'href' => '#tombol', 'teks' => 'ZIP JPG'],
+                ]]) ?>
+                <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => '#tombol', 'label' => 'Unduh Excel contoh']) ?>
+                <span class="text-sm text-gray-500">menu_unduh (teks, ikon saja) dan tombol_unduh untuk satu format</span>
+            </div>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-6" data-katalog-tombol="umum">
+            <p class="w-full text-sm font-semibold text-gray-700">Halaman umum</p>
+            <?= komponen('tombol', ['label' => 'Daftarkan sekolah', 'ikon' => 'arrow-right', 'ikonKanan' => true, 'panel' => false]) ?>
+            <?= komponen('tombol', ['label' => 'Daftar sekarang', 'varian' => 'oranye', 'panel' => false]) ?>
+            <?= komponen('tombol', ['label' => 'Unduh bukti PDF', 'varian' => 'kedua', 'ikon' => 'download', 'panel' => false]) ?>
+            <?= komponen('tombol', ['label' => 'Batal', 'varian' => 'hantu', 'panel' => false]) ?>
+            <?= komponen('tombol', ['label' => 'Besar', 'ukuran' => 'besar', 'panel' => false]) ?>
         </div>
     </section>
 
@@ -127,21 +150,26 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
     </section>
 
     <section aria-labelledby="kartu" class="grid gap-6 lg:grid-cols-2">
-        <div class="lg:col-span-2"><?= $bagian('kartu', 'Kartu, pesan, dan lencana', 'Kartu berbingkai lembut, kotak pesan empat jenis, lencana keadaan.') ?></div>
+        <div class="lg:col-span-2"><?= $bagian('kartu', 'Kartu, pesan, dan lencana', 'Panel admin (F15-38, K305 butir 3–6): kartu bergaris abu-abu bersudut 12 piksel tanpa bayangan, ikon abu-abu tua sebaris judul tanpa latar warna. Pesan info dan sukses netral abu-abu berikon; peringatan kuning muda; bahaya merah muda hanya untuk hal mendesak. Lencana netral bergaris abu-abu dengan titik warna. Peringatan yang berlaku untuk banyak baris menjadi satu kotak ringkas di atas tabel dengan satu tombol.') ?></div>
         <?= komponen('kartu', [
             'judul'      => 'KU 10 · SD/MI',
             'keterangan' => 'Lahir 2016–2018',
             'ikon'       => 'users',
             'isi'        => '<p class="text-gray-700">Lari 60 m, Frog Jump, Turbo Throw, Kanga\'s Escape, Formula 1, dan Estafet 8 × 50 m.</p>',
-            'kaki'       => komponen('lencana', ['label' => 'Rp 25.000 per atlet', 'warna' => 'biru']) . komponen('lencana', ['label' => 'Dibuka', 'warna' => 'hijau', 'ikon' => 'check']),
+            'kaki'       => komponen('lencana', ['label' => 'Rp 25.000 per atlet', 'warna' => 'biru']) . komponen('lencana', ['label' => 'Dibuka', 'warna' => 'hijau']),
         ]) ?>
         <div class="space-y-3">
             <?= komponen('peringatan', ['jenis' => 'info', 'isi' => esc('Pendaftaran ditutup 30 November 2026 pukul 23.59.')]) ?>
             <?= komponen('peringatan', ['jenis' => 'sukses', 'judul' => 'Pendaftaran tersimpan', 'isi' => esc('Simpan ID pendaftaran untuk mengecek status.')]) ?>
             <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => esc('Bukti transfer belum diunggah.')]) ?>
             <?= komponen('peringatan', ['jenis' => 'bahaya', 'isi' => esc('NISN ini sudah terdaftar. Hubungi panitia bila ada kesalahan.')]) ?>
+            <?= komponen('peringatan', [
+                'isi'     => '<strong class="font-semibold text-gray-900">69 nomor belum punya cara start.</strong> <span class="text-gray-600">Kotak ringkas di atas tabel, satu tombol aksi.</span>',
+                'aksi'    => komponen('tombol', ['label' => 'Atur sekarang', 'href' => '#kartu', 'varian' => 'kedua', 'ukuran' => 'kecil']),
+                'atribut' => ['data-katalog-ringkas' => true],
+            ]) ?>
             <div class="flex flex-wrap gap-2">
-                <?php foreach (['Lunas' => 'hijau', 'Menunggu' => 'kuning', 'Ditolak' => 'merah', 'Draf' => 'abu', 'Baru' => 'oranye', 'Final' => 'biru'] as $l => $w) : ?>
+                <?php foreach (['Lunas' => 'hijau', 'Menunggu' => 'kuning', 'Ditolak' => 'merah', 'Draf' => 'abu', 'Final' => 'biru'] as $l => $w) : ?>
                     <?= komponen('lencana', ['label' => $l, 'warna' => $w]) ?>
                 <?php endforeach ?>
             </div>

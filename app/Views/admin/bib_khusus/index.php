@@ -131,14 +131,14 @@ $baris = static function (int|string $i, array $r, array $g) use ($ku): string {
     </section>
 
     <?php if ($bibBaru !== []) : ?>
-        <section class="scroll-mt-20 space-y-3 rounded-2xl border border-green-200 bg-green-50 p-4 sm:p-5" id="bib-baru" aria-labelledby="judul-bib-baru" tabindex="-1">
+        <section class="scroll-mt-20 space-y-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5" id="bib-baru" aria-labelledby="judul-bib-baru" tabindex="-1">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-lg font-bold text-gray-900" id="judul-bib-baru"><?= count($bibBaru) ?> BIB khusus baru</h2>
                 <?= komponen('tombol', ['label' => 'Unduh ZIP JPG BIB baru', 'href' => $alamat . '/zip?' . http_build_query(['id' => array_column($bibBaru, 'id')]), 'ikon' => 'file-archive', 'atribut' => ['id' => 'zip-bib-baru']]) ?>
             </div>
             <ul class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 <?php foreach ($bibBaru as $b) : ?>
-                    <li class="flex items-center gap-3 rounded-xl border border-green-200 bg-white p-3">
+                    <li class="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-3">
                         <span class="text-xl font-extrabold tabular-nums text-gray-900"><?= esc($b['nomor_dada']) ?></span>
                         <span class="min-w-0 flex-1 text-sm">
                             <span class="block truncate font-semibold text-gray-900"><?= esc($b['nama']) ?></span>
@@ -201,7 +201,7 @@ $baris = static function (int|string $i, array $r, array $g) use ($ku): string {
                     </thead>
                     <tbody>
                         <?php foreach ($daftar as $b) : ?>
-                            <tr class="scroll-mt-20 border-t border-gray-100 hover:bg-gray-50<?= isset($baruId[$b['id']]) ? ' bg-green-50' : '' ?>" id="bib-<?= $b['id'] ?>" data-bib="<?= esc($b['nomor_dada'], 'attr') ?>">
+                            <tr class="scroll-mt-20 border-t border-gray-100 hover:bg-gray-50<?= isset($baruId[$b['id']]) ? ' bg-gray-50' : '' ?>" id="bib-<?= $b['id'] ?>" data-bib="<?= esc($b['nomor_dada'], 'attr') ?>">
                                 <td class="px-3 py-3 sm:px-4">
                                     <input type="checkbox" class="size-5 rounded border-gray-300 text-primary-700 focus:ring-primary-300" name="id[]" value="<?= $b['id'] ?>" form="pilih-bib-khusus"
                                         id="pilih-<?= $b['id'] ?>" data-pilih-bib aria-label="Pilih BIB <?= esc($b['nomor_dada'], 'attr') ?> <?= esc($b['nama'], 'attr') ?>">

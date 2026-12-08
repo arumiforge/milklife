@@ -45,11 +45,14 @@
         var html = window.TabelAdmin.bentuk.status(nilai, baris);
         var baru = parseInt(baris && baris.bukti_baru, 10) || 0;
         if (baru > 0) {
-            html += ' <span class="inline-flex items-center rounded-md bg-primary-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-primary-800" data-bukti-baru title="' + baru + ' bukti bayar baru belum diperiksa">Bukti baru</span>';
+            // Satu keadaan per baris (F15-38, K305 butir 6): lencana Status saja;
+            // bukti baru dan susulan berupa teks kecil abu-abu, bukan lencana kedua.
+            html += ' <span class="ms-1 inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-gray-600" data-bukti-baru title="' + baru + ' bukti bayar baru belum diperiksa">'
+                + '<span class="size-1.5 shrink-0 rounded-full bg-primary-600" aria-hidden="true"></span>Bukti baru</span>';
         }
         // F14-18 (K258): pendaftaran susulan buatan admin.
         if (baris && baris.susulan === true) {
-            html += ' <span class="inline-flex items-center rounded-md bg-gray-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-gray-800" data-susulan title="Pendaftaran susulan buatan admin">Susulan</span>';
+            html += ' <span class="ms-1 text-xs font-medium whitespace-nowrap text-gray-600" data-susulan title="Pendaftaran susulan buatan admin">· Susulan</span>';
         }
         return html;
     };

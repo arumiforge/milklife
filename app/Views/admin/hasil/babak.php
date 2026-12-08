@@ -169,16 +169,17 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                 <?php
                 $kini  = $i === $berikutnya;
                 $kotak = 'flex h-full min-h-11 items-start gap-2 rounded-lg border p-2 text-sm '
-                    . ($kini ? 'border-primary-600 bg-primary-50 ring-2 ring-primary-100' : ($langkah['selesai'] === true ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-white'));
+                    // Langkah kini berlatar abu-abu muda dan bergaris lebih gelap; selesai cukup centang (K305 butir 4).
+                    . ($kini ? 'border-gray-400 bg-gray-50' : 'border-gray-200 bg-white');
                 $isiLangkah = '<span class="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold '
-                    . ($langkah['selesai'] === true ? 'bg-green-700 text-white' : ($kini ? 'bg-primary-700 text-white' : 'bg-gray-100 text-gray-700')) . '">'
+                    . ($langkah['selesai'] === true || $kini ? 'bg-primary-900 text-white' : 'bg-gray-100 text-gray-700') . '">'
                     . ($langkah['selesai'] === true ? ikon('check', 'size-3.5') : $i + 1) . '</span>'
                     . '<span class="min-w-0"><span class="block font-semibold text-gray-900' . ($langkah['href'] !== null ? ' underline-offset-2 group-hover:underline' : '') . '">' . esc($langkah['label']) . '</span>'
-                    . '<span class="' . ($kini ? 'block' : 'hidden sm:block') . ' text-xs text-gray-600">' . ($kini ? '<strong class="text-primary-700">Berikutnya.</strong> ' : '') . esc($langkah['keadaan']) . '</span></span>';
+                    . '<span class="' . ($kini ? 'block' : 'hidden sm:block') . ' text-xs text-gray-600">' . ($kini ? '<strong class="text-gray-900">Berikutnya.</strong> ' : '') . esc($langkah['keadaan']) . '</span></span>';
                 ?>
                 <li<?= $kini ? ' aria-current="step"' : '' ?> data-langkah="<?= $i + 1 ?>">
                     <?php if ($langkah['href'] !== null) : ?>
-                        <?php $tautan = '<a class="group ' . $kotak . ' w-full hover:border-primary-600 focus:outline-none focus:ring-4 focus:ring-primary-100" href="' . esc($langkah['href'], 'attr') . '"' . ($langkah['id'] !== null ? ' id="' . $langkah['id'] . '"' : '') . '>' . $isiLangkah . '</a>' ?>
+                        <?php $tautan = '<a class="group ' . $kotak . ' w-full hover:border-gray-400 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-gray-100" href="' . esc($langkah['href'], 'attr') . '"' . ($langkah['id'] !== null ? ' id="' . $langkah['id'] . '"' : '') . '>' . $isiLangkah . '</a>' ?>
                         <?php // Lembar juri: menu kertas A4 atau F4 seperti tombol PDF lain (K241, K287). ?>
                         <?= ! empty($langkah['pdf']) ? komponen('tombol_pdf', ['href' => $langkah['href'], 'pemicu' => $tautan, 'wadah' => 'h-full w-full']) : $tautan ?>
                     <?php else : ?>
@@ -188,7 +189,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
             <?php endforeach ?>
         </ol>
         <?php if ($gabungan) : ?>
-            <p class="mt-3 rounded-xl bg-oranye-50 p-3 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>Peringkat gabungan semua <?= $sebutanGabungan ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= $sebutanGabungan ?>, dan peringkat diisi menurut waktu dari semua <?= $sebutanGabungan ?> sekaligus. Tombol Isi peringkat gabungan dari prestasi mengurutkan semua <?= $sebutanGabungan ?> sekaligus.</p>
+            <p class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800" data-peringkat-gabungan>Peringkat gabungan semua <?= $sebutanGabungan ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= $sebutanGabungan ?>, dan peringkat diisi menurut waktu dari semua <?= $sebutanGabungan ?> sekaligus. Tombol Isi peringkat gabungan dari prestasi mengurutkan semua <?= $sebutanGabungan ?> sekaligus.</p>
         <?php endif ?>
         <details class="group mt-3" id="cara-mengisi">
             <summary class="<?= $ringkasPanel ?> text-sm font-semibold text-primary-700">

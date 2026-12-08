@@ -8,6 +8,10 @@
  * "Lengkap", `false` → "Belum lengkap" beserta `keterangan_kelengkapan`,
  * `null` → tanpa tanda.
  *
+ * Gaya panel (K305 butir 3–4, F15-38): kartu bergaris abu-abu tanpa
+ * bayangan, ikon polos 20 px abu-abu tua sebaris judul (tanpa kotak warna),
+ * lencana keadaan netral bertitik (bukan ikon hijau/kuning).
+ *
  * @var CodeIgniter\View\View                                   $this
  * @var array<string, list<array<string, mixed>>>               $kelompok judul kelompok => butir (lihat `BerandaPengaturanController::daftarHalaman()`)
  */
@@ -34,17 +38,17 @@
             <ul class="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
                 <?php foreach ($daftarButir as $butir) : ?>
                     <li class="min-w-0">
-                        <a class="kartu-pengaturan flex h-full items-start gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-lembut transition-colors hover:border-primary-300 hover:bg-primary-50 focus:outline-none focus:ring-4 focus:ring-primary-100" href="<?= site_url($butir['alamat']) ?>" data-kunci="<?= esc($butir['kunci'], 'attr') ?>">
-                            <span class="kartu-pengaturan-ikon inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-700">
-                                <?= ikon($butir['ikon'], 'size-6') ?>
+                        <a class="kartu-pengaturan flex h-full items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 transition-colors hover:border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-gray-100 sm:p-5" href="<?= site_url($butir['alamat']) ?>" data-kunci="<?= esc($butir['kunci'], 'attr') ?>">
+                            <span class="kartu-pengaturan-ikon inline-flex shrink-0 pt-0.5 text-gray-700">
+                                <?= ikon($butir['ikon'], 'size-5') ?>
                             </span>
                             <span class="min-w-0 flex-1">
-                                <span class="kartu-pengaturan-judul block text-base font-bold text-gray-900"><?= esc($butir['label']) ?></span>
+                                <span class="kartu-pengaturan-judul block text-base font-semibold text-gray-900"><?= esc($butir['label']) ?></span>
                                 <span class="kartu-pengaturan-keterangan mt-1 block text-sm text-gray-600"><?= esc($butir['keterangan']) ?></span>
                                 <?php if ($butir['lengkap'] === true) : ?>
-                                    <?= komponen('lencana', ['label' => 'Lengkap', 'warna' => 'hijau', 'ikon' => 'circle-check', 'kelas' => 'tanda-kelengkapan mt-2', 'atribut' => ['data-lengkap' => '1']]) ?>
+                                    <?= komponen('lencana', ['label' => 'Lengkap', 'warna' => 'hijau', 'kelas' => 'tanda-kelengkapan mt-2', 'atribut' => ['data-lengkap' => '1']]) ?>
                                 <?php elseif ($butir['lengkap'] === false) : ?>
-                                    <?= komponen('lencana', ['label' => 'Belum lengkap', 'warna' => 'kuning', 'ikon' => 'circle-alert', 'kelas' => 'tanda-kelengkapan mt-2', 'atribut' => ['data-lengkap' => '0']]) ?>
+                                    <?= komponen('lencana', ['label' => 'Belum lengkap', 'warna' => 'kuning', 'kelas' => 'tanda-kelengkapan mt-2', 'atribut' => ['data-lengkap' => '0']]) ?>
                                     <?php if (($butir['keterangan_kelengkapan'] ?? '') !== '') : ?>
                                         <span class="keterangan-kelengkapan mt-1 block text-sm text-gray-700"><?= esc($butir['keterangan_kelengkapan']) ?></span>
                                     <?php endif ?>

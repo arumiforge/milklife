@@ -32,23 +32,36 @@
  * @var string|null                $kelas   kelas tambahan
  * @var string|null                $tambat  akhir (bawaan) | awal | tengah: tempat label kecil ditambatkan
  * @var array<string, scalar|null> $atribut atribut tambahan (`id`, `data-*`, …)
+ * @var bool|null                  $panel   gaya panel admin; bawaan: benar di halaman `admin/…`
+ *
+ * Gaya panel admin (K305 butir 5, F15-38): putih bergaris `gray-200`, ikon
+ * abu-abu tua (tanpa hijau Excel dan merah PDF), 44 px di ponsel dan 36 px
+ * mulai `lg`. Di panel, unduhan beberapa format untuk data yang sama memakai
+ * satu tombol Unduh bermenu (`komponen('menu_unduh')`); tombol ikon ini
+ * tinggal untuk aksi baris dan unduhan satu format.
  */
+
+use App\Libraries\KelasTombol;
+
+$panel ??= KelasTombol::panel();
 $jenis   = in_array($jenis ?? '', ['excel', 'pdf', 'zip', 'jpg'], true) ? $jenis : 'excel';
 $bawaan  = ['excel' => 'Unduh Excel', 'pdf' => 'Unduh PDF', 'zip' => 'Unduh ZIP', 'jpg' => 'Unduh JPG'][$jenis];
 $label ??= $bawaan;
 $teks  ??= $bawaan;
-$warna   = ['excel' => 'text-green-700', 'pdf' => 'text-red-700', 'zip' => 'text-primary-700', 'jpg' => 'text-oranye-700'][$jenis];
+$warna   = $panel ? 'text-gray-700' : ['excel' => 'text-green-700', 'pdf' => 'text-red-700', 'zip' => 'text-primary-700', 'jpg' => 'text-oranye-700'][$jenis];
 $atribut = ($atribut ?? []) + ['aria-label' => $label, 'data-tombol-unduh' => $jenis];
 $tambat  = ['awal' => 'start-0', 'tengah' => 'left-1/2 -translate-x-1/2'][$tambat ?? ''] ?? 'end-0';
 
-$kelasAkhir = trim('group/unduh relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-gray-100 ' . $warna . ' ' . ($kelas ?? ''));
+$kelasAkhir = trim('group/unduh relative inline-flex shrink-0 items-center justify-center rounded-lg border bg-white hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-gray-100 '
+    . ($panel ? 'size-11 border-gray-200 lg:size-9 ' : 'size-11 border-gray-300 ') . $warna . ' ' . ($kelas ?? ''));
+$ukuranIkon = $panel ? 'size-5' : 'size-6';
 // ikon-sprite: file-spreadsheet file-archive image-down
 ?>
 <a href="<?= esc($href ?? '#') ?>" class="<?= esc($kelasAkhir) ?>"<?= atribut_html($atribut) ?>>
     <?php if ($jenis === 'pdf') : ?>
-        <svg class="ikon size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" data-ikon-pdf><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><text x="12" y="17.5" text-anchor="middle" font-size="6.5" font-weight="800" font-family="inherit" fill="currentColor" stroke="none">PDF</text></svg>
+        <svg class="ikon <?= $ukuranIkon ?>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" data-ikon-pdf><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><text x="12" y="17.5" text-anchor="middle" font-size="6.5" font-weight="800" font-family="inherit" fill="currentColor" stroke="none">PDF</text></svg>
     <?php else : ?>
-        <?= ikon(['zip' => 'file-archive', 'jpg' => 'image-down'][$jenis] ?? 'file-spreadsheet', 'size-6') ?>
+        <?= ikon(['zip' => 'file-archive', 'jpg' => 'image-down'][$jenis] ?? 'file-spreadsheet', $ukuranIkon) ?>
     <?php endif ?>
     <span class="pointer-events-none absolute <?= $tambat ?> bottom-full z-30 mb-1.5 hidden whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-xs font-semibold text-white shadow-lg group-hover/unduh:block group-focus-visible/unduh:block group-active/unduh:block group-data-tampil-label/unduh:block" aria-hidden="true"><?= esc($teks) ?></span>
 </a>

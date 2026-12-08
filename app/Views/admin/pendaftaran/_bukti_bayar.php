@@ -68,9 +68,9 @@ $jumlahBaru   = count(array_filter($daftarBukti, static fn (array $b): bool => (
     </div>
 
     <?php if ($jumlahBaru > 0) : ?>
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-transparent bg-primary-100 p-4 text-sm text-primary-900" id="bukti-baru" role="status">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-800" id="bukti-baru" role="status">
             <p class="flex min-w-0 flex-1 basis-64 items-start gap-2">
-                <?= ikon('bell', 'mt-0.5 size-4 shrink-0') ?>
+                <?= ikon('bell', 'mt-0.5 size-4 shrink-0 text-gray-600') ?>
                 <span><?= $jumlahBaru ?> bukti bayar baru dari ofisial belum diperiksa. Bukti ikut ditandai sudah diperiksa saat pendaftaran ditandai Lunas.</span>
             </p>
             <form action="<?= site_url($dasarBukti . '/diperiksa') ?>" method="post" id="form-bukti-diperiksa">
@@ -131,7 +131,7 @@ $jumlahBaru   = count(array_filter($daftarBukti, static fn (array $b): bool => (
                                             data-konfirmasi-judul="Hapus bukti bayar?"
                                             data-konfirmasi-tombol="Hapus gambar">
                                             <?= csrf_field() ?>
-                                            <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg text-center font-semibold transition-colors focus:outline-none focus:ring-4 border border-red-600 bg-white text-red-700 hover:bg-red-50 hover:text-red-800 focus:ring-red-200 min-h-11 px-3 py-1.5 text-sm">
+                                            <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg text-center font-semibold transition-colors focus:outline-none focus:ring-4 border border-red-200 bg-white text-red-700 hover:bg-red-50 hover:text-red-800 focus:ring-red-100 min-h-11 px-3 py-1.5 text-sm">
                                                 <?= ikon('trash-2', 'size-4') ?> Hapus<span class="sr-only"> <?= esc(lcfirst($keterangan)) ?></span>
                                             </button>
                                         </form>

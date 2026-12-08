@@ -105,7 +105,7 @@ $kembar  = array_filter(array_count_values(array_map(static fn (array $s): strin
                     <tbody>
                         <?php foreach ($data['ku'] as $id => $ku) : ?>
                             <?php $kini = $id === $pilih; ?>
-                            <tr class="border-t border-gray-100 <?= $kini ? 'bg-primary-50' : 'hover:bg-gray-50' ?>" data-ku="<?= $id ?>">
+                            <tr class="border-t border-gray-100 <?= $kini ? 'bg-gray-50' : 'hover:bg-gray-50' ?>" data-ku="<?= $id ?>">
                                 <th scope="row" class="whitespace-nowrap p-0 font-semibold">
                                     <a class="flex min-h-11 items-center gap-1 px-2 py-3 text-primary-700 hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-primary-200 sm:px-4" href="<?= site_url('admin/sekolah-per-ku') ?>?ku=<?= $id ?>#rincian-ku"<?= $kini ? ' aria-current="true"' : '' ?>><?= esc($ku['nama']) ?><?= ikon('chevron-right', 'size-4 shrink-0 max-sm:hidden') ?></a>
                                 </th>

@@ -358,7 +358,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
     <?php endif ?>
 
     <?php if ($atletDitolak !== []) : ?>
-        <section class="overflow-hidden rounded-2xl border border-red-200 bg-white shadow-lembut" aria-labelledby="judul-atlet-ditolak" id="atlet-ditolak">
+        <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut" aria-labelledby="judul-atlet-ditolak" id="atlet-ditolak">
             <div class="px-4 pb-3 pt-4 sm:px-5">
                 <h2 id="judul-atlet-ditolak" class="<?= $judulKartu ?>">Atlet ditolak <span class="font-normal text-gray-500">(<?= count($atletDitolak) ?>)</span></h2>
                 <p class="text-sm text-gray-600">Tampil di Cek Pendaftaran sampai NISN-nya didaftarkan lagi. <a class="<?= $tautan ?>" href="<?= site_url('admin/atlet-ditolak') ?>">Lihat semua atlet ditolak</a></p>

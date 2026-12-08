@@ -18,7 +18,7 @@ use App\Controllers\Admin\AtletDitolakController;
 
 $label   = kelas_label();
 $pilihan = kelas_isian();
-$kotak   = 'flex min-h-11 flex-col items-start gap-0.5 rounded-xl border border-gray-200 bg-white px-4 py-3 text-start text-sm font-semibold text-gray-700 shadow-lembut hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-100 aria-pressed:border-primary-300 aria-pressed:bg-primary-50 aria-pressed:ring-2 aria-pressed:ring-primary-300';
+$kotak   = 'flex min-h-11 flex-col items-start gap-0.5 rounded-xl border border-gray-200 bg-white px-4 py-3 text-start text-sm font-semibold text-gray-700 shadow-lembut hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-100 aria-pressed:border-gray-900 aria-pressed:bg-gray-50 aria-pressed:ring-1 aria-pressed:ring-gray-900';
 $angka   = 'text-2xl leading-tight font-extrabold text-primary-900';
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
@@ -80,8 +80,10 @@ $angka   = 'text-2xl leading-tight font-extrabold text-primary-900';
             </div>
             <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/atlet-ditolak/excel'), 'atribut' => ['id' => 'excel-atlet-ditolak']]) ?>
-                <?= komponen('tombol_pdf', ['href' => site_url('admin/atlet-ditolak/pdf'), 'label' => 'Unduh PDF daftar atlet ditolak', 'atribut' => ['id' => 'pdf-atlet-ditolak']]) ?>
+                <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh daftar atlet ditolak', 'butir' => [
+                    ['jenis' => 'excel', 'href' => site_url('admin/atlet-ditolak/excel'), 'atribut' => ['id' => 'excel-atlet-ditolak']],
+                    ['jenis' => 'pdf', 'href' => site_url('admin/atlet-ditolak/pdf'), 'atribut' => ['id' => 'pdf-atlet-ditolak']],
+                ]]) ?>
             </div>
         </form>
 

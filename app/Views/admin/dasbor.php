@@ -46,6 +46,12 @@
  * ringkasan pendaftaran dan uang, Atlet unik, dan Angka lain. Selama
  * pendaftaran belum tutup susunannya tetap.
  *
+ * F15-38 (K305 butir 3–4): ikon polos abu-abu tanpa kotak warna (di kanan
+ * atas kartu angka, sebaris label di Atlet unik dan langkah), semua kartu
+ * bergaris abu-abu; langkah selesai ditandai centang dan judul dicoret,
+ * bukan kartu hijau; kartu Angka lain yang perlu diperiksa ditandai lencana
+ * kuning "Perlu diperiksa", bukan kartu oranye.
+ *
  * @var CodeIgniter\View\View $this
  * @var array{pendaftaran: int, atlet: int, tim: int, sekolah: int, tagihan: int, lunas: int, belum: int, tim_tanpa_pembayar: int} $angka
  * @var array<string, int|float> $tambahan
@@ -76,13 +82,9 @@ use App\Libraries\Hasil\JadwalPertandingan;
 $angkaBiasa  = static fn (int|float $n): string => number_format($n, is_float($n) && floor($n) !== $n ? 1 : 0, ',', '.');
 $persenLunas = $angka['tagihan'] > 0 ? (int) round($angka['lunas'] / $angka['tagihan'] * 100) : 0;
 
-$warnaIkon = [
-    'biru'   => 'bg-primary-100 text-primary-700',
-    'oranye' => 'bg-oranye-100 text-oranye-700',
-    'hijau'  => 'bg-green-100 text-green-700',
-    'ungu'   => 'bg-purple-100 text-purple-700',
-    'abu'    => 'bg-gray-100 text-gray-600',
-];
+// Kartu angka (K305 butir 3): label kiri atas, ikon polos abu-abu kanan atas, angka besar, keterangan.
+$kartuAngka = 'relative rounded-xl border border-gray-200 bg-white p-4';
+$ikonKartu  = 'size-5 shrink-0 text-gray-500';
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -118,29 +120,26 @@ $warnaIkon = [
             </div>
         </div>
         <?php if ($sapaan !== '') : ?>
-            <div class="hidden w-48 shrink-0 items-end justify-center bg-linear-to-l from-primary-50 to-white px-4 pt-3 md:flex lg:w-60" aria-hidden="true"><?= $sapaan ?></div>
+            <div class="hidden w-48 shrink-0 items-end justify-center px-4 pt-3 md:flex lg:w-60" aria-hidden="true"><?= $sapaan ?></div>
         <?php endif ?>
     </section>
     <?php $bagian['keadaan'] = ob_get_clean() ?>
     <?php ob_start() ?>
     <?php if ($langkah !== []) : ?>
-    <section class="rounded-2xl border border-primary-200 bg-white p-4 shadow-lembut sm:p-5" id="tahap-berikutnya" aria-labelledby="judul-tahap-berikutnya">
+    <section class="rounded-xl border border-gray-200 bg-white p-4 sm:p-5" id="tahap-berikutnya" aria-labelledby="judul-tahap-berikutnya">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 id="judul-tahap-berikutnya" class="text-lg font-bold text-gray-900">Tahap berikutnya</h2>
             <p class="text-sm text-gray-500">Pendaftaran sudah tutup. Ini langkah panitia sampai lomba selesai.</p>
         </div>
         <ol class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <?php foreach ($langkah as $ke => $l) : ?>
-                <li class="flex flex-col rounded-xl border p-3 <?= $l['selesai'] ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-white' ?>" data-langkah="<?= esc($l['kunci'], 'attr') ?>"<?= $l['selesai'] ? ' data-selesai' : '' ?>>
-                    <div class="flex items-start gap-3">
-                        <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg <?= $l['selesai'] ? 'bg-green-100 text-green-700' : 'bg-primary-100 text-primary-700' ?>"><?= ikon($l['ikon'], 'size-4') ?></span>
+                <li class="flex flex-col rounded-xl border border-gray-200 bg-white p-3" data-langkah="<?= esc($l['kunci'], 'attr') ?>"<?= $l['selesai'] ? ' data-selesai' : '' ?>>
+                    <div class="flex items-start gap-2.5">
+                        <?= $l['selesai'] ? ikon('circle-check', 'mt-0.5 size-5 shrink-0 text-primary-900', 'Selesai') : ikon($l['ikon'], 'mt-0.5 size-5 shrink-0 text-gray-700') ?>
                         <div class="min-w-0 flex-1">
-                            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Langkah <?= $ke + 1 ?></p>
-                            <h3 class="font-bold leading-snug text-gray-900"><?= esc($l['judul']) ?></h3>
+                            <p class="text-xs font-medium text-gray-500">Langkah <?= $ke + 1 ?></p>
+                            <h3 class="font-semibold leading-snug <?= $l['selesai'] ? 'text-gray-500 line-through' : 'text-gray-900' ?>"><?= esc($l['judul']) ?></h3>
                         </div>
-                        <?php if ($l['selesai']) : ?>
-                            <?= ikon('circle-check', 'size-5 shrink-0 text-green-700', 'Selesai') ?>
-                        <?php endif ?>
                     </div>
                     <?php if ($l['tanggal'] !== null) : ?>
                         <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-gray-900" data-tanggal>
@@ -167,7 +166,7 @@ $warnaIkon = [
     <?php ob_start() ?>
     <?php if ($hariIni !== null) : ?>
     <?php $alamatHasil = static fn (string $keadaanHasil): string => site_url('admin/hasil') . '?' . http_build_query(array_filter(['hari' => $hariIni['tanggal'], 'keadaan' => $keadaanHasil])); ?>
-    <section class="rounded-2xl border border-primary-200 bg-white p-4 shadow-lembut sm:p-5" id="hari-ini" aria-labelledby="judul-hari-ini" data-tanggal="<?= esc($hariIni['tanggal'], 'attr') ?>">
+    <section class="rounded-xl border border-gray-200 bg-white p-4 sm:p-5" id="hari-ini" aria-labelledby="judul-hari-ini" data-tanggal="<?= esc($hariIni['tanggal'], 'attr') ?>">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 id="judul-hari-ini" class="text-lg font-bold text-gray-900">Hari ini</h2>
             <p class="text-sm text-gray-600"><?= esc(JadwalPertandingan::namaHari($hariIni['tanggal'])) ?></p>
@@ -177,18 +176,20 @@ $warnaIkon = [
         <?php else : ?>
             <div class="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
                 <?php foreach ([
-                    // kunci => [label, ikon, keadaan saringan Hasil lomba (F15-34), warna ikon, keterangan]
-                    'babak'  => ['Babak hari ini', 'list-ordered', '', 'text-gray-400', 'Semua babak di jadwal hari ini'],
-                    'belum'  => ['Hasil belum diisi', 'clipboard-list', 'belum', 'text-oranye-600', 'dari ' . $hariIni['babak'] . ' babak hari ini'],
-                    'diisi'  => ['Diisi, belum terbit', 'hourglass', 'diisi', 'text-primary-600', 'Periksa lalu terbitkan'],
-                    'terbit' => ['Hasil terbit', 'trophy', 'terbit', 'text-green-700', 'dari ' . $hariIni['babak'] . ' babak hari ini'],
-                ] as $kunci => [$labelHari, $ikonHari, $saringHasil, $warnaHari, $keteranganHari]) : ?>
-                    <div class="relative rounded-2xl border border-gray-200 bg-white p-3 hover:border-primary-300 hover:bg-primary-50 sm:px-4" data-hari-ini="<?= $kunci ?>">
-                        <?= ikon($ikonHari, $warnaHari) ?>
-                        <p class="mt-1 text-2xl font-extrabold text-gray-900 tabular-nums" data-nilai><?= $angkaBiasa($hariIni[$kunci]) ?></p>
-                        <p class="text-sm font-medium text-gray-600">
-                            <a class="text-primary-800 underline after:absolute after:inset-0 hover:no-underline" href="<?= esc($alamatHasil($saringHasil), 'attr') ?>"><?= esc($labelHari) ?></a>
-                        </p>
+                    // kunci => [label, ikon, keadaan saringan Hasil lomba (F15-34), keterangan]
+                    'babak'  => ['Babak hari ini', 'list-ordered', '', 'Semua babak di jadwal hari ini'],
+                    'belum'  => ['Hasil belum diisi', 'clipboard-list', 'belum', 'dari ' . $hariIni['babak'] . ' babak hari ini'],
+                    'diisi'  => ['Diisi, belum terbit', 'hourglass', 'diisi', 'Periksa lalu terbitkan'],
+                    'terbit' => ['Hasil terbit', 'trophy', 'terbit', 'dari ' . $hariIni['babak'] . ' babak hari ini'],
+                ] as $kunci => [$labelHari, $ikonHari, $saringHasil, $keteranganHari]) : ?>
+                    <div class="<?= $kartuAngka ?> hover:border-gray-300 hover:bg-gray-50" data-hari-ini="<?= $kunci ?>">
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-sm font-medium text-gray-600">
+                                <a class="text-gray-900 underline decoration-gray-300 underline-offset-2 after:absolute after:inset-0 hover:decoration-gray-900" href="<?= esc($alamatHasil($saringHasil), 'attr') ?>"><?= esc($labelHari) ?></a>
+                            </p>
+                            <?= ikon($ikonHari, $ikonKartu) ?>
+                        </div>
+                        <p class="mt-1 text-2xl font-bold text-gray-900 tabular-nums" data-nilai><?= $angkaBiasa($hariIni[$kunci]) ?></p>
                         <p class="mt-0.5 text-xs text-gray-600" data-keterangan><?= esc($keteranganHari) ?></p>
                     </div>
                 <?php endforeach ?>
@@ -206,40 +207,36 @@ $warnaIkon = [
         </div>
         <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <?php foreach ([
-                'pendaftaran' => ['Pendaftaran', 'file-text', 'biru', false, $tambahan['pendaftaran_hari_ini'] > 0 ? '+' . $tambahan['pendaftaran_hari_ini'] . ' hari ini' : ''],
-                'atlet'       => ['Atlet unik', 'user-round', 'oranye', false, $angkaBiasa($atletUnik['entri']) . ' entri nomor lomba'],
-                'sekolah'     => ['Sekolah', 'school', 'hijau', false, $tambahan['kabupaten'] . ' kabupaten'],
-                'tim'         => ['Tim beregu', 'users', 'ungu', false, ''],
-                'tagihan'     => ['Tagihan', 'receipt', 'biru', true, ''],
-                'lunas'       => ['Lunas', 'circle-check', 'hijau', true, $persenLunas . '% dari tagihan'],
-                'belum'       => ['Belum dibayar', 'hourglass', 'oranye', true, ''],
-            ] as $kunci => [$label, $ikon, $warna, $uang, $catatan]) : ?>
-                <div class="<?= $uang ? 'col-span-2 sm:col-span-1' : '' ?> rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut" data-angka="<?= $kunci ?>">
+                'pendaftaran' => ['Pendaftaran', 'file-text', false, $tambahan['pendaftaran_hari_ini'] > 0 ? '+' . $tambahan['pendaftaran_hari_ini'] . ' hari ini' : ''],
+                'atlet'       => ['Atlet unik', 'user-round', false, $angkaBiasa($atletUnik['entri']) . ' entri nomor lomba'],
+                'sekolah'     => ['Sekolah', 'school', false, $tambahan['kabupaten'] . ' kabupaten'],
+                'tim'         => ['Tim beregu', 'users', false, ''],
+                'tagihan'     => ['Tagihan', 'receipt', true, ''],
+                'lunas'       => ['Lunas', 'circle-check', true, $persenLunas . '% dari tagihan'],
+                'belum'       => ['Belum dibayar', 'hourglass', true, ''],
+            ] as $kunci => [$label, $ikon, $uang, $catatan]) : ?>
+                <div class="<?= $uang ? 'col-span-2 sm:col-span-1' : '' ?> <?= $kartuAngka ?>" data-angka="<?= $kunci ?>">
                     <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <p class="text-sm font-medium text-gray-500"><?= $label ?></p>
-                            <p class="mt-1 font-extrabold tracking-tight text-gray-900 <?= $uang ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl' ?>" data-nilai><?= $uang ? esc(rupiah($angka[$kunci])) : $angka[$kunci] ?></p>
-                        </div>
-                        <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl <?= $warnaIkon[$warna] ?>"><?= ikon($ikon) ?></span>
+                        <p class="text-sm font-medium text-gray-600"><?= $label ?></p>
+                        <?= ikon($ikon, $ikonKartu) ?>
                     </div>
+                    <p class="mt-1 font-bold tracking-tight text-gray-900 <?= $uang ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl' ?>" data-nilai><?= $uang ? esc(rupiah($angka[$kunci])) : $angka[$kunci] ?></p>
                     <?php if ($catatan !== '') : ?>
                         <p class="mt-1 text-sm text-gray-500"><?= esc($catatan) ?></p>
                     <?php endif ?>
                     <?php if ($kunci === 'lunas') : ?>
                         <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-200" role="progressbar" aria-label="Bagian tagihan yang sudah lunas" aria-valuenow="<?= $persenLunas ?>" aria-valuemin="0" aria-valuemax="100">
-                            <div class="h-full rounded-full bg-green-600 <?= lebar_tw($persenLunas) ?>"></div>
+                            <div class="h-full rounded-full bg-primary-900 <?= lebar_tw($persenLunas) ?>"></div>
                         </div>
                     <?php endif ?>
                 </div>
             <?php endforeach; ?>
-            <a class="group col-span-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut hover:border-primary-300 hover:bg-primary-50 sm:col-span-1" href="<?= site_url('admin/rekap') ?>">
+            <a class="group col-span-2 <?= $kartuAngka ?> hover:border-gray-300 hover:bg-gray-50 sm:col-span-1" href="<?= site_url('admin/rekap') ?>">
                 <div class="flex items-start justify-between gap-2">
-                    <div>
-                        <p class="text-sm font-medium text-gray-500">Rekap lengkap</p>
-                        <p class="mt-1 font-semibold text-primary-800">Lihat rekap dan unduh Excel</p>
-                    </div>
-                    <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl <?= $warnaIkon['abu'] ?> group-hover:bg-primary-100 group-hover:text-primary-700"><?= ikon('arrow-right') ?></span>
+                    <p class="text-sm font-medium text-gray-600">Rekap lengkap</p>
+                    <?= ikon('arrow-right', $ikonKartu . ' group-hover:text-gray-900') ?>
                 </div>
+                <p class="mt-1 font-semibold text-gray-900">Lihat rekap dan unduh Excel</p>
             </a>
         </div>
 
@@ -256,7 +253,7 @@ $warnaIkon = [
     </section>
     <?php $bagian['ringkasan'] = ob_get_clean() ?>
     <?php ob_start() ?>
-    <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="atlet-unik" aria-labelledby="judul-atlet-unik">
+    <section class="rounded-xl border border-gray-200 bg-white p-4 sm:p-5" id="atlet-unik" aria-labelledby="judul-atlet-unik">
         <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <div class="min-w-0">
                 <h2 id="judul-atlet-unik" class="text-lg font-bold text-gray-900">Atlet unik</h2>
@@ -266,16 +263,15 @@ $warnaIkon = [
         </div>
         <dl class="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
             <?php foreach ([
-                'atlet' => ['Atlet unik', 'user-round', 'bg-oranye-100 text-oranye-700'],
-                'putra' => ['Putra', 'user', 'bg-primary-100 text-primary-700'],
-                'putri' => ['Putri', 'user-round', 'bg-purple-100 text-purple-700'],
-                'entri' => ['Entri nomor lomba', 'list-checks', 'bg-green-100 text-green-700'],
-            ] as $kunci => [$label, $ikon, $warna]) : ?>
-                <div class="flex items-center gap-3 rounded-xl border border-gray-200 p-3" data-atlet-unik="<?= $kunci ?>">
-                    <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl <?= $warna ?>"><?= ikon($ikon) ?></span>
+                'atlet' => ['Atlet unik', 'user-round'],
+                'putra' => ['Putra', 'user'],
+                'putri' => ['Putri', 'user-round'],
+                'entri' => ['Entri nomor lomba', 'list-checks'],
+            ] as $kunci => [$label, $ikon]) : ?>
+                <div class="rounded-xl border border-gray-200 p-3" data-atlet-unik="<?= $kunci ?>">
                     <div class="min-w-0">
-                        <dt class="text-sm font-medium text-gray-500"><?= $label ?></dt>
-                        <dd class="text-2xl font-extrabold tracking-tight text-gray-900 tabular-nums" data-nilai><?= $angkaBiasa($atletUnik[$kunci]) ?></dd>
+                        <dt class="flex items-center gap-2 text-sm font-medium text-gray-600"><?= ikon($ikon, 'size-4 shrink-0 text-gray-500') ?><?= $label ?></dt>
+                        <dd class="mt-1 text-2xl font-bold tracking-tight text-gray-900 tabular-nums" data-nilai><?= $angkaBiasa($atletUnik[$kunci]) ?></dd>
                         <dd class="text-xs text-gray-600" data-lunas><?= $angkaBiasa($atletLunas[$kunci]) ?> dari pendaftaran Lunas</dd>
                     </div>
                 </div>
@@ -343,20 +339,22 @@ $warnaIkon = [
                 'atlet_tidak_ikut' => ['Atlet Tidak ikut', 'user-minus', 'admin/daftar-ulang/rekap', 'Tidak masuk pembagian heat', null],
             ] as $kunci => [$label, $ikon, $alamat, $keterangan, $dari]) : ?>
                 <?php $persen = $dari !== null && $dari > 0 ? (int) min(100, round($persiapan[$kunci] / $dari * 100)) : null; ?>
-                <div class="relative rounded-2xl border border-gray-200 bg-white p-3 sm:px-4" data-persiapan="<?= $kunci ?>">
-                    <?= ikon($ikon, 'text-gray-400') ?>
-                    <p class="mt-1 text-2xl font-extrabold text-gray-900 tabular-nums" data-nilai><?= $angkaBiasa($persiapan[$kunci]) ?></p>
-                    <p class="text-sm font-medium text-gray-600">
-                        <?php if ($alamat !== '') : ?>
-                            <a class="text-primary-800 underline after:absolute after:inset-0 hover:no-underline" href="<?= site_url($alamat) ?>"><?= $label ?></a>
-                        <?php else : ?>
-                            <?= $label ?>
-                        <?php endif ?>
-                    </p>
+                <div class="<?= $kartuAngka ?> p-3 sm:px-4" data-persiapan="<?= $kunci ?>">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="text-sm font-medium text-gray-600">
+                            <?php if ($alamat !== '') : ?>
+                                <a class="text-gray-900 underline decoration-gray-300 underline-offset-2 after:absolute after:inset-0 hover:decoration-gray-900" href="<?= site_url($alamat) ?>"><?= $label ?></a>
+                            <?php else : ?>
+                                <?= $label ?>
+                            <?php endif ?>
+                        </p>
+                        <?= ikon($ikon, $ikonKartu) ?>
+                    </div>
+                    <p class="mt-1 text-2xl font-bold text-gray-900 tabular-nums" data-nilai><?= $angkaBiasa($persiapan[$kunci]) ?></p>
                     <p class="mt-0.5 text-xs text-gray-600" data-keterangan><?= esc($keterangan) ?></p>
                     <?php if ($persen !== null) : ?>
                         <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-200" role="progressbar" aria-label="<?= esc($label . ' ' . $keterangan, 'attr') ?>" aria-valuenow="<?= $persen ?>" aria-valuemin="0" aria-valuemax="100">
-                            <div class="h-full rounded-full bg-primary-600 <?= lebar_tw($persen) ?>"></div>
+                            <div class="h-full rounded-full bg-primary-900 <?= lebar_tw($persen) ?>"></div>
                         </div>
                     <?php endif ?>
                 </div>
@@ -390,16 +388,21 @@ $warnaIkon = [
             ] as $kunci => $kartuTambahan) : ?>
                 <?php [$label, $ikon, $alamat] = $kartuTambahan; $keterangan = $kartuTambahan[3] ?? ''; ?>
                 <?php $sorot = in_array($kunci, ['perlu_diperiksa', 'bukti_baru'], true) && $tambahan[$kunci] > 0; ?>
-                <div class="relative rounded-2xl border p-3 sm:px-4 <?= $sorot ? 'border-oranye-300 bg-oranye-50' : 'border-gray-200 bg-white' ?>" data-tambahan="<?= $kunci ?>"<?= $sorot ? ' data-sorot' : '' ?>>
-                    <?= ikon($ikon, $sorot ? 'text-oranye-600' : 'text-gray-400') ?>
-                    <p class="mt-1 text-2xl font-extrabold text-gray-900" data-nilai><?= $angkaBiasa($tambahan[$kunci]) ?></p>
-                    <p class="text-sm font-medium text-gray-600">
-                        <?php if ($alamat !== '') : ?>
-                            <a class="text-primary-800 underline after:absolute after:inset-0 hover:no-underline" href="<?= site_url($alamat) ?>"><?= $label ?></a>
-                        <?php else : ?>
-                            <?= $label ?>
-                        <?php endif ?>
-                    </p>
+                <div class="<?= $kartuAngka ?> p-3 sm:px-4" data-tambahan="<?= $kunci ?>"<?= $sorot ? ' data-sorot' : '' ?>>
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="text-sm font-medium text-gray-600">
+                            <?php if ($alamat !== '') : ?>
+                                <a class="text-gray-900 underline decoration-gray-300 underline-offset-2 after:absolute after:inset-0 hover:decoration-gray-900" href="<?= site_url($alamat) ?>"><?= $label ?></a>
+                            <?php else : ?>
+                                <?= $label ?>
+                            <?php endif ?>
+                        </p>
+                        <?= ikon($ikon, $ikonKartu) ?>
+                    </div>
+                    <p class="mt-1 text-2xl font-bold text-gray-900 tabular-nums" data-nilai><?= $angkaBiasa($tambahan[$kunci]) ?></p>
+                    <?php if ($sorot) : ?>
+                        <?= komponen('lencana', ['label' => 'Perlu diperiksa', 'warna' => 'kuning', 'kelas' => 'mt-1']) ?>
+                    <?php endif ?>
                     <?php if ($keterangan !== '') : ?>
                         <p class="mt-1 text-xs text-gray-600" data-keterangan><?= esc($keterangan) ?></p>
                     <?php endif ?>

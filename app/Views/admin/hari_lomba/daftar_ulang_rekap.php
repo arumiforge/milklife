@@ -53,17 +53,20 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
         <h2 id="judul-angka" class="sr-only">Angka daftar ulang</h2>
         <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             <?php foreach ([
-                'sekolah'     => ['Sekolah Lunas', 'school', 'text-gray-400'],
-                'sudah'       => ['Sudah daftar ulang', 'ticket-check', 'text-green-600'],
-                'belum'       => ['Belum daftar ulang', 'circle-dashed', 'text-oranye-600'],
-                'ikut'        => ['Atlet ikut', 'user-check', 'text-green-600'],
-                'tidak'       => ['Atlet tidak ikut', 'user-x', 'text-red-600'],
-                'belum_atlet' => ['Atlet belum diverifikasi', 'circle-help', 'text-yellow-600'],
-            ] as $kunci => [$teks, $ikon, $warna]) : ?>
-                <div class="rounded-2xl border border-gray-200 bg-white p-3 sm:px-4" data-angka="<?= $kunci ?>">
-                    <?= ikon($ikon, $warna) ?>
-                    <p class="mt-1 text-2xl font-extrabold text-gray-900" data-nilai><?= $angkaId($angka[$kunci]) ?></p>
-                    <p class="text-sm font-medium text-gray-600"><?= esc($teks) ?></p>
+                'sekolah'     => ['Sekolah Lunas', 'school'],
+                'sudah'       => ['Sudah daftar ulang', 'ticket-check'],
+                'belum'       => ['Belum daftar ulang', 'circle-dashed'],
+                'ikut'        => ['Atlet ikut', 'user-check'],
+                'tidak'       => ['Atlet tidak ikut', 'user-x'],
+                'belum_atlet' => ['Atlet belum diverifikasi', 'circle-help'],
+            ] as $kunci => [$teks, $ikon]) : ?>
+                <?php // Kartu angka panel (K305 butir 3): label kiri, ikon polos abu-abu kanan atas. ?>
+                <div class="rounded-xl border border-gray-200 bg-white p-3 sm:px-4" data-angka="<?= $kunci ?>">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="text-sm font-medium text-gray-600"><?= esc($teks) ?></p>
+                        <?= ikon($ikon, 'size-5 shrink-0 text-gray-500') ?>
+                    </div>
+                    <p class="mt-1 text-2xl font-bold text-gray-900 tabular-nums" data-nilai><?= $angkaId($angka[$kunci]) ?></p>
                 </div>
             <?php endforeach ?>
         </div>
@@ -135,11 +138,13 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
             </div>
             <div class="col-span-full flex flex-wrap items-center gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
-                <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url($dasar . '/excel'), 'atribut' => ['id' => 'excel-daftar-ulang']]) ?>
-                <?= komponen('tombol_pdf', ['href' => site_url($dasar . '/pdf'), 'atribut' => ['id' => 'pdf-daftar-ulang', 'data-ikut-saringan' => '#excel-daftar-ulang']]) ?>
-                <?php if (! $atlet) : ?>
-                    <?= komponen('tombol_pdf', ['href' => site_url('admin/daftar-ulang/daftar-hadir/pdf'), 'tombol' => ['label' => 'Daftar hadir PDF', 'varian' => 'kedua', 'ikon' => 'printer', 'atribut' => ['id' => 'pdf-daftar-hadir', 'data-ikut-saringan' => '#excel-daftar-ulang']]]) ?>
-                <?php endif ?>
+                <?php // Satu tombol Unduh bermenu (K305 butir 5): Excel, PDF, dan daftar hadir PDF ikut saringan tabel. ?>
+                <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh rekap daftar ulang', 'butir' => array_merge([
+                    ['jenis' => 'excel', 'href' => site_url($dasar . '/excel'), 'atribut' => ['id' => 'excel-daftar-ulang']],
+                    ['jenis' => 'pdf', 'href' => site_url($dasar . '/pdf'), 'atribut' => ['id' => 'pdf-daftar-ulang', 'data-ikut-saringan' => '#excel-daftar-ulang']],
+                ], $atlet ? [] : [
+                    ['jenis' => 'pdf', 'href' => site_url('admin/daftar-ulang/daftar-hadir/pdf'), 'teks' => 'Daftar hadir', 'atribut' => ['id' => 'pdf-daftar-hadir', 'data-ikut-saringan' => '#excel-daftar-ulang']],
+                ])]) ?>
             </div>
         </form>
 

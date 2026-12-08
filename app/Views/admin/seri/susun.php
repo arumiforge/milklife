@@ -91,7 +91,7 @@ $namaBabak = Istilah::babak($babak['nama']);
         <legend class="float-left w-full text-lg font-bold text-gray-900">Babak tujuan</legend>
         <div class="clear-left space-y-2 pt-3">
             <?php foreach ($tujuan as $t) : ?>
-                <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 has-checked:border-primary-600 has-checked:bg-primary-50">
+                <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 has-checked:border-gray-900 has-checked:bg-gray-50">
                     <input type="radio" name="tujuan" value="<?= $t['id'] ?>" class="size-5 shrink-0 border-gray-300 text-primary-700 focus:ring-primary-300"<?= $pilihan === (string) $t['id'] ? ' checked' : '' ?>>
                     <span class="min-w-0">
                         <span class="font-semibold break-words"><?= esc(Istilah::babak($t['nama'])) ?></span>
@@ -102,7 +102,7 @@ $namaBabak = Istilah::babak($babak['nama']);
             <?php endforeach ?>
             <?php // Babak baru hanya berjenis tetap (K208). ?>
             <?php foreach ($baru as $jenis) : ?>
-                <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 has-checked:border-primary-600 has-checked:bg-primary-50">
+                <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 has-checked:border-gray-900 has-checked:bg-gray-50">
                     <input type="radio" name="tujuan" value="baru:<?= esc($jenis, 'attr') ?>" class="size-5 shrink-0 border-gray-300 text-primary-700 focus:ring-primary-300"<?= $pilihan === 'baru:' . $jenis ? ' checked' : '' ?>>
                     <span class="min-w-0">
                         <span class="font-semibold"><?= esc(Istilah::babak($jenis)) ?></span> <?= komponen('lencana', ['label' => 'Babak baru', 'warna' => 'abu']) ?>
@@ -141,7 +141,7 @@ $namaBabak = Istilah::babak($babak['nama']);
                 <?php foreach ($calon as $c) : ?>
                     <?php $idKotak = 'lolos-' . substr(md5($c['kunci']), 0, 10); ?>
                     <li>
-                        <label for="<?= $idKotak ?>" class="flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2.5 has-checked:bg-green-50 sm:px-5" data-calon-lolos="<?= esc($c['kunci'], 'attr') ?>">
+                        <label for="<?= $idKotak ?>" class="flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2.5 has-checked:bg-gray-50 sm:px-5" data-calon-lolos="<?= esc($c['kunci'], 'attr') ?>">
                             <input type="checkbox" name="lolos[]" id="<?= $idKotak ?>" value="<?= esc($c['kunci'], 'attr') ?>" class="size-5 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300"<?= isset($dicentang[$c['kunci']]) ? ' checked' : '' ?>>
                             <span class="flex w-10 shrink-0 flex-col items-center text-gray-900">
                                 <span class="text-xs font-semibold text-gray-600"><?= esc(Istilah::atau('peringkat', 'Per.')) ?></span>

@@ -42,14 +42,23 @@ $alamat    = site_url('admin/cadangan-pengganti/bib');
             </p>
             <?php if ($totalSisa > 0 || $baris !== []) : ?>
                 <div class="flex flex-wrap items-center gap-2 pt-1" id="unduh-cadangan-semua">
+                    <?php
+                    // Satu tombol Unduh bermenu (K305 butir 5): PDF dan ZIP JPG semua KU, Excel daftar BIB cadangan.
+                    $butirSemua = [];
+
+                    if ($totalSisa > 0) {
+                        $butirSemua[] = ['jenis' => 'pdf', 'href' => $alamat . '/pdf?ku=semua', 'teks' => 'PDF semua KU', 'atribut' => ['id' => 'pdf-cadangan-semua']];
+                        $butirSemua[] = ['jenis' => 'zip', 'href' => $alamat . '/zip?ku=semua', 'teks' => 'ZIP JPG semua KU', 'atribut' => ['id' => 'zip-cadangan-semua']];
+                    }
+
+                    if ($baris !== []) {
+                        $butirSemua[] = ['jenis' => 'excel', 'href' => $alamat . '/excel', 'teks' => 'Excel daftar BIB cadangan', 'atribut' => ['id' => 'excel-bib-cadangan']];
+                    }
+                    ?>
                     <?php if ($totalSisa > 0) : ?>
                         <span class="text-sm font-semibold text-gray-900">Semua KU (<?= $angka($totalSisa) ?> belum dipakai):</span>
-                        <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => $alamat . '/pdf?ku=semua', 'label' => 'Unduh PDF BIB cadangan semua KU', 'tambat' => 'awal', 'atribut' => ['id' => 'pdf-cadangan-semua']]) ?>
-                        <?= komponen('tombol_unduh', ['jenis' => 'zip', 'href' => $alamat . '/zip?ku=semua', 'label' => 'Unduh ZIP gambar BIB cadangan semua KU', 'teks' => 'Unduh ZIP JPG', 'tambat' => 'awal', 'atribut' => ['id' => 'zip-cadangan-semua']]) ?>
                     <?php endif ?>
-                    <?php if ($baris !== []) : ?>
-                        <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => $alamat . '/excel', 'label' => 'Unduh Excel daftar BIB cadangan', 'tambat' => 'awal', 'atribut' => ['id' => 'excel-bib-cadangan']]) ?>
-                    <?php endif ?>
+                    <?= komponen('menu_unduh', ['butir' => $butirSemua, 'namaAksesibel' => 'Unduh BIB cadangan']) ?>
                 </div>
             <?php endif ?>
         </div>
@@ -74,10 +83,10 @@ $alamat    = site_url('admin/cadangan-pengganti/bib');
                         <p class="text-xs text-gray-600"><?= $ku['awalan'] === '' ? 'Belum punya awalan nomor atlet (BIB)' : 'Awalan ' . esc($ku['awalan']) ?></p>
                     </div>
                     <?php if ($ku['sisa'] > 0) : ?>
-                        <div class="flex shrink-0 gap-1.5">
-                            <?= komponen('tombol_unduh', ['jenis' => 'pdf', 'href' => $alamat . '/pdf?ku=' . $id, 'label' => 'Unduh PDF BIB cadangan ' . $ku['nama'], 'atribut' => ['data-unduh-cadangan' => 'pdf']]) ?>
-                            <?= komponen('tombol_unduh', ['jenis' => 'zip', 'href' => $alamat . '/zip?ku=' . $id, 'label' => 'Unduh ZIP gambar BIB cadangan ' . $ku['nama'], 'teks' => 'Unduh ZIP JPG', 'atribut' => ['data-unduh-cadangan' => 'zip']]) ?>
-                        </div>
+                        <?= komponen('menu_unduh', ['ikonSaja' => true, 'namaAksesibel' => 'Unduh BIB cadangan ' . $ku['nama'], 'wadah' => 'shrink-0', 'butir' => [
+                            ['jenis' => 'pdf', 'href' => $alamat . '/pdf?ku=' . $id, 'atribut' => ['data-unduh-cadangan' => 'pdf']],
+                            ['jenis' => 'zip', 'href' => $alamat . '/zip?ku=' . $id, 'teks' => 'ZIP JPG', 'atribut' => ['data-unduh-cadangan' => 'zip']],
+                        ]]) ?>
                     <?php endif ?>
                 </div>
 

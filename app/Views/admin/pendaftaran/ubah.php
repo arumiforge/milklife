@@ -458,8 +458,8 @@ $kartu = kelas_kartu();
         <?php endif ?>
     </div>
 
-    <div class="flex gap-3 rounded-xl border border-transparent bg-primary-100 p-4 text-sm text-primary-900" id="keterangan-ubah">
-        <?= ikon('info', 'mt-0.5 shrink-0') ?>
+    <div class="flex gap-3 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-800" id="keterangan-ubah">
+        <?= ikon('info', 'mt-0.5 shrink-0 text-gray-600') ?>
         <ul class="list-disc space-y-1 ps-4">
             <?php if ($susulan) : ?>
                 <li>Pendaftaran susulan langsung Lunas tanpa biaya. Pembayarannya diurus panitia di luar sistem. Pendaftaran ini tidak digabung dengan pendaftaran lain dari sekolah yang sama.</li>
@@ -562,7 +562,7 @@ $kartu = kelas_kartu();
         </section>
 
         <?php if ($isian['tim_tanpa_pembayar'] !== [] && ! $susulan) : ?>
-            <section class="rounded-2xl border border-yellow-300 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-tim-tanpa-pembayar" id="tim-tanpa-pembayar">
+            <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-tim-tanpa-pembayar" id="tim-tanpa-pembayar">
                 <h2 id="judul-tim-tanpa-pembayar" class="text-lg font-bold text-gray-900">Regu tanpa pembayar biaya regu</h2>
                 <p class="mb-3 text-sm text-gray-600">
                     Pendaftaran yang membayar biaya regu ini sudah dihapus atau diubah. Biayanya tidak dipindah otomatis.

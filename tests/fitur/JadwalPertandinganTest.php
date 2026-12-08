@@ -149,7 +149,7 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertSame('07.00', $xpath->query('//input[@id="urut-jam"]')->item(0)->getAttribute('value'));
         $this->assertSame('', $xpath->query('//input[@name="jam_mulai"][@id="sesi-baru-jam_mulai"]')->item(0)->getAttribute('value'));
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/isian-jam")]/following-sibling::script[contains(@src, "js/admin-jadwal-pertandingan")]')->length);
-        $this->assertSame(2, $xpath->query('//*[@data-unduh-hari]//a[not(@data-kertas)][not(@data-flyer-jpg)]')->length);
+        $this->assertSame(2, $xpath->query('//*[@data-unduh-hari]//a[@data-menu-unduh-jenis="pdf"]')->length);
         $this->assertSame(2, $xpath->query('//*[@data-unduh-hari]//a[@data-flyer-jpg="jadwal"]')->length);
 
         setting('HalamanDepan.tampil_jadwal', true);
@@ -540,7 +540,7 @@ final class JadwalPertandinganTest extends UjiBasisData
         // Bagian sesi, UPP, unduhan, dan sakelar tetap ada di setiap tab.
         $this->assertSame(1, $xpath->query('//section[@id="sesi-lomba"]')->length);
         $this->assertSame(1, $xpath->query('//section[@id="butir-jadwal"]')->length);
-        $this->assertSame(2, $xpath->query('//*[@data-unduh-hari]//a[not(@data-kertas)][not(@data-flyer-jpg)]')->length);
+        $this->assertSame(2, $xpath->query('//*[@data-unduh-hari]//a[@data-menu-unduh-jenis="pdf"]')->length);
         $this->assertGreaterThan(0, $xpath->query('//section[@id="sakelar-jadwal"]//input[@name="tampil_jadwal"]')->length);
 
         $kedua = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan?hari=' . self::HARI_NANTI2));

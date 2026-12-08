@@ -123,7 +123,7 @@ $data   = [
                         <li class="rounded-lg border border-gray-200 p-3">
                             <div class="mb-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                                 <span><?= esc(tanggal_id($t['dibuat_pada'], true)) ?></span>
-                                <span class="rounded-full px-2 py-0.5 font-semibold <?= $t['mode'] === RiwayatAsisten::MODE_AI ? 'bg-primary-100 text-primary-800' : 'bg-oranye-100 text-oranye-800' ?>"><?= $t['mode'] === RiwayatAsisten::MODE_AI ? 'Lengkap' : 'Arahan' ?></span>
+                                <?= komponen('lencana', ['label' => $t['mode'] === RiwayatAsisten::MODE_AI ? 'Lengkap' : 'Arahan', 'warna' => $t['mode'] === RiwayatAsisten::MODE_AI ? 'biru' : 'abu']) ?>
                                 <?php if ($t['token'] > 0) : ?><span><?= $ribuan($t['token']) ?> kuota</span><?php endif ?>
                             </div>
                             <p class="break-words font-semibold text-gray-900"><?= esc($t['pertanyaan']) ?></p>

@@ -55,8 +55,8 @@ $kalimatKonfirmasi = 'Atlet yang dicentang akan dikeluarkan dari pendaftaran ' .
             <p class="text-lg text-gray-900"><?= esc($p['nama_sekolah']) ?> <span class="text-base text-gray-500">· <?= esc($p['jenjang_label']) ?></span></p>
         </div>
 
-        <div class="flex gap-3 rounded-xl border border-transparent bg-primary-100 p-4 text-sm text-primary-900" role="note">
-            <?= ikon('info', 'mt-0.5 shrink-0') ?>
+        <div class="flex gap-3 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-800" role="note">
+            <?= ikon('info', 'mt-0.5 shrink-0 text-gray-600') ?>
             <div>
                 Atlet yang ditolak dikeluarkan dari pendaftaran ini, dan NISN-nya bisa didaftarkan lagi oleh sekolah.
                 Sekolah melihat alasan, kelompok umur yang sesuai, dan perubahan biayanya di Cek Pendaftaran,

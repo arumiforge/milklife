@@ -193,7 +193,7 @@ $judulBagian = 'px-1 text-sm font-bold text-gray-900';
                     <?php endif ?>
                     <div class="grid gap-3 md:grid-cols-3">
                         <?php foreach (CaraStart::LABEL as $kode => $teks) : ?>
-                            <label class="flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-checked:border-primary-600 has-checked:bg-primary-50 <?= isset($galat['cara_start']) ? 'border-red-500' : 'border-gray-200' ?>" for="cara_start-<?= $kode ?>">
+                            <label class="flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-checked:border-gray-900 has-checked:bg-gray-50 <?= isset($galat['cara_start']) ? 'border-red-500' : 'border-gray-200' ?>" for="cara_start-<?= $kode ?>">
                                 <input <?= str_replace('class="size-4 ', 'class="mt-0.5 size-4 shrink-0 ', $pilihan('cara_start')) ?> type="radio" name="cara_start" id="cara_start-<?= $kode ?>" value="<?= $kode ?>"
                                     <?= $caraIsian === $kode ? 'checked' : '' ?>>
                                 <span class="min-w-0 text-sm">

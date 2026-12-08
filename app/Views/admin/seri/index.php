@@ -15,9 +15,12 @@
  * - Nomor tanpa babak dan nomor yang tidak dilombakan dikelompokkan sekali
  *   per kelompok umur di bagian yang bisa dibuka-tutup.
  * - Cara start (F15-09, K272) tertulis di bawah nama nomor; nomor tanpa cara
- *   start bertanda dan langkahnya Atur cara start ke Pengaturan > Nomor
- *   lomba. Rincian babak menyebut heat, kelompok, atau satu daftar, dan
- *   babak berperingkat gabungan diberi tanda.
+ *   start hanya bertanda lencana Status "Cara start belum diatur"
+ *   (`data-tanpa-cara-start`) dan langkahnya Atur cara start ke Pengaturan >
+ *   Nomor lomba. Satu keadaan per baris (K305 butir 6, F15-38): jumlahnya
+ *   diringkas sekali di kotak `#ringkas-cara-start` di atas tabel dengan satu
+ *   tombol Atur sekarang. Rincian babak menyebut heat, kelompok, atau satu
+ *   daftar, dan babak berperingkat gabungan diberi tanda.
  * - Judul KU, nama nomor, KU, nama babak, dan sebutan heat atau kelompok
  *   memakai label web Pengaturan > Istilah (F15-22, K273).
  *
@@ -96,14 +99,14 @@ $kelasTd = 'px-3 py-2 align-top';
 
     <div class="grid gap-4 lg:grid-cols-2">
         <div class="space-y-4">
-            <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-ringkas-seri" data-ringkas-seri>
+            <section class="rounded-xl border border-gray-200 bg-white p-4 sm:p-5" aria-labelledby="judul-ringkas-seri" data-ringkas-seri>
                 <h2 id="judul-ringkas-seri" class="text-lg font-bold text-gray-900">Langkah berikutnya</h2>
                 <p class="mt-1 text-sm font-medium text-gray-800" data-langkah-seri data-tanpa-ringkas><?= esc($langkah) ?></p>
                 <dl class="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                     <?php foreach (['Belum dibagi' => 'Belum dibagi', 'Belum dikunci' => 'Belum dikunci', 'Dikunci' => 'Dikunci', 'Menunggu babak sebelumnya' => 'Menunggu'] as $status => $label) : ?>
                         <div class="rounded-lg border border-gray-200 px-3 py-2" data-jumlah-status="<?= esc($status, 'attr') ?>">
                             <dt class="text-xs font-semibold text-gray-600"><?= esc($label) ?></dt>
-                            <dd class="text-xl font-extrabold text-gray-900 tabular-nums"><?= $jumlah[$status] ?></dd>
+                            <dd class="text-xl font-bold text-gray-900 tabular-nums"><?= $jumlah[$status] ?></dd>
                         </div>
                     <?php endforeach ?>
                 </dl>
@@ -137,8 +140,10 @@ $kelasTd = 'px-3 py-2 align-top';
                         <?php $nama = JadwalPertandingan::namaHari($h); ?>
                         <li class="flex flex-wrap items-center gap-2 py-2">
                             <span class="min-w-0 flex-1 basis-40 font-semibold text-gray-900"><?= esc($nama) ?></span>
-                            <?= komponen('tombol_pdf', ['href' => site_url('admin/seri/hari/' . $h . '/pdf'), 'tombol' => ['label' => 'PDF', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh PDF daftar heat ' . $nama]]]) ?>
-                            <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/seri/hari/' . $h . '/excel'), 'label' => 'Unduh Excel daftar heat ' . $nama]) ?>
+                            <?= komponen('menu_unduh', ['ukuran' => 'kecil', 'namaAksesibel' => 'Unduh daftar heat ' . $nama, 'butir' => [
+                                ['jenis' => 'pdf', 'href' => site_url('admin/seri/hari/' . $h . '/pdf')],
+                                ['jenis' => 'excel', 'href' => site_url('admin/seri/hari/' . $h . '/excel')],
+                            ]]) ?>
                         </li>
                     <?php endforeach ?>
                 </ul>
@@ -153,6 +158,22 @@ $kelasTd = 'px-3 py-2 align-top';
     <?php else : ?>
         <section aria-labelledby="judul-semua-babak" class="space-y-2">
             <h2 id="judul-semua-babak" class="text-lg font-bold text-gray-900">Semua babak (<?= count($baris) ?>)</h2>
+            <?php if ($tanpaCara > 0) : ?>
+                <?php // Satu kotak ringkas untuk banyak baris (K305 butir 6), bukan teks merah di tiap baris. ?>
+                <?= komponen('peringatan', [
+                    'isi'     => '<strong class="font-semibold text-gray-900">' . $tanpaCara . ' nomor belum punya cara start.</strong> <span class="text-gray-600">Atur di Pengaturan › Nomor lomba sebelum membagi heat.</span>',
+                    'aksi'    => komponen('tombol', ['label' => 'Atur sekarang', 'href' => site_url('admin/pengaturan/nomor-lomba'), 'varian' => 'kedua', 'ukuran' => 'kecil']),
+                    'atribut' => ['id' => 'ringkas-cara-start'],
+                ]) ?>
+            <?php endif ?>
+            <?php if ($peringatan !== []) : ?>
+                <?= komponen('peringatan', [
+                    'jenis'   => 'peringatan',
+                    'isi'     => '<strong class="font-semibold text-gray-900">' . count($peringatan) . ' nomor pesertanya kurang dari batas.</strong> <span class="text-gray-700">Nomornya bertanda ' . ikon('triangle-alert', 'inline size-4 align-[-0.15em] text-yellow-600') . ' di tabel. Heat tetap bisa dibagi.</span>',
+                    'aksi'    => komponen('tombol', ['label' => 'Atur batas', 'href' => site_url('admin/pengaturan/nomor-lomba'), 'varian' => 'kedua', 'ukuran' => 'kecil']),
+                    'atribut' => ['id' => 'ringkas-peserta-kurang'],
+                ]) ?>
+            <?php endif ?>
             <div class="relative overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-lembut">
                 <table class="w-full text-left text-sm text-gray-700 max-sm:block" id="tabel-seri" data-tabel-klien data-ingat-alamat>
                     <caption class="sr-only">Semua babak urut jadwal dengan keadaan heat dan langkah berikutnya</caption>
@@ -187,28 +208,23 @@ $kelasTd = 'px-3 py-2 align-top';
                                 <td class="<?= $kelasTd ?> text-end text-gray-500 tabular-nums max-sm:min-w-6 max-sm:px-0 max-sm:[grid-area:no]" data-nomor-urut><?= $urut + 1 ?></td>
                                 <td class="<?= $kelasTd ?> font-semibold whitespace-nowrap text-gray-900 max-sm:[grid-area:ku]"><?= esc(Istilah::kelompokUmur($r['ku'])) ?></td>
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:nomor]" data-tanpa-ringkas>
-                                    <a href="<?= site_url('admin/seri/nomor/' . $n['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc(Istilah::nomor($n)['nama']) ?></a>
-                                    <?php if ($cara === null) : ?>
-                                        <span class="mt-0.5 flex items-center gap-1 text-xs font-medium text-red-800" data-tanpa-cara-start><?= ikon('circle-alert', 'size-3.5 shrink-0') ?>Cara start belum diatur</span>
-                                    <?php else : ?>
+                                    <a href="<?= site_url('admin/seri/nomor/' . $n['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc(Istilah::nomor($n)['nama']) ?></a><?php if (isset($peringatan[$n['id']])) : ?><span class="ms-1.5 inline-flex align-[-0.15em] text-yellow-600" title="Peserta kurang dari batas" data-peserta-kurang><?= ikon('triangle-alert', 'size-4') ?><span class="sr-only">Peserta kurang dari batas</span></span><?php endif ?>
+                                    <?php if ($cara !== null) : ?>
                                         <span class="block text-xs text-gray-600" data-cara-start="<?= esc($cara, 'attr') ?>"><?= esc(CaraStart::LABEL[$cara]) ?></span>
-                                    <?php endif ?>
-                                    <?php if (isset($peringatan[$n['id']])) : ?>
-                                        <span class="mt-0.5 flex items-center gap-1 text-xs font-medium text-yellow-800" data-peserta-kurang><?= ikon('triangle-alert', 'size-3.5 shrink-0') ?>Peserta kurang dari batas</span>
                                     <?php endif ?>
                                 </td>
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:babak] max-sm:py-0.5" data-tanpa-ringkas data-order="<?= $b['nomor_acara'] ?? 99999 ?>">
                                     <a href="<?= site_url('admin/seri/babak/' . $b['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc(Istilah::babak($b['nama'])) ?></a>
                                     <span class="block text-xs text-gray-600 sm:whitespace-nowrap"><?= esc(implode(' · ', $rinci)) ?></span>
                                     <?php if ($gabungan) : ?>
-                                        <span class="block text-xs font-medium text-oranye-700" data-peringkat-gabungan>Peringkat gabungan semua <?= esc(mb_strtolower(CaraStart::label((string) $kolom['seri']))) ?></span>
+                                        <span class="block text-xs text-gray-600" data-peringkat-gabungan>Peringkat gabungan semua <?= esc(mb_strtolower(CaraStart::label((string) $kolom['seri']))) ?></span>
                                     <?php endif ?>
                                 </td>
                                 <td class="<?= $kelasTd ?> whitespace-nowrap max-sm:[grid-area:jadwal] max-sm:py-0.5" data-tanpa-ringkas data-order="<?= esc(($b['tanggal'] ?? '9999-12-31') . ' ' . ($b['jam'] ?? '99:99'), 'attr') ?>" data-saring="<?= esc($saringHari, 'attr') ?>">
                                     <?= esc($tampilHari) ?><?php if ($b['jam'] !== null) : ?><span class="block text-xs text-gray-600 max-sm:ms-1 max-sm:inline"><?= esc(jam_id($b['jam'])) ?></span><?php endif ?>
                                 </td>
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:status] max-sm:py-0.5" data-tanpa-ringkas data-saring="<?= esc($k['saring'], 'attr') ?>" data-order="<?= esc($k['saring'], 'attr') ?>">
-                                    <?= komponen('lencana', ['label' => $k['label'], 'warna' => $k['warna'], 'ikon' => $k['ikon']]) ?>
+                                    <?= komponen('lencana', ['label' => $k['label'], 'warna' => $k['warna'], 'atribut' => ['data-tanpa-cara-start' => $cara === null]]) ?>
                                     <?php if ($k['saring'] === 'Menunggu babak sebelumnya' && $r['sebelum'] !== null) : ?>
                                         <span class="mt-0.5 block text-xs text-gray-600">dari <?= esc(Istilah::babak($r['sebelum']['nama'])) ?></span>
                                     <?php endif ?>
