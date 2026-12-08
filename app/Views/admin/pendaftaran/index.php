@@ -8,7 +8,9 @@
  * Bentuk kolom tambahan (`pilih`, `idPendaftaran`, `rincian`) didaftarkan
  * `aset/js/admin-pendaftaran.js`. Kotak centang tiap baris milik formulir
  * `#form-massal` (atribut `form`): Tandai Lunas, Kembalikan ke Menunggu, atau
- * Hapus untuk yang dicentang di halaman tabel ini (K76).
+ * Hapus untuk yang dicentang di halaman tabel ini (K76). Bilahnya
+ * tersembunyi (`hidden`) sampai ada baris dicentang, lalu muncul lengket di
+ * bawah layar dengan jumlah terpilih (F15-35, K304 butir 6).
  *
  * F8-02: kolom Status diberi tanda "Bukti baru" (bentuk `statusBukti`) dan
  * saringan "Bukti baru belum diperiksa" (`bukti=baru`, juga bisa dibuka
@@ -95,20 +97,6 @@ $pilihan = kelas_isian();
             </div>
         </form>
 
-        <form id="form-massal" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-transparent bg-gray-50 px-3 py-2 text-sm text-gray-700 [&.bilah-massal-aktif]:border-primary-300 [&.bilah-massal-aktif]:bg-primary-50 [&.bilah-massal-aktif]:font-semibold [&.bilah-massal-aktif]:text-primary-900"
-            action="<?= site_url('admin/pendaftaran/massal') ?>" method="post"
-            data-konfirmasi="" aria-label="Tindakan untuk pendaftaran yang dicentang" data-bilah-massal>
-            <?= csrf_field() ?>
-            <p class="flex items-center gap-2" aria-live="polite">
-                <?= ikon('square-check', 'size-4') ?>
-                <span><span id="jumlah-dipilih">0</span> pendaftaran dicentang</span>
-            </p>
-            <div class="flex flex-wrap gap-2" data-tombol-aksi>
-                <?= komponen('tombol', ['label' => 'Tandai Lunas', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'circle-check', 'kelas' => 'disabled:pointer-events-none disabled:opacity-50', 'atribut' => ['name' => 'tindakan', 'value' => 'lunas', 'disabled' => true]]) ?>
-                <?= komponen('tombol', ['label' => 'Kembalikan ke Menunggu', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'hourglass', 'kelas' => 'disabled:pointer-events-none disabled:opacity-50', 'atribut' => ['name' => 'tindakan', 'value' => 'menunggu', 'disabled' => true]]) ?>
-                <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'disabled:pointer-events-none disabled:opacity-50', 'atribut' => ['name' => 'tindakan', 'value' => 'hapus', 'disabled' => true]]) ?>
-            </div>
-        </form>
 
         <table id="tabel-pendaftaran" class="w-full" data-tabel-admin
             data-alamat="<?= site_url('admin/pendaftaran/data') ?>"
@@ -134,6 +122,22 @@ $pilihan = kelas_isian();
                 </tr>
             </thead>
         </table>
+
+        <?php // F15-35 (K304 butir 6): bilah aksi massal tersembunyi sampai ada baris dicentang, lalu lengket di bawah layar. ?>
+        <form id="form-massal" class="sticky bottom-16 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-primary-300 bg-primary-50/95 px-3 py-2 text-sm font-semibold text-primary-900 shadow-angkat backdrop-blur lg:bottom-4"
+            action="<?= site_url('admin/pendaftaran/massal') ?>" method="post"
+            data-konfirmasi="" aria-label="Tindakan untuk pendaftaran yang dicentang" data-bilah-massal hidden>
+            <?= csrf_field() ?>
+            <p class="flex items-center gap-2" aria-live="polite">
+                <?= ikon('square-check', 'size-4') ?>
+                <span><span id="jumlah-dipilih">0</span> pendaftaran dicentang</span>
+            </p>
+            <div class="flex flex-wrap gap-2" data-tombol-aksi>
+                <?= komponen('tombol', ['label' => 'Tandai Lunas', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'circle-check', 'kelas' => 'disabled:pointer-events-none disabled:opacity-50', 'atribut' => ['name' => 'tindakan', 'value' => 'lunas', 'disabled' => true]]) ?>
+                <?= komponen('tombol', ['label' => 'Kembalikan ke Menunggu', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'hourglass', 'kelas' => 'disabled:pointer-events-none disabled:opacity-50', 'atribut' => ['name' => 'tindakan', 'value' => 'menunggu', 'disabled' => true]]) ?>
+                <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'kelas' => 'disabled:pointer-events-none disabled:opacity-50', 'atribut' => ['name' => 'tindakan', 'value' => 'hapus', 'disabled' => true]]) ?>
+            </div>
+        </form>
     </section>
 
     <p class="text-sm text-gray-600">

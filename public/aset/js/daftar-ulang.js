@@ -13,7 +13,9 @@
  *    pindai yang terketik di kotak lain (misalnya Nama ofisial) lalu Enter
  *    dipindah ke pencarian. Alamat bukti lengkap yang berhenti diketik tanpa
  *    Enter juga dikirim setelah jeda singkat.
- * 3. Ketik ID lalu Cari: formulir biasa.
+ * 3. Ketik ID atau nama sekolah (paling sedikit 3 huruf, F15-35) lalu
+ *    Cari: formulir biasa. Bila sekolahnya cocok lebih dari satu
+ *    pendaftaran, server menampilkan daftar pilihan.
  *
  * Server yang mengambil ID dari isi kode QR (`KodeDaftarUlang`). Skrip hanya
  * mengubah atribut `hidden`, tidak bergantung pada kelas tampilan.

@@ -144,13 +144,75 @@ final class HariLombaDaftarUlangTest extends UjiBasisData
 
     public function testIsianSalahDanTidakDitemukan(): void
     {
-        $salah = $this->bukaSebagaiAdmin(self::ALAMAT . '?id=halo');
+        // Kurang dari 3 huruf: bukan ID dan terlalu pendek untuk nama sekolah (F15-35).
+        $salah = $this->bukaSebagaiAdmin(self::ALAMAT . '?id=ha');
         $salah->assertSeeElement('#galat-cari');
-        $salah->assertSee('Kode QR atau ID pendaftaran tidak dikenali');
+        $salah->assertSee('Ketik paling sedikit 3 huruf nama sekolah');
 
         $tidakAda = $this->bukaSebagaiAdmin(self::ALAMAT . '?id=MAC2A9999926');
         $tidakAda->assertSee('Pendaftaran MAC2A9999926 tidak ditemukan.');
         $tidakAda->assertDontSeeElement('#hasil-daftar-ulang');
+    }
+
+    public function testCariNamaSekolah(): void
+    {
+        $maju  = $this->buatPendaftaranPanel(['status' => 'lunas']);
+        $jaya1 = $this->buatPendaftaranPanel(['status' => 'lunas', 'sekolah' => ['nama' => 'SD KARANGAN JAYA', 'npsn' => '99999912'], 'atlet' => [$this->atletPanel(['nisn' => '9900300001', 'nama' => 'Andi Jaya'])]]);
+        $jaya2 = $this->buatPendaftaranPanel(['sekolah' => ['nama' => 'SMP KARANGAN JAYA', 'npsn' => '99999913'], 'atlet' => [$this->atletPanel(['nisn' => '9900300002', 'nama' => 'Bima Jaya'])]]);
+        (new \App\Libraries\HariLomba\DaftarUlang())->ambilBib($jaya1['id'], 'Admin Uji', null, null);
+
+        // Satu cocok: langsung terbuka.
+        $satu = $this->bukaSebagaiAdmin(self::ALAMAT . '?id=' . rawurlencode('karangan maju'));
+        $satu->assertOK();
+        $this->assertSame($maju['id_pendaftaran'], $this->xpathDari($satu)->query('//*[@id="hasil-daftar-ulang"]')->item(0)?->getAttribute('data-pendaftaran'));
+        $satu->assertDontSeeElement('#pilihan-sekolah');
+
+        // Banyak cocok: daftar pilihan dengan sekolah, ID, jumlah atlet, dan keadaan daftar ulang.
+        $banyak = $this->bukaSebagaiAdmin(self::ALAMAT . '?id=' . rawurlencode('jaya'));
+        $banyak->assertOK();
+        $banyak->assertDontSeeElement('#hasil-daftar-ulang');
+        $xpath   = $this->xpathDari($banyak);
+        $pilihan = [];
+
+        foreach ($xpath->query('//*[@id="pilihan-sekolah"]//li[@data-pilihan]') as $li) {
+            $pilihan[$li->getAttribute('data-pilihan')] = [
+                trim($xpath->query('.//a', $li)->item(0)->textContent),
+                $xpath->query('.//a', $li)->item(0)->getAttribute('href'),
+                trim($xpath->query('.//*[@data-jumlah-atlet]', $li)->item(0)->textContent),
+                $li->getAttribute('data-keadaan-pilihan'),
+            ];
+        }
+
+        $this->assertSame([
+            $jaya1['id_pendaftaran'] => ['SD KARANGAN JAYA', site_url(self::ALAMAT) . '?id=' . $jaya1['id_pendaftaran'], '1 atlet', 'sudah'],
+            $jaya2['id_pendaftaran'] => ['SMP KARANGAN JAYA', site_url(self::ALAMAT) . '?id=' . $jaya2['id_pendaftaran'], '1 atlet', 'menunggu'],
+        ], $pilihan);
+        $banyak->assertSee('Sudah daftar ulang');
+        $banyak->assertSee('Belum Lunas');
+        $banyak->assertSee('2 pendaftaran cocok dengan');
+
+        // Setiap kata harus ada; huruf besar kecil tidak dibedakan.
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?id=' . rawurlencode('smp jaya')))->query('//*[@id="hasil-daftar-ulang"]')->length);
+
+        // Tidak ketemu.
+        $kosong = $this->bukaSebagaiAdmin(self::ALAMAT . '?id=' . rawurlencode('Sekolah Khayalan'));
+        $kosong->assertSeeElement('#galat-cari');
+        $kosong->assertSee('Tidak ada pendaftaran dengan nama sekolah');
+        $kosong->assertDontSeeElement('#pilihan-sekolah');
+        $kosong->assertDontSeeElement('#hasil-daftar-ulang');
+
+        // Tanda persen tidak menjadi karakter pengganti.
+        $this->assertSame(0, $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?id=' . rawurlencode('%%%')))->query('//li[@data-pilihan]')->length);
+    }
+
+    public function testPlaceholderSingkat(): void
+    {
+        $p     = $this->buatPendaftaranPanel(['status' => 'lunas']);
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?id=' . $p['id_pendaftaran']));
+
+        // K308: placeholder singkat, muat di kolom sempit.
+        $this->assertSame('ID atau nama sekolah', $xpath->query('//input[@id="isian-id"]')->item(0)?->getAttribute('placeholder'));
+        $this->assertSame('Diwakili guru', $xpath->query('//input[@id="catatan-bib"]')->item(0)?->getAttribute('placeholder'));
     }
 
     public function testMenungguTampilTetapiTidakBisaDitandai(): void

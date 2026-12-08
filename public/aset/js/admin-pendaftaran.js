@@ -13,7 +13,8 @@
  * Dimuat di bagian `skrip`, setelah tabel-admin.js dan konfirmasi.js dan
  * sebelum tabel dibuat (tabel dibuat setelah seluruh halaman terbaca).
  *
- * Bilah tindakan massal: jumlah yang dicentang, tombol aktif bila ada yang
+ * Bilah tindakan massal: tersembunyi sampai ada yang dicentang, lalu tampil
+ * lengket di bawah layar (F15-35) dengan jumlah yang dicentang, tombol aktif bila ada yang
  * dicentang, dan kalimat jendela konfirmasi (konfirmasi.js) yang menyebut
  * jumlahnya. Centang dikosongkan setiap tabel digambar ulang.
  */
@@ -99,7 +100,7 @@
             var jumlah = tercentang().length;
             var total = tabel.querySelectorAll('input.pilih-baris').length;
             document.getElementById('jumlah-dipilih').textContent = String(jumlah);
-            formulir.classList.toggle('bilah-massal-aktif', jumlah > 0);
+            formulir.hidden = jumlah === 0;
             formulir.querySelectorAll('button[name="tindakan"]').forEach(function (tombol) {
                 tombol.disabled = jumlah === 0;
             });

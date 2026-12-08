@@ -25,7 +25,10 @@ use CodeIgniter\HTTP\ResponseInterface;
  *   `BarcodeDetector`, selain itu jsQR lokal), isian untuk alat pindai
  *   USB/Bluetooth dan ketik ID. `?id=` boleh berisi ID pendaftaran atau
  *   alamat bukti lengkap hasil pindai. ID lama yang sudah digabung (K109)
- *   menampilkan pendaftaran gabungannya.
+ *   menampilkan pendaftaran gabungannya. Isian yang bukan ID dicari sebagai
+ *   nama sekolah (F15-35, K304 butir 6; paling sedikit 3 huruf,
+ *   `cariSekolah()`): satu cocok langsung terbuka, lebih dari satu tampil
+ *   sebagai daftar pilihan (sekolah, ID, jumlah atlet, keadaan daftar ulang).
  * - `ambilBib` / `batalBib`: ofisial hadir dan BIB diambil (nama pengambil
  *   dan catatan boleh kosong), atau batalkan catatannya.
  * - `ikut`: tandai atlet yang dipilih (`atlet[]`) atau semua yang belum
@@ -60,6 +63,23 @@ class DaftarUlangController extends BaseController
      */
     private const KUERI_REKAP = ['status', 'ikut', 'kelompok_umur', 'jenis_kelamin', 'kabupaten', 'cari', 'urut', 'arah', 'halaman', 'baris'];
 
+    /**
+     * Panjang paling sedikit isian cari nama sekolah (F15-35).
+     */
+    public const PANJANG_CARI_SEKOLAH = 3;
+
+    /**
+     * Pilihan pendaftaran paling banyak saat mencari nama sekolah.
+     */
+    public const BATAS_PILIHAN = 50;
+
+    /**
+     * Label keadaan daftar ulang di daftar pilihan sekolah.
+     *
+     * @var array<string, string>
+     */
+    public const KEADAAN_PILIHAN = ['belum' => 'Belum daftar ulang', 'sudah' => 'Sudah daftar ulang', 'menunggu' => 'Belum Lunas'];
+
     public const PESAN_ARSIP = 'Daftar ulang sudah ditutup karena Mode arsip menyala. Rekap kehadiran tetap bisa dibuka. Bila masih perlu mencatat, matikan Mode arsip di Pengaturan > Data acara.';
 
     public const PESAN_BELUM_LUNAS = 'Pendaftaran %s belum Lunas. Daftar ulang belum bisa dicatat. Periksa pembayarannya dulu di menu Pendaftaran.';
@@ -73,15 +93,27 @@ class DaftarUlangController extends BaseController
         $masukan = trim((string) $this->request->getGet('id'));
         $hasil   = null;
         $galat   = null;
+        $pilihan = null;
 
         if ($masukan !== '') {
             $id = KodeDaftarUlang::idDari($masukan);
 
-            if ($id === null) {
-                $galat = 'Kode QR atau ID pendaftaran tidak dikenali. Pindai kode QR di bukti pendaftaran, atau ketik ID yang diawali MAC, misalnya MAC2A0000126.';
-            } else {
+            if ($id !== null) {
                 $hasil = (new DaftarUlang())->cari($id);
-                $galat = $hasil === null ? 'Pendaftaran ' . $id . ' tidak ditemukan. Periksa lagi ID-nya, atau cari sekolahnya di menu Pendaftaran.' : null;
+                $galat = $hasil === null ? 'Pendaftaran ' . $id . ' tidak ditemukan. Periksa lagi ID-nya, atau ketik nama sekolahnya.' : null;
+            } elseif (mb_strlen($masukan) < self::PANJANG_CARI_SEKOLAH) {
+                $galat = 'Ketik paling sedikit ' . self::PANJANG_CARI_SEKOLAH . ' huruf nama sekolah, ID pendaftaran yang diawali MAC (misalnya MAC2A0000126), atau pindai kode QR di bukti pendaftaran.';
+            } else {
+                // Cari nama sekolah (F15-35, K304 butir 6): satu cocok langsung terbuka, lebih dari satu dipilih dulu.
+                $cocok = self::cariSekolah($masukan);
+
+                if ($cocok === []) {
+                    $galat = 'Tidak ada pendaftaran dengan nama sekolah "' . $masukan . '". Periksa ejaannya, coba sebagian nama saja, atau pindai kode QR di bukti pendaftaran.';
+                } elseif (count($cocok) === 1) {
+                    $hasil = (new DaftarUlang())->cari($cocok[0]['id_pendaftaran']);
+                } else {
+                    $pilihan = $cocok;
+                }
             }
         }
 
@@ -89,7 +121,44 @@ class DaftarUlangController extends BaseController
             'masukan' => $hasil === null ? $masukan : '',
             'hasil'   => $hasil,
             'galat'   => $galat,
+            'pilihan' => $pilihan,
         ]);
+    }
+
+    /**
+     * Pendaftaran yang nama sekolahnya memuat setiap kata `$teks` (urut nama
+     * sekolah lalu ID, paling banyak `BATAS_PILIHAN`), dengan jumlah atlet dan
+     * keadaan daftar ulang (F15-35): `menunggu` (belum Lunas), `sudah` (BIB
+     * diambil), atau `belum`.
+     *
+     * @return list<array{id: int, id_pendaftaran: string, nama_sekolah: string, kabupaten: string, jumlah_atlet: int, keadaan: string}>
+     */
+    public static function cariSekolah(string $teks): array
+    {
+        $db    = db_connect();
+        $kueri = $db->table('pendaftaran p')
+            ->select('p.id, p.id_pendaftaran, p.nama_sekolah, p.kabupaten, p.status, du.pendaftaran_id AS sudah')
+            ->select('(SELECT COUNT(*) FROM ' . $db->prefixTable('atlet') . ' a WHERE a.pendaftaran_id = p.id) AS jumlah_atlet', false)
+            ->join('daftar_ulang du', 'du.pendaftaran_id = p.id', 'left')
+            ->where('p.id_pendaftaran IS NOT NULL', null, false);
+
+        foreach (array_slice(preg_split('/\s+/u', trim($teks), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 8) as $kata) {
+            // Tanda % dan _ dicari apa adanya, bukan karakter pengganti.
+            $kueri->where("p.nama_sekolah LIKE '%" . $db->escapeLikeString($kata) . "%' ESCAPE '" . $db->likeEscapeChar . "'", null, false);
+        }
+
+        return array_map(static fn (array $b): array => [
+            'id'             => (int) $b['id'],
+            'id_pendaftaran' => (string) $b['id_pendaftaran'],
+            'nama_sekolah'   => (string) $b['nama_sekolah'],
+            'kabupaten'      => (string) ($b['kabupaten'] ?? ''),
+            'jumlah_atlet'   => (int) $b['jumlah_atlet'],
+            'keadaan'        => match (true) {
+                $b['status'] !== 'lunas' => 'menunggu',
+                $b['sudah'] !== null     => 'sudah',
+                default                  => 'belum',
+            },
+        ], $kueri->orderBy('p.nama_sekolah')->orderBy('p.id_pendaftaran')->limit(self::BATAS_PILIHAN)->get()->getResultArray());
     }
 
     public function ambilBib(int $id): RedirectResponse

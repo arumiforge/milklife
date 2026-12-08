@@ -2,7 +2,8 @@
 /**
  * Daftar semua atlet (F6-03): tabel data dari `admin/atlet/data` dengan
  * saringan kelompok umur, jenis kelamin, nomor lomba, dan status
- * pembayaran, kabupaten/kota (F12-08), serta tombol unduh Excel dan PDF yang
+ * pembayaran, kabupaten/kota (F12-08), dan daftar ulang (Ikut, Tidak ikut,
+ * Belum; F15-35, juga kolom Daftar ulang), serta tombol unduh Excel dan PDF yang
  * mengikuti saringan, pencarian, dan urutan aktif.
  * Hanya untuk melihat dan mengunduh; ID pendaftaran menaut ke rincian
  * pendaftaran, tempat atlet diubah. Data dari `AtletController::index()`.
@@ -45,7 +46,7 @@ $pilihan = kelas_isian();
     </div>
 
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-label="Daftar atlet">
-        <form id="saringan-atlet" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-5" role="search" aria-label="Saring daftar atlet" data-saringan-tabel>
+        <form id="saringan-atlet" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-3 xl:grid-cols-6" role="search" aria-label="Saring daftar atlet" data-saringan-tabel>
             <div class="min-w-0">
                 <label class="<?= $label ?>" for="saring-kelompok-umur">Kelompok umur</label>
                 <select class="<?= $pilihan ?>" id="saring-kelompok-umur" name="kelompok_umur">
@@ -95,6 +96,15 @@ $pilihan = kelas_isian();
                     <?php endforeach; ?>
                 </select>
             </div>
+            <div class="min-w-0">
+                <label class="<?= $label ?>" for="saring-ikut">Daftar ulang</label>
+                <select class="<?= $pilihan ?>" id="saring-ikut" name="ikut">
+                    <option value="">Semua</option>
+                    <?php foreach (AtletController::DAFTAR_ULANG as $kode => $labelIkut) : ?>
+                        <option value="<?= esc($kode, 'attr') ?>"><?= esc($labelIkut) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
             <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/atlet/excel'), 'atribut' => ['id' => 'excel-atlet']]) ?>
@@ -121,6 +131,7 @@ $pilihan = kelas_isian();
                     <th data-kolom="nama_sekolah">Sekolah</th>
                     <th data-kolom="id_pendaftaran" data-bentuk="tautan">ID pendaftaran</th>
                     <th data-kolom="status" data-bentuk="status">Status</th>
+                    <th data-kolom="daftar_ulang">Daftar ulang</th>
                 </tr>
             </thead>
         </table>
