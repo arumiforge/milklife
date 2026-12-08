@@ -50,8 +50,6 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
-    <?= view('admin/hari_lomba/_tab_daftar_ulang', ['aktif' => 'admin/daftar-ulang'], ['saveData' => false]) ?>
-
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-cari" id="kotak-pindai">
         <div class="flex items-start justify-between gap-4">
             <div class="min-w-0">

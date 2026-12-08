@@ -45,8 +45,6 @@ $kembar  = array_filter(array_count_values(array_map(static fn (array $s): strin
 
 <?= $this->section('judul_halaman') ?>Sekolah per KU<?= $this->endSection() ?>
 
-<?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Sekolah per KU']]], ['saveData' => false]) ?><?= $this->endSection() ?>
-
 <?= $this->section('isi') ?>
 <div class="min-w-0 space-y-4 p-4 sm:px-6 sm:py-4" id="sekolah-per-ku">
     <section class="<?= $kartu ?>" aria-labelledby="judul-sekolah-ku">

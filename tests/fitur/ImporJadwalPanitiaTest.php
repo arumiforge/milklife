@@ -119,8 +119,8 @@ final class ImporJadwalPanitiaTest extends UjiBasisData
         $pratinjau = $this->bukaSebagaiAdmin(self::ALAMAT . '/impor', ['impor_jadwal' => $impor]);
         $pratinjau->assertOK();
         $xpath = $this->xpathDari($pratinjau);
-        // Jejak navigasi seperti halaman admin lain (F10-03, K174).
-        $this->assertSame(['Dasbor', 'Jadwal pertandingan', 'Pratinjau Excel jadwal'], array_map(static fn (DOMNode $li): string => trim((string) preg_replace('/\s+/u', ' ', $li->textContent)), iterator_to_array($xpath->query('//main[@id="isi"]//nav[@data-jejak]//ol/li'))));
+        // Jejak navigasi seperti halaman admin lain (F10-03, K174), di kepala halaman (F15-37).
+        $this->assertSame(['Dasbor', 'Jadwal pertandingan', 'Pratinjau Excel jadwal'], array_map(static fn (DOMNode $li): string => trim((string) preg_replace('/\s+/u', ' ', $li->textContent)), iterator_to_array($xpath->query('//header[@data-kepala-admin]//nav[@data-jejak]//ol/li'))));
         $this->assertSame(1, $xpath->query('//nav[@data-jejak]//ol/li[last()]/*[@aria-current="page"]')->length);
         $this->assertSame(['baru' => '2', 'ubah' => '2', 'sama' => '1', 'masalah' => '4'], $this->ringkasan($xpath));
         $this->assertSame(['masalah', 'masalah', 'masalah', 'masalah', 'baru', 'baru', 'ubah', 'ubah', 'sama'], array_map(static fn (DOMElement $tr): string => $tr->getAttribute('data-status'), iterator_to_array($xpath->query('//table[@data-tabel-impor]/tbody/tr'))));

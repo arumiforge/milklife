@@ -12,8 +12,10 @@
  * Dasbor ditambahkan di sini, jadi view tidak menulisnya. Di Dasbor sendiri
  * jejaknya hanya "Dasbor".
  *
- * Di ponsel hanya tampil satu tautan "kembali" ke butir sebelum terakhir
- * (bisa Dasbor); di Dasbor tampil jejak utuhnya.
+ * Jejak tampil di kepala halaman (`tata_letak/admin_tw`, F15-37) dalam satu
+ * baris dengan pemisah "/" (gaya mockup K305); butir panjang dipotong. Di
+ * ponsel hanya tampil satu tautan "kembali" ke butir sebelum terakhir (bisa
+ * Dasbor); di Dasbor tampil jejak utuhnya.
  *
  * @var list<array{label: string, alamat?: string|null}> $jejak
  */
@@ -35,21 +37,20 @@ if ($jejak === [] || mb_strtolower($jejak[0]['label']) !== mb_strtolower($awal['
 
 $induk = count($jejak) > 1 ? $jejak[count($jejak) - 2] : null;
 ?>
-<nav class="text-sm" aria-label="Jejak navigasi" data-jejak>
+<nav class="min-w-0 text-sm" aria-label="Jejak navigasi" data-jejak>
     <?php if ($induk !== null && ($induk['alamat'] ?? null) !== null) : ?>
-        <a class="inline-flex min-h-11 items-center gap-1 font-semibold text-primary-700 hover:underline md:hidden" href="<?= site_url($induk['alamat']) ?>" data-jejak-kembali>
-            <?= ikon('chevron-left', 'size-4') ?><?= esc($induk['label']) ?>
+        <a class="inline-flex min-h-11 max-w-full items-center gap-1 font-medium text-slate-700 hover:text-slate-900 md:hidden" href="<?= site_url($induk['alamat']) ?>" data-jejak-kembali>
+            <?= ikon('chevron-left', 'size-4 shrink-0') ?><span class="truncate"><?= esc($induk['label']) ?></span>
         </a>
     <?php endif ?>
-    <ol class="<?= $induk !== null ? 'hidden md:flex' : 'flex' ?> flex-wrap items-center gap-x-1.5 text-gray-500">
+    <ol class="<?= $induk !== null ? 'hidden md:flex' : 'flex' ?> min-w-0 items-center gap-x-2 text-gray-500">
         <?php foreach ($jejak as $i => $butir) : ?>
             <?php $akhir = $i === count($jejak) - 1; ?>
-            <li class="flex items-center gap-1.5">
-                <?php if ($i > 0) : ?><?= ikon('chevron-right', 'size-4 text-gray-400') ?><?php endif ?>
+            <li class="flex min-w-0 items-center gap-2<?= $i > 0 ? " before:text-gray-300 before:content-['/']" : '' ?><?= $akhir ? '' : ' shrink-0' ?>">
                 <?php if ($akhir || ($butir['alamat'] ?? null) === null) : ?>
-                    <span class="inline-flex min-h-11 items-center font-semibold text-gray-900"<?= $akhir ? ' aria-current="page"' : '' ?>><?= esc($butir['label']) ?></span>
+                    <span class="inline-flex min-h-11 min-w-0 items-center<?= $akhir ? ' font-medium text-slate-900' : '' ?>"<?= $akhir ? ' aria-current="page"' : '' ?>><span class="truncate"><?= esc($butir['label']) ?></span></span>
                 <?php else : ?>
-                    <a class="inline-flex min-h-11 items-center font-medium text-primary-700 hover:underline" href="<?= site_url($butir['alamat']) ?>"><?= esc($butir['label']) ?></a>
+                    <a class="inline-flex min-h-11 items-center whitespace-nowrap text-gray-500 hover:text-slate-900 hover:underline" href="<?= site_url($butir['alamat']) ?>"><?= esc($butir['label']) ?></a>
                 <?php endif ?>
             </li>
         <?php endforeach ?>

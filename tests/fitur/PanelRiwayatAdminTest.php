@@ -292,8 +292,9 @@ final class PanelRiwayatAdminTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//select[@id="saring-tindakan"]/option[@value="' . RiwayatAdmin::GANTI_ATLET . '"]')->length);
         $this->assertSame('3', trim($xpath->query('//*[@id="angka-riwayat"]//*[@data-nilai="semua"]')->item(0)->textContent));
 
-        // Menu samping menandai Riwayat.
-        $this->assertSame(1, $xpath->query('//a[@data-menu-tautan="admin/riwayat"][@aria-current="page"]')->length);
+        // Riwayat tab Pendaftaran (F15-37): butir Pendaftaran menyala, tab Riwayat ditandai.
+        $this->assertSame(1, $xpath->query('//nav[@data-menu-admin="samping"]//a[@data-menu-tautan="admin/pendaftaran"][@aria-current="page"]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@data-tab-menu="admin/pendaftaran"]//a[@aria-current="page"][normalize-space()="Riwayat"]')->length);
     }
 
     public function testExcelDanPdfRiwayatMengikutiSaringan(): void

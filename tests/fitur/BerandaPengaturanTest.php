@@ -2,6 +2,7 @@
 
 use App\Controllers\Admin\Pengaturan\AcaraController;
 use App\Controllers\Admin\Pengaturan\BerandaPengaturanController;
+use App\Libraries\Panel\MenuAdmin;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\SiteURI;
@@ -173,12 +174,12 @@ final class BerandaPengaturanTest extends UjiHalaman
     {
         $_SESSION = self::SESI_ADMIN;
 
-        // Halaman pengaturan menandai anak submenu Pengaturan (F10-03).
+        // Halaman pengaturan dan Akun anggota butir Pengaturan, jadi butir itu menyala (F15-37).
         foreach ([
             'admin/pengaturan'                      => 'Pengaturan',
-            'admin/pengaturan/acara'                => 'Data acara',
-            'admin/pengaturan/kelompok-umur/3/ubah' => 'Kelompok umur',
-            'admin/akun'                            => 'Akun',
+            'admin/pengaturan/acara'                => 'Pengaturan',
+            'admin/pengaturan/kelompok-umur/3/ubah' => 'Pengaturan',
+            'admin/akun'                            => 'Pengaturan',
         ] as $alamat => $label) {
             $xpath = $this->xpathHtml($this->renderDiAlamat($alamat, 'Tests\Support\Views\contoh_admin'));
             $aktif = [];
@@ -196,10 +197,10 @@ final class BerandaPengaturanTest extends UjiHalaman
         $this->assertSame(0, $xpath->query('//nav[@data-menu-admin]//*[@aria-current]')->length);
     }
 
-    public function testNamaAdminDiKepalaMenautkeAkun(): void
+    public function testNamaAdminDiKartuAkunMenautkeAkun(): void
     {
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/dasbor'));
-        $nama  = $xpath->query('//header[@data-kepala-admin]//a[@data-nama-admin]')->item(0);
+        $nama  = $xpath->query('//aside[@id="menu-laci"]//*[@data-akun-admin]//a[@data-nama-admin]')->item(0);
 
         $this->assertNotNull($nama);
         $this->assertSame(site_url('admin/akun'), $nama->getAttribute('href'));
@@ -226,9 +227,9 @@ final class BerandaPengaturanTest extends UjiHalaman
         $this->assertStringContainsString('bg-red-50', $galat->getAttribute('class'));
         $this->assertSame(1, $xpath->query('.//button[@data-dismiss-target][.//*[@aria-label="Tutup pesan"]]', $sukses)->length);
 
-        // Pesan berada di atas isi halaman, tepat di bawah jejak navigasi (F10-03).
-        $this->assertSame(1, $xpath->query('//main[@id="isi"]/*[1][.//*[@data-jejak]]')->length);
-        $this->assertSame(1, $xpath->query('//main[@id="isi"]/*[2][.//*[@data-pesan]]')->length);
+        // Pesan berada paling atas isi halaman; jejak di kepala (F10-03, F15-37).
+        $this->assertSame(1, $xpath->query('//header[@data-kepala-admin]//*[@data-jejak]')->length);
+        $this->assertSame(1, $xpath->query('//main[@id="isi"]/*[1][.//*[@data-pesan]]')->length);
     }
 
     public function testTanpaPesanKilatTidakAdaKotakPesan(): void
@@ -273,7 +274,12 @@ final class BerandaPengaturanTest extends UjiHalaman
             $tautan[$a->getAttribute('href')] = $a->getAttribute('aria-current');
         }
 
-        $this->assertSame(array_map(static fn (array $b): string => site_url($b['alamat']), BerandaPengaturanController::daftarHalaman()), array_keys($tautan));
+        // Hanya halaman anggota butir Pengaturan; halaman Konten dan Videotron punya butirnya sendiri (F15-37).
+        $anggota = array_column(MenuAdmin::anggota(MenuAdmin::kelompok()[MenuAdmin::KELOMPOK_BAWAH][0]), 'alamat');
+        $harapan = array_values(array_filter(BerandaPengaturanController::daftarHalaman(), static fn (array $b): bool => in_array($b['alamat'], $anggota, true)));
+        $this->assertSame(array_map(static fn (array $b): string => site_url($b['alamat']), $harapan), array_keys($tautan));
+        $this->assertNotContains(site_url('admin/pengaturan/galeri'), array_keys($tautan));
+        $this->assertContains(site_url('admin/akun'), array_keys($tautan));
         $this->assertSame(['page'], array_values(array_filter($tautan)));
         $this->assertSame('page', $tautan[site_url('admin/pengaturan/kelompok-umur')]);
     }

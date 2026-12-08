@@ -64,7 +64,7 @@ final class PengaturanUnduhanTest extends UjiBasisData
         $hasil->assertOK();
         $hasil->assertSee('Belum ada berkas unduhan');
         $xpath = $this->xpathDari($hasil);
-        $this->assertSame(1, $xpath->query('//nav[@aria-label="Navigasi pengaturan"]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@data-tab-menu="admin/pengaturan/halaman-depan"]//a[@aria-current="page"][contains(., "Unduhan")]')->length);
         $this->assertGreaterThan(0, $xpath->query('//a[@href="' . site_url(self::ALAMAT . '/tambah') . '"]')->length);
         $this->assertSame(0, $xpath->query('//table')->length);
     }

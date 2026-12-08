@@ -15,8 +15,6 @@
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
-    <?= view('admin/hari_lomba/_tab', ['aktif' => 'admin/daftar-peserta'], ['saveData' => false]) ?>
-
     <p class="text-sm text-gray-700">
         Unduh daftar peserta tiap nomor untuk pemanggilan atlet dan juri. Isinya hanya atlet dari pendaftaran Lunas; nomor beregu ditulis per regu.
         Unduh lagi menjelang pemanggilan supaya tanda hadirnya terbaru.

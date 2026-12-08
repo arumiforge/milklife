@@ -121,7 +121,8 @@ final class PendaftaranSusulanHalamanTest extends UjiBasisData
 
         $xpath = $this->xpathDari($hasil);
         $this->assertSame(site_url(self::ALAMAT . '/buat'), $xpath->query('//a[@id="tombol-buat-susulan"]')->item(0)->getAttribute('href'));
-        $this->assertGreaterThan(0, $xpath->query('//a[@href="' . site_url(self::ALAMAT) . '" and contains(., "Pendaftaran susulan")]')->length, 'Menu panel punya Pendaftaran susulan.');
+        // Tab Susulan di butir Pendaftaran (F15-37).
+        $this->assertSame(1, $xpath->query('//nav[@data-tab-menu="admin/pendaftaran"]//a[@aria-current="page"][@href="' . site_url(self::ALAMAT) . '"][contains(., "Susulan")]')->length, 'Menu panel punya Pendaftaran susulan.');
     }
 
     // Formulir dan simpan

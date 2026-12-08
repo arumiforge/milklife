@@ -40,14 +40,18 @@ final class BibKhususHalamanTest extends UjiBasisData
 
     public function testMenuDanKeadaanKosong(): void
     {
-        $alamat = array_column(MenuAdmin::kelompok()['Hari lomba'], 'alamat');
-        $this->assertSame(array_search('admin/cadangan-pengganti', $alamat, true) + 1, array_search(self::ALAMAT, $alamat, true), 'Tepat sesudah Cadangan dan pengganti.');
+        // Tab BIB khusus di butir BIB (F15-37), tepat sesudah Cetak BIB.
+        $butir = MenuAdmin::butirAktif(self::ALAMAT);
+        $this->assertSame('BIB', $butir['label'] ?? null);
+        $alamat = array_column($butir['tab'], 'alamat');
+        $this->assertSame(array_search('admin/nomor-atlet/cetak', $alamat, true) + 1, array_search(self::ALAMAT, $alamat, true), 'Tepat sesudah Cetak BIB.');
 
         $hasil = $this->bukaSebagaiAdmin(self::ALAMAT);
         $hasil->assertOK();
         $xpath = $this->xpathDari($hasil);
 
-        $this->assertSame(1, $xpath->query('//nav[@data-menu-admin="samping"]//a[@aria-current="page"][@data-menu-tautan="' . self::ALAMAT . '"]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@data-menu-admin="samping"]//a[@aria-current="page"][@data-menu-tautan="admin/nomor-atlet/cetak"]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@data-tab-menu="admin/nomor-atlet/cetak"]//a[@aria-current="page"][@href="' . site_url(self::ALAMAT) . '"]')->length);
         $this->assertSame(3, $xpath->query('//form[@id="formulir-bib-khusus"]//ol[@data-daftar-baris]/li[@data-baris]')->length, 'Tiga baris tanpa JavaScript.');
         $this->assertSame(1, $xpath->query('//form[@id="formulir-bib-khusus"]//template[@data-templat-baris]')->length);
         $this->assertSame(3, $xpath->query('//select[@name="baris[0][ku]"]/option[@value!=""]')->length, 'Semua kelompok umur.');

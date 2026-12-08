@@ -1,67 +1,70 @@
 /*
- * Menu lipat di sidebar panel admin (F10-03).
+ * Lipat sidebar panel admin ke ikon saja (F15-37, K305 butir 1).
  *
- * Setiap tombol `[data-lipat="<kunci>"]` membuka dan menutup daftar yang
- * disebut `aria-controls` (atribut `hidden`) dan memperbarui
- * `aria-expanded`. Keadaan terakhir disimpan di localStorage
- * (`menu-admin-lipat`, objek kunci → true/false) supaya tetap sama setelah
- * halaman dimuat ulang. Tombol bertanda `data-lipat-aktif` memuat halaman
- * yang sedang dibuka, jadi selalu terbuka saat halaman dimuat.
+ * Dimuat di `<head>` tata letak `admin_tw` (bukan di akhir `<body>`), supaya
+ * pilihan terakhir langsung dipasang sebagai atribut `data-sidebar-lipat`
+ * pada `<html>` sebelum halaman tampil, tanpa sidebar yang berkedip. Gaya
+ * lipatnya di blok F15-37 `masukan.css` dan hanya berlaku di layar lebar;
+ * laci ponsel tidak terpengaruh.
  *
- * localStorage bisa tidak ada atau menolak (mode privat, situs diblokir),
- * jadi setiap baca dan tulis dibungkus try/catch; tanpa penyimpanan menu
- * tetap bisa dilipat, hanya tidak diingat.
+ * Tombol `[data-lipat-sidebar]` di kepala halaman membalik keadaannya dan
+ * memperbarui `aria-pressed`. Pilihan disimpan di localStorage
+ * (`menu-admin-sidebar`, nilai `lipat` atau `buka`). localStorage bisa tidak
+ * ada atau menolak (mode privat, situs diblokir), jadi setiap baca dan tulis
+ * dibungkus try/catch; tanpa penyimpanan sidebar tetap bisa dilipat, hanya
+ * tidak diingat.
  */
 (function () {
     'use strict';
 
-    var KUNCI_SIMPAN = 'menu-admin-lipat';
-    var tombol = document.querySelectorAll('[data-lipat]');
-
-    if (!tombol.length) {
-        return;
-    }
+    var KUNCI_SIMPAN = 'menu-admin-sidebar';
+    var akar = document.documentElement;
 
     function baca() {
         try {
-            var isi = JSON.parse(window.localStorage.getItem(KUNCI_SIMPAN) || '{}');
-            return isi && typeof isi === 'object' ? isi : {};
+            return window.localStorage.getItem(KUNCI_SIMPAN) === 'lipat';
         } catch (e) {
-            return {};
+            return false;
         }
     }
 
-    function simpan(keadaan) {
+    function simpan(lipat) {
         try {
-            window.localStorage.setItem(KUNCI_SIMPAN, JSON.stringify(keadaan));
+            window.localStorage.setItem(KUNCI_SIMPAN, lipat ? 'lipat' : 'buka');
         } catch (e) {
-            // Tidak bisa menyimpan: menu tetap jalan tanpa diingat.
+            // Tidak bisa menyimpan: sidebar tetap jalan tanpa diingat.
         }
     }
 
-    function atur(satu, buka) {
-        var daftar = document.getElementById(satu.getAttribute('aria-controls'));
-        satu.setAttribute('aria-expanded', buka ? 'true' : 'false');
-        if (daftar) {
-            daftar.hidden = !buka;
-        }
-    }
-
-    var keadaan = baca();
-
-    Array.prototype.forEach.call(tombol, function (satu) {
-        var kunci = satu.getAttribute('data-lipat');
-
-        if (!satu.hasAttribute('data-lipat-aktif') && typeof keadaan[kunci] === 'boolean') {
-            atur(satu, keadaan[kunci]);
+    function atur(lipat) {
+        if (lipat) {
+            akar.setAttribute('data-sidebar-lipat', '');
+        } else {
+            akar.removeAttribute('data-sidebar-lipat');
         }
 
-        satu.addEventListener('click', function () {
-            var buka = satu.getAttribute('aria-expanded') !== 'true';
-            atur(satu, buka);
-            keadaan = baca();
-            keadaan[kunci] = buka;
-            simpan(keadaan);
+        Array.prototype.forEach.call(document.querySelectorAll('[data-lipat-sidebar]'), function (tombol) {
+            tombol.setAttribute('aria-pressed', lipat ? 'true' : 'false');
         });
-    });
+    }
+
+    atur(baca());
+
+    function pasang() {
+        atur(akar.hasAttribute('data-sidebar-lipat'));
+
+        Array.prototype.forEach.call(document.querySelectorAll('[data-lipat-sidebar]'), function (tombol) {
+            tombol.addEventListener('click', function () {
+                var lipat = !akar.hasAttribute('data-sidebar-lipat');
+                atur(lipat);
+                simpan(lipat);
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', pasang);
+    } else {
+        pasang();
+    }
 }());

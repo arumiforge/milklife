@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\Panel\MenuAdmin;
 use CodeIgniter\Test\FeatureTestTrait;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
@@ -93,7 +94,8 @@ final class JejakHalamanAdminTest extends UjiBasisData
             $xpath = new DOMXPath($dom);
 
             $this->assertSame(1, $xpath->query('//body[@data-tata="tw"]')->length, "{$alamat} memakai tata letak admin_tw.");
-            $this->assertSame(1, $xpath->query('//main[@id="isi"]//nav[@data-jejak][@aria-label="Jejak navigasi"]')->length, "{$alamat} punya tepat satu jejak navigasi.");
+            $this->assertSame(1, $xpath->query('//nav[@data-jejak]')->length, "{$alamat} punya tepat satu jejak navigasi.");
+            $this->assertSame(1, $xpath->query('//header[@data-kepala-admin]//nav[@data-jejak][@aria-label="Jejak navigasi"]')->length, "{$alamat}: jejak di kepala halaman (F15-37).");
             $this->assertSame(1, $xpath->query('//nav[@data-jejak]//ol/li[last()]/*[@aria-current="page"]')->length, "{$alamat}: butir terakhir jejak adalah halaman ini.");
 
             // Jejak dimulai teks "Dasbor" tanpa ikon rumah dan tidak berulang (K174 butir 2).
@@ -103,10 +105,24 @@ final class JejakHalamanAdminTest extends UjiBasisData
             $this->assertSame(0, $xpath->query('//nav[@data-jejak]//*[name()="use"][contains(@href, "#house")]')->length, "{$alamat}: jejak tanpa ikon rumah.");
             $this->assertSame(count($label), count(array_unique($label)), "{$alamat}: butir jejak tidak berulang ({$jalur}).");
 
-            // Jejak sejalan dengan pil navigasi (Pengaturan, Hari lomba, jenis Rekap): label pil yang ditandai ada di jejak.
-            $pil = $xpath->query('//main//nav[@aria-label="Navigasi pengaturan" or @aria-label="Jenis rekap" or @data-tab-hari-lomba]//a[@aria-current="page"]')->item(0);
+            // Jejak sejalan dengan pil navigasi (Pengaturan, jenis Rekap): label pil yang ditandai ada di jejak.
+            $pil = $xpath->query('//main//nav[@aria-label="Navigasi pengaturan" or @aria-label="Jenis rekap"]//a[@aria-current="page"]')->item(0);
             if ($pil !== null) {
                 $this->assertContains($this->teksTerbaca($xpath, $pil), $label, "{$alamat}: pil yang ditandai ada di jejak ({$jalur}).");
+            }
+
+            // Baris tab menu (F15-37): jejak memuat label butirnya, dan label tab
+            // yang ditandai kecuali tab pertama (halaman butir itu sendiri).
+            $tab = $xpath->query('//main//nav[@data-tab-menu]')->item(0);
+            if ($tab !== null) {
+                $butir = MenuAdmin::butirAktif($tab->getAttribute('data-tab-menu'));
+                $this->assertNotNull($butir, $alamat);
+                $this->assertContains($butir['label'], $label, "{$alamat}: butir menu ada di jejak ({$jalur}).");
+                $kini = $xpath->query('.//a[@aria-current="page"]', $tab)->item(0);
+                $this->assertNotNull($kini, "{$alamat}: satu tab ditandai.");
+                if ($kini->getAttribute('href') !== site_url($butir['alamat'])) {
+                    $this->assertContains($this->teksTerbaca($xpath, $kini), $label, "{$alamat}: tab yang ditandai ada di jejak ({$jalur}).");
+                }
             }
 
             $dibuka[] = $pola;

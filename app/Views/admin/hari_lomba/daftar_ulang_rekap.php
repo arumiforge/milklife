@@ -49,8 +49,6 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
 <?= $this->section('isi') ?>
 <template data-ikon-batal><?= ikon('undo-2', 'size-4 shrink-0') ?></template>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
-    <?= view('admin/hari_lomba/_tab_daftar_ulang', ['aktif' => 'admin/daftar-ulang/rekap'], ['saveData' => false]) ?>
-
     <section aria-labelledby="judul-angka" id="angka-daftar-ulang">
         <h2 id="judul-angka" class="sr-only">Angka daftar ulang</h2>
         <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">

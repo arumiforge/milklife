@@ -133,12 +133,12 @@ final class PanelRuteTest extends UjiHalaman
             'admin/rekap/keuangan'             => 'Rekap',
             'admin/sekolah'                    => 'Sekolah',
             'admin/sekolah/12/ubah'            => 'Sekolah',
-            'admin/sekolah/nama-desa'          => 'Nama desa',
-            'admin/sekolah/usulan'             => 'Usulan sekolah',
-            'admin/riwayat'                    => 'Riwayat',
-            'admin/atlet/nomor-dada'           => 'Urutkan BIB',
+            'admin/sekolah/nama-desa'          => 'Sekolah',
+            'admin/sekolah/usulan'             => 'Sekolah',
+            'admin/riwayat'                    => 'Pendaftaran',
+            'admin/atlet/nomor-dada'           => 'BIB',
             // Pengaturan pendaftaran tetap menandai Pengaturan, bukan Pendaftaran.
-            'admin/pengaturan/pendaftaran'     => 'Pendaftaran',
+            'admin/pengaturan/pendaftaran'     => 'Pengaturan',
         ] as $alamat => $label) {
             $xpath = $this->xpathHtml($this->renderDiAlamat($alamat, 'Tests\Support\Views\contoh_admin'));
             $aktif = [];
@@ -158,7 +158,7 @@ final class PanelRuteTest extends UjiHalaman
                 'admin/atlet'                       => 'Atlet',
                 'admin/rekap'                       => 'Rekap',
                 'admin/rekap/keuangan'              => 'Rekap',
-                'admin/atlet/nomor-dada'            => 'Atlet',
+                'admin/riwayat'                     => 'Pendaftaran',
                 'admin/pengaturan/pendaftaran'      => 'Pengaturan',
             ][$alamat] ?? '', $bawah, $alamat);
             $this->assertCount($bawah === '' ? 1 : 2, $aktif, $alamat);

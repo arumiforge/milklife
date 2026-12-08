@@ -198,7 +198,8 @@ final class PengaturanAcaraTest extends UjiBasisData
 
         // Panel admin: merek di menu samping.
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/dasbor'));
-        $this->assertSame('Lomba Lari Karangan Panel admin', $this->teks($xpath, '//a[@data-merek-admin]'));
+        // Seri di bawah nama acara (K305 butir 1).
+        $this->assertSame('Lomba Lari Karangan Seri 3 · Panel admin', $this->teks($xpath, '//a[@data-merek-admin]'));
 
         // Halaman masuk (tata letak polos).
         $xpath = $this->xpathDari($this->withSession([])->get('admin/masuk'));

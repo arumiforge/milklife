@@ -1,25 +1,27 @@
 <?php
 /**
- * Menu panel admin bertampilan baru (`tata_letak/admin_tw.php`, Tahap 9,
- * F10-03). Butirnya dari `App\Libraries\Panel\MenuAdmin`.
+ * Menu panel admin (`tata_letak/admin_tw.php`, F10-03, F15-37). Butirnya dari
+ * `App\Libraries\Panel\MenuAdmin`.
  *
  * Dipakai dua kali:
- * - `$tempatMenu = 'samping'`: sidebar biru tua berkelompok (K154; layar
- *   lebar tetap di kiri, ponsel jadi laci yang dibuka tombol menu di kepala,
- *   K131, K133), lalu daftar akhir Pengecekan dan Lihat halaman depan (K102).
- *   Kelompok dan submenu (`anak`) bisa dilipat dengan tombol
- *   `data-lipat="<kunci>"` (`aset/js/menu-admin.js` mengingat keadaannya);
- *   yang memuat halaman aktif selalu terbuka (`data-lipat-aktif`). Tanpa
- *   JavaScript kelompok terbuka dan submenu yang tidak aktif tertutup.
+ * - `$tempatMenu = 'samping'`: sidebar terang berkelompok (K305 butir 1):
+ *   label kelompok kecil abu-abu, butir 34 px berikon polos 16 px, butir
+ *   aktif berlatar abu-abu muda dan tebal, angka kecil di kanan butir bila
+ *   ada (`MenuAdmin::angka()`). Kelompok Pengaturan (`KELOMPOK_BAWAH`)
+ *   tampil terpisah di bagian bawah (`data-menu-bagian="bawah"`). Anggota tab dan anak
+ *   setiap butir ditulis sebagai tautan tersembunyi (`data-menu-anak`) supaya
+ *   ikut dicari `aset/js/cari-menu.js`; saat mencari, anggota yang cocok
+ *   tampil di bawah butirnya. Saat sidebar dilipat (`html[data-sidebar-lipat]`,
+ *   `aset/js/menu-admin.js`) label disembunyikan, ikon tetap.
  * - `$tempatMenu = 'bawah'`: menu bawah ponsel, 5 butir Dasbor, Pendaftaran,
  *   Atlet, Rekap, Pengaturan (K174 butir 3); butir aktif ikon dan label
- *   oranye (K133). Akun juri: 2 butir Lembar juri dan Akun (F11-16); akun
- *   wasit: Isian wasit dan Akun (K223).
+ *   oranye (K133). Akun juri: Lembar juri dan Akun (F11-16); akun wasit:
+ *   Isian wasit dan Akun (K223).
  *
  * Penanda untuk uji dan skrip (tidak bergantung pada kelas CSS):
- * `data-menu-kelompok="<nama>"`, `data-menu-tautan="<alamat>"`,
- * `data-menu-anak` pada tautan submenu, dan `data-menu-akhir` pada daftar
- * akhir.
+ * `data-menu-kelompok="<nama>"`, `data-menu-butir` pada `<li>` butir,
+ * `data-menu-tautan="<alamat>"`, `data-menu-anak` pada tautan anggota,
+ * `data-menu-angka` pada angka kecil.
  *
  * @var string|null $tempatMenu `samping` atau `bawah`
  */
@@ -28,38 +30,28 @@ use App\Libraries\Panel\MenuAdmin;
 
 $alamatAktif = MenuAdmin::alamatAktif();
 
-$kelasTautan = static fn (bool $kini): string => ($kini
-    ? 'bg-white/10 text-white'
-    : 'text-primary-100 hover:bg-white/10 hover:text-white')
-    . ' group flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white';
+$tautanSamping = static function (array $butir, array $angka) use ($alamatAktif): string {
+    $kini  = MenuAdmin::memuat($butir, $alamatAktif);
+    $angka = $angka[$butir['alamat']] ?? null;
+    $html  = '<a data-menu-tautan="' . esc($butir['alamat'], 'attr') . '" href="' . site_url($butir['alamat']) . '"' . ($kini ? ' aria-current="page"' : '')
+        . ' title="' . esc($butir['label'], 'attr') . '" class="menu-admin-butir group' . ($kini ? ' menu-admin-butir-kini' : '') . '">'
+        . ikon($butir['ikon'], 'menu-admin-ikon')
+        . '<span class="menu-admin-label">' . esc($butir['label']) . '</span>'
+        . ($angka === null ? '' : '<span class="menu-admin-angka" data-menu-angka title="' . esc($angka['keterangan'], 'attr') . '"><span aria-hidden="true">' . $angka['jumlah'] . '</span><span class="sr-only">, ' . esc($angka['keterangan']) . '</span></span>')
+        . '</a>';
 
-$tombolLipat = static fn (string $kunci, string $idDaftar, bool $buka, bool $aktif, string $label, string $kelas): string => '<button type="button" data-lipat="' . esc($kunci, 'attr') . '"' . ($aktif ? ' data-lipat-aktif' : '')
-    . ' aria-controls="' . esc($idDaftar, 'attr') . '" aria-expanded="' . ($buka ? 'true' : 'false') . '" class="' . $kelas . ' focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white">'
-    . $label . ikon('chevron-down', 'size-4 shrink-0 transition-transform [[aria-expanded=false]>&]:-rotate-90') . '</button>';
+    $anggota = array_values(array_filter(MenuAdmin::anggota($butir), static fn (array $satu): bool => $satu['alamat'] !== $butir['alamat']));
 
-$tautanSamping = static function (array $butir) use ($alamatAktif, $kelasTautan, $tombolLipat): string {
-    $kini    = $butir['alamat'] === $alamatAktif;
-    $anak    = $butir['anak'] ?? [];
-    $tautan  = '<a data-menu-tautan="' . esc($butir['alamat'], 'attr') . '" href="' . site_url($butir['alamat']) . '"' . ($kini ? ' aria-current="page"' : '') . ' class="' . $kelasTautan($kini) . '">'
-        . ikon($butir['ikon'], $kini ? 'text-oranye-400' : 'text-langit-300 group-hover:text-white')
-        . '<span class="truncate">' . esc($butir['label']) . '</span></a>';
-
-    if ($anak === []) {
-        return $tautan;
+    if ($anggota === []) {
+        return $html;
     }
 
-    $memuat = MenuAdmin::memuat($butir, $alamatAktif);
-    $kunci  = 'butir-' . trim((string) preg_replace('/[^a-z0-9]+/', '-', $butir['alamat']), '-');
-    $id     = 'menu-' . $kunci;
-    $html   = '<div class="flex items-center">' . $tautan
-        . $tombolLipat($kunci, $id, $memuat, $memuat, '<span class="sr-only">Submenu ' . esc($butir['label']) . '</span>', 'inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-langit-300 hover:bg-white/10 hover:text-white')
-        . '</div><ul id="' . esc($id, 'attr') . '" class="mb-1 ms-6 mt-0.5 space-y-0.5 border-s border-white/15 ps-2"' . ($memuat ? '' : ' hidden') . '>';
+    // Anggota hanya untuk pencarian menu: tersembunyi sampai cocok dengan kata cari.
+    $html .= '<ul class="menu-admin-anggota" data-menu-anggota hidden>';
 
-    foreach ($anak as $satu) {
-        $anakKini = $satu['alamat'] === $alamatAktif;
-        $html .= '<li><a data-menu-tautan="' . esc($satu['alamat'], 'attr') . '" data-menu-anak href="' . site_url($satu['alamat']) . '"' . ($anakKini ? ' aria-current="page"' : '')
-            . ' class="flex min-h-11 items-center rounded-lg px-3 text-sm ' . ($anakKini ? 'bg-white/10 font-semibold text-white' : 'font-medium text-primary-100 hover:bg-white/10 hover:text-white')
-            . ' focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white">' . esc($satu['label']) . '</a></li>';
+    foreach ($anggota as $satu) {
+        $html .= '<li><a data-menu-tautan="' . esc($satu['alamat'], 'attr') . '" data-menu-anak href="' . site_url($satu['alamat']) . '" class="menu-admin-anak">'
+            . esc($satu['label']) . '</a></li>';
     }
 
     return $html . '</ul>';
@@ -79,32 +71,31 @@ $tautanSamping = static function (array $butir) use ($alamatAktif, $kelasTautan,
         <?php endforeach ?>
     </ul>
 <?php else : ?>
-    <div class="flex min-h-full flex-col gap-3">
-        <?php foreach (MenuAdmin::kelompok() as $nama => $daftar) : ?>
-            <?php
-            $memuat = array_filter($daftar, static fn (array $butir): bool => MenuAdmin::memuat($butir, $alamatAktif)) !== [];
-            $kunci  = 'kelompok-' . trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($nama)), '-');
-            ?>
-            <div data-menu-kelompok="<?= esc($nama, 'attr') ?>">
-                <?php if (count($daftar) > 1) : ?>
-                    <?= $tombolLipat($kunci, 'menu-' . $kunci, true, $memuat, '<span>' . esc($nama) . '</span>', 'flex min-h-9 w-full items-center justify-between rounded-lg px-3 text-xs font-bold uppercase tracking-wider text-langit-300 hover:text-white') ?>
-                <?php endif ?>
-                <ul id="menu-<?= esc($kunci, 'attr') ?>" class="space-y-0.5">
-                    <?php foreach ($daftar as $butir) : ?>
-                        <li><?= $tautanSamping($butir) ?></li>
-                    <?php endforeach ?>
-                </ul>
-            </div>
-        <?php endforeach ?>
-        <ul class="mt-auto space-y-0.5 border-t border-white/15 pt-3" data-menu-akhir>
-            <?php foreach (MenuAdmin::akhir() as $butir) : ?>
-                <li><?= $tautanSamping($butir) ?></li>
+    <?php
+    $angka    = MenuAdmin::angka();
+    $bagian   = ['atas' => [], 'bawah' => []];
+    $idJudul  = static fn (string $nama): string => 'menu-kelompok-' . trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($nama)), '-');
+
+    foreach (MenuAdmin::kelompok(MenuAdmin::hariLombaDulu()) as $nama => $daftar) {
+        $bagian[$nama === MenuAdmin::KELOMPOK_BAWAH ? 'bawah' : 'atas'][$nama] = $daftar;
+    }
+    ?>
+    <?php foreach ($bagian as $letak => $kelompok) : ?>
+        <div class="<?= $letak === 'atas' ? 'menu-admin-gulir' : 'menu-admin-bawah' ?>" data-menu-bagian="<?= $letak ?>">
+            <?php foreach ($kelompok as $nama => $daftar) : ?>
+                <?php // Kelompok satu butir yang namanya sama dengan butirnya (Dasbor, Pengaturan) tanpa label. ?>
+                <?php $berlabel = ! (count($daftar) === 1 && $daftar[0]['label'] === $nama); ?>
+                <div class="menu-admin-kelompok" data-menu-kelompok="<?= esc($nama, 'attr') ?>">
+                    <?php if ($berlabel) : ?>
+                        <p class="menu-admin-judul" id="<?= esc($idJudul($nama), 'attr') ?>"><?= esc($nama) ?></p>
+                    <?php endif ?>
+                    <ul class="space-y-px"<?= $berlabel ? ' aria-labelledby="' . esc($idJudul($nama), 'attr') . '"' : '' ?>>
+                        <?php foreach ($daftar as $butir) : ?>
+                            <li data-menu-butir><?= $tautanSamping($butir, $angka) ?></li>
+                        <?php endforeach ?>
+                    </ul>
+                </div>
             <?php endforeach ?>
-            <li>
-                <a href="<?= site_url('/') ?>" target="_blank" rel="noopener" data-menu-tautan="/" class="<?= $kelasTautan(false) ?>">
-                    <?= ikon('external-link', 'text-langit-300 group-hover:text-white') ?><span>Lihat halaman depan</span> <span class="sr-only">(tab baru)</span>
-                </a>
-            </li>
-        </ul>
-    </div>
+        </div>
+    <?php endforeach ?>
 <?php endif ?>

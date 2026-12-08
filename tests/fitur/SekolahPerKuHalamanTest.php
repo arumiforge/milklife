@@ -62,10 +62,10 @@ final class SekolahPerKuHalamanTest extends UjiBasisData
         $hasil->assertOK();
         $xpath = $this->xpathDari($hasil);
 
-        // Butir menu di kelompok Pendaftaran tepat sesudah Analitik, ditandai aktif, tidak di menu bawah.
-        $alamat = array_column(MenuAdmin::kelompok()['Pendaftaran'], 'alamat');
-        $this->assertSame(array_search('admin/analitik', $alamat, true) + 1, array_search('admin/sekolah-per-ku', $alamat, true));
-        $this->assertSame(1, $xpath->query('//nav[@data-menu-admin="samping"]//a[@aria-current="page"][@data-menu-tautan="admin/sekolah-per-ku"][contains(., "Sekolah per KU")]')->length);
+        // Tab di butir Rekap (F15-37): Rekap menyala, tab Sekolah per KU ditandai, tidak di menu bawah.
+        $this->assertSame('Rekap', MenuAdmin::butirAktif('admin/sekolah-per-ku')['label'] ?? null);
+        $this->assertSame(1, $xpath->query('//nav[@data-menu-admin="samping"]//a[@aria-current="page"][@data-menu-tautan="admin/rekap"]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@data-tab-menu="admin/rekap"]//a[@aria-current="page"][contains(., "Sekolah per KU")]')->length);
         $this->assertSame(0, $xpath->query('//nav[@data-menu-admin="samping"]//a[@aria-current="page"][@data-menu-tautan="admin/sekolah"]')->length, 'Menu Sekolah tidak ikut menyala.');
         $this->assertSame(0, $xpath->query('//nav[@data-menu-admin="bawah"]//a[@data-menu-tautan="admin/sekolah-per-ku"]')->length);
         $this->assertSame(1, $xpath->query('//nav[@data-jejak]//ol/li[last()]/*[@aria-current="page"][normalize-space()="Sekolah per KU"]')->length);
