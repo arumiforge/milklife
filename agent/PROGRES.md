@@ -1,24 +1,16 @@
 # Progres
 
-Diperbarui: 8 Desember 2026 (Tahap 16 selesai dan diarsipkan, F16-10)
+Diperbarui: 8 Desember 2026 (Tahap 16 selesai dan diarsipkan; konfirmasi pemilik K329)
 
 ## Sedang berjalan
 
-Tidak ada tahap yang sedang dikerjakan. Menunggu deploy Tahap 15 dan 16 serta jawaban pemilik atas butir konfirmasi Tahap 16.
+Tidak ada tahap yang sedang dikerjakan. Menunggu deploy Tahap 15 dan 16.
 
 ### Tahap 16 (selesai)
 
 Tahap 16 — Tampilan hari lomba dan panel admin ringkas **selesai 8 Desember 2026** dan dipindah ke [`agent/arsip/tahap-16.md`](arsip/tahap-16.md). Dikerjakan selama lomba sebagai pengecualian pemilik (K317): F16-01 sampai F16-09 dan F16-11 (#405–#418), sisipan K328 menu bawah ponsel (#417), penutupan F16-10. Deploy sekali kapan pun (K327): lihat **Daftar periksa deploy Tahap 16** di bagian Berikutnya.
 
-**Untuk dikonfirmasi pemilik** (pilihan sub-agen yang berbeda dari bunyi keputusan; bila pemilik setuju, cukup dicatat; bila tidak, jadi tugas kecil):
-
-1. Tombol dan menu (F16-02, K319): (a) selama pendaftaran dibuka dan Jadwal menyala, tombol hero kedua tetap "Lihat jadwal lomba", bukan Cek Pendaftaran seperti bunyi K319 butir 2; (b) pilihan tombol kepala hanya mengganti tombol Cek, Daftar tetap di sebelahnya selama pendaftaran dibuka; (c) mode arsip: hero mengabaikan pilihan admin, kepala dan menu tetap mengikuti; (d) Bagikan, notifikasi, dan Pasang aplikasi hanya bisa Lainnya atau Sembunyi; (e) pada Otomatis, butir yang sudah menjadi tombol kepala disembunyikan dari menu.
-2. Unduh jadwal JPG (F16-04, K320): hari dengan satu gambar bernama `jadwal-<hari>.jpg` tanpa `-1`.
-3. UPP di Buku Acara (F16-05, K321): judul ringkasan tetap "Upacara Penghormatan Pemenang" selama kepanjangan UPP di Istilah masih bawaan; keluaran lain memakai "upacara penyerahan piala".
-4. Jendela pesan (F16-06, K322): (a) bila jendela dan galat datang bersama, galat tampil sebagai kotak di bawah jendela; (b) jendela pendaftaran massal menjadi peringatan kuning bila sebagian baris tidak berubah.
-5. Tahap dasbor (F16-07, K323): delapan langkah lama (termasuk klasemen), bukan tujuh; tanggal langkah disalin dari Agenda sekali dan tidak mengikuti ubahan Agenda sesudahnya.
-6. Tabel ringkas (F16-08, K324): 24 per halaman (bukan 25) supaya kisi 2 dan 3 kolom penuh; Daftar peserta hari lomba tidak berhalaman.
-7. Pil Pengaturan (F16-09, K325): nama dan pengelompokan pil sedikit berbeda dari berkas tugas (lihat arsip Tahap 16, catatan gelombang 3).
+Tujuh pilihan pelaksanaan Tahap 16 (F16-02, F16-04 sampai F16-09) **disetujui pemilik 8 Desember 2026 apa adanya (K329)**; tidak ada tugas baru.
 
 Tindak lanjut kecil yang belum dikerjakan (dari catatan gelombang 1): komentar "kaki tiga kolom" di blok F15-31 `masukan.css`; `HasilCaraStartTest::testJudulSeriDanTempatHasil` bisa gagal bergantung urutan uji; ubah satu nomor belum mencatat riwayat admin saat cara start diganti.
 
@@ -28,10 +20,10 @@ Tahap 15 — Setelah lomba Seri 2 **selesai 8 Desember 2026**: [`agent/arsip/tah
 
 ### Prompt sesi berikutnya
 
-Salin ke satu sesi baru (setelah pemilik menjawab butir konfirmasi Tahap 16):
+Salin ke satu sesi baru (setelah deploy Tahap 15 dan 16, atau bila pemilik membawa permintaan baru):
 
 ```
-Kerjakan tindak lanjut Tahap 16 repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Tanyakan ke pemilik tujuh butir "Untuk dikonfirmasi pemilik" Tahap 16 di PROGRES yang belum dijawab, catat jawabannya di agent/KEPUTUSAN.md (K baru) dan agent/ATURAN.md bila aturannya berubah. Butir yang ditolak pemilik dikerjakan sebagai tugas kecil, satu tugas satu PR (judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI); jalankan uji yang terkena, tunggu CI hijau, gabungkan bila pemilik meminta, perbarui PROGRES. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Tanyakan ke pemilik apakah deploy Tahap 15 dan 16 sudah dijalankan; bila sudah, centang daftar periksanya di PROGRES dan catat temuan staging atau produksi. Lalu tanyakan permintaan berikutnya, rencanakan sebagai tugas (berkas di agent/tugas/, keputusan di agent/KEPUTUSAN.md), dan kerjakan satu tugas satu PR (judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI). Tindak lanjut kecil yang tersisa ada di PROGRES bagian Tahap 16. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
 ```
 
 ## Berikutnya
@@ -120,6 +112,5 @@ Satu kali deploy kapan pun setelah Tahap 16 selesai (K327); boleh bersamaan deng
 ## Menunggu pemilik
 
 - Deploy Tahap 15 dan Tahap 16 ke staging dan produksi: daftar periksa di bagian Berikutnya (agen tidak punya akses ke VPS, K182).
-- Jawaban atas tujuh butir **Untuk dikonfirmasi pemilik** Tahap 16 di bagian Sedang berjalan.
 - Pemeriksaan di perangkat nyata yang tidak bisa dilakukan agen: kotak tanya Sobat di Android dan iPhone (F15-42), unggah foto Galeri ke R2 sungguhan (F15-01), dan videotron arena dengan rasio selain 16:9 (F15-23).
 - Temuan F11-26 dari luar server yang belum tercatat diperbaiki: `http://mac2026.web.id/` belum dialihkan ke `https://` dan staging belum mengirim `X-Robots-Tag: noindex`. Periksa dengan `sudo mlk periksa` di VPS.
