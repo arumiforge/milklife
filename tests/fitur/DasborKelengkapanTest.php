@@ -190,6 +190,7 @@ final class DasborKelengkapanTest extends UjiBasisData
             'bantuan'       => null,
             'galeri'        => null,
             'teks-berjalan' => null,
+            'sponsor'       => null,
             'pengumuman'    => null,
             'asisten'       => null,
             'tabel-skor'    => null,

@@ -130,6 +130,7 @@ class BerandaPengaturanController extends BaseController
             ['bantuan', 'Bantuan', 'circle-help', 'admin/pengaturan/bantuan', 'Tanya-jawab di halaman Bantuan dan di formulir pendaftaran.', $depan],
             ['galeri', 'Galeri', 'images', 'admin/pengaturan/galeri', 'Album foto lomba yang diunggah panitia, atau tautan ke Instagram dan Google Drive.', $depan],
             ['teks-berjalan', 'Teks berjalan', 'megaphone', 'admin/pengaturan/teks-berjalan', 'Satu baris pengumuman singkat yang bergerak di atas halaman publik.', $depan],
+            ['sponsor', 'Sponsor', 'handshake', 'admin/pengaturan/sponsor', 'Logo sponsor di bagian "Didukung oleh" di atas kaki halaman publik.', $depan],
             ['pengumuman', 'Pengumuman', 'message-square-text', 'admin/pengaturan/pengumuman', 'Jendela untuk pengunjung: keputusan resmi panitia dan pengumuman (teks, gambar, berkas, atau video).', $depan],
             ['asisten', 'Sobat MilkLife', 'bot', 'admin/pengaturan/asisten', 'Tombol tanya-jawab di web: sapaan, saran pertanyaan, batas, dan riwayat pertanyaan.', $depan],
             ['tabel-skor', 'Tabel skor', 'table', 'admin/pengaturan/tabel-skor', 'Tabel prestasi ke poin untuk Trilomba dan nomor multi-lomba lain.', 'Hasil lomba'],

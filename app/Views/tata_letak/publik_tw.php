@@ -47,6 +47,11 @@
  * `aset/js/aplikasi.js` di `tata_letak/_aplikasi_publik`; tombol notifikasi
  * hanya bila kunci VAPID ada.
  *
+ * Sponsor (F15-40): bagian "Didukung oleh" (`tata_letak/_sponsor`) tepat di
+ * atas kaki, kecuali di wizard (`tanpa_menu_bawah`), daftar videotron
+ * (`layar`), dan bukti (`bukti/*`); tidak ditulis bila tidak
+ * ada sponsor yang tampil (Pengaturan > Sponsor).
+ *
  * Menu dari `App\Libraries\MenuPublik`. Kaki tiga kolom biru tua (F15-30,
  * K300 butir 6): nama acara, seri, dan logo Bakti Olahraga Djarum Foundation
  * (K84); tautan publik dan Masuk panitia; narahubung WA, media sosial, dan hak
@@ -273,6 +278,11 @@ try {
         <?= view('tata_letak/_pesan_tw', [], ['saveData' => false]) ?>
         <?= $this->renderSection('isi') ?>
     </main>
+
+    <?php // Bagian "Didukung oleh" tepat di atas kaki (F15-40); tidak di wizard pendaftaran, daftar videotron, dan bukti. ?>
+    <?php if ($menuBawah && ! url_is('layar') && ! url_is('layar/*') && ! url_is('bukti/*')) : ?>
+        <?= view('tata_letak/_sponsor', ['sponsor' => App\Models\SponsorModel::untukTataLetak()], ['saveData' => false]) ?>
+    <?php endif ?>
 
     <?php // ---------- Kaki tiga kolom (F15-30, K300 butir 6) ----------
     // Biru tua berteks terang; di ponsel bersusun dan rata tengah (K168 butir 9).

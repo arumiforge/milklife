@@ -50,10 +50,9 @@ final class HalamanSetelahTutupTest extends UjiBasisData
         $hasil->assertOK();
         $xpath = $this->xpathDari($hasil);
 
-        // Sorotan tutup di pembuka; tombol Pendaftaran nonaktif tidak ditulis.
-        $sorot = $xpath->query('//*[@data-sorot-tutup="pembuka"]')->item(0);
-        $this->assertNotNull($sorot);
-        $this->assertStringContainsString(InfoPeserta::TUTUP_JUDUL, $sorot->textContent);
+        // Pembuka tenang (F15-40): keadaan tutup cukup di pita fakta, tanpa kotak sorotan di hero;
+        // tombol Pendaftaran nonaktif tidak ditulis.
+        $this->assertSame(0, $xpath->query('//*[@data-sorot-tutup="pembuka"]')->length);
         $this->assertSame(0, $xpath->query('//*[@data-tombol="pendaftaran"]')->length);
 
         // Tanpa tanggal tutup (K230): "Ditutup" saja di pita fakta, tanpa "sejak <tanggal>".
@@ -62,10 +61,8 @@ final class HalamanSetelahTutupTest extends UjiBasisData
         $this->assertSame('Ditutup', trim($xpath->query('.//*[@data-keadaan-ringkas]/p[2]', $keadaan)->item(0)->textContent));
         $this->assertSame(InfoPeserta::TUTUP_JUDUL . '.', trim($xpath->query('.//*[@data-keadaan-kalimat]', $keadaan)->item(0)->textContent));
 
-        foreach ([$sorot, $keadaan] as $kotak) {
-            $this->assertStringNotContainsString('sejak', $kotak->textContent);
-            $this->assertStringNotContainsString('November', $kotak->textContent);
-        }
+        $this->assertStringNotContainsString('sejak', $keadaan->textContent);
+        $this->assertStringNotContainsString('November', $keadaan->textContent);
 
         $this->assertSame(['cek', 'tahap'], array_map(
             static fn (DOMElement $a): string => $a->getAttribute('data-tombol'),
@@ -134,7 +131,7 @@ final class HalamanSetelahTutupTest extends UjiBasisData
             static fn (DOMElement $a): string => $a->getAttribute('data-tombol'),
             iterator_to_array($xpath->query('//*[@data-tombol-utama]//a[@data-tombol]')),
         ));
-        $this->assertSame(1, $xpath->query('//*[@data-sorot-tutup="pembuka"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-keadaan="ditutup"]')->length);
     }
 
     public function testSaatTerbukaTidakAdaSorotanTutupNamunJendelaTetapAda(): void

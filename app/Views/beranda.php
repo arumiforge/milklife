@@ -6,13 +6,13 @@
  *
  * | Potongan       | Bagian                                                     | `id` jangkar |
  * |----------------|------------------------------------------------------------|--------------|
- * | `_kepala.php`  | Pembuka (K81): judul, info acara, keadaan, dua tombol,     | `pembuka`    |
- * |                | carousel foto, dan deret kartu kelompok umur               |              |
+ * | `_kepala.php`  | Pembuka (K81, F15-40): judul, kalimat, dua tombol, kolase  | `pembuka`    |
+ * |                | foto, pita fakta, dan deret kartu kelompok umur            |              |
  * | `_tahap.php`   | "What's Next" setelah pendaftaran ditutup: tahap dari      | `tahap-berikutnya` |
  * |                | Agenda (F12-04, K302 butir 2), jangkar lama `#jadwal` ikut |              |
  * | `_lomba.php`   | Kelompok umur, nomor lomba, biaya                          | `lomba`      |
- * | `_tokoh.php`   | "Our Athletes": kartu atlet acak bergeser dua baris, satu  | `atlet`      |
- * |                | baris angka (K302 butir 3), dan tokoh G10-01 (K245)        |              |
+ * | `_tokoh.php`   | "Our Athletes": kartu atlet acak bergeser dua baris dan    | `atlet`      |
+ * |                | satu baris angka (K302 butir 3), tanpa art (K315)          |              |
  * | `_jadwal.php`  | "What's Next" selama tidak ada tahap: tanggal penting      | `jadwal`     |
  * | `_hasil.php`   | Hasil terbaru dan juara umum (bila sudah ada yang terbit)  | `hasil`      |
  * | `_unduhan.php` | Unduhan                                                    | `unduhan`    |
@@ -35,6 +35,8 @@
  * (juara umum per jenjang) tepat di bawah pembuka; `_tahap.php`,
  * `_jadwal.php`, biaya di `_lomba.php`, dan jendela keputusan panitia tidak
  * ditulis. Mematikan sakelar mengembalikan susunan biasa.
+ *
+ * Antarbagian hanya jarak biasa; pemisah lintasan berart dilepas (K315).
  *
  * Footer ada di tata letak publik (`IsiHalamanDepan::kaki()`). Semua data
  * dari `BerandaController` (lihat `IsiHalamanDepan` untuk bentuk lariknya).
@@ -98,9 +100,7 @@ $modeTahap = $ditutup && App\Libraries\TahapBerikutnya::masihBerjalan($tahap);
 <?php if (! $hasilDiAtas) : ?>
     <?= view('beranda/_hasil', ['hasilTerbaru' => $hasilTerbaru], ['saveData' => false]) ?>
 <?php endif ?>
-<?= view('beranda/_pemisah', [], ['saveData' => false]) ?>
 <?= view('beranda/_faq', ['faq' => $faq], ['saveData' => false]) ?>
-<?= view('beranda/_pemisah', [], ['saveData' => false]) ?>
 <?= view('beranda/_unduhan', ['unduhan' => $unduhan], ['saveData' => false]) ?>
 <?= view('beranda/_lokasi', ['tempat' => $acara['tempat']], ['saveData' => false]) ?>
 <?= view('beranda/_kontak', ['narahubung' => $narahubung, 'mediaSosial' => $mediaSosial, 'waTanya' => $waTanya, 'waBagikan' => $waBagikan], ['saveData' => false]) ?>
@@ -113,10 +113,9 @@ $modeTahap = $ditutup && App\Libraries\TahapBerikutnya::masihBerjalan($tahap);
 <?php if ($hasilTerbaru !== null) : ?>
     <script src="<?= aset('js/deret-tombol.js') ?>" defer></script>
 <?php endif ?>
-<?php if (count($carousel) > 1) : ?>
-    <script src="<?= aset('js/carousel-beranda.js') ?>"></script>
+<?php if ($carousel !== []) : ?>
+    <script src="<?= aset('js/carousel-beranda.js') ?>" defer></script>
 <?php endif ?>
-<script type="module" src="<?= aset('js/adegan-merek.js') ?>"></script>
 <?php // Kartu atlet bergeser hanya bila ada dua baris (6 atlet atau lebih, F14-06). ?>
 <?php if (count($atlet['baris'] ?? []) > 1) : ?>
     <script src="<?= aset('js/atlet-berjalan.js') ?>" defer></script>

@@ -1,138 +1,128 @@
 /**
- * Slideshow foto publik (F9-03, F10-06), dipakai hero halaman depan dan
- * setiap wadah `[data-carousel-beranda]` lain. Tidak bergantung pada Flowbite.
+ * Kolase foto pembuka halaman depan (F15-40, K307 butir 1): tiap kotak
+ * berganti fotonya sendiri, satu kotak tiap JEDA milidetik dengan pudar halus.
  *
  * Bentuk HTML (lihat `app/Views/beranda/_kepala.php`):
  *
- *     <div data-carousel-beranda role="region" aria-roledescription="carousel" aria-label="…">
- *         <figure data-carousel-item="active" class="… opacity-100">…<img fetchpriority="high"></figure>
- *         <figure data-carousel-item class="… hidden opacity-0">…<img loading="lazy"></figure>
- *         <div data-indikator-carousel>
- *             <button data-carousel-slide-to="0" aria-current="true" aria-label="Foto 1 dari 2">…</button>
- *             <button data-carousel-slide-to="1" aria-current="false" aria-label="Foto 2 dari 2">…</button>
- *         </div>
+ *     <div id="carousel-beranda" data-carousel-beranda data-urutan-ganti="1,3,0,2" role="region" …>
+ *         <div data-kolase-kotak="0" tabindex="0"><figure data-foto-pembuka="0">…</figure></div>
+ *         … (3 atau 4 kotak, atau 1)
+ *         <template data-kolase-cadangan><figure data-foto-pembuka="4">…</figure>…</template>
  *     </div>
  *
- * - Ganti foto tiap JEDA milidetik (3 detik, K191) dengan memudar; hanya titik
- *   penanda, tanpa tombol maju/mundur. Geser di layar sentuh juga berpindah.
- * - Ketuk atau klik foto untuk menjeda, ketuk lagi untuk menjalankan lagi
- *   (K238, `ketuk-jeda.js`, dimuat lebih dulu oleh `tata_letak/publik_tw`);
- *   selama dijeda tampil tanda "Dijeda" di pojok atas foto.
- * - Berhenti juga selama: pengunjung memilih kurangi gerak
- *   (`prefers-reduced-motion`, juga tanpa animasi), tab tidak terlihat, wadah
- *   di luar layar, fokus papan ketik ada di dalam wadah, atau penunjuk
- *   tetikus di atasnya.
- * - Foto selain yang tampil tersembunyi (`hidden`), jadi `loading="lazy"`
- *   menahannya. Foto berikutnya dibuka (masih transparan) SIAPKAN milidetik
- *   sebelum gilirannya, jadi baru diunduh menjelang tampil dan tidak ikut
- *   unduhan awal halaman. Foto yang dipilih lewat titik dimuat saat itu juga.
+ * - Urutan kotak yang berganti dari `data-urutan-ganti` (kotak 2, 4, 1, 3),
+ *   jadi tidak semua kotak berganti bersamaan.
+ * - Foto cadangan menunggu di `<template>`, jadi gambarnya baru diunduh saat
+ *   dipakai. Foto yang keluar dari kotak kembali ke ujung antrean; foto yang
+ *   sedang tampil tidak pernah dipakai kotak lain.
+ * - Berhenti selama: kurangi gerak (`prefers-reduced-motion`, foto tidak
+ *   berganti otomatis), tab tidak terlihat, kolase di luar layar, ditunjuk
+ *   tetikus, difokus papan ketik, atau dijeda ketukan (K238,
+ *   `ketuk-jeda.js`, dimuat lebih dulu oleh `tata_letak/publik_tw`).
+ * - Keterangan foto: muncul saat kotak ditunjuk atau difokus (CSS); di layar
+ *   sentuh muncul saat kotak disentuh (`data-keterangan-tampil`) lalu hilang
+ *   setelah TAMPIL_KETERANGAN milidetik. Kotak tanpa skrip ini pun tetap
+ *   menampilkan keterangan saat ditunjuk atau difokus.
  */
 (function () {
     'use strict';
 
     var JEDA = 3000;
-    // Foto berikutnya mulai diunduh sekian milidetik sebelum gilirannya (kurang dari JEDA).
-    var SIAPKAN = 2000;
+    var TAMPIL_KETERANGAN = 3500;
+
+    // Keterangan saat disentuh, juga untuk kolase yang tidak berputar.
+    function pasangSentuh(wadah) {
+        wadah.querySelectorAll('[data-kolase-kotak]').forEach(function (kotak) {
+            var pewaktu = null;
+            kotak.addEventListener('touchend', function () {
+                if (!kotak.querySelector('[data-keterangan-foto]')) {
+                    return;
+                }
+                kotak.setAttribute('data-keterangan-tampil', '');
+                window.clearTimeout(pewaktu);
+                pewaktu = window.setTimeout(function () {
+                    kotak.removeAttribute('data-keterangan-tampil');
+                }, TAMPIL_KETERANGAN);
+            }, { passive: true });
+        });
+    }
 
     function pasang(wadah) {
-        var butir = Array.prototype.slice.call(wadah.querySelectorAll('[data-carousel-item]'));
-        var titik = Array.prototype.slice.call(wadah.querySelectorAll('[data-carousel-slide-to]'));
+        var kotak = Array.prototype.slice.call(wadah.querySelectorAll('[data-kolase-kotak]'));
+        var cadangan = wadah.querySelector('template[data-kolase-cadangan]');
+        var antrean = cadangan ? Array.prototype.slice.call(cadangan.content.querySelectorAll('[data-foto-pembuka]')) : [];
 
-        if (butir.length < 2) {
+        if (kotak.length === 0 || antrean.length === 0) {
             return;
         }
 
+        var urutan = (wadah.getAttribute('data-urutan-ganti') || '')
+            .split(',')
+            .map(function (n) { return parseInt(n, 10); })
+            .filter(function (n) { return n >= 0 && n < kotak.length; });
+        if (urutan.length === 0) {
+            urutan = kotak.map(function (_, i) { return i; });
+        }
+
         var kurangiGerak = window.matchMedia('(prefers-reduced-motion: reduce)');
-        var sekarang = Math.max(0, butir.findIndex(function (b) { return b.getAttribute('data-carousel-item') === 'active'; }));
+        var giliran = 0;
         var terlihat = true;
         var jeda = null;
         var pewaktu = null;
-        var persiapan = null;
 
-        function siapkan(i) {
-            butir[i].classList.remove('hidden');
-        }
+        function ganti() {
+            var sasaran = kotak[urutan[giliran % urutan.length]];
+            giliran++;
+            var lama = sasaran.querySelector('[data-foto-pembuka]');
+            var baru = document.importNode(antrean.shift(), true);
 
-        function tampilkan(baru) {
-            baru = (baru + butir.length) % butir.length;
-            if (baru === sekarang) {
-                return;
+            baru.setAttribute('data-pudar', '');
+            sasaran.appendChild(baru);
+
+            // Mulai memudar setelah gambar siap (atau gagal), supaya tidak muncul kotak kosong.
+            var gambar = baru.querySelector('img');
+            var mulai = function () {
+                window.requestAnimationFrame(function () {
+                    window.requestAnimationFrame(function () {
+                        baru.removeAttribute('data-pudar');
+                    });
+                });
+                window.setTimeout(function () {
+                    if (lama && lama.parentNode) {
+                        lama.parentNode.removeChild(lama);
+                    }
+                }, 800);
+            };
+            if (!gambar || gambar.complete) {
+                mulai();
+            } else {
+                gambar.addEventListener('load', mulai, { once: true });
+                gambar.addEventListener('error', mulai, { once: true });
             }
-            siapkan(baru);
-            butir.forEach(function (b, i) {
-                var aktif = i === baru;
-                b.classList.toggle('opacity-100', aktif);
-                b.classList.toggle('opacity-0', !aktif);
-                if (aktif) {
-                    b.setAttribute('data-carousel-item', 'active');
-                    b.removeAttribute('aria-hidden');
-                } else {
-                    b.setAttribute('data-carousel-item', '');
-                    b.setAttribute('aria-hidden', 'true');
-                }
-            });
-            titik.forEach(function (t, i) {
-                t.setAttribute('aria-current', i === baru ? 'true' : 'false');
-            });
-            sekarang = baru;
+
+            if (lama) {
+                antrean.push(lama.cloneNode(true));
+            }
         }
 
         function berhenti() {
             window.clearTimeout(pewaktu);
-            window.clearTimeout(persiapan);
             pewaktu = null;
-            persiapan = null;
         }
 
-        // Satu putaran: siapkan foto berikutnya menjelang gilirannya, lalu tampilkan.
         function jalankan() {
             berhenti();
             if (!kurangiGerak.matches && terlihat && !(jeda && jeda.berhenti()) && !document.hidden) {
-                persiapan = window.setTimeout(function () { siapkan((sekarang + 1) % butir.length); }, JEDA - SIAPKAN);
                 pewaktu = window.setTimeout(function () {
-                    tampilkan(sekarang + 1);
+                    ganti();
                     jalankan();
                 }, JEDA);
             }
         }
 
-        butir.forEach(function (b, i) {
-            if (i !== sekarang) {
-                b.setAttribute('aria-hidden', 'true');
-            }
-        });
-
-        titik.forEach(function (t) {
-            t.addEventListener('click', function () {
-                tampilkan(parseInt(t.getAttribute('data-carousel-slide-to'), 10) || 0);
-                jalankan();
-            });
-        });
-
-        // Ditunjuk, difokus, dan ketuk untuk menjeda (K238).
         if (window.KetukJeda) {
-            // Tanda di kiri atas foto di ponsel (kanan atas ada logo), kanan atas di layar lebar.
-            jeda = window.KetukJeda.pasang(wadah, { ubah: jalankan, letakTanda: 'left-3 top-3 lg:left-auto lg:right-3' });
+            jeda = window.KetukJeda.pasang(wadah, { ubah: jalankan, letakTanda: 'right-3 top-3' });
         }
-
-        var awalX = null;
-        var awalY = null;
-        wadah.addEventListener('touchstart', function (e) {
-            awalX = e.touches[0].clientX;
-            awalY = e.touches[0].clientY;
-        }, { passive: true });
-        wadah.addEventListener('touchend', function (e) {
-            if (awalX === null) {
-                return;
-            }
-            var dx = e.changedTouches[0].clientX - awalX;
-            var dy = e.changedTouches[0].clientY - awalY;
-            awalX = null;
-            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
-                tampilkan(sekarang + (dx < 0 ? 1 : -1));
-                jalankan();
-            }
-        }, { passive: true });
 
         if ('IntersectionObserver' in window) {
             new IntersectionObserver(function (entri) {
@@ -149,6 +139,7 @@
     }
 
     function mulai() {
+        document.querySelectorAll('.kolase-foto[data-kolase]').forEach(pasangSentuh);
         document.querySelectorAll('[data-carousel-beranda]').forEach(pasang);
     }
 

@@ -2,7 +2,7 @@
 /**
  * Bagian "Our Athletes" halaman depan (`#atlet`, F10-10, F13-09, F14-06): judul
  * editorial Inggris dengan sorot kuas G10-11 dan keterangan Indonesia (K153),
- * kartu atlet acak yang bergeser, angka ringkas, dan tokoh anime G10-01.
+ * kartu atlet acak yang bergeser, dan angka ringkas.
  *
  * Kartu atlet (`data-atlet-berjalan`, F14-06, K245): paling banyak 40 atlet
  * acak dari `GelembungAtlet` (pendaftaran terverifikasi, bukan Tidak ikut)
@@ -30,17 +30,11 @@
  * `IsiHalamanDepan::angkaAcara()`. Semuanya hanya pendaftaran terverifikasi
  * (K225). Tanpa atlet terverifikasi baris ini tidak ditulis.
  *
- * Tokoh G10-01 di `public/aset/gambar/tokoh/` (bila berkasnya ada):
- * - Layar md ke atas: lembar tokoh `tokoh/lembar-tokoh.webp` (lima tokoh berjajar).
- * - Ponsel: dua tokoh tunggal `tokoh/tokoh-*.webp` berdampingan (urutan pilihan A, C,
- *   lalu B, D, E bila ada yang belum ada). Gambar yang `hidden` di satu ukuran
- *   tidak diunduh peramban karena semuanya `loading="lazy"` (di bawah lipatan).
- * - Hanya lembar yang ada: lembar tampil di semua ukuran; hanya tokoh tunggal yang
- *   ada: tokoh tunggal tampil di semua ukuran.
+ * Tanpa atlet terverifikasi (atau selama halaman Peserta mati dan belum ada
+ * angka), bagian ini tidak ditulis. Tanpa art: lembar tokoh G10-01, tokoh
+ * tunggal, dan latar `tekstur-kertas` dilepas (K315 butir 1); latar putih biasa.
  *
- * Tanpa berkas tokoh dan tanpa atlet terverifikasi, bagian ini tidak ditulis (K41).
- *
- * Penanda uji: `data-tokoh-lembar`, `data-tokoh-tunggal`, `data-atlet-berjalan`,
+ * Penanda uji: `data-atlet-berjalan`,
  * `data-atlet-berjalan-baris`, `data-atlet-diam`, `data-kartu-atlet`, `data-kartu-nama`,
  * `data-kartu-sekolah`, `data-kartu-ku`, `data-kartu-nomor`, `data-ringkas-atlet`.
  *
@@ -51,42 +45,16 @@
 $atlet ??= null;
 $angka ??= null;
 
-// Tokoh G10-01 (brief `desain/tugas/G10-01-lembar-tokoh.md`) dan teks alternatifnya.
-$tokohTunggal = [
-    'a' => 'Siswi SD berkaus biru sedang berlari',
-    'c' => 'Siswa SMA berkaus oranye menolak peluru',
-    'b' => 'Siswi SMP berjilbab olahraga melayang di lompat jauh',
-    'd' => 'Siswa SD berkaus biru muda bersiap start jongkok',
-    'e' => 'Panitia bertopi memegang stopwatch dan papan klip',
-];
-
-$tunggal = [];
-foreach ($tokohTunggal as $kode => $alt) {
-    if (count($tunggal) === 2) {
-        break;
-    }
-    if (ada_gambar('tokoh/tokoh-' . $kode . '.webp')) {
-        $tunggal[$kode] = $alt;
-    }
-}
-
-$adaLembar = ada_gambar('tokoh/lembar-tokoh.webp');
-$adaTokoh  = $adaLembar || $tunggal !== [];
-$baris     = $atlet['baris'] ?? [];
-$bergeser  = count($baris) > 1;
-$peserta   = $atlet['peserta'] ?? null;
-
-if (! $adaTokoh && $atlet === null) {
+if ($atlet === null) {
     return;
 }
 
-$kelasLembar  = $tunggal === [] ? 'block' : 'hidden md:block';
-$kelasTunggal = $adaLembar ? 'md:hidden' : '';
-// Lembar 2:1 dibatasi lebarnya supaya tidak setinggi layar; dua tokoh tunggal di layar lebar juga.
-$kelasBingkai = $adaLembar ? 'md:mx-auto md:max-w-4xl' : 'mx-auto max-w-2xl';
-$format       = static fn (int $n): string => number_format($n, 0, ',', '.');
+$baris    = $atlet['baris'];
+$bergeser = count($baris) > 1;
+$peserta  = $atlet['peserta'];
+$format   = static fn (int $n): string => number_format($n, 0, ',', '.');
 ?>
-<section id="atlet" class="tekstur-kertas scroll-mt-20" aria-labelledby="judul-atlet" data-bagian-tokoh>
+<section id="atlet" class="scroll-mt-20 bg-white" aria-labelledby="judul-atlet" data-bagian-tokoh>
     <div class="mx-auto max-w-screen-xl px-4 pt-12 sm:pt-16">
         <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris>Our <span class="sorot-kuas">Athletes</span></p>
         <h2 id="judul-atlet" class="judul-keterangan mt-2">Kenalan dengan para atlet</h2>
@@ -150,70 +118,47 @@ $format       = static fn (int $n): string => number_format($n, 0, ',', '.');
     <?php endif ?>
 
     <div class="mx-auto max-w-screen-xl px-4 pb-12 sm:pb-16">
-        <?php if ($atlet !== null) : ?>
-            <?php
-            $ringkas = [
-                'atlet'     => ['atlet', $atlet['jumlah']['atlet']],
-                'sekolah'   => ['sekolah', $atlet['jumlah']['sekolah']],
-                'kabupaten' => ['kabupaten/kota', $angka['kabupaten'] ?? 0],
-                'nomor'     => ['nomor lomba', $atlet['jumlah']['nomor']],
-            ];
+        <?php
+        $ringkas = [
+            'atlet'     => ['atlet', $atlet['jumlah']['atlet']],
+            'sekolah'   => ['sekolah', $atlet['jumlah']['sekolah']],
+            'kabupaten' => ['kabupaten/kota', $angka['kabupaten'] ?? 0],
+            'nomor'     => ['nomor lomba', $atlet['jumlah']['nomor']],
+        ];
 
-            // Kabupaten/kota hanya ditulis bila ada yang terisi.
-            if ($ringkas['kabupaten'][1] === 0) {
-                unset($ringkas['kabupaten']);
-            }
-            $perKu = $angka['kelompok_umur'] ?? [];
-            ?>
-            <?php // Permukaan biru besar bergradasi (K311); teks sekunder primary-100 supaya AA di ujung terang. ?>
-            <div class="latar-gradasi-biru mt-8 rounded-2xl p-5 text-white shadow-lembut sm:p-6" data-ringkas-atlet>
-                <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                    <dl class="grid grid-cols-2 gap-4 text-center sm:flex sm:flex-wrap sm:gap-x-10 sm:text-start">
-                        <?php foreach ($ringkas as $kunci => [$label, $nilai]) : ?>
-                            <div class="flex flex-col-reverse">
-                                <dt class="text-sm font-semibold text-primary-100"><?= $label ?></dt>
-                                <dd class="font-tampilan text-4xl font-extrabold leading-none tabular-nums text-white sm:text-5xl" data-ringkas="<?= $kunci ?>"><?= $format($nilai) ?></dd>
-                            </div>
-                        <?php endforeach ?>
-                    </dl>
-                    <?php if ($atlet['peserta'] !== null) : ?>
-                        <?= komponen('tombol', ['label' => 'Lihat semua peserta', 'href' => $atlet['peserta'], 'varian' => 'kedua', 'ikon' => 'arrow-right', 'ikonKanan' => true, 'kelas' => 'shrink-0 self-start lg:self-center', 'atribut' => ['data-tautan-peserta' => true]]) ?>
-                    <?php endif ?>
-                </div>
-                <?php if ($perKu !== []) : ?>
-                    <ul class="mt-5 flex flex-wrap gap-2 border-t border-white/15 pt-4" aria-label="Atlet per kelompok umur" data-angka-ku>
-                        <?php foreach ($perKu as $ku) : ?>
-                            <li class="inline-flex items-baseline gap-1.5 rounded-full bg-primary-950/35 px-3 py-1 text-sm text-primary-100">
-                                <span class="font-bold text-white"><?= esc($ku['nama']) ?></span>
-                                <span class="font-bold tabular-nums text-oranye-200"><?= $format($ku['atlet']) ?></span>
-                                <span>atlet</span>
-                            </li>
-                        <?php endforeach ?>
-                    </ul>
-                <?php endif ?>
-                <?= view('seri/_keterangan', ['nada' => 'terang', 'kelas' => 'mt-2', 'isi' => '<p>Angka ini hanya menghitung pendaftaran yang sudah terverifikasi.</p>'], ['saveData' => false]) ?>
-            </div>
-        <?php endif ?>
-
-        <?php if ($adaTokoh) : ?>
-            <div class="bingkai-foto mt-8 <?= $kelasBingkai ?>">
-                <div class="bg-linear-to-b from-langit-100 to-white px-3 pt-4 sm:px-6 sm:pt-6">
-                    <?php if ($adaLembar) : ?>
-                        <?= gambar_opsional('tokoh/lembar-tokoh.webp', [
-                            'class'             => $kelasLembar . ' h-auto w-full select-none',
-                            'alt'               => 'Lima tokoh MilkLife Athletics Challenge berdiri berjajar: siswi SD berkuncir kuda, siswi SMP berjilbab olahraga, siswa SMA berkaus oranye, siswa SD berambut ikal, dan panitia bertopi dengan papan klip',
-                            'data-tokoh-lembar' => true,
-                        ]) ?>
-                    <?php endif ?>
-                    <?php if ($tunggal !== []) : ?>
-                        <div class="<?= $kelasTunggal ?> grid grid-cols-2 items-end gap-2 sm:gap-4" data-tokoh-tunggal>
-                            <?php foreach ($tunggal as $kode => $alt) : ?>
-                                <?= gambar_opsional('tokoh/tokoh-' . $kode . '.webp', ['class' => 'h-auto w-full select-none', 'alt' => $alt]) ?>
-                            <?php endforeach ?>
+        // Kabupaten/kota hanya ditulis bila ada yang terisi.
+        if ($ringkas['kabupaten'][1] === 0) {
+            unset($ringkas['kabupaten']);
+        }
+        $perKu = $angka['kelompok_umur'] ?? [];
+        ?>
+        <?php // Permukaan biru besar bergradasi (K311); teks sekunder primary-100 supaya AA di ujung terang. ?>
+        <div class="latar-gradasi-biru mt-8 rounded-2xl p-5 text-white shadow-lembut sm:p-6" data-ringkas-atlet>
+            <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                <dl class="grid grid-cols-2 gap-4 text-center sm:flex sm:flex-wrap sm:gap-x-10 sm:text-start">
+                    <?php foreach ($ringkas as $kunci => [$label, $nilai]) : ?>
+                        <div class="flex flex-col-reverse">
+                            <dt class="text-sm font-semibold text-primary-100"><?= $label ?></dt>
+                            <dd class="font-tampilan text-4xl font-extrabold leading-none tabular-nums text-white sm:text-5xl" data-ringkas="<?= $kunci ?>"><?= $format($nilai) ?></dd>
                         </div>
-                    <?php endif ?>
-                </div>
+                    <?php endforeach ?>
+                </dl>
+                <?php if ($atlet['peserta'] !== null) : ?>
+                    <?= komponen('tombol', ['label' => 'Lihat semua peserta', 'href' => $atlet['peserta'], 'varian' => 'kedua', 'ikon' => 'arrow-right', 'ikonKanan' => true, 'kelas' => 'shrink-0 self-start lg:self-center', 'atribut' => ['data-tautan-peserta' => true]]) ?>
+                <?php endif ?>
             </div>
-        <?php endif ?>
+            <?php if ($perKu !== []) : ?>
+                <ul class="mt-5 flex flex-wrap gap-2 border-t border-white/15 pt-4" aria-label="Atlet per kelompok umur" data-angka-ku>
+                    <?php foreach ($perKu as $ku) : ?>
+                        <li class="inline-flex items-baseline gap-1.5 rounded-full bg-primary-950/35 px-3 py-1 text-sm text-primary-100">
+                            <span class="font-bold text-white"><?= esc($ku['nama']) ?></span>
+                            <span class="font-bold tabular-nums text-oranye-200"><?= $format($ku['atlet']) ?></span>
+                            <span>atlet</span>
+                        </li>
+                    <?php endforeach ?>
+                </ul>
+            <?php endif ?>
+            <?= view('seri/_keterangan', ['nada' => 'terang', 'kelas' => 'mt-2', 'isi' => '<p>Angka ini hanya menghitung pendaftaran yang sudah terverifikasi.</p>'], ['saveData' => false]) ?>
+        </div>
     </div>
 </section>

@@ -48,11 +48,12 @@ final class TombolPermukaanSobatTest extends UjiBasisData
         // Tombol utama pembuka tetap berlatar penuh oranye bila gambar kuas gagal (K226).
         $this->assertStringContainsString(KelasTombol::ORANYE, $kuas->item(0)->getAttribute('class'));
 
-        // Tombol kedua di atas foto: gelap semi-transparan berkabur, garis putih tipis.
+        // Tombol kedua di latar putih berkisi (F15-40): putih bergaris abu-abu tipis.
         $kedua = $xpath->query('//*[@data-tombol-utama]//a[@data-tombol][not(@data-utama)]')->item(0);
         $this->assertNotNull($kedua);
-        $this->assertStringContainsString('backdrop-blur-md', $kedua->getAttribute('class'));
-        $this->assertStringContainsString('border-white/40', $kedua->getAttribute('class'));
+        $this->assertStringContainsString('border-gray-200', $kedua->getAttribute('class'));
+        $this->assertStringContainsString('bg-white', $kedua->getAttribute('class'));
+        $this->assertStringNotContainsString('backdrop-blur', $kedua->getAttribute('class'));
 
         foreach (['bantuan', 'unduhan', 'cek-pendaftaran', 'hasil', 'pendaftaran'] as $alamat) {
             $this->assertStringNotContainsString('tombol-kuas', (string) $this->get($alamat)->getBody(), $alamat);
@@ -92,7 +93,9 @@ final class TombolPermukaanSobatTest extends UjiBasisData
         $this->assertMatchesRegularExpression('/\.kaki-publik \{\s*@apply latar-gradasi-biru text-white;/', $css);
 
         $beranda = $this->xpathDari($this->get('/'));
-        $this->assertSame(1, $beranda->query('//*[@data-keadaan="ditutup"][contains(@class, "latar-gradasi-biru")]')->length, 'Kotak Ditutup di pita fakta.');
+        // Pita fakta tenang (F15-40): Ditutup cukup berupa teks abu-abu, tanpa kotak bergradasi.
+        $this->assertSame(1, $beranda->query('//*[@data-keadaan="ditutup"]')->length);
+        $this->assertSame(0, $beranda->query('//*[@data-pembuka-info]//*[contains(@class, "latar-gradasi-biru")]')->length);
         $this->assertSame(1, $beranda->query('//body[contains(@class, "bg-slate-50")]')->length, 'Latar halaman publik abu-abu sangat muda.');
 
         $bantuan = $this->xpathDari($this->get('bantuan'));
