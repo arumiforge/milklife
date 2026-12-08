@@ -25,9 +25,12 @@ use DateTimeImmutable;
  *   JavaScript. Tanpa `hari`, yang dibuka hari ini atau hari terdekat berikutnya.
  * - Selama sakelar `HalamanDepan.tampil_jadwal` mati (bawaan), keduanya 404.
  * - Unduhan PDF dibatasi per alamat IP seperti unduhan hasil.
- * - Flyer JPG per hari (`/jadwal/<Y-m-d>/jpg`, F14-07, K251): pembuat flyer
- *   jadwal admin yang sama, disimpan sementara di `writable/cache/flyer/`
- *   (kunci = isi jadwal), dibatasi per alamat IP seperti PDF.
+ * - Flyer JPG per hari (`/jadwal/<Y-m-d>/jpg?gambar=<n>`, F14-07, K251,
+ *   F16-04, K320): pembuat flyer jadwal admin yang sama, satu JPG per
+ *   permintaan (tidak pernah ZIP), disimpan sementara di
+ *   `writable/cache/flyer/` (kunci = isi jadwal), dibatasi per alamat IP
+ *   per gambar seperti PDF. Halaman menerima daftar gambar dan rentang
+ *   kodenya (`gambarJpg`) untuk menu JPG.
  * - Baris sehari (babak, komponen Trilomba, UPP, ISHOMA) urut jam dan
  *   dikelompokkan per sesi bernomor lintas hari (F13-04, K219–K221,
  *   `JadwalPertandingan::barisHari()`, `SesiLomba::kelompokkan()`), di
@@ -112,6 +115,8 @@ class JadwalController extends BaseController
             'denah'     => DenahVenue::gambar(),
             'kini'      => $kini,
             'kelompokUmur' => $kelompokUmur,
+            // Pilihan Gambar 1, 2, … tombol JPG (F16-04, K320).
+            'gambarJpg'    => $hari === null ? [] : ((new UnduhanFlyer())->daftarGambarJadwal($hari) ?? []),
         ]);
     }
 
@@ -149,7 +154,9 @@ class JadwalController extends BaseController
     }
 
     /**
-     * Flyer JPG jadwal satu hari (K251): JPG, atau ZIP bila lebih dari satu gambar.
+     * Flyer JPG jadwal satu hari (K251, K320): selalu satu gambar JPG, tidak
+     * pernah ZIP. `?gambar=<n>` memilih gambar ke-n (tanpa `gambar` = gambar
+     * 1); nomor di luar rentang 404. Batas unduhan berlaku per gambar.
      */
     public function jpg(string $tanggal): ResponseInterface
     {
@@ -159,6 +166,12 @@ class JadwalController extends BaseController
             throw PageNotFoundException::forPageNotFound('Belum ada jadwal pertandingan di tanggal ini.');
         }
 
+        $gambar = $this->request->getGet('gambar') ?? '1';
+
+        if (! is_string($gambar) || preg_match('/^[1-9]\d{0,2}$/', $gambar) !== 1) {
+            throw PageNotFoundException::forPageNotFound('Gambar jadwal ini tidak ada.');
+        }
+
         $pembatas = service('throttler');
 
         if (! $pembatas->check('jadwal-jpg-' . hash('sha256', $this->request->getIPAddress()), self::BATAS_UNDUHAN, MINUTE)) {
@@ -166,10 +179,10 @@ class JadwalController extends BaseController
                 ->setBody('Terlalu banyak unduhan dalam satu menit. Tunggu sebentar, lalu coba lagi.');
         }
 
-        $berkas = (new UnduhanFlyer())->jadwalPublik($tanggal);
+        $berkas = (new UnduhanFlyer())->gambarJadwalPublik($tanggal, (int) $gambar);
 
         if ($berkas === null) {
-            throw PageNotFoundException::forPageNotFound('Belum ada jadwal pertandingan di tanggal ini.');
+            throw PageNotFoundException::forPageNotFound('Gambar jadwal ini tidak ada.');
         }
 
         return $berkas->tanggapan($this->response, 'public, max-age=60');

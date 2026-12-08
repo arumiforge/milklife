@@ -27,8 +27,11 @@ use App\Libraries\Istilah;
  * - Nama nomor, KU, nama babak, judul heat atau kelompok, label lintasan,
  *   "HASIL FINAL", dan kode keterangan memakai label web Pengaturan >
  *   Istilah (F15-22). Nama berkas tetap memakai nama tersimpan.
- * - Jadwal publik (`jadwalPublik()`) disimpan di `writable/cache/flyer/`
- *   dengan kunci isi jadwal, jadi unduhan berulang tidak menggambar ulang.
+ * - Jadwal publik (`gambarJadwalPublik()`, F16-04, K320) selalu satu JPG
+ *   per permintaan (gambar ke-n), tidak pernah ZIP; `daftarGambarJadwal()`
+ *   memberi jumlah gambar dan rentang kode tiap gambar. Gambarnya disimpan
+ *   di `writable/cache/flyer/` dengan kunci isi jadwal, jadi unduhan
+ *   berulang tidak menggambar ulang.
  *
  *     $berkas = (new UnduhanFlyer())->hasil(12);   // FlyerDitolak bila belum terbit
  *     return $berkas->tanggapan($this->response);
@@ -60,11 +63,55 @@ final class UnduhanFlyer
     }
 
     /**
-     * Flyer jadwal untuk halaman publik: sama dengan `jadwal()`, disimpan
-     * sementara di `writable/cache/flyer/` dengan kunci isi jadwal. Berkas
-     * lama hari itu dihapus saat isi jadwal berubah.
+     * Daftar gambar flyer jadwal publik satu hari (F16-04, K320): nomor
+     * gambar dan rentang kode acara di dalamnya, dari baris dan pembagian
+     * gambar yang sama dengan `FlyerJadwal::gambar()` tanpa menggambar.
+     * `null` bila hari itu tidak punya babak maupun butir jadwal.
+     *
+     * @return list<array{ke: int, kode: string}>|null `kode` "101–118", "101", atau ''
      */
-    public function jadwalPublik(string $tanggal): ?BerkasFlyer
+    public function daftarGambarJadwal(string $tanggal): ?array
+    {
+        $data = $this->dataJadwal($tanggal);
+
+        return $data === null ? null : self::rentangKode(FlyerJadwal::halaman($data['baris']));
+    }
+
+    /**
+     * Rentang kode acara tiap gambar (murni).
+     *
+     * @param list<list<array<string, string>>> $halaman `FlyerJadwal::halaman()`
+     *
+     * @return list<array{ke: int, kode: string}>
+     */
+    public static function rentangKode(array $halaman): array
+    {
+        $hasil = [];
+
+        foreach (array_values($halaman) as $i => $isi) {
+            $kode = array_values(array_filter(array_map(static fn (array $b): string => (string) ($b['kode'] ?? ''), $isi), static fn (string $k): bool => $k !== ''));
+            usort($kode, strnatcasecmp(...));
+            $awal  = $kode[0] ?? '';
+            $akhir = $kode === [] ? '' : $kode[count($kode) - 1];
+
+            $hasil[] = ['ke' => $i + 1, 'kode' => $awal === $akhir ? $awal : $awal . '–' . $akhir];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Satu gambar flyer jadwal untuk halaman publik (F16-04, K320): selalu
+     * JPG, tidak pernah ZIP. Semua gambar hari itu disimpan sementara di
+     * `writable/cache/flyer/` dengan kunci isi jadwal; berkas lama hari itu
+     * dihapus saat isi jadwal berubah. Nama berkas `jadwal-rabu-9-des.jpg`
+     * (satu gambar) atau `jadwal-rabu-9-des-2.jpg`.
+     *
+     * @param int $ke nomor gambar, mulai 1
+     *
+     * @return BerkasFlyer|null `null` bila hari itu tanpa jadwal atau `$ke` di luar rentang
+     */
+    public function gambarJadwalPublik(string $tanggal, int $ke = 1): ?BerkasFlyer
     {
         $data = $this->dataJadwal($tanggal);
 
@@ -72,36 +119,41 @@ final class UnduhanFlyer
             return null;
         }
 
+        $jumlah = count(FlyerJadwal::halaman($data['baris']));
+
+        if ($ke < 1 || $ke > $jumlah) {
+            return null;
+        }
+
+        $nama   = 'jadwal-' . JadwalPertandingan::penggalHari($tanggal) . ($jumlah > 1 ? '-' . $ke : '') . '.jpg';
         $folder = self::folderTembolok();
         // Judul kolom ikut kunci: Pengaturan > Istilah yang berubah membuat gambar baru (F15-22).
         $judul  = array_map(FlyerJadwal::judulKolom(...), ['jk', 'ku']);
         $kunci  = hash('sha256', json_encode([self::VERSI, $data, $judul, @filemtime(FCPATH . 'aset/gambar/flyer/' . FlyerJadwal::LATAR)], JSON_THROW_ON_ERROR));
         $awalan = 'jadwal-' . preg_replace('/\D/', '', $tanggal) . '-';
+        $jalur  = static fn (int $n): string => $folder . $awalan . $kunci . '-' . $n . '.jpg';
 
-        foreach (['jpg' => BerkasFlyer::JPG, 'zip' => BerkasFlyer::ZIP] as $akhiran => $jenis) {
-            $jalur = $folder . $awalan . $kunci . '.' . $akhiran;
-
-            if (is_file($jalur)) {
-                return new BerkasFlyer($data['dasar'] . '.' . $akhiran, $jenis, (string) file_get_contents($jalur));
-            }
+        if (is_file($jalur($ke))) {
+            return new BerkasFlyer($nama, BerkasFlyer::JPG, (string) file_get_contents($jalur($ke)));
         }
 
-        $berkas = BerkasFlyer::dariGambar($data['dasar'], FlyerJadwal::gambar($data['baris'], $data['hari'], $data['acara'], $data['tempat']));
+        $jpg = FlyerJadwal::gambar($data['baris'], $data['hari'], $data['acara'], $data['tempat']);
 
         if (is_dir($folder) || @mkdir($folder, 0775, true)) {
             foreach (glob($folder . $awalan . '*') ?: [] as $lama) {
                 @unlink($lama);
             }
 
-            $jalur     = $folder . $awalan . $kunci . '.' . ($berkas->jenis === BerkasFlyer::ZIP ? 'zip' : 'jpg');
-            $sementara = $jalur . '.' . bin2hex(random_bytes(4));
+            foreach ($jpg as $i => $isi) {
+                $sementara = $jalur($i + 1) . '.' . bin2hex(random_bytes(4));
 
-            if (@file_put_contents($sementara, $berkas->isi) !== false) {
-                @rename($sementara, $jalur);
+                if (@file_put_contents($sementara, $isi) !== false) {
+                    @rename($sementara, $jalur($i + 1));
+                }
             }
         }
 
-        return $berkas;
+        return new BerkasFlyer($nama, BerkasFlyer::JPG, $jpg[$ke - 1]);
     }
 
     /**

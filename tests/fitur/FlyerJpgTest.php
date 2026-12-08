@@ -18,7 +18,8 @@ use Tests\Support\UjiBasisData;
 /**
  * Flyer JPG (F14-07, K242, K251): jadwal per hari (admin dan publik
  * bertembolok), hasil final hanya nomor terbit, juara umum per kelompok
- * umur, dan daftar start per heat; satu gambar JPG, lebih dari satu ZIP.
+ * umur, dan daftar start per heat; satu gambar JPG, lebih dari satu ZIP
+ * (panel admin). Jadwal publik selalu JPG per gambar (F16-04, K320).
  * Istilah (F15-22): tulisan flyer mengikuti paket Pengaturan > Istilah.
  * Nama atlet dan sekolah karangan.
  *
@@ -84,7 +85,8 @@ final class FlyerJpgTest extends UjiBasisData
         $this->assertSame(site_url('jadwal/' . self::HARI . '/jpg'), $this->xpathDari($this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI)))->query('//a[@data-unduh-jpg]')->item(0)?->getAttribute('href'));
 
         $publik = $this->get('jadwal/' . self::HARI . '/jpg');
-        $this->assertJpg($publik, 'Flyer_Jadwal_20991209');
+        // Publik (K320): selalu JPG bernama hari, tanpa nomor bila hanya satu gambar.
+        $this->assertJpg($publik, 'jadwal-' . JadwalPertandingan::penggalHari(self::HARI));
         $tembolok = glob(UnduhanFlyer::folderTembolok() . 'jadwal-20991209-*.jpg') ?: [];
         $this->assertCount(1, $tembolok);
         $this->assertSame((string) file_get_contents($tembolok[0]), $publik->response()->getBody());
@@ -94,7 +96,7 @@ final class FlyerJpgTest extends UjiBasisData
         $this->assertSame('DARI-TEMBOLOK', $this->get('jadwal/' . self::HARI . '/jpg')->response()->getBody());
 
         (new JadwalPertandingan())->simpan($babak['final'], ['tanggal' => self::HARI, 'jam_mulai' => '10:00', 'lokasi' => '']);
-        $this->assertJpg($this->get('jadwal/' . self::HARI . '/jpg'), 'Flyer_Jadwal_20991209');
+        $this->assertJpg($this->get('jadwal/' . self::HARI . '/jpg'), 'jadwal-' . JadwalPertandingan::penggalHari(self::HARI));
         $baru = glob(UnduhanFlyer::folderTembolok() . 'jadwal-20991209-*') ?: [];
         $this->assertCount(1, $baru);
         $this->assertNotSame($tembolok[0], $baru[0]);
@@ -117,6 +119,84 @@ final class FlyerJpgTest extends UjiBasisData
         }
 
         $this->assertSame(429, $this->get('jadwal/' . self::HARI . '/jpg')->response()->getStatusCode());
+    }
+
+    public function testJadwalPublikBanyakGambarPerNomorTanpaZip(): void
+    {
+        // 12 babak berkode 101–112 di satu hari: 10 baris per gambar = dua gambar.
+        $sekarang = date('Y-m-d H:i:s');
+
+        for ($i = 1; $i <= 12; $i++) {
+            $this->db->table('babak')->insert([
+                'nomor_lomba_id' => $this->idInduk['lari60putra'], 'nama' => 'Babak ' . $i, 'final' => 0, 'urutan' => $i,
+                'tanggal' => self::HARI, 'jam_mulai' => sprintf('%02d:00:00', 6 + $i), 'nomor_acara' => 100 + $i,
+                'dibuat_pada' => $sekarang, 'diubah_pada' => $sekarang,
+            ]);
+        }
+
+        $this->assertSame([['ke' => 1, 'kode' => '101–110'], ['ke' => 2, 'kode' => '111–112']], (new UnduhanFlyer())->daftarGambarJadwal(self::HARI));
+        $this->assertNull((new UnduhanFlyer())->daftarGambarJadwal('2099-12-31'));
+
+        // Halaman: JPG membuka menu Gambar 1, Gambar 2 (dengan rentang kode) dan Semua gambar (tersembunyi tanpa skrip).
+        setting('HalamanDepan.tampil_jadwal', true);
+        $halaman = $this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI));
+        $xpath   = $this->xpathDari($halaman);
+        $alamat  = site_url('jadwal/' . self::HARI . '/jpg');
+        $this->assertSame(1, $xpath->query('//details[@data-unduh-gambar]/summary[@data-unduh-jpg]')->length);
+        $this->assertSame(0, $xpath->query('//a[@data-unduh-jpg]')->length);
+        $butir = $xpath->query('//details[@data-unduh-gambar]//a[@data-gambar-jadwal]');
+        $this->assertSame([$alamat . '?gambar=1', $alamat . '?gambar=2'], array_map(static fn (DOMElement $a): string => $a->getAttribute('href'), iterator_to_array($butir)));
+        $this->assertSame(['Gambar 1 (kode 101–110)', 'Gambar 2 (kode 111–112)'], array_map(static fn (DOMElement $a): string => trim((string) preg_replace('/\s+/', ' ', $a->textContent)), iterator_to_array($butir)));
+        $this->assertSame('', $xpath->query('//details[@data-unduh-gambar]//*[@data-semua-gambar]')->item(0)?->getAttribute('hidden'));
+        $this->assertStringContainsString('"' . aset('js/unduh-gambar.js') . '"', $halaman->getBody());
+
+        // Tiap gambar JPG sendiri; tanpa `gambar` = gambar 1; tidak pernah ZIP.
+        $penggal = JadwalPertandingan::penggalHari(self::HARI);
+        $satu    = $this->get('jadwal/' . self::HARI . '/jpg', ['gambar' => '1']);
+        $this->assertJpg($satu, 'jadwal-' . $penggal . '-1');
+        $isiSatu = (string) $satu->response()->getBody();
+        $dua     = $this->get('jadwal/' . self::HARI . '/jpg', ['gambar' => '2']);
+        $this->assertJpg($dua, 'jadwal-' . $penggal . '-2');
+        $this->assertNotSame($isiSatu, (string) $dua->response()->getBody());
+        $this->assertSame($isiSatu, (string) $this->get('jadwal/' . self::HARI . '/jpg')->response()->getBody());
+        $this->assertCount(2, glob(UnduhanFlyer::folderTembolok() . 'jadwal-20991209-*.jpg') ?: []);
+        $this->assertSame([], glob(UnduhanFlyer::folderTembolok() . '*.zip') ?: []);
+
+        // Nomor gambar di luar rentang atau bukan angka: 404.
+        foreach (['0', '3', 'dua', '-1', '1.5'] as $salah) {
+            try {
+                $this->get('jadwal/' . self::HARI . '/jpg', ['gambar' => $salah]);
+                $this->fail('gambar=' . $salah . ' seharusnya 404.');
+            } catch (PageNotFoundException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+
+        // ZIP panel admin tetap.
+        $this->isiZip($this->bukaSebagaiAdmin('admin/jadwal-pertandingan/' . self::HARI . '/jpg'), 'Flyer_Jadwal_20991209');
+    }
+
+    public function testJadwalPublikSatuGambarJpgLangsungDanStatusKuHanyaPembacaLayar(): void
+    {
+        $babak = $this->penyisihanDanFinal(0);
+        (new JadwalPertandingan())->simpan($babak['penyisihan'], ['tanggal' => self::HARI, 'jam_mulai' => '07:30', 'lokasi' => '']);
+        setting('HalamanDepan.tampil_jadwal', true);
+        $xpath = $this->xpathDari($this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI)));
+        $hari  = JadwalPertandingan::namaHari(self::HARI);
+
+        // Teks Unduh (bukan tombol), lalu tombol PDF dan JPG berlabel pendek dan bernama lengkap.
+        $baris = '//*[@data-baris-unduh-jadwal]';
+        $this->assertSame('Unduh', trim((string) $xpath->query($baris . '/span[1]')->item(0)?->textContent));
+        $this->assertSame('Unduh jadwal ' . $hari . ' (PDF)', $xpath->query($baris . '//a[@data-unduh-jadwal]')->item(0)?->getAttribute('aria-label'));
+        $this->assertSame('PDF', trim((string) $xpath->query($baris . '//a[@data-unduh-jadwal]')->item(0)?->textContent));
+        $jpg = $xpath->query($baris . '//a[@data-unduh-jpg]')->item(0);
+        $this->assertSame('Unduh jadwal ' . $hari . ' (JPG)', $jpg?->getAttribute('aria-label'));
+        $this->assertSame('JPG', trim((string) $jpg?->textContent));
+        $this->assertSame(0, $xpath->query('//details[@data-unduh-gambar]')->length);
+
+        // Status chip KU (K320 butir 3): tetap diumumkan, tidak tampil.
+        $status = $xpath->query('//*[@data-saring-ku-status]')->item(0);
+        $this->assertSame(['sr-only', 'polite'], [$status?->getAttribute('class'), $status?->getAttribute('aria-live')]);
     }
 
     public function testHasilBelumTerbitDitolakDanBanyakBarisJadiZip(): void
