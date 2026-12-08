@@ -16,6 +16,13 @@
  *    (`data-semua`), dan kotak `[data-cari-sekolah]` menyaring baris yang
  *    namanya cocok di semua tabel (`data-mencari`, baris `data-cocok`), lalu
  *    menulis jumlahnya di `[data-cari-sekolah-status]`.
+ * 5. Alamat bersih (F15-41, K307 butir 4). Chip KU Hasil dan chip Klasemen
+ *    tetap tautan `#…` tanpa skrip; dengan skrip alamat peramban ditulis
+ *    sebagai `data-jalur` (`hasil/ku-10`, `hasil/klasemen/ku-12`) lewat
+ *    `history.replaceState`, tanpa pagar, beserta tautan `canonical`. Jangkar
+ *    lama (`hasil#hasil-ku-<id>`, `#klasemen-<kunci>`) diganti bentuk bersih
+ *    saat halaman dibuka. Alamat bersih membuka bagian `data-tujuan-awal`
+ *    (Hasil) atau tab `data-klasemen-awal` (Klasemen).
  */
 (function () {
     'use strict';
@@ -43,7 +50,23 @@
         }
     };
 
-    var tujuan = sasaran(window.location.hash);
+    var kanonis = document.querySelector('link[data-kanonis]');
+
+    // Tulis alamat bersih ke peramban (tanpa pagar) dan tautan canonical.
+    var tulisJalur = function (jalur) {
+        if (!jalur || !window.history || !window.history.replaceState) {
+            return;
+        }
+
+        window.history.replaceState(window.history.state, '', jalur);
+
+        if (kanonis) {
+            kanonis.setAttribute('href', jalur);
+        }
+    };
+
+    var dariPagar = sasaran(window.location.hash);
+    var tujuan = dariPagar || document.querySelector('[data-tujuan-awal]');
 
     if (ponsel.matches) {
         Array.prototype.forEach.call(document.querySelectorAll('details[data-lipat-ponsel]'), function (d) {
@@ -57,12 +80,35 @@
         bukaSampai(tujuan);
     }
 
+    // Hasil: bagian KU dari alamat bersih digulir ke atas; jangkar lama menjadi alamat bersih.
+    if (tujuan && tujuan.hasAttribute('data-hasil-ku')) {
+        if (!dariPagar) {
+            tujuan.scrollIntoView({ block: 'start' });
+        } else {
+            tulisJalur(tujuan.getAttribute('data-jalur'));
+        }
+    }
+
     document.addEventListener('click', function (e) {
         var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
         var el = a ? sasaran(a.getAttribute('href')) : null;
 
         if (el) {
             bukaSampai(el);
+        }
+
+        // Chip KU Hasil: lompat seperti jangkar, alamat bersih tanpa pagar.
+        if (el && a.hasAttribute('data-chip-ke') && a.getAttribute('data-jalur') && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+            e.preventDefault();
+            el.scrollIntoView({ block: 'start' });
+
+            var ringkasan = el.querySelector('summary');
+
+            if (ringkasan) {
+                ringkasan.focus({ preventScroll: true });
+            }
+
+            tulisJalur(a.getAttribute('data-jalur'));
         }
     });
 
@@ -114,7 +160,21 @@
     // Satu tabel sekaligus hanya bila ada chip untuk berpindah.
     if (chip.length > 1) {
         klasemen.setAttribute('data-klasemen-siap', '');
-        pilih(kunciDari(window.location.hash) || bagian[0].getAttribute('data-klasemen-jenjang'));
+
+        var jalurChip = function (kunci) {
+            var c = chip.filter(function (x) { return x.getAttribute('data-chip-jenjang') === kunci; })[0];
+
+            return c ? c.getAttribute('data-jalur') : null;
+        };
+        var kunciPagar = kunciDari(window.location.hash);
+        var awal = klasemen.getAttribute('data-klasemen-awal');
+
+        pilih(kunciPagar || (kunciDari('#klasemen-' + (awal || '')) ? awal : null) || bagian[0].getAttribute('data-klasemen-jenjang'));
+
+        // Jangkar lama `#klasemen-<kunci>` menjadi alamat bersih.
+        if (kunciPagar) {
+            tulisJalur(jalurChip(kunciPagar));
+        }
 
         chip.forEach(function (c) {
             c.addEventListener('click', function (e) {
@@ -127,10 +187,7 @@
                 }
 
                 pilih(kunci);
-
-                if (window.history && window.history.replaceState) {
-                    window.history.replaceState(null, '', '#klasemen-' + encodeURIComponent(kunci));
-                }
+                tulisJalur(c.getAttribute('data-jalur'));
             });
         });
 

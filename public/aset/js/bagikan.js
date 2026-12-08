@@ -12,6 +12,10 @@
  * - "Salin tautan" menyalin alamat (`navigator.clipboard`, cadangan
  *   `document.execCommand('copy')` dari isian), lalu menulis "Tautan disalin"
  *   di `[data-bagikan-pesan]` (`role="status"`).
+ * - Halaman yang mengganti alamatnya tanpa memuat ulang (saringan Peserta,
+ *   chip Hasil dan Klasemen, F15-41): saat panel dibuka, alamat, tautan
+ *   aplikasi, isian, dan kode QR mengikuti jalur peramban sekarang (tanpa
+ *   kueri dan pagar, K230), selama panel memang berisi halaman ini.
  */
 (function () {
     'use strict';
@@ -31,6 +35,54 @@
     var modal = null;
     var pemicu = null;
     var pesanTimer = null;
+    var jalurAwal = window.location.pathname;
+    var alamatAwal = alamat;
+    var gambarQr = el.querySelector('[data-bagikan-gambar-qr]');
+    var unduhQr = el.querySelector('[data-unduh-qr]');
+    var qrAwal = gambarQr ? /[?&]alamat=([^&]*)/.exec(gambarQr.getAttribute('src') || '') : null;
+    // Panel berisi halaman ini (bukan halaman lain, misalnya bukti yang dibagikan sebagai Cek Pendaftaran).
+    var halamanIni = alamatAwal.slice(-jalurAwal.length) === jalurAwal
+        && (!qrAwal || jalurAwal.slice(-decodeURIComponent(qrAwal[1]).length) === decodeURIComponent(qrAwal[1]));
+
+    /** Ikuti jalur peramban sekarang bila halaman menggantinya lewat History API. */
+    function ikutiJalur() {
+        var jalur = window.location.pathname;
+        var lama = alamat;
+
+        if (!halamanIni || !/^(\/[A-Za-z0-9_.-]+)+\/?$/.test(jalur)) {
+            return;
+        }
+
+        alamat = alamatAwal.slice(0, alamatAwal.length - jalurAwal.length) + jalur;
+
+        if (alamat === lama) {
+            return;
+        }
+
+        Array.prototype.forEach.call(el.querySelectorAll('[data-bagikan-ke]'), function (a) {
+            a.setAttribute('href', a.getAttribute('href').split(encodeURIComponent(lama)).join(encodeURIComponent(alamat)));
+        });
+
+        if (isian) {
+            isian.value = alamat;
+        }
+
+        if (gambarQr && qrAwal) {
+            // Awalan situs (subfolder, index.php) yang tidak ikut jalur kode QR.
+            var awalan = jalurAwal.slice(0, jalurAwal.length - decodeURIComponent(qrAwal[1]).length);
+            var jalurQr = jalur.indexOf(awalan) === 0 ? jalur.slice(awalan.length) : jalur;
+            var src = (gambarQr.getAttribute('src') || '').replace(/([?&]alamat=)[^&]*/, '$1' + encodeURIComponent(jalurQr));
+            var nama = jalurQr.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+            gambarQr.setAttribute('src', src);
+            gambarQr.setAttribute('alt', 'Kode QR menuju ' + alamat);
+
+            if (unduhQr) {
+                unduhQr.setAttribute('href', src);
+                unduhQr.setAttribute('download', 'kode-qr-' + (nama === '' ? 'beranda' : nama) + '.png');
+            }
+        }
+    }
 
     function tampilPesan(teks) {
         if (!pesan) {
@@ -53,6 +105,7 @@
     }
 
     function buka(tombol) {
+        ikutiJalur();
         tutupLaci();
         pemicu = tombol || null;
 

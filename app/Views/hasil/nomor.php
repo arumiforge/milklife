@@ -58,7 +58,7 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
     'jejak' => [
         ['Beranda', site_url('/')],
         ['Hasil', site_url('hasil')],
-        [$nomor['kelompok_umur'], site_url('hasil') . '#hasil-ku-' . (int) $nomor['kelompok_umur_id']],
+        [$nomor['kelompok_umur'], site_url('hasil/' . App\Libraries\AlamatBersih::kelompokUmur((string) $nomor['kelompok_umur']))],
         [$nomor['nama']],
     ],
     'aksi' => ! $dilombakan ? null : komponen('tombol_pdf', ['tambat' => 'tengah', 'href' => site_url('hasil/' . $nomor['id'] . '/pdf'), 'label' => 'Unduh PDF hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])])

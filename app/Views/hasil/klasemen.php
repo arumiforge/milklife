@@ -12,11 +12,19 @@
  * Penjelasan cara menghitung ada di `<details>` "Cara menghitung" yang
  * tertutup bawaan (K313), bukan di pita judul.
  *
+ * Alamat bersih (F15-41, K307 butir 4): tiap tab punya alamat
+ * `hasil/klasemen/ku-10` (`data-jalur` chip); alamat itu membuka tab
+ * tersebut (`data-klasemen-awal`), dan skrip menulisnya ke alamat peramban
+ * saat chip dipilih, juga saat halaman dibuka dari jangkar lama
+ * `#klasemen-<kunci>`. Tanpa skrip chip tetap tautan jangkar.
+ *
  * @var CodeIgniter\View\View               $this
  * @var string                              $namaAcara
  * @var array<string, array<string, mixed>> $klasemen   `HasilLomba::klasemen(true)`
  * @var string                              $metode     `Klasemen::MEDALI` atau `Klasemen::POIN` (Pengaturan > Hasil, F9-11)
  * @var string                              $keterangan `Klasemen::teksSusunan()` dan `Klasemen::keterangan()`
+ * @var array<string, string>               $jalur      kunci klasemen => penggal alamat bersih (`HasilController::penggalKlasemen()`)
+ * @var string|null                         $dipilih    kunci klasemen dari alamat `hasil/klasemen/<penggal>`, atau null
  */
 use App\Libraries\Istilah;
 
@@ -35,6 +43,10 @@ if ($klasemen !== []) {
 
 <?= $this->section('keterangan') ?>Klasemen sekolah per kelompok umur dari nomor lomba yang hasilnya sudah diterbitkan.<?= $this->endSection() ?>
 
+<?= $this->section('kepala') ?>
+    <link rel="canonical" href="<?= esc(current_url(), 'attr') ?>" data-kanonis>
+<?= $this->endSection() ?>
+
 <?= $this->section('isi') ?>
 <?= view('tata_letak/_judul_halaman_tw', [
     'inggris' => 'Standings',
@@ -47,7 +59,7 @@ if ($klasemen !== []) {
     'aksi'  => $aksi,
 ], ['saveData' => false]) ?>
 
-<div class="mx-auto max-w-screen-xl space-y-6 px-4 py-8 sm:py-10" data-hasil-publik data-klasemen-publik>
+<div class="mx-auto max-w-screen-xl space-y-6 px-4 py-8 sm:py-10" data-hasil-publik data-klasemen-publik<?= $dipilih === null ? '' : ' data-klasemen-awal="' . esc($dipilih, 'attr') . '"' ?>>
     <?php if ($klasemen === []) : ?>
         <div id="klasemen-kosong">
             <?= komponen('kosong', [
@@ -72,7 +84,7 @@ if ($klasemen !== []) {
                 <nav aria-label="Pilih klasemen" data-chip-klasemen>
                     <ul class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
                         <?php foreach ($klasemen as $jenjang) : ?>
-                            <li class="shrink-0"><a href="#klasemen-<?= esc($jenjang['kunci'], 'attr') ?>" class="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm font-semibold whitespace-nowrap text-gray-800 hover:bg-gray-50 aria-[current=true]:border-primary-700 aria-[current=true]:bg-primary-700 aria-[current=true]:text-white" data-chip-jenjang="<?= esc($jenjang['kunci'], 'attr') ?>"><?= esc(Istilah::kelompokUmur($jenjang['label'])) ?></a></li>
+                            <li class="shrink-0"><a href="#klasemen-<?= esc($jenjang['kunci'], 'attr') ?>" class="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm font-semibold whitespace-nowrap text-gray-800 hover:bg-gray-50 aria-[current=true]:border-primary-700 aria-[current=true]:bg-primary-700 aria-[current=true]:text-white" data-chip-jenjang="<?= esc($jenjang['kunci'], 'attr') ?>" data-jalur="<?= esc(site_url('hasil/klasemen/' . $jalur[$jenjang['kunci']]), 'attr') ?>"><?= esc(Istilah::kelompokUmur($jenjang['label'])) ?></a></li>
                         <?php endforeach ?>
                     </ul>
                 </nav>

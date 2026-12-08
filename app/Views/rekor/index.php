@@ -8,16 +8,28 @@
  * sekolah pindah ke bawah nama nomor. Jejak Beranda › Hasil › Rekor dan
  * tabel berbingkai bersama `.tabel-publik` (F14-10, K247 butir 3).
  *
+ * Saringan kelompok umur (F15-41, K307 butir 4): chip Semua dan tiap KU
+ * menaut ke alamat bersih `rekor` dan `rekor/ku-12` (tanpa skrip); alamat KU
+ * hanya menampilkan tabel KU itu. Id bagian `rekor-ku-<urutan>` tetap, jadi
+ * jangkar lama `rekor#rekor-ku-0` masih jalan.
+ *
  * @var CodeIgniter\View\View $this
  * @var string                $namaAcara
  * @var list<array{kelompok_umur: string, rekor: list<array<string, mixed>>}> $kelompok `Rekor::daftar(true)`
+ * @var array<int, string>    $jalur   urutan KU => penggal alamat (`RekorController::penggalKu()`)
+ * @var int|null              $dipilih urutan KU dari alamat `rekor/ku-12`, atau null
  */
+$kelasChip = 'inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm font-semibold whitespace-nowrap text-gray-800 hover:bg-gray-50 aria-[current=page]:border-primary-700 aria-[current=page]:bg-primary-700 aria-[current=page]:text-white';
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
 <?= $this->section('judul') ?>Rekor Kejuaraan – <?= esc($namaAcara) ?><?= $this->endSection() ?>
 
 <?= $this->section('keterangan') ?>Rekor kejuaraan per kelompok umur dan nomor lomba, dicatat mulai Seri 2.<?= $this->endSection() ?>
+
+<?= $this->section('kepala') ?>
+    <link rel="canonical" href="<?= esc(current_url(), 'attr') ?>">
+<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <?= view('tata_letak/_judul_halaman_tw', [
@@ -43,7 +55,21 @@
         <?= view('seri/_keterangan', ['isi' => '<p>Rekor dicatat per spesifikasi alat dan cara pencatatan waktu. Rekor waktu tangan (dengan stopwatch) dan waktu elektronik dicatat terpisah.</p>'], ['saveData' => false]) ?>
     <?php endif ?>
 
+    <?php if (count($kelompok) > 1) : ?>
+        <nav aria-label="Saring kelompok umur" data-chip-rekor>
+            <ul class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+                <li class="shrink-0"><a href="<?= site_url('rekor') ?>" class="<?= $kelasChip ?>"<?= $dipilih === null ? ' aria-current="page"' : '' ?>>Semua</a></li>
+                <?php foreach ($kelompok as $i => $k) : ?>
+                    <li class="shrink-0"><a href="<?= esc(site_url('rekor/' . $jalur[$i]), 'attr') ?>" class="<?= $kelasChip ?>"<?= $dipilih === $i ? ' aria-current="page"' : '' ?>><?= esc($k['kelompok_umur']) ?></a></li>
+                <?php endforeach ?>
+            </ul>
+        </nav>
+    <?php endif ?>
+
     <?php foreach ($kelompok as $i => $k) : ?>
+        <?php if ($dipilih !== null && $dipilih !== $i) {
+            continue;
+        } ?>
         <section aria-labelledby="rekor-ku-<?= $i ?>">
             <h2 class="text-2xl font-extrabold text-primary-900" id="rekor-ku-<?= $i ?>"><?= esc($k['kelompok_umur']) ?></h2>
             <div class="tabel-publik mt-3">

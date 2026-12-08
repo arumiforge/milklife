@@ -244,6 +244,51 @@ final class HasilPublikRingkasTest extends UjiBasisData
         $this->assertStringNotContainsString('Klasemen dihitung', $halaman->query('//*[@data-pita-judul]')->item(0)->textContent);
     }
 
+    public function testAlamatBersihHasilDanKlasemen(): void
+    {
+        $this->siapkanHasil();
+
+        // Hasil: chip tetap jangkar tanpa skrip, alamat bersih di data-jalur; hasil/ku-10 menandai tujuannya.
+        $hasil = $this->xpathDari($this->get('hasil'));
+        $chip  = $hasil->query('//nav[@data-chip-ku]//a[@data-chip-ke]');
+        $this->assertGreaterThan(1, $chip->length);
+        $this->assertSame(site_url('hasil/ku-10'), $chip->item(0)->getAttribute('data-jalur'));
+        $this->assertStringStartsWith('#hasil-ku-', $chip->item(0)->getAttribute('href'));
+        $this->assertSame(0, $hasil->query('//details[@data-tujuan-awal]')->length);
+        $this->assertSame(site_url('hasil'), $hasil->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href'));
+
+        $ku = $this->xpathDari($this->get(substr($chip->item(1)->getAttribute('data-jalur'), strlen(site_url('/')))));
+        $tujuan = $ku->query('//details[@data-tujuan-awal]');
+        $this->assertSame(1, $tujuan->length);
+        $this->assertSame(substr($chip->item(1)->getAttribute('href'), 1), $tujuan->item(0)->getAttribute('id'));
+        $this->assertSame($chip->item(1)->getAttribute('data-jalur'), $ku->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href'));
+
+        // Klasemen: tiap tab punya alamat bersih dari labelnya; alamat itu membuka tab tersebut.
+        $klasemen = $this->xpathDari($this->get('hasil/klasemen'));
+        $tab      = $klasemen->query('//nav[@data-chip-klasemen]//a[@data-chip-jenjang]');
+        $this->assertGreaterThan(1, $tab->length);
+        $this->assertSame(0, $klasemen->query('//*[@data-klasemen-awal]')->length);
+        $terakhir = $tab->item($tab->length - 1);
+        $this->assertMatchesRegularExpression('#/hasil/klasemen/ku-[a-z0-9-]+$#', $terakhir->getAttribute('data-jalur'));
+        $buka = $this->xpathDari($this->get(substr($terakhir->getAttribute('data-jalur'), strlen(site_url('/')))));
+        $this->assertSame($terakhir->getAttribute('data-chip-jenjang'), $buka->query('//*[@data-klasemen-publik]')->item(0)?->getAttribute('data-klasemen-awal'));
+        $this->assertSame($terakhir->getAttribute('data-jalur'), $buka->query('//*[@data-jendela-bagikan]')->item(0)?->getAttribute('data-alamat'), 'Bagikan memakai alamat bersih.');
+
+        foreach (['hasil/ku-99', 'hasil/klasemen/ku-99'] as $salah) {
+            try {
+                $this->get($salah);
+                $this->fail('Seharusnya 404: ' . $salah);
+            } catch (PageNotFoundException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+
+        // Skrip menulis alamat bersih (tanpa pagar) dan mengganti jangkar lama.
+        $skrip = (string) file_get_contents(FCPATH . 'aset/js/hasil-publik.js');
+        $this->assertStringContainsString("tulisJalur(c.getAttribute('data-jalur'))", $skrip);
+        $this->assertStringNotContainsString("'#klasemen-' + encodeURIComponent(kunci)", $skrip);
+    }
+
     public function testGayaJangkarDanSkrip(): void
     {
         $css = (string) file_get_contents(FCPATH . 'aset/tailwind/masukan.css');

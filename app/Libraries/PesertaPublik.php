@@ -27,8 +27,12 @@ use CodeIgniter\Database\BaseConnection;
  * terakhir yang daftar heat-nya sudah dikunci (selama halaman daftar heat
  * menyala), atau `null`. Paginasi bernomor dari `halamanTombol()`.
  *
+ * Alamat bersih (F15-41, K307 butir 4): saringan ditulis sebagai segmen jalur
+ * (`peta()`, `jalur()`, `alamat()`, `dariSegmen()`), misalnya
+ * `/peserta/ku-10/putri/2`; teks cari `?cari=` hanya bila diisi.
+ *
  *     $peserta = new PesertaPublik();
- *     $saring  = PesertaPublik::saringan($request->getGet());
+ *     $saring  = PesertaPublik::saringan(['cari' => 'budi', 'jk' => 'L']);
  *     $hasil   = $peserta->cari($saring);
  *     // ['baris' => [['nama' => 'Budi', 'sekolah' => 'SD …', 'nomor_atlet' => '1001',
  *     //               'kelompok_umur' => 'KU 10', 'jenis_kelamin' => 'Putra',
@@ -70,8 +74,9 @@ final class PesertaPublik
     }
 
     /**
-     * Saringan bersih dari isian GET: `q`, `ku`, `nomor`, `jk`, `halaman`.
-     * Nilai yang tidak sah dibuang (dianggap tidak disaring).
+     * Saringan bersih dari isian: `cari` (juga `q`, nama lama), `ku`, `nomor`,
+     * `jk`, `halaman`. Nilai yang tidak sah dibuang (dianggap tidak disaring).
+     * Kunci hasil `q` tetap untuk teks cari.
      *
      * @param array<string, mixed> $masukan
      *
@@ -79,8 +84,9 @@ final class PesertaPublik
      */
     public static function saringan(array $masukan): array
     {
-        $q = is_string($masukan['q'] ?? null) ? trim((string) preg_replace('/\s+/u', ' ', $masukan['q'])) : '';
-        $q = mb_substr($q, 0, self::PANJANG_CARI);
+        $teks = $masukan['cari'] ?? $masukan['q'] ?? null;
+        $q    = is_string($teks) ? trim((string) preg_replace('/\s+/u', ' ', $teks)) : '';
+        $q    = mb_substr($q, 0, self::PANJANG_CARI);
 
         $angka = static function (mixed $nilai): ?int {
             if (! is_string($nilai) && ! is_int($nilai)) {
@@ -114,25 +120,138 @@ final class PesertaPublik
     }
 
     /**
-     * Isian GET untuk alamat halaman Peserta dengan saringan yang sama di
-     * halaman lain; yang kosong dan halaman 1 tidak ditulis.
+     * Peta penggal alamat bersih (F15-41, K307 butir 4) dari `pilihan()`:
+     * kelompok umur `ku-10`, nomor lomba `lari-60-m-putri` (unik di dalam
+     * kelompok umurnya; penggal kembar diberi akhiran id).
      *
-     *     PesertaPublik::kueri(['q' => 'budi', 'ku' => null, 'nomor' => null, 'jk' => 'L', 'halaman' => 1], 2);
-     *     // ['q' => 'budi', 'jk' => 'L', 'halaman' => 2]
+     * @param list<array{id: int, nama: string, nomor: list<array{id: int, nama: string, kategori: string}>}> $pilihan
+     *
+     * @return array{ku: array<int, string>, nomor: array<int, array{ku: int, penggal: string}>}
+     */
+    public static function peta(array $pilihan): array
+    {
+        $peta  = ['ku' => [], 'nomor' => []];
+        $pakai = [];
+
+        foreach ($pilihan as $ku) {
+            $penggal = AlamatBersih::kelompokUmur($ku['nama']);
+            $penggal = in_array($penggal, $pakai, true) ? $penggal . '-' . $ku['id'] : $penggal;
+            $pakai[] = $penggal;
+
+            $peta['ku'][$ku['id']] = $penggal;
+            $nomorKu               = [];
+
+            foreach ($ku['nomor'] as $n) {
+                $nomor = AlamatBersih::penggal($n['nama']);
+                $nomor = $nomor === '' || isset($nomorKu[$nomor]) || AlamatBersih::kodeJenisKelamin($nomor) !== null || ctype_digit($nomor)
+                    ? trim($nomor . '-' . $n['id'], '-')
+                    : $nomor;
+                $nomorKu[$nomor] = true;
+
+                $peta['nomor'][$n['id']] = ['ku' => $ku['id'], 'penggal' => $nomor];
+            }
+        }
+
+        return $peta;
+    }
+
+    /**
+     * Jalur bersih halaman Peserta untuk saringan ini di halaman tertentu:
+     * `peserta[/<ku>[/<nomor>]][/<putra|putri>][/<halaman>]`. Nomor lomba
+     * selalu bersama kelompok umurnya; yang kosong dan halaman 1 tidak ditulis;
+     * saringan yang tidak ada di peta dibuang. Teks cari tidak masuk jalur.
+     *
+     *     PesertaPublik::jalur(['q' => '', 'ku' => 2, 'nomor' => null, 'jk' => 'P', 'halaman' => 1], $peta, 2);
+     *     // 'peserta/ku-10/putri/2'
      *
      * @param array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
-     *
-     * @return array<string, int|string>
+     * @param array{ku: array<int, string>, nomor: array<int, array{ku: int, penggal: string}>} $peta
      */
-    public static function kueri(array $saring, int $halaman): array
+    public static function jalur(array $saring, array $peta, int $halaman): string
     {
-        return array_filter([
-            'q'       => $saring['q'],
-            'ku'      => $saring['ku'],
-            'nomor'   => $saring['nomor'],
-            'jk'      => $saring['jk'],
-            'halaman' => $halaman > 1 ? $halaman : null,
-        ], static fn (mixed $v): bool => $v !== null && $v !== '');
+        $segmen = ['peserta'];
+        $nomor  = $saring['nomor'] === null ? null : ($peta['nomor'][$saring['nomor']] ?? null);
+        $ku     = $nomor === null ? $saring['ku'] : $nomor['ku'];
+
+        if ($ku !== null && isset($peta['ku'][$ku])) {
+            $segmen[] = $peta['ku'][$ku];
+
+            if ($nomor !== null) {
+                $segmen[] = $nomor['penggal'];
+            }
+        }
+
+        $jk = AlamatBersih::jenisKelamin($saring['jk']);
+
+        if ($jk !== null) {
+            $segmen[] = $jk;
+        }
+
+        if ($halaman > 1) {
+            $segmen[] = (string) $halaman;
+        }
+
+        return implode('/', $segmen);
+    }
+
+    /**
+     * Alamat lengkap halaman Peserta: jalur bersih ditambah `?cari=` hanya
+     * bila teks cari diisi. Dipakai paginasi, pengalihan alamat lama, dan
+     * skrip (yang menyusun alamat yang sama di peramban).
+     *
+     *     PesertaPublik::alamat(['q' => 'budi', 'ku' => null, 'nomor' => null, 'jk' => 'L', 'halaman' => 1], $peta, 2);
+     *     // 'https://…/peserta/putra/2?cari=budi'
+     *
+     * @param array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
+     * @param array{ku: array<int, string>, nomor: array<int, array{ku: int, penggal: string}>} $peta
+     */
+    public static function alamat(array $saring, array $peta, int $halaman): string
+    {
+        return site_url(self::jalur($saring, $peta, $halaman)) . ($saring['q'] === '' ? '' : '?' . http_build_query(['cari' => $saring['q']]));
+    }
+
+    /**
+     * Saringan dari segmen jalur sesudah `peserta/` (huruf kecil), dengan
+     * kunci seperti isian `saringan()`; `null` bila ada segmen yang tidak
+     * dikenal atau urutannya salah (404).
+     *
+     *     PesertaPublik::dariSegmen(['ku-10', 'putri', '2'], $peta); // ['ku' => '2', 'jk' => 'P', 'halaman' => '2']
+     *
+     * @param list<string> $segmen
+     * @param array{ku: array<int, string>, nomor: array<int, array{ku: int, penggal: string}>} $peta
+     *
+     * @return array<string, string>|null
+     */
+    public static function dariSegmen(array $segmen, array $peta): ?array
+    {
+        $hasil  = [];
+        $segmen = array_values(array_filter($segmen, static fn (string $s): bool => $s !== ''));
+        $i      = 0;
+
+        if (isset($segmen[$i]) && ($ku = array_search($segmen[$i], $peta['ku'], true)) !== false) {
+            $hasil['ku'] = (string) $ku;
+            $i++;
+
+            foreach ($peta['nomor'] as $id => $n) {
+                if (isset($segmen[$i]) && $n['ku'] === $ku && $n['penggal'] === $segmen[$i]) {
+                    $hasil['nomor'] = (string) $id;
+                    $i++;
+                    break;
+                }
+            }
+        }
+
+        if (isset($segmen[$i]) && ($jk = AlamatBersih::kodeJenisKelamin($segmen[$i])) !== null) {
+            $hasil['jk'] = $jk;
+            $i++;
+        }
+
+        if (isset($segmen[$i]) && preg_match('/^[1-9]\d{0,8}$/', $segmen[$i]) === 1) {
+            $hasil['halaman'] = $segmen[$i];
+            $i++;
+        }
+
+        return $i === count($segmen) ? $hasil : null;
     }
 
     /**

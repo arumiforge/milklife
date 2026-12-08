@@ -13,12 +13,14 @@
  *
  * Paginasi bernomor (F15-33, K303 butir 7): Sebelumnya, nomor halaman dengan
  * elipsis (`PesertaPublik::halamanTombol()`, misalnya 1 2 3 … 83), dan
- * Berikutnya; halaman aktif `aria-current="page"`. Semua tautan membawa
- * kueri saringan yang sama (`PesertaPublik::kueri()`) dan `data-ke-halaman`,
- * jadi `peserta.js` memuatnya tanpa memuat ulang halaman.
+ * Berikutnya; halaman aktif `aria-current="page"`. Semua tautan memakai
+ * alamat bersih dengan saringan yang sama (`PesertaPublik::alamat()`, F15-41,
+ * misalnya `/peserta/ku-10/putri/2?cari=budi`, tanpa parameter kosong) dan
+ * `data-ke-halaman`, jadi `peserta.js` memuatnya tanpa memuat ulang halaman.
  *
  * @var array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
  * @var array{baris: list<array<string, mixed>>, total: int, halaman: int, jumlah_halaman: int, per_halaman: int}|null $hasil null bila pembatas laju menolak
+ * @var array{ku: array<int, string>, nomor: array<int, array{ku: int, penggal: string}>} $peta `PesertaPublik::peta()`
  */
 
 use App\Controllers\PesertaController;
@@ -26,11 +28,7 @@ use App\Libraries\Istilah;
 use App\Libraries\PesertaPublik;
 
 $disaring = PesertaPublik::disaring($saring);
-$alamat   = static function (int $halaman) use ($saring): string {
-    $kueri = PesertaPublik::kueri($saring, $halaman);
-
-    return site_url('peserta') . ($kueri === [] ? '' : '?' . http_build_query($kueri));
-};
+$alamat   = static fn (int $halaman): string => PesertaPublik::alamat($saring, $peta, $halaman);
 ?>
 <div data-hasil-peserta data-keterangan="<?= esc(PesertaPublik::keterangan($hasil, $disaring), 'attr') ?>">
     <?php if ($hasil === null) : ?>

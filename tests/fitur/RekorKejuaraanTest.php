@@ -207,6 +207,31 @@ final class RekorKejuaraanTest extends UjiBasisData
         $this->assertSame(1, $this->xpathDari($publik)->query('//main//details[@data-keterangan][not(@open)][contains(., "Rekor dicatat per spesifikasi")]')->length);
         $this->assertSame(1, $this->xpathDari($this->get('hasil'))->query('//*[@data-tautan-rekor]')->length);
 
+        // Saringan kelompok umur dengan alamat bersih (F15-41): rekor/ku-12 hanya KU 12, chip tanpa kueri.
+        $lain = $this->db->table('rekor')->where('id', $r['id'])->get()->getRowArray();
+        unset($lain['id']);
+        $this->db->table('rekor')->insert(['nomor_lomba_id' => $this->idInduk['lari60putraKu12'], 'jenis_hasil' => 'waktu', 'cara_waktu' => 'elektronik', 'prestasi' => '950', 'atlet' => 'ATLET LARI KU DUA BELAS', 'kelompok_umur' => 'KU 12', 'nomor' => 'Lari 60 m', 'kategori' => 'putra'] + $lain);
+        $semua = $this->xpathDari($this->get('rekor'));
+        $chip  = $semua->query('//nav[@data-chip-rekor]//a');
+        $this->assertSame([site_url('rekor'), site_url('rekor/ku-10'), site_url('rekor/ku-12')], array_map(static fn (DOMElement $a): string => $a->getAttribute('href'), iterator_to_array($chip)));
+        $this->assertSame('page', $chip->item(0)->getAttribute('aria-current'));
+        $this->assertSame(2, $semua->query('//main//section[@aria-labelledby]')->length);
+        $ku12 = $this->get('rekor/ku-12');
+        $ku12->assertOK();
+        $ku12->assertSee('ATLET LARI KU DUA BELAS');
+        $ku12->assertDontSee('ATLET LOMPAT KARANGAN');
+        $x12 = $this->xpathDari($ku12);
+        $this->assertSame('page', $x12->query('//nav[@data-chip-rekor]//a[@href="' . site_url('rekor/ku-12') . '"]')->item(0)?->getAttribute('aria-current'));
+        $this->assertSame(site_url('rekor/ku-12'), $x12->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href'));
+
+        try {
+            $this->get('rekor/ku-99');
+            $this->fail('KU tanpa rekor seharusnya 404.');
+        } catch (PageNotFoundException) {
+        }
+
+        $this->db->table('rekor')->where('atlet', 'ATLET LARI KU DUA BELAS')->delete();
+
         // Hapus.
         $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/rekor/' . $r['id'] . '/hapus'), 'admin/rekor');
         $this->assertSame(0, $this->db->table('rekor')->countAllResults());

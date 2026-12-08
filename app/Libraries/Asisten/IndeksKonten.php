@@ -5,6 +5,7 @@ namespace App\Libraries\Asisten;
 use App\Controllers\GaleriController;
 use App\Controllers\JadwalController;
 use App\Controllers\PesertaController;
+use App\Controllers\RekorController;
 use App\Libraries\Bantuan\IsiBantuan;
 use App\Libraries\DataPendaftaran;
 use App\Libraries\Hasil\ButirJadwal;
@@ -745,9 +746,12 @@ final class IndeksKonten
         $tampil = Rekor::tampil();
         $hasil  = [];
 
-        foreach ((new Rekor())->daftar(true) as $i => $kelompok) {
+        $daftar = (new Rekor())->daftar(true);
+        $jalur  = RekorController::penggalKu($daftar);
+
+        foreach ($daftar as $i => $kelompok) {
             $baris = array_map(static fn (array $r): string => ($r['nomor'] ?? '') . ' ' . ($r['teks'] ?? '') . ' oleh ' . ($r['atlet'] ?? '') . ' (' . ($r['sekolah'] ?? '') . ')', $kelompok['rekor']);
-            $hasil[] = ['judul' => 'Rekor kejuaraan ' . $kelompok['kelompok_umur'], 'teks' => 'Rekor: ' . implode('; ', $baris) . '.', 'jalur' => $tampil ? 'rekor#rekor-ku-' . $i : self::TANPA_TAUTAN];
+            $hasil[] = ['judul' => 'Rekor kejuaraan ' . $kelompok['kelompok_umur'], 'teks' => 'Rekor: ' . implode('; ', $baris) . '.', 'jalur' => $tampil ? 'rekor/' . $jalur[$i] : self::TANPA_TAUTAN];
         }
 
         return $hasil;
@@ -786,7 +790,7 @@ final class IndeksKonten
             $hasil[] = [
                 'judul' => 'Peserta dari ' . $sekolah,
                 'teks'  => 'Atlet ' . $sekolah . ' yang ikut lomba: ' . implode(', ', $atlet) . '.',
-                'jalur' => 'peserta?' . http_build_query(['q' => mb_substr($sekolah, 0, 60)]),
+                'jalur' => 'peserta?' . http_build_query(['cari' => mb_substr($sekolah, 0, 60)]),
             ];
         }
 
@@ -852,7 +856,7 @@ final class IndeksKonten
             $hasil[] = [
                 'judul' => 'Peserta ' . $nama . ' (' . $sekolah . ')',
                 'teks'  => $teks,
-                'jalur' => $tampil ? 'peserta?' . http_build_query(['q' => mb_substr($nama, 0, PesertaPublik::PANJANG_CARI)]) : self::TANPA_TAUTAN,
+                'jalur' => $tampil ? 'peserta?' . http_build_query(['cari' => mb_substr($nama, 0, PesertaPublik::PANJANG_CARI)]) : self::TANPA_TAUTAN,
                 'data'  => true,
             ];
         }

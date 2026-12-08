@@ -219,7 +219,7 @@ final class AsistenTest extends UjiBasisData
         yield 'cek status' => ['Gimana cek status pendaftaran sekolahku?', 'cek-pendaftaran'];
         yield 'istirahat' => ['Jam berapa istirahat makan siang?', 'jadwal/rabu-9-des'];
         yield 'technical meeting' => ['Kapan technical meeting?', '#jadwal'];
-        yield 'peserta' => ['Siapa saja atlet SD Karangan Maju?', 'peserta?q=SD+KARANGAN+MAJU'];
+        yield 'peserta' => ['Siapa saja atlet SD Karangan Maju?', 'peserta?cari=SD+KARANGAN+MAJU'];
         yield 'panitia' => ['Nomor WhatsApp panitia berapa?', 'bantuan#tanya-panitia'];
     }
 
@@ -424,9 +424,9 @@ final class AsistenTest extends UjiBasisData
         setting('Rekor.tampil', true);
 
         $jalur = array_column((new IndeksKonten())->potongan(), 'jalur', 'judul');
-        $this->assertSame('peserta?q=Budi+Santoso', $jalur['Peserta Budi Santoso (SD CONTOH 1)']);
+        $this->assertSame('peserta?cari=Budi+Santoso', $jalur['Peserta Budi Santoso (SD CONTOH 1)']);
         $this->assertSame('jadwal/rabu-9-des', $jalur['Heat dan jadwal lomba Budi Santoso (BIB 1023): Lari 60 m putra KU 10 Penyisihan']);
-        $this->assertSame('rekor#rekor-ku-0', $jalur['Rekor kejuaraan KU 10']);
+        $this->assertSame('rekor/ku-10', $jalur['Rekor kejuaraan KU 10']);
 
         setting('HalamanDepan.tampil_seri', true);
         IndeksKonten::lupakan();

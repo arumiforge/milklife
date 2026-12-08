@@ -4,14 +4,19 @@
  * Tanpa skrip, formulir GET dan tombol halaman tetap bekerja (render server).
  * Dengan skrip, saringan berganti tanpa memuat ulang halaman:
  * - mengetik di kotak cari (jeda 350 ms), mengganti pilihan, menekan Cari,
- *   tombol halaman, atau "Hapus saringan" meminta alamat `/peserta?…` yang
- *   sama dengan kepala `X-Requested-With`; server menjawab potongan HTML
+ *   tombol halaman, atau "Hapus saringan" meminta alamat bersih (F15-41,
+ *   K307 butir 4: `/peserta/ku-10/putri/2`, `/peserta/ku-12/lari-60-m-putri`,
+ *   `?cari=` hanya bila diisi, tanpa parameter kosong) yang disusun dari
+ *   `data-penggal` pilihan, dengan kepala `X-Requested-With`; server
+ *   menjawab potongan HTML
  *   `[data-hasil-peserta]` (`peserta/_hasil.php`) yang menggantikan potongan
  *   lama. Tidak ada HTML yang dirakit dari data di peramban;
  * - alamat peramban diganti diam-diam: `history.replaceState` saat mengetik,
  *   `history.pushState` saat memilih, berpindah halaman, atau menghapus
  *   saringan, sehingga tombol Kembali memulihkan saringan sebelumnya
- *   (`popstate` mengisi ulang formulir dan meminta potongannya lagi);
+ *   (`popstate` mengisi ulang formulir dan meminta potongannya lagi); tautan
+ *   `canonical` ikut diganti (panel Bagikan membaca alamat peramban saat
+ *   dibuka, `bagikan.js`);
  * - selama memuat, hasil lama dipudarkan (`aria-busy`); bila lebih dari
  *   `TUNDA_KERANGKA` milidetik, diganti kerangka (`[data-kerangka-peserta]`);
  * - kalimat jumlah hasil (`[data-keterangan-peserta]`, `aria-live="polite"`)
@@ -33,8 +38,9 @@
         return;
     }
 
-    var alamatHalaman = form.getAttribute('action');
-    var cari = form.querySelector('[name="q"]');
+    var alamatHalaman = form.getAttribute('action').replace(/\/+$/, '');
+    var jalurHalaman = new URL(alamatHalaman, window.location.href).pathname.replace(/\/+$/, '');
+    var cari = form.querySelector('[name="cari"]');
     var pilihKu = form.querySelector('[name="ku"]');
     var pilihNomor = form.querySelector('[name="nomor"]');
     var pilihJk = form.querySelector('[name="jk"]');
@@ -43,6 +49,7 @@
     var galat = daftar.querySelector('[data-pesan-galat]');
     var kerangka = daftar.querySelector('[data-kerangka-peserta]');
     var ilustrasi = document.querySelector('[data-ilustrasi-nomor]');
+    var kanonis = document.querySelector('link[data-kanonis]');
 
     var TUNDA_KETIK = 350;
     var TUNDA_KERANGKA = 600;
@@ -51,54 +58,123 @@
     var pengendali = null;
     var tundaKetik = null;
     var tundaKerangka = null;
-    // Kueri yang hasilnya sedang tampil (atau sedang diminta).
-    var kueriKini = kueriDari(window.location.search);
+    // Alamat bersih yang hasilnya sedang tampil (atau sedang diminta).
+    var alamatKini = rapikan(window.location.href);
 
     function hasil() {
         return daftar.querySelector('[data-hasil-peserta]');
     }
 
-    /** Kueri rapi (urutan tetap, tanpa nilai kosong) dari teks `?…`. */
-    function kueriDari(teks) {
-        var masuk = new URLSearchParams(teks);
-        var keluar = new URLSearchParams();
-        ['q', 'ku', 'nomor', 'jk', 'halaman'].forEach(function (kunci) {
-            var nilai = (masuk.get(kunci) || '').trim();
-            if (nilai !== '' && !(kunci === 'halaman' && nilai === '1')) {
-                keluar.set(kunci, nilai);
+    function opsi(pilih, nilai) {
+        for (var i = 0; i < pilih.options.length; i++) {
+            if (nilai !== '' && pilih.options[i].value === nilai) {
+                return pilih.options[i];
             }
-        });
-        return keluar.toString();
+        }
+        return null;
     }
 
-    /** Kueri dari isian formulir, untuk halaman tertentu. */
-    function kueriFormulir(halaman) {
-        var p = new URLSearchParams();
-        p.set('q', cari.value);
-        p.set('ku', pilihKu.value);
-        p.set('nomor', pilihNomor.value);
-        p.set('jk', pilihJk.value);
-        p.set('halaman', String(halaman || 1));
-        return kueriDari(p.toString());
+    function penggal(o) {
+        return o ? (o.getAttribute('data-penggal') || '') : '';
+    }
+
+    /**
+     * Alamat bersih (F15-41, sama dengan `PesertaPublik::alamat()`):
+     * `/peserta[/<ku>[/<nomor>]][/putra|putri][/<halaman>]` dan `?cari=`
+     * hanya bila diisi. Nomor lomba selalu bersama kelompok umurnya.
+     */
+    function alamatDari(k) {
+        var segmen = [];
+        var nomor = opsi(pilihNomor, k.nomor);
+        var ku = opsi(pilihKu, nomor ? (nomor.parentNode.getAttribute('data-ku') || '') : k.ku);
+
+        if (penggal(ku) !== '') {
+            segmen.push(penggal(ku));
+            if (penggal(nomor) !== '') {
+                segmen.push(penggal(nomor));
+            }
+        }
+        if (penggal(opsi(pilihJk, k.jk)) !== '') {
+            segmen.push(penggal(opsi(pilihJk, k.jk)));
+        }
+        if (k.halaman > 1) {
+            segmen.push(String(k.halaman));
+        }
+
+        var teks = k.cari.trim().replace(/\s+/g, ' ');
+
+        return alamatHalaman + (segmen.length ? '/' + segmen.join('/') : '')
+            + (teks === '' ? '' : '?' + new URLSearchParams({ cari: teks }).toString());
+    }
+
+    /** Saringan dari alamat bersih (atau `?q=` lama); segmen tak dikenal diabaikan. */
+    function keadaanDari(alamat) {
+        var url = new URL(alamat, window.location.href);
+        var sisa = url.pathname.indexOf(jalurHalaman) === 0 ? url.pathname.slice(jalurHalaman.length) : '';
+        var segmen = sisa.split('/').filter(function (s) { return s !== ''; }).map(function (s) {
+            try {
+                return decodeURIComponent(s).toLowerCase();
+            } catch (e) {
+                return s.toLowerCase();
+            }
+        });
+        var k = { cari: url.searchParams.get('cari') || url.searchParams.get('q') || '', ku: '', nomor: '', jk: '', halaman: 1 };
+        var i = 0;
+        var cocok = function (pilih, pg, kuId) {
+            for (var j = 0; j < pilih.options.length; j++) {
+                var o = pilih.options[j];
+                if (o.value !== '' && penggal(o) === pg && (!kuId || o.parentNode.getAttribute('data-ku') === kuId)) {
+                    return o.value;
+                }
+            }
+            return '';
+        };
+
+        if (segmen[i] && (k.ku = cocok(pilihKu, segmen[i])) !== '') {
+            i++;
+            if (segmen[i] && (k.nomor = cocok(pilihNomor, segmen[i], k.ku)) !== '') {
+                i++;
+            }
+        }
+        if (segmen[i] && (k.jk = cocok(pilihJk, segmen[i])) !== '') {
+            i++;
+        }
+        if (segmen[i] && /^[1-9]\d{0,8}$/.test(segmen[i])) {
+            k.halaman = parseInt(segmen[i], 10);
+        }
+
+        return k;
+    }
+
+    function rapikan(alamat) {
+        return alamatDari(keadaanDari(alamat));
+    }
+
+    /** Saringan dari isian formulir, untuk halaman tertentu. */
+    function keadaanFormulir(halaman) {
+        return { cari: cari.value, ku: pilihKu.value, nomor: pilihNomor.value, jk: pilihJk.value, halaman: halaman || 1 };
     }
 
     function adaSaringan() {
         return cari.value.trim() !== '' || pilihKu.value !== '' || pilihNomor.value !== '' || pilihJk.value !== '';
     }
 
-    function alamat(kueri) {
-        return alamatHalaman + (kueri === '' ? '' : '?' + kueri);
+    /** Isi formulir dari alamat (tombol Kembali/Maju). */
+    function isiFormulir(alamat) {
+        var k = keadaanDari(alamat);
+        cari.value = k.cari;
+        pilihKu.value = k.ku;
+        pilihJk.value = k.jk;
+        rapikanNomor();
+        pilihNomor.value = k.nomor;
+        tampilkanIlustrasi();
     }
 
-    /** Isi formulir dari kueri alamat (tombol Kembali/Maju). */
-    function isiFormulir(kueri) {
-        var p = new URLSearchParams(kueri);
-        cari.value = p.get('q') || '';
-        pilihKu.value = p.get('ku') || '';
-        pilihJk.value = p.get('jk') || '';
-        rapikanNomor();
-        pilihNomor.value = p.get('nomor') || '';
-        tampilkanIlustrasi();
+    /** Tautan `canonical` ikut alamat bersih tanpa teks cari. */
+    function aturKanonis(alamat) {
+        if (kanonis) {
+            kanonis.setAttribute('href', alamat.split('?')[0]);
+        }
     }
 
     /** Nomor lomba hanya dari kelompok umur yang dipilih. */
@@ -164,22 +240,24 @@
     }
 
     /**
-     * Minta potongan hasil untuk `kueri`. `riwayat`: 'ganti' (replaceState),
-     * 'dorong' (pushState), atau null (alamat sudah benar, dari popstate).
+     * Minta potongan hasil untuk alamat bersih `alamat`. `riwayat`: 'ganti'
+     * (replaceState), 'dorong' (pushState), atau null (alamat sudah benar,
+     * dari popstate).
      */
-    function muat(kueri, riwayat, gulir) {
+    function muat(alamat, riwayat, gulir) {
         tombolHapus.hidden = !adaSaringan();
 
-        if (riwayat === 'dorong' && kueri !== kueriDari(window.location.search)) {
-            window.history.pushState({ peserta: kueri }, '', alamat(kueri));
+        if (riwayat === 'dorong' && alamat !== rapikan(window.location.href)) {
+            window.history.pushState({ peserta: alamat }, '', alamat);
         } else if (riwayat) {
-            window.history.replaceState({ peserta: kueri }, '', alamat(kueri));
+            window.history.replaceState({ peserta: alamat }, '', alamat);
         }
+        aturKanonis(alamat);
 
-        if (kueri === kueriKini) {
+        if (alamat === alamatKini) {
             return;
         }
-        kueriKini = kueri;
+        alamatKini = alamat;
 
         if (pengendali) {
             pengendali.abort();
@@ -189,7 +267,7 @@
         galat.hidden = true;
         aturMemuat(true);
 
-        fetch(alamat(kueri), {
+        fetch(alamat, {
             headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
             credentials: 'same-origin',
             signal: pengendali ? pengendali.signal : undefined,
@@ -226,8 +304,8 @@
                 if (e && e.name === 'AbortError') {
                     return;
                 }
-                // Permintaan berikutnya dengan kueri yang sama boleh dicoba lagi.
-                kueriKini = null;
+                // Permintaan berikutnya dengan alamat yang sama boleh dicoba lagi.
+                alamatKini = null;
                 aturMemuat(false);
                 galat.hidden = false;
             });
@@ -236,13 +314,13 @@
     form.addEventListener('submit', function (e) {
         e.preventDefault();
         window.clearTimeout(tundaKetik);
-        muat(kueriFormulir(1), 'ganti', false);
+        muat(alamatDari(keadaanFormulir(1)), 'ganti', false);
     });
 
     cari.addEventListener('input', function () {
         window.clearTimeout(tundaKetik);
         tombolHapus.hidden = !adaSaringan();
-        tundaKetik = window.setTimeout(function () { muat(kueriFormulir(1), 'ganti', false); }, TUNDA_KETIK);
+        tundaKetik = window.setTimeout(function () { muat(alamatDari(keadaanFormulir(1)), 'ganti', false); }, TUNDA_KETIK);
     });
 
     pilihKu.addEventListener('change', rapikanNomor);
@@ -251,15 +329,15 @@
     [pilihKu, pilihNomor, pilihJk].forEach(function (el) {
         el.addEventListener('change', function () {
             window.clearTimeout(tundaKetik);
-            muat(kueriFormulir(1), 'dorong', false);
+            muat(alamatDari(keadaanFormulir(1)), 'dorong', false);
         });
     });
 
     tombolHapus.addEventListener('click', function (e) {
         e.preventDefault();
         window.clearTimeout(tundaKetik);
-        isiFormulir('');
-        muat('', 'dorong', false);
+        isiFormulir(alamatHalaman);
+        muat(alamatHalaman, 'dorong', false);
         cari.focus();
     });
 
@@ -273,17 +351,17 @@
         if (tombol.getAttribute('aria-disabled') === 'true') {
             return;
         }
-        muat(kueriDari(new URL(tombol.href, window.location.href).search), 'dorong', true);
+        muat(rapikan(tombol.href), 'dorong', true);
     });
 
     window.addEventListener('popstate', function () {
-        var kueri = kueriDari(window.location.search);
+        var alamat = rapikan(window.location.href);
         window.clearTimeout(tundaKetik);
-        isiFormulir(kueri);
-        muat(kueri, null, false);
+        isiFormulir(alamat);
+        muat(alamat, null, false);
     });
 
-    // Halaman yang dibuka dari alamat bersaringan: catat kueri rapi di riwayat.
-    window.history.replaceState({ peserta: kueriKini }, '', alamat(kueriKini));
+    // Halaman yang dibuka dari alamat bersaringan: catat alamat bersih di riwayat.
+    window.history.replaceState({ peserta: alamatKini }, '', alamatKini);
     rapikanNomor();
 }());

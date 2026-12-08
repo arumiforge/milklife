@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AlamatBersih;
 use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
@@ -33,6 +34,12 @@ use DateTimeInterface;
  * alamat bersih `hasil/lengkap/<penggal hari>`, strip Terbaru di Hasil, dan
  * klasemen bertab dengan 10 baris pertama dan cari sekolah
  * (`aset/js/hasil-publik.js`).
+ *
+ * Alamat bersih (F15-41, K307 butir 4): satu kelompok umur di Hasil
+ * `hasil/ku-10` dan tab klasemen `hasil/klasemen/ku-8-dan-ku-10`
+ * (`penggalKu()`, `penggalKlasemen()`); penggal yang tidak ada 404. Chip
+ * tetap tautan jangkar `#…` tanpa skrip; dengan skrip alamat peramban ditulis
+ * dalam bentuk bersih, termasuk saat halaman dibuka dari jangkar lama.
  */
 class HasilController extends BaseController
 {
@@ -46,7 +53,10 @@ class HasilController extends BaseController
      */
     public const BATAS_WAKTU_BUKU = 300;
 
-    public function index(): string
+    /**
+     * @param string|null $penggal kelompok umur dari alamat bersih, misalnya `ku-10`
+     */
+    public function index(?string $penggal = null): string
     {
         $hasil = new HasilLomba();
         $juara = [];
@@ -56,10 +66,18 @@ class HasilController extends BaseController
         }
 
         $kelompokUmur = $hasil->daftarNomor(true);
+        $jalurKu      = self::penggalKu($kelompokUmur);
+        $tujuan       = $penggal === null ? null : array_search($penggal, $jalurKu, true);
+
+        if ($tujuan === false) {
+            throw PageNotFoundException::forPageNotFound('Belum ada hasil terbit untuk kelompok umur ini.');
+        }
 
         return view('hasil/index', [
             'namaAcara'    => (new IsiHalamanDepan())->acara()['nama'],
             'kelompokUmur' => $kelompokUmur,
+            'jalurKu'      => $jalurKu,
+            'tujuan'       => $tujuan,
             'juara'        => $juara,
             // Strip Terbaru (F15-32, K303 butir 2): enam nomor yang terakhir terbit.
             'terbaru'      => HasilLomba::terbaru($kelompokUmur),
@@ -238,11 +256,63 @@ class HasilController extends BaseController
             ->setBody(BukuHasil::pdfTersimpan($data, KertasPdf::dariPermintaan(), $hari));
     }
 
-    public function klasemen(): string
+    /**
+     * Penggal alamat bersih tiap kelompok umur di Hasil (F15-41): id => `ku-10`.
+     *
+     * @param list<array{id: int, nama: string}> $kelompokUmur
+     *
+     * @return array<int, string>
+     */
+    public static function penggalKu(array $kelompokUmur): array
     {
+        $hasil = [];
+
+        foreach ($kelompokUmur as $ku) {
+            $penggal                = AlamatBersih::kelompokUmur((string) $ku['nama']);
+            $hasil[(int) $ku['id']] = in_array($penggal, $hasil, true) ? $penggal . '-' . $ku['id'] : $penggal;
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Penggal alamat bersih tiap tab klasemen (F15-41): kunci klasemen =>
+     * penggal dari labelnya, misalnya `ku-1-2` => `ku-8-dan-ku-10`.
+     *
+     * @param array<string, array{kunci: string, label: string}> $klasemen
+     *
+     * @return array<string, string>
+     */
+    public static function penggalKlasemen(array $klasemen): array
+    {
+        $hasil = [];
+
+        foreach ($klasemen as $kunci => $jenjang) {
+            $penggal       = AlamatBersih::kelompokUmur((string) $jenjang['label']);
+            $hasil[$kunci] = in_array($penggal, $hasil, true) ? $penggal . '-' . AlamatBersih::penggal((string) $kunci) : $penggal;
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * @param string|null $penggal tab klasemen dari alamat bersih, misalnya `ku-12`
+     */
+    public function klasemen(?string $penggal = null): string
+    {
+        $klasemen = (new HasilLomba())->klasemen(true);
+        $jalur    = self::penggalKlasemen($klasemen);
+        $dipilih  = $penggal === null ? null : array_search($penggal, $jalur, true);
+
+        if ($dipilih === false) {
+            throw PageNotFoundException::forPageNotFound('Klasemen kelompok umur ini belum ada.');
+        }
+
         return view('hasil/klasemen', [
             'namaAcara' => (new IsiHalamanDepan())->acara()['nama'],
-            'klasemen'   => (new HasilLomba())->klasemen(true),
+            'klasemen'   => $klasemen,
+            'jalur'      => $jalur,
+            'dipilih'    => $dipilih,
             'metode'     => MetodeKlasemen::metode(),
             'keterangan' => Klasemen::teksSusunan(MetodeKlasemen::susunan()) . ' ' . Klasemen::keterangan(MetodeKlasemen::metode(), MetodeKlasemen::poin()),
         ]);

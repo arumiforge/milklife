@@ -159,7 +159,7 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         $this->assertSame('KU 10', trim($xpath->query('.//*[@data-kartu-ku]', $siti)->item(0)->textContent));
         $this->assertSame('Lari 60 m putri', trim($xpath->query('.//*[@data-kartu-nomor]', $siti)->item(0)->textContent));
         // Kartu menaut ke Peserta dengan pencarian nama atlet itu.
-        $this->assertStringEndsWith('/peserta?q=Siti+Gelembung', $xpath->query('.//a', $siti)->item(0)->getAttribute('href'));
+        $this->assertStringEndsWith('/peserta?cari=Siti+Gelembung', $xpath->query('.//a', $siti)->item(0)->getAttribute('href'));
         $this->assertSame(1, $xpath->query('//*[@data-ringkas-atlet]//a[@data-tautan-peserta][contains(@href, "peserta")]')->length);
         // Tanpa tombol Jeda dan teks di atas kartu (K230).
         $this->assertSame(0, $xpath->query('//section[@id="atlet"]//button')->length);
