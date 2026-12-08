@@ -6,6 +6,10 @@
  * Saat kaki halaman (`[data-kaki-publik]`) masuk layar, tombol diberi
  * `data-dekat-kaki` sehingga memudar (CSS blok F14-16) dan logo kaki tidak
  * tertutup (F15-31, K300 butir 2).
+ *
+ * Butir "Sobat MilkLife" di kaki (`[data-kaki-sobat]`, F16-01) membuka panel
+ * lewat tombol mengambang; saat panel ditutup fokus kembali ke butir itu dan
+ * `aria-expanded`-nya mengikuti panel.
  */
 (function () {
     'use strict';
@@ -25,6 +29,32 @@
         new IntersectionObserver(function (catatan) {
             tombol.toggleAttribute('data-dekat-kaki', catatan[catatan.length - 1].isIntersecting);
         }).observe(kaki);
+    }
+
+    // ---------- Butir Sobat di kaki (F16-01) ----------
+    var panel = document.querySelector('[data-panel-asisten]');
+    var asalKaki = null;
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-kaki-sobat]'), function (butir) {
+        butir.addEventListener('click', function () {
+            asalKaki = butir;
+            tombol.click();
+        });
+    });
+
+    if (panel && 'MutationObserver' in window) {
+        new MutationObserver(function () {
+            if (!asalKaki) {
+                return;
+            }
+
+            asalKaki.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+
+            if (panel.hidden) {
+                asalKaki.focus();
+                asalKaki = null;
+            }
+        }).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
     }
 
     tombol.addEventListener('click', function () {

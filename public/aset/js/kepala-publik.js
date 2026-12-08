@@ -7,7 +7,9 @@
  * - Setelah halaman digulir melewati penanda 24 px di atas halaman
  *   (`[data-penanda-kepala]`, diamati `IntersectionObserver`; cadangannya
  *   `scroll` dengan `requestAnimationFrame`), kepala diberi `data-kapsul` dan
- *   menyusut menjadi kapsul melayang. Kembali ke bilah penuh di atas halaman.
+ *   menyusut menjadi kapsul melayang bergradasi biru (gaya F15-30 di
+ *   `masukan.css`, K318 butir 1). Kembali ke bilah penuh bening di atas
+ *   halaman.
  * - Menu Lainnya (`[data-buka-lainnya]` dan `[data-menu-lainnya]`): klik
  *   membuka dan menutup, `aria-expanded` mengikuti; Esc menutup dan fokus
  *   kembali ke tombol; klik di luar, fokus pindah ke luar, atau memilih butir

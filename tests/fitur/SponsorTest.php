@@ -90,7 +90,14 @@ final class SponsorTest extends UjiBasisData
         $this->assertSame(base_url($baris['logo']), $img->getAttribute('src'));
         $this->assertStringContainsString('object-contain', $img->getAttribute('class'));
         $this->assertStringContainsString('h-12', $img->getAttribute('class'));
-        $this->assertStringContainsString('lg:grid-cols-6', (string) $xpath->query('//*[@data-sponsor-publik]//ul')->item(0)?->getAttribute('class'));
+        $this->assertStringContainsString('lg:h-14', $img->getAttribute('class'));
+        $this->assertStringContainsString('lg:max-w-40', $img->getAttribute('class'));
+        // Tanpa kotak bergaris, baris yang lebih pendek tetap di tengah (K318 butir 4).
+        $daftar = (string) $xpath->query('//*[@data-sponsor-publik]//ul')->item(0)?->getAttribute('class');
+        $this->assertStringContainsString('flex-wrap', $daftar);
+        $this->assertStringContainsString('justify-center', $daftar);
+        $this->assertSame(0, $xpath->query('//*[@data-sponsor-publik]//*[contains(@class, "sponsor-publik-kotak") or contains(@class, "border")]')->length);
+        $this->assertStringContainsString('focus-visible:ring-4', $tautan->getAttribute('class'));
 
         // Tidak di wizard pendaftaran (tanpa menu bawah, supaya tombol langkah tidak tertutup).
         $this->lengkapiPengaturanCek();
