@@ -34,8 +34,12 @@
  *   hijau muda satu sel rata tengah selebar baris. Babak Trilomba diganti
  *   baris komponennya dengan kode masing-masing (K221). Jam per seri dari Excel panitia
  *   di bawah nama babak.
- * - Tombol "Unduh JPG" (K251) di samping tombol PDF: flyer jadwal hari itu
- *   bergaya flyer Seri 1 (`Flyer\FlyerJadwal`, JPG atau ZIP).
+ * - Baris unduh (F16-04, K320): teks "Unduh" lalu tombol PDF dan JPG. JPG
+ *   (K251) flyer jadwal hari itu bergaya flyer Seri 1 (`Flyer\FlyerJadwal`),
+ *   selalu JPG, tidak pernah ZIP. Satu gambar: JPG langsung mengunduh. Lebih
+ *   dari satu: JPG membuka menu `<details>` berisi Gambar 1 (kode …),
+ *   Gambar 2, … (`jpg?gambar=<n>`), dan Semua gambar yang hanya tampil
+ *   dengan skrip (`aset/js/unduh-gambar.js`, unduh berurutan).
  * - Denah venue (K222, `DenahVenue`) di bawah jadwal. "Perbesar denah" (K246,
  *   F14-08) membuka penampil layar penuh `<dialog data-penampil-denah>` di
  *   halaman yang sama (`aset/js/denah.js`): geser, cubit, roda tetikus,
@@ -55,6 +59,7 @@
  * @var array<string, mixed>|null  $denah    `DenahVenue::gambar()`
  * @var DateTimeInterface          $kini
  * @var array<string, string>      $kelompokUmur kunci `JadwalController::kunciKu()` => nama KU hari itu
+ * @var list<array{ke: int, kode: string}> $gambarJpg gambar flyer JPG hari itu (`UnduhanFlyer::daftarGambarJadwal()`)
  */
 
 use App\Controllers\JadwalController;
@@ -63,6 +68,7 @@ use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\IlustrasiBeranda;
 use App\Libraries\Istilah;
+use App\Libraries\KelasTombol;
 
 // Ilustrasi nomor lomba lewat pemeta nama nomor milik halaman depan (F9-03, K144),
 // sesuai putra/putri babak (K243); `null` bila nama tidak cocok atau berkasnya belum ada.
@@ -163,12 +169,41 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
             </ul>
         </nav>
 
-        <?php // Ponsel: tombol unduh ikon saja di samping judul hari; teksnya tampil mulai layar sm. ?>
-        <div class="mt-6 flex items-center justify-between gap-3 sm:flex-wrap">
-            <h2 class="min-w-0 text-xl font-bold text-primary-900 sm:text-2xl" data-judul-hari><?= esc(JadwalPertandingan::namaHari($dipilih)) ?></h2>
-            <div class="flex shrink-0 gap-2">
-                <?= komponen('tombol_pdf', ['href' => site_url('jadwal/' . $dipilih . '/pdf'), 'tombol' => ['label' => 'Unduh jadwal (PDF)', 'labelKelas' => 'sr-only sm:not-sr-only', 'varian' => 'kedua', 'ikon' => 'download', 'kelas' => 'max-sm:w-11 max-sm:px-0', 'atribut' => ['aria-label' => 'Unduh jadwal ' . JadwalPertandingan::namaHari($dipilih) . ' (PDF)', 'title' => 'Unduh jadwal (PDF)', 'data-unduh-jadwal' => '']]]) ?>
-                <?= komponen('tombol', ['label' => 'Unduh JPG', 'labelKelas' => 'sr-only sm:not-sr-only', 'href' => site_url('jadwal/' . $dipilih . '/jpg'), 'varian' => 'kedua', 'ikon' => 'image-down', 'kelas' => 'max-sm:w-11 max-sm:px-0', 'atribut' => ['aria-label' => 'Unduh jadwal ' . JadwalPertandingan::namaHari($dipilih) . ' sebagai gambar JPG', 'title' => 'Unduh JPG', 'data-unduh-jpg' => '']]) ?>
+        <?php // Baris unduh (F16-04, K320): teks Unduh lalu tombol PDF dan JPG, label pendek juga di ponsel. ?>
+        <?php $namaHariDipilih = JadwalPertandingan::namaHari($dipilih); ?>
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="min-w-0 text-xl font-bold text-primary-900 sm:text-2xl" data-judul-hari><?= esc($namaHariDipilih) ?></h2>
+            <div class="flex shrink-0 items-center gap-2" data-baris-unduh-jadwal>
+                <span class="text-sm font-semibold text-gray-700" aria-hidden="true">Unduh</span>
+                <?= komponen('tombol_pdf', ['href' => site_url('jadwal/' . $dipilih . '/pdf'), 'tombol' => ['label' => 'PDF', 'varian' => 'kedua', 'ikon' => 'file-text', 'atribut' => ['aria-label' => 'Unduh jadwal ' . $namaHariDipilih . ' (PDF)', 'data-unduh-jadwal' => '']]]) ?>
+                <?php if (count($gambarJpg) <= 1) : ?>
+                    <?= komponen('tombol', ['label' => 'JPG', 'href' => site_url('jadwal/' . $dipilih . '/jpg'), 'varian' => 'kedua', 'ikon' => 'image-down', 'atribut' => ['aria-label' => 'Unduh jadwal ' . $namaHariDipilih . ' (JPG)', 'data-unduh-jpg' => '']]) ?>
+                <?php else : ?>
+                    <?php // Lebih dari satu gambar: menu <details>, tanpa skrip tetap bisa dibuka; Semua gambar hanya dengan skrip (aset/js/unduh-gambar.js). ?>
+                    <details class="group/jpg relative" data-unduh-gambar>
+                        <summary class="<?= KelasTombol::DASAR . ' ' . KelasTombol::KEDUA . ' ' . KelasTombol::SEDANG ?> cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="<?= esc('Unduh jadwal ' . $namaHariDipilih . ' (JPG), ' . count($gambarJpg) . ' gambar', 'attr') ?>" data-unduh-jpg>
+                            <?= ikon('image-down') ?>
+                            <span>JPG</span>
+                            <?= ikon('chevron-down', 'size-4 shrink-0 opacity-60 transition-transform group-open/jpg:rotate-180') ?>
+                        </summary>
+                        <ul class="absolute end-0 top-full z-30 mt-1 w-max max-w-[calc(100vw-2rem)] min-w-56 rounded-lg border border-gray-200 bg-white p-1 shadow-lg" data-unduh-gambar-menu>
+                            <?php foreach ($gambarJpg as $g) : ?>
+                                <li>
+                                    <a href="<?= esc(site_url('jadwal/' . $dipilih . '/jpg') . '?gambar=' . $g['ke'], 'attr') ?>" class="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-gray-900 hover:bg-gray-100 focus:bg-gray-100 focus:outline-none" data-gambar-jadwal="<?= $g['ke'] ?>">
+                                        <?= ikon('image-down', 'size-4 shrink-0 text-gray-500') ?>
+                                        <span>Gambar <?= $g['ke'] ?><?php if ($g['kode'] !== '') : ?> <span class="font-normal text-gray-600">(kode <?= esc($g['kode']) ?>)</span><?php endif ?></span>
+                                    </a>
+                                </li>
+                            <?php endforeach ?>
+                            <li class="mt-1 border-t border-gray-100 pt-1" hidden data-semua-gambar>
+                                <button type="button" class="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-start text-sm font-semibold text-gray-900 hover:bg-gray-100 focus:bg-gray-100 focus:outline-none">
+                                    <?= ikon('images', 'size-4 shrink-0 text-gray-500') ?>
+                                    <span>Semua gambar</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </details>
+                <?php endif ?>
             </div>
         </div>
 
@@ -184,7 +219,8 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
                 </div>
             <?php endif ?>
         </div>
-        <p class="mt-2 text-sm font-semibold text-gray-700 empty:hidden" role="status" aria-live="polite" data-saring-ku-status></p>
+        <?php // Hanya untuk pembaca layar (K320 butir 3): chip yang ditekan sudah terlihat. ?>
+        <p class="sr-only" role="status" aria-live="polite" data-saring-ku-status></p>
         <?= view('seri/_keterangan', ['isi' => '<p>Jam bisa bergeser mengikuti jalannya lomba.</p>'
             . '<p>Tombol Sekarang (hanya pada hari lomba) membawa Anda ke acara yang sedang berlangsung atau yang berikutnya. Pilih ' . esc(Istilah::web('ku')) . ' untuk melihat acara kelompok umur itu saja.</p>'
             . (SeriLintasan::tampil() ? '<p>Ketuk Daftar ' . esc(mb_strtolower(Istilah::web('heat'))) . ' untuk melihat pembagian atlet tiap babak, dan Lihat hasil setelah hasil diumumkan.</p>' : ''), 'kelas' => 'mt-1'], ['saveData' => false]) ?>
@@ -348,6 +384,9 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>
+<?php if (count($gambarJpg) > 1) : ?>
+    <script src="<?= aset('js/unduh-gambar.js') ?>"></script>
+<?php endif ?>
 <?php if ($denah !== null) : ?>
     <script src="<?= aset('js/denah.js') ?>"></script>
 <?php endif ?>
