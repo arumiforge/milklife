@@ -142,10 +142,12 @@ class JadwalPertandinganController extends BaseController
             return $ulang(redirect()->to($tab . '#' . $jangkar))
                 ->with('galat_jadwal', $hasil['babak'])
                 ->with('galat_butir', $hasil['butir'])
+                // Galat isian per baris: tetap kotak di atas, bukan jendela (K322).
+                ->with('pesan_singkat', true)
                 ->with('pesan_galat', 'Jadwal belum tersimpan, tidak ada yang berubah. ' . count($label) . ' baris perlu diperbaiki: ' . implode('; ', array_slice($label, 0, 5)) . (count($label) > 5 ? '; dan lainnya' : '') . '. Perbaiki kotak yang ditandai merah, lalu tekan Simpan jadwal lagi.');
         }
 
-        return redirect()->to($tab)->with('pesan_sukses', 'Jadwal pertandingan tersimpan.');
+        return redirect()->to($tab)->with('pesan_jendela', pesan_jendela('Jadwal pertandingan disimpan', [], 'sukses', $hasil['ringkasan'] ?? 'Tidak ada baris yang berubah.'));
     }
 
     public function nomorAcara(): RedirectResponse
@@ -169,7 +171,7 @@ class JadwalPertandinganController extends BaseController
         $jumlah = $jadwal->beriNomorAcara($periksa['awal']);
 
         return redirect()->to(site_url('admin/jadwal-pertandingan') . '#nomor-acara')
-            ->with('pesan_sukses', 'Kode ' . $periksa['awal'] . ' sampai ' . ($periksa['awal'] + $jumlah - 1) . ' diberikan berurutan menurut jadwal (' . $jumlah . ' kode).');
+            ->with('pesan_jendela', pesan_jendela('Kode acara diberikan', [], 'sukses', 'Kode ' . $periksa['awal'] . ' sampai ' . ($periksa['awal'] + $jumlah - 1) . ' diberikan berurutan menurut jadwal (' . $jumlah . ' kode).'));
     }
 
     public function simpanBabak(int $id): RedirectResponse
@@ -194,6 +196,7 @@ class JadwalPertandinganController extends BaseController
             return redirect()->to(site_url('admin/hasil/babak/' . $id) . '#jadwal-babak')
                 ->with('galat_jadwal_babak', $galat)
                 ->with('isian_jadwal_babak', $isian)
+                ->with('pesan_singkat', true)
                 ->with('pesan_galat', 'Jadwal babak belum tersimpan. ' . implode(' ', $galat));
         }
 
@@ -280,15 +283,22 @@ class JadwalPertandinganController extends BaseController
 
         session()->remove(self::KUNCI_IMPOR);
 
+        $rincian = array_values(array_filter([
+            $jumlah['baris'] > 0 ? $jumlah['baris'] . ' baris jadwal diperbarui' : '',
+            $jumlah['babak_baru'] > 0 ? $jumlah['babak_baru'] . ' babak baru dibuat' : '',
+            $jumlah['dilewati'] > 0 ? $jumlah['dilewati'] . ' baris bermasalah dilewati' : '',
+        ]));
+
         if ($jumlah['baris'] === 0) {
-            return redirect()->to('admin/jadwal-pertandingan')->with('pesan_sukses', 'Tidak ada yang diubah: semua baris sudah sama dengan jadwal web' . ($jumlah['dilewati'] > 0 ? ' atau bermasalah.' : '.'));
+            return redirect()->to('admin/jadwal-pertandingan')->with('pesan_jendela', pesan_jendela('Jadwal dari Excel diperiksa', $rincian, 'sukses', 'Tidak ada yang diubah: semua baris sudah sama dengan jadwal web' . ($jumlah['dilewati'] > 0 ? ' atau bermasalah.' : '.')));
         }
 
-        $pesan = $jumlah['baris'] . ' baris jadwal dari Excel tersimpan';
-        $pesan .= $jumlah['babak_baru'] > 0 ? ', termasuk ' . $jumlah['babak_baru'] . ' babak baru.' : '.';
-        $pesan .= $jumlah['dilewati'] > 0 ? ' ' . $jumlah['dilewati'] . ' baris bermasalah dilewati.' : '';
-
-        return redirect()->to('admin/jadwal-pertandingan')->with('pesan_sukses', $pesan);
+        return redirect()->to('admin/jadwal-pertandingan')->with('pesan_jendela', pesan_jendela(
+            'Jadwal dari Excel disimpan',
+            $rincian,
+            $jumlah['dilewati'] > 0 ? 'peringatan' : 'sukses',
+            $jumlah['dilewati'] > 0 ? 'Baris yang dilewati tidak mengubah jadwal web. Perbaiki di Excel lalu unggah lagi bila perlu.' : '',
+        ));
     }
 
     public function batalImpor(): RedirectResponse
@@ -320,7 +330,7 @@ class JadwalPertandinganController extends BaseController
             throw PageNotFoundException::forPageNotFound('Sesi tidak ditemukan.');
         }
 
-        return redirect()->to(site_url('admin/jadwal-pertandingan') . '#sesi-lomba')->with('pesan_sukses', 'Sesi dihapus. Nomor sesi lain diurutkan ulang sendiri. Babak di jam itu kini ikut sesi sebelumnya.');
+        return redirect()->to(site_url('admin/jadwal-pertandingan') . '#sesi-lomba')->with('pesan_jendela', pesan_jendela('Sesi dihapus', [], 'sukses', 'Sesi dihapus. Nomor sesi lain diurutkan ulang sendiri. Babak di jam itu kini ikut sesi sebelumnya.'));
     }
 
     // ---------- Butir UPP, ISHOMA, komponen Trilomba (K220, K221) ----------
@@ -371,7 +381,7 @@ class JadwalPertandinganController extends BaseController
         $simpan = $butir->satu((int) $hasil['id']);
 
         return redirect()->to(JadwalPertandingan::tautanTab((string) ($simpan['tanggal'] ?? ''), 'jadwal-butir-' . $hasil['id']))
-            ->with('pesan_sukses', ($simpan['judul'] ?? 'Butir jadwal') . ' tersimpan di ' . JadwalPertandingan::namaHari((string) ($simpan['tanggal'] ?? '')) . '.');
+            ->with('pesan_jendela', pesan_jendela('Butir jadwal disimpan', [], 'sukses', ($simpan['judul'] ?? 'Butir jadwal') . ' tersimpan di ' . JadwalPertandingan::namaHari((string) ($simpan['tanggal'] ?? '')) . '.'));
     }
 
     public function hapusButir(int $id): RedirectResponse
@@ -380,7 +390,7 @@ class JadwalPertandinganController extends BaseController
             throw PageNotFoundException::forPageNotFound('Butir jadwal tidak ditemukan.');
         }
 
-        return redirect()->to(site_url('admin/jadwal-pertandingan') . '#butir-jadwal')->with('pesan_sukses', 'Butir jadwal dihapus.');
+        return redirect()->to(site_url('admin/jadwal-pertandingan') . '#butir-jadwal')->with('pesan_jendela', pesan_jendela('Butir jadwal dihapus', [], 'sukses', 'Butir jadwal dihapus.'));
     }
 
     public function pdf(string $tanggal): ResponseInterface
@@ -456,11 +466,12 @@ class JadwalPertandinganController extends BaseController
             return redirect()->to(site_url('admin/jadwal-pertandingan') . '#sesi-' . $kunci)
                 ->with('galat_sesi', [$kunci => $galat])
                 ->with('isian_sesi', [$kunci => $isian])
+                ->with('pesan_singkat', true)
                 ->with('pesan_galat', 'Sesi belum tersimpan. ' . implode(' ', $galat));
         }
 
         return redirect()->to(site_url('admin/jadwal-pertandingan') . '#sesi-lomba')
-            ->with('pesan_sukses', $id === null ? 'Sesi ditambahkan. Nomor sesi diurutkan sendiri menurut hari dan jam mulai.' : 'Sesi tersimpan.');
+            ->with('pesan_jendela', pesan_jendela($id === null ? 'Sesi ditambahkan' : 'Sesi diubah', [], 'sukses', $id === null ? 'Sesi ditambahkan. Nomor sesi diurutkan sendiri menurut hari dan jam mulai.' : 'Sesi tersimpan.'));
     }
 
     /**

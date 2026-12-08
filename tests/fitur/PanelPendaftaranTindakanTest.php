@@ -165,8 +165,13 @@ final class PanelPendaftaranTindakanTest extends UjiBasisData
         $this->kirimSebagaiAdmin('admin/pendaftaran/' . $b['id'] . '/menunggu');
         $hasil = $this->kirimSebagaiAdmin('admin/pendaftaran/massal', ['tindakan' => 'menunggu', 'id' => [$a['id'], $b['id']]]);
         $hasil->assertRedirectTo(site_url('admin/pendaftaran'));
-        $this->assertSame('1 pendaftaran kembali menjadi Menunggu Konfirmasi Pembayaran. Nomor atlet (BIB) tetap.', $_SESSION['pesan_sukses']);
-        $this->assertStringStartsWith('1 pendaftaran tidak diubah: ' . $b['id_pendaftaran'] . ': ', (string) $_SESSION['pesan_galat']);
+        // Satu jendela peringatan: yang berhasil di isi, yang tidak diubah di daftar (K322).
+        $this->assertSame('peringatan', $_SESSION['pesan_jendela']['jenis']);
+        $this->assertSame('Status pembayaran dikembalikan', $_SESSION['pesan_jendela']['judul']);
+        $this->assertSame('1 pendaftaran kembali menjadi Menunggu Konfirmasi Pembayaran. Nomor atlet (BIB) tetap. 1 pendaftaran tidak diubah:', $_SESSION['pesan_jendela']['isi']);
+        $this->assertCount(1, $_SESSION['pesan_jendela']['rincian']);
+        $this->assertStringStartsWith($b['id_pendaftaran'] . ': ', $_SESSION['pesan_jendela']['rincian'][0]);
+        $this->assertArrayNotHasKey('pesan_galat', $_SESSION);
         $this->assertSame('menunggu', $this->statusPendaftaran($a['id']));
         $this->assertNotContains(null, $this->nomorDada($a['atlet']), 'Nomor atlet (BIB) tetap.');
     }
@@ -180,8 +185,8 @@ final class PanelPendaftaranTindakanTest extends UjiBasisData
         $hasil = $this->kirimSebagaiAdmin('admin/pendaftaran/massal', ['tindakan' => 'hapus', 'id' => [$a['id'], $c['id'], 999999]]);
 
         $hasil->assertRedirectTo(site_url('admin/pendaftaran'));
-        $this->assertStringStartsWith('2 pendaftaran dihapus', (string) $_SESSION['pesan_sukses']);
-        $this->assertStringContainsString('tidak ditemukan', (string) $_SESSION['pesan_galat']);
+        $this->assertStringStartsWith('2 pendaftaran dihapus', (string) $_SESSION['pesan_jendela']['isi']);
+        $this->assertStringContainsString('tidak ditemukan', implode(' ', $_SESSION['pesan_jendela']['rincian']));
         $this->seeNumRecords(1, 'pendaftaran', []);
         $this->seeInDatabase('pendaftaran', ['id' => $b['id']]);
     }

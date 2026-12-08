@@ -115,7 +115,7 @@ class GaleriFotoController extends BaseController
         $kembali = redirect()->to($this->alamat($id) . '#daftar-foto');
 
         if ($berhasil !== []) {
-            $kembali->with('pesan_sukses', count($berhasil) . ' foto masuk ke album "' . $album['judul'] . '".');
+            $kembali->with('pesan_jendela', pesan_jendela('Foto diunggah', [], 'sukses', count($berhasil) . ' foto masuk ke album "' . $album['judul'] . '".'));
         }
 
         if ($gagal !== []) {
@@ -169,7 +169,7 @@ class GaleriFotoController extends BaseController
             return $kembali->with('pesan_galat', implode(' ', $galat) . ($diubah > 0 ? ' Keterangan foto lain (' . $diubah . ') sudah tersimpan.' : ''));
         }
 
-        return $kembali->with('pesan_sukses', $diubah === 0 ? 'Tidak ada keterangan yang berubah.' : 'Keterangan ' . $diubah . ' foto tersimpan.');
+        return $kembali->with('pesan_jendela', pesan_jendela('Keterangan foto disimpan', [], 'sukses', $diubah === 0 ? 'Tidak ada keterangan yang berubah.' : 'Keterangan ' . $diubah . ' foto tersimpan.'));
     }
 
     public function pindah(int $id, int $idFoto, string $arah): RedirectResponse
@@ -193,7 +193,7 @@ class GaleriFotoController extends BaseController
 
         $this->foto->urutkanNama($id);
 
-        return redirect()->to($this->alamat($id) . '#daftar-foto')->with('pesan_sukses', 'Foto diurutkan menurut nama berkas, A sampai Z.');
+        return redirect()->to($this->alamat($id) . '#daftar-foto')->with('pesan_jendela', pesan_jendela('Foto diurutkan', [], 'sukses', 'Foto diurutkan menurut nama berkas, A sampai Z.'));
     }
 
     public function sampul(int $id, int $idFoto): RedirectResponse
@@ -215,7 +215,7 @@ class GaleriFotoController extends BaseController
             $pesan .= ' Foto ini sedang disembunyikan, jadi sampul memakai foto pertama sampai foto ini ditampilkan lagi.';
         }
 
-        return redirect()->to($this->alamat($id) . '#foto-' . $idFoto)->with('pesan_sukses', $pesan);
+        return redirect()->to($this->alamat($id) . '#foto-' . $idFoto)->with('pesan_jendela', pesan_jendela('Sampul album diganti', [], 'sukses', $pesan));
     }
 
     public function aktif(int $id, int $idFoto): RedirectResponse
@@ -258,10 +258,9 @@ class GaleriFotoController extends BaseController
 
         $jumlah = (new AlbumFoto())->hapus($id, $pilih);
 
-        return redirect()->to($this->alamat($id) . '#daftar-foto')->with(
-            $jumlah === 0 ? 'pesan_galat' : 'pesan_sukses',
-            $jumlah === 0 ? 'Foto itu tidak ditemukan, mungkin sudah dihapus.' : $jumlah . ' foto dihapus.',
-        );
+        return $jumlah === 0
+            ? redirect()->to($this->alamat($id) . '#daftar-foto')->with('pesan_galat', 'Foto itu tidak ditemukan, mungkin sudah dihapus.')
+            : redirect()->to($this->alamat($id) . '#daftar-foto')->with('pesan_jendela', pesan_jendela('Foto dihapus', [], 'sukses', $jumlah . ' foto dihapus.'));
     }
 
     /**

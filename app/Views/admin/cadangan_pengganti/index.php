@@ -22,6 +22,8 @@
 <?= $this->section('tabel') ?>ya<?= $this->endSection() ?>
 
 <?= $this->section('judul') ?>Cadangan dan pengganti<?= $this->endSection() ?>
+<?php // Tindakan berulang hari lomba: galat tetap kotak di atas isi, bukan jendela (F16-06, K322). ?>
+<?= $this->section('pesan_singkat') ?>1<?= $this->endSection() ?>
 
 <?= $this->section('judul_halaman') ?>Cadangan dan pengganti<?= $this->endSection() ?>
 

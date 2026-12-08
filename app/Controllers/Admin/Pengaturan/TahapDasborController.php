@@ -57,7 +57,7 @@ class TahapDasborController extends BaseController
         $data['urutan'] = $this->langkah->urutanBerikutnya();
         $id             = (int) $this->langkah->insert($data);
 
-        return redirect()->to(self::ALAMAT . '#langkah-' . $id)->with('pesan_sukses', 'Langkah "' . $data['judul'] . '" ditambahkan di urutan terakhir.');
+        return redirect()->to(self::ALAMAT . '#langkah-' . $id)->with('pesan_jendela', pesan_jendela('Langkah ditambahkan', [], 'sukses', 'Langkah "' . $data['judul'] . '" ditambahkan di urutan terakhir.'));
     }
 
     public function ubah(int $id): ResponseInterface|string
@@ -95,7 +95,7 @@ class TahapDasborController extends BaseController
 
         $this->langkah->update($id, $data);
 
-        return redirect()->to(self::ALAMAT . '#langkah-' . $id)->with('pesan_sukses', 'Perubahan langkah "' . $data['judul'] . '" tersimpan.');
+        return redirect()->to(self::ALAMAT . '#langkah-' . $id)->with('pesan_jendela', pesan_jendela('Langkah diubah', [], 'sukses', 'Perubahan langkah "' . $data['judul'] . '" tersimpan.'));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -108,7 +108,7 @@ class TahapDasborController extends BaseController
 
         $this->langkah->delete($id);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Langkah "' . $baris['judul'] . '" sudah dihapus.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Langkah dihapus', [], 'sukses', 'Langkah "' . $baris['judul'] . '" sudah dihapus.'));
     }
 
     /**

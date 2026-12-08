@@ -63,8 +63,8 @@ final class PanelGabungPendaftaranHalamanTest extends UjiBasisData
         $hasil = $this->kirimSebagaiAdmin('admin/pendaftaran/massal', ['tindakan' => 'lunas', 'id' => [$a['id'], $b['id']]]);
 
         $this->assertBerhasilDialihkan($hasil, 'admin/pendaftaran');
-        $this->assertStringContainsString('2 pendaftaran ditandai Lunas.', (string) $_SESSION['pesan_sukses']);
-        $this->assertStringContainsString('Pendaftaran ' . $b['id_pendaftaran'] . ' digabung ke ' . $a['id_pendaftaran'], (string) $_SESSION['pesan_sukses']);
+        $this->assertStringContainsString('2 pendaftaran ditandai Lunas.', (string) $_SESSION['pesan_jendela']['isi']);
+        $this->assertStringContainsString('Pendaftaran ' . $b['id_pendaftaran'] . ' digabung ke ' . $a['id_pendaftaran'], (string) $_SESSION['pesan_jendela']['isi']);
         $this->assertSame(1, $this->db->table('pendaftaran')->countAllResults());
     }
 

@@ -139,6 +139,8 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
 <?= $this->extend('tata_letak/admin_tw') ?>
 
 <?= $this->section('judul') ?>Wasit <?= esc($istilah['babak']) ?> <?= esc($istilah['nama']) ?> <?= esc($istilah['kelompok_umur']) ?><?= $this->endSection() ?>
+<?php // Tindakan berulang hari lomba: galat tetap kotak di atas isi, bukan jendela (F16-06, K322). ?>
+<?= $this->section('pesan_singkat') ?>1<?= $this->endSection() ?>
 
 <?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Isian wasit', 'alamat' => 'admin/wasit'], ['label' => $istilah['nama'] . ' ' . $istilah['kelompok_umur']], ['label' => $istilah['babak']]]], ['saveData' => false]) ?><?= $this->endSection() ?>
 

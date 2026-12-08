@@ -4,6 +4,7 @@ namespace App\Controllers\Admin\Pengaturan;
 
 use App\Controllers\BaseController;
 use App\Libraries\HariLomba\PengaturanBuku;
+use App\Libraries\Panel\JendelaPesan;
 use App\Libraries\Panel\PilPengaturan;
 use App\Libraries\Unggahan;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -156,7 +157,13 @@ class BukuController extends BaseController
             }
         }
 
-        return redirect()->to($kirim === null ? self::ALAMAT : $pil->alamat($kirim))->with('pesan_sukses', 'Pengaturan buku tersimpan.');
+        $label = array_map(static fn (array $teks): string => $teks[0], PengaturanBuku::TEKS)
+            + array_map(static fn (array $gambar): array => [$gambar[0], 'ringkas'], PengaturanBuku::GAMBAR);
+
+        return redirect()->to($kirim === null ? self::ALAMAT : $pil->alamat($kirim))->with('pesan_jendela', JendelaPesan::simpan(
+            'Pengaturan buku disimpan',
+            JendelaPesan::perubahan($tersimpan, PengaturanBuku::semua(), $label),
+        ));
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Controllers\Admin\Pengaturan;
 use App\Controllers\BaseController;
 use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\MetodeKlasemen;
+use App\Libraries\Panel\JendelaPesan;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
@@ -53,13 +54,25 @@ class MetodeKlasemenController extends BaseController
             return $this->tampilkan($metode, $poin, $nomor, $galat);
         }
 
+        $lama = ['metode' => MetodeKlasemen::metode(), 'poin' => MetodeKlasemen::poin(), 'gabungan' => (string) json_encode(MetodeKlasemen::susunan())];
+
         MetodeKlasemen::simpan($metode, $poin);
 
         if ($gabungan !== null) {
             MetodeKlasemen::simpanGabungan($gabungan);
         }
 
-        return redirect()->to('admin/pengaturan/hasil')->with('pesan_sukses', 'Pengaturan hasil tersimpan. Metode klasemen: ' . Klasemen::METODE[$metode] . '.');
+        $baru = ['metode' => MetodeKlasemen::metode(), 'poin' => MetodeKlasemen::poin(), 'gabungan' => (string) json_encode(MetodeKlasemen::susunan())];
+
+        return redirect()->to('admin/pengaturan/hasil')->with('pesan_jendela', JendelaPesan::simpan(
+            'Pengaturan hasil disimpan',
+            JendelaPesan::perubahan($lama, $baru, [
+                'metode'   => ['Metode klasemen', Klasemen::METODE],
+                'poin'     => 'Poin per peringkat',
+                'gabungan' => ['Gabungan kelompok umur di klasemen', 'ringkas'],
+            ]),
+            'Metode klasemen: ' . Klasemen::METODE[$metode] . '.',
+        ));
     }
 
     /**

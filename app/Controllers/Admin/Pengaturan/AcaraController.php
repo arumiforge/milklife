@@ -5,6 +5,7 @@ namespace App\Controllers\Admin\Pengaturan;
 use App\Controllers\BaseController;
 use App\Libraries\Asisten\IndeksKonten;
 use App\Libraries\ModeArsip;
+use App\Libraries\Panel\JendelaPesan;
 use App\Libraries\Panel\RiwayatAdmin;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -41,6 +42,18 @@ class AcaraController extends BaseController
     private const TAHUN_PALING_AKHIR = 2100;
     private const SERI_PALING_BESAR  = 99;
 
+    /**
+     * Isian => label rincian jendela pesan setelah simpan (F16-06, K322).
+     */
+    private const LABEL = [
+        'nama'            => 'Nama acara',
+        'seri'            => 'Seri',
+        'tahun'           => 'Tahun',
+        'tempat'          => 'Tempat',
+        'tanggal_mulai'   => ['Tanggal mulai', 'tanggal'],
+        'tanggal_selesai' => ['Tanggal selesai', 'tanggal'],
+    ];
+
     public function index(): string
     {
         return $this->tampilkan(self::isianTersimpan());
@@ -61,6 +74,8 @@ class AcaraController extends BaseController
             return $this->tampilkan($isian, $galat);
         }
 
+        $lama = self::isianTersimpan();
+
         setting('Acara.nama', $isian['nama']);
         setting('Acara.seri', (int) $isian['seri']);
         setting('Acara.tahun', (int) $isian['tahun']);
@@ -68,7 +83,7 @@ class AcaraController extends BaseController
         setting('Acara.tanggal_mulai', $isian['tanggal_mulai']);
         setting('Acara.tanggal_selesai', $isian['tanggal_selesai']);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Data acara tersimpan.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', JendelaPesan::simpan('Data acara disimpan', JendelaPesan::perubahan($lama, self::isianTersimpan(), self::LABEL)));
     }
 
     /**
@@ -116,7 +131,7 @@ class AcaraController extends BaseController
             default                => 'Pengaturan mode arsip tersimpan.',
         };
 
-        return redirect()->to(self::ALAMAT . '#mode-arsip')->with('pesan_sukses', $pesan);
+        return redirect()->to(self::ALAMAT . '#mode-arsip')->with('pesan_jendela', JendelaPesan::simpan('Mode arsip disimpan', array_map(ucfirst(...), $berubah), $pesan));
     }
 
     /**

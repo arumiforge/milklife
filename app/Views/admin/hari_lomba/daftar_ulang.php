@@ -47,6 +47,8 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
 <?= $this->extend('tata_letak/admin_tw') ?>
 
 <?= $this->section('judul') ?>Daftar ulang<?= $this->endSection() ?>
+<?php // Tindakan berulang hari lomba: galat tetap kotak di atas isi, bukan jendela (F16-06, K322). ?>
+<?= $this->section('pesan_singkat') ?>1<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">

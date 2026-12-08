@@ -201,7 +201,7 @@ class PendaftaranController extends BaseController
             $alamat = self::ALAMAT . '/' . $hasil['gabung']['tujuan']['id'];
         }
 
-        return redirect()->to($alamat)->with('pesan_sukses', $pesan);
+        return redirect()->to($alamat)->with('pesan_jendela', pesan_jendela('Pendaftaran ditandai Lunas', [], 'sukses', $pesan));
     }
 
     public function menunggu(int $id): RedirectResponse
@@ -220,7 +220,7 @@ class PendaftaranController extends BaseController
             return redirect()->to($alamat)->with('pesan_galat', (string) $hasil['pesan']);
         }
 
-        return redirect()->to($alamat)->with('pesan_sukses', 'Status kembali menjadi Menunggu Konfirmasi Pembayaran. Nomor atlet (BIB) tetap.');
+        return redirect()->to($alamat)->with('pesan_jendela', pesan_jendela('Status pembayaran dikembalikan', [], 'sukses', 'Status kembali menjadi Menunggu Konfirmasi Pembayaran. Nomor atlet (BIB) tetap.'));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -238,12 +238,9 @@ class PendaftaranController extends BaseController
             return redirect()->to(self::ALAMAT)->with('pesan_galat', 'Pendaftaran ini tidak ditemukan. Mungkin sudah dihapus.');
         }
 
-        return redirect()->to(self::ALAMAT)->with(
-            'pesan_sukses',
-            'Pendaftaran ' . $hasil['id_pendaftaran'] . ' (' . $hasil['nama_sekolah'] . ') sudah dihapus beserta '
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Pendaftaran dihapus', [], 'sukses', 'Pendaftaran ' . $hasil['id_pendaftaran'] . ' (' . $hasil['nama_sekolah'] . ') sudah dihapus beserta '
             . $hasil['jumlah_atlet'] . ' atlet. NISN atletnya bisa didaftarkan lagi.'
-            . ($tinggal === [] ? '' : ' ' . TimTanpaPembayar::kalimatSesudah($tinggal)),
-        );
+            . ($tinggal === [] ? '' : ' ' . TimTanpaPembayar::kalimatSesudah($tinggal))));
     }
 
     /**
@@ -336,12 +333,19 @@ class PendaftaranController extends BaseController
         };
 
         $alihkan = redirect()->to(self::ALAMAT);
+        $judul   = ['lunas' => 'Pendaftaran ditandai Lunas', 'menunggu' => 'Status pembayaran dikembalikan'][$tindakan] ?? 'Pendaftaran dihapus';
 
+        // Tindakan massal: satu jendela berisi yang berhasil dan yang tidak diubah (K322).
         if ($berhasil > 0) {
-            $alihkan->with('pesan_sukses', $pesan);
+            $alihkan->with('pesan_jendela', pesan_jendela(
+                $judul,
+                $gagal,
+                $gagal === [] ? 'sukses' : 'peringatan',
+                $pesan . ($gagal === [] ? '' : ' ' . count($gagal) . ' pendaftaran tidak diubah:'),
+            ));
         }
 
-        if ($gagal !== []) {
+        if ($gagal !== [] && $berhasil === 0) {
             $alihkan->with('pesan_galat', count($gagal) . ' pendaftaran tidak diubah: ' . implode('; ', $gagal) . '.');
         }
 
@@ -478,12 +482,12 @@ class PendaftaranController extends BaseController
         }
 
         if ($json) {
-            session()->setFlashdata('pesan_sukses', $pesan);
+            session()->setFlashdata('pesan_jendela', pesan_jendela('Perubahan pendaftaran disimpan', [], 'sukses', $pesan));
 
             return $this->jawabJson(200, ['alamat' => site_url(self::ALAMAT . '/' . $id)]);
         }
 
-        return redirect()->to(self::ALAMAT . '/' . $id)->with('pesan_sukses', $pesan);
+        return redirect()->to(self::ALAMAT . '/' . $id)->with('pesan_jendela', pesan_jendela('Perubahan pendaftaran disimpan', [], 'sukses', $pesan));
     }
 
     /**

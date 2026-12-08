@@ -220,14 +220,15 @@ final class BerandaPengaturanTest extends UjiHalaman
 
         $xpath  = $this->xpathHtml(view('Tests\Support\Views\contoh_admin'));
         $sukses = $xpath->query('//main[@id="isi"]//*[@data-pesan="pesan_sukses"]')->item(0);
-        $galat  = $xpath->query('//main[@id="isi"]//*[@data-pesan="pesan_galat"]')->item(0);
+        // Di panel galat biasa tampil sebagai jendela "Belum berhasil" (F16-06, K322).
+        $galat  = $xpath->query('//main[@id="isi"]//dialog[@data-jendela-pesan][@data-jenis="galat"]')->item(0);
 
         $this->assertNotNull($sukses);
         $this->assertNotNull($galat);
         $this->assertSame('Data <acara> tersimpan.', $this->teks($sukses));
         $this->assertSame('status', $sukses->getAttribute('role'));
-        $this->assertSame('alert', $galat->getAttribute('role'));
-        $this->assertStringContainsString('bg-red-50', $galat->getAttribute('class'));
+        $this->assertTrue($sukses->hasAttribute('data-hilang-sendiri'), 'Pesan sukses singkat hilang sendiri.');
+        $this->assertStringContainsString('Tidak bisa dihapus. Matikan saja.', $galat->textContent);
         $this->assertSame(1, $xpath->query('.//button[@data-dismiss-target][.//*[@aria-label="Tutup pesan"]]', $sukses)->length);
 
         // Pesan berada paling atas isi halaman; jejak di kepala (F10-03, F15-37).

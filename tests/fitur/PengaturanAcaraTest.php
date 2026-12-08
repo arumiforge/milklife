@@ -80,7 +80,7 @@ final class PengaturanAcaraTest extends UjiBasisData
             'tempat' => 'Supersoccer Arena,  Kudus',
         ] + self::isianBenar());
 
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Data acara tersimpan.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Data acara disimpan');
 
         // Spasi berlebih dirapikan; seri dan tahun disimpan sebagai bilangan bulat.
         $this->assertSame('MilkLife Athletics Challenge', setting('Acara.nama'));
@@ -95,7 +95,7 @@ final class PengaturanAcaraTest extends UjiBasisData
     {
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['tanggal_selesai' => '2026-12-09'] + self::isianBenar());
 
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Data acara tersimpan.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Data acara disimpan');
         $this->assertSame('2026-12-09', setting('Acara.tanggal_selesai'));
     }
 

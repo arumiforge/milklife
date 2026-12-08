@@ -191,13 +191,18 @@ class CadanganController extends BaseController
             $otomatis,
         ));
 
-        $pesan = 'Cadangan berhasil diimpor. Semua data dan pengaturan sekarang sama dengan isi cadangan. Data sebelumnya disimpan sebagai ' . $otomatis . ' di daftar cadangan otomatis.';
+        $rincian = [
+            number_format($hasil['baris'], 0, ',', '.') . ' baris data dari ' . $hasil['tabel'] . ' tabel',
+            number_format($hasil['berkas'], 0, ',', '.') . ' berkas unggahan',
+            'Data sebelumnya disimpan sebagai ' . $otomatis . ' di daftar cadangan otomatis',
+        ];
 
-        if ($hasil['peringatan'] !== []) {
-            return redirect()->to(self::pil()->alamat('unduh'))->with('pesan_galat', $pesan . ' ' . implode(' ', $hasil['peringatan']));
-        }
-
-        return redirect()->to(self::pil()->alamat('unduh'))->with('pesan_sukses', $pesan);
+        return redirect()->to(self::pil()->alamat('unduh'))->with('pesan_jendela', pesan_jendela(
+            'Cadangan diimpor',
+            array_merge($rincian, $hasil['peringatan']),
+            $hasil['peringatan'] === [] ? 'sukses' : 'peringatan',
+            'Semua data dan pengaturan sekarang sama dengan isi cadangan.' . ($hasil['peringatan'] === [] ? '' : ' Ada yang perlu diperiksa.'),
+        ));
     }
 
     /**
@@ -268,12 +273,12 @@ class CadanganController extends BaseController
             $rahasia === '' ? '' : ', Secret Access Key baru',
         ));
 
-        return redirect()->to(self::pil()->alamat('r2'))->with('pesan_sukses', sprintf(
+        return redirect()->to(self::pil()->alamat('r2'))->with('pesan_jendela', pesan_jendela('Salinan ke Cloudflare R2 disimpan', [], 'sukses', sprintf(
             'Tersambung ke bucket %s dan pengaturan disimpan. Folder %s sekarang berisi %d berkas. Cadangan harian berikutnya ikut dikirim ke sana.',
             $isian['bucket'],
             $isian['folder'],
             count($hasil['berkas']),
-        ));
+        )));
     }
 
     public function periksaR2(): RedirectResponse
@@ -290,12 +295,12 @@ class CadanganController extends BaseController
             return redirect()->to(self::pil()->alamat('r2'))->with('pesan_galat', 'Sambungan ke Cloudflare R2 gagal. ' . $e->getMessage());
         }
 
-        return redirect()->to(self::pil()->alamat('r2'))->with('pesan_sukses', sprintf(
+        return redirect()->to(self::pil()->alamat('r2'))->with('pesan_jendela', pesan_jendela('Sambungan R2 diperiksa', [], 'sukses', sprintf(
             'Sambungan ke bucket %s baik: berkas uji tertulis dan folder %s berisi %d berkas.',
             $pengaturan['bucket'],
             $pengaturan['folder'],
             count($hasil['berkas']),
-        ));
+        )));
     }
 
     /**
@@ -321,7 +326,7 @@ class CadanganController extends BaseController
             $pengaturan['folder'],
         ));
 
-        return redirect()->to(self::pil()->alamat('r2'))->with('pesan_sukses', 'Salinan ke Cloudflare R2 dimatikan. Berkas yang sudah ada di bucket tidak dihapus; cadangan harian tetap dibuat di server.');
+        return redirect()->to(self::pil()->alamat('r2'))->with('pesan_jendela', pesan_jendela('Salinan ke Cloudflare R2 dimatikan', [], 'sukses', 'Salinan ke Cloudflare R2 dimatikan. Berkas yang sudah ada di bucket tidak dihapus; cadangan harian tetap dibuat di server.'));
     }
 
     /**

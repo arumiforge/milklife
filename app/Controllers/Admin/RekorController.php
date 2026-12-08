@@ -59,7 +59,7 @@ class RekorController extends BaseController
             return $this->formulir(null, $isian, $galat);
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Rekor tersimpan.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Rekor ditambahkan', [], 'sukses', 'Rekor tersimpan.'));
     }
 
     public function ubah(int $id): string
@@ -79,7 +79,7 @@ class RekorController extends BaseController
             return $this->formulir($rekor, $isian, $galat);
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Rekor diubah.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Rekor diubah', [], 'sukses', 'Rekor diubah.'));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -87,7 +87,7 @@ class RekorController extends BaseController
         $rekor = $this->cariIsianAdmin($id);
         $this->rekor->hapus($id);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Rekor ' . $rekor['nomor'] . ' ' . $rekor['kelompok_umur'] . ' dihapus.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Rekor dihapus', [], 'sukses', 'Rekor ' . $rekor['nomor'] . ' ' . $rekor['kelompok_umur'] . ' dihapus.'));
     }
 
     /**

@@ -276,7 +276,7 @@ final class PanelGabunganTest extends UjiBasisData
 
         // B (NPSN sama dengan A) digabung ke A yang Lunas lebih dulu.
         $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/pendaftaran/' . $b['pid'] . '/lunas'), 'admin/pendaftaran/' . $a['pid']);
-        $this->assertStringContainsString('Pendaftaran ' . $b['id_pendaftaran'] . ' digabung ke ' . $a['id_pendaftaran'], (string) $_SESSION['pesan_sukses']);
+        $this->assertStringContainsString('Pendaftaran ' . $b['id_pendaftaran'] . ' digabung ke ' . $a['id_pendaftaran'], (string) $_SESSION['pesan_jendela']['isi']);
         $this->assertSame(0, $this->db->table('pendaftaran')->where('id', $b['pid'])->countAllResults());
 
         $this->assertSame(['2001', '2002', '2003', '2004', '2005'], $this->nomorDada($a['pid']));

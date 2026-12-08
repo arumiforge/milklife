@@ -339,9 +339,9 @@ final class HalamanDepanLombaTest extends UjiBasisData
         $this->assertFalse($kotak->hasAttribute('checked'));
 
         // Dicentang lalu tidak dicentang: dimatikan.
-        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin($alamat, ['tampilkan_biaya' => '1']), $alamat, 'Isi halaman depan tersimpan.');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin($alamat, ['tampilkan_biaya' => '1']), $alamat, 'Isi halaman depan disimpan');
         $this->assertTrue($this->xpathDari($this->bukaSebagaiAdmin($alamat . '?tab=lomba'))->query($sakelar)->item(0)->hasAttribute('checked'));
-        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin($alamat, []), $alamat, 'Isi halaman depan tersimpan.');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin($alamat, []), $alamat, 'Isi halaman depan disimpan');
         $this->assertFalse(setting('HalamanDepan.tampilkan_biaya'));
         $this->assertFalse($this->xpathDari($this->bukaSebagaiAdmin($alamat . '?tab=lomba'))->query($sakelar)->item(0)->hasAttribute('checked'));
 
@@ -352,7 +352,7 @@ final class HalamanDepanLombaTest extends UjiBasisData
         $this->assertFalse(setting('HalamanDepan.tampilkan_biaya'));
 
         // Dicentang: dinyalakan lagi.
-        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin($alamat, ['tampilkan_biaya' => '1']), $alamat, 'Isi halaman depan tersimpan.');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin($alamat, ['tampilkan_biaya' => '1']), $alamat, 'Isi halaman depan disimpan');
         $this->assertTrue(setting('HalamanDepan.tampilkan_biaya'));
     }
 

@@ -142,6 +142,8 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
 <?= $this->extend('tata_letak/admin_tw') ?>
 
 <?= $this->section('judul') ?><?= esc($babak['nama']) ?> <?= esc($nomor['nama']) ?> <?= esc($nomor['kelompok_umur']) ?><?= $this->endSection() ?>
+<?php // Tindakan berulang hari lomba: galat tetap kotak di atas isi, bukan jendela (F16-06, K322). ?>
+<?= $this->section('pesan_singkat') ?>1<?= $this->endSection() ?>
 
 <?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [
     ['label' => 'Hasil lomba', 'alamat' => 'admin/hasil'],

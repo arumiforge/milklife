@@ -322,7 +322,7 @@ final class PengumumanTest extends UjiBasisData
     {
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, $isian);
         $hasil->assertRedirectTo(site_url(self::ALAMAT . '?tab=pengumuman'));
-        $hasil->assertSessionHas('pesan_sukses');
+        $hasil->assertSessionHas('pesan_jendela');
         service('superglobals')->setFilesArray([]);
     }
 

@@ -68,7 +68,7 @@ class TolakAtletController extends BaseController
             . ' Alasan dan rinciannya tampil di Cek Pendaftaran sampai atlet itu didaftarkan lagi.'
             . ($hasil['tim_ditinggalkan'] === [] ? '' : ' ' . TimTanpaPembayar::kalimatSesudah($hasil['tim_ditinggalkan']));
 
-        return redirect()->to(self::ALAMAT . '/' . $id)->with('pesan_sukses', $pesan);
+        return redirect()->to(self::ALAMAT . '/' . $id)->with('pesan_jendela', pesan_jendela('Atlet ditolak', [], 'sukses', $pesan));
     }
 
     /**

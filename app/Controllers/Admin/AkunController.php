@@ -123,7 +123,7 @@ class AkunController extends BaseController
 
         session()->set(SesiAdmin::KUNCI_NAMA, $isian['nama']);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', $juri ? 'Nama tersimpan.' : 'Nama dan nama pengguna tersimpan.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Akun disimpan', [], 'sukses', $juri ? 'Nama tersimpan.' : 'Nama dan nama pengguna tersimpan.'));
     }
 
     /**
@@ -191,7 +191,7 @@ class AkunController extends BaseController
         Factories::libraries(SesiAdmin::class)->perbaruiSidik((int) $admin['id']);
         session()->regenerate(true);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', self::PESAN_SANDI_DIGANTI);
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Kata sandi diganti', [], 'sukses', self::PESAN_SANDI_DIGANTI));
     }
 
     /**

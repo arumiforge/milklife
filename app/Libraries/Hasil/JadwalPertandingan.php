@@ -662,13 +662,13 @@ final class JadwalPertandingan
      * @param array<int|string, mixed> $isianButir
      * @param string|null              $dibuka     'Y-m-d H:i:s' saat halaman dibuka
      *
-     * @return array{babak: array<int, array<string, string>>, butir: array<int, array<string, string>>, tolak: string|null}
+     * @return array{babak: array<int, array<string, string>>, butir: array<int, array<string, string>>, tolak: string|null, ringkasan: string|null} `ringkasan` = kalimat Riwayat bila ada yang berubah (untuk jendela pesan, F16-06)
      *
      * @throws RuntimeException bila basis data gagal menyimpan; tidak ada yang berubah
      */
     public function simpanHari(string $hari, string $versi, array $isianBabak, array $isianButir, ?string $dibuka = null): array
     {
-        $hasil = ['babak' => [], 'butir' => [], 'tolak' => null];
+        $hasil = ['babak' => [], 'butir' => [], 'tolak' => null, 'ringkasan' => null];
 
         if (! self::hariSah($hari)) {
             return ['tolak' => $this->pesanVersi($hari, null)] + $hasil;
@@ -691,8 +691,9 @@ final class JadwalPertandingan
                 array_intersect_key($isianBabak, $data['babak']),
                 array_intersect_key($isianButir, $data['butir']),
                 true,
-                function (array $ubahBabak, array $ubahButir) use ($hari): void {
-                    (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::UBAH_JADWAL, self::ringkasanRiwayat($hari, $ubahBabak, $ubahButir));
+                function (array $ubahBabak, array $ubahButir) use ($hari, &$hasil): void {
+                    $hasil['ringkasan'] = self::ringkasanRiwayat($hari, $ubahBabak, $ubahButir);
+                    (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::UBAH_JADWAL, $hasil['ringkasan']);
                 },
             );
         } finally {

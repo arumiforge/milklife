@@ -61,7 +61,7 @@ class JadwalController extends BaseController
 
         $this->jadwal->insert($data);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Agenda "' . $data['judul'] . '" tersimpan.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Agenda ditambahkan', [], 'sukses', 'Agenda "' . $data['judul'] . '" tersimpan.'));
     }
 
     public function ubah(int $id): ResponseInterface|string
@@ -103,7 +103,7 @@ class JadwalController extends BaseController
 
         $this->jadwal->update($id, $data);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Perubahan agenda "' . $data['judul'] . '" tersimpan.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Agenda diubah', [], 'sukses', 'Perubahan agenda "' . $data['judul'] . '" tersimpan.'));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -116,7 +116,7 @@ class JadwalController extends BaseController
 
         $this->jadwal->delete($id);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Agenda "' . $jadwal['judul'] . '" sudah dihapus.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Agenda dihapus', [], 'sukses', 'Agenda "' . $jadwal['judul'] . '" sudah dihapus.'));
     }
 
     /**

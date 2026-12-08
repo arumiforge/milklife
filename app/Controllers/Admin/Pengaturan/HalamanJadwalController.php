@@ -49,7 +49,7 @@ class HalamanJadwalController extends BaseController
             setting('Denah.gambar', '');
             $unggahan->hapus($lama);
 
-            return redirect()->to($kembali)->with('pesan_sukses', 'Denah bawaan dipakai lagi di halaman Jadwal.');
+            return redirect()->to($kembali)->with('pesan_jendela', pesan_jendela('Denah dikembalikan ke bawaan', [], 'sukses', 'Denah bawaan dipakai lagi di halaman Jadwal.'));
         }
 
         $berkas = $this->request->getFile('denah');
@@ -70,6 +70,6 @@ class HalamanJadwalController extends BaseController
             $unggahan->hapus($lama);
         }
 
-        return redirect()->to($kembali)->with('pesan_sukses', 'Denah baru tersimpan dan tampil di halaman Jadwal.');
+        return redirect()->to($kembali)->with('pesan_jendela', pesan_jendela('Denah diganti', [], 'sukses', 'Denah baru tersimpan dan tampil di halaman Jadwal.'));
     }
 }

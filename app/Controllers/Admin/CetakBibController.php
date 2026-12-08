@@ -115,7 +115,7 @@ class CetakBibController extends BaseController
             return redirect()->to(self::ALAMAT)->with('pesan_galat', $e->getMessage());
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Tampilan BIB tersimpan. Periksa gambar contoh sebelum mencetak.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Tampilan BIB disimpan', [], 'sukses', 'Tampilan BIB tersimpan. Periksa gambar contoh sebelum mencetak.'));
     }
 
     public function contoh(): ResponseInterface

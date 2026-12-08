@@ -133,7 +133,7 @@ final class BatasUnggahTest extends UjiBasisData
         $hasil->assertOK();
 
         $xpath = $this->xpathDari($hasil);
-        $kotak = $xpath->query('//main//div[@data-pesan="pesan_galat"]')->item(0);
+        $kotak = $xpath->query('//main//dialog[@data-jendela-pesan][@data-jenis="galat"]')->item(0);
         $this->assertNotNull($kotak, 'Pesan galat tidak tampil di halaman pengaturan.');
         $this->assertStringContainsString('lebih dari batas ' . $this->batasTeks(), $kotak->textContent);
     }
@@ -253,7 +253,7 @@ final class BatasUnggahTest extends UjiBasisData
             'tanggal_selesai' => '2027-02-01',
         ]);
 
-        $this->assertBerhasilDialihkan($hasil, 'admin/pengaturan/acara', 'Data acara tersimpan.');
+        $this->assertBerhasilDialihkan($hasil, 'admin/pengaturan/acara', 'Data acara disimpan');
         $this->assertSame('Lomba Lari Karangan', setting('Acara.nama'));
     }
 

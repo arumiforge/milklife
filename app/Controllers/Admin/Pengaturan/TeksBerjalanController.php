@@ -74,7 +74,7 @@ class TeksBerjalanController extends BaseController
         $data['urutan'] = $this->butir->urutanBerikutnya();
         $id             = (int) $this->butir->insert($data);
 
-        return redirect()->to(self::ALAMAT . '#butir-' . $id)->with('pesan_sukses', $this->pesanTersimpan('Teks ditambahkan di urutan terakhir.'));
+        return redirect()->to(self::ALAMAT . '#butir-' . $id)->with('pesan_jendela', pesan_jendela('Teks berjalan ditambahkan', [], 'sukses', $this->pesanTersimpan('Teks ditambahkan di urutan terakhir.')));
     }
 
     public function ubah(int $id): ResponseInterface|string
@@ -109,7 +109,7 @@ class TeksBerjalanController extends BaseController
 
         $this->butir->update($id, $data);
 
-        return redirect()->to(self::ALAMAT . '#butir-' . $id)->with('pesan_sukses', $this->pesanTersimpan('Perubahan teks tersimpan.'));
+        return redirect()->to(self::ALAMAT . '#butir-' . $id)->with('pesan_jendela', pesan_jendela('Teks berjalan diubah', [], 'sukses', $this->pesanTersimpan('Perubahan teks tersimpan.')));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -122,7 +122,7 @@ class TeksBerjalanController extends BaseController
 
         $this->butir->delete($id);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Teks "' . self::ringkas((string) $baris['teks']) . '" sudah dihapus.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Teks berjalan dihapus', [], 'sukses', 'Teks "' . self::ringkas((string) $baris['teks']) . '" sudah dihapus.'));
     }
 
     /**

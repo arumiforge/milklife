@@ -18,8 +18,7 @@
  * jumlah terpilih, bilah yang muncul saat ada yang dicentang, kalimat
  * konfirmasi, dan baris di halaman tabel lain. Tanpa JavaScript bilahnya
  * selalu tampil dan centang di halaman yang tampil tetap terkirim. Ringkasan
- * hasil (`$ringkasanCara`, `GantiCaraStart::terapkan()`) tampil di kotak
- * pesan di atas daftar.
+ * hasil (`GantiCaraStart::jendela()`) tampil di jendela pesan (F16-06).
  *
  * @var CodeIgniter\View\View                                        $this
  * @var array<int, array{id: int, nama: string, aktif: bool}>        $kelompokUmur
@@ -32,11 +31,9 @@
  * @var int                                                          $tanpaCara nomor dilombakan tanpa cara start (F15-09)
  * @var array<string, int>                                           $jumlahCara kode cara start => banyak nomor (F16-11)
  * @var string                                                       $saringCara '' | belum | kode cara start (F16-11)
- * @var array<string, mixed>|null                                    $ringkasanCara hasil `GantiCaraStart::terapkan()` (F16-11)
  */
 
 use App\Libraries\Hasil\CaraStart;
-use App\Libraries\Hasil\GantiCaraStart;
 use App\Models\NomorLombaModel;
 
 $alamat = 'admin/pengaturan/nomor-lomba';
@@ -110,20 +107,6 @@ $ringkasTim = static function (array $nomor): string {
             </p>
             <?= komponen('tombol', ['label' => 'Tambah nomor lomba', 'href' => site_url($alamat . '/tambah' . ($saringKu !== 0 ? '?kelompok-umur=' . $saringKu : '')), 'ikon' => 'plus', 'kelas' => 'shrink-0 self-start']) ?>
         </div>
-
-        <?php if (is_array($ringkasanCara) && isset($ringkasanCara['cara'], $ringkasanCara['diubah'], $ringkasanCara['dilewati'])) : ?>
-            <?php ob_start() ?>
-                <p><?= esc(GantiCaraStart::teksRingkasan($ringkasanCara)) ?></p>
-                <?php if ($ringkasanCara['dilewati'] !== []) : ?>
-                    <ul class="mt-2 list-disc space-y-1 ps-5">
-                        <?php foreach ($ringkasanCara['dilewati'] as $lewat) : ?>
-                            <li data-dilewati="<?= esc((string) $lewat['alasan'], 'attr') ?>"><?= esc($lewat['nama']) ?>: <?= esc(GantiCaraStart::ALASAN[$lewat['alasan']] ?? (string) $lewat['alasan']) ?></li>
-                        <?php endforeach ?>
-                    </ul>
-                    <p class="mt-2">Nomor yang dilewati bisa diubah lewat tombol Ubah setelah hasilnya dikosongkan atau kunci daftar heat-nya dibuka. Untuk nomor yang sudah dibagi, centang "Hapus pembagian heat lama" lalu terapkan lagi.</p>
-                <?php endif ?>
-            <?= komponen('peringatan', ['jenis' => $ringkasanCara['dilewati'] === [] ? 'sukses' : 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'status', 'id' => 'ringkasan-cara-start-massal']]) ?>
-        <?php endif ?>
 
         <?php if ($jumlahBelum > 0) : ?>
             <?php ob_start() ?>

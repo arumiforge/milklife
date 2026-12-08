@@ -78,7 +78,7 @@ class KeputusanPanitiaController extends BaseController
             $pesan .= ' Jendelanya masih nonaktif; aktifkan di daftar jendela bila ingin tampil.';
         }
 
-        return redirect()->to(PengumumanController::pil()->alamat('jendela'))->with('pesan_sukses', $pesan);
+        return redirect()->to(PengumumanController::pil()->alamat('jendela'))->with('pesan_jendela', pesan_jendela('Keputusan resmi panitia disimpan', [], 'sukses', $pesan));
     }
 
     /**
@@ -92,7 +92,7 @@ class KeputusanPanitiaController extends BaseController
 
         (new RiwayatAdmin())->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::JENDELA_UBAH, 'Jendela "Keputusan resmi panitia" kembali ke teks bawaan.');
 
-        return redirect()->to(PengumumanController::pil()->alamat('jendela'))->with('pesan_sukses', 'Keputusan resmi panitia kembali ke teks bawaan.');
+        return redirect()->to(PengumumanController::pil()->alamat('jendela'))->with('pesan_jendela', pesan_jendela('Keputusan resmi panitia dikembalikan', [], 'sukses', 'Keputusan resmi panitia kembali ke teks bawaan.'));
     }
 
     /**

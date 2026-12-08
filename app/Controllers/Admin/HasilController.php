@@ -189,6 +189,7 @@ class HasilController extends BaseController
             return redirect()->to(site_url('admin/hasil/nomor/' . $id) . '#tambah-babak')
                 ->with('galat_babak', ['nama' => 'Pilih jenis babak: Penyisihan, Semi final, atau Final.'])
                 ->with('isian_babak', ['nama' => '', 'final' => false, 'isi' => $isi, 'dari_babak' => (string) $dari, 'jumlah_lolos' => $lolos])
+                ->with('pesan_singkat', true)
                 ->with('pesan_galat', 'Babak belum ditambahkan. Pilih jenis babaknya.');
         }
 
@@ -205,11 +206,12 @@ class HasilController extends BaseController
             return redirect()->to(site_url('admin/hasil/nomor/' . $id) . '#tambah-babak')
                 ->with('galat_babak', $hasil['galat'])
                 ->with('isian_babak', ['nama' => $nama, 'final' => $final, 'isi' => $isi, 'dari_babak' => (string) $dari, 'jumlah_lolos' => $lolos])
+                ->with('pesan_singkat', true)
                 ->with('pesan_galat', 'Babak belum ditambahkan. Periksa isian yang ditandai.');
         }
 
         return redirect()->to('admin/hasil/babak/' . $hasil['id'])
-            ->with('pesan_sukses', 'Babak ' . HasilLomba::rapikanNama($nama) . ' untuk ' . $nomor['nama'] . ' ditambahkan. Langkah berikutnya ada di kotak Alur isian: bagi heat dan kunci.');
+            ->with('pesan_jendela', pesan_jendela('Babak ditambahkan', [], 'sukses', 'Babak ' . HasilLomba::rapikanNama($nama) . ' untuk ' . $nomor['nama'] . ' ditambahkan. Langkah berikutnya ada di kotak Alur isian: bagi heat dan kunci.'));
     }
 
     public function terbitkan(int $id): RedirectResponse
@@ -218,7 +220,7 @@ class HasilController extends BaseController
         $this->hasil->terbitkan($id, true);
 
         return redirect()->to('admin/hasil/nomor/' . $id)
-            ->with('pesan_sukses', 'Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' terbit di halaman Hasil dan dihitung di klasemen publik.');
+            ->with('pesan_jendela', pesan_jendela('Hasil diterbitkan', [], 'sukses', 'Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' terbit di halaman Hasil dan dihitung di klasemen publik.'));
     }
 
     public function tarik(int $id): RedirectResponse
@@ -227,7 +229,7 @@ class HasilController extends BaseController
         $this->hasil->terbitkan($id, false);
 
         return redirect()->to('admin/hasil/nomor/' . $id)
-            ->with('pesan_sukses', 'Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' ditarik dari halaman publik.');
+            ->with('pesan_jendela', pesan_jendela('Hasil ditarik', [], 'sukses', 'Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' ditarik dari halaman publik.'));
     }
 
     public function unduh(int $id, string $jenis): ResponseInterface
@@ -297,6 +299,7 @@ class HasilController extends BaseController
             return redirect()->to('admin/hasil/babak/' . $id)
                 ->with('galat_hasil', $galat)
                 ->with('isian_hasil', $isian)
+                ->with('pesan_singkat', true)
                 ->with('pesan_galat', 'Hasil belum tersimpan: ' . count($galat) . ' isian belum benar. Perbaiki yang ditandai merah, lalu simpan lagi.');
         }
 
@@ -325,7 +328,7 @@ class HasilController extends BaseController
         $jumlah = $this->hasil->aturPeserta($id, $kunci);
 
         return redirect()->to('admin/hasil/babak/' . $id)
-            ->with('pesan_sukses', 'Peserta babak tersimpan: ' . $jumlah['tambah'] . ' ditambah, ' . $jumlah['hapus'] . ' dikeluarkan.');
+            ->with('pesan_jendela', pesan_jendela('Peserta babak disimpan', [], 'sukses', 'Peserta babak tersimpan: ' . $jumlah['tambah'] . ' ditambah, ' . $jumlah['hapus'] . ' dikeluarkan.'));
     }
 
     public function ubahBabak(int $id): RedirectResponse
@@ -345,10 +348,11 @@ class HasilController extends BaseController
         if ($galat !== []) {
             return redirect()->to(site_url('admin/hasil/babak/' . $id) . '#ubah-babak')
                 ->with('galat_ubah_babak', $galat)
+                ->with('pesan_singkat', true)
                 ->with('pesan_galat', 'Babak belum diubah. ' . implode(' ', $galat));
         }
 
-        return redirect()->to('admin/hasil/babak/' . $id)->with('pesan_sukses', 'Babak diubah.');
+        return redirect()->to('admin/hasil/babak/' . $id)->with('pesan_jendela', pesan_jendela('Babak diubah', [], 'sukses', 'Babak diubah.'));
     }
 
     public function hapusBabak(int $id): RedirectResponse
@@ -361,8 +365,8 @@ class HasilController extends BaseController
             return redirect()->to($ke)->with('pesan_galat', 'Babak ' . $babak['nama'] . ' sudah tidak ada. Mungkin baru saja dihapus admin lain.');
         }
 
-        return redirect()->to($ke)->with('pesan_sukses', 'Babak ' . $hapus['nama'] . ' beserta ' . $hapus['hasil'] . ' hasil dihapus dan dicatat di Riwayat.'
-            . ($hapus['terbit'] ? ' Hasil nomor ini masih terbit di halaman publik, kini tanpa babak itu.' : ''));
+        return redirect()->to($ke)->with('pesan_jendela', pesan_jendela('Babak dihapus', [], 'sukses', 'Babak ' . $hapus['nama'] . ' beserta ' . $hapus['hasil'] . ' hasil dihapus dan dicatat di Riwayat.'
+            . ($hapus['terbit'] ? ' Hasil nomor ini masih terbit di halaman publik, kini tanpa babak itu.' : '')));
     }
 
     /**

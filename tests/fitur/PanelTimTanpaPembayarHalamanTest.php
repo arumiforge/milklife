@@ -71,7 +71,7 @@ final class PanelTimTanpaPembayarHalamanTest extends UjiBasisData
         [$a, $b] = $this->contoh();
 
         $hapus = $this->kirimSebagaiAdmin('admin/pendaftaran/' . $a['id'] . '/hapus');
-        $this->assertStringContainsString("Kanga's Escape putra Regu A kini tanpa pembayar biaya regu", (string) session('pesan_sukses'));
+        $this->assertStringContainsString("Kanga's Escape putra Regu A kini tanpa pembayar biaya regu", (string) (session('pesan_jendela')['isi'] ?? ''));
         $hapus->assertRedirectTo(site_url('admin/pendaftaran'));
 
         // Rincian B: peringatan di kartu tim.
@@ -180,7 +180,7 @@ final class PanelTimTanpaPembayarHalamanTest extends UjiBasisData
 
         $this->kirimSebagaiAdmin('admin/pendaftaran/' . $a['id'], $isian);
 
-        $this->assertStringContainsString("Kanga's Escape putra Regu A kini tanpa pembayar biaya regu", (string) session('pesan_sukses'));
+        $this->assertStringContainsString("Kanga's Escape putra Regu A kini tanpa pembayar biaya regu", (string) (session('pesan_jendela')['isi'] ?? ''));
         $this->assertSame(1, (new Rekap())->ringkasan()['tim_tanpa_pembayar']);
     }
 

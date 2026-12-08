@@ -68,7 +68,7 @@ final class BibKhususHalamanTest extends UjiBasisData
         ]]);
 
         $hasil->assertRedirectTo(site_url(self::ALAMAT . '#bib-baru'));
-        $hasil->assertSessionHas('pesan_sukses', '2 BIB khusus dibuat: 2001 Sari Karangan (KU 10); 3001 Tamu Karangan (KU 12).');
+        $this->assertSame('2 BIB khusus dibuat: 2001 Sari Karangan (KU 10); 3001 Tamu Karangan (KU 12).', $_SESSION['pesan_jendela']['isi'] ?? null);
         $id = array_map('intval', array_column($this->db->table('bib_khusus')->orderBy('id')->get()->getResultArray(), 'id'));
         $hasil->assertSessionHas('bib_khusus_baru', $id);
 
@@ -148,12 +148,12 @@ final class BibKhususHalamanTest extends UjiBasisData
 
         $ubah = $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $id[0] . '/ubah', ['nama' => 'Benar Karangan', 'sekolah' => 'SD Karangan', 'ku' => (string) $this->idInduk['ku12']]);
         $ubah->assertRedirectTo(site_url(self::ALAMAT . '#bib-' . $id[0]));
-        $ubah->assertSessionHas('pesan_sukses');
+        $ubah->assertSessionHas('pesan_jendela');
         $this->assertSame(['nomor_dada' => '3001', 'nama' => 'Benar Karangan', 'sekolah' => 'SD Karangan'], $this->db->table('bib_khusus')->select('nomor_dada, nama, sekolah')->where('id', $id[0])->get()->getRowArray());
 
         $hapus = $this->kirimSebagaiAdmin(self::ALAMAT . '/hapus', ['id' => [(string) $id[0], (string) $id[1]]]);
         $hapus->assertRedirectTo(site_url(self::ALAMAT . '#daftar-bib-khusus'));
-        $hapus->assertSessionHas('pesan_sukses');
+        $hapus->assertSessionHas('pesan_jendela');
         $this->assertSame(0, $this->db->table('bib_khusus')->countAllResults());
 
         $this->kirimSebagaiAdmin(self::ALAMAT . '/hapus', ['id' => []])->assertSessionHas('pesan_galat', 'Pilih BIB khusus yang akan dihapus.');

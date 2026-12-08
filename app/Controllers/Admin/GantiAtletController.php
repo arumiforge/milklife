@@ -62,7 +62,7 @@ class GantiAtletController extends BaseController
             . ($hasil['cadangan'] ? 'Berikan BIB cadangan bernomor itu dan tulis nama serta sekolahnya' : 'Cetak BIB baru di menu Cetak BIB')
             . ', dan cetak ulang daftar heat bila sudah dibagikan.';
 
-        return redirect()->to(self::ALAMAT . '/' . $id)->with('pesan_sukses', $pesan);
+        return redirect()->to(self::ALAMAT . '/' . $id)->with('pesan_jendela', pesan_jendela('Atlet diganti', [], 'sukses', $pesan));
     }
 
     private function teks(string $kunci): string

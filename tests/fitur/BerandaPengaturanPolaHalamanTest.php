@@ -117,7 +117,7 @@ final class BerandaPengaturanPolaHalamanTest extends UjiBasisData
         $this->assertStringContainsString('Matikan saja', (string) session('pesan_galat'));
 
         $berikut = $this->withSession($_SESSION)->get(self::ALAMAT);
-        $pesan   = $this->xpathDari($berikut)->query('//main//*[@data-pesan="pesan_galat"][@role="alert"]')->item(0);
+        $pesan   = $this->xpathDari($berikut)->query('//main//dialog[@data-jendela-pesan][@data-jenis="galat"]')->item(0);
         $this->assertNotNull($pesan);
         $this->assertStringContainsString('Data nomor 7 sudah dipakai, jadi tidak bisa dihapus.', $pesan->textContent);
     }

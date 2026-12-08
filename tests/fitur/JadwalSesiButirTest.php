@@ -244,7 +244,7 @@ final class JadwalSesiButirTest extends UjiBasisData
         $hasil = (new ButirJadwal())->simpan(null, ['jenis' => 'upp', 'tanggal' => self::HARI1, 'jam' => '11.30', 'teks' => 'Juara umum']);
 
         $simpan = $this->simpanTab(self::HARI1, ['butir' => [$hasil['id'] => ['tanggal' => self::HARI2, 'jam' => '15.45']]]);
-        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan?hari=' . self::HARI1, 'Jadwal pertandingan tersimpan.');
+        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan?hari=' . self::HARI1, 'Jadwal pertandingan disimpan');
         $butir = (new ButirJadwal())->satu($hasil['id']);
         $this->assertSame([self::HARI2, '15:45'], [$butir['tanggal'], $butir['jam']]);
 
@@ -282,7 +282,7 @@ final class JadwalSesiButirTest extends UjiBasisData
             $babak['putra'] => ['tanggal' => self::HARI1, 'jam_mulai' => '08.00', 'lokasi' => '', 'nomor_acara' => '120'],
             $babak['putri'] => ['tanggal' => self::HARI1, 'jam_mulai' => '08.00', 'lokasi' => '', 'nomor_acara' => '120'],
         ]]);
-        $this->assertBerhasilDialihkan($sama, 'admin/jadwal-pertandingan?hari=belum', 'Jadwal pertandingan tersimpan.');
+        $this->assertBerhasilDialihkan($sama, 'admin/jadwal-pertandingan?hari=belum', 'Jadwal pertandingan disimpan');
         $this->assertSame([120, 120], [$this->acaraDb($babak['putra']), $this->acaraDb($babak['putri'])]);
 
         $beda = $this->simpanTab(self::HARI1, ['babak' => [
@@ -360,7 +360,7 @@ final class JadwalSesiButirTest extends UjiBasisData
 
         // Hari lama yang tidak diubah tidak menghalangi perubahan jam.
         $jam = $this->simpanTab('2026-11-30', ['babak' => [$babak['frog'] => ['tanggal' => '2026-11-30', 'jam_mulai' => '09.00', 'lokasi' => '']]]);
-        $this->assertBerhasilDialihkan($jam, 'admin/jadwal-pertandingan?hari=2026-11-30', 'Jadwal pertandingan tersimpan.');
+        $this->assertBerhasilDialihkan($jam, 'admin/jadwal-pertandingan?hari=2026-11-30', 'Jadwal pertandingan disimpan');
     }
 
     // ---------- Lembar juri dan Isian wasit ----------

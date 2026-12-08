@@ -68,7 +68,7 @@ class CarouselController extends BaseController
         $daftar[] = ['berkas' => $jalur, 'keterangan' => $keterangan];
         CarouselHalamanDepan::simpan($daftar);
 
-        return redirect()->to(self::alamat())->with('pesan_sukses', 'Foto ditambahkan ke carousel halaman depan.');
+        return redirect()->to(self::alamat())->with('pesan_jendela', pesan_jendela('Foto carousel ditambahkan', [], 'sukses', 'Foto ditambahkan ke carousel halaman depan.'));
     }
 
     public function geser(int $urutan, string $arah): RedirectResponse
@@ -106,7 +106,7 @@ class CarouselController extends BaseController
         VarianFoto::hapus($jalur);
         (new Unggahan())->hapus($jalur);
 
-        return redirect()->to(self::alamat())->with('pesan_sukses', 'Foto dihapus dari carousel halaman depan.');
+        return redirect()->to(self::alamat())->with('pesan_jendela', pesan_jendela('Foto carousel dihapus', [], 'sukses', 'Foto dihapus dari carousel halaman depan.'));
     }
 
     /**
