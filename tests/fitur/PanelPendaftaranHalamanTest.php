@@ -93,6 +93,19 @@ final class PanelPendaftaranHalamanTest extends UjiBasisData
         $this->assertStringContainsString('grid-cols-2', $xpath->query('//form[@id="saringan-pendaftaran"]')->item(0)->getAttribute('class'));
         $this->assertSame(2, $xpath->query('//*[@data-tombol-aksi]')->length);
 
+        // F15-35 (K304 butir 6): bilah aksi massal tersembunyi sampai ada baris dicentang,
+        // ditaruh setelah tabel dan lengket di bawah layar; tiga tindakan K76 tetap.
+        $bilah = $xpath->query('//form[@id="form-massal"][@data-bilah-massal]')->item(0);
+        $this->assertNotNull($bilah);
+        $this->assertTrue($bilah->hasAttribute('hidden'));
+        $this->assertStringContainsString('sticky', $bilah->getAttribute('class'));
+        $this->assertSame(1, $xpath->query('//table[@id="tabel-pendaftaran"]/following-sibling::form[@id="form-massal"]')->length);
+        $this->assertSame(['lunas', 'menunggu', 'hapus'], array_map(
+            static fn (DOMNode $b): string => $b->getAttribute('value'),
+            iterator_to_array($xpath->query('.//button[@name="tindakan"]', $bilah)),
+        ));
+        $this->assertSame(site_url('admin/pendaftaran/massal'), $bilah->getAttribute('action'));
+
         // Aset tabel dan bentuk kolom halaman ini.
         $this->assertStringContainsString(aset('js/tabel-admin.js'), (string) $hasil->response()->getBody());
         $this->assertLessThan(

@@ -10,6 +10,10 @@
  * - `#formulir-cari` / `#isian-id` (`data-isian-pindai`): untuk alat pindai
  *   USB/Bluetooth (mengetik lalu Enter) dan ketik ID. Di perangkat bertetikus
  *   isian ini selalu siap menerima ketikan (`aset/js/daftar-ulang.js`).
+ *   Isian yang sama menerima nama sekolah (F15-35, K304 butir 6); bila cocok
+ *   lebih dari satu pendaftaran tampil `#pilihan-sekolah` (sekolah, ID, jumlah
+ *   atlet, keadaan daftar ulang, `[data-pilihan]`) untuk dipilih satu.
+ *   Placeholder singkat (K308): "ID atau nama sekolah", catatan BIB "Diwakili guru".
  *
  * Kartu hasil `#hasil-daftar-ulang`: data sekolah, `#kartu-bib` (Ofisial
  * hadir, BIB diambil / batal), lalu `#daftar-atlet` dengan Ikut / Tidak ikut
@@ -21,9 +25,11 @@
  * @var CodeIgniter\View\View $this
  * @var string                $masukan isian sebelumnya bila tidak ditemukan
  * @var string|null           $galat
+ * @var list<array{id: int, id_pendaftaran: string, nama_sekolah: string, kabupaten: string, jumlah_atlet: int, keadaan: string}>|null $pilihan `DaftarUlangController::cariSekolah()`, bila cocok lebih dari satu
  * @var array{pendaftaran: array<string, mixed>, id: int, daftar_ulang: array<string, mixed>|null, atlet: list<array<string, mixed>>, digabung_dari: string|null}|null $hasil
  */
 
+use App\Controllers\Admin\DaftarUlangController;
 use App\Libraries\DataPendaftaran;
 use App\Libraries\HariLomba\AtletIkut;
 use App\Libraries\PesertaPublik;
@@ -60,14 +66,14 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
         </div>
 
         <form action="<?= site_url('admin/daftar-ulang') ?>" method="get" id="formulir-cari" class="mt-3">
-            <label class="<?= $label ?>" for="isian-id">Alat pindai atau ID pendaftaran</label>
+            <label class="<?= $label ?>" for="isian-id">Alat pindai, ID pendaftaran, atau nama sekolah</label>
             <div class="flex gap-2">
-                <input class="<?= $isian ?> flex-1 sm:text-sm" type="text" id="isian-id" name="id" value="<?= esc($masukan, 'attr') ?>" placeholder="Contoh: MAC2A0000126"
+                <input class="<?= $isian ?> flex-1 sm:text-sm" type="text" id="isian-id" name="id" value="<?= esc($masukan, 'attr') ?>" placeholder="ID atau nama sekolah"
                     autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" required data-isian-pindai aria-describedby="keterangan-pindai">
                 <?= komponen('tombol', ['label' => 'Cari', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'search', 'kelas' => 'min-h-12 shrink-0']) ?>
             </div>
             <p class="mt-1.5 text-sm text-gray-600" id="keterangan-pindai">
-                Alat pindai USB atau Bluetooth: arahkan ke kode QR, hasilnya terkirim sendiri. Bisa juga ketik ID pendaftaran lalu tekan Cari.
+                Alat pindai USB atau Bluetooth: arahkan ke kode QR, hasilnya terkirim sendiri. Bisa juga ketik ID pendaftaran (misalnya MAC2A0000126) atau paling sedikit 3 huruf nama sekolah, lalu tekan Cari.
             </p>
         </form>
 
@@ -92,6 +98,26 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
         <?php ob_start() ?>
             <p><?= esc($galat) ?></p>
         <?= komponen('peringatan', ['jenis' => 'bahaya', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'alert', 'id' => 'galat-cari']]) ?>
+    <?php endif ?>
+
+    <?php if ($pilihan !== null) : ?>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-pilihan-sekolah" id="pilihan-sekolah">
+            <h2 class="text-lg font-bold text-gray-900" id="judul-pilihan-sekolah"><?= count($pilihan) ?> pendaftaran cocok dengan "<?= esc($masukan) ?>"</h2>
+            <p class="mt-1 text-sm text-gray-600">Pilih pendaftaran sekolah yang datang.<?= count($pilihan) >= DaftarUlangController::BATAS_PILIHAN ? ' Hanya ' . DaftarUlangController::BATAS_PILIHAN . ' yang pertama ditampilkan. Ketik nama yang lebih lengkap bila sekolahnya belum ada.' : '' ?></p>
+            <ul class="mt-3 divide-y divide-gray-200 rounded-xl border border-gray-200">
+                <?php foreach ($pilihan as $pil) : ?>
+                    <?php $warnaPil = ['sudah' => 'hijau', 'belum' => 'kuning', 'menunggu' => 'abu'][$pil['keadaan']] ?? 'abu'; ?>
+                    <li class="relative flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2.5 hover:bg-primary-50" data-pilihan="<?= esc($pil['id_pendaftaran'], 'attr') ?>" data-keadaan-pilihan="<?= esc($pil['keadaan'], 'attr') ?>">
+                        <div class="min-w-0 flex-1 basis-56">
+                            <a class="font-semibold break-words text-primary-800 underline after:absolute after:inset-0 hover:no-underline" href="<?= site_url('admin/daftar-ulang') . '?id=' . rawurlencode($pil['id_pendaftaran']) ?>"><?= esc($pil['nama_sekolah']) ?></a>
+                            <p class="text-sm text-gray-600"><?= esc($pil['id_pendaftaran']) ?><?= $pil['kabupaten'] !== '' ? ' · ' . esc($pil['kabupaten']) : '' ?></p>
+                        </div>
+                        <p class="text-sm text-gray-700 tabular-nums" data-jumlah-atlet><?= (int) $pil['jumlah_atlet'] ?> atlet</p>
+                        <?= komponen('lencana', ['label' => DaftarUlangController::KEADAAN_PILIHAN[$pil['keadaan']] ?? $pil['keadaan'], 'warna' => $warnaPil]) ?>
+                    </li>
+                <?php endforeach ?>
+            </ul>
+        </section>
     <?php endif ?>
 
     <?php if ($p !== null) : ?>
@@ -183,7 +209,7 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
                             <details class="text-sm">
                                 <summary class="min-h-11 cursor-pointer py-2 font-semibold text-primary-700">Tambah catatan</summary>
                                 <label class="<?= $label ?>" for="catatan-bib">Catatan</label>
-                                <input class="<?= $isian ?> sm:text-sm" type="text" id="catatan-bib" name="catatan" maxlength="255" autocomplete="off" placeholder="Misalnya: diwakili guru olahraga">
+                                <input class="<?= $isian ?> sm:text-sm" type="text" id="catatan-bib" name="catatan" maxlength="255" autocomplete="off" placeholder="Diwakili guru">
                             </details>
                             <?= komponen('tombol', ['label' => 'Ofisial hadir, BIB diambil', 'tipe' => 'submit', 'varian' => 'oranye', 'ukuran' => 'besar', 'blok' => true, 'ikon' => 'ticket-check', 'atribut' => ['id' => 'tombol-bib']]) ?>
                         </form>

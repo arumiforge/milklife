@@ -1,8 +1,10 @@
 <?php
 
+use App\Controllers\Admin\DasborController;
 use App\Libraries\Panel\Rekap;
 use App\Libraries\Panel\RekapPdf;
 use CodeIgniter\HTTP\DownloadResponse;
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Test\TestResponse;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\Support\KirimFormulir;
@@ -538,8 +540,12 @@ final class PanelRekapTest extends UjiBasisData
         // F13-07: Atlet Lunas dan Entri nomor lomba hanya di Atlet unik, tidak diulang di Persiapan lomba.
         $this->assertSame(0, $xpath->query('//*[@data-persiapan="atlet_lunas"] | //*[@data-persiapan="entri"]')->length);
 
-        // Pendaftaran masih terbuka: belum ada kartu Tahap berikutnya.
-        $this->assertSame(0, $xpath->query('//*[@id="tahap-berikutnya"]')->length);
+        // Pendaftaran masih terbuka: belum ada kartu Tahap berikutnya dan Hari ini; susunan tetap (F15-35).
+        $this->assertSame(0, $xpath->query('//*[@id="tahap-berikutnya"] | //*[@id="hari-ini"]')->length);
+        $this->assertSame(['angka-pendaftaran', 'atlet-unik', 'angka-persiapan', 'angka-tambahan'], array_map(
+            static fn (DOMNode $n): string => $n->getAttribute('id'),
+            iterator_to_array($xpath->query('//*[@id="angka-pendaftaran" or @id="atlet-unik" or @id="angka-persiapan" or @id="angka-tambahan"]')),
+        ));
     }
 
     public function testDasborTahapBerikutnyaSetelahPendaftaranTutup(): void
@@ -573,6 +579,79 @@ final class PanelRekapTest extends UjiBasisData
         $this->assertSame('1 dari 5 atlet Lunas sudah punya BIB.', trim($xpath->query('//li[@data-langkah="bib"]//*[@data-keadaan-langkah]')->item(0)?->textContent ?? ''));
         $this->assertSame('Semua bukti bayar sudah diperiksa.', trim($xpath->query('//li[@data-langkah="bukti"]//*[@data-keadaan-langkah]')->item(0)?->textContent ?? ''));
         $this->assertSame(1, $xpath->query('//li[@data-langkah="bukti"][@data-selesai]')->length);
+    }
+
+    public function testDasborSusunanSetelahPendaftaranTutupDanKartuHariIni(): void
+    {
+        $this->isiContoh();
+        setting('Pendaftaran.akhir', '2026-01-02 00:00:00');
+        Time::setTestNow('2026-12-09 08:00:00', 'Asia/Jakarta');
+
+        try {
+            $atlet = (int) $this->db->table('atlet')->select('id')->get()->getRow('id');
+            $babak = function (string $nomor, string $tanggal): int {
+                $this->db->table('babak')->insert(['nomor_lomba_id' => $this->idInduk[$nomor], 'nama' => 'Final', 'final' => 1, 'urutan' => 1, 'tanggal' => $tanggal]);
+
+                return (int) $this->db->insertID();
+            };
+            // Hari ini: satu belum diisi, satu diisi belum terbit, satu terbit; besok tidak dihitung.
+            $babak('lari60putra', '2026-12-09');
+            $diisi = $babak('lari60putri', '2026-12-09');
+            $babak('frog', '2026-12-09');
+            $babak('kanga', '2026-12-10');
+            $this->db->table('hasil')->insert(['babak_id' => $diisi, 'atlet_id' => $atlet, 'prestasi' => 1000]);
+            $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['hasil_terbit_pada' => '2026-12-09 07:30:00']);
+
+            $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/dasbor'));
+
+            // F15-35 (K304 butir 4): pekerjaan lomba di atas, pendaftaran dan uang di bawah.
+            $urutan = array_map(
+                static fn (DOMNode $n): string => $n->getAttribute('id') !== '' ? $n->getAttribute('id') : 'keadaan',
+                iterator_to_array($xpath->query('//*[@id="tahap-berikutnya" or @id="angka-persiapan" or @id="hari-ini" or @aria-label="Keadaan pendaftaran" or @id="angka-pendaftaran" or @id="atlet-unik" or @id="angka-tambahan"]')),
+            );
+            $this->assertSame(['tahap-berikutnya', 'angka-persiapan', 'hari-ini', 'keadaan', 'angka-pendaftaran', 'atlet-unik', 'angka-tambahan'], $urutan);
+
+            $kartu = [];
+
+            foreach ($xpath->query('//*[@id="hari-ini"]//*[@data-hari-ini]') as $div) {
+                $kartu[$div->getAttribute('data-hari-ini')] = [
+                    trim($xpath->query('.//*[@data-nilai]', $div)->item(0)->textContent),
+                    $xpath->query('.//a', $div)->item(0)->getAttribute('href'),
+                ];
+            }
+
+            $hasil = site_url('admin/hasil') . '?hari=2026-12-09';
+            $this->assertSame([
+                'babak'  => ['3', $hasil],
+                'belum'  => ['1', $hasil . '&keadaan=belum'],
+                'diisi'  => ['1', $hasil . '&keadaan=diisi'],
+                'terbit' => ['1', $hasil . '&keadaan=terbit'],
+            ], $kartu);
+            $this->bukaSebagaiAdmin('admin/hasil?hari=2026-12-09&keadaan=belum')->assertOK();
+
+            // Hari tanpa babak: keterangan, tanpa angka.
+            Time::setTestNow('2026-12-11 08:00:00', 'Asia/Jakarta');
+            $kosong = $this->xpathDari($this->bukaSebagaiAdmin('admin/dasbor'));
+            $this->assertSame(1, $kosong->query('//*[@id="hari-ini"]//*[@data-hari-ini-kosong]')->length);
+            $this->assertSame(0, $kosong->query('//*[@data-hari-ini]')->length);
+        } finally {
+            Time::setTestNow();
+        }
+    }
+
+    public function testDasborHariIniMurni(): void
+    {
+        $babak = [
+            ['tanggal' => '2026-12-09', 'terbit' => false, 'ada_hasil' => false],
+            ['tanggal' => '2026-12-09', 'terbit' => false, 'ada_hasil' => true],
+            ['tanggal' => '2026-12-09', 'terbit' => true, 'ada_hasil' => true],
+            ['tanggal' => '2026-12-09', 'terbit' => true, 'ada_hasil' => false],
+            ['tanggal' => '2026-12-10', 'terbit' => false, 'ada_hasil' => false],
+            ['tanggal' => null, 'terbit' => false, 'ada_hasil' => false],
+        ];
+
+        $this->assertSame(['tanggal' => '2026-12-09', 'babak' => 4, 'belum' => 1, 'diisi' => 1, 'terbit' => 2], DasborController::hariIni($babak, '2026-12-09'));
+        $this->assertSame(['tanggal' => '2026-12-12', 'babak' => 0, 'belum' => 0, 'diisi' => 0, 'terbit' => 0], DasborController::hariIni($babak, '2026-12-12'));
     }
 
     public function testDasborKosongMenampilkanNol(): void

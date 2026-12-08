@@ -146,7 +146,7 @@ final class PanelAtletTest extends UjiBasisData
             $kolom[] = $th->getAttribute('data-kolom');
         }
 
-        $this->assertSame(['', 'nomor_dada', 'nama', 'nisn', 'jenis_kelamin', 'tanggal_lahir', 'kelompok_umur', 'nomor_lomba', 'nama_sekolah', 'id_pendaftaran', 'status'], $kolom);
+        $this->assertSame(['', 'nomor_dada', 'nama', 'nisn', 'jenis_kelamin', 'tanggal_lahir', 'kelompok_umur', 'nomor_lomba', 'nama_sekolah', 'id_pendaftaran', 'status', 'daftar_ulang'], $kolom);
         $this->assertSame('tautan', $xpath->query('.//th[@data-kolom="id_pendaftaran"]', $tabel)->item(0)->getAttribute('data-bentuk'));
         // Tanpa avatar atlet di panel (K262).
         $this->assertSame('', $xpath->query('.//th[@data-kolom="nama"]', $tabel)->item(0)->getAttribute('data-bentuk'));
@@ -159,7 +159,9 @@ final class PanelAtletTest extends UjiBasisData
         }
 
         // F12-08: saringan kabupaten/kota sekolah.
-        $this->assertSame(['kelompok_umur', 'jenis_kelamin', 'nomor_lomba', 'status', 'kabupaten'], $nama);
+        // F15-35: saringan daftar ulang (Ikut, Tidak ikut, Belum).
+        $this->assertSame(['kelompok_umur', 'jenis_kelamin', 'nomor_lomba', 'status', 'kabupaten', 'ikut'], $nama);
+        $this->assertSame(['', 'ikut', 'tidak', 'belum'], $this->nilaiPilihan($xpath, 'ikut'));
         $this->assertSame(['', (string) $this->idInduk['ku10'], (string) $this->idInduk['ku12'], (string) $this->idInduk['ku15']], $this->nilaiPilihan($xpath, 'kelompok_umur'));
         $this->assertSame(['', 'L', 'P'], $this->nilaiPilihan($xpath, 'jenis_kelamin'));
         $this->assertSame(['', 'lunas', 'menunggu'], $this->nilaiPilihan($xpath, 'status'));
@@ -332,16 +334,46 @@ final class PanelAtletTest extends UjiBasisData
 
         $baris = $this->bacaExcel($hasil);
         $this->assertSame(
-            ['BIB', 'Nama', 'NISN', 'Jenis kelamin', 'Tanggal lahir', 'Kelompok umur', 'Nomor lomba', 'Sekolah', 'ID pendaftaran', 'Status', 'Susulan'],
+            ['BIB', 'Nama', 'NISN', 'Jenis kelamin', 'Tanggal lahir', 'Kelompok umur', 'Nomor lomba', 'Sekolah', 'ID pendaftaran', 'Status', 'Daftar ulang', 'Susulan'],
             $baris[0],
         );
         $this->assertCount(8, $baris);
 
         $dewi = array_values(array_filter($baris, static fn (array $b): bool => $b[1] === 'Dewi Karangan'))[0];
-        $this->assertSame(['4001', 'Dewi Karangan', '0012345678', 'Perempuan', '1 Mei 2012', 'KU 15', 'Lari 80 m putri', 'SMP KARANGAN JAYA', $contoh['b']['id_pendaftaran'], 'Lunas', null], $dewi);
+        $this->assertSame(['4001', 'Dewi Karangan', '0012345678', 'Perempuan', '1 Mei 2012', 'KU 15', 'Lari 80 m putri', 'SMP KARANGAN JAYA', $contoh['b']['id_pendaftaran'], 'Lunas', 'Belum', null], $dewi);
 
         $budi = array_values(array_filter($baris, static fn (array $b): bool => $b[1] === 'Budi Karangan'))[0];
-        $this->assertSame([null, 'Budi Karangan', '9900200001', 'Laki-laki', '12 April 2017', 'KU 10', 'Lari 60 m putra, Frog Jump putra', 'SD KARANGAN MAJU', $contoh['a']['id_pendaftaran'], 'Menunggu', null], $budi);
+        $this->assertSame([null, 'Budi Karangan', '9900200001', 'Laki-laki', '12 April 2017', 'KU 10', 'Lari 60 m putra, Frog Jump putra', 'SD KARANGAN MAJU', $contoh['a']['id_pendaftaran'], 'Menunggu', 'Belum', null], $budi);
+    }
+
+    public function testKolomDanSaringanDaftarUlang(): void
+    {
+        $this->isiContoh();
+        $dewi = (int) $this->db->table('atlet')->where('nama', 'Dewi Karangan')->get()->getRow('id');
+        $siti = (int) $this->db->table('atlet')->where('nama', 'Siti Karangan')->get()->getRow('id');
+        $this->db->table('atlet')->where('id', $dewi)->update(['ikut' => 1]);
+        $this->db->table('atlet')->where('id', $siti)->update(['ikut' => 0]);
+
+        // Kolom Daftar ulang: Ikut, Tidak ikut, atau Belum (F15-35).
+        $perNama = array_column($this->data(['length' => '100'])['data'], 'daftar_ulang', 'nama');
+        $this->assertSame('Ikut', $perNama['Dewi Karangan']);
+        $this->assertSame('Tidak ikut', $perNama['Siti Karangan']);
+        $this->assertSame('Belum', $perNama['Budi Karangan']);
+
+        $this->assertSame(['Dewi Karangan'], $this->namaAtlet(['ikut' => 'ikut']));
+        $this->assertSame(['Siti Karangan'], $this->namaAtlet(['ikut' => 'tidak']));
+        $this->assertCount(5, $this->namaAtlet(['ikut' => 'belum']));
+        $this->assertCount(7, $this->namaAtlet(['ikut' => 'lain']));
+
+        // Excel dan PDF dengan saringan yang sama.
+        $baris = $this->bacaExcel($this->bukaSebagaiAdmin('admin/atlet/excel?' . http_build_query(['ikut' => 'ikut'])));
+        $this->assertCount(2, $baris);
+        $this->assertSame('Dewi Karangan', $baris[1][1]);
+        $this->assertSame('Ikut', $baris[1][array_search('Daftar ulang', $baris[0], true)]);
+        $this->assertCount(6, $this->bacaExcel($this->bukaSebagaiAdmin('admin/atlet/excel?' . http_build_query(['ikut' => 'belum']))));
+        $pdf = $this->bukaSebagaiAdmin('admin/atlet/pdf?' . http_build_query(['ikut' => 'tidak']));
+        $pdf->assertStatus(200);
+        $this->assertStringStartsWith('%PDF', (string) $pdf->response()->getBody());
     }
 
     public function testExcelMengikutiSaringanPencarianDanUrutan(): void

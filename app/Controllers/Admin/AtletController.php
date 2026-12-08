@@ -4,6 +4,7 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
 use App\Libraries\DataPendaftaran;
+use App\Libraries\HariLomba\AtletIkut;
 use App\Libraries\Panel\EksporExcel;
 use App\Libraries\Panel\EksporPdf;
 use App\Libraries\Panel\TabelSisiServer;
@@ -35,6 +36,9 @@ use CodeIgniter\HTTP\ResponseInterface;
  * Tombol "Urutkan nomor dada" membuka `admin/atlet/nomor-dada`
  * (`NomorDadaController`, K111).
  *
+ * Kolom dan saringan Daftar ulang (F15-35, K304 butir 6): Ikut, Tidak ikut,
+ * atau Belum (`atlet.ikut`, sama dengan `AtletIkut`), juga di Excel dan PDF.
+ *
  * Saringan nomor lomba memilih atlet yang ikut nomor itu (individu atau
  * beregu); atlet tetap tampil dengan semua nomor lombanya.
  */
@@ -49,6 +53,13 @@ class AtletController extends BaseController
      * @var array<string, string> kode status pembayaran => label
      */
     public const STATUS = ['lunas' => 'Lunas', 'menunggu' => 'Menunggu'];
+
+    /**
+     * Keadaan daftar ulang atlet (F15-35): kode `AtletIkut` => label singkat.
+     *
+     * @var array<string, string>
+     */
+    public const DAFTAR_ULANG = [AtletIkut::IKUT => 'Ikut', AtletIkut::TIDAK_IKUT => 'Tidak ikut', AtletIkut::BELUM => 'Belum'];
 
     public function index(): string
     {
@@ -106,6 +117,7 @@ class AtletController extends BaseController
             }],
             'status'    => ['Status', self::STATUS],
             'kabupaten' => ['Kabupaten/kota', null],
+            'ikut'      => ['Daftar ulang', self::DAFTAR_ULANG],
         ];
 
         return EksporPdf::dariExcel(
@@ -133,6 +145,7 @@ class AtletController extends BaseController
             'nama_sekolah'   => 'Sekolah',
             'id_pendaftaran' => 'ID pendaftaran',
             'status'         => 'Status',
+            'daftar_ulang'   => 'Daftar ulang',
             // Pendaftaran susulan buatan admin (F14-18, K258).
             'susulan'        => 'Susulan',
         ]);
@@ -163,6 +176,8 @@ class AtletController extends BaseController
                 'nama_sekolah'   => ['sql' => 'p.nama_sekolah', 'cari' => true],
                 'id_pendaftaran' => ['sql' => 'p.id_pendaftaran', 'cari' => true],
                 'status'         => ['sql' => 'p.status'],
+                // Ikut, Tidak ikut, lalu Belum (F15-35).
+                'daftar_ulang'   => ['sql' => 'COALESCE(a.ikut, -1)'],
             ],
             saringan: [
                 'kelompok_umur' => self::saringanId('a.kelompok_umur_id'),
@@ -171,12 +186,20 @@ class AtletController extends BaseController
                 'status'        => ['sql' => 'p.status', 'nilai' => array_keys(self::STATUS)],
                 // Kabupaten/kota sekolah pendaftarannya (F12-08).
                 'kabupaten'     => ['sql' => 'p.kabupaten', 'nilai' => Kabupaten::semua()],
+                // Keadaan daftar ulang atlet (F15-35).
+                'ikut'          => static fn (BaseBuilder $b, string $nilai): BaseBuilder => match ($nilai) {
+                    AtletIkut::IKUT       => $b->where('a.ikut', 1),
+                    AtletIkut::TIDAK_IKUT => $b->where('a.ikut', 0),
+                    AtletIkut::BELUM      => $b->where('a.ikut', null),
+                    default               => $b,
+                },
             ],
             urutBawaan: ['ku.urutan' => 'asc', 'a.nomor_dada' => 'asc', 'p.id' => 'asc', 'a.id' => 'asc'],
         ))->bentukBaris(static fn (array $baris): array => [
             'jenis_kelamin'  => DataPendaftaran::JENIS_KELAMIN[$baris['jenis_kelamin']] ?? $baris['jenis_kelamin'],
             'nomor_lomba'    => (string) ($baris['nomor_lomba'] ?? ''),
             'pendaftaran_id' => (int) $baris['pendaftaran_id'],
+            'daftar_ulang'   => self::DAFTAR_ULANG[AtletIkut::keadaan($baris['ikut'] ?? null)],
         ] + $baris);
     }
 
@@ -200,7 +223,7 @@ class AtletController extends BaseController
                 . ' WHERE an.atlet_id = a.id)';
 
             return $db->table('atlet a')
-                ->select('a.id, a.nomor_dada, a.nama, a.nisn, a.jenis_kelamin, a.tanggal_lahir')
+                ->select('a.id, a.nomor_dada, a.nama, a.nisn, a.jenis_kelamin, a.tanggal_lahir, a.ikut')
                 ->select('ku.nama AS kelompok_umur')
                 ->select($nomor . ' AS nomor_lomba', false)
                 ->select('p.id AS pendaftaran_id, p.id_pendaftaran, p.nama_sekolah, p.status, p.susulan')

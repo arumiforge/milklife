@@ -39,10 +39,18 @@
  * (`details#angka-tambahan`, terbuka bila ada bukti bayar yang perlu
  * diperiksa). Grafik terlipat F13-07 dipindah ke Analitik (F13-13).
  *
+ * F15-35 (K304 butir 4): setelah pendaftaran ditutup bagian disusun ulang
+ * (`$urutan`): Tahap berikutnya, Persiapan lomba, lalu `#hari-ini` (babak
+ * hari ini: semua, belum diisi, diisi belum terbit, terbit; `[data-hari-ini]`,
+ * bertautan ke `admin/hasil?hari=&keadaan=`), baru keadaan pendaftaran,
+ * ringkasan pendaftaran dan uang, Atlet unik, dan Angka lain. Selama
+ * pendaftaran belum tutup susunannya tetap.
+ *
  * @var CodeIgniter\View\View $this
  * @var array{pendaftaran: int, atlet: int, tim: int, sekolah: int, tagihan: int, lunas: int, belum: int, tim_tanpa_pembayar: int} $angka
  * @var array<string, int|float> $tambahan
  * @var array<string, int> $persiapan `RingkasanDasbor::persiapan()`
+ * @var array{tanggal: string, babak: int, belum: int, diisi: int, terbit: int}|null $hariIni `DasborController::hariIni()`, `null` selama pendaftaran belum tutup
  * @var array{atlet: int, putra: int, putri: int, entri: int, per_ku: list<array{nama: string, putra: int, putri: int, atlet: int, entri: int}>} $atletUnik semua status
  * @var array{atlet: int, putra: int, putri: int, entri: int, per_ku: list<array{nama: string, putra: int, putri: int, atlet: int, entri: int}>} $atletLunas pendaftaran Lunas
  * @var list<array{kunci: string, judul: string, ikon: string, tautan: list<array{label: string, alamat: string}>, keadaan: string, selesai: bool, tanggal: string|null, jarak: string|null}> $langkah kosong bila pendaftaran belum tutup
@@ -56,6 +64,7 @@
  */
 
 use App\Libraries\BukaTutupPendaftaran;
+use App\Libraries\Hasil\JadwalPertandingan;
 
 [$warnaKeadaan, $ikonKeadaan] = [
     BukaTutupPendaftaran::DISIAPKAN    => ['kuning', 'hourglass'],
@@ -83,6 +92,8 @@ $warnaIkon = [
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
+    <?php $bagian = []; ?>
+    <?php ob_start() ?>
     <?php
     // Kartu keadaan (F10-10): label kecil dan lencana, kalimat keadaan sebagai baris utama, tombol di bawahnya;
     // ilustrasi sapaan G10-08 di panel kanan, rata bawah, mulai md (hanya bila berkasnya ada).
@@ -110,7 +121,8 @@ $warnaIkon = [
             <div class="hidden w-48 shrink-0 items-end justify-center bg-linear-to-l from-primary-50 to-white px-4 pt-3 md:flex lg:w-60" aria-hidden="true"><?= $sapaan ?></div>
         <?php endif ?>
     </section>
-
+    <?php $bagian['keadaan'] = ob_get_clean() ?>
+    <?php ob_start() ?>
     <?php if ($langkah !== []) : ?>
     <section class="rounded-2xl border border-primary-200 bg-white p-4 shadow-lembut sm:p-5" id="tahap-berikutnya" aria-labelledby="judul-tahap-berikutnya">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -151,7 +163,42 @@ $warnaIkon = [
         </ol>
     </section>
     <?php endif ?>
-
+    <?php $bagian['tahap'] = ob_get_clean() ?>
+    <?php ob_start() ?>
+    <?php if ($hariIni !== null) : ?>
+    <?php $alamatHasil = static fn (string $keadaanHasil): string => site_url('admin/hasil') . '?' . http_build_query(array_filter(['hari' => $hariIni['tanggal'], 'keadaan' => $keadaanHasil])); ?>
+    <section class="rounded-2xl border border-primary-200 bg-white p-4 shadow-lembut sm:p-5" id="hari-ini" aria-labelledby="judul-hari-ini" data-tanggal="<?= esc($hariIni['tanggal'], 'attr') ?>">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="judul-hari-ini" class="text-lg font-bold text-gray-900">Hari ini</h2>
+            <p class="text-sm text-gray-600"><?= esc(JadwalPertandingan::namaHari($hariIni['tanggal'])) ?></p>
+        </div>
+        <?php if ($hariIni['babak'] === 0) : ?>
+            <p class="mt-2 text-sm text-gray-600" data-hari-ini-kosong>Tidak ada babak lomba di jadwal hari ini. <a class="font-semibold text-primary-700 underline hover:no-underline" href="<?= site_url('admin/jadwal-pertandingan') ?>">Lihat Jadwal pertandingan</a>.</p>
+        <?php else : ?>
+            <div class="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
+                <?php foreach ([
+                    // kunci => [label, ikon, keadaan saringan Hasil lomba (F15-34), warna ikon, keterangan]
+                    'babak'  => ['Babak hari ini', 'list-ordered', '', 'text-gray-400', 'Semua babak di jadwal hari ini'],
+                    'belum'  => ['Hasil belum diisi', 'clipboard-list', 'belum', 'text-oranye-600', 'dari ' . $hariIni['babak'] . ' babak hari ini'],
+                    'diisi'  => ['Diisi, belum terbit', 'hourglass', 'diisi', 'text-primary-600', 'Periksa lalu terbitkan'],
+                    'terbit' => ['Hasil terbit', 'trophy', 'terbit', 'text-green-700', 'dari ' . $hariIni['babak'] . ' babak hari ini'],
+                ] as $kunci => [$labelHari, $ikonHari, $saringHasil, $warnaHari, $keteranganHari]) : ?>
+                    <div class="relative rounded-2xl border border-gray-200 bg-white p-3 hover:border-primary-300 hover:bg-primary-50 sm:px-4" data-hari-ini="<?= $kunci ?>">
+                        <?= ikon($ikonHari, $warnaHari) ?>
+                        <p class="mt-1 text-2xl font-extrabold text-gray-900 tabular-nums" data-nilai><?= $angkaBiasa($hariIni[$kunci]) ?></p>
+                        <p class="text-sm font-medium text-gray-600">
+                            <a class="text-primary-800 underline after:absolute after:inset-0 hover:no-underline" href="<?= esc($alamatHasil($saringHasil), 'attr') ?>"><?= esc($labelHari) ?></a>
+                        </p>
+                        <p class="mt-0.5 text-xs text-gray-600" data-keterangan><?= esc($keteranganHari) ?></p>
+                    </div>
+                <?php endforeach ?>
+            </div>
+            <p class="mt-2 text-xs text-gray-600">Angka dihitung per babak. Tautannya membuka Hasil lomba yang tersaring hari ini, berisi nomor lomba.</p>
+        <?php endif ?>
+    </section>
+    <?php endif ?>
+    <?php $bagian['hari_ini'] = ob_get_clean() ?>
+    <?php ob_start() ?>
     <section aria-labelledby="judul-angka" id="angka-pendaftaran">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <h2 id="judul-angka" class="text-lg font-bold text-gray-900">Ringkasan pendaftaran</h2>
@@ -207,7 +254,8 @@ $warnaIkon = [
             </div>
         <?php endif ?>
     </section>
-
+    <?php $bagian['ringkasan'] = ob_get_clean() ?>
+    <?php ob_start() ?>
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="atlet-unik" aria-labelledby="judul-atlet-unik">
         <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <div class="min-w-0">
@@ -274,7 +322,8 @@ $warnaIkon = [
             </div>
         <?php endif ?>
     </section>
-
+    <?php $bagian['atlet_unik'] = ob_get_clean() ?>
+    <?php ob_start() ?>
     <section aria-labelledby="judul-persiapan" id="angka-persiapan">
         <h2 id="judul-persiapan" class="mb-3 text-lg font-bold text-gray-900">Persiapan lomba</h2>
         <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
@@ -314,7 +363,8 @@ $warnaIkon = [
             <?php endforeach; ?>
         </div>
     </section>
-
+    <?php $bagian['persiapan'] = ob_get_clean() ?>
+    <?php ob_start() ?>
     <?php // F13-07: jarang dipakai, jadi terlipat; terbuka sendiri bila ada bukti bayar yang perlu diperiksa. BIB terbit, atlet putra, dan atlet putri sudah ada di atas. ?>
     <?php $adaSorot = $tambahan['perlu_diperiksa'] > 0 || $tambahan['bukti_baru'] > 0; ?>
     <details class="group" id="angka-tambahan"<?= $adaSorot ? ' open' : '' ?>>
@@ -357,7 +407,8 @@ $warnaIkon = [
             <?php endforeach; ?>
         </div>
     </details>
-
+    <?php $bagian['tambahan'] = ob_get_clean() ?>
+    <?php ob_start() ?>
     <?php if ($angka['pendaftaran'] === 0) : ?>
     <section aria-labelledby="judul-kosong" data-dasbor-kosong>
         <?= komponen('kosong', [
@@ -370,5 +421,17 @@ $warnaIkon = [
         ]) ?>
     </section>
     <?php endif ?>
+    <?php $bagian['kosong'] = ob_get_clean() ?>
+    <?php
+    // F15-35 (K304 butir 4): setelah pendaftaran ditutup, pekerjaan lomba di atas
+    // (Tahap berikutnya, Persiapan lomba, Hari ini), pendaftaran dan uang di bawah.
+    $urutan = $hariIni !== null
+        ? ['tahap', 'persiapan', 'hari_ini', 'keadaan', 'ringkasan', 'atlet_unik', 'tambahan', 'kosong']
+        : ['keadaan', 'tahap', 'ringkasan', 'atlet_unik', 'persiapan', 'tambahan', 'kosong'];
+
+    foreach ($urutan as $kunciBagian) {
+        echo $bagian[$kunciBagian];
+    }
+    ?>
 </div>
 <?= $this->endSection() ?>
