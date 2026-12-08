@@ -12,7 +12,18 @@
  * - Ilustrasi nomor lomba hanya bila berkasnya ada (`IlustrasiBeranda::nomor()`, `is_file()`),
  *   gambar putra atau putri sesuai babak bila ada (K243), selain itu gambar lama.
  * - Tautan daftar seri (F9-08) tampil bila baris membawa `alamat_seri`.
- * - Kartu ajakan pasang aplikasi `tata_letak/_ajakan_aplikasi` di akhir (F13-09, K227).
+ * - Tanpa kartu ajakan pasang aplikasi (K300 butir 3, F15-33); butir Pasang
+ *   aplikasi di menu dan banner ponsel tetap.
+ * - Tombol Sekarang dan chip saring KU (F15-33, K303 butir 4) di
+ *   `[data-alat-jadwal]`, tersembunyi tanpa skrip; skripnya di
+ *   `aset/js/tabel-publik.js`. Sekarang tampil hanya bila tab yang dibuka
+ *   hari ini (WIB), menggulir ke acara yang sedang berlangsung atau
+ *   berikutnya, dan menyorot kartu ponsel serta baris tabelnya (pasangan
+ *   kartu dan baris lewat `data-kunci-acara`). Chip menyembunyikan acara KU
+ *   lain (`data-ku`); UPP dan ISHOMA tanpa `data-ku`, jadi tetap tampil.
+ *   Kartu ponsel acara Berlangsung berlatar oranye muda seperti barisnya.
+ * - Penjelasan (jam bisa bergeser, cara pakai Sekarang dan KU, isi denah)
+ *   terlipat di `seri/_keterangan` (K313); pita judul cukup satu kalimat.
  * - Kode (F11-07, K240; dulu "nomor acara") tampil bila ada babak hari itu
  *   yang punya kode.
  * - Baris sehari urut jam dan dikelompokkan per sesi bernomor lintas hari
@@ -43,9 +54,12 @@
  * @var list<array<string, mixed>> $grup     `SesiLomba::kelompokkan($baris, …)`
  * @var array<string, mixed>|null  $denah    `DenahVenue::gambar()`
  * @var DateTimeInterface          $kini
+ * @var array<string, string>      $kelompokUmur kunci `JadwalController::kunciKu()` => nama KU hari itu
  */
 
+use App\Controllers\JadwalController;
 use App\Libraries\Hasil\JadwalPertandingan;
+use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\IlustrasiBeranda;
 use App\Libraries\Istilah;
@@ -61,6 +75,10 @@ $babakHari   = array_values(array_filter(array_map(JadwalPertandingan::babakBari
 $adaLokasi   = in_array(true, array_map(static fn (array $b): bool => $b['lokasi'] !== '', $babakHari), true);
 $adaAcara    = in_array(true, array_map(static fn (array $b): bool => ($b['nomor_acara'] ?? null) !== null, $baris), true);
 $kolomTabel  = 7 + ($adaAcara ? 1 : 0);
+$kelompokUmur ??= [];
+
+// Penanda acara untuk tombol Sekarang dan chip KU (F15-33): kunci baris, jam, dan KU.
+$penanda = static fn (array $r, array $b): string => ' data-kunci-acara="' . esc($r['kunci'], 'attr') . '" data-jam="' . ($r['jam'] === null ? '' : esc(substr((string) $r['jam'], 0, 5), 'attr')) . '" data-ku="' . esc(JadwalController::kunciKu((string) $b['kelompok_umur']), 'attr') . '"';
 
 // Istilah (F15-13): putra/putri ("Mixed" tetap selama label Mix paket Indonesia), kelompok umur, dan babak.
 $istilah = static fn (array $b): array => [
@@ -122,7 +140,7 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
     'ikon'    => 'calendar-clock',
     'id'      => 'judul-jadwal-pertandingan',
     'gambar'  => 'judul/jadwal.webp',
-    'teks'    => 'Urutan lomba tiap hari. Jam bisa bergeser mengikuti jalannya lomba.',
+    'teks'    => 'Urutan lomba tiap hari.',
 ], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-xl px-4 py-6 sm:py-8">
@@ -153,6 +171,23 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
             </div>
         </div>
 
+        <?php // Alat Jadwal (F15-33, K303 butir 4): tampil lewat skrip saja. ?>
+        <div class="mt-4 flex items-center gap-2" hidden data-alat-jadwal data-jadwal-hari="<?= esc($dipilih, 'attr') ?>">
+            <?= komponen('tombol', ['label' => 'Sekarang', 'varian' => 'oranye', 'ikon' => 'clock', 'kelas' => 'shrink-0', 'atribut' => ['hidden' => true, 'data-sekarang' => '', 'title' => 'Lompat ke acara yang sedang atau akan berlangsung']]) ?>
+            <?php if (count($kelompokUmur) > 1) : ?>
+                <div class="-my-1 flex min-w-0 flex-1 gap-2 overflow-x-auto py-1 sm:flex-wrap sm:overflow-visible" role="group" aria-label="Saring <?= esc(mb_strtolower(Istilah::web('kelompok_umur')), 'attr') ?>" data-saring-ku>
+                    <button type="button" class="chip-ku" aria-pressed="true" data-ku-pilih="">Semua</button>
+                    <?php foreach ($kelompokUmur as $kunci => $nama) : ?>
+                        <button type="button" class="chip-ku" aria-pressed="false" data-ku-pilih="<?= esc($kunci, 'attr') ?>"><?= esc(Istilah::kelompokUmur($nama)) ?></button>
+                    <?php endforeach ?>
+                </div>
+            <?php endif ?>
+        </div>
+        <p class="mt-2 text-sm font-semibold text-gray-700 empty:hidden" role="status" aria-live="polite" data-saring-ku-status></p>
+        <?= view('seri/_keterangan', ['isi' => '<p>Jam bisa bergeser mengikuti jalannya lomba.</p>'
+            . '<p>Tombol Sekarang (hanya pada hari lomba) membawa Anda ke acara yang sedang berlangsung atau yang berikutnya. Pilih ' . esc(Istilah::web('ku')) . ' untuk melihat acara kelompok umur itu saja.</p>'
+            . (SeriLintasan::tampil() ? '<p>Ketuk Daftar ' . esc(mb_strtolower(Istilah::web('heat'))) . ' untuk melihat pembagian atlet tiap babak, dan Lihat hasil setelah hasil diumumkan.</p>' : ''), 'kelas' => 'mt-1'], ['saveData' => false]) ?>
+
         <?php foreach ($grup as $g) : ?>
             <section class="mt-6" <?= $g['nama'] === '' ? 'aria-label="' . esc('Jadwal ' . JadwalPertandingan::namaHari($dipilih), 'attr') . '"' : 'aria-labelledby="judul-sesi-' . esc($g['kunci'], 'attr') . '"' ?> data-sesi="<?= esc($g['kunci'], 'attr') ?>">
                 <?php if ($g['nama'] !== '') : ?>
@@ -182,7 +217,7 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
                         <?php $b = JadwalPertandingan::babakBaris($r); ?>
                         <?php if ($b === null) : ?><?php continue ?><?php endif ?>
                         <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor'], $b['jenis_kelamin']); $judul = $r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']; $t = $istilah($b); ?>
-                        <li class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>"<?= $r['jenis'] === 'komponen' ? ' data-komponen="' . $r['butir']['id'] . '"' : '' ?>>
+                        <li class="acara-jadwal rounded-2xl border p-4 shadow-lembut <?= $status === 'berlangsung' ? 'border-oranye-300 bg-oranye-50' : 'border-gray-200 bg-white' ?>" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>"<?= $r['jenis'] === 'komponen' ? ' data-komponen="' . $r['butir']['id'] . '"' : '' ?><?= $penanda($r, $b) ?>>
                             <div class="flex items-start gap-3">
                                 <div class="w-16 shrink-0 text-lg font-extrabold leading-tight text-oranye-700"><?= $r['jam'] === null ? '–<span class="block text-xs font-semibold text-gray-600">Jam menyusul</span>' : esc(jam_id($r['jam'])) ?></div>
                                 <div class="min-w-0 flex-1">
@@ -245,7 +280,7 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
                                 <?php $b = JadwalPertandingan::babakBaris($r); ?>
                                 <?php if ($b === null) : ?><?php continue ?><?php endif ?>
                                 <?php $status = JadwalPertandingan::status($b, $kini); $gambar = $ilustrasi($b['nomor'], $b['jenis_kelamin']); $judul = $r['jenis'] === 'komponen' ? $r['butir']['judul'] : $b['nomor']; $t = $istilah($b); ?>
-                                <tr class="<?= $status === 'berlangsung' ? 'bg-oranye-50' : 'odd:bg-white even:bg-primary-50' ?>" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>"<?= $r['jenis'] === 'komponen' ? ' data-komponen="' . $r['butir']['id'] . '"' : '' ?>>
+                                <tr class="acara-jadwal <?= $status === 'berlangsung' ? 'bg-oranye-50' : 'odd:bg-white even:bg-primary-50' ?>" data-babak="<?= $b['id'] ?>" data-status="<?= $status ?>"<?= $r['jenis'] === 'komponen' ? ' data-komponen="' . $r['butir']['id'] . '"' : '' ?><?= $penanda($r, $b) ?>>
                                     <?php if ($adaAcara) : ?><td class="px-4 py-3 font-bold whitespace-nowrap text-gray-900"><?= $r['nomor_acara'] ?? '–' ?></td><?php endif ?>
                                     <td class="px-4 py-3 text-base font-extrabold whitespace-nowrap text-oranye-700"><?= $r['jam'] === null ? '<span class="text-sm font-semibold text-gray-600">Menyusul</span>' : esc(jam_id($r['jam'])) ?></td>
                                     <td class="px-4 py-3">
@@ -286,7 +321,7 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
         ?>
         <section class="mt-10" aria-labelledby="judul-denah" data-denah>
             <h2 id="judul-denah" class="flex items-center gap-2 text-xl font-bold text-primary-900 sm:text-2xl"><?= ikon('map', 'size-6 shrink-0') ?>Denah venue</h2>
-            <p class="mt-1 text-gray-700">Letak lintasan, lapangan lompat dan lempar, area roll call, tenda medis, dan tribun. Ketuk gambar untuk memperbesar.</p>
+            <?= view('seri/_keterangan', ['isi' => '<p>Letak lintasan, lapangan lompat dan lempar, area roll call, tenda medis, dan tribun. Ketuk gambar untuk memperbesar.</p>', 'kelas' => 'mt-1'], ['saveData' => false]) ?>
             <a href="<?= esc($denah['alamat'], 'attr') ?>" class="group relative mt-3 block overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" aria-haspopup="dialog" data-perbesar-denah>
                 <img src="<?= esc($denah['alamat'], 'attr') ?>" alt="<?= esc($altDenah, 'attr') ?>" class="h-auto w-full"<?= $ukuranDenah ?> loading="lazy">
                 <span class="absolute right-3 bottom-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-900/90 px-4 text-sm font-semibold text-white group-hover:bg-primary-800"><?= ikon('zoom-in', 'size-4') ?>Perbesar denah</span>
@@ -308,11 +343,6 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
             <p class="border-t border-white/15 px-4 py-2 text-center text-xs text-gray-300">Geser untuk melihat bagian lain. Cubit, putar roda tetikus, atau pakai tombol + dan − untuk memperbesar.</p>
         </dialog>
     <?php endif ?>
-
-    <?php // Kartu ajakan pasang aplikasi (F13-09, K227), tampil bila peramban bisa memasangnya. ?>
-    <div class="mt-10" hidden data-butir-aplikasi="pasang">
-        <?= view('tata_letak/_ajakan_aplikasi', ['teks' => 'Jadwal setiap hari lomba terbuka langsung dari layar utama HP Anda, tanpa mengetik alamat web.'], ['saveData' => false]) ?>
-    </div>
 </div>
 <?= $this->endSection() ?>
 

@@ -11,6 +11,12 @@
  * Judul kolom BIB, Sekolah, dan Kelompok umur memakai label web Pengaturan >
  * Istilah (F15-13).
  *
+ * Paginasi bernomor (F15-33, K303 butir 7): Sebelumnya, nomor halaman dengan
+ * elipsis (`PesertaPublik::halamanTombol()`, misalnya 1 2 3 … 83), dan
+ * Berikutnya; halaman aktif `aria-current="page"`. Semua tautan membawa
+ * kueri saringan yang sama (`PesertaPublik::kueri()`) dan `data-ke-halaman`,
+ * jadi `peserta.js` memuatnya tanpa memuat ulang halaman.
+ *
  * @var array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
  * @var array{baris: list<array<string, mixed>>, total: int, halaman: int, jumlah_halaman: int, per_halaman: int}|null $hasil null bila pembatas laju menolak
  */
@@ -71,10 +77,22 @@ $alamat   = static function (int $halaman) use ($saring): string {
         </div>
 
         <?php if ($hasil['jumlah_halaman'] > 1) : ?>
-            <nav class="mt-6 flex flex-wrap items-center justify-between gap-3" aria-label="Halaman daftar peserta" data-halaman-peserta>
-                <?= komponen('tombol', ['label' => 'Sebelumnya', 'href' => $alamat(max(1, $hasil['halaman'] - 1)), 'varian' => 'kedua', 'ikon' => 'chevron-left', 'nonaktif' => $hasil['halaman'] <= 1, 'atribut' => ['data-ke-halaman' => 'sebelum', 'rel' => 'prev']]) ?>
-                <p class="order-first w-full text-center text-sm text-gray-700 sm:order-none sm:w-auto" data-posisi-halaman>Halaman <?= $hasil['halaman'] ?> dari <?= $hasil['jumlah_halaman'] ?></p>
-                <?= komponen('tombol', ['label' => 'Berikutnya', 'href' => $alamat(min($hasil['jumlah_halaman'], $hasil['halaman'] + 1)), 'varian' => 'kedua', 'ikon' => 'chevron-right', 'ikonKanan' => true, 'nonaktif' => $hasil['halaman'] >= $hasil['jumlah_halaman'], 'atribut' => ['data-ke-halaman' => 'berikut', 'rel' => 'next']]) ?>
+            <nav class="mt-6" aria-label="Halaman daftar peserta" data-halaman-peserta>
+                <div class="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
+                    <?= komponen('tombol', ['label' => 'Sebelumnya', 'href' => $alamat(max(1, $hasil['halaman'] - 1)), 'varian' => 'kedua', 'ikon' => 'chevron-left', 'nonaktif' => $hasil['halaman'] <= 1, 'atribut' => ['data-ke-halaman' => 'sebelum', 'rel' => 'prev']]) ?>
+                    <ol class="order-last flex w-full flex-wrap items-center justify-center gap-1 sm:order-none sm:w-auto" data-nomor-halaman>
+                        <?php foreach (PesertaPublik::halamanTombol($hasil['halaman'], $hasil['jumlah_halaman']) as $nomorHalaman) : ?>
+                            <?php if ($nomorHalaman === null) : ?>
+                                <li class="inline-flex size-11 items-center justify-center text-gray-500" aria-hidden="true" data-elipsis>…</li>
+                            <?php else : ?>
+                                <?php $aktif = $nomorHalaman === $hasil['halaman']; ?>
+                                <li><a href="<?= esc($alamat($nomorHalaman), 'attr') ?>" class="nomor-halaman" aria-label="Halaman <?= $nomorHalaman ?>"<?= $aktif ? ' aria-current="page"' : '' ?> data-ke-halaman="<?= $nomorHalaman ?>"><?= $nomorHalaman ?></a></li>
+                            <?php endif ?>
+                        <?php endforeach ?>
+                    </ol>
+                    <?= komponen('tombol', ['label' => 'Berikutnya', 'href' => $alamat(min($hasil['jumlah_halaman'], $hasil['halaman'] + 1)), 'varian' => 'kedua', 'ikon' => 'chevron-right', 'ikonKanan' => true, 'nonaktif' => $hasil['halaman'] >= $hasil['jumlah_halaman'], 'atribut' => ['data-ke-halaman' => 'berikut', 'rel' => 'next']]) ?>
+                </div>
+                <p class="mt-2 text-center text-sm text-gray-700" data-posisi-halaman>Halaman <?= $hasil['halaman'] ?> dari <?= $hasil['jumlah_halaman'] ?></p>
             </nav>
         <?php endif ?>
     <?php endif ?>

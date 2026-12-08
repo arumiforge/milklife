@@ -636,6 +636,83 @@ final class SeriLintasanTest extends UjiBasisData
         }
     }
 
+    public function testHalamanBabakRingkasLompatHeatDanCariAtlet(): void
+    {
+        setting('HalamanDepan.tampil_seri', true);
+        $babak = $this->penyisihanDanFinal(20);
+        $seri  = new SeriLintasan();
+        $seri->bagiOtomatis($babak['penyisihan'], ['jumlah_seri' => 3]);
+        $this->assertNull($seri->kunci($babak['penyisihan'], true));
+
+        $halaman = $this->get('jadwal/' . $babak['penyisihan']);
+        $halaman->assertOK();
+        $xpath = $this->xpathDari($halaman);
+        $this->assertSame(3, $xpath->query('//*[@data-daftar-seri]/section[@data-seri]')->length);
+
+        // Alur babak hanya ringkasan: tanpa nama atlet yang sudah tertulis di heat (K303 butir 5).
+        $this->assertSame(0, $xpath->query('//*[@data-bagan]//*[@data-peserta-bagan]')->length);
+        $bagan = (string) $xpath->query('//*[@data-bagan]')->item(0)?->textContent;
+        foreach ($xpath->query('//*[@data-daftar-seri]//li[@data-peserta]//span[contains(@class, "font-bold")]') as $nama) {
+            $this->assertStringNotContainsString(trim($nama->textContent), $bagan);
+        }
+        $this->assertGreaterThan(0, $xpath->query('//*[@data-daftar-seri]//li[@data-peserta]//span[contains(@class, "font-bold")]')->length);
+        $this->assertSame('3 heat · 20 atlet', trim((string) $xpath->query('//*[@data-bagan-babak="' . $babak['penyisihan'] . '"]//*[@data-ringkas-bagan]')->item(0)?->textContent));
+        $this->assertSame(0, $xpath->query('//*[@data-lolos-bagan]')->length);
+
+        // K313: arti Q dan cara babak berlanjut terlipat di <details> yang tertutup.
+        $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)]/summary')->length);
+        $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)]//p[contains(., "berarti lolos ke babak berikutnya")]')->length);
+        $this->assertSame(0, $xpath->query('//p[contains(., "berarti lolos ke babak berikutnya")][not(ancestor::details)]')->length);
+
+        // Lompat antar-heat (lebih dari 2 heat), target berjangkar dengan scroll-margin.
+        $lompat = $xpath->query('//nav[@data-lompat-seri]//a');
+        $this->assertSame(['#seri-1', '#seri-2', '#seri-3'], array_map(static fn (DOMElement $a): string => $a->getAttribute('href'), iterator_to_array($lompat)));
+        $this->assertSame('Heat 1', trim($lompat->item(0)->textContent));
+        $this->assertStringContainsString('target-jangkar', $xpath->query('//section[@id="seri-2"]')->item(0)->getAttribute('class'));
+
+        // Cari atlet: kotak tersembunyi sampai skrip memasangnya; baris membawa teks cari.
+        $this->assertSame(1, $xpath->query('//*[@data-cari-atlet][@hidden][@data-cari-wadah="[data-daftar-seri]"][@data-cari-baris="[data-peserta]"]//input[@type="search"][@data-cari-atlet-isian]')->length);
+        $this->assertStringContainsString('js/cari-atlet.js', $halaman->getBody());
+        $pertama = $xpath->query('//*[@data-daftar-seri]//li[@data-peserta]')->item(0);
+        $this->assertStringContainsString(trim($xpath->query('.//span[contains(@class, "font-bold")]', $pertama)->item(0)->textContent), $pertama->getAttribute('data-cari'));
+
+    }
+
+    public function testAlurBabakPublikMenulisYangLolosSetelahTerbit(): void
+    {
+        setting('HalamanDepan.tampil_seri', true);
+        $babak = $this->penyisihanDanFinal(12);
+        $seri  = new SeriLintasan();
+        $seri->bagiOtomatis($babak['penyisihan'], ['benih' => 7]);
+        $seri->kunci($babak['penyisihan'], true);
+        $baris = $this->barisHasil($babak['penyisihan']);
+        $isian = [];
+
+        foreach ($baris as $i => $b) {
+            $isian[$b['id']] = ['prestasi' => number_format((900 + 10 * $i) / 100, 2, ',', ''), 'keterangan' => '', 'peringkat' => (string) ($i + 1), 'urutan_tiba' => '1', 'lintasan' => (string) $b['lintasan']];
+        }
+
+        $this->assertSame([], (new HasilLomba())->simpanHasil($babak['penyisihan'], $isian));
+        $lolos = array_map(static fn (array $b): string => 'a:' . $b['atlet_id'], array_slice($baris, 0, 4));
+        $this->kirimSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan'] . '/susun', ['tujuan' => (string) $babak['final'], 'lolos' => $lolos, 'jumlah_seri' => '']);
+
+        // Belum terbit: tanpa daftar lolos.
+        $this->assertSame(0, $this->xpathDari($this->get('jadwal/' . $babak['penyisihan']))->query('//*[@data-lolos-bagan]')->length);
+
+        (new HasilLomba())->terbitkan($this->idInduk['lari60putra'], true);
+        $xpath = $this->xpathDari($this->get('jadwal/' . $babak['penyisihan']));
+        $this->assertSame(4, $xpath->query('//*[@data-bagan-babak="' . $babak['penyisihan'] . '"]//*[@data-lolos-bagan]/li[.//*[@data-tanda-lolos="Q"]]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-bagan]//*[@data-peserta-bagan]')->length, 'Tetap tanpa daftar nama lengkap.');
+        $this->assertSame(2, $xpath->query('//*[@data-daftar-seri]/section[@data-seri]')->length);
+        $this->assertSame(0, $xpath->query('//nav[@data-lompat-seri]')->length, 'Dua heat: tanpa tautan lompat.');
+
+        // Halaman hasil satu nomor: kotak cari yang sama, mencari baris tabel tampilan yang tampil.
+        $hasil = $this->get('hasil/' . $this->idInduk['lari60putra']);
+        $hasil->assertOK();
+        $this->assertSame(1, $this->xpathDari($hasil)->query('//*[@data-hasil-nomor]//*[@data-cari-atlet][@hidden][@data-cari-wadah="[data-hasil-nomor]"][@data-cari-baris="tbody tr"]//input[@type="search"]')->length);
+        $this->assertStringContainsString('js/cari-atlet.js', $hasil->getBody());
+    }
+
     // ---------- Unduhan ----------
 
     public function testUnduhDaftarSeriPerNomorDanPerHari(): void

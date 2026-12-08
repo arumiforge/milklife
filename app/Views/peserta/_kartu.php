@@ -5,8 +5,11 @@
  * Nomor atlet berjudul "BIB" (K248); nomor lomba berupa `lencana` (K247).
  * Istilah (F15-13): BIB, kelompok umur (KU), Putra/Putri, dan kata kategori
  * di nama nomor memakai label web Pengaturan > Istilah.
+ * Lencana nomor lomba menaut ke hasil nomor itu atau halaman babaknya bila
+ * ada alamatnya (F15-33, K303 butir 7, `PesertaPublik`), ditandai
+ * `data-tautan-nomor`; tanpa alamat tetap lencana biasa.
  *
- * @var array{nama: string, sekolah: string, nomor_atlet: string|null, kelompok_umur: string, jenis_kelamin: string, nomor: list<string>} $p
+ * @var array{nama: string, sekolah: string, nomor_atlet: string|null, kelompok_umur: string, jenis_kelamin: string, nomor: list<array{nama: string, alamat: string|null}>} $p
  * @var string $bentuk kartu | baris
  */
 
@@ -27,6 +30,18 @@ $namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
     $nama,
     1,
 );
+// Lencana nomor lomba, bertautan bila ada alamat; target sentuh 44 piksel tanpa membesarkan lencananya.
+$lencanaNomor = static function (array $n) use ($namaNomor): string {
+    $label = $namaNomor($n['nama']);
+
+    if ($n['alamat'] === null) {
+        return komponen('lencana', ['label' => $label]);
+    }
+
+    return '<a href="' . esc($n['alamat'], 'attr') . '" class="group inline-flex min-h-11 items-center rounded-md focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" data-tautan-nomor>'
+        . komponen('lencana', ['label' => $label, 'kelas' => 'underline decoration-primary-300 underline-offset-2 group-hover:bg-primary-200 group-hover:decoration-primary-800'])
+        . '</a>';
+};
 ?>
 <?php if ($bentuk === 'kartu') : ?>
 <li class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut" data-peserta>
@@ -41,9 +56,9 @@ $namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
             <span class="block text-xl leading-tight font-extrabold tabular-nums" data-isi="nomor_atlet"><?= esc($nomorAtlet ?? '–') ?></span>
         </div>
     </div>
-    <ul class="mt-3 flex flex-wrap gap-1.5" aria-label="Nomor lomba" data-isi="nomor">
+    <ul class="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1" aria-label="Nomor lomba" data-isi="nomor">
         <?php foreach ($p['nomor'] as $n) : ?>
-            <li><?= komponen('lencana', ['label' => $namaNomor($n)]) ?></li>
+            <li><?= $lencanaNomor($n) ?></li>
         <?php endforeach ?>
     </ul>
 </li>
@@ -54,9 +69,9 @@ $namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
     <td class="px-4 py-3" data-isi="sekolah"><?= esc($p['sekolah']) ?></td>
     <td class="px-4 py-3 whitespace-nowrap"><span data-isi="kelompok_umur"><?= esc($kelompokUmur) ?></span> · <span data-isi="jenis_kelamin"><?= esc($jenisKelamin) ?></span></td>
     <td class="px-4 py-3">
-        <ul class="flex flex-wrap gap-1.5" aria-label="Nomor lomba" data-isi="nomor">
+        <ul class="flex flex-wrap items-center gap-x-1.5 gap-y-1" aria-label="Nomor lomba" data-isi="nomor">
             <?php foreach ($p['nomor'] as $n) : ?>
-                <li><?= komponen('lencana', ['label' => $namaNomor($n)]) ?></li>
+                <li><?= $lencanaNomor($n) ?></li>
             <?php endforeach ?>
         </ul>
     </td>

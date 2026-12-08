@@ -13,12 +13,19 @@
  * Istilah (F15-13): nama babak, judul heat atau kelompok, lintasan, dan
  * tanda lolos Q memakai label web Pengaturan > Istilah.
  *
+ * Publik ringkas (F15-33, K303 butir 5): tiap babak hanya nama, jadwal,
+ * keadaan, dan jumlah heat dan atlet (`data-ringkas-bagan`); setelah hasil
+ * terbit ditambah daftar yang lolos (`data-lolos-bagan`). Daftar nama lengkap
+ * per heat hanya di panel admin, karena halaman publik sudah menulisnya di
+ * atas bagan.
+ *
  *     <?= view('seri/_bagan', ['bagan' => $bagan, 'jenisHasil' => 'waktu', 'publik' => true, 'aktif' => 12], ['saveData' => false]) ?>
  *
  * @var list<array<string, mixed>> $bagan      `SeriLintasan::bagan()`
  * @var string                     $jenisHasil jenis hasil nomor
  * @var bool                       $publik     tautan ke halaman publik (true) atau admin (false)
  * @var int|null                   $aktif      id babak yang sedang dibuka
+ * @var bool|null                  $beregu     nomor beregu: jumlah ditulis "regu" (publik)
  */
 
 use App\Libraries\Hasil\CaraStart;
@@ -30,6 +37,7 @@ use App\Libraries\Istilah;
 $warnaStatus = ['belum' => 'abu', 'berlangsung' => 'oranye', 'selesai' => 'hijau'];
 $ikonStatus  = ['belum' => 'clock', 'berlangsung' => 'circle-play', 'selesai' => 'circle-check'];
 $aktif     ??= null;
+$beregu    ??= false;
 $jumlah      = count($bagan);
 ?>
 <ol class="grid grid-cols-1 gap-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-0" data-bagan>
@@ -56,7 +64,7 @@ $jumlah      = count($bagan);
                 </header>
                 <p class="mt-1 text-sm text-gray-600">
                     <?= esc(JadwalPertandingan::awalanAcara($b['nomor_acara'] ?? null)) ?><?= $b['tanggal'] === null ? 'Jadwal menyusul' : esc(JadwalPertandingan::namaHari($b['tanggal']) . ($b['jam'] === null ? '' : ', ' . jam_id($b['jam']))) ?>
-                    <?php if ($b['jumlah_seri'] > 1 && $kolom['seri'] !== null) : ?> · <?= $b['jumlah_seri'] ?> <?= esc($sebutSeri) ?><?php endif ?>
+                    <?php if (! $publik && $b['jumlah_seri'] > 1 && $kolom['seri'] !== null) : ?> · <?= $b['jumlah_seri'] ?> <?= esc($sebutSeri) ?><?php endif ?>
                 </p>
                 <?php if ($b['peringkat_gabungan']) : ?>
                     <p class="mt-1 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>Peringkat gabungan semua <?= esc($sebutSeri) ?> menurut waktu.</p>
@@ -69,6 +77,39 @@ $jumlah      = count($bagan);
                     <p class="mt-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
                         <?= $publik ? 'Daftar peserta diumumkan setelah panitia menyusunnya' . ($i > 0 ? ', biasanya setelah babak sebelumnya selesai.' : '.') : 'Belum ada peserta.' ?>
                     </p>
+                <?php elseif ($publik) : ?>
+                    <?php
+                    // Ringkas (F15-33): jumlah heat dan atlet, lalu yang lolos setelah hasil terbit.
+                    $jumlahAtlet = array_sum(array_map('count', $b['seri']));
+                    $lolos       = [];
+
+                    foreach ($b['seri'] as $peserta) {
+                        foreach ($peserta as $p) {
+                            if (isset($b['tanda'][$p['kunci']])) {
+                                $lolos[] = $p + ['tanda' => $b['tanda'][$p['kunci']]];
+                            }
+                        }
+                    }
+
+                    $teksJumlah = ($kolom['seri'] === null ? CaraStart::judulSeri($b['cara_start'], $kolom, array_key_first($b['seri'])) : count($b['seri']) . ' ' . $sebutSeri)
+                        . ' · ' . $jumlahAtlet . ' ' . ($beregu ? 'regu' : 'atlet');
+                    ?>
+                    <p class="mt-2 text-sm font-semibold text-primary-900" data-ringkas-bagan><?= esc($teksJumlah) ?></p>
+                    <?php if ($lolos !== []) : ?>
+                        <p class="mt-3 text-sm font-bold text-green-800">Lolos (<?= count($lolos) ?>)</p>
+                        <ul class="mt-1 divide-y divide-gray-100 rounded-lg border border-gray-100" data-lolos-bagan>
+                            <?php foreach ($lolos as $p) : ?>
+                                <li class="flex items-center gap-2 bg-green-50 px-2 py-1.5 text-sm">
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block font-semibold break-words text-gray-900"><?= esc($p['nama']) ?></span>
+                                        <span class="block truncate text-gray-600"><?= esc($p['sekolah']) ?></span>
+                                    </span>
+                                    <?php if (($p['prestasi_teks'] ?? '') !== '') : ?><span class="shrink-0 font-semibold text-gray-700"><?= esc($p['prestasi_teks']) ?></span><?php endif ?>
+                                    <span class="shrink-0 rounded-md bg-green-700 px-1.5 py-0.5 text-xs font-bold text-white" title="Lolos ke babak berikutnya" data-tanda-lolos="<?= $p['tanda'] ?>"><?= esc(Istilah::kode($p['tanda'])) ?></span>
+                                </li>
+                            <?php endforeach ?>
+                        </ul>
+                    <?php endif ?>
                 <?php else : ?>
                     <div class="mt-3 space-y-3">
                         <?php foreach ($b['seri'] as $nomorSeri => $peserta) : ?>

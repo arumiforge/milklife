@@ -32,6 +32,8 @@ use DateTimeImmutable;
  *   dikelompokkan per sesi bernomor lintas hari (F13-04, K219–K221,
  *   `JadwalPertandingan::barisHari()`, `SesiLomba::kelompokkan()`), di
  *   halaman dan di PDF. Denah venue (K222, `DenahVenue`) di bawah jadwal.
+ * - Chip saring kelompok umur (F15-33, K303 butir 4): daftar KU yang punya
+ *   acara di hari terpilih, kunci `kunciKu()` dipakai `data-ku` di view.
  */
 class JadwalController extends BaseController
 {
@@ -88,6 +90,19 @@ class JadwalController extends BaseController
 
         $baris = $hari === null ? [] : JadwalPertandingan::barisHari($hari, $semua, $butir, true);
 
+        // Chip saring kelompok umur (F15-33, K303 butir 4): KU yang punya acara hari itu, urut angka.
+        $kelompokUmur = [];
+
+        foreach ($baris as $r) {
+            $b = JadwalPertandingan::babakBaris($r);
+
+            if ($b !== null) {
+                $kelompokUmur[self::kunciKu((string) $b['kelompok_umur'])] = (string) $b['kelompok_umur'];
+            }
+        }
+
+        uasort($kelompokUmur, strnatcasecmp(...));
+
         return view('jadwal/index', [
             'namaAcara' => (new IsiHalamanDepan())->acara()['nama'],
             'hari'      => $hariAda,
@@ -96,7 +111,18 @@ class JadwalController extends BaseController
             'grup'      => $hari === null ? [] : SesiLomba::kelompokkan($baris, (new SesiLomba())->perHari()[$hari] ?? []),
             'denah'     => DenahVenue::gambar(),
             'kini'      => $kini,
+            'kelompokUmur' => $kelompokUmur,
         ]);
+    }
+
+    /**
+     * Kunci chip saring kelompok umur di halaman Jadwal (F15-33): "KU 10" → "ku-10".
+     */
+    public static function kunciKu(string $kelompokUmur): string
+    {
+        $kunci = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($kelompokUmur)), '-');
+
+        return $kunci === '' ? 'ku' : $kunci;
     }
 
     public function pdf(string $tanggal): ResponseInterface

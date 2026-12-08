@@ -18,6 +18,10 @@
  * (`localStorage` `milklife-tampilan-hasil`) dan dipasang di `<html
  * data-tampilan-hasil>` oleh `aset/js/tampilan-hasil.js` di `<head>` sebelum
  * halaman tergambar; tanpa JavaScript lembar resmi yang tampil.
+ *
+ * Cari atlet (F15-33, K303 butir 6): kotak `seri/_cari_atlet` mencari baris
+ * tabel di tampilan yang sedang tampil (`aset/js/cari-atlet.js`); tanpa skrip
+ * kotak tidak tampil.
  */
 
 use App\Libraries\Hasil\JadwalPertandingan;
@@ -61,11 +65,15 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
         . komponen('tombol_unduh', ['tambat' => 'tengah', 'jenis' => 'excel', 'href' => site_url('hasil/' . $nomor['id'] . '/excel'), 'label' => 'Unduh Excel hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])]),
 ], ['saveData' => false]) ?>
 
-<div class="mx-auto max-w-screen-xl space-y-8 px-4 py-8 sm:py-10">
+<div class="mx-auto max-w-screen-xl space-y-8 px-4 py-8 sm:py-10" data-hasil-nomor>
     <?php if (! $dilombakan) : ?>
         <p class="text-gray-700" data-tidak-dilombakan><?= esc($nomor['keterangan']) ?> Nomor ini tidak masuk klasemen sekolah.</p>
     <?php elseif ($babak === []) : ?>
         <p class="text-gray-600">Belum ada babak.</p>
+    <?php endif ?>
+
+    <?php if ($dilombakan && $babak !== []) : ?>
+        <?= view('seri/_cari_atlet', ['wadah' => '[data-hasil-nomor]', 'baris' => 'tbody tr', 'kelas' => 'mx-auto max-w-5xl'], ['saveData' => false]) ?>
     <?php endif ?>
 
     <?php if ($resmi !== null) : ?>
@@ -99,4 +107,10 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
     <?php endforeach ?>
     </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('skrip') ?>
+<?php if ($dilombakan && $babak !== []) : ?>
+    <script src="<?= aset('js/cari-atlet.js') ?>"></script>
+<?php endif ?>
 <?= $this->endSection() ?>

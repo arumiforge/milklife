@@ -215,15 +215,15 @@ final class PesertaPublikTest extends UjiBasisData
         $this->assertNotContains(null, $nomorAtlet);
 
         $budi = array_values(array_filter($hasil['baris'], static fn (array $b): bool => $b['nama'] === 'Budi Karangan'))[0];
-        $this->assertSame(['Lari 60 m putra', 'Frog Jump putra'], $budi['nomor']);
+        $this->assertSame([['nama' => 'Lari 60 m putra', 'alamat' => null], ['nama' => 'Frog Jump putra', 'alamat' => null]], $budi['nomor']);
         $this->assertSame('KU 10', $budi['kelompok_umur']);
         $this->assertSame('Putra', $budi['jenis_kelamin']);
 
         // K108: sekolah dengan dua regu menulis nama regunya; regu tunggal tanpa nama regu.
-        $nomorMaju = array_merge(...array_column($peta['SD KARANGAN MAJU'], 'nomor'));
+        $nomorMaju = array_column(array_merge(...array_column($peta['SD KARANGAN MAJU'], 'nomor')), 'nama');
         $this->assertContains("Kanga's Escape putra Regu A", $nomorMaju);
         $this->assertContains("Kanga's Escape putra Regu B", $nomorMaju);
-        $nomorLain = array_merge(...array_column($peta['SD KARANGAN LAIN'], 'nomor'));
+        $nomorLain = array_column(array_merge(...array_column($peta['SD KARANGAN LAIN'], 'nomor')), 'nama');
         $this->assertContains("Kanga's Escape putra", $nomorLain);
         $this->assertNotContains("Kanga's Escape putra Regu A", $nomorLain);
     }
@@ -351,6 +351,83 @@ final class PesertaPublikTest extends UjiBasisData
         // Saringan ikut di tautan halaman.
         $saring = $this->xpathDari($this->get('peserta?q=urut&jk=L'));
         $this->assertSame(1, $saring->query('//a[@data-ke-halaman="berikut"][@href="' . site_url('peserta') . '?q=urut&jk=L&halaman=2"]')->length);
+    }
+
+    public function testPaginasiBernomorDenganElipsis(): void
+    {
+        $this->assertSame([1], PesertaPublik::halamanTombol(1, 1));
+        $this->assertSame([1, 2, null, 83], PesertaPublik::halamanTombol(1, 83));
+        $this->assertSame([1, 2, 3, 4, null, 83], PesertaPublik::halamanTombol(3, 83));
+        $this->assertSame([1, null, 4, 5, 6, null, 83], PesertaPublik::halamanTombol(5, 83));
+        $this->assertSame([1, null, 82, 83], PesertaPublik::halamanTombol(83, 83));
+        $this->assertSame([1, 2, 3, 4, 5], PesertaPublik::halamanTombol(3, 5));
+        $this->assertSame([1, null, 82, 83], PesertaPublik::halamanTombol(99, 83), 'Halaman di luar jangkauan dijepit.');
+
+        $besar = $this->buatPendaftaranPanel([
+            'sekolah' => ['nama' => 'SD KARANGAN BESAR', 'npsn' => '99999915'],
+            'atlet'   => array_map(fn (int $i): array => $this->atletPanel(['nama' => sprintf('Atlet Urut %03d', $i)]), range(1, 101)),
+        ]);
+        (new StatusPembayaran())->tandaiLunas($besar['id']);
+        setting('HalamanDepan.tampil_peserta', true);
+
+        // 101 atlet = 6 halaman; halaman 5: 1 … 4 5 6, Sebelumnya dan Berikutnya, saringan ikut.
+        $xpath = $this->xpathDari($this->get('peserta?q=urut&halaman=5'));
+        $nomor = $xpath->query('//nav[@data-halaman-peserta]//ol[@data-nomor-halaman]/li');
+        $this->assertSame(['1', '…', '4', '5', '6'], array_map(static fn (DOMElement $li): string => trim($li->textContent), iterator_to_array($nomor)));
+        $this->assertSame(1, $xpath->query('//li[@data-elipsis][@aria-hidden="true"]')->length);
+        $aktif = $xpath->query('//ol[@data-nomor-halaman]//a[@aria-current="page"]');
+        $this->assertSame(1, $aktif->length);
+        $this->assertSame('5', trim($aktif->item(0)->textContent));
+        $this->assertSame(site_url('peserta') . '?q=urut&halaman=4', $xpath->query('//ol[@data-nomor-halaman]//a[@data-ke-halaman="4"]')->item(0)->getAttribute('href'));
+        $this->assertSame(site_url('peserta') . '?q=urut', $xpath->query('//ol[@data-nomor-halaman]//a[@data-ke-halaman="1"]')->item(0)->getAttribute('href'));
+        $this->assertSame(1, $xpath->query('//a[@data-ke-halaman="sebelum"][@href="' . site_url('peserta') . '?q=urut&halaman=4"]')->length);
+        $this->assertSame(1, $xpath->query('//a[@data-ke-halaman="berikut"][@href="' . site_url('peserta') . '?q=urut&halaman=6"]')->length);
+
+        // Potongan untuk skrip membawa paginasi yang sama.
+        $potongan = $this->xpathDari($this->potongan('q=urut&halaman=6'));
+        $this->assertSame('6', trim($potongan->query('//a[@aria-current="page"]')->item(0)->textContent));
+    }
+
+    public function testLencanaNomorLombaBertautanKeBabakAtauHasil(): void
+    {
+        $this->siapkanPeserta();
+        setting('HalamanDepan.tampil_peserta', true);
+        $hasil = new App\Libraries\Hasil\HasilLomba();
+        $seri  = new App\Libraries\Hasil\SeriLintasan();
+
+        // Belum ada babak dikunci dan belum ada hasil: lencana biasa tanpa tautan.
+        $xpath = $this->xpathDari($this->get('peserta?q=Budi'));
+        $this->assertSame(0, $xpath->query('//a[@data-tautan-nomor]')->length);
+        $this->assertSame(2, $xpath->query('//ul[@data-isi="nomor"]/li[normalize-space()="Lari 60 m putra"]')->length);
+
+        // K313: petunjuk cari dan tautan nomor lomba terlipat di <details> yang tertutup.
+        $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)]//p[contains(., "Ketuk nomor lomba")]')->length);
+        $this->assertSame(0, $xpath->query('//p[contains(., "Ketuk nomor lomba")][not(ancestor::details)]')->length);
+
+        // Lari 60 m: Penyisihan dan Final dikunci, tautan ke babak terakhir yang dikunci.
+        $penyisihan = $hasil->tambahBabak($this->idInduk['lari60putra'], 'Penyisihan', false, 'semua')['id'];
+        $final      = $hasil->tambahBabak($this->idInduk['lari60putra'], 'Final', true, 'semua')['id'];
+        $seri->bagiOtomatis($penyisihan);
+        $this->assertNull($seri->kunci($penyisihan, true));
+        setting('HalamanDepan.tampil_seri', true);
+
+        $xpath = $this->xpathDari($this->get('peserta?q=Budi'));
+        $this->assertSame(2, $xpath->query('//a[@data-tautan-nomor][@href="' . site_url('jadwal/' . $penyisihan) . '"][normalize-space()="Lari 60 m putra"]')->length, 'Kartu dan baris tabel.');
+
+        $seri->bagiOtomatis($final);
+        $this->assertNull($seri->kunci($final, true));
+        $xpath = $this->xpathDari($this->get('peserta?q=Budi'));
+        $this->assertSame(2, $xpath->query('//a[@data-tautan-nomor][@href="' . site_url('jadwal/' . $final) . '"]')->length);
+
+        // Frog Jump sudah terbit: tautan ke hasil nomor, walau halaman heat mati.
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['hasil_terbit_pada' => '2026-12-09 10:00:00']);
+        setting('HalamanDepan.tampil_seri', false);
+        $xpath = $this->xpathDari($this->potongan('q=Budi'));
+        $this->assertSame(2, $xpath->query('//a[@data-tautan-nomor][@href="' . site_url('hasil/' . $this->idInduk['frog']) . '"][normalize-space()="Frog Jump putra"]')->length);
+        $this->assertSame(0, $xpath->query('//a[@data-tautan-nomor][contains(@href, "/jadwal/")]')->length, 'Halaman heat mati: tanpa tautan babak.');
+
+        $budi = array_values(array_filter((new PesertaPublik())->cari(PesertaPublik::saringan(['q' => 'Budi']))['baris'], static fn (array $b): bool => $b['nama'] === 'Budi Karangan'))[0];
+        $this->assertSame([['nama' => 'Lari 60 m putra', 'alamat' => null], ['nama' => 'Frog Jump putra', 'alamat' => site_url('hasil/' . $this->idInduk['frog'])]], $budi['nomor']);
     }
 
     public function testKeadaanKosong(): void

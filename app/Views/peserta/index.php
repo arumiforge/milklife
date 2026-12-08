@@ -19,6 +19,11 @@
  * Kalimat jumlah hasil (`[data-keterangan-peserta]`, `aria-live`) dan tombol
  * "Hapus saringan" (tombol kedua, hanya bila ada saringan) ada di luar
  * potongan, jadi tetap di tempatnya saat hasil berganti.
+ * Kalimat itu tujuan gulir saat berpindah halaman, jadi memakai
+ * `.target-jangkar` (`scroll-margin-top`, F15-33) supaya tidak tertutup kepala
+ * lengket. Lencana nomor lomba bertautan dan paginasi bernomor ada di
+ * `peserta/_kartu` dan `peserta/_hasil` (K303 butir 7). Petunjuk cari
+ * terlipat di `seri/_keterangan` (K313).
  *
  * Ilustrasi nomor lomba G9-05 (K144, F9-17): saat saringan Nomor lomba
  * dipilih, gambarnya tampil di bawah formulir. Nama nomor dipetakan ke berkas
@@ -77,7 +82,7 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
     'ikon'    => 'users',
     'id'      => 'judul-peserta',
     'gambar'  => 'judul/peserta.webp',
-    'teks'    => 'Atlet dari sekolah yang pendaftarannya sudah terverifikasi. Cari nama atau sekolah untuk melihat nomor atlet (' . Istilah::web('bib') . ') dan nomor lomba.',
+    'teks'    => 'Atlet dari sekolah yang pendaftarannya sudah terverifikasi.',
 ], ['saveData' => false]) ?>
 
 <section class="border-b border-gray-200 bg-white" aria-label="Cari peserta">
@@ -127,6 +132,7 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
                 <?= komponen('tombol', ['label' => 'Cari', 'tipe' => 'submit', 'ikon' => 'search', 'kelas' => 'flex-1', 'atribut' => ['data-tombol-cari' => '']]) ?>
             </div>
         </form>
+        <?= view('seri/_keterangan', ['isi' => '<p>Cari nama, sekolah, atau nomor atlet (' . esc(Istilah::web('bib')) . ') untuk melihat nomor lombanya. Ketuk nomor lomba untuk membuka daftar ' . esc(mb_strtolower(Istilah::web('heat'))) . ' atau hasilnya, bila sudah diumumkan.</p>', 'kelas' => 'mt-2'], ['saveData' => false]) ?>
 
         <?php if ($gambarNomor !== []) : ?>
             <div class="mt-5 flex items-center gap-4 rounded-2xl bg-primary-50 p-3 pe-5<?= $gambarTerpilih === null ? ' hidden' : '' ?>" data-ilustrasi-nomor>
@@ -142,7 +148,7 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
 
 <div class="mx-auto max-w-screen-xl px-4 py-6" data-daftar-peserta>
     <div class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p class="min-h-6 text-sm font-semibold text-gray-700 focus:outline-none" tabindex="-1" aria-live="polite" data-keterangan-peserta><?= esc(PesertaPublik::keterangan($hasil, $disaring)) ?></p>
+        <p class="target-jangkar min-h-6 text-sm font-semibold text-gray-700 focus:outline-none" tabindex="-1" aria-live="polite" data-keterangan-peserta><?= esc(PesertaPublik::keterangan($hasil, $disaring)) ?></p>
         <?= komponen('tombol', ['label' => 'Hapus saringan', 'href' => site_url('peserta'), 'varian' => 'kedua', 'ikon' => 'x', 'atribut' => ['hidden' => ! $disaring, 'data-hapus-saringan' => '']]) ?>
     </div>
 

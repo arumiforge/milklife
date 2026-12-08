@@ -256,7 +256,7 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
 
         setting('HalamanDepan.tampil_jadwal', true);
         $xpath = $this->xpathDari($this->get('jadwal'));
-        $this->assertSame(1, $xpath->query('//*[@data-butir-aplikasi="pasang"][@hidden]//aside[@data-ajakan-aplikasi]//button[@data-pasang-aplikasi]')->length);
+        $this->assertSame(0, $xpath->query('//aside[@data-ajakan-aplikasi]')->length, 'Kartu ajakan tidak lagi di Jadwal (K300 butir 3).');
 
         // Wizard yang sedang dibuka tanpa menu bawah: tanpa banner supaya tombol langkah tidak tertutup.
         setting('Pendaftaran.mulai', '2026-11-01 00:00:00');
