@@ -162,6 +162,45 @@ final class KomponenTampilanTest extends CIUnitTestCase
     }
 
     /**
+     * Gaya panel admin (F15-38, K305 butir 3–6): tombol 8 piksel, 36/44 piksel,
+     * ikon 16 piksel; lencana netral bertitik; kartu tanpa bayangan; info netral
+     * dengan tombol aksi; menu Unduh berpilihan kertas bila ada PDF.
+     */
+    public function testVarianPanelAdmin(): void
+    {
+        $utama = komponen('tombol', ['label' => 'Simpan', 'ikon' => 'check', 'panel' => true]);
+        $this->assertStringContainsString('rounded-lg', $utama);
+        $this->assertStringContainsString('bg-primary-900', $utama);
+        $this->assertStringContainsString('min-h-11', $utama);
+        $this->assertStringContainsString('lg:min-h-9', $utama);
+        $this->assertStringContainsString('class="ikon size-4 shrink-0"', $utama);
+        $this->assertStringNotContainsString('tombol-kuas', $utama);
+        $this->assertStringContainsString('border-red-200 bg-white text-red-700', komponen('tombol', ['label' => 'Hapus', 'varian' => 'bahaya-garis', 'panel' => true]));
+        $this->assertStringContainsString('border-gray-200 bg-white text-gray-900', komponen('tombol', ['label' => 'Ubah', 'varian' => 'kedua', 'panel' => true]));
+
+        $lencana = komponen('lencana', ['label' => 'Lunas', 'warna' => 'hijau', 'panel' => true]);
+        $this->assertStringContainsString('border-gray-200 bg-white', $lencana);
+        $this->assertStringContainsString('rounded-full bg-green-600', $lencana);
+        $this->assertStringContainsString('data-lencana="hijau"', $lencana);
+
+        $kartu = komponen('kartu', ['judul' => 'Kartu', 'isi' => 'Isi', 'panel' => true]);
+        $this->assertStringContainsString('rounded-xl border border-gray-200', $kartu);
+        $this->assertStringNotContainsString('shadow', $kartu);
+
+        $info = komponen('peringatan', ['isi' => 'Ringkas', 'aksi' => '<a href="#">Atur</a>', 'panel' => true]);
+        $this->assertStringContainsString('border-gray-200 bg-white', $info);
+        $this->assertStringContainsString('data-peringatan-aksi', $info);
+        $this->assertStringContainsString('bg-red-50', komponen('peringatan', ['jenis' => 'bahaya', 'isi' => 'Mendesak', 'panel' => true]));
+
+        $menu = komponen('menu_unduh', ['butir' => [['jenis' => 'excel', 'href' => '/x.xlsx', 'atribut' => ['id' => 'excel-x']], ['jenis' => 'pdf', 'href' => '/x.pdf']]]);
+        $this->assertStringContainsString('aria-haspopup="menu"', $menu);
+        $this->assertStringContainsString('role="menuitem" tabindex="-1" id="excel-x" data-menu-unduh-jenis="excel"', $menu);
+        $this->assertStringContainsString('id="excel-x"', $menu);
+        $this->assertStringContainsString('data-menu-unduh-kertas', $menu);
+        $this->assertStringNotContainsString('data-menu-unduh-kertas', komponen('menu_unduh', ['butir' => [['jenis' => 'excel', 'href' => '/x.xlsx']]]));
+    }
+
+    /**
      * Tombol unduh ikon saja (F11-10, K174 butir 8): nama aksesibel lengkap,
      * label kecil hanya hiasan, ikon lembar kerja atau PDF.
      */

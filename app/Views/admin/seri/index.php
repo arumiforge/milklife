@@ -166,6 +166,14 @@ $kelasTd = 'px-3 py-2 align-top';
                     'atribut' => ['id' => 'ringkas-cara-start'],
                 ]) ?>
             <?php endif ?>
+            <?php if ($peringatan !== []) : ?>
+                <?= komponen('peringatan', [
+                    'jenis'   => 'peringatan',
+                    'isi'     => '<strong class="font-semibold text-gray-900">' . count($peringatan) . ' nomor pesertanya kurang dari batas.</strong> <span class="text-gray-700">Nomornya bertanda ' . ikon('triangle-alert', 'inline size-4 align-[-0.15em] text-yellow-600') . ' di tabel. Heat tetap bisa dibagi.</span>',
+                    'aksi'    => komponen('tombol', ['label' => 'Atur batas', 'href' => site_url('admin/pengaturan/nomor-lomba'), 'varian' => 'kedua', 'ukuran' => 'kecil']),
+                    'atribut' => ['id' => 'ringkas-peserta-kurang'],
+                ]) ?>
+            <?php endif ?>
             <div class="relative overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-lembut">
                 <table class="w-full text-left text-sm text-gray-700 max-sm:block" id="tabel-seri" data-tabel-klien data-ingat-alamat>
                     <caption class="sr-only">Semua babak urut jadwal dengan keadaan heat dan langkah berikutnya</caption>
@@ -200,12 +208,9 @@ $kelasTd = 'px-3 py-2 align-top';
                                 <td class="<?= $kelasTd ?> text-end text-gray-500 tabular-nums max-sm:min-w-6 max-sm:px-0 max-sm:[grid-area:no]" data-nomor-urut><?= $urut + 1 ?></td>
                                 <td class="<?= $kelasTd ?> font-semibold whitespace-nowrap text-gray-900 max-sm:[grid-area:ku]"><?= esc(Istilah::kelompokUmur($r['ku'])) ?></td>
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:nomor]" data-tanpa-ringkas>
-                                    <a href="<?= site_url('admin/seri/nomor/' . $n['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc(Istilah::nomor($n)['nama']) ?></a>
+                                    <a href="<?= site_url('admin/seri/nomor/' . $n['id']) ?>" class="font-semibold break-words text-primary-800 underline"><?= esc(Istilah::nomor($n)['nama']) ?></a><?php if (isset($peringatan[$n['id']])) : ?><span class="ms-1.5 inline-flex align-[-0.15em] text-yellow-600" title="Peserta kurang dari batas" data-peserta-kurang><?= ikon('triangle-alert', 'size-4') ?><span class="sr-only">Peserta kurang dari batas</span></span><?php endif ?>
                                     <?php if ($cara !== null) : ?>
                                         <span class="block text-xs text-gray-600" data-cara-start="<?= esc($cara, 'attr') ?>"><?= esc(CaraStart::LABEL[$cara]) ?></span>
-                                    <?php endif ?>
-                                    <?php if (isset($peringatan[$n['id']])) : ?>
-                                        <span class="mt-0.5 flex items-center gap-1 text-xs font-medium text-yellow-800" data-peserta-kurang><?= ikon('triangle-alert', 'size-3.5 shrink-0') ?>Peserta kurang dari batas</span>
                                     <?php endif ?>
                                 </td>
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:babak] max-sm:py-0.5" data-tanpa-ringkas data-order="<?= $b['nomor_acara'] ?? 99999 ?>">

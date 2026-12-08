@@ -122,6 +122,16 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
         </div>
     <?php endif ?>
 
+    <?php if ($peringatan !== []) : ?>
+        <?php // Satu kotak ringkas untuk banyak baris (K305 butir 6, F15-38); tiap baris hanya bertanda ikon. ?>
+        <?= komponen('peringatan', [
+            'jenis'   => 'peringatan',
+            'isi'     => '<strong class="font-semibold text-gray-900">' . count($peringatan) . ' nomor pesertanya kurang dari batas.</strong> <span class="text-gray-700">Nomornya bertanda ' . ikon('triangle-alert', 'inline size-4 align-[-0.15em] text-yellow-600') . ' di daftar. Hasil tetap bisa diisi dan diterbitkan.</span>',
+            'aksi'    => komponen('tombol', ['label' => 'Atur batas', 'href' => site_url('admin/pengaturan/nomor-lomba'), 'varian' => 'kedua', 'ukuran' => 'kecil']),
+            'atribut' => ['id' => 'ringkas-peserta-kurang'],
+        ]) ?>
+    <?php endif ?>
+
     <?php foreach ($kelompokUmur as $ku) : ?>
         <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut" aria-labelledby="judul-ku-<?= $ku['id'] ?>">
             <?php $terbit = count(array_filter($ku['nomor'], static fn (array $n): bool => $n['dilombakan'] && $n['terbit_pada'] !== null)); ?>
@@ -131,14 +141,11 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
                     <li class="border-t border-gray-100">
                         <a href="<?= site_url('admin/hasil/nomor/' . $n['id']) ?>" class="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus:bg-gray-50 sm:px-5">
                             <span class="min-w-0 flex-1">
-                                <span class="block font-semibold break-words text-primary-700"><?= esc($n['nama']) ?></span>
+                                <span class="block font-semibold break-words text-primary-700"><?= esc($n['nama']) ?><?php if (isset($peringatan[$n['id']])) : ?><span class="ms-1.5 inline-flex align-[-0.15em] text-yellow-600" title="Peserta kurang dari batas" data-peserta-kurang><?= ikon('triangle-alert', 'size-4') ?><span class="sr-only">Peserta kurang dari batas</span></span><?php endif ?></span>
                                 <span class="block text-sm text-gray-600">
                                     <?= esc(JenisHasil::LABEL[$n['jenis_hasil']] ?? $n['jenis_hasil']) ?><?= $n['jenis'] === 'beregu' ? ' · beregu' : '' ?>
                                     · <?= $n['babak'] ?> babak<?= $n['final'] ? ' · Final ' . $n['peserta'] . ' peserta' : '' ?>
                                 </span>
-                                <?php if (isset($peringatan[$n['id']])) : ?>
-                                    <span class="mt-0.5 flex items-center gap-1 text-sm font-medium text-yellow-800" data-peserta-kurang><?= ikon('triangle-alert', 'size-4 shrink-0') ?>Peserta kurang dari batas</span>
-                                <?php endif ?>
                             </span>
                             <?php if (! $n['dilombakan']) : ?>
                                 <?= komponen('lencana', ['label' => 'Tidak dilombakan', 'warna' => 'merah']) ?>

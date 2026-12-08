@@ -124,11 +124,11 @@ if ($bawaan) {
                 if ($b['peserta'] === 0) {
                     $lencana = ['label' => 'Tanpa peserta', 'warna' => 'abu'];
                 } elseif ($b['terbit']) {
-                    $lencana = ['label' => 'Terbit', 'warna' => 'hijau', 'ikon' => 'globe'];
+                    $lencana = ['label' => 'Terbit', 'warna' => 'hijau'];
                 } elseif ($isian) {
-                    $lencana = $lengkap ? ['label' => 'Lengkap', 'warna' => 'hijau', 'ikon' => 'check'] : ['label' => 'Belum lengkap', 'warna' => 'kuning'];
+                    $lencana = $lengkap ? ['label' => 'Lengkap', 'warna' => 'hijau'] : ['label' => 'Belum lengkap', 'warna' => 'kuning'];
                 } else {
-                    $lencana = $b['foto'] > 0 ? ['label' => 'Ada foto', 'warna' => 'hijau', 'ikon' => 'image'] : ['label' => 'Belum ada foto', 'warna' => 'kuning'];
+                    $lencana = $b['foto'] > 0 ? ['label' => 'Ada foto', 'warna' => 'hijau'] : ['label' => 'Belum ada foto', 'warna' => 'kuning'];
                 }
                 ?>
                 <li class="min-w-0">
