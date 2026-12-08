@@ -192,7 +192,8 @@ final class BukuHasil
                     $babak   = $this->babak($nomor, $b, $semua, $tgl, $komponen[$b['id']] ?? [], $tahun) + ['jam' => $j['jam'] ?? null];
                     $cetak[] = $babak;
 
-                    if ($b['final']) {
+                    // Nomor komponen tidak ikut tabel medali; juaranya dari nomor gabungan (F17-01, K330).
+                    if ($b['final'] && $n['gabung_ke'] === null) {
                         foreach ($b['hasil'] as $h) {
                             if ($h['peringkat'] !== null && $h['peringkat'] >= 1 && $h['peringkat'] <= 3) {
                                 $juara[] = ['peringkat' => $h['peringkat'], 'kelompok_umur_id' => $ku['id'], 'kelompok_umur' => $ku['nama'], 'sekolah' => $h['sekolah'], 'npsn' => $h['npsn'], 'pendaftaran_id' => $h['pendaftaran_id']];

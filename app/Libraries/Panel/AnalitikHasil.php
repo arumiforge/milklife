@@ -404,7 +404,9 @@ final class AnalitikHasil extends AnalitikBagian
         ], $this->baca(
             'SELECT ' . self::SEKOLAH . ' AS kunci, MAX(p.nama_sekolah) AS sekolah, MAX(p.kabupaten) AS kabupaten,'
             . ' SUM(h.peringkat = 1) AS emas, SUM(h.peringkat = 2) AS perak, SUM(h.peringkat = 3) AS perunggu, SUM(nl.hasil_terbit_pada IS NOT NULL) AS terbit'
-            . self::DARI_HASIL . ' WHERE b.final = 1 AND nl.aktif = 1 AND nl.tidak_dilombakan = 0 AND h.peringkat BETWEEN 1 AND 3' . $sh
+            . self::DARI_HASIL . ' WHERE b.final = 1 AND nl.aktif = 1 AND nl.tidak_dilombakan = 0 AND h.peringkat BETWEEN 1 AND 3'
+            // Nomor komponen tidak dihitung; medalinya dari nomor gabungan (F17-01, K330).
+            . ' AND NOT EXISTS (SELECT 1 FROM {nomor_lomba} g WHERE g.id = nl.gabung_ke AND g.id <> nl.id)' . $sh
             . ' GROUP BY 1 ORDER BY emas DESC, perak DESC, perunggu DESC, sekolah',
             $ih,
         ));

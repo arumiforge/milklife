@@ -1,7 +1,10 @@
 <?php
 
+use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\GabunganNomor;
 use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Panel\Analitik;
+use App\Libraries\Panel\AnalitikSaringan;
 use App\Libraries\Panel\RiwayatAdmin;
 use App\Libraries\Panel\StatusPembayaran;
 use Tests\Support\KirimFormulir;
@@ -120,6 +123,12 @@ final class GabunganNomorTest extends UjiBasisData
 
         // Juara hanya dari nomor gabungan, meski komponen punya peringkat 1–2.
         $this->assertSame([$this->nomor['tri']], array_values(array_unique(array_column($lomba->juara(), 'nomor_id'))));
+
+        // Tabel medali Buku Hasil dan analitik juga hanya menghitung nomor gabungan: 1 emas, 1 perak.
+        $medali = array_merge(...array_column((new BukuHasil())->data(null, null, true)['medali'], 'baris'));
+        $this->assertSame([1, 1, 0], [array_sum(array_column($medali, 'emas')), array_sum(array_column($medali, 'perak')), array_sum(array_column($medali, 'perunggu'))]);
+        $analitik = (new Analitik(db_connect(), false))->data('hasil', new AnalitikSaringan())['tabel']['medali_sekolah']['baris'];
+        $this->assertSame([1, 1, 0], [array_sum(array_column($analitik, 'emas')), array_sum(array_column($analitik, 'perak')), array_sum(array_column($analitik, 'perunggu'))]);
 
         // Komponen dilepas: kembali dihitung.
         $this->assertNull((new GabunganNomor())->simpanKomponen($lomba->nomor($this->nomor['tri']), [$this->nomor['60'], $this->nomor['lj']]));
