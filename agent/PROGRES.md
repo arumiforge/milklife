@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 8 Desember 2026 (Tahap 16 gelombang 1 selesai, gelombang 2 dikerjakan)
+Diperbarui: 8 Desember 2026 (Tahap 16 gelombang 1 dan 2 serta F16-05 selesai, F16-08 dan F16-09 dikerjakan)
 
 ## Sedang berjalan
 
@@ -13,12 +13,12 @@ Direncanakan 8 Desember 2026 dari pesan dan wawancara pemilik (K317–K326). Dik
 | [F16-11 Cara start banyak nomor sekaligus](tugas/F16-11-cara-start-massal.md) (K326) | selesai | 1 | #405 |
 | [F16-01 Kapsul kepala bergradasi saat digulir, kaki putih empat kolom, Sponsor rata tengah](tugas/F16-01-kepala-kaki-sponsor.md) (K318) | selesai | 1 | #406 |
 | [F16-03 Halaman Cek Jadwal](tugas/F16-03-cek-jadwal.md) (K319 butir 1) | selesai | 1 | #407 |
-| [F16-04 Unduh jadwal publik PDF/JPG tanpa ZIP](tugas/F16-04-unduh-jadwal-gambar.md) (K320) | dikerjakan | 2 | |
-| [F16-02 Tombol kepala, hero, dan menu diatur dari panel](tugas/F16-02-tombol-menu-diatur.md) (K319) | dikerjakan | 2 | |
-| [F16-07 Tahap berikutnya di dasbor diatur dari panel](tugas/F16-07-tahap-dasbor-diatur.md) (K323; migrasi `2026-12-09-100000`) | dikerjakan | 2 | |
-| [F16-05 UPP dan ISHOMA di menu Istilah](tugas/F16-05-istilah-upp-ishoma.md) (K321) | rencana | 3 | |
-| [F16-08 Tabel panel ringkas](tugas/F16-08-tabel-admin-ringkas.md) (K324) | rencana | 3 | |
-| [F16-09 Pil di halaman Pengaturan yang penuh](tugas/F16-09-pil-pengaturan.md) (K325) | rencana | 3 | |
+| [F16-04 Unduh jadwal publik PDF/JPG tanpa ZIP](tugas/F16-04-unduh-jadwal-gambar.md) (K320) | selesai | 2 | #409 |
+| [F16-02 Tombol kepala, hero, dan menu diatur dari panel](tugas/F16-02-tombol-menu-diatur.md) (K319) | selesai | 2 | #411 |
+| [F16-07 Tahap berikutnya di dasbor diatur dari panel](tugas/F16-07-tahap-dasbor-diatur.md) (K323; migrasi `2026-12-09-100000`) | selesai | 2 | #410 |
+| [F16-05 UPP dan ISHOMA di menu Istilah](tugas/F16-05-istilah-upp-ishoma.md) (K321) | selesai | 3 | #412 |
+| [F16-08 Tabel panel ringkas](tugas/F16-08-tabel-admin-ringkas.md) (K324) | dikerjakan | 3 | |
+| [F16-09 Pil di halaman Pengaturan yang penuh](tugas/F16-09-pil-pengaturan.md) (K325) | dikerjakan | 3 | |
 | [F16-06 Jendela pesan untuk tindakan penting](tugas/F16-06-jendela-pesan-admin.md) (K322) | rencana | 4 | |
 | [F16-10 Penutupan Tahap 16](tugas/F16-10-penutupan-tahap-16.md) | rencana | sesudah 4 | |
 
@@ -30,6 +30,13 @@ Catatan gelombang 1 (untuk tugas berikutnya atau penutupan F16-10):
 - `HasilCaraStartTest::testJudulSeriDanTempatHasil` bisa gagal bergantung urutan uji di satu basis data ("Section 1" alih-alih "Kelompok 1", sisa Istilah dari uji lain); terjadi juga di `main` sebelum F16-11. Belum diperbaiki.
 - Formulir ubah satu nomor belum mencatat riwayat admin saat cara start diganti (pengisian massal F16-11 mencatatnya); tindak lanjut kecil bila pemilik mau.
 - Cek Jadwal memakai sebutan keadaan halaman Jadwal (Belum mulai, Berlangsung, Selesai) dan menampilkan 30 atlet pertama dengan ajakan mempersempit pencarian bila lebih.
+
+Catatan gelombang 2 dan F16-05:
+
+- Deploy Tahap 16 menjalankan migrasi `2026-12-09-100000_BuatTabelLangkahDasbor` (F16-07, hanya menambah tabel `langkah_dasbor`); langkah dasbor terisi sendiri saat dasbor pertama dibuka (delapan langkah lama, termasuk klasemen, bukan tujuh seperti K323). Tanggal langkah disalin dari Agenda sekali saat terisi dan tidak mengikuti ubahan Agenda sesudahnya.
+- Jadwal publik JPG (F16-04): hari dengan satu gambar bernama `jadwal-<hari>.jpg` tanpa `-1`; hari dengan banyak gambar `-1`, `-2`, dan seterusnya.
+- **Untuk dikonfirmasi pemilik (F16-02, K319):** (1) selama pendaftaran dibuka dan Jadwal menyala, tombol hero kedua tetap "Lihat jadwal lomba" (perilaku F15-40), bukan Cek Pendaftaran seperti bunyi K319 butir 2; (2) pilihan tombol kepala admin hanya mengganti tombol Cek, Daftar tetap di sebelahnya selama pendaftaran dibuka; label pengganti hanya untuk tombol yang dipilih; (3) mode arsip: hero mengabaikan pilihan admin, kepala dan menu tetap mengikuti; (4) Bagikan, notifikasi, dan Pasang aplikasi hanya bisa Lainnya atau Sembunyi; (5) pada Otomatis, butir yang sudah menjadi tombol kepala disembunyikan dari menu. `app/Config/HalamanDepan.php` masih menyimpan bawaan `bilah_atas_*` untuk pembacaan awal sekali.
+- **Untuk dikonfirmasi pemilik (F16-05, K321):** judul ringkasan UPP di Buku Acara tetap "Upacara Penghormatan Pemenang" (sebutan panitia) selama kepanjangan UPP di Istilah masih bawaan, sedangkan keluaran lain memakai "upacara penyerahan piala"; satu baris di `BukuAcara::judulUpp()` bila pemilik ingin satu sebutan.
 
 ### Tahap 15 (selesai)
 
