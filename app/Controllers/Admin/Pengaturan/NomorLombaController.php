@@ -5,6 +5,7 @@ namespace App\Controllers\Admin\Pengaturan;
 use App\Controllers\BaseController;
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\DataTabelSkor;
+use App\Libraries\Hasil\GantiCaraStart;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Models\NomorLombaModel;
@@ -24,7 +25,12 @@ use CodeIgniter\HTTP\ResponseInterface;
  * - Cara start (F15-09, K272): nomor tanpa cara start ditandai di daftar.
  *   Mengganti cara start ditolak bila ada daftar heat dikunci atau hasil;
  *   bila heat sudah dibagi, admin mencentang konfirmasi lalu pembagian lama
- *   dihapus.
+ *   dihapus. Aturannya di `GantiCaraStart`, dipakai juga pengisian banyak
+ *   nomor sekaligus.
+ * - Cara start banyak nomor sekaligus (F16-11, K326): saringan cara start
+ *   (`?cara-start=belum|lintasan|bersama|lapangan`), kotak centang per baris,
+ *   lalu POST `nomor-lomba/cara-start` (`caraStartMassal()`). Nomor yang
+ *   terhalang dilewati dan disebut di ringkasan hasil (`ringkasan_cara_start`).
  *
  * Kelompok umur dibaca dengan pembangun kueri (`kelompok_umur` milik F2-03).
  */
@@ -50,10 +56,12 @@ class NomorLombaController extends BaseController
             $saringKu = 0;
         }
         $saringBelumLengkap = $this->request->getGet('belum-lengkap') === '1';
+        $saringCara         = self::saringCara($this->request->getGet('cara-start'));
 
         $jumlahPerKu  = array_fill_keys(array_keys($kelompokUmur), 0);
         $jumlahBelum  = 0;
         $tanpaCara    = 0;
+        $jumlahCara   = array_fill_keys(array_keys(CaraStart::LABEL), 0);
         $daftar       = [];
 
         // Urutan daftar: kelompok umur, lalu urutan nomor (`daftarLengkap()`).
@@ -68,13 +76,17 @@ class NomorLombaController extends BaseController
             }
 
             // Cara start belum diatur (F15-09, K272); nomor tidak dilombakan tidak perlu.
-            $nomor['tanpa_cara'] = CaraStart::dari($nomor['cara_start'] ?? null) === null && (int) ($nomor['tidak_dilombakan'] ?? 0) !== 1;
+            $cara                = CaraStart::dari($nomor['cara_start'] ?? null);
+            $nomor['tanpa_cara'] = $cara === null && (int) ($nomor['tidak_dilombakan'] ?? 0) !== 1;
 
             if ($nomor['tanpa_cara']) {
                 $tanpaCara++;
+            } elseif ($cara !== null) {
+                $jumlahCara[$cara]++;
             }
 
-            if (($saringKu !== 0 && $kuId !== $saringKu) || ($saringBelumLengkap && $nomor['kekurangan'] === [])) {
+            if (($saringKu !== 0 && $kuId !== $saringKu) || ($saringBelumLengkap && $nomor['kekurangan'] === [])
+                || ($saringCara === 'belum' && ! $nomor['tanpa_cara']) || ($saringCara !== '' && $saringCara !== 'belum' && $cara !== $saringCara)) {
                 continue;
             }
 
@@ -88,9 +100,61 @@ class NomorLombaController extends BaseController
             'jumlahPerKu'        => $jumlahPerKu,
             'jumlahBelum'        => $jumlahBelum,
             'tanpaCara'          => $tanpaCara,
+            'jumlahCara'         => $jumlahCara,
             'saringKu'           => $saringKu,
             'saringBelumLengkap' => $saringBelumLengkap,
+            'saringCara'         => $saringCara,
+            'ringkasanCara'      => session()->getFlashdata('ringkasan_cara_start'),
         ]);
+    }
+
+    /**
+     * Ganti cara start banyak nomor sekaligus (F16-11, K326): `nomor[]`
+     * (id yang dicentang), `cara_start`, dan `hapus_pembagian`. Aturan per
+     * nomor sama dengan formulir satu nomor (`GantiCaraStart`); ringkasan
+     * hasilnya tampil di atas daftar. Kembali ke daftar dengan saringan yang
+     * sama (`saring_ku`, `saring_cara`, `saring_belum`).
+     */
+    public function caraStartMassal(): RedirectResponse
+    {
+        $kembali = $this->alamatSaringan();
+        $nomor   = $this->request->getPost('nomor');
+        $nomor   = is_array($nomor) ? array_values(array_filter($nomor, static fn ($n): bool => is_string($n) && ctype_digit($n))) : [];
+        $cara    = $this->request->getPost('cara_start');
+
+        if ($nomor === []) {
+            return redirect()->to($kembali)->with('pesan_galat', 'Belum ada nomor yang dicentang. Centang nomornya di tabel, lalu terapkan lagi.');
+        }
+
+        if (! CaraStart::sah($cara)) {
+            return redirect()->to($kembali)->with('pesan_galat', 'Cara start belum dipilih. Pilih Heat dan lintasan, Start bersama, atau Lapangan, lalu terapkan lagi.');
+        }
+
+        $hasil = (new GantiCaraStart())->terapkan($nomor, $cara, $this->request->getPost('hapus_pembagian') === '1');
+
+        return redirect()->to($kembali)->with('ringkasan_cara_start', $hasil);
+    }
+
+    /**
+     * Nilai saringan cara start yang sah: `belum`, kode cara start, atau ''.
+     */
+    private static function saringCara(mixed $nilai): string
+    {
+        return $nilai === 'belum' || CaraStart::sah($nilai) ? (string) $nilai : '';
+    }
+
+    /**
+     * Alamat daftar dengan saringan dari formulir ubah banyak nomor.
+     */
+    private function alamatSaringan(): string
+    {
+        $kueri = array_filter([
+            'kelompok-umur' => (string) (int) $this->request->getPost('saring_ku'),
+            'cara-start'    => self::saringCara($this->request->getPost('saring_cara')),
+            'belum-lengkap' => $this->request->getPost('saring_belum') === '1' ? '1' : '',
+        ], static fn (string $n): bool => $n !== '' && $n !== '0');
+
+        return site_url(self::ALAMAT) . ($kueri === [] ? '' : '?' . http_build_query($kueri)) . '#daftar-nomor-lomba';
     }
 
     public function tambah(): string
@@ -303,12 +367,14 @@ class NomorLombaController extends BaseController
         // Mengganti cara start (F15-09, K272): ditolak bila ada daftar dikunci
         // atau hasil; bila heat sudah dibagi, wajib dikonfirmasi.
         if ($lama !== null && ! isset($galat['cara_start']) && CaraStart::dari($isian['cara_start']) !== CaraStart::dari($lama['cara_start'] ?? null)) {
-            $bagi = (new SeriLintasan())->pembagianNomor((int) $lama['id']);
+            // Aturan bersama dengan pengisian banyak nomor sekaligus (F16-11).
+            $halangan = GantiCaraStart::halangan((new SeriLintasan())->pembagianNomor((int) $lama['id']), $this->request->getPost('hapus_pembagian') === '1');
 
-            if ($bagi['dikunci'] || $bagi['ada_hasil']) {
-                $galat['cara_start'] = 'Cara start tidak bisa diganti karena ' . ($bagi['ada_hasil'] ? 'nomor ini sudah punya hasil' : 'ada daftar heat yang sudah dikunci')
-                    . '. ' . ($bagi['ada_hasil'] ? 'Kosongkan hasilnya dan buka kunci daftar heat-nya dulu bila memang perlu diganti.' : 'Buka kunci daftar heat-nya di menu Heat dan lintasan dulu bila memang perlu diganti.');
-            } elseif ($bagi['dibagi'] && $this->request->getPost('hapus_pembagian') !== '1') {
+            if ($halangan === GantiCaraStart::ADA_HASIL) {
+                $galat['cara_start'] = 'Cara start tidak bisa diganti karena nomor ini sudah punya hasil. Kosongkan hasilnya dan buka kunci daftar heat-nya dulu bila memang perlu diganti.';
+            } elseif ($halangan === GantiCaraStart::DIKUNCI) {
+                $galat['cara_start'] = 'Cara start tidak bisa diganti karena ada daftar heat yang sudah dikunci. Buka kunci daftar heat-nya di menu Heat dan lintasan dulu bila memang perlu diganti.';
+            } elseif ($halangan === GantiCaraStart::DIBAGI) {
                 $galat['cara_start'] = 'Nomor ini sudah dibagi ke heat. Centang "Hapus pembagian heat lama" supaya cara start bisa diganti, lalu simpan lagi.';
             }
         }

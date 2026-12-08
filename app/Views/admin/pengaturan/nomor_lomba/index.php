@@ -10,6 +10,17 @@
  * nomor supaya tabel tidak perlu digulir mendatar; di layar ≥ md tampil
  * sebagai kolom sendiri.
  *
+ * Cara start banyak nomor sekaligus (F16-11, K326): saringan Cara start
+ * (server), kotak centang per baris (`nomor[]`, milik formulir
+ * `#ubah-cara-start-massal` lewat atribut `form` karena baris berisi formulir
+ * hapus), dan bilah tindakan di bawah tabel. `pilih-massal.js` mengurus
+ * "Pilih semua yang tampil" (mengikuti cari dan saringan tabel, semua halaman),
+ * jumlah terpilih, bilah yang muncul saat ada yang dicentang, kalimat
+ * konfirmasi, dan baris di halaman tabel lain. Tanpa JavaScript bilahnya
+ * selalu tampil dan centang di halaman yang tampil tetap terkirim. Ringkasan
+ * hasil (`$ringkasanCara`, `GantiCaraStart::terapkan()`) tampil di kotak
+ * pesan di atas daftar.
+ *
  * @var CodeIgniter\View\View                                        $this
  * @var array<int, array{id: int, nama: string, aktif: bool}>        $kelompokUmur
  * @var list<array<string, mixed>>                                   $daftar urut kelompok umur lalu urutan
@@ -19,12 +30,25 @@
  * @var int                                                          $saringKu
  * @var bool                                                         $saringBelumLengkap
  * @var int                                                          $tanpaCara nomor dilombakan tanpa cara start (F15-09)
+ * @var array<string, int>                                           $jumlahCara kode cara start => banyak nomor (F16-11)
+ * @var string                                                       $saringCara '' | belum | kode cara start (F16-11)
+ * @var array<string, mixed>|null                                    $ringkasanCara hasil `GantiCaraStart::terapkan()` (F16-11)
  */
 
 use App\Libraries\Hasil\CaraStart;
+use App\Libraries\Hasil\GantiCaraStart;
 use App\Models\NomorLombaModel;
 
 $alamat = 'admin/pengaturan/nomor-lomba';
+
+// Pilihan saringan Cara start (F16-11): kode => label dan jumlah.
+$pilihanCara = ['belum' => ['Belum diatur', $tanpaCara]];
+
+foreach (CaraStart::LABEL as $kode => $label) {
+    $pilihanCara[$kode] = [$label, $jumlahCara[$kode] ?? 0];
+}
+
+$adaSaringan = $saringKu !== 0 || $saringBelumLengkap || $saringCara !== '';
 
 /**
  * Ringkasan tim satu nomor beregu, misalnya "4 inti, paling banyak 6 · paling sedikit 4 putra dan 4 putri".
@@ -87,6 +111,20 @@ $ringkasTim = static function (array $nomor): string {
             <?= komponen('tombol', ['label' => 'Tambah nomor lomba', 'href' => site_url($alamat . '/tambah' . ($saringKu !== 0 ? '?kelompok-umur=' . $saringKu : '')), 'ikon' => 'plus', 'kelas' => 'shrink-0 self-start']) ?>
         </div>
 
+        <?php if (is_array($ringkasanCara) && isset($ringkasanCara['cara'], $ringkasanCara['diubah'], $ringkasanCara['dilewati'])) : ?>
+            <?php ob_start() ?>
+                <p><?= esc(GantiCaraStart::teksRingkasan($ringkasanCara)) ?></p>
+                <?php if ($ringkasanCara['dilewati'] !== []) : ?>
+                    <ul class="mt-2 list-disc space-y-1 ps-5">
+                        <?php foreach ($ringkasanCara['dilewati'] as $lewat) : ?>
+                            <li data-dilewati="<?= esc((string) $lewat['alasan'], 'attr') ?>"><?= esc($lewat['nama']) ?>: <?= esc(GantiCaraStart::ALASAN[$lewat['alasan']] ?? (string) $lewat['alasan']) ?></li>
+                        <?php endforeach ?>
+                    </ul>
+                    <p class="mt-2">Nomor yang dilewati bisa diubah lewat tombol Ubah setelah hasilnya dikosongkan atau kunci daftar heat-nya dibuka. Untuk nomor yang sudah dibagi, centang "Hapus pembagian heat lama" lalu terapkan lagi.</p>
+                <?php endif ?>
+            <?= komponen('peringatan', ['jenis' => $ringkasanCara['dilewati'] === [] ? 'sukses' : 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'status', 'id' => 'ringkasan-cara-start-massal']]) ?>
+        <?php endif ?>
+
         <?php if ($jumlahBelum > 0) : ?>
             <?php ob_start() ?>
                     <strong><?= $jumlahBelum ?> nomor beregu belum lengkap.</strong>
@@ -98,7 +136,8 @@ $ringkasTim = static function (array $nomor): string {
         <?php endif ?>
 
         <?php if ($tanpaCara > 0) : ?>
-            <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => '<strong>' . $tanpaCara . ' nomor belum punya cara start.</strong> Nomor itu belum bisa dibagi ke heat. Buka nomornya, lalu pilih Heat dan lintasan, Start bersama, atau Lapangan.', 'atribut' => ['role' => 'status', 'id' => 'ringkasan-tanpa-cara-start']]) ?>
+            <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => '<strong>' . $tanpaCara . ' nomor belum punya cara start.</strong> Nomor itu belum bisa dibagi ke heat. Centang nomornya di tabel, pilih cara start, lalu tekan Terapkan.'
+                . ($saringCara !== 'belum' ? ' <a class="font-semibold underline hover:no-underline" href="' . site_url($alamat) . '?cara-start=belum">Tampilkan yang belum diatur saja</a>' : ''), 'atribut' => ['role' => 'status', 'id' => 'ringkasan-tanpa-cara-start']]) ?>
         <?php endif ?>
 
         <form class="flex flex-wrap items-end gap-x-4 gap-y-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-lembut sm:p-4" method="get" action="<?= site_url($alamat) ?>" id="saringan" role="search" aria-label="Saring nomor lomba">
@@ -117,16 +156,33 @@ $ringkasTim = static function (array $nomor): string {
                 <input class="size-4 rounded border-gray-300 text-primary-700 focus:ring-primary-300" type="checkbox" id="saring-belum-lengkap" name="belum-lengkap" value="1"<?= $saringBelumLengkap ? ' checked' : '' ?>>
                 Belum lengkap saja (<?= $jumlahBelum ?>)
             </label>
+            <div class="w-full sm:w-64">
+                <label for="saring-cara-start" class="<?= kelas_label() ?>">Cara start</label>
+                <select class="<?= kelas_isian() ?>" id="saring-cara-start" name="cara-start">
+                    <option value="">Semua cara start</option>
+                    <?php foreach ($pilihanCara as $kode => [$label, $jumlah]) : ?>
+                        <option value="<?= $kode ?>"<?= $saringCara === $kode ? ' selected' : '' ?>><?= esc($label) ?> (<?= $jumlah ?>)</option>
+                    <?php endforeach ?>
+                </select>
+            </div>
             <div class="flex flex-wrap gap-2" data-tombol-aksi>
                 <?php /* Saringan langsung diterapkan saat diganti (admin-nomor-lomba-saringan.js); tombol hanya bila skrip mati. */ ?>
                 <noscript><?= komponen('tombol', ['label' => 'Tampilkan', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'filter']) ?></noscript>
-                <?php if ($saringKu !== 0 || $saringBelumLengkap) : ?>
+                <?php if ($adaSaringan) : ?>
                     <?= komponen('tombol', ['label' => 'Hapus saringan', 'href' => site_url($alamat), 'varian' => 'hantu']) ?>
                 <?php endif ?>
             </div>
         </form>
 
-        <?php if ($daftar === [] && $saringBelumLengkap) : ?>
+        <?php if ($daftar === [] && $saringCara !== '') : ?>
+            <?= komponen('kosong', ['padat' => true,
+                'gambar' => $saringCara === 'belum' ? 'gambar/keadaan/berhasil.webp' : ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'],
+                'ikon'   => $saringCara === 'belum' ? 'circle-check' : 'trophy',
+                'judul'  => $saringCara === 'belum' ? 'Semua nomor sudah punya cara start' : 'Tidak ada nomor dengan cara start ' . CaraStart::LABEL[$saringCara],
+                'teks'   => 'Tidak ada nomor yang cocok dengan saringan ini' . ($saringKu !== 0 ? ' di ' . $kelompokUmur[$saringKu]['nama'] : '') . '.',
+                'aksi'   => komponen('tombol', ['label' => 'Tampilkan semua nomor', 'href' => site_url($alamat), 'varian' => 'kedua']),
+            ]) ?>
+        <?php elseif ($daftar === [] && $saringBelumLengkap) : ?>
             <?= komponen('kosong', ['padat' => true,
                 'gambar' => 'gambar/keadaan/berhasil.webp',
                 'ikon'   => 'circle-check',
@@ -144,10 +200,16 @@ $ringkasTim = static function (array $nomor): string {
             ]) ?>
         <?php else : ?>
             <div class="relative overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-lembut" id="daftar-nomor-lomba">
-                <table class="w-full text-left text-sm text-gray-700" data-tabel-klien data-panjang="100">
+                <table class="w-full text-left text-sm text-gray-700" id="tabel-nomor-lomba" data-tabel-klien data-panjang="100">
                     <caption class="sr-only">Nomor lomba<?= $saringKu !== 0 ? ' ' . esc($kelompokUmur[$saringKu]['nama']) : '' ?>, urut kelompok umur</caption>
                     <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
                         <tr>
+                            <th scope="col" class="w-10 py-2 ps-3 sm:ps-4" data-tanpa-urut>
+                                <?php /* Tanpa JavaScript tidak berguna, jadi dimunculkan pilih-massal.js. */ ?>
+                                <input type="checkbox" class="size-5 rounded border-gray-300 text-primary-700 focus:ring-primary-300" data-pilih-semua hidden
+                                    aria-label="Pilih semua yang tampil" title="Pilih semua yang tampil">
+                                <span class="sr-only">Pilih</span>
+                            </th>
                             <th scope="col" class="px-3 py-2 sm:px-4">KU</th>
                             <th scope="col" class="hidden px-3 py-3 text-end sm:px-4 md:table-cell">Urutan</th>
                             <th scope="col" class="px-3 py-2 sm:px-4">Nomor</th>
@@ -172,6 +234,10 @@ $ringkasTim = static function (array $nomor): string {
                             $belum       = $nomor['kekurangan'] !== [];
                             ?>
                             <tr id="nomor-<?= $id ?>" data-id="<?= $id ?>" data-ku="<?= $kuId ?>" class="border-t border-gray-100 hover:bg-gray-50"<?= $belum ? ' data-belum-lengkap="1"' : '' ?>>
+                                <td class="w-10 py-3 ps-3 sm:ps-4">
+                                    <input type="checkbox" class="size-5 rounded border-gray-300 text-primary-700 focus:ring-primary-300" name="nomor[]" value="<?= $id ?>"
+                                        form="ubah-cara-start-massal" id="pilih-nomor-<?= $id ?>" aria-label="Pilih <?= esc($namaLengkap . ' di ' . $namaKu, 'attr') ?>">
+                                </td>
                                 <td class="whitespace-nowrap px-3 py-3 font-semibold text-gray-900 sm:px-4" data-order="<?= array_search($kuId, array_keys($kelompokUmur), true) ?>">
                                     <?= esc($namaKu) ?>
                                     <?php if (! $kuAktif) : ?>
@@ -249,6 +315,41 @@ $ringkasTim = static function (array $nomor): string {
                     </tbody>
                 </table>
             </div>
+
+            <?php /* Bilah tindakan (F16-11): menempel di bawah layar; disembunyikan pilih-massal.js selama belum ada yang dicentang. */ ?>
+            <form class="sticky bottom-16 z-20 flex flex-wrap items-end gap-x-4 gap-y-2 rounded-xl border border-gray-200 bg-white/95 p-3 shadow-angkat backdrop-blur lg:bottom-4"
+                method="post" action="<?= site_url($alamat . '/cara-start') ?>" id="ubah-cara-start-massal" aria-label="Ganti cara start nomor yang dicentang"
+                data-pilih-massal="#tabel-nomor-lomba"
+                data-pilih-pesan="Cara start {jumlah} nomor akan diganti ke {pilihan}. Nomor yang sudah punya hasil atau daftar heat-nya dikunci dilewati."
+                data-konfirmasi="Cara start nomor yang dicentang akan diganti."
+                data-konfirmasi-judul="Ganti cara start?" data-konfirmasi-tombol="Terapkan" data-konfirmasi-jenis="utama">
+                <?= csrf_field() ?>
+                <input type="hidden" name="saring_ku" value="<?= $saringKu ?>">
+                <input type="hidden" name="saring_cara" value="<?= esc($saringCara, 'attr') ?>">
+                <input type="hidden" name="saring_belum" value="<?= $saringBelumLengkap ? '1' : '0' ?>">
+                <div class="w-full xl:w-56 xl:shrink-0">
+                    <p class="text-sm font-semibold text-gray-900" data-pilih-jumlah="{jumlah} nomor dipilih" aria-live="polite">Ganti cara start nomor yang dicentang</p>
+                    <p class="hidden text-sm text-gray-600 sm:block">Nomor yang sudah punya hasil atau daftar heat-nya dikunci dilewati.</p>
+                </div>
+                <div class="w-full sm:w-56">
+                    <label for="massal-cara-start" class="<?= kelas_label() ?>">Cara start</label>
+                    <select class="<?= kelas_isian() ?>" id="massal-cara-start" name="cara_start" required data-pilih-isian>
+                        <option value="">Pilih cara start</option>
+                        <?php foreach (CaraStart::LABEL as $kode => $label) : ?>
+                            <option value="<?= $kode ?>"><?= esc($label) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                </div>
+                <label class="inline-flex min-h-11 items-center gap-2 text-sm text-gray-900 sm:max-w-64" for="massal-hapus-pembagian">
+                    <input class="size-4 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300" type="checkbox" id="massal-hapus-pembagian" name="hapus_pembagian" value="1"
+                        data-pilih-kalimat="Pembagian heat lama nomor yang sudah dibagi ikut dihapus.">
+                    Hapus pembagian heat lama bila nomor sudah dibagi
+                </label>
+                <div class="flex flex-wrap gap-2 sm:ms-auto">
+                    <?= komponen('tombol', ['labelHtml' => '<span data-pilih-tombol="Terapkan ke {jumlah} nomor">Terapkan ke nomor yang dicentang</span>', 'tipe' => 'submit', 'ikon' => 'circle-check']) ?>
+                    <?= komponen('tombol', ['label' => 'Batal pilih', 'tipe' => 'button', 'varian' => 'hantu', 'atribut' => ['data-pilih-batal' => true, 'hidden' => true]]) ?>
+                </div>
+            </form>
         <?php endif ?>
     <?php endif ?>
 </div>
@@ -257,4 +358,5 @@ $ringkasTim = static function (array $nomor): string {
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/konfirmasi.js') ?>"></script>
 <script src="<?= aset('js/admin-nomor-lomba-saringan.js') ?>"></script>
+<script src="<?= aset('js/pilih-massal.js') ?>"></script>
 <?= $this->endSection() ?>
