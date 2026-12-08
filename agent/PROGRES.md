@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 8 Desember 2026 (Tahap 16 gelombang 1–3 selesai, F16-06 dikerjakan)
+Diperbarui: 8 Desember 2026 (Tahap 16 gelombang 1–4 selesai, tinggal penutupan F16-10)
 
 ## Sedang berjalan
 
@@ -19,7 +19,7 @@ Direncanakan 8 Desember 2026 dari pesan dan wawancara pemilik (K317–K326). Dik
 | [F16-05 UPP dan ISHOMA di menu Istilah](tugas/F16-05-istilah-upp-ishoma.md) (K321) | selesai | 3 | #412 |
 | [F16-08 Tabel panel ringkas](tugas/F16-08-tabel-admin-ringkas.md) (K324) | selesai | 3 | #414 |
 | [F16-09 Pil di halaman Pengaturan yang penuh](tugas/F16-09-pil-pengaturan.md) (K325) | selesai | 3 | #415 |
-| [F16-06 Jendela pesan untuk tindakan penting](tugas/F16-06-jendela-pesan-admin.md) (K322) | dikerjakan | 4 | |
+| [F16-06 Jendela pesan untuk tindakan penting](tugas/F16-06-jendela-pesan-admin.md) (K322) | selesai | 4 | #418 |
 | [F16-10 Penutupan Tahap 16](tugas/F16-10-penutupan-tahap-16.md) | rencana | sesudah 4 | |
 
 Urutan gelombang mengikuti berkas yang disentuh dan kebutuhan hari lomba: F16-11 paling dulu karena cara start harus terisi sebelum heat dibagi (K326); F16-02 menunggu kaki F16-01 dan rute Cek Jadwal F16-03; F16-05 menunggu bagian unduh `jadwal/index.php` F16-04; F16-08 menunggu kolom centang F16-11 di `nomor_lomba/index.php`; F16-09 menunggu bagian Tombol dan menu F16-02 di `halaman_depan.php`; F16-06 menyentuh banyak pengendali sehingga berjalan sendiri setelah F16-08 dan F16-09.
@@ -43,7 +43,12 @@ Catatan gelombang 3:
 - Tabel panel ringkas (F16-08): Galeri foto dan daftar hari Lembar juri/Isian wasit berhalaman 24 (bukan 25 seperti K324) supaya kisi 2 dan 3 kolom berakhir penuh; Daftar peserta hari lomba tidak berhalaman (dikelompokkan per KU). Bilah saringan Nomor lomba masih dua baris di 1024 px; tabel lebar (Atlet, Rekap kehadiran per atlet) tetap bergulir mendatar di dalam bingkainya.
 - Pil Pengaturan (F16-09): nama dan pengelompokan pil sedikit berbeda dari berkas tugas (Pendaftaran "Batas dan regu" termasuk Tampilan usia; isian WhatsApp di pil Tombol dan menu; Buku "Kaki halaman" terpisah dari "Kop dan logo"; Sobat MilkLife pil "Sambungan"; Pengumuman pil "Pratinjau"; Cadangan impor di "Unduh dan impor"). Tautan lama berjangkar (`cadangan#salinan-r2`) dialihkan ke pil yang benar. Menyalakan Pengumuman tanpa judul kini kembali ke `?tab=pengumuman#judul` dengan pesan.
 
-Sisipan pemilik 8 Desember (K328): menu bawah ponsel pada masa lomba tanpa Cek Jadwal (labelnya terpotong): Beranda, Jadwal, Hasil, Bantuan, Bagikan (`MenuPublik::bawah()`, PR `perbaikan/menu-bawah-hari-lomba`).
+Sisipan pemilik 8 Desember (K328): menu bawah ponsel pada masa lomba tanpa Cek Jadwal (labelnya terpotong): Beranda, Jadwal, Hasil, Bantuan, Bagikan (`MenuPublik::bawah()`, #417).
+
+Catatan gelombang 4:
+
+- Jendela pesan panel (F16-06): simpanan dan tindakan penting memakai `pesan_jendela()` (jendela `<dialog>` dengan daftar yang berubah, mis. "Batas atlet per sekolah pada satu nomor: 25 → 30"); `pesan_sukses` biasa menjadi pesan singkat yang hilang sendiri sekitar 6 detik; `pesan_galat` biasa menjadi jendela "Belum berhasil". Galat yang menyertai isian bertanda merah tetap kotak lewat `->with('pesan_singkat', true)` (Jadwal, Hasil, Seri, Tabel skor, dan enam halaman hari lomba seperti Daftar ulang). Pengendali baru ikut pola ini. Tanpa migrasi.
+- **Untuk dikonfirmasi pemilik (F16-06, K322):** (1) bila jendela dan galat datang bersama, galat tampil sebagai kotak di bawah jendela (mis. peringatan Seri bagi bahwa batas 3 atlet per sekolah tidak terpenuhi); (2) jendela pendaftaran massal menjadi peringatan kuning bila sebagian baris tidak berubah, galat merah hanya bila tidak ada yang berhasil.
 
 ### Tahap 15 (selesai)
 
@@ -55,10 +60,10 @@ Tahap 15 — Setelah lomba Seri 2 **selesai 8 Desember 2026** dan dipindah ke [`
 
 ### Prompt sesi berikutnya
 
-Salin ke satu sesi baru (sesi koordinator Tahap 16):
+Salin ke satu sesi baru (penutupan Tahap 16):
 
 ```
-Kerjakan Tahap 16 repo arumiforge/milklife sebagai koordinator. Baca CLAUDE.md, agent/PROGRES.md, agent/ALUR-KERJA.md, dan berkas tugas F16-* di agent/tugas/. Jalankan gelombang 1 (F16-11, F16-01, F16-03) dengan paling banyak tiga sub-agen paralel, masing-masing di worktree dan basis data uji sendiri; tiap tugas satu PR (judul dan isi bahasa Inggris). Tunggu CI hijau, gabungkan, perbarui baris status di agent/PROGRES.md, lalu lanjut ke gelombang 2, 3, dan 4 sesuai urutan di PROGRES. Ini pengecualian pemilik K317: PR boleh digabung selama lomba; server diperbarui sekali setelah semua tugas beres, kapan pun waktunya (K327). Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+Kerjakan F16-10 Penutupan Tahap 16 repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, agent/ALUR-KERJA.md, dan agent/tugas/F16-10-penutupan-tahap-16.md. Arsipkan Tahap 16 ke agent/arsip/tahap-16.md (tabel tugas, PR #405–#418, catatan gelombang 1–4, sisipan K328) dan ringkas bagian Sedang berjalan. Tulis Daftar periksa deploy Tahap 16 di PROGRES (satu kali deploy kapan pun, K327; migrasi 2026-12-09-100000 tabel langkah_dasbor; periksa Tombol dan menu, langkah dasbor, Cek Jadwal, unduh jadwal JPG, jendela pesan, menu bawah ponsel K328). Perbarui panduan admin hari lomba dan rancangan web lalu buat ulang PDF (php spark dokumen:pdf) dengan baris revisi. Kumpulkan butir "Untuk dikonfirmasi pemilik" (F16-02, F16-04, F16-05, F16-06, F16-07, F16-08, F16-09) menjadi satu daftar untuk pemilik. Satu PR dokumen (judul dan isi bahasa Inggris), tunggu CI hijau, gabungkan, lalu tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
 ```
 
 ## Berikutnya
