@@ -91,11 +91,10 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/kepala-publik.js")]')->length);
         $this->assertStringContainsString('ada-kepala-publik', $xpath->query('//body')->item(0)->getAttribute('class'));
 
-        // Kaki tiga kolom (K300 butir 6): nama acara dan seri, tautan dan Masuk panitia, teks kaki admin.
-        $this->assertSame('MilkLife Athletics Challenge', $this->teks($xpath->query('//footer//*[@data-kaki-nama]')->item(0)));
-        $this->assertSame('Seri 2 – 2026', $this->teks($xpath->query('//footer//*[@data-kaki-seri]')->item(0)));
-        $this->assertSame('© 2026 MilkLife Athletics Challenge', $this->teks($xpath->query('//footer//*[@data-kaki-hak-cipta]')->item(0)));
-        $this->assertSame('MilkLife Athletics Challenge 2026', $this->teks($xpath->query('//footer//*[@data-kaki-teks]')->item(0)));
+        // Kaki (K318): tanpa nama acara dan seri; hak cipta dan teks kaki admin di baris bawah.
+        $this->assertSame(0, $xpath->query('//footer//*[@data-kaki-nama or @data-kaki-seri]')->length);
+        $this->assertSame('© 2026 MilkLife Athletics Challenge', $this->teks($xpath->query('//footer//*[@data-kaki-bawah]//*[@data-kaki-hak-cipta]')->item(0)));
+        $this->assertSame('MilkLife Athletics Challenge 2026', $this->teks($xpath->query('//footer//*[@data-kaki-bawah]//*[@data-kaki-teks]')->item(0)));
 
         // Kepala halaman depan (rinciannya di HalamanDepanKepalaTest).
         $this->assertSame(1, $xpath->query('//main//h1')->length, 'Halaman depan punya tepat satu h1.');
@@ -213,7 +212,8 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//footer//a[@data-kaki-masuk][@href="' . site_url('admin/masuk') . '"]')->length);
         $this->assertSame(1, $xpath->query('//footer//ul[@data-kaki-sosial]//a[@href="https://instagram.com/lomba_karangan"]')->length);
         $this->assertSame(1, $xpath->query('//footer//ul[@data-kaki-kontak]//a[@href="https://wa.me/6281234567890"]')->length);
-        $this->assertSame(1, $xpath->query('//footer//ul[@data-kaki-tautan]//a[@href="' . site_url('galeri') . '"]')->length);
+        // Tautan kaki hanya Sobat, Pasang aplikasi, dan Masuk panitia (K318): tanpa menu dan isi Lainnya.
+        $this->assertSame(0, $xpath->query('//footer//ul[@data-kaki-tautan]//a[@href="' . site_url('galeri') . '"]')->length);
         $this->assertSame(1, $xpath->query('//ul[@data-laci-tambahan]//a[@href="' . site_url('admin/masuk') . '"]')->length);
         $this->assertSame(1, $xpath->query('//ul[@data-laci-sosial]//a[@href="https://instagram.com/lomba_karangan"]')->length, 'Media sosial juga di laci.');
 
@@ -231,6 +231,65 @@ final class TataLetakHalamanTest extends UjiBasisData
      * Salin ID pendaftaran sekali klik (F10-08): skrip, templat ikon, dan pesan
      * "tersalin" ada di tata letak publik (contoh ID di keterangan Cek: `CekPendaftaranTest`).
      */
+    /**
+     * Kaki putih empat kolom (F16-01, K318 butir 2 dan 3): media sosial,
+     * Tautan (Sobat bila asisten tampil, Pasang aplikasi, Masuk panitia),
+     * Kontak, logo Djarum; kolom kosong tidak ditulis; hak cipta dan teks kaki
+     * admin di baris bawah bergradasi biru.
+     */
+    public function testKakiEmpatKolomDanTautanSobat(): void
+    {
+        // Tanpa media sosial, narahubung, dan logo Djarum: hanya Tautan.
+        $xpath = $this->xpath($this->get('unduhan')->getBody());
+        $this->assertSame(['tautan'], $this->kolomKaki($xpath));
+        $this->assertSame('1', $xpath->query('//footer//*[@data-kaki-kisi]')->item(0)?->getAttribute('data-kaki-kisi'));
+
+        // Logo Djarum bawaan menambah satu kolom.
+        $this->taruhGambarUji('logo-djarum.png', (string) file_get_contents(ROOTPATH . 'sumber/logo/logo-djarum-foundation.png'));
+        $xpath = $this->xpath($this->get('unduhan')->getBody());
+        $this->assertSame(['tautan', 'logo'], $this->kolomKaki($xpath));
+        $this->assertSame('2', $xpath->query('//footer//*[@data-kaki-kisi]')->item(0)?->getAttribute('data-kaki-kisi'));
+
+        db_connect()->table('tautan')->insertBatch([
+            ['jenis' => 'media_sosial', 'label' => 'Instagram Karangan', 'nilai' => 'https://instagram.com/lomba_karangan', 'urutan' => 1],
+            ['jenis' => 'narahubung', 'label' => 'Budi Karangan', 'nilai' => '081234567890', 'urutan' => 1],
+        ]);
+
+        // Sobat mati: Tautan hanya Pasang aplikasi (tersembunyi sampai aplikasi.js menampilkannya) dan Masuk panitia.
+        $xpath = $this->xpath($this->get('unduhan')->getBody());
+        $this->assertSame(['sosial', 'tautan', 'kontak', 'logo'], $this->kolomKaki($xpath));
+        $kisi = $xpath->query('//footer//*[@data-kaki-kisi]')->item(0);
+        $this->assertStringContainsString('lg:grid-cols-4', (string) $kisi?->getAttribute('class'));
+        $this->assertSame(1, $xpath->query('//footer[contains(@class, "kaki-publik")]//*[@data-kaki-kolom="sosial"]//a[@href="https://instagram.com/lomba_karangan"]')->length);
+        $this->assertSame(1, $xpath->query('//footer//*[@data-kaki-kolom="kontak"]//a[starts-with(@href, "https://wa.me/6281234567890")]')->length);
+        $this->assertSame(1, $xpath->query('//footer//*[@data-kaki-kolom="logo"]/img[@data-kaki-logo]')->length);
+        $this->assertSame(0, $xpath->query('//footer//*[@data-kaki-kolom="logo"]//span[contains(@class, "bg-white")]')->length, 'Logo tanpa kapsul putih.');
+        $tautan = $xpath->query('//footer//ul[@data-kaki-tautan]')->item(0);
+        $this->assertNotNull($tautan);
+        $this->assertSame(0, $xpath->query('.//*[@data-kaki-sobat]', $tautan)->length);
+        $this->assertSame(1, $xpath->query('./li[@hidden][@data-butir-aplikasi="pasang"]/button[@data-pasang-aplikasi]', $tautan)->length);
+        $this->assertSame(1, $xpath->query('./li/a[@data-kaki-masuk]', $tautan)->length);
+        $this->assertSame(2, $xpath->query('./li', $tautan)->length, 'Hanya Pasang aplikasi dan Masuk panitia.');
+
+        // Baris bawah: hak cipta di kiri, teks kaki admin di kanan.
+        $bawah = $xpath->query('//footer/*[@data-kaki-bawah][contains(@class, "kaki-bawah")]')->item(0);
+        $this->assertNotNull($bawah);
+        $this->assertSame(['data-kaki-hak-cipta', 'data-kaki-teks'], array_map(
+            static fn (DOMElement $p): string => $p->hasAttribute('data-kaki-hak-cipta') ? 'data-kaki-hak-cipta' : 'data-kaki-teks',
+            iterator_to_array($xpath->query('.//p', $bawah)),
+        ));
+
+        // Sobat menyala: butir Sobat membuka panel asisten; tidak di halaman tanpa Sobat.
+        setting('Asisten.tampil', true);
+        $xpath = $this->xpath($this->get('unduhan')->getBody());
+        $sobat = $xpath->query('//footer//ul[@data-kaki-tautan]/li[1]/button[@data-kaki-sobat]')->item(0);
+        $this->assertNotNull($sobat);
+        $this->assertSame('panel-asisten', $sobat->getAttribute('aria-controls'));
+        $this->assertSame('Sobat MilkLife', $this->teks($sobat));
+        $this->assertSame(1, $xpath->query('//*[@id="panel-asisten"]')->length);
+        $this->assertSame(0, $this->xpath($this->get('cek-pendaftaran')->getBody())->query('//*[@data-kaki-sobat]')->length);
+    }
+
     public function testSalinIdPendaftaranPublik(): void
     {
         $html  = $this->get('cek-pendaftaran')->getBody();
@@ -674,6 +733,17 @@ final class TataLetakHalamanTest extends UjiBasisData
         } finally {
             Services::resetSingle('request');
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function kolomKaki(DOMXPath $xpath): array
+    {
+        return array_map(
+            static fn (DOMElement $kolom): string => $kolom->getAttribute('data-kaki-kolom'),
+            iterator_to_array($xpath->query('//footer//*[@data-kaki-kisi]/*[@data-kaki-kolom]')),
+        );
     }
 
     private function xpath(string $html): DOMXPath

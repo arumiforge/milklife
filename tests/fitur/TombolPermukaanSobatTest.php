@@ -90,7 +90,11 @@ final class TombolPermukaanSobatTest extends UjiBasisData
 
         $css = (string) file_get_contents(FCPATH . 'aset/tailwind/masukan.css');
         $this->assertMatchesRegularExpression('/@utility latar-gradasi-biru \{\s*background-color: #021F7B;\s*background-image: linear-gradient\(160deg, #021F7B 0%, #123C9C 55%, #1F6FC0 100%\);/', $css);
-        $this->assertMatchesRegularExpression('/\.kaki-publik \{\s*@apply latar-gradasi-biru text-white;/', $css);
+        // Kaki putih, baris bawah dan kapsul kepala bergradasi biru (K318).
+        $this->assertMatchesRegularExpression('/\.kaki-publik \{\s*@apply border-t border-gray-200 bg-white /', $css);
+        $this->assertMatchesRegularExpression('/\.kaki-bawah \{\s*@apply latar-gradasi-biru /', $css);
+        $this->assertMatchesRegularExpression('/\.kepala-bilah::before \{\s*@apply latar-gradasi-biru;/', $css);
+        $this->assertMatchesRegularExpression('/\.kepala-publik\[data-kapsul\] \.kepala-bilah::before \{\s*opacity: 1;/', $css);
 
         $beranda = $this->xpathDari($this->get('/'));
         // Pita fakta tenang (F15-40): Ditutup cukup berupa teks abu-abu, tanpa kotak bergradasi.

@@ -52,10 +52,12 @@
  * (`layar`), dan bukti (`bukti/*`); tidak ditulis bila tidak
  * ada sponsor yang tampil (Pengaturan > Sponsor).
  *
- * Menu dari `App\Libraries\MenuPublik`. Kaki tiga kolom biru tua (F15-30,
- * K300 butir 6): nama acara, seri, dan logo Bakti Olahraga Djarum Foundation
- * (K84); tautan publik dan Masuk panitia; narahubung WA, media sosial, dan hak
- * cipta; teks kaki admin (`IsiHalamanDepan::kaki()`) kecil di baris bawah.
+ * Menu dari `App\Libraries\MenuPublik`. Kaki putih empat kolom (F16-01,
+ * K318 butir 2): media sosial, Tautan (Sobat MilkLife bila asisten tampil,
+ * Pasang aplikasi bila peramban mendukung, Masuk panitia), narahubung WA, dan
+ * logo Bakti Olahraga Djarum Foundation (K84); kolom yang kosong tidak
+ * ditulis. Baris bawah bergradasi biru (K318 butir 3): hak cipta di kiri,
+ * teks kaki admin (`IsiHalamanDepan::kaki()`) di kanan.
  *
  * @var CodeIgniter\View\View $this
  */
@@ -76,12 +78,10 @@ $bilahAtas = MenuPublik::bilahAtas();
 $lainnya   = MenuPublik::lainnya();
 $sosial    = MenuPublik::mediaSosial();
 $kaki      = IsiHalamanDepan::kaki();
-// Kolom tautan kaki (F15-30): menu utama, Cek Pendaftaran, dan isi Lainnya yang bukan tautan luar.
-$tautanKaki = array_merge(
-    $menuUtama,
-    [['label' => 'Cek Pendaftaran', 'alamat' => site_url('cek-pendaftaran'), 'aktif' => url_is('cek-pendaftaran') || url_is('cek-pendaftaran/*')]],
-    array_filter($lainnya, static fn (array $b): bool => ! $b['luar']),
-);
+// Asisten Sobat MilkLife (F14-16): dirender lebih dulu supaya butir Sobat di
+// kaki (F16-01) hanya tampil bila tombol mengambangnya juga tampil.
+$asisten   = view('tata_letak/_asisten', [], ['saveData' => false]);
+$adaSobat  = str_contains($asisten, 'data-buka-asisten');
 // Kunci publik notifikasi web push, null bila belum dinyalakan (F12-05).
 $vapid     = KunciVapid::publik();
 
@@ -284,70 +284,84 @@ try {
         <?= view('tata_letak/_sponsor', ['sponsor' => App\Models\SponsorModel::untukTataLetak()], ['saveData' => false]) ?>
     <?php endif ?>
 
-    <?php // ---------- Kaki tiga kolom (F15-30, K300 butir 6) ----------
-    // Biru tua berteks terang; di ponsel bersusun dan rata tengah (K168 butir 9).
-    // Teks kaki isian admin (`IsiHalamanDepan::kaki()`) kecil di baris paling bawah. ?>
+    <?php // ---------- Kaki empat kolom (F16-01, K318 butir 2 dan 3) ----------
+    // Putih bergaris atas tipis: media sosial, Tautan, Kontak, logo Djarum.
+    // Kolom yang kosong tidak ditulis; kisi mengikuti jumlah kolom yang ada.
+    // Di ponsel bersusun dan rata tengah (K168 butir 9). Baris bawah
+    // bergradasi biru: hak cipta di kiri, teks kaki admin di kanan.
+    $kolomKaki = 1 + ($sosial !== [] ? 1 : 0) + ($narahubung !== [] ? 1 : 0) + ($logoKaki !== null ? 1 : 0);
+    $kisiKaki  = [
+        1 => '',
+        2 => 'sm:grid-cols-2',
+        3 => 'lg:grid-cols-3',
+        4 => 'sm:grid-cols-2 lg:grid-cols-4',
+    ][$kolomKaki]; ?>
     <footer class="kaki-publik" data-kaki-publik>
-        <div class="mx-auto grid max-w-screen-xl gap-10 px-4 py-12 text-center sm:px-6 lg:grid-cols-[1.3fr_1fr_1fr] lg:gap-12 lg:px-8 lg:text-start">
-            <div class="flex flex-col items-center gap-4 lg:items-start">
-                <p class="flex flex-col">
-                    <span class="text-lg font-extrabold text-white" data-kaki-nama><?= esc($acara['nama']) ?></span>
-                    <?php if (($acara['seri_tahun'] ?? '') !== '') : ?>
-                        <span class="text-sm font-semibold text-primary-100" data-kaki-seri><?= esc($acara['seri_tahun']) ?></span>
-                    <?php endif ?>
-                </p>
-                <?php if ($logoKaki !== null) : ?>
-                    <?php // Logo penyelenggara utuh di atas kapsul putih (K84), supaya logo gelap tetap terbaca. ?>
-                    <span class="inline-flex rounded-xl bg-white px-4 py-3">
-                        <img src="<?= esc($logoKaki['alamat']) ?>" alt="<?= esc($logoKaki['alt']) ?>" class="h-12 w-auto max-w-full" data-kaki-logo<?= $logoKaki['ukuran'] === null ? '' : ' width="' . (int) $logoKaki['ukuran']['lebar'] . '" height="' . (int) $logoKaki['ukuran']['tinggi'] . '"' ?>>
-                    </span>
-                <?php endif ?>
-            </div>
-
-            <nav aria-labelledby="kaki-judul-tautan">
-                <h2 id="kaki-judul-tautan" class="kaki-judul">Tautan</h2>
-                <ul class="mx-auto mt-3 grid max-w-sm grid-cols-2 gap-x-6 lg:mx-0 lg:max-w-none lg:grid-cols-1" data-kaki-tautan>
-                    <?php foreach ($tautanKaki as $butir) : ?>
-                        <li>
-                            <a href="<?= esc($butir['alamat']) ?>" class="kaki-tautan"<?= $butir['aktif'] ? ' aria-current="page"' : '' ?>><?= esc($butir['label']) ?></a>
-                        </li>
-                    <?php endforeach ?>
-                    <li>
-                        <a href="<?= site_url('admin/masuk') ?>" class="kaki-tautan" data-kaki-masuk><?= ikon('lock', 'size-4 shrink-0 text-primary-200') ?>Masuk panitia</a>
-                    </li>
-                </ul>
-            </nav>
-
-            <div>
-                <h2 class="kaki-judul">Kontak</h2>
-                <?php if ($narahubung !== []) : ?>
-                    <ul class="mt-3" data-kaki-kontak>
-                        <?php foreach ($narahubung as $orang) : ?>
-                            <li>
-                                <a href="<?= esc($orang['alamat']) ?>" target="_blank" rel="noopener" class="kaki-tautan">
-                                    <?= view('tata_letak/_ikon_wa', ['kelas' => 'size-4 shrink-0'], ['saveData' => false]) ?>
-                                    <span><?= esc($orang['nama'] !== '' ? $orang['nama'] . ': ' : '') ?><span class="tabular-nums"><?= esc($orang['nomor']) ?></span><span class="sr-only"> (WhatsApp, di tab baru)</span></span>
-                                </a>
-                            </li>
-                        <?php endforeach ?>
-                    </ul>
-                <?php endif ?>
-                <?php if ($sosial !== []) : ?>
-                    <ul class="mt-3 flex flex-wrap justify-center gap-1 lg:-ms-3 lg:justify-start" aria-label="Media sosial" data-kaki-sosial>
+        <div class="mx-auto grid max-w-screen-xl gap-10 px-4 py-12 text-center sm:px-6 lg:gap-12 lg:px-8 lg:text-start <?= $kisiKaki ?>" data-kaki-kisi="<?= $kolomKaki ?>">
+            <?php if ($sosial !== []) : ?>
+                <div data-kaki-kolom="sosial">
+                    <h2 class="kaki-judul">Media sosial</h2>
+                    <ul class="mt-3 flex flex-wrap justify-center gap-2 lg:justify-start" aria-label="Media sosial" data-kaki-sosial>
                         <?php foreach ($sosial as $media) : ?>
                             <li>
-                                <a href="<?= esc($media['alamat']) ?>" target="_blank" rel="noopener" class="inline-flex size-11 items-center justify-center rounded-full text-white hover:bg-white/10">
+                                <a href="<?= esc($media['alamat']) ?>" target="_blank" rel="noopener" class="kaki-sosial">
                                     <?= ikon($media['ikon'], 'size-5', $media['label'] . ' (di tab baru)') ?>
                                 </a>
                             </li>
                         <?php endforeach ?>
                     </ul>
-                <?php endif ?>
-                <p class="mt-4 text-sm text-primary-100" data-kaki-hak-cipta>&copy; <?= esc(trim($tahunKaki . ' ' . $acara['nama'])) ?></p>
-            </div>
+                </div>
+            <?php endif ?>
+
+            <nav aria-labelledby="kaki-judul-tautan" data-kaki-kolom="tautan">
+                <h2 id="kaki-judul-tautan" class="kaki-judul">Tautan</h2>
+                <ul class="mt-3 flex flex-col items-center lg:items-start" data-kaki-tautan>
+                    <?php if ($adaSobat) : ?>
+                        <li>
+                            <?php // Membuka panel Sobat lewat tombol mengambangnya (aset/js/asisten-muat.js). ?>
+                            <button type="button" class="kaki-tautan" aria-haspopup="dialog" aria-controls="panel-asisten" aria-expanded="false" data-kaki-sobat><?= ikon('bot', 'size-4 shrink-0 text-primary-700') ?>Sobat MilkLife</button>
+                        </li>
+                    <?php endif ?>
+                    <?php // Tampil bila peramban bisa memasang aplikasi dan aplikasi belum terpasang (aset/js/aplikasi.js). ?>
+                    <li hidden data-butir-aplikasi="pasang">
+                        <button type="button" class="kaki-tautan" data-pasang-aplikasi data-kaki-pasang><?= ikon('smartphone', 'size-4 shrink-0 text-primary-700') ?>Pasang aplikasi</button>
+                    </li>
+                    <li>
+                        <a href="<?= site_url('admin/masuk') ?>" class="kaki-tautan" data-kaki-masuk><?= ikon('lock', 'size-4 shrink-0 text-primary-700') ?>Masuk panitia</a>
+                    </li>
+                </ul>
+            </nav>
+
+            <?php if ($narahubung !== []) : ?>
+                <div data-kaki-kolom="kontak">
+                    <h2 class="kaki-judul">Kontak</h2>
+                    <ul class="mt-3 flex flex-col items-center lg:items-start" data-kaki-kontak>
+                        <?php foreach ($narahubung as $orang) : ?>
+                            <li>
+                                <a href="<?= esc($orang['alamat']) ?>" target="_blank" rel="noopener" class="kaki-tautan">
+                                    <?= view('tata_letak/_ikon_wa', ['kelas' => 'size-4 shrink-0 text-primary-700'], ['saveData' => false]) ?>
+                                    <span><?= esc($orang['nama'] !== '' ? $orang['nama'] . ': ' : '') ?><span class="tabular-nums"><?= esc($orang['nomor']) ?></span><span class="sr-only"> (WhatsApp, di tab baru)</span></span>
+                                </a>
+                            </li>
+                        <?php endforeach ?>
+                    </ul>
+                </div>
+            <?php endif ?>
+
+            <?php if ($logoKaki !== null) : ?>
+                <div class="flex justify-center lg:justify-end" data-kaki-kolom="logo">
+                    <?php // Logo penyelenggara utuh (K84), langsung di atas latar putih. ?>
+                    <img src="<?= esc($logoKaki['alamat']) ?>" alt="<?= esc($logoKaki['alt']) ?>" class="h-14 w-auto max-w-full object-contain" data-kaki-logo<?= $logoKaki['ukuran'] === null ? '' : ' width="' . (int) $logoKaki['ukuran']['lebar'] . '" height="' . (int) $logoKaki['ukuran']['tinggi'] . '"' ?>>
+                </div>
+            <?php endif ?>
         </div>
-        <div class="kaki-bawah">
-            <p class="mx-auto max-w-screen-xl px-4 text-center text-xs text-primary-100 sm:px-6 lg:px-8 lg:text-start" data-kaki-teks><?= nl2br(esc($kaki), false) ?></p>
+        <div class="kaki-bawah" data-kaki-bawah>
+            <div class="mx-auto flex max-w-screen-xl flex-col items-center gap-2 px-4 text-center text-xs sm:px-6 lg:flex-row lg:items-start lg:justify-between lg:gap-8 lg:px-8 lg:text-start">
+                <p class="font-semibold text-white" data-kaki-hak-cipta>&copy; <?= esc(trim($tahunKaki . ' ' . $acara['nama'])) ?></p>
+                <?php if (trim($kaki) !== '') : ?>
+                    <p class="text-primary-100 lg:text-end" data-kaki-teks><?= nl2br(esc($kaki), false) ?></p>
+                <?php endif ?>
+            </div>
         </div>
     </footer>
     <?php // ---------- Akhir kaki ---------- ?>
@@ -369,7 +383,7 @@ try {
     <?= view('tata_letak/_bagikan_publik', ['judul' => $judulBagikan, 'jalur' => $jalurBagikan], ['saveData' => false]) ?>
 
     <?php // Asisten Sobat MilkLife (F14-16, K255): tombol mengambang dan panel obrolan, bersakelar. ?>
-    <?= view('tata_letak/_asisten', [], ['saveData' => false]) ?>
+    <?= $asisten ?>
 
     <script src="<?= base_url('aset/vendor/flowbite/flowbite.min.js') ?>"></script>
     <script src="<?= aset('js/menu-publik.js') ?>"></script>

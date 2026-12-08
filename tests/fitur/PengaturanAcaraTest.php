@@ -188,9 +188,9 @@ final class PengaturanAcaraTest extends UjiBasisData
         $this->assertSame('Lomba Lari Karangan Seri 3 – 2027', $this->teks($xpath, '//title'));
         $this->assertSame('Lomba Lari Karangan', $this->teks($xpath, '//header//a[@data-merek]//*[@data-merek-nama]'));
         $this->assertSame('Lomba Lari Karangan', $this->teks($xpath, '//h1[@id="judul-acara"]'));
-        // Kepala logo tengah tanpa tulisan seri (K310); nama dan seri acara di kaki (F15-30).
-        $this->assertSame('Seri 3 – 2027', $this->teks($xpath, '//footer//*[@data-kaki-seri]'));
-        $this->assertSame('Lomba Lari Karangan', $this->teks($xpath, '//footer//*[@data-kaki-nama]'));
+        // Kepala logo tengah tanpa tulisan seri (K310); kaki tanpa nama dan seri, nama acara di hak cipta (K318).
+        $this->assertSame(0, $xpath->query('//footer//*[@data-kaki-seri or @data-kaki-nama]')->length);
+        $this->assertSame('© 2027 Lomba Lari Karangan', $this->teks($xpath, '//footer//*[@data-kaki-hak-cipta]'));
         $this->assertSame('Hari lomba 30 Januari – 1 Februari 2027 Lokasi Stadion Karangan, Pati', $this->teks($xpath, '//*[@data-pembuka-waktu]'));
         $this->assertSame('Lomba Lari Karangan 2027', $this->teks($xpath, '//footer//*[@data-kaki-teks]'));
         // Tagar acara di pesan WA tetap (F10-01); selain itu tidak ada nama lama.
@@ -237,7 +237,7 @@ final class PengaturanAcaraTest extends UjiBasisData
 
         // Nama satu kata tanpa sambungan; yang kosong tidak ditampilkan; teks di-escape.
         $this->assertSame('Atletik', $this->teks($xpath, '//header//a[@data-merek]//*[@data-merek-nama]'));
-        $this->assertSame('Seri 4', $this->teks($xpath, '//footer//*[@data-kaki-seri]'));
+        $this->assertSame('Atletik Seri 4', $this->teks($xpath, '//title'));
         $this->assertSame('Lokasi Stadion <Karangan>', $this->teks($xpath, '//*[@data-pembuka-waktu]'));
         $this->assertSame(0, $xpath->query('//*[@data-pembuka-waktu]//*[name()="use"][contains(@href, "#calendar-days")]')->length);
         $this->assertSame('Atletik', $this->teks($xpath, '//footer//*[@data-kaki-teks]'));

@@ -153,8 +153,10 @@ final class HalamanDepanKepalaTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//h1')->length, 'Tepat satu h1.');
         $this->assertSame('MilkLife Athletics Challenge', $this->teks($xpath, '//h1[@id="judul-acara"]'));
         $this->assertSame(0, $xpath->query('//*[@data-pembuka-teks]')->length, 'Teks kosong tidak ditampilkan.');
-        $this->assertSame('Seri 2 – 2026', $this->teks($xpath, '//footer//*[@data-kaki-seri]'));
-        // Pembuka tanpa alis (K164); kepala logo tengah tanpa tulisan seri (K310): seri di kaki halaman.
+        // Seri hanya di judul tab: kepala logo tengah tanpa tulisan seri (K310), kaki tanpa nama dan seri (K318).
+        $this->assertStringContainsString('Seri 2 – 2026', $this->teks($xpath, '//title'));
+        $this->assertSame(0, $xpath->query('//footer//*[@data-kaki-seri]')->length);
+        // Pembuka tanpa alis (K164).
         $this->assertSame(0, $xpath->query('//section[@id="pembuka"]//*[@data-pembuka-seri or contains(concat(" ", @class, " "), " alis ")]')->length);
         $this->assertSame('Hari lomba 9–12 Desember 2026 Lokasi Supersoccer Arena, Kudus', $this->teksDibaca($xpath->query('//*[@data-pembuka-waktu]')->item(0)));
 

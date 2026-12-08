@@ -71,8 +71,8 @@ final class NotifikasiTest extends UjiBasisData
         $xpath = $this->xpathDari($this->get('/'));
         $this->assertSame(0, $xpath->query('//*[@data-tombol-notifikasi]')->length);
         $this->assertSame('', $xpath->query('//*[@data-aplikasi]')->item(0)?->getAttribute('data-vapid'));
-        // Pasang aplikasi tetap ada (tersembunyi sampai peramban menawarkannya).
-        $this->assertSame(2, $xpath->query('//li[@data-butir-aplikasi="pasang"][@hidden]//button[@data-pasang-aplikasi]')->length);
+        // Pasang aplikasi tetap ada (tersembunyi sampai peramban menawarkannya): bilah atas, laci ponsel, dan kolom Tautan kaki (F16-01).
+        $this->assertSame(3, $xpath->query('//li[@data-butir-aplikasi="pasang"][@hidden]//button[@data-pasang-aplikasi]')->length);
 
         foreach (['get' => 'notifikasi/token', 'post' => 'notifikasi/langganan'] as $metode => $alamat) {
             try {
@@ -109,9 +109,10 @@ final class NotifikasiTest extends UjiBasisData
             $this->assertSame('/', $data->getAttribute('data-cakupan'));
             $this->assertSame(site_url('notifikasi/langganan'), $data->getAttribute('data-alamat-langganan'));
 
-            // Bilah atas (layar lebar) dan laci ponsel, tersembunyi sampai skrip memeriksa peramban.
+            // Bilah atas (layar lebar) dan laci ponsel, tersembunyi sampai skrip memeriksa peramban; Pasang aplikasi juga di kolom Tautan kaki (F16-01).
             $this->assertSame(2, $xpath->query('//li[@data-butir-aplikasi="notifikasi"][@hidden]//button[@data-tombol-notifikasi][@aria-pressed="false"]')->length, $alamat);
-            $this->assertSame(2, $xpath->query('//li[@data-butir-aplikasi="pasang"][@hidden]//button[normalize-space()="Pasang aplikasi"]')->length, $alamat);
+            $this->assertSame(3, $xpath->query('//li[@data-butir-aplikasi="pasang"][@hidden]//button[normalize-space()="Pasang aplikasi"]')->length, $alamat);
+            $this->assertSame(1, $xpath->query('//footer//li[@data-butir-aplikasi="pasang"][@hidden]//button[@data-pasang-aplikasi]')->length, $alamat);
             $this->assertSame(1, $xpath->query('//*[@data-laci-publik]//*[@data-laci-aplikasi][@hidden]')->length, $alamat);
             $this->assertSame(1, $xpath->query('//*[@data-modal-iphone][contains(., "Tambah ke Layar Utama")]')->length, $alamat);
             $this->assertSame(1, $xpath->query('//script[contains(@src, "aset/js/aplikasi.js")]')->length, $alamat);
