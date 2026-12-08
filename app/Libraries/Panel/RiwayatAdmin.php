@@ -72,6 +72,8 @@ final class RiwayatAdmin
     public const GALERI_R2      = 'galeri_r2';
     // Jadwal FIKS ditimpa lewat `php spark jadwal:awal --timpa` (F15-08, K271).
     public const TIMPA_JADWAL   = 'timpa_jadwal';
+    // Simpan tabel Jadwal pertandingan satu hari (F15-36, K304 butir 5).
+    public const UBAH_JADWAL    = 'ubah_jadwal';
     // Label istilah di Pengaturan > Istilah diubah, paket dipakai, atau kembali ke bawaan (F15-12, K273).
     public const ISTILAH        = 'istilah';
     // Mode arsip dinyalakan atau dimatikan, atau ucapannya diubah, di Pengaturan > Data acara (F15-03).
@@ -114,6 +116,7 @@ final class RiwayatAdmin
         self::GALERI_HAPUS       => 'Hapus foto galeri',
         self::GALERI_R2          => 'Atur penyimpanan foto galeri',
         self::TIMPA_JADWAL       => 'Timpa jadwal',
+        self::UBAH_JADWAL        => 'Ubah jadwal',
         self::ISTILAH            => 'Ubah istilah',
         self::MODE_ARSIP         => 'Mode arsip',
     ];
@@ -141,6 +144,7 @@ final class RiwayatAdmin
         self::GALERI_HAPUS     => ['image-minus', 'merah'],
         self::GALERI_R2        => ['cloud', 'abu'],
         self::TIMPA_JADWAL     => ['calendar-clock', 'kuning'],
+        self::UBAH_JADWAL      => ['calendar-clock', 'biru'],
         self::ISTILAH          => ['languages', 'biru'],
         self::MODE_ARSIP       => ['archive', 'ungu'],
         self::LUNAS          => ['circle-check', 'hijau'],

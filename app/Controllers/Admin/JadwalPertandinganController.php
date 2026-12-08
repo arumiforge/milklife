@@ -19,6 +19,7 @@ use CodeIgniter\HTTP\DownloadResponse;
 use CodeIgniter\HTTP\Files\UploadedFile;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
+use CodeIgniter\I18n\Time;
 use DateTimeImmutable;
 use Throwable;
 
@@ -32,9 +33,15 @@ use Throwable;
  *   komponen Trilomba, UPP, dan ISHOMA di tempat jamnya; alat "Isi
  *   berurutan" dengan kotak centang per baris, per sesi, per hari, dan
  *   "Centang semua".
- * - `simpan`: simpan semua baris babak dan butir sekaligus
- *   (`simpanJadwal()`); bila ada yang salah tidak ada yang tersimpan, dan
- *   pesannya menyebut baris yang perlu diperbaiki.
+ * - Tab hari (F15-36, K304 butir 5): `?hari=<Y-m-d>` atau `?hari=belum`
+ *   (babak tanpa hari); tanpa pilihan hari ini selama lomba, selain itu hari
+ *   pertama (`JadwalPertandingan::tabHari()`). Tabel jadwal dan tombol
+ *   Simpan hanya berisi baris tab itu; bagian sesi, UPP, unduhan, dan
+ *   sakelar tetap.
+ * - `simpan`: simpan baris babak dan butir satu tab hari sekaligus
+ *   (`simpanHari()`) dengan penjaga versi per hari; bila ada yang salah
+ *   tidak ada yang tersimpan, dan pesannya menyebut baris yang perlu
+ *   diperbaiki.
  * - `nomorAcara`: beri kode (dulu nomor acara, K240) berurutan menurut jadwal mulai nomor
  *   awal (F11-07; Pa/Pi bernomor sama, komponen Trilomba bernomor sendiri).
  * - `simpanBabak`: isian jadwal satu babak dari halaman hasil babak.
@@ -65,6 +72,14 @@ class JadwalPertandinganController extends BaseController
         $sesi      = new SesiLomba();
         $perHari   = $sesi->perHari();
         $hariLomba = JadwalPertandingan::hariLomba();
+        $hari      = JadwalPertandingan::hariJadwal($babak, $butir);
+        $kini      = new DateTimeImmutable('now');
+        $diminta   = $this->request->getGet('hari');
+        $adaBelum  = array_filter($babak, static fn (array $b): bool => $b['tanggal'] === null) !== [];
+        // Tab hari (F15-36, K304 butir 5): hari ini selama lomba, selain itu hari pertama.
+        $tab = JadwalPertandingan::tabHari($hari, $adaBelum, is_string($diminta) && $diminta !== '' ? $diminta : null, $kini);
+        // Tampilan ulang setelah galat atau penolakan: versi kiriman tetap dipakai supaya tab lama tetap tertolak.
+        $ulang = $tab !== null && session('hari_jadwal') === $tab;
 
         return view('admin/jadwal_pertandingan/index', [
             'babak'     => $babak,
@@ -76,9 +91,12 @@ class JadwalPertandinganController extends BaseController
             'galatSesi' => (array) (session('galat_sesi') ?? []),
             'isianSesi' => (array) (session('isian_sesi') ?? []),
             'adaImpor'  => is_array(session(self::KUNCI_IMPOR)),
-            'hari'      => JadwalPertandingan::hariJadwal($babak, $butir),
+            'hari'      => $hari,
+            'tab'       => $tab,
+            'versi'     => $tab === null ? '' : ($ulang && is_string(session('versi_jadwal')) ? (string) session('versi_jadwal') : $jadwal->versiHari($tab)),
+            'dibuka'    => $ulang && is_string(session('dibuka_jadwal')) ? (string) session('dibuka_jadwal') : Time::now(config('App')->appTimezone)->format('Y-m-d H:i:s'),
             'tampil'    => JadwalController::tampil(),
-            'kini'      => new DateTimeImmutable('now'),
+            'kini'      => $kini,
             'galat'     => (array) (session('galat_jadwal') ?? []),
             'galatButir' => (array) (session('galat_butir') ?? []),
             'isian'     => (array) (session('isian_jadwal') ?? []),
@@ -88,28 +106,46 @@ class JadwalPertandinganController extends BaseController
         ]);
     }
 
+    /**
+     * Simpan tabel jadwal satu tab hari (F15-36): `hari`, `versi`, `dibuka`,
+     * `babak[]`, dan `butir[]` (`JadwalPertandingan::simpanHari()`).
+     * Kiriman tanpa `hari` (tab yang dibuka sebelum F15-36) atau dengan
+     * `versi` yang tertinggal ditolak; isiannya ditampilkan lagi dengan versi
+     * lama sampai halaman dimuat ulang.
+     */
     public function simpan(): RedirectResponse
     {
+        $teks       = fn (string $kunci): string => is_string($nilai = $this->request->getPost($kunci)) ? $nilai : '';
+        $hari       = $teks('hari');
+        $versi      = $teks(JadwalPertandingan::KUNCI_VERSI);
+        $dibuka     = $teks('dibuka');
         $isian      = $this->request->getPost('babak');
         $isian      = is_array($isian) ? $isian : [];
         $isianButir = $this->request->getPost('butir');
         $isianButir = is_array($isianButir) ? $isianButir : [];
         $jadwal     = new JadwalPertandingan();
-        $galat      = $jadwal->simpanJadwal($isian, $isianButir, true);
+        $hasil      = $jadwal->simpanHari($hari, $versi, $isian, $isianButir, $dibuka === '' ? null : $dibuka);
+        $sah        = JadwalPertandingan::hariSah($hari);
+        $tab        = $sah ? JadwalPertandingan::tautanTab($hari) : site_url('admin/jadwal-pertandingan');
+        $ulang      = static fn (RedirectResponse $r): RedirectResponse => $sah
+            ? $r->with('hari_jadwal', $hari)->with('versi_jadwal', $versi)->with('dibuka_jadwal', $dibuka)->with('isian_jadwal', $isian)->with('isian_butir', $isianButir)
+            : $r;
 
-        if ($galat['babak'] !== [] || $galat['butir'] !== []) {
-            $label = self::labelBarisSalah($jadwal->semua(), (new ButirJadwal())->semua(), $galat);
-            $jangkar = $galat['babak'] !== [] ? 'jadwal-babak-' . array_key_first($galat['babak']) : 'jadwal-butir-' . array_key_first($galat['butir']);
+        if ($hasil['tolak'] !== null) {
+            return $ulang(redirect()->to($tab)->with('pesan_galat', $hasil['tolak']));
+        }
 
-            return redirect()->to(site_url('admin/jadwal-pertandingan') . '#' . $jangkar)
-                ->with('galat_jadwal', $galat['babak'])
-                ->with('galat_butir', $galat['butir'])
-                ->with('isian_jadwal', $isian)
-                ->with('isian_butir', $isianButir)
+        if ($hasil['babak'] !== [] || $hasil['butir'] !== []) {
+            $label   = self::labelBarisSalah($jadwal->semua(), (new ButirJadwal())->semua(), $hasil);
+            $jangkar = $hasil['babak'] !== [] ? 'jadwal-babak-' . array_key_first($hasil['babak']) : 'jadwal-butir-' . array_key_first($hasil['butir']);
+
+            return $ulang(redirect()->to($tab . '#' . $jangkar))
+                ->with('galat_jadwal', $hasil['babak'])
+                ->with('galat_butir', $hasil['butir'])
                 ->with('pesan_galat', 'Jadwal belum tersimpan, tidak ada yang berubah. ' . count($label) . ' baris perlu diperbaiki: ' . implode('; ', array_slice($label, 0, 5)) . (count($label) > 5 ? '; dan lainnya' : '') . '. Perbaiki kotak yang ditandai merah, lalu tekan Simpan jadwal lagi.');
         }
 
-        return redirect()->to('admin/jadwal-pertandingan')->with('pesan_sukses', 'Jadwal pertandingan tersimpan.');
+        return redirect()->to($tab)->with('pesan_sukses', 'Jadwal pertandingan tersimpan.');
     }
 
     public function nomorAcara(): RedirectResponse
@@ -334,7 +370,7 @@ class JadwalPertandinganController extends BaseController
 
         $simpan = $butir->satu((int) $hasil['id']);
 
-        return redirect()->to(site_url('admin/jadwal-pertandingan') . '#jadwal-butir-' . $hasil['id'])
+        return redirect()->to(JadwalPertandingan::tautanTab((string) ($simpan['tanggal'] ?? ''), 'jadwal-butir-' . $hasil['id']))
             ->with('pesan_sukses', ($simpan['judul'] ?? 'Butir jadwal') . ' tersimpan di ' . JadwalPertandingan::namaHari((string) ($simpan['tanggal'] ?? '')) . '.');
     }
 

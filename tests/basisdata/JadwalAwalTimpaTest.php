@@ -3,6 +3,7 @@
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\ImporJadwal;
 use App\Libraries\Hasil\JadwalBawaan;
+use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Panel\RiwayatAdmin;
 use App\Libraries\Pendaftaran\Regu;
 use CodeIgniter\CLI\CLI;
@@ -66,8 +67,11 @@ final class JadwalAwalTimpaTest extends UjiBasisData
         $rencana = (new JadwalBawaan())->rencana(true);
         $this->assertSame([$kangaPi, $f1Pa, $this->nomor("Kanga's Escape", 'putra'), $this->nomor('Formula 1', 'putri')], array_column($rencana['struktur'], 'nomor_id'));
         $this->io->setInputs(['y', 'n', 'y', 'y']);
+        $versi = (new JadwalPertandingan())->versiHari('2026-12-10');
 
         $this->assertSame(EXIT_SUCCESS, service('commands')->run('jadwal:awal', ['timpa' => null, 'ya' => null]));
+        // Penjaga versi per hari (F15-36): tab Jadwal pertandingan yang dibuka sebelum penimpaan ditolak.
+        $this->assertNotSame($versi, (new JadwalPertandingan())->versiHari('2026-12-10'));
         $keluaran = $this->io->getOutput();
 
         $this->assertStringContainsString('Berubah struktur (ditanyakan satu per satu):', $keluaran);

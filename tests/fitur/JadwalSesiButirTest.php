@@ -7,6 +7,7 @@ use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\Hasil\UnduhanJadwal;
 use CodeIgniter\Config\Services;
+use CodeIgniter\Test\TestResponse;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
 use Tests\Support\UjiBasisData;
@@ -120,7 +121,7 @@ final class JadwalSesiButirTest extends UjiBasisData
             'teks'    => '',
         ]);
         $upp = (new ButirJadwal())->semua()[0];
-        $this->assertBerhasilDialihkan($hasil, 'admin/jadwal-pertandingan#jadwal-butir-' . $upp['id'], 'UPP (upacara penyerahan piala) tersimpan di Rabu, 9 Desember 2026.');
+        $this->assertBerhasilDialihkan($hasil, 'admin/jadwal-pertandingan?hari=' . self::HARI1 . '#jadwal-butir-' . $upp['id'], 'UPP (upacara penyerahan piala) tersimpan di Rabu, 9 Desember 2026.');
         $this->assertSame(['upp', self::HARI1, '11:30', 'Lari 60 m Putra dan Putri KU 10'], [$upp['jenis'], $upp['tanggal'], $upp['jam'], $upp['isi']]);
 
         // ISHOMA boleh tanpa jam.
@@ -171,7 +172,7 @@ final class JadwalSesiButirTest extends UjiBasisData
         $this->assertSame(1, $admin->query('//*[@data-kelompok-sesi="sesi-2"]//li[@data-baris-jadwal="' . $babak['frog'] . '"]')->length);
         $this->assertSame(1, $admin->query('//*[@data-unduh-hari]//a[@href="' . site_url('admin/jadwal-pertandingan/' . self::HARI1 . '/pdf') . '"][contains(., "PDF Rabu, 9 Des")]')->length, 'Tombol PDF menyebut harinya.');
         $this->assertSame(1, $admin->query('//*[@data-isi-berurutan][@hidden]//button[@data-tombol-isi-berurutan][@disabled]//*[@data-jumlah-centang]')->length);
-        $this->assertSame(3, $admin->query('//input[@data-centang-babak]')->length, 'Kotak centang hanya untuk babak (dua terjadwal, satu belum), bukan UPP dan ISHOMA.');
+        $this->assertSame(2, $admin->query('//input[@data-centang-babak]')->length, 'Kotak centang hanya untuk babak hari yang tampil, bukan UPP dan ISHOMA.');
     }
 
     public function testBarisUppDanIshomaTanpaIkonDenganSelGabungan(): void
@@ -242,13 +243,13 @@ final class JadwalSesiButirTest extends UjiBasisData
         $this->babakContoh();
         $hasil = (new ButirJadwal())->simpan(null, ['jenis' => 'upp', 'tanggal' => self::HARI1, 'jam' => '11.30', 'teks' => 'Juara umum']);
 
-        $simpan = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['butir' => [$hasil['id'] => ['tanggal' => self::HARI2, 'jam' => '15.45']]]);
-        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan', 'Jadwal pertandingan tersimpan.');
+        $simpan = $this->simpanTab(self::HARI1, ['butir' => [$hasil['id'] => ['tanggal' => self::HARI2, 'jam' => '15.45']]]);
+        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan?hari=' . self::HARI1, 'Jadwal pertandingan tersimpan.');
         $butir = (new ButirJadwal())->satu($hasil['id']);
         $this->assertSame([self::HARI2, '15:45'], [$butir['tanggal'], $butir['jam']]);
 
-        $salah = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['butir' => [$hasil['id'] => ['tanggal' => self::HARI2, 'jam' => '']]]);
-        $salah->assertRedirectTo(site_url('admin/jadwal-pertandingan') . '#jadwal-butir-' . $hasil['id']);
+        $salah = $this->simpanTab(self::HARI2, ['butir' => [$hasil['id'] => ['tanggal' => self::HARI2, 'jam' => '']]]);
+        $salah->assertRedirectTo(JadwalPertandingan::tautanTab(self::HARI2, 'jadwal-butir-' . $hasil['id']));
         $this->assertArrayHasKey('jam', $_SESSION['galat_butir'][$hasil['id']], 'Jam UPP wajib.');
     }
 
@@ -277,21 +278,21 @@ final class JadwalSesiButirTest extends UjiBasisData
     {
         $babak = $this->babakContoh();
 
-        $sama = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [
+        $sama = $this->simpanTab(JadwalPertandingan::HARI_BELUM, ['babak' => [
             $babak['putra'] => ['tanggal' => self::HARI1, 'jam_mulai' => '08.00', 'lokasi' => '', 'nomor_acara' => '120'],
             $babak['putri'] => ['tanggal' => self::HARI1, 'jam_mulai' => '08.00', 'lokasi' => '', 'nomor_acara' => '120'],
         ]]);
-        $this->assertBerhasilDialihkan($sama, 'admin/jadwal-pertandingan', 'Jadwal pertandingan tersimpan.');
+        $this->assertBerhasilDialihkan($sama, 'admin/jadwal-pertandingan?hari=belum', 'Jadwal pertandingan tersimpan.');
         $this->assertSame([120, 120], [$this->acaraDb($babak['putra']), $this->acaraDb($babak['putri'])]);
 
-        $beda = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [
+        $beda = $this->simpanTab(self::HARI1, ['babak' => [
             $babak['putri'] => ['tanggal' => self::HARI1, 'jam_mulai' => '08.15', 'lokasi' => '', 'nomor_acara' => '120'],
         ]]);
         $beda->assertSessionHas('pesan_galat');
         $this->assertStringContainsString('Babak putra dan putri boleh berkode sama hanya bila hari dan jamnya sama.', $_SESSION['galat_jadwal'][$babak['putri']]['nomor_acara']);
 
         // Nomor sama untuk dua nomor lomba yang berbeda tetap ditolak.
-        $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [
+        $this->simpanTab(JadwalPertandingan::HARI_BELUM, ['babak' => [
             $babak['frog'] => ['tanggal' => self::HARI1, 'jam_mulai' => '08.00', 'lokasi' => '', 'nomor_acara' => '120'],
         ]]);
         $this->assertStringEndsWith('Pilih kode lain.', $_SESSION['galat_jadwal'][$babak['frog']]['nomor_acara']);
@@ -345,19 +346,21 @@ final class JadwalSesiButirTest extends UjiBasisData
         // Babak lama di luar hari lomba (misalnya sebelum tanggal acara diubah).
         (new JadwalPertandingan())->simpan($babak['frog'], ['tanggal' => '2026-11-30', 'jam_mulai' => '08:00']);
 
-        $xpath  = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan'));
+        $xpath  = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan?hari=belum'));
         $pilih  = $xpath->query('//select[@name="babak[' . $babak['putra'] . '][tanggal]"]/option/@value');
         $this->assertSame(['', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12'], array_map(static fn (DOMNode $n): string => $n->nodeValue, iterator_to_array($pilih)));
+        // Tanpa ?hari: hari pertama (di luar hari lomba di sini) terbuka.
+        $xpath  = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan'));
         $this->assertStringContainsString('Di luar hari lomba.', $xpath->query('//li[@data-baris-jadwal="' . $babak['frog'] . '"]')->item(0)->textContent);
         $this->assertSame(1, $xpath->query('//select[@name="babak[' . $babak['frog'] . '][tanggal]"]/option[@value="2026-11-30"][@selected]')->length, 'Hari lama tetap terpilih.');
 
-        $diLuar = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [$babak['putra'] => ['tanggal' => '2026-12-20', 'jam_mulai' => '08.00', 'lokasi' => '']]]);
+        $diLuar = $this->simpanTab(JadwalPertandingan::HARI_BELUM, ['babak' => [$babak['putra'] => ['tanggal' => '2026-12-20', 'jam_mulai' => '08.00', 'lokasi' => '']]]);
         $diLuar->assertSessionHas('pesan_galat');
         $this->assertArrayHasKey('tanggal', $_SESSION['galat_jadwal'][$babak['putra']]);
 
         // Hari lama yang tidak diubah tidak menghalangi perubahan jam.
-        $jam = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', ['babak' => [$babak['frog'] => ['tanggal' => '2026-11-30', 'jam_mulai' => '09.00', 'lokasi' => '']]]);
-        $this->assertBerhasilDialihkan($jam, 'admin/jadwal-pertandingan', 'Jadwal pertandingan tersimpan.');
+        $jam = $this->simpanTab('2026-11-30', ['babak' => [$babak['frog'] => ['tanggal' => '2026-11-30', 'jam_mulai' => '09.00', 'lokasi' => '']]]);
+        $this->assertBerhasilDialihkan($jam, 'admin/jadwal-pertandingan?hari=2026-11-30', 'Jadwal pertandingan tersimpan.');
     }
 
     // ---------- Lembar juri dan Isian wasit ----------
@@ -502,7 +505,7 @@ final class JadwalSesiButirTest extends UjiBasisData
 
         // Babak dipindah sesudah UPP: panel menandainya di Langkah berikutnya.
         $jadwal->simpan($babak['putra'], ['tanggal' => self::HARI2, 'jam_mulai' => '13:00']);
-        $admin = html_entity_decode((string) $this->bukaSebagaiAdmin('admin/jadwal-pertandingan')->getBody());
+        $admin = html_entity_decode((string) $this->bukaSebagaiAdmin('admin/jadwal-pertandingan?hari=' . self::HARI2)->getBody());
         $this->assertStringContainsString('UPP Kamis, 10 Desember 2026 pukul 11.30 memuat Lari 60 m putra KU 10, padahal lombanya baru Kamis, 10 Desember 2026 pukul 13.00.', $admin);
         $this->assertStringContainsString('UPP sebelum lomba Lari 60 m putra KU 10.', $admin);
     }
@@ -540,5 +543,16 @@ final class JadwalSesiButirTest extends UjiBasisData
         $nomor = $this->db->table('babak')->select('nomor_acara')->where('id', $babak)->get()->getRow()->nomor_acara;
 
         return $nomor === null ? null : (int) $nomor;
+    }
+
+    /**
+     * Kirim tabel jadwal satu tab hari (F15-36) dengan versi hari itu sekarang.
+     *
+     * @param array<string, mixed> $isian
+     * @param array<string, mixed> $sesi
+     */
+    private function simpanTab(string $hari, array $isian, array $sesi = []): TestResponse
+    {
+        return $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', $isian + ['hari' => $hari, 'versi' => (new JadwalPertandingan())->versiHari($hari)], $sesi);
     }
 }

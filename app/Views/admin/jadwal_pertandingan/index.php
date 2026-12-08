@@ -16,7 +16,13 @@
  *   diberi sendiri menurut hari lalu jam mulai. Tambah sesi di baris akhir.
  * - UPP, ISHOMA, komponen Trilomba (K220, K221): tombol tambah; isinya
  *   diubah di `butir.php`, jam dan harinya di tabel.
- * - Tabel jadwal: satu formulir untuk semua baris, per hari lalu per sesi,
+ * - Tab hari (F15-36, K304 butir 5): `komponen('tab')` di kepala tabel,
+ *   satu tab per hari yang punya baris ditambah "Belum dijadwalkan"; alamat
+ *   `?hari=<Y-m-d>` atau `?hari=belum`. Formulir dan tombol Simpan jadwal
+ *   hanya berisi baris tab yang tampil, ditambah isian tersembunyi `hari`,
+ *   `versi` (penjaga versi per hari, `JadwalPertandingan::versiHari()`),
+ *   dan `dibuka` (jam halaman dibuka, untuk nama admin di pesan penolakan).
+ * - Tabel jadwal: satu formulir untuk satu tab hari, per sesi,
  *   urut jam (`barisHari()` tanpa memecah babak Trilomba). Satu baris kisi
  *   per babak di layar lebar, kartu ringkas di ponsel (`_baris.php`). Hari
  *   berupa pilihan hari lomba bila tanggal acara diatur di Pengaturan >
@@ -36,6 +42,9 @@
  * @var list<string>                              $hariLomba  hari lomba dari Pengaturan > Acara
  * @var array<string, mixed>                      $petunjuk   `JadwalPertandingan::petunjuk()`
  * @var list<string>                              $hari       'Y-m-d' yang punya babak atau butir
+ * @var string|null                               $tab        tab hari yang tampil: 'Y-m-d' atau `JadwalPertandingan::HARI_BELUM`
+ * @var string                                    $versi      sidik jadwal tab itu (F15-36)
+ * @var string                                    $dibuka     'Y-m-d H:i:s' saat halaman dibuka
  * @var bool                                      $tampil     sakelar `HalamanDepan.tampil_jadwal`
  * @var DateTimeInterface                         $kini
  * @var array<int|string, array<string, string>>  $galat      id babak => kotak => pesan
@@ -98,6 +107,11 @@ $baris = static fn (array $r): string => view('admin/jadwal_pertandingan/_baris'
 ], ['saveData' => false]);
 
 $tanpaTanggal = array_values(array_filter($babak, static fn (array $b): bool => $b['tanggal'] === null));
+$tabHari      = array_map(static fn (string $h): array => ['label' => $hariPendek($h), 'href' => JadwalPertandingan::tautanTab($h), 'aktif' => $h === $tab, 'atribut' => ['data-hari' => $h]], $hari);
+
+if ($tanpaTanggal !== []) {
+    $tabHari[] = ['label' => 'Belum dijadwalkan', 'href' => JadwalPertandingan::tautanTab(JadwalPertandingan::HARI_BELUM), 'aktif' => $tab === JadwalPertandingan::HARI_BELUM, 'atribut' => ['data-hari' => JadwalPertandingan::HARI_BELUM], 'isi' => '<span class="rounded-full bg-gray-200 px-1.5 text-xs font-bold text-gray-800">' . count($tanpaTanggal) . '</span>'];
+}
 $jumlahButir  = array_count_values(array_column($butir, 'jenis'));
 $nilaiSesi    = static fn (string $kunci, string $kotak, string $asal): string => is_string($isianSesi[$kunci][$kotak] ?? null) ? $isianSesi[$kunci][$kotak] : $asal;
 $pesanSesi    = static fn (string $kunci, string $kotak): string => isset($galatSesi[$kunci][$kotak]) ? '<p id="sesi-' . $kunci . '-' . $kotak . '-galat" class="mt-1 text-sm text-red-700">' . esc($galatSesi[$kunci][$kotak]) . '</p>' : '';
@@ -292,10 +306,14 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
     <?php else : ?>
         <form action="<?= site_url('admin/jadwal-pertandingan') ?>" method="post" novalidate data-formulir-jadwal>
             <?= csrf_field() ?>
+            <input type="hidden" name="hari" value="<?= esc((string) $tab, 'attr') ?>">
+            <input type="hidden" name="<?= JadwalPertandingan::KUNCI_VERSI ?>" value="<?= esc($versi, 'attr') ?>" data-versi-jadwal>
+            <input type="hidden" name="dibuka" value="<?= esc($dibuka, 'attr') ?>">
             <section class="rounded-2xl border border-gray-200 bg-white shadow-lembut" aria-labelledby="judul-semua-babak">
                 <header class="border-b border-gray-200 p-4 sm:px-6">
                     <h2 id="judul-semua-babak" class="text-lg font-bold text-gray-900">Tabel jadwal</h2>
-                    <p class="text-sm text-gray-600"><?= $terjadwal ?> dari <?= count($babak) ?> babak sudah punya hari. Jam ditulis 24 jam, misalnya 07.00 atau 13.30. Baris urut jam.</p>
+                    <p class="text-sm text-gray-600"><?= $terjadwal ?> dari <?= count($babak) ?> babak sudah punya hari. Pilih harinya, ubah barisnya, lalu tekan Simpan jadwal. Yang tersimpan hanya hari yang tampil. Jam ditulis 24 jam, misalnya 07.00 atau 13.30. Baris urut jam.</p>
+                    <?= komponen('tab', ['label' => 'Hari jadwal', 'butir' => $tabHari, 'kelas' => 'mt-3', 'atribut' => ['data-tab-hari-jadwal' => true]]) ?>
 
                     <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3" aria-labelledby="judul-isi-berurutan" role="group" data-isi-berurutan hidden>
                         <h3 id="judul-isi-berurutan" class="text-sm font-bold text-gray-900">Isi berurutan</h3>
@@ -331,7 +349,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
                     <span></span><span>Kode</span><span>Jam</span><span>Nomor lomba dan babak</span><span>Hari</span><span>Lokasi</span>
                 </div>
 
-                <?php foreach ($hari as $tanggal) : ?>
+                <?php foreach (array_values(array_filter($hari, static fn (string $h): bool => $h === $tab)) as $tanggal) : ?>
                     <?php $grupHari = SesiLomba::kelompokkan(JadwalPertandingan::barisHari($tanggal, $babak, $butir, false), $sesiHari[$tanggal] ?? []); ?>
                     <section class="border-t border-gray-200" aria-labelledby="judul-hari-<?= $tanggal ?>" data-kelompok="hari" data-kelompok-hari="<?= esc($tanggal, 'attr') ?>">
                         <div class="flex flex-wrap items-center gap-x-3 bg-primary-50 px-4 py-1.5 sm:px-6">
@@ -355,7 +373,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
                     </section>
                 <?php endforeach ?>
 
-                <?php if ($tanpaTanggal !== []) : ?>
+                <?php if ($tanpaTanggal !== [] && $tab === JadwalPertandingan::HARI_BELUM) : ?>
                     <section id="belum-dijadwalkan" class="border-t border-gray-200" aria-labelledby="judul-belum-dijadwalkan" data-kelompok="hari" data-kelompok-hari="kosong">
                         <div class="flex items-center gap-3 bg-gray-100 px-4 py-2 sm:px-6">
                             <input type="checkbox" class="<?= $kelasCentang ?>" aria-label="Centang semua babak yang belum dijadwalkan" data-centang-kelompok>
@@ -368,7 +386,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
                 <?php endif ?>
 
                 <footer class="sticky bottom-16 flex flex-wrap gap-2 border-t border-gray-200 bg-white/95 p-4 backdrop-blur sm:px-6 lg:bottom-0">
-                    <?= komponen('tombol', ['label' => 'Simpan jadwal', 'tipe' => 'submit', 'ikon' => 'save']) ?>
+                    <?= komponen('tombol', ['label' => 'Simpan jadwal', 'tipe' => 'submit', 'ikon' => 'save', 'atribut' => ['aria-label' => 'Simpan jadwal ' . JadwalPertandingan::sebutanHari((string) $tab), 'data-simpan-jadwal' => true]]) ?>
                     <?php if ($tampil) : ?>
                         <?= komponen('tombol', ['label' => 'Lihat halaman Jadwal', 'href' => site_url('jadwal'), 'varian' => 'kedua', 'ikon' => 'external-link', 'atribut' => ['target' => '_blank', 'rel' => 'noopener']]) ?>
                     <?php endif ?>

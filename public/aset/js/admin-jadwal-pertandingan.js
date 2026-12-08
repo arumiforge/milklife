@@ -14,6 +14,10 @@
  *    (`07.00`, K217) lewat `window.IsianJam` dari `isian-jam.js`.
  * 2. Formulir butir (`butir.php`): bagian `[data-bagian-jenis]` yang bukan
  *    untuk jenis terpilih disembunyikan.
+ * 3. Tab hari (F15-36): tabel hanya berisi satu hari, jadi pindah tab
+ *    memuat halaman lain. Bila ada isian tabel yang berubah dan belum
+ *    disimpan, peramban bertanya dulu sebelum halaman ditinggalkan
+ *    (`beforeunload`); menekan Simpan jadwal tidak ditanya.
  */
 (function () {
     'use strict';
@@ -161,6 +165,34 @@
         perbarui();
     }
 
+    function jagaBelumTersimpan() {
+        var formulir = document.querySelector('[data-formulir-jadwal]');
+
+        if (!formulir) {
+            return;
+        }
+
+        var berubah = false;
+
+        function tandai(e) {
+            if (e.target && e.target.name && /^(babak|butir)\[/.test(e.target.name)) {
+                berubah = true;
+            }
+        }
+
+        formulir.addEventListener('input', tandai);
+        formulir.addEventListener('change', tandai);
+        formulir.addEventListener('submit', function () { berubah = false; });
+
+        window.addEventListener('beforeunload', function (e) {
+            if (berubah) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+    }
+
     jenisButir();
     isiBerurutan();
+    jagaBelumTersimpan();
 }());

@@ -133,8 +133,11 @@ final class ImporJadwalPanitiaTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//button[@data-simpan-impor][contains(., "Simpan 4 baris")]')->length);
         $this->assertSame('08:00:00', $this->db->table('babak')->where('id', $babak['penyisihan'])->get()->getRow()->jam_mulai);
 
+        $versi  = (new JadwalPertandingan())->versiHari(self::HARI);
         $simpan = $this->kirimSebagaiAdmin(self::ALAMAT . '/impor/simpan', [], ['impor_jadwal' => $impor]);
         $this->assertBerhasilDialihkan($simpan, self::ALAMAT, '4 baris jadwal dari Excel tersimpan, termasuk 2 babak baru. 4 baris bermasalah dilewati.');
+        // Penjaga versi per hari (F15-36): tab yang dibuka sebelum impor ditolak.
+        $this->assertNotSame($versi, (new JadwalPertandingan())->versiHari(self::HARI));
         $this->assertArrayNotHasKey('impor_jadwal', $_SESSION);
 
         // Babak lama: jam seri paling awal menjadi jam mulai babak; lokasi dan nomor acara tetap.
