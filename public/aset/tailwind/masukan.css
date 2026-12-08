@@ -982,6 +982,12 @@
     display: none !important;
 }
 
+/* F15-42 (K309): keyboard ponsel terbuka, `asisten.js` memasang
+   `data-papan-ketik`; kotak tanya tepat di atas keyboard tanpa celah area aman. */
+[data-panel-asisten][data-papan-ketik] [data-form-asisten] {
+    padding-bottom: 0.5rem;
+}
+
 @media (prefers-reduced-motion: no-preference) {
     [data-jendela-asisten] {
         animation: asisten-masuk 0.18s ease-out;

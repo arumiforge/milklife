@@ -15,6 +15,13 @@
  *   gambar dibungkus `<picture>` dengan `<source>` kueri `data-media-gerak`.
  *   Gerak CSS lewat kelas `maskot-*` dan `titik-asisten` (blok F14-16
  *   `masukan.css`), hanya bila tidak kurangi gerak.
+ * - Ponsel (F15-42, K309): selama panel terbuka di bawah sm, panel mengikuti
+ *   `window.visualViewport` (atas = `offsetTop`, tinggi = tinggi terlihat)
+ *   supaya kotak tanya selalu di atas keyboard di Safari iPhone dan Chrome
+ *   Android; saat keyboard terbuka jendela memakai seluruh tinggi terlihat
+ *   (`data-papan-ketik`). Halaman belakang dikunci (`body` fixed, `scrollY`
+ *   dikembalikan saat tutup). Di layar sentuh fokus tidak kembali ke kotak
+ *   tanya setelah jawaban datang. Tanpa `visualViewport` panel tetap 85dvh.
  */
 (function () {
     'use strict';
@@ -34,6 +41,12 @@
     var formulir = panel.querySelector('[data-form-asisten]');
     var kotak = panel.querySelector('[data-tanya-asisten]');
     var tombolKirim = panel.querySelector('[data-kirim-asisten]');
+    var jendela = panel.querySelector('[data-jendela-asisten]');
+    var layarTerlihat = window.visualViewport || null;
+    var bingkaiTunda = 0;
+    var ikutiLayar = false;
+    var papanKetik = false;
+    var gulirKunci = null;
     var panjang = parseInt(panel.getAttribute('data-panjang') || '300', 10);
     var token = '';
     var sibuk = false;
@@ -304,6 +317,12 @@
 
         var riwayat = riwayatKirim();
         sibuk = true;
+
+        // Layar sentuh: keyboard ditutup selama menunggu supaya jawaban terbaca utuh (K309).
+        if (layarSentuh() && document.activeElement === kotak) {
+            kotak.blur();
+        }
+
         tombolKirim.disabled = true;
         kotak.value = '';
         aturTinggi();
@@ -325,7 +344,11 @@
             sibuk = false;
             tombolKirim.disabled = false;
             gulirBawah();
-            kotak.focus();
+
+            // Di layar sentuh keyboard tidak dibuka lagi supaya jawaban terbaca utuh (K309).
+            if (!layarSentuh()) {
+                kotak.focus();
+            }
         });
     }
 
@@ -374,13 +397,129 @@
         return window.matchMedia('(max-width: 639px)').matches;
     }
 
+    function layarSentuh() {
+        return window.matchMedia('(pointer: coarse)').matches;
+    }
+
+    // Kunci gulir halaman belakang; `position: fixed` juga berlaku di Safari iPhone.
+    function kunciGulir() {
+        if (gulirKunci !== null) {
+            return;
+        }
+
+        gulirKunci = window.scrollY || window.pageYOffset || 0;
+        var gaya = document.body.style;
+        gaya.position = 'fixed';
+        gaya.top = (-gulirKunci) + 'px';
+        gaya.left = '0';
+        gaya.right = '0';
+        gaya.width = '100%';
+        document.body.classList.add('laci-terbuka');
+    }
+
+    function lepasGulir() {
+        document.body.classList.remove('laci-terbuka');
+
+        if (gulirKunci === null) {
+            return;
+        }
+
+        var y = gulirKunci;
+        var gaya = document.body.style;
+        gulirKunci = null;
+        gaya.position = '';
+        gaya.top = '';
+        gaya.left = '';
+        gaya.right = '';
+        gaya.width = '';
+        window.scrollTo(0, y);
+    }
+
+    function lepasGayaPanel() {
+        panel.style.top = '';
+        panel.style.bottom = '';
+        panel.style.height = '';
+        jendela.style.height = '';
+        jendela.style.maxHeight = '';
+        panel.removeAttribute('data-papan-ketik');
+        papanKetik = false;
+    }
+
+    // Panel setinggi bagian layar yang terlihat (di atas keyboard), F15-42.
+    function sesuaikanLayar() {
+        bingkaiTunda = 0;
+
+        if (panel.hidden || !layarKecil()) {
+            lepasGayaPanel();
+
+            return;
+        }
+
+        var tinggi = layarTerlihat.height;
+        var tinggiTata = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+        var terbuka = tinggiTata - tinggi * (layarTerlihat.scale || 1) > 150;
+
+        panel.style.top = layarTerlihat.offsetTop + 'px';
+        panel.style.bottom = 'auto';
+        panel.style.height = tinggi + 'px';
+        jendela.style.maxHeight = tinggi + 'px';
+        jendela.style.height = terbuka ? tinggi + 'px' : '';
+        panel.toggleAttribute('data-papan-ketik', terbuka);
+
+        // Diulang di bingkai berikutnya: aturan kurangi gerak memberi semua
+        // properti transisi 0,01 ms, jadi tinggi baru baru berlaku sebingkai kemudian.
+        if (terbuka && !papanKetik && obrolan.children.length) {
+            gulirBawah();
+            window.requestAnimationFrame(function () {
+                window.requestAnimationFrame(gulirBawah);
+            });
+        }
+
+        papanKetik = terbuka;
+    }
+
+    function jadwalkanLayar() {
+        if (!bingkaiTunda) {
+            bingkaiTunda = window.requestAnimationFrame(sesuaikanLayar);
+        }
+    }
+
+    function mulaiIkutiLayar() {
+        if (!layarTerlihat || ikutiLayar) {
+            return;
+        }
+
+        ikutiLayar = true;
+        layarTerlihat.addEventListener('resize', jadwalkanLayar);
+        layarTerlihat.addEventListener('scroll', jadwalkanLayar);
+        sesuaikanLayar();
+    }
+
+    function hentiIkutiLayar() {
+        if (!ikutiLayar) {
+            return;
+        }
+
+        ikutiLayar = false;
+        layarTerlihat.removeEventListener('resize', jadwalkanLayar);
+        layarTerlihat.removeEventListener('scroll', jadwalkanLayar);
+
+        if (bingkaiTunda) {
+            window.cancelAnimationFrame(bingkaiTunda);
+            bingkaiTunda = 0;
+        }
+
+        lepasGayaPanel();
+    }
+
     function buka() {
         panel.hidden = false;
         tombolBuka.setAttribute('aria-expanded', 'true');
         tombolBuka.hidden = true;
 
         if (layarKecil()) {
-            document.body.classList.add('laci-terbuka');
+            kunciGulir();
+            mulaiIkutiLayar();
         }
 
         document.addEventListener('keydown', tombolPapan);
@@ -399,7 +538,8 @@
         panel.hidden = true;
         tombolBuka.hidden = false;
         tombolBuka.setAttribute('aria-expanded', 'false');
-        document.body.classList.remove('laci-terbuka');
+        hentiIkutiLayar();
+        lepasGulir();
         document.removeEventListener('keydown', tombolPapan);
         tombolBuka.focus();
     }
@@ -427,6 +567,13 @@
     });
 
     kotak.addEventListener('input', aturTinggi);
+
+    // Saat kotak tanya difokus, pesan terakhir tetap terlihat di atas kotak.
+    kotak.addEventListener('focus', function () {
+        if (obrolan.children.length) {
+            gulirBawah();
+        }
+    });
 
     tampilkanRiwayat();
 
