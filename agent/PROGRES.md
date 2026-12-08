@@ -6,7 +6,7 @@ Diperbarui: 8 Desember 2026 (rencana Tahap 16)
 
 ### Tahap 16 — Tampilan hari lomba dan panel admin ringkas
 
-Direncanakan 8 Desember 2026 dari pesan dan wawancara pemilik (K317–K326). Dikerjakan **selama lomba** sebagai pengecualian pemilik (K317): PR hijau boleh digabung, tetapi dipasang di server hanya malam hari setelah lomba hari itu; tugas panel admin (F16-06, F16-08, F16-09) dipasang paling awal malam 10 Desember. Diperiksa 8 Desember: tidak ada PR terbuka atau tugas tersisa yang sudah menangani permintaan ini. Paling banyak tiga sub-agen sekaligus (K212); berkas bersama `app/Config/Routes.php` dan `masukan.css` dirapikan koordinator saat rebase.
+Direncanakan 8 Desember 2026 dari pesan dan wawancara pemilik (K317–K326). Dikerjakan **selama lomba** sebagai pengecualian pemilik (K317): PR hijau langsung digabung, dan **server diperbarui sekali setelah semua tugas Tahap 16 beres, kapan pun waktunya** (K327, menggantikan aturan pemasangan malam hari K317 butir 2). Diperiksa 8 Desember: tidak ada PR terbuka atau tugas tersisa yang sudah menangani permintaan ini. Paling banyak tiga sub-agen sekaligus (K212); berkas bersama `app/Config/Routes.php` dan `masukan.css` dirapikan koordinator saat rebase.
 
 | Tugas | Status | Gelombang | PR |
 |---|---|---|---|
@@ -37,7 +37,7 @@ Tahap 15 — Setelah lomba Seri 2 **selesai 8 Desember 2026** dan dipindah ke [`
 Salin ke satu sesi baru (sesi koordinator Tahap 16):
 
 ```
-Kerjakan Tahap 16 repo arumiforge/milklife sebagai koordinator. Baca CLAUDE.md, agent/PROGRES.md, agent/ALUR-KERJA.md, dan berkas tugas F16-* di agent/tugas/. Jalankan gelombang 1 (F16-11, F16-01, F16-03) dengan paling banyak tiga sub-agen paralel, masing-masing di worktree dan basis data uji sendiri; tiap tugas satu PR (judul dan isi bahasa Inggris). Tunggu CI hijau, gabungkan, perbarui baris status di agent/PROGRES.md, lalu lanjut ke gelombang 2, 3, dan 4 sesuai urutan di PROGRES. Ini pengecualian pemilik K317: PR boleh digabung selama lomba, tetapi catat di PROGRES bahwa pemasangan server hanya malam hari. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+Kerjakan Tahap 16 repo arumiforge/milklife sebagai koordinator. Baca CLAUDE.md, agent/PROGRES.md, agent/ALUR-KERJA.md, dan berkas tugas F16-* di agent/tugas/. Jalankan gelombang 1 (F16-11, F16-01, F16-03) dengan paling banyak tiga sub-agen paralel, masing-masing di worktree dan basis data uji sendiri; tiap tugas satu PR (judul dan isi bahasa Inggris). Tunggu CI hijau, gabungkan, perbarui baris status di agent/PROGRES.md, lalu lanjut ke gelombang 2, 3, dan 4 sesuai urutan di PROGRES. Ini pengecualian pemilik K317: PR boleh digabung selama lomba; server diperbarui sekali setelah semua tugas beres, kapan pun waktunya (K327). Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
 ```
 
 ## Berikutnya

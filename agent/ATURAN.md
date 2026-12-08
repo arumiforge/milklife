@@ -226,7 +226,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 
 ## Tahap 16 (tampilan hari lomba dan panel admin ringkas)
 
-- Tahap 16 dikerjakan selama lomba 9–12 Desember 2026 sebagai pengecualian pemilik; PR hijau boleh digabung, tetapi dipasang di server hanya malam hari setelah lomba hari itu, dan perubahan panel admin paling awal malam 10 Desember (K317).
+- Tahap 16 dikerjakan selama lomba 9–12 Desember 2026 sebagai pengecualian pemilik; PR hijau langsung digabung, dan server diperbarui sekali setelah semua tugas Tahap 16 beres, kapan pun waktunya, tanpa menunggu malam hari (K317, K327).
 - Logo sponsor tanpa kotak bergaris, tinggi seragam, setiap baris rata tengah (K318).
 - Cek Jadwal (`/cek-jadwal`): cari nama, BIB, atau sekolah, tampil acara atlet itu (hari, jam, kode, nomor, babak, heat dan lintasan bila dikunci); hanya Lunas dan bukan Tidak ikut; tanpa NISN dan tanggal lahir; 404 selama halaman Jadwal mati (K319).
 - Tombol kepala, tombol hero, dan tempat butir menu publik otomatis menurut keadaan (buka, masa lomba = ditutup dan Jadwal menyala, arsip) dan bisa ditimpa admin di Pengaturan > Halaman depan; pada masa lomba Cek Pendaftaran dan Bantuan di Lainnya (K319).
