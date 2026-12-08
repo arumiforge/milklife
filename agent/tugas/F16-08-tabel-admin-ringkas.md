@@ -4,7 +4,7 @@
 |---|---|
 | Tahap | 16 — Tampilan hari lomba dan panel admin ringkas |
 | Dibuat | 8 Desember 2026 |
-| Mulai dikerjakan | Gelombang 3, sejajar dengan F16-09; dipasang paling awal malam 10 Desember (K317) |
+| Mulai dikerjakan | Gelombang 3, setelah F16-11 digabung (berkas `nomor_lomba/index.php`); sejajar dengan F16-05 dan F16-09; dipasang paling awal malam 10 Desember (K317) |
 | Keputusan | K324, K317; K247, F10-04, F12-08, F15-38 |
 
 ## Tujuan

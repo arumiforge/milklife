@@ -4,8 +4,8 @@
 |---|---|
 | Tahap | 16 — Tampilan hari lomba dan panel admin ringkas |
 | Dibuat | 8 Desember 2026 |
-| Mulai dikerjakan | Setelah F16-01 sampai F16-09 digabung |
-| Keputusan | K317–K325 |
+| Mulai dikerjakan | Setelah F16-01 sampai F16-09 dan F16-11 digabung |
+| Keputusan | K317–K326 |
 
 ## Tujuan
 

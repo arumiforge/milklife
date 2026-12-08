@@ -4,7 +4,7 @@
 |---|---|
 | Tahap | 16 — Tampilan hari lomba dan panel admin ringkas |
 | Dibuat | 8 Desember 2026 |
-| Mulai dikerjakan | Gelombang 2, sejajar dengan F16-02 dan F16-05. Stempel migrasi: `2026-12-09-100000` |
+| Mulai dikerjakan | Gelombang 2, sejajar dengan F16-02 dan F16-04. Stempel migrasi: `2026-12-09-100000` |
 | Keputusan | K323, K317; K203, F12-07 |
 
 ## Tujuan

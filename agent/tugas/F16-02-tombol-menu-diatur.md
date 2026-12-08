@@ -4,7 +4,7 @@
 |---|---|
 | Tahap | 16 — Tampilan hari lomba dan panel admin ringkas |
 | Dibuat | 8 Desember 2026 |
-| Mulai dikerjakan | Gelombang 2, setelah F16-01 dan F16-03 digabung; sejajar dengan F16-05 dan F16-07 |
+| Mulai dikerjakan | Gelombang 2, setelah F16-01 dan F16-03 digabung; sejajar dengan F16-04 dan F16-07 |
 | Keputusan | K319, K317; K310, K199, K230, K154, F15-30, F15-40 |
 
 ## Tujuan

@@ -1,10 +1,10 @@
-# F16-01 Kepala bergradasi saat digulir, kaki putih empat kolom, dan Sponsor rata tengah
+# F16-01 Kapsul kepala bergradasi saat digulir, kaki putih empat kolom, dan Sponsor rata tengah
 
 | | |
 |---|---|
 | Tahap | 16 — Tampilan hari lomba dan panel admin ringkas |
 | Dibuat | 8 Desember 2026 |
-| Mulai dikerjakan | Gelombang 1, sejajar dengan F16-03 dan F16-04 |
+| Mulai dikerjakan | Gelombang 1, sejajar dengan F16-11 dan F16-03 |
 | Keputusan | K318, K317; K310, K311, K300 butir 4 dan 6, K84, F15-30, F15-40 |
 
 ## Tujuan
@@ -18,7 +18,7 @@ Sekarang (`tata_letak/publik_tw.php`, `public/aset/js/kepala-publik.js`, blok F1
 ## Hasil
 
 - [ ] **Kepala, posisi atas**: tidak berubah (bilah penuh bening, menu kiri, logo tengah, tombol kanan, K310 butir 1).
-- [ ] **Kepala setelah digulir** (penanda `data-kapsul` boleh diganti nama, misalnya `data-tergulir`): tetap **bilah penuh selebar layar** (bukan kapsul melayang) dengan latar gradasi biru `160deg #021F7B → #123C9C → #1F6FC0` (`latar-gradasi-biru` yang sama dengan kaki), teks menu putih, butir aktif tebal dengan garis bawah putih, logo mengecil seperti sekarang, tombol kanan putih berteks biru tua, Lainnya bergaris putih tipis; bayangan halus di bawah bilah. Ponsel dan tablet sama: bilah penuh bergradasi, tombol menu putih. Kurangi gerak: tanpa transisi. Kontras teks AA. `scroll-margin-top` dan `--tinggi-kepala` disesuaikan dengan tinggi bilah baru.
+- [ ] **Kepala setelah digulir**: tetap menyusut menjadi **kapsul melayang** seperti sekarang (ukuran, jarak, sudut, dan penanda `data-kapsul` tetap), hanya **latarnya diganti gradasi biru** `160deg #021F7B → #123C9C → #1F6FC0` (`latar-gradasi-biru` yang sama dengan baris bawah kaki): teks menu putih, butir aktif tebal, logo terang, tombol kanan putih berteks biru tua, Lainnya bergaris putih tipis. Ponsel dan tablet: kapsul putih menjadi kapsul bergradasi dengan tombol menu putih. Bilah penuh di posisi atas tidak bergradasi. Kurangi gerak: tanpa transisi. Kontras teks AA.
 - [ ] **Kaki** berlatar putih, garis atas tipis abu-abu, teks abu-abu tua/biru tua, empat kolom di `lg` (bersusun rata tengah di ponsel, dua kolom di `sm` bila rapi):
   1. **Media sosial**: ikon dari Kontak (`MenuPublik::mediaSosial()`), tombol 44 px, tanpa nama acara dan seri.
   2. **Tautan**: hanya **Sobat MilkLife** (tombol yang membuka panel Sobat seperti `[data-buka-asisten]`; tidak tampil bila Sobat mati), **Pasang aplikasi** (`data-pasang-aplikasi`, perilakunya sama dengan butir di Lainnya; tidak tampil bila aplikasi sudah terpasang), **Masuk panitia**.
@@ -40,4 +40,4 @@ Uji lulus; tangkapan layar PR desktop 1440 dan ponsel 390: kepala di posisi atas
 
 ## Catatan
 
-Bila pemilik ternyata ingin kapsul tetap ada dan hanya warnanya bergradasi (lihat catatan K318), cukup ubah blok gaya kapsul; tanyakan lewat PR bila ragu.
+Pemilik memperjelas 8 Desember: bilah penuh tetap bening, hanya kapsul setelah digulir yang bergradasi biru (K318).
