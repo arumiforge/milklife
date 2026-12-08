@@ -179,13 +179,13 @@ $kelasTd = 'px-3 py-2 align-top';
                     <caption class="sr-only">Semua babak urut jadwal dengan keadaan heat dan langkah berikutnya</caption>
                     <thead class="max-sm:hidden">
                         <tr>
-                            <th scope="col" class="<?= $kelasTh ?> text-end" data-bentuk="nomor">No</th>
-                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Kelompok umur" data-kunci-alamat="ku"><?= esc(Istilah::web('ku')) ?></th>
+                            <th scope="col" class="<?= $kelasTh ?> w-px text-end" data-bentuk="nomor">No</th>
+                            <th scope="col" class="<?= $kelasTh ?> w-px" data-saring-kolom="Kelompok umur" data-kunci-alamat="ku"><?= esc(Istilah::web('ku')) ?></th>
                             <th scope="col" class="<?= $kelasTh ?>">Nomor lomba</th>
                             <th scope="col" class="<?= $kelasTh ?>" data-jenis-urut="angka">Babak</th>
-                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Hari" data-kunci-alamat="hari" data-jenis-urut="teks">Jadwal</th>
-                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Status" data-kunci-alamat="keadaan">Status</th>
-                            <th scope="col" class="<?= $kelasTh ?>" data-tanpa-urut>Langkah</th>
+                            <th scope="col" class="<?= $kelasTh ?> w-px" data-saring-kolom="Hari" data-kunci-alamat="hari" data-jenis-urut="teks">Jadwal</th>
+                            <th scope="col" class="<?= $kelasTh ?> w-px" data-saring-kolom="Status" data-kunci-alamat="keadaan">Status</th>
+                            <th scope="col" class="<?= $kelasTh ?> w-px" data-tanpa-urut>Langkah</th>
                         </tr>
                     </thead>
                     <tbody class="max-sm:block">
@@ -234,8 +234,8 @@ $kelasTd = 'px-3 py-2 align-top';
                                         'label'   => $k['langkah'],
                                         'href'    => $cara === null && $k['langkah'] === 'Atur cara start' ? site_url('admin/pengaturan/nomor-lomba/' . $n['id'] . '/ubah') . '#bagian-cara-start' : site_url('admin/seri/babak/' . $b['id']),
                                         'varian'  => $k['langkah'] === 'Lihat' ? 'hantu' : 'kedua',
-                                        'ukuran'  => 'kecil',
-                                        'kelas'   => 'max-sm:max-w-28 sm:whitespace-nowrap',
+                                        'ukuran'  => 'ringkas',
+                                        'kelas'   => 'max-sm:max-w-28 max-sm:whitespace-normal',
                                         'atribut' => ['aria-label' => $k['langkah'] . ' ' . $b['nama'] . ' ' . $n['nama'] . ' ' . $r['ku'], 'data-langkah-babak' => $b['id']],
                                     ]) ?>
                                 </td>

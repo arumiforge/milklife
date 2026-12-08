@@ -54,7 +54,8 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-tabel-riwayat">
         <h2 id="judul-tabel-riwayat" class="sr-only">Daftar tindakan admin</h2>
 
-        <form id="saringan-riwayat" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-5" role="search" aria-label="Saring riwayat" data-saringan-tabel>
+        <?php /* Tombol di sel terakhir kisi saringan, bukan baris sendiri (K324 butir 2). */ ?>
+        <form id="saringan-riwayat" class="grid grid-cols-2 items-end gap-3 sm:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]" role="search" aria-label="Saring riwayat" data-saringan-tabel>
             <div class="min-w-0">
                 <label class="<?= $label ?>" for="saring-tindakan">Jenis tindakan</label>
                 <select class="<?= $pilihan ?>" id="saring-tindakan" name="tindakan">
@@ -81,11 +82,11 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
                 <label class="<?= $label ?>" for="saring-sampai">Sampai tanggal</label>
                 <input class="<?= $pilihan ?>" type="date" id="saring-sampai" name="sampai">
             </div>
-            <div class="col-span-2 min-w-0 lg:col-span-1">
+            <div class="col-span-2 min-w-0 sm:col-span-1">
                 <label class="<?= $label ?>" for="saring-id">ID pendaftaran</label>
                 <input class="<?= $pilihan ?>" type="search" id="saring-id" name="id" value="<?= esc($id, 'attr') ?>" maxlength="20" autocomplete="off" placeholder="MAC2A0000126">
             </div>
-            <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
+            <div class="flex min-w-0 flex-wrap items-center gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh riwayat perubahan', 'butir' => [
                     ['jenis' => 'excel', 'href' => site_url('admin/riwayat/excel'), 'atribut' => ['id' => 'excel-riwayat']],
@@ -103,9 +104,9 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
             <caption class="sr-only">Riwayat tindakan admin, terbaru di atas</caption>
             <thead>
                 <tr>
-                    <th data-kolom="waktu" data-bentuk="html">Waktu</th>
+                    <th data-kolom="waktu" data-bentuk="html" class="w-px whitespace-nowrap">Waktu</th>
                     <th data-kolom="tindakan" data-bentuk="html">Tindakan</th>
-                    <th data-kolom="id_pendaftaran" data-bentuk="html">ID pendaftaran</th>
+                    <th data-kolom="id_pendaftaran" data-bentuk="html" class="w-px whitespace-nowrap">ID pendaftaran</th>
                     <th data-kolom="nama_sekolah">Sekolah</th>
                     <th data-kolom="nama_admin">Admin</th>
                     <th data-kolom="ringkasan" data-urut="tidak" class="min-w-72">Ringkasan</th>

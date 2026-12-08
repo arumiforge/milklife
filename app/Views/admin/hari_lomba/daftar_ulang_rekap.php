@@ -86,7 +86,8 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
             ],
         ]) ?>
 
-        <form id="saringan-daftar-ulang" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4" role="search" aria-label="Saring rekap kehadiran" data-saringan-tabel>
+        <?php /* Tombol di sel terakhir kisi saringan, bukan baris sendiri (K324 butir 2). */ ?>
+        <form id="saringan-daftar-ulang" class="grid grid-cols-2 items-end gap-3 <?= $atlet ? 'sm:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]' : 'lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]' ?>" role="search" aria-label="Saring rekap kehadiran" data-saringan-tabel>
             <div class="min-w-0">
                 <label class="<?= $label ?>" for="saring-status">Daftar ulang</label>
                 <select class="<?= $pilihan ?>" id="saring-status" name="status">
@@ -136,7 +137,7 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
                     <?php endforeach ?>
                 </select>
             </div>
-            <div class="col-span-full flex flex-wrap items-center gap-2" data-tombol-aksi>
+            <div class="flex min-w-0 flex-wrap items-center gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?php // Satu tombol Unduh bermenu (K305 butir 5): Excel, PDF, dan daftar hadir PDF ikut saringan tabel. ?>
                 <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh rekap daftar ulang', 'butir' => array_merge([
@@ -159,12 +160,13 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
                 <thead>
                     <tr>
                         <th data-bentuk="nomor" class="text-end">No</th>
-                        <th data-kolom="nomor_dada"><?= esc(Istilah::web('bib')) ?></th>
+                        <?php /* Kolom pendek selebar isinya (K324 butir 1); nama dan sekolah mengambil sisa. */ ?>
+                        <th data-kolom="nomor_dada" class="w-px whitespace-nowrap"><?= esc(Istilah::web('bib')) ?></th>
                         <th data-kolom="nama" data-bentuk="atletRekap">Nama</th>
                         <th data-kolom="nomor_lomba" data-urut="tidak">Nomor lomba</th>
                         <th data-kolom="nama_sekolah" data-bentuk="sekolahAtletRekap"><?= esc(Istilah::web('sekolah')) ?></th>
-                        <th data-kolom="keadaan" data-bentuk="verifikasiRekap">Verifikasi</th>
-                        <th data-kolom="status" data-bentuk="statusDaftarUlang"><?= esc(Istilah::web('bib')) ?> sekolah</th>
+                        <th data-kolom="keadaan" data-bentuk="verifikasiRekap" class="w-px">Verifikasi</th>
+                        <th data-kolom="status" data-bentuk="statusDaftarUlang" class="w-px whitespace-nowrap"><?= esc(Istilah::web('bib')) ?> sekolah</th>
                     </tr>
                 </thead>
             </table>
@@ -180,11 +182,11 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
                     <tr>
                         <th data-bentuk="nomor" class="text-end">No</th>
                         <th data-kolom="nama_sekolah" data-bentuk="sekolahRekap"><?= esc(Istilah::web('sekolah')) ?></th>
-                        <th data-kolom="jumlah_atlet" class="text-end">Atlet</th>
-                        <th data-kolom="jumlah_ikut" class="text-end">Ikut</th>
-                        <th data-kolom="jumlah_tidak" class="text-end">Tidak ikut</th>
-                        <th data-kolom="jumlah_belum" class="text-end">Belum</th>
-                        <th data-kolom="bib_diambil_pada" data-bentuk="bibRekap">Daftar ulang</th>
+                        <th data-kolom="jumlah_atlet" class="w-px whitespace-nowrap text-end">Atlet</th>
+                        <th data-kolom="jumlah_ikut" class="w-px whitespace-nowrap text-end">Ikut</th>
+                        <th data-kolom="jumlah_tidak" class="w-px whitespace-nowrap text-end">Tidak ikut</th>
+                        <th data-kolom="jumlah_belum" class="w-px whitespace-nowrap text-end">Belum</th>
+                        <th data-kolom="bib_diambil_pada" data-bentuk="bibRekap" class="w-px">Daftar ulang</th>
                     </tr>
                 </thead>
             </table>

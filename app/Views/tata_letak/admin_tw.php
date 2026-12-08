@@ -23,6 +23,9 @@
  *   Bootstrap), dan `aset/js/tabel-admin.js` lalu dimuat sebelum `skrip`;
  *   gaya tabelnya kelas Tailwind yang dipasang `tabel-admin.js` karena
  *   `<body data-tata="tw">`.
+ * - `daftar` (pilihan, F16-08): halaman dengan daftar berhalaman
+ *   (`<ol|ul data-daftar-berhalaman>`, tanpa tabel data) mengisi bagian ini;
+ *   hanya `aset/js/tabel-admin.js` yang dimuat, tanpa jQuery dan DataTables.
  *
  * Bilah kemajuan di atas halaman (`#bilah-kemajuan`, `aset/js/kemajuan.js`)
  * sama dengan tata letak lama: menyala saat formulir dikirim, tautan dibuka,
@@ -88,6 +91,7 @@ $jejak = $jejak !== '' ? $jejak : view('admin/_jejak_tw', [
     'jejak' => MenuAdmin::jejak(trim(html_entity_decode(strip_tags($judul === '' ? $judulHalaman : $judul), ENT_QUOTES | ENT_HTML5, 'UTF-8'))),
 ], ['saveData' => false]);
 $pakaiTabel = trim($this->renderSection('tabel')) !== '';
+$pakaiDaftar = ! $pakaiTabel && trim($this->renderSection('daftar')) !== '';
 $barisTab   = MenuAdmin::barisTab();
 $peran      = SesiAdmin::peran();
 $namaAdmin  = (string) session('admin_nama');
@@ -223,6 +227,8 @@ $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri
     <?php if ($pakaiTabel) : ?>
     <script src="<?= aset('vendor/jquery/jquery.min.js') ?>"></script>
     <script src="<?= aset('vendor/datatables/js/dataTables.min.js') ?>"></script>
+    <script src="<?= aset('js/tabel-admin.js') ?>"></script>
+    <?php elseif ($pakaiDaftar) : ?>
     <script src="<?= aset('js/tabel-admin.js') ?>"></script>
     <?php endif ?>
     <?= $this->renderSection('skrip') ?>

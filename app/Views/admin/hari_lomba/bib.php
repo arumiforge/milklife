@@ -162,11 +162,11 @@ $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
                     <tr>
                         <th data-bentuk="nomor" class="text-end">No</th>
                         <th data-kolom="nama"><?= esc(Istilah::web('sekolah')) ?></th>
-                        <th data-kolom="npsn">NPSN</th>
+                        <th data-kolom="npsn" class="w-px whitespace-nowrap">NPSN</th>
                         <th data-kolom="kabupaten">Kabupaten</th>
                         <th data-kolom="ku"><?= esc(Istilah::web('kelompok_umur')) ?></th>
-                        <th data-kolom="atlet" data-bentuk="angka" class="text-end">Jumlah atlet</th>
-                        <th data-kolom="kunci" data-bentuk="unduhBib" data-urut="tidak">Unduh</th>
+                        <th data-kolom="atlet" data-bentuk="angka" class="w-px whitespace-nowrap text-end">Jumlah atlet</th>
+                        <th data-kolom="kunci" data-bentuk="unduhBib" data-urut="tidak" class="w-px whitespace-nowrap">Unduh</th>
                     </tr>
                 </thead>
             </table>

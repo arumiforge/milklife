@@ -233,9 +233,9 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                     <table class="w-full text-left text-sm text-gray-700">
                         <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
                             <tr>
-                                <th scope="col" class="px-3 py-3 text-center"><?= esc(Istilah::atau('peringkat', 'Per.')) ?></th>
-                                <th scope="col" class="px-3 py-3 text-center"><?= esc(CaraStart::singkat($pakaiLintasan ? 'Lintasan' : 'Urutan')) ?></th>
-                                <th scope="col" class="px-3 py-3 text-center">Tiba</th>
+                                <th scope="col" class="w-px whitespace-nowrap px-3 py-3 text-center"><?= esc(Istilah::atau('peringkat', 'Per.')) ?></th>
+                                <th scope="col" class="w-px whitespace-nowrap px-3 py-3 text-center"><?= esc(CaraStart::singkat($pakaiLintasan ? 'Lintasan' : 'Urutan')) ?></th>
+                                <th scope="col" class="w-px whitespace-nowrap px-3 py-3 text-center">Tiba</th>
                                 <th scope="col" class="px-3 py-3"><?= $beregu ? 'Regu' : 'Atlet' ?></th>
                                 <?php if ($multi) : ?>
                                     <?php foreach ($komponen as $k) : ?><th scope="col" class="px-3 py-3"><?= esc($k['nama']) ?></th><?php endforeach ?>

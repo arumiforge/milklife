@@ -194,7 +194,8 @@ $labelStatus  = $keuangan ? 'semua status' : 'status ' . (Rekap::STATUS[$status]
                         </select>
                     </div>
                 <?php endforeach; ?>
-                <div class="col-span-full flex flex-wrap gap-2">
+                <?php /* Tombol di sel terakhir kisi saringan, bukan baris sendiri (K324 butir 2). */ ?>
+                <div class="flex min-w-0 flex-wrap items-center gap-2">
                     <?= komponen('tombol', ['label' => 'Kosongkan saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 </div>
             </form>
@@ -212,7 +213,7 @@ $labelStatus  = $keuangan ? 'semua status' : 'status ' . (Rekap::STATUS[$status]
                             <th data-kolom="<?= esc($kunci, 'attr') ?>"<?= match (true) {
                                 $kunci === 'status'           => ' data-bentuk="statusRekap"',
                                 $kolom['jenis'] === 'teks'    => '',
-                                default                       => ' data-bentuk="' . $kolom['jenis'] . '" class="text-end"',
+                                default                       => ' data-bentuk="' . $kolom['jenis'] . '" class="w-px whitespace-nowrap text-end"',
                             } ?>><?= esc($kolom['judul']) ?></th>
                         <?php endforeach; ?>
                     </tr>

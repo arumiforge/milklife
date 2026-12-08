@@ -60,7 +60,9 @@
     var tabel = document.getElementById('tabel-daftar-ulang');
     var templatIkon = document.querySelector('template[data-ikon-batal]');
     var ikonBatal = templatIkon ? templatIkon.innerHTML : '';
-    var KELAS_TOMBOL = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold whitespace-nowrap text-gray-900 hover:bg-gray-50 hover:text-red-700 focus:outline-none focus:ring-4 focus:ring-gray-100';
+    // Ukuran ringkas (K324 butir 1, F16-08): 44 px di layar sentuh, 36 px mulai `lg` dengan tetikus;
+    // padanan `KelasTombol::RINGKAS` bergaya tombol kedua panel.
+    var KELAS_TOMBOL = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-sm font-semibold whitespace-nowrap text-gray-900 hover:bg-gray-50 hover:text-red-700 focus:outline-none focus:ring-4 focus:ring-gray-100 lg:pointer-fine:min-h-9';
     var KELAS_JANGKAR = 'scroll-mt-24 focus:outline-none';
 
     function tersembunyi(nama, nilai) {
@@ -73,7 +75,7 @@
             return '';
         }
 
-        return '<form action="' + E(batal.alamat) + '" method="post" class="mt-2" data-batal-rekap'
+        return '<form action="' + E(batal.alamat) + '" method="post" class="mt-1.5" data-batal-rekap'
             + ' data-konfirmasi="' + E(batal.pesan) + '" data-konfirmasi-judul="' + E(batal.judul) + '" data-konfirmasi-tombol="' + E(batal.tombol) + '">'
             + tersembunyi(tabel.getAttribute('data-csrf-nama') || '', tabel.getAttribute('data-csrf-nilai') || '')
             + tersembunyi('rekap', tabel.getAttribute('data-rekap') || '')
@@ -101,7 +103,7 @@
             html += keterangan('BIB diambil ' + E(nilai) + (baris.nama_pengambil ? ' oleh ' + E(baris.nama_pengambil) : ''));
         }
 
-        return '<div class="min-w-48" data-sel-status>' + html + formulirBatal(baris.batal, baris.nama_sekolah) + '</div>';
+        return '<div class="min-w-64" data-sel-status>' + html + formulirBatal(baris.batal, baris.nama_sekolah) + '</div>';
     };
 
     window.TabelAdmin.bentuk.atletRekap = function (nilai, baris) {
@@ -123,7 +125,7 @@
             html += keterangan(E(baris.ikut_pada) + (baris.ikut_oleh ? ' oleh ' + E(baris.ikut_oleh) : ''));
         }
 
-        return '<div class="min-w-48" data-sel-status>' + html + formulirBatal(baris.batal, baris.nama) + '</div>';
+        return '<div class="min-w-64" data-sel-status>' + html + formulirBatal(baris.batal, baris.nama) + '</div>';
     };
 
     // Kueri alamat terkini ikut dikirim (sebelum dialog konfirmasi.js, yang

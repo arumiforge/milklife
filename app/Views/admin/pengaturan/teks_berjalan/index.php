@@ -25,6 +25,8 @@ $kartu    = kelas_kartu();
 
 <?= $this->section('judul') ?>Teks berjalan<?= $this->endSection() ?>
 
+<?= $this->section('daftar') ?>ya<?= $this->endSection() ?>
+
 <?= $this->section('judul_halaman') ?>Teks berjalan<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
@@ -85,7 +87,8 @@ $kartu    = kelas_kartu();
         <?php if ($butir === []) : ?>
             <p class="mt-4 text-sm text-gray-600">Belum ada teks. Tulis teks pertama di bagian Tambah teks.</p>
         <?php else : ?>
-            <ol class="mt-4 divide-y divide-gray-100 rounded-xl border border-gray-200">
+            <?php /* Lebih dari 25 teks dibagi per halaman (K324 butir 3, tabel-admin.js). */ ?>
+            <ol class="mt-4 divide-y divide-gray-100 rounded-xl border border-gray-200" data-daftar-berhalaman>
                 <?php foreach ($butir as $i => $baris) : ?>
                     <?php
                     $id      = (int) $baris['id'];
@@ -94,7 +97,7 @@ $kartu    = kelas_kartu();
                     $tautan  = (string) $baris['tautan'];
                     $ringkas = mb_strlen($teks) > 40 ? rtrim(mb_substr($teks, 0, 40)) . '…' : $teks;
                     ?>
-                    <li id="butir-<?= $id ?>" class="flex flex-col gap-3 p-4 lg:flex-row lg:items-start lg:justify-between" data-butir-teks="<?= $id ?>">
+                    <li id="butir-<?= $id ?>" class="flex flex-col gap-2 px-4 py-3 lg:flex-row lg:items-center lg:justify-between" data-butir-teks="<?= $id ?>">
                         <div class="flex min-w-0 gap-3">
                             <span class="w-6 shrink-0 text-end text-sm text-gray-500"><?= $i + 1 ?></span>
                             <div class="min-w-0">
@@ -113,20 +116,20 @@ $kartu    = kelas_kartu();
                             <?php foreach (['naik' => ['arrow-up', 'Naikkan', $i === 0], 'turun' => ['arrow-down', 'Turunkan', $i === $terakhir]] as $arah => [$ikon, $label, $mati]) : ?>
                                 <form action="<?= $alamat($id . '/' . $arah) ?>" method="post">
                                     <?= csrf_field() ?>
-                                    <?= komponen('tombol', ['label' => '', 'ikon' => $ikon, 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-w-11', 'nonaktif' => $mati, 'atribut' => ['title' => $label, 'aria-label' => $label . ': ' . $ringkas]]) ?>
+                                    <?= komponen('tombol', ['label' => '', 'ikon' => $ikon, 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'ringkas', 'kelas' => 'min-w-11 lg:pointer-fine:min-w-9', 'nonaktif' => $mati, 'atribut' => ['title' => $label, 'aria-label' => $label . ': ' . $ringkas]]) ?>
                                 </form>
                             <?php endforeach ?>
-                            <?= komponen('tombol', ['label' => 'Ubah', 'href' => $alamat($id . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah: ' . $ringkas]]) ?>
+                            <?= komponen('tombol', ['label' => 'Ubah', 'href' => $alamat($id . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'ringkas', 'atribut' => ['aria-label' => 'Ubah: ' . $ringkas]]) ?>
                             <form action="<?= $alamat($id . '/aktif') ?>" method="post">
                                 <?= csrf_field() ?>
-                                <?= komponen('tombol', ['label' => $aktif ? 'Sembunyikan' : 'Tampilkan', 'ikon' => $aktif ? 'eye-off' : 'eye', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => ($aktif ? 'Sembunyikan: ' : 'Tampilkan: ') . $ringkas]]) ?>
+                                <?= komponen('tombol', ['label' => $aktif ? 'Sembunyikan' : 'Tampilkan', 'ikon' => $aktif ? 'eye-off' : 'eye', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'ringkas', 'atribut' => ['aria-label' => ($aktif ? 'Sembunyikan: ' : 'Tampilkan: ') . $ringkas]]) ?>
                             </form>
                             <form action="<?= $alamat($id . '/hapus') ?>" method="post"
                                 data-konfirmasi="<?= esc('Teks "' . $ringkas . '" akan dihapus dan tidak bisa dikembalikan. Bila hanya ingin menyembunyikannya, tekan Sembunyikan.', 'attr') ?>"
                                 data-konfirmasi-judul="Hapus teks?"
                                 data-konfirmasi-tombol="Hapus teks">
                                 <?= csrf_field() ?>
-                                <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Hapus: ' . $ringkas]]) ?>
+                                <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'ringkas', 'atribut' => ['aria-label' => 'Hapus: ' . $ringkas]]) ?>
                             </form>
                         </div>
                     </li>

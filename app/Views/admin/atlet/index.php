@@ -46,7 +46,8 @@ $pilihan = kelas_isian();
     </div>
 
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-label="Daftar atlet">
-        <form id="saringan-atlet" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-3 xl:grid-cols-6" role="search" aria-label="Saring daftar atlet" data-saringan-tabel>
+        <?php /* Tombol di sel terakhir kisi saringan, bukan baris sendiri (K324 butir 2). */ ?>
+        <form id="saringan-atlet" class="grid grid-cols-2 items-end gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-[repeat(6,minmax(0,1fr))_auto]" role="search" aria-label="Saring daftar atlet" data-saringan-tabel>
             <div class="min-w-0">
                 <label class="<?= $label ?>" for="saring-kelompok-umur">Kelompok umur</label>
                 <select class="<?= $pilihan ?>" id="saring-kelompok-umur" name="kelompok_umur">
@@ -105,7 +106,7 @@ $pilihan = kelas_isian();
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
+            <div class="flex min-w-0 flex-wrap items-center gap-2" data-tombol-aksi>
                 <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh daftar atlet', 'butir' => [
                     ['jenis' => 'excel', 'href' => site_url('admin/atlet/excel'), 'atribut' => ['id' => 'excel-atlet']],
@@ -123,17 +124,17 @@ $pilihan = kelas_isian();
             <thead>
                 <tr>
                     <th data-bentuk="nomor" class="text-end">No</th>
-                    <th data-kolom="nomor_dada"><?= esc(Istilah::web('bib')) ?></th>
-                    <th data-kolom="nama">Nama</th>
-                    <th data-kolom="nisn">NISN</th>
-                    <th data-kolom="jenis_kelamin">Jenis kelamin</th>
-                    <th data-kolom="tanggal_lahir" data-bentuk="tanggal">Tanggal lahir</th>
-                    <th data-kolom="kelompok_umur">Kelompok umur</th>
+                    <th data-kolom="nomor_dada" class="w-px whitespace-nowrap"><?= esc(Istilah::web('bib')) ?></th>
+                    <th data-kolom="nama" class="min-w-40">Nama</th>
+                    <th data-kolom="nisn" class="w-px whitespace-nowrap">NISN</th>
+                    <th data-kolom="jenis_kelamin" class="w-px whitespace-nowrap">Jenis kelamin</th>
+                    <th data-kolom="tanggal_lahir" data-bentuk="tanggal" class="w-px whitespace-nowrap">Tanggal lahir</th>
+                    <th data-kolom="kelompok_umur" class="w-px whitespace-nowrap">Kelompok umur</th>
                     <th data-kolom="nomor_lomba" data-urut="tidak">Nomor lomba</th>
-                    <th data-kolom="nama_sekolah">Sekolah</th>
-                    <th data-kolom="id_pendaftaran" data-bentuk="tautan">ID pendaftaran</th>
-                    <th data-kolom="status" data-bentuk="status">Status</th>
-                    <th data-kolom="daftar_ulang">Daftar ulang</th>
+                    <th data-kolom="nama_sekolah" class="min-w-48">Sekolah</th>
+                    <th data-kolom="id_pendaftaran" data-bentuk="tautan" class="w-px whitespace-nowrap">ID pendaftaran</th>
+                    <th data-kolom="status" data-bentuk="status" class="w-px whitespace-nowrap">Status</th>
+                    <th data-kolom="daftar_ulang" class="w-px whitespace-nowrap">Daftar ulang</th>
                 </tr>
             </thead>
         </table>
