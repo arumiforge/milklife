@@ -181,13 +181,22 @@ final class RekapUpp
     }
 
     /**
-     * "REKAP JUARA UPP — Rabu, 9 Desember 2026 pukul 11.30".
+     * "REKAP JUARA UPP — Rabu, 9 Desember 2026 pukul 11.30"; UPP dari
+     * Istilah (`$jenis` web atau laporan, K321).
      *
      * @param array{tanggal: string, jam: string|null} $butir
      */
-    public static function judul(array $butir): string
+    public static function judul(array $butir, string $jenis = 'web'): string
     {
-        return 'REKAP JUARA UPP — ' . self::waktu($butir);
+        return self::kepala($jenis) . ' — ' . self::waktu($butir);
+    }
+
+    /**
+     * "REKAP JUARA UPP" dengan singkatan UPP dari Istilah (K321).
+     */
+    public static function kepala(string $jenis = 'web'): string
+    {
+        return 'REKAP JUARA ' . mb_strtoupper(Istilah::label('upp', $jenis));
     }
 
     /**

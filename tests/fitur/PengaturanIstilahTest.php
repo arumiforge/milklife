@@ -35,7 +35,7 @@ final class PengaturanIstilahTest extends UjiBasisData
         foreach (['bib', 'heat', 'lintasan', 'urutan_tampil', 'kelompok_start', 'sekolah', 'kelompok_umur', 'ku', 'putra', 'putri', 'mix',
             'penyisihan', 'semi_final', 'final', 'peringkat', 'prestasi', 'waktu', 'jarak', 'poin', 'tahun_lahir',
             'dns', 'dnf', 'dq', 'nm', 'lolos_peringkat', 'lolos_waktu', 'rekor', 'juara_umum', 'perolehan_medali', 'emas', 'perak', 'perunggu',
-            'hasil_gabungan', 'aturan_lolos', 'angin', 'technical_delegate'] as $kunci) {
+            'hasil_gabungan', 'aturan_lolos', 'angin', 'technical_delegate', 'upp', 'upp_panjang', 'ishoma', 'ishoma_panjang'] as $kunci) {
             $this->assertArrayHasKey($kunci, Istilah::DAFTAR, "Istilah {$kunci} (K273 butir 4) belum ada.");
         }
 

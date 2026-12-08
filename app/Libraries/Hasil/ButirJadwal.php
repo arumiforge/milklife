@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Hasil;
 
+use App\Libraries\Istilah;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Database\BaseConnection;
 use RuntimeException;
@@ -27,11 +28,17 @@ use RuntimeException;
  * UPP ditolak bila memuat nomor yang lombanya belum selesai (K289) atau nomor
  * yang sudah masuk UPP lain (K293, `nomorGanda()`); data lama yang begitu
  * ditandai di Langkah berikutnya Jadwal pertandingan dan di Rekap UPP.
+ *
+ * Sebutan UPP dan ISHOMA (singkatan dan kepanjangan) dari Pengaturan >
+ * Istilah kelompok Jadwal (F16-05, K321): `judul()`, `sebutan()`,
+ * `labelUpp()`, dan pesan yang menyebut UPP. Kode jenis `upp`/`ishoma` di
+ * basis data dan isian bebas UPP tidak berubah.
  */
 final class ButirJadwal
 {
     /**
-     * Kode jenis => sebutan di halaman admin dan pesan.
+     * Kode jenis => sebutan bawaan. Tampilan memakai `sebutan()`, yang
+     * mengikuti Pengaturan > Istilah (K321).
      *
      * @var array<string, string>
      */
@@ -60,7 +67,7 @@ final class ButirJadwal
     /**
      * Semua butir, urut tanggal, jam (kosong di akhir), lalu id.
      *
-     * @return list<array{id: int, jenis: string, tanggal: string, jam: string|null, nomor_acara: int|null, babak_id: int|null, komponen: string, teks: string, nomor: list<int>, judul: string, isi: string, babak: string}>
+     * @return list<array{id: int, jenis: string, tanggal: string, jam: string|null, nomor_acara: int|null, babak_id: int|null, komponen: string, teks: string, nomor: list<int>, judul: string, judul_laporan: string, isi: string, babak: string}>
      */
     public function semua(): array
     {
@@ -120,18 +127,55 @@ final class ButirJadwal
 
     /**
      * Judul butir di jadwal: "UPP (upacara penyerahan piala)", "ISHOMA —
-     * Istirahat, Sholat, dan Makan" (K252), atau "Trilomba (60 m)" (murni).
+     * Istirahat, Sholat, dan Makan" (K252), atau "Trilomba (60 m)".
+     *
+     * UPP dan ISHOMA dirangkai dari Pengaturan > Istilah (K321): label web
+     * untuk halaman dan flyer, label laporan (`$jenisLabel` = 'laporan')
+     * untuk PDF dan Excel. Selama kepanjangan UPP masih bawaan, ditulis huruf
+     * kecil seperti sebelumnya. Kepanjangan yang sama dengan singkatannya
+     * tidak ditulis dua kali.
      *
      * @param array{jenis: string, komponen?: string} $butir
      * @param string                                  $namaNomor nama nomor babak pemilik komponen
      */
-    public static function judul(array $butir, string $namaNomor = ''): string
+    public static function judul(array $butir, string $namaNomor = '', string $jenisLabel = 'web'): string
     {
         if ($butir['jenis'] === 'komponen') {
             return trim(($namaNomor === '' ? 'Trilomba' : $namaNomor) . ' (' . ($butir['komponen'] ?? '') . ')');
         }
 
+        if ($butir['jenis'] === 'upp') {
+            $singkat = Istilah::label('upp', $jenisLabel);
+            $panjang = Istilah::atau('upp_panjang', 'upacara penyerahan piala', $jenisLabel);
+
+            return mb_strtolower($panjang) === mb_strtolower($singkat) ? $singkat : $singkat . ' (' . $panjang . ')';
+        }
+
+        if ($butir['jenis'] === 'ishoma') {
+            $singkat = Istilah::label('ishoma', $jenisLabel);
+            $panjang = Istilah::label('ishoma_panjang', $jenisLabel);
+
+            return mb_strtolower($panjang) === mb_strtolower($singkat) ? $singkat : $singkat . ' — ' . $panjang;
+        }
+
         return self::JENIS[$butir['jenis']] ?? $butir['jenis'];
+    }
+
+    /**
+     * Kode jenis => sebutan sekarang (Istilah, K321), untuk pilihan jenis di
+     * formulir butir dan kolom Jenis Excel jadwal.
+     *
+     * @return array<string, string>
+     */
+    public static function sebutan(string $jenisLabel = 'web'): array
+    {
+        $hasil = [];
+
+        foreach (array_keys(self::JENIS) as $jenis) {
+            $hasil[$jenis] = $jenis === 'komponen' ? self::JENIS[$jenis] : self::judul(['jenis' => $jenis], '', $jenisLabel);
+        }
+
+        return $hasil;
     }
 
     /**
@@ -197,9 +241,11 @@ final class ButirJadwal
      */
     public static function pesanBelumDilombakan(array $upp, string $namaNomor, array $lomba): string
     {
-        return 'UPP ' . JadwalPertandingan::namaHari($upp['tanggal']) . ($upp['jam'] === null || $upp['jam'] === '' ? '' : ' pukul ' . jam_id(substr((string) $upp['jam'], 0, 5)))
+        $sebut = Istilah::web('upp');
+
+        return self::labelUpp($upp)
             . ' memuat ' . $namaNomor . ', padahal lombanya baru ' . JadwalPertandingan::namaHari($lomba['tanggal']) . ' pukul ' . jam_id($lomba['jam'])
-            . '. Pindahkan nomor itu ke UPP sesudah lombanya, atau ubah jam UPP.';
+            . '. Pindahkan nomor itu ke ' . $sebut . ' sesudah lombanya, atau ubah jam ' . $sebut . '.';
     }
 
     /**
@@ -256,7 +302,7 @@ final class ButirJadwal
      */
     public static function labelUpp(array $upp): string
     {
-        return 'UPP ' . JadwalPertandingan::namaHari($upp['tanggal']) . ($upp['jam'] === null || $upp['jam'] === '' ? '' : ' pukul ' . jam_id(substr((string) $upp['jam'], 0, 5)));
+        return Istilah::web('upp') . ' ' . JadwalPertandingan::namaHari($upp['tanggal']) . ($upp['jam'] === null || $upp['jam'] === '' ? '' : ' pukul ' . jam_id(substr((string) $upp['jam'], 0, 5)));
     }
 
     /**
@@ -267,7 +313,7 @@ final class ButirJadwal
      */
     public static function pesanGanda(string $namaNomor, array $lain): string
     {
-        return $namaNomor . ' sudah masuk ' . self::labelUpp($lain) . '. Satu nomor hanya di satu UPP: hapus dari salah satunya.';
+        return $namaNomor . ' sudah masuk ' . self::labelUpp($lain) . '. Satu nomor hanya di satu ' . Istilah::web('upp') . ': hapus dari salah satunya.';
     }
 
     /**
@@ -348,7 +394,7 @@ final class ButirJadwal
         $data  = ['jenis' => $jenis, 'tanggal' => null, 'jam' => null, 'nomor_acara' => null, 'babak_id' => null, 'komponen' => null, 'teks' => null, 'nomor' => null];
 
         if (! isset(self::JENIS[$jenis])) {
-            return ['data' => $data, 'galat' => ['jenis' => 'Pilih jenis butir: UPP, ISHOMA, atau komponen Trilomba.']];
+            return ['data' => $data, 'galat' => ['jenis' => 'Pilih jenis butir: ' . Istilah::web('upp') . ', ' . Istilah::web('ishoma') . ', atau komponen Trilomba.']];
         }
 
         $tanggal         = JadwalPertandingan::periksaTanggal($teks('tanggal'), $hariLomba, true);
@@ -419,7 +465,7 @@ final class ButirJadwal
             $data['nomor'] = $dipilih === [] ? null : json_encode($dipilih, JSON_THROW_ON_ERROR);
 
             if ($dipilih === [] && $bebas === '') {
-                $galat['nomor'] = 'UPP belum berisi. Centang nomor lomba yang menerima piala, atau tulis isinya di Teks tambahan.';
+                $galat['nomor'] = Istilah::web('upp') . ' belum berisi. Centang nomor lomba yang menerima piala, atau tulis isinya di Teks tambahan.';
             }
         }
 
@@ -585,7 +631,8 @@ final class ButirJadwal
             'babak'       => $babak === null ? '' : $babak['nama'] . ' ' . (NomorLombaModel::KATEGORI[$babak['kategori']] ?? '') . ' ' . $babak['kelompok_umur'] . ' · ' . $babak['babak'],
         ];
 
-        $butir['judul'] = self::judul($butir, (string) ($babak['nama'] ?? ''));
+        $butir['judul']         = self::judul($butir, (string) ($babak['nama'] ?? ''));
+        $butir['judul_laporan'] = self::judul($butir, (string) ($babak['nama'] ?? ''), 'laporan');
         $butir['isi']   = match ($butir['jenis']) {
             'upp'      => self::isiUpp(array_map(fn (int $id): array => $this->daftarNomor()[$id], $idNomor), $butir['teks']),
             'komponen' => $babak === null ? '' : trim((NomorLombaModel::KATEGORI[$babak['kategori']] ?? '') . ' · ' . $babak['kelompok_umur'] . ' · ' . $babak['babak']),

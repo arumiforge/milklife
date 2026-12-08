@@ -15,7 +15,8 @@
  * regu lalu anggota (cadangan bertanda). Juara umum per KU di akhir bila ada.
  *
  * Istilah (F15-22, K273): judul nomor (putra/putri, KU), judul kolom BIB,
- * Sekolah, Prestasi, Poin, kode keterangan, CR, dan "JUARA UMUM" memakai
+ * Sekolah, Prestasi, Poin, kode keterangan, CR, "JUARA UMUM", dan sebutan UPP
+ * (K321) memakai
  * label laporan Pengaturan > Istilah.
  *
  * @var list<array<string, mixed>> $rekap `RekapUpp::rekap()`
@@ -60,7 +61,7 @@ $lebar = static fn (?int $mm): string => $mm === null ? '' : ' width="' . $mm . 
 <htmlpageheader name="kepala<?= $ke ?>">
 <div class="kepala" style="font-family: couriernew; font-size: <?= UnduhanRekapUpp::UKURAN_HURUF ?>pt; border-bottom: 0.6mm solid #000000; padding-bottom: 1.5mm;">
     <?php foreach ($acara as $baris) : ?><div class="tebal"><?= esc($baris) ?></div><?php endforeach ?>
-    <div class="tebal" style="padding-top: 3mm;">REKAP JUARA UPP</div>
+    <div class="tebal" style="padding-top: 3mm;"><?= esc(RekapUpp::kepala('laporan')) ?></div>
     <div style="font-size: 9pt;"><?= esc($r['waktu']) ?> WIB</div>
 </div>
 </htmlpageheader>
@@ -72,10 +73,10 @@ $lebar = static fn (?int $mm): string => $mm === null ? '' : ' width="' . $mm . 
 <?php endif ?>
 
 <?php if (trim((string) $r['butir']['isi']) !== '') : ?>
-    <p class="isi-upp">UPP: <?= esc($r['butir']['isi']) ?></p>
+    <p class="isi-upp"><?= esc(Istilah::laporan('upp')) ?>: <?= esc($r['butir']['isi']) ?></p>
 <?php endif ?>
 <?php if ($r['nomor'] === [] && $r['juara_umum'] === null) : ?>
-    <p>UPP ini belum berisi nomor lomba.</p>
+    <p><?= esc(Istilah::laporan('upp')) ?> ini belum berisi nomor lomba.</p>
 <?php endif ?>
 
 <?php foreach ($r['nomor'] as $n) : ?>

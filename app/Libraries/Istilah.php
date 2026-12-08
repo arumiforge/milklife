@@ -33,7 +33,8 @@ use mysqli_sql_exception;
  * (F15-13): `atau()` untuk singkatan bawaan ("Per.", "Lint."), `kode()` untuk
  * DNS/DNF/DQ/NM/Q/q/CR di tampilan saja, `babak()`, `namaNomor()`,
  * `kelompokUmur()`, `jenisKelamin()` (F15-22), dan `nomor()` untuk nama yang
- * tersimpan dalam bahasa Indonesia.
+ * tersimpan dalam bahasa Indonesia. Kelompok Jadwal (F16-05, K321): sebutan
+ * UPP dan ISHOMA, dirangkai `ButirJadwal::judul()` dan `ButirJadwal::sebutan()`.
  */
 final class Istilah
 {
@@ -49,6 +50,7 @@ final class Istilah
         'kode'    => 'Kode',
         'juara'   => 'Juara',
         'laporan' => 'Laporan',
+        'jadwal'  => 'Jadwal',
     ];
 
     /**
@@ -252,6 +254,24 @@ final class Istilah
         'technical_delegate' => [
             'kelompok' => 'laporan', 'istilah' => 'Technical Delegate', 'indonesia' => 'Technical Delegate', 'internasional' => 'Technical Delegate', 'panjang' => 40,
             'dipakai'  => 'Tanda tangan di lembar hasil resmi',
+        ],
+
+        // Jadwal (K321): baris UPP dan ISHOMA. Isian bebas UPP dari admin tidak ikut berubah.
+        'upp' => [
+            'kelompok' => 'jadwal', 'istilah' => 'Singkatan UPP', 'indonesia' => 'UPP', 'internasional' => 'VC', 'panjang' => 12,
+            'dipakai'  => 'Baris UPP di jadwal web, PDF, JPG, dan Excel, Buku Acara, jadwal cetak, Rekap UPP, jadwal pertandingan panel',
+        ],
+        'upp_panjang' => [
+            'kelompok' => 'jadwal', 'istilah' => 'Kepanjangan UPP', 'indonesia' => 'Upacara penyerahan piala', 'internasional' => 'Victory Ceremony', 'panjang' => 40,
+            'dipakai'  => 'Judul baris UPP di jadwal, Excel jadwal, judul ringkasan UPP di Buku Acara',
+        ],
+        'ishoma' => [
+            'kelompok' => 'jadwal', 'istilah' => 'Singkatan ISHOMA', 'indonesia' => 'ISHOMA', 'internasional' => 'Break', 'panjang' => 12,
+            'dipakai'  => 'Baris ISHOMA di jadwal web, PDF, JPG, dan Excel, Buku Acara, jadwal cetak, jadwal pertandingan panel',
+        ],
+        'ishoma_panjang' => [
+            'kelompok' => 'jadwal', 'istilah' => 'Kepanjangan ISHOMA', 'indonesia' => 'Istirahat, Sholat, dan Makan', 'internasional' => 'Prayer and Lunch', 'panjang' => 40,
+            'dipakai'  => 'Judul baris ISHOMA di jadwal, Excel jadwal, Buku Acara, jadwal cetak',
         ],
     ];
 

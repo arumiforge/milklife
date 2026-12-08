@@ -5,9 +5,11 @@
  * baris tebal bergaris (Acara "UPP", Nomor lomba daftar nomornya, Hal.
  * kosong); ISHOMA satu baris pemisah rata tengah. Di bawah tabel ringkasan
  * "UPACARA PENGHORMATAN PEMENANG (UPP)" hari itu dan "Waktu dalam WIB."
+ * Sebutan UPP dan ISHOMA dari Istilah (label laporan, K321).
  *
  * @var array<string, mixed>    $hari     satu hari `BukuAcara::data()['hari']`
  * @var array<string, int>|null $hal      kunci acara => halaman; null = tanpa kolom Hal.
+ * @var string                  $upp      singkatan UPP di kolom Acara
  * @var string                  $ishoma   "ISHOMA — Istirahat, Sholat, dan Makan"
  * @var string                  $judulUpp judul ringkasan UPP
  */
@@ -35,7 +37,7 @@ $jam      = static fn (?string $j): string => $j === null ? '–' : jam_id($j);
                 <?php if ($r['jenis'] === 'upp') : ?>
                     <tr class="upp" data-baris-upp>
                         <td><?= esc($jam($r['jam'])) ?></td>
-                        <td class="tengah">UPP</td>
+                        <td class="tengah"><?= esc($upp) ?></td>
                         <td colspan="2"><?= esc($r['isi']) ?></td>
                         <?php if ($kolomHal) : ?><td></td><?php endif ?>
                     </tr>

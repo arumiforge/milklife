@@ -141,7 +141,8 @@ final class JadwalExcel
     /**
      * Baris lembar "Sesi dan acara lain" (murni): sesi, UPP, ISHOMA, dan
      * komponen Trilomba, urut tanggal lalu jam; kolom Jenis memakai sebutan
-     * lengkap, misalnya "ISHOMA — Istirahat, Sholat, dan Makan" (K252).
+     * lengkap, misalnya "ISHOMA — Istirahat, Sholat, dan Makan" (K252),
+     * dari label laporan Istilah kelompok Jadwal (`ButirJadwal::sebutan()`, K321).
      * Lembar ini hanya untuk dibaca; saat diunggah, lembar tanpa judul kolom
      * Nomor lomba, KU, dan Babak dilewati (`bacaSel()`).
      *
@@ -158,12 +159,14 @@ final class JadwalExcel
             $baris[] = ['urut' => $s['tanggal'] . ' ' . $s['jam'] . ' 0', 'tanggal' => self::tulisTanggal($s['tanggal']), 'jam' => SesiLomba::tulisJam($s['jam']), 'jenis' => SesiLomba::nama($s), 'acara' => '', 'isi' => (string) $s['keterangan']];
         }
 
+        $sebutan = ButirJadwal::sebutan('laporan');
+
         foreach ($butir as $u) {
             $baris[] = [
                 'urut'    => $u['tanggal'] . ' ' . ($u['jam'] ?? '99:99') . ' 1 ' . sprintf('%05d %010d', $u['nomor_acara'] ?? 99999, $u['id'] ?? 0),
                 'tanggal' => self::tulisTanggal($u['tanggal']),
                 'jam'     => $u['jam'] === null ? '' : SesiLomba::tulisJam($u['jam']),
-                'jenis'   => ButirJadwal::JENIS[$u['jenis']] ?? strtoupper($u['jenis']),
+                'jenis'   => $sebutan[$u['jenis']] ?? strtoupper($u['jenis']),
                 'acara'   => $u['nomor_acara'] === null ? '' : (string) $u['nomor_acara'],
                 'isi'     => $u['jenis'] === 'komponen' ? trim($u['judul'] . ' · ' . $u['isi']) : $u['isi'],
             ];
