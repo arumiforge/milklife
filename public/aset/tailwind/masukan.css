@@ -1716,3 +1716,65 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     .vt-judul { max-width: 96cqw; font-size: calc(min(4cqh, 6cqw) * var(--skala)); }
 }
 /* ===== akhir F15-23 ================================================= */
+
+/* ===== F15-28: daftar videotron ringkas (K301) ======================= */
+/* `app/Views/layar/daftar.php` dan `aset/js/layar-daftar.js`. Satu acara satu
+   baris: jam, kode, nomor, lalu kelompok Daftar atlet dan Hasil berisi
+   tombol kecil bernomor (buka di tab baru + Salin ikon). Sentuhan kasar
+   (ponsel) tetap setinggi 44 px; tetikus 36 px supaya rapat. */
+@layer components {
+    .layar-grup {
+        @apply flex min-w-0 flex-wrap items-center gap-1.5;
+    }
+
+    .layar-label-grup {
+        @apply me-0.5 text-xs font-bold tracking-wide text-gray-600 uppercase;
+    }
+
+    .layar-tombol {
+        @apply inline-flex max-w-full items-stretch overflow-hidden rounded-lg border border-gray-200 bg-gray-50 hover:border-primary-300;
+    }
+
+    .layar-tombol-buka {
+        @apply inline-flex min-h-9 min-w-0 items-center gap-1.5 px-1.5 text-sm font-semibold text-primary-800 hover:bg-primary-50 focus:relative focus:outline-none focus:ring-4 focus:ring-primary-300 pointer-coarse:min-h-11;
+    }
+
+    .layar-nomor {
+        @apply inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-100 px-1 text-xs font-bold text-primary-900 tabular-nums;
+    }
+
+    .layar-tombol-salin {
+        @apply w-8 shrink-0 items-center justify-center border-s border-gray-200 text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus:relative focus:outline-none focus:ring-4 focus:ring-primary-300 data-tersalin:text-green-700 pointer-coarse:w-11;
+    }
+
+    .layar-pratinjau-buka {
+        @apply inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-300 aria-expanded:border-primary-700 aria-expanded:bg-primary-700 aria-expanded:text-white pointer-coarse:min-h-11 lg:ms-auto;
+    }
+}
+
+/* Dengan JavaScript (`data-tab-siap`) hanya tab hari aktif yang tampil;
+   saat mencari (`data-mencari`) semua hari ikut, skrip menyembunyikan acara
+   yang tidak cocok. Tanpa JavaScript semua hari bersusun. */
+[data-daftar-hari][data-tab-siap]:not([data-mencari]) .layar-hari:not([data-hari-aktif]) {
+    display: none;
+}
+
+/* Tombol Sekarang menyorot acara terdekat sebentar. */
+.layar-acara {
+    transition: background-color 0.6s ease;
+}
+
+.layar-acara[data-sorot] {
+    background-color: var(--color-oranye-100);
+    outline: 3px solid var(--color-oranye-400);
+    outline-offset: -3px;
+}
+
+.layar-acara:focus {
+    outline: none;
+}
+
+.layar-acara[data-sorot]:focus {
+    outline: 3px solid var(--color-oranye-400);
+}
+/* ===== akhir F15-28 ================================================= */

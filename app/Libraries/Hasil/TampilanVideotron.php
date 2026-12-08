@@ -228,7 +228,9 @@ final class TampilanVideotron
      * Isi halaman daftar `/layar`.
      *
      * - `hari`: per tanggal, acara (babak) urut jam lalu kode (K284), masing-
-     *   masing dengan tautan `atlet` (Daftar atlet) dan `hasil` (Hasil).
+     *   masing dengan tautan `atlet` (Daftar atlet) dan `hasil` (Hasil);
+     *   `tanggal` ISO (`Y-m-d`) untuk tab hari, dan `kode`, `nomor`, `ku`,
+     *   `babak` terpisah untuk baris ringkas dan pencarian (F15-28, K301).
      * - `sesi`: per tanggal, tautan hasil per sesi (Pagi, Siang, Sore).
      * - `klasemen`: tautan per klasemen juara umum.
      * - `kelompok_umur`: tautan per kelompok umur dan per nomor.
@@ -255,14 +257,19 @@ final class TampilanVideotron
                     continue;
                 }
 
+                $kode  = $b['nomor_acara'] === null ? '' : (string) $b['nomor_acara'];
+                $nomor = Istilah::namaNomor($b['nomor_lengkap'], $b['kategori']);
+                $ku    = Istilah::kelompokUmur($b['kelompok_umur']);
+                $babak = Istilah::babak($b['babak']);
+
                 $acara[] = [
                     'id'      => $b['id'],
-                    'judul'   => implode(' · ', array_filter([
-                        $b['nomor_acara'] === null ? '' : (string) $b['nomor_acara'],
-                        Istilah::namaNomor($b['nomor_lengkap'], $b['kategori']),
-                        Istilah::kelompokUmur($b['kelompok_umur']),
-                        Istilah::babak($b['babak']),
-                    ], static fn (string $t): bool => $t !== '')),
+                    'judul'   => implode(' · ', array_filter([$kode, $nomor, $ku, $babak], static fn (string $t): bool => $t !== '')),
+                    // Bagian judul terpisah untuk baris ringkas (F15-28, K301).
+                    'kode'    => $kode,
+                    'nomor'   => $nomor,
+                    'ku'      => $ku,
+                    'babak'   => $babak,
                     'jam'     => $b['jam'] === null ? '' : str_replace(':', '.', $b['jam']),
                     'lokasi'  => $b['lokasi'],
                     'terbit'  => $terbit,
