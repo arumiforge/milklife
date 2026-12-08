@@ -9,7 +9,9 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Panel\Rekap;
 use App\Libraries\Panel\RingkasanDasbor;
 use App\Libraries\Panel\TahapBerikutnya;
+use App\Models\LangkahDasborModel;
 use App\Models\UsulanNamaSekolahModel;
+use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\I18n\Time;
 
 /**
@@ -28,6 +30,12 @@ use CodeIgniter\I18n\Time;
  * hari ini menurut keadaan hasilnya, bertautan ke Hasil lomba tersaring
  * `admin/hasil?hari=&keadaan=` dari F15-34); kartu pendaftaran dan uang di
  * bawah. Selama pendaftaran belum tutup susunannya tetap.
+ *
+ * F16-07 (K323): langkah Tahap berikutnya dibaca dari `langkah_dasbor`
+ * (`LangkahDasborModel`, diatur di Pengaturan > Tahap dasbor). Kartunya
+ * tampil setelah pendaftaran ditutup, atau lebih awal bila admin sudah
+ * mengisi langkah sendiri (`TahapBerikutnya::tampil()`). Tombol Tandai
+ * selesai / Batalkan per langkah dikirim ke `langkah()`.
  */
 class DasborController extends BaseController
 {
@@ -43,6 +51,8 @@ class DasborController extends BaseController
         $keadaan     = $pendaftaran->keadaan();
         $ditutup     = $keadaan === BukaTutupPendaftaran::DITUTUP;
         $tanggal     = Time::now()->format('Y-m-d');
+        $baris       = model(LangkahDasborModel::class)->semua();
+        $tampilTahap = TahapBerikutnya::tampil($ditutup, $baris);
 
         return view('admin/dasbor', [
             'angka'         => $rekap->ringkasan(),
@@ -50,7 +60,7 @@ class DasborController extends BaseController
             'persiapan'     => $persiapan,
             'atletUnik'     => $rekap->ringkasanAtlet(),
             'atletLunas'    => $rekap->ringkasanAtlet('lunas'),
-            'langkah'       => $ditutup ? (new TahapBerikutnya())->langkah($persiapan, $tambahan['bukti_baru']) : [],
+            'langkah'       => $tampilTahap ? (new TahapBerikutnya())->langkah($baris, $persiapan, $tambahan['bukti_baru']) : [],
             'hariIni'       => $ditutup ? self::hariIni((new JadwalPertandingan())->semua(), $tanggal) : null,
             'keadaan'       => $keadaan,
             'labelKeadaan'  => $pendaftaran->label(),
@@ -60,6 +70,33 @@ class DasborController extends BaseController
             'jumlahButir'   => count($kelengkapan->butir()),
             'usulanNama'    => model(UsulanNamaSekolahModel::class)->jumlahMenunggu(),
         ]);
+    }
+
+    /**
+     * Tombol di kartu Tahap berikutnya: `POST admin/dasbor/langkah/<id>/selesai`
+     * (Tandai selesai) atau `…/batal` (Batalkan), lalu kembali ke kartunya.
+     * Aturan keadaan barunya di `TahapBerikutnya::keadaanSetelah()`.
+     */
+    public function langkah(int $id, string $aksi): RedirectResponse
+    {
+        $model  = model(LangkahDasborModel::class);
+        $baris  = $model->find($id);
+        $tujuan = 'admin/dasbor#tahap-berikutnya';
+
+        if (! is_array($baris)) {
+            return redirect()->to($tujuan)->with('pesan_galat', 'Langkah itu tidak ditemukan, mungkin sudah dihapus. Muat ulang dasbor lalu coba lagi.');
+        }
+
+        $ringkasan = new RingkasanDasbor();
+        $butir     = (new TahapBerikutnya())->langkah([$baris], $ringkasan->persiapan(), $ringkasan->angka()['bukti_baru'])[0];
+        $keadaan   = TahapBerikutnya::keadaanSetelah($aksi, $butir['otomatis_selesai']);
+        $judul     = '"' . $butir['judul'] . '"';
+
+        $model->update($id, ['keadaan' => $keadaan]);
+
+        return redirect()->to($tujuan)->with('pesan_sukses', $aksi === 'selesai'
+            ? 'Langkah ' . $judul . ' ditandai selesai.'
+            : 'Tanda selesai langkah ' . $judul . ' dibatalkan.');
     }
 
     /**

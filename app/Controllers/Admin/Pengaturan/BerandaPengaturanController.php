@@ -139,6 +139,7 @@ class BerandaPengaturanController extends BaseController
             ['buku', 'Buku', 'book-open', 'admin/pengaturan/buku', 'Sampul, kaki halaman, logo, dan tanda tangan Buku Acara dan Buku Hasil.', 'Hasil lomba'],
             ['akun-juri', 'Akun juri dan wasit', 'clipboard-pen', 'admin/pengaturan/akun-juri', 'Satu akun per juri (foto lembar juri) atau per wasit (isian hasil).', 'Hasil lomba'],
             ['istilah', 'Istilah', 'languages', 'admin/pengaturan/istilah', 'Sebutan sistem di web dan laporan resmi, misalnya BIB atau COMP, Sekolah atau TEAM.', 'Hasil lomba'],
+            ['tahap-dasbor', 'Tahap dasbor', 'list-checks', 'admin/pengaturan/tahap-dasbor', 'Langkah panitia di kartu Tahap berikutnya di dasbor: urutan, tanggal, dan tanda selesai.', 'Hasil lomba'],
             ['cadangan', 'Cadangan', 'database-backup', 'admin/pengaturan/cadangan', 'Unduh semua data, pengaturan, dan berkas unggahan, atau pulihkan dari berkas cadangan.', 'Data'],
             ['akun', 'Akun', 'user-cog', 'admin/akun', 'Ganti nama, nama pengguna, dan kata sandi Anda.', $sendiri],
         ];

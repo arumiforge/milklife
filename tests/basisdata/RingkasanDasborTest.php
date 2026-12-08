@@ -138,25 +138,30 @@ final class RingkasanDasborTest extends UjiBasisData
         ];
         $persiapan = ['atlet_lunas' => 5, 'bib_lunas' => 5, 'babak' => 4, 'babak_dikunci' => 1, 'nomor_dilombakan' => 10, 'hasil_terbit' => 0];
 
-        $langkah = array_column((new TahapBerikutnya($agenda, '2026-12-04'))->langkah($persiapan, 2), null, 'kunci');
+        // Isi awal (F16-07, K323): tanggal dan keterangan dari Agenda dan Data acara.
+        $tahap   = new TahapBerikutnya($agenda, '2026-12-04');
+        $isi     = $tahap->isiAwal();
+        $langkah = array_column($tahap->langkah($isi, $persiapan, 2), null, 'kunci');
 
         $this->assertSame(['bukti', 'bib', 'teknik', 'daftar_ulang', 'seri', 'juri', 'hasil', 'klasemen'], array_keys($langkah));
-        $this->assertSame(['2 bukti bayar baru belum diperiksa.', false], [$langkah['bukti']['keadaan'], $langkah['bukti']['selesai']]);
-        $this->assertSame(['5 dari 5 atlet Lunas sudah punya BIB.', true], [$langkah['bib']['keadaan'], $langkah['bib']['selesai']]);
-        $this->assertSame([tanggal_id('2026-12-05 09:00:00', true), 'Besok', 'Aula Karangan.'], [$langkah['teknik']['tanggal'], $langkah['teknik']['jarak'], $langkah['teknik']['keadaan']]);
-        // Agenda tanpa jam (00:00) ditulis tanpa jam.
-        $this->assertSame([tanggal_id('2026-12-06'), '2 hari lagi'], [$langkah['daftar_ulang']['tanggal'], $langkah['daftar_ulang']['jarak']]);
-        $this->assertSame('1 dari 4 babak sudah dikunci.', $langkah['seri']['keadaan']);
-        $this->assertSame(['Lomba ' . rentang_tanggal_id('2026-12-07', '2026-12-08'), '3 hari lagi'], [$langkah['hasil']['tanggal'], $langkah['hasil']['jarak']]);
-        $this->assertSame('0 dari 10 nomor lomba sudah terbit.', $langkah['hasil']['keadaan']);
+        $this->assertSame(['2 bukti bayar baru belum diperiksa.', false], [$langkah['bukti']['keadaan_data'], $langkah['bukti']['selesai']]);
+        $this->assertSame(['5 dari 5 atlet Lunas sudah punya BIB.', true], [$langkah['bib']['keadaan_data'], $langkah['bib']['selesai']]);
+        $this->assertSame([tanggal_id('2026-12-05'), 'Besok', 'Pukul 09.00, Aula Karangan.'], [$langkah['teknik']['tanggal'], $langkah['teknik']['jarak'], $langkah['teknik']['keterangan']]);
+        $this->assertSame([tanggal_id('2026-12-06'), '2 hari lagi', ''], [$langkah['daftar_ulang']['tanggal'], $langkah['daftar_ulang']['jarak'], $langkah['daftar_ulang']['keterangan']]);
+        $this->assertSame('1 dari 4 babak sudah dikunci.', $langkah['seri']['keadaan_data']);
+        $this->assertSame([tanggal_id('2026-12-08'), '4 hari lagi'], [$langkah['hasil']['tanggal'], $langkah['hasil']['jarak']]);
+        $this->assertSame('0 dari 10 nomor lomba sudah terbit.', $langkah['hasil']['keadaan_data']);
 
-        $this->assertSame('Sedang berlangsung', (new TahapBerikutnya($agenda, '2026-12-08'))->langkah($persiapan, 0)[6]['jarak']);
-        $this->assertSame('Sudah lewat', (new TahapBerikutnya($agenda, '2026-12-09'))->langkah($persiapan, 0)[2]['jarak']);
+        // Tanggal lewat: langkah Otomatis tercoret.
+        $nanti = array_column((new TahapBerikutnya($agenda, '2026-12-06'))->langkah($isi, $persiapan, 0), null, 'kunci');
+        $this->assertTrue($nanti['teknik']['selesai']);
+        $this->assertFalse($nanti['daftar_ulang']['selesai'], 'Hari ini belum lewat.');
 
-        // Tanpa agenda: langkah tetap ada tanpa tanggal.
-        $tanpa = array_column((new TahapBerikutnya([], '2026-12-04'))->langkah([], 0), null, 'kunci');
+        // Tanpa agenda dan data acara: langkah tetap ada tanpa tanggal.
+        setting('Acara.tanggal_mulai', '');
+        $tanpa = array_column((new TahapBerikutnya([], '2026-12-04'))->isiAwal(), null, 'pemicu');
         $this->assertNull($tanpa['teknik']['tanggal']);
-        $this->assertSame('Belum ada di Agenda.', $tanpa['teknik']['keadaan']);
-        $this->assertSame('Belum ada atlet Lunas.', $tanpa['bib']['keadaan']);
+        $this->assertNull($tanpa['hasil']['tanggal']);
+        $this->assertSame('', $tanpa['teknik']['keterangan']);
     }
 }

@@ -149,6 +149,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->post('masuk', 'MasukController::masuk');
     $routes->post('keluar', 'MasukController::keluar');
     $routes->get('dasbor', 'DasborController::index');
+    // Tandai selesai / Batalkan langkah di kartu Tahap berikutnya (F16-07, K323).
+    $routes->post('dasbor/langkah/(:num)/(selesai|batal)', 'DasborController::langkah/$1/$2');
     // Analitik (F13-13): grafik dan tabel lengkap, data per bagian dimuat saat tabnya dibuka.
     $routes->get('analitik', 'AnalitikController::index');
     $routes->get('analitik/(pendaftaran|kehadiran|hasil|keuangan)/data', 'AnalitikController::data/$1');
@@ -623,5 +625,15 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         $routes->post('sponsor/(:num)/tampil', 'SponsorController::tampil/$1');
         $routes->post('sponsor/(:num)/(naik|turun)', 'SponsorController::pindah/$1/$2');
         // ---------- Akhir sponsor ----------
+
+        // ---------- Tahap dasbor (F16-07, K323) ----------
+        // Langkah kartu Tahap berikutnya di dasbor admin.
+        $routes->get('tahap-dasbor', 'TahapDasborController::index');
+        $routes->post('tahap-dasbor', 'TahapDasborController::buat');
+        $routes->get('tahap-dasbor/(:num)/ubah', 'TahapDasborController::ubah/$1');
+        $routes->post('tahap-dasbor/(:num)', 'TahapDasborController::perbarui/$1');
+        $routes->post('tahap-dasbor/(:num)/hapus', 'TahapDasborController::hapus/$1');
+        $routes->post('tahap-dasbor/(:num)/(naik|turun)', 'TahapDasborController::pindah/$1/$2');
+        // ---------- Akhir tahap dasbor ----------
     });
 });
