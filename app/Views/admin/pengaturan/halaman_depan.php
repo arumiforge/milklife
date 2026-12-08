@@ -9,11 +9,14 @@
  * @var list<string>                                                               $gambarPerluDipilihLagi
  * @var bool                                                                       $tampilkanBiaya sakelar `HalamanDepan.tampilkan_biaya`
  * @var bool                                                                       $hasilDiAtas sakelar `HalamanDepan.hasil_di_atas` (K143)
- * @var array<string, bool>                                                        $bilahAtas butir menu Lainnya yang dicentang (F10-07, F15-30)
+ * @var array<string, mixed>                                                       $pilihanMenu pilihan bagian Tombol dan menu (F16-02, `MenuPublik::pilihan()`)
+ * @var App\Libraries\TombolMenuPublik                                             $aturanMenu aturan untuk pilihan tersimpan dan keadaan saat ini
+ * @var array{keadaan: string, kepala: list<string>, hero: list<string>, utama: list<string>, lainnya: list<string>, bawah: string} $ringkasanMenu "Yang tampil sekarang"
  * @var list<array{berkas: string, keterangan: string, ada: bool}>                  $carousel foto carousel pembuka berurutan (F9-03)
  */
 
 use App\Libraries\CarouselHalamanDepan;
+use App\Libraries\TombolMenuPublik;
 use App\Libraries\Unggahan;
 
 // ikon-sprite: arrow-up arrow-down
@@ -179,28 +182,131 @@ $kartu = kelas_kartu();
             </div>
         </section>
 
-        <?php // ---------- Menu Lainnya (F10-07, K154; dulu bilah menu atas, F15-30 K310) ---------- ?>
-        <section class="<?= $kartu ?>" aria-labelledby="judul-bilah-atas" data-pengaturan-bilah-atas>
-            <h2 id="judul-bilah-atas" class="text-lg font-bold text-gray-900">Menu Lainnya</h2>
-            <p class="mb-4 mt-1 text-sm text-gray-600">
-                Butir yang dicentang tampil di menu Lainnya di kepala halaman pada layar komputer, juga di menu samping ponsel.
-                Bagikan, Aktifkan notifikasi, dan Pasang aplikasi selalu ada di menu Lainnya.
-                Masuk panitia dan ikon media sosial (dari Pengaturan &gt; Kontak) ada di kaki halaman.
-            </p>
-            <fieldset>
-                <legend class="sr-only">Butir menu Lainnya</legend>
-                <div class="grid gap-1 sm:grid-cols-2">
-                    <?php foreach (\App\Libraries\MenuPublik::BILAH_ATAS as $kunciBilah => $labelBilah) : ?>
-                        <label for="bilah_atas_<?= $kunciBilah ?>" class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-gray-900">
-                            <input type="checkbox" id="bilah_atas_<?= $kunciBilah ?>" name="bilah_atas_<?= $kunciBilah ?>" value="1"
-                                class="size-5 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-4 focus:ring-primary-300"<?= ($bilahAtas[$kunciBilah] ?? true) ? ' checked' : '' ?>>
-                            <?= esc($labelBilah) ?>
-                        </label>
-                    <?php endforeach ?>
+        <?php // ---------- Tombol dan menu (F16-02, K319; menggantikan Menu Lainnya F10-07, K154). Satu bagian utuh: F16-09 menjadikannya pil sendiri. ---------- ?>
+        <?php
+        $pilihanTombol = static function (string $nama, string $judul, string $bantuan) use ($pilihanMenu, $aturanMenu): string {
+            $sekarang = (string) ($pilihanMenu[$nama] ?? TombolMenuPublik::OTOMATIS);
+            $opsi     = '<option value="' . TombolMenuPublik::OTOMATIS . '"' . ($sekarang === TombolMenuPublik::OTOMATIS ? ' selected' : '') . '>Otomatis (menurut keadaan)</option>';
+
+            foreach (TombolMenuPublik::TOMBOL as $kode => $data) {
+                $mati  = ! $aturanMenu->hidup($kode) && $data['mati'] !== '' ? ' (sekarang tidak tampil: ' . $data['mati'] . ')' : '';
+                $opsi .= '<option value="' . $kode . '"' . ($sekarang === $kode ? ' selected' : '') . '>' . esc($data['pilihan'] . $mati) . '</option>';
+            }
+
+            $opsi .= '<option value="' . TombolMenuPublik::TANPA . '"' . ($sekarang === TombolMenuPublik::TANPA ? ' selected' : '') . '>Tanpa tombol</option>';
+
+            return '<div>'
+                . '<label for="' . $nama . '" class="' . kelas_label() . '">' . esc($judul) . '</label>'
+                . '<select class="' . kelas_isian() . '" id="' . $nama . '" name="' . $nama . '" aria-describedby="' . $nama . '-bantuan">' . $opsi . '</select>'
+                . '<p id="' . $nama . '-bantuan" class="mt-1.5 text-sm text-gray-600">' . esc($bantuan) . '</p>'
+                . '</div>';
+        };
+        $kodeKepala = array_column($aturanMenu->tombolKepala(), 'kode');
+        $daftarTeks = static fn (array $daftar): string => $daftar === [] ? '<span class="text-gray-600">Tidak ada</span>' : esc(implode(', ', $daftar));
+        ?>
+        <section id="tombol-menu" class="<?= $kartu ?> space-y-6" aria-labelledby="judul-tombol-menu" data-pengaturan-tombol-menu>
+            <div>
+                <h2 id="judul-tombol-menu" class="text-lg font-bold text-gray-900">Tombol dan menu</h2>
+                <p class="mt-1 text-sm text-gray-600">
+                    Atur tombol di kanan kepala halaman, tombol di bagian pembuka halaman depan, dan letak tiap butir menu.
+                    Pilih Otomatis supaya situs memilih sendiri menurut keadaan: selama pendaftaran dibuka tampil Cek Pendaftaran dan Daftar,
+                    lalu pada masa lomba (pendaftaran ditutup dan halaman Jadwal menyala) tampil Cek Jadwal.
+                </p>
+            </div>
+
+            <div class="rounded-xl border border-primary-100 bg-primary-50 p-4" data-ringkasan-tombol-menu>
+                <h3 class="text-base font-bold text-primary-900">Yang tampil sekarang</h3>
+                <p class="mt-1 text-sm text-gray-700">Keadaan: <strong class="text-gray-900" data-keadaan-menu="<?= esc($aturanMenu->keadaan(), 'attr') ?>"><?= esc($ringkasanMenu['keadaan']) ?></strong>. Dihitung dari pilihan yang sudah tersimpan.</p>
+                <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+                    <dt class="font-semibold text-gray-900">Tombol kepala</dt>
+                    <dd class="text-gray-800" data-ringkasan="kepala"><?= $daftarTeks($ringkasanMenu['kepala']) ?></dd>
+                    <dt class="font-semibold text-gray-900">Tombol pembuka</dt>
+                    <dd class="text-gray-800" data-ringkasan="hero"><?= $daftarTeks($ringkasanMenu['hero']) ?></dd>
+                    <dt class="font-semibold text-gray-900">Menu utama</dt>
+                    <dd class="text-gray-800" data-ringkasan="utama"><?= $daftarTeks($ringkasanMenu['utama']) ?></dd>
+                    <dt class="font-semibold text-gray-900">Lainnya</dt>
+                    <dd class="text-gray-800" data-ringkasan="lainnya"><?= $daftarTeks($ringkasanMenu['lainnya']) ?></dd>
+                    <dt class="font-semibold text-gray-900">Menu bawah ponsel</dt>
+                    <dd class="text-gray-800" data-ringkasan="bawah">Butir Cek menuju <?= esc($ringkasanMenu['bawah']) ?></dd>
+                </dl>
+            </div>
+
+            <fieldset class="min-w-0">
+                <legend class="text-base font-bold text-gray-900">Tombol</legend>
+                <p class="mb-4 mt-1 text-sm text-gray-600">
+                    Tombol yang halamannya belum dinyalakan tidak tampil di situs. Label pengganti hanya dipakai bila tombolnya dipilih, bukan Otomatis.
+                    Kosongkan label untuk memakai label bawaan.
+                </p>
+                <div class="grid gap-6 lg:grid-cols-3">
+                    <div class="space-y-3">
+                        <?= $pilihanTombol('tombol_kepala', 'Tombol kanan kepala', 'Tampil di kanan kepala halaman dan di menu samping ponsel. Selama pendaftaran dibuka, tombol Daftar tetap ada di sebelahnya.') ?>
+                        <?= $kotak('label_tombol_kepala', 'Label tombol kepala', '', ['label_tombol_kepala' => $pilihanMenu['label_kepala']], $galat, 0, ['maxlength' => (string) TombolMenuPublik::BATAS_LABEL]) ?>
+                    </div>
+                    <div class="space-y-3">
+                        <?= $pilihanTombol('tombol_hero', 'Tombol utama pembuka', 'Tombol oranye bergaya sapuan kuas di bagian pembuka halaman depan.') ?>
+                        <?= $kotak('label_tombol_hero', 'Label tombol utama pembuka', '', ['label_tombol_hero' => $pilihanMenu['label_hero']], $galat, 0, ['maxlength' => (string) TombolMenuPublik::BATAS_LABEL]) ?>
+                    </div>
+                    <div class="space-y-3">
+                        <?= $pilihanTombol('tombol_hero_kedua', 'Tombol kedua pembuka', 'Tombol putih di sebelah tombol utama. Bila sama dengan tombol utama, tidak ditulis dua kali.') ?>
+                        <?= $kotak('label_tombol_hero_kedua', 'Label tombol kedua pembuka', '', ['label_tombol_hero_kedua' => $pilihanMenu['label_hero_kedua']], $galat, 0, ['maxlength' => (string) TombolMenuPublik::BATAS_LABEL]) ?>
+                    </div>
+                </div>
+                <p class="mt-3 text-sm text-gray-600">Saat mode arsip menyala, bagian pembuka tetap memakai tombol arsip: Hasil lomba, Klasemen sekolah, Galeri, dan Ringkasan.</p>
+            </fieldset>
+
+            <fieldset class="min-w-0">
+                <legend class="text-base font-bold text-gray-900">Butir menu</legend>
+                <p class="mb-4 mt-1 text-sm text-gray-600">
+                    Menu utama tampil di kiri kepala halaman pada layar komputer, paling banyak <?= TombolMenuPublik::BATAS_UTAMA ?> butir termasuk Beranda; selebihnya pindah ke Lainnya.
+                    Di ponsel, semua butir ada di menu samping. Bagikan, notifikasi, dan Pasang aplikasi berupa tombol, jadi hanya bisa di Lainnya.
+                    Bagikan di menu bawah ponsel, Masuk panitia, dan media sosial di kaki halaman tetap ada.
+                </p>
+                <div class="relative overflow-x-auto rounded-xl border border-gray-200">
+                    <table class="w-full text-start text-sm" data-tabel-butir-menu>
+                        <thead class="bg-gray-50 text-gray-700">
+                            <tr>
+                                <th scope="col" class="px-4 py-3 text-start font-semibold">Butir</th>
+                                <th scope="col" class="px-4 py-3 text-start font-semibold">Tempat</th>
+                                <th scope="col" class="px-4 py-3 text-start font-semibold">Sekarang</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <?php foreach (TombolMenuPublik::MENU as $kunciMenu => $dataMenu) : ?>
+                                <?php
+                                $tempatDipilih  = $pilihanMenu['menu'][$kunciMenu] ?? TombolMenuPublik::OTOMATIS;
+                                $tempatSekarang = $aturanMenu->tempat()[$kunciMenu];
+                                $hidupMenu      = $aturanMenu->hidup($kunciMenu);
+                                ?>
+                                <tr data-butir-menu="<?= esc($kunciMenu, 'attr') ?>">
+                                    <th scope="row" class="px-4 py-2 text-start font-semibold text-gray-900">
+                                        <label for="menu_<?= esc($kunciMenu, 'attr') ?>"><?= esc($dataMenu['label']) ?></label>
+                                    </th>
+                                    <td class="min-w-44 px-4 py-2">
+                                        <select class="<?= kelas_isian() ?>" id="menu_<?= esc($kunciMenu, 'attr') ?>" name="menu_<?= esc($kunciMenu, 'attr') ?>">
+                                            <?php foreach (TombolMenuPublik::TEMPAT as $kodeTempat => $labelTempat) : ?>
+                                                <?php if ($kodeTempat === TombolMenuPublik::UTAMA && $dataMenu['tombol']) : ?>
+                                                    <?php continue ?>
+                                                <?php endif ?>
+                                                <option value="<?= esc($kodeTempat, 'attr') ?>"<?= $tempatDipilih === $kodeTempat ? ' selected' : '' ?>><?= esc($labelTempat) ?></option>
+                                            <?php endforeach ?>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-2 text-gray-700" data-tempat-sekarang="<?= esc($tempatSekarang, 'attr') ?>">
+                                        <?= esc(TombolMenuPublik::TEMPAT[$tempatSekarang]) ?>
+                                        <?php if (! $hidupMenu && $dataMenu['mati'] !== '') : ?>
+                                            <span class="block text-xs text-gray-600">Tidak tampil: <?= esc($dataMenu['mati']) ?></span>
+                                        <?php elseif ($tempatDipilih === TombolMenuPublik::OTOMATIS && in_array($kunciMenu, $kodeKepala, true)) : ?>
+                                            <span class="block text-xs text-gray-600">Sudah tampil sebagai tombol kepala</span>
+                                        <?php endif ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach ?>
+                        </tbody>
+                    </table>
                 </div>
             </fieldset>
         </section>
-        <?php // ---------- Akhir menu Lainnya ---------- ?>
+        <?php // ---------- Akhir tombol dan menu ---------- ?>
 
         <div class="flex flex-wrap gap-2">
             <?= komponen('tombol', ['label' => 'Simpan isi halaman depan', 'tipe' => 'submit', 'ikon' => 'check']) ?>

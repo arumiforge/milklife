@@ -24,8 +24,9 @@
  *
  * Navigasi F10-07 (K154), kepala F15-30 (K310): kepala `fixed` dengan menu
  * kiri (`nav[aria-label="Menu utama"]`, layar `lg`), logo acara di tengah, dan
- * di kanan Cek Pendaftaran, Daftar (saat buka), dan menu Lainnya
- * (`data-menu-lainnya`); setelah digulir menjadi kapsul melayang
+ * di kanan tombol kepala (bawaan Cek Pendaftaran dan Daftar saat buka, Cek
+ * Jadwal pada masa lomba; diatur `TombolMenuPublik`, F16-02, K319) dan menu
+ * Lainnya (`data-menu-lainnya`); setelah digulir menjadi kapsul melayang
  * (`aset/js/kepala-publik.js`, gaya F15-30 di `masukan.css`). `<body>` diberi
  * ruang atas setinggi bilah penuh. Laci kanan ponsel
  * (`tata_letak/_laci_publik`, `aset/js/menu-publik.js`) dan menu bawah ponsel
@@ -71,11 +72,14 @@ use App\Libraries\Pengumuman\JendelaPengumuman;
 use App\Libraries\VarianFoto;
 use App\Models\TeksBerjalanModel;
 
-$menu      = MenuPublik::butir();
-$menuUtama = MenuPublik::utama();
-$tombol    = MenuPublik::tombol();
-$bilahAtas = MenuPublik::bilahAtas();
-$lainnya   = MenuPublik::lainnya();
+// Tombol dan menu dari satu sumber aturan (F16-02, K319), dibaca sekali per halaman.
+$aturanMenu    = MenuPublik::aturan();
+$menu          = MenuPublik::butir($aturanMenu);
+$menuUtama     = MenuPublik::utama($aturanMenu);
+$tombol        = MenuPublik::tombol($aturanMenu);
+$bilahAtas     = MenuPublik::bilahAtas($aturanMenu);
+$lainnya       = MenuPublik::lainnya($aturanMenu);
+$tombolLainnya = MenuPublik::tombolLainnya($aturanMenu);
 $sosial    = MenuPublik::mediaSosial();
 $kaki      = IsiHalamanDepan::kaki();
 // Asisten Sobat MilkLife (F14-16): dirender lebih dulu supaya butir Sobat di
@@ -196,7 +200,7 @@ try {
                 <ul class="flex items-center gap-1" data-menu-utama>
                     <?php foreach ($menuUtama as $butir) : ?>
                         <li>
-                            <a href="<?= esc($butir['alamat']) ?>" class="kepala-menu-butir"<?= $butir['aktif'] ? ' aria-current="page"' : '' ?>><?= esc($butir['label']) ?></a>
+                            <a href="<?= esc($butir['alamat']) ?>" class="kepala-menu-butir"<?= $butir['aktif'] ? ' aria-current="page"' : '' ?><?= $butir['luar'] ? ' target="_blank" rel="noopener"' : '' ?> data-menu-utama-butir="<?= esc($butir['kunci'], 'attr') ?>"><?= esc($butir['label']) ?><?= $butir['luar'] ? '<span class="sr-only"> (di tab baru)</span>' : '' ?></a>
                         </li>
                     <?php endforeach ?>
                 </ul>
@@ -214,7 +218,7 @@ try {
             <div class="kepala-aksi">
                 <div class="kepala-aksi-lebar">
                     <?php foreach ($tombol as $t) : ?>
-                        <a href="<?= esc($t['alamat']) ?>" class="kepala-tombol <?= $t['varian'] === 'oranye' ? 'kepala-tombol-oranye' : 'kepala-tombol-utama' ?>" data-kepala-tombol>
+                        <a href="<?= esc($t['alamat']) ?>" class="kepala-tombol <?= $t['varian'] === 'oranye' ? 'kepala-tombol-oranye' : 'kepala-tombol-utama' ?>" data-kepala-tombol="<?= esc($t['kode'], 'attr') ?>">
                             <?php if ($t['varian'] !== 'oranye') : ?><?= ikon($t['ikon'], 'size-4 shrink-0') ?><?php endif ?><?= esc($t['label']) ?><?php if ($t['varian'] === 'oranye') : ?><?= ikon($t['ikon'], 'size-4 shrink-0') ?><?php endif ?>
                         </a>
                     <?php endforeach ?>
@@ -233,27 +237,31 @@ try {
                                         </a>
                                     </li>
                                 <?php endforeach ?>
-                                <li>
-                                    <?php // Bagikan halaman ini (F13-10, K230); di ponsel lewat menu bawah. ?>
-                                    <button type="button" class="kepala-lainnya-butir" aria-haspopup="dialog" aria-controls="jendela-bagikan" data-buka-bagikan data-lainnya-butir="bagikan">
-                                        <?= ikon('share-2', 'size-5 shrink-0 text-primary-700') ?>Bagikan
-                                    </button>
-                                </li>
+                                <?php if (in_array('bagikan', $tombolLainnya, true)) : ?>
+                                    <li>
+                                        <?php // Bagikan halaman ini (F13-10, K230); di ponsel lewat menu bawah. ?>
+                                        <button type="button" class="kepala-lainnya-butir" aria-haspopup="dialog" aria-controls="jendela-bagikan" data-buka-bagikan data-lainnya-butir="bagikan">
+                                            <?= ikon('share-2', 'size-5 shrink-0 text-primary-700') ?>Bagikan
+                                        </button>
+                                    </li>
+                                <?php endif ?>
                             </ul>
                             <?php // Notifikasi dan pasang aplikasi (F12-05): tampil bila peramban mendukungnya (aset/js/aplikasi.js). ?>
                             <ul class="mt-1 space-y-0.5 border-t border-gray-200 pt-1" hidden data-wadah-aplikasi>
-                                <?php if ($vapid !== null) : ?>
+                                <?php if ($vapid !== null && in_array('notifikasi', $tombolLainnya, true)) : ?>
                                     <li hidden data-butir-aplikasi="notifikasi">
                                         <button type="button" class="kepala-lainnya-butir" aria-pressed="false" data-tombol-notifikasi>
                                             <?= ikon('bell', 'size-5 shrink-0 text-primary-700') ?><span data-label-notifikasi>Aktifkan notifikasi</span>
                                         </button>
                                     </li>
                                 <?php endif ?>
-                                <li hidden data-butir-aplikasi="pasang">
-                                    <button type="button" class="kepala-lainnya-butir" data-pasang-aplikasi>
-                                        <?= ikon('smartphone', 'size-5 shrink-0 text-primary-700') ?>Pasang aplikasi
-                                    </button>
-                                </li>
+                                <?php if (in_array('aplikasi', $tombolLainnya, true)) : ?>
+                                    <li hidden data-butir-aplikasi="pasang">
+                                        <button type="button" class="kepala-lainnya-butir" data-pasang-aplikasi>
+                                            <?= ikon('smartphone', 'size-5 shrink-0 text-primary-700') ?>Pasang aplikasi
+                                        </button>
+                                    </li>
+                                <?php endif ?>
                             </ul>
                         </div>
                     </div>
@@ -272,7 +280,7 @@ try {
         <?= view('tata_letak/_teks_berjalan', ['butir' => $teksBerjalan], ['saveData' => false]) ?>
     <?php endif ?>
 
-    <?= view('tata_letak/_laci_publik', ['menu' => $menu, 'tombol' => $tombol, 'bilahAtas' => $bilahAtas, 'sosial' => $sosial, 'namaAcara' => $acara['nama'], 'vapid' => $vapid], ['saveData' => false]) ?>
+    <?= view('tata_letak/_laci_publik', ['menu' => $menu, 'tombol' => $tombol, 'bilahAtas' => $bilahAtas, 'tombolLainnya' => $tombolLainnya, 'sosial' => $sosial, 'namaAcara' => $acara['nama'], 'vapid' => $vapid], ['saveData' => false]) ?>
 
     <main id="isi" class="flex-1">
         <?= view('tata_letak/_pesan_tw', [], ['saveData' => false]) ?>
@@ -367,7 +375,7 @@ try {
     <?php // ---------- Akhir kaki ---------- ?>
 
     <?php if ($menuBawah) : ?>
-        <?= view('tata_letak/_menu_bawah_publik', ['butir' => MenuPublik::bawah()], ['saveData' => false]) ?>
+        <?= view('tata_letak/_menu_bawah_publik', ['butir' => MenuPublik::bawah($aturanMenu)], ['saveData' => false]) ?>
     <?php endif ?>
 
     <?php // Salin ID pendaftaran sekali klik (F10-08): ikon untuk aset/js/salin-id.js dan pesan "tersalin". ?>

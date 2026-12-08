@@ -7,6 +7,7 @@ use App\Libraries\CarouselHalamanDepan;
 use App\Libraries\MenuPublik;
 use App\Libraries\NomorWa;
 use App\Libraries\PetaLokasi;
+use App\Libraries\TombolMenuPublik;
 use App\Libraries\Unggahan;
 use App\Libraries\VarianFoto;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -19,9 +20,13 @@ use RuntimeException;
  * admin, pesan tanya admin, pesan bagikan (kunci `HalamanDepan.*` di
  * rencana Tahap 2), dan sakelar tampil-tidaknya biaya di bagian lomba
  * (`HalamanDepan.tampilkan_biaya`), serta alamat embed dan tautan peta lokasi
- * (`HalamanDepan.peta_embed`, `HalamanDepan.peta_tautan`, F10-02), serta butir
- * bilah menu atas publik (`HalamanDepan.bilah_atas_<kunci>`, F10-07). Tampilan halaman depan publik yang memakai isi ini
- * dikerjakan di Tahap 3.
+ * (`HalamanDepan.peta_embed`, `HalamanDepan.peta_tautan`, F10-02), serta bagian
+ * Tombol dan menu (F16-02, K319): tombol kanan kepala, tombol hero utama dan
+ * kedua (`HalamanDepan.tombol_kepala`, `tombol_hero`, `tombol_hero_kedua`),
+ * label penggantinya (`HalamanDepan.label_tombol_*`), dan tempat tiap butir
+ * menu (`HalamanDepan.menu_<kunci>`). Centang Menu Lainnya lama
+ * (`HalamanDepan.bilah_atas_<kunci>`) hanya dibaca sebagai pilihan awal
+ * (`MenuPublik::pilihan()`) dan dihapus saat disimpan.
  *
  * - Semua isian boleh kosong; yang diisi harus benar.
  * - Nomor WA disimpan dalam bentuk baku `628…` (`NomorWa::normalkan()`).
@@ -68,6 +73,15 @@ class HalamanDepanController extends BaseController
     /**
      * Kotak teks: kunci pengaturan => panjang paling banyak.
      */
+    /**
+     * Label pengganti tombol: kunci pilihan => sebutan di pesan galat.
+     */
+    private const LABEL_TOMBOL = [
+        'label_kepala'     => 'Label tombol kepala',
+        'label_hero'       => 'Label tombol utama pembuka',
+        'label_hero_kedua' => 'Label tombol kedua pembuka',
+    ];
+
     private const BATAS_TEKS = [
         'judul'         => 150,
         'teks'          => 2000,
@@ -89,14 +103,7 @@ class HalamanDepanController extends BaseController
         $isian['peta_embed']     = (string) setting('HalamanDepan.peta_embed');
         $isian['peta_tautan']    = (string) setting('HalamanDepan.peta_tautan');
 
-        // Bilah menu atas (F10-07): nilai yang belum pernah disimpan berarti menyala.
-        $bilahAtas = [];
-        foreach (array_keys(MenuPublik::BILAH_ATAS) as $kunci) {
-            $nilai             = setting('HalamanDepan.bilah_atas_' . $kunci);
-            $bilahAtas[$kunci] = $nilai === null || (bool) $nilai;
-        }
-
-        return $this->tampilkan($isian, [], [], (bool) setting('HalamanDepan.tampilkan_biaya'), (bool) setting('HalamanDepan.hasil_di_atas'), $bilahAtas);
+        return $this->tampilkan($isian, [], [], (bool) setting('HalamanDepan.tampilkan_biaya'), (bool) setting('HalamanDepan.hasil_di_atas'), MenuPublik::pilihan());
     }
 
     public function simpan(): ResponseInterface|string
@@ -115,10 +122,7 @@ class HalamanDepanController extends BaseController
         // Kotak centang: tidak terkirim sama sekali bila tidak dicentang.
         $tampilkanBiaya = $this->request->getPost('tampilkan_biaya') === '1';
         $hasilDiAtas    = $this->request->getPost('hasil_di_atas') === '1';
-        $bilahAtas      = [];
-        foreach (array_keys(MenuPublik::BILAH_ATAS) as $kunci) {
-            $bilahAtas[$kunci] = $this->request->getPost('bilah_atas_' . $kunci) === '1';
-        }
+        $pilihanMenu    = $this->pilihanMenuDariIsian();
 
         $sebutan = [
             'judul'         => 'Judul',
@@ -137,6 +141,13 @@ class HalamanDepanController extends BaseController
         }
 
         $galat = $this->validateData($isian, $aturan) ? [] : $this->validator->getErrors();
+
+        // Label pengganti tombol (F16-02): kosong = label bawaan.
+        foreach (self::LABEL_TOMBOL as $kunci => $sebutanLabel) {
+            if (mb_strlen($pilihanMenu[$kunci]) > TombolMenuPublik::BATAS_LABEL) {
+                $galat['label_tombol_' . substr($kunci, 6)] = $sebutanLabel . ' terlalu panjang. Persingkat menjadi paling banyak ' . TombolMenuPublik::BATAS_LABEL . ' huruf.';
+            }
+        }
 
         $nomorWa = '';
         if ($isian['nomor_wa_tanya'] !== '') {
@@ -177,7 +188,7 @@ class HalamanDepanController extends BaseController
         }
 
         if ($galat !== []) {
-            return $this->tampilkan($isian, $galat, $dipilihSah, $tampilkanBiaya, $hasilDiAtas, $bilahAtas);
+            return $this->tampilkan($isian, $galat, $dipilihSah, $tampilkanBiaya, $hasilDiAtas, $pilihanMenu);
         }
 
         // Simpan semua gambar baru dulu. Bila satu gagal, yang sudah tersimpan
@@ -192,7 +203,7 @@ class HalamanDepanController extends BaseController
                     $unggahan->hapus($jalur);
                 }
 
-                return $this->tampilkan($isian, [$kunci => self::GAMBAR[$kunci]['label'] . ': ' . $e->getMessage()], [], $tampilkanBiaya, $hasilDiAtas, $bilahAtas);
+                return $this->tampilkan($isian, [$kunci => self::GAMBAR[$kunci]['label'] . ': ' . $e->getMessage()], [], $tampilkanBiaya, $hasilDiAtas, $pilihanMenu);
             }
         }
 
@@ -206,8 +217,20 @@ class HalamanDepanController extends BaseController
         setting('HalamanDepan.peta_embed', $isian['peta_embed']);
         setting('HalamanDepan.peta_tautan', $isian['peta_tautan']);
 
-        foreach ($bilahAtas as $kunci => $nyala) {
-            setting('HalamanDepan.bilah_atas_' . $kunci, $nyala);
+        // Tombol dan menu (F16-02). Centang Menu Lainnya lama tidak dipakai lagi.
+        setting('HalamanDepan.tombol_kepala', $pilihanMenu['tombol_kepala']);
+        setting('HalamanDepan.tombol_hero', $pilihanMenu['tombol_hero']);
+        setting('HalamanDepan.tombol_hero_kedua', $pilihanMenu['tombol_hero_kedua']);
+        setting('HalamanDepan.label_tombol_kepala', $pilihanMenu['label_kepala']);
+        setting('HalamanDepan.label_tombol_hero', $pilihanMenu['label_hero']);
+        setting('HalamanDepan.label_tombol_hero_kedua', $pilihanMenu['label_hero_kedua']);
+
+        foreach ($pilihanMenu['menu'] as $kunci => $tempat) {
+            setting('HalamanDepan.menu_' . $kunci, $tempat);
+        }
+
+        foreach (MenuPublik::BILAH_ATAS_LAMA as $kunci) {
+            service('settings')->forget('HalamanDepan.bilah_atas_' . $kunci);
         }
 
         // Berkas lama dibuang setelah yang baru tersimpan. Gambar baru
@@ -230,6 +253,54 @@ class HalamanDepanController extends BaseController
     }
 
     /**
+     * Pilihan bagian Tombol dan menu dari isian formulir; pilihan yang tidak
+     * dikenal menjadi Otomatis.
+     *
+     * @return array{tombol_kepala: string, tombol_hero: string, tombol_hero_kedua: string, label_kepala: string, label_hero: string, label_hero_kedua: string, menu: array<string, string>}
+     */
+    private function pilihanMenuDariIsian(): array
+    {
+        $pilihan = [
+            'tombol_kepala'     => TombolMenuPublik::rapikanTombol($this->request->getPost('tombol_kepala')),
+            'tombol_hero'       => TombolMenuPublik::rapikanTombol($this->request->getPost('tombol_hero')),
+            'tombol_hero_kedua' => TombolMenuPublik::rapikanTombol($this->request->getPost('tombol_hero_kedua')),
+            'label_kepala'      => trim((string) $this->request->getPost('label_tombol_kepala')),
+            'label_hero'        => trim((string) $this->request->getPost('label_tombol_hero')),
+            'label_hero_kedua'  => trim((string) $this->request->getPost('label_tombol_hero_kedua')),
+            'menu'              => [],
+        ];
+
+        foreach (array_keys(TombolMenuPublik::MENU) as $kunci) {
+            $pilihan['menu'][$kunci] = TombolMenuPublik::rapikanTempat($kunci, $this->request->getPost('menu_' . $kunci));
+        }
+
+        return $pilihan;
+    }
+
+    /**
+     * Ringkasan "Yang tampil sekarang" di bagian Tombol dan menu: hasil
+     * pilihan tersimpan untuk keadaan saat ini.
+     *
+     * @return array{keadaan: string, kepala: list<string>, hero: list<string>, utama: list<string>, lainnya: list<string>, bawah: string}
+     */
+    private static function ringkasanTombolMenu(TombolMenuPublik $aturan): array
+    {
+        $bawah = MenuPublik::bawah($aturan);
+
+        return [
+            'keadaan' => TombolMenuPublik::KEADAAN[$aturan->keadaan()],
+            'kepala'  => array_column(MenuPublik::tombol($aturan), 'label'),
+            'hero'    => array_column($aturan->tombolHero(), 'label'),
+            'utama'   => array_column(MenuPublik::utama($aturan), 'label'),
+            'lainnya' => [
+                ...array_column(MenuPublik::lainnya($aturan), 'label'),
+                ...array_map(static fn (string $k): string => TombolMenuPublik::MENU[$k]['label'], MenuPublik::tombolLainnya($aturan)),
+            ],
+            'bawah' => $bawah[1]['label'] === 'Cek' ? 'Cek Pendaftaran' : $bawah[1]['label'],
+        ];
+    }
+
+    /**
      * Akhir baris dibakukan menjadi `\n`, spasi di awal dan akhir dibuang.
      */
     private static function rapikanTeks(string $teks): string
@@ -243,10 +314,13 @@ class HalamanDepanController extends BaseController
      * @param list<string>          $gambarPerluDipilihLagi label gambar sah yang belum tersimpan karena isian lain salah
      * @param bool                  $tampilkanBiaya         keadaan sakelar biaya di bagian lomba
      * @param bool                  $hasilDiAtas            keadaan sakelar hasil di atas (hari lomba, K143)
-     * @param array<string, bool>   $bilahAtas              butir bilah menu atas yang dicentang (F10-07)
+     * @param array<string, mixed>  $pilihanMenu            pilihan bagian Tombol dan menu (F16-02, `MenuPublik::pilihan()`)
      */
-    private function tampilkan(array $isian, array $galat = [], array $gambarPerluDipilihLagi = [], bool $tampilkanBiaya = true, bool $hasilDiAtas = false, array $bilahAtas = []): string
+    private function tampilkan(array $isian, array $galat = [], array $gambarPerluDipilihLagi = [], bool $tampilkanBiaya = true, bool $hasilDiAtas = false, array $pilihanMenu = []): string
     {
+        // Ringkasan dan keterangan halaman mati dari pilihan tersimpan (bukan isian yang belum tersimpan).
+        $aturanMenu = MenuPublik::aturan();
+
         $unggahan = new Unggahan();
         $gambar   = [];
 
@@ -269,7 +343,9 @@ class HalamanDepanController extends BaseController
             'gambarPerluDipilihLagi' => $gambarPerluDipilihLagi,
             'tampilkanBiaya'         => $tampilkanBiaya,
             'hasilDiAtas'            => $hasilDiAtas,
-            'bilahAtas'              => $bilahAtas,
+            'pilihanMenu'            => $pilihanMenu + MenuPublik::pilihan(),
+            'aturanMenu'             => $aturanMenu,
+            'ringkasanMenu'          => self::ringkasanTombolMenu($aturanMenu),
         ]);
     }
 }

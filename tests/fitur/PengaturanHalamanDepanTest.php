@@ -1,6 +1,7 @@
 <?php
 
 use App\Controllers\Admin\Pengaturan\HalamanDepanController;
+use App\Libraries\TombolMenuPublik;
 use App\Libraries\Unggahan;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\KirimFormulir;
@@ -99,31 +100,61 @@ final class PengaturanHalamanDepanTest extends UjiBasisData
     }
 
     /**
-     * Bilah menu atas publik (F10-07, K154): bawaan semua menyala, centang tersimpan per butir.
+     * Bagian Tombol dan menu (F16-02, K319): centang Menu Lainnya lama dibaca
+     * sekali sebagai pilihan awal, pilihan tersimpan, kunci lama dihapus, dan
+     * ringkasan "Yang tampil sekarang".
      */
-    public function testBilahAtasBawaanMenyalaDanTersimpan(): void
+    public function testTombolDanMenuDariCentangLamaLaluTersimpan(): void
     {
-        $centang = static fn (DOMXPath $xpath): array => array_map(
-            static fn (DOMElement $el): string => $el->getAttribute('name'),
-            iterator_to_array($xpath->query('//section[@data-pengaturan-bilah-atas]//input[@type="checkbox"][@checked]')),
-        );
+        $dipilih = static fn (DOMXPath $xpath, string $nama): string => (string) $xpath->query('//section[@data-pengaturan-tombol-menu]//select[@name="' . $nama . '"]/option[@selected]')->item(0)?->getAttribute('value');
 
-        $semua = ['bilah_atas_unduhan', 'bilah_atas_galeri', 'bilah_atas_bantuan', 'bilah_atas_tanya'];
-        $this->assertSame($semua, $centang($this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT))));
+        // Centang lama Galeri mati = Sembunyi; yang lain Otomatis.
+        setting('HalamanDepan.bilah_atas_galeri', false);
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $this->assertSame(0, $xpath->query('//*[@data-pengaturan-bilah-atas] | //input[starts-with(@name, "bilah_atas_")]')->length, 'Centang lama diganti tabel butir menu.');
+        $this->assertSame('sembunyi', $dipilih($xpath, 'menu_galeri'));
+        $this->assertSame('otomatis', $dipilih($xpath, 'menu_unduhan'));
+        $this->assertSame('otomatis', $dipilih($xpath, 'tombol_kepala'));
+        $this->assertSame(0, $xpath->query('//select[@name="menu_bagikan"]/option[@value="utama"]')->length, 'Bagikan berupa tombol: tanpa Menu utama.');
+        $this->assertSame(1, $xpath->query('//select[@name="menu_jadwal"]/option[@value="utama"]')->length);
+        $this->assertStringContainsString('halaman Jadwal mati', (string) $xpath->query('//select[@name="tombol_kepala"]/option[@value="cek_jadwal"]')->item(0)?->textContent);
+        $ringkasan = $xpath->query('//*[@data-ringkasan-tombol-menu]')->item(0);
+        $this->assertNotNull($ringkasan);
+        $this->assertSame('Cek Pendaftaran', trim((string) $xpath->query('.//*[@data-ringkasan="kepala"]', $ringkasan)->item(0)?->textContent));
 
-        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah(['bilah_atas_unduhan' => '1', 'bilah_atas_bantuan' => '1']));
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah([
+            'tombol_kepala'       => 'cek_jadwal',
+            'label_tombol_kepala' => 'Cari jadwal atlet',
+            'tombol_hero'         => 'hapus',
+            'menu_bantuan'        => 'lainnya',
+            'menu_unduhan'        => 'sembunyi',
+            'menu_bagikan'        => 'utama',
+        ]));
 
         $this->assertBerhasilDialihkan($hasil, self::ALAMAT);
-        $this->assertTrue(setting('HalamanDepan.bilah_atas_unduhan'));
-        $this->assertFalse(setting('HalamanDepan.bilah_atas_galeri'));
-        $this->assertTrue(setting('HalamanDepan.bilah_atas_bantuan'));
-        $this->assertFalse(setting('HalamanDepan.bilah_atas_tanya'));
-        $this->assertSame(['bilah_atas_unduhan', 'bilah_atas_bantuan'], $centang($this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT))));
+        $this->assertSame('cek_jadwal', setting('HalamanDepan.tombol_kepala'));
+        $this->assertSame('Cari jadwal atlet', setting('HalamanDepan.label_tombol_kepala'));
+        $this->assertSame('otomatis', setting('HalamanDepan.tombol_hero'), 'Pilihan tidak dikenal menjadi Otomatis.');
+        $this->assertSame('lainnya', setting('HalamanDepan.menu_bantuan'));
+        $this->assertSame('sembunyi', setting('HalamanDepan.menu_unduhan'));
+        $this->assertSame('lainnya', setting('HalamanDepan.menu_bagikan'));
+        $this->assertSame('otomatis', setting('HalamanDepan.menu_galeri'), 'Pilihan awal dari centang lama ikut tersimpan seperti yang dikirim.');
+        $this->assertTrue(setting('HalamanDepan.bilah_atas_galeri'), 'Kunci lama dihapus: kembali ke bawaan dan tidak dibaca lagi.');
 
-        // Isian lain salah: centang yang dikirim tetap tampil dan belum tersimpan.
-        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah(['nomor_wa_tanya' => 'bukan nomor', 'bilah_atas_tanya' => '1']));
-        $this->assertSame(['bilah_atas_tanya'], $centang($this->xpathDari($hasil)));
-        $this->assertFalse(setting('HalamanDepan.bilah_atas_tanya'));
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $this->assertSame('cek_jadwal', $dipilih($xpath, 'tombol_kepala'));
+        $this->assertSame('Cari jadwal atlet', $xpath->query('//input[@name="label_tombol_kepala"]')->item(0)?->getAttribute('value'));
+        $this->assertSame('lainnya', $xpath->query('//tr[@data-butir-menu="bantuan"]/td[@data-tempat-sekarang]')->item(0)?->getAttribute('data-tempat-sekarang'));
+        $this->assertSame('sembunyi', $xpath->query('//tr[@data-butir-menu="jadwal"]/td[@data-tempat-sekarang]')->item(0)?->getAttribute('data-tempat-sekarang'), 'Halaman Jadwal mati.');
+
+        // Label terlalu panjang: tidak ada yang tersimpan, isian yang dikirim tetap tampil.
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah(['label_tombol_hero' => str_repeat('a', TombolMenuPublik::BATAS_LABEL + 1), 'menu_peserta' => 'utama']));
+        $hasil->assertSee('Label tombol utama pembuka terlalu panjang');
+        $xpath = $this->xpathDari($hasil);
+        $this->assertSame('true', $xpath->query('//input[@name="label_tombol_hero"]')->item(0)?->getAttribute('aria-invalid'));
+        $this->assertSame('utama', $dipilih($xpath, 'menu_peserta'));
+        $this->assertSame('otomatis', setting('HalamanDepan.menu_peserta'));
+        $this->assertSame('', setting('HalamanDepan.label_tombol_hero'));
     }
 
     public function testSemuaBolehKosong(): void

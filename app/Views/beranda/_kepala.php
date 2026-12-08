@@ -19,9 +19,10 @@
  *   (atau tiap kata bila hanya satu kalimat pendek) satu baris dan baris
  *   terakhir oranye (K83, K86). Bila kosong, nama acara menjadi judul.
  *   Satu-satunya `<h1>` halaman ada di sini (`#judul-acara`).
- * - Tombol (`IsiHalamanDepan::tombol()`): kuas utama Daftar (buka) atau Cek
- *   Pendaftaran (tutup), lalu Lihat jadwal lomba (atau Hasil bila sakelar
- *   hasil di atas menyala). Tanpa lencana tanggal di atas judul dan tanpa
+ * - Tombol (`IsiHalamanDepan::tombol()`, aturan `TombolMenuPublik`, K319):
+ *   kuas utama Daftar (buka), Cek Jadwal (masa lomba), atau Cek Pendaftaran
+ *   (tutup), lalu Lihat jadwal lomba (atau Hasil bila sakelar hasil di atas
+ *   menyala); bisa ditimpa admin. Tanpa lencana tanggal di atas judul dan tanpa
  *   baris keadaan di bawah tombol: tanggal, tempat, dan keadaan hanya di pita
  *   fakta, jadi tidak ada yang tertulis dua kali.
  * - Kolase (`#carousel-beranda`, `data-kolase`): empat kotak berpotongan
@@ -165,14 +166,15 @@ $nilaiFakta = 'mt-1 font-tampilan text-[1.625rem] font-extrabold uppercase leadi
                             $kelas = 'inline-flex min-h-14 items-center justify-center gap-2 rounded-[10px] px-6 py-3 text-lg font-bold transition-colors focus:outline-none focus:ring-4 '
                                 . ($butir['utama'] ? KelasTombol::ORANYE . ' ' . KelasTombol::KUAS : 'border border-gray-200 bg-white text-primary-900 shadow-sm hover:bg-gray-50 focus:ring-primary-200');
                             $ikonTombol = match ($butir['kunci']) {
-                                'cek'       => ikon('search'),
-                                'jadwal'    => ikon('calendar-days'),
-                                'tahap'     => ikon('arrow-down'),
-                                'hasil'     => ikon('trophy'),
-                                'klasemen'  => ikon('award'),
-                                'galeri'    => ikon('images'),
-                                'ringkasan' => ikon('chart-column'),
-                                default     => ikon('arrow-right'),
+                                'cek'        => ikon('search'),
+                                'cek-jadwal' => ikon('calendar-search'),
+                                'jadwal'     => ikon('calendar-days'),
+                                'tahap'      => ikon('arrow-down'),
+                                'hasil'      => ikon('trophy'),
+                                'klasemen'   => ikon('award'),
+                                'galeri'     => ikon('images'),
+                                'ringkasan'  => ikon('chart-column'),
+                                default      => ikon('arrow-right'),
                             };
                             ?>
                             <?php if ($butir['alamat'] === null) : ?>
