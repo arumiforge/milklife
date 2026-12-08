@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 8 Desember 2026 (rencana Tahap 16)
+Diperbarui: 8 Desember 2026 (Tahap 16 gelombang 1 selesai, gelombang 2 dikerjakan)
 
 ## Sedang berjalan
 
@@ -10,12 +10,12 @@ Direncanakan 8 Desember 2026 dari pesan dan wawancara pemilik (K317–K326). Dik
 
 | Tugas | Status | Gelombang | PR |
 |---|---|---|---|
-| [F16-11 Cara start banyak nomor sekaligus](tugas/F16-11-cara-start-massal.md) (K326) | rencana | 1 | |
-| [F16-01 Kapsul kepala bergradasi saat digulir, kaki putih empat kolom, Sponsor rata tengah](tugas/F16-01-kepala-kaki-sponsor.md) (K318) | rencana | 1 | |
-| [F16-03 Halaman Cek Jadwal](tugas/F16-03-cek-jadwal.md) (K319 butir 1) | rencana | 1 | |
-| [F16-04 Unduh jadwal publik PDF/JPG tanpa ZIP](tugas/F16-04-unduh-jadwal-gambar.md) (K320) | rencana | 2 | |
-| [F16-02 Tombol kepala, hero, dan menu diatur dari panel](tugas/F16-02-tombol-menu-diatur.md) (K319) | rencana | 2 | |
-| [F16-07 Tahap berikutnya di dasbor diatur dari panel](tugas/F16-07-tahap-dasbor-diatur.md) (K323; migrasi `2026-12-09-100000`) | rencana | 2 | |
+| [F16-11 Cara start banyak nomor sekaligus](tugas/F16-11-cara-start-massal.md) (K326) | selesai | 1 | #405 |
+| [F16-01 Kapsul kepala bergradasi saat digulir, kaki putih empat kolom, Sponsor rata tengah](tugas/F16-01-kepala-kaki-sponsor.md) (K318) | selesai | 1 | #406 |
+| [F16-03 Halaman Cek Jadwal](tugas/F16-03-cek-jadwal.md) (K319 butir 1) | selesai | 1 | #407 |
+| [F16-04 Unduh jadwal publik PDF/JPG tanpa ZIP](tugas/F16-04-unduh-jadwal-gambar.md) (K320) | dikerjakan | 2 | |
+| [F16-02 Tombol kepala, hero, dan menu diatur dari panel](tugas/F16-02-tombol-menu-diatur.md) (K319) | dikerjakan | 2 | |
+| [F16-07 Tahap berikutnya di dasbor diatur dari panel](tugas/F16-07-tahap-dasbor-diatur.md) (K323; migrasi `2026-12-09-100000`) | dikerjakan | 2 | |
 | [F16-05 UPP dan ISHOMA di menu Istilah](tugas/F16-05-istilah-upp-ishoma.md) (K321) | rencana | 3 | |
 | [F16-08 Tabel panel ringkas](tugas/F16-08-tabel-admin-ringkas.md) (K324) | rencana | 3 | |
 | [F16-09 Pil di halaman Pengaturan yang penuh](tugas/F16-09-pil-pengaturan.md) (K325) | rencana | 3 | |
@@ -23,6 +23,13 @@ Direncanakan 8 Desember 2026 dari pesan dan wawancara pemilik (K317–K326). Dik
 | [F16-10 Penutupan Tahap 16](tugas/F16-10-penutupan-tahap-16.md) | rencana | sesudah 4 | |
 
 Urutan gelombang mengikuti berkas yang disentuh dan kebutuhan hari lomba: F16-11 paling dulu karena cara start harus terisi sebelum heat dibagi (K326); F16-02 menunggu kaki F16-01 dan rute Cek Jadwal F16-03; F16-05 menunggu bagian unduh `jadwal/index.php` F16-04; F16-08 menunggu kolom centang F16-11 di `nomor_lomba/index.php`; F16-09 menunggu bagian Tombol dan menu F16-02 di `halaman_depan.php`; F16-06 menyentuh banyak pengendali sehingga berjalan sendiri setelah F16-08 dan F16-09.
+
+Catatan gelombang 1 (untuk tugas berikutnya atau penutupan F16-10):
+
+- Komentar blok F15-31 di `masukan.css` (sekitar baris 2280) masih menyebut "kaki tiga kolom" di antara permukaan bergradasi; ganti menjadi "baris bawah kaki dan kapsul kepala" saat ada PR yang menyentuh blok itu (F16-01 tidak boleh menyentuhnya).
+- `HasilCaraStartTest::testJudulSeriDanTempatHasil` bisa gagal bergantung urutan uji di satu basis data ("Section 1" alih-alih "Kelompok 1", sisa Istilah dari uji lain); terjadi juga di `main` sebelum F16-11. Belum diperbaiki.
+- Formulir ubah satu nomor belum mencatat riwayat admin saat cara start diganti (pengisian massal F16-11 mencatatnya); tindak lanjut kecil bila pemilik mau.
+- Cek Jadwal memakai sebutan keadaan halaman Jadwal (Belum mulai, Berlangsung, Selesai) dan menampilkan 30 atlet pertama dengan ajakan mempersempit pencarian bila lebih.
 
 ### Tahap 15 (selesai)
 
