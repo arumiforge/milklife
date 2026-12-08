@@ -225,12 +225,11 @@ final class HalamanUnduhanTest extends UjiBasisData
     {
         $menu = $this->menu($this->xpathDari($this->get('unduhan')));
 
-        // Unduhan di bilah menu atas (F10-07, K154), bersama Bantuan dan Masuk panitia (F10-08);
+        // Unduhan di menu Lainnya kepala (K310; Bantuan di menu utama, Masuk panitia di kaki);
         // Galeri dan Tanya Panitia mati di data uji.
-        $this->assertSame(['Unduhan', 'Bantuan', 'Masuk panitia'], array_keys($menu));
+        $this->assertSame(['Unduhan'], array_keys($menu));
         $this->assertSame(site_url('unduhan'), $menu['Unduhan']->getAttribute('href'));
         $this->assertSame('page', $menu['Unduhan']->getAttribute('aria-current'));
-        $this->assertFalse($menu['Bantuan']->hasAttribute('aria-current'));
 
         // Di halaman depan, Unduhan bertautan tetapi tidak aktif.
         $menu = $this->menu($this->xpathDari($this->get('/')));
@@ -241,13 +240,13 @@ final class HalamanUnduhanTest extends UjiBasisData
     // ---------- Bantuan ----------
 
     /**
-     * @return array<string, DOMElement> label => tautan bilah menu atas
+     * @return array<string, DOMElement> label => tautan menu Lainnya di kepala (K310)
      */
     private function menu(DOMXPath $xpath): array
     {
         $butir = [];
 
-        foreach ($xpath->query('//nav[@aria-label="Menu tambahan"]//ul/li/a') as $tautan) {
+        foreach ($xpath->query('//header//*[@data-menu-lainnya]//ul/li/a') as $tautan) {
             $butir[$this->teksSimpul($tautan)] = $tautan;
         }
 

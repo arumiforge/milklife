@@ -121,12 +121,12 @@ final class BagikanTest extends UjiBasisData
         $this->assertStringContainsString('Kode QR halaman ini', $panel->textContent);
         $this->assertStringContainsString('Instagram', $xpath->query('.//*[@data-catatan-instagram]', $panel)->item(0)?->textContent ?? '');
 
-        // Tombol pembuka di bilah atas (layar lebar) dan menu bawah (ponsel), skripnya dimuat.
-        $this->assertSame(1, $xpath->query('//*[@data-bilah-atas]//button[@data-buka-bagikan]')->length);
+        // Tombol pembuka di menu Lainnya (layar lebar, K310) dan menu bawah (ponsel), skripnya dimuat.
+        $this->assertSame(1, $xpath->query('//header//*[@data-menu-lainnya]//button[@data-buka-bagikan]')->length);
         $this->assertSame(1, $xpath->query('//nav[@data-menu-bawah-publik]//button[@data-buka-bagikan]')->length);
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/bagikan.js")]')->length);
-        // Bantuan tetap ada di bilah atas dan laci (K230).
-        $this->assertSame(1, $xpath->query('//*[@data-bilah-atas]//a[@data-bilah-atas-butir="bantuan"]')->length);
+        // Bantuan di menu utama kepala (K310) dan laci (K230).
+        $this->assertSame(1, $xpath->query('//header//nav[@aria-label="Menu utama"]//a[@href="' . site_url('bantuan') . '"]')->length);
         $this->assertSame(1, $xpath->query('//ul[@data-laci-tambahan]//a[@href="' . site_url('bantuan') . '"]')->length);
     }
 

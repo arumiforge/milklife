@@ -11,30 +11,37 @@ use Throwable;
  * Satu-satunya tempat menu publik ditulis. Butir yang halamannya belum dibuka
  * admin tidak tampil (sakelar halaman yang sama, rencana Tahap 9).
  *
- * Susunan navigasi F10-07 (K154):
- * - `butir()`: menu utama (Beranda, Jadwal, Hasil, Peserta);
- * - `tombol()`: Cek Pendaftaran dan Daftar di kanan menu utama; setelah
- *   pendaftaran ditutup, `ditutup()` membuat tata letak menulis lencana
- *   "Pendaftaran ditutup" (bukan tautan) di tempat Daftar (F12-04);
- * - `bilahAtas()`: bilah submenu atas di layar `lg` (Unduhan, Galeri, Bantuan,
- *   Tanya panitia), dipilih admin di Pengaturan > Halaman Depan, Ringkasan
- *   bila sakelarnya di Laporan akhir menyala (F15-02), lalu Masuk panitia;
- * - `mediaSosial()`: ikon media sosial dari Pengaturan > Kontak;
+ * Susunan navigasi F10-07 (K154), kepala logo tengah F15-30 (K310):
+ * - `butir()`: menu utama di laci ponsel (Beranda, Jadwal, Hasil, Peserta);
+ * - `utama()`: menu kiri kepala layar `lg`, yaitu `butir()` ditambah Bantuan;
+ * - `tombol()`: Cek Pendaftaran dan Daftar di kanan kepala; setelah
+ *   pendaftaran ditutup, `ditutup()` membuat laci ponsel menulis lencana
+ *   "Pendaftaran ditutup" (bukan tautan) di tempat Daftar (F12-04; di kepala
+ *   tidak lagi, K310 butir 4);
+ * - `bilahAtas()`: butir pilihan admin di Pengaturan > Halaman Depan (Unduhan,
+ *   Galeri, Bantuan, Tanya panitia), Ringkasan bila sakelarnya di Laporan
+ *   akhir menyala (F15-02), lalu Masuk panitia; dipakai laci ponsel. Bilah
+ *   biru di atas kepala sudah dihapus (F15-30);
+ * - `lainnya()`: isi menu Lainnya di kepala layar `lg`, yaitu `bilahAtas()`
+ *   tanpa Bantuan (di menu utama) dan Masuk panitia (di kaki halaman);
+ * - `mediaSosial()`: ikon media sosial dari Pengaturan > Kontak (kaki dan laci);
  * - `bawah()`: butir menu bawah ponsel, Bagikan paling kanan (K230).
  *
  * ikon-sprite: house calendar-days trophy users download images circle-help message-circle pencil-line search lock share-2
- * ikon-sprite: chart-pie
+ * ikon-sprite: chart-pie chevron-down bell smartphone
  */
 final class MenuPublik
 {
     /**
-     * Butir bilah atas yang bisa dipilih admin: kunci => label di Pengaturan.
-     * Disimpan sebagai `HalamanDepan.bilah_atas_<kunci>` (bawaan menyala).
+     * Butir menu Lainnya yang bisa dipilih admin: kunci => label di Pengaturan.
+     * Disimpan sebagai `HalamanDepan.bilah_atas_<kunci>` (bawaan menyala; nama
+     * kunci tetap dari bilah atas lama K154 supaya tanpa migrasi). Bantuan
+     * tampil di menu utama kepala, bukan di Lainnya (K310).
      */
     public const BILAH_ATAS = [
         'unduhan' => 'Unduhan',
         'galeri'  => 'Galeri (hanya bila halaman Galeri dinyalakan)',
-        'bantuan' => 'Bantuan',
+        'bantuan' => 'Bantuan (tampil di menu utama)',
         'tanya'   => 'Tanya panitia lewat WA (hanya bila nomor WA tanya admin diisi)',
     ];
 
@@ -65,6 +72,40 @@ final class MenuPublik
     }
 
     /**
+     * Menu kiri kepala layar `lg` (K310): Beranda, Jadwal, Hasil, Peserta,
+     * Bantuan. Butir yang halamannya mati tidak tampil; Bantuan mengikuti
+     * centang admin.
+     *
+     * @return list<array{label: string, alamat: string, aktif: bool, ikon: string}>
+     */
+    public static function utama(): array
+    {
+        $butir = self::butir();
+
+        if (self::dipilih('bantuan')) {
+            $bantuan = self::bantuan();
+            $butir[] = ['label' => $bantuan['label'], 'alamat' => $bantuan['alamat'], 'aktif' => $bantuan['aktif'], 'ikon' => $bantuan['ikon']];
+        }
+
+        return $butir;
+    }
+
+    /**
+     * Isi menu Lainnya di kepala layar `lg` (K310): butir `bilahAtas()` tanpa
+     * Bantuan (sudah di menu utama) dan Masuk panitia (di kaki halaman).
+     * Bagikan, Aktifkan notifikasi, dan Pasang aplikasi ditulis tata letak.
+     *
+     * @return list<array{kunci: string, label: string, alamat: string, aktif: bool, ikon: string, luar: bool}>
+     */
+    public static function lainnya(): array
+    {
+        return array_values(array_filter(
+            self::bilahAtas(),
+            static fn (array $b): bool => ! in_array($b['kunci'], ['bantuan', 'masuk'], true),
+        ));
+    }
+
+    /**
      * Tombol di kanan menu: Cek Pendaftaran selalu, Daftar hanya saat pendaftaran terbuka.
      *
      * @return list<array{label: string, alamat: string, varian: string, ikon: string}>
@@ -83,8 +124,9 @@ final class MenuPublik
     }
 
     /**
-     * Butir bilah submenu atas (K154) yang dicentang admin dan halamannya hidup,
-     * ditambah Masuk panitia yang selalu ada di akhir (F10-08).
+     * Butir pilihan admin (K154) yang dicentang dan halamannya hidup, ditambah
+     * Masuk panitia yang selalu ada di akhir (F10-08). Dipakai laci ponsel;
+     * kepala layar lebar memakai `lainnya()` dan kaki menulis Masuk panitia.
      * `luar` = tautan ke situs lain (WA), dibuka di tab baru.
      *
      * @return list<array{kunci: string, label: string, alamat: string, aktif: bool, ikon: string, luar: bool}>
@@ -123,7 +165,7 @@ final class MenuPublik
             }
         }
 
-        // Masuk panitia selalu ada, paling akhir (F10-08, permintaan pemilik; dulu di kaki halaman).
+        // Masuk panitia selalu ada, paling akhir (F10-08); di layar lebar di kaki halaman (K300 butir 4).
         $butir[] = ['kunci' => 'masuk', 'label' => 'Masuk panitia', 'alamat' => site_url('admin/masuk'), 'aktif' => false, 'ikon' => 'lock', 'luar' => false];
 
         return $butir;
@@ -258,8 +300,8 @@ final class MenuPublik
 
     /**
      * Pendaftaran sudah ditutup (bukan belum dibuka atau masih disiapkan).
-     * Tata letak publik lalu menampilkan lencana "Pendaftaran ditutup" di
-     * tempat tombol Daftar (F12-04, K199 butir 2).
+     * Laci ponsel lalu menampilkan lencana "Pendaftaran ditutup" di tempat
+     * tombol Daftar (F12-04, K199 butir 2); kepala tidak lagi (K310 butir 4).
      */
     public static function ditutup(): bool
     {

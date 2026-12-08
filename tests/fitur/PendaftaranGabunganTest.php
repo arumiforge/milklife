@@ -148,9 +148,9 @@ final class PendaftaranGabunganTest extends UjiBasisData
         $xpath = $this->xpathDari($this->get('pendaftaran'));
 
         $this->assertSame(0, $xpath->query('//nav[@aria-label="Menu utama"]//a[@aria-current="page"]')->length);
-        // Tautan masuk panitia ada di bilah atas (F10-08; dulu di kaki halaman).
-        $this->assertSame(1, $xpath->query('//div[@data-bilah-atas]//a[@href="' . site_url('admin/masuk') . '"]')->length);
-        $this->assertSame(0, $xpath->query('//footer//a[@href="' . site_url('admin/masuk') . '"]')->length);
+        // Tautan masuk panitia di kaki halaman dan laci ponsel, bukan di kepala (K300 butir 4, F15-30).
+        $this->assertSame(1, $xpath->query('//footer//a[@data-kaki-masuk][@href="' . site_url('admin/masuk') . '"]')->length);
+        $this->assertSame(0, $xpath->query('//header//a[@href="' . site_url('admin/masuk') . '"]')->length);
     }
 
     public function testPesanKilatDiTataLetakPublik(): void

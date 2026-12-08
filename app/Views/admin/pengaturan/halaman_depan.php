@@ -9,7 +9,7 @@
  * @var list<string>                                                               $gambarPerluDipilihLagi
  * @var bool                                                                       $tampilkanBiaya sakelar `HalamanDepan.tampilkan_biaya`
  * @var bool                                                                       $hasilDiAtas sakelar `HalamanDepan.hasil_di_atas` (K143)
- * @var array<string, bool>                                                        $bilahAtas butir bilah menu atas yang dicentang (F10-07)
+ * @var array<string, bool>                                                        $bilahAtas butir menu Lainnya yang dicentang (F10-07, F15-30)
  * @var list<array{berkas: string, keterangan: string, ada: bool}>                  $carousel foto carousel pembuka berurutan (F9-03)
  */
 
@@ -179,15 +179,16 @@ $kartu = kelas_kartu();
             </div>
         </section>
 
-        <?php // ---------- Bilah menu atas (F10-07, K154) ---------- ?>
+        <?php // ---------- Menu Lainnya (F10-07, K154; dulu bilah menu atas, F15-30 K310) ---------- ?>
         <section class="<?= $kartu ?>" aria-labelledby="judul-bilah-atas" data-pengaturan-bilah-atas>
-            <h2 id="judul-bilah-atas" class="text-lg font-bold text-gray-900">Bilah menu atas</h2>
+            <h2 id="judul-bilah-atas" class="text-lg font-bold text-gray-900">Menu Lainnya</h2>
             <p class="mb-4 mt-1 text-sm text-gray-600">
-                Tautan kecil di atas menu utama pada layar komputer, juga di menu samping ponsel.
-                Ikon media sosial ditambahkan otomatis dari Pengaturan &gt; Kontak.
+                Butir yang dicentang tampil di menu Lainnya di kepala halaman pada layar komputer, juga di menu samping ponsel.
+                Bagikan, Aktifkan notifikasi, dan Pasang aplikasi selalu ada di menu Lainnya.
+                Masuk panitia dan ikon media sosial (dari Pengaturan &gt; Kontak) ada di kaki halaman.
             </p>
             <fieldset>
-                <legend class="sr-only">Butir bilah menu atas</legend>
+                <legend class="sr-only">Butir menu Lainnya</legend>
                 <div class="grid gap-1 sm:grid-cols-2">
                     <?php foreach (\App\Libraries\MenuPublik::BILAH_ATAS as $kunciBilah => $labelBilah) : ?>
                         <label for="bilah_atas_<?= $kunciBilah ?>" class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-gray-900">
@@ -199,7 +200,7 @@ $kartu = kelas_kartu();
                 </div>
             </fieldset>
         </section>
-        <?php // ---------- Akhir bilah menu atas ---------- ?>
+        <?php // ---------- Akhir menu Lainnya ---------- ?>
 
         <div class="flex flex-wrap gap-2">
             <?= komponen('tombol', ['label' => 'Simpan isi halaman depan', 'tipe' => 'submit', 'ikon' => 'check']) ?>
