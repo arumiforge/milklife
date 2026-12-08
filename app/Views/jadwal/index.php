@@ -141,6 +141,7 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
     'id'      => 'judul-jadwal-pertandingan',
     'gambar'  => 'judul/jadwal.webp',
     'teks'    => 'Urutan lomba tiap hari.',
+    'aksi'    => komponen('tombol', ['label' => 'Cek Jadwal', 'href' => site_url('cek-jadwal'), 'varian' => 'kedua', 'ikon' => 'calendar-search', 'atribut' => ['title' => 'Cari jadwal atlet lewat nama, BIB, atau sekolah', 'data-tautan-cek-jadwal' => '']]),
 ], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-xl px-4 py-6 sm:py-8">
