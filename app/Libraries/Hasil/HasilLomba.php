@@ -156,6 +156,32 @@ final class HasilLomba
     }
 
     /**
+     * Strip Terbaru di halaman Hasil (F15-32, K303 butir 2), murni: paling
+     * banyak `$batas` nomor terbit yang dilombakan, urut waktu terbit
+     * (`nomor_lomba.hasil_terbit_pada`) dari yang paling baru, lalu id menurun.
+     *
+     * @param list<array{id: int, nama: string, nomor: list<array<string, mixed>>}> $kelompokUmur `daftarNomor(true)`
+     *
+     * @return list<array<string, mixed>> nomor `daftarNomor()` ditambah `kelompok_umur_id` dan `kelompok_umur`
+     */
+    public static function terbaru(array $kelompokUmur, int $batas = 6): array
+    {
+        $nomor = [];
+
+        foreach ($kelompokUmur as $ku) {
+            foreach ($ku['nomor'] as $n) {
+                if (($n['dilombakan'] ?? true) && ($n['terbit_pada'] ?? null) !== null) {
+                    $nomor[] = $n + ['kelompok_umur_id' => $ku['id'], 'kelompok_umur' => $ku['nama']];
+                }
+            }
+        }
+
+        usort($nomor, static fn (array $a, array $b): int => [(string) $b['terbit_pada'], $b['id']] <=> [(string) $a['terbit_pada'], $a['id']]);
+
+        return array_slice($nomor, 0, max(0, $batas));
+    }
+
+    /**
      * Satu nomor lomba, atau `null` bila tidak ada.
      *
      * `komponen` hanya terisi untuk jenis hasil `multi`: komponen tabel skor

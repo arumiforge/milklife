@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\LembarResmi;
 use App\Libraries\Hasil\MetodeKlasemen;
@@ -13,6 +14,8 @@ use App\Libraries\IsiHalamanDepan;
 use App\Libraries\KertasPdf;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
+use CodeIgniter\I18n\Time;
+use DateTimeInterface;
 
 /**
  * Halaman publik hasil lomba (F8-04, K124 butir 7, asumsi 8 K125): `hasil`
@@ -25,6 +28,11 @@ use CodeIgniter\HTTP\ResponseInterface;
  * Hasil (`LembarResmi::nomor()`), dan `hasil/lengkap` menampilkan semua nomor
  * terbit dengan daftar isi per hari serta unduhan Buku Hasil
  * `hasil/lengkap/pdf[?hari=&kertas=]` (PDF yang sama dengan panel, F15-15).
+ *
+ * Ringkas di ponsel (F15-32, K303 butir 1–3): Hasil Lengkap per hari dengan
+ * alamat bersih `hasil/lengkap/<penggal hari>`, strip Terbaru di Hasil, dan
+ * klasemen bertab dengan 10 baris pertama dan cari sekolah
+ * (`aset/js/hasil-publik.js`).
  */
 class HasilController extends BaseController
 {
@@ -47,10 +55,15 @@ class HasilController extends BaseController
             $juara[$j['nomor_id']][] = $j;
         }
 
+        $kelompokUmur = $hasil->daftarNomor(true);
+
         return view('hasil/index', [
             'namaAcara'    => (new IsiHalamanDepan())->acara()['nama'],
-            'kelompokUmur' => $hasil->daftarNomor(true),
+            'kelompokUmur' => $kelompokUmur,
             'juara'        => $juara,
+            // Strip Terbaru (F15-32, K303 butir 2): enam nomor yang terakhir terbit.
+            'terbaru'      => HasilLomba::terbaru($kelompokUmur),
+            'kini'         => Time::now(),
         ]);
     }
 
@@ -73,17 +86,122 @@ class HasilController extends BaseController
     }
 
     /**
-     * Hasil Lengkap: semua nomor terbit bergaya lembar resmi (F15-16).
+     * Hasil Lengkap per hari (F15-16; F15-32, K303 butir 1): tab hari dengan
+     * alamat bersih `hasil/lengkap/<hari singkat>-<tanggal>-<bulan singkat>`
+     * seperti Jadwal (K266). Tab = hari lomba di Buku Hasil ditambah hari yang
+     * punya babak terbit; hari tanpa hasil terbit tetap punya tab (kosong).
+     * `hasil/lengkap` (alamat lama, tetap jalan) membuka hari ini selama lomba,
+     * selain itu hari terakhir yang punya hasil terbit (`hariBawaan()`).
+     *
+     * @param string|null $penggal hari dari alamat bersih, misalnya `rabu-9-des`
      */
-    public function lengkap(): string
+    public function lengkap(?string $penggal = null): string
     {
-        $data = (new LembarResmi())->semua();
+        $data    = (new LembarResmi())->semua();
+        $hari    = self::hariLengkap($data);
+        $terbit  = self::hariTerbit($data['event']);
+        $dipilih = $penggal === null ? self::hariBawaan($hari, $terbit, Time::now()) : JadwalPertandingan::hariDariPenggal($hari, $penggal);
+
+        if ($penggal !== null && $dipilih === null) {
+            throw PageNotFoundException::forPageNotFound('Tidak ada hari lomba di tanggal ini.');
+        }
+
+        // Semua babak terbit tanpa tanggal: tanpa tab, semuanya tampil.
+        $event = $dipilih === null ? $data['event'] : self::eventHari($data['event'], $dipilih, $dipilih === ($hari[count($hari) - 1] ?? null));
 
         return view('hasil/lengkap', [
             'namaAcara' => (new IsiHalamanDepan())->acara()['nama'],
             'data'      => $data,
-            'daftar'    => LembarResmi::daftarPerHari($data['event']),
+            'hari'      => $hari,
+            'terbit'    => $terbit,
+            'dipilih'   => $dipilih,
+            'event'     => $event,
+            'daftar'    => LembarResmi::daftarPerHari($event),
         ]);
+    }
+
+    /**
+     * Hari tab Hasil Lengkap ('Y-m-d' urut): hari di Buku Hasil (`data['hari']`,
+     * semua babak nomor yang dilombakan) dan hari babak yang terbit.
+     *
+     * @param array{hari: list<string>, event: list<array<string, mixed>>} $data `LembarResmi::semua()`
+     *
+     * @return list<string>
+     */
+    public static function hariLengkap(array $data): array
+    {
+        $hari = array_values(array_unique(array_merge($data['hari'], self::hariTerbit($data['event']))));
+        sort($hari);
+
+        return $hari;
+    }
+
+    /**
+     * Hari ('Y-m-d' urut) yang punya babak terbit.
+     *
+     * @param list<array<string, mixed>> $event `LembarResmi::terbit()`
+     *
+     * @return list<string>
+     */
+    public static function hariTerbit(array $event): array
+    {
+        $hari = [];
+
+        foreach ($event as $e) {
+            foreach ($e['babak'] as $b) {
+                if (is_string($b['tanggal'] ?? null) && $b['tanggal'] !== '') {
+                    $hari[$b['tanggal']] = true;
+                }
+            }
+        }
+
+        $hari = array_keys($hari);
+        sort($hari);
+
+        return $hari;
+    }
+
+    /**
+     * Hari yang dibuka `hasil/lengkap` tanpa hari: hari ini bila termasuk tab
+     * (selama lomba), selain itu hari terakhir yang punya hasil terbit, lalu
+     * hari pertama; `null` bila tidak ada tab.
+     *
+     * @param list<string> $hari   tab 'Y-m-d' urut
+     * @param list<string> $terbit hari bertanggal yang punya babak terbit, urut
+     */
+    public static function hariBawaan(array $hari, array $terbit, DateTimeInterface $kini): ?string
+    {
+        $hariIni = $kini->format('Y-m-d');
+
+        if (in_array($hariIni, $hari, true)) {
+            return $hariIni;
+        }
+
+        return $terbit === [] ? ($hari[0] ?? null) : $terbit[count($terbit) - 1];
+    }
+
+    /**
+     * Nomor dengan babak terbit di satu hari saja (urutan dan nomor "Event n"
+     * tetap). Babak tanpa tanggal ikut hari terakhir (`$tanpaTanggal`).
+     *
+     * @param list<array<string, mixed>> $event `LembarResmi::terbit()`
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function eventHari(array $event, string $tanggal, bool $tanpaTanggal = false): array
+    {
+        $hasil = [];
+
+        foreach ($event as $e) {
+            $e['babak'] = array_values(array_filter($e['babak'], static fn (array $b): bool => ($b['tanggal'] ?? null) === $tanggal
+                || ($tanpaTanggal && in_array($b['tanggal'] ?? null, [null, ''], true))));
+
+            if ($e['babak'] !== []) {
+                $hasil[] = $e;
+            }
+        }
+
+        return $hasil;
     }
 
     /**

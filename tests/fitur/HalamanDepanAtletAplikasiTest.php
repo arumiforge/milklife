@@ -249,8 +249,9 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         // Kartu ajakan tidak lagi di halaman depan (K300 butir 3); banner di atas tetap.
         $this->assertSame(0, $xpath->query('//aside[@data-ajakan-aplikasi]')->length);
 
+        // Kartu ajakan juga tidak lagi di halaman Hasil (K300 butir 3, F15-32); banner tetap.
         $xpath = $this->xpathDari($this->get('hasil'));
-        $this->assertSame(1, $xpath->query('//aside[@data-ajakan-aplikasi][@hidden][@data-butir-aplikasi="pasang"]')->length);
+        $this->assertSame(0, $xpath->query('//aside[@data-ajakan-aplikasi]')->length);
         $this->assertSame(1, $xpath->query('//*[@data-banner-aplikasi]')->length);
 
         setting('HalamanDepan.tampil_jadwal', true);

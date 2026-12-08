@@ -12,6 +12,13 @@
  * Kolom poin selalu tampil (F9-11): pada metode poin ditebalkan dan tampil di
  * ponsel, pada metode medali disembunyikan di ponsel.
  *
+ * Halaman publik ringkas (F15-32, K303 butir 3; bukan panel admin): tiap
+ * bagian bertanda `data-klasemen-jenjang`, baris ber-`data-cari` (nama
+ * sekolah huruf kecil) untuk kotak Cari sekolah, baris ke-11 dan seterusnya
+ * bertanda `data-baris-lebih`, dan tombol "Lihat semua (<n> sekolah)"
+ * (tersembunyi sampai `aset/js/hasil-publik.js` siap). Tanpa skrip semua
+ * baris dan semua tabel tampil bersusun.
+ *
  * @var array<string, array<string, mixed>> $klasemen `HasilLomba::klasemen()`
  * @var string                              $metode   `Klasemen::MEDALI` atau `Klasemen::POIN`
  * @var bool|null                           $admin
@@ -25,12 +32,16 @@ $medali     = Klasemen::NAMA_MEDALI;
 $piala      = gambar_opsional('layar/piala.webp', ['class' => 'size-8 shrink-0 object-contain', 'data-piala-klasemen' => true]);
 $metodePoin = ($metode ?? Klasemen::MEDALI) === Klasemen::POIN;
 $admin ??= false;
+// Baris yang tampil sebelum "Lihat semua" di halaman publik (K303 butir 3).
+$batasBaris = 10;
+$kataSekolah = mb_strtolower(Istilah::web('sekolah'));
 // Judul kolom, juara umum, dan nama KU/nomor memakai label web Pengaturan > Istilah (F15-13).
 // Kolom I, II, III tetap selama label Emas, Perak, Perunggu paket Indonesia.
 $kolomMedali = static fn (string $kunci, string $romawi): string => ($label = Istilah::atau($kunci, '')) === '' ? '<span class="sr-only">Juara </span>' . $romawi : esc($label);
 ?>
 <?php foreach ($klasemen as $jenjang) : ?>
-    <section class="<?= $admin ? 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-6' : '' ?>" aria-labelledby="klasemen-<?= esc($jenjang['kunci'], 'attr') ?>">
+    <?php $lebih = ! $admin && count($jenjang['baris']) > $batasBaris; ?>
+    <section class="<?= $admin ? 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-6' : '' ?>" aria-labelledby="klasemen-<?= esc($jenjang['kunci'], 'attr') ?>"<?= $admin ? '' : ' data-klasemen-jenjang="' . esc($jenjang['kunci'], 'attr') . '"' ?>>
         <h2 class="<?= $piala === '' ? '' : 'flex items-center gap-2 ' ?>text-xl font-extrabold text-primary-900" id="klasemen-<?= esc($jenjang['kunci'], 'attr') ?>"><?= $piala ?><?= esc(Istilah::kelompokUmur($jenjang['label'])) ?></h2>
         <div class="mt-4 <?= $admin ? 'relative overflow-x-auto rounded-xl border border-gray-200' : 'tabel-publik' ?>" data-tabel-klasemen>
             <div class="<?= $admin ? '' : 'tabel-publik-gulir' ?>">
@@ -47,8 +58,8 @@ $kolomMedali = static fn (string $kunci, string $romawi): string => ($label = Is
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($jenjang['baris'] as $b) : ?>
-                        <tr class="border-t border-gray-100 align-top <?= $b['juara_umum'] !== null ? 'bg-yellow-50' : 'bg-white' ?>"<?= $b['juara_umum'] !== null ? ' data-juara-umum="' . (int) $b['juara_umum'] . '"' : '' ?>>
+                    <?php foreach ($jenjang['baris'] as $i => $b) : ?>
+                        <tr class="border-t border-gray-100 align-top <?= $b['juara_umum'] !== null ? 'bg-yellow-50' : 'bg-white' ?>"<?= $b['juara_umum'] !== null ? ' data-juara-umum="' . (int) $b['juara_umum'] . '"' : '' ?><?= $admin ? '' : ' data-baris-klasemen data-cari="' . esc(mb_strtolower((string) $b['sekolah']), 'attr') . '"' . ($i >= $batasBaris ? ' data-baris-lebih' : '') ?>>
                             <td class="px-2 py-3 text-center sm:px-3 font-bold text-gray-900"><?= $b['peringkat'] ?></td>
                             <td class="px-2 py-3 sm:px-3">
                                 <span class="font-semibold break-words text-gray-900"><?= esc($b['sekolah']) ?></span>
@@ -80,5 +91,11 @@ $kolomMedali = static fn (string $kunci, string $romawi): string => ($label = Is
             </table>
             </div>
         </div>
+        <?php if ($lebih) : ?>
+            <?php // Tombol Lihat semua hanya dengan JavaScript; tanpa skrip semua baris sudah tampil. ?>
+            <div class="mt-3" hidden data-alat-lihat-semua>
+                <?= komponen('tombol', ['labelHtml' => '<span data-label-tombol>' . esc('Lihat semua (' . count($jenjang['baris']) . ' ' . $kataSekolah . ')') . '</span>', 'varian' => 'kedua', 'ikon' => 'chevrons-down', 'atribut' => ['aria-expanded' => 'false', 'data-lihat-semua' => count($jenjang['baris']), 'data-label-ringkas' => 'Tampilkan ' . $batasBaris . ' teratas']]) ?>
+            </div>
+        <?php endif ?>
     </section>
 <?php endforeach ?>
