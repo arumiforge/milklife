@@ -150,7 +150,7 @@ final class GaleriTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//section[@id="sakelar-galeri"]//input[@type="checkbox"][@name="tampil_galeri"][not(@checked)]')->length, 'Sakelar bawaan mati.');
         $this->assertSame(1, $xpath->query('//tr[@data-album]//*[@data-tanpa-tautan]')->length);
         $this->assertSame(1, $xpath->query('//tr[@data-album]//form[contains(@action, "/hapus")][@data-konfirmasi]')->length, 'Hapus dengan konfirmasi.');
-        $this->assertSame(1, $xpath->query('//a[contains(@class, "navigasi-pengaturan-tautan")][@aria-current="page"][contains(., "Galeri")]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@data-tab-menu="admin/pengaturan/halaman-depan"]//a[@aria-current="page"][contains(., "Galeri")]')->length);
 
         $formulir = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '/tambah?jenis=tautan'));
         $this->assertSame(1, $formulir->query('//form[@data-formulir-album][@enctype="multipart/form-data"]//input[@type="file"][@name="sampul"]')->length);

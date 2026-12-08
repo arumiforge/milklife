@@ -105,11 +105,13 @@ final class HariLombaDaftarUlangTest extends UjiBasisData
         $this->assertStringContainsString('aset/vendor/jsqr/jsQR.js', $xpath->query('//*[@id="lapisan-kamera"]')->item(0)->getAttribute('data-jsqr'));
         $this->assertFileExists(FCPATH . 'aset/vendor/jsqr/jsQR.js');
 
-        // Kelompok menu "Daftar ulang" sendiri (F12-01): pindai dan rekap menandai butirnya.
-        foreach ([self::ALAMAT => self::ALAMAT, self::ALAMAT . '/rekap' => self::ALAMAT . '/rekap', self::ALAMAT . '/rekap/atlet' => self::ALAMAT . '/rekap'] as $alamat => $butir) {
-            $aktif = $this->xpathDari($this->bukaSebagaiAdmin($alamat))->query('//*[@data-menu-kelompok="Daftar ulang"]//a[@data-menu-tautan][@aria-current="page"]');
+        // Butir "Daftar ulang" di kelompok Hari lomba (F15-37): pindai dan rekap menandai butirnya dan tabnya.
+        foreach ([self::ALAMAT => self::ALAMAT, self::ALAMAT . '/rekap' => self::ALAMAT . '/rekap', self::ALAMAT . '/rekap/atlet' => self::ALAMAT . '/rekap'] as $alamat => $tab) {
+            $xpath = $this->xpathDari($this->bukaSebagaiAdmin($alamat));
+            $aktif = $xpath->query('//*[@data-menu-kelompok="Hari lomba"]//a[@data-menu-tautan][@aria-current="page"]');
             $this->assertSame(1, $aktif->length, $alamat);
-            $this->assertSame(site_url($butir), $aktif->item(0)?->getAttribute('href'), $alamat);
+            $this->assertSame(site_url(self::ALAMAT), $aktif->item(0)?->getAttribute('href'), $alamat);
+            $this->assertSame(site_url($tab), $xpath->query('//nav[@data-tab-menu="' . self::ALAMAT . '"]//a[@aria-current="page"]')->item(0)?->getAttribute('href'), $alamat);
         }
     }
 

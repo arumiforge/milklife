@@ -50,7 +50,8 @@ final class RekapUppTest extends UjiBasisData
     public function testHanyaUntukAdmin(): void
     {
         $this->siapkanRekap();
-        $this->assertContains('admin/rekap-upp', array_column(MenuAdmin::kelompok()['Hari lomba'], 'alamat'));
+        $this->assertSame('Juri dan wasit', MenuAdmin::butirAktif('admin/rekap-upp')['label'] ?? null);
+        $this->assertContains('Juri dan wasit', array_column(MenuAdmin::kelompok()['Hari lomba'], 'label'));
 
         foreach (['admin/rekap-upp', 'admin/rekap-upp/' . $this->upp['rabu'] . '/pdf', 'admin/rekap-upp/' . self::RABU . '/pdf'] as $alamat) {
             $this->assertBelumMasukDialihkan($alamat);

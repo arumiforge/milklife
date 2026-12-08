@@ -4,13 +4,18 @@
  * Kotak `[data-cari-menu]` berisi isian combobox `[data-cari-menu-isian]`
  * dan daftar hasil `[data-cari-menu-hasil]` (role listbox). Butirnya diambil
  * dari tautan sidebar (`nav[data-menu-admin="samping"] a[data-menu-tautan]`),
- * jadi satu sumber dengan `MenuAdmin`. Saat mengetik:
- * - daftar hasil menampilkan butir yang cocok (semua kata harus ada di label
- *   atau nama kelompoknya, tanpa membedakan huruf besar dan tanda baca);
- * - butir sidebar yang tidak cocok disembunyikan dan submenu yang memuat
- *   butir cocok dibuka; isian dikosongkan, sidebar kembali seperti semula.
+ * jadi satu sumber dengan `MenuAdmin`, termasuk halaman anggota tab dan anak
+ * yang tautannya tersembunyi di bawah butirnya (`data-menu-anak`, F15-37).
+ * Saat mengetik:
+ * - daftar hasil menampilkan halaman yang cocok (semua kata harus ada di
+ *   label, nama butir, atau nama kelompoknya, tanpa membedakan huruf besar
+ *   dan tanda baca);
+ * - butir sidebar yang tidak cocok disembunyikan dan anggota yang cocok
+ *   tampil di bawah butirnya; isian dikosongkan, sidebar kembali seperti
+ *   semula.
  *
- * Papan ketik: panah bawah/atas memilih hasil, Enter membuka hasil terpilih
+ * Papan ketik: Ctrl K (Cmd K di Mac) atau "/" membuka kotak cari, panah
+ * bawah/atas memilih hasil, Enter membuka hasil terpilih
  * (atau hasil pertama), Esc mengosongkan isian lalu menutup kotak di ponsel.
  * Di ponsel kotak tertutup dan dibuka tombol ikon `[data-cari-menu-buka]`;
  * kotak yang terbuka diberi atribut `data-terbuka`.
@@ -62,9 +67,8 @@
         var keterangan = '';
 
         if (a.hasAttribute('data-menu-anak')) {
-            var ul = a.closest('ul');
-            var induk = ul && ul.id ? sidebar.querySelector('[aria-controls="' + ul.id + '"]') : null;
-            var tautanInduk = induk ? induk.parentElement.querySelector('a[data-menu-tautan]') : null;
+            var induk = a.closest('[data-menu-butir]');
+            var tautanInduk = induk ? induk.querySelector('a[data-menu-tautan]:not([data-menu-anak])') : null;
             keterangan = tautanInduk ? teksTautan(tautanInduk) : '';
         } else {
             var kelompok = a.closest('[data-menu-kelompok]');
@@ -91,8 +95,8 @@
             return;
         }
         simpanan = [];
-        Array.prototype.forEach.call(sidebar.querySelectorAll('li, ul, [data-menu-kelompok], [data-lipat]'), function (el) {
-            simpanan.push([el, el.hidden, el.getAttribute('aria-expanded')]);
+        Array.prototype.forEach.call(sidebar.querySelectorAll('li, ul, [data-menu-kelompok]'), function (el) {
+            simpanan.push([el, el.hidden]);
         });
     }
 
@@ -102,9 +106,6 @@
         }
         simpanan.forEach(function (s) {
             s[0].hidden = s[1];
-            if (s[2] !== null) {
-                s[0].setAttribute('aria-expanded', s[2]);
-            }
         });
         simpanan = null;
     }
@@ -118,34 +119,16 @@
             });
             li.hidden = !ada;
 
-            // Submenu yang memuat butir cocok dibuka.
-            if (ada) {
-                Array.prototype.forEach.call(li.querySelectorAll('ul'), function (ul) {
-                    ul.hidden = false;
-                });
-                Array.prototype.forEach.call(li.querySelectorAll('[data-lipat]'), function (t) {
-                    t.setAttribute('aria-expanded', 'true');
-                });
-            }
+        });
+
+        // Anggota tersembunyi tampil di bawah butirnya bila ada yang cocok.
+        Array.prototype.forEach.call(sidebar.querySelectorAll('[data-menu-anggota]'), function (ul) {
+            ul.hidden = ul.querySelector('li:not([hidden])') === null;
         });
 
         Array.prototype.forEach.call(sidebar.querySelectorAll('[data-menu-kelompok]'), function (k) {
-            var ada = k.querySelector('li:not([hidden])') !== null;
-            k.hidden = !ada;
-            var daftarKelompok = k.querySelector(':scope > ul');
-            var tombolKelompok = k.querySelector(':scope > [data-lipat]');
-            if (ada && daftarKelompok) {
-                daftarKelompok.hidden = false;
-            }
-            if (ada && tombolKelompok) {
-                tombolKelompok.setAttribute('aria-expanded', 'true');
-            }
+            k.hidden = k.querySelector('li:not([hidden])') === null;
         });
-
-        var akhir = sidebar.querySelector('[data-menu-akhir]');
-        if (akhir) {
-            akhir.hidden = akhir.querySelector('li:not([hidden])') === null;
-        }
     }
 
     // ---------- Daftar hasil ----------
@@ -298,15 +281,19 @@
         });
     }
 
-    // Shortcut "/" membuka pencarian menu bila fokus tidak di isian lain.
+    // Ctrl K (Cmd K) membuka pencarian menu dari mana saja; "/" juga, bila
+    // fokus tidak di isian lain.
     document.addEventListener('keydown', function (e) {
         var sasaran = e.target;
-        if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (sasaran && (sasaran.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(sasaran.tagName)))) {
+        var ctrlK = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K');
+        var garis = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !(sasaran && (sasaran.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(sasaran.tagName)));
+        if (!ctrlK && !garis) {
             return;
         }
         e.preventDefault();
         aturPanel(true);
         isian.focus();
+        isian.select();
     });
 
     panel.hidden = false;

@@ -2261,3 +2261,196 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     background-image: linear-gradient(160deg, #021F7B 0%, #123C9C 55%, #1F6FC0 100%);
 }
 /* ===== akhir F15-31 ================================================= */
+
+/* ===== F15-37: sidebar admin terang dan menu bertab (K305 butir 1, 2) ===== */
+/* Sidebar `#menu-laci` (`tata_letak/admin_tw.php`, `_menu_admin_tw.php`):
+   lebar 256 px, latar #fafafa, garis kanan abu-abu; butir 34 px (44 px di
+   laci ponsel supaya mudah disentuh), ikon polos 16 px, butir aktif berlatar
+   #eef0f3 dan tebal. Dilipat ke ikon saja di layar lebar lewat
+   `html[data-sidebar-lipat]` (`aset/js/menu-admin.js`). */
+@layer components {
+    .menu-admin {
+        background-color: #fafafa;
+        border-inline-end: 1px solid var(--color-gray-200);
+    }
+
+    .menu-admin-gulir {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 0.25rem 0.75rem 0.75rem;
+    }
+
+    .menu-admin-bawah {
+        flex-shrink: 0;
+        padding: 0.5rem 0.75rem;
+        border-top: 1px solid var(--color-gray-200);
+    }
+
+    .menu-admin-judul {
+        padding: 1rem 0.75rem 0.25rem;
+        font-size: 11.5px;
+        line-height: 1rem;
+        font-weight: 500;
+        color: var(--color-gray-500);
+    }
+
+    .menu-admin-butir {
+        display: flex;
+        min-height: 2.75rem;
+        align-items: center;
+        gap: 0.625rem;
+        border-radius: 0.5rem;
+        padding-inline: 0.75rem;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        color: var(--color-slate-700);
+    }
+
+    @media (width >= 64rem) {
+        .menu-admin-butir {
+            min-height: 34px;
+        }
+    }
+
+    .menu-admin-butir:hover {
+        background-color: #eef0f3;
+        color: var(--color-slate-900);
+    }
+
+    .menu-admin-butir:focus-visible,
+    .menu-admin-anak:focus-visible,
+    .menu-admin-akun a:focus-visible,
+    .menu-admin-akun button:focus-visible {
+        outline: 2px solid var(--color-primary-600);
+        outline-offset: -2px;
+    }
+
+    .menu-admin-butir-kini {
+        background-color: #eef0f3;
+        font-weight: 600;
+        color: var(--color-slate-900);
+    }
+
+    .menu-admin-ikon {
+        width: 1rem;
+        height: 1rem;
+        flex-shrink: 0;
+        color: var(--color-slate-600);
+    }
+
+    .menu-admin-butir-kini .menu-admin-ikon {
+        color: var(--color-slate-900);
+    }
+
+    .menu-admin-label {
+        min-width: 0;
+        flex: 1 1 auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .menu-admin-angka {
+        margin-inline-start: auto;
+        font-size: 0.75rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: var(--color-gray-500);
+    }
+
+    .menu-admin-anggota {
+        margin-inline-start: 2.25rem;
+    }
+
+    .menu-admin-anak {
+        display: flex;
+        min-height: 2.25rem;
+        align-items: center;
+        border-radius: 0.5rem;
+        padding-inline: 0.5rem;
+        font-size: 0.8125rem;
+        color: var(--color-slate-600);
+    }
+
+    .menu-admin-anak:hover {
+        background-color: #eef0f3;
+        color: var(--color-slate-900);
+    }
+
+    .menu-admin-akun {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0.75rem 0.75rem;
+    }
+
+    .menu-admin-inisial {
+        display: inline-flex;
+        width: 2rem;
+        height: 2rem;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9999px;
+        background-color: var(--color-gray-200);
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--color-slate-700);
+    }
+}
+
+/* Di luar @layer supaya mengalahkan kelas utilitas lebar dan jarak tata letak. */
+@media (width >= 64rem) {
+    html[data-sidebar-lipat] #menu-laci {
+        width: 4rem;
+    }
+
+    html[data-sidebar-lipat] [data-kepala-admin] {
+        inset-inline-start: 4rem;
+    }
+
+    html[data-sidebar-lipat] [data-isi-admin] {
+        padding-inline-start: 4rem;
+    }
+
+    html[data-sidebar-lipat] #menu-laci .menu-admin-label,
+    html[data-sidebar-lipat] #menu-laci .menu-admin-judul,
+    html[data-sidebar-lipat] #menu-laci .menu-admin-angka,
+    html[data-sidebar-lipat] #menu-laci [data-merek-teks],
+    html[data-sidebar-lipat] #menu-laci [data-akun-teks],
+    html[data-sidebar-lipat] #menu-laci [data-akun-aksi] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    html[data-sidebar-lipat] #menu-laci .menu-admin-gulir,
+    html[data-sidebar-lipat] #menu-laci .menu-admin-bawah {
+        padding-inline: 0.5rem;
+    }
+
+    html[data-sidebar-lipat] #menu-laci .menu-admin-kelompok + .menu-admin-kelompok {
+        margin-top: 0.75rem;
+    }
+
+    html[data-sidebar-lipat] #menu-laci .menu-admin-butir {
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    html[data-sidebar-lipat] #menu-laci .menu-admin-akun,
+    html[data-sidebar-lipat] #menu-laci [data-pojok-admin] {
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    html[data-sidebar-lipat] #menu-laci [data-merek-admin] {
+        flex: 0 0 auto;
+        gap: 0;
+    }
+}
+/* ===== akhir F15-37 ===================================================== */

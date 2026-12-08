@@ -31,8 +31,6 @@ $kelasTd    = 'px-4 py-3 align-top';
 
 <?= $this->section('judul_halaman') ?>Sekolah<?= $this->endSection() ?>
 
-<?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Sekolah', 'alamat' => 'admin/sekolah'], ['label' => 'Usulan sekolah']]], ['saveData' => false]) ?><?= $this->endSection() ?>
-
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <p class="text-gray-700">

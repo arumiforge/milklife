@@ -39,7 +39,8 @@ final class TataLetakHalamanTest extends UjiBasisData
     }
 
     /**
-     * Alamat semua anak submenu di menu samping, urut seperti di sidebar.
+     * Alamat semua anggota butir (tab dan anak, selain halaman butir itu
+     * sendiri) di menu samping, urut seperti di sidebar (F15-37).
      *
      * @return list<string>
      */
@@ -47,9 +48,11 @@ final class TataLetakHalamanTest extends UjiBasisData
     {
         $anak = [];
 
-        foreach (array_merge(...array_values(MenuAdmin::kelompok())) as $butir) {
-            foreach ($butir['anak'] ?? [] as $a) {
-                $anak[] = $a['alamat'];
+        foreach (MenuAdmin::semuaButir() as $butir) {
+            foreach (MenuAdmin::anggota($butir) as $a) {
+                if ($a['alamat'] !== $butir['alamat']) {
+                    $anak[] = $a['alamat'];
+                }
             }
         }
 
@@ -295,10 +298,14 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertStringContainsString(aset('css/tw.css'), $html);
         $this->assertStringNotContainsString('bootstrap.min.css', $html);
 
-        // Kepala halaman (K174 butir 1): judul hanya untuk pembaca layar, kotak
-        // cari menu, nama admin (ke Akun), tombol Keluar (di ponsel ikon saja).
+        // Kepala halaman (K174 butir 1, K305 butir 1): judul hanya untuk pembaca
+        // layar, tombol lipat sidebar, jejak, dan kotak cari menu (Ctrl K).
         $kepala = $xpath->query('//header[@data-kepala-admin]')->item(0);
         $this->assertNotNull($kepala);
+        $this->assertStringContainsString('h-14', $kepala->getAttribute('class'));
+        $this->assertSame(1, $xpath->query('.//button[@data-lipat-sidebar][@aria-controls="menu-laci"][@aria-pressed="false"]//*[@aria-label="Lipat menu samping"]', $kepala)->length);
+        $this->assertSame(1, $xpath->query('.//nav[@data-jejak]', $kepala)->length, 'Jejak di kepala halaman.');
+        $this->assertStringContainsString('Control+K', $xpath->query('.//input[@id="cari-menu"]', $kepala)->item(0)?->getAttribute('aria-keyshortcuts') ?? '');
         $this->assertSame('Dasbor', $this->teks($xpath->query('.//h1[contains(concat(" ", @class, " "), " sr-only ")]', $kepala)->item(0)));
         $cari = $xpath->query('.//*[@data-cari-menu]', $kepala)->item(0);
         $this->assertNotNull($cari, 'Kotak cari menu tidak ada.');
@@ -313,13 +320,19 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertStringContainsString('"' . aset('js/panel-ringkas.js') . '"', $html);
         // Tombol unduh ikon: ketuk dulu untuk menampilkan teks di layar sentuh (F11-13, K177).
         $this->assertStringContainsString('"' . aset('js/tombol-unduh.js') . '"', $html);
-        $keluar = $xpath->query('.//button[@data-keluar-admin]', $kepala)->item(0);
+
+        // Kartu akun di bawah sidebar (K305 butir 1): inisial, nama (ke Akun),
+        // peran, tautan halaman depan (tab baru), dan Keluar ikon saja.
+        $akun = $xpath->query('//aside[@id="menu-laci"]//*[@data-akun-admin]')->item(0);
+        $this->assertNotNull($akun);
+        $this->assertSame('AU', $this->teks($xpath->query('.//*[contains(@class, "menu-admin-inisial")]', $akun)->item(0)));
+        $this->assertSame(site_url('admin/akun'), $xpath->query('.//a[@data-nama-admin]', $akun)->item(0)?->getAttribute('href'));
+        $this->assertStringContainsString('Admin Uji', $this->teks($akun));
+        $keluar = $xpath->query('.//form[@method="post"]//button[@type="submit"][@data-keluar-admin]', $akun)->item(0);
         $this->assertNotNull($keluar);
         $this->assertSame('Keluar', $this->teks($keluar));
-        $this->assertStringContainsString('max-sm:sr-only', $xpath->query('.//span', $keluar)->item(0)?->getAttribute('class') ?? '');
-        $this->assertSame(site_url('admin/akun'), $xpath->query('.//a[@data-nama-admin]', $kepala)->item(0)?->getAttribute('href'));
-        $this->assertStringContainsString('Admin Uji', $this->teks($kepala));
-        $this->assertSame(1, $xpath->query('.//form[@method="post"]//button[@type="submit"][contains(., "Keluar")]', $kepala)->length);
+        $this->assertSame('_blank', $xpath->query('.//a[@data-menu-halaman-depan]', $akun)->item(0)?->getAttribute('target'));
+        $this->assertSame(site_url('/'), $xpath->query('.//a[@data-menu-halaman-depan]', $akun)->item(0)?->getAttribute('href'));
         $this->assertFormulirKeluarBerCsrf($xpath);
 
         // Di ponsel menu samping menjadi laci yang dibuka tombol menu di kepala
@@ -350,48 +363,45 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertStringContainsString('text-oranye-500', $xpath->query('.//a[@aria-current="page"]//*[name()="svg"]', $bawah)->item(0)?->getAttribute('class') ?? '');
         $this->assertStringContainsString('text-oranye-600', $xpath->query('.//a[@aria-current="page"]', $bawah)->item(0)?->getAttribute('class') ?? '');
 
-        // Menu samping berkelompok (rencana Tahap 9), lalu daftar akhir (K102).
+        // Menu samping berkelompok menurut tahap acara (K305 butir 2, F15-37).
         $this->assertSame(self::menuSamping(), $this->kelompokMenu($xpath, $samping));
-        // Kelompok tetap yang harus selalu ada (rencana Tahap 9, F12-01).
-        $this->assertSame(['Pendaftaran', 'Daftar ulang', 'Hari lomba', 'Hasil', 'Konten', 'Pengaturan'], array_keys(self::menuSamping()));
+        // Selama pendaftaran belum ditutup, Pendaftaran di atas Hari lomba dan Hasil.
+        $this->assertSame(['Dasbor', 'Pendaftaran', 'Hari lomba', 'Hasil', 'Situs', 'Pengaturan'], array_keys(self::menuSamping()));
+        $this->assertSame(['Dasbor', 'Hari lomba', 'Hasil', 'Pendaftaran', 'Situs', 'Pengaturan'], array_keys(MenuAdmin::kelompok(true)));
+        $this->assertSame(['Dasbor', 'Pendaftaran', 'Hari lomba', 'Hasil', 'Situs'], array_map(static fn (DOMElement $k): string => $k->getAttribute('data-menu-kelompok'), iterator_to_array($xpath->query('.//*[@data-menu-bagian="atas"]/*[@data-menu-kelompok]', $samping))));
+        // Pengaturan di bagian bawah, kelompok tanpa label; label kelompok lain kecil abu-abu.
+        $this->assertSame(1, $xpath->query('.//*[@data-menu-bagian="bawah"]/*[@data-menu-kelompok="Pengaturan"]', $samping)->length);
+        $this->assertSame(['Pendaftaran', 'Hari lomba', 'Hasil', 'Situs'], array_map($this->teks(...), iterator_to_array($xpath->query('.//p[contains(@class, "menu-admin-judul")]', $samping))));
 
-        // Submenu (F10-03): tertutup bila tidak memuat halaman aktif.
+        // Anggota tab dan anak (F15-37): tautan tersembunyi untuk pencarian menu.
         $anak = [];
         foreach ($xpath->query('.//a[@data-menu-anak]', $samping) as $tautan) {
             $anak[] = $tautan->getAttribute('data-menu-tautan');
+            $this->assertNotNull($xpath->query('ancestor::ul[@data-menu-anggota][@hidden]', $tautan)->item(0), $tautan->getAttribute('data-menu-tautan'));
         }
         $this->assertSame(self::anakMenuSamping(), $anak);
-        $this->assertContains('admin/pengaturan/cadangan', $anak);
-        foreach ($xpath->query('.//button[@data-lipat]', $samping) as $tombol) {
-            $daftar = $xpath->query('//*[@id="' . $tombol->getAttribute('aria-controls') . '"]')->item(0);
-            $this->assertNotNull($daftar, $tombol->getAttribute('data-lipat'));
-            $this->assertSame($daftar->hasAttribute('hidden') ? 'false' : 'true', $tombol->getAttribute('aria-expanded'));
+        foreach (['admin/pengaturan/cadangan', 'admin/klasemen', 'admin/atlet-ditolak', 'admin/analitik', 'admin/pengecekan', 'admin/notifikasi'] as $alamat) {
+            $this->assertContains($alamat, $anak);
         }
-        // Kelompok Daftar ulang (F12-01) ikut terbuka.
-        $this->assertSame(5, $xpath->query('.//button[starts-with(@data-lipat, "kelompok-")][@aria-expanded="true"]', $samping)->length, 'Kelompok terbuka tanpa JavaScript.');
-        $this->assertSame(1, $xpath->query('.//button[@data-lipat="kelompok-pendaftaran"][@data-lipat-aktif]', $samping)->length, 'Kelompok halaman aktif selalu terbuka.');
-        $this->assertSame(0, $xpath->query('.//button[starts-with(@data-lipat, "butir-")][@aria-expanded="true"]', $samping)->length);
-        $this->assertStringContainsString('"' . aset('js/menu-admin.js') . '"', $html);
+        $this->assertSame(0, $xpath->query('.//button[@data-lipat]', $samping)->length, 'Tanpa submenu lipat.');
+        $this->assertSame(1, $xpath->query('//head/script[@src="' . aset('js/menu-admin.js') . '"]')->length, 'Skrip lipat sidebar dimuat di head.');
 
-        // Warna merek (K154): sidebar biru tua, pojok kiri atas biru berisi logo resmi.
-        $this->assertStringContainsString('bg-primary-900', $laci->getAttribute('class'));
+        // Sidebar terang (K305 butir 1, menggantikan biru tua K154): logo resmi
+        // (tanpa logo: ikon pengganti) tanpa wadah berlatar.
+        $this->assertStringContainsString('menu-admin', $laci->getAttribute('class'));
+        $this->assertStringNotContainsString('bg-primary-900', $laci->getAttribute('class'));
+        $this->assertStringContainsString('w-64', $laci->getAttribute('class'));
         $pojok = $xpath->query('.//*[@data-pojok-admin]', $laci)->item(0);
         $this->assertNotNull($pojok);
-        $this->assertStringContainsString('bg-primary-700', $pojok->getAttribute('class'));
-        // Logo resmi bila ada (tanpa logo: ikon pengganti), langsung di latar biru tanpa wadah berlatar (F10-08).
+        $this->assertStringNotContainsString('bg-primary-700', $pojok->getAttribute('class'));
         $this->assertSame(1, $xpath->query('.//a[@data-merek-admin]/span[.//img[@data-logo-merek] or .//*[name()="svg"]]', $pojok)->length);
         $this->assertSame(0, $xpath->query('.//a[@data-merek-admin]//*[contains(@class, "bg-white")]', $pojok)->length);
 
         // Jejak navigasi bawaan dari menu (F10-03).
         $this->assertSame(['Dasbor'], $this->labelJejak($xpath));
         $this->assertSame(0, $xpath->query('//nav[@data-jejak]//*[name()="use"][contains(@href, "#house")]')->length, 'Jejak tanpa ikon rumah.');
-        $akhir = $xpath->query('.//*[@data-menu-akhir]', $samping)->item(0);
-        $this->assertNotNull($akhir);
-        $this->assertSame([
-            ['Pengecekan', site_url('admin/pengecekan'), ''],
-            ['Lihat halaman depan (tab baru)', site_url('/'), ''],
-        ], $this->daftarMenu($xpath, $akhir));
-        $this->assertSame('_blank', $xpath->query('.//a[@data-menu-tautan="/"]', $akhir)->item(0)?->getAttribute('target'));
+        // Dasbor tanpa baris tab.
+        $this->assertSame(0, $xpath->query('//*[@data-tab-menu]')->length);
 
         // Ikon dekoratif disembunyikan dari pembaca layar.
         foreach ($xpath->query('//nav[@data-menu-admin]//*[name()="svg"]') as $ikon) {
@@ -423,7 +433,9 @@ final class TataLetakHalamanTest extends UjiBasisData
         $pengecekan = $this->xpath($this->withSession(UjiHalaman::SESI_ADMIN)->get('admin/pengecekan')->getBody());
         $this->assertSame(1, $pengecekan->query('//body[@data-tata="tw"]')->length);
         $this->assertSame(1, $pengecekan->query('//main//*[@data-tanpa-gambar][@role="img"]')->length);
-        $this->assertSame(1, $pengecekan->query('//nav[@data-menu-admin="samping"]//a[@aria-current="page"][@data-menu-tautan="admin/pengecekan"]')->length);
+        // Pengecekan anggota Dasbor (F15-37): butir Dasbor menyala, jejak Dasbor › Pengecekan.
+        $this->assertSame(1, $pengecekan->query('//nav[@data-menu-admin="samping"]//a[@aria-current="page"][@data-menu-tautan="admin/dasbor"]')->length);
+        $this->assertSame(['Dasbor', 'Pengecekan'], $this->labelJejak($pengecekan));
     }
 
     public function testPenandaMenuAktifMengikutiAlamat(): void
@@ -438,11 +450,9 @@ final class TataLetakHalamanTest extends UjiBasisData
         $xpath = $this->xpath($this->renderDiAlamat('admin/lain', 'Tests\Support\Views\contoh_admin'));
         $this->assertSame(0, $xpath->query('//nav[@data-menu-admin]//*[@aria-current]')->length);
         $this->assertSame(['Dasbor', 'Judul Contoh admin'], $this->labelJejak($xpath));
-        // Tautan menu bawah (K174), butir dan anak submenu di menu samping, dan
-        // daftar akhir (K102) ditambah tautan halaman depan publik.
-        $butir = array_merge(...array_values(MenuAdmin::kelompok()));
+        // Tautan menu bawah (K174), butir dan anggotanya di menu samping.
         $this->assertSame(
-            count(MenuAdmin::bawah()) + count($butir) + count(self::anakMenuSamping()) + count(MenuAdmin::akhir()) + 1,
+            count(MenuAdmin::bawah()) + count(MenuAdmin::semuaButir()) + count(self::anakMenuSamping()),
             $xpath->query('//a[@data-menu-tautan]')->length,
         );
 
@@ -450,16 +460,19 @@ final class TataLetakHalamanTest extends UjiBasisData
         $xpath = $this->xpath($this->renderDiAlamat('admin/dasborlain', 'Tests\Support\Views\contoh_admin'));
         $this->assertSame(0, $xpath->query('//nav[@data-menu-admin]//*[@aria-current]')->length);
 
-        // Butir yang alamatnya paling cocok menang: Konten dan Videotron di bawah
-        // admin/pengaturan tidak ikut menandai Pengaturan.
+        // Halaman yang alamatnya paling cocok menang, lalu butir yang memuatnya
+        // menyala (F15-37): Konten dan Videotron di bawah admin/pengaturan tidak
+        // ikut menandai Pengaturan; tab menandai butirnya.
         foreach ([
-            'admin/pengaturan/galeri/3/ubah'   => 'admin/pengaturan/galeri',
-            'admin/pengaturan/bantuan'         => 'admin/pengaturan/bantuan',
+            'admin/pengaturan/galeri/3/ubah'   => 'admin/pengaturan/halaman-depan',
+            'admin/pengaturan/bantuan'         => 'admin/pengaturan/halaman-depan',
             'admin/pengaturan/videotron'       => 'admin/pengaturan/videotron',
-            'admin/pengaturan/acara'           => 'admin/pengaturan/acara',
-            'admin/pengaturan/jadwal/3/ubah'   => 'admin/pengaturan/jadwal',
-            'admin/sekolah/usulan'             => 'admin/sekolah/usulan',
+            'admin/pengaturan/acara'           => 'admin/pengaturan',
+            'admin/pengaturan/jadwal/3/ubah'   => 'admin/pengaturan',
+            'admin/sekolah/usulan'             => 'admin/sekolah',
             'admin/nomor-atlet/cetak/contoh'   => 'admin/nomor-atlet/cetak',
+            'admin/atlet/nomor-dada'           => 'admin/nomor-atlet/cetak',
+            'admin/klasemen'                   => 'admin/hasil',
             'admin/seri/babak/4'               => 'admin/seri',
         ] as $alamat => $butir) {
             $xpath = $this->xpath($this->renderDiAlamat($alamat, 'Tests\Support\Views\contoh_admin'));
@@ -471,9 +484,9 @@ final class TataLetakHalamanTest extends UjiBasisData
 
             $this->assertSame([$butir], $aktif, $alamat);
 
-            // Menu bawah: Pengaturan menyala di semua halaman berpil Pengaturan (K174 butir 3).
+            // Menu bawah menyala bila butirnya ada di menu bawah (K157, F15-37).
             $bawah = $xpath->query('//nav[@data-menu-admin="bawah"]//a[@aria-current="page"]')->item(0)?->getAttribute('data-menu-tautan');
-            $this->assertSame(str_starts_with($alamat, 'admin/pengaturan/') ? 'admin/pengaturan' : null, $bawah, $alamat);
+            $this->assertSame($butir === 'admin/pengaturan' ? 'admin/pengaturan' : null, $bawah, $alamat);
         }
     }
 
@@ -502,11 +515,14 @@ final class TataLetakHalamanTest extends UjiBasisData
 
         // Judul yang sama dengan butir menu tidak diulang.
         $this->assertSame([['label' => 'Pengaturan', 'alamat' => 'admin/pengaturan'], ['label' => 'Data acara']], $this->jejakDiAlamat('admin/pengaturan/acara', 'Data acara'));
-        $this->assertSame([['label' => 'Sekolah', 'alamat' => 'admin/sekolah'], ['label' => 'Usulan sekolah']], $this->jejakDiAlamat('admin/sekolah/usulan', 'Usulan Nama Sekolah'));
+        $this->assertSame([['label' => 'Sekolah', 'alamat' => 'admin/sekolah'], ['label' => 'Usulan']], $this->jejakDiAlamat('admin/sekolah/usulan', 'Usulan Nama Sekolah'));
+        // Jejak mengikuti butir dan tab (F15-37).
+        $this->assertSame([['label' => 'Hasil lomba', 'alamat' => 'admin/hasil'], ['label' => 'Klasemen']], $this->jejakDiAlamat('admin/klasemen', 'Klasemen juara umum'));
+        $this->assertSame([['label' => 'Juri dan wasit']], $this->jejakDiAlamat('admin/juri', 'Lembar juri'));
         // Halaman butir menu itu sendiri memakai label menu atau pil (K174 butir 2).
         $this->assertSame([['label' => 'Pendaftaran']], $this->jejakDiAlamat('admin/pendaftaran', 'Daftar pendaftaran'));
-        $this->assertSame([['label' => 'Pengaturan', 'alamat' => 'admin/pengaturan'], ['label' => 'Videotron']], $this->jejakDiAlamat('admin/pengaturan/videotron', 'Pengaturan videotron'));
-        $this->assertSame([['label' => 'Pengaturan', 'alamat' => 'admin/pengaturan'], ['label' => 'Galeri', 'alamat' => 'admin/pengaturan/galeri'], ['label' => 'Ubah album']], $this->jejakDiAlamat('admin/pengaturan/galeri/3/ubah', 'Ubah album'));
+        $this->assertSame([['label' => 'Videotron']], $this->jejakDiAlamat('admin/pengaturan/videotron', 'Pengaturan videotron'));
+        $this->assertSame([['label' => 'Konten halaman publik', 'alamat' => 'admin/pengaturan/halaman-depan'], ['label' => 'Galeri', 'alamat' => 'admin/pengaturan/galeri'], ['label' => 'Ubah album']], $this->jejakDiAlamat('admin/pengaturan/galeri/3/ubah', 'Ubah album'));
     }
 
     /**

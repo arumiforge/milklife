@@ -173,7 +173,7 @@ final class PeranJuriTest extends UjiBasisData
             iterator_to_array($xpath->query('//nav[@data-menu-admin="' . $tempat . '"]//a[@data-menu-tautan]')),
         )));
 
-        $this->assertSame(['admin/juri', 'admin/akun', '/'], $tautan('samping'));
+        $this->assertSame(['admin/juri', 'admin/akun'], $tautan('samping'));
         $this->assertSame(['admin/juri', 'admin/akun'], $tautan('bawah'));
         $this->assertSame(0, $xpath->query('//main//a[contains(@href, "admin/hasil")]')->length, 'Tanpa tautan ke Hasil lomba.');
         $this->assertSame('Panel juri', trim($xpath->query('//*[@data-merek-admin]//span[contains(@class, "text-xs")]')->item(0)->textContent));
@@ -293,7 +293,7 @@ final class PeranJuriTest extends UjiBasisData
             iterator_to_array($xpath->query('//nav[@data-menu-admin="' . $tempat . '"]//a[@data-menu-tautan]')),
         )));
 
-        $this->assertSame(['admin/wasit', 'admin/akun', '/'], $tautan('samping'));
+        $this->assertSame(['admin/wasit', 'admin/akun'], $tautan('samping'));
         $this->assertSame(['admin/wasit', 'admin/akun'], $tautan('bawah'));
         $this->assertSame(0, $xpath->query('//main//a[contains(@href, "admin/hasil")]')->length, 'Tanpa tautan ke Hasil lomba.');
         $this->assertSame('Panel wasit', trim($xpath->query('//*[@data-merek-admin]//span[contains(@class, "text-xs")]')->item(0)->textContent));

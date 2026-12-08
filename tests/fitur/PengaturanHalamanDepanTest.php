@@ -54,7 +54,7 @@ final class PengaturanHalamanDepanTest extends UjiBasisData
         $hasil->assertSee('Gambar dan logo');
 
         $xpath = $this->xpathDari($hasil);
-        $this->assertSame(1, $xpath->query('//nav[@aria-label="Navigasi pengaturan"]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@data-tab-menu="admin/pengaturan/halaman-depan"]//a[@aria-current="page"][contains(., "Halaman depan")]')->length);
         $this->assertSame('multipart/form-data', $xpath->query('//form[@action="' . site_url(self::ALAMAT) . '"]')->item(0)?->getAttribute('enctype'));
 
         foreach (array_keys(HalamanDepanController::GAMBAR) as $kunci) {

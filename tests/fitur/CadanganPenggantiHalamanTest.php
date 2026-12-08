@@ -47,15 +47,16 @@ final class CadanganPenggantiHalamanTest extends UjiBasisData
 
     public function testMenuTabDanKeadaanKosong(): void
     {
-        $alamat = array_column(MenuAdmin::kelompok()['Hari lomba'], 'alamat');
-        $this->assertSame(array_search('admin/nomor-atlet/cetak', $alamat, true) + 1, array_search(self::ALAMAT, $alamat, true), 'Tepat sesudah Cetak BIB.');
+        // Tab Cadangan dan pengganti di butir BIB (F15-37).
+        $this->assertSame('BIB', MenuAdmin::butirAktif(self::ALAMAT)['label'] ?? null);
 
         foreach (['' => 'bib', '/regu' => 'regu', '/ganti-atlet' => 'ganti-atlet'] as $akhir => $tab) {
             $hasil = $this->bukaSebagaiAdmin(self::ALAMAT . $akhir);
             $hasil->assertOK();
             $xpath = $this->xpathDari($hasil);
 
-            $this->assertSame(1, $xpath->query('//nav[@data-menu-admin="samping"]//a[@aria-current="page"][@data-menu-tautan="' . self::ALAMAT . '"]')->length, "Menu menyala di tab {$tab}.");
+            $this->assertSame(1, $xpath->query('//nav[@data-menu-admin="samping"]//a[@aria-current="page"][@data-menu-tautan="admin/nomor-atlet/cetak"]')->length, "Menu menyala di tab {$tab}.");
+            $this->assertSame(1, $xpath->query('//nav[@data-tab-menu]//a[@aria-current="page"][@href="' . site_url(self::ALAMAT) . '"]')->length, "Tab menu di tab {$tab}.");
             $this->assertSame(3, $xpath->query('//nav[@data-tab-cadangan]//a[@data-tab]')->length);
             $this->assertSame(1, $xpath->query('//nav[@data-tab-cadangan]//a[@aria-current="page"][@data-tab="' . $tab . '"]')->length);
         }

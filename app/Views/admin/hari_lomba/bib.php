@@ -46,8 +46,6 @@ $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
-    <?= view('admin/hari_lomba/_tab', ['aktif' => 'admin/nomor-atlet/cetak'], ['saveData' => false]) ?>
-
     <div class="flex items-center gap-4">
         <p class="flex-1 text-gray-700">
             Satu nomor atlet (BIB) seukuran setengah A4 mendatar (210 × 148,5 mm). PDF memuat dua BIB per halaman A4. Potong di garis putus-putus.

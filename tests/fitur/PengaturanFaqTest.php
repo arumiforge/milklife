@@ -68,7 +68,7 @@ final class PengaturanFaqTest extends UjiBasisData
         $hasil->assertOK();
 
         $xpath = $this->xpathDari($hasil);
-        $this->assertSame(1, $xpath->query('//nav[@aria-label="Navigasi pengaturan"]//a[@aria-current="page"][contains(., "Bantuan")]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@data-tab-menu="admin/pengaturan/halaman-depan"]//a[@aria-current="page"][contains(., "Bantuan")]')->length);
         $this->assertSame(1, $xpath->query('//form[@action="' . site_url(self::ALAMAT . '/bawaan') . '"]//button[contains(., "Pasang tanya-jawab bawaan")]')->length);
 
         foreach (FaqModel::KATEGORI as $kunci => $kategori) {

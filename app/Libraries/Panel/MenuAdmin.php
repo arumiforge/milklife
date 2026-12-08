@@ -3,127 +3,230 @@
 namespace App\Libraries\Panel;
 
 use App\Controllers\Admin\Pengaturan\BerandaPengaturanController;
+use App\Libraries\BukaTutupPendaftaran;
+use App\Libraries\DataKelengkapan;
 use App\Libraries\SesiAdmin;
+use CodeIgniter\I18n\Time;
+use Throwable;
 
 /**
- * Menu panel admin, satu-satunya tempat butir menu ditulis (F9-14, F10-03).
+ * Menu panel admin, satu-satunya tempat butir menu ditulis (F9-14, F10-03,
+ * F15-37).
  *
- * Dipakai `tata_letak/_menu_admin_tw.php` (tata letak `admin_tw`, Tailwind);
- * menu lama Bootstrap dilepas di F9-17.
+ * Dipakai `tata_letak/_menu_admin_tw.php` dan `tata_letak/admin_tw.php`.
  *
- * Bentuk menu (rencana Tahap 9 dan Tahap 10, "Panel admin"):
- * - sidebar berkelompok: Pendaftaran, Daftar ulang (F12-01), Hari lomba, Hasil,
- *   Konten, Pengaturan,
- *   lalu daftar akhir (Pengecekan, Lihat halaman depan) di bagian bawahnya
- *   (K102). Kelompok dan submenu bisa dilipat (F10-03,
- *   `aset/js/menu-admin.js`). Di ponsel sidebar menjadi laci yang dibuka
- *   tombol menu di kepala halaman (K131, K133);
- * - menu bawah ponsel: butir bertanda `bawah`, tepat 5 butir: Dasbor,
- *   Pendaftaran, Atlet, Rekap, Pengaturan (K174 butir 3, menggantikan butir
- *   Menu K157). Sidebar tetap dibuka tombol menu di kepala halaman.
+ * Bentuk menu (K305 butir 1 dan 2, F15-37): sidebar terang sekitar 15 butir
+ * menurut tahap acara. Dasbor; Hari lomba: Jadwal pertandingan, Heat dan
+ * lintasan, Juri dan wasit, Daftar ulang, BIB; Hasil: Hasil lomba,
+ * Videotron, Laporan akhir; Pendaftaran: Pendaftaran, Atlet, Sekolah, Rekap;
+ * Situs: Konten halaman publik; di bagian bawah sidebar Pengaturan
+ * (`KELOMPOK_BAWAH`). Selama pendaftaran belum ditutup kelompok Pendaftaran
+ * di atas Hari lomba dan Hasil; setelah ditutup sebaliknya
+ * (`kelompok($hariLombaDulu)`, `hariLombaDulu()`).
+ *
+ * Halaman sejenis digabung menjadi satu butir:
+ * - `tab`: halaman anggota yang tampil sebagai baris tab yang sama di atas isi
+ *   setiap anggotanya (`tata_letak/admin_tw.php`, `komponen('tab')`). Tab
+ *   pertama adalah halaman butir itu sendiri. Alamat halaman tidak berubah.
+ * - `anak`: halaman anggota tanpa baris tab (Pengecekan di bawah Dasbor;
+ *   halaman Pengaturan yang punya pil navigasinya sendiri,
+ *   `admin/pengaturan/_navigasi`).
+ * Butir menyala untuk semua anggotanya; anggota ikut dicari `cari-menu.js`
+ * (tautan tersembunyi di sidebar, `data-menu-anak`).
+ *
+ * Menu bawah ponsel: butir bertanda `bawah`, tepat 5 butir: Dasbor,
+ * Pendaftaran, Atlet, Rekap, Pengaturan (K174 butir 3, K157).
  *
  * Akun juri (F11-16, K181) hanya mendapat kelompok Juri: Lembar juri dan
  * Akun; akun wasit (K223) kelompok Wasit: Isian wasit dan Akun. Keduanya
- * juga di menu bawah, tanpa daftar akhir Pengecekan (lihat `AdminFilter`).
+ * juga di menu bawah (lihat `AdminFilter`).
  *
  * Butir: `label`, `ikon` (nama ikon Lucide), `alamat`, pilihan `label_pendek`
  * (menu bawah), `bawah`, `aktif_juga` (alamat lain yang ikut menandai
- * butir), dan `anak` (submenu: daftar butir `label` dan `alamat`, tanpa
- * ikon). Butir baru cukup ditambahkan di kelompoknya di sini; ikon barunya
- * ditulis juga di penanda `ikon-sprite` di bawah lalu `npm run bangun`.
+ * butir), `tab` dan `anak` (daftar `label`, `alamat`, pilihan `pendek` untuk
+ * label tab di ponsel dan `aktif_juga`; pola `*` boleh, misalnya
+ * `admin/rekap/*`; tab juga tampil di alamat `aktif_juga`). Halaman baru
+ * cukup ditambahkan sebagai butir atau tab di sini; halaman pengaturan baru
+ * cukup ditulis di `BerandaPengaturanController::daftarHalaman()`. Ikon
+ * barunya ditulis juga di penanda `ikon-sprite` di bawah lalu `npm run bangun`.
  *
- * ikon-sprite: layout-dashboard clipboard-check users user-x school chart-column
- * ikon-sprite: scan-qr-code printer list-checks calendar-clock list-ordered clipboard-pen
- * ikon-sprite: trophy medal monitor-play house circle-help images download settings
- * ikon-sprite: clipboard-list external-link chevron-down menu history user-check bell
- * ikon-sprite: notebook-pen user-cog chart-no-axes-combined building-2 id-card user-plus badge-plus award
- * ikon-sprite: file-chart-column
+ * ikon-sprite: layout-dashboard calendar-clock list-ordered clipboard-pen check tag
+ * ikon-sprite: trophy monitor-play file-text inbox users landmark chart-column globe settings
+ * ikon-sprite: notebook-pen user-cog external-link log-out panel-left menu
  */
 final class MenuAdmin
 {
     /**
+     * Kelompok yang tampil di bagian bawah sidebar, di atas kartu akun.
+     */
+    public const KELOMPOK_BAWAH = 'Pengaturan';
+
+    /**
      * Butir menu per kelompok, urut seperti di sidebar.
      *
-     * @return array<string, list<array{label: string, ikon: string, alamat: string, label_pendek?: string, bawah?: bool, aktif_juga?: list<string>, anak?: list<array{label: string, alamat: string}>}>>
+     * @param bool $hariLombaDulu Hari lomba dan Hasil di atas Pendaftaran (setelah pendaftaran ditutup).
+     *
+     * @return array<string, list<array{label: string, ikon: string, alamat: string, label_pendek?: string, bawah?: bool, aktif_juga?: list<string>, tab?: list<array{label: string, alamat: string, pendek?: string, aktif_juga?: list<string>}>, anak?: list<array{label: string, alamat: string, aktif_juga?: list<string>}>}>>
      */
-    public static function kelompok(): array
+    public static function kelompok(bool $hariLombaDulu = false): array
     {
         if (SesiAdmin::terbatas()) {
             return self::kelompokTerbatas();
         }
 
-        $kelompok = [
-            'Pendaftaran' => [
-                ['label' => 'Dasbor', 'ikon' => 'layout-dashboard', 'alamat' => 'admin/dasbor', 'bawah' => true],
-                // Grafik dan tabel lengkap, terpisah dari Dasbor (F13-13).
-                ['label' => 'Analitik', 'ikon' => 'chart-no-axes-combined', 'alamat' => 'admin/analitik'],
-                // Jumlah sekolah, bukan atlet, di tiap kelompok umur (F14-12, K249).
-                ['label' => 'Sekolah per KU', 'ikon' => 'building-2', 'alamat' => 'admin/sekolah-per-ku'],
-                ['label' => 'Pendaftaran', 'ikon' => 'clipboard-check', 'alamat' => 'admin/pendaftaran', 'bawah' => true],
-                // Pendaftaran susulan buatan admin setelah pendaftaran tutup (F14-18, K258).
-                ['label' => 'Pendaftaran susulan', 'label_pendek' => 'Susulan', 'ikon' => 'user-plus', 'alamat' => 'admin/pendaftaran-susulan'],
-                ['label' => 'Atlet', 'ikon' => 'users', 'alamat' => 'admin/atlet', 'bawah' => true, 'anak' => [
-                    ['label' => 'Urutkan BIB', 'alamat' => 'admin/atlet/nomor-dada'],
-                ]],
-                // Atlet yang ditolak panitia, terpisah dari atlet terdaftar (K117).
-                // Hanya di sidebar, tidak di menu bawah (K157, K174).
-                ['label' => 'Atlet ditolak', 'label_pendek' => 'Ditolak', 'ikon' => 'user-x', 'alamat' => 'admin/atlet-ditolak'],
-                // Data sekolah (K97).
-                ['label' => 'Sekolah', 'ikon' => 'school', 'alamat' => 'admin/sekolah', 'anak' => [
-                    ['label' => 'Usulan sekolah', 'alamat' => 'admin/sekolah/usulan'],
-                    ['label' => 'Nama desa', 'alamat' => 'admin/sekolah/nama-desa'],
-                ]],
-                ['label' => 'Rekap', 'ikon' => 'chart-column', 'alamat' => 'admin/rekap', 'bawah' => true],
-                // Semua tindakan admin langsung tampil (F12-07, K203); dulu anak Pendaftaran "Riwayat pendaftaran".
-                ['label' => 'Riwayat', 'ikon' => 'history', 'alamat' => 'admin/riwayat'],
-            ],
-            // Daftar ulang seperti daftar hadir saat ofisial mengambil BIB (F12-01, K195).
-            'Daftar ulang' => [
-                ['label' => 'Daftar ulang', 'ikon' => 'scan-qr-code', 'alamat' => 'admin/daftar-ulang'],
-                ['label' => 'Rekap kehadiran', 'ikon' => 'user-check', 'alamat' => 'admin/daftar-ulang/rekap'],
-            ],
-            // Hari lomba (F8-03), jadwal pertandingan (F9-07), seri dan lintasan (F9-08), lembar juri (F9-09),
-            // foto lembar juri dan isian wasit (F13-02, K223).
-            'Hari lomba' => [
-                ['label' => 'Cetak BIB', 'ikon' => 'printer', 'alamat' => 'admin/nomor-atlet/cetak', 'aktif_juga' => ['admin/nomor-atlet']],
-                // BIB cadangan, cadangan regu, dan riwayat ganti atlet (F14-17, K256).
-                ['label' => 'Cadangan dan pengganti', 'label_pendek' => 'Cadangan', 'ikon' => 'id-card', 'alamat' => 'admin/cadangan-pengganti'],
-                // BIB bernama di luar sistem pendaftaran, tanpa biaya (K268).
-                ['label' => 'BIB khusus', 'ikon' => 'badge-plus', 'alamat' => 'admin/bib-khusus'],
-                ['label' => 'Daftar peserta', 'ikon' => 'list-checks', 'alamat' => 'admin/daftar-peserta'],
-                ['label' => 'Jadwal pertandingan', 'ikon' => 'calendar-clock', 'alamat' => 'admin/jadwal-pertandingan'],
-                ['label' => 'Heat dan lintasan', 'ikon' => 'list-ordered', 'alamat' => 'admin/seri'],
-                ['label' => 'Lembar juri', 'ikon' => 'clipboard-pen', 'alamat' => 'admin/juri'],
-                ['label' => 'Isian wasit', 'ikon' => 'notebook-pen', 'alamat' => 'admin/wasit'],
-                // Rekap juara per UPP untuk panitia dan pembawa acara (F15-17, K276).
-                ['label' => 'Rekap UPP', 'ikon' => 'award', 'alamat' => 'admin/rekap-upp'],
-            ],
-            // Hasil lomba (F8-04), klasemen (F8-05), rekor (F11-06), papan videotron (F9-13).
-            'Hasil' => [
-                ['label' => 'Hasil lomba', 'ikon' => 'trophy', 'alamat' => 'admin/hasil'],
-                ['label' => 'Klasemen', 'ikon' => 'medal', 'alamat' => 'admin/klasemen'],
-                ['label' => 'Rekor', 'ikon' => 'timer', 'alamat' => 'admin/rekor'],
-                // Laporan akhir panitia dan sakelar halaman Ringkasan publik (F15-02, K260 butir 3).
-                ['label' => 'Laporan akhir', 'ikon' => 'file-chart-column', 'alamat' => 'admin/laporan-akhir'],
-                ['label' => 'Videotron', 'ikon' => 'monitor-play', 'alamat' => 'admin/pengaturan/videotron'],
-            ],
-            // Isi halaman publik; halamannya tetap di bawah Pengaturan (F2-05, F2-07, F9-04, F9-06), dan Notifikasi (F12-05).
-            'Konten' => [
-                ['label' => 'Halaman depan', 'ikon' => 'house', 'alamat' => 'admin/pengaturan/halaman-depan'],
-                ['label' => 'Bantuan', 'ikon' => 'circle-help', 'alamat' => 'admin/pengaturan/bantuan'],
-                ['label' => 'Galeri', 'ikon' => 'images', 'alamat' => 'admin/pengaturan/galeri'],
-                ['label' => 'Unduhan', 'ikon' => 'download', 'alamat' => 'admin/pengaturan/unduhan'],
-                // Notifikasi web push ke pengunjung yang mengizinkannya (F12-05, K201).
-                ['label' => 'Notifikasi', 'ikon' => 'bell', 'alamat' => 'admin/notifikasi'],
-            ],
+        $dasbor = [
+            // Pengecekan (K102) anggota Dasbor tanpa baris tab.
+            ['label' => 'Dasbor', 'ikon' => 'layout-dashboard', 'alamat' => 'admin/dasbor', 'bawah' => true, 'anak' => [
+                ['label' => 'Pengecekan', 'alamat' => 'admin/pengecekan'],
+            ]],
         ];
 
+        $hariLomba = [
+            // Jadwal pertandingan (F9-07), heat dan lintasan (F9-08).
+            ['label' => 'Jadwal pertandingan', 'ikon' => 'calendar-clock', 'alamat' => 'admin/jadwal-pertandingan'],
+            ['label' => 'Heat dan lintasan', 'ikon' => 'list-ordered', 'alamat' => 'admin/seri'],
+            // Lembar juri (F9-09), isian wasit (F13-02, K223), rekap juara per UPP (F15-17, K276).
+            ['label' => 'Juri dan wasit', 'ikon' => 'clipboard-pen', 'alamat' => 'admin/juri', 'tab' => [
+                ['label' => 'Lembar juri', 'alamat' => 'admin/juri'],
+                ['label' => 'Isian wasit', 'alamat' => 'admin/wasit'],
+                ['label' => 'Rekap UPP', 'alamat' => 'admin/rekap-upp'],
+            ]],
+            // Daftar ulang seperti daftar hadir saat ofisial mengambil BIB (F12-01, K195).
+            ['label' => 'Daftar ulang', 'ikon' => 'check', 'alamat' => 'admin/daftar-ulang', 'tab' => [
+                ['label' => 'Daftar ulang', 'alamat' => 'admin/daftar-ulang'],
+                ['label' => 'Rekap kehadiran', 'pendek' => 'Rekap', 'alamat' => 'admin/daftar-ulang/rekap', 'aktif_juga' => ['admin/daftar-ulang/rekap/atlet']],
+                ['label' => 'Daftar peserta', 'pendek' => 'Peserta', 'alamat' => 'admin/daftar-peserta'],
+            ]],
+            // Cetak BIB, BIB khusus (K268), cadangan dan ganti atlet (F14-17, K256), urutkan BIB (K111).
+            ['label' => 'BIB', 'ikon' => 'tag', 'alamat' => 'admin/nomor-atlet/cetak', 'tab' => [
+                ['label' => 'Cetak BIB', 'pendek' => 'Cetak', 'alamat' => 'admin/nomor-atlet/cetak', 'aktif_juga' => ['admin/nomor-atlet']],
+                ['label' => 'BIB khusus', 'pendek' => 'Khusus', 'alamat' => 'admin/bib-khusus'],
+                ['label' => 'Cadangan dan pengganti', 'pendek' => 'Cadangan', 'alamat' => 'admin/cadangan-pengganti', 'aktif_juga' => ['admin/cadangan-pengganti/regu', 'admin/cadangan-pengganti/ganti-atlet']],
+                ['label' => 'Urutkan BIB', 'pendek' => 'Urutkan', 'alamat' => 'admin/atlet/nomor-dada'],
+            ]],
+        ];
+
+        $hasil = [
+            // Hasil lomba (F8-04), klasemen (F8-05), rekor (F11-06).
+            ['label' => 'Hasil lomba', 'ikon' => 'trophy', 'alamat' => 'admin/hasil', 'tab' => [
+                ['label' => 'Hasil', 'alamat' => 'admin/hasil'],
+                ['label' => 'Klasemen', 'alamat' => 'admin/klasemen'],
+                ['label' => 'Rekor', 'alamat' => 'admin/rekor'],
+            ]],
+            // Papan videotron (F9-13); halamannya di bawah Pengaturan.
+            ['label' => 'Videotron', 'ikon' => 'monitor-play', 'alamat' => 'admin/pengaturan/videotron'],
+            // Laporan akhir panitia dan sakelar halaman Ringkasan publik (F15-02, K260 butir 3).
+            ['label' => 'Laporan akhir', 'ikon' => 'file-text', 'alamat' => 'admin/laporan-akhir'],
+        ];
+
+        $pendaftaran = [
+            // Pendaftaran susulan (F14-18, K258); riwayat semua tindakan admin (F12-07, K203).
+            ['label' => 'Pendaftaran', 'ikon' => 'inbox', 'alamat' => 'admin/pendaftaran', 'bawah' => true, 'tab' => [
+                ['label' => 'Semua', 'alamat' => 'admin/pendaftaran'],
+                ['label' => 'Susulan', 'alamat' => 'admin/pendaftaran-susulan'],
+                ['label' => 'Riwayat', 'alamat' => 'admin/riwayat'],
+            ]],
+            // Atlet yang ditolak panitia, terpisah dari atlet terdaftar (K117).
+            ['label' => 'Atlet', 'ikon' => 'users', 'alamat' => 'admin/atlet', 'bawah' => true, 'tab' => [
+                ['label' => 'Atlet', 'alamat' => 'admin/atlet'],
+                ['label' => 'Ditolak', 'alamat' => 'admin/atlet-ditolak'],
+            ]],
+            // Data sekolah (K97).
+            ['label' => 'Sekolah', 'ikon' => 'landmark', 'alamat' => 'admin/sekolah', 'tab' => [
+                ['label' => 'Sekolah', 'alamat' => 'admin/sekolah'],
+                ['label' => 'Usulan', 'alamat' => 'admin/sekolah/usulan'],
+                ['label' => 'Nama desa', 'alamat' => 'admin/sekolah/nama-desa'],
+            ]],
+            // Sekolah per KU (F14-12, K249) dan Analitik (F13-13).
+            ['label' => 'Rekap', 'ikon' => 'chart-column', 'alamat' => 'admin/rekap', 'bawah' => true, 'tab' => [
+                ['label' => 'Rekap', 'alamat' => 'admin/rekap', 'aktif_juga' => ['admin/rekap/*']],
+                ['label' => 'Sekolah per KU', 'pendek' => 'Per KU', 'alamat' => 'admin/sekolah-per-ku'],
+                ['label' => 'Analitik', 'alamat' => 'admin/analitik'],
+            ]],
+        ];
+
+        $situs = [
+            // Isi halaman publik (F2-05, F2-07, F9-04, F9-06) dan Notifikasi (F12-05, K201).
+            ['label' => 'Konten halaman publik', 'label_pendek' => 'Konten', 'ikon' => 'globe', 'alamat' => 'admin/pengaturan/halaman-depan', 'tab' => [
+                ['label' => 'Halaman depan', 'alamat' => 'admin/pengaturan/halaman-depan'],
+                ['label' => 'Bantuan', 'alamat' => 'admin/pengaturan/bantuan'],
+                ['label' => 'Galeri', 'alamat' => 'admin/pengaturan/galeri'],
+                ['label' => 'Unduhan', 'alamat' => 'admin/pengaturan/unduhan'],
+                ['label' => 'Notifikasi', 'alamat' => 'admin/notifikasi'],
+            ]],
+        ];
+
+        $kelompok = $hariLombaDulu
+            ? ['Dasbor' => $dasbor, 'Hari lomba' => $hariLomba, 'Hasil' => $hasil, 'Pendaftaran' => $pendaftaran, 'Situs' => $situs]
+            : ['Dasbor' => $dasbor, 'Pendaftaran' => $pendaftaran, 'Hari lomba' => $hariLomba, 'Hasil' => $hasil, 'Situs' => $situs];
+
         return $kelompok + [
-            // Submenu: semua halaman pengaturan dan Akun yang belum ada di kelompok lain (F10-03).
-            'Pengaturan' => [
+            // Semua halaman pengaturan dan Akun yang belum menjadi butir atau tab lain (F10-03).
+            self::KELOMPOK_BAWAH => [
                 ['label' => 'Pengaturan', 'ikon' => 'settings', 'alamat' => 'admin/pengaturan', 'bawah' => true, 'anak' => self::anakPengaturan($kelompok)],
             ],
         ];
+    }
+
+    /**
+     * Apakah kelompok Hari lomba dan Hasil naik di atas Pendaftaran: setelah
+     * pendaftaran ditutup, termasuk mode arsip (K305 butir 2).
+     */
+    public static function hariLombaDulu(): bool
+    {
+        if (SesiAdmin::terbatas()) {
+            return false;
+        }
+
+        try {
+            return (new DataKelengkapan())->bukaTutup()->keadaan() === BukaTutupPendaftaran::DITUTUP;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Angka kecil di kanan butir sidebar (K305 butir 1), alamat butir =>
+     * jumlah, hanya yang lebih dari nol: Juri dan wasit = babak hari ini yang
+     * hasilnya belum diisi; Hasil lomba = nomor yang hasilnya sudah diisi
+     * tetapi belum diterbitkan.
+     *
+     * @return array<string, array{jumlah: int, keterangan: string}>
+     */
+    public static function angka(): array
+    {
+        if (SesiAdmin::terbatas()) {
+            return [];
+        }
+
+        try {
+            $db      = db_connect();
+            $terisi  = '(h.prestasi IS NOT NULL OR h.keterangan IS NOT NULL)';
+            $hariIni = Time::now(config('App')->appTimezone)->format('Y-m-d');
+
+            $babak = (int) $db->table('babak b')
+                ->join('nomor_lomba nl', 'nl.id = b.nomor_lomba_id')
+                ->where('nl.tidak_dilombakan', 0)
+                ->where('b.tanggal', $hariIni)
+                ->where("NOT EXISTS (SELECT 1 FROM {$db->prefixTable('hasil')} h WHERE h.babak_id = b.id AND {$terisi})", null, false)
+                ->countAllResults();
+
+            $nomor = (int) ($db->table('nomor_lomba nl')
+                ->select('COUNT(DISTINCT nl.id) AS jumlah')
+                ->join('babak b', 'b.nomor_lomba_id = nl.id')
+                ->join('hasil h', 'h.babak_id = b.id')
+                ->where('nl.tidak_dilombakan', 0)
+                ->where('nl.hasil_terbit_pada', null)
+                ->where($terisi, null, false)
+                ->get()->getRowArray()['jumlah'] ?? 0);
+        } catch (Throwable) {
+            return [];
+        }
+
+        return array_filter([
+            'admin/juri'  => ['jumlah' => $babak, 'keterangan' => $babak . ' babak hari ini belum ada hasilnya'],
+            'admin/hasil' => ['jumlah' => $nomor, 'keterangan' => $nomor . ' nomor menunggu diterbitkan'],
+        ], static fn (array $satu): bool => $satu['jumlah'] > 0);
     }
 
     /**
@@ -147,8 +250,8 @@ final class MenuAdmin
 
     /**
      * Halaman dari `BerandaPengaturanController::daftarHalaman()` yang belum
-     * menjadi butir di kelompok lain, supaya satu halaman tidak tampil dua
-     * kali di sidebar.
+     * menjadi butir atau tab di kelompok lain, supaya satu halaman hanya
+     * milik satu butir. Halaman pengaturan baru otomatis masuk ke sini.
      *
      * @param array<string, list<array<string, mixed>>> $kelompok
      *
@@ -156,8 +259,13 @@ final class MenuAdmin
      */
     private static function anakPengaturan(array $kelompok): array
     {
-        $sudahAda = array_column(array_merge(...array_values($kelompok)), 'alamat');
-        $anak     = [];
+        $sudahAda = [];
+
+        foreach (array_merge(...array_values($kelompok)) as $butir) {
+            $sudahAda = [...$sudahAda, $butir['alamat'], ...array_column(self::anggota($butir), 'alamat')];
+        }
+
+        $anak = [];
 
         foreach (BerandaPengaturanController::daftarHalaman() as $halaman) {
             if (! in_array($halaman['alamat'], $sudahAda, true)) {
@@ -169,73 +277,69 @@ final class MenuAdmin
     }
 
     /**
-     * Daftar akhir sidebar (K102). Tautan halaman depan publik (tab baru)
-     * ditulis di view karena bentuknya lain.
+     * Halaman anggota butir: tab lalu anak.
      *
-     * @return list<array{label: string, ikon: string, alamat: string}>
+     * @param array<string, mixed> $butir
+     *
+     * @return list<array{label: string, alamat: string, pendek?: string, aktif_juga?: list<string>}>
      */
-    public static function akhir(): array
+    public static function anggota(array $butir): array
     {
-        if (SesiAdmin::terbatas()) {
-            return [];
-        }
+        return [...($butir['tab'] ?? []), ...($butir['anak'] ?? [])];
+    }
 
-        return [
-            ['label' => 'Pengecekan', 'ikon' => 'clipboard-list', 'alamat' => 'admin/pengecekan'],
-        ];
+    /**
+     * Semua butir menu dalam satu daftar datar, urut seperti `kelompok()`.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function semuaButir(): array
+    {
+        return array_merge(...array_values(self::kelompok()));
     }
 
     /**
      * Butir menu bawah ponsel bertanda `bawah` (susunan K174 butir 3, gaya
      * butir aktif K133): Dasbor, Pendaftaran, Atlet, Rekap, Pengaturan.
      *
-     * @return list<array{label: string, ikon: string, alamat: string, label_pendek?: string, bawah?: bool, aktif_juga?: list<string>, anak?: list<array{label: string, alamat: string}>}>
+     * @return list<array<string, mixed>>
      */
     public static function bawah(): array
     {
-        return array_values(array_filter(
-            array_merge(...array_values(self::kelompok())),
-            static fn (array $butir): bool => ! empty($butir['bawah']),
-        ));
+        return array_values(array_filter(self::semuaButir(), static fn (array $butir): bool => ! empty($butir['bawah'])));
     }
 
     /**
-     * Apakah butir ini, atau salah satu anaknya, sedang aktif.
+     * Apakah butir ini, atau salah satu anggotanya, sedang aktif.
      *
-     * @param array{alamat: string, anak?: list<array{label: string, alamat: string}>} $butir
+     * @param array<string, mixed> $butir
      */
     public static function memuat(array $butir, ?string $aktif): bool
     {
-        return $aktif !== null && in_array($aktif, [$butir['alamat'], ...array_column($butir['anak'] ?? [], 'alamat')], true);
+        return $aktif !== null && in_array($aktif, [$butir['alamat'], ...array_column(self::anggota($butir), 'alamat')], true);
     }
 
     /**
-     * Apakah butir menu bawah ini sedang aktif. Pengaturan ikut menyala di
-     * semua halaman yang punya pil navigasi Pengaturan (`admin/pengaturan/…`
-     * dan Akun), termasuk yang di sidebar ada di kelompok Konten atau Hasil,
-     * sejalan dengan jejaknya (`halamanPengaturan()`).
+     * Apakah butir menu bawah ini sedang aktif: sama dengan sidebar, jadi
+     * menu bawah menaut ke butir yang setara (K157, F15-37).
      *
-     * @param array{alamat: string, anak?: list<array{label: string, alamat: string}>} $butir
+     * @param array<string, mixed> $butir
      */
     public static function aktifDiBawah(array $butir, ?string $aktif): bool
     {
-        if ($butir['alamat'] === 'admin/pengaturan' && ! SesiAdmin::terbatas()) {
-            return url_is('admin/pengaturan') || self::halamanPengaturan() !== null;
-        }
-
         return self::memuat($butir, $aktif);
     }
 
     /**
-     * Alamat butir (atau anak butir) yang sedang aktif, atau null.
+     * Alamat halaman menu (butir, tab, atau anak) yang sedang aktif, atau null.
      *
-     * Di rincian pendaftaran dan turunannya, butir aktif mengikuti asal
-     * halamannya (`AsalRincian`, K117). Selain itu dipilih butir yang
+     * Di rincian pendaftaran dan turunannya, halaman aktif mengikuti asal
+     * halamannya (`AsalRincian`, K117). Selain itu dipilih halaman yang
      * alamatnya (atau salah satu `aktif_juga`) sama dengan alamat sekarang
      * atau induknya; bila beberapa cocok, yang alamatnya paling panjang
-     * menang, jadi `admin/pengaturan/galeri` menandai Galeri, bukan
-     * Pengaturan, dan `admin/sekolah/usulan` menandai anak Usulan, bukan
-     * Sekolah.
+     * menang, jadi `admin/pengaturan/galeri` menandai Galeri (Konten), bukan
+     * Pengaturan, dan `admin/atlet/nomor-dada` menandai Urutkan BIB, bukan
+     * Atlet.
      */
     public static function alamatAktif(): ?string
     {
@@ -248,10 +352,10 @@ final class MenuAdmin
         $terbaik = null;
         $panjang = -1;
 
-        foreach (self::semuaButir() as $butir) {
-            foreach ([$butir['alamat'], ...($butir['aktif_juga'] ?? [])] as $alamat) {
+        foreach (self::semuaHalaman() as $halaman) {
+            foreach ([$halaman['alamat'], ...($halaman['aktif_juga'] ?? [])] as $alamat) {
                 if ((url_is($alamat) || url_is($alamat . '/*')) && strlen($alamat) > $panjang) {
-                    $terbaik = $butir['alamat'];
+                    $terbaik = $halaman['alamat'];
                     $panjang = strlen($alamat);
                 }
             }
@@ -261,14 +365,65 @@ final class MenuAdmin
     }
 
     /**
+     * Butir yang memuat halaman aktif, atau null.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function butirAktif(?string $aktif = null): ?array
+    {
+        $aktif ??= self::alamatAktif();
+
+        foreach (self::semuaButir() as $butir) {
+            if (self::memuat($butir, $aktif)) {
+                return $butir;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Baris tab untuk halaman ini (F15-37): butir yang aktif dan tab-tabnya
+     * dengan tab sekarang ditandai, atau null bila butirnya tidak bertab
+     * atau halaman ini bukan halaman tab itu sendiri (misalnya rincian atau
+     * formulir ubah, yang cukup memakai jejak).
+     *
+     * @return array{butir: array<string, mixed>, tab: list<array{label: string, alamat: string, pendek?: string, aktif: bool}>}|null
+     */
+    public static function barisTab(): ?array
+    {
+        $butir = self::butirAktif();
+
+        if ($butir === null || empty($butir['tab'])) {
+            return null;
+        }
+
+        $ada = false;
+        $tab = [];
+
+        foreach ($butir['tab'] as $satu) {
+            $kini = false;
+
+            foreach ([$satu['alamat'], ...($satu['aktif_juga'] ?? [])] as $alamat) {
+                $kini = $kini || url_is($alamat);
+            }
+
+            $ada   = $ada || $kini;
+            $tab[] = $satu + ['aktif' => $kini];
+        }
+
+        return $ada ? ['butir' => $butir, 'tab' => $tab] : null;
+    }
+
+    /**
      * Jejak navigasi bawaan untuk halaman yang tidak menulis jejaknya
-     * sendiri (F10-03), untuk `admin/_jejak_tw`: butir induk (bila halaman
-     * ini anak submenu), butir menu yang aktif, lalu judul halaman. Bila
-     * halaman ini halaman butir itu sendiri, butir terakhir memakai label
-     * butir menu (atau label pil Pengaturan), bukan judul halaman. Contoh: `admin/pengaturan/jadwal/3/ubah` menjadi Pengaturan ›
-     * Agenda › Ubah Agenda. Halaman pengaturan selalu lewat Pengaturan
-     * (`halamanPengaturan()`). Butir "Dasbor" di depan ditambahkan
-     * `admin/_jejak_tw`.
+     * sendiri (F10-03, F15-37), untuk `admin/_jejak_tw`: butir menu yang
+     * aktif, tab atau anak yang aktif (bila bukan halaman butir itu
+     * sendiri), lalu judul halaman. Bila halaman ini halaman menu itu
+     * sendiri, butir terakhir memakai label menu, bukan judul halaman.
+     * Contoh: `admin/pengaturan/jadwal/3/ubah` menjadi Pengaturan › Agenda ›
+     * Ubah Agenda; `admin/klasemen` menjadi Hasil lomba › Klasemen. Butir
+     * "Dasbor" di depan ditambahkan `admin/_jejak_tw`.
      *
      * @param string $judul Judul halaman, teks biasa.
      *
@@ -276,13 +431,13 @@ final class MenuAdmin
      */
     public static function jejak(string $judul): array
     {
-        [$jejak, $kini] = self::halamanPengaturan() ?? self::rantaiMenu();
+        [$jejak, $kini] = self::rantaiMenu();
 
         if ($kini !== null && ! url_is($kini['alamat'])) {
             $jejak[] = $kini;
         } elseif ($kini !== null) {
-            // Halaman butir itu sendiri: label menu atau pil, bukan judul halaman,
-            // supaya jejak sama dengan sidebar dan pil navigasi (K174 butir 2).
+            // Halaman menu itu sendiri: label menu, bukan judul halaman,
+            // supaya jejak sama dengan sidebar dan tab (K174 butir 2).
             $judul = $kini['label'];
         }
 
@@ -298,79 +453,46 @@ final class MenuAdmin
     }
 
     /**
-     * Rantai menu untuk jejak: butir induk (bila halaman ini anak submenu)
-     * dan butir yang aktif (`kini`), atau `kini` null bila tidak ada butir
-     * yang aktif.
+     * Rantai menu untuk jejak: butir (bila halaman aktif anggotanya) dan
+     * halaman menu yang aktif (`kini`), atau `kini` null bila tidak ada.
      *
      * @return array{0: list<array{label: string, alamat: string}>, 1: array{label: string, alamat: string}|null}
      */
     private static function rantaiMenu(): array
     {
         $aktif = self::alamatAktif();
+        $butir = self::butirAktif($aktif);
 
-        foreach ([...array_merge(...array_values(self::kelompok())), ...self::akhir()] as $butir) {
-            if (! self::memuat($butir, $aktif)) {
-                continue;
-            }
-
-            $jejak = [];
-            $kini  = ['label' => $butir['label'], 'alamat' => $butir['alamat']];
-
-            foreach ($butir['anak'] ?? [] as $anak) {
-                if ($anak['alamat'] === $aktif) {
-                    $jejak[] = $kini;
-                    $kini    = ['label' => $anak['label'], 'alamat' => $anak['alamat']];
-                }
-            }
-
-            return [$jejak, $kini];
+        if ($butir === null) {
+            return [[], null];
         }
 
-        return [[], null];
+        $kini = ['label' => $butir['label'], 'alamat' => $butir['alamat']];
+
+        if ($aktif === $butir['alamat']) {
+            return [[], $kini];
+        }
+
+        foreach (self::anggota($butir) as $satu) {
+            if ($satu['alamat'] === $aktif) {
+                return [[$kini], ['label' => $satu['label'], 'alamat' => $satu['alamat']]];
+            }
+        }
+
+        return [[], $kini];
     }
 
     /**
-     * Rantai jejak halaman yang punya pil navigasi Pengaturan
-     * (`admin/pengaturan/_navigasi`): selalu Pengaturan lalu label pilnya,
-     * juga untuk halaman yang di sidebar ada di kelompok lain (Konten,
-     * Videotron, Akun), supaya jejak sejalan dengan pil yang ditandai
-     * (F11-10, K174 butir 2). Null bila alamat ini bukan halaman pengaturan.
-     *
-     * @return array{0: list<array{label: string, alamat: string}>, 1: array{label: string, alamat: string}}|null
-     */
-    private static function halamanPengaturan(): ?array
-    {
-        // Akun juri dan wasit tidak bisa membuka Pengaturan, jadi jejaknya lewat menunya sendiri.
-        if (SesiAdmin::terbatas()) {
-            return null;
-        }
-
-        $kini = null;
-
-        foreach (BerandaPengaturanController::daftarHalaman() as $halaman) {
-            if ((url_is($halaman['alamat']) || url_is($halaman['alamat'] . '/*')) && strlen($halaman['alamat']) > strlen($kini['alamat'] ?? '')) {
-                $kini = ['label' => $halaman['label'], 'alamat' => $halaman['alamat']];
-            }
-        }
-
-        return $kini === null ? null : [[['label' => 'Pengaturan', 'alamat' => 'admin/pengaturan']], $kini];
-    }
-
-    /**
-     * Semua butir dan anaknya, lalu daftar akhir, dalam satu daftar datar.
+     * Semua butir dan anggotanya dalam satu daftar datar.
      *
      * @return list<array{label: string, alamat: string, aktif_juga?: list<string>}>
      */
-    private static function semuaButir(): array
+    private static function semuaHalaman(): array
     {
         $semua = [];
 
-        foreach ([...array_merge(...array_values(self::kelompok())), ...self::akhir()] as $butir) {
-            $semua[] = $butir;
-
-            foreach ($butir['anak'] ?? [] as $anak) {
-                $semua[] = $anak;
-            }
+        foreach (self::semuaButir() as $butir) {
+            $semua = [...$semua, $butir, ...self::anggota($butir)];
         }
 
         return $semua;

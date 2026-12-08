@@ -14,14 +14,26 @@
  * Tidak perlu data. Halaman yang ditandai ditentukan dari alamat sekarang:
  * alamat halaman itu sendiri atau di bawahnya (`…/kelompok-umur/3/ubah`
  * menandai "Kelompok Umur"). Daftar halaman dari
- * `BerandaPengaturanController::daftarHalaman()`.
+ * `BerandaPengaturanController::daftarHalaman()`, hanya yang menjadi anggota
+ * butir Pengaturan (F15-37): halaman pengaturan yang di sidebar milik butir
+ * lain (Konten halaman publik, Videotron) memakai baris tab butirnya dari
+ * tata letak, jadi di sana deretan ini tidak tampil.
  *
  * @var CodeIgniter\View\View $this
  */
 
 use App\Controllers\Admin\Pengaturan\BerandaPengaturanController;
+use App\Libraries\Panel\MenuAdmin;
 
-$halamanPengaturan = BerandaPengaturanController::daftarHalaman();
+$pengaturan = MenuAdmin::kelompok()[MenuAdmin::KELOMPOK_BAWAH][0] ?? null;
+
+if ($pengaturan === null || (MenuAdmin::butirAktif()['alamat'] ?? null) !== $pengaturan['alamat']) {
+    return;
+}
+
+$anggota           = array_column(MenuAdmin::anggota($pengaturan), 'alamat');
+$halamanPengaturan = array_values(array_filter(BerandaPengaturanController::daftarHalaman(), static fn (array $butir): bool => in_array($butir['alamat'], $anggota, true)));
+
 // Ikon dari `daftarHalaman()`; tulis juga di sini supaya masuk sprite.
 // ikon-sprite: calendar-days door-open users trophy landmark app-window clock download phone circle-help images megaphone message-square-text bot table award monitor clipboard-pen book-open languages database-backup user-cog
 ?>

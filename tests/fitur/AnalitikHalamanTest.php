@@ -67,10 +67,10 @@ final class AnalitikHalamanTest extends UjiBasisData
         $this->assertSame(0, $xpath->query('//select[@name="ku"]/option[@selected]')->length);
         $this->assertSame(['jk' => 'P', 'kabupaten' => 'Kudus'], json_decode((string) $xpath->query('//script[@id="data-analitik"]')->item(0)?->textContent, true)['saringan']);
 
-        // Butir menu Analitik tepat sesudah Dasbor, ditandai aktif; jejak Dasbor › Analitik.
-        $alamat = array_column(MenuAdmin::kelompok()['Pendaftaran'], 'alamat');
-        $this->assertSame(array_search('admin/dasbor', $alamat, true) + 1, array_search('admin/analitik', $alamat, true));
-        $this->assertSame(1, $xpath->query('//nav[@data-menu-admin="samping"]//a[@aria-current="page"][@data-menu-tautan="admin/analitik"]')->length);
+        // Tab Analitik di butir Rekap (F15-37): butir Rekap menyala, tab ditandai; jejak Dasbor › Rekap › Analitik.
+        $this->assertSame('Rekap', MenuAdmin::butirAktif('admin/analitik')['label'] ?? null);
+        $this->assertSame(1, $xpath->query('//nav[@data-menu-admin="samping"]//a[@aria-current="page"][@data-menu-tautan="admin/rekap"]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@data-tab-menu="admin/rekap"]//a[@aria-current="page"][normalize-space()="Analitik"]')->length);
         $this->assertSame(0, $xpath->query('//nav[@data-menu-admin="bawah"]//a[@data-menu-tautan="admin/analitik"]')->length, 'Menu bawah tetap lima butir.');
         $this->assertSame(1, $xpath->query('//nav[@data-jejak]//ol/li[last()]/*[@aria-current="page"][normalize-space()="Analitik"]')->length);
 

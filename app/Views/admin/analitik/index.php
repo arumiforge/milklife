@@ -47,8 +47,6 @@ $isian      = [
 
 <?= $this->section('judul_halaman') ?>Analitik<?= $this->endSection() ?>
 
-<?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Analitik']]], ['saveData' => false]) ?><?= $this->endSection() ?>
-
 <?= $this->section('isi') ?>
 <div class="min-w-0 space-y-4 p-4 sm:px-6 sm:py-4" id="analitik">
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-saringan-analitik">
