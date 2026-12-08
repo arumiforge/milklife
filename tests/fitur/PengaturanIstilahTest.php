@@ -157,6 +157,12 @@ final class PengaturanIstilahTest extends UjiBasisData
             $this->assertGreaterThan(0, $xpath->query('//th[normalize-space()="' . $kolom . '"]')->length, $kolom);
         }
 
+        // Kotak info menyebut cakupan sekarang (F15-13, F15-22), bukan hanya kolom BIB.
+        $info = $xpath->query('//*[@data-info-istilah]')->item(0);
+        $this->assertNotNull($info);
+        $this->assertStringContainsString('Dipakai di', $info->textContent);
+        $this->assertStringNotContainsString('menyusul', $info->textContent);
+
         $this->assertSame('BIB', $xpath->query('//input[@id="web-bib"]')->item(0)->getAttribute('value'));
         $this->assertSame('12', $xpath->query('//input[@id="laporan-bib"]')->item(0)->getAttribute('maxlength'));
         $this->assertSame(0, $xpath->query('//button[@data-kembalikan]')->length, 'Belum ada yang diubah, jadi belum ada tombol Kembalikan bawaan.');
