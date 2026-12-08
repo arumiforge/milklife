@@ -19,11 +19,17 @@ use RuntimeException;
  *
  * `<urutan>` mulai dari 1. Isian `berkas` wajib sama dengan foto di urutan
  * itu, supaya tindakan dari halaman yang sudah lama dibuka tidak mengenai
- * foto lain.
+ * foto lain. Setiap tindakan kembali ke pil Foto carousel (`?tab=carousel`, F16-09).
  */
 class CarouselController extends BaseController
 {
-    private const ALAMAT = 'admin/pengaturan/halaman-depan#carousel';
+    /**
+     * Kembali ke pil Foto carousel halaman depan (F16-09).
+     */
+    private static function alamat(): string
+    {
+        return HalamanDepanController::pil()->alamat('carousel');
+    }
 
     public function tambah(): RedirectResponse
     {
@@ -62,7 +68,7 @@ class CarouselController extends BaseController
         $daftar[] = ['berkas' => $jalur, 'keterangan' => $keterangan];
         CarouselHalamanDepan::simpan($daftar);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Foto ditambahkan ke carousel halaman depan.');
+        return redirect()->to(self::alamat())->with('pesan_sukses', 'Foto ditambahkan ke carousel halaman depan.');
     }
 
     public function geser(int $urutan, string $arah): RedirectResponse
@@ -77,12 +83,12 @@ class CarouselController extends BaseController
         $tujuan = $arah === 'naik' ? $indeks - 1 : $indeks + 1;
 
         if (! isset($daftar[$tujuan])) {
-            return redirect()->to(self::ALAMAT);
+            return redirect()->to(self::alamat());
         }
 
         CarouselHalamanDepan::simpan(CarouselHalamanDepan::geser($daftar, $indeks, $tujuan));
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Urutan foto carousel tersimpan.');
+        return redirect()->to(self::alamat())->with('pesan_sukses', 'Urutan foto carousel tersimpan.');
     }
 
     public function hapus(int $urutan): RedirectResponse
@@ -100,7 +106,7 @@ class CarouselController extends BaseController
         VarianFoto::hapus($jalur);
         (new Unggahan())->hapus($jalur);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Foto dihapus dari carousel halaman depan.');
+        return redirect()->to(self::alamat())->with('pesan_sukses', 'Foto dihapus dari carousel halaman depan.');
     }
 
     /**
@@ -118,6 +124,6 @@ class CarouselController extends BaseController
 
     private function galat(string $pesan): RedirectResponse
     {
-        return redirect()->to(self::ALAMAT)->with('pesan_galat', $pesan);
+        return redirect()->to(self::alamat())->with('pesan_galat', $pesan);
     }
 }

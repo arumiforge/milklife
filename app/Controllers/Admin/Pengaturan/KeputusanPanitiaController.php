@@ -18,16 +18,12 @@ use CodeIgniter\HTTP\RedirectResponse;
  *   menyala). Teks tetap di Cek Pendaftaran dan Bantuan tidak ikut sakelar.
  *
  * Setiap perubahan dicatat di Riwayat (`RiwayatAdmin::JENDELA_UBAH`,
- * `RiwayatAdmin::JENDELA_TAMPIL`).
+ * `RiwayatAdmin::JENDELA_TAMPIL`). Simpan, bawaan, dan sakelar kembali ke
+ * pil Jendela untuk pengunjung (`pengumuman?tab=jendela`, F16-09).
  */
 class KeputusanPanitiaController extends BaseController
 {
     public const ALAMAT = 'admin/pengaturan/pengumuman/keputusan';
-
-    /**
-     * Daftar jendela di halaman Pengumuman.
-     */
-    private const DAFTAR = 'admin/pengaturan/pengumuman#jendela-pengunjung';
 
     public function index(): string
     {
@@ -82,7 +78,7 @@ class KeputusanPanitiaController extends BaseController
             $pesan .= ' Jendelanya masih nonaktif; aktifkan di daftar jendela bila ingin tampil.';
         }
 
-        return redirect()->to(self::DAFTAR)->with('pesan_sukses', $pesan);
+        return redirect()->to(PengumumanController::pil()->alamat('jendela'))->with('pesan_sukses', $pesan);
     }
 
     /**
@@ -96,7 +92,7 @@ class KeputusanPanitiaController extends BaseController
 
         (new RiwayatAdmin())->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::JENDELA_UBAH, 'Jendela "Keputusan resmi panitia" kembali ke teks bawaan.');
 
-        return redirect()->to(self::DAFTAR)->with('pesan_sukses', 'Keputusan resmi panitia kembali ke teks bawaan.');
+        return redirect()->to(PengumumanController::pil()->alamat('jendela'))->with('pesan_sukses', 'Keputusan resmi panitia kembali ke teks bawaan.');
     }
 
     /**
@@ -107,7 +103,7 @@ class KeputusanPanitiaController extends BaseController
         $tampil = $this->request->getPost('tampil') === '1';
 
         if ($tampil === JendelaKeputusan::aktif()) {
-            return redirect()->to(self::DAFTAR)->with('pesan_sukses', $tampil ? 'Jendela keputusan panitia sudah aktif.' : 'Jendela keputusan panitia sudah nonaktif.');
+            return redirect()->to(PengumumanController::pil()->alamat('jendela'))->with('pesan_sukses', $tampil ? 'Jendela keputusan panitia sudah aktif.' : 'Jendela keputusan panitia sudah nonaktif.');
         }
 
         setting('KeputusanPanitia.tampil', $tampil);
@@ -115,7 +111,7 @@ class KeputusanPanitiaController extends BaseController
             ? 'Jendela "Keputusan resmi panitia" diaktifkan.'
             : 'Jendela "Keputusan resmi panitia" dinonaktifkan.');
 
-        return redirect()->to(self::DAFTAR)->with('pesan_sukses', $tampil
+        return redirect()->to(PengumumanController::pil()->alamat('jendela'))->with('pesan_sukses', $tampil
             ? 'Jendela keputusan panitia aktif lagi di halaman depan dan Cek Pendaftaran.'
             : 'Jendela keputusan panitia dinonaktifkan. Teks tetapnya masih tampil di Cek Pendaftaran dan Bantuan.');
     }

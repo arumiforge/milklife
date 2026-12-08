@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin\Pengaturan;
 
 use App\Controllers\BaseController;
+use App\Libraries\Panel\PilPengaturan;
 use App\Libraries\Pendaftaran\Regu;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
@@ -24,10 +25,38 @@ use CodeIgniter\I18n\Time;
  *   bukan di sini.
  * - Dua sakelar ganti atlet (K188) punya formulir sendiri:
  *   `POST /admin/pengaturan/pendaftaran/ganti-atlet` (`gantiAtlet`).
+ * - Pil (F16-09, K325, `PIL`, `?tab=<kunci>`): Jadwal dan buka manual, Batas
+ *   dan regu, Ganti atlet. Formulir membawa isian tersembunyi `tab`; isian pil
+ *   lain diisi nilai tersimpan, hanya galat dan pengaturan pil itu yang
+ *   dipakai. Kiriman tanpa `tab` menyimpan semua isian seperti sebelumnya.
+ *   Simpan kembali ke pil yang sama; isian salah membuka pil tempat isian itu.
  */
 class PendaftaranController extends BaseController
 {
     private const ALAMAT = 'admin/pengaturan/pendaftaran';
+
+    /**
+     * Pil halaman: kunci => label, isian formulir, id bagian (jangkar tautan lama).
+     *
+     * @var array<string, array{label: string, isian?: list<string>, jangkar?: list<string>}>
+     */
+    public const PIL = [
+        'jadwal' => [
+            'label'   => 'Jadwal dan buka manual',
+            'isian'   => ['mulai_tanggal', 'mulai_jam', 'akhir_tanggal', 'akhir_jam', 'buka_manual', 'buka_manual_sampai_tanggal', 'buka_manual_sampai_jam'],
+            'jangkar' => ['jadwal-pendaftaran', 'buka-manual'],
+        ],
+        'batas' => [
+            'label'   => 'Batas dan regu',
+            'isian'   => ['penanggung_jawab_minimal', 'penanggung_jawab_maksimal', 'nomor_individu_maksimal', 'atlet_per_nomor_maksimal', 'nama_regu', 'awalan_regu', 'label_regu', 'tampilan_usia'],
+            'jangkar' => ['batas-pendaftaran', 'nama-regu', 'tampilan-usia'],
+        ],
+        'ganti' => [
+            'label'   => 'Ganti atlet',
+            'isian'   => ['ganti_atlet', 'ganti_atlet_seri_dikunci'],
+            'jangkar' => ['ganti-atlet'],
+        ],
+    ];
 
     /**
      * Pilihan tampilan usia: nilai tersimpan => label.
@@ -53,7 +82,22 @@ class PendaftaranController extends BaseController
     private const NOMOR_INDIVIDU_PALING_BANYAK   = 10;
     private const ATLET_PER_NOMOR_PALING_BANYAK  = 100;
 
+    public static function pil(): PilPengaturan
+    {
+        return new PilPengaturan(self::ALAMAT, self::PIL);
+    }
+
     public function index(): string
+    {
+        return $this->tampilkan(self::isianTersimpan());
+    }
+
+    /**
+     * Nilai tersimpan formulir dalam bentuk isian (waktu dipisah tanggal dan jam).
+     *
+     * @return array<string, string>
+     */
+    private static function isianTersimpan(): array
     {
         $isian = [];
 
@@ -63,7 +107,7 @@ class PendaftaranController extends BaseController
             $isian[$kotak . '_jam']     = $pisah['jam'];
         }
 
-        return $this->tampilkan($isian + [
+        return $isian + [
             'buka_manual'               => (bool) setting('Pendaftaran.buka_manual') ? '1' : '',
             'tampilan_usia'             => (string) setting('Pendaftaran.tampilan_usia'),
             'penanggung_jawab_minimal'  => (string) setting('Pendaftaran.penanggung_jawab_minimal'),
@@ -73,33 +117,61 @@ class PendaftaranController extends BaseController
             'nama_regu'                 => Regu::pengaturan()['regu_mode'],
             'label_regu'                => implode(', ', Regu::pengaturan()['regu_label']),
             'awalan_regu'               => Regu::awalan(),
-        ]);
+        ];
     }
 
     public function simpan(): ResponseInterface|string
     {
-        $isian = [];
+        $pil   = self::pil();
+        $kirim = $pil->dikirim();
+
+        // Isian pil lain tidak ikut kiriman: diisi nilai tersimpan supaya aturan yang
+        // menyangkut beberapa isian tetap bisa diperiksa, tetapi tidak disimpan ulang.
+        $ikut  = static fn (string $kotak): bool => $kirim === null || in_array($kotak, $pil->isian($kirim), true);
+        $isian = self::isianTersimpan();
 
         foreach ([
             'mulai_tanggal', 'mulai_jam', 'akhir_tanggal', 'akhir_jam', 'buka_manual_sampai_tanggal', 'buka_manual_sampai_jam', 'tampilan_usia',
             'penanggung_jawab_minimal', 'penanggung_jawab_maksimal', 'nomor_individu_maksimal',
             'atlet_per_nomor_maksimal', 'nama_regu', 'label_regu', 'awalan_regu',
         ] as $kotak) {
-            $isian[$kotak] = trim((string) $this->request->getPost($kotak));
+            if ($ikut($kotak)) {
+                $isian[$kotak] = trim((string) $this->request->getPost($kotak));
+            }
         }
 
-        $isian['buka_manual'] = $this->request->getPost('buka_manual') === '1' ? '1' : '';
+        if ($ikut('buka_manual')) {
+            $isian['buka_manual'] = $this->request->getPost('buka_manual') === '1' ? '1' : '';
+        }
 
         [$galat, $waktu] = $this->periksa($isian);
+        $galat           = array_filter($galat, $ikut, ARRAY_FILTER_USE_KEY);
 
         if ($galat !== []) {
-            return $this->tampilkan($isian, $galat);
+            return $this->tampilkan($isian, $galat, $pil->pilGalat($galat, $kirim));
         }
 
-        setting('Pendaftaran.mulai', $waktu['mulai']);
-        setting('Pendaftaran.akhir', $waktu['akhir']);
-        setting('Pendaftaran.buka_manual', $isian['buka_manual'] === '1');
-        setting('Pendaftaran.buka_manual_sampai', $waktu['buka_manual_sampai']);
+        if ($ikut('mulai_tanggal')) {
+            setting('Pendaftaran.mulai', $waktu['mulai']);
+            setting('Pendaftaran.akhir', $waktu['akhir']);
+            setting('Pendaftaran.buka_manual', $isian['buka_manual'] === '1');
+            setting('Pendaftaran.buka_manual_sampai', $waktu['buka_manual_sampai']);
+        }
+
+        if ($ikut('tampilan_usia')) {
+            $this->simpanBatas($isian);
+        }
+
+        return redirect()->to($kirim === null ? self::ALAMAT : $pil->alamat($kirim))->with('pesan_sukses', 'Pengaturan pendaftaran tersimpan.');
+    }
+
+    /**
+     * Simpan isian pil Batas dan regu.
+     *
+     * @param array<string, string> $isian
+     */
+    private function simpanBatas(array $isian): void
+    {
         setting('Pendaftaran.tampilan_usia', $isian['tampilan_usia']);
         setting('Pendaftaran.penanggung_jawab_minimal', (int) $isian['penanggung_jawab_minimal']);
         setting('Pendaftaran.penanggung_jawab_maksimal', (int) $isian['penanggung_jawab_maksimal']);
@@ -110,8 +182,6 @@ class PendaftaranController extends BaseController
         setting('Pendaftaran.awalan_regu', Regu::rapikanAwalan($isian['awalan_regu']));
         // Daftar nama regu disimpan rapi; kosong berarti huruf A, B, C, … (K107).
         setting('Pendaftaran.label_regu', implode(', ', Regu::daftarLabel($isian['label_regu'])));
-
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Pengaturan pendaftaran tersimpan.');
     }
 
     /**
@@ -131,7 +201,7 @@ class PendaftaranController extends BaseController
                 ? 'Ganti atlet dibuka, juga untuk babak yang seri-nya sudah dikunci.'
                 : 'Ganti atlet dibuka sampai heat babak atlet itu dikunci.');
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', $pesan);
+        return redirect()->to(self::pil()->alamat('ganti'))->with('pesan_sukses', $pesan);
     }
 
     /**
@@ -294,10 +364,15 @@ class PendaftaranController extends BaseController
     /**
      * @param array<string, string> $isian
      * @param array<string, string> $galat
+     * @param string|null           $pilAktif pil yang dibuka; `null` = dari `?tab=`
      */
-    private function tampilkan(array $isian, array $galat = []): string
+    private function tampilkan(array $isian, array $galat = [], ?string $pilAktif = null): string
     {
+        $pil = self::pil();
+
         return view('admin/pengaturan/pendaftaran', [
+            'pil'               => $pil,
+            'pilAktif'          => $pil->aktif($pilAktif),
             'isian'             => $isian,
             'galat'             => $galat,
             'pilihanUsia'       => self::TAMPILAN_USIA,

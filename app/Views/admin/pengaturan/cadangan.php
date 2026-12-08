@@ -6,7 +6,13 @@
  * yang mengganti semua data dan pengaturan, daftar cadangan otomatis sebelum
  * impor, dan riwayat cadangan. Tata letak `admin_tw`.
  *
+ * Pil (F16-09, K325, `CadanganController::PIL`): Unduh dan impor (`unduh`),
+ * Salinan R2 (`r2`), Cadangan otomatis (`otomatis`), Riwayat (`riwayat`);
+ * hanya pil yang dibuka yang dirender.
+ *
  * @var CodeIgniter\View\View                                                      $this
+ * @var App\Libraries\Panel\PilPengaturan                                          $pil
+ * @var string                                                                     $pilAktif
  * @var array<string, string>                                                      $galat    pesan per kotak formulir impor
  * @var int                                                                        $batas    batas unggah server (bita), 0 = tidak diketahui
  * @var list<array{nama: string, ukuran: int, waktu: int}>                         $otomatis cadangan otomatis, terbaru di atas
@@ -54,7 +60,10 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
         semua pengaturan, serta semua foto, bukti bayar, dan berkas unggahan. Akun admin dan kata sandinya tidak ikut.
     </p>
 
-    <section class="<?= $kartu ?>" aria-labelledby="judul-unduh-cadangan">
+    <?= view('admin/pengaturan/_pil', ['pil' => $pil, 'pilAktif' => $pilAktif, 'labelPil' => 'Bagian pengaturan cadangan'], ['saveData' => false]) ?>
+
+    <?php if ($pilAktif === 'unduh') : ?>
+    <section id="unduh-cadangan-bagian" class="<?= $kartu ?>" aria-labelledby="judul-unduh-cadangan">
         <h2 id="judul-unduh-cadangan" class="mb-1 text-lg font-bold text-gray-900">Unduh cadangan</h2>
         <p class="mb-3 text-sm text-gray-600">
             Sekarang ada <?= number_format($isi['pendaftaran'], 0, ',', '.') ?> pendaftaran dan <?= number_format($isi['atlet'], 0, ',', '.') ?> atlet.
@@ -66,6 +75,54 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
         </form>
     </section>
 
+
+    <section id="impor-cadangan-bagian" class="<?= $kartu ?>" aria-labelledby="judul-impor-cadangan">
+        <h2 id="judul-impor-cadangan" class="mb-3 text-lg font-bold text-gray-900">Impor cadangan</h2>
+
+        <?= komponen('peringatan', [
+            'jenis' => 'peringatan',
+            'judul' => 'Impor mengganti semua data dan pengaturan',
+            'isi'   => esc('Semua pendaftaran, hasil, pengaturan, dan berkas unggahan di web ini diganti isi cadangan. Sebelum mengganti, web menyimpan cadangan data sekarang di server, di pil Cadangan otomatis.'),
+            'kelas' => 'mb-4',
+        ]) ?>
+
+        <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>
+
+        <form action="<?= site_url('admin/pengaturan/cadangan/impor') ?>" method="post" enctype="multipart/form-data" novalidate class="mt-4 space-y-4"
+            data-konfirmasi="Semua data, pengaturan, dan berkas unggahan di web ini akan diganti isi cadangan. Data sekarang disimpan dulu sebagai cadangan otomatis di server."
+            data-konfirmasi-judul="Ganti semua data?"
+            data-konfirmasi-tombol="Impor dan ganti">
+            <?= csrf_field() ?>
+
+            <div>
+                <label for="berkas" class="<?= $label ?>">Berkas cadangan (.zip)</label>
+                <input type="file" id="berkas" name="berkas" accept=".zip,application/zip" required
+                    class="block w-full cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 <?= isset($galat['berkas']) ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100' ?>"
+                    <?= $batas > 0 ? 'data-ukuran-maksimal="' . $batas . '"' : '' ?><?= isset($galat['berkas']) ? ' aria-invalid="true"' : '' ?>
+                    aria-describedby="<?= $uraian('berkas') ?>">
+                <?= $pesan('berkas') ?>
+                <p id="berkas-petunjuk" class="<?= $petunjuk ?>">
+                    Berkas yang diunduh dari halaman ini<?= $batasTeks !== null ? ', paling besar ' . esc($batasTeks) . ' (batas unggah server)' : '' ?>.
+                    Impor bisa makan beberapa menit; jangan tutup halaman sampai selesai.
+                </p>
+            </div>
+
+            <div>
+                <label for="sandi" class="<?= $label ?>">Kata sandi Anda</label>
+                <input type="password" id="sandi" name="sandi" maxlength="255" autocomplete="current-password" required
+                    class="<?= kelas_isian(isset($galat['sandi']), 'sm:max-w-sm') ?>"
+                    <?= isset($galat['sandi']) ? 'aria-invalid="true"' : '' ?> aria-describedby="<?= $uraian('sandi') ?>">
+                <?= $pesan('sandi') ?>
+                <p id="sandi-petunjuk" class="<?= $petunjuk ?>">Kata sandi yang Anda pakai untuk masuk ke panel ini, untuk memastikan impor memang Anda yang meminta.</p>
+            </div>
+
+            <?= komponen('tombol', ['label' => 'Impor dan ganti semua data', 'tipe' => 'submit', 'varian' => 'bahaya', 'ikon' => 'upload', 'atribut' => ['id' => 'impor-cadangan']]) ?>
+        </form>
+
+    </section>
+    <?php endif ?>
+
+    <?php if ($pilAktif === 'r2') : ?>
     <section id="salinan-r2" class="<?= $kartu ?>" aria-labelledby="judul-salinan-r2">
         <h2 id="judul-salinan-r2" class="mb-1 text-lg font-bold text-gray-900">Salinan di Cloudflare R2</h2>
         <p class="mb-3 text-sm text-gray-600">
@@ -216,53 +273,10 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
             </details>
         <?php endif ?>
     </section>
+    <?php endif ?>
 
-    <section class="<?= $kartu ?>" aria-labelledby="judul-impor-cadangan">
-        <h2 id="judul-impor-cadangan" class="mb-3 text-lg font-bold text-gray-900">Impor cadangan</h2>
-
-        <?= komponen('peringatan', [
-            'jenis' => 'peringatan',
-            'judul' => 'Impor mengganti semua data dan pengaturan',
-            'isi'   => esc('Semua pendaftaran, hasil, pengaturan, dan berkas unggahan di web ini diganti isi cadangan. Sebelum mengganti, web menyimpan cadangan data sekarang di server, di daftar cadangan otomatis di bawah.'),
-            'kelas' => 'mb-4',
-        ]) ?>
-
-        <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>
-
-        <form action="<?= site_url('admin/pengaturan/cadangan/impor') ?>" method="post" enctype="multipart/form-data" novalidate class="mt-4 space-y-4"
-            data-konfirmasi="Semua data, pengaturan, dan berkas unggahan di web ini akan diganti isi cadangan. Data sekarang disimpan dulu sebagai cadangan otomatis di server."
-            data-konfirmasi-judul="Ganti semua data?"
-            data-konfirmasi-tombol="Impor dan ganti">
-            <?= csrf_field() ?>
-
-            <div>
-                <label for="berkas" class="<?= $label ?>">Berkas cadangan (.zip)</label>
-                <input type="file" id="berkas" name="berkas" accept=".zip,application/zip" required
-                    class="block w-full cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 <?= isset($galat['berkas']) ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100' ?>"
-                    <?= $batas > 0 ? 'data-ukuran-maksimal="' . $batas . '"' : '' ?><?= isset($galat['berkas']) ? ' aria-invalid="true"' : '' ?>
-                    aria-describedby="<?= $uraian('berkas') ?>">
-                <?= $pesan('berkas') ?>
-                <p id="berkas-petunjuk" class="<?= $petunjuk ?>">
-                    Berkas yang diunduh dari halaman ini<?= $batasTeks !== null ? ', paling besar ' . esc($batasTeks) . ' (batas unggah server)' : '' ?>.
-                    Impor bisa makan beberapa menit; jangan tutup halaman sampai selesai.
-                </p>
-            </div>
-
-            <div>
-                <label for="sandi" class="<?= $label ?>">Kata sandi Anda</label>
-                <input type="password" id="sandi" name="sandi" maxlength="255" autocomplete="current-password" required
-                    class="<?= kelas_isian(isset($galat['sandi']), 'sm:max-w-sm') ?>"
-                    <?= isset($galat['sandi']) ? 'aria-invalid="true"' : '' ?> aria-describedby="<?= $uraian('sandi') ?>">
-                <?= $pesan('sandi') ?>
-                <p id="sandi-petunjuk" class="<?= $petunjuk ?>">Kata sandi yang Anda pakai untuk masuk ke panel ini, untuk memastikan impor memang Anda yang meminta.</p>
-            </div>
-
-            <?= komponen('tombol', ['label' => 'Impor dan ganti semua data', 'tipe' => 'submit', 'varian' => 'bahaya', 'ikon' => 'upload', 'atribut' => ['id' => 'impor-cadangan']]) ?>
-        </form>
-
-    </section>
-
-    <section class="<?= $kartu ?>" aria-labelledby="judul-cadangan-otomatis">
+    <?php if ($pilAktif === 'otomatis') : ?>
+    <section id="cadangan-otomatis" class="<?= $kartu ?>" aria-labelledby="judul-cadangan-otomatis">
         <h2 id="judul-cadangan-otomatis" class="mb-1 text-lg font-bold text-gray-900">Cadangan otomatis</h2>
         <p class="mb-3 text-sm text-gray-600">
             Dibuat setiap kali cadangan diimpor, berisi data sebelum diganti. Disimpan <?= CadanganLengkap::SIMPAN_OTOMATIS ?> yang terakhir.
@@ -284,8 +298,10 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
             </ul>
         <?php endif ?>
     </section>
+    <?php endif ?>
 
-    <section class="<?= $kartu ?>" aria-labelledby="judul-riwayat-cadangan">
+    <?php if ($pilAktif === 'riwayat') : ?>
+    <section id="riwayat-cadangan" class="<?= $kartu ?>" aria-labelledby="judul-riwayat-cadangan">
         <h2 id="judul-riwayat-cadangan" class="mb-3 text-lg font-bold text-gray-900">Riwayat cadangan</h2>
         <?php if ($riwayat === []) : ?>
             <p class="text-sm text-gray-600">Belum ada cadangan yang diunduh atau diimpor, dan salinan R2 belum pernah diatur.</p>
@@ -300,6 +316,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
             </ul>
         <?php endif ?>
     </section>
+    <?php endif ?>
 </div>
 <?= $this->endSection() ?>
 

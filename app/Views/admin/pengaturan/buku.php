@@ -4,7 +4,13 @@
  * sampul Buku Acara dan Buku Hasil, teks kaki, logo kop Buku Hasil, kota,
  * dan dua penanda tangan. Tata letak `admin_tw`.
  *
+ * Pil (F16-09, K325, `BukuController::PIL`): Sampul, Kop dan logo, Kaki
+ * halaman, Tanda tangan; hanya pil yang dibuka yang dirender, formulir
+ * membawa isian tersembunyi `tab`.
+ *
  * @var CodeIgniter\View\View  $this
+ * @var App\Libraries\Panel\PilPengaturan $pil
+ * @var string                 $pilAktif
  * @var array<string, string>  $isian      nilai di formulir (teks dan jalur gambar)
  * @var array<string, string>  $galat
  * @var array<string, string>  $tersimpan  nilai tersimpan (`PengaturanBuku::semua()`)
@@ -86,57 +92,67 @@ $gambar = static function (string $kunci, string $bantuan) use ($tersimpan, $gal
         <a href="<?= site_url('admin/jadwal-pertandingan') ?>" class="font-semibold text-primary-700 underline">Jadwal pertandingan</a>.
     </p>
 
+    <?= view('admin/pengaturan/_pil', ['pil' => $pil, 'pilAktif' => $pilAktif, 'labelPil' => 'Bagian pengaturan buku'], ['saveData' => false]) ?>
+
     <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>
 
     <form action="<?= site_url('admin/pengaturan/buku') ?>" method="post" enctype="multipart/form-data" novalidate class="space-y-4" data-pengaturan-buku>
         <?= csrf_field() ?>
+        <input type="hidden" name="tab" value="<?= esc($pilAktif, 'attr') ?>">
 
-        <div class="grid items-start gap-4 lg:grid-cols-2">
-            <section class="<?= $kartu ?> space-y-4" aria-labelledby="judul-sampul">
+        <?php if ($pilAktif === 'sampul') : ?>
+            <section id="sampul" class="<?= $kartu ?> space-y-4" aria-labelledby="judul-sampul">
                 <div>
                     <h2 id="judul-sampul" class="text-lg font-bold text-gray-900">Sampul</h2>
                     <p class="mt-1 text-sm text-gray-600">Halaman pertama buku, satu halaman penuh. Bila kosong, buku langsung mulai dari isi.</p>
                 </div>
-                <?= $gambar('sampul_acara', 'Gambar tegak seukuran kertas, misalnya 2480 × 3508 piksel untuk A4.') ?>
-                <?= $gambar('sampul_hasil', 'Gambar tegak seukuran kertas, misalnya 2480 × 3508 piksel untuk A4.') ?>
+                <div class="grid items-start gap-4 lg:grid-cols-2">
+                    <?= $gambar('sampul_acara', 'Gambar tegak seukuran kertas, misalnya 2480 × 3508 piksel untuk A4.') ?>
+                    <?= $gambar('sampul_hasil', 'Gambar tegak seukuran kertas, misalnya 2480 × 3508 piksel untuk A4.') ?>
+                </div>
             </section>
-
-            <section class="<?= $kartu ?> space-y-4" aria-labelledby="judul-kaki">
+        <?php elseif ($pilAktif === 'kop') : ?>
+            <section id="logo-kop" class="<?= $kartu ?> space-y-4" aria-labelledby="judul-logo">
+                <div>
+                    <h2 id="judul-logo" class="text-lg font-bold text-gray-900">Logo kop Buku Hasil</h2>
+                    <p class="mt-1 text-sm text-gray-600">Logo di kiri dan kanan kop setiap halaman Buku Hasil.</p>
+                </div>
+                <div class="grid items-start gap-4 lg:grid-cols-2">
+                    <?= $gambar('logo_kiri', 'Tampil di kiri kop tiap halaman.') ?>
+                    <?= $gambar('logo_kanan', 'Tampil di kanan kop tiap halaman.') ?>
+                </div>
+            </section>
+        <?php elseif ($pilAktif === 'kaki') : ?>
+            <section id="kaki-halaman" class="<?= $kartu ?> max-w-3xl space-y-4" aria-labelledby="judul-kaki">
                 <div>
                     <h2 id="judul-kaki" class="text-lg font-bold text-gray-900">Kaki halaman</h2>
-                    <p class="mt-1 text-sm text-gray-600">Tercetak di bawah tiap halaman, contoh: <span class="font-semibold italic"><?= esc('12 | ' . $kakiAwal) ?></span>.</p>
+                    <p class="mt-1 text-sm text-gray-600">Tercetak di bawah tiap halaman Buku Acara dan Buku Hasil, contoh: <span class="font-semibold italic"><?= esc('12 | ' . $kakiAwal) ?></span>.</p>
                 </div>
                 <?= $teks('kaki', 'Paling banyak 60 huruf. Bila kosong, memakai nama acara. Dicetak huruf besar.', $kakiAwal) ?>
             </section>
-        </div>
-
-        <h2 class="pt-2 text-lg font-bold text-gray-900">Buku Hasil</h2>
-
-        <div class="grid items-start gap-4 lg:grid-cols-2">
-            <section class="<?= $kartu ?> space-y-4" aria-labelledby="judul-logo">
-                <h2 id="judul-logo" class="text-lg font-bold text-gray-900">Logo kop</h2>
-                <?= $gambar('logo_kiri', 'Tampil di kiri kop tiap halaman.') ?>
-                <?= $gambar('logo_kanan', 'Tampil di kanan kop tiap halaman.') ?>
-            </section>
-
-            <section class="<?= $kartu ?> space-y-4" aria-labelledby="judul-ttd">
+        <?php else : ?>
+            <section id="tanda-tangan" class="<?= $kartu ?> space-y-4" aria-labelledby="judul-ttd">
                 <div>
-                    <h2 id="judul-ttd" class="text-lg font-bold text-gray-900">Tanda tangan</h2>
+                    <h2 id="judul-ttd" class="text-lg font-bold text-gray-900">Tanda tangan Buku Hasil</h2>
                     <p class="mt-1 text-sm text-gray-600">Paling banyak dua penanda tangan. Penanda tangan tanpa jabatan dan nama tidak dicetak.</p>
                 </div>
-                <?= $teks('kota', '', 'Surakarta') ?>
-                <?php foreach ([1, 2] as $i) : ?>
-                    <fieldset class="space-y-3 rounded-lg border border-gray-200 p-3">
-                        <legend class="px-1 text-sm font-bold text-gray-900">Penanda tangan <?= $i ?></legend>
-                        <?= $teks('ttd' . $i . '_jabatan', '', $i === 1 ? 'Technical Delegate' : 'Ketua Panitia') ?>
-                        <?= $teks('ttd' . $i . '_nama') ?>
-                        <?= $gambar('ttd' . $i . '_gambar', 'Boleh kosong. Pakai latar transparan supaya tidak menutup tulisan.') ?>
-                    </fieldset>
-                <?php endforeach ?>
+                <div class="max-w-md">
+                    <?= $teks('kota', '', 'Surakarta') ?>
+                </div>
+                <div class="grid items-start gap-4 lg:grid-cols-2">
+                    <?php foreach ([1, 2] as $i) : ?>
+                        <fieldset class="min-w-0 space-y-3 rounded-lg border border-gray-200 p-3">
+                            <legend class="px-1 text-sm font-bold text-gray-900">Penanda tangan <?= $i ?></legend>
+                            <?= $teks('ttd' . $i . '_jabatan', '', $i === 1 ? 'Technical Delegate' : 'Ketua Panitia') ?>
+                            <?= $teks('ttd' . $i . '_nama') ?>
+                            <?= $gambar('ttd' . $i . '_gambar', 'Boleh kosong. Pakai latar transparan supaya tidak menutup tulisan.') ?>
+                        </fieldset>
+                    <?php endforeach ?>
+                </div>
             </section>
-        </div>
+        <?php endif ?>
 
-        <?= komponen('tombol', ['label' => 'Simpan pengaturan buku', 'tipe' => 'submit', 'ikon' => 'check']) ?>
+        <?= komponen('tombol', ['label' => 'Simpan ' . mb_strtolower($pil->label($pilAktif)), 'tipe' => 'submit', 'ikon' => 'check']) ?>
     </form>
 </div>
 <?= $this->endSection() ?>

@@ -107,7 +107,7 @@ final class PengumumanTest extends UjiBasisData
         $this->assertBelumMasukDialihkan(self::ALAMAT);
         $this->assertBelumMasukDialihkan(self::ALAMAT, 'post');
 
-        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT);
+        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=pengumuman');
         $hasil->assertOK();
         $xpath = $this->xpathDari($hasil);
         $this->assertSame('Pengumuman', trim($xpath->query('//header//h1')->item(0)?->textContent ?? ''));
@@ -121,11 +121,38 @@ final class PengumumanTest extends UjiBasisData
         $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan'))->query('//a[@data-kunci="pengumuman"][@href="' . site_url(self::ALAMAT) . '"]')->length);
     }
 
+    public function testPilMembukaSatuBagian(): void
+    {
+        $penanda = [
+            'jendela'    => '//section[@id="jendela-pengunjung"]',
+            'pengumuman' => '//*[@id="formulir-pengumuman"]',
+            'pratinjau'  => '//*[@id="pratinjau-pengumuman"]',
+        ];
+
+        foreach (array_keys(App\Controllers\Admin\Pengaturan\PengumumanController::PIL) as $kunci) {
+            $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=' . $kunci));
+            $this->assertSame($kunci, $xpath->query('//nav[@aria-label="Bagian pengaturan pengumuman"]//a[@aria-current="true"]')->item(0)?->getAttribute('data-pil'));
+
+            foreach ($penanda as $pil => $bagian) {
+                $this->assertSame($pil === $kunci, $xpath->query($bagian)->length > 0, "Pil {$kunci}: bagian {$pil}.");
+            }
+        }
+
+        // Tautan lama `#formulir-pengumuman` diarahkan ke pil yang memuatnya.
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $this->assertSame('jendela', $xpath->query('//*[@data-pil-pengaturan]')->item(0)?->getAttribute('data-pil-pengaturan'));
+        $this->assertStringContainsString('formulir-pengumuman', (string) $xpath->query('//a[@data-pil="pengumuman"]')->item(0)?->getAttribute('data-jangkar-pil'));
+
+        // Isian salah membuka pil Jendela pengumuman.
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['tab' => 'pengumuman', 'judul' => ''] + self::ISIAN);
+        $this->assertSame(1, $this->xpathDari($hasil)->query('//*[@data-pil-pengaturan="pengumuman"]')->length);
+    }
+
     public function testSimpanDanPratinjauSaatSakelarMati(): void
     {
         $this->assertBerhasilDialihkan(
             $this->kirimSebagaiAdmin(self::ALAMAT, ['tampil' => ''] + self::ISIAN),
-            self::ALAMAT,
+            self::ALAMAT . '?tab=pengumuman',
             'Pengumuman tersimpan. Jendela belum tampil untuk umum sampai sakelarnya dinyalakan.',
         );
         $this->assertFalse((bool) setting('Pengumuman.tampil'));
@@ -133,13 +160,13 @@ final class PengumumanTest extends UjiBasisData
         $this->assertSame(0, $this->xpathDari($this->get('unduhan'))->query(self::JENDELA)->length);
 
         // Pratinjau di panel tetap ada, tanpa menandai versi terlihat.
-        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=pratinjau'));
         $this->assertSame(1, $xpath->query(self::JENDELA . '[@data-pratinjau]')->length);
         $this->assertSame(1, $xpath->query('//button[@data-buka-pratinjau-pengumuman][@hidden]')->length);
 
         $this->assertBerhasilDialihkan(
             $this->kirimSebagaiAdmin(self::ALAMAT, self::ISIAN),
-            self::ALAMAT,
+            self::ALAMAT . '?tab=pengumuman',
             'Pengumuman tersimpan dan tampil di semua halaman publik. Setiap pengunjung melihatnya sekali.',
         );
     }
@@ -294,7 +321,7 @@ final class PengumumanTest extends UjiBasisData
     private function simpan(array $isian): void
     {
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, $isian);
-        $hasil->assertRedirectTo(site_url(self::ALAMAT));
+        $hasil->assertRedirectTo(site_url(self::ALAMAT . '?tab=pengumuman'));
         $hasil->assertSessionHas('pesan_sukses');
         service('superglobals')->setFilesArray([]);
     }

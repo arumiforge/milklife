@@ -9,7 +9,13 @@
  * `admin-pengaturan-pengumuman.js` sesuai jenis media yang dipilih; tanpa
  * JavaScript semuanya tampil.
  *
+ * Pil (F16-09, K325, `PengumumanController::PIL`): Jendela untuk pengunjung
+ * (`jendela`), Jendela pengumuman (`pengumuman`, formulir), dan Pratinjau
+ * (`pratinjau`); hanya pil yang dibuka yang dirender.
+ *
  * @var CodeIgniter\View\View     $this
+ * @var App\Libraries\Panel\PilPengaturan $pil
+ * @var string                    $pilAktif
  * @var array<string, mixed>      $isian      nilai formulir
  * @var array<string, string>     $galat      pesan per kotak
  * @var bool                      $pilihUlang berkas yang dipilih sah, tetapi belum disimpan karena isian lain salah
@@ -58,6 +64,9 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <?= $this->include('admin/pengaturan/_navigasi') ?>
 
+    <?= view('admin/pengaturan/_pil', ['pil' => $pil, 'pilAktif' => $pilAktif, 'labelPil' => 'Bagian pengaturan pengumuman'], ['saveData' => false]) ?>
+
+    <?php if ($pilAktif === 'jendela') : ?>
     <section id="jendela-pengunjung" class="<?= $kartu ?>" aria-labelledby="judul-jendela-pengunjung" data-tanpa-ringkas>
         <h2 id="judul-jendela-pengunjung" class="text-lg font-bold text-gray-900">Jendela untuk pengunjung</h2>
         <p class="mt-1 text-sm text-gray-600">Jendela yang aktif muncul di tengah halaman publik. Dua jendela tidak pernah muncul bersamaan.</p>
@@ -119,27 +128,41 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
             </div>
         <?php endif ?>
     </section>
+    <?php endif ?>
 
-    <h2 id="formulir-pengumuman" class="scroll-mt-20 pt-2 text-xl font-bold text-gray-900">Jendela pengumuman</h2>
+    <?php if ($pilAktif === 'pratinjau') : ?>
+        <?php if ($pratinjau !== null) : ?>
+            <section id="pratinjau-pengumuman" class="<?= $kartu ?> flex flex-wrap items-center justify-between gap-3" aria-labelledby="judul-pratinjau-pengumuman">
+                <div class="min-w-0">
+                    <h2 id="judul-pratinjau-pengumuman" class="text-lg font-bold text-gray-900">Pratinjau</h2>
+                    <p class="mt-1 text-sm text-gray-600">Lihat jendela seperti yang tampil untuk pengunjung, dengan isi yang sudah tersimpan. Tekan Buka pratinjau.</p>
+                </div>
+                <?= komponen('tombol', ['label' => 'Buka pratinjau', 'ikon' => 'eye', 'varian' => 'kedua', 'atribut' => ['hidden' => 'hidden', 'data-buka-pratinjau-pengumuman' => '1']]) ?>
+            </section>
+            <?= view('tata_letak/_jendela_pengumuman', ['data' => $pratinjau, 'pratinjau' => true], ['saveData' => false]) ?>
+        <?php else : ?>
+            <?= komponen('kosong', [
+                'padat'    => true,
+                'ikon'     => 'eye',
+                'judul'    => 'Belum ada pengumuman untuk dilihat',
+                'teksHtml' => 'Isi dan simpan dulu judul pengumuman di pil <a class="font-semibold text-primary-700 underline" href="' . esc($pil->alamat('pengumuman'), 'attr') . '">Jendela pengumuman</a>.',
+                'atribut'  => ['id' => 'pratinjau-pengumuman', 'data-pratinjau-kosong' => true],
+            ]) ?>
+        <?php endif ?>
+    <?php endif ?>
+
+    <?php if ($pilAktif === 'pengumuman') : ?>
+    <h2 id="formulir-pengumuman" class="scroll-mt-20 text-xl font-bold text-gray-900">Jendela pengumuman</h2>
     <p class="text-gray-700">
         Jendela di tengah halaman publik untuk kabar penting. Setiap pengunjung melihatnya sekali.
-        Setelah isinya diubah, pengunjung melihatnya sekali lagi.
+        Setelah isinya diubah, pengunjung melihatnya sekali lagi. Lihat hasilnya di pil <a class="font-semibold text-primary-700 underline" href="<?= esc($pil->alamat('pratinjau'), 'attr') ?>">Pratinjau</a> setelah disimpan.
     </p>
-
-    <?php if ($pratinjau !== null) : ?>
-        <section class="<?= $kartu ?> flex flex-wrap items-center justify-between gap-3" aria-labelledby="judul-pratinjau-pengumuman">
-            <div class="min-w-0">
-                <h2 id="judul-pratinjau-pengumuman" class="text-lg font-bold text-gray-900">Pratinjau</h2>
-                <p class="mt-1 text-sm text-gray-600">Lihat jendela seperti yang tampil untuk pengunjung, dengan isi yang sudah tersimpan.</p>
-            </div>
-            <?= komponen('tombol', ['label' => 'Buka pratinjau', 'ikon' => 'eye', 'varian' => 'kedua', 'atribut' => ['hidden' => 'hidden', 'data-buka-pratinjau-pengumuman' => '1']]) ?>
-        </section>
-    <?php endif ?>
 
     <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>
 
     <form action="<?= site_url('admin/pengaturan/pengumuman') ?>" method="post" enctype="multipart/form-data" novalidate class="space-y-4" data-formulir-pengumuman>
         <?= csrf_field() ?>
+        <input type="hidden" name="tab" value="pengumuman">
 
         <section class="<?= $kartu ?>" aria-labelledby="judul-tampil-pengumuman">
             <h2 id="judul-tampil-pengumuman" class="mb-3 text-lg font-bold text-gray-900">Tampilkan pengumuman</h2>
@@ -272,9 +295,6 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
 
         <?= komponen('tombol', ['label' => 'Simpan pengumuman', 'tipe' => 'submit', 'ikon' => 'check']) ?>
     </form>
-
-    <?php if ($pratinjau !== null) : ?>
-        <?= view('tata_letak/_jendela_pengumuman', ['data' => $pratinjau, 'pratinjau' => true], ['saveData' => false]) ?>
     <?php endif ?>
 </div>
 <?= $this->endSection() ?>
@@ -282,7 +302,7 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/konfirmasi.js') ?>"></script>
 <script src="<?= aset('js/admin-pengaturan-pengumuman.js') ?>"></script>
-<?php if ($pratinjau !== null) : ?>
+<?php if ($pilAktif === 'pratinjau' && $pratinjau !== null) : ?>
     <script src="<?= aset('js/jendela-pengumuman.js') ?>"></script>
 <?php endif ?>
 <?= $this->endSection() ?>

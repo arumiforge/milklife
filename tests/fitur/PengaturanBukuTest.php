@@ -25,8 +25,9 @@ final class PengaturanBukuTest extends UjiBasisData
         $halaman = $this->bukaSebagaiAdmin('admin/pengaturan/buku');
         $halaman->assertOK();
         $halaman->assertSee('Unggah sampul Buku Acara');
-        $halaman->assertSee('Penanda tangan 2');
-        $this->assertStringContainsString('placeholder="' . mb_strtoupper(App\Controllers\Admin\Pengaturan\AcaraController::namaTampil()) . '"', (string) $halaman->getBody());
+        $halaman->assertDontSee('Penanda tangan 2');
+        $this->bukaSebagaiAdmin('admin/pengaturan/buku?tab=ttd')->assertSee('Penanda tangan 2');
+        $this->assertStringContainsString('placeholder="' . mb_strtoupper(App\Controllers\Admin\Pengaturan\AcaraController::namaTampil()) . '"', (string) $this->bukaSebagaiAdmin('admin/pengaturan/buku?tab=kaki')->getBody());
 
         $this->bukaSebagaiAdmin('admin/pengaturan')->assertSee('admin/pengaturan/buku');
     }
@@ -64,6 +65,27 @@ final class PengaturanBukuTest extends UjiBasisData
         $this->kirimSebagaiAdmin('admin/pengaturan/buku', $this->isian(['hapus_sampul_acara' => '1']));
         $this->assertNull(PengaturanBuku::gambar('sampul_acara'));
         $this->assertSame([], $this->isiFolderUnggahan());
+    }
+
+    public function testPilMembukaSatuBagianDanSimpanKembaliKePilItu(): void
+    {
+        foreach (array_keys(App\Controllers\Admin\Pengaturan\BukuController::PIL) as $kunci) {
+            $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/buku?tab=' . $kunci));
+            $this->assertSame($kunci, $xpath->query('//nav[@aria-label="Bagian pengaturan buku"]//a[@aria-current="true"]')->item(0)?->getAttribute('data-pil'));
+            $this->assertSame($kunci, $xpath->query('//form//input[@type="hidden"][@name="tab"]')->item(0)?->getAttribute('value'));
+        }
+        $this->assertSame('sampul', $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/buku?tab=tidak-ada'))->query('//*[@data-pil-pengaturan]')->item(0)?->getAttribute('data-pil-pengaturan'));
+
+        setting('Buku.kaki', 'Kaki Lama');
+        $this->kirimSebagaiAdmin('admin/pengaturan/buku', ['tab' => 'ttd', 'kota' => 'Surakarta', 'ttd1_jabatan' => '', 'ttd1_nama' => '', 'ttd2_jabatan' => '', 'ttd2_nama' => ''])
+            ->assertRedirectTo(site_url('admin/pengaturan/buku') . '?tab=ttd');
+        $this->assertSame('Surakarta', PengaturanBuku::semua()['kota']);
+        $this->assertSame('Kaki Lama', PengaturanBuku::semua()['kaki'], 'Isian pil lain tidak ikut berubah.');
+
+        $hasil = $this->kirimSebagaiAdmin('admin/pengaturan/buku', ['tab' => 'kaki', 'kaki' => str_repeat('A', 61)]);
+        $hasil->assertOK();
+        $this->assertSame('kaki', $this->xpathDari($hasil)->query('//*[@data-pil-pengaturan]')->item(0)?->getAttribute('data-pil-pengaturan'));
+        $this->assertSame('Kaki Lama', PengaturanBuku::semua()['kaki']);
     }
 
     public function testIsianSalahDitolakTanpaMenyimpan(): void

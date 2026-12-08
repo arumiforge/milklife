@@ -71,20 +71,51 @@ final class PengaturanPendaftaranTest extends UjiBasisData
     public function testSakelarGantiAtlet(): void
     {
         // K188: bawaan menyala seperti Seri 1.
-        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT);
+        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=ganti');
         $hasil->assertSee('Ganti atlet dibuka');
         $hasil->assertSee('Boleh setelah heat dikunci');
         $this->assertMatchesRegularExpression('/id="ganti_atlet"[^>]*checked/', (string) $hasil->getBody());
         $this->assertMatchesRegularExpression('/id="ganti_atlet_seri_dikunci"[^>]*checked/', (string) $hasil->getBody());
 
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/ganti-atlet', ['ganti_atlet' => '1', 'ganti_atlet_seri_dikunci' => '0']);
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Ganti atlet dibuka sampai heat babak atlet itu dikunci.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT . '?tab=ganti', 'Ganti atlet dibuka sampai heat babak atlet itu dikunci.');
         $this->assertTrue((bool) setting('Pendaftaran.ganti_atlet'));
         $this->assertFalse((bool) setting('Pendaftaran.ganti_atlet_seri_dikunci'));
 
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/ganti-atlet', ['ganti_atlet' => '0', 'ganti_atlet_seri_dikunci' => '0']);
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Ganti atlet ditutup. Formulir ganti atlet tidak bisa dipakai sampai sakelarnya dinyalakan lagi.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT . '?tab=ganti', 'Ganti atlet ditutup. Formulir ganti atlet tidak bisa dipakai sampai sakelarnya dinyalakan lagi.');
         $this->assertFalse((bool) setting('Pendaftaran.ganti_atlet'));
+    }
+
+    public function testPilMembukaSatuBagianDanSimpanKembaliKePilItu(): void
+    {
+        $penanda = [
+            'jadwal' => '//input[@name="mulai_tanggal"]',
+            'batas'  => '//input[@name="penanggung_jawab_minimal"]',
+            'ganti'  => '//form[@action="' . site_url(self::ALAMAT . '/ganti-atlet') . '"]',
+        ];
+
+        foreach (array_keys(App\Controllers\Admin\Pengaturan\PendaftaranController::PIL) as $kunci) {
+            $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=' . $kunci));
+            $this->assertSame($kunci, $xpath->query('//nav[@aria-label="Bagian pengaturan pendaftaran"]//a[@aria-current="true"]')->item(0)?->getAttribute('data-pil'));
+
+            foreach ($penanda as $pil => $bagian) {
+                $this->assertSame($pil === $kunci, $xpath->query($bagian)->length > 0, "Pil {$kunci}: bagian {$pil}.");
+            }
+        }
+
+        // Simpan pil Batas dan regu: jadwal yang belum diisi tidak ikut diperiksa.
+        $batas = array_diff_key(self::isianBenar(), self::waktu('mulai', '', '') + self::waktu('akhir', '', '') + self::waktu('buka_manual_sampai', '', ''));
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['tab' => 'batas', 'penanggung_jawab_maksimal' => '4'] + $batas);
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT . '?tab=batas', 'Pengaturan pendaftaran tersimpan.');
+        $this->assertSame(4, setting('Pendaftaran.penanggung_jawab_maksimal'));
+        $this->assertNull(setting('Pendaftaran.mulai'));
+
+        // Isian salah di pil Jadwal membuka pil itu lagi.
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['tab' => 'jadwal'] + self::waktu('mulai', '', '') + self::waktu('akhir', '', ''));
+        $this->assertIsianSalahDitampilkanUlang($hasil, ['mulai_tanggal']);
+        $this->assertSame(1, $this->xpathDari($hasil)->query('//*[@data-pil-pengaturan="jadwal"]')->length);
+        $this->assertSame(4, setting('Pendaftaran.penanggung_jawab_maksimal'));
     }
 
     public function testTanggalPatokanUsiaSudahDihapus(): void
@@ -127,13 +158,15 @@ final class PengaturanPendaftaranTest extends UjiBasisData
         }
         $this->assertSame(0, $xpath->query('//input[@type="datetime-local" or @type="time"]')->length);
         $hasil->assertDontSee('WIB');
+        $this->assertSame(0, $xpath->query('//input[@name="buka_manual"][@checked]')->length);
 
-        // Nilai awal dari `Config\Pendaftaran`.
+        // Nilai awal dari `Config\Pendaftaran`, di pil Batas dan regu.
+        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=batas');
+        $xpath = $this->xpathDari($hasil);
         $this->assertSame('1', $this->nilai($xpath, 'penanggung_jawab_minimal'));
         $this->assertSame('5', $this->nilai($xpath, 'penanggung_jawab_maksimal'));
         $this->assertSame('2', $this->nilai($xpath, 'nomor_individu_maksimal'));
         $this->assertSame('', $this->nilai($xpath, 'atlet_per_nomor_maksimal'));
-        $this->assertSame(0, $xpath->query('//input[@name="buka_manual"][@checked]')->length);
         $this->assertSame(['tahun'], $this->nilaiTercentang($xpath, 'tampilan_usia'));
         $this->assertSame(2, $xpath->query('//input[@type="radio"][@name="tampilan_usia"]')->length);
 
@@ -149,7 +182,7 @@ final class PengaturanPendaftaranTest extends UjiBasisData
     {
         setting('Acara.tanggal_mulai', '2026-12-09');
 
-        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT);
+        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=batas');
 
         $hasil->assertSee('dihitung pada tanggal mulai acara');
         $hasil->assertSee('(9 Desember 2026)');
@@ -169,7 +202,7 @@ final class PengaturanPendaftaranTest extends UjiBasisData
         $this->assertSame(['2026-11-30', '23.59'], [$this->nilai($xpath, 'akhir_tanggal'), $this->nilai($xpath, 'akhir_jam')]);
         $this->assertSame(['2026-12-03', '12.00'], [$this->nilai($xpath, 'buka_manual_sampai_tanggal'), $this->nilai($xpath, 'buka_manual_sampai_jam')]);
         $this->assertSame(1, $xpath->query('//input[@name="buka_manual"][@checked]')->length);
-        $this->assertSame(['tahun_bulan'], $this->nilaiTercentang($xpath, 'tampilan_usia'));
+        $this->assertSame(['tahun_bulan'], $this->nilaiTercentang($this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=batas')), 'tampilan_usia'));
     }
 
     public function testSimpanBerhasil(): void
@@ -258,16 +291,24 @@ final class PengaturanPendaftaranTest extends UjiBasisData
 
     public function testIsianKosongDitolak(): void
     {
-        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, array_fill_keys(array_keys(self::isianBenar()), ''));
+        $kosong = array_fill_keys(array_keys(self::isianBenar()), '');
 
-        $this->assertIsianSalahDitampilkanUlang($hasil, [
-            'mulai_tanggal', 'akhir_tanggal', 'tampilan_usia',
-            'penanggung_jawab_minimal', 'penanggung_jawab_maksimal', 'nomor_individu_maksimal', 'nama_regu',
-        ]);
+        // Kiriman tanpa `tab` memeriksa semua isian; formulir dibuka di pil
+        // isian salah pertama.
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, $kosong);
+        $this->assertIsianSalahDitampilkanUlang($hasil, ['mulai_tanggal', 'akhir_tanggal']);
+        $this->assertSame(1, $this->xpathDari($hasil)->query('//*[@data-pil-pengaturan="jadwal"]')->length);
         $hasil->assertSee('Waktu buka belum diisi.');
         $hasil->assertSee('Waktu tutup belum diisi.');
         $hasil->assertSee('Tampilan usia belum dipilih.');
         $this->assertNull(setting('Pendaftaran.mulai'));
+
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['tab' => 'batas'] + $kosong);
+        $this->assertIsianSalahDitampilkanUlang($hasil, [
+            'tampilan_usia', 'penanggung_jawab_minimal', 'penanggung_jawab_maksimal', 'nomor_individu_maksimal', 'nama_regu',
+        ]);
+        $this->assertSame(1, $this->xpathDari($hasil)->query('//*[@data-pil-pengaturan="batas"]')->length);
+        $hasil->assertDontSee('Waktu buka belum diisi.');
     }
 
     public function testWaktuTutupHarusSetelahWaktuBuka(): void
@@ -382,14 +423,14 @@ final class PengaturanPendaftaranTest extends UjiBasisData
         $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT, ['atlet_per_nomor_maksimal' => ''] + self::isianBenar()), self::ALAMAT);
         $this->assertNull(setting('Pendaftaran.atlet_per_nomor_maksimal'));
 
-        $this->assertSame('', $this->nilai($this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT)), 'atlet_per_nomor_maksimal'));
+        $this->assertSame('', $this->nilai($this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=batas')), 'atlet_per_nomor_maksimal'));
     }
 
     // ---------- Nama regu (K106) ----------
 
     public function testNamaReguBawaanKetentuanAdminHurufOtomatis(): void
     {
-        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT);
+        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=batas');
 
         $hasil->assertSee('Nama regu beregu');
         $this->assertSame('checked', $this->xpathDari($hasil)->query('//input[@id="nama_regu-ketentuan"]')->item(0)->getAttribute('checked'));

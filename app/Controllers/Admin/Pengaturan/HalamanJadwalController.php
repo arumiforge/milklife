@@ -19,7 +19,8 @@ use RuntimeException;
  * Denah venue (F13-04, K222): `POST …/halaman-depan/jadwal/denah` mengganti
  * denah di halaman Jadwal dengan gambar unggahan (WebP, sisi terpanjang
  * `DenahVenue::SISI`), atau kembali ke denah bawaan (`hapus_denah`). Berkas
- * unggahan lama dihapus.
+ * unggahan lama dihapus. Keduanya kembali ke pil Halaman Peserta dan Jadwal
+ * (`?tab=halaman#halaman-jadwal`, F16-09).
  */
 class HalamanJadwalController extends BaseController
 {
@@ -32,7 +33,7 @@ class HalamanJadwalController extends BaseController
 
         $kembali = $this->request->getPost('kembali') === 'jadwal-pertandingan'
             ? site_url('admin/jadwal-pertandingan') . '#sakelar-jadwal'
-            : site_url('admin/pengaturan/halaman-depan') . '#halaman-jadwal';
+            : HalamanDepanController::pil()->alamat('halaman', 'halaman-jadwal');
 
         return redirect()->to($kembali)
             ->with('pesan_sukses', $tampil ? 'Halaman Jadwal pertandingan sekarang tampil untuk umum.' : 'Halaman Jadwal pertandingan disembunyikan.');
@@ -40,7 +41,7 @@ class HalamanJadwalController extends BaseController
 
     public function denah(): RedirectResponse
     {
-        $kembali  = site_url('admin/pengaturan/halaman-depan') . '#halaman-jadwal';
+        $kembali  = HalamanDepanController::pil()->alamat('halaman', 'halaman-jadwal');
         $unggahan = new Unggahan();
         $lama     = (string) setting('Denah.gambar');
 

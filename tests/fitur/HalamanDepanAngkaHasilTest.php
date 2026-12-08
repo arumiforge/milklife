@@ -170,11 +170,11 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
         $sakelar = '//input[@type="checkbox"][@name="hasil_di_atas"]';
 
         $this->assertFalse((bool) setting('HalamanDepan.hasil_di_atas'), 'Bawaan mati.');
-        $this->assertFalse($this->xpathDari($this->bukaSebagaiAdmin($alamat))->query($sakelar)->item(0)->hasAttribute('checked'));
+        $this->assertFalse($this->xpathDari($this->bukaSebagaiAdmin($alamat . '?tab=lomba'))->query($sakelar)->item(0)->hasAttribute('checked'));
 
         $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin($alamat, ['hasil_di_atas' => '1']), $alamat);
         $this->assertTrue((bool) setting('HalamanDepan.hasil_di_atas'));
-        $this->assertTrue($this->xpathDari($this->bukaSebagaiAdmin($alamat))->query($sakelar)->item(0)->hasAttribute('checked'));
+        $this->assertTrue($this->xpathDari($this->bukaSebagaiAdmin($alamat . '?tab=lomba'))->query($sakelar)->item(0)->hasAttribute('checked'));
 
         // Kotak centang yang tidak dicentang tidak terkirim: sakelar mati lagi.
         $this->kirimSebagaiAdmin($alamat, []);

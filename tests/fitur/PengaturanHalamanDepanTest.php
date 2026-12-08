@@ -65,10 +65,15 @@ final class PengaturanHalamanDepanTest extends UjiBasisData
             $this->assertSame((string) Unggahan::BATAS_GAMBAR, $xpath->query('//input[@name="' . $kunci . '"]')->item(0)?->getAttribute('data-ukuran-maksimal'));
         }
 
-        foreach (['judul', 'nomor_wa_tanya'] as $kotak) {
-            $this->assertSame('', $xpath->query('//input[@name="' . $kotak . '"]')->item(0)?->getAttribute('value'));
+        $this->assertSame('', $xpath->query('//input[@name="judul"]')->item(0)?->getAttribute('value'));
+        foreach (['teks', 'footer'] as $kotak) {
+            $this->assertSame(1, $xpath->query('//textarea[@name="' . $kotak . '"]')->length);
         }
-        foreach (['teks', 'footer', 'pesan_tanya', 'pesan_bagikan'] as $kotak) {
+
+        // Tombol WA ada di pil Tombol dan menu (F16-09).
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=tombol'));
+        $this->assertSame('', $xpath->query('//section[@id="tombol-wa"]//input[@name="nomor_wa_tanya"]')->item(0)?->getAttribute('value'));
+        foreach (['pesan_tanya', 'pesan_bagikan'] as $kotak) {
             $this->assertSame(1, $xpath->query('//textarea[@name="' . $kotak . '"]')->length);
         }
     }
@@ -83,6 +88,8 @@ final class PengaturanHalamanDepanTest extends UjiBasisData
 
         $this->assertSame('Judul <Karangan>', $xpath->query('//input[@name="judul"]')->item(0)?->getAttribute('value'));
         $this->assertSame("Baris satu\nBaris dua", $xpath->query('//textarea[@name="teks"]')->item(0)?->textContent);
+
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=tombol'));
         $this->assertSame('0812-3456-7890', $xpath->query('//input[@name="nomor_wa_tanya"]')->item(0)?->getAttribute('value'));
     }
 
@@ -110,7 +117,7 @@ final class PengaturanHalamanDepanTest extends UjiBasisData
 
         // Centang lama Galeri mati = Sembunyi; yang lain Otomatis.
         setting('HalamanDepan.bilah_atas_galeri', false);
-        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=tombol'));
         $this->assertSame(0, $xpath->query('//*[@data-pengaturan-bilah-atas] | //input[starts-with(@name, "bilah_atas_")]')->length, 'Centang lama diganti tabel butir menu.');
         $this->assertSame('sembunyi', $dipilih($xpath, 'menu_galeri'));
         $this->assertSame('otomatis', $dipilih($xpath, 'menu_unduhan'));
@@ -141,7 +148,7 @@ final class PengaturanHalamanDepanTest extends UjiBasisData
         $this->assertSame('otomatis', setting('HalamanDepan.menu_galeri'), 'Pilihan awal dari centang lama ikut tersimpan seperti yang dikirim.');
         $this->assertTrue(setting('HalamanDepan.bilah_atas_galeri'), 'Kunci lama dihapus: kembali ke bawaan dan tidak dibaca lagi.');
 
-        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=tombol'));
         $this->assertSame('cek_jadwal', $dipilih($xpath, 'tombol_kepala'));
         $this->assertSame('Cari jadwal atlet', $xpath->query('//input[@name="label_tombol_kepala"]')->item(0)?->getAttribute('value'));
         $this->assertSame('lainnya', $xpath->query('//tr[@data-butir-menu="bantuan"]/td[@data-tempat-sekarang]')->item(0)?->getAttribute('data-tempat-sekarang'));
@@ -173,26 +180,101 @@ final class PengaturanHalamanDepanTest extends UjiBasisData
         setting('HalamanDepan.judul', 'Judul Lama');
 
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah([
-            'judul'          => str_repeat('J', 151),
-            'teks'           => str_repeat('t', 2001),
-            'footer'         => str_repeat('f', 501),
+            'tab'    => 'gambar',
+            'judul'  => str_repeat('J', 151),
+            'teks'   => str_repeat('t', 2001),
+            'footer' => str_repeat('f', 501),
+        ]));
+
+        $this->assertIsianSalahDitampilkanUlang($hasil, ['judul', 'teks', 'footer']);
+        $hasil->assertSee('Judul terlalu panjang. Persingkat menjadi paling banyak 150 huruf.');
+        $hasil->assertSee('Teks pengantar terlalu panjang. Persingkat menjadi paling banyak 2.000 huruf.');
+        $this->assertSame('Judul Lama', setting('HalamanDepan.judul'));
+
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah([
+            'tab'            => 'tombol',
             'nomor_wa_tanya' => '12345',
             'pesan_tanya'    => str_repeat('p', 1001),
             'pesan_bagikan'  => str_repeat('b', 1001),
         ]));
 
-        $this->assertIsianSalahDitampilkanUlang($hasil, ['judul', 'teks', 'footer', 'nomor_wa_tanya', 'pesan_tanya', 'pesan_bagikan']);
-        $hasil->assertSee('Judul terlalu panjang. Persingkat menjadi paling banyak 150 huruf.');
-        $hasil->assertSee('Teks pengantar terlalu panjang. Persingkat menjadi paling banyak 2.000 huruf.');
+        $this->assertIsianSalahDitampilkanUlang($hasil, ['nomor_wa_tanya', 'pesan_tanya', 'pesan_bagikan']);
         $hasil->assertSee('Nomor WA belum benar.');
+        $this->assertSame('tombol', $this->xpathDari($hasil)->query('//*[@data-pil-pengaturan]')->item(0)?->getAttribute('data-pil-pengaturan'));
+    }
+
+    /**
+     * Pil (F16-09, K325): setiap pil terbuka lewat `?tab=`, hanya isinya yang
+     * dirender, kunci tidak dikenal membuka pil pertama, dan tab membawa
+     * jangkar lama untuk `pil-pengaturan.js`.
+     */
+    public function testSetiapPilTerbuka(): void
+    {
+        $penanda = [
+            'gambar'   => '//section[@id="gambar-logo"]',
+            'tombol'   => '//section[@data-pengaturan-tombol-menu] | //section[@id="tombol-wa"]',
+            'lomba'    => '//section[@id="bagian-lomba"]//input[@name="tampilkan_biaya"]',
+            'carousel' => '//section[@id="carousel"]',
+            'peta'     => '//section[@data-pengaturan-peta]',
+            'halaman'  => '//section[@id="halaman-peserta"] | //section[@id="halaman-jadwal"]',
+        ];
+
+        foreach (array_keys(HalamanDepanController::PIL) as $kunci) {
+            $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=' . $kunci));
+
+            $this->assertSame($kunci, $xpath->query('//nav[@aria-label="Bagian pengaturan halaman depan"]//a[@aria-current="true"]')->item(0)?->getAttribute('data-pil'));
+            $this->assertSame(count(HalamanDepanController::PIL), $xpath->query('//nav[@aria-label="Bagian pengaturan halaman depan"]//a[starts-with(@href, "' . site_url(self::ALAMAT) . '?tab=")]')->length);
+
+            foreach ($penanda as $pil => $bagian) {
+                $this->assertSame($pil === $kunci, $xpath->query($bagian)->length > 0, "Pil {$kunci}: bagian {$pil}.");
+            }
+
+            $formulir = $xpath->query('//form[@action="' . site_url(self::ALAMAT) . '"]//input[@type="hidden" and @name="tab"]')->item(0);
+            $this->assertSame(in_array($kunci, ['gambar', 'tombol', 'lomba', 'peta'], true) ? $kunci : null, $formulir?->getAttribute('value'));
+        }
+
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=tidak-ada'));
+        $this->assertSame('gambar', $xpath->query('//*[@data-pil-pengaturan]')->item(0)?->getAttribute('data-pil-pengaturan'));
+        $this->assertStringContainsString('carousel', (string) $xpath->query('//a[@data-pil="carousel"]')->item(0)?->getAttribute('data-jangkar-pil'));
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "pil-pengaturan")]')->length);
+    }
+
+    /**
+     * Simpan satu pil hanya mengubah isian pil itu dan kembali ke pil yang sama.
+     */
+    public function testSimpanSatuPilTidakMengubahPilLain(): void
+    {
+        setting('HalamanDepan.judul', 'Judul Lama');
+        setting('HalamanDepan.tampilkan_biaya', true);
+        setting('HalamanDepan.tombol_kepala', 'cek_jadwal');
+
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['tab' => 'peta', 'peta_embed' => self::EMBED, 'peta_tautan' => '']);
+
+        $hasil->assertRedirectTo(site_url(self::ALAMAT) . '?tab=peta');
+        $this->assertSame(self::EMBED, setting('HalamanDepan.peta_embed'));
         $this->assertSame('Judul Lama', setting('HalamanDepan.judul'));
+        $this->assertTrue(setting('HalamanDepan.tampilkan_biaya'), 'Sakelar pil Bagian lomba tidak ikut mati.');
+        $this->assertSame('cek_jadwal', setting('HalamanDepan.tombol_kepala'));
+
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['tab' => 'lomba']);
+
+        $hasil->assertRedirectTo(site_url(self::ALAMAT) . '?tab=lomba');
+        $this->assertFalse(setting('HalamanDepan.tampilkan_biaya'));
+        $this->assertSame(self::EMBED, setting('HalamanDepan.peta_embed'));
+        $this->assertSame('Judul Lama', setting('HalamanDepan.judul'));
+
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['tab' => 'gambar', 'judul' => 'Judul Baru']);
+
+        $hasil->assertRedirectTo(site_url(self::ALAMAT) . '?tab=gambar');
+        $this->assertSame('Judul Baru', setting('HalamanDepan.judul'));
+        $this->assertSame('cek_jadwal', setting('HalamanDepan.tombol_kepala'));
     }
 
     // ---------- Peta lokasi (F10-02) ----------
 
     public function testPetaBawaanTampilDiFormulir(): void
     {
-        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=peta'));
 
         $this->assertStringStartsWith('https://www.google.com/maps/embed?pb=', $xpath->query('//section[@data-pengaturan-peta]//textarea[@name="peta_embed"]')->item(0)?->textContent);
         $this->assertStringContainsString('Supersoccer%20Arena', $xpath->query('//textarea[@name="peta_embed"]')->item(0)?->textContent);
