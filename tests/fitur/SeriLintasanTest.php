@@ -1,6 +1,7 @@
 <?php
 
 use App\Libraries\Hasil\CaraStart;
+use App\Libraries\Hasil\GantiCaraStart;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
@@ -15,6 +16,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
 use Tests\Support\UjiBasisData;
+use Tests\Support\UjiHalaman;
 
 /**
  * Seri, lintasan, dan alur babak (F9-08, K140 butir 8, K196): aturan seri
@@ -385,6 +387,112 @@ final class SeriLintasanTest extends UjiBasisData
         $formulir = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba/' . $this->idInduk['frog'] . '/ubah'));
         $this->assertSame(1, $formulir->query('//*[@data-cara-start-belum]')->length);
         $this->assertSame(0, $formulir->query('//input[@name="cara_start"][@checked]')->length);
+    }
+
+    public function testCaraStartBanyakNomorSekaligus(): void
+    {
+        $alamat = 'admin/pengaturan/nomor-lomba/cara-start';
+        $daftar = site_url('admin/pengaturan/nomor-lomba') . '#daftar-nomor-lomba';
+        $id     = $this->idInduk;
+        $babak  = $this->penyisihanDanFinal(6);
+        $seri   = new SeriLintasan();
+        $seri->bagiOtomatis($babak['penyisihan']);
+        $this->db->table('nomor_lomba')->where('id', $id['frog'])->update(['cara_start' => null]);
+        $this->db->table('nomor_lomba')->where('id', $id['lari80putri'])->update(['cara_start' => 'bersama']);
+        $cara    = fn (string $kunci): ?string => $this->db->table('nomor_lomba')->where('id', $id[$kunci])->get()->getRow()->cara_start;
+        $riwayat = fn (): int => $this->db->table('riwayat_admin')->where('tindakan', 'cara_start')->countAllResults();
+
+        // Hanya akun admin, dengan token CSRF.
+        $this->assertBelumMasukDialihkan($alamat, 'post');
+        $this->assertTokenCsrfWajib($alamat, ['nomor' => [(string) $id['frog']], 'cara_start' => 'bersama']);
+        foreach ([UjiHalaman::SESI_JURI, UjiHalaman::SESI_WASIT] as $sesi) {
+            $this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $id['frog']], 'cara_start' => 'bersama'], $sesi)->assertStatus(403);
+        }
+        $this->assertNull($cara('frog'));
+
+        // Isian kurang: kembali ke daftar dengan saringan yang sama.
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin($alamat, ['cara_start' => 'bersama', 'saring_cara' => 'belum']), 'admin/pengaturan/nomor-lomba?cara-start=belum#daftar-nomor-lomba');
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $id['frog']], 'cara_start' => 'acak']), 'admin/pengaturan/nomor-lomba#daftar-nomor-lomba');
+        $this->assertNull($cara('frog'));
+
+        // Tanpa centang hapus pembagian: nomor yang sudah dibagi dilewati, yang sudah sama tidak dihitung galat.
+        $kirim = $this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $id['frog'], (string) $id['lari60putri'], (string) $id['lari60putra'], (string) $id['lari80putri'], '999999'], 'cara_start' => 'bersama']);
+        $kirim->assertRedirectTo($daftar);
+        $hasil = session('ringkasan_cara_start');
+        $this->assertSame([$id['lari60putri'], $id['frog']], array_column($hasil['diubah'], 'id'), 'Urut seperti daftar: kelompok umur lalu urutan nomor.');
+        $this->assertSame([[999999, 'tidak_ada'], [$id['lari60putra'], 'dibagi']], array_map(static fn (array $l): array => [$l['id'], $l['alasan']], $hasil['dilewati']));
+        $this->assertSame([1, 0], [$hasil['sama'], $hasil['pembagian_dihapus']]);
+        $this->assertSame(['bersama', 'bersama', 'lintasan'], [$cara('frog'), $cara('lari60putri'), $cara('lari60putra')]);
+        $this->assertCount(6, array_filter(array_column($this->barisHasil($babak['penyisihan']), 'seri')), 'Pembagian nomor yang dilewati tetap.');
+        $this->assertSame(2, $riwayat(), 'Satu baris riwayat per nomor yang diubah.');
+        $this->assertStringContainsString('diganti dari belum diatur ke Start bersama', (string) $this->db->table('riwayat_admin')->where('tindakan', 'cara_start')->like('ringkasan', 'Frog')->get()->getRow()?->ringkasan);
+        $this->assertSame('2 nomor diubah ke Start bersama. 1 nomor sudah Start bersama, jadi tidak diubah. 2 nomor dilewati:', GantiCaraStart::teksRingkasan($hasil));
+
+        // Ringkasan hasil di atas daftar, dengan nomor yang dilewati dan alasannya.
+        $halaman = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba', ['ringkasan_cara_start' => $hasil, '__ci_vars' => ['ringkasan_cara_start' => 'new']]));
+        $kotak   = $halaman->query('//*[@id="ringkasan-cara-start-massal"]')->item(0);
+        $this->assertNotNull($kotak);
+        $this->assertStringContainsString('2 nomor diubah ke Start bersama.', $kotak->textContent);
+        $this->assertSame(1, $halaman->query('//*[@id="ringkasan-cara-start-massal"]//li[@data-dilewati="dibagi"][contains(., "Lari 60 m putra") and contains(., "sudah dibagi ke heat")]')->length);
+
+        // Dengan centang hapus pembagian: diganti, pembagian lama dihapus, peserta tetap.
+        $this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $id['lari60putra']], 'cara_start' => 'bersama', 'hapus_pembagian' => '1'])->assertRedirectTo($daftar);
+        $hasil = session('ringkasan_cara_start');
+        $this->assertSame([1, 1, []], [count($hasil['diubah']), $hasil['pembagian_dihapus'], $hasil['dilewati']]);
+        $this->assertSame('bersama', $cara('lari60putra'));
+        $this->assertCount(6, $this->barisHasil($babak['penyisihan']));
+        $this->assertSame([], array_filter(array_column($this->barisHasil($babak['penyisihan']), 'seri')));
+        $this->assertSame(3, $riwayat());
+
+        // Daftar heat dikunci: dilewati walau centang hapus pembagian.
+        $seri->bagiOtomatis($babak['penyisihan']);
+        $this->assertNull($seri->kunci($babak['penyisihan'], true));
+        $this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $id['lari60putra'], (string) $id['frog']], 'cara_start' => 'lintasan', 'hapus_pembagian' => '1']);
+        $hasil = session('ringkasan_cara_start');
+        $this->assertSame([[$id['frog']], [[$id['lari60putra'], 'dikunci']]], [array_column($hasil['diubah'], 'id'), array_map(static fn (array $l): array => [$l['id'], $l['alasan']], $hasil['dilewati'])]);
+        $this->assertSame(['bersama', 'lintasan'], [$cara('lari60putra'), $cara('frog')]);
+
+        // Sudah punya hasil: dilewati walau kunci dibuka.
+        $this->assertNull($seri->kunci($babak['penyisihan'], false));
+        $this->db->table('hasil')->where('babak_id', $babak['penyisihan'])->limit(1)->update(['keterangan' => 'DNS']);
+        $this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $id['lari60putra']], 'cara_start' => 'lintasan', 'hapus_pembagian' => '1']);
+        $this->assertSame([[$id['lari60putra'], 'ada_hasil']], array_map(static fn (array $l): array => [$l['id'], $l['alasan']], session('ringkasan_cara_start')['dilewati']));
+        $this->assertSame('bersama', $cara('lari60putra'));
+        $this->assertSame(4, $riwayat());
+    }
+
+    public function testDaftarNomorLombaPilihBanyakDanSaringCaraStart(): void
+    {
+        $this->db->table('nomor_lomba')->whereIn('id', [$this->idInduk['frog'], $this->idInduk['turbo']])->update(['cara_start' => null]);
+        $jumlah = $this->db->table('nomor_lomba')->countAllResults();
+
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba'));
+        $this->assertSame($jumlah, $xpath->query('//table[@id="tabel-nomor-lomba"]//tbody//input[@type="checkbox"][@name="nomor[]"][@form="ubah-cara-start-massal"]')->length);
+        $this->assertSame(1, $xpath->query('//table[@id="tabel-nomor-lomba"]//thead//input[@data-pilih-semua]')->length);
+        $this->assertSame(1, $xpath->query('//form[@id="ubah-cara-start-massal"][@method="post"][@action="' . site_url('admin/pengaturan/nomor-lomba/cara-start') . '"][@data-konfirmasi][@data-pilih-massal="#tabel-nomor-lomba"]')->length);
+        $this->assertSame(3, $xpath->query('//form[@id="ubah-cara-start-massal"]//select[@name="cara_start"]/option[@value!=""]')->length);
+        $this->assertSame(1, $xpath->query('//form[@id="ubah-cara-start-massal"]//input[@type="checkbox"][@name="hapus_pembagian"][@value="1"]')->length);
+        $this->assertSame(1, $xpath->query('//form[@id="ubah-cara-start-massal"]//input[@name="' . csrf_token() . '"]')->length);
+        $this->assertSame(0, $xpath->query('//tr//form[@id="ubah-cara-start-massal"]')->length, 'Bilah tindakan di luar tabel karena baris berisi formulir hapus.');
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "js/pilih-massal")]')->length);
+        $this->assertSame(1, $xpath->query('//select[@name="cara-start"]/option[@value="belum"][contains(., "(2)")]')->length);
+
+        // Saringan Cara start: Belum diatur, lalu satu cara start.
+        $belum = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba?cara-start=belum'));
+        $this->assertSame(['nomor-' . $this->idInduk['frog'], 'nomor-' . $this->idInduk['turbo']], array_map(static fn (DOMElement $tr): string => $tr->getAttribute('id'), iterator_to_array($belum->query('//tr[starts-with(@id, "nomor-")]'))));
+        $this->assertSame(1, $belum->query('//select[@name="cara-start"]/option[@value="belum"][@selected]')->length);
+        $this->assertSame(1, $belum->query('//form[@id="ubah-cara-start-massal"]//input[@name="saring_cara"][@value="belum"]')->length);
+
+        $lintasan = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba?cara-start=lintasan'));
+        $this->assertSame(0, $lintasan->query('//tr[@id="nomor-' . $this->idInduk['frog'] . '"]')->length);
+        $this->assertSame(1, $lintasan->query('//tr[@id="nomor-' . $this->idInduk['lari60putra'] . '"]')->length);
+        $this->assertSame(0, $lintasan->query('//tr[starts-with(@id, "nomor-")][not(.//*[@data-cara-start="lintasan"])]')->length);
+
+        // Semua sudah diatur: keadaan kosong, bukan tabel.
+        $this->db->table('nomor_lomba')->where('cara_start IS NULL', null, false)->update(['cara_start' => 'lapangan']);
+        $kosong = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba?cara-start=belum'));
+        $this->assertSame(0, $kosong->query('//table[@id="tabel-nomor-lomba"]')->length);
+        $this->assertStringContainsString('Semua nomor sudah punya cara start', (string) $kosong->query('//main')->item(0)?->textContent);
     }
 
     public function testFinalBeberapaHeatBerperingkatGabungan(): void

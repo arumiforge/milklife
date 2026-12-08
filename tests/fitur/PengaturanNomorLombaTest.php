@@ -171,7 +171,7 @@ final class PengaturanNomorLombaTest extends UjiBasisData
             ['KU 8', 'KU 10', 'KU 12', 'KU 15', 'KU 18'],
             array_values(array_unique(array_map(
                 static fn (DOMNode $sel): string => trim($sel->textContent),
-                iterator_to_array($xpath->query('//tr[starts-with(@id, "nomor-")]/td[1]')),
+                iterator_to_array($xpath->query('//tr[starts-with(@id, "nomor-")]/td[2]')),
             ))),
         );
         $this->assertSame(1, $xpath->query('//main//a[starts-with(@href, "' . site_url(self::ALAMAT . '/tambah') . '")]')->length);
@@ -207,7 +207,7 @@ final class PengaturanNomorLombaTest extends UjiBasisData
         $this->assertSame(11, $xpath->query('//tr[starts-with(@id, "nomor-")]')->length);
         $this->assertSame(['KU 10'], array_values(array_unique(array_map(
             static fn (DOMNode $sel): string => trim($sel->textContent),
-            iterator_to_array($xpath->query('//tr[starts-with(@id, "nomor-")]/td[1]')),
+            iterator_to_array($xpath->query('//tr[starts-with(@id, "nomor-")]/td[2]')),
         ))));
         $this->assertSame('selected', $xpath->query('//select[@name="kelompok-umur"]/option[@value="' . $ku10 . '"]')->item(0)?->getAttribute('selected'));
 
@@ -215,7 +215,7 @@ final class PengaturanNomorLombaTest extends UjiBasisData
         $xpath = $this->xpathDari($hasil);
         $this->assertSame(11, $xpath->query('//tr[starts-with(@id, "nomor-")]')->length);
         $this->assertSame(11, $xpath->query('//tr[@data-belum-lengkap="1"]')->length);
-        $this->assertSame(0, $xpath->query('//tr[starts-with(@id, "nomor-")]/td[1][normalize-space(.)="KU 8"]')->length, 'KU 8 tanpa nomor beregu tidak tampil.');
+        $this->assertSame(0, $xpath->query('//tr[starts-with(@id, "nomor-")]/td[2][normalize-space(.)="KU 8"]')->length, 'KU 8 tanpa nomor beregu tidak tampil.');
 
         $hasil = $this->bukaSebagaiAdmin(self::ALAMAT . '?kelompok-umur=' . $ku10 . '&belum-lengkap=1');
         $this->assertSame(5, $this->xpathDari($hasil)->query('//tr[starts-with(@id, "nomor-")]')->length);

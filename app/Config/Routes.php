@@ -466,6 +466,9 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         // Sakelar "Pendaftar memilih kelompok umur" di halaman Kelompok Umur (K134).
         $routes->post('kelompok-umur/pilihan', 'KelompokUmurController::pilihan');
 
+        // Cara start banyak nomor sekaligus (F16-11, K326); sebelum pola daftar data.
+        $routes->post('nomor-lomba/cara-start', 'NomorLombaController::caraStartMassal');
+
         // Halaman daftar data: pola yang sama untuk semuanya.
         foreach ([
             'kelompok-umur' => 'KelompokUmurController',  // F2-03

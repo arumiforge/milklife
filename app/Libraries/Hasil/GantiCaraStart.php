@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Libraries\Hasil;
+
+use App\Libraries\Panel\RiwayatAdmin;
+use App\Models\NomorLombaModel;
+use CodeIgniter\Database\BaseConnection;
+use Throwable;
+
+/**
+ * Aturan mengganti cara start satu nomor (F15-09, K272) yang dipakai
+ * bersama formulir satu nomor dan pengisian banyak nomor sekaligus
+ * (F16-11, K326).
+ *
+ * - Nomor yang sudah punya hasil atau punya daftar heat dikunci tidak bisa
+ *   diganti.
+ * - Nomor yang sudah dibagi ke heat hanya bisa diganti bila admin mencentang
+ *   "Hapus pembagian heat lama"; pembagian lamanya lalu dihapus
+ *   (`SeriLintasan::hapusPembagianNomor()`), pesertanya tetap.
+ * - Nomor yang cara start-nya sudah sama tidak diubah dan tidak dihitung
+ *   sebagai galat.
+ *
+ *     $ganti = new GantiCaraStart();
+ *     GantiCaraStart::halangan($seri->pembagianNomor($id), false);   // 'dibagi', 'dikunci', 'ada_hasil', atau null
+ *     $hasil = $ganti->terapkan([12, 13, 14], CaraStart::LINTASAN, true);
+ *     GantiCaraStart::teksRingkasan($hasil);   // "2 nomor diubah ke Heat dan lintasan. 1 nomor dilewati:"
+ *
+ * Setiap nomor yang berhasil diubah lewat `terapkan()` dicatat di riwayat
+ * tindakan admin (`RiwayatAdmin::CARA_START`, F8-01).
+ */
+final class GantiCaraStart
+{
+    public const ADA_HASIL = 'ada_hasil';
+    public const DIKUNCI   = 'dikunci';
+    public const DIBAGI    = 'dibagi';
+    public const TIDAK_ADA = 'tidak_ada';
+
+    /**
+     * Alasan nomor dilewati, untuk ringkasan hasil.
+     *
+     * @var array<string, string>
+     */
+    public const ALASAN = [
+        self::ADA_HASIL => 'sudah punya hasil',
+        self::DIKUNCI   => 'daftar heat dikunci',
+        self::DIBAGI    => 'sudah dibagi ke heat',
+        self::TIDAK_ADA => 'tidak ditemukan, mungkin sudah dihapus',
+    ];
+
+    private BaseConnection $db;
+
+    private SeriLintasan $seri;
+
+    public function __construct(?BaseConnection $db = null, ?SeriLintasan $seri = null)
+    {
+        $this->db   = $db ?? db_connect();
+        $this->seri = $seri ?? new SeriLintasan();
+    }
+
+    /**
+     * Penghalang mengganti cara start menurut keadaan pembagian heat nomor
+     * itu (`SeriLintasan::pembagianNomor()`), atau `null` bila boleh diganti.
+     * Hasil didahulukan, lalu daftar dikunci, lalu sudah dibagi.
+     *
+     * @param array{dikunci: bool, ada_hasil: bool, dibagi: bool} $bagi
+     */
+    public static function halangan(array $bagi, bool $hapusPembagian): ?string
+    {
+        if ($bagi['ada_hasil']) {
+            return self::ADA_HASIL;
+        }
+
+        if ($bagi['dikunci']) {
+            return self::DIKUNCI;
+        }
+
+        if ($bagi['dibagi'] && ! $hapusPembagian) {
+            return self::DIBAGI;
+        }
+
+        return null;
+    }
+
+    /**
+     * Ganti cara start banyak nomor sekaligus (F16-11). Nomor yang terhalang
+     * dilewati, nomor yang sudah sama tidak diubah; semuanya dalam satu
+     * transaksi.
+     *
+     * @param list<int|string> $idNomor
+     *
+     * @return array{cara: string, diubah: list<array{id: int, nama: string}>, dilewati: list<array{id: int, nama: string, alasan: string}>, sama: int, pembagian_dihapus: int}
+     */
+    public function terapkan(array $idNomor, string $cara, bool $hapusPembagian): array
+    {
+        $hasil = ['cara' => $cara, 'diubah' => [], 'dilewati' => [], 'sama' => 0, 'pembagian_dihapus' => 0];
+        $id    = array_values(array_unique(array_filter(array_map('intval', $idNomor), static fn (int $i): bool => $i > 0)));
+
+        if ($id === [] || ! CaraStart::sah($cara)) {
+            return $hasil;
+        }
+
+        $model   = model(NomorLombaModel::class);
+        $ada     = [];
+        $riwayat = new RiwayatAdmin($this->db);
+
+        // Urutan daftar Pengaturan > Nomor lomba: kelompok umur, lalu urutan nomor.
+        foreach ($model->daftarLengkap() as $nomor) {
+            if (in_array((int) $nomor['id'], $id, true)) {
+                $ada[(int) $nomor['id']] = $nomor;
+            }
+        }
+
+        foreach (array_diff($id, array_keys($ada)) as $hilang) {
+            $hasil['dilewati'][] = ['id' => $hilang, 'nama' => 'Nomor #' . $hilang, 'alasan' => self::TIDAK_ADA];
+        }
+
+        $this->db->transBegin();
+
+        try {
+            foreach ($ada as $nomorId => $nomor) {
+                $lama = CaraStart::dari($nomor['cara_start'] ?? null);
+                $nama = NomorLombaModel::namaLengkap($nomor) . ' di ' . $nomor['nama_kelompok_umur'];
+
+                if ($lama === $cara) {
+                    $hasil['sama']++;
+
+                    continue;
+                }
+
+                $bagi   = $this->seri->pembagianNomor($nomorId);
+                $alasan = self::halangan($bagi, $hapusPembagian);
+
+                if ($alasan !== null) {
+                    $hasil['dilewati'][] = ['id' => $nomorId, 'nama' => $nama, 'alasan' => $alasan];
+
+                    continue;
+                }
+
+                $model->update($nomorId, ['cara_start' => $cara]);
+
+                if ($bagi['dibagi']) {
+                    $this->seri->hapusPembagianNomor($nomorId);
+                    $hasil['pembagian_dihapus']++;
+                }
+
+                $riwayat->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::CARA_START, 'Cara start ' . $nama . ' diganti dari '
+                    . ($lama === null ? 'belum diatur' : CaraStart::LABEL[$lama]) . ' ke ' . CaraStart::LABEL[$cara] . ' (ubah banyak nomor sekaligus).'
+                    . ($bagi['dibagi'] ? ' Pembagian heat lama dihapus.' : ''));
+
+                $hasil['diubah'][] = ['id' => $nomorId, 'nama' => $nama];
+            }
+
+            $this->db->transCommit();
+        } catch (Throwable $e) {
+            $this->db->transRollback();
+
+            throw $e;
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Kalimat pembuka ringkasan hasil `terapkan()`, misalnya "28 nomor
+     * diubah ke Heat dan lintasan. 3 nomor dilewati:". Daftar nomor yang
+     * dilewati ditulis tampilan.
+     *
+     * @param array{cara: string, diubah: list<mixed>, dilewati: list<mixed>, sama: int, pembagian_dihapus: int} $hasil
+     */
+    public static function teksRingkasan(array $hasil): string
+    {
+        $label   = CaraStart::LABEL[$hasil['cara']] ?? $hasil['cara'];
+        $diubah  = count($hasil['diubah']);
+        $lewat   = count($hasil['dilewati']);
+        $kalimat = [$diubah > 0 ? $diubah . ' nomor diubah ke ' . $label . '.' : 'Tidak ada nomor yang diubah.'];
+
+        if ($hasil['pembagian_dihapus'] > 0) {
+            $kalimat[] = 'Pembagian heat lama ' . $hasil['pembagian_dihapus'] . ' nomor dihapus. Bagi lagi di menu Heat dan lintasan.';
+        }
+
+        if ($hasil['sama'] > 0) {
+            $kalimat[] = $hasil['sama'] . ' nomor sudah ' . $label . ', jadi tidak diubah.';
+        }
+
+        if ($lewat > 0) {
+            $kalimat[] = $lewat . ' nomor dilewati:';
+        }
+
+        return implode(' ', $kalimat);
+    }
+}

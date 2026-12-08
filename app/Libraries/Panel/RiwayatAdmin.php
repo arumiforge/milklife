@@ -78,6 +78,8 @@ final class RiwayatAdmin
     public const ISTILAH        = 'istilah';
     // Mode arsip dinyalakan atau dimatikan, atau ucapannya diubah, di Pengaturan > Data acara (F15-03).
     public const MODE_ARSIP     = 'mode_arsip';
+    // Cara start banyak nomor diganti sekaligus di Pengaturan > Nomor lomba, satu baris per nomor (F16-11, K326).
+    public const CARA_START     = 'cara_start';
     public const TANPA_ID       = '-';
 
     /**
@@ -119,6 +121,7 @@ final class RiwayatAdmin
         self::UBAH_JADWAL        => 'Ubah jadwal',
         self::ISTILAH            => 'Ubah istilah',
         self::MODE_ARSIP         => 'Mode arsip',
+        self::CARA_START         => 'Ganti cara start',
     ];
 
     /**
@@ -147,6 +150,7 @@ final class RiwayatAdmin
         self::UBAH_JADWAL      => ['calendar-clock', 'biru'],
         self::ISTILAH          => ['languages', 'biru'],
         self::MODE_ARSIP       => ['archive', 'ungu'],
+        self::CARA_START       => ['list-ordered', 'biru'],
         self::LUNAS          => ['circle-check', 'hijau'],
         self::MENUNGGU       => ['hourglass', 'kuning'],
         self::UBAH           => ['pencil', 'biru'],
