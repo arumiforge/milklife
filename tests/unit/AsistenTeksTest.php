@@ -110,5 +110,119 @@ final class AsistenTeksTest extends CIUnitTestCase
         $this->assertStringContainsString('120 kata', $prompt);
         $this->assertStringContainsString('HANYA dari POTONGAN KONTEN', $prompt);
         $this->assertStringContainsString('NISN', $prompt);
+
+        // Cakupan baru (F15-39, K306) dan larangannya.
+        foreach (['jadwal heat dan lintasan per atlet', 'keadaan pendaftaran sekolah', 'nama ofisial sekolah', 'tanggal lahir lengkap', 'nomor WA atau telepon', '"tanpa tautan"'] as $frasa) {
+            $this->assertStringContainsString($frasa, $prompt);
+        }
+    }
+
+    // ---------- Data luas (F15-39, K306) ----------
+
+    public function testTanggalLahirLengkapDiringkasJadiTahun(): void
+    {
+        $this->assertSame('Budi lahir 2017, Sari 2016, Andi 2015, Dodi 2014.', TeksAsisten::samarkanTanggalLahir('Budi lahir 12 April 2017, Sari 30/08/2016, Andi 2015-01-05, Dodi 3 Feb. 2014.', 2026));
+        $this->assertSame('TTL: Kudus, 2025', TeksAsisten::samarkanTanggalLahir('TTL: Kudus, 3 Jan 2025', 2026));
+        $this->assertSame('tanggal lahirnya 2024', TeksAsisten::samarkanTanggalLahir('tanggal lahirnya 09-12-2024', 2026), 'Kata "lahir" di depan: tahun berapa pun diringkas.');
+
+        // Tanggal acara dan teks lain tidak diubah.
+        foreach (['Lomba 9 Desember 2026, jam 08.00.', 'Rekor dicatat 10 Mei 2025.', 'Lahir 2017 ikut KU 10.', 'Lari 60 m, prestasi 9,85.', 'Estafet 8 × 50 m'] as $teks) {
+            $this->assertSame($teks, TeksAsisten::samarkanTanggalLahir($teks, 2026));
+        }
+
+        // `samarkan()` ikut meringkas tanggal lahir.
+        $this->assertSame('Anakku lahir 2017, NISN ' . TeksAsisten::SAMAR_NISN, TeksAsisten::samarkan('Anakku lahir 12-04-2017, NISN 9900200001'));
+    }
+
+    public function testPembersihMenolakNisnWaDanTanggalLahirKarangan(): void
+    {
+        $html = PembersihJawaban::html("Budi (NISN 9900200001) lahir 12 April 2017.\nWA ortu 0812-7777-8888 atau 6281277778888.\n- Tanggal lahir: 2017-04-12", []);
+
+        foreach (['9900200001', '7777', '6281277778888', '12 April', '2017-04-12', '04-12'] as $terlarang) {
+            $this->assertStringNotContainsString($terlarang, $html);
+        }
+
+        $this->assertStringContainsString(esc(TeksAsisten::SAMAR_NISN), $html);
+        $this->assertStringContainsString(esc(TeksAsisten::SAMAR_WA), $html);
+        $this->assertStringContainsString('lahir 2017', $html);
+        $this->assertStringContainsString('<li>Tanggal lahir: 2017</li>', $html);
+
+        // Tanggal acara tetap.
+        $this->assertSame('<p>Lomba 9 Desember 2026 di heat 2, lintasan 4.</p>', PembersihJawaban::html('Lomba 9 Desember 2026 di heat 2, lintasan 4.', []));
+    }
+
+    public function testPotonganDataTidakMelemahkanPotonganHalaman(): void
+    {
+        $potongan = [
+            ['judul' => 'Kelompok umur KU 10', 'teks' => 'KU 10: atlet lahir 2016–2018 (2016, 2017, 2018).', 'jalur' => '#lomba'],
+            ['judul' => 'Apakah siswa SLB boleh ikut?', 'teks' => 'Boleh. Siswa SLB ikut sesuai kelompok umurnya.', 'jalur' => 'bantuan#faq-3'],
+            ['judul' => 'Klasemen juara umum KU 10', 'teks' => 'Klasemen sekolah teratas: 1. SD CONTOH 1.', 'jalur' => 'hasil/klasemen'],
+        ];
+
+        // Ribuan atlet lahir 2017 di KU 10.
+        for ($i = 1; $i <= 2000; $i++) {
+            $potongan[] = ['judul' => "Peserta Atlet Karangan {$i} (SD CONTOH " . ($i % 40) . ')', 'teks' => "Atlet Karangan {$i}: atlet putra KU 10, tahun lahir 2017, BIB " . (1000 + $i) . '.', 'jalur' => IndeksKonten::TANPA_TAUTAN, 'data' => true];
+        }
+
+        $potongan[] = ['judul' => 'Keadaan pendaftaran SD CONTOH 1', 'teks' => 'Keadaan pendaftaran SD CONTOH 1: Lunas, 12 atlet, daftar ulang sudah.', 'jalur' => 'cek-pendaftaran', 'data' => true];
+
+        $indeks = new IndeksKonten($potongan);
+
+        $this->assertSame('#lomba', $indeks->cari('Anakku lahir 2017 ikut kelompok umur apa?')[0]['jalur']);
+        $this->assertSame('Keadaan pendaftaran SD CONTOH 1', $indeks->cari('pendaftaran SD Contoh 1 sudah lunas?')[0]['judul']);
+        $this->assertSame('Peserta Atlet Karangan 1234 (SD CONTOH 34)', $indeks->cari('BIB 2234')[0]['judul']);
+    }
+
+    public function testPencarianTetapCepatUntukRibuanPotongan(): void
+    {
+        $potongan = [];
+
+        // Kira-kira Seri 2: 1.641 atlet, tiap atlet potongan peserta, dua heat, dan satu hasil.
+        for ($i = 1; $i <= 1641; $i++) {
+            $nama       = 'Atlet Karangan ' . $i;
+            $potongan[] = ['judul' => "Peserta {$nama} (SD CONTOH " . ($i % 300) . ')', 'teks' => "{$nama} dari SD CONTOH " . ($i % 300) . ': atlet putra KU 10, tahun lahir 2017, BIB ' . (1000 + $i) . '. Nomor lomba yang diikuti: Lari 60 m putra, Frog Jump putra.', 'jalur' => IndeksKonten::TANPA_TAUTAN, 'data' => true];
+
+            foreach (['Penyisihan', 'Final'] as $babak) {
+                $potongan[] = ['judul' => "Heat dan jadwal lomba {$nama} (BIB " . (1000 + $i) . "): Lari 60 m putra KU 10 {$babak}", 'teks' => "{$nama} (BIB " . (1000 + $i) . ") lomba Lari 60 m putra KU 10, babak {$babak}: heat " . ($i % 30) . ', lintasan ' . ($i % 8 + 1) . '. Hari Rabu, 9 Desember 2026, jam 08.00 WIB.', 'jalur' => 'jadwal/' . $i, 'data' => true];
+            }
+
+            $potongan[] = ['judul' => "Hasil {$nama}: Lari 60 m putra KU 10", 'teks' => "Hasil lomba Lari 60 m putra KU 10 untuk {$nama}. Final heat 1: prestasi 9,85, peringkat 3.", 'jalur' => 'hasil/1', 'data' => true];
+        }
+
+        $indeks = new IndeksKonten($potongan);
+        $mulai  = microtime(true);
+        $indeks->cari('pemanasan');   // membangun indeks kata sekali
+        $bangun = microtime(true) - $mulai;
+
+        $mulai = microtime(true);
+
+        for ($i = 1; $i <= 50; $i++) {
+            $hasil = $indeks->cari("heat berapa BIB {$i}{$i}");
+        }
+
+        $tanya = (microtime(true) - $mulai) / 50;
+
+        $this->assertLessThan(5.0, $bangun, 'Indeks kata 6.500 potongan dibangun dalam beberapa detik.');
+        $this->assertLessThan(0.25, $tanya, 'Satu pencarian di 6.500 potongan cepat (indeks kata terbalik).');
+        $this->assertNotSame([], $indeks->cari('heat berapa BIB 2500'));
+        $this->assertStringStartsWith('Heat dan jadwal lomba Atlet Karangan 1500 (BIB 2500): ', $indeks->cari('heat berapa BIB 2500')[0]['judul']);
+    }
+
+    public function testJawabanArahanMenulisDataTeratasDenganAman(): void
+    {
+        $cocok = [
+            ['judul' => 'Heat <b>Budi</b>', 'teks' => 'heat 2 & lintasan 4', 'jalur' => IndeksKonten::TANPA_TAUTAN, 'data' => true, 'skor' => 1.2],
+            ['judul' => 'Halaman Jadwal', 'teks' => 'Jadwal per hari.', 'jalur' => 'jadwal', 'skor' => 1.0],
+            ['judul' => 'Peserta Budi', 'teks' => 'BIB 1023', 'jalur' => IndeksKonten::TANPA_TAUTAN, 'data' => true, 'skor' => 0.9],
+            ['judul' => 'Data lemah', 'teks' => 'jauh', 'jalur' => IndeksKonten::TANPA_TAUTAN, 'data' => true, 'skor' => 0.2],
+        ];
+
+        $data = Asisten::dataTeratas($cocok);
+        $this->assertSame(['Heat <b>Budi</b>', 'Peserta Budi'], array_column($data, 'judul'));
+
+        $html = Asisten::htmlData($data);
+        $this->assertStringStartsWith('<p>' . esc(Asisten::KALIMAT_DATA) . '</p><ul>', $html);
+        $this->assertStringContainsString('<li><strong>Heat &lt;b&gt;Budi&lt;/b&gt;</strong><br>heat 2 &amp; lintasan 4</li>', $html);
+        $this->assertSame([], Asisten::dataTeratas([['judul' => 'Halaman Jadwal', 'teks' => '', 'jalur' => 'jadwal', 'skor' => 1.0]]));
     }
 }
