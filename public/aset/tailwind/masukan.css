@@ -1243,7 +1243,7 @@
        jadi jumlah kecocokan dan tombol Berikutnya tetap terlihat saat
        halaman menggulir ke atlet yang cocok. */
     .cari-atlet {
-        @apply sticky top-18 z-30 rounded-2xl border border-gray-200 bg-white/95 p-3 shadow-lembut backdrop-blur;
+        @apply sticky top-18 z-30 lg:top-21 rounded-2xl border border-gray-200 bg-white/95 p-3 shadow-lembut backdrop-blur;
     }
 
     /* Nomor halaman Peserta: kotak 44 piksel, halaman aktif biru tua. */
