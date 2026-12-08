@@ -2614,3 +2614,18 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     background-color: #fff;
 }
 /* ===== akhir F15-40 ================================================= */
+
+/* ===== F15-38: gaya panel admin (K305 butir 3–6) ======================
+   Hanya di panel (`<body class="panel-admin">`, `tata_letak/admin_tw`).
+   Kartu dan kotak panel bersudut 12 px tanpa bayangan (garis abu-abu 1 px
+   sudah dari kelasnya); kartu buatan skrip (Analitik, tabel DataTables) ikut.
+   Gaya tombol, lencana, kartu, peringatan, dan unduh ada di komponennya
+   (`KelasTombol::VARIAN_PANEL`, `komponen('lencana')`, …). */
+.panel-admin #isi .shadow-lembut {
+    box-shadow: none;
+}
+
+.panel-admin #isi .rounded-2xl:not([class*="rounded-s"]):not([class*="rounded-e"]) {
+    border-radius: 0.75rem;
+}
+/* ===== akhir F15-38 ================================================= */

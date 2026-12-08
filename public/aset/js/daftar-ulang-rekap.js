@@ -28,15 +28,18 @@
         return;
     }
 
+    // Lencana panel netral bergaris abu-abu dengan titik warna (K305 butir 4, F15-38),
+    // sama dengan `komponen('lencana')` di halaman admin.
     var LENCANA = {
-        hijau: 'inline-flex items-center rounded-md bg-green-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-green-800',
-        oranye: 'inline-flex items-center rounded-md bg-oranye-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-oranye-800',
-        merah: 'inline-flex items-center rounded-md bg-red-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-red-800',
-        kuning: 'inline-flex items-center rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-yellow-800'
+        hijau: 'bg-green-600',
+        kuning: 'bg-yellow-400',
+        oranye: 'bg-oranye-500',
+        merah: 'bg-red-600'
     };
 
     function lencana(teks, warna) {
-        return '<span class="' + LENCANA[warna] + '">' + teks + '</span>';
+        return '<span class="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2 py-0.5 text-xs font-medium whitespace-nowrap text-gray-700" data-lencana="' + warna + '">'
+            + '<span class="size-1.5 shrink-0 rounded-full ' + LENCANA[warna] + '" aria-hidden="true"></span>' + teks + '</span>';
     }
 
     window.TabelAdmin.bentuk.statusDaftarUlang = function (nilai) {
