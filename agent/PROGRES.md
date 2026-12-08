@@ -1,21 +1,43 @@
 # Progres
 
-Diperbarui: 8 Desember 2026
+Diperbarui: 8 Desember 2026 (rencana Tahap 16)
 
 ## Sedang berjalan
+
+### Tahap 16 — Tampilan hari lomba dan panel admin ringkas
+
+Direncanakan 8 Desember 2026 dari pesan dan wawancara pemilik (K317–K326). Dikerjakan **selama lomba** sebagai pengecualian pemilik (K317): PR hijau boleh digabung, tetapi dipasang di server hanya malam hari setelah lomba hari itu; tugas panel admin (F16-06, F16-08, F16-09) dipasang paling awal malam 10 Desember. Diperiksa 8 Desember: tidak ada PR terbuka atau tugas tersisa yang sudah menangani permintaan ini. Paling banyak tiga sub-agen sekaligus (K212); berkas bersama `app/Config/Routes.php` dan `masukan.css` dirapikan koordinator saat rebase.
+
+| Tugas | Status | Gelombang | PR |
+|---|---|---|---|
+| [F16-11 Cara start banyak nomor sekaligus](tugas/F16-11-cara-start-massal.md) (K326) | rencana | 1 | |
+| [F16-01 Kapsul kepala bergradasi saat digulir, kaki putih empat kolom, Sponsor rata tengah](tugas/F16-01-kepala-kaki-sponsor.md) (K318) | rencana | 1 | |
+| [F16-03 Halaman Cek Jadwal](tugas/F16-03-cek-jadwal.md) (K319 butir 1) | rencana | 1 | |
+| [F16-04 Unduh jadwal publik PDF/JPG tanpa ZIP](tugas/F16-04-unduh-jadwal-gambar.md) (K320) | rencana | 2 | |
+| [F16-02 Tombol kepala, hero, dan menu diatur dari panel](tugas/F16-02-tombol-menu-diatur.md) (K319) | rencana | 2 | |
+| [F16-07 Tahap berikutnya di dasbor diatur dari panel](tugas/F16-07-tahap-dasbor-diatur.md) (K323; migrasi `2026-12-09-100000`) | rencana | 2 | |
+| [F16-05 UPP dan ISHOMA di menu Istilah](tugas/F16-05-istilah-upp-ishoma.md) (K321) | rencana | 3 | |
+| [F16-08 Tabel panel ringkas](tugas/F16-08-tabel-admin-ringkas.md) (K324) | rencana | 3 | |
+| [F16-09 Pil di halaman Pengaturan yang penuh](tugas/F16-09-pil-pengaturan.md) (K325) | rencana | 3 | |
+| [F16-06 Jendela pesan untuk tindakan penting](tugas/F16-06-jendela-pesan-admin.md) (K322) | rencana | 4 | |
+| [F16-10 Penutupan Tahap 16](tugas/F16-10-penutupan-tahap-16.md) | rencana | sesudah 4 | |
+
+Urutan gelombang mengikuti berkas yang disentuh dan kebutuhan hari lomba: F16-11 paling dulu karena cara start harus terisi sebelum heat dibagi (K326); F16-02 menunggu kaki F16-01 dan rute Cek Jadwal F16-03; F16-05 menunggu bagian unduh `jadwal/index.php` F16-04; F16-08 menunggu kolom centang F16-11 di `nomor_lomba/index.php`; F16-09 menunggu bagian Tombol dan menu F16-02 di `halaman_depan.php`; F16-06 menyentuh banyak pengendali sehingga berjalan sendiri setelah F16-08 dan F16-09.
+
+### Tahap 15 (selesai)
 
 Tahap 15 — Setelah lomba Seri 2 **selesai 8 Desember 2026** dan dipindah ke [`agent/arsip/tahap-15.md`](arsip/tahap-15.md). Semua tugasnya dikerjakan lebih awal atas permintaan pemilik (pengecualian K260 butir 1), termasuk penutupan F15-04 (K316): F15-01 sampai F15-42 kecuali F15-21 (digabung ke F15-15, K294), PR #334–#399.
 
 - **Dua berkas tugas bernomor F15-05**: `agent/tugas/F15-05-bib-khusus.md` (BIB khusus, K268, #335, 4 Desember 2026) dan `agent/tugas/F15-05-ubah-pendaftaran-hapus-eksplisit.md` (ubah pendaftaran hapus eksplisit, K270, #372, 7 Desember 2026). Keduanya selesai; nomornya tidak diubah supaya tautan lama tetap benar. Sebut dengan nama berkasnya bila perlu dibedakan.
 - BIB khusus (F15-05, K268) sebelumnya belum tercatat di sini: menu **Hari lomba > BIB > BIB khusus**, hanya akun admin; BIB bernama di luar sistem pendaftaran (tanpa biaya, rekap, heat, hasil), nomor melanjutkan nomor terakhir KU setelah BIB cadangan, unduh JPG per BIB dan ZIP. Deploy menjalankan migrasi `2026-12-04-210000` (tabel `bib_khusus`).
-- Belum ada tahap baru. Lomba 9–12 Desember 2026; sampai 13 Desember `main` hanya menerima dokumen agen dan pengecualian pemilik (K260 butir 1). Semua PR Tahap 15 kecuali #336 belum tercatat terpasang di server: lihat **Daftar periksa deploy Tahap 15** di bagian Berikutnya.
+- Lomba 9–12 Desember 2026; sampai 13 Desember `main` hanya menerima dokumen agen dan pengecualian pemilik (K260 butir 1), termasuk Tahap 16 (K317). Semua PR Tahap 15 kecuali #336 belum tercatat terpasang di server: lihat **Daftar periksa deploy Tahap 15** di bagian Berikutnya.
 
 ### Prompt sesi berikutnya
 
-Tidak ada tugas agen yang tersisa. Sesi berikutnya merencanakan tahap baru setelah lomba (atau lebih awal bila pemilik meminta). Salin ke satu sesi baru:
+Salin ke satu sesi baru (sesi koordinator Tahap 16):
 
 ```
-Rencanakan tahap berikutnya untuk repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, agent/arsip/tahap-15.md, dan agent/ALUR-KERJA.md. Wawancarai pemilik tentang temuan hari lomba Seri 2 (9–12 Desember 2026), hasil deploy Tahap 15, dan pekerjaan yang ditunda (Rekap UPP Word, K291). Catat keputusan baru di agent/KEPUTUSAN.md, tulis berkas tugas di agent/tugas/ dan rencananya di agent/PROGRES.md, tanpa mengubah kode. Buka satu PR dokumen (judul dan isi bahasa Inggris), tunggu CI hijau, lalu gabungkan. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+Kerjakan Tahap 16 repo arumiforge/milklife sebagai koordinator. Baca CLAUDE.md, agent/PROGRES.md, agent/ALUR-KERJA.md, dan berkas tugas F16-* di agent/tugas/. Jalankan gelombang 1 (F16-11, F16-01, F16-03) dengan paling banyak tiga sub-agen paralel, masing-masing di worktree dan basis data uji sendiri; tiap tugas satu PR (judul dan isi bahasa Inggris). Tunggu CI hijau, gabungkan, perbarui baris status di agent/PROGRES.md, lalu lanjut ke gelombang 2, 3, dan 4 sesuai urutan di PROGRES. Ini pengecualian pemilik K317: PR boleh digabung selama lomba, tetapi catat di PROGRES bahwa pemasangan server hanya malam hari. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
 ```
 
 ## Berikutnya
@@ -60,7 +82,7 @@ Satu kali deploy memasang semua PR Tahap 15. Waktu: malam 8 Desember, sebelum lo
 
 - **Langkah panel tanpa kode** (panitia): nyalakan halaman Jadwal (produksi 7 Desember menjawab 404 di `/jadwal`) dan, saat lomba, sakelar "Tampilkan hasil di atas (hari lomba)"; perbaiki teks tahap "REGISTRASI ULANG, PENGAMBILAN NOMER BIB dan ID CARD" (NOMER → NOMOR, huruf besar-kecil) dan spasi sebelum tanda baca ("online .", "ulang :") di data acara; ganti teks kaki "Developed by : Mr. F" bila perlu; langkah panel K302 butir 6.
 - Ditunda tanpa berkas tugas: unduhan Word Rekap UPP (K291). Kolom Tanggal Daftar dan Waktu Lunas di Excel pendaftaran masih bentuk basis data (`2026-11-02 10:22:33`); ubah bila pemilik meminta (catatan F15-25).
-- Lomba 9–12 Desember 2026 (K186); Tahap 15 sudah ditutup, tahap baru direncanakan setelah lomba.
+- Lomba 9–12 Desember 2026 (K186); Tahap 15 sudah ditutup; Tahap 16 direncanakan 8 Desember dan dikerjakan selama lomba (K317).
 
 ## Selesai
 
