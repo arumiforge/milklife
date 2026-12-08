@@ -197,10 +197,10 @@ final class IsiHalamanDepanTest extends UjiBasisData
         $this->assertSame(['pendaftaran', 'jadwal'], array_column((new IsiHalamanDepan())->tombol(), 'kunci'));
         $this->assertSame($jadwal, (new IsiHalamanDepan())->tombol()[1]);
 
-        // Ditutup: Cek tetap ajakan utama, jadwal di sampingnya.
+        // Ditutup dengan Jadwal menyala = masa lomba (K319): Cek Jadwal jadi ajakan utama, jadwal di sampingnya.
         Time::setTestNow('2026-12-01 00:00:00', 'Asia/Jakarta');
         $this->assertSame([
-            ['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => 'cek-pendaftaran', 'utama' => true],
+            ['kunci' => 'cek-jadwal', 'label' => 'Cek Jadwal', 'alamat' => 'cek-jadwal', 'utama' => true],
             $jadwal,
         ], (new IsiHalamanDepan())->tombol());
 
@@ -210,6 +210,14 @@ final class IsiHalamanDepanTest extends UjiBasisData
             ['kunci' => 'hasil', 'label' => 'Lihat hasil lomba', 'alamat' => 'hasil', 'utama' => false],
             (new IsiHalamanDepan())->tombol()[1],
         );
+
+        // Pilihan admin menimpa (F16-02): tombol utama Cek Pendaftaran berlabel sendiri, tanpa tombol kedua.
+        setting('HalamanDepan.tombol_hero', 'cek_pendaftaran');
+        setting('HalamanDepan.label_tombol_hero', 'Cek data sekolah');
+        setting('HalamanDepan.tombol_hero_kedua', 'tanpa');
+        $this->assertSame([
+            ['kunci' => 'cek', 'label' => 'Cek data sekolah', 'alamat' => 'cek-pendaftaran', 'utama' => true],
+        ], (new IsiHalamanDepan())->tombol());
     }
 
     // ---------- Kelompok umur dan nomor lomba ----------

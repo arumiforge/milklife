@@ -3,6 +3,7 @@
 namespace App\Libraries;
 
 use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Notifikasi\KunciVapid;
 use Throwable;
 
 /**
@@ -11,164 +12,253 @@ use Throwable;
  * Satu-satunya tempat menu publik ditulis. Butir yang halamannya belum dibuka
  * admin tidak tampil (sakelar halaman yang sama, rencana Tahap 9).
  *
+ * Tombol dan tempat butir menu diatur `TombolMenuPublik` (F16-02, K319):
+ * bawaan menurut keadaan (buka, masa lomba, ditutup, arsip), bisa ditimpa
+ * admin di Pengaturan > Halaman depan, bagian Tombol dan menu. `aturan()`
+ * mengumpulkan masukannya; tata letak memanggilnya sekali lalu meneruskannya
+ * ke metode di bawah.
+ *
  * Susunan navigasi F10-07 (K154), kepala logo tengah F15-30 (K310):
- * - `butir()`: menu utama di laci ponsel (Beranda, Jadwal, Hasil, Peserta);
- * - `utama()`: menu kiri kepala layar `lg`, yaitu `butir()` ditambah Bantuan;
- * - `tombol()`: Cek Pendaftaran dan Daftar di kanan kepala; setelah
- *   pendaftaran ditutup, `ditutup()` membuat laci ponsel menulis lencana
- *   "Pendaftaran ditutup" (bukan tautan) di tempat Daftar (F12-04; di kepala
- *   tidak lagi, K310 butir 4);
- * - `bilahAtas()`: butir pilihan admin di Pengaturan > Halaman Depan (Unduhan,
- *   Galeri, Bantuan, Tanya panitia), Ringkasan bila sakelarnya di Laporan
- *   akhir menyala (F15-02), lalu Masuk panitia; dipakai laci ponsel. Bilah
- *   biru di atas kepala sudah dihapus (F15-30);
- * - `lainnya()`: isi menu Lainnya di kepala layar `lg`, yaitu `bilahAtas()`
- *   tanpa Bantuan (di menu utama) dan Masuk panitia (di kaki halaman);
+ * - `utama()`: menu kiri kepala layar `lg`: Beranda lalu butir bertempat
+ *   Menu utama (bawaan Jadwal, Hasil, Peserta, Bantuan; masa lomba tanpa
+ *   Bantuan), paling banyak `TombolMenuPublik::BATAS_UTAMA` butir;
+ * - `butir()`: menu utama di laci ponsel, yaitu `utama()` tanpa Bantuan
+ *   (Bantuan di daftar bawah laci);
+ * - `tombol()`: tombol di kanan kepala (bawaan Cek Pendaftaran, Daftar saat
+ *   buka, Cek Jadwal pada masa lomba); setelah pendaftaran ditutup,
+ *   `ditutup()` membuat laci ponsel menulis lencana "Pendaftaran ditutup"
+ *   (bukan tautan) di tempat Daftar (F12-04; di kepala tidak lagi, K310 butir 4);
+ * - `lainnya()`: tautan di menu Lainnya kepala layar `lg` (bawaan Unduhan,
+ *   Galeri, Ringkasan, Tanya panitia; masa lomba ditambah Cek Pendaftaran dan
+ *   Bantuan); `tombolLainnya()`: Bagikan, notifikasi, dan Pasang aplikasi
+ *   yang tidak disembunyikan admin;
+ * - `bilahAtas()`: daftar bawah laci ponsel, yaitu `lainnya()` ditambah
+ *   Bantuan bila di menu utama, lalu Masuk panitia;
  * - `mediaSosial()`: ikon media sosial dari Pengaturan > Kontak (kaki dan laci);
- * - `bawah()`: butir menu bawah ponsel, Bagikan paling kanan (K230).
+ * - `bawah()`: butir menu bawah ponsel, Bagikan paling kanan (K230); butir
+ *   Cek menjadi Cek Jadwal pada masa lomba (K319).
  *
  * ikon-sprite: house calendar-days trophy users download images circle-help message-circle pencil-line search lock share-2
- * ikon-sprite: chart-pie chevron-down bell smartphone
+ * ikon-sprite: chart-pie chevron-down bell smartphone calendar-search
  */
 final class MenuPublik
 {
     /**
-     * Butir menu Lainnya yang bisa dipilih admin: kunci => label di Pengaturan.
-     * Disimpan sebagai `HalamanDepan.bilah_atas_<kunci>` (bawaan menyala; nama
-     * kunci tetap dari bilah atas lama K154 supaya tanpa migrasi). Bantuan
-     * tampil di menu utama kepala, bukan di Lainnya (K310).
+     * Butir centang Menu Lainnya lama (F10-07): `HalamanDepan.bilah_atas_<kunci>`.
+     * Hanya dibaca sebagai pilihan awal sampai bagian Tombol dan menu disimpan
+     * (centang mati = Sembunyi, K319), lalu kuncinya dihapus.
      */
-    public const BILAH_ATAS = [
-        'unduhan' => 'Unduhan',
-        'galeri'  => 'Galeri (hanya bila halaman Galeri dinyalakan)',
-        'bantuan' => 'Bantuan (tampil di menu utama)',
-        'tanya'   => 'Tanya panitia lewat WA (hanya bila nomor WA tanya admin diisi)',
-    ];
+    public const BILAH_ATAS_LAMA = ['unduhan', 'galeri', 'bantuan', 'tanya'];
 
     /**
-     * Butir menu utama, urut dari kiri.
-     *
-     * @return list<array{label: string, alamat: string, aktif: bool, ikon: string}>
+     * Aturan tombol dan menu untuk keadaan dan pengaturan saat ini.
      */
-    public static function butir(): array
+    public static function aturan(?IsiHalamanDepan $isi = null): TombolMenuPublik
     {
-        $butir = [self::beranda()];
-
-        if (($jadwal = self::jadwal()) !== null) {
-            $butir[] = $jadwal;
+        try {
+            $isi ??= new IsiHalamanDepan();
+            $bukaTutup = $isi->bukaTutup();
+        } catch (Throwable) {
+            $bukaTutup = null;
         }
 
-        if (($hasil = self::hasil()) !== null) {
-            $butir[] = $hasil;
+        $arsip   = $bukaTutup?->arsip() ?? false;
+        $ditutup = $bukaTutup?->keadaan() === BukaTutupPendaftaran::DITUTUP;
+        $jadwal  = self::sakelar('HalamanDepan.tampil_jadwal');
+        $diHasil = url_is('hasil') || url_is('hasil/*');
+
+        try {
+            $adaHasil = (new HasilLomba())->adaTerbit();
+        } catch (Throwable) {
+            $adaHasil = false;
         }
 
-        // ---------- Peserta (F9-12): hanya bila sakelar Pengaturan menyala ----------
-        if (self::sakelar('HalamanDepan.tampil_peserta')) {
-            $butir[] = ['label' => 'Peserta', 'alamat' => site_url('peserta'), 'aktif' => url_is('peserta'), 'ikon' => 'users'];
+        try {
+            $wa = $isi?->waTanya();
+        } catch (Throwable) {
+            $wa = null;
         }
-        // ---------- Akhir Peserta ----------
 
-        return $butir;
+        try {
+            $tahap = $ditutup && ! $arsip && $isi !== null && TahapBerikutnya::masihBerjalan($isi->tahapBerikutnya());
+        } catch (Throwable) {
+            $tahap = false;
+        }
+
+        try {
+            $vapid = KunciVapid::publik() !== null;
+        } catch (Throwable) {
+            $vapid = false;
+        }
+
+        $galeri = self::sakelar('Galeri.tampil');
+
+        $hidup = [
+            // Tombol
+            'daftar'          => $bukaTutup?->terbuka() ?? false,
+            'cek_pendaftaran' => true,
+            'cek_jadwal'      => $jadwal,
+            'jadwal'          => $jadwal,
+            'hasil'           => $adaHasil || $diHasil,
+            'klasemen'        => $adaHasil,
+            'galeri'          => $galeri,
+            'tahap'           => $tahap,
+            // Butir menu lain
+            'peserta'    => self::sakelar('HalamanDepan.tampil_peserta'),
+            'bantuan'    => true,
+            'unduhan'    => true,
+            'ringkasan'  => self::sakelar('Ringkasan.tampil'),
+            'tanya'      => $wa !== null,
+            'bagikan'    => true,
+            'notifikasi' => $vapid,
+            'aplikasi'   => true,
+            // Keterangan hero
+            'hasil_di_atas'          => self::sakelar('HalamanDepan.hasil_di_atas'),
+            'disiapkan'              => $bukaTutup === null || $bukaTutup->keadaan() === BukaTutupPendaftaran::DISIAPKAN,
+            'keterangan_pendaftaran' => $bukaTutup === null ? 'Segera' : IsiHalamanDepan::keteranganPendaftaran($bukaTutup),
+        ];
+
+        return new TombolMenuPublik(TombolMenuPublik::keadaanDari($arsip, $ditutup, $jadwal), $hidup, self::pilihan());
     }
 
     /**
-     * Menu kiri kepala layar `lg` (K310): Beranda, Jadwal, Hasil, Peserta,
-     * Bantuan. Butir yang halamannya mati tidak tampil; Bantuan mengikuti
-     * centang admin.
+     * Pilihan admin di bagian Tombol dan menu (F16-02). Butir menu yang belum
+     * pernah disimpan memakai centang Menu Lainnya lama: centang mati = Sembunyi.
      *
-     * @return list<array{label: string, alamat: string, aktif: bool, ikon: string}>
+     * @return array{tombol_kepala: string, tombol_hero: string, tombol_hero_kedua: string, label_kepala: string, label_hero: string, label_hero_kedua: string, menu: array<string, string>}
      */
-    public static function utama(): array
+    public static function pilihan(): array
     {
-        $butir = self::butir();
+        $baca = static function (string $kunci): mixed {
+            try {
+                return setting('HalamanDepan.' . $kunci);
+            } catch (Throwable) {
+                return null;
+            }
+        };
 
-        if (self::dipilih('bantuan')) {
-            $bantuan = self::bantuan();
-            $butir[] = ['label' => $bantuan['label'], 'alamat' => $bantuan['alamat'], 'aktif' => $bantuan['aktif'], 'ikon' => $bantuan['ikon']];
+        $pilihan = [
+            'tombol_kepala'     => TombolMenuPublik::rapikanTombol($baca('tombol_kepala')),
+            'tombol_hero'       => TombolMenuPublik::rapikanTombol($baca('tombol_hero')),
+            'tombol_hero_kedua' => TombolMenuPublik::rapikanTombol($baca('tombol_hero_kedua')),
+            'label_kepala'      => trim((string) $baca('label_tombol_kepala')),
+            'label_hero'        => trim((string) $baca('label_tombol_hero')),
+            'label_hero_kedua'  => trim((string) $baca('label_tombol_hero_kedua')),
+            'menu'              => [],
+        ];
+
+        foreach (array_keys(TombolMenuPublik::MENU) as $kunci) {
+            $nilai = $baca('menu_' . $kunci);
+
+            if (($nilai === null || $nilai === '') && in_array($kunci, self::BILAH_ATAS_LAMA, true)) {
+                $lama  = $baca('bilah_atas_' . $kunci);
+                $nilai = $lama !== null && ! (bool) $lama ? TombolMenuPublik::SEMBUNYI : TombolMenuPublik::OTOMATIS;
+            }
+
+            $pilihan['menu'][$kunci] = TombolMenuPublik::rapikanTempat($kunci, $nilai);
         }
 
-        return $butir;
+        return $pilihan;
     }
 
     /**
-     * Isi menu Lainnya di kepala layar `lg` (K310): butir `bilahAtas()` tanpa
-     * Bantuan (sudah di menu utama) dan Masuk panitia (di kaki halaman).
-     * Bagikan, Aktifkan notifikasi, dan Pasang aplikasi ditulis tata letak.
+     * Menu utama laci ponsel: `utama()` tanpa Bantuan (Bantuan di `bilahAtas()`).
      *
      * @return list<array{kunci: string, label: string, alamat: string, aktif: bool, ikon: string, luar: bool}>
      */
-    public static function lainnya(): array
+    public static function butir(?TombolMenuPublik $aturan = null): array
     {
         return array_values(array_filter(
-            self::bilahAtas(),
-            static fn (array $b): bool => ! in_array($b['kunci'], ['bantuan', 'masuk'], true),
+            self::utama($aturan),
+            static fn (array $b): bool => $b['kunci'] !== 'bantuan',
         ));
     }
 
     /**
-     * Tombol di kanan menu: Cek Pendaftaran selalu, Daftar hanya saat pendaftaran terbuka.
+     * Menu kiri kepala layar `lg` (K310): Beranda lalu butir bertempat Menu
+     * utama. Butir yang halamannya mati tidak tampil.
      *
-     * @return list<array{label: string, alamat: string, varian: string, ikon: string}>
+     * @return list<array{kunci: string, label: string, alamat: string, aktif: bool, ikon: string, luar: bool}>
      */
-    public static function tombol(): array
+    public static function utama(?TombolMenuPublik $aturan = null): array
     {
-        $tombol = [
-            ['label' => 'Cek Pendaftaran', 'alamat' => site_url('cek-pendaftaran'), 'varian' => 'kedua', 'ikon' => 'search'],
-        ];
+        $aturan ??= self::aturan();
 
-        if (self::terbuka()) {
-            $tombol[] = ['label' => 'Daftar', 'alamat' => site_url('pendaftaran'), 'varian' => 'oranye', 'ikon' => 'arrow-right'];
-        }
-
-        return $tombol;
+        return array_values(array_filter([self::beranda(), ...array_map(self::tautan(...), $aturan->menuUtama())]));
     }
 
     /**
-     * Butir pilihan admin (K154) yang dicentang dan halamannya hidup, ditambah
-     * Masuk panitia yang selalu ada di akhir (F10-08). Dipakai laci ponsel;
-     * kepala layar lebar memakai `lainnya()` dan kaki menulis Masuk panitia.
+     * Tautan di menu Lainnya kepala layar `lg`. Bagikan, notifikasi, dan
+     * Pasang aplikasi ditulis tata letak (`tombolLainnya()`).
+     *
+     * @return list<array{kunci: string, label: string, alamat: string, aktif: bool, ikon: string, luar: bool}>
+     */
+    public static function lainnya(?TombolMenuPublik $aturan = null): array
+    {
+        $aturan ??= self::aturan();
+
+        return array_values(array_filter(array_map(self::tautan(...), $aturan->menuLainnya())));
+    }
+
+    /**
+     * Butir berupa tombol (`bagikan`, `notifikasi`, `aplikasi`) yang tidak
+     * disembunyikan admin. Notifikasi dan Pasang aplikasi tetap tersembunyi
+     * sampai `aset/js/aplikasi.js` memastikan peramban mendukungnya.
+     *
+     * @return list<string>
+     */
+    public static function tombolLainnya(?TombolMenuPublik $aturan = null): array
+    {
+        $aturan ??= self::aturan();
+
+        return array_values(array_filter(
+            ['bagikan', 'notifikasi', 'aplikasi'],
+            static fn (string $k): bool => $aturan->tempat()[$k] !== TombolMenuPublik::SEMBUNYI,
+        ));
+    }
+
+    /**
+     * Tombol di kanan kepala dan di laci ponsel (`TombolMenuPublik::tombolKepala()`).
+     *
+     * @return list<array{kode: string, label: string, alamat: string, varian: string, ikon: string}>
+     */
+    public static function tombol(?TombolMenuPublik $aturan = null): array
+    {
+        $aturan ??= self::aturan();
+
+        return array_map(static fn (array $t): array => [
+            'kode'   => $t['kode'],
+            'label'  => $t['label'],
+            'alamat' => str_starts_with($t['alamat'], '#') ? site_url('/') . $t['alamat'] : site_url($t['alamat']),
+            'varian' => $t['varian'],
+            'ikon'   => $t['ikon'],
+        ], $aturan->tombolKepala());
+    }
+
+    /**
+     * Daftar bawah laci ponsel: tautan Lainnya ditambah Bantuan bila di menu
+     * utama, lalu Masuk panitia yang selalu ada di akhir (F10-08). Kepala
+     * layar lebar memakai `lainnya()` dan kaki menulis Masuk panitia.
      * `luar` = tautan ke situs lain (WA), dibuka di tab baru.
      *
      * @return list<array{kunci: string, label: string, alamat: string, aktif: bool, ikon: string, luar: bool}>
      */
-    public static function bilahAtas(): array
+    public static function bilahAtas(?TombolMenuPublik $aturan = null): array
     {
-        $butir = [];
+        $aturan ??= self::aturan();
+        $tempat = $aturan->tempat();
+        $butir  = [];
 
-        if (self::dipilih('unduhan')) {
-            $butir[] = ['kunci' => 'unduhan', 'label' => 'Unduhan', 'alamat' => site_url('unduhan'), 'aktif' => url_is('unduhan'), 'ikon' => 'download', 'luar' => false];
-        }
-
-        // Galeri (F9-06): hanya bila sakelar Pengaturan > Galeri juga menyala.
-        if (self::dipilih('galeri') && self::sakelar('Galeri.tampil')) {
-            $butir[] = ['kunci' => 'galeri', 'label' => 'Galeri', 'alamat' => site_url('galeri'), 'aktif' => url_is('galeri'), 'ikon' => 'images', 'luar' => false];
-        }
-
-        // Ringkasan seri (F15-02): hanya bila sakelar di panel Laporan akhir menyala.
-        if (self::sakelar('Ringkasan.tampil')) {
-            $butir[] = ['kunci' => 'ringkasan', 'label' => 'Ringkasan', 'alamat' => site_url('ringkasan'), 'aktif' => url_is('ringkasan'), 'ikon' => 'chart-pie', 'luar' => false];
-        }
-
-        if (self::dipilih('bantuan')) {
-            $butir[] = self::bantuan();
-        }
-
-        if (self::dipilih('tanya')) {
-            try {
-                $wa = (new IsiHalamanDepan())->waTanya();
-            } catch (Throwable) {
-                $wa = null;
-            }
-
-            if ($wa !== null) {
-                $butir[] = ['kunci' => 'tanya', 'label' => 'Tanya panitia', 'alamat' => $wa, 'aktif' => false, 'ikon' => 'message-circle', 'luar' => true];
+        foreach (['cek_pendaftaran', 'cek_jadwal', 'jadwal', 'hasil', 'peserta', 'unduhan', 'galeri', 'ringkasan', 'bantuan', 'tanya'] as $kunci) {
+            if ($tempat[$kunci] === TombolMenuPublik::LAINNYA || ($kunci === 'bantuan' && $tempat[$kunci] === TombolMenuPublik::UTAMA)) {
+                $butir[] = self::tautan($kunci);
             }
         }
 
         // Masuk panitia selalu ada, paling akhir (F10-08); di layar lebar di kaki halaman (K300 butir 4).
         $butir[] = ['kunci' => 'masuk', 'label' => 'Masuk panitia', 'alamat' => site_url('admin/masuk'), 'aktif' => false, 'ikon' => 'lock', 'luar' => false];
 
-        return $butir;
+        return array_values(array_filter($butir));
     }
 
     /**
@@ -201,26 +291,35 @@ final class MenuPublik
 
     /**
      * Butir menu bawah ponsel (K230, F13-10): Beranda, Cek, tombol tengah,
-     * Jadwal, Bagikan. Tombol tengah (`utama`) tampil lebih besar dan
-     * menonjol: Daftar, lalu Hasil setelah pendaftaran ditutup. Bila Jadwal
-     * dimatikan, butir keempat diganti Unduhan. Butir terakhir (`bagikan`)
-     * berupa tombol yang membuka panel Bagikan (`tata_letak/_bagikan_publik`),
-     * bukan tautan. Bantuan pindah ke bilah atas dan laci. Menggantikan
-     * susunan K175.
+     * Jadwal, Bagikan. Butir Cek menuju Cek Pendaftaran, atau Cek Jadwal
+     * pada masa lomba atau bila admin memilih Cek Jadwal di kepala (K319,
+     * `TombolMenuPublik::cekBawah()`). Tombol tengah (`utama`) tampil lebih
+     * besar dan menonjol: Daftar, lalu Hasil setelah pendaftaran ditutup. Bila
+     * Jadwal dimatikan, butir keempat diganti Unduhan. Butir terakhir
+     * (`bagikan`) berupa tombol yang membuka panel Bagikan
+     * (`tata_letak/_bagikan_publik`), bukan tautan. Menggantikan susunan K175.
      *
      * @return list<array{label: string, alamat: string, aktif: bool, ikon: string, utama: bool, bagikan: bool}>
      */
-    public static function bawah(): array
+    public static function bawah(?TombolMenuPublik $aturan = null): array
     {
+        $aturan ??= self::aturan();
+
         $tengah = self::ditutup()
             ? ['label' => 'Hasil', 'alamat' => site_url('hasil'), 'aktif' => url_is('hasil') || url_is('hasil/*'), 'ikon' => 'trophy']
             : ['label' => 'Daftar', 'alamat' => site_url('pendaftaran'), 'aktif' => url_is('pendaftaran') || url_is('pendaftaran/*'), 'ikon' => 'pencil-line'];
 
+        $cek = $aturan->cekBawah() === 'cek_jadwal'
+            ? ['label' => 'Cek Jadwal', 'alamat' => site_url('cek-jadwal'), 'aktif' => url_is('cek-jadwal') || url_is('cek-jadwal/*'), 'ikon' => 'calendar-search']
+            : ['label' => 'Cek', 'alamat' => site_url('cek-pendaftaran'), 'aktif' => url_is('cek-pendaftaran') || url_is('cek-pendaftaran/*'), 'ikon' => 'search'];
+
         $butir = [
             self::beranda(),
-            ['label' => 'Cek', 'alamat' => site_url('cek-pendaftaran'), 'aktif' => url_is('cek-pendaftaran') || url_is('cek-pendaftaran/*'), 'ikon' => 'search'],
+            $cek,
             $tengah + ['utama' => true],
-            self::jadwal() ?? ['label' => 'Unduhan', 'alamat' => site_url('unduhan'), 'aktif' => url_is('unduhan'), 'ikon' => 'download'],
+            self::sakelar('HalamanDepan.tampil_jadwal')
+                ? ['label' => 'Jadwal', 'alamat' => site_url('jadwal'), 'aktif' => url_is('jadwal') || url_is('jadwal/*'), 'ikon' => 'calendar-days']
+                : ['label' => 'Unduhan', 'alamat' => site_url('unduhan'), 'aktif' => url_is('unduhan'), 'ikon' => 'download'],
             ['label' => 'Bagikan', 'alamat' => '', 'aktif' => false, 'ikon' => 'share-2', 'bagikan' => true],
         ];
 
@@ -237,65 +336,52 @@ final class MenuPublik
     // ---------- Butir bersama ----------
 
     /**
-     * @return array{label: string, alamat: string, aktif: bool, ikon: string}
+     * @return array{kunci: string, label: string, alamat: string, aktif: bool, ikon: string, luar: bool}
      */
     private static function beranda(): array
     {
-        return ['label' => 'Beranda', 'alamat' => site_url('/'), 'aktif' => url_is('/'), 'ikon' => 'house'];
+        return ['kunci' => 'beranda', 'label' => 'Beranda', 'alamat' => site_url('/'), 'aktif' => url_is('/'), 'ikon' => 'house', 'luar' => false];
     }
 
     /**
-     * Jadwal pertandingan (F9-07): hanya bila sakelar Pengaturan menyala.
+     * Tautan butir menu (kunci `TombolMenuPublik::MENU` berupa tautan);
+     * `null` bila alamatnya tidak bisa dibentuk (nomor WA tanya kosong).
      *
-     * @return array{label: string, alamat: string, aktif: bool, ikon: string}|null
+     * @return array{kunci: string, label: string, alamat: string, aktif: bool, ikon: string, luar: bool}|null
      */
-    private static function jadwal(): ?array
+    private static function tautan(string $kunci): ?array
     {
-        if (! self::sakelar('HalamanDepan.tampil_jadwal')) {
-            return null;
+        $halaman = static fn (string $label, string $alamat, string $ikon): array => [
+            'kunci'  => $kunci,
+            'label'  => $label,
+            'alamat' => site_url($alamat),
+            'aktif'  => url_is($alamat) || url_is($alamat . '/*'),
+            'ikon'   => $ikon,
+            'luar'   => false,
+        ];
+
+        if ($kunci === 'tanya') {
+            try {
+                $wa = (new IsiHalamanDepan())->waTanya();
+            } catch (Throwable) {
+                $wa = null;
+            }
+
+            return $wa === null ? null : ['kunci' => 'tanya', 'label' => 'Tanya panitia', 'alamat' => $wa, 'aktif' => false, 'ikon' => 'message-circle', 'luar' => true];
         }
 
-        return ['label' => 'Jadwal', 'alamat' => site_url('jadwal'), 'aktif' => url_is('jadwal') || url_is('jadwal/*'), 'ikon' => 'calendar-days'];
-    }
-
-    /**
-     * Hasil setelah ada nomor yang diterbitkan (F8-04). Halaman galat tetap
-     * tampil walau basis data tidak bisa dibaca.
-     *
-     * @return array{label: string, alamat: string, aktif: bool, ikon: string}|null
-     */
-    private static function hasil(): ?array
-    {
-        $diHasil = url_is('hasil') || url_is('hasil/*');
-
-        try {
-            $adaHasil = $diHasil || (new HasilLomba())->adaTerbit();
-        } catch (Throwable) {
-            $adaHasil = false;
-        }
-
-        return $adaHasil
-            ? ['label' => 'Hasil', 'alamat' => site_url('hasil'), 'aktif' => $diHasil, 'ikon' => 'trophy']
-            : null;
-    }
-
-    /**
-     * Bantuan (F9-04): halamannya selalu hidup.
-     *
-     * @return array{kunci: string, label: string, alamat: string, aktif: bool, ikon: string, luar: bool}
-     */
-    private static function bantuan(): array
-    {
-        return ['kunci' => 'bantuan', 'label' => 'Bantuan', 'alamat' => site_url('bantuan'), 'aktif' => url_is('bantuan'), 'ikon' => 'circle-help', 'luar' => false];
-    }
-
-    private static function terbuka(): bool
-    {
-        try {
-            return (new IsiHalamanDepan())->bukaTutup()->terbuka();
-        } catch (Throwable) {
-            return false;
-        }
+        return match ($kunci) {
+            'jadwal'          => $halaman('Jadwal', 'jadwal', 'calendar-days'),
+            'hasil'           => $halaman('Hasil', 'hasil', 'trophy'),
+            'peserta'         => $halaman('Peserta', 'peserta', 'users'),
+            'bantuan'         => $halaman('Bantuan', 'bantuan', 'circle-help'),
+            'cek_pendaftaran' => $halaman('Cek Pendaftaran', 'cek-pendaftaran', 'search'),
+            'cek_jadwal'      => $halaman('Cek Jadwal', 'cek-jadwal', 'calendar-search'),
+            'unduhan'         => $halaman('Unduhan', 'unduhan', 'download'),
+            'galeri'          => $halaman('Galeri', 'galeri', 'images'),
+            'ringkasan'       => $halaman('Ringkasan', 'ringkasan', 'chart-pie'),
+            default           => null,
+        };
     }
 
     /**
@@ -310,20 +396,6 @@ final class MenuPublik
         } catch (Throwable) {
             return false;
         }
-    }
-
-    /**
-     * Butir bilah atas dicentang admin; bawaan menyala (`Config\HalamanDepan`).
-     */
-    private static function dipilih(string $kunci): bool
-    {
-        try {
-            $nilai = setting('HalamanDepan.bilah_atas_' . $kunci);
-        } catch (Throwable) {
-            return true;
-        }
-
-        return $nilai === null || (bool) $nilai;
     }
 
     private static function sakelar(string $kunci): bool

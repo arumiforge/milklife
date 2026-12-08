@@ -98,8 +98,11 @@ final class KatalogTampilanTest extends UjiBasisData
         setting('HalamanDepan.tampil_jadwal', true);
 
         // K230: tombol tengah menjadi Hasil dengan tampilan menonjol yang sama; Jadwal di kanan tombol tengah.
+        // Masa lomba (K319): butir Cek menuju Cek Jadwal.
         $bawah = MenuPublik::bawah();
-        $this->assertSame(['Beranda', 'Cek', 'Hasil', 'Jadwal', 'Bagikan'], array_column($bawah, 'label'));
+        $this->assertSame(['Beranda', 'Cek Jadwal', 'Hasil', 'Jadwal', 'Bagikan'], array_column($bawah, 'label'));
+        $this->assertSame(site_url('cek-jadwal'), $bawah[1]['alamat']);
+        $this->assertSame('calendar-search', $bawah[1]['ikon']);
         $this->assertSame(site_url('jadwal'), $bawah[3]['alamat']);
         $this->assertSame(site_url('hasil'), $bawah[2]['alamat']);
         $this->assertTrue($bawah[2]['utama']);

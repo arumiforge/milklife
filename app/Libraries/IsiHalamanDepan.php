@@ -428,69 +428,23 @@ final class IsiHalamanDepan
     }
 
     /**
-     * Tombol Pendaftaran dan Cek Pendaftaran di kepala halaman depan.
+     * Tombol pembuka halaman depan (hero), dari satu sumber aturan
+     * `TombolMenuPublik::tombolHero()` (F16-02, K319).
      *
      * Tombol tanpa alamat tampil nonaktif dengan `keterangan`, atau "Segera"
-     * bila tidak ada keterangan. Pendaftaran hanya aktif bila `terbuka()`
-     * (Tahap 4), Cek hanya bila pengaturan lengkap (Tahap 5); rancangan 6.1.
-     *
-     * Tombol kedua (F15-40): Lihat hasil lomba selama sakelar hasil di atas
-     * menyala (K143), selain itu Lihat jadwal lomba selama halaman Jadwal
-     * dinyalakan (`tombolKedua()`). Bila keduanya tidak ada, tetap seperti
-     * semula: Cek Pendaftaran (buka) atau Lihat tahap berikutnya (tutup).
+     * bila tidak ada keterangan. Bawaan: buka = Daftar sekarang (nonaktif
+     * selama belum dibuka, rancangan 6.1) + Lihat hasil lomba, Lihat jadwal
+     * lomba (F15-40), atau Cek Pendaftaran; masa lomba = Cek Jadwal + Lihat
+     * hasil lomba atau Lihat jadwal lomba; ditutup = Cek Pendaftaran + Lihat
+     * hasil lomba atau Lihat tahap berikutnya (F12-04, K199); mode arsip =
+     * `tombolArsip()`. Admin bisa menimpa tombol utama dan kedua di
+     * Pengaturan > Halaman depan, bagian Tombol dan menu.
      *
      * @return list<array{kunci: string, label: string, alamat: string|null, utama: bool, keterangan?: string|null}>
      */
     public function tombol(): array
     {
-        $terbuka = $this->bukaTutup()->terbuka();
-
-        // Mode arsip (F15-03): tautan besar ke Hasil, Klasemen, Galeri, dan Ringkasan, tanpa ajakan mendaftar.
-        if ($this->arsip()) {
-            return self::tombolArsip();
-        }
-
-        // Setelah ditutup: Cek Pendaftaran jadi ajakan utama, lalu tahap berikutnya (F12-04, K199).
-        $kedua = $this->tombolKedua();
-
-        if ($this->bukaTutup()->keadaan() === BukaTutupPendaftaran::DITUTUP) {
-            $tombol = [['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => self::ALAMAT_CEK_PENDAFTARAN, 'utama' => true]];
-
-            if ($kedua !== null) {
-                $tombol[] = $kedua;
-            } elseif (TahapBerikutnya::masihBerjalan($this->tahapBerikutnya())) {
-                $tombol[] = ['kunci' => 'tahap', 'label' => 'Lihat tahap berikutnya', 'alamat' => '#tahap-berikutnya', 'utama' => false];
-            }
-
-            return $tombol;
-        }
-
-        return [
-            // Pendaftaran hanya bisa dipakai saat terbuka (rancangan 6.1); selain itu nonaktif dengan keterangan keadaannya.
-            // Saat terbuka berbunyi "Daftar sekarang" seperti konsep visual (K81), huruf kecil di kata kedua (K165).
-            ['kunci' => 'pendaftaran', 'label' => $terbuka ? 'Daftar sekarang' : 'Pendaftaran', 'alamat' => $terbuka ? self::ALAMAT_PENDAFTARAN : null, 'utama' => true, 'keterangan' => self::keteranganPendaftaran($this->bukaTutup())],
-            // Cek hanya bisa dipakai bila pengaturan lengkap (rancangan 6.1).
-            $kedua ?? ['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => $this->bukaTutup()->keadaan() === BukaTutupPendaftaran::DISIAPKAN ? null : self::ALAMAT_CEK_PENDAFTARAN, 'utama' => false],
-        ];
-    }
-
-    /**
-     * Tombol kedua pembuka (F15-40): hasil lomba saat sakelar hasil di atas
-     * menyala, jadwal lomba saat halaman Jadwal dinyalakan, selain itu `null`.
-     *
-     * @return array{kunci: string, label: string, alamat: string, utama: bool}|null
-     */
-    private function tombolKedua(): ?array
-    {
-        if ($this->hasilDiAtas()) {
-            return ['kunci' => 'hasil', 'label' => 'Lihat hasil lomba', 'alamat' => 'hasil', 'utama' => false];
-        }
-
-        if ((bool) setting('HalamanDepan.tampil_jadwal')) {
-            return ['kunci' => 'jadwal', 'label' => 'Lihat jadwal lomba', 'alamat' => 'jadwal', 'utama' => false];
-        }
-
-        return null;
+        return MenuPublik::aturan($this)->tombolHero();
     }
 
     /**
@@ -519,20 +473,9 @@ final class IsiHalamanDepan
      */
     public static function tombolArsip(): array
     {
-        $tombol = [
-            ['kunci' => 'hasil', 'label' => 'Hasil lomba', 'alamat' => 'hasil', 'utama' => true],
-            ['kunci' => 'klasemen', 'label' => 'Klasemen sekolah', 'alamat' => 'hasil/klasemen', 'utama' => false],
-        ];
+        $hidup = ['galeri' => (bool) setting('Galeri.tampil'), 'ringkasan' => (bool) setting('Ringkasan.tampil')];
 
-        if ((bool) setting('Galeri.tampil')) {
-            $tombol[] = ['kunci' => 'galeri', 'label' => 'Galeri foto', 'alamat' => 'galeri', 'utama' => false];
-        }
-
-        if ((bool) setting('Ringkasan.tampil')) {
-            $tombol[] = ['kunci' => 'ringkasan', 'label' => 'Ringkasan seri', 'alamat' => 'ringkasan', 'utama' => false];
-        }
-
-        return $tombol;
+        return (new TombolMenuPublik(TombolMenuPublik::ARSIP, $hidup))->tombolHero();
     }
 
     /**

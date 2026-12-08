@@ -10,13 +10,15 @@
  * Saat membuka hanya `transform` yang beralih, supaya laci langsung terlihat
  * dan tombol tutupnya bisa difokus; saat menutup `visibility` menunggu geseran selesai.
  *
- * Isi: menu utama, tombol Cek Pendaftaran dan Daftar, Pasang aplikasi dan
+ * Isi: menu utama, tombol kepala (`MenuPublik::tombol()`), Pasang aplikasi dan
  * Aktifkan notifikasi (F12-05, tersembunyi sampai `aset/js/aplikasi.js`
- * memastikan peramban mendukungnya), butir bilah atas, dan media sosial. Ikon polos tanpa latar.
+ * memastikan peramban mendukungnya; tidak ditulis bila disembunyikan admin,
+ * F16-02), butir bilah atas, dan media sosial. Ikon polos tanpa latar.
  *
- * @var list<array{label: string, alamat: string, aktif: bool, ikon: string}>                                          $menu
+ * @var list<array{kunci: string, label: string, alamat: string, aktif: bool, ikon: string, luar: bool}>              $menu
  * @var list<array{label: string, alamat: string, varian: string, ikon: string}>                                       $tombol
  * @var list<array{kunci: string, label: string, alamat: string, aktif: bool, ikon: string, luar: bool}>               $bilahAtas
+ * @var list<string>                                                                                                   $tombolLainnya butir tombol yang tidak disembunyikan (`MenuPublik::tombolLainnya()`)
  * @var list<array{label: string, alamat: string, ikon: string}>                                                       $sosial
  * @var string                                                                                                         $namaAcara
  * @var string|null                                                                                                    $vapid     kunci publik notifikasi (F12-05), null bila mati
@@ -39,8 +41,8 @@ $kelasButir = static fn (bool $aktif): string => ($aktif ? 'bg-primary-100 text-
             <ul class="space-y-1" data-laci-utama>
                 <?php foreach ($menu as $butir) : ?>
                     <li>
-                        <a href="<?= esc($butir['alamat']) ?>" class="<?= $kelasButir($butir['aktif']) ?>"<?= $butir['aktif'] ? ' aria-current="page"' : '' ?>>
-                            <?= ikon($butir['ikon'], 'size-5 shrink-0 ' . ($butir['aktif'] ? 'text-oranye-600' : 'text-primary-700')) ?><?= esc($butir['label']) ?>
+                        <a href="<?= esc($butir['alamat']) ?>" class="<?= $kelasButir($butir['aktif']) ?>"<?= $butir['aktif'] ? ' aria-current="page"' : '' ?><?= ($butir['luar'] ?? false) ? ' target="_blank" rel="noopener"' : '' ?>>
+                            <?= ikon($butir['ikon'], 'size-5 shrink-0 ' . ($butir['aktif'] ? 'text-oranye-600' : 'text-primary-700')) ?><?= esc($butir['label']) ?><?= ($butir['luar'] ?? false) ? '<span class="sr-only"> (di tab baru)</span>' : '' ?>
                         </a>
                     </li>
                 <?php endforeach ?>
@@ -57,12 +59,14 @@ $kelasButir = static fn (bool $aktif): string => ($aktif ? 'bg-primary-100 text-
 
             <?php // Pasang aplikasi dan notifikasi (F12-05): tampil bila peramban mendukungnya (aset/js/aplikasi.js). ?>
             <ul class="mt-4 space-y-1 border-t border-gray-200 pt-4" hidden data-wadah-aplikasi data-laci-aplikasi>
-                <li hidden data-butir-aplikasi="pasang">
-                    <button type="button" class="<?= $kelasButir(false) ?> w-full text-start" data-pasang-aplikasi>
-                        <?= ikon('smartphone', 'size-5 shrink-0 text-primary-700') ?>Pasang aplikasi
-                    </button>
-                </li>
-                <?php if (($vapid ?? null) !== null) : ?>
+                <?php if (in_array('aplikasi', $tombolLainnya ?? ['aplikasi'], true)) : ?>
+                    <li hidden data-butir-aplikasi="pasang">
+                        <button type="button" class="<?= $kelasButir(false) ?> w-full text-start" data-pasang-aplikasi>
+                            <?= ikon('smartphone', 'size-5 shrink-0 text-primary-700') ?>Pasang aplikasi
+                        </button>
+                    </li>
+                <?php endif ?>
+                <?php if (($vapid ?? null) !== null && in_array('notifikasi', $tombolLainnya ?? ['notifikasi'], true)) : ?>
                     <li hidden data-butir-aplikasi="notifikasi">
                         <button type="button" class="<?= $kelasButir(false) ?> w-full text-start" aria-pressed="false" data-tombol-notifikasi>
                             <?= ikon('bell', 'size-5 shrink-0 text-primary-700') ?><span data-label-notifikasi>Aktifkan notifikasi</span>

@@ -119,6 +119,64 @@ final class HalamanSetelahTutupTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/jendela-keputusan")]')->length);
     }
 
+    /**
+     * Hari lomba 9 Desember dengan Jadwal menyala dan tanpa isian admin
+     * (F16-02, K319 butir 2): kepala Cek Jadwal, Cek Pendaftaran dan Bantuan
+     * di Lainnya, hero Cek Jadwal bergaya kuas, butir Cek menu bawah ke Cek
+     * Jadwal. Pilihan admin menimpanya.
+     */
+    public function testHariLombaMenampilkanCekJadwal(): void
+    {
+        Time::setTestNow('2026-12-09 07:00:00', 'Asia/Jakarta');
+        $this->lengkapiPengaturanCek();
+        setting('HalamanDepan.tampil_jadwal', true);
+
+        $xpath = $this->xpathDari($this->get('/'));
+
+        $this->assertSame(['cek_jadwal'], array_map(
+            static fn (DOMElement $a): string => $a->getAttribute('data-kepala-tombol'),
+            iterator_to_array($xpath->query('//header//a[@data-kepala-tombol]')),
+        ));
+        $this->assertSame(site_url('cek-jadwal'), $xpath->query('//header//a[@data-kepala-tombol="cek_jadwal"]')->item(0)?->getAttribute('href'));
+        $this->assertSame(['cek_pendaftaran', 'unduhan', 'bantuan', 'tanya', 'bagikan'], array_map(
+            static fn (DOMElement $a): string => $a->getAttribute('data-lainnya-butir'),
+            iterator_to_array($xpath->query('//header//*[@data-menu-lainnya]//*[@data-lainnya-butir]')),
+        ));
+        $this->assertSame(0, $xpath->query('//header//*[@data-menu-utama]//a[@data-menu-utama-butir="bantuan"]')->length);
+        $this->assertSame(1, $xpath->query('//header//*[@data-menu-utama]//a[@data-menu-utama-butir="jadwal"]')->length);
+
+        $hero = $xpath->query('//*[@data-tombol-utama]//a[@data-tombol]');
+        $this->assertSame('cek-jadwal', $hero->item(0)?->getAttribute('data-tombol'));
+        $this->assertTrue((bool) $hero->item(0)?->hasAttribute('data-utama'));
+        $this->assertSame(site_url('cek-jadwal'), $hero->item(0)?->getAttribute('href'));
+        $this->assertSame('jadwal', $hero->item(1)?->getAttribute('data-tombol'));
+
+        $bawah = $xpath->query('//nav[@data-menu-bawah-publik]//li[2]/a')->item(0);
+        $this->assertSame(site_url('cek-jadwal'), $bawah?->getAttribute('href'));
+        $this->assertSame('Cek Jadwal', trim((string) $bawah?->textContent));
+
+        // Laci ponsel: tombol Cek Jadwal, Cek Pendaftaran di daftar bawah.
+        $this->assertSame(1, $xpath->query('//*[@data-laci-publik]//a[@href="' . site_url('cek-jadwal') . '"]')->length);
+        $this->assertSame(1, $xpath->query('//ul[@data-laci-tambahan]//a[@href="' . site_url('cek-pendaftaran') . '"]')->length);
+
+        // Pilihan admin menimpa: kepala Cek Pendaftaran berlabel sendiri, Bantuan tetap di menu utama, Bagikan disembunyikan.
+        setting('HalamanDepan.tombol_kepala', 'cek_pendaftaran');
+        setting('HalamanDepan.label_tombol_kepala', 'Cek data sekolah');
+        setting('HalamanDepan.menu_bantuan', 'utama');
+        setting('HalamanDepan.menu_bagikan', 'sembunyi');
+
+        $xpath  = $this->xpathDari($this->get('/'));
+        $tombol = $xpath->query('//header//a[@data-kepala-tombol]');
+        $this->assertSame(1, $tombol->length);
+        $this->assertSame('Cek data sekolah', trim((string) $tombol->item(0)?->textContent));
+        $this->assertSame(site_url('cek-pendaftaran'), $tombol->item(0)?->getAttribute('href'));
+        $this->assertSame(1, $xpath->query('//header//*[@data-menu-utama]//a[@data-menu-utama-butir="bantuan"]')->length);
+        $this->assertSame(0, $xpath->query('//header//*[@data-lainnya-butir="bagikan"] | //header//*[@data-lainnya-butir="cek_pendaftaran"]')->length);
+        $this->assertSame(1, $xpath->query('//header//*[@data-lainnya-butir="cek_jadwal"]')->length, 'Cek Jadwal bukan tombol kepala lagi: ke Lainnya.');
+        $this->assertSame(1, $xpath->query('//nav[@data-menu-bawah-publik]//button[@data-buka-bagikan]')->length, 'Bagikan di menu bawah tetap.');
+        $this->assertSame(site_url('cek-pendaftaran'), $xpath->query('//nav[@data-menu-bawah-publik]//li[2]/a')->item(0)?->getAttribute('href'));
+    }
+
     public function testKartuTahapHilangSetelahSemuaTahapLewat(): void
     {
         $this->lengkapiPengaturanCek();
