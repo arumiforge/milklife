@@ -80,6 +80,8 @@ final class RiwayatAdmin
     public const MODE_ARSIP     = 'mode_arsip';
     // Cara start banyak nomor diganti sekaligus di Pengaturan > Nomor lomba, satu baris per nomor (F16-11, K326).
     public const CARA_START     = 'cara_start';
+    // Nomor komponen dipilih atau hasilnya digabung ke nomor gabungan, misalnya Trilomba (F17-01, K330).
+    public const GABUNG_HASIL   = 'gabung_hasil';
     public const TANPA_ID       = '-';
 
     /**
@@ -122,6 +124,7 @@ final class RiwayatAdmin
         self::ISTILAH            => 'Ubah istilah',
         self::MODE_ARSIP         => 'Mode arsip',
         self::CARA_START         => 'Ganti cara start',
+        self::GABUNG_HASIL       => 'Gabungkan hasil',
     ];
 
     /**
@@ -151,6 +154,7 @@ final class RiwayatAdmin
         self::ISTILAH          => ['languages', 'biru'],
         self::MODE_ARSIP       => ['archive', 'ungu'],
         self::CARA_START       => ['list-ordered', 'biru'],
+        self::GABUNG_HASIL     => ['merge', 'hijau'],
         self::LUNAS          => ['circle-check', 'hijau'],
         self::MENUNGGU       => ['hourglass', 'kuning'],
         self::UBAH           => ['pencil', 'biru'],

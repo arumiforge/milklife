@@ -16,6 +16,8 @@
  * @var array<string, string>      $galat galat formulir tambah babak
  * @var array<string, mixed>       $isian isian formulir tambah babak yang dikembalikan
  * @var array<int, array<string, mixed>> $infoHapus `HasilLomba::infoHapus()` per id babak
+ * @var array<string, mixed>|null  $induk nomor gabungan bila nomor ini komponennya (F17-01)
+ * @var array<string, mixed>|null  $gabungan calon komponen dan keadaannya (F17-01, `admin/hasil/_gabungan.php`)
  *
  * Tiap babak punya tombol Hapus (F13-05, K224 butir 2) dengan dialog dari
  * `HasilLomba::pesanHapus()`: menyebut babaknya dan memperingatkan bila hasil
@@ -69,6 +71,9 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
     </div>
 
     <?= view('admin/hasil/_status_nomor', ['nomor' => $nomor, 'peringatan' => $peringatan], ['saveData' => false]) ?>
+
+    <?php // Hasil gabungan dari nomor komponen, misalnya Trilomba (F17-01, K330). ?>
+    <?= view('admin/hasil/_gabungan', ['nomor' => $nomor, 'induk' => $induk ?? null, 'gabungan' => $gabungan ?? null], ['saveData' => false]) ?>
 
     <section class="flex flex-wrap items-center gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="terbit" aria-labelledby="judul-terbit">
         <div class="min-w-0 flex-1 basis-64">
