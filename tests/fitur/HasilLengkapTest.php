@@ -157,20 +157,23 @@ final class HasilLengkapTest extends UjiBasisData
     public function testHasilLengkapHanyaNomorTerbitDenganDaftarIsiPerHari(): void
     {
         $this->siapkanHasil();
-        $halaman = $this->get('hasil/lengkap');
+        // Per hari sejak F15-32 (K303 butir 1): Rabu dan Kamis masing-masing satu alamat.
+        $halaman = $this->get('hasil/lengkap/rabu-9-des');
         $halaman->assertOK();
         $xpath = $this->xpathDari($halaman);
+        $kamis = $this->xpathDari($this->get('hasil/lengkap/kamis-10-des'));
 
         // Menu Hasil aktif; jejak Beranda > Hasil > Hasil Lengkap.
         $this->assertSame('Hasil', trim($xpath->query('//nav[@aria-label="Menu utama"]//a[@aria-current="page"]')->item(0)->textContent));
         $this->assertSame([site_url('/'), site_url('hasil')], array_map(static fn (DOMElement $a): string => $a->getAttribute('href'), iterator_to_array($xpath->query('//nav[@data-jejak-publik]//a'))));
 
-        // Hanya nomor terbit, urut seperti Buku Hasil, judul menaut ke halaman nomornya.
-        $judul = array_map(static fn (DOMNode $n): string => preg_replace('/[ \t\r\n]+/', ' ', trim($n->textContent)), iterator_to_array($xpath->query('//*[@data-lembar-resmi]//h2[contains(@class, "judul-nomor")]')));
+        // Hanya nomor terbit, urut seperti Buku Hasil ("Event n" tetap), judul menaut ke halaman nomornya.
+        $judul = static fn (DOMXPath $x): array => array_map(static fn (DOMNode $n): string => preg_replace('/[ \t\r\n]+/', ' ', trim($n->textContent)), iterator_to_array($x->query('//*[@data-lembar-resmi]//h2[contains(@class, "judul-nomor")]')));
         $this->assertSame(
-            ["Event 1\u{00A0} KU 10 Putra Lari 60 m", "Event 2\u{00A0} KU 10 Putri Lari 60 m", "Event 3\u{00A0} KU 10 Putra Lompat Jauh", "Event 4\u{00A0} KU 10 Putra Lompat Tinggi", "Event 5\u{00A0} KU 10 Putra Kanga's Escape", "Event 6\u{00A0} KU 12 Putra Trilomba"],
-            $judul,
+            ["Event 1\u{00A0} KU 10 Putra Lari 60 m", "Event 2\u{00A0} KU 10 Putri Lari 60 m", "Event 3\u{00A0} KU 10 Putra Lompat Jauh", "Event 5\u{00A0} KU 10 Putra Kanga's Escape"],
+            $judul($xpath),
         );
+        $this->assertSame(["Event 1\u{00A0} KU 10 Putra Lari 60 m", "Event 4\u{00A0} KU 10 Putra Lompat Tinggi", "Event 6\u{00A0} KU 12 Putra Trilomba"], $judul($kamis));
         $this->assertStringNotContainsString('Lari 80 m', (string) $halaman->getBody());
         $this->assertSame(site_url('hasil/' . $this->idInduk['lari60putra']), $xpath->query('//*[@data-lembar-resmi]//h2//a')->item(0)->getAttribute('href'));
 
@@ -178,23 +181,25 @@ final class HasilLengkapTest extends UjiBasisData
         $kop = $xpath->query('//*[@data-kop-hasil-lengkap]/p');
         $this->assertSame(3, $kop->length);
         $this->assertSame('HASIL LENGKAP SERI 2 TAHUN 2026', trim($kop->item(1)->textContent));
-        $this->assertSame(6, $xpath->query('//*[@data-lembar-resmi]//div[@class="garis"]')->length);
+        $this->assertSame(4, $xpath->query('//*[@data-lembar-resmi]//div[@class="garis"]')->length);
 
-        // Daftar isi per hari, urut jam lalu kode, menaut ke babak di lembar.
-        $this->assertSame([self::RABU, self::KAMIS], array_map(static fn (DOMElement $s): string => $s->getAttribute('data-hari'), iterator_to_array($xpath->query('//*[@data-daftar-isi]//section[@data-hari]'))));
-        $kode = static fn (string $hari): array => array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('//section[@data-hari="' . $hari . '"]//a[@data-isi-babak]/span[1]')));
-        $this->assertSame(['Kode 101', 'Kode 102', 'Kode 103', 'Kode 104'], $kode(self::RABU));
-        $this->assertSame(['Kode 105', 'Kode 106', 'Kode 107'], $kode(self::KAMIS));
+        // Daftar isi hari itu, urut jam lalu kode, menaut ke babak di lembar.
+        $this->assertSame([self::RABU], array_map(static fn (DOMElement $s): string => $s->getAttribute('data-hari'), iterator_to_array($xpath->query('//*[@data-daftar-isi]//section[@data-hari]'))));
+        $kode = static fn (DOMXPath $x): array => array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//*[@data-daftar-isi]//a[@data-isi-babak]/span[1]')));
+        $this->assertSame(['Kode 101', 'Kode 102', 'Kode 103', 'Kode 104'], $kode($xpath));
+        $this->assertSame(['Kode 105', 'Kode 106', 'Kode 107'], $kode($kamis));
 
-        foreach ($xpath->query('//a[@data-isi-babak]') as $a) {
-            $this->assertSame(1, $xpath->query('//*[@data-lembar-resmi]//*[@id="' . substr($a->getAttribute('href'), 1) . '"]')->length, $a->getAttribute('href'));
+        foreach ([$xpath, $kamis] as $x) {
+            foreach ($x->query('//a[@data-isi-babak]') as $a) {
+                $this->assertSame(1, $x->query('//*[@data-lembar-resmi]//*[@id="' . substr($a->getAttribute('href'), 1) . '"]')->length, $a->getAttribute('href'));
+            }
         }
 
-        $this->assertStringContainsString('KU 10 Putra Lari 60 m – Penyisihan', $xpath->query('//section[@data-hari="' . self::RABU . '"]//a[@data-isi-babak]')->item(0)->textContent);
+        $this->assertStringContainsString('KU 10 Putra Lari 60 m – Penyisihan', $xpath->query('//*[@data-daftar-isi]//a[@data-isi-babak]')->item(0)->textContent);
 
-        // Unduh Buku Hasil semua hari dan per hari, dengan pilihan kertas.
+        // Unduh Buku Hasil semua hari dan hari itu, dengan pilihan kertas.
         $this->assertSame(site_url('hasil/lengkap/pdf'), $xpath->query('//*[@data-pita-judul]//a[@data-unduh-buku-hasil]')->item(0)->getAttribute('href'));
-        $this->assertSame(site_url('hasil/lengkap/pdf') . '?hari=' . self::KAMIS . '&kertas=f4', $xpath->query('//section[@data-hari="' . self::KAMIS . '"]//a[@data-kertas="f4"]')->item(0)->getAttribute('href'));
+        $this->assertSame(site_url('hasil/lengkap/pdf') . '?hari=' . self::KAMIS . '&kertas=f4', $kamis->query('//main//a[@data-kertas="f4"][contains(@href, "hari=")]')->item(0)->getAttribute('href'));
 
         // Halaman Hasil menaut ke Hasil Lengkap.
         $this->assertSame(site_url('hasil/lengkap'), $this->xpathDari($this->get('hasil'))->query('//a[@data-tautan-hasil-lengkap]')->item(0)->getAttribute('href'));

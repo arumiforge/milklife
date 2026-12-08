@@ -2,18 +2,44 @@
 /**
  * Halaman publik hasil lomba (F8-04, K124), tata letak baru `publik_tw`
  * (F9-03): nomor yang sudah diterbitkan admin per kelompok umur, dengan
- * juara I–III dari babak Final, lalu kartu ajakan pasang aplikasi (F13-09,
- * K227). Tombol Hasil Lengkap membuka semua hasil bergaya lembar resmi (F15-16). Pengendali: `App\Controllers\HasilController::index()`.
+ * juara I–III dari babak Final. Tombol Hasil Lengkap membuka semua hasil
+ * bergaya lembar resmi (F15-16). Pengendali: `App\Controllers\HasilController::index()`.
+ *
+ * Ringkas di ponsel (F15-32, K303 butir 2, 8, 9; `aset/js/hasil-publik.js`):
+ * - Strip **Terbaru**: paling banyak 6 nomor yang terakhir terbit, urut waktu
+ *   terbit (`HasilLomba::terbaru()`), dengan jam terbit.
+ * - Chip KU lengket di bawah kepala halaman, melompat ke `#hasil-ku-<id>`
+ *   dan membuka bagiannya.
+ * - Tiap KU dalam `<details>`: terbuka di desktop; di ponsel hanya KU
+ *   pertama (atau KU di alamat `#hasil-ku-<id>`) yang terbuka.
+ * - Satu tautan per kartu: judul nomor menaut dan kliknya melebar ke seluruh
+ *   kartu; "Lihat semua babak" hanya teks penunjuk.
+ * - Kartu ajakan pasang aplikasi dihapus (K300 butir 3).
  *
  * @var CodeIgniter\View\View $this
  * @var string                $namaAcara
  * @var list<array{id: int, nama: string, nomor: list<array<string, mixed>>}> $kelompokUmur `HasilLomba::daftarNomor(true)`
  * @var array<int, list<array<string, mixed>>> $juara id nomor => juara (`HasilLomba::juara(true)`)
+ * @var list<array<string, mixed>> $terbaru `HasilLomba::terbaru()`
+ * @var DateTimeInterface          $kini
  */
 use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Istilah;
 
 $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
+
+// "terbit 09.42"; hari lain ditambah tanggal singkat: "terbit 9 Des 09.42".
+$teksTerbit = static function (string $waktu) use ($kini): string {
+    $tanggal = substr($waktu, 0, 10);
+
+    if ($tanggal === $kini->format('Y-m-d')) {
+        return 'terbit ' . jam_id($waktu);
+    }
+
+    $bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][(int) substr($tanggal, 5, 2) - 1] ?? '';
+
+    return 'terbit ' . (int) substr($tanggal, 8, 2) . ' ' . $bulan . ' ' . jam_id($waktu);
+};
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
@@ -34,7 +60,7 @@ $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
         . komponen('tombol', ['label' => 'Lihat klasemen sekolah', 'href' => site_url('hasil/klasemen'), 'varian' => 'kedua', 'ikon' => 'award', 'atribut' => ['data-tautan-klasemen' => true]]),
 ], ['saveData' => false]) ?>
 
-<div class="mx-auto max-w-screen-xl space-y-10 px-4 py-10">
+<div class="mx-auto max-w-screen-xl space-y-8 px-4 py-8 sm:py-10" data-hasil-publik>
     <?php if ($kelompokUmur === []) : ?>
         <div id="hasil-kosong">
             <?= komponen('kosong', [
@@ -47,14 +73,50 @@ $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
         </div>
     <?php endif ?>
 
-    <?php foreach ($kelompokUmur as $ku) : ?>
-        <section aria-labelledby="hasil-ku-<?= $ku['id'] ?>">
-            <h2 class="text-2xl font-extrabold text-primary-900" id="hasil-ku-<?= $ku['id'] ?>"><?= esc(Istilah::kelompokUmur($ku['nama'])) ?></h2>
+    <?php if ($terbaru !== []) : ?>
+        <?php // Strip Terbaru: nomor yang terakhir terbit, urut waktu terbit (K303 butir 2). ?>
+        <section aria-labelledby="judul-hasil-terbaru" data-hasil-terbaru>
+            <h2 class="flex items-center gap-2 text-xl font-extrabold text-primary-900" id="judul-hasil-terbaru"><?= ikon('sparkles', 'size-5 text-oranye-600') ?>Terbaru</h2>
+            <ol class="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0">
+                <?php foreach ($terbaru as $t) : ?>
+                    <?php $t = Istilah::nomor($t); $juaraSatu = $juara[$t['id']][0] ?? null; ?>
+                    <li class="relative w-64 shrink-0 snap-start md:w-auto" data-terbaru="<?= (int) $t['id'] ?>">
+                        <a href="<?= site_url('hasil/' . $t['id']) ?>" class="flex h-full min-h-11 flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-lembut hover:border-primary-300 hover:bg-primary-50 focus:outline-none focus:ring-4 focus:ring-primary-300">
+                            <span class="text-xs font-semibold text-gray-600"><?= esc(Istilah::kelompokUmur((string) $t['kelompok_umur'])) ?> · <span class="tabular-nums" data-waktu-terbit><?= esc($teksTerbit((string) $t['terbit_pada'])) ?></span></span>
+                            <span class="mt-1 font-bold break-words text-primary-800"><?= esc($t['nama']) ?></span>
+                            <?php if ($juaraSatu !== null) : ?>
+                                <span class="mt-1 text-sm break-words text-gray-700"><span class="sr-only">Juara I: </span><?= ikon('medal', 'me-1 inline size-4 align-[-2px] text-yellow-600') ?><?= esc($juaraSatu['nama']) ?></span>
+                            <?php endif ?>
+                        </a>
+                    </li>
+                <?php endforeach ?>
+            </ol>
+        </section>
+    <?php endif ?>
+
+    <?php if (count($kelompokUmur) > 1) : ?>
+        <?php // Chip KU lengket di bawah kepala halaman (K303 butir 2); skrip membuka bagian tujuannya. ?>
+        <nav class="chip-ku-lengket -mx-4 border-b border-gray-200 bg-gray-50/95 px-4 py-2 backdrop-blur" aria-label="Lompat ke kelompok umur" data-chip-ku>
+            <ul class="flex gap-2 overflow-x-auto">
+                <?php foreach ($kelompokUmur as $ku) : ?>
+                    <li class="shrink-0"><a href="#hasil-ku-<?= $ku['id'] ?>" class="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm font-semibold whitespace-nowrap text-gray-800 hover:border-primary-300 hover:bg-primary-50" data-chip-ke="hasil-ku-<?= $ku['id'] ?>"><?= esc(Istilah::kelompokUmur($ku['nama'])) ?></a></li>
+                <?php endforeach ?>
+            </ul>
+        </nav>
+    <?php endif ?>
+
+    <?php foreach ($kelompokUmur as $i => $ku) : ?>
+        <details class="group sasaran-jangkar" id="hasil-ku-<?= $ku['id'] ?>" open data-hasil-ku="<?= $ku['id'] ?>"<?= $i === 0 ? '' : ' data-lipat-ponsel' ?>>
+            <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl py-1 [&::-webkit-details-marker]:hidden">
+                <h2 class="text-2xl font-extrabold text-primary-900"><?= esc(Istilah::kelompokUmur($ku['nama'])) ?> <span class="text-base font-semibold text-gray-600">(<?= count($ku['nomor']) ?> nomor)</span></h2>
+                <?= ikon('chevron-down', 'size-6 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>
+            </summary>
             <ul class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <?php foreach ($ku['nomor'] as $n) : ?>
                     <?php $n = Istilah::nomor($n); // nama nomor dengan label Putra/Putri/Mix (F15-13) ?>
-                    <li class="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-lembut" data-hasil-nomor="<?= (int) $n['id'] ?>">
-                        <h3 class="text-lg font-bold"><a class="inline-flex min-h-11 items-center break-words text-primary-800 hover:underline" href="<?= site_url('hasil/' . $n['id']) ?>"><?= esc($n['nama']) ?></a></h3>
+                    <?php // Satu tautan per kartu: tautan judul melebar ke seluruh kartu (after:inset-0). ?>
+                    <li class="relative flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-lembut focus-within:ring-4 focus-within:ring-primary-300 hover:border-primary-300" data-hasil-nomor="<?= (int) $n['id'] ?>">
+                        <h3 class="text-lg font-bold"><a class="inline-flex min-h-11 items-center break-words text-primary-800 after:absolute after:inset-0 after:rounded-2xl focus:outline-none" href="<?= site_url('hasil/' . $n['id']) ?>" data-tautan-kartu><?= esc($n['nama']) ?></a></h3>
                         <?php if (! $n['dilombakan']) : ?>
                             <?php // Nomor yang tidak dilombakan (F11-03). ?>
                             <p class="mt-2 text-sm text-gray-700" data-tidak-dilombakan><?= esc($n['keterangan']) ?></p>
@@ -71,12 +133,12 @@ $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
                             </ol>
                         <?php endif ?>
                         <?php if ($n['dilombakan']) : ?>
-                            <a href="<?= site_url('hasil/' . $n['id']) ?>" class="mt-auto inline-flex min-h-11 items-center gap-1 pt-3 text-sm font-semibold text-primary-700 hover:underline">Lihat semua babak<span class="sr-only"> <?= esc($n['nama']) ?></span><?= ikon('arrow-right', 'size-4') ?></a>
+                            <span class="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-primary-700" aria-hidden="true">Lihat semua babak<?= ikon('arrow-right', 'size-4') ?></span>
                         <?php endif ?>
                     </li>
                 <?php endforeach ?>
             </ul>
-        </section>
+        </details>
     <?php endforeach ?>
 
     <?php if (App\Libraries\Hasil\Rekor::tampil()) : ?>
@@ -84,7 +146,9 @@ $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
         <p data-tautan-rekor><a href="<?= site_url('rekor') ?>" class="inline-flex min-h-11 items-center gap-1 font-semibold text-primary-700 hover:underline">Lihat rekor kejuaraan<?= ikon('arrow-right', 'size-4') ?></a></p>
     <?php endif ?>
 
-    <?php // Kartu ajakan pasang aplikasi (F13-09, K227), tampil bila peramban bisa memasangnya. ?>
-    <?= view('tata_letak/_ajakan_aplikasi', ['teks' => 'Hasil terbaru setiap nomor lomba terbuka langsung dari layar utama HP Anda, tanpa mengetik alamat web.'], ['saveData' => false]) ?>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('skrip') ?>
+<script src="<?= aset('js/hasil-publik.js') ?>"></script>
 <?= $this->endSection() ?>

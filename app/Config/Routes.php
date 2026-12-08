@@ -34,6 +34,8 @@ $routes->post('bukti/([0-9a-f]{24})/(:segment)/bukti-bayar', 'BuktiController::u
 $routes->get('hasil', 'HasilController::index');
 // Hasil Lengkap bergaya lembar resmi dan Buku Hasil PDF (F15-16, K274 butir 6).
 $routes->get('hasil/lengkap', 'HasilController::lengkap');
+// Hasil Lengkap satu hari dengan alamat bersih seperti Jadwal (F15-32, K303 butir 1, K266), misalnya hasil/lengkap/rabu-9-des.
+$routes->get('hasil/lengkap/([a-z]+-\d{1,2}-[a-z]{3})', 'HasilController::lengkap/$1');
 $routes->get('hasil/lengkap/pdf', 'HasilController::unduhLengkap');
 $routes->get('hasil/(:num)', 'HasilController::nomor/$1');
 $routes->get('hasil/(:num)/(pdf|excel)', 'HasilController::unduh/$1/$2');

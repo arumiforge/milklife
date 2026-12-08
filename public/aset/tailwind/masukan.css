@@ -2053,3 +2053,62 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     }
 }
 /* ===== akhir F15-30 ================================================= */
+
+/* ===== F15-32: Hasil, Hasil Lengkap, dan Klasemen ringkas (K303) ===== */
+/* `app/Views/hasil/{index,lengkap,klasemen,_klasemen_tw}.php` dan
+   `aset/js/hasil-publik.js`. Tinggi kepala tetap dari `--tinggi-kepala`
+   (F15-30: 72 px ponsel, 84 px lg; cadangan 4.5rem). */
+
+/* Chip KU halaman Hasil lengket tepat di bawah kepala halaman. */
+.chip-ku-lengket {
+    position: sticky;
+    top: var(--tinggi-kepala, 4.5rem);
+    z-index: 30;
+}
+
+/* Sasaran jangkar tidak tertutup kepala lengket (K303 butir 9); bagian KU
+   Hasil juga memberi ruang untuk chip yang lengket. */
+[data-hasil-publik] [id] {
+    scroll-margin-top: calc(var(--tinggi-kepala, 4.5rem) + 1rem);
+}
+
+[data-hasil-publik] .sasaran-jangkar {
+    scroll-margin-top: calc(var(--tinggi-kepala, 4.5rem) + 4.5rem);
+}
+
+/* "Kembali ke daftar isi" di akhir tiap nomor lembar Hasil Lengkap. */
+.lembar-resmi .kembali-isi {
+    margin: 0.75rem 0 0;
+    font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+    font-size: 0.875rem;
+}
+
+.lembar-resmi .kembali-isi a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+    color: var(--color-primary-700);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Klasemen: dengan skrip (`data-klasemen-siap`) satu tabel tampil, 10 baris
+   pertama sampai Lihat semua (`data-semua`); saat mencari (`data-mencari`)
+   tabel yang punya baris cocok tampil dan hanya baris cocok, disorot. */
+[data-klasemen-siap]:not([data-mencari]) [data-klasemen-jenjang]:not([data-aktif]),
+[data-klasemen-siap][data-mencari] [data-klasemen-jenjang]:not([data-ada-cocok]) {
+    display: none;
+}
+
+[data-klasemen-siap]:not([data-mencari]) [data-klasemen-jenjang]:not([data-semua]) tr[data-baris-lebih],
+[data-klasemen-siap][data-mencari] tr[data-baris-klasemen]:not([data-cocok]),
+[data-klasemen-siap][data-mencari] [data-alat-lihat-semua] {
+    display: none;
+}
+
+[data-klasemen-publik] tr[data-cocok] {
+    background-color: var(--color-oranye-50);
+    box-shadow: inset 4px 0 0 var(--color-oranye-500);
+}
+/* ===== akhir F15-32 ================================================= */

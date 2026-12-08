@@ -1,0 +1,232 @@
+/*
+ * Halaman publik Hasil, Hasil Lengkap, dan Klasemen ringkas di ponsel
+ * (F15-32, K303 butir 1–3 dan 9). Tanpa skrip semua bagian terbuka dan
+ * semua tabel bersusun; skrip hanya meringkas.
+ *
+ * 1. Tinggi kepala tetap: chip KU lengket dan `scroll-margin-top` sasaran
+ *    jangkar memakai `--tinggi-kepala` dari F15-30 (CSS saja, tanpa skrip).
+ * 2. Lipat di ponsel. `<details data-lipat-ponsel>` (KU kedua dan seterusnya
+ *    di Hasil, daftar isi Hasil Lengkap) ditutup bila layar di bawah 768 px,
+ *    kecuali bagian yang dituju alamat (`#hasil-ku-<id>`).
+ * 3. Jangkar. Tautan `#…` di halaman ini (chip KU, Kembali ke daftar isi,
+ *    jejak `hasil#hasil-ku-<id>`) membuka `<details>` tujuannya dulu.
+ * 4. Klasemen (`[data-klasemen-publik]`): chip `[data-chip-jenjang]` memilih
+ *    satu tabel (`data-aktif`; alamat `#klasemen-<kunci>` bisa dibagikan),
+ *    tombol `[data-lihat-semua]` membuka baris ke-11 dan seterusnya
+ *    (`data-semua`), dan kotak `[data-cari-sekolah]` menyaring baris yang
+ *    namanya cocok di semua tabel (`data-mencari`, baris `data-cocok`), lalu
+ *    menulis jumlahnya di `[data-cari-sekolah-status]`.
+ */
+(function () {
+    'use strict';
+
+    var ponsel = window.matchMedia ? window.matchMedia('(max-width: 767px)') : { matches: false };
+
+    // ---------- 2 dan 3. Lipat di ponsel dan jangkar ----------
+    var sasaran = function (hash) {
+        if (!hash || hash.length < 2) {
+            return null;
+        }
+
+        try {
+            return document.getElementById(decodeURIComponent(hash.slice(1)));
+        } catch (e) {
+            return null;
+        }
+    };
+
+    var bukaSampai = function (el) {
+        for (var d = el; d; d = d.parentElement) {
+            if (d.tagName === 'DETAILS') {
+                d.open = true;
+            }
+        }
+    };
+
+    var tujuan = sasaran(window.location.hash);
+
+    if (ponsel.matches) {
+        Array.prototype.forEach.call(document.querySelectorAll('details[data-lipat-ponsel]'), function (d) {
+            if (!tujuan || !d.contains(tujuan)) {
+                d.open = false;
+            }
+        });
+    }
+
+    if (tujuan) {
+        bukaSampai(tujuan);
+    }
+
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+        var el = a ? sasaran(a.getAttribute('href')) : null;
+
+        if (el) {
+            bukaSampai(el);
+        }
+    });
+
+    window.addEventListener('hashchange', function () {
+        var el = sasaran(window.location.hash);
+
+        if (el) {
+            bukaSampai(el);
+        }
+    });
+
+    // ---------- 4. Klasemen ----------
+    var klasemen = document.querySelector('[data-klasemen-publik]');
+
+    if (!klasemen) {
+        return;
+    }
+
+    var bagian = Array.prototype.slice.call(klasemen.querySelectorAll('[data-klasemen-jenjang]'));
+    var chip = Array.prototype.slice.call(klasemen.querySelectorAll('[data-chip-jenjang]'));
+    var kotakCari = klasemen.querySelector('[data-cari-sekolah]');
+    var alatCari = klasemen.querySelector('[data-alat-cari-sekolah]');
+    var statusCari = klasemen.querySelector('[data-cari-sekolah-status]');
+
+    if (bagian.length === 0) {
+        return;
+    }
+
+    var kunciDari = function (hash) {
+        var m = /^#klasemen-(.+)$/.exec(hash || '');
+        var kunci = m ? decodeURIComponent(m[1]) : null;
+
+        return bagian.some(function (b) { return b.getAttribute('data-klasemen-jenjang') === kunci; }) ? kunci : null;
+    };
+
+    var pilih = function (kunci) {
+        bagian.forEach(function (b) {
+            b.toggleAttribute('data-aktif', b.getAttribute('data-klasemen-jenjang') === kunci);
+        });
+        chip.forEach(function (c) {
+            if (c.getAttribute('data-chip-jenjang') === kunci) {
+                c.setAttribute('aria-current', 'true');
+            } else {
+                c.removeAttribute('aria-current');
+            }
+        });
+    };
+
+    // Satu tabel sekaligus hanya bila ada chip untuk berpindah.
+    if (chip.length > 1) {
+        klasemen.setAttribute('data-klasemen-siap', '');
+        pilih(kunciDari(window.location.hash) || bagian[0].getAttribute('data-klasemen-jenjang'));
+
+        chip.forEach(function (c) {
+            c.addEventListener('click', function (e) {
+                e.preventDefault();
+                var kunci = c.getAttribute('data-chip-jenjang');
+
+                if (kotakCari && kotakCari.value !== '') {
+                    kotakCari.value = '';
+                    cari();
+                }
+
+                pilih(kunci);
+
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, '', '#klasemen-' + encodeURIComponent(kunci));
+                }
+            });
+        });
+
+        window.addEventListener('hashchange', function () {
+            var kunci = kunciDari(window.location.hash);
+
+            if (kunci) {
+                pilih(kunci);
+            }
+        });
+    } else {
+        klasemen.setAttribute('data-klasemen-siap', '');
+        bagian.forEach(function (b) { b.setAttribute('data-aktif', ''); });
+    }
+
+    // Lihat semua (n sekolah) / Tampilkan 10 teratas.
+    Array.prototype.forEach.call(klasemen.querySelectorAll('[data-lihat-semua]'), function (tombol) {
+        var wadah = tombol.closest('[data-alat-lihat-semua]');
+        var b = tombol.closest('[data-klasemen-jenjang]');
+        var label = tombol.querySelector('[data-label-tombol]');
+        var labelSemua = label ? label.textContent : '';
+        var labelRingkas = tombol.getAttribute('data-label-ringkas') || '';
+
+        if (wadah) {
+            wadah.hidden = false;
+        }
+
+        tombol.addEventListener('click', function () {
+            var semua = !b.hasAttribute('data-semua');
+            b.toggleAttribute('data-semua', semua);
+            tombol.setAttribute('aria-expanded', semua ? 'true' : 'false');
+
+            if (label) {
+                label.textContent = semua ? labelRingkas : labelSemua;
+            }
+
+            if (!semua) {
+                var judul = b.querySelector('h2');
+
+                if (judul && judul.getBoundingClientRect().top < 0) {
+                    judul.scrollIntoView({ block: 'start' });
+                }
+            }
+        });
+    });
+
+    // Cari sekolah: setiap kata harus ada di nama sekolah.
+    var normal = function (teks) {
+        return (teks || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    };
+
+    var cari = function () {
+        var kata = normal(kotakCari ? kotakCari.value : '').split(' ').filter(Boolean);
+        var jumlah = 0;
+        var tabel = 0;
+
+        klasemen.toggleAttribute('data-mencari', kata.length > 0);
+
+        bagian.forEach(function (b) {
+            var adaCocok = false;
+
+            Array.prototype.forEach.call(b.querySelectorAll('tr[data-baris-klasemen]'), function (tr) {
+                var nama = tr.getAttribute('data-cari') || '';
+                var cocok = kata.length > 0 && kata.every(function (k) { return nama.indexOf(k) >= 0; });
+                tr.toggleAttribute('data-cocok', cocok);
+
+                if (cocok) {
+                    jumlah++;
+                    adaCocok = true;
+                }
+            });
+
+            b.toggleAttribute('data-ada-cocok', adaCocok);
+
+            if (adaCocok) {
+                tabel++;
+            }
+        });
+
+        if (statusCari) {
+            if (kata.length === 0) {
+                statusCari.textContent = '';
+            } else if (jumlah === 0) {
+                statusCari.textContent = 'Tidak ada yang cocok.';
+            } else {
+                statusCari.textContent = jumlah + ' baris cocok di ' + tabel + ' tabel.';
+            }
+        }
+    };
+
+    if (kotakCari) {
+        if (alatCari) {
+            alatCari.hidden = false;
+        }
+
+        kotakCari.addEventListener('input', cari);
+        kotakCari.addEventListener('search', cari);
+    }
+})();
