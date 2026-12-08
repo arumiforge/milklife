@@ -2628,4 +2628,34 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 .panel-admin #isi .rounded-2xl:not([class*="rounded-s"]):not([class*="rounded-e"]) {
     border-radius: 0.75rem;
 }
+
+/* Menu Unduh di grup tombol aksi ponsel (F11-10): tombolnya mengisi sel
+   kisi tanpa panah; butir menu tetap sebaris (ikon, teks, akhiran). */
+@media (width < 40rem) {
+    [data-tombol-aksi] [data-menu-unduh] {
+        display: flex;
+    }
+
+    [data-tombol-aksi] [data-menu-unduh-pemicu] {
+        width: 100%;
+    }
+
+    [data-tombol-aksi] [data-menu-unduh-pemicu] > .ikon:last-child {
+        display: none;
+    }
+
+    [data-tombol-aksi] [data-menu-unduh-isi] :is(a, button) {
+        flex-direction: row;
+        gap: 0.5rem;
+        padding-inline: 0.75rem;
+        padding-block: 0;
+        font-size: var(--text-sm);
+        line-height: var(--text-sm--line-height);
+    }
+
+    [data-tombol-aksi] [data-menu-unduh-kertas] button {
+        padding-inline: 0.5rem;
+        font-size: var(--text-xs);
+    }
+}
 /* ===== akhir F15-38 ================================================= */
