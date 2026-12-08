@@ -73,7 +73,7 @@ $format   = static fn (int $n): string => number_format($n, 0, ',', '.');
 
                 foreach ($isi as $a) :
                     // Pencarian nama atlet itu di halaman Peserta (kartu hanya ada selama halaman itu menyala).
-                    $tautan = ($peserta ?? site_url('peserta')) . '?' . http_build_query(['q' => $a['nama']]);
+                    $tautan = ($peserta ?? site_url('peserta')) . '?' . http_build_query(['cari' => $a['nama']]);
                     ?>
                     <li class="kartu-atlet-berjalan" data-kartu-atlet>
                         <a href="<?= esc($tautan, 'attr') ?>" class="kartu-atlet-berjalan-isi">

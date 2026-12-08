@@ -32,6 +32,8 @@ $routes->post('bukti/([0-9a-f]{24})/(:segment)/bukti-bayar', 'BuktiController::u
 // ---------- Hasil lomba publik (F8-04, K124) ----------
 // Hanya nomor yang hasilnya sudah diterbitkan admin.
 $routes->get('hasil', 'HasilController::index');
+// Satu kelompok umur dengan alamat bersih (F15-41, K307 butir 4), misalnya hasil/ku-10.
+$routes->get('hasil/(ku-[a-z0-9-]+)', 'HasilController::index/$1');
 // Hasil Lengkap bergaya lembar resmi dan Buku Hasil PDF (F15-16, K274 butir 6).
 $routes->get('hasil/lengkap', 'HasilController::lengkap');
 // Hasil Lengkap satu hari dengan alamat bersih seperti Jadwal (F15-32, K303 butir 1, K266), misalnya hasil/lengkap/rabu-9-des.
@@ -41,6 +43,8 @@ $routes->get('hasil/(:num)', 'HasilController::nomor/$1');
 $routes->get('hasil/(:num)/(pdf|excel)', 'HasilController::unduh/$1/$2');
 // Klasemen sekolah per kelompok umur dari nomor yang terbit (F8-05).
 $routes->get('hasil/klasemen', 'HasilController::klasemen');
+// Tab klasemen dengan alamat bersih (F15-41), misalnya hasil/klasemen/ku-8-dan-ku-10.
+$routes->get('hasil/klasemen/(ku-[a-z0-9-]+)', 'HasilController::klasemen/$1');
 $routes->get('hasil/klasemen/(pdf|excel)', 'HasilController::unduhKlasemen/$1');
 // ---------- Akhir hasil lomba publik (F8-04, F8-05) ----------
 
@@ -51,6 +55,8 @@ $routes->get('bantuan', 'BantuanController::index');
 // ---------- Peserta publik (F9-12) ----------
 // Hanya pendaftaran Lunas; 404 selama sakelar `HalamanDepan.tampil_peserta` mati.
 $routes->get('peserta', 'PesertaController::index');
+// Alamat bersih saringan (F15-41, K307 butir 4): peserta/ku-10/putri/2, peserta/ku-12/lari-60-m-putri.
+$routes->get('peserta/(:any)', 'PesertaController::index/$1');
 // ---------- Akhir peserta publik ----------
 
 // ---------- Jadwal pertandingan publik (F9-07) ----------
@@ -85,6 +91,8 @@ $routes->get('ringkasan', 'RingkasanController::index');
 // ---------- Rekor kejuaraan publik (F11-06) ----------
 // 404 selama sakelar Rekor.tampil mati (bawaan).
 $routes->get('rekor', 'RekorController::index');
+// Rekor satu kelompok umur dengan alamat bersih (F15-41), misalnya rekor/ku-12.
+$routes->get('rekor/(ku-[a-z0-9-]+)', 'RekorController::index/$1');
 // ---------- Akhir rekor publik ----------
 
 // ---------- Papan videotron (F9-13) ----------

@@ -15,12 +15,19 @@
  * - Satu tautan per kartu: judul nomor menaut dan kliknya melebar ke seluruh
  *   kartu; "Lihat semua babak" hanya teks penunjuk.
  * - Kartu ajakan pasang aplikasi dihapus (K300 butir 3).
+ * - Alamat bersih (F15-41, K307 butir 4): `hasil/ku-10` membuka halaman ini
+ *   dengan bagian KU itu sebagai tujuan (`data-tujuan-awal`, dibuka dan
+ *   digulir skrip). Chip tetap tautan `#hasil-ku-<id>` tanpa skrip; dengan
+ *   skrip alamat peramban menjadi `hasil/ku-10` (`data-jalur`), juga saat
+ *   halaman dibuka dari jangkar lama `hasil#hasil-ku-<id>`.
  *
  * @var CodeIgniter\View\View $this
  * @var string                $namaAcara
  * @var list<array{id: int, nama: string, nomor: list<array<string, mixed>>}> $kelompokUmur `HasilLomba::daftarNomor(true)`
  * @var array<int, list<array<string, mixed>>> $juara id nomor => juara (`HasilLomba::juara(true)`)
  * @var list<array<string, mixed>> $terbaru `HasilLomba::terbaru()`
+ * @var array<int, string>         $jalurKu id KU => penggal alamat bersih (`HasilController::penggalKu()`)
+ * @var int|null                   $tujuan  id KU dari alamat `hasil/ku-10`, atau null
  * @var DateTimeInterface          $kini
  */
 use App\Libraries\Hasil\Klasemen;
@@ -46,6 +53,10 @@ $teksTerbit = static function (string $waktu) use ($kini): string {
 <?= $this->section('judul') ?>Hasil Lomba – <?= esc($namaAcara) ?><?= $this->endSection() ?>
 
 <?= $this->section('keterangan') ?>Hasil resmi lomba per kelompok umur dan nomor lomba yang sudah diterbitkan panitia.<?= $this->endSection() ?>
+
+<?= $this->section('kepala') ?>
+    <link rel="canonical" href="<?= esc(current_url(), 'attr') ?>" data-kanonis>
+<?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
 <?= view('tata_letak/_judul_halaman_tw', [
@@ -99,14 +110,14 @@ $teksTerbit = static function (string $waktu) use ($kini): string {
         <nav class="chip-ku-lengket -mx-4 border-b border-gray-200 bg-gray-50/95 px-4 py-2 backdrop-blur" aria-label="Lompat ke kelompok umur" data-chip-ku>
             <ul class="flex gap-2 overflow-x-auto">
                 <?php foreach ($kelompokUmur as $ku) : ?>
-                    <li class="shrink-0"><a href="#hasil-ku-<?= $ku['id'] ?>" class="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm font-semibold whitespace-nowrap text-gray-800 hover:border-primary-300 hover:bg-primary-50" data-chip-ke="hasil-ku-<?= $ku['id'] ?>"><?= esc(Istilah::kelompokUmur($ku['nama'])) ?></a></li>
+                    <li class="shrink-0"><a href="#hasil-ku-<?= $ku['id'] ?>" class="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm font-semibold whitespace-nowrap text-gray-800 hover:border-primary-300 hover:bg-primary-50" data-chip-ke="hasil-ku-<?= $ku['id'] ?>" data-jalur="<?= esc(site_url('hasil/' . $jalurKu[$ku['id']]), 'attr') ?>"><?= esc(Istilah::kelompokUmur($ku['nama'])) ?></a></li>
                 <?php endforeach ?>
             </ul>
         </nav>
     <?php endif ?>
 
     <?php foreach ($kelompokUmur as $i => $ku) : ?>
-        <details class="group sasaran-jangkar" id="hasil-ku-<?= $ku['id'] ?>" open data-hasil-ku="<?= $ku['id'] ?>"<?= $i === 0 ? '' : ' data-lipat-ponsel' ?>>
+        <details class="group sasaran-jangkar" id="hasil-ku-<?= $ku['id'] ?>" open data-hasil-ku="<?= $ku['id'] ?>" data-jalur="<?= esc(site_url('hasil/' . $jalurKu[$ku['id']]), 'attr') ?>"<?= $i === 0 ? '' : ' data-lipat-ponsel' ?><?= $tujuan === $ku['id'] ? ' data-tujuan-awal' : '' ?>>
             <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl py-1 [&::-webkit-details-marker]:hidden">
                 <h2 class="text-2xl font-extrabold text-primary-900"><?= esc(Istilah::kelompokUmur($ku['nama'])) ?> <span class="text-base font-semibold text-gray-600">(<?= count($ku['nomor']) ?> nomor)</span></h2>
                 <?= ikon('chevron-down', 'size-6 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>

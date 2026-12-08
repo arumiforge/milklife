@@ -3,11 +3,14 @@
  * Halaman Peserta publik (`/peserta`, F9-12), tata letak Tailwind `publik_tw`.
  *
  * Formulir saringan memakai GET, jadi tanpa JavaScript halaman tetap bisa
- * dicari dan dibuka per halaman (render server). Dengan JavaScript,
- * `aset/js/peserta.js` meminta alamat yang sama sebagai potongan HTML
- * (`peserta/_hasil`) saat mengetik, memilih, atau berpindah halaman, tanpa
- * memuat ulang halaman; alamat peramban ikut berganti dan tombol Kembali
- * memulihkan saringan (K244).
+ * dicari dan dibuka per halaman (render server; server mengalihkan kirimannya
+ * ke alamat bersih dengan 301). Dengan JavaScript, `aset/js/peserta.js`
+ * menyusun alamat bersih (F15-41, K307 butir 4: `/peserta/ku-10/putri/2`,
+ * `?cari=` hanya bila diisi) dari `data-penggal` pilihan dan memintanya
+ * sebagai potongan HTML (`peserta/_hasil`) saat mengetik, memilih, atau
+ * berpindah halaman, tanpa memuat ulang halaman; alamat peramban, tautan
+ * `canonical`, dan panel Bagikan ikut berganti dan tombol Kembali memulihkan
+ * saringan (K244).
  *
  * Pita judul bersama `tata_letak/_judul_halaman_tw`; formulir saringan di
  * bawahnya (F14-10, K247 butir 3).
@@ -33,15 +36,18 @@
  *
  * Istilah (F15-13): BIB, Kelompok umur, Putra/putri, nama kelompok umur
  * (KU), dan kata kategori di nama nomor memakai label web Pengaturan >
- * Istilah. Nilai saringan (`ku`, `jk`, `nomor`) dan alamat ilustrasi tetap.
+ * Istilah. Nilai saringan (`ku`, `jk`, `nomor`), penggal alamat, dan alamat
+ * ilustrasi tetap.
  *
  * @var CodeIgniter\View\View $this
  * @var string $namaAcara
  * @var array{q: string, ku: int|null, nomor: int|null, jk: string|null, halaman: int} $saring
  * @var list<array{id: int, nama: string, nomor: list<array{id: int, nama: string, kategori: string}>}> $pilihan
+ * @var array{ku: array<int, string>, nomor: array<int, array{ku: int, penggal: string}>} $peta `PesertaPublik::peta()`
  * @var array{baris: list<array<string, mixed>>, total: int, halaman: int, jumlah_halaman: int, per_halaman: int}|null $hasil null bila pembatas laju menolak
  */
 
+use App\Libraries\AlamatBersih;
 use App\Libraries\IlustrasiBeranda;
 use App\Libraries\Istilah;
 use App\Libraries\PesertaPublik;
@@ -73,6 +79,7 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
 
 <?= $this->section('kepala') ?>
     <meta name="robots" content="noindex">
+    <link rel="canonical" href="<?= esc(site_url(PesertaPublik::jalur($saring, $peta, $saring['halaman'])), 'attr') ?>" data-kanonis>
 <?= $this->endSection() ?>
 
 <?= $this->section('isi') ?>
@@ -92,7 +99,7 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
                 <label for="cari-peserta" class="mb-1.5 block text-sm font-semibold text-gray-900">Cari nama, sekolah, atau <?= esc(Istilah::web('bib')) ?></label>
                 <div class="relative">
                     <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5 text-gray-500"><?= ikon('search', 'size-5') ?></span>
-                    <input type="search" id="cari-peserta" name="q" value="<?= esc($saring['q'], 'attr') ?>" maxlength="<?= PesertaPublik::PANJANG_CARI ?>" class="block min-h-12 w-full rounded-xl border border-gray-300 bg-white ps-11 pe-4 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100" placeholder="Nama, sekolah, atau <?= esc(Istilah::web('bib'), 'attr') ?>" autocomplete="off" enterkeyhint="search">
+                    <input type="search" id="cari-peserta" name="cari" value="<?= esc($saring['q'], 'attr') ?>" maxlength="<?= PesertaPublik::PANJANG_CARI ?>" class="block min-h-12 w-full rounded-xl border border-gray-300 bg-white ps-11 pe-4 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100" placeholder="Nama, sekolah, atau <?= esc(Istilah::web('bib'), 'attr') ?>" autocomplete="off" enterkeyhint="search">
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-3 md:col-span-9 md:grid-cols-3 lg:col-span-5">
@@ -101,7 +108,7 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
                     <select id="saring-ku" name="ku" class="<?= $kelasPilihan ?>">
                         <option value="">Semua</option>
                         <?php foreach ($pilihan as $ku) : ?>
-                            <option value="<?= $ku['id'] ?>"<?= $saring['ku'] === $ku['id'] ? ' selected' : '' ?>><?= esc(Istilah::kelompokUmur($ku['nama'])) ?></option>
+                            <option value="<?= $ku['id'] ?>" data-penggal="<?= esc($peta['ku'][$ku['id']] ?? '', 'attr') ?>"<?= $saring['ku'] === $ku['id'] ? ' selected' : '' ?>><?= esc(Istilah::kelompokUmur($ku['nama'])) ?></option>
                         <?php endforeach ?>
                     </select>
                 </div>
@@ -110,7 +117,7 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
                     <select id="saring-jk" name="jk" class="<?= $kelasPilihan ?>">
                         <option value="">Semua</option>
                         <?php foreach (PesertaPublik::JENIS_KELAMIN as $kode => $label) : ?>
-                            <option value="<?= $kode ?>"<?= $saring['jk'] === $kode ? ' selected' : '' ?>><?= esc(['L' => Istilah::web('putra'), 'P' => Istilah::web('putri')][$kode] ?? $label) ?></option>
+                            <option value="<?= $kode ?>" data-penggal="<?= AlamatBersih::jenisKelamin($kode) ?>"<?= $saring['jk'] === $kode ? ' selected' : '' ?>><?= esc(['L' => Istilah::web('putra'), 'P' => Istilah::web('putri')][$kode] ?? $label) ?></option>
                         <?php endforeach ?>
                     </select>
                 </div>
@@ -121,7 +128,7 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
                         <?php foreach ($pilihan as $ku) : ?>
                             <optgroup label="<?= esc(Istilah::kelompokUmur($ku['nama']), 'attr') ?>" data-ku="<?= $ku['id'] ?>">
                                 <?php foreach ($ku['nomor'] as $n) : ?>
-                                    <option value="<?= $n['id'] ?>"<?= $saring['nomor'] === $n['id'] ? ' selected' : '' ?><?= isset($gambarNomor[$n['id']]) ? ' data-gambar="' . esc($gambarNomor[$n['id']], 'attr') . '"' : '' ?>><?= esc($namaNomor[$n['id']]) ?></option>
+                                    <option value="<?= $n['id'] ?>" data-penggal="<?= esc($peta['nomor'][$n['id']]['penggal'] ?? '', 'attr') ?>"<?= $saring['nomor'] === $n['id'] ? ' selected' : '' ?><?= isset($gambarNomor[$n['id']]) ? ' data-gambar="' . esc($gambarNomor[$n['id']], 'attr') . '"' : '' ?>><?= esc($namaNomor[$n['id']]) ?></option>
                                 <?php endforeach ?>
                             </optgroup>
                         <?php endforeach ?>
@@ -160,7 +167,7 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
         <?= komponen('kerangka', ['jenis' => 'tabel', 'baris' => 8, 'label' => 'Memuat daftar peserta…']) ?>
     </div>
 
-    <?= view('peserta/_hasil', ['saring' => $saring, 'hasil' => $hasil], ['saveData' => false]) ?>
+    <?= view('peserta/_hasil', ['saring' => $saring, 'hasil' => $hasil, 'peta' => $peta], ['saveData' => false]) ?>
 
     <p class="mt-8 text-sm text-gray-600">
         Nama atau nomor lomba salah? Hubungi panitia lewat halaman <a href="<?= site_url('bantuan') ?>" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline">Bantuan</a>.

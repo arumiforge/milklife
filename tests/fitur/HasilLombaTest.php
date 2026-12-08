@@ -145,7 +145,7 @@ final class HasilLombaTest extends UjiBasisData
         $this->assertCount(4, $jejak);
         $this->assertSame(['Beranda', 'Hasil'], array_slice($jejak, 0, 2));
         $this->assertSame('Lari 60 m putra', $jejak[3]);
-        $this->assertStringContainsString('#hasil-ku-', $x->query('//nav[@data-jejak-publik]//li[3]/a')->item(0)?->getAttribute('href') ?? '');
+        $this->assertStringEndsWith('/hasil/ku-10', $x->query('//nav[@data-jejak-publik]//li[3]/a')->item(0)?->getAttribute('href') ?? '');
         $this->assertSame('page', $x->query('//nav[@data-jejak-publik]//li[4]/span')->item(0)?->getAttribute('aria-current'));
         $this->assertSame(0, $x->query('//*[@data-tautan-kembali]')->length, 'Tautan kembali diganti jejak.');
         $pdf = $x->query('//a[@data-tombol-unduh="pdf"]')->item(0);
