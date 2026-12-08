@@ -44,9 +44,11 @@ $kartu = kelas_kartu();
         Tanya-jawab, pengumuman, dan panduan tidak ikut berubah.
     </p>
 
+    <?php // Cakupan sejak F15-13 dan F15-22: semua keluaran di kolom Dipakai di; data tersimpan, Excel jadwal, dan nama berkas tetap. ?>
     <?php ob_start() ?>
-        Untuk sekarang label baru dipakai di judul kolom BIB pada Daftar atlet (label web) dan PDF Daftar peserta (label laporan). Halaman dan dokumen lain menyusul.
-    <?= komponen('peringatan', ['jenis' => 'info', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'status']]) ?>
+        Label baru langsung dipakai di tempat yang tertulis di kolom <strong>Dipakai di</strong>, setelah Anda menyimpan.
+        Yang tidak berubah: data yang sudah tersimpan (misalnya kode DNS hanya berganti sebutan saat ditampilkan), judul kolom Excel jadwal untuk impor dan ekspor, dan nama berkas unduhan.
+    <?= komponen('peringatan', ['jenis' => 'info', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'status', 'data-info-istilah' => '']]) ?>
 
     <section class="<?= $kartu ?> space-y-3" aria-labelledby="judul-paket-istilah">
         <h2 id="judul-paket-istilah" class="flex items-center gap-2 text-lg font-bold text-gray-900"><?= ikon('languages', 'text-primary-700') ?> Paket istilah</h2>
