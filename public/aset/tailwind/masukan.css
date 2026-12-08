@@ -1778,3 +1778,278 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     outline: 3px solid var(--color-oranye-400);
 }
 /* ===== akhir F15-28 ================================================= */
+
+/* ===== F15-30: kepala logo tengah berkapsul dan kaki tiga kolom ======
+   (K310, K300 butir 4 dan 6). Kepala `fixed` (`tata_letak/publik_tw.php`):
+   posisi atas tanpa latar dan garis (menyatu dengan halaman), tinggi 72 px
+   (ponsel) dan 84 px (lg); setelah digulir (`data-kapsul`, dari
+   `aset/js/kepala-publik.js`) menjadi kapsul melayang. Tanpa JavaScript
+   (`data-kepala-siap` tidak ada) bilah tetap berlatar putih. */
+@layer components {
+    .ada-kepala-publik {
+        --tinggi-kepala: 72px;
+        padding-top: var(--tinggi-kepala);
+    }
+
+    .kepala-penanda {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1px;
+        height: 24px;
+        pointer-events: none;
+        visibility: hidden;
+    }
+
+    .kepala-publik {
+        position: fixed;
+        inset-inline: 0;
+        top: 0;
+        z-index: 40;
+        pointer-events: none;
+    }
+
+    .kepala-bilah {
+        --tinggi-logo: 50px;
+        pointer-events: auto;
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: 100%;
+        height: 72px;
+        margin: 0 auto;
+        padding-inline: 1rem;
+        background-color: transparent;
+        border-radius: 0;
+        transition-property: width, max-width, height, margin, padding, border-radius, background-color, box-shadow;
+        transition-duration: 0.35s;
+        transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    /* Tanpa JavaScript tidak ada kapsul: bilah selebar layar berlatar putih
+       supaya isi yang tergulir di bawahnya tidak menembus. */
+    .kepala-publik:not([data-kepala-siap]) {
+        background-color: #fff;
+        box-shadow: 0 1px 0 var(--color-gray-200);
+    }
+
+    .kepala-menu {
+        display: none;
+        grid-column: 1;
+    }
+
+    .kepala-logo {
+        grid-column: 2;
+        justify-self: center;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        border-radius: 0.75rem;
+    }
+
+    .kepala-logo img {
+        height: var(--tinggi-logo);
+        width: auto;
+        transition: height 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .kepala-logo-teks {
+        @apply truncate text-base font-extrabold text-primary-900;
+    }
+
+    .kepala-aksi {
+        grid-column: 3;
+        justify-self: end;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .kepala-aksi-lebar {
+        display: none;
+    }
+
+    .kepala-tombol-laci {
+        @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-primary-900 hover:bg-gray-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300;
+        transition: background-color 0.35s, color 0.35s, border-color 0.35s;
+    }
+
+    /* Kapsul ponsel dan tablet: putih semi-transparan berkabur, 10 px dari tepi. */
+    .kepala-publik[data-kapsul] .kepala-bilah {
+        --tinggi-logo: 38px;
+        width: calc(100% - 20px);
+        height: 56px;
+        margin-top: 8px;
+        padding-inline: 0.375rem 0.375rem;
+        border-radius: 9999px;
+        background-color: rgb(255 255 255 / 0.86);
+        box-shadow: 0 2px 6px rgb(2 31 123 / 0.08), 0 12px 32px rgb(2 31 123 / 0.14);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+    }
+
+    .kepala-publik[data-kapsul] .kepala-tombol-laci {
+        @apply rounded-full border-primary-900 bg-primary-900 text-white hover:bg-primary-800;
+    }
+
+    /* ----- Layar lg: menu kiri, logo tengah, aksi kanan ----- */
+    @media (min-width: 64rem) {
+        .ada-kepala-publik {
+            --tinggi-kepala: 84px;
+        }
+
+        .kepala-bilah {
+            --tinggi-logo: 58px;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            gap: 1.5rem;
+            max-width: 1200px;
+            height: 84px;
+            padding-inline: 2rem;
+        }
+
+        .kepala-menu {
+            display: block;
+        }
+
+        .kepala-aksi-lebar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .kepala-tombol-laci {
+            display: none;
+        }
+
+        .kepala-publik[data-kapsul] .kepala-bilah {
+            --tinggi-logo: 40px;
+            width: calc(100% - 32px);
+            max-width: 1040px;
+            height: 60px;
+            margin-top: 12px;
+            padding-inline: 1.5rem 0.5rem;
+            background-color: rgb(11 31 68 / 0.86);
+            box-shadow: 0 4px 10px rgb(1 20 80 / 0.12), 0 16px 40px rgb(1 20 80 / 0.22);
+        }
+    }
+
+    .kepala-menu-butir {
+        @apply inline-flex min-h-11 items-center rounded-lg px-2.5 text-[0.9375rem] font-medium text-gray-700 hover:text-primary-700 xl:px-3;
+        transition: color 0.35s;
+    }
+
+    .kepala-menu-butir[aria-current="page"] {
+        @apply font-bold text-primary-900;
+    }
+
+    .kepala-publik[data-kapsul] .kepala-menu-butir {
+        color: rgb(255 255 255 / 0.82);
+    }
+
+    .kepala-publik[data-kapsul] .kepala-menu-butir:hover,
+    .kepala-publik[data-kapsul] .kepala-menu-butir[aria-current="page"] {
+        color: #fff;
+    }
+
+    .kepala-tombol {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border px-4 text-[0.9375rem] font-semibold whitespace-nowrap focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300;
+        transition-property: color, background-color, border-color, border-radius;
+        transition-duration: 0.35s;
+    }
+
+    .kepala-tombol-utama {
+        @apply border-primary-900 bg-primary-900 text-white hover:border-primary-800 hover:bg-primary-800;
+    }
+
+    .kepala-tombol-oranye {
+        @apply border-oranye-600 bg-oranye-600 text-white hover:border-oranye-700 hover:bg-oranye-700;
+    }
+
+    .kepala-tombol-garis {
+        @apply border-gray-300 bg-white text-gray-900 hover:bg-gray-50;
+    }
+
+    .kepala-tombol-garis[aria-expanded="true"] .kepala-lainnya-panah {
+        transform: rotate(180deg);
+    }
+
+    .kepala-publik[data-kapsul] .kepala-tombol {
+        border-radius: 9999px;
+    }
+
+    .kepala-publik[data-kapsul] .kepala-tombol-utama {
+        @apply border-white bg-white text-primary-900 hover:border-primary-50 hover:bg-primary-50;
+    }
+
+    .kepala-publik[data-kapsul] .kepala-tombol-garis {
+        @apply border-white/45 bg-transparent text-white hover:bg-white/10;
+    }
+
+    .kepala-publik[data-kapsul] .kepala-tombol:focus-visible,
+    .kepala-publik[data-kapsul] .kepala-menu-butir:focus-visible,
+    .kepala-publik[data-kapsul] .kepala-logo:focus-visible {
+        outline-color: #fff;
+    }
+
+    .kepala-lainnya-panel {
+        @apply absolute end-0 top-[calc(100%+0.5rem)] z-10 w-64 rounded-xl border border-gray-200 bg-white p-1.5 text-start shadow-angkat;
+    }
+
+    .kepala-lainnya-butir {
+        @apply flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-start text-sm font-semibold text-gray-800 hover:bg-gray-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300;
+    }
+
+    .kepala-lainnya-butir[aria-current="page"] {
+        @apply bg-primary-100 text-primary-900;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .kepala-bilah,
+        .kepala-logo img,
+        .kepala-tombol,
+        .kepala-tombol-laci,
+        .kepala-menu-butir {
+            transition: none;
+        }
+    }
+
+    /* ----- Kaki tiga kolom biru tua (K300 butir 6) ----- */
+    .kaki-publik {
+        @apply bg-primary-900 text-white;
+    }
+
+    .kaki-judul {
+        @apply text-xs font-bold tracking-wider text-primary-200 uppercase;
+    }
+
+    .kaki-tautan {
+        @apply inline-flex min-h-11 items-center gap-2 text-sm font-medium text-white/90 underline-offset-4 hover:text-white hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-white/60;
+    }
+
+    .kaki-tautan[aria-current="page"] {
+        @apply font-bold text-white;
+    }
+
+    /* Baris teks kaki admin. Di ponsel ditambah ruang bawah supaya tidak
+       tertutup tombol Sobat (menu bawah sudah diberi ruang oleh `.ada-menu-bawah`). */
+    .kaki-bawah {
+        @apply border-t border-white/15 pt-5 pb-20 lg:pb-6;
+    }
+}
+
+/* Lompatan jangkar publik tidak tertutup kapsul: setinggi kapsul ditambah
+   jarak (ponsel 8 + 56 + 16 px, lg 12 + 60 + 16 px). Di luar `@layer` supaya
+   menang atas `scroll-mt-*` halaman; `:where()` menjaga aturan khusus yang
+   lebih tegas (misalnya lembar resmi) tetap berlaku. */
+.ada-kepala-publik :where([id]) {
+    scroll-margin-top: 5rem;
+}
+
+@media (min-width: 64rem) {
+    .ada-kepala-publik :where([id]) {
+        scroll-margin-top: 5.5rem;
+    }
+}
+/* ===== akhir F15-30 ================================================= */

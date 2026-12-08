@@ -77,12 +77,21 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertSame(0, $xpath->query('//link[contains(@href, "bootstrap")] | //script[contains(@src, "bootstrap")]')->length, 'Bootstrap tidak dimuat.');
         $this->assertSame(1, $xpath->query('//script[contains(@src, "vendor/flowbite/flowbite.min.js")]')->length);
 
-        // Kepala memuat nama acara sebagai teks.
+        // Kepala logo tengah (K310): hanya logo bertautan ke Beranda; tanpa berkas logo nama acara
+        // sebagai teks. Tanpa tulisan seri dan tanpa bilah utilitas biru (F15-30).
         $merek = $xpath->query('//header//a[@data-merek]')->item(0);
         $this->assertNotNull($merek);
-        $this->assertSame('MilkLife Athletics Challenge Seri 2 – 2026', $this->teks($merek));
+        $this->assertSame(site_url('/'), $merek->getAttribute('href'));
+        $this->assertSame('MilkLife Athletics Challenge', $this->teks($merek) !== '' ? $this->teks($merek) : $xpath->query('.//img', $merek)->item(0)?->getAttribute('alt'));
+        $this->assertSame(0, $xpath->query('//*[@data-bilah-atas] | //header//*[@data-kepala-seri] | //header//*[@data-lencana-tutup]')->length);
+        $this->assertSame(1, $xpath->query('//div[@data-penanda-kepala]')->length);
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "js/kepala-publik.js")]')->length);
+        $this->assertStringContainsString('ada-kepala-publik', $xpath->query('//body')->item(0)->getAttribute('class'));
 
-        // Kaki: nama acara dan tahun.
+        // Kaki tiga kolom (K300 butir 6): nama acara dan seri, tautan dan Masuk panitia, teks kaki admin.
+        $this->assertSame('MilkLife Athletics Challenge', $this->teks($xpath->query('//footer//*[@data-kaki-nama]')->item(0)));
+        $this->assertSame('Seri 2 – 2026', $this->teks($xpath->query('//footer//*[@data-kaki-seri]')->item(0)));
+        $this->assertSame('© 2026 MilkLife Athletics Challenge', $this->teks($xpath->query('//footer//*[@data-kaki-hak-cipta]')->item(0)));
         $this->assertSame('MilkLife Athletics Challenge 2026', $this->teks($xpath->query('//footer//*[@data-kaki-teks]')->item(0)));
 
         // Kepala halaman depan (rinciannya di HalamanDepanKepalaTest).
@@ -148,52 +157,71 @@ final class TataLetakHalamanTest extends UjiBasisData
             return $hasil;
         };
 
-        // Menu utama F10-07 (K154): Beranda, Jadwal, Hasil, Peserta (yang mati tidak tampil).
+        // Menu utama kepala (K310): Beranda, Jadwal, Hasil, Peserta, Bantuan (yang mati tidak tampil).
         $depan = $butir('/');
-        $this->assertSame(['Beranda'], array_keys($depan));
+        $this->assertSame(['Beranda', 'Bantuan'], array_keys($depan));
         $this->assertSame('page', $depan['Beranda']->getAttribute('aria-current'));
 
         setting('HalamanDepan.tampil_jadwal', true);
         setting('HalamanDepan.tampil_peserta', true);
         $jadwal = $butir('jadwal');
-        $this->assertSame(['Beranda', 'Jadwal', 'Peserta'], array_keys($jadwal));
+        $this->assertSame(['Beranda', 'Jadwal', 'Peserta', 'Bantuan'], array_keys($jadwal));
         $this->assertSame('page', $jadwal['Jadwal']->getAttribute('aria-current'));
         $this->assertFalse($jadwal['Beranda']->hasAttribute('aria-current'));
     }
 
     /**
-     * Bilah submenu atas (F10-07, K154): butir pilihan admin dan media sosial dari Kontak.
+     * Menu Lainnya kepala (K310, F15-30): butir pilihan admin (dulu bilah atas
+     * K154) tanpa Bantuan dan Masuk panitia, lalu Bagikan; Masuk panitia dan
+     * media sosial di kaki halaman (K300 butir 4).
      */
-    public function testBilahAtasPublik(): void
+    public function testMenuLainnyaDanKakiPublik(): void
     {
         setting('HalamanDepan.nomor_wa_tanya', '6281234567890');
         setting('Galeri.tampil', true);
-        db_connect()->table('tautan')->insert(['jenis' => 'media_sosial', 'label' => 'Instagram Karangan', 'nilai' => 'https://instagram.com/lomba_karangan', 'urutan' => 1]);
+        db_connect()->table('tautan')->insertBatch([
+            ['jenis' => 'media_sosial', 'label' => 'Instagram Karangan', 'nilai' => 'https://instagram.com/lomba_karangan', 'urutan' => 1],
+            ['jenis' => 'narahubung', 'label' => 'Budi Karangan', 'nilai' => '081234567890', 'urutan' => 1],
+        ]);
 
-        $xpath = $this->xpath($this->get('unduhan')->getBody());
-        $bilah = $xpath->query('//div[@data-bilah-atas]')->item(0);
-        $this->assertNotNull($bilah);
-        $this->assertSame(['unduhan', 'galeri', 'bantuan', 'tanya', 'masuk'], array_map(
-            static fn (DOMElement $a): string => $a->getAttribute('data-bilah-atas-butir'),
-            iterator_to_array($xpath->query('.//a[@data-bilah-atas-butir]', $bilah)),
+        $xpath  = $this->xpath($this->get('unduhan')->getBody());
+        $tombol = $xpath->query('//header//button[@data-buka-lainnya]')->item(0);
+        $this->assertNotNull($tombol);
+        $this->assertSame('false', $tombol->getAttribute('aria-expanded'));
+        $this->assertSame('menu-lainnya', $tombol->getAttribute('aria-controls'));
+        $panel = $xpath->query('//header//*[@id="menu-lainnya"][@data-menu-lainnya]')->item(0);
+        $this->assertNotNull($panel);
+        $this->assertTrue($panel->hasAttribute('hidden'));
+        $this->assertSame(['unduhan', 'galeri', 'tanya', 'bagikan'], array_map(
+            static fn (DOMElement $a): string => $a->getAttribute('data-lainnya-butir'),
+            iterator_to_array($xpath->query('.//*[@data-lainnya-butir]', $panel)),
         ));
-        $this->assertSame('page', $xpath->query('.//a[@data-bilah-atas-butir="unduhan"]', $bilah)->item(0)?->getAttribute('aria-current'));
-        // Masuk panitia pindah dari kaki ke bilah atas (F10-08).
-        $this->assertSame(site_url('admin/masuk'), $xpath->query('.//a[@data-bilah-atas-butir="masuk"]', $bilah)->item(0)?->getAttribute('href'));
-        $this->assertSame(0, $xpath->query('//footer//a[@href="' . site_url('admin/masuk') . '"]')->length);
-        $tanya = $xpath->query('.//a[@data-bilah-atas-butir="tanya"]', $bilah)->item(0);
+        $this->assertSame('page', $xpath->query('.//a[@data-lainnya-butir="unduhan"]', $panel)->item(0)?->getAttribute('aria-current'));
+        $tanya = $xpath->query('.//a[@data-lainnya-butir="tanya"]', $panel)->item(0);
         $this->assertStringStartsWith('https://wa.me/6281234567890', (string) $tanya?->getAttribute('href'));
         $this->assertSame('_blank', $tanya?->getAttribute('target'));
-        $this->assertSame(1, $xpath->query('.//ul[@data-bilah-atas-sosial]//a[@href="https://instagram.com/lomba_karangan"]', $bilah)->length);
+        $this->assertSame(1, $xpath->query('.//button[@data-pasang-aplikasi]', $panel)->length);
+
+        // Kepala: Cek Pendaftaran, tanpa Masuk panitia dan media sosial.
+        $this->assertSame(1, $xpath->query('//header//a[@data-kepala-tombol][@href="' . site_url('cek-pendaftaran') . '"]')->length);
+        $this->assertSame(0, $xpath->query('//header//a[@href="' . site_url('admin/masuk') . '"] | //header//a[@href="https://instagram.com/lomba_karangan"]')->length);
+
+        // Kaki: Masuk panitia, media sosial, narahubung WA; laci tetap berisi Masuk panitia dan media sosial.
+        $this->assertSame(1, $xpath->query('//footer//a[@data-kaki-masuk][@href="' . site_url('admin/masuk') . '"]')->length);
+        $this->assertSame(1, $xpath->query('//footer//ul[@data-kaki-sosial]//a[@href="https://instagram.com/lomba_karangan"]')->length);
+        $this->assertSame(1, $xpath->query('//footer//ul[@data-kaki-kontak]//a[@href="https://wa.me/6281234567890"]')->length);
+        $this->assertSame(1, $xpath->query('//footer//ul[@data-kaki-tautan]//a[@href="' . site_url('galeri') . '"]')->length);
+        $this->assertSame(1, $xpath->query('//ul[@data-laci-tambahan]//a[@href="' . site_url('admin/masuk') . '"]')->length);
         $this->assertSame(1, $xpath->query('//ul[@data-laci-sosial]//a[@href="https://instagram.com/lomba_karangan"]')->length, 'Media sosial juga di laci.');
 
-        // Butir yang tidak dicentang admin hilang dari bilah atas dan laci.
+        // Butir yang tidak dicentang admin hilang dari menu Lainnya, laci, dan kaki.
         setting('HalamanDepan.bilah_atas_unduhan', false);
         setting('HalamanDepan.bilah_atas_tanya', false);
         $xpath = $this->xpath($this->get('/')->getBody());
-        $this->assertSame(0, $xpath->query('//a[@data-bilah-atas-butir="unduhan"] | //a[@data-bilah-atas-butir="tanya"]')->length);
-        $this->assertSame(1, $xpath->query('//a[@data-bilah-atas-butir="galeri"]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-lainnya-butir="unduhan"] | //*[@data-lainnya-butir="tanya"]')->length);
+        $this->assertSame(1, $xpath->query('//a[@data-lainnya-butir="galeri"]')->length);
         $this->assertSame(0, $xpath->query('//ul[@data-laci-tambahan]//a[@href="' . site_url('unduhan') . '"]')->length);
+        $this->assertSame(0, $xpath->query('//footer//a[@href="' . site_url('unduhan') . '"]')->length);
     }
 
     /**
