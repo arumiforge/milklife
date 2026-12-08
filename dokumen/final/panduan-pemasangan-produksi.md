@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | **Disetujui pemilik pada 12 November 2026**; **revisi 1 disetujui 14 November 2026** (K100); **revisi 2 16 November 2026** (K109, K112, diubah langsung sesuai K101); **revisi 3 17 November 2026** (K114, diubah langsung sesuai K101); **revisi 4 17 November 2026** (K115, diubah langsung sesuai K101); **revisi 5 17 November 2026** (K122, diubah langsung sesuai K101); **revisi 6 21 November 2026** (K138, diubah langsung sesuai K101); **revisi 7 21 November 2026** (K140 butir 7b, K143, diubah langsung sesuai K101); **revisi 8 21 November 2026** (K140 butir 11, diubah langsung sesuai K101); **revisi 9 22 November 2026** (penutupan Tahap 9, diubah langsung sesuai K101); **revisi 10 22 November 2026** (penutupan Tahap 10, diubah langsung sesuai K101); **revisi 11 22 November 2026** (K174, diubah langsung sesuai K101); **revisi 12 23 November 2026** (penutupan Tahap 11, diubah langsung sesuai K101); **revisi 13 23 November 2026** (K182, ditulis ulang untuk Ubuntu dan Docker, diubah langsung sesuai K101); **revisi 14 24 November 2026** (K184, diubah langsung sesuai K101); **revisi 15 25 November 2026** (K185, diubah langsung sesuai K101); **revisi 16 25 November 2026** (K187, diubah langsung sesuai K101); **revisi 17 25 November 2026** (K189, diubah langsung sesuai K101); **revisi 18 25 November 2026** (K190, diubah langsung sesuai K101); **revisi 19 1 Desember 2026** (K193, diubah langsung sesuai K101); **revisi 20 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 21 3 Desember 2026** (lanjutan Tahap 13, K231, diubah langsung sesuai K101); **revisi 22 4 Desember 2026** (K236, diubah langsung sesuai K101); **revisi 23 4 Desember 2026** (penutupan Tahap 14, K236–K259, diubah langsung sesuai K101); **revisi 24 4 Desember 2026** (Sobat MilkLife di panel, K264, diubah langsung sesuai K101); **revisi 25 4 Desember 2026** (foto Galeri di Cloudflare R2, K267, diubah langsung sesuai K101); **revisi 26 7 Desember 2026** (jadwal FIKS, K271, K275, diubah langsung sesuai K101); **revisi 27 7 Desember 2026** (jadwal urut jam, K284, diubah langsung sesuai K101); **revisi 28 7 Desember 2026** (jadwal dengan UPP, K288, diubah langsung sesuai K101); **revisi 29 7 Desember 2026** (UPP sesudah lomba, K289, diubah langsung sesuai K101) |
+| Status | **Disetujui pemilik pada 12 November 2026**; **revisi 1 disetujui 14 November 2026** (K100); **revisi 2 16 November 2026** (K109, K112, diubah langsung sesuai K101); **revisi 3 17 November 2026** (K114, diubah langsung sesuai K101); **revisi 4 17 November 2026** (K115, diubah langsung sesuai K101); **revisi 5 17 November 2026** (K122, diubah langsung sesuai K101); **revisi 6 21 November 2026** (K138, diubah langsung sesuai K101); **revisi 7 21 November 2026** (K140 butir 7b, K143, diubah langsung sesuai K101); **revisi 8 21 November 2026** (K140 butir 11, diubah langsung sesuai K101); **revisi 9 22 November 2026** (penutupan Tahap 9, diubah langsung sesuai K101); **revisi 10 22 November 2026** (penutupan Tahap 10, diubah langsung sesuai K101); **revisi 11 22 November 2026** (K174, diubah langsung sesuai K101); **revisi 12 23 November 2026** (penutupan Tahap 11, diubah langsung sesuai K101); **revisi 13 23 November 2026** (K182, ditulis ulang untuk Ubuntu dan Docker, diubah langsung sesuai K101); **revisi 14 24 November 2026** (K184, diubah langsung sesuai K101); **revisi 15 25 November 2026** (K185, diubah langsung sesuai K101); **revisi 16 25 November 2026** (K187, diubah langsung sesuai K101); **revisi 17 25 November 2026** (K189, diubah langsung sesuai K101); **revisi 18 25 November 2026** (K190, diubah langsung sesuai K101); **revisi 19 1 Desember 2026** (K193, diubah langsung sesuai K101); **revisi 20 3 Desember 2026** (penutupan Tahap 13, K215–K229, diubah langsung sesuai K101); **revisi 21 3 Desember 2026** (lanjutan Tahap 13, K231, diubah langsung sesuai K101); **revisi 22 4 Desember 2026** (K236, diubah langsung sesuai K101); **revisi 23 4 Desember 2026** (penutupan Tahap 14, K236–K259, diubah langsung sesuai K101); **revisi 24 4 Desember 2026** (Sobat MilkLife di panel, K264, diubah langsung sesuai K101); **revisi 25 4 Desember 2026** (foto Galeri di Cloudflare R2, K267, diubah langsung sesuai K101); **revisi 26 7 Desember 2026** (jadwal FIKS, K271, K275, diubah langsung sesuai K101); **revisi 27 7 Desember 2026** (jadwal urut jam, K284, diubah langsung sesuai K101); **revisi 28 7 Desember 2026** (jadwal dengan UPP, K288, diubah langsung sesuai K101); **revisi 29 7 Desember 2026** (UPP sesudah lomba, K289, diubah langsung sesuai K101); **revisi 30 8 Desember 2026** (penutupan Tahap 15, K260–K315, diubah langsung sesuai K101) |
+| Revisi 30 | Penutupan Tahap 15 (K260–K315): langkah **Pembaruan server Tahap 15** yang dijalankan sekali, yaitu kapan memasang (malam hari di sela lomba karena Jadwal pertandingan per hari F15-36; tab yang dibuka sebelum deploy ditolak sekali), lima migrasi yang hanya menambah tabel atau kolom (`2026-12-04-200000_TambahAlbumFotoGaleri`, `2026-12-04-210000_BuatTabelBibKhusus`, `2026-12-07-100000_TambahCaraStartNomor`, `2026-12-07-140000_TambahIsianLaporan`, `2026-12-08-100000_BuatTabelSponsor`) yang diperiksa dengan `migrate:status`, `jadwal:awal --timpa` lalu `pembaruan:periksa`, langkah di panel (Cara start, centang Lempar Lembing Putri KU 15 di UPP Jumat 16.00, Istilah, Buku, Videotron, Galeri, Sponsor, lalu Mode arsip dan halaman Ringkasan setelah lomba), folder unggahan baru `public/unggahan/galeri/`, `public/unggahan/sponsor/`, `public/unggahan/buku/`, dan `writable/cache/buku-hasil/`, serta `max_input_vars` 10.000 di `docker/php.ini` (K269). Isi cadangan kini menyebut logo sponsor dan gambar Buku. Bagian yang berubah: ringkasan, 7, 10 |
 | Revisi 29 | UPP sesudah lomba (K289): UPP Jumat 16.00 memuat Lari 1500 m KU 15 dan KU 18, UPP Sabtu 16.00 memuat Lari 400 m KU 15 dan KU 18, sesuai jadwal FIKS lengkap panitia. `jadwal:awal` menolak berkas jadwal yang memuat UPP sebelum lombanya. Setelah deploy jalankan `jadwal:awal --timpa` sekali lagi. Bagian yang berubah: 10 |
 | Revisi 28 | Jadwal dengan UPP panitia (K288): pagi hari 4 berubah (Penyisihan Lari 100 m KU 18 putri 08.15 dan putra 08.50, baris kedua 800 m putra KU 18 dihapus), dan kode menjadi 101–187 tanpa celah. Setelah deploy jalankan `jadwal:awal --timpa` sekali lagi. Langkah baru **Mengisi staging dengan data produksi**. Bagian yang berubah: 9, 10 |
 | Revisi 27 | Jadwal urut jam, kode ikut jam (K284, F15-20): kode 101–188 diberi menurut hari, jam, lalu urutan baris jadwal FIKS; `jadwal:awal --timpa` menukar Kode 108–110, 158–160, dan 174–176 tanpa menyentuh daftar heat dan hasil uji coba. Bila jadwal FIKS sudah dipasang sebelum pembaruan ini, jalankan `jadwal:awal --timpa` sekali lagi. Bagian yang berubah: 10 |
@@ -32,8 +33,8 @@
 | Revisi 3 | Pemeriksaan menu Sekolah menyebut tombol Tambahkan nama desa untuk sekolah bernama sama (K114). Bagian yang berubah: 11 |
 | Revisi 2 | Perintah sekali jalan `php spark pendaftaran:gabung` saat memasang pembaruan penggabungan pendaftaran (K109); pemeriksaan KU 12, juknis, dan jadwal pertemuan teknik (technical meeting) setelah pembaruan (K112). Bagian yang berubah: 10 |
 | Revisi 1 | Data sekolah 4.766 sekolah dari Sekolah Kita, impor sekolah ikut dijalankan saat memperbarui versi, dan pemeriksaan menu Sekolah sebelum dan selama masa pendaftaran (K97, K99). Bagian yang berubah: 6, 10, 11 |
-| Tanggal | 12 November 2026, revisi 14, 16, 17, 21, 22, dan 23 November 2026 (revisi 3 sampai 13), revisi 14 24 November 2026, revisi 15 dan 16 25 November 2026, revisi 20 dan 21 3 Desember 2026, revisi 22, 23, dan 24 4 Desember 2026, revisi 26 sampai 29 7 Desember 2026 |
-| Dasar | Rancangan bagian 15; rencana implementasi Tahap 7 bagian "Cadangan" dan "Panduan pemasangan produksi" (K69); Docker di VPS Ubuntu 24.04 (K182, menggantikan Laragon untuk produksi K08); Cloudflare Tunnel (K31, K184); cadangan harian 14 hari (K66); bagian PRODUKSI dan CADANGAN di `.env.example`; `docker/compose.yaml` dan `docker/.env.example` |
+| Tanggal | 12 November 2026, revisi 14, 16, 17, 21, 22, dan 23 November 2026 (revisi 3 sampai 13), revisi 14 24 November 2026, revisi 15 dan 16 25 November 2026, revisi 20 dan 21 3 Desember 2026, revisi 22, 23, dan 24 4 Desember 2026, revisi 26 sampai 29 7 Desember 2026, revisi 30 8 Desember 2026 |
+| Dasar | Rancangan bagian 15; rencana implementasi Tahap 7 bagian "Cadangan" dan "Panduan pemasangan produksi" (K69); Docker di VPS Ubuntu 24.04 (K182, menggantikan Laragon untuk produksi K08); Cloudflare Tunnel (K31, K184); cadangan harian 14 hari (K66); bagian PRODUKSI dan CADANGAN di `.env.example`; `docker/compose.yaml`, `docker/.env.example`, dan `docker/php.ini` |
 
 ## Tujuan
 
@@ -45,6 +46,7 @@ Panduan ini ditulis untuk **Ubuntu 24.04 dengan Docker** (K182). Semua perintah 
 
 - Setiap lingkungan (produksi dan staging) punya folder kode sendiri di server, misalnya `/srv/milklife-produksi` dan `/srv/milklife-staging`, dan berjalan sebagai satu proyek Docker Compose dari `docker/compose.yaml`. Keduanya boleh di VPS yang sama, berdampingan dengan aplikasi Docker lain.
 - Satu proyek berisi dua container: **app** (FrankenPHP dengan PHP 8.5.13 dan OPcache) dan **db** (MySQL 8.4).
+- Pengaturan PHP ada di `docker/php.ini` dan ikut masuk image: batas unggah 100 MB (K190), `max_input_vars` 10.000 (K269), zona waktu `Asia/Jakarta`, dan OPcache. Pengaturan ini tidak diubah di server; perubahannya lewat repo, lalu `mlk deploy`.
 - Pengunjung membuka `https://<alamat-pendaftaran>`, Cloudflare memasang HTTPS, lalu meneruskan permintaan lewat **cloudflared yang berjalan di host**, yaitu tunnel yang juga dipakai aplikasi lain di VPS (K184), ke `http://localhost:<PORT_LOKAL>`. Container app hanya membuka port itu di `127.0.0.1`, jadi tidak bisa dijangkau dari jaringan luar. Port yang terbuka di VPS hanya SSH.
 - Bila VPS belum punya cloudflared di host, tunnel bisa dijalankan sebagai container ketiga di proyek ini (bagian 6, "Tunnel sebagai container").
 - Data yang harus bertahan ada di tiga volume Docker (`writable`, `unggahan`, `mysql`) dan satu folder cadangan di host. Kode ada di dalam image, yang dibangun ulang setiap memperbarui versi.
@@ -279,7 +281,7 @@ Di Cek Pendaftaran, pengunjung yang sudah lolos tidak diperiksa lagi selama 30 m
 
 - `basisdata.sql`: seluruh isi basis data (pendaftaran, atlet, pengaturan, akun admin), dibuat dengan klien MySQL 8.4 di dalam image;
 - `writable/unggahan/`: foto ofisial dan bukti bayar;
-- `public/unggahan/`: gambar halaman depan, logo, galeri, dan berkas unduhan yang diunggah admin.
+- `public/unggahan/`: gambar halaman depan, logo, galeri (termasuk foto album yang disimpan di server), logo sponsor, gambar Buku Acara dan Buku Hasil, dan berkas unduhan yang diunggah admin.
 
 Setelah berhasil, cadangan yang berumur 14 hari atau lebih di folder itu dihapus. Bila gagal, tidak ada cadangan lama yang dihapus. Berkas zip ini berisi data pribadi siswa: jangan dibagikan dan jangan diunggah ke tempat umum. Sandi basis data tidak pernah tampil di baris perintah.
 
@@ -569,6 +571,59 @@ Bila jadwal FIKS sudah dipasang dengan `jadwal:awal --timpa` sebelum pembaruan u
 5. **`mlk deploy produksi`**, buat cadangan di **Pengaturan → Cadangan**, lalu **`mlk produksi spark jadwal:awal --timpa`** dengan jawaban yang sama.
 6. Periksa juga jadwal hari 1, 3, dan 4 di web, PDF, dan Excel: jam dan kode sama-sama naik, dan kotak **Langkah berikutnya** tidak menyebut jam tidak urut.
 7. Beri tahu panitia bahwa Kode 108–110 di hari 1 serta kode hari 3 sore dan hari 4 di web berbeda dengan buku cetakan panitia revisi 2 dan jadwal dengan UPP; panitia memakai kode web.
+
+### Pembaruan server Tahap 15 (K260–K315)
+
+Pembaruan ini memasang semua tugas Tahap 15 yang sudah digabung ke `main` sampai 8 Desember 2026: Galeri foto, BIB khusus, jadwal FIKS urut jam dengan UPP, Cara start, Istilah, Buku Acara dan Buku Hasil, isian angin dan Lompat Tinggi, Rekap UPP, videotron bergaya slide, Laporan akhir, Mode arsip, ubah pendaftaran yang aman untuk pendaftaran besar, tampilan publik dan panel admin baru, dan Sponsor. Kerjakan sekali, di staging dulu, lalu di produksi. Langkah di bagian **Pembaruan Galeri foto lomba** dan **Pembaruan jadwal FIKS** sudah termasuk di sini.
+
+Kapan memasang:
+
+- Cara start (F15-09) harus terpasang dan terisi sebelum lomba pertama, Rabu 9 Desember 2026 pukul 07.00 (Lari 1000 m KU 12).
+- Tugas tampilan publik dan panel (K300–K306) aman dipasang begitu siap, juga di sela hari lomba pada malam hari.
+- `main` juga membawa Jadwal pertandingan per hari (F15-36, K304 butir 5). Karena itu pasang hanya saat tidak ada lomba berjalan: malam 8 Desember, malam hari setelah lomba hari itu selesai, atau setelah 12 Desember. Beri tahu panitia sebelumnya.
+- Halaman Ubah pendaftaran dan Jadwal pertandingan yang sudah terbuka sebelum deploy ditolak sekali saat disimpan (penjaga versi, F15-06, F15-36). Muat ulang halamannya, lalu ulangi.
+
+Langkahnya:
+
+1. **`mlk deploy staging`.** Perintah ini menjalankan `migrate --all`. Migrasi Tahap 15 hanya menambah tabel atau kolom, jadi data lama tidak berubah:
+   - `2026-12-04-200000_TambahAlbumFotoGaleri`: kolom `jenis`, `slug`, dan `sampul_foto` di `galeri`, serta tabel `galeri_foto` dan `galeri_r2` (Galeri foto, F15-01, K267);
+   - `2026-12-04-210000_BuatTabelBibKhusus`: tabel `bib_khusus` (BIB khusus, K268);
+   - `2026-12-07-100000_TambahCaraStartNomor`: kolom `nomor_lomba.cara_start` (F15-09, K272);
+   - `2026-12-07-140000_TambahIsianLaporan`: kolom `angin_seri` dan `ketinggian` di `babak`, serta `angin_percobaan` dan `ketinggian` di `hasil` (F15-14);
+   - `2026-12-08-100000_BuatTabelSponsor`: tabel `sponsor` (F15-40).
+
+   Dua migrasi pertama mungkin sudah berjalan saat #336 dipasang 6 Desember 2026. Periksa dengan `mlk staging spark migrate:status`: kelima migrasi harus punya tanggal di kolom **Migrated On**. Cadangan panel otomatis membawa tabel baru, kecuali pengaturan bucket foto (`galeri_r2`), sama seperti salinan R2.
+2. **`mlk staging spark jadwal:awal --timpa`.** Memasang jadwal FIKS (Kode 101–187, urut jam, dengan UPP) seperti langkah 2–4 bagian **Pembaruan jadwal FIKS**. Rencana tampil dulu, setiap babak yang berubah struktur ditanyakan satu per satu, dan babak yang hasilnya sudah terbit tidak pernah diubah.
+
+   Lalu `mlk staging spark pembaruan:periksa` sampai tidak ada `[PERLU]`. Tahap 15 tidak menambah pemeriksaan baru di `pembaruan:periksa` dan tidak menambah perintah sekali jalan; `data:sesuaikan` juga tidak berubah. `pembaruan:periksa` hanya menyarankan `jadwal:awal` bila jadwal masih kosong, jadi tidak tahu apakah `jadwal:awal --timpa` sudah dijalankan.
+3. **Folder yang ditulisi web.** Web membuat sendiri folder baru ini di volume yang sudah bisa ditulisi www-data:
+   - `public/unggahan/galeri/`: foto Galeri selama bucket foto R2 belum diatur (volume `unggahan`);
+   - `public/unggahan/sponsor/`: logo sponsor (volume `unggahan`);
+   - `public/unggahan/buku/`: sampul, logo kop, dan gambar tanda tangan dari **Pengaturan → Buku** (volume `unggahan`);
+   - `writable/cache/buku-hasil/`: simpanan Buku Hasil PDF supaya unduhan berikutnya cepat (volume `writable`). Bila folder ini tidak bisa ditulisi, Buku Hasil tetap terunduh, tetapi dibuat ulang setiap kali.
+
+   Bila unggahan atau unduhan gagal karena izin folder:
+
+   ```
+   mlk <lingkungan> exec -u root app chown -R www-data:www-data /app/writable/cache /app/public/unggahan
+   ```
+
+4. **Pengaturan PHP.** `max_input_vars` 10.000 di `docker/php.ini` (K269) sudah terpasang sejak #336 pada 6 Desember 2026. Periksa sekali dengan `mlk staging exec app php -r 'echo ini_get("max_input_vars"), PHP_EOL;'`; hasilnya harus `10000`. Ubah pendaftaran dan Buat pendaftaran susulan kini mengirim data sebagai JSON (F15-07), jadi jumlah atlet di halaman itu tidak lagi bergantung pada batas ini. Batas tetap berlaku untuk formulir lain, dan kiriman yang terpotong tetap ditolak.
+5. **Pengaturan di panel staging** (admin). Menu admin kini dikelompokkan ulang (F15-37): Galeri ada di **Situs → Konten halaman publik**, Videotron dan Laporan akhir di kelompok **Hasil**, dan **Pengaturan** di bawah sidebar. Alamat halaman tidak berubah, dan semua halaman pengaturan tetap tercantum di halaman **Pengaturan**.
+   1. **Pengaturan → Nomor lomba**: pilih **Cara start** setiap nomor (Heat dan lintasan, Start bersama, atau Lapangan) sebelum membagi heat. Nomor tanpa cara start tidak bisa dibagi dan ditandai "Cara start belum diatur" di **Heat dan lintasan**. Pembagian heat yang sudah ada tidak berubah.
+   2. **Jadwal pertandingan**: bila kotak **Langkah berikutnya** masih menyebut Lempar Lembing Putri KU 15 di dua UPP, hapus centangnya dari UPP Jumat 11 Desember 16.00 (K293). Nomor itu hanya masuk UPP Jumat 10.30.
+   3. **Pengaturan → Istilah**: tanpa isian, judul kolom memakai bawaan Rank, Time, Distance, dan Points. Bila panitia ingin Per. dan Poin, tekan **Pakai paket Indonesia**.
+   4. **Pengaturan → Buku**: sampul, kaki halaman, logo kop, kota, penanda tangan, dan gambar tanda tangan untuk Buku Acara dan Buku Hasil, bila panitia mau. Tanpa isian, kedua buku tetap bisa diunduh.
+   5. **Hasil → Videotron**: bila dulu ada gambar latar yang diunggah, centang **Hapus gambar latar, kembali ke latar bawaan oranye dan biru**, lalu simpan. Pilih **Rasio slide** sesuai videotron arena (bawaan 16:9). Kirim ulang alamat `/layar` ke operator videotron.
+   6. **Situs → Konten halaman publik → Galeri**: bila bucket foto belum diatur, ikuti bagian 7, **Foto Galeri di Cloudflare R2**, dengan folder staging.
+   7. **Pengaturan → Sponsor**: unggah logo sponsor (PNG, JPG, WEBP, atau SVG, paling besar 1 MB), atur urutan, dan nyalakan sakelar tampil. Bagian "Didukung oleh" di halaman publik baru muncul bila ada sponsor yang tampil.
+6. **Periksa staging**: ubah pendaftaran dengan banyak atlet dan hapus satu atlet (jendela konfirmasi menyebut namanya, atlet lain utuh), dua tab Ubah pendaftaran (tab kedua ditolak saat menyimpan), tab hari di **Jadwal pertandingan**, **Unduh Buku Hasil**, **Rekap UPP**, daftar `/layar`, `/hasil/lengkap`, dan halaman depan.
+7. **`mlk deploy produksi`.** Lalu di produksi: `mlk produksi spark migrate:status`, `mlk produksi spark jadwal:awal --timpa` dengan jawaban yang sama seperti di staging, `mlk produksi spark pembaruan:periksa`, dan langkah 5 di panel produksi (Galeri dengan folder produksi). Tidak perlu membersihkan tembolok Cloudflare, karena alamat aset memakai sidik isi berkas (K253).
+
+Setelah lomba selesai saja:
+
+- **Pengaturan → Data acara → Mode arsip**: nyalakan **Mode arsip menyala** (bawaan mati), isi ucapan terima kasih atau pakai ucapan bawaan, lihat pratinjau, lalu simpan. Bila dimatikan, web kembali seperti sebelumnya.
+- **Hasil → Laporan akhir**, bagian **Halaman Ringkasan untuk umum**: nyalakan **Tampilkan halaman Ringkasan**. Selama mati (bawaan), alamat `/ringkasan` menjawab "tidak ditemukan".
 
 ### Perintah sekali jalan dari pembaruan lama
 
