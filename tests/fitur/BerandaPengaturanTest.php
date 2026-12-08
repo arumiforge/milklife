@@ -95,6 +95,7 @@ final class BerandaPengaturanTest extends UjiHalaman
             ['buku', 'Buku', site_url('admin/pengaturan/buku')],
             ['akun-juri', 'Akun juri dan wasit', site_url('admin/pengaturan/akun-juri')],
             ['istilah', 'Istilah', site_url('admin/pengaturan/istilah')],
+            ['tahap-dasbor', 'Tahap dasbor', site_url('admin/pengaturan/tahap-dasbor')],
             ['cadangan', 'Cadangan', site_url('admin/pengaturan/cadangan')],
             ['akun', 'Akun', site_url('admin/akun')],
         ], $kartu);
@@ -158,7 +159,8 @@ final class BerandaPengaturanTest extends UjiHalaman
     {
         $halaman = BerandaPengaturanController::daftarHalaman();
 
-        $this->assertCount(23, $halaman);
+        // Jumlah halaman tidak ditulis mati (ALUR-KERJA, Parallel work 6): setiap halaman unik dan lengkap.
+        $this->assertNotSame([], $halaman);
         $this->assertSame(array_unique(array_column($halaman, 'kunci')), array_column($halaman, 'kunci'));
 
         foreach ($halaman as $butir) {

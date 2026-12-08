@@ -24,9 +24,12 @@
  * ikon-sprite: scan-qr-code user-check user-minus chevron-down chart-no-axes-combined
  *
  * F12-07 (K203):
- * - `#tahap-berikutnya` (hanya saat pendaftaran tutup): langkah panitia
- *   `TahapBerikutnya::langkah()` dengan tautan, keadaan, dan tanggal dari
- *   Agenda dan Pengaturan > Acara (`[data-langkah]`).
+ * - `#tahap-berikutnya`: langkah panitia `TahapBerikutnya::langkah()` dari
+ *   Pengaturan > Tahap dasbor (F16-07, K323, `[data-langkah]`): selesai
+ *   dicoret, hijau pudar, bercentang (`[data-selesai]`); Belum yang lewat
+ *   tanggal berlencana oranye (`[data-terlambat]`); tombol Tandai selesai /
+ *   Batalkan (`[data-tombol-langkah]`) dan tautan Atur langkah. Tampil
+ *   setelah pendaftaran tutup, atau lebih awal bila langkahnya diisi manual.
  * - `#atlet-unik`: atlet unik (satu atlet dihitung sekali walau ikut beberapa
  *   nomor) per kelompok umur, semua dan Lunas, beserta entri nomor lomba
  *   (`Rekap::ringkasanAtlet()`, `[data-atlet-unik]`).
@@ -126,36 +129,56 @@ $ikonKartu  = 'size-5 shrink-0 text-gray-500';
     <?php $bagian['keadaan'] = ob_get_clean() ?>
     <?php ob_start() ?>
     <?php if ($langkah !== []) : ?>
+    <?php
+    // Tahap berikutnya (F16-07, K323): langkah dari Pengaturan > Tahap dasbor; selesai dicoret, hijau pudar, bercentang.
+    $selesaiLangkah = count(array_filter(array_column($langkah, 'selesai')));
+    // ikon-sprite: circle-check rotate-ccw settings-2
+    ?>
     <section class="rounded-xl border border-gray-200 bg-white p-4 sm:p-5" id="tahap-berikutnya" aria-labelledby="judul-tahap-berikutnya">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 id="judul-tahap-berikutnya" class="text-lg font-bold text-gray-900">Tahap berikutnya</h2>
-            <p class="text-sm text-gray-500">Pendaftaran sudah tutup. Ini langkah panitia sampai lomba selesai.</p>
+            <a class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-700 hover:underline" href="<?= site_url('admin/pengaturan/tahap-dasbor') ?>" data-atur-langkah><?= ikon('settings-2', 'size-4') ?>Atur langkah</a>
         </div>
+        <p class="text-sm text-gray-600" data-ringkas-langkah>
+            <?= $keadaan === BukaTutupPendaftaran::DITUTUP ? 'Pendaftaran sudah tutup. Ini langkah panitia sampai lomba selesai.' : 'Langkah panitia yang diatur di Pengaturan.' ?>
+            <?= $selesaiLangkah ?> dari <?= count($langkah) ?> langkah selesai.
+        </p>
         <ol class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <?php foreach ($langkah as $ke => $l) : ?>
-                <li class="flex flex-col rounded-xl border border-gray-200 bg-white p-3" data-langkah="<?= esc($l['kunci'], 'attr') ?>"<?= $l['selesai'] ? ' data-selesai' : '' ?>>
+                <li class="flex flex-col rounded-xl border p-3 <?= $l['selesai'] ? 'border-green-200 bg-green-50/70' : 'border-gray-200 bg-white' ?>" data-langkah="<?= esc($l['kunci'] !== '' ? $l['kunci'] : 'langkah-' . $l['id'], 'attr') ?>" data-langkah-id="<?= $l['id'] ?>"<?= $l['selesai'] ? ' data-selesai' : '' ?>>
                     <div class="flex items-start gap-2.5">
-                        <?= $l['selesai'] ? ikon('circle-check', 'mt-0.5 size-5 shrink-0 text-primary-900', 'Selesai') : ikon($l['ikon'], 'mt-0.5 size-5 shrink-0 text-gray-700') ?>
+                        <?= $l['selesai'] ? ikon('circle-check', 'mt-0.5 size-5 shrink-0 text-green-600', 'Selesai') : ikon($l['ikon'], 'mt-0.5 size-5 shrink-0 text-gray-700') ?>
                         <div class="min-w-0 flex-1">
-                            <p class="text-xs font-medium text-gray-500">Langkah <?= $ke + 1 ?></p>
-                            <h3 class="font-semibold leading-snug <?= $l['selesai'] ? 'text-gray-500 line-through' : 'text-gray-900' ?>"><?= esc($l['judul']) ?></h3>
+                            <p class="text-xs font-medium <?= $l['selesai'] ? 'text-green-700/80' : 'text-gray-500' ?>">Langkah <?= $ke + 1 ?><?= $l['selesai'] ? ' · Selesai' : '' ?></p>
+                            <h3 class="font-semibold leading-snug <?= $l['selesai'] ? 'text-green-800/70 line-through decoration-green-700/50' : 'text-gray-900' ?>"><?= esc($l['judul']) ?></h3>
                         </div>
                     </div>
                     <?php if ($l['tanggal'] !== null) : ?>
-                        <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-gray-900" data-tanggal>
-                            <span class="inline-flex items-center gap-1.5"><?= ikon('calendar-days', 'size-4 text-gray-500') ?><?= esc($l['tanggal']) ?></span>
-                            <?php if ($l['jarak'] !== null) : ?>
+                        <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold <?= $l['selesai'] ? 'text-green-800/70' : 'text-gray-900' ?>" data-tanggal>
+                            <span class="inline-flex items-center gap-1.5"><?= ikon('calendar-days', 'size-4 ' . ($l['selesai'] ? 'text-green-700/60' : 'text-gray-500')) ?><?= esc($l['tanggal']) ?></span>
+                            <?php if ($l['terlambat']) : ?>
+                                <?= komponen('lencana', ['label' => 'Sudah lewat', 'warna' => 'oranye', 'atribut' => ['data-jarak' => true, 'data-terlambat' => true]]) ?>
+                            <?php elseif ($l['jarak'] !== null) : ?>
                                 <?= komponen('lencana', ['label' => $l['jarak'], 'warna' => 'abu', 'atribut' => ['data-jarak' => true]]) ?>
                             <?php endif ?>
                         </p>
                     <?php endif ?>
-                    <?php if ($l['keadaan'] !== '') : ?>
-                        <p class="mt-1 text-sm text-gray-600" data-keadaan-langkah><?= esc($l['keadaan']) ?></p>
+                    <?php if ($l['keterangan'] !== '') : ?>
+                        <p class="mt-1 text-sm <?= $l['selesai'] ? 'text-green-800/60' : 'text-gray-600' ?>" data-keterangan-langkah><?= esc($l['keterangan']) ?></p>
                     <?php endif ?>
-                    <div class="mt-auto flex flex-wrap gap-x-4 pt-1">
+                    <?php if ($l['keadaan_data'] !== '') : ?>
+                        <p class="mt-1 text-sm <?= $l['selesai'] ? 'text-green-800/60' : 'text-gray-600' ?>" data-keadaan-langkah><?= esc($l['keadaan_data']) ?></p>
+                    <?php endif ?>
+                    <div class="mt-auto flex flex-wrap items-center gap-x-4 pt-1">
                         <?php foreach ($l['tautan'] as $t) : ?>
                             <a class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary-700 hover:underline" href="<?= site_url($t['alamat']) ?>"><?= esc($t['label']) ?><?= ikon('arrow-right', 'size-4') ?></a>
                         <?php endforeach ?>
+                        <form class="ms-auto" action="<?= site_url('admin/dasbor/langkah/' . $l['id'] . '/' . ($l['selesai'] ? 'batal' : 'selesai')) ?>" method="post" data-tombol-langkah>
+                            <?= csrf_field() ?>
+                            <?= komponen('tombol', $l['selesai']
+                                ? ['label' => 'Batalkan', 'ikon' => 'rotate-ccw', 'tipe' => 'submit', 'varian' => 'hantu', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Batalkan tanda selesai: ' . $l['judul']]]
+                                : ['label' => 'Tandai selesai', 'ikon' => 'check', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Tandai selesai: ' . $l['judul']]]) ?>
+                        </form>
                     </div>
                 </li>
             <?php endforeach ?>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Controllers\Admin\Pengaturan\BerandaPengaturanController;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Test\StreamFilterTrait;
 use CodeIgniter\Test\TestResponse;
@@ -177,31 +178,14 @@ final class DasborKelengkapanTest extends UjiBasisData
             $tanda[$kartu->getAttribute('data-kunci')] = $lencana === null ? null : trim($lencana->textContent);
         }
 
-        $this->assertSame([
+        // Hanya lima halaman wajib bertanda; daftar halaman dibaca dari sumbernya.
+        $this->assertSame(array_merge(array_fill_keys(array_column(BerandaPengaturanController::daftarHalaman(), 'kunci'), null), [
             'acara'         => 'Lengkap',
             'pendaftaran'   => 'Lengkap',
             'kelompok-umur' => 'Belum lengkap',
             'nomor-lomba'   => 'Belum lengkap',
             'pembayaran'    => 'Belum lengkap',
-            'halaman-depan' => null,
-            'jadwal'        => null,
-            'unduhan'       => null,
-            'kontak'        => null,
-            'bantuan'       => null,
-            'galeri'        => null,
-            'teks-berjalan' => null,
-            'sponsor'       => null,
-            'pengumuman'    => null,
-            'asisten'       => null,
-            'tabel-skor'    => null,
-            'hasil'         => null,
-            'videotron'     => null,
-            'buku'          => null,
-            'akun-juri'     => null,
-            'istilah'       => null,
-            'cadangan'      => null,
-            'akun'          => null,
-        ], $tanda);
+        ]), $tanda);
 
         $keterangan = $xpath->query('//a[@data-kunci="kelompok-umur"]//*[contains(@class, "keterangan-kelengkapan")]')->item(0);
         $this->assertNotNull($keterangan);
