@@ -62,7 +62,17 @@ class NotifikasiController extends BaseController
             return $this->tampilkan($isian, ['kirim' => 'Notifikasi belum terkirim karena server tidak bisa menghubungi layanan notifikasi. Coba lagi beberapa menit lagi.']);
         }
 
-        return redirect()->to(self::ALAMAT . '#riwayat-notifikasi')->with('pesan_sukses', self::ringkasan($hasil));
+        return redirect()->to(self::ALAMAT . '#riwayat-notifikasi')->with('pesan_jendela', pesan_jendela(
+            'Notifikasi dikirim',
+            array_values(array_filter([
+                $hasil['terkirim'] . ' perangkat menerima notifikasi',
+                $hasil['gagal'] > 0 ? $hasil['gagal'] . ' perangkat belum bisa dikirimi' : '',
+                $hasil['dihapus'] > 0 ? $hasil['dihapus'] . ' langganan lama dihapus' : '',
+                $hasil['lewat'] > 0 ? $hasil['lewat'] . ' perangkat belum sempat dikirimi' : '',
+            ])),
+            $hasil['gagal'] + $hasil['lewat'] > 0 ? 'peringatan' : 'sukses',
+            self::ringkasan($hasil),
+        ));
     }
 
     /**

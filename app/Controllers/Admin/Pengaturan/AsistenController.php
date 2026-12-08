@@ -7,6 +7,7 @@ use App\Libraries\Asisten\Asisten;
 use App\Libraries\Asisten\BatasPemakaian;
 use App\Libraries\Asisten\PengaturanAsisten;
 use App\Libraries\Asisten\RiwayatAsisten;
+use App\Libraries\Panel\JendelaPesan;
 use App\Libraries\Panel\PilPengaturan;
 use CodeIgniter\HTTP\RedirectResponse;
 use RuntimeException;
@@ -64,6 +65,28 @@ class AsistenController extends BaseController
             'isian'   => ['alamat_dasar', 'model', 'kunci_api', 'suhu', 'token_jawaban', 'batas_waktu', 'token_hari', 'token_bulan'],
             'jangkar' => ['penyedia', 'coba-asisten'],
         ],
+    ];
+
+    /**
+     * Isian => label rincian jendela pesan setelah simpan (F16-06, K322).
+     * Kunci layanan tidak pernah ditulis, hanya "diganti".
+     */
+    private const LABEL = [
+        'tampil'           => ['Tampilkan Sobat MilkLife di web', JendelaPesan::YA_TIDAK],
+        'pakai_ai'         => ['Jawaban lengkap', JendelaPesan::YA_TIDAK],
+        'batas_jam'        => 'Batas per pengunjung per jam',
+        'batas_hari'       => 'Batas per pengunjung per hari',
+        'batas_situs_hari' => 'Batas seluruh web per hari',
+        'panjang_tanya'    => 'Panjang pertanyaan paling banyak',
+        'sapaan'           => ['Pesan sapaan', 'ringkas'],
+        'saran'            => ['Saran pertanyaan', 'ringkas'],
+        'alamat_dasar'     => 'Alamat layanan',
+        'model'            => 'Nama model',
+        'suhu'             => 'Suhu',
+        'token_jawaban'    => 'Panjang jawaban paling banyak (token)',
+        'batas_waktu'      => 'Batas waktu (detik)',
+        'token_hari'       => 'Kuota per hari',
+        'token_bulan'      => 'Kuota per bulan',
     ];
 
     public static function pil(): PilPengaturan
@@ -194,6 +217,8 @@ class AsistenController extends BaseController
             return $this->tampilkan($isian, $galat, $pil->pilGalat($galat, $kirim));
         }
 
+        $lama = self::isianTersimpan();
+
         try {
             if ($kunciBaru !== '') {
                 PengaturanAsisten::simpanKunci($kunciBaru);
@@ -223,12 +248,18 @@ class AsistenController extends BaseController
         }
 
         $pesan = match (true) {
-            ! $isian['tampil']   => 'Pengaturan asisten tersimpan. Sobat MilkLife disembunyikan dari web.',
-            ! $isian['pakai_ai'] => 'Pengaturan Sobat MilkLife tersimpan. Sobat tampil di web dan menunjukkan tautan halaman.',
-            default              => 'Pengaturan Sobat MilkLife tersimpan. Sobat tampil di web dan menjawab lengkap. Tekan Coba sambungan untuk memastikan layanannya bisa dihubungi.',
+            ! $isian['tampil']   => 'Sobat MilkLife disembunyikan dari web.',
+            ! $isian['pakai_ai'] => 'Sobat tampil di web dan menunjukkan tautan halaman.',
+            default              => 'Sobat tampil di web dan menjawab lengkap. Tekan Coba sambungan untuk memastikan layanannya bisa dihubungi.',
         };
 
-        return redirect()->to($kirim === null ? self::ALAMAT : $pil->alamat($kirim))->with('pesan_sukses', $pesan);
+        $rincian = JendelaPesan::perubahan($lama, self::isianTersimpan(), self::LABEL);
+
+        if ($kunciBaru !== '') {
+            $rincian[] = 'Kunci layanan diganti';
+        }
+
+        return redirect()->to($kirim === null ? self::ALAMAT : $pil->alamat($kirim))->with('pesan_jendela', JendelaPesan::simpan('Pengaturan Sobat MilkLife disimpan', $rincian, $pesan));
     }
 
     public function coba(): RedirectResponse
@@ -239,19 +270,19 @@ class AsistenController extends BaseController
             return redirect()->to(self::pil()->alamat('sambungan'))->with('pesan_galat', 'Sambungan gagal. ' . $e->getMessage());
         }
 
-        return redirect()->to(self::pil()->alamat('sambungan'))->with('pesan_sukses', sprintf(
-            'Sambungan berhasil. Jawaban uji: "%s" (%s token%s).',
+        return redirect()->to(self::pil()->alamat('sambungan'))->with('pesan_jendela', pesan_jendela('Sambungan berhasil', [], 'sukses', sprintf(
+            'Jawaban uji: "%s" (%s token%s).',
             mb_strimwidth(trim($hasil['teks']), 0, 160, '…'),
             number_format($hasil['token'], 0, ',', '.'),
             $hasil['token_perkiraan'] ? ', perkiraan' : '',
-        ));
+        )));
     }
 
     public function hapusKunci(): RedirectResponse
     {
         PengaturanAsisten::simpanKunci('');
 
-        return redirect()->to(self::pil()->alamat('sambungan'))->with('pesan_sukses', 'Kunci layanan dihapus. Selama belum diisi lagi, Sobat MilkLife hanya menunjukkan tautan halaman.');
+        return redirect()->to(self::pil()->alamat('sambungan'))->with('pesan_jendela', pesan_jendela('Kunci layanan dihapus', [], 'sukses', 'Selama belum diisi lagi, Sobat MilkLife hanya menunjukkan tautan halaman.'));
     }
 
     public function pemakaian(): string
@@ -279,7 +310,7 @@ class AsistenController extends BaseController
     {
         (new RiwayatAsisten())->hapusSemua();
 
-        return redirect()->to(self::ALAMAT . '/pemakaian')->with('pesan_sukses', 'Semua riwayat pertanyaan dihapus. Angka pemakaian harian tetap disimpan supaya batas pemakaian tetap benar.');
+        return redirect()->to(self::ALAMAT . '/pemakaian')->with('pesan_jendela', pesan_jendela('Riwayat pertanyaan dihapus', [], 'sukses', 'Semua riwayat pertanyaan dihapus. Angka pemakaian harian tetap disimpan supaya batas pemakaian tetap benar.'));
     }
 
     /**

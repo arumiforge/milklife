@@ -214,7 +214,7 @@ final class PendaftaranSusulanHalamanTest extends UjiBasisData
         $this->assertNotNull($p);
         $jawaban->assertStatus(200);
         $this->assertSame(['alamat' => site_url('admin/pendaftaran/' . $p['id'] . '?dari=susulan')], $this->json($jawaban));
-        $jawaban->assertSessionHas('pesan_sukses', 'Pendaftaran susulan ' . $p['id_pendaftaran'] . ' tersimpan dengan status Lunas. 1 atlet mendapat nomor atlet (BIB): 2001.');
+        $this->assertSame('Pendaftaran susulan ' . $p['id_pendaftaran'] . ' tersimpan dengan status Lunas. 1 atlet mendapat nomor atlet (BIB): 2001.', $_SESSION['pesan_jendela']['isi']);
         $this->assertSame(1, (int) $p['susulan']);
 
         // Kiriman ulang dengan kunci yang sama tidak membuat pendaftaran kedua.

@@ -107,7 +107,7 @@ final class PengaturanPendaftaranTest extends UjiBasisData
         // Simpan pil Batas dan regu: jadwal yang belum diisi tidak ikut diperiksa.
         $batas = array_diff_key(self::isianBenar(), self::waktu('mulai', '', '') + self::waktu('akhir', '', '') + self::waktu('buka_manual_sampai', '', ''));
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['tab' => 'batas', 'penanggung_jawab_maksimal' => '4'] + $batas);
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT . '?tab=batas', 'Pengaturan pendaftaran tersimpan.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT . '?tab=batas', 'Pengaturan pendaftaran disimpan');
         $this->assertSame(4, setting('Pendaftaran.penanggung_jawab_maksimal'));
         $this->assertNull(setting('Pendaftaran.mulai'));
 
@@ -214,7 +214,7 @@ final class PengaturanPendaftaranTest extends UjiBasisData
             'tampilan_usia'             => 'tahun_bulan',
         ] + self::isianBenar());
 
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Pengaturan pendaftaran tersimpan.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Pengaturan pendaftaran disimpan');
 
         // Waktu disimpan `Y-m-d H:i:s` seperti sebelumnya, teliti sampai menit.
         $this->assertSame('2026-10-01 00:00:00', setting('Pendaftaran.mulai'));
@@ -259,7 +259,7 @@ final class PengaturanPendaftaranTest extends UjiBasisData
     {
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['buka_manual' => '1'] + self::waktu('buka_manual_sampai', '2026-12-03', '12.00') + self::isianBenar());
 
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Pengaturan pendaftaran tersimpan.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Pengaturan pendaftaran disimpan');
         $this->assertTrue(setting('Pendaftaran.buka_manual'));
         $this->assertSame('2026-12-03 12:00:00', setting('Pendaftaran.buka_manual_sampai'));
 
@@ -441,7 +441,7 @@ final class PengaturanPendaftaranTest extends UjiBasisData
 
     public function testSimpanAwalanNamaRegu(): void
     {
-        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT, ['awalan_regu' => '  TIM '] + self::isianBenar()), self::ALAMAT, 'Pengaturan pendaftaran tersimpan.');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT, ['awalan_regu' => '  TIM '] + self::isianBenar()), self::ALAMAT, 'Pengaturan pendaftaran disimpan');
         $this->assertSame('TIM', setting('Pendaftaran.awalan_regu'));
         $this->assertSame('TIM', \App\Libraries\Pendaftaran\Regu::awalan());
         $this->assertSame('TIM A', \App\Libraries\Pendaftaran\Regu::label('A'));
@@ -459,7 +459,7 @@ final class PengaturanPendaftaranTest extends UjiBasisData
     {
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['nama_regu' => 'bebas', 'label_regu' => ' regu putra 1 ,putra 2,, '] + self::isianBenar());
 
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Pengaturan pendaftaran tersimpan.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Pengaturan pendaftaran disimpan');
         $this->assertSame('bebas', setting('Pendaftaran.nama_regu'));
         $this->assertSame('Putra 1, Putra 2', setting('Pendaftaran.label_regu'));
         $this->assertSame(['regu_mode' => 'bebas', 'regu_label' => ['Putra 1', 'Putra 2'], 'regu_awalan' => 'Regu'], \App\Libraries\Pendaftaran\Regu::pengaturan());
@@ -468,7 +468,7 @@ final class PengaturanPendaftaranTest extends UjiBasisData
     public function testDaftarNamaReguBolehKosong(): void
     {
         // K107: daftar kosong berarti huruf A, B, C, … pada kedua mode.
-        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT, ['label_regu' => ''] + self::isianBenar()), self::ALAMAT, 'Pengaturan pendaftaran tersimpan.');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT, ['label_regu' => ''] + self::isianBenar()), self::ALAMAT, 'Pengaturan pendaftaran disimpan');
         $this->assertSame('', setting('Pendaftaran.label_regu'));
         $this->assertSame([], \App\Libraries\Pendaftaran\Regu::pengaturan()['regu_label']);
 
@@ -478,7 +478,7 @@ final class PengaturanPendaftaranTest extends UjiBasisData
             $hasil->assertSee($pesan);
         }
 
-        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT, ['nama_regu' => 'bebas', 'label_regu' => ''] + self::isianBenar()), self::ALAMAT, 'Pengaturan pendaftaran tersimpan.');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT, ['nama_regu' => 'bebas', 'label_regu' => ''] + self::isianBenar()), self::ALAMAT, 'Pengaturan pendaftaran disimpan');
         $this->assertSame('', setting('Pendaftaran.label_regu'));
     }
 

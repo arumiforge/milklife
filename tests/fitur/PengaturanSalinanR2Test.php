@@ -98,7 +98,7 @@ final class PengaturanSalinanR2Test extends UjiBasisData
         ]));
 
         $hasil->assertRedirectTo(site_url(self::ALAMAT . '?tab=r2'));
-        $this->assertStringStartsWith('Tersambung ke bucket cadangan-panitia dan pengaturan disimpan. Folder ' . SalinanR2::folderBawaan(), (string) ($_SESSION['pesan_sukses'] ?? ''));
+        $this->assertStringStartsWith('Tersambung ke bucket cadangan-panitia dan pengaturan disimpan. Folder ' . SalinanR2::folderBawaan(), (string) ($_SESSION['pesan_jendela']['isi'] ?? ''));
 
         $baris = $this->db->table('salinan_r2')->get()->getRowArray();
         $this->assertSame(self::AKUN, $baris['id_akun']);
@@ -182,7 +182,7 @@ final class PengaturanSalinanR2Test extends UjiBasisData
         $this->aturLangsung();
 
         $this->kirimSebagaiAdmin(self::ALAMAT . '/r2/periksa')->assertRedirectTo(site_url(self::ALAMAT . '?tab=r2'));
-        $this->assertStringStartsWith('Sambungan ke bucket cadangan-panitia baik', (string) ($_SESSION['pesan_sukses'] ?? ''));
+        $this->assertStringStartsWith('Sambungan ke bucket cadangan-panitia baik', (string) ($_SESSION['pesan_jendela']['isi'] ?? ''));
 
         $this->status    = 403;
         $this->kodeGalat = 'SignatureDoesNotMatch';

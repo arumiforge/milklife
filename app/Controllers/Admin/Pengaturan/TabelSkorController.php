@@ -74,10 +74,10 @@ class TabelSkorController extends BaseController
         }
 
         if ($hasil['dipasang'] === []) {
-            return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Semua tabel bawaan sudah terpasang.');
+            return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Tabel bawaan dipasang', [], 'sukses', 'Semua tabel bawaan sudah terpasang.'));
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Tabel bawaan dipasang: ' . implode(', ', $hasil['dipasang']) . '. Pilih tabelnya di Pengaturan > Nomor lomba untuk nomor Trilomba.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Tabel bawaan dipasang', [], 'sukses', 'Tabel bawaan dipasang: ' . implode(', ', $hasil['dipasang']) . '. Pilih tabelnya di Pengaturan > Nomor lomba untuk nomor Trilomba.'));
     }
 
     public function buat(): RedirectResponse
@@ -97,11 +97,12 @@ class TabelSkorController extends BaseController
             return redirect()->to(site_url(self::ALAMAT) . '#tambah-tabel')
                 ->with('galat_tabel', $hasil['galat'])
                 ->with('isian_tabel', ['nama' => $nama, 'komponen' => $komponen])
+                ->with('pesan_singkat', true)
                 ->with('pesan_galat', 'Tabel belum ditambahkan. Periksa isian yang ditandai.');
         }
 
         return redirect()->to(site_url(self::ALAMAT) . '#tabel-' . $hasil['id'])
-            ->with('pesan_sukses', 'Tabel ' . trim($nama) . ' ditambahkan. Isi barisnya lewat Excel atau satu per satu di tiap komponen.');
+            ->with('pesan_jendela', pesan_jendela('Tabel skor ditambahkan', [], 'sukses', 'Tabel ' . trim($nama) . ' ditambahkan. Isi barisnya lewat Excel atau satu per satu di tiap komponen.'));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -112,7 +113,7 @@ class TabelSkorController extends BaseController
             return redirect()->to(self::ALAMAT)->with('pesan_galat', 'Tabel ' . $tabel['nama'] . ' masih dipakai nomor lomba, jadi tidak bisa dihapus. Ganti tabel skor nomor itu dulu di Pengaturan > Nomor lomba.');
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Tabel ' . $tabel['nama'] . ' dihapus.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Tabel skor dihapus', [], 'sukses', 'Tabel ' . $tabel['nama'] . ' dihapus.'));
     }
 
     public function baris(int $id, string $komponen, string $kategori): string
@@ -142,10 +143,11 @@ class TabelSkorController extends BaseController
             return redirect()->to($kembali . '#ubah-baris')
                 ->with('galat_baris', $galat)
                 ->with('isian_baris', ['prestasi' => $teks, 'poin' => $poin])
+                ->with('pesan_singkat', true)
                 ->with('pesan_galat', 'Baris belum tersimpan. ' . implode(' ', $galat));
         }
 
-        return redirect()->to($kembali)->with('pesan_sukses', 'Baris ' . trim($teks) . ' = ' . (int) $poin . ' poin tersimpan. Poin hasil lomba yang memakai tabel ini dihitung ulang.');
+        return redirect()->to($kembali)->with('pesan_jendela', pesan_jendela('Baris tabel skor disimpan', [], 'sukses', 'Baris ' . trim($teks) . ' = ' . (int) $poin . ' poin tersimpan. Poin hasil lomba yang memakai tabel ini dihitung ulang.'));
     }
 
     public function hapusBaris(int $id, string $komponen, string $kategori): RedirectResponse
@@ -158,7 +160,7 @@ class TabelSkorController extends BaseController
             return redirect()->to($kembali)->with('pesan_galat', 'Baris itu tidak ditemukan, mungkin sudah dihapus.');
         }
 
-        return redirect()->to($kembali)->with('pesan_sukses', 'Baris ' . Prestasi::tulis((int) $prestasi, $k['jenis']) . ' dihapus. Poin hasil lomba yang memakai tabel ini dihitung ulang.');
+        return redirect()->to($kembali)->with('pesan_jendela', pesan_jendela('Baris tabel skor dihapus', [], 'sukses', 'Baris ' . Prestasi::tulis((int) $prestasi, $k['jenis']) . ' dihapus. Poin hasil lomba yang memakai tabel ini dihitung ulang.'));
     }
 
     public function impor(int $id, string $komponen, string $kategori): RedirectResponse
@@ -192,7 +194,7 @@ class TabelSkorController extends BaseController
 
         $this->data->gantiBaris($id, $komponen, $kategori, $baca['baris']);
 
-        return redirect()->to($kembali)->with('pesan_sukses', count($baca['baris']) . ' baris dari Excel menggantikan tabel ' . $k['nama'] . ' ' . $kategori . '. Poin hasil lomba yang memakai tabel ini dihitung ulang.');
+        return redirect()->to($kembali)->with('pesan_jendela', pesan_jendela('Tabel skor diimpor dari Excel', [], 'sukses', count($baca['baris']) . ' baris dari Excel menggantikan tabel ' . $k['nama'] . ' ' . $kategori . '. Poin hasil lomba yang memakai tabel ini dihitung ulang.'));
     }
 
     public function excel(int $id, string $komponen, string $kategori): ResponseInterface

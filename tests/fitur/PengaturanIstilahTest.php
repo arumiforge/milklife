@@ -189,7 +189,7 @@ final class PengaturanIstilahTest extends UjiBasisData
             'laporan' => ['bib' => 'COMP'],
         ]);
 
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah tersimpan: 2 istilah berubah.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah disimpan');
         Services::resetSingle('settings');
         $this->assertSame('COMP', Istilah::web('bib'));
         $this->assertSame('COMP', Istilah::laporan('bib'));
@@ -215,14 +215,14 @@ final class PengaturanIstilahTest extends UjiBasisData
 
         // Simpan lagi tanpa perubahan: tidak dicatat.
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['web' => ['bib' => 'COMP']]);
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah tersimpan tanpa perubahan.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Tidak ada istilah yang berubah.');
         $this->assertSame(1, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISTILAH)->countAllResults());
     }
 
     public function testPaketInternasionalMengisiSemuaLabelLaluKembalikanBawaan(): void
     {
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/paket', ['paket' => 'internasional']);
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Paket Internasional dipakai untuk semua label web dan laporan. Label masih bisa diubah satu per satu.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Paket Internasional dipakai');
         Services::resetSingle('settings');
 
         foreach (Istilah::DAFTAR as $kunci => $butir) {
@@ -245,7 +245,7 @@ final class PengaturanIstilahTest extends UjiBasisData
         $laporan = array_map(static fn (array $l): string => $l['laporan'], Istilah::labelSekarang());
         $web['sekolah'] = 'Club';
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['web' => $web, 'laporan' => $laporan, 'kembalikan' => 'bib']);
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah tersimpan: 2 istilah berubah.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah disimpan');
         Services::resetSingle('settings');
         $this->assertSame('BIB', Istilah::web('bib'));
         $this->assertSame('BIB', Istilah::laporan('bib'));
@@ -264,7 +264,7 @@ final class PengaturanIstilahTest extends UjiBasisData
 
         // Paket Indonesia: semua label Indonesia, termasuk judul kolom hasil yang bawaannya Internasional.
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/paket', ['paket' => 'indonesia']);
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Paket Indonesia dipakai untuk semua label web dan laporan. Label masih bisa diubah satu per satu.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Paket Indonesia dipakai');
         Services::resetSingle('settings');
         $this->assertSame('indonesia', Istilah::paketSekarang());
         $this->assertSame('Peringkat', Istilah::laporan('peringkat'));
@@ -274,7 +274,7 @@ final class PengaturanIstilahTest extends UjiBasisData
 
         // Paket yang sudah terpakai: tidak dicatat lagi.
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/paket', ['paket' => 'indonesia']);
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Semua istilah sudah memakai paket Indonesia.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Semua istilah sudah memakai paket Indonesia. Tidak ada yang berubah.');
         $this->assertSame(4, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::ISTILAH)->countAllResults());
 
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/paket', ['paket' => 'klingon']);

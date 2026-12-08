@@ -96,7 +96,8 @@ final class CsrfPesanGalatTest extends UjiBasisData
         $hasil = $this->bukaSebagaiAdmin(self::HALAMAN, $_SESSION);
         $hasil->assertOK();
 
-        $kotak = $this->xpathDari($hasil)->query('//main//div[@data-pesan="pesan_galat"]')->item(0);
+        // Di panel galat biasa tampil sebagai jendela "Belum berhasil" (F16-06, K322).
+        $kotak = $this->xpathDari($hasil)->query('//main//dialog[@data-jendela-pesan][@data-jenis="galat"]')->item(0);
         $this->assertNotNull($kotak, 'Pesan galat CSRF tidak tampil di panel admin.');
         $this->assertStringContainsString(CsrfFilter::PESAN, $kotak->textContent);
     }

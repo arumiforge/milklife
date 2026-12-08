@@ -65,7 +65,7 @@ class IstilahController extends BaseController
         $berubah = self::perubahan($lama, $isian);
 
         if ($berubah === []) {
-            return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Istilah tersimpan tanpa perubahan.');
+            return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Istilah disimpan', [], 'sukses', 'Tidak ada istilah yang berubah.'));
         }
 
         Istilah::simpan($isian);
@@ -73,9 +73,9 @@ class IstilahController extends BaseController
 
         $pesan = isset(Istilah::DAFTAR[$kembalikan]) && count($berubah) === 1
             ? 'Istilah ' . Istilah::DAFTAR[$kembalikan]['istilah'] . ' kembali ke bawaan.'
-            : 'Istilah tersimpan: ' . count($berubah) . ' istilah berubah.';
+            : count($berubah) . ' istilah berubah.';
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', $pesan);
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Istilah disimpan', $berubah, 'sukses', $pesan));
     }
 
     /**
@@ -95,12 +95,12 @@ class IstilahController extends BaseController
         $nama    = Istilah::PAKET[$paket];
 
         if ($berubah === []) {
-            return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Semua istilah sudah memakai paket ' . $nama . '.');
+            return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Paket ' . $nama . ' dipakai', [], 'sukses', 'Semua istilah sudah memakai paket ' . $nama . '. Tidak ada yang berubah.'));
         }
 
         (new RiwayatAdmin())->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::ISTILAH, 'Paket istilah ' . $nama . ' dipakai: ' . count($berubah) . ' istilah berubah.');
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Paket ' . $nama . ' dipakai untuk semua label web dan laporan. Label masih bisa diubah satu per satu.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Paket ' . $nama . ' dipakai', $berubah, 'sukses', 'Semua label web dan laporan memakai paket ' . $nama . '. Label masih bisa diubah satu per satu.'));
     }
 
     /**

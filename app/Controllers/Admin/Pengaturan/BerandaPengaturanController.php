@@ -42,10 +42,14 @@ use App\Libraries\DataKelengkapan;
  *             return $this->tampilkan($isian, $this->validator->getErrors());
  *         }
  *
- *         // 3. Berhasil: simpan, lalu alihkan dengan pesan kilat `pesan_sukses`.
+ *         // 3. Berhasil: simpan, lalu alihkan dengan jendela pesan berisi yang berubah (F16-06, K322).
+ *         $lama = ['nama' => (string) setting('Acara.nama')];
  *         setting('Acara.nama', $isian['nama']);
  *
- *         return redirect()->to('admin/pengaturan/acara')->with('pesan_sukses', 'Data acara tersimpan.');
+ *         return redirect()->to('admin/pengaturan/acara')->with('pesan_jendela', JendelaPesan::simpan(
+ *             'Data acara disimpan',
+ *             JendelaPesan::perubahan($lama, ['nama' => $isian['nama']], ['nama' => 'Nama acara']),
+ *         ));
  *     }
  *
  *     private function tampilkan(array $isian, array $galat = []): string
@@ -65,8 +69,11 @@ use App\Libraries\DataKelengkapan;
  *     </div>
  *     <?= $this->endSection() ?>
  *
- * - Pesan kilat (`pesan_sukses`, `pesan_galat`) ditampilkan tata letak lewat
- *   `tata_letak/_pesan_tw.php`; halaman tidak menampilkannya sendiri.
+ * - Pesan kilat (`pesan_jendela`, `pesan_sukses`, `pesan_galat`) ditampilkan
+ *   tata letak lewat `tata_letak/_pesan_tw.php`; halaman tidak menampilkannya
+ *   sendiri. Simpan, impor, tindakan massal, dan hapus memakai `pesan_jendela`
+ *   (`pesan_jendela()`, `App\Libraries\Panel\JendelaPesan`); `pesan_sukses`
+ *   hanya untuk tindakan kecil berulang (naik/turun urutan, sakelar tampil).
  * - Gagal karena keadaan data (misalnya hapus yang tidak diizinkan): alihkan
  *   dengan `pesan_galat` yang menyebut sebab dan jalan keluarnya.
  * - Hapus: formulir `POST` dengan `csrf_field()` dan

@@ -85,7 +85,7 @@ final class HapusBabakTest extends UjiBasisData
         $this->assertSame(950, (new Rekor())->berlaku($nomor, 'waktu', null, 'elektronik')['prestasi']);
 
         $hapus = $this->kirimSebagaiAdmin('admin/hasil/babak/' . $final . '/hapus');
-        $hapus->assertSessionHas('pesan_sukses', 'Babak Final A beserta 3 hasil dihapus dan dicatat di Riwayat. Hasil nomor ini masih terbit di halaman publik, kini tanpa babak itu.');
+        $this->assertSame('Babak Final A beserta 3 hasil dihapus dan dicatat di Riwayat. Hasil nomor ini masih terbit di halaman publik, kini tanpa babak itu.', $_SESSION['pesan_jendela']['isi'] ?? null);
 
         // Rekor dari hasil yang dihapus hilang; rekor isian admin berlaku lagi.
         $this->assertSame(0, $this->db->table('rekor')->where('hasil_id IS NOT NULL', null, false)->countAllResults());

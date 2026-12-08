@@ -98,7 +98,7 @@ final class IstilahJadwalTest extends UjiBasisData
             'web'     => ['upp' => 'VC', 'ishoma' => 'Rehat'],
             'laporan' => ['upp' => 'VC', 'ishoma' => 'Break'],
         ]);
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah tersimpan: 2 istilah berubah.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Istilah disimpan');
         Services::resetSingle('settings');
         Istilah::lupakan();
 

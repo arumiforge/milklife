@@ -113,7 +113,7 @@ class UnduhanController extends BaseController
             );
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Berkas "' . $isian['judul'] . '" tersimpan.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Berkas unduhan ditambahkan', [], 'sukses', 'Berkas "' . $isian['judul'] . '" tersimpan.'));
     }
 
     public function ubah(int $id): string
@@ -182,7 +182,7 @@ class UnduhanController extends BaseController
             $this->unggahan->hapus((string) $baris['berkas']);
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Perubahan berkas "' . $isian['judul'] . '" tersimpan.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Berkas unduhan diubah', [], 'sukses', 'Perubahan berkas "' . $isian['judul'] . '" tersimpan.'));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -222,7 +222,7 @@ class UnduhanController extends BaseController
 
         $db->transCommit();
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Berkas "' . $baris['judul'] . '" sudah dihapus.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Berkas unduhan dihapus', [], 'sukses', 'Berkas "' . $baris['judul'] . '" sudah dihapus.'));
     }
 
     /**

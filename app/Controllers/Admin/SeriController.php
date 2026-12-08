@@ -133,10 +133,11 @@ class SeriController extends BaseController
             return redirect()->to(site_url('admin/seri/nomor/' . $id) . '#aturan-seri')
                 ->with('galat_aturan_seri', $galat)
                 ->with('isian_aturan_seri', $isian)
+                ->with('pesan_singkat', true)
                 ->with('pesan_galat', 'Aturan heat belum tersimpan. ' . implode(' ', $galat));
         }
 
-        return redirect()->to(site_url('admin/seri/nomor/' . $id) . '#aturan-seri')->with('pesan_sukses', 'Aturan heat tersimpan. Berlaku untuk pembagian berikutnya.');
+        return redirect()->to(site_url('admin/seri/nomor/' . $id) . '#aturan-seri')->with('pesan_jendela', pesan_jendela('Aturan heat disimpan', [], 'sukses', 'Aturan heat tersimpan. Berlaku untuk pembagian berikutnya.'));
     }
 
     public function babak(int $id): string
@@ -181,7 +182,7 @@ class SeriController extends BaseController
         }
 
         $alih = redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')
-            ->with('pesan_sukses', SeriLintasan::teksHasilBagi($hasil) . ' Periksa dan geser bila perlu, lalu kunci daftarnya.');
+            ->with('pesan_jendela', pesan_jendela('Heat dibagi', [], 'sukses', SeriLintasan::teksHasilBagi($hasil) . ' Periksa dan geser bila perlu, lalu kunci daftarnya.'));
 
         // Batas sekolah per seri tidak mungkin dipenuhi (K196).
         if (($hasil['peringatan'] ?? []) !== []) {
@@ -238,11 +239,12 @@ class SeriController extends BaseController
             return redirect()->to(site_url('admin/seri/babak/' . $id . '/susun'))
                 ->with('galat_susun', $hasil['galat'])
                 ->with('isian_susun', $isian)
+                ->with('pesan_singkat', true)
                 ->with('pesan_galat', 'Babak berikut belum disusun. ' . implode(' ', $hasil['galat']));
         }
 
         return redirect()->to(site_url('admin/seri/babak/' . $hasil['babak']) . '#daftar-seri')
-            ->with('pesan_sukses', ($hasil['mode'] === 'unggulan' ? $hasil['jumlah'] . ' atlet yang lolos dibagi ke ' . $hasil['seri'] . ' heat.' : 'Yang lolos sudah disusun. ' . SeriLintasan::teksHasilBagi($hasil)) . ' Periksa dan geser bila perlu, lalu kunci daftarnya.');
+            ->with('pesan_jendela', pesan_jendela('Babak berikut disusun', [], 'sukses', ($hasil['mode'] === 'unggulan' ? $hasil['jumlah'] . ' atlet yang lolos dibagi ke ' . $hasil['seri'] . ' heat.' : 'Yang lolos sudah disusun. ' . SeriLintasan::teksHasilBagi($hasil)) . ' Periksa dan geser bila perlu, lalu kunci daftarnya.'));
     }
 
     public function geser(int $id): RedirectResponse
@@ -258,6 +260,8 @@ class SeriController extends BaseController
             return redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')
                 ->with('galat_geser', $galat)
                 ->with('isian_geser', $isian)
+                // Galat isian per baris tetap kotak singkat, bukan jendela (K322).
+                ->with('pesan_singkat', true)
                 ->with('pesan_galat', $umum ?? 'Heat dan lintasan belum tersimpan: ' . count($galat) . ' peserta isiannya belum benar. Perbaiki yang ditandai merah, lalu simpan lagi.');
         }
 
@@ -273,7 +277,7 @@ class SeriController extends BaseController
         }
 
         return redirect()->to(site_url('admin/seri/babak/' . $id) . '#kunci-seri')
-            ->with('pesan_sukses', $aksi === 'kunci' ? 'Daftar heat dikunci. Daftar ini yang dicetak dan tampil untuk umum.' : 'Kunci dibuka. Peserta bisa dibagi ulang atau digeser lagi.');
+            ->with('pesan_jendela', pesan_jendela($aksi === 'kunci' ? 'Daftar heat dikunci' : 'Kunci daftar heat dibuka', [], 'sukses', $aksi === 'kunci' ? 'Daftar heat dikunci. Daftar ini yang dicetak dan tampil untuk umum.' : 'Kunci dibuka. Peserta bisa dibagi ulang atau digeser lagi.'));
     }
 
     public function unduhNomor(int $id, string $jenis): DownloadResponse|ResponseInterface

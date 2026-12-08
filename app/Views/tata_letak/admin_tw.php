@@ -23,9 +23,17 @@
  *   Bootstrap), dan `aset/js/tabel-admin.js` lalu dimuat sebelum `skrip`;
  *   gaya tabelnya kelas Tailwind yang dipasang `tabel-admin.js` karena
  *   `<body data-tata="tw">`.
+ * - `pesan_singkat` (pilihan, F16-06): halaman tindakan berulang hari lomba
+ *   (daftar ulang, isian wasit, isian hasil, cadangan pengganti) mengisi
+ *   bagian ini dengan teks apa pun, supaya `pesan_galat` tetap kotak di atas
+ *   isi, bukan jendela pesan (K322 butir 2).
  * - `daftar` (pilihan, F16-08): halaman dengan daftar berhalaman
  *   (`<ol|ul data-daftar-berhalaman>`, tanpa tabel data) mengisi bagian ini;
  *   hanya `aset/js/tabel-admin.js` yang dimuat, tanpa jQuery dan DataTables.
+ *
+ * Pesan kilat (`tata_letak/_pesan_tw`, F16-06, K322): `pesan_jendela` dan
+ * `pesan_galat` tampil sebagai jendela di tengah layar (`aset/js/pesan-admin.js`),
+ * `pesan_sukses` sebagai pesan singkat yang hilang sendiri.
  *
  * Bilah kemajuan di atas halaman (`#bilah-kemajuan`, `aset/js/kemajuan.js`)
  * sama dengan tata letak lama: menyala saat formulir dikirim, tautan dibuka,
@@ -208,7 +216,7 @@ $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri
                     ]) ?>
                 </div>
             <?php endif ?>
-            <?= view('tata_letak/_pesan_tw', [], ['saveData' => false]) ?>
+            <?= view('tata_letak/_pesan_tw', ['panel' => true, 'singkat' => trim($this->renderSection('pesan_singkat')) !== ''], ['saveData' => false]) ?>
             <?= $this->renderSection('isi') ?>
         </main>
     </div>

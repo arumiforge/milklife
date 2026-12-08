@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Hasil;
 
+use App\Libraries\Panel\JendelaPesan;
 use App\Libraries\Panel\RiwayatAdmin;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Database\BaseConnection;
@@ -158,6 +159,28 @@ final class GantiCaraStart
         }
 
         return $hasil;
+    }
+
+    /**
+     * Jendela pesan panel admin untuk hasil `terapkan()` (F16-06, K322):
+     * kalimat ringkasan, daftar nomor yang dilewati beserta alasannya, dan
+     * langkah berikutnya. Berjenis peringatan bila ada yang dilewati.
+     *
+     * @param array{cara: string, diubah: list<mixed>, dilewati: list<array{id: int, nama: string, alasan: string}>, sama: int, pembagian_dihapus: int} $hasil
+     *
+     * @return array{judul: string, isi: string, rincian: list<string>, jenis: string, catatan: string}
+     */
+    public static function jendela(array $hasil): array
+    {
+        $lewat = $hasil['dilewati'];
+
+        return JendelaPesan::buat(
+            'Cara start diubah',
+            array_map(static fn (array $l): string => $l['nama'] . ': ' . (self::ALASAN[$l['alasan']] ?? $l['alasan']), $lewat),
+            $lewat === [] ? 'sukses' : 'peringatan',
+            self::teksRingkasan($hasil),
+            $lewat === [] ? '' : 'Nomor yang dilewati bisa diubah lewat tombol Ubah setelah hasilnya dikosongkan atau kunci daftar heat-nya dibuka. Untuk nomor yang sudah dibagi, centang "Hapus pembagian heat lama" lalu terapkan lagi.',
+        );
     }
 
     /**

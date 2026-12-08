@@ -39,7 +39,7 @@ use DOMXPath;
  *         {
  *             $hasil = $this->kirimSebagaiAdmin('admin/pengaturan/acara', ['nama' => 'Lomba Karangan']);
  *
- *             $this->assertBerhasilDialihkan($hasil, 'admin/pengaturan/acara', 'Data acara tersimpan.');
+ *             $this->assertBerhasilDialihkan($hasil, 'admin/pengaturan/acara', 'Data acara disimpan');
  *             $this->assertSame('Lomba Karangan', setting('Acara.nama'));
  *         }
  *
@@ -183,7 +183,38 @@ trait KirimFormulir
     protected function assertBerhasilDialihkan(TestResponse $hasil, string $alamat, ?string $pesan = null): void
     {
         $hasil->assertRedirectTo(site_url($alamat));
+
+        // Jendela pesan (F16-06): `$pesan` sama dengan judul atau isinya.
+        $jendela = $_SESSION['pesan_jendela'] ?? null;
+
+        if (is_array($jendela)) {
+            if ($pesan !== null) {
+                $this->assertContains($pesan, [$jendela['judul'] ?? null, $jendela['isi'] ?? null], 'Judul atau isi jendela pesan berbeda: ' . json_encode($jendela, JSON_UNESCAPED_UNICODE));
+            }
+
+            return;
+        }
+
         $hasil->assertSessionHas('pesan_sukses', $pesan);
+    }
+
+    /**
+     * Berhasil dengan jendela pesan (F16-06, K322): dialihkan ke `$alamat`
+     * dengan kilat `pesan_jendela` berjudul `$judul`. Bila `$rincian` diberikan,
+     * daftar yang berubah harus sama persis.
+     *
+     * @param list<string>|null $rincian
+     */
+    protected function assertJendelaDialihkan(TestResponse $hasil, string $alamat, string $judul, ?array $rincian = null): void
+    {
+        $hasil->assertRedirectTo(site_url($alamat));
+        $jendela = $_SESSION['pesan_jendela'] ?? null;
+        $this->assertIsArray($jendela, 'Tidak ada jendela pesan.');
+        $this->assertSame($judul, $jendela['judul']);
+
+        if ($rincian !== null) {
+            $this->assertSame($rincian, $jendela['rincian']);
+        }
     }
 
     /**

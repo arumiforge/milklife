@@ -138,7 +138,7 @@ final class GaleriFotoTest extends UjiBasisData
         $pesan = (string) session('pesan_galat');
 
         $hasil->assertRedirect();
-        $this->assertSame('1 foto masuk ke album "Album penolakan".', session('pesan_sukses'));
+        $this->assertSame('1 foto masuk ke album "Album penolakan".', session('pesan_jendela')['isi'] ?? null);
         $this->assertStringStartsWith('3 foto tidak masuk.', $pesan);
         $this->assertStringContainsString('"besar sekali.jpg" berukuran', $pesan);
         $this->assertStringContainsString('lebih dari batas 2 MB per foto', $pesan);

@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin\Pengaturan;
 
 use App\Controllers\BaseController;
+use App\Libraries\Panel\JendelaPesan;
 use App\Libraries\Panel\PilPengaturan;
 use App\Libraries\Pendaftaran\Regu;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -80,6 +81,30 @@ class PendaftaranController extends BaseController
         'buka_manual_sampai' => 'batas buka manual',
     ];
     private const NOMOR_INDIVIDU_PALING_BANYAK   = 10;
+
+    /**
+     * Isian => label manusiawi untuk rincian jendela pesan setelah simpan
+     * (F16-06, K322). Tanggal ditulis lengkap, sakelar Ya/Tidak.
+     */
+    private const LABEL = [
+        'mulai_tanggal'              => ['Tanggal buka', 'tanggal'],
+        'mulai_jam'                  => 'Jam buka',
+        'akhir_tanggal'              => ['Tanggal tutup', 'tanggal'],
+        'akhir_jam'                  => 'Jam tutup',
+        'buka_manual'                => ['Buka pendaftaran sekarang', 'ya'],
+        'buka_manual_sampai_tanggal' => ['Tanggal buka manual berakhir', 'tanggal'],
+        'buka_manual_sampai_jam'     => 'Jam buka manual berakhir',
+        'penanggung_jawab_minimal'   => 'Ofisial paling sedikit',
+        'penanggung_jawab_maksimal'  => 'Ofisial paling banyak',
+        'nomor_individu_maksimal'    => 'Nomor individu paling banyak per atlet',
+        'atlet_per_nomor_maksimal'   => ['Batas atlet per sekolah pada satu nomor', 'batas'],
+        'nama_regu'                  => ['Cara memberi nama regu', 'regu'],
+        'awalan_regu'                => 'Awalan nama regu',
+        'label_regu'                 => 'Daftar nama regu',
+        'tampilan_usia'              => ['Tampilan usia', 'usia'],
+        'ganti_atlet'                => ['Ganti atlet dibuka', 'ya'],
+        'ganti_atlet_seri_dikunci'   => ['Boleh setelah heat dikunci', 'ya'],
+    ];
     private const ATLET_PER_NOMOR_PALING_BANYAK  = 100;
 
     public static function pil(): PilPengaturan
@@ -151,6 +176,8 @@ class PendaftaranController extends BaseController
             return $this->tampilkan($isian, $galat, $pil->pilGalat($galat, $kirim));
         }
 
+        $lama = self::isianTersimpan();
+
         if ($ikut('mulai_tanggal')) {
             setting('Pendaftaran.mulai', $waktu['mulai']);
             setting('Pendaftaran.akhir', $waktu['akhir']);
@@ -162,7 +189,10 @@ class PendaftaranController extends BaseController
             $this->simpanBatas($isian);
         }
 
-        return redirect()->to($kirim === null ? self::ALAMAT : $pil->alamat($kirim))->with('pesan_sukses', 'Pengaturan pendaftaran tersimpan.');
+        return redirect()->to($kirim === null ? self::ALAMAT : $pil->alamat($kirim))->with('pesan_jendela', JendelaPesan::simpan(
+            'Pengaturan pendaftaran disimpan',
+            JendelaPesan::perubahan($lama, self::isianTersimpan(), self::label()),
+        ));
     }
 
     /**
@@ -191,6 +221,7 @@ class PendaftaranController extends BaseController
     {
         $dibuka  = $this->request->getPost('ganti_atlet') === '1';
         $dikunci = $this->request->getPost('ganti_atlet_seri_dikunci') === '1';
+        $lama    = ['ganti_atlet' => (bool) setting('Pendaftaran.ganti_atlet'), 'ganti_atlet_seri_dikunci' => (bool) setting('Pendaftaran.ganti_atlet_seri_dikunci')];
 
         setting('Pendaftaran.ganti_atlet', $dibuka);
         setting('Pendaftaran.ganti_atlet_seri_dikunci', $dikunci);
@@ -201,7 +232,30 @@ class PendaftaranController extends BaseController
                 ? 'Ganti atlet dibuka, juga untuk babak yang seri-nya sudah dikunci.'
                 : 'Ganti atlet dibuka sampai heat babak atlet itu dikunci.');
 
-        return redirect()->to(self::pil()->alamat('ganti'))->with('pesan_sukses', $pesan);
+        return redirect()->to(self::pil()->alamat('ganti'))->with('pesan_jendela', pesan_jendela(
+            'Pengaturan ganti atlet disimpan',
+            JendelaPesan::perubahan($lama, ['ganti_atlet' => $dibuka, 'ganti_atlet_seri_dikunci' => $dikunci], self::label()),
+            'sukses',
+            $pesan,
+        ));
+    }
+
+    /**
+     * Label rincian jendela pesan dengan cara menulis nilainya.
+     *
+     * @return array<string, string|array{0: string, 1: array<string, string>|string}>
+     */
+    private static function label(): array
+    {
+        $format = [
+            'tanggal' => 'tanggal',
+            'ya'      => JendelaPesan::YA_TIDAK,
+            'batas'   => ['' => 'tidak dibatasi'],
+            'regu'    => Regu::MODE,
+            'usia'    => self::TAMPILAN_USIA,
+        ];
+
+        return array_map(static fn (array|string $label): array|string => is_array($label) ? [$label[0], $format[$label[1]]] : $label, self::LABEL);
     }
 
     /**

@@ -96,10 +96,10 @@ class GaleriController extends BaseController
         $id = (int) $this->galeri->insert($data);
 
         if ($foto) {
-            return redirect()->to(self::ALAMAT . '/' . $id . '/foto')->with('pesan_sukses', 'Album "' . $data['judul'] . '" tersimpan. Sekarang unggah fotonya.');
+            return redirect()->to(self::ALAMAT . '/' . $id . '/foto')->with('pesan_jendela', pesan_jendela('Album ditambahkan', [], 'sukses', 'Album "' . $data['judul'] . '" tersimpan. Sekarang unggah fotonya.'));
         }
 
-        return redirect()->to(self::ALAMAT . '#album-' . $id)->with('pesan_sukses', $this->pesanTersimpan('Album "' . $data['judul'] . '" tersimpan.', $data));
+        return redirect()->to(self::ALAMAT . '#album-' . $id)->with('pesan_jendela', pesan_jendela('Album ditambahkan', [], 'sukses', $this->pesanTersimpan('Album "' . $data['judul'] . '" tersimpan.', $data)));
     }
 
     public function ubah(int $id): ResponseInterface|string
@@ -158,7 +158,7 @@ class GaleriController extends BaseController
             $unggahan->hapus($lama);
         }
 
-        return redirect()->to(self::ALAMAT . '#album-' . $id)->with('pesan_sukses', $this->pesanTersimpan('Perubahan album "' . $data['judul'] . '" tersimpan.', $data));
+        return redirect()->to(self::ALAMAT . '#album-' . $id)->with('pesan_jendela', pesan_jendela('Album diubah', [], 'sukses', $this->pesanTersimpan('Perubahan album "' . $data['judul'] . '" tersimpan.', $data)));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -174,13 +174,13 @@ class GaleriController extends BaseController
             $this->galeri->delete($id);
             (new RiwayatAdmin())->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::GALERI_HAPUS, 'Album "' . $album['judul'] . '" dihapus beserta ' . $jumlah . ' foto.');
 
-            return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Album "' . $album['judul'] . '" sudah dihapus beserta ' . $jumlah . ' fotonya.');
+            return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Album dihapus', [], 'sukses', 'Album "' . $album['judul'] . '" sudah dihapus beserta ' . $jumlah . ' fotonya.'));
         }
 
         $this->galeri->delete($id);
         (new Unggahan())->hapus(is_string($album['sampul']) ? $album['sampul'] : null);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Album "' . $album['judul'] . '" sudah dihapus beserta sampulnya.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Album dihapus', [], 'sukses', 'Album "' . $album['judul'] . '" sudah dihapus beserta sampulnya.'));
     }
 
     /**
@@ -217,7 +217,7 @@ class GaleriController extends BaseController
         $pesan = 'Penyimpanan foto tersimpan. Foto baru dikirim ke Cloudflare R2 dan tampil dari https://' . $data['domain'] . '.';
 
         return $peringatan === null
-            ? redirect()->to(self::ALAMAT . '#penyimpanan-foto')->with('pesan_sukses', $pesan)
+            ? redirect()->to(self::ALAMAT . '#penyimpanan-foto')->with('pesan_jendela', pesan_jendela('Penyimpanan foto disimpan', [], 'sukses', $pesan))
             : redirect()->to(self::ALAMAT . '#penyimpanan-foto')->with('pesan_galat', 'Penyimpanan foto tersimpan, tetapi perlu diperiksa. ' . $peringatan);
     }
 
@@ -232,7 +232,7 @@ class GaleriController extends BaseController
             (new RiwayatAdmin())->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::GALERI_R2, 'Penyimpanan foto Galeri di Cloudflare R2 dimatikan.');
         }
 
-        return redirect()->to(self::ALAMAT . '#penyimpanan-foto')->with('pesan_sukses', 'Foto baru sekarang disimpan di server web. Foto yang sudah ada di Cloudflare R2 tidak tampil sampai bucket diatur lagi.');
+        return redirect()->to(self::ALAMAT . '#penyimpanan-foto')->with('pesan_jendela', pesan_jendela('Penyimpanan foto diubah', [], 'sukses', 'Foto baru sekarang disimpan di server web. Foto yang sudah ada di Cloudflare R2 tidak tampil sampai bucket diatur lagi.'));
     }
 
     /**

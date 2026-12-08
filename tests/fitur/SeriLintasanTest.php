@@ -177,7 +177,7 @@ final class SeriLintasanTest extends UjiBasisData
 
         $bagi = $this->kirimSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan'] . '/bagi', ['benih' => '4']);
         $bagi->assertRedirectTo(site_url('admin/seri/babak/' . $babak['penyisihan']) . '#daftar-seri');
-        $bagi->assertSessionHas('pesan_sukses');
+        $bagi->assertSessionHas('pesan_jendela');
         $bagi->assertSessionHas('pesan_galat', 'Batas 3 atlet satu sekolah per heat tidak bisa dipenuhi, jadi dibagi serata mungkin: SD KARANGAN 30000001 5 atlet di heat 1; SD KARANGAN 30000001 5 atlet di heat 2. Tambah banyak heat bila perlu.');
         $perSekolah = $this->sekolahPerSeri($this->barisHasil($babak['penyisihan']));
         ksort($perSekolah['30000001']);
@@ -349,7 +349,7 @@ final class SeriLintasanTest extends UjiBasisData
         // Dengan konfirmasi: cara start diganti, pembagian lama dihapus, peserta tetap.
         $simpan = $this->kirimSebagaiAdmin('admin/pengaturan/nomor-lomba/' . $id, $isian($baris(), ['cara_start' => 'bersama']) + ['hapus_pembagian' => '1']);
         $simpan->assertRedirect();
-        $this->assertStringContainsString('Pembagian heat lama dihapus', (string) session('pesan_sukses'));
+        $this->assertStringContainsString('Pembagian heat lama dihapus', (string) (session('pesan_jendela')['isi'] ?? ''));
         $this->assertSame('bersama', $baris()['cara_start']);
         $this->assertCount(6, $this->barisHasil($babak['penyisihan']));
         $this->assertSame([], array_filter(array_column($this->barisHasil($babak['penyisihan']), 'seri')));
@@ -428,12 +428,15 @@ final class SeriLintasanTest extends UjiBasisData
         $this->assertStringContainsString('diganti dari belum diatur ke Start bersama', (string) $this->db->table('riwayat_admin')->where('tindakan', 'cara_start')->like('ringkasan', 'Frog')->get()->getRow()?->ringkasan);
         $this->assertSame('2 nomor diubah ke Start bersama. 1 nomor sudah Start bersama, jadi tidak diubah. 2 nomor dilewati:', GantiCaraStart::teksRingkasan($hasil));
 
-        // Ringkasan hasil di atas daftar, dengan nomor yang dilewati dan alasannya.
-        $halaman = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba', ['ringkasan_cara_start' => $hasil, '__ci_vars' => ['ringkasan_cara_start' => 'new']]));
-        $kotak   = $halaman->query('//*[@id="ringkasan-cara-start-massal"]')->item(0);
+        // Ringkasan hasil di jendela pesan (F16-06), dengan nomor yang dilewati dan alasannya.
+        $jendela = session('pesan_jendela');
+        $this->assertSame(GantiCaraStart::jendela($hasil), $jendela);
+        $this->assertSame(['Cara start diubah', 'peringatan'], [$jendela['judul'], $jendela['jenis']]);
+        $halaman = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba', ['pesan_jendela' => $jendela, '__ci_vars' => ['pesan_jendela' => 'new']]));
+        $kotak   = $halaman->query('//dialog[@data-jendela-pesan][@data-jenis="peringatan"]')->item(0);
         $this->assertNotNull($kotak);
         $this->assertStringContainsString('2 nomor diubah ke Start bersama.', $kotak->textContent);
-        $this->assertSame(1, $halaman->query('//*[@id="ringkasan-cara-start-massal"]//li[@data-dilewati="dibagi"][contains(., "Lari 60 m putra") and contains(., "sudah dibagi ke heat")]')->length);
+        $this->assertSame(1, $halaman->query('//dialog[@data-jendela-pesan]//ul[@data-jendela-rincian]/li[contains(., "Lari 60 m putra") and contains(., "sudah dibagi ke heat")]')->length);
 
         // Dengan centang hapus pembagian: diganti, pembagian lama dihapus, peserta tetap.
         $this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $id['lari60putra']], 'cara_start' => 'bersama', 'hapus_pembagian' => '1'])->assertRedirectTo($daftar);

@@ -106,12 +106,12 @@ class PendaftaranSusulanController extends BaseController
         $alamat = 'admin/pendaftaran/' . (int) $p['id'] . '?dari=susulan';
 
         if ($json) {
-            session()->setFlashdata('pesan_sukses', $pesan);
+            session()->setFlashdata('pesan_jendela', pesan_jendela('Pendaftaran susulan dibuat', [], 'sukses', $pesan));
 
             return $this->jawabJson(200, ['alamat' => site_url($alamat)]);
         }
 
-        return redirect()->to($alamat)->with('pesan_sukses', $pesan);
+        return redirect()->to($alamat)->with('pesan_jendela', pesan_jendela('Pendaftaran susulan dibuat', [], 'sukses', $pesan));
     }
 
     /**

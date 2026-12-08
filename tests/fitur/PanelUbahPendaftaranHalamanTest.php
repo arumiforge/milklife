@@ -348,7 +348,7 @@ final class PanelUbahPendaftaranHalamanTest extends UjiBasisData
         $jawaban->assertStatus(200);
         $this->assertFalse($jawaban->isRedirect());
         $this->assertSame(['alamat' => site_url('admin/pendaftaran/' . $p['id'])], $this->json($jawaban));
-        $jawaban->assertSessionHas('pesan_sukses', 'Perubahan pendaftaran ' . $p['id_pendaftaran'] . ' tersimpan. Total sekarang Rp 450.000.');
+        $this->assertSame('Perubahan pendaftaran ' . $p['id_pendaftaran'] . ' tersimpan. Total sekarang Rp 450.000.', $_SESSION['pesan_jendela']['isi']);
         $this->assertSame('SITI KARANGAN JSON', $this->db->table('atlet')->where('id', $p['atlet'][1])->get()->getRow()->nama);
     }
 

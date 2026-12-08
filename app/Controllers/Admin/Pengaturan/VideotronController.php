@@ -5,6 +5,7 @@ namespace App\Controllers\Admin\Pengaturan;
 use App\Controllers\BaseController;
 use App\Controllers\LayarController;
 use App\Libraries\Hasil\PapanVideotron;
+use App\Libraries\Panel\JendelaPesan;
 use App\Libraries\Unggahan;
 use CodeIgniter\HTTP\RedirectResponse;
 use RuntimeException;
@@ -28,12 +29,38 @@ class VideotronController extends BaseController
 
     public function index(): string
     {
-        return $this->tampilkan([
+        return $this->tampilkan(self::isianTersimpan());
+    }
+
+    /**
+     * @return array{tampil: bool, lama: string, isi: list<string>, rasio: string}
+     */
+    private static function isianTersimpan(): array
+    {
+        return [
             'tampil' => PapanVideotron::tampil(),
             'lama'   => (string) PapanVideotron::pengaturan()['lama'],
             'isi'    => PapanVideotron::pengaturan()['isi'],
             'rasio'  => PapanVideotron::rasio(),
-        ]);
+        ];
+    }
+
+    /**
+     * Nilai tersimpan untuk rincian jendela pesan (F16-06, K322): isi ditulis labelnya.
+     *
+     * @return array<string, mixed>
+     */
+    private static function keadaan(): array
+    {
+        $isian = self::isianTersimpan();
+
+        return [
+            'tampil' => $isian['tampil'],
+            'lama'   => $isian['lama'] . ' detik',
+            'isi'    => array_map(static fn (string $kode): string => PapanVideotron::ISI[$kode] ?? $kode, $isian['isi']),
+            'rasio'  => $isian['rasio'],
+            'latar'  => (string) setting('Videotron.latar'),
+        ];
     }
 
     /**
@@ -78,7 +105,8 @@ class VideotronController extends BaseController
 
         // Gambar baru disimpan dulu; berkas lama dibuang setelah pengaturan berubah.
         // Gambar baru mengalahkan centang "Hapus gambar latar".
-        $lama = (string) setting('Videotron.latar');
+        $sebelum = self::keadaan();
+        $lama    = (string) setting('Videotron.latar');
 
         if ($adaBaru) {
             try {
@@ -103,8 +131,17 @@ class VideotronController extends BaseController
         // Latar dan isi ikut data tampilan tetap yang ditembolok.
         cache()->deleteMatching(LayarController::AWALAN_TEMBOLOK_TAMPILAN . '*');
 
-        return redirect()->to('admin/pengaturan/videotron')
-            ->with('pesan_sukses', $isian['tampil'] ? 'Pengaturan videotron tersimpan. Daftar tampilan videotron bisa dibuka di /layar.' : 'Pengaturan videotron tersimpan. Videotron disembunyikan.');
+        return redirect()->to('admin/pengaturan/videotron')->with('pesan_jendela', JendelaPesan::simpan(
+            'Pengaturan videotron disimpan',
+            JendelaPesan::perubahan($sebelum, self::keadaan(), [
+                'tampil' => ['Tampilkan videotron', JendelaPesan::YA_TIDAK],
+                'lama'   => 'Lama tiap tampilan',
+                'isi'    => 'Isi yang tampil',
+                'rasio'  => ['Rasio layar', PapanVideotron::RASIO],
+                'latar'  => ['Gambar latar', 'ringkas'],
+            ]),
+            $isian['tampil'] ? 'Daftar tampilan videotron bisa dibuka di /layar.' : 'Videotron disembunyikan.',
+        ));
     }
 
     /**

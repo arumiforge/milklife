@@ -131,7 +131,7 @@ final class JadwalPertandinganTest extends UjiBasisData
             $babak['final']      => ['tanggal' => '5-12-2099', 'jam_mulai' => '10:00', 'lokasi' => ''],
             $babak['putri']      => ['tanggal' => '06/12/2099', 'jam_mulai' => '', 'lokasi' => 'Lapangan B'],
         ]]);
-        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan?hari=belum', 'Jadwal pertandingan tersimpan.');
+        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan?hari=belum', 'Jadwal pertandingan disimpan');
 
         $this->assertSame([self::HARI_NANTI, '07:30:00', 'Lintasan utama'], $this->jadwalDb($babak['penyisihan']));
         $this->assertSame([self::HARI_NANTI, '10:00:00', null], $this->jadwalDb($babak['final']));
@@ -288,7 +288,7 @@ final class JadwalPertandinganTest extends UjiBasisData
 
         $beri = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan/nomor-acara', ['awal' => '201']);
         $beri->assertRedirectTo(site_url('admin/jadwal-pertandingan') . '#nomor-acara');
-        $beri->assertSessionHas('pesan_sukses', 'Kode 201 sampai 203 diberikan berurutan menurut jadwal (3 kode).');
+        $this->assertSame('Kode 201 sampai 203 diberikan berurutan menurut jadwal (3 kode).', $_SESSION['pesan_jendela']['isi']);
 
         $this->assertSame(201, $this->acaraDb($babak['penyisihan']));
         $this->assertSame(202, $this->acaraDb($babak['final']));
@@ -331,7 +331,7 @@ final class JadwalPertandinganTest extends UjiBasisData
             $babak['final']      => $isi(' 110 '),
             $babak['putri']      => $isi(''),
         ]]);
-        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan?hari=belum', 'Jadwal pertandingan tersimpan.');
+        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan?hari=belum', 'Jadwal pertandingan disimpan');
         $this->assertSame([105, 110, null], [$this->acaraDb($babak['penyisihan']), $this->acaraDb($babak['final']), $this->acaraDb($babak['putri'])]);
 
         // Kembar dengan babak lain atau bukan angka: tidak ada yang tersimpan.
@@ -563,7 +563,7 @@ final class JadwalPertandinganTest extends UjiBasisData
             $babak['putri']      => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '12.00', 'lokasi' => ''],
             $tambahan            => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '13.00', 'lokasi' => ''],
         ]]);
-        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan?hari=' . self::HARI_NANTI, 'Jadwal pertandingan tersimpan.');
+        $this->assertBerhasilDialihkan($simpan, 'admin/jadwal-pertandingan?hari=' . self::HARI_NANTI, 'Jadwal pertandingan disimpan');
         $this->assertSame([self::HARI_NANTI, '07:45:00', 'Lintasan utama'], $this->jadwalDb($babak['penyisihan']));
         $this->assertSame([self::HARI_NANTI2, '08:00:00', 'Lapangan B'], $this->jadwalDb($babak['putri']), 'Baris hari lain tidak berubah.');
         $this->assertSame([null, null, null], $this->jadwalDb($tambahan));
@@ -599,7 +599,7 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $kiriman['dibuka']);
 
         $pertama = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', $kiriman + ['babak' => [$babak['penyisihan'] => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '08.00', 'lokasi' => '']]], ['admin_nama' => 'Admin Satu']);
-        $this->assertBerhasilDialihkan($pertama, 'admin/jadwal-pertandingan?hari=' . self::HARI_NANTI, 'Jadwal pertandingan tersimpan.');
+        $this->assertBerhasilDialihkan($pertama, 'admin/jadwal-pertandingan?hari=' . self::HARI_NANTI, 'Jadwal pertandingan disimpan');
 
         $kedua = $this->kirimSebagaiAdmin('admin/jadwal-pertandingan', $kiriman + ['babak' => [$babak['penyisihan'] => ['tanggal' => self::HARI_NANTI, 'jam_mulai' => '09.00', 'lokasi' => 'Lapangan A']]]);
         $jam   = jam_id((string) $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::UBAH_JADWAL)->get()->getRow()->dibuat_pada);
@@ -620,7 +620,7 @@ final class JadwalPertandinganTest extends UjiBasisData
 
         // Hari lain tidak ikut tertolak.
         $hariLain = $this->simpanTab(self::HARI_NANTI2, ['babak' => [$babak['putri'] => ['tanggal' => self::HARI_NANTI2, 'jam_mulai' => '08.30', 'lokasi' => '']]]);
-        $this->assertBerhasilDialihkan($hariLain, 'admin/jadwal-pertandingan?hari=' . self::HARI_NANTI2, 'Jadwal pertandingan tersimpan.');
+        $this->assertBerhasilDialihkan($hariLain, 'admin/jadwal-pertandingan?hari=' . self::HARI_NANTI2, 'Jadwal pertandingan disimpan');
 
         // Perubahan dari halaman babak (tanpa Riwayat jadwal) juga mengubah versi; pesannya tanpa nama admin.
         $versi  = $jadwal->versiHari(self::HARI_NANTI);

@@ -94,7 +94,7 @@ final class PengaturanNomorLombaTest extends UjiBasisData
     {
         $this->assertTrue($hasil->isRedirect(), 'Simpan yang berhasil harus dialihkan.');
         $this->assertSame(site_url(self::ALAMAT) . '?kelompok-umur=' . $ku . '#nomor-' . $id, $hasil->getRedirectUrl());
-        $hasil->assertSessionHas('pesan_sukses', $pesan);
+        $this->assertSame($pesan, $_SESSION['pesan_jendela']['isi'] ?? null);
     }
 
     // ---------------------------------------------------------------
@@ -641,7 +641,7 @@ final class PengaturanNomorLombaTest extends UjiBasisData
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . "/{$id}/hapus");
 
         $this->assertSame(site_url(self::ALAMAT) . '?kelompok-umur=' . $ku, $hasil->getRedirectUrl());
-        $hasil->assertSessionHas('pesan_sukses', 'Nomor Lari 60 m putra di KU 10 sudah dihapus.');
+        $this->assertSame('Nomor Lari 60 m putra di KU 10 sudah dihapus.', $_SESSION['pesan_jendela']['isi'] ?? null);
         $this->assertSame(0, $this->jumlahNomor());
     }
 

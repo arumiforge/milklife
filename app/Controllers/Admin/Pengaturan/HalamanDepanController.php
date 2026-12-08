@@ -6,6 +6,7 @@ use App\Controllers\BaseController;
 use App\Libraries\CarouselHalamanDepan;
 use App\Libraries\MenuPublik;
 use App\Libraries\NomorWa;
+use App\Libraries\Panel\JendelaPesan;
 use App\Libraries\Panel\PilPengaturan;
 use App\Libraries\PetaLokasi;
 use App\Libraries\TombolMenuPublik;
@@ -159,6 +160,7 @@ class HalamanDepanController extends BaseController
         // Isian pil lain tidak ikut kiriman: tetap memakai nilai tersimpan dan tidak disimpan ulang.
         $ikut  = static fn (string $nama): bool => $kirim === null || in_array($nama, $pil->isian($kirim), true);
         $isian = self::isianTersimpan();
+        $sebelum = self::keadaan();
 
         foreach ([
             'judul'          => static fn (string $t): string => trim($t),
@@ -311,7 +313,56 @@ class HalamanDepanController extends BaseController
             }
         }
 
-        return redirect()->to($kirim === null ? self::ALAMAT : $pil->alamat($kirim))->with('pesan_sukses', 'Isi halaman depan tersimpan.');
+        return redirect()->to($kirim === null ? self::ALAMAT : $pil->alamat($kirim))->with('pesan_jendela', JendelaPesan::simpan(
+            'Isi halaman depan disimpan',
+            JendelaPesan::perubahan($sebelum, self::keadaan(), self::labelPerubahan()),
+        ));
+    }
+
+    /**
+     * Semua nilai tersimpan halaman ini, untuk rincian jendela pesan (F16-06, K322).
+     *
+     * @return array<string, mixed>
+     */
+    private static function keadaan(): array
+    {
+        $keadaan = self::isianTersimpan() + [
+            'tampilkan_biaya' => (bool) setting('HalamanDepan.tampilkan_biaya'),
+            'hasil_di_atas'   => (bool) setting('HalamanDepan.hasil_di_atas'),
+            'tombol_menu'     => (string) json_encode(MenuPublik::pilihan()),
+        ];
+
+        foreach (array_keys(self::GAMBAR) as $kunci) {
+            $keadaan[$kunci] = (string) setting('HalamanDepan.' . $kunci);
+        }
+
+        return $keadaan;
+    }
+
+    /**
+     * @return array<string, string|array{0: string, 1: array<string, string>|string}>
+     */
+    private static function labelPerubahan(): array
+    {
+        $label = [];
+
+        foreach (self::GAMBAR as $kunci => $gambar) {
+            $label[$kunci] = [$gambar['label'], 'ringkas'];
+        }
+
+        return $label + [
+            'judul'           => 'Judul',
+            'teks'            => ['Teks pengantar', 'ringkas'],
+            'footer'          => ['Teks kaki halaman', 'ringkas'],
+            'tombol_menu'     => ['Tombol dan menu', 'ringkas'],
+            'nomor_wa_tanya'  => 'Nomor WhatsApp tanya admin',
+            'pesan_tanya'     => ['Pesan tanya admin', 'ringkas'],
+            'pesan_bagikan'   => ['Pesan bagikan', 'ringkas'],
+            'tampilkan_biaya' => ['Tampilkan biaya di halaman depan', JendelaPesan::YA_TIDAK],
+            'hasil_di_atas'   => ['Tampilkan hasil di atas', JendelaPesan::YA_TIDAK],
+            'peta_embed'      => ['Peta lokasi', 'ringkas'],
+            'peta_tautan'     => ['Tautan peta', 'ringkas'],
+        ];
     }
 
     /**

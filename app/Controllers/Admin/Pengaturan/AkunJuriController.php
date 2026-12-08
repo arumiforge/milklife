@@ -69,7 +69,7 @@ class AkunJuriController extends BaseController
             return $this->formulir(null, $isian + ['peran' => $peran], $this->akun->errors());
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Akun ' . self::namaPeran($peran) . ' "' . $isian['nama_pengguna'] . '" sudah dibuat. Berikan nama pengguna dan kata sandinya kepada ' . $isian['nama'] . '.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Akun dibuat', [], 'sukses', 'Akun ' . self::namaPeran($peran) . ' "' . $isian['nama_pengguna'] . '" sudah dibuat. Berikan nama pengguna dan kata sandinya kepada ' . $isian['nama'] . '.'));
     }
 
     public function ubah(int $id): RedirectResponse|string
@@ -113,7 +113,7 @@ class AkunJuriController extends BaseController
             $pesan .= ' Kata sandinya diganti, jadi ' . $nama . ' yang sedang masuk dengan akun ini diminta masuk lagi dengan kata sandi baru.';
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', $pesan);
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Akun diubah', [], 'sukses', $pesan));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -128,7 +128,7 @@ class AkunJuriController extends BaseController
 
         $tetap = $juri['peran'] === AdminModel::PERAN_WASIT ? 'Hasil yang sudah diisinya tetap tersimpan.' : 'Foto lembar juri yang sudah diunggahnya tetap tersimpan.';
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Akun ' . self::namaPeran((string) $juri['peran']) . ' "' . $juri['nama_pengguna'] . '" sudah dihapus. ' . $tetap);
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Akun dihapus', [], 'sukses', 'Akun ' . self::namaPeran((string) $juri['peran']) . ' "' . $juri['nama_pengguna'] . '" sudah dihapus. ' . $tetap));
     }
 
     /**

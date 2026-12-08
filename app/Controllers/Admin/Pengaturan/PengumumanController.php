@@ -169,12 +169,9 @@ class PengumumanController extends BaseController
             . ($this->request->getPost('tampilkan_lagi') === '1' ? ', ditampilkan lagi untuk semua pengunjung' : '') . '.';
         (new RiwayatAdmin())->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::JENDELA_UBAH, $catatan);
 
-        return redirect()->to(self::pil()->alamat('pengumuman'))->with(
-            'pesan_sukses',
-            $isian['tampil']
+        return redirect()->to(self::pil()->alamat('pengumuman'))->with('pesan_jendela', pesan_jendela('Pengumuman disimpan', [], 'sukses', $isian['tampil']
                 ? 'Pengumuman tersimpan dan tampil di ' . ($isian['halaman'] === 'depan' ? 'halaman depan' : 'semua halaman publik') . '. Setiap pengunjung melihatnya sekali.'
-                : 'Pengumuman tersimpan. Jendela belum tampil untuk umum sampai sakelarnya dinyalakan.',
-        );
+                : 'Pengumuman tersimpan. Jendela belum tampil untuk umum sampai sakelarnya dinyalakan.'));
     }
 
     /**

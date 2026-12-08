@@ -71,7 +71,7 @@ class SponsorController extends BaseController
         $data['urutan'] = $this->sponsor->urutanBerikutnya();
         $id             = (int) $this->sponsor->insert($data);
 
-        return redirect()->to(self::ALAMAT . '#sponsor-' . $id)->with('pesan_sukses', 'Sponsor "' . $data['nama'] . '" ditambahkan di urutan terakhir.');
+        return redirect()->to(self::ALAMAT . '#sponsor-' . $id)->with('pesan_jendela', pesan_jendela('Sponsor ditambahkan', [], 'sukses', 'Sponsor "' . $data['nama'] . '" ditambahkan di urutan terakhir.'));
     }
 
     public function ubah(int $id): ResponseInterface|string
@@ -124,7 +124,7 @@ class SponsorController extends BaseController
             (new Unggahan())->hapus((string) $baris['logo']);
         }
 
-        return redirect()->to(self::ALAMAT . '#sponsor-' . $id)->with('pesan_sukses', 'Perubahan sponsor "' . $data['nama'] . '" tersimpan.');
+        return redirect()->to(self::ALAMAT . '#sponsor-' . $id)->with('pesan_jendela', pesan_jendela('Sponsor diubah', [], 'sukses', 'Perubahan sponsor "' . $data['nama'] . '" tersimpan.'));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -138,7 +138,7 @@ class SponsorController extends BaseController
         $this->sponsor->delete($id);
         (new Unggahan())->hapus((string) $baris['logo']);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Sponsor "' . $baris['nama'] . '" sudah dihapus.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Sponsor dihapus', [], 'sukses', 'Sponsor "' . $baris['nama'] . '" sudah dihapus.'));
     }
 
     /**

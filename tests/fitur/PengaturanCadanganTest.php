@@ -322,8 +322,9 @@ final class PengaturanCadanganTest extends UjiBasisData
         $this->siapkanBerkas('berkas', 'Cadangan_MilkLife_20261124_101500.zip', (string) file_get_contents($this->zip));
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/impor', ['sandi' => self::SANDI]);
 
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT . '?tab=unduh');
-        $this->assertStringStartsWith('Cadangan berhasil diimpor.', (string) ($_SESSION['pesan_sukses'] ?? ''));
+        $this->assertJendelaDialihkan($hasil, self::ALAMAT . '?tab=unduh', 'Cadangan diimpor');
+        $this->assertSame('sukses', $_SESSION['pesan_jendela']['jenis']);
+        $this->assertStringStartsWith('Data sebelumnya disimpan sebagai ', $_SESSION['pesan_jendela']['rincian'][2]);
         $this->assertSame($this->tanpaRiwayat($sebelum), $this->tanpaRiwayat($this->potret()));
         $riwayat = $this->riwayatTerakhir();
         $this->assertSame(RiwayatAdmin::IMPOR_CADANGAN, $riwayat['tindakan']);

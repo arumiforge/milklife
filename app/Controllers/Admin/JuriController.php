@@ -135,7 +135,7 @@ class JuriController extends BaseController
 
         (new FotoLembarJuri())->hapus($foto);
 
-        return redirect()->to(self::alamatSeri($foto['babak_id'], $foto['seri']))->with('pesan_sukses', 'Foto sudah dihapus.');
+        return redirect()->to(self::alamatSeri($foto['babak_id'], $foto['seri']))->with('pesan_jendela', pesan_jendela('Foto dihapus', [], 'sukses', 'Foto sudah dihapus.'));
     }
 
     public function foto(int $id): ResponseInterface

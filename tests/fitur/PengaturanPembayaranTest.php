@@ -91,7 +91,7 @@ final class PengaturanPembayaranTest extends UjiBasisData
     {
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah());
 
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Pengaturan pembayaran tersimpan.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Pengaturan pembayaran disimpan');
         $this->assertSame('Bank Karangan', setting('Pembayaran.bank'));
         $this->assertSame('012345678901', setting('Pembayaran.nomor_rekening'), 'Nomor rekening disimpan hanya angka, nol di depan tetap ada.');
         $this->assertSame('Panitia Lomba Karangan', setting('Pembayaran.pemilik_rekening'));

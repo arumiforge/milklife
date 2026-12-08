@@ -1121,7 +1121,8 @@ final class AsistenTest extends UjiBasisData
 
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/coba');
         $hasil->assertRedirectTo(site_url(self::ALAMAT) . '?tab=sambungan');
-        $this->assertStringContainsString('Sambungan berhasil. Jawaban uji: "Sambungan berhasil."', (string) session('pesan_sukses'));
+        $this->assertSame('Sambungan berhasil', session('pesan_jendela')['judul']);
+        $this->assertStringContainsString('Jawaban uji: "Sambungan berhasil."', session('pesan_jendela')['isi']);
 
         $this->tiruan->status = 401;
         $this->tiruan->mentah = '{"error":{"message":"Incorrect API key ' . self::KUNCI . '"}}';

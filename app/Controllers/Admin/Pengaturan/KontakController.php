@@ -110,7 +110,7 @@ class KontakController extends BaseController
 
         $this->tautan->insert($data + ['jenis' => $jenis]);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', self::TEKS[$jenis]['Nama'] . ' "' . $data['label'] . '" tersimpan.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela(self::TEKS[$jenis]['Nama'] . ' ditambahkan', [], 'sukses', self::TEKS[$jenis]['Nama'] . ' "' . $data['label'] . '" tersimpan.'));
     }
 
     public function ubah(int $id): ResponseInterface|string
@@ -147,7 +147,7 @@ class KontakController extends BaseController
 
         $this->tautan->update($id, $data);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Perubahan ' . self::TEKS[$jenis]['nama'] . ' "' . $data['label'] . '" tersimpan.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela(self::TEKS[$jenis]['Nama'] . ' diubah', [], 'sukses', 'Perubahan ' . self::TEKS[$jenis]['nama'] . ' "' . $data['label'] . '" tersimpan.'));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -160,7 +160,7 @@ class KontakController extends BaseController
 
         $this->tautan->delete($id);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', self::TEKS[$kontak['jenis']]['Nama'] . ' "' . $kontak['label'] . '" sudah dihapus.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela(self::TEKS[$kontak['jenis']]['Nama'] . ' dihapus', [], 'sukses', self::TEKS[$kontak['jenis']]['Nama'] . ' "' . $kontak['label'] . '" sudah dihapus.'));
     }
 
     /**

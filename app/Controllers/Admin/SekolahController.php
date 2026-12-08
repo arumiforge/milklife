@@ -118,7 +118,7 @@ class SekolahController extends BaseController
             $pesan .= ' ' . $hasil['usulan_lain'] . ' usulan lain untuk sekolah yang sama ikut ditutup.';
         }
 
-        return redirect()->to(self::ALAMAT . '/usulan')->with('pesan_sukses', $pesan);
+        return redirect()->to(self::ALAMAT . '/usulan')->with('pesan_jendela', pesan_jendela('Usulan disetujui', [], 'sukses', $pesan));
     }
 
     public function tolakUsulan(int $id): RedirectResponse
@@ -136,7 +136,7 @@ class SekolahController extends BaseController
             $pesan .= ' Pendaftaran pengusul kembali memakai nama ' . $hasil['nama'] . '.';
         }
 
-        return redirect()->to(self::ALAMAT . '/usulan')->with('pesan_sukses', $pesan);
+        return redirect()->to(self::ALAMAT . '/usulan')->with('pesan_jendela', pesan_jendela('Usulan ditolak', [], 'sukses', $pesan));
     }
 
     /**
@@ -187,7 +187,7 @@ class SekolahController extends BaseController
 
         $pesan .= ' Bila ada nama yang kurang tepat, pilih "Sudah disunting admin" di saringan Disunting, lalu tekan Ubah pada sekolah itu.';
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', $pesan);
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Nama desa diterapkan', [], 'sukses', $pesan));
     }
 
     public function data(): ResponseInterface
@@ -342,7 +342,7 @@ class SekolahController extends BaseController
             $pesan .= ' Nama sekolah di ' . $jumlahPendaftaran . ' pendaftaran ikut diganti.';
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', $pesan);
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Sekolah diubah', [], 'sukses', $pesan));
     }
 
     /**

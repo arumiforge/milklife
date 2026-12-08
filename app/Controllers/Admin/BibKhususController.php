@@ -94,7 +94,7 @@ class BibKhususController extends BaseController
         }
 
         return redirect()->to(self::ALAMAT . '#bib-baru')
-            ->with('pesan_sukses', $hasil['pesan'])
+            ->with('pesan_jendela', pesan_jendela('BIB khusus dibuat', [], 'sukses', $hasil['pesan']))
             ->with('bib_khusus_baru', $hasil['id']);
     }
 
@@ -124,7 +124,7 @@ class BibKhususController extends BaseController
             return $this->halamanUbah($bib, $isian, $hasil['galat'][0] ?? ['umum' => $hasil['pesan']]);
         }
 
-        return redirect()->to(self::ALAMAT . '#bib-' . $id)->with('pesan_sukses', $hasil['pesan']);
+        return redirect()->to(self::ALAMAT . '#bib-' . $id)->with('pesan_jendela', pesan_jendela('BIB khusus diubah', [], 'sukses', $hasil['pesan']));
     }
 
     public function hapus(): RedirectResponse
@@ -140,7 +140,9 @@ class BibKhususController extends BaseController
             $hasil = ['berhasil' => false, 'pesan' => self::PESAN_SIBUK];
         }
 
-        return redirect()->to(self::ALAMAT . '#daftar-bib-khusus')->with($hasil['berhasil'] ? 'pesan_sukses' : 'pesan_galat', $hasil['pesan']);
+        return $hasil['berhasil']
+            ? redirect()->to(self::ALAMAT . '#daftar-bib-khusus')->with('pesan_jendela', pesan_jendela('BIB khusus dihapus', [], 'sukses', $hasil['pesan']))
+            : redirect()->to(self::ALAMAT . '#daftar-bib-khusus')->with('pesan_galat', $hasil['pesan']);
     }
 
     /**

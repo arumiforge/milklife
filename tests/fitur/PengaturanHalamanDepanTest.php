@@ -97,7 +97,7 @@ final class PengaturanHalamanDepanTest extends UjiBasisData
     {
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah());
 
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Isi halaman depan tersimpan.');
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT, 'Isi halaman depan disimpan');
         $this->assertSame('Ayo ikut Lomba Karangan!', setting('HalamanDepan.judul'));
         $this->assertSame("Paragraf pertama.\n\nParagraf kedua.", setting('HalamanDepan.teks'));
         $this->assertSame('Panitia Lomba Karangan 2026', setting('HalamanDepan.footer'));

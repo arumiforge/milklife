@@ -104,7 +104,6 @@ class NomorLombaController extends BaseController
             'saringKu'           => $saringKu,
             'saringBelumLengkap' => $saringBelumLengkap,
             'saringCara'         => $saringCara,
-            'ringkasanCara'      => session()->getFlashdata('ringkasan_cara_start'),
         ]);
     }
 
@@ -132,7 +131,8 @@ class NomorLombaController extends BaseController
 
         $hasil = (new GantiCaraStart())->terapkan($nomor, $cara, $this->request->getPost('hapus_pembagian') === '1');
 
-        return redirect()->to($kembali)->with('ringkasan_cara_start', $hasil);
+        // Ringkasan di jendela pesan (F16-06); data mentahnya tetap di kilat `ringkasan_cara_start`.
+        return redirect()->to($kembali)->with('ringkasan_cara_start', $hasil)->with('pesan_jendela', GantiCaraStart::jendela($hasil));
     }
 
     /**
@@ -276,7 +276,7 @@ class NomorLombaController extends BaseController
         $this->model->delete($id);
 
         return redirect()->to(site_url(self::ALAMAT) . '?kelompok-umur=' . (int) $nomor['kelompok_umur_id'])
-            ->with('pesan_sukses', "Nomor {$nama} sudah dihapus.");
+            ->with('pesan_jendela', pesan_jendela('Nomor lomba dihapus', [], 'sukses', "Nomor {$nama} sudah dihapus."));
     }
 
     /**
@@ -430,7 +430,7 @@ class NomorLombaController extends BaseController
     private function kembaliKeDaftar(array $data, int $id, string $pesan): RedirectResponse
     {
         return redirect()->to(site_url(self::ALAMAT) . '?kelompok-umur=' . (int) $data['kelompok_umur_id'] . '#nomor-' . $id)
-            ->with('pesan_sukses', $pesan);
+            ->with('pesan_jendela', pesan_jendela('Nomor lomba disimpan', [], 'sukses', $pesan));
     }
 
     /**

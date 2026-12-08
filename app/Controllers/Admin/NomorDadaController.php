@@ -60,6 +60,6 @@ class NomorDadaController extends BaseController
             $pesan .= ' ' . $hasil['cadangan'] . ' BIB cadangan dipesan ulang setelah nomor terakhir yang baru. Cetak ulang BIB cadangan di menu Cadangan dan pengganti.';
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', $pesan);
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Nomor atlet (BIB) diurutkan ulang', [], 'sukses', $pesan));
     }
 }

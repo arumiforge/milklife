@@ -43,6 +43,8 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
 <?= $this->extend('tata_letak/admin_tw') ?>
 
 <?= $this->section('judul') ?><?= $atlet ? 'Rekap kehadiran per atlet' : 'Rekap kehadiran' ?><?= $this->endSection() ?>
+<?php // Tindakan berulang hari lomba: galat tetap kotak di atas isi, bukan jendela (F16-06, K322). ?>
+<?= $this->section('pesan_singkat') ?>1<?= $this->endSection() ?>
 
 <?= $this->section('tabel') ?>ya<?= $this->endSection() ?>
 

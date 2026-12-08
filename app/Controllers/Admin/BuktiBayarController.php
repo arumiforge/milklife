@@ -149,7 +149,7 @@ class BuktiBayarController extends BaseController
 
         $db->transCommit();
 
-        return redirect()->to($kembali)->with('pesan_sukses', 'Bukti bayar ke-' . $urutan . ' sudah dihapus.');
+        return redirect()->to($kembali)->with('pesan_jendela', pesan_jendela('Bukti bayar dihapus', [], 'sukses', 'Bukti bayar ke-' . $urutan . ' sudah dihapus.'));
     }
 
     /**

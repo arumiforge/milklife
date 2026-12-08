@@ -68,7 +68,7 @@ class FaqController extends BaseController
 
         $id = (int) $this->faq->insert($data);
 
-        return redirect()->to(self::ALAMAT . '#faq-' . $id)->with('pesan_sukses', 'Tanya-jawab "' . $data['pertanyaan'] . '" tersimpan.');
+        return redirect()->to(self::ALAMAT . '#faq-' . $id)->with('pesan_jendela', pesan_jendela('Tanya-jawab ditambahkan', [], 'sukses', 'Tanya-jawab "' . $data['pertanyaan'] . '" tersimpan.'));
     }
 
     public function ubah(int $id): ResponseInterface|string
@@ -105,7 +105,7 @@ class FaqController extends BaseController
 
         $this->faq->update($id, $data);
 
-        return redirect()->to(self::ALAMAT . '#faq-' . $id)->with('pesan_sukses', 'Perubahan tanya-jawab "' . $data['pertanyaan'] . '" tersimpan.');
+        return redirect()->to(self::ALAMAT . '#faq-' . $id)->with('pesan_jendela', pesan_jendela('Tanya-jawab diubah', [], 'sukses', 'Perubahan tanya-jawab "' . $data['pertanyaan'] . '" tersimpan.'));
     }
 
     public function hapus(int $id): RedirectResponse
@@ -118,7 +118,7 @@ class FaqController extends BaseController
 
         $this->faq->delete($id);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Tanya-jawab "' . $faq['pertanyaan'] . '" sudah dihapus.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Tanya-jawab dihapus', [], 'sukses', 'Tanya-jawab "' . $faq['pertanyaan'] . '" sudah dihapus.'));
     }
 
     /**
@@ -173,7 +173,7 @@ class FaqController extends BaseController
             return redirect()->to(self::ALAMAT)->with('pesan_galat', 'Tanya-jawab bawaan hanya bisa dipasang bila daftar masih kosong. Daftar yang ada tidak diubah.');
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', $jumlah . ' tanya-jawab bawaan dipasang. Periksa dan sesuaikan isinya.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Tanya-jawab bawaan dipasang', [], 'sukses', $jumlah . ' tanya-jawab bawaan dipasang. Periksa dan sesuaikan isinya.'));
     }
 
     /**

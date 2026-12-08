@@ -4,6 +4,7 @@ namespace App\Controllers\Admin\Pengaturan;
 
 use App\Controllers\BaseController;
 use App\Libraries\NomorWa;
+use App\Libraries\Panel\JendelaPesan;
 use App\Libraries\Unggahan;
 use App\Models\BuktiBayarModel;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -59,18 +60,42 @@ class PembayaranController extends BaseController
      */
     private const PENANDA_UANG = ['{subtotal_individu}', '{subtotal_beregu}', '{total}'];
 
+    /**
+     * Isian => label rincian jendela pesan setelah simpan (F16-06, K322).
+     */
+    private const LABEL = [
+        'bank'              => 'Nama bank',
+        'nomor_rekening'    => 'Nomor rekening',
+        'pemilik_rekening'  => 'Pemilik rekening',
+        'logo_bank'         => ['Logo bank', 'ringkas'],
+        'nomor_wa'          => 'Nomor WhatsApp konfirmasi',
+        'templat_pesan'     => ['Isi pesan konfirmasi', 'ringkas'],
+        'batas_bukti_bayar' => 'Batas bukti bayar per pendaftaran',
+    ];
+
     public function index(): string
+    {
+        return $this->tampilkan(self::isianTersimpan());
+    }
+
+    /**
+     * Nilai tersimpan formulir, ditambah jalur logo bank untuk rincian perubahan.
+     *
+     * @return array<string, string>
+     */
+    private static function isianTersimpan(): array
     {
         $nomorWa = (string) setting('Pembayaran.nomor_wa');
 
-        return $this->tampilkan([
+        return [
+            'logo_bank'         => (string) setting('Pembayaran.logo_bank'),
             'bank'              => (string) setting('Pembayaran.bank'),
             'nomor_rekening'    => (string) setting('Pembayaran.nomor_rekening'),
             'pemilik_rekening'  => (string) setting('Pembayaran.pemilik_rekening'),
             'nomor_wa'          => $nomorWa === '' ? '' : NomorWa::tampilan($nomorWa),
             'templat_pesan'     => (string) setting('Pembayaran.templat_pesan'),
             'batas_bukti_bayar' => (string) BuktiBayarModel::batas(),
-        ]);
+        ];
     }
 
     public function simpan(): ResponseInterface|string
@@ -166,6 +191,8 @@ class PembayaranController extends BaseController
             }
         }
 
+        $lama = self::isianTersimpan();
+
         setting('Pembayaran.bank', $isian['bank']);
         setting('Pembayaran.nomor_rekening', $nomorRekening);
         setting('Pembayaran.pemilik_rekening', $isian['pemilik_rekening']);
@@ -183,7 +210,7 @@ class PembayaranController extends BaseController
             $unggahan->hapus($logoLama);
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Pengaturan pembayaran tersimpan.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', JendelaPesan::simpan('Pengaturan pembayaran disimpan', JendelaPesan::perubahan($lama, self::isianTersimpan(), self::LABEL)));
     }
 
     /**

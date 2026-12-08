@@ -57,9 +57,9 @@ class KelompokUmurController extends BaseController
 
         setting('Pendaftaran.pilih_kelompok_umur', $nyala);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', $nyala
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Pilihan kelompok umur disimpan', [], 'sukses', $nyala
             ? 'Pendaftar sekarang memilih kelompok umur bila tahun lahir atletnya masuk dua kelompok umur.'
-            : 'Pilihan kelompok umur dimatikan. Dalam satu jenjang, satu tahun lahir hanya boleh masuk satu kelompok umur.');
+            : 'Pilihan kelompok umur dimatikan. Dalam satu jenjang, satu tahun lahir hanya boleh masuk satu kelompok umur.'));
     }
 
     public function tambah(): string
@@ -89,7 +89,7 @@ class KelompokUmurController extends BaseController
 
         $model->simpanLengkap($data);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Kelompok umur ' . $data['nama'] . ' tersimpan.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Kelompok umur ditambahkan', [], 'sukses', 'Kelompok umur ' . $data['nama'] . ' tersimpan.'));
     }
 
     public function ubah(int $id): string
@@ -122,7 +122,7 @@ class KelompokUmurController extends BaseController
 
         $model->simpanLengkap($data, $id);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Kelompok umur ' . $data['nama'] . ' tersimpan.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Kelompok umur diubah', [], 'sukses', 'Kelompok umur ' . $data['nama'] . ' tersimpan.'));
     }
 
     public function hapus(int $id): ResponseInterface
@@ -137,7 +137,7 @@ class KelompokUmurController extends BaseController
 
         $model->hapusLengkap($id);
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', 'Kelompok umur ' . $ku['nama'] . ' sudah dihapus beserta jenjang dan awalan nomor atletnya.');
+        return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Kelompok umur dihapus', [], 'sukses', 'Kelompok umur ' . $ku['nama'] . ' sudah dihapus beserta jenjang dan awalan nomor atletnya.'));
     }
 
     /**

@@ -481,3 +481,25 @@ if (! function_exists('perpanjang_batas_waktu')) {
         @set_time_limit($detik);
     }
 }
+
+if (! function_exists('pesan_jendela')) {
+    /**
+     * Data jendela pesan panel admin (F16-06, K322) untuk pesan kilat
+     * `pesan_jendela`:
+     *
+     *     return redirect()->to($alamat)->with('pesan_jendela', pesan_jendela('Album dihapus', ['Album "Hari pertama"', '24 foto ikut dihapus']));
+     *
+     * Jenis `sukses` (bawaan), `peringatan`, atau `galat`. Lihat
+     * `App\Libraries\Panel\JendelaPesan`.
+     *
+     * @param list<string> $rincian daftar yang berubah
+     * @param string       $isi     kalimat di atas daftar
+     * @param string       $catatan kalimat di bawah daftar
+     *
+     * @return array{judul: string, isi: string, rincian: list<string>, jenis: string, catatan: string}
+     */
+    function pesan_jendela(string $judul, array $rincian = [], string $jenis = 'sukses', string $isi = '', string $catatan = ''): array
+    {
+        return App\Libraries\Panel\JendelaPesan::buat($judul, $rincian, $jenis, $isi, $catatan);
+    }
+}
