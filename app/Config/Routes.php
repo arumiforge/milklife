@@ -333,6 +333,9 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     // Flyer JPG hasil final, hanya nomor terbit (F14-07, K242).
     $routes->get('hasil/nomor/(:num)/jpg', 'HasilController::jpg/$1');
     $routes->post('hasil/nomor/(:num)/babak', 'HasilController::tambahBabak/$1');
+    // Hasil gabungan dari nomor komponen, misalnya Trilomba (F17-01, K330).
+    $routes->post('hasil/nomor/(:num)/komponen', 'HasilController::komponenGabungan/$1');
+    $routes->post('hasil/nomor/(:num)/gabungkan', 'HasilController::gabungkan/$1');
     $routes->post('hasil/nomor/(:num)/terbitkan', 'HasilController::terbitkan/$1');
     $routes->post('hasil/nomor/(:num)/tarik', 'HasilController::tarik/$1');
     $routes->get('hasil/babak/(:num)', 'HasilController::babak/$1');

@@ -6,6 +6,7 @@ use App\Controllers\BaseController;
 use App\Libraries\Flyer\FlyerDitolak;
 use App\Libraries\Flyer\UnduhanFlyer;
 use App\Libraries\Hasil\BukuHasil;
+use App\Libraries\Hasil\GabunganNomor;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\JadwalPertandingan;
@@ -30,6 +31,9 @@ use CodeIgniter\HTTP\ResponseInterface;
  * - `buku`: Buku Hasil (F15-15, K294), hasil terbit semua nomor gaya contoh
  *   POPDA, semua hari atau `?hari=`, A4 atau F4. Disimpan di tembolok dan
  *   dibuat ulang bila ada hasil yang terbit, ditarik, atau diubah.
+ * - `komponenGabungan`, `gabungkan`: hasil gabungan nomor multi-lomba dari
+ *   nomor komponennya, misalnya Trilomba dari 60 m, Lompat Jauh, dan Tolak
+ *   Peluru yang dilombakan sebagai nomor sendiri (F17-01, K330, `GabunganNomor`).
  * - Hapus babak (F13-05, K224 butir 2): babak apa pun namanya, dari halaman nomor atau babak; dialognya dari `HasilLomba::pesanHapus()`, dicatat di Riwayat.
  */
 class HasilController extends BaseController
@@ -161,9 +165,17 @@ class HasilController extends BaseController
 
     public function nomor(int $id): string
     {
-        $nomor = $this->cariNomor($id);
+        $nomor    = $this->cariNomor($id);
+        $gabungan = new GabunganNomor();
+        $induk    = $gabungan->gabungKe($id);
+        $bisa     = GabunganNomor::bisaGabungan($nomor, $induk);
+        $calonG   = $bisa ? $gabungan->calon($nomor) : [];
 
         return view('admin/hasil/nomor', [
+            // Hasil gabungan (F17-01, K330): nomor gabungan pemilik nomor komponen ini, atau
+            // calon komponen dan keadaannya bila nomor ini bisa menjadi nomor gabungan.
+            'induk'    => $induk === null ? null : $this->hasil->nomor($induk),
+            'gabungan' => $calonG === [] ? null : ['calon' => $calonG, 'keadaan' => $gabungan->keadaan($nomor)],
             'nomor' => $nomor,
             'babak' => $this->hasil->semuaBabak($nomor),
             // Isi dialog Hapus per babak (F13-05).
@@ -212,6 +224,58 @@ class HasilController extends BaseController
 
         return redirect()->to('admin/hasil/babak/' . $hasil['id'])
             ->with('pesan_jendela', pesan_jendela('Babak ditambahkan', [], 'sukses', 'Babak ' . HasilLomba::rapikanNama($nama) . ' untuk ' . $nomor['nama'] . ' ditambahkan. Langkah berikutnya ada di kotak Alur isian: bagi heat dan kunci.'));
+    }
+
+    /**
+     * Simpan nomor komponen hasil gabungan (F17-01, K330): `komponen[]` id nomor.
+     */
+    public function komponenGabungan(int $id): RedirectResponse
+    {
+        $nomor    = $this->cariNomor($id);
+        $gabungan = new GabunganNomor();
+        $kembali  = site_url('admin/hasil/nomor/' . $id) . '#gabungan';
+
+        if (! GabunganNomor::bisaGabungan($nomor, $gabungan->gabungKe($id))) {
+            return redirect()->to($kembali)->with('pesan_singkat', true)->with('pesan_galat', 'Nomor ini tidak bisa menjadi nomor gabungan. Hanya nomor individu multi-lomba yang bukan komponen nomor lain.');
+        }
+
+        $kiriman = $this->request->getPost('komponen');
+        $dipilih = array_values(array_map('intval', array_filter(is_array($kiriman) ? $kiriman : [], static fn (mixed $v): bool => is_string($v) && ctype_digit($v))));
+        $galat   = $gabungan->simpanKomponen($nomor, $dipilih);
+
+        if ($galat !== null) {
+            return redirect()->to($kembali)->with('pesan_singkat', true)->with('pesan_galat', $galat);
+        }
+
+        return redirect()->to($kembali)->with('pesan_jendela', pesan_jendela('Komponen tersimpan', [], 'sukses', $dipilih === []
+            ? 'Tidak ada lagi nomor komponen untuk ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . '. Nomor yang dilepas kembali dihitung di klasemen.'
+            : count($dipilih) . ' nomor menjadi komponen ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . '. Juaranya tidak lagi dihitung di klasemen; juara diambil dari nomor ini. Tekan Gabungkan hasil setelah semua komponen punya hasil.'));
+    }
+
+    /**
+     * Gabungkan hasil nomor komponen ke babak Final nomor ini (F17-01, K330).
+     */
+    public function gabungkan(int $id): RedirectResponse
+    {
+        $nomor    = $this->cariNomor($id);
+        $gabungan = new GabunganNomor();
+        $kembali  = site_url('admin/hasil/nomor/' . $id) . '#gabungan';
+
+        if (! GabunganNomor::bisaGabungan($nomor, $gabungan->gabungKe($id))) {
+            return redirect()->to($kembali)->with('pesan_singkat', true)->with('pesan_galat', 'Nomor ini tidak bisa menjadi nomor gabungan.');
+        }
+
+        $hasil = $gabungan->gabungkan($nomor);
+
+        if (isset($hasil['galat'])) {
+            return redirect()->to($kembali)->with('pesan_singkat', true)->with('pesan_galat', $hasil['galat']);
+        }
+
+        $isi = 'Prestasi dan poin ' . $hasil['atlet'] . ' atlet ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' sudah dihitung dari komponennya.'
+            . ($hasil['belum'] === [] ? '' : ' Komponen yang belum berhasil dihitung 0 poin:');
+
+        return redirect()->to(site_url('admin/hasil/babak/' . $hasil['babak_id']))
+            ->with('pesan_jendela', pesan_jendela('Hasil digabung', $hasil['belum'], $hasil['belum'] === [] ? 'sukses' : 'peringatan', $isi, 'Peringkat belum diubah. Tekan Isi peringkat dari prestasi, periksa, simpan, lalu terbitkan.'));
     }
 
     public function terbitkan(int $id): RedirectResponse

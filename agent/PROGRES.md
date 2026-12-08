@@ -4,7 +4,13 @@ Diperbarui: 8 Desember 2026 (Tahap 16 selesai dan diarsipkan; konfirmasi pemilik
 
 ## Sedang berjalan
 
-Tidak ada tahap yang sedang dikerjakan. Menunggu deploy Tahap 15 dan 16.
+### Tahap 17 — Tambalan selama lomba
+
+| Tugas | Status | Catatan |
+|---|---|---|
+| F17-01 Hasil gabungan Trilomba dari nomor komponen ([berkas](tugas/F17-01-gabungan-trilomba.md), K330) | menunggu tinjauan | Satu migrasi `2026-12-09-120000_TambahGabungNomor`. Langkah admin setelah deploy ada di berkas tugas bagian Catatan. Harus terpasang sebelum UPP 16.00 Rabu 9 Desember. |
+
+Tahap 15 dan 16 menunggu deploy.
 
 ### Tahap 16 (selesai)
 

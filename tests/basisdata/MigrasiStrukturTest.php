@@ -50,6 +50,8 @@ final class MigrasiStrukturTest extends UjiBasisData
             'komponen_skor'    => ['varchar(255)', true, null],
             // F15-09: cara start (kosong = belum diatur).
             'cara_start'       => ['varchar(10)', true, null],
+            // F17-01: nomor gabungan bila nomor ini komponennya.
+            'gabung_ke'        => ['int unsigned', true, null],
             // F9-08: aturan seri dan lintasan.
             'tempat_per_seri'  => ['tinyint unsigned', true, null],
             'urutan_lintasan'  => ['varchar(60)', true, null],

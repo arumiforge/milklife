@@ -1,0 +1,250 @@
+<?php
+
+use App\Libraries\Hasil\BukuHasil;
+use App\Libraries\Hasil\GabunganNomor;
+use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Panel\Analitik;
+use App\Libraries\Panel\AnalitikSaringan;
+use App\Libraries\Panel\RiwayatAdmin;
+use App\Libraries\Panel\StatusPembayaran;
+use Tests\Support\KirimFormulir;
+use Tests\Support\PanelDataContoh;
+use Tests\Support\UjiBasisData;
+
+/**
+ * Hasil gabungan dari nomor komponen (F17-01, K330): Trilomba yang tiap
+ * komponennya dilombakan sebagai nomor sendiri digabung ke satu nomor
+ * Trilomba, dan nomor komponen tidak memberi juara di klasemen.
+ *
+ * @internal
+ */
+final class GabunganNomorTest extends UjiBasisData
+{
+    use KirimFormulir;
+    use PanelDataContoh;
+
+    /**
+     * Id nomor: `60`, `lj`, `tp` (komponen), `tri` (gabungan), `putri` (Trilomba putri, bukan calon).
+     *
+     * @var array<string, int>
+     */
+    private array $nomor = [];
+
+    /**
+     * Id atlet KU 12 putra: A, B, C.
+     *
+     * @var array<string, int>
+     */
+    private array $atlet = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->siapkanDataPanel();
+        $this->siapkanTrilomba();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->bersihkanBerkasPanel();
+        parent::tearDown();
+    }
+
+    public function testHanyaAdmin(): void
+    {
+        foreach (['komponen', 'gabungkan'] as $aksi) {
+            $this->assertBelumMasukDialihkan('admin/hasil/nomor/' . $this->nomor['tri'] . '/' . $aksi, 'post');
+        }
+
+        $this->assertTokenCsrfWajib('admin/hasil/nomor/' . $this->nomor['tri'] . '/gabungkan');
+    }
+
+    public function testPilihKomponenGabungkanDanUlangi(): void
+    {
+        $tri = $this->nomor['tri'];
+
+        // Calon: Trilomba putra KU 12 bertabel skor sama; putri dan nomor gabungan sendiri tidak.
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $tri));
+        $calon = array_map(static fn (DOMElement $e): int => (int) $e->getAttribute('value'), iterator_to_array($xpath->query('//*[@id="gabungan"]//input[@name="komponen[]"]')));
+        $this->assertSame([$this->nomor['60'], $this->nomor['lj'], $this->nomor['tp']], $calon);
+
+        $simpan = $this->kirimSebagaiAdmin('admin/hasil/nomor/' . $tri . '/komponen', ['komponen' => [(string) $this->nomor['60'], (string) $this->nomor['lj'], (string) $this->nomor['tp']]]);
+        $this->assertJendelaDialihkan($simpan, 'admin/hasil/nomor/' . $tri . '#gabungan', 'Komponen tersimpan');
+        $this->assertSame([$tri, $tri, $tri], array_map('intval', array_column($this->db->table('nomor_lomba')->select('gabung_ke')->whereIn('id', [$this->nomor['60'], $this->nomor['lj'], $this->nomor['tp']])->get()->getResultArray(), 'gabung_ke')));
+        $this->assertSame(1, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::GABUNG_HASIL)->countAllResults());
+
+        // Halaman nomor komponen menunjuk nomor gabungannya.
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $this->nomor['lj']))->query('//*[@data-komponen-dari="' . $tri . '"]')->length);
+
+        // Belum ada Final komponen: ditolak.
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/hasil/nomor/' . $tri . '/gabungkan'), 'admin/hasil/nomor/' . $tri . '#gabungan', 'Trilomba - 60 m putra belum punya babak Final. Gabungkan setelah semua komponen punya hasil Final.');
+
+        $this->isiKomponen([
+            '60' => ['A' => ['9,00', ''], 'B' => ['10,00', ''], 'C' => ['', 'DNS']],
+            'lj' => ['A' => ['3,50', ''], 'B' => ['3,00', ''], 'C' => ['', 'DNS']],
+            'tp' => ['A' => ['6,00', ''], 'B' => ['', 'DNS'], 'C' => ['', 'DNS']],
+        ]);
+
+        $gabung = $this->kirimSebagaiAdmin('admin/hasil/nomor/' . $tri . '/gabungkan');
+        $final  = (int) $this->db->table('babak')->where('nomor_lomba_id', $tri)->where('final', 1)->get()->getRow()->id;
+        $this->assertJendelaDialihkan($gabung, 'admin/hasil/babak/' . $final, 'Hasil digabung', []);
+
+        // 600 + 500 + 400; B tanpa Tolak Peluru = 0 poin; C tanpa prestasi = DNS. Peringkat belum diisi.
+        $hasil = $this->hasilTri();
+        $this->assertSame(['prestasi' => 1500, 'keterangan' => null, 'peringkat' => null], $hasil['A']);
+        $this->assertSame(['prestasi' => 800, 'keterangan' => null, 'peringkat' => null], $hasil['B']);
+        $this->assertSame(['prestasi' => null, 'keterangan' => 'DNS', 'peringkat' => null], $hasil['C']);
+        $this->assertSame(0, $this->db->table('atlet_nomor')->where('nomor_lomba_id', $tri)->countAllResults(), 'Atlet tidak didaftarkan ke nomor gabungan.');
+
+        // Peringkat isian admin tetap setelah komponen diubah dan digabung ulang.
+        $lomba = new HasilLomba();
+        $id    = array_column($this->db->table('hasil')->select('id, atlet_id')->where('babak_id', $final)->get()->getResultArray(), 'id', 'atlet_id');
+        $this->assertSame([], $lomba->simpanHasil($final, [$id[$this->atlet['A']] => ['peringkat' => '1'], $id[$this->atlet['B']] => ['peringkat' => '2']]));
+        $this->isiKomponen(['tp' => ['A' => ['6,00', ''], 'B' => ['5,00', ''], 'C' => ['', 'DNS']]]);
+        $this->assertSame(['babak_id' => $final, 'atlet' => 3, 'belum' => []], (new GabunganNomor())->gabungkan($lomba->nomor($tri)));
+        $hasil = $this->hasilTri();
+        $this->assertSame(['prestasi' => 1100, 'keterangan' => null, 'peringkat' => 2], $hasil['B']);
+        $this->assertSame(1, $hasil['A']['peringkat']);
+        $this->assertSame(3, $this->db->table('hasil')->where('babak_id', $final)->countAllResults(), 'Peserta tidak berlipat saat digabung ulang.');
+    }
+
+    public function testKomponenTidakMasukKlasemen(): void
+    {
+        $lomba = new HasilLomba();
+        $this->assertNull((new GabunganNomor())->simpanKomponen($lomba->nomor($this->nomor['tri']), [$this->nomor['60'], $this->nomor['lj'], $this->nomor['tp']]));
+        $this->isiKomponen([
+            '60' => ['A' => ['9,00', ''], 'B' => ['10,00', ''], 'C' => ['', 'DNS']],
+            'lj' => ['A' => ['3,50', ''], 'B' => ['3,00', ''], 'C' => ['', 'DNS']],
+            'tp' => ['A' => ['6,00', ''], 'B' => ['5,00', ''], 'C' => ['', 'DNS']],
+        ], true);
+        $hasil = (new GabunganNomor())->gabungkan($lomba->nomor($this->nomor['tri']));
+        $id    = array_column($this->db->table('hasil')->select('id, atlet_id')->where('babak_id', $hasil['babak_id'])->get()->getResultArray(), 'id', 'atlet_id');
+        $lomba->simpanHasil($hasil['babak_id'], [$id[$this->atlet['A']] => ['peringkat' => '1'], $id[$this->atlet['B']] => ['peringkat' => '2']]);
+
+        // Juara hanya dari nomor gabungan, meski komponen punya peringkat 1–2.
+        $this->assertSame([$this->nomor['tri']], array_values(array_unique(array_column($lomba->juara(), 'nomor_id'))));
+
+        // Tabel medali Buku Hasil dan analitik juga hanya menghitung nomor gabungan: 1 emas, 1 perak.
+        $medali = array_merge(...array_column((new BukuHasil())->data(null, null, true)['medali'], 'baris'));
+        $this->assertSame([1, 1, 0], [array_sum(array_column($medali, 'emas')), array_sum(array_column($medali, 'perak')), array_sum(array_column($medali, 'perunggu'))]);
+        $analitik = (new Analitik(db_connect(), false))->data('hasil', new AnalitikSaringan())['tabel']['medali_sekolah']['baris'];
+        $this->assertSame([1, 1, 0], [array_sum(array_column($analitik, 'emas')), array_sum(array_column($analitik, 'perak')), array_sum(array_column($analitik, 'perunggu'))]);
+
+        // Komponen dilepas: kembali dihitung.
+        $this->assertNull((new GabunganNomor())->simpanKomponen($lomba->nomor($this->nomor['tri']), [$this->nomor['60'], $this->nomor['lj']]));
+        $this->assertContains($this->nomor['tp'], array_column($lomba->juara(), 'nomor_id'));
+    }
+
+    public function testPilihanDitolak(): void
+    {
+        $tri = $this->nomor['tri'];
+
+        // Nomor putri bukan calon.
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/hasil/nomor/' . $tri . '/komponen', ['komponen' => [(string) $this->nomor['putri']]]), 'admin/hasil/nomor/' . $tri . '#gabungan', 'Ada nomor yang tidak bisa dipilih sebagai komponen. Muat ulang halaman, lalu pilih lagi.');
+
+        // Komponen yang sama di dua nomor.
+        $this->db->table('nomor_lomba')->where('id', $this->nomor['tp'])->update(['komponen_skor' => 'lompat-jauh']);
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/hasil/nomor/' . $tri . '/komponen', ['komponen' => [(string) $this->nomor['lj'], (string) $this->nomor['tp']]]), 'admin/hasil/nomor/' . $tri . '#gabungan', 'Komponen Lompat Jauh dipakai dua nomor: Trilomba - Lompat Jauh putra dan Trilomba - Tolak Peluru putra. Pilih salah satu.');
+        $this->assertSame(0, $this->db->table('nomor_lomba')->where('gabung_ke', $tri)->countAllResults());
+
+        // Nomor komponen tidak bisa menjadi nomor gabungan.
+        $this->db->table('nomor_lomba')->where('id', $this->nomor['60'])->update(['gabung_ke' => $tri]);
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/hasil/nomor/' . $this->nomor['60'] . '/gabungkan'), 'admin/hasil/nomor/' . $this->nomor['60'] . '#gabungan', 'Nomor ini tidak bisa menjadi nomor gabungan.');
+    }
+
+    /**
+     * Isi hasil Final tiap komponen lewat `HasilLomba::simpanHasil()`.
+     *
+     * @param array<string, array<string, array{0: string, 1: string}>> $isian komponen => atlet => [prestasi, keterangan]
+     */
+    private function isiKomponen(array $isian, bool $peringkat = false): void
+    {
+        $lomba = new HasilLomba();
+        $kode  = ['60' => 'lari-60', 'lj' => 'lompat-jauh', 'tp' => 'tolak-peluru'];
+
+        foreach ($isian as $k => $baris) {
+            $final = $this->db->table('babak')->where('nomor_lomba_id', $this->nomor[$k])->where('final', 1)->get()->getRow();
+            $final = $final === null ? (int) $lomba->tambahBabak($this->nomor[$k], 'Final', true, 'kosong')['id'] : (int) $final->id;
+
+            foreach (array_keys($baris) as $a) {
+                if ($this->db->table('hasil')->where('babak_id', $final)->where('atlet_id', $this->atlet[$a])->countAllResults() === 0) {
+                    $this->db->table('hasil')->insert(['babak_id' => $final, 'atlet_id' => $this->atlet[$a], 'dibuat_pada' => date('Y-m-d H:i:s'), 'diubah_pada' => date('Y-m-d H:i:s')]);
+                }
+            }
+
+            $id      = array_column($this->db->table('hasil')->select('id, atlet_id')->where('babak_id', $final)->get()->getResultArray(), 'id', 'atlet_id');
+            $kiriman = [];
+            $urut    = 1;
+
+            foreach ($baris as $a => [$prestasi, $ket]) {
+                $kiriman[$id[$this->atlet[$a]]] = ['komponen' => [$kode[$k] => $prestasi], 'keterangan' => $ket] + ($peringkat && $ket === '' ? ['peringkat' => (string) $urut++] : []);
+            }
+
+            $this->assertSame([], $lomba->simpanHasil($final, $kiriman));
+        }
+    }
+
+    /**
+     * @return array<string, array{prestasi: int|null, keterangan: string|null, peringkat: int|null}>
+     */
+    private function hasilTri(): array
+    {
+        $final = (int) $this->db->table('babak')->where('nomor_lomba_id', $this->nomor['tri'])->where('final', 1)->get()->getRow()->id;
+        $nama  = array_flip($this->atlet);
+        $hasil = [];
+
+        foreach ($this->db->table('hasil')->where('babak_id', $final)->get()->getResultArray() as $h) {
+            $hasil[$nama[(int) $h['atlet_id']]] = [
+                'prestasi'   => $h['prestasi'] === null ? null : (int) $h['prestasi'],
+                'keterangan' => $h['keterangan'],
+                'peringkat'  => $h['peringkat'] === null ? null : (int) $h['peringkat'],
+            ];
+        }
+
+        ksort($hasil);
+
+        return $hasil;
+    }
+
+    /**
+     * Tabel skor tiga komponen, tiga nomor komponen Trilomba putra KU 12,
+     * nomor Trilomba putra (gabungan) dan putri, dan tiga atlet Lunas.
+     */
+    private function siapkanTrilomba(): void
+    {
+        $sekarang = date('Y-m-d H:i:s');
+        $this->db->table('tabel_skor')->insert(['kode' => 'trilomba-karangan', 'nama' => 'Trilomba Karangan', 'komponen' => json_encode([
+            ['kode' => 'lari-60', 'nama' => 'Lari 60 m', 'jenis' => 'waktu'],
+            ['kode' => 'lompat-jauh', 'nama' => 'Lompat Jauh', 'jenis' => 'jarak'],
+            ['kode' => 'tolak-peluru', 'nama' => 'Tolak Peluru', 'jenis' => 'jarak'],
+        ]), 'dibuat_pada' => $sekarang, 'diubah_pada' => $sekarang]);
+        $tabel = (int) $this->db->insertID();
+
+        // Baris skor putra: lari (perseratus detik), lompat dan tolak (sentimeter).
+        foreach ([['lari-60', 900, 600], ['lari-60', 1000, 400], ['lompat-jauh', 350, 500], ['lompat-jauh', 300, 400], ['tolak-peluru', 600, 400], ['tolak-peluru', 500, 300]] as [$k, $prestasi, $poin]) {
+            $this->db->table('tabel_skor_baris')->insert(['tabel_skor_id' => $tabel, 'komponen' => $k, 'kategori' => 'putra', 'prestasi' => $prestasi, 'poin' => $poin]);
+        }
+
+        $ku     = $this->idInduk['ku12'];
+        $multi  = ['jenis_hasil' => 'multi', 'tabel_skor_id' => $tabel];
+        $tambah = function (string $nama, string $kategori, string $komponen, string $cara) use ($ku, $multi, $sekarang): int {
+            $this->db->table('nomor_lomba')->insert(['kelompok_umur_id' => $ku, 'nama' => $nama, 'jenis' => 'individu', 'kategori' => $kategori, 'aktif' => 1, 'komponen_skor' => $komponen, 'cara_start' => $cara, 'dibuat_pada' => $sekarang, 'diubah_pada' => $sekarang] + $multi);
+
+            return (int) $this->db->insertID();
+        };
+
+        $this->nomor['60'] = $this->idInduk['lari60putraKu12'];
+        $this->db->table('nomor_lomba')->where('id', $this->nomor['60'])->update(['nama' => 'Trilomba - 60 m', 'komponen_skor' => 'lari-60', 'cara_start' => 'lintasan'] + $multi);
+        $this->nomor['lj']    = $tambah('Trilomba - Lompat Jauh', 'putra', 'lompat-jauh', 'lapangan');
+        $this->nomor['tp']    = $tambah('Trilomba - Tolak Peluru', 'putra', 'tolak-peluru', 'lapangan');
+        $this->nomor['tri']   = $tambah('Trilomba', 'putra', '', 'lapangan');
+        $this->nomor['putri'] = $tambah('Trilomba - Lompat Jauh', 'putri', 'lompat-jauh', 'lapangan');
+
+        $p = $this->buatPendaftaranPanel(['atlet' => array_map(fn (string $n): array => $this->atletPanel(['nama' => 'Atlet Tri ' . $n, 'ku' => 'ku12', 'tanggal_lahir' => '2015-03-03', 'nomor' => ['lari60putraKu12']]), ['A', 'B', 'C'])]);
+        (new StatusPembayaran())->tandaiLunas($p['id']);
+
+        foreach ($this->db->table('atlet')->select('id, nama')->like('nama', 'Atlet Tri ', 'after')->get()->getResultArray() as $a) {
+            $this->atlet[substr((string) $a['nama'], -1)] = (int) $a['id'];
+        }
+    }
+}

@@ -93,7 +93,7 @@ final class HasilLomba
      * `$hanyaTerbit` (halaman publik): nomor yang terbit, ditambah nomor yang
      * tidak dilombakan supaya keterangannya tampil (F11-03).
      *
-     * @return list<array{id: int, nama: string, nomor: list<array{id: int, nama: string, jenis: string, jenis_hasil: string, cara_start: string|null, terbit_pada: string|null, babak: int, final: bool, peserta: int, dilombakan: bool, keterangan: string, peserta_minimal: int|null}>}>
+     * @return list<array{id: int, nama: string, nomor: list<array{id: int, nama: string, jenis: string, jenis_hasil: string, cara_start: string|null, gabung_ke: int|null, terbit_pada: string|null, babak: int, final: bool, peserta: int, dilombakan: bool, keterangan: string, peserta_minimal: int|null}>}>
      */
     public function daftarNomor(bool $hanyaTerbit = false): array
     {
@@ -110,7 +110,9 @@ final class HasilLomba
             ->groupBy('b.nomor_lomba_id')
             ->get()->getResultArray(), 'jumlah', 'nomor_lomba_id');
 
-        $kueri = $this->db->table('nomor_lomba')->select('id, kelompok_umur_id, nama, kategori, jenis, jenis_hasil, cara_start, hasil_terbit_pada, tidak_dilombakan, alasan_tidak_dilombakan, peserta_minimal');
+        $kueri = $this->db->table('nomor_lomba')->select('id, kelompok_umur_id, nama, kategori, jenis, jenis_hasil, cara_start, gabung_ke, hasil_terbit_pada, tidak_dilombakan, alasan_tidak_dilombakan, peserta_minimal');
+        // Nomor komponen hasil gabungan (F17-01, K330): hanya bila nomor gabungannya masih ada.
+        $semuaId = array_flip(array_map('intval', array_column($this->db->table('nomor_lomba')->select('id')->get()->getResultArray(), 'id')));
 
         if ($hanyaTerbit) {
             $kueri->groupStart()->where('hasil_terbit_pada IS NOT NULL', null, false)->orWhere('tidak_dilombakan', 1)->groupEnd();
@@ -129,6 +131,8 @@ final class HasilLomba
                 'jenis_hasil' => (string) $n['jenis_hasil'],
                 // Cara start (F15-09, K272); null = belum diatur.
                 'cara_start'  => CaraStart::dari($n['cara_start']),
+                // Id nomor gabungan bila nomor ini komponennya (F17-01, K330).
+                'gabung_ke'   => self::gabungKe($n['gabung_ke'] ?? null, $id, $semuaId),
                 'terbit_pada' => $n['hasil_terbit_pada'],
                 'babak'       => $babak[$id]['jumlah'] ?? 0,
                 'final'       => $babak[$id]['final'] ?? false,
@@ -145,6 +149,21 @@ final class HasilLomba
         }
 
         return $hasil;
+    }
+
+    /**
+     * Id nomor gabungan yang sah (F17-01, K330): ada, dan bukan nomor itu
+     * sendiri; selain itu `null` (nomor biasa). Murni.
+     *
+     * @param array<int, mixed> $semuaId id nomor yang ada => apa saja
+     */
+    public static function gabungKe(mixed $gabungKe, int $id, array $semuaId): ?int
+    {
+        if (! is_numeric($gabungKe) || (int) $gabungKe === $id || ! isset($semuaId[(int) $gabungKe])) {
+            return null;
+        }
+
+        return (int) $gabungKe;
     }
 
     /**
@@ -1003,8 +1022,9 @@ final class HasilLomba
 
         foreach ($this->daftarNomor($hanyaTerbit) as $ku) {
             foreach ($ku['nomor'] as $n) {
-                // Nomor yang tidak dilombakan keluar dari klasemen (F11-03).
-                if (! $n['final'] || ! $n['dilombakan']) {
+                // Nomor yang tidak dilombakan keluar dari klasemen (F11-03); nomor
+                // komponen juga, juaranya dari nomor gabungan (F17-01, K330).
+                if (! $n['final'] || ! $n['dilombakan'] || $n['gabung_ke'] !== null) {
                     continue;
                 }
 

@@ -1015,7 +1015,7 @@ final class IndeksKonten
                         $baris = $b['nama'] . ($h['seri'] === null ? '' : ' heat ' . $h['seri']) . ': ' . ($isi === '' ? 'tanpa prestasi' : 'prestasi ' . $isi);
 
                         if ($h['peringkat'] !== null) {
-                            $baris .= ', peringkat ' . $h['peringkat'] . ($b['final'] && $h['peringkat'] <= 3 ? ' (juara ' . $h['peringkat'] . ')' : '');
+                            $baris .= ', peringkat ' . $h['peringkat'] . ($b['final'] && $h['peringkat'] <= 3 && $n['gabung_ke'] === null ? ' (juara ' . $h['peringkat'] . ')' : '');
                         }
 
                         $peserta[$h['kunci']]['babak'][] = $baris . ($h['rekor'] ? ', rekor kejuaraan baru' : '');

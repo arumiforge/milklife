@@ -105,7 +105,8 @@ final class HasilLengkapTest extends UjiBasisData
         $this->assertStringContainsString('7,30', $biasa);
         $this->assertStringNotContainsString('3:38', $biasa);
 
-        $lengkap = $this->xpathDari($this->get('hasil/lengkap'))->query('//main')->item(0)->textContent;
+        // Hari Final ditulis langsung: `hasil/lengkap` membuka hari ini selama masa lomba.
+        $lengkap = $this->xpathDari($this->get('hasil/lengkap/kamis-10-des'))->query('//main')->item(0)->textContent;
         $this->assertStringContainsString('3:38.25', $lengkap);
         $this->assertStringNotContainsString("03'38", $lengkap);
 
