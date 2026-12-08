@@ -104,7 +104,7 @@ final class UnduhanRekapUpp
             'margin_footer' => 7,
         ] + BingkaiBuku::opsiHuruf());
         $mpdf->use_kwt = true;
-        $mpdf->SetTitle(count($rekap) === 1 ? self::judulBerkas($rekap[0]) : 'Rekap juara UPP ' . (isset($rekap[0]) ? JadwalPertandingan::namaHari($rekap[0]['butir']['tanggal']) : ''));
+        $mpdf->SetTitle(count($rekap) === 1 ? self::judulBerkas($rekap[0]) : 'Rekap juara ' . Istilah::laporan('upp') . ' ' . (isset($rekap[0]) ? JadwalPertandingan::namaHari($rekap[0]['butir']['tanggal']) : ''));
         $mpdf->WriteHTML(self::html($rekap));
 
         return $mpdf->Output('', 'S');
@@ -190,6 +190,6 @@ final class UnduhanRekapUpp
      */
     private static function judulBerkas(array $rekap): string
     {
-        return 'Rekap juara UPP ' . $rekap['waktu'];
+        return 'Rekap juara ' . Istilah::laporan('upp') . ' ' . $rekap['waktu'];
     }
 }

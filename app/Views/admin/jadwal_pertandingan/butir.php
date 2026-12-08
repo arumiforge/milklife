@@ -2,6 +2,7 @@
 /**
  * Formulir satu butir jadwal (F13-04, K220, K221): UPP (upacara penyerahan
  * piala), ISHOMA (Istirahat, Sholat, dan Makan, K252), atau komponen Trilomba.
+ * Sebutan UPP dan ISHOMA dari Pengaturan > Istilah kelompok Jadwal (K321).
  * `admin/jadwal-pertandingan/butir/tambah?jenis=upp` dan
  * `admin/jadwal-pertandingan/butir/{id}`; data dari
  * `Admin\JadwalPertandinganController::formulirButir()`.
@@ -24,6 +25,7 @@
 
 use App\Libraries\Hasil\ButirJadwal;
 use App\Libraries\Hasil\JadwalPertandingan;
+use App\Libraries\Istilah;
 use App\Models\NomorLombaModel;
 
 $baru  = $butir === null;
@@ -32,7 +34,11 @@ $nilai = static function (string $kunci, string $asal = '') use ($isian): string
 };
 $jenis = $nilai('jenis', (string) ($butir['jenis'] ?? 'upp'));
 $jenis = isset(ButirJadwal::JENIS[$jenis]) ? $jenis : 'upp';
-$judul = $baru ? 'Tambah ' . (['upp' => 'UPP', 'ishoma' => 'ISHOMA', 'komponen' => 'komponen Trilomba'][$jenis]) : 'Ubah ' . $butir['judul'];
+// Sebutan UPP dan ISHOMA dari Pengaturan > Istilah (K321).
+$upp     = Istilah::web('upp');
+$ishoma  = Istilah::web('ishoma');
+$sebutan = ButirJadwal::sebutan();
+$judul   = $baru ? 'Tambah ' . (['upp' => $upp, 'ishoma' => $ishoma, 'komponen' => 'komponen Trilomba'][$jenis]) : 'Ubah ' . $butir['judul'];
 $aksi  = site_url('admin/jadwal-pertandingan/butir' . ($baru ? '' : '/' . $butir['id']));
 
 $dipilih = array_key_exists('nomor', $isian) && is_array($isian['nomor'])
@@ -74,10 +80,10 @@ foreach ($nomor as $n) {
             <fieldset>
                 <legend class="<?= $kelasLabel ?>">Jenis</legend>
                 <div class="flex flex-wrap gap-2">
-                    <?php foreach (ButirJadwal::JENIS as $kode => $sebutan) : ?>
+                    <?php foreach ($sebutan as $kode => $label) : ?>
                         <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm font-semibold text-gray-900 has-checked:border-gray-900 has-checked:bg-gray-50">
                             <input type="radio" name="jenis" value="<?= $kode ?>" class="size-4 border-gray-300 text-primary-700 focus:ring-primary-300"<?= $kode === $jenis ? ' checked' : '' ?> data-pilih-jenis>
-                            <?= esc($sebutan) ?>
+                            <?= esc($label) ?>
                         </label>
                     <?php endforeach ?>
                 </div>
@@ -85,7 +91,7 @@ foreach ($nomor as $n) {
             </fieldset>
         <?php else : ?>
             <input type="hidden" name="jenis" value="<?= esc($jenis, 'attr') ?>" data-pilih-jenis>
-            <p class="text-sm text-gray-700">Jenis: <span class="font-semibold text-gray-900"><?= esc(ButirJadwal::JENIS[$jenis]) ?></span></p>
+            <p class="text-sm text-gray-700">Jenis: <span class="font-semibold text-gray-900"><?= esc($sebutan[$jenis]) ?></span></p>
         <?php endif ?>
 
         <div class="grid gap-4 sm:grid-cols-2 lg:max-w-xl">
@@ -112,7 +118,7 @@ foreach ($nomor as $n) {
                     'nama'    => 'jam',
                     'id'      => 'butir-jam',
                     'nilai'   => $nilai('jam', (string) ($butir['jam'] ?? '')),
-                    'bantuan' => 'Contoh: 11.30. ISHOMA boleh tanpa jam; tampil di akhir sesi pertama hari itu.',
+                    'bantuan' => 'Contoh: 11.30. ' . $ishoma . ' boleh tanpa jam; tampil di akhir sesi pertama hari itu.',
                     'galat'   => $galat['jam'] ?? null,
                 ]) ?>
             </div>
@@ -152,7 +158,7 @@ foreach ($nomor as $n) {
         <div class="space-y-4" data-bagian-jenis="upp">
             <fieldset>
                 <legend class="<?= $kelasLabel ?>">Nomor lomba yang menerima piala</legend>
-                <p id="butir-nomor-bantuan" class="mb-2 text-sm text-gray-600">Centang nomor dari hari mana pun. Di jadwal, nomor putra dan putri yang sama digabung, misalnya "Lari 1000 m Putra dan Putri KU 12". Satu nomor hanya di satu UPP: nomor yang sudah masuk UPP lain diberi keterangan.</p>
+                <p id="butir-nomor-bantuan" class="mb-2 text-sm text-gray-600">Centang nomor dari hari mana pun. Di jadwal, nomor putra dan putri yang sama digabung, misalnya "Lari 1000 m Putra dan Putri KU 12". Satu nomor hanya di satu <?= esc($upp) ?>: nomor yang sudah masuk <?= esc($upp) ?> lain diberi keterangan.</p>
                 <?= $pesan('nomor') ?>
                 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <?php foreach ($perKu as $ku => $daftar) : ?>
@@ -182,7 +188,7 @@ foreach ($nomor as $n) {
         <div class="lg:max-w-3xl" data-bagian-jenis="upp ishoma">
             <label for="butir-teks" class="<?= $kelasLabel ?>">Teks tambahan</label>
             <input type="text" id="butir-teks" name="teks" class="<?= kelas_isian(isset($galat['teks'])) ?>" value="<?= esc($nilai('teks', (string) ($butir['teks'] ?? '')), 'attr') ?>" maxlength="<?= ButirJadwal::TEKS_MAKSIMAL ?>" placeholder="Boleh kosong"<?= $tanda('teks', 'butir-teks-bantuan') ?>>
-            <p id="butir-teks-bantuan" class="mt-1 text-sm text-gray-600">Misalnya "Juara Umum KU 10, 12, 15, 18" untuk UPP, atau tempat makan untuk ISHOMA.</p>
+            <p id="butir-teks-bantuan" class="mt-1 text-sm text-gray-600">Misalnya "Juara Umum KU 10, 12, 15, 18" untuk <?= esc($upp) ?>, atau tempat makan untuk <?= esc($ishoma) ?>.</p>
             <?= $pesan('teks') ?>
         </div>
 

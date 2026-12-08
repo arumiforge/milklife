@@ -27,7 +27,8 @@ use Mpdf\Mpdf;
  *    Nomor lomba, Babak, **Hal.**; UPP baris tebal bergaris (Acara "UPP",
  *    Nomor lomba daftar nomornya, Hal. kosong), ISHOMA baris pemisah rata
  *    tengah, lalu ringkasan "Upacara Penghormatan Pemenang (UPP)" per hari
- *    (K283). Hal. dihitung dua lintasan (`BingkaiBuku::denganHal()`);
+ *    (K283). Sebutan UPP dan ISHOMA dari label laporan Istilah kelompok
+ *    Jadwal (`sebutanUpp()`, `judulUpp()`, `ishoma()`, K321). Hal. dihitung dua lintasan (`BingkaiBuku::denganHal()`);
  * 3. **daftar start** setiap acara urut hari, jam, lalu kode (K284), tiap
  *    acara mulai halaman baru. Babak dan komponen Trilomba masing-masing
  *    satu acara, seperti di jadwal. Isinya menurut Cara start (K272) dan
@@ -57,7 +58,12 @@ final class BukuAcara
 {
     public const JUDUL_JADWAL = 'JADWAL PERLOMBAAN';
     public const JUDUL_ACARA  = 'DAFTAR START DAN PENCATATAN HASIL';
-    public const JUDUL_UPP    = 'UPACARA PENGHORMATAN PEMENANG (UPP)';
+    /**
+     * Judul ringkasan UPP dan baris ISHOMA selama Istilah masih bawaan;
+     * yang tercetak dari `judulUpp()` dan `ishoma()` (K321).
+     */
+    public const JUDUL_UPP = 'UPACARA PENGHORMATAN PEMENANG (UPP)';
+
     public const ISHOMA       = 'ISHOMA — Istirahat, Sholat, dan Makan';
     public const BELUM_DIBAGI = 'Daftar start dicetak setelah pembagian.';
     public const LANJUTAN     = 'Lanjutan';
@@ -492,7 +498,37 @@ final class BukuAcara
      */
     public static function htmlJadwal(array $hari, ?array $hal, string $kertas = KertasPdf::A4): string
     {
-        return view('admin/buku_acara_pdf/_jadwal', ['hari' => $hari, 'hal' => $hal, 'ishoma' => self::ISHOMA, 'judulUpp' => self::JUDUL_UPP], ['saveData' => false, 'debug' => false]);
+        return view('admin/buku_acara_pdf/_jadwal', ['hari' => $hari, 'hal' => $hal, 'upp' => self::sebutanUpp(), 'ishoma' => self::ishoma(), 'judulUpp' => self::judulUpp()], ['saveData' => false, 'debug' => false]);
+    }
+
+    /**
+     * Singkatan UPP di kolom Acara (label laporan Istilah, K321).
+     */
+    public static function sebutanUpp(): string
+    {
+        return Istilah::laporan('upp');
+    }
+
+    /**
+     * Judul ringkasan UPP: "UPACARA PENGHORMATAN PEMENANG (UPP)" selama
+     * kepanjangan UPP masih bawaan (sebutan buku panitia), selain itu
+     * kepanjangan dan singkatan dari Istilah, huruf besar (K321).
+     */
+    public static function judulUpp(): string
+    {
+        $singkat = Istilah::laporan('upp');
+        $panjang = Istilah::atau('upp_panjang', 'Upacara penghormatan pemenang', 'laporan');
+
+        return mb_strtoupper(mb_strtolower($panjang) === mb_strtolower($singkat) ? $singkat : $panjang . ' (' . $singkat . ')');
+    }
+
+    /**
+     * Baris ISHOMA: "ISHOMA — Istirahat, Sholat, dan Makan" (label laporan
+     * Istilah, K321).
+     */
+    public static function ishoma(): string
+    {
+        return ButirJadwal::judul(['jenis' => 'ishoma'], '', 'laporan');
     }
 
     /**

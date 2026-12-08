@@ -15,7 +15,8 @@
  * - Sesi lomba (K219): tiap sesi satu baris formulir; nomor Sesi 1, 2, …
  *   diberi sendiri menurut hari lalu jam mulai. Tambah sesi di baris akhir.
  * - UPP, ISHOMA, komponen Trilomba (K220, K221): tombol tambah; isinya
- *   diubah di `butir.php`, jam dan harinya di tabel.
+ *   diubah di `butir.php`, jam dan harinya di tabel. Sebutan UPP dan
+ *   ISHOMA dari Pengaturan > Istilah kelompok Jadwal (K321).
  * - Tab hari (F15-36, K304 butir 5): `komponen('tab')` di kepala tabel,
  *   satu tab per hari yang punya baris ditambah "Belum dijadwalkan"; alamat
  *   `?hari=<Y-m-d>` atau `?hari=belum`. Formulir dan tombol Simpan jadwal
@@ -57,8 +58,10 @@
  * @var bool                                      $adaImpor   ada berkas Excel yang menunggu disimpan
  */
 
+use App\Libraries\Hasil\ButirJadwal;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
+use App\Libraries\Istilah;
 
 $kelasLabelKecil = 'mb-0.5 block text-xs font-semibold text-gray-700';
 $kelasCentang    = 'invisible size-5 rounded border-gray-300 text-primary-700 focus:ring-primary-300';
@@ -66,6 +69,9 @@ $kelasCentang    = 'invisible size-5 rounded border-gray-300 text-primary-700 fo
 // ikon-sprite: save check download trophy external-link list-ordered calendar-x upload file-spreadsheet award utensils plus trash-2 triangle-alert book-open printer
 $terjadwal      = count(array_filter($babak, static fn (array $b): bool => $b['tanggal'] !== null));
 $rentangTanggal = JadwalPertandingan::rentangIsian($kini);
+// Sebutan UPP dan ISHOMA dari Pengaturan > Istilah (K321).
+$upp    = Istilah::web('upp');
+$ishoma = Istilah::web('ishoma');
 
 // "Rabu, 9 Des" dari 'Y-m-d'.
 $hariPendek = static function (string $tanggal): string {
@@ -156,7 +162,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
     <p class="text-gray-700">
-        Satu baris berisi satu babak di <a href="<?= site_url('admin/hasil') ?>" class="font-semibold text-primary-700 underline">Hasil lomba</a>, ditambah UPP, ISHOMA, dan komponen Trilomba.
+        Satu baris berisi satu babak di <a href="<?= site_url('admin/hasil') ?>" class="font-semibold text-primary-700 underline">Hasil lomba</a>, ditambah <?= esc($upp) ?>, <?= esc($ishoma) ?>, dan komponen Trilomba.
         Babak tanpa hari belum tampil di halaman Jadwal. Status Selesai muncul sendiri setelah hasil nomornya diterbitkan.
     </p>
 
@@ -255,11 +261,11 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
 
         <div class="space-y-4">
             <section id="butir-jadwal" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-butir-jadwal">
-                <h2 id="judul-butir-jadwal" class="text-lg font-bold text-gray-900">UPP, ISHOMA, dan komponen Trilomba</h2>
-                <p class="mt-1 text-sm text-gray-600">Tampil di jadwal menurut jamnya. UPP (upacara penyerahan piala) berisi nomor lomba dari hari mana pun dan teks bebas. Komponen Trilomba punya kode dan jam sendiri; hasilnya tetap satu babak Final.</p>
-                <p class="mt-2 text-sm text-gray-800">Sekarang ada <?= (int) ($jumlahButir['upp'] ?? 0) ?> UPP, <?= (int) ($jumlahButir['ishoma'] ?? 0) ?> ISHOMA, dan <?= (int) ($jumlahButir['komponen'] ?? 0) ?> komponen.</p>
+                <h2 id="judul-butir-jadwal" class="text-lg font-bold text-gray-900"><?= esc($upp) ?>, <?= esc($ishoma) ?>, dan komponen Trilomba</h2>
+                <p class="mt-1 text-sm text-gray-600">Tampil di jadwal menurut jamnya. <?= esc(ButirJadwal::judul(['jenis' => 'upp'])) ?> berisi nomor lomba dari hari mana pun dan teks bebas. Komponen Trilomba punya kode dan jam sendiri; hasilnya tetap satu babak Final.</p>
+                <p class="mt-2 text-sm text-gray-800">Sekarang ada <?= (int) ($jumlahButir['upp'] ?? 0) ?> <?= esc($upp) ?>, <?= (int) ($jumlahButir['ishoma'] ?? 0) ?> <?= esc($ishoma) ?>, dan <?= (int) ($jumlahButir['komponen'] ?? 0) ?> komponen.</p>
                 <div class="mt-3 flex flex-wrap gap-2">
-                    <?php foreach (['upp' => ['Tambah UPP', 'award'], 'ishoma' => ['Tambah ISHOMA', 'utensils'], 'komponen' => ['Tambah komponen', 'plus']] as $jenis => [$label, $ikon]) : ?>
+                    <?php foreach (['upp' => ['Tambah ' . $upp, 'award'], 'ishoma' => ['Tambah ' . $ishoma, 'utensils'], 'komponen' => ['Tambah komponen', 'plus']] as $jenis => [$label, $ikon]) : ?>
                         <?= komponen('tombol', ['label' => $label, 'href' => site_url('admin/jadwal-pertandingan/butir/tambah') . '?jenis=' . $jenis, 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => $ikon]) ?>
                     <?php endforeach ?>
                 </div>
@@ -268,7 +274,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
             <details id="excel-jadwal" class="rounded-2xl border border-gray-200 bg-white shadow-lembut"<?= $adaImpor ? ' open' : '' ?>>
                 <summary class="flex min-h-11 cursor-pointer items-center p-4 text-lg font-bold text-gray-900 sm:px-5">Excel jadwal panitia</summary>
                 <div class="border-t border-gray-200 p-4 sm:p-5">
-                    <p class="text-sm text-gray-600">Satu baris untuk satu heat: tanggal, nomor heat, waktu mulai, nomor lomba, putra/putri, KU, dan babak. Anda melihat pratinjaunya dulu sebelum disimpan. Hasil yang sudah diisi juri tidak berubah. Sesi, UPP, dan ISHOMA tidak dibaca dari Excel; aturlah di halaman ini.</p>
+                    <p class="text-sm text-gray-600">Satu baris untuk satu heat: tanggal, nomor heat, waktu mulai, nomor lomba, putra/putri, KU, dan babak. Anda melihat pratinjaunya dulu sebelum disimpan. Hasil yang sudah diisi juri tidak berubah. Sesi, <?= esc($upp) ?>, dan <?= esc($ishoma) ?> tidak dibaca dari Excel; aturlah di halaman ini.</p>
                     <div class="mt-3">
                         <?= komponen('tombol_unduh', ['jenis' => 'excel', 'href' => site_url('admin/jadwal-pertandingan/contoh'), 'label' => 'Unduh contoh Excel jadwal panitia (kosong)', 'teks' => 'Unduh contoh kosong', 'tambat' => 'awal', 'atribut' => ['data-unduh-contoh-jadwal' => '']]) ?>
                     </div>

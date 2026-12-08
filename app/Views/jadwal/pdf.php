@@ -10,7 +10,8 @@
  *
  * Baris judul sesi bernomor lintas hari (F13-04, K219), lalu baris urut jam:
  * babak, komponen Trilomba dengan kodenya (K221), serta UPP (jam tebal,
- * judul tebal dan isinya) dan ISHOMA (rata tengah, tebal) di tempat jamnya.
+ * judul tebal dan isinya) dan ISHOMA (rata tengah, tebal) di tempat jamnya,
+ * judulnya label laporan Istilah kelompok Jadwal (`judul_laporan`, K321).
  *
  * Istilah (F15-13): judul kolom Putra/Putri dan KU, isi putra/putri,
  * kelompok umur, nama babak, dan "Heat n" memakai label laporan Pengaturan >
@@ -94,12 +95,12 @@ $jumlah  = count($kolom);
                 <?php if ($r['jenis'] === 'upp') : ?>
                     <tr class="upp">
                         <?php if ($jamUpp > 0) : ?><td<?= $jamUpp > 1 ? ' colspan="2"' : '' ?> class="tebal"><?= esc($jam) ?></td><?php endif ?>
-                        <td colspan="<?= $jumlah - $jamUpp ?>"><b><?= $jamUpp === 0 && $jam !== '' ? esc($jam) . ' ' : '' ?><?= esc($r['butir']['judul']) ?></b><?php if ($r['butir']['isi'] !== '') : ?><br><?= esc($r['butir']['isi']) ?><?php endif ?></td>
+                        <td colspan="<?= $jumlah - $jamUpp ?>"><b><?= $jamUpp === 0 && $jam !== '' ? esc($jam) . ' ' : '' ?><?= esc($r['butir']['judul_laporan'] ?? $r['butir']['judul']) ?></b><?php if ($r['butir']['isi'] !== '') : ?><br><?= esc($r['butir']['isi']) ?><?php endif ?></td>
                     </tr>
                     <?php continue ?>
                 <?php endif ?>
                 <?php if ($r['jenis'] === 'ishoma') : ?>
-                    <tr class="ishoma"><td colspan="<?= $jumlah ?>" align="center"><?= esc($r['butir']['judul']) ?><?php if ($jam !== '') : ?><br><?= esc($jam) ?><?php endif ?><?php if ($r['butir']['isi'] !== '') : ?><br><span style="font-weight: normal;"><?= esc($r['butir']['isi']) ?></span><?php endif ?></td></tr>
+                    <tr class="ishoma"><td colspan="<?= $jumlah ?>" align="center"><?= esc($r['butir']['judul_laporan'] ?? $r['butir']['judul']) ?><?php if ($jam !== '') : ?><br><?= esc($jam) ?><?php endif ?><?php if ($r['butir']['isi'] !== '') : ?><br><span style="font-weight: normal;"><?= esc($r['butir']['isi']) ?></span><?php endif ?></td></tr>
                     <?php continue ?>
                 <?php endif ?>
                 <?php $isi = $baris[$gi . '-' . $ri] ?? null ?>

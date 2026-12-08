@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Hasil;
 
+use App\Libraries\Istilah;
 use App\Libraries\Panel\RiwayatAdmin;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Database\BaseConnection;
@@ -1504,7 +1505,7 @@ final class JadwalPertandingan
             }
 
             foreach (ButirJadwal::nomorBelumDilombakan($u, $terakhir) as $l) {
-                $tanda['butir-' . $u['id']][] = 'UPP sebelum lomba ' . ($lomba['nama'][$l['nomor_id']] ?? '') . '.';
+                $tanda['butir-' . $u['id']][] = Istilah::web('upp') . ' sebelum lomba ' . ($lomba['nama'][$l['nomor_id']] ?? '') . '.';
                 $daftar[] = ['pesan' => ButirJadwal::pesanBelumDilombakan($u, $lomba['nama'][$l['nomor_id']] ?? 'nomor ini', $l), 'tautan' => site_url('admin/jadwal-pertandingan/butir/' . $u['id'])];
             }
         }
@@ -1529,7 +1530,7 @@ final class JadwalPertandingan
 
         foreach ($butir as $u) {
             if ($u['jenis'] === 'upp' && $u['nomor'] === [] && trim($u['teks']) === '') {
-                $daftar[] = ['pesan' => 'UPP ' . self::namaHari($u['tanggal']) . ($u['jam'] === null ? '' : ' pukul ' . jam_id($u['jam'])) . ' belum berisi. Pilih nomor lomba yang menerima piala.', 'tautan' => site_url('admin/jadwal-pertandingan/butir/' . $u['id'])];
+                $daftar[] = ['pesan' => ButirJadwal::labelUpp($u) . ' belum berisi. Pilih nomor lomba yang menerima piala.', 'tautan' => site_url('admin/jadwal-pertandingan/butir/' . $u['id'])];
             }
         }
 

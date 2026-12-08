@@ -15,6 +15,7 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\Rekor;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\IsiHalamanDepan;
+use App\Libraries\Istilah;
 use App\Libraries\ModeArsip;
 use App\Libraries\Pendaftaran\Regu;
 use App\Libraries\Pengumuman\JendelaKeputusan;
@@ -497,7 +498,7 @@ final class IndeksKonten
         }
 
         if (JadwalController::tampil()) {
-            $menu[] = ['Halaman Jadwal', 'Jadwal pertandingan per hari: jam tiap nomor lomba dan babak, ISHOMA, dan denah venue.', 'jadwal'];
+            $menu[] = ['Halaman Jadwal', 'Jadwal pertandingan per hari: jam tiap nomor lomba dan babak, ' . Istilah::web('ishoma') . ', dan denah venue.', 'jadwal'];
         }
 
         if ((new HasilLomba())->adaTerbit()) {
@@ -685,6 +686,7 @@ final class IndeksKonten
             $perHari[$b['tanggal']][] = [($b['jam'] ?? '99:99'), ($b['jam'] ?? '') . ' ' . $b['nomor_lengkap'] . ' ' . $b['babak']];
         }
 
+        // Judul UPP/ISHOMA dari Istilah (K321); "(ISHOMA, istirahat)" tetap sebagai kata kunci pencarian.
         foreach ((new ButirJadwal())->semua() as $b) {
             $perHari[$b['tanggal']][] = [($b['jam'] ?? '99:99'), ($b['jam'] ?? '') . ' ' . $b['judul'] . ($b['jenis'] === 'ishoma' ? ' (ISHOMA, istirahat)' : '') . ' ' . $b['isi']];
         }

@@ -5,6 +5,7 @@ namespace App\Libraries\Panel;
 use App\Controllers\Admin\Pengaturan\BerandaPengaturanController;
 use App\Libraries\BukaTutupPendaftaran;
 use App\Libraries\DataKelengkapan;
+use App\Libraries\Istilah;
 use App\Libraries\SesiAdmin;
 use CodeIgniter\I18n\Time;
 use Throwable;
@@ -85,11 +86,11 @@ final class MenuAdmin
             // Jadwal pertandingan (F9-07), heat dan lintasan (F9-08).
             ['label' => 'Jadwal pertandingan', 'ikon' => 'calendar-clock', 'alamat' => 'admin/jadwal-pertandingan'],
             ['label' => 'Heat dan lintasan', 'ikon' => 'list-ordered', 'alamat' => 'admin/seri'],
-            // Lembar juri (F9-09), isian wasit (F13-02, K223), rekap juara per UPP (F15-17, K276).
+            // Lembar juri (F9-09), isian wasit (F13-02, K223), rekap juara per UPP (F15-17, K276; sebutan dari Istilah, K321).
             ['label' => 'Juri dan wasit', 'ikon' => 'clipboard-pen', 'alamat' => 'admin/juri', 'tab' => [
                 ['label' => 'Lembar juri', 'alamat' => 'admin/juri'],
                 ['label' => 'Isian wasit', 'alamat' => 'admin/wasit'],
-                ['label' => 'Rekap UPP', 'alamat' => 'admin/rekap-upp'],
+                ['label' => 'Rekap ' . Istilah::web('upp'), 'alamat' => 'admin/rekap-upp'],
             ]],
             // Daftar ulang seperti daftar hadir saat ofisial mengambil BIB (F12-01, K195).
             ['label' => 'Daftar ulang', 'ikon' => 'check', 'alamat' => 'admin/daftar-ulang', 'tab' => [
