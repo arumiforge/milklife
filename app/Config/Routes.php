@@ -601,5 +601,15 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         $routes->post('istilah', 'IstilahController::simpan');
         $routes->post('istilah/paket', 'IstilahController::paket');
         // ---------- Akhir istilah ----------
+
+        // ---------- Sponsor (F15-40) ----------
+        $routes->get('sponsor', 'SponsorController::index');
+        $routes->post('sponsor', 'SponsorController::buat');
+        $routes->get('sponsor/(:num)/ubah', 'SponsorController::ubah/$1');
+        $routes->post('sponsor/(:num)', 'SponsorController::perbarui/$1');
+        $routes->post('sponsor/(:num)/hapus', 'SponsorController::hapus/$1');
+        $routes->post('sponsor/(:num)/tampil', 'SponsorController::tampil/$1');
+        $routes->post('sponsor/(:num)/(naik|turun)', 'SponsorController::pindah/$1/$2');
+        // ---------- Akhir sponsor ----------
     });
 });

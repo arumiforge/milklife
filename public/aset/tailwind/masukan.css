@@ -2454,3 +2454,163 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     }
 }
 /* ===== akhir F15-37 ===================================================== */
+
+/* ===== F15-40: pembuka tenang, kolase, dan sponsor (K314, K315) ====== */
+/* `app/Views/beranda/_kepala.php`, `aset/js/carousel-beranda.js`,
+   `app/Views/tata_letak/_sponsor.php`. */
+
+/* Latar putih berkisi abu-abu sangat tipis (#f1f5f9 tiap 48 px). */
+.pembuka-kisi {
+    background-color: #fff;
+    background-image:
+        linear-gradient(to right, #f1f5f9 1px, transparent 1px),
+        linear-gradient(to bottom, #f1f5f9 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-position: center top;
+}
+
+/* Pembuka paling atas tanpa teks berjalan: kisi naik ke belakang kepala
+   `fixed` yang tanpa latar di posisi atas (F15-30), jadi tidak ada pita
+   abu-abu di antara kepala dan pembuka. */
+.ada-kepala-publik:not(:has([data-teks-berjalan])) #isi > .pembuka-tenang:first-child {
+    margin-top: calc(-1 * var(--tinggi-kepala, 72px));
+}
+
+.ada-kepala-publik:not(:has([data-teks-berjalan])) #isi > .pembuka-tenang:first-child > .pembuka-kisi {
+    padding-top: var(--tinggi-kepala, 72px);
+}
+
+/* Bidang kolase sekitar 4 : 3,6, sudut luar membulat 22 px. */
+.kolase-foto {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+    aspect-ratio: 4 / 3.6;
+    overflow: hidden;
+    border-radius: 22px;
+}
+
+@media (max-width: 39.99rem) {
+    .kolase-foto {
+        aspect-ratio: auto;
+        height: 330px;
+    }
+}
+
+.kolase-kotak {
+    position: absolute;
+    overflow: hidden;
+    background-color: #e2e8f0;
+    outline: none;
+}
+
+.kolase-kotak:focus-visible {
+    box-shadow: inset 0 0 0 4px var(--color-primary-300, #93c5fd);
+}
+
+.kolase-foto-isi {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    transition: opacity 0.7s ease-in-out;
+}
+
+.kolase-foto-isi[data-pudar] {
+    opacity: 0;
+}
+
+/* Empat kotak (posisi dalam persen bidang). Tepi dalam yang bertemu dipotong
+   sejajar, miring sekitar 11 derajat, dengan celah sekitar 8 px. */
+.kolase-4 .kolase-kotak-1 { left: 0; top: 0; width: 66%; height: 64%; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); }
+.kolase-4 .kolase-kotak-2 { right: 0; top: 0; width: 40%; height: 44%; clip-path: polygon(20% 0, 100% 0, 100% 100%, 1.9% 100%); }
+.kolase-4 .kolase-kotak-3 { right: 0; top: 46%; width: 50%; height: 54%; clip-path: polygon(20.8% 0, 100% 0, 100% 100%, 3% 100%); }
+.kolase-4 .kolase-kotak-4 { left: 0; top: 66%; width: 56%; height: 34%; clip-path: polygon(0 0, 98.4% 0, 88.4% 100%, 0 100%); }
+
+/* Tiga kotak: satu besar di kiri setinggi bidang, dua bertumpuk di kanan. */
+.kolase-3 .kolase-kotak-1 { left: 0; top: 0; width: 60%; height: 100%; clip-path: polygon(0 0, 100% 0, 72.5% 100%, 0 100%); }
+.kolase-3 .kolase-kotak-2 { right: 0; top: 0; width: 56%; height: 48%; clip-path: polygon(32.1% 0, 100% 0, 100% 100%, 18% 100%); }
+.kolase-3 .kolase-kotak-3 { right: 0; top: 50%; width: 56%; height: 50%; clip-path: polygon(17.4% 0, 100% 0, 100% 100%, 2.7% 100%); }
+
+/* Satu foto memenuhi bidang. */
+.kolase-1 .kolase-kotak-1 { inset: 0; }
+
+/* Dua garis miring kecil di celah sebagai aksen. */
+.kolase-aksen {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: 2px;
+    transform: skewX(-11deg);
+}
+
+.kolase-aksen-oranye { left: 61.5%; top: 49%; width: 1.4%; height: 20%; background-color: var(--color-oranye-500, #f97316); }
+.kolase-aksen-biru { left: 64.2%; top: 53%; width: 0.9%; height: 13%; background-color: var(--color-primary-900, #021f7b); }
+.kolase-3 .kolase-aksen-oranye { left: 55.5%; top: 53%; }
+.kolase-3 .kolase-aksen-biru { left: 58.2%; top: 57%; }
+
+/* Keterangan foto tersembunyi; muncul (pudar + geser kecil) saat kotak
+   ditunjuk, difokus, atau disentuh (`data-keterangan-tampil`). */
+.kolase-keterangan {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 1;
+    padding: 0.5rem 0.875rem;
+    background-color: rgb(2 31 123 / 0.72);
+    color: #fff;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.kolase-kotak-1 .kolase-keterangan,
+.kolase-kotak-4 .kolase-keterangan {
+    padding-inline-end: 18%;
+}
+
+.kolase-kotak-2 .kolase-keterangan,
+.kolase-kotak-3 .kolase-keterangan {
+    padding-inline-start: 10%;
+}
+
+.kolase-1 .kolase-keterangan {
+    padding-inline: 0.875rem;
+}
+
+@media (hover: hover) {
+    .kolase-kotak:hover .kolase-keterangan {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.kolase-kotak:focus-visible .kolase-keterangan,
+.kolase-kotak[data-keterangan-tampil] .kolase-keterangan {
+    opacity: 1;
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kolase-foto-isi,
+    .kolase-keterangan {
+        transition: none;
+    }
+}
+
+/* Bagian "Didukung oleh" di atas kaki: logo setinggi seragam. */
+.sponsor-publik-kotak {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 5rem;
+    height: 100%;
+    padding: 0.75rem;
+    border: 1px solid #f1f5f9;
+    border-radius: 0.75rem;
+    background-color: #fff;
+}
+/* ===== akhir F15-40 ================================================= */

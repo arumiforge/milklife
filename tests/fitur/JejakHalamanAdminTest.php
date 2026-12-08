@@ -224,6 +224,8 @@ final class JejakHalamanAdminTest extends UjiBasisData
         $galeri = (int) $this->db->insertID();
         $this->db->table('teks_berjalan')->insert(['teks' => 'Teks karangan', 'urutan' => 1]);
         $teksBerjalan = (int) $this->db->insertID();
+        $this->db->table('sponsor')->insert(['nama' => 'Sponsor Karangan', 'logo' => '', 'urutan' => 1, 'tampil' => 1]);
+        $sponsor = (int) $this->db->insertID();
         $this->db->table('rekor')->insert(['nomor_lomba_id' => $this->idInduk['lari60putra'], 'kelompok_umur' => 'KU 10', 'nomor' => 'Lari 60 m putra', 'kategori' => 'putra', 'jenis_hasil' => 'waktu', 'cara_waktu' => 'elektronik', 'prestasi' => 950, 'atlet' => 'ATLET KARANGAN', 'sekolah' => 'SD KARANGAN', 'seri' => 'Seri 2']);
         $rekor = (int) $this->db->insertID();
         $this->db->table('bib_khusus')->insert(['kelompok_umur_id' => $this->idInduk['ku10'], 'nomor_dada' => '2901', 'nama' => 'Tamu Karangan', 'dibuat_pada' => '2026-12-04 08:00:00']);
@@ -255,6 +257,7 @@ final class JejakHalamanAdminTest extends UjiBasisData
             'bantuan ([0-9]+)'                       => $faq,
             'galeri ([0-9]+)'                        => $galeri,
             'teks-berjalan ([0-9]+)'                 => $teksBerjalan,
+            'sponsor ([0-9]+)'                       => $sponsor,
             'akun-juri ([0-9]+)'                     => $juri,
             'rekor ([0-9]+)'                         => $rekor,
             'bib-khusus ([0-9]+)'                    => $bibKhusus,

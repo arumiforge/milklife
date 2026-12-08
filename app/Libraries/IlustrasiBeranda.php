@@ -16,7 +16,7 @@ use InvalidArgumentException;
  * Nomor campuran, tanpa jenis kelamin, atau berkas putra/putri yang belum ada
  * memakai gambar lama `nomor/<nama>.webp` (G9-05/G10-05).
  *
- *     IlustrasiBeranda::alamat('gambar/beranda/tokoh-lari.webp'); // alamat aset, atau null bila belum ada
+ *     IlustrasiBeranda::alamat('gambar/beranda/latar-lintasan.webp'); // alamat aset, atau null bila belum ada
  *     IlustrasiBeranda::nomor('Lompat Jauh');                     // alamat gambar/nomor/lompat-jauh.webp, atau null
  *     IlustrasiBeranda::nomor('Lompat Jauh', 'Putra');            // lompat-jauh-putra.webp bila ada, selain itu lompat-jauh.webp
  */

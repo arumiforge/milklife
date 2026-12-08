@@ -83,12 +83,8 @@ final class HalamanDepanKepalaTest extends UjiBasisData
 
         $this->assertSame(0, $xpath->query('//section[@id="pembuka"]//img[contains(@alt, "Logo")]')->length);
 
-        // K191: logo persegi juga di kanan judul hero, hanya di bawah lg, sebagai hiasan (alt kosong).
-        $logoJudul = $xpath->query('//section[@id="pembuka"]//img[@data-logo-judul]');
-        $this->assertSame(1, $logoJudul->length);
-        $this->assertSame(base_url($jalur['logo_persegi']), $logoJudul->item(0)->getAttribute('src'));
-        $this->assertSame('', $logoJudul->item(0)->getAttribute('alt'));
-        $this->assertContains('lg:hidden', explode(' ', $logoJudul->item(0)->getAttribute('class')));
+        // Logo di kanan judul hero dihapus (F15-40): logo cukup di kepala halaman.
+        $this->assertSame(0, $xpath->query('//section[@id="pembuka"]//img[@data-logo-judul]')->length);
 
         foreach ($xpath->query('//footer//img[@data-kaki-logo]') as $img) {
             $logo[] = [$img->getAttribute('src'), $img->getAttribute('alt'), $img->getAttribute('width')];
@@ -162,8 +158,8 @@ final class HalamanDepanKepalaTest extends UjiBasisData
         $this->assertSame(0, $xpath->query('//section[@id="pembuka"]//*[@data-pembuka-seri or contains(concat(" ", @class, " "), " alis ")]')->length);
         $this->assertSame('Hari lomba 9–12 Desember 2026 Lokasi Supersoccer Arena, Kudus', $this->teksDibaca($xpath->query('//*[@data-pembuka-waktu]')->item(0)));
 
-        // Pita fakta (F10-06): "9–12 Desember" besar di atas tahun; tahun tidak ada di judul (permintaan 20).
-        $this->assertSame('9–12 Desember', $this->teks($xpath, '//*[@data-pembuka-info]//*[@data-info-besar]'));
+        // Pita fakta (F15-40): tanggal lengkap dengan tahun; tahun tidak ada di judul (permintaan 20).
+        $this->assertSame('9–12 Desember 2026', $this->teks($xpath, '//*[@data-pembuka-info]//*[@data-info-besar]'));
         $this->assertStringNotContainsString('2026', $this->teks($xpath, '//h1[@id="judul-acara"]'));
     }
 
@@ -175,7 +171,7 @@ final class HalamanDepanKepalaTest extends UjiBasisData
         $xpath = $this->xpathDari($this->get('/'));
         $tautan = $xpath->query('//*[@data-pembuka-info]//a[@data-fakta-lokasi][@href="#lokasi"]')->item(0);
         $this->assertNotNull($tautan);
-        $this->assertSame('Supersoccer Arena', $this->teksDibaca($tautan));
+        $this->assertSame('Supersoccer Arena, Kudus', $this->teksDibaca($tautan));
         $this->assertSame(1, $xpath->query('//section[@id="lokasi"]')->length);
 
         // Tanpa peta tidak ada tautan ke bagian yang tidak ada.
@@ -185,28 +181,18 @@ final class HalamanDepanKepalaTest extends UjiBasisData
         $this->assertSame('Hari lomba 9–12 Desember 2026 Lokasi Supersoccer Arena, Kudus', $this->teksDibaca($xpath->query('//*[@data-pembuka-waktu]')->item(0)));
     }
 
-    public function testLokasiDisingkatDiPonsel(): void
+    public function testLokasiLengkapTanpaSingkatan(): void
     {
         $this->isiDataAcara();
 
-        // K179: di ponsel "Supersoccer Arena" tampil "SSA" supaya pita satu baris;
-        // nama lengkap tampil mulai layar sm dan tetap dibaca pembaca layar.
-        $xpath   = $this->xpathDari($this->get('/'));
-        $singkat = $xpath->query('//*[@data-pembuka-info]//*[@data-tempat-singkat]')->item(0);
-        $this->assertNotNull($singkat);
-        $this->assertSame('SSA', $this->teksSimpul($singkat));
-        $this->assertSame('true', $singkat->getAttribute('aria-hidden'));
-        $this->assertStringContainsString('sm:hidden', $singkat->getAttribute('class'));
-        $lengkap = $singkat->nextSibling;
-        $this->assertInstanceOf(DOMElement::class, $lengkap);
-        $this->assertSame('Supersoccer Arena', $this->teksSimpul($lengkap));
-        $this->assertStringContainsString('sr-only sm:not-sr-only', $lengkap->getAttribute('class'));
-
-        // Tempat lain tidak disingkat.
-        setting('Acara.tempat', 'Stadion Karangan, Kudus');
+        // F15-40: pita fakta bersusun di ponsel, jadi nama tempat tidak lagi disingkat "SSA" (K179 diganti).
         $xpath = $this->xpathDari($this->get('/'));
         $this->assertSame(0, $xpath->query('//*[@data-tempat-singkat]')->length);
-        $this->assertSame('Stadion Karangan', $this->teks($xpath, '//*[@data-pembuka-info]//a[@data-fakta-lokasi]'));
+        $this->assertSame('Supersoccer Arena, Kudus', $this->teks($xpath, '//*[@data-pembuka-info]//a[@data-fakta-lokasi]'));
+
+        setting('Acara.tempat', 'Stadion Karangan, Kudus');
+        $xpath = $this->xpathDari($this->get('/'));
+        $this->assertSame('Stadion Karangan, Kudus', $this->teks($xpath, '//*[@data-pembuka-info]//a[@data-fakta-lokasi]'));
     }
 
     public function testJudulDanTeksDariPengaturanDiEscape(): void
@@ -281,8 +267,8 @@ final class HalamanDepanKepalaTest extends UjiBasisData
         $this->lengkapiPengaturan();
 
         $this->assertKeadaan($this->xpathDari($this->get('/')), 'terbuka', 'Terbuka', 'Pendaftaran dibuka sampai 30 November 2026 pukul 23.59.');
-        // Pita fakta: tanggal tutup lengkap dengan tahun (permintaan 20, F10-06).
-        $this->assertSame('Batas pendaftaran 30 November 2026', $this->teks($this->xpathDari($this->get('/')), '//*[@data-keadaan-ringkas]'));
+        // Pita fakta: tanggal tutup lengkap dengan tahun (permintaan 20, F15-40).
+        $this->assertSame('Pendaftaran Dibuka sampai 30 November 2026', $this->teks($this->xpathDari($this->get('/')), '//*[@data-keadaan-ringkas]'));
 
         Time::setTestNow('2026-09-30 12:00:00', 'Asia/Jakarta');
         $this->assertKeadaan($this->xpathDari($this->get('/')), 'belum_dibuka', 'Belum dibuka', 'Pendaftaran dibuka 1 Oktober 2026.');

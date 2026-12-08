@@ -148,55 +148,88 @@ final class HalamanDepanCarouselTest extends UjiBasisData
         $hasil->assertOK();
         $xpath = $this->xpathDari($hasil);
 
-        // Slideshow sendiri (F10-06), bukan carousel Flowbite.
-        $carousel = $xpath->query('//section[@id="pembuka"]//*[@id="carousel-beranda"][@data-carousel-beranda]');
+        // Kolase empat kotak berpotongan miring (F15-40, K307 butir 1), bukan carousel Flowbite.
+        $carousel = $xpath->query('//section[@id="pembuka"]//*[@id="carousel-beranda"][@data-carousel-beranda][@data-kolase="4"]');
         $this->assertSame(1, $carousel->length);
         $this->assertSame('carousel', $carousel->item(0)->getAttribute('aria-roledescription'));
+        $this->assertSame('1,3,0,2', $carousel->item(0)->getAttribute('data-urutan-ganti'), 'Urutan kotak berganti 2, 4, 1, 3.');
         $this->assertSame(0, $xpath->query('//*[@data-carousel]')->length);
 
-        $gambar = $xpath->query('//*[@data-carousel-item]/img');
+        // Empat kotak, masing-masing satu foto; sisanya menunggu di <template> supaya belum diunduh.
+        $kotak = $xpath->query('//*[@id="carousel-beranda"]/*[@data-kolase-kotak]');
+        $this->assertSame(4, $kotak->length);
+        foreach ($kotak as $k) {
+            $this->assertSame(1, $xpath->query('./figure[@data-foto-pembuka]/img', $k)->length);
+            $this->assertSame('0', $k->getAttribute('tabindex'), 'Kotak bisa difokus untuk melihat keterangan.');
+        }
+        $this->assertSame($jumlah - 4, $xpath->query('//*[@id="carousel-beranda"]/template[@data-kolase-cadangan]//figure[@data-foto-pembuka]')->length);
+        $this->assertSame(2, $xpath->query('//*[@id="carousel-beranda"]/span[contains(@class, "kolase-aksen")][@aria-hidden="true"]')->length);
+
+        $gambar = $xpath->query('//*[@id="carousel-beranda"]//figure[@data-foto-pembuka]/img');
         $this->assertSame($jumlah, $gambar->length);
         $this->assertSame(array_values(CarouselHalamanDepan::BAWAAN), array_map(static fn (DOMElement $img): string => $img->getAttribute('alt'), iterator_to_array($gambar)));
-
-        // Foto pertama dimuat lebih dulu; sisanya tersembunyi dan menunggu skrip menyiapkannya.
         $this->assertSame('high', $gambar->item(0)->getAttribute('fetchpriority'));
         $this->assertFalse($gambar->item(0)->hasAttribute('loading'));
-        $slide = $xpath->query('//*[@data-carousel-item]');
-        $this->assertSame('active', $slide->item(0)->getAttribute('data-carousel-item'));
-        $this->assertSame('Foto 1 dari ' . $jumlah, $slide->item(0)->getAttribute('aria-label'));
-        $this->assertStringNotContainsString('hidden', $slide->item(0)->getAttribute('class'));
-        for ($i = 1; $i < $jumlah; $i++) {
-            $this->assertSame('lazy', $gambar->item($i)->getAttribute('loading'), 'Foto ' . ($i + 1));
-            $this->assertContains('hidden', explode(' ', $slide->item($i)->getAttribute('class')), 'Foto ' . ($i + 1));
-        }
 
         // Semua foto ber-srcset 640/960/asli; salinannya ada di folder unggahan.
         foreach ($gambar as $img) {
             $this->assertMatchesRegularExpression('#/varian/[a-f0-9]{32}-640\.webp 640w, \S+/varian/[a-f0-9]{32}-960\.webp 960w, \S+/[a-f0-9]{32}\.webp \d{3,4}w$#', $img->getAttribute('srcset'));
-            $this->assertSame('(min-width: 1024px) 66vw, 100vw', $img->getAttribute('sizes'));
+            $this->assertSame('(min-width: 1024px) 34vw, 70vw', $img->getAttribute('sizes'));
         }
 
-        // Keterangan foto kecil di pojok, tidak dibaca dua kali.
-        $keterangan = $xpath->query('//*[@data-carousel-item]/figcaption[@data-keterangan-foto]');
+        // Keterangan foto tersembunyi (muncul saat ditunjuk/difokus), tidak dibaca dua kali.
+        $keterangan = $xpath->query('//*[@id="carousel-beranda"]//figure[@data-foto-pembuka]/figcaption[@data-keterangan-foto]');
         $this->assertSame($jumlah, $keterangan->length);
         $this->assertSame('true', $keterangan->item(0)->getAttribute('aria-hidden'));
+        $this->assertStringContainsString('kolase-keterangan', $keterangan->item(0)->getAttribute('class'));
         $this->assertSame(array_values(CarouselHalamanDepan::BAWAAN)[0], trim($keterangan->item(0)->textContent));
 
-        // Hanya titik penanda (F10-06): tanpa tombol maju/mundur dan jeda.
-        $titik = $xpath->query('//*[@data-indikator-carousel]/button[@data-carousel-slide-to]');
-        $this->assertSame($jumlah, $titik->length);
-        $this->assertSame('Foto 2 dari ' . $jumlah, $titik->item(1)->getAttribute('aria-label'));
-        $this->assertSame(['true', 'false'], [$titik->item(0)->getAttribute('aria-current'), $titik->item(1)->getAttribute('aria-current')]);
-        $this->assertSame(0, $xpath->query('//*[@data-carousel-prev or @data-carousel-next or @data-jeda-carousel]')->length);
+        // Tanpa titik slide dan tombol maju/mundur.
+        $this->assertSame(0, $xpath->query('//*[@data-indikator-carousel or @data-carousel-slide-to or @data-carousel-prev or @data-carousel-next or @data-jeda-carousel]')->length);
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/carousel-beranda")]')->length);
 
-        // Judul dan dua tombol di hero, keadaan di pita fakta tepat di bawahnya (K81, F10-06).
-        $this->assertSame(1, $xpath->query('//section[@id="pembuka"]/*[@data-pembuka-hero]//h1[@id="judul-acara"]')->length);
+        // Judul, kalimat, tombol, kolase, lalu pita fakta di dalam pembuka berkisi (K81, F15-40).
+        $this->assertSame(1, $xpath->query('//section[@id="pembuka"]/*[@data-pembuka-hero][contains(@class, "pembuka-kisi")]//h1[@id="judul-acara"]')->length);
         $this->assertSame(1, $xpath->query('//section[@id="pembuka"]/*[@data-pembuka-hero]//nav[@data-tombol-utama]')->length);
-        $this->assertSame(1, $xpath->query('//section[@id="pembuka"]/*[@data-pembuka-hero]/following-sibling::*[1][@data-pembuka-info]//*[@data-keadaan]')->length);
+        $this->assertSame(1, $xpath->query('//section[@id="pembuka"]/*[@data-pembuka-hero]//*[@data-pembuka-info]//*[@data-keadaan]')->length);
 
-        // Foto ada: tanpa adegan Three.js.
-        $this->assertSame(0, $xpath->query('//*[@data-adegan-merek]')->length);
+        // Tanpa art Codex (K314).
+        $this->assertSame(0, $xpath->query('//*[@data-adegan-merek or @data-hiasan="hero-kiri" or @data-hiasan="hero-sapuan" or @data-garis-kecepatan or @data-logo-judul]')->length);
+    }
+
+    public function testTigaFotoTigaKotakTanpaPutar(): void
+    {
+        CarouselHalamanDepan::simpan([
+            ['berkas' => $this->simpanFotoUji(), 'keterangan' => 'Atlet karangan melompat'],
+            ['berkas' => $this->simpanFotoUji(), 'keterangan' => ''],
+            ['berkas' => $this->simpanFotoUji(), 'keterangan' => 'Atlet karangan berlari'],
+        ]);
+
+        $xpath  = $this->xpathDari($this->get('/'));
+        $kolase = $xpath->query('//*[@id="carousel-beranda"][@data-kolase="3"]')->item(0);
+        $this->assertNotNull($kolase);
+        $this->assertFalse($kolase->hasAttribute('data-carousel-beranda'), 'Tidak ada foto cadangan, jadi tidak berganti.');
+        $this->assertSame(3, $xpath->query('./*[@data-kolase-kotak]', $kolase)->length);
+        $this->assertSame(0, $xpath->query('.//template', $kolase)->length);
+        $this->assertSame('Foto acara 2', $xpath->query('.//*[@data-kolase-kotak="1"]//img', $kolase)->item(0)?->getAttribute('alt'));
+        // Skrip tetap dimuat untuk keterangan saat disentuh.
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "js/carousel-beranda")]')->length);
+    }
+
+    public function testDuaFotoSatuKotakBergantian(): void
+    {
+        CarouselHalamanDepan::simpan([
+            ['berkas' => $this->simpanFotoUji(), 'keterangan' => 'Atlet karangan melompat'],
+            ['berkas' => $this->simpanFotoUji(), 'keterangan' => 'Atlet karangan berlari'],
+        ]);
+
+        $xpath  = $this->xpathDari($this->get('/'));
+        $kolase = $xpath->query('//*[@id="carousel-beranda"][@data-kolase="1"][@data-carousel-beranda]')->item(0);
+        $this->assertNotNull($kolase);
+        $this->assertSame('0', $kolase->getAttribute('data-urutan-ganti'));
+        $this->assertSame(1, $xpath->query('./*[@data-kolase-kotak]', $kolase)->length);
+        $this->assertSame(1, $xpath->query('./template[@data-kolase-cadangan]/figure', $kolase)->length);
+        $this->assertSame(0, $xpath->query('.//span[contains(@class, "kolase-aksen")]', $kolase)->length);
     }
 
     public function testSalinanKecilDibuatSekaliDanIkutTerhapus(): void
@@ -208,7 +241,7 @@ final class HalamanDepanCarouselTest extends UjiBasisData
             ['berkas' => $kecil, 'keterangan' => 'Atlet karangan berlari'],
         ]);
 
-        $gambar = $this->xpathDari($this->get('/'))->query('//*[@data-carousel-item]/img');
+        $gambar = $this->xpathDari($this->get('/'))->query('//*[@id="carousel-beranda"]//figure[@data-foto-pembuka]/img');
         $nama   = pathinfo($besar, PATHINFO_FILENAME);
         $this->assertSame(
             base_url('unggahan/halaman-depan/varian/' . $nama . '-640.webp') . ' 640w, ' . base_url('unggahan/halaman-depan/varian/' . $nama . '-960.webp') . ' 960w, ' . base_url($besar) . ' 1000w',
@@ -283,8 +316,7 @@ final class HalamanDepanCarouselTest extends UjiBasisData
         $hasil = $this->get('/');
         $xpath = $this->xpathDari($hasil);
 
-        $this->assertSame(0, $xpath->query('//*[@data-carousel]')->length, 'Satu foto tidak berputar.');
-        $this->assertSame(0, $xpath->query('//script[contains(@src, "js/carousel-beranda")]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-carousel or @data-carousel-beranda]')->length, 'Satu foto tidak berputar.');
         $img = $xpath->query('//section[@id="pembuka"]//*[@data-foto-pembuka]/img');
         $this->assertSame(1, $img->length);
         $this->assertSame(base_url($ada), $img->item(0)->getAttribute('src'));

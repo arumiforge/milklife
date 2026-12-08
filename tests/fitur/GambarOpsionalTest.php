@@ -210,7 +210,8 @@ final class GambarOpsionalTest extends UjiBasisData
         }
 
         $xpath = $this->xpath($this->bukaOk('/'));
-        $this->assertSame(1, $xpath->query('//section[@id="pembuka"]//img[@data-hiasan="pita-sudut"][@aria-hidden="true"]')->length);
+        // Pembuka tanpa art Codex (K314): pita sudut hanya di tata letak polos.
+        $this->assertSame(0, $xpath->query('//section[@id="pembuka"]//img[@data-hiasan="pita-sudut"]')->length);
 
         $this->bukaPendaftaranUji();
         $xpath = $this->xpath($this->bukaOk('pendaftaran'));
@@ -269,8 +270,8 @@ final class GambarOpsionalTest extends UjiBasisData
         $this->assertNotNull($logo);
         $this->assertStringContainsString('aset/gambar/logo.webp', $logo->getAttribute('src'));
         $this->assertSame('153', $logo->getAttribute('width'));
-        // Logo yang sama di kanan judul hero (K191).
-        $this->assertStringContainsString('aset/gambar/logo.webp', (string) $xpath->query('//section[@id="pembuka"]//img[@data-logo-judul]')->item(0)?->getAttribute('src'));
+        // Logo di kanan judul ponsel (K191 butir 4) dilepas F15-40: logo hanya di kepala.
+        $this->assertSame(0, $xpath->query('//section[@id="pembuka"]//img[@data-logo-judul]')->length);
         $this->assertSame(0, $xpath->query('//link[@rel="icon"][contains(@href, "ikon.svg")]')->length);
         $this->assertSame(1, $xpath->query('//link[@rel="icon"][contains(@href, "favicon-32.png")]')->length);
 

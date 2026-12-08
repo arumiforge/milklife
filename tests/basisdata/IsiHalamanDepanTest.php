@@ -186,6 +186,32 @@ final class IsiHalamanDepanTest extends UjiBasisData
         ], (new IsiHalamanDepan())->tombol());
     }
 
+    public function testTombolKeduaJadwalAtauHasil(): void
+    {
+        Time::setTestNow('2026-11-11 10:00:00', 'Asia/Jakarta');
+        $this->lengkapiPengaturan();
+
+        // Halaman Jadwal menyala (F15-40): tombol kedua "Lihat jadwal lomba" menggantikan Cek.
+        setting('HalamanDepan.tampil_jadwal', true);
+        $jadwal = ['kunci' => 'jadwal', 'label' => 'Lihat jadwal lomba', 'alamat' => 'jadwal', 'utama' => false];
+        $this->assertSame(['pendaftaran', 'jadwal'], array_column((new IsiHalamanDepan())->tombol(), 'kunci'));
+        $this->assertSame($jadwal, (new IsiHalamanDepan())->tombol()[1]);
+
+        // Ditutup: Cek tetap ajakan utama, jadwal di sampingnya.
+        Time::setTestNow('2026-12-01 00:00:00', 'Asia/Jakarta');
+        $this->assertSame([
+            ['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => 'cek-pendaftaran', 'utama' => true],
+            $jadwal,
+        ], (new IsiHalamanDepan())->tombol());
+
+        // Sakelar hasil di atas: tombol kedua ke Hasil.
+        setting('HalamanDepan.hasil_di_atas', true);
+        $this->assertSame(
+            ['kunci' => 'hasil', 'label' => 'Lihat hasil lomba', 'alamat' => 'hasil', 'utama' => false],
+            (new IsiHalamanDepan())->tombol()[1],
+        );
+    }
+
     // ---------- Kelompok umur dan nomor lomba ----------
 
     public function testTahunLahirPilihanDitulisDiKeduaKelompokUmur(): void

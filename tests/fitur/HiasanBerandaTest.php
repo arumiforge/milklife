@@ -61,20 +61,10 @@ final class HiasanBerandaTest extends UjiBasisData
 
         $xpath = $this->xpathDari($this->get('/'));
 
-        // Latar pita di belakang pembuka tanpa foto, hanya mulai md; pita sudut G9-12 hanya di ponsel.
-        $pita = $xpath->query('//section[@id="pembuka"]/*[@data-pembuka-hero]/img[@data-hiasan="latar-pita"][@aria-hidden="true"]')->item(0);
-        $this->assertNotNull($pita);
-        $this->assertStringContainsString('hidden', $pita->getAttribute('class'));
-        $this->assertStringContainsString('md:block', $pita->getAttribute('class'));
-        $this->assertStringContainsString('md:hidden', (string) $xpath->query('//img[@data-hiasan="pita-sudut"]')->item(0)?->getAttribute('class'));
-
-        // Sapuan hero G10-02 mulai md, di belakang isi hero (F10-06).
-        $sapuan = $xpath->query('//*[@data-pembuka-hero]/img[@data-hiasan="hero-sapuan"][@aria-hidden="true"][@loading="lazy"]')->item(0);
-        $this->assertNotNull($sapuan);
-        $this->assertStringContainsString('md:block', $sapuan->getAttribute('class'));
-
-        // Tokoh yang berkasnya ada dipakai walaupun bukan giliran harinya.
-        $this->assertStringContainsString('beranda/tokoh-lompat.webp', (string) $xpath->query('//section[@id="pembuka"]//img[contains(@src, "tokoh-")]')->item(0)?->getAttribute('src'));
+        // Pembuka tanpa art Codex (K314, F15-40): latar pita, pita sudut, sapuan, dan tokoh tidak dipasang
+        // walaupun berkasnya ada.
+        $this->assertSame(0, $xpath->query('//*[@data-pembuka-hero]//img')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-hiasan="latar-pita" or @data-hiasan="pita-sudut" or @data-hiasan="hero-sapuan"]')->length);
 
         // Latar lintasan di pembungkus selebar halaman (bukan di wadah max-w-screen-xl), juga di ponsel
         // dengan gradien terang yang hanya di bawah md (K307 butir 2).
@@ -87,7 +77,8 @@ final class HiasanBerandaTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//*[@data-pembuka-ku]/div[contains(@class, "max-w-screen-xl")]/ul//a[@data-ku-kartu]')->length);
         $this->assertSame(1, $xpath->query('//article[@data-lomba-ku]//img[@data-hiasan="kartu-ku"]')->length);
         $this->assertSame(1, $xpath->query('//article[@data-lomba-ku]//h3[text()="KU Karangan"]')->length, 'Judul kartu tetap ada.');
-        $this->assertGreaterThanOrEqual(1, $xpath->query('//div[@data-hiasan="garis-lintasan"][@aria-hidden="true"]/img[contains(@src, "pola/garis-lintasan.webp")]')->length);
+        // Pemisah garis lintasan dilepas (K315 butir 1).
+        $this->assertSame(0, $xpath->query('//*[@data-hiasan="garis-lintasan"]')->length);
         $this->assertStringNotContainsString('pola-titik', (string) $xpath->query('//body')->item(0)?->getAttribute('class'), 'Pola titik dilarang (G10-12), walaupun berkas lamanya masih ada.');
 
         // Halaman masuk: stadion G10-12 mulai lg menjadi latar seluruh layar (di belakang kartu dan
@@ -122,9 +113,8 @@ final class HiasanBerandaTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('.//img[@data-hiasan="ku-art"][@aria-hidden="true"][contains(@src, "ku/ku-10-art.webp")]', $kartu)->length);
         $this->assertSame(1, $xpath->query('.//*[@data-isian-gambar][contains(concat(" ", @class, " "), " isian-ku-gambar-10 ")]', $kartu)->length);
 
-        // Latar hero kiri G11-02: versi lebar mulai lg, versi tegak di bawahnya.
-        $this->assertStringContainsString('lg:block', (string) $xpath->query('//*[@data-pembuka-hero]/img[@data-hiasan="hero-kiri"][@aria-hidden="true"]')->item(0)?->getAttribute('class'));
-        $this->assertStringContainsString('lg:hidden', (string) $xpath->query('//*[@data-pembuka-hero]/img[@data-hiasan="hero-kiri-ponsel"][@aria-hidden="true"]')->item(0)?->getAttribute('class'));
+        // Latar hero kiri G11-02 tidak dipakai lagi (K314).
+        $this->assertSame(0, $xpath->query('//*[@data-hiasan="hero-kiri" or @data-hiasan="hero-kiri-ponsel"]')->length);
 
         // CSS merujuk tekstur tiap KU hanya lewat kelas yang ditulis view bila berkasnya ada.
         $css = (string) file_get_contents(FCPATH . 'aset/css/tw.css');

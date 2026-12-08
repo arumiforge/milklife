@@ -434,6 +434,11 @@ final class IsiHalamanDepan
      * bila tidak ada keterangan. Pendaftaran hanya aktif bila `terbuka()`
      * (Tahap 4), Cek hanya bila pengaturan lengkap (Tahap 5); rancangan 6.1.
      *
+     * Tombol kedua (F15-40): Lihat hasil lomba selama sakelar hasil di atas
+     * menyala (K143), selain itu Lihat jadwal lomba selama halaman Jadwal
+     * dinyalakan (`tombolKedua()`). Bila keduanya tidak ada, tetap seperti
+     * semula: Cek Pendaftaran (buka) atau Lihat tahap berikutnya (tutup).
+     *
      * @return list<array{kunci: string, label: string, alamat: string|null, utama: bool, keterangan?: string|null}>
      */
     public function tombol(): array
@@ -446,10 +451,14 @@ final class IsiHalamanDepan
         }
 
         // Setelah ditutup: Cek Pendaftaran jadi ajakan utama, lalu tahap berikutnya (F12-04, K199).
+        $kedua = $this->tombolKedua();
+
         if ($this->bukaTutup()->keadaan() === BukaTutupPendaftaran::DITUTUP) {
             $tombol = [['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => self::ALAMAT_CEK_PENDAFTARAN, 'utama' => true]];
 
-            if (TahapBerikutnya::masihBerjalan($this->tahapBerikutnya())) {
+            if ($kedua !== null) {
+                $tombol[] = $kedua;
+            } elseif (TahapBerikutnya::masihBerjalan($this->tahapBerikutnya())) {
                 $tombol[] = ['kunci' => 'tahap', 'label' => 'Lihat tahap berikutnya', 'alamat' => '#tahap-berikutnya', 'utama' => false];
             }
 
@@ -461,8 +470,27 @@ final class IsiHalamanDepan
             // Saat terbuka berbunyi "Daftar sekarang" seperti konsep visual (K81), huruf kecil di kata kedua (K165).
             ['kunci' => 'pendaftaran', 'label' => $terbuka ? 'Daftar sekarang' : 'Pendaftaran', 'alamat' => $terbuka ? self::ALAMAT_PENDAFTARAN : null, 'utama' => true, 'keterangan' => self::keteranganPendaftaran($this->bukaTutup())],
             // Cek hanya bisa dipakai bila pengaturan lengkap (rancangan 6.1).
-            ['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => $this->bukaTutup()->keadaan() === BukaTutupPendaftaran::DISIAPKAN ? null : self::ALAMAT_CEK_PENDAFTARAN, 'utama' => false],
+            $kedua ?? ['kunci' => 'cek', 'label' => 'Cek Pendaftaran', 'alamat' => $this->bukaTutup()->keadaan() === BukaTutupPendaftaran::DISIAPKAN ? null : self::ALAMAT_CEK_PENDAFTARAN, 'utama' => false],
         ];
+    }
+
+    /**
+     * Tombol kedua pembuka (F15-40): hasil lomba saat sakelar hasil di atas
+     * menyala, jadwal lomba saat halaman Jadwal dinyalakan, selain itu `null`.
+     *
+     * @return array{kunci: string, label: string, alamat: string, utama: bool}|null
+     */
+    private function tombolKedua(): ?array
+    {
+        if ($this->hasilDiAtas()) {
+            return ['kunci' => 'hasil', 'label' => 'Lihat hasil lomba', 'alamat' => 'hasil', 'utama' => false];
+        }
+
+        if ((bool) setting('HalamanDepan.tampil_jadwal')) {
+            return ['kunci' => 'jadwal', 'label' => 'Lihat jadwal lomba', 'alamat' => 'jadwal', 'utama' => false];
+        }
+
+        return null;
     }
 
     /**
