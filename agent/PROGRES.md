@@ -43,6 +43,8 @@ Catatan gelombang 3:
 - Tabel panel ringkas (F16-08): Galeri foto dan daftar hari Lembar juri/Isian wasit berhalaman 24 (bukan 25 seperti K324) supaya kisi 2 dan 3 kolom berakhir penuh; Daftar peserta hari lomba tidak berhalaman (dikelompokkan per KU). Bilah saringan Nomor lomba masih dua baris di 1024 px; tabel lebar (Atlet, Rekap kehadiran per atlet) tetap bergulir mendatar di dalam bingkainya.
 - Pil Pengaturan (F16-09): nama dan pengelompokan pil sedikit berbeda dari berkas tugas (Pendaftaran "Batas dan regu" termasuk Tampilan usia; isian WhatsApp di pil Tombol dan menu; Buku "Kaki halaman" terpisah dari "Kop dan logo"; Sobat MilkLife pil "Sambungan"; Pengumuman pil "Pratinjau"; Cadangan impor di "Unduh dan impor"). Tautan lama berjangkar (`cadangan#salinan-r2`) dialihkan ke pil yang benar. Menyalakan Pengumuman tanpa judul kini kembali ke `?tab=pengumuman#judul` dengan pesan.
 
+Sisipan pemilik 8 Desember (K328): menu bawah ponsel pada masa lomba tanpa Cek Jadwal (labelnya terpotong): Beranda, Jadwal, Hasil, Bantuan, Bagikan (`MenuPublik::bawah()`, PR `perbaikan/menu-bawah-hari-lomba`).
+
 ### Tahap 15 (selesai)
 
 Tahap 15 — Setelah lomba Seri 2 **selesai 8 Desember 2026** dan dipindah ke [`agent/arsip/tahap-15.md`](arsip/tahap-15.md). Semua tugasnya dikerjakan lebih awal atas permintaan pemilik (pengecualian K260 butir 1), termasuk penutupan F15-04 (K316): F15-01 sampai F15-42 kecuali F15-21 (digabung ke F15-15, K294), PR #334–#399.

@@ -309,19 +309,31 @@ final class MenuPublik
             ? ['label' => 'Hasil', 'alamat' => site_url('hasil'), 'aktif' => url_is('hasil') || url_is('hasil/*'), 'ikon' => 'trophy']
             : ['label' => 'Daftar', 'alamat' => site_url('pendaftaran'), 'aktif' => url_is('pendaftaran') || url_is('pendaftaran/*'), 'ikon' => 'pencil-line'];
 
-        $cek = $aturan->cekBawah() === 'cek_jadwal'
-            ? ['label' => 'Cek Jadwal', 'alamat' => site_url('cek-jadwal'), 'aktif' => url_is('cek-jadwal') || url_is('cek-jadwal/*'), 'ikon' => 'calendar-search']
-            : ['label' => 'Cek', 'alamat' => site_url('cek-pendaftaran'), 'aktif' => url_is('cek-pendaftaran') || url_is('cek-pendaftaran/*'), 'ikon' => 'search'];
+        $jadwal  = ['label' => 'Jadwal', 'alamat' => site_url('jadwal'), 'aktif' => url_is('jadwal') || url_is('jadwal/*'), 'ikon' => 'calendar-days'];
+        $bagikan = ['label' => 'Bagikan', 'alamat' => '', 'aktif' => false, 'ikon' => 'share-2', 'bagikan' => true];
 
-        $butir = [
-            self::beranda(),
-            $cek,
-            $tengah + ['utama' => true],
-            self::sakelar('HalamanDepan.tampil_jadwal')
-                ? ['label' => 'Jadwal', 'alamat' => site_url('jadwal'), 'aktif' => url_is('jadwal') || url_is('jadwal/*'), 'ikon' => 'calendar-days']
-                : ['label' => 'Unduhan', 'alamat' => site_url('unduhan'), 'aktif' => url_is('unduhan'), 'ikon' => 'download'],
-            ['label' => 'Bagikan', 'alamat' => '', 'aktif' => false, 'ikon' => 'share-2', 'bagikan' => true],
-        ];
+        // Masa lomba (butir Cek mengarah ke Cek Jadwal, K328): label "Cek Jadwal" terpotong di
+        // ponsel, jadi butir Cek diganti Jadwal di kiri tombol tengah dan tempat Jadwal diisi Bantuan.
+        // Cek Jadwal tetap terjangkau dari tombol kepala, hero, laci, dan halaman Jadwal.
+        if ($aturan->cekBawah() === 'cek_jadwal') {
+            $butir = [
+                self::beranda(),
+                $jadwal,
+                $tengah + ['utama' => true],
+                ['label' => 'Bantuan', 'alamat' => site_url('bantuan'), 'aktif' => url_is('bantuan') || url_is('bantuan/*'), 'ikon' => 'circle-help'],
+                $bagikan,
+            ];
+        } else {
+            $butir = [
+                self::beranda(),
+                ['label' => 'Cek', 'alamat' => site_url('cek-pendaftaran'), 'aktif' => url_is('cek-pendaftaran') || url_is('cek-pendaftaran/*'), 'ikon' => 'search'],
+                $tengah + ['utama' => true],
+                self::sakelar('HalamanDepan.tampil_jadwal')
+                    ? $jadwal
+                    : ['label' => 'Unduhan', 'alamat' => site_url('unduhan'), 'aktif' => url_is('unduhan'), 'ikon' => 'download'],
+                $bagikan,
+            ];
+        }
 
         return array_map(static fn (array $b): array => [
             'label'   => $b['label'],
