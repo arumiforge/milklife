@@ -9,6 +9,9 @@
  *   kolom No (nomor urut otomatis, ditulis ulang setelah saring dan urut,
  *   F13-12), saringan Kelompok umur, Hari, dan Status, kotak cari, urut per
  *   kolom, dan tombol langkah berikutnya per babak (`SeriLintasan::keadaan()`).
+ *   Saringan (`?ku=`, `?hari=`, `?keadaan=`), cari, dan halaman diingat di
+ *   alamat (`data-ingat-alamat`, F15-34, K304 butir 2), jadi kembali dari
+ *   satu babak tidak mengulang dari halaman 1.
  * - Nomor tanpa babak dan nomor yang tidak dilombakan dikelompokkan sekali
  *   per kelompok umur di bagian yang bisa dibuka-tutup.
  * - Cara start (F15-09, K272) tertulis di bawah nama nomor; nomor tanpa cara
@@ -151,16 +154,16 @@ $kelasTd = 'px-3 py-2 align-top';
         <section aria-labelledby="judul-semua-babak" class="space-y-2">
             <h2 id="judul-semua-babak" class="text-lg font-bold text-gray-900">Semua babak (<?= count($baris) ?>)</h2>
             <div class="relative overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-lembut">
-                <table class="w-full text-left text-sm text-gray-700 max-sm:block" id="tabel-seri" data-tabel-klien>
+                <table class="w-full text-left text-sm text-gray-700 max-sm:block" id="tabel-seri" data-tabel-klien data-ingat-alamat>
                     <caption class="sr-only">Semua babak urut jadwal dengan keadaan heat dan langkah berikutnya</caption>
                     <thead class="max-sm:hidden">
                         <tr>
                             <th scope="col" class="<?= $kelasTh ?> text-end" data-bentuk="nomor">No</th>
-                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Kelompok umur"><?= esc(Istilah::web('ku')) ?></th>
+                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Kelompok umur" data-kunci-alamat="ku"><?= esc(Istilah::web('ku')) ?></th>
                             <th scope="col" class="<?= $kelasTh ?>">Nomor lomba</th>
                             <th scope="col" class="<?= $kelasTh ?>" data-jenis-urut="angka">Babak</th>
-                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Hari" data-jenis-urut="teks">Jadwal</th>
-                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Status">Status</th>
+                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Hari" data-kunci-alamat="hari" data-jenis-urut="teks">Jadwal</th>
+                            <th scope="col" class="<?= $kelasTh ?>" data-saring-kolom="Status" data-kunci-alamat="keadaan">Status</th>
                             <th scope="col" class="<?= $kelasTh ?>" data-tanpa-urut>Langkah</th>
                         </tr>
                     </thead>

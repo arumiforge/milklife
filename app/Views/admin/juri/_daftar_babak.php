@@ -8,6 +8,12 @@
  * bekerja tanpa skrip. Nama nomor, KU, dan babak memakai label web
  * Pengaturan > Istilah (F15-22).
  *
+ * Saringan bawaan hari lomba (F15-34, K304 butir 1): tanpa saringan di
+ * alamat, daftar tersaring hari ini, sesi yang sedang berjalan, dan belum
+ * lengkap; keterangan kecil di bawah formulir menyebutnya dengan tombol
+ * Tampilkan semua (`?semua=1`). Tautan kartu babak membawa saringan yang
+ * dipakai (`?kembali=`), untuk tombol Kembali ke daftar di halaman babak.
+ *
  * @var array<string, list<array<string, mixed>>> $hari      'Y-m-d' (atau '' belum dijadwalkan) => babak, sudah disaring (`LembarJuri::daftar()`, `LembarJuri::saring()`)
  * @var list<string>                              $semuaHari semua tanggal yang punya babak (pilihan saringan)
  * @var string|null                               $hariIni   tanggal hari ini bila ada babaknya
@@ -16,17 +22,51 @@
  * @var string                                    $alamat    halaman daftar, misalnya `admin/wasit`
  * @var string                                    $tautan    awalan alamat babak, misalnya `admin/wasit/babak/`
  * @var bool                                      $isian     true = tampilkan jumlah baris terisi (Isian wasit)
+ * @var bool                                      $bawaan    saringan bawaan hari lomba sedang dipakai
+ * @var string                                    $kueriDaftar kueri saringan aktif (`JuriController::kueriDaftar()`)
  */
+
+use App\Controllers\Admin\JuriController;
 
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\Istilah;
 
-// ikon-sprite: chevron-right chevron-down search image filter-x globe check
+// ikon-sprite: chevron-right chevron-down search image filter-x globe check list-filter
 $pertama  = array_key_first($hari);
 $tersaring = $saringan['hari'] !== '' || $saringan['sesi'] !== '' || $saringan['cari'] !== '' || $saringan['belum'];
 $kelasPilih = kelas_isian();
+$semua    = site_url($alamat) . '?semua=1';
+$bawaan ??= false;
+$kueriDaftar ??= '';
+
+// Keterangan saringan bawaan: "hari ini, Sesi 2 (Siang) mulai 13.00, yang belum lengkap".
+$keteranganBawaan = '';
+
+if ($bawaan) {
+    $sesiAktif = null;
+
+    foreach ($sesi as $s) {
+        if ('sesi-' . $s['nomor'] === $saringan['sesi']) {
+            $sesiAktif = $s;
+        }
+    }
+
+    $keteranganBawaan = 'hari ini'
+        . ($sesiAktif === null ? '' : ', ' . SesiLomba::nama($sesiAktif) . ($sesiAktif['keterangan'] === '' ? '' : ' (' . $sesiAktif['keterangan'] . ')') . ' mulai ' . jam_id($sesiAktif['jam']))
+        . ', yang belum lengkap';
+}
 ?>
+<?php if ($bawaan) : ?>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-primary-50 px-3 py-2 text-sm text-primary-900" data-saringan-bawaan>
+        <p class="flex min-w-0 flex-1 basis-60 items-start gap-1.5">
+            <?= ikon('list-filter', 'mt-0.5 size-4 shrink-0') ?>
+            <span>Yang tampil: babak <?= esc($keteranganBawaan) ?>.</span>
+        </p>
+        <?= komponen('tombol', ['label' => 'Tampilkan semua', 'href' => $semua, 'varian' => 'kedua', 'ukuran' => 'kecil', 'atribut' => ['data-tampilkan-semua' => '1']]) ?>
+    </div>
+<?php endif ?>
+
 <form method="get" action="<?= site_url($alamat) ?>" class="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:grid-cols-2 lg:grid-cols-12 lg:items-end" role="search" aria-label="Saring babak" data-saring-babak>
     <div class="lg:col-span-3">
         <label for="saring-hari" class="<?= kelas_label() ?>">Hari</label>
@@ -58,13 +98,14 @@ $kelasPilih = kelas_isian();
     <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-2">
         <?= komponen('tombol', ['label' => 'Saring', 'tipe' => 'submit', 'ikon' => 'search', 'varian' => 'kedua']) ?>
         <?php if ($tersaring) : ?>
-            <?= komponen('tombol', ['label' => 'Hapus saringan', 'href' => site_url($alamat), 'ikon' => 'filter-x', 'varian' => 'hantu']) ?>
+            <?= komponen('tombol', ['label' => 'Hapus saringan', 'href' => $semua, 'ikon' => 'filter-x', 'varian' => 'hantu']) ?>
         <?php endif ?>
     </div>
 </form>
 
+
 <?php if ($hari === [] && $tersaring) : ?>
-    <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'search', 'judul' => 'Tidak ada babak yang cocok', 'teks' => 'Ubah saringan di atas, atau tekan Hapus saringan untuk melihat semua babak.']) ?>
+    <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'search', 'judul' => $bawaan ? 'Babak sesi ini sudah lengkap' : 'Tidak ada babak yang cocok', 'teks' => $bawaan ? 'Semua babak sesi ini sudah terisi. Tekan Tampilkan semua untuk melihat babak lain.' : 'Ubah saringan di atas, atau tekan Hapus saringan untuk melihat semua babak.']) ?>
 <?php endif ?>
 
 <?php foreach ($hari as $tanggal => $daftar) : ?>
@@ -91,7 +132,7 @@ $kelasPilih = kelas_isian();
                 }
                 ?>
                 <li class="min-w-0">
-                    <a href="<?= site_url($tautan . $b['id']) ?>" class="group/babak flex h-full items-start gap-2 rounded-xl border border-gray-200 p-2.5 hover:border-primary-600 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-100" data-babak-juri="<?= $b['id'] ?>">
+                    <a href="<?= esc(JuriController::alamatBabak($alamat, $b['id'], $kueriDaftar), 'attr') ?>" class="group/babak flex h-full items-start gap-2 rounded-xl border border-gray-200 p-2.5 hover:border-primary-600 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-100" data-babak-juri="<?= $b['id'] ?>">
                         <span class="w-6 shrink-0 pt-0.5 text-end text-sm font-bold text-gray-500 tabular-nums" data-nomor-urut><?= $urut + 1 ?>.</span>
                         <span class="min-w-0 flex-1">
                             <span class="flex flex-wrap items-baseline gap-x-2">

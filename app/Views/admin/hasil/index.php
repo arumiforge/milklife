@@ -8,12 +8,30 @@
  * @var array<int, string> $peringatan id nomor => peringatan batas peserta (F11-03)
  * @var list<string>       $hari       'Y-m-d' yang punya babak (tombol Buku Hasil per hari, F15-15)
  * @var bool               $adaTerbit  ada nomor yang hasilnya terbit
+ * @var bool               $adaNomor   ada nomor lomba sebelum disaring
+ * @var array{hari: string, keadaan: string, cari: string} $saringan `HasilController::saringanNomor()` (F15-34)
+ * @var array{semua: int, belum: int, diisi: int, terbit: int} $jumlah jumlah nomor per keadaan setelah saringan hari dan cari
+ *
+ * Saringan (F15-34, K304 butir 3): formulir GET hari dan cari (kueri tetap di
+ * alamat, jadi tetap sama setelah kembali dari satu nomor), dan tombol keadaan
+ * berjumlah (Semua, Belum diisi, Diisi belum terbit, Terbit) yang membawa
+ * saringan hari dan cari.
  */
 
+use App\Controllers\Admin\HasilController;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 
-// ikon-sprite: trophy chevron-right triangle-alert settings book-open download
+// ikon-sprite: trophy chevron-right triangle-alert settings book-open download search filter-x
+$adaNomor ??= $kelompokUmur !== [];
+$saringan ??= ['hari' => '', 'keadaan' => '', 'cari' => ''];
+$tersaring = $saringan['hari'] !== '' || $saringan['keadaan'] !== '' || $saringan['cari'] !== '';
+// Alamat saringan dengan keadaan tertentu; hari dan cari tetap.
+$alamatKeadaan = static function (string $keadaan) use ($saringan): string {
+    $kueri = array_filter(['hari' => $saringan['hari'], 'keadaan' => $keadaan, 'cari' => $saringan['cari']], static fn (string $v): bool => $v !== '');
+
+    return site_url('admin/hasil') . ($kueri === [] ? '' : '?' . http_build_query($kueri, '', '&', PHP_QUERY_RFC3986)) . '#saring-hasil';
+};
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -48,7 +66,53 @@ use App\Libraries\Hasil\JenisHasil;
         </section>
     <?php endif ?>
 
-    <?php if ($kelompokUmur === []) : ?>
+    <?php if ($adaNomor) : ?>
+        <section id="saring-hasil" class="scroll-mt-20 space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:px-5" aria-label="Saring nomor lomba" data-saring-hasil>
+            <form method="get" action="<?= site_url('admin/hasil') ?>#saring-hasil" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end" role="search" aria-label="Saring nomor lomba">
+                <?php if ($saringan['keadaan'] !== '') : ?>
+                    <input type="hidden" name="keadaan" value="<?= esc($saringan['keadaan'], 'attr') ?>">
+                <?php endif ?>
+                <div class="lg:col-span-4">
+                    <label for="saring-hasil-hari" class="<?= kelas_label() ?>">Hari</label>
+                    <select id="saring-hasil-hari" name="hari" class="<?= kelas_isian() ?>">
+                        <option value="">Semua hari</option>
+                        <?php foreach ($hari as $h) : ?>
+                            <option value="<?= esc($h, 'attr') ?>"<?= $saringan['hari'] === $h ? ' selected' : '' ?>><?= esc(JadwalPertandingan::namaHari($h)) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                </div>
+                <div class="lg:col-span-5">
+                    <label for="saring-hasil-cari" class="<?= kelas_label() ?>">Cari nomor atau kode</label>
+                    <input type="search" id="saring-hasil-cari" name="cari" value="<?= esc($saringan['cari'], 'attr') ?>" maxlength="60" placeholder="Misalnya lari 60, KU 10, atau 112" class="<?= kelas_isian() ?>">
+                </div>
+                <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3">
+                    <?= komponen('tombol', ['label' => 'Saring', 'tipe' => 'submit', 'ikon' => 'search', 'varian' => 'kedua']) ?>
+                    <?php if ($tersaring) : ?>
+                        <?= komponen('tombol', ['label' => 'Hapus saringan', 'href' => site_url('admin/hasil'), 'ikon' => 'filter-x', 'varian' => 'hantu']) ?>
+                    <?php endif ?>
+                </div>
+            </form>
+            <nav aria-label="Saring menurut keadaan hasil" data-keadaan-hasil>
+                <ul class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                    <?php foreach (['' => 'Semua'] + HasilController::KEADAAN_NOMOR as $kunci => $label) : ?>
+                        <?php $aktif = $saringan['keadaan'] === $kunci; ?>
+                        <li>
+                            <a href="<?= esc($alamatKeadaan($kunci), 'attr') ?>" class="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-semibold sm:w-auto <?= $aktif ? 'border-primary-700 bg-primary-700 text-white' : 'border-gray-300 bg-white text-gray-900 hover:bg-gray-50' ?> focus:outline-none focus:ring-4 focus:ring-primary-100"<?= $aktif ? ' aria-current="true"' : '' ?> data-keadaan="<?= esc($kunci === '' ? 'semua' : $kunci, 'attr') ?>">
+                                <span><?= esc($label) ?></span>
+                                <span class="rounded-full px-2 text-sm tabular-nums <?= $aktif ? 'bg-white/20' : 'bg-gray-100 text-gray-700' ?>" data-jumlah-keadaan><?= $jumlah[$kunci === '' ? 'semua' : $kunci] ?></span>
+                            </a>
+                        </li>
+                    <?php endforeach ?>
+                </ul>
+            </nav>
+        </section>
+    <?php endif ?>
+
+    <?php if ($adaNomor && $kelompokUmur === []) : ?>
+        <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'search', 'judul' => 'Tidak ada nomor yang cocok', 'teks' => 'Ubah saringan di atas, atau tekan Hapus saringan untuk melihat semua nomor.']) ?>
+    <?php endif ?>
+
+    <?php if (! $adaNomor) : ?>
         <div id="hasil-kosong">
             <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'trophy', 'judul' => 'Belum ada nomor lomba', 'teks' => 'Hasil diisi per nomor lomba. Tambahkan nomor lombanya di Pengaturan > Nomor lomba.', 'aksi' => komponen('tombol', ['label' => 'Buka nomor lomba', 'href' => site_url('admin/pengaturan/nomor-lomba'), 'ikon' => 'settings'])]) ?>
         </div>

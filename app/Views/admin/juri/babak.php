@@ -15,6 +15,9 @@
  *   judul (lapangan, start bersama satu kelompok); foto tetap per blok.
  * - Istilah (F15-22, K273): nama nomor, KU, babak, nama heat, dan Lint./Urut
  *   memakai label web Pengaturan > Istilah.
+ * - Navigasi (F15-34, `admin/juri/_navigasi_babak`): Kembali ke daftar
+ *   dengan saringan yang dipakai dan Babak berikutnya di sesi yang sama;
+ *   unggah foto membawa saringan itu (`kembali`).
  *
  * @var CodeIgniter\View\View $this
  * @var array<string, mixed>  $babak   `SeriLintasan::babak()`
@@ -22,6 +25,9 @@
  * @var int|null              $buka    seri yang dibuka (`?seri=`)
  * @var string                $peran   peran akun sesi
  * @var int|null              $adminId akun sesi
+ * @var string                $alamatDaftar daftar Lembar juri dengan saringan (F15-34)
+ * @var string                $kueriDaftar  kueri saringan daftar, boleh kosong
+ * @var array<string, mixed>|null $berikutnya babak berikutnya di sesi yang sama
  */
 
 use App\Libraries\Hasil\CaraStart;
@@ -54,6 +60,8 @@ $istilah  = ['babak' => Istilah::babak($babak['nama'])] + Istilah::nomor($nomor)
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4" data-lembar-juri>
+
+    <?= view('admin/juri/_navigasi_babak', ['alamat' => 'admin/juri', 'alamatDaftar' => $alamatDaftar ?? site_url('admin/juri'), 'kueriDaftar' => $kueriDaftar ?? '', 'berikutnya' => $berikutnya ?? null], ['saveData' => false]) ?>
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-babak-juri">
         <h2 id="judul-babak-juri" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($istilah['nama']) ?> <?= esc($istilah['kelompok_umur']) ?> · <?= esc($istilah['babak']) ?></h2>
@@ -118,6 +126,7 @@ $istilah  = ['babak' => Istilah::babak($babak['nama'])] + Istilah::nomor($nomor)
                     <form action="<?= site_url('admin/juri/babak/' . $babak['id'] . '/foto') ?>" method="post" enctype="multipart/form-data" class="space-y-2 rounded-xl bg-primary-50 p-3" data-unggah-foto>
                         <?= csrf_field() ?>
                         <input type="hidden" name="seri" value="<?= $n ?>">
+                        <?php if (($kueriDaftar ?? '') !== '') : ?><input type="hidden" name="kembali" value="<?= esc('admin/juri?' . $kueriDaftar, 'attr') ?>"><?php endif ?>
                         <label for="foto-<?= $n ?>" class="block text-sm font-semibold text-gray-900">Pilih atau ambil foto <?= $judulBlok === null ? 'lembar juri' : esc(mb_strtolower($nama)) ?></label>
                         <input type="file" id="foto-<?= $n ?>" name="foto[]" multiple accept="image/*,.heic,.heif" required data-ukuran-maksimal="<?= FotoLembarJuri::BATAS_BITA ?>" aria-describedby="foto-<?= $n ?>-bantuan"
                             class="block w-full rounded-lg border border-gray-300 bg-white text-base text-gray-900 file:me-3 file:min-h-11 file:border-0 file:bg-primary-700 file:px-4 file:font-semibold file:text-white">

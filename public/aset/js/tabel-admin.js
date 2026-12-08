@@ -104,6 +104,16 @@
  *   <td data-order="1052">            nilai urut sel bila teksnya tidak cocok
  *                                     untuk diurutkan (misalnya prestasi)
  *   <td data-saring="Berlaku">        nilai saringan sel bila berbeda dari teksnya
+ *   data-ingat-alamat                 (pada <table>, F15-34) saringan kolom, kotak
+ *                                     cari, nomor halaman, dan jumlah baris ditulis
+ *                                     ke alamat halaman (`history.replaceState`,
+ *                                     `?ku=KU%2010&cari=lari&halaman=2&baris=50`)
+ *                                     dan dipulihkan saat halaman dibuka lagi atau
+ *                                     tombol Kembali ditekan. Nama kueri saringan
+ *                                     dari `<th data-kunci-alamat="ku">`, bawaan
+ *                                     `saring<nomor kolom>`. Hanya untuk satu tabel
+ *                                     klien per halaman; tabel sisi server tetap
+ *                                     memakai caranya sendiri (F12-08).
  * Contoh:
  *   <table data-tabel-klien><thead><tr>
  *     <th>No</th><th>Nama</th><th data-saring-kolom>Status</th>
@@ -859,7 +869,8 @@
                 html += '<option value="' + escape(n) + '">' + escape(n) + '</option>';
             });
             kotak.innerHTML = html + '</select>';
-            kotak.querySelector('select').addEventListener('change', function (e) {
+            s.pilihan = kotak.querySelector('select');
+            s.pilihan.addEventListener('change', function (e) {
                 s.nilai = e.target.value;
                 padaPerubahan();
             });
@@ -913,6 +924,7 @@
                 saringan.push({
                     kolom: k,
                     label: th.getAttribute('data-saring-kolom') || teksTerlihat(th) || 'Saringan',
+                    kunci: th.getAttribute('data-kunci-alamat') || 'saring' + k,
                     nilai: ''
                 });
             }
@@ -1034,6 +1046,10 @@
         dt.on('draw.dt', setelahGambar);
         setelahGambar();
 
+        if (lengkap && tabel.hasAttribute('data-ingat-alamat')) {
+            ingatDiAlamat(dt, saringan, panjang);
+        }
+
         if (formulir) {
             formulir.addEventListener('formdata', function (e) {
                 isianTersembunyi(dt, formulir).forEach(function (pasangan) {
@@ -1046,6 +1062,67 @@
         if (tabel.id) {
             daftarTabel['#' + tabel.id] = dt;
         }
+    }
+
+    /**
+     * Keadaan tabel klien di alamat halaman (`data-ingat-alamat`, F15-34):
+     * pulihkan saringan kolom, cari, jumlah baris, dan halaman dari kueri,
+     * lalu tulis ulang kueri setiap tabel digambar ulang. Kueri lain dan
+     * jangkar (#…) di alamat tetap.
+     */
+    function ingatDiAlamat(dt, saringan, panjang) {
+        var kueri = new URLSearchParams(window.location.search);
+        var berubah = false;
+
+        saringan.forEach(function (s) {
+            var nilai = kueri.get(s.kunci);
+            if (nilai !== null && s.pilihan && Array.prototype.some.call(s.pilihan.options, function (o) { return o.value === nilai; })) {
+                s.pilihan.value = nilai;
+                s.nilai = nilai;
+                berubah = true;
+            }
+        });
+        var cari = kueri.get('cari');
+        if (cari) {
+            dt.search(cari.slice(0, 100));
+            berubah = true;
+        }
+        var baris = parseInt(kueri.get('baris'), 10);
+        if ([10, 25, 50, 100, -1].indexOf(baris) !== -1 && baris !== panjang) {
+            dt.page.len(baris);
+            berubah = true;
+        }
+        if (berubah) {
+            dt.draw();
+        }
+        var halaman = parseInt(kueri.get('halaman'), 10);
+        if (halaman > 1) {
+            dt.page(Math.min(halaman, dt.page.info().pages) - 1).draw('page');
+        }
+
+        function tulis() {
+            var alamat = new URL(window.location.href);
+            var q = alamat.searchParams;
+            var setel = function (nama, nilai) {
+                if (nilai) {
+                    q.set(nama, nilai);
+                } else {
+                    q.delete(nama);
+                }
+            };
+            saringan.forEach(function (s) {
+                setel(s.kunci, s.nilai);
+            });
+            setel('cari', dt.search());
+            var info = dt.page.info();
+            setel('halaman', info.page > 0 ? String(info.page + 1) : '');
+            setel('baris', dt.page.len() !== panjang ? String(dt.page.len()) : '');
+            var teks = q.toString();
+            window.history.replaceState(window.history.state, '', alamat.pathname + (teks ? '?' + teks : '') + alamat.hash);
+        }
+        dt.on('draw.dt', tulis);
+        // Kueri yang tidak terpakai (misalnya halaman di luar jumlah halaman) langsung dirapikan.
+        tulis();
     }
 
     /** Semua baris <tr> tabel klien, termasuk yang di halaman lain; null bila bukan tabel klien. */
