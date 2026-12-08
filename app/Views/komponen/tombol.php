@@ -6,6 +6,11 @@
  *     komponen('tombol', ['label' => 'Simpan', 'tipe' => 'submit']);
  *     komponen('tombol', ['label' => 'Hapus', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'tipe' => 'submit', 'atribut' => ['data-konfirmasi' => 'Hapus album ini?']]);
  *
+ * Bentuk (K300 butir 1): bersudut 10 piksel, `utama` biru tua dan `oranye`
+ * oranye-600 berlatar penuh, `kedua` putih bergaris abu-abu, `hantu` tanpa
+ * garis. Sapuan kuas hanya dengan `'gaya' => 'kuas'`, khusus tombol pembuka
+ * halaman depan.
+ *
  * Tombol hapus dua gaya saja (K247 butir 1): `bahaya-garis` (garis merah, teks
  * merah, latar putih) untuk menghapus satu baris, `bahaya` (merah penuh) untuk
  * tindakan final. Semua ukuran paling sedikit 44 piksel tingginya; tambalan
@@ -18,6 +23,8 @@
  *                                            hanya tampil di layar lebar (beri `aria-label` lewat `atribut`)
  * @var string|null                $varian    utama (bawaan) | oranye | kedua | bahaya | bahaya-garis | hantu
  * @var string|null                $ukuran    sedang (bawaan) | kecil | besar
+ * @var string|null                $gaya      `kuas`: latar sapuan kuas G10-11 (hanya varian utama dan oranye;
+ *                                            khusus pembuka halaman depan, K300 butir 1)
  * @var string|null                $ikon      nama ikon Lucide
  * @var bool|null                  $ikonKanan ikon di kanan label
  * @var string|null                $href      bila diisi, menjadi `<a>`
@@ -31,8 +38,9 @@
 use App\Libraries\KelasTombol;
 
 // Kelas satu sumber dengan tombol wizard (`Libraries/KelasTombol`, K247); varian utama dan oranye
-// memakai warna dan latar sapuan kuas G10-11 (bila berkasnya ada) dari kelas `tombol-utama-berart` (F10-05).
-$varian = KelasTombol::VARIAN[$varian ?? 'utama'] ?? '';
+// berlatar penuh dari kelas `tombol-utama-berart`, sapuan kuas hanya dengan `gaya` kuas (K300 butir 1).
+$kuas   = ($gaya ?? null) === 'kuas' && in_array($varian ?? 'utama', ['utama', 'oranye'], true);
+$varian = (KelasTombol::VARIAN[$varian ?? 'utama'] ?? '') . ($kuas ? ' ' . KelasTombol::KUAS : '');
 $ukuran = KelasTombol::UKURAN[$ukuran ?? 'sedang'] ?? '';
 
 $kelasAkhir = trim(KelasTombol::DASAR . ' '

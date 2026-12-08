@@ -225,6 +225,9 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         }
 
         $this->assertStringContainsString('sudah terverifikasi', $this->teksTerlihat($this->get('/')));
+        // Keterangan angka terlipat (K313) di kotak Our Athletes bergradasi (K311).
+        $beranda = $this->xpathDari($this->get('/'));
+        $this->assertSame(1, $beranda->query('//*[@data-ringkas-atlet][contains(@class, "latar-gradasi-biru")]//details[@data-keterangan][not(@open)][contains(., "sudah terverifikasi")]')->length);
         $this->assertStringContainsString('sudah terverifikasi', $this->teksTerlihat($this->get('peserta')));
 
         // Cek Pendaftaran tetap memakai Lunas, tanpa avatar atlet (K229).
@@ -243,8 +246,8 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('.//button[@data-pasang-aplikasi][@data-banner-pasang][normalize-space()="Pasang"]', $banner)->length);
         $this->assertSame(1, $xpath->query('.//button[@data-banner-nanti][normalize-space()="Nanti"]', $banner)->length);
 
-        // Tombol banner dan kartu berwarna padat: tidak memakai latar kuas transparan.
-        $this->assertSame(0, $xpath->query('//*[@data-banner-aplikasi or @data-ajakan-aplikasi]//*[contains(@class, "tombol-utama-berart")]')->length);
+        // Tombol banner berwarna padat: tidak memakai latar kuas (kuas hanya di pembuka, K300 butir 1).
+        $this->assertSame(0, $xpath->query('//*[@data-banner-aplikasi]//*[contains(@class, "tombol-kuas")]')->length);
 
         // Kartu ajakan tidak lagi di halaman depan (K300 butir 3); banner di atas tetap.
         $this->assertSame(0, $xpath->query('//aside[@data-ajakan-aplikasi]')->length);
@@ -276,9 +279,9 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
         $this->assertStringContainsString('3 * 24 * 60 * 60 * 1000', $aplikasi);
         $this->assertStringContainsString('display-mode: standalone', $aplikasi);
 
-        // Tombol berart: lapisan warna padat setinggi satu baris teks di bawah gambar kuas (K226).
+        // Tombol kuas: lapisan warna padat setinggi satu baris teks di bawah gambar kuas (K226).
         $css = (string) file_get_contents(FCPATH . 'aset/css/tw.css');
-        $this->assertMatchesRegularExpression('#\.ada-kuas-tombol-oranye \.tombol-utama-berart\.tombol-berart-oranye\s*\{[^}]*kuas-tombol-oranye\.webp"\),\s*linear-gradient\(var\(--warna-inti-kuas\)#', $css);
+        $this->assertMatchesRegularExpression('#\.ada-kuas-tombol-oranye \.tombol-utama-berart\.tombol-kuas\.tombol-berart-oranye\s*\{[^}]*kuas-tombol-oranye\.webp"\),\s*linear-gradient\(var\(--warna-inti-kuas\)#', $css);
         $this->assertMatchesRegularExpression('#background-size:\s*100% 100%,\s*calc\(100% - 2rem\) 1\.5rem#', $css);
     }
 

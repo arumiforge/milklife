@@ -167,7 +167,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                 <div>
                     <label for="r2-rahasia" class="<?= $label ?>">Secret Access Key</label>
                     <input type="password" id="r2-rahasia" name="rahasia" maxlength="128" autocomplete="new-password" spellcheck="false"<?= $r2 === null ? ' required' : '' ?>
-                        <?= $r2 === null ? '' : 'placeholder="Tersimpan. Kosongkan bila tidak diganti."' ?>
+                        <?= $r2 === null ? '' : 'placeholder="Tersimpan"' ?>
                         class="<?= kelas_isian(isset($galatR2['rahasia']), 'sm:max-w-md') ?>"<?= isset($galatR2['rahasia']) ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= $uraianR2('rahasia') ?>">
                     <?= $pesanR2('rahasia') ?>
                     <p id="rahasia-petunjuk" class="<?= $petunjuk ?>">Disimpan terenkripsi dan tidak pernah ditampilkan lagi.<?= $r2 === null ? '' : ' Kosongkan bila tidak diganti.' ?></p>

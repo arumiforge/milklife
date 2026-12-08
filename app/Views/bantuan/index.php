@@ -77,7 +77,7 @@ if ($ditutup) {
         <label for="cari-bantuan" class="mb-2 block font-semibold text-gray-900">Cari pertanyaan</label>
         <div class="relative">
             <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-4 text-gray-500"><?= ikon('search', 'size-5') ?></span>
-            <input type="search" id="cari-bantuan" class="block min-h-12 w-full rounded-xl border border-gray-300 bg-white ps-12 pe-4 text-base text-gray-900 shadow-lembut focus:border-primary-600 focus:ring-4 focus:ring-primary-100" placeholder="Contoh: bukti transfer, foto ofisial, KU 10" autocomplete="off" aria-describedby="hasil-cari-bantuan">
+            <input type="search" id="cari-bantuan" class="block min-h-12 w-full rounded-xl border border-gray-300 bg-white ps-12 pe-4 text-base text-gray-900 shadow-lembut focus:border-primary-600 focus:ring-4 focus:ring-primary-100" placeholder="Contoh: bukti transfer, KU 10" autocomplete="off" aria-describedby="hasil-cari-bantuan">
         </div>
         <p id="hasil-cari-bantuan" class="mt-2 min-h-6 text-sm text-gray-600" aria-live="polite"></p>
     </form>
@@ -99,17 +99,17 @@ if ($ditutup) {
         <h2 id="judul-info-terbaru" class="text-2xl font-bold text-primary-900">Informasi terbaru</h2>
         <div class="mt-4 grid gap-4 <?= $ditutup ? 'lg:grid-cols-3' : 'md:grid-cols-2' ?>">
             <?php if ($ditutup) : ?>
-                <div class="flex flex-col gap-3 rounded-2xl border-2 border-primary-900 bg-primary-900 p-5 text-white shadow-lembut" data-sorot-tutup="bantuan">
+                <div class="latar-gradasi-biru flex flex-col gap-3 rounded-2xl p-5 text-white shadow-lembut" data-sorot-tutup="bantuan">
                     <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-oranye-600 px-3 py-1 text-xs font-bold uppercase tracking-wide"><?= ikon('lock', 'size-3.5') ?><?= esc($bukaTutup->label()) ?></span>
                     <?php if ($bukaTutup->arsip()) : ?>
                         <?php // Mode arsip (F15-03): tanpa tahap berikutnya, arahkan ke hasil. ?>
                         <h3 class="text-lg font-bold"><?= esc(App\Libraries\ModeArsip::judul()) ?></h3>
                         <p class="text-primary-100">Pendaftaran dan daftar ulang sudah ditutup. Terima kasih sudah ikut. Hasil lomba dan klasemen sekolah tetap bisa dilihat.</p>
-                        <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-oranye-300 hover:underline" href="<?= site_url('hasil') ?>" data-tautan-arsip><?= ikon('trophy', 'size-4') ?>Lihat hasil lomba</a>
+                        <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-oranye-200 hover:underline" href="<?= site_url('hasil') ?>" data-tautan-arsip><?= ikon('trophy', 'size-4') ?>Lihat hasil lomba</a>
                     <?php else : ?>
                         <h3 class="text-lg font-bold"><?= esc(App\Libraries\InfoPeserta::TUTUP_JUDUL) ?></h3>
                         <p class="text-primary-100"><?= esc($bukaTutup->kalimat()) ?> Atlet tidak bisa ditambah lagi. Atlet yang berhalangan bisa digantikan lewat panitia.</p>
-                        <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-oranye-300 hover:underline" href="<?= site_url('/') ?>#tahap-berikutnya"><?= ikon('calendar-days', 'size-4') ?>Lihat tahap berikutnya</a>
+                        <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-oranye-200 hover:underline" href="<?= site_url('/') ?>#tahap-berikutnya"><?= ikon('calendar-days', 'size-4') ?>Lihat tahap berikutnya</a>
                     <?php endif ?>
                 </div>
             <?php endif ?>
@@ -119,7 +119,7 @@ if ($ditutup) {
                 <p class="text-gray-700"><?= esc(App\Libraries\InfoPeserta::CETAK_TEKS) ?></p>
                 <a class="mt-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-700 hover:underline" href="<?= site_url('cek-pendaftaran') ?>"><?= ikon('search', 'size-4') ?>Cetak bukti di Cek Pendaftaran</a>
             </div>
-            <div class="flex flex-col gap-3 rounded-2xl border border-primary-200 bg-white p-5 shadow-lembut" data-keputusan-tetap>
+            <div class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-lembut" data-keputusan-tetap>
                 <span class="inline-flex size-10 items-center justify-center rounded-full bg-primary-900 text-white" aria-hidden="true"><?= ikon('megaphone', 'size-5') ?></span>
                 <h3 class="text-lg font-bold text-gray-900"><?= esc($keputusan['judul']) ?></h3>
                 <p class="break-words text-gray-700"><?= esc($keputusan['ringkas']) ?></p>
@@ -229,12 +229,12 @@ if ($ditutup) {
             <?php if ($adaWa) : ?>
                 <div class="mt-4 flex flex-wrap justify-center gap-3 sm:justify-start">
                     <?php if ($kontak['wa_tanya'] !== null) : ?>
-                        <a href="<?= esc($kontak['wa_tanya'], 'attr') ?>" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-green-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800 focus:outline-none focus:ring-4 focus:ring-green-300">
+                        <a href="<?= esc($kontak['wa_tanya'], 'attr') ?>" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-green-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800 focus:outline-none focus:ring-4 focus:ring-green-300">
                             <?= ikon('message-circle') ?>Tanya lewat WA
                         </a>
                     <?php endif ?>
                     <?php foreach ($kontak['narahubung'] as $n) : ?>
-                        <a href="<?= esc($n['alamat'], 'attr') ?>" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-green-300 bg-white px-5 py-2.5 text-sm font-semibold text-green-900 hover:bg-green-100 focus:outline-none focus:ring-4 focus:ring-green-200">
+                        <a href="<?= esc($n['alamat'], 'attr') ?>" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-green-300 bg-white px-5 py-2.5 text-sm font-semibold text-green-900 hover:bg-green-100 focus:outline-none focus:ring-4 focus:ring-green-200">
                             <?= ikon('phone') ?><?= esc($n['nama']) ?> (<?= esc($n['nomor']) ?>)
                         </a>
                     <?php endforeach ?>

@@ -114,7 +114,7 @@
      * `App\Libraries\Pendaftaran\KelasTampilan`. `invalid-feedback` dan
      * `is-invalid` tetap menjadi kait galat (`langkah.js`).
      */
-    var TOMBOL = 'inline-flex items-center justify-center gap-2 rounded-lg text-center font-semibold transition-colors focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60';
+    var TOMBOL = 'inline-flex items-center justify-center gap-2 rounded-[10px] text-center font-semibold transition-colors focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60';
     var KELAS = {
         isian: 'block min-h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 focus:border-primary-600 focus:outline-none focus:ring-4 focus:ring-primary-100 [&.is-invalid]:border-red-500 [&.is-invalid]:bg-red-50 disabled:cursor-not-allowed disabled:border-dashed disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-600',
         umpan: 'invalid-feedback mt-1 text-sm font-medium text-red-700 empty:hidden',

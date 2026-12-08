@@ -84,6 +84,8 @@ final class HasilLengkapTest extends UjiBasisData
         $this->assertSame(2, $biasa->length);
         $this->assertStringContainsString('kepala-tabel-publik', $xpath->query('.//thead', $biasa->item(0))->item(0)->getAttribute('class'));
         $this->assertSame(1, $xpath->query('//*[@data-tampilan="resmi"]//a[@href="' . site_url('hasil/lengkap') . '"]')->length);
+        // Penjelasan lembar resmi terlipat (K313).
+        $this->assertSame(1, $xpath->query('//*[@data-tampilan="resmi"]//details[@data-keterangan][not(@open)]//a[@href="' . site_url('hasil/lengkap') . '"]')->length);
     }
 
     public function testLembarResmiTetapFormatLamaTampilanBiasaGayaPanitia(): void

@@ -8,14 +8,14 @@
  *   menawarkan pemasangan (`beforeinstallprompt`), atau di iPhone/iPad yang
  *   belum memasang (jendela petunjuk Bagikan > Tambah ke Layar Utama).
  *   Tersembunyi bila web sudah dibuka sebagai aplikasi (`display-mode: standalone`).
- *   Kartu ajakan (`tata_letak/_ajakan_aplikasi`, F13-09) ikut tombol ini.
  * - Banner pasang aplikasi (`[data-banner-aplikasi]`, F13-09, K227): muncul
  *   bila tombol Pasang aplikasi tampil, setelah jendela keputusan atau
  *   pengumuman ditutup (atau tak lama setelah halaman dimuat bila tidak ada
  *   jendela). "Nanti", menolak tawaran pasang peramban, atau membuka petunjuk
  *   iPhone menyembunyikannya 3 hari (waktu disimpan di `localStorage`
  *   `milklife-banner-aplikasi`). Tidak tampil selama jendela lain terbuka
- *   (`body[data-jendela-terbuka]`).
+ *   (`body[data-jendela-terbuka]`). Hanya di layar di bawah lg (ponsel dan
+ *   tablet, K300 butir 3; juga kelas `lg:hidden`).
  * - Aktifkan notifikasi (`[data-tombol-notifikasi]`, hanya bila kunci VAPID
  *   ada): izin baru diminta setelah tombol ditekan. Langganan dikirim ke
  *   `notifikasi/langganan` dengan token CSRF dari `notifikasi/token`; token
@@ -42,6 +42,7 @@
     var KUNCI_BANNER = 'milklife-banner-aplikasi';
     var TIGA_HARI = 3 * 24 * 60 * 60 * 1000;
     var banner = document.querySelector('[data-banner-aplikasi]');
+    var layarLebar = window.matchMedia && window.matchMedia('(min-width: 64rem)');
     var bannerSiap = false;
     var bannerDitutup = false;
 
@@ -188,7 +189,7 @@
         }
 
         banner.hidden = !(bannerSiap && !bannerDitutup && !terpasang() && (tawaran !== null || ios)
-            && !document.body.dataset.jendelaTerbuka && !bannerDitunda());
+            && !(layarLebar && layarLebar.matches) && !document.body.dataset.jendelaTerbuka && !bannerDitunda());
     }
 
     function siapkanBanner() {
@@ -232,6 +233,10 @@
 
         if (nanti) {
             nanti.addEventListener('click', tundaBanner);
+        }
+
+        if (layarLebar && layarLebar.addEventListener) {
+            layarLebar.addEventListener('change', aturBanner);
         }
     }
 

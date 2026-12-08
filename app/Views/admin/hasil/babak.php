@@ -395,8 +395,8 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                     <?= $pesanJadwal('nomor_acara', 'jadwal-acara') ?>
                 </div>
                 <div class="sm:col-span-2 lg:col-span-3">
-                    <label for="jadwal-lokasi" class="<?= kelas_label() ?>">Lokasi</label>
-                    <input type="text" class="<?= kelas_isian(isset($galatJadwal['lokasi'])) ?>" id="jadwal-lokasi" name="lokasi" maxlength="<?= JadwalPertandingan::LOKASI_MAKSIMAL ?>" placeholder="Boleh kosong, misalnya Lintasan utama" value="<?= esc($nilaiJadwal('lokasi', $jadwal['lokasi']), 'attr') ?>"<?= $tandaJadwal('lokasi', 'jadwal-lokasi') ?>>
+                    <label for="jadwal-lokasi" class="<?= kelas_label() ?>">Lokasi (boleh kosong)</label>
+                    <input type="text" class="<?= kelas_isian(isset($galatJadwal['lokasi'])) ?>" id="jadwal-lokasi" name="lokasi" maxlength="<?= JadwalPertandingan::LOKASI_MAKSIMAL ?>" placeholder="Lintasan utama" value="<?= esc($nilaiJadwal('lokasi', $jadwal['lokasi']), 'attr') ?>"<?= $tandaJadwal('lokasi', 'jadwal-lokasi') ?>>
                     <?= $pesanJadwal('lokasi', 'jadwal-lokasi') ?>
                 </div>
             </div>

@@ -2,6 +2,10 @@
  * Pemuat malas asisten Sobat MilkLife (F14-16, K255). Halaman publik hanya
  * memuat berkas kecil ini; `asisten.js` baru diunduh saat tombol
  * `[data-buka-asisten]` pertama kali diketuk, lalu panelnya langsung dibuka.
+ *
+ * Saat kaki halaman (`[data-kaki-publik]`) masuk layar, tombol diberi
+ * `data-dekat-kaki` sehingga memudar (CSS blok F14-16) dan logo kaki tidak
+ * tertutup (F15-31, K300 butir 2).
  */
 (function () {
     'use strict';
@@ -13,6 +17,14 @@
 
     if (!tombol || !alamat) {
         return;
+    }
+
+    var kaki = document.querySelector('[data-kaki-publik]');
+
+    if (kaki && 'IntersectionObserver' in window) {
+        new IntersectionObserver(function (catatan) {
+            tombol.toggleAttribute('data-dekat-kaki', catatan[catatan.length - 1].isIntersecting);
+        }).observe(kaki);
     }
 
     tombol.addEventListener('click', function () {

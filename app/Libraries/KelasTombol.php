@@ -7,15 +7,19 @@ namespace App\Libraries;
  *
  * Dipakai `komponen('tombol')` dan konstanta tombol wizard di
  * `Pendaftaran\KelasTampilan`, jadi tombol buatan tangan dan tombol komponen
- * tampil sama. Tombol utama memakai kelas sapuan kuas `tombol-utama-berart`
- * (F10-05, `masukan.css`). Semua ukuran paling sedikit 44 piksel tingginya.
+ * tampil sama. Semua tombol bersudut 10 piksel dan paling sedikit 44 piksel
+ * tingginya (K300 butir 1, K247). Varian utama dan oranye berlatar penuh dari
+ * kelas `tombol-utama-berart` (`masukan.css`): biru tua, atau oranye-600 untuk
+ * teks putih (K237 butir 5). Sapuan kuas G10-11 hanya ditambah lewat `KUAS`
+ * (`'gaya' => 'kuas'` di `komponen('tombol')`), dan hanya dipakai tombol
+ * pembuka halaman depan (`beranda/_kepala.php`).
  * Kembaran untuk tombol buatan JS wizard ada di `W.KELAS`
  * (`public/aset/js/pendaftaran/dasar.js`).
  */
 final class KelasTombol
 {
     /** Kelas dasar semua tombol. */
-    public const DASAR = 'inline-flex items-center justify-center gap-2 rounded-lg text-center font-semibold transition-colors focus:outline-none focus:ring-4';
+    public const DASAR = 'inline-flex items-center justify-center gap-2 rounded-[10px] text-center font-semibold transition-colors focus:outline-none focus:ring-4';
 
     public const UTAMA = 'tombol-utama-berart focus:ring-primary-300';
 
@@ -29,7 +33,15 @@ final class KelasTombol
     /** Garis merah, teks merah, latar putih: menghapus satu baris. */
     public const BAHAYA_GARIS = 'border border-red-600 bg-white text-red-700 hover:bg-red-50 hover:text-red-800 focus:ring-red-200';
 
-    public const HANTU = 'text-primary-700 hover:bg-primary-100 focus:ring-primary-100';
+    /** Tanpa garis; latar abu-abu muda saat ditunjuk. */
+    public const HANTU = 'text-primary-700 hover:bg-gray-100 focus:ring-gray-100';
+
+    /**
+     * Sapuan kuas G10-11 di belakang varian utama atau oranye (K300 butir 1):
+     * hanya tombol pembuka halaman depan. Tanpa gambar kuas tombol tetap
+     * berlatar penuh, jadi teks putih selalu terbaca (K226).
+     */
+    public const KUAS = 'tombol-kuas';
 
     public const KECIL = 'min-h-11 px-3 py-1.5 text-sm';
 

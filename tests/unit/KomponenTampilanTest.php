@@ -110,7 +110,8 @@ final class KomponenTampilanTest extends CIUnitTestCase
         foreach (explode(' ', $kelasUtama) as $kelas) {
             $this->assertStringContainsString(' ' . $kelas . ' ', ' ' . App\Libraries\Pendaftaran\KelasTampilan::UTAMA . ' ', 'Tombol utama wizard sama dengan komponen: ' . $kelas);
         }
-        $this->assertStringContainsString('tombol-utama-berart tombol-berart-oranye', App\Libraries\Pendaftaran\KelasTampilan::UTAMA_BESAR, 'Tombol utama publik bergaya sapuan kuas.');
+        $this->assertStringContainsString('tombol-utama-berart tombol-berart-oranye', App\Libraries\Pendaftaran\KelasTampilan::UTAMA_BESAR, 'Tombol utama wizard berlatar penuh oranye.');
+        $this->assertStringNotContainsString(App\Libraries\KelasTombol::KUAS, App\Libraries\Pendaftaran\KelasTampilan::UTAMA_BESAR, 'Sapuan kuas hanya di pembuka halaman depan (K300 butir 1).');
         $this->assertStringContainsString(App\Libraries\KelasTombol::BAHAYA_GARIS, App\Libraries\Pendaftaran\KelasTampilan::HAPUS_KECIL);
     }
 

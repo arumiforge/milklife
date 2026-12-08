@@ -80,7 +80,7 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
         <?php // Lembar resmi bawaan (F15-16): susunan sama dengan PDF Buku Hasil. ?>
         <section class="space-y-3" data-tampilan="resmi" aria-label="Lembar resmi">
             <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-                <p class="text-sm text-gray-700">Lembar resmi, sama dengan Buku Hasil panitia. Semua hasil lomba ada di <a class="font-semibold text-primary-700 underline" href="<?= site_url('hasil/lengkap') ?>">Hasil Lengkap</a>.</p>
+                <?= view('seri/_keterangan', ['isi' => '<p>Lembar resmi, sama dengan Buku Hasil panitia. Semua hasil lomba ada di <a class="font-semibold text-primary-700 underline" href="' . site_url('hasil/lengkap') . '">Hasil Lengkap</a>.</p>'], ['saveData' => false]) ?>
                 <?= $tombolGanti('biasa') ?>
             </div>
             <?= view('hasil/lembar_resmi/_bingkai', [

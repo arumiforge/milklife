@@ -25,7 +25,7 @@
 use App\Libraries\Bagikan;
 
 $alamat = Bagikan::alamat($jalur);
-$kelasTautan = 'flex min-h-12 items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-900 hover:bg-gray-50 hover:text-primary-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300';
+$kelasTautan = 'flex min-h-12 items-center gap-3 rounded-[10px] border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-900 hover:bg-gray-50 hover:text-primary-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300';
 ?>
 <div id="jendela-bagikan" tabindex="-1" aria-hidden="true" aria-labelledby="jendela-bagikan-judul" role="dialog" aria-modal="true" class="fixed inset-x-0 top-0 z-[70] hidden h-full max-h-full w-full items-center justify-center overflow-y-auto overflow-x-hidden p-4" data-jendela-bagikan data-judul="<?= esc($judul, 'attr') ?>" data-alamat="<?= esc($alamat, 'attr') ?>">
     <div class="relative max-h-full w-full max-w-md">
@@ -39,7 +39,7 @@ $kelasTautan = 'flex min-h-12 items-center gap-3 rounded-lg border border-gray-2
             <div class="space-y-5 p-4 text-gray-700 sm:p-6">
                 <p class="text-sm">Kirim tautan <strong class="font-semibold text-gray-900" data-bagikan-judul><?= esc($judul) ?></strong> ke teman, guru, atau grup sekolah.</p>
 
-                <button type="button" class="flex min-h-14 w-full items-center gap-3 rounded-lg bg-primary-700 px-4 py-2 text-start text-white hover:bg-primary-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" hidden data-bagikan-aplikasi>
+                <button type="button" class="flex min-h-14 w-full items-center gap-3 rounded-[10px] bg-primary-900 px-4 py-2 text-start text-white hover:bg-primary-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" hidden data-bagikan-aplikasi>
                     <?= ikon('share-2', 'size-6 shrink-0') ?>
                     <span class="flex flex-col leading-snug">
                         <span class="font-bold">Bagikan lewat aplikasi</span>
