@@ -6,7 +6,13 @@
  * tanggal (pilihan Tanggal, Bulan, Tahun dari `pilih-tanggal.js`, K89) dan
  * jam 24 jam `07.00` (`isian-jam.js`, K217).
  *
+ * Pil (F16-09, K325, `PendaftaranController::PIL`): Jadwal dan buka manual
+ * (`jadwal`), Batas dan regu (`batas`: batas, nama regu, tampilan usia),
+ * Ganti atlet (`ganti`); hanya pil yang dibuka yang dirender.
+ *
  * @var CodeIgniter\View\View  $this
+ * @var App\Libraries\Panel\PilPengaturan $pil
+ * @var string                 $pilAktif
  * @var array<string, string>  $isian             nilai kotak (tersimpan atau yang tadi diketik); waktu sebagai `<kotak>_tanggal` (`Y-m-d`) dan `<kotak>_jam`
  * @var array<string, string>  $galat             kotak => pesan; kosong bila tidak ada isian salah
  * @var array<string, string>  $pilihanUsia       nilai => label pilihan tampilan usia
@@ -71,13 +77,18 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
         Atur kapan sekolah bisa mendaftar dan batas-batas isian pendaftaran. Jam ditulis 24 jam, misalnya 23.59.
     </p>
 
+    <?= view('admin/pengaturan/_pil', ['pil' => $pil, 'pilAktif' => $pilAktif, 'labelPil' => 'Bagian pengaturan pendaftaran'], ['saveData' => false]) ?>
+
     <div class="space-y-4">
+        <?php if ($pilAktif !== 'ganti') : ?>
         <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>
 
         <form action="<?= site_url('admin/pengaturan/pendaftaran') ?>" method="post" novalidate class="space-y-4">
             <?= csrf_field() ?>
+            <input type="hidden" name="tab" value="<?= esc($pilAktif, 'attr') ?>">
 
-            <section class="<?= $kartu ?>" aria-labelledby="judul-jadwal-pendaftaran">
+            <?php if ($pilAktif === 'jadwal') : ?>
+            <section id="jadwal-pendaftaran" class="<?= $kartu ?>" aria-labelledby="judul-jadwal-pendaftaran">
                 <h2 id="judul-jadwal-pendaftaran" class="text-lg font-bold text-gray-900">Jadwal pendaftaran</h2>
                 <p class="mb-4 mt-1 text-sm text-gray-600">
                     Pendaftaran terbuka dengan sendirinya di antara kedua waktu ini, asalkan semua pengaturan wajib sudah lengkap.
@@ -92,7 +103,7 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
                 </div>
             </section>
 
-            <section class="<?= $kartu ?>" aria-labelledby="judul-buka-manual">
+            <section id="buka-manual" class="<?= $kartu ?>" aria-labelledby="judul-buka-manual">
                 <h2 id="judul-buka-manual" class="text-lg font-bold text-gray-900">Buka manual</h2>
                 <p class="mb-4 mt-1 text-sm text-gray-600">
                     Pakai bila pendaftaran perlu dibuka di luar jadwal, misalnya diperpanjang beberapa hari.
@@ -113,8 +124,9 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
                     </div>
                 </div>
             </section>
+            <?php else : ?>
 
-            <section class="<?= $kartu ?>" aria-labelledby="judul-batas-pendaftaran">
+            <section id="batas-pendaftaran" class="<?= $kartu ?>" aria-labelledby="judul-batas-pendaftaran">
                 <h2 id="judul-batas-pendaftaran" class="mb-4 text-lg font-bold text-gray-900">Batas pendaftaran</h2>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
@@ -132,7 +144,7 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
                 </div>
             </section>
 
-            <section class="<?= $kartu ?>">
+            <section id="nama-regu" class="<?= $kartu ?>">
                 <fieldset aria-describedby="nama_regu-keterangan<?= isset($galat['nama_regu']) ? ' nama_regu-galat' : '' ?>">
                     <legend class="text-lg font-bold text-gray-900">Nama regu beregu</legend>
                     <p id="nama_regu-keterangan" class="mb-3 mt-1 text-sm text-gray-600">
@@ -170,7 +182,7 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
                 </div>
             </section>
 
-            <section class="<?= $kartu ?>">
+            <section id="tampilan-usia" class="<?= $kartu ?>">
                 <fieldset aria-describedby="tampilan_usia-keterangan<?= isset($galat['tampilan_usia']) ? ' tampilan_usia-galat' : '' ?>">
                     <legend class="text-lg font-bold text-gray-900">Tampilan usia atlet</legend>
                     <p id="tampilan_usia-keterangan" class="mb-3 mt-1 text-sm text-gray-600">
@@ -197,11 +209,13 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
                     <?php endif ?>
                 </fieldset>
             </section>
+            <?php endif ?>
 
-            <?= komponen('tombol', ['label' => 'Simpan pengaturan pendaftaran', 'tipe' => 'submit', 'ikon' => 'check']) ?>
+            <?= komponen('tombol', ['label' => 'Simpan ' . mb_strtolower($pil->label($pilAktif)), 'tipe' => 'submit', 'ikon' => 'check']) ?>
         </form>
+        <?php else : ?>
 
-        <section class="<?= $kartu ?>" aria-labelledby="judul-ganti-atlet">
+        <section id="ganti-atlet" class="<?= $kartu ?>" aria-labelledby="judul-ganti-atlet">
             <h2 id="judul-ganti-atlet" class="text-lg font-bold text-gray-900">Ganti atlet</h2>
             <p class="mt-1 text-sm text-gray-600">
                 Admin mengganti atlet pendaftaran Lunas lewat tombol Ganti di rincian pendaftaran, misalnya bila atlet cedera.
@@ -222,9 +236,10 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
                     'centang' => $gantiAtletDikunci,
                     'bantuan' => 'Menyala: di hari lomba, atlet pengganti langsung mengambil heat dan lintasan atlet lama. Mati: kunci heat babak itu dibuka dulu di menu Heat dan lintasan.',
                 ]) ?>
-                <?= komponen('tombol', ['label' => 'Simpan ganti atlet', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'check']) ?>
+                <?= komponen('tombol', ['label' => 'Simpan ganti atlet', 'tipe' => 'submit', 'ikon' => 'check']) ?>
             </form>
         </section>
+        <?php endif ?>
     </div>
 </div>
 <?= $this->endSection() ?>

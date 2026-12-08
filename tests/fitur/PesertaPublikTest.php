@@ -531,7 +531,7 @@ final class PesertaPublikTest extends UjiBasisData
         $this->assertBelumMasukDialihkan('admin/pengaturan/halaman-depan/peserta', 'post');
         $this->assertTokenCsrfWajib('admin/pengaturan/halaman-depan/peserta', ['tampil_peserta' => '1']);
 
-        $halaman = $this->bukaSebagaiAdmin('admin/pengaturan/halaman-depan');
+        $halaman = $this->bukaSebagaiAdmin('admin/pengaturan/halaman-depan?tab=halaman');
         $halaman->assertOK();
         $xpath = $this->xpathDari($halaman);
         $this->assertSame(1, $xpath->query('//form[@action="' . site_url('admin/pengaturan/halaman-depan/peserta') . '"]//input[@name="tampil_peserta"][not(@checked)]')->length);
@@ -539,7 +539,7 @@ final class PesertaPublikTest extends UjiBasisData
         $hasil = $this->kirimSebagaiAdmin('admin/pengaturan/halaman-depan/peserta', ['tampil_peserta' => '1']);
         $hasil->assertRedirect();
         $this->assertTrue(PesertaController::tampil());
-        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/halaman-depan'))->query('//input[@name="tampil_peserta"][@checked]')->length);
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/halaman-depan?tab=halaman'))->query('//input[@name="tampil_peserta"][@checked]')->length);
 
         // Kotak tidak dicentang = mati lagi.
         $this->kirimSebagaiAdmin('admin/pengaturan/halaman-depan/peserta', []);

@@ -405,13 +405,13 @@ final class JadwalSesiButirTest extends UjiBasisData
         $this->assertSame(1, $img->length);
         $this->assertStringContainsString('aset/gambar/jadwal/denah-venue-seri-2.webp', $img->item(0)->getAttribute('src'));
 
-        $pengaturan = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/halaman-depan'));
+        $pengaturan = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/halaman-depan?tab=halaman'));
         $this->assertSame(1, $pengaturan->query('//form[@action="' . site_url('admin/pengaturan/halaman-depan/jadwal/denah') . '"][@enctype="multipart/form-data"]//input[@type="file"][@name="denah"]')->length);
 
         $this->siapkanBerkas('denah', 'denah.png', self::isiPng());
         $hasil = $this->kirimSebagaiAdmin('admin/pengaturan/halaman-depan/jadwal/denah');
         service('superglobals')->setFilesArray([]);
-        $this->assertBerhasilDialihkan($hasil, 'admin/pengaturan/halaman-depan#halaman-jadwal', 'Denah baru tersimpan dan tampil di halaman Jadwal.');
+        $this->assertBerhasilDialihkan($hasil, 'admin/pengaturan/halaman-depan?tab=halaman#halaman-jadwal', 'Denah baru tersimpan dan tampil di halaman Jadwal.');
 
         $jalur = (string) setting('Denah.gambar');
         $this->assertMatchesRegularExpression('#^unggahan/halaman-depan/[a-f0-9]{32}\.webp$#', $jalur);
@@ -419,11 +419,11 @@ final class JadwalSesiButirTest extends UjiBasisData
         $this->assertStringContainsString($jalur, $this->xpathDari($this->get('jadwal'))->query('//section[@data-denah]//img')->item(0)->getAttribute('src'));
 
         $this->siapkanBerkas('denah', 'denah.pdf', self::isiPdf());
-        $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/pengaturan/halaman-depan/jadwal/denah'), 'admin/pengaturan/halaman-depan#halaman-jadwal');
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/pengaturan/halaman-depan/jadwal/denah'), 'admin/pengaturan/halaman-depan?tab=halaman#halaman-jadwal');
         service('superglobals')->setFilesArray([]);
         $this->assertSame($jalur, setting('Denah.gambar'), 'Berkas bukan gambar tidak mengganti denah.');
 
-        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/pengaturan/halaman-depan/jadwal/denah', ['hapus_denah' => '1']), 'admin/pengaturan/halaman-depan#halaman-jadwal', 'Denah bawaan dipakai lagi di halaman Jadwal.');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/pengaturan/halaman-depan/jadwal/denah', ['hapus_denah' => '1']), 'admin/pengaturan/halaman-depan?tab=halaman#halaman-jadwal', 'Denah bawaan dipakai lagi di halaman Jadwal.');
         $this->assertSame('', setting('Denah.gambar'));
         $this->assertSame([], $this->isiFolderUnggahan(), 'Berkas denah unggahan dihapus.');
     }

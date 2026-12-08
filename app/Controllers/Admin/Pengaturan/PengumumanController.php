@@ -4,6 +4,7 @@ namespace App\Controllers\Admin\Pengaturan;
 
 use App\Controllers\BaseController;
 use App\Filters\BatasUnggahFilter;
+use App\Libraries\Panel\PilPengaturan;
 use App\Libraries\Panel\RiwayatAdmin;
 use App\Libraries\Pengumuman\JendelaKeputusan;
 use App\Libraries\Pengumuman\JendelaPengumuman;
@@ -32,10 +33,43 @@ use RuntimeException;
  * dan jendela pengumuman, masing-masing dengan sakelar Aktif/Nonaktif dan
  * tombol Ubah. `tampil` menyalakan atau mematikan jendela pengumuman. Simpan
  * dan sakelar dicatat di Riwayat (`RiwayatAdmin::JENDELA_*`).
+ *
+ * Pil (F16-09, K325, `PIL`): Jendela untuk pengunjung (daftar), Jendela
+ * pengumuman (formulir), dan Pratinjau. Simpan dan isian salah membuka pil
+ * Jendela pengumuman; sakelar kembali ke pil Jendela untuk pengunjung.
  */
 class PengumumanController extends BaseController
 {
     private const ALAMAT = 'admin/pengaturan/pengumuman';
+
+    /**
+     * Pil halaman (F16-09): kunci => label, isian formulir, id bagian (jangkar tautan lama).
+     *
+     * @var array<string, array{label: string, isian?: list<string>, jangkar?: list<string>}>
+     */
+    public const PIL = [
+        'jendela' => [
+            'label'   => 'Jendela untuk pengunjung',
+            'jangkar' => ['jendela-pengunjung'],
+        ],
+        'pengumuman' => [
+            'label'   => 'Jendela pengumuman',
+            'isian'   => ['tampil', 'halaman', 'judul', 'isi_teks', 'media', 'berkas_media', 'sematan', 'keterangan_media', 'tombol_teks', 'tombol_tautan', 'tampilkan_lagi'],
+            'jangkar' => ['formulir-pengumuman', 'judul'],
+        ],
+        'pratinjau' => [
+            'label'   => 'Pratinjau',
+            'jangkar' => ['pratinjau-pengumuman'],
+        ],
+    ];
+
+    /**
+     * Pil halaman ini (F16-09), juga untuk alamat kembali `KeputusanPanitiaController`.
+     */
+    public static function pil(): PilPengaturan
+    {
+        return new PilPengaturan(self::ALAMAT, self::PIL);
+    }
 
     /**
      * Kotak unggah media di formulir.
@@ -101,7 +135,7 @@ class PengumumanController extends BaseController
         }
 
         if ($galat !== []) {
-            return $this->tampilkan($isian, $galat, $adaBaru && ! isset($galat[self::KOTAK_BERKAS]));
+            return $this->tampilkan($isian, $galat, $adaBaru && ! isset($galat[self::KOTAK_BERKAS]), 'pengumuman');
         }
 
         // Berkas baru disimpan dulu; berkas lama dibuang setelah pengaturan berubah.
@@ -111,7 +145,7 @@ class PengumumanController extends BaseController
             try {
                 $jalur = $this->simpanBerkas($unggah, $isian['media']);
             } catch (RuntimeException $e) {
-                return $this->tampilkan($isian, [self::KOTAK_BERKAS => $e->getMessage()]);
+                return $this->tampilkan($isian, [self::KOTAK_BERKAS => $e->getMessage()], false, 'pengumuman');
             }
         }
 
@@ -135,7 +169,7 @@ class PengumumanController extends BaseController
             . ($this->request->getPost('tampilkan_lagi') === '1' ? ', ditampilkan lagi untuk semua pengunjung' : '') . '.';
         (new RiwayatAdmin())->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::JENDELA_UBAH, $catatan);
 
-        return redirect()->to(self::ALAMAT)->with(
+        return redirect()->to(self::pil()->alamat('pengumuman'))->with(
             'pesan_sukses',
             $isian['tampil']
                 ? 'Pengumuman tersimpan dan tampil di ' . ($isian['halaman'] === 'depan' ? 'halaman depan' : 'semua halaman publik') . '. Setiap pengunjung melihatnya sekali.'
@@ -150,10 +184,10 @@ class PengumumanController extends BaseController
     {
         $tampil = $this->request->getPost('tampil') === '1';
         $p      = JendelaPengumuman::pengaturan();
-        $daftar = self::ALAMAT . '#jendela-pengunjung';
+        $daftar = self::pil()->alamat('jendela');
 
         if ($tampil && trim($p['judul']) === '') {
-            return redirect()->to(self::ALAMAT . '#judul')->with('pesan_galat', 'Pengumuman belum punya judul. Isi judul di formulir di bawah, lalu aktifkan.');
+            return redirect()->to(self::pil()->alamat('pengumuman', 'judul'))->with('pesan_galat', 'Pengumuman belum punya judul. Isi judulnya di sini, simpan, lalu aktifkan.');
         }
 
         if ($tampil === $p['tampil']) {
@@ -197,8 +231,8 @@ class PengumumanController extends BaseController
                 'aktif'      => $p['tampil'] && trim($p['judul']) !== '',
                 'bisa_aktif' => trim($p['judul']) !== '',
                 'aturan'     => ($p['halaman'] === 'depan' ? 'Hanya halaman depan' : 'Semua halaman publik') . ': sekali per versi per pengunjung, tidak bersamaan dengan jendela keputusan.',
-                'catatan'    => trim($p['judul']) === '' ? 'Belum ada judul. Isi formulir di bawah dulu.' : '',
-                'ubah'       => '#formulir-pengumuman',
+                'catatan'    => trim($p['judul']) === '' ? 'Belum ada judul. Isi dulu di pil Jendela pengumuman.' : '',
+                'ubah'       => self::pil()->alamat('pengumuman'),
                 'sakelar'    => site_url(self::ALAMAT . '/tampil'),
             ],
         ];
@@ -332,13 +366,17 @@ class PengumumanController extends BaseController
     /**
      * @param array<string, mixed>  $isian
      * @param array<string, string> $galat
+     * @param string|null           $pilAktif pil yang dibuka; `null` = dari `?tab=`
      */
-    private function tampilkan(array $isian, array $galat = [], bool $pilihUlang = false): string
+    private function tampilkan(array $isian, array $galat = [], bool $pilihUlang = false, ?string $pilAktif = null): string
     {
         $p        = JendelaPengumuman::pengaturan();
         $unggahan = new Unggahan();
+        $pil      = self::pil();
 
         return view('admin/pengaturan/pengumuman', [
+            'pil'        => $pil,
+            'pilAktif'   => $pil->aktif($pilAktif),
             'isian'      => $isian,
             'galat'      => $galat,
             'pilihUlang' => $pilihUlang,

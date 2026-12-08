@@ -2,7 +2,15 @@
 /**
  * Formulir isi halaman depan (`HalamanDepanController`), tata letak `admin_tw`.
  *
+ * Pil (F16-09, K325, `HalamanDepanController::PIL`): hanya pil yang dibuka
+ * yang dirender. Gambar dan teks, Tombol dan menu (bagian F16-02 dan tombol
+ * WA), Bagian lomba, dan Peta lokasi memakai formulir isi yang sama dengan
+ * isian tersembunyi `tab`; Foto carousel dan Halaman Peserta dan Jadwal
+ * berisi formulirnya sendiri.
+ *
  * @var CodeIgniter\View\View                                                      $this
+ * @var App\Libraries\Panel\PilPengaturan                                          $pil
+ * @var string                                                                     $pilAktif kunci pil yang dibuka
  * @var array<string, string>                                                      $isian
  * @var array<string, string>                                                      $galat
  * @var array<string, array{label: string, rasio: string, saran: string, jalur: string}> $gambar kunci => keterangan dan jalur tersimpan ('' bila belum ada)
@@ -51,6 +59,8 @@ $kelasRasio = static fn (string $rasio): string => [
 ][$rasio] ?? 'aspect-video';
 
 $kartu = kelas_kartu();
+
+$pilFormulir = in_array($pilAktif, ['gambar', 'tombol', 'lomba', 'peta'], true);
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -67,6 +77,9 @@ $kartu = kelas_kartu();
         Nama, seri, tahun, tempat, dan tanggal acara diatur di <a href="<?= site_url('admin/pengaturan/acara') ?>" class="font-semibold text-primary-700 underline">Data acara</a>.
     </p>
 
+    <?= view('admin/pengaturan/_pil', ['pil' => $pil, 'pilAktif' => $pilAktif, 'labelPil' => 'Bagian pengaturan halaman depan'], ['saveData' => false]) ?>
+
+    <?php if ($pilFormulir) : ?>
     <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>
 
     <?php if ($gambarPerluDipilihLagi !== []) : ?>
@@ -75,8 +88,10 @@ $kartu = kelas_kartu();
 
     <form action="<?= site_url('admin/pengaturan/halaman-depan') ?>" method="post" enctype="multipart/form-data" novalidate class="space-y-4">
         <?= csrf_field() ?>
+        <input type="hidden" name="tab" value="<?= esc($pilAktif, 'attr') ?>">
 
-        <section class="<?= $kartu ?>" aria-labelledby="judul-gambar">
+        <?php if ($pilAktif === 'gambar') : ?>
+        <section id="gambar-logo" class="<?= $kartu ?>" aria-labelledby="judul-gambar">
             <h2 id="judul-gambar" class="text-lg font-bold text-gray-900">Gambar dan logo</h2>
             <p class="mb-4 mt-1 text-sm text-gray-600">
                 JPG, PNG, atau WEBP, paling besar <?= Unggahan::ukuranTeks(Unggahan::BATAS_GAMBAR) ?> per gambar.
@@ -123,28 +138,19 @@ $kartu = kelas_kartu();
             </div>
         </section>
 
-        <div class="grid gap-4 xl:grid-cols-2">
-            <section class="<?= $kartu ?> min-w-0" aria-labelledby="judul-teks">
+        <section class="<?= $kartu ?> min-w-0" aria-labelledby="judul-teks">
                 <h2 id="judul-teks" class="mb-4 text-lg font-bold text-gray-900">Teks</h2>
-                <div class="space-y-4">
+                <div class="max-w-4xl space-y-4">
                     <?= $kotak('judul', 'Judul', 'Judul besar di bagian atas, tampil dengan huruf besar. Judul pendek (paling banyak 4 kata) tampil satu kata per baris dengan kata terakhir oranye, misalnya "MilkLife Athletics Challenge". Bila judul berisi beberapa kalimat bertitik, tiap kalimat menjadi satu baris. Judul satu kalimat yang lebih panjang mengalir biasa.', $isian, $galat, 0, ['maxlength' => '150']) ?>
                     <?= $kotak('teks', 'Teks pengantar', 'Beberapa kalimat di bawah judul. Tekan Enter dua kali untuk membuat paragraf baru.', $isian, $galat, 6, ['maxlength' => '2000']) ?>
                     <?= $kotak('footer', 'Teks kaki halaman', 'Tampil di bagian paling bawah, misalnya nama penyelenggara dan tahun.', $isian, $galat, 3, ['maxlength' => '500']) ?>
                 </div>
-            </section>
+        </section>
+        <?php endif ?>
 
-            <section class="<?= $kartu ?> min-w-0" aria-labelledby="judul-wa">
-                <h2 id="judul-wa" class="mb-4 text-lg font-bold text-gray-900">Tombol WA</h2>
-                <div class="space-y-4">
-                    <?= $kotak('nomor_wa_tanya', 'Nomor WA tanya admin', 'Nomor yang dihubungi lewat tombol "Tanya admin", misalnya 0812-3456-7890.', $isian, $galat, 0, ['inputmode' => 'tel', 'autocomplete' => 'off']) ?>
-                    <?= $kotak('pesan_tanya', 'Pesan tanya admin', 'Pesan yang sudah terketik saat pengunjung menekan "Tanya admin". Pengunjung masih bisa mengubahnya sebelum dikirim.', $isian, $galat, 4, ['maxlength' => '1000']) ?>
-                    <?= $kotak('pesan_bagikan', 'Pesan bagikan', 'Pesan yang dibagikan lewat tombol "Bagikan ke WA". Tulis juga alamat web pendaftaran supaya penerima bisa langsung membukanya.', $isian, $galat, 4, ['maxlength' => '1000']) ?>
-                </div>
-            </section>
-        </div>
-
+        <?php if ($pilAktif === 'peta') : ?>
         <?php // Peta lokasi (F10-02): bagian Lokasi di halaman depan, dekat Kontak. ?>
-        <section class="<?= $kartu ?>" aria-labelledby="judul-peta" data-pengaturan-peta>
+        <section id="peta-lokasi" class="<?= $kartu ?>" aria-labelledby="judul-peta" data-pengaturan-peta>
             <h2 id="judul-peta" class="text-lg font-bold text-gray-900">Peta lokasi</h2>
             <p class="mb-4 mt-1 text-sm text-gray-600">
                 Peta tampil di bagian Lokasi halaman depan, di atas Kontak, dengan alamat dari Tempat di Data acara.
@@ -155,8 +161,10 @@ $kartu = kelas_kartu();
                 <?= $kotak('peta_tautan', 'Tautan buka peta', 'Tautan tombol "Buka di Google Maps", misalnya https://maps.google.com/?q=Supersoccer+Arena+Kudus. Kosongkan bila tombolnya tidak perlu.', $isian, $galat, 0, ['maxlength' => '2000', 'inputmode' => 'url', 'spellcheck' => 'false', 'autocomplete' => 'off']) ?>
             </div>
         </section>
+        <?php endif ?>
 
-        <section class="<?= $kartu ?> space-y-4" aria-labelledby="judul-lomba">
+        <?php if ($pilAktif === 'lomba') : ?>
+        <section id="bagian-lomba" class="<?= $kartu ?> space-y-4" aria-labelledby="judul-lomba">
             <h2 id="judul-lomba" class="text-lg font-bold text-gray-900">Bagian lomba</h2>
             <div>
                 <label for="tampilkan_biaya" class="inline-flex min-h-11 cursor-pointer items-center gap-3">
@@ -181,8 +189,10 @@ $kartu = kelas_kartu();
                 </p>
             </div>
         </section>
+        <?php endif ?>
 
-        <?php // ---------- Tombol dan menu (F16-02, K319; menggantikan Menu Lainnya F10-07, K154). Satu bagian utuh: F16-09 menjadikannya pil sendiri. ---------- ?>
+        <?php if ($pilAktif === 'tombol') : ?>
+        <?php // ---------- Tombol dan menu (F16-02, K319; menggantikan Menu Lainnya F10-07, K154), pil sendiri (F16-09). ---------- ?>
         <?php
         $pilihanTombol = static function (string $nama, string $judul, string $bantuan) use ($pilihanMenu, $aturanMenu): string {
             $sekarang = (string) ($pilihanMenu[$nama] ?? TombolMenuPublik::OTOMATIS);
@@ -308,13 +318,28 @@ $kartu = kelas_kartu();
         </section>
         <?php // ---------- Akhir tombol dan menu ---------- ?>
 
+        <section id="tombol-wa" class="<?= $kartu ?> min-w-0" aria-labelledby="judul-wa">
+            <h2 id="judul-wa" class="mb-4 text-lg font-bold text-gray-900">Tombol WA</h2>
+            <div class="grid gap-4 xl:grid-cols-3">
+                <?= $kotak('nomor_wa_tanya', 'Nomor WA tanya admin', 'Nomor yang dihubungi lewat tombol "Tanya admin", misalnya 0812-3456-7890.', $isian, $galat, 0, ['inputmode' => 'tel', 'autocomplete' => 'off']) ?>
+                <?= $kotak('pesan_tanya', 'Pesan tanya admin', 'Pesan yang sudah terketik saat pengunjung menekan "Tanya admin". Pengunjung masih bisa mengubahnya sebelum dikirim.', $isian, $galat, 4, ['maxlength' => '1000']) ?>
+                <?= $kotak('pesan_bagikan', 'Pesan bagikan', 'Pesan yang dibagikan lewat tombol "Bagikan ke WA". Tulis juga alamat web pendaftaran supaya penerima bisa langsung membukanya.', $isian, $galat, 4, ['maxlength' => '1000']) ?>
+            </div>
+        </section>
+        <?php endif ?>
+
         <div class="flex flex-wrap gap-2">
-            <?= komponen('tombol', ['label' => 'Simpan isi halaman depan', 'tipe' => 'submit', 'ikon' => 'check']) ?>
+            <?= komponen('tombol', ['label' => 'Simpan ' . mb_strtolower($pil->label($pilAktif)), 'tipe' => 'submit', 'ikon' => 'check']) ?>
         </div>
     </form>
+    <?php endif ?>
 
-    <?= $this->include('admin/pengaturan/_halaman_peserta') ?>
+    <?php if ($pilAktif === 'halaman') : ?>
+        <?= $this->include('admin/pengaturan/_halaman_peserta') ?>
+        <?= $this->include('admin/pengaturan/_halaman_jadwal') ?>
+    <?php endif ?>
 
+    <?php if ($pilAktif === 'carousel') : ?>
     <?php // Foto carousel pembuka (F9-03): tiap tindakan formulir sendiri, langsung tersimpan. ?>
     <section id="carousel" class="<?= $kartu ?>" aria-labelledby="judul-carousel">
         <h2 id="judul-carousel" class="text-lg font-bold text-gray-900">Foto carousel</h2>
@@ -379,8 +404,7 @@ $kartu = kelas_kartu();
             </form>
         <?php endif ?>
     </section>
-
-    <?= $this->include('admin/pengaturan/_halaman_jadwal') ?>
+    <?php endif ?>
 </div>
 <?= $this->endSection() ?>
 

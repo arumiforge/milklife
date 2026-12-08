@@ -1,5 +1,6 @@
 <?php
 
+use App\Controllers\Admin\Pengaturan\AsistenController as PengaturanAsistenController;
 use App\Controllers\AsistenController;
 use App\Libraries\Asisten\Asisten;
 use App\Libraries\Asisten\BatasPemakaian;
@@ -1036,7 +1037,7 @@ final class AsistenTest extends UjiBasisData
         $this->assertSame(0.4, PengaturanAsisten::semua()['suhu']);
         $this->assertSame(['Kapan lombanya?', 'Di mana lokasinya?'], PengaturanAsisten::semua()['saran']);
 
-        $halaman = $this->bukaSebagaiAdmin(self::ALAMAT);
+        $halaman = $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=sambungan');
         $halaman->assertOK();
         $halaman->assertDontSee(self::KUNCI);
         $halaman->assertDontSee($mentah);
@@ -1046,27 +1047,63 @@ final class AsistenTest extends UjiBasisData
         $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah(['kunci_api' => '']));
         $this->assertSame(self::KUNCI, PengaturanAsisten::kunci());
 
-        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT . '/hapus-kunci'), self::ALAMAT . '#penyedia');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT . '/hapus-kunci'), self::ALAMAT . '?tab=sambungan');
         $this->assertSame('', (string) setting('Asisten.kunci_api'));
     }
 
     public function testIsianSalahDitolak(): void
     {
-        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah([
-            'alamat_dasar' => 'http://ai.contoh.test/v1',
-            'model'        => 'model dengan spasi',
-            'suhu'         => '3',
-            'batas_jam'    => '-1',
-            'saran'        => implode("\n", array_fill(0, 6, 'Saran')),
-        ]));
+        // Setiap isian salah tampil di pilnya (F16-09).
+        $salah = [
+            'sambungan' => ['alamat_dasar' => 'http://ai.contoh.test/v1', 'model' => 'model dengan spasi', 'suhu' => '3'],
+            'tampil'    => ['batas_jam' => '-1'],
+            'obrolan'   => ['saran' => implode("\n", array_fill(0, 6, 'Saran'))],
+        ];
 
-        $this->assertIsianSalahDitampilkanUlang($hasil, ['alamat_dasar', 'model', 'suhu', 'batas_jam', 'saran']);
-        $hasil->assertDontSee(self::KUNCI);
+        foreach ($salah as $pil => $isian) {
+            $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah(['tab' => $pil] + $isian));
+
+            $this->assertIsianSalahDitampilkanUlang($hasil, array_keys($isian));
+            $this->assertSame($pil, $this->xpathDari($hasil)->query('//*[@data-pil-pengaturan]')->item(0)?->getAttribute('data-pil-pengaturan'));
+            $hasil->assertDontSee(self::KUNCI);
+        }
+
+        // Kiriman tanpa pil (formulir lama): pil isian salah pertama yang terbuka.
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah(array_merge(...array_values($salah))));
+        $this->assertIsianSalahDitampilkanUlang($hasil, ['alamat_dasar', 'model', 'suhu']);
         $this->assertFalse(PengaturanAsisten::tampil());
         $this->assertSame('', (string) setting('Asisten.kunci_api'));
 
         $tanpaKunci = $this->kirimSebagaiAdmin(self::ALAMAT, self::isianSah(['kunci_api' => '']));
         $this->assertIsianSalahDitampilkanUlang($tanpaKunci, ['kunci_api']);
+    }
+
+    /**
+     * Pil (F16-09): simpan satu pil hanya mengubah isian pil itu; Jawaban
+     * lengkap tidak bisa dinyalakan selagi sambungan di pil lain belum lengkap.
+     */
+    public function testSimpanSatuPil(): void
+    {
+        foreach (array_keys(PengaturanAsistenController::PIL) as $pil) {
+            $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=' . $pil)->assertSee('name="tab" value="' . $pil . '"', null, false);
+        }
+
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['tab' => 'tampil', 'tampil' => '1', 'pakai_ai' => '1', 'batas_jam' => '5', 'batas_hari' => '30', 'batas_situs_hari' => '2000', 'panjang_tanya' => '300']);
+        $hasil->assertOK();
+        $hasil->assertSee('Jawaban lengkap belum bisa dinyalakan');
+        $this->assertSame('tampil', $this->xpathDari($hasil)->query('//*[@data-pil-pengaturan]')->item(0)?->getAttribute('data-pil-pengaturan'));
+        $this->assertFalse(PengaturanAsisten::tampil());
+
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['tab' => 'tampil', 'tampil' => '1', 'pakai_ai' => '0', 'batas_jam' => '5', 'batas_hari' => '30', 'batas_situs_hari' => '2000', 'panjang_tanya' => '300']);
+        $hasil->assertRedirectTo(site_url(self::ALAMAT) . '?tab=tampil');
+        $this->assertTrue(PengaturanAsisten::tampil());
+        $this->assertSame(5, PengaturanAsisten::semua()['batas_jam']);
+
+        $hasil = $this->kirimSebagaiAdmin(self::ALAMAT, ['tab' => 'obrolan', 'sapaan' => 'Halo!', 'saran' => '']);
+        $hasil->assertRedirectTo(site_url(self::ALAMAT) . '?tab=obrolan');
+        $this->assertSame('Halo!', setting('Asisten.sapaan'));
+        $this->assertTrue(PengaturanAsisten::tampil(), 'Sakelar pil lain tidak ikut berubah.');
+        $this->assertSame(5, PengaturanAsisten::semua()['batas_jam']);
     }
 
     public function testAlamatLocalhostHanyaDiLuarProduksi(): void
@@ -1083,7 +1120,7 @@ final class AsistenTest extends UjiBasisData
         $this->tiruan->teks = 'Sambungan berhasil.';
 
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/coba');
-        $hasil->assertRedirectTo(site_url(self::ALAMAT . '#penyedia'));
+        $hasil->assertRedirectTo(site_url(self::ALAMAT) . '?tab=sambungan');
         $this->assertStringContainsString('Sambungan berhasil. Jawaban uji: "Sambungan berhasil."', (string) session('pesan_sukses'));
 
         $this->tiruan->status = 401;

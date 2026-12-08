@@ -4,6 +4,7 @@ namespace App\Controllers\Admin\Pengaturan;
 
 use App\Controllers\BaseController;
 use App\Libraries\HariLomba\PengaturanBuku;
+use App\Libraries\Panel\PilPengaturan;
 use App\Libraries\Unggahan;
 use CodeIgniter\HTTP\RedirectResponse;
 use RuntimeException;
@@ -13,9 +14,50 @@ use RuntimeException;
  * kaki, logo kop Buku Hasil, kota, dan sampai dua penanda tangan. Kunci
  * `Buku.*` (`Config\Buku`), dibaca lewat `PengaturanBuku`. Gambar disimpan
  * apa adanya (JPG atau PNG; tanda tangan hanya PNG) di `unggahan/buku/`.
+ *
+ * Pil (F16-09, K325, `PIL`, `?tab=<kunci>`): Sampul, Kop dan logo, Kaki
+ * halaman, Tanda tangan. Formulir membawa isian tersembunyi `tab`; yang
+ * diperiksa dan disimpan hanya isian pil itu. Kiriman tanpa `tab` menyimpan
+ * semua isian seperti sebelumnya. Simpan kembali ke pil yang sama; isian
+ * salah membuka pil tempat isian itu.
  */
 class BukuController extends BaseController
 {
+    private const ALAMAT = 'admin/pengaturan/buku';
+
+    /**
+     * Pil halaman: kunci => label, isian (kunci `PengaturanBuku::TEKS` dan `GAMBAR`), id bagian.
+     *
+     * @var array<string, array{label: string, isian?: list<string>, jangkar?: list<string>}>
+     */
+    public const PIL = [
+        'sampul' => [
+            'label'   => 'Sampul',
+            'isian'   => ['sampul_acara', 'sampul_hasil'],
+            'jangkar' => ['sampul'],
+        ],
+        'kop' => [
+            'label'   => 'Kop dan logo',
+            'isian'   => ['logo_kiri', 'logo_kanan'],
+            'jangkar' => ['logo-kop'],
+        ],
+        'kaki' => [
+            'label'   => 'Kaki halaman',
+            'isian'   => ['kaki'],
+            'jangkar' => ['kaki-halaman'],
+        ],
+        'ttd' => [
+            'label'   => 'Tanda tangan',
+            'isian'   => ['kota', 'ttd1_jabatan', 'ttd1_nama', 'ttd1_gambar', 'ttd2_jabatan', 'ttd2_nama', 'ttd2_gambar'],
+            'jangkar' => ['tanda-tangan'],
+        ],
+    ];
+
+    public static function pil(): PilPengaturan
+    {
+        return new PilPengaturan(self::ALAMAT, self::PIL);
+    }
+
     public function index(): string
     {
         return $this->tampilkan(PengaturanBuku::semua());
@@ -29,8 +71,17 @@ class BukuController extends BaseController
         $tersimpan = PengaturanBuku::semua();
         $isian     = $tersimpan;
         $galat     = [];
+        $pil       = self::pil();
+        $kirim     = $pil->dikirim();
+
+        // Isian pil lain tidak ikut kiriman: tidak diperiksa dan tidak disimpan ulang.
+        $ikut = static fn (string $kunci): bool => $kirim === null || in_array($kunci, $pil->isian($kirim), true);
 
         foreach (PengaturanBuku::TEKS as $kunci => [$label, $panjang]) {
+            if (! $ikut($kunci)) {
+                continue;
+            }
+
             $teks = trim((string) preg_replace('/\s+/u', ' ', (string) $this->request->getPost($kunci)));
 
             if (mb_strlen($teks) > $panjang) {
@@ -44,7 +95,7 @@ class BukuController extends BaseController
         $baru     = [];
 
         foreach (PengaturanBuku::GAMBAR as $kunci => [$label, $hanyaPng]) {
-            $berkas = $this->request->getFile($kunci);
+            $berkas = $ikut($kunci) ? $this->request->getFile($kunci) : null;
 
             if (! Unggahan::dipilih($berkas)) {
                 continue;
@@ -60,7 +111,7 @@ class BukuController extends BaseController
         }
 
         if ($galat !== []) {
-            return $this->tampilkan($isian, $galat);
+            return $this->tampilkan($isian, $galat, $pil->pilGalat($galat, $kirim));
         }
 
         // Gambar baru disimpan dulu; bila satu gagal, yang sudah tersimpan dibuang lagi.
@@ -72,17 +123,25 @@ class BukuController extends BaseController
             } catch (RuntimeException $e) {
                 array_map($unggahan->hapus(...), $jalurBaru);
 
-                return $this->tampilkan($isian, [$kunci => PengaturanBuku::GAMBAR[$kunci][0] . ': ' . $e->getMessage()]);
+                $galat = [$kunci => PengaturanBuku::GAMBAR[$kunci][0] . ': ' . $e->getMessage()];
+
+                return $this->tampilkan($isian, $galat, $pil->pilGalat($galat, $kirim));
             }
         }
 
         foreach (PengaturanBuku::TEKS as $kunci => $_) {
-            setting('Buku.' . $kunci, $isian[$kunci]);
+            if ($ikut($kunci)) {
+                setting('Buku.' . $kunci, $isian[$kunci]);
+            }
         }
 
         // Gambar baru mengalahkan centang "Hapus"; berkas lama dibuang setelah pengaturan berubah.
         foreach (array_keys(PengaturanBuku::GAMBAR) as $kunci) {
             $lama = $tersimpan[$kunci];
+
+            if (! $ikut($kunci)) {
+                continue;
+            }
 
             if (isset($jalurBaru[$kunci])) {
                 setting('Buku.' . $kunci, $jalurBaru[$kunci]);
@@ -97,7 +156,7 @@ class BukuController extends BaseController
             }
         }
 
-        return redirect()->to('admin/pengaturan/buku')->with('pesan_sukses', 'Pengaturan buku tersimpan.');
+        return redirect()->to($kirim === null ? self::ALAMAT : $pil->alamat($kirim))->with('pesan_sukses', 'Pengaturan buku tersimpan.');
     }
 
     /**
@@ -113,10 +172,15 @@ class BukuController extends BaseController
     /**
      * @param array<string, string> $isian
      * @param array<string, string> $galat
+     * @param string|null           $pilAktif pil yang dibuka; `null` = dari `?tab=`
      */
-    private function tampilkan(array $isian, array $galat = []): string
+    private function tampilkan(array $isian, array $galat = [], ?string $pilAktif = null): string
     {
+        $pil = self::pil();
+
         return view('admin/pengaturan/buku', [
+            'pil'       => $pil,
+            'pilAktif'  => $pil->aktif($pilAktif),
             'isian'     => $isian,
             'galat'     => $galat,
             'tersimpan' => PengaturanBuku::semua(),

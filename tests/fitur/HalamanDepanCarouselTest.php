@@ -268,7 +268,7 @@ final class HalamanDepanCarouselTest extends UjiBasisData
         $this->assertSame($waktu - 60, filemtime($varian[640]));
 
         // Admin menghapus foto: salinannya ikut terhapus.
-        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT . '/carousel/1/hapus', ['berkas' => $besar]), self::ALAMAT . '#carousel');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT . '/carousel/1/hapus', ['berkas' => $besar]), self::ALAMAT . '?tab=carousel');
         foreach ($varian as $jalur) {
             $this->assertFileDoesNotExist($jalur);
         }
@@ -327,7 +327,7 @@ final class HalamanDepanCarouselTest extends UjiBasisData
     public function testAdminMenambahMengurutkanDanMenghapusFoto(): void
     {
         $alamat = self::ALAMAT . '/carousel';
-        $tujuan = self::ALAMAT . '#carousel';
+        $tujuan = self::ALAMAT . '?tab=carousel';
 
         $this->assertBelumMasukDialihkan($alamat, 'post');
 
@@ -342,7 +342,7 @@ final class HalamanDepanCarouselTest extends UjiBasisData
         $this->assertSame(['Foto <b>satu</b>', 'Foto dua'], array_column($daftar, 'keterangan'));
 
         // Daftar di halaman pengaturan, teks di-escape.
-        $halaman = $this->bukaSebagaiAdmin(self::ALAMAT);
+        $halaman = $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=carousel');
         $halaman->assertDontSee('Foto <b>satu</b>');
         $xpath = $this->xpathDari($halaman);
         $this->assertSame(2, $xpath->query('//section[@id="carousel"]//li[@data-foto-carousel]')->length);
@@ -373,7 +373,7 @@ final class HalamanDepanCarouselTest extends UjiBasisData
         $isi = (string) ob_get_clean();
 
         $this->siapkanBerkas('foto', 'besar.jpg', $isi);
-        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT . '/carousel', ['keterangan' => 'Foto besar']), self::ALAMAT . '#carousel');
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin(self::ALAMAT . '/carousel', ['keterangan' => 'Foto besar']), self::ALAMAT . '?tab=carousel');
         service('superglobals')->setFilesArray([]);
 
         $jalur  = CarouselHalamanDepan::tersimpan()[0]['berkas'];
@@ -386,7 +386,7 @@ final class HalamanDepanCarouselTest extends UjiBasisData
     public function testTambahFotoDitolakDenganPesanRamah(): void
     {
         $alamat = self::ALAMAT . '/carousel';
-        $tujuan = self::ALAMAT . '#carousel';
+        $tujuan = self::ALAMAT . '?tab=carousel';
 
         // Tanpa foto.
         $this->assertGagalDialihkan($this->kirimSebagaiAdmin($alamat, ['keterangan' => 'Tanpa foto']), $tujuan, 'Pilih foto yang akan ditambahkan dulu.');

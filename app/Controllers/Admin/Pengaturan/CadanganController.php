@@ -7,6 +7,7 @@ use App\Controllers\BaseController;
 use App\Libraries\Cadangan\CadanganLengkap;
 use App\Libraries\Cadangan\SalinanR2;
 use App\Libraries\Panel\PaketPendaftaran;
+use App\Libraries\Panel\PilPengaturan;
 use App\Libraries\Panel\RiwayatAdmin;
 use App\Libraries\SesiAdmin;
 use App\Libraries\Unggahan;
@@ -36,12 +37,50 @@ use RuntimeException;
  *
  * Percobaan kata sandi dibatasi seperti halaman Akun (5 percobaan, lalu satu
  * tiap 12 detik).
+ *
+ * Pil (F16-09, K325, `PIL`): Unduh dan impor, Salinan R2, Cadangan otomatis,
+ * Riwayat. Unduh dan impor kembali ke pil pertama, tindakan R2 ke pil
+ * Salinan R2 (`?tab=r2`); isian salah membuka pil formulirnya.
  */
 class CadanganController extends BaseController
 {
     public const ALAMAT = 'admin/pengaturan/cadangan';
 
+    /**
+     * Pil halaman (F16-09, K325): kunci => label, isian formulir, id bagian (jangkar tautan lama).
+     *
+     * @var array<string, array{label: string, isian?: list<string>, jangkar?: list<string>}>
+     */
+    public const PIL = [
+        'unduh' => [
+            'label'   => 'Unduh dan impor',
+            'isian'   => ['berkas', 'sandi'],
+            'jangkar' => ['unduh-cadangan-bagian', 'impor-cadangan-bagian'],
+        ],
+        'r2' => [
+            'label'   => 'Salinan R2',
+            'isian'   => ['r2', 'id_akun', 'bucket', 'kunci_id', 'rahasia', 'folder', 'sandi_r2', 'sandi_hapus_r2'],
+            'jangkar' => ['salinan-r2'],
+        ],
+        'otomatis' => [
+            'label'   => 'Cadangan otomatis',
+            'jangkar' => ['cadangan-otomatis'],
+        ],
+        'riwayat' => [
+            'label'   => 'Riwayat',
+            'jangkar' => ['riwayat-cadangan'],
+        ],
+    ];
+
     public const PESAN_SANDI_SALAH = 'Kata sandi salah. Tulis kata sandi yang Anda pakai untuk masuk ke panel ini. Tidak ada yang berubah.';
+
+    /**
+     * Pil halaman ini (F16-09).
+     */
+    public static function pil(): PilPengaturan
+    {
+        return new PilPengaturan(self::ALAMAT, self::PIL);
+    }
 
     public function index(): string
     {
@@ -68,7 +107,7 @@ class CadanganController extends BaseController
                 @unlink($sementara);
             }
 
-            return redirect()->to(self::ALAMAT)->with('pesan_galat', $e->getMessage());
+            return redirect()->to(self::pil()->alamat('unduh'))->with('pesan_galat', $e->getMessage());
         }
 
         // Berkas sementara dihapus oleh unduhan berikutnya setelah 1 jam (`PaketPendaftaran::jalurSementara()`).
@@ -155,10 +194,10 @@ class CadanganController extends BaseController
         $pesan = 'Cadangan berhasil diimpor. Semua data dan pengaturan sekarang sama dengan isi cadangan. Data sebelumnya disimpan sebagai ' . $otomatis . ' di daftar cadangan otomatis.';
 
         if ($hasil['peringatan'] !== []) {
-            return redirect()->to(self::ALAMAT)->with('pesan_galat', $pesan . ' ' . implode(' ', $hasil['peringatan']));
+            return redirect()->to(self::pil()->alamat('unduh'))->with('pesan_galat', $pesan . ' ' . implode(' ', $hasil['peringatan']));
         }
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', $pesan);
+        return redirect()->to(self::pil()->alamat('unduh'))->with('pesan_sukses', $pesan);
     }
 
     /**
@@ -229,7 +268,7 @@ class CadanganController extends BaseController
             $rahasia === '' ? '' : ', Secret Access Key baru',
         ));
 
-        return redirect()->to(self::ALAMAT . '#salinan-r2')->with('pesan_sukses', sprintf(
+        return redirect()->to(self::pil()->alamat('r2'))->with('pesan_sukses', sprintf(
             'Tersambung ke bucket %s dan pengaturan disimpan. Folder %s sekarang berisi %d berkas. Cadangan harian berikutnya ikut dikirim ke sana.',
             $isian['bucket'],
             $isian['folder'],
@@ -242,16 +281,16 @@ class CadanganController extends BaseController
         $pengaturan = SalinanR2::pengaturan();
 
         if ($pengaturan === null) {
-            return redirect()->to(self::ALAMAT . '#salinan-r2')->with('pesan_galat', 'Salinan ke Cloudflare R2 belum diatur.');
+            return redirect()->to(self::pil()->alamat('r2'))->with('pesan_galat', 'Salinan ke Cloudflare R2 belum diatur.');
         }
 
         try {
             $hasil = SalinanR2::periksa(SalinanR2::klien(), $pengaturan['folder']);
         } catch (RuntimeException $e) {
-            return redirect()->to(self::ALAMAT . '#salinan-r2')->with('pesan_galat', 'Sambungan ke Cloudflare R2 gagal. ' . $e->getMessage());
+            return redirect()->to(self::pil()->alamat('r2'))->with('pesan_galat', 'Sambungan ke Cloudflare R2 gagal. ' . $e->getMessage());
         }
 
-        return redirect()->to(self::ALAMAT . '#salinan-r2')->with('pesan_sukses', sprintf(
+        return redirect()->to(self::pil()->alamat('r2'))->with('pesan_sukses', sprintf(
             'Sambungan ke bucket %s baik: berkas uji tertulis dan folder %s berisi %d berkas.',
             $pengaturan['bucket'],
             $pengaturan['folder'],
@@ -268,7 +307,7 @@ class CadanganController extends BaseController
         $galatSandi = $this->periksaSandi((int) session(SesiAdmin::KUNCI_ID), (string) $this->request->getPost('sandi'), 'Tulis kata sandi Anda untuk memastikan salinan memang Anda yang mematikan.');
 
         if ($pengaturan === null) {
-            return redirect()->to(self::ALAMAT . '#salinan-r2');
+            return redirect()->to(self::pil()->alamat('r2'));
         }
 
         if ($galatSandi !== null) {
@@ -282,7 +321,7 @@ class CadanganController extends BaseController
             $pengaturan['folder'],
         ));
 
-        return redirect()->to(self::ALAMAT . '#salinan-r2')->with('pesan_sukses', 'Salinan ke Cloudflare R2 dimatikan. Berkas yang sudah ada di bucket tidak dihapus; cadangan harian tetap dibuat di server.');
+        return redirect()->to(self::pil()->alamat('r2'))->with('pesan_sukses', 'Salinan ke Cloudflare R2 dimatikan. Berkas yang sudah ada di bucket tidak dihapus; cadangan harian tetap dibuat di server.');
     }
 
     /**
@@ -364,11 +403,19 @@ class CadanganController extends BaseController
      */
     private function tampilkan(array $galat = [], array $galatR2 = [], ?array $isianR2 = null): string
     {
+        // Isian salah membuka pil formulirnya; selain itu pil dari `?tab=`.
+        $pil        = self::pil();
+        $pilAktif   = $pil->aktif(match (true) {
+            $galatR2 !== [] => 'r2',
+            $galat !== []   => 'unduh',
+            default         => null,
+        });
         $r2         = SalinanR2::pengaturan();
         $isiR2      = null;
         $galatIsiR2 = null;
 
-        if ($r2 !== null) {
+        // Isi bucket hanya dibaca di pil Salinan R2 (satu permintaan ke Cloudflare).
+        if ($r2 !== null && $pilAktif === 'r2') {
             try {
                 $isiR2 = SalinanR2::isiBucket();
             } catch (RuntimeException $e) {
@@ -377,6 +424,8 @@ class CadanganController extends BaseController
         }
 
         return view('admin/pengaturan/cadangan', [
+            'pil'      => $pil,
+            'pilAktif' => $pilAktif,
             'galat'    => $galat,
             'r2'       => $r2,
             'galatR2'  => $galatR2,

@@ -74,7 +74,7 @@ final class PengaturanSalinanR2Test extends UjiBasisData
 
     public function testBelumDiaturMenampilkanFormulir(): void
     {
-        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT);
+        $hasil = $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=r2');
         $hasil->assertOK();
         $hasil->assertSee('Salinan di Cloudflare R2');
         $xpath = $this->xpathDari($hasil);
@@ -97,7 +97,7 @@ final class PengaturanSalinanR2Test extends UjiBasisData
             'folder'  => '',
         ]));
 
-        $hasil->assertRedirectTo(site_url(self::ALAMAT . '#salinan-r2'));
+        $hasil->assertRedirectTo(site_url(self::ALAMAT . '?tab=r2'));
         $this->assertStringStartsWith('Tersambung ke bucket cadangan-panitia dan pengaturan disimpan. Folder ' . SalinanR2::folderBawaan(), (string) ($_SESSION['pesan_sukses'] ?? ''));
 
         $baris = $this->db->table('salinan_r2')->get()->getRowArray();
@@ -116,11 +116,11 @@ final class PengaturanSalinanR2Test extends UjiBasisData
         // Halaman menampilkan isi folder dengan tautan unduh bertanda tangan, tanpa rahasia.
         // Zip dibuat lebih baru dari berkas uji, jadi tampil paling atas.
         $this->bucket[SalinanR2::folderBawaan() . '/cadangan-milklife-2026-11-25-0200.zip'] = ['isi' => 'zip karangan', 'waktu' => time() + 60];
-        $halaman = $this->bukaSebagaiAdmin(self::ALAMAT);
+        $halaman = $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=r2');
         $halaman->assertOK();
         $halaman->assertSee('cadangan-panitia');
         $halaman->assertSee('cadangan-milklife-2026-11-25-0200.zip');
-        $halaman->assertSee('Atur salinan R2 · Admin Uji');
+        $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=riwayat')->assertSee('Atur salinan R2 · Admin Uji');
         $halaman->assertDontSee(self::RAHASIA);
         $xpath = $this->xpathDari($halaman);
         $this->assertSame(2, $xpath->query('//ul[@data-r2-isi]/li')->length);
@@ -133,7 +133,7 @@ final class PengaturanSalinanR2Test extends UjiBasisData
 
         // Ubah folder tanpa mengisi ulang rahasia: rahasia lama tetap dipakai.
         $this->kirimSebagaiAdmin(self::ALAMAT . '/r2', $this->isian(['rahasia' => '', 'folder' => 'produksi-karangan']))
-            ->assertRedirectTo(site_url(self::ALAMAT . '#salinan-r2'));
+            ->assertRedirectTo(site_url(self::ALAMAT . '?tab=r2'));
         $baru = $this->db->table('salinan_r2')->get()->getRowArray();
         $this->assertSame('produksi-karangan', $baru['folder']);
         $this->assertSame($baris['rahasia'], $baru['rahasia']);
@@ -181,7 +181,7 @@ final class PengaturanSalinanR2Test extends UjiBasisData
     {
         $this->aturLangsung();
 
-        $this->kirimSebagaiAdmin(self::ALAMAT . '/r2/periksa')->assertRedirectTo(site_url(self::ALAMAT . '#salinan-r2'));
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/r2/periksa')->assertRedirectTo(site_url(self::ALAMAT . '?tab=r2'));
         $this->assertStringStartsWith('Sambungan ke bucket cadangan-panitia baik', (string) ($_SESSION['pesan_sukses'] ?? ''));
 
         $this->status    = 403;
@@ -190,7 +190,7 @@ final class PengaturanSalinanR2Test extends UjiBasisData
         $this->assertStringContainsString('Periksa Access Key ID dan Secret Access Key', (string) ($_SESSION['pesan_galat'] ?? ''));
 
         // Halaman tetap terbuka walau isi bucket tidak bisa dibaca.
-        $halaman = $this->bukaSebagaiAdmin(self::ALAMAT);
+        $halaman = $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=r2');
         $halaman->assertOK();
         $halaman->assertSee('Isi bucket tidak bisa dibaca');
     }
@@ -204,7 +204,7 @@ final class PengaturanSalinanR2Test extends UjiBasisData
         $this->assertSame(1, $this->xpathDari($salah)->query('//*[@id="sandi_hapus_r2-galat"]')->length);
         $this->assertSame(1, $this->db->table('salinan_r2')->countAllResults());
 
-        $this->kirimSebagaiAdmin(self::ALAMAT . '/r2/hapus', ['sandi' => self::SANDI])->assertRedirectTo(site_url(self::ALAMAT . '#salinan-r2'));
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/r2/hapus', ['sandi' => self::SANDI])->assertRedirectTo(site_url(self::ALAMAT . '?tab=r2'));
         $this->assertSame(0, $this->db->table('salinan_r2')->countAllResults());
         $this->assertStringContainsString('dimatikan (bucket cadangan-panitia', (string) $this->db->table('riwayat_admin')->orderBy('id', 'DESC')->get()->getRowArray()['ringkasan']);
     }
@@ -238,7 +238,7 @@ final class PengaturanSalinanR2Test extends UjiBasisData
             $status = SalinanR2::pengaturan();
             $this->assertFalse($status['kirim_berhasil']);
             $this->assertStringContainsString('tidak ada di akun Cloudflare ini', (string) $status['kirim_pesan']);
-            $this->bukaSebagaiAdmin(self::ALAMAT)->assertSee('Gagal');
+            $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=r2')->assertSee('Gagal');
         } finally {
             @unlink($berkas);
         }

@@ -25,7 +25,7 @@ final class JendelaKeputusanTest extends UjiBasisData
 
     private const ALAMAT = 'admin/pengaturan/pengumuman/keputusan';
 
-    private const DAFTAR = 'admin/pengaturan/pengumuman#jendela-pengunjung';
+    private const DAFTAR = 'admin/pengaturan/pengumuman?tab=jendela';
 
     /**
      * @var array<string, string>
@@ -222,8 +222,9 @@ final class JendelaKeputusanTest extends UjiBasisData
         $pengumuman = '//section[@id="jendela-pengunjung"]//li[@data-jendela-pengunjung="pengumuman"]';
         $this->assertSame(1, $xpath->query($pengumuman . '//*[@data-status-jendela="nonaktif"]')->length);
         $this->assertSame(0, $xpath->query($pengumuman . '//form')->length);
-        $this->assertSame(1, $xpath->query($pengumuman . '//a[@href="#formulir-pengumuman"]')->length);
-        $this->assertSame(1, $xpath->query('//*[@id="formulir-pengumuman"]')->length);
+        $this->assertSame(1, $xpath->query($pengumuman . '//a[@href="' . site_url('admin/pengaturan/pengumuman') . '?tab=pengumuman"]')->length);
+        $this->assertSame(0, $xpath->query('//*[@id="formulir-pengumuman"]')->length, 'Formulir ada di pil Jendela pengumuman.');
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/pengumuman?tab=pengumuman'))->query('//*[@id="formulir-pengumuman"]')->length);
     }
 
     public function testNonaktifkanKeputusanMenyembunyikanJendelaSajaLaluAktifkanLagi(): void
@@ -269,13 +270,13 @@ final class JendelaKeputusanTest extends UjiBasisData
     public function testSakelarPengumuman(): void
     {
         // Tanpa judul tidak bisa diaktifkan.
-        $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/pengaturan/pengumuman/tampil', ['tampil' => '1']), 'admin/pengaturan/pengumuman#judul');
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/pengaturan/pengumuman/tampil', ['tampil' => '1']), 'admin/pengaturan/pengumuman?tab=pengumuman#judul');
         $this->assertFalse((bool) setting('Pengumuman.tampil'));
 
         setting('Pengumuman.judul', 'Pengumuman karangan');
         $this->assertBerhasilDialihkan(
             $this->kirimSebagaiAdmin('admin/pengaturan/pengumuman/tampil', ['tampil' => '1']),
-            'admin/pengaturan/pengumuman#jendela-pengunjung',
+            self::DAFTAR,
         );
         $this->assertTrue((bool) setting('Pengumuman.tampil'));
         $this->assertNotNull(JendelaPengumuman::data());

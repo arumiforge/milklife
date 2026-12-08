@@ -51,7 +51,7 @@ $buka   = $r2 === null || $galat !== [];
         <summary class="min-h-11 cursor-pointer py-2 font-semibold text-primary-700"><?= $r2 === null ? 'Simpan foto di Cloudflare R2' : 'Ubah penyimpanan foto' ?></summary>
 
         <?php if (! $adaKunciR2) : ?>
-            <?= komponen('peringatan', ['jenis' => 'info', 'kelas' => 'mt-2', 'isi' => 'Atur dulu <a class="font-semibold underline" href="' . site_url('admin/pengaturan/cadangan#salinan-r2') . '">Salinan ke Cloudflare R2 di Pengaturan &gt; Cadangan</a>. Foto Galeri memakai ID akun dan kunci akses yang sama.']) ?>
+            <?= komponen('peringatan', ['jenis' => 'info', 'kelas' => 'mt-2', 'isi' => 'Atur dulu <a class="font-semibold underline" href="' . site_url('admin/pengaturan/cadangan') . '?tab=r2' . '">Salinan ke Cloudflare R2 di Pengaturan &gt; Cadangan</a>. Foto Galeri memakai ID akun dan kunci akses yang sama.']) ?>
         <?php endif ?>
 
         <div class="mt-2 space-y-2 text-sm text-gray-700">

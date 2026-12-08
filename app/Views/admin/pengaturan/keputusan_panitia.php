@@ -51,7 +51,7 @@ $panjang = JendelaKeputusan::PANJANG;
 
     <?php if (! $aktif) : ?>
         <?php ob_start() ?>
-            Jendela ini sedang nonaktif. Teks tetapnya masih tampil di Cek Pendaftaran dan Bantuan. Aktifkan lagi di <a class="font-semibold underline" href="<?= site_url('admin/pengaturan/pengumuman#jendela-pengunjung') ?>">daftar jendela</a>.
+            Jendela ini sedang nonaktif. Teks tetapnya masih tampil di Cek Pendaftaran dan Bantuan. Aktifkan lagi di <a class="font-semibold underline" href="<?= site_url('admin/pengaturan/pengumuman') . '?tab=jendela' ?>">daftar jendela</a>.
         <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => ob_get_clean(), 'atribut' => ['role' => 'status', 'data-keputusan-nonaktif' => true]]) ?>
     <?php endif ?>
 
@@ -86,7 +86,7 @@ $panjang = JendelaKeputusan::PANJANG;
 
         <div class="flex flex-wrap gap-2">
             <?= komponen('tombol', ['label' => 'Simpan keputusan', 'tipe' => 'submit', 'ikon' => 'check']) ?>
-            <?= komponen('tombol', ['label' => 'Batal', 'href' => site_url('admin/pengaturan/pengumuman#jendela-pengunjung'), 'varian' => 'kedua', 'ikon' => 'x']) ?>
+            <?= komponen('tombol', ['label' => 'Batal', 'href' => site_url('admin/pengaturan/pengumuman') . '?tab=jendela', 'varian' => 'kedua', 'ikon' => 'x']) ?>
         </div>
     </form>
 

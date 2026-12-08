@@ -7,6 +7,7 @@ use App\Libraries\Asisten\Asisten;
 use App\Libraries\Asisten\BatasPemakaian;
 use App\Libraries\Asisten\PengaturanAsisten;
 use App\Libraries\Asisten\RiwayatAsisten;
+use App\Libraries\Panel\PilPengaturan;
 use CodeIgniter\HTTP\RedirectResponse;
 use RuntimeException;
 
@@ -25,6 +26,14 @@ use RuntimeException;
  * - `POST admin/pengaturan/asisten/pemakaian/hapus`: hapus semua riwayat.
  *
  * Seperti pengaturan lain, hanya akun admin (filter `admin` menolak juri dan wasit).
+ *
+ * Pil (F16-09, K325, `PIL`, `?tab=<kunci>`): Tampil dan batas, Panel obrolan,
+ * Sambungan (pengaturan lanjutan dan Coba sambungan). Formulir membawa isian
+ * tersembunyi `tab`; isian pil lain diisi nilai tersimpan, hanya galat dan
+ * pengaturan pil itu yang dipakai. Menyalakan Jawaban lengkap selagi
+ * sambungan belum lengkap ditolak dengan pesan di sakelar itu. Kiriman tanpa
+ * `tab` menyimpan semua isian seperti sebelumnya. Coba sambungan dan Hapus
+ * kunci kembali ke pil Sambungan.
  */
 class AsistenController extends BaseController
 {
@@ -34,11 +43,49 @@ class AsistenController extends BaseController
 
     public const SAPAAN_MAKS = 400;
 
+    /**
+     * Pil halaman: kunci => label, isian formulir, id bagian (jangkar tautan lama).
+     *
+     * @var array<string, array{label: string, isian?: list<string>, jangkar?: list<string>}>
+     */
+    public const PIL = [
+        'tampil' => [
+            'label'   => 'Tampil dan batas',
+            'isian'   => ['tampil', 'pakai_ai', 'batas_jam', 'batas_hari', 'batas_situs_hari', 'panjang_tanya'],
+            'jangkar' => ['tampil-asisten', 'batas-asisten'],
+        ],
+        'obrolan' => [
+            'label'   => 'Panel obrolan',
+            'isian'   => ['sapaan', 'saran'],
+            'jangkar' => ['obrolan-asisten'],
+        ],
+        'sambungan' => [
+            'label'   => 'Sambungan',
+            'isian'   => ['alamat_dasar', 'model', 'kunci_api', 'suhu', 'token_jawaban', 'batas_waktu', 'token_hari', 'token_bulan'],
+            'jangkar' => ['penyedia', 'coba-asisten'],
+        ],
+    ];
+
+    public static function pil(): PilPengaturan
+    {
+        return new PilPengaturan(self::ALAMAT, self::PIL);
+    }
+
     public function index(): string
+    {
+        return $this->tampilkan(self::isianTersimpan());
+    }
+
+    /**
+     * Nilai tersimpan dalam bentuk isian formulir (kunci API tidak pernah ikut).
+     *
+     * @return array<string, mixed>
+     */
+    private static function isianTersimpan(): array
     {
         $atur = PengaturanAsisten::semua();
 
-        return $this->tampilkan([
+        return [
             'tampil'       => $atur['tampil'],
             'pakai_ai'     => $atur['pakai_ai'],
             'alamat_dasar' => $atur['alamat_dasar'],
@@ -46,7 +93,7 @@ class AsistenController extends BaseController
             'suhu'         => str_replace('.', ',', (string) $atur['suhu']),
             'sapaan'       => trim((string) setting('Asisten.sapaan')),
             'saran'        => implode("\n", PengaturanAsisten::barisSaran((string) setting('Asisten.saran'))),
-        ] + array_map('strval', array_intersect_key($atur, PengaturanAsisten::RENTANG)));
+        ] + array_map('strval', array_intersect_key($atur, PengaturanAsisten::RENTANG));
     }
 
     /**
@@ -54,21 +101,34 @@ class AsistenController extends BaseController
      */
     public function simpan()
     {
-        $isian = [
-            'tampil'       => $this->request->getPost('tampil') === '1',
-            'pakai_ai'     => $this->request->getPost('pakai_ai') === '1',
-            'alamat_dasar' => rtrim(trim((string) $this->request->getPost('alamat_dasar')), '/'),
-            'model'        => trim((string) $this->request->getPost('model')),
-            'suhu'         => trim((string) $this->request->getPost('suhu')),
-            'sapaan'       => trim((string) preg_replace('/\s+/u', ' ', (string) $this->request->getPost('sapaan'))),
-            'saran'        => trim((string) $this->request->getPost('saran')),
+        $pil   = self::pil();
+        $kirim = $pil->dikirim();
+        $ikut  = static fn (string $kunci): bool => $kirim === null || in_array($kunci, $pil->isian($kirim), true);
+        $kirimanBaru = [
+            'tampil'       => fn (): bool => $this->request->getPost('tampil') === '1',
+            'pakai_ai'     => fn (): bool => $this->request->getPost('pakai_ai') === '1',
+            'alamat_dasar' => fn (): string => rtrim(trim((string) $this->request->getPost('alamat_dasar')), '/'),
+            'model'        => fn (): string => trim((string) $this->request->getPost('model')),
+            'suhu'         => fn (): string => trim((string) $this->request->getPost('suhu')),
+            'sapaan'       => fn (): string => trim((string) preg_replace('/\s+/u', ' ', (string) $this->request->getPost('sapaan'))),
+            'saran'        => fn (): string => trim((string) $this->request->getPost('saran')),
         ];
 
         foreach (array_keys(PengaturanAsisten::RENTANG) as $kunci) {
-            $isian[$kunci] = trim((string) $this->request->getPost($kunci));
+            $kirimanBaru[$kunci] = fn (): string => trim((string) $this->request->getPost($kunci));
         }
 
-        $kunciBaru = trim((string) $this->request->getPost('kunci_api'));
+        // Isian pil lain tidak ikut kiriman: diisi nilai tersimpan supaya aturan yang
+        // menyangkut beberapa isian tetap bisa diperiksa, tetapi tidak disimpan ulang.
+        $isian = self::isianTersimpan();
+
+        foreach ($kirimanBaru as $kunci => $baca) {
+            if ($ikut($kunci)) {
+                $isian[$kunci] = $baca();
+            }
+        }
+
+        $kunciBaru = $ikut('kunci_api') ? trim((string) $this->request->getPost('kunci_api')) : '';
         $adaKunci  = PengaturanAsisten::semua()['ada_kunci'];
         $galat     = [];
 
@@ -122,8 +182,16 @@ class AsistenController extends BaseController
             $galat['saran'] = 'Setiap saran paling banyak 100 huruf.';
         }
 
+        // Jawaban lengkap dinyalakan di pil Tampil dan batas, tetapi sambungannya
+        // (pil Sambungan) belum lengkap: pesannya di sakelar, bukan di pil lain.
+        if ($kirim === 'tampil' && $isian['pakai_ai'] && array_intersect_key($galat, array_flip(['alamat_dasar', 'model', 'kunci_api'])) !== []) {
+            $galat['pakai_ai'] = 'Jawaban lengkap belum bisa dinyalakan karena sambungannya belum lengkap. Isi alamat layanan, nama model, dan kunci di pil Sambungan dulu, atau biarkan Jawaban lengkap mati.';
+        }
+
+        $galat = array_filter($galat, $ikut, ARRAY_FILTER_USE_KEY);
+
         if ($galat !== []) {
-            return $this->tampilkan($isian, $galat);
+            return $this->tampilkan($isian, $galat, $pil->pilGalat($galat, $kirim));
         }
 
         try {
@@ -131,19 +199,27 @@ class AsistenController extends BaseController
                 PengaturanAsisten::simpanKunci($kunciBaru);
             }
         } catch (RuntimeException $e) {
-            return $this->tampilkan($isian, ['kunci_api' => $e->getMessage()]);
+            return $this->tampilkan($isian, ['kunci_api' => $e->getMessage()], 'sambungan');
         }
 
-        setting('Asisten.tampil', $isian['tampil']);
-        setting('Asisten.pakai_ai', $isian['pakai_ai']);
-        setting('Asisten.alamat_dasar', $isian['alamat_dasar']);
-        setting('Asisten.model', $isian['model']);
-        setting('Asisten.suhu', (string) round((float) $suhu, 2));
-        setting('Asisten.sapaan', $isian['sapaan']);
-        setting('Asisten.saran', implode("\n", $saran));
+        foreach (['tampil', 'pakai_ai', 'alamat_dasar', 'model', 'sapaan'] as $kunci) {
+            if ($ikut($kunci)) {
+                setting('Asisten.' . $kunci, $isian[$kunci]);
+            }
+        }
+
+        if ($ikut('suhu')) {
+            setting('Asisten.suhu', (string) round((float) $suhu, 2));
+        }
+
+        if ($ikut('saran')) {
+            setting('Asisten.saran', implode("\n", $saran));
+        }
 
         foreach (array_keys(PengaturanAsisten::RENTANG) as $kunci) {
-            setting('Asisten.' . $kunci, (int) $isian[$kunci]);
+            if ($ikut($kunci)) {
+                setting('Asisten.' . $kunci, (int) $isian[$kunci]);
+            }
         }
 
         $pesan = match (true) {
@@ -152,7 +228,7 @@ class AsistenController extends BaseController
             default              => 'Pengaturan Sobat MilkLife tersimpan. Sobat tampil di web dan menjawab lengkap. Tekan Coba sambungan untuk memastikan layanannya bisa dihubungi.',
         };
 
-        return redirect()->to(self::ALAMAT)->with('pesan_sukses', $pesan);
+        return redirect()->to($kirim === null ? self::ALAMAT : $pil->alamat($kirim))->with('pesan_sukses', $pesan);
     }
 
     public function coba(): RedirectResponse
@@ -160,10 +236,10 @@ class AsistenController extends BaseController
         try {
             $hasil = (new Asisten())->cobaSambungan();
         } catch (RuntimeException $e) {
-            return redirect()->to(self::ALAMAT . '#penyedia')->with('lanjutan_asisten', 1)->with('pesan_galat', 'Sambungan gagal. ' . $e->getMessage());
+            return redirect()->to(self::pil()->alamat('sambungan'))->with('pesan_galat', 'Sambungan gagal. ' . $e->getMessage());
         }
 
-        return redirect()->to(self::ALAMAT . '#penyedia')->with('lanjutan_asisten', 1)->with('pesan_sukses', sprintf(
+        return redirect()->to(self::pil()->alamat('sambungan'))->with('pesan_sukses', sprintf(
             'Sambungan berhasil. Jawaban uji: "%s" (%s token%s).',
             mb_strimwidth(trim($hasil['teks']), 0, 160, '…'),
             number_format($hasil['token'], 0, ',', '.'),
@@ -175,7 +251,7 @@ class AsistenController extends BaseController
     {
         PengaturanAsisten::simpanKunci('');
 
-        return redirect()->to(self::ALAMAT . '#penyedia')->with('lanjutan_asisten', 1)->with('pesan_sukses', 'Kunci layanan dihapus. Selama belum diisi lagi, Sobat MilkLife hanya menunjukkan tautan halaman.');
+        return redirect()->to(self::pil()->alamat('sambungan'))->with('pesan_sukses', 'Kunci layanan dihapus. Selama belum diisi lagi, Sobat MilkLife hanya menunjukkan tautan halaman.');
     }
 
     public function pemakaian(): string
@@ -209,12 +285,16 @@ class AsistenController extends BaseController
     /**
      * @param array<string, mixed>  $isian
      * @param array<string, string> $galat
+     * @param string|null           $pilAktif pil yang dibuka; `null` = dari `?tab=`
      */
-    private function tampilkan(array $isian, array $galat = []): string
+    private function tampilkan(array $isian, array $galat = [], ?string $pilAktif = null): string
     {
         $atur = PengaturanAsisten::semua();
+        $pil  = self::pil();
 
         return view('admin/pengaturan/asisten', [
+            'pil'      => $pil,
+            'pilAktif' => $pil->aktif($pilAktif),
             'isian'    => $isian,
             'galat'    => $galat,
             'adaKunci' => $atur['ada_kunci'],

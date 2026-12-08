@@ -334,21 +334,21 @@ final class HalamanDepanLombaTest extends UjiBasisData
         $sakelar = '//input[@type="checkbox" and @name="tampilkan_biaya" and @value="1"]';
 
         // Bawaan: mati (K74).
-        $kotak = $this->xpathDari($this->bukaSebagaiAdmin($alamat))->query($sakelar)->item(0);
+        $kotak = $this->xpathDari($this->bukaSebagaiAdmin($alamat . '?tab=lomba'))->query($sakelar)->item(0);
         $this->assertNotNull($kotak);
         $this->assertFalse($kotak->hasAttribute('checked'));
 
         // Dicentang lalu tidak dicentang: dimatikan.
         $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin($alamat, ['tampilkan_biaya' => '1']), $alamat, 'Isi halaman depan tersimpan.');
-        $this->assertTrue($this->xpathDari($this->bukaSebagaiAdmin($alamat))->query($sakelar)->item(0)->hasAttribute('checked'));
+        $this->assertTrue($this->xpathDari($this->bukaSebagaiAdmin($alamat . '?tab=lomba'))->query($sakelar)->item(0)->hasAttribute('checked'));
         $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin($alamat, []), $alamat, 'Isi halaman depan tersimpan.');
         $this->assertFalse(setting('HalamanDepan.tampilkan_biaya'));
-        $this->assertFalse($this->xpathDari($this->bukaSebagaiAdmin($alamat))->query($sakelar)->item(0)->hasAttribute('checked'));
+        $this->assertFalse($this->xpathDari($this->bukaSebagaiAdmin($alamat . '?tab=lomba'))->query($sakelar)->item(0)->hasAttribute('checked'));
 
-        // Isian lain salah: tidak tersimpan, centang yang dipilih tetap terlihat.
+        // Isian lain salah: tidak tersimpan; formulir dibuka di pil isian yang salah.
         $hasil = $this->kirimSebagaiAdmin($alamat, ['tampilkan_biaya' => '1', 'judul' => str_repeat('a', 151)]);
         $hasil->assertOK();
-        $this->assertTrue($this->xpathDari($hasil)->query($sakelar)->item(0)->hasAttribute('checked'));
+        $this->assertSame(1, $this->xpathDari($hasil)->query('//*[@data-pil-pengaturan="gambar"]')->length);
         $this->assertFalse(setting('HalamanDepan.tampilkan_biaya'));
 
         // Dicentang: dinyalakan lagi.

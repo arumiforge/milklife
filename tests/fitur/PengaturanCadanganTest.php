@@ -284,7 +284,30 @@ final class PengaturanCadanganTest extends UjiBasisData
         $this->assertSame(RiwayatAdmin::UNDUH_CADANGAN, $riwayat['tindakan']);
         $this->assertSame('Admin Uji', $riwayat['nama_admin']);
         $this->assertStringContainsString('2 pendaftaran', $riwayat['ringkasan']);
-        $this->bukaSebagaiAdmin(self::ALAMAT)->assertSee('Unduh cadangan · Admin Uji');
+        $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=riwayat')->assertSee('Unduh cadangan · Admin Uji');
+    }
+
+    public function testPilMembukaSatuBagian(): void
+    {
+        $penanda = [
+            'unduh'    => '//*[@id="unduh-cadangan-bagian"] | //*[@id="impor-cadangan-bagian"]',
+            'r2'       => '//*[@id="salinan-r2"]',
+            'otomatis' => '//*[@id="cadangan-otomatis"]',
+            'riwayat'  => '//*[@id="riwayat-cadangan"]',
+        ];
+
+        foreach (array_keys(App\Controllers\Admin\Pengaturan\CadanganController::PIL) as $kunci) {
+            $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=' . $kunci));
+            $this->assertSame($kunci, $xpath->query('//nav[@aria-label="Bagian pengaturan cadangan"]//a[@aria-current="true"]')->item(0)?->getAttribute('data-pil'));
+
+            foreach ($penanda as $pil => $bagian) {
+                $this->assertSame($pil === $kunci, $xpath->query($bagian)->length > 0, "Pil {$kunci}: bagian {$pil}.");
+            }
+        }
+
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '?tab=tidak-ada'));
+        $this->assertSame('unduh', $xpath->query('//*[@data-pil-pengaturan]')->item(0)?->getAttribute('data-pil-pengaturan'));
+        $this->assertStringContainsString('salinan-r2', (string) $xpath->query('//a[@data-pil="r2"]')->item(0)?->getAttribute('data-jangkar-pil'));
     }
 
     public function testImporLewatWebMenggantiSemuaSetelahCadanganOtomatis(): void
@@ -299,7 +322,7 @@ final class PengaturanCadanganTest extends UjiBasisData
         $this->siapkanBerkas('berkas', 'Cadangan_MilkLife_20261124_101500.zip', (string) file_get_contents($this->zip));
         $hasil = $this->kirimSebagaiAdmin(self::ALAMAT . '/impor', ['sandi' => self::SANDI]);
 
-        $this->assertBerhasilDialihkan($hasil, self::ALAMAT);
+        $this->assertBerhasilDialihkan($hasil, self::ALAMAT . '?tab=unduh');
         $this->assertStringStartsWith('Cadangan berhasil diimpor.', (string) ($_SESSION['pesan_sukses'] ?? ''));
         $this->assertSame($this->tanpaRiwayat($sebelum), $this->tanpaRiwayat($this->potret()));
         $riwayat = $this->riwayatTerakhir();
@@ -310,7 +333,7 @@ final class PengaturanCadanganTest extends UjiBasisData
         // Cadangan otomatis tampil, bisa diunduh, dan berisi data sebelum impor.
         $otomatis = CadanganLengkap::daftarOtomatis();
         $this->assertCount(1, $otomatis);
-        $this->bukaSebagaiAdmin(self::ALAMAT)->assertSee($otomatis[0]['nama']);
+        $this->bukaSebagaiAdmin(self::ALAMAT . '?tab=otomatis')->assertSee($otomatis[0]['nama']);
         $unduh = $this->bukaSebagaiAdmin(self::ALAMAT . '/' . $otomatis[0]['nama'] . '/unduh');
         $unduh->assertStatus(200);
         $this->assertInstanceOf(DownloadResponse::class, $unduh->response());

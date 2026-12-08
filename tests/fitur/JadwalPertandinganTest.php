@@ -92,12 +92,12 @@ final class JadwalPertandinganTest extends UjiBasisData
     {
         $this->assertTokenCsrfWajib('admin/pengaturan/halaman-depan/jadwal', ['tampil_jadwal' => '1']);
 
-        $pengaturan = $this->bukaSebagaiAdmin('admin/pengaturan/halaman-depan');
+        $pengaturan = $this->bukaSebagaiAdmin('admin/pengaturan/halaman-depan?tab=halaman');
         $pengaturan->assertOK();
         $this->assertSame(1, $this->xpathDari($pengaturan)->query('//form[@action="' . site_url('admin/pengaturan/halaman-depan/jadwal') . '"]//input[@name="tampil_jadwal"][not(@checked)]')->length);
 
         $hasil = $this->kirimSebagaiAdmin('admin/pengaturan/halaman-depan/jadwal', ['tampil_jadwal' => '1']);
-        $hasil->assertRedirectTo(site_url('admin/pengaturan/halaman-depan') . '#halaman-jadwal');
+        $hasil->assertRedirectTo(site_url('admin/pengaturan/halaman-depan') . '?tab=halaman#halaman-jadwal');
         $this->assertTrue(JadwalController::tampil());
 
         // Dari halaman Jadwal pertandingan: sakelar komponen mengirim 0 lalu 1 (atau 0 saja).

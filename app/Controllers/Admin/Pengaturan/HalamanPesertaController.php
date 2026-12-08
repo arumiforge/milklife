@@ -12,7 +12,7 @@ use CodeIgniter\HTTP\RedirectResponse;
  *
  * Menyimpan `HalamanDepan.tampil_peserta`. Dipisah dari formulir isi halaman
  * depan supaya menyalakan atau mematikan halaman tidak ikut menyimpan isian
- * lain.
+ * lain. Kembali ke pil Halaman Peserta dan Jadwal (`?tab=halaman`, F16-09).
  */
 class HalamanPesertaController extends BaseController
 {
@@ -23,7 +23,7 @@ class HalamanPesertaController extends BaseController
 
         setting('HalamanDepan.tampil_peserta', $tampil);
 
-        return redirect()->to(site_url('admin/pengaturan/halaman-depan') . '#halaman-peserta')
+        return redirect()->to(HalamanDepanController::pil()->alamat('halaman', 'halaman-peserta'))
             ->with('pesan_sukses', $tampil ? 'Halaman Peserta sekarang tampil untuk umum.' : 'Halaman Peserta disembunyikan.');
     }
 }
