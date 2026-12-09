@@ -86,7 +86,7 @@ $sel      = 'whitespace-nowrap px-2 py-3 sm:px-3';
                     <?php if (! $beregu) : ?><td class="hidden px-2 py-3 sm:px-3 md:table-cell"><?= esc($h['sekolah']) ?></td><?php endif ?>
                     <?php foreach (array_keys($komponen) as $i) : ?>
                         <?php $r = $h['rincian'][$i] ?? ['prestasi' => '', 'poin' => 0]; ?>
-                        <td class="<?= $sel ?>" data-komponen-nilai><?= $r['prestasi'] === '' ? '–' : esc($r['prestasi']) ?></td>
+                        <td class="<?= $sel ?>" data-komponen-nilai><?= $r['prestasi'] === '' ? '&ndash;' : esc($r['prestasi']) ?></td>
                         <td class="<?= $sel ?>" data-komponen-poin><?= (int) $r['poin'] ?></td>
                     <?php endforeach ?>
                     <td class="whitespace-nowrap px-2 py-3 sm:px-3 font-semibold text-gray-900">
