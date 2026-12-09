@@ -92,7 +92,7 @@ $banner ??= true;
                 <p class="mt-0.5 text-sm leading-snug text-gray-600"><?= App\Libraries\ModeArsip::aktif() ? 'Hasil lomba dan klasemen sekolah terbuka langsung dari layar utama.' : 'Jadwal dan hasil lomba terbuka langsung dari layar utama.' ?></p>
                 <div class="mt-3 flex flex-wrap gap-2">
                     <button type="button" class="<?= esc(App\Libraries\KelasTombol::DASAR . ' ' . App\Libraries\KelasTombol::UTAMA . ' ' . App\Libraries\KelasTombol::SEDANG, 'attr') ?>" data-pasang-aplikasi data-banner-pasang>
-                        <?= ikon('download', 'size-4') ?>Pasang
+                        Pasang
                     </button>
                     <?= komponen('tombol', ['label' => 'Nanti', 'varian' => 'kedua', 'atribut' => ['data-banner-nanti' => true]]) ?>
                 </div>

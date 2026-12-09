@@ -51,7 +51,9 @@ if ($klasemen !== []) {
 <?= $this->section('isi') ?>
 <?= view('tata_letak/_judul_halaman_tw', [
     'inggris' => 'Standings',
-    'judul' => Klasemen::adaSementara($klasemen) ? 'Klasemen sementara' : 'Klasemen sekolah',
+    'judul' => 'Klasemen sekolah',
+    // Keadaan tipis di kanan judul, bukan bagian judul (F17-33, K359).
+    'keadaan' => Klasemen::adaSementara($klasemen) ? 'sementara' : null,
     'ikon'  => 'award',
     'gambar' => 'judul/klasemen.webp',
     // Penjelasan cara menghitung dilipat di bawah pita (K313); pita hanya satu kalimat pendek.

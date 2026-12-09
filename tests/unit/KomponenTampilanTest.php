@@ -71,7 +71,9 @@ final class KomponenTampilanTest extends CIUnitTestCase
         $this->assertMatchesRegularExpression('#<a href="/pendaftaran" class="[^"]*"#', $tautan);
         $this->assertStringContainsString('tombol-utama-berart tombol-berart-oranye', $tautan, 'Warna dan latar berart dari kelas F10-05.');
         $this->assertStringContainsString('min-h-11', $tautan, 'Target sentuh paling kecil 44 piksel.');
-        $this->assertStringContainsString('Daftar &lt;sekarang&gt;<svg', $tautan, 'Label di-escape, ikon di kanan.');
+        $this->assertStringContainsString('>Daftar &lt;sekarang&gt;</a>', $tautan, 'Label di-escape; tombol berteks web publik tanpa ikon (K359).');
+        $this->assertStringContainsString('Simpan<svg', komponen('tombol', ['label' => 'Simpan', 'ikon' => 'check', 'ikonKanan' => true, 'panel' => true]), 'Panel admin: ikon di kanan.');
+        $this->assertStringContainsString('<svg', komponen('tombol', ['label' => '', 'ikon' => 'x', 'atribut' => ['aria-label' => 'Tutup']]), 'Tombol ikon saja tetap berikon.');
 
         $tombol = komponen('tombol', ['label' => 'Simpan', 'nonaktif' => true, 'atribut' => ['data-x' => '1', 'onclick' => 'jahat()']]);
         $this->assertStringContainsString('<button type="button"', $tombol);

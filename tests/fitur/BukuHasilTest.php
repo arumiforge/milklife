@@ -253,6 +253,46 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertStringContainsString('Penanda Karangan Satu', $teks[count($teks) - 1]);
     }
 
+    public function testJudulTidakTertinggalDiBawahHalamanDanHalTepat(): void
+    {
+        $this->siapkanHasil();
+        $data = (new BukuHasil())->data();
+        $asli = array_values(array_filter($data['event'], static fn (array $e): bool => $e['babak'] !== []));
+        $data['event'] = [];
+
+        // Nomor diulang dengan tabel makin panjang supaya judul jatuh di berbagai tempat halaman.
+        foreach (range(0, 5) as $k) {
+            foreach ($asli as $e) {
+                $e['kunci'] .= '-' . $k;
+                $e['no'] = count($data['event']) + 1;
+
+                foreach ($e['babak'] as $j => $b) {
+                    foreach ($b['heat'] as $h => $heat) {
+                        $e['babak'][$j]['heat'][$h]['baris'] = [...$heat['baris'], ...array_fill(0, $k * 2, $heat['baris'][0])];
+                    }
+                    $e['babak'][$j]['baris'] = [...$b['baris'], ...array_fill(0, $k * 2, $b['baris'][0])];
+                }
+                $data['event'][] = $e;
+            }
+        }
+
+        $buku = BukuHasil::pdf($data, 'a4');
+        $teks = $this->teksPdf($buku['pdf']);
+        $this->assertGreaterThan(10, count($teks));
+
+        foreach ($teks as $i => $halaman) {
+            // Baris terakhir di atas kaki bukan judul nomor, judul babak, atau judul tabel.
+            $baris = array_values(array_filter(array_map('trim', explode("\n", $halaman)), static fn (string $b): bool => $b !== '' && ! str_contains($b, '|') && ! preg_match('/^=+$/', $b)));
+            $akhir = (string) end($baris);
+            $this->assertDoesNotMatchRegularExpression('/^(Event \d+|Hasil –|Heat \d|Peringkat gabungan|Seri percobaan|Ketinggian|Rank\b)/u', $akhir, 'Judul tertinggal di bawah halaman ' . ($i + 1) . '.');
+        }
+
+        // Judul nomor ditulis satu blok dengan tabelnya, Hal. tetap menunjuk halaman judulnya.
+        foreach ($data['event'] as $e) {
+            $this->assertMatchesRegularExpression('/Event ' . $e['no'] . '\s+' . preg_quote($e['judul'], '/') . '/u', $teks[$buku['halaman'][$e['kunci']] - 1], 'Hal. Event ' . $e['no']);
+        }
+    }
+
     public function testPdfDaftarIsiHalKopDanKaki(): void
     {
         $this->siapkanHasil();

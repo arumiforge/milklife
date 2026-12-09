@@ -16,6 +16,7 @@
  * @var string      $ikon       nama ikon Lucide
  * @var string|null $id         atribut `id` `<h1>` (untuk `aria-labelledby`, F14-10)
  * @var string|null $teks       keterangan di bawah judul (di-escape)
+ * @var string|null $keadaan    keadaan singkat di kanan judul, misalnya "sementara" (F17-33, K359)
  * @var list<array{0: string, 1?: string|null}>|null $jejak jejak halaman `[label, alamat]` dari
  *                              Beranda sampai halaman ini (butir terakhir tanpa alamat), selalu di
  *                              kiri atas pita walau judulnya di tengah (K175); menggantikan `kembali`
@@ -68,7 +69,7 @@ $berGambar = $ilustrasi !== '' || $kepala !== null;
         <?php if (! empty($kembali)) : ?>
             <a href="<?= esc($kembali, 'attr') ?>" class="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-700 hover:underline" data-tautan-kembali><?= ikon('arrow-left', 'size-4') ?><?= esc($labelKembali ?? 'Kembali') ?></a>
         <?php endif ?>
-        <?= view('tata_letak/_judul_editorial', ['judul' => $judul, 'inggris' => $inggris ?? null, 'ikon' => $ikon, 'id' => $id ?? null], ['saveData' => false]) ?>
+        <?= view('tata_letak/_judul_editorial', ['judul' => $judul, 'inggris' => $inggris ?? null, 'ikon' => $ikon, 'id' => $id ?? null, 'keadaan' => $keadaan ?? null], ['saveData' => false]) ?>
         <?php if (! empty($teks)) : ?>
             <p class="mt-3 max-w-3xl text-base text-gray-700 sm:text-lg<?= ! $berGambar && ! empty($inggris) ? ' mx-auto' : '' ?>"><?= esc($teks) ?></p>
         <?php endif ?>

@@ -163,19 +163,9 @@ $nilaiFakta = 'mt-1 font-tampilan text-[1.625rem] font-extrabold uppercase leadi
                             <?php
                             // Satu-satunya tempat sapuan kuas (K300 butir 1): tombol utama oranye bergaya kuas, tetap
                             // berlatar penuh bila gambar kuas gagal (K226). Tombol lain putih bergaris tipis.
+                            // Tombol berteks tanpa ikon (F17-33, K359).
                             $kelas = 'inline-flex min-h-14 items-center justify-center gap-2 rounded-[10px] px-6 py-3 text-lg font-bold transition-colors focus:outline-none focus:ring-4 '
                                 . ($butir['utama'] ? KelasTombol::ORANYE . ' ' . KelasTombol::KUAS : 'border border-gray-200 bg-white text-primary-900 shadow-sm hover:bg-gray-50 focus:ring-primary-200');
-                            $ikonTombol = match ($butir['kunci']) {
-                                'cek'        => ikon('search'),
-                                'cek-jadwal' => ikon('calendar-search'),
-                                'jadwal'     => ikon('calendar-days'),
-                                'tahap'      => ikon('arrow-down'),
-                                'hasil'      => ikon('trophy'),
-                                'klasemen'   => ikon('award'),
-                                'galeri'     => ikon('images'),
-                                'ringkasan'  => ikon('chart-column'),
-                                default      => ikon('arrow-right'),
-                            };
                             ?>
                             <?php if ($butir['alamat'] === null) : ?>
                                 <a class="<?= $kelas ?> cursor-not-allowed opacity-70" role="link" aria-disabled="true" data-tombol="<?= esc($butir['kunci'], 'attr') ?>"<?= $butir['utama'] ? ' data-utama' : '' ?>>
@@ -183,7 +173,7 @@ $nilaiFakta = 'mt-1 font-tampilan text-[1.625rem] font-extrabold uppercase leadi
                                     <span class="rounded-md bg-white/15 px-2 py-0.5 text-xs font-semibold uppercase"><?= esc($butir['keterangan'] ?? 'Segera') ?></span>
                                 </a>
                             <?php else : ?>
-                                <a class="<?= $kelas ?>" href="<?= str_starts_with($butir['alamat'], '#') ? esc($butir['alamat'], 'attr') : site_url($butir['alamat']) ?>" data-tombol="<?= esc($butir['kunci'], 'attr') ?>"<?= $butir['utama'] ? ' data-utama' : '' ?>><?= $butir['kunci'] === 'pendaftaran' ? esc($butir['label']) . $ikonTombol : $ikonTombol . esc($butir['label']) ?></a>
+                                <a class="<?= $kelas ?>" href="<?= str_starts_with($butir['alamat'], '#') ? esc($butir['alamat'], 'attr') : site_url($butir['alamat']) ?>" data-tombol="<?= esc($butir['kunci'], 'attr') ?>"<?= $butir['utama'] ? ' data-utama' : '' ?>><?= esc($butir['label']) ?></a>
                             <?php endif ?>
                         <?php endforeach ?>
                     </nav>

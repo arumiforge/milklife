@@ -113,7 +113,7 @@ if ($ditutup) {
                     <?php endif ?>
                 </div>
             <?php endif ?>
-            <div class="flex flex-col gap-3 rounded-2xl border-2 border-oranye-300 bg-oranye-50 p-5 shadow-lembut" data-pengingat-cetak>
+            <div class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-oranye-50 p-5 shadow-lembut" data-pengingat-cetak>
                 <span class="inline-flex size-10 items-center justify-center rounded-full bg-oranye-500 text-white" aria-hidden="true"><?= ikon('printer', 'size-5') ?></span>
                 <h3 class="text-lg font-bold text-gray-900"><?= esc(App\Libraries\InfoPeserta::CETAK_JUDUL) ?></h3>
                 <p class="text-gray-700"><?= esc(App\Libraries\InfoPeserta::CETAK_TEKS) ?></p>

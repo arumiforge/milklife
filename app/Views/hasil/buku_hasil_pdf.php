@@ -17,8 +17,16 @@
  *   selain itu, dan unduhan nomor biasa, tabel tiap komponen dengan poin,
  *   lalu rekap juara (total poin, rincian prestasi dan poin per komponen).
  *
+ * Pindah halaman: tiap tabel satu blok dengan judulnya (heat, gabungan,
+ * komponen, seri percobaan, ketinggian); blok pertama juga membawa judul
+ * babak dan `$awal` (garis dan judul nomor di babak pertama). Blok sampai
+ * `BukuHasil::BARIS_UTUH` baris cetak berkelas `utuh` (tidak dipotong
+ * halaman bila muat satu halaman); blok lebih panjang bersambung dengan
+ * judul kolom diulang.
+ *
  * @var array<string, mixed> $b        satu babak `BukuHasil::data()['event'][…]['babak']`
  * @var int                  $perBaris ketinggian per baris tabel Lompat Tinggi
+ * @var string|null          $awal     HTML sebelum judul babak (garis dan judul nomor, Buku Hasil)
  */
 
 use App\Libraries\Hasil\BukuHasil;
@@ -34,34 +42,54 @@ $tabel = static fn (array $baris, array $opsi = []): string => view('hasil/buku_
 ], ['saveData' => false, 'debug' => false]);
 $adaTanda = static fn (array $baris): bool => array_filter(array_column($baris, 'tanda')) !== [];
 $angin    = static fn (string $a): string => $a === '' ? '' : Istilah::laporan('angin') . ': ' . $a;
+
+// Judul babak, kalimat aturan lolos, dan catatan pemeriksaan Buku Lomba (F17-32, K358):
+// belum terbit, prestasi atau peringkat belum lengkap.
+$kepala = '<div class="judul-babak tebal">' . esc($b['judul']) . '</div>'
+    . ($b['aturan'] === '' ? '' : '<div class="aturan" data-aturan-lolos>' . esc($b['aturan']) . '</div>')
+    . (($b['catatan'] ?? '') === '' ? '' : '<div class="aturan" data-catatan-babak>Catatan: ' . esc($b['catatan']) . '</div>');
+$awal ??= '';
+$ke   = 0;
+// Buka blok satu tabel dengan judulnya; blok pertama membawa $awal dan judul babak.
+$blok = static function (int $baris) use (&$ke, $awal, $kepala): string {
+    $html = '<div' . ($baris <= BukuHasil::BARIS_UTUH ? ' class="utuh"' : '') . '>' . ($ke === 0 ? $awal . $kepala : '');
+    $ke++;
+
+    return $html;
+};
 ?>
 <div data-babak="<?= $b['id'] ?>" data-tata="<?= esc($b['tata'], 'attr') ?>">
-<div class="judul-babak tebal"><?= esc($b['judul']) ?></div>
-<?php if ($b['aturan'] !== '') : ?><div class="aturan" data-aturan-lolos><?= esc($b['aturan']) ?></div><?php endif ?>
-<?php // Catatan pemeriksaan Buku Lomba (F17-32, K358): belum terbit, prestasi atau peringkat belum lengkap. ?>
-<?php if (($b['catatan'] ?? '') !== '') : ?><div class="aturan" data-catatan-babak>Catatan: <?= esc($b['catatan']) ?></div><?php endif ?>
 
 <?php if ($b['tata'] === CaraStart::LINTASAN || $b['tata'] === CaraStart::BERSAMA) : ?>
     <?php if ($b['heat'] !== []) : ?>
         <?php foreach ($b['heat'] as $h) : ?>
+            <?= $blok(BukuHasil::barisCetak($h['baris'])) ?>
             <h4 data-heat><?= esc($h['judul']) ?><?= $h['angin'] === '' ? '' : '&nbsp;&nbsp; ' . esc($angin($h['angin'])) ?></h4>
             <?= $tabel($h['baris'], ['tanda' => $adaTanda($h['baris']), 'anggota' => false]) ?>
+            </div>
         <?php endforeach ?>
+        <?= $blok(BukuHasil::barisCetak($b['baris'], true)) ?>
         <?php if ($b['gabungan'] !== '') : ?><h4 class="gabungan" data-gabungan><?= esc($b['gabungan']) ?></h4><?php endif ?>
         <?= $tabel($b['baris'], ['tanda' => $adaTanda($b['baris'])]) ?>
+        </div>
     <?php else : ?>
         <?php // Unduhan gabungan saja (F17-18): tanpa tabel per heat, judul gabungan tetap. ?>
+        <?= $blok(BukuHasil::barisCetak($b['baris'], true)) ?>
         <?php if ($b['gabungan'] !== '') : ?><h4 class="gabungan" data-gabungan><?= esc($b['gabungan']) ?></h4><?php endif ?>
         <?php if ($b['angin'] !== '') : ?><h4 data-angin><?= esc($angin($b['angin'])) ?></h4><?php endif ?>
         <?= $tabel($b['baris'], ['tanda' => $adaTanda($b['baris'])]) ?>
+        </div>
     <?php endif ?>
 
 <?php elseif ($b['tata'] === 'multi' && $b['satu_tabel']) : ?>
-    <?php // Trilomba utuh: satu tabel sebaris per atlet (F17-21, K346). ?>
+    <?php // Trilomba utuh: satu tabel sebaris per atlet (F17-21, K346); nama dan sekolah sering dua baris. ?>
+    <?= $blok(2 * BukuHasil::barisCetak($b['baris'])) ?>
     <?= view('hasil/buku_hasil_pdf/_tabel_trilomba', ['b' => $b], ['saveData' => false, 'debug' => false]) ?>
+    </div>
 
 <?php elseif ($b['tata'] === 'multi') : ?>
     <?php foreach ($b['komponen'] as $i => $k) : ?>
+        <?= $blok(BukuHasil::barisCetak($k['baris'])) ?>
         <h4 data-komponen>#<?= $i + 1 ?> <?= esc($k['nama']) ?><?= $k['kode'] === null ? '' : ' – Kode ' . $k['kode'] ?></h4>
         <table class="hasil" data-tabel-komponen>
             <thead>
@@ -87,13 +115,21 @@ $angin    = static fn (string $a): string => $a === '' ? '' : Istilah::laporan('
                 <?php endforeach ?>
             </tbody>
         </table>
+        </div>
     <?php endforeach ?>
+    <?= $blok(BukuHasil::barisCetak($b['baris'], true, true)) ?>
     <h4 class="gabungan" data-rekap-multi>Hasil juara</h4>
     <?= $tabel($b['baris'], ['rincian' => true]) ?>
+    </div>
 
 <?php else : ?>
+    <?= $blok(BukuHasil::barisCetak($b['baris'], true)) ?>
     <?= $tabel($b['baris']) ?>
+    </div>
     <?php if ($b['percobaan'] > 0) : ?>
+        <?php // Percobaan berangin per lompatan dua baris cetak. ?>
+        <?php $berangin = array_filter($b['baris'], static fn (array $r): bool => array_filter((array) ($r['angin'] ?? []), static fn ($a): bool => (string) $a !== '') !== []) !== []; ?>
+        <?= $blok(BukuHasil::barisCetak($b['baris']) * ($berangin ? 2 : 1)) ?>
         <h4 data-seri-percobaan>Seri percobaan</h4>
         <table class="hasil" data-tabel-percobaan>
             <thead>
@@ -115,9 +151,11 @@ $angin    = static fn (string $a): string => $a === '' ? '' : Istilah::laporan('
                 <?php endforeach ?>
             </tbody>
         </table>
+        </div>
     <?php endif ?>
     <?php if ($b['ketinggian'] !== []) : ?>
         <?php foreach (array_chunk($b['ketinggian'], $perBaris) as $tinggi) : ?>
+            <?= $blok(BukuHasil::barisCetak($b['baris'])) ?>
             <h4 data-ketinggian>Ketinggian (cm)</h4>
             <table class="hasil" data-tabel-ketinggian>
                 <thead>
@@ -137,7 +175,9 @@ $angin    = static fn (string $a): string => $a === '' ? '' : Istilah::laporan('
                     <?php endforeach ?>
                 </tbody>
             </table>
+            </div>
         <?php endforeach ?>
     <?php endif ?>
 <?php endif ?>
+<?php if ($ke === 0) : ?><?= $awal . $kepala ?><?php endif ?>
 </div>

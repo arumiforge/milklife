@@ -96,7 +96,7 @@ $jumlah      = count($bagan);
                     ?>
                     <p class="mt-2 text-sm font-semibold text-primary-900" data-ringkas-bagan><?= esc($teksJumlah) ?></p>
                     <?php if ($lolos !== []) : ?>
-                        <p class="mt-3 text-sm font-bold text-green-800">Lolos (<?= count($lolos) ?>)</p>
+                        <p class="mt-3 text-sm font-bold text-green-800">Lolos</p>
                         <ul class="mt-1 divide-y divide-gray-100 rounded-lg border border-gray-100" data-lolos-bagan>
                             <?php foreach ($lolos as $p) : ?>
                                 <li class="flex items-center gap-2 bg-green-50 px-2 py-1.5 text-sm">

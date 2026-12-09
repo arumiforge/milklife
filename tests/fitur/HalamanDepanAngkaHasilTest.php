@@ -109,8 +109,12 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
         $this->assertSame(1, $nomor->length);
         $this->assertSame((string) $terbit, $nomor->item(0)->getAttribute('data-hasil-nomor'));
         $teks = $this->teksSimpul($nomor->item(0));
-        $this->assertStringContainsString('Juara I ' . $this->namaAtlet($sd[0]), $teks);
-        $this->assertStringContainsString('Juara III ' . $this->namaAtlet($sd[1]) . ' SD KARANGAN SATU', $teks);
+        // Juara berkolom peringkat (angka) | nama | sekolah, tanpa lencana "Juara I" (F17-33, K359).
+        $this->assertStringContainsString('1 ' . $this->namaAtlet($sd[0]), $teks);
+        $this->assertStringContainsString('3 ' . $this->namaAtlet($sd[1]) . ' SD KARANGAN SATU', $teks);
+        $this->assertStringNotContainsString('Juara I', $teks);
+        $this->assertSame(3, $xpath->query('.//table[@data-daftar-juara]//tr[@data-juara]', $nomor->item(0))->length);
+        $this->assertSame(3, $xpath->query('.//table[@data-daftar-juara]//tr[@data-juara="1"]/td', $nomor->item(0))->length, 'Peringkat, nama, dan sekolah di kolom terpisah.');
         $this->assertSame(0, $xpath->query('//*[@data-hasil-nomor="' . $belum . '"]')->length);
 
         // Juara umum SD/MI dari nomor terbit saja: SD Karangan Satu (I dan III) di atas Dua (II).
@@ -128,12 +132,13 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
 
         $xpath = $this->xpathDari($this->get('/'));
         $this->assertSame(0, $xpath->query('//*[@data-hasil-juara-umum]//img')->length);
-        $this->assertSame(1, $xpath->query('//*[@data-beranda-sementara]')->length);
+        $this->assertStringNotContainsString('ditetapkan setelah', (string) $xpath->query('//section[@id="hasil"]')->item(0)?->textContent, 'Tanpa keterangan panjang (F17-33, K359).');
         $this->assertStringContainsString('mx-auto max-w-xl', (string) $xpath->query('//*[@data-hasil-juara-umum]')->item(0)?->getAttribute('class'));
         $umum = array_map($this->teksSimpul(...), iterator_to_array($xpath->query('//*[@data-hasil-juara-umum]//li')));
         $this->assertStringStartsWith('1. SD KARANGAN SATU 1', $umum[0]);
-        $this->assertSame('Klasemen sementara KU 10', trim((string) $xpath->query('//*[@data-hasil-juara-umum]//h3')->item(0)?->textContent));
+        $this->assertSame('Klasemen KU 10 sementara', preg_replace('/\s+/', ' ', trim((string) $xpath->query('//*[@data-hasil-juara-umum]//h3')->item(0)?->textContent)));
         $this->assertSame('Hasil dan klasemen sementara', trim((string) $xpath->query('//h2[@id="judul-hasil"]')->item(0)?->textContent));
+        $this->assertSame(2, $xpath->query('//*[@data-keadaan-judul]')->length);
 
         // Klasemen difinalkan admin: juara umum, piala di judul dan medali menggantikan kotak peringkat.
         setting('Klasemen.status', 'final');

@@ -130,14 +130,12 @@ final class HalamanPublikSeragamTest extends UjiBasisData
 
     public function testWarnaMedaliSatuPeta(): void
     {
-        $xpath = $this->xpathDari($this->get('hasil'));
-        $this->assertStringContainsString('bg-yellow-100', $xpath->query('//*[@data-hasil-nomor]//span[normalize-space()="Juara I"]')->item(0)->getAttribute('class'));
-        $this->assertStringContainsString('bg-gray-200', $xpath->query('//*[@data-hasil-nomor]//span[normalize-space()="Juara II"]')->item(0)->getAttribute('class'));
-        $this->assertStringContainsString('bg-oranye-100', $xpath->query('//*[@data-hasil-nomor]//span[normalize-space()="Juara III"]')->item(0)->getAttribute('class'));
-        $this->assertStringContainsString('rounded-md', $xpath->query('//*[@data-hasil-nomor]//span[normalize-space()="Juara I"]')->item(0)->getAttribute('class'));
-
-        $beranda = $this->xpathDari($this->get('/'));
-        $this->assertStringContainsString('bg-yellow-100', $beranda->query('//*[@data-hasil-terbaru]//span[normalize-space()="Juara I"]')->item(0)->getAttribute('class'));
+        // Kartu juara di Hasil dan halaman depan: angka polos tanpa lencana berwarna (F17-33, K359).
+        foreach (['hasil' => '//*[@data-hasil-nomor]', '/' => '//*[@data-hasil-terbaru]'] as $alamat => $kartu) {
+            $xpath = $this->xpathDari($this->get($alamat));
+            $this->assertSame(0, $xpath->query($kartu . '//span[starts-with(normalize-space(), "Juara I")]')->length, $alamat);
+            $this->assertSame('1', trim((string) $xpath->query($kartu . '//tr[@data-juara="1"]/td[1]')->item(0)?->textContent), $alamat);
+        }
 
         $klasemen = $this->xpathDari($this->get('hasil/klasemen'));
         $this->assertStringContainsString('bg-yellow-100', $klasemen->query('//*[@data-juara-umum="1"]//span[normalize-space()="Juara umum I"]')->item(0)->getAttribute('class'));

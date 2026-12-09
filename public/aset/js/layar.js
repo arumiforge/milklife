@@ -13,14 +13,25 @@
  *   persis, hanya skalanya beda. `?skala=` memperbesar atau memperkecil huruf.
  * - **Kepala**: logo acara di kiri atas (`data-logo`) dan satu judul kapital
  *   di tengah (`judul_slide` dari server, misalnya "HASIL LARI 1000 M - PUTRI
- *   KU 12 FINAL"), satu baris, mengecil sampai muat tanpa menimpa logo.
- * - **Tabel**: selalu 8 bilah biru tua tanpa judul kolom (K296 butir 3).
+ *   KU 12 FINAL"), satu baris, mengecil sampai muat tanpa menimpa logo. Slide
+ *   satu heat menulis heatnya kecil, tipis, dan pudar di bawah judul
+ *   ("HEAT 2", juga "KELOMPOK 2" atau "GABUNGAN"), diambil dari `babak` panel
+ *   sesudah " · " (F17-33, K359); judul sendiri tetap tanpa heat.
+ * - **Tabel**: satu panel biru tua berisi baris judul kolom kecil lalu bilah
+ *   bergaris pemisah tipis (daftar rapi, F17-33, K359, menggantikan "tanpa
+ *   judul kolom" K296 butir 3). 7–8 baris: selalu 8 bilah, sisanya bilah
+ *   kosong. 1–6 baris (`BARIS_SEDIKIT`): hanya bilah berisi, tanpa bilah
+ *   kosong; panel memendek dan berada di tengah, bilah lebih tinggi dan huruf
+ *   lebih besar (paling besar 1,5 kali, CSS `.vt-tabel[data-sedikit]`).
  *   Perorangan: peringkat polos (Hasil) atau lintasan/urutan (Daftar atlet),
- *   BIB, nama, sekolah, kotak. Beregu: kolom pertama, sekolah + regu, nama
- *   anggota inti (`anggota`, lebih kecil, F17-05, K334), kotak.
- *   Klasemen: peringkat, sekolah, emas, perak, perunggu, kotak jumlah (poin
- *   pada metode poin). Papan putar jadwal: nomor, lokasi, kotak jam. Kotak
- *   biru muda selalu ada: prestasi apa adanya dari server di Hasil, kosong di
+ *   BIB, nama, sekolah, kotak. Beregu: kolom pertama, nama regu (sudah memuat
+ *   sekolah), kotak; tanpa kolom dan data anggota (F17-33, K359, menggantikan
+ *   anggota inti F17-05, K334). Klasemen: peringkat, sekolah, emas, perak,
+ *   perunggu, kotak jumlah (poin pada metode poin). Papan putar jadwal:
+ *   nomor, lokasi, kotak jam. Kolom angka pendek (peringkat, lintasan, I–III)
+ *   sempit dan ikut ukuran huruf, supaya nama dan sekolah lebih lega. Kolom
+ *   kotak (teks polos rata kanan, tanpa latar warna sejak K359) selalu ada:
+ *   prestasi apa adanya dari server di Hasil, kosong di
  *   Daftar atlet dan bilah sisa; tanpa Q/q dan CR; hanya DNS, DNF, DQ, NM
  *   (label Pengaturan > Istilah) merah bila tanpa prestasi (K296 butir 4).
  *   Nama dan sekolah paling banyak 2 baris lalu mengecil sampai muat; kotak,
@@ -32,8 +43,9 @@
  * - **Tampilan tetap** (`pengaturan.tetap`, alamat `/layar/<jenis>/…/<halaman>`):
  *   satu tautan satu slide (F15-19, K280). Server sudah memotong per 8 baris,
  *   jadi `?halaman=` tidak dibaca di sini. Data baru masuk diam-diam.
- *   Tampilan yang belum berisi: kepala lengkap, 8 bilah kosong berkotak, dan
- *   satu keterangan besar ("Daftar atlet belum ada", "Hasil belum ada").
+ *   Tampilan yang belum berisi: kepala lengkap (juga heat), 8 bilah kosong
+ *   berkotak, dan satu keterangan besar ("Daftar atlet belum ada", "Hasil
+ *   belum ada").
  * - **Papan putar** (`/layar/putar`): isi dipotong per 8 baris dan diputar per
  *   `pengaturan.lama` detik (urutan dan pilihan dari Pengaturan > Videotron).
  * - **Hasil satu hari** (`/layar/hari/<tanggal>`, F17-06, K335): semua hasil
@@ -59,6 +71,12 @@ const akar = document.querySelector('[data-layar]');
 
 const RASIO = ['16:9', '4:3', '21:9', '32:9', '9:16', 'penuh'];
 const BARIS = 8;
+// Transisi pergantian slide (F17-33, K359): keluar tiap bilah 50 ms dari bawah, 200 ms per bilah.
+// Masuk (CSS): tiap bilah 70 ms dari atas, 260 ms per bilah.
+const KELUAR_JEDA = 50;
+const KELUAR_LAMA = 200;
+// Paling banyak sekian baris: tanpa bilah sisa, bilah lebih tinggi dan huruf lebih besar (F17-33, K359).
+const BARIS_SEDIKIT = 6;
 const LABEL = {
     hasil: 'Hasil',
     start: 'Daftar atlet',
@@ -83,6 +101,14 @@ function el(tag, kelas = '', teks = null) {
 
 function teks(nilai) {
     return nilai === null || nilai === undefined ? '' : String(nilai);
+}
+
+/**
+ * Heat, kelompok, atau "Gabungan" dari babak panel: bagian sesudah " · "
+ * ("Penyisihan · Heat 2" → "Heat 2"); babak saja → kosong (F17-33, K359).
+ */
+function teksSub(babak) {
+    return String(babak || '').split(' · ').slice(1).join(' · ');
 }
 
 if (akar) {
@@ -123,6 +149,8 @@ if (akar) {
         ukurUlang: 0,
         // Jeda pergantian otomatis (tombol P, K335).
         jeda: false,
+        // Pewaktu fase keluar transisi (F17-33, K359); 0 = tidak sedang keluar.
+        keluar: 0,
     };
 
     // ---------- Kerangka slide ----------
@@ -149,11 +177,17 @@ if (akar) {
     }
     const judul = el('h2', 'vt-judul');
     judul.dataset.judulSlide = '';
-    kepala.append(judul);
+    // Heat di bawah judul, kecil dan tipis (F17-33, K359); kosong = tersembunyi.
+    const sub = el('p', 'vt-sub-judul');
+    sub.dataset.subJudul = '';
+    kepala.append(judul, sub);
 
     const tabel = el('div', 'vt-tabel');
     tabel.setAttribute('role', 'table');
     const kosong = el('div', 'vt-kosong');
+    // Keterangan kosong ikut urutan judul kolom saat transisi.
+    kosong.style.setProperty('--vt-urut', '1');
+    const kurangiGerak = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     slide.append(kepala, tabel, kosong);
 
     // Tanda sambungan putus melayang di pojok kanan bawah layar.
@@ -200,7 +234,9 @@ if (akar) {
             kunci: jenis + ':' + (butir.kunci || butir.id || '') + ':' + i,
             jenis, kolom, latar, baris,
             judul: butir.judul_slide || judulCadangan,
+            sub: teksSub(butir.babak),
             metode: butir.metode,
+            lintasan: butir.lintasan !== false,
             kosong: null,
         }));
     }
@@ -236,6 +272,7 @@ if (akar) {
                 kunci: 'kosong', jenis, kolom: jenis === 'juara_umum' ? 'klasemen' : 'orang',
                 latar: data?.latar || (jenis === 'start' ? 'biru' : 'oranye'),
                 judul: data?.judul_slide || data?.kepala?.judul || data?.judul || data?.acara?.nama || 'Papan hasil',
+                sub: tetap() ? teksSub(data?.kepala?.sub) : '',
                 baris: [],
                 kosong: tetap() ? (data?.kosong || 'Hasil belum ada') : 'Hasil lomba tampil di sini setelah panitia menerbitkannya.',
             }];
@@ -266,6 +303,35 @@ if (akar) {
         return k;
     }
 
+    /** Baris judul kolom kecil di atas 8 bilah (F17-33, K359); label dari istilah. */
+    function judulKolom(s) {
+        const ist = data?.istilah || {};
+        const per = ist.peringkat || 'Per.';
+        const start = s.jenis === 'start';
+        const pertama = start ? (s.lintasan ? ist.lintasan || 'Lint.' : ist.urutan || 'Urut') : per;
+        const hasil = start ? '' : ist.prestasi || 'Hasil';
+        const baris = el('div', 'vt-judul-kolom');
+        baris.dataset.kolom = s.kolom;
+        baris.setAttribute('role', 'row');
+        const kepala = (kelas, isi) => {
+            const e = sel(kelas, isi);
+            e.setAttribute('role', 'columnheader');
+            return e;
+        };
+        if (s.kolom === 'klasemen') {
+            baris.append(kepala('vt-no', per), kepala('vt-nama', ist.sekolah || 'Sekolah'), kepala('vt-e', 'I'), kepala('vt-p', 'II'), kepala('vt-g', 'III'),
+                kepala('vt-kotak', s.metode === 'poin' ? ist.poin || 'Poin' : 'Jumlah'));
+        } else if (s.kolom === 'jadwal') {
+            baris.append(kepala('vt-nama', 'Nomor lomba'), kepala('vt-sekolah', 'Lokasi'), kepala('vt-kotak', 'Jam'));
+        } else if (s.kolom === 'regu') {
+            // Regu: nama regu saja (sudah memuat sekolah), tanpa kolom anggota (F17-33, K359).
+            baris.append(kepala('vt-no', pertama), kepala('vt-nama', ist.sekolah_regu || 'Sekolah / regu'), kepala('vt-kotak', hasil));
+        } else {
+            baris.append(kepala('vt-no', pertama), kepala('vt-bib', ist.bib || 'BIB'), kepala('vt-nama', 'Nama'), kepala('vt-sekolah', ist.sekolah || 'Sekolah'), kepala('vt-kotak', hasil));
+        }
+        return baris;
+    }
+
     /** Satu bilah; `b` kosong untuk bilah sisa (tetap berkotak). */
     function bilah(s, b) {
         const baris = el('div', 'vt-bilah');
@@ -276,7 +342,7 @@ if (akar) {
             if (s.kolom === 'orang') baris.append(sel('vt-no'), sel('vt-bib'), sel('vt-nama'), sel('vt-sekolah'));
             else if (s.kolom === 'jadwal') baris.append(sel('vt-nama'), sel('vt-sekolah'));
             else if (s.kolom === 'klasemen') baris.append(sel('vt-no'), sel('vt-nama'), sel('vt-e'), sel('vt-p'), sel('vt-g'));
-            else baris.append(sel('vt-no'), sel('vt-nama'), sel('vt-sekolah'));
+            else baris.append(sel('vt-no'), sel('vt-nama'));
             baris.append(sel('vt-kotak'));
             return baris;
         }
@@ -285,9 +351,9 @@ if (akar) {
             baris.append(
                 sel('vt-no', teks(b.peringkat)),
                 sel('vt-nama', b.sekolah),
-                sel('vt-e vt-medali', teks(b.emas ?? 0), 'Emas'),
-                sel('vt-p vt-medali', teks(b.perak ?? 0), 'Perak'),
-                sel('vt-g vt-medali', teks(b.perunggu ?? 0), 'Perunggu'),
+                sel('vt-e vt-medali', teks(b.emas ?? 0), 'Juara I'),
+                sel('vt-p vt-medali', teks(b.perak ?? 0), 'Juara II'),
+                sel('vt-g vt-medali', teks(b.perunggu ?? 0), 'Juara III'),
                 kotak,
             );
             return baris;
@@ -305,8 +371,7 @@ if (akar) {
         const pertama = s.jenis === 'start' ? teks(b.lintasan) : teks(b.peringkat);
         const kotak = s.jenis === 'start' ? sel('vt-kotak') : kotakHasil(b);
         if (s.kolom === 'regu') {
-            const anggota = Array.isArray(b.anggota) ? b.anggota.join(', ') : '';
-            baris.append(sel('vt-no', pertama), sel('vt-nama', b.nama), sel('vt-sekolah', anggota), kotak);
+            baris.append(sel('vt-no', pertama), sel('vt-nama', b.nama), kotak);
         } else {
             baris.append(sel('vt-no', pertama), sel('vt-bib', teks(b.nomor_dada)), sel('vt-nama', b.nama), sel('vt-sekolah', b.sekolah), kotak);
         }
@@ -324,7 +389,13 @@ if (akar) {
     }
 
     function meluap(e) {
-        return e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
+        const span = e.firstElementChild;
+        if (!span) return e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
+        // Sel bilah: tinggi baris teks (bukan kotak huruf yang sedikit lebih tinggi dari
+        // `line-height`, yang membuat `scrollHeight` selalu lebih besar) dan lebar teks
+        // sebenarnya (kotak rata kanan meluap ke kiri, tidak terhitung `scrollWidth`).
+        jangkauan.selectNodeContents(span);
+        return span.offsetHeight > e.clientHeight + 1 || jangkauan.getBoundingClientRect().width > e.clientWidth + 1;
     }
 
     /**
@@ -356,6 +427,9 @@ if (akar) {
         }
         judul.style.maxWidth = Math.max(lebar * 0.3, maks).toFixed(1) + 'px';
         pasKecil(judul, sisiPendek() * 0.022);
+        sub.style.fontSize = '';
+        sub.style.maxWidth = judul.style.maxWidth;
+        if (sub.textContent) pasKecil(sub, sisiPendek() * 0.016);
     }
 
     /** Sisi slide yang lebih pendek: acuan huruf terkecil (tinggi pada slide mendatar, lebar pada slide tegak). */
@@ -368,8 +442,8 @@ if (akar) {
         if (!tinggi) return;
         pasJudul();
         // Reset dulu semua, lalu ukur sekali; hanya yang meluap yang dikecilkan.
-        const teksPanjang = [...tabel.querySelectorAll('.vt-nama, .vt-sekolah')];
-        const satuBaris = [...tabel.querySelectorAll('.vt-no, .vt-bib, .vt-kotak, .vt-medali')];
+        const teksPanjang = [...tabel.querySelectorAll('.vt-bilah .vt-nama, .vt-bilah .vt-sekolah')];
+        const satuBaris = [...tabel.querySelectorAll('.vt-bilah .vt-no, .vt-bilah .vt-bib, .vt-bilah .vt-kotak, .vt-medali, .vt-judul-kolom .vt-sel')];
         for (const e of [...teksPanjang, ...satuBaris]) e.style.fontSize = '';
         for (const e of teksPanjang) if (e.textContent) pasKecil(e, tinggi * 0.02, 2);
         for (const e of satuBaris) if (e.textContent) pasKecil(e, tinggi * 0.016);
@@ -381,20 +455,64 @@ if (akar) {
     }
 
     // ---------- Tampilkan ----------
+    /** Transisi keluar-masuk dipakai: rangkaian satu hari, bukan pratinjau (K335). */
+    function pakaiTransisi() {
+        return !!data?.pengaturan?.transisi && !pratinjau;
+    }
+
+    /**
+     * Pindah ke slide `indeks`. Saat slide berganti dengan transisi, bilah
+     * menghilang dulu dari bawah ke atas (`.vt-keluar`), baru slide baru
+     * digambar dan muncul dari atas ke bawah (`.vt-masuk`, F17-33, K359).
+     * Selama fase keluar, panggilan berikutnya hanya mengganti tujuan.
+     * Gerak dikurangi: tanpa fase keluar dan tanpa gerak (CSS).
+     */
     function tampilkan(indeks) {
         const jumlah = keadaan.slide.length;
         if (!jumlah) return;
-        const kunciLama = slide.dataset.kunci;
         keadaan.indeks = ((indeks % jumlah) + jumlah) % jumlah;
+        keadaan.gantiPada = Date.now() + lamaTampil();
+        if (keadaan.keluar) return;
+        const kunciLama = slide.dataset.kunci;
+        const ganti = pakaiTransisi() && !!kunciLama && kunciLama !== keadaan.slide[keadaan.indeks].kunci;
+        if (ganti && !kurangiGerak?.matches) {
+            slide.classList.remove('vt-masuk');
+            slide.classList.add('vt-keluar');
+            const langkah = Number(slide.style.getPropertyValue('--vt-maks')) || 0;
+            keadaan.keluar = setTimeout(() => {
+                keadaan.keluar = 0;
+                slide.classList.remove('vt-keluar');
+                gambar(true);
+            }, langkah * KELUAR_JEDA + KELUAR_LAMA);
+            return;
+        }
+        gambar(ganti);
+    }
+
+    /** Gambar slide `keadaan.indeks`; `masuk` = jalankan transisi masuk. */
+    function gambar(masuk) {
+        const jumlah = keadaan.slide.length;
+        if (!jumlah) return;
+        keadaan.indeks = Math.min(keadaan.indeks, jumlah - 1);
         const s = keadaan.slide[keadaan.indeks];
         slide.dataset.kunci = s.kunci;
 
         slide.dataset.latarBawaan = s.latar === 'biru' ? 'biru' : 'oranye';
         slide.dataset.jenis = s.jenis;
         judul.textContent = s.judul;
+        sub.textContent = s.sub || '';
 
-        const daftarBilah = [];
-        for (let i = 0; i < BARIS; i++) daftarBilah.push(bilah(s, s.baris[i]));
+        // 1–6 baris: hanya bilah berisi, lebih tinggi dan berhuruf lebih besar (CSS `data-sedikit`);
+        // 7–8 baris dan tampilan kosong: selalu 8 bilah, sisanya bilah kosong (F17-33, K359).
+        const n = Math.min(s.baris.length, BARIS);
+        const sedikit = n > 0 && n <= BARIS_SEDIKIT;
+        tabel.dataset.baris = String(n);
+        tabel.toggleAttribute('data-sedikit', sedikit);
+        const daftarBilah = [judulKolom(s)];
+        for (let i = 0; i < (sedikit ? n : BARIS); i++) daftarBilah.push(bilah(s, s.baris[i]));
+        // Urutan transisi: judul 0, judul kolom 1, bilah 2, 3, …; keluar dibalik dari `--vt-maks`.
+        daftarBilah.forEach((e, i) => e.style.setProperty('--vt-urut', String(i + 1)));
+        slide.style.setProperty('--vt-maks', String(daftarBilah.length));
         tabel.replaceChildren(...daftarBilah);
 
         kosong.replaceChildren();
@@ -404,7 +522,7 @@ if (akar) {
         keadaan.gantiPada = Date.now() + lamaTampil();
 
         // Transisi saat slide berganti (K335), bukan saat isi slide yang sama diperbarui.
-        if (data?.pengaturan?.transisi && !pratinjau && kunciLama && kunciLama !== s.kunci) {
+        if (masuk) {
             slide.classList.remove('vt-masuk');
             void slide.offsetWidth;
             slide.classList.add('vt-masuk');
@@ -543,6 +661,7 @@ if (akar) {
 
     function berhenti() {
         clearInterval(pewaktu);
+        clearTimeout(keadaan.keluar);
         pengamatUkuran.disconnect();
         document.removeEventListener('fullscreenchange', aturIkonPenuh);
         document.removeEventListener('keydown', tombol);
@@ -559,6 +678,9 @@ if (akar) {
             indeks: () => keadaan.indeks,
             tetap: () => tetap(),
             judul: () => judul.textContent,
+            sub: () => sub.textContent,
+            barisSlide: () => keadaan.slide[keadaan.indeks]?.baris.length ?? 0,
+            keluar: () => !!keadaan.keluar,
             judulPanel: () => [judul.textContent],
             rasio: () => akar.dataset.rasio,
             pratinjau: () => pratinjau,

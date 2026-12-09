@@ -316,6 +316,11 @@ final class FaqBawaan
 
             Kontingen juara umum I, II, dan III mendapat piala dan uang pembinaan. Klasemennya ada di halaman **Hasil**, bagian klasemen sekolah.
             MD],
+        ['hasil', 'Apa arti tulisan "sementara" di klasemen?', <<<'MD'
+            Klasemen bertanda **sementara** masih bisa berubah karena pertandingan masih berlangsung. Urutannya dihitung dari hasil yang sudah diterbitkan panitia.
+
+            Juara umum ditetapkan setelah hasil semua nomor di kelompok umur itu terbit. Setelah itu tanda **sementara** hilang.
+            MD],
         ['hasil', 'Kapan piagam dan piala diberikan?', <<<'MD'
             Piagam dan piala diberikan panitia di lokasi lomba melalui upacara penghormatan pemenang. Piagam tidak diunduh dari web ini.
             MD],

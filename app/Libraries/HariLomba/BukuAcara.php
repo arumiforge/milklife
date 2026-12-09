@@ -35,8 +35,8 @@ use Mpdf\Mpdf;
  *    kelompok atau satu daftar start bersama (Urut), atau satu daftar
  *    lapangan (Urut, Jarak). Hanya atlet Lunas dan bukan Tidak ikut (K195);
  *    atlet pengganti (K188) tampil sebagai atlet barunya karena baris
- *    hasilnya sudah dipindah. Nomor beregu berupa kotak per regu dengan
- *    anggota, BIB, dan tanda Cadangan; nama regu hanya ditulis bila sekolah
+ *    hasilnya sudah dipindah. Nomor beregu satu baris per regu tanpa
+ *    anggota (F17-33, K359); nama regu hanya ditulis bila sekolah
  *    itu punya lebih dari satu regu di nomor itu (K108, F17-05). Babak yang belum dibagi hanya kepala
  *    dan "Daftar start dicetak setelah pembagian." Di akhir acara: "Peserta
  *    tambahan / susulan", "Catatan petugas", paraf juri, paraf wasit (K294).
@@ -47,6 +47,13 @@ use Mpdf\Mpdf;
  *
  * Kop teks gaya panitia di setiap halaman (seperti Rekap UPP, K291); kaki
  * gaya contoh Hasil POPDA tanpa jumlah halaman (K294).
+ *
+ * Cetak A4 dan F4: skala huruf sama dengan Buku Hasil
+ * (`BingkaiBuku::UKURAN_ISI` dan `UKURAN_KECIL`). Judul tidak tertinggal
+ * sendiri di bawah halaman: tiap heat (judul dan tabelnya) dan penutup acara
+ * satu blok yang pindah halaman utuh bila muat satu halaman; tabel yang lebih
+ * panjang bersambung dengan judul kolom diulang. Di jadwal, baris sesi ikut
+ * baris acara di bawahnya dan "Waktu dalam WIB." ikut baris terakhir tabel.
  *
  *     $buku = new BukuAcara();
  *     $data = $buku->data();                       // semua hari; $buku->data('2026-12-09') satu hari
@@ -69,9 +76,9 @@ final class BukuAcara
     public const LANJUTAN     = 'Lanjutan';
 
     /**
-     * Ukuran huruf isi (pt).
+     * Ukuran huruf isi (pt), sama dengan Buku Hasil (`BingkaiBuku::UKURAN_ISI`).
      */
-    public const UKURAN_HURUF = 9.5;
+    public const UKURAN_HURUF = BingkaiBuku::UKURAN_ISI;
 
     /**
      * Margin atas halaman jadwal dan halaman acara (mm): kepala acara memuat
@@ -378,7 +385,7 @@ final class BukuAcara
         $mpdf = BingkaiBuku::mpdf($kertas, ['margin_top' => $marginAtas]);
         $mpdf->SetTitle($judul);
         $adaSampul = BingkaiBuku::tulisSampul($mpdf, $sampul);
-        $mpdf->WriteHTML(view('admin/buku_acara_pdf/_gaya', ['ukuran' => self::UKURAN_HURUF], ['saveData' => false, 'debug' => false]), HTMLParserMode::HEADER_CSS);
+        $mpdf->WriteHTML(view('admin/buku_acara_pdf/_gaya', ['ukuran' => self::UKURAN_HURUF, 'kecil' => BingkaiBuku::UKURAN_KECIL], ['saveData' => false, 'debug' => false]), HTMLParserMode::HEADER_CSS);
         BingkaiBuku::tulis($mpdf, BingkaiBuku::kaki());
 
         return $mpdf;

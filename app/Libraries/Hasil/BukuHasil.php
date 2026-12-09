@@ -43,6 +43,15 @@ use Mpdf\Mpdf;
  *    perunggu), kota dan tanggal, "Mengetahui", sampai dua penanda tangan
  *    dengan gambar tanda tangan bila diunggah.
  *
+ * Cetak A4 dan F4: skala huruf sama dengan Buku Acara
+ * (`BingkaiBuku::UKURAN_ISI` dan `UKURAN_KECIL`). Judul tidak tertinggal
+ * sendiri di bawah halaman: judul nomor, judul babak, dan tabel pertamanya
+ * satu blok; tiap heat, gabungan, seri percobaan, ketinggian, komponen, dan
+ * KU perolehan medali satu blok dengan judulnya. Blok sampai `BARIS_UTUH`
+ * baris pindah halaman utuh bila tidak muat; tabel yang lebih panjang
+ * bersambung dengan judul kolom diulang dan judulnya tetap ikut baris
+ * pertamanya. Tanda tangan satu blok.
+ *
  * Babak dicetak bila nomornya terbit dan babaknya sudah berisi hasil. Juri
  * mengisi peringkat apa adanya (K197): peringkat gabungan = isian juri;
  * PL di tabel heat = urutan isian juri di heat itu. Prestasi ditulis gaya
@@ -73,9 +82,10 @@ final class BukuHasil
     public const ISI_TERBAIK = 'terbaik';
 
     /**
-     * Ukuran huruf isi (pt), seperti contoh.
+     * Ukuran huruf isi (pt), seperti contoh; sama dengan Buku Acara
+     * (`BingkaiBuku::UKURAN_ISI`).
      */
-    public const UKURAN_HURUF = 10;
+    public const UKURAN_HURUF = BingkaiBuku::UKURAN_ISI;
 
     /**
      * Margin atas halaman (mm): tanpa kepala berjalan, kop hanya sekali.
@@ -94,6 +104,15 @@ final class BukuHasil
     public const RUANG_TTD = 95;
 
     /**
+     * Tabel sampai sekian baris cetak (baris hasil ditambah baris anggota
+     * regu dan rincian Trilomba) dicetak utuh bersama judulnya: bila tidak
+     * muat di sisa halaman, pindah ke halaman berikutnya. Tabel yang lebih
+     * panjang bersambung dengan judul kolom diulang, supaya buku tidak banyak
+     * ruang kosong.
+     */
+    public const BARIS_UTUH = 12;
+
+    /**
      * Ketinggian Lompat Tinggi per baris tabel.
      */
     public const TINGGI_PER_BARIS = 8;
@@ -101,7 +120,7 @@ final class BukuHasil
     /**
      * Versi tata letak; naikkan bila bentuk PDF berubah supaya tembolok lama tidak dipakai.
      */
-    public const VERSI = 3;
+    public const VERSI = 4;
 
     /**
      * Folder tembolok PDF.
@@ -817,10 +836,8 @@ final class BukuHasil
         return BingkaiBuku::denganHal(static function (array $hal, array &$catat) use ($data, $kertas, $sampul, $garis, $kop, $penutup): Mpdf {
             $mpdf = BingkaiBuku::mpdf($kertas, ['margin_top' => self::MARGIN_ATAS, 'margin_header' => 0]);
             $mpdf->SetTitle('Buku Hasil');
-            // Ukuran huruf tetap seperti contoh; kolom panjang turun baris.
-            $mpdf->shrink_tables_to_fit = 1;
             $ada = BingkaiBuku::tulisSampul($mpdf, $sampul);
-            $mpdf->WriteHTML(self::view('_gaya', ['ukuran' => self::UKURAN_HURUF]), HTMLParserMode::HEADER_CSS);
+            $mpdf->WriteHTML(self::view('_gaya', ['ukuran' => self::UKURAN_HURUF, 'kecil' => BingkaiBuku::UKURAN_KECIL]), HTMLParserMode::HEADER_CSS);
             BingkaiBuku::tulis($mpdf, BingkaiBuku::kaki() . '<htmlpageheader name="kosong"></htmlpageheader>');
 
             // Daftar isi, mulai halaman 1 setelah sampul.
@@ -829,17 +846,19 @@ final class BukuHasil
 
             // Isi: kop sekali, lalu nomor bersambung.
             BingkaiBuku::tulis($mpdf, self::pindah());
+            // Judul nomor ditulis bersama tabel pertamanya, jadi halamannya dibaca dari penanda di judul.
             self::isi($data, $kop, $garis, 'Belum ada hasil yang terbit.', self::penulis($mpdf), static function (string $kunci) use ($mpdf, &$catat): void {
-                BingkaiBuku::catatHalaman($mpdf, $catat, $kunci);
+                BingkaiBuku::catatTanda($mpdf, $catat, $kunci);
             });
 
             if ($penutup) {
                 self::ruang($mpdf, self::RUANG_NOMOR);
-                BingkaiBuku::tulis($mpdf, '<div class="garis">' . $garis . '</div><div class="judul-nomor">' . esc(mb_strtoupper(Istilah::laporan('perolehan_medali'))) . '</div>'
+                // Judul perolehan medali satu blok dengan tabel KU pertama (`_medali.php`).
+                $judul = '<div class="garis">' . $garis . '</div><div class="judul-nomor">' . BingkaiBuku::tanda(self::KUNCI_MEDALI) . esc(mb_strtoupper(Istilah::laporan('perolehan_medali'))) . '</div>'
                     // Buku Lomba: perolehan sampai hari terakhir yang dipilih (F17-32, K358).
-                    . (empty($data['medali_sampai']) ? '' : '<div data-medali-sampai>Sampai ' . esc(JadwalPertandingan::namaHari((string) $data['medali_sampai'])) . '</div>'));
-                BingkaiBuku::catatHalaman($mpdf, $catat, self::KUNCI_MEDALI);
-                BingkaiBuku::tulis($mpdf, self::view('_medali', ['medali' => $data['medali']]));
+                    . (empty($data['medali_sampai']) ? '' : '<div data-medali-sampai>Sampai ' . esc(JadwalPertandingan::namaHari((string) $data['medali_sampai'])) . '</div>');
+                BingkaiBuku::tulis($mpdf, self::view('_medali', ['medali' => $data['medali'], 'awal' => $judul]));
+                BingkaiBuku::catatTanda($mpdf, $catat, self::KUNCI_MEDALI);
                 self::ruang($mpdf, self::RUANG_TTD);
                 BingkaiBuku::tulis($mpdf, self::view('_ttd', ['kotaTanggal' => self::kotaTanggal($data['hari']), 'penanda' => self::penandaTangan()]));
             }
@@ -862,8 +881,7 @@ final class BukuHasil
         $kertas = KertasPdf::sah($kertas);
         $mpdf   = BingkaiBuku::mpdf($kertas, ['margin_top' => self::MARGIN_ATAS, 'margin_header' => 0]);
         $mpdf->SetTitle($judul);
-        $mpdf->shrink_tables_to_fit = 1;
-        $mpdf->WriteHTML(self::view('_gaya', ['ukuran' => self::UKURAN_HURUF]), HTMLParserMode::HEADER_CSS);
+        $mpdf->WriteHTML(self::view('_gaya', ['ukuran' => self::UKURAN_HURUF, 'kecil' => BingkaiBuku::UKURAN_KECIL]), HTMLParserMode::HEADER_CSS);
         BingkaiBuku::tulis($mpdf, BingkaiBuku::kaki() . '<sethtmlpagefooter name="kaki" value="on" />');
         self::isi($data, self::kop($data, $kertas), self::garis($kertas), self::KOSONG_NOMOR, self::penulis($mpdf), static function (string $kunci): void {});
 
@@ -888,9 +906,12 @@ final class BukuHasil
 
     /**
      * Kop, lalu tiap nomor yang punya babak tercetak: garis `====` (kecuali
-     * nomor pertama), judul "Event n", dan babaknya. `$tulis` menerima HTML
-     * dan ruang (mm) yang dibutuhkan sebelum bagian itu; `$catat` menerima
-     * kunci nomor tepat setelah judulnya ditulis.
+     * nomor pertama), judul "Event n", dan babaknya. Garis dan judul nomor
+     * ditulis di dalam babak pertama, satu blok dengan judul babak dan tabel
+     * pertamanya (`hasil/buku_hasil_pdf`, `$awal`), supaya judul tidak
+     * tertinggal sendiri di bawah halaman. `$tulis` menerima HTML dan ruang
+     * (mm) yang dibutuhkan sebelum bagian itu; `$catat` menerima kunci nomor
+     * setelah babak pertamanya ditulis (judul membawa `BingkaiBuku::tanda()`).
      *
      * @param array<string, mixed>       $data
      * @param callable(string, int): void $tulis
@@ -918,12 +939,15 @@ final class BukuHasil
                 $pertama = true;
             }
 
-            $tulis(($pertama ? '' : '<div class="garis">' . $garis . '</div>') . self::view('_event', ['e' => $e]), self::RUANG_NOMOR);
+            $judul   = ($pertama ? '' : '<div class="garis">' . $garis . '</div>') . self::view('_event', ['e' => $e]);
             $pertama = false;
-            $catat($e['kunci']);
 
-            foreach ($e['babak'] as $b) {
-                $tulis(view('hasil/buku_hasil_pdf', ['b' => $b, 'perBaris' => self::TINGGI_PER_BARIS], ['saveData' => false, 'debug' => false]), self::RUANG_BABAK);
+            foreach (array_values($e['babak']) as $i => $b) {
+                $tulis(view('hasil/buku_hasil_pdf', ['b' => $b, 'perBaris' => self::TINGGI_PER_BARIS, 'awal' => $i === 0 ? $judul : ''], ['saveData' => false, 'debug' => false]), $i === 0 ? self::RUANG_NOMOR : self::RUANG_BABAK);
+
+                if ($i === 0) {
+                    $catat($e['kunci']);
+                }
             }
         }
 
@@ -947,6 +971,26 @@ final class BukuHasil
 
             BingkaiBuku::tulis($mpdf, $html);
         };
+    }
+
+    /**
+     * Banyak baris cetak satu tabel: baris hasil, ditambah baris anggota regu
+     * (dua per baris) dan rincian Trilomba bila dicetak. Dibandingkan dengan
+     * `BARIS_UTUH`.
+     *
+     * @param list<array<string, mixed>> $baris
+     */
+    public static function barisCetak(array $baris, bool $anggota = false, bool $rincian = false): int
+    {
+        $jumlah = 0;
+
+        foreach ($baris as $r) {
+            $jumlah += 1
+                + ($anggota ? (int) ceil(count((array) ($r['anggota'] ?? [])) / 2) : 0)
+                + ($rincian && (string) ($r['rincian_teks'] ?? '') !== '' ? 1 : 0);
+        }
+
+        return $jumlah;
     }
 
     /**

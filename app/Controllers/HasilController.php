@@ -82,7 +82,6 @@ class HasilController extends BaseController
             'juara'        => $juara,
             // Strip Terbaru (F15-32, K303 butir 2): enam nomor yang terakhir terbit.
             'terbaru'      => HasilLomba::terbaru($kelompokUmur),
-            'kini'         => Time::now(),
         ]);
     }
 

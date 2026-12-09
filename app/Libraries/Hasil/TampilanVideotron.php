@@ -66,7 +66,9 @@ use CodeIgniter\I18n\Time;
  * satu judul di tengah kepala ("Hasil Lari 1000 m - Putri KU 12 Final",
  * ditulis kapital oleh `layar.js`; babak selalu ada, heat dan halaman tidak,
  * `judulSlide()`), dan `latar` bawaan `oranye` (Hasil, klasemen, per KU,
- * per nomor) atau `biru` (Daftar atlet, per sesi).
+ * per nomor) atau `biru` (Daftar atlet, per sesi). Heat, kelompok, atau
+ * "Gabungan" ikut di `babak` panel ("Penyisihan · Heat 2"); `layar.js`
+ * menulisnya kecil di bawah judul (F17-33, K359). Baris regu tanpa anggota.
  *
  * Isi tampilan (`tampilan()`) berbentuk sama dengan JSON papan putar, dibaca
  * `public/aset/js/layar.js` dalam mode tetap (`pengaturan.tetap`):
@@ -174,20 +176,21 @@ final class TampilanVideotron
     }
 
     /**
-     * Tautan per halaman: `$label` diikuti "1/4", "2/4", …; dengan
-     * `$nomorBila1` false, satu halaman cukup `$label` saja (misalnya "Heat 2").
+     * Tautan per halaman: `$label` diikuti "1/4", "2/4", …; satu halaman
+     * cukup `$label` saja, tanpa "1/1" (F17-33, K359). `$titik` memakai
+     * pemisah " · " untuk label yang sudah berangka ("Heat 2 · 1/2").
      *
      * @return list<array{label: string, alamat: string}>
      */
-    public static function tautanHalaman(string $label, string $alamat, int $baris, bool $nomorBila1 = true): array
+    public static function tautanHalaman(string $label, string $alamat, int $baris, bool $titik = false): array
     {
         $jumlah  = self::jumlahHalaman($baris);
         $tautan  = [];
-        $pemisah = $nomorBila1 ? ' ' : ' · ';
+        $pemisah = $titik ? ' · ' : ' ';
 
         for ($i = 1; $i <= $jumlah; $i++) {
             $tautan[] = [
-                'label'  => $jumlah === 1 && ! $nomorBila1 ? $label : $label . $pemisah . $i . '/' . $jumlah,
+                'label'  => $jumlah === 1 ? $label : $label . $pemisah . $i . '/' . $jumlah,
                 'alamat' => $alamat . '/' . $i,
             ];
         }
@@ -657,8 +660,7 @@ final class TampilanVideotron
                     'lintasan'   => $p['lintasan'],
                     'nama'       => $p['nama'],
                     'sekolah'    => $p['sekolah'],
-                    // Nama anggota inti regu (F17-05, K334); kosong untuk perorangan.
-                    'anggota'    => $p['anggota'],
+                    // Regu cukup nama regu (sudah memuat sekolah), tanpa anggota di videotron (F17-33, K359).
                     'nomor_dada' => $p['nomor_dada'] === null ? null : (string) $p['nomor_dada'],
                 ];
             }
@@ -1070,7 +1072,7 @@ final class TampilanVideotron
             $alamat = 'layar/atlet/' . $babakId . '/' . $s;
             array_push($tautan, ...($i['satu_daftar']
                 ? self::tautanHalaman('Daftar atlet', $alamat, $n)
-                : self::tautanHalaman(CaraStart::label($i['sebutan']) . ' ' . $s, $alamat, $n, false)));
+                : self::tautanHalaman(CaraStart::label($i['sebutan']) . ' ' . $s, $alamat, $n, true)));
         }
 
         return $tautan;
@@ -1078,7 +1080,7 @@ final class TampilanVideotron
 
     /**
      * Tautan Hasil satu acara: per heat atau kelompok bila lebih dari satu,
-     * lalu peringkat gabungan babak. Sebelum terbit banyak halamannya
+     * lalu peringkat gabungan babak ("Hasil" saja bila hanya satu heat). Sebelum terbit banyak halamannya
      * diperkirakan dari peserta.
      *
      * @param array<string, mixed> $i `infoBabak()`
@@ -1091,11 +1093,13 @@ final class TampilanVideotron
 
         if (count($i['seri']) > 1) {
             foreach ($i['seri'] as $s => $n) {
-                array_push($tautan, ...self::tautanHalaman('Hasil ' . mb_strtolower(CaraStart::label($i['sebutan'])) . ' ' . $s, 'layar/hasil/' . $babakId . '/' . $s, $terbit ? ($i['hasil_seri'][$s] ?? 0) : $n, false));
+                array_push($tautan, ...self::tautanHalaman('Hasil ' . mb_strtolower(CaraStart::label($i['sebutan'])) . ' ' . $s, 'layar/hasil/' . $babakId . '/' . $s, $terbit ? ($i['hasil_seri'][$s] ?? 0) : $n, true));
             }
         }
 
-        array_push($tautan, ...self::tautanHalaman('Hasil gabungan', 'layar/hasil/' . $babakId . '/gabungan', $terbit ? $i['hasil_total'] : array_sum($i['seri'])));
+        // Satu heat atau satu daftar: cukup "Hasil"; lebih dari satu: "Hasil gabungan" (F17-33, K359).
+        $label = count($i['seri']) > 1 ? 'Hasil gabungan' : 'Hasil';
+        array_push($tautan, ...self::tautanHalaman($label, 'layar/hasil/' . $babakId . '/gabungan', $terbit ? $i['hasil_total'] : array_sum($i['seri'])));
 
         return $tautan;
     }

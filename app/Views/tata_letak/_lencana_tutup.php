@@ -13,7 +13,7 @@
 
 $arsip = App\Libraries\ModeArsip::aktif();
 ?>
-<span class="<?= ! empty($blok) ? 'flex w-full justify-center' : 'inline-flex' ?> min-h-11 items-center gap-2 rounded-lg border border-dashed border-primary-300 bg-primary-50 px-4 text-sm font-semibold text-primary-900" data-lencana-tutup>
+<span class="<?= ! empty($blok) ? 'flex w-full justify-center' : 'inline-flex' ?> min-h-11 items-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 text-sm font-semibold text-primary-900" data-lencana-tutup>
     <?php if ($arsip) : ?>
         <?= ikon('flag', 'size-4 text-oranye-600') ?>Lomba selesai
     <?php else : ?>

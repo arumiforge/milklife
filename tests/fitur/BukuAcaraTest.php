@@ -133,17 +133,17 @@ final class BukuAcaraTest extends UjiBasisData
         $this->assertStringContainsString('>Urut<', $frog);
         $this->assertStringNotContainsString('Heat', $frog);
 
-        // Beregu: kotak per regu, anggota dengan BIB dan Cadangan. Sekolah yang
+        // Beregu: satu baris per regu tanpa anggota (F17-33, K359). Sekolah yang
         // hanya punya satu regu ditulis tanpa nama regu (K108, F17-05).
         $kanga = BukuAcara::htmlAcara($acara[103]);
         $this->assertTrue($acara[103]['beregu']);
-        $this->assertSame(2, substr_count($kanga, 'data-regu'));
-        $this->assertStringContainsString('<td colspan="2">SD KARANGAN MAJU</td>', $kanga);
+        $this->assertSame(1, substr_count($kanga, 'data-regu'));
+        $this->assertStringContainsString('<td class="tebal">SD KARANGAN MAJU</td>', $kanga);
         $this->assertStringNotContainsString('Regu A', $kanga);
-        $this->assertSame(9, substr_count($kanga, '<tr class="anggota">'));
-        $this->assertMatchesRegularExpression('/<td>\d{4}<\/td>\s*<td>Atlet /', $kanga);
-        $this->assertStringContainsString('Cadangan', $kanga);
-        $this->assertStringContainsString('Keterangan', $kanga);
+        $this->assertStringNotContainsString('anggota', $kanga);
+        $this->assertStringNotContainsString('Atlet ', $kanga);
+        $this->assertStringNotContainsString('Cadangan', $kanga);
+        $this->assertStringNotContainsString('Nama atlet', $kanga);
 
         // Sekolah dengan dua regu: nama regu ditulis.
         $lain = $this->db->table('atlet a')->select('an.id')->join('atlet_nomor an', 'an.atlet_id = a.id')->join('pendaftaran p', 'p.id = a.pendaftaran_id')
@@ -151,14 +151,14 @@ final class BukuAcaraTest extends UjiBasisData
         $this->db->table('atlet_nomor')->where('id', $lain['id'])->update(['regu' => 'B']);
         $kangaDua = BukuAcara::htmlAcara(array_column((new BukuAcara())->data()['acara'], null, 'kode')[103]);
         $this->assertStringContainsString('SD KARANGAN LAIN – Regu A', $kangaDua);
-        $this->assertStringContainsString('<td colspan="2">SD KARANGAN MAJU</td>', $kangaDua);
+        $this->assertStringContainsString('<td class="tebal">SD KARANGAN MAJU</td>', $kangaDua);
         $this->db->table('atlet_nomor')->where('id', $lain['id'])->update(['regu' => 'A']);
 
         // Pendaftaran susulan ber-NPSN sama yang mengisi Regu A tetap satu regu (K105, K108): tanpa nama regu.
         $susulan = $this->buatPendaftaranPanel(['sekolah' => ['npsn' => '99999915', 'nama' => 'SD KARANGAN LAIN'], 'atlet' => $this->timPanel('kanga', 1)]);
         (new StatusPembayaran())->tandaiLunas($susulan['id']);
         $kangaSusulan = BukuAcara::htmlAcara(array_column((new BukuAcara())->data()['acara'], null, 'kode')[103]);
-        $this->assertStringContainsString('<td colspan="2">SD KARANGAN LAIN</td>', $kangaSusulan);
+        $this->assertStringContainsString('<td class="tebal">SD KARANGAN LAIN</td>', $kangaSusulan);
         $this->assertStringNotContainsString('Regu A', $kangaSusulan);
 
         // Daftar heat (PDF, Excel, publik): anggota dengan BIB, inti lalu cadangan (F17-05, K334).

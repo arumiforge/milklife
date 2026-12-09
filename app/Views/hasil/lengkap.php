@@ -45,7 +45,6 @@ $labelTab = static function (string $tanggal): array {
 
     return [mb_substr($bagian[0], 0, 3), ($tgl[0] ?? '') . ' ' . mb_substr($tgl[1] ?? '', 0, 3)];
 };
-$jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak']), $event));
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
@@ -140,7 +139,7 @@ $jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak'
                     <?php // Daftar isi urut nomor seperti isinya; tertutup di ponsel (hasil-publik.js), menyala mengikuti bagian yang dibaca. ?>
                     <details class="group rounded-2xl border border-gray-200 bg-white shadow-lembut" id="daftar-isi" open data-daftar-isi data-lipat-ponsel>
                         <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
-                            <span class="text-lg font-extrabold text-primary-900" id="judul-daftar-isi">Daftar isi <span class="text-base font-semibold text-gray-600">(<?= count($event) ?> nomor, <?= $jumlahBabak ?> babak)</span></span>
+                            <span class="text-lg font-extrabold text-primary-900" id="judul-daftar-isi">Daftar isi</span>
                             <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>
                         </summary>
                         <nav class="border-t border-gray-100 p-2" aria-labelledby="judul-daftar-isi" data-daftar-isi-gulir>
@@ -174,8 +173,8 @@ $jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak'
                         <label for="cari-event" class="sr-only">Cari nomor, atlet, atau sekolah</label>
                         <input type="search" id="cari-event" class="block min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 focus:border-primary-500 focus:ring-primary-500" placeholder="Cari nomor, atlet, atau sekolah" autocomplete="off" data-cari-event>
                         <div class="flex gap-2">
-                            <button type="button" class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50" data-buka-semua-event><?= ikon('chevrons-up-down', 'size-4') ?>Buka semua</button>
-                            <button type="button" class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50" data-tutup-semua-event><?= ikon('chevrons-down-up', 'size-4') ?>Tutup semua</button>
+                            <button type="button" class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50" data-buka-semua-event>Buka semua</button>
+                            <button type="button" class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50" data-tutup-semua-event>Tutup semua</button>
                         </div>
                         <p class="text-sm text-gray-600 empty:hidden" aria-live="polite" data-cari-event-status></p>
                     </div>

@@ -113,7 +113,7 @@ echo view('tata_letak/_judul_halaman_tw', [
     <div class="mt-4 grid gap-4 <?= $kolom['seri'] === null ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3' ?>" data-daftar-seri>
         <?php foreach ($perSeri as $seri => $peserta) : ?>
             <section id="seri-<?= $seri ?>" class="target-jangkar rounded-2xl border border-gray-200 bg-white shadow-lembut" aria-labelledby="judul-seri-<?= $seri ?>" data-seri="<?= $seri ?>">
-                <h3 id="judul-seri-<?= $seri ?>" class="rounded-t-2xl bg-linear-to-r from-oranye-600 to-magenta-600 px-4 py-2.5 text-base font-bold text-white"><?= esc(CaraStart::judulSeri($cara, $kolom, $seri)) ?> <span class="font-semibold">(<?= count($peserta) ?>)</span></h3>
+                <h3 id="judul-seri-<?= $seri ?>" class="rounded-t-2xl bg-linear-to-r from-oranye-600 to-magenta-600 px-4 py-2.5 text-base font-bold text-white"><?= esc(CaraStart::judulSeri($cara, $kolom, $seri)) ?></h3>
                 <ol class="divide-y divide-gray-100">
                     <?php foreach ($peserta as $p) : ?>
                         <?php $t = $tanda[$p['kunci']] ?? null; ?>

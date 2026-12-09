@@ -229,8 +229,11 @@ final class KlasemenSekolahTest extends UjiBasisData
         $this->siapkanJuara();
 
         $x = $this->xpathDari($this->get('hasil/klasemen'));
-        $this->assertSame('Klasemen sementara', trim((string) $x->query('//*[@data-pita-judul]//h1')->item(0)?->textContent));
-        $this->assertSame(1, $x->query('//*[@data-klasemen-jenjang="' . $this->kunciKu10() . '"]//*[@data-klasemen-sementara="1"][contains(., "1 nomor belum selesai")]')->length);
+        $this->assertSame('Klasemen sekolah sementara', preg_replace('/\s+/', ' ', trim((string) $x->query('//*[@data-pita-judul]//h1')->item(0)?->textContent)));
+        $this->assertSame('sementara', trim((string) $x->query('//*[@data-pita-judul]//h1//*[@data-keadaan-judul]')->item(0)?->textContent));
+        // Web publik cukup judul halaman, tanpa catatan "1 nomor belum selesai" (F17-33, K359).
+        $this->assertSame(0, $x->query('//*[@data-klasemen-sementara]')->length);
+        $this->assertStringNotContainsString('ditetapkan setelah', (string) $x->query('//main')->item(0)?->textContent);
         $this->assertSame(0, $x->query('//*[@data-juara-umum]')->length);
         $this->assertStringNotContainsString('Juara umum I', (string) $x->query('//main')->item(0)?->textContent);
         $this->assertSame('1', trim((string) $x->query('//tr[@data-baris-klasemen][1]/td[1]')->item(0)?->textContent), 'Peringkat sekolah tetap tampil.');
@@ -261,7 +264,7 @@ final class KlasemenSekolahTest extends UjiBasisData
         // Ditahan: sementara walau semua selesai. Otomatis: final setelah Frog Jump terbit.
         (new HasilLomba())->terbitkan($this->idInduk['frog'], true);
         setting('Klasemen.status', 'sementara');
-        $this->assertSame(1, $this->xpathDari($this->get('hasil/klasemen'))->query('//*[@data-klasemen-sementara="0"][contains(., "setelah panitia memfinalkan klasemen")]')->length);
+        $this->assertSame('sementara', trim((string) $this->xpathDari($this->get('hasil/klasemen'))->query('//*[@data-pita-judul]//h1//*[@data-keadaan-judul]')->item(0)?->textContent));
         setting('Klasemen.status', 'otomatis');
         $x = $this->xpathDari($this->get('hasil/klasemen'));
         $this->assertSame(0, $x->query('//*[@data-klasemen-sementara]')->length);

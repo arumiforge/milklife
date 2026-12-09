@@ -7,7 +7,8 @@
  * tombol slide yang dibutuhkan. **Satu tombol satu tampilan**
  * (`layar/<jenis>/…/<halaman>`), paling banyak delapan baris, dibuka di tab
  * baru dan tidak berganti sendiri. Tabel yang lebih panjang dibagi beberapa
- * tampilan dan setiap halaman punya tombolnya sendiri ("1/4", "2/4", …).
+ * tampilan dan setiap halaman punya tombolnya sendiri ("1/4", "2/4", …);
+ * tabel satu halaman tanpa nomor halaman.
  * Semua tombol selalu ada, juga sebelum heat dikunci atau hasil terbit.
  *
  * Tiap tampilan bernomor urut (1, 2, 3, …) supaya panitia dan operator bisa
@@ -17,7 +18,10 @@
  *
  * Per hari dan acara (K301): tab hari (`#hari-<tanggal>` atau `?hari=`),
  * kotak Cari acara, tombol Sekarang, dan satu acara satu baris: jam, kode,
- * nomor, KU, babak, lalu kelompok **Daftar atlet** dan **Hasil**. Tab
+ * nomor, KU, babak, lalu kelompok **Daftar atlet** dan **Hasil**, berkolom
+ * rapi dengan judul kolom di layar lebar dan keadaan Terbit/Dikunci berupa
+ * teks abu (F17-33, K359). Satu halaman tanpa "1/1"; babak satu heat cukup
+ * tombol "Hasil", lebih dari satu heat "Gabungan". Tab
  * bawaan: `?hari=` bila ada, hari ini selama hari lomba, selain itu hari
  * pertama. Tanpa JavaScript semua hari tampil bersusun dan tab menjadi
  * tautan lompat; kotak cari, Sekarang, Pratinjau, dan Salin tersembunyi.
@@ -48,7 +52,7 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Istilah;
 use CodeIgniter\I18n\Time;
 
-// ikon-sprite: monitor copy calendar-days calendar-clock trophy users repeat chevron-down search clock image x
+// ikon-sprite: monitor copy calendar-days calendar-clock trophy users repeat chevron-down search x
 $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut';
 $no    = 0;
 // Lebar dan rasio gambar kecil pratinjau mengikuti rasio slide (K296 butir 7);
@@ -169,7 +173,7 @@ $labelTab = static function (string $tanggal): array {
 
     <section id="bagian-acara" class="scroll-mt-24 space-y-3" aria-labelledby="judul-bagian-acara" data-bagian-layar="acara" data-daftar-hari data-hari-bawaan="<?= esc($hariBawaan, 'attr') ?>" data-lebar="<?= $lebarPratinjau ?>" data-aspek="<?= $aspekPratinjau ?>">
         <h2 id="judul-bagian-acara" class="<?= $judulBagian ?>"><?= ikon('calendar-days', 'size-6 text-oranye-600') ?>Per hari dan acara</h2>
-        <p class="text-sm text-gray-700">Satu baris satu acara, urut jam lalu kode. Daftar atlet tampil setelah panitia mengunci daftar heat. Hasil tampil setelah panitia menerbitkannya. Gabungan berisi peringkat semua heat; untuk Final berisi juara.</p>
+        <p class="text-sm text-gray-700">Satu baris satu acara, urut jam lalu kode. Daftar atlet tampil setelah panitia mengunci daftar heat. Hasil tampil setelah panitia menerbitkannya. Gabungan berisi peringkat semua heat.</p>
 
         <?php if ($daftar['hari'] === []) : ?>
             <p class="<?= $kartu ?> text-gray-700">Jadwal pertandingan belum diisi panitia. Tautan per acara muncul di sini setelah babak diberi tanggal.</p>
@@ -196,7 +200,7 @@ $labelTab = static function (string $tanggal): array {
                         <?= ikon('search', 'pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-gray-500') ?>
                         <input type="search" id="cari-acara-layar" class="block min-h-11 w-full rounded-lg border border-gray-300 bg-white ps-10 pe-3 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500" placeholder="Cari acara: kode, nomor, KU, putra/putri" autocomplete="off" data-cari-acara>
                     </div>
-                    <button type="button" class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-oranye-600 px-4 text-sm font-bold text-white hover:bg-oranye-700 focus:outline-none focus:ring-4 focus:ring-oranye-300" hidden data-sekarang><?= ikon('clock', 'size-4') ?>Sekarang</button>
+                    <button type="button" class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-oranye-600 px-4 text-sm font-bold text-white hover:bg-oranye-700 focus:outline-none focus:ring-4 focus:ring-oranye-300" hidden data-sekarang>Sekarang</button>
                 </div>
             </div>
             <p class="text-sm font-semibold text-gray-700 empty:hidden" role="status" aria-live="polite" data-cari-status></p>
@@ -205,8 +209,13 @@ $labelTab = static function (string $tanggal): array {
 
         <?php foreach ($daftar['hari'] as $hari) : ?>
             <div id="hari-<?= esc($hari['tanggal'], 'attr') ?>" class="layar-hari scroll-mt-24 space-y-2" data-hari-layar="<?= esc($hari['tanggal'], 'attr') ?>"<?= $hari['tanggal'] === $hariBawaan ? ' data-hari-aktif' : '' ?>>
-                <h3 class="border-b border-gray-200 pb-1 text-lg font-bold text-gray-900"><?= esc($hari['label']) ?></h3>
-                <ul class="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white shadow-lembut">
+                <h3 class="text-lg font-bold text-gray-900"><?= esc($hari['label']) ?></h3>
+                <?php // Daftar berkolom (F17-33, K359): judul kolom di layar lebar, di ponsel tiap kelompok berlabel. ?>
+                <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut">
+                <div class="layar-baris layar-kepala-kolom" aria-hidden="true">
+                    <span>Jam</span><span>Kode</span><span>Acara</span><span>Daftar atlet</span><span>Hasil</span><span></span>
+                </div>
+                <ul class="divide-y divide-gray-100">
                     <?php foreach ($hari['acara'] as $a) : ?>
                         <?php
                         $kode  = $a['kode'] ?? '';
@@ -215,27 +224,29 @@ $labelTab = static function (string $tanggal): array {
                         $cari  = mb_strtolower($a['judul']);
                         ?>
                         <li class="layar-acara scroll-mt-28 px-3 py-2" data-acara-layar="<?= $a['id'] ?>" data-jam="<?= esc($a['jam'], 'attr') ?>" data-cari="<?= esc($cari, 'attr') ?>" tabindex="-1">
-                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                                <p class="flex min-w-0 basis-full items-baseline gap-x-2 text-sm lg:shrink-0 lg:basis-96" data-judul-acara>
-                                    <span class="w-11 shrink-0 font-bold text-oranye-700 tabular-nums"><?= $a['jam'] === '' ? '–' : esc($a['jam']) ?></span>
-                                    <?php if ($kode !== '') : ?><span class="shrink-0 font-bold text-primary-800 tabular-nums"><?= esc($kode) ?></span><?php endif ?>
-                                    <span class="min-w-0 break-words text-gray-900"><span class="font-semibold"><?= esc($nomor) ?></span><?= $sisa === '' ? '' : ' · ' . esc($sisa) ?></span>
-                                    <?= $a['terbit'] ? komponen('lencana', ['label' => 'Terbit', 'warna' => 'hijau', 'kelas' => 'shrink-0']) : ($a['dikunci'] ? komponen('lencana', ['label' => 'Dikunci', 'warna' => 'biru', 'kelas' => 'shrink-0', 'atribut' => ['title' => CaraStart::label('Heat') . ' dikunci']]) : '') ?>
+                            <div class="layar-baris">
+                                <span class="layar-jam tabular-nums"><?= $a['jam'] === '' ? '–' : esc($a['jam']) ?></span>
+                                <span class="layar-kode tabular-nums"><?= $kode === '' ? '' : esc($kode) ?></span>
+                                <p class="layar-nama-acara" data-judul-acara>
+                                    <span class="font-semibold"><?= esc($nomor) ?></span><?= $sisa === '' ? '' : ' · ' . esc($sisa) ?>
+                                    <?php // Keadaan berupa teks abu, tanpa lencana berwarna (F17-33, K359). ?>
+                                    <?php if ($a['terbit'] || $a['dikunci']) : ?><span class="block text-xs font-semibold text-gray-600" data-keadaan-acara title="<?= $a['terbit'] ? '' : esc(CaraStart::label('Heat') . ' dikunci', 'attr') ?>"><?= $a['terbit'] ? 'Terbit' : 'Dikunci' ?></span><?php endif ?>
                                 </p>
-                                <div class="layar-grup lg:min-w-72" data-grup-layar="atlet">
+                                <div class="layar-grup layar-kolom" data-grup-layar="atlet">
                                     <span class="layar-label-grup">Daftar atlet</span>
                                     <?= $deret($a['atlet'], 'atlet') ?>
                                 </div>
-                                <div class="layar-grup" data-grup-layar="hasil">
+                                <div class="layar-grup layar-kolom" data-grup-layar="hasil">
                                     <span class="layar-label-grup">Hasil</span>
                                     <?= $deret($a['hasil'], 'hasil') ?>
                                 </div>
-                                <button type="button" class="layar-pratinjau-buka" hidden aria-expanded="false" aria-controls="pratinjau-acara-<?= $a['id'] ?>" data-pratinjau-acara><?= ikon('image', 'size-4') ?><span data-pratinjau-teks>Pratinjau</span><span class="sr-only"> <?= esc($a['judul']) ?></span></button>
+                                <button type="button" class="layar-pratinjau-buka" hidden aria-expanded="false" aria-controls="pratinjau-acara-<?= $a['id'] ?>" data-pratinjau-acara><span data-pratinjau-teks>Pratinjau</span><span class="sr-only"> <?= esc($a['judul']) ?></span></button>
                             </div>
                             <div id="pratinjau-acara-<?= $a['id'] ?>" class="mt-2 flex flex-wrap gap-2" hidden data-pratinjau-tempat></div>
                         </li>
                     <?php endforeach ?>
                 </ul>
+                </div>
             </div>
         <?php endforeach ?>
     </section>

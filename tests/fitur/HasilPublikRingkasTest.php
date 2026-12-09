@@ -157,12 +157,12 @@ final class HasilPublikRingkasTest extends UjiBasisData
 
         $xpath = $this->xpathDari($this->get('hasil'));
 
-        // Strip Terbaru: urut waktu terbit terbaru dulu, dengan jam terbit; hari lain bertanggal.
+        // Strip Terbaru: urut waktu terbit terbaru dulu, tanpa jam terbit (F17-33, K359).
         $terbaru = $xpath->query('//*[@data-hasil-terbaru]//li[@data-terbaru]');
         $urut    = ['frog', 'lari60putraKu12', 'lari60putra', 'turbo', 'kanga', 'lari60putri'];
         $this->assertSame(array_map(fn (string $n): string => (string) $this->idInduk[$n], $urut), array_map(static fn (DOMElement $li): string => $li->getAttribute('data-terbaru'), iterator_to_array($terbaru)));
-        $this->assertSame('terbit 11.05', trim($xpath->query('.//*[@data-waktu-terbit]', $terbaru->item(0))->item(0)->textContent));
-        $this->assertSame('terbit 9 Des 15.10', trim($xpath->query('.//*[@data-waktu-terbit]', $terbaru->item(5))->item(0)->textContent));
+        $this->assertSame(0, $xpath->query('//*[@data-hasil-terbaru]//*[@data-waktu-terbit]')->length);
+        $this->assertStringNotContainsString('terbit', (string) $xpath->query('//*[@data-hasil-terbaru]//ol')->item(0)?->textContent);
         $this->assertSame(1, $xpath->query('.//a', $terbaru->item(0))->length);
         $this->assertSame(site_url('hasil/' . $this->idInduk['frog']), $xpath->query('.//a', $terbaru->item(0))->item(0)->getAttribute('href'));
 

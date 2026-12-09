@@ -128,7 +128,7 @@ $tautanHasil = static function (array $b) use ($istilah): string {
 
     // Babak komponen Trilomba menaut ke Trilomba gabungannya (F17-24, K349).
     return '<a href="' . site_url('hasil/' . ($b['hasil_nomor_id'] ?? $b['nomor_id'])) . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-hasil>'
-        . ikon('trophy', 'size-4 shrink-0') . 'Lihat hasil<span class="sr-only"> ' . esc($istilah($b)['nomor_lengkap'] . ' ' . $istilah($b)['kelompok_umur']) . '</span></a>';
+        . 'Lihat hasil<span class="sr-only"> ' . esc($istilah($b)['nomor_lengkap'] . ' ' . $istilah($b)['kelompok_umur']) . '</span></a>';
 };
 
 $tautanSeri = static function (array $b) use ($istilah): string {
@@ -137,7 +137,7 @@ $tautanSeri = static function (array $b) use ($istilah): string {
     }
 
     return '<a href="' . esc($b['alamat_seri'], 'attr') . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-seri>'
-        . ikon('list-ordered', 'size-4 shrink-0') . 'Daftar ' . esc(mb_strtolower(Istilah::web('heat'))) . '<span class="sr-only"> ' . esc($istilah($b)['nomor_lengkap'] . ' ' . $istilah($b)['babak']) . '</span></a>';
+        . 'Daftar ' . esc(mb_strtolower(Istilah::web('heat'))) . '<span class="sr-only"> ' . esc($istilah($b)['nomor_lengkap'] . ' ' . $istilah($b)['babak']) . '</span></a>';
 };
 
 // Komponen Trilomba yang selesai tetap "Hasil menyusul" sampai Trilomba gabungannya terbit (F17-24).
@@ -379,7 +379,7 @@ $tindakan = static function (array $b, string $status) use ($tautanHasil, $tauta
             <?= view('seri/_keterangan', ['isi' => '<p>Letak lintasan, lapangan lompat dan lempar, area roll call, tenda medis, dan tribun. Ketuk gambar untuk memperbesar.</p>', 'kelas' => 'mt-1'], ['saveData' => false]) ?>
             <a href="<?= esc($denah['alamat'], 'attr') ?>" class="group relative mt-3 block overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" aria-haspopup="dialog" data-perbesar-denah>
                 <img src="<?= esc($denah['alamat'], 'attr') ?>" alt="<?= esc($altDenah, 'attr') ?>" class="h-auto w-full"<?= $ukuranDenah ?> loading="lazy">
-                <span class="absolute right-3 bottom-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-900/90 px-4 text-sm font-semibold text-white group-hover:bg-primary-800"><?= ikon('zoom-in', 'size-4') ?>Perbesar denah</span>
+                <span class="absolute right-3 bottom-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-900/90 px-4 text-sm font-semibold text-white group-hover:bg-primary-800">Perbesar denah</span>
             </a>
         </section>
 
@@ -390,7 +390,7 @@ $tindakan = static function (array $b, string $status) use ($tautanHasil, $tauta
                 <span class="w-12 text-center text-sm tabular-nums" aria-live="polite" data-denah-skala>100%</span>
                 <button type="button" class="<?= $tombolDenah ?>" aria-label="Perbesar denah" data-denah-aksi="besar"><?= ikon('zoom-in', 'size-5') ?></button>
                 <button type="button" class="<?= $tombolDenah ?>" data-denah-aksi="awal"><?= ikon('rotate-ccw', 'size-5') ?><span class="hidden sm:inline">Ukuran awal</span><span class="sr-only sm:hidden">Ukuran awal</span></button>
-                <button type="button" class="<?= $tombolDenah ?>" data-denah-aksi="tutup"><?= ikon('x', 'size-5') ?>Tutup</button>
+                <button type="button" class="<?= $tombolDenah ?>" data-denah-aksi="tutup">Tutup</button>
             </div>
             <div class="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden select-none active:cursor-grabbing" data-denah-wadah>
                 <img src="<?= esc($denah['alamat'], 'attr') ?>" alt="<?= esc($altDenah, 'attr') ?>" class="absolute top-0 left-0 max-w-none origin-top-left" draggable="false"<?= $ukuranDenah ?> loading="lazy" data-denah-gambar>

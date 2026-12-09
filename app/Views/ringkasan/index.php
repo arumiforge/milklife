@@ -87,7 +87,7 @@ if ($galeri) {
                     'gambar' => 'gambar/keadaan/kosong-hasil.webp',
                     'ikon'   => 'hourglass',
                     'judul'  => 'Juara umum belum ada',
-                    'teks'   => 'Juara umum ditetapkan setelah semua nomor selesai dan hasilnya diterbitkan. Sementara itu, lihat klasemen sementara di halaman Klasemen.',
+                    'teks'   => 'Lihat klasemen sementara di halaman Klasemen.',
                 ]) ?>
             </div>
         <?php else : ?>
@@ -117,7 +117,7 @@ if ($galeri) {
         <ul class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" id="tautan-ringkasan">
             <?php foreach ($tautan as [$kunci, $label, $ket, $alamat, $ikon]) : ?>
                 <li>
-                    <a href="<?= esc($alamat, 'attr') ?>" class="flex min-h-11 items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut hover:border-primary-300 hover:bg-primary-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" data-tautan="<?= $kunci ?>">
+                    <a href="<?= esc($alamat, 'attr') ?>" class="flex min-h-11 items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut hover:border-gray-300 hover:bg-gray-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" data-tautan="<?= $kunci ?>">
                         <?= ikon($ikon, 'mt-0.5 size-6 shrink-0 text-primary-700') ?>
                         <span class="min-w-0 flex-1">
                             <span class="block font-bold text-gray-900"><?= esc($label) ?></span>

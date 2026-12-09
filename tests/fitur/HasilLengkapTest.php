@@ -269,7 +269,7 @@ final class HasilLengkapTest extends UjiBasisData
         // Urutan bagian dalam satu KU: sudah ada juara dulu.
         $ku10 = $xpath->query('//*[@data-hasil-ku][.//li[@data-hasil-nomor="' . $this->idInduk['lari60putri'] . '"]]')->item(0);
         $this->assertSame(['juara', 'belum', 'batal'], array_map(static fn (DOMElement $e): string => $e->getAttribute('data-kelompok-hasil'), iterator_to_array($xpath->query('.//section[@data-kelompok-hasil]', $ku10))));
-        $this->assertSame('Juara belum ditetapkan (1)', preg_replace('/\s+/', ' ', trim($xpath->query('.//section[@data-kelompok-hasil="belum"]/h3', $ku10)->item(0)->textContent)));
+        $this->assertSame('Juara belum ditetapkan', preg_replace('/\s+/', ' ', trim($xpath->query('.//section[@data-kelompok-hasil="belum"]/h3', $ku10)->item(0)->textContent)));
     }
 
     public function testTeksPeringkatGabunganDanTandaCrBisaDimatikanDiDokumen(): void

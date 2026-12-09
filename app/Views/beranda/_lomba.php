@@ -161,7 +161,7 @@ $kartuKu = gambar_opsional('beranda/kartu-ku.webp', ['class' => 'pointer-events-
             <?php endif ?>
         </p>
         <?php if ($ditutup) : ?>
-            <div class="mx-auto mt-6 flex max-w-3xl items-start gap-3 rounded-2xl border-2 border-primary-200 bg-primary-50 p-4 sm:items-center" role="note" data-sorot-tutup="lomba">
+            <div class="mx-auto mt-6 flex max-w-3xl items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4 sm:items-center" role="note" data-sorot-tutup="lomba">
                 <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-900 text-white" aria-hidden="true"><?= ikon('lock', 'size-5') ?></span>
                 <div class="min-w-0">
                     <p class="font-bold text-primary-900"><?= esc(App\Libraries\InfoPeserta::TUTUP_JUDUL) ?></p>
@@ -252,7 +252,7 @@ $kartuKu = gambar_opsional('beranda/kartu-ku.webp', ['class' => 'pointer-events-
                                                 <?php continue ?>
                                             <?php endif ?>
                                             <div data-lomba-kolom="<?= $kunci ?>">
-                                                <h4 class="flex items-center gap-2 border-b-2 pb-1.5 text-sm font-extrabold uppercase tracking-wide <?= $kunci === 'putra' ? 'border-primary-200 text-primary-800' : 'border-magenta-500/30 text-magenta-600' ?>"><?= $labelKolom ?></h4>
+                                                <h4 class="flex items-center gap-2 border-b border-gray-200 pb-1.5 text-sm font-extrabold uppercase tracking-wide <?= $kunci === 'putra' ? 'text-primary-800' : 'text-magenta-600' ?>"><?= $labelKolom ?></h4>
                                                 <ul class="mt-1 divide-y divide-gray-100" data-lomba-daftar-individu>
                                                     <?php foreach ($kolom[$kunci] as $n) : ?>
                                                         <li class="flex items-center gap-2 py-2 sm:gap-3">
@@ -268,7 +268,7 @@ $kartuKu = gambar_opsional('beranda/kartu-ku.webp', ['class' => 'pointer-events-
 
                                 <?php if ($individuCampuran !== [] || $beregu !== []) : ?>
                                     <div>
-                                        <h4 class="border-b-2 border-oranye-200 pb-1.5 text-sm font-extrabold uppercase tracking-wide text-oranye-800"><?= $individuCampuran === [] ? 'Beregu' : ($beregu === [] ? 'Campuran' : 'Campuran dan beregu') ?></h4>
+                                        <h4 class="border-b border-gray-200 pb-1.5 text-sm font-extrabold uppercase tracking-wide text-oranye-800"><?= $individuCampuran === [] ? 'Beregu' : ($beregu === [] ? 'Campuran' : 'Campuran dan beregu') ?></h4>
                                         <?php if ($individuCampuran !== []) : ?>
                                             <ul class="mt-1 divide-y divide-gray-100" data-lomba-daftar-campuran>
                                                 <?php foreach ($individuCampuran as $butir) : ?>
