@@ -145,7 +145,7 @@ final class TabelSkorTest extends UjiBasisData
         $this->assertMatchesRegularExpression('/data-kolom-komponen>Lari 60 m<.*data-kolom-komponen>Lompat Jauh<.*data-kolom-komponen>Tolak Peluru</s', $publik->getBody());
         $this->assertMatchesRegularExpression('/data-komponen-nilai>7,00<\/td>\s*<td[^>]*data-komponen-poin>882</s', $publik->getBody());
         // Komponen kosong ditandai "–" dengan 0 poin (K143).
-        $this->assertMatchesRegularExpression('/data-komponen-nilai>&ndash;<\/td>\s*<td[^>]*data-komponen-poin>0</s', $publik->getBody());
+        $this->assertMatchesRegularExpression('/data-komponen-nilai>(?:–|&ndash;)<\/td>\s*<td[^>]*data-komponen-poin>0</su', $publik->getBody());
         $publik->assertDontSee('data-rincian-poin');
 
         $hasil   = new HasilLomba();
