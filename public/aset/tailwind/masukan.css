@@ -1715,7 +1715,9 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     line-height: 1.15;
 }
 .vt-sub-judul {
-    margin: 0;
+    /* Heat kecil dan tipis di atas blok biru tua sewarna panel, selebar teksnya
+       saja, supaya terbaca di latar oranye, biru, dan gambar unggahan (K359). */
+    margin: 0.3cqh 0 0;
     max-width: 72cqw;
     overflow: hidden;
     white-space: nowrap;
@@ -1725,7 +1727,10 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     font-size: calc(2.6cqh * var(--skala));
     font-weight: 300;
     line-height: 1.2;
-    color: rgb(255 255 255 / 0.82);
+    color: rgb(255 255 255 / 0.9);
+    padding: 0.35cqh 1.1cqw 0.35cqh calc(1.1cqw + 0.12em);
+    border-radius: 0.8cqh;
+    background: rgb(16 34 86 / 0.94);
 }
 .vt-sub-judul:empty { display: none; }
 
@@ -1924,7 +1929,10 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     .vt-kepala { flex-direction: column; gap: 0.6cqh; }
     .vt-logo { position: static; height: 8cqh; max-width: 40cqw; }
     .vt-judul { max-width: 96cqw; font-size: calc(min(4cqh, 6cqw) * var(--skala)); }
-    .vt-sub-judul { max-width: 96cqw; font-size: calc(min(1.9cqh, 3.2cqw) * var(--skala)); }
+    .vt-sub-judul { max-width: 96cqw; margin-top: 0; padding-block: 0.2cqh; font-size: calc(min(1.8cqh, 3.2cqw) * var(--skala)); }
+    /* Ada heat: logo sedikit lebih kecil supaya kepala tetap 16 % tinggi. */
+    .vt-kepala:has(.vt-sub-judul:not(:empty)) { gap: 0.4cqh; }
+    .vt-kepala:has(.vt-sub-judul:not(:empty)) .vt-logo { height: 6.8cqh; }
 }
 /* Transisi rangkaian hasil satu hari (F17-06, K335; urutan F17-33, K359).
    `layar.js` memberi tiap elemen `--vt-urut` (judul 0, bilah dan

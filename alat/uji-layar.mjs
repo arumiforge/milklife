@@ -16,7 +16,7 @@
 // - huruf tidak lebih kecil dari batas baca (7,5 px, atau 1,9 % tinggi slide di layar kecil);
 // - tanpa galat konsol dan tanpa pelanggaran CSP.
 // Lalu tampilan tetap (seperti slide, F15-19, K280; gaya K296): judul satu baris
-// tanpa heat dan pil, heat kecil tipis di bawah judul (K359), kotak kosong di
+// tanpa heat dan pil, heat kecil tipis berblok biru tua di bawah judul (K359), kotak kosong di
 // daftar atlet dan bilah sisa, sedikit baris tanpa bilah kosong, DNF merah
 // tanpa Q dan CR, tidak berganti sendiri, data baru tidak memindah slide,
 // tampilan kosong berkepala lengkap dengan keterangan besar; rangkaian hasil
@@ -339,12 +339,17 @@ function periksaHalaman() {
                 break;
             }
         }
-        // Kotak teks sebenarnya (baris-baris teks), untuk uji tindih.
+        // Kotak teks sebenarnya (baris-baris teks), untuk uji tindih. Teks berelipsis
+        // (`data-potong`, K359): baris sesudah baris kedua tersembunyi, tidak dihitung.
         const range = document.createRange();
+        const dipotong = e.parentElement?.hasAttribute('data-potong');
         for (const n of e.childNodes) {
             if (n.nodeType !== 3 || !n.textContent.trim()) continue;
             range.selectNodeContents(n);
-            for (const k of range.getClientRects()) if (k.width > 0.5 && k.height > 0.5) daun.push({ k, teks, e });
+            for (const k of range.getClientRects()) {
+                if (dipotong && k.top + k.height / 2 >= r.bottom) continue;
+                if (k.width > 0.5 && k.height > 0.5) daun.push({ k, teks, e });
+            }
         }
     }
     // Logo kiri atas tidak boleh ditimpa judul.
@@ -493,10 +498,21 @@ async function ujiTetap(peramban, alamat) {
         const j = document.querySelector('#layar [data-judul-slide]');
         if (!e) return null;
         const g = getComputedStyle(e);
-        return { teks: e.innerText, rasio: parseFloat(g.fontSize) / parseFloat(getComputedStyle(j).fontSize), tebal: Number(g.fontWeight), bawah: e.getBoundingClientRect().top >= j.getBoundingClientRect().bottom - 1 };
+        const r = e.getBoundingClientRect();
+        const latar = g.backgroundColor.match(/[\d.]+/g)?.map(Number) ?? [];
+        return {
+            teks: e.innerText, rasio: parseFloat(g.fontSize) / parseFloat(getComputedStyle(j).fontSize), tebal: Number(g.fontWeight),
+            bawah: r.top >= j.getBoundingClientRect().bottom - 1,
+            // Blok latar biru tua selebar teks saja, tidak menempel panel (K359).
+            latar: latar.length === 3 ? 1 : (latar[3] ?? 0),
+            lebar: r.width / document.querySelector('#layar .vt-slide').getBoundingClientRect().width,
+            tengah: Math.abs((r.left + r.right) / 2 - (j.getBoundingClientRect().left + j.getBoundingClientRect().right) / 2),
+            jarakPanel: document.querySelector('#layar .vt-tabel').getBoundingClientRect().top - r.bottom,
+        };
     });
     if (!sub || sub.teks !== 'HEAT 2') masalah.push(`heat di bawah judul "${sub?.teks}"`);
     else if (sub.rasio > 0.6 || sub.tebal > 400 || !sub.bawah) masalah.push(`heat tidak kecil dan tipis di bawah judul: ${JSON.stringify(sub)}`);
+    else if (sub.latar < 0.8 || sub.lebar > 0.3 || sub.tengah > 2 || sub.jarakPanel < 4) masalah.push(`heat tanpa blok latar rapi: ${JSON.stringify(sub)}`);
     // 8 baris: kolom peringkat sempit (paling lebar 4 % lebar slide, K359).
     const lebarNo = await halaman.evaluate(() => document.querySelector('#layar .vt-bilah .vt-no').getBoundingClientRect().width / document.querySelector('#layar .vt-slide').getBoundingClientRect().width);
     if (lebarNo > 0.04) masalah.push(`kolom peringkat ${(lebarNo * 100).toFixed(1)} % lebar slide`);

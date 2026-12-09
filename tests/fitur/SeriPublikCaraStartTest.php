@@ -156,7 +156,8 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $this->assertStringContainsString('Peringkat gabungan semua heat', $html);
         // Legenda Q hanya bila Q tampil di tabel; daftar heat PDF tidak menandai Q (K298).
         $this->assertStringNotContainsString('Q berarti', $html);
-        $this->assertStringContainsString('Q berarti', $halaman->getBody());
+        // Halaman publik cukup judul: arti Q tidak ditulis di halaman babak.
+        $this->assertStringNotContainsString('berarti lolos', $halaman->getBody());
 
         $lembar = (new UnduhanSeri('Lari 60 m', $daftar))->excel()->lembar()->getSheet(0)->toArray();
         $this->assertSame([Istilah::laporan('heat'), Istilah::laporan('lintasan')], [$lembar[0][4], $lembar[0][5]]);

@@ -14,7 +14,8 @@
  * - **Kepala**: logo acara di kiri atas (`data-logo`) dan satu judul kapital
  *   di tengah (`judul_slide` dari server, misalnya "HASIL LARI 1000 M - PUTRI
  *   KU 12 FINAL"), satu baris, mengecil sampai muat tanpa menimpa logo. Slide
- *   satu heat menulis heatnya kecil, tipis, dan pudar di bawah judul
+ *   satu heat menulis heatnya kecil dan tipis di bawah judul, di atas blok
+ *   biru tua sewarna panel selebar teksnya (terbaca di latar apa pun)
  *   ("HEAT 2", juga "KELOMPOK 2" atau "GABUNGAN"), diambil dari `babak` panel
  *   sesudah " · " (F17-33, K359); judul sendiri tetap tanpa heat.
  * - **Tabel**: satu panel biru tua berisi bilah bergaris pemisah tipis

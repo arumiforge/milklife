@@ -73,7 +73,8 @@ final class KlasemenSekolahTest extends UjiBasisData
         $terbit = (new HasilLomba())->klasemen(true);
         $this->assertSame([1, 1], [$terbit[$this->kunciKu10()]['baris'][0]['emas'], $terbit[$this->kunciKu10()]['baris'][1]['perak']]);
         $publik->assertDontSee('belum terbit');
-        $publik->assertSee('juara I terbanyak');
+        // Cara menghitung tidak ditulis di halaman publik (penjelasannya di Bantuan).
+        $publik->assertDontSee('juara I terbanyak');
         // Metode Medali: tanpa kolom poin (F17-16, K342).
         $publik->assertDontSee('data-kolom="poin"', null);
         $this->bukaSebagaiAdmin('admin/klasemen')->assertDontSee('data-kolom="poin"', null);
@@ -126,7 +127,7 @@ final class KlasemenSekolahTest extends UjiBasisData
         $this->assertStringContainsString('>' . Istilah::laporan('poin') . '<', (new UnduhanKlasemen((new HasilLomba())->klasemen(), false))->html());
 
         $this->assertStringContainsString('sekolah dengan poin terbanyak', (new UnduhanKlasemen((new HasilLomba())->klasemen(), false))->html());
-        $this->get('hasil/klasemen')->assertSee('sekolah dengan poin terbanyak');
+        $this->get('hasil/klasemen')->assertDontSee('sekolah dengan poin terbanyak');
         $this->assertSame('poin', (new IsiHalamanDepan())->hasilTerbaru()['metode']);
         $this->assertSame([7, 7], array_column((new IsiHalamanDepan())->hasilTerbaru()['juara_umum'][0]['baris'], 'poin'));
         $this->assertStringContainsString('sekolah dengan poin terbanyak (peringkat 1 = 7, 2 = 7, 3 = 4', (new JawabanFaq())->teks('{cara_juara_umum}'));
@@ -194,7 +195,7 @@ final class KlasemenSekolahTest extends UjiBasisData
         $this->assertSame([1, 1, 3], array_column($klasemen[$gabung]['baris'], 'peringkat'));
 
         $teks = 'KU 10 dan KU 12 digabung dalam satu klasemen.';
-        $this->get('hasil/klasemen')->assertSee($teks);
+        $this->get('hasil/klasemen')->assertDontSee($teks);
         $this->bukaSebagaiAdmin('admin/klasemen')->assertSee($teks);
         $this->bukaSebagaiAdmin('admin/pengaturan/hasil')->assertSee('KU 10 dan KU 12');
         $this->assertStringContainsString($teks, (new UnduhanKlasemen($klasemen, true))->html());

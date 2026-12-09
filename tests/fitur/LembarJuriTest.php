@@ -313,7 +313,8 @@ final class LembarJuriTest extends UjiBasisData
         $publik = $this->get('hasil/' . $babak['nomor']);
         $publik->assertOK();
         $this->assertStringContainsString('DQ (TR16.8)', $publik->getBody());
-        $this->assertStringContainsString('r = mundur', $publik->getBody());
+        // Legenda kode tidak ditulis di halaman publik (artinya di FAQ Bantuan).
+        $this->assertStringNotContainsString('r = mundur', $publik->getBody());
 
         $nomor   = $hasil->nomor($babak['nomor']);
         $unduhan = new UnduhanHasil($nomor, $hasil->semuaBabak($nomor));
