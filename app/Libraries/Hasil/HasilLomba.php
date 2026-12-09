@@ -522,7 +522,7 @@ final class HasilLomba
         }
 
         $nama  = self::rapikanNama($nama);
-        $galat = $this->periksaBabak($nomorId, $nama, $final, null);
+        $galat = $this->periksaBabak($nomor, $nama, $final, null);
 
         if (! isset(self::ISI_BABAK[$isi])) {
             $galat['isi'] = 'Pilih cara mengisi peserta babak.';
@@ -739,7 +739,7 @@ final class HasilLomba
         }
 
         $nama  = self::rapikanNama($nama);
-        $galat = $this->periksaBabak($babak['nomor']['id'], $nama, $final, $babakId);
+        $galat = $this->periksaBabak($babak['nomor'], $nama, $final, $babakId);
 
         if ($galat !== []) {
             return $galat;
@@ -1616,11 +1616,30 @@ final class HasilLomba
     }
 
     /**
+     * Trilomba utuh (multi-lomba lebih dari satu komponen) hanya punya satu
+     * babak, yaitu Final: hasilnya dari Gabungkan hasil atau isian langsung,
+     * tanpa Penyisihan dan Semi final (F17-21, K346). Murni.
+     *
+     * @param array<string, mixed> $nomor `nomor()`
+     */
+    public static function hanyaFinal(array $nomor): bool
+    {
+        return GabunganNomor::bisaGabungan($nomor, null);
+    }
+
+    /**
+     * @param array<string, mixed> $nomor `nomor()`
+     *
      * @return array<string, string>
      */
-    private function periksaBabak(int $nomorId, string $nama, bool $final, ?int $kecuali): array
+    private function periksaBabak(array $nomor, string $nama, bool $final, ?int $kecuali): array
     {
-        $galat = [];
+        $nomorId = (int) $nomor['id'];
+        $galat   = [];
+
+        if (self::hanyaFinal($nomor) && ! $final) {
+            $galat['final'] = 'Trilomba hanya punya satu babak, yaitu Final. Hasilnya diisi lewat Gabungkan hasil dari nomor komponennya.';
+        }
 
         if ($nama === '') {
             $galat['nama'] = 'Nama babak belum diisi. Contoh: Penyisihan heat 1, Semifinal, atau Final.';

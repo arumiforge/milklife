@@ -34,8 +34,11 @@ use Mpdf\Mpdf;
  *    heat dengan angin, lalu peringkat gabungan; Q/q dan kalimat aturan
  *    lolos), start bersama (per kelompok lalu gabungan), lapangan (lalu seri
  *    percobaan dan angin per lompatan), Lompat Tinggi (tabel ketinggian
- *    O/X/P), regu (sekolah + regu dan anggota "1) Nama YR" dua per baris),
- *    dan Trilomba (per komponen dengan poin, lalu rekap);
+ *    O/X/P), regu (nama sekolah, "– Regu A" hanya bila sekolah itu punya
+ *    dua regu, tanpa anggota; F17-23, K348),
+ *    dan Trilomba utuh satu tabel sebaris per atlet (prestasi dan poin tiap
+ *    komponen, lalu total; F17-21, K346); nomor komponen per komponen dengan
+ *    poin, lalu rekap;
  * 5. **penutup**: perolehan medali per KU (urutan juknis: emas, perak,
  *    perunggu), kota dan tanggal, "Mengetahui", sampai dua penanda tangan
  *    dengan gambar tanda tangan bila diunggah.
@@ -130,7 +133,8 @@ final class BukuHasil
     {
         $jadwal = [];
 
-        foreach ((new JadwalPertandingan($this->db))->semua() as $b) {
+        foreach ((new JadwalPertandingan($this->db))->semua(true) as $b) {
+            // Trilomba gabungan ikut hari komponen terakhirnya (F17-21, K346).
             $jadwal[$b['id']] = $b;
         }
 
@@ -292,6 +296,9 @@ final class BukuHasil
             'percobaan' => 0,
             'ketinggian' => [],
             'komponen'  => [],
+            // Trilomba utuh satu tabel: prestasi dan poin tiap komponen sebaris, lalu total (F17-21, K346).
+            'satu_tabel' => false,
+            'kolom_komponen' => [],
         ];
 
         if ($tata === CaraStart::LINTASAN || $tata === CaraStart::BERSAMA) {
@@ -337,6 +344,11 @@ final class BukuHasil
         } elseif ($tata === 'multi') {
             $babak['baris']    = array_map(static fn (array $r): array => ['pl' => $r['peringkat']] + $r, $baris);
             $babak['komponen'] = self::komponen($nomor, $baris, $komponen);
+
+            if (HasilLomba::hanyaFinal($nomor)) {
+                $babak['satu_tabel']     = true;
+                $babak['kolom_komponen'] = array_map(static fn (array $k): array => ['nama' => (string) $k['nama'], 'label' => self::labelPrestasi((string) $k['jenis'])], array_values((array) $nomor['komponen']));
+            }
         } else {
             $babak['baris'] = array_map(static fn (array $r): array => ['pl' => $r['peringkat']] + $r, $baris);
 
@@ -388,12 +400,14 @@ final class BukuHasil
             $prestasi = self::tulisPrestasi((string) $h['prestasi_teks'], $jenis) . ($teksKode === '' ? '' : ' ' . $teksKode);
         }
 
-        $regu     = $beregu ? (string) substr((string) strrchr((string) $h['kunci'], ':'), 1) : '';
         $komponen = (array) ($nomor['komponen'] ?? []);
         $rincian  = [];
+        $kolom    = [];
 
         foreach ($h['rincian'] ?? [] as $i => $k) {
-            $rincian[] = $k['nama'] . ' ' . ($k['prestasi'] === '' ? '--' : self::tulisPrestasi($k['prestasi'], (string) ($komponen[$i]['jenis'] ?? JenisHasil::POIN))) . ' (' . $k['poin'] . ')';
+            $nilai     = $k['prestasi'] === '' ? '--' : self::tulisPrestasi($k['prestasi'], (string) ($komponen[$i]['jenis'] ?? JenisHasil::POIN));
+            $rincian[] = $k['nama'] . ' ' . $nilai . ' (' . $k['poin'] . ')';
+            $kolom[$i] = ['nilai' => $nilai, 'poin' => (int) $k['poin']];
         }
 
         return [
@@ -402,20 +416,24 @@ final class BukuHasil
             'seri'      => $h['seri'],
             'juara'     => $final && $h['peringkat'] !== null && $h['peringkat'] >= 1 && $h['peringkat'] <= 3,
             'bib'       => (string) ($h['nomor_dada'] ?? ''),
-            'nama'      => $beregu ? trim($h['sekolah'] . ' – ' . Regu::label($regu)) : (string) $h['nama'],
+            // Regu: nama sekolah, "– Regu A" hanya bila sekolah itu punya dua regu (`HasilLomba::namaRegu()`, F17-23, K348).
+            'nama'      => (string) $h['nama'],
             'yr'        => $beregu ? '' : (string) ($tahun['atlet'][$h['kunci']] ?? ''),
             'sekolah'   => (string) $h['sekolah'],
             'prestasi'  => trim($prestasi),
             // Rekor kejuaraan di kolom sendiri tanpa judul, supaya prestasi tetap lurus (K295).
             'rekor'     => empty($h['rekor']) ? '' : Istilah::laporan('rekor'),
             'tanda'     => '',
-            'anggota'   => $beregu ? ($tahun['anggota'][$h['kunci']] ?? []) : [],
+            // Hasil regu tanpa nama anggota (F17-23, K348).
+            'anggota'   => [],
             'percobaan' => array_map(static fn (string $p): string => self::tulisPrestasi($p, JenisHasil::POIN), $h['percobaan_teks'] ?? []),
             'angin'     => array_map('strval', $h['angin_teks'] ?? []),
             'tinggi'    => $h['ketinggian'] ?? [],
             'rincian'   => $h['rincian'] ?? [],
             // Trilomba: "Lari 60 m 9.87 (512) · Lompat Jauh 3.45m (400)".
             'rincian_teks' => implode(' · ', $rincian),
+            // Kolom per komponen tabel satu baris Trilomba (F17-21), berkunci indeks komponen.
+            'rincian_kolom' => $kolom,
         ];
     }
 

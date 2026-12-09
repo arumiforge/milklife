@@ -73,6 +73,8 @@ final class SeriLintasan
     public const MODE = [
         'acak'     => 'diacak penuh, paling banyak 3 atlet satu sekolah per heat',
         'unggulan' => 'diurutkan menurut peringkat babak sebelumnya',
+        // Lari dan estafet (F17-22, K347).
+        'bergiliran' => 'bergiliran menurut peringkat babak sebelumnya (heat 1 peringkat 1, 3, 5, dan seterusnya bila 2 heat), lintasan diacak',
         'bersama'  => 'start bersama tanpa lintasan, urut BIB',
         'lapangan' => 'urutan tampil diacak',
     ];
@@ -642,7 +644,10 @@ final class SeriLintasan
             $this->hasil->aturPeserta($tujuanId, $kunci);
 
             if ($aturan['cara_start'] === CaraStart::LINTASAN) {
-                $bagi = PembagiSeri::bagiUnggulan($kunci, $aturan['tempat'], true, $benih, $jumlahSeri, $aturan['urutan']);
+                // Lari dan estafet: heat bergiliran ganjil/genap, lintasan diacak 1–n (F17-22, K347).
+                $bagi = PembagiSeri::pakaiBergiliran($nomor)
+                    ? PembagiSeri::bagiBergiliran($kunci, $aturan['tempat'], $benih, $jumlahSeri)
+                    : PembagiSeri::bagiUnggulan($kunci, $aturan['tempat'], true, $benih, $jumlahSeri, $aturan['urutan']);
             } else {
                 $bagi = $this->bagiTanpaLintasan($tujuanId, $nomor, $aturan['cara_start'], $benih, $jumlahSeri);
             }
@@ -784,7 +789,7 @@ final class SeriLintasan
             $sebelum = $this->babak($babak['sebelum']['id']);
             $urut    = array_flip(array_column($sebelum === null ? [] : $this->calonSusun($sebelum), 'kunci'));
             $kunci   = array_column($this->hasil->hasilBabak($babakId, $nomor), 'kunci');
-            $mode    = 'unggulan';
+            $mode    = $aturan['lintasan'] && PembagiSeri::pakaiBergiliran($nomor) ? 'bergiliran' : 'unggulan';
 
             usort($kunci, static fn (string $x, string $y): int => [$urut[$x] ?? PHP_INT_MAX, $x] <=> [$urut[$y] ?? PHP_INT_MAX, $y]);
 
@@ -822,8 +827,12 @@ final class SeriLintasan
                 return ['jumlah' => count($bagi), 'seri' => $seri, 'mode' => $mode, 'benih' => $benih, 'kode' => $bersama ? null : $kode];
             }
 
-            if ($mode === 'unggulan') {
-                $bagi = PembagiSeri::bagiUnggulan(array_values(array_filter($kunci, static fn (string $k): bool => isset($ada[$k]))), $aturan['tempat'], $aturan['lintasan'], $benih, $jumlahSeri, $aturan['urutan']);
+            if ($mode === 'unggulan' || $mode === 'bergiliran') {
+                $urutAda = array_values(array_filter($kunci, static fn (string $k): bool => isset($ada[$k])));
+                // Lari dan estafet: heat bergiliran ganjil/genap, lintasan diacak 1–n (F17-22, K347).
+                $bagi = $mode === 'bergiliran'
+                    ? PembagiSeri::bagiBergiliran($urutAda, $aturan['tempat'], $benih, $jumlahSeri)
+                    : PembagiSeri::bagiUnggulan($urutAda, $aturan['tempat'], $aturan['lintasan'], $benih, $jumlahSeri, $aturan['urutan']);
             } else {
                 // Urutan masukan tetap (bukan urutan seri lama) supaya benih yang sama
                 // memberi pembagian yang sama.

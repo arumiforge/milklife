@@ -62,7 +62,8 @@ class HasilController extends BaseController
     public function index(): string
     {
         $ku       = $this->hasil->daftarNomor();
-        $babak    = (new JadwalPertandingan())->semua();
+        // Trilomba gabungan ikut hari dan sesi komponen terakhirnya (F17-21, K346).
+        $babak    = (new JadwalPertandingan())->semua(true);
         $sesi     = (new SesiLomba())->semua();
         $perHari  = [];
 
@@ -332,18 +333,23 @@ class HasilController extends BaseController
             ->with('pesan_jendela', pesan_jendela('Hasil ditarik', [], 'sukses', 'Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' ditarik dari halaman publik.'));
     }
 
-    public function unduh(int $id, string $jenis, bool $gabungan = false): ResponseInterface
+    public function unduh(int $id, string $jenis, bool $gabungan = false, bool $satuTabel = false): ResponseInterface
     {
-        $nomor   = $this->cariNomor($id);
-        $unduhan = new UnduhanHasil($nomor, $this->hasil->semuaBabak($nomor), $gabungan);
+        $nomor = $this->cariNomor($id);
+
+        if ($satuTabel && ! UnduhanHasil::adaSatuTabel($nomor)) {
+            throw PageNotFoundException::forPageNotFound('Unduhan satu tabel hanya untuk Trilomba.');
+        }
+
+        $unduhan = new UnduhanHasil($nomor, $this->hasil->semuaBabak($nomor), $gabungan, $satuTabel);
 
         if ($jenis === 'excel') {
-            return $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx', $gabungan));
+            return $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx', $gabungan, $satuTabel));
         }
 
         return $this->response
             ->setContentType('application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf', $gabungan) . '"')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf', $gabungan, $satuTabel) . '"')
             ->setHeader('Cache-Control', 'no-store')
             ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
@@ -354,6 +360,15 @@ class HasilController extends BaseController
     public function unduhGabungan(int $id, string $jenis): ResponseInterface
     {
         return $this->unduh($id, $jenis, true);
+    }
+
+    /**
+     * Unduhan Trilomba satu tabel: prestasi dan poin tiap komponen sebaris
+     * per atlet, lalu total (F17-21, K346).
+     */
+    public function unduhSatuTabel(int $id, string $jenis): ResponseInterface
+    {
+        return $this->unduh($id, $jenis, false, true);
     }
 
     /**
@@ -380,6 +395,15 @@ class HasilController extends BaseController
         usort($hasil, static fn (array $a, array $b): int => [$a['seri'] ?? PHP_INT_MAX, $a['lintasan'] ?? PHP_INT_MAX, (string) $a['nomor_dada'], $a['nama']]
             <=> [$b['seri'] ?? PHP_INT_MAX, $b['lintasan'] ?? PHP_INT_MAX, (string) $b['nomor_dada'], $b['nama']]);
 
+        // Trilomba gabungan tanpa jadwal sendiri: hari dan jam komponen terakhirnya (F17-21, K346).
+        $ikutKomponen = null;
+
+        foreach ((new JadwalPertandingan())->semua(true) as $b) {
+            if ($b['id'] === $id && $b['ikut_komponen']) {
+                $ikutKomponen = $b;
+            }
+        }
+
         return view('admin/hasil/babak', [
             'babak'      => $babak,
             'hasil'      => $hasil,
@@ -395,6 +419,7 @@ class HasilController extends BaseController
             'isianIsiUlang' => (array) (session('isian_isi_ulang') ?? []),
             // Jadwal babak (F9-07), disimpan `JadwalPertandinganController::simpanBabak()`.
             'jadwal'      => (new JadwalPertandingan())->babak($id),
+            'ikutKomponen' => $ikutKomponen,
             'galatJadwal' => (array) (session('galat_jadwal_babak') ?? []),
             'isianJadwal' => (array) (session('isian_jadwal_babak') ?? []),
         ]);

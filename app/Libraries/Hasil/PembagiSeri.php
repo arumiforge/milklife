@@ -20,6 +20,13 @@ use Random\Randomizer;
  *   lintasan unggulan. Bawaan World Athletics untuk 8 lintasan: empat
  *   pertama diundi di lintasan 3–6, dua berikutnya di 7–8, dua terakhir di
  *   1–2 (`3,4,5,6;7,8;1,2`). Sistem tidak menghitung siapa yang lolos (K197).
+ * - **Babak lanjutan lari dan estafet** (`bagiBergiliran()`, F17-22,
+ *   K347, aturan panitia): peringkat babak sebelumnya dibagi bergiliran
+ *   lurus, dua heat = heat 1 peringkat 1, 3, 5, …, heat 2 peringkat 2, 4,
+ *   6, …; tiga heat = 1, 4, 7, … / 2, 5, 8, … / 3, 6, 9, …. Lintasan tiap
+ *   heat diacak di 1 sampai jumlah pesertanya, seperti babak pertama.
+ *   Berlaku untuk nomor bernama Lari atau Estafet (`pakaiBergiliran()`);
+ *   Kanga's Escape, Formula 1, dan lainnya tetap zig-zag unggulan.
  * - **Tanpa lintasan** (data lama sebelum cara start): nomor urut tampil
  *   1, 2, … diacak; `tempat` = peserta per kelompok, 0 = semua satu kelompok.
  * - **Start bersama** (`bagiBersama()`, F15-09, K272): urut BIB, dibagi ke
@@ -461,10 +468,63 @@ final class PembagiSeri
     }
 
     /**
+     * Babak lanjutan lari dan estafet (F17-22, K347, aturan panitia): peserta
+     * ke-i (urut peringkat babak sebelumnya) masuk heat ke-(i mod n), jadi
+     * dua heat berisi peringkat ganjil dan genap. Lintasan tiap heat diacak
+     * berbenih di 1 sampai jumlah pesertanya (seperti K333).
+     *
+     * @param list<string> $peringkat kunci peserta urut peringkat babak sebelumnya
+     *
+     * @return array<string, array{seri: int, lintasan: int}>
+     */
+    public static function bagiBergiliran(array $peringkat, int $tempat, int $benih, ?int $jumlahSeri = null): array
+    {
+        $n = count($peringkat);
+
+        if ($n === 0) {
+            return [];
+        }
+
+        $acak       = new Randomizer(new Mt19937($benih));
+        $jumlahSeri = self::seriSah($n, $tempat, $jumlahSeri);
+        $seri       = array_fill(0, $jumlahSeri, []);
+
+        foreach (array_values($peringkat) as $i => $kunci) {
+            $seri[$i % $jumlahSeri][] = $kunci;
+        }
+
+        $hasil = [];
+
+        foreach ($seri as $s => $anggota) {
+            foreach ($acak->shuffleArray(range(1, max(1, count($anggota)))) as $j => $lajur) {
+                if (isset($anggota[$j])) {
+                    $hasil[$anggota[$j]] = ['seri' => $s + 1, 'lintasan' => $lajur];
+                }
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Nomor ini memakai pembagian bergiliran di babak lanjutan (F17-22,
+     * K347)? Lari individu dan estafet: hasil waktu dan nama memuat "Lari"
+     * atau "Estafet". Murni.
+     *
+     * @param array<string, mixed> $nomor `HasilLomba::nomor()`
+     */
+    public static function pakaiBergiliran(array $nomor): bool
+    {
+        return ($nomor['jenis_hasil'] ?? null) === JenisHasil::WAKTU
+            && preg_match('/\b(lari|estafet)\b/iu', (string) ($nomor['nama'] ?? '')) === 1;
+    }
+
+    /**
      * Babak lanjutan: unggulan dari urutan centang panitia. Seri diisi
      * zig-zag (1, 2, …, n, n, …, 1); di tiap seri peserta terbaik mendapat
      * kelompok lintasan pertama (diundi di dalam kelompok), dan seterusnya.
-     * Nomor tanpa lintasan: urutan tampil diacak.
+     * Nomor tanpa lintasan: urutan tampil diacak. Lari dan estafet memakai
+     * `bagiBergiliran()` (F17-22).
      *
      * @param list<string> $peringkat kunci peserta, urut centang (peringkat isian babak sebelumnya)
      *

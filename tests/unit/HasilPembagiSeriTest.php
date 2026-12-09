@@ -306,6 +306,54 @@ final class HasilPembagiSeriTest extends CIUnitTestCase
         $this->assertContains($lima['a:5']['lintasan'], [7, 8]);
     }
 
+    public function testLariDanEstafetBergiliranGanjilGenapLintasanAcak(): void
+    {
+        $peringkat = array_map(static fn (int $i): string => 'a:' . $i, range(1, 16));
+        $bagi      = PembagiSeri::bagiBergiliran($peringkat, 8, 7, 2);
+        $heat      = static fn (array $bagi, int $s): array => array_keys(array_filter($bagi, static fn (array $t): bool => $t['seri'] === $s));
+
+        // Aturan panitia: heat 1 = peringkat 1, 3, 5, …, 15; heat 2 = 2, 4, …, 16.
+        $this->assertSame(['a:1', 'a:3', 'a:5', 'a:7', 'a:9', 'a:11', 'a:13', 'a:15'], $this->urutKunci($heat($bagi, 1)));
+        $this->assertSame(['a:2', 'a:4', 'a:6', 'a:8', 'a:10', 'a:12', 'a:14', 'a:16'], $this->urutKunci($heat($bagi, 2)));
+
+        foreach ([1, 2] as $s) {
+            $lajur = array_map(static fn (string $k): int => $bagi[$k]['lintasan'], $heat($bagi, $s));
+            sort($lajur);
+            $this->assertSame(range(1, 8), $lajur);
+        }
+
+        // Tiga heat bergiliran lurus; heat tidak penuh memakai lintasan 1 sampai jumlah pesertanya.
+        $tiga = PembagiSeri::bagiBergiliran(array_slice($peringkat, 0, 10), 8, 7, 3);
+        $this->assertSame(['a:1', 'a:4', 'a:7', 'a:10'], $this->urutKunci($heat($tiga, 1)));
+        $this->assertSame(['a:2', 'a:5', 'a:8'], $this->urutKunci($heat($tiga, 2)));
+        $lajur = array_map(static fn (string $k): int => $tiga[$k]['lintasan'], $heat($tiga, 3));
+        sort($lajur);
+        $this->assertSame([1, 2, 3], $lajur);
+
+        // Benih sama, pembagian sama; banyak heat kosong = paling sedikit yang muat.
+        $this->assertSame($bagi, PembagiSeri::bagiBergiliran($peringkat, 8, 7, 2));
+        $this->assertSame(2, max(array_column(PembagiSeri::bagiBergiliran($peringkat, 8, 7), 'seri')));
+
+        // Hanya lari dan estafet bernilai waktu.
+        $this->assertTrue(PembagiSeri::pakaiBergiliran(['nama' => 'Lari 60 m', 'jenis_hasil' => JenisHasil::WAKTU]));
+        $this->assertTrue(PembagiSeri::pakaiBergiliran(['nama' => 'Estafet 4 × 50 m', 'jenis_hasil' => JenisHasil::WAKTU]));
+        $this->assertFalse(PembagiSeri::pakaiBergiliran(['nama' => "Kanga's Escape", 'jenis_hasil' => JenisHasil::WAKTU]));
+        $this->assertFalse(PembagiSeri::pakaiBergiliran(['nama' => 'Formula 1', 'jenis_hasil' => JenisHasil::WAKTU]));
+        $this->assertFalse(PembagiSeri::pakaiBergiliran(['nama' => 'Trilomba - Lari 60 m', 'jenis_hasil' => JenisHasil::MULTI]));
+    }
+
+    /**
+     * @param list<string> $kunci
+     *
+     * @return list<string>
+     */
+    private function urutKunci(array $kunci): array
+    {
+        usort($kunci, static fn (string $a, string $b): int => (int) substr($a, 2) <=> (int) substr($b, 2));
+
+        return $kunci;
+    }
+
     public function testStartBersamaUrutBibDanKelompokBerurutan(): void
     {
         // F15-09, K272: satu daftar tanpa acak; urutan start = urutan masukan (urut BIB).

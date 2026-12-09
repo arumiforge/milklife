@@ -908,16 +908,10 @@ final class SeriLintasanTest extends UjiBasisData
         sort($harapan);
         $this->assertSame($harapan, $kunciFinal);
 
-        // Unggulan dari urutan peringkat isian: empat teratas di lintasan 3–6.
-        $lajur = [];
-
-        foreach ($final as $b) {
-            $lajur['a:' . $b['atlet_id']] = (int) $b['lintasan'];
-        }
-
-        $empat = array_map(static fn (string $k): int => $lajur[$k], array_slice($lolos, 0, 4));
-        sort($empat);
-        $this->assertSame([3, 4, 5, 6], $empat);
+        // Nomor lari (F17-22, K347): lintasan diacak di 1 sampai banyak peserta, tanpa unggulan WA.
+        $lajur = array_map(static fn (array $b): int => (int) $b['lintasan'], $final);
+        sort($lajur);
+        $this->assertSame(range(1, 8), $lajur);
 
         // Tanda lolos Q (pilihan panitia), tanpa q.
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan']));

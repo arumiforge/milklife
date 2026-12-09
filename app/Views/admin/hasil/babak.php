@@ -62,6 +62,7 @@
  * @var array<int|string, mixed>   $isian      isian yang dikembalikan saat ada galat
  * @var array<string, string>      $galatBabak galat ubah babak
  * @var array{tanggal: string|null, jam: string|null, lokasi: string}|null $jadwal `JadwalPertandingan::babak()` (F9-07)
+ * @var array<string, mixed>|null $ikutKomponen Trilomba gabungan: baris `JadwalPertandingan::semua(true)` berhari dan berjam komponen terakhir (F17-21, K346)
  * @var array<string, string>      $galatJadwal galat jadwal babak
  * @var array<string, mixed>       $isianJadwal isian jadwal yang dikembalikan saat ada galat
  * @var array{peserta: int, berhasil: int, berikut: array{nama: string, peserta: int}|null} $infoHapus `HasilLomba::infoHapus()` babak ini
@@ -482,6 +483,16 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
     $tandaJadwal = static fn (string $kotak, string $id): string => isset($galatJadwal[$kotak]) ? ' aria-invalid="true" aria-describedby="' . $id . '-galat"' : '';
     $pesanJadwal = static fn (string $kotak, string $id): string => isset($galatJadwal[$kotak]) ? '<p id="' . $id . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galatJadwal[$kotak]) . '</p>' : '';
     ?>
+    <?php if (($ikutKomponen ?? null) !== null) : ?>
+    <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="jadwal-babak" aria-labelledby="judul-jadwal-babak" data-jadwal-komponen>
+        <h2 class="text-lg font-bold text-gray-900" id="judul-jadwal-babak">Jadwal babak</h2>
+        <p class="mt-2 text-sm text-gray-600">
+            Trilomba ini tidak punya jadwal sendiri karena yang dilombakan nomor komponennya. Babak ini tidak tampil di halaman Jadwal, dan untuk Buku Hasil per hari, videotron, serta saringan Hari dan Sesi ikut komponen terakhirnya:
+            <strong class="font-semibold text-gray-900"><?= esc($ikutKomponen['tanggal'] === null ? 'komponennya belum dijadwalkan' : $ringkasJadwal(['tanggal' => $ikutKomponen['tanggal'], 'jam' => $ikutKomponen['jam'], 'lokasi' => ''])) ?></strong>.
+            Ubah jadwalnya di nomor komponen.
+        </p>
+    </section>
+    <?php else : ?>
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="jadwal-babak" aria-labelledby="judul-jadwal-babak">
         <details class="group"<?= $galatJadwal !== [] ? ' open' : '' ?>>
         <summary class="<?= $ringkasPanel ?>">
@@ -518,6 +529,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
         </form>
         </details>
     </section>
+    <?php endif ?>
 
     <details class="group rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="ubah-babak"<?= $galatBabak !== [] ? ' open' : '' ?>>
         <summary class="<?= $ringkasPanel ?>">
@@ -532,13 +544,14 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                     <label for="nama" class="<?= kelas_label() ?>">Jenis babak</label>
                     <select class="<?= kelas_isian(isset($galatBabak['nama'])) ?>" id="nama" name="nama"<?= isset($galatBabak['nama']) || isset($galatBabak['final']) ? ' aria-invalid="true" aria-describedby="nama-galat"' : '' ?> data-jenis-babak>
                         <?php if ($namaLama !== null) : ?><option value="<?= esc($namaLama, 'attr') ?>" selected><?= esc($namaLama) ?> (nama lama)</option><?php endif ?>
-                        <?php foreach (HasilLomba::JENIS_BABAK as $jenis) : ?>
+                        <?php // Trilomba utuh terkunci Final (F17-21, K346). ?>
+                        <?php foreach (HasilLomba::hanyaFinal($babak['nomor']) ? ['Final'] : HasilLomba::JENIS_BABAK as $jenis) : ?>
                             <option value="<?= esc($jenis, 'attr') ?>"<?= $babak['nama'] === $jenis ? ' selected' : '' ?>><?= esc(Istilah::babak($jenis)) ?></option>
                         <?php endforeach ?>
                     </select>
                     <?php if (isset($galatBabak['nama']) || isset($galatBabak['final'])) : ?><p id="nama-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc(implode(' ', array_filter([$galatBabak['nama'] ?? null, $galatBabak['final'] ?? null]))) ?></p><?php endif ?>
                 </div>
-                <p class="text-sm text-gray-600"><?= $final ? 'Babak ini babak Final: juara I–III diambil dari sini.' : 'Juara I–III diambil dari babak Final.' ?></p>
+                <p class="text-sm text-gray-600"><?= HasilLomba::hanyaFinal($babak['nomor']) ? 'Trilomba hanya punya satu babak, yaitu Final.' : ($final ? 'Babak ini babak Final: juara I–III diambil dari sini.' : 'Juara I–III diambil dari babak Final.') ?></p>
             </div>
             <?= komponen('tombol', ['label' => 'Simpan babak', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'save']) ?>
         </form>

@@ -25,6 +25,7 @@ table.hasil { width: 100%; border-collapse: collapse; }
 table.hasil th { border-bottom: 0.3mm solid #000000; padding: 0.6mm 1mm; text-align: left; font-weight: normal; vertical-align: bottom; }
 table.hasil td { padding: 0.5mm 1mm; vertical-align: top; }
 table.hasil tr.juara td { font-weight: bold; }
+table.hasil th.komponen { text-align: center; border-bottom: 0.2mm solid #000000; }
 table.hasil td.anggota { padding: 0 1mm 1.2mm; }
 table.anggota { width: 100%; border-collapse: collapse; }
 table.anggota td { padding: 0 1mm 0 0; vertical-align: top; }

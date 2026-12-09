@@ -45,7 +45,9 @@ $tanda    = static fn (string $kotak, string $bantuan = ''): string => isset($ga
 $pesan    = static fn (string $kotak): string => isset($galat[$kotak]) ? '<p id="' . $kotak . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kotak]) . '</p>' : '';
 // Jenis babak yang sudah dipakai nomor ini (nama lama ikut dikenali, F12-11).
 $jenisAda = array_filter(array_map(static fn (array $b): ?string => $b['final'] ? 'Final' : HasilLomba::jenisBabak((string) $b['nama']), $babak));
-$jenisBisa = array_values(array_diff(HasilLomba::JENIS_BABAK, $jenisAda));
+// Trilomba utuh hanya punya satu babak Final (F17-21, K346).
+$hanyaFinal = HasilLomba::hanyaFinal($nomor);
+$jenisBisa = array_values(array_diff($hanyaFinal ? ['Final'] : HasilLomba::JENIS_BABAK, $jenisAda));
 $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
@@ -65,12 +67,17 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
         </div>
         <?php // Unduhan hanya hasil gabungan semua heat urut terbaik, bila ada babak beberapa heat (F17-18, K343). ?>
         <?php $adaGabungan = UnduhanHasil::adaGabungan($nomor, $babak); ?>
+        <?php // Trilomba: satu tabel sebaris per atlet, poin tiap komponen (F17-21, K346). ?>
+        <?php $adaSatuTabel = UnduhanHasil::adaSatuTabel($nomor); ?>
         <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'], 'butir' => array_merge([
             ['jenis' => 'pdf', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/pdf'), 'teks' => $adaGabungan ? 'PDF semua heat dan gabungan' : 'PDF'],
             ['jenis' => 'excel', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/excel'), 'teks' => $adaGabungan ? 'Excel semua heat dan gabungan' : 'Excel'],
         ], $adaGabungan ? [
             ['jenis' => 'pdf', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/gabungan/pdf'), 'teks' => 'PDF gabungan urut terbaik', 'atribut' => ['data-unduh-gabungan' => 'pdf']],
             ['jenis' => 'excel', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/gabungan/excel'), 'teks' => 'Excel gabungan urut terbaik', 'atribut' => ['data-unduh-gabungan' => 'excel']],
+        ] : [], $adaSatuTabel ? [
+            ['jenis' => 'pdf', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/satu-tabel/pdf'), 'teks' => 'PDF satu tabel poin tiap komponen', 'atribut' => ['data-unduh-satu-tabel' => 'pdf']],
+            ['jenis' => 'excel', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/satu-tabel/excel'), 'teks' => 'Excel satu tabel poin tiap komponen', 'atribut' => ['data-unduh-satu-tabel' => 'excel']],
         ] : [], $nomor['terbit_pada'] !== null && $adaFinal ? [
             ['jenis' => 'jpg', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/jpg'), 'teks' => 'Flyer hasil final', 'atribut' => ['data-flyer-jpg' => 'hasil']],
         ] : [])]) ?>
@@ -137,18 +144,21 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="tambah-babak" aria-labelledby="judul-tambah-babak">
         <h2 class="text-lg font-bold text-gray-900" id="judul-tambah-babak">Tambah babak</h2>
+        <?php if ($hanyaFinal && $adaFinal) : ?>
+            <p class="mt-2 text-sm text-gray-600" data-hanya-final>Trilomba hanya punya satu babak, yaitu Final, dan babak itu sudah ada. Hasilnya diisi lewat Gabungkan hasil dari nomor komponennya.</p>
+        <?php else : ?>
         <form action="<?= site_url('admin/hasil/nomor/' . $nomor['id'] . '/babak') ?>" method="post" class="mt-4 space-y-5" novalidate>
             <?= csrf_field() ?>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="nama" class="<?= kelas_label() ?>">Jenis babak</label>
                     <select class="<?= $kelas('nama') ?> min-h-11" id="nama" name="nama"<?= $tanda('nama', 'nama-bantuan') ?> data-jenis-babak>
-                        <?php foreach (HasilLomba::JENIS_BABAK as $jenis) : ?>
+                        <?php foreach ($hanyaFinal ? ['Final'] : HasilLomba::JENIS_BABAK as $jenis) : ?>
                             <?php $sudah = in_array($jenis, $jenisAda, true); ?>
                             <option value="<?= esc($jenis, 'attr') ?>"<?= $jenisDipilih === $jenis ? ' selected' : '' ?><?= $sudah ? ' disabled' : '' ?>><?= esc($jenis) ?><?= $sudah ? ' (sudah ada)' : '' ?></option>
                         <?php endforeach ?>
                     </select>
-                    <p id="nama-bantuan" class="mt-1.5 text-sm text-gray-600">Juara I–III diambil dari babak Final. Nomor yang langsung final cukup punya satu babak Final.</p>
+                    <p id="nama-bantuan" class="mt-1.5 text-sm text-gray-600"><?= $hanyaFinal ? 'Trilomba hanya punya satu babak, yaitu Final. Babak ini juga dibuat sendiri saat Gabungkan hasil.' : 'Juara I–III diambil dari babak Final. Nomor yang langsung final cukup punya satu babak Final.' ?></p>
                     <?= $pesan('nama') ?>
                     <?= $pesan('final') ?>
                 </div>
@@ -190,6 +200,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
             <?php endif ?>
             <?= komponen('tombol', ['label' => 'Tambah babak', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'plus']) ?>
         </form>
+        <?php endif ?>
     </section>
 </div>
 <?= $this->endSection() ?>

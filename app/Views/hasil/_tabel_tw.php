@@ -22,6 +22,10 @@
  * CR di kolom sendiri tanpa judul di kanan prestasi, hanya bila babak itu
  * punya rekor.
  *
+ * Trilomba utuh (F17-21, K346): kolom prestasi dan poin tiap komponen
+ * sebaris, lalu Total poin; di layar sempit tabel digeser ke samping.
+ * Multi-lomba satu komponen tetap menulis rinciannya di bawah prestasi.
+ *
  * Cara start (F15-11, K272): tempat di bawah nama "Heat 2 · Lint. 4" untuk
  * Heat dan lintasan, "Kelompok 2 · Urut 5" untuk start bersama beberapa
  * kelompok, "Urut 3" untuk start bersama satu daftar dan lapangan. Babak
@@ -29,6 +33,7 @@
  */
 
 use App\Libraries\Hasil\CaraStart;
+use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\Rekor;
 use App\Libraries\Istilah;
@@ -42,7 +47,9 @@ $lapangan = static fn (array $h): string => implode(' · ', array_filter([
     ($h['urutan_tiba'] ?? null) === null ? '' : 'Tiba ' . $h['urutan_tiba'],
 ]));
 $adaRekor = array_filter($babak['hasil'], static fn (array $h): bool => ! empty($h['rekor'])) !== [];
-$kolom    = ($beregu ? 3 : 5) + ($adaRekor ? 1 : 0);
+$komponen = HasilLomba::hanyaFinal($nomor) ? array_values((array) $nomor['komponen']) : [];
+$kolom    = ($beregu ? 3 : 5) + ($adaRekor ? 1 : 0) + 2 * count($komponen);
+$sel      = 'whitespace-nowrap px-2 py-3 sm:px-3';
 ?>
 <?php if ($tampil['gabungan']) : ?>
     <p class="mb-2 text-sm font-semibold text-oranye-800" data-peringkat-gabungan>Peringkat gabungan <?= $tampil['jumlah_seri'] ?> <?= $tampil['sebutan'] ?> menurut waktu.</p>
@@ -57,7 +64,11 @@ $kolom    = ($beregu ? 3 : 5) + ($adaRekor ? 1 : 0);
                 <?php if (! $beregu) : ?><th scope="col" class="hidden whitespace-nowrap px-2 py-3 sm:px-3 sm:table-cell"><?= esc(Istilah::web('bib')) ?></th><?php endif ?>
                 <th scope="col" class="px-2 py-3 sm:px-3"><?= $beregu ? 'Regu' : 'Nama' ?></th>
                 <?php if (! $beregu) : ?><th scope="col" class="hidden px-2 py-3 sm:px-3 md:table-cell"><?= esc(Istilah::web('sekolah')) ?></th><?php endif ?>
-                <th scope="col" class="px-2 py-3 sm:px-3"><?= esc(Istilah::web('prestasi')) ?></th>
+                <?php foreach ($komponen as $k) : ?>
+                    <th scope="col" class="<?= $sel ?>" data-kolom-komponen><?= esc($k['nama']) ?></th>
+                    <th scope="col" class="<?= $sel ?>"><?= esc(Istilah::web('poin')) ?><span class="sr-only"> <?= esc($k['nama']) ?></span></th>
+                <?php endforeach ?>
+                <th scope="col" class="px-2 py-3 sm:px-3"><?= $komponen === [] ? esc(Istilah::web('prestasi')) : 'Total ' . esc(mb_strtolower(Istilah::web('poin'))) ?></th>
                 <?php if ($adaRekor) : ?><th scope="col" class="px-1 py-3 sm:px-2" data-kolom-rekor><span class="sr-only"><?= Rekor::ARTI_TANDA ?></span></th><?php endif ?>
             </tr>
         </thead>
@@ -70,13 +81,17 @@ $kolom    = ($beregu ? 3 : 5) + ($adaRekor ? 1 : 0);
                     <td class="px-2 py-3 sm:px-3">
                         <span class="font-semibold text-gray-900"><?= esc($h['nama']) ?></span>
                         <?php if (! $beregu) : ?><span class="block text-gray-500 md:hidden"><span class="sm:hidden"><?= esc(Istilah::web('bib')) ?> <?= esc((string) $h['nomor_dada']) ?> · </span><?= esc($h['sekolah']) ?></span><?php endif ?>
-                        <?php if ($beregu && $h['anggota'] !== []) : ?><span class="block text-gray-500"><?= esc(implode(', ', $h['anggota'])) ?></span><?php endif ?>
                         <?php if ($lapangan($h) !== '') : ?><span class="block text-gray-500 <?= $admin ? 'text-xs' : 'text-sm' ?>" data-lapangan><?= esc($lapangan($h)) ?></span><?php endif ?>
                     </td>
                     <?php if (! $beregu) : ?><td class="hidden px-2 py-3 sm:px-3 md:table-cell"><?= esc($h['sekolah']) ?></td><?php endif ?>
+                    <?php foreach (array_keys($komponen) as $i) : ?>
+                        <?php $r = $h['rincian'][$i] ?? ['prestasi' => '', 'poin' => 0]; ?>
+                        <td class="<?= $sel ?>" data-komponen-nilai><?= $r['prestasi'] === '' ? '–' : esc($r['prestasi']) ?></td>
+                        <td class="<?= $sel ?>" data-komponen-poin><?= (int) $r['poin'] ?></td>
+                    <?php endforeach ?>
                     <td class="whitespace-nowrap px-2 py-3 sm:px-3 font-semibold text-gray-900">
                         <span data-prestasi><?= esc(Peringkat::prestasiKode($h['prestasi_teks'] . ($h['prestasi_teks'] !== '' && ($h['rincian'] ?? []) !== [] ? ' poin' : ''), $h['keterangan'], $h['pasal'] ?? null)) ?></span>
-                        <?php if (($h['rincian'] ?? []) !== []) : ?>
+                        <?php if ($komponen === [] && ($h['rincian'] ?? []) !== []) : ?>
                             <?php // Poin multi-lomba (F9-10): prestasi dan poin tiap komponen. ?>
                             <ul class="mt-1 whitespace-normal font-normal text-gray-500 <?= $admin ? 'text-xs' : 'text-sm' ?>" data-rincian-poin>
                                 <?php foreach ($h['rincian'] as $r) : ?>

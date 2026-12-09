@@ -3,7 +3,6 @@
 namespace App\Libraries\Hasil;
 
 use App\Libraries\Istilah;
-use App\Libraries\Pendaftaran\Regu;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Database\BaseConnection;
 
@@ -19,8 +18,7 @@ use CodeIgniter\Database\BaseConnection;
  *   DNF, DQ, NM, r bila ada, K298); CR di kolom sendiri (`rekor`, F15-25, K297).
  * - Nomor `multi` (Trilomba) dan `poin`: prestasi = total poin.
  * - Nomor beregu: nama sekolah (+ regu bila sekolah itu punya lebih dari satu
- *   regu, `HasilLomba::namaRegu()`), lalu anggota regu: inti dulu, cadangan
- *   bertanda.
+ *   regu, `HasilLomba::namaRegu()`), tanpa nama anggota (F17-23, K348).
  * - Nomor tanpa Final, Final tanpa peserta, Final yang masih ada baris tanpa
  *   prestasi atau keterangan, atau Final tanpa juara 1: tanda
  *   `RekapUpp::BELUM_LENGKAP`.
@@ -338,7 +336,6 @@ final class RekapUpp
         }
 
         $juara   = [];
-        $anggota = $beregu ? $this->anggota($nomorId) : [];
 
         // Nomor tidak dilombakan tanpa juara (F11-03); alasannya ditulis.
         $hasil = $nomor['dilombakan'] ? $hasil : [];
@@ -357,7 +354,8 @@ final class RekapUpp
                 'prestasi'         => self::prestasi($h, (string) $nomor['jenis_hasil']),
                 'prestasi_laporan' => self::prestasi($h, (string) $nomor['jenis_hasil'], 'laporan'),
                 'rekor'            => ! empty($h['rekor']) && $h['prestasi_teks'] !== '',
-                'anggota'          => $beregu ? ($anggota[$h['kunci']] ?? []) : [],
+                // Juara regu cukup nama sekolah atau regu, tanpa anggota (F17-23, K348).
+                'anggota'          => [],
             ];
         }
 
@@ -430,33 +428,6 @@ final class RekapUpp
             ->where('jenis', 'komponen')->where('babak_id', $babakId)->where('nomor_acara IS NOT NULL', null, false)
             ->orderBy('nomor_acara')
             ->get()->getResultArray(), 'nomor_acara'));
-    }
-
-    /**
-     * Anggota tiap regu satu nomor: inti dulu, lalu cadangan; urut BIB lalu nama.
-     *
-     * @return array<string, list<array{nama: string, bib: string, cadangan: bool}>> kunci peserta `r:<pendaftaran>:<regu>` => anggota
-     */
-    private function anggota(int $nomorId): array
-    {
-        $anggota = [];
-
-        foreach ($this->db->table('atlet_nomor an')
-            ->select('a.pendaftaran_id, a.nama, a.nomor_dada, an.regu, an.peran')
-            ->join('atlet a', 'a.id = an.atlet_id')
-            ->where('an.nomor_lomba_id', $nomorId)
-            ->where('an.regu IS NOT NULL', null, false)
-            ->orderBy('an.peran = ' . $this->db->escape(Regu::INTI) . ' DESC', '', false)
-            ->orderBy('a.nomor_dada IS NULL', '', false)->orderBy('a.nomor_dada')->orderBy('a.nama')
-            ->get()->getResultArray() as $a) {
-            $anggota['r:' . $a['pendaftaran_id'] . ':' . $a['regu']][] = [
-                'nama'     => (string) $a['nama'],
-                'bib'      => (string) ($a['nomor_dada'] ?? ''),
-                'cadangan' => $a['peran'] !== Regu::INTI,
-            ];
-        }
-
-        return $anggota;
     }
 
     /**

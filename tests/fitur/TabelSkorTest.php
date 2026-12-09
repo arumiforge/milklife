@@ -141,9 +141,12 @@ final class TabelSkorTest extends UjiBasisData
         $publik = $this->get('hasil/' . $nomor);
         $publik->assertOK();
         $publik->assertSee('3318 poin');
-        $publik->assertSee('Lari 60 m 7,00 (882)');
+        // Trilomba utuh: kolom prestasi dan poin tiap komponen (F17-21, K346).
+        $this->assertMatchesRegularExpression('/data-kolom-komponen>Lari 60 m<.*data-kolom-komponen>Lompat Jauh<.*data-kolom-komponen>Tolak Peluru</s', $publik->getBody());
+        $this->assertMatchesRegularExpression('/data-komponen-nilai>7,00<\/td>\s*<td[^>]*data-komponen-poin>882</s', $publik->getBody());
         // Komponen kosong ditandai "–" dengan 0 poin (K143).
-        $publik->assertSee('Lompat Jauh – (0)');
+        $this->assertMatchesRegularExpression('/data-komponen-nilai>&ndash;<\/td>\s*<td[^>]*data-komponen-poin>0</s', $publik->getBody());
+        $publik->assertDontSee('data-rincian-poin');
 
         $hasil   = new HasilLomba();
         $data    = $hasil->nomor($nomor);
@@ -155,6 +158,21 @@ final class TabelSkorTest extends UjiBasisData
         $lembar = $unduhan->excel()->lembar()->getActiveSheet()->toArray();
         $this->assertContains('Poin Tolak Peluru', $lembar[0]);
         $this->assertContains('–', array_merge(...$lembar));
+
+        // Unduhan satu tabel (F17-21, K346): sebaris per atlet, total di akhir, tanpa Heat atau Urutan.
+        $satu = new UnduhanHasil($data, $hasil->semuaBabak($data), false, true);
+        $html = $satu->html();
+        $this->assertStringContainsString('data-tabel-trilomba', $html);
+        $this->assertStringNotContainsString('Hasil juara', $html);
+        $judul = $satu->excel()->lembar()->getActiveSheet()->toArray()[0];
+        // Total sesudah semua komponen (kolom CR tanpa judul boleh menyusul).
+        $this->assertGreaterThan(array_search('Poin Tolak Peluru', $judul, true), array_search('Total ' . mb_strtolower(\App\Libraries\Istilah::laporan('poin')), $judul, true));
+        $this->assertContains('Poin Lari 60 m', $judul);
+        $this->assertNotContains('Urutan', $judul);
+        $this->assertStringContainsString('satu_tabel', UnduhanHasil::namaBerkas($data, 'pdf', false, true));
+        $this->assertTrue(UnduhanHasil::adaSatuTabel($data));
+        $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor)->assertSee('PDF satu tabel poin tiap komponen');
+        $this->assertSame(200, $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor . '/satu-tabel/excel')->response()->getStatusCode());
 
         // Klasemen tetap memakai juara dari Final.
         $this->assertSame([1, 2, 3], array_column($hasil->juara(true), 'peringkat'));

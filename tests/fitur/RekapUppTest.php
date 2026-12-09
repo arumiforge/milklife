@@ -94,12 +94,11 @@ final class RekapUppTest extends UjiBasisData
         $this->assertFalse($putri['lengkap']);
         $this->assertSame([], $putri['juara']);
 
-        // Kanga's Escape: sekolah + anggota, inti dulu lalu cadangan bertanda.
+        // Kanga's Escape: cukup nama sekolah, tanpa anggota (F17-23, K348).
         $this->assertTrue($kanga['beregu']);
         $this->assertSame('SD KARANGAN MAJU', $kanga['juara'][0]['nama']);
         $this->assertSame('', $kanga['juara'][0]['bib']);
-        $this->assertCount(5, $kanga['juara'][0]['anggota']);
-        $this->assertSame([false, false, false, false, true], array_column($kanga['juara'][0]['anggota'], 'cadangan'));
+        $this->assertSame([], $kanga['juara'][0]['anggota']);
         $this->assertSame('SD KARANGAN LAIN', $kanga['juara'][1]['nama']);
 
         // Frog Jump: satu baris Final belum diisi → hasil belum lengkap, juara yang ada tetap tampil.
@@ -141,8 +140,8 @@ final class RekapUppTest extends UjiBasisData
         $this->assertSame(1, $x->query('//article[@data-rekap-upp="' . $this->upp['rabu'] . '"][contains(@class, "font-resmi")]')->length);
         $this->assertSame(4, $x->query('//section[@data-nomor-upp]')->length);
         $this->assertSame(2, $x->query('//*[@data-belum-lengkap]')->length);
-        $this->assertSame(9, $x->query('//ul[@data-anggota]/li')->length, 'Dua regu: 5 dan 4 anggota.');
-        $halaman->assertSee('(cadangan)');
+        $this->assertSame(0, $x->query('//ul[@data-anggota]/li')->length, 'Juara regu tanpa anggota (K348).');
+        $halaman->assertDontSee('(cadangan)');
         $halaman->assertSee('REKAP JUARA UPP — Rabu, 9 Desember 2026 pukul 11.30');
         $this->assertSame(1, $x->query('//nav[@data-tab-hari-upp]//a[@aria-current]')->length);
 

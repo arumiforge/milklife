@@ -53,7 +53,10 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
     <section id="aturan-seri" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-aturan-seri">
         <h2 id="judul-aturan-seri" class="text-lg font-bold text-gray-900">Aturan heat nomor ini</h2>
         <p class="mt-1 text-sm text-gray-600">
-            <?php if ($lintasan) : ?>
+            <?php if ($lintasan && PembagiSeri::pakaiBergiliran($nomor)) : ?>
+                <?php // Aturan panitia lari dan estafet (F17-22, K347). ?>
+                Nomor lari dan estafet: peserta dibagi ke heat dengan satu lintasan per orang. Di babak lanjutan, peringkat babak sebelumnya dibagi bergiliran: bila 2 heat, heat 1 berisi peringkat 1, 3, 5, dan seterusnya, heat 2 berisi peringkat 2, 4, 6, dan seterusnya. Lintasan di tiap heat diacak mulai lintasan 1. Urutan lintasan di bawah tidak dipakai nomor ini.
+            <?php elseif ($lintasan) : ?>
                 Nomor lari: peserta dibagi ke heat dengan satu lintasan per orang. Di babak lanjutan, atlet dengan peringkat terbaik di babak sebelumnya mendapat lintasan menurut urutan di bawah. Kelompok lintasan dipisah titik koma, lalu diundi (diacak) di dalam tiap kelompok.
                 Bawaan World Athletics untuk 8 lintasan: <strong><?= PembagiSeri::URUTAN_WA ?></strong> (empat terbaik diundi di lintasan 3–6, dua berikutnya 7–8, dua terakhir 1–2).
             <?php else : ?>
