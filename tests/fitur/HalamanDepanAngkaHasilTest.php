@@ -143,6 +143,9 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
         $this->assertStringContainsString('medali-emas.webp', (string) $xpath->query('//*[@data-hasil-juara-umum]//li[1]/img[@data-medali-juara-umum="1"]')->item(0)?->getAttribute('src'));
         $this->assertStringContainsString('medali-perak.webp', (string) $xpath->query('//*[@data-hasil-juara-umum]//li[2]/img[@data-medali-juara-umum="2"]')->item(0)?->getAttribute('src'));
         $this->assertSame(0, $xpath->query('//*[@data-beranda-sementara]')->length);
+        // Tanpa kotak "Cara mengurutkan" di kartu juara umum (F17-30, K356).
+        $this->assertSame(0, $xpath->query('//*[@data-hasil-juara-umum]//details')->length);
+        $this->assertStringNotContainsString('Cara mengurutkan', (string) $xpath->query('//*[@id="hasil"]')->item(0)?->textContent);
 
         // Istilah paket Internasional (F15-13): judul juara umum dan kelompok umur.
         Istilah::pakaiPaket('internasional');

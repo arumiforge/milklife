@@ -83,7 +83,6 @@ $namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
                                 </li>
                             <?php endforeach ?>
                         </ol>
-                        <?= view('seri/_keterangan', ['judul' => 'Cara mengurutkan', 'nada' => 'terang', 'kelas' => 'mt-2', 'isi' => '<p>' . (($hasilTerbaru['metode'] ?? '') === 'poin' ? 'Diurutkan dari poin terbanyak, lalu jumlah juara I, II, dan III.' : 'Diurutkan dari jumlah juara I terbanyak, lalu juara II, lalu juara III.') . '</p>'], ['saveData' => false]) ?>
                     </article>
                 <?php endforeach ?>
             </div>

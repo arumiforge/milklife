@@ -11,12 +11,15 @@
  * @var bool               $adaNomor   ada nomor lomba sebelum disaring
  * @var array{hari: string, sesi: string, keadaan: string, cari: string} $saringan `HasilController::saringanNomor()` (F15-34)
  * @var list<array{id: int, tanggal: string, keterangan: string, jam: string, nomor: int}> $sesi `SesiLomba::semua()` (F17-19)
- * @var array{semua: int, belum: int, diisi: int, terbit: int} $jumlah jumlah nomor per keadaan setelah saringan hari dan cari
+ * @var array{semua: int, belum: int, diisi: int, terbit: int, peringkat: int} $jumlah jumlah nomor per keadaan setelah saringan hari dan cari
  *
  * Saringan (F15-34, K304 butir 3): formulir GET hari dan cari (kueri tetap di
  * alamat, jadi tetap sama setelah kembali dari satu nomor), dan tombol keadaan
  * berjumlah (Semua, Belum diisi, Diisi belum terbit, Terbit) yang membawa
  * saringan hari dan cari.
+ *
+ * Belum diperingkat (F17-30, K355): tombol keadaan tambahan dan lencana
+ * oranye per nomor yang punya babak berprestasi tanpa peringkat.
  *
  * Saringan Sesi (F17-19, K344): sesi lomba Jadwal pertandingan (misalnya
  * Sesi 1 Pagi, Sesi 2 Sore); bila hari dipilih, hanya sesi hari itu. Tampil
@@ -169,6 +172,9 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
                                     · <?= $n['babak'] ?> babak<?= $n['final'] ? ' · Final ' . $n['peserta'] . ' peserta' : '' ?>
                                 </span>
                             </span>
+                            <?php if (! empty($n['tanpa_peringkat'])) : ?>
+                                <span data-lencana-tanpa-peringkat><?= komponen('lencana', ['label' => 'Belum diperingkat', 'warna' => 'oranye']) ?></span>
+                            <?php endif ?>
                             <?php if (! $n['dilombakan']) : ?>
                                 <?= komponen('lencana', ['label' => 'Tidak dilombakan', 'warna' => 'merah']) ?>
                             <?php elseif ($n['terbit_pada'] !== null) : ?>

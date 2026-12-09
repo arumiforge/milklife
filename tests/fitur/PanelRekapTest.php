@@ -629,6 +629,29 @@ final class PanelRekapTest extends UjiBasisData
             ], $kartu);
             $this->bukaSebagaiAdmin('admin/hasil?hari=2026-12-09&keadaan=belum')->assertOK();
 
+            // F17-30 (K355): babak berprestasi tanpa peringkat diingatkan, dengan tautan ke babaknya dan ke Hasil lomba tersaring.
+            $tanpa = $xpath->query('//*[@id="hari-ini-tanpa-peringkat"]//li[@data-babak-tanpa-peringkat]');
+            $this->assertSame(1, $tanpa->length);
+            $this->assertSame((string) $diisi, $tanpa->item(0)?->getAttribute('data-babak-tanpa-peringkat'));
+            $this->assertSame(site_url('admin/hasil/babak/' . $diisi), $xpath->query('.//a', $tanpa->item(0))->item(0)?->getAttribute('href'));
+            $this->assertStringContainsString('1 peserta belum berperingkat', (string) $tanpa->item(0)?->textContent);
+            $this->assertSame($hasil . '&keadaan=peringkat', $xpath->query('//*[@id="hari-ini-tanpa-peringkat"]//*[@data-peringatan-aksi]//a')->item(0)?->getAttribute('href'));
+
+            $daftar = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil?hari=2026-12-09&keadaan=peringkat'));
+            $this->assertSame('1', trim((string) $daftar->query('//*[@data-keadaan="peringkat"]//*[@data-jumlah-keadaan]')->item(0)?->textContent));
+            $this->assertSame([site_url('admin/hasil/nomor/' . $this->idInduk['lari60putri'])], array_map(
+                static fn (DOMElement $a): string => $a->getAttribute('href'),
+                iterator_to_array($daftar->query('//a[contains(@href, "admin/hasil/nomor/")]')),
+            ));
+            $this->assertSame(1, $daftar->query('//*[@data-lencana-tanpa-peringkat]')->length);
+
+            // Peringkat terisi, atau DNS (memang tanpa peringkat): pengingat hilang; r tetap diingatkan.
+            foreach ([['peringkat' => 1], ['peringkat' => null, 'keterangan' => 'DNS'], ['peringkat' => null, 'keterangan' => 'r']] as $ubah) {
+                $this->db->table('hasil')->where('babak_id', $diisi)->update($ubah);
+                $jumlah = $this->xpathDari($this->bukaSebagaiAdmin('admin/dasbor'))->query('//*[@id="hari-ini-tanpa-peringkat"]')->length;
+                $this->assertSame(($ubah['keterangan'] ?? '') === 'r' ? 1 : 0, $jumlah, json_encode($ubah));
+            }
+
             // Hari tanpa babak: keterangan, tanpa angka.
             Time::setTestNow('2026-12-11 08:00:00', 'Asia/Jakarta');
             $kosong = $this->xpathDari($this->bukaSebagaiAdmin('admin/dasbor'));
@@ -650,8 +673,13 @@ final class PanelRekapTest extends UjiBasisData
             ['tanggal' => null, 'terbit' => false, 'ada_hasil' => false],
         ];
 
-        $this->assertSame(['tanggal' => '2026-12-09', 'babak' => 4, 'belum' => 1, 'diisi' => 1, 'terbit' => 2], DasborController::hariIni($babak, '2026-12-09'));
-        $this->assertSame(['tanggal' => '2026-12-12', 'babak' => 0, 'belum' => 0, 'diisi' => 0, 'terbit' => 0], DasborController::hariIni($babak, '2026-12-12'));
+        $this->assertSame(['tanggal' => '2026-12-09', 'babak' => 4, 'belum' => 1, 'diisi' => 1, 'terbit' => 2, 'tanpa_peringkat' => []], DasborController::hariIni($babak, '2026-12-09'));
+        $this->assertSame(['tanggal' => '2026-12-12', 'babak' => 0, 'belum' => 0, 'diisi' => 0, 'terbit' => 0, 'tanpa_peringkat' => []], DasborController::hariIni($babak, '2026-12-12'));
+
+        // F17-30 (K355): babak hari ini berprestasi tanpa peringkat, terbit atau belum; hari lain tidak.
+        $babak[1] += ['id' => 7, 'nomor_lengkap' => 'Lari 60 m putri', 'kelompok_umur' => 'KU 10', 'babak' => 'Final', 'jam' => '08:30', 'tanpa_peringkat' => 2];
+        $babak[4] += ['id' => 9, 'nomor_lengkap' => 'Lari 60 m putra', 'kelompok_umur' => 'KU 10', 'babak' => 'Final', 'jam' => null, 'tanpa_peringkat' => 1];
+        $this->assertSame([['id' => 7, 'nomor' => 'Lari 60 m putri KU 10', 'babak' => 'Final', 'jam' => '08:30', 'baris' => 2]], DasborController::hariIni($babak, '2026-12-09')['tanpa_peringkat']);
     }
 
     public function testDasborKosongMenampilkanNol(): void

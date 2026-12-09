@@ -114,7 +114,7 @@ final class JadwalPertandingan
      * `jam_seri` (F12-11): jam mulai per seri dari Excel jadwal panitia
      * (nomor seri => 'HH:MM'); seri tanpa jam mengikuti `jam`.
      *
-     * @return list<array{id: int, nomor_id: int, nomor: string, nomor_lengkap: string, kategori: string, jenis_kelamin: string, kelompok_umur_id: int, kelompok_umur: string, babak: string, final: bool, tanggal: string|null, jam: string|null, jam_seri: array<int, string>, jumlah_seri: int|null, lokasi: string, nomor_acara: int|null, terbit: bool, ada_hasil: bool, seri_dikunci: bool, gabungan: bool, ikut_komponen: bool}>
+     * @return list<array{id: int, nomor_id: int, nomor: string, nomor_lengkap: string, kategori: string, jenis_kelamin: string, kelompok_umur_id: int, kelompok_umur: string, babak: string, final: bool, tanggal: string|null, jam: string|null, jam_seri: array<int, string>, jumlah_seri: int|null, lokasi: string, nomor_acara: int|null, terbit: bool, ada_hasil: bool, tanpa_peringkat: int, seri_dikunci: bool, gabungan: bool, ikut_komponen: bool}>
      */
     public function semua(bool $ikutKomponen = false): array
     {
@@ -123,6 +123,16 @@ final class JadwalPertandingan
             ->groupStart()->where('prestasi IS NOT NULL', null, false)->orWhere('keterangan IS NOT NULL', null, false)->groupEnd()
             ->groupBy('babak_id')
             ->get()->getResultArray(), 'babak_id')));
+
+        // Baris berprestasi yang peringkatnya masih kosong (F17-30, K355); DNS, DNF, DQ,
+        // dan NM memang tanpa peringkat, r tetap berperingkat (Peringkat::tanpaPeringkat()).
+        $tanpaPeringkat = array_column($this->db->table('hasil')
+            ->select('babak_id, COUNT(*) AS jumlah')
+            ->where('prestasi IS NOT NULL', null, false)
+            ->where('peringkat IS NULL', null, false)
+            ->groupStart()->where('keterangan IS NULL', null, false)->orWhereIn('keterangan', Peringkat::TETAP_DINILAI)->groupEnd()
+            ->groupBy('babak_id')
+            ->get()->getResultArray(), 'jumlah', 'babak_id');
 
         $baris = $this->db->table('babak b')
             ->select('b.id, b.nama AS babak, b.final, b.tanggal, b.jam_mulai, b.jam_seri, b.jumlah_seri, b.lokasi, b.nomor_acara, b.seri_dikunci_pada, nl.id AS nomor_id, nl.nama, nl.kategori, nl.hasil_terbit_pada, ku.id AS kelompok_umur_id, ku.nama AS kelompok_umur')
@@ -160,6 +170,7 @@ final class JadwalPertandingan
             'nomor_acara'      => $b['nomor_acara'] === null ? null : (int) $b['nomor_acara'],
             'terbit'           => $b['hasil_terbit_pada'] !== null,
             'ada_hasil'        => isset($adaHasil[(int) $b['id']]),
+            'tanpa_peringkat'  => (int) ($tanpaPeringkat[$b['id']] ?? 0),
             // Daftar seri sudah dikunci (F9-08): tautan Daftar seri di halaman publik.
             'seri_dikunci'     => $b['seri_dikunci_pada'] !== null,
             'gabungan'         => (int) $b['gabungan'] === 1,
