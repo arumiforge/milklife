@@ -10,7 +10,9 @@
 // - slide berasio 16:9 di tengah layar (tidak meregang), 8 bilah dengan
 //   kotak kanan bila 7–8 baris atau kosong; 1–6 baris hanya bilah berisi,
 //   lebih tinggi, tanpa bilah kosong (F17-33, K359); kolom peringkat sempit;
-//   teks sel paling kecil 85 % ukuran normal, teks panjang lebih tipis dulu;
+//   semua sel bilah satu slide satu ukuran dan satu tebal huruf, teks
+//   panjang turun baris dan hanya bilahnya yang meninggi, tanpa elipsis;
+//   panel tepat di bawah kepala di semua slide (tidak ke tengah);
 //   beregu tanpa kolom anggota; tanpa baris judul kolom di semua slide;
 // - tidak ada teks yang keluar dari slide, terpotong, atau saling tindih;
 // - huruf tidak lebih kecil dari batas baca (7,5 px, atau 1,9 % tinggi slide di layar kecil);
@@ -339,15 +341,12 @@ function periksaHalaman() {
                 break;
             }
         }
-        // Kotak teks sebenarnya (baris-baris teks), untuk uji tindih. Teks berelipsis
-        // (`data-potong`, K359): baris sesudah baris kedua tersembunyi, tidak dihitung.
+        // Kotak teks sebenarnya (baris-baris teks), untuk uji tindih.
         const range = document.createRange();
-        const dipotong = e.parentElement?.hasAttribute('data-potong');
         for (const n of e.childNodes) {
             if (n.nodeType !== 3 || !n.textContent.trim()) continue;
             range.selectNodeContents(n);
             for (const k of range.getClientRects()) {
-                if (dipotong && k.top + k.height / 2 >= r.bottom) continue;
                 if (k.width > 0.5 && k.height > 0.5) daun.push({ k, teks, e });
             }
         }
@@ -386,25 +385,43 @@ function periksaHalaman() {
     if (bilah.length !== harus) masalah.push(`${bilah.length} bilah untuk ${n} baris, seharusnya ${harus}`);
     if (harus < 8 && bilah.some((b) => b.hasAttribute('data-kosong'))) masalah.push('bilah kosong di slide sedikit baris');
     if (bilah.some((b) => !b.querySelector('.vt-kotak'))) masalah.push('bilah tanpa kotak');
-    // Bilah sedikit baris lebih tinggi dari bilah slide 8 baris (81 % tinggi slide / 8,5).
-    if (harus < 8 && bilah[0] && bilah[0].getBoundingClientRect().height < rs.height * 0.81 / 8 * 1.25) masalah.push('bilah sedikit baris tidak membesar');
+    // Bilah sedikit baris lebih tinggi dari bilah slide 8 baris (81 % tinggi slide / 8), kali
+    // pengaman `--vt-susut` bila slide dikecilkan.
+    const susutSlide = parseFloat(document.querySelector('#layar .vt-tabel')?.style.getPropertyValue('--vt-susut')) || 1;
+    if (harus < 8 && bilah[0] && bilah[0].getBoundingClientRect().height < rs.height * 0.81 / 8 * 1.25 * susutSlide) masalah.push('bilah sedikit baris tidak membesar');
     // Kolom peringkat/lintasan sempit: paling lebar 1,8 kali ukuran huruf bilah (K359).
     for (const b of bilah.slice(0, 1)) {
         const no = b.querySelector('.vt-no');
         if (no && no.getBoundingClientRect().width > parseFloat(getComputedStyle(b).fontSize) * 1.8) masalah.push(`kolom peringkat lebar ${Math.round(no.getBoundingClientRect().width)} px`);
     }
-    // Beda ukuran kecil (K359): teks sel paling kecil 85 % ukuran normalnya; nama atau
-    // sekolah yang dikecilkan sudah lebih tipis dulu (`data-ringan` 3).
-    for (const e of document.querySelectorAll('#layar .vt-bilah .vt-sel')) {
-        if (!e.textContent || !e.style.fontSize) continue;
-        const kini = parseFloat(e.style.fontSize);
-        const asli = e.style.fontSize;
-        e.style.fontSize = '';
-        const normal = parseFloat(getComputedStyle(e).fontSize);
-        e.style.fontSize = asli;
-        const teks = e.textContent.slice(0, 30);
-        if (kini < normal * 0.85 - 0.5) masalah.push(`huruf sel ${(kini / normal * 100).toFixed(0)} % dari normal: "${teks}"`);
-        if (e.matches('.vt-nama, .vt-sekolah') && e.dataset.ringan !== '3') masalah.push(`dikecilkan sebelum lebih tipis: "${teks}"`);
+    // Satu ukuran dan satu tebal huruf untuk semua sel bilah satu slide, tanpa
+    // paskan per sel dan tanpa elipsis (F17-33, K359).
+    const gayaSel = new Set();
+    for (const e of document.querySelectorAll('#layar .vt-bilah :is(.vt-sel, .vt-kotak, .vt-medali)')) {
+        if (!e.textContent.trim()) continue;
+        const g = getComputedStyle(e);
+        gayaSel.add(`${g.fontSize} ${g.fontWeight} ${g.letterSpacing}`);
+        if (e.style.fontSize || e.hasAttribute('data-ringan') || e.hasAttribute('data-potong')) masalah.push(`sel dipaskan sendiri: "${e.textContent.slice(0, 30)}"`);
+        if (e.firstElementChild && getComputedStyle(e.firstElementChild).webkitLineClamp !== 'none') masalah.push(`sel berelipsis: "${e.textContent.slice(0, 30)}"`);
+    }
+    if (gayaSel.size > 1) masalah.push(`ukuran atau tebal huruf sel beda: ${[...gayaSel].join(' | ')}`);
+    // Panel tepat di bawah kepala (16,4 % tinggi slide), tidak ke tengah (K359). Bilah
+    // setinggi dasar (81 % / 8, kali `--vt-tinggi` dan pengaman `--vt-susut`); hanya
+    // bilah yang teksnya lebih tinggi dari dasar yang meninggi. Bilah terakhir di dalam panel.
+    const tabel = document.querySelector('#layar .vt-tabel');
+    if (tabel && bilah.length) {
+        const rt = tabel.getBoundingClientRect();
+        if (Math.abs(rt.top - rs.top - rs.height * 0.164) > 1.5) masalah.push(`panel tidak tepat di bawah kepala: ${((rt.top - rs.top) / rs.height * 100).toFixed(1)} %`);
+        const dasar = rs.height * 0.81 / 8 * (harus < 8 ? Math.min(1.5, 8 / harus) : 1) * susutSlide;
+        for (const b of bilah) {
+            const tb = b.getBoundingClientRect().height;
+            // Tinggi isi: dari teks teratas sampai terbawah (slide tegak menumpuk nama dan sekolah).
+            const kotakIsi = [...b.children].map((c) => (c.firstElementChild || c).getBoundingClientRect()).filter((k) => k.height > 0);
+            const isi = kotakIsi.length ? Math.max(...kotakIsi.map((k) => k.bottom)) - Math.min(...kotakIsi.map((k) => k.top)) : 0;
+            if (tb < dasar - 1) masalah.push(`bilah ${tb.toFixed(1)} px lebih pendek dari dasar ${dasar.toFixed(1)} px`);
+            if (isi < dasar * 0.8 && tb > dasar + 1) masalah.push(`bilah meninggi tanpa teks panjang: ${tb.toFixed(1)} px`);
+        }
+        if (bilah.at(-1).getBoundingClientRect().bottom > rt.bottom + 1) masalah.push('bilah terakhir keluar panel');
     }
     // Tanpa baris judul kolom di semua jenis slide (F17-33, K359).
     if (document.querySelector('#layar .vt-judul-kolom, #layar [role="columnheader"]')) masalah.push('baris judul kolom masih ada');
@@ -562,7 +579,8 @@ async function ujiTetap(peramban, alamat) {
     if ((await halaman.locator('#layar [data-judul-slide]').innerText()) !== 'DAFTAR ATLET LARI 60 M - PUTRA KU 10 PENYISIHAN') masalah.push('judul daftar atlet salah');
     if ((await halaman.evaluate(() => document.querySelector('#layar .vt-slide').dataset.latarBawaan)) !== 'biru') masalah.push('daftar atlet tidak berlatar biru');
 
-    // Sedikit baris (4): hanya 4 bilah, lebih tinggi dan berhuruf lebih besar, panel di tengah (K359).
+    // Sedikit baris (4): hanya 4 bilah, lebih tinggi dan berhuruf lebih besar, panel tepat di
+    // bawah kepala, bukan di tengah (K359).
     await halaman.goto(alamat + '/layar/tetap-sedikit', { waitUntil: 'load' });
     await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
     const sedikit = await halaman.evaluate(() => {
@@ -574,13 +592,16 @@ async function ujiTetap(peramban, alamat) {
             tinggi: b.getBoundingClientRect().height / s.height,
             huruf: parseFloat(getComputedStyle(b).fontSize) / s.height,
             atas: (t.top - s.top) / s.height - 0.164,
-            bawah: (s.bottom - t.bottom) / s.height - 0.026,
             sub: document.querySelector('#layar [data-sub-judul]').innerText,
-            // Nama terpanjang di bilah pertama ("Joko Andai Wijayakusuma Permatasari").
+            // Nama terpanjang di bilah pertama ("Joko Andai Wijayakusuma Permatasari"): ukuran
+            // dan tebal sama dengan sel lain, turun baris, tanpa elipsis.
             panjang: (() => {
                 const e = b.querySelector('.vt-nama');
                 const g = getComputedStyle(e);
-                return { ringan: e.dataset.ringan, tebal: Number(g.fontWeight), rasio: parseFloat(g.fontSize) / parseFloat(getComputedStyle(b).fontSize) };
+                const r = document.createRange();
+                r.selectNodeContents(e);
+                const baris = new Set([...r.getClientRects()].filter((k) => k.width > 0.5).map((k) => Math.round(k.top))).size;
+                return { tebal: Number(g.fontWeight), rasio: parseFloat(g.fontSize) / parseFloat(getComputedStyle(b).fontSize), baris };
             })(),
         };
     });
@@ -588,8 +609,8 @@ async function ujiTetap(peramban, alamat) {
     // Bilah meninggi sampai 1,5 kali, huruf paling besar 1,25 kali (K359).
     if (sedikit.tinggi < 0.81 / 8 * 1.45) masalah.push(`sedikit baris: bilah ${(sedikit.tinggi * 100).toFixed(1)} % tinggi slide, kurang tinggi`);
     if (sedikit.huruf < 0.037 * 1.2 || sedikit.huruf > 0.037 * 1.3) masalah.push(`sedikit baris: huruf ${(sedikit.huruf * 100).toFixed(2)} % tinggi slide, seharusnya ±1,25 kali`);
-    if (sedikit.panjang.ringan !== '3' || sedikit.panjang.tebal >= 700 || sedikit.panjang.rasio < 0.85 - 0.01) masalah.push(`sedikit baris: nama panjang tidak lebih tipis atau terlalu kecil: ${JSON.stringify(sedikit.panjang)}`);
-    if (Math.abs(sedikit.atas - sedikit.bawah) > 0.005) masalah.push('sedikit baris: panel tidak di tengah');
+    if (sedikit.panjang.tebal !== 700 || Math.abs(sedikit.panjang.rasio - 1) > 0.001 || sedikit.panjang.baris < 2) masalah.push(`sedikit baris: nama panjang tidak seukuran sel lain atau tidak turun baris: ${JSON.stringify(sedikit.panjang)}`);
+    if (Math.abs(sedikit.atas) > 0.003) masalah.push('sedikit baris: panel tidak tepat di bawah kepala');
     if (sedikit.sub !== 'HEAT 3') masalah.push(`sedikit baris: heat "${sedikit.sub}"`);
 
     // Beregu: kolom pertama, nama regu (memuat sekolah), kotak; tanpa anggota (F17-33, K359).

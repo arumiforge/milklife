@@ -22,9 +22,11 @@
  *   (daftar rapi, F17-33, K359), tanpa baris judul kolom di semua slide
  *   (Hasil, Daftar atlet, beregu, klasemen, jadwal, kosong). 7–8 baris:
  *   selalu 8 bilah, sisanya bilah kosong. 1–6 baris (`BARIS_SEDIKIT`): hanya bilah berisi, tanpa bilah
- *   kosong; panel memendek dan berada di tengah, bilah lebih tinggi (paling
- *   besar 1,5 kali) dan huruf sedikit lebih besar (paling besar 1,25 kali,
- *   supaya tidak jauh beda dengan slide 8 bilah; CSS `.vt-tabel[data-sedikit]`).
+ *   kosong; bilah lebih tinggi (paling besar 1,5 kali) dan huruf sedikit
+ *   lebih besar (paling besar 1,25 kali, supaya tidak jauh beda dengan slide
+ *   8 bilah; CSS `.vt-tabel[data-sedikit]`). Panel selalu mulai tepat di
+ *   bawah kepala (judul dan heat) di semua slide, tidak ke tengah, walau sisa
+ *   bawah kosong.
  *   Perorangan: peringkat polos (Hasil) atau lintasan/urutan (Daftar atlet),
  *   BIB, nama, sekolah, kotak. Beregu: kolom pertama, nama regu (sudah memuat
  *   sekolah), kotak; tanpa kolom dan data anggota (F17-33, K359, menggantikan
@@ -36,12 +38,14 @@
  *   prestasi apa adanya dari server di Hasil, kosong di
  *   Daftar atlet dan bilah sisa; tanpa Q/q dan CR; hanya DNS, DNF, DQ, NM
  *   (label Pengaturan > Istilah) merah bila tanpa prestasi (K296 butir 4).
- *   Beda ukuran huruf dijaga kecil (F17-33, K359): nama dan sekolah boleh 2
- *   baris; bila belum muat, hurufnya lebih tipis dan sedikit lebih rapat
- *   (tebal 600, 500, lalu 400), baru mengecil paling kecil 85 % ukuran
- *   normal sel (`BATAS_KECIL`); yang masih meluap berakhir elipsis di baris
- *   kedua. Kotak dan kolom angka mengecil paling kecil 85 % juga. Judul
- *   lebih tipis dulu (700, lalu 600), lalu mengecil supaya tetap utuh. Slide tegak (9:16)
+ *   Semua sel bilah satu slide memakai satu ukuran dan satu tebal huruf
+ *   (F17-33, K359): tidak ada sel yang menipis, mengecil sendiri, atau
+ *   berelipsis. Teks panjang turun ke baris berikutnya sebanyak yang perlu
+ *   dan hanya bilahnya yang meninggi; bilah lain tetap setinggi dasar
+ *   (81 % tinggi slide / 8). Satu-satunya pengaman: bila semua bilah
+ *   melebihi panel, huruf seluruh slide mengecil dengan faktor yang sama
+ *   (`--vt-susut`). Judul punya aturan sendiri: lebih tipis dulu (700, lalu
+ *   600), lalu mengecil supaya tetap utuh satu baris. Slide tegak (9:16)
  *   menaruh sekolah di bawah nama.
  * - **Latar**: gambar unggahan admin (`data-latar`, K173) di semua slide,
  *   selain itu gradien oranye (Hasil, klasemen, per KU) atau biru (Daftar
@@ -86,7 +90,6 @@ const BARIS = 8;
 const KELUAR_JEDA = 50;
 const KELUAR_LAMA = 200;
 // Teks bilah paling kecil sekian kali ukuran normalnya; yang belum muat lebih tipis, lalu elipsis (K359).
-const BATAS_KECIL = 0.85;
 // Paling banyak sekian baris: tanpa bilah sisa, bilah lebih tinggi dan huruf lebih besar (F17-33, K359).
 const BARIS_SEDIKIT = 6;
 const LABEL = {
@@ -363,65 +366,44 @@ if (akar) {
 
     // ---------- Pas ukuran huruf ----------
     const jangkauan = document.createRange();
-    function jumlahBaris(span) {
-        // Span berbentuk blok: baris dihitung dari kotak-kotak teks di dalamnya.
-        jangkauan.selectNodeContents(span);
-        const atas = new Set();
-        for (const r of jangkauan.getClientRects()) if (r.width > 0.5) atas.add(Math.round(r.top));
-        return atas.size;
-    }
 
     function meluap(e) {
         const span = e.firstElementChild;
         if (!span) return e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
-        // Sel bilah: tinggi baris teks (bukan kotak huruf yang sedikit lebih tinggi dari
+        // Teks dalam span blok: tinggi baris teks (bukan kotak huruf yang sedikit lebih tinggi dari
         // `line-height`, yang membuat `scrollHeight` selalu lebih besar) dan lebar teks
         // sebenarnya (kotak rata kanan meluap ke kiri, tidak terhitung `scrollWidth`).
         jangkauan.selectNodeContents(span);
         return span.offsetHeight > e.clientHeight + 1 || jangkauan.getBoundingClientRect().width > e.clientWidth + 1;
     }
 
-    /**
-     * Kecilkan huruf `e` sampai muat: tidak meluap dan (bila `maksBaris`)
-     * paling banyak sekian baris; tidak lebih kecil dari `minPx`.
-     */
-    function pasKecil(e, minPx, maksBaris = 0) {
-        const span = e.firstElementChild;
-        const lebih = () => meluap(e) || (maksBaris > 0 && span && jumlahBaris(span) > maksBaris);
-        if (!lebih()) return;
+    /** Kecilkan huruf `e` sampai tidak meluap; tidak lebih kecil dari `minPx`. */
+    function pasKecil(e, minPx) {
+        if (!meluap(e)) return;
         let px = Number.parseFloat(getComputedStyle(e).fontSize) || 16;
-        for (let i = 0; i < 40 && px > minPx && lebih(); i++) {
+        for (let i = 0; i < 40 && px > minPx && meluap(e); i++) {
             px = Math.max(minPx, px * 0.93);
             e.style.fontSize = px.toFixed(2) + 'px';
         }
     }
 
     /**
-     * Paskan teks panjang tanpa beda ukuran yang mencolok (F17-33, K359): ukuran
-     * normal sampai `maksBaris` baris; bila belum muat, huruf lebih tipis dan
-     * sedikit lebih rapat (`data-ringan` 1, 2, 3, CSS); baru setelah itu
-     * mengecil, paling kecil `minPx`. Dengan `potong`, teks yang masih
-     * meluap dipotong di baris terakhir dengan elipsis (`data-potong`, CSS).
+     * Paskan judul satu baris: huruf lebih tipis dan sedikit lebih rapat dulu
+     * (`data-ringan` 1, 2, CSS), baru mengecil, paling kecil `minPx`.
      */
-    function pasRingan(e, minPx, maksBaris = 0, potong = false) {
-        const span = e.firstElementChild;
-        const lebih = () => meluap(e) || (maksBaris > 0 && span && jumlahBaris(span) > maksBaris);
-        if (!lebih()) return;
+    function pasRingan(e, minPx) {
+        if (!meluap(e)) return;
         e.dataset.ringan = '1';
-        if (!lebih()) return;
+        if (!meluap(e)) return;
         e.dataset.ringan = '2';
-        if (!lebih()) return;
-        e.dataset.ringan = '3';
-        if (!lebih()) return;
-        pasKecil(e, minPx, maksBaris);
-        if (potong && lebih()) e.dataset.potong = '';
+        if (!meluap(e)) return;
+        pasKecil(e, minPx);
     }
 
-    /** Hapus hasil paskan sebelumnya (ukuran, tebal, potong). */
+    /** Hapus hasil paskan sebelumnya (ukuran, tebal). */
     function setelUlang(e) {
         e.style.fontSize = '';
         delete e.dataset.ringan;
-        delete e.dataset.potong;
     }
 
     function pasJudul() {
@@ -437,7 +419,7 @@ if (akar) {
             maks = Math.min(maks, lebar - 2 * (kanan + lebar * 0.01));
         }
         judul.style.maxWidth = Math.max(lebar * 0.3, maks).toFixed(1) + 'px';
-        // Judul: lebih tipis dulu, lalu mengecil tanpa batas 85 % supaya tetap utuh satu baris.
+        // Judul: lebih tipis dulu, lalu mengecil supaya tetap utuh satu baris.
         pasRingan(judul, sisiPendek() * 0.022);
         sub.style.fontSize = '';
         sub.style.maxWidth = judul.style.maxWidth;
@@ -453,15 +435,17 @@ if (akar) {
         const tinggi = sisiPendek();
         if (!tinggi) return;
         pasJudul();
-        // Reset dulu semua, lalu ukur sekali; hanya yang meluap yang dipaskan.
-        const teksPanjang = [...tabel.querySelectorAll('.vt-bilah .vt-nama, .vt-bilah .vt-sekolah')];
-        const satuBaris = [...tabel.querySelectorAll('.vt-bilah .vt-no, .vt-bilah .vt-bib, .vt-bilah .vt-kotak, .vt-medali')];
-        for (const e of [...teksPanjang, ...satuBaris]) setelUlang(e);
-        // Nama dan sekolah: 2 baris, lalu lebih tipis, lalu paling kecil 85 % ukuran normal sel,
-        // lalu elipsis di baris kedua (F17-33, K359). Ukuran normal dibaca sebelum diubah.
-        const normal = teksPanjang.map((e) => Number.parseFloat(getComputedStyle(e).fontSize) || 16);
-        teksPanjang.forEach((e, i) => { if (e.textContent) pasRingan(e, normal[i] * BATAS_KECIL, 2, true); });
-        for (const e of satuBaris) if (e.textContent) pasKecil(e, Number.parseFloat(getComputedStyle(e).fontSize) * BATAS_KECIL);
+        // Sel bilah tidak dipaskan satu per satu: semua sel satu ukuran dan satu tebal,
+        // teks panjang turun baris dan bilahnya meninggi (CSS, F17-33, K359). Satu-satunya
+        // pengaman: bila semua bilah melebihi panel, huruf dan tinggi dasar bilah seluruh
+        // slide mengecil dengan faktor yang sama (`--vt-susut`).
+        tabel.style.removeProperty('--vt-susut');
+        const maks = slide.clientHeight * 0.81;
+        let faktor = 1;
+        for (let i = 0; i < 20 && tabel.scrollHeight > maks + 1 && faktor > 0.4; i++) {
+            faktor *= 0.95;
+            tabel.style.setProperty('--vt-susut', faktor.toFixed(3));
+        }
         const p = kosong.firstElementChild;
         if (p) {
             p.style.fontSize = '';

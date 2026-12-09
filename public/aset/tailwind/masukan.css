@@ -1655,7 +1655,6 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     --skala: 1;
     --vt-garis: rgb(255 255 255 / 0.85);
     --vt-huruf: min(3.7cqh, 2.6cqw);
-    --vt-huruf-kotak: min(4cqh, 2.3cqw);
     position: relative;
     flex: none;
     width: min(100cqw, 100cqh * var(--rasio));
@@ -1734,21 +1733,27 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 }
 .vt-sub-judul:empty { display: none; }
 
-/* Tabel: satu panel biru tua seperti daftar (F17-33, K359): 8 bilah sama
-   tinggi bergaris pemisah tipis netral, tanpa baris judul kolom, tanpa garis
-   putih dan kotak berwarna (menggantikan K296 butir 3 dan 4).
-   1–6 baris (`data-sedikit`, `layar.js`): hanya bilah berisi; panel memendek
-   ke tengah; bilah meninggi `--vt-tinggi` kali (paling besar 1,5) dan huruf
-   membesar `--vt-besar` kali (paling besar 1,25, supaya tidak jauh beda dengan
-   slide 8 bilah); 8 bilah = 81cqh / 8 per bilah. */
+/* Tabel: satu panel biru tua seperti daftar (F17-33, K359): bilah bergaris
+   pemisah tipis netral, tanpa baris judul kolom, tanpa garis putih dan kotak
+   berwarna (menggantikan K296 butir 3 dan 4).
+   Panel selalu mulai tepat di bawah kepala (tidak ke tengah), juga bila sisa
+   bawah kosong. Tinggi bilah dasar 81cqh / 8; bilah yang teksnya panjang
+   bertambah baris dan meninggi sendiri, bilah lain tetap.
+   1–6 baris (`data-sedikit`, `layar.js`): hanya bilah berisi; bilah meninggi
+   `--vt-tinggi` kali (paling besar 1,5) dan huruf membesar `--vt-besar` kali
+   (paling besar 1,25, supaya tidak jauh beda dengan slide 8 bilah).
+   Bila semua bilah melebihi 81cqh, `layar.js` mengecilkan huruf dan tinggi
+   dasar seluruh slide dengan satu faktor yang sama (`--vt-susut`). */
 .vt-tabel {
     --vt-besar: 1;
+    --vt-tinggi: 1;
     position: absolute;
     inset-inline: 1cqw;
     top: 16.4cqh;
-    bottom: 2.6cqh;
+    max-height: 81cqh;
     display: grid;
-    grid-template-rows: repeat(8, minmax(0, 1fr));
+    grid-auto-rows: minmax(calc(81cqh / 8 * var(--vt-tinggi) * var(--vt-susut, 1)), auto);
+    align-content: start;
     overflow: hidden;
     border-radius: 1.2cqh;
     background: rgb(16 34 86 / 0.94);
@@ -1762,20 +1767,17 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 .vt-tabel[data-sedikit] {
     --vt-besar: min(1.25, 8 / var(--vt-n));
     --vt-tinggi: min(1.5, 8 / var(--vt-n));
-    grid-template-rows: repeat(var(--vt-n), minmax(0, 1fr));
-    height: calc(var(--vt-n) * 81cqh / 8 * var(--vt-tinggi));
-    margin-block: auto;
 }
 .vt-bilah {
     display: grid;
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: auto;
     align-items: center;
     column-gap: 1cqw;
     min-height: 0;
-    padding-inline: 1.4cqw;
-    /* Ukuran huruf bilah, juga acuan lebar kolom angka. */
-    --vt-em: calc(var(--vt-huruf) * var(--vt-besar) * var(--skala));
-    --vt-em-kotak: calc(var(--vt-huruf-kotak) * var(--vt-besar) * var(--skala));
+    padding: 0.6cqh 1.4cqw;
+    /* Satu ukuran dan satu tebal huruf untuk semua sel slide (F17-33, K359),
+       juga acuan lebar kolom angka dan kotak. */
+    --vt-em: calc(var(--vt-huruf) * var(--vt-besar) * var(--vt-susut, 1) * var(--skala));
     font-size: var(--vt-em);
     font-weight: 700;
     line-height: 1.08;
@@ -1788,40 +1790,29 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     background: rgb(255 255 255 / 0.04);
 }
 .vt-bilah[data-kolom="orang"] {
-    grid-template-columns: calc(var(--vt-em) * 1.7) calc(var(--vt-em) * 3.3) minmax(0, 1fr) minmax(0, 1fr) max(14cqw, calc(var(--vt-em-kotak) * 4.6));
+    grid-template-columns: calc(var(--vt-em) * 1.7) calc(var(--vt-em) * 3.3) minmax(0, 1fr) minmax(0, 1fr) max(14cqw, calc(var(--vt-em) * 4.6));
     grid-template-areas: "no bib nama sekolah kotak";
 }
 /* Regu: nama regu saja (sudah memuat sekolah), tanpa kolom anggota (F17-33, K359). */
 .vt-bilah[data-kolom="regu"] {
-    grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) max(14cqw, calc(var(--vt-em-kotak) * 4.6));
+    grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) max(14cqw, calc(var(--vt-em) * 4.6));
     grid-template-areas: "no nama kotak";
 }
 .vt-bilah[data-kolom="klasemen"] {
-    grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) repeat(3, calc(var(--vt-em) * 2)) calc(var(--vt-em-kotak) * 3.2);
+    grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) repeat(3, calc(var(--vt-em) * 2)) calc(var(--vt-em) * 3.4);
     grid-template-areas: "no nama e p g kotak";
 }
 .vt-bilah[data-kolom="jadwal"] {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 14cqw;
     grid-template-areas: "nama sekolah kotak";
 }
+/* Teks panjang turun ke baris berikutnya sebanyak yang perlu, tanpa
+   mengecil, menipis, atau elipsis; bilahnya ikut meninggi (F17-33, K359). */
 .vt-sel {
     min-width: 0;
-    max-height: 100%;
-    overflow: hidden;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
 }
-/* Teks yang belum muat di 2 baris: lebih tipis dan sedikit lebih rapat dulu
-   (`data-ringan`, `layar.js`), baru mengecil paling banyak ke 85 %; bila
-   masih meluap, baris kedua berakhir elipsis (`data-potong`, F17-33, K359). */
-.vt-sel[data-ringan="1"] { font-weight: 600; letter-spacing: -0.01em; }
-.vt-sel[data-ringan="2"] { font-weight: 500; letter-spacing: -0.02em; }
-.vt-sel[data-ringan="3"] { font-weight: 400; letter-spacing: -0.03em; }
-.vt-sel[data-potong] > span {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-}
+/* Judul: lebih tipis dulu, lalu mengecil supaya tetap satu baris (`layar.js`). */
 .vt-judul[data-ringan="1"] { font-weight: 700; letter-spacing: -0.01em; }
 .vt-judul[data-ringan="2"] { font-weight: 600; letter-spacing: -0.02em; }
 /* Isi sel berbentuk blok: tingginya mengikuti baris teks, bukan kotak huruf
@@ -1838,25 +1829,21 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 .vt-p { grid-area: p; }
 .vt-g { grid-area: g; }
 
-/* Kolom prestasi di kanan: teks polos tebal rata kanan, tanpa latar
-   warna (F17-33, K359). Kode DNS/DNF/DQ/NM merah muda supaya terbaca di
+/* Kolom prestasi di kanan: teks polos rata kanan, ukuran dan tebal sama
+   dengan sel lain, tanpa latar warna (F17-33, K359). Kode DNS/DNF/DQ/NM merah muda supaya terbaca di
    panel biru tua. Jumlah juara I–III klasemen angka polos di tengah. */
 .vt-kotak,
 .vt-medali {
     display: flex;
     align-items: center;
     align-self: center;
-    height: 70%;
-    max-height: 70%;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
-    font-weight: 800;
 }
 .vt-medali { justify-content: center; }
 .vt-kotak {
     grid-area: kotak;
     justify-content: flex-end;
-    font-size: var(--vt-em-kotak);
 }
 .vt-kotak[data-kode] { color: #fca5a5; }
 
@@ -1893,28 +1880,27 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     pointer-events: none;
 }
 
-/* Slide tegak (9:16, atau Penuh di layar tegak): sekolah di bawah nama,
-   kolom angka dan kotak lebih lebar, huruf mengikuti lebar slide. */
+/* Slide tegak (9:16, atau Penuh di layar tegak): sekolah di bawah nama
+   (ukuran sama), kotak lebih lebar, huruf mengikuti lebar slide. */
 @container (aspect-ratio < 1) {
     .vt-bilah {
         --vt-huruf: min(2.2cqh, 3.4cqw);
-        --vt-huruf-kotak: min(2.4cqh, 3.8cqw);
     }
     .vt-bilah {
-        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: auto auto;
         row-gap: 0.3cqh;
         align-content: center;
     }
     .vt-bilah[data-kolom="orang"] {
-        grid-template-columns: calc(var(--vt-em) * 1.7) calc(var(--vt-em) * 3.3) minmax(0, 1fr) max(22cqw, calc(var(--vt-em-kotak) * 4.6));
+        grid-template-columns: calc(var(--vt-em) * 1.7) calc(var(--vt-em) * 3.3) minmax(0, 1fr) max(22cqw, calc(var(--vt-em) * 4.6));
         grid-template-areas: "no bib nama kotak" "no bib sekolah kotak";
     }
     .vt-bilah[data-kolom="regu"] {
-        grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) max(22cqw, calc(var(--vt-em-kotak) * 4.6));
+        grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) max(22cqw, calc(var(--vt-em) * 4.6));
         grid-template-areas: "no nama kotak" "no nama kotak";
     }
     .vt-bilah[data-kolom="klasemen"] {
-        grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) repeat(3, calc(var(--vt-em) * 2)) calc(var(--vt-em-kotak) * 3.2);
+        grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) repeat(3, calc(var(--vt-em) * 2)) calc(var(--vt-em) * 3.4);
         grid-template-areas: "no nama e p g kotak" "no nama e p g kotak";
     }
     .vt-bilah[data-kolom="jadwal"] {
@@ -1922,9 +1908,8 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
         grid-template-areas: "nama kotak" "sekolah kotak";
     }
     .vt-bilah .vt-nama { align-self: end; }
-    .vt-bilah .vt-sekolah { align-self: start; font-size: 0.85em; }
+    .vt-bilah .vt-sekolah { align-self: start; }
     .vt-bilah:is([data-kolom="klasemen"], [data-kolom="regu"]) .vt-nama { align-self: center; }
-    .vt-kotak, .vt-medali { height: 60%; max-height: 60%; }
     /* Kepala tegak: logo di atas, judul selebar slide di bawahnya. */
     .vt-kepala { flex-direction: column; gap: 0.6cqh; }
     .vt-logo { position: static; height: 8cqh; max-width: 40cqw; }
