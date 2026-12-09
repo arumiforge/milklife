@@ -17,8 +17,12 @@ use Throwable;
  * komponennya; tiap nomor komponen menandai nomor gabungannya di
  * `nomor_lomba.gabung_ke`.
  *
- * - Calon komponen: nomor individu multi-lomba lain di kelompok umur dan
- *   kategori yang sama, dengan tabel skor yang sama, dan bukan nomor gabungan.
+ * - Nomor gabungan: nomor multi-lomba **lebih dari satu komponen** (Trilomba
+ *   utuh); nomor satu komponen ("Trilomba - Lompat Jauh") tidak ditawari
+ *   menjadi nomor gabungan (F17-20).
+ * - Calon komponen: nomor individu multi-lomba **satu komponen** di kelompok
+ *   umur dan kategori yang sama, dengan tabel skor yang sama, dan bukan nomor
+ *   gabungan; komponen yang sudah tersimpan tetap tampil (F17-20).
  * - Gabungkan: peserta babak Final nomor gabungan = semua atlet di babak
  *   Final komponennya (tanpa daftar ulang ke nomor itu); prestasi mentah tiap
  *   komponen disalin, lalu poin dan totalnya dihitung seperti isian wasit
@@ -52,13 +56,13 @@ final class GabunganNomor
 
     /**
      * Nomor ini bisa menjadi nomor gabungan? Individu, multi-lomba dengan
-     * komponen, dan bukan komponen nomor lain. Murni.
+     * lebih dari satu komponen (F17-20), dan bukan komponen nomor lain. Murni.
      *
      * @param array<string, mixed> $nomor `HasilLomba::nomor()`
      */
     public static function bisaGabungan(array $nomor, ?int $gabungKe): bool
     {
-        return $nomor['jenis'] === 'individu' && $nomor['jenis_hasil'] === JenisHasil::MULTI && $nomor['komponen'] !== [] && $gabungKe === null;
+        return $nomor['jenis'] === 'individu' && $nomor['jenis_hasil'] === JenisHasil::MULTI && count((array) $nomor['komponen']) > 1 && $gabungKe === null;
     }
 
     /**
@@ -115,13 +119,20 @@ final class GabunganNomor
                 continue;
             }
 
+            $dipilih = $b['gabung_ke'] !== null && (int) $b['gabung_ke'] === $gabungan['id'];
+
+            // Hanya nomor satu komponen yang menjadi komponen (F17-20), kecuali sudah tersimpan.
+            if (count((array) $nomor['komponen']) !== 1 && ! $dipilih) {
+                continue;
+            }
+
             $milik = $b['gabung_ke'] === null || (int) $b['gabung_ke'] === $gabungan['id'] || ! isset($nama[(int) $b['gabung_ke']]) ? null : NomorLombaModel::namaLengkap($nama[(int) $b['gabung_ke']]);
 
             $calon[] = [
                 'id'         => $id,
                 'nama'       => $nomor['nama'],
                 'komponen'   => $nomor['komponen'],
-                'dipilih'    => $b['gabung_ke'] !== null && (int) $b['gabung_ke'] === $gabungan['id'],
+                'dipilih'    => $dipilih,
                 'milik_lain' => $milik,
             ];
         }
