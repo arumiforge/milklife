@@ -15,6 +15,10 @@
  * - Satu tautan per kartu: judul nomor menaut dan kliknya melebar ke seluruh
  *   kartu; "Lihat semua babak" hanya teks penunjuk.
  * - Kartu ajakan pasang aplikasi dihapus (K300 butir 3).
+ * - Per KU kartu dipisah (F17-24, K349): **Sudah ada juara**, **Juara belum
+ *   ditetapkan** (baru Penyisihan atau Semi final yang terbit), lalu **Tidak
+ *   dilombakan**. Nomor komponen Trilomba tidak tampil; juaranya diumumkan
+ *   lewat Trilomba gabungan (`HasilLomba::tanpaKomponen()`).
  * - Alamat bersih (F15-41, K307 butir 4): `hasil/ku-10` membuka halaman ini
  *   dengan bagian KU itu sebagai tujuan (`data-tujuan-awal`, dibuka dan
  *   digulir skrip). Chip tetap tautan `#hasil-ku-<id>` tanpa skrip; dengan
@@ -34,6 +38,23 @@ use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Istilah;
 
 $romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
+
+// Kartu per KU dipisah (F17-24, K349): sudah ada juara, juara belum ditetapkan
+// (baru babak awal yang terbit), lalu nomor yang tidak dilombakan.
+$kelompokKartu = static function (array $nomor) use ($juara): array {
+    $hasil = ['juara' => [], 'belum' => [], 'batal' => []];
+
+    foreach ($nomor as $n) {
+        $hasil[! $n['dilombakan'] ? 'batal' : (($juara[$n['id']] ?? []) === [] ? 'belum' : 'juara')][] = $n;
+    }
+
+    return $hasil;
+};
+$judulKelompok = [
+    'juara' => ['Sudah ada juara', ikon('medal', 'size-5 shrink-0 text-yellow-600')],
+    'belum' => ['Juara belum ditetapkan', ikon('hourglass', 'size-5 shrink-0 text-gray-500')],
+    'batal' => ['Tidak dilombakan', ikon('circle-slash', 'size-5 shrink-0 text-gray-500')],
+];
 
 // "terbit 09.42"; hari lain ditambah tanggal singkat: "terbit 9 Des 09.42".
 $teksTerbit = static function (string $waktu) use ($kini): string {
@@ -122,33 +143,42 @@ $teksTerbit = static function (string $waktu) use ($kini): string {
                 <h2 class="text-2xl font-extrabold text-primary-900"><?= esc(Istilah::kelompokUmur($ku['nama'])) ?> <span class="text-base font-semibold text-gray-600">(<?= count($ku['nomor']) ?> nomor)</span></h2>
                 <?= ikon('chevron-down', 'size-6 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>
             </summary>
-            <ul class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                <?php foreach ($ku['nomor'] as $n) : ?>
-                    <?php $n = Istilah::nomor($n); // nama nomor dengan label Putra/Putri/Mix (F15-13) ?>
-                    <?php // Satu tautan per kartu: tautan judul melebar ke seluruh kartu (after:inset-0). ?>
-                    <li class="relative flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-lembut focus-within:ring-4 focus-within:ring-primary-300 hover:border-primary-300" data-hasil-nomor="<?= (int) $n['id'] ?>">
-                        <h3 class="text-lg font-bold"><a class="inline-flex min-h-11 items-center break-words text-primary-800 after:absolute after:inset-0 after:rounded-2xl focus:outline-none" href="<?= site_url('hasil/' . $n['id']) ?>" data-tautan-kartu><?= esc($n['nama']) ?></a></h3>
-                        <?php if (! $n['dilombakan']) : ?>
-                            <?php // Nomor yang tidak dilombakan (F11-03). ?>
-                            <p class="mt-2 text-sm text-gray-700" data-tidak-dilombakan><?= esc($n['keterangan']) ?></p>
-                        <?php elseif (($juara[$n['id']] ?? []) === []) : ?>
-                            <p class="mt-2 text-sm text-gray-600">Juara belum ditetapkan. Lihat hasil semua babak.</p>
-                        <?php else : ?>
-                            <ol class="mt-3 space-y-2 text-sm">
-                                <?php foreach ($juara[$n['id']] as $j) : ?>
-                                    <li class="flex items-start gap-2">
-                                        <?= komponen('lencana', ['label' => 'Juara ' . ($romawi[$j['peringkat']] ?? $j['peringkat']), 'warna' => Klasemen::NAMA_MEDALI[$j['peringkat']] ?? 'abu', 'kelas' => 'mt-0.5 shrink-0']) ?>
-                                        <span class="min-w-0 break-words"><span class="font-semibold text-gray-900"><?= esc($j['nama']) ?></span><?= $n['jenis'] === 'beregu' ? '' : ' <span class="block text-gray-500">' . esc($j['sekolah']) . '</span>' ?></span>
-                                    </li>
-                                <?php endforeach ?>
-                            </ol>
-                        <?php endif ?>
-                        <?php if ($n['dilombakan']) : ?>
-                            <span class="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-primary-700" aria-hidden="true">Lihat semua babak<?= ikon('arrow-right', 'size-4') ?></span>
-                        <?php endif ?>
-                    </li>
-                <?php endforeach ?>
-            </ul>
+            <?php // Dipisah: sudah ada juara, juara belum ditetapkan, dan tidak dilombakan (F17-24, K349). ?>
+            <?php foreach ($kelompokKartu($ku['nomor']) as $kelompok => $daftarKartu) : ?>
+                <?php if ($daftarKartu === []) {
+                    continue;
+                } ?>
+                <section class="mt-4" aria-labelledby="judul-<?= $kelompok ?>-<?= $ku['id'] ?>" data-kelompok-hasil="<?= $kelompok ?>">
+                    <h3 class="flex items-center gap-2 text-base font-bold text-gray-800" id="judul-<?= $kelompok ?>-<?= $ku['id'] ?>"><?= $judulKelompok[$kelompok][1] ?><?= esc($judulKelompok[$kelompok][0]) ?> <span class="font-semibold text-gray-600">(<?= count($daftarKartu) ?>)</span></h3>
+                    <ul class="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        <?php foreach ($daftarKartu as $n) : ?>
+                            <?php $n = Istilah::nomor($n); // nama nomor dengan label Putra/Putri/Mix (F15-13) ?>
+                            <?php // Satu tautan per kartu: tautan judul melebar ke seluruh kartu (after:inset-0). ?>
+                            <li class="relative flex flex-col rounded-2xl border p-5 shadow-lembut focus-within:ring-4 focus-within:ring-primary-300 hover:border-primary-300 <?= $kelompok === 'juara' ? 'border-gray-200 bg-white' : 'border-gray-200 bg-gray-50' ?>" data-hasil-nomor="<?= (int) $n['id'] ?>">
+                                <h4 class="text-lg font-bold"><a class="inline-flex min-h-11 items-center break-words text-primary-800 after:absolute after:inset-0 after:rounded-2xl focus:outline-none" href="<?= site_url('hasil/' . $n['id']) ?>" data-tautan-kartu><?= esc($n['nama']) ?></a></h4>
+                                <?php if (! $n['dilombakan']) : ?>
+                                    <?php // Nomor yang tidak dilombakan (F11-03). ?>
+                                    <p class="mt-2 text-sm text-gray-700" data-tidak-dilombakan><?= esc($n['keterangan']) ?></p>
+                                <?php elseif (($juara[$n['id']] ?? []) === []) : ?>
+                                    <p class="mt-2 text-sm text-gray-600">Juara belum ditetapkan. Lihat hasil babak yang sudah selesai.</p>
+                                <?php else : ?>
+                                    <ol class="mt-3 space-y-2 text-sm">
+                                        <?php foreach ($juara[$n['id']] as $j) : ?>
+                                            <li class="flex items-start gap-2">
+                                                <?= komponen('lencana', ['label' => 'Juara ' . ($romawi[$j['peringkat']] ?? $j['peringkat']), 'warna' => Klasemen::NAMA_MEDALI[$j['peringkat']] ?? 'abu', 'kelas' => 'mt-0.5 shrink-0']) ?>
+                                                <span class="min-w-0 break-words"><span class="font-semibold text-gray-900"><?= esc($j['nama']) ?></span><?= $n['jenis'] === 'beregu' ? '' : ' <span class="block text-gray-500">' . esc($j['sekolah']) . '</span>' ?></span>
+                                            </li>
+                                        <?php endforeach ?>
+                                    </ol>
+                                <?php endif ?>
+                                <?php if ($n['dilombakan']) : ?>
+                                    <span class="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-primary-700" aria-hidden="true">Lihat semua babak<?= ikon('arrow-right', 'size-4') ?></span>
+                                <?php endif ?>
+                            </li>
+                        <?php endforeach ?>
+                    </ul>
+                </section>
+            <?php endforeach ?>
         </details>
     <?php endforeach ?>
 

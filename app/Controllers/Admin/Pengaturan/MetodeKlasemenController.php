@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin\Pengaturan;
 
 use App\Controllers\BaseController;
+use App\Libraries\Hasil\DokumenHasil;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\MetodeKlasemen;
@@ -21,11 +22,29 @@ use CodeIgniter\HTTP\ResponseInterface;
  *   `Klasemen.gabungan`. Bila isian `klasemen` tidak dikirim, gabungan lama
  *   tidak berubah.
  *
+ * - Isi dokumen hasil (F17-27, K351): tanda CR dan teks "Peringkat gabungan
+ *   semua heat" di dokumen (`DokumenHasil`, `DokumenHasil.*`).
+ *
  * Dibaca `HasilLomba::klasemen()` untuk halaman klasemen admin, publik,
  * unduhan, videotron, dan FAQ.
  */
 class MetodeKlasemenController extends BaseController
 {
+    /**
+     * Label sakelar di jendela perubahan.
+     */
+    private const NYALA = ['1' => 'Tampil', '0' => 'Tidak tampil'];
+
+    /**
+     * Sakelar isi dokumen hasil sebagai '1'/'0' untuk jendela perubahan (F17-27).
+     *
+     * @return array{tanda_rekor: string, teks_gabungan: string}
+     */
+    private static function sakelarDokumen(): array
+    {
+        return ['tanda_rekor' => DokumenHasil::tandaRekor() ? '1' : '0', 'teks_gabungan' => DokumenHasil::teksGabungan() ? '1' : '0'];
+    }
+
     public function index(): string
     {
         return $this->tampilkan(MetodeKlasemen::metode(), array_map('strval', MetodeKlasemen::poin()), self::nomorKlasemen(MetodeKlasemen::susunan()));
@@ -55,7 +74,7 @@ class MetodeKlasemenController extends BaseController
             return $this->tampilkan($metode, $poin, $nomor, $galat);
         }
 
-        $lama = ['metode' => MetodeKlasemen::metode(), 'poin' => MetodeKlasemen::poin(), 'gabungan' => (string) json_encode(MetodeKlasemen::susunan()), 'status' => MetodeKlasemen::status()];
+        $lama = ['metode' => MetodeKlasemen::metode(), 'poin' => MetodeKlasemen::poin(), 'gabungan' => (string) json_encode(MetodeKlasemen::susunan()), 'status' => MetodeKlasemen::status()] + self::sakelarDokumen();
 
         MetodeKlasemen::simpan($metode, $poin);
 
@@ -67,7 +86,12 @@ class MetodeKlasemenController extends BaseController
             MetodeKlasemen::simpanGabungan($gabungan);
         }
 
-        $baru = ['metode' => MetodeKlasemen::metode(), 'poin' => MetodeKlasemen::poin(), 'gabungan' => (string) json_encode(MetodeKlasemen::susunan()), 'status' => MetodeKlasemen::status()];
+        // Isi dokumen hasil (F17-27, K351); hanya bila bagiannya ikut terkirim.
+        if ($this->request->getPost('dokumen') === '1') {
+            DokumenHasil::simpan($this->request->getPost('tanda_rekor') === '1', $this->request->getPost('teks_gabungan') === '1');
+        }
+
+        $baru = ['metode' => MetodeKlasemen::metode(), 'poin' => MetodeKlasemen::poin(), 'gabungan' => (string) json_encode(MetodeKlasemen::susunan()), 'status' => MetodeKlasemen::status()] + self::sakelarDokumen();
 
         return redirect()->to('admin/pengaturan/hasil')->with('pesan_jendela', JendelaPesan::simpan(
             'Pengaturan hasil disimpan',
@@ -76,6 +100,8 @@ class MetodeKlasemenController extends BaseController
                 'poin'     => 'Poin per peringkat',
                 'gabungan' => ['Gabungan kelompok umur di klasemen', 'ringkas'],
                 'status'   => ['Status klasemen', Klasemen::STATUS],
+                'tanda_rekor'   => ['Tanda CR di dokumen', self::NYALA],
+                'teks_gabungan' => ['Teks peringkat gabungan di dokumen', self::NYALA],
             ]),
             'Metode klasemen: ' . Klasemen::METODE[$metode] . '.',
         ));
@@ -132,6 +158,10 @@ class MetodeKlasemenController extends BaseController
             // Status klasemen dan nomor yang belum selesai (F17-10, K337).
             'status'       => $this->statusKiriman() ?? MetodeKlasemen::status(),
             'belum'        => (new HasilLomba())->nomorBelumSelesai(),
+            'dokumen'      => [
+                'tanda_rekor'   => $this->request->getPost('dokumen') === '1' ? $this->request->getPost('tanda_rekor') === '1' : DokumenHasil::tandaRekor(),
+                'teks_gabungan' => $this->request->getPost('dokumen') === '1' ? $this->request->getPost('teks_gabungan') === '1' : DokumenHasil::teksGabungan(),
+            ],
         ]);
     }
 

@@ -35,7 +35,7 @@ $anggota           = array_column(MenuAdmin::anggota($pengaturan), 'alamat');
 $halamanPengaturan = array_values(array_filter(BerandaPengaturanController::daftarHalaman(), static fn (array $butir): bool => in_array($butir['alamat'], $anggota, true)));
 
 // Ikon dari `daftarHalaman()`; tulis juga di sini supaya masuk sprite.
-// ikon-sprite: calendar-days door-open users trophy landmark app-window clock download phone circle-help images megaphone message-square-text bot table award monitor clipboard-pen book-open languages database-backup user-cog
+// ikon-sprite: calendar-days door-open users trophy landmark app-window clock download phone circle-help images megaphone message-square-text bot table award split monitor clipboard-pen book-open languages database-backup user-cog
 ?>
 <?= komponen('tab', [
     'label'        => 'Navigasi pengaturan',

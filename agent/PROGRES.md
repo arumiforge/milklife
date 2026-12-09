@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 9 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 selesai, K330–K345; F17-21 sampai F17-23 Trilomba satu Final dan satu tabel, heat bergiliran lari dan estafet, hasil regu tanpa anggota, K346–K348; F17-09 direncanakan)
+Diperbarui: 9 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 selesai, K330–K345; F17-21 sampai F17-23 Trilomba satu Final dan satu tabel, heat bergiliran lari dan estafet, hasil regu tanpa anggota, K346–K348; F17-24 hasil publik bergaya buku, K349; F17-25 sampai F17-29 aturan bagi babak, kolom babak sebelumnya, sakelar dokumen, unduhan per babak, klasemen sementara beranda, K350–K354; F17-09 direncanakan)
 
 ## Sedang berjalan
 
@@ -30,6 +30,12 @@ Diperbarui: 9 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 seles
 | F17-21 Trilomba utuh: satu Final, jadwal ikut komponen, satu tabel ([berkas](tugas/F17-21-trilomba-satu-final-satu-tabel.md), K346) | menunggu tinjauan | Tanpa migrasi. Satu PR bersama F17-22 dan F17-23. |
 | F17-22 Babak lanjutan lari dan estafet bergiliran ([berkas](tugas/F17-22-heat-bergiliran-lari-estafet.md), K347) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-21. Setelah deploy: Semi final yang sudah dibagi dan belum dikunci, bagi ulang. |
 | F17-23 Hasil regu tanpa nama anggota ([berkas](tugas/F17-23-hasil-regu-tanpa-anggota.md), K348) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-21. |
+| F17-24 Hasil publik tanpa komponen Trilomba, kartu dipisah, Hasil Lengkap bergaya buku ([berkas](tugas/F17-24-hasil-publik-buku.md), K349) | menunggu tinjauan | Tanpa migrasi. |
+| F17-25 Menu Aturan bagi babak ([berkas](tugas/F17-25-aturan-bagi-babak.md), K350) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-24. Setelah deploy: Final yang sudah dibagi dan belum dikunci, bagi ulang supaya lintasan 4, 5, 3, 6, 2, 7, 1, 8 dipakai. |
+| F17-26 Peringkat dan hasil babak sebelumnya di halaman heat ([berkas](tugas/F17-26-kolom-babak-sebelumnya.md), K352) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-24. |
+| F17-27 Sakelar tanda CR dan teks peringkat gabungan di dokumen ([berkas](tugas/F17-27-sakelar-dokumen-hasil.md), K351) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-24. |
+| F17-28 Unduhan per babak dan babak buka-tutup ([berkas](tugas/F17-28-unduhan-per-babak.md), K353) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-24. |
+| F17-29 Klasemen sementara sampai semua nomor selesai, kartu beranda ([berkas](tugas/F17-29-klasemen-sementara-beranda.md), K354) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-24. |
 | F17-20 Kotak Hasil gabungan hanya di Trilomba utuh ([berkas](tugas/F17-20-penjaga-hasil-gabungan.md), K330) | selesai | Tanpa migrasi. PR bersama F17-10. Setelah deploy: pilih komponen di Trilomba putra dan putri KU 12, bukan di nomor komponennya. |
 
 Tahap 15 dan 16 menunggu deploy.

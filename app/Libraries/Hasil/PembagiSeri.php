@@ -20,13 +20,12 @@ use Random\Randomizer;
  *   lintasan unggulan. Bawaan World Athletics untuk 8 lintasan: empat
  *   pertama diundi di lintasan 3–6, dua berikutnya di 7–8, dua terakhir di
  *   1–2 (`3,4,5,6;7,8;1,2`). Sistem tidak menghitung siapa yang lolos (K197).
- * - **Babak lanjutan lari dan estafet** (`bagiBergiliran()`, F17-22,
- *   K347, aturan panitia): peringkat babak sebelumnya dibagi bergiliran
- *   lurus, dua heat = heat 1 peringkat 1, 3, 5, …, heat 2 peringkat 2, 4,
- *   6, …; tiga heat = 1, 4, 7, … / 2, 5, 8, … / 3, 6, 9, …. Lintasan tiap
- *   heat diacak di 1 sampai jumlah pesertanya, seperti babak pertama.
- *   Berlaku untuk nomor bernama Lari atau Estafet (`pakaiBergiliran()`);
- *   Kanga's Escape, Formula 1, dan lainnya tetap zig-zag unggulan.
+ * - **Babak lanjutan menurut aturan bagi babak** (`bagiAturan()`, F17-25,
+ *   K350): bila aturan di Pengaturan > Aturan bagi babak cocok
+ *   (`AturanBagi::pilih()`), heat dibagi bergiliran lurus atau zig-zag dan
+ *   lintasan diacak, tetap menurut peringkat, atau kelompok diundi. Bawaan:
+ *   lari dan estafet bergiliran dengan lintasan diacak (K347), Final satu
+ *   heat lintasan tetap 4,5,3,6,2,7,1,8.
  * - **Tanpa lintasan** (data lama sebelum cara start): nomor urut tampil
  *   1, 2, … diacak; `tempat` = peserta per kelompok, 0 = semua satu kelompok.
  * - **Start bersama** (`bagiBersama()`, F15-09, K272): urut BIB, dibagi ke
@@ -468,18 +467,27 @@ final class PembagiSeri
     }
 
     /**
-     * Babak lanjutan lari dan estafet (F17-22, K347, aturan panitia): peserta
-     * ke-i (urut peringkat babak sebelumnya) masuk heat ke-(i mod n), jadi
-     * dua heat berisi peringkat ganjil dan genap. Lintasan tiap heat diacak
-     * berbenih di 1 sampai jumlah pesertanya (seperti K333).
+     * Babak lanjutan menurut aturan bagi babak (F17-25, K350; `AturanBagi`).
+     * Peserta urut peringkat babak sebelumnya dibagi ke heat:
+     * - `bergiliran`: peserta ke-i masuk heat ke-(i mod n), jadi dua heat
+     *   berisi peringkat ganjil dan genap (aturan panitia K347);
+     * - `zigzag`: 1, 2, …, n, n, …, 1 seperti `bagiUnggulan()`.
+     * Lintasan di tiap heat, urut peringkat di heat itu:
+     * - `acak`: diacak berbenih di 1 sampai banyak peserta heat (K333);
+     * - `tetap`: lintasan ke-j daftar `$urutan` untuk peserta ke-j (misalnya
+     *   4,5,3,6,2,7,1,8);
+     * - `undian`: kelompok `$urutan` dipisah titik koma, diundi di dalamnya.
+     * Lintasan di atas `$tempat` dilewati; yang tidak disebut di `$urutan`
+     * dipakai sesudahnya, urut naik.
      *
      * @param list<string> $peringkat kunci peserta urut peringkat babak sebelumnya
      *
      * @return array<string, array{seri: int, lintasan: int}>
      */
-    public static function bagiBergiliran(array $peringkat, int $tempat, int $benih, ?int $jumlahSeri = null): array
+    public static function bagiAturan(array $peringkat, int $tempat, int $benih, ?int $jumlahSeri, string $heat, string $lintasan, string $urutan = ''): array
     {
-        $n = count($peringkat);
+        $peringkat = array_values($peringkat);
+        $n         = count($peringkat);
 
         if ($n === 0) {
             return [];
@@ -489,16 +497,50 @@ final class PembagiSeri
         $jumlahSeri = self::seriSah($n, $tempat, $jumlahSeri);
         $seri       = array_fill(0, $jumlahSeri, []);
 
-        foreach (array_values($peringkat) as $i => $kunci) {
-            $seri[$i % $jumlahSeri][] = $kunci;
+        if ($heat === 'zigzag') {
+            $sisa = self::ukuranSeri($n, $jumlahSeri);
+            $i    = 0;
+            $arah = 1;
+
+            foreach ($peringkat as $kunci) {
+                for ($coba = 0; $coba < 2 * $jumlahSeri && $sisa[$i] <= 0; $coba++) {
+                    [$i, $arah] = self::langkahZigzag($i, $arah, $jumlahSeri);
+                }
+
+                $seri[$i][] = $kunci;
+                $sisa[$i]--;
+                [$i, $arah] = self::langkahZigzag($i, $arah, $jumlahSeri);
+            }
+        } else {
+            foreach ($peringkat as $i => $kunci) {
+                $seri[$i % $jumlahSeri][] = $kunci;
+            }
         }
 
-        $hasil = [];
+        $kelompok = $lintasan === 'acak' ? [] : self::kelompokAturan($urutan, max($tempat, 1), $lintasan === 'tetap');
+        $hasil    = [];
 
         foreach ($seri as $s => $anggota) {
-            foreach ($acak->shuffleArray(range(1, max(1, count($anggota)))) as $j => $lajur) {
-                if (isset($anggota[$j])) {
+            if ($lintasan === 'acak') {
+                foreach ($acak->shuffleArray(range(1, max(1, count($anggota)))) as $j => $lajur) {
+                    if (isset($anggota[$j])) {
+                        $hasil[$anggota[$j]] = ['seri' => $s + 1, 'lintasan' => $lajur];
+                    }
+                }
+
+                continue;
+            }
+
+            $j = 0;
+
+            foreach ($kelompok as $isi) {
+                foreach ($acak->shuffleArray($isi) as $lajur) {
+                    if ($j >= count($anggota)) {
+                        break 2;
+                    }
+
                     $hasil[$anggota[$j]] = ['seri' => $s + 1, 'lintasan' => $lajur];
+                    $j++;
                 }
             }
         }
@@ -507,24 +549,49 @@ final class PembagiSeri
     }
 
     /**
-     * Nomor ini memakai pembagian bergiliran di babak lanjutan (F17-22,
-     * K347)? Lari individu dan estafet: hasil waktu dan nama memuat "Lari"
-     * atau "Estafet". Murni.
+     * Kelompok lintasan aturan bagi babak: isian `$urutan` (kelompok dipisah
+     * titik koma; `$tetap` = setiap lintasan kelompok sendiri), lintasan di
+     * atas `$tempat` dan yang berulang dilewati, lintasan yang tidak disebut
+     * menjadi kelompok terakhir (atau satu per kelompok bila `$tetap`), urut
+     * naik. Murni.
      *
-     * @param array<string, mixed> $nomor `HasilLomba::nomor()`
+     * @return list<list<int>>
      */
-    public static function pakaiBergiliran(array $nomor): bool
+    public static function kelompokAturan(string $urutan, int $tempat, bool $tetap): array
     {
-        return ($nomor['jenis_hasil'] ?? null) === JenisHasil::WAKTU
-            && preg_match('/\b(lari|estafet)\b/iu', (string) ($nomor['nama'] ?? '')) === 1;
+        $kelompok = [];
+        $pakai    = [];
+
+        foreach (explode(';', $urutan) as $bagian) {
+            $isi = [];
+
+            foreach (array_map('intval', preg_split('/[\s,]+/', $bagian, -1, PREG_SPLIT_NO_EMPTY) ?: []) as $lajur) {
+                if ($lajur >= 1 && $lajur <= $tempat && ! isset($pakai[$lajur])) {
+                    $pakai[$lajur] = true;
+                    $isi[]         = $lajur;
+                }
+            }
+
+            if ($isi !== []) {
+                array_push($kelompok, ...($tetap ? array_map(static fn (int $l): array => [$l], $isi) : [$isi]));
+            }
+        }
+
+        $sisa = array_values(array_diff(range(1, $tempat), array_keys($pakai)));
+
+        if ($sisa !== []) {
+            array_push($kelompok, ...($tetap ? array_map(static fn (int $l): array => [$l], $sisa) : [$sisa]));
+        }
+
+        return $kelompok;
     }
 
     /**
      * Babak lanjutan: unggulan dari urutan centang panitia. Seri diisi
      * zig-zag (1, 2, …, n, n, …, 1); di tiap seri peserta terbaik mendapat
      * kelompok lintasan pertama (diundi di dalam kelompok), dan seterusnya.
-     * Nomor tanpa lintasan: urutan tampil diacak. Lari dan estafet memakai
-     * `bagiBergiliran()` (F17-22).
+     * Nomor tanpa lintasan: urutan tampil diacak. Babak yang punya aturan
+     * bagi babak memakai `bagiAturan()` (F17-25).
      *
      * @param list<string> $peringkat kunci peserta, urut centang (peringkat isian babak sebelumnya)
      *
@@ -700,7 +767,7 @@ final class PembagiSeri
     /**
      * Banyak seri yang dipakai: isian admin bila muat, selain itu paling sedikit.
      */
-    private static function seriSah(int $peserta, int $tempat, ?int $diminta): int
+    public static function seriSah(int $peserta, int $tempat, ?int $diminta): int
     {
         $paling = self::jumlahSeri($peserta, $tempat);
 

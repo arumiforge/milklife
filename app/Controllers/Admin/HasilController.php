@@ -341,15 +341,19 @@ class HasilController extends BaseController
             throw PageNotFoundException::forPageNotFound('Unduhan satu tabel hanya untuk Trilomba.');
         }
 
-        $unduhan = new UnduhanHasil($nomor, $this->hasil->semuaBabak($nomor), $gabungan, $satuTabel);
+        // Satu babak saja bila dipilih (`?babak=`, F17-28, K353).
+        $pilihan = $this->request->getGet('babak');
+        $babak   = UnduhanHasil::pilihBabak($this->hasil->semuaBabak($nomor), $pilihan) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan di nomor ini.');
+        $satu    = $pilihan === null || $pilihan === '' ? null : (string) $babak[0]['nama'];
+        $unduhan = new UnduhanHasil($nomor, $babak, $gabungan, $satuTabel, $satu);
 
         if ($jenis === 'excel') {
-            return $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx', $gabungan, $satuTabel));
+            return $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx', $gabungan, $satuTabel, $satu));
         }
 
         return $this->response
             ->setContentType('application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf', $gabungan, $satuTabel) . '"')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf', $gabungan, $satuTabel, $satu) . '"')
             ->setHeader('Cache-Control', 'no-store')
             ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }

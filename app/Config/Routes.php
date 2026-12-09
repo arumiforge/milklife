@@ -586,6 +586,10 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         // ---------- Metode klasemen, Pengaturan > Hasil (F9-11) ----------
         $routes->get('hasil', 'MetodeKlasemenController::index');
         $routes->post('hasil', 'MetodeKlasemenController::simpan');
+        // Aturan bagi heat dan lintasan babak lanjutan (F17-25, K350).
+        $routes->get('aturan-bagi', 'AturanBagiController::index');
+        $routes->post('aturan-bagi', 'AturanBagiController::simpan');
+        $routes->post('aturan-bagi/bawaan', 'AturanBagiController::bawaan');
         // ---------- Akhir metode klasemen (F9-11) ----------
 
         // ---------- Akun juri dan wasit (F11-16, K181, K223) ----------

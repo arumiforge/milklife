@@ -167,6 +167,71 @@ final class HasilLomba
     }
 
     /**
+     * Id nomor gabungan bila nomor ini komponennya (F17-01, K330), selain
+     * itu `null`. Dipakai halaman publik untuk mengalihkan nomor komponen ke
+     * Trilomba gabungannya (F17-24, K349).
+     */
+    public function gabunganDari(int $id): ?int
+    {
+        $baris = $this->db->table('nomor_lomba')->select('gabung_ke')->where('id', $id)->get()->getRowArray();
+
+        $gabung = $baris['gabung_ke'] ?? null;
+
+        if (! is_numeric($gabung)) {
+            return null;
+        }
+
+        $ada = $this->db->table('nomor_lomba')->where('id', (int) $gabung)->countAllResults() > 0;
+
+        return self::gabungKe($gabung, $id, $ada ? [(int) $gabung => true] : []);
+    }
+
+    /**
+     * Id semua nomor komponen yang sah (F17-01, K330): id => true. Nomor ini
+     * tidak tampil di hasil publik; juaranya diumumkan lewat nomor gabungan
+     * (F17-24, K349).
+     *
+     * @return array<int, true>
+     */
+    public function idKomponen(): array
+    {
+        $semua   = $this->db->table('nomor_lomba')->select('id, gabung_ke')->get()->getResultArray();
+        $semuaId = array_flip(array_map('intval', array_column($semua, 'id')));
+        $hasil   = [];
+
+        foreach ($semua as $n) {
+            if (self::gabungKe($n['gabung_ke'] ?? null, (int) $n['id'], $semuaId) !== null) {
+                $hasil[(int) $n['id']] = true;
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * `daftarNomor()` tanpa nomor komponen (F17-24, K349), murni; kelompok
+     * umur yang menjadi kosong dilewati.
+     *
+     * @param list<array{id: int, nama: string, nomor: list<array<string, mixed>>}> $kelompokUmur
+     *
+     * @return list<array{id: int, nama: string, nomor: list<array<string, mixed>>}>
+     */
+    public static function tanpaKomponen(array $kelompokUmur): array
+    {
+        $hasil = [];
+
+        foreach ($kelompokUmur as $ku) {
+            $ku['nomor'] = array_values(array_filter($ku['nomor'], static fn (array $n): bool => ($n['gabung_ke'] ?? null) === null));
+
+            if ($ku['nomor'] !== []) {
+                $hasil[] = $ku;
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
      * Ada nomor yang hasilnya sudah terbit? (tautan Hasil di halaman publik)
      */
     public function adaTerbit(): bool

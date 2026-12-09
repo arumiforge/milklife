@@ -1,7 +1,10 @@
 <?php
 
+use App\Libraries\Hasil\BukuHasil;
+use App\Libraries\Hasil\DokumenHasil;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\LembarResmi;
+use App\Libraries\Hasil\UnduhanHasil;
 use App\Libraries\Istilah;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use Tests\Support\HasilBukuContoh;
@@ -12,8 +15,9 @@ use Tests\Support\UjiBasisData;
 /**
  * Hasil di web bergaya lembar resmi (F15-16, K274 butir 6, K290): halaman
  * hasil per nomor bawaan lembar resmi dengan tombol Tampilan biasa, halaman
- * publik Hasil Lengkap (hanya nomor terbit, daftar isi per hari, unduh Buku
- * Hasil PDF), lembar di bingkai geser tanpa kolom tersembunyi, dan huruf
+ * publik Hasil Lengkap (hanya nomor terbit, tata letak buku dengan daftar
+ * isi di samping, unduh Buku Hasil PDF), halaman Hasil dipisah sudah ada
+ * juara dan belum (F17-24), lembar di bingkai geser tanpa kolom tersembunyi, dan huruf
  * Courier New dari perangkat pengunjung tanpa berkas huruf di web. Semua
  * nama dan NISN karangan.
  *
@@ -189,15 +193,28 @@ final class HasilLengkapTest extends UjiBasisData
         $this->assertSame('Event 1', trim($xpath->query('//li[@data-event-lengkap]//summary/span[1]')->item(0)->textContent));
         $this->assertSame(1, $xpath->query('//*[@data-alat-event][@hidden][.//input[@type="search"][@data-cari-event]][.//button[@data-buka-semua-event]][.//button[@data-tutup-semua-event]]')->length);
 
-        // Daftar isi hari itu, urut jam lalu kode, menaut ke babak di lembar.
+        // Tata letak buku (F17-24): daftar isi dan alat cari di sisi kiri, alat di bawah daftar isi; lembar selebar kolomnya.
+        $this->assertSame(1, $xpath->query('//*[@data-buku-hasil]/aside[@data-sisi-buku][*[1][self::details[@data-daftar-isi]]][*[2][@data-alat-event]]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-daftar-isi]//nav[@data-daftar-isi-gulir]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-buku-hasil]//*[@data-bingkai-resmi][contains(@class, "max-w-5xl")]')->length);
+
+        // Daftar isi hari itu urut nomor seperti isinya: Event n, lalu babaknya dengan kode dan jam.
         $this->assertSame([self::RABU], array_map(static fn (DOMElement $s): string => $s->getAttribute('data-hari'), iterator_to_array($xpath->query('//*[@data-daftar-isi]//section[@data-hari]'))));
-        $kode = static fn (DOMXPath $x): array => array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//*[@data-daftar-isi]//a[@data-isi-babak]/span[1]')));
-        $this->assertSame(['Kode 101', 'Kode 102', 'Kode 103', 'Kode 104'], $kode($xpath));
-        $this->assertSame(['Kode 105', 'Kode 106', 'Kode 107'], $kode($kamis));
+        $nomorIsi = static fn (DOMXPath $x): array => array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//*[@data-daftar-isi]//a[@data-isi-nomor]/span[1]')));
+        $this->assertSame(['Event 1', 'Event 2', 'Event 3', 'Event 5'], $nomorIsi($xpath));
+        $this->assertSame(['Event 1', 'Event 4', 'Event 6'], $nomorIsi($kamis));
+        $kode = static fn (DOMXPath $x): array => array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//*[@data-daftar-isi]//a[@data-isi-babak]/span[2]')));
+        $this->assertSame(['Kode 101 · 08.00', 'Kode 102 · 08.00', 'Kode 103 · 08.00', 'Kode 104 · 08.00'], $kode($xpath));
+        $this->assertSame(['Kode 105 · 08.00', 'Kode 106 · 08.00', 'Kode 107 · 08.00'], $kode($kamis));
 
         foreach ([$xpath, $kamis] as $x) {
             foreach ($x->query('//a[@data-isi-babak]') as $a) {
                 $this->assertSame(1, $x->query('//*[@data-lembar-resmi]//*[@id="' . substr($a->getAttribute('href'), 1) . '"]')->length, $a->getAttribute('href'));
+                $this->assertSame(1, $x->query('//li[@data-event-lengkap="' . $a->getAttribute('data-isi-event') . '"]//*[@id="' . substr($a->getAttribute('href'), 1) . '"]')->length, 'Babak di nomornya.');
+            }
+
+            foreach ($x->query('//a[@data-isi-nomor]') as $a) {
+                $this->assertSame(1, $x->query('//li[@data-event-lengkap="' . $a->getAttribute('data-isi-nomor') . '"]/details[@id="' . substr($a->getAttribute('href'), 1) . '"]')->length, $a->getAttribute('href'));
             }
         }
 
@@ -233,20 +250,128 @@ final class HasilLengkapTest extends UjiBasisData
         delete_files(App\Libraries\Hasil\BukuHasil::FOLDER_TEMBOLOK);
     }
 
-    public function testDaftarPerHariUrutJamLaluKode(): void
+    public function testTerbitSajaDanHasilDipisahSudahAdaJuaraDanBelum(): void
     {
-        $babak = static fn (int $id, ?string $tanggal, ?string $jam, ?int $kode): array => ['id' => $id, 'nama' => 'Final', 'tanggal' => $tanggal, 'jam' => $jam, 'kode' => $kode];
-        $event = [
-            ['no' => 1, 'judul' => 'KU 10 Putra Lari 60 m', 'babak' => [$babak(1, '2026-12-10', '09:00', 110), $babak(2, null, null, null)]],
-            ['no' => 2, 'judul' => 'KU 10 Putri Lari 60 m', 'babak' => [$babak(3, '2026-12-10', '08:00', 120), $babak(4, '2026-12-09', null, 101), $babak(5, '2026-12-10', '09:00', 105)]],
-        ];
-
-        $daftar = LembarResmi::daftarPerHari($event);
-        $this->assertSame(['2026-12-09', '2026-12-10', null], array_column($daftar, 'tanggal'));
-        $this->assertSame([3, 5, 1], array_column($daftar[1]['babak'], 'id'));
-        $this->assertSame([2], array_column($daftar[2]['babak'], 'id'));
-        $this->assertSame('KU 10 Putri Lari 60 m', $daftar[0]['babak'][0]['nomor']);
         $this->assertSame([['no' => 1, 'babak' => [1]]], LembarResmi::terbit([['no' => 1, 'babak' => [1]], ['no' => 2, 'babak' => []]]));
+
+        // Final Lari 60 m putri tanpa peringkat: juara belum ditetapkan (F17-24, K349).
+        $this->siapkanHasil();
+        $this->db->table('hasil')->where('babak_id', $this->babak['putri'])->update(['peringkat' => null]);
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['tidak_dilombakan' => 1, 'alasan_tidak_dilombakan' => 'Peserta kurang']);
+        $xpath = $this->xpathDari($this->get('hasil'));
+        $kartu = static fn (string $kelompok): array => array_map(static fn (DOMElement $e): int => (int) $e->getAttribute('data-hasil-nomor'), iterator_to_array($xpath->query('//*[@data-hasil-ku]//section[@data-kelompok-hasil="' . $kelompok . '"]//li[@data-hasil-nomor]')));
+
+        $this->assertContains($this->idInduk['lari60putra'], $kartu('juara'));
+        $this->assertSame([$this->idInduk['lari60putri']], $kartu('belum'));
+        $this->assertSame([$this->idInduk['frog']], $kartu('batal'));
+        $this->assertNotContains($this->idInduk['lari60putri'], $kartu('juara'));
+
+        // Urutan bagian dalam satu KU: sudah ada juara dulu.
+        $ku10 = $xpath->query('//*[@data-hasil-ku][.//li[@data-hasil-nomor="' . $this->idInduk['lari60putri'] . '"]]')->item(0);
+        $this->assertSame(['juara', 'belum', 'batal'], array_map(static fn (DOMElement $e): string => $e->getAttribute('data-kelompok-hasil'), iterator_to_array($xpath->query('.//section[@data-kelompok-hasil]', $ku10))));
+        $this->assertSame('Juara belum ditetapkan (1)', preg_replace('/\s+/', ' ', trim($xpath->query('.//section[@data-kelompok-hasil="belum"]/h3', $ku10)->item(0)->textContent)));
+    }
+
+    public function testTeksPeringkatGabunganDanTandaCrBisaDimatikanDiDokumen(): void
+    {
+        $this->siapkanHasil();
+        $data = (new BukuHasil())->data(null, $this->idInduk['lari60putra']);
+        $this->assertStringContainsString('Peringkat gabungan semua heat', BukuHasil::htmlNomor($data));
+
+        // Pengaturan > Aturan klasemen (F17-27, K351): kedua sakelar dimatikan.
+        $halaman = $this->bukaSebagaiAdmin('admin/pengaturan/hasil');
+        $this->assertSame(2, $this->xpathDari($halaman)->query('//*[@data-dokumen-hasil]//input[@type="checkbox"][@checked]')->length);
+        $simpan = $this->kirimSebagaiAdmin('admin/pengaturan/hasil', ['metode' => 'medali', 'poin' => ['7', '5', '4', '3', '2', '1', '0', '0'], 'dokumen' => '1']);
+        $simpan->assertRedirectTo(site_url('admin/pengaturan/hasil'));
+        $this->assertFalse(DokumenHasil::tandaRekor());
+        $this->assertFalse(DokumenHasil::teksGabungan());
+        $this->assertStringNotContainsString('Peringkat gabungan semua heat', BukuHasil::htmlNomor($data));
+
+        // Web tetap menulisnya.
+        $this->assertStringContainsString('Peringkat gabungan semua heat', (string) $this->get('hasil/lengkap')->getBody());
+
+        // Isian lama tanpa bagian dokumen tidak mengubah sakelar.
+        $this->kirimSebagaiAdmin('admin/pengaturan/hasil', ['metode' => 'medali', 'poin' => ['7', '5', '4', '3', '2', '1', '0', '0']]);
+        $this->assertFalse(DokumenHasil::teksGabungan());
+
+        $bersih = DokumenHasil::bersihkan(['event' => [['babak' => [['gabungan' => 'Peringkat gabungan semua heat.', 'heat' => [['baris' => [['rekor' => 'CR']]]]]]]]], false, true);
+        $this->assertSame('', $bersih['event'][0]['babak'][0]['heat'][0]['baris'][0]['rekor']);
+        $this->assertSame('Peringkat gabungan semua heat.', $bersih['event'][0]['babak'][0]['gabungan']);
+    }
+
+    public function testUnduhSatuBabakDanBabakBukaTutup(): void
+    {
+        $this->siapkanHasil();
+        $id    = $this->idInduk['lari60putra'];
+        $hasil = new HasilLomba();
+        $nomor = $hasil->nomor($id);
+        $semua = $hasil->semuaBabak($nomor);
+
+        // Pilihan babak (F17-28, K353): kosong = semua, id nomor ini = satu babak, lainnya ditolak.
+        $this->assertCount(2, UnduhanHasil::pilihBabak($semua, null));
+        $this->assertSame([$this->babak['final']], array_map('intval', array_column(UnduhanHasil::pilihBabak($semua, (string) $this->babak['final']), 'id')));
+        $this->assertNull(UnduhanHasil::pilihBabak($semua, '999999'));
+        $this->assertNull(UnduhanHasil::pilihBabak($semua, 'final'));
+
+        $hanyaPenyisihan = (new UnduhanHasil($nomor, UnduhanHasil::pilihBabak($semua, (string) $this->babak['penyisihan']), false, false, 'Penyisihan'))->html();
+        $this->assertStringContainsString('Penyisihan', $hanyaPenyisihan);
+        $this->assertStringNotContainsString('Hasil – Final', $hanyaPenyisihan);
+        $this->assertStringStartsWith('Hasil_KU10Lari60mputraFinal_', UnduhanHasil::namaBerkas($nomor, 'pdf', false, false, 'Final'));
+
+        // Panel: pilih babak dulu, lalu menu unduh; babak terakhir terbuka, lainnya tertutup.
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $id));
+        $this->assertSame(['', (string) $this->babak['penyisihan'], (string) $this->babak['final']], array_map(static fn (DOMElement $o): string => $o->getAttribute('value'), iterator_to_array($x->query('//select[@data-pilih-babak-unduh="unduh-hasil-nomor"]/option'))));
+        $this->assertSame(2, $x->query('//*[@id="unduh-hasil-nomor"]//a[contains(@href, "/pdf")]')->length);
+        $this->assertSame([false, true], array_map(static fn (DOMElement $d): bool => $d->hasAttribute('open'), iterator_to_array($x->query('//details[@data-isi-babak]'))));
+        $this->assertSame(2, $x->query('//*[@data-babak-semua]')->length);
+
+        $excel = $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $id . '/excel?babak=' . $this->babak['final']);
+        $excel->assertStatus(200);
+        $this->assertSame(1, count($this->lembarExcel($excel)), 'Excel hanya lembar Final.');
+        $this->assertDitolak(fn () => $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $id . '/pdf?babak=999999'));
+
+        // Publik dan daftar heat ikut bisa dipilih.
+        $publik = $this->xpathDari($this->get('hasil/' . $id));
+        $this->assertSame(3, $publik->query('//select[@data-pilih-babak-unduh="unduh-hasil-publik"]/option')->length);
+        $pdf = $this->get('hasil/' . $id . '/pdf?babak=' . $this->babak['penyisihan']);
+        $pdf->assertOK();
+        $this->assertStringContainsString('Penyisihan', $pdf->response()->getHeaderLine('Content-Disposition'));
+        $this->assertDitolak(fn () => $this->get('hasil/' . $id . '/excel?babak=abc'));
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/seri/nomor/' . $id))->query('//select[@data-pilih-babak-unduh="unduh-heat-nomor"]')->length);
+        $heat = $this->bukaSebagaiAdmin('admin/seri/nomor/' . $id . '/excel?babak=' . $this->babak['final']);
+        $heat->assertStatus(200);
+        $this->assertInstanceOf(CodeIgniter\HTTP\DownloadResponse::class, $heat->response());
+    }
+
+    private function assertDitolak(callable $buka): void
+    {
+        try {
+            $hasil = $buka();
+            $this->assertSame(404, $hasil->response()->getStatusCode());
+        } catch (PageNotFoundException $e) {
+            $this->assertSame('Babak tidak ditemukan di nomor ini.', $e->getMessage());
+        }
+    }
+
+    /**
+     * Nama lembar berkas Excel unduhan.
+     *
+     * @return list<string>
+     */
+    private function lembarExcel(CodeIgniter\Test\TestResponse $hasil): array
+    {
+        $tanggapan = $hasil->response();
+        $this->assertInstanceOf(CodeIgniter\HTTP\DownloadResponse::class, $tanggapan);
+        ob_start();
+        $tanggapan->sendBody();
+        $berkas = tempnam(sys_get_temp_dir(), 'hasil') . '.xlsx';
+        file_put_contents($berkas, (string) ob_get_clean());
+
+        try {
+            return PhpOffice\PhpSpreadsheet\IOFactory::load($berkas)->getSheetNames();
+        } finally {
+            unlink($berkas);
+        }
     }
 
     public function testHurufCourierNewDariPerangkatTanpaBerkasHuruf(): void

@@ -61,8 +61,12 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
         [$nomor['kelompok_umur'], site_url('hasil/' . App\Libraries\AlamatBersih::kelompokUmur((string) $nomor['kelompok_umur']))],
         [$nomor['nama']],
     ],
-    'aksi' => ! $dilombakan ? null : komponen('tombol_pdf', ['tambat' => 'tengah', 'href' => site_url('hasil/' . $nomor['id'] . '/pdf'), 'label' => 'Unduh PDF hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])])
-        . komponen('tombol_unduh', ['tambat' => 'tengah', 'jenis' => 'excel', 'href' => site_url('hasil/' . $nomor['id'] . '/excel'), 'label' => 'Unduh Excel hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])]),
+    // Pilih babak dulu, lalu unduh (F17-28, K353).
+    'aksi' => ! $dilombakan ? null : '<div class="flex flex-wrap items-center gap-2" id="unduh-hasil-publik">'
+        . view('hasil/_pilih_babak_unduh', ['babak' => $babak, 'sasaran' => 'unduh-hasil-publik', 'id' => 'babak-unduh-publik', 'padat' => true], ['saveData' => false])
+        . komponen('tombol_pdf', ['tambat' => 'tengah', 'href' => site_url('hasil/' . $nomor['id'] . '/pdf'), 'label' => 'Unduh PDF hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])])
+        . komponen('tombol_unduh', ['tambat' => 'tengah', 'jenis' => 'excel', 'href' => site_url('hasil/' . $nomor['id'] . '/excel'), 'label' => 'Unduh Excel hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])])
+        . '</div>',
 ], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-xl space-y-8 px-4 py-8 sm:py-10" data-hasil-nomor>
@@ -112,5 +116,8 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
 <?= $this->section('skrip') ?>
 <?php if ($dilombakan && $babak !== []) : ?>
     <script src="<?= aset('js/cari-atlet.js') ?>"></script>
+<?php endif ?>
+<?php if ($dilombakan && count($babak) > 1) : ?>
+    <script src="<?= aset('js/pilih-babak-unduh.js') ?>"></script>
 <?php endif ?>
 <?= $this->endSection() ?>

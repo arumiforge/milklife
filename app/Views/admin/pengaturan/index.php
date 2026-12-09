@@ -17,7 +17,7 @@
  */
 
 // Ikon dari `daftarHalaman()`; tulis juga di sini supaya masuk sprite.
-// ikon-sprite: calendar-days door-open users trophy landmark app-window clock download phone circle-help images table award monitor database-backup user-cog circle-check circle-alert
+// ikon-sprite: calendar-days door-open users trophy landmark app-window clock download phone circle-help images table award split monitor database-backup user-cog circle-check circle-alert
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 

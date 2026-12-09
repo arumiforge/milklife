@@ -198,9 +198,11 @@ final class Klasemen
     /**
      * Tandai klasemen sementara atau final (F17-10, K337). Murni.
      *
-     * Klasemen sementara selama ada nomor yang dilombakan di klasemen itu
-     * yang belum punya hasil Final terbit (status `otomatis`), atau selama
-     * admin menahannya (`sementara`); `final` memfinalkannya lebih awal.
+     * Klasemen sementara selama masih ada nomor yang dilombakan, di
+     * klasemen mana pun, yang belum punya hasil Final terbit (status
+     * `otomatis`; F17-29, K354: juara umum baru ditetapkan setelah semua
+     * pertandingan selesai), atau selama admin menahannya (`sementara`);
+     * `final` memfinalkannya lebih awal.
      * Klasemen sementara tidak punya juara umum (`juara_umum` null di semua
      * baris), peringkat sekolah tetap.
      *
@@ -208,7 +210,7 @@ final class Klasemen
      * @param list<array{kunci: string, label: string, kelompok_umur_id: list<int>}> $susunan  `susunan()`
      * @param list<array{kelompok_umur_id: int, kelompok_umur: string}>             $belum    nomor yang belum selesai
      *
-     * @return array<string, array<string, mixed>> tiap klasemen ditambah `sementara` dan `belum` (banyak nomor belum selesai)
+     * @return array<string, array<string, mixed>> tiap klasemen ditambah `sementara`, `belum` (banyak nomor klasemen itu belum selesai), dan `belum_semua` (banyak nomor semua klasemen belum selesai)
      */
     public static function tandaiStatus(array $klasemen, array $susunan, array $belum, string $status = 'otomatis'): array
     {
@@ -233,7 +235,7 @@ final class Klasemen
             $sementara = match ($status) {
                 'final'     => false,
                 'sementara' => true,
-                default     => $sisa > 0,
+                default     => $belum !== [],
             };
 
             if ($sementara) {
@@ -242,7 +244,7 @@ final class Klasemen
                 }
             }
 
-            $klasemen[$kunci] = $k + ['sementara' => $sementara, 'belum' => $sisa];
+            $klasemen[$kunci] = $k + ['sementara' => $sementara, 'belum' => $sisa, 'belum_semua' => count($belum)];
         }
 
         return $klasemen;
@@ -269,9 +271,15 @@ final class Klasemen
     {
         $juara = $label === 'laporan' ? Istilah::laporan('juara_umum') : Istilah::web('juara_umum');
         $belum = (int) ($k['belum'] ?? 0);
+        $semua = (int) ($k['belum_semua'] ?? $belum);
 
-        return $belum > 0
-            ? 'Klasemen sementara: ' . $belum . ' nomor belum selesai. ' . $juara . ' ditetapkan setelah semua nomor selesai.'
+        if ($belum > 0) {
+            return 'Klasemen sementara: ' . $belum . ' nomor belum selesai. ' . $juara . ' ditetapkan setelah semua nomor selesai.';
+        }
+
+        // Nomor kelompok ini selesai, kelompok lain masih bertanding (F17-29, K354).
+        return $semua > 0
+            ? 'Klasemen sementara: semua nomor di sini sudah selesai, ' . $semua . ' nomor lain masih berlangsung. ' . $juara . ' ditetapkan setelah semua nomor selesai.'
             : 'Klasemen sementara. ' . $juara . ' ditetapkan setelah panitia memfinalkan klasemen.';
     }
 

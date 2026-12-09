@@ -120,25 +120,29 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
         $this->assertStringStartsWith('2. SD KARANGAN DUA 0', $umum[1]);
         $this->assertSame(0, $xpath->query('//*[@data-hasil-juara-umum]//img')->length, 'Tanpa berkas G9-06 tanpa gambar.');
 
-        // Dengan berkas G9-06: piala di judul dan medali menggantikan kotak peringkat, teksnya tetap.
+        // Dengan berkas G9-06, tetapi masih ada nomor yang belum terbit: klasemen sementara, tanpa sebutan
+        // juara umum (F17-10, K337), tanpa piala dan medali (F17-29, K354), satu kartu di tengah.
         foreach (['piala', 'medali-emas', 'medali-perak', 'medali-perunggu'] as $berkas) {
             $this->taruhGambarUji('layar/' . $berkas . '.webp');
         }
 
         $xpath = $this->xpathDari($this->get('/'));
-        $this->assertSame(1, $xpath->query('//*[@data-hasil-juara-umum]//h3/img[@data-piala-juara-umum][contains(@src, "aset/gambar/layar/piala.webp")]')->length);
-        $this->assertStringContainsString('medali-emas.webp', (string) $xpath->query('//*[@data-hasil-juara-umum]//li[1]/img[@data-medali-juara-umum="1"]')->item(0)?->getAttribute('src'));
-        $this->assertStringContainsString('medali-perak.webp', (string) $xpath->query('//*[@data-hasil-juara-umum]//li[2]/img[@data-medali-juara-umum="2"]')->item(0)?->getAttribute('src'));
+        $this->assertSame(0, $xpath->query('//*[@data-hasil-juara-umum]//img')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-beranda-sementara]')->length);
+        $this->assertStringContainsString('mx-auto max-w-xl', (string) $xpath->query('//*[@data-hasil-juara-umum]')->item(0)?->getAttribute('class'));
         $umum = array_map($this->teksSimpul(...), iterator_to_array($xpath->query('//*[@data-hasil-juara-umum]//li')));
         $this->assertStringStartsWith('1. SD KARANGAN SATU 1', $umum[0]);
-        // Masih ada nomor yang belum terbit: klasemen sementara, tanpa sebutan juara umum (F17-10, K337).
         $this->assertSame('Klasemen sementara KU 10', trim((string) $xpath->query('//*[@data-hasil-juara-umum]//h3')->item(0)?->textContent));
         $this->assertSame('Hasil dan klasemen sementara', trim((string) $xpath->query('//h2[@id="judul-hasil"]')->item(0)?->textContent));
 
-        // Klasemen difinalkan admin: juara umum.
+        // Klasemen difinalkan admin: juara umum, piala di judul dan medali menggantikan kotak peringkat.
         setting('Klasemen.status', 'final');
         $xpath = $this->xpathDari($this->get('/'));
         $this->assertStringStartsWith('Juara umum ', trim((string) $xpath->query('//*[@data-hasil-juara-umum]//h3')->item(0)?->textContent));
+        $this->assertSame(1, $xpath->query('//*[@data-hasil-juara-umum]//h3/img[@data-piala-juara-umum][contains(@src, "aset/gambar/layar/piala.webp")]')->length);
+        $this->assertStringContainsString('medali-emas.webp', (string) $xpath->query('//*[@data-hasil-juara-umum]//li[1]/img[@data-medali-juara-umum="1"]')->item(0)?->getAttribute('src'));
+        $this->assertStringContainsString('medali-perak.webp', (string) $xpath->query('//*[@data-hasil-juara-umum]//li[2]/img[@data-medali-juara-umum="2"]')->item(0)?->getAttribute('src'));
+        $this->assertSame(0, $xpath->query('//*[@data-beranda-sementara]')->length);
 
         // Istilah paket Internasional (F15-13): judul juara umum dan kelompok umur.
         Istilah::pakaiPaket('internasional');

@@ -1,6 +1,7 @@
 <?php
 
 use App\Controllers\Admin\RekapUppController;
+use App\Libraries\Hasil\DokumenHasil;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\RekapUpp;
 use App\Libraries\Hasil\UnduhanRekapUpp;
@@ -220,6 +221,12 @@ final class RekapUppTest extends UjiBasisData
         $this->assertStringContainsString('<td class="tengah">9,80 DQ (TR 17.3)</td>', $html);
         $this->assertSame(3, substr_count($html, 'data-rekor'), 'Hanya tabel Lari yang punya kolom CR.');
         $this->assertStringNotContainsString('Ket.', $html);
+
+        // Tanda CR dimatikan di dokumen (F17-27, K351): kolom CR hilang dari PDF, panel tetap.
+        DokumenHasil::simpan(false, true);
+        $this->assertSame(UnduhanRekapUpp::KOLOM, UnduhanRekapUpp::kolom($lari['juara']));
+        $this->assertStringNotContainsString('data-rekor', UnduhanRekapUpp::html([(new RekapUpp())->rekap($this->upp['rabu'])]));
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/rekap-upp?upp=' . $this->upp['rabu']))->query($juara . '//*[@data-rekor]')->length);
     }
 
     public function testUppAwalMenurutJam(): void

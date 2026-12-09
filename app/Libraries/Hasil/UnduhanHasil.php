@@ -29,6 +29,10 @@ use App\Libraries\Panel\EksporExcel;
  * heat, urut prestasi terbaik dengan peringkat gabungan
  * (`PeringkatGabungan::urut()`), tanpa tabel per heat; babak satu heat tetap.
  *
+ * Pilihan **satu babak** (F17-28, K353, panel dan publik): `?babak=<id>`
+ * (`pilihBabak()`); hanya babak itu yang dicetak, nama babaknya masuk judul
+ * dan nama berkas. Tanpa pilihan, semua babak.
+ *
  *     $unduhan = new UnduhanHasil($nomor, $semuaBabak);   // HasilLomba::nomor(), ::semuaBabak()
  *     $gabungan = new UnduhanHasil($nomor, $semuaBabak, true);   // hanya hasil gabungan
  *     $unduhan->pdf('f4');
@@ -40,8 +44,31 @@ final class UnduhanHasil
      * @param array<string, mixed>       $nomor
      * @param list<array<string, mixed>> $babak
      */
-    public function __construct(private readonly array $nomor, private readonly array $babak, private readonly bool $gabunganSaja = false, private readonly bool $satuTabel = false)
+    public function __construct(private readonly array $nomor, private readonly array $babak, private readonly bool $gabunganSaja = false, private readonly bool $satuTabel = false, private readonly ?string $namaBabak = null)
     {
+    }
+
+    /**
+     * Babak pilihan unduhan (F17-28, K353): isian `?babak=` kosong = semua
+     * babak; id babak nomor ini = babak itu saja; selain itu `null` (tolak).
+     *
+     * @param list<array<string, mixed>> $babak
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    public static function pilihBabak(array $babak, mixed $pilihan): ?array
+    {
+        if ($pilihan === null || $pilihan === '') {
+            return $babak;
+        }
+
+        if (! is_string($pilihan) || ! ctype_digit($pilihan)) {
+            return null;
+        }
+
+        $satu = array_values(array_filter($babak, static fn (array $b): bool => (int) $b['id'] === (int) $pilihan));
+
+        return $satu === [] ? null : $satu;
     }
 
     /**
@@ -94,9 +121,9 @@ final class UnduhanHasil
     /**
      * @param array<string, mixed> $nomor
      */
-    public static function namaBerkas(array $nomor, string $akhiran, bool $gabungan = false, bool $satuTabel = false): string
+    public static function namaBerkas(array $nomor, string $akhiran, bool $gabungan = false, bool $satuTabel = false, ?string $babak = null): string
     {
-        return 'Hasil_' . ($gabungan ? 'gabungan_' : '') . ($satuTabel ? 'satu_tabel_' : '') . PdfHariLomba::rapat($nomor['kelompok_umur'] . ' ' . $nomor['nama']) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
+        return 'Hasil_' . ($gabungan ? 'gabungan_' : '') . ($satuTabel ? 'satu_tabel_' : '') . PdfHariLomba::rapat($nomor['kelompok_umur'] . ' ' . $nomor['nama'] . ($babak === null ? '' : ' ' . $babak)) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
     }
 
     /**
@@ -108,6 +135,13 @@ final class UnduhanHasil
     {
         $data = (new BukuHasil())->data(null, (int) $this->nomor['id'], true);
         $urut = $this->urutGabungan();
+
+        // Hanya babak unduhan ini (pilihan satu babak, F17-28).
+        $ada = array_flip(array_map('intval', array_column($this->babak, 'id')));
+
+        foreach (array_keys($data['event']) as $e) {
+            $data['event'][$e]['babak'] = array_values(array_filter($data['event'][$e]['babak'], static fn (array $b): bool => isset($ada[(int) $b['id']])));
+        }
 
         // Unduhan nomor biasa tetap tabel per komponen; satu tabel hanya bila dipilih (F17-21, K346).
         foreach ($this->satuTabel ? [] : array_keys($data['event']) as $e) {
@@ -156,7 +190,7 @@ final class UnduhanHasil
     {
         $nomor = Istilah::nomor($this->nomor, 'laporan');
 
-        return BukuHasil::pdfNomor($this->data(), $kertas, 'Hasil ' . ($this->gabunganSaja ? 'gabungan ' : '') . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ($this->satuTabel ? ' (satu tabel)' : ''));
+        return BukuHasil::pdfNomor($this->data(), $kertas, 'Hasil ' . ($this->gabunganSaja ? 'gabungan ' : '') . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ($this->namaBabak === null ? '' : ' ' . Istilah::babak($this->namaBabak, 'laporan')) . ($this->satuTabel ? ' (satu tabel)' : ''));
     }
 
     public function excel(): EksporExcel
@@ -208,7 +242,8 @@ final class UnduhanHasil
                 $b['hasil'] = array_map(static fn (array $h): array => ['peringkat' => $h['pg']] + $h, $urut[(int) $b['id']]);
             }
 
-            $rekor  = in_array(true, array_map(static fn (array $h): bool => ! empty($h['rekor']), $b['hasil']), true);
+            // Tanda CR bisa dimatikan di dokumen (F17-27, K351).
+            $rekor  = DokumenHasil::tandaRekor() && in_array(true, array_map(static fn (array $h): bool => ! empty($h['rekor']), $b['hasil']), true);
             $tampil = CaraStart::tampilHasil($this->nomor, $b, 'laporan');
             // Babak beberapa heat: peringkat gabungan semua heat (urutan baris) dan peringkat di heat (F17-07, K336).
             $plHeat  = $tampil['gabungan'] ? PeringkatGabungan::plHeat($b['hasil']) : null;
@@ -261,7 +296,8 @@ final class UnduhanHasil
         $pakai = [];
 
         foreach ($this->babak as $b) {
-            $rekor  = in_array(true, array_map(static fn (array $h): bool => ! empty($h['rekor']), $b['hasil']), true);
+            // Tanda CR bisa dimatikan di dokumen (F17-27, K351).
+            $rekor  = DokumenHasil::tandaRekor() && in_array(true, array_map(static fn (array $h): bool => ! empty($h['rekor']), $b['hasil']), true);
             $kolomB = $kolom + ($rekor ? ['rekor' => ''] : []);
 
             $lembar = (new EksporExcel(DaftarPeserta::judulLembar(Istilah::babak($b['nama'], 'laporan'), $pakai), $kolomB))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + [

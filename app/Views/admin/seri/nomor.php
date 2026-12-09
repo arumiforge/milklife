@@ -15,6 +15,7 @@
  * @var array<string, mixed>       $isian  isian yang dikembalikan saat ada galat
  */
 
+use App\Libraries\Hasil\AturanBagi;
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\PembagiSeri;
 
@@ -53,9 +54,10 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
     <section id="aturan-seri" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-aturan-seri">
         <h2 id="judul-aturan-seri" class="text-lg font-bold text-gray-900">Aturan heat nomor ini</h2>
         <p class="mt-1 text-sm text-gray-600">
-            <?php if ($lintasan && PembagiSeri::pakaiBergiliran($nomor)) : ?>
-                <?php // Aturan panitia lari dan estafet (F17-22, K347). ?>
-                Nomor lari dan estafet: peserta dibagi ke heat dengan satu lintasan per orang. Di babak lanjutan, peringkat babak sebelumnya dibagi bergiliran: bila 2 heat, heat 1 berisi peringkat 1, 3, 5, dan seterusnya, heat 2 berisi peringkat 2, 4, 6, dan seterusnya. Lintasan di tiap heat diacak mulai lintasan 1. Urutan lintasan di bawah tidak dipakai nomor ini.
+            <?php $aturanBagi = $lintasan ? AturanBagi::untukNomor($nomor) : []; ?>
+            <?php if ($aturanBagi !== []) : ?>
+                <?php // Aturan bagi babak dari Pengaturan (F17-25, K350). ?>
+                Nomor ini memakai aturan bagi babak di babak lanjutan. Aturan pertama yang cocok dengan jenis babak dan banyak heat dipakai; bila tidak ada yang cocok, atlet terbaik mendapat lintasan menurut urutan di bawah.
             <?php elseif ($lintasan) : ?>
                 Nomor lari: peserta dibagi ke heat dengan satu lintasan per orang. Di babak lanjutan, atlet dengan peringkat terbaik di babak sebelumnya mendapat lintasan menurut urutan di bawah. Kelompok lintasan dipisah titik koma, lalu diundi (diacak) di dalam tiap kelompok.
                 Bawaan World Athletics untuk 8 lintasan: <strong><?= PembagiSeri::URUTAN_WA ?></strong> (empat terbaik diundi di lintasan 3–6, dua berikutnya 7–8, dua terakhir 1–2).
@@ -64,6 +66,14 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
             <?php endif ?>
             Aturan berlaku untuk pembagian berikutnya.
         </p>
+        <?php if ($aturanBagi !== []) : ?>
+            <ul class="mt-2 list-disc space-y-1 ps-5 text-sm text-gray-700" data-aturan-bagi-nomor>
+                <?php foreach ($aturanBagi as $a) : ?>
+                    <li><strong><?= esc($a['nama']) ?></strong>: <?= esc(AturanBagi::teks($a)) ?></li>
+                <?php endforeach ?>
+            </ul>
+            <p class="mt-2 text-sm"><a class="font-semibold text-primary-700 underline" href="<?= site_url('admin/pengaturan/aturan-bagi') ?>">Ubah aturan bagi babak</a></p>
+        <?php endif ?>
         <form action="<?= site_url('admin/seri/nomor/' . $nomor['id']) ?>" method="post" class="mt-4 grid gap-4 sm:grid-cols-2 lg:max-w-3xl">
             <?= csrf_field() ?>
             <?= komponen('isian', [
@@ -95,8 +105,10 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-unduh-nomor">
         <h2 id="judul-unduh-nomor" class="text-lg font-bold text-gray-900">Unduh daftar heat</h2>
         <?php if ($adaBagi) : ?>
-            <p class="mt-1 text-sm text-gray-600">Semua babak nomor ini yang sudah dibagi. Babak yang belum dikunci ditandai di berkasnya.</p>
-            <div class="mt-3 flex flex-wrap gap-2">
+            <p class="mt-1 text-sm text-gray-600">Semua babak nomor ini yang sudah dibagi, atau pilih satu babak. Babak yang belum dikunci ditandai di berkasnya.</p>
+            <?php // Pilih babak dulu, lalu unduh (F17-28, K353). ?>
+            <div class="mt-3 flex flex-wrap items-center gap-2" id="unduh-heat-nomor">
+                <?= view('hasil/_pilih_babak_unduh', ['babak' => array_values(array_filter($babak, static fn (array $b): bool => $b['dibagi'] > 0)), 'sasaran' => 'unduh-heat-nomor', 'id' => 'babak-unduh-heat'], ['saveData' => false]) ?>
                 <?= komponen('menu_unduh', ['label' => 'Unduh daftar heat', 'butir' => [
                     ['jenis' => 'pdf', 'href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/pdf')],
                     ['jenis' => 'excel', 'href' => site_url('admin/seri/nomor/' . $nomor['id'] . '/excel')],
@@ -122,4 +134,8 @@ $adaBagi  = in_array(true, array_map(static fn (array $b): bool => $b['dibagi'] 
         <?php endif ?>
     </section>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('skrip') ?>
+<script src="<?= aset('js/pilih-babak-unduh.js') ?>"></script>
 <?= $this->endSection() ?>

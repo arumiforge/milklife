@@ -871,8 +871,11 @@ final class IsiHalamanDepan
             // Peringkat 1–8 untuk klasemen metode poin (F9-11); juara nomor tetap I–III.
             $peringkat  = $hasil->juara(true, Klasemen::PERINGKAT_POIN);
             $semuaJuara = array_values(array_filter($peringkat, static fn (array $j): bool => $j['peringkat'] <= 3));
+            // Nomor komponen Trilomba tidak tampil; juaranya dari Trilomba gabungan (F17-24, K349).
+            $komponen   = array_keys($hasil->idKomponen());
             $terbaru    = db_connect()->table('nomor_lomba')->select('id')
                 ->where('hasil_terbit_pada IS NOT NULL', null, false)
+                ->whereNotIn('id', $komponen === [] ? [0] : $komponen)
                 ->orderBy('hasil_terbit_pada', 'DESC')->orderBy('id', 'DESC')
                 ->limit(self::JUMLAH_HASIL_TERBARU)
                 ->get()->getResultArray();
