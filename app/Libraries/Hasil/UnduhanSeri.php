@@ -168,7 +168,7 @@ final class UnduhanSeri
                         'lintasan'   => $p['lintasan'],
                         'nomor_dada' => $p['nomor_dada'],
                         'nama'       => $p['nama'],
-                        'anggota'    => implode(', ', $p['anggota']),
+                        'anggota'    => HasilLomba::teksAnggota($p),
                         'sekolah'    => $p['sekolah'],
                         'prestasi'   => $p['prestasi_teks'],
                     ];

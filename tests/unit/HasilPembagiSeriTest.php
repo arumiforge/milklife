@@ -97,21 +97,40 @@ final class HasilPembagiSeriTest extends CIUnitTestCase
 
         foreach ($perSeri as $lintasan) {
             $this->assertSame(count($lintasan), count(array_unique($lintasan)), 'Lintasan dalam satu seri tidak boleh sama.');
-            // Seri tidak penuh memakai lintasan tengah lebih dulu: 1 atau 2 yang kosong.
-            $this->assertEmpty(array_diff($lintasan, range(1, 8)));
+            // Lintasan berurutan dari 1 tanpa yang kosong di antaranya (K333).
+            $urut = $lintasan;
+            sort($urut);
+            $this->assertSame(range(1, count($lintasan)), $urut);
         }
 
         sort($perSeri[3]);
-        $this->assertSame([3, 4, 5, 6, 7, 8], $perSeri[3], 'Seri berisi 6 memakai lintasan 3–8.');
+        $this->assertSame([1, 2, 3, 4, 5, 6], $perSeri[3], 'Seri berisi 6 memakai lintasan 1–6.');
     }
 
-    public function testSeriBerisiEnamMemakaiLintasanTengah(): void
+    public function testSeriTidakPenuhMemakaiLintasanBerurutanDariSatu(): void
     {
-        $bagi = PembagiSeri::bagiAcak(self::peserta(['s1' => 6]), 8, true, 7);
+        $bagi     = PembagiSeri::bagiAcak(self::peserta(['s1' => 6]), 8, true, 7);
         $lintasan = array_column($bagi, 'lintasan');
         sort($lintasan);
+        $this->assertSame([1, 2, 3, 4, 5, 6], $lintasan);
 
-        $this->assertSame([3, 4, 5, 6, 7, 8], $lintasan);
+        // Kanga's Escape 4 lintasan per heat: 7 regu menjadi 4 + 3, lintasan 1–4 dan 1–3.
+        $bagi = PembagiSeri::bagiAcak(self::peserta(['s1' => 1, 's2' => 1, 's3' => 1, 's4' => 1, 's5' => 1, 's6' => 1, 's7' => 1]), 4, true, 9);
+        $per  = [];
+
+        foreach ($bagi as $t) {
+            $per[$t['seri']][] = $t['lintasan'];
+        }
+
+        ksort($per);
+        $per = array_map(static function (array $l): array {
+            sort($l);
+
+            return $l;
+        }, $per);
+        $this->assertSame([1 => [1, 2, 3, 4], 2 => [1, 2, 3]], $per);
+        // Acakan tetap: siapa di lintasan mana berubah menurut kode acak.
+        $this->assertNotSame(PembagiSeri::bagiAcak(self::peserta(['s1' => 6]), 8, true, 7), PembagiSeri::bagiAcak(self::peserta(['s1' => 6]), 8, true, 8));
     }
 
     /**

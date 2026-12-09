@@ -5,6 +5,7 @@ use App\Libraries\Hasil\GantiCaraStart;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
+use App\Libraries\Hasil\PembagiSeri;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\UnduhanSeri;
 use App\Libraries\Istilah;
@@ -465,6 +466,56 @@ final class SeriLintasanTest extends UjiBasisData
         $this->assertSame(4, $riwayat());
     }
 
+    public function testLintasanPerHeatBanyakNomorSekaligus(): void
+    {
+        $alamat = 'admin/pengaturan/nomor-lomba/cara-start';
+        $id     = $this->idInduk;
+        $babak  = $this->penyisihanDanFinal(6);
+        $this->db->table('nomor_lomba')->where('id', $id['kanga'])->update(['cara_start' => 'lintasan', 'urutan_lintasan' => '3,4,5,6;7,8;1,2']);
+        $this->db->table('nomor_lomba')->where('id', $id['lari60putra'])->update(['urutan_lintasan' => '2,3;1,4']);
+        $aturan = fn (string $kunci): array => (array) $this->db->table('nomor_lomba')->select('cara_start, tempat_per_seri, urutan_lintasan')->where('id', $id[$kunci])->get()->getRowArray();
+
+        // Isian salah ditolak, tidak ada yang berubah.
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $id['kanga']], 'cara_start' => 'lintasan', 'lintasan_per_heat' => '13']), 'admin/pengaturan/nomor-lomba#daftar-nomor-lomba');
+        $this->assertNull($aturan('kanga')['tempat_per_seri']);
+
+        // Kanga's Escape dan Lari 60 m sudah Heat dan lintasan: hanya lintasan per heat yang berubah (K333).
+        $this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $id['kanga'], (string) $id['lari60putra']], 'cara_start' => 'lintasan', 'lintasan_per_heat' => '4']);
+        $hasil = session('ringkasan_cara_start');
+        $this->assertSame([2, 4, 2], [$hasil['sama'], $hasil['lintasan'], $hasil['lintasan_diubah']]);
+        // Urutan unggulan 8 lintasan tidak cocok lagi: dikosongkan; urutan 4 lintasan tetap.
+        $this->assertSame(['lintasan', '4', null], array_values($aturan('kanga')));
+        $this->assertSame(['lintasan', '4', '2,3;1,4'], array_values($aturan('lari60putra')));
+        $this->assertStringContainsString('Lintasan per heat 2 nomor menjadi 4.', GantiCaraStart::teksRingkasan($hasil));
+        $this->assertStringContainsString('2 nomor sudah Heat dan lintasan, jadi cara start-nya tidak diubah.', GantiCaraStart::teksRingkasan($hasil));
+        $this->assertSame(2, $this->db->table('riwayat_admin')->like('ringkasan', 'Lintasan per heat')->countAllResults());
+
+        // Pembagian berikutnya: 6 atlet, 4 lintasan per heat menjadi 3 + 3 di lintasan 1–3 (K333).
+        (new SeriLintasan())->bagiOtomatis($babak['penyisihan'], ['benih' => 5]);
+        $per = [];
+
+        foreach ($this->barisHasil($babak['penyisihan']) as $b) {
+            $per[(int) $b['seri']][] = (int) $b['lintasan'];
+        }
+
+        ksort($per);
+        $per = array_map(static function (array $l): array {
+            sort($l);
+
+            return $l;
+        }, $per);
+        $this->assertSame([1 => [1, 2, 3], 2 => [1, 2, 3]], $per);
+
+        // Dikirim lagi dengan nilai sama: tidak ada yang dicatat ulang.
+        $this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $id['kanga']], 'cara_start' => 'lintasan', 'lintasan_per_heat' => '4']);
+        $this->assertSame(0, session('ringkasan_cara_start')['lintasan_diubah']);
+        $this->assertSame(2, $this->db->table('riwayat_admin')->like('ringkasan', 'Lintasan per heat')->countAllResults());
+
+        // Isian ada di bilah tindakan daftar nomor lomba.
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba'));
+        $this->assertSame(1, $xpath->query('//form[@id="ubah-cara-start-massal"]//input[@type="number"][@name="lintasan_per_heat"][@max="' . PembagiSeri::LINTASAN_MAKSIMAL . '"]')->length);
+    }
+
     public function testDaftarNomorLombaPilihBanyakDanSaringCaraStart(): void
     {
         $this->db->table('nomor_lomba')->whereIn('id', [$this->idInduk['frog'], $this->idInduk['turbo']])->update(['cara_start' => null]);
@@ -750,7 +801,8 @@ final class SeriLintasanTest extends UjiBasisData
 
     public function testTempatKosongMenurutCaraStart(): void
     {
-        $lintasan = ['aturan' => ['cara_start' => CaraStart::LINTASAN, 'lintasan' => true, 'tempat' => 8, 'urutan' => '3,4,5,6;7,8;1,2']];
+        // Babak lanjutan (ada babak sebelumnya): menurut urutan lintasan unggulan.
+        $lintasan = ['sebelum' => ['id' => 1], 'aturan' => ['cara_start' => CaraStart::LINTASAN, 'lintasan' => true, 'tempat' => 8, 'urutan' => '3,4,5,6;7,8;1,2']];
         $peserta  = static fn (array $tempat): array => array_map(static fn (array $t): array => ['seri' => $t[0], 'lintasan' => $t[1]], $tempat);
         $penuh    = array_map(static fn (int $l): array => [1, $l], range(1, 8));
 
@@ -761,6 +813,15 @@ final class SeriLintasanTest extends UjiBasisData
         $this->assertSame(['seri' => 3, 'lintasan' => 3], SeriLintasan::tempatKosong($lintasan, $peserta([...$penuh, ...array_map(static fn (int $l): array => [2, $l], range(1, 8))])));
         // Heat kosong di tengah dipakai dulu; yang belum dibagi tidak dihitung.
         $this->assertSame(['seri' => 2, 'lintasan' => 3], SeriLintasan::tempatKosong($lintasan, [...$peserta([[1, 3], [3, 3]]), ['seri' => null, 'lintasan' => null]]));
+
+        // Babak pertama (K333): lintasan kosong terkecil, jadi tetap berurutan dari 1.
+        $pertama = ['sebelum' => null] + $lintasan;
+        $this->assertSame(['seri' => 1, 'lintasan' => 1], SeriLintasan::tempatKosong($pertama, []));
+        $this->assertSame(['seri' => 2, 'lintasan' => 3], SeriLintasan::tempatKosong($pertama, $peserta([...$penuh, [2, 1], [2, 2]])));
+        $this->assertSame(['seri' => 3, 'lintasan' => 1], SeriLintasan::tempatKosong($pertama, $peserta([...$penuh, ...array_map(static fn (int $l): array => [2, $l], range(1, 8))])));
+        // Kanga's Escape 4 lintasan per heat: heat 2 berisi 3 regu mendapat lintasan 4.
+        $kanga = ['sebelum' => null, 'aturan' => ['tempat' => 4, 'urutan' => '2,3;1,4'] + $lintasan['aturan']];
+        $this->assertSame(['seri' => 2, 'lintasan' => 4], SeriLintasan::tempatKosong($kanga, $peserta([[1, 1], [1, 2], [1, 3], [1, 4], [2, 1], [2, 2], [2, 3]])));
 
         $bersama = ['aturan' => ['cara_start' => CaraStart::BERSAMA, 'lintasan' => false, 'tempat' => 8, 'urutan' => null]];
         $this->assertSame(['seri' => 2, 'lintasan' => 3], SeriLintasan::tempatKosong($bersama, $peserta([[1, 1], [1, 2], [1, 3], [2, 1], [2, 2]])));

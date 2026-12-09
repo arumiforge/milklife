@@ -44,9 +44,12 @@ final class BukuHasilTest extends UjiBasisData
     protected function tearDown(): void
     {
         Unggahan::gantiFolderDasar(null);
-        helper('filesystem');
-        delete_files($this->folder, true);
-        @rmdir($this->folder);
+        // Folder kosong (setUp gagal sebelum mengisinya) berarti folder kerja: jangan hapus apa pun.
+        if ($this->folder !== '') {
+            helper('filesystem');
+            delete_files($this->folder, true);
+            @rmdir($this->folder);
+        }
         $this->bersihkanBerkasPanel();
         parent::tearDown();
     }

@@ -54,9 +54,12 @@ final class BukuAcaraTest extends UjiBasisData
     protected function tearDown(): void
     {
         Unggahan::gantiFolderDasar(null);
-        helper('filesystem');
-        delete_files($this->folder, true);
-        @rmdir($this->folder);
+        // Folder kosong (setUp gagal sebelum mengisinya) berarti folder kerja: jangan hapus apa pun.
+        if ($this->folder !== '') {
+            helper('filesystem');
+            delete_files($this->folder, true);
+            @rmdir($this->folder);
+        }
         $this->bersihkanBerkasPanel();
         Istilah::pakaiPaket('indonesia');
         Istilah::lupakan();
@@ -130,13 +133,41 @@ final class BukuAcaraTest extends UjiBasisData
         $this->assertStringContainsString('>Urut<', $frog);
         $this->assertStringNotContainsString('Heat', $frog);
 
-        // Beregu: kotak per sekolah dan regu, anggota dengan Cadangan.
+        // Beregu: kotak per regu, anggota dengan BIB dan Cadangan. Sekolah yang
+        // hanya punya satu regu ditulis tanpa nama regu (K108, F17-05).
         $kanga = BukuAcara::htmlAcara($acara[103]);
         $this->assertTrue($acara[103]['beregu']);
         $this->assertSame(2, substr_count($kanga, 'data-regu'));
-        $this->assertStringContainsString('SD KARANGAN MAJU / Regu A', $kanga);
+        $this->assertStringContainsString('<td colspan="2">SD KARANGAN MAJU</td>', $kanga);
+        $this->assertStringNotContainsString('Regu A', $kanga);
+        $this->assertSame(9, substr_count($kanga, '<tr class="anggota">'));
+        $this->assertMatchesRegularExpression('/<td>\d{4}<\/td>\s*<td>Atlet /', $kanga);
         $this->assertStringContainsString('Cadangan', $kanga);
         $this->assertStringContainsString('Keterangan', $kanga);
+
+        // Sekolah dengan dua regu: nama regu ditulis.
+        $lain = $this->db->table('atlet a')->select('an.id')->join('atlet_nomor an', 'an.atlet_id = a.id')->join('pendaftaran p', 'p.id = a.pendaftaran_id')
+            ->where('p.nama_sekolah', 'SD KARANGAN LAIN')->where('an.nomor_lomba_id', $this->idInduk['kanga'])->orderBy('a.id', 'DESC')->get()->getRowArray();
+        $this->db->table('atlet_nomor')->where('id', $lain['id'])->update(['regu' => 'B']);
+        $kangaDua = BukuAcara::htmlAcara(array_column((new BukuAcara())->data()['acara'], null, 'kode')[103]);
+        $this->assertStringContainsString('SD KARANGAN LAIN – Regu A', $kangaDua);
+        $this->assertStringContainsString('<td colspan="2">SD KARANGAN MAJU</td>', $kangaDua);
+        $this->db->table('atlet_nomor')->where('id', $lain['id'])->update(['regu' => 'A']);
+
+        // Pendaftaran susulan ber-NPSN sama yang mengisi Regu A tetap satu regu (K105, K108): tanpa nama regu.
+        $susulan = $this->buatPendaftaranPanel(['sekolah' => ['npsn' => '99999915', 'nama' => 'SD KARANGAN LAIN'], 'atlet' => $this->timPanel('kanga', 1)]);
+        (new StatusPembayaran())->tandaiLunas($susulan['id']);
+        $kangaSusulan = BukuAcara::htmlAcara(array_column((new BukuAcara())->data()['acara'], null, 'kode')[103]);
+        $this->assertStringContainsString('<td colspan="2">SD KARANGAN LAIN</td>', $kangaSusulan);
+        $this->assertStringNotContainsString('Regu A', $kangaSusulan);
+
+        // Daftar heat (PDF, Excel, publik): anggota dengan BIB, inti lalu cadangan (F17-05, K334).
+        $seriKanga = new SeriLintasan();
+        $maju      = array_values(array_filter($seriKanga->peserta((array) $seriKanga->babak($this->babak['kanga'])), static fn (array $p): bool => $p['sekolah'] === 'SD KARANGAN MAJU'))[0];
+        $this->assertCount(5, $maju['anggota_rinci']);
+        $this->assertCount(4, $maju['anggota']);
+        $this->assertMatchesRegularExpression('/^\d{4} Atlet [^,]+(, \d{4} Atlet [^,]+){3}, \d{4} Atlet [^,]+ \(cadangan\)$/', HasilLomba::teksAnggota($maju));
+        $this->assertSame('Ani, Budi', HasilLomba::teksAnggota(['anggota' => ['Ani', 'Budi']]), 'Tanpa rincian: nama anggota inti.');
 
         // Start bersama: satu daftar Urut.
         $this->assertSame('bersama', $acara[104]['tata']);

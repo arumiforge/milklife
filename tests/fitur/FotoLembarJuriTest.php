@@ -54,9 +54,12 @@ final class FotoLembarJuriTest extends UjiBasisData
             @unlink($berkas);
         }
 
-        helper('filesystem');
-        delete_files($this->folder, true);
-        @rmdir($this->folder);
+        // Folder kosong (setUp gagal sebelum mengisinya) berarti folder kerja: jangan hapus apa pun.
+        if ($this->folder !== '') {
+            helper('filesystem');
+            delete_files($this->folder, true);
+            @rmdir($this->folder);
+        }
         $this->bersihkanBerkasPanel();
         parent::tearDown();
     }

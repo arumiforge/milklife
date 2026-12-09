@@ -25,6 +25,7 @@
 
 use App\Libraries\HariLomba\PdfHariLomba;
 use App\Libraries\Hasil\CaraStart;
+use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\UnduhanSeri;
 use App\Libraries\Istilah;
@@ -99,7 +100,8 @@ $lap = static fn (string $kunci): string => Istilah::laporan($kunci);
                     <tr>
                         <?php foreach (array_keys($tampil) as $k) : ?>
                             <?php if ($k === 'nama') : ?>
-                                <td><?= esc($p['nama']) ?><?php if ($p['anggota'] !== []) : ?><br><span class="kecil"><?= esc(implode(', ', $p['anggota'])) ?></span><?php endif ?></td>
+                                <?php $anggota = HasilLomba::teksAnggota($p); ?>
+                                <td><?= esc($p['nama']) ?><?php if ($anggota !== '') : ?><br><span class="kecil"><?= esc($anggota) ?></span><?php endif ?></td>
                             <?php else : ?>
                                 <td<?= $k === 'lintasan' || $k === 'nomor_dada' ? ' class="tebal"' : '' ?>><?= esc((string) ($p[$k] ?? '')) ?></td>
                             <?php endif ?>

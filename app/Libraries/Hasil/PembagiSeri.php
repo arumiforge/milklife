@@ -11,8 +11,9 @@ use Random\Randomizer;
  * - **Babak pertama** (`bagiAcak()`): peserta diacak penuh ke seri yang sama
  *   rata, dengan syarat paling banyak `BATAS_SEKOLAH` (3) atlet satu sekolah
  *   per seri. Bila tidak mungkin, dibagi serata mungkin dan `pelanggaran()`
- *   menyebut seri yang melewati batas. Lintasan diundi tanpa unggulan;
- *   lintasan tengah dipakai lebih dulu bila seri tidak penuh.
+ *   menyebut seri yang melewati batas. Lintasan diundi tanpa unggulan dan
+ *   selalu berurutan dari 1: heat berisi 5 memakai lintasan 1–5, tanpa
+ *   lintasan kosong di antaranya (F17-04, K333).
  * - **Babak lanjutan** (`bagiUnggulan()`): atlet yang dicentang panitia,
  *   urut menurut urutan centang (peringkat isian juri babak sebelumnya),
  *   dibagi ke seri secara zig-zag, lalu lintasan diundi per kelompok urutan
@@ -224,8 +225,8 @@ final class PembagiSeri
      * seri. Bila sebuah sekolah terlalu banyak atlet dibanding banyak seri,
      * batasnya dinaikkan menjadi bagian rata sekolah itu (serata mungkin);
      * `pelanggaran()` menyebut seri yang melewati batas untuk peringatan admin.
-     * Lintasan diundi tanpa unggulan; seri yang tidak penuh memakai lintasan
-     * tengah lebih dulu.
+     * Lintasan diundi tanpa unggulan di lintasan 1 sampai banyak anggota seri
+     * itu, jadi tidak ada lintasan kosong di antaranya (F17-04, K333).
      *
      * @param list<array{kunci: string, sekolah: string}> $peserta    `sekolah` = kunci sekolah (NPSN atau pendaftaran)
      * @param int                                         $tempat     lintasan per seri, atau peserta per kelompok (0 = satu kelompok)
@@ -233,7 +234,7 @@ final class PembagiSeri
      *
      * @return array<string, array{seri: int, lintasan: int}> kunci => seri dan lintasan (atau urutan tampil)
      */
-    public static function bagiAcak(array $peserta, int $tempat, bool $lintasan, int $benih, ?int $jumlahSeri = null, ?string $urutan = null): array
+    public static function bagiAcak(array $peserta, int $tempat, bool $lintasan, int $benih, ?int $jumlahSeri = null): array
     {
         $n = count($peserta);
 
@@ -248,9 +249,9 @@ final class PembagiSeri
         $hasil      = [];
 
         foreach ($seri as $i => $anggota) {
+            // Lintasan atau urutan tampil 1 sampai banyak anggota, diundi (K333).
             $anggota = $acak->shuffleArray($anggota);
-            $tempatS = $lintasan ? self::lintasanTerpakai(count($anggota), $tempat, $urutan) : range(1, count($anggota));
-            $tempatS = $acak->shuffleArray($tempatS);
+            $tempatS = $acak->shuffleArray(range(1, count($anggota)));
 
             foreach ($anggota as $j => $p) {
                 $hasil[$p['kunci']] = ['seri' => $i + 1, 'lintasan' => $tempatS[$j]];
@@ -649,17 +650,6 @@ final class PembagiSeri
 
         // Lebih banyak seri boleh, tetapi tidak ada seri yang kosong.
         return min($diminta, $peserta, self::SERI_MAKSIMAL);
-    }
-
-    /**
-     * Lintasan yang dipakai seri berisi `$jumlah` peserta: urut kelompok
-     * unggulan, jadi lintasan tengah lebih dulu.
-     *
-     * @return list<int>
-     */
-    private static function lintasanTerpakai(int $jumlah, int $tempat, ?string $urutan): array
-    {
-        return array_slice(array_merge(...self::kelompokLintasan($urutan, $tempat)), 0, $jumlah);
     }
 
     /**

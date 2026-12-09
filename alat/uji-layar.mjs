@@ -15,7 +15,9 @@
 // Lalu tampilan tetap (seperti slide, F15-19, K280; gaya K296): judul satu baris
 // tanpa heat dan pil, kotak kosong di daftar atlet dan bilah sisa, DNF merah
 // tanpa Q dan CR, tidak berganti sendiri, data baru tidak memindah slide,
-// tampilan kosong berkepala lengkap dengan keterangan besar; pilihan rasio
+// tampilan kosong berkepala lengkap dengan keterangan besar; rangkaian hasil
+// satu hari (/layar/hari, F17-06, K335): tombol remote presentasi, transisi,
+// jeda P, dan ?putar=0; pilihan rasio
 // (`data-rasio`) dan `?rasio=`; pratinjau `?pratinjau=1` tanpa pengambilan
 // berkala; daftar `/layar` ringkas (F15-28, K301): tanpa bingkai saat dibuka
 // dan digulir, tab hari, cari, dan Pratinjau per acara yang memasang dan
@@ -65,6 +67,8 @@ export function dataUji(versi = 'uji-1') {
                 nama: beregu ? sekolah[j % sekolah.length] + (j > 5 ? ' – Regu B' : '') : namaDepan[j % namaDepan.length] + ' ' + namaBelakang[(j + i) % namaBelakang.length],
                 sekolah: sekolah[(j + i) % sekolah.length],
                 nomor_dada: beregu ? null : String(1000 + j * 7 + i),
+                // Anggota inti regu (F17-05, K334): nama panjang supaya uji tindih dan terpotong bermakna.
+                anggota: beregu ? [0, 1, 2, 3].map((k) => namaDepan[(j + k) % namaDepan.length] + ' ' + namaBelakang[(j + k + i) % namaBelakang.length]) : [],
                 prestasi: j === jumlah - 1 ? '' : n.includes('Trilomba') ? String(2400 - j * 37) : n.includes('estafet') ? '01\'0' + (j % 10) + '"2' + (j % 10) : (9 + j / 10).toFixed(2).replace('.', ','),
                 keterangan: j === jumlah - 1 ? 'DNS' : null,
             })),
@@ -158,6 +162,29 @@ export function dataTetap(jenis = 'hasil', versi = 'tetap-1') {
     return data;
 }
 
+/**
+ * Rangkaian hasil satu hari (`/layar/hari/<tanggal>`, F17-06, K335): semua
+ * panel hasil, berganti sendiri dengan transisi.
+ */
+export function dataHari(versi = 'hari-1') {
+    const dasar = dataUji(versi);
+    return {
+        versi,
+        acara: dasar.acara,
+        judul: 'Hasil Rabu, 9 Desember 2026',
+        judul_slide: 'Hasil Rabu, 9 Desember 2026',
+        latar: 'oranye',
+        kepala: { judul: 'Hasil Rabu, 9 Desember 2026', ku: '', sub: '' },
+        pengaturan: { isi: ['hasil'], tetap: false, lama: 3, transisi: true },
+        halaman: { ke: 1, dari: 1 },
+        kosong: 'Hasil belum ada',
+        start: [],
+        hasil: dasar.hasil,
+        juara_umum: [],
+        istilah: dasar.istilah,
+    };
+}
+
 const HALAMAN_TETAP = {
     '/layar/tetap': () => dataTetap('hasil'),
     '/layar/tetap-atlet': () => dataTetap('atlet'),
@@ -166,6 +193,7 @@ const HALAMAN_TETAP = {
     '/layar/tetap-klasemen': () => dataTetap('klasemen'),
     '/layar/tetap-kosong': () => dataTetap('kosong'),
     '/layar/tetap-kosong-atlet': () => dataTetap('kosong-atlet'),
+    '/layar/hari': () => dataHari(),
 };
 
 /**
@@ -465,11 +493,11 @@ async function ujiTetap(peramban, alamat) {
     if ((await halaman.locator('#layar [data-judul-slide]').innerText()) !== 'DAFTAR ATLET LARI 60 M - PUTRA KU 10 PENYISIHAN') masalah.push('judul daftar atlet salah');
     if ((await halaman.evaluate(() => document.querySelector('#layar .vt-slide').dataset.latarBawaan)) !== 'biru') masalah.push('daftar atlet tidak berlatar biru');
 
-    // Beregu: kolom pertama, sekolah + regu, kotak.
+    // Beregu: kolom pertama, sekolah + regu, anggota inti (K334), kotak.
     await halaman.goto(alamat + '/layar/tetap-regu', { waitUntil: 'load' });
     await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
     const regu = await isiBilah();
-    if (regu[0].sel.length !== 3 || !regu[0].kotak) masalah.push(`beregu: ${JSON.stringify(regu[0])}`);
+    if (regu[0].sel.length !== 4 || !regu[0].kotak || !regu[0].sel[2].includes(',')) masalah.push(`beregu: ${JSON.stringify(regu[0])}`);
 
     // Kosong: kepala lengkap, 8 bilah kosong berkotak, keterangan besar.
     for (const [jalur, teks, judulKosong] of [
@@ -497,6 +525,56 @@ async function ujiTetap(peramban, alamat) {
  * meregang, pilihan Pengaturan (`data-rasio`) dan `?rasio=` menimpanya, Penuh
  * memenuhi layar, 9:16 dan 4:3 tetap tanpa teks terpotong.
  */
+/**
+ * Rangkaian hasil satu hari (K335): Page Down, Spasi, dan panah kanan maju;
+ * Page Up dan panah kiri mundur; transisi saat slide berganti, tidak saat
+ * data slide yang sama diperbarui; P menjeda dengan tanda; `?putar=0` tidak
+ * berganti sendiri; berganti sendiri setelah `lama` detik.
+ */
+async function ujiHari(peramban, alamat) {
+    const masalah = [];
+    const { konteks, halaman } = await bukaHalaman(peramban, alamat, [1920, 1080], '/layar/hari?lama=3');
+    const indeks = () => halaman.evaluate(() => window.layarUji.indeks());
+    const masuk = () => halaman.evaluate(() => document.querySelector('#layar .vt-slide').classList.contains('vt-masuk'));
+    const jumlah = await halaman.evaluate(() => window.layarUji.jumlah());
+    if (jumlah < 5) masalah.push(`hanya ${jumlah} slide`);
+    if (await halaman.evaluate(() => window.layarUji.tetap())) masalah.push('rangkaian satu hari terbaca sebagai tampilan tetap');
+    if (await masuk()) masalah.push('transisi sebelum slide berganti');
+
+    for (const [tombol, harus] of [['PageDown', 1], ['Space', 2], ['ArrowRight', 3], ['PageUp', 2], ['ArrowLeft', 1]]) {
+        await halaman.keyboard.press(tombol);
+        if ((await indeks()) !== harus) masalah.push(`${tombol}: slide ${await indeks()}, seharusnya ${harus}`);
+    }
+    if (!(await masuk())) masalah.push('tanpa transisi saat slide berganti');
+    if ((await halaman.evaluate(() => window.scrollY)) !== 0) masalah.push('Spasi atau Page Down menggulir halaman');
+
+    // Data baru di slide yang sama: tanpa transisi ulang.
+    await halaman.evaluate(() => document.querySelector('#layar .vt-slide').classList.remove('vt-masuk'));
+    await halaman.evaluate(() => window.layarUji.susunUlang());
+    if (await masuk()) masalah.push('transisi saat slide yang sama disusun ulang');
+
+    // P: jeda dengan tanda, tidak berganti sendiri; P lagi: jalan lagi.
+    await halaman.keyboard.press('p');
+    if (!(await halaman.evaluate(() => window.layarUji.jeda()))) masalah.push('P tidak menjeda');
+    if (!(await halaman.locator('#layar [role="status"]').innerText()).includes('Dijeda')) masalah.push('tanda Dijeda tidak tampil');
+    const sebelumJeda = await indeks();
+    await halaman.waitForTimeout(4200);
+    if ((await indeks()) !== sebelumJeda) masalah.push('berganti sendiri selama dijeda');
+    await halaman.keyboard.press('p');
+    await halaman.waitForTimeout(4200);
+    if ((await indeks()) === sebelumJeda) masalah.push('tidak berganti sendiri setelah jeda dilepas');
+    await konteks.close();
+
+    // `?putar=0`: hanya pindah dengan tombol.
+    const manual = await bukaHalaman(peramban, alamat, [1920, 1080], '/layar/hari?lama=3&putar=0');
+    await manual.halaman.waitForTimeout(4200);
+    if ((await manual.halaman.evaluate(() => window.layarUji.indeks())) !== 0) masalah.push('?putar=0 tetap berganti sendiri');
+    await manual.halaman.keyboard.press('PageDown');
+    if ((await manual.halaman.evaluate(() => window.layarUji.indeks())) !== 1) masalah.push('?putar=0: Page Down tidak memindah slide');
+    await manual.konteks.close();
+    return masalah;
+}
+
 async function ujiRasio(peramban, alamat) {
     const masalah = [];
     const kasus = [
@@ -670,6 +748,7 @@ async function utama() {
             }
         }
         lapor('tampilan tetap (judul tanpa heat, 8 bilah berkotak, DNF merah, tidak berganti sendiri, data baru, kosong berkepala)', await ujiTetap(peramban, alamat));
+        lapor('hasil satu hari (Page Down/Up, Spasi, panah, transisi, P jeda, ?putar=0)', await ujiHari(peramban, alamat));
         lapor('rasio (16:9 tidak meregang, pilihan dan ?rasio=, penuh, 4:3, 9:16)', await ujiRasio(peramban, alamat));
         lapor('pratinjau (tanpa pengambilan berkala; daftar tanpa bingkai, tab hari, cari, Pratinjau satu acara)', await ujiPratinjau(peramban, alamat, server));
         const lama = await ujiLama(peramban, alamat);

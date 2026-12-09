@@ -19,6 +19,7 @@
  * konfirmasi, dan baris di halaman tabel lain. Tanpa JavaScript bilahnya
  * selalu tampil dan centang di halaman yang tampil tetap terkirim. Ringkasan
  * hasil (`GantiCaraStart::jendela()`) tampil di jendela pesan (F16-06).
+ * Isian Lintasan per heat (F17-04, K333) ikut terkirim; kosong = tidak diubah.
  *
  * @var CodeIgniter\View\View                                        $this
  * @var array<int, array{id: int, nama: string, aktif: bool}>        $kelompokUmur
@@ -34,6 +35,7 @@
  */
 
 use App\Libraries\Hasil\CaraStart;
+use App\Libraries\Hasil\PembagiSeri;
 use App\Models\NomorLombaModel;
 
 $alamat = 'admin/pengaturan/nomor-lomba';
@@ -323,6 +325,12 @@ $ringkasTim = static function (array $nomor): string {
                             <option value="<?= $kode ?>"><?= esc($label) ?></option>
                         <?php endforeach ?>
                     </select>
+                </div>
+                <div class="w-full sm:w-44">
+                    <label for="massal-lintasan" class="<?= kelas_label() ?>">Lintasan per heat</label>
+                    <input type="number" class="<?= kelas_isian() ?>" id="massal-lintasan" name="lintasan_per_heat" min="1" max="<?= PembagiSeri::LINTASAN_MAKSIMAL ?>" inputmode="numeric" placeholder="Tidak diubah"
+                        aria-describedby="massal-lintasan-bantuan">
+                    <p id="massal-lintasan-bantuan" class="mt-1 text-xs text-gray-600">Hanya Heat dan lintasan. Isi 4 untuk Kanga's Escape dan Formula 1.</p>
                 </div>
                 <label class="inline-flex min-h-11 items-center gap-2 text-sm text-gray-900 sm:max-w-64" for="massal-hapus-pembagian">
                     <input class="size-4 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300" type="checkbox" id="massal-hapus-pembagian" name="hapus_pembagian" value="1"

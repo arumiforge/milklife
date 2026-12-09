@@ -11,7 +11,6 @@ use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\Istilah;
 use App\Libraries\KertasPdf;
-use App\Libraries\Pendaftaran\Regu;
 use CodeIgniter\Database\BaseConnection;
 use Mpdf\HTMLParserMode;
 use Mpdf\Mpdf;
@@ -36,8 +35,9 @@ use Mpdf\Mpdf;
  *    kelompok atau satu daftar start bersama (Urut), atau satu daftar
  *    lapangan (Urut, Jarak). Hanya atlet Lunas dan bukan Tidak ikut (K195);
  *    atlet pengganti (K188) tampil sebagai atlet barunya karena baris
- *    hasilnya sudah dipindah. Nomor beregu berupa kotak per sekolah dan regu
- *    dengan anggota dan tanda Cadangan. Babak yang belum dibagi hanya kepala
+ *    hasilnya sudah dipindah. Nomor beregu berupa kotak per regu dengan
+ *    anggota, BIB, dan tanda Cadangan; nama regu hanya ditulis bila sekolah
+ *    itu punya lebih dari satu regu di nomor itu (K108, F17-05). Babak yang belum dibagi hanya kepala
  *    dan "Daftar start dicetak setelah pembagian." Di akhir acara: "Peserta
  *    tambahan / susulan", "Catatan petugas", paraf juri, paraf wasit (K294).
  *
@@ -237,14 +237,13 @@ final class BukuAcara
             return $acara;
         }
 
-        $anggota = $acara['beregu'] ? $this->anggota((int) $nomor['id']) : [];
-        $bentuk  = static fn (array $p, ?int $tempat): array => [
+        // Beregu: `nama` sudah nama sekolah saja bila sekolah itu hanya punya satu regu di nomor ini (K108, F17-05).
+        $bentuk = static fn (array $p, ?int $tempat): array => [
             'tempat'  => $tempat,
             'bib'     => (string) ($p['nomor_dada'] ?? ''),
             'nama'    => (string) $p['nama'],
             'sekolah' => (string) $p['sekolah'],
-            'regu'    => str_starts_with((string) $p['kunci'], 'r:') ? (string) substr((string) strrchr((string) $p['kunci'], ':'), 1) : null,
-            'anggota' => $anggota[$p['kunci']] ?? [],
+            'anggota' => $p['anggota_rinci'] ?? [],
         ];
 
         if ($lapang) {
@@ -296,33 +295,6 @@ final class BukuAcara
         $peserta = $babak['dibagi'] > 0 ? array_values(array_filter($this->seri->peserta($babak), static fn (array $p): bool => isset($lunas[$p['kunci']]) && ! isset($tidak[$p['kunci']]))) : [];
 
         return $this->babak[$id] = ['babak' => $babak, 'peserta' => $peserta];
-    }
-
-    /**
-     * Anggota tiap regu satu nomor: inti dulu, lalu cadangan; urut BIB lalu nama.
-     *
-     * @return array<string, list<array{bib: string, nama: string, cadangan: bool}>>
-     */
-    private function anggota(int $nomorId): array
-    {
-        $anggota = [];
-
-        foreach ($this->db->table('atlet_nomor an')
-            ->select('a.pendaftaran_id, a.nama, a.nomor_dada, an.regu, an.peran')
-            ->join('atlet a', 'a.id = an.atlet_id')
-            ->where('an.nomor_lomba_id', $nomorId)
-            ->where('an.regu IS NOT NULL', null, false)
-            ->orderBy('an.peran = ' . $this->db->escape(Regu::INTI) . ' DESC', '', false)
-            ->orderBy('a.nomor_dada IS NULL', '', false)->orderBy('a.nomor_dada')->orderBy('a.nama')
-            ->get()->getResultArray() as $a) {
-            $anggota['r:' . $a['pendaftaran_id'] . ':' . $a['regu']][] = [
-                'bib'      => (string) ($a['nomor_dada'] ?? ''),
-                'nama'     => (string) $a['nama'],
-                'cadangan' => $a['peran'] !== Regu::INTI,
-            ];
-        }
-
-        return $anggota;
     }
 
     // ---------- PDF ----------

@@ -826,7 +826,7 @@ final class SeriLintasan
                 $bagi = PembagiSeri::bagiAcak(array_map(static fn (array $h): array => [
                     'kunci'   => $h['kunci'],
                     'sekolah' => self::kunciSekolah($h),
-                ], $baris), $aturan['tempat'], $aturan['lintasan'], $benih, $jumlahSeri, $aturan['urutan']);
+                ], $baris), $aturan['tempat'], $aturan['lintasan'], $benih, $jumlahSeri);
             }
 
             $seri = $this->tulisBagi($babakId, $nomor, $bagi, $benih, $kode);
@@ -1202,9 +1202,10 @@ final class SeriLintasan
 
     /**
      * Saran tempat untuk peserta tambahan (F17-02): heat yang pesertanya
-     * paling sedikit dan masih punya lintasan kosong (lintasan dipilih
-     * menurut urutan lintasan unggulan nomor itu), atau heat baru bila semua
-     * penuh. Start bersama dan Lapangan: kelompok paling sedikit, urutan
+     * paling sedikit dan masih punya lintasan kosong, atau heat baru bila
+     * semua penuh. Babak pertama memakai lintasan kosong terkecil supaya
+     * lintasan tetap berurutan dari 1 (F17-04, K333); babak lanjutan
+     * menurut urutan lintasan unggulan nomor itu. Start bersama dan Lapangan: kelompok paling sedikit, urutan
      * sesudah yang terakhir.
      *
      * @param array<string, mixed>       $babak   `babak()`
@@ -1214,8 +1215,9 @@ final class SeriLintasan
      */
     public static function tempatKosong(array $babak, array $peserta): array
     {
-        $aturan = $babak['aturan'];
-        $isi    = [];
+        $aturan   = $babak['aturan'];
+        $unggulan = $aturan['lintasan'] && ($babak['sebelum'] ?? null) !== null;
+        $isi      = [];
 
         foreach ($peserta as $p) {
             if ($p['seri'] !== null && $p['lintasan'] !== null) {
@@ -1224,7 +1226,7 @@ final class SeriLintasan
         }
 
         if ($isi === []) {
-            return ['seri' => 1, 'lintasan' => $aturan['lintasan'] ? PembagiSeri::kelompokLintasan($aturan['urutan'], $aturan['tempat'])[0][0] : 1];
+            return ['seri' => 1, 'lintasan' => $unggulan ? PembagiSeri::kelompokLintasan($aturan['urutan'], $aturan['tempat'])[0][0] : 1];
         }
 
         $batas = $aturan['lintasan'] ? $aturan['tempat'] : PembagiSeri::KELOMPOK_MAKSIMAL;
@@ -1242,12 +1244,14 @@ final class SeriLintasan
         if ($pilih === null) {
             $baru = min(max(array_keys($isi)) + 1, PembagiSeri::SERI_MAKSIMAL);
 
-            return ['seri' => $baru, 'lintasan' => $aturan['lintasan'] ? PembagiSeri::kelompokLintasan($aturan['urutan'], $aturan['tempat'])[0][0] : 1];
+            return ['seri' => $baru, 'lintasan' => $unggulan ? PembagiSeri::kelompokLintasan($aturan['urutan'], $aturan['tempat'])[0][0] : 1];
         }
 
-        $urutan = $aturan['lintasan']
-            ? array_values(array_unique([...array_merge(...PembagiSeri::kelompokLintasan($aturan['urutan'], $aturan['tempat'])), ...range(1, $batas)]))
-            : range(($isi[$pilih] ?? []) === [] ? 1 : min(max(array_keys($isi[$pilih])) + 1, $batas), $batas);
+        $urutan = match (true) {
+            $unggulan           => array_values(array_unique([...array_merge(...PembagiSeri::kelompokLintasan($aturan['urutan'], $aturan['tempat'])), ...range(1, $batas)])),
+            $aturan['lintasan'] => range(1, $batas),
+            default             => range(($isi[$pilih] ?? []) === [] ? 1 : min(max(array_keys($isi[$pilih])) + 1, $batas), $batas),
+        };
 
         foreach ([...$urutan, ...range(1, $batas)] as $lintasan) {
             if (! isset($isi[$pilih][$lintasan])) {

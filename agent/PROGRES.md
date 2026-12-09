@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 9 Desember 2026 (F17-02 selesai; F17-03 atlet belum masuk heat dan kode acak berpola, K332)
+Diperbarui: 9 Desember 2026 (F17-01 sampai F17-03 selesai; F17-04 sampai F17-06 lintasan berurutan, anggota regu, videotron satu hari, K333–K335)
 
 ## Sedang berjalan
 
@@ -8,9 +8,12 @@ Diperbarui: 9 Desember 2026 (F17-02 selesai; F17-03 atlet belum masuk heat dan k
 
 | Tugas | Status | Catatan |
 |---|---|---|
-| F17-01 Hasil gabungan Trilomba dari nomor komponen ([berkas](tugas/F17-01-gabungan-trilomba.md), K330) | menunggu tinjauan | Satu migrasi `2026-12-09-120000_TambahGabungNomor`. Langkah admin setelah deploy ada di berkas tugas bagian Catatan. Harus terpasang sebelum UPP 16.00 Rabu 9 Desember. |
+| F17-01 Hasil gabungan Trilomba dari nomor komponen ([berkas](tugas/F17-01-gabungan-trilomba.md), K330) | selesai | #422. Satu migrasi `2026-12-09-120000_TambahGabungNomor`. Langkah admin setelah deploy ada di berkas tugas bagian Catatan. Harus terpasang sebelum UPP 16.00 Rabu 9 Desember. |
 | F17-02 Tambah peserta ke heat yang sudah dibagi ([berkas](tugas/F17-02-tambah-peserta-heat.md), K331) | selesai | #423. Tanpa migrasi. Kartu **Tambah peserta** di halaman heat satu babak; daftar harus belum dikunci. |
-| F17-03 Atlet belum masuk heat dan kode acak berpola ([berkas](tugas/F17-03-tertinggal-kode-acak.md), K332) | menunggu tinjauan | Satu migrasi `2026-12-09-130000_TambahKodeAcakBabak` (kolom `babak.kode_acak`). |
+| F17-03 Atlet belum masuk heat dan kode acak berpola ([berkas](tugas/F17-03-tertinggal-kode-acak.md), K332) | selesai | #424. Satu migrasi `2026-12-09-130000_TambahKodeAcakBabak` (kolom `babak.kode_acak`). |
+| F17-04 Lintasan babak pertama berurutan dan Kanga's Escape 4 per heat ([berkas](tugas/F17-04-lintasan-berurutan-kanga.md), K333) | menunggu tinjauan | Tanpa migrasi. Satu PR bersama F17-05 dan F17-06 atas permintaan pemilik. Setelah deploy: Lintasan per heat 4 untuk Kanga's Escape dan Formula 1 di Pengaturan > Nomor lomba, lalu bagi ulang babak yang belum dikunci. |
+| F17-05 Anggota regu di Buku Acara, daftar heat, dan videotron ([berkas](tugas/F17-05-anggota-regu-buku-acara.md), K334) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-04. Buku Acara dicetak ulang bila perlu. |
+| F17-06 Videotron hasil satu hari berganti sendiri ([berkas](tugas/F17-06-videotron-hasil-satu-hari.md), K335) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-04. Tautan `/layar/hari/<tanggal>`. |
 
 Tahap 15 dan 16 menunggu deploy.
 
