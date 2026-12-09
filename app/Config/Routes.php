@@ -455,6 +455,9 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
 
     // Buku Acara dan jadwal cetak, semua hari atau `?hari=` (F15-18, K294).
     $routes->get('buku-acara/pdf', 'BukuAcaraController::buku');
+    // Menu Buku Acara: satu hari atau beberapa hari, pilihan ramping (F17-36, K362).
+    $routes->get('buku-acara', 'BukuAcaraController::index');
+    $routes->get('buku-acara/unduh', 'BukuAcaraController::unduh');
     $routes->get('jadwal-cetak/pdf', 'BukuAcaraController::jadwal');
 
     // Pengaturan (Tahap 2). Semua rute ditulis F2-01; pengendalinya dibuat

@@ -4,8 +4,11 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
 use App\Libraries\HariLomba\BukuAcara;
+use App\Libraries\HariLomba\PilihanBukuAcara;
+use App\Libraries\Hasil\BukuLomba;
 use App\Libraries\KertasPdf;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
@@ -20,6 +23,12 @@ use CodeIgniter\HTTP\ResponseInterface;
  * - `jadwal`: jadwal cetak bergaya buku dengan UPP dan ISHOMA, tanpa Hal.
  * - `lembar`: halaman acara satu babak (atau komponen Trilombanya) setelah
  *   dibagi, sama dengan halaman di buku.
+ * - `index` dan `unduh`: menu Buku Acara (F17-36, K362), seperti Buku Lomba.
+ *   Halaman `admin/buku-acara` menampilkan tiap hari dengan jumlah acara dan
+ *   yang sudah dibagi, lalu formulir pilih hari, kertas, dan pilihan ramping
+ *   (`PilihanBukuAcara`). Unduhan
+ *   `admin/buku-acara/unduh?hari[]=…&kertas=&lewati=belum&paraf=tanpa&catatan=tanpa&susulan=tanpa`;
+ *   isian salah dikembalikan ke halaman menu dengan pesan.
  */
 class BukuAcaraController extends BaseController
 {
@@ -28,6 +37,44 @@ class BukuAcaraController extends BaseController
      */
     public const BATAS_WAKTU = 300;
 
+    private const ALAMAT = 'admin/buku-acara';
+
+    public function index(): string
+    {
+        $buku   = new BukuAcara();
+        $hari   = $buku->hari();
+        $acara  = $hari === [] ? [] : $buku->data()['acara'];
+        $jumlah = [];
+
+        foreach ($acara as $a) {
+            $jumlah[$a['tanggal']]['semua'] = ($jumlah[$a['tanggal']]['semua'] ?? 0) + 1;
+            $jumlah[$a['tanggal']]['dibagi'] = ($jumlah[$a['tanggal']]['dibagi'] ?? 0) + ($a['dibagi'] ? 1 : 0);
+        }
+
+        return view('admin/buku_acara/index', ['hari' => $hari, 'jumlah' => $jumlah]);
+    }
+
+    public function unduh(): RedirectResponse|ResponseInterface
+    {
+        $buku = new BukuAcara();
+        $hari = BukuLomba::pilihHari($this->request->getGet('hari'), $buku->hari());
+
+        if ($hari === null || $hari === []) {
+            return redirect()->to(self::ALAMAT)->with('pesan_galat', $hari === null ? 'Hari yang dipilih tidak ada di jadwal. Muat ulang halaman lalu pilih lagi.' : 'Pilih minimal satu hari.');
+        }
+
+        $pilihan = PilihanBukuAcara::dariPermintaan();
+        $data    = $buku->data($hari);
+
+        if ($pilihan->saring($data['acara']) === []) {
+            return redirect()->to(self::ALAMAT)->with('pesan_galat', $data['acara'] === [] ? 'Belum ada acara di hari yang dipilih.' : 'Belum ada acara yang sudah dibagi di hari yang dipilih. Bagi heat lebih dulu, atau hapus centang Lewati acara yang belum dibagi.');
+        }
+
+        perpanjang_batas_waktu(self::BATAS_WAKTU);
+
+        return $this->kirim(BukuAcara::pdf($data, KertasPdf::dariPermintaan(), null, $pilihan)['pdf'], BukuAcara::namaBerkas($hari, $pilihan));
+    }
+
     public function buku(): ResponseInterface
     {
         $hari = $this->hari();
@@ -35,7 +82,7 @@ class BukuAcaraController extends BaseController
         $this->pastikanAda($data['hari'], $hari);
         perpanjang_batas_waktu(self::BATAS_WAKTU);
 
-        return $this->unduh(BukuAcara::pdf($data, KertasPdf::dariPermintaan())['pdf'], BukuAcara::namaBerkas($hari));
+        return $this->kirim(BukuAcara::pdf($data, KertasPdf::dariPermintaan())['pdf'], BukuAcara::namaBerkas($hari));
     }
 
     public function jadwal(): ResponseInterface
@@ -44,7 +91,7 @@ class BukuAcaraController extends BaseController
         $data = (new BukuAcara())->data($hari);
         $this->pastikanAda($data['hari'], $hari);
 
-        return $this->unduh(BukuAcara::pdfJadwal($data['hari'], KertasPdf::dariPermintaan()), BukuAcara::namaBerkasJadwal($hari));
+        return $this->kirim(BukuAcara::pdfJadwal($data['hari'], KertasPdf::dariPermintaan()), BukuAcara::namaBerkasJadwal($hari));
     }
 
     public function lembar(int $babakId): ResponseInterface
@@ -55,7 +102,7 @@ class BukuAcaraController extends BaseController
             throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan.');
         }
 
-        return $this->unduh(BukuAcara::pdfLembar($acara, KertasPdf::dariPermintaan()), BukuAcara::namaBerkasLembar($acara, $babakId));
+        return $this->kirim(BukuAcara::pdfLembar($acara, KertasPdf::dariPermintaan()), BukuAcara::namaBerkasLembar($acara, $babakId));
     }
 
     /**
@@ -86,7 +133,7 @@ class BukuAcaraController extends BaseController
         }
     }
 
-    private function unduh(string $isi, string $nama): ResponseInterface
+    private function kirim(string $isi, string $nama): ResponseInterface
     {
         return $this->response
             ->setContentType('application/pdf')

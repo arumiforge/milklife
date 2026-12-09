@@ -2,6 +2,7 @@
 
 use App\Libraries\HariLomba\BingkaiBuku;
 use App\Libraries\HariLomba\BukuAcara;
+use App\Libraries\HariLomba\PilihanBukuAcara;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Istilah;
@@ -331,6 +332,107 @@ final class BukuAcaraTest extends UjiBasisData
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    public function testBukuAcaraRampingBersambung(): void
+    {
+        $this->siapkanBuku();
+        $buku = new BukuAcara();
+        $data = $buku->data([self::KAMIS, self::RABU]);
+        $this->assertSame([self::RABU, self::KAMIS], array_column($data['hari'], 'tanggal'));
+        $this->assertSame([self::RABU, self::KAMIS], $buku->hari());
+        $this->assertSame(array_column($buku->data()['acara'], 'kunci'), array_column($data['acara'], 'kunci'));
+
+        // Lengkap: tiap acara halaman baru, acara belum dibagi ikut dicetak.
+        $lengkap = BukuAcara::pdf($data, 'a4');
+        $this->assertCount(5, $lengkap['halaman']);
+
+        // Ramping: acara belum dibagi dilewati (Hal. kosong), acara bersambung di halaman yang sama.
+        $ramping = BukuAcara::pdf($data, 'a4', null, PilihanBukuAcara::ramping());
+        $hal     = $ramping['halaman'];
+        $this->assertArrayNotHasKey('babak-' . $this->babak['belum'], $hal);
+        $this->assertCount(4, $hal);
+        $this->assertSame(3, $hal['babak-' . $this->babak['lari']]);
+        $this->assertLessThan(count(array_unique($lengkap['halaman'])), count(array_unique($hal)));
+        $teks = $this->teksPdf($ramping['pdf']);
+        $this->assertLessThan(count($this->teksPdf($lengkap['pdf'])), count($teks));
+        $semua = implode("\n", $teks);
+        $this->assertStringNotContainsString('Paraf juri', $semua);
+        $this->assertStringNotContainsString('Catatan petugas', $semua);
+        $this->assertStringNotContainsString('Peserta tambahan', $semua);
+        $this->assertStringNotContainsString(BukuAcara::BELUM_DIBAGI, $semua);
+        // Judul acara di isi, di halaman yang dicatat Hal.
+        foreach ($data['acara'] as $a) {
+            if (isset($hal[$a['kunci']])) {
+                $this->assertStringContainsString(preg_replace('/\s+/', ' ', BukuAcara::judulAcara($a)), preg_replace('/\s+/', ' ', $teks[$hal[$a['kunci']] - 1]));
+            }
+        }
+        $this->assertStringContainsString('data-hal>3<', BukuAcara::htmlJadwal($data['hari'][0], $hal));
+        $this->assertStringNotContainsString('data-hal>', str_replace('data-hal></td>', '', BukuAcara::htmlJadwal($data['hari'][1], $hal)));
+
+        $acara = $data['acara'][0];
+        $html  = BukuAcara::htmlAcara($acara, PilihanBukuAcara::ramping(), '====');
+        $this->assertStringContainsString('data-acara-sambung', $html);
+        $this->assertStringContainsString('data-judul-sambung', $html);
+        $this->assertSame(1, substr_count($html, 'data-judul-sambung'), 'Judul acara sekali, di heat pertama.');
+        $this->assertStringNotContainsString('data-penutup-acara', $html);
+
+        // Hanya tanpa paraf: penutup tetap, tiap acara tetap halaman baru.
+        $paraf = PilihanBukuAcara::dari([PilihanBukuAcara::PARAM_PARAF => PilihanBukuAcara::NILAI_TANPA, PilihanBukuAcara::PARAM_LEWATI => 'ya']);
+        $this->assertFalse($paraf->lewatiBelum);
+        $this->assertFalse($paraf->bersambung());
+        $html = BukuAcara::htmlAcara($acara, $paraf);
+        $this->assertStringContainsString('data-susulan', $html);
+        $this->assertStringContainsString('data-catatan-petugas', $html);
+        $this->assertStringNotContainsString('data-paraf', $html);
+        $this->assertStringNotContainsString('data-judul-sambung', $html);
+        $this->assertStringContainsString('data-paraf', BukuAcara::htmlAcara($acara));
+        $hanyaParaf = BukuAcara::pdf($data, 'a4', null, $paraf)['halaman'];
+        $this->assertCount(5, $hanyaParaf);
+        $this->assertSame(array_values($hanyaParaf), array_values(array_unique($hanyaParaf)));
+
+        // Bersambung tanpa melewati acara belum dibagi: kepala dan kalimat belum dibagi tetap ada.
+        $belum = BukuAcara::pdf($data, 'a4', null, new PilihanBukuAcara(false, true, true, true));
+        $this->assertCount(5, $belum['halaman']);
+        $this->assertStringContainsString(BukuAcara::BELUM_DIBAGI, implode("\n", $this->teksPdf($belum['pdf'])));
+
+        $this->assertSame('BukuAcara_Ramping_20261209-20261210' . substr(BukuAcara::namaBerkas(), strlen('BukuAcara')), BukuAcara::namaBerkas([self::RABU, self::KAMIS], PilihanBukuAcara::ramping()));
+        $this->assertSame(BukuAcara::namaBerkas(self::RABU), BukuAcara::namaBerkas([self::RABU], new PilihanBukuAcara()));
+    }
+
+    public function testMenuBukuAcara(): void
+    {
+        $this->siapkanBuku();
+        $this->assertBelumMasukDialihkan('admin/buku-acara');
+        $this->assertBelumMasukDialihkan('admin/buku-acara/unduh?hari[]=' . self::RABU);
+
+        $halaman = $this->bukaSebagaiAdmin('admin/buku-acara');
+        $halaman->assertOK();
+        $halaman->assertSee('Unduh Buku Acara hari terpilih');
+        $halaman->assertSee('Lewati acara yang belum dibagi');
+        $halaman->assertSee('4 acara, 4 sudah dibagi');
+        $halaman->assertSee('1 acara, 0 sudah dibagi');
+        $html = (string) $halaman->getBody();
+        $this->assertStringContainsString('href="' . site_url('admin/buku-acara') . '"', $html, 'Butir menu Buku Acara.');
+        $this->assertSame(4, preg_match_all('/<input type="checkbox" name="(lewati|paraf|catatan|susulan)" value="[a-z]+"[^>]* checked data-pilih-babak-unduh="hari-buku-acara"/', $html));
+        $this->assertStringContainsString(esc(site_url('admin/buku-acara/unduh') . '?' . http_build_query(['hari' => [self::RABU]] + PilihanBukuAcara::ramping()->param())), $html);
+
+        $unduh = $this->bukaSebagaiAdmin('admin/buku-acara/unduh?hari[]=' . self::KAMIS . '&hari[]=' . self::RABU . '&kertas=f4&lewati=belum&paraf=tanpa&catatan=tanpa&susulan=tanpa');
+        $unduh->assertStatus(200);
+        $this->assertStringStartsWith('application/pdf', $unduh->response()->getHeaderLine('Content-Type'));
+        $this->assertStringContainsString('BukuAcara_Ramping_20261209-20261210', $unduh->response()->getHeaderLine('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF', (string) $unduh->response()->getBody());
+
+        // Kamis hanya acara belum dibagi: dilewati semua, kembali dengan pesan; tanpa Lewati tetap bisa.
+        $this->bukaSebagaiAdmin('admin/buku-acara/unduh?hari[]=' . self::KAMIS . '&lewati=belum')->assertRedirectTo(site_url('admin/buku-acara'));
+        $this->assertStringContainsString('Belum ada acara yang sudah dibagi', (string) session('pesan_galat'));
+        $kamis = $this->bukaSebagaiAdmin('admin/buku-acara/unduh?hari[]=' . self::KAMIS);
+        $this->assertStringContainsString('BukuAcara_20261210', $kamis->response()->getHeaderLine('Content-Disposition'));
+
+        $this->bukaSebagaiAdmin('admin/buku-acara/unduh')->assertRedirectTo(site_url('admin/buku-acara'));
+        $this->assertSame('Pilih minimal satu hari.', session('pesan_galat'));
+        $this->bukaSebagaiAdmin('admin/buku-acara/unduh?hari[]=2027-01-01')->assertRedirectTo(site_url('admin/buku-acara'));
+        $this->assertStringContainsString('tidak ada di jadwal', (string) session('pesan_galat'));
     }
 
     public function testPaketInternasionalJadwalDanDaftarStart(): void
