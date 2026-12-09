@@ -10,14 +10,15 @@ use CodeIgniter\Database\BaseConnection;
  * ulang data Buku Hasil (`BukuHasil::data()`, F15-15) supaya susunan halaman
  * sama dengan PDF-nya. Dipakai halaman hasil per nomor (`hasil/<id>`, bawaan
  * lembar resmi dengan tombol Tampilan biasa) dan halaman Hasil Lengkap
- * (`hasil/lengkap`, semua nomor terbit dengan daftar isi per hari).
+ * (`hasil/lengkap`, semua nomor terbit per hari dengan daftar isi).
  *
  * Hanya babak yang terbit dan berisi hasil yang tampil; nomor tanpa babak
- * terbit tidak masuk halaman Hasil Lengkap (`terbit()`).
+ * terbit tidak masuk halaman Hasil Lengkap (`terbit()`). Nomor komponen
+ * Trilomba tidak tampil dan tidak dihitung di nomor Event (F17-24, K349);
+ * poinnya ada di tabel Trilomba gabungan.
  *
  *     $lembar = new LembarResmi();
  *     $data   = $lembar->semua();          // tembolok singkat, kecuali saat uji
- *     LembarResmi::daftarPerHari($data['event']);
  *     $lembar->nomor(12);                  // satu nomor, `null` bila tidak ada babak terbit
  */
 final class LembarResmi
@@ -28,7 +29,7 @@ final class LembarResmi
      */
     public const UMUR_TEMBOLOK = 30;
 
-    public const KUNCI_TEMBOLOK = 'hasil_lengkap_web';
+    public const KUNCI_TEMBOLOK = 'hasil_lengkap_web_2';
 
     /**
      * Panjang garis `====` di web; dipotong selebar lembar oleh CSS.
@@ -64,7 +65,7 @@ final class LembarResmi
     public function semua(): array
     {
         $ambil = function (): array {
-            $data          = (new BukuHasil($this->db))->data();
+            $data          = (new BukuHasil($this->db))->data(null, null, false, true);
             $data['event'] = self::terbit($data['event']);
 
             return $data;
@@ -92,7 +93,7 @@ final class LembarResmi
      */
     public function nomor(int $id): ?array
     {
-        return self::terbit((new BukuHasil($this->db))->data(null, $id)['event'])[0] ?? null;
+        return self::terbit((new BukuHasil($this->db))->data(null, $id, false, true)['event'])[0] ?? null;
     }
 
     /**
@@ -105,44 +106,6 @@ final class LembarResmi
     public static function terbit(array $event): array
     {
         return array_values(array_filter($event, static fn (array $e): bool => $e['babak'] !== []));
-    }
-
-    /**
-     * Daftar isi per hari: babak terbit dikelompokkan per tanggal, urut jam
-     * lalu kode; babak tanpa tanggal di akhir.
-     *
-     * @param list<array<string, mixed>> $event `terbit()`
-     *
-     * @return list<array{tanggal: string|null, babak: list<array{id: int, no: int, nomor: string, nama: string, kode: int|null, jam: string|null}>}>
-     */
-    public static function daftarPerHari(array $event): array
-    {
-        $hari = [];
-
-        foreach ($event as $e) {
-            foreach ($e['babak'] as $b) {
-                $hari[$b['tanggal'] ?? ''][] = [
-                    'id'    => (int) $b['id'],
-                    'no'    => (int) $e['no'],
-                    'nomor' => (string) $e['judul'],
-                    'nama'  => (string) $b['nama'],
-                    'kode'  => $b['kode'],
-                    'jam'   => $b['jam'] ?? null,
-                ];
-            }
-        }
-
-        uksort($hari, static fn (string $a, string $b): int => ($a === '') <=> ($b === '') ?: strcmp($a, $b));
-
-        $daftar = [];
-
-        foreach ($hari as $tanggal => $babak) {
-            usort($babak, static fn (array $a, array $b): int => [$a['jam'] === null, (string) $a['jam'], $a['kode'] ?? PHP_INT_MAX, $a['no']]
-                <=> [$b['jam'] === null, (string) $b['jam'], $b['kode'] ?? PHP_INT_MAX, $b['no']]);
-            $daftar[] = ['tanggal' => $tanggal === '' ? null : (string) $tanggal, 'babak' => $babak];
-        }
-
-        return $daftar;
     }
 
     /**

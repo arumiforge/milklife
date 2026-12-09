@@ -2700,3 +2700,33 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     }
 }
 /* ===== akhir F15-38 ================================================= */
+
+/* ===== F17-24: Hasil Lengkap bergaya buku (K349) ==================== */
+/* `app/Views/hasil/lengkap.php`, `aset/js/hasil-publik.js`. Di layar lebar
+   daftar isi dan alat cari lengket di kiri di bawah kepala halaman; daftar
+   isi digulir sendiri, sisa tinggi untuk ringkasan dan alat cari di
+   bawahnya. Butir yang sedang dibaca bertanda `data-aktif`. */
+@media (width >= 64rem) {
+    [data-sisi-buku] {
+        position: sticky;
+        top: calc(var(--tinggi-kepala, 4.5rem) + 1rem);
+    }
+
+    [data-daftar-isi-gulir] {
+        max-height: calc(100vh - var(--tinggi-kepala, 4.5rem) - 15rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    /* Daftar isi selalu terlihat di samping, jadi tautan kembali tidak perlu. */
+    [data-buku-hasil] .lembar-resmi .kembali-isi {
+        display: none;
+    }
+}
+
+[data-daftar-isi] a[data-aktif] {
+    background-color: var(--color-primary-50);
+    color: var(--color-primary-800);
+    box-shadow: inset 3px 0 0 var(--color-primary-600);
+}
+/* ===== akhir F17-24 ================================================= */

@@ -122,11 +122,12 @@ $teksSeri = static function (array $b): string {
 // Tautan Lihat hasil dan Daftar heat; di tabel layar lebar masing-masing satu
 // kolom dan satu baris (F17-13), di kartu ponsel berdampingan.
 $tautanHasil = static function (array $b) use ($istilah): string {
-    if (! $b['terbit']) {
+    if (! ($b['hasil_tampil'] ?? $b['terbit'])) {
         return '';
     }
 
-    return '<a href="' . site_url('hasil/' . $b['nomor_id']) . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-hasil>'
+    // Babak komponen Trilomba menaut ke Trilomba gabungannya (F17-24, K349).
+    return '<a href="' . site_url('hasil/' . ($b['hasil_nomor_id'] ?? $b['nomor_id'])) . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-hasil>'
         . ikon('trophy', 'size-4 shrink-0') . 'Lihat hasil<span class="sr-only"> ' . esc($istilah($b)['nomor_lengkap'] . ' ' . $istilah($b)['kelompok_umur']) . '</span></a>';
 };
 
@@ -139,12 +140,13 @@ $tautanSeri = static function (array $b) use ($istilah): string {
         . ikon('list-ordered', 'size-4 shrink-0') . 'Daftar ' . esc(mb_strtolower(Istilah::web('heat'))) . '<span class="sr-only"> ' . esc($istilah($b)['nomor_lengkap'] . ' ' . $istilah($b)['babak']) . '</span></a>';
 };
 
-$menyusul = static fn (string $status): string => '<span class="text-sm whitespace-nowrap text-gray-500">' . ($status === 'selesai' ? '' : 'Hasil menyusul') . '</span>';
+// Komponen Trilomba yang selesai tetap "Hasil menyusul" sampai Trilomba gabungannya terbit (F17-24).
+$menyusul = static fn (string $status, array $b = []): string => '<span class="text-sm whitespace-nowrap text-gray-500">' . ($status === 'selesai' && ($b['hasil_tampil'] ?? true) ? '' : 'Hasil menyusul') . '</span>';
 
 $tindakan = static function (array $b, string $status) use ($tautanHasil, $tautanSeri, $menyusul): string {
     $html = $tautanHasil($b) . $tautanSeri($b);
 
-    return $html === '' ? $menyusul($status) : $html;
+    return $html === '' ? $menyusul($status, $b) : $html;
 };
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
@@ -350,7 +352,7 @@ $tindakan = static function (array $b, string $status) use ($tautanHasil, $tauta
                                     </td>
                                     <td class="px-4 py-3 whitespace-nowrap"><?= komponen('lencana', ['label' => JadwalPertandingan::STATUS[$status], 'warna' => $warnaStatus[$status], 'ikon' => $ikonStatus[$status]]) ?></td>
                                     <?php if ($adaSeri) : ?><td class="px-2 py-2" data-sel-seri><?= $tautanSeri($b) ?></td><?php endif ?>
-                                    <td class="px-2 py-2" data-sel-hasil><?= $tautanHasil($b) ?: $menyusul($status) ?></td>
+                                    <td class="px-2 py-2" data-sel-hasil><?= $tautanHasil($b) ?: $menyusul($status, $b) ?></td>
                                 </tr>
                             <?php endforeach ?>
                         </tbody>

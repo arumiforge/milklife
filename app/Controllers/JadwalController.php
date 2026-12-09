@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Libraries\Flyer\UnduhanFlyer;
 use App\Libraries\Hasil\ButirJadwal;
 use App\Libraries\Hasil\DenahVenue;
+use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\SesiLomba;
@@ -62,7 +63,7 @@ class JadwalController extends BaseController
     {
         $this->pastikanTampil();
 
-        $semua   = (new JadwalPertandingan())->semua();
+        $semua   = self::hasilKomponen((new JadwalPertandingan())->semua());
         $butir   = (new ButirJadwal())->semua();
         $hariAda = JadwalPertandingan::hariJadwal($semua, $butir);
         $kini    = new DateTimeImmutable('now');
@@ -193,5 +194,36 @@ class JadwalController extends BaseController
         if (! self::tampil()) {
             throw PageNotFoundException::forPageNotFound();
         }
+    }
+
+    /**
+     * Babak nomor komponen Trilomba (F17-24, K349): hasilnya tidak punya
+     * halaman publik sendiri, jadi Lihat hasil menaut ke Trilomba gabungannya
+     * dan baru tampil setelah Trilomba itu terbit.
+     *
+     * @param list<array<string, mixed>> $semua `JadwalPertandingan::semua()`
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function hasilKomponen(array $semua): array
+    {
+        $hasil    = new HasilLomba();
+        $komponen = $hasil->idKomponen();
+
+        if ($komponen === []) {
+            return $semua;
+        }
+
+        $gabungan = [];
+
+        foreach ($semua as $i => $b) {
+            if (isset($komponen[$b['nomor_id']])) {
+                $ke = $gabungan[$b['nomor_id']] ??= $hasil->gabunganDari((int) $b['nomor_id']);
+                $semua[$i]['hasil_nomor_id'] = $ke;
+                $semua[$i]['hasil_tampil']   = $ke !== null && ($hasil->nomor($ke)['terbit_pada'] ?? null) !== null;
+            }
+        }
+
+        return $semua;
     }
 }

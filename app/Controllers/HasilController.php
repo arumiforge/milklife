@@ -65,7 +65,8 @@ class HasilController extends BaseController
             $juara[$j['nomor_id']][] = $j;
         }
 
-        $kelompokUmur = $hasil->daftarNomor(true);
+        // Nomor komponen Trilomba tidak tampil; juaranya dari Trilomba gabungan (F17-24, K349).
+        $kelompokUmur = HasilLomba::tanpaKomponen($hasil->daftarNomor(true));
         $jalurKu      = self::penggalKu($kelompokUmur);
         $tujuan       = $penggal === null ? null : array_search($penggal, $jalurKu, true);
 
@@ -85,9 +86,15 @@ class HasilController extends BaseController
         ]);
     }
 
-    public function nomor(int $id): string
+    public function nomor(int $id): string|ResponseInterface
     {
-        $hasil = new HasilLomba();
+        $hasil  = new HasilLomba();
+        $alihKe = $this->alihKomponen($hasil, $id);
+
+        if ($alihKe !== null) {
+            return redirect()->to(site_url('hasil/' . $alihKe));
+        }
+
         $nomor = $hasil->nomor($id);
 
         // Nomor yang tidak dilombakan tampil dengan keterangannya saja (F11-03).
@@ -134,7 +141,6 @@ class HasilController extends BaseController
             'terbit'    => $terbit,
             'dipilih'   => $dipilih,
             'event'     => $event,
-            'daftar'    => LembarResmi::daftarPerHari($event),
         ]);
     }
 
@@ -242,7 +248,8 @@ class HasilController extends BaseController
             return $batas;
         }
 
-        $data = (new BukuHasil())->data($hari);
+        // Tanpa nomor komponen Trilomba, seperti Hasil Lengkap (F17-24, K349).
+        $data = (new BukuHasil())->data($hari, null, false, true);
 
         if (LembarResmi::terbit($data['event']) === []) {
             throw PageNotFoundException::forPageNotFound('Belum ada hasil yang terbit.');
@@ -253,7 +260,7 @@ class HasilController extends BaseController
         return $this->response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . BukuHasil::namaBerkas($hari) . '"')
-            ->setBody(BukuHasil::pdfTersimpan($data, KertasPdf::dariPermintaan(), $hari));
+            ->setBody(BukuHasil::pdfTersimpan($data, KertasPdf::dariPermintaan(), $hari, true));
     }
 
     /**
@@ -340,7 +347,15 @@ class HasilController extends BaseController
 
     public function unduh(int $id, string $jenis): ResponseInterface
     {
-        $hasil = new HasilLomba();
+        $hasil  = new HasilLomba();
+        $alihKe = $this->alihKomponen($hasil, $id);
+
+        if ($alihKe !== null) {
+            $kueri = $this->request->getUri()->getQuery();
+
+            return redirect()->to(site_url('hasil/' . $alihKe . '/' . $jenis) . ($kueri === '' ? '' : '?' . $kueri));
+        }
+
         $nomor = $this->cariTerbit($hasil, $id);
         $batas = $this->batasUnduhan();
 
@@ -378,6 +393,27 @@ class HasilController extends BaseController
     /**
      * @return array<string, mixed>
      */
+    /**
+     * Nomor komponen Trilomba (F17-24, K349) tidak punya halaman hasil
+     * publik: id Trilomba gabungannya bila sudah terbit (alamat lama dan
+     * tautan Jadwal dialihkan ke sana), `null` bila bukan nomor komponen.
+     * Selama Trilomba gabungan belum terbit, halaman tidak ditemukan.
+     */
+    private function alihKomponen(HasilLomba $hasil, int $id): ?int
+    {
+        $gabungan = $hasil->gabunganDari($id);
+
+        if ($gabungan === null) {
+            return null;
+        }
+
+        if (($hasil->nomor($gabungan)['terbit_pada'] ?? null) === null) {
+            throw PageNotFoundException::forPageNotFound('Hasil nomor ini diumumkan bersama Trilomba setelah semua komponennya selesai.');
+        }
+
+        return $gabungan;
+    }
+
     private function cariTerbit(HasilLomba $hasil, int $id): array
     {
         $nomor = $hasil->nomor($id);

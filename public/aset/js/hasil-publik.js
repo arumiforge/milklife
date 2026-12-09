@@ -25,8 +25,13 @@
  *    (Hasil) atau tab `data-klasemen-awal` (Klasemen).
  * 6. Hasil Lengkap (F17-12): tiap nomor `<details>` tertutup; kotak
  *    `[data-cari-event]` menyaring nomor yang judul, atlet, atau sekolahnya
- *    cocok (paling banyak tiga langsung dibuka) dan menulis jumlahnya di
- *    `[data-cari-event-status]`; tombol Buka semua dan Tutup semua.
+ *    cocok (paling banyak tiga langsung dibuka), juga butir daftar isinya
+ *    (F17-24), dan menulis jumlahnya di `[data-cari-event-status]`; tombol
+ *    Buka semua dan Tutup semua.
+ * 7. Daftar isi menyala (F17-24, K349): saat digulir, tautan daftar isi
+ *    bagian yang sedang dibaca bertanda `data-aktif` dan `aria-current`:
+ *    babaknya bila nomor terbuka, selain itu nomornya. Daftar isi yang
+ *    digulir sendiri (layar lebar) ikut bergeser supaya tautan itu terlihat.
  */
 (function () {
     'use strict';
@@ -139,6 +144,9 @@
         var indeksEvent = semuaEvent.map(function (li) {
             return rata(li.textContent).replace(/\s+/g, ' ');
         });
+        var isiEvent = semuaEvent.map(function (li) {
+            return document.querySelector('[data-daftar-isi] li[data-isi-event="' + li.getAttribute('data-event-lengkap') + '"]');
+        });
         var aturSemua = function (buka) {
             semuaEvent.forEach(function (li) {
                 var d = li.querySelector('details');
@@ -163,6 +171,10 @@
 
                 li.hidden = !kena;
                 cocok += kena ? 1 : 0;
+
+                if (isiEvent[i]) {
+                    isiEvent[i].hidden = !kena;
+                }
             });
 
             if (cari !== '' && cocok > 0 && cocok <= 3) {
@@ -171,6 +183,97 @@
 
             statusEvent.textContent = cari === '' ? '' : (cocok === 0 ? 'Tidak ada nomor yang cocok dengan "' + kotakEvent.value.trim() + '".' : cocok + ' nomor cocok.');
         });
+    }
+
+    // ---------- 7. Daftar isi menyala ----------
+    var buku = document.querySelector('[data-buku-hasil]');
+
+    if (buku) {
+        var gulirIsi = buku.querySelector('[data-daftar-isi-gulir]');
+        var nomorBuku = Array.prototype.slice.call(buku.querySelectorAll('[data-event-lengkap]'));
+        var aktif = [];
+        var tunggu = false;
+        var batasAtas = function () {
+            var tinggi = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--tinggi-kepala'));
+
+            return (isNaN(tinggi) ? 72 : tinggi) + 32;
+        };
+        var nyalakan = function (tautan) {
+            aktif.forEach(function (a) {
+                a.removeAttribute('data-aktif');
+                a.removeAttribute('aria-current');
+            });
+            aktif = tautan;
+            aktif.forEach(function (a) {
+                a.setAttribute('data-aktif', '');
+                a.setAttribute('aria-current', 'location');
+            });
+
+            // Geser daftar isi (bukan halaman) bila tautan pertama di luar pandangannya.
+            var a = aktif[0];
+
+            if (a && gulirIsi && gulirIsi.scrollHeight > gulirIsi.clientHeight) {
+                var kotak = gulirIsi.getBoundingClientRect();
+                var posisi = a.getBoundingClientRect();
+
+                if (posisi.top < kotak.top || posisi.bottom > kotak.bottom) {
+                    gulirIsi.scrollTop += posisi.top - kotak.top - (kotak.height - posisi.height) / 2;
+                }
+            }
+        };
+        var periksa = function () {
+            tunggu = false;
+
+            var batas = batasAtas();
+            var nomor = null;
+
+            // Di dasar halaman bagian terakhir tidak bisa naik ke batas: pakai bagian terakhir yang terlihat.
+            var dasar = window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 2;
+
+            nomorBuku.forEach(function (li) {
+                var kotak = li.getBoundingClientRect();
+
+                if (!li.hidden && (kotak.top <= batas || (dasar && kotak.top < window.innerHeight))) {
+                    nomor = li;
+                }
+            });
+
+            if (!nomor) {
+                nyalakan([]);
+
+                return;
+            }
+
+            var id = nomor.getAttribute('data-event-lengkap');
+            var tautanNomor = buku.querySelector('a[data-isi-nomor="' + id + '"]');
+            var d = nomor.querySelector('details');
+            var babak = null;
+
+            if (d && d.open) {
+                Array.prototype.forEach.call(nomor.querySelectorAll('[id^="resmi-babak-"]'), function (el) {
+                    var atas = el.getBoundingClientRect().top;
+
+                    if (atas <= batas || (dasar && atas < window.innerHeight)) {
+                        babak = el;
+                    }
+                });
+            }
+
+            var tautanBabak = babak ? buku.querySelector('a[data-isi-babak="' + babak.id.slice(12) + '"]') : null;
+
+            nyalakan([tautanBabak || tautanNomor].filter(Boolean));
+        };
+        var jadwalkan = function () {
+            if (!tunggu) {
+                tunggu = true;
+                window.requestAnimationFrame(periksa);
+            }
+        };
+
+        window.addEventListener('scroll', jadwalkan, { passive: true });
+        window.addEventListener('resize', jadwalkan);
+        buku.addEventListener('toggle', jadwalkan, true);
+        periksa();
     }
 
     // ---------- 4. Klasemen ----------

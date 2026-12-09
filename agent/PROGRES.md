@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 9 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 selesai, K330–K345; F17-21 sampai F17-23 Trilomba satu Final dan satu tabel, heat bergiliran lari dan estafet, hasil regu tanpa anggota, K346–K348; F17-09 direncanakan)
+Diperbarui: 9 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 selesai, K330–K345; F17-21 sampai F17-23 Trilomba satu Final dan satu tabel, heat bergiliran lari dan estafet, hasil regu tanpa anggota, K346–K348; F17-24 hasil publik bergaya buku, K349; F17-09 direncanakan)
 
 ## Sedang berjalan
 
@@ -30,6 +30,7 @@ Diperbarui: 9 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 seles
 | F17-21 Trilomba utuh: satu Final, jadwal ikut komponen, satu tabel ([berkas](tugas/F17-21-trilomba-satu-final-satu-tabel.md), K346) | menunggu tinjauan | Tanpa migrasi. Satu PR bersama F17-22 dan F17-23. |
 | F17-22 Babak lanjutan lari dan estafet bergiliran ([berkas](tugas/F17-22-heat-bergiliran-lari-estafet.md), K347) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-21. Setelah deploy: Semi final yang sudah dibagi dan belum dikunci, bagi ulang. |
 | F17-23 Hasil regu tanpa nama anggota ([berkas](tugas/F17-23-hasil-regu-tanpa-anggota.md), K348) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-21. |
+| F17-24 Hasil publik tanpa komponen Trilomba, kartu dipisah, Hasil Lengkap bergaya buku ([berkas](tugas/F17-24-hasil-publik-buku.md), K349) | menunggu tinjauan | Tanpa migrasi. |
 | F17-20 Kotak Hasil gabungan hanya di Trilomba utuh ([berkas](tugas/F17-20-penjaga-hasil-gabungan.md), K330) | selesai | Tanpa migrasi. PR bersama F17-10. Setelah deploy: pilih komponen di Trilomba putra dan putri KU 12, bukan di nomor komponennya. |
 
 Tahap 15 dan 16 menunggu deploy.

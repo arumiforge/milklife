@@ -12,8 +12,9 @@ use Tests\Support\UjiBasisData;
 /**
  * Hasil di web bergaya lembar resmi (F15-16, K274 butir 6, K290): halaman
  * hasil per nomor bawaan lembar resmi dengan tombol Tampilan biasa, halaman
- * publik Hasil Lengkap (hanya nomor terbit, daftar isi per hari, unduh Buku
- * Hasil PDF), lembar di bingkai geser tanpa kolom tersembunyi, dan huruf
+ * publik Hasil Lengkap (hanya nomor terbit, tata letak buku dengan daftar
+ * isi di samping, unduh Buku Hasil PDF), halaman Hasil dipisah sudah ada
+ * juara dan belum (F17-24), lembar di bingkai geser tanpa kolom tersembunyi, dan huruf
  * Courier New dari perangkat pengunjung tanpa berkas huruf di web. Semua
  * nama dan NISN karangan.
  *
@@ -189,15 +190,28 @@ final class HasilLengkapTest extends UjiBasisData
         $this->assertSame('Event 1', trim($xpath->query('//li[@data-event-lengkap]//summary/span[1]')->item(0)->textContent));
         $this->assertSame(1, $xpath->query('//*[@data-alat-event][@hidden][.//input[@type="search"][@data-cari-event]][.//button[@data-buka-semua-event]][.//button[@data-tutup-semua-event]]')->length);
 
-        // Daftar isi hari itu, urut jam lalu kode, menaut ke babak di lembar.
+        // Tata letak buku (F17-24): daftar isi dan alat cari di sisi kiri, alat di bawah daftar isi; lembar selebar kolomnya.
+        $this->assertSame(1, $xpath->query('//*[@data-buku-hasil]/aside[@data-sisi-buku][*[1][self::details[@data-daftar-isi]]][*[2][@data-alat-event]]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-daftar-isi]//nav[@data-daftar-isi-gulir]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-buku-hasil]//*[@data-bingkai-resmi][contains(@class, "max-w-5xl")]')->length);
+
+        // Daftar isi hari itu urut nomor seperti isinya: Event n, lalu babaknya dengan kode dan jam.
         $this->assertSame([self::RABU], array_map(static fn (DOMElement $s): string => $s->getAttribute('data-hari'), iterator_to_array($xpath->query('//*[@data-daftar-isi]//section[@data-hari]'))));
-        $kode = static fn (DOMXPath $x): array => array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//*[@data-daftar-isi]//a[@data-isi-babak]/span[1]')));
-        $this->assertSame(['Kode 101', 'Kode 102', 'Kode 103', 'Kode 104'], $kode($xpath));
-        $this->assertSame(['Kode 105', 'Kode 106', 'Kode 107'], $kode($kamis));
+        $nomorIsi = static fn (DOMXPath $x): array => array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//*[@data-daftar-isi]//a[@data-isi-nomor]/span[1]')));
+        $this->assertSame(['Event 1', 'Event 2', 'Event 3', 'Event 5'], $nomorIsi($xpath));
+        $this->assertSame(['Event 1', 'Event 4', 'Event 6'], $nomorIsi($kamis));
+        $kode = static fn (DOMXPath $x): array => array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query('//*[@data-daftar-isi]//a[@data-isi-babak]/span[2]')));
+        $this->assertSame(['Kode 101 · 08.00', 'Kode 102 · 08.00', 'Kode 103 · 08.00', 'Kode 104 · 08.00'], $kode($xpath));
+        $this->assertSame(['Kode 105 · 08.00', 'Kode 106 · 08.00', 'Kode 107 · 08.00'], $kode($kamis));
 
         foreach ([$xpath, $kamis] as $x) {
             foreach ($x->query('//a[@data-isi-babak]') as $a) {
                 $this->assertSame(1, $x->query('//*[@data-lembar-resmi]//*[@id="' . substr($a->getAttribute('href'), 1) . '"]')->length, $a->getAttribute('href'));
+                $this->assertSame(1, $x->query('//li[@data-event-lengkap="' . $a->getAttribute('data-isi-event') . '"]//*[@id="' . substr($a->getAttribute('href'), 1) . '"]')->length, 'Babak di nomornya.');
+            }
+
+            foreach ($x->query('//a[@data-isi-nomor]') as $a) {
+                $this->assertSame(1, $x->query('//li[@data-event-lengkap="' . $a->getAttribute('data-isi-nomor') . '"]/details[@id="' . substr($a->getAttribute('href'), 1) . '"]')->length, $a->getAttribute('href'));
             }
         }
 
@@ -233,20 +247,26 @@ final class HasilLengkapTest extends UjiBasisData
         delete_files(App\Libraries\Hasil\BukuHasil::FOLDER_TEMBOLOK);
     }
 
-    public function testDaftarPerHariUrutJamLaluKode(): void
+    public function testTerbitSajaDanHasilDipisahSudahAdaJuaraDanBelum(): void
     {
-        $babak = static fn (int $id, ?string $tanggal, ?string $jam, ?int $kode): array => ['id' => $id, 'nama' => 'Final', 'tanggal' => $tanggal, 'jam' => $jam, 'kode' => $kode];
-        $event = [
-            ['no' => 1, 'judul' => 'KU 10 Putra Lari 60 m', 'babak' => [$babak(1, '2026-12-10', '09:00', 110), $babak(2, null, null, null)]],
-            ['no' => 2, 'judul' => 'KU 10 Putri Lari 60 m', 'babak' => [$babak(3, '2026-12-10', '08:00', 120), $babak(4, '2026-12-09', null, 101), $babak(5, '2026-12-10', '09:00', 105)]],
-        ];
-
-        $daftar = LembarResmi::daftarPerHari($event);
-        $this->assertSame(['2026-12-09', '2026-12-10', null], array_column($daftar, 'tanggal'));
-        $this->assertSame([3, 5, 1], array_column($daftar[1]['babak'], 'id'));
-        $this->assertSame([2], array_column($daftar[2]['babak'], 'id'));
-        $this->assertSame('KU 10 Putri Lari 60 m', $daftar[0]['babak'][0]['nomor']);
         $this->assertSame([['no' => 1, 'babak' => [1]]], LembarResmi::terbit([['no' => 1, 'babak' => [1]], ['no' => 2, 'babak' => []]]));
+
+        // Final Lari 60 m putri tanpa peringkat: juara belum ditetapkan (F17-24, K349).
+        $this->siapkanHasil();
+        $this->db->table('hasil')->where('babak_id', $this->babak['putri'])->update(['peringkat' => null]);
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['tidak_dilombakan' => 1, 'alasan_tidak_dilombakan' => 'Peserta kurang']);
+        $xpath = $this->xpathDari($this->get('hasil'));
+        $kartu = static fn (string $kelompok): array => array_map(static fn (DOMElement $e): int => (int) $e->getAttribute('data-hasil-nomor'), iterator_to_array($xpath->query('//*[@data-hasil-ku]//section[@data-kelompok-hasil="' . $kelompok . '"]//li[@data-hasil-nomor]')));
+
+        $this->assertContains($this->idInduk['lari60putra'], $kartu('juara'));
+        $this->assertSame([$this->idInduk['lari60putri']], $kartu('belum'));
+        $this->assertSame([$this->idInduk['frog']], $kartu('batal'));
+        $this->assertNotContains($this->idInduk['lari60putri'], $kartu('juara'));
+
+        // Urutan bagian dalam satu KU: sudah ada juara dulu.
+        $ku10 = $xpath->query('//*[@data-hasil-ku][.//li[@data-hasil-nomor="' . $this->idInduk['lari60putri'] . '"]]')->item(0);
+        $this->assertSame(['juara', 'belum', 'batal'], array_map(static fn (DOMElement $e): string => $e->getAttribute('data-kelompok-hasil'), iterator_to_array($xpath->query('.//section[@data-kelompok-hasil]', $ku10))));
+        $this->assertSame('Juara belum ditetapkan (1)', preg_replace('/\s+/', ' ', trim($xpath->query('.//section[@data-kelompok-hasil="belum"]/h3', $ku10)->item(0)->textContent)));
     }
 
     public function testHurufCourierNewDariPerangkatTanpaBerkasHuruf(): void

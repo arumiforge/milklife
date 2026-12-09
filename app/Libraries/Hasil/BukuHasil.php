@@ -125,11 +125,13 @@ final class BukuHasil
      * hasil per nomor di web, F15-16). Nomor event tetap sama di buku satu
      * hari, satu nomor, dan semua hari. `$belumTerbit` ikut mencetak babak
      * berisi dari nomor yang belum terbit (PDF hasil satu nomor di panel,
-     * F15-26).
+     * F15-26). `$tanpaKomponen` (hasil publik, F17-24, K349) melewati nomor
+     * komponen Trilomba, termasuk dari penomoran Event; poinnya tetap di
+     * tabel Trilomba gabungan.
      *
      * @return array{tanggal: string|null, hari: list<string>, event: list<array<string, mixed>>, medali: list<array{label: string, baris: list<array<string, mixed>>}>}
      */
-    public function data(?string $tanggal = null, ?int $nomorId = null, bool $belumTerbit = false): array
+    public function data(?string $tanggal = null, ?int $nomorId = null, bool $belumTerbit = false, bool $tanpaKomponen = false): array
     {
         $jadwal = [];
 
@@ -153,7 +155,7 @@ final class BukuHasil
 
         foreach ($this->hasil->daftarNomor() as $ku) {
             foreach ($ku['nomor'] as $n) {
-                if (! $n['dilombakan'] || $n['babak'] === 0) {
+                if (! $n['dilombakan'] || $n['babak'] === 0 || ($tanpaKomponen && $n['gabung_ke'] !== null)) {
                     continue;
                 }
 
@@ -939,10 +941,11 @@ final class BukuHasil
      *
      * @param array<string, mixed> $data `data()`
      */
-    public static function pdfTersimpan(array $data, string $kertas, ?string $tanggal): string
+    public static function pdfTersimpan(array $data, string $kertas, ?string $tanggal, bool $publik = false): string
     {
         $kertas = KertasPdf::sah($kertas);
-        $awalan = 'buku-hasil_' . ($tanggal === null ? 'semua' : PdfHariLomba::rapat($tanggal)) . '_' . $kertas . '_';
+        // Buku Hasil publik tanpa nomor komponen (F17-24) punya tembolok sendiri supaya tidak saling hapus dengan panel.
+        $awalan = 'buku-hasil' . ($publik ? '-publik' : '') . '_' . ($tanggal === null ? 'semua' : PdfHariLomba::rapat($tanggal)) . '_' . $kertas . '_';
         $berkas = self::FOLDER_TEMBOLOK . $awalan . self::kunciTembolok($data, $kertas) . '.pdf';
 
         if (is_file($berkas)) {

@@ -200,6 +200,72 @@ final class GabunganNomorTest extends UjiBasisData
         $this->assertContains($this->nomor['tp'], array_column($lomba->juara(), 'nomor_id'));
     }
 
+    public function testKomponenTidakTampilDiHasilPublik(): void
+    {
+        $lomba = new HasilLomba();
+        $tri   = $this->nomor['tri'];
+        $this->assertNull((new GabunganNomor())->simpanKomponen($lomba->nomor($tri), [$this->nomor['60'], $this->nomor['lj'], $this->nomor['tp']]));
+        $this->isiKomponen([
+            '60' => ['A' => ['9,00', ''], 'B' => ['10,00', '']],
+            'lj' => ['A' => ['3,50', ''], 'B' => ['3,00', '']],
+            'tp' => ['A' => ['6,00', ''], 'B' => ['5,00', '']],
+        ], true);
+        $final = (new GabunganNomor())->gabungkan($lomba->nomor($tri))['babak_id'];
+
+        foreach (['A' => 1, 'B' => 2] as $a => $peringkat) {
+            $this->db->table('hasil')->where('babak_id', $final)->where('atlet_id', $this->atlet[$a])->update(['peringkat' => $peringkat]);
+        }
+
+        $this->db->table('babak')->whereIn('nomor_lomba_id', [$this->nomor['60'], $this->nomor['lj'], $this->nomor['tp']])->update(['tanggal' => '2026-12-10', 'jam_mulai' => '09:00:00']);
+        $komponen = [$this->nomor['60'], $this->nomor['lj'], $this->nomor['tp']];
+
+        foreach ($komponen as $k) {
+            $lomba->terbitkan($k, true);
+        }
+
+        $this->assertSame([$this->nomor['60'] => true, $this->nomor['lj'] => true, $this->nomor['tp'] => true], $lomba->idKomponen());
+        $this->assertSame($tri, $lomba->gabunganDari($this->nomor['lj']));
+        $this->assertNull($lomba->gabunganDari($tri));
+
+        // Komponen terbit, Trilomba belum: tidak ada kartu, halaman komponen tidak ditemukan, Jadwal menulis Hasil menyusul.
+        $hasil = $this->xpathDari($this->get('hasil'));
+
+        foreach ($komponen as $k) {
+            $this->assertSame(0, $hasil->query('//*[@data-hasil-nomor="' . $k . '"] | //*[@data-terbaru="' . $k . '"]')->length);
+        }
+
+        $this->assertTidakDitemukan('hasil/' . $this->nomor['lj']);
+        $this->assertTidakDitemukan('hasil/' . $this->nomor['lj'] . '/pdf');
+        setting('HalamanDepan.tampil_jadwal', true);
+        $jadwal = $this->xpathDari($this->get('jadwal/kamis-10-des'));
+        $this->assertSame(0, $jadwal->query('//a[@data-tautan-hasil]')->length);
+        $this->assertGreaterThan(0, $jadwal->query('//*[@data-sel-hasil][contains(., "Hasil menyusul")]')->length);
+
+        // Trilomba terbit: komponen dialihkan ke Trilomba, Jadwal menaut ke sana, kartu hanya Trilomba.
+        $lomba->terbitkan($tri, true);
+        $this->assertSame(site_url('hasil/' . $tri), $this->get('hasil/' . $this->nomor['lj'])->response()->getHeaderLine('Location'));
+        $this->assertSame(site_url('hasil/' . $tri . '/pdf') . '?kertas=f4', $this->get('hasil/' . $this->nomor['60'] . '/pdf?kertas=f4')->response()->getHeaderLine('Location'));
+        $hasil = $this->xpathDari($this->get('hasil'));
+        $this->assertSame(1, $hasil->query('//section[@data-kelompok-hasil="juara"]//li[@data-hasil-nomor="' . $tri . '"]')->length);
+        $this->assertSame(0, $hasil->query('//*[@data-hasil-nomor="' . $this->nomor['lj'] . '"]')->length);
+        $tautan = array_unique(array_map(static fn (DOMElement $a): string => $a->getAttribute('href'), iterator_to_array($this->xpathDari($this->get('jadwal/kamis-10-des'))->query('//a[@data-tautan-hasil]'))));
+        $this->assertSame([site_url('hasil/' . $tri)], array_values($tautan));
+
+        // Hasil Lengkap dan Buku Hasil publik tanpa komponen, Event bernomor rapat; Buku Hasil panel tetap lengkap.
+        $lengkap = $this->xpathDari($this->get('hasil/lengkap/kamis-10-des'));
+        $this->assertSame([$tri], array_map(static fn (DOMElement $e): int => (int) $e->getAttribute('data-event-lengkap'), iterator_to_array($lengkap->query('//li[@data-event-lengkap]'))));
+        $this->assertSame(1, $lengkap->query('//*[@data-daftar-isi]//li[@data-isi-event]')->length);
+        $publik = (new BukuHasil())->data(null, null, false, true)['event'];
+        $panel  = (new BukuHasil())->data()['event'];
+        $this->assertSame(['nomor-' . $tri], array_column($publik, 'kunci'));
+        $this->assertContains('nomor-' . $this->nomor['lj'], array_column($panel, 'kunci'));
+        $this->assertLessThan(array_column($panel, 'no', 'kunci')['nomor-' . $tri], $publik[0]['no']);
+        $this->assertNotContains('nomor-' . $this->nomor['lj'], array_column(App\Libraries\Hasil\LembarResmi::terbit($publik), 'kunci'));
+
+        // Halaman depan: Baru diterbitkan tanpa komponen.
+        $this->assertSame([$tri], array_column((new App\Libraries\IsiHalamanDepan())->hasilTerbaru()['nomor'], 'id'));
+    }
+
     public function testPilihanDitolak(): void
     {
         $tri = $this->nomor['tri'];
@@ -252,6 +318,16 @@ final class GabunganNomorTest extends UjiBasisData
         $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $tri))->query('//*[@data-gabungan-tidak-dilombakan]//a[contains(@href, "admin/pengaturan/nomor-lomba/' . $tri . '/ubah")]')->length);
         $this->assertStringContainsString('Ini nomor gabungan', (string) $this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba/' . $tri . '/ubah')->getBody());
         $this->assertStringNotContainsString('Ini nomor gabungan', (string) $this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba/' . $this->nomor['putri'] . '/ubah')->getBody());
+    }
+
+    private function assertTidakDitemukan(string $alamat): void
+    {
+        try {
+            $this->get($alamat);
+            $this->fail('Seharusnya tidak ditemukan: ' . $alamat);
+        } catch (CodeIgniter\Exceptions\PageNotFoundException) {
+            $this->addToAssertionCount(1);
+        }
     }
 
     /**
