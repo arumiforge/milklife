@@ -2,7 +2,8 @@
 /**
  * Pengaturan > Hasil (F9-11, F11-02): metode klasemen juara umum, poin per
  * peringkat, dan susunan klasemen per kelompok umur (nomor klasemen per
- * kelompok umur; nomor sama = digabung), tata letak `admin_tw`. Data dari
+ * kelompok umur; nomor sama = digabung), dan isi dokumen hasil (tanda CR
+ * dan teks peringkat gabungan, F17-27), tata letak `admin_tw`. Data dari
  * `MetodeKlasemenController`.
  *
  * @var CodeIgniter\View\View $this
@@ -14,6 +15,7 @@
  * @var string                $status `Klasemen::STATUS` (F17-10, K337)
  * @var list<array<string, mixed>> $belum `HasilLomba::nomorBelumSelesai()`
  * @var array<string, string> $galat  `metode`, `poin`, `poin_<n>`, atau `klasemen_<id>` => pesan
+ * @var array{tanda_rekor: bool, teks_gabungan: bool} $dokumen sakelar isi dokumen hasil (F17-27, K351)
  */
 
 use App\Libraries\Hasil\Klasemen;
@@ -164,6 +166,27 @@ $kartu = kelas_kartu();
                     Berlaku sekarang (<?= count($susunan) ?> klasemen): <?= esc(implode('; ', array_column($susunan, 'label'))) ?>.
                 </p>
             <?php endif ?>
+        </section>
+
+        <?php // Isi dokumen hasil (F17-27, K351): web dan videotron tidak berubah. ?>
+        <section class="<?= $kartu ?>" aria-labelledby="judul-dokumen-hasil" data-dokumen-hasil>
+            <input type="hidden" name="dokumen" value="1">
+            <h2 id="judul-dokumen-hasil" class="text-lg font-bold text-gray-900">Isi dokumen hasil</h2>
+            <p class="mb-4 mt-1 text-sm text-gray-600">Berlaku untuk Buku Hasil, PDF dan Excel hasil nomor, daftar heat PDF, dan Rekap UPP PDF. Halaman web dan videotron tetap menampilkannya.</p>
+            <div class="space-y-3">
+                <?php foreach ([
+                    'tanda_rekor'   => ['Tampilkan tanda CR (rekor kejuaraan)', 'Matikan bila rekor belum diperiksa panitia.'],
+                    'teks_gabungan' => ['Tampilkan teks "Peringkat gabungan semua heat"', 'Judul di atas tabel gabungan babak beberapa heat dan keterangan di daftar heat. Tabelnya tetap dicetak.'],
+                ] as $kunci => [$label, $bantuan]) : ?>
+                    <div class="flex items-start gap-3">
+                        <input class="mt-0.5 size-4 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300" type="checkbox" id="<?= $kunci ?>" name="<?= $kunci ?>" value="1" aria-describedby="<?= $kunci ?>-bantuan"<?= $dokumen[$kunci] ? ' checked' : '' ?>>
+                        <div class="min-w-0">
+                            <label class="text-sm font-semibold text-gray-900" for="<?= $kunci ?>"><?= esc($label) ?></label>
+                            <p id="<?= $kunci ?>-bantuan" class="text-sm text-gray-600"><?= esc($bantuan) ?></p>
+                        </div>
+                    </div>
+                <?php endforeach ?>
+            </div>
         </section>
 
         <div class="flex flex-wrap gap-2">

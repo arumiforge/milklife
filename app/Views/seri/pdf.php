@@ -84,7 +84,7 @@ $lap = static fn (string $kunci): string => Istilah::laporan($kunci);
                         <?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?>
                         <?php if ($lolos !== '') : ?> · <?= esc(ucfirst($lolos)) ?><?php endif ?>
                         <?php if ($cara !== null && $cara !== CaraStart::LINTASAN) : ?> · <?= esc(CaraStart::LABEL[$cara]) ?>, tanpa lintasan<?php endif ?>
-                        <?php if ($b['peringkat_gabungan']) : ?> · Peringkat gabungan semua <?= esc(mb_strtolower(CaraStart::label((string) $kolom['seri'], 'laporan'))) ?><?php endif ?>
+                        <?php if ($b['peringkat_gabungan'] && App\Libraries\Hasil\DokumenHasil::teksGabungan()) : ?> · Peringkat gabungan semua <?= esc(mb_strtolower(CaraStart::label((string) $kolom['seri'], 'laporan'))) ?><?php endif ?>
                         <?php if (($kodeAcak ?? false) && ($b['kode_acak'] ?? null) !== null) : ?> · Kode acak <?= esc($b['kode_acak']) ?><?php endif ?>
                         <?php if (! $b['dikunci']) : ?> · <b>Belum dikunci, bisa berubah</b><?php endif ?>
                     </td></tr>

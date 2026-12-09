@@ -9,6 +9,7 @@ use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\PembagiSeri;
 use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Hasil\UnduhanHasil;
 use App\Libraries\Hasil\StatusNomor;
 use App\Libraries\Hasil\UnduhanSeri;
 use App\Libraries\KertasPdf;
@@ -164,6 +165,8 @@ class SeriController extends BaseController
             'peserta'     => $peserta,
             'perSeri'     => SeriLintasan::perSeri($peserta),
             'tanda'       => $seri->lolosDari($babak),
+            // Peringkat dan hasil babak sebelumnya, hanya di web admin (F17-26, K352).
+            'asal'        => $seri->hasilSebelum($babak),
             'ke'          => $seri->babakLolos($babak),
             'pelanggaran' => SeriLintasan::pelanggaranSekolah($babak, $peserta),
             'daftarUlang' => $seri->daftarUlangDipakai(),
@@ -347,9 +350,12 @@ class SeriController extends BaseController
         $nomor  = $this->nomorAtau404($id);
         $seri   = new SeriLintasan();
         $judul  = $nomor['nama'] . ' – ' . $nomor['kelompok_umur'];
-        $daftar = $seri->untukUnduhan(array_column($seri->daftarBabak($id), 'id'));
+        // Satu babak saja bila dipilih (`?babak=`, F17-28, K353).
+        $babak  = UnduhanHasil::pilihBabak($seri->daftarBabak($id), $this->request->getGet('babak')) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan di nomor ini.');
+        $satu   = count($babak) === 1 && (string) $this->request->getGet('babak') !== '' ? ' ' . $babak[0]['nama'] : '';
+        $daftar = $seri->untukUnduhan(array_column($babak, 'id'));
 
-        return $this->unduh(new UnduhanSeri($judul, $daftar), $nomor['kelompok_umur'] . ' ' . $nomor['nama'], $jenis);
+        return $this->unduh(new UnduhanSeri($judul . $satu, $daftar), $nomor['kelompok_umur'] . ' ' . $nomor['nama'] . $satu, $jenis);
     }
 
     public function unduhHari(string $tanggal, string $jenis): DownloadResponse|ResponseInterface

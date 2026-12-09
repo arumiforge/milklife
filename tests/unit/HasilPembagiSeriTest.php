@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\Hasil\AturanBagi;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\PembagiSeri;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -306,10 +307,10 @@ final class HasilPembagiSeriTest extends CIUnitTestCase
         $this->assertContains($lima['a:5']['lintasan'], [7, 8]);
     }
 
-    public function testLariDanEstafetBergiliranGanjilGenapLintasanAcak(): void
+    public function testAturanBergiliranGanjilGenapLintasanAcak(): void
     {
         $peringkat = array_map(static fn (int $i): string => 'a:' . $i, range(1, 16));
-        $bagi      = PembagiSeri::bagiBergiliran($peringkat, 8, 7, 2);
+        $bagi      = PembagiSeri::bagiAturan($peringkat, 8, 7, 2, 'bergiliran', 'acak');
         $heat      = static fn (array $bagi, int $s): array => array_keys(array_filter($bagi, static fn (array $t): bool => $t['seri'] === $s));
 
         // Aturan panitia: heat 1 = peringkat 1, 3, 5, …, 15; heat 2 = 2, 4, …, 16.
@@ -323,7 +324,7 @@ final class HasilPembagiSeriTest extends CIUnitTestCase
         }
 
         // Tiga heat bergiliran lurus; heat tidak penuh memakai lintasan 1 sampai jumlah pesertanya.
-        $tiga = PembagiSeri::bagiBergiliran(array_slice($peringkat, 0, 10), 8, 7, 3);
+        $tiga = PembagiSeri::bagiAturan(array_slice($peringkat, 0, 10), 8, 7, 3, 'bergiliran', 'acak');
         $this->assertSame(['a:1', 'a:4', 'a:7', 'a:10'], $this->urutKunci($heat($tiga, 1)));
         $this->assertSame(['a:2', 'a:5', 'a:8'], $this->urutKunci($heat($tiga, 2)));
         $lajur = array_map(static fn (string $k): int => $tiga[$k]['lintasan'], $heat($tiga, 3));
@@ -331,15 +332,84 @@ final class HasilPembagiSeriTest extends CIUnitTestCase
         $this->assertSame([1, 2, 3], $lajur);
 
         // Benih sama, pembagian sama; banyak heat kosong = paling sedikit yang muat.
-        $this->assertSame($bagi, PembagiSeri::bagiBergiliran($peringkat, 8, 7, 2));
-        $this->assertSame(2, max(array_column(PembagiSeri::bagiBergiliran($peringkat, 8, 7), 'seri')));
+        $this->assertSame($bagi, PembagiSeri::bagiAturan($peringkat, 8, 7, 2, 'bergiliran', 'acak'));
+        $this->assertSame(2, max(array_column(PembagiSeri::bagiAturan($peringkat, 8, 7, null, 'bergiliran', 'acak'), 'seri')));
+    }
 
-        // Hanya lari dan estafet bernilai waktu.
-        $this->assertTrue(PembagiSeri::pakaiBergiliran(['nama' => 'Lari 60 m', 'jenis_hasil' => JenisHasil::WAKTU]));
-        $this->assertTrue(PembagiSeri::pakaiBergiliran(['nama' => 'Estafet 4 × 50 m', 'jenis_hasil' => JenisHasil::WAKTU]));
-        $this->assertFalse(PembagiSeri::pakaiBergiliran(['nama' => "Kanga's Escape", 'jenis_hasil' => JenisHasil::WAKTU]));
-        $this->assertFalse(PembagiSeri::pakaiBergiliran(['nama' => 'Formula 1', 'jenis_hasil' => JenisHasil::WAKTU]));
-        $this->assertFalse(PembagiSeri::pakaiBergiliran(['nama' => 'Trilomba - Lari 60 m', 'jenis_hasil' => JenisHasil::MULTI]));
+    public function testAturanFinalLintasanTetapMenurutPeringkat(): void
+    {
+        $peringkat = array_map(static fn (int $i): string => 'a:' . $i, range(1, 8));
+        $bagi      = PembagiSeri::bagiAturan($peringkat, 8, 7, 1, 'bergiliran', 'tetap', '4,5,3,6,2,7,1,8');
+
+        // Peringkat 1 lintasan 4, 2 lintasan 5, 3 lintasan 3, … 5 lintasan 2 (K350).
+        $this->assertSame([4, 5, 3, 6, 2, 7, 1, 8], array_map(static fn (string $k): int => $bagi[$k]['lintasan'], $peringkat));
+        $this->assertSame([1], array_values(array_unique(array_column($bagi, 'seri'))));
+
+        // Enam lintasan: 7 dan 8 dilewati. Daftar tidak lengkap: sisanya urut naik.
+        $enam = PembagiSeri::bagiAturan(array_slice($peringkat, 0, 6), 6, 7, 1, 'bergiliran', 'tetap', '4,5,3,6,2,7,1,8');
+        $this->assertSame([4, 5, 3, 6, 2, 1], array_map(static fn (array $t): int => $t['lintasan'], array_values($enam)));
+        $sebagian = PembagiSeri::bagiAturan(array_slice($peringkat, 0, 5), 8, 7, 1, 'bergiliran', 'tetap', '4,5');
+        $this->assertSame([4, 5, 1, 2, 3], array_map(static fn (array $t): int => $t['lintasan'], array_values($sebagian)));
+    }
+
+    public function testAturanZigzagDanKelompokDiundi(): void
+    {
+        $peringkat = array_map(static fn (int $i): string => 'a:' . $i, range(1, 16));
+        $bagi      = PembagiSeri::bagiAturan($peringkat, 8, 3, 2, 'zigzag', 'undian', PembagiSeri::URUTAN_WA);
+
+        $this->assertSame([1, 2, 2, 1, 1, 2, 2, 1], array_map(static fn (string $k): int => $bagi[$k]['seri'], array_slice($peringkat, 0, 8)));
+
+        // Empat terbaik tiap heat diundi di lintasan 3–6, dua berikutnya 7–8, dua terakhir 1–2.
+        foreach ([1, 2] as $s) {
+            $anggota = array_values(array_filter($peringkat, static fn (string $k): bool => $bagi[$k]['seri'] === $s));
+            $lajur   = array_map(static fn (string $k): int => $bagi[$k]['lintasan'], $anggota);
+            $empat   = array_slice($lajur, 0, 4);
+            sort($empat);
+            $this->assertSame([3, 4, 5, 6], $empat);
+        }
+
+        $this->assertSame([[4], [5], [3], [6], [1], [2]], PembagiSeri::kelompokAturan('4,5,3,6', 6, true));
+        $this->assertSame([[3, 4, 5, 6], [7, 8], [1, 2]], PembagiSeri::kelompokAturan('3,4,5,6;7,8', 8, false));
+        $this->assertSame([], PembagiSeri::bagiAturan([], 8, 7, null, 'bergiliran', 'acak'));
+    }
+
+    public function testAturanBagiBabakDipilihMenurutNomorBabakDanHeat(): void
+    {
+        $lari    = ['nama' => 'Lari 60 m', 'jenis_hasil' => JenisHasil::WAKTU];
+        $estafet = ['nama' => 'Estafet 4 × 50 m', 'jenis_hasil' => JenisHasil::WAKTU];
+
+        // Bawaan: Final satu heat lintasan tetap; Final dua heat dan Semi final bergiliran acak.
+        $this->assertSame('tetap', AturanBagi::pilih($lari, 'Final', true, 1, AturanBagi::BAWAAN)['lintasan'] ?? null);
+        $this->assertSame('4,5,3,6,2,7,1,8', AturanBagi::pilih($estafet, 'Final', true, 1, AturanBagi::BAWAAN)['urutan'] ?? null);
+        $this->assertSame('acak', AturanBagi::pilih($lari, 'Final', true, 2, AturanBagi::BAWAAN)['lintasan'] ?? null);
+        $this->assertSame('bergiliran', AturanBagi::pilih($lari, 'Semi final 1', false, 2, AturanBagi::BAWAAN)['heat'] ?? null);
+
+        // Nomor lain dan Trilomba utuh tidak kena; kata dicocokkan per kata utuh.
+        $this->assertNull(AturanBagi::pilih(['nama' => "Kanga's Escape", 'jenis_hasil' => JenisHasil::WAKTU], 'Final', true, 1, AturanBagi::BAWAAN));
+        $this->assertNull(AturanBagi::pilih(['nama' => 'Formula 1', 'jenis_hasil' => JenisHasil::WAKTU], 'Final', true, 1, AturanBagi::BAWAAN));
+        $this->assertNull(AturanBagi::pilih(['nama' => 'Trilomba', 'jenis_hasil' => JenisHasil::MULTI], 'Final', true, 1, AturanBagi::BAWAAN));
+        $this->assertNull(AturanBagi::pilih(['nama' => 'Larian', 'jenis_hasil' => JenisHasil::WAKTU], 'Final', true, 1, AturanBagi::BAWAAN));
+        $this->assertNull(AturanBagi::pilih($lari, 'Final', true, 1, []));
+        $this->assertCount(2, AturanBagi::untukNomor($lari, AturanBagi::BAWAAN));
+        $this->assertSame([], AturanBagi::untukNomor(['nama' => 'Formula 1'], AturanBagi::BAWAAN));
+    }
+
+    public function testPeriksaAturanBagiBabak(): void
+    {
+        $hasil = AturanBagi::periksa([
+            ['nama' => 'Final', 'kata' => ' Lari ,, Estafet ', 'babak' => 'Final', 'heat_min' => '1', 'heat_max' => '1', 'heat' => 'bergiliran', 'lintasan' => 'tetap', 'urutan' => '4 5 3 6'],
+            ['nama' => '', 'kata' => '', 'babak' => 'lanjutan', 'heat_min' => '', 'heat_max' => '', 'heat' => 'zigzag', 'lintasan' => 'acak', 'urutan' => ''],
+            ['nama' => 'Dihapus', 'kata' => 'Lari', 'babak' => 'Final', 'heat' => 'zigzag', 'lintasan' => 'acak', 'hapus' => '1'],
+        ]);
+
+        $this->assertSame([], $hasil['galat']);
+        $this->assertSame([['nama' => 'Final', 'kata' => 'Lari, Estafet', 'babak' => 'Final', 'heat_min' => 1, 'heat_max' => 1, 'heat' => 'bergiliran', 'lintasan' => 'tetap', 'urutan' => '4,5,3,6']], $hasil['aturan']);
+
+        $salah = AturanBagi::periksa([
+            ['nama' => 'A', 'babak' => 'Babak 9', 'heat' => 'zigzag', 'lintasan' => 'tetap', 'urutan' => '4,4', 'heat_min' => '3', 'heat_max' => '2'],
+            ['nama' => 'B', 'babak' => 'Final', 'heat' => 'x', 'lintasan' => 'undian', 'urutan' => '3,4;13'],
+        ]);
+        $this->assertSame(['0.babak', '0.heat_min', '0.urutan', '1.heat', '1.urutan'], array_keys($salah['galat']));
     }
 
     /**

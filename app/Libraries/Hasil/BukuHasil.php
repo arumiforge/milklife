@@ -341,7 +341,7 @@ final class BukuHasil
                 }
 
                 $babak['baris']    = array_map(static fn (array $r): array => ['pl' => $r['peringkat'], 'tanda' => $tandaKunci[$r['kunci']] ?? ''] + $r, $baris);
-                $babak['gabungan'] = $b['final'] || $tata === CaraStart::BERSAMA ? Istilah::laporan('hasil_gabungan') : 'Peringkat gabungan semua ' . mb_strtolower($babak['sebutan']);
+                $babak['gabungan'] = $b['final'] || $tata === CaraStart::BERSAMA ? Istilah::laporan('hasil_gabungan') : DokumenHasil::AWAL_GABUNGAN . mb_strtolower($babak['sebutan']);
             }
         } elseif ($tata === 'multi') {
             $babak['baris']    = array_map(static fn (array $r): array => ['pl' => $r['peringkat']] + $r, $baris);
@@ -875,6 +875,8 @@ final class BukuHasil
      */
     private static function isi(array $data, string $kop, string $garis, string $kosong, callable $tulis, callable $catat): void
     {
+        // Tanda CR dan teks peringkat gabungan bisa dimatikan di dokumen (F17-27, K351).
+        $data = DokumenHasil::bersihkan($data);
         $tulis($kop, 0);
         $pertama = true;
 
@@ -975,7 +977,8 @@ final class BukuHasil
 
     /**
      * Kunci tembolok: data buku, pengaturan buku dan istilah, nama acara,
-     * kertas, dan versi tata letak (berkas kode dan view).
+     * sakelar dokumen hasil (F17-27), kertas, dan versi tata letak (berkas
+     * kode dan view).
      *
      * @param array<string, mixed> $data
      */
@@ -984,7 +987,7 @@ final class BukuHasil
         $berkas = [__FILE__, APPPATH . 'Views/hasil/buku_hasil_pdf.php', ...(glob(APPPATH . 'Views/hasil/buku_hasil_pdf/*.php') ?: []), APPPATH . 'Libraries/HariLomba/BingkaiBuku.php'];
         $waktu  = array_map(static fn (string $b): int => (int) @filemtime($b), $berkas);
 
-        return sha1(serialize([self::VERSI, $data, $kertas, PengaturanBuku::semua(), Istilah::labelSekarang(), self::barisKop($data['hari']), self::kotaTanggal($data['hari']), PdfHariLomba::teksKaki(), $waktu]));
+        return sha1(serialize([self::VERSI, $data, $kertas, PengaturanBuku::semua(), Istilah::labelSekarang(), self::barisKop($data['hari']), self::kotaTanggal($data['hari']), PdfHariLomba::teksKaki(), DokumenHasil::tandaRekor(), DokumenHasil::teksGabungan(), $waktu]));
     }
 
     /**

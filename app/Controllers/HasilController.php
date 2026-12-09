@@ -363,15 +363,19 @@ class HasilController extends BaseController
             return $batas;
         }
 
-        $unduhan = new UnduhanHasil($nomor, $hasil->semuaBabak($nomor));
+        // Satu babak saja bila dipilih (`?babak=`, F17-28, K353).
+        $pilihan = $this->request->getGet('babak');
+        $babak   = UnduhanHasil::pilihBabak($hasil->semuaBabak($nomor), $pilihan) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan di nomor ini.');
+        $satu    = $pilihan === null || $pilihan === '' ? null : (string) $babak[0]['nama'];
+        $unduhan = new UnduhanHasil($nomor, $babak, false, false, $satu);
 
         if ($jenis === 'excel') {
-            return $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx'));
+            return $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx', false, false, $satu));
         }
 
         return $this->response
             ->setContentType('application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf') . '"')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf', false, false, $satu) . '"')
             ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
 

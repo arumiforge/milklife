@@ -33,7 +33,7 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\UnduhanHasil;
 
-// ikon-sprite: image-down
+// ikon-sprite: image-down chevrons-up-down chevrons-down-up
 
 $beregu   = $nomor['jenis'] === 'beregu';
 $adaFinal = in_array(true, array_column($babak, 'final'), true);
@@ -69,6 +69,9 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
         <?php $adaGabungan = UnduhanHasil::adaGabungan($nomor, $babak); ?>
         <?php // Trilomba: satu tabel sebaris per atlet, poin tiap komponen (F17-21, K346). ?>
         <?php $adaSatuTabel = UnduhanHasil::adaSatuTabel($nomor); ?>
+        <?php // Pilih babak dulu, lalu unduh: semua babak atau satu babak saja (F17-28, K353). ?>
+        <div class="flex flex-wrap items-center gap-2" id="unduh-hasil-nomor">
+        <?= view('hasil/_pilih_babak_unduh', ['babak' => $babak, 'sasaran' => 'unduh-hasil-nomor', 'id' => 'babak-unduh-hasil'], ['saveData' => false]) ?>
         <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'], 'butir' => array_merge([
             ['jenis' => 'pdf', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/pdf'), 'teks' => $adaGabungan ? 'PDF semua heat dan gabungan' : 'PDF'],
             ['jenis' => 'excel', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/excel'), 'teks' => $adaGabungan ? 'Excel semua heat dan gabungan' : 'Excel'],
@@ -81,6 +84,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
         ] : [], $nomor['terbit_pada'] !== null && $adaFinal ? [
             ['jenis' => 'jpg', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/jpg'), 'teks' => 'Flyer hasil final', 'atribut' => ['data-flyer-jpg' => 'hasil']],
         ] : [])]) ?>
+        </div>
     </div>
 
     <?= view('admin/hasil/_status_nomor', ['nomor' => $nomor, 'peringatan' => $peringatan], ['saveData' => false]) ?>
@@ -118,8 +122,17 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
         <p class="text-sm text-gray-600" id="babak-kosong">Belum ada babak. Tambahkan di bawah. Nomor yang langsung final cukup punya satu babak Final.</p>
     <?php endif ?>
 
-    <?php foreach ($babak as $b) : ?>
-        <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-babak-<?= $b['id'] ?>">
+    <?php if (count($babak) > 1) : ?>
+        <?php // Babak bisa buka-tutup; babak terakhir terbuka (F17-28, K353). ?>
+        <div class="flex flex-wrap items-center gap-2" data-alat-babak>
+            <p class="me-auto text-sm text-gray-600">Tekan baris hasil tiap babak untuk membuka atau menutup tabelnya.</p>
+            <?= komponen('tombol', ['label' => 'Buka semua', 'varian' => 'hantu', 'ukuran' => 'kecil', 'ikon' => 'chevrons-up-down', 'atribut' => ['data-babak-semua' => 'buka']]) ?>
+            <?= komponen('tombol', ['label' => 'Tutup semua', 'varian' => 'hantu', 'ukuran' => 'kecil', 'ikon' => 'chevrons-down-up', 'atribut' => ['data-babak-semua' => 'tutup']]) ?>
+        </div>
+    <?php endif ?>
+
+    <?php foreach ($babak as $iBabak => $b) : ?>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="babak-<?= $b['id'] ?>" aria-labelledby="judul-babak-<?= $b['id'] ?>">
             <div class="flex flex-wrap items-center gap-3">
                 <h2 class="me-auto flex min-w-0 flex-wrap items-center gap-2 text-lg font-bold break-words text-gray-900" id="judul-babak-<?= $b['id'] ?>">
                     <?php if (($b['nomor_acara'] ?? null) !== null) : ?><span class="text-gray-600"><?= esc(JadwalPertandingan::labelAcara($b['nomor_acara'])) ?></span><?php endif ?>
@@ -138,7 +151,15 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                     <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'bahaya', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'atribut' => ['aria-label' => 'Hapus babak ' . $b['nama']]]) ?>
                 </form>
             </div>
-            <div class="mt-4"><?= view('hasil/_tabel_tw', ['nomor' => $nomor, 'babak' => $b, 'admin' => true], ['saveData' => false]) ?></div>
+            <?php $jumlahHasil = count($b['hasil']); $berprestasi = count(array_filter($b['hasil'], static fn (array $h): bool => $h['prestasi'] !== null || $h['keterangan'] !== null)); ?>
+            <details class="group mt-3" data-isi-babak="<?= $b['id'] ?>"<?= $iBabak === count($babak) - 1 ? ' open' : '' ?>>
+                <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg bg-gray-50 px-3 text-sm font-semibold text-gray-800 hover:bg-gray-100 [&::-webkit-details-marker]:hidden">
+                    <?= ikon('chevron-right', 'size-4 shrink-0 transition-transform group-open:rotate-90') ?>
+                    <span>Hasil <?= esc($b['nama']) ?></span>
+                    <span class="font-normal text-gray-600">· <?= $jumlahHasil ?> <?= $beregu ? 'regu' : 'atlet' ?><?= $jumlahHasil > 0 ? ', hasil terisi ' . $berprestasi : '' ?></span>
+                </summary>
+                <div class="mt-3"><?= view('hasil/_tabel_tw', ['nomor' => $nomor, 'babak' => $b, 'admin' => true], ['saveData' => false]) ?></div>
+            </details>
         </section>
     <?php endforeach ?>
 
@@ -207,4 +228,8 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
 
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/konfirmasi.js') ?>"></script>
+<script src="<?= aset('js/pilih-babak-unduh.js') ?>"></script>
+<?php if (count($babak) > 1) : ?>
+<script src="<?= aset('js/buka-tutup-babak.js') ?>"></script>
+<?php endif ?>
 <?= $this->endSection() ?>

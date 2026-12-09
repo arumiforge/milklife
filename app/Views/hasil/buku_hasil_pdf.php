@@ -45,7 +45,7 @@ $angin    = static fn (string $a): string => $a === '' ? '' : Istilah::laporan('
             <h4 data-heat><?= esc($h['judul']) ?><?= $h['angin'] === '' ? '' : '&nbsp;&nbsp; ' . esc($angin($h['angin'])) ?></h4>
             <?= $tabel($h['baris'], ['tanda' => $adaTanda($h['baris']), 'anggota' => false]) ?>
         <?php endforeach ?>
-        <h4 class="gabungan" data-gabungan><?= esc($b['gabungan']) ?></h4>
+        <?php if ($b['gabungan'] !== '') : ?><h4 class="gabungan" data-gabungan><?= esc($b['gabungan']) ?></h4><?php endif ?>
         <?= $tabel($b['baris'], ['tanda' => $adaTanda($b['baris'])]) ?>
     <?php else : ?>
         <?php // Unduhan gabungan saja (F17-18): tanpa tabel per heat, judul gabungan tetap. ?>

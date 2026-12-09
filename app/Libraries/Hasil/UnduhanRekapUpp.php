@@ -60,7 +60,8 @@ final class UnduhanRekapUpp
      */
     public static function kolom(array $juara): array
     {
-        if (! in_array(true, array_column($juara, 'rekor'), true)) {
+        // Tanda CR bisa dimatikan di dokumen (F17-27, K351).
+        if (! DokumenHasil::tandaRekor() || ! in_array(true, array_column($juara, 'rekor'), true)) {
             return self::KOLOM;
         }
 

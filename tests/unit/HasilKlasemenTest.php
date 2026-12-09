@@ -264,12 +264,18 @@ final class HasilKlasemenTest extends CIUnitTestCase
         $kunci    = array_keys($klasemen);
         $belum    = [['kelompok_umur_id' => 1, 'kelompok_umur' => 'KU 8']];
 
-        // Otomatis: KU yang masih punya nomor belum selesai sementara, yang lain final.
+        // Otomatis: selama ada nomor mana pun belum selesai, semua klasemen sementara (F17-29, K354).
         $hasil = Klasemen::tandaiStatus($klasemen, [], $belum);
         $this->assertSame([true, 1, [null, null]], [$hasil[$kunci[0]]['sementara'], $hasil[$kunci[0]]['belum'], array_column($hasil[$kunci[0]]['baris'], 'juara_umum')]);
         $this->assertSame([1, 2], array_column($hasil[$kunci[0]]['baris'], 'peringkat'), 'Peringkat sekolah tetap.');
-        $this->assertSame([false, 0, [1]], [$hasil[$kunci[1]]['sementara'], $hasil[$kunci[1]]['belum'], array_column($hasil[$kunci[1]]['baris'], 'juara_umum')]);
+        $this->assertSame([true, 0, 1, [null]], [$hasil[$kunci[1]]['sementara'], $hasil[$kunci[1]]['belum'], $hasil[$kunci[1]]['belum_semua'], array_column($hasil[$kunci[1]]['baris'], 'juara_umum')]);
+        $this->assertStringContainsString('semua nomor di sini sudah selesai, 1 nomor lain masih berlangsung', Klasemen::teksSementara($hasil[$kunci[1]]));
         $this->assertTrue(Klasemen::adaSementara($hasil));
+
+        // Semua nomor selesai: final, juara umum ditetapkan.
+        $selesai = Klasemen::tandaiStatus($klasemen, [], []);
+        $this->assertSame([false, [1]], [$selesai[$kunci[1]]['sementara'], array_column($selesai[$kunci[1]]['baris'], 'juara_umum')]);
+        $this->assertFalse(Klasemen::adaSementara($selesai));
 
         // Gabungan KU: nomor belum selesai di salah satu KU menahan seluruh klasemen gabungan.
         $susunan = [['kunci' => 'gabung', 'label' => 'KU 8 dan KU 10', 'kelompok_umur_id' => [1, 2]]];

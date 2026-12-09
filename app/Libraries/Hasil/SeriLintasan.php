@@ -73,8 +73,8 @@ final class SeriLintasan
     public const MODE = [
         'acak'     => 'diacak penuh, paling banyak 3 atlet satu sekolah per heat',
         'unggulan' => 'diurutkan menurut peringkat babak sebelumnya',
-        // Lari dan estafet (F17-22, K347).
-        'bergiliran' => 'bergiliran menurut peringkat babak sebelumnya (heat 1 peringkat 1, 3, 5, dan seterusnya bila 2 heat), lintasan diacak',
+        // Babak lanjutan menurut Pengaturan > Aturan bagi babak (F17-25, K350); teks dari `AturanBagi::teks()`.
+        'aturan'   => 'menurut aturan bagi babak',
         'bersama'  => 'start bersama tanpa lintasan, urut BIB',
         'lapangan' => 'urutan tampil diacak',
     ];
@@ -501,6 +501,38 @@ final class SeriLintasan
     }
 
     /**
+     * Hasil babak sebelumnya untuk peserta babak lanjutan, hanya untuk
+     * halaman heat admin (F17-26, K352; tidak masuk dokumen): peringkat
+     * (gabungan semua heat bila babak itu beberapa heat), prestasi, kode,
+     * dan heat asal. Kosong untuk babak pertama.
+     *
+     * @param array<string, mixed> $babak `babak()`
+     *
+     * @return array<string, array{peringkat: int|null, prestasi: string, keterangan: string|null, seri: int|null}> kunci peserta => hasil
+     */
+    public function hasilSebelum(array $babak): array
+    {
+        $sebelum = ($babak['sebelum'] ?? null) === null ? null : $this->babak((int) $babak['sebelum']['id']);
+
+        if ($sebelum === null) {
+            return [];
+        }
+
+        $hasil = [];
+
+        foreach ($this->calonSusun($sebelum) as $b) {
+            $hasil[(string) $b['kunci']] = [
+                'peringkat'  => isset($b['pg']) ? (int) $b['pg'] : ($b['peringkat'] === null ? null : (int) $b['peringkat']),
+                'prestasi'   => (string) $b['prestasi_teks'],
+                'keterangan' => $b['keterangan'],
+                'seri'       => $b['seri'] === null ? null : (int) $b['seri'],
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /**
      * Babak sesudah `$babak` yang masih bisa diisi: belum dikunci dan belum
      * berprestasi. `berikut` menandai babak tepat sesudahnya; Final ditandai
      * supaya panitia bisa langsung ke Final.
@@ -566,7 +598,7 @@ final class SeriLintasan
      *
      * @param array<string, mixed> $opsi
      *
-     * @return array{babak: int, jumlah: int, seri: int, benih: int, kode: string|null, mode: string}|array{galat: array<string, string>}
+     * @return array{babak: int, jumlah: int, seri: int, benih: int, kode: string|null, mode: string, aturan: array<string, mixed>|null}|array{galat: array<string, string>}
      */
     public function susun(int $asalId, array $opsi): array
     {
@@ -642,12 +674,11 @@ final class SeriLintasan
 
         return $this->transaksi(function () use ($tujuanId, $nomor, $kunci, $aturan, $benih, $kode, $jumlahSeri): array {
             $this->hasil->aturPeserta($tujuanId, $kunci);
+            $pakai = null;
 
             if ($aturan['cara_start'] === CaraStart::LINTASAN) {
-                // Lari dan estafet: heat bergiliran ganjil/genap, lintasan diacak 1–n (F17-22, K347).
-                $bagi = PembagiSeri::pakaiBergiliran($nomor)
-                    ? PembagiSeri::bagiBergiliran($kunci, $aturan['tempat'], $benih, $jumlahSeri)
-                    : PembagiSeri::bagiUnggulan($kunci, $aturan['tempat'], true, $benih, $jumlahSeri, $aturan['urutan']);
+                $tujuan          = $this->babak($tujuanId) ?? ['nama' => '', 'final' => false];
+                [$bagi, $pakai] = self::bagiLanjutan($nomor, $tujuan, $kunci, $aturan, $benih, $jumlahSeri);
             } else {
                 $bagi = $this->bagiTanpaLintasan($tujuanId, $nomor, $aturan['cara_start'], $benih, $jumlahSeri);
             }
@@ -655,7 +686,7 @@ final class SeriLintasan
             $bersama = $aturan['cara_start'] === CaraStart::BERSAMA;
             $seri    = $this->tulisBagi($tujuanId, $nomor, $bagi, $bersama ? null : $benih, $bersama ? null : $kode);
 
-            return ['babak' => $tujuanId, 'jumlah' => count($bagi), 'seri' => $seri, 'benih' => $benih, 'kode' => $bersama ? null : $kode, 'mode' => $aturan['cara_start'] === CaraStart::LINTASAN ? 'unggulan' : (string) $aturan['cara_start']];
+            return ['babak' => $tujuanId, 'jumlah' => count($bagi), 'seri' => $seri, 'benih' => $benih, 'kode' => $bersama ? null : $kode, 'mode' => $aturan['cara_start'] === CaraStart::LINTASAN ? ($pakai === null ? 'unggulan' : 'aturan') : (string) $aturan['cara_start'], 'aturan' => $pakai];
         });
     }
 
@@ -742,7 +773,7 @@ final class SeriLintasan
      *
      * @param array{hanya_hadir?: bool, jumlah_seri?: int|null, benih?: int|null, kode?: string|null} $opsi
      *
-     * @return array{galat?: string, jumlah?: int, seri?: int, mode?: string, benih?: int, kode?: string|null, tertinggal?: int, peringatan?: list<array{sekolah: string, seri: int, jumlah: int}>}
+     * @return array{galat?: string, jumlah?: int, seri?: int, mode?: string, aturan?: array<string, mixed>|null, benih?: int, kode?: string|null, tertinggal?: int, peringatan?: list<array{sekolah: string, seri: int, jumlah: int}>}
      */
     public function bagiOtomatis(int $babakId, array $opsi = []): array
     {
@@ -789,7 +820,7 @@ final class SeriLintasan
             $sebelum = $this->babak($babak['sebelum']['id']);
             $urut    = array_flip(array_column($sebelum === null ? [] : $this->calonSusun($sebelum), 'kunci'));
             $kunci   = array_column($this->hasil->hasilBabak($babakId, $nomor), 'kunci');
-            $mode    = $aturan['lintasan'] && PembagiSeri::pakaiBergiliran($nomor) ? 'bergiliran' : 'unggulan';
+            $mode    = 'unggulan';
 
             usort($kunci, static fn (string $x, string $y): int => [$urut[$x] ?? PHP_INT_MAX, $x] <=> [$urut[$y] ?? PHP_INT_MAX, $y]);
 
@@ -813,7 +844,7 @@ final class SeriLintasan
 
         [$kode, $benih] = $this->kodeAcak($babak, $opsi);
 
-        $hasil = $this->transaksi(function () use ($babakId, $nomor, $kunci, $mode, $aturan, $benih, $kode, $jumlahSeri): array {
+        $hasil = $this->transaksi(function () use ($babak, $babakId, $nomor, $kunci, $mode, $aturan, $benih, $kode, $jumlahSeri): array {
             $this->hasil->aturPeserta($babakId, $kunci);
 
             $baris = $this->hasil->hasilBabak($babakId, $nomor);
@@ -827,12 +858,12 @@ final class SeriLintasan
                 return ['jumlah' => count($bagi), 'seri' => $seri, 'mode' => $mode, 'benih' => $benih, 'kode' => $bersama ? null : $kode];
             }
 
-            if ($mode === 'unggulan' || $mode === 'bergiliran') {
-                $urutAda = array_values(array_filter($kunci, static fn (string $k): bool => isset($ada[$k])));
-                // Lari dan estafet: heat bergiliran ganjil/genap, lintasan diacak 1–n (F17-22, K347).
-                $bagi = $mode === 'bergiliran'
-                    ? PembagiSeri::bagiBergiliran($urutAda, $aturan['tempat'], $benih, $jumlahSeri)
-                    : PembagiSeri::bagiUnggulan($urutAda, $aturan['tempat'], $aturan['lintasan'], $benih, $jumlahSeri, $aturan['urutan']);
+            $pakai = null;
+
+            if ($mode === 'unggulan') {
+                $urutAda         = array_values(array_filter($kunci, static fn (string $k): bool => isset($ada[$k])));
+                [$bagi, $pakai] = self::bagiLanjutan($nomor, $babak, $urutAda, $aturan, $benih, $jumlahSeri);
+                $mode            = $pakai === null ? 'unggulan' : 'aturan';
             } else {
                 // Urutan masukan tetap (bukan urutan seri lama) supaya benih yang sama
                 // memberi pembagian yang sama.
@@ -845,7 +876,7 @@ final class SeriLintasan
 
             $seri = $this->tulisBagi($babakId, $nomor, $bagi, $benih, $kode);
 
-            return ['jumlah' => count($bagi), 'seri' => $seri, 'mode' => $mode, 'benih' => $benih, 'kode' => $kode];
+            return ['jumlah' => count($bagi), 'seri' => $seri, 'mode' => $mode, 'benih' => $benih, 'kode' => $kode, 'aturan' => $pakai];
         });
 
         // Batas 3 atlet satu sekolah per seri (K196): peringatan bila tidak mungkin.
@@ -950,14 +981,41 @@ final class SeriLintasan
     }
 
     /**
+     * Bagi babak lanjutan berlintasan (F17-25, K350): aturan bagi babak yang
+     * cocok dengan nomor, jenis babak, dan banyak heat (`AturanBagi::pilih()`),
+     * atau zig-zag unggulan dengan urutan lintasan nomor bila tidak ada.
+     *
+     * @param array<string, mixed> $nomor
+     * @param array<string, mixed> $babak  babak tujuan (`nama`, `final`)
+     * @param list<string>         $kunci  peserta urut peringkat babak sebelumnya
+     * @param array<string, mixed> $aturan aturan seri nomor
+     *
+     * @return array{0: array<string, array{seri: int, lintasan: int}>, 1: array<string, mixed>|null} pembagian dan aturan yang dipakai
+     */
+    private static function bagiLanjutan(array $nomor, array $babak, array $kunci, array $aturan, int $benih, ?int $jumlahSeri): array
+    {
+        $tempat = (int) $aturan['tempat'];
+        $heat   = $kunci === [] ? 1 : PembagiSeri::seriSah(count($kunci), $tempat, $jumlahSeri);
+        $pakai  = AturanBagi::pilih($nomor, (string) ($babak['nama'] ?? ''), (bool) ($babak['final'] ?? false), $heat);
+
+        if ($pakai === null) {
+            return [PembagiSeri::bagiUnggulan($kunci, $tempat, true, $benih, $jumlahSeri, $aturan['urutan']), null];
+        }
+
+        return [PembagiSeri::bagiAturan($kunci, $tempat, $benih, $heat, $pakai['heat'], $pakai['lintasan'], $pakai['urutan']), $pakai];
+    }
+
+    /**
      * Pesan sukses Bagi otomatis menurut cara start, misalnya "30 peserta
      * masuk satu daftar start bersama, urut BIB."
      *
-     * @param array{jumlah: int, seri: int, mode: string} $hasil `bagiOtomatis()`
+     * @param array{jumlah: int, seri: int, mode: string, aturan?: array<string, mixed>|null} $hasil `bagiOtomatis()`
      */
     public static function teksHasilBagi(array $hasil): string
     {
         return match ($hasil['mode']) {
+            'aturan'            => $hasil['jumlah'] . ' peserta dibagi ke ' . $hasil['seri'] . ' heat menurut aturan bagi babak "' . ($hasil['aturan']['nama'] ?? '') . '": '
+                . ($hasil['seri'] > 1 ? 'heat ' . mb_strtolower(AturanBagi::HEAT[$hasil['aturan']['heat'] ?? 'bergiliran'] ?? '') . ' menurut peringkat, ' : '') . AturanBagi::teksLintasan($hasil['aturan'] ?? []) . '.',
             CaraStart::BERSAMA  => $hasil['jumlah'] . ' peserta ' . ($hasil['seri'] > 1 ? 'dibagi ke ' . $hasil['seri'] . ' kelompok start bersama' : 'masuk satu daftar start bersama') . ', tanpa lintasan, urut BIB.',
             CaraStart::LAPANGAN => $hasil['jumlah'] . ' peserta masuk satu daftar urutan tampil yang diacak.',
             default             => $hasil['jumlah'] . ' peserta dibagi ke ' . $hasil['seri'] . ' heat, ' . (self::MODE[$hasil['mode']] ?? '') . '.',

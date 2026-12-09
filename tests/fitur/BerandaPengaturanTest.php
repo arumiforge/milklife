@@ -91,6 +91,7 @@ final class BerandaPengaturanTest extends UjiHalaman
             ['asisten', 'Sobat MilkLife', site_url('admin/pengaturan/asisten')],
             ['tabel-skor', 'Tabel skor', site_url('admin/pengaturan/tabel-skor')],
             ['hasil', 'Aturan klasemen', site_url('admin/pengaturan/hasil')],
+            ['aturan-bagi', 'Aturan bagi babak', site_url('admin/pengaturan/aturan-bagi')],
             ['videotron', 'Videotron', site_url('admin/pengaturan/videotron')],
             ['buku', 'Buku', site_url('admin/pengaturan/buku')],
             ['akun-juri', 'Akun juri dan wasit', site_url('admin/pengaturan/akun-juri')],

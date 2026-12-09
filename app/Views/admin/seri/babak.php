@@ -29,6 +29,7 @@
  * @var list<array<string, mixed>>             $peserta     `SeriLintasan::peserta()`
  * @var array<int, list<array<string, mixed>>> $perSeri     seri => peserta; 0 = belum dibagi
  * @var array<string, string>                  $tanda       kunci => Q (sudah masuk babak sesudahnya, pilihan panitia)
+ * @var array<string, array{peringkat: int|null, prestasi: string, keterangan: string|null, seri: int|null}> $asal hasil babak sebelumnya per kunci (F17-26, K352; hanya web)
  * @var array{id: int, nama: string}|null      $ke          babak sesudahnya yang sudah berpeserta
  * @var list<array{sekolah: string, seri: int, jumlah: int}> $pelanggaran seri dengan lebih dari 3 atlet satu sekolah (K196)
  * @var bool                                   $daftarUlang sudah ada atlet yang ditandai hadir
@@ -273,6 +274,9 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
                     <?php if ($komponenLapangan !== [] && $urutLapangan !== []) : ?> Urutan <?= esc(implode(' dan ', $komponenLapangan)) ?> mengikuti urutan heat lalu lintasan (<span data-urut-lapangan-catatan>ditulis di tiap atlet</span>).<?php endif ?>
                     <?php if ($tanda !== [] && $ke !== null) : ?> Tanda <?= esc(Istilah::kode('Q')) ?> berarti lolos ke <?= esc(Istilah::babak($ke['nama'])) ?>.<?php endif ?>
                 </p>
+                <?php if (! $pertama && $peserta !== []) : ?>
+                    <p class="mt-1 text-sm text-gray-600" data-catatan-asal>Kotak abu-abu berisi peringkat, hasil, dan heat tiap peserta di <?= esc(Istilah::babak($babak['sebelum']['nama'])) ?>, untuk memeriksa hasil pembagian. Kotak ini hanya tampil di sini, tidak ikut di PDF, Excel, atau halaman publik.</p>
+                <?php endif ?>
             </header>
 
             <?php if ($peserta === []) : ?>
@@ -282,7 +286,7 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
             <?php foreach ($perSeri as $seri => $daftar) : ?>
                 <div class="border-b border-gray-100 last:border-b-0" data-seri-admin="<?= $seri ?>">
                     <h3 class="bg-gray-50 px-4 py-2 text-sm font-bold tracking-wide text-gray-700 uppercase sm:px-5"><?= esc($judulSeri($seri)) ?> <span class="font-semibold text-gray-600 normal-case">(<?= count($daftar) ?>)</span></h3>
-                    <ol class="grid gap-2 p-3 sm:p-4 md:grid-cols-2 xl:grid-cols-3" aria-label="<?= esc($judulSeri($seri), 'attr') ?>">
+                    <ol class="grid gap-2 p-3 sm:p-4 md:grid-cols-2 <?= $pertama ? 'xl:grid-cols-3' : '2xl:grid-cols-3' ?>" aria-label="<?= esc($judulSeri($seri), 'attr') ?>">
                         <?php foreach (array_values($daftar) as $urut => $p) : ?>
                             <?php $g = $galat[$p['id']] ?? null; $t = $tanda[$p['kunci']] ?? null; $awal = 'posisi-' . $p['id']; ?>
                             <li class="flex items-start gap-2 rounded-xl border p-2.5 <?= $g !== null ? 'border-red-300 bg-red-50' : 'border-gray-200 bg-white' ?>" data-baris-seri="<?= $p['id'] ?>">
@@ -296,6 +300,16 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
                                     <?php if (isset($urutLapangan[$p['kunci']])) : ?><p class="text-xs font-semibold text-gray-700" data-urut-lapangan="<?= $urutLapangan[$p['kunci']] ?>">Urutan <?= esc(implode(' dan ', $komponenLapangan)) ?>: <?= $urutLapangan[$p['kunci']] ?></p><?php endif ?>
                                     <?php if ($g !== null) : ?><p id="<?= $awal ?>-galat" class="mt-1 text-sm text-red-700"><?= esc($g) ?></p><?php endif ?>
                                 </div>
+                                <?php if (! $pertama) : ?>
+                                    <?php // Peringkat dan hasil babak sebelumnya, kolom sendiri, hanya di web admin (F17-26, K352). ?>
+                                    <?php $a = $asal[$p['kunci']] ?? null; ?>
+                                    <div class="w-20 shrink-0 rounded-lg bg-gray-50 px-1.5 py-1 text-center" data-asal-sebelum="<?= esc($p['kunci'], 'attr') ?>" title="<?= esc('Hasil ' . Istilah::babak($babak['sebelum']['nama']), 'attr') ?>">
+                                        <p class="truncate text-[0.6875rem] leading-tight font-semibold text-gray-600"><?= esc(Istilah::babak($babak['sebelum']['nama'])) ?></p>
+                                        <p class="text-base leading-tight font-bold text-gray-900 tabular-nums" data-peringkat-sebelum><?= $a !== null && $a['peringkat'] !== null ? '#' . $a['peringkat'] : '–' ?></p>
+                                        <p class="text-xs leading-tight text-gray-700 tabular-nums" data-prestasi-sebelum><?= $a === null ? '' : esc(trim($a['prestasi'] . ($a['keterangan'] !== null ? ' ' . Istilah::kode($a['keterangan']) : '')) ?: '–') ?></p>
+                                        <?php if ($a !== null && $a['seri'] !== null) : ?><p class="text-[0.6875rem] leading-tight text-gray-600" data-heat-sebelum><?= esc(CaraStart::singkat($lintasan ? 'Heat' : 'Kelompok')) ?> <?= $a['seri'] ?></p><?php endif ?>
+                                    </div>
+                                <?php endif ?>
                                 <div class="flex shrink-0 items-end gap-1.5">
                                     <?php if ($cara !== CaraStart::LAPANGAN) : ?>
                                     <div>
