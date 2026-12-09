@@ -172,10 +172,9 @@ final class TombolPermukaanSobatTest extends UjiBasisData
         $this->assertFileDoesNotExist(APPPATH . 'Views/tata_letak/_ajakan_aplikasi.php');
     }
 
-    public function testKeteranganTerlipatNadaTerang(): void
+    public function testKeteranganTerlipatSudahDilepas(): void
     {
-        $html = view('seri/_keterangan', ['isi' => '<p>Contoh.</p>', 'nada' => 'terang'], ['saveData' => false]);
-        $this->assertStringContainsString('text-primary-100', $html);
-        $this->assertStringNotContainsString(' open', $html);
+        // Halaman publik cukup judul; penjelasan hanya di Bantuan, jadi potongan Keterangan terlipat dilepas.
+        $this->assertFileDoesNotExist(APPPATH . 'Views/seri/_keterangan.php');
     }
 }

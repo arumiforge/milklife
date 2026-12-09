@@ -5,7 +5,13 @@
  * Courier New hitam-putih berjarak sama (K290), judul kolom bergaris bawah,
  * tanpa garis sel dan tanpa warna latar; juara 1–3 tebal; angka rata kiri (K295).
  *
+ * Skala huruf sama dengan Buku Acara: isi, tabel, judul, dan kop satu
+ * ukuran (judul tebal); catatan kecil (angin per lompatan, rincian Trilomba)
+ * satu ukuran. `.utuh` membuat judul dan tabelnya tidak dipotong halaman
+ * bila muat satu halaman.
+ *
  * @var float|int $ukuran ukuran huruf isi (pt)
+ * @var float|int $kecil  ukuran huruf catatan kecil (pt)
  */
 ?>
 body { font-family: couriernew; font-size: <?= $ukuran ?>pt; color: #000000; }
@@ -13,7 +19,8 @@ p { margin: 0 0 1.5mm; }
 .tebal { font-weight: bold; }
 .tengah { text-align: center; }
 .kanan { text-align: right; }
-.kecil { font-size: <?= $ukuran - 1.5 ?>pt; }
+.kecil { font-size: <?= $kecil ?>pt; }
+.utuh { page-break-inside: avoid; }
 .garis { white-space: nowrap; margin: 2mm 0 1mm; }
 .kop-baris { font-weight: bold; text-align: center; line-height: 1.3; }
 .judul-nomor { font-weight: bold; margin: 1mm 0 1.5mm; }

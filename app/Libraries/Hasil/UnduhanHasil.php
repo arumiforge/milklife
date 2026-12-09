@@ -29,7 +29,7 @@ use App\Libraries\Panel\EksporExcel;
  * heat, urut prestasi terbaik dengan peringkat gabungan
  * (`PeringkatGabungan::urut()`), tanpa tabel per heat; babak satu heat tetap.
  *
- * Pilihan **tampilan** (F17-33, K359, publik; `TampilanHasil`): gabungan
+ * Pilihan **tampilan** (F17-35, K361, publik; `TampilanHasil`): gabungan
  * saja, 8 besar, Juara 1–3 (hanya final), tanpa tanda lolos; 8 besar dan
  * Juara 1–3 juga menyaring baris Excel.
  *
@@ -127,7 +127,7 @@ final class UnduhanHasil
      */
     public static function namaBerkas(array $nomor, string $akhiran, bool $gabungan = false, bool $satuTabel = false, ?string $babak = null, bool $terbaik = false, ?TampilanHasil $tampilan = null): string
     {
-        // Pilihan tampilan publik (F17-33): `Hasil_juara_…`, `Hasil_8besar_tanpa_lolos_…`.
+        // Pilihan tampilan publik (F17-35): `Hasil_juara_…`, `Hasil_8besar_tanpa_lolos_…`.
         $bagian = $tampilan === null ? [] : $tampilan->bagian();
 
         return 'Hasil_' . ($terbaik ? 'terbaik_' : '') . ($gabungan ? 'gabungan_' : '') . ($satuTabel ? 'satu_tabel_' : '') . implode('', array_map(static fn (string $b): string => $b . '_', $bagian)) . PdfHariLomba::rapat($nomor['kelompok_umur'] . ' ' . $nomor['nama'] . ($babak === null ? '' : ' ' . $babak)) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
@@ -183,7 +183,7 @@ final class UnduhanHasil
             $data['event'][$k] = $e;
         }
 
-        // Pilihan tampilan publik (F17-33, K359): 8 besar, Juara 1–3, tanpa tanda lolos.
+        // Pilihan tampilan publik (F17-35, K361): 8 besar, Juara 1–3, tanpa tanda lolos.
         return $this->tampilan === null ? $data : $this->tampilan->terapkan($data);
     }
 
@@ -251,7 +251,7 @@ final class UnduhanHasil
                 $b['hasil'] = array_map(static fn (array $h): array => ['peringkat' => $h['pg']] + $h, $urut[(int) $b['id']]);
             }
 
-            // 8 besar dan Juara 1–3 menurut peringkat yang ditampilkan (F17-33, K359).
+            // 8 besar dan Juara 1–3 menurut peringkat yang ditampilkan (F17-35, K361).
             if ($this->tampilan !== null) {
                 $b['hasil'] = $this->tampilan->saringBaris($b['hasil']);
             }

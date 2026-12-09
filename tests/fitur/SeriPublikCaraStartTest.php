@@ -95,7 +95,8 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $xpath = $this->xpathDari($this->get('jadwal/' . $babak));
         $this->assertSame(2, $xpath->query('//*[@data-daftar-seri]/section[@data-seri]')->length);
         $this->assertSame(1, $xpath->query('//*[@data-daftar-seri]/section[@data-seri="2"]/h3[contains(., "Kelompok 2")]')->length);
-        $this->assertSame(1, $xpath->query('//main//p[@data-peringkat-gabungan][contains(., "2 kelompok")]')->length);
+        // Penjelasan "Babak ini dibagi …" tidak ditulis (halaman publik cukup judul); label singkat di bagan tetap.
+        $this->assertSame(0, $xpath->query('//main//p[@data-peringkat-gabungan][contains(., "2 kelompok")]')->length);
         $this->assertSame(1, $xpath->query('//*[@data-bagan-babak="' . $babak . '"]//*[@data-peringkat-gabungan]')->length);
 
         $daftar = $seri->untukUnduhan([$babak]);
@@ -143,7 +144,8 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $this->assertSame('Heat dan lintasan', trim((string) $xpath->query('//*[@data-judul-cara-start="lintasan"]')->item(0)?->textContent));
         $this->assertSame(1, $xpath->query('//*[@data-daftar-seri]/section[@data-seri="1"]/h3[contains(., "Heat 1")]')->length);
         $this->assertGreaterThan(0, $xpath->query('//*[@data-daftar-seri]//span[@class="sr-only"][.="lintasan"]')->length);
-        $this->assertSame(1, $xpath->query('//main//p[@data-peringkat-gabungan][contains(., "2 heat")]')->length);
+        $this->assertSame(0, $xpath->query('//main//p[@data-peringkat-gabungan][contains(., "2 heat")]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-bagan-babak="' . $babak . '"]//*[@data-peringkat-gabungan]')->length);
         $this->assertStringContainsString('<title>Daftar heat', $halaman->getBody());
 
         $daftar = $seri->untukUnduhan([$babak]);
@@ -154,7 +156,8 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $this->assertStringContainsString('Peringkat gabungan semua heat', $html);
         // Legenda Q hanya bila Q tampil di tabel; daftar heat PDF tidak menandai Q (K298).
         $this->assertStringNotContainsString('Q berarti', $html);
-        $this->assertStringContainsString('Q berarti', $halaman->getBody());
+        // Halaman publik cukup judul: arti Q tidak ditulis di halaman babak.
+        $this->assertStringNotContainsString('berarti lolos', $halaman->getBody());
 
         $lembar = (new UnduhanSeri('Lari 60 m', $daftar))->excel()->lembar()->getSheet(0)->toArray();
         $this->assertSame([Istilah::laporan('heat'), Istilah::laporan('lintasan')], [$lembar[0][4], $lembar[0][5]]);

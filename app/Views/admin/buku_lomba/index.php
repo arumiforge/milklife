@@ -6,7 +6,7 @@
  * - `#pilih-buku-lomba`: formulir GET ke `admin/buku-lomba/pdf`: centang hari
  *   (satu hari = satu PDF per hari, beberapa hari = satu PDF), kertas, dan
  *   isi PDF (dengan percobaan atau hanya hasil terbaik, F17-31), dan
- *   pilihan tampilan (Babak, Heat, Baris, Tanpa tanda lolos; F17-33). Tiap hari
+ *   pilihan tampilan (Babak, Heat, Baris, Tanpa tanda lolos; F17-35). Tiap hari
  *   juga punya tautan Unduh hari ini saja; kertas, isi, dan tampilan dipasang ke
  *   tautan itu oleh `aset/js/pilih-babak-unduh.js`.
  * - `#peringatan-buku-lomba`: per hari, babak yang belum siap (belum ada
@@ -87,7 +87,7 @@ $jumlahCek    = array_sum(array_map('count', $peringatan));
                         <option value="<?= BukuHasil::ISI_TERBAIK ?>">Hanya hasil terbaik</option>
                     </select>
                 </div>
-                <?php // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (F17-33, K359). ?>
+                <?php // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (F17-35, K361). ?>
                 <div class="basis-full">
                     <?= view('hasil/_pilih_tampilan_unduh', ['sasaran' => 'hari-buku-lomba', 'id' => 'tampilan-buku-lomba', 'nama' => true], ['saveData' => false]) ?>
                 </div>

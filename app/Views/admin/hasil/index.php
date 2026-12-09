@@ -77,7 +77,7 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
                     $butirBuku[] = ['jenis' => 'pdf', 'href' => site_url('admin/hasil/buku/pdf?hari=' . $h), 'teks' => JadwalPertandingan::namaHari($h)];
                 }
                 ?>
-                <?php // Isi PDF: dengan percobaan atau hanya hasil terbaik (F17-31, K357); pilihan tampilan (F17-33, K359). ?>
+                <?php // Isi PDF: dengan percobaan atau hanya hasil terbaik (F17-31, K357); pilihan tampilan (F17-35, K361). ?>
                 <div class="w-full space-y-3" id="unduh-buku-hasil">
                     <?= view('hasil/_pilih_tampilan_unduh', ['sasaran' => 'unduh-buku-hasil', 'id' => 'tampilan-buku'], ['saveData' => false]) ?>
                     <div class="flex flex-wrap items-center gap-2">

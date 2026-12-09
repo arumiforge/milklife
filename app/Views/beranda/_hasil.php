@@ -11,8 +11,13 @@
  *
  * Klasemen sementara (F17-10, K337): selama belum final kartu berjudul
  * "Klasemen sementara" berisi tiga teratas, tanpa sebutan juara umum, tanpa
- * piala dan gambar medali (angka 1–3 saja, F17-29, K354). Satu klasemen:
- * kartunya di tengah.
+ * piala dan gambar medali (angka 1–3 saja, F17-29, K354), dan tanpa
+ * keterangan "Pertandingan masih berlangsung …" (penjelasannya di Bantuan,
+ * F17-33, K359). Satu klasemen: kartunya di tengah.
+ *
+ * Juara tiap nomor "Baru diterbitkan" berkolom peringkat (angka) | nama |
+ * sekolah (`hasil/_juara_kartu`), tanpa lencana "Juara I" berwarna; tombol
+ * tanpa ikon (F17-33, K359).
  *
  * Mode arsip (F15-03, `$arsip`): judul "Juara umum" dan kartu juara umum per
  * jenjang saja, tanpa daftar "Baru diterbitkan"; bagian ini tepat di bawah pembuka.
@@ -26,7 +31,6 @@ if ($hasilTerbaru === null) {
 }
 
 $arsip  = (bool) ($arsip ?? false);
-$romawi = [1 => 'I', 2 => 'II', 3 => 'III'];
 $medali = App\Libraries\Hasil\Klasemen::NAMA_MEDALI;
 
 // Istilah (F15-13): "KU" di nama kelompok umur ("KU 8 dan KU 10") dan kata
@@ -44,13 +48,13 @@ $namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
         <div class="flex flex-col items-center gap-4 text-center">
             <div>
                 <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris><?= $arsip ? 'Champions' : 'Results' ?></p>
-                <h2 id="judul-hasil" class="judul-keterangan mt-2"><?= $arsip ? esc(App\Libraries\Istilah::web('juara_umum')) . ' tiap jenjang' : (in_array(true, array_column($hasilTerbaru['juara_umum'], 'sementara'), true) ? 'Hasil dan klasemen sementara' : 'Hasil dan juara umum terbaru') ?></h2>
+                <h2 id="judul-hasil" class="judul-keterangan mt-2"><?= $arsip ? esc(App\Libraries\Istilah::web('juara_umum')) . ' tiap jenjang' : (in_array(true, array_column($hasilTerbaru['juara_umum'], 'sementara'), true) ? 'Hasil dan klasemen <span class="keadaan-judul" data-keadaan-judul>sementara</span>' : 'Hasil dan juara umum terbaru') ?></h2>
             </div>
-            <?php // Di ponsel satu baris: satu tombol berteks, lainnya ikon (K175). ?>
-            <?= komponen('deret_tombol', ['tombol' => [
-                ['label' => 'Lihat semua hasil', 'href' => site_url('hasil'), 'ikon' => 'trophy'],
-                ['label' => 'Lihat klasemen sekolah', 'href' => site_url('hasil/klasemen'), 'ikon' => 'award'],
-            ], 'kelas' => 'justify-center']) ?>
+            <?php // Dua tombol berteks tanpa ikon, membungkus di ponsel (F17-33, K359; menggantikan deret ikon K175). ?>
+            <div class="flex flex-wrap justify-center gap-2" data-tautan-hasil>
+                <?= komponen('tombol', ['label' => 'Lihat semua hasil', 'href' => site_url('hasil'), 'varian' => 'kedua']) ?>
+                <?= komponen('tombol', ['label' => 'Lihat klasemen sekolah', 'href' => site_url('hasil/klasemen'), 'varian' => 'kedua']) ?>
+            </div>
         </div>
 
         <?php if ($hasilTerbaru['juara_umum'] !== []) : ?>
@@ -63,8 +67,7 @@ $namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
                 <?php foreach ($hasilTerbaru['juara_umum'] as $jenjang) : ?>
                     <?php $sementara = ! empty($jenjang['sementara']); ?>
                     <article class="rounded-2xl bg-primary-900 p-5 text-white shadow-angkat" aria-labelledby="hasil-umum-<?= esc($jenjang['kunci'], 'attr') ?>">
-                        <h3 id="hasil-umum-<?= esc($jenjang['kunci'], 'attr') ?>" class="flex items-center gap-2 text-lg font-extrabold"><?php // Piala dan medali hanya setelah juara umum ditetapkan (F17-29, K354). ?><?= $sementara ? ikon('hourglass', 'size-6 shrink-0 text-langit-300') : ($piala !== '' ? $piala : ikon('medal', 'text-oranye-400')) ?><?= $sementara ? 'Klasemen sementara' : esc(App\Libraries\Istilah::web('juara_umum')) ?> <?= esc($ku($jenjang['label'])) ?></h3>
-                        <?php if ($sementara) : ?><p class="mt-1 text-sm text-primary-100" data-beranda-sementara>Pertandingan masih berlangsung. <?= esc(App\Libraries\Istilah::web('juara_umum')) ?> ditetapkan setelah semua nomor selesai.</p><?php endif ?>
+                        <h3 id="hasil-umum-<?= esc($jenjang['kunci'], 'attr') ?>" class="flex items-center gap-2 text-lg font-extrabold"><?php // Piala dan medali hanya setelah juara umum ditetapkan (F17-29, K354); selama sementara, keadaannya tipis di kanan (F17-33, K359). ?><?php if ($sementara) : ?>Klasemen <?= esc($ku($jenjang['label'])) ?> <span class="keadaan-judul ms-auto text-langit-200" data-keadaan-judul>sementara</span><?php else : ?><?= $piala !== '' ? $piala : ikon('medal', 'text-oranye-400') ?><?= esc(App\Libraries\Istilah::web('juara_umum')) ?> <?= esc($ku($jenjang['label'])) ?><?php endif ?></h3>
                         <ol class="mt-4 space-y-2">
                             <?php foreach ($jenjang['baris'] as $b) : ?>
                                 <li class="flex items-center gap-3 rounded-xl bg-white/10 p-3">
@@ -90,22 +93,15 @@ $namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
 
         <?php if (! $arsip && $hasilTerbaru['nomor'] !== []) : ?>
             <h3 class="mt-10 text-xl font-bold text-gray-900">Baru diterbitkan</h3>
-            <ul class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-hasil-terbaru>
+            <ul class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-hasil-terbaru>
                 <?php foreach ($hasilTerbaru['nomor'] as $n) : ?>
                     <li class="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-lembut" data-hasil-nomor="<?= (int) $n['id'] ?>">
                         <p class="text-sm font-semibold text-oranye-700"><?= esc($ku($n['kelompok_umur'])) ?></p>
                         <h4 class="text-lg font-bold text-primary-900"><?= esc($namaNomor($n['nama'])) ?></h4>
                         <?php if ($n['juara'] === []) : ?>
-                            <p class="mt-2 text-sm text-gray-600">Juara belum ditetapkan. Lihat hasil semua babak.</p>
+                            <p class="mt-2 text-sm text-gray-600">Juara belum ditetapkan.</p>
                         <?php else : ?>
-                            <ol class="mt-3 space-y-2 text-sm">
-                                <?php foreach ($n['juara'] as $j) : ?>
-                                    <li class="flex items-start gap-2">
-                                        <?= komponen('lencana', ['label' => 'Juara ' . ($romawi[$j['peringkat']] ?? (int) $j['peringkat']), 'warna' => $medali[$j['peringkat']] ?? 'abu', 'kelas' => 'mt-0.5 shrink-0']) ?>
-                                        <span class="min-w-0 break-words"><span class="font-semibold text-gray-900"><?= esc($j['nama']) ?></span><?php if (! $n['beregu']) : ?> <span class="block text-gray-500"><?= esc($j['sekolah']) ?></span><?php endif ?></span>
-                                    </li>
-                                <?php endforeach ?>
-                            </ol>
+                            <?= view('hasil/_juara_kartu', ['juara' => $n['juara'], 'beregu' => $n['beregu']], ['saveData' => false]) ?>
                         <?php endif ?>
                         <a href="<?= site_url('hasil/' . $n['id']) ?>" class="mt-auto inline-flex min-h-11 items-center gap-1 pt-3 text-sm font-semibold text-primary-700 hover:underline">Lihat hasil<span class="sr-only"> <?= esc($namaNomor($n['nama']) . ' ' . $ku($n['kelompok_umur'])) ?></span><?= ikon('arrow-right', 'size-4') ?></a>
                     </li>

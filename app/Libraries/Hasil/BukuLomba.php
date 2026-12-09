@@ -139,7 +139,7 @@ final class BukuLomba
 
         $data = $terbaik ? BukuHasil::hanyaTerbaik($data) : $data;
 
-        // Pilihan tampilan (F17-33, K359); peringatan tetap lengkap.
+        // Pilihan tampilan (F17-35, K361); peringatan tetap lengkap.
         return $tampilan === null ? $data : $tampilan->terapkan($data);
     }
 

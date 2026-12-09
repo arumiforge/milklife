@@ -5,7 +5,7 @@ namespace App\Libraries\Hasil;
 use CodeIgniter\HTTP\IncomingRequest;
 
 /**
- * Pilihan tampilan unduhan hasil (F17-33, K359): bagian hasil mana yang
+ * Pilihan tampilan unduhan hasil (F17-35, K361): bagian hasil mana yang
  * dicetak di Buku Hasil (panel dan Hasil Lengkap publik), Buku Lomba, dan
  * unduhan hasil satu nomor di halaman publik. Bawaan semuanya mati, jadi
  * unduhan tetap lengkap seperti sebelumnya.

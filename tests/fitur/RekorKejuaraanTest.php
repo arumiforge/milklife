@@ -203,8 +203,9 @@ final class RekorKejuaraanTest extends UjiBasisData
         $publik->assertOK();
         $publik->assertSee('2,50 m');
         $publik->assertSee('ATLET LOMPAT KARANGAN');
-        // Penjelasan cara mencatat rekor terlipat (K313).
-        $this->assertSame(1, $this->xpathDari($publik)->query('//main//details[@data-keterangan][not(@open)][contains(., "Rekor dicatat per spesifikasi")]')->length);
+        // Halaman publik cukup judul: penjelasan cara mencatat rekor tidak ditulis (ada di Bantuan).
+        $this->assertSame(0, $this->xpathDari($publik)->query('//main//details[@data-keterangan]')->length);
+        $publik->assertDontSee('Rekor dicatat per spesifikasi');
         $this->assertSame(1, $this->xpathDari($this->get('hasil'))->query('//*[@data-tautan-rekor]')->length);
 
         // Saringan kelompok umur dengan alamat bersih (F15-41): rekor/ku-12 hanya KU 12, chip tanpa kueri.

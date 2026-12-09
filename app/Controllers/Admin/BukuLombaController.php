@@ -17,7 +17,7 @@ use CodeIgniter\HTTP\ResponseInterface;
  * yang belum siap (belum ada hasil, belum terbit, prestasi atau peringkat
  * belum lengkap), lalu formulir pilih hari, kertas, dan isi PDF. Unduhan
  * `admin/buku-lomba/pdf?hari[]=…&kertas=&isi=terbaik&tahap=&heat=&baris=&lolos=`
- * (pilihan tampilan `TampilanHasil`, F17-33). Isi dan bentuk PDF di
+ * (pilihan tampilan `TampilanHasil`, F17-35). Isi dan bentuk PDF di
  * `App\Libraries\Hasil\BukuLomba`.
  */
 class BukuLombaController extends BaseController
@@ -55,7 +55,7 @@ class BukuLombaController extends BaseController
 
         // Hanya hasil terbaik, tanpa seri percobaan (F17-31, K357).
         $terbaik  = BukuHasil::pilihTerbaik($this->request->getGet('isi'));
-        // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (F17-33, K359).
+        // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (F17-35, K361).
         $tampilan = TampilanHasil::dariPermintaan();
         $data     = $buku->data($hari, $terbaik, $tampilan);
 

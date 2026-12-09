@@ -55,8 +55,6 @@ $tabBaru   = '<span class="sr-only"> (di tab baru)</span>';
                         <a class="inline-flex min-h-11 items-center gap-2 font-semibold text-primary-800 underline hover:text-primary-900 focus:outline-none focus:ring-4 focus:ring-primary-200" href="<?= esc($tautan, 'attr') ?>" target="_blank" rel="noopener noreferrer">
                             Buka di Google Maps<?= $tabBaru ?>
                         </a>
-                    <?php else : ?>
-                        <p>Peta tampil saat bagian ini terlihat.</p>
                     <?php endif ?>
                 </div>
             </div>

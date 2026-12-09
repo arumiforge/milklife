@@ -11,7 +11,7 @@
  * @var bool                       $medali  ada halaman perolehan medali
  * @var string|null                $tanggal buku satu hari
  * @var string|null                $labelBelum sebutan babak yang tidak tercetak (Buku Lomba: "belum ada hasil", F17-32)
- * @var string|null                $tampilan   uraian pilihan tampilan (`TampilanHasil::uraian()`, F17-33)
+ * @var string|null                $tampilan   uraian pilihan tampilan (`TampilanHasil::uraian()`, F17-35)
  *
  * Buku Lomba (F17-32, K358): nomor membawa `hari`; tiap hari diawali baris
  * nama hari dengan Hal. halaman judul harinya.
@@ -24,7 +24,7 @@ use App\Libraries\Istilah;
 <div data-daftar-isi>
 <div class="kop-baris"><?= esc(BukuHasil::JUDUL_DAFTAR) ?></div>
 <?php if ($tanggal !== null) : ?><div class="tengah"><?= esc(JadwalPertandingan::namaHari($tanggal)) ?></div><?php endif ?>
-<?php // Pilihan tampilan unduhan (F17-33, K359), misalnya "Final saja, gabungan saja". ?>
+<?php // Pilihan tampilan unduhan (F17-35, K361), misalnya "Final saja, gabungan saja". ?>
 <?php if (($tampilan ?? '') !== '') : ?><div class="tengah" data-tampilan-buku><?= esc($tampilan) ?></div><?php endif ?>
 <p></p>
 <?php $labelBelum ??= BukuHasil::BELUM_TERBIT; $hariIni = null; ?>
@@ -38,7 +38,7 @@ use App\Libraries\Istilah;
             </tr>
         <?php endif ?>
         <?php
-        // Pilihan tampilan (F17-33): "final belum ada hasil", "belum berperingkat".
+        // Pilihan tampilan (F17-35): "final belum ada hasil", "belum berperingkat".
         $catatan = $e['babak'] === [] ? (string) ($e['keterangan'] ?? $labelBelum) : ($e['belum'] === [] ? '' : implode(', ', $e['belum']) . ' ' . $labelBelum);
         ?>
         <tr data-isi="<?= esc($e['kunci'], 'attr') ?>">

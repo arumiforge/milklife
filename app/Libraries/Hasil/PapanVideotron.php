@@ -274,8 +274,7 @@ final class PapanVideotron
                 'peringkat'  => $h['peringkat'],
                 'nama'       => $h['nama'],
                 'sekolah'    => $h['sekolah'],
-                // Hasil regu cukup nama sekolah atau regu, tanpa anggota (F17-23, K348).
-                'anggota'    => [],
+                // Hasil regu cukup nama sekolah atau regu, tanpa anggota (F17-23, K348; F17-33, K359).
                 'nomor_dada' => $h['nomor_dada'] === null ? null : (string) $h['nomor_dada'],
                 'prestasi'   => $h['prestasi_teks'],
                 'keterangan' => $h['keterangan'],

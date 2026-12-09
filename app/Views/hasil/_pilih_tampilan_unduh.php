@@ -1,6 +1,6 @@
 <?php
 /**
- * Pilihan tampilan unduhan hasil (F17-33, K359; `TampilanHasil`): kotak
+ * Pilihan tampilan unduhan hasil (F17-35, K361; `TampilanHasil`): kotak
  * **Babak** (Semua babak / Final saja), **Heat** (Per heat dan gabungan /
  * Gabungan saja), **Baris** (Semua peserta / 8 besar / Juara 1–3), dan
  * centang **Tanpa tanda lolos**. Dipasang sebagai `?tahap=&heat=&baris=&lolos=`
@@ -10,7 +10,9 @@
  *
  * `padat` (halaman publik): kotak-kotak di dalam tombol buka-tutup
  * "Pilihan isi" supaya baris unduhan tetap ringkas; saat dibuka, panelnya
- * mengisi baris sendiri di bawah tombol.
+ * mengisi baris sendiri di bawah tombol. Sesuai K359, tombolnya tanpa ikon
+ * selain panah buka-tutup dan panelnya tanpa kalimat keterangan (kalimat
+ * itu hanya di panel admin).
  *
  *     <?= view('hasil/_pilih_tampilan_unduh', ['sasaran' => 'unduh-buku-hasil', 'id' => 'tampilan-buku']) ?>
  *
@@ -46,17 +48,16 @@ $isi = (($final ?? true) ? $kotak(TampilanHasil::PARAM_TAHAP, 'Babak', ['' => 'S
         . 'Tanpa tanda lolos (Q/q)</label>' : '');
 $bantu = '8 besar dan Juara 1–3 hanya mencetak tabel gabungan; Juara 1–3 hanya dari final.';
 
-// ikon-sprite: sliders-horizontal chevron-down
+// ikon-sprite: chevron-down
 ?>
 <?php if ($padat) : ?>
     <?php // Terbuka di baris sendiri (bukan melayang) supaya tidak terpotong bagian judul halaman. ?>
     <details class="group/tampilan open:basis-full" data-pilih-tampilan-wadah>
         <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 lg:min-h-9 [&::-webkit-details-marker]:hidden">
-            <?= ikon('sliders-horizontal', 'size-4 shrink-0 text-gray-500') ?>Pilihan isi<?= ikon('chevron-down', 'size-4 shrink-0 opacity-60 group-open/tampilan:rotate-180') ?>
+            Pilihan isi<?= ikon('chevron-down', 'size-4 shrink-0 opacity-60 group-open/tampilan:rotate-180') ?>
         </summary>
         <div class="mx-auto mt-2 flex max-w-3xl flex-wrap items-end justify-center gap-3 rounded-xl border border-gray-200 bg-white p-4 text-start shadow-sm" role="group" aria-label="Pilihan isi unduhan">
             <?= $isi ?>
-            <p class="basis-full text-center text-xs text-gray-600"><?= esc($bantu) ?></p>
         </div>
     </details>
 <?php else : ?>

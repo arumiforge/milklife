@@ -8,7 +8,7 @@
  *
  * Cara start (F15-11, K272): Heat dan lintasan seperti biasa; Start bersama
  * satu daftar urutan start (atau per kelompok) tanpa lintasan; Lapangan satu
- * daftar urutan tampil. Final beberapa heat diberi catatan peringkat gabungan.
+ * daftar urutan tampil.
  *
  * Istilah (F15-13): BIB, Heat, Lintasan, Urutan tampil, nama nomor (Putra,
  * Putri, Mix), kelompok umur (KU), nama babak, dan tanda Q memakai label web
@@ -19,8 +19,9 @@
  * (`#seri-<n>`, `data-lompat-seri`) bila lebih dari 2 heat atau kelompok;
  * Alur babak publik tanpa daftar nama (lihat `seri/_bagan`). Target jangkar
  * memakai `scroll-margin-top` (`.target-jangkar`) supaya tidak tertutup kepala
- * lengket. Penjelasan (cara start, peringkat gabungan, arti Q) terlipat di
- * `seri/_keterangan` (K313).
+ * lengket. Tanpa penjelasan cara start, peringkat gabungan, dan arti Q
+ * (penjelasannya di Bantuan); pita judul berisi data babak saja: kode acara,
+ * hari, jam, lokasi, dan jumlah yang lolos.
  *
  * @var CodeIgniter\View\View                  $this
  * @var string                                 $namaAcara
@@ -52,7 +53,6 @@ $sebutTempat = mb_strtolower(CaraStart::label($kolom['tempat']));
 $beregu    = $nomor['jenis'] === 'beregu';
 $jadwal    = UnduhanSeri::jadwal($babak);
 $teksLolos = SeriLintasan::teksLolos($tanda, $ke);
-$kodeQ     = Istilah::kode('Q');
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
@@ -81,21 +81,6 @@ echo view('tata_letak/_judul_halaman_tw', [
 
 <div class="mx-auto max-w-screen-xl px-4 py-6 sm:py-8">
     <h2 class="text-xl font-bold text-primary-900 sm:text-2xl" data-judul-cara-start="<?= esc($cara ?? '', 'attr') ?>"><?= $kolom['seri'] === null ? ($cara === CaraStart::LAPANGAN ? esc(Istilah::web('urutan_tampil')) : 'Start bersama') : esc(CaraStart::label($kolom['seri']) . ' dan ' . $sebutTempat) ?></h2>
-    <?php
-    // Penjelasan cara start dan peringkat gabungan terlipat (K313).
-    $penjelasan = match ($cara) {
-        CaraStart::BERSAMA  => '<p>Semua atlet start bersama tanpa lintasan. Urutan mengikuti ' . esc(Istilah::web('bib')) . '.</p>',
-        CaraStart::LAPANGAN => '<p>Atlet tampil sesuai urutan ini.</p>',
-        default             => '',
-    };
-
-    if ($babak['peringkat_gabungan']) {
-        $penjelasan .= '<p class="font-semibold text-oranye-800" data-peringkat-gabungan>Babak ini dibagi ' . (int) $babak['jumlah_seri'] . ' ' . esc($sebutSeri) . '. Peringkatnya digabung dari semua ' . esc($sebutSeri) . ' menurut waktu.</p>';
-    }
-    ?>
-    <?php if ($penjelasan !== '') : ?>
-        <?= view('seri/_keterangan', ['isi' => $penjelasan, 'kelas' => 'mt-1'], ['saveData' => false]) ?>
-    <?php endif ?>
     <?php if (count($perSeri) > 2) : ?>
         <nav class="mt-4" aria-label="Lompat ke <?= esc($sebutSeri, 'attr') ?>" data-lompat-seri>
             <ul class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
@@ -113,7 +98,7 @@ echo view('tata_letak/_judul_halaman_tw', [
     <div class="mt-4 grid gap-4 <?= $kolom['seri'] === null ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3' ?>" data-daftar-seri>
         <?php foreach ($perSeri as $seri => $peserta) : ?>
             <section id="seri-<?= $seri ?>" class="target-jangkar rounded-2xl border border-gray-200 bg-white shadow-lembut" aria-labelledby="judul-seri-<?= $seri ?>" data-seri="<?= $seri ?>">
-                <h3 id="judul-seri-<?= $seri ?>" class="rounded-t-2xl bg-linear-to-r from-oranye-600 to-magenta-600 px-4 py-2.5 text-base font-bold text-white"><?= esc(CaraStart::judulSeri($cara, $kolom, $seri)) ?> <span class="font-semibold">(<?= count($peserta) ?>)</span></h3>
+                <h3 id="judul-seri-<?= $seri ?>" class="rounded-t-2xl bg-linear-to-r from-oranye-600 to-magenta-600 px-4 py-2.5 text-base font-bold text-white"><?= esc(CaraStart::judulSeri($cara, $kolom, $seri)) ?></h3>
                 <ol class="divide-y divide-gray-100">
                     <?php foreach ($peserta as $p) : ?>
                         <?php $t = $tanda[$p['kunci']] ?? null; ?>
@@ -140,9 +125,6 @@ echo view('tata_letak/_judul_halaman_tw', [
     </div>
 
     <h2 id="alur-babak" class="target-jangkar mt-10 text-xl font-bold text-primary-900 sm:text-2xl">Alur babak</h2>
-    <?php if ($lintasan) : ?>
-        <?= view('seri/_keterangan', ['isi' => '<p>' . esc($kodeQ) . ' berarti lolos ke babak berikutnya. Yang lolos ditentukan panitia dari hasil lapangan. Tanda lolos tampil setelah hasil diumumkan.</p>', 'kelas' => 'mt-1'], ['saveData' => false]) ?>
-    <?php endif ?>
     <div class="mt-4">
         <?= view('seri/_bagan', ['bagan' => $bagan, 'jenisHasil' => (string) $nomor['jenis_hasil'], 'publik' => true, 'aktif' => $babak['id'], 'beregu' => $beregu], ['saveData' => false]) ?>
     </div>
@@ -150,10 +132,6 @@ echo view('tata_letak/_judul_halaman_tw', [
     <?php if ($terbit) : ?>
         <p class="mt-6"><?= komponen('tombol', ['label' => 'Lihat hasil ' . $nomor['nama'], 'href' => site_url('hasil/' . $nomor['id']), 'varian' => 'kedua', 'ikon' => 'trophy']) ?></p>
     <?php endif ?>
-
-    <p class="mt-8 text-sm text-gray-600">
-        Ada pertanyaan tentang <?= $lintasan ? esc($heat . ' dan ' . $sebutTempat) : 'daftar start' ?>? Lihat halaman <a href="<?= site_url('bantuan') ?>" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline">Bantuan</a>.
-    </p>
 </div>
 <?= $this->endSection() ?>
 

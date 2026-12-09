@@ -6,7 +6,6 @@ use App\Libraries\AlamatBersih;
 use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
-use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\LembarResmi;
 use App\Libraries\Hasil\MetodeKlasemen;
 use App\Libraries\Hasil\TampilanHasil;
@@ -83,7 +82,6 @@ class HasilController extends BaseController
             'juara'        => $juara,
             // Strip Terbaru (F15-32, K303 butir 2): enam nomor yang terakhir terbit.
             'terbaru'      => HasilLomba::terbaru($kelompokUmur),
-            'kini'         => Time::now(),
         ]);
     }
 
@@ -252,7 +250,7 @@ class HasilController extends BaseController
         // Tanpa nomor komponen Trilomba, seperti Hasil Lengkap (F17-24, K349).
         $data    = (new BukuHasil())->data($hari, null, false, true);
         $terbaik = BukuHasil::pilihTerbaik($this->request->getGet('isi'));
-        // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (`?tahap=&heat=&baris=&lolos=`, F17-33).
+        // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (`?tahap=&heat=&baris=&lolos=`, F17-35).
         $tampilan = TampilanHasil::dariPermintaan();
 
         if (LembarResmi::terbit($data['event']) === []) {
@@ -264,7 +262,7 @@ class HasilController extends BaseController
         return $this->response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . BukuHasil::namaBerkas($hari, $terbaik, $tampilan) . '"')
-            // Hanya hasil terbaik (`?isi=terbaik`, F17-31, K357) dan pilihan tampilan (F17-33, K359).
+            // Hanya hasil terbaik (`?isi=terbaik`, F17-31, K357) dan pilihan tampilan (F17-35, K361).
             ->setBody(BukuHasil::pdfTersimpan($tampilan->terapkan($terbaik ? BukuHasil::hanyaTerbaik($data) : $data), KertasPdf::dariPermintaan(), $hari, true, $terbaik, $tampilan));
     }
 
@@ -326,7 +324,6 @@ class HasilController extends BaseController
             'jalur'      => $jalur,
             'dipilih'    => $dipilih,
             'metode'     => MetodeKlasemen::metode(),
-            'keterangan' => Klasemen::teksSusunan(MetodeKlasemen::susunan()) . ' ' . Klasemen::keterangan(MetodeKlasemen::metode(), MetodeKlasemen::poin()),
         ]);
     }
 
@@ -374,7 +371,7 @@ class HasilController extends BaseController
         $satu    = $pilihan === null || $pilihan === '' ? null : (string) $babak[0]['nama'];
         // PDF hanya hasil terbaik (`?isi=terbaik`, F17-31, K357).
         $terbaik = BukuHasil::pilihTerbaik($this->request->getGet('isi')) && BukuHasil::adaPercobaan($nomor);
-        // Gabungan saja, 8 besar, Juara 1–3 (hanya final), tanpa tanda lolos (F17-33, K359).
+        // Gabungan saja, 8 besar, Juara 1–3 (hanya final), tanpa tanda lolos (F17-35, K361).
         $tampilan = TampilanHasil::dariPermintaan();
         $babak    = $tampilan->saringBabak($babak);
         $unduhan  = new UnduhanHasil($nomor, $babak, $tampilan->gabunganSaja, false, $satu, $terbaik, $tampilan);

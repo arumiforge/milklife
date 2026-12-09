@@ -45,7 +45,6 @@ $labelTab = static function (string $tanggal): array {
 
     return [mb_substr($bagian[0], 0, 3), ($tgl[0] ?? '') . ' ' . mb_substr($tgl[1] ?? '', 0, 3)];
 };
-$jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak']), $event));
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
@@ -59,7 +58,6 @@ $jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak'
     'judul'   => 'Hasil Lengkap',
     'ikon'    => 'trophy',
     'gambar'  => 'judul/hasil.webp',
-    'teks'    => 'Hasil lomba yang sudah diterbitkan panitia per hari, sama dengan Buku Hasil.',
     'jejak'   => [['Beranda', site_url('/')], ['Hasil', site_url('hasil')], ['Hasil Lengkap']],
     // Isi PDF: dengan percobaan atau hanya hasil terbaik, juga untuk tombol per hari (F17-31, K357).
     'aksi'    => $data['event'] === [] ? null : '<div class="flex flex-wrap items-center justify-center gap-2" id="unduh-buku-publik">'
@@ -68,7 +66,7 @@ $jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak'
             'href'   => site_url('hasil/lengkap/pdf'),
             'tombol' => ['label' => 'Unduh Buku Hasil semua hari (PDF)', 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['data-unduh-buku-hasil' => true]],
         ])
-        // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (F17-33, K359); dibuka di baris sendiri.
+        // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (F17-35, K361); dibuka di baris sendiri.
         . view('hasil/_pilih_tampilan_unduh', ['sasaran' => 'unduh-buku-publik unduh-buku-hari', 'id' => 'tampilan-buku-publik', 'padat' => true], ['saveData' => false])
         . '</div>',
 ], ['saveData' => false]) ?>
@@ -80,7 +78,6 @@ $jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak'
                 'gambar' => 'gambar/keadaan/kosong-hasil.webp',
                 'ikon'   => 'hourglass',
                 'judul'  => 'Hasil belum diterbitkan',
-                'teks'   => 'Panitia belum menerbitkan hasil lomba. Hasil tiap nomor tampil di sini setelah diumumkan.',
                 'aksi'   => komponen('tombol', ['label' => 'Ke halaman Hasil', 'href' => site_url('hasil'), 'varian' => 'kedua', 'ikon' => 'arrow-left']),
             ]) ?>
         </div>
@@ -122,7 +119,6 @@ $jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak'
                     'gambar' => 'gambar/keadaan/kosong-hasil.webp',
                     'ikon'   => 'hourglass',
                     'judul'  => 'Belum ada hasil di hari ini',
-                    'teks'   => 'Hasil lomba hari ini tampil di sini setelah diterbitkan panitia. Pilih hari lain untuk melihat hasil yang sudah ada.',
                 ]) ?>
             </div>
         <?php else : ?>
@@ -142,7 +138,7 @@ $jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak'
                     <?php // Daftar isi urut nomor seperti isinya; tertutup di ponsel (hasil-publik.js), menyala mengikuti bagian yang dibaca. ?>
                     <details class="group rounded-2xl border border-gray-200 bg-white shadow-lembut" id="daftar-isi" open data-daftar-isi data-lipat-ponsel>
                         <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
-                            <span class="text-lg font-extrabold text-primary-900" id="judul-daftar-isi">Daftar isi <span class="text-base font-semibold text-gray-600">(<?= count($event) ?> nomor, <?= $jumlahBabak ?> babak)</span></span>
+                            <span class="text-lg font-extrabold text-primary-900" id="judul-daftar-isi">Daftar isi</span>
                             <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>
                         </summary>
                         <nav class="border-t border-gray-100 p-2" aria-labelledby="judul-daftar-isi" data-daftar-isi-gulir>
@@ -176,18 +172,17 @@ $jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak'
                         <label for="cari-event" class="sr-only">Cari nomor, atlet, atau sekolah</label>
                         <input type="search" id="cari-event" class="block min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 focus:border-primary-500 focus:ring-primary-500" placeholder="Cari nomor, atlet, atau sekolah" autocomplete="off" data-cari-event>
                         <div class="flex gap-2">
-                            <button type="button" class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50" data-buka-semua-event><?= ikon('chevrons-up-down', 'size-4') ?>Buka semua</button>
-                            <button type="button" class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50" data-tutup-semua-event><?= ikon('chevrons-down-up', 'size-4') ?>Tutup semua</button>
+                            <button type="button" class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50" data-buka-semua-event>Buka semua</button>
+                            <button type="button" class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50" data-tutup-semua-event>Tutup semua</button>
                         </div>
                         <p class="text-sm text-gray-600 empty:hidden" aria-live="polite" data-cari-event-status></p>
                     </div>
                 </aside>
 
                 <div class="min-w-0 space-y-3">
-                    <?= view('hasil/lembar_resmi/_bingkai', ['label' => 'Kop Hasil Lengkap' . $hariIni, 'isi' => $kop, 'lebar' => true], ['saveData' => false]) ?>
+                    <?= view('hasil/lembar_resmi/_bingkai', ['label' => 'Kop Hasil Lengkap' . $hariIni, 'isi' => $kop, 'lebar' => true, 'petunjuk' => false], ['saveData' => false]) ?>
 
                     <?php // Satu nomor satu bagian buka-tutup, tertutup bawaan (F17-12). ?>
-                    <p class="flex items-center gap-2 text-sm text-gray-600 md:hidden" data-petunjuk-geser><?= ikon('move-horizontal', 'size-4 shrink-0') ?>Ketuk nomor untuk membuka hasilnya. Geser lembar ke samping untuk melihat semua kolom.</p>
                     <ol class="space-y-3" aria-label="Hasil per nomor<?= esc($hariIni, 'attr') ?>" data-daftar-event>
                         <?php foreach ($event as $e) : ?>
                             <li data-event-lengkap="<?= (int) $e['id'] ?>">

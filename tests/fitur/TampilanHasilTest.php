@@ -12,7 +12,7 @@ use Tests\Support\PanelDataContoh;
 use Tests\Support\UjiBasisData;
 
 /**
- * Pilihan tampilan unduhan hasil (F17-33, K359): Final saja, Gabungan saja,
+ * Pilihan tampilan unduhan hasil (F17-35, K361): Final saja, Gabungan saja,
  * 8 besar, Juara 1–3, dan tanpa tanda lolos di Buku Hasil (panel dan
  * publik), Buku Lomba, dan unduhan nomor publik. Semua nama karangan.
  *
@@ -200,6 +200,10 @@ final class TampilanHasilTest extends UjiBasisData
 
         $lengkap = $this->xpathDari($this->get('hasil/lengkap'));
         $this->assertSame(1, $lengkap->query('//details[@data-pilih-tampilan-wadah]//select[@data-pilih-tampilan="tahap"][@data-pilih-babak-unduh="unduh-buku-publik unduh-buku-hari"]')->length);
+        // Web publik (K359): tombol tanpa ikon selain panah, panel tanpa kalimat keterangan; panel admin tetap berketerangan.
+        $this->assertSame(1, $lengkap->query('//details[@data-pilih-tampilan-wadah]/summary/svg')->length);
+        $this->assertSame(0, $lengkap->query('//*[@data-pilih-tampilan-wadah]//p')->length);
+        $this->assertSame(1, $panel->query('//*[@id="unduh-buku-hasil"]//*[@data-pilih-tampilan-wadah]/p')->length);
 
         // Nomor publik: tanpa kotak Babak (sudah ada pilihan babak), dengan Heat karena penyisihan dua heat.
         $nomor = $this->xpathDari($this->get('hasil/' . $this->idInduk['lari60putra']));

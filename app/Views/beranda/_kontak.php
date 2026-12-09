@@ -24,7 +24,6 @@
  * - Tata letak baru Tailwind (F9-03); penanda uji berupa atribut `data-*`.
  */
 
-$adaKontak = $narahubung !== [] || $waTanya !== null;
 $tabBaru   = '<span class="sr-only"> (di tab baru)</span>';
 
 // Nama ikon media sosial dari `TautanModel` (Bootstrap Icons) ke Lucide.
@@ -43,13 +42,6 @@ $ikonMedia = static fn (string $nama): string => match ($nama) {
         <div class="relative overflow-hidden rounded-3xl border border-gray-200 latar-merek p-6 shadow-lembut sm:p-10">
             <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris>Get in Touch</p>
             <h2 id="judul-kontak" class="judul-keterangan mt-2">Kontak</h2>
-            <p class="mt-2 max-w-2xl text-lg text-gray-600">
-                <?php if ($adaKontak) : ?>
-                    Ada pertanyaan tentang lomba atau pendaftaran? Hubungi panitia lewat WhatsApp.
-                <?php else : ?>
-                    Bagikan halaman ini supaya sekolah lain tahu tentang lomba ini.
-                <?php endif ?>
-            </p>
 
             <?php if ($narahubung !== [] || $mediaSosial !== []) : ?>
                 <div class="mt-8 grid gap-6 lg:grid-cols-2">

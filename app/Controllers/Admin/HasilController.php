@@ -630,7 +630,7 @@ class HasilController extends BaseController
 
         $data    = (new BukuHasil())->data($hari);
         $terbaik = BukuHasil::pilihTerbaik($this->request->getGet('isi'));
-        // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (`?tahap=&heat=&baris=&lolos=`, F17-33).
+        // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (`?tahap=&heat=&baris=&lolos=`, F17-35).
         $tampilan = TampilanHasil::dariPermintaan();
 
         if ($data['event'] === []) {
@@ -643,7 +643,7 @@ class HasilController extends BaseController
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . BukuHasil::namaBerkas($hari, $terbaik, $tampilan) . '"')
             ->setHeader('Cache-Control', 'no-store')
-            // Hanya hasil terbaik (`?isi=terbaik`, F17-31, K357) dan pilihan tampilan (F17-33, K359).
+            // Hanya hasil terbaik (`?isi=terbaik`, F17-31, K357) dan pilihan tampilan (F17-35, K361).
             ->setBody(BukuHasil::pdfTersimpan($tampilan->terapkan($terbaik ? BukuHasil::hanyaTerbaik($data) : $data), KertasPdf::dariPermintaan(), $hari, false, $terbaik, $tampilan));
     }
 

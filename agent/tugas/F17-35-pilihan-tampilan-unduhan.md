@@ -1,4 +1,4 @@
-# F17-33 Pilihan tampilan unduhan hasil
+# F17-35 Pilihan tampilan unduhan hasil
 
 | | |
 |---|---|
@@ -7,7 +7,7 @@
 
 ## Tujuan
 
-Panitia dan pengunjung bisa mengunduh hasil yang lebih ringkas: hanya final, hanya tabel gabungan tanpa tabel per heat, hanya 8 besar atau juara 1–3, dan tanpa tanda lolos (K359).
+Panitia dan pengunjung bisa mengunduh hasil yang lebih ringkas: hanya final, hanya tabel gabungan tanpa tabel per heat, hanya 8 besar atau juara 1–3, dan tanpa tanda lolos (K361).
 
 ## Hasil
 

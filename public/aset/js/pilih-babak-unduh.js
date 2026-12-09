@@ -11,7 +11,7 @@
  * `data-pilih-akhir` akhiran alamat yang diubah (bawaan `pdf|excel`, misalnya `pdf`).
  * Sasaran boleh lebih dari satu id, dipisah spasi.
  *
- * Kotak centang juga bisa (F17-33, K359): nilainya dipasang bila dicentang,
+ * Kotak centang juga bisa (F17-35, K361): nilainya dipasang bila dicentang,
  * misalnya `?lolos=tanpa`.
  */
 (function () {

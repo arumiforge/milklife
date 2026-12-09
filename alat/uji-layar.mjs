@@ -7,16 +7,23 @@
 // (/layar/putar) dan tampilan tetap (/layar/<jenis>/…: hasil lari dengan DNF,
 // daftar atlet 6 orang, hasil beregu, hasil lapangan, klasemen, kosong). Untuk
 // setiap ukuran layar semua slide dibuka dan diperiksa:
-// - slide berasio 16:9 di tengah layar (tidak meregang), selalu 8 bilah
-//   dengan kotak kanan;
+// - slide berasio 16:9 di tengah layar (tidak meregang), 8 bilah dengan
+//   kotak kanan bila 7–8 baris atau kosong; 1–6 baris hanya bilah berisi,
+//   lebih tinggi, tanpa bilah kosong (F17-33, K359); kolom peringkat sempit;
+//   semua sel bilah satu slide satu ukuran dan satu tebal huruf, teks
+//   panjang turun baris dan hanya bilahnya yang meninggi, tanpa elipsis;
+//   panel tepat di bawah kepala di semua slide (tidak ke tengah);
+//   beregu tanpa kolom anggota; tanpa baris judul kolom di semua slide;
 // - tidak ada teks yang keluar dari slide, terpotong, atau saling tindih;
 // - huruf tidak lebih kecil dari batas baca (7,5 px, atau 1,9 % tinggi slide di layar kecil);
 // - tanpa galat konsol dan tanpa pelanggaran CSP.
 // Lalu tampilan tetap (seperti slide, F15-19, K280; gaya K296): judul satu baris
-// tanpa heat dan pil, kotak kosong di daftar atlet dan bilah sisa, DNF merah
+// tanpa heat dan pil, heat kecil tipis berblok biru tua di bawah judul (K359), kotak kosong di
+// daftar atlet dan bilah sisa, sedikit baris tanpa bilah kosong, DNF merah
 // tanpa Q dan CR, tidak berganti sendiri, data baru tidak memindah slide,
 // tampilan kosong berkepala lengkap dengan keterangan besar; rangkaian hasil
-// satu hari (/layar/hari, F17-06, K335): tombol remote presentasi, transisi,
+// satu hari (/layar/hari, F17-06, K335): tombol remote presentasi, transisi
+// (keluar dari bawah ke atas, masuk dari atas ke bawah, K359),
 // jeda P, dan ?putar=0; pilihan rasio
 // (`data-rasio`) dan `?rasio=`; pratinjau `?pratinjau=1` tanpa pengambilan
 // berkala; daftar `/layar` ringkas (F15-28, K301): tanpa bingkai saat dibuka
@@ -67,7 +74,7 @@ export function dataUji(versi = 'uji-1') {
                 nama: beregu ? sekolah[j % sekolah.length] + (j > 5 ? ' – Regu B' : '') : namaDepan[j % namaDepan.length] + ' ' + namaBelakang[(j + i) % namaBelakang.length],
                 sekolah: sekolah[(j + i) % sekolah.length],
                 nomor_dada: beregu ? null : String(1000 + j * 7 + i),
-                // Anggota inti regu (F17-05, K334): nama panjang supaya uji tindih dan terpotong bermakna.
+                // Anggota regu tetap di data karangan: layar tidak boleh menampilkannya (F17-33, K359).
                 anggota: beregu ? [0, 1, 2, 3].map((k) => namaDepan[(j + k) % namaDepan.length] + ' ' + namaBelakang[(j + k + i) % namaBelakang.length]) : [],
                 prestasi: j === jumlah - 1 ? '' : n.includes('Trilomba') ? String(2400 - j * 37) : n.includes('estafet') ? '01\'0' + (j % 10) + '"2' + (j % 10) : (9 + j / 10).toFixed(2).replace('.', ','),
                 keterangan: j === jumlah - 1 ? 'DNS' : null,
@@ -139,6 +146,12 @@ export function dataTetap(jenis = 'hasil', versi = 'tetap-1') {
             id: 9, kunci: 'start:9:2:1', nomor: 'Lari 60 m putra', kelompok_umur: 'KU 10', babak: 'Penyisihan · Heat 2', beregu: false, lintasan: true,
             baris: dasar.hasil[0].baris.slice(0, 6).map((b, j) => ({ lintasan: j + 2, nama: b.nama, sekolah: b.sekolah, nomor_dada: b.nomor_dada })),
         }];
+    } else if (jenis === 'sedikit') {
+        // Empat baris satu heat: bilah lebih tinggi, tanpa bilah kosong (F17-33, K359).
+        const n = dasar.hasil[0];
+        data.judul = '101 · Lari 60 m putra · KU 10 · Penyisihan · Heat 3';
+        data.kepala = { ...data.kepala, sub: 'Penyisihan · Heat 3' };
+        data.hasil = [{ ...n, kunci: 'babak:1:3:1', babak: 'Penyisihan · Heat 3', judul_slide: data.judul_slide, baris: n.baris.slice(8, 12) }];
     } else if (jenis === 'regu') {
         const n = dasar.hasil[4];
         data.judul_slide = 'Hasil Lari 4 × 50 m estafet - Putri KU 12 Final';
@@ -188,6 +201,7 @@ export function dataHari(versi = 'hari-1') {
 const HALAMAN_TETAP = {
     '/layar/tetap': () => dataTetap('hasil'),
     '/layar/tetap-atlet': () => dataTetap('atlet'),
+    '/layar/tetap-sedikit': () => dataTetap('sedikit'),
     '/layar/tetap-regu': () => dataTetap('regu'),
     '/layar/tetap-lapangan': () => dataTetap('lapangan'),
     '/layar/tetap-klasemen': () => dataTetap('klasemen'),
@@ -332,7 +346,9 @@ function periksaHalaman() {
         for (const n of e.childNodes) {
             if (n.nodeType !== 3 || !n.textContent.trim()) continue;
             range.selectNodeContents(n);
-            for (const k of range.getClientRects()) if (k.width > 0.5 && k.height > 0.5) daun.push({ k, teks, e });
+            for (const k of range.getClientRects()) {
+                if (k.width > 0.5 && k.height > 0.5) daun.push({ k, teks, e });
+            }
         }
     }
     // Logo kiri atas tidak boleh ditimpa judul.
@@ -362,10 +378,55 @@ function periksaHalaman() {
             if (x > 1 && y > 1 && daun[i].e !== daun[j].e) masalah.push(`tindih: "${daun[i].teks}" × "${daun[j].teks}"`);
         }
     }
-    // Selalu 8 bilah, masing-masing dengan kotak kanan.
+    // 8 bilah bila 7–8 baris atau kosong; 1–6 baris hanya bilah berisi, tanpa bilah kosong (K359).
     const bilah = [...document.querySelectorAll('#layar .vt-bilah')];
-    if (bilah.length !== 8) masalah.push(`${bilah.length} bilah, seharusnya 8`);
+    const n = window.layarUji.barisSlide();
+    const harus = n >= 1 && n <= 6 ? n : 8;
+    if (bilah.length !== harus) masalah.push(`${bilah.length} bilah untuk ${n} baris, seharusnya ${harus}`);
+    if (harus < 8 && bilah.some((b) => b.hasAttribute('data-kosong'))) masalah.push('bilah kosong di slide sedikit baris');
     if (bilah.some((b) => !b.querySelector('.vt-kotak'))) masalah.push('bilah tanpa kotak');
+    // Bilah sedikit baris lebih tinggi dari bilah slide 8 baris (81 % tinggi slide / 8), kali
+    // pengaman `--vt-susut` bila slide dikecilkan.
+    const susutSlide = parseFloat(document.querySelector('#layar .vt-tabel')?.style.getPropertyValue('--vt-susut')) || 1;
+    if (harus < 8 && bilah[0] && bilah[0].getBoundingClientRect().height < rs.height * 0.81 / 8 * 1.25 * susutSlide) masalah.push('bilah sedikit baris tidak membesar');
+    // Kolom peringkat/lintasan sempit: paling lebar 1,8 kali ukuran huruf bilah (K359).
+    for (const b of bilah.slice(0, 1)) {
+        const no = b.querySelector('.vt-no');
+        if (no && no.getBoundingClientRect().width > parseFloat(getComputedStyle(b).fontSize) * 1.8) masalah.push(`kolom peringkat lebar ${Math.round(no.getBoundingClientRect().width)} px`);
+    }
+    // Satu ukuran dan satu tebal huruf untuk semua sel bilah satu slide, tanpa
+    // paskan per sel dan tanpa elipsis (F17-33, K359).
+    const gayaSel = new Set();
+    for (const e of document.querySelectorAll('#layar .vt-bilah :is(.vt-sel, .vt-kotak, .vt-medali)')) {
+        if (!e.textContent.trim()) continue;
+        const g = getComputedStyle(e);
+        gayaSel.add(`${g.fontSize} ${g.fontWeight} ${g.letterSpacing}`);
+        if (e.style.fontSize || e.hasAttribute('data-ringan') || e.hasAttribute('data-potong')) masalah.push(`sel dipaskan sendiri: "${e.textContent.slice(0, 30)}"`);
+        if (e.firstElementChild && getComputedStyle(e.firstElementChild).webkitLineClamp !== 'none') masalah.push(`sel berelipsis: "${e.textContent.slice(0, 30)}"`);
+    }
+    if (gayaSel.size > 1) masalah.push(`ukuran atau tebal huruf sel beda: ${[...gayaSel].join(' | ')}`);
+    // Panel tepat di bawah kepala (16,4 % tinggi slide), tidak ke tengah (K359). Bilah
+    // setinggi dasar (81 % / 8, kali `--vt-tinggi` dan pengaman `--vt-susut`); hanya
+    // bilah yang teksnya lebih tinggi dari dasar yang meninggi. Bilah terakhir di dalam panel.
+    const tabel = document.querySelector('#layar .vt-tabel');
+    if (tabel && bilah.length) {
+        const rt = tabel.getBoundingClientRect();
+        if (Math.abs(rt.top - rs.top - rs.height * 0.164) > 1.5) masalah.push(`panel tidak tepat di bawah kepala: ${((rt.top - rs.top) / rs.height * 100).toFixed(1)} %`);
+        const dasar = rs.height * 0.81 / 8 * (harus < 8 ? Math.min(1.5, 8 / harus) : 1) * susutSlide;
+        for (const b of bilah) {
+            const tb = b.getBoundingClientRect().height;
+            // Tinggi isi: dari teks teratas sampai terbawah (slide tegak menumpuk nama dan sekolah).
+            const kotakIsi = [...b.children].map((c) => (c.firstElementChild || c).getBoundingClientRect()).filter((k) => k.height > 0);
+            const isi = kotakIsi.length ? Math.max(...kotakIsi.map((k) => k.bottom)) - Math.min(...kotakIsi.map((k) => k.top)) : 0;
+            if (tb < dasar - 1) masalah.push(`bilah ${tb.toFixed(1)} px lebih pendek dari dasar ${dasar.toFixed(1)} px`);
+            if (isi < dasar * 0.8 && tb > dasar + 1) masalah.push(`bilah meninggi tanpa teks panjang: ${tb.toFixed(1)} px`);
+        }
+        if (bilah.at(-1).getBoundingClientRect().bottom > rt.bottom + 1) masalah.push('bilah terakhir keluar panel');
+    }
+    // Tanpa baris judul kolom di semua jenis slide (F17-33, K359).
+    if (document.querySelector('#layar .vt-judul-kolom, #layar [role="columnheader"]')) masalah.push('baris judul kolom masih ada');
+    // Beregu: nama regu saja, tanpa kolom anggota (K359).
+    if (document.querySelector('#layar [data-kolom="regu"] .vt-sekolah')) masalah.push('beregu masih berkolom anggota');
     return masalah;
 }
 
@@ -426,7 +487,7 @@ async function ujiUkuran(peramban, alamat, ukuran, jalur = '/layar/putar') {
 
 /**
  * Tampilan tetap (seperti slide) bergaya slide panitia: judul satu baris tanpa
- * heat dan pil, 8 bilah tanpa judul kolom, kotak kosong di daftar atlet dan
+ * heat dan pil, 8 bilah tanpa baris judul kolom, kotak kosong di daftar atlet dan
  * bilah sisa, DNF merah tanpa Q dan CR, tidak berganti sendiri, data baru masuk
  * di slide yang sama, tampilan kosong berkepala lengkap dengan keterangan besar.
  */
@@ -448,23 +509,47 @@ async function ujiTetap(peramban, alamat) {
     const judulTampil = await halaman.locator('#layar [data-judul-slide]').innerText();
     if (judulTampil !== 'HASIL LARI 60 M - PUTRA KU 10 PENYISIHAN') masalah.push(`judul "${judulTampil}"`);
     if (/HEAT/i.test(judulTampil)) masalah.push('judul masih menulis heat');
+    // Heat kecil, tipis, pudar di bawah judul (F17-33, K359).
+    const sub = await halaman.evaluate(() => {
+        const e = document.querySelector('#layar [data-sub-judul]');
+        const j = document.querySelector('#layar [data-judul-slide]');
+        if (!e) return null;
+        const g = getComputedStyle(e);
+        const r = e.getBoundingClientRect();
+        const latar = g.backgroundColor.match(/[\d.]+/g)?.map(Number) ?? [];
+        return {
+            teks: e.innerText, rasio: parseFloat(g.fontSize) / parseFloat(getComputedStyle(j).fontSize), tebal: Number(g.fontWeight),
+            bawah: r.top >= j.getBoundingClientRect().bottom - 1,
+            // Blok latar biru tua selebar teks saja, tidak menempel panel (K359).
+            latar: latar.length === 3 ? 1 : (latar[3] ?? 0),
+            lebar: r.width / document.querySelector('#layar .vt-slide').getBoundingClientRect().width,
+            tengah: Math.abs((r.left + r.right) / 2 - (j.getBoundingClientRect().left + j.getBoundingClientRect().right) / 2),
+            jarakPanel: document.querySelector('#layar .vt-tabel').getBoundingClientRect().top - r.bottom,
+        };
+    });
+    if (!sub || sub.teks !== 'HEAT 2') masalah.push(`heat di bawah judul "${sub?.teks}"`);
+    else if (sub.rasio > 0.6 || sub.tebal > 400 || !sub.bawah) masalah.push(`heat tidak kecil dan tipis di bawah judul: ${JSON.stringify(sub)}`);
+    else if (sub.latar < 0.8 || sub.lebar > 0.3 || sub.tengah > 2 || sub.jarakPanel < 4) masalah.push(`heat tanpa blok latar rapi: ${JSON.stringify(sub)}`);
+    // 8 baris: kolom peringkat sempit (paling lebar 4 % lebar slide, K359).
+    const lebarNo = await halaman.evaluate(() => document.querySelector('#layar .vt-bilah .vt-no').getBoundingClientRect().width / document.querySelector('#layar .vt-slide').getBoundingClientRect().width);
+    if (lebarNo > 0.04) masalah.push(`kolom peringkat ${(lebarNo * 100).toFixed(1)} % lebar slide`);
     const tinggiJudul = await halaman.evaluate(() => {
         const r = document.createRange();
         r.selectNodeContents(document.querySelector('#layar [data-judul-slide]'));
         return r.getClientRects().length;
     });
     if (tinggiJudul !== 1) masalah.push(`judul ${tinggiJudul} baris`);
-    if (await halaman.locator('#layar [data-pil-heat], #layar thead, #layar th').count()) masalah.push('pil atau judul kolom masih ada');
+    if (await halaman.locator('#layar [data-pil-heat], #layar thead, #layar th, #layar .vt-judul-kolom').count()) masalah.push('pil atau judul kolom masih ada');
     const teksLayar = await halaman.locator('#layar').innerText();
     if (teksLayar.includes('MilkLife Athletics Challenge') || teksLayar.includes('Seri 2 – 2026')) masalah.push('nama atau seri acara masih tampil');
     if (/\bCR\b|\bQ\b/.test(teksLayar)) masalah.push('tanda Q atau CR masih tampil');
     if (existsSync(join(publik, 'aset/gambar/logo.webp')) && (await halaman.locator('#layar [data-logo-layar]').count()) !== 1) masalah.push('logo kiri atas tidak ada');
     const latar = await halaman.evaluate(() => document.querySelector('#layar .vt-slide').dataset.latarBawaan);
     if (latar !== 'oranye') masalah.push(`latar hasil ${latar}, seharusnya oranye`);
-    // Peringkat polos, DNF merah di kotak.
+    // Peringkat polos, DNF merah muda di kolom kanan (terbaca di panel biru tua, K359).
     const bilah = await isiBilah();
     if (bilah[0].sel[0] !== '1') masalah.push(`kolom pertama bilah 1 "${bilah[0].sel[0]}"`);
-    if (bilah[7].kotak !== 'DNF' || bilah[7].kode !== 'DNF' || bilah[7].merah !== 'rgb(200, 30, 30)') masalah.push(`DNF tidak merah di kotak: ${JSON.stringify(bilah[7])}`);
+    if (bilah[7].kotak !== 'DNF' || bilah[7].kode !== 'DNF' || bilah[7].merah !== 'rgb(252, 165, 165)') masalah.push(`DNF tidak merah di kotak: ${JSON.stringify(bilah[7])}`);
     if (bilah[1].kotak !== '9,10') masalah.push(`prestasi bilah 2 "${bilah[1].kotak}"`);
     if ((await halaman.locator('#layar footer').innerText()).trim() !== '') masalah.push('kaki layar berisi teks');
 
@@ -483,21 +568,59 @@ async function ujiTetap(peramban, alamat) {
     await halaman.keyboard.press('ArrowRight');
     if ((await halaman.evaluate(() => window.layarUji.indeks())) !== 0) masalah.push('panah kanan memindah tampilan tetap');
 
-    // Daftar atlet heat: 6 atlet + 2 bilah kosong, kotak kosong semua, lintasan di kolom pertama, latar biru.
+    // Daftar atlet heat: 6 atlet tanpa bilah kosong (K359), kotak kosong semua, lintasan di kolom pertama, latar biru.
     await halaman.goto(alamat + '/layar/tetap-atlet', { waitUntil: 'load' });
     await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
     const atlet = await isiBilah();
-    if (atlet.filter((b) => b.kosong).length !== 2) masalah.push(`daftar atlet: ${atlet.filter((b) => b.kosong).length} bilah kosong, seharusnya 2`);
+    if (atlet.length !== 6 || atlet.some((b) => b.kosong)) masalah.push(`daftar atlet: ${atlet.length} bilah (${atlet.filter((b) => b.kosong).length} kosong), seharusnya 6 tanpa bilah kosong`);
+    if ((await halaman.locator('#layar [data-sub-judul]').innerText()) !== 'HEAT 2') masalah.push('daftar atlet: heat tidak tampil di bawah judul');
     if (atlet.some((b) => b.kotak !== '')) masalah.push('daftar atlet: kotak tidak kosong');
     if (atlet.slice(0, 6).map((b) => b.sel[0]).join(',') !== '2,3,4,5,6,7') masalah.push('daftar atlet: kolom pertama bukan lintasan');
     if ((await halaman.locator('#layar [data-judul-slide]').innerText()) !== 'DAFTAR ATLET LARI 60 M - PUTRA KU 10 PENYISIHAN') masalah.push('judul daftar atlet salah');
     if ((await halaman.evaluate(() => document.querySelector('#layar .vt-slide').dataset.latarBawaan)) !== 'biru') masalah.push('daftar atlet tidak berlatar biru');
 
-    // Beregu: kolom pertama, sekolah + regu, anggota inti (K334), kotak.
+    // Sedikit baris (4): hanya 4 bilah, lebih tinggi dan berhuruf lebih besar, panel tepat di
+    // bawah kepala, bukan di tengah (K359).
+    await halaman.goto(alamat + '/layar/tetap-sedikit', { waitUntil: 'load' });
+    await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
+    const sedikit = await halaman.evaluate(() => {
+        const t = document.querySelector('#layar .vt-tabel').getBoundingClientRect();
+        const s = document.querySelector('#layar .vt-slide').getBoundingClientRect();
+        const b = document.querySelector('#layar .vt-bilah');
+        return {
+            bilah: document.querySelectorAll('#layar .vt-bilah').length,
+            tinggi: b.getBoundingClientRect().height / s.height,
+            huruf: parseFloat(getComputedStyle(b).fontSize) / s.height,
+            atas: (t.top - s.top) / s.height - 0.164,
+            sub: document.querySelector('#layar [data-sub-judul]').innerText,
+            // Nama terpanjang di bilah pertama ("Joko Andai Wijayakusuma Permatasari"): ukuran
+            // dan tebal sama dengan sel lain, turun baris, tanpa elipsis.
+            panjang: (() => {
+                const e = b.querySelector('.vt-nama');
+                const g = getComputedStyle(e);
+                const r = document.createRange();
+                r.selectNodeContents(e);
+                const baris = new Set([...r.getClientRects()].filter((k) => k.width > 0.5).map((k) => Math.round(k.top))).size;
+                return { tebal: Number(g.fontWeight), rasio: parseFloat(g.fontSize) / parseFloat(getComputedStyle(b).fontSize), baris };
+            })(),
+        };
+    });
+    if (sedikit.bilah !== 4) masalah.push(`sedikit baris: ${sedikit.bilah} bilah, seharusnya 4`);
+    // Bilah meninggi sampai 1,5 kali, huruf paling besar 1,25 kali (K359).
+    if (sedikit.tinggi < 0.81 / 8 * 1.45) masalah.push(`sedikit baris: bilah ${(sedikit.tinggi * 100).toFixed(1)} % tinggi slide, kurang tinggi`);
+    if (sedikit.huruf < 0.037 * 1.2 || sedikit.huruf > 0.037 * 1.3) masalah.push(`sedikit baris: huruf ${(sedikit.huruf * 100).toFixed(2)} % tinggi slide, seharusnya ±1,25 kali`);
+    if (sedikit.panjang.tebal !== 700 || Math.abs(sedikit.panjang.rasio - 1) > 0.001 || sedikit.panjang.baris < 2) masalah.push(`sedikit baris: nama panjang tidak seukuran sel lain atau tidak turun baris: ${JSON.stringify(sedikit.panjang)}`);
+    if (Math.abs(sedikit.atas) > 0.003) masalah.push('sedikit baris: panel tidak tepat di bawah kepala');
+    if (sedikit.sub !== 'HEAT 3') masalah.push(`sedikit baris: heat "${sedikit.sub}"`);
+
+    // Beregu: kolom pertama, nama regu (memuat sekolah), kotak; tanpa anggota (F17-33, K359).
     await halaman.goto(alamat + '/layar/tetap-regu', { waitUntil: 'load' });
     await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
     const regu = await isiBilah();
-    if (regu[0].sel.length !== 4 || !regu[0].kotak || !regu[0].sel[2].includes(',')) masalah.push(`beregu: ${JSON.stringify(regu[0])}`);
+    if (regu[0].sel.length !== 3 || !regu[0].kotak || regu[0].sel[1] !== 'SD KARANGAN MAJU 1 KUDUS') masalah.push(`beregu: ${JSON.stringify(regu[0])}`);
+    const teksRegu = await halaman.locator('#layar').innerText();
+    if (/ANGGOTA|BAGAS|CITRA|DIMAS/.test(teksRegu)) masalah.push('beregu: anggota masih tampil');
+    if (await halaman.locator('#layar [data-sub-judul]').isVisible()) masalah.push('beregu final tanpa heat: baris heat tampil');
 
     // Kosong: kepala lengkap, 8 bilah kosong berkotak, keterangan besar.
     for (const [jalur, teks, judulKosong] of [
@@ -509,6 +632,7 @@ async function ujiTetap(peramban, alamat) {
         const k = await isiBilah();
         if (k.length !== 8 || k.some((b) => !b.kosong || b.kotak !== '')) masalah.push(`${jalur}: bilah tidak kosong berkotak`);
         if ((await halaman.locator('#layar [data-judul-slide]').innerText()) !== judulKosong) masalah.push(`${jalur}: judul kosong salah`);
+        if ((await halaman.locator('#layar [data-sub-judul]').innerText()) !== 'HEAT 2') masalah.push(`${jalur}: heat tidak tampil di bawah judul`);
         const keterangan = await halaman.evaluate(() => {
             const p = document.querySelector('#layar .vt-kosong p');
             return p ? { teks: p.textContent, rasio: parseFloat(getComputedStyle(p).fontSize) / parseFloat(getComputedStyle(document.querySelector('#layar .vt-bilah')).fontSize) } : null;
@@ -572,6 +696,52 @@ async function ujiHari(peramban, alamat) {
     await manual.halaman.keyboard.press('PageDown');
     if ((await manual.halaman.evaluate(() => window.layarUji.indeks())) !== 1) masalah.push('?putar=0: Page Down tidak memindah slide');
     await manual.konteks.close();
+
+    // Transisi bergerak (gerak tidak dikurangi, F17-33, K359): bilah hilang dari bawah ke atas
+    // (judul terakhir), lalu slide baru muncul dari atas ke bawah (judul dulu). Tanpa baris judul kolom.
+    const gerak = await peramban.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
+    const hg = await gerak.newPage();
+    const galatGerak = [];
+    hg.on('pageerror', (g) => galatGerak.push('skrip: ' + g.message));
+    await hg.goto(alamat + '/layar/hari?putar=0', { waitUntil: 'load' });
+    await hg.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
+    await hg.evaluate(() => document.fonts.ready);
+    const urutan = (kelas) => hg.evaluate((k) => {
+        const tunda = (e) => parseFloat(getComputedStyle(e).animationDelay);
+        const bilah = [...document.querySelectorAll('#layar .vt-bilah')];
+        return {
+            kelas: document.querySelector('#layar .vt-slide').classList.contains(k),
+            nama: bilah.length ? getComputedStyle(bilah[0]).animationName : '',
+            judul: tunda(document.querySelector('#layar .vt-judul')),
+            bilah: bilah.map(tunda),
+        };
+    }, kelas);
+    await hg.keyboard.press('PageDown');
+    const keluar = await urutan('vt-keluar');
+    if (!keluar.kelas || keluar.nama !== 'vt-keluar' || !(await hg.evaluate(() => window.layarUji.keluar()))) masalah.push(`transisi keluar tidak berjalan: ${JSON.stringify(keluar)}`);
+    else if (keluar.bilah.at(-1) !== 0 || keluar.bilah.some((t, i) => i > 0 && t >= keluar.bilah[i - 1]) || keluar.judul <= keluar.bilah[0]) masalah.push(`transisi keluar bukan dari bawah ke atas: ${JSON.stringify(keluar)}`);
+    if ((await hg.evaluate(() => window.layarUji.indeks())) !== 1) masalah.push('transisi: indeks tidak langsung pindah');
+    // Tombol ditekan lagi selama fase keluar: hanya tujuan yang berganti.
+    await hg.keyboard.press('PageDown');
+    await hg.waitForFunction(() => !window.layarUji.keluar(), null, { timeout: 3000 });
+    const tiba = await urutan('vt-masuk');
+    if (!tiba.kelas || tiba.nama !== 'vt-masuk') masalah.push(`transisi masuk tidak berjalan: ${JSON.stringify(tiba)}`);
+    else if (tiba.judul !== 0 || tiba.bilah[0] <= tiba.judul || tiba.bilah.some((t, i) => i > 0 && t <= tiba.bilah[i - 1])) masalah.push(`transisi masuk bukan dari atas ke bawah: ${JSON.stringify(tiba)}`);
+    if ((await hg.evaluate(() => window.layarUji.indeks())) !== 2) masalah.push('transisi: tombol selama fase keluar tidak mengganti tujuan');
+    // Setelah transisi selesai: semua tampak, tanpa masalah tata letak.
+    await hg.waitForTimeout(1300);
+    if ((await hg.evaluate(() => getComputedStyle([...document.querySelectorAll('#layar .vt-bilah')].at(-1)).opacity)) !== '1') masalah.push('transisi: bilah terakhir tidak tampak setelah masuk');
+    for (const m of await hg.evaluate(periksaHalaman)) masalah.push(`setelah transisi: ${m}`);
+    masalah.push(...galatGerak);
+    if (process.env.LAYAR_GAMBAR) {
+        await hg.keyboard.press('PageDown');
+        await hg.waitForTimeout(400);
+        await hg.screenshot({ path: join(process.env.LAYAR_GAMBAR, 'transisi-keluar.png') });
+        await hg.waitForFunction(() => !window.layarUji.keluar(), null, { timeout: 3000 });
+        await hg.waitForTimeout(350);
+        await hg.screenshot({ path: join(process.env.LAYAR_GAMBAR, 'transisi-masuk.png') });
+    }
+    await gerak.close();
     return masalah;
 }
 
@@ -748,7 +918,7 @@ async function utama() {
             }
         }
         lapor('tampilan tetap (judul tanpa heat, 8 bilah berkotak, DNF merah, tidak berganti sendiri, data baru, kosong berkepala)', await ujiTetap(peramban, alamat));
-        lapor('hasil satu hari (Page Down/Up, Spasi, panah, transisi, P jeda, ?putar=0)', await ujiHari(peramban, alamat));
+        lapor('hasil satu hari (Page Down/Up, Spasi, panah, transisi keluar bawah-ke-atas dan masuk atas-ke-bawah, P jeda, ?putar=0)', await ujiHari(peramban, alamat));
         lapor('rasio (16:9 tidak meregang, pilihan dan ?rasio=, penuh, 4:3, 9:16)', await ujiRasio(peramban, alamat));
         lapor('pratinjau (tanpa pengambilan berkala; daftar tanpa bingkai, tab hari, cari, Pratinjau satu acara)', await ujiPratinjau(peramban, alamat, server));
         const lama = await ujiLama(peramban, alamat);

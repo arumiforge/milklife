@@ -316,6 +316,11 @@ final class FaqBawaan
 
             Kontingen juara umum I, II, dan III mendapat piala dan uang pembinaan. Klasemennya ada di halaman **Hasil**, bagian klasemen sekolah.
             MD],
+        ['hasil', 'Apa arti tulisan "sementara" di klasemen?', <<<'MD'
+            Klasemen bertanda **sementara** masih bisa berubah karena pertandingan masih berlangsung. Urutannya dihitung dari hasil yang sudah diterbitkan panitia.
+
+            Juara umum ditetapkan setelah hasil semua nomor di kelompok umur itu terbit. Setelah itu tanda **sementara** hilang.
+            MD],
         ['hasil', 'Kapan piagam dan piala diberikan?', <<<'MD'
             Piagam dan piala diberikan panitia di lokasi lomba melalui upacara penghormatan pemenang. Piagam tidak diunduh dari web ini.
             MD],
@@ -328,6 +333,12 @@ final class FaqBawaan
             - **CR**: rekor kejuaraan baru.
 
             NM dan r hanya dipakai di nomor lompat dan lempar. Atlet dengan DNS, DNF, DQ, atau NM tidak mendapat peringkat.
+            MD],
+        ['hasil', 'Apa arti Q dan q di daftar heat dan hasil?', <<<'MD'
+            - **Q**: lolos ke babak berikutnya karena peringkatnya di heat.
+            - **q**: lolos ke babak berikutnya karena prestasinya termasuk yang terbaik dari semua heat.
+
+            Jumlah yang lolos tertulis di halaman heat nomor itu.
             MD],
         ['hasil', 'Mengapa waktu di beberapa nomor hanya satu angka di belakang koma?', <<<'MD'
             Nomor itu memakai **waktu tangan**: waktunya dicatat dengan stopwatch, bukan alat elektronik. Sesuai aturan atletik, waktu tangan dibulatkan ke atas ke 0,1 detik. Contohnya, 12,34 detik ditulis 12,4.

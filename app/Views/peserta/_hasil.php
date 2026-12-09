@@ -36,11 +36,11 @@ $alamat   = static fn (int $halaman): string => PesertaPublik::alamat($saring, $
     <?php elseif ($hasil['total'] === 0) : ?>
         <?php if ($disaring) : ?>
             <div data-kosong-cari>
-                <?= komponen('kosong', ['gambar' => 'gambar/keadaan/tidak-ketemu.webp', 'ikon' => 'search-x', 'judul' => 'Atlet tidak ditemukan', 'teks' => 'Coba sebagian nama saja, periksa ejaannya, atau hapus saringan. Atlet tampil setelah panitia mengonfirmasi pembayaran sekolahnya.']) ?>
+                <?= komponen('kosong', ['gambar' => 'gambar/keadaan/tidak-ketemu.webp', 'ikon' => 'search-x', 'judul' => 'Atlet tidak ditemukan']) ?>
             </div>
         <?php else : ?>
             <div data-kosong-semua>
-                <?= komponen('kosong', ['gambar' => 'gambar/keadaan/kosong-data.webp', 'ikon' => 'users', 'judul' => 'Belum ada peserta', 'teks' => 'Daftar peserta tampil setelah panitia mengonfirmasi pembayaran sekolah.']) ?>
+                <?= komponen('kosong', ['gambar' => 'gambar/keadaan/kosong-data.webp', 'ikon' => 'users', 'judul' => 'Belum ada peserta']) ?>
             </div>
         <?php endif ?>
     <?php else : ?>

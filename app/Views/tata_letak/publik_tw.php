@@ -219,7 +219,7 @@ try {
                 <div class="kepala-aksi-lebar">
                     <?php foreach ($tombol as $t) : ?>
                         <a href="<?= esc($t['alamat']) ?>" class="kepala-tombol <?= $t['varian'] === 'oranye' ? 'kepala-tombol-oranye' : 'kepala-tombol-utama' ?>" data-kepala-tombol="<?= esc($t['kode'], 'attr') ?>">
-                            <?php if ($t['varian'] !== 'oranye') : ?><?= ikon($t['ikon'], 'size-4 shrink-0') ?><?php endif ?><?= esc($t['label']) ?><?php if ($t['varian'] === 'oranye') : ?><?= ikon($t['ikon'], 'size-4 shrink-0') ?><?php endif ?>
+                            <?php // Tombol berteks tanpa ikon (F17-33, K359). ?><?= esc($t['label']) ?>
                         </a>
                     <?php endforeach ?>
 

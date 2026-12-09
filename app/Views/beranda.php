@@ -110,9 +110,6 @@ $modeTahap = $ditutup && App\Libraries\TahapBerikutnya::masihBerjalan($tahap);
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>
-<?php if ($hasilTerbaru !== null) : ?>
-    <script src="<?= aset('js/deret-tombol.js') ?>" defer></script>
-<?php endif ?>
 <?php if ($carousel !== []) : ?>
     <script src="<?= aset('js/carousel-beranda.js') ?>" defer></script>
 <?php endif ?>

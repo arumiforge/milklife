@@ -26,7 +26,8 @@
  *                                            daftar: 44 px di layar sentuh, 36 px mulai `lg` dengan tetikus, K324)
  * @var string|null                $gaya      `kuas`: latar sapuan kuas G10-11 (hanya varian utama dan oranye;
  *                                            khusus pembuka halaman depan, K300 butir 1)
- * @var string|null                $ikon      nama ikon Lucide
+ * @var string|null                $ikon      nama ikon Lucide; di web publik hanya dipakai bila label
+ *                                            kosong atau tersembunyi di layar kecil (`labelKelas`, K359)
  * @var bool|null                  $ikonKanan ikon di kanan label
  * @var string|null                $href      bila diisi, menjadi `<a>`
  * @var string|null                $tipe      button (bawaan) | submit | reset
@@ -65,6 +66,13 @@ $isi = $labelHtml ?? esc($label ?? '');
 
 if (! empty($labelKelas) && $isi !== '') {
     $isi = '<span class="' . esc($labelKelas) . '">' . $isi . '</span>';
+}
+
+// Web publik: tombol berteks tanpa ikon (F17-33, K359). Ikon tetap untuk
+// tombol ikon saja (tanpa label) dan tombol yang labelnya tersembunyi di
+// layar kecil (`labelKelas`); panel admin tidak berubah.
+if (! $panel && $isi !== '' && empty($labelKelas)) {
+    $ikon = null;
 }
 
 if (! empty($ikon)) {

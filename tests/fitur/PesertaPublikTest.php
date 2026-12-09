@@ -460,9 +460,9 @@ final class PesertaPublikTest extends UjiBasisData
         $this->assertSame(0, $xpath->query('//a[@data-tautan-nomor]')->length);
         $this->assertSame(2, $xpath->query('//ul[@data-isi="nomor"]/li[normalize-space()="Lari 60 m putra"]')->length);
 
-        // K313: petunjuk cari dan tautan nomor lomba terlipat di <details> yang tertutup.
-        $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)]//p[contains(., "Ketuk nomor lomba")]')->length);
-        $this->assertSame(0, $xpath->query('//p[contains(., "Ketuk nomor lomba")][not(ancestor::details)]')->length);
+        // Halaman publik cukup judul: petunjuk cari tidak ditulis, terbuka maupun terlipat.
+        $this->assertSame(0, $xpath->query('//details[@data-keterangan]')->length);
+        $this->assertSame(0, $xpath->query('//p[contains(., "Ketuk nomor lomba")]')->length);
 
         // Lari 60 m: Penyisihan dan Final dikunci, tautan ke babak terakhir yang dikunci.
         $penyisihan = $hasil->tambahBabak($this->idInduk['lari60putra'], 'Penyisihan', false, 'semua')['id'];

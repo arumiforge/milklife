@@ -1094,12 +1094,11 @@ final class SeriLintasanTest extends UjiBasisData
         $this->assertSame('3 heat · 20 atlet', trim((string) $xpath->query('//*[@data-bagan-babak="' . $babak['penyisihan'] . '"]//*[@data-ringkas-bagan]')->item(0)?->textContent));
         $this->assertSame(0, $xpath->query('//*[@data-lolos-bagan]')->length);
 
-        // K313: arti Q dan cara babak berlanjut terlipat di <details> yang tertutup.
-        // Penyisihan 3 heat juga berperingkat gabungan (K336), ikut terlipat.
-        $this->assertSame(2, $xpath->query('//details[@data-keterangan][not(@open)]/summary')->length);
-        $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)]//p[@data-peringkat-gabungan]')->length);
-        $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)]//p[contains(., "berarti lolos ke babak berikutnya")]')->length);
-        $this->assertSame(0, $xpath->query('//p[contains(., "berarti lolos ke babak berikutnya")][not(ancestor::details)]')->length);
+        // Halaman publik cukup judul: arti Q dan penjelasan peringkat gabungan tidak ditulis, terbuka
+        // maupun terlipat (penjelasannya di Bantuan).
+        $this->assertSame(0, $xpath->query('//details[@data-keterangan]')->length);
+        $this->assertStringNotContainsString('berarti lolos ke babak berikutnya', $xpath->query('//main')->item(0)->textContent);
+        $this->assertStringNotContainsString('Peringkatnya digabung', $xpath->query('//main')->item(0)->textContent);
 
         // Lompat antar-heat (lebih dari 2 heat), target berjangkar dengan scroll-margin.
         $lompat = $xpath->query('//nav[@data-lompat-seri]//a');

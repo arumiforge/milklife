@@ -12,6 +12,9 @@
  *
  * Nomor yang tidak dilombakan (F11-03) hanya menampilkan keterangannya, tanpa babak dan unduhan.
  *
+ * Pita judul tanpa keterangan (legenda kode dan waktu tangan ada di Bantuan):
+ * halaman publik cukup judul.
+ *
  * Lembar resmi (F15-16, K274 butir 6): bawaan halaman ini bergaya Buku Hasil
  * (`[data-tampilan="resmi"]`); tombol Tampilan biasa membuka tampilan tabel
  * lama (`[data-tampilan="biasa"]`). Pilihan disimpan peramban
@@ -53,7 +56,6 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
     'judul'        => trim($nomor['nama'] . ' ' . $nomor['kelompok_umur']),
     'ikon'         => 'trophy',
     'gambar'       => 'judul/hasil.webp',
-    'teks'         => $dilombakan ? 'Hasil semua babak. ' . App\Libraries\Hasil\Peringkat::legenda(App\Libraries\Hasil\Peringkat::jenisKeterangan($nomor)) . (! empty($nomor['waktu_tangan']) ? ' ' . App\Libraries\Hasil\Prestasi::TANDA_TANGAN : '') : $nomor['keterangan'],
     // Jejak lengkap di kiri atas; unduhan ikon saja dengan nama aksesibel lengkap (K175, K177).
     'jejak' => [
         ['Beranda', site_url('/')],
@@ -68,14 +70,14 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
         . (App\Libraries\Hasil\BukuHasil::adaPercobaan($nomor) ? view('hasil/_pilih_isi_unduh', ['sasaran' => 'unduh-hasil-publik', 'id' => 'isi-unduh-publik', 'padat' => true], ['saveData' => false]) : '')
         . komponen('tombol_pdf', ['tambat' => 'tengah', 'href' => site_url('hasil/' . $nomor['id'] . '/pdf'), 'label' => 'Unduh PDF hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])])
         . komponen('tombol_unduh', ['tambat' => 'tengah', 'jenis' => 'excel', 'href' => site_url('hasil/' . $nomor['id'] . '/excel'), 'label' => 'Unduh Excel hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])])
-        // Gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos untuk PDF dan Excel (F17-33, K359); babak memakai pilihan babak di atas.
+        // Gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos untuk PDF dan Excel (F17-35, K361); babak memakai pilihan babak di atas.
         . ($babak === [] ? '' : view('hasil/_pilih_tampilan_unduh', ['sasaran' => 'unduh-hasil-publik', 'id' => 'tampilan-unduh-publik', 'padat' => true, 'final' => false, 'heat' => App\Libraries\Hasil\UnduhanHasil::adaGabungan($nomor, $babak), 'lolos' => count($babak) > 1, 'akhir' => 'pdf|excel'], ['saveData' => false]))
         . '</div>',
 ], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-xl space-y-8 px-4 py-8 sm:py-10" data-hasil-nomor>
     <?php if (! $dilombakan) : ?>
-        <p class="text-gray-700" data-tidak-dilombakan><?= esc($nomor['keterangan']) ?> Nomor ini tidak masuk klasemen sekolah.</p>
+        <p class="text-gray-700" data-tidak-dilombakan><?= esc($nomor['keterangan']) ?></p>
     <?php elseif ($babak === []) : ?>
         <p class="text-gray-600">Belum ada babak.</p>
     <?php endif ?>
@@ -87,13 +89,13 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
     <?php if ($resmi !== null) : ?>
         <?php // Lembar resmi bawaan (F15-16): susunan sama dengan PDF Buku Hasil. ?>
         <section class="space-y-3" data-tampilan="resmi" aria-label="Lembar resmi">
-            <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-                <?= view('seri/_keterangan', ['isi' => '<p>Lembar resmi, sama dengan Buku Hasil panitia. Semua hasil lomba ada di <a class="font-semibold text-primary-700 underline" href="' . site_url('hasil/lengkap') . '">Hasil Lengkap</a>.</p>'], ['saveData' => false]) ?>
+            <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-end gap-3">
                 <?= $tombolGanti('biasa') ?>
             </div>
             <?= view('hasil/lembar_resmi/_bingkai', [
-                'label' => 'Lembar resmi hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur']),
-                'isi'   => view('hasil/lembar_resmi/_nomor', ['e' => $resmi], ['saveData' => false]),
+                'label'    => 'Lembar resmi hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur']),
+                'petunjuk' => false,
+                'isi'      => view('hasil/lembar_resmi/_nomor', ['e' => $resmi], ['saveData' => false]),
             ], ['saveData' => false]) ?>
         </section>
     <?php endif ?>
