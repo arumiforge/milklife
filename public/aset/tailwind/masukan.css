@@ -1733,8 +1733,9 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
    tinggi bergaris pemisah tipis netral, tanpa baris judul kolom, tanpa garis
    putih dan kotak berwarna (menggantikan K296 butir 3 dan 4).
    1–6 baris (`data-sedikit`, `layar.js`): hanya bilah berisi; panel memendek
-   ke tengah, bilah dan huruf membesar `--vt-besar` kali sampai panel penuh,
-   paling besar 1,5 kali (8 bilah = 81cqh / 8 per bilah). */
+   ke tengah; bilah meninggi `--vt-tinggi` kali (paling besar 1,5) dan huruf
+   membesar `--vt-besar` kali (paling besar 1,25, supaya tidak jauh beda dengan
+   slide 8 bilah); 8 bilah = 81cqh / 8 per bilah. */
 .vt-tabel {
     --vt-besar: 1;
     position: absolute;
@@ -1754,9 +1755,10 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 .vt-tabel[data-baris="5"] { --vt-n: 5; }
 .vt-tabel[data-baris="6"] { --vt-n: 6; }
 .vt-tabel[data-sedikit] {
-    --vt-besar: min(1.5, 8 / var(--vt-n));
+    --vt-besar: min(1.25, 8 / var(--vt-n));
+    --vt-tinggi: min(1.5, 8 / var(--vt-n));
     grid-template-rows: repeat(var(--vt-n), minmax(0, 1fr));
-    height: calc(var(--vt-n) * 81cqh / 8 * var(--vt-besar));
+    height: calc(var(--vt-n) * 81cqh / 8 * var(--vt-tinggi));
     margin-block: auto;
 }
 .vt-bilah {
@@ -1803,6 +1805,20 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     overflow: hidden;
     overflow-wrap: break-word;
 }
+/* Teks yang belum muat di 2 baris: lebih tipis dan sedikit lebih rapat dulu
+   (`data-ringan`, `layar.js`), baru mengecil paling banyak ke 85 %; bila
+   masih meluap, baris kedua berakhir elipsis (`data-potong`, F17-33, K359). */
+.vt-sel[data-ringan="1"] { font-weight: 600; letter-spacing: -0.01em; }
+.vt-sel[data-ringan="2"] { font-weight: 500; letter-spacing: -0.02em; }
+.vt-sel[data-ringan="3"] { font-weight: 400; letter-spacing: -0.03em; }
+.vt-sel[data-potong] > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+.vt-judul[data-ringan="1"] { font-weight: 700; letter-spacing: -0.01em; }
+.vt-judul[data-ringan="2"] { font-weight: 600; letter-spacing: -0.02em; }
 /* Isi sel berbentuk blok: tingginya mengikuti baris teks, bukan kotak huruf
    sebaris yang lebih tinggi dari `line-height`, jadi tidak terpotong sel. */
 .vt-sel > span {
