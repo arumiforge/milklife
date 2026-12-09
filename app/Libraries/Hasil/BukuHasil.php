@@ -60,7 +60,17 @@ final class BukuHasil
     public const JUDUL_DAFTAR = 'DAFTAR ISI';
     public const JUDUL_MEDALI = 'PEROLEHAN MEDALI';
     public const KUNCI_MEDALI = 'medali';
+
+    /**
+     * Awalan kunci halaman judul hari di daftar isi Buku Lomba (F17-32).
+     */
+    public const KUNCI_HARI = 'hari-';
     public const KOSONG_NOMOR = 'Belum ada hasil.';
+
+    /**
+     * Nilai `?isi=` unduhan PDF "Hanya hasil terbaik" (F17-31, K357).
+     */
+    public const ISI_TERBAIK = 'terbaik';
 
     /**
      * Ukuran huruf isi (pt), seperti contoh.
@@ -127,11 +137,15 @@ final class BukuHasil
      * berisi dari nomor yang belum terbit (PDF hasil satu nomor di panel,
      * F15-26). `$tanpaKomponen` (hasil publik, F17-24, K349) melewati nomor
      * komponen Trilomba, termasuk dari penomoran Event; poinnya tetap di
-     * tabel Trilomba gabungan.
+     * tabel Trilomba gabungan. `$sampai` (Buku Lomba, F17-32, K358): juara
+     * di perolehan medali hanya dari Final sampai tanggal itu.
+     *
+     * Tiap nomor juga membawa `terbit` dan `belum_babak` (id dan nama babak
+     * tanpa hasil) untuk pemeriksaan Buku Lomba.
      *
      * @return array{tanggal: string|null, hari: list<string>, event: list<array<string, mixed>>, medali: list<array{label: string, baris: list<array<string, mixed>>}>}
      */
-    public function data(?string $tanggal = null, ?int $nomorId = null, bool $belumTerbit = false, bool $tanpaKomponen = false): array
+    public function data(?string $tanggal = null, ?int $nomorId = null, bool $belumTerbit = false, bool $tanpaKomponen = false, ?string $sampai = null): array
     {
         $jadwal = [];
 
@@ -174,6 +188,7 @@ final class BukuHasil
                 $semua = $this->hasil->semuaBabak($nomor);
                 $cetak = [];
                 $belum = [];
+                $kosong = [];
                 $tahun = null;
 
                 foreach ($semua as $b) {
@@ -189,7 +204,8 @@ final class BukuHasil
                     }
 
                     if (($nomor['terbit_pada'] === null && ! $belumTerbit) || ! self::adaIsi($b['hasil'])) {
-                        $belum[] = self::namaBabak($b['nama']);
+                        $belum[]  = self::namaBabak($b['nama']);
+                        $kosong[] = ['id' => (int) $b['id'], 'nama' => self::namaBabak($b['nama'])];
 
                         continue;
                     }
@@ -199,7 +215,7 @@ final class BukuHasil
                     $cetak[] = $babak;
 
                     // Nomor komponen tidak ikut tabel medali; juaranya dari nomor gabungan (F17-01, K330).
-                    if ($b['final'] && $n['gabung_ke'] === null) {
+                    if ($b['final'] && $n['gabung_ke'] === null && ($sampai === null || ($tgl !== null && $tgl <= $sampai))) {
                         foreach ($b['hasil'] as $h) {
                             if ($h['peringkat'] !== null && $h['peringkat'] >= 1 && $h['peringkat'] <= 3) {
                                 $juara[] = ['peringkat' => $h['peringkat'], 'kelompok_umur_id' => $ku['id'], 'kelompok_umur' => $ku['nama'], 'sekolah' => $h['sekolah'], 'npsn' => $h['npsn'], 'pendaftaran_id' => $h['pendaftaran_id']];
@@ -219,6 +235,8 @@ final class BukuHasil
                     'judul' => self::judulNomor($nomor),
                     'babak' => $cetak,
                     'belum' => $belum,
+                    'terbit' => $nomor['terbit_pada'] !== null,
+                    'belum_babak' => $kosong,
                 ];
             }
         }
@@ -301,6 +319,8 @@ final class BukuHasil
             // Trilomba utuh satu tabel: prestasi dan poin tiap komponen sebaris, lalu total (F17-21, K346).
             'satu_tabel' => false,
             'kolom_komponen' => [],
+            // Catatan pemeriksaan di bawah judul babak (Buku Lomba, F17-32, K358).
+            'catatan' => '',
         ];
 
         if ($tata === CaraStart::LINTASAN || $tata === CaraStart::BERSAMA) {
@@ -733,11 +753,12 @@ final class BukuHasil
     /**
      * Tiga baris kop: nama kejuaraan, nama dokumen, tempat dan tanggal.
      *
-     * @param list<string> $hari hari buku, untuk tanggal bila tanggal acara belum diatur
+     * @param list<string> $hari    hari buku, untuk tanggal bila tanggal acara belum diatur
+     * @param string       $dokumen nama dokumen baris kedua (Buku Lomba: "HASIL LOMBA", F17-32)
      *
      * @return list<string>
      */
-    public static function barisKop(array $hari = []): array
+    public static function barisKop(array $hari = [], string $dokumen = 'HASIL LENGKAP'): array
     {
         $mulai   = trim((string) setting('Acara.tanggal_mulai'));
         $selesai = trim((string) setting('Acara.tanggal_selesai'));
@@ -748,7 +769,7 @@ final class BukuHasil
 
         return [
             PdfHariLomba::namaAcara(),
-            trim('HASIL LENGKAP ' . mb_strtoupper(PdfHariLomba::seriTahun())),
+            trim($dokumen . ' ' . mb_strtoupper(PdfHariLomba::seriTahun())),
             implode(' - ', array_filter([$tempat, $tanggal], static fn (string $b): bool => $b !== '')),
         ];
     }
@@ -804,7 +825,7 @@ final class BukuHasil
 
             // Daftar isi, mulai halaman 1 setelah sampul.
             BingkaiBuku::tulis($mpdf, $ada ? self::pindah(true) : '<sethtmlpagefooter name="kaki" value="on" />');
-            BingkaiBuku::tulis($mpdf, self::view('_daftar_isi', ['event' => $data['event'], 'hal' => $hal, 'medali' => $penutup, 'tanggal' => $data['tanggal']]));
+            BingkaiBuku::tulis($mpdf, self::view('_daftar_isi', ['event' => $data['event'], 'hal' => $hal, 'medali' => $penutup, 'tanggal' => $data['tanggal'], 'labelBelum' => (string) ($data['label_belum'] ?? self::BELUM_TERBIT)]));
 
             // Isi: kop sekali, lalu nomor bersambung.
             BingkaiBuku::tulis($mpdf, self::pindah());
@@ -814,7 +835,9 @@ final class BukuHasil
 
             if ($penutup) {
                 self::ruang($mpdf, self::RUANG_NOMOR);
-                BingkaiBuku::tulis($mpdf, '<div class="garis">' . $garis . '</div><div class="judul-nomor">' . esc(mb_strtoupper(Istilah::laporan('perolehan_medali'))) . '</div>');
+                BingkaiBuku::tulis($mpdf, '<div class="garis">' . $garis . '</div><div class="judul-nomor">' . esc(mb_strtoupper(Istilah::laporan('perolehan_medali'))) . '</div>'
+                    // Buku Lomba: perolehan sampai hari terakhir yang dipilih (F17-32, K358).
+                    . (empty($data['medali_sampai']) ? '' : '<div data-medali-sampai>Sampai ' . esc(JadwalPertandingan::namaHari((string) $data['medali_sampai'])) . '</div>'));
                 BingkaiBuku::catatHalaman($mpdf, $catat, self::KUNCI_MEDALI);
                 BingkaiBuku::tulis($mpdf, self::view('_medali', ['medali' => $data['medali']]));
                 self::ruang($mpdf, self::RUANG_TTD);
@@ -879,11 +902,20 @@ final class BukuHasil
         $data = DokumenHasil::bersihkan($data);
         $tulis($kop, 0);
         $pertama = true;
+        $hari    = null;
 
         foreach ($data['event'] as $e) {
             // Nomor tanpa babak tercetak hanya ada di daftar isi.
             if ($e['babak'] === []) {
                 continue;
+            }
+
+            // Buku Lomba (F17-32, K358): tiap hari mulai di halaman baru dengan judul hari.
+            if (isset($e['hari']) && $e['hari'] !== $hari) {
+                $tulis(($pertama ? '' : self::pindah()) . '<div class="kop-baris" data-judul-hari="' . esc((string) $e['hari'], 'attr') . '">' . esc(mb_strtoupper(JadwalPertandingan::namaHari((string) $e['hari']))) . '</div><p></p>', 0);
+                $catat(self::KUNCI_HARI . $e['hari']);
+                $hari    = $e['hari'];
+                $pertama = true;
             }
 
             $tulis(($pertama ? '' : '<div class="garis">' . $garis . '</div>') . self::view('_event', ['e' => $e]), self::RUANG_NOMOR);
@@ -932,7 +964,7 @@ final class BukuHasil
      */
     private static function kop(array $data, string $kertas): string
     {
-        return self::view('_kop', ['baris' => self::barisKop($data['hari']), 'kiri' => PengaturanBuku::gambar('logo_kiri'), 'kanan' => PengaturanBuku::gambar('logo_kanan'), 'garis' => self::garis($kertas)]);
+        return self::view('_kop', ['baris' => self::barisKop($data['hari'], (string) ($data['dokumen'] ?? 'HASIL LENGKAP')), 'kiri' => PengaturanBuku::gambar('logo_kiri'), 'kanan' => PengaturanBuku::gambar('logo_kanan'), 'garis' => self::garis($kertas)]);
     }
 
     /**
@@ -943,11 +975,12 @@ final class BukuHasil
      *
      * @param array<string, mixed> $data `data()`
      */
-    public static function pdfTersimpan(array $data, string $kertas, ?string $tanggal, bool $publik = false): string
+    public static function pdfTersimpan(array $data, string $kertas, ?string $tanggal, bool $publik = false, bool $terbaik = false): string
     {
         $kertas = KertasPdf::sah($kertas);
-        // Buku Hasil publik tanpa nomor komponen (F17-24) punya tembolok sendiri supaya tidak saling hapus dengan panel.
-        $awalan = 'buku-hasil' . ($publik ? '-publik' : '') . '_' . ($tanggal === null ? 'semua' : PdfHariLomba::rapat($tanggal)) . '_' . $kertas . '_';
+        // Buku Hasil publik tanpa nomor komponen (F17-24) dan Hanya hasil terbaik (F17-31)
+        // punya tembolok sendiri supaya tidak saling hapus.
+        $awalan = 'buku-hasil' . ($publik ? '-publik' : '') . ($terbaik ? '-terbaik' : '') . '_' . ($tanggal === null ? 'semua' : PdfHariLomba::rapat($tanggal)) . '_' . $kertas . '_';
         $berkas = self::FOLDER_TEMBOLOK . $awalan . self::kunciTembolok($data, $kertas) . '.pdf';
 
         if (is_file($berkas)) {
@@ -987,7 +1020,7 @@ final class BukuHasil
         $berkas = [__FILE__, APPPATH . 'Views/hasil/buku_hasil_pdf.php', ...(glob(APPPATH . 'Views/hasil/buku_hasil_pdf/*.php') ?: []), APPPATH . 'Libraries/HariLomba/BingkaiBuku.php'];
         $waktu  = array_map(static fn (string $b): int => (int) @filemtime($b), $berkas);
 
-        return sha1(serialize([self::VERSI, $data, $kertas, PengaturanBuku::semua(), Istilah::labelSekarang(), self::barisKop($data['hari']), self::kotaTanggal($data['hari']), PdfHariLomba::teksKaki(), DokumenHasil::tandaRekor(), DokumenHasil::teksGabungan(), $waktu]));
+        return sha1(serialize([self::VERSI, $data, $kertas, PengaturanBuku::semua(), Istilah::labelSekarang(), self::barisKop($data['hari'], (string) ($data['dokumen'] ?? 'HASIL LENGKAP')), self::kotaTanggal($data['hari']), PdfHariLomba::teksKaki(), DokumenHasil::tandaRekor(), DokumenHasil::teksGabungan(), $waktu]));
     }
 
     /**
@@ -1016,13 +1049,55 @@ final class BukuHasil
         return view('hasil/buku_hasil_pdf/' . $nama, $data, ['saveData' => false, 'debug' => false]);
     }
 
+    /**
+     * Pilihan "Hanya hasil terbaik" dari isian `?isi=` (F17-31, K357).
+     */
+    public static function pilihTerbaik(mixed $isi): bool
+    {
+        return $isi === self::ISI_TERBAIK;
+    }
+
+    /**
+     * Hanya hasil terbaik (F17-31, K357): tanpa seri percobaan lompat dan
+     * lempar dan tanpa tabel ketinggian O/X/P Lompat Tinggi; prestasi tiap
+     * atlet (hasil terbaiknya) tetap.
+     *
+     * @param array<string, mixed> $data `data()`
+     *
+     * @return array<string, mixed>
+     */
+    public static function hanyaTerbaik(array $data): array
+    {
+        foreach ((array) ($data['event'] ?? []) as $i => $e) {
+            foreach ((array) ($e['babak'] ?? []) as $j => $b) {
+                $data['event'][$i]['babak'][$j]['percobaan']  = 0;
+                $data['event'][$i]['babak'][$j]['ketinggian'] = [];
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * Nomor ini punya percobaan di dokumen (lompat dan lempar berjenis jarak,
+     * atau Lompat Tinggi), jadi pilihan "Hanya hasil terbaik" berarti
+     * (F17-31, K357).
+     *
+     * @param array<string, mixed> $nomor
+     */
+    public static function adaPercobaan(array $nomor): bool
+    {
+        return (string) ($nomor['jenis_hasil'] ?? '') === JenisHasil::JARAK || LompatTinggi::adalah($nomor);
+    }
+
     // ---------- Nama berkas ----------
 
     /**
-     * `BukuHasil_MilkLifeAthleticsChallenge_2026.pdf`, satu hari `BukuHasil_20261209_…`.
+     * `BukuHasil_MilkLifeAthleticsChallenge_2026.pdf`, satu hari `BukuHasil_20261209_…`,
+     * hanya hasil terbaik `BukuHasil_HasilTerbaik_…` (F17-31).
      */
-    public static function namaBerkas(?string $tanggal = null): string
+    public static function namaBerkas(?string $tanggal = null, bool $terbaik = false): string
     {
-        return 'BukuHasil' . ($tanggal === null ? '' : '_' . PdfHariLomba::rapat($tanggal)) . PdfHariLomba::akhiranBerkas() . '.pdf';
+        return 'BukuHasil' . ($terbaik ? '_HasilTerbaik' : '') . ($tanggal === null ? '' : '_' . PdfHariLomba::rapat($tanggal)) . PdfHariLomba::akhiranBerkas() . '.pdf';
     }
 }

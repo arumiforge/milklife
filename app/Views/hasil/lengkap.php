@@ -61,10 +61,14 @@ $jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak'
     'gambar'  => 'judul/hasil.webp',
     'teks'    => 'Hasil lomba yang sudah diterbitkan panitia per hari, sama dengan Buku Hasil.',
     'jejak'   => [['Beranda', site_url('/')], ['Hasil', site_url('hasil')], ['Hasil Lengkap']],
-    'aksi'    => $data['event'] === [] ? null : komponen('tombol_pdf', [
-        'href'   => site_url('hasil/lengkap/pdf'),
-        'tombol' => ['label' => 'Unduh Buku Hasil semua hari (PDF)', 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['data-unduh-buku-hasil' => true]],
-    ]),
+    // Isi PDF: dengan percobaan atau hanya hasil terbaik, juga untuk tombol per hari (F17-31, K357).
+    'aksi'    => $data['event'] === [] ? null : '<div class="flex flex-wrap items-center gap-2" id="unduh-buku-publik">'
+        . view('hasil/_pilih_isi_unduh', ['sasaran' => 'unduh-buku-publik unduh-buku-hari', 'id' => 'isi-unduh-buku-publik', 'padat' => true], ['saveData' => false])
+        . komponen('tombol_pdf', [
+            'href'   => site_url('hasil/lengkap/pdf'),
+            'tombol' => ['label' => 'Unduh Buku Hasil semua hari (PDF)', 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['data-unduh-buku-hasil' => true]],
+        ])
+        . '</div>',
 ], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-2xl space-y-6 px-4 py-8 sm:py-10" data-hasil-publik>
@@ -102,10 +106,10 @@ $jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak'
             <h2 class="min-w-0 text-xl font-bold text-primary-900 sm:text-2xl" data-judul-hari><?= esc(JadwalPertandingan::namaHari((string) $dipilih)) ?></h2>
             <?php if ($event !== []) : ?>
                 <?php // Buku Hasil hari ini saja; ikon di ponsel, berteks mulai layar sm. ?>
-                <?= komponen('tombol_pdf', [
+                <span id="unduh-buku-hari"><?= komponen('tombol_pdf', [
                     'href'   => site_url('hasil/lengkap/pdf') . '?hari=' . $dipilih,
                     'tombol' => ['label' => 'Unduh PDF ' . implode(', ', $labelTab((string) $dipilih)), 'labelKelas' => 'hidden sm:inline', 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh Buku Hasil ' . JadwalPertandingan::namaHari((string) $dipilih) . ' (PDF)', 'data-unduh-buku-hari' => $dipilih]],
-                ]) ?>
+                ]) ?></span>
             <?php endif ?>
         </div>
         <?php endif ?>
@@ -216,4 +220,7 @@ $jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak'
 
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/hasil-publik.js') ?>"></script>
+<?php if ($data['event'] !== []) : ?>
+    <script src="<?= aset('js/pilih-babak-unduh.js') ?>"></script>
+<?php endif ?>
 <?= $this->endSection() ?>

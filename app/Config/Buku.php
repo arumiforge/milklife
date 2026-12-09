@@ -26,6 +26,11 @@ class Buku extends BaseConfig
     public string $sampul_hasil = '';
 
     /**
+     * Gambar sampul Buku Lomba per hari (F17-32, K358); kosong = sampul Buku Hasil.
+     */
+    public string $sampul_lomba = '';
+
+    /**
      * Teks kaki kedua buku; kosong = nama acara.
      */
     public string $kaki = '';

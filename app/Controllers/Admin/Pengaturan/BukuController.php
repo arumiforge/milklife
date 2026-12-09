@@ -34,7 +34,7 @@ class BukuController extends BaseController
     public const PIL = [
         'sampul' => [
             'label'   => 'Sampul',
-            'isian'   => ['sampul_acara', 'sampul_hasil'],
+            'isian'   => ['sampul_acara', 'sampul_hasil', 'sampul_lomba'],
             'jangkar' => ['sampul'],
         ],
         'kop' => [

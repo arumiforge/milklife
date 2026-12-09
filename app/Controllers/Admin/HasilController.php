@@ -364,7 +364,9 @@ class HasilController extends BaseController
         $pilihan = $this->request->getGet('babak');
         $babak   = UnduhanHasil::pilihBabak($this->hasil->semuaBabak($nomor), $pilihan) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan di nomor ini.');
         $satu    = $pilihan === null || $pilihan === '' ? null : (string) $babak[0]['nama'];
-        $unduhan = new UnduhanHasil($nomor, $babak, $gabungan, $satuTabel, $satu);
+        // PDF hanya hasil terbaik, tanpa seri percobaan (`?isi=terbaik`, F17-31, K357); Excel memang tanpa percobaan.
+        $terbaik = BukuHasil::pilihTerbaik($this->request->getGet('isi')) && BukuHasil::adaPercobaan($nomor);
+        $unduhan = new UnduhanHasil($nomor, $babak, $gabungan, $satuTabel, $satu, $terbaik);
 
         if ($jenis === 'excel') {
             return $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx', $gabungan, $satuTabel, $satu));
@@ -372,7 +374,7 @@ class HasilController extends BaseController
 
         return $this->response
             ->setContentType('application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf', $gabungan, $satuTabel, $satu) . '"')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf', $gabungan, $satuTabel, $satu, $terbaik) . '"')
             ->setHeader('Cache-Control', 'no-store')
             ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
@@ -613,7 +615,8 @@ class HasilController extends BaseController
     }
 
     /**
-     * Unduh Buku Hasil (F15-15): semua hari atau `?hari=Y-m-d`, `?kertas=`.
+     * Unduh Buku Hasil (F15-15): semua hari atau `?hari=Y-m-d`, `?kertas=`,
+     * `?isi=terbaik` tanpa seri percobaan (F17-31).
      */
     public function buku(): ResponseInterface
     {
@@ -624,7 +627,8 @@ class HasilController extends BaseController
             throw PageNotFoundException::forPageNotFound('Hari tidak dikenal.');
         }
 
-        $data = (new BukuHasil())->data($hari);
+        $data    = (new BukuHasil())->data($hari);
+        $terbaik = BukuHasil::pilihTerbaik($this->request->getGet('isi'));
 
         if ($data['event'] === []) {
             throw PageNotFoundException::forPageNotFound($hari === null ? 'Belum ada babak lomba.' : 'Belum ada babak lomba di tanggal ini.');
@@ -634,9 +638,10 @@ class HasilController extends BaseController
 
         return $this->response
             ->setContentType('application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="' . BukuHasil::namaBerkas($hari) . '"')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . BukuHasil::namaBerkas($hari, $terbaik) . '"')
             ->setHeader('Cache-Control', 'no-store')
-            ->setBody(BukuHasil::pdfTersimpan($data, KertasPdf::dariPermintaan(), $hari));
+            // Hanya hasil terbaik (`?isi=terbaik`, F17-31, K357).
+            ->setBody(BukuHasil::pdfTersimpan($terbaik ? BukuHasil::hanyaTerbaik($data) : $data, KertasPdf::dariPermintaan(), $hari, false, $terbaik));
     }
 
     /**

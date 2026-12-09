@@ -249,7 +249,8 @@ class HasilController extends BaseController
         }
 
         // Tanpa nomor komponen Trilomba, seperti Hasil Lengkap (F17-24, K349).
-        $data = (new BukuHasil())->data($hari, null, false, true);
+        $data    = (new BukuHasil())->data($hari, null, false, true);
+        $terbaik = BukuHasil::pilihTerbaik($this->request->getGet('isi'));
 
         if (LembarResmi::terbit($data['event']) === []) {
             throw PageNotFoundException::forPageNotFound('Belum ada hasil yang terbit.');
@@ -259,8 +260,9 @@ class HasilController extends BaseController
 
         return $this->response
             ->setContentType('application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="' . BukuHasil::namaBerkas($hari) . '"')
-            ->setBody(BukuHasil::pdfTersimpan($data, KertasPdf::dariPermintaan(), $hari, true));
+            ->setHeader('Content-Disposition', 'attachment; filename="' . BukuHasil::namaBerkas($hari, $terbaik) . '"')
+            // Hanya hasil terbaik (`?isi=terbaik`, F17-31, K357).
+            ->setBody(BukuHasil::pdfTersimpan($terbaik ? BukuHasil::hanyaTerbaik($data) : $data, KertasPdf::dariPermintaan(), $hari, true, $terbaik));
     }
 
     /**
@@ -367,7 +369,9 @@ class HasilController extends BaseController
         $pilihan = $this->request->getGet('babak');
         $babak   = UnduhanHasil::pilihBabak($hasil->semuaBabak($nomor), $pilihan) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan di nomor ini.');
         $satu    = $pilihan === null || $pilihan === '' ? null : (string) $babak[0]['nama'];
-        $unduhan = new UnduhanHasil($nomor, $babak, false, false, $satu);
+        // PDF hanya hasil terbaik (`?isi=terbaik`, F17-31, K357).
+        $terbaik = BukuHasil::pilihTerbaik($this->request->getGet('isi')) && BukuHasil::adaPercobaan($nomor);
+        $unduhan = new UnduhanHasil($nomor, $babak, false, false, $satu, $terbaik);
 
         if ($jenis === 'excel') {
             return $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx', false, false, $satu));
@@ -375,7 +379,7 @@ class HasilController extends BaseController
 
         return $this->response
             ->setContentType('application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf', false, false, $satu) . '"')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf', false, false, $satu, $terbaik) . '"')
             ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
 

@@ -77,7 +77,11 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
                     $butirBuku[] = ['jenis' => 'pdf', 'href' => site_url('admin/hasil/buku/pdf?hari=' . $h), 'teks' => JadwalPertandingan::namaHari($h)];
                 }
                 ?>
-                <?= komponen('menu_unduh', ['butir' => $butirBuku, 'label' => 'Unduh Buku Hasil', 'ikon' => 'book-open', 'ukuran' => 'kecil']) ?>
+                <?php // Isi PDF: dengan percobaan atau hanya hasil terbaik (F17-31, K357). ?>
+                <div class="flex flex-wrap items-center gap-2" id="unduh-buku-hasil">
+                    <?= view('hasil/_pilih_isi_unduh', ['sasaran' => 'unduh-buku-hasil', 'id' => 'isi-unduh-buku'], ['saveData' => false]) ?>
+                    <?= komponen('menu_unduh', ['butir' => $butirBuku, 'label' => 'Unduh Buku Hasil', 'ikon' => 'book-open', 'ukuran' => 'kecil']) ?>
+                </div>
                 <?= komponen('tombol_pdf', ['href' => site_url('admin/buku-acara/pdf'), 'tombol' => ['label' => 'Unduh Buku Acara', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'book-open', 'atribut' => ['aria-label' => 'Unduh Buku Acara semua hari']]]) ?>
             </div>
         </section>
@@ -192,4 +196,8 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
         </section>
     <?php endforeach ?>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('skrip') ?>
+<script src="<?= aset('js/pilih-babak-unduh.js') ?>"></script>
 <?= $this->endSection() ?>

@@ -38,6 +38,8 @@ $angin    = static fn (string $a): string => $a === '' ? '' : Istilah::laporan('
 <div data-babak="<?= $b['id'] ?>" data-tata="<?= esc($b['tata'], 'attr') ?>">
 <div class="judul-babak tebal"><?= esc($b['judul']) ?></div>
 <?php if ($b['aturan'] !== '') : ?><div class="aturan" data-aturan-lolos><?= esc($b['aturan']) ?></div><?php endif ?>
+<?php // Catatan pemeriksaan Buku Lomba (F17-32, K358): belum terbit, prestasi atau peringkat belum lengkap. ?>
+<?php if (($b['catatan'] ?? '') !== '') : ?><div class="aturan" data-catatan-babak>Catatan: <?= esc($b['catatan']) ?></div><?php endif ?>
 
 <?php if ($b['tata'] === CaraStart::LINTASAN || $b['tata'] === CaraStart::BERSAMA) : ?>
     <?php if ($b['heat'] !== []) : ?>

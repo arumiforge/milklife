@@ -109,6 +109,7 @@ $gambar = static function (string $kunci, string $bantuan) use ($tersimpan, $gal
                 <div class="grid items-start gap-4 lg:grid-cols-2">
                     <?= $gambar('sampul_acara', 'Gambar tegak seukuran kertas, misalnya 2480 × 3508 piksel untuk A4.') ?>
                     <?= $gambar('sampul_hasil', 'Gambar tegak seukuran kertas, misalnya 2480 × 3508 piksel untuk A4.') ?>
+                    <?= $gambar('sampul_lomba', 'Untuk Buku Lomba per hari. Bila kosong, dipakai sampul Buku Hasil.') ?>
                 </div>
             </section>
         <?php elseif ($pilAktif === 'kop') : ?>
