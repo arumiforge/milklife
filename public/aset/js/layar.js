@@ -17,10 +17,10 @@
  *   satu heat menulis heatnya kecil, tipis, dan pudar di bawah judul
  *   ("HEAT 2", juga "KELOMPOK 2" atau "GABUNGAN"), diambil dari `babak` panel
  *   sesudah " · " (F17-33, K359); judul sendiri tetap tanpa heat.
- * - **Tabel**: satu panel biru tua berisi baris judul kolom kecil lalu bilah
- *   bergaris pemisah tipis (daftar rapi, F17-33, K359, menggantikan "tanpa
- *   judul kolom" K296 butir 3). 7–8 baris: selalu 8 bilah, sisanya bilah
- *   kosong. 1–6 baris (`BARIS_SEDIKIT`): hanya bilah berisi, tanpa bilah
+ * - **Tabel**: satu panel biru tua berisi bilah bergaris pemisah tipis
+ *   (daftar rapi, F17-33, K359), tanpa baris judul kolom di semua slide
+ *   (Hasil, Daftar atlet, beregu, klasemen, jadwal, kosong). 7–8 baris:
+ *   selalu 8 bilah, sisanya bilah kosong. 1–6 baris (`BARIS_SEDIKIT`): hanya bilah berisi, tanpa bilah
  *   kosong; panel memendek dan berada di tengah, bilah lebih tinggi dan huruf
  *   lebih besar (paling besar 1,5 kali, CSS `.vt-tabel[data-sedikit]`).
  *   Perorangan: peringkat polos (Hasil) atau lintasan/urutan (Daftar atlet),
@@ -52,8 +52,8 @@
  *   terbit hari itu dipotong per 8 baris dan diputar seperti papan putar,
  *   dengan **transisi** (`pengaturan.transisi`, F17-33, K359): bilah slide
  *   lama menghilang satu per satu dari bawah ke atas (jeda 50 ms, 200 ms per
- *   bilah; judul kolom lalu judul terakhir), lalu slide baru muncul dari atas
- *   ke bawah (judul dan judul kolom dulu, jeda 70 ms, 260 ms per bilah).
+ *   bilah; judul terakhir), lalu slide baru muncul dari atas ke bawah (judul
+ *   dulu, jeda 70 ms, 260 ms per bilah).
  *   Slide 8 bilah: keluar ±0,65 detik, masuk ±0,9 detik. Tanpa gerak dan
  *   tanpa fase keluar bila peramban meminta gerak dikurangi.
  *   `?putar=0` mematikan pergantian otomatis; slide hanya pindah dengan tombol.
@@ -189,7 +189,7 @@ if (akar) {
     const tabel = el('div', 'vt-tabel');
     tabel.setAttribute('role', 'table');
     const kosong = el('div', 'vt-kosong');
-    // Keterangan kosong ikut urutan judul kolom saat transisi.
+    // Keterangan kosong ikut urutan bilah pertama saat transisi.
     kosong.style.setProperty('--vt-urut', '1');
     const kurangiGerak = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     slide.append(kepala, tabel, kosong);
@@ -307,35 +307,6 @@ if (akar) {
         return k;
     }
 
-    /** Baris judul kolom kecil di atas 8 bilah (F17-33, K359); label dari istilah. */
-    function judulKolom(s) {
-        const ist = data?.istilah || {};
-        const per = ist.peringkat || 'Per.';
-        const start = s.jenis === 'start';
-        const pertama = start ? (s.lintasan ? ist.lintasan || 'Lint.' : ist.urutan || 'Urut') : per;
-        const hasil = start ? '' : ist.prestasi || 'Hasil';
-        const baris = el('div', 'vt-judul-kolom');
-        baris.dataset.kolom = s.kolom;
-        baris.setAttribute('role', 'row');
-        const kepala = (kelas, isi) => {
-            const e = sel(kelas, isi);
-            e.setAttribute('role', 'columnheader');
-            return e;
-        };
-        if (s.kolom === 'klasemen') {
-            baris.append(kepala('vt-no', per), kepala('vt-nama', ist.sekolah || 'Sekolah'), kepala('vt-e', 'I'), kepala('vt-p', 'II'), kepala('vt-g', 'III'),
-                kepala('vt-kotak', s.metode === 'poin' ? ist.poin || 'Poin' : 'Jumlah'));
-        } else if (s.kolom === 'jadwal') {
-            baris.append(kepala('vt-nama', 'Nomor lomba'), kepala('vt-sekolah', 'Lokasi'), kepala('vt-kotak', 'Jam'));
-        } else if (s.kolom === 'regu') {
-            // Regu: nama regu saja (sudah memuat sekolah), tanpa kolom anggota (F17-33, K359).
-            baris.append(kepala('vt-no', pertama), kepala('vt-nama', ist.sekolah_regu || 'Sekolah / regu'), kepala('vt-kotak', hasil));
-        } else {
-            baris.append(kepala('vt-no', pertama), kepala('vt-bib', ist.bib || 'BIB'), kepala('vt-nama', 'Nama'), kepala('vt-sekolah', ist.sekolah || 'Sekolah'), kepala('vt-kotak', hasil));
-        }
-        return baris;
-    }
-
     /** Satu bilah; `b` kosong untuk bilah sisa (tetap berkotak). */
     function bilah(s, b) {
         const baris = el('div', 'vt-bilah');
@@ -447,7 +418,7 @@ if (akar) {
         pasJudul();
         // Reset dulu semua, lalu ukur sekali; hanya yang meluap yang dikecilkan.
         const teksPanjang = [...tabel.querySelectorAll('.vt-bilah .vt-nama, .vt-bilah .vt-sekolah')];
-        const satuBaris = [...tabel.querySelectorAll('.vt-bilah .vt-no, .vt-bilah .vt-bib, .vt-bilah .vt-kotak, .vt-medali, .vt-judul-kolom .vt-sel')];
+        const satuBaris = [...tabel.querySelectorAll('.vt-bilah .vt-no, .vt-bilah .vt-bib, .vt-bilah .vt-kotak, .vt-medali')];
         for (const e of [...teksPanjang, ...satuBaris]) e.style.fontSize = '';
         for (const e of teksPanjang) if (e.textContent) pasKecil(e, tinggi * 0.02, 2);
         for (const e of satuBaris) if (e.textContent) pasKecil(e, tinggi * 0.016);
@@ -512,9 +483,10 @@ if (akar) {
         const sedikit = n > 0 && n <= BARIS_SEDIKIT;
         tabel.dataset.baris = String(n);
         tabel.toggleAttribute('data-sedikit', sedikit);
-        const daftarBilah = [judulKolom(s)];
+        // Tanpa baris judul kolom di semua slide (F17-33, K359).
+        const daftarBilah = [];
         for (let i = 0; i < (sedikit ? n : BARIS); i++) daftarBilah.push(bilah(s, s.baris[i]));
-        // Urutan transisi: judul 0, judul kolom 1, bilah 2, 3, …; keluar dibalik dari `--vt-maks`.
+        // Urutan transisi: judul 0, bilah 1, 2, …; keluar dibalik dari `--vt-maks`.
         daftarBilah.forEach((e, i) => e.style.setProperty('--vt-urut', String(i + 1)));
         slide.style.setProperty('--vt-maks', String(daftarBilah.length));
         tabel.replaceChildren(...daftarBilah);

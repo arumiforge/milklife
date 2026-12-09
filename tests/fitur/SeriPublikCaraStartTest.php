@@ -95,7 +95,8 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $xpath = $this->xpathDari($this->get('jadwal/' . $babak));
         $this->assertSame(2, $xpath->query('//*[@data-daftar-seri]/section[@data-seri]')->length);
         $this->assertSame(1, $xpath->query('//*[@data-daftar-seri]/section[@data-seri="2"]/h3[contains(., "Kelompok 2")]')->length);
-        $this->assertSame(1, $xpath->query('//main//p[@data-peringkat-gabungan][contains(., "2 kelompok")]')->length);
+        // Penjelasan "Babak ini dibagi …" tidak ditulis (halaman publik cukup judul); label singkat di bagan tetap.
+        $this->assertSame(0, $xpath->query('//main//p[@data-peringkat-gabungan][contains(., "2 kelompok")]')->length);
         $this->assertSame(1, $xpath->query('//*[@data-bagan-babak="' . $babak . '"]//*[@data-peringkat-gabungan]')->length);
 
         $daftar = $seri->untukUnduhan([$babak]);
@@ -143,7 +144,8 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $this->assertSame('Heat dan lintasan', trim((string) $xpath->query('//*[@data-judul-cara-start="lintasan"]')->item(0)?->textContent));
         $this->assertSame(1, $xpath->query('//*[@data-daftar-seri]/section[@data-seri="1"]/h3[contains(., "Heat 1")]')->length);
         $this->assertGreaterThan(0, $xpath->query('//*[@data-daftar-seri]//span[@class="sr-only"][.="lintasan"]')->length);
-        $this->assertSame(1, $xpath->query('//main//p[@data-peringkat-gabungan][contains(., "2 heat")]')->length);
+        $this->assertSame(0, $xpath->query('//main//p[@data-peringkat-gabungan][contains(., "2 heat")]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-bagan-babak="' . $babak . '"]//*[@data-peringkat-gabungan]')->length);
         $this->assertStringContainsString('<title>Daftar heat', $halaman->getBody());
 
         $daftar = $seri->untukUnduhan([$babak]);

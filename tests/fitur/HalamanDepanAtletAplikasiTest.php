@@ -224,11 +224,11 @@ final class HalamanDepanAtletAplikasiTest extends UjiBasisData
             $this->assertDoesNotMatchRegularExpression('/\blunas\b/iu', $teks, 'Halaman ' . $alamat . ' tidak memakai istilah Lunas (K225).');
         }
 
-        $this->assertStringContainsString('sudah terverifikasi', $this->teksTerlihat($this->get('/')));
-        // Keterangan angka terlipat (K313) di kotak Our Athletes bergradasi (K311).
+        // Halaman publik cukup judul: kotak Our Athletes bergradasi (K311) tanpa keterangan angka, Peserta tanpa keterangan pita.
         $beranda = $this->xpathDari($this->get('/'));
-        $this->assertSame(1, $beranda->query('//*[@data-ringkas-atlet][contains(@class, "latar-gradasi-biru")]//details[@data-keterangan][not(@open)][contains(., "sudah terverifikasi")]')->length);
-        $this->assertStringContainsString('sudah terverifikasi', $this->teksTerlihat($this->get('peserta')));
+        $this->assertSame(1, $beranda->query('//*[@data-ringkas-atlet][contains(@class, "latar-gradasi-biru")]')->length);
+        $this->assertSame(0, $beranda->query('//*[@data-ringkas-atlet]//details')->length);
+        $this->assertStringNotContainsString('sudah terverifikasi', $this->teksTerlihat($this->get('peserta')));
 
         // Cek Pendaftaran tetap memakai Lunas, tanpa avatar atlet (K229).
         $hasil = $this->get('cek-pendaftaran?kode=99999921');

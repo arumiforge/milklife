@@ -9,13 +9,15 @@
  * F10-09: judul editorial Inggris (`inggris`) tampil besar di atas `<h1>`
  * Indonesia (`tata_letak/_judul_editorial`, K153), tanpa alis (K164).
  *
- *     view('tata_letak/_judul_halaman_tw', ['inggris' => 'Downloads', 'judul' => 'Unduhan', 'ikon' => 'download', 'teks' => '…'], ['saveData' => false]);
+ *     view('tata_letak/_judul_halaman_tw', ['inggris' => 'Downloads', 'judul' => 'Unduhan', 'ikon' => 'download'], ['saveData' => false]);
  *
  * @var string      $judul      judul Indonesia (`<h1>`)
  * @var string|null $inggris    judul editorial Inggris (F10-09)
  * @var string      $ikon       nama ikon Lucide
  * @var string|null $id         atribut `id` `<h1>` (untuk `aria-labelledby`, F14-10)
- * @var string|null $teks       keterangan di bawah judul (di-escape)
+ * @var string|null $teks       data singkat di bawah judul (di-escape), misalnya keadaan pendaftaran
+ *                              atau jadwal babak; bukan kalimat penjelasan (penjelasan hanya di
+ *                              Bantuan dan FAQ). Kosong: tidak ada `<p>`
  * @var string|null $keadaan    keadaan singkat di kanan judul, misalnya "sementara" (F17-33, K359)
  * @var list<array{0: string, 1?: string|null}>|null $jejak jejak halaman `[label, alamat]` dari
  *                              Beranda sampai halaman ini (butir terakhir tanpa alamat), selalu di

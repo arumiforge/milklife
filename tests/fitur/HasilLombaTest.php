@@ -351,7 +351,8 @@ final class HasilLombaTest extends UjiBasisData
 
         $hasil->terbitkan($nomor, true);
         $publik = $this->get('hasil/' . $nomor);
-        $publik->assertSee('Waktu tangan: dicatat dengan stopwatch');
+        // Halaman publik cukup judul: penjelasan waktu tangan hanya di Bantuan.
+        $publik->assertDontSee('Waktu tangan: dicatat dengan stopwatch');
         $publik->assertSee('12,4');
         $publik->assertDontSee('12,34');
 

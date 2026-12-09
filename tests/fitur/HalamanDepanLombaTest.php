@@ -300,7 +300,8 @@ final class HalamanDepanLombaTest extends UjiBasisData
         $this->assertSame(['KU Rahasia'], $this->daftarTeks($xpath, '//article[@data-lomba-ku]//h3'));
         $this->assertSame(0, $xpath->query('//*[@data-lomba-biaya-individu or @data-lomba-biaya-beregu]')->length);
         $this->assertSame(['Tahun lahir', 'Jenjang sekolah'], $this->daftarTeks($xpath, '//dl[@data-lomba-ku-info]//dt'));
-        $this->assertStringContainsString('Rincian biaya tampil di langkah pembayaran saat Anda mendaftar.', $this->teks($xpath, '//*[@data-lomba-pengantar]'));
+        // Tanpa kalimat pengantar di bawah judul (halaman publik cukup judul).
+        $this->assertSame(0, $xpath->query('//*[@data-lomba-pengantar]')->length);
         $this->assertSame(['Estafet Rusa — Putra, Putri', 'Estafet Kosong — Mixed'], $this->daftarTeks($xpath, '//*[@data-lomba-beregu-kepala]'));
         $this->assertSame(['4 atlet per regu'], $this->daftarTeks($xpath, '//ul[@data-lomba-beregu-info]/li'));
 
@@ -320,12 +321,12 @@ final class HalamanDepanLombaTest extends UjiBasisData
 
         $this->assertSame([], $this->daftarTeks($xpath, '//*[@data-lomba-biaya-individu]'));
         $hasil->assertDontSee('Rp 150.000');
-        $this->assertStringContainsString('Rincian biaya tampil di langkah pembayaran', $this->teks($xpath, '//*[@data-lomba-pengantar]'));
+        $hasil->assertDontSee('Rincian biaya tampil di langkah pembayaran');
 
         setting('HalamanDepan.tampilkan_biaya', true);
         $xpath = $this->xpathDari($this->get('/'));
         $this->assertSame(['Rp 150.000 per atlet per nomor'], $this->daftarTeks($xpath, '//*[@data-lomba-biaya-individu]'));
-        $this->assertStringContainsString('Biaya individu dihitung per atlet', $this->teks($xpath, '//*[@data-lomba-pengantar]'));
+        $this->assertSame(0, $xpath->query('//*[@data-lomba-pengantar]')->length);
     }
 
     public function testSakelarBiayaDiPanelAdmin(): void

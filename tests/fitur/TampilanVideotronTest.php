@@ -630,7 +630,7 @@ final class TampilanVideotronTest extends UjiBasisData
         $this->assertSame('Heat 2', $this->tautanGrup($x, $babak['penyisihan'], 'atlet')[1][0]);
         $this->assertSame(1, $x->query('//*[@data-kelompok-umur-layar="' . $this->idInduk['ku10'] . '"]//h3[contains(., "AG 10")]')->length);
 
-        // Tampilan tetap: kepala, panel, dan label kolom untuk layar.js.
+        // Tampilan tetap: kepala, panel, dan label kode untuk layar.js.
         $data = $this->dataTampilan('hasil/' . $babak['penyisihan'] . '/2/1');
         $this->assertSame(['judul' => 'Lari 60 m Boys', 'ku' => 'AG 10', 'sub' => 'Preliminaries · Heat 2'], $data['kepala']);
         $this->assertSame(['Lari 60 m Boys', 'AG 10', 'Preliminaries · Heat 2'], [$data['hasil'][0]['nomor'], $data['hasil'][0]['kelompok_umur'], $data['hasil'][0]['babak']]);
@@ -638,11 +638,10 @@ final class TampilanVideotronTest extends UjiBasisData
         $this->assertSame('Hasil Lari 60 m - Boys AG 10 Preliminaries', $data['judul_slide']);
         $this->assertSame('Hasil Lari 60 m - Boys AG 10 Preliminaries', $data['hasil'][0]['judul_slide']);
         $this->assertSame('Daftar atlet Lari 60 m - Boys AG 10 Preliminaries', $this->dataTampilan('atlet/' . $babak['penyisihan'] . '/2/1')['judul_slide']);
-        $this->assertSame(['COMP', 'Team', 'Rank', 'Mark', 'Lane'], [$data['istilah']['bib'], $data['istilah']['sekolah'], $data['istilah']['peringkat'], $data['istilah']['prestasi'], $data['istilah']['lintasan']]);
-        $this->assertSame(['Heat', 'Section'], $data['istilah']['seri']);
+        // Slide tanpa baris judul kolom (F17-33, K359): istilah hanya label kode keterangan.
+        $this->assertSame(['kode'], array_keys($data['istilah']));
         $this->assertSame('DNS', $data['istilah']['kode']['DNS']);
         $this->assertSame('Finals', $this->dataTampilan('nomor/' . $babak['nomor'])['hasil'][0]['babak']);
-        $this->assertSame('Overall Champion', $this->dataTampilan('klasemen/TIDAKADA')['istilah']['juara_umum']);
         $this->assertStringStartsWith('Klasemen overall champion', $this->dataTampilan('klasemen/TIDAKADA')['judul']);
         // Nilai tersimpan tetap kode asli; hanya tampilannya yang berganti.
         $this->assertSame(['putra'], array_column($this->db->table('nomor_lomba')->select('kategori')->where('id', $babak['nomor'])->get()->getResultArray(), 'kategori'));
@@ -651,7 +650,7 @@ final class TampilanVideotronTest extends UjiBasisData
         $putar = json_decode($this->get('layar/data')->getJSON(), true);
         $this->assertSame(['Lari 60 m Boys', 'AG 10', 'Finals'], [$putar['hasil'][0]['nomor'], $putar['hasil'][0]['kelompok_umur'], $putar['hasil'][0]['babak']]);
         $this->assertSame('Hasil Lari 60 m - Boys AG 10 Finals', $putar['hasil'][0]['judul_slide']);
-        $this->assertSame('COMP', $putar['istilah']['bib']);
+        $this->assertSame(['kode'], array_keys($putar['istilah']));
         $this->assertStringStartsWith('AG ', $putar['juara_umum'][0]['label']);
 
         // Paket Indonesia: sama dengan teks lama.
@@ -674,11 +673,8 @@ final class TampilanVideotronTest extends UjiBasisData
         $klasemen = $this->dataTampilan('klasemen/TIDAKADA');
         $this->assertStringStartsWith('Klasemen juara umum', $klasemen['judul_slide']);
         $this->assertSame('oranye', $klasemen['latar']);
-        $this->assertSame(['Per.', 'BIB', 'Sekolah', 'Sekolah / regu', 'Prestasi', 'Lint.', 'Urut', 'Juara umum', 'Juara I', 'Poin'], [
-            $data['istilah']['peringkat'], $data['istilah']['bib'], $data['istilah']['sekolah'], $data['istilah']['sekolah_regu'], $data['istilah']['prestasi'],
-            $data['istilah']['lintasan'], $data['istilah']['urutan'], $data['istilah']['juara_umum'], $data['istilah']['emas'], $data['istilah']['poin'],
-        ]);
-        $this->assertSame(['Heat', 'Kelompok'], $data['istilah']['seri']);
+        $this->assertSame(['kode'], array_keys($data['istilah']));
+        $this->assertSame('DNS', $data['istilah']['kode']['DNS']);
         $halaman = $this->get('layar');
         $halaman->assertSee('Kelompok umur dan nomor lomba');
         $halaman->assertSee('Klasemen juara umum');

@@ -236,12 +236,11 @@ final class HasilPublikRingkasTest extends UjiBasisData
         $this->assertSame(1, $halaman->query('//script[contains(@src, "js/hasil-publik.js")]')->length);
         $this->assertSame(1, $halaman->query('//a[@href="' . site_url('hasil/klasemen/pdf') . '"]')->length);
         $this->assertSame(1, $halaman->query('//a[@href="' . site_url('hasil/klasemen/excel') . '"]')->length);
-        // K313: penjelasan cara menghitung tidak terbuka; ada di <details> tertutup bawaan, bukan di pita judul.
-        $keterangan = $halaman->query('//main//details[@data-keterangan-klasemen][not(@open)]');
-        $this->assertSame(1, $keterangan->length);
-        $this->assertSame('Cara menghitung', trim($halaman->query('./summary', $keterangan->item(0))->item(0)->textContent));
-        $this->assertStringContainsString('Klasemen dihitung per kelompok umur.', $halaman->query('.//*[@data-teks-keterangan]', $keterangan->item(0))->item(0)->textContent);
-        $this->assertStringNotContainsString('Klasemen dihitung', $halaman->query('//*[@data-pita-judul]')->item(0)->textContent);
+        // Halaman publik cukup judul: tanpa "Cara menghitung" dan tanpa keterangan di pita judul (penjelasannya di Bantuan).
+        $this->assertSame(0, $halaman->query('//*[@data-keterangan-klasemen]')->length);
+        $this->assertStringNotContainsString('Cara menghitung', $halaman->query('//main')->item(0)->textContent);
+        $this->assertStringNotContainsString('Klasemen dihitung', $halaman->query('//main')->item(0)->textContent);
+        $this->assertSame(0, $halaman->query('//*[@data-pita-judul]//p[contains(@class, "max-w-3xl")]')->length);
     }
 
     public function testAlamatBersihHasilDanKlasemen(): void

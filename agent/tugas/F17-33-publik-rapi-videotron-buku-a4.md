@@ -12,15 +12,15 @@ Halaman publik cukup judul dan data tanpa teks keterangan, juara tampil sebagai 
 ## Hasil
 
 - [x] Videotron `/layar`: daftar operator berupa tabel berkepala kolom (Jam, Kode, Acara, Daftar atlet, Hasil); tautan "Hasil" atau "Hasil gabungan", tanpa "1/1".
-- [x] Slide videotron: satu panel biru tua dengan baris judul kolom, garis tipis, tanpa kotak berwarna.
-- [ ] Slide videotron: heat kecil tipis di bawah judul, nomor regu hanya nama regu, slide 1–6 baris tanpa bilah kosong dengan baris dan huruf lebih besar, kolom angka lebih sempit, perpindahan slide baris demi baris.
+- [x] Slide videotron: satu panel biru tua bergaris tipis, tanpa judul kolom dan tanpa kotak berwarna.
+- [x] Slide videotron: heat kecil tipis di bawah judul, nomor regu hanya nama regu, slide 1–6 baris tanpa bilah kosong dengan baris dan huruf lebih besar, kolom angka lebih sempit, perpindahan slide baris demi baris.
 - [x] Juara di Hasil dan halaman depan: kolom Peringkat (angka 1–3) | Nama | Sekolah.
 - [x] Tanpa waktu terbit, tanpa hitungan dalam kurung, tanpa catatan "pertandingan masih berlangsung" di web publik; keadaan "sementara" kecil miring tipis di kanan judul; penjelasannya di Bantuan (tanya-jawab bawaan).
 - [x] Tombol berteks di web publik tanpa ikon (tombol ikon saja tetap berikon; panel tidak berubah); deret tombol ikon halaman depan diganti dua tombol berteks.
 - [x] Garis berwarna dan garis kiri di halaman publik diganti garis abu tipis atau dihapus.
 - [ ] Teks keterangan di halaman publik dihapus, cukup judul.
 - [x] Buku Acara: nomor beregu satu baris per regu, tanpa anggota.
-- [ ] Buku Acara, Buku Hasil, dan Buku Lomba A4: ukuran huruf konsisten, judul tidak terpisah dari isinya di halaman berikutnya.
+- [x] Buku Acara, Buku Hasil, dan Buku Lomba A4: ukuran huruf konsisten, judul tidak terpisah dari isinya di halaman berikutnya.
 
 ## Berkas dan uji
 

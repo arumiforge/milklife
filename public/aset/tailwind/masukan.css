@@ -1729,12 +1729,12 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 }
 .vt-sub-judul:empty { display: none; }
 
-/* Tabel: satu panel biru tua seperti daftar (F17-33, K359): baris judul
-   kolom kecil, lalu 8 bilah sama tinggi bergaris pemisah tipis netral,
-   tanpa garis putih dan kotak berwarna (menggantikan K296 butir 3 dan 4).
+/* Tabel: satu panel biru tua seperti daftar (F17-33, K359): 8 bilah sama
+   tinggi bergaris pemisah tipis netral, tanpa baris judul kolom, tanpa garis
+   putih dan kotak berwarna (menggantikan K296 butir 3 dan 4).
    1–6 baris (`data-sedikit`, `layar.js`): hanya bilah berisi; panel memendek
    ke tengah, bilah dan huruf membesar `--vt-besar` kali sampai panel penuh,
-   paling besar 1,5 kali (8 bilah = 81cqh / 8,5 per bilah). */
+   paling besar 1,5 kali (8 bilah = 81cqh / 8 per bilah). */
 .vt-tabel {
     --vt-besar: 1;
     position: absolute;
@@ -1742,7 +1742,7 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     top: 16.4cqh;
     bottom: 2.6cqh;
     display: grid;
-    grid-template-rows: minmax(0, 0.5fr) repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
     overflow: hidden;
     border-radius: 1.2cqh;
     background: rgb(16 34 86 / 0.94);
@@ -1754,20 +1754,19 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 .vt-tabel[data-baris="5"] { --vt-n: 5; }
 .vt-tabel[data-baris="6"] { --vt-n: 6; }
 .vt-tabel[data-sedikit] {
-    --vt-besar: min(1.5, 8.5 / (var(--vt-n) + 0.5));
-    grid-template-rows: minmax(0, 0.5fr) repeat(var(--vt-n), minmax(0, 1fr));
-    height: calc((var(--vt-n) + 0.5) * 81cqh / 8.5 * var(--vt-besar));
+    --vt-besar: min(1.5, 8 / var(--vt-n));
+    grid-template-rows: repeat(var(--vt-n), minmax(0, 1fr));
+    height: calc(var(--vt-n) * 81cqh / 8 * var(--vt-besar));
     margin-block: auto;
 }
-.vt-bilah,
-.vt-judul-kolom {
+.vt-bilah {
     display: grid;
     grid-template-rows: minmax(0, 1fr);
     align-items: center;
     column-gap: 1cqw;
     min-height: 0;
     padding-inline: 1.4cqw;
-    /* Ukuran huruf bilah, juga acuan lebar kolom angka (judul kolom ikut, supaya kolomnya sejajar). */
+    /* Ukuran huruf bilah, juga acuan lebar kolom angka. */
     --vt-em: calc(var(--vt-huruf) * var(--vt-besar) * var(--skala));
     --vt-em-kotak: calc(var(--vt-huruf-kotak) * var(--vt-besar) * var(--skala));
     font-size: var(--vt-em);
@@ -1775,36 +1774,26 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     line-height: 1.08;
     text-transform: uppercase;
 }
-.vt-bilah {
+.vt-bilah + .vt-bilah {
     border-top: max(1px, 0.12cqh) solid rgb(255 255 255 / 0.14);
 }
-.vt-bilah:nth-child(odd) {
+.vt-bilah:nth-child(even) {
     background: rgb(255 255 255 / 0.04);
 }
-.vt-judul-kolom {
-    font-size: calc(var(--vt-em) * 0.55);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: rgb(255 255 255 / 0.7);
-}
-.vt-bilah[data-kolom="orang"],
-.vt-judul-kolom[data-kolom="orang"] {
+.vt-bilah[data-kolom="orang"] {
     grid-template-columns: calc(var(--vt-em) * 1.7) calc(var(--vt-em) * 3.3) minmax(0, 1fr) minmax(0, 1fr) max(14cqw, calc(var(--vt-em-kotak) * 4.6));
     grid-template-areas: "no bib nama sekolah kotak";
 }
 /* Regu: nama regu saja (sudah memuat sekolah), tanpa kolom anggota (F17-33, K359). */
-.vt-bilah[data-kolom="regu"],
-.vt-judul-kolom[data-kolom="regu"] {
+.vt-bilah[data-kolom="regu"] {
     grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) max(14cqw, calc(var(--vt-em-kotak) * 4.6));
     grid-template-areas: "no nama kotak";
 }
-.vt-bilah[data-kolom="klasemen"],
-.vt-judul-kolom[data-kolom="klasemen"] {
+.vt-bilah[data-kolom="klasemen"] {
     grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) repeat(3, calc(var(--vt-em) * 2)) calc(var(--vt-em-kotak) * 3.2);
     grid-template-areas: "no nama e p g kotak";
 }
-.vt-bilah[data-kolom="jadwal"],
-.vt-judul-kolom[data-kolom="jadwal"] {
+.vt-bilah[data-kolom="jadwal"] {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 14cqw;
     grid-template-areas: "nama sekolah kotak";
 }
@@ -1848,12 +1837,6 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     justify-content: flex-end;
     font-size: var(--vt-em-kotak);
 }
-.vt-judul-kolom .vt-kotak {
-    height: auto;
-    max-height: none;
-    font-size: inherit;
-    font-weight: inherit;
-}
 .vt-kotak[data-kode] { color: #fca5a5; }
 
 /* Keterangan besar tampilan kosong di tengah tabel (K280 butir 3). */
@@ -1892,8 +1875,7 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 /* Slide tegak (9:16, atau Penuh di layar tegak): sekolah di bawah nama,
    kolom angka dan kotak lebih lebar, huruf mengikuti lebar slide. */
 @container (aspect-ratio < 1) {
-    .vt-bilah,
-    .vt-judul-kolom {
+    .vt-bilah {
         --vt-huruf: min(2.2cqh, 3.4cqw);
         --vt-huruf-kotak: min(2.4cqh, 3.8cqw);
     }
@@ -1902,28 +1884,22 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
         row-gap: 0.3cqh;
         align-content: center;
     }
-    .vt-bilah[data-kolom="orang"],
-    .vt-judul-kolom[data-kolom="orang"] {
+    .vt-bilah[data-kolom="orang"] {
         grid-template-columns: calc(var(--vt-em) * 1.7) calc(var(--vt-em) * 3.3) minmax(0, 1fr) max(22cqw, calc(var(--vt-em-kotak) * 4.6));
         grid-template-areas: "no bib nama kotak" "no bib sekolah kotak";
     }
-    .vt-bilah[data-kolom="regu"],
-    .vt-judul-kolom[data-kolom="regu"] {
+    .vt-bilah[data-kolom="regu"] {
         grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) max(22cqw, calc(var(--vt-em-kotak) * 4.6));
         grid-template-areas: "no nama kotak" "no nama kotak";
     }
-    .vt-bilah[data-kolom="klasemen"],
-    .vt-judul-kolom[data-kolom="klasemen"] {
+    .vt-bilah[data-kolom="klasemen"] {
         grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) repeat(3, calc(var(--vt-em) * 2)) calc(var(--vt-em-kotak) * 3.2);
         grid-template-areas: "no nama e p g kotak" "no nama e p g kotak";
     }
-    .vt-bilah[data-kolom="jadwal"],
-    .vt-judul-kolom[data-kolom="jadwal"] {
+    .vt-bilah[data-kolom="jadwal"] {
         grid-template-columns: minmax(0, 1fr) 22cqw;
         grid-template-areas: "nama kotak" "sekolah kotak";
     }
-    /* Judul kolom tegak: satu baris; sekolah menumpuk di bawah nama, jadi judulnya disembunyikan. */
-    .vt-judul-kolom .vt-sekolah { display: none; }
     .vt-bilah .vt-nama { align-self: end; }
     .vt-bilah .vt-sekolah { align-self: start; font-size: 0.85em; }
     .vt-bilah:is([data-kolom="klasemen"], [data-kolom="regu"]) .vt-nama { align-self: center; }
@@ -1935,8 +1911,8 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     .vt-sub-judul { max-width: 96cqw; font-size: calc(min(1.9cqh, 3.2cqw) * var(--skala)); }
 }
 /* Transisi rangkaian hasil satu hari (F17-06, K335; urutan F17-33, K359).
-   `layar.js` memberi tiap elemen `--vt-urut` (judul 0, judul kolom dan
-   keterangan kosong 1, bilah 2, 3, …) dan slide `--vt-maks` (urutan bilah
+   `layar.js` memberi tiap elemen `--vt-urut` (judul 0, bilah dan
+   keterangan kosong 1, 2, …) dan slide `--vt-maks` (urutan bilah
    terakhir). `.vt-keluar`: bilah hilang dari bawah ke atas, jeda 50 ms,
    200 ms per bilah, judul terakhir (`KELUAR_JEDA`, `KELUAR_LAMA`).
    `.vt-masuk`: muncul dari atas ke bawah, jeda 70 ms, 260 ms per bilah.
@@ -1949,16 +1925,16 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     from { opacity: 1; transform: none; }
     to { opacity: 0; transform: translateY(1.2cqh); }
 }
-.vt-slide.vt-masuk :is(.vt-judul, .vt-sub-judul, .vt-judul-kolom, .vt-bilah, .vt-kosong) {
+.vt-slide.vt-masuk :is(.vt-judul, .vt-sub-judul, .vt-bilah, .vt-kosong) {
     animation: vt-masuk 260ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
     animation-delay: calc(var(--vt-urut, 0) * 70ms);
 }
-.vt-slide.vt-keluar :is(.vt-judul, .vt-sub-judul, .vt-judul-kolom, .vt-bilah, .vt-kosong) {
+.vt-slide.vt-keluar :is(.vt-judul, .vt-sub-judul, .vt-bilah, .vt-kosong) {
     animation: vt-keluar 200ms ease-in both;
     animation-delay: calc((var(--vt-maks, 0) - var(--vt-urut, 0)) * 50ms);
 }
 @media (prefers-reduced-motion: reduce) {
-    .vt-slide:is(.vt-masuk, .vt-keluar) :is(.vt-judul, .vt-sub-judul, .vt-judul-kolom, .vt-bilah, .vt-kosong) { animation: none; }
+    .vt-slide:is(.vt-masuk, .vt-keluar) :is(.vt-judul, .vt-sub-judul, .vt-bilah, .vt-kosong) { animation: none; }
 }
 /* ===== akhir F15-23 ================================================= */
 

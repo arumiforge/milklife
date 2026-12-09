@@ -38,8 +38,10 @@
  *
  * Istilah (F15-13): Heat, Juara umum, dan Kelompok umur di judul dan lencana
  * memakai label web Pengaturan > Istilah; nama acara dan tautan sudah memakai
- * istilah dari `TampilanVideotron::daftar()`. Petunjuk dan keterangan bagian
- * adalah teks bebas (K273 butir 5).
+ * istilah dari `TampilanVideotron::daftar()`.
+ *
+ * Tanpa petunjuk "Cara memakai di videotron" dan tanpa keterangan bagian:
+ * halaman cukup judul, judul kolom, dan tombol (penjelasannya di Bantuan).
  *
  * @var CodeIgniter\View\View $this
  * @var string                $namaAcara
@@ -145,38 +147,20 @@ $labelTab = static function (string $tanggal): array {
     'judul'   => 'Tampilan videotron',
     'ikon'    => 'monitor',
     'id'      => 'judul-tampilan-videotron',
-    'teks'    => 'Pilih hari, cari acaranya, lalu tekan tombol Daftar atlet sebelum lomba atau Hasil setelah lomba. Satu tombol satu slide: terbuka di tab baru, tidak berganti sendiri, dan isinya masuk sendiri tanpa memuat ulang.',
 ], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-xl space-y-6 px-4 py-6">
-    <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <nav aria-label="Jenis tampilan" class="flex flex-wrap gap-2">
-            <?php foreach (['bagian-acara' => 'Per hari dan acara', 'bagian-sesi' => 'Per sesi', 'bagian-klasemen' => 'Klasemen', 'bagian-kelompok-umur' => $judulKu, 'bagian-putar' => 'Papan putar'] as $id => $label) : ?>
-                <a href="#<?= $id ?>" class="inline-flex min-h-11 items-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-800 hover:bg-gray-50"><?= esc($label) ?></a>
-            <?php endforeach ?>
-        </nav>
-        <details class="group rounded-2xl border border-gray-200 bg-white px-4 shadow-lembut lg:max-w-md" data-petunjuk-layar>
-            <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-gray-900 [&::-webkit-details-marker]:hidden">
-                Cara memakai di videotron
-                <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
-            </summary>
-            <ol class="mb-4 mt-1 list-decimal space-y-1.5 ps-5 text-sm text-gray-700">
-                <li>Pilih hari di tab. Cari acaranya menurut jam, atau ketik kode, nomor lomba, KU, atau putra/putri di kotak <strong>Cari acara</strong>. Pada hari lomba, tombol <strong>Sekarang</strong> membawa Anda ke acara yang sedang berjalan.</li>
-                <li>Sebelum lomba, tekan tombol di <strong>Daftar atlet</strong>. Setelah lomba, tekan tombol di <strong>Hasil</strong>. Satu tombol berisi satu slide dengan 8 baris. Daftar yang lebih panjang punya beberapa tombol, misalnya <strong>1/4</strong> sampai <strong>4/4</strong>. Slide tidak berganti sendiri.</li>
-                <li>Ingin melihat isi slide dulu? Tekan <strong>Pratinjau</strong> di baris acara. Gambar kecil slide acara itu muncul di bawahnya. Tekan <strong>Tutup</strong> bila sudah.</li>
-                <li>Slide terbuka di tab baru. Tekan tombol <kbd class="rounded border border-gray-300 bg-gray-50 px-1.5 text-sm">F</kbd> atau tombol layar penuh di pojok kanan atas. <?= ($rasio ?? '16:9') === 'penuh' ? 'Slide memenuhi layar.' : 'Slide selalu berbentuk ' . esc($rasio ?? '16:9') . ' di tengah layar; sisa layar hitam.' ?></li>
-                <li>Semua tombol sudah bisa dibuka sebelum datanya ada. Slide menulis "Daftar atlet belum ada" atau "Hasil belum ada". Biarkan terbuka; isinya masuk sendiri setelah panitia mengunci heat atau menerbitkan hasil.</li>
-                <li>Bentuk slide tidak cocok dengan layar? Tambahkan <code class="rounded bg-gray-100 px-1">?rasio=4:3</code>, <code class="rounded bg-gray-100 px-1">?rasio=32:9</code>, <code class="rounded bg-gray-100 px-1">?rasio=9:16</code>, atau <code class="rounded bg-gray-100 px-1">?rasio=penuh</code> di belakang alamat. Huruf terlalu kecil atau terlalu besar? Tambahkan <code class="rounded bg-gray-100 px-1">?skala=1.2</code> atau <code class="rounded bg-gray-100 px-1">?skala=0.9</code>.</li>
-            </ol>
-        </details>
-    </div>
+    <nav aria-label="Jenis tampilan" class="flex flex-wrap gap-2">
+        <?php foreach (['bagian-acara' => 'Per hari dan acara', 'bagian-sesi' => 'Per sesi', 'bagian-klasemen' => 'Klasemen', 'bagian-kelompok-umur' => $judulKu, 'bagian-putar' => 'Papan putar'] as $id => $label) : ?>
+            <a href="#<?= $id ?>" class="inline-flex min-h-11 items-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-800 hover:bg-gray-50"><?= esc($label) ?></a>
+        <?php endforeach ?>
+    </nav>
 
     <section id="bagian-acara" class="scroll-mt-24 space-y-3" aria-labelledby="judul-bagian-acara" data-bagian-layar="acara" data-daftar-hari data-hari-bawaan="<?= esc($hariBawaan, 'attr') ?>" data-lebar="<?= $lebarPratinjau ?>" data-aspek="<?= $aspekPratinjau ?>">
         <h2 id="judul-bagian-acara" class="<?= $judulBagian ?>"><?= ikon('calendar-days', 'size-6 text-oranye-600') ?>Per hari dan acara</h2>
-        <p class="text-sm text-gray-700">Satu baris satu acara, urut jam lalu kode. Daftar atlet tampil setelah panitia mengunci daftar heat. Hasil tampil setelah panitia menerbitkannya. Gabungan berisi peringkat semua heat.</p>
 
         <?php if ($daftar['hari'] === []) : ?>
-            <p class="<?= $kartu ?> text-gray-700">Jadwal pertandingan belum diisi panitia. Tautan per acara muncul di sini setelah babak diberi tanggal.</p>
+            <p class="<?= $kartu ?> text-gray-700">Jadwal pertandingan belum diisi.</p>
         <?php else : ?>
             <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <nav aria-label="Pilih hari" data-tab-hari-layar>
@@ -253,10 +237,8 @@ $labelTab = static function (string $tanggal): array {
 
     <section id="bagian-sesi" class="scroll-mt-24 space-y-3" aria-labelledby="judul-bagian-sesi" data-bagian-layar="sesi">
         <h2 id="judul-bagian-sesi" class="<?= $judulBagian ?>"><?= ikon('calendar-clock', 'size-6 text-oranye-600') ?>Hasil per sesi</h2>
-        <p class="text-sm text-gray-700">Semua hasil terbit satu sesi, satu babak per tampilan. Sesi menurut jam mulai babak: Pagi sebelum 11.00, Siang 11.00 sampai sebelum 15.00, Sore mulai 15.00.</p>
-        <p class="text-sm text-gray-700"><strong>Semua hasil hari ini</strong> berganti sendiri dengan transisi, urut jadwal. Pindah slide dengan panah kanan atau kiri, Page Down atau Page Up (remote presentasi), atau Spasi. Tekan P untuk berhenti sebentar atau jalan lagi. Tambahkan <code>?putar=0</code> di alamat bila slide hanya pindah dengan tombol.</p>
         <?php if ($daftar['sesi'] === []) : ?>
-            <p class="<?= $kartu ?> text-gray-700">Tautan per sesi muncul di sini setelah babak diberi tanggal.</p>
+            <p class="<?= $kartu ?> text-gray-700">Sesi belum ada.</p>
         <?php endif ?>
         <div class="grid items-start gap-3 lg:grid-cols-2">
             <?php foreach ($daftar['sesi'] as $hari) : ?>
@@ -281,7 +263,7 @@ $labelTab = static function (string $tanggal): array {
         <h2 id="judul-bagian-klasemen" class="<?= $judulBagian ?>"><?= ikon('trophy', 'size-6 text-oranye-600') ?><?= esc($judulJuara) ?></h2>
         <div class="<?= $kartu ?>">
             <?php if ($daftar['klasemen'] === []) : ?>
-                <p class="text-gray-700">Klasemen muncul di sini setelah ada hasil Final yang terbit.</p>
+                <p class="text-gray-700">Klasemen belum ada.</p>
             <?php else : ?>
                 <div class="flex flex-wrap gap-x-4 gap-y-2">
                     <?php foreach ($daftar['klasemen'] as $k) : ?>
@@ -294,7 +276,6 @@ $labelTab = static function (string $tanggal): array {
 
     <section id="bagian-kelompok-umur" class="scroll-mt-24 space-y-3" aria-labelledby="judul-bagian-kelompok-umur" data-bagian-layar="kelompok-umur">
         <h2 id="judul-bagian-kelompok-umur" class="<?= $judulBagian ?>"><?= ikon('users', 'size-6 text-oranye-600') ?><?= esc($judulKu) ?></h2>
-        <p class="text-sm text-gray-700">Semua babak yang sudah terbit, Final paling atas, satu babak per tampilan.</p>
         <?php if ($daftar['kelompok_umur'] === []) : ?>
             <p class="<?= $kartu ?> text-gray-700">Nomor lomba belum ada.</p>
         <?php endif ?>
@@ -316,7 +297,6 @@ $labelTab = static function (string $tanggal): array {
     <section id="bagian-putar" class="scroll-mt-24 space-y-3" aria-labelledby="judul-bagian-putar" data-bagian-layar="putar">
         <h2 id="judul-bagian-putar" class="<?= $judulBagian ?>"><?= ikon('repeat', 'size-6 text-oranye-600') ?>Papan putar</h2>
         <div class="<?= $kartu ?> space-y-2">
-            <p class="text-sm text-gray-700">Berganti sendiri antara hasil terbaru, juara umum, babak yang sedang berlangsung, dan jadwal berikutnya. Isi dan lamanya diatur admin.</p>
             <div class="layar-grup"><?= $tautan('Papan putar', 'layar/putar') ?></div>
         </div>
     </section>

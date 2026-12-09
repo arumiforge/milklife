@@ -166,10 +166,6 @@ $gambarTerpilih = $saring['nomor'] === null ? null : ($gambarNomor[$saring['nomo
     </div>
 
     <?= view('peserta/_hasil', ['saring' => $saring, 'hasil' => $hasil, 'peta' => $peta], ['saveData' => false]) ?>
-
-    <p class="mt-8 text-sm text-gray-600">
-        Nama atau nomor lomba salah? Hubungi panitia lewat halaman <a href="<?= site_url('bantuan') ?>" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline">Bantuan</a>.
-    </p>
 </div>
 <?= $this->endSection() ?>
 

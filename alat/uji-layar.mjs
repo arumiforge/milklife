@@ -10,7 +10,7 @@
 // - slide berasio 16:9 di tengah layar (tidak meregang), 8 bilah dengan
 //   kotak kanan bila 7–8 baris atau kosong; 1–6 baris hanya bilah berisi,
 //   lebih tinggi, tanpa bilah kosong (F17-33, K359); kolom peringkat sempit;
-//   beregu tanpa kolom anggota;
+//   beregu tanpa kolom anggota; tanpa baris judul kolom di semua slide;
 // - tidak ada teks yang keluar dari slide, terpotong, atau saling tindih;
 // - huruf tidak lebih kecil dari batas baca (7,5 px, atau 1,9 % tinggi slide di layar kecil);
 // - tanpa galat konsol dan tanpa pelanggaran CSP.
@@ -381,12 +381,14 @@ function periksaHalaman() {
     if (harus < 8 && bilah.some((b) => b.hasAttribute('data-kosong'))) masalah.push('bilah kosong di slide sedikit baris');
     if (bilah.some((b) => !b.querySelector('.vt-kotak'))) masalah.push('bilah tanpa kotak');
     // Bilah sedikit baris lebih tinggi dari bilah slide 8 baris (81 % tinggi slide / 8,5).
-    if (harus < 8 && bilah[0] && bilah[0].getBoundingClientRect().height < rs.height * 0.81 / 8.5 * 1.25) masalah.push('bilah sedikit baris tidak membesar');
+    if (harus < 8 && bilah[0] && bilah[0].getBoundingClientRect().height < rs.height * 0.81 / 8 * 1.25) masalah.push('bilah sedikit baris tidak membesar');
     // Kolom peringkat/lintasan sempit: paling lebar 1,8 kali ukuran huruf bilah (K359).
     for (const b of bilah.slice(0, 1)) {
         const no = b.querySelector('.vt-no');
         if (no && no.getBoundingClientRect().width > parseFloat(getComputedStyle(b).fontSize) * 1.8) masalah.push(`kolom peringkat lebar ${Math.round(no.getBoundingClientRect().width)} px`);
     }
+    // Tanpa baris judul kolom di semua jenis slide (F17-33, K359).
+    if (document.querySelector('#layar .vt-judul-kolom, #layar [role="columnheader"]')) masalah.push('baris judul kolom masih ada');
     // Beregu: nama regu saja, tanpa kolom anggota (K359).
     if (document.querySelector('#layar [data-kolom="regu"] .vt-sekolah')) masalah.push('beregu masih berkolom anggota');
     return masalah;
@@ -449,7 +451,7 @@ async function ujiUkuran(peramban, alamat, ukuran, jalur = '/layar/putar') {
 
 /**
  * Tampilan tetap (seperti slide) bergaya slide panitia: judul satu baris tanpa
- * heat dan pil, 8 bilah tanpa judul kolom, kotak kosong di daftar atlet dan
+ * heat dan pil, 8 bilah tanpa baris judul kolom, kotak kosong di daftar atlet dan
  * bilah sisa, DNF merah tanpa Q dan CR, tidak berganti sendiri, data baru masuk
  * di slide yang sama, tampilan kosong berkepala lengkap dengan keterangan besar.
  */
@@ -490,7 +492,7 @@ async function ujiTetap(peramban, alamat) {
         return r.getClientRects().length;
     });
     if (tinggiJudul !== 1) masalah.push(`judul ${tinggiJudul} baris`);
-    if (await halaman.locator('#layar [data-pil-heat], #layar thead, #layar th').count()) masalah.push('pil atau judul kolom masih ada');
+    if (await halaman.locator('#layar [data-pil-heat], #layar thead, #layar th, #layar .vt-judul-kolom').count()) masalah.push('pil atau judul kolom masih ada');
     const teksLayar = await halaman.locator('#layar').innerText();
     if (teksLayar.includes('MilkLife Athletics Challenge') || teksLayar.includes('Seri 2 – 2026')) masalah.push('nama atau seri acara masih tampil');
     if (/\bCR\b|\bQ\b/.test(teksLayar)) masalah.push('tanda Q atau CR masih tampil');
@@ -547,7 +549,7 @@ async function ujiTetap(peramban, alamat) {
         };
     });
     if (sedikit.bilah !== 4) masalah.push(`sedikit baris: ${sedikit.bilah} bilah, seharusnya 4`);
-    if (sedikit.tinggi < 0.81 / 8.5 * 1.45) masalah.push(`sedikit baris: bilah ${(sedikit.tinggi * 100).toFixed(1)} % tinggi slide, kurang tinggi`);
+    if (sedikit.tinggi < 0.81 / 8 * 1.45) masalah.push(`sedikit baris: bilah ${(sedikit.tinggi * 100).toFixed(1)} % tinggi slide, kurang tinggi`);
     if (sedikit.huruf < 0.037 * 1.45 || sedikit.huruf > 0.037 * 1.55) masalah.push(`sedikit baris: huruf ${(sedikit.huruf * 100).toFixed(2)} % tinggi slide, seharusnya ±1,5 kali`);
     if (Math.abs(sedikit.atas - sedikit.bawah) > 0.005) masalah.push('sedikit baris: panel tidak di tengah');
     if (sedikit.sub !== 'HEAT 3') masalah.push(`sedikit baris: heat "${sedikit.sub}"`);
@@ -637,7 +639,7 @@ async function ujiHari(peramban, alamat) {
     await manual.konteks.close();
 
     // Transisi bergerak (gerak tidak dikurangi, F17-33, K359): bilah hilang dari bawah ke atas
-    // (judul kolom lalu judul terakhir), lalu slide baru muncul dari atas ke bawah.
+    // (judul terakhir), lalu slide baru muncul dari atas ke bawah (judul dulu). Tanpa baris judul kolom.
     const gerak = await peramban.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
     const hg = await gerak.newPage();
     const galatGerak = [];
@@ -652,21 +654,20 @@ async function ujiHari(peramban, alamat) {
             kelas: document.querySelector('#layar .vt-slide').classList.contains(k),
             nama: bilah.length ? getComputedStyle(bilah[0]).animationName : '',
             judul: tunda(document.querySelector('#layar .vt-judul')),
-            kolom: tunda(document.querySelector('#layar .vt-judul-kolom')),
             bilah: bilah.map(tunda),
         };
     }, kelas);
     await hg.keyboard.press('PageDown');
     const keluar = await urutan('vt-keluar');
     if (!keluar.kelas || keluar.nama !== 'vt-keluar' || !(await hg.evaluate(() => window.layarUji.keluar()))) masalah.push(`transisi keluar tidak berjalan: ${JSON.stringify(keluar)}`);
-    else if (keluar.bilah.at(-1) !== 0 || keluar.bilah.some((t, i) => i > 0 && t >= keluar.bilah[i - 1]) || keluar.kolom <= keluar.bilah[0] || keluar.judul <= keluar.kolom) masalah.push(`transisi keluar bukan dari bawah ke atas: ${JSON.stringify(keluar)}`);
+    else if (keluar.bilah.at(-1) !== 0 || keluar.bilah.some((t, i) => i > 0 && t >= keluar.bilah[i - 1]) || keluar.judul <= keluar.bilah[0]) masalah.push(`transisi keluar bukan dari bawah ke atas: ${JSON.stringify(keluar)}`);
     if ((await hg.evaluate(() => window.layarUji.indeks())) !== 1) masalah.push('transisi: indeks tidak langsung pindah');
     // Tombol ditekan lagi selama fase keluar: hanya tujuan yang berganti.
     await hg.keyboard.press('PageDown');
     await hg.waitForFunction(() => !window.layarUji.keluar(), null, { timeout: 3000 });
     const tiba = await urutan('vt-masuk');
     if (!tiba.kelas || tiba.nama !== 'vt-masuk') masalah.push(`transisi masuk tidak berjalan: ${JSON.stringify(tiba)}`);
-    else if (tiba.judul !== 0 || tiba.kolom <= tiba.judul || tiba.bilah[0] <= tiba.kolom || tiba.bilah.some((t, i) => i > 0 && t <= tiba.bilah[i - 1])) masalah.push(`transisi masuk bukan dari atas ke bawah: ${JSON.stringify(tiba)}`);
+    else if (tiba.judul !== 0 || tiba.bilah[0] <= tiba.judul || tiba.bilah.some((t, i) => i > 0 && t <= tiba.bilah[i - 1])) masalah.push(`transisi masuk bukan dari atas ke bawah: ${JSON.stringify(tiba)}`);
     if ((await hg.evaluate(() => window.layarUji.indeks())) !== 2) masalah.push('transisi: tombol selama fase keluar tidak mengganti tujuan');
     // Setelah transisi selesai: semua tampak, tanpa masalah tata letak.
     await hg.waitForTimeout(1300);
