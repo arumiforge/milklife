@@ -46,6 +46,18 @@
  *   prestasi sama di kartu (`[data-tanda-sama]`), dan dialog peringkat
  *   berbeda sebelum simpan (`admin/_dialog_peringkat`). Logika di
  *   `aset/js/urut-peringkat.js`, sama dengan `UrutPeringkat`.
+ * - Pindai lembar (F17-08, `PindaiLembar`): panel per heat
+ *   (`[data-pindai-seri]`, tersembunyi sampai skrip jalan) untuk memotret
+ *   atau memilih foto lembar rekap, atau memindai foto lembar juri heat itu.
+ *   Jawaban hanya mengisi kotak di layar (bertanda `data-terpindai`) dan
+ *   mendaftar baris yang tidak cocok; Simpan tetap ditekan wasit. Bila
+ *   sambungan Sobat MilkLife belum lengkap, panel berisi pesannya.
+ * - Cari atlet (F17-08, `[data-cari-atlet]`): menyaring kartu semua heat
+ *   menurut BIB, nama, atau sekolah (`data-cari` di kartu) dan membuka heat
+ *   yang memuatnya. Baris Lompat ke heat (`[data-lompat-heat]`).
+ * - Ponsel 360 px (F17-08): kotak angka lebih tinggi dengan papan ketik
+ *   angka (`inputmode`), bilah Simpan heat menempel di bawah di atas menu
+ *   bawah, dan tautan Heat berikutnya di bilah itu.
  * - Navigasi (F15-34, `admin/juri/_navigasi_babak`): Kembali ke daftar
  *   dengan saringan yang dipakai dan Babak berikutnya di sesi yang sama;
  *   saringan daftar ikut terkirim (`kembali`) supaya simpan tanpa skrip
@@ -62,10 +74,12 @@
  * @var string                $alamatDaftar daftar Isian wasit dengan saringan (F15-34)
  * @var string                $kueriDaftar  kueri saringan daftar, boleh kosong
  * @var array<string, mixed>|null $berikutnya babak berikutnya di sesi yang sama
+ * @var string|null           $pindaiBelumSiap pesan bila Pindai lembar belum bisa dipakai (F17-08)
  */
 
 use App\Libraries\Hasil\Angin;
 use App\Libraries\Hasil\CaraStart;
+use App\Libraries\Hasil\FotoLembarJuri;
 use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
@@ -78,7 +92,7 @@ use App\Libraries\Hasil\UrutPeringkat;
 use App\Libraries\Istilah;
 use App\Libraries\Pendaftaran\Regu;
 
-// ikon-sprite: chevron-down chevrons-up-down chevrons-down-up save trophy clipboard-pen users list-ordered rotate-ccw trash-2 arrow-down-wide-narrow triangle-alert
+// ikon-sprite: chevron-down chevrons-up-down chevrons-down-up save trophy clipboard-pen users list-ordered rotate-ccw trash-2 arrow-down-wide-narrow triangle-alert scan-text camera search arrow-down
 $nomor    = $babak['nomor'];
 $jenis    = $nomor['jenis_hasil'];
 $beregu   = $nomor['jenis'] === 'beregu';
@@ -134,8 +148,10 @@ $isiApa = match ($jenis) {
     default           => $kJarak !== null ? 'tiap percobaan dan peringkat' : 'prestasi tiap komponen dan peringkat',
 };
 
-$kelasAngka = 'block h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-1 text-center text-lg font-bold text-gray-900 tabular-nums placeholder:font-normal placeholder:text-gray-400 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 aria-[invalid=true]:border-red-500 aria-[invalid=true]:bg-red-50';
-$kelasTeks  = 'block h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white ps-2 pe-7 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
+// Ponsel (F17-08): kotak angka lebih tinggi dan huruf lebih besar; `$kelasAngkaDasar` tanpa tinggi untuk kotak kecil.
+$kelasAngkaDasar = 'block min-w-0 rounded-lg border border-gray-300 bg-white px-1 text-center font-bold text-gray-900 tabular-nums placeholder:font-normal placeholder:text-gray-400 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 aria-[invalid=true]:border-red-500 aria-[invalid=true]:bg-red-50 data-terpindai:border-primary-500 data-terpindai:bg-primary-50 data-terpindai:ring-2 data-terpindai:ring-primary-200';
+$kelasAngka = 'h-12 w-full text-xl sm:h-11 sm:text-lg ' . $kelasAngkaDasar;
+$kelasTeks  = 'block h-12 w-full min-w-0 rounded-lg border border-gray-300 bg-white ps-2 pe-7 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 data-terpindai:border-primary-500 data-terpindai:bg-primary-50 data-terpindai:ring-2 data-terpindai:ring-primary-200 sm:h-11 sm:text-sm';
 $kelasTampil = 'flex h-11 items-center justify-center rounded-lg bg-gray-100 px-1 text-base font-bold text-gray-900 tabular-nums';
 $label      = 'block truncate text-xs font-semibold text-gray-600';
 $judulKotak = ['lintasan' => CaraStart::label($lintasan ? 'Lintasan' : 'Urutan'), 'peringkat' => Istilah::web('peringkat'), 'urutan_tiba' => 'Kedatangan'];
@@ -210,6 +226,28 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
     <?php if ($seri === []) : ?>
         <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'users', 'judul' => 'Belum ada peserta', 'teks' => $admin ? 'Babak ini belum punya peserta. Atur pesertanya di halaman hasil babak atau di Heat dan lintasan.' : 'Babak ini belum punya peserta. Minta admin panitia mengatur pesertanya, lalu muat ulang halaman ini.']) ?>
     <?php else : ?>
+        <?php if (count($seri) > 0) : ?>
+            <section class="space-y-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-lembut sm:p-4" aria-label="Cari atlet dan lompat ke heat" data-cari-atlet-blok hidden>
+                <div>
+                    <label for="cari-atlet" class="block text-sm font-semibold text-gray-700">Cari atlet</label>
+                    <div class="relative mt-1">
+                        <?= ikon('search', 'pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-gray-400') ?>
+                        <input type="search" id="cari-atlet" autocomplete="off" enterkeyhint="search" placeholder="BIB, nama, atau sekolah" class="block h-12 w-full rounded-lg border border-gray-300 bg-white ps-10 pe-3 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:h-11 sm:text-sm" data-cari-atlet aria-describedby="cari-atlet-hasil">
+                    </div>
+                    <p id="cari-atlet-hasil" class="mt-1 text-sm text-gray-600" role="status" aria-live="polite" data-cari-atlet-hasil>Menyaring kartu di semua <?= esc($sebutanBagian) ?> dan membuka <?= esc($sebutanBagian) ?> yang memuatnya.</p>
+                </div>
+                <?php if (count($seri) > 1) : ?>
+                    <nav aria-label="Lompat ke <?= esc($sebutanBagian, 'attr') ?>">
+                        <ul class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" data-lompat-heat>
+                            <?php foreach (array_keys($seri) as $n) : ?>
+                                <li class="shrink-0"><a href="#seri-<?= $n ?>" class="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-3 text-sm font-semibold whitespace-nowrap text-gray-800 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600" data-lompat-ke="<?= $n ?>"><?= esc($n === 0 ? 'Belum dibagi' : LembarJuri::namaSeri($babak, $n)) ?></a></li>
+                            <?php endforeach ?>
+                        </ul>
+                    </nav>
+                <?php endif ?>
+            </section>
+        <?php endif ?>
+
         <div class="flex flex-wrap gap-2" data-tombol-blok hidden>
             <?= komponen('tombol', ['label' => 'Buka semua', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'chevrons-up-down', 'atribut' => ['data-buka-semua' => '1']]) ?>
             <?= komponen('tombol', ['label' => 'Tutup semua', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'chevrons-down-up', 'atribut' => ['data-tutup-semua' => '1']]) ?>
@@ -244,6 +282,30 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                     </div>
 
                     <?php if ($s['peserta'] !== [] && $bisaIsi) : ?>
+                        <?php // Pindai lembar (F17-08): tersembunyi tanpa skrip. ?>
+                        <div class="rounded-xl border border-primary-200 bg-primary-50 p-3" role="region" aria-labelledby="pindai-<?= $n ?>-judul" data-pindai-seri="<?= $n ?>" hidden>
+                            <h3 id="pindai-<?= $n ?>-judul" class="flex items-center gap-1.5 text-sm font-bold text-gray-900"><?= ikon('scan-text', 'size-4 shrink-0 text-primary-700') ?>Pindai lembar</h3>
+                            <?php if (($pindaiBelumSiap ?? null) !== null) : ?>
+                                <p class="mt-1 text-sm text-gray-700" data-pindai-belum-siap><?= esc($pindaiBelumSiap) ?></p>
+                            <?php else : ?>
+                                <p class="mt-1 text-sm text-gray-700">Potret atau pilih foto lembar rekap <?= esc($sebutan) ?><?= $s['foto'] === [] ? '' : ', atau pindai foto lembar juri di atas' ?>. Hasilnya hanya mengisi kotak di layar; periksa dengan lembarnya, lalu tekan Simpan.</p>
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    <label class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-primary-700 px-4 text-sm font-semibold text-white hover:bg-primary-800 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600 has-disabled:cursor-wait has-disabled:opacity-60">
+                                        <?= ikon('camera', 'size-4 shrink-0') ?>Potret atau pilih foto
+                                        <input type="file" accept="image/*,.heic,.heif" class="sr-only" data-pindai-berkas data-ukuran-maksimal="<?= FotoLembarJuri::BATAS_BITA ?>">
+                                    </label>
+                                    <?php foreach ($s['foto'] as $i => $f) : ?>
+                                        <?= komponen('tombol', ['label' => 'Pindai foto ' . ($i + 1), 'varian' => 'kedua', 'ikon' => 'scan-text', 'atribut' => ['data-pindai-foto' => (string) $f['id']]]) ?>
+                                    <?php endforeach ?>
+                                </div>
+                                <p class="mt-2 text-sm font-semibold text-gray-700 empty:hidden data-[keadaan=galat]:text-red-700 data-[keadaan=terbaca]:text-primary-900" role="status" aria-live="polite" data-pindai-status></p>
+                                <div class="mt-2 rounded-lg border border-yellow-200 bg-yellow-50 p-2 text-sm text-gray-800" data-pindai-tidak-cocok hidden>
+                                    <p class="font-semibold">Baris lembar yang tidak cocok dengan kartu mana pun:</p>
+                                    <ul class="mt-1 list-disc ps-5" data-pindai-daftar></ul>
+                                    <p class="mt-1 text-xs text-gray-600">Isi kartunya sendiri dari lembar bila memang peserta <?= esc($sebutan) ?>.</p>
+                                </div>
+                            <?php endif ?>
+                        </div>
                         <form action="<?= site_url('admin/wasit/babak/' . $babak['id']) ?>" method="post" novalidate class="space-y-3" data-form-seri="<?= $n ?>" data-babak="<?= $babak['id'] ?>" aria-label="Isian <?= esc($nama, 'attr') ?>">
                             <?= csrf_field() ?>
                             <input type="hidden" name="seri" value="<?= $n ?>">
@@ -262,7 +324,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                 <?php $nilaiAngin = is_string($ulang['angin'] ?? null) ? $ulang['angin'] : ($anginSeri[$n] ?? ''); ?>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <label for="angin-<?= $n ?>" class="text-sm font-semibold text-gray-700">Angin <?= esc(mb_strtolower($nama)) ?> (m/s)</label>
-                                    <input type="text" id="angin-<?= $n ?>" name="angin" value="<?= esc($nilaiAngin, 'attr') ?>" autocomplete="off" maxlength="5" placeholder="+1,2" class="<?= $kelasAngka ?> w-24 text-base" data-angin-seri aria-describedby="angin-<?= $n ?>-bantu">
+                                    <input type="text" id="angin-<?= $n ?>" name="angin" value="<?= esc($nilaiAngin, 'attr') ?>" autocomplete="off" maxlength="5" placeholder="+1,2" class="<?= $kelasAngkaDasar ?> h-12 w-24 text-base sm:h-11" data-angin-seri aria-describedby="angin-<?= $n ?>-bantu">
                                     <span id="angin-<?= $n ?>-bantu" class="text-xs text-gray-600">Tidak wajib. Contoh +1,2, -0,7, atau NWI.</span>
                                 </div>
                             <?php endif ?>
@@ -284,7 +346,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                     $bib    = $beregu ? '' : (string) ($p['nomor_dada'] ?? '');
                                     ?>
                                     <li id="kartu-<?= $id ?>" class="rounded-xl border-2 border-gray-200 bg-white p-2.5 data-[keadaan=berubah]:border-oranye-300 data-[keadaan=galat]:border-red-500 data-[keadaan=tersimpan]:border-green-300"
-                                        data-kartu-wasit="<?= $id ?>" data-keadaan="<?= $salah === null ? 'awal' : 'galat' ?>" aria-labelledby="<?= $awal ?>-nama">
+                                        data-kartu-wasit="<?= $id ?>" data-cari="<?= esc(mb_strtolower(trim($bib . ' ' . $judul . ' ' . $p['sekolah'])), 'attr') ?>" data-keadaan="<?= $salah === null ? 'awal' : 'galat' ?>" aria-labelledby="<?= $awal ?>-nama">
                                         <input type="hidden" name="<?= $dasar ?>[versi]" value="<?= $p['versi'] ?>" data-versi>
                                         <div class="flex items-start gap-2">
                                             <span class="w-6 shrink-0 pt-0.5 text-end text-sm font-bold text-gray-500 tabular-nums" data-nomor-urut><?= $urut + 1 ?>.</span>
@@ -316,7 +378,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                             <?php $tanda = is_array($isi['ketinggian'] ?? null) && is_string($isi['ketinggian'][$cm] ?? null) ? $isi['ketinggian'][$cm] : ($p['ketinggian'][$cm] ?? ''); ?>
                                                             <div class="min-w-0">
                                                                 <label for="<?= $awal ?>-t<?= $cm ?>" class="block text-center text-[11px] font-semibold text-gray-600 tabular-nums"><?= esc(LompatTinggi::tulisTinggi($cm)) ?></label>
-                                                                <input type="text" id="<?= $awal ?>-t<?= $cm ?>" name="<?= $dasar ?>[ketinggian][<?= $cm ?>]" value="<?= esc($tanda, 'attr') ?>" autocomplete="off" autocapitalize="characters" maxlength="3" placeholder="–" class="<?= $kelasAngka ?> h-10 text-base uppercase" data-isian-wasit="ketinggian" data-tinggi="<?= $cm ?>">
+                                                                <input type="text" id="<?= $awal ?>-t<?= $cm ?>" name="<?= $dasar ?>[ketinggian][<?= $cm ?>]" value="<?= esc($tanda, 'attr') ?>" autocomplete="off" autocapitalize="characters" maxlength="3" placeholder="–" class="<?= $kelasAngkaDasar ?> h-10 w-full text-base uppercase" data-isian-wasit="ketinggian" data-tinggi="<?= $cm ?>">
                                                             </div>
                                                         <?php endforeach ?>
                                                     </div>
@@ -330,7 +392,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                         <?php $teks = is_array($isi['percobaan'] ?? null) && is_string($isi['percobaan'][$i] ?? null) ? $isi['percobaan'][$i] : $teks; ?>
                                                         <div class="flex min-w-0 gap-1">
                                                             <label for="<?= $awal ?>-p<?= $i ?>" class="sr-only">Percobaan <?= $i + 1 ?></label>
-                                                            <input type="text" id="<?= $awal ?>-p<?= $i ?>" name="<?= $dasar ?>[percobaan][]" value="<?= esc($teks, 'attr') ?>" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="<?= $i + 1 ?>" class="<?= $kelasAngka ?> text-base" data-isian-wasit="percobaan" data-percobaan="<?= $i ?>">
+                                                            <input type="text" id="<?= $awal ?>-p<?= $i ?>" name="<?= $dasar ?>[percobaan][]" value="<?= esc($teks, 'attr') ?>" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="<?= $i + 1 ?>" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11" data-isian-wasit="percobaan" data-percobaan="<?= $i ?>">
                                                             <button type="button" hidden class="h-11 w-8 shrink-0 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 aria-pressed:border-red-600 aria-pressed:bg-red-600 aria-pressed:text-white" data-tombol-gagal="<?= $awal ?>-p<?= $i ?>" aria-pressed="<?= strtoupper($teks) === 'X' ? 'true' : 'false' ?>" aria-label="Percobaan <?= $i + 1 ?> gagal">X</button>
                                                         </div>
                                                     <?php endforeach ?>
@@ -339,7 +401,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                             <?php $teksAngin = is_array($isi['angin'] ?? null) && is_string($isi['angin'][$i] ?? null) ? $isi['angin'][$i] : $teksAngin; ?>
                                                             <div class="min-w-0">
                                                                 <label for="<?= $awal ?>-a<?= $i ?>" class="block truncate text-center text-[11px] font-semibold text-gray-600">Angin <?= $i + 1 ?></label>
-                                                                <input type="text" id="<?= $awal ?>-a<?= $i ?>" name="<?= $dasar ?>[angin][]" value="<?= esc($teksAngin, 'attr') ?>" autocomplete="off" maxlength="5" placeholder="+1,2" class="<?= $kelasAngka ?> h-9 text-sm" data-isian-wasit="angin" data-angin="<?= $i ?>">
+                                                                <input type="text" id="<?= $awal ?>-a<?= $i ?>" name="<?= $dasar ?>[angin][]" value="<?= esc($teksAngin, 'attr') ?>" autocomplete="off" maxlength="5" placeholder="+1,2" class="<?= $kelasAngkaDasar ?> h-9 w-full text-sm" data-isian-wasit="angin" data-angin="<?= $i ?>">
                                                             </div>
                                                         <?php endforeach ?>
                                                     <?php endif ?>
@@ -348,7 +410,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                     <?php $r = $p['rincian'][0] ?? null; ?>
                                                     <?php if ($tanpaCoba) : ?>
                                                         <label for="<?= $awal ?>-<?= esc($kJarak['kode'], 'attr') ?>" class="<?= $label ?> mt-2"><?= esc($kJarak['nama']) ?> tanpa percobaan (m)</label>
-                                                        <input type="text" id="<?= $awal ?>-<?= esc($kJarak['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($kJarak['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$kJarak['kode']] ?? null) ? $isi['komponen'][$kJarak['kode']] : ($p['rincian_isian'][$kJarak['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="4,25" class="<?= $kelasAngka ?> text-base" data-isian-wasit="komponen">
+                                                        <input type="text" id="<?= $awal ?>-<?= esc($kJarak['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($kJarak['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$kJarak['kode']] ?? null) ? $isi['komponen'][$kJarak['kode']] : ($p['rincian_isian'][$kJarak['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="4,25" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11" data-isian-wasit="komponen">
                                                     <?php endif ?>
                                                     <p class="mt-1 text-xs text-gray-600" data-poin-komponen="0"><?= $r === null || $r['prestasi'] === '' ? '' : esc($r['poin'] . ' poin' . ($r['luar'] !== null ? ', di luar tabel' : '')) ?></p>
                                                 <?php endif ?>
@@ -359,7 +421,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                     <?php $r = $p['rincian'][$i] ?? null; ?>
                                                     <div class="min-w-0">
                                                         <label for="<?= $awal ?>-<?= esc($k['kode'], 'attr') ?>" class="<?= $label ?>"><?= esc($k['nama']) ?></label>
-                                                        <input type="text" id="<?= $awal ?>-<?= esc($k['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($k['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$k['kode']] ?? null) ? $isi['komponen'][$k['kode']] : ($p['rincian_isian'][$k['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="<?= $k['jenis'] === JenisHasil::WAKTU ? '7,00' : '4,25' ?>" class="<?= $kelasAngka ?> text-base" data-isian-wasit="komponen">
+                                                        <input type="text" id="<?= $awal ?>-<?= esc($k['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($k['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$k['kode']] ?? null) ? $isi['komponen'][$k['kode']] : ($p['rincian_isian'][$k['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="<?= $k['jenis'] === JenisHasil::WAKTU ? '7,00' : '4,25' ?>" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11" data-isian-wasit="komponen">
                                                         <p class="text-xs text-gray-600" data-poin-komponen="<?= $i ?>"><?= $r === null || $r['prestasi'] === '' ? '' : esc($r['poin'] . ' poin' . ($r['luar'] !== null ? ', di luar tabel' : '')) ?></p>
                                                     </div>
                                                 <?php endforeach ?>
@@ -409,13 +471,18 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                     </li>
                                 <?php endforeach ?>
                             </ol>
-                            <div class="flex flex-wrap items-center gap-3 rounded-xl bg-gray-50 p-3">
+                            <?php // Ponsel (F17-08): bilah Simpan menempel di atas menu bawah selama heat ini di layar. ?>
+                            <div class="sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-gray-200 bg-gray-50/95 p-2 shadow-angkat sm:gap-y-2 sm:p-3 backdrop-blur-sm lg:bottom-2" data-bilah-simpan>
                                 <?php // Bantu urut peringkat (F15-27): tersembunyi tanpa skrip. ?>
                                 <?php if (! $gabungan) : ?>
                                     <?= komponen('tombol', ['label' => 'Isi peringkat dari prestasi', 'varian' => 'kedua', 'ikon' => 'arrow-down-wide-narrow', 'atribut' => ['data-isi-peringkat' => 'heat', 'hidden' => true]]) ?>
                                 <?php endif ?>
                                 <?= komponen('tombol', ['label' => $judulBlok === null ? 'Simpan isian' : 'Simpan ' . mb_strtolower($nama), 'tipe' => 'submit', 'ikon' => 'save', 'atribut' => ['data-tombol-simpan-seri' => (string) $n]]) ?>
-                                <p class="min-w-0 flex-1 text-sm font-semibold text-gray-700 data-[keadaan=galat]:text-red-700 data-[keadaan=peringatan]:text-yellow-800 data-[keadaan=tersimpan]:text-green-800" role="status" aria-live="polite" data-status-seri data-keadaan="<?= $ulang === null ? 'awal' : 'galat' ?>"><?= $ulang === null ? '' : 'Belum tersimpan. Betulkan kartu yang bertanda merah, lalu simpan lagi.' ?></p>
+                                <?php $sesudah = array_keys($seri)[array_search($n, array_keys($seri), true) + 1] ?? null; ?>
+                                <?php if ($sesudah !== null) : ?>
+                                    <a href="#seri-<?= $sesudah ?>" class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary-700 underline-offset-2 hover:underline" data-lompat-ke="<?= $sesudah ?>"><?= ikon('arrow-down', 'size-4 shrink-0') ?><?= esc($sesudah === 0 ? 'Belum dibagi' : LembarJuri::namaSeri($babak, $sesudah)) ?></a>
+                                <?php endif ?>
+                                <p class="min-w-0 basis-full text-xs font-semibold text-gray-700 empty:hidden sm:basis-0 sm:text-sm sm:flex-1 data-[keadaan=galat]:text-red-700 data-[keadaan=peringatan]:text-yellow-800 data-[keadaan=tersimpan]:text-green-800" role="status" aria-live="polite" data-status-seri data-keadaan="<?= $ulang === null ? 'awal' : 'galat' ?>"><?= $ulang === null ? '' : 'Belum tersimpan. Betulkan kartu yang bertanda merah, lalu simpan lagi.' ?></p>
                             </div>
                         </form>
                     <?php elseif ($s['peserta'] === []) : ?>

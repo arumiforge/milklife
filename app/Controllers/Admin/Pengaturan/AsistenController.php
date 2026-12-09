@@ -62,7 +62,7 @@ class AsistenController extends BaseController
         ],
         'sambungan' => [
             'label'   => 'Sambungan',
-            'isian'   => ['alamat_dasar', 'model', 'kunci_api', 'suhu', 'token_jawaban', 'batas_waktu', 'token_hari', 'token_bulan'],
+            'isian'   => ['alamat_dasar', 'model', 'model_pindai', 'kunci_api', 'suhu', 'token_jawaban', 'batas_waktu', 'token_hari', 'token_bulan'],
             'jangkar' => ['penyedia', 'coba-asisten'],
         ],
     ];
@@ -82,6 +82,7 @@ class AsistenController extends BaseController
         'saran'            => ['Saran pertanyaan', 'ringkas'],
         'alamat_dasar'     => 'Alamat layanan',
         'model'            => 'Nama model',
+        'model_pindai'     => 'Model pindai lembar wasit',
         'suhu'             => 'Suhu',
         'token_jawaban'    => 'Panjang jawaban paling banyak (token)',
         'batas_waktu'      => 'Batas waktu (detik)',
@@ -113,6 +114,7 @@ class AsistenController extends BaseController
             'pakai_ai'     => $atur['pakai_ai'],
             'alamat_dasar' => $atur['alamat_dasar'],
             'model'        => $atur['model'],
+            'model_pindai' => $atur['model_pindai'],
             'suhu'         => str_replace('.', ',', (string) $atur['suhu']),
             'sapaan'       => trim((string) setting('Asisten.sapaan')),
             'saran'        => implode("\n", PengaturanAsisten::barisSaran((string) setting('Asisten.saran'))),
@@ -132,6 +134,7 @@ class AsistenController extends BaseController
             'pakai_ai'     => fn (): bool => $this->request->getPost('pakai_ai') === '1',
             'alamat_dasar' => fn (): string => rtrim(trim((string) $this->request->getPost('alamat_dasar')), '/'),
             'model'        => fn (): string => trim((string) $this->request->getPost('model')),
+            'model_pindai' => fn (): string => trim((string) $this->request->getPost('model_pindai')),
             'suhu'         => fn (): string => trim((string) $this->request->getPost('suhu')),
             'sapaan'       => fn (): string => trim((string) preg_replace('/\s+/u', ' ', (string) $this->request->getPost('sapaan'))),
             'saran'        => fn (): string => trim((string) $this->request->getPost('saran')),
@@ -161,6 +164,10 @@ class AsistenController extends BaseController
 
         if ($isian['model'] !== '' && preg_match(self::POLA_MODEL, $isian['model']) !== 1) {
             $galat['model'] = 'Nama model berupa huruf, angka, titik, atau tanda hubung tanpa spasi, misalnya gpt-4o-mini.';
+        }
+
+        if ($isian['model_pindai'] !== '' && preg_match(self::POLA_MODEL, $isian['model_pindai']) !== 1) {
+            $galat['model_pindai'] = 'Nama model berupa huruf, angka, titik, atau tanda hubung tanpa spasi, misalnya gpt-4o-mini.';
         }
 
         if ($kunciBaru !== '' && (strlen($kunciBaru) > 500 || preg_match('/\s/', $kunciBaru) === 1)) {
@@ -227,7 +234,7 @@ class AsistenController extends BaseController
             return $this->tampilkan($isian, ['kunci_api' => $e->getMessage()], 'sambungan');
         }
 
-        foreach (['tampil', 'pakai_ai', 'alamat_dasar', 'model', 'sapaan'] as $kunci) {
+        foreach (['tampil', 'pakai_ai', 'alamat_dasar', 'model', 'model_pindai', 'sapaan'] as $kunci) {
             if ($ikut($kunci)) {
                 setting('Asisten.' . $kunci, $isian[$kunci]);
             }

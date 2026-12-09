@@ -78,7 +78,7 @@ final class PengaturanAsisten
     }
 
     /**
-     * @return array{tampil: bool, pakai_ai: bool, alamat_dasar: string, model: string, ada_kunci: bool, suhu: float, token_jawaban: int, batas_waktu: int, batas_jam: int, batas_hari: int, batas_situs_hari: int, token_hari: int, token_bulan: int, panjang_tanya: int, sapaan: string, saran: list<string>}
+     * @return array{tampil: bool, pakai_ai: bool, alamat_dasar: string, model: string, model_pindai: string, ada_kunci: bool, suhu: float, token_jawaban: int, batas_waktu: int, batas_jam: int, batas_hari: int, batas_situs_hari: int, token_hari: int, token_bulan: int, panjang_tanya: int, sapaan: string, saran: list<string>}
      */
     public static function semua(): array
     {
@@ -87,6 +87,7 @@ final class PengaturanAsisten
             'pakai_ai'     => (bool) setting('Asisten.pakai_ai'),
             'alamat_dasar' => rtrim(trim((string) setting('Asisten.alamat_dasar')), '/'),
             'model'        => trim((string) setting('Asisten.model')),
+            'model_pindai' => trim((string) setting('Asisten.model_pindai')),
             'ada_kunci'    => trim((string) setting('Asisten.kunci_api')) !== '',
             'suhu'         => self::suhu((string) setting('Asisten.suhu')),
         ];

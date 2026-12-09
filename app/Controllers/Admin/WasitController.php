@@ -7,11 +7,13 @@ use App\Libraries\Hasil\FotoLembarJuri;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\LembarJuri;
+use App\Libraries\Hasil\PindaiLembar;
 use App\Libraries\SesiAdmin;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
+use RuntimeException;
 
 /**
  * Isian wasit (F13-02, K223): `admin/wasit`, untuk admin dan akun wasit.
@@ -33,6 +35,10 @@ use CodeIgniter\I18n\Time;
  *   prestasi tidak ditolak (F15-27, K299): JSON membawa `peringatan`, tanpa
  *   skrip menjadi pesan kilat `pesan_peringatan`.
  * - `ketinggian`: daftar ketinggian Lompat Tinggi satu babak (F15-14).
+ * - `pindai`: Pindai lembar satu heat (F17-08, `PindaiLembar`), selalu JSON:
+ *   foto baru (`foto`, tidak disimpan) atau foto lembar juri heat itu
+ *   (`foto_id`). Jawaban hanya isian untuk kotak di layar; tidak ada yang
+ *   tersimpan sampai wasit menekan Simpan.
  */
 class WasitController extends BaseController
 {
@@ -59,6 +65,8 @@ class WasitController extends BaseController
             'buka'    => is_numeric($buka) ? (int) $buka : null,
             'kembali' => is_array($kembali) && ($kembali['babak'] ?? null) === $id ? $kembali : null,
             'admin'   => ! SesiAdmin::terbatas(),
+            // Pindai lembar (F17-08): pesan bila sambungan Sobat belum lengkap.
+            'pindaiBelumSiap' => PindaiLembar::belumSiap(),
         ]);
     }
 
@@ -106,5 +114,49 @@ class WasitController extends BaseController
         return $hasil['status'] === 'tersimpan'
             ? redirect()->to($alamat)->with('pesan_sukses', $hasil['pesan'])
             : redirect()->to($alamat)->with('pesan_galat', $hasil['pesan'])->with('ketinggian_wasit', ['babak' => $id, 'teks' => is_string($teks) ? $teks : '']);
+    }
+
+    /**
+     * Pindai lembar satu heat (F17-08). Selalu 200 dengan `status`
+     * (terbaca | galat | kuota | hilang), seperti `simpan()`.
+     */
+    public function pindai(int $id): ResponseInterface
+    {
+        $seri  = $this->request->getPost('seri');
+        $seri  = is_string($seri) && preg_match('/^\d{1,2}$/D', $seri) === 1 ? (int) $seri : -1;
+        $galat = static fn (string $pesan): array => ['status' => 'galat', 'pesan' => $pesan, 'baris' => [], 'tidak_cocok' => [], 'token' => 0];
+
+        if ($seri < 0) {
+            return $this->response->setJSON($galat('Bagian heat tidak dikenali. Muat ulang halaman, lalu coba lagi.') + ['csrf' => csrf_hash()]);
+        }
+
+        $foto   = new FotoLembarJuri();
+        $fotoId = $this->request->getPost('foto_id');
+
+        try {
+            if (is_string($fotoId) && $fotoId !== '') {
+                $baris = ctype_digit($fotoId) ? $foto->cari((int) $fotoId) : null;
+                $jalur = $baris !== null && $baris['babak_id'] === $id && $baris['seri'] === $seri ? $foto->jalurPenuh($baris['berkas']) : null;
+
+                if ($jalur === null || ! is_file($jalur)) {
+                    return $this->response->setJSON($galat('Foto lembar juri itu tidak ditemukan di bagian ini. Muat ulang halaman, lalu coba lagi.') + ['csrf' => csrf_hash()]);
+                }
+
+                $jpeg = (string) file_get_contents($jalur);
+            } else {
+                $unggahan = $this->request->getFile('foto');
+                $salah    = $foto->periksa($unggahan);
+
+                if ($salah !== null || $unggahan === null) {
+                    return $this->response->setJSON($galat($salah ?? 'Belum ada foto yang dipilih.') + ['csrf' => csrf_hash()]);
+                }
+
+                $jpeg = $foto->jpegSementara((string) file_get_contents($unggahan->getTempName()));
+            }
+        } catch (RuntimeException $e) {
+            return $this->response->setJSON($galat($e->getMessage()) + ['csrf' => csrf_hash()]);
+        }
+
+        return $this->response->setJSON((new PindaiLembar())->pindai($id, $seri, $jpeg) + ['csrf' => csrf_hash()]);
     }
 }

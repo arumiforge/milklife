@@ -433,6 +433,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->post('wasit/babak/(:num)', 'WasitController::simpan/$1');
     // Daftar ketinggian Lompat Tinggi untuk laporan (F15-14).
     $routes->post('wasit/babak/(:num)/ketinggian', 'WasitController::ketinggian/$1');
+    // Pindai lembar satu heat (F17-08): hasilnya hanya mengisi kotak di layar.
+    $routes->post('wasit/babak/(:num)/pindai', 'WasitController::pindai/$1');
     // ---------- Akhir isian wasit ----------
 
     // Klasemen sekolah per kelompok umur, semua nomor termasuk yang belum terbit (F8-05).
