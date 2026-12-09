@@ -177,7 +177,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                         <label for="jumlah_lolos" class="<?= kelas_label() ?>">Peringkat teratas yang lolos</label>
                         <input type="text" inputmode="numeric" class="<?= $kelas('jumlah_lolos') ?>" id="jumlah_lolos" name="jumlah_lolos"
                             value="<?= esc((string) ($isian['jumlah_lolos'] ?? ''), 'attr') ?>"<?= $tanda('jumlah_lolos', 'jumlah_lolos-bantuan') ?>>
-                        <p id="jumlah_lolos-bantuan" class="mt-1.5 text-sm text-gray-600">Misalnya 8: peringkat 1 sampai 8 ikut babak baru. Peserta lain bisa ditambah sesudahnya.</p>
+                        <p id="jumlah_lolos-bantuan" class="mt-1.5 text-sm text-gray-600">Misalnya 8: peringkat 1 sampai 8 ikut babak baru, termasuk peringkat sama di batas. Babak asal yang dibagi beberapa heat memakai peringkat gabungan semua heat. Peserta lain bisa ditambah sesudahnya.</p>
                         <?= $pesan('jumlah_lolos') ?>
                     </div>
                 </div>

@@ -537,8 +537,18 @@ final class HasilLomba
             } elseif ($jumlahLolos === null || $jumlahLolos < 1 || $jumlahLolos > 999) {
                 $galat['jumlah_lolos'] = 'Tulis berapa peringkat teratas yang lolos, misalnya 8.';
             } else {
-                foreach ($this->hasilBabak($sumber['id'], $nomor) as $h) {
-                    if ($h['peringkat'] !== null && $h['peringkat'] <= $jumlahLolos) {
+                // Babak asal beberapa heat atau kelompok: peringkat gabungan semua
+                // heat dihitung dari prestasi (F17-07, K336), sama dengan Susun
+                // babak berikut, juga untuk hasil yang diisi sebelum aturan itu.
+                $baris     = $this->hasilBabak($sumber['id'], $nomor);
+                $gabungan  = PeringkatGabungan::berlaku($nomor['cara_start'], CaraStart::jumlahSeri($baris))
+                    ? PeringkatGabungan::hitung($baris, (string) $nomor['jenis_hasil'])
+                    : null;
+
+                foreach ($baris as $h) {
+                    $peringkat = $gabungan === null ? $h['peringkat'] : ($gabungan[(int) $h['id']] ?? null);
+
+                    if ($peringkat !== null && $peringkat <= $jumlahLolos) {
                         $lolos[] = $h['kunci'];
                     }
                 }

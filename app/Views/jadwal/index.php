@@ -11,7 +11,9 @@
  *   bila lebih lebar dari layar.
  * - Ilustrasi nomor lomba hanya bila berkasnya ada (`IlustrasiBeranda::nomor()`, `is_file()`),
  *   gambar putra atau putri sesuai babak bila ada (K243), selain itu gambar lama.
- * - Tautan daftar seri (F9-08) tampil bila baris membawa `alamat_seri`.
+ * - Tautan daftar seri (F9-08) tampil bila baris membawa `alamat_seri`. Di tabel
+ *   layar lebar Daftar heat dan Lihat hasil masing-masing satu kolom, satu baris
+ *   tanpa patah (F17-13); kolom Daftar heat hanya bila daftar heat publik menyala.
  * - Tanpa kartu ajakan pasang aplikasi (K300 butir 3, F15-33); butir Pasang
  *   aplikasi di menu dan banner ponsel tetap.
  * - Tombol Sekarang dan chip saring KU (F15-33, K303 butir 4) di
@@ -80,7 +82,8 @@ $ikonStatus  = ['belum' => 'clock', 'berlangsung' => 'circle-play', 'selesai' =>
 $babakHari   = array_values(array_filter(array_map(JadwalPertandingan::babakBaris(...), $baris)));
 $adaLokasi   = in_array(true, array_map(static fn (array $b): bool => $b['lokasi'] !== '', $babakHari), true);
 $adaAcara    = in_array(true, array_map(static fn (array $b): bool => ($b['nomor_acara'] ?? null) !== null, $baris), true);
-$kolomTabel  = 7 + ($adaAcara ? 1 : 0);
+$adaSeri    = SeriLintasan::tampil();
+$kolomTabel  = 7 + ($adaAcara ? 1 : 0) + ($adaSeri ? 1 : 0);
 $kelompokUmur ??= [];
 
 // Penanda acara untuk tombol Sekarang dan chip KU (F15-33): kunci baris, jam, dan KU.
@@ -116,21 +119,32 @@ $teksSeri = static function (array $b): string {
     ))) . '</span>';
 };
 
-$tindakan = static function (array $b, string $status) use ($istilah): string {
-    $html = '';
-    $teks = $istilah($b);
-
-    if ($b['terbit']) {
-        $html .= '<a href="' . site_url('hasil/' . $b['nomor_id']) . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-hasil>'
-            . ikon('trophy', 'size-4') . 'Lihat hasil<span class="sr-only"> ' . esc($teks['nomor_lengkap'] . ' ' . $teks['kelompok_umur']) . '</span></a>';
+// Tautan Lihat hasil dan Daftar heat; di tabel layar lebar masing-masing satu
+// kolom dan satu baris (F17-13), di kartu ponsel berdampingan.
+$tautanHasil = static function (array $b) use ($istilah): string {
+    if (! $b['terbit']) {
+        return '';
     }
 
-    if (! empty($b['alamat_seri'])) {
-        $html .= '<a href="' . esc($b['alamat_seri'], 'attr') . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-seri>'
-            . ikon('list-ordered', 'size-4') . 'Daftar ' . esc(mb_strtolower(Istilah::web('heat'))) . '<span class="sr-only"> ' . esc($teks['nomor_lengkap'] . ' ' . $teks['babak']) . '</span></a>';
+    return '<a href="' . site_url('hasil/' . $b['nomor_id']) . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-hasil>'
+        . ikon('trophy', 'size-4 shrink-0') . 'Lihat hasil<span class="sr-only"> ' . esc($istilah($b)['nomor_lengkap'] . ' ' . $istilah($b)['kelompok_umur']) . '</span></a>';
+};
+
+$tautanSeri = static function (array $b) use ($istilah): string {
+    if (empty($b['alamat_seri'])) {
+        return '';
     }
 
-    return $html === '' ? '<span class="text-sm text-gray-500">' . ($status === 'selesai' ? '' : 'Hasil menyusul') . '</span>' : $html;
+    return '<a href="' . esc($b['alamat_seri'], 'attr') . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-seri>'
+        . ikon('list-ordered', 'size-4 shrink-0') . 'Daftar ' . esc(mb_strtolower(Istilah::web('heat'))) . '<span class="sr-only"> ' . esc($istilah($b)['nomor_lengkap'] . ' ' . $istilah($b)['babak']) . '</span></a>';
+};
+
+$menyusul = static fn (string $status): string => '<span class="text-sm whitespace-nowrap text-gray-500">' . ($status === 'selesai' ? '' : 'Hasil menyusul') . '</span>';
+
+$tindakan = static function (array $b, string $status) use ($tautanHasil, $tautanSeri, $menyusul): string {
+    $html = $tautanHasil($b) . $tautanSeri($b);
+
+    return $html === '' ? $menyusul($status) : $html;
 };
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
@@ -276,7 +290,7 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
 
                 <div class="tabel-publik mt-3 hidden md:block">
                     <div class="tabel-publik-gulir">
-                    <table class="w-full min-w-[56rem] table-fixed text-left text-sm text-gray-800" data-tabel-jadwal>
+                    <table class="w-full min-w-[64rem] table-fixed text-left text-sm text-gray-800" data-tabel-jadwal>
                         <caption class="sr-only">Jadwal pertandingan <?= esc(JadwalPertandingan::namaHari($dipilih)) ?><?= $g['nama'] === '' ? '' : ', ' . esc($g['nama']) ?></caption>
                         <thead class="kepala-tabel-publik">
                             <tr>
@@ -285,9 +299,10 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
                                 <th scope="col" class="px-4 py-3 font-bold">Nomor</th>
                                 <th scope="col" class="w-28 px-4 py-3 font-bold whitespace-nowrap"><?= esc(Istilah::web('putra') . '/' . Istilah::web('putri')) ?></th>
                                 <th scope="col" class="w-20 px-4 py-3 font-bold"><?= esc(Istilah::web('ku')) ?></th>
-                                <th scope="col" class="w-52 px-4 py-3 font-bold">Babak</th>
+                                <th scope="col" class="w-44 px-4 py-3 font-bold">Babak</th>
                                 <th scope="col" class="w-36 px-4 py-3 font-bold">Status</th>
-                                <th scope="col" class="w-36 px-4 py-3 font-bold"><span class="sr-only">Tautan</span></th>
+                                <?php if ($adaSeri) : ?><th scope="col" class="w-36 px-2 py-3 font-bold whitespace-nowrap" data-kolom-seri>Daftar <?= esc(mb_strtolower(Istilah::web('heat'))) ?></th><?php endif ?>
+                                <th scope="col" class="w-32 px-2 py-3 font-bold" data-kolom-hasil>Hasil</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -296,7 +311,7 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
                                     <?php // Kode UPP selalu kosong: sel Kode dan Waktu digabung berisi jam (K252). ?>
                                     <tr class="bg-oranye-50 text-oranye-800" data-butir="upp">
                                         <td<?= $adaAcara ? ' colspan="2"' : '' ?> class="px-4 py-3 text-base font-extrabold whitespace-nowrap" data-jam-butir><?= $r['jam'] === null ? '' : esc(jam_id($r['jam'])) ?></td>
-                                        <td colspan="6" class="px-4 py-3">
+                                        <td colspan="<?= $kolomTabel - ($adaAcara ? 2 : 1) ?>" class="px-4 py-3">
                                             <span class="block font-bold"><?= esc($r['butir']['judul']) ?></span>
                                             <?php if ($r['butir']['isi'] !== '') : ?><span class="mt-0.5 block"><?= esc($r['butir']['isi']) ?></span><?php endif ?>
                                         </td>
@@ -334,7 +349,8 @@ $tindakan = static function (array $b, string $status) use ($istilah): string {
                                         <?php if ($adaLokasi && $b['lokasi'] !== '') : ?><span class="mt-0.5 flex items-center gap-1 text-xs text-gray-600"><?= ikon('map-pin', 'size-3.5 shrink-0') ?><?= esc($b['lokasi']) ?></span><?php endif ?>
                                     </td>
                                     <td class="px-4 py-3 whitespace-nowrap"><?= komponen('lencana', ['label' => JadwalPertandingan::STATUS[$status], 'warna' => $warnaStatus[$status], 'ikon' => $ikonStatus[$status]]) ?></td>
-                                    <td class="px-4 py-2"><div class="flex flex-wrap justify-end gap-1"><?= $tindakan($b, $status) ?></div></td>
+                                    <?php if ($adaSeri) : ?><td class="px-2 py-2" data-sel-seri><?= $tautanSeri($b) ?></td><?php endif ?>
+                                    <td class="px-2 py-2" data-sel-hasil><?= $tautanHasil($b) ?: $menyusul($status) ?></td>
                                 </tr>
                             <?php endforeach ?>
                         </tbody>

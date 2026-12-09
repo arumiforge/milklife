@@ -23,6 +23,10 @@
  *    lama (`hasil#hasil-ku-<id>`, `#klasemen-<kunci>`) diganti bentuk bersih
  *    saat halaman dibuka. Alamat bersih membuka bagian `data-tujuan-awal`
  *    (Hasil) atau tab `data-klasemen-awal` (Klasemen).
+ * 6. Hasil Lengkap (F17-12): tiap nomor `<details>` tertutup; kotak
+ *    `[data-cari-event]` menyaring nomor yang judul, atlet, atau sekolahnya
+ *    cocok (paling banyak tiga langsung dibuka) dan menulis jumlahnya di
+ *    `[data-cari-event-status]`; tombol Buka semua dan Tutup semua.
  */
 (function () {
     'use strict';
@@ -119,6 +123,55 @@
             bukaSampai(el);
         }
     });
+
+    // ---------- 6. Hasil Lengkap per nomor ----------
+    var alatEvent = document.querySelector('[data-alat-event]');
+
+    if (alatEvent) {
+        var semuaEvent = Array.prototype.slice.call(document.querySelectorAll('[data-event-lengkap]'));
+        var kotakEvent = alatEvent.querySelector('[data-cari-event]');
+        var statusEvent = alatEvent.querySelector('[data-cari-event-status]');
+        var rata = function (teks) {
+            var t = String(teks || '').toLowerCase();
+
+            return t.normalize ? t.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : t;
+        };
+        var indeksEvent = semuaEvent.map(function (li) {
+            return rata(li.textContent).replace(/\s+/g, ' ');
+        });
+        var aturSemua = function (buka) {
+            semuaEvent.forEach(function (li) {
+                var d = li.querySelector('details');
+
+                if (d && !li.hidden) {
+                    d.open = buka;
+                }
+            });
+        };
+
+        alatEvent.hidden = false;
+        alatEvent.querySelector('[data-buka-semua-event]').addEventListener('click', function () { aturSemua(true); });
+        alatEvent.querySelector('[data-tutup-semua-event]').addEventListener('click', function () { aturSemua(false); });
+
+        // Saring nomor yang judul, atlet, atau sekolahnya cocok; sedikit hasil langsung dibuka.
+        kotakEvent.addEventListener('input', function () {
+            var cari = rata(kotakEvent.value).replace(/\s+/g, ' ').trim();
+            var cocok = 0;
+
+            semuaEvent.forEach(function (li, i) {
+                var kena = cari === '' || indeksEvent[i].indexOf(cari) !== -1;
+
+                li.hidden = !kena;
+                cocok += kena ? 1 : 0;
+            });
+
+            if (cari !== '' && cocok > 0 && cocok <= 3) {
+                aturSemua(true);
+            }
+
+            statusEvent.textContent = cari === '' ? '' : (cocok === 0 ? 'Tidak ada nomor yang cocok dengan "' + kotakEvent.value.trim() + '".' : cocok + ' nomor cocok.');
+        });
+    }
 
     // ---------- 4. Klasemen ----------
     var klasemen = document.querySelector('[data-klasemen-publik]');

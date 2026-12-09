@@ -271,6 +271,28 @@ final class BantuUrutPeringkatTest extends UjiBasisData
         $this->assertSame(0, $x->query('//*[@data-peringkat-belum-sama]')->length);
     }
 
+    public function testTambahBabakLolosMemakaiPeringkatGabungan(): void
+    {
+        // Penyisihan dua heat dengan peringkat per heat lama (sebelum K336).
+        $babak = $this->babak(4, 2, false);
+        [$a1, $b1] = array_values($this->baris($babak, 1));
+        [$a2, $b2] = array_values($this->baris($babak, 2));
+
+        foreach ([$a1['id'] => [1000, 1], $b1['id'] => [1100, 2], $a2['id'] => [1200, 1], $b2['id'] => [1300, 2]] as $id => [$prestasi, $peringkat]) {
+            $this->db->table('hasil')->where('id', $id)->update(['prestasi' => $prestasi, 'peringkat' => $peringkat]);
+        }
+
+        // Dua teratas = dua tercepat dari semua heat, bukan juara tiap heat.
+        $hasil = new HasilLomba();
+        $baru  = $hasil->tambahBabak($this->idInduk['lari60putra'], 'Final', true, 'lolos', $babak, 2);
+        $this->assertArrayHasKey('id', $baru);
+        $atlet = array_column($this->db->table('hasil')->select('id, atlet_id')->whereIn('id', [$a1['id'], $b1['id']])->get()->getResultArray(), 'atlet_id', 'id');
+        $lolos = array_map('intval', array_column($this->db->table('hasil')->select('atlet_id')->where('babak_id', $baru['id'])->orderBy('atlet_id')->get()->getResultArray(), 'atlet_id'));
+        $harap = array_map('intval', array_values($atlet));
+        sort($harap);
+        $this->assertSame($harap, $lolos);
+    }
+
     // ---------- Pembantu ----------
 
     /**

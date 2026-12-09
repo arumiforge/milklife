@@ -180,11 +180,14 @@ final class HasilLengkapTest extends UjiBasisData
         $this->assertStringNotContainsString('Lari 80 m', (string) $halaman->getBody());
         $this->assertSame(site_url('hasil/' . $this->idInduk['lari60putra']), $xpath->query('//*[@data-lembar-resmi]//h2//a')->item(0)->getAttribute('href'));
 
-        // Kop tiga baris dan garis ==== antar-nomor.
+        // Kop tiga baris dengan garis ====; tiap nomor bagian buka-tutup sendiri, tertutup (F17-12).
         $kop = $xpath->query('//*[@data-kop-hasil-lengkap]/p');
         $this->assertSame(3, $kop->length);
         $this->assertSame('HASIL LENGKAP SERI 2 TAHUN 2026', trim($kop->item(1)->textContent));
-        $this->assertSame(4, $xpath->query('//*[@data-lembar-resmi]//div[@class="garis"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-lembar-resmi]//div[@class="garis"]')->length);
+        $this->assertSame(4, $xpath->query('//ol[@data-daftar-event]/li[@data-event-lengkap]/details[not(@open)][summary][.//*[@data-lembar-resmi]//article[@data-nomor-resmi]]')->length);
+        $this->assertSame('Event 1', trim($xpath->query('//li[@data-event-lengkap]//summary/span[1]')->item(0)->textContent));
+        $this->assertSame(1, $xpath->query('//*[@data-alat-event][@hidden][.//input[@type="search"][@data-cari-event]][.//button[@data-buka-semua-event]][.//button[@data-tutup-semua-event]]')->length);
 
         // Daftar isi hari itu, urut jam lalu kode, menaut ke babak di lembar.
         $this->assertSame([self::RABU], array_map(static fn (DOMElement $s): string => $s->getAttribute('data-hari'), iterator_to_array($xpath->query('//*[@data-daftar-isi]//section[@data-hari]'))));

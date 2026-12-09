@@ -465,6 +465,9 @@ final class JadwalPertandinganTest extends UjiBasisData
         $this->assertSame('berlangsung', $xpath->query('//tr[@data-babak="' . $babak['penyisihan'] . '"]')->item(0)->getAttribute('data-status'));
         $this->assertStringContainsString('Selesai', $xpath->query('//tr[@data-babak="' . $babak['final'] . '"]')->item(0)->textContent);
         $this->assertSame(site_url('hasil/' . $this->idInduk['lari60putra']), $xpath->query('//tr[@data-babak="' . $babak['final'] . '"]//a[@data-tautan-hasil]')->item(0)->getAttribute('href'));
+        // Kolom Hasil sendiri; tanpa daftar heat publik, kolom Daftar heat tidak ada (F17-13).
+        $this->assertSame(1, $xpath->query('//table[@data-tabel-jadwal]//tr[@data-babak="' . $babak['final'] . '"]/td[@data-sel-hasil]/a[@data-tautan-hasil]')->length);
+        $this->assertSame(0, $xpath->query('//table[@data-tabel-jadwal]//*[@data-kolom-seri or @data-sel-seri]')->length);
     }
 
     public function testTombolSekarangChipKuDanTanpaKartuAjakan(): void
