@@ -41,6 +41,10 @@ use Mpdf\Mpdf;
  *    dan "Daftar start dicetak setelah pembagian." Di akhir acara: "Peserta
  *    tambahan / susulan", "Catatan petugas", paraf juri, paraf wasit (K294).
  *
+ * Menu Buku Acara (F17-36, K362, `PilihanBukuAcara`): satu atau beberapa
+ * hari; acara belum dibagi bisa dilewati, penutup tanpa susulan, catatan,
+ * atau paraf; tanpa ketiganya acara bersambung di halaman yang sama.
+ *
  * Nama putra/putri, KU, babak, judul heat atau kelompok, dan judul kolom
  * (Lint./Urut, BIB, Sekolah, Waktu, Jarak, Prestasi, Peringkat) memakai
  * label laporan Pengaturan > Istilah (F15-22, K273).
@@ -58,6 +62,7 @@ use Mpdf\Mpdf;
  *     $buku = new BukuAcara();
  *     $data = $buku->data();                       // semua hari; $buku->data('2026-12-09') satu hari
  *     BukuAcara::pdf($data, 'f4')['pdf'];
+ *     BukuAcara::pdf($buku->data(['2026-12-09', '2026-12-10']), 'a4', null, PilihanBukuAcara::ramping());
  *     BukuAcara::pdfJadwal($data['hari'], 'a4');   // jadwal cetak, tanpa kolom Hal.
  *     BukuAcara::pdfLembar($buku->acaraBabak(12), 'a4');
  */
@@ -107,21 +112,35 @@ final class BukuAcara
     }
 
     /**
+     * Hari jadwal (Y-m-d) urut, termasuk hari yang hanya berisi UPP atau
+     * ISHOMA: pilihan hari menu Buku Acara (F17-36).
+     *
+     * @return list<string>
+     */
+    public function hari(): array
+    {
+        return JadwalPertandingan::hariJadwal((new JadwalPertandingan($this->db))->semua(), (new ButirJadwal($this->db))->semua());
+    }
+
+    /**
      * Data buku: jadwal per hari dan acara urut hari, jam, lalu kode.
-     * `$tanggal` membatasi ke satu hari.
+     * `$tanggal` membatasi ke satu hari atau beberapa hari (F17-36).
+     *
+     * @param list<string>|string|null $tanggal
      *
      * @return array{hari: list<array<string, mixed>>, acara: list<array<string, mixed>>}
      */
-    public function data(?string $tanggal = null): array
+    public function data(array|string|null $tanggal = null): array
     {
         $babak = (new JadwalPertandingan($this->db))->semua();
         $butir = (new ButirJadwal($this->db))->semua();
         $sesi  = (new SesiLomba($this->db))->perHari();
         $hari  = [];
         $acara = [];
+        $pilih = is_string($tanggal) ? [$tanggal] : $tanggal;
 
         foreach (JadwalPertandingan::hariJadwal($babak, $butir) as $t) {
-            if ($tanggal !== null && $t !== $tanggal) {
+            if ($pilih !== null && ! in_array($t, $pilih, true)) {
                 continue;
             }
 
@@ -310,15 +329,21 @@ final class BukuAcara
      * PDF Buku Acara: sampul (bila diunggah), jadwal dengan Hal., lalu
      * daftar start tiap acara. `halaman` = kunci acara => halaman awalnya.
      *
+     * `$pilihan` (F17-36, K362): acara belum dibagi dilewati (Hal. kosong di
+     * jadwal), penutup acara tanpa susulan, catatan, atau paraf; bila penutup
+     * hilang semua, acara bersambung (`tulisAcaraBersambung()`).
+     *
      * @param array{hari: list<array<string, mixed>>, acara: list<array<string, mixed>>} $data `data()`
      *
      * @return array{pdf: string, halaman: array<string, int>}
      */
-    public static function pdf(array $data, string $kertas = KertasPdf::A4, ?string $sampul = null): array
+    public static function pdf(array $data, string $kertas = KertasPdf::A4, ?string $sampul = null, ?PilihanBukuAcara $pilihan = null): array
     {
-        $sampul ??= PengaturanBuku::gambar('sampul_acara');
+        $sampul  ??= PengaturanBuku::gambar('sampul_acara');
+        $pilihan ??= new PilihanBukuAcara();
+        $acara     = $pilihan->saring($data['acara']);
 
-        return BingkaiBuku::denganHal(static function (array $hal, array &$catat) use ($data, $kertas, $sampul): Mpdf {
+        return BingkaiBuku::denganHal(static function (array $hal, array &$catat) use ($data, $acara, $kertas, $sampul, $pilihan): Mpdf {
             $ada  = false;
             $mpdf = self::mpdf($kertas, self::MARGIN_JADWAL, 'Buku Acara', $sampul, $ada);
 
@@ -326,11 +351,21 @@ final class BukuAcara
                 self::tulisJadwal($mpdf, $h, $i, $hal, $kertas, $ada || $i > 0, $ada && $i === 0);
             }
 
-            foreach ($data['acara'] as $i => $a) {
-                self::tulisAcara($mpdf, $a, $i, $kertas, $catat, $data['hari'] === [] && $i === 0 && ! $ada, $data['hari'] === [] && $i === 0 && $ada);
+            $hari = null;
+
+            foreach ($acara as $i => $a) {
+                $pertama   = $data['hari'] === [] && $i === 0 && ! $ada;
+                $mulaiLagi = $data['hari'] === [] && $i === 0 && $ada;
+
+                if ($pilihan->bersambung()) {
+                    self::tulisAcaraBersambung($mpdf, $a, $i, $kertas, $catat, $pilihan, $a['hari'] !== $hari, $pertama, $mulaiLagi);
+                    $hari = $a['hari'];
+                } else {
+                    self::tulisAcara($mpdf, $a, $i, $kertas, $catat, $pertama, $mulaiLagi, $pilihan);
+                }
             }
 
-            if ($data['hari'] === [] && $data['acara'] === []) {
+            if ($data['hari'] === [] && $acara === []) {
                 BingkaiBuku::tulis($mpdf, '<p>Belum ada jadwal.</p>');
             }
 
@@ -413,7 +448,7 @@ final class BukuAcara
      * @param array<string, mixed> $acara
      * @param array<string, mixed> $catat
      */
-    private static function tulisAcara(Mpdf $mpdf, array $acara, int $ke, string $kertas, array &$catat, bool $pertama, bool $mulaiLagi): void
+    private static function tulisAcara(Mpdf $mpdf, array $acara, int $ke, string $kertas, array &$catat, bool $pertama, bool $mulaiLagi, ?PilihanBukuAcara $pilihan = null): void
     {
         $nama = 'acara' . $ke;
         BingkaiBuku::tulis($mpdf, self::kop($nama, self::JUDUL_ACARA, $acara['hari'], $acara, false, $kertas));
@@ -424,7 +459,32 @@ final class BukuAcara
         BingkaiBuku::catatHalaman($mpdf, $catat, $acara['kunci']);
         // Halaman sambungan acara ini memakai kepala "Lanjutan".
         BingkaiBuku::tulis($mpdf, '<sethtmlpageheader name="' . $nama . 'l" value="on" />');
-        BingkaiBuku::tulis($mpdf, self::htmlAcara($acara));
+        BingkaiBuku::tulis($mpdf, self::htmlAcara($acara, $pilihan));
+    }
+
+    /**
+     * Tulis satu acara bersambung (F17-36, K362): penutup hilang semua, jadi
+     * acara mengikuti acara sebelumnya di halaman yang sama. Hari baru mulai
+     * halaman baru dengan kop hari itu (tanpa kepala acara); judul acara
+     * (garis `====`, "Acara 102 …", "Final · 07.00 WIB") ditulis di isi,
+     * satu blok dengan heat pertamanya, dan halamannya dicatat dari penanda
+     * di judul itu.
+     *
+     * @param array<string, mixed> $acara
+     * @param array<string, mixed> $catat
+     */
+    private static function tulisAcaraBersambung(Mpdf $mpdf, array $acara, int $ke, string $kertas, array &$catat, PilihanBukuAcara $pilihan, bool $hariBaru, bool $pertama, bool $mulaiLagi): void
+    {
+        if ($hariBaru) {
+            $nama = 'sambung' . $ke;
+            BingkaiBuku::tulis($mpdf, self::kop($nama, self::JUDUL_ACARA, $acara['hari']));
+            BingkaiBuku::tulis($mpdf, $pertama
+                ? '<sethtmlpageheader name="' . $nama . '" value="on" show-this-page="1" /><sethtmlpagefooter name="kaki" value="on" />'
+                : BingkaiBuku::pindahHalaman($nama, ['margin-top' => self::MARGIN_JADWAL, 'margin-header' => 9], $mulaiLagi));
+        }
+
+        BingkaiBuku::tulis($mpdf, self::htmlAcara($acara, $pilihan, str_repeat('=', BingkaiBuku::lebarGaris($kertas, self::UKURAN_HURUF))));
+        BingkaiBuku::catatTanda($mpdf, $catat, (string) $acara['kunci']);
     }
 
     /**
@@ -511,23 +571,30 @@ final class BukuAcara
     }
 
     /**
-     * HTML isi satu acara (kepala acara ada di kepala halaman).
+     * HTML isi satu acara (kepala acara ada di kepala halaman). `$garis`
+     * diisi untuk acara bersambung: judul acara ditulis di isi (F17-36).
      *
      * @param array<string, mixed> $acara
      */
-    public static function htmlAcara(array $acara): string
+    public static function htmlAcara(array $acara, ?PilihanBukuAcara $pilihan = null, ?string $garis = null): string
     {
-        return view('admin/buku_acara_pdf/_acara', ['a' => $acara, 'belum' => self::BELUM_DIBAGI], ['saveData' => false, 'debug' => false]);
+        return view('admin/buku_acara_pdf/_acara', ['a' => $acara, 'belum' => self::BELUM_DIBAGI, 'pilihan' => $pilihan ?? new PilihanBukuAcara(), 'garis' => $garis], ['saveData' => false, 'debug' => false]);
     }
 
     // ---------- Nama berkas ----------
 
     /**
-     * `BukuAcara_MilkLifeAthleticsChallenge_2026.pdf`, satu hari `BukuAcara_20261209_…`.
+     * `BukuAcara_MilkLifeAthleticsChallenge_2026.pdf`, satu hari
+     * `BukuAcara_20261209_…`, beberapa hari `BukuAcara_20261209-20261210_…`;
+     * dengan pilihan ramping `BukuAcara_Ramping_20261209_…` (F17-36).
+     *
+     * @param list<string>|string|null $tanggal
      */
-    public static function namaBerkas(?string $tanggal = null): string
+    public static function namaBerkas(array|string|null $tanggal = null, ?PilihanBukuAcara $pilihan = null): string
     {
-        return 'BukuAcara' . ($tanggal === null ? '' : '_' . PdfHariLomba::rapat($tanggal)) . PdfHariLomba::akhiranBerkas() . '.pdf';
+        $hari = $tanggal === null ? [] : (array) $tanggal;
+
+        return 'BukuAcara' . ($pilihan?->akhiranBerkas() ?? '') . ($hari === [] ? '' : '_' . implode('-', array_map(PdfHariLomba::rapat(...), $hari))) . PdfHariLomba::akhiranBerkas() . '.pdf';
     }
 
     /**

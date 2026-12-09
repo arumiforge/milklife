@@ -14,7 +14,13 @@
  *   lebih dari satu regu di nomor itu (K108, F17-05).
  * - Penutup: "Peserta tambahan / susulan" dua baris kosong, "Catatan
  *   petugas", paraf juri, dan paraf wasit, satu blok yang tidak dipotong
- *   halaman.
+ *   halaman. Menu Buku Acara bisa menghilangkan masing-masing (F17-36, K362,
+ *   `PilihanBukuAcara`).
+ * - Bersambung (`$garis` diisi, penutup hilang semua): judul acara ditulis di
+ *   isi, bukan di kepala halaman: garis `====`, "Acara 102  Tolak Peluru
+ *   Putra · KU 12", "Final · 07.00 WIB", garis `====`, dengan penanda
+ *   halaman. Judul itu satu blok dengan heat pertama supaya tidak tertinggal
+ *   sendiri di bawah halaman.
  *
  * Tiap heat (judul dan tabelnya) satu blok `.utuh`: bila tidak muat di sisa
  * halaman, pindah utuh ke halaman berikutnya; tabel yang lebih panjang dari
@@ -24,10 +30,14 @@
  * Pengaturan > Istilah (F15-22); "Lint." dan "Urut" tetap selama labelnya
  * paket Indonesia.
  *
- * @var array<string, mixed> $a     satu acara `BukuAcara::data()['acara']`
- * @var string               $belum "Daftar start dicetak setelah pembagian."
+ * @var array<string, mixed>                       $a       satu acara `BukuAcara::data()['acara']`
+ * @var string                                     $belum   "Daftar start dicetak setelah pembagian."
+ * @var App\Libraries\HariLomba\PilihanBukuAcara $pilihan
+ * @var string|null                                $garis   "====…" untuk acara bersambung, null = judul di kepala halaman
  */
 
+use App\Libraries\HariLomba\BingkaiBuku;
+use App\Libraries\HariLomba\BukuAcara;
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Istilah;
 
@@ -39,14 +49,22 @@ $sebutan = $a['beregu'] ? 'regu' : 'atlet';
 $isian   = '________';
 $rank    = '_____';
 $sel     = static fn (int $mm): string => ' width="' . $mm . 'mm"';
+// Judul acara bersambung (F17-36): dicetak sekali, di blok pertama.
+$judul = $garis === null ? '' : '<div class="judul-sambung" data-judul-sambung>' . BingkaiBuku::tanda((string) $a['kunci'])
+    . '<div class="garis">' . $garis . '</div><div class="tebal">' . esc(BukuAcara::judulAcara($a)) . '</div><div>' . esc(BukuAcara::babakAcara($a)) . '</div><div class="garis">' . $garis . '</div></div>';
 ?>
-<div data-acara="<?= esc($a['kunci'], 'attr') ?>" data-tata="<?= esc($a['tata'], 'attr') ?>">
+<div data-acara="<?= esc($a['kunci'], 'attr') ?>" data-tata="<?= esc($a['tata'], 'attr') ?>"<?= $garis === null ? '' : ' data-acara-sambung' ?>>
 <?php if (! $a['dibagi']) : ?>
-    <p class="belum" data-belum-dibagi><?= esc($belum) ?></p>
+    <div class="utuh">
+        <?= $judul ?>
+        <p class="belum" data-belum-dibagi><?= esc($belum) ?></p>
+    </div>
 <?php else : ?>
     <?php foreach ($a['seri'] as $s) : ?>
         <?php // Judul heat dan tabelnya satu blok: pindah halaman utuh bila muat satu halaman. ?>
         <div class="utuh">
+        <?= $judul ?>
+        <?php $judul = '' ?>
         <h3><?= esc(implode(' · ', array_filter([$s['judul'], count($s['peserta']) . ' ' . $sebutan]))) ?></h3>
         <?php if ($a['beregu']) : ?>
             <?php // Beregu cukup nama regu, tanpa anggota (F17-33, K359). ?>
@@ -100,7 +118,9 @@ $sel     = static fn (int $mm): string => ' width="' . $mm . 'mm"';
     <?php endforeach ?>
 
     <?php // Penutup satu blok: susulan, catatan petugas, dan paraf tidak terpisah halaman. ?>
+    <?php if ($pilihan->adaPenutup()) : ?>
     <div class="penutup" data-penutup-acara>
+        <?php if (! $pilihan->tanpaSusulan) : ?>
         <h3>Peserta tambahan / susulan</h3>
         <table class="data" data-susulan>
             <thead>
@@ -123,14 +143,20 @@ $sel     = static fn (int $mm): string => ' width="' . $mm . 'mm"';
                 <?php endfor ?>
             </tbody>
         </table>
+        <?php endif ?>
+        <?php if (! $pilihan->tanpaCatatan) : ?>
         <p class="catatan-petugas" data-catatan-petugas>Catatan petugas: ____________________________________________</p>
         <p>________________________________________________________________</p>
+        <?php endif ?>
+        <?php if (! $pilihan->tanpaParaf) : ?>
         <table class="paraf" data-paraf>
             <tr>
                 <td width="50%">Paraf juri: ____________________</td>
                 <td>Paraf wasit: ____________________</td>
             </tr>
         </table>
+        <?php endif ?>
     </div>
+    <?php endif ?>
 <?php endif ?>
 </div>

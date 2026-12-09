@@ -18,7 +18,7 @@ use Throwable;
  *
  * Bentuk menu (K305 butir 1 dan 2, F15-37): sidebar terang sekitar 15 butir
  * menurut tahap acara. Dasbor; Hari lomba: Jadwal pertandingan, Heat dan
- * lintasan, Juri dan wasit, Daftar ulang, BIB; Hasil: Hasil lomba, Buku Lomba,
+ * lintasan, Buku Acara, Juri dan wasit, Daftar ulang, BIB; Hasil: Hasil lomba, Buku Lomba,
  * Videotron, Laporan akhir; Pendaftaran: Pendaftaran, Atlet, Sekolah, Rekap;
  * Situs: Konten halaman publik; di bagian bawah sidebar Pengaturan
  * (`KELOMPOK_BAWAH`). Selama pendaftaran belum ditutup kelompok Pendaftaran
@@ -51,7 +51,7 @@ use Throwable;
  * cukup ditulis di `BerandaPengaturanController::daftarHalaman()`. Ikon
  * barunya ditulis juga di penanda `ikon-sprite` di bawah lalu `npm run bangun`.
  *
- * ikon-sprite: layout-dashboard calendar-clock list-ordered clipboard-pen check tag
+ * ikon-sprite: layout-dashboard calendar-clock list-ordered clipboard-pen check tag book-open-check
  * ikon-sprite: trophy monitor-play file-text book-open inbox users landmark chart-column globe settings
  * ikon-sprite: notebook-pen user-cog external-link log-out panel-left menu
  */
@@ -86,6 +86,8 @@ final class MenuAdmin
             // Jadwal pertandingan (F9-07), heat dan lintasan (F9-08).
             ['label' => 'Jadwal pertandingan', 'ikon' => 'calendar-clock', 'alamat' => 'admin/jadwal-pertandingan'],
             ['label' => 'Heat dan lintasan', 'ikon' => 'list-ordered', 'alamat' => 'admin/seri'],
+            // Buku Acara per hari, satu atau beberapa hari, bisa ramping (F17-36, K362).
+            ['label' => 'Buku Acara', 'ikon' => 'book-open-check', 'alamat' => 'admin/buku-acara'],
             // Lembar juri (F9-09), isian wasit (F13-02, K223), rekap juara per UPP (F15-17, K276; sebutan dari Istilah, K321).
             ['label' => 'Juri dan wasit', 'ikon' => 'clipboard-pen', 'alamat' => 'admin/juri', 'tab' => [
                 ['label' => 'Lembar juri', 'alamat' => 'admin/juri'],

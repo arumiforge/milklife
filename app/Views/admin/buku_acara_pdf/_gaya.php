@@ -9,7 +9,8 @@
  * ukuran (judul tebal); catatan kecil satu ukuran. Pindah halaman: `.utuh`
  * (judul heat dan tabelnya) dan `.penutup` tidak dipotong bila muat satu
  * halaman; baris sesi jadwal tidak tertinggal di bawah halaman dan catatan
- * "Waktu dalam WIB." ikut baris terakhir tabel.
+ * "Waktu dalam WIB." ikut baris terakhir tabel. Acara bersambung (F17-36):
+ * `.judul-sambung` judul acara di isi, berjarak dari acara sebelumnya.
  *
  * @var float|int $ukuran ukuran huruf isi (pt)
  * @var float|int $kecil  ukuran huruf catatan kecil (pt)
@@ -40,3 +41,5 @@ h3 { font-family: couriernew; font-size: <?= $ukuran ?>pt; font-weight: bold; ma
 .catatan-petugas { margin-top: 5mm; }
 table.paraf { width: 100%; margin-top: 7mm; }
 table.paraf td { padding: 0; }
+.judul-sambung { margin-top: 6mm; line-height: 1.3; }
+.judul-sambung .garis { white-space: nowrap; }
