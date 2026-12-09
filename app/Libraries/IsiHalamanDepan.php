@@ -905,11 +905,15 @@ final class IsiHalamanDepan
 
         $juaraUmum = [];
 
-        foreach (Klasemen::hitung($peringkat, MetodeKlasemen::metode(), MetodeKlasemen::poin(), MetodeKlasemen::susunan()) as $klasemen) {
+        $susunan   = MetodeKlasemen::susunan();
+
+        // Klasemen sementara (F17-10, K337): tiga teratas tanpa sebutan juara umum.
+        foreach (Klasemen::tandaiStatus(Klasemen::hitung($peringkat, MetodeKlasemen::metode(), MetodeKlasemen::poin(), $susunan), $susunan, $hasil->nomorBelumSelesai(), MetodeKlasemen::status()) as $klasemen) {
             $juaraUmum[] = [
-                'kunci' => $klasemen['kunci'],
-                'label' => $klasemen['label'],
-                'baris' => array_values(array_filter($klasemen['baris'], static fn (array $b): bool => $b['juara_umum'] !== null)),
+                'kunci'     => $klasemen['kunci'],
+                'label'     => $klasemen['label'],
+                'sementara' => $klasemen['sementara'],
+                'baris'     => array_values(array_filter($klasemen['baris'], static fn (array $b): bool => $klasemen['sementara'] ? $b['peringkat'] <= 3 : $b['juara_umum'] !== null)),
             ];
         }
 

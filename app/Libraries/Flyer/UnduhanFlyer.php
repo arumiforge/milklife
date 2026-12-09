@@ -227,6 +227,15 @@ final class UnduhanFlyer
             throw new FlyerDitolak('Belum ada juara dari nomor yang sudah terbit. Terbitkan hasil Final dulu di Hasil lomba.');
         }
 
+        // Juara umum belum ditetapkan selama klasemen sementara (F17-10, K337).
+        $final = array_filter($semua, static fn (array $k): bool => empty($k['sementara']));
+
+        if ($final === []) {
+            throw new FlyerDitolak('Klasemen masih sementara, jadi juara umum belum ditetapkan. Flyer juara umum bisa dibuat setelah semua nomor selesai, atau setelah klasemen difinalkan di Pengaturan > Hasil.');
+        }
+
+        $semua = $final;
+
         $poin   = MetodeKlasemen::metode() === Klasemen::POIN;
         $acara  = IdentitasAcara::namaSeri();
         $jpg    = [];

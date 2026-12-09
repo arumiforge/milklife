@@ -345,7 +345,8 @@ final class PapanVideotron
                 $baris[] = array_filter($b, static fn (mixed $nilai): bool => is_scalar($nilai) || $nilai === null);
             }
 
-            $daftar[] = ['kunci' => (string) $klasemen['kunci'], 'label' => (string) $klasemen['label'], 'metode' => $metode, 'baris' => $baris];
+            // Klasemen sementara (F17-10, K337): tanpa juara umum, judul slide berbeda.
+            $daftar[] = ['kunci' => (string) $klasemen['kunci'], 'label' => (string) $klasemen['label'], 'metode' => $metode, 'sementara' => ! empty($klasemen['sementara']), 'baris' => $baris];
         }
 
         return $daftar;

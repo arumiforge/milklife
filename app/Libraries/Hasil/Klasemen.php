@@ -2,6 +2,8 @@
 
 namespace App\Libraries\Hasil;
 
+use App\Libraries\Istilah;
+
 /**
  * Klasemen sekolah per kelompok umur (F11-02, K172 butir 2, menggantikan per
  * jenjang K124) dengan metode yang dipilih admin (F9-11, K140 butir 7a). Tanpa
@@ -54,6 +56,17 @@ final class Klasemen
      * Banyak peringkat yang diberi poin.
      */
     public const PERINGKAT_POIN = 8;
+
+    /**
+     * Status klasemen (F17-10, K337) di Pengaturan > Hasil.
+     *
+     * @var array<string, string>
+     */
+    public const STATUS = [
+        'otomatis'  => 'Otomatis: final setelah semua nomor selesai',
+        'sementara' => 'Tahan sebagai klasemen sementara',
+        'final'     => 'Final sekarang',
+    ];
 
     /**
      * Nama medali juara I–III: kunci hitungan klasemen, berkas gambar
@@ -180,6 +193,86 @@ final class Klasemen
         }
 
         return $hasil;
+    }
+
+    /**
+     * Tandai klasemen sementara atau final (F17-10, K337). Murni.
+     *
+     * Klasemen sementara selama ada nomor yang dilombakan di klasemen itu
+     * yang belum punya hasil Final terbit (status `otomatis`), atau selama
+     * admin menahannya (`sementara`); `final` memfinalkannya lebih awal.
+     * Klasemen sementara tidak punya juara umum (`juara_umum` null di semua
+     * baris), peringkat sekolah tetap.
+     *
+     * @param array<string, array<string, mixed>>                                 $klasemen `hitung()`
+     * @param list<array{kunci: string, label: string, kelompok_umur_id: list<int>}> $susunan  `susunan()`
+     * @param list<array{kelompok_umur_id: int, kelompok_umur: string}>             $belum    nomor yang belum selesai
+     *
+     * @return array<string, array<string, mixed>> tiap klasemen ditambah `sementara` dan `belum` (banyak nomor belum selesai)
+     */
+    public static function tandaiStatus(array $klasemen, array $susunan, array $belum, string $status = 'otomatis'): array
+    {
+        $peta = [];
+
+        foreach ($susunan as $s) {
+            foreach ($s['kelompok_umur_id'] as $id) {
+                $peta[(int) $id] = $s['kunci'];
+            }
+        }
+
+        $hitung = [];
+
+        foreach ($belum as $n) {
+            $kuId  = (int) $n['kelompok_umur_id'];
+            $grup  = $peta[$kuId] ?? self::kunci($kuId > 0 ? [$kuId] : [], (string) $n['kelompok_umur']);
+            $hitung[$grup] = ($hitung[$grup] ?? 0) + 1;
+        }
+
+        foreach ($klasemen as $kunci => $k) {
+            $sisa      = $hitung[(string) $kunci] ?? 0;
+            $sementara = match ($status) {
+                'final'     => false,
+                'sementara' => true,
+                default     => $sisa > 0,
+            };
+
+            if ($sementara) {
+                foreach ($k['baris'] as $i => $b) {
+                    $k['baris'][$i]['juara_umum'] = null;
+                }
+            }
+
+            $klasemen[$kunci] = $k + ['sementara' => $sementara, 'belum' => $sisa];
+        }
+
+        return $klasemen;
+    }
+
+    /**
+     * Ada klasemen sementara (F17-10, K337)?
+     *
+     * @param array<string, array<string, mixed>> $klasemen `tandaiStatus()`
+     */
+    public static function adaSementara(array $klasemen): bool
+    {
+        return in_array(true, array_map(static fn (array $k): bool => ! empty($k['sementara']), $klasemen), true);
+    }
+
+    /**
+     * Kalimat klasemen sementara satu klasemen (F17-10, K337), mis. "Klasemen
+     * sementara: 3 nomor belum selesai. Juara umum ditetapkan setelah semua
+     * nomor selesai."
+     *
+     * @param array<string, mixed> $k satu klasemen `tandaiStatus()`
+     */
+    public static function teksSementara(array $k, string $label = 'web'): string
+    {
+        $juara = $label === 'laporan' ? Istilah::laporan('juara_umum') : Istilah::web('juara_umum');
+        $belum = (int) ($k['belum'] ?? 0);
+
+        return $belum > 0
+            ? 'Klasemen sementara: ' . $belum . ' nomor belum selesai. ' . $juara . ' ditetapkan setelah semua nomor selesai.'
+            : 'Klasemen sementara. ' . $juara . ' ditetapkan setelah panitia memfinalkan klasemen.';
     }
 
     /**

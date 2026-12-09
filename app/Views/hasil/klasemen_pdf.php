@@ -30,13 +30,14 @@ $judul = [
 <?= PdfHariLomba::gaya(9.5) ?>
 </head>
 <body>
-<?= PdfHariLomba::kepala('KLASEMEN SEKOLAH', Istilah::laporan('juara_umum') . ' per kelompok umur') ?>
+<?= PdfHariLomba::kepala(App\Libraries\Hasil\Klasemen::adaSementara($klasemen) ? 'KLASEMEN SEMENTARA' : 'KLASEMEN SEKOLAH', Istilah::laporan('juara_umum') . ' per kelompok umur') ?>
 <p class="keterangan"><?= esc($keterangan) ?> Dihitung dari babak Final<?= $publik ? ' nomor yang hasilnya sudah diterbitkan' : ' semua nomor, termasuk yang belum diterbitkan' ?>.</p>
 <?php if ($klasemen === []) : ?>
     <p class="kosong">Belum ada juara.</p>
 <?php endif ?>
 <?php foreach ($klasemen as $jenjang) : ?>
     <h2><?= esc(Istilah::kelompokUmur($jenjang['label'], 'laporan')) ?></h2>
+    <?php if (! empty($jenjang['sementara'])) : ?><p class="keterangan" data-klasemen-sementara><?= esc(App\Libraries\Hasil\Klasemen::teksSementara($jenjang, 'laporan')) ?></p><?php endif ?>
     <table class="data">
         <thead>
             <tr>

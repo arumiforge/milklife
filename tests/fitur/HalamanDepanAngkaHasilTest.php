@@ -131,6 +131,13 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
         $this->assertStringContainsString('medali-perak.webp', (string) $xpath->query('//*[@data-hasil-juara-umum]//li[2]/img[@data-medali-juara-umum="2"]')->item(0)?->getAttribute('src'));
         $umum = array_map($this->teksSimpul(...), iterator_to_array($xpath->query('//*[@data-hasil-juara-umum]//li')));
         $this->assertStringStartsWith('1. SD KARANGAN SATU 1', $umum[0]);
+        // Masih ada nomor yang belum terbit: klasemen sementara, tanpa sebutan juara umum (F17-10, K337).
+        $this->assertSame('Klasemen sementara KU 10', trim((string) $xpath->query('//*[@data-hasil-juara-umum]//h3')->item(0)?->textContent));
+        $this->assertSame('Hasil dan klasemen sementara', trim((string) $xpath->query('//h2[@id="judul-hasil"]')->item(0)?->textContent));
+
+        // Klasemen difinalkan admin: juara umum.
+        setting('Klasemen.status', 'final');
+        $xpath = $this->xpathDari($this->get('/'));
         $this->assertStringStartsWith('Juara umum ', trim((string) $xpath->query('//*[@data-hasil-juara-umum]//h3')->item(0)?->textContent));
 
         // Istilah paket Internasional (F15-13): judul juara umum dan kelompok umur.

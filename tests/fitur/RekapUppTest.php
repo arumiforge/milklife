@@ -112,6 +112,8 @@ final class RekapUppTest extends UjiBasisData
 
     public function testJuaraUmumDiUppTerakhir(): void
     {
+        // Data uji memuat nomor yang belum selesai: klasemen difinalkan admin supaya juara umum tampil (F17-10, K337).
+        setting('Klasemen.status', 'final');
         $this->siapkanRekap();
         $rekap = (new RekapUpp())->rekap($this->upp['sabtu']);
 
@@ -129,6 +131,8 @@ final class RekapUppTest extends UjiBasisData
 
     public function testHalamanPanelDanTautanJadwal(): void
     {
+        // Data uji memuat nomor yang belum selesai: klasemen difinalkan admin supaya juara umum tampil (F17-10, K337).
+        setting('Klasemen.status', 'final');
         $this->siapkanRekap();
 
         $halaman = $this->bukaSebagaiAdmin('admin/rekap-upp?upp=' . $this->upp['rabu']);

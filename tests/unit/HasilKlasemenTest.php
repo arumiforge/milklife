@@ -257,4 +257,30 @@ final class HasilKlasemenTest extends CIUnitTestCase
         $this->assertNull(MetodeKlasemen::urai('7,5,4'));
         $this->assertNull(MetodeKlasemen::urai('7,5,4,3,2,1,0,-1'));
     }
+
+    public function testTandaiStatusSementaraTanpaJuaraUmum(): void
+    {
+        $klasemen = Klasemen::hitung([self::piala(1, 'SD A', '1', 1), self::piala(2, 'SD B', '2', 1), self::piala(1, 'SD C', '3', 2)]);
+        $kunci    = array_keys($klasemen);
+        $belum    = [['kelompok_umur_id' => 1, 'kelompok_umur' => 'KU 8']];
+
+        // Otomatis: KU yang masih punya nomor belum selesai sementara, yang lain final.
+        $hasil = Klasemen::tandaiStatus($klasemen, [], $belum);
+        $this->assertSame([true, 1, [null, null]], [$hasil[$kunci[0]]['sementara'], $hasil[$kunci[0]]['belum'], array_column($hasil[$kunci[0]]['baris'], 'juara_umum')]);
+        $this->assertSame([1, 2], array_column($hasil[$kunci[0]]['baris'], 'peringkat'), 'Peringkat sekolah tetap.');
+        $this->assertSame([false, 0, [1]], [$hasil[$kunci[1]]['sementara'], $hasil[$kunci[1]]['belum'], array_column($hasil[$kunci[1]]['baris'], 'juara_umum')]);
+        $this->assertTrue(Klasemen::adaSementara($hasil));
+
+        // Gabungan KU: nomor belum selesai di salah satu KU menahan seluruh klasemen gabungan.
+        $susunan = [['kunci' => 'gabung', 'label' => 'KU 8 dan KU 10', 'kelompok_umur_id' => [1, 2]]];
+        $gabung  = Klasemen::tandaiStatus(Klasemen::hitung([self::piala(1, 'SD A', '1', 2)], Klasemen::MEDALI, Klasemen::POIN_BAWAAN, $susunan), $susunan, $belum);
+        $this->assertTrue($gabung['gabung']['sementara']);
+
+        // Admin: final memfinalkan lebih awal, sementara menahan walau semua selesai.
+        $this->assertFalse(Klasemen::adaSementara(Klasemen::tandaiStatus($klasemen, [], $belum, 'final')));
+        $tahan = Klasemen::tandaiStatus($klasemen, [], [], 'sementara');
+        $this->assertSame([true, 0], [$tahan[$kunci[1]]['sementara'], $tahan[$kunci[1]]['belum']]);
+        $this->assertStringContainsString('setelah panitia memfinalkan klasemen', Klasemen::teksSementara($tahan[$kunci[1]]));
+        $this->assertStringContainsString('1 nomor belum selesai', Klasemen::teksSementara($hasil[$kunci[0]]));
+    }
 }

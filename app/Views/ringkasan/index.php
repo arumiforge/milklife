@@ -87,7 +87,7 @@ if ($galeri) {
                     'gambar' => 'gambar/keadaan/kosong-hasil.webp',
                     'ikon'   => 'hourglass',
                     'judul'  => 'Juara umum belum ada',
-                    'teks'   => 'Juara umum tampil setelah panitia menerbitkan hasil babak Final.',
+                    'teks'   => 'Juara umum ditetapkan setelah semua nomor selesai dan hasilnya diterbitkan. Sementara itu, lihat klasemen sementara di halaman Klasemen.',
                 ]) ?>
             </div>
         <?php else : ?>

@@ -31,6 +31,21 @@ final class MetodeKlasemen
     }
 
     /**
+     * Status klasemen (F17-10, K337): `otomatis`, `sementara`, atau `final`.
+     */
+    public static function status(): string
+    {
+        $status = (string) setting('Klasemen.status');
+
+        return isset(Klasemen::STATUS[$status]) ? $status : 'otomatis';
+    }
+
+    public static function simpanStatus(string $status): void
+    {
+        setting('Klasemen.status', isset(Klasemen::STATUS[$status]) ? $status : 'otomatis');
+    }
+
+    /**
      * Poin peringkat 1–8 tersimpan; bawaan bila tersimpan rusak.
      *
      * @return list<int>

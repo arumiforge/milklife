@@ -1189,7 +1189,41 @@ final class HasilLomba
      */
     public function klasemen(bool $hanyaTerbit = false): array
     {
-        return Klasemen::hitung($this->juara($hanyaTerbit, Klasemen::PERINGKAT_POIN), MetodeKlasemen::metode(), MetodeKlasemen::poin(), MetodeKlasemen::susunan($this->db));
+        $susunan = MetodeKlasemen::susunan($this->db);
+
+        // Klasemen sementara sampai semua nomornya selesai, tanpa juara umum (F17-10, K337).
+        return Klasemen::tandaiStatus(
+            Klasemen::hitung($this->juara($hanyaTerbit, Klasemen::PERINGKAT_POIN), MetodeKlasemen::metode(), MetodeKlasemen::poin(), $susunan),
+            $susunan,
+            $this->nomorBelumSelesai(),
+            MetodeKlasemen::status(),
+        );
+    }
+
+    /**
+     * Nomor klasemen yang belum selesai (F17-10, K337): dilombakan, bukan nomor
+     * komponen, sudah punya babak, tetapi belum punya babak Final atau hasilnya
+     * belum terbit. Nomor tanpa babak sama sekali tidak dihitung.
+     *
+     * @return list<array{id: int, nama: string, kelompok_umur_id: int, kelompok_umur: string}>
+     */
+    public function nomorBelumSelesai(): array
+    {
+        $belum = [];
+
+        foreach ($this->daftarNomor() as $ku) {
+            foreach ($ku['nomor'] as $n) {
+                if (! $n['dilombakan'] || $n['gabung_ke'] !== null || $n['babak'] === 0) {
+                    continue;
+                }
+
+                if (! $n['final'] || $n['terbit_pada'] === null) {
+                    $belum[] = ['id' => $n['id'], 'nama' => $n['nama'], 'kelompok_umur_id' => $ku['id'], 'kelompok_umur' => $ku['nama']];
+                }
+            }
+        }
+
+        return $belum;
     }
 
     /**

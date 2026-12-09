@@ -9,6 +9,9 @@
  * Istilah (F15-13): "Juara umum", kelompok umur (KU), dan kata kategori di
  * nama nomor memakai label web Pengaturan > Istilah.
  *
+ * Klasemen sementara (F17-10, K337): selama belum final kartu berjudul
+ * "Klasemen sementara" berisi tiga teratas, tanpa sebutan juara umum.
+ *
  * Mode arsip (F15-03, `$arsip`): judul "Juara umum" dan kartu juara umum per
  * jenjang saja, tanpa daftar "Baru diterbitkan"; bagian ini tepat di bawah pembuka.
  *
@@ -39,7 +42,7 @@ $namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
         <div class="flex flex-col items-center gap-4 text-center">
             <div>
                 <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris><?= $arsip ? 'Champions' : 'Results' ?></p>
-                <h2 id="judul-hasil" class="judul-keterangan mt-2"><?= $arsip ? esc(App\Libraries\Istilah::web('juara_umum')) . ' tiap jenjang' : 'Hasil dan juara umum terbaru' ?></h2>
+                <h2 id="judul-hasil" class="judul-keterangan mt-2"><?= $arsip ? esc(App\Libraries\Istilah::web('juara_umum')) . ' tiap jenjang' : (in_array(true, array_column($hasilTerbaru['juara_umum'], 'sementara'), true) ? 'Hasil dan klasemen sementara' : 'Hasil dan juara umum terbaru') ?></h2>
             </div>
             <?php // Di ponsel satu baris: satu tombol berteks, lainnya ikon (K175). ?>
             <?= komponen('deret_tombol', ['tombol' => [
@@ -56,7 +59,7 @@ $namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
                 ?>
                 <?php foreach ($hasilTerbaru['juara_umum'] as $jenjang) : ?>
                     <article class="rounded-2xl bg-primary-900 p-5 text-white shadow-angkat" aria-labelledby="hasil-umum-<?= esc($jenjang['kunci'], 'attr') ?>">
-                        <h3 id="hasil-umum-<?= esc($jenjang['kunci'], 'attr') ?>" class="flex items-center gap-2 text-lg font-extrabold"><?= $piala !== '' ? $piala : ikon('medal', 'text-oranye-400') ?><?= esc(App\Libraries\Istilah::web('juara_umum')) ?> <?= esc($ku($jenjang['label'])) ?></h3>
+                        <h3 id="hasil-umum-<?= esc($jenjang['kunci'], 'attr') ?>" class="flex items-center gap-2 text-lg font-extrabold"><?= $piala !== '' ? $piala : ikon('medal', 'text-oranye-400') ?><?= ! empty($jenjang['sementara']) ? 'Klasemen sementara' : esc(App\Libraries\Istilah::web('juara_umum')) ?> <?= esc($ku($jenjang['label'])) ?></h3>
                         <ol class="mt-4 space-y-2">
                             <?php foreach ($jenjang['baris'] as $b) : ?>
                                 <li class="flex items-center gap-3 rounded-xl bg-white/10 p-3">
