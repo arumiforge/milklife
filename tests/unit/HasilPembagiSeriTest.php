@@ -320,4 +320,28 @@ final class HasilPembagiSeriTest extends CIUnitTestCase
         $this->assertNotSame(array_keys($bagi), array_keys(PembagiSeri::bagiLapangan($kunci, 100)), 'Benih lain, urutan lain.');
         $this->assertNotSame($kunci, array_keys($bagi), 'Urutan diacak.');
     }
+
+    public function testKodeAcakBerpolaDanKodeLama(): void
+    {
+        // Rapikan isian admin (F17-03, K332): huruf besar, tanpa spasi; angka kode lama tetap diterima.
+        $this->assertSame('112-3', PembagiSeri::rapikanKode(' 112 - 3 '));
+        $this->assertSame('B45-1', PembagiSeri::rapikanKode('b45-1'));
+        $this->assertSame('777', PembagiSeri::rapikanKode('0777'));
+
+        foreach (['', '112-', '-3', '112-3-1', '112/3', '112-12345', 'ABCDEFGHI-1', '0', '99999999999'] as $salah) {
+            $this->assertNull(PembagiSeri::rapikanKode($salah), 'Isian "' . $salah . '"');
+        }
+
+        // Kode yang sama selalu angka pengacak yang sama; kode lain berbeda; kode lama apa adanya.
+        $this->assertSame(PembagiSeri::benihDariKode('112-1'), PembagiSeri::benihDariKode('112-1'));
+        $this->assertNotSame(PembagiSeri::benihDariKode('112-1'), PembagiSeri::benihDariKode('112-2'));
+        $this->assertGreaterThan(0, PembagiSeri::benihDariKode('112-1'));
+        $this->assertSame(777, PembagiSeri::benihDariKode('777'));
+
+        // Nomor acakan berikutnya.
+        $this->assertSame('112-1', PembagiSeri::kodeBerikut('112', null));
+        $this->assertSame('112-3', PembagiSeri::kodeBerikut('112', '112-2'));
+        $this->assertSame('112-1', PembagiSeri::kodeBerikut('112', '1834920571'), 'Kode lama: mulai dari 1.');
+        $this->assertSame('112-1', PembagiSeri::kodeBerikut('112', '108-4'), 'Kode acara berganti: mulai dari 1.');
+    }
 }

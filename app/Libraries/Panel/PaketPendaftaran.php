@@ -1195,7 +1195,7 @@ final class PaketPendaftaran
      *
      * @param array<string, mixed> $b
      *
-     * @return array{jumlah_seri: int|null, lolos_q: int|null, lolos_q_kecil: int|null, benih: int|null, seri_dikunci_pada: string|null}
+     * @return array{jumlah_seri: int|null, lolos_q: int|null, lolos_q_kecil: int|null, benih: int|null, kode_acak: string|null, seri_dikunci_pada: string|null}
      */
     private static function seriBabak(array $b): array
     {
@@ -1207,6 +1207,8 @@ final class PaketPendaftaran
             'lolos_q'           => self::angkaKecil($b['lolos_q'] ?? null, 0),
             'lolos_q_kecil'     => self::angkaKecil($b['lolos_q_kecil'] ?? null, 0),
             'benih'             => $benih,
+            // Kode acak berpola (F17-03); paket lama tanpa kode = angka benih.
+            'kode_acak'         => $benih !== null && is_string($b['kode_acak'] ?? null) ? PembagiSeri::rapikanKode($b['kode_acak']) : null,
             'seri_dikunci_pada' => $kunci,
         ];
     }
@@ -1271,7 +1273,7 @@ final class PaketPendaftaran
                 'nomor_acara' => $b['nomor_acara'],
                 // Seri dan lintasan (F9-08).
                 'jumlah_seri' => $b['jumlah_seri'], 'lolos_q' => $b['lolos_q'], 'lolos_q_kecil' => $b['lolos_q_kecil'],
-                'benih' => $b['benih'], 'seri_dikunci_pada' => $b['seri_dikunci_pada'],
+                'benih' => $b['benih'], 'kode_acak' => $b['kode_acak'] ?? null, 'seri_dikunci_pada' => $b['seri_dikunci_pada'],
                 // Isian laporan (F15-14): angin per heat dan daftar ketinggian.
                 'angin_seri' => $b['angin_seri'] ?? null, 'ketinggian' => $b['ketinggian'] ?? null,
                 'hasil' => $hasil[(int) $b['id']] ?? [],

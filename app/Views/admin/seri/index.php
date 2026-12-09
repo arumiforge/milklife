@@ -30,6 +30,7 @@
  * @var array<string, list<array<string, mixed>>> $tidak      KU => nomor tidak dilombakan (F11-03)
  * @var bool               $adaNomor   sudah ada nomor lomba
  * @var array<int, string> $peringatan id nomor => peringatan batas peserta (F11-03)
+ * @var array<int, int>    $tertinggal id babak pertama => atlet Lunas yang belum masuk heat (F17-03, K332)
  * @var bool               $tampil     sakelar `HalamanDepan.tampil_seri`
  * @var list<string>       $hari       'Y-m-d' yang punya babak sudah dibagi
  */
@@ -166,6 +167,13 @@ $kelasTd = 'px-3 py-2 align-top';
                     'atribut' => ['id' => 'ringkas-cara-start'],
                 ]) ?>
             <?php endif ?>
+            <?php if ($tertinggal !== []) : ?>
+                <?= komponen('peringatan', [
+                    'jenis'   => 'peringatan',
+                    'isi'     => '<strong class="font-semibold text-gray-900">' . count($tertinggal) . ' babak punya atlet Lunas yang belum masuk heat (' . array_sum($tertinggal) . ' atlet).</strong> <span class="text-gray-700">Babaknya bertanda "belum masuk heat" di kolom Status. Buka babaknya untuk melihat nama dan menambahkannya.</span>',
+                    'atribut' => ['id' => 'ringkas-tertinggal'],
+                ]) ?>
+            <?php endif ?>
             <?php if ($peringatan !== []) : ?>
                 <?= komponen('peringatan', [
                     'jenis'   => 'peringatan',
@@ -225,6 +233,9 @@ $kelasTd = 'px-3 py-2 align-top';
                                 </td>
                                 <td class="<?= $kelasTd ?> max-sm:[grid-area:status] max-sm:py-0.5" data-tanpa-ringkas data-saring="<?= esc($k['saring'], 'attr') ?>" data-order="<?= esc($k['saring'], 'attr') ?>">
                                     <?= komponen('lencana', ['label' => $k['label'], 'warna' => $k['warna'], 'atribut' => ['data-tanpa-cara-start' => $cara === null]]) ?>
+                                    <?php if (isset($tertinggal[$b['id']])) : ?>
+                                        <a href="<?= site_url('admin/seri/babak/' . $b['id']) ?>#tertinggal" class="mt-0.5 flex items-center gap-1 text-xs font-semibold text-yellow-800 underline" data-tertinggal-baris="<?= $tertinggal[$b['id']] ?>"><?= ikon('triangle-alert', 'size-3.5 shrink-0') ?><?= $tertinggal[$b['id']] ?> belum masuk heat</a>
+                                    <?php endif ?>
                                     <?php if ($k['saring'] === 'Menunggu babak sebelumnya' && $r['sebelum'] !== null) : ?>
                                         <span class="mt-0.5 block text-xs text-gray-600">dari <?= esc(Istilah::babak($r['sebelum']['nama'])) ?></span>
                                     <?php endif ?>

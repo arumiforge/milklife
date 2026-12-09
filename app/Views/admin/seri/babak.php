@@ -7,7 +7,9 @@
  * (babak pertama acak penuh dengan paling banyak 3 atlet satu sekolah per
  * seri, K196; terlipat bila tidak bisa dipakai), geser peserta antarseri
  * dan lintasan (satu formulir untuk semua), tambah satu peserta ke heat
- * yang sudah dibagi (F17-02, K331), dan kunci daftar seri. Peserta
+ * yang sudah dibagi (F17-02, K331), kotak kuning atlet Lunas yang belum
+ * masuk babak pertama dengan tombol tambah cepat dan kode acak berpola
+ * (F17-03, K332), dan kunci daftar seri. Peserta
  * tiap heat berupa daftar bernomor urut otomatis, 3 kolom di desktop, 2 di
  * tablet, 1 di ponsel (F13-12, K232). Data dari `Admin\SeriController::babak()`.
  *
@@ -37,6 +39,8 @@
  * @var array{seri: int, lintasan: int}        $saran       `SeriLintasan::tempatKosong()`
  * @var array<string, string>                  $galatTambah galat Tambah peserta: `kunci`, `tempat`
  * @var array<string, mixed>                   $isianTambah isian Tambah peserta yang dikembalikan saat ada galat
+ * @var list<array{kunci: string, nama: string, sekolah: string, nomor_dada: string|null, hadir: bool}> $tertinggal `SeriLintasan::tertinggal()` (F17-03, K332)
+ * @var string                                 $kodeBerikut kode acak berikutnya, misalnya 112-3 (F17-03, K332)
  */
 
 use App\Libraries\Hasil\CaraStart;
@@ -106,7 +110,7 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
             <div class="min-w-0">
                 <h2 id="judul-ringkas-babak" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($namaBabak) ?></h2>
                 <p class="text-sm text-gray-600"><?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?> · <?= $babak['peserta'] ?> <?= $beregu ? 'regu' : 'peserta' ?><?= $babak['jumlah_seri'] === null ? '' : ' · ' . ($namaSeri === null ? 'satu daftar' : $babak['jumlah_seri'] . ' ' . mb_strtolower($namaSeri)) ?></p>
-                <p class="text-sm text-gray-600">Cara start: <strong data-cara-start="<?= esc($cara ?? '', 'attr') ?>"><?= $cara === null ? 'belum diatur' : esc(CaraStart::LABEL[$cara]) ?></strong></p>
+                <p class="text-sm text-gray-600">Cara start: <strong data-cara-start="<?= esc($cara ?? '', 'attr') ?>"><?= $cara === null ? 'belum diatur' : esc(CaraStart::LABEL[$cara]) ?></strong><?php if ($babak['dibagi'] > 0 && $babak['kode_acak'] !== null) : ?> · Kode acak: <strong data-kode-acak><?= esc($babak['kode_acak']) ?></strong><?php endif ?></p>
             </div>
             <?= $babak['dikunci']
                 ? komponen('lencana', ['label' => 'Dikunci', 'warna' => 'hijau', 'ikon' => 'lock'])
@@ -160,6 +164,35 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
         </div>
     </section>
 
+    <?php if ($tertinggal !== []) : ?>
+        <?php
+        // Atlet Lunas yang belum masuk babak pertama (F17-03, K332), dengan tombol tambah cepat ke tempat kosong yang disarankan.
+        $bisaTambah = ! $babak['dikunci'] && $cara !== null;
+        ob_start();
+        ?>
+        <p><?= $bisaTambah ? 'Tekan Tambah untuk memasukkannya ke ' . esc(SeriLintasan::teksTempat($babak, $saran)) . ', tempat kosong yang disarankan, atau pilih tempat lain di Tambah peserta di bawah.' : ($babak['dikunci'] ? 'Daftar heat sudah dikunci. Buka kuncinya dulu di bawah, tambahkan atletnya, lalu kunci lagi.' : 'Atur cara start nomor ini dulu.') ?></p>
+        <ul class="mt-2 max-h-80 space-y-1.5 overflow-y-auto" data-daftar-tertinggal>
+            <?php foreach ($tertinggal as $t) : ?>
+                <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/70 px-2.5 py-1.5" data-tertinggal="<?= esc($t['kunci'], 'attr') ?>">
+                    <span class="min-w-0 break-words text-gray-900"><?php if (! $beregu && ($t['nomor_dada'] ?? '') !== '') : ?><span class="tabular-nums text-gray-600"><?= esc($t['nomor_dada']) ?></span> · <?php endif ?><strong class="font-semibold"><?= esc($t['nama']) ?></strong> – <?= esc($t['sekolah']) ?><?php if ($daftarUlang && ! $t['hadir']) : ?> <span class="text-yellow-800" data-belum-hadir>(belum ditandai hadir)</span><?php endif ?></span>
+                    <?php if ($bisaTambah) : ?>
+                        <form action="<?= site_url('admin/seri/babak/' . $babak['id'] . '/tambah') ?>" method="post" class="shrink-0">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="kunci" value="<?= esc($t['kunci'], 'attr') ?>">
+                            <input type="hidden" name="seri" value="<?= $saran['seri'] ?>">
+                            <input type="hidden" name="lintasan" value="<?= $saran['lintasan'] ?>">
+                            <?= komponen('tombol', ['label' => 'Tambah', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'ringkas', 'ikon' => 'user-plus', 'atribut' => ['aria-label' => 'Tambah ' . $t['nama'] . ' ke ' . SeriLintasan::teksTempat($babak, $saran)]]) ?>
+                        </form>
+                    <?php endif ?>
+                </li>
+            <?php endforeach ?>
+        </ul>
+        <?php $isiTertinggal = (string) ob_get_clean(); ?>
+        <div id="tertinggal" data-tertinggal-babak="<?= count($tertinggal) ?>">
+            <?= komponen('peringatan', ['jenis' => 'peringatan', 'judul' => count($tertinggal) . ' ' . ($beregu ? 'regu' : 'atlet') . ' Lunas nomor ini belum masuk ' . mb_strtolower($namaSeri ?? 'daftar'), 'isi' => $isiTertinggal]) ?>
+        </div>
+    <?php endif ?>
+
     <?php if ($pelanggaran !== []) : ?>
         <div data-pelanggaran-sekolah>
             <?= komponen('peringatan', ['jenis' => 'peringatan', 'judul' => 'Lebih dari 3 atlet satu sekolah dalam satu heat', 'isi' => esc(SeriLintasan::teksPelanggaran($pelanggaran) . '. Batasnya paling banyak ' . PembagiSeri::BATAS_SEKOLAH . ' atlet satu sekolah per heat. Bila sekolah itu memang punya banyak atlet, tambah banyak heat lalu bagi ulang, atau geser atletnya. Bila tidak mungkin, biarkan: atletnya sudah dibagi serata mungkin.')]) ?>
@@ -180,13 +213,10 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
                 Semua start bersama tanpa lintasan, urut BIB. Bila perlu, bagi ke beberapa kelompok; peringkatnya tetap gabungan semua kelompok. Tanpa batas sekolah.
             <?php elseif ($cara === CaraStart::LAPANGAN) : ?>
                 <?= $pertama ? 'Peserta diambil dari pendaftaran Lunas nomor ini' : 'Peserta babak ini dipilih panitia lewat Susun babak berikut di ' . esc($babak['sebelum']['nama']) ?>, lalu disusun menjadi satu daftar urutan tampil yang diacak, tanpa heat dan tanpa kelompok.
-                Setiap acakan punya kode acak yang disimpan, jadi pembagian yang sama bisa diulang persis.
             <?php elseif ($pertama) : ?>
                 Peserta diambil dari pendaftaran Lunas nomor ini, lalu diacak penuh ke heat yang sama rata. Satu sekolah paling banyak <?= PembagiSeri::BATAS_SEKOLAH ?> atlet dalam satu heat; bila tidak mungkin, atletnya dibagi serata mungkin dan Anda diberi peringatan. Lintasannya juga diacak.
-                Setiap acakan punya kode acak yang disimpan, jadi pembagian yang sama bisa diulang persis.
             <?php else : ?>
                 Peserta babak ini dipilih panitia lewat Susun babak berikut di <?= esc($babak['sebelum']['nama']) ?>. Bagi ulang memakai urutan peringkat <?= esc($babak['sebelum']['nama']) ?> dan urutan lintasan <?= esc($aturan['urutan']) ?>.
-                Setiap acakan punya kode acak yang disimpan, jadi pembagian yang sama bisa diulang persis.
             <?php endif ?>
         </p>
         <?php if ($cara === null) : ?>
@@ -209,15 +239,18 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
                         <?= komponen('isian', ['label' => 'Banyak kelompok', 'nama' => 'jumlah_seri', 'tipe' => 'number', 'nilai' => (string) ($babak['jumlah_seri'] ?? 1), 'bantuan' => 'Bawaan 1: semua peserta start bersama. Isi 2 atau lebih bila lintasan tidak muat; peserta dibagi berurutan menurut BIB.', 'atribut' => ['min' => 1, 'max' => PembagiSeri::SERI_MAKSIMAL, 'inputmode' => 'numeric']]) ?>
                     </div>
                 <?php else : ?>
-                <details class="rounded-lg border border-gray-200 p-3">
-                    <summary class="min-h-11 cursor-pointer content-center text-sm font-semibold text-gray-900">Pilihan lanjutan</summary>
-                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                        <?php if ($cara === CaraStart::LINTASAN) : ?>
-                            <?= komponen('isian', ['label' => 'Banyak heat', 'nama' => 'jumlah_seri', 'tipe' => 'number', 'bantuan' => 'Bila kosong, dipakai jumlah heat paling sedikit yang muat (' . $aturan['tempat'] . ' lintasan per heat).', 'atribut' => ['min' => 1, 'max' => PembagiSeri::SERI_MAKSIMAL, 'inputmode' => 'numeric']]) ?>
-                        <?php endif ?>
-                        <?= komponen('isian', ['label' => 'Kode acak', 'nama' => 'benih', 'tipe' => 'number', 'nilai' => '', 'bantuan' => 'Angka ini menentukan hasil acakan. Isi angka yang sama untuk mengulang pembagian yang persis sama. Bila kosong, dipakai kode baru.' . ($babak['benih'] === null ? '' : ' Kode terakhir: ' . $babak['benih'] . '.'), 'atribut' => ['min' => 1, 'inputmode' => 'numeric']]) ?>
+                    <?php // Kode acak berpola (F17-03, K332): kode acara, tanda minus, nomor acakan. ?>
+                    <div class="max-w-md" data-isian-kode-acak>
+                        <?= komponen('isian', ['label' => 'Kode acak', 'nama' => 'kode_acak', 'nilai' => '', 'bantuan' => 'Kosongkan untuk acakan baru dengan kode ' . $kodeBerikut . '. Untuk mengulang pembagian yang persis sama, isi kode yang pernah dipakai' . ($babak['dibagi'] > 0 && $babak['kode_acak'] !== null ? ', misalnya kode sekarang ' . $babak['kode_acak'] : '') . '; hasilnya sama selama pesertanya sama. Pola kode: kode acara, tanda minus, lalu nomor acakan (' . SeriLintasan::awalanKode($babak) . '-1, ' . SeriLintasan::awalanKode($babak) . '-2, dan seterusnya).', 'atribut' => ['placeholder' => $kodeBerikut, 'autocomplete' => 'off', 'maxlength' => 13, 'spellcheck' => 'false']]) ?>
                     </div>
-                </details>
+                    <?php if ($cara === CaraStart::LINTASAN) : ?>
+                        <details class="rounded-lg border border-gray-200 p-3">
+                            <summary class="min-h-11 cursor-pointer content-center text-sm font-semibold text-gray-900">Pilihan lanjutan</summary>
+                            <div class="mt-3 max-w-md">
+                                <?= komponen('isian', ['label' => 'Banyak heat', 'nama' => 'jumlah_seri', 'tipe' => 'number', 'bantuan' => 'Bila kosong, dipakai jumlah heat paling sedikit yang muat (' . $aturan['tempat'] . ' lintasan per heat).', 'atribut' => ['min' => 1, 'max' => PembagiSeri::SERI_MAKSIMAL, 'inputmode' => 'numeric']]) ?>
+                            </div>
+                        </details>
+                    <?php endif ?>
                 <?php endif ?>
                 <?= komponen('tombol', ['label' => $babak['dibagi'] > 0 ? 'Bagi ulang' : 'Bagi otomatis', 'tipe' => 'submit', 'ikon' => 'shuffle']) ?>
             </form>

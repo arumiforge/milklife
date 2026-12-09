@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 9 Desember 2026 (F17-02 tambah peserta heat, K331)
+Diperbarui: 9 Desember 2026 (F17-02 selesai; F17-03 atlet belum masuk heat dan kode acak berpola, K332)
 
 ## Sedang berjalan
 
@@ -9,7 +9,8 @@ Diperbarui: 9 Desember 2026 (F17-02 tambah peserta heat, K331)
 | Tugas | Status | Catatan |
 |---|---|---|
 | F17-01 Hasil gabungan Trilomba dari nomor komponen ([berkas](tugas/F17-01-gabungan-trilomba.md), K330) | menunggu tinjauan | Satu migrasi `2026-12-09-120000_TambahGabungNomor`. Langkah admin setelah deploy ada di berkas tugas bagian Catatan. Harus terpasang sebelum UPP 16.00 Rabu 9 Desember. |
-| F17-02 Tambah peserta ke heat yang sudah dibagi ([berkas](tugas/F17-02-tambah-peserta-heat.md), K331) | menunggu tinjauan | Tanpa migrasi. Kartu **Tambah peserta** di halaman heat satu babak; daftar harus belum dikunci. |
+| F17-02 Tambah peserta ke heat yang sudah dibagi ([berkas](tugas/F17-02-tambah-peserta-heat.md), K331) | selesai | #423. Tanpa migrasi. Kartu **Tambah peserta** di halaman heat satu babak; daftar harus belum dikunci. |
+| F17-03 Atlet belum masuk heat dan kode acak berpola ([berkas](tugas/F17-03-tertinggal-kode-acak.md), K332) | menunggu tinjauan | Satu migrasi `2026-12-09-130000_TambahKodeAcakBabak` (kolom `babak.kode_acak`). |
 
 Tahap 15 dan 16 menunggu deploy.
 
