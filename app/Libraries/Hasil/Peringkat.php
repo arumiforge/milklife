@@ -105,6 +105,18 @@ final class Peringkat
     }
 
     /**
+     * Jenis hasil untuk pilihan keterangan satu nomor: nomor yang diisi per
+     * percobaan (jarak, juga komponen Trilomba jarak, F17-11) memakai
+     * keterangan nomor jarak (NM dan r).
+     *
+     * @param array<string, mixed> $nomor `HasilLomba::nomor()`
+     */
+    public static function jenisKeterangan(array $nomor): string
+    {
+        return Percobaan::dipakai($nomor) ? JenisHasil::JARAK : (string) ($nomor['jenis_hasil'] ?? '');
+    }
+
+    /**
      * Arti kode keterangan untuk keterangan halaman dan PDF hasil satu nomor.
      * NM dan r hanya disebut di nomor jarak (F11-05).
      */

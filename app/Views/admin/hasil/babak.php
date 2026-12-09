@@ -21,6 +21,10 @@
  * `JadwalPertandingan::periksa()` juga menerima `05/12/2026`. Jam mulai memakai
  * `komponen('isian_jam')` (24 jam `07.00`, `aset/js/isian-jam.js`, K217).
  *
+ * F17-11: komponen Trilomba jarak menampilkan percobaan dari Isian wasit di
+ * bawah kotak komponennya, seperti nomor jarak; prestasi komponen boleh
+ * diubah di sini.
+ *
  * F15-14: angin per heat di samping nama heat, angin tiap lompatan dan
  * tanda O/X/P Lompat Tinggi di bawah prestasi; diisi di Isian wasit, di sini
  * hanya ditampilkan.
@@ -63,6 +67,7 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\LompatTinggi;
+use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\PeringkatGabungan;
 use App\Libraries\Hasil\UrutPeringkat;
@@ -219,7 +224,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                 <?php if ($multi) : ?>Tulis waktu lari seperti 7,00 dan jarak dalam meter seperti 4,25. Poin tiap komponen dicari di tabel skor. Prestasi yang berada di antara dua baris memakai baris yang lebih buruk. Komponen kosong bernilai 0.<?php endif ?>
                 Isi hasil dari rekap wasit: <?= $gabungan ? '' : 'peringkat, ' ?><?= $pakaiLintasan ? 'lintasan' : 'urutan tampil' ?>, urutan tiba, dan prestasi. Tombol Isi peringkat dari prestasi membantu mengurutkan peringkat dari prestasi yang sudah diisi; periksa hasilnya, karena peringkat yang disimpan adalah keputusan wasit dan boleh diubah. Peringkat yang sama boleh.<?php if ($multi) : ?> Total poin dihitung dari tabel skor saat disimpan; tombol memakai total yang sudah tersimpan.<?php endif ?><?php if ($nomor['jenis_hasil'] === JenisHasil::WAKTU && ! empty($nomor['waktu_tangan'])) : ?> Waktu tangan dibulatkan ke atas ke 0,1 detik saat disimpan (12,34 menjadi 12,4).<?php endif ?>
                 Pilih DNS (tidak start), DNF (tidak finis), atau DQ (diskualifikasi) untuk peserta tanpa peringkat; peringkatnya dikosongkan saat disimpan. Untuk DQ, tulis pasalnya bila ada, misalnya TR16.8.
-                <?php if ($nomor['jenis_hasil'] === JenisHasil::JARAK) : ?>Pilih NM bila tidak ada lompatan atau lemparan sah; NM terisi sendiri bila semua percobaan di Isian wasit gagal (X). Pilih r bila peserta mundur: peringkatnya tetap boleh diisi.<?php endif ?>
+                <?php if (Percobaan::dipakai($nomor)) : ?>Pilih NM bila tidak ada lompatan atau lemparan sah; NM terisi sendiri bila semua percobaan di Isian wasit gagal (X). Pilih r bila peserta mundur: peringkatnya tetap boleh diisi.<?php endif ?>
                 <?php if ($final) : ?>Peringkat 1 sampai 3 di Final menjadi juara dan dihitung di klasemen juara umum.<?php endif ?>
             </p>
         </details>
@@ -314,6 +319,10 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                                 <?php if ($r !== null && $r['prestasi'] !== '') : ?>
                                                     <p class="mt-1 text-xs<?= $r['luar'] !== null ? ' font-semibold text-yellow-800' : ' text-gray-600' ?>" data-poin-komponen><?= $r['poin'] ?> poin<?= $r['luar'] !== null ? ', di luar tabel' : '' ?></p>
                                                 <?php endif ?>
+                                                <?php // Percobaan komponen Trilomba jarak dari Isian wasit (F17-11), hanya ditampilkan. ?>
+                                                <?php if ($h['percobaan'] !== null) : ?>
+                                                    <p class="mt-1 text-xs text-gray-600" data-percobaan>Percobaan: <?= esc(implode(' / ', array_map(static fn (string $p): string => $p === '' ? '–' : $p, $h['percobaan_teks']))) ?></p>
+                                                <?php endif ?>
                                             </td>
                                         <?php endforeach ?>
                                         <td class="px-3 py-3 text-end font-semibold text-gray-900" data-total-poin data-nilai="<?= $h['prestasi'] === null ? '' : (int) $h['prestasi'] ?>">
@@ -343,7 +352,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                         <label class="sr-only" for="<?= $id ?>-keterangan">Keterangan <?= esc($h['nama']) ?></label>
                                         <select class="<?= $kelasKotak(false) ?>" id="<?= $id ?>-keterangan" name="hasil[<?= $h['id'] ?>][keterangan]" data-kotak="keterangan">
                                             <option value="">–</option>
-                                            <?php foreach (Peringkat::pilihan($nomor['jenis_hasil']) as $kode => $arti) : ?>
+                                            <?php foreach (Peringkat::pilihan(Peringkat::jenisKeterangan($nomor)) as $kode => $arti) : ?>
                                                 <option value="<?= $kode ?>" title="<?= esc($arti, 'attr') ?>"<?= $nilai($h, 'keterangan', (string) $h['keterangan']) === $kode ? ' selected' : '' ?>><?= esc(Istilah::kode($kode)) ?></option>
                                             <?php endforeach ?>
                                         </select>

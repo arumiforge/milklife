@@ -342,8 +342,8 @@ final class HasilLomba
      * `seri` dan `lintasan` (F9-08): seri dan lintasan atau urutan tampil;
      * `null` bila babak belum dibagi.
      *
-     * F9-09: `percobaan` prestasi tiap percobaan (nomor jarak; `null` bila
-     * tidak dicatat), `percobaan_teks` teksnya sepanjang jumlah percobaan
+     * F9-09: `percobaan` prestasi tiap percobaan (nomor jarak dan komponen
+     * Trilomba jarak, F17-11; `null` bila tidak dicatat), `percobaan_teks` teksnya sepanjang jumlah percobaan
      * nomor, `seperseribu` waktu dalam seperseribu detik, `prestasi_isian`
      * teks untuk kotak isian (dengan seperseribu bila ada), `versi` penanda
      * perubahan baris.
@@ -379,7 +379,8 @@ final class HasilLomba
         $komponen    = $nomor['jenis_hasil'] === JenisHasil::MULTI ? (array) ($nomor['komponen'] ?? []) : [];
 
         $jenisHasil = (string) $nomor['jenis_hasil'];
-        $jarak      = $jenisHasil === JenisHasil::JARAK;
+        // Percobaan: nomor jarak dan komponen Trilomba jarak (F17-11).
+        $jarak      = Percobaan::dipakai($nomor);
         $jumlahP    = (int) ($nomor['jumlah_percobaan'] ?? Percobaan::BAWAAN);
         $tangan     = $jenisHasil === JenisHasil::WAKTU && ($nomor['waktu_tangan'] ?? false) === true;
         $anginCoba  = Angin::perLompatan($nomor);
@@ -810,8 +811,12 @@ final class HasilLomba
      *   `percobaan`, percobaan tersimpan dipertahankan selama prestasinya
      *   tidak diubah.
      * - `komponen`: kode komponen => teks prestasi (poin multi-lomba, F9-10).
+     *   Komponen Trilomba jarak (F17-11): bila `percobaan` dikirim, prestasi
+     *   komponennya jarak sah terbaik dan `komponen` diabaikan; tanpa
+     *   `percobaan`, percobaan tersimpan dipertahankan selama prestasi
+     *   komponennya tidak diubah.
      * - `keterangan`: DNS, DNF, DQ, NM, r, atau kosong. NM dan r hanya untuk
-     *   nomor jarak (F11-05). NM dipilih otomatis bila semua percobaan X dan
+     *   nomor jarak dan komponen Trilomba jarak (F11-05, F17-11). NM dipilih otomatis bila semua percobaan X dan
      *   dibuang bila ada percobaan sah; NM dengan prestasi tanpa percobaan
      *   ditolak.
      * - `pasal`: pasal diskualifikasi, misalnya TR16.8 (F11-05); disimpan
@@ -908,7 +913,9 @@ final class HasilLomba
 
         $tangan = $jenis === JenisHasil::WAKTU && $nomor['waktu_tangan'];
 
-        $galat = $this->transaksi(function () use ($siap, $sekarang, $babakId, $tangan, $otomatis, $nomor): array {
+        $kodeJarak = Percobaan::komponenJarak($nomor)['kode'] ?? null;
+
+        $galat = $this->transaksi(function () use ($siap, $sekarang, $babakId, $tangan, $otomatis, $nomor, $kodeJarak): array {
             $this->kunciBabak($babakId);
 
             $kini    = [];
@@ -928,8 +935,11 @@ final class HasilLomba
                 $data = $s['data'];
 
                 // Prestasi tidak diubah di halaman hasil: percobaan tersimpan tetap,
-                // juga percobaan tanpa lompatan sah (NM, F11-05).
-                $sama = $data['prestasi'] === null ? $lama['prestasi'] === null : $lama['prestasi'] !== null && (int) $lama['prestasi'] === $data['prestasi'];
+                // juga percobaan tanpa lompatan sah (NM, F11-05). Komponen
+                // Trilomba jarak (F17-11) membandingkan prestasi komponennya, bukan poin.
+                $sama = $kodeJarak !== null
+                    ? (TabelSkor::bacaRincian($lama['rincian'])[$kodeJarak]['prestasi'] ?? null) === (TabelSkor::bacaRincian($data['rincian'])[$kodeJarak]['prestasi'] ?? null)
+                    : ($data['prestasi'] === null ? $lama['prestasi'] === null : $lama['prestasi'] !== null && (int) $lama['prestasi'] === $data['prestasi']);
 
                 if (! $s['percobaan'] && $lama['percobaan'] !== null && $sama) {
                     $data['percobaan'] = $lama['percobaan'];
@@ -1293,11 +1303,27 @@ final class HasilLomba
         $rincian   = null;
         $percobaan = null;
         $ribu      = null;
-        $adaCoba   = $jenis === JenisHasil::JARAK && is_array($baris['percobaan'] ?? null);
+        $adaCoba   = Percobaan::dipakai($nomor) && is_array($baris['percobaan'] ?? null);
         $nm        = false;
 
         if ($jenis === JenisHasil::MULTI) {
-            $hitung   = TabelSkor::hitung($nomor['komponen'], $barisSkor, is_array($baris['komponen'] ?? null) ? $baris['komponen'] : []);
+            $isianK = is_array($baris['komponen'] ?? null) ? $baris['komponen'] : [];
+
+            // Komponen Trilomba jarak (F17-11): prestasi komponen = jarak sah terbaik dari percobaan.
+            if ($adaCoba) {
+                $coba = Percobaan::urai($baris['percobaan'], (int) $nomor['jumlah_percobaan']);
+
+                if ($coba['galat'] !== null) {
+                    return ['galat' => $coba['galat']];
+                }
+
+                $kode      = Percobaan::komponenJarak($nomor)['kode'] ?? '';
+                $isianK    = [$kode => Prestasi::tulis($coba['percobaan'] === null ? null : Percobaan::terbaik($coba['percobaan']), JenisHasil::JARAK)];
+                $percobaan = Percobaan::tulis($coba['percobaan']);
+                $nm        = Percobaan::semuaGagal($coba['percobaan'], (int) $nomor['jumlah_percobaan']);
+            }
+
+            $hitung   = TabelSkor::hitung($nomor['komponen'], $barisSkor, $isianK);
             $prestasi = ['nilai' => $hitung['total'], 'galat' => $hitung['galat'] === [] ? null : implode(' ', $hitung['galat'])];
             $rincian  = $hitung['total'] === null ? null : TabelSkor::tulisRincian($hitung['rincian']);
         } elseif ($adaCoba) {
@@ -1326,7 +1352,7 @@ final class HasilLomba
         $keterangan = Peringkat::keterangan($baris['keterangan'] ?? null);
         $pasal      = Peringkat::pasal($baris['pasal'] ?? null);
 
-        if ($keterangan !== null && $jenis !== JenisHasil::JARAK && in_array($keterangan, Peringkat::HANYA_JARAK, true)) {
+        if ($keterangan !== null && Peringkat::jenisKeterangan($nomor) !== JenisHasil::JARAK && in_array($keterangan, Peringkat::HANYA_JARAK, true)) {
             return ['galat' => 'Keterangan ' . $keterangan . ' hanya untuk nomor lompat dan lempar. Pilih DNS, DNF, atau DQ.'];
         }
 

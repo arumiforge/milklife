@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Libraries\Hasil\CaraStart;
+use App\Libraries\Hasil\DataTabelSkor;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Hasil\StatusNomor;
@@ -188,10 +189,11 @@ class NomorLombaModel extends Model
      * @param array<string, string>                 $isian           Hasil `rapikanIsian()`.
      * @param list<int|string>                      $idKelompokUmur  ID kelompok umur yang ada.
      * @param array<int, list<string>>              $tabelSkor       ID tabel skor => kode komponennya (jenis hasil multi).
+     * @param array<int, list<array{kode: string, nama: string, jenis: string}>> $komponenTabel ID tabel skor => komponennya, untuk percobaan komponen Trilomba jarak (F17-11).
      *
      * @return array<string, string> nama kotak => pesan yang menyebut cara memperbaikinya; kosong bila benar
      */
-    public static function periksaIsian(array $isian, array $idKelompokUmur, array $tabelSkor = []): array
+    public static function periksaIsian(array $isian, array $idKelompokUmur, array $tabelSkor = [], array $komponenTabel = []): array
     {
         $galat = [];
 
@@ -231,10 +233,8 @@ class NomorLombaModel extends Model
             $galat['cara_start'] = 'Cara start belum benar. Pilih Heat dan lintasan, Start bersama, atau Lapangan.';
         }
 
-        // Percobaan lompat/lempar (F9-09): kosong = 3. Jenis hasil kosong = ditebak dari nama.
-        $jenisHasil = ($isian['jenis_hasil'] ?? '') === '' ? JenisHasil::tebak($isian['nama']) : $isian['jenis_hasil'];
-
-        if ($jenisHasil === JenisHasil::JARAK && ($isian['jumlah_percobaan'] ?? '') !== ''
+        // Percobaan lompat/lempar (F9-09) dan komponen Trilomba jarak (F17-11): kosong = 3.
+        if (self::pakaiPercobaan($isian, $komponenTabel) && ($isian['jumlah_percobaan'] ?? '') !== ''
             && self::angka($isian['jumlah_percobaan'], 1, Percobaan::MAKSIMAL) === null) {
             $galat['jumlah_percobaan'] = 'Banyak percobaan harus angka 1 sampai ' . Percobaan::MAKSIMAL . ', misalnya 3. Kosongkan untuk memakai 3 percobaan.';
         }
@@ -259,14 +259,38 @@ class NomorLombaModel extends Model
     }
 
     /**
+     * Nomor ini diisi per percobaan (F9-09, F17-11)? Jenis hasil jarak, atau
+     * poin multi-lomba dengan tepat satu komponen jarak (komponen Trilomba
+     * Lompat Jauh atau Tolak Peluru, `Percobaan::komponenJarak()`). Jenis
+     * hasil kosong = ditebak dari nama.
+     *
+     * @param array<string, string>                                             $isian
+     * @param array<int, list<array{kode: string, nama: string, jenis: string}>> $komponenTabel ID tabel skor => komponennya
+     */
+    public static function pakaiPercobaan(array $isian, array $komponenTabel = []): bool
+    {
+        $jenisHasil = ($isian['jenis_hasil'] ?? '') === '' ? JenisHasil::tebak((string) ($isian['nama'] ?? '')) : $isian['jenis_hasil'];
+
+        if ($jenisHasil !== JenisHasil::MULTI) {
+            return $jenisHasil === JenisHasil::JARAK;
+        }
+
+        $tabel    = (string) ($isian['tabel_skor_id'] ?? '');
+        $komponen = ctype_digit($tabel) ? DataTabelSkor::pilihKomponen($komponenTabel[(int) $tabel] ?? [], $isian['komponen_skor'] ?? '') : [];
+
+        return Percobaan::komponenJarak(['jenis_hasil' => JenisHasil::MULTI, 'komponen' => $komponen]) !== null;
+    }
+
+    /**
      * Ubah isian yang sudah benar menjadi nilai kolom. Kolom yang kosong
      * menjadi `null`; `urutan` kosong juga `null` (pengendali yang mengisinya).
      *
-     * @param array<string, string> $isian Hasil `rapikanIsian()` yang lolos `periksaIsian()`.
+     * @param array<string, string>                                             $isian         Hasil `rapikanIsian()` yang lolos `periksaIsian()`.
+     * @param array<int, list<array{kode: string, nama: string, jenis: string}>> $komponenTabel ID tabel skor => komponennya (`pakaiPercobaan()`).
      *
      * @return array<string, int|string|null>
      */
-    public static function untukDisimpan(array $isian): array
+    public static function untukDisimpan(array $isian, array $komponenTabel = []): array
     {
         $angka      = static fn (string $nilai): ?int => $nilai === '' ? null : (int) $nilai;
         $jenisHasil = JenisHasil::sah($isian['jenis_hasil'] ?? null) ? $isian['jenis_hasil'] : JenisHasil::tebak($isian['nama']);
@@ -290,8 +314,8 @@ class NomorLombaModel extends Model
             'biaya_beregu'     => $isian['biaya_beregu'] === '' ? null : angka_rupiah($isian['biaya_beregu']),
             'urutan'           => $angka($isian['urutan']),
             'aktif'            => $isian['aktif'] === '1' ? 1 : 0,
-            // Aturan nomor lompat/lempar (F9-09), hanya untuk jenis hasil jarak.
-            'jumlah_percobaan' => $jenisHasil === JenisHasil::JARAK ? $angka($isian['jumlah_percobaan'] ?? '') : null,
+            // Aturan nomor lompat/lempar (F9-09): jenis hasil jarak, juga komponen Trilomba jarak (F17-11).
+            'jumlah_percobaan' => self::pakaiPercobaan($isian, $komponenTabel) ? $angka($isian['jumlah_percobaan'] ?? '') : null,
             'pemecah_seri'     => ($isian['pemecah_seri'] ?? '1') === '0' && $jenisHasil === JenisHasil::JARAK ? 0 : 1,
             // Status nomor dan batas peserta (F11-03); alasan hanya disimpan untuk nomor yang tidak dilombakan.
             'tidak_dilombakan'        => ($isian['tidak_dilombakan'] ?? '0') === '1' ? 1 : 0,

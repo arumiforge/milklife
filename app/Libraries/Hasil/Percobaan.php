@@ -14,6 +14,11 @@ namespace App\Libraries\Hasil;
  *
  * - Semua percobaan X = keterangan NM otomatis (`semuaGagal()`, F11-05).
  *
+ * - Komponen Trilomba (F17-11): nomor multi-lomba berisi tepat satu komponen
+ *   jarak (Lompat Jauh, Tolak Peluru) juga memakai percobaan
+ *   (`komponenJarak()`, `dipakai()`). Jarak sah terbaik menjadi prestasi
+ *   komponen, lalu poinnya dicari di tabel skor.
+ *
  * Disimpan di `hasil.percobaan` sebagai JSON, misalnya `[345,"X",350]`.
  *
  *     Percobaan::urai(['3,45', 'x', '3,50'], 3);
@@ -29,6 +34,37 @@ final class Percobaan
 
     public const GAGAL = 'X';
     public const LEWAT = '-';
+
+    /**
+     * Komponen jarak satu-satunya nomor multi-lomba (komponen Trilomba Lompat
+     * Jauh atau Tolak Peluru, F17-11), atau `null` bila nomor bukan multi,
+     * berisi lebih dari satu komponen, atau komponennya bukan jarak.
+     *
+     * @param array<string, mixed> $nomor `HasilLomba::nomor()` (`jenis_hasil`, `komponen`)
+     *
+     * @return array{kode: string, nama: string, jenis: string}|null
+     */
+    public static function komponenJarak(array $nomor): ?array
+    {
+        $komponen = ($nomor['jenis_hasil'] ?? null) === JenisHasil::MULTI && is_array($nomor['komponen'] ?? null) ? array_values($nomor['komponen']) : [];
+
+        if (count($komponen) !== 1 || ! is_array($komponen[0]) || ($komponen[0]['jenis'] ?? null) !== JenisHasil::JARAK || ! is_string($komponen[0]['kode'] ?? null)) {
+            return null;
+        }
+
+        return ['kode' => $komponen[0]['kode'], 'nama' => (string) ($komponen[0]['nama'] ?? $komponen[0]['kode']), 'jenis' => JenisHasil::JARAK];
+    }
+
+    /**
+     * Nomor ini diisi per percobaan? Nomor jarak, atau komponen Trilomba
+     * jarak (F17-11).
+     *
+     * @param array<string, mixed> $nomor `HasilLomba::nomor()`
+     */
+    public static function dipakai(array $nomor): bool
+    {
+        return ($nomor['jenis_hasil'] ?? null) === JenisHasil::JARAK || self::komponenJarak($nomor) !== null;
+    }
 
     /**
      * Banyak percobaan yang berlaku dari isi kolom (kosong atau di luar batas = bawaan).

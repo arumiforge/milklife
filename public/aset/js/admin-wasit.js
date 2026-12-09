@@ -21,8 +21,9 @@
  *   versi lain dan salinan lebih dari 7 hari dibuang. Peramban yang menolak
  *   `localStorage` (mode privat, penyimpanan penuh) tetap bisa menyimpan.
  * - Isian yang diubah lagi selama menyimpan tidak ditimpa jawaban server.
- * - Tombol X mengisi atau mengosongkan percobaan gagal (lompat/lempar). Kotak
- *   prestasi tanpa percobaan hanya bisa diisi selama percobaan kosong.
+ * - Tombol X mengisi atau mengosongkan percobaan gagal (lompat/lempar, juga
+ *   komponen Trilomba jarak, F17-11). Kotak prestasi (atau komponen) tanpa
+ *   percobaan hanya bisa diisi selama percobaan kosong.
  * - Isian laporan (F15-14): kotak angin heat (`[data-angin-seri]`, di luar
  *   kartu) ikut dikirim dengan heatnya dan ditandai belum tersimpan bila
  *   berubah; angin tiap lompatan dan tanda O/X/P Lompat Tinggi ada di kartu
@@ -135,7 +136,8 @@
     }
 
     function aturPrestasiJarak(kartu) {
-        var prestasi = kotakTeks(kartu, 'prestasi');
+        // Komponen Trilomba jarak (F17-11): kotak komponen tanpa percobaan, seperti kotak prestasi.
+        var prestasi = kotakTeks(kartu, 'prestasi') || kotakTeks(kartu, 'komponen');
         var percobaan = kartu.querySelectorAll('[data-isian-wasit="percobaan"]');
         if (!prestasi || percobaan.length === 0) {
             return;
@@ -210,8 +212,8 @@
                 terbaik.setAttribute('data-nilai', typeof baris.nilai === 'number' ? String(baris.nilai) : '');
             }
         }
-        // Komponen multi-lomba yang sudah tersimpan: total poinnya sudah terhitung (F15-27).
-        kartu.querySelectorAll('[data-isian-wasit="komponen"]').forEach(function (kotak) {
+        // Komponen multi-lomba (dan percobaannya, F17-11) yang sudah tersimpan: total poinnya sudah terhitung (F15-27).
+        kartu.querySelectorAll('[data-isian-wasit="komponen"], [data-isian-wasit="percobaan"]').forEach(function (kotak) {
             kotak.defaultValue = kotak.value;
         });
         aturPrestasiJarak(kartu);
@@ -254,9 +256,10 @@
         return (bib ? 'BIB ' + bib.textContent.trim() + ' ' : '') + (nama ? nama.textContent.trim() : '');
     }
 
-    // Komponen multi-lomba diubah tetapi belum tersimpan: total poin di layar belum baru.
+    // Komponen multi-lomba (atau percobaan komponen Trilomba jarak, F17-11) diubah
+    // tetapi belum tersimpan: total poin di layar belum baru.
     function totalBelumBaru(kartu) {
-        return Array.prototype.some.call(kartu.querySelectorAll('[data-isian-wasit="komponen"]'), function (kotak) {
+        return Array.prototype.some.call(kartu.querySelectorAll('[data-isian-wasit="komponen"], [data-isian-wasit="percobaan"]'), function (kotak) {
             return kotak.value !== kotak.defaultValue;
         });
     }

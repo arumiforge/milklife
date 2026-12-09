@@ -19,6 +19,11 @@
  * menggantinya; bila ada daftar dikunci atau hasil, cara start tidak bisa
  * diganti (diperiksa di server).
  *
+ * Banyak percobaan (F9-09) tampil untuk jenis hasil jarak dan untuk poin
+ * multi-lomba dengan tepat satu komponen jarak (komponen Trilomba Lompat
+ * Jauh atau Tolak Peluru, F17-11); tiap kotak komponen membawa jenisnya
+ * (`data-jenis`) untuk skrip.
+ *
  * @var CodeIgniter\View\View                                 $this
  * @var array<string, string>                                 $isian
  * @var array<string, mixed>|null                             $nomor        baris yang diubah; null untuk nomor baru
@@ -36,6 +41,8 @@ use App\Libraries\Hasil\JenisHasil;
 use App\Models\NomorLombaModel;
 
 $alamat  = 'admin/pengaturan/nomor-lomba';
+// Percobaan: nomor jarak dan komponen Trilomba jarak (F17-11).
+$pakaiCoba = NomorLombaModel::pakaiPercobaan($isian, array_map(static fn (array $t): array => $t['komponen'], $tabelSkor));
 $baru    = $nomor === null;
 $aksi    = $baru ? site_url($alamat) : site_url($alamat . '/' . (int) $nomor['id']);
 $kembali = site_url($alamat) . ($isian['kelompok_umur_id'] !== '' ? '?kelompok-umur=' . (int) $isian['kelompok_umur_id'] : '');
@@ -241,7 +248,7 @@ $judulBagian = 'px-1 text-sm font-bold text-gray-900';
                                     <?php foreach ($t['komponen'] as $k) : ?>
                                         <?php $idKotak = 'komponen-' . $idTabel . '-' . $k['kode']; ?>
                                         <label class="<?= $opsi ?>" for="<?= esc($idKotak, 'attr') ?>">
-                                            <input <?= str_replace('class="size-4 ', 'class="size-4 rounded ', $pilihan('komponen_skor')) ?> type="checkbox" name="komponen_skor[<?= $idTabel ?>][]" id="<?= esc($idKotak, 'attr') ?>" value="<?= esc($k['kode'], 'attr') ?>"
+                                            <input <?= str_replace('class="size-4 ', 'class="size-4 rounded ', $pilihan('komponen_skor')) ?> type="checkbox" name="komponen_skor[<?= $idTabel ?>][]" id="<?= esc($idKotak, 'attr') ?>" value="<?= esc($k['kode'], 'attr') ?>" data-jenis="<?= esc($k['jenis'], 'attr') ?>"
                                                 <?= (string) $idTabel === ($isian['tabel_skor_id'] ?? '') && in_array($k['kode'], $dicentang, true) ? 'checked' : '' ?>>
                                             <?= esc($k['nama']) ?>
                                         </label>
@@ -269,15 +276,15 @@ $judulBagian = 'px-1 text-sm font-bold text-gray-900';
                     <p id="cara_waktu-bantuan" class="<?= $bantuan ?>">Elektronik bila waktu diambil dari foto finis atau alat elektronik. Tangan bila juri memakai stopwatch: waktunya dibulatkan ke atas ke 0,1 detik saat disimpan (12,34 menjadi 12,4) dan hasilnya ditandai waktu tangan. Prestasi yang sudah tersimpan tidak diubah.</p>
                 </fieldset>
 
-                <?php // Aturan nomor lompat/lempar (F9-09): percobaan dan pemecah seri. ?>
-                <fieldset class="<?= $bagian ?>" id="bagian-percobaan"<?= ($isian['jenis_hasil'] ?? '') === JenisHasil::JARAK ? '' : ' hidden' ?>>
+                <?php // Aturan nomor lompat/lempar (F9-09): percobaan dan pemecah seri; juga komponen Trilomba jarak (F17-11). ?>
+                <fieldset class="<?= $bagian ?>" id="bagian-percobaan"<?= $pakaiCoba ? '' : ' hidden' ?>>
                     <legend class="<?= $judulBagian ?>">Percobaan lompat/lempar</legend>
                     <div class="grid gap-4 md:grid-cols-3">
                         <div>
                             <label for="jumlah_percobaan" class="<?= $label ?>">Banyak percobaan</label>
                             <input type="number" <?= $kotak('jumlah_percobaan') ?> id="jumlah_percobaan" name="jumlah_percobaan" min="1" max="<?= App\Libraries\Hasil\Percobaan::MAKSIMAL ?>" inputmode="numeric" placeholder="3"
                                 value="<?= esc($isian['jumlah_percobaan'] ?? '', 'attr') ?>" aria-describedby="<?= $jelas('jumlah_percobaan', 'jumlah_percobaan-bantuan') ?>">
-                            <p id="jumlah_percobaan-bantuan" class="<?= $bantuan ?>">Bila kosong, dipakai 3. Jarak tiap percobaan diisi di Isian wasit. Prestasinya adalah jarak sah terjauh.</p>
+                            <p id="jumlah_percobaan-bantuan" class="<?= $bantuan ?>">Bila kosong, dipakai 3. Lompat Jauh dan Tolak Peluru: 4. Trilomba: 2. Jarak tiap percobaan diisi di Isian wasit. Prestasinya adalah jarak sah terjauh.</p>
                             <?= $pesan('jumlah_percobaan') ?>
                         </div>
                         <?php // Sakelar pemecah seri disembunyikan sejak K197: peringkat diisi juri, kolomnya dibiarkan. ?>

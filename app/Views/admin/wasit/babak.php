@@ -12,7 +12,9 @@
  *   lintasan, peringkat, dan kedatangan, lalu waktu dan keterangan satu
  *   baris; nomor jarak percobaan (tombol X), lalu peringkat, terbaik, dan
  *   keterangan satu baris; nomor poin dan multi-lomba (komponen di atas)
- *   peringkat, poin atau total, dan keterangan satu baris. Pasal DQ tidak
+ *   peringkat, poin atau total, dan keterangan satu baris. Komponen
+ *   Trilomba jarak (F17-11): kotak percobaan dengan tombol X seperti nomor
+ *   jarak, baris poin di bawahnya, lalu total. Pasal DQ tidak
  *   diisi di sini. Kartu bernomor urut otomatis per heat (F13-12, K232).
  *   3 kartu per baris di layar lebar (`lg`), 1 di ponsel; selama panel foto
  *   terbuka di samping, kartu bergeser ke sisi lain (`data-panel-foto`).
@@ -69,6 +71,7 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\LompatTinggi;
+use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\UnduhanSeri;
 use App\Libraries\Hasil\UrutPeringkat;
@@ -84,6 +87,8 @@ $jadwal   = UnduhanSeri::jadwal($babak);
 // Nama nomor, KU, dan babak dengan label web Istilah (F15-22).
 $istilah  = ['babak' => Istilah::babak($babak['nama'])] + Istilah::nomor($nomor);
 $komponen = $jenis === JenisHasil::MULTI ? $nomor['komponen'] : [];
+// Komponen Trilomba jarak (F17-11): diisi per percobaan seperti nomor jarak, poinnya dari tabel skor.
+$kJarak   = Percobaan::komponenJarak($nomor);
 $bisaIsi  = $jenis !== JenisHasil::MULTI || $komponen !== [];
 $tangan   = $jenis === JenisHasil::WAKTU && ! empty($nomor['waktu_tangan']);
 // Kotak angka lapangan menurut jenis nomor (K239). Bila hanya peringkat, kotaknya ikut baris prestasi dan keterangan.
@@ -118,6 +123,7 @@ $petunjuk = match (true) {
     $tangan                       => 'Waktu tangan: tulis waktu stopwatch seperti 12,34, 12,4, atau 01\'05"1; dibulatkan ke atas ke 0,1 detik saat tersimpan.',
     $jenis === JenisHasil::WAKTU => 'Tulis waktu seperti 12,34, atau 01\'05"10 (boleh juga 1:05,10) mulai satu menit. Waktu foto finis boleh sampai seperseribu detik, misalnya 12,345.',
     $jenis === JenisHasil::JARAK => 'Tulis jarak tiap percobaan dalam meter, misalnya 3,45. Tekan X untuk percobaan gagal; kosongkan percobaan yang tidak dilakukan. Prestasinya jarak sah terjauh; bila semua X, keterangan NM terisi sendiri.',
+    $kJarak !== null              => 'Tulis jarak tiap percobaan dalam meter, misalnya 3,45. Tekan X untuk percobaan gagal; kosongkan percobaan yang tidak dilakukan. Jarak sah terjauh menjadi prestasi ' . $kJarak['nama'] . ', lalu poinnya dihitung dari tabel skor saat tersimpan. Bila semua X, keterangan NM terisi sendiri.',
     $jenis === JenisHasil::POIN  => 'Tulis poin akhir berupa angka bulat, misalnya 1250.',
     default                       => 'Tulis prestasi tiap komponen: waktu lari seperti 7,00 dan jarak dalam meter seperti 4,25. Poinnya dihitung dari tabel skor saat tersimpan.',
 };
@@ -125,7 +131,7 @@ $isiApa = match ($jenis) {
     JenisHasil::WAKTU => in_array('lintasan', $lapangan, true) ? 'lintasan, peringkat, kedatangan, dan waktu' : 'peringkat, kedatangan, dan waktu',
     JenisHasil::JARAK => $tinggi ? 'tanda tiap ketinggian, prestasi, dan peringkat' : 'tiap percobaan dan peringkat',
     JenisHasil::POIN  => 'peringkat dan poin',
-    default           => 'prestasi tiap komponen dan peringkat',
+    default           => $kJarak !== null ? 'tiap percobaan dan peringkat' : 'prestasi tiap komponen dan peringkat',
 };
 
 $kelasAngka = 'block h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-1 text-center text-lg font-bold text-gray-900 tabular-nums placeholder:font-normal placeholder:text-gray-400 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 aria-[invalid=true]:border-red-500 aria-[invalid=true]:bg-red-50';
@@ -164,7 +170,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
             <?php endif ?>
             <?php if (! $gabungan) : ?>Tombol Isi peringkat dari prestasi membantu mengurutkan peringkat dari <?= $jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi' ?> yang sudah diisi. Periksa hasilnya: peringkat yang disimpan adalah keputusan wasit dan boleh diubah.<?php endif ?> <?= esc($petunjuk) ?>
             Pilih DNS, DNF, atau DQ untuk peserta yang tidak start, tidak finis, atau didiskualifikasi.
-            <?php if ($jenis === JenisHasil::JARAK) : ?>Pilih r bila peserta mundur: prestasi sebelum mundur tetap dinilai.<?php endif ?>
+            <?php if (Percobaan::dipakai($nomor)) : ?>Pilih r bila peserta mundur: prestasi sebelum mundur tetap dinilai.<?php endif ?>
             <?php if ($anginHeat) : ?>Angin tiap heat boleh diisi untuk laporan, misalnya +1,2 atau -0,7, atau NWI bila tidak terukur.<?php endif ?>
             <?php if ($anginCoba) : ?>Angin tiap lompatan boleh diisi di bawah percobaannya, misalnya +1,2 atau -0,7, atau NWI.<?php endif ?>
         </p>
@@ -271,6 +277,8 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                     $angka  = static fn (string $k): string => $nilai($k, $p[$k] === null ? '' : (string) $p[$k]);
                                     $salah  = $ulang['galat'][$id] ?? null;
                                     $tanpaCoba = ! $tinggi && $jenis === JenisHasil::JARAK && $p['percobaan'] === null && $p['prestasi'] !== null;
+                                    // Komponen Trilomba jarak (F17-11) yang prestasinya diisi tanpa percobaan di halaman hasil.
+                                    $tanpaCoba = $tanpaCoba || ($kJarak !== null && $p['percobaan'] === null && ($p['rincian_isian'][$kJarak['kode']] ?? '') !== '');
                                     // Regu: nama regu dari kunci `r:<pendaftaran>:<regu>`; sekolah di baris kedua.
                                     $judul  = $beregu ? Regu::label(explode(':', (string) $p['kunci'], 3)[2] ?? '') : $p['nama'];
                                     $bib    = $beregu ? '' : (string) ($p['nomor_dada'] ?? '');
@@ -314,9 +322,9 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                     </div>
                                                 <?php endif ?>
                                             </fieldset>
-                                        <?php elseif ($jenis === JenisHasil::JARAK) : ?>
+                                        <?php elseif ($jenis === JenisHasil::JARAK || $kJarak !== null) : ?>
                                             <fieldset class="mt-2">
-                                                <legend class="<?= $label ?>">Percobaan (meter)</legend>
+                                                <legend class="<?= $label ?>"><?= $kJarak === null ? '' : esc($kJarak['nama']) . ': ' ?>Percobaan (meter)</legend>
                                                 <div class="grid grid-cols-3 gap-2">
                                                     <?php foreach ($p['percobaan_teks'] as $i => $teks) : ?>
                                                         <?php $teks = is_array($isi['percobaan'] ?? null) && is_string($isi['percobaan'][$i] ?? null) ? $isi['percobaan'][$i] : $teks; ?>
@@ -336,6 +344,14 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                         <?php endforeach ?>
                                                     <?php endif ?>
                                                 </div>
+                                                <?php if ($kJarak !== null) : ?>
+                                                    <?php $r = $p['rincian'][0] ?? null; ?>
+                                                    <?php if ($tanpaCoba) : ?>
+                                                        <label for="<?= $awal ?>-<?= esc($kJarak['kode'], 'attr') ?>" class="<?= $label ?> mt-2"><?= esc($kJarak['nama']) ?> tanpa percobaan (m)</label>
+                                                        <input type="text" id="<?= $awal ?>-<?= esc($kJarak['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($kJarak['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$kJarak['kode']] ?? null) ? $isi['komponen'][$kJarak['kode']] : ($p['rincian_isian'][$kJarak['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="4,25" class="<?= $kelasAngka ?> text-base" data-isian-wasit="komponen">
+                                                    <?php endif ?>
+                                                    <p class="mt-1 text-xs text-gray-600" data-poin-komponen="0"><?= $r === null || $r['prestasi'] === '' ? '' : esc($r['poin'] . ' poin' . ($r['luar'] !== null ? ', di luar tabel' : '')) ?></p>
+                                                <?php endif ?>
                                             </fieldset>
                                         <?php elseif ($jenis === JenisHasil::MULTI) : ?>
                                             <div class="mt-2 grid grid-cols-2 gap-2">
@@ -378,7 +394,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                 <label for="<?= $awal ?>-keterangan" class="<?= $label ?>">Keterangan</label>
                                                 <select id="<?= $awal ?>-keterangan" name="<?= $dasar ?>[keterangan]" class="<?= $kelasTeks ?>" data-isian-wasit="keterangan">
                                                     <option value="">Ada prestasi</option>
-                                                    <?php foreach (Peringkat::pilihan($jenis) as $kode => $arti) : ?>
+                                                    <?php foreach (Peringkat::pilihan(Peringkat::jenisKeterangan($nomor)) as $kode => $arti) : ?>
                                                         <option value="<?= $kode ?>"<?= $nilai('keterangan', (string) $p['keterangan']) === $kode ? ' selected' : '' ?>><?= esc(Istilah::kode($kode)) ?> – <?= esc($arti) ?></option>
                                                     <?php endforeach ?>
                                                 </select>

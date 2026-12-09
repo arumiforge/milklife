@@ -287,6 +287,33 @@ final class NomorLombaAturanTest extends CIUnitTestCase
         $this->assertSame([null, 1], [$data['jumlah_percobaan'], $data['pemecah_seri']]);
     }
 
+    public function testPercobaanKomponenTrilombaJarak(): void
+    {
+        // F17-11: multi-lomba dengan tepat satu komponen jarak memakai percobaan.
+        $komponen = [4 => [
+            ['kode' => 'lari-60', 'nama' => 'Lari 60 m', 'jenis' => 'waktu'],
+            ['kode' => 'lompat-jauh', 'nama' => 'Lompat Jauh', 'jenis' => 'jarak'],
+            ['kode' => 'tolak-peluru', 'nama' => 'Tolak Peluru', 'jenis' => 'jarak'],
+        ], 5 => [['kode' => 'tolak-peluru', 'nama' => 'Tolak Peluru', 'jenis' => 'jarak']]];
+        $tabel = array_map(static fn (array $k): array => array_column($k, 'kode'), $komponen);
+        $lj    = ['nama' => 'Trilomba - Lompat Jauh', 'jenis_hasil' => 'multi', 'tabel_skor_id' => '4', 'komponen_skor' => 'lompat-jauh'];
+
+        $this->assertTrue(NomorLombaModel::pakaiPercobaan(self::individu($lj), $komponen));
+        $this->assertTrue(NomorLombaModel::pakaiPercobaan(self::individu(['nama' => 'Lompat Jauh']), $komponen), 'Jenis hasil kosong ditebak dari nama.');
+        $this->assertFalse(NomorLombaModel::pakaiPercobaan(self::individu(['komponen_skor' => 'lari-60'] + $lj), $komponen));
+        $this->assertFalse(NomorLombaModel::pakaiPercobaan(self::individu(['komponen_skor' => 'lompat-jauh,tolak-peluru'] + $lj), $komponen));
+        $this->assertFalse(NomorLombaModel::pakaiPercobaan(self::individu(['komponen_skor' => ''] + $lj), $komponen), 'Kosong = semua komponen tabel.');
+        $this->assertTrue(NomorLombaModel::pakaiPercobaan(self::individu(['tabel_skor_id' => '5', 'komponen_skor' => ''] + $lj), $komponen), 'Tabel satu komponen jarak.');
+        $this->assertFalse(NomorLombaModel::pakaiPercobaan(self::individu($lj)), 'Tanpa daftar komponen tabel.');
+
+        $this->assertSame([], NomorLombaModel::periksaIsian(self::individu($lj + ['jumlah_percobaan' => '2']), self::KU, $tabel, $komponen));
+        $this->assertSame(['jumlah_percobaan'], array_keys(NomorLombaModel::periksaIsian(self::individu($lj + ['jumlah_percobaan' => '7']), self::KU, $tabel, $komponen)));
+        $this->assertSame([], NomorLombaModel::periksaIsian(self::individu(['komponen_skor' => 'lari-60', 'jumlah_percobaan' => '7'] + $lj), self::KU, $tabel, $komponen), 'Komponen waktu: isian percobaan diabaikan.');
+
+        $this->assertSame(2, NomorLombaModel::untukDisimpan(self::individu($lj + ['jumlah_percobaan' => '2']), $komponen)['jumlah_percobaan']);
+        $this->assertNull(NomorLombaModel::untukDisimpan(self::individu(['komponen_skor' => 'lari-60', 'jumlah_percobaan' => '2'] + $lj), $komponen)['jumlah_percobaan']);
+    }
+
     public function testCaraPencatatanWaktu(): void
     {
         // Bawaan elektronik; isian lain dianggap elektronik.

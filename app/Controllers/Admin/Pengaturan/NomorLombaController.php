@@ -8,6 +8,7 @@ use App\Libraries\Hasil\DataTabelSkor;
 use App\Libraries\Hasil\GantiCaraStart;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\PembagiSeri;
+use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -111,7 +112,8 @@ class NomorLombaController extends BaseController
     /**
      * Ganti cara start banyak nomor sekaligus (F16-11, K326): `nomor[]`
      * (id yang dicentang), `cara_start`, `hapus_pembagian`, dan
-     * `lintasan_per_heat` (Heat dan lintasan saja, F17-04, K333). Aturan per
+     * `lintasan_per_heat` (Heat dan lintasan saja, F17-04, K333), dan
+     * `jumlah_percobaan` (nomor yang diisi per percobaan saja, F17-11). Aturan per
      * nomor sama dengan formulir satu nomor (`GantiCaraStart`); ringkasan
      * hasilnya tampil di atas daftar. Kembali ke daftar dengan saringan yang
      * sama (`saring_ku`, `saring_cara`, `saring_belum`).
@@ -138,7 +140,14 @@ class NomorLombaController extends BaseController
             return redirect()->to($kembali)->with('pesan_galat', 'Lintasan per heat harus angka 1 sampai ' . PembagiSeri::LINTASAN_MAKSIMAL . ', misalnya 4 untuk Kanga\'s Escape. Kosongkan bila tidak ingin mengubahnya.');
         }
 
-        $hasil = (new GantiCaraStart())->terapkan($nomor, $cara, $this->request->getPost('hapus_pembagian') === '1', $lintasan === '' ? null : (int) $lintasan);
+        // Banyak percobaan (F17-11): kosong = tidak diubah; hanya nomor yang diisi per percobaan.
+        $percobaan = trim((string) $this->request->getPost('jumlah_percobaan'));
+
+        if ($percobaan !== '' && (! ctype_digit($percobaan) || (int) $percobaan < 1 || (int) $percobaan > Percobaan::MAKSIMAL)) {
+            return redirect()->to($kembali)->with('pesan_galat', 'Banyak percobaan harus angka 1 sampai ' . Percobaan::MAKSIMAL . ', misalnya 4 untuk Lompat Jauh dan Tolak Peluru atau 2 untuk Trilomba. Kosongkan bila tidak ingin mengubahnya.');
+        }
+
+        $hasil = (new GantiCaraStart())->terapkan($nomor, $cara, $this->request->getPost('hapus_pembagian') === '1', $lintasan === '' ? null : (int) $lintasan, $percobaan === '' ? null : (int) $percobaan);
 
         // Ringkasan di jendela pesan (F16-06); data mentahnya tetap di kilat `ringkasan_cara_start`.
         return redirect()->to($kembali)->with('ringkasan_cara_start', $hasil)->with('pesan_jendela', GantiCaraStart::jendela($hasil));
@@ -206,7 +215,7 @@ class NomorLombaController extends BaseController
             return $this->tampilkanFormulir($isian, null, $galat);
         }
 
-        $data = NomorLombaModel::untukDisimpan($isian);
+        $data = NomorLombaModel::untukDisimpan($isian, self::komponenTabel());
         $data['urutan'] ??= $this->model->urutanBerikutnya($data['kelompok_umur_id']);
 
         $id = (int) $this->model->insert($data);
@@ -241,7 +250,7 @@ class NomorLombaController extends BaseController
             return $this->tampilkanFormulir($isian, $nomor, $galat);
         }
 
-        $data = NomorLombaModel::untukDisimpan($isian);
+        $data = NomorLombaModel::untukDisimpan($isian, self::komponenTabel());
 
         // Urutan kosong: tetap di tempatnya, atau paling akhir bila pindah kelompok umur.
         if ($data['urutan'] === null) {
@@ -334,6 +343,16 @@ class NomorLombaController extends BaseController
     }
 
     /**
+     * Komponen tiap tabel skor: id tabel => komponennya (`DataTabelSkor::pilihan()`).
+     *
+     * @return array<int, list<array{kode: string, nama: string, jenis: string}>>
+     */
+    private static function komponenTabel(): array
+    {
+        return array_map(static fn (array $t): array => $t['komponen'], (new DataTabelSkor())->pilihan());
+    }
+
+    /**
      * Pemeriksaan isian ditambah aturan yang butuh basis data: nama kembar dan
      * nomor yang sudah dipakai.
      *
@@ -345,8 +364,9 @@ class NomorLombaController extends BaseController
     private function periksa(array $isian, ?array $lama = null): array
     {
         $kelompokUmur = $this->kelompokUmur();
-        $tabelSkor    = array_map(static fn (array $t): array => array_column($t['komponen'], 'kode'), (new DataTabelSkor())->pilihan());
-        $galat        = NomorLombaModel::periksaIsian($isian, array_keys($kelompokUmur), $tabelSkor);
+        $komponen     = self::komponenTabel();
+        $tabelSkor    = array_map(static fn (array $k): array => array_column($k, 'kode'), $komponen);
+        $galat        = NomorLombaModel::periksaIsian($isian, array_keys($kelompokUmur), $tabelSkor, $komponen);
 
         if ($lama !== null && $this->model->dipakai((int) $lama['id'])) {
             $sebab = 'Nomor ini sudah dipakai atlet atau tim, jadi ';
