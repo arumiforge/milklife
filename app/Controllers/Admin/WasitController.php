@@ -8,6 +8,7 @@ use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\PindaiLembar;
+use App\Libraries\KunciSesi;
 use App\Libraries\SesiAdmin;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -157,6 +158,10 @@ class WasitController extends BaseController
             return $this->response->setJSON($galat($e->getMessage()) + ['csrf' => csrf_hash()]);
         }
 
-        return $this->response->setJSON((new PindaiLembar())->pindai($id, $seri, $jpeg) + ['csrf' => csrf_hash()]);
+        // Pembacaan AI bisa lama: lepas kunci sesi supaya halaman lain tidak ikut menunggu.
+        $csrf = csrf_hash();
+        KunciSesi::lepas();
+
+        return $this->response->setJSON((new PindaiLembar())->pindai($id, $seri, $jpeg) + ['csrf' => $csrf]);
     }
 }

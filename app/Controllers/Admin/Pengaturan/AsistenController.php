@@ -7,6 +7,7 @@ use App\Libraries\Asisten\Asisten;
 use App\Libraries\Asisten\BatasPemakaian;
 use App\Libraries\Asisten\PengaturanAsisten;
 use App\Libraries\Asisten\RiwayatAsisten;
+use App\Libraries\KunciSesi;
 use App\Libraries\Panel\JendelaPesan;
 use App\Libraries\Panel\PilPengaturan;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -272,7 +273,8 @@ class AsistenController extends BaseController
     public function coba(): RedirectResponse
     {
         try {
-            $hasil = (new Asisten())->cobaSambungan();
+            // Lepas kunci sesi selama menunggu layanan supaya halaman admin lain tidak ikut menunggu.
+            $hasil = KunciSesi::selama(static fn (): array => (new Asisten())->cobaSambungan());
         } catch (RuntimeException $e) {
             return redirect()->to(self::pil()->alamat('sambungan'))->with('pesan_galat', 'Sambungan gagal. ' . $e->getMessage());
         }

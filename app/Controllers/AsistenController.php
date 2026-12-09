@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Libraries\Asisten\Asisten;
 use App\Libraries\Asisten\BatasPemakaian;
 use App\Libraries\Asisten\PengaturanAsisten;
+use App\Libraries\KunciSesi;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 use JsonException;
@@ -64,6 +65,9 @@ class AsistenController extends BaseController
         if (mb_strlen($pertanyaan) > $panjang) {
             return $this->jawab(422, ['status' => 'galat', 'pesan' => 'Pertanyaanmu terlalu panjang. Tulis paling banyak ' . $panjang . ' huruf.']);
         }
+
+        // Jawaban AI bisa lama: lepas kunci sesi supaya halaman lain di peramban ini tidak ikut menunggu.
+        KunciSesi::lepas();
 
         $jawab = (new Asisten())->tanya($pertanyaan, $riwayat, BatasPemakaian::kunciPengunjung($this->request->getIPAddress()));
 
