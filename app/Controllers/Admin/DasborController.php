@@ -61,7 +61,8 @@ class DasborController extends BaseController
             'atletUnik'     => $rekap->ringkasanAtlet(),
             'atletLunas'    => $rekap->ringkasanAtlet('lunas'),
             'langkah'       => $tampilTahap ? (new TahapBerikutnya())->langkah($baris, $persiapan, $tambahan['bukti_baru']) : [],
-            'hariIni'       => $ditutup ? self::hariIni((new JadwalPertandingan())->semua(), $tanggal) : null,
+            // Trilomba gabungan ikut hari komponen terakhirnya, sama dengan Hasil lomba (F17-21, F17-30).
+            'hariIni'       => $ditutup ? self::hariIni((new JadwalPertandingan())->semua(true), $tanggal) : null,
             'keadaan'       => $keadaan,
             'labelKeadaan'  => $pendaftaran->label(),
             'kalimat'       => $pendaftaran->kalimat(),
@@ -105,13 +106,17 @@ class DasborController extends BaseController
      * `terbit` (hasil nomornya terbit), `diisi` (ada baris hasil terisi,
      * belum terbit), atau `belum`.
      *
+     * `tanpa_peringkat` (F17-30, K355): babak hari itu yang punya baris
+     * berprestasi tanpa peringkat (kunci `tanpa_peringkat` di
+     * `JadwalPertandingan::semua()`), terbit atau belum, urut jadwal.
+     *
      * @param list<array<string, mixed>> $babak `JadwalPertandingan::semua()`
      *
-     * @return array{tanggal: string, babak: int, belum: int, diisi: int, terbit: int}
+     * @return array{tanggal: string, babak: int, belum: int, diisi: int, terbit: int, tanpa_peringkat: list<array{id: int, nomor: string, babak: string, jam: string|null, baris: int}>}
      */
     public static function hariIni(array $babak, string $tanggal): array
     {
-        $jumlah = ['tanggal' => $tanggal, 'babak' => 0, 'belum' => 0, 'diisi' => 0, 'terbit' => 0];
+        $jumlah = ['tanggal' => $tanggal, 'babak' => 0, 'belum' => 0, 'diisi' => 0, 'terbit' => 0, 'tanpa_peringkat' => []];
 
         foreach ($babak as $b) {
             if ($b['tanggal'] !== $tanggal) {
@@ -124,6 +129,16 @@ class DasborController extends BaseController
                 (bool) $b['ada_hasil'] => 'diisi',
                 default                => 'belum',
             }]++;
+
+            if ((int) ($b['tanpa_peringkat'] ?? 0) > 0) {
+                $jumlah['tanpa_peringkat'][] = [
+                    'id'    => (int) $b['id'],
+                    'nomor' => trim((string) ($b['nomor_lengkap'] ?? '') . ' ' . (string) ($b['kelompok_umur'] ?? '')),
+                    'babak' => (string) ($b['babak'] ?? ''),
+                    'jam'   => isset($b['jam']) ? (string) $b['jam'] : null,
+                    'baris' => (int) $b['tanpa_peringkat'],
+                ];
+            }
         }
 
         return $jumlah;

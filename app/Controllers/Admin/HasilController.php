@@ -56,8 +56,10 @@ class HasilController extends BaseController
 
     /**
      * Keadaan hasil satu nomor untuk saringan Hasil lomba (F15-34).
+     * `peringkat` (F17-30, K355) tidak menggantikan keadaan lain: nomor yang
+     * punya babak dengan baris berprestasi tanpa peringkat, terbit atau belum.
      */
-    public const KEADAAN_NOMOR = ['belum' => 'Belum diisi', 'diisi' => 'Diisi, belum terbit', 'terbit' => 'Terbit'];
+    public const KEADAAN_NOMOR = ['belum' => 'Belum diisi', 'diisi' => 'Diisi, belum terbit', 'terbit' => 'Terbit', 'peringkat' => 'Belum diperingkat'];
 
     public function index(): string
     {
@@ -132,12 +134,17 @@ class HasilController extends BaseController
      * nama nomor, KU, atau kode babak. `jumlah` per keadaan dihitung dari
      * nomor yang lolos saringan hari dan cari, `semua` termasuk.
      *
+     * Belum diperingkat (F17-30, K355): nomor yang punya babak dengan baris
+     * berprestasi tanpa peringkat (`tanpa_peringkat` > 0), di hari dan sesi
+     * terpilih bila disaring; tiap nomor mendapat `tanpa_peringkat` (bool)
+     * untuk lencananya, dan `jumlah['peringkat']` dihitung terpisah.
+     *
      * @param list<array{id: int, nama: string, nomor: list<array<string, mixed>>}> $ku    `HasilLomba::daftarNomor()`
      * @param list<array<string, mixed>>                                         $babak `JadwalPertandingan::semua()`
      * @param array{hari: string, sesi?: string, keadaan: string, cari: string}  $saringan
      * @param array<string, list<array{jam: string, nomor: int}>>                $perHari sesi per tanggal (`SesiLomba::perHari()`)
      *
-     * @return array{ku: list<array{id: int, nama: string, nomor: list<array<string, mixed>>}>, jumlah: array{semua: int, belum: int, diisi: int, terbit: int}}
+     * @return array{ku: list<array{id: int, nama: string, nomor: list<array<string, mixed>>}>, jumlah: array{semua: int, belum: int, diisi: int, terbit: int, peringkat: int}}
      */
     public static function saringNomor(array $ku, array $babak, array $saringan, array $perHari = []): array
     {
@@ -149,17 +156,25 @@ class HasilController extends BaseController
             $perNomor[$b['nomor_id']]['sesi'][SesiLomba::kunciBaris($b['tanggal'], $b['jam'] ?? null, $perHari)] = true;
             $perNomor[$b['nomor_id']]['kode'][] = $b['nomor_acara'] === null ? '' : (string) $b['nomor_acara'];
             $perNomor[$b['nomor_id']]['diisi'] = ($perNomor[$b['nomor_id']]['diisi'] ?? false) || $b['ada_hasil'];
+
+            $hariCocok = $saringan['hari'] === '' || (string) $b['tanggal'] === $saringan['hari'];
+            $sesiCocok = $sesi === '' || SesiLomba::kunciBaris($b['tanggal'], $b['jam'] ?? null, $perHari) === $sesi;
+
+            if ((int) ($b['tanpa_peringkat'] ?? 0) > 0 && $hariCocok && $sesiCocok) {
+                $perNomor[$b['nomor_id']]['tanpa'] = true;
+            }
         }
 
         $cari   = mb_strtolower($saringan['cari']);
-        $jumlah = ['semua' => 0, 'belum' => 0, 'diisi' => 0, 'terbit' => 0];
+        $jumlah = ['semua' => 0, 'belum' => 0, 'diisi' => 0, 'terbit' => 0, 'peringkat' => 0];
         $hasil  = [];
 
         foreach ($ku as $k) {
             $nomor = [];
 
             foreach ($k['nomor'] as $n) {
-                $info    = $perNomor[$n['id']] ?? ['hari' => [], 'sesi' => [], 'kode' => [], 'diisi' => false];
+                $info    = ($perNomor[$n['id']] ?? []) + ['hari' => [], 'sesi' => [], 'kode' => [], 'diisi' => false, 'tanpa' => false];
+                $tanpa   = $n['dilombakan'] && $info['tanpa'];
                 $keadaan = match (true) {
                     ! $n['dilombakan']         => null,
                     $n['terbit_pada'] !== null => 'terbit',
@@ -185,11 +200,15 @@ class HasilController extends BaseController
                     $jumlah[$keadaan]++;
                 }
 
-                if ($saringan['keadaan'] !== '' && $saringan['keadaan'] !== $keadaan) {
+                if ($tanpa) {
+                    $jumlah['peringkat']++;
+                }
+
+                if ($saringan['keadaan'] === 'peringkat' ? ! $tanpa : ($saringan['keadaan'] !== '' && $saringan['keadaan'] !== $keadaan)) {
                     continue;
                 }
 
-                $nomor[] = $n + ['keadaan' => $keadaan];
+                $nomor[] = $n + ['keadaan' => $keadaan, 'tanpa_peringkat' => $tanpa];
             }
 
             if ($nomor !== []) {

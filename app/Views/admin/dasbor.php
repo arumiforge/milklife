@@ -59,7 +59,7 @@
  * @var array{pendaftaran: int, atlet: int, tim: int, sekolah: int, tagihan: int, lunas: int, belum: int, tim_tanpa_pembayar: int} $angka
  * @var array<string, int|float> $tambahan
  * @var array<string, int> $persiapan `RingkasanDasbor::persiapan()`
- * @var array{tanggal: string, babak: int, belum: int, diisi: int, terbit: int}|null $hariIni `DasborController::hariIni()`, `null` selama pendaftaran belum tutup
+ * @var array{tanggal: string, babak: int, belum: int, diisi: int, terbit: int, tanpa_peringkat: list<array{id: int, nomor: string, babak: string, jam: string|null, baris: int}>}|null $hariIni `DasborController::hariIni()`, `null` selama pendaftaran belum tutup
  * @var array{atlet: int, putra: int, putri: int, entri: int, per_ku: list<array{nama: string, putra: int, putri: int, atlet: int, entri: int}>} $atletUnik semua status
  * @var array{atlet: int, putra: int, putri: int, entri: int, per_ku: list<array{nama: string, putra: int, putri: int, atlet: int, entri: int}>} $atletLunas pendaftaran Lunas
  * @var list<array{kunci: string, judul: string, ikon: string, tautan: list<array{label: string, alamat: string}>, keadaan: string, selesai: bool, tanggal: string|null, jarak: string|null}> $langkah kosong bila pendaftaran belum tutup
@@ -197,6 +197,26 @@ $ikonKartu  = 'size-5 shrink-0 text-gray-500';
         <?php if ($hariIni['babak'] === 0) : ?>
             <p class="mt-2 text-sm text-gray-600" data-hari-ini-kosong>Tidak ada babak lomba di jadwal hari ini. <a class="font-semibold text-primary-700 underline hover:no-underline" href="<?= site_url('admin/jadwal-pertandingan') ?>">Lihat Jadwal pertandingan</a>.</p>
         <?php else : ?>
+            <?php if ($hariIni['tanpa_peringkat'] !== []) : ?>
+                <?php
+                // Pengingat babak yang sudah berhasil tetapi peringkatnya belum lengkap (F17-30, K355).
+                $daftarTanpa = '';
+
+                foreach ($hariIni['tanpa_peringkat'] as $t) {
+                    $daftarTanpa .= '<li data-babak-tanpa-peringkat="' . $t['id'] . '"><a class="font-semibold underline hover:no-underline" href="' . esc(site_url('admin/hasil/babak/' . $t['id']), 'attr') . '">' . esc($t['nomor'] . ' · ' . $t['babak']) . '</a>'
+                        . ' <span class="text-yellow-800">' . esc(($t['jam'] !== null ? 'pukul ' . $t['jam'] . ', ' : '') . $t['baris'] . ' peserta belum berperingkat') . '</span></li>';
+                }
+                ?>
+                <?= komponen('peringatan', [
+                    'jenis'   => 'peringatan',
+                    'kelas'   => 'mt-3',
+                    'judul'   => count($hariIni['tanpa_peringkat']) . ' babak hari ini sudah ada hasilnya, tetapi peringkatnya belum lengkap.',
+                    'isi'     => '<p>Buka babaknya, lalu isi kotak Peringkat sesuai lembar rekap wasit. DNS, DNF, DQ, dan NM memang tanpa peringkat, jadi tidak dihitung.</p>'
+                        . '<ul class="mt-2 list-disc space-y-1 ps-5">' . $daftarTanpa . '</ul>',
+                    'aksi'    => komponen('tombol', ['label' => 'Lihat di Hasil lomba', 'href' => site_url('admin/hasil') . '?' . http_build_query(['hari' => $hariIni['tanggal'], 'keadaan' => 'peringkat']), 'varian' => 'kedua', 'ukuran' => 'kecil']),
+                    'atribut' => ['id' => 'hari-ini-tanpa-peringkat'],
+                ]) ?>
+            <?php endif ?>
             <div class="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
                 <?php foreach ([
                     // kunci => [label, ikon, keadaan saringan Hasil lomba (F15-34), keterangan]
