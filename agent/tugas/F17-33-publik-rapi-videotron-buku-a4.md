@@ -18,7 +18,7 @@ Halaman publik cukup judul dan data tanpa teks keterangan, juara tampil sebagai 
 - [x] Tanpa waktu terbit, tanpa hitungan dalam kurung, tanpa catatan "pertandingan masih berlangsung" di web publik; keadaan "sementara" kecil miring tipis di kanan judul; penjelasannya di Bantuan (tanya-jawab bawaan).
 - [x] Tombol berteks di web publik tanpa ikon (tombol ikon saja tetap berikon; panel tidak berubah); deret tombol ikon halaman depan diganti dua tombol berteks.
 - [x] Garis berwarna dan garis kiri di halaman publik diganti garis abu tipis atau dihapus.
-- [ ] Teks keterangan di halaman publik dihapus, cukup judul.
+- [x] Teks keterangan di halaman publik dihapus, cukup judul (termasuk cara memakai di `/layar`); tanya-jawab bawaan baru untuk arti Q dan q.
 - [x] Buku Acara: nomor beregu satu baris per regu, tanpa anggota.
 - [x] Buku Acara, Buku Hasil, dan Buku Lomba A4: ukuran huruf konsisten, judul tidak terpisah dari isinya di halaman berikutnya.
 

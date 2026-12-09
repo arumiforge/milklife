@@ -334,6 +334,12 @@ final class FaqBawaan
 
             NM dan r hanya dipakai di nomor lompat dan lempar. Atlet dengan DNS, DNF, DQ, atau NM tidak mendapat peringkat.
             MD],
+        ['hasil', 'Apa arti Q dan q di daftar heat dan hasil?', <<<'MD'
+            - **Q**: lolos ke babak berikutnya karena peringkatnya di heat.
+            - **q**: lolos ke babak berikutnya karena prestasinya termasuk yang terbaik dari semua heat.
+
+            Jumlah yang lolos tertulis di halaman heat nomor itu.
+            MD],
         ['hasil', 'Mengapa waktu di beberapa nomor hanya satu angka di belakang koma?', <<<'MD'
             Nomor itu memakai **waktu tangan**: waktunya dicatat dengan stopwatch, bukan alat elektronik. Sesuai aturan atletik, waktu tangan dibulatkan ke atas ke 0,1 detik. Contohnya, 12,34 detik ditulis 12,4.
 
