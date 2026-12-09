@@ -72,6 +72,10 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
         <?php // Pilih babak dulu, lalu unduh: semua babak atau satu babak saja (F17-28, K353). ?>
         <div class="flex flex-wrap items-center gap-2" id="unduh-hasil-nomor">
         <?= view('hasil/_pilih_babak_unduh', ['babak' => $babak, 'sasaran' => 'unduh-hasil-nomor', 'id' => 'babak-unduh-hasil'], ['saveData' => false]) ?>
+        <?php // PDF hanya hasil terbaik, tanpa seri percobaan (F17-31, K357). ?>
+        <?php if (App\Libraries\Hasil\BukuHasil::adaPercobaan($nomor)) : ?>
+            <?= view('hasil/_pilih_isi_unduh', ['sasaran' => 'unduh-hasil-nomor', 'id' => 'isi-unduh-hasil'], ['saveData' => false]) ?>
+        <?php endif ?>
         <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'], 'butir' => array_merge([
             ['jenis' => 'pdf', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/pdf'), 'teks' => $adaGabungan ? 'PDF semua heat dan gabungan' : 'PDF'],
             ['jenis' => 'excel', 'href' => site_url('admin/hasil/nomor/' . $nomor['id'] . '/excel'), 'teks' => $adaGabungan ? 'Excel semua heat dan gabungan' : 'Excel'],

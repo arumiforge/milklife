@@ -44,7 +44,7 @@ final class UnduhanHasil
      * @param array<string, mixed>       $nomor
      * @param list<array<string, mixed>> $babak
      */
-    public function __construct(private readonly array $nomor, private readonly array $babak, private readonly bool $gabunganSaja = false, private readonly bool $satuTabel = false, private readonly ?string $namaBabak = null)
+    public function __construct(private readonly array $nomor, private readonly array $babak, private readonly bool $gabunganSaja = false, private readonly bool $satuTabel = false, private readonly ?string $namaBabak = null, private readonly bool $terbaik = false)
     {
     }
 
@@ -121,9 +121,9 @@ final class UnduhanHasil
     /**
      * @param array<string, mixed> $nomor
      */
-    public static function namaBerkas(array $nomor, string $akhiran, bool $gabungan = false, bool $satuTabel = false, ?string $babak = null): string
+    public static function namaBerkas(array $nomor, string $akhiran, bool $gabungan = false, bool $satuTabel = false, ?string $babak = null, bool $terbaik = false): string
     {
-        return 'Hasil_' . ($gabungan ? 'gabungan_' : '') . ($satuTabel ? 'satu_tabel_' : '') . PdfHariLomba::rapat($nomor['kelompok_umur'] . ' ' . $nomor['nama'] . ($babak === null ? '' : ' ' . $babak)) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
+        return 'Hasil_' . ($terbaik ? 'terbaik_' : '') . ($gabungan ? 'gabungan_' : '') . ($satuTabel ? 'satu_tabel_' : '') . PdfHariLomba::rapat($nomor['kelompok_umur'] . ' ' . $nomor['nama'] . ($babak === null ? '' : ' ' . $babak)) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
     }
 
     /**
@@ -135,6 +135,11 @@ final class UnduhanHasil
     {
         $data = (new BukuHasil())->data(null, (int) $this->nomor['id'], true);
         $urut = $this->urutGabungan();
+
+        // Hanya hasil terbaik: tanpa seri percobaan dan tabel ketinggian (F17-31, K357).
+        if ($this->terbaik) {
+            $data = BukuHasil::hanyaTerbaik($data);
+        }
 
         // Hanya babak unduhan ini (pilihan satu babak, F17-28).
         $ada = array_flip(array_map('intval', array_column($this->babak, 'id')));
@@ -190,7 +195,7 @@ final class UnduhanHasil
     {
         $nomor = Istilah::nomor($this->nomor, 'laporan');
 
-        return BukuHasil::pdfNomor($this->data(), $kertas, 'Hasil ' . ($this->gabunganSaja ? 'gabungan ' : '') . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ($this->namaBabak === null ? '' : ' ' . Istilah::babak($this->namaBabak, 'laporan')) . ($this->satuTabel ? ' (satu tabel)' : ''));
+        return BukuHasil::pdfNomor($this->data(), $kertas, 'Hasil ' . ($this->gabunganSaja ? 'gabungan ' : '') . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ($this->namaBabak === null ? '' : ' ' . Istilah::babak($this->namaBabak, 'laporan')) . ($this->satuTabel ? ' (satu tabel)' : '') . ($this->terbaik ? ' (hasil terbaik)' : ''));
     }
 
     public function excel(): EksporExcel

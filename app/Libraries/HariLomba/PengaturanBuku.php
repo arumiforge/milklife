@@ -31,6 +31,8 @@ final class PengaturanBuku
     public const GAMBAR = [
         'sampul_acara' => ['Sampul Buku Acara', false],
         'sampul_hasil' => ['Sampul Buku Hasil', false],
+        // Buku Lomba per hari (F17-32, K358); kosong = sampul Buku Hasil.
+        'sampul_lomba' => ['Sampul Buku Lomba', false],
         'logo_kiri'    => ['Logo kiri kop Buku Hasil', false],
         'logo_kanan'   => ['Logo kanan kop Buku Hasil', false],
         'ttd1_gambar'  => ['Gambar tanda tangan penanda tangan 1', true],

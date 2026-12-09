@@ -114,7 +114,7 @@ final class JadwalPertandingan
      * `jam_seri` (F12-11): jam mulai per seri dari Excel jadwal panitia
      * (nomor seri => 'HH:MM'); seri tanpa jam mengikuti `jam`.
      *
-     * @return list<array{id: int, nomor_id: int, nomor: string, nomor_lengkap: string, kategori: string, jenis_kelamin: string, kelompok_umur_id: int, kelompok_umur: string, babak: string, final: bool, tanggal: string|null, jam: string|null, jam_seri: array<int, string>, jumlah_seri: int|null, lokasi: string, nomor_acara: int|null, terbit: bool, ada_hasil: bool, tanpa_peringkat: int, seri_dikunci: bool, gabungan: bool, ikut_komponen: bool}>
+     * @return list<array{id: int, nomor_id: int, nomor: string, nomor_lengkap: string, kategori: string, jenis_kelamin: string, kelompok_umur_id: int, kelompok_umur: string, babak: string, final: bool, tanggal: string|null, jam: string|null, jam_seri: array<int, string>, jumlah_seri: int|null, lokasi: string, nomor_acara: int|null, terbit: bool, ada_hasil: bool, tanpa_peringkat: int, tanpa_prestasi: int, seri_dikunci: bool, gabungan: bool, ikut_komponen: bool}>
      */
     public function semua(bool $ikutKomponen = false): array
     {
@@ -131,6 +131,14 @@ final class JadwalPertandingan
             ->where('prestasi IS NOT NULL', null, false)
             ->where('peringkat IS NULL', null, false)
             ->groupStart()->where('keterangan IS NULL', null, false)->orWhereIn('keterangan', Peringkat::TETAP_DINILAI)->groupEnd()
+            ->groupBy('babak_id')
+            ->get()->getResultArray(), 'jumlah', 'babak_id');
+
+        // Baris tanpa prestasi dan tanpa keterangan (Buku Lomba, F17-32, K358).
+        $tanpaPrestasi = array_column($this->db->table('hasil')
+            ->select('babak_id, COUNT(*) AS jumlah')
+            ->where('prestasi IS NULL', null, false)
+            ->where('keterangan IS NULL', null, false)
             ->groupBy('babak_id')
             ->get()->getResultArray(), 'jumlah', 'babak_id');
 
@@ -171,6 +179,7 @@ final class JadwalPertandingan
             'terbit'           => $b['hasil_terbit_pada'] !== null,
             'ada_hasil'        => isset($adaHasil[(int) $b['id']]),
             'tanpa_peringkat'  => (int) ($tanpaPeringkat[$b['id']] ?? 0),
+            'tanpa_prestasi'   => (int) ($tanpaPrestasi[$b['id']] ?? 0),
             // Daftar seri sudah dikunci (F9-08): tautan Daftar seri di halaman publik.
             'seri_dikunci'     => $b['seri_dikunci_pada'] !== null,
             'gabungan'         => (int) $b['gabungan'] === 1,

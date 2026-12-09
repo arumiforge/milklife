@@ -328,6 +328,9 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('hasil', 'HasilController::index');
     // Buku Hasil: hasil terbit semua nomor gaya contoh POPDA, semua hari atau `?hari=` (F15-15, K294).
     $routes->get('hasil/buku/pdf', 'HasilController::buku');
+    // Buku Lomba: hasil lomba per hari, satu atau beberapa hari, dengan peringatan data belum lengkap (F17-32, K358).
+    $routes->get('buku-lomba', 'BukuLombaController::index');
+    $routes->get('buku-lomba/pdf', 'BukuLombaController::pdf');
     $routes->get('hasil/nomor/(:num)', 'HasilController::nomor/$1');
     $routes->get('hasil/nomor/(:num)/(pdf|excel)', 'HasilController::unduh/$1/$2');
     // Hanya hasil gabungan semua heat urut terbaik (F17-18, K343).

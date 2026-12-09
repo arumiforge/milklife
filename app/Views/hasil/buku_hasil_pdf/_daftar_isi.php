@@ -10,6 +10,10 @@
  * @var array<string, int>         $hal     kunci => halaman (kosong di lintasan pertama)
  * @var bool                       $medali  ada halaman perolehan medali
  * @var string|null                $tanggal buku satu hari
+ * @var string|null                $labelBelum sebutan babak yang tidak tercetak (Buku Lomba: "belum ada hasil", F17-32)
+ *
+ * Buku Lomba (F17-32, K358): nomor membawa `hari`; tiap hari diawali baris
+ * nama hari dengan Hal. halaman judul harinya.
  */
 
 use App\Libraries\Hasil\BukuHasil;
@@ -20,10 +24,18 @@ use App\Libraries\Istilah;
 <div class="kop-baris"><?= esc(BukuHasil::JUDUL_DAFTAR) ?></div>
 <?php if ($tanggal !== null) : ?><div class="tengah"><?= esc(JadwalPertandingan::namaHari($tanggal)) ?></div><?php endif ?>
 <p></p>
+<?php $labelBelum ??= BukuHasil::BELUM_TERBIT; $hariIni = null; ?>
 <table class="daftar">
     <?php foreach ($event as $e) : ?>
+        <?php if (isset($e['hari']) && $e['hari'] !== $hariIni) : ?>
+            <?php $hariIni = $e['hari']; ?>
+            <tr data-isi="<?= esc(BukuHasil::KUNCI_HARI . $e['hari'], 'attr') ?>" data-hari-daftar>
+                <td colspan="2"><strong><?= esc(JadwalPertandingan::namaHari((string) $e['hari'])) ?></strong></td>
+                <td width="16mm" class="hal" data-hal><?= $hal[BukuHasil::KUNCI_HARI . $e['hari']] ?? '' ?></td>
+            </tr>
+        <?php endif ?>
         <?php
-        $catatan = $e['babak'] === [] ? BukuHasil::BELUM_TERBIT : ($e['belum'] === [] ? '' : implode(', ', $e['belum']) . ' ' . BukuHasil::BELUM_TERBIT);
+        $catatan = $e['babak'] === [] ? $labelBelum : ($e['belum'] === [] ? '' : implode(', ', $e['belum']) . ' ' . $labelBelum);
         ?>
         <tr data-isi="<?= esc($e['kunci'], 'attr') ?>">
             <td width="22mm" style="white-space: nowrap;">Event <?= $e['no'] ?></td>

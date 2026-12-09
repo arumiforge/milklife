@@ -394,6 +394,56 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertGreaterThan(BukuHasil::lebarKolom('YR', 9), BukuHasil::lebarKolom('Tahun lahir', 9));
     }
 
+    public function testHanyaHasilTerbaik(): void
+    {
+        $this->siapkanHasil();
+        helper('filesystem');
+        delete_files(BukuHasil::FOLDER_TEMBOLOK);
+
+        // F17-31 (K357): tanpa seri percobaan lapangan dan tabel ketinggian Lompat Tinggi; prestasi terbaik tetap.
+        $event  = array_column(BukuHasil::hanyaTerbaik((new BukuHasil())->data())['event'], null, 'kunci');
+        $lj     = $event['nomor-' . $this->idInduk['frog']]['babak'][0];
+        $tinggi = $event['nomor-' . $this->idInduk['turbo']]['babak'][0];
+        $this->assertSame(0, $lj['percobaan']);
+        $this->assertSame(['3.50m', '3.10m', 'NM'], array_column($lj['baris'], 'prestasi'));
+        $this->assertStringNotContainsString('Seri percobaan', $this->htmlBabak($lj));
+        $this->assertSame([], $tinggi['ketinggian']);
+        $this->assertStringNotContainsString('Ketinggian (cm)', $this->htmlBabak($tinggi));
+        $this->assertTrue(BukuHasil::pilihTerbaik('terbaik'));
+        $this->assertFalse(BukuHasil::pilihTerbaik(['terbaik']));
+
+        $hasil = new HasilLomba();
+        $this->assertTrue(BukuHasil::adaPercobaan((array) $hasil->nomor($this->idInduk['frog'])));
+        $this->assertTrue(BukuHasil::adaPercobaan((array) $hasil->nomor($this->idInduk['turbo'])));
+        $this->assertFalse(BukuHasil::adaPercobaan((array) $hasil->nomor($this->idInduk['lari60putra'])));
+
+        // Pilihan Isi PDF hanya di nomor berpercobaan; tautan PDF diubah skrip menjadi `?isi=terbaik`.
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $this->idInduk['frog']))->query('//*[@id="unduh-hasil-nomor"]//select[@data-pilih-isi-unduh][@data-pilih-param="isi"][@data-pilih-akhir="pdf"]/option[@value="terbaik"]')->length);
+        $this->assertSame(0, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $this->idInduk['lari60putra']))->query('//select[@data-pilih-isi-unduh]')->length);
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil'))->query('//*[@id="unduh-buku-hasil"]//select[@data-pilih-isi-unduh]')->length);
+
+        $unduh = $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $this->idInduk['frog'] . '/pdf?isi=terbaik');
+        $unduh->assertOK();
+        $this->assertStringContainsString('Hasil_terbaik_', $unduh->response()->getHeaderLine('Content-Disposition'));
+        // Nomor tanpa percobaan: pilihan diabaikan.
+        $biasa = $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $this->idInduk['lari60putra'] . '/pdf?isi=terbaik');
+        $this->assertStringNotContainsString('terbaik', $biasa->response()->getHeaderLine('Content-Disposition'));
+
+        // Publik: halaman hasil nomor dan Hasil Lengkap.
+        $this->assertSame(1, $this->xpathDari($this->get('hasil/' . $this->idInduk['frog']))->query('//*[@id="unduh-hasil-publik"]//select[@data-pilih-isi-unduh]')->length);
+        $this->assertSame(1, $this->xpathDari($this->get('hasil/lengkap'))->query('//*[@id="unduh-buku-publik"]//select[@data-pilih-isi-unduh][@data-pilih-babak-unduh="unduh-buku-publik unduh-buku-hari"]')->length);
+        $publik = $this->get('hasil/' . $this->idInduk['frog'] . '/pdf?isi=terbaik');
+        $publik->assertOK();
+        $this->assertStringContainsString('Hasil_terbaik_', $publik->response()->getHeaderLine('Content-Disposition'));
+
+        $buku = $this->bukaSebagaiAdmin('admin/hasil/buku/pdf?isi=terbaik');
+        $buku->assertOK();
+        $this->assertStringContainsString('BukuHasil_HasilTerbaik', $buku->response()->getHeaderLine('Content-Disposition'));
+        $this->assertNotSame([], glob(BukuHasil::FOLDER_TEMBOLOK . 'buku-hasil-terbaik_semua_*.pdf') ?: []);
+
+        delete_files(BukuHasil::FOLDER_TEMBOLOK);
+    }
+
     public function testUnduhanPanel(): void
     {
         $this->siapkanHasil();
