@@ -400,6 +400,49 @@ final class BukuAcaraTest extends UjiBasisData
         $this->assertSame(BukuAcara::namaBerkas(self::RABU), BukuAcara::namaBerkas([self::RABU], new PilihanBukuAcara()));
     }
 
+    public function testLewatiAcaraYangSudahAdaHasilnya(): void
+    {
+        $this->siapkanBuku();
+        $buku = new BukuAcara();
+        $this->assertSame([], array_values(array_filter(array_column($buku->data()['acara'], 'ada_hasil'))));
+
+        // Satu hasil terisi (belum terbit) sudah cukup: acara 101 dianggap sudah berlangsung.
+        $baris = $this->db->table('hasil')->where('babak_id', $this->babak['lari'])->get()->getResultArray();
+        $this->db->table('hasil')->where('id', $baris[0]['id'])->update(['prestasi' => 912]);
+        // Keterangan saja (DNS) juga hasil.
+        $this->db->table('hasil')->where('babak_id', $this->babak['putri'])->limit(1)->update(['keterangan' => 'DNS']);
+
+        $data = (new BukuAcara())->data();
+        $ada  = array_column($data['acara'], 'ada_hasil', 'kunci');
+        $this->assertTrue($ada['babak-' . $this->babak['lari']]);
+        $this->assertTrue($ada['babak-' . $this->babak['putri']]);
+        $this->assertFalse($ada['babak-' . $this->babak['frog']]);
+        $this->assertFalse($ada['babak-' . $this->babak['belum']]);
+
+        $sisa = array_column(PilihanBukuAcara::ramping()->saring($data['acara']), 'kunci');
+        $this->assertSame(['babak-' . $this->babak['frog'], 'babak-' . $this->babak['kanga']], $sisa);
+        // Tanpa centang Lewati acara yang sudah ada hasilnya: tetap dicetak.
+        $this->assertCount(4, PilihanBukuAcara::dari([PilihanBukuAcara::PARAM_LEWATI => PilihanBukuAcara::NILAI_LEWATI])->saring($data['acara']));
+        $this->assertTrue(PilihanBukuAcara::dari([PilihanBukuAcara::PARAM_SELESAI => PilihanBukuAcara::NILAI_SELESAI])->lewatiSelesai);
+        $this->assertSame('lewati', PilihanBukuAcara::ramping()->param()['selesai']);
+
+        $pdf = BukuAcara::pdf($data, 'a4', null, PilihanBukuAcara::ramping());
+        $this->assertSame($sisa, array_keys($pdf['halaman']));
+        $this->assertStringNotContainsString('Acara 101', implode("\n", array_slice($this->teksPdf($pdf['pdf']), 2)));
+
+        $halaman = $this->bukaSebagaiAdmin('admin/buku-acara');
+        $halaman->assertSee('4 acara, 4 sudah dibagi, 2 sudah ada hasilnya');
+
+        // Komponen Trilomba: dilihat dari isian komponen itu saja.
+        $cek   = new ReflectionMethod(BukuAcara::class, 'adaHasil');
+        $nomor = ['komponen' => [['kode' => 'lari-60', 'nama' => 'Lari 60 m'], ['kode' => 'lompat-jauh', 'nama' => 'Lompat Jauh']]];
+        $p     = ['prestasi' => 1000, 'keterangan' => null, 'rincian_isian' => ['lari-60' => '9.10', 'lompat-jauh' => '']];
+        $this->assertTrue($cek->invoke(null, [$p], 'Lari 60 m', $nomor));
+        $this->assertFalse($cek->invoke(null, [$p], 'Lompat Jauh', $nomor));
+        $this->assertFalse($cek->invoke(null, [$p], 'Tolak Peluru', $nomor));
+        $this->assertTrue($cek->invoke(null, [$p], null, $nomor));
+    }
+
     public function testMenuBukuAcara(): void
     {
         $this->siapkanBuku();
@@ -410,11 +453,12 @@ final class BukuAcaraTest extends UjiBasisData
         $halaman->assertOK();
         $halaman->assertSee('Unduh Buku Acara hari terpilih');
         $halaman->assertSee('Lewati acara yang belum dibagi');
-        $halaman->assertSee('4 acara, 4 sudah dibagi');
-        $halaman->assertSee('1 acara, 0 sudah dibagi');
+        $halaman->assertSee('Lewati acara yang sudah ada hasilnya');
+        $halaman->assertSee('4 acara, 4 sudah dibagi, 0 sudah ada hasilnya');
+        $halaman->assertSee('1 acara, 0 sudah dibagi, 0 sudah ada hasilnya');
         $html = (string) $halaman->getBody();
         $this->assertStringContainsString('href="' . site_url('admin/buku-acara') . '"', $html, 'Butir menu Buku Acara.');
-        $this->assertSame(4, preg_match_all('/<input type="checkbox" name="(lewati|paraf|catatan|susulan)" value="[a-z]+"[^>]* checked data-pilih-babak-unduh="hari-buku-acara"/', $html));
+        $this->assertSame(5, preg_match_all('/<input type="checkbox" name="(selesai|lewati|paraf|catatan|susulan)" value="[a-z]+"[^>]* checked data-pilih-babak-unduh="hari-buku-acara"/', $html));
         $this->assertStringContainsString(esc(site_url('admin/buku-acara/unduh') . '?' . http_build_query(['hari' => [self::RABU]] + PilihanBukuAcara::ramping()->param())), $html);
 
         $unduh = $this->bukaSebagaiAdmin('admin/buku-acara/unduh?hari[]=' . self::KAMIS . '&hari[]=' . self::RABU . '&kertas=f4&lewati=belum&paraf=tanpa&catatan=tanpa&susulan=tanpa');
@@ -425,7 +469,7 @@ final class BukuAcaraTest extends UjiBasisData
 
         // Kamis hanya acara belum dibagi: dilewati semua, kembali dengan pesan; tanpa Lewati tetap bisa.
         $this->bukaSebagaiAdmin('admin/buku-acara/unduh?hari[]=' . self::KAMIS . '&lewati=belum')->assertRedirectTo(site_url('admin/buku-acara'));
-        $this->assertStringContainsString('Belum ada acara yang sudah dibagi', (string) session('pesan_galat'));
+        $this->assertStringContainsString('semua acara belum dibagi atau sudah ada hasilnya', (string) session('pesan_galat'));
         $kamis = $this->bukaSebagaiAdmin('admin/buku-acara/unduh?hari[]=' . self::KAMIS);
         $this->assertStringContainsString('BukuAcara_20261210', $kamis->response()->getHeaderLine('Content-Disposition'));
 

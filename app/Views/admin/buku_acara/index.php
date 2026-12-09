@@ -4,9 +4,9 @@
  * `App\Controllers\Admin\BukuAcaraController::index()`.
  *
  * `#pilih-buku-acara`: formulir GET ke `admin/buku-acara/unduh`: centang hari
- * (satu hari = PDF hari itu, beberapa hari = satu PDF), kertas, dan empat
+ * (satu hari = PDF hari itu, beberapa hari = satu PDF), kertas, dan lima
  * pilihan ramping yang dicentang bawaan (`PilihanBukuAcara::CENTANG`): lewati
- * acara belum dibagi, tanpa paraf, tanpa catatan petugas, tanpa peserta
+ * acara yang sudah ada hasilnya (F17-37), lewati acara belum dibagi, tanpa paraf, tanpa catatan petugas, tanpa peserta
  * tambahan / susulan. Tiap hari punya tautan Unduh hari ini saja; kertas dan
  * pilihan dipasang ke tautan itu oleh `aset/js/pilih-babak-unduh.js`.
  *
@@ -17,7 +17,7 @@
  *
  * @var CodeIgniter\View\View                                 $this
  * @var list<string>                                          $hari   hari jadwal
- * @var array<string, array{semua: int, dibagi: int}>         $jumlah tanggal => jumlah acara dan yang sudah dibagi
+ * @var array<string, array{semua: int, dibagi: int, selesai: int}> $jumlah tanggal => jumlah acara, yang sudah dibagi, dan yang sudah ada hasilnya
  */
 
 use App\Libraries\HariLomba\PilihanBukuAcara;
@@ -40,7 +40,7 @@ $bawaan       = PilihanBukuAcara::ramping()->param();
 <?= $this->section('isi') ?>
 <div class="min-w-0 space-y-4 p-4 sm:px-6 sm:py-4">
     <p class="max-w-3xl text-sm text-gray-700">
-        Buku Acara berisi jadwal hari terpilih lalu daftar start tiap acara untuk petugas lapangan.
+        Buku Acara berisi jadwal hari terpilih lalu daftar start tiap acara untuk petugas lapangan, dengan kolom hasil yang masih kosong.
         Pilih satu hari untuk PDF per hari, atau beberapa hari untuk satu PDF.
         Sampul diatur di <a href="<?= site_url('admin/pengaturan/buku') ?>" class="font-semibold text-primary-700 underline">Pengaturan Buku</a>.
     </p>
@@ -52,13 +52,13 @@ $bawaan       = PilihanBukuAcara::ramping()->param();
             <h2 id="judul-pilih-buku-acara" class="text-lg font-bold text-gray-900">Pilih hari</h2>
             <ul class="divide-y divide-gray-100 rounded-xl border border-gray-200" id="hari-buku-acara">
                 <?php foreach ($hari as $h) : ?>
-                    <?php $semua = $jumlah[$h]['semua'] ?? 0; $dibagi = $jumlah[$h]['dibagi'] ?? 0; ?>
+                    <?php $semua = $jumlah[$h]['semua'] ?? 0; $dibagi = $jumlah[$h]['dibagi'] ?? 0; $selesai = $jumlah[$h]['selesai'] ?? 0; ?>
                     <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-hari-buku="<?= esc($h, 'attr') ?>">
                         <label class="flex min-h-11 min-w-0 flex-1 basis-60 items-center gap-3">
                             <input type="checkbox" name="hari[]" value="<?= esc($h, 'attr') ?>" class="<?= $kelasCentang ?>" checked>
                             <span class="min-w-0">
                                 <span class="block font-semibold text-gray-900"><?= esc(JadwalPertandingan::namaHari($h)) ?></span>
-                                <span class="block text-sm text-gray-600" data-jumlah-acara><?= $semua ?> acara, <?= $dibagi ?> sudah dibagi</span>
+                                <span class="block text-sm text-gray-600" data-jumlah-acara><?= $semua ?> acara, <?= $dibagi ?> sudah dibagi, <?= $selesai ?> sudah ada hasilnya</span>
                             </span>
                         </label>
                         <?php if ($semua > 0) : ?>

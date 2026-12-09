@@ -5,9 +5,12 @@ namespace App\Libraries\HariLomba;
 use Config\Services;
 
 /**
- * Pilihan Buku Acara ramping (F17-36, K362): empat centang terpisah di menu
- * Buku Acara, semuanya dicentang bawaan di menu itu.
+ * Pilihan Buku Acara ramping (F17-36, K362; F17-37, K363): lima centang
+ * terpisah di menu Buku Acara, semuanya dicentang bawaan di menu itu. Buku
+ * Acara untuk sebelum acara berlangsung: daftar start yang hasilnya masih kosong.
  *
+ * - `selesai=lewati`: acara yang sudah ada hasilnya (minimal satu hasil
+ *   terisi, walau belum terbit) tidak dicetak (F17-37, K363).
  * - `lewati=belum`: acara yang belum dibagi (hanya kepala dan "Daftar start
  *   dicetak setelah pembagian.") tidak dicetak; jadwal tetap menulisnya,
  *   kolom Hal. kosong.
@@ -23,18 +26,21 @@ use Config\Services;
  */
 final class PilihanBukuAcara
 {
+    public const PARAM_SELESAI = 'selesai';
     public const PARAM_LEWATI  = 'lewati';
     public const PARAM_SUSULAN = 'susulan';
     public const PARAM_CATATAN = 'catatan';
     public const PARAM_PARAF   = 'paraf';
 
-    public const NILAI_LEWATI = 'belum';
+    public const NILAI_SELESAI = 'lewati';
+    public const NILAI_LEWATI  = 'belum';
     public const NILAI_TANPA  = 'tanpa';
 
     /**
      * Label centang di menu Buku Acara, urut tampil: parameter => [nilai, label].
      */
     public const CENTANG = [
+        self::PARAM_SELESAI => [self::NILAI_SELESAI, 'Lewati acara yang sudah ada hasilnya'],
         self::PARAM_LEWATI  => [self::NILAI_LEWATI, 'Lewati acara yang belum dibagi'],
         self::PARAM_PARAF   => [self::NILAI_TANPA, 'Tanpa paraf juri dan wasit'],
         self::PARAM_CATATAN => [self::NILAI_TANPA, 'Tanpa catatan petugas'],
@@ -46,6 +52,7 @@ final class PilihanBukuAcara
         public readonly bool $tanpaSusulan = false,
         public readonly bool $tanpaCatatan = false,
         public readonly bool $tanpaParaf = false,
+        public readonly bool $lewatiSelesai = false,
     ) {
     }
 
@@ -54,7 +61,7 @@ final class PilihanBukuAcara
      */
     public static function ramping(): self
     {
-        return new self(true, true, true, true);
+        return new self(true, true, true, true, true);
     }
 
     /**
@@ -66,7 +73,7 @@ final class PilihanBukuAcara
     {
         $cek = static fn (string $param): bool => ($isian[$param] ?? null) === self::CENTANG[$param][0];
 
-        return new self($cek(self::PARAM_LEWATI), $cek(self::PARAM_SUSULAN), $cek(self::PARAM_CATATAN), $cek(self::PARAM_PARAF));
+        return new self($cek(self::PARAM_LEWATI), $cek(self::PARAM_SUSULAN), $cek(self::PARAM_CATATAN), $cek(self::PARAM_PARAF), $cek(self::PARAM_SELESAI));
     }
 
     public static function dariPermintaan(): self
@@ -84,6 +91,7 @@ final class PilihanBukuAcara
     public function param(): array
     {
         $nyala = [
+            self::PARAM_SELESAI => $this->lewatiSelesai,
             self::PARAM_LEWATI  => $this->lewatiBelum,
             self::PARAM_PARAF   => $this->tanpaParaf,
             self::PARAM_CATATAN => $this->tanpaCatatan,
@@ -105,7 +113,7 @@ final class PilihanBukuAcara
      */
     public function lengkap(): bool
     {
-        return ! ($this->lewatiBelum || $this->tanpaSusulan || $this->tanpaCatatan || $this->tanpaParaf);
+        return ! ($this->lewatiSelesai || $this->lewatiBelum || $this->tanpaSusulan || $this->tanpaCatatan || $this->tanpaParaf);
     }
 
     /**
@@ -125,7 +133,8 @@ final class PilihanBukuAcara
     }
 
     /**
-     * Acara yang dicetak: tanpa acara belum dibagi bila `lewatiBelum`.
+     * Acara yang dicetak: tanpa acara belum dibagi bila `lewatiBelum`, tanpa
+     * acara yang sudah ada hasilnya bila `lewatiSelesai`.
      *
      * @param list<array<string, mixed>> $acara `BukuAcara::data()['acara']`
      *
@@ -133,7 +142,7 @@ final class PilihanBukuAcara
      */
     public function saring(array $acara): array
     {
-        return $this->lewatiBelum ? array_values(array_filter($acara, static fn (array $a): bool => (bool) $a['dibagi'])) : $acara;
+        return array_values(array_filter($acara, fn (array $a): bool => ! ($this->lewatiBelum && ! $a['dibagi']) && ! ($this->lewatiSelesai && ($a['ada_hasil'] ?? false))));
     }
 
     /**
