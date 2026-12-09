@@ -82,6 +82,8 @@ final class RiwayatAdmin
     public const CARA_START     = 'cara_start';
     // Nomor komponen dipilih atau hasilnya digabung ke nomor gabungan, misalnya Trilomba (F17-01, K330).
     public const GABUNG_HASIL   = 'gabung_hasil';
+    // Tambah peserta ke heat yang sudah dibagi (F17-02, K331).
+    public const TAMBAH_HEAT    = 'tambah_heat';
     public const TANPA_ID       = '-';
 
     /**
@@ -125,6 +127,7 @@ final class RiwayatAdmin
         self::MODE_ARSIP         => 'Mode arsip',
         self::CARA_START         => 'Ganti cara start',
         self::GABUNG_HASIL       => 'Gabungkan hasil',
+        self::TAMBAH_HEAT        => 'Tambah peserta heat',
     ];
 
     /**
@@ -155,6 +158,7 @@ final class RiwayatAdmin
         self::MODE_ARSIP       => ['archive', 'ungu'],
         self::CARA_START       => ['list-ordered', 'biru'],
         self::GABUNG_HASIL     => ['merge', 'hijau'],
+        self::TAMBAH_HEAT      => ['user-plus', 'hijau'],
         self::LUNAS          => ['circle-check', 'hijau'],
         self::MENUNGGU       => ['hourglass', 'kuning'],
         self::UBAH           => ['pencil', 'biru'],
