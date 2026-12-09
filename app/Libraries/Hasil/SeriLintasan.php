@@ -4,9 +4,11 @@ namespace App\Libraries\Hasil;
 
 use App\Libraries\HariLomba\AtletIkut;
 use App\Libraries\Istilah;
+use App\Libraries\Panel\RiwayatAdmin;
 use CodeIgniter\Database\BaseConnection;
 use DateTimeImmutable;
 use DateTimeInterface;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -38,6 +40,10 @@ use Throwable;
  *   membagi seri dan lintasan dari urutan centang. Tidak ada Q/q otomatis;
  *   kolom `babak.lolos_q` dan `lolos_q_kecil` dibiarkan, tidak dipakai.
  * - **Geser** (`geser()`): admin mengubah seri dan lintasan tiap peserta.
+ * - **Tambah peserta** (`calonTambah()`, `tempatKosong()`, `tambahPeserta()`,
+ *   F17-02, K331): satu atlet atau regu Lunas yang belum ada di babak
+ *   (misalnya baru Lunas atau baru hadir setelah dibagi) langsung ke heat
+ *   dan lintasan kosong, tanpa membagi ulang peserta lain.
  * - **Kunci** (`kunci()`): daftar seri tidak bisa diubah lagi dan tampil di
  *   halaman publik `jadwal/<id babak>` (bila sakelar `HalamanDepan.tampil_seri` menyala).
  * - **Tanda lolos** (`lolosDari()`): peserta babak ini yang masuk babak
@@ -49,6 +55,7 @@ use Throwable;
  *     $seri->bagiOtomatis(12, ['hanya_hadir' => true]);   // ['jumlah' => 20, 'seri' => 3, 'mode' => 'acak', …]
  *     $seri->susun(12, ['tujuan' => '13', 'kunci' => ['a:7', 'a:3', …], 'jumlah_seri' => 2]);   // ['babak' => 13, 'jumlah' => 16, 'seri' => 2, …]
  *     $seri->geser(12, [55 => ['seri' => '2', 'lintasan' => '4']]);
+ *     $seri->tambahPeserta(12, ['kunci' => 'a:91', 'seri' => '3', 'lintasan' => '8']);   // ['nama' => …, 'tempat' => 'heat 3 lintasan 8']
  *     $seri->kunci(12, true);
  *     $seri->bagan(10, false);                           // alur babak publik satu nomor
  */
@@ -981,9 +988,7 @@ final class SeriLintasan
         }
 
         $aturan   = $babak['aturan'];
-        $batas    = $aturan['lintasan'] ? $aturan['tempat'] : PembagiSeri::KELOMPOK_MAKSIMAL;
         $sebutan  = $aturan['lintasan'] ? 'Lintasan' : 'Urutan';
-        $lapangan = $aturan['cara_start'] === CaraStart::LAPANGAN;
         $ada     = array_flip(array_map('intval', array_column($this->db->table('hasil')->select('id')->where('babak_id', $babakId)->get()->getResultArray(), 'id')));
         $ubah    = [];
         $galat   = [];
@@ -996,43 +1001,32 @@ final class SeriLintasan
                 continue;
             }
 
-            $seri     = is_string($baris['seri'] ?? null) ? trim($baris['seri']) : '';
-            $lintasan = is_string($baris['lintasan'] ?? null) ? trim($baris['lintasan']) : '';
+            $baca = self::bacaTempat($aturan, $baris['seri'] ?? null, $baris['lintasan'] ?? null);
 
-            // Lapangan selalu satu daftar (F15-09, K272): cukup urutannya.
-            if ($lapangan) {
-                $seri = $lintasan === '' ? '' : '1';
+            if (isset($baca['galat'])) {
+                $galat[$id] = $baca['galat'];
+
+                continue;
             }
 
-            if ($seri === '' && $lintasan === '') {
+            if ($baca['tempat'] === null) {
                 $ubah[$id] = ['seri' => null, 'lintasan' => null];
 
                 continue;
             }
 
-            if (preg_match('/^\d{1,2}$/D', $seri) !== 1 || (int) $seri < 1) {
-                $galat[$id] = 'Heat harus angka 1 sampai ' . PembagiSeri::SERI_MAKSIMAL . '.';
-
-                continue;
-            }
-
-            if (preg_match('/^\d{1,2}$/D', $lintasan) !== 1 || (int) $lintasan < 1 || (int) $lintasan > $batas) {
-                $galat[$id] = $sebutan . ' harus angka 1 sampai ' . $batas . '.';
-
-                continue;
-            }
-
-            $tempat = (int) $seri . '-' . (int) $lintasan;
+            [$seri, $lintasan] = [$baca['tempat']['seri'], $baca['tempat']['lintasan']];
+            $tempat            = $seri . '-' . $lintasan;
 
             if (isset($pakai[$tempat])) {
-                $galat[$id]             = $sebutan . ' ' . (int) $lintasan . ' di heat ' . (int) $seri . ' sudah dipakai peserta lain.';
+                $galat[$id]             = $sebutan . ' ' . $lintasan . ' di heat ' . $seri . ' sudah dipakai peserta lain.';
                 $galat[$pakai[$tempat]] ??= $galat[$id];
 
                 continue;
             }
 
             $pakai[$tempat] = $id;
-            $ubah[$id]      = ['seri' => (int) $seri, 'lintasan' => (int) $lintasan];
+            $ubah[$id]      = ['seri' => $seri, 'lintasan' => $lintasan];
         }
 
         if ($galat !== []) {
@@ -1066,6 +1060,245 @@ final class SeriLintasan
         });
 
         return [];
+    }
+
+    /**
+     * Calon Tambah peserta (F17-02, K331): atlet atau regu Lunas nomor itu
+     * yang belum ada di babak ini, urut BIB lalu nama. Yang ditandai Tidak
+     * ikut di daftar ulang tidak ditawarkan, hanya dihitung (`tidak_ikut`).
+     *
+     * @param array<string, mixed> $babak `babak()`
+     *
+     * @return array{calon: list<array{kunci: string, nama: string, sekolah: string, nomor_dada: string|null}>, tidak_ikut: int}
+     */
+    public function calonTambah(array $babak): array
+    {
+        $nomor = $babak['nomor'];
+        $ada   = array_flip(array_column($this->hasil->hasilBabak((int) $babak['id'], $nomor), 'kunci'));
+        $calon = array_diff_key($this->hasil->calon($nomor), $ada);
+        $tidak = AtletIkut::kunciTidakIkut($this->db, $nomor);
+
+        return [
+            'calon'      => array_values(array_diff_key($calon, $tidak)),
+            'tidak_ikut' => count(array_intersect_key($calon, $tidak)),
+        ];
+    }
+
+    /**
+     * Saran tempat untuk peserta tambahan (F17-02): heat yang pesertanya
+     * paling sedikit dan masih punya lintasan kosong (lintasan dipilih
+     * menurut urutan lintasan unggulan nomor itu), atau heat baru bila semua
+     * penuh. Start bersama dan Lapangan: kelompok paling sedikit, urutan
+     * sesudah yang terakhir.
+     *
+     * @param array<string, mixed>       $babak   `babak()`
+     * @param list<array<string, mixed>> $peserta `peserta()`
+     *
+     * @return array{seri: int, lintasan: int}
+     */
+    public static function tempatKosong(array $babak, array $peserta): array
+    {
+        $aturan = $babak['aturan'];
+        $isi    = [];
+
+        foreach ($peserta as $p) {
+            if ($p['seri'] !== null && $p['lintasan'] !== null) {
+                $isi[(int) $p['seri']][(int) $p['lintasan']] = true;
+            }
+        }
+
+        if ($isi === []) {
+            return ['seri' => 1, 'lintasan' => $aturan['lintasan'] ? PembagiSeri::kelompokLintasan($aturan['urutan'], $aturan['tempat'])[0][0] : 1];
+        }
+
+        $batas = $aturan['lintasan'] ? $aturan['tempat'] : PembagiSeri::KELOMPOK_MAKSIMAL;
+        $pilih = null;
+
+        // Heat kosong di tengah (misalnya heat 2 dikosongkan saat geser) ikut dihitung.
+        foreach (range(1, max(array_keys($isi))) as $seri) {
+            $jumlah = count($isi[$seri] ?? []);
+
+            if ($jumlah < $batas && ($pilih === null || $jumlah < count($isi[$pilih] ?? []))) {
+                $pilih = $seri;
+            }
+        }
+
+        if ($pilih === null) {
+            $baru = min(max(array_keys($isi)) + 1, PembagiSeri::SERI_MAKSIMAL);
+
+            return ['seri' => $baru, 'lintasan' => $aturan['lintasan'] ? PembagiSeri::kelompokLintasan($aturan['urutan'], $aturan['tempat'])[0][0] : 1];
+        }
+
+        $urutan = $aturan['lintasan']
+            ? array_values(array_unique([...array_merge(...PembagiSeri::kelompokLintasan($aturan['urutan'], $aturan['tempat'])), ...range(1, $batas)]))
+            : range(($isi[$pilih] ?? []) === [] ? 1 : min(max(array_keys($isi[$pilih])) + 1, $batas), $batas);
+
+        foreach ([...$urutan, ...range(1, $batas)] as $lintasan) {
+            if (! isset($isi[$pilih][$lintasan])) {
+                return ['seri' => $pilih, 'lintasan' => $lintasan];
+            }
+        }
+
+        return ['seri' => $pilih, 'lintasan' => 1];
+    }
+
+    /**
+     * Tambah satu peserta ke babak yang sudah dibagi (F17-02, K331): atlet
+     * atau regu dari `calonTambah()` langsung ke heat dan lintasan pilihan
+     * admin, tanpa menggeser peserta lain. Ditolak bila daftar dikunci, cara
+     * start belum diatur, atau tempatnya sudah dipakai. Dicatat di riwayat
+     * admin pendaftaran atlet itu.
+     *
+     * @param array{kunci?: mixed, seri?: mixed, lintasan?: mixed} $isian
+     *
+     * @return array{galat: array<string, string>}|array{nama: string, tempat: string} kunci galat: `umum`, `kunci`, atau `tempat`
+     */
+    public function tambahPeserta(int $babakId, array $isian): array
+    {
+        $babak = $this->babak($babakId);
+
+        if ($babak === null) {
+            return ['galat' => ['umum' => 'Babak tidak ditemukan. Muat ulang halaman.']];
+        }
+
+        if ($babak['dikunci']) {
+            return ['galat' => ['umum' => 'Daftar heat ' . $babak['nama'] . ' sudah dikunci. Buka kuncinya dulu, tambahkan pesertanya, lalu kunci lagi.']];
+        }
+
+        $aturan = $babak['aturan'];
+
+        if ($aturan['cara_start'] === null) {
+            return ['galat' => ['umum' => CaraStart::PESAN_BELUM]];
+        }
+
+        $kunci = is_string($isian['kunci'] ?? null) ? trim($isian['kunci']) : '';
+        $calon = array_column($this->calonTambah($babak)['calon'], null, 'kunci');
+        $baca  = self::bacaTempat($aturan, $isian['seri'] ?? null, $isian['lintasan'] ?? null);
+        $galat = [];
+
+        if (! isset($calon[$kunci])) {
+            $galat['kunci'] = $kunci === ''
+                ? 'Pilih atlet yang akan ditambahkan.'
+                : 'Atlet ini tidak bisa ditambahkan karena sudah ada di babak ini, belum Lunas, atau ditandai Tidak ikut. Muat ulang halaman, lalu pilih lagi.';
+        }
+
+        if (isset($baca['galat'])) {
+            $galat['tempat'] = $baca['galat'];
+        } elseif ($baca['tempat'] === null) {
+            $galat['tempat'] = match (true) {
+                $aturan['cara_start'] === CaraStart::LAPANGAN => 'Isi urutan tampilnya.',
+                $aturan['lintasan']                           => 'Isi heat dan lintasannya.',
+                default                                       => 'Isi kelompok dan urutannya.',
+            };
+        } else {
+            $tempat = $baca['tempat'];
+
+            foreach ($this->peserta($babak) as $p) {
+                if ($p['seri'] === $tempat['seri'] && $p['lintasan'] === $tempat['lintasan']) {
+                    $galat['tempat'] = ucfirst(self::teksTempat($babak, $tempat)) . ' sudah dipakai ' . $p['nama'] . '. Pilih tempat yang masih kosong.';
+
+                    break;
+                }
+            }
+        }
+
+        if ($galat !== []) {
+            return ['galat' => $galat];
+        }
+
+        $tempat = $baca['tempat'];
+        $nama   = $calon[$kunci]['nama'];
+        $teks   = self::teksTempat($babak, $tempat);
+
+        $this->transaksi(function () use ($babak, $babakId, $kunci, $tempat, $calon, $teks): void {
+            $nomor = $babak['nomor'];
+            $ada   = array_column($this->hasil->hasilBabak($babakId, $nomor), 'kunci');
+            $this->hasil->aturPeserta($babakId, [...$ada, $kunci]);
+
+            $id = array_column($this->hasil->hasilBabak($babakId, $nomor), 'id', 'kunci')[$kunci] ?? null;
+
+            if ($id === null) {
+                throw new RuntimeException('Peserta ' . $kunci . ' gagal ditambahkan ke babak ' . $babakId . '.');
+            }
+
+            $sekarang = date('Y-m-d H:i:s');
+            $this->db->table('hasil')->where('id', (int) $id)->update($tempat + ['diubah_pada' => $sekarang]);
+
+            $seri = (int) ($this->db->table('hasil')->selectMax('seri', 'terbesar')->where('babak_id', $babakId)->get()->getRow()->terbesar ?? 0);
+            $this->db->table('babak')->where('id', $babakId)->update(['jumlah_seri' => $seri === 0 ? null : $seri, 'diubah_pada' => $sekarang]);
+
+            // Riwayat di pendaftaran atlet atau regu itu.
+            $pendaftaranId = preg_match('/^r:(\d+):/', $kunci, $m) === 1
+                ? (int) $m[1]
+                : (int) ($this->db->table('atlet')->select('pendaftaran_id')->where('id', (int) substr($kunci, 2))->get()->getRow()->pendaftaran_id ?? 0);
+            $pendaftaran = $this->db->table('pendaftaran')->select('id, id_pendaftaran')->where('id', $pendaftaranId)->get()->getRow();
+            $c           = $calon[$kunci];
+            $label       = Istilah::nomor($nomor);
+
+            (new RiwayatAdmin($this->db))->catat(
+                $pendaftaran === null ? null : (int) $pendaftaran->id,
+                $pendaftaran === null ? RiwayatAdmin::TANPA_ID : (string) $pendaftaran->id_pendaftaran,
+                RiwayatAdmin::TAMBAH_HEAT,
+                $c['nama'] . (($c['nomor_dada'] ?? '') === '' ? '' : ' (BIB ' . $c['nomor_dada'] . ')') . ' ditambahkan ke ' . $teks . ', '
+                    . $label['nama'] . ' ' . $label['kelompok_umur'] . ' ' . Istilah::babak($babak['nama']) . '.',
+            );
+        });
+
+        return ['nama' => $nama, 'tempat' => $teks];
+    }
+
+    /**
+     * "heat 2 lintasan 7", "kelompok 1 urutan 5", atau "urutan tampil 5"
+     * menurut kolom daftar start babak (label Pengaturan > Istilah).
+     *
+     * @param array<string, mixed>            $babak  `babak()`
+     * @param array{seri: int, lintasan: int} $tempat
+     */
+    public static function teksTempat(array $babak, array $tempat): string
+    {
+        $aturan = $babak['aturan'];
+
+        if ($aturan['cara_start'] === CaraStart::LAPANGAN) {
+            return mb_strtolower(CaraStart::label('Urutan')) . ' ' . $tempat['lintasan'];
+        }
+
+        return mb_strtolower(CaraStart::label($aturan['lintasan'] ? 'Heat' : 'Kelompok')) . ' ' . $tempat['seri'] . ' '
+            . mb_strtolower(CaraStart::label($aturan['lintasan'] ? 'Lintasan' : 'Urutan')) . ' ' . $tempat['lintasan'];
+    }
+
+    /**
+     * Baca isian seri dan lintasan (atau urutan) satu peserta menurut aturan
+     * nomor. Keduanya kosong = belum dibagi (`tempat` null). Lapangan selalu
+     * satu daftar (F15-09, K272): cukup urutannya.
+     *
+     * @param array<string, mixed> $aturan `aturanNomor()`
+     *
+     * @return array{tempat: array{seri: int, lintasan: int}|null}|array{galat: string}
+     */
+    private static function bacaTempat(array $aturan, mixed $seri, mixed $lintasan): array
+    {
+        $batas    = $aturan['lintasan'] ? $aturan['tempat'] : PembagiSeri::KELOMPOK_MAKSIMAL;
+        $sebutan  = $aturan['lintasan'] ? 'Lintasan' : 'Urutan';
+        $seri     = is_string($seri) ? trim($seri) : '';
+        $lintasan = is_string($lintasan) ? trim($lintasan) : '';
+
+        if ($aturan['cara_start'] === CaraStart::LAPANGAN) {
+            $seri = $lintasan === '' ? '' : '1';
+        }
+
+        if ($seri === '' && $lintasan === '') {
+            return ['tempat' => null];
+        }
+
+        if (preg_match('/^\d{1,2}$/D', $seri) !== 1 || (int) $seri < 1) {
+            return ['galat' => 'Heat harus angka 1 sampai ' . PembagiSeri::SERI_MAKSIMAL . '.'];
+        }
+
+        if (preg_match('/^\d{1,2}$/D', $lintasan) !== 1 || (int) $lintasan < 1 || (int) $lintasan > $batas) {
+            return ['galat' => $sebutan . ' harus angka 1 sampai ' . $batas . '.'];
+        }
+
+        return ['tempat' => ['seri' => (int) $seri, 'lintasan' => (int) $lintasan]];
     }
 
     /**

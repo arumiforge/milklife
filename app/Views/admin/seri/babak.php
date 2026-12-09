@@ -6,7 +6,8 @@
  * setelah seri dibagi dan hasil ada, bukan dari Final), bagi otomatis
  * (babak pertama acak penuh dengan paling banyak 3 atlet satu sekolah per
  * seri, K196; terlipat bila tidak bisa dipakai), geser peserta antarseri
- * dan lintasan (satu formulir untuk semua), dan kunci daftar seri. Peserta
+ * dan lintasan (satu formulir untuk semua), tambah satu peserta ke heat
+ * yang sudah dibagi (F17-02, K331), dan kunci daftar seri. Peserta
  * tiap heat berupa daftar bernomor urut otomatis, 3 kolom di desktop, 2 di
  * tablet, 1 di ponsel (F13-12, K232). Data dari `Admin\SeriController::babak()`.
  *
@@ -32,6 +33,10 @@
  * @var string|null                            $peringatan  batas peserta (F11-03)
  * @var array<int|string, string>              $galat       id hasil => pesan geser
  * @var array<int|string, mixed>               $isian       isian geser yang dikembalikan saat ada galat
+ * @var array{calon: list<array{kunci: string, nama: string, sekolah: string, nomor_dada: string|null}>, tidak_ikut: int} $tambah `SeriLintasan::calonTambah()` (F17-02, K331)
+ * @var array{seri: int, lintasan: int}        $saran       `SeriLintasan::tempatKosong()`
+ * @var array<string, string>                  $galatTambah galat Tambah peserta: `kunci`, `tempat`
+ * @var array<string, mixed>                   $isianTambah isian Tambah peserta yang dikembalikan saat ada galat
  */
 
 use App\Libraries\Hasil\CaraStart;
@@ -84,7 +89,7 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
     . ($salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100')
     . ' disabled:bg-gray-100 disabled:text-gray-500';
 // Ikon tombol dari `komponen('tombol')`; tulis juga di sini supaya masuk sprite (berkas ini tanpa `ikon()`).
-// ikon-sprite: download list-ordered list-checks lock lock-open save shuffle trophy printer camera clipboard-pen chevron-down image-down settings
+// ikon-sprite: download list-ordered list-checks lock lock-open save shuffle trophy printer camera clipboard-pen chevron-down image-down settings user-plus
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -283,6 +288,50 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
             <?php endif ?>
         </section>
     </form>
+
+    <?php if ($cara !== null && $babak['dibagi'] > 0) : ?>
+        <?php
+        // Tambah satu peserta tanpa membagi ulang (F17-02, K331): atlet yang baru Lunas atau baru hadir setelah dibagi.
+        $opsiTambah = [];
+
+        foreach ($tambah['calon'] as $c) {
+            $opsiTambah[$c['kunci']] = (! $beregu && ($c['nomor_dada'] ?? '') !== '' ? $c['nomor_dada'] . ' · ' : '') . $c['nama'] . ' – ' . $c['sekolah'];
+        }
+
+        $nilaiTambah = static fn (string $kotak, int $saran): string => is_string($isianTambah[$kotak] ?? null) ? $isianTambah[$kotak] : (string) $saran;
+        $kataPeserta = $beregu ? 'regu' : 'atlet';
+        ?>
+        <section id="tambah-peserta" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-tambah-peserta">
+            <h2 id="judul-tambah-peserta" class="text-lg font-bold text-gray-900">Tambah peserta</h2>
+            <p class="mt-1 text-sm text-gray-600">Untuk <?= $kataPeserta ?> yang belum masuk <?= esc(mb_strtolower($namaSeri ?? 'daftar')) ?>, misalnya baru Lunas atau baru hadir setelah dibagi. <?= ucfirst($kataPeserta) ?> itu langsung masuk ke tempat yang Anda pilih. Peserta lain tidak digeser.</p>
+            <?php if ($babak['dikunci']) : ?>
+                <p class="mt-3 text-sm font-semibold text-gray-800" data-tambah-dikunci>Daftar heat sudah dikunci. Buka kuncinya dulu di bawah, tambahkan pesertanya, lalu kunci lagi.</p>
+            <?php elseif ($opsiTambah === []) : ?>
+                <p class="mt-3 text-sm font-semibold text-gray-800" data-tambah-kosong>Semua <?= $kataPeserta ?> dari pendaftaran Lunas di nomor ini sudah ada di babak ini.</p>
+            <?php else : ?>
+                <form action="<?= site_url('admin/seri/babak/' . $babak['id'] . '/tambah') ?>" method="post" class="mt-4 space-y-4" novalidate>
+                    <?= csrf_field() ?>
+                    <?= komponen('pilihan', ['label' => ucfirst($kataPeserta), 'nama' => 'kunci', 'id' => 'tambah-kunci', 'opsi' => $opsiTambah, 'nilai' => is_string($isianTambah['kunci'] ?? null) ? $isianTambah['kunci'] : null, 'kosong' => 'Pilih ' . $kataPeserta, 'wajib' => true, 'galat' => $galatTambah['kunci'] ?? null, 'bantuan' => $beregu ? null : 'Urut BIB, lalu nama.']) ?>
+                    <div class="flex flex-wrap items-start gap-4">
+                        <?php if ($cara !== CaraStart::LAPANGAN) : ?>
+                            <div class="w-32">
+                                <?= komponen('isian', ['label' => $lintasan ? CaraStart::label('Heat') : CaraStart::label('Kelompok'), 'nama' => 'seri', 'id' => 'tambah-seri', 'tipe' => 'number', 'nilai' => $nilaiTambah('seri', $saran['seri']), 'wajib' => true, 'atribut' => ['min' => 1, 'max' => PembagiSeri::SERI_MAKSIMAL, 'inputmode' => 'numeric']]) ?>
+                            </div>
+                        <?php endif ?>
+                        <div class="w-32">
+                            <?= komponen('isian', ['label' => CaraStart::label($lintasan ? 'Lintasan' : 'Urutan'), 'nama' => 'lintasan', 'id' => 'tambah-lintasan', 'tipe' => 'number', 'nilai' => $nilaiTambah('lintasan', $saran['lintasan']), 'wajib' => true, 'galat' => $galatTambah['tempat'] ?? null, 'atribut' => ['min' => 1, 'max' => $lintasan ? $aturan['tempat'] : PembagiSeri::KELOMPOK_MAKSIMAL, 'inputmode' => 'numeric']]) ?>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600" data-saran-tempat>Sudah terisi tempat kosong yang disarankan: <?= esc(SeriLintasan::teksTempat($babak, $saran)) ?>. Ubah bila perlu.</p>
+                    <?= komponen('tombol', ['label' => 'Tambah ke ' . mb_strtolower($namaSeri ?? 'daftar'), 'tipe' => 'submit', 'ikon' => 'user-plus']) ?>
+                </form>
+            <?php endif ?>
+            <p class="mt-3 text-sm text-gray-600" data-tambah-catatan>
+                <?= ucfirst($kataPeserta) ?> tidak ada di daftar? Yang muncul hanya <?= $kataPeserta ?> dari pendaftaran Lunas di nomor ini. Periksa status pendaftarannya, nomor lomba atletnya, dan tanda Tidak ikut di Daftar ulang.
+                <?php if ($tambah['tidak_ikut'] > 0) : ?><span data-tambah-tidak-ikut><?= $tambah['tidak_ikut'] ?> <?= $kataPeserta ?> ditandai Tidak ikut di Daftar ulang, jadi tidak ditampilkan.</span><?php endif ?>
+            </p>
+        </section>
+    <?php endif ?>
 
     <section id="kunci-seri" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-kunci-seri">
         <h2 id="judul-kunci-seri" class="text-lg font-bold text-gray-900">Kunci daftar heat</h2>

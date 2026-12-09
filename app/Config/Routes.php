@@ -396,6 +396,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('seri/babak/(:num)/lembar-acara/pdf', 'BukuAcaraController::lembar/$1');
     $routes->post('seri/babak/(:num)/bagi', 'SeriController::bagi/$1');
     $routes->post('seri/babak/(:num)/geser', 'SeriController::geser/$1');
+    // Tambah satu peserta ke heat yang sudah dibagi (F17-02, K331).
+    $routes->post('seri/babak/(:num)/tambah', 'SeriController::tambah/$1');
     // Susun babak berikut: panitia mencentang yang lolos (F12-02, K196).
     $routes->get('seri/babak/(:num)/susun', 'SeriController::susun/$1');
     $routes->post('seri/babak/(:num)/susun', 'SeriController::simpanSusun/$1');

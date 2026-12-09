@@ -33,6 +33,9 @@ use DateTimeImmutable;
  *   peringatan bila tidak mungkin, K196; Start bersama: urut BIB, banyak
  *   kelompok pilihan admin; Lapangan: satu daftar urutan tampil diacak;
  *   nomor tanpa cara start ditolak), geser peserta, kunci daftar seri.
+ * - `tambah`: satu atlet atau regu Lunas yang belum ada di babak (misalnya
+ *   baru Lunas atau baru hadir setelah dibagi) langsung ke heat dan
+ *   lintasan kosong tanpa membagi ulang (F17-02, K331).
  * - `susun`: susun babak berikut (K196): centang atlet yang lolos dari
  *   daftar urut peringkat isian juri, pilih babak tujuan (berikut, langsung
  *   Final, atau babak baru) dan banyak seri; sistem membagi seri dan
@@ -158,6 +161,11 @@ class SeriController extends BaseController
             'daftarUlang' => $seri->daftarUlangDipakai(),
             'galat'       => (array) (session('galat_geser') ?? []),
             'isian'       => (array) (session('isian_geser') ?? []),
+            // Tambah peserta ke heat yang sudah dibagi (F17-02, K331).
+            'tambah'      => $seri->calonTambah($babak),
+            'saran'       => SeriLintasan::tempatKosong($babak, $peserta),
+            'galatTambah' => (array) (session('galat_tambah') ?? []),
+            'isianTambah' => (array) (session('isian_tambah') ?? []),
         ]);
     }
 
@@ -266,6 +274,32 @@ class SeriController extends BaseController
         }
 
         return redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')->with('pesan_sukses', 'Heat dan lintasan tersimpan.');
+    }
+
+    /**
+     * Tambah satu peserta ke babak yang sudah dibagi (F17-02, K331).
+     */
+    public function tambah(int $id): RedirectResponse
+    {
+        $isian = [
+            'kunci'    => (string) $this->request->getPost('kunci'),
+            'seri'     => (string) $this->request->getPost('seri'),
+            'lintasan' => (string) $this->request->getPost('lintasan'),
+        ];
+        $hasil = (new SeriLintasan())->tambahPeserta($id, $isian);
+
+        if (isset($hasil['galat'])) {
+            $umum = $hasil['galat']['umum'] ?? null;
+
+            return redirect()->to(site_url('admin/seri/babak/' . $id) . '#tambah-peserta')
+                ->with('galat_tambah', $hasil['galat'])
+                ->with('isian_tambah', $isian)
+                ->with('pesan_singkat', true)
+                ->with('pesan_galat', $umum ?? 'Peserta belum ditambahkan. ' . implode(' ', $hasil['galat']));
+        }
+
+        return redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')
+            ->with('pesan_jendela', pesan_jendela('Peserta ditambahkan', [], 'sukses', $hasil['nama'] . ' masuk ' . $hasil['tempat'] . '. Peserta lain tidak berubah. Kunci lagi daftarnya, lalu cetak ulang lembar juri heat itu bila sudah dicetak.'));
     }
 
     public function kunci(int $id, string $aksi): RedirectResponse

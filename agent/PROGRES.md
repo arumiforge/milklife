@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 8 Desember 2026 (Tahap 16 selesai dan diarsipkan; konfirmasi pemilik K329)
+Diperbarui: 9 Desember 2026 (F17-02 tambah peserta heat, K331)
 
 ## Sedang berjalan
 
@@ -9,6 +9,7 @@ Diperbarui: 8 Desember 2026 (Tahap 16 selesai dan diarsipkan; konfirmasi pemilik
 | Tugas | Status | Catatan |
 |---|---|---|
 | F17-01 Hasil gabungan Trilomba dari nomor komponen ([berkas](tugas/F17-01-gabungan-trilomba.md), K330) | menunggu tinjauan | Satu migrasi `2026-12-09-120000_TambahGabungNomor`. Langkah admin setelah deploy ada di berkas tugas bagian Catatan. Harus terpasang sebelum UPP 16.00 Rabu 9 Desember. |
+| F17-02 Tambah peserta ke heat yang sudah dibagi ([berkas](tugas/F17-02-tambah-peserta-heat.md), K331) | menunggu tinjauan | Tanpa migrasi. Kartu **Tambah peserta** di halaman heat satu babak; daftar harus belum dikunci. |
 
 Tahap 15 dan 16 menunggu deploy.
 
