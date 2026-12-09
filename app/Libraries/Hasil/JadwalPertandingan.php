@@ -107,12 +107,16 @@ final class JadwalPertandingan
      * waktu yang sama menurut kode (K284, kode kosong di akhir), lalu
      * kelompok umur, nomor lomba, babak (Final paling akhir), dan id.
      *
+     * Babak nomor gabungan Trilomba (K330) tidak ikut; `$ikutKomponen`
+     * menyisipkannya dengan hari dan jam komponen terakhirnya
+     * (`sisipGabungan()`, F17-21, K346).
+     *
      * `jam_seri` (F12-11): jam mulai per seri dari Excel jadwal panitia
      * (nomor seri => 'HH:MM'); seri tanpa jam mengikuti `jam`.
      *
-     * @return list<array{id: int, nomor_id: int, nomor: string, nomor_lengkap: string, kategori: string, jenis_kelamin: string, kelompok_umur_id: int, kelompok_umur: string, babak: string, final: bool, tanggal: string|null, jam: string|null, jam_seri: array<int, string>, jumlah_seri: int|null, lokasi: string, nomor_acara: int|null, terbit: bool, ada_hasil: bool, seri_dikunci: bool}>
+     * @return list<array{id: int, nomor_id: int, nomor: string, nomor_lengkap: string, kategori: string, jenis_kelamin: string, kelompok_umur_id: int, kelompok_umur: string, babak: string, final: bool, tanggal: string|null, jam: string|null, jam_seri: array<int, string>, jumlah_seri: int|null, lokasi: string, nomor_acara: int|null, terbit: bool, ada_hasil: bool, seri_dikunci: bool, gabungan: bool, ikut_komponen: bool}>
      */
-    public function semua(): array
+    public function semua(bool $ikutKomponen = false): array
     {
         $adaHasil = array_flip(array_map('intval', array_column($this->db->table('hasil')
             ->select('babak_id')
@@ -122,6 +126,8 @@ final class JadwalPertandingan
 
         $baris = $this->db->table('babak b')
             ->select('b.id, b.nama AS babak, b.final, b.tanggal, b.jam_mulai, b.jam_seri, b.jumlah_seri, b.lokasi, b.nomor_acara, b.seri_dikunci_pada, nl.id AS nomor_id, nl.nama, nl.kategori, nl.hasil_terbit_pada, ku.id AS kelompok_umur_id, ku.nama AS kelompok_umur')
+            // Nomor gabungan Trilomba (punya nomor komponen, K330) tidak punya jadwal sendiri (F17-21).
+            ->select('EXISTS (SELECT 1 FROM ' . $this->db->prefixTable('nomor_lomba') . ' k WHERE k.gabung_ke = nl.id AND k.id <> nl.id) AS gabungan', false)
             ->join('nomor_lomba nl', 'nl.id = b.nomor_lomba_id')
             ->join('kelompok_umur ku', 'ku.id = nl.kelompok_umur_id')
             // Nomor yang tidak dilombakan keluar dari jadwal, lembar juri, dan videotron (F11-03).
@@ -135,7 +141,7 @@ final class JadwalPertandingan
             ->orderBy('b.final')->orderBy('b.urutan')->orderBy('b.id')
             ->get()->getResultArray();
 
-        return array_map(static fn (array $b): array => [
+        $daftar = array_map(static fn (array $b): array => [
             'id'               => (int) $b['id'],
             'nomor_id'         => (int) $b['nomor_id'],
             'nomor'            => (string) $b['nama'],
@@ -156,7 +162,91 @@ final class JadwalPertandingan
             'ada_hasil'        => isset($adaHasil[(int) $b['id']]),
             // Daftar seri sudah dikunci (F9-08): tautan Daftar seri di halaman publik.
             'seri_dikunci'     => $b['seri_dikunci_pada'] !== null,
+            'gabungan'         => (int) $b['gabungan'] === 1,
+            'ikut_komponen'    => false,
         ], $baris);
+
+        return self::sisipGabungan($daftar, $ikutKomponen ? $this->komponenNomor() : []);
+    }
+
+    /**
+     * Nomor gabungan Trilomba (K330) tidak punya jadwal sendiri (F17-21,
+     * K346): babaknya keluar dari daftar. Bila `$komponen` diisi, babak itu
+     * kembali dengan hari, jam, dan sesi babak komponen terakhirnya, tepat
+     * sesudah babak komponen itu (`ikut_komponen`), untuk Buku Hasil per hari,
+     * videotron, saringan Hari dan Sesi, dan pengecekan UPP. Babak gabungan
+     * yang komponennya belum dijadwalkan ikut di akhir tanpa tanggal. Murni.
+     *
+     * @param list<array<string, mixed>> $babak    `semua()` sebelum disisipi
+     * @param array<int, int>            $komponen id nomor komponen => id nomor gabungannya
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function sisipGabungan(array $babak, array $komponen): array
+    {
+        $biasa    = [];
+        $gabungan = [];
+
+        foreach ($babak as $b) {
+            if (empty($b['gabungan'])) {
+                $biasa[] = $b;
+            } elseif ($komponen !== []) {
+                $gabungan[(int) $b['nomor_id']][] = $b;
+            }
+        }
+
+        if ($gabungan === []) {
+            return $biasa;
+        }
+
+        // Babak komponen terakhir per nomor gabungan (urutan daftar = urutan waktu).
+        $terakhir = [];
+
+        foreach ($biasa as $i => $b) {
+            $induk = $komponen[(int) $b['nomor_id']] ?? null;
+
+            if ($induk !== null && isset($gabungan[$induk]) && $b['tanggal'] !== null) {
+                $terakhir[$induk] = $i;
+            }
+        }
+
+        $sisip = [];
+
+        foreach ($gabungan as $induk => $daftar) {
+            $acuan = isset($terakhir[$induk]) ? $biasa[$terakhir[$induk]] : null;
+
+            foreach ($daftar as $b) {
+                $b = ['tanggal' => $acuan['tanggal'] ?? null, 'jam' => $acuan['jam'] ?? null, 'jam_seri' => [], 'lokasi' => '', 'ikut_komponen' => true] + $b;
+                $sisip[$terakhir[$induk] ?? -1][] = $b;
+            }
+        }
+
+        $hasil = [];
+
+        foreach ($biasa as $i => $b) {
+            $hasil[] = $b;
+            array_push($hasil, ...($sisip[$i] ?? []));
+        }
+
+        return array_merge($hasil, $sisip[-1] ?? []);
+    }
+
+    /**
+     * Id nomor komponen => id nomor gabungannya (K330).
+     *
+     * @return array<int, int>
+     */
+    private function komponenNomor(): array
+    {
+        $peta = [];
+
+        foreach ($this->db->table('nomor_lomba')->select('id, gabung_ke')->where('gabung_ke IS NOT NULL', null, false)->get()->getResultArray() as $n) {
+            if ((int) $n['gabung_ke'] !== (int) $n['id']) {
+                $peta[(int) $n['id']] = (int) $n['gabung_ke'];
+            }
+        }
+
+        return $peta;
     }
 
     /**
@@ -164,11 +254,11 @@ final class JadwalPertandingan
      *
      * @return array<string, list<array<string, mixed>>> 'Y-m-d' => babak (`semua()`)
      */
-    public function perHari(): array
+    public function perHari(bool $ikutKomponen = false): array
     {
         $hari = [];
 
-        foreach ($this->semua() as $b) {
+        foreach ($this->semua($ikutKomponen) as $b) {
             if ($b['tanggal'] !== null) {
                 $hari[$b['tanggal']][] = $b;
             }
@@ -1419,6 +1509,9 @@ final class JadwalPertandingan
     {
         $daftar = [];
         $tanda  = [];
+        // Trilomba gabungan (`semua(true)`) hanya untuk pengecekan UPP (F17-21, K346).
+        $lengkap = $babak;
+        $babak   = array_values(array_filter($babak, static fn (array $b): bool => empty($b['ikut_komponen'])));
 
         $tanpaHari = array_values(array_filter($babak, static fn (array $b): bool => $b['tanggal'] === null));
 
@@ -1497,7 +1590,8 @@ final class JadwalPertandingan
         }
 
         // UPP sebelum lomba terakhir nomornya, misalnya karena babaknya dipindah (K289).
-        $lomba    = ButirJadwal::jadwalLomba($babak, $butir);
+        // Trilomba gabungan memakai jadwal komponen terakhirnya (F17-21, K346).
+        $lomba    = ButirJadwal::jadwalLomba($lengkap, $butir);
         $terakhir = ButirJadwal::lombaTerakhir($lomba['jadwal']);
 
         foreach ($butir as $u) {

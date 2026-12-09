@@ -87,7 +87,8 @@ class JadwalPertandinganController extends BaseController
             'sesi'      => $sesi->semua(),
             'sesiHari'  => $perHari,
             'hariLomba' => $hariLomba,
-            'petunjuk'  => JadwalPertandingan::petunjuk($babak, $butir, $perHari, $hariLomba),
+            // UPP Trilomba gabungan diperiksa terhadap jadwal komponen terakhirnya (F17-21, K346).
+            'petunjuk'  => JadwalPertandingan::petunjuk($jadwal->semua(true), $butir, $perHari, $hariLomba),
             'galatSesi' => (array) (session('galat_sesi') ?? []),
             'isianSesi' => (array) (session('isian_sesi') ?? []),
             'adaImpor'  => is_array(session(self::KUNCI_IMPOR)),

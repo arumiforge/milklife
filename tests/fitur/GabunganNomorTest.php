@@ -3,6 +3,7 @@
 use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\GabunganNomor;
 use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\RekapUpp;
 use App\Libraries\Panel\Analitik;
 use App\Libraries\Panel\AnalitikSaringan;
@@ -125,6 +126,51 @@ final class GabunganNomorTest extends UjiBasisData
         $this->assertSame(['prestasi' => 1100, 'keterangan' => null, 'peringkat' => 2], $hasil['B']);
         $this->assertSame(1, $hasil['A']['peringkat']);
         $this->assertSame(3, $this->db->table('hasil')->where('babak_id', $final)->countAllResults(), 'Peserta tidak berlipat saat digabung ulang.');
+    }
+
+    public function testTrilombaHanyaFinalDanJadwalIkutKomponenTerakhir(): void
+    {
+        $tri   = $this->nomor['tri'];
+        $lomba = new HasilLomba();
+        $this->kirimSebagaiAdmin('admin/hasil/nomor/' . $tri . '/komponen', ['komponen' => [(string) $this->nomor['60'], (string) $this->nomor['lj'], (string) $this->nomor['tp']]]);
+
+        // Trilomba utuh hanya Final (F17-21, K346): Penyisihan ditolak, pilihan jenis babak hanya Final.
+        $this->assertTrue(HasilLomba::hanyaFinal($lomba->nomor($tri)));
+        $this->assertFalse(HasilLomba::hanyaFinal($lomba->nomor($this->nomor['lj'])));
+        $this->assertArrayHasKey('final', $lomba->tambahBabak($tri, 'Penyisihan', false, 'kosong')['galat'] ?? []);
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $tri));
+        $this->assertSame(['Final'], array_map(static fn (DOMElement $e): string => $e->getAttribute('value'), iterator_to_array($x->query('//form[contains(@action, "/babak")]//select[@name="nama"]/option'))));
+
+        $this->isiKomponen([
+            '60' => ['A' => ['9,00', ''], 'B' => ['10,00', '']],
+            'lj' => ['A' => ['3,50', ''], 'B' => ['3,00', '']],
+            'tp' => ['A' => ['6,00', ''], 'B' => ['5,00', '']],
+        ]);
+        $final = (new GabunganNomor())->gabungkan($lomba->nomor($tri))['babak_id'];
+        $this->assertArrayHasKey('final', $lomba->ubahBabak($final, 'Semi final', false));
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $tri))->query('//*[@data-hanya-final]')->length);
+
+        // Jadwal: komponen terakhir Kamis 10.00; Trilomba tidak punya jadwal sendiri.
+        $this->db->table('babak')->where('nomor_lomba_id', $this->nomor['60'])->update(['tanggal' => '2026-12-10', 'jam_mulai' => '08:00:00']);
+        $this->db->table('babak')->where('nomor_lomba_id', $this->nomor['tp'])->update(['tanggal' => '2026-12-10', 'jam_mulai' => '10:00:00']);
+        $this->db->table('babak')->where('nomor_lomba_id', $this->nomor['lj'])->update(['tanggal' => '2026-12-10', 'jam_mulai' => '09:00:00']);
+        $jadwal = new JadwalPertandingan();
+        $this->assertNotContains($final, array_column($jadwal->semua(), 'id'), 'Tidak tampil di Jadwal.');
+        $ikut = array_column($jadwal->semua(true), null, 'id')[$final];
+        $this->assertSame(['2026-12-10', '10:00', true], [$ikut['tanggal'], $ikut['jam'], $ikut['ikut_komponen']]);
+        $urut = array_column($jadwal->semua(true), 'id');
+        $tp   = (int) $this->db->table('babak')->where('nomor_lomba_id', $this->nomor['tp'])->get()->getRow()->id;
+        $this->assertSame(array_search($tp, $urut, true) + 1, array_search($final, $urut, true), 'Tepat sesudah komponen terakhir.');
+        $this->assertContains($final, array_column($jadwal->perHari(true)['2026-12-10'], 'id'));
+
+        $halaman = $this->bukaSebagaiAdmin('admin/hasil/babak/' . $final);
+        $this->assertSame(1, $this->xpathDari($halaman)->query('//*[@data-jadwal-komponen]')->length);
+        $this->assertSame(0, $this->xpathDari($halaman)->query('//form[contains(@action, "/jadwal")]')->length);
+        $this->bukaSebagaiAdmin('admin/jadwal-pertandingan')->assertDontSee('babak belum punya hari');
+
+        // Buku Hasil per hari memuat Trilomba setelah terbit.
+        $this->kirimSebagaiAdmin('admin/hasil/nomor/' . $tri . '/terbitkan');
+        $this->assertContains('nomor-' . $tri, array_column((new BukuHasil())->data('2026-12-10')['event'], 'kunci'));
     }
 
     public function testKomponenTidakMasukKlasemen(): void

@@ -332,6 +332,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('hasil/nomor/(:num)/(pdf|excel)', 'HasilController::unduh/$1/$2');
     // Hanya hasil gabungan semua heat urut terbaik (F17-18, K343).
     $routes->get('hasil/nomor/(:num)/gabungan/(pdf|excel)', 'HasilController::unduhGabungan/$1/$2');
+    $routes->get('hasil/nomor/(:num)/satu-tabel/(pdf|excel)', 'HasilController::unduhSatuTabel/$1/$2');
     // Flyer JPG hasil final, hanya nomor terbit (F14-07, K242).
     $routes->get('hasil/nomor/(:num)/jpg', 'HasilController::jpg/$1');
     $routes->post('hasil/nomor/(:num)/babak', 'HasilController::tambahBabak/$1');

@@ -40,8 +40,18 @@ final class UnduhanHasil
      * @param array<string, mixed>       $nomor
      * @param list<array<string, mixed>> $babak
      */
-    public function __construct(private readonly array $nomor, private readonly array $babak, private readonly bool $gabunganSaja = false)
+    public function __construct(private readonly array $nomor, private readonly array $babak, private readonly bool $gabunganSaja = false, private readonly bool $satuTabel = false)
     {
+    }
+
+    /**
+     * Pilihan unduhan satu tabel ada untuk nomor ini (Trilomba utuh, F17-21)?
+     *
+     * @param array<string, mixed> $nomor
+     */
+    public static function adaSatuTabel(array $nomor): bool
+    {
+        return HasilLomba::hanyaFinal($nomor);
     }
 
     /**
@@ -84,9 +94,9 @@ final class UnduhanHasil
     /**
      * @param array<string, mixed> $nomor
      */
-    public static function namaBerkas(array $nomor, string $akhiran, bool $gabungan = false): string
+    public static function namaBerkas(array $nomor, string $akhiran, bool $gabungan = false, bool $satuTabel = false): string
     {
-        return 'Hasil_' . ($gabungan ? 'gabungan_' : '') . PdfHariLomba::rapat($nomor['kelompok_umur'] . ' ' . $nomor['nama']) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
+        return 'Hasil_' . ($gabungan ? 'gabungan_' : '') . ($satuTabel ? 'satu_tabel_' : '') . PdfHariLomba::rapat($nomor['kelompok_umur'] . ' ' . $nomor['nama']) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
     }
 
     /**
@@ -98,6 +108,13 @@ final class UnduhanHasil
     {
         $data = (new BukuHasil())->data(null, (int) $this->nomor['id'], true);
         $urut = $this->urutGabungan();
+
+        // Unduhan nomor biasa tetap tabel per komponen; satu tabel hanya bila dipilih (F17-21, K346).
+        foreach ($this->satuTabel ? [] : array_keys($data['event']) as $e) {
+            foreach (array_keys($data['event'][$e]['babak']) as $i) {
+                $data['event'][$e]['babak'][$i]['satu_tabel'] = false;
+            }
+        }
 
         if ($urut === []) {
             return $data;
@@ -139,7 +156,7 @@ final class UnduhanHasil
     {
         $nomor = Istilah::nomor($this->nomor, 'laporan');
 
-        return BukuHasil::pdfNomor($this->data(), $kertas, 'Hasil ' . ($this->gabunganSaja ? 'gabungan ' : '') . $nomor['nama'] . ' ' . $nomor['kelompok_umur']);
+        return BukuHasil::pdfNomor($this->data(), $kertas, 'Hasil ' . ($this->gabunganSaja ? 'gabungan ' : '') . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ($this->satuTabel ? ' (satu tabel)' : ''));
     }
 
     public function excel(): EksporExcel
@@ -170,10 +187,15 @@ final class UnduhanHasil
             $kolom = ['acara' => ['judul' => 'Kode', 'jenis' => 'angka']] + $kolom;
         }
 
+        // Regu cukup nama sekolah atau regu, tanpa kolom anggota (F17-23, K348).
+        unset($kolom['anggota']);
+
         if ($beregu) {
             unset($kolom['nomor_dada']);
-        } else {
-            unset($kolom['anggota']);
+        }
+
+        if ($this->satuTabel) {
+            return $this->excelSatuTabel($kolom);
         }
 
         $pakai = [];
@@ -205,7 +227,6 @@ final class UnduhanHasil
                 'urutan_tiba' => $h['urutan_tiba'],
                 'nomor_dada' => $h['nomor_dada'],
                 'nama'       => $h['nama'],
-                'anggota'    => implode(', ', $h['anggota']),
                 'sekolah'    => $h['sekolah'],
                 'prestasi'   => Peringkat::prestasiKode($h['prestasi_teks'], $h['keterangan'], $h['pasal'] ?? null, 'laporan'),
                 'rekor'      => empty($h['rekor']) ? '' : Istilah::kode(Rekor::TANDA, 'laporan'),
@@ -219,6 +240,45 @@ final class UnduhanHasil
         }
 
         unset($kolom['rekor']);
+
+        return $utama ?? new EksporExcel('Hasil', $kolom);
+    }
+
+    /**
+     * Excel Trilomba utuh satu tabel (F17-21, K346): satu lembar per babak,
+     * sebaris per atlet urut peringkat: Peringkat, BIB, Nama, Sekolah,
+     * prestasi dan poin tiap komponen, Total poin, CR; tanpa Heat, Urutan,
+     * dan Urutan tiba.
+     *
+     * @param array<string, array{judul: string, jenis?: string}|string> $kolom kolom `excel()`
+     */
+    private function excelSatuTabel(array $kolom): EksporExcel
+    {
+        // Komponen sebelum total: kolom prestasi dan CR dipindah ke akhir.
+        unset($kolom['seri'], $kolom['lintasan'], $kolom['urutan_tiba'], $kolom['acara'], $kolom['prestasi'], $kolom['rekor']);
+        $kolom['prestasi'] = 'Total ' . mb_strtolower(Istilah::laporan('poin'));
+        $utama = null;
+        $pakai = [];
+
+        foreach ($this->babak as $b) {
+            $rekor  = in_array(true, array_map(static fn (array $h): bool => ! empty($h['rekor']), $b['hasil']), true);
+            $kolomB = $kolom + ($rekor ? ['rekor' => ''] : []);
+
+            $lembar = (new EksporExcel(DaftarPeserta::judulLembar(Istilah::babak($b['nama'], 'laporan'), $pakai), $kolomB))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + [
+                'peringkat'  => $h['peringkat'],
+                'nomor_dada' => $h['nomor_dada'],
+                'nama'       => $h['nama'],
+                'sekolah'    => $h['sekolah'],
+                'prestasi'   => Peringkat::prestasiKode($h['prestasi_teks'], $h['keterangan'], $h['pasal'] ?? null, 'laporan'),
+                'rekor'      => empty($h['rekor']) ? '' : Istilah::kode(Rekor::TANDA, 'laporan'),
+            ], $b['hasil']));
+
+            if ($utama === null) {
+                $utama = $lembar;
+            } else {
+                $utama->tambahLembar($lembar);
+            }
+        }
 
         return $utama ?? new EksporExcel('Hasil', $kolom);
     }

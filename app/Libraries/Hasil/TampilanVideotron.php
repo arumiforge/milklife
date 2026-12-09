@@ -251,7 +251,7 @@ final class TampilanVideotron
         $info   = $this->infoBabak();
         $hari   = [];
         $sesi   = [];
-        $jadwal = (new JadwalPertandingan($this->db))->perHari();
+        $jadwal = (new JadwalPertandingan($this->db))->perHari(true);
 
         foreach ($jadwal as $tanggal => $daftarBabak) {
             $acara     = [];
@@ -812,7 +812,7 @@ final class TampilanVideotron
 
         $panel = [];
 
-        foreach ((new JadwalPertandingan($this->db))->perHari()[$tanggal] ?? [] as $b) {
+        foreach ((new JadwalPertandingan($this->db))->perHari(true)[$tanggal] ?? [] as $b) {
             if (self::bagianHari($b['jam']) !== $bagian || ! $b['terbit'] || ! $b['ada_hasil']) {
                 continue;
             }
@@ -851,7 +851,7 @@ final class TampilanVideotron
 
         $panel = [];
 
-        foreach ((new JadwalPertandingan($this->db))->perHari()[$tanggal] ?? [] as $b) {
+        foreach ((new JadwalPertandingan($this->db))->perHari(true)[$tanggal] ?? [] as $b) {
             if (! $b['terbit'] || ! $b['ada_hasil']) {
                 continue;
             }

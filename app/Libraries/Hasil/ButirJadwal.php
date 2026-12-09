@@ -500,7 +500,8 @@ final class ButirJadwal
 
         // UPP hanya untuk nomor yang lombanya sudah selesai (K289).
         if ($data['jenis'] === 'upp' && $data['nomor'] !== null) {
-            $babak = (new JadwalPertandingan($this->db))->semua();
+            // Trilomba gabungan memakai jadwal komponen terakhirnya (F17-21, K346).
+            $babak = (new JadwalPertandingan($this->db))->semua(true);
             $lomba = self::jadwalLomba($babak, $this->semua());
             $upp   = ['tanggal' => (string) $data['tanggal'], 'jam' => $data['jam'], 'nomor' => json_decode((string) $data['nomor'], true)];
             $salah = array_map(static fn (array $l): string => self::pesanBelumDilombakan($upp, $lomba['nama'][$l['nomor_id']] ?? 'nomor ini', $l), self::nomorBelumDilombakan($upp, self::lombaTerakhir($lomba['jadwal'])));

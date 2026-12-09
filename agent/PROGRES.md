@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 9 Desember 2026 (F17-01 sampai F17-07 selesai; F17-10 sampai F17-20 klasemen sementara, percobaan, Hasil Lengkap per nomor, kolom Jadwal, lolos gabungan, kosongkan dan isi ulang babak, poin klasemen, unduhan gabungan, saringan sesi, K337–K344; F17-08 pindai lembar wasit K345; F17-09 direncanakan)
+Diperbarui: 9 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 selesai, K330–K345; F17-21 sampai F17-23 Trilomba satu Final dan satu tabel, heat bergiliran lari dan estafet, hasil regu tanpa anggota, K346–K348; F17-09 direncanakan)
 
 ## Sedang berjalan
 
@@ -17,17 +17,20 @@ Diperbarui: 9 Desember 2026 (F17-01 sampai F17-07 selesai; F17-10 sampai F17-20 
 | F17-07 Peringkat gabungan semua heat dan halaman Semua hasil ([berkas](tugas/F17-07-peringkat-gabungan-semua-heat.md), K336) | selesai | #426. Tanpa migrasi. Setelah deploy: `php spark hasil:peringkat-gabungan --cek`, lalu tanpa `--cek`; matikan Tidak dilombakan pada nomor gabungan Trilomba Putra dan Putri KU 12. |
 | F17-08 Pindai lembar wasit, cari atlet, Isian wasit ramah ponsel ([berkas](tugas/F17-08-scan-isian-wasit.md), K345) | selesai | #428. Tanpa migrasi. Pengaturan baru `Asisten.model_pindai` (kosong = model Sobat). Setelah deploy: isi Model pindai lembar wasit bila model Sobat tidak membaca gambar, coba foto lembar rekap contoh di staging. |
 | F17-09 Menu Pengecekan Trilomba ([berkas](tugas/F17-09-pengecekan-trilomba.md)) | rencana | Pengecekan langkah F17-01, tanpa mengubah cara menggabungkan. |
-| F17-10 Klasemen sementara sampai semua nomor selesai ([berkas](tugas/F17-10-klasemen-sementara.md), K337) | menunggu tinjauan | Tanpa migrasi. Satu PR bersama F17-11 sampai F17-20. Pengaturan baru `Klasemen.status` (bawaan Otomatis). |
-| F17-11 Percobaan Lompat Jauh dan Tolak Peluru, kotak percobaan Trilomba ([berkas](tugas/F17-11-percobaan-lj-tp.md), K338) | menunggu tinjauan | PR bersama F17-10. Setelah deploy: tindakan massal Pengaturan > Nomor lomba, percobaan 4 untuk Lompat Jauh dan Tolak Peluru individu, 2 untuk komponen Trilomba. |
-| F17-12 Hasil Lengkap per nomor bisa dibuka-tutup ([berkas](tugas/F17-12-hasil-lengkap-per-nomor.md), K339) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-10. |
-| F17-13 Tabel Jadwal publik: Daftar heat dan Lihat hasil kolom sendiri ([berkas](tugas/F17-13-kolom-tautan-jadwal.md), K340) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-10. |
-| F17-14 Tambah babak dari peringkat teratas memakai peringkat gabungan ([berkas](tugas/F17-14-lolos-peringkat-gabungan.md), K336) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-10. |
-| F17-15 Kosongkan babak dan Isi ulang dari babak sebelumnya ([berkas](tugas/F17-15-kosongkan-isi-ulang-babak.md), K341) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-10. Setelah deploy: Semi final yang terlanjur diisi juara tiap heat diisi ulang dari Penyisihan. |
-| F17-16 Klasemen metode Medali tanpa kolom poin ([berkas](tugas/F17-16-poin-klasemen-medali.md), K342) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-10. |
-| F17-17 Centang semua di Peserta babak ([berkas](tugas/F17-17-centang-semua-peserta-babak.md), K341) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-10. |
-| F17-18 Unduhan hasil nomor hanya gabungan urut terbaik ([berkas](tugas/F17-18-unduhan-gabungan-urut-terbaik.md), K343) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-10. |
-| F17-19 Saringan Sesi di Hasil lomba ([berkas](tugas/F17-19-saringan-sesi-hasil-lomba.md), K344) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-10. |
-| F17-20 Kotak Hasil gabungan hanya di Trilomba utuh ([berkas](tugas/F17-20-penjaga-hasil-gabungan.md), K330) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-10. Setelah deploy: pilih komponen di Trilomba putra dan putri KU 12, bukan di nomor komponennya. |
+| F17-10 Klasemen sementara sampai semua nomor selesai ([berkas](tugas/F17-10-klasemen-sementara.md), K337) | selesai | Tanpa migrasi. Satu PR bersama F17-11 sampai F17-20. Pengaturan baru `Klasemen.status` (bawaan Otomatis). |
+| F17-11 Percobaan Lompat Jauh dan Tolak Peluru, kotak percobaan Trilomba ([berkas](tugas/F17-11-percobaan-lj-tp.md), K338) | selesai | PR bersama F17-10. Setelah deploy: tindakan massal Pengaturan > Nomor lomba, percobaan 4 untuk Lompat Jauh dan Tolak Peluru individu, 2 untuk komponen Trilomba. |
+| F17-12 Hasil Lengkap per nomor bisa dibuka-tutup ([berkas](tugas/F17-12-hasil-lengkap-per-nomor.md), K339) | selesai | Tanpa migrasi. PR bersama F17-10. |
+| F17-13 Tabel Jadwal publik: Daftar heat dan Lihat hasil kolom sendiri ([berkas](tugas/F17-13-kolom-tautan-jadwal.md), K340) | selesai | Tanpa migrasi. PR bersama F17-10. |
+| F17-14 Tambah babak dari peringkat teratas memakai peringkat gabungan ([berkas](tugas/F17-14-lolos-peringkat-gabungan.md), K336) | selesai | Tanpa migrasi. PR bersama F17-10. |
+| F17-15 Kosongkan babak dan Isi ulang dari babak sebelumnya ([berkas](tugas/F17-15-kosongkan-isi-ulang-babak.md), K341) | selesai | Tanpa migrasi. PR bersama F17-10. Setelah deploy: Semi final yang terlanjur diisi juara tiap heat diisi ulang dari Penyisihan. |
+| F17-16 Klasemen metode Medali tanpa kolom poin ([berkas](tugas/F17-16-poin-klasemen-medali.md), K342) | selesai | Tanpa migrasi. PR bersama F17-10. |
+| F17-17 Centang semua di Peserta babak ([berkas](tugas/F17-17-centang-semua-peserta-babak.md), K341) | selesai | Tanpa migrasi. PR bersama F17-10. |
+| F17-18 Unduhan hasil nomor hanya gabungan urut terbaik ([berkas](tugas/F17-18-unduhan-gabungan-urut-terbaik.md), K343) | selesai | Tanpa migrasi. PR bersama F17-10. |
+| F17-19 Saringan Sesi di Hasil lomba ([berkas](tugas/F17-19-saringan-sesi-hasil-lomba.md), K344) | selesai | Tanpa migrasi. PR bersama F17-10. |
+| F17-21 Trilomba utuh: satu Final, jadwal ikut komponen, satu tabel ([berkas](tugas/F17-21-trilomba-satu-final-satu-tabel.md), K346) | menunggu tinjauan | Tanpa migrasi. Satu PR bersama F17-22 dan F17-23. |
+| F17-22 Babak lanjutan lari dan estafet bergiliran ([berkas](tugas/F17-22-heat-bergiliran-lari-estafet.md), K347) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-21. Setelah deploy: Semi final yang sudah dibagi dan belum dikunci, bagi ulang. |
+| F17-23 Hasil regu tanpa nama anggota ([berkas](tugas/F17-23-hasil-regu-tanpa-anggota.md), K348) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-21. |
+| F17-20 Kotak Hasil gabungan hanya di Trilomba utuh ([berkas](tugas/F17-20-penjaga-hasil-gabungan.md), K330) | selesai | Tanpa migrasi. PR bersama F17-10. Setelah deploy: pilih komponen di Trilomba putra dan putri KU 12, bukan di nomor komponennya. |
 
 Tahap 15 dan 16 menunggu deploy.
 

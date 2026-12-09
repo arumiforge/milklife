@@ -172,26 +172,34 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertStringNotContainsString('Distance', $html);
         $this->assertMatchesRegularExpression('/>100<.*>105<.*>110<.*>O<.*>XO<.*>XXX</s', $html);
 
-        // Regu: sekolah + regu, anggota "1) Nama YR" dua per baris (inti saja).
+        // Regu: cukup nama sekolah ("– Regu A" hanya bila dua regu), tanpa nama anggota (F17-23, K348).
         $kanga = $event['nomor-' . $this->idInduk['kanga']]['babak'][0];
         $this->assertTrue($kanga['beregu']);
-        $this->assertSame('SD KARANGAN MAJU – Regu A', $kanga['baris'][0]['nama']);
-        $this->assertCount(4, $kanga['baris'][0]['anggota']);
+        $this->assertSame('SD KARANGAN MAJU', $kanga['baris'][0]['nama']);
+        $this->assertSame([], $kanga['baris'][0]['anggota']);
         $html = $this->htmlBabak($kanga);
-        $this->assertStringContainsString('1) Kanga Maju 1 17', $html);
-        $this->assertStringNotContainsString('Kanga Maju 5', $html, 'Cadangan tidak ikut dicetak.');
-        $this->assertMatchesRegularExpression('/<tr>\s*<td width="50%">1\) Kanga Maju 1 17<\/td>\s*<td width="50%">2\) Kanga Maju 2 17<\/td>\s*<\/tr>/', $html);
-        $this->assertStringContainsString(self::SEKOLAH_PANJANG . ' – Regu A', $html);
+        $this->assertStringNotContainsString('Kanga Maju', $html);
+        $this->assertStringNotContainsString('data-anggota', $html);
+        $this->assertStringContainsString(self::SEKOLAH_PANJANG, $html);
 
-        // Trilomba: per komponen dengan poin (kode jadwal komponen), lalu rekap juara.
+        // Trilomba utuh: satu tabel sebaris per atlet, prestasi dan poin tiap komponen lalu total (F17-21, K346).
         $tri = $event['nomor-' . $this->idInduk['lari60putraKu12']]['babak'][0];
         $this->assertSame('multi', $tri['tata']);
+        $this->assertTrue($tri['satu_tabel']);
+        $this->assertSame(['Lari 60 m', 'Lompat Jauh'], array_column($tri['kolom_komponen'], 'nama'));
         $this->assertSame(['Lari 60 m', 'Lompat Jauh'], array_column($tri['komponen'], 'nama'));
         $this->assertSame([120, null], array_column($tri['komponen'], 'kode'));
-        $this->assertSame([600, 450], array_column($tri['komponen'][0]['baris'], 'poin'));
-        $this->assertSame(['9.10', '9.40'], array_column($tri['komponen'][0]['baris'], 'nilai'));
+        $this->assertSame([['nilai' => '9.10', 'poin' => 600], ['nilai' => '3.20m', 'poin' => 400]], $tri['baris'][0]['rincian_kolom']);
         $this->assertSame('Lari 60 m 9.10 (600) · Lompat Jauh 3.20m (400)', $tri['baris'][0]['rincian_teks']);
         $html = $this->htmlBabak($tri);
+        $this->assertStringContainsString('data-tabel-trilomba', $html);
+        $this->assertMatchesRegularExpression('/data-judul-komponen>Lari 60 m<.*data-judul-komponen>Lompat Jauh</s', $html);
+        $this->assertMatchesRegularExpression('/data-komponen-nilai>9\.10<.*data-komponen-poin>600<.*data-komponen-nilai>3\.20m<.*data-komponen-poin>400<.*data-total>1000</s', $html);
+        $this->assertStringNotContainsString('Hasil juara', $html);
+        $this->assertStringNotContainsString('data-tabel-komponen', $html);
+
+        // Tata lama (tabel per komponen lalu rekap juara) tetap untuk unduhan nomor biasa.
+        $html = $this->htmlBabak(['satu_tabel' => false] + $tri);
         $this->assertStringContainsString('#1 Lari 60 m – Kode 120', $html);
         $this->assertStringContainsString('Hasil juara', $html);
         $this->assertStringContainsString('data-rincian', $html);

@@ -12,8 +12,10 @@
  * - `lapangan`: satu daftar, lalu seri percobaan 1–6 dengan angin per
  *   lompatan bila diisi.
  * - `tinggi`: satu daftar, lalu tabel ketinggian (cm) dengan tanda O/X/P.
- * - `multi` (Trilomba): tabel tiap komponen dengan poin, lalu rekap juara
- *   (total poin, rincian prestasi dan poin per komponen).
+ * - `multi` (Trilomba): Trilomba utuh satu tabel sebaris per atlet
+ *   (`satu_tabel`, F17-21, K346: prestasi dan poin tiap komponen, total);
+ *   selain itu, dan unduhan nomor biasa, tabel tiap komponen dengan poin,
+ *   lalu rekap juara (total poin, rincian prestasi dan poin per komponen).
  *
  * @var array<string, mixed> $b        satu babak `BukuHasil::data()['event'][…]['babak']`
  * @var int                  $perBaris ketinggian per baris tabel Lompat Tinggi
@@ -51,6 +53,10 @@ $angin    = static fn (string $a): string => $a === '' ? '' : Istilah::laporan('
         <?php if ($b['angin'] !== '') : ?><h4 data-angin><?= esc($angin($b['angin'])) ?></h4><?php endif ?>
         <?= $tabel($b['baris'], ['tanda' => $adaTanda($b['baris'])]) ?>
     <?php endif ?>
+
+<?php elseif ($b['tata'] === 'multi' && $b['satu_tabel']) : ?>
+    <?php // Trilomba utuh: satu tabel sebaris per atlet (F17-21, K346). ?>
+    <?= view('hasil/buku_hasil_pdf/_tabel_trilomba', ['b' => $b], ['saveData' => false, 'debug' => false]) ?>
 
 <?php elseif ($b['tata'] === 'multi') : ?>
     <?php foreach ($b['komponen'] as $i => $k) : ?>

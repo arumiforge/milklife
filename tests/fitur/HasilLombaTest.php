@@ -244,21 +244,21 @@ final class HasilLombaTest extends UjiBasisData
 
         $baris = $hasil->hasilBabak($babak, $nomor);
         $this->assertSame(['SD KARANGAN MAJU – Regu B', 'SD KARANGAN MAJU – Regu A', 'SD KARANGAN LAIN'], array_column($baris, 'nama'));
-        $this->assertCount(4, $baris[0]['anggota']);
+        $this->assertCount(4, $baris[0]['anggota'], 'Data anggota tetap ada untuk daftar heat (K334).');
 
-        // PDF = Buku Hasil satu nomor (F15-26): regu sekolah + regu, anggota di bawahnya; belum terbit tetap tercetak di panel.
+        // PDF = Buku Hasil satu nomor (F15-26): regu sekolah + regu tanpa anggota (F17-23, K348); belum terbit tetap tercetak di panel.
         $unduhan = new UnduhanHasil($nomor, $hasil->semuaBabak($nomor));
         $html    = $unduhan->html();
         $this->assertStringContainsString('HASIL LENGKAP', $html);
         $this->assertStringContainsString('KU 10 Putra Kanga&#039;s Escape', $html);
         $this->assertStringContainsString('SD KARANGAN MAJU – Regu B', $html);
-        $this->assertStringContainsString('data-anggota', $html);
+        $this->assertStringNotContainsString('data-anggota', $html);
         $this->assertSame('Hasil_KU10KangasEscapeputra_MilkLifeAthleticsChallenge_2026.pdf', UnduhanHasil::namaBerkas($nomor, 'pdf'));
 
         $this->assertStringStartsWith('%PDF', $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor['id'] . '/pdf')->response()->getBody());
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor['id'] . '/excel'))->getSheet(0)->toArray();
-        $this->assertSame([Istilah::laporan('peringkat'), 'Heat', 'Lintasan', 'Urutan tiba', 'Regu', 'Anggota', 'Sekolah', 'Prestasi (Waktu)'], $lembar[0], 'Tanpa rekor tanpa kolom CR (F15-25); kode di sel prestasi (K298).');
-        $this->assertSame([1, 'SD KARANGAN MAJU – Regu B', '44,90'], [(int) $lembar[1][0], $lembar[1][4], $lembar[1][7]]);
+        $this->assertSame([Istilah::laporan('peringkat'), 'Heat', 'Lintasan', 'Urutan tiba', 'Regu', 'Sekolah', 'Prestasi (Waktu)'], $lembar[0], 'Tanpa rekor tanpa kolom CR (F15-25); kode di sel prestasi (K298); tanpa kolom Anggota (K348).');
+        $this->assertSame([1, 'SD KARANGAN MAJU – Regu B', '44,90'], [(int) $lembar[1][0], $lembar[1][4], $lembar[1][6]]);
     }
 
     public function testAturPesertaUbahDanHapusBabak(): void
