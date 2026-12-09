@@ -95,9 +95,9 @@ $blok = static function (int $baris) use (&$ke, $awal, $kepala): string {
             <thead>
                 <tr>
                     <th width="14mm"><?= esc(Istilah::laporan('bib')) ?></th>
-                    <th width="46mm">Nama atlet</th>
+                    <th width="46mm" class="lentur">Nama atlet</th>
                     <th width="<?= BukuHasil::lebarKolom($tahun, 9) ?>mm"><?= esc($tahun) ?></th>
-                    <th><?= esc(Istilah::laporan('sekolah')) ?></th>
+                    <th class="lentur"><?= esc(Istilah::laporan('sekolah')) ?></th>
                     <th width="<?= BukuHasil::lebarKolom($k['label'], 18) ?>mm"><?= esc($k['label']) ?></th>
                     <th width="<?= BukuHasil::lebarKolom(Istilah::laporan('poin'), 16) ?>mm"><?= esc(Istilah::laporan('poin')) ?></th>
                 </tr>
@@ -106,9 +106,9 @@ $blok = static function (int $baris) use (&$ke, $awal, $kepala): string {
                 <?php foreach ($k['baris'] as $r) : ?>
                     <tr>
                         <td><?= esc($r['bib']) ?></td>
-                        <td><?= esc($r['nama']) ?></td>
+                        <td class="lentur"><?= esc($r['nama']) ?></td>
                         <td><?= esc($r['yr']) ?></td>
-                        <td><?= esc($r['sekolah']) ?></td>
+                        <td class="lentur"><?= esc($r['sekolah']) ?></td>
                         <td><?= esc($r['nilai']) ?></td>
                         <td><?= $r['poin'] ?></td>
                     </tr>
@@ -135,7 +135,7 @@ $blok = static function (int $baris) use (&$ke, $awal, $kepala): string {
             <thead>
                 <tr>
                     <th width="<?= $lebarPl ?>mm"><?= esc($peringkat) ?></th>
-                    <th>Nama atlet</th>
+                    <th class="lentur">Nama atlet</th>
                     <?php for ($i = 1; $i <= $b['percobaan']; $i++) : ?><th width="16mm" class="coba"><?= $i ?></th><?php endfor ?>
                 </tr>
             </thead>
@@ -143,7 +143,7 @@ $blok = static function (int $baris) use (&$ke, $awal, $kepala): string {
                 <?php foreach ($b['baris'] as $r) : ?>
                     <tr<?= $r['juara'] ? ' class="juara"' : '' ?>>
                         <td><?= $r['pl'] ?? '--' ?></td>
-                        <td><?= esc($r['nama']) ?></td>
+                        <td class="lentur"><?= esc($r['nama']) ?></td>
                         <?php for ($i = 0; $i < $b['percobaan']; $i++) : ?>
                             <td class="coba"><?= esc($r['percobaan'][$i] ?? '') ?><?php if (($r['angin'][$i] ?? '') !== '') : ?><br><span class="kecil" data-angin-lompatan><?= esc($r['angin'][$i]) ?></span><?php endif ?></td>
                         <?php endfor ?>
@@ -161,7 +161,7 @@ $blok = static function (int $baris) use (&$ke, $awal, $kepala): string {
                 <thead>
                     <tr>
                         <th width="<?= $lebarPl ?>mm"><?= esc($peringkat) ?></th>
-                        <th>Nama atlet</th>
+                        <th class="lentur">Nama atlet</th>
                         <?php foreach ($tinggi as $cm) : ?><th width="13mm" class="coba"><?= $cm ?></th><?php endforeach ?>
                     </tr>
                 </thead>
@@ -169,7 +169,7 @@ $blok = static function (int $baris) use (&$ke, $awal, $kepala): string {
                     <?php foreach ($b['baris'] as $r) : ?>
                         <tr<?= $r['juara'] ? ' class="juara"' : '' ?>>
                             <td><?= $r['pl'] ?? '--' ?></td>
-                            <td><?= esc($r['nama']) ?></td>
+                            <td class="lentur"><?= esc($r['nama']) ?></td>
                             <?php foreach ($tinggi as $cm) : ?><td class="coba"><?= esc($r['tinggi'][$cm] ?? '') ?></td><?php endforeach ?>
                         </tr>
                     <?php endforeach ?>

@@ -120,17 +120,17 @@ $lencana = static fn (array $a): string => komponen('lencana', ['label' => Jadwa
 
         <div class="tabel-publik hidden rounded-none border-0 shadow-none md:block">
             <div class="tabel-publik-gulir">
-                <table class="w-full min-w-[56rem] table-fixed text-left text-sm text-gray-800" data-tabel-acara>
+                <table class="w-full min-w-[66rem] table-fixed text-left text-sm text-gray-800" data-tabel-acara>
                     <caption class="sr-only">Jadwal <?= esc($atlet['nama']) ?></caption>
                     <thead class="kepala-tabel-publik">
                         <tr>
                             <th scope="col" class="w-32 px-4 py-3 font-bold">Hari</th>
                             <th scope="col" class="w-24 px-4 py-3 font-bold">Waktu</th>
                             <th scope="col" class="w-20 px-4 py-3 font-bold">Kode</th>
-                            <th scope="col" class="px-4 py-3 font-bold">Nomor lomba</th>
+                            <th scope="col" class="w-64 px-4 py-3 font-bold">Nomor lomba</th>
                             <th scope="col" class="w-48 px-4 py-3 font-bold"><?= esc($heat) ?> dan <?= esc(mb_strtolower(Istilah::atau('lintasan', 'Lintasan'))) ?></th>
                             <th scope="col" class="w-36 px-4 py-3 font-bold">Status</th>
-                            <th scope="col" class="w-40 px-4 py-3 font-bold"><span class="sr-only">Tautan</span></th>
+                            <th scope="col" class="px-4 py-3 font-bold"><span class="sr-only">Tautan</span></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -147,7 +147,7 @@ $lencana = static fn (array $a): string => komponen('lencana', ['label' => Jadwa
                                 </td>
                                 <td class="px-4 py-3"><?= $tempat($a) ?></td>
                                 <td class="px-4 py-3 whitespace-nowrap"><?= $lencana($a) ?></td>
-                                <td class="px-4 py-2"><div class="flex flex-wrap justify-end gap-1"><?= $tautan($a) ?></div></td>
+                                <td class="px-4 py-2"><div class="flex flex-wrap gap-1"><?= $tautan($a) ?></div></td>
                             </tr>
                         <?php endforeach ?>
                     </tbody>

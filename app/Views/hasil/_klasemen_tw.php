@@ -58,13 +58,13 @@ $kolomMedali = static fn (string $kunci, string $romawi): string => ($label = Is
             <table class="w-full text-left text-sm text-gray-700">
                 <thead class="<?= $admin ? 'bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700' : 'kepala-tabel-publik' ?>">
                     <tr>
-                        <th scope="col" class="px-2 py-3 text-center sm:px-3"><?= esc(Istilah::atau('peringkat', 'Per.')) ?></th>
+                        <th scope="col" class="w-px whitespace-nowrap px-2 py-3 text-center sm:px-3"><?= esc(Istilah::atau('peringkat', 'Per.')) ?></th>
                         <th scope="col" class="px-2 py-3 sm:px-3"><?= esc(Istilah::web('sekolah')) ?></th>
-                        <th scope="col" class="px-2 py-3 text-center sm:px-3"><?= $kolomMedali('emas', 'I') ?></th>
-                        <th scope="col" class="px-2 py-3 text-center sm:px-3"><?= $kolomMedali('perak', 'II') ?></th>
-                        <th scope="col" class="px-2 py-3 text-center sm:px-3"><?= $kolomMedali('perunggu', 'III') ?></th>
-                        <th scope="col" class="hidden px-2 py-3 text-center sm:px-3 sm:table-cell">Jumlah</th>
-                        <?php if ($metodePoin) : ?><th scope="col" class="px-2 py-3 text-center sm:px-3" data-kolom="poin"><?= esc(Istilah::web('poin')) ?></th><?php endif ?>
+                        <th scope="col" class="w-14 whitespace-nowrap px-2 py-3 text-center sm:px-3"><?= $kolomMedali('emas', 'I') ?></th>
+                        <th scope="col" class="w-14 whitespace-nowrap px-2 py-3 text-center sm:px-3"><?= $kolomMedali('perak', 'II') ?></th>
+                        <th scope="col" class="w-14 whitespace-nowrap px-2 py-3 text-center sm:px-3"><?= $kolomMedali('perunggu', 'III') ?></th>
+                        <th scope="col" class="hidden w-px whitespace-nowrap px-2 py-3 text-center sm:px-3 sm:table-cell">Jumlah</th>
+                        <?php if ($metodePoin) : ?><th scope="col" class="w-px whitespace-nowrap px-2 py-3 text-center sm:px-3" data-kolom="poin"><?= esc(Istilah::web('poin')) ?></th><?php endif ?>
                     </tr>
                 </thead>
                 <tbody>

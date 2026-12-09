@@ -26,7 +26,7 @@ $peringkat = Istilah::laporan('peringkat');
         <thead>
             <tr>
                 <th width="<?= BukuHasil::lebarKolom($peringkat, 10) ?>mm"><?= esc($peringkat) ?></th>
-                <th><?= esc(Istilah::laporan('sekolah')) ?></th>
+                <th class="lentur"><?= esc(Istilah::laporan('sekolah')) ?></th>
                 <th width="<?= BukuHasil::lebarKolom(Istilah::laporan('emas'), 14) ?>mm"><?= esc(Istilah::laporan('emas')) ?></th>
                 <th width="<?= BukuHasil::lebarKolom(Istilah::laporan('perak'), 14) ?>mm"><?= esc(Istilah::laporan('perak')) ?></th>
                 <th width="<?= BukuHasil::lebarKolom(Istilah::laporan('perunggu'), 14) ?>mm"><?= esc(Istilah::laporan('perunggu')) ?></th>
@@ -37,7 +37,7 @@ $peringkat = Istilah::laporan('peringkat');
             <?php foreach ($ku['baris'] as $r) : ?>
                 <tr>
                     <td><?= $r['peringkat'] ?></td>
-                    <td><?= esc($r['sekolah']) ?></td>
+                    <td class="lentur"><?= esc($r['sekolah']) ?></td>
                     <td><?= $r['emas'] ?></td>
                     <td><?= $r['perak'] ?></td>
                     <td><?= $r['perunggu'] ?></td>
