@@ -24,8 +24,11 @@
  * - Cara start (F15-10, K272): kotak Lintasan hanya untuk Heat dan
  *   lintasan; pembungkus disebut Heat n atau Kelompok n, dan satu daftar
  *   (lapangan, start bersama satu kelompok) tanpa judul. Babak berperingkat
- *   gabungan (Final beberapa heat, start bersama beberapa kelompok) diberi
- *   catatan bahwa peringkat diisi gabungan semua heat atau kelompok.
+ *   gabungan (F17-07, K336: babak Heat dan lintasan atau start bersama yang
+ *   dibagi lebih dari satu heat atau kelompok, termasuk Penyisihan): kotak
+ *   Peringkat hanya dibaca (`[data-peringkat-otomatis]`), sistem menghitung
+ *   peringkat dari prestasi semua heat setiap kali disimpan, dan jawaban
+ *   simpan (`peringkat_babak`) memperbarui kotak Peringkat di semua heat.
  * - Istilah (F15-22, K273): nama nomor, KU, babak, judul kotak (Lintasan,
  *   Peringkat, Waktu, Prestasi, Poin), tulisan BIB, nama heat, dan kode
  *   keterangan memakai label web Pengaturan > Istilah; teks bantuan tetap.
@@ -37,7 +40,7 @@
  *   Tinggi diisi langsung, tanpa kotak percobaan.
  * - Bantu urut peringkat (F15-27, K299): tombol Isi peringkat dari prestasi
  *   di bawah tiap heat (`[data-isi-peringkat]`, tersembunyi sampai skrip
- *   jalan; babak berperingkat gabungan: satu urutan semua heat), tanda
+ *   jalan; tidak ada di babak berperingkat gabungan), tanda
  *   prestasi sama di kartu (`[data-tanda-sama]`), dan dialog peringkat
  *   berbeda sebelum simpan (`admin/_dialog_peringkat`). Logika di
  *   `aset/js/urut-peringkat.js`, sama dengan `UrutPeringkat`.
@@ -131,9 +134,10 @@ $kelasTampil = 'flex h-11 items-center justify-center rounded-lg bg-gray-100 px-
 $label      = 'block truncate text-xs font-semibold text-gray-600';
 $judulKotak = ['lintasan' => CaraStart::label($lintasan ? 'Lintasan' : 'Urutan'), 'peringkat' => Istilah::web('peringkat'), 'urutan_tiba' => 'Kedatangan'];
 // Satu kotak angka lapangan (lintasan, peringkat, kedatangan) di kartu.
+// Babak berperingkat gabungan (F17-07, K336): peringkat dihitung sistem, kotaknya hanya dibaca.
 $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi): string => '<div class="min-w-0">'
     . '<label for="' . $awal . '-' . $kotak . '" class="' . $label . ' text-center">' . $judulKotak[$kotak] . '</label>'
-    . '<input type="text" id="' . $awal . '-' . $kotak . '" name="' . $dasar . '[' . $kotak . ']" value="' . esc($isi, 'attr') . '" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="3" placeholder="–" class="' . $kelasAngka . '" data-isian-wasit="' . $kotak . '">'
+    . '<input type="text" id="' . $awal . '-' . $kotak . '" name="' . $dasar . '[' . $kotak . ']" value="' . esc($isi, 'attr') . '" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="3" placeholder="–" class="' . $kelasAngka . ($gabungan && $kotak === 'peringkat' ? ' bg-gray-100 read-only:bg-gray-100' : '') . '" data-isian-wasit="' . $kotak . '"' . ($gabungan && $kotak === 'peringkat' ? ' readonly tabindex="-1" title="Dihitung sistem dari prestasi semua heat" data-peringkat-otomatis' : '') . '>'
     . '</div>';
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
@@ -158,7 +162,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
             <?php else : ?>
                 Isi tiap <?= esc($sebutanBagian) ?> dari lembar wasit: <?= $isiApa ?>, lalu tekan Simpan di bawah <?= esc($sebutanBagian) ?> itu.
             <?php endif ?>
-            Tombol Isi peringkat dari prestasi membantu mengurutkan peringkat dari <?= $jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi' ?> yang sudah diisi. Periksa hasilnya: peringkat yang disimpan adalah keputusan wasit dan boleh diubah. <?= esc($petunjuk) ?>
+            <?php if (! $gabungan) : ?>Tombol Isi peringkat dari prestasi membantu mengurutkan peringkat dari <?= $jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi' ?> yang sudah diisi. Periksa hasilnya: peringkat yang disimpan adalah keputusan wasit dan boleh diubah.<?php endif ?> <?= esc($petunjuk) ?>
             Pilih DNS, DNF, atau DQ untuk peserta yang tidak start, tidak finis, atau didiskualifikasi.
             <?php if ($jenis === JenisHasil::JARAK) : ?>Pilih r bila peserta mundur: prestasi sebelum mundur tetap dinilai.<?php endif ?>
             <?php if ($anginHeat) : ?>Angin tiap heat boleh diisi untuk laporan, misalnya +1,2 atau -0,7, atau NWI bila tidak terukur.<?php endif ?>
@@ -167,7 +171,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
         <?php if ($gabungan) : ?>
             <p class="mt-3 flex items-start gap-1.5 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800" data-peringkat-gabungan>
                 <?= ikon('list-ordered', 'mt-0.5 size-4 shrink-0') ?>
-                <span>Peringkat gabungan semua <?= esc($sebutanBagian) ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= esc($sebutanBagian) ?>. Isi peringkat menurut <?= $jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi' ?> dari semua <?= esc($sebutanBagian) ?> sekaligus, bukan per <?= esc($sebutanBagian) ?>. Tombol Isi peringkat gabungan dari prestasi mengurutkan semua <?= esc($sebutanBagian) ?> sekaligus.</span>
+                <span>Peringkat gabungan semua <?= esc($sebutanBagian) ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= esc($sebutanBagian) ?>. Peringkat dihitung sistem dari <?= $jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi' ?> semua <?= esc($sebutanBagian) ?> setiap kali disimpan, bukan per <?= esc($sebutanBagian) ?>, jadi kotak <?= esc(Istilah::web('peringkat')) ?> hanya dibaca. Isi <?= $jenis === JenisHasil::WAKTU ? 'waktu, kedatangan,' : 'prestasi' ?> dan keterangan saja.<?php if ($admin) : ?> <a href="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/semua') ?>" class="font-semibold text-primary-700 underline">Lihat semua hasil urut terbaik</a>.<?php endif ?></span>
             </p>
         <?php endif ?>
         <?php if ($admin) : ?>
@@ -391,7 +395,9 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                             </ol>
                             <div class="flex flex-wrap items-center gap-3 rounded-xl bg-gray-50 p-3">
                                 <?php // Bantu urut peringkat (F15-27): tersembunyi tanpa skrip. ?>
-                                <?= komponen('tombol', ['label' => $gabungan ? 'Isi peringkat gabungan dari prestasi' : 'Isi peringkat dari prestasi', 'varian' => 'kedua', 'ikon' => 'arrow-down-wide-narrow', 'atribut' => ['data-isi-peringkat' => $gabungan ? 'gabungan' : 'heat', 'hidden' => true]]) ?>
+                                <?php if (! $gabungan) : ?>
+                                    <?= komponen('tombol', ['label' => 'Isi peringkat dari prestasi', 'varian' => 'kedua', 'ikon' => 'arrow-down-wide-narrow', 'atribut' => ['data-isi-peringkat' => 'heat', 'hidden' => true]]) ?>
+                                <?php endif ?>
                                 <?= komponen('tombol', ['label' => $judulBlok === null ? 'Simpan isian' : 'Simpan ' . mb_strtolower($nama), 'tipe' => 'submit', 'ikon' => 'save', 'atribut' => ['data-tombol-simpan-seri' => (string) $n]]) ?>
                                 <p class="min-w-0 flex-1 text-sm font-semibold text-gray-700 data-[keadaan=galat]:text-red-700 data-[keadaan=peringatan]:text-yellow-800 data-[keadaan=tersimpan]:text-green-800" role="status" aria-live="polite" data-status-seri data-keadaan="<?= $ulang === null ? 'awal' : 'galat' ?>"><?= $ulang === null ? '' : 'Belum tersimpan. Betulkan kartu yang bertanda merah, lalu simpan lagi.' ?></p>
                             </div>

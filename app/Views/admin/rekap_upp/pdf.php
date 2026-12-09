@@ -85,7 +85,7 @@ $lebar = static fn (?int $mm): string => $mm === null ? '' : ' width="' . $mm . 
     $adaRekor    = isset($kolom[UnduhanRekapUpp::KOLOM_REKOR]);
     $jumlahKolom = count($kolom);
     ?>
-    <h2><?= $n['urut'] ?>. <?= esc($n['judul_laporan']) ?><?= $n['lengkap'] ? '' : '  [' . RekapUpp::BELUM_LENGKAP . ']' ?></h2>
+    <h2><?= $n['urut'] ?>. <?= esc($n['judul_laporan']) ?><?= $n['lengkap'] ? '' : '  [' . RekapUpp::BELUM_LENGKAP . ']' ?><?= $n['dilombakan'] ? '' : '  [' . esc($n['keterangan'] === '' ? 'Tidak dilombakan.' : $n['keterangan']) . ']' ?></h2>
     <table class="data" data-nomor="<?= (int) $n['nomor_id'] ?>">
         <thead>
             <tr>

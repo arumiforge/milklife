@@ -73,7 +73,8 @@ final class HasilPublikCaraStartTest extends UjiBasisData
         [$html, $kepala] = $this->unduhan($id);
         $this->assertStringContainsString('<h4 data-heat>' . Istilah::laporan('kelompok_start') . ' 2', $html);
         $this->assertStringContainsString(Istilah::laporan('hasil_gabungan'), $html);
-        $this->assertSame(['Kode', Istilah::laporan('peringkat'), 'Kelompok', 'Urutan', 'Urutan tiba'], array_slice($kepala, 0, 5));
+        // Peringkat di kelompok sesudah Kelompok (F17-07, K336).
+        $this->assertSame(['Kode', Istilah::laporan('peringkat'), 'Kelompok', Istilah::laporan('peringkat') . ' di kelompok', 'Urutan', 'Urutan tiba'], array_slice($kepala, 0, 6));
     }
 
     public function testLapanganHanyaUrut(): void
@@ -108,7 +109,7 @@ final class HasilPublikCaraStartTest extends UjiBasisData
         $this->assertStringContainsString('Hasil – Final – ', $html);
         $this->assertStringNotContainsString('Final (Final)', $html);
         $this->assertStringNotContainsString('Jenis hasil', $html);
-        $this->assertSame(['Kode', Istilah::laporan('peringkat'), 'Heat', 'Lintasan', 'Urutan tiba'], array_slice($kepala, 0, 5));
+        $this->assertSame(['Kode', Istilah::laporan('peringkat'), 'Heat', Istilah::laporan('peringkat') . ' di heat', 'Lintasan', 'Urutan tiba'], array_slice($kepala, 0, 6));
     }
 
     /**
@@ -137,7 +138,7 @@ final class HasilPublikCaraStartTest extends UjiBasisData
         foreach (['>Rank</th>', '>COMP</th>', '>Team</th>', '>Time</th>', 'Hasil – Finals – ', 'KU 10 Boys Lari 60 m'] as $teks) {
             $this->assertStringContainsString($teks, $html);
         }
-        $this->assertSame(['Kode', 'Rank', 'Heat', 'Lane', 'Urutan tiba', 'COMP', 'Nama', 'Team', 'Mark (Waktu)'], array_slice($kepala, 0, 9));
+        $this->assertSame(['Kode', 'Rank', 'Heat', 'Rank di heat', 'Lane', 'Urutan tiba', 'COMP', 'Nama', 'Team', 'Mark (Waktu)'], array_slice($kepala, 0, 10));
 
         $klasemen = $this->get('hasil/klasemen')->getBody();
         foreach (['>Rank</th>', '>Team</th>', '>Gold</th>', '>Silver</th>', '>Bronze</th>', 'Overall Champion I'] as $teks) {
@@ -158,7 +159,7 @@ final class HasilPublikCaraStartTest extends UjiBasisData
             $this->assertStringContainsString($teks, $html);
         }
         $this->assertStringNotContainsString('Final (Final)', $html);
-        $this->assertSame(['Kode', 'Peringkat', 'Heat', 'Lintasan', 'Urutan tiba', 'BIB', 'Nama', 'Sekolah', 'Prestasi (Waktu)'], array_slice($kepala, 0, 9));
+        $this->assertSame(['Kode', 'Peringkat', 'Heat', 'Peringkat di heat', 'Lintasan', 'Urutan tiba', 'BIB', 'Nama', 'Sekolah', 'Prestasi (Waktu)'], array_slice($kepala, 0, 10));
 
         $klasemen = $this->get('hasil/klasemen')->getBody();
         foreach (['>Per.</th>', '<span class="sr-only">Juara </span>I</th>', 'Juara umum I'] as $teks) {

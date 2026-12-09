@@ -1,6 +1,7 @@
 <?php
 
 use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\SemuaHasilBabak;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\UrutPeringkat;
 use App\Libraries\Panel\StatusPembayaran;
@@ -12,8 +13,9 @@ use Tests\Support\UjiHalaman;
 
 /**
  * Bantu urut peringkat (F15-27, K299) di Isian wasit dan isian hasil admin:
- * tombol Isi peringkat dari prestasi (per heat, atau gabungan semua heat
- * untuk Final beberapa heat), tanda prestasi sama, dialog peringkat berbeda,
+ * tombol Isi peringkat dari prestasi (babak satu heat), tanda prestasi sama,
+ * dialog peringkat berbeda, babak beberapa heat yang peringkatnya dihitung
+ * sistem dari prestasi semua heat (F17-07, K336),
  * dan simpanan yang tidak pernah ditolak karena peringkat: tanpa skrip,
  * pemberitahuannya tampil sesudah simpan. Nama dan NISN karangan.
  *
@@ -40,14 +42,14 @@ final class BantuUrutPeringkatTest extends UjiBasisData
 
     public function testIsianWasitPunyaTombolPerHeatTandaDanDialog(): void
     {
-        // Penyisihan dua heat: peringkat per heat.
-        $babak   = $this->babak(4, 2, false);
+        // Penyisihan satu heat: peringkat isian wasit dengan tombol bantu.
+        $babak   = $this->babak(4, 1, false);
         $halaman = $this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT);
         $halaman->assertOK();
         $x = $this->xpathDari($halaman);
 
         // Satu tombol per heat, tersembunyi sampai skrip jalan; di samping tombol Simpan.
-        $this->assertSame(2, $x->query('//form[@data-form-seri]//button[@data-isi-peringkat="heat"][@hidden][@type="button"][normalize-space(.)="Isi peringkat dari prestasi"][following-sibling::button[@data-tombol-simpan-seri]]')->length);
+        $this->assertSame(1, $x->query('//form[@data-form-seri]//button[@data-isi-peringkat="heat"][@hidden][@type="button"][normalize-space(.)="Isi peringkat dari prestasi"][following-sibling::button[@data-tombol-simpan-seri]]')->length);
         $this->assertSame(0, $x->query('//*[@data-isi-peringkat="gabungan"]')->length);
         // Tanda prestasi sama di setiap kartu, tersembunyi.
         $this->assertSame(4, $x->query('//li[@data-kartu-wasit]//*[@data-tanda-sama][@hidden][contains(., "' . UrutPeringkat::TANDA_SAMA . '")]')->length);
@@ -64,25 +66,41 @@ final class BantuUrutPeringkatTest extends UjiBasisData
         $this->assertStringContainsString('peringkat yang disimpan adalah keputusan wasit', $body);
     }
 
-    public function testBabakGabunganBertombolGabungan(): void
+    public function testBabakBeberapaHeatPeringkatDihitungSistem(): void
     {
-        // Final Heat dan lintasan dua heat: peringkat gabungan.
-        $babak = $this->babak(4, 2);
+        // Penyisihan Heat dan lintasan dua heat: peringkat gabungan dihitung sistem (K336).
+        $babak = $this->babak(4, 2, false);
         $x     = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT));
 
-        $this->assertSame(2, $x->query('//form[@data-form-seri]//button[@data-isi-peringkat="gabungan"][normalize-space(.)="Isi peringkat gabungan dari prestasi"]')->length);
-        $this->assertSame(0, $x->query('//*[@data-isi-peringkat="heat"]')->length);
+        $this->assertSame(0, $x->query('//*[@data-isi-peringkat]')->length);
         $this->assertSame(1, $x->query('//*[@data-halaman-wasit][@data-gabungan="1"]')->length);
-        $this->assertSame(1, $x->query('//*[@data-peringkat-gabungan][contains(., "Isi peringkat gabungan dari prestasi")]')->length);
+        $this->assertSame(4, $x->query('//li[@data-kartu-wasit]//input[@data-isian-wasit="peringkat"][@readonly][@data-peringkat-otomatis]')->length);
+        $this->assertSame(1, $x->query('//*[@data-peringkat-gabungan][contains(., "dihitung sistem")]')->length);
+        $this->assertSame(0, $x->query('//*[@data-peringkat-gabungan]//a')->length);
 
-        // Isian hasil admin babak yang sama: tombol gabungan.
+        // Admin di halaman yang sama mendapat tautan Semua hasil.
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak));
+        $this->assertSame(1, $x->query('//*[@data-peringkat-gabungan][.//a[contains(@href, "admin/hasil/babak/' . $babak . '/semua")]]')->length);
+
+        // Isian hasil admin babak yang sama: tanpa tombol bantu, kotak peringkat hanya dibaca,
+        // kolom Heat, dan Kosongkan untuk Lint. dan Tiba saja.
         $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/babak/' . $babak));
-        $this->assertSame(1, $admin->query('//form[@data-form-hasil-babak][@data-gabungan="1"]//*[@data-bantu-peringkat][@hidden]//button[@data-isi-peringkat="gabungan"]')->length);
+        $this->assertSame(1, $admin->query('//form[@data-form-hasil-babak][@data-gabungan="1"]')->length);
+        $this->assertSame(0, $admin->query('//*[@data-bantu-peringkat]')->length);
+        $this->assertSame(4, $admin->query('//input[@data-kotak="peringkat"][@readonly][@data-peringkat-otomatis]')->length);
+        $this->assertSame(4, $admin->query('//tr[@data-baris-hasil]/td[@data-heat-baris]')->length);
+        $this->assertSame(['lintasan', 'urutan_tiba'], array_map(static fn (DOMElement $b): string => $b->getAttribute('data-kosongkan'), iterator_to_array($admin->query('//th/button[@data-kosongkan][@hidden]'))));
+        $this->assertSame(1, $admin->query('//a[@data-tautan-semua-hasil][contains(@href, "admin/hasil/babak/' . $babak . '/semua")]')->length);
+
+        // Satu heat: Kosongkan juga untuk Rank, tanpa kolom Heat yang dipecah.
+        $satu = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/babak/' . $this->babak(2, 1)));
+        $this->assertSame(['peringkat', 'lintasan', 'urutan_tiba'], array_map(static fn (DOMElement $b): string => $b->getAttribute('data-kosongkan'), iterator_to_array($satu->query('//th/button[@data-kosongkan]'))));
+        $this->assertSame(0, $satu->query('//a[@data-tautan-semua-hasil]')->length);
     }
 
     public function testWasitPeringkatBerbedaTetapTersimpanDenganPeringatan(): void
     {
-        $babak = $this->babak(4, 2, false);
+        $babak = $this->babak(2, 1, false);
         [$a, $b] = array_values($this->baris($babak, 1));
 
         // Peringkat tertukar: tetap tersimpan seperti diisi (rekap wasit final).
@@ -134,30 +152,38 @@ final class BantuUrutPeringkatTest extends UjiBasisData
         $this->assertStringContainsString(esc($b['nama']) . ' (diisi 2, menurut prestasi 1)', $pesan);
     }
 
-    public function testWasitGabunganMembandingkanSemuaHeat(): void
+    public function testWasitBeberapaHeatPeringkatGabunganDariPrestasi(): void
     {
         $babak = $this->babak(4, 2);
         [$a1, $b1] = array_values($this->baris($babak, 1));
         [$a2, $b2] = array_values($this->baris($babak, 2));
 
-        // Heat 1 disimpan lebih dulu: 10,00 dan 10,50 berperingkat gabungan 2 dan 3.
-        // Heat 2 belum diisi, jadi tempatnya belum diketahui: tanpa peringatan palsu.
+        // Heat 1: isian peringkat diabaikan, dihitung dari waktu yang ada.
         $jawab = $this->simpan($babak, 1, [
-            $a1['id'] => ['peringkat' => '2', 'prestasi' => '10,00', 'versi' => '0'],
-            $b1['id'] => ['peringkat' => '3', 'prestasi' => '10,50', 'versi' => '0'],
+            $a1['id'] => ['peringkat' => '7', 'prestasi' => '10,00', 'versi' => '0'],
+            $b1['id'] => ['peringkat' => '1', 'prestasi' => '10,50', 'versi' => '0'],
         ]);
-        $this->assertNull($jawab['peringatan']);
+        $this->assertSame(['tersimpan', null], [$jawab['status'], $jawab['peringatan']]);
+        $this->assertSame(['1', '2'], [$this->peringkat($a1['id']), $this->peringkat($b1['id'])]);
 
-        // Heat 2 diberi peringkat per heat (1, 2): 9,90 benar 1, 11,00 seharusnya 4.
+        // Heat 2 masuk di antara: peringkat semua heat bergeser, tanpa menaikkan versi heat 1.
         $jawab = $this->simpan($babak, 2, [
             $a2['id'] => ['peringkat' => '1', 'prestasi' => '9,90', 'versi' => '0'],
             $b2['id'] => ['peringkat' => '2', 'prestasi' => '11,00', 'versi' => '0'],
         ]);
+        $this->assertSame(['tersimpan', null], [$jawab['status'], $jawab['peringatan']]);
+        $this->assertSame(['2', '3', '1', '4'], [$this->peringkat($a1['id']), $this->peringkat($b1['id']), $this->peringkat($a2['id']), $this->peringkat($b2['id'])]);
+        $this->assertSame('2', $jawab['peringkat_babak'][(string) $a1['id']]);
+        // Versi heat 1 tetap 1 (naik sekali oleh simpanan heat 1 sendiri).
+        $this->assertSame('1', (string) $this->db->table('hasil')->select('versi')->where('id', $a1['id'])->get()->getRow()->versi);
+
+        // Heat 1 disimpan lagi dengan versi lamanya: tidak bentrok.
+        $jawab = $this->simpan($babak, 1, [
+            $a1['id'] => ['peringkat' => '2', 'prestasi' => '10,00', 'versi' => '1'],
+            $b1['id'] => ['peringkat' => '3', 'prestasi' => '12,00', 'versi' => '1'],
+        ]);
         $this->assertSame('tersimpan', $jawab['status']);
-        $this->assertStringContainsString($b2['nama'] . ' (diisi 2, menurut prestasi 4)', (string) $jawab['peringatan']);
-        // Hanya heat yang disimpan yang disebut.
-        $this->assertStringNotContainsString($a1['nama'], (string) $jawab['peringatan']);
-        $this->assertSame('2', $this->peringkat($b2['id']));
+        $this->assertSame(['2', '4', '1', '3'], [$this->peringkat($a1['id']), $this->peringkat($b1['id']), $this->peringkat($a2['id']), $this->peringkat($b2['id'])]);
     }
 
     public function testIsianHasilAdminTombolDanPemberitahuan(): void
@@ -194,6 +220,55 @@ final class BantuUrutPeringkatTest extends UjiBasisData
         $hasil = $this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak, ['hasil' => $isian, 'tetap_simpan' => '1']);
         $this->assertBerhasilDialihkan($hasil, 'admin/hasil/babak/' . $babak, 'Hasil tersimpan apa adanya.');
         $hasil->assertSessionMissing('pesan_peringatan');
+    }
+
+    public function testHalamanSemuaHasilUrutTerbaikDanTerapkan(): void
+    {
+        // Hasil lama sebelum K336: peringkat per heat tersimpan langsung di basis data.
+        $babak = $this->babak(4, 2, false);
+        [$a1, $b1] = array_values($this->baris($babak, 1));
+        [$a2, $b2] = array_values($this->baris($babak, 2));
+        $isi = [$a1['id'] => [1000, 1], $b1['id'] => [1100, 2], $a2['id'] => [990, 1], $b2['id'] => [1200, 2]];
+
+        foreach ($isi as $id => [$prestasi, $peringkat]) {
+            $this->db->table('hasil')->where('id', $id)->update(['prestasi' => $prestasi, 'peringkat' => $peringkat]);
+        }
+        $hasil = new HasilLomba();
+        $this->assertSame([[$babak, 3]], array_map(static fn (array $b): array => [$b['id'], $b['beda']], $hasil->babakPeringkatBeda()));
+
+        // Halaman Semua hasil: urut waktu tercepat dari semua heat, tombol Terapkan.
+        $halaman = $this->bukaSebagaiAdmin('admin/hasil/babak/' . $babak . '/semua');
+        $halaman->assertOK();
+        $x = $this->xpathDari($halaman);
+        $urut = [$a2['id'], $a1['id'], $b1['id'], $b2['id']];
+        $this->assertSame(array_map('strval', $urut), array_map(static fn (DOMElement $e): string => $e->getAttribute('data-baris-semua'), iterator_to_array($x->query('//table[@data-tabel-semua-hasil]//tr[@data-baris-semua]'))));
+        $this->assertSame(['1', '2', '3', '4'], array_map(static fn (DOMElement $e): string => trim($e->textContent), iterator_to_array($x->query('//tr[@data-baris-semua]/td[@data-pg]'))));
+        $this->assertSame(1, $x->query('//*[@data-peringkat-belum-sama]//form[@method="post"][contains(@action, "admin/hasil/babak/' . $babak . '/semua/terapkan")]')->length);
+
+        // Excel dengan urutan yang sama, ditambah heat asal dan peringkat di heat.
+        $lembar = SemuaHasilBabak::dari($babak, $hasil)->excel()->lembar()->getSheet(0)->toArray();
+        $this->assertSame(['Rank gabungan', 'BIB', 'Nama', 'Sekolah', 'Heat', 'Lintasan', 'Rank di heat'], array_slice($lembar[0], 0, 7));
+        $this->assertSame([[1, 2, 1], [2, 1, 1], [3, 1, 2], [4, 2, 2]], array_map(static fn (array $r): array => [(int) $r[0], (int) $r[4], (int) $r[6]], array_slice($lembar, 1, 4)));
+
+        // PDF diunduh sebagai berkas.
+        $pdf = $this->bukaSebagaiAdmin('admin/hasil/babak/' . $babak . '/semua/pdf');
+        $pdf->assertOK();
+        $this->assertStringStartsWith('application/pdf', $pdf->response()->getHeaderLine('Content-Type'));
+        $this->assertStringContainsString('Semua_Hasil_', $pdf->response()->getHeaderLine('Content-Disposition'));
+
+        // Terapkan: peringkat resmi jadi gabungan, tanpa menaikkan versi.
+        $terapkan = $this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak . '/semua/terapkan', []);
+        $terapkan->assertRedirectTo(site_url('admin/hasil/babak/' . $babak . '/semua'));
+        $this->assertSame(['2', '3', '1', '4'], [$this->peringkat($a1['id']), $this->peringkat($b1['id']), $this->peringkat($a2['id']), $this->peringkat($b2['id'])]);
+        $this->assertSame('0', (string) $this->db->table('hasil')->select('versi')->where('id', $a1['id'])->get()->getRow()->versi);
+        $this->assertSame([], $hasil->babakPeringkatBeda());
+        $this->assertSame(0, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/babak/' . $babak . '/semua'))->query('//*[@data-peringkat-belum-sama]')->length);
+
+        // Final satu heat (semua 6 atlet nomor ini) tidak berperingkat gabungan: tanpa tombol Terapkan.
+        $satu = $this->babak(2, 1);
+        $x    = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/babak/' . $satu . '/semua'));
+        $this->assertSame(6, $x->query('//tr[@data-baris-semua]')->length);
+        $this->assertSame(0, $x->query('//*[@data-peringkat-belum-sama]')->length);
     }
 
     // ---------- Pembantu ----------

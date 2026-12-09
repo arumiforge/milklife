@@ -562,7 +562,7 @@ final class SeriLintasanTest extends UjiBasisData
         $final = $seri->babak($babak['final']);
         $this->assertTrue($final['peringkat_gabungan'], 'Final 2 heat: peringkat gabungan semua heat.');
         $this->assertSame(['seri' => 'Heat', 'tempat' => 'Lintasan'], $final['kolom']);
-        $this->assertFalse($seri->babak($babak['penyisihan'])['peringkat_gabungan'], 'Penyisihan beberapa heat tidak digabung.');
+        $this->assertSame($seri->babak($babak['penyisihan'])['jumlah_seri'] > 1, $seri->babak($babak['penyisihan'])['peringkat_gabungan'], 'Penyisihan beberapa heat juga gabungan (K336).');
 
         $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/seri/babak/' . $babak['final']))->query('//*[@data-peringkat-gabungan]')->length);
         $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/babak/' . $babak['final']))->query('//*[@data-peringkat-gabungan]')->length);
@@ -843,14 +843,15 @@ final class SeriLintasanTest extends UjiBasisData
         $this->assertSame([1 => 6, 2 => 6], $this->hitungPerSeri($baris));
 
         // Juri mengisi peringkat yang sengaja terbalik dari urutan waktu:
-        // sistem menyimpannya apa adanya, tanpa menghitung ulang (K197).
+        // babak dua heat dihitung sistem dari prestasi semua heat, isian
+        // peringkat diabaikan (K336).
         $isian     = [];
         $peringkat = [];
         $urutKe    = 0;
 
         foreach ($baris as $b) {
-            $peringkat[$b['id']] = 12 - $urutKe;
-            $isian[$b['id']]     = ['prestasi' => number_format((900 + 10 * $urutKe) / 100, 2, ',', ''), 'keterangan' => '', 'peringkat' => (string) $peringkat[$b['id']], 'urutan_tiba' => '1', 'lintasan' => (string) $b['lintasan']];
+            $peringkat[$b['id']] = $urutKe;
+            $isian[$b['id']]     = ['prestasi' => number_format((900 + 10 * $urutKe) / 100, 2, ',', ''), 'keterangan' => '', 'peringkat' => (string) (12 - $urutKe), 'urutan_tiba' => '1', 'lintasan' => (string) $b['lintasan']];
             $urutKe++;
         }
 
@@ -870,7 +871,7 @@ final class SeriLintasanTest extends UjiBasisData
         // Tidak ada babak berikut otomatis.
         $this->assertSame(0, $this->db->table('hasil')->where('babak_id', $babak['final'])->countAllResults());
 
-        // Halaman susun: urut peringkat isian, yang tanpa peringkat di akhir; Final terpilih.
+        // Halaman susun: urut peringkat gabungan, yang tanpa peringkat di akhir; Final terpilih.
         $halaman = $this->bukaSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan'] . '/susun');
         $halaman->assertOK();
         $xpath = $this->xpathDari($halaman);
@@ -1034,7 +1035,9 @@ final class SeriLintasanTest extends UjiBasisData
         $this->assertSame(0, $xpath->query('//*[@data-lolos-bagan]')->length);
 
         // K313: arti Q dan cara babak berlanjut terlipat di <details> yang tertutup.
-        $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)]/summary')->length);
+        // Penyisihan 3 heat juga berperingkat gabungan (K336), ikut terlipat.
+        $this->assertSame(2, $xpath->query('//details[@data-keterangan][not(@open)]/summary')->length);
+        $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)]//p[@data-peringkat-gabungan]')->length);
         $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)]//p[contains(., "berarti lolos ke babak berikutnya")]')->length);
         $this->assertSame(0, $xpath->query('//p[contains(., "berarti lolos ke babak berikutnya")][not(ancestor::details)]')->length);
 

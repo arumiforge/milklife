@@ -414,6 +414,8 @@ class NomorLombaController extends BaseController
             // Keadaan pembagian heat untuk mengganti cara start (F15-09).
             'pembagian'    => $nomor !== null ? (new SeriLintasan())->pembagianNomor((int) $nomor['id']) : ['dikunci' => false, 'ada_hasil' => false, 'dibagi' => false],
             'galat'        => $galat,
+            // Nomor gabungan Trilomba (F17-01, K330) yang bertanda Tidak dilombakan keluar dari klasemen (F17-07).
+            'komponenGabungan' => $nomor !== null ? array_column(db_connect()->table('nomor_lomba')->select('nama')->where('gabung_ke', (int) $nomor['id'])->orderBy('urutan')->get()->getResultArray(), 'nama') : [],
         ]);
     }
 

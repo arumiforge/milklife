@@ -63,7 +63,7 @@ final class IsianWasit
      * @param array<int|string, mixed> $isian id hasil => isian baris (`LembarJuri::isianBaris()`)
      * @param mixed                    $angin angin heat ini (F15-14); `null` = tidak dikirim, angin tersimpan tetap
      *
-     * @return array{status: 'tersimpan'|'galat'|'bentrok'|'hilang', pesan: string, galat: array<int, string>, baris: array<int, array<string, mixed>>, berubah: int, angin: string, peringatan: string|null}
+     * @return array{status: 'tersimpan'|'galat'|'bentrok'|'hilang', pesan: string, galat: array<int, string>, baris: array<int, array<string, mixed>>, berubah: int, angin: string, peringatan: string|null, peringkat_babak?: array<int, string>}
      */
     public function simpanSeri(int $babakId, int $seri, array $isian, mixed $angin = null): array
     {
@@ -146,6 +146,8 @@ final class IsianWasit
         $kini    = [];
         $berubah = 0;
         $semua   = $hasil->hasilBabak($babakId, $nomor);
+        // Peringkat gabungan dihitung sistem (F17-07, K336): semua kartu babak diperbarui.
+        $peringkatBabak = self::gabungan($babak) ? array_map(static fn (array $h): string => $h['peringkat'] === null ? '' : (string) $h['peringkat'], array_column($semua, null, 'id')) : null;
 
         foreach ($semua as $h) {
             if (isset($baris[$h['id']])) {
@@ -173,8 +175,8 @@ final class IsianWasit
             'berubah' => $berubah,
             'angin'   => $anginKini,
             // Peringkat berbeda dari urutan prestasi (F15-27): diberitahukan, tetap tersimpan.
-            'peringatan' => UrutPeringkat::pesan(UrutPeringkat::bedaBabak($semua, $nomor['jenis_hasil'], self::gabungan($babak), $seri)),
-        ];
+            'peringatan' => $peringkatBabak !== null ? null : UrutPeringkat::pesan(UrutPeringkat::bedaBabak($semua, $nomor['jenis_hasil'], false, $seri)),
+        ] + ($peringkatBabak === null ? [] : ['peringkat_babak' => $peringkatBabak]);
     }
 
     /**

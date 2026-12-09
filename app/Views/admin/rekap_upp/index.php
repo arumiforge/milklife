@@ -88,6 +88,12 @@ $upp = Istilah::web('upp');
                 <?php foreach ($rekap['nomor'] as $n) : ?>
                     <section class="mt-6" data-nomor-upp="<?= (int) $n['nomor_id'] ?>">
                         <h2 class="text-lg leading-snug font-bold sm:text-xl"><?= $n['urut'] ?>. <?= esc($n['judul']) ?></h2>
+                        <?php if (! $n['dilombakan']) : ?>
+                            <p class="mt-1 inline-flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 font-sans text-sm font-semibold text-gray-800" data-tidak-dilombakan><?= esc($n['keterangan'] === '' ? 'Tidak dilombakan.' : $n['keterangan']) ?></p>
+                        <?php endif ?>
+                        <?php if (($n['dari_komponen'] ?? []) !== []) : ?>
+                            <p class="mt-1 font-sans text-sm text-gray-700" data-dari-komponen>Juara dari total poin gabungan. Komponen di daftar ini: <?= esc(implode(', ', $n['dari_komponen'])) ?>.</p>
+                        <?php endif ?>
                         <?php if (! $n['lengkap']) : ?>
                             <p class="mt-1 inline-flex items-center gap-1 rounded bg-yellow-100 px-2 py-0.5 font-sans text-sm font-semibold text-yellow-900" data-belum-lengkap><?= ikon('triangle-alert', 'size-4 shrink-0') ?><?= RekapUpp::BELUM_LENGKAP ?><?= $n['final'] ? '' : ': babak Final belum ada' ?></p>
                         <?php endif ?>

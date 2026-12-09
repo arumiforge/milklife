@@ -28,6 +28,14 @@ use CodeIgniter\Database\BaseConnection;
  *   dengan metode di Pengaturan > Hasil) dimuat bila teks UPP menyebut
  *   "juara umum", atau UPP itu UPP terakhir di hari terakhir.
  *
+ * - Nomor komponen Trilomba (`nomor_lomba.gabung_ke`, F17-01) diganti nomor
+ *   gabungannya (sekali per UPP, `dari_komponen` = nama komponennya), karena
+ *   juara resmi diambil dari total poin gabungan (F17-07).
+ * - Nomor tidak dilombakan tanpa juara, dengan alasannya (`dilombakan`,
+ *   `keterangan`), bukan tanda belum lengkap.
+ * - Juara diambil dari peringkat Final tersimpan; Final beberapa heat
+ *   berperingkat gabungan semua heat yang dihitung sistem (K336).
+ *
  * Tidak memuat NISN atau data pribadi lain selain nama, BIB, dan sekolah.
  *
  *     $rekap = new RekapUpp();
@@ -113,12 +121,15 @@ final class RekapUpp
         }
 
         $nomor = [];
+        $dari  = [];
 
-        foreach ($butir['nomor'] as $i => $nomorId) {
-            $acara = $this->acara((int) $nomorId, $i + 1);
+        // Nomor komponen Trilomba (F17-01, K330) diganti nomor gabungannya: juara
+        // resmi dari total poin, komponen tidak memberi juara (F17-07).
+        foreach ($this->gantiKomponen(array_map('intval', $butir['nomor'])) as $nomorId => $komponen) {
+            $acara = $this->acara($nomorId, count($nomor) + 1);
 
             if ($acara !== null) {
-                $nomor[] = $acara;
+                $nomor[] = $acara + ['dari_komponen' => $komponen];
             }
         }
 
@@ -329,6 +340,9 @@ final class RekapUpp
         $juara   = [];
         $anggota = $beregu ? $this->anggota($nomorId) : [];
 
+        // Nomor tidak dilombakan tanpa juara (F11-03); alasannya ditulis.
+        $hasil = $nomor['dilombakan'] ? $hasil : [];
+
         foreach ($hasil as $h) {
             if ($h['peringkat'] === null || $h['peringkat'] < 1 || $h['peringkat'] > self::JUARA_SAMPAI) {
                 continue;
@@ -357,7 +371,9 @@ final class RekapUpp
             'beregu'        => $beregu,
             'jenis_hasil'   => (string) $nomor['jenis_hasil'],
             'final'         => $final !== null,
-            'lengkap'       => $final !== null && self::lengkap($hasil),
+            'lengkap'       => ! $nomor['dilombakan'] || ($final !== null && self::lengkap($hasil)),
+            'dilombakan'    => $nomor['dilombakan'],
+            'keterangan'    => $nomor['keterangan'],
             'terbit'        => $nomor['terbit_pada'] !== null,
             'juara'         => $juara,
         ];
@@ -365,6 +381,41 @@ final class RekapUpp
         $acara['judul_laporan'] = self::judulNomor($acara, 'laporan');
 
         return $acara;
+    }
+
+    /**
+     * Daftar nomor UPP dengan nomor komponen diganti nomor gabungannya
+     * (urut kemunculan pertama, tanpa ganda): id nomor => nama komponen yang
+     * digantikan (kosong bila nomor itu sendiri).
+     *
+     * @param list<int> $nomor
+     *
+     * @return array<int, list<string>>
+     */
+    private function gantiKomponen(array $nomor): array
+    {
+        $induk = [];
+
+        if ($nomor !== []) {
+            foreach ($this->db->table('nomor_lomba')->select('id, nama, gabung_ke')->whereIn('id', $nomor)->get()->getResultArray() as $n) {
+                if ($n['gabung_ke'] !== null) {
+                    $induk[(int) $n['id']] = [(int) $n['gabung_ke'], (string) $n['nama']];
+                }
+            }
+        }
+
+        $hasil = [];
+
+        foreach ($nomor as $id) {
+            [$tujuan, $nama] = $induk[$id] ?? [$id, null];
+            $hasil[$tujuan] ??= [];
+
+            if ($nama !== null) {
+                $hasil[$tujuan][] = $nama;
+            }
+        }
+
+        return $hasil;
     }
 
     /**

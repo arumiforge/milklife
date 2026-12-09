@@ -213,17 +213,16 @@ final class CaraStart
     }
 
     /**
-     * Peringkat babak ini gabungan semua heat atau kelompok (K272 butir 1
-     * dan 3)? Final Heat dan lintasan yang dibagi lebih dari satu heat, dan
-     * start bersama yang dibagi lebih dari satu kelompok. Juri tetap mengisi
-     * peringkatnya (K197).
+     * Peringkat babak ini gabungan semua heat atau kelompok? Heat dan
+     * lintasan atau start bersama yang dibagi lebih dari satu heat atau
+     * kelompok, babak apa pun: Penyisihan, Semi final, dan Final (K336,
+     * menggantikan "Final saja" K272 butir 3). Peringkatnya dihitung sistem
+     * dari prestasi semua heat (`PeringkatGabungan`), bukan diisi wasit;
+     * peringkat di heat diturunkan dari urutannya. `$final` tetap diterima
+     * supaya pemanggil lama tidak berubah.
      */
     public static function peringkatGabungan(?string $cara, bool $final, int $jumlahSeri): bool
     {
-        if ($jumlahSeri <= 1) {
-            return false;
-        }
-
-        return $cara === self::BERSAMA || ($cara === self::LINTASAN && $final);
+        return $jumlahSeri > 1 && ($cara === self::BERSAMA || $cara === self::LINTASAN);
     }
 }

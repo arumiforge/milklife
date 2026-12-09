@@ -4,8 +4,10 @@
  * Data dari `Admin\SeriController::susun()`.
  *
  * - Panitia mencentang atlet yang lolos dari babak ini. Daftar diurut menurut
- *   peringkat yang diisi juri; yang belum berperingkat di bawah. Sistem tidak
- *   menentukan siapa yang lolos (K197).
+ *   peringkat yang diisi juri; yang belum berperingkat di bawah. Babak yang
+ *   dibagi lebih dari satu heat atau kelompok diurut prestasi terbaik semua
+ *   heat (`pg`, F17-07, K336), dengan peringkat di heatnya sebagai
+ *   keterangan. Sistem tidak menentukan siapa yang lolos (K197).
  * - Babak tujuan: babak sesudahnya yang belum dikunci dan belum berprestasi
  *   (termasuk Final, untuk langsung ke Final), atau babak baru berjenis
  *   tetap (K208): sesudah Penyisihan = Semi final atau Final, sesudah Semi
@@ -44,6 +46,8 @@ $aturan    = $babak['aturan'];
 $lintasan  = $aturan['lintasan'];
 $cara      = $aturan['cara_start'];
 $kolom     = $babak['kolom'];
+// Calon urut prestasi terbaik semua heat (F17-07, K336): baris berkunci `pg`.
+$gabunganCalon = $calon !== [] && array_key_exists('pg', $calon[0]);
 $beregu    = $nomor['jenis'] === 'beregu';
 $adaIsian  = $isian !== [];
 $dicentang = array_flip($adaIsian ? (array) ($isian['kunci'] ?? []) : array_keys($tanda));
@@ -82,7 +86,12 @@ $namaBabak = Istilah::babak($babak['nama']);
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-susun">
         <h2 id="judul-susun" class="text-lg font-bold break-words text-gray-900">Susun babak berikut dari <?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($namaBabak) ?></h2>
         <p class="mt-1 text-sm text-gray-700">
-            Centang <?= $beregu ? 'regu' : 'atlet' ?> yang lolos menurut keputusan panitia. Daftar urut peringkat isian juri; yang belum berperingkat di bawah.
+            <?php if ($gabunganCalon) : ?>
+                Centang <?= $beregu ? 'regu' : 'atlet' ?> yang lolos menurut keputusan panitia. Daftar urut <?= $babak['nomor']['jenis_hasil'] === 'waktu' ? 'waktu tercepat' : 'prestasi terbaik' ?> dari semua <?= esc(mb_strtolower(CaraStart::label((string) $kolom['seri']))) ?>, bukan peringkat di <?= esc(mb_strtolower(CaraStart::label((string) $kolom['seri']))) ?> masing-masing; yang belum berprestasi di bawah.
+                <a href="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/semua') ?>" class="font-semibold text-primary-700 underline">Lihat dan unduh semua hasil</a>.
+            <?php else : ?>
+                Centang <?= $beregu ? 'regu' : 'atlet' ?> yang lolos menurut keputusan panitia. Daftar urut peringkat isian juri; yang belum berperingkat di bawah.
+            <?php endif ?>
             Yang dicentang dibagi ke heat dan lintasan menurut urutan ini, dan masih bisa digeser sebelum dikunci.
         </p>
     </section>
@@ -145,7 +154,7 @@ $namaBabak = Istilah::babak($babak['nama']);
                             <input type="checkbox" name="lolos[]" id="<?= $idKotak ?>" value="<?= esc($c['kunci'], 'attr') ?>" class="size-5 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300"<?= isset($dicentang[$c['kunci']]) ? ' checked' : '' ?>>
                             <span class="flex w-10 shrink-0 flex-col items-center text-gray-900">
                                 <span class="text-xs font-semibold text-gray-600"><?= esc(Istilah::atau('peringkat', 'Per.')) ?></span>
-                                <span class="text-lg font-extrabold tabular-nums"><?= $c['peringkat'] ?? '–' ?></span>
+                                <span class="text-lg font-extrabold tabular-nums"><?= ($gabunganCalon ? $c['pg'] : $c['peringkat']) ?? '–' ?></span>
                             </span>
                             <span class="min-w-0 flex-1">
                                 <span class="block font-semibold break-words text-gray-900"><?php if (! $beregu && ($c['nomor_dada'] ?? '') !== '') : ?><span class="text-gray-600"><?= esc((string) $c['nomor_dada']) ?></span> · <?php endif ?><?= esc($c['nama']) ?></span>
@@ -154,6 +163,7 @@ $namaBabak = Istilah::babak($babak['nama']);
                                     $c['seri'] === null || $kolom['seri'] === null ? '' : CaraStart::label($kolom['seri']) . ' ' . $c['seri'],
                                     $c['lintasan'] === null ? '' : CaraStart::singkat($lintasan ? 'Lintasan' : 'Urutan') . ' ' . $c['lintasan'],
                                     $c['urutan_tiba'] === null ? '' : 'Tiba ' . $c['urutan_tiba'],
+                                    ! $gabunganCalon || $c['pl_heat'] === null ? '' : Istilah::atau('peringkat', 'Per.') . ' ' . mb_strtolower(CaraStart::label((string) $kolom['seri'])) . ' ' . $c['pl_heat'],
                                 ]))) ?></span>
                             </span>
                             <span class="shrink-0 text-end text-sm font-semibold text-gray-800">
