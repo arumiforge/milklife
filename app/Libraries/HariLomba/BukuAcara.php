@@ -42,7 +42,8 @@ use Mpdf\Mpdf;
  *    tambahan / susulan", "Catatan petugas", paraf juri, paraf wasit (K294).
  *
  * Menu Buku Acara (F17-36, K362, `PilihanBukuAcara`): satu atau beberapa
- * hari; acara belum dibagi bisa dilewati, penutup tanpa susulan, catatan,
+ * hari; acara yang sudah ada hasilnya (F17-37, K363) dan acara belum dibagi
+ * bisa dilewati, penutup tanpa susulan, catatan,
  * atau paraf; tanpa ketiganya acara bersambung di halaman yang sama.
  *
  * Nama putra/putri, KU, babak, judul heat atau kelompok, dan judul kolom
@@ -233,6 +234,8 @@ final class BukuAcara
             'beregu'  => false,
             'hasil'   => Istilah::laporan('waktu') . ' (d)',
             'dibagi'  => false,
+            // Minimal satu hasil terisi (F17-37, K363): acara sudah berlangsung.
+            'ada_hasil' => false,
             'seri'    => [],
         ];
 
@@ -262,6 +265,8 @@ final class BukuAcara
         if (! $acara['dibagi']) {
             return $acara;
         }
+
+        $acara['ada_hasil'] = self::adaHasil($data['peserta'], $komponen, $nomor);
 
         // Beregu: `nama` sudah nama sekolah saja bila sekolah itu hanya punya satu regu di nomor ini (K108, F17-05).
         $bentuk = static fn (array $p, ?int $tempat): array => [
@@ -296,6 +301,43 @@ final class BukuAcara
         }
 
         return $acara;
+    }
+
+    /**
+     * Acara sudah ada hasilnya (F17-37, K363): minimal satu peserta punya
+     * prestasi atau keterangan (DNS, DNF, DQ), walau belum terbit. Komponen
+     * Trilomba dilihat dari isian komponen itu saja.
+     *
+     * @param list<array<string, mixed>> $peserta `HasilLomba::hasilBabak()`
+     * @param array<string, mixed>       $nomor
+     */
+    private static function adaHasil(array $peserta, ?string $komponen, array $nomor): bool
+    {
+        if ($komponen !== null) {
+            $kode = null;
+
+            foreach ((array) ($nomor['komponen'] ?? []) as $k) {
+                if ((string) ($k['nama'] ?? '') === $komponen) {
+                    $kode = (string) $k['kode'];
+                }
+            }
+
+            foreach ($kode === null ? [] : $peserta as $p) {
+                if (($p['rincian_isian'][$kode] ?? '') !== '') {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        foreach ($peserta as $p) {
+            if ($p['prestasi'] !== null || $p['keterangan'] !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

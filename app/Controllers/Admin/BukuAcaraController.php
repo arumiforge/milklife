@@ -27,7 +27,7 @@ use CodeIgniter\HTTP\ResponseInterface;
  *   Halaman `admin/buku-acara` menampilkan tiap hari dengan jumlah acara dan
  *   yang sudah dibagi, lalu formulir pilih hari, kertas, dan pilihan ramping
  *   (`PilihanBukuAcara`). Unduhan
- *   `admin/buku-acara/unduh?hari[]=…&kertas=&lewati=belum&paraf=tanpa&catatan=tanpa&susulan=tanpa`;
+ *   `admin/buku-acara/unduh?hari[]=…&kertas=&selesai=lewati&lewati=belum&paraf=tanpa&catatan=tanpa&susulan=tanpa`;
  *   isian salah dikembalikan ke halaman menu dengan pesan.
  */
 class BukuAcaraController extends BaseController
@@ -49,6 +49,7 @@ class BukuAcaraController extends BaseController
         foreach ($acara as $a) {
             $jumlah[$a['tanggal']]['semua'] = ($jumlah[$a['tanggal']]['semua'] ?? 0) + 1;
             $jumlah[$a['tanggal']]['dibagi'] = ($jumlah[$a['tanggal']]['dibagi'] ?? 0) + ($a['dibagi'] ? 1 : 0);
+            $jumlah[$a['tanggal']]['selesai'] = ($jumlah[$a['tanggal']]['selesai'] ?? 0) + ($a['ada_hasil'] ? 1 : 0);
         }
 
         return view('admin/buku_acara/index', ['hari' => $hari, 'jumlah' => $jumlah]);
@@ -67,7 +68,7 @@ class BukuAcaraController extends BaseController
         $data    = $buku->data($hari);
 
         if ($pilihan->saring($data['acara']) === []) {
-            return redirect()->to(self::ALAMAT)->with('pesan_galat', $data['acara'] === [] ? 'Belum ada acara di hari yang dipilih.' : 'Belum ada acara yang sudah dibagi di hari yang dipilih. Bagi heat lebih dulu, atau hapus centang Lewati acara yang belum dibagi.');
+            return redirect()->to(self::ALAMAT)->with('pesan_galat', $data['acara'] === [] ? 'Belum ada acara di hari yang dipilih.' : 'Tidak ada acara yang bisa dicetak di hari yang dipilih: semua acara belum dibagi atau sudah ada hasilnya. Hapus centang Lewati bila tetap ingin mencetaknya.');
         }
 
         perpanjang_batas_waktu(self::BATAS_WAKTU);
