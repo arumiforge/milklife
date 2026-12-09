@@ -5,7 +5,11 @@
  * lalu perunggu; masih sama = peringkat bersama). Hanya Final yang tercetak
  * di buku ini. Angka rata kiri seperti tabel hasil (K295).
  *
+ * Judul bagian (`$awal`) satu blok dengan KU pertama; tiap KU satu blok
+ * dengan judulnya, utuh sampai `BukuHasil::BARIS_UTUH` baris.
+ *
  * @var list<array{label: string, baris: list<array<string, mixed>>}> $medali `BukuHasil::data()['medali']`
+ * @var string|null                                                   $awal   HTML judul bagian
  */
 
 use App\Libraries\Hasil\BukuHasil;
@@ -14,7 +18,9 @@ use App\Libraries\Istilah;
 $peringkat = Istilah::laporan('peringkat');
 ?>
 <div data-medali>
-<?php foreach ($medali as $ku) : ?>
+<?php foreach ($medali as $i => $ku) : ?>
+    <div<?= count($ku['baris']) <= BukuHasil::BARIS_UTUH ? ' class="utuh"' : '' ?>>
+    <?= $i === 0 ? ($awal ?? '') : '' ?>
     <h4 class="gabungan"><?= esc($ku['label']) ?></h4>
     <table class="hasil" data-medali-ku="<?= esc($ku['label'], 'attr') ?>">
         <thead>
@@ -40,8 +46,10 @@ $peringkat = Istilah::laporan('peringkat');
             <?php endforeach ?>
         </tbody>
     </table>
+    </div>
 <?php endforeach ?>
 <?php if ($medali === []) : ?>
+    <?= $awal ?? '' ?>
     <p>Belum ada juara dari Final yang terbit.</p>
 <?php endif ?>
 </div>

@@ -12,7 +12,7 @@
  * layar lg, tegak di layar lebih kecil (tanpa geser samping). Tiap tahap
  * diberi lencana keadaannya: sudah lewat, sedang berlangsung, berikutnya
  * (disorot), atau akan datang. Di bawahnya pengingat membawa bukti
- * pendaftaran cetak.
+ * pendaftaran cetak (judul saja; penjelasannya di Bantuan).
  *
  * @var list<array<string, mixed>> $tahap lihat `App\Libraries\TahapBerikutnya::susun()`
  */
@@ -27,8 +27,8 @@ if (! TahapBerikutnya::masihBerjalan($tahap)) {
 // Warna lencana, kotak, dan penanda bulat per keadaan.
 $gaya = [
     TahapBerikutnya::SELESAI     => ['bg-gray-100 text-gray-600', 'border-gray-200 bg-white opacity-75', 'border-gray-300 bg-gray-100 text-gray-500', ikon('circle-check', 'size-3.5')],
-    TahapBerikutnya::BERLANGSUNG => ['bg-green-100 text-green-800', 'border-green-300 bg-green-50 ring-2 ring-green-200', 'border-green-600 bg-green-600 text-white', ikon('radio', 'size-3.5')],
-    TahapBerikutnya::BERIKUTNYA  => ['bg-oranye-100 text-oranye-800', 'border-oranye-300 bg-white ring-2 ring-oranye-200', 'border-oranye-500 bg-oranye-500 text-white', ikon('arrow-right', 'size-3.5')],
+    TahapBerikutnya::BERLANGSUNG => ['bg-green-100 text-green-800', 'border-gray-200 bg-green-50', 'border-green-600 bg-green-600 text-white', ikon('radio', 'size-3.5')],
+    TahapBerikutnya::BERIKUTNYA  => ['bg-oranye-100 text-oranye-800', 'border-gray-200 bg-white', 'border-oranye-500 bg-oranye-500 text-white', ikon('arrow-right', 'size-3.5')],
     TahapBerikutnya::AKAN_DATANG => ['bg-primary-100 text-primary-800', 'border-gray-200 bg-white', 'border-primary-200 bg-white text-primary-800', ikon('calendar-days', 'size-3.5')],
 ];
 ?>
@@ -37,7 +37,6 @@ $gaya = [
     <div id="jadwal" class="mx-auto max-w-screen-xl scroll-mt-20 px-4 py-12 sm:py-16">
         <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris>What's Next</p>
         <h2 id="judul-tahap-berikutnya" class="judul-keterangan mt-2">Tahap berikutnya</h2>
-        <p class="mt-3 max-w-3xl text-lg text-gray-600">Pendaftaran sudah ditutup. Ini tahap untuk sekolah yang sudah terdaftar.</p>
 
         <ol class="mt-8 grid lg:auto-cols-fr lg:grid-flow-col" data-deret-tahap>
             <?php foreach ($tahap as $nomor => $t) : ?>
@@ -68,12 +67,9 @@ $gaya = [
             <?php endforeach ?>
         </ol>
 
-        <div class="mt-8 flex flex-col gap-4 rounded-2xl border-2 border-oranye-300 bg-oranye-50 p-5 sm:flex-row sm:items-center" role="note" data-pengingat-cetak>
+        <div class="mt-8 flex flex-col gap-4 rounded-2xl border border-gray-200 bg-oranye-50 p-5 sm:flex-row sm:items-center" role="note" data-pengingat-cetak>
             <span class="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-oranye-500 text-white" aria-hidden="true"><?= ikon('printer', 'size-6') ?></span>
-            <div class="min-w-0 flex-1">
-                <p class="font-bold text-gray-900"><?= esc(InfoPeserta::CETAK_JUDUL) ?></p>
-                <p class="mt-1 text-gray-700"><?= esc(InfoPeserta::CETAK_TEKS) ?></p>
-            </div>
+            <p class="min-w-0 flex-1 font-bold text-gray-900"><?= esc(InfoPeserta::CETAK_JUDUL) ?></p>
             <?= komponen('tombol', ['label' => 'Cetak bukti di Cek Pendaftaran', 'href' => site_url('cek-pendaftaran'), 'varian' => 'kedua', 'ikon' => 'search']) ?>
         </div>
     </div>

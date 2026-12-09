@@ -508,10 +508,10 @@ final class JadwalPertandinganTest extends UjiBasisData
         // Kartu ajakan pasang aplikasi dihapus dari Jadwal (K300 butir 3).
         $this->assertSame(0, $xpath->query('//aside[@data-ajakan-aplikasi]')->length);
 
-        // K313: penjelasan terlipat di <details> yang tertutup, bukan teks terbuka.
-        $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)][summary[contains(., "Keterangan")]]//p[contains(., "Jam bisa bergeser")]')->length);
-        $this->assertSame(1, $xpath->query('//details[@data-keterangan][not(@open)]//p[contains(., "Tombol Sekarang")]')->length);
-        $this->assertSame(0, $xpath->query('//p[contains(., "Jam bisa bergeser")][not(ancestor::details)]')->length);
+        // Halaman publik cukup judul: tanpa keterangan terbuka maupun terlipat (penjelasannya di Bantuan).
+        $this->assertSame(0, $xpath->query('//details[@data-keterangan]')->length);
+        $this->assertStringNotContainsString('Jam bisa bergeser', $xpath->query('//main')->item(0)->textContent);
+        $this->assertStringNotContainsString('Tombol Sekarang', $xpath->query('//main')->item(0)->textContent);
 
         $this->assertSame('ku-10', JadwalController::kunciKu('KU 10'));
         $this->assertSame('ku', JadwalController::kunciKu('—'));

@@ -130,7 +130,8 @@ final class HasilLombaTest extends UjiBasisData
         $publik = $this->get('hasil');
         $publik->assertOK();
         $publik->assertSee('Lari 60 m putra');
-        $publik->assertSee('Juara I');
+        $publik->assertDontSee('Juara I');
+        $this->assertSame(1, $this->xpathDari($publik)->query('//table[@data-daftar-juara]//tr[@data-juara="1"]')->length);
         $this->assertSame(site_url('hasil'), $this->xpathDari($publik)->query('//nav//a[normalize-space()="Hasil"]')->item(0)?->getAttribute('href'));
 
         $rinci = $this->get('hasil/' . $nomor);
@@ -165,14 +166,12 @@ final class HasilLombaTest extends UjiBasisData
         $this->assertSame(3, $klasemen->query('//nav[@data-jejak-publik]//li')->length);
         $this->assertSame(2, $this->xpathDari($publik)->query('//nav[@data-jejak-publik]//li')->length);
 
-        // Halaman depan: Lihat semua hasil dan Lihat klasemen dalam satu deret yang melebar di ponsel.
+        // Halaman depan: Lihat semua hasil dan Lihat klasemen, dua tombol berteks tanpa ikon (F17-33, K359).
         $beranda = $this->get('/');
-        $deret   = $this->xpathDari($beranda)->query('//section[@id="hasil"]//*[@data-deret-tombol]/a[@data-deret-butir]');
+        $deret   = $this->xpathDari($beranda)->query('//section[@id="hasil"]//*[@data-tautan-hasil]/a');
         $this->assertSame([site_url('hasil'), site_url('hasil/klasemen')], array_map(static fn (DOMElement $a): string => $a->getAttribute('href'), iterator_to_array($deret)));
-        $this->assertTrue($deret->item(0)->hasAttribute('data-lebar'));
-        $this->assertFalse($deret->item(1)->hasAttribute('data-lebar'));
-        $this->assertSame('Lihat klasemen sekolah', trim($deret->item(1)->textContent), 'Teks tetap ada untuk pembaca layar.');
-        $this->assertStringContainsString(aset('js/deret-tombol.js'), $beranda->getBody());
+        $this->assertSame('Lihat klasemen sekolah', trim($deret->item(1)->textContent));
+        $this->assertSame(0, $this->xpathDari($beranda)->query('//section[@id="hasil"]//*[@data-tautan-hasil]//svg')->length);
 
         $juara = (new HasilLomba())->juara(true);
         $this->assertSame([1, 2], array_column($juara, 'peringkat'));
@@ -352,7 +351,8 @@ final class HasilLombaTest extends UjiBasisData
 
         $hasil->terbitkan($nomor, true);
         $publik = $this->get('hasil/' . $nomor);
-        $publik->assertSee('Waktu tangan: dicatat dengan stopwatch');
+        // Halaman publik cukup judul: penjelasan waktu tangan hanya di Bantuan.
+        $publik->assertDontSee('Waktu tangan: dicatat dengan stopwatch');
         $publik->assertSee('12,4');
         $publik->assertDontSee('12,34');
 

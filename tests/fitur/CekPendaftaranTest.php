@@ -69,8 +69,8 @@ final class CekPendaftaranTest extends UjiBasisData
         $hasil->assertOK();
         $hasil->assertSee('NPSN atau ID pendaftaran');
         $this->assertSame(0, $this->xpathDari($hasil)->query('//*[@id="kode-galat"]')->length);
-        // Contoh ID di keterangan bukan ID sungguhan, jadi tidak dibuat tombol salin (F10-08).
-        $this->assertSame(1, $this->xpathDari($hasil)->query('//*[@id="kode-keterangan"][@data-tanpa-salin]')->length);
+        // Tanpa petunjuk di bawah kolom: halaman publik cukup judul dan label (penjelasannya di Bantuan).
+        $this->assertSame(0, $this->xpathDari($hasil)->query('//*[@id="kode-keterangan"]')->length);
 
         $tombol = $this->xpathDari($this->get('/'))->query('//*[@data-tombol="cek"]')->item(0);
         $this->assertSame(site_url('cek-pendaftaran'), $tombol->getAttribute('href'));
@@ -300,12 +300,12 @@ final class CekPendaftaranTest extends UjiBasisData
         $this->assertSame('characters', $kolom->getAttribute('autocapitalize'));
         $this->assertSame('false', $kolom->getAttribute('spellcheck'));
         $this->assertFalse($kolom->hasAttribute('aria-invalid'));
-        $this->assertSame('kode-keterangan', $kolom->getAttribute('aria-describedby'));
+        $this->assertFalse($kolom->hasAttribute('aria-describedby'));
 
         $xpath = $this->xpathDari($this->get('cek-pendaftaran?kode=12345'));
         $kolom = $xpath->query('//input[@id="kode"]')->item(0);
         $this->assertSame('true', $kolom->getAttribute('aria-invalid'));
-        $this->assertSame('kode-keterangan kode-galat', $kolom->getAttribute('aria-describedby'));
+        $this->assertSame('kode-galat', $kolom->getAttribute('aria-describedby'));
         $this->assertSame(1, $xpath->query('//*[@id="kode-galat"][@role="alert"]')->length);
 
         // Hasil yang ditemukan tidak bertanda salah.

@@ -129,7 +129,7 @@ final class AlurMenyeluruhTest extends UjiBasisData
 
         $publik = $this->halaman('hasil');
         $this->assertDiperkecil($publik);
-        $publik->assertSee('Juara I');
+        $this->assertSame(1, $this->xpathDari($publik)->query('//table[@data-daftar-juara]//tr[@data-juara="1"]')->length);
         $this->get('hasil/' . $nomor)->assertSee('9,87');
 
         // ---------- 7. Klasemen: satu sekolah, tiga piala, juara umum I ----------

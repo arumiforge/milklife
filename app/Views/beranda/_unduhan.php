@@ -27,7 +27,6 @@ if ($unduhan === []) {
             <div>
                 <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris>Downloads</p>
                 <h2 id="judul-unduhan" class="judul-keterangan mt-2">Unduhan</h2>
-                <p class="mt-2 text-lg text-gray-600">Flyer, petunjuk teknis, dan berkas lain dari panitia.</p>
             </div>
             <?= komponen('tombol', ['label' => 'Lihat semua unduhan', 'href' => site_url('unduhan'), 'varian' => 'kedua', 'ikon' => 'arrow-right', 'ikonKanan' => true, 'atribut' => ['data-unduhan-semua' => true]]) ?>
         </div>

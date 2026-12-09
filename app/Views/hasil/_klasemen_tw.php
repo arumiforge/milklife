@@ -10,8 +10,9 @@
  * samping lencana juara umum (`layar/medali-*.webp`).
  *
  * Klasemen sementara (F17-10, K337): selama ada nomor yang belum selesai, atau
- * admin menahannya, tiap klasemen diberi catatan `data-klasemen-sementara`
- * dan tidak ada juara umum.
+ * admin menahannya, tidak ada juara umum. Catatan `data-klasemen-sementara`
+ * hanya di panel admin; web publik cukup judul "Klasemen sementara" dan
+ * penjelasannya di Bantuan (F17-33, K359).
  *
  * Kolom poin hanya pada metode Poin, ditebalkan dan tampil di ponsel; metode
  * Medali cukup juara I, II, dan III tanpa kolom poin (F17-16, K342,
@@ -48,8 +49,8 @@ $kolomMedali = static fn (string $kunci, string $romawi): string => ($label = Is
     <?php $lebih = ! $admin && count($jenjang['baris']) > $batasBaris; ?>
     <section class="<?= $admin ? 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-6' : '' ?>" aria-labelledby="klasemen-<?= esc($jenjang['kunci'], 'attr') ?>"<?= $admin ? '' : ' data-klasemen-jenjang="' . esc($jenjang['kunci'], 'attr') . '"' ?>>
         <h2 class="<?= $piala === '' ? '' : 'flex items-center gap-2 ' ?>text-xl font-extrabold text-primary-900" id="klasemen-<?= esc($jenjang['kunci'], 'attr') ?>"><?= $piala ?><?= esc(Istilah::kelompokUmur($jenjang['label'])) ?></h2>
-        <?php if (! empty($jenjang['sementara'])) : ?>
-            <?php // Klasemen sementara tanpa juara umum (F17-10, K337). ?>
+        <?php if ($admin && ! empty($jenjang['sementara'])) : ?>
+            <?php // Klasemen sementara tanpa juara umum (F17-10, K337); catatannya hanya di panel, web publik cukup judul halaman (F17-33, K359). ?>
             <p class="mt-2 flex items-start gap-2 rounded-xl border border-oranye-200 bg-oranye-50 px-3 py-2 text-sm text-oranye-900" data-klasemen-sementara="<?= (int) $jenjang['belum'] ?>"><?= ikon('hourglass', 'mt-0.5 size-4 shrink-0') ?><span><?= esc(Klasemen::teksSementara($jenjang)) ?></span></p>
         <?php endif ?>
         <div class="mt-4 <?= $admin ? 'relative overflow-x-auto rounded-xl border border-gray-200' : 'tabel-publik' ?>" data-tabel-klasemen>

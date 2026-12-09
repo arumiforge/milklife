@@ -50,11 +50,6 @@ final class Prestasi
     ];
 
     /**
-     * Tanda di lembar hasil nomor yang memakai waktu tangan (F11-04).
-     */
-    public const TANDA_TANGAN = 'Waktu tangan: dicatat dengan stopwatch dan dibulatkan ke atas ke 0,1 detik.';
-
-    /**
      * @return array{nilai: int|null, galat: string|null} `nilai` null dan `galat` null = isian kosong
      */
     public static function urai(string $teks, string $jenis): array

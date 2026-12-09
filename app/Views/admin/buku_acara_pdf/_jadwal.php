@@ -4,8 +4,10 @@
  * per sesi kolom Mulai, Acara, Nomor lomba, Babak, dan Hal. (buku saja). UPP
  * baris tebal bergaris (Acara "UPP", Nomor lomba daftar nomornya, Hal.
  * kosong); ISHOMA satu baris pemisah rata tengah. Di bawah tabel ringkasan
- * "UPACARA PENGHORMATAN PEMENANG (UPP)" hari itu dan "Waktu dalam WIB."
- * Sebutan UPP dan ISHOMA dari Istilah (label laporan, K321).
+ * "UPACARA PENGHORMATAN PEMENANG (UPP)" hari itu; "Waktu dalam WIB." baris
+ * terakhir tabel supaya tidak terpisah dari tabelnya. Baris sesi tidak
+ * tertinggal sendiri di bawah halaman (`_gaya.php`). Sebutan UPP dan ISHOMA
+ * dari Istilah (label laporan, K321).
  *
  * @var array<string, mixed>    $hari     satu hari `BukuAcara::data()['hari']`
  * @var array<string, int>|null $hal      kunci acara => halaman; null = tanpa kolom Hal.
@@ -59,9 +61,10 @@ $jam      = static fn (?string $j): string => $j === null ? '–' : jam_id($j);
         <?php if ($hari['grup'] === []) : ?>
             <tr><td colspan="<?= $lebar ?>">Belum ada acara di hari ini.</td></tr>
         <?php endif ?>
+        <?php // Baris catatan ikut baris terakhir, tidak sendirian di halaman berikutnya. ?>
+        <tr class="catatan" data-catatan-wib><td colspan="<?= $lebar ?>">Waktu dalam WIB.</td></tr>
     </tbody>
 </table>
-<p class="catatan kecil">Waktu dalam WIB.</p>
 
 <?php if ($hari['upp'] !== []) : ?>
     <div class="upp-ringkas" data-ringkasan-upp>

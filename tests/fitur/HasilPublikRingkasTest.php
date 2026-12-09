@@ -157,12 +157,12 @@ final class HasilPublikRingkasTest extends UjiBasisData
 
         $xpath = $this->xpathDari($this->get('hasil'));
 
-        // Strip Terbaru: urut waktu terbit terbaru dulu, dengan jam terbit; hari lain bertanggal.
+        // Strip Terbaru: urut waktu terbit terbaru dulu, tanpa jam terbit (F17-33, K359).
         $terbaru = $xpath->query('//*[@data-hasil-terbaru]//li[@data-terbaru]');
         $urut    = ['frog', 'lari60putraKu12', 'lari60putra', 'turbo', 'kanga', 'lari60putri'];
         $this->assertSame(array_map(fn (string $n): string => (string) $this->idInduk[$n], $urut), array_map(static fn (DOMElement $li): string => $li->getAttribute('data-terbaru'), iterator_to_array($terbaru)));
-        $this->assertSame('terbit 11.05', trim($xpath->query('.//*[@data-waktu-terbit]', $terbaru->item(0))->item(0)->textContent));
-        $this->assertSame('terbit 9 Des 15.10', trim($xpath->query('.//*[@data-waktu-terbit]', $terbaru->item(5))->item(0)->textContent));
+        $this->assertSame(0, $xpath->query('//*[@data-hasil-terbaru]//*[@data-waktu-terbit]')->length);
+        $this->assertStringNotContainsString('terbit', (string) $xpath->query('//*[@data-hasil-terbaru]//ol')->item(0)?->textContent);
         $this->assertSame(1, $xpath->query('.//a', $terbaru->item(0))->length);
         $this->assertSame(site_url('hasil/' . $this->idInduk['frog']), $xpath->query('.//a', $terbaru->item(0))->item(0)->getAttribute('href'));
 
@@ -236,12 +236,11 @@ final class HasilPublikRingkasTest extends UjiBasisData
         $this->assertSame(1, $halaman->query('//script[contains(@src, "js/hasil-publik.js")]')->length);
         $this->assertSame(1, $halaman->query('//a[@href="' . site_url('hasil/klasemen/pdf') . '"]')->length);
         $this->assertSame(1, $halaman->query('//a[@href="' . site_url('hasil/klasemen/excel') . '"]')->length);
-        // K313: penjelasan cara menghitung tidak terbuka; ada di <details> tertutup bawaan, bukan di pita judul.
-        $keterangan = $halaman->query('//main//details[@data-keterangan-klasemen][not(@open)]');
-        $this->assertSame(1, $keterangan->length);
-        $this->assertSame('Cara menghitung', trim($halaman->query('./summary', $keterangan->item(0))->item(0)->textContent));
-        $this->assertStringContainsString('Klasemen dihitung per kelompok umur.', $halaman->query('.//*[@data-teks-keterangan]', $keterangan->item(0))->item(0)->textContent);
-        $this->assertStringNotContainsString('Klasemen dihitung', $halaman->query('//*[@data-pita-judul]')->item(0)->textContent);
+        // Halaman publik cukup judul: tanpa "Cara menghitung" dan tanpa keterangan di pita judul (penjelasannya di Bantuan).
+        $this->assertSame(0, $halaman->query('//*[@data-keterangan-klasemen]')->length);
+        $this->assertStringNotContainsString('Cara menghitung', $halaman->query('//main')->item(0)->textContent);
+        $this->assertStringNotContainsString('Klasemen dihitung', $halaman->query('//main')->item(0)->textContent);
+        $this->assertSame(0, $halaman->query('//*[@data-pita-judul]//p[contains(@class, "max-w-3xl")]')->length);
     }
 
     public function testAlamatBersihHasilDanKlasemen(): void

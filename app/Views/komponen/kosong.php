@@ -2,7 +2,9 @@
 /**
  * Keadaan kosong: ilustrasi (bila berkasnya ada, K41), judul, penjelasan, dan tindakan.
  *
- *     komponen('kosong', ['gambar' => 'gambar/keadaan/kosong-hasil.webp', 'judul' => 'Hasil belum terbit', 'teks' => 'Hasil tampil setelah panitia menerbitkannya.']);
+ *     komponen('kosong', ['gambar' => 'gambar/keadaan/kosong-hasil.webp', 'judul' => 'Hasil belum terbit']);
+ *
+ * Halaman publik cukup judul (tanpa `teks`): penjelasan hanya di Bantuan dan FAQ.
  *
  * Panel admin memberi `['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp']`:
  * ilustrasi G9-08, dengan cadangan G9-04 selama G9-08 belum ada (F9-19).

@@ -135,7 +135,10 @@ final class CekJadwalTest extends UjiBasisData
             $this->assertSame(1, $xpath->query('//*[@data-cari-kosong]')->length, $cari);
         }
 
-        $this->get('cek-jadwal?cari=tomo')->assertSee('Periksa ejaan nama atau coba nama sekolah.');
+        // Keadaan kosong cukup judul, tanpa saran (penjelasannya di Bantuan).
+        $kosong = $this->get('cek-jadwal?cari=tomo');
+        $kosong->assertSee('Atlet tidak ditemukan');
+        $kosong->assertDontSee('Periksa ejaan nama');
     }
 
     public function testHeatBelumDikunci(): void

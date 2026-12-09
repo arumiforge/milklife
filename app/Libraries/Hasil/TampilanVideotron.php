@@ -56,17 +56,19 @@ use CodeIgniter\I18n\Time;
  *
  * Istilah (F15-13): nama nomor (Putra, Putri, Mix), kelompok umur (KU),
  * babak (Penyisihan, Semi final, Final), Heat, dan Kelompok memakai label web
- * Pengaturan > Istilah di daftar dan di isi tampilan. Judul kolom dan kode
- * (BIB, Sekolah, Per., DNS, Q, CR, …) digambar `layar.js` dari `istilah`
- * (`istilah()`) yang ikut di JSON; papan putar mendapatkannya lewat
- * `denganIstilah()`. Penanda data (`sebutan`, `keterangan`, `tanda`) tetap
+ * Pengaturan > Istilah di daftar dan di isi tampilan. Label kode keterangan
+ * (DNS, DNF, DQ, NM) digambar `layar.js` dari `istilah` (`istilah()`) yang
+ * ikut di JSON; papan putar mendapatkannya lewat `denganIstilah()`. Slide
+ * tanpa baris judul kolom (F17-33, K359), jadi label kolom tidak dikirim. Penanda data (`sebutan`, `keterangan`, `tanda`) tetap
  * nilai aslinya.
  *
  * Gaya slide panitia Seri 1 (K296): setiap tampilan membawa `judul_slide`,
  * satu judul di tengah kepala ("Hasil Lari 1000 m - Putri KU 12 Final",
  * ditulis kapital oleh `layar.js`; babak selalu ada, heat dan halaman tidak,
  * `judulSlide()`), dan `latar` bawaan `oranye` (Hasil, klasemen, per KU,
- * per nomor) atau `biru` (Daftar atlet, per sesi).
+ * per nomor) atau `biru` (Daftar atlet, per sesi). Heat, kelompok, atau
+ * "Gabungan" ikut di `babak` panel ("Penyisihan · Heat 2"); `layar.js`
+ * menulisnya kecil di bawah judul (F17-33, K359). Baris regu tanpa anggota.
  *
  * Isi tampilan (`tampilan()`) berbentuk sama dengan JSON papan putar, dibaca
  * `public/aset/js/layar.js` dalam mode tetap (`pengaturan.tetap`):
@@ -174,20 +176,21 @@ final class TampilanVideotron
     }
 
     /**
-     * Tautan per halaman: `$label` diikuti "1/4", "2/4", …; dengan
-     * `$nomorBila1` false, satu halaman cukup `$label` saja (misalnya "Heat 2").
+     * Tautan per halaman: `$label` diikuti "1/4", "2/4", …; satu halaman
+     * cukup `$label` saja, tanpa "1/1" (F17-33, K359). `$titik` memakai
+     * pemisah " · " untuk label yang sudah berangka ("Heat 2 · 1/2").
      *
      * @return list<array{label: string, alamat: string}>
      */
-    public static function tautanHalaman(string $label, string $alamat, int $baris, bool $nomorBila1 = true): array
+    public static function tautanHalaman(string $label, string $alamat, int $baris, bool $titik = false): array
     {
         $jumlah  = self::jumlahHalaman($baris);
         $tautan  = [];
-        $pemisah = $nomorBila1 ? ' ' : ' · ';
+        $pemisah = $titik ? ' · ' : ' ';
 
         for ($i = 1; $i <= $jumlah; $i++) {
             $tautan[] = [
-                'label'  => $jumlah === 1 && ! $nomorBila1 ? $label : $label . $pemisah . $i . '/' . $jumlah,
+                'label'  => $jumlah === 1 ? $label : $label . $pemisah . $i . '/' . $jumlah,
                 'alamat' => $alamat . '/' . $i,
             ];
         }
@@ -429,11 +432,11 @@ final class TampilanVideotron
     }
 
     /**
-     * Label istilah untuk `layar.js` (F15-13): judul kolom, pil, dan kode
-     * keterangan, tanda lolos, dan rekor. Dengan paket Indonesia sama dengan
-     * teks lama di layar ("Per.", "Lint.", "Urut", "Sekolah / regu", "Juara I").
+     * Label istilah untuk `layar.js` (F15-13): hanya kode keterangan (DNS,
+     * DNF, DQ, NM, …). Label judul kolom tidak dikirim lagi karena slide
+     * tanpa baris judul kolom (F17-33, K359).
      *
-     * @return array<string, mixed>
+     * @return array{kode: array<string, string>}
      */
     public static function istilah(): array
     {
@@ -443,26 +446,7 @@ final class TampilanVideotron
             $kode[$k] = Istilah::kode($k);
         }
 
-        return [
-            'peringkat'         => Istilah::atau('peringkat', 'Per.'),
-            'peringkat_panjang' => Istilah::web('peringkat'),
-            'bib'               => Istilah::web('bib'),
-            'sekolah'           => Istilah::web('sekolah'),
-            'sekolah_regu'      => Istilah::atau('sekolah', 'Sekolah / regu'),
-            'prestasi'          => Istilah::web('prestasi'),
-            'lintasan'          => CaraStart::label('Lintasan', 'web', true),
-            'lintasan_panjang'  => CaraStart::label('Lintasan'),
-            'urutan'            => CaraStart::label('Urutan', 'web', true),
-            'urutan_panjang'    => Istilah::web('urutan_tampil'),
-            'juara_umum'        => Istilah::web('juara_umum'),
-            'emas'              => Istilah::atau('emas', 'Juara I'),
-            'perak'             => Istilah::atau('perak', 'Juara II'),
-            'perunggu'          => Istilah::atau('perunggu', 'Juara III'),
-            'poin'              => Istilah::web('poin'),
-            // Kata pil heat atau kelompok ("Heat 2"), supaya pil itu tetap berwarna.
-            'seri'              => [CaraStart::label('Heat'), CaraStart::label('Kelompok')],
-            'kode'              => $kode,
-        ];
+        return ['kode' => $kode];
     }
 
     /**
@@ -657,8 +641,7 @@ final class TampilanVideotron
                     'lintasan'   => $p['lintasan'],
                     'nama'       => $p['nama'],
                     'sekolah'    => $p['sekolah'],
-                    // Nama anggota inti regu (F17-05, K334); kosong untuk perorangan.
-                    'anggota'    => $p['anggota'],
+                    // Regu cukup nama regu (sudah memuat sekolah), tanpa anggota di videotron (F17-33, K359).
                     'nomor_dada' => $p['nomor_dada'] === null ? null : (string) $p['nomor_dada'],
                 ];
             }
@@ -1070,7 +1053,7 @@ final class TampilanVideotron
             $alamat = 'layar/atlet/' . $babakId . '/' . $s;
             array_push($tautan, ...($i['satu_daftar']
                 ? self::tautanHalaman('Daftar atlet', $alamat, $n)
-                : self::tautanHalaman(CaraStart::label($i['sebutan']) . ' ' . $s, $alamat, $n, false)));
+                : self::tautanHalaman(CaraStart::label($i['sebutan']) . ' ' . $s, $alamat, $n, true)));
         }
 
         return $tautan;
@@ -1078,7 +1061,7 @@ final class TampilanVideotron
 
     /**
      * Tautan Hasil satu acara: per heat atau kelompok bila lebih dari satu,
-     * lalu peringkat gabungan babak. Sebelum terbit banyak halamannya
+     * lalu peringkat gabungan babak ("Hasil" saja bila hanya satu heat). Sebelum terbit banyak halamannya
      * diperkirakan dari peserta.
      *
      * @param array<string, mixed> $i `infoBabak()`
@@ -1091,11 +1074,13 @@ final class TampilanVideotron
 
         if (count($i['seri']) > 1) {
             foreach ($i['seri'] as $s => $n) {
-                array_push($tautan, ...self::tautanHalaman('Hasil ' . mb_strtolower(CaraStart::label($i['sebutan'])) . ' ' . $s, 'layar/hasil/' . $babakId . '/' . $s, $terbit ? ($i['hasil_seri'][$s] ?? 0) : $n, false));
+                array_push($tautan, ...self::tautanHalaman('Hasil ' . mb_strtolower(CaraStart::label($i['sebutan'])) . ' ' . $s, 'layar/hasil/' . $babakId . '/' . $s, $terbit ? ($i['hasil_seri'][$s] ?? 0) : $n, true));
             }
         }
 
-        array_push($tautan, ...self::tautanHalaman('Hasil gabungan', 'layar/hasil/' . $babakId . '/gabungan', $terbit ? $i['hasil_total'] : array_sum($i['seri'])));
+        // Satu heat atau satu daftar: cukup "Hasil"; lebih dari satu: "Hasil gabungan" (F17-33, K359).
+        $label = count($i['seri']) > 1 ? 'Hasil gabungan' : 'Hasil';
+        array_push($tautan, ...self::tautanHalaman($label, 'layar/hasil/' . $babakId . '/gabungan', $terbit ? $i['hasil_total'] : array_sum($i['seri'])));
 
         return $tautan;
     }

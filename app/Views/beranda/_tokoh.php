@@ -58,11 +58,6 @@ $format   = static fn (int $n): string => number_format($n, 0, ',', '.');
     <div class="mx-auto max-w-screen-xl px-4 pt-12 sm:pt-16">
         <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris>Our <span class="sorot-kuas">Athletes</span></p>
         <h2 id="judul-atlet" class="judul-keterangan mt-2">Kenalan dengan para atlet</h2>
-        <?php if ($baris !== []) : ?>
-            <p class="mt-3 max-w-3xl text-lg text-gray-700">Sebagian atlet yang sudah terverifikasi, dari SD sampai SMA, dengan nomor lomba masing-masing: lari, lompat, dan lempar.</p>
-        <?php else : ?>
-            <p class="mt-3 max-w-3xl text-lg text-gray-700">Dari SD sampai SMA, setiap anak punya nomor lomba yang pas: lari, lompat, dan lempar. Panitia siap mendampingi di lintasan.</p>
-        <?php endif ?>
     </div>
 
     <?php if ($baris !== []) : ?>
@@ -158,7 +153,6 @@ $format   = static fn (int $n): string => number_format($n, 0, ',', '.');
                     <?php endforeach ?>
                 </ul>
             <?php endif ?>
-            <?= view('seri/_keterangan', ['nada' => 'terang', 'kelas' => 'mt-2', 'isi' => '<p>Angka ini hanya menghitung pendaftaran yang sudah terverifikasi.</p>'], ['saveData' => false]) ?>
         </div>
     </div>
 </section>

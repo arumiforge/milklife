@@ -75,21 +75,21 @@ final class HasilLengkapTest extends UjiBasisData
         $this->assertSame(3, $xpath->query('.//*[@id="resmi-babak-' . $this->babak['final'] . '"]//tr[contains(@class, "juara")]', $lembar)->length);
         $this->assertSame(1, $xpath->query('.//*[@id="resmi-babak-' . $this->babak['penyisihan'] . '"]', $lembar)->length);
 
-        // Tidak ada kolom yang disembunyikan; lembar di bingkai geser dengan petunjuk geser.
+        // Tidak ada kolom yang disembunyikan; lembar di bingkai geser, tanpa petunjuk geser (halaman publik cukup judul).
         $this->assertSame(0, $xpath->query('.//*[contains(@class, "hidden")]', $lembar)->length);
         $this->assertSame(['Rank', 'BIB', 'Nama atlet', 'YR', 'Sekolah', 'Time', ''], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('(.//table[@data-tabel-hasil])[1]//th', $lembar))));
         $gulir = $xpath->query('./parent::div[contains(@class, "tabel-publik-gulir")]', $lembar)->item(0);
         $this->assertSame('region', $gulir->getAttribute('role'));
         $this->assertSame('0', $gulir->getAttribute('tabindex'));
-        $this->assertSame(1, $xpath->query('//*[@data-tampilan="resmi"]//*[@data-petunjuk-geser]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-petunjuk-geser]')->length);
 
         // Tampilan biasa tetap seperti sebelumnya, berkepala gradasi.
         $biasa = $xpath->query('//*[@data-tampilan="biasa"]//*[@data-tabel-hasil]');
         $this->assertSame(2, $biasa->length);
         $this->assertStringContainsString('kepala-tabel-publik', $xpath->query('.//thead', $biasa->item(0))->item(0)->getAttribute('class'));
-        $this->assertSame(1, $xpath->query('//*[@data-tampilan="resmi"]//a[@href="' . site_url('hasil/lengkap') . '"]')->length);
-        // Penjelasan lembar resmi terlipat (K313).
-        $this->assertSame(1, $xpath->query('//*[@data-tampilan="resmi"]//details[@data-keterangan][not(@open)]//a[@href="' . site_url('hasil/lengkap') . '"]')->length);
+        // Tanpa keterangan lembar resmi: halaman publik cukup judul.
+        $this->assertSame(0, $xpath->query('//*[@data-tampilan="resmi"]//details')->length);
+        $this->assertStringNotContainsString('sama dengan Buku Hasil', $xpath->query('//main')->item(0)->textContent);
     }
 
     public function testLembarResmiTetapFormatLamaTampilanBiasaGayaPanitia(): void
@@ -269,7 +269,7 @@ final class HasilLengkapTest extends UjiBasisData
         // Urutan bagian dalam satu KU: sudah ada juara dulu.
         $ku10 = $xpath->query('//*[@data-hasil-ku][.//li[@data-hasil-nomor="' . $this->idInduk['lari60putri'] . '"]]')->item(0);
         $this->assertSame(['juara', 'belum', 'batal'], array_map(static fn (DOMElement $e): string => $e->getAttribute('data-kelompok-hasil'), iterator_to_array($xpath->query('.//section[@data-kelompok-hasil]', $ku10))));
-        $this->assertSame('Juara belum ditetapkan (1)', preg_replace('/\s+/', ' ', trim($xpath->query('.//section[@data-kelompok-hasil="belum"]/h3', $ku10)->item(0)->textContent)));
+        $this->assertSame('Juara belum ditetapkan', preg_replace('/\s+/', ' ', trim($xpath->query('.//section[@data-kelompok-hasil="belum"]/h3', $ku10)->item(0)->textContent)));
     }
 
     public function testTeksPeringkatGabunganDanTandaCrBisaDimatikanDiDokumen(): void

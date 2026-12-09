@@ -37,8 +37,6 @@ $kelasTautan = 'flex min-h-12 items-center gap-3 rounded-[10px] border border-gr
                 </button>
             </div>
             <div class="space-y-5 p-4 text-gray-700 sm:p-6">
-                <p class="text-sm">Kirim tautan <strong class="font-semibold text-gray-900" data-bagikan-judul><?= esc($judul) ?></strong> ke teman, guru, atau grup sekolah.</p>
-
                 <button type="button" class="flex min-h-14 w-full items-center gap-3 rounded-[10px] bg-primary-900 px-4 py-2 text-start text-white hover:bg-primary-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" hidden data-bagikan-aplikasi>
                     <?= ikon('share-2', 'size-6 shrink-0') ?>
                     <span class="flex flex-col leading-snug">
@@ -69,7 +67,6 @@ $kelasTautan = 'flex min-h-12 items-center gap-3 rounded-[10px] border border-gr
                 <div class="flex flex-col items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 text-center" data-bagikan-qr>
                     <h3 class="flex items-center gap-2 font-bold text-gray-900"><?= ikon('qr-code', 'size-5 text-primary-700') ?>Kode QR halaman ini</h3>
                     <img src="<?= esc(Bagikan::alamatQr($jalur), 'attr') ?>" width="444" height="444" loading="lazy" class="size-44 rounded-lg bg-white sm:size-48" alt="<?= esc('Kode QR menuju ' . $alamat, 'attr') ?>" data-bagikan-gambar-qr>
-                    <p class="text-sm text-gray-600">Pindai dengan kamera HP untuk membuka halaman ini, atau cetak untuk ditempel di sekolah.</p>
                     <?= komponen('tombol', ['label' => 'Unduh kode QR', 'href' => Bagikan::alamatQr($jalur), 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['download' => Bagikan::namaBerkasQr($jalur), 'data-unduh-qr' => true]]) ?>
                 </div>
 

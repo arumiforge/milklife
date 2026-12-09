@@ -36,16 +36,16 @@ if ($a['hadir'] > 0) {
     $kartu[] = ['hadir', 'user-check', 'Atlet hadir', $angka($a['hadir']), 'ikut bertanding'];
 }
 
-$tautan = [['hasil', 'Hasil lomba', 'Hasil setiap nomor lomba', site_url('hasil'), 'trophy']];
+$tautan = [['hasil', 'Hasil lomba', site_url('hasil'), 'trophy']];
 
 if ($data['ada_terbit']) {
-    $tautan[] = ['hasil-lengkap', 'Hasil Lengkap', 'Semua nomor dalam satu halaman, juga PDF', site_url('hasil/lengkap'), 'book-open'];
+    $tautan[] = ['hasil-lengkap', 'Hasil Lengkap', site_url('hasil/lengkap'), 'book-open'];
 }
 
-$tautan[] = ['klasemen', 'Klasemen sekolah', 'Perolehan medali setiap sekolah', site_url('hasil/klasemen'), 'award'];
+$tautan[] = ['klasemen', 'Klasemen sekolah', site_url('hasil/klasemen'), 'award'];
 
 if ($galeri) {
-    $tautan[] = ['galeri', 'Galeri', 'Foto-foto selama lomba', site_url('galeri'), 'images'];
+    $tautan[] = ['galeri', 'Galeri', site_url('galeri'), 'images'];
 }
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
@@ -61,7 +61,6 @@ if ($galeri) {
     'id'      => 'judul-ringkasan',
     'ikon'    => 'chart-pie',
     'gambar'  => 'judul/klasemen.webp',
-    'teks'    => 'Angka utama ' . $namaAcara . '. Hasil dan juara umum dihitung dari nomor yang hasilnya sudah diterbitkan panitia.',
     'jejak'   => [['Beranda', site_url('/')], ['Ringkasan']],
 ], ['saveData' => false]) ?>
 
@@ -87,7 +86,6 @@ if ($galeri) {
                     'gambar' => 'gambar/keadaan/kosong-hasil.webp',
                     'ikon'   => 'hourglass',
                     'judul'  => 'Juara umum belum ada',
-                    'teks'   => 'Juara umum ditetapkan setelah semua nomor selesai dan hasilnya diterbitkan. Sementara itu, lihat klasemen sementara di halaman Klasemen.',
                 ]) ?>
             </div>
         <?php else : ?>
@@ -115,15 +113,12 @@ if ($galeri) {
     <section aria-labelledby="judul-tautan-ringkasan">
         <h2 class="text-2xl font-extrabold text-primary-900" id="judul-tautan-ringkasan">Lihat selengkapnya</h2>
         <ul class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" id="tautan-ringkasan">
-            <?php foreach ($tautan as [$kunci, $label, $ket, $alamat, $ikon]) : ?>
+            <?php foreach ($tautan as [$kunci, $label, $alamat, $ikon]) : ?>
                 <li>
-                    <a href="<?= esc($alamat, 'attr') ?>" class="flex min-h-11 items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut hover:border-primary-300 hover:bg-primary-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" data-tautan="<?= $kunci ?>">
-                        <?= ikon($ikon, 'mt-0.5 size-6 shrink-0 text-primary-700') ?>
-                        <span class="min-w-0 flex-1">
-                            <span class="block font-bold text-gray-900"><?= esc($label) ?></span>
-                            <span class="block text-sm text-gray-600"><?= esc($ket) ?></span>
-                        </span>
-                        <?= ikon('arrow-right', 'mt-1 size-5 shrink-0 text-primary-700') ?>
+                    <a href="<?= esc($alamat, 'attr') ?>" class="flex min-h-11 items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut hover:border-gray-300 hover:bg-gray-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" data-tautan="<?= $kunci ?>">
+                        <?= ikon($ikon, 'size-6 shrink-0 text-primary-700') ?>
+                        <span class="min-w-0 flex-1 font-bold text-gray-900"><?= esc($label) ?></span>
+                        <?= ikon('arrow-right', 'size-5 shrink-0 text-primary-700') ?>
                     </a>
                 </li>
             <?php endforeach ?>

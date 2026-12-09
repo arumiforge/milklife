@@ -24,8 +24,8 @@
  *   kartu dan baris lewat `data-kunci-acara`). Chip menyembunyikan acara KU
  *   lain (`data-ku`); UPP dan ISHOMA tanpa `data-ku`, jadi tetap tampil.
  *   Kartu ponsel acara Berlangsung berlatar oranye muda seperti barisnya.
- * - Penjelasan (jam bisa bergeser, cara pakai Sekarang dan KU, isi denah)
- *   terlipat di `seri/_keterangan` (K313); pita judul cukup satu kalimat.
+ * - Tanpa keterangan: pita judul cukup judul, tanpa penjelasan cara pakai
+ *   Sekarang, KU, dan denah (penjelasannya di Bantuan).
  * - Kode (F11-07, K240; dulu "nomor acara") tampil bila ada babak hari itu
  *   yang punya kode.
  * - Baris sehari urut jam dan dikelompokkan per sesi bernomor lintas hari
@@ -128,7 +128,7 @@ $tautanHasil = static function (array $b) use ($istilah): string {
 
     // Babak komponen Trilomba menaut ke Trilomba gabungannya (F17-24, K349).
     return '<a href="' . site_url('hasil/' . ($b['hasil_nomor_id'] ?? $b['nomor_id'])) . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-hasil>'
-        . ikon('trophy', 'size-4 shrink-0') . 'Lihat hasil<span class="sr-only"> ' . esc($istilah($b)['nomor_lengkap'] . ' ' . $istilah($b)['kelompok_umur']) . '</span></a>';
+        . 'Lihat hasil<span class="sr-only"> ' . esc($istilah($b)['nomor_lengkap'] . ' ' . $istilah($b)['kelompok_umur']) . '</span></a>';
 };
 
 $tautanSeri = static function (array $b) use ($istilah): string {
@@ -137,7 +137,7 @@ $tautanSeri = static function (array $b) use ($istilah): string {
     }
 
     return '<a href="' . esc($b['alamat_seri'], 'attr') . '" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primary-700 hover:bg-primary-100 hover:underline" data-tautan-seri>'
-        . ikon('list-ordered', 'size-4 shrink-0') . 'Daftar ' . esc(mb_strtolower(Istilah::web('heat'))) . '<span class="sr-only"> ' . esc($istilah($b)['nomor_lengkap'] . ' ' . $istilah($b)['babak']) . '</span></a>';
+        . 'Daftar ' . esc(mb_strtolower(Istilah::web('heat'))) . '<span class="sr-only"> ' . esc($istilah($b)['nomor_lengkap'] . ' ' . $istilah($b)['babak']) . '</span></a>';
 };
 
 // Komponen Trilomba yang selesai tetap "Hasil menyusul" sampai Trilomba gabungannya terbit (F17-24).
@@ -162,13 +162,12 @@ $tindakan = static function (array $b, string $status) use ($tautanHasil, $tauta
     'ikon'    => 'calendar-clock',
     'id'      => 'judul-jadwal-pertandingan',
     'gambar'  => 'judul/jadwal.webp',
-    'teks'    => 'Urutan lomba tiap hari.',
     'aksi'    => komponen('tombol', ['label' => 'Cek Jadwal', 'href' => site_url('cek-jadwal'), 'varian' => 'kedua', 'ikon' => 'calendar-search', 'atribut' => ['title' => 'Cari jadwal atlet lewat nama, BIB, atau sekolah', 'data-tautan-cek-jadwal' => '']]),
 ], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-xl px-4 py-6 sm:py-8">
     <?php if ($dipilih === null) : ?>
-        <?= komponen('kosong', ['gambar' => 'gambar/keadaan/kosong-data.webp', 'ikon' => 'calendar-x', 'judul' => 'Jadwal belum diumumkan', 'teks' => 'Jadwal pertandingan tampil di sini setelah panitia mengisinya. Agenda pendaftaran ada di halaman depan.', 'aksi' => komponen('tombol', ['label' => 'Ke halaman depan', 'href' => site_url('/'), 'varian' => 'kedua', 'ikon' => 'house'])]) ?>
+        <?= komponen('kosong', ['gambar' => 'gambar/keadaan/kosong-data.webp', 'ikon' => 'calendar-x', 'judul' => 'Jadwal belum diumumkan', 'aksi' => komponen('tombol', ['label' => 'Ke halaman depan', 'href' => site_url('/'), 'varian' => 'kedua', 'ikon' => 'house'])]) ?>
     <?php else : ?>
         <nav aria-label="Pilih hari" data-tab-hari>
             <ul class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
@@ -237,9 +236,6 @@ $tindakan = static function (array $b, string $status) use ($tautanHasil, $tauta
         </div>
         <?php // Hanya untuk pembaca layar (K320 butir 3): chip yang ditekan sudah terlihat. ?>
         <p class="sr-only" role="status" aria-live="polite" data-saring-ku-status></p>
-        <?= view('seri/_keterangan', ['isi' => '<p>Jam bisa bergeser mengikuti jalannya lomba.</p>'
-            . '<p>Tombol Sekarang (hanya pada hari lomba) membawa Anda ke acara yang sedang berlangsung atau yang berikutnya. Pilih ' . esc(Istilah::web('ku')) . ' untuk melihat acara kelompok umur itu saja.</p>'
-            . (SeriLintasan::tampil() ? '<p>Ketuk Daftar ' . esc(mb_strtolower(Istilah::web('heat'))) . ' untuk melihat pembagian atlet tiap babak, dan Lihat hasil setelah hasil diumumkan.</p>' : ''), 'kelas' => 'mt-1'], ['saveData' => false]) ?>
 
         <?php foreach ($grup as $g) : ?>
             <section class="mt-6" <?= $g['nama'] === '' ? 'aria-label="' . esc('Jadwal ' . JadwalPertandingan::namaHari($dipilih), 'attr') . '"' : 'aria-labelledby="judul-sesi-' . esc($g['kunci'], 'attr') . '"' ?> data-sesi="<?= esc($g['kunci'], 'attr') ?>">
@@ -361,10 +357,6 @@ $tindakan = static function (array $b, string $status) use ($tautanHasil, $tauta
                 </div>
             </section>
         <?php endforeach ?>
-
-        <p class="mt-8 text-sm text-gray-600">
-            Ada pertanyaan tentang jadwal? Lihat halaman <a href="<?= site_url('bantuan') ?>" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline">Bantuan</a>.
-        </p>
     <?php endif ?>
 
     <?php if ($denah !== null) : ?>
@@ -376,10 +368,9 @@ $tindakan = static function (array $b, string $status) use ($tautanHasil, $tauta
         ?>
         <section class="mt-10" aria-labelledby="judul-denah" data-denah>
             <h2 id="judul-denah" class="flex items-center gap-2 text-xl font-bold text-primary-900 sm:text-2xl"><?= ikon('map', 'size-6 shrink-0') ?>Denah venue</h2>
-            <?= view('seri/_keterangan', ['isi' => '<p>Letak lintasan, lapangan lompat dan lempar, area roll call, tenda medis, dan tribun. Ketuk gambar untuk memperbesar.</p>', 'kelas' => 'mt-1'], ['saveData' => false]) ?>
             <a href="<?= esc($denah['alamat'], 'attr') ?>" class="group relative mt-3 block overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300" aria-haspopup="dialog" data-perbesar-denah>
                 <img src="<?= esc($denah['alamat'], 'attr') ?>" alt="<?= esc($altDenah, 'attr') ?>" class="h-auto w-full"<?= $ukuranDenah ?> loading="lazy">
-                <span class="absolute right-3 bottom-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-900/90 px-4 text-sm font-semibold text-white group-hover:bg-primary-800"><?= ikon('zoom-in', 'size-4') ?>Perbesar denah</span>
+                <span class="absolute right-3 bottom-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-900/90 px-4 text-sm font-semibold text-white group-hover:bg-primary-800">Perbesar denah</span>
             </a>
         </section>
 
@@ -390,12 +381,11 @@ $tindakan = static function (array $b, string $status) use ($tautanHasil, $tauta
                 <span class="w-12 text-center text-sm tabular-nums" aria-live="polite" data-denah-skala>100%</span>
                 <button type="button" class="<?= $tombolDenah ?>" aria-label="Perbesar denah" data-denah-aksi="besar"><?= ikon('zoom-in', 'size-5') ?></button>
                 <button type="button" class="<?= $tombolDenah ?>" data-denah-aksi="awal"><?= ikon('rotate-ccw', 'size-5') ?><span class="hidden sm:inline">Ukuran awal</span><span class="sr-only sm:hidden">Ukuran awal</span></button>
-                <button type="button" class="<?= $tombolDenah ?>" data-denah-aksi="tutup"><?= ikon('x', 'size-5') ?>Tutup</button>
+                <button type="button" class="<?= $tombolDenah ?>" data-denah-aksi="tutup">Tutup</button>
             </div>
             <div class="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden select-none active:cursor-grabbing" data-denah-wadah>
                 <img src="<?= esc($denah['alamat'], 'attr') ?>" alt="<?= esc($altDenah, 'attr') ?>" class="absolute top-0 left-0 max-w-none origin-top-left" draggable="false"<?= $ukuranDenah ?> loading="lazy" data-denah-gambar>
             </div>
-            <p class="border-t border-white/15 px-4 py-2 text-center text-xs text-gray-300">Geser untuk melihat bagian lain. Cubit, putar roda tetikus, atau pakai tombol + dan − untuk memperbesar.</p>
         </dialog>
     <?php endif ?>
 </div>

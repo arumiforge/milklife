@@ -6,7 +6,6 @@ use App\Libraries\AlamatBersih;
 use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
-use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\LembarResmi;
 use App\Libraries\Hasil\MetodeKlasemen;
 use App\Libraries\Hasil\UnduhanHasil;
@@ -82,7 +81,6 @@ class HasilController extends BaseController
             'juara'        => $juara,
             // Strip Terbaru (F15-32, K303 butir 2): enam nomor yang terakhir terbit.
             'terbaru'      => HasilLomba::terbaru($kelompokUmur),
-            'kini'         => Time::now(),
         ]);
     }
 
@@ -323,7 +321,6 @@ class HasilController extends BaseController
             'jalur'      => $jalur,
             'dipilih'    => $dipilih,
             'metode'     => MetodeKlasemen::metode(),
-            'keterangan' => Klasemen::teksSusunan(MetodeKlasemen::susunan()) . ' ' . Klasemen::keterangan(MetodeKlasemen::metode(), MetodeKlasemen::poin()),
         ]);
     }
 

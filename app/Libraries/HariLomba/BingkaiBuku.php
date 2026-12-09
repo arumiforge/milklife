@@ -52,9 +52,20 @@ final class BingkaiBuku
     public const BERKAS_HURUF_KAKI = ['R' => 'Caladea-Regular.ttf', 'B' => 'Caladea-Bold.ttf', 'I' => 'Caladea-Italic.ttf', 'BI' => 'Caladea-BoldItalic.ttf'];
 
     /**
+     * Skala huruf kedua buku (pt), sama untuk unsur yang setara: isi, tabel,
+     * judul kolom, judul acara, heat, babak, dan nomor, serta kop memakai
+     * `UKURAN_ISI` (judul dibedakan dengan tebal, bukan ukuran); catatan
+     * kecil (keterangan, angin per lompatan, rincian Trilomba) dan kaki
+     * memakai `UKURAN_KECIL`.
+     */
+    public const UKURAN_ISI = 10;
+
+    public const UKURAN_KECIL = 9;
+
+    /**
      * Ukuran huruf kaki (pt).
      */
-    public const UKURAN_KAKI = 9;
+    public const UKURAN_KAKI = self::UKURAN_KECIL;
 
     /**
      * Jarak antarhuruf dan tambahan jarak antarkata kaki (CSS mPDF).
@@ -104,6 +115,9 @@ final class BingkaiBuku
         ] + self::opsiHuruf());
         // Judul tepat sebelum tabel ikut pindah halaman bersama tabelnya.
         $mpdf->use_kwt = true;
+        // Ukuran huruf tabel tetap di semua halaman: tabel tidak dikecilkan
+        // supaya muat; kolom panjang turun baris.
+        $mpdf->shrink_tables_to_fit = 1;
 
         return $mpdf;
     }
@@ -177,6 +191,33 @@ final class BingkaiBuku
     public static function catatHalaman(Mpdf $mpdf, array &$hal, string $kunci): void
     {
         $hal[self::KUNCI_HALAMAN][$kunci] ??= max(1, (int) $mpdf->docPageNum($mpdf->page));
+    }
+
+    /**
+     * Penanda halaman tak terlihat untuk bagian `$kunci`, ditaruh di judul
+     * bagian. Dipakai `catatTanda()` bila judul ditulis bersama isinya dalam
+     * blok `page-break-inside: avoid` yang bisa pindah halaman.
+     */
+    public static function tanda(string $kunci): string
+    {
+        return '<a name="' . esc(self::namaTanda($kunci), 'attr') . '"></a>';
+    }
+
+    /**
+     * Catat halaman tempat penanda `tanda($kunci)` tercetak; tanpa penanda,
+     * halaman sekarang.
+     *
+     * @param array<string, mixed> $hal
+     */
+    public static function catatTanda(Mpdf $mpdf, array &$hal, string $kunci): void
+    {
+        $halaman = $mpdf->internallink[self::namaTanda($kunci)]['PAGE'] ?? $mpdf->page;
+        $hal[self::KUNCI_HALAMAN][$kunci] ??= max(1, (int) $mpdf->docPageNum($halaman));
+    }
+
+    private static function namaTanda(string $kunci): string
+    {
+        return 'hal-' . $kunci;
     }
 
     /**

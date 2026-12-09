@@ -9,8 +9,8 @@
  * chip menjadi tautan lompat), tiap tabel 10 baris pertama dengan tombol
  * "Lihat semua", dan kotak Cari sekolah yang menyaring baris yang cocok di
  * semua tabel, menyorotnya, dan menampilkan tabelnya. PDF dan Excel tetap.
- * Penjelasan cara menghitung ada di `<details>` "Cara menghitung" yang
- * tertutup bawaan (K313), bukan di pita judul.
+ * Tanpa keterangan di pita judul dan tanpa "Cara menghitung": halaman publik
+ * cukup judul, penjelasan cara menghitung ada di Bantuan.
  *
  * Alamat bersih (F15-41, K307 butir 4): tiap tab punya alamat
  * `hasil/klasemen/ku-10` (`data-jalur` chip); alamat itu membuka tab
@@ -22,7 +22,6 @@
  * @var string                              $namaAcara
  * @var array<string, array<string, mixed>> $klasemen   `HasilLomba::klasemen(true)`
  * @var string                              $metode     `Klasemen::MEDALI` atau `Klasemen::POIN` (Pengaturan > Hasil, F9-11)
- * @var string                              $keterangan `Klasemen::teksSusunan()` dan `Klasemen::keterangan()`
  * @var array<string, string>               $jalur      kunci klasemen => penggal alamat bersih (`HasilController::penggalKlasemen()`)
  * @var string|null                         $dipilih    kunci klasemen dari alamat `hasil/klasemen/<penggal>`, atau null
  */
@@ -51,11 +50,11 @@ if ($klasemen !== []) {
 <?= $this->section('isi') ?>
 <?= view('tata_letak/_judul_halaman_tw', [
     'inggris' => 'Standings',
-    'judul' => Klasemen::adaSementara($klasemen) ? 'Klasemen sementara' : 'Klasemen sekolah',
+    'judul' => 'Klasemen sekolah',
+    // Keadaan tipis di kanan judul, bukan bagian judul (F17-33, K359).
+    'keadaan' => Klasemen::adaSementara($klasemen) ? 'sementara' : null,
     'ikon'  => 'award',
     'gambar' => 'judul/klasemen.webp',
-    // Penjelasan cara menghitung dilipat di bawah pita (K313); pita hanya satu kalimat pendek.
-    'teks'  => 'Perolehan medali dan poin sekolah dari hasil yang sudah diterbitkan panitia.',
     'jejak' => [['Beranda', site_url('/')], ['Hasil', site_url('hasil')], ['Klasemen sekolah']],
     'aksi'  => $aksi,
 ], ['saveData' => false]) ?>
@@ -67,16 +66,9 @@ if ($klasemen !== []) {
                 'gambar' => 'gambar/keadaan/kosong-hasil.webp',
                 'ikon'   => 'hourglass',
                 'judul'  => 'Klasemen belum tersedia',
-                'teks'   => 'Klasemen tampil setelah panitia menerbitkan hasil babak Final. Sementara itu, Anda bisa melihat hasil per nomor.',
             ]) ?>
         </div>
     <?php endif ?>
-
-    <?php // Cara menghitung klasemen tertutup bawaan (K313): <details> bisa dibuka tanpa skrip, dengan papan ketik, dan dibaca pembaca layar. ?>
-    <details class="group max-w-3xl rounded-xl border border-gray-200 bg-white text-sm text-gray-700" data-keterangan-klasemen>
-        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 font-semibold text-primary-800 [&::-webkit-details-marker]:hidden"><?= ikon('info', 'size-4 shrink-0') ?>Cara menghitung<?= ikon('chevron-down', 'ms-auto size-4 shrink-0 transition-transform group-open:rotate-180') ?></summary>
-        <p class="border-t border-gray-100 px-4 py-3" data-teks-keterangan><?= esc($keterangan . ' Klasemen dihitung dari nomor yang hasilnya sudah diterbitkan panitia.') ?></p>
-    </details>
 
     <?php if ($klasemen !== []) : ?>
         <div class="space-y-3">

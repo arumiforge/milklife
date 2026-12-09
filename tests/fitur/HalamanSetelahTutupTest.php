@@ -237,7 +237,9 @@ final class HalamanSetelahTutupTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//*[@data-jendela-keputusan="selalu"]')->length);
         $this->assertSame(1, $xpath->query('//script[contains(@src, "js/jendela-keputusan")]')->length);
         $this->assertSame(2, $xpath->query('//article[contains(@class, "cek-kartu")]//*[@data-pengingat-cetak]')->length);
-        $this->assertStringContainsString(InfoPeserta::CETAK_TEKS, $xpath->query('//*[@data-pengingat-cetak]')->item(0)->textContent);
+        // Pengingat cukup judul; penjelasan QR dan BIB hanya di Bantuan.
+        $this->assertSame(InfoPeserta::CETAK_JUDUL, trim($xpath->query('//*[@data-pengingat-cetak]')->item(0)->textContent));
+        $hasil->assertDontSee(InfoPeserta::CETAK_TEKS);
     }
 
     public function testWizardMenyorotKeadaanTutup(): void
