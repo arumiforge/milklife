@@ -36,6 +36,10 @@
  *   berbeda dari urutan prestasi ditanyakan di `[data-dialog-peringkat]`
  *   (Tetap simpan atau Periksa lagi); `peringatan` dari server ditampilkan
  *   bila dialog tidak muncul.
+ * - Babak berperingkat gabungan (`data-gabungan="1"`, F17-07, K336):
+ *   peringkat dihitung server dari prestasi semua heat; kotak Peringkat hanya
+ *   dibaca, tanpa tombol bantu dan tanpa dialog peringkat berbeda. Setelah
+ *   simpan, peringkat semua kartu babak diisi ulang dari `peringkat_babak`.
  * - Peringatan sebelum meninggalkan halaman bila ada isian yang belum tersimpan.
  * - Tanpa skrip, tombol Simpan mengirim formulir biasa.
  */
@@ -426,7 +430,7 @@
         if (this.sedang) {
             return;
         }
-        var beda = U && dialogPeringkat ? this.bedaPeringkat() : [];
+        var beda = U && dialogPeringkat && !GABUNGAN ? this.bedaPeringkat() : [];
         this.dikonfirmasi = false;
         if (beda.length === 0) {
             this.kirim();
@@ -620,6 +624,18 @@
             isiKartu(kartu, baris);
             kartu.setAttribute('data-keadaan', 'tersimpan');
         });
+
+        // Peringkat gabungan dihitung server: kartu heat lain ikut diperbarui (F17-07).
+        if (isi.peringkat_babak) {
+            Array.prototype.forEach.call(document.querySelectorAll('[data-kartu-wasit]'), function (kartu) {
+                var nilai = isi.peringkat_babak[kartu.getAttribute('data-kartu-wasit')];
+                var kotak = kotakTeks(kartu, 'peringkat');
+                if (kotak && typeof nilai === 'string') {
+                    kotak.value = nilai;
+                    kotak.defaultValue = nilai;
+                }
+            });
+        }
 
         if (this.angin && typeof isi.angin === 'string' && (this.ubahan.angin || 0) <= batas) {
             this.angin.value = isi.angin;

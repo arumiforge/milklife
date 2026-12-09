@@ -43,7 +43,7 @@ final class HasilCaraStartTest extends CIUnitTestCase
     public function testPeringkatGabungan(): void
     {
         $this->assertTrue(CaraStart::peringkatGabungan('lintasan', true, 2), 'Final 2 heat.');
-        $this->assertFalse(CaraStart::peringkatGabungan('lintasan', false, 3), 'Penyisihan per heat.');
+        $this->assertTrue(CaraStart::peringkatGabungan('lintasan', false, 3), 'Penyisihan beberapa heat juga gabungan (K336).');
         $this->assertFalse(CaraStart::peringkatGabungan('lintasan', true, 1));
         $this->assertTrue(CaraStart::peringkatGabungan('bersama', false, 2), 'Start bersama beberapa kelompok.');
         $this->assertFalse(CaraStart::peringkatGabungan('bersama', true, 1));
@@ -92,7 +92,7 @@ final class HasilCaraStartTest extends CIUnitTestCase
 
         $nomor = ['cara_start' => 'lintasan', 'jenis_hasil' => JenisHasil::WAKTU];
         $this->assertSame(['kolom' => ['seri' => 'Heat', 'tempat' => 'Lintasan'], 'gabungan' => true, 'jumlah_seri' => 2, 'sebutan' => 'heat'], CaraStart::tampilHasil($nomor, ['final' => true, 'hasil' => $baris]));
-        $this->assertFalse(CaraStart::tampilHasil($nomor, ['final' => false, 'hasil' => $baris])['gabungan']);
+        $this->assertTrue(CaraStart::tampilHasil($nomor, ['final' => false, 'hasil' => $baris])['gabungan'], 'Penyisihan beberapa heat juga gabungan (K336).');
         $this->assertSame('kelompok', CaraStart::tampilHasil(['cara_start' => 'bersama'] + $nomor, ['final' => false, 'hasil' => $baris])['sebutan']);
         $this->assertSame(['seri' => null, 'tempat' => 'Urutan'], CaraStart::tampilHasil(['cara_start' => 'bersama'] + $nomor, ['final' => true, 'hasil' => [$baris[0]]])['kolom']);
     }

@@ -343,6 +343,10 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->post('hasil/babak/(:num)/peserta', 'HasilController::peserta/$1');
     $routes->post('hasil/babak/(:num)/ubah', 'HasilController::ubahBabak/$1');
     $routes->post('hasil/babak/(:num)/hapus', 'HasilController::hapusBabak/$1');
+    // Semua hasil babak urut prestasi terbaik semua heat, unduhan, dan terapkan peringkat gabungan (F17-07, K336).
+    $routes->get('hasil/babak/(:num)/semua', 'HasilController::semua/$1');
+    $routes->get('hasil/babak/(:num)/semua/(pdf|excel)', 'HasilController::unduhSemua/$1/$2');
+    $routes->post('hasil/babak/(:num)/semua/terapkan', 'HasilController::terapkanGabungan/$1');
     // ---------- Akhir hasil lomba (F8-04) ----------
 
     // ---------- Rekor kejuaraan (F11-06, K172) ----------

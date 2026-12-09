@@ -3,8 +3,9 @@
  * peringkat (F15-27, K299) dengan `urut-peringkat.js`.
  *
  * - Tombol `[data-isi-peringkat]` mengisi kotak Peringkat dari prestasi di
- *   layar: per heat (`data-seri` baris), atau semua heat sekaligus bila
- *   formulir `data-gabungan="1"`. DNS, DNF, DQ, dan NM dikosongkan; baris
+ *   layar per heat (`data-seri` baris). Formulir `data-gabungan="1"`
+ *   (babak berperingkat gabungan, F17-07, K336) tidak punya tombol ini dan
+ *   tidak ditanya: peringkatnya dihitung server. DNS, DNF, DQ, dan NM dikosongkan; baris
  *   tanpa prestasi dibiarkan. Baris berprestasi sama diberi tanda
  *   `[data-tanda-sama]`; tanda hilang saat peringkat baris itu diubah.
  * - Multi-lomba memakai total poin tersimpan (`data-nilai`); bila komponen
@@ -13,6 +14,9 @@
  *   `[data-dialog-peringkat]`: Tetap simpan mengirim formulir apa adanya
  *   (`tetap_simpan=1`, server tidak mengulang pemberitahuan), Periksa lagi
  *   kembali ke kotak Peringkat pertama yang ditanyakan.
+ * - Tombol `[data-kosongkan]` di kepala kolom Rank, Lint., dan Tiba
+ *   mengosongkan kolom itu di semua heat (kotak hanya-baca dilewati);
+ *   tersimpan setelah Simpan hasil (F17-07).
  * - Tanpa skrip tombol tetap tersembunyi dan formulir dikirim biasa; server
  *   memberi tahu peringkat berbeda sesudah simpan.
  */
@@ -21,7 +25,33 @@
 
     var U = window.UrutPeringkat;
     var form = document.querySelector('form[data-form-hasil-babak]');
-    if (!U || !form) {
+    if (!form) {
+        return;
+    }
+
+    // Kosongkan satu kolom (Rank, Lint., Tiba) di semua heat sekaligus (F17-07);
+    // baru tersimpan setelah Simpan hasil.
+    Array.prototype.forEach.call(form.querySelectorAll('[data-kosongkan]'), function (tombol) {
+        tombol.hidden = false;
+        tombol.addEventListener('click', function () {
+            var nama = tombol.getAttribute('data-kosongkan');
+            var jumlah = 0;
+            Array.prototype.forEach.call(form.querySelectorAll('[data-kotak="' + nama + '"]'), function (kotak) {
+                if (!kotak.readOnly && kotak.value !== '') {
+                    kotak.value = '';
+                    jumlah++;
+                }
+            });
+            var keadaan = form.querySelector('[data-status-kosongkan]');
+            if (keadaan) {
+                keadaan.textContent = jumlah === 0
+                    ? 'Kolom ' + tombol.getAttribute('data-judul') + ' sudah kosong.'
+                    : 'Kolom ' + tombol.getAttribute('data-judul') + ' dikosongkan di ' + jumlah + ' baris. Tekan Simpan hasil supaya tersimpan, atau muat ulang halaman untuk membatalkan.';
+            }
+        });
+    });
+
+    if (!U) {
         return;
     }
 
@@ -155,7 +185,8 @@
     });
 
     form.addEventListener('submit', function (peristiwa) {
-        if (!dialog || (tetap && tetap.value === '1')) {
+        // Babak berperingkat gabungan (F17-07, K336): peringkat dihitung server, tidak ditanyakan.
+        if (!dialog || GABUNGAN || (tetap && tetap.value === '1')) {
             return;
         }
         var daftar = beda();

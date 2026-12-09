@@ -32,4 +32,5 @@ Uji di atas lulus dan suite lengkap hijau di CI; di staging, nomor Trilomba gabu
 
 - Langkah admin di server: buat nomor **Trilomba** Putra dan Putri KU 12 (individu, Poin multi-lomba, tabel skor Trilomba dengan ketiga komponen, cara start Lapangan, tidak dibuka untuk pendaftaran), buka **Hasil > Trilomba putra**, centang ketiga nomor komponen, simpan; setelah ketiga komponen berhasil, tekan **Gabungkan hasil**, lalu **Isi peringkat dari prestasi**, simpan, dan terbitkan. Ganti nomor komponen di **UPP 16.00** dengan Trilomba Putra dan Putri.
 - `gabung_ke` belum ikut `PaketPendaftaran` (pindah server lewat paket): pilih komponennya lagi setelah impor paket. Cadangan penuh membawanya.
-- Rekap UPP mengikuti daftar nomor di butir UPP; tidak mengganti komponen dengan nomor gabungan secara otomatis.
+- Rekap UPP mengikuti daftar nomor di butir UPP. Sejak F17-07 (K336) nomor komponen di butir UPP diganti nomor gabungannya secara otomatis.
+- Nomor gabungan jangan ditandai **Tidak dilombakan**: selama tanda itu menyala hasilnya tidak tampil di halaman Hasil dan juaranya tidak dihitung (F17-07 memperingatkannya).

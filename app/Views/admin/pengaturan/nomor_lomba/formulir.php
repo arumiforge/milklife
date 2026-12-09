@@ -28,6 +28,7 @@
  * @var array<int, array{nama: string, komponen: list<array{kode: string, nama: string, jenis: string}>}> $tabelSkor pilihan tabel skor (F9-10)
  * @var array{dikunci: bool, ada_hasil: bool, dibagi: bool}   $pembagian    keadaan heat nomor ini (F15-09)
  * @var array<string, string>                                 $galat
+ * @var list<string>|null                                     $komponenGabungan nama nomor komponen bila nomor ini nomor gabungan Trilomba (F17-01, F17-07)
  */
 
 use App\Libraries\Hasil\CaraStart;
@@ -374,8 +375,12 @@ $judulBagian = 'px-1 text-sm font-bold text-gray-900';
                                 'label'   => 'Tidak dilombakan',
                                 'nama'    => 'tidak_dilombakan',
                                 'centang' => ($isian['tidak_dilombakan'] ?? '0') === '1',
-                                'bantuan' => 'Nomor ini keluar dari jadwal, heat, klasemen, dan videotron. Halaman hasil menulis alasannya.',
+                                'bantuan' => 'Nomor ini keluar dari jadwal, heat, klasemen, dan videotron. Halaman hasil menulis alasannya.' . (($isian['jenis_hasil'] ?? '') === 'multi' ? ' Jangan nyalakan untuk Trilomba gabungan dari nomor komponen: totalnya tidak tampil dan juaranya tidak dihitung di klasemen.' : ''),
                             ]) ?>
+                            <?php // Nomor gabungan Trilomba bertanda Tidak dilombakan (F17-07). ?>
+                            <?php if (($komponenGabungan ?? []) !== [] && ($isian['tidak_dilombakan'] ?? '0') === '1') : ?>
+                                <?= komponen('peringatan', ['jenis' => 'peringatan', 'judul' => 'Ini nomor gabungan', 'isi' => esc('Hasil ' . implode(', ', $komponenGabungan) . ' digabung ke nomor ini. Selama Tidak dilombakan menyala, total poinnya tidak tampil di halaman Hasil dan juaranya tidak dihitung di klasemen. Matikan Tidak dilombakan lalu simpan.')]) ?>
+                            <?php endif ?>
                             <div>
                                 <label for="alasan_tidak_dilombakan" class="<?= $label ?>">Alasan</label>
                                 <input type="text" <?= $kotak('alasan_tidak_dilombakan') ?> id="alasan_tidak_dilombakan" name="alasan_tidak_dilombakan" maxlength="<?= App\Libraries\Hasil\StatusNomor::ALASAN_MAKSIMAL ?>"

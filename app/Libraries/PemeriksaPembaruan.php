@@ -5,6 +5,7 @@ namespace App\Libraries;
 use App\Commands\MinifyAset;
 use App\Commands\SesuaikanData;
 use App\Libraries\Hasil\DataTabelSkor;
+use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalBawaan;
 use App\Models\SekolahModel;
 use CodeIgniter\Database\BaseConnection;
@@ -51,7 +52,11 @@ use Throwable;
  *    `KU 8 (Seneng Playon)`, nomor WA contoh, media sosial lama; F10-01;
  *    tanya-jawab bawaan Tahap 11 dan 12, F11-08, F12-04) →
  *    `php spark data:sesuaikan`.
- * 11. `aset`: berkas CSS/JS/SVG yang versi `.min`-nya belum ada atau lebih tua
+ * 11. `peringkat_gabungan`: babak Heat dan lintasan atau Start bersama
+ *    yang dibagi lebih dari satu heat dan peringkat tersimpannya belum sama
+ *    dengan peringkat gabungan dari prestasi (F17-07, K336) →
+ *    `php spark hasil:peringkat-gabungan`.
+ * 12. `aset`: berkas CSS/JS/SVG yang versi `.min`-nya belum ada atau lebih tua
  *    dari aslinya → `php spark aset:minify`. Dilewati bila `aplikasi.minify`
  *    mati dan belum ada berkas `.min` sama sekali.
  *
@@ -97,6 +102,7 @@ final class PemeriksaPembaruan
             $this->jalankan('galeri', 'Album galeri bawaan', 'php spark galeri:awal', fn (): array => $this->periksaGaleri()),
             $this->jalankan('jadwal', 'Jadwal pertandingan bawaan', 'php spark jadwal:awal', fn (): array => $this->periksaJadwal()),
             $this->jalankan('data_bawaan', 'Data bawaan terbaru (KU 8, WA, media sosial, tanya-jawab)', 'php spark data:sesuaikan', fn (): array => $this->periksaDataBawaan()),
+            $this->jalankan('peringkat_gabungan', 'Peringkat gabungan babak beberapa heat', 'php spark hasil:peringkat-gabungan', fn (): array => $this->periksaPeringkatGabungan()),
             $this->jalankan('aset', 'CSS dan JavaScript kecil', 'php spark aset:minify', fn (): array => $this->periksaAset()),
         ];
     }
@@ -485,6 +491,22 @@ final class PemeriksaPembaruan
         }
 
         return [true, 'Akan diubah: ' . implode(' ', $diubah) . ' Isian admin tidak ditimpa.'];
+    }
+
+    /**
+     * Babak beberapa heat yang peringkatnya masih per heat (F17-07, K336).
+     *
+     * @return array{0: bool, 1: string}
+     */
+    private function periksaPeringkatGabungan(): array
+    {
+        $beda = (new HasilLomba($this->db))->babakPeringkatBeda();
+
+        if ($beda === []) {
+            return [false, 'Semua babak beberapa heat sudah berperingkat gabungan.'];
+        }
+
+        return [true, count($beda) . ' babak masih berperingkat per heat: ' . implode(', ', array_column($beda, 'judul')) . '.'];
     }
 
     /**

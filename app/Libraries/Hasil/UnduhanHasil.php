@@ -110,9 +110,19 @@ final class UnduhanHasil
 
         foreach ($this->babak as $b) {
             $rekor  = in_array(true, array_map(static fn (array $h): bool => ! empty($h['rekor']), $b['hasil']), true);
-            $lembar = (new EksporExcel(DaftarPeserta::judulLembar(Istilah::babak($b['nama'], 'laporan'), $pakai), self::kolomBabak($kolom, CaraStart::tampilHasil($this->nomor, $b, 'laporan')['kolom'], $rekor)))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + [
+            $tampil = CaraStart::tampilHasil($this->nomor, $b, 'laporan');
+            // Babak beberapa heat: peringkat gabungan semua heat (urutan baris) dan peringkat di heat (F17-07, K336).
+            $plHeat  = $tampil['gabungan'] ? PeringkatGabungan::plHeat($b['hasil']) : null;
+            $kolomB  = self::kolomBabak($kolom, $tampil['kolom'], $rekor);
+
+            if ($plHeat !== null) {
+                $kolomB = self::sisipSetelah($kolomB, 'seri', ['pl_heat' => ['judul' => Istilah::laporan('peringkat') . ' di ' . mb_strtolower((string) CaraStart::label((string) $tampil['kolom']['seri'], 'laporan')), 'jenis' => 'angka']]);
+            }
+
+            $lembar = (new EksporExcel(DaftarPeserta::judulLembar(Istilah::babak($b['nama'], 'laporan'), $pakai), $kolomB))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + [
                 'acara'      => $b['nomor_acara'] ?? null,
                 'peringkat'  => $h['peringkat'],
+                'pl_heat'    => $plHeat === null ? null : ($plHeat[$h['id']] ?? null),
                 'seri'        => $h['seri'],
                 'lintasan'    => $h['lintasan'],
                 'urutan_tiba' => $h['urutan_tiba'],
@@ -161,6 +171,25 @@ final class UnduhanHasil
         $kolom['lintasan'] = ['judul' => CaraStart::label($tempat['tempat'], 'laporan'), 'jenis' => 'angka'];
 
         return $kolom;
+    }
+
+    /**
+     * Sisipkan kolom sesudah `$kunci` (di akhir bila `$kunci` tidak ada).
+     *
+     * @param array<string, mixed> $kolom
+     * @param array<string, mixed> $baru
+     *
+     * @return array<string, mixed>
+     */
+    private static function sisipSetelah(array $kolom, string $kunci, array $baru): array
+    {
+        $posisi = array_search($kunci, array_keys($kolom), true);
+
+        if ($posisi === false) {
+            return $kolom + $baru;
+        }
+
+        return array_slice($kolom, 0, $posisi + 1, true) + $baru + array_slice($kolom, $posisi + 1, null, true);
     }
 
     /**

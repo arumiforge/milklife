@@ -487,6 +487,11 @@ final class SeriLintasan
     {
         $baris = $this->hasil->hasilBabak((int) $babak['id'], $babak['nomor']);
 
+        // Lebih dari satu heat atau kelompok: urut prestasi terbaik semua heat (F17-07, K336).
+        if (PeringkatGabungan::berlaku($babak['nomor']['cara_start'] ?? null, CaraStart::jumlahSeri($baris))) {
+            return PeringkatGabungan::urut($baris, (string) $babak['nomor']['jenis_hasil']);
+        }
+
         usort($baris, static fn (array $a, array $b): int => [$a['peringkat'] ?? PHP_INT_MAX, $a['seri'] ?? PHP_INT_MAX, $a['urutan_tiba'] ?? PHP_INT_MAX, $a['lintasan'] ?? PHP_INT_MAX, (string) $a['nomor_dada'], $a['nama']]
             <=> [$b['peringkat'] ?? PHP_INT_MAX, $b['seri'] ?? PHP_INT_MAX, $b['urutan_tiba'] ?? PHP_INT_MAX, $b['lintasan'] ?? PHP_INT_MAX, (string) $b['nomor_dada'], $b['nama']]);
 

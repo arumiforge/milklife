@@ -285,6 +285,17 @@ final class PapanVideotron
             ];
         }
 
+        // Satu heat dari babak berperingkat gabungan (K336): peringkat di heat
+        // diturunkan dari urutan peringkat gabungan, seperti kolom PL Buku Hasil.
+        if ($seri !== null) {
+            $baris = array_map(static function (array $b): array {
+                $b['peringkat'] = $b['pl'];
+                unset($b['pl']);
+
+                return $b;
+            }, BukuHasil::plHeat($baris));
+        }
+
         return [
             'id'            => (int) $nomor['id'],
             'kunci'         => 'babak:' . $babak['id'] . ($seri === null ? '' : ':' . $seri),

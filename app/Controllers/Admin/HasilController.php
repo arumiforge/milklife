@@ -10,10 +10,12 @@ use App\Libraries\Hasil\GabunganNomor;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\JadwalPertandingan;
+use App\Libraries\Hasil\SemuaHasilBabak;
 use App\Libraries\Hasil\StatusNomor;
 use App\Libraries\Hasil\UnduhanHasil;
 use App\Libraries\Hasil\UrutPeringkat;
 use App\Libraries\KertasPdf;
+use App\Libraries\Panel\RiwayatAdmin;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -27,6 +29,7 @@ use CodeIgniter\HTTP\ResponseInterface;
  *   per keadaan (F15-34, K304 butir 3; `saringanNomor()`, `saringNomor()`).
  * - `nomor`: babak satu nomor beserta hasilnya, tambah babak, Terbitkan/Tarik kembali, unduh PDF/Excel.
  * - `babak`: isian hasil apa adanya (K197): peringkat, lintasan, urutan tiba, prestasi, dan keterangan; atur peserta; jadwal babak (F9-07); ubah dan hapus babak; kotak Alur isian (F13-05). Tombol Isi peringkat dari prestasi dan pemberitahuan peringkat berbeda (F15-27, K299).
+ * - `semua`, `unduhSemua`, `terapkanGabungan`: semua hasil babak dari semua heat urut prestasi terbaik, PDF dan Excel terurut, dan tulis ulang peringkat gabungan babak berperingkat gabungan (F17-07, K336).
  * - `jpg`: flyer JPG hasil final (F14-07, K242), hanya untuk nomor yang sudah terbit.
  * - `buku`: Buku Hasil (F15-15, K294), hasil terbit semua nomor gaya contoh
  *   POPDA, semua hari atau `?hari=`, A4 atau F4. Disimpan di tembolok dan
@@ -350,6 +353,51 @@ class HasilController extends BaseController
             'galatJadwal' => (array) (session('galat_jadwal_babak') ?? []),
             'isianJadwal' => (array) (session('isian_jadwal_babak') ?? []),
         ]);
+    }
+
+    /**
+     * Semua hasil babak dari semua heat, urut prestasi terbaik (F17-07, K336).
+     */
+    public function semua(int $id): string
+    {
+        $this->cariBabak($id);
+        $semua = SemuaHasilBabak::dari($id, $this->hasil) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan.');
+
+        return view('admin/hasil/semua', ['data' => $semua->data(), 'judul' => $semua->judul()]);
+    }
+
+    public function unduhSemua(int $id, string $jenis): ResponseInterface
+    {
+        $this->cariBabak($id);
+        $semua = SemuaHasilBabak::dari($id, $this->hasil) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan.');
+        $data  = $semua->data();
+
+        if ($jenis === 'excel') {
+            return $semua->excel()->unduh(SemuaHasilBabak::namaBerkas($data, 'xlsx'));
+        }
+
+        return $this->response
+            ->setContentType('application/pdf')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . SemuaHasilBabak::namaBerkas($data, 'pdf') . '"')
+            ->setHeader('Cache-Control', 'no-store')
+            ->setBody($semua->pdf(KertasPdf::dariPermintaan()));
+    }
+
+    /**
+     * Tulis peringkat gabungan dari prestasi ke babak berperingkat gabungan,
+     * misalnya hasil yang diisi sebelum aturan K336.
+     */
+    public function terapkanGabungan(int $id): RedirectResponse
+    {
+        $babak = $this->cariBabak($id);
+        $ubah  = $this->hasil->terapkanPeringkatGabungan($id);
+
+        if ($ubah > 0) {
+            (new RiwayatAdmin())->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::ISIAN_WASIT, 'Peringkat gabungan diterapkan: ' . $babak['nomor']['nama'] . ' ' . $babak['nomor']['kelompok_umur'] . ' · ' . $babak['nama'] . ', ' . $ubah . ' baris berubah.');
+        }
+
+        return redirect()->to('admin/hasil/babak/' . $id . '/semua')
+            ->with('pesan_jendela', pesan_jendela('Peringkat gabungan diterapkan', [], 'sukses', $ubah === 0 ? 'Peringkat tersimpan sudah sama dengan urutan prestasi.' : $ubah . ' peringkat diperbarui dari prestasi semua heat.'));
     }
 
     public function simpanHasil(int $id): RedirectResponse

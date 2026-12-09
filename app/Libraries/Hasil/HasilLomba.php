@@ -846,6 +846,7 @@ final class HasilLomba
         }
 
         $barisSkor = $multi ? (new DataTabelSkor($this->db))->barisKomponen((int) $nomor['tabel_skor_id'], $nomor['komponen'], $nomor['kategori']) : [];
+        $otomatis  = self::peringkatOtomatis($babak);
 
         foreach ($isian as $id => $baris) {
             $id = (int) $id;
@@ -877,6 +878,11 @@ final class HasilLomba
                 $data['peringkat'] = null;
             }
 
+            // Babak berperingkat gabungan (F17-07, K336): peringkat dihitung dari prestasi semua heat sesudah simpan.
+            if ($otomatis) {
+                unset($data['peringkat']);
+            }
+
             $siap[$id] = [
                 'data'      => $data,
                 'percobaan' => $urai['percobaan'],
@@ -892,7 +898,7 @@ final class HasilLomba
 
         $tangan = $jenis === JenisHasil::WAKTU && $nomor['waktu_tangan'];
 
-        $galat = $this->transaksi(function () use ($siap, $sekarang, $babakId, $tangan): array {
+        $galat = $this->transaksi(function () use ($siap, $sekarang, $babakId, $tangan, $otomatis, $nomor): array {
             $this->kunciBabak($babakId);
 
             $kini    = [];
@@ -946,6 +952,10 @@ final class HasilLomba
                 $this->db->table('hasil')->where('id', $id)->update($data + ['diubah_pada' => $sekarang]);
             }
 
+            if ($otomatis) {
+                $this->tulisPeringkatGabungan($babakId, $nomor);
+            }
+
             return [];
         });
 
@@ -957,6 +967,105 @@ final class HasilLomba
         (new Rekor($this->db))->perbarui($nomor['id']);
 
         return [];
+    }
+
+    /**
+     * Peringkat babak ini dihitung sistem dari prestasi semua heat atau
+     * kelompok (F17-07, K336)? Babak berperingkat gabungan
+     * (`CaraStart::peringkatGabungan()`): Heat dan lintasan atau Start
+     * bersama yang dibagi lebih dari satu heat atau kelompok, babak apa pun.
+     * Kotak peringkatnya hanya dibaca; isian peringkat diabaikan.
+     *
+     * @param array<string, mixed> $babak `babak()`
+     */
+    public static function peringkatOtomatis(array $babak): bool
+    {
+        return CaraStart::peringkatGabungan($babak['nomor']['cara_start'] ?? null, (bool) $babak['final'], (int) ($babak['jumlah_seri'] ?? 0));
+    }
+
+    /**
+     * Tulis ulang peringkat gabungan babak berperingkat otomatis dari
+     * prestasi yang tersimpan (F17-07, K336), misalnya hasil yang diisi
+     * sebelum aturan ini berlaku.
+     *
+     * @return int banyak baris yang peringkatnya berubah
+     */
+    public function terapkanPeringkatGabungan(int $babakId): int
+    {
+        $babak = $this->babak($babakId);
+
+        if ($babak === null || ! self::peringkatOtomatis($babak)) {
+            return 0;
+        }
+
+        return (int) $this->transaksi(function () use ($babakId, $babak): int {
+            $this->kunciBabak($babakId);
+
+            return $this->tulisPeringkatGabungan($babakId, $babak['nomor']);
+        });
+    }
+
+    /**
+     * Babak berperingkat gabungan yang peringkat tersimpannya belum sama
+     * dengan urutan prestasi semua heat (F17-07, K336), misalnya Penyisihan
+     * yang diisi peringkat per heat sebelum aturan ini. Dipakai
+     * `php spark hasil:peringkat-gabungan` dan `pembaruan:periksa`.
+     *
+     * @return list<array{id: int, judul: string, beda: int}>
+     */
+    public function babakPeringkatBeda(): array
+    {
+        $daftar = [];
+        $babak  = $this->db->table('babak b')
+            ->select('b.id')
+            ->join('nomor_lomba nl', 'nl.id = b.nomor_lomba_id')
+            ->where('b.jumlah_seri >', 1)
+            ->whereIn('nl.cara_start', [CaraStart::LINTASAN, CaraStart::BERSAMA])
+            ->orderBy('b.id')
+            ->get()->getResultArray();
+
+        foreach ($babak as $b) {
+            $data = $this->babak((int) $b['id']);
+
+            if ($data === null || ! self::peringkatOtomatis($data)) {
+                continue;
+            }
+
+            $baris  = $this->hasilBabak($data['id'], $data['nomor']);
+            $hitung = PeringkatGabungan::hitung($baris, (string) $data['nomor']['jenis_hasil']);
+            $beda   = count(array_filter($baris, static fn (array $h): bool => ($hitung[$h['id']] ?? null) !== $h['peringkat']));
+
+            if ($beda > 0) {
+                $daftar[] = ['id' => $data['id'], 'judul' => $data['nomor']['nama'] . ' ' . $data['nomor']['kelompok_umur'] . ' · ' . $data['nama'], 'beda' => $beda];
+            }
+        }
+
+        return $daftar;
+    }
+
+    /**
+     * Peringkat gabungan dari prestasi ke kolom `peringkat` (dalam transaksi
+     * pemanggil). Versi baris tidak dinaikkan: isian wasit heat lain tidak
+     * bentrok, karena peringkatnya tidak ikut dikirim.
+     *
+     * @param array<string, mixed> $nomor `nomor()`
+     */
+    private function tulisPeringkatGabungan(int $babakId, array $nomor): int
+    {
+        $baris  = $this->hasilBabak($babakId, $nomor);
+        $hitung = PeringkatGabungan::hitung($baris, (string) $nomor['jenis_hasil']);
+        $ubah   = 0;
+
+        foreach ($baris as $h) {
+            $baru = $hitung[$h['id']] ?? null;
+
+            if ($baru !== $h['peringkat']) {
+                $this->db->table('hasil')->where('id', $h['id'])->update(['peringkat' => $baru]);
+                $ubah++;
+            }
+        }
+
+        return $ubah;
     }
 
     /**

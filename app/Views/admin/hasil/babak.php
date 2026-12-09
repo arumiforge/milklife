@@ -26,11 +26,18 @@
  * hanya ditampilkan.
  *
  * F15-27 (K299): tombol Isi peringkat dari prestasi di atas tabel
- * (`[data-isi-peringkat]`, tersembunyi tanpa skrip; per heat, atau semua heat
- * bila peringkatnya gabungan), tanda prestasi sama per baris
+ * (`[data-isi-peringkat]`, tersembunyi tanpa skrip; hanya babak yang tidak
+ * berperingkat gabungan), tanda prestasi sama per baris
  * (`[data-tanda-sama]`), dan dialog peringkat berbeda sebelum simpan
  * (`admin/_dialog_peringkat`, `aset/js/admin-hasil-babak.js`). Tanpa skrip,
  * pemberitahuan yang sama tampil sesudah simpan (`pesan_peringatan`).
+ *
+ * F17-07 (K336): babak beberapa heat atau kelompok satu tabel dengan kolom
+ * Heat; peringkatnya dihitung sistem dari prestasi semua heat (kotak hanya
+ * dibaca), tombol Semua hasil urut terbaik ke `admin/hasil/babak/<id>/semua`,
+ * dan tombol Kosongkan di kepala kolom Rank, Lint., dan Tiba yang
+ * mengosongkan kolom itu di semua heat sekaligus (Rank hanya bila tidak
+ * gabungan).
  *
  * F15-22 (K273): judul kolom (Per., Lint./Urut, Prestasi), nama babak, tanda
  * Final, kode keterangan, dan nama heat memakai label web Pengaturan >
@@ -57,6 +64,7 @@ use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\Peringkat;
+use App\Libraries\Hasil\PeringkatGabungan;
 use App\Libraries\Hasil\UrutPeringkat;
 use App\Libraries\Istilah;
 
@@ -68,9 +76,13 @@ $final  = $babak['final'];
 // Lintasan hanya untuk Heat dan lintasan; start bersama dan lapangan memakai urutan (F15-10, K272).
 $pakaiLintasan = CaraStart::pakaiLintasan($nomor['cara_start'] ?? null, $nomor['jenis_hasil']);
 $satuDaftar    = LembarJuri::satuDaftar($babak);
+// Kolom Heat di tabel isian bila babak dibagi beberapa heat atau kelompok (F17-07).
+$kolomHeat     = ! $satuDaftar && CaraStart::jumlahSeri($hasil) > 0;
 $bagianSeri    = LembarJuri::sebutanSeri($babak);
 // Final beberapa heat atau start bersama beberapa kelompok: peringkat gabungan (F15-09, K272).
 $gabungan = CaraStart::peringkatGabungan($nomor['cara_start'] ?? null, $final, (int) ($babak['jumlah_seri'] ?? 0));
+// Babak lebih dari satu heat atau kelompok: halaman Semua hasil urut terbaik (F17-07, K336).
+$semuaHeat = PeringkatGabungan::berlaku($nomor['cara_start'] ?? null, CaraStart::jumlahSeri($hasil));
 $sebutanGabungan = mb_strtolower(CaraStart::label(($nomor['cara_start'] ?? null) === CaraStart::BERSAMA ? 'Kelompok' : 'Heat'));
 $contoh = ['waktu' => empty($nomor['waktu_tangan']) ? '12,34' : '12,4', 'jarak' => '3,45', 'poin' => '1250'][$nomor['jenis_hasil']] ?? '';
 $nilai  = static fn (array $h, string $kotak, string $asal): string => (string) ($isian[$h['id']][$kotak] ?? $asal);
@@ -191,7 +203,11 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
             <?php endforeach ?>
         </ol>
         <?php if ($gabungan) : ?>
-            <p class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800" data-peringkat-gabungan>Peringkat gabungan semua <?= $sebutanGabungan ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= $sebutanGabungan ?>, dan peringkat diisi menurut waktu dari semua <?= $sebutanGabungan ?> sekaligus. Tombol Isi peringkat gabungan dari prestasi mengurutkan semua <?= $sebutanGabungan ?> sekaligus.</p>
+            <p class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800" data-peringkat-gabungan>Peringkat gabungan semua <?= $sebutanGabungan ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= $sebutanGabungan ?>. Peringkat dihitung sistem dari prestasi semua <?= $sebutanGabungan ?> setiap kali hasil disimpan, jadi kotak <?= esc(Istilah::web('peringkat')) ?> hanya dibaca (K336).</p>
+        <?php endif ?>
+        <?php // Semua hasil babak urut prestasi terbaik semua heat (F17-07, K336). ?>
+        <?php if ($semuaHeat) : ?>
+            <p class="mt-3"><?= komponen('tombol', ['label' => 'Semua hasil urut terbaik', 'href' => site_url('admin/hasil/babak/' . $babak['id'] . '/semua'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'list-ordered', 'atribut' => ['data-tautan-semua-hasil' => '']]) ?></p>
         <?php endif ?>
         <details class="group mt-3" id="cara-mengisi">
             <summary class="<?= $ringkasPanel ?> text-sm font-semibold text-primary-700">
@@ -201,7 +217,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
             <p class="mt-2 text-sm text-gray-700">
                 Prestasi <?= esc(JenisHasil::LABEL[$nomor['jenis_hasil']]) ?>: <?= esc(JenisHasil::KETERANGAN[$nomor['jenis_hasil']]) ?>.
                 <?php if ($multi) : ?>Tulis waktu lari seperti 7,00 dan jarak dalam meter seperti 4,25. Poin tiap komponen dicari di tabel skor. Prestasi yang berada di antara dua baris memakai baris yang lebih buruk. Komponen kosong bernilai 0.<?php endif ?>
-                Isi hasil dari rekap wasit: peringkat, <?= $pakaiLintasan ? 'lintasan' : 'urutan tampil' ?>, urutan tiba, dan prestasi. Tombol Isi peringkat dari prestasi membantu mengurutkan peringkat dari prestasi yang sudah diisi; periksa hasilnya, karena peringkat yang disimpan adalah keputusan wasit dan boleh diubah. Peringkat yang sama boleh.<?php if ($multi) : ?> Total poin dihitung dari tabel skor saat disimpan; tombol memakai total yang sudah tersimpan.<?php endif ?><?php if ($nomor['jenis_hasil'] === JenisHasil::WAKTU && ! empty($nomor['waktu_tangan'])) : ?> Waktu tangan dibulatkan ke atas ke 0,1 detik saat disimpan (12,34 menjadi 12,4).<?php endif ?>
+                Isi hasil dari rekap wasit: <?= $gabungan ? '' : 'peringkat, ' ?><?= $pakaiLintasan ? 'lintasan' : 'urutan tampil' ?>, urutan tiba, dan prestasi. Tombol Isi peringkat dari prestasi membantu mengurutkan peringkat dari prestasi yang sudah diisi; periksa hasilnya, karena peringkat yang disimpan adalah keputusan wasit dan boleh diubah. Peringkat yang sama boleh.<?php if ($multi) : ?> Total poin dihitung dari tabel skor saat disimpan; tombol memakai total yang sudah tersimpan.<?php endif ?><?php if ($nomor['jenis_hasil'] === JenisHasil::WAKTU && ! empty($nomor['waktu_tangan'])) : ?> Waktu tangan dibulatkan ke atas ke 0,1 detik saat disimpan (12,34 menjadi 12,4).<?php endif ?>
                 Pilih DNS (tidak start), DNF (tidak finis), atau DQ (diskualifikasi) untuk peserta tanpa peringkat; peringkatnya dikosongkan saat disimpan. Untuk DQ, tulis pasalnya bila ada, misalnya TR16.8.
                 <?php if ($nomor['jenis_hasil'] === JenisHasil::JARAK) : ?>Pilih NM bila tidak ada lompatan atau lemparan sah; NM terisi sendiri bila semua percobaan di Isian wasit gagal (X). Pilih r bila peserta mundur: peringkatnya tetap boleh diisi.<?php endif ?>
                 <?php if ($final) : ?>Peringkat 1 sampai 3 di Final menjadi juara dan dihitung di klasemen juara umum.<?php endif ?>
@@ -227,17 +243,29 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                 <?= csrf_field() ?>
                 <?php // Dijawab Tetap simpan di dialog peringkat (F15-27): pemberitahuan sesudah simpan tidak diulang. ?>
                 <input type="hidden" name="tetap_simpan" value="0" data-tetap-simpan>
-                <div class="flex flex-wrap items-center gap-3" data-bantu-peringkat hidden>
-                    <?= komponen('tombol', ['label' => $gabungan ? 'Isi peringkat gabungan dari prestasi' : 'Isi peringkat dari prestasi', 'varian' => 'kedua', 'ikon' => 'arrow-down-wide-narrow', 'atribut' => ['data-isi-peringkat' => $gabungan ? 'gabungan' : 'heat']]) ?>
-                    <p class="min-w-0 flex-1 text-sm font-semibold text-gray-700 data-[keadaan=peringatan]:text-yellow-800" role="status" aria-live="polite" data-status-peringkat data-keadaan="awal"></p>
-                </div>
+                <p class="text-sm font-semibold text-gray-700 empty:hidden" role="status" aria-live="polite" data-status-kosongkan></p>
+                <?php if (! $gabungan) : ?>
+                    <div class="flex flex-wrap items-center gap-3" data-bantu-peringkat hidden>
+                        <?= komponen('tombol', ['label' => 'Isi peringkat dari prestasi', 'varian' => 'kedua', 'ikon' => 'arrow-down-wide-narrow', 'atribut' => ['data-isi-peringkat' => 'heat']]) ?>
+                        <p class="min-w-0 flex-1 text-sm font-semibold text-gray-700 data-[keadaan=peringatan]:text-yellow-800" role="status" aria-live="polite" data-status-peringkat data-keadaan="awal"></p>
+                    </div>
+                <?php endif ?>
                 <div class="relative overflow-x-auto rounded-xl border border-gray-200">
                     <table class="w-full text-left text-sm text-gray-700">
                         <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
                             <tr>
-                                <th scope="col" class="w-px whitespace-nowrap px-3 py-3 text-center"><?= esc(Istilah::atau('peringkat', 'Per.')) ?></th>
-                                <th scope="col" class="w-px whitespace-nowrap px-3 py-3 text-center"><?= esc(CaraStart::singkat($pakaiLintasan ? 'Lintasan' : 'Urutan')) ?></th>
-                                <th scope="col" class="w-px whitespace-nowrap px-3 py-3 text-center">Tiba</th>
+                                <?php if ($kolomHeat) : ?>
+                                    <th scope="col" class="w-px whitespace-nowrap px-3 py-3 text-center"><?= esc(CaraStart::label(($nomor['cara_start'] ?? null) === CaraStart::BERSAMA ? 'Kelompok' : 'Heat')) ?></th>
+                                <?php endif ?>
+                                <?php foreach (['peringkat' => Istilah::atau('peringkat', 'Per.'), 'lintasan' => CaraStart::singkat($pakaiLintasan ? 'Lintasan' : 'Urutan'), 'urutan_tiba' => 'Tiba'] as $kotak => $judulKolom) : ?>
+                                    <th scope="col" class="w-px whitespace-nowrap px-3 py-3 text-center">
+                                        <?= esc($judulKolom) ?>
+                                        <?php // Kosongkan satu kolom di semua heat sekaligus; tersimpan setelah Simpan hasil (F17-07). Peringkat gabungan dihitung sistem, jadi tanpa tombol. ?>
+                                        <?php if (! ($gabungan && $kotak === 'peringkat')) : ?>
+                                            <button type="button" class="mt-1 block w-full rounded-md border border-gray-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold normal-case tracking-normal text-gray-700 hover:bg-gray-100 focus:ring-4 focus:ring-primary-100" data-kosongkan="<?= $kotak ?>" data-judul="<?= esc($judulKolom, 'attr') ?>" aria-label="Kosongkan kolom <?= esc($judulKolom, 'attr') ?> semua <?= esc($sebutanGabungan, 'attr') ?>" hidden>Kosongkan</button>
+                                        <?php endif ?>
+                                    </th>
+                                <?php endforeach ?>
                                 <th scope="col" class="px-3 py-3"><?= $beregu ? 'Regu' : 'Atlet' ?></th>
                                 <?php if ($multi) : ?>
                                     <?php foreach ($komponen as $k) : ?><th scope="col" class="px-3 py-3"><?= esc($k['nama']) ?></th><?php endforeach ?>
@@ -252,19 +280,22 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                             <?php foreach ($hasil as $h) : ?>
                                 <?php $id = 'hasil-' . $h['id']; $salah = isset($galat[$h['id']]); ?>
                                 <tr class="border-t border-gray-100 align-top" data-baris-hasil="<?= $h['id'] ?>" data-seri="<?= (int) ($h['seri'] ?? 0) ?>" data-nama-baris="<?= esc(IsianWasit::namaBaris($h), 'attr') ?>">
+                                    <?php if ($kolomHeat) : ?>
+                                        <td class="px-3 py-3 text-center font-semibold text-oranye-700 tabular-nums" data-heat-baris><?= $h['seri'] === null ? '–' : (int) $h['seri'] ?><?php if ($h['seri'] !== null && isset($babak['angin_seri'][(int) $h['seri']])) : ?><span class="block text-xs font-normal whitespace-nowrap text-gray-600" data-angin-seri>angin <?= esc($babak['angin_seri'][(int) $h['seri']]) ?></span><?php endif ?></td>
+                                    <?php endif ?>
                                     <?php // Peringkat, lintasan, dan urutan tiba isian juri apa adanya (F12-02, K197). ?>
                                     <?php foreach (['peringkat' => Istilah::web('peringkat'), 'lintasan' => $pakaiLintasan ? Istilah::web('lintasan') : Istilah::web('urutan_tampil'), 'urutan_tiba' => 'Urutan tiba'] as $kotak => $judulKotak) : ?>
                                         <td class="px-2 py-3">
                                             <label class="sr-only" for="<?= $id ?>-<?= $kotak ?>"><?= esc($judulKotak) ?> <?= esc($h['nama']) ?></label>
-                                            <input type="text" inputmode="numeric" maxlength="3" autocomplete="off" class="kotak-angka-lapangan block w-14 rounded-lg border p-2 text-center text-base sm:text-sm focus:ring-4 <?= $salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100' ?>" id="<?= $id ?>-<?= $kotak ?>" name="hasil[<?= $h['id'] ?>][<?= $kotak ?>]" data-kotak="<?= $kotak ?>"
-                                                value="<?= esc($nilai($h, $kotak, $h[$kotak] === null ? '' : (string) $h[$kotak]), 'attr') ?>">
+                                            <?php $otomatis = $gabungan && $kotak === 'peringkat'; ?>
+                                            <input type="text" inputmode="numeric" maxlength="3" autocomplete="off" class="kotak-angka-lapangan block w-14 rounded-lg border p-2 text-center text-base sm:text-sm focus:ring-4 <?= $salah ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : ($otomatis ? 'border-gray-200 bg-gray-100 text-gray-900' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100') ?>" id="<?= $id ?>-<?= $kotak ?>" name="hasil[<?= $h['id'] ?>][<?= $kotak ?>]" data-kotak="<?= $kotak ?>"
+                                                value="<?= esc($otomatis ? ($h['peringkat'] === null ? '' : (string) $h['peringkat']) : $nilai($h, $kotak, $h[$kotak] === null ? '' : (string) $h[$kotak]), 'attr') ?>"<?= $otomatis ? ' readonly tabindex="-1" title="Dihitung sistem dari prestasi semua ' . esc($sebutanGabungan, 'attr') . '" data-peringkat-otomatis' : '' ?>>
                                         </td>
                                     <?php endforeach ?>
                                     <td class="min-w-40 px-3 py-3">
                                         <?php if (! $beregu) : ?><span class="font-semibold text-gray-600"><?= esc((string) $h['nomor_dada']) ?></span><?php endif ?>
                                         <span class="font-semibold break-words text-gray-900"><?= esc($h['nama']) ?></span>
                                         <?php if (! $beregu) : ?><span class="block text-sm break-words text-gray-600"><?= esc($h['sekolah']) ?></span><?php endif ?>
-                                        <?php if ($h['seri'] !== null && ! $satuDaftar) : ?><span class="block text-xs font-semibold text-oranye-700"><?= esc(LembarJuri::namaSeri($babak, (int) $h['seri'])) ?><?php if (isset($babak['angin_seri'][(int) $h['seri']])) : ?><span class="font-normal text-gray-600" data-angin-seri> · angin <?= esc($babak['angin_seri'][(int) $h['seri']]) ?></span><?php endif ?></span><?php endif ?>
                                         <?php // Versi baris (F9-09): simpanan ditolak bila baris ini sudah diubah di Isian wasit sejak halaman dibuka. ?>
                                         <input type="hidden" name="hasil[<?= $h['id'] ?>][versi]" value="<?= $h['versi'] ?>">
                                         <p class="mt-1 flex items-start gap-1 rounded bg-yellow-100 px-1.5 py-0.5 text-xs font-semibold text-yellow-900" data-tanda-sama hidden><?= ikon('triangle-alert', 'mt-px size-3.5 shrink-0') ?><span><?= esc(UrutPeringkat::TANDA_SAMA) ?></span></p>

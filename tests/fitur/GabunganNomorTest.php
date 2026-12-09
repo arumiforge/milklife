@@ -3,6 +3,7 @@
 use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\GabunganNomor;
 use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\RekapUpp;
 use App\Libraries\Panel\Analitik;
 use App\Libraries\Panel\AnalitikSaringan;
 use App\Libraries\Panel\RiwayatAdmin;
@@ -150,6 +151,43 @@ final class GabunganNomorTest extends UjiBasisData
         // Nomor komponen tidak bisa menjadi nomor gabungan.
         $this->db->table('nomor_lomba')->where('id', $this->nomor['60'])->update(['gabung_ke' => $tri]);
         $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/hasil/nomor/' . $this->nomor['60'] . '/gabungkan'), 'admin/hasil/nomor/' . $this->nomor['60'] . '#gabungan', 'Nomor ini tidak bisa menjadi nomor gabungan.');
+    }
+
+    public function testRekapUppMemakaiNomorGabunganDanTidakDilombakan(): void
+    {
+        $lomba = new HasilLomba();
+        $tri   = $this->nomor['tri'];
+        $this->assertNull((new GabunganNomor())->simpanKomponen($lomba->nomor($tri), [$this->nomor['60'], $this->nomor['lj'], $this->nomor['tp']]));
+        $this->isiKomponen([
+            '60' => ['A' => ['9,00', ''], 'B' => ['10,00', ''], 'C' => ['', 'DNS']],
+            'lj' => ['A' => ['3,50', ''], 'B' => ['3,00', ''], 'C' => ['', 'DNS']],
+            'tp' => ['A' => ['6,00', ''], 'B' => ['5,00', ''], 'C' => ['', 'DNS']],
+        ], true);
+        $final = (new GabunganNomor())->gabungkan($lomba->nomor($tri))['babak_id'];
+        $id    = array_column($this->db->table('hasil')->select('id, atlet_id')->where('babak_id', $final)->get()->getResultArray(), 'id', 'atlet_id');
+        $lomba->simpanHasil($final, [$id[$this->atlet['A']] => ['peringkat' => '1'], $id[$this->atlet['B']] => ['peringkat' => '2']]);
+
+        // UPP berisi tiga nomor komponen dan Trilomba putri: komponen diganti satu nomor gabungan.
+        $sekarang = date('Y-m-d H:i:s');
+        $this->db->table('butir_jadwal')->insert(['jenis' => 'upp', 'tanggal' => '2026-12-12', 'jam' => '15:00:00', 'nomor' => json_encode([$this->nomor['60'], $this->nomor['lj'], $this->nomor['tp'], $this->nomor['putri']]), 'teks' => '', 'dibuat_pada' => $sekarang, 'diubah_pada' => $sekarang]);
+        $upp   = (int) $this->db->insertID();
+        $rekap = (new RekapUpp())->rekap($upp);
+        $this->assertSame([$tri, $this->nomor['putri']], array_column($rekap['nomor'], 'nomor_id'));
+        $this->assertSame(['Trilomba - 60 m', 'Trilomba - Lompat Jauh', 'Trilomba - Tolak Peluru'], $rekap['nomor'][0]['dari_komponen']);
+        $this->assertSame([], $rekap['nomor'][1]['dari_komponen']);
+        $this->assertSame([['Atlet Tri A', 1], ['Atlet Tri B', 2]], array_map(static fn (array $j): array => [$j['nama'], $j['peringkat']], $rekap['nomor'][0]['juara']));
+        $halaman = $this->xpathDari($this->bukaSebagaiAdmin('admin/rekap-upp'));
+        $this->assertSame(1, $halaman->query('//*[@data-dari-komponen][contains(., "Trilomba - Tolak Peluru")]')->length);
+
+        // Nomor gabungan bertanda Tidak dilombakan: tanpa juara, alasan ditulis, dan admin diperingatkan.
+        $this->db->table('nomor_lomba')->where('id', $tri)->update(['tidak_dilombakan' => 1, 'alasan_tidak_dilombakan' => 'Gabungan']);
+        $tanpa = (new RekapUpp())->rekap($upp)['nomor'][0];
+        $this->assertSame([false, true, []], [$tanpa['dilombakan'], $tanpa['lengkap'], $tanpa['juara']]);
+        $this->assertStringContainsString('Gabungan', (string) $tanpa['keterangan']);
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/rekap-upp'))->query('//*[@data-tidak-dilombakan][contains(., "Gabungan")]')->length);
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $tri))->query('//*[@data-gabungan-tidak-dilombakan]//a[contains(@href, "admin/pengaturan/nomor-lomba/' . $tri . '/ubah")]')->length);
+        $this->assertStringContainsString('Ini nomor gabungan', (string) $this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba/' . $tri . '/ubah')->getBody());
+        $this->assertStringNotContainsString('Ini nomor gabungan', (string) $this->bukaSebagaiAdmin('admin/pengaturan/nomor-lomba/' . $this->nomor['putri'] . '/ubah')->getBody());
     }
 
     /**

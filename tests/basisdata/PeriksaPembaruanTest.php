@@ -70,9 +70,9 @@ final class PeriksaPembaruanTest extends UjiBasisData
     {
         $hasil = $this->periksa();
 
-        $this->assertSame(['composer', 'migrasi', 'sekolah', 'gabung', 'tabel_skor', 'faq', 'carousel', 'galeri', 'jadwal', 'data_bawaan', 'aset'], array_keys($hasil));
+        $this->assertSame(['composer', 'migrasi', 'sekolah', 'gabung', 'tabel_skor', 'faq', 'carousel', 'galeri', 'jadwal', 'data_bawaan', 'peringkat_gabungan', 'aset'], array_keys($hasil));
         $this->assertSame([], array_filter(array_column($hasil, 'perlu')), json_encode($hasil, JSON_PRETTY_PRINT));
-        $this->assertSame(array_fill(0, 11, null), array_column($hasil, 'perintah'));
+        $this->assertSame(array_fill(0, 12, null), array_column($hasil, 'perintah'));
         $this->assertStringContainsString('migrasi sudah dijalankan', $hasil['migrasi']['keterangan']);
     }
 
