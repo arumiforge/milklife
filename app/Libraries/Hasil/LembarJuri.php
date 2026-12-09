@@ -296,7 +296,8 @@ final class LembarJuri
      * Nomor jarak: percobaan dipakai bila ada percobaan yang diisi atau baris
      * sudah punya percobaan tersimpan (`$adaPercobaan`); selain itu prestasi
      * apa adanya, supaya prestasi yang diisi tanpa percobaan di halaman hasil
-     * tidak terhapus.
+     * tidak terhapus. Komponen Trilomba jarak (F17-11) sama, dengan
+     * `komponen` sebagai pengganti `prestasi`.
      *
      * @param array<string, mixed> $nomor `HasilLomba::nomor()`
      * @param array<string, mixed> $isian
@@ -334,9 +335,15 @@ final class LembarJuri
         $percobaan = array_map(static fn ($p): string => is_string($p) ? $p : '', is_array($isian['percobaan'] ?? null) ? array_values($isian['percobaan']) : []);
         $prestasi  = is_string($isian['prestasi'] ?? null) ? $isian['prestasi'] : '';
 
-        if ($jenis === JenisHasil::MULTI) {
+        $adaIsianCoba = array_filter($percobaan, static fn (string $p): bool => trim($p) !== '') !== [];
+
+        if ($jenis === JenisHasil::MULTI && Percobaan::komponenJarak($nomor) !== null && is_array($isian['percobaan'] ?? null)
+            && ($adaPercobaan || $adaIsianCoba || ! array_key_exists('komponen', $isian))) {
+            // Komponen Trilomba jarak (F17-11): prestasi komponen dihitung dari percobaan.
+            $baris['percobaan'] = $percobaan;
+        } elseif ($jenis === JenisHasil::MULTI) {
             $baris['komponen'] = array_filter(is_array($isian['komponen'] ?? null) ? $isian['komponen'] : [], 'is_string');
-        } elseif ($jenis === JenisHasil::JARAK && ($adaPercobaan || array_filter($percobaan, static fn (string $p): bool => trim($p) !== '') !== [] || ! array_key_exists('prestasi', $isian))) {
+        } elseif ($jenis === JenisHasil::JARAK && ($adaPercobaan || $adaIsianCoba || ! array_key_exists('prestasi', $isian))) {
             $baris['percobaan'] = $percobaan;
         } else {
             $baris['prestasi'] = $prestasi;

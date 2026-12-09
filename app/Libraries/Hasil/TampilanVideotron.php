@@ -512,11 +512,12 @@ final class TampilanVideotron
     }
 
     /**
-     * Judul slide klasemen, misalnya "Klasemen juara umum KU 8 dan KU 10".
+     * Judul slide klasemen, misalnya "Klasemen juara umum KU 8 dan KU 10", atau
+     * "Klasemen sementara KU 8 dan KU 10" selama belum final (F17-10, K337).
      */
-    private static function judulKlasemen(string $label): string
+    private static function judulKlasemen(string $label, bool $sementara = false): string
     {
-        return trim('Klasemen ' . mb_strtolower(Istilah::web('juara_umum')) . ' ' . $label);
+        return trim('Klasemen ' . ($sementara ? 'sementara' : mb_strtolower(Istilah::web('juara_umum'))) . ' ' . $label);
     }
 
     /**
@@ -562,7 +563,7 @@ final class TampilanVideotron
             $data['juara_umum'] = array_map(static function (array $k): array {
                 $label = self::labelKu((string) ($k['label'] ?? ''));
 
-                return array_merge($k, ['label' => $label, 'judul_slide' => self::judulKlasemen($label)]);
+                return array_merge($k, ['label' => $label, 'judul_slide' => self::judulKlasemen($label, ! empty($k['sementara']))]);
             }, $data['juara_umum']);
         }
 
@@ -886,7 +887,8 @@ final class TampilanVideotron
         }
 
         $klasemen = array_values(array_filter($this->papan->juaraUmum(), static fn (array $k): bool => $k['kunci'] === $kunci));
-        $judulKu  = 'Klasemen ' . mb_strtolower(Istilah::web('juara_umum'));
+        $sementara = $klasemen !== [] && ! empty($klasemen[0]['sementara']);
+        $judulKu  = 'Klasemen ' . ($sementara ? 'sementara' : mb_strtolower(Istilah::web('juara_umum')));
         $label    = $klasemen === [] ? '' : self::labelKu($klasemen[0]['label']);
         $judul    = $judulKu . ($klasemen === [] ? '' : ' · ' . $label);
         $baris    = $klasemen === [] ? [] : $klasemen[0]['baris'];
@@ -894,7 +896,7 @@ final class TampilanVideotron
 
         return [
             'judul'       => $judul,
-            'judul_slide' => self::judulKlasemen($label),
+            'judul_slide' => self::judulKlasemen($label, $sementara),
             'kepala'      => ['judul' => $klasemen === [] ? $judulKu : $label, 'ku' => '', 'sub' => ''],
             'isi'        => ['juara_umum'],
             'dari'       => self::jumlahHalaman(count($baris)),

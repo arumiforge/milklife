@@ -4,6 +4,7 @@ namespace App\Libraries\Panel;
 
 use App\Libraries\Asisten\BatasPemakaian;
 use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\MetodeKlasemen;
 use App\Libraries\Jenjang;
 use App\Libraries\Pendaftaran\Kabupaten;
 use App\Libraries\Pengunjung;
@@ -250,7 +251,9 @@ final class RingkasanSeri extends AnalitikBagian
             'nama'          => 'Nama',
             'sekolah'       => 'Sekolah',
         ], $juara, false, 'Juara I–III babak Final, hanya nomor yang hasilnya sudah terbit.');
-        $hasilAkhir['tabel']['klasemen'] = self::tabel('Klasemen juara umum', [
+        // Kolom poin hanya pada metode Poin (F17-16, K342).
+        $tampilPoin = MetodeKlasemen::tampilPoin();
+        $hasilAkhir['tabel']['klasemen'] = self::tabel('Klasemen juara umum', array_filter([
             'klasemen'   => 'Klasemen',
             'peringkat'  => ['judul' => 'Peringkat', 'jenis' => 'angka'],
             'juara_umum' => 'Juara umum',
@@ -259,8 +262,8 @@ final class RingkasanSeri extends AnalitikBagian
             'perak'      => ['judul' => 'Perak', 'jenis' => 'angka'],
             'perunggu'   => ['judul' => 'Perunggu', 'jenis' => 'angka'],
             'jumlah'     => ['judul' => 'Jumlah medali', 'jenis' => 'angka'],
-            'poin'       => ['judul' => 'Poin', 'jenis' => 'angka'],
-        ], self::barisKlasemen($klasemen), false, 'Dari nomor yang hasilnya sudah terbit, sama dengan halaman Klasemen.');
+            'poin'       => $tampilPoin ? ['judul' => 'Poin', 'jenis' => 'angka'] : null,
+        ]), self::barisKlasemen($klasemen), false, 'Dari nomor yang hasilnya sudah terbit, sama dengan halaman Klasemen.');
         $hasilAkhir['tabel']['nomor'] = $hasil['tabel']['keadaan'];
         $hasilAkhir['tabel']['rekor'] = $hasil['tabel']['rekor'];
 
@@ -283,6 +286,7 @@ final class RingkasanSeri extends AnalitikBagian
 
         $hasilAkhir['ringkas']    = $ringkas;
         $hasilAkhir['juara_umum'] = self::juaraUmum($klasemen);
+        $hasilAkhir['tampil_poin'] = $tampilPoin;
 
         return $hasilAkhir;
     }

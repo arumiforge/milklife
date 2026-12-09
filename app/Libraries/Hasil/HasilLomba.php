@@ -342,8 +342,8 @@ final class HasilLomba
      * `seri` dan `lintasan` (F9-08): seri dan lintasan atau urutan tampil;
      * `null` bila babak belum dibagi.
      *
-     * F9-09: `percobaan` prestasi tiap percobaan (nomor jarak; `null` bila
-     * tidak dicatat), `percobaan_teks` teksnya sepanjang jumlah percobaan
+     * F9-09: `percobaan` prestasi tiap percobaan (nomor jarak dan komponen
+     * Trilomba jarak, F17-11; `null` bila tidak dicatat), `percobaan_teks` teksnya sepanjang jumlah percobaan
      * nomor, `seperseribu` waktu dalam seperseribu detik, `prestasi_isian`
      * teks untuk kotak isian (dengan seperseribu bila ada), `versi` penanda
      * perubahan baris.
@@ -379,7 +379,8 @@ final class HasilLomba
         $komponen    = $nomor['jenis_hasil'] === JenisHasil::MULTI ? (array) ($nomor['komponen'] ?? []) : [];
 
         $jenisHasil = (string) $nomor['jenis_hasil'];
-        $jarak      = $jenisHasil === JenisHasil::JARAK;
+        // Percobaan: nomor jarak dan komponen Trilomba jarak (F17-11).
+        $jarak      = Percobaan::dipakai($nomor);
         $jumlahP    = (int) ($nomor['jumlah_percobaan'] ?? Percobaan::BAWAAN);
         $tangan     = $jenisHasil === JenisHasil::WAKTU && ($nomor['waktu_tangan'] ?? false) === true;
         $anginCoba  = Angin::perLompatan($nomor);
@@ -530,23 +531,9 @@ final class HasilLomba
         $lolos = [];
 
         if ($isi === 'lolos') {
-            $sumber = $dariBabak === null ? null : $this->babak($dariBabak);
-
-            if ($sumber === null || $sumber['nomor']['id'] !== $nomorId) {
-                $galat['dari_babak'] = 'Pilih babak asal peserta yang lolos.';
-            } elseif ($jumlahLolos === null || $jumlahLolos < 1 || $jumlahLolos > 999) {
-                $galat['jumlah_lolos'] = 'Tulis berapa peringkat teratas yang lolos, misalnya 8.';
-            } else {
-                foreach ($this->hasilBabak($sumber['id'], $nomor) as $h) {
-                    if ($h['peringkat'] !== null && $h['peringkat'] <= $jumlahLolos) {
-                        $lolos[] = $h['kunci'];
-                    }
-                }
-
-                if ($lolos === []) {
-                    $galat['jumlah_lolos'] = 'Babak ' . $sumber['nama'] . ' belum punya peringkat. Isi prestasinya dulu, atau pilih isi peserta yang lain.';
-                }
-            }
+            $pilih = $this->pesertaLolos($nomor, $dariBabak, $jumlahLolos);
+            $lolos = $pilih['lolos'];
+            $galat += $pilih['galat'];
         }
 
         if ($galat !== []) {
@@ -565,6 +552,177 @@ final class HasilLomba
         });
 
         return ['id' => $id];
+    }
+
+    /**
+     * Peserta yang lolos dari babak asal: peringkat 1 sampai `$jumlahLolos`,
+     * termasuk peringkat sama di batas. Babak asal beberapa heat atau
+     * kelompok memakai peringkat gabungan semua heat yang dihitung dari
+     * prestasi (F17-07, K336), sama dengan Susun babak berikut, juga untuk
+     * hasil yang diisi sebelum aturan itu.
+     *
+     * @param array<string, mixed> $nomor   `nomor()`
+     * @param list<int>            $boleh   id babak asal yang boleh; kosong = semua babak nomor ini
+     *
+     * @return array{lolos: list<string>, galat: array<string, string>}
+     */
+    private function pesertaLolos(array $nomor, ?int $dariBabak, ?int $jumlahLolos, array $boleh = []): array
+    {
+        $sumber = $dariBabak === null ? null : $this->babak($dariBabak);
+
+        if ($sumber === null || $sumber['nomor']['id'] !== $nomor['id'] || ($boleh !== [] && ! in_array($sumber['id'], $boleh, true))) {
+            return ['lolos' => [], 'galat' => ['dari_babak' => 'Pilih babak asal peserta yang lolos.']];
+        }
+
+        if ($jumlahLolos === null || $jumlahLolos < 1 || $jumlahLolos > 999) {
+            return ['lolos' => [], 'galat' => ['jumlah_lolos' => 'Tulis berapa peringkat teratas yang lolos, misalnya 8.']];
+        }
+
+        $baris    = $this->hasilBabak($sumber['id'], $nomor);
+        $gabungan = PeringkatGabungan::berlaku($nomor['cara_start'], CaraStart::jumlahSeri($baris))
+            ? PeringkatGabungan::hitung($baris, (string) $nomor['jenis_hasil'])
+            : null;
+        $lolos = [];
+
+        foreach ($baris as $h) {
+            $peringkat = $gabungan === null ? $h['peringkat'] : ($gabungan[(int) $h['id']] ?? null);
+
+            if ($peringkat !== null && $peringkat <= $jumlahLolos) {
+                $lolos[] = $h['kunci'];
+            }
+        }
+
+        if ($lolos === []) {
+            return ['lolos' => [], 'galat' => ['jumlah_lolos' => 'Babak ' . $sumber['nama'] . ' belum punya peringkat. Isi prestasinya dulu, atau pilih isi peserta yang lain.']];
+        }
+
+        return ['lolos' => $lolos, 'galat' => []];
+    }
+
+    /**
+     * Babak sebelum `$babak` di nomor yang sama (urutan babak, Final paling
+     * akhir) yang punya peserta: pilihan babak asal Isi ulang (F17-15, K341).
+     *
+     * @param array<string, mixed> $babak `babak()`
+     *
+     * @return list<array{id: int, nama: string, peserta: int}>
+     */
+    public function babakSebelum(array $babak): array
+    {
+        $daftar = [];
+
+        foreach ($this->db->table('babak b')
+            ->select('b.id, b.nama, (SELECT COUNT(*) FROM hasil h WHERE h.babak_id = b.id) AS peserta', false)
+            ->where('b.nomor_lomba_id', $babak['nomor']['id'])
+            ->orderBy('b.final')->orderBy('b.urutan')->orderBy('b.id')
+            ->get()->getResultArray() as $b) {
+            if ((int) $b['id'] === $babak['id']) {
+                break;
+            }
+
+            if ((int) $b['peserta'] > 0) {
+                $daftar[] = ['id' => (int) $b['id'], 'nama' => (string) $b['nama'], 'peserta' => (int) $b['peserta']];
+            }
+        }
+
+        return $daftar;
+    }
+
+    /**
+     * Kosongkan satu babak (F17-15, K341): semua peserta beserta prestasi,
+     * peringkat, heat, dan lintasannya dihapus; banyak heat, benih, kode
+     * acak, angin per heat, dan kunci daftar heat dikosongkan. Nama, jenis,
+     * jadwal, dan daftar ketinggian babak tetap; foto lembar juri tetap.
+     * Rekor dari babak ini dihitung ulang dan tindakan dicatat di Riwayat.
+     *
+     * @return array{nama: string, nomor: string, hasil: int, berhasil: int, terbit: bool}|null `null` bila babak tidak ditemukan
+     */
+    public function kosongkanBabak(int $babakId): ?array
+    {
+        $babak = $this->babak($babakId);
+
+        if ($babak === null) {
+            return null;
+        }
+
+        return $this->transaksi(function () use ($babakId, $babak): array {
+            $this->kunciBabak($babakId);
+            $ringkasan = $this->hapusIsiBabak($babak);
+            (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::KOSONGKAN_BABAK, 'Babak ' . $ringkasan['nama'] . ' ' . $ringkasan['nomor'] . ' dikosongkan: ' . $ringkasan['hasil'] . ' peserta dikeluarkan' . ($ringkasan['berhasil'] > 0 ? ', ' . $ringkasan['berhasil'] . ' di antaranya sudah berhasil' : '') . '.');
+
+            return $ringkasan;
+        });
+    }
+
+    /**
+     * Isi ulang peserta satu babak dari peringkat teratas babak sebelumnya
+     * (F17-15, K341): isi babak dihapus seperti `kosongkanBabak()`, lalu
+     * diisi peringkat 1 sampai `$jumlahLolos` babak asal (peringkat gabungan
+     * semua heat, termasuk peringkat sama di batas, `pesertaLolos()`).
+     * Babak asal harus sebelum babak ini. Bila ada galat, tidak ada yang
+     * berubah.
+     *
+     * @return array{galat?: array<string, string>, nama?: string, nomor?: string, asal?: string, hapus?: int, isi?: int, terbit?: bool}
+     */
+    public function isiUlangBabak(int $babakId, ?int $dariBabak, ?int $jumlahLolos): array
+    {
+        $babak = $this->babak($babakId);
+
+        if ($babak === null) {
+            return ['galat' => ['dari_babak' => 'Babak tidak ditemukan. Muat ulang halaman.']];
+        }
+
+        $sebelum = array_column($this->babakSebelum($babak), 'id');
+
+        if ($sebelum === []) {
+            return ['galat' => ['dari_babak' => 'Belum ada babak sebelum ' . $babak['nama'] . ' yang punya peserta.']];
+        }
+
+        $pilih = $this->pesertaLolos($babak['nomor'], $dariBabak, $jumlahLolos, $sebelum);
+
+        if ($pilih['galat'] !== []) {
+            return ['galat' => $pilih['galat']];
+        }
+
+        $asal = (string) ($this->babak((int) $dariBabak)['nama'] ?? '');
+
+        return $this->transaksi(function () use ($babakId, $babak, $pilih, $asal, $jumlahLolos): array {
+            $this->kunciBabak($babakId);
+            $ringkasan = $this->hapusIsiBabak($babak);
+            $this->tulisPeserta($babakId, $babak['nomor'], $pilih['lolos'], date('Y-m-d H:i:s'));
+            $isi = count($pilih['lolos']);
+            (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::KOSONGKAN_BABAK, 'Babak ' . $ringkasan['nama'] . ' ' . $ringkasan['nomor'] . ' diisi ulang dari ' . $jumlahLolos . ' peringkat teratas ' . $asal . ': ' . $ringkasan['hasil'] . ' peserta lama dikeluarkan, ' . $isi . ' peserta dimasukkan.');
+
+            return ['nama' => $ringkasan['nama'], 'nomor' => $ringkasan['nomor'], 'asal' => $asal, 'hapus' => $ringkasan['hasil'], 'isi' => $isi, 'terbit' => $ringkasan['terbit']];
+        });
+    }
+
+    /**
+     * Hapus isi satu babak di dalam transaksi pemanggil (F17-15).
+     *
+     * @param array<string, mixed> $babak `babak()`
+     *
+     * @return array{nama: string, nomor: string, hasil: int, berhasil: int, terbit: bool}
+     */
+    private function hapusIsiBabak(array $babak): array
+    {
+        $babakId = (int) $babak['id'];
+        $nomor   = $babak['nomor'];
+        $info    = $this->infoHapus((int) $nomor['id'])[$babakId] ?? ['peserta' => 0, 'berhasil' => 0];
+        $rekor   = new Rekor($this->db);
+
+        $rekor->lepasHasil(array_map('intval', array_column($this->db->table('hasil')->select('id')->where('babak_id', $babakId)->get()->getResultArray(), 'id')));
+        $this->db->table('hasil')->where('babak_id', $babakId)->delete();
+        $this->db->table('babak')->where('id', $babakId)->update(['jumlah_seri' => null, 'benih' => null, 'kode_acak' => null, 'seri_dikunci_pada' => null, 'angin_seri' => null, 'diubah_pada' => date('Y-m-d H:i:s')]);
+        $rekor->perbarui((int) $nomor['id']);
+
+        return [
+            'nama'     => (string) $babak['nama'],
+            'nomor'    => trim($nomor['nama'] . ' ' . $nomor['kelompok_umur']),
+            'hasil'    => $info['peserta'],
+            'berhasil' => $info['berhasil'],
+            'terbit'   => $nomor['terbit_pada'] !== null,
+        ];
     }
 
     /**
@@ -800,8 +958,12 @@ final class HasilLomba
      *   `percobaan`, percobaan tersimpan dipertahankan selama prestasinya
      *   tidak diubah.
      * - `komponen`: kode komponen => teks prestasi (poin multi-lomba, F9-10).
+     *   Komponen Trilomba jarak (F17-11): bila `percobaan` dikirim, prestasi
+     *   komponennya jarak sah terbaik dan `komponen` diabaikan; tanpa
+     *   `percobaan`, percobaan tersimpan dipertahankan selama prestasi
+     *   komponennya tidak diubah.
      * - `keterangan`: DNS, DNF, DQ, NM, r, atau kosong. NM dan r hanya untuk
-     *   nomor jarak (F11-05). NM dipilih otomatis bila semua percobaan X dan
+     *   nomor jarak dan komponen Trilomba jarak (F11-05, F17-11). NM dipilih otomatis bila semua percobaan X dan
      *   dibuang bila ada percobaan sah; NM dengan prestasi tanpa percobaan
      *   ditolak.
      * - `pasal`: pasal diskualifikasi, misalnya TR16.8 (F11-05); disimpan
@@ -898,7 +1060,9 @@ final class HasilLomba
 
         $tangan = $jenis === JenisHasil::WAKTU && $nomor['waktu_tangan'];
 
-        $galat = $this->transaksi(function () use ($siap, $sekarang, $babakId, $tangan, $otomatis, $nomor): array {
+        $kodeJarak = Percobaan::komponenJarak($nomor)['kode'] ?? null;
+
+        $galat = $this->transaksi(function () use ($siap, $sekarang, $babakId, $tangan, $otomatis, $nomor, $kodeJarak): array {
             $this->kunciBabak($babakId);
 
             $kini    = [];
@@ -918,8 +1082,11 @@ final class HasilLomba
                 $data = $s['data'];
 
                 // Prestasi tidak diubah di halaman hasil: percobaan tersimpan tetap,
-                // juga percobaan tanpa lompatan sah (NM, F11-05).
-                $sama = $data['prestasi'] === null ? $lama['prestasi'] === null : $lama['prestasi'] !== null && (int) $lama['prestasi'] === $data['prestasi'];
+                // juga percobaan tanpa lompatan sah (NM, F11-05). Komponen
+                // Trilomba jarak (F17-11) membandingkan prestasi komponennya, bukan poin.
+                $sama = $kodeJarak !== null
+                    ? (TabelSkor::bacaRincian($lama['rincian'])[$kodeJarak]['prestasi'] ?? null) === (TabelSkor::bacaRincian($data['rincian'])[$kodeJarak]['prestasi'] ?? null)
+                    : ($data['prestasi'] === null ? $lama['prestasi'] === null : $lama['prestasi'] !== null && (int) $lama['prestasi'] === $data['prestasi']);
 
                 if (! $s['percobaan'] && $lama['percobaan'] !== null && $sama) {
                     $data['percobaan'] = $lama['percobaan'];
@@ -1179,7 +1346,41 @@ final class HasilLomba
      */
     public function klasemen(bool $hanyaTerbit = false): array
     {
-        return Klasemen::hitung($this->juara($hanyaTerbit, Klasemen::PERINGKAT_POIN), MetodeKlasemen::metode(), MetodeKlasemen::poin(), MetodeKlasemen::susunan($this->db));
+        $susunan = MetodeKlasemen::susunan($this->db);
+
+        // Klasemen sementara sampai semua nomornya selesai, tanpa juara umum (F17-10, K337).
+        return Klasemen::tandaiStatus(
+            Klasemen::hitung($this->juara($hanyaTerbit, Klasemen::PERINGKAT_POIN), MetodeKlasemen::metode(), MetodeKlasemen::poin(), $susunan),
+            $susunan,
+            $this->nomorBelumSelesai(),
+            MetodeKlasemen::status(),
+        );
+    }
+
+    /**
+     * Nomor klasemen yang belum selesai (F17-10, K337): dilombakan, bukan nomor
+     * komponen, sudah punya babak, tetapi belum punya babak Final atau hasilnya
+     * belum terbit. Nomor tanpa babak sama sekali tidak dihitung.
+     *
+     * @return list<array{id: int, nama: string, kelompok_umur_id: int, kelompok_umur: string}>
+     */
+    public function nomorBelumSelesai(): array
+    {
+        $belum = [];
+
+        foreach ($this->daftarNomor() as $ku) {
+            foreach ($ku['nomor'] as $n) {
+                if (! $n['dilombakan'] || $n['gabung_ke'] !== null || $n['babak'] === 0) {
+                    continue;
+                }
+
+                if (! $n['final'] || $n['terbit_pada'] === null) {
+                    $belum[] = ['id' => $n['id'], 'nama' => $n['nama'], 'kelompok_umur_id' => $ku['id'], 'kelompok_umur' => $ku['nama']];
+                }
+            }
+        }
+
+        return $belum;
     }
 
     /**
@@ -1249,11 +1450,27 @@ final class HasilLomba
         $rincian   = null;
         $percobaan = null;
         $ribu      = null;
-        $adaCoba   = $jenis === JenisHasil::JARAK && is_array($baris['percobaan'] ?? null);
+        $adaCoba   = Percobaan::dipakai($nomor) && is_array($baris['percobaan'] ?? null);
         $nm        = false;
 
         if ($jenis === JenisHasil::MULTI) {
-            $hitung   = TabelSkor::hitung($nomor['komponen'], $barisSkor, is_array($baris['komponen'] ?? null) ? $baris['komponen'] : []);
+            $isianK = is_array($baris['komponen'] ?? null) ? $baris['komponen'] : [];
+
+            // Komponen Trilomba jarak (F17-11): prestasi komponen = jarak sah terbaik dari percobaan.
+            if ($adaCoba) {
+                $coba = Percobaan::urai($baris['percobaan'], (int) $nomor['jumlah_percobaan']);
+
+                if ($coba['galat'] !== null) {
+                    return ['galat' => $coba['galat']];
+                }
+
+                $kode      = Percobaan::komponenJarak($nomor)['kode'] ?? '';
+                $isianK    = [$kode => Prestasi::tulis($coba['percobaan'] === null ? null : Percobaan::terbaik($coba['percobaan']), JenisHasil::JARAK)];
+                $percobaan = Percobaan::tulis($coba['percobaan']);
+                $nm        = Percobaan::semuaGagal($coba['percobaan'], (int) $nomor['jumlah_percobaan']);
+            }
+
+            $hitung   = TabelSkor::hitung($nomor['komponen'], $barisSkor, $isianK);
             $prestasi = ['nilai' => $hitung['total'], 'galat' => $hitung['galat'] === [] ? null : implode(' ', $hitung['galat'])];
             $rincian  = $hitung['total'] === null ? null : TabelSkor::tulisRincian($hitung['rincian']);
         } elseif ($adaCoba) {
@@ -1282,7 +1499,7 @@ final class HasilLomba
         $keterangan = Peringkat::keterangan($baris['keterangan'] ?? null);
         $pasal      = Peringkat::pasal($baris['pasal'] ?? null);
 
-        if ($keterangan !== null && $jenis !== JenisHasil::JARAK && in_array($keterangan, Peringkat::HANYA_JARAK, true)) {
+        if ($keterangan !== null && Peringkat::jenisKeterangan($nomor) !== JenisHasil::JARAK && in_array($keterangan, Peringkat::HANYA_JARAK, true)) {
             return ['galat' => 'Keterangan ' . $keterangan . ' hanya untuk nomor lompat dan lempar. Pilih DNS, DNF, atau DQ.'];
         }
 

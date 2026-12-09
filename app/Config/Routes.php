@@ -330,6 +330,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('hasil/buku/pdf', 'HasilController::buku');
     $routes->get('hasil/nomor/(:num)', 'HasilController::nomor/$1');
     $routes->get('hasil/nomor/(:num)/(pdf|excel)', 'HasilController::unduh/$1/$2');
+    // Hanya hasil gabungan semua heat urut terbaik (F17-18, K343).
+    $routes->get('hasil/nomor/(:num)/gabungan/(pdf|excel)', 'HasilController::unduhGabungan/$1/$2');
     // Flyer JPG hasil final, hanya nomor terbit (F14-07, K242).
     $routes->get('hasil/nomor/(:num)/jpg', 'HasilController::jpg/$1');
     $routes->post('hasil/nomor/(:num)/babak', 'HasilController::tambahBabak/$1');
@@ -343,6 +345,9 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->post('hasil/babak/(:num)/peserta', 'HasilController::peserta/$1');
     $routes->post('hasil/babak/(:num)/ubah', 'HasilController::ubahBabak/$1');
     $routes->post('hasil/babak/(:num)/hapus', 'HasilController::hapusBabak/$1');
+    // Kosongkan babak atau isi ulang dari peringkat teratas babak sebelumnya (F17-15, K341).
+    $routes->post('hasil/babak/(:num)/kosongkan', 'HasilController::kosongkanBabak/$1');
+    $routes->post('hasil/babak/(:num)/isi-ulang', 'HasilController::isiUlangBabak/$1');
     // Semua hasil babak urut prestasi terbaik semua heat, unduhan, dan terapkan peringkat gabungan (F17-07, K336).
     $routes->get('hasil/babak/(:num)/semua', 'HasilController::semua/$1');
     $routes->get('hasil/babak/(:num)/semua/(pdf|excel)', 'HasilController::unduhSemua/$1/$2');

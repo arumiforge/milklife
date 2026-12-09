@@ -3,16 +3,45 @@
 use App\Libraries\Hasil\Angin;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\LompatTinggi;
+use App\Libraries\Hasil\Percobaan;
+use App\Libraries\Hasil\Peringkat;
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
  * Isian laporan (F15-14): angin per heat dan per lompatan (`Angin`) dan
- * tanda O/X/P Lompat Tinggi (`LompatTinggi`), murni tanpa basis data.
+ * tanda O/X/P Lompat Tinggi (`LompatTinggi`), murni tanpa basis data. Juga
+ * percobaan komponen Trilomba jarak (`Percobaan::komponenJarak()`, F17-11).
  *
  * @internal
  */
 final class PercobaanAnginTest extends CIUnitTestCase
 {
+    public function testPercobaanKomponenTrilombaJarak(): void
+    {
+        // F17-11: komponen Trilomba jarak memakai percobaan seperti nomor jarak.
+        $lj    = ['kode' => 'lompat-jauh', 'nama' => 'Lompat Jauh', 'jenis' => JenisHasil::JARAK];
+        $lari  = ['kode' => 'lari-60', 'nama' => 'Lari 60 m', 'jenis' => JenisHasil::WAKTU];
+        $multi = static fn (array $komponen): array => ['jenis_hasil' => JenisHasil::MULTI, 'komponen' => $komponen];
+
+        $this->assertSame($lj, Percobaan::komponenJarak($multi([$lj])));
+        $this->assertNull(Percobaan::komponenJarak($multi([$lari])));
+        $this->assertNull(Percobaan::komponenJarak($multi([$lari, $lj])), 'Trilomba utuh: tiga komponen, tanpa percobaan.');
+        $this->assertNull(Percobaan::komponenJarak($multi([])));
+        $this->assertNull(Percobaan::komponenJarak(['jenis_hasil' => JenisHasil::JARAK, 'komponen' => []]));
+        $this->assertNull(Percobaan::komponenJarak(['jenis_hasil' => JenisHasil::POIN, 'komponen' => [$lj]]));
+
+        $this->assertTrue(Percobaan::dipakai(['jenis_hasil' => JenisHasil::JARAK]));
+        $this->assertTrue(Percobaan::dipakai($multi([$lj])));
+        $this->assertFalse(Percobaan::dipakai($multi([$lari])));
+        $this->assertFalse(Percobaan::dipakai($multi([$lari, $lj])));
+        $this->assertFalse(Percobaan::dipakai(['jenis_hasil' => JenisHasil::WAKTU]));
+
+        // Keterangan NM dan r ikut nomor jarak.
+        $this->assertSame(JenisHasil::JARAK, Peringkat::jenisKeterangan($multi([$lj])));
+        $this->assertSame(JenisHasil::MULTI, Peringkat::jenisKeterangan($multi([$lari])));
+        $this->assertArrayHasKey('NM', Peringkat::pilihan(Peringkat::jenisKeterangan($multi([$lj]))));
+    }
+
     public function testUraiAngin(): void
     {
         $this->assertSame(['nilai' => '+1.2', 'galat' => null], Angin::urai('1,2'));

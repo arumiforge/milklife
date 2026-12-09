@@ -11,6 +11,7 @@ use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\IsianWasit;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SemuaHasilBabak;
+use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\Hasil\StatusNomor;
 use App\Libraries\Hasil\UnduhanHasil;
 use App\Libraries\Hasil\UrutPeringkat;
@@ -62,8 +63,15 @@ class HasilController extends BaseController
     {
         $ku       = $this->hasil->daftarNomor();
         $babak    = (new JadwalPertandingan())->semua();
-        $saringan = self::saringanNomor($this->request->getGet());
-        $saring   = self::saringNomor($ku, $babak, $saringan);
+        $sesi     = (new SesiLomba())->semua();
+        $perHari  = [];
+
+        foreach ($sesi as $s) {
+            $perHari[$s['tanggal']][] = $s;
+        }
+
+        $saringan = self::saringanNomor($this->request->getGet(), $sesi);
+        $saring   = self::saringNomor($ku, $babak, $saringan, $perHari);
 
         return view('admin/hasil/index', [
             'kelompokUmur' => $saring['ku'],
@@ -72,6 +80,8 @@ class HasilController extends BaseController
             'jumlah'       => $saring['jumlah'],
             // Tombol Buku Hasil per hari (F15-15), juga pilihan saringan Hari.
             'hari'      => JadwalPertandingan::hariJadwal($babak, []),
+            // Pilihan saringan Sesi (Pagi, Sore) dari Jadwal pertandingan (F17-19, K344).
+            'sesi'      => $sesi,
             'adaTerbit' => $this->hasil->adaTerbit(),
             // Peringatan batas peserta (F11-03).
             'peringatan' => (new StatusNomor())->peringatanNomor(array_merge(...array_column($ku, 'nomor'))),
@@ -79,19 +89,32 @@ class HasilController extends BaseController
     }
 
     /**
-     * Saringan daftar nomor Hasil lomba dari kueri (`hari`, `keadaan`, `cari`).
+     * Saringan daftar nomor Hasil lomba dari kueri (`hari`, `sesi`, `keadaan`,
+     * `cari`). Sesi (F17-19, K344) berbentuk `sesi-<nomor>` dan harus ada di
+     * `$sesi`; bila hari juga dipilih, sesinya harus di hari itu.
      *
-     * @param array<string, mixed> $kueri
+     * @param array<string, mixed>                               $kueri
+     * @param list<array{tanggal: string, nomor: int}>           $sesi  `SesiLomba::semua()`
      *
-     * @return array{hari: string, keadaan: string, cari: string}
+     * @return array{hari: string, sesi: string, keadaan: string, cari: string}
      */
-    public static function saringanNomor(array $kueri): array
+    public static function saringanNomor(array $kueri, array $sesi = []): array
     {
         $hari    = $kueri['hari'] ?? null;
         $keadaan = $kueri['keadaan'] ?? null;
+        $hari    = is_string($hari) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $hari) === 1 ? $hari : '';
+        $kunci   = is_string($kueri['sesi'] ?? null) ? $kueri['sesi'] : '';
+        $pilih   = '';
+
+        foreach ($sesi as $s) {
+            if ($kunci === 'sesi-' . $s['nomor'] && ($hari === '' || $hari === $s['tanggal'])) {
+                $pilih = $kunci;
+            }
+        }
 
         return [
-            'hari'    => is_string($hari) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $hari) === 1 ? $hari : '',
+            'hari'    => $hari,
+            'sesi'    => $pilih,
             'keadaan' => is_string($keadaan) && isset(self::KEADAAN_NOMOR[$keadaan]) ? $keadaan : '',
             'cari'    => is_string($kueri['cari'] ?? null) ? mb_substr(trim($kueri['cari']), 0, 60) : '',
         ];
@@ -101,22 +124,28 @@ class HasilController extends BaseController
      * Saring nomor per KU (murni, F15-34). Keadaan nomor: `terbit` (hasil
      * terbit), `diisi` (ada babak yang barisnya terisi, belum terbit), atau
      * `belum`; nomor tidak dilombakan tanpa keadaan (hilang bila keadaan
-     * dipilih). Hari: nomor yang punya babak di tanggal itu. Cari: sebagian
+     * dipilih). Hari: nomor yang punya babak di tanggal itu. Sesi (F17-19,
+     * K344): nomor yang punya babak di sesi itu menurut jam mulainya
+     * (`SesiLomba::kunciBaris()`, sama dengan halaman Jadwal); nomor dengan
+     * babak di dua sesi muncul di keduanya. Cari: sebagian
      * nama nomor, KU, atau kode babak. `jumlah` per keadaan dihitung dari
      * nomor yang lolos saringan hari dan cari, `semua` termasuk.
      *
      * @param list<array{id: int, nama: string, nomor: list<array<string, mixed>>}> $ku    `HasilLomba::daftarNomor()`
      * @param list<array<string, mixed>>                                         $babak `JadwalPertandingan::semua()`
-     * @param array{hari: string, keadaan: string, cari: string}                 $saringan
+     * @param array{hari: string, sesi?: string, keadaan: string, cari: string}  $saringan
+     * @param array<string, list<array{jam: string, nomor: int}>>                $perHari sesi per tanggal (`SesiLomba::perHari()`)
      *
      * @return array{ku: list<array{id: int, nama: string, nomor: list<array<string, mixed>>}>, jumlah: array{semua: int, belum: int, diisi: int, terbit: int}}
      */
-    public static function saringNomor(array $ku, array $babak, array $saringan): array
+    public static function saringNomor(array $ku, array $babak, array $saringan, array $perHari = []): array
     {
         $perNomor = [];
+        $sesi     = (string) ($saringan['sesi'] ?? '');
 
         foreach ($babak as $b) {
             $perNomor[$b['nomor_id']]['hari'][(string) $b['tanggal']] = true;
+            $perNomor[$b['nomor_id']]['sesi'][SesiLomba::kunciBaris($b['tanggal'], $b['jam'] ?? null, $perHari)] = true;
             $perNomor[$b['nomor_id']]['kode'][] = $b['nomor_acara'] === null ? '' : (string) $b['nomor_acara'];
             $perNomor[$b['nomor_id']]['diisi'] = ($perNomor[$b['nomor_id']]['diisi'] ?? false) || $b['ada_hasil'];
         }
@@ -129,7 +158,7 @@ class HasilController extends BaseController
             $nomor = [];
 
             foreach ($k['nomor'] as $n) {
-                $info    = $perNomor[$n['id']] ?? ['hari' => [], 'kode' => [], 'diisi' => false];
+                $info    = $perNomor[$n['id']] ?? ['hari' => [], 'sesi' => [], 'kode' => [], 'diisi' => false];
                 $keadaan = match (true) {
                     ! $n['dilombakan']         => null,
                     $n['terbit_pada'] !== null => 'terbit',
@@ -138,6 +167,10 @@ class HasilController extends BaseController
                 };
 
                 if ($saringan['hari'] !== '' && ! isset($info['hari'][$saringan['hari']])) {
+                    continue;
+                }
+
+                if ($sesi !== '' && ! isset($info['sesi'][$sesi])) {
                     continue;
                 }
 
@@ -299,20 +332,28 @@ class HasilController extends BaseController
             ->with('pesan_jendela', pesan_jendela('Hasil ditarik', [], 'sukses', 'Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' ditarik dari halaman publik.'));
     }
 
-    public function unduh(int $id, string $jenis): ResponseInterface
+    public function unduh(int $id, string $jenis, bool $gabungan = false): ResponseInterface
     {
         $nomor   = $this->cariNomor($id);
-        $unduhan = new UnduhanHasil($nomor, $this->hasil->semuaBabak($nomor));
+        $unduhan = new UnduhanHasil($nomor, $this->hasil->semuaBabak($nomor), $gabungan);
 
         if ($jenis === 'excel') {
-            return $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx'));
+            return $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx', $gabungan));
         }
 
         return $this->response
             ->setContentType('application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf') . '"')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanHasil::namaBerkas($nomor, 'pdf', $gabungan) . '"')
             ->setHeader('Cache-Control', 'no-store')
             ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
+    }
+
+    /**
+     * Unduhan hanya hasil gabungan semua heat urut terbaik (F17-18, K343).
+     */
+    public function unduhGabungan(int $id, string $jenis): ResponseInterface
+    {
+        return $this->unduh($id, $jenis, true);
     }
 
     /**
@@ -348,6 +389,10 @@ class HasilController extends BaseController
             'galat'      => (array) (session('galat_hasil') ?? []),
             'isian'      => (array) (session('isian_hasil') ?? []),
             'galatBabak' => (array) (session('galat_ubah_babak') ?? []),
+            // Kosongkan dan Isi ulang dari babak sebelumnya (F17-15, K341).
+            'sebelum'      => $this->hasil->babakSebelum($babak),
+            'galatIsiUlang' => (array) (session('galat_isi_ulang') ?? []),
+            'isianIsiUlang' => (array) (session('isian_isi_ulang') ?? []),
             // Jadwal babak (F9-07), disimpan `JadwalPertandinganController::simpanBabak()`.
             'jadwal'      => (new JadwalPertandingan())->babak($id),
             'galatJadwal' => (array) (session('galat_jadwal_babak') ?? []),
@@ -441,6 +486,44 @@ class HasilController extends BaseController
 
         return redirect()->to('admin/hasil/babak/' . $id)
             ->with('pesan_jendela', pesan_jendela('Peserta babak disimpan', [], 'sukses', 'Peserta babak tersimpan: ' . $jumlah['tambah'] . ' ditambah, ' . $jumlah['hapus'] . ' dikeluarkan.'));
+    }
+
+    /**
+     * Kosongkan babak (F17-15, K341): semua peserta, prestasi, dan heat dihapus.
+     */
+    public function kosongkanBabak(int $id): RedirectResponse
+    {
+        $hasil = $this->hasil->kosongkanBabak($this->cariBabak($id)['id']);
+
+        if ($hasil === null) {
+            return redirect()->to('admin/hasil')->with('pesan_galat', 'Babak sudah tidak ada. Mungkin baru saja dihapus admin lain.');
+        }
+
+        return redirect()->to(site_url('admin/hasil/babak/' . $id) . '#peserta')
+            ->with('pesan_jendela', pesan_jendela('Babak dikosongkan', [], 'sukses', 'Babak ' . $hasil['nama'] . ' ' . $hasil['nomor'] . ' dikosongkan: ' . $hasil['hasil'] . ' peserta dikeluarkan beserta prestasi dan heat-nya. Isi lagi lewat Isi ulang dari babak sebelumnya, Susun babak berikut, atau centang peserta.'));
+    }
+
+    /**
+     * Isi ulang peserta babak dari peringkat teratas babak sebelumnya (F17-15, K341).
+     */
+    public function isiUlangBabak(int $id): RedirectResponse
+    {
+        $this->cariBabak($id);
+        $dari  = trim((string) $this->request->getPost('dari_babak'));
+        $lolos = trim((string) $this->request->getPost('jumlah_lolos'));
+        $hasil = $this->hasil->isiUlangBabak($id, ctype_digit($dari) ? (int) $dari : null, ctype_digit($lolos) ? (int) $lolos : null);
+
+        if (isset($hasil['galat'])) {
+            return redirect()->to(site_url('admin/hasil/babak/' . $id) . '#isi-ulang')
+                ->with('galat_isi_ulang', $hasil['galat'])
+                ->with('isian_isi_ulang', ['dari_babak' => $dari, 'jumlah_lolos' => $lolos])
+                ->with('pesan_singkat', true)
+                ->with('pesan_galat', 'Babak belum diisi ulang. ' . implode(' ', $hasil['galat']));
+        }
+
+        return redirect()->to(site_url('admin/hasil/babak/' . $id) . '#peserta')
+            ->with('pesan_jendela', pesan_jendela('Babak diisi ulang', [], 'sukses', 'Babak ' . $hasil['nama'] . ' ' . $hasil['nomor'] . ' diisi ulang dari ' . $hasil['asal'] . ': ' . $hasil['hapus'] . ' peserta lama dikeluarkan, ' . $hasil['isi'] . ' peserta dimasukkan. Langkah berikutnya: bagi heat dan kunci di Heat dan lintasan.'
+                . ($hasil['terbit'] ? ' Hasil nomor ini sudah terbit, jadi perubahan langsung tampil untuk umum.' : '')));
     }
 
     public function ubahBabak(int $id): RedirectResponse

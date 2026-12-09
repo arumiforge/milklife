@@ -9,6 +9,7 @@
  * @var array<string, array<string, mixed>> $klasemen   `Klasemen::hitung()`
  * @var bool                                $publik     hanya nomor terbit
  * @var string                              $keterangan `Klasemen::teksSusunan()` dan `Klasemen::keterangan()`
+ * @var bool                                $poin       kolom poin, hanya metode Poin (F17-16, K342)
  */
 
 use App\Libraries\HariLomba\PdfHariLomba;
@@ -16,6 +17,7 @@ use App\Libraries\Istilah;
 
 // Judul kolom dan juara umum memakai label laporan Pengaturan > Istilah (F15-13);
 // "Per." dan "Juara I–III" tetap selama labelnya paket Indonesia.
+$poin ??= false;
 $judul = [
     'peringkat' => Istilah::atau('peringkat', 'Per.', 'laporan'),
     'emas'      => Istilah::atau('emas', 'Juara I', 'laporan'),
@@ -30,13 +32,14 @@ $judul = [
 <?= PdfHariLomba::gaya(9.5) ?>
 </head>
 <body>
-<?= PdfHariLomba::kepala('KLASEMEN SEKOLAH', Istilah::laporan('juara_umum') . ' per kelompok umur') ?>
+<?= PdfHariLomba::kepala(App\Libraries\Hasil\Klasemen::adaSementara($klasemen) ? 'KLASEMEN SEMENTARA' : 'KLASEMEN SEKOLAH', Istilah::laporan('juara_umum') . ' per kelompok umur') ?>
 <p class="keterangan"><?= esc($keterangan) ?> Dihitung dari babak Final<?= $publik ? ' nomor yang hasilnya sudah diterbitkan' : ' semua nomor, termasuk yang belum diterbitkan' ?>.</p>
 <?php if ($klasemen === []) : ?>
     <p class="kosong">Belum ada juara.</p>
 <?php endif ?>
 <?php foreach ($klasemen as $jenjang) : ?>
     <h2><?= esc(Istilah::kelompokUmur($jenjang['label'], 'laporan')) ?></h2>
+    <?php if (! empty($jenjang['sementara'])) : ?><p class="keterangan" data-klasemen-sementara><?= esc(App\Libraries\Hasil\Klasemen::teksSementara($jenjang, 'laporan')) ?></p><?php endif ?>
     <table class="data">
         <thead>
             <tr>
@@ -46,7 +49,7 @@ $judul = [
                 <th width="<?= max(20, (int) ceil(mb_strlen($judul['perak']) * 2.2 + 4)) ?>mm" class="tengah"><?= esc($judul['perak']) ?></th>
                 <th width="<?= max(20, (int) ceil(mb_strlen($judul['perunggu']) * 2.2 + 4)) ?>mm" class="tengah"><?= esc($judul['perunggu']) ?></th>
                 <th width="18mm" class="tengah">Jumlah</th>
-                <th width="18mm" class="tengah"><?= esc(Istilah::laporan('poin')) ?></th>
+                <?php if ($poin) : ?><th width="18mm" class="tengah"><?= esc(Istilah::laporan('poin')) ?></th><?php endif ?>
             </tr>
         </thead>
         <tbody>
@@ -58,7 +61,7 @@ $judul = [
                     <td class="tengah"><?= $b['perak'] ?></td>
                     <td class="tengah"><?= $b['perunggu'] ?></td>
                     <td class="tengah"><?= $b['jumlah'] ?></td>
-                    <td class="tengah"><?= $b['poin'] ?></td>
+                    <?php if ($poin) : ?><td class="tengah"><?= $b['poin'] ?></td><?php endif ?>
                 </tr>
             <?php endforeach ?>
         </tbody>

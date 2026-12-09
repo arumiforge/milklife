@@ -3,9 +3,12 @@
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\SemuaHasilBabak;
 use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Hasil\UnduhanHasil;
 use App\Libraries\Hasil\UrutPeringkat;
 use App\Libraries\Panel\StatusPembayaran;
 use CodeIgniter\Config\Services;
+use CodeIgniter\HTTP\DownloadResponse;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
 use Tests\Support\UjiBasisData;
@@ -269,6 +272,83 @@ final class BantuUrutPeringkatTest extends UjiBasisData
         $x    = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/babak/' . $satu . '/semua'));
         $this->assertSame(6, $x->query('//tr[@data-baris-semua]')->length);
         $this->assertSame(0, $x->query('//*[@data-peringkat-belum-sama]')->length);
+    }
+
+    public function testTambahBabakLolosMemakaiPeringkatGabungan(): void
+    {
+        // Penyisihan dua heat dengan peringkat per heat lama (sebelum K336).
+        $babak = $this->babak(4, 2, false);
+        [$a1, $b1] = array_values($this->baris($babak, 1));
+        [$a2, $b2] = array_values($this->baris($babak, 2));
+
+        foreach ([$a1['id'] => [1000, 1], $b1['id'] => [1100, 2], $a2['id'] => [1200, 1], $b2['id'] => [1300, 2]] as $id => [$prestasi, $peringkat]) {
+            $this->db->table('hasil')->where('id', $id)->update(['prestasi' => $prestasi, 'peringkat' => $peringkat]);
+        }
+
+        // Dua teratas = dua tercepat dari semua heat, bukan juara tiap heat.
+        $hasil = new HasilLomba();
+        $baru  = $hasil->tambahBabak($this->idInduk['lari60putra'], 'Final', true, 'lolos', $babak, 2);
+        $this->assertArrayHasKey('id', $baru);
+        $atlet = array_column($this->db->table('hasil')->select('id, atlet_id')->whereIn('id', [$a1['id'], $b1['id']])->get()->getResultArray(), 'atlet_id', 'id');
+        $lolos = array_map('intval', array_column($this->db->table('hasil')->select('atlet_id')->where('babak_id', $baru['id'])->orderBy('atlet_id')->get()->getResultArray(), 'atlet_id'));
+        $harap = array_map('intval', array_values($atlet));
+        sort($harap);
+        $this->assertSame($harap, $lolos);
+    }
+
+    public function testUnduhanHanyaHasilGabunganUrutTerbaik(): void
+    {
+        // Penyisihan dua heat dengan peringkat per heat lama (sebelum K336).
+        $babak = $this->babak(4, 2, false);
+        [$a1, $b1] = array_values($this->baris($babak, 1));
+        [$a2, $b2] = array_values($this->baris($babak, 2));
+
+        foreach ([$a1['id'] => [1000, 1], $b1['id'] => [1300, 2], $a2['id'] => [1100, 1], $b2['id'] => [1200, 2]] as $id => [$prestasi, $peringkat]) {
+            $this->db->table('hasil')->where('id', $id)->update(['prestasi' => $prestasi, 'peringkat' => $peringkat]);
+        }
+
+        $nomorId = $this->idInduk['lari60putra'];
+        $harap   = [$a1['nama'], $a2['nama'], $b2['nama'], $b1['nama']];
+
+        // Menu Unduh: pilihan semua heat dan gabungan, lalu gabungan urut terbaik (F17-18, K343).
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomorId));
+        $this->assertSame(1, $x->query('//a[@data-unduh-gabungan="pdf"][contains(@href, "/hasil/nomor/' . $nomorId . '/gabungan/pdf")][contains(., "PDF gabungan urut terbaik")]')->length);
+        $this->assertSame(1, $x->query('//a[@data-unduh-gabungan="excel"][contains(@href, "/hasil/nomor/' . $nomorId . '/gabungan/excel")]')->length);
+        $this->assertSame(1, $x->query('//a[contains(@href, "/hasil/nomor/' . $nomorId . '/pdf")][contains(., "PDF semua heat dan gabungan")]')->length);
+
+        // PDF: tanpa tabel per heat, satu tabel gabungan urut prestasi terbaik.
+        $hasil  = new HasilLomba();
+        $nomor  = $hasil->nomor($nomorId);
+        $semua  = new UnduhanHasil($nomor, $hasil->semuaBabak($nomor));
+        $gabung = new UnduhanHasil($nomor, $hasil->semuaBabak($nomor), true);
+        $this->assertSame(2, substr_count($semua->html(), 'data-heat'));
+        $html = $gabung->html();
+        $this->assertSame(0, substr_count($html, 'data-heat'));
+        $this->assertSame(1, substr_count($html, 'data-gabungan'));
+        $letak = array_map(static fn (string $n): int|false => strpos($html, $n), $harap);
+        $urut  = $letak;
+        sort($urut);
+        $this->assertSame($urut, $letak, 'Urut prestasi terbaik semua heat.');
+        $this->assertStringStartsWith('%PDF', $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomorId . '/gabungan/pdf')->response()->getBody());
+        $this->assertSame('Hasil_gabungan_', substr(UnduhanHasil::namaBerkas($nomor, 'pdf', true), 0, 15));
+
+        // Excel: baris urut terbaik dengan peringkat gabungan.
+        $tanggapan = $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomorId . '/gabungan/excel')->response();
+        $this->assertInstanceOf(DownloadResponse::class, $tanggapan);
+        ob_start();
+        $tanggapan->sendBody();
+        $berkas = tempnam(sys_get_temp_dir(), 'milklife-gabungan-') . '.xlsx';
+        file_put_contents($berkas, (string) ob_get_clean());
+
+        try {
+            $lembar = IOFactory::load($berkas)->getSheet(0)->toArray();
+        } finally {
+            @unlink($berkas);
+        }
+
+        $kolomNama = array_search('Nama', $lembar[0], true);
+        $this->assertSame($harap, array_column(array_slice($lembar, 1), $kolomNama));
+        $this->assertSame([1, 2, 3, 4], array_map('intval', array_column(array_slice($lembar, 1), 0)));
     }
 
     // ---------- Pembantu ----------

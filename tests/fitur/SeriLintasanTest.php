@@ -990,6 +990,12 @@ final class SeriLintasanTest extends UjiBasisData
         (new SeriLintasan())->kunci($babak['penyisihan'], true);
         $jadwal = $this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI));
         $this->assertGreaterThan(0, $this->xpathDari($jadwal)->query('//a[@data-tautan-seri][@href="' . site_url('jadwal/' . $babak['penyisihan']) . '"]')->length);
+        // Tabel layar lebar: Daftar heat dan Hasil kolom sendiri, satu baris (F17-13).
+        $tabel = $this->xpathDari($jadwal);
+        $this->assertSame(1, $tabel->query('//table[@data-tabel-jadwal]//th[@data-kolom-seri][normalize-space()="Daftar heat"][contains(@class, "whitespace-nowrap")]')->length);
+        $this->assertSame(1, $tabel->query('//table[@data-tabel-jadwal]//th[@data-kolom-hasil][normalize-space()="Hasil"]')->length);
+        $this->assertSame(1, $tabel->query('//table[@data-tabel-jadwal]//tr[@data-babak="' . $babak['penyisihan'] . '"]/td[@data-sel-seri]/a[@data-tautan-seri][contains(@class, "whitespace-nowrap")]')->length);
+        $this->assertSame(1, $tabel->query('//table[@data-tabel-jadwal]//tr[@data-babak="' . $babak['penyisihan'] . '"]/td[@data-sel-hasil][not(.//a[@data-tautan-seri])][contains(., "Hasil menyusul")]')->length);
 
         $halaman = $this->get('jadwal/' . $babak['penyisihan']);
         $halaman->assertOK();

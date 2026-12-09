@@ -15,7 +15,8 @@
  *   lebih dari satu): No, BIB, Nama, Sekolah, Tiba, Waktu, Ket.; tabel
  *   berlanjut ke halaman berikut dengan judul kolom diulang.
  * - **Lapangan**: satu daftar: Urut, BIB, Nama dan sekolah, percobaan 1..n
- *   dan Terbaik (nomor jarak) atau Prestasi, Ket.
+ *   dan Terbaik (nomor jarak dan komponen Trilomba jarak, F17-11; Terbaik
+ *   berisi jaraknya, bukan poin) atau Prestasi, Ket.
  *
  * Baris tanda tangan juri di akhir setiap lembar.
  *
@@ -32,6 +33,7 @@
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\LembarJuri;
+use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Istilah;
 
 $b        = $daftar['babak'];
@@ -43,7 +45,9 @@ $beregu   = $nomor['jenis'] === 'beregu';
 $satu     = LembarJuri::satuDaftar($b);
 // Tata letak menurut cara start; yang belum diatur seperti Heat dan lintasan.
 $tata     = $cara === CaraStart::BERSAMA || $cara === CaraStart::LAPANGAN ? $cara : CaraStart::LINTASAN;
-$coba     = $tata === CaraStart::LAPANGAN && $jenis === JenisHasil::JARAK ? (int) ($nomor['jumlah_percobaan'] ?? 3) : 0;
+// Kolom percobaan: nomor jarak dan komponen Trilomba jarak (F17-11).
+$coba     = $tata === CaraStart::LAPANGAN && Percobaan::dipakai($nomor) ? (int) ($nomor['jumlah_percobaan'] ?? 3) : 0;
+$kJarak   = Percobaan::komponenJarak($nomor);
 $nama     = $beregu ? 'Regu' : 'Nama';
 $lap      = static fn (string $kunci): string => Istilah::laporan($kunci);
 $sekolah  = $lap('sekolah');
@@ -135,7 +139,8 @@ $ttd   = '<table class="ttd"><tr><td width="50%">Juri: ______________________</t
                     <?php for ($k = 0; $k < $coba; $k++) : ?>
                         <td<?= $mm($c++) ?> class="kotak tengah"><?= esc((string) ($p['percobaan_teks'][$k] ?? '')) ?></td>
                     <?php endfor ?>
-                    <td<?= $mm($c++) ?> class="kotak tengah"><?= esc($p['prestasi_teks']) ?></td>
+                    <?php // Komponen Trilomba jarak: Terbaik berisi jarak komponennya, bukan poin (F17-11). ?>
+                    <td<?= $mm($c++) ?> class="kotak tengah"><?= esc($kJarak !== null && $coba > 0 ? (string) ($p['rincian_isian'][$kJarak['kode']] ?? '') : $p['prestasi_teks']) ?></td>
                     <td<?= $mm($c++) ?> class="kotak tengah"><?= esc(Istilah::kode((string) ($p['keterangan'] ?? ''), 'laporan')) ?></td>
                 </tr>
             <?php endforeach ?>

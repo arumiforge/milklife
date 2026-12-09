@@ -329,6 +329,13 @@ final class DataAwalTest extends UjiBasisData
                 foreach (['jumlah_inti', 'batas_anggota', 'jumlah_putra', 'jumlah_putri', 'biaya_beregu'] as $kolom) {
                     $this->assertNull($b[$kolom], "{$namaKu} {$b['nama']} {$kolom}");
                 }
+
+                // Lompat Jauh dan Tolak Peluru 4 percobaan (F17-11); nomor lain bawaan.
+                $this->assertSame(in_array($b['nama'], ['Lompat Jauh', 'Tolak Peluru'], true) ? '4' : null, $b['jumlah_percobaan'], $namaKu . ' ' . $b['nama']);
+            }
+
+            foreach ($beregu as $b) {
+                $this->assertNull($b['jumlah_percobaan']);
             }
 
             // Beregu: jumlah inti dan biaya dari flyer; batas anggota dua kali

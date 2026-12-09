@@ -40,6 +40,15 @@ final class GantiCaraStartTest extends CIUnitTestCase
             GantiCaraStart::teksRingkasan($hasil(3, 0, 2, 1)),
         );
 
+        // Banyak percobaan (F17-11): yang diubah, yang sudah sama, dan yang tidak memakai percobaan.
+        $coba = static fn (int $diubah, int $dipakai, int $lewat): array => ['cara' => 'lapangan', 'diubah' => [], 'dilewati' => [], 'sama' => 3, 'pembagian_dihapus' => 0, 'percobaan' => 4, 'percobaan_diubah' => $diubah, 'percobaan_dipakai' => $dipakai, 'percobaan_dilewati' => $lewat];
+        $this->assertSame(
+            'Tidak ada nomor yang diubah. 3 nomor sudah Lapangan, jadi cara start-nya tidak diubah. Banyak percobaan 2 nomor menjadi 4. 1 nomor tidak memakai percobaan, jadi banyak percobaannya tidak diubah.',
+            GantiCaraStart::teksRingkasan($coba(2, 2, 1)),
+        );
+        $this->assertStringContainsString('Banyak percobaan nomor lompat dan lempar yang dipilih sudah 4.', GantiCaraStart::teksRingkasan($coba(0, 2, 0)));
+        $this->assertStringNotContainsString('sudah 4', GantiCaraStart::teksRingkasan($coba(0, 0, 3)));
+
         foreach ([GantiCaraStart::ADA_HASIL, GantiCaraStart::DIKUNCI, GantiCaraStart::DIBAGI, GantiCaraStart::TIDAK_ADA] as $alasan) {
             $this->assertArrayHasKey($alasan, GantiCaraStart::ALASAN);
         }

@@ -26,11 +26,18 @@ use Throwable;
  *   Formula 1). Urutan lintasan unggulan yang tidak cocok lagi dikosongkan
  *   (dipakai bawaan). Berlaku untuk pembagian berikutnya; pembagian yang
  *   sudah ada tidak berubah.
+ * - **Banyak percobaan** (F17-11), 1 sampai `Percobaan::MAKSIMAL`: bila
+ *   diisi, setiap nomor yang diubah atau sudah bercara start sama dan diisi
+ *   per percobaan (nomor jarak dan komponen Trilomba jarak,
+ *   `NomorLombaModel::pakaiPercobaan()`) mendapat banyak percobaan itu,
+ *   misalnya 4 untuk Lompat Jauh dan Tolak Peluru dan 2 untuk komponen
+ *   Trilomba. Nomor lain dilewati dan dihitung di ringkasan.
  *
  *     $ganti = new GantiCaraStart();
  *     GantiCaraStart::halangan($seri->pembagianNomor($id), false);   // 'dibagi', 'dikunci', 'ada_hasil', atau null
  *     $hasil = $ganti->terapkan([12, 13, 14], CaraStart::LINTASAN, true);
  *     $hasil = $ganti->terapkan([20, 21], CaraStart::LINTASAN, false, 4);   // Kanga's Escape: 4 lintasan per heat
+ *     $hasil = $ganti->terapkan([30, 31], CaraStart::LAPANGAN, false, null, 4);   // Lompat Jauh: 4 percobaan
  *     GantiCaraStart::teksRingkasan($hasil);   // "2 nomor diubah ke Heat dan lintasan. 1 nomor dilewati:"
  *
  * Setiap nomor yang berhasil diubah lewat `terapkan()` dicatat di riwayat
@@ -96,13 +103,15 @@ final class GantiCaraStart
      *
      * @param list<int|string> $idNomor
      * @param int|null         $lintasanPerHeat 1 sampai `PembagiSeri::LINTASAN_MAKSIMAL`, hanya untuk Heat dan lintasan; `null` = tidak diubah
+     * @param int|null         $jumlahPercobaan 1 sampai `Percobaan::MAKSIMAL`, hanya untuk nomor yang diisi per percobaan (F17-11); `null` = tidak diubah
      *
-     * @return array{cara: string, diubah: list<array{id: int, nama: string}>, dilewati: list<array{id: int, nama: string, alasan: string}>, sama: int, pembagian_dihapus: int, lintasan: int|null, lintasan_diubah: int}
+     * @return array{cara: string, diubah: list<array{id: int, nama: string}>, dilewati: list<array{id: int, nama: string, alasan: string}>, sama: int, pembagian_dihapus: int, lintasan: int|null, lintasan_diubah: int, percobaan: int|null, percobaan_diubah: int, percobaan_dipakai: int, percobaan_dilewati: int}
      */
-    public function terapkan(array $idNomor, string $cara, bool $hapusPembagian, ?int $lintasanPerHeat = null): array
+    public function terapkan(array $idNomor, string $cara, bool $hapusPembagian, ?int $lintasanPerHeat = null, ?int $jumlahPercobaan = null): array
     {
         $lintasanPerHeat = $cara === CaraStart::LINTASAN && $lintasanPerHeat !== null && $lintasanPerHeat >= 1 && $lintasanPerHeat <= PembagiSeri::LINTASAN_MAKSIMAL ? $lintasanPerHeat : null;
-        $hasil           = ['cara' => $cara, 'diubah' => [], 'dilewati' => [], 'sama' => 0, 'pembagian_dihapus' => 0, 'lintasan' => $lintasanPerHeat, 'lintasan_diubah' => 0];
+        $jumlahPercobaan = $jumlahPercobaan !== null && $jumlahPercobaan >= 1 && $jumlahPercobaan <= Percobaan::MAKSIMAL ? $jumlahPercobaan : null;
+        $hasil           = ['cara' => $cara, 'diubah' => [], 'dilewati' => [], 'sama' => 0, 'pembagian_dihapus' => 0, 'lintasan' => $lintasanPerHeat, 'lintasan_diubah' => 0, 'percobaan' => $jumlahPercobaan, 'percobaan_diubah' => 0, 'percobaan_dipakai' => 0, 'percobaan_dilewati' => 0];
         $id    = array_values(array_unique(array_filter(array_map('intval', $idNomor), static fn (int $i): bool => $i > 0)));
 
         if ($id === [] || ! CaraStart::sah($cara)) {
@@ -112,6 +121,8 @@ final class GantiCaraStart
         $model   = model(NomorLombaModel::class);
         $ada     = [];
         $riwayat = new RiwayatAdmin($this->db);
+        // Komponen tiap tabel skor, untuk mengenali komponen Trilomba jarak (F17-11).
+        $komponenTabel = $jumlahPercobaan === null ? [] : array_map(static fn (array $t): array => $t['komponen'], (new DataTabelSkor($this->db))->pilihan());
 
         // Urutan daftar Pengaturan > Nomor lomba: kelompok umur, lalu urutan nomor.
         foreach ($model->daftarLengkap() as $nomor) {
@@ -134,6 +145,7 @@ final class GantiCaraStart
                 if ($lama === $cara) {
                     $hasil['sama']++;
                     $this->aturLintasan($nomor, $nama, $lintasanPerHeat, $riwayat, $hasil);
+                    $this->aturPercobaan($nomor, $nama, $jumlahPercobaan, $komponenTabel, $riwayat, $hasil);
 
                     continue;
                 }
@@ -160,6 +172,7 @@ final class GantiCaraStart
 
                 $hasil['diubah'][] = ['id' => $nomorId, 'nama' => $nama];
                 $this->aturLintasan($nomor, $nama, $lintasanPerHeat, $riwayat, $hasil);
+                $this->aturPercobaan($nomor, $nama, $jumlahPercobaan, $komponenTabel, $riwayat, $hasil);
             }
 
             $this->db->transCommit();
@@ -199,11 +212,51 @@ final class GantiCaraStart
     }
 
     /**
+     * Simpan banyak percobaan satu nomor (F17-11) bila nomornya diisi per
+     * percobaan dan banyaknya berbeda; nomor tanpa percobaan dihitung
+     * dilewati.
+     *
+     * @param array<string, mixed>                                              $nomor         baris `NomorLombaModel::daftarLengkap()`
+     * @param array<int, list<array{kode: string, nama: string, jenis: string}>> $komponenTabel id tabel skor => komponennya
+     * @param array{percobaan: int|null, percobaan_diubah: int, percobaan_dipakai: int, percobaan_dilewati: int} $hasil
+     */
+    private function aturPercobaan(array $nomor, string $nama, ?int $jumlah, array $komponenTabel, RiwayatAdmin $riwayat, array &$hasil): void
+    {
+        if ($jumlah === null) {
+            return;
+        }
+
+        $isian = [
+            'jenis_hasil'   => (string) ($nomor['jenis_hasil'] ?? ''),
+            'nama'          => (string) ($nomor['nama'] ?? ''),
+            'tabel_skor_id' => (string) ($nomor['tabel_skor_id'] ?? ''),
+            'komponen_skor' => (string) ($nomor['komponen_skor'] ?? ''),
+        ];
+
+        if (! NomorLombaModel::pakaiPercobaan($isian, $komponenTabel)) {
+            $hasil['percobaan_dilewati']++;
+
+            return;
+        }
+
+        $hasil['percobaan_dipakai']++;
+        $lama = Percobaan::jumlah($nomor['jumlah_percobaan'] ?? null);
+
+        if ($lama === $jumlah && ($nomor['jumlah_percobaan'] ?? null) !== null) {
+            return;
+        }
+
+        $this->db->table('nomor_lomba')->where('id', (int) $nomor['id'])->update(['jumlah_percobaan' => $jumlah]);
+        $riwayat->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::CARA_START, 'Banyak percobaan ' . $nama . ' diganti dari ' . $lama . ' ke ' . $jumlah . ' (ubah banyak nomor sekaligus).');
+        $hasil['percobaan_diubah']++;
+    }
+
+    /**
      * Jendela pesan panel admin untuk hasil `terapkan()` (F16-06, K322):
      * kalimat ringkasan, daftar nomor yang dilewati beserta alasannya, dan
      * langkah berikutnya. Berjenis peringatan bila ada yang dilewati.
      *
-     * @param array{cara: string, diubah: list<mixed>, dilewati: list<array{id: int, nama: string, alasan: string}>, sama: int, pembagian_dihapus: int, lintasan?: int|null, lintasan_diubah?: int} $hasil
+     * @param array{cara: string, diubah: list<mixed>, dilewati: list<array{id: int, nama: string, alasan: string}>, sama: int, pembagian_dihapus: int, lintasan?: int|null, lintasan_diubah?: int, percobaan?: int|null, percobaan_diubah?: int, percobaan_dipakai?: int, percobaan_dilewati?: int} $hasil
      *
      * @return array{judul: string, isi: string, rincian: list<string>, jenis: string, catatan: string}
      */
@@ -225,7 +278,7 @@ final class GantiCaraStart
      * diubah ke Heat dan lintasan. 3 nomor dilewati:". Daftar nomor yang
      * dilewati ditulis tampilan.
      *
-     * @param array{cara: string, diubah: list<mixed>, dilewati: list<mixed>, sama: int, pembagian_dihapus: int, lintasan?: int|null, lintasan_diubah?: int} $hasil
+     * @param array{cara: string, diubah: list<mixed>, dilewati: list<mixed>, sama: int, pembagian_dihapus: int, lintasan?: int|null, lintasan_diubah?: int, percobaan?: int|null, percobaan_diubah?: int, percobaan_dipakai?: int, percobaan_dilewati?: int} $hasil
      */
     public static function teksRingkasan(array $hasil): string
     {
@@ -239,13 +292,26 @@ final class GantiCaraStart
         }
 
         if ($hasil['sama'] > 0) {
-            $kalimat[] = $hasil['sama'] . ' nomor sudah ' . $label . ', jadi ' . (($hasil['lintasan'] ?? null) === null ? '' : 'cara start-nya ') . 'tidak diubah.';
+            $kalimat[] = $hasil['sama'] . ' nomor sudah ' . $label . ', jadi ' . (($hasil['lintasan'] ?? null) === null && ($hasil['percobaan'] ?? null) === null ? '' : 'cara start-nya ') . 'tidak diubah.';
         }
 
         if (($hasil['lintasan'] ?? null) !== null) {
             $kalimat[] = ($hasil['lintasan_diubah'] ?? 0) > 0
                 ? 'Lintasan per heat ' . $hasil['lintasan_diubah'] . ' nomor menjadi ' . $hasil['lintasan'] . '. Berlaku saat heat dibagi berikutnya; babak yang sudah dibagi dan belum dikunci perlu dibagi ulang.'
                 : 'Lintasan per heat nomor yang dipilih sudah ' . $hasil['lintasan'] . '.';
+        }
+
+        // Banyak percobaan (F17-11).
+        if (($hasil['percobaan'] ?? null) !== null) {
+            if (($hasil['percobaan_diubah'] ?? 0) > 0) {
+                $kalimat[] = 'Banyak percobaan ' . $hasil['percobaan_diubah'] . ' nomor menjadi ' . $hasil['percobaan'] . '.';
+            } elseif (($hasil['percobaan_dipakai'] ?? 0) > 0) {
+                $kalimat[] = 'Banyak percobaan nomor lompat dan lempar yang dipilih sudah ' . $hasil['percobaan'] . '.';
+            }
+
+            if (($hasil['percobaan_dilewati'] ?? 0) > 0) {
+                $kalimat[] = $hasil['percobaan_dilewati'] . ' nomor tidak memakai percobaan, jadi banyak percobaannya tidak diubah.';
+            }
         }
 
         if ($lewat > 0) {

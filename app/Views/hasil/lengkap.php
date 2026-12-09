@@ -14,6 +14,11 @@
  *   `aset/js/hasil-publik.js` (`data-lipat-ponsel`). Setiap nomor diakhiri
  *   tautan "Kembali ke daftar isi".
  * - Unduh Buku Hasil PDF semua hari (pita judul) dan hari itu (A4/F4).
+ * - Tiap nomor satu bagian buka-tutup (`<details>`, F17-12) yang tertutup
+ *   bawaan, supaya halaman tetap pendek walau hasilnya banyak; kop lembar di
+ *   atasnya. Dengan skrip: kotak cari nomor, atlet, atau sekolah yang
+ *   menyaring bagian (`[data-cari-event]`) serta tombol Buka semua dan Tutup
+ *   semua; tautan daftar isi membuka bagian tujuannya.
  *
  * @var CodeIgniter\View\View $this
  * @var string                $namaAcara
@@ -138,20 +143,50 @@ $jumlahBabak = array_sum(array_map(static fn (array $h): int => count($h['babak'
             </details>
 
             <?php
-            $isi = '<div data-kop-hasil-lengkap>';
+            $kop = '<div data-kop-hasil-lengkap>';
 
             foreach (BukuHasil::barisKop($data['hari']) as $baris) {
-                $isi .= $baris === '' ? '' : '<p class="kop-baris">' . esc($baris) . '</p>';
+                $kop .= $baris === '' ? '' : '<p class="kop-baris">' . esc($baris) . '</p>';
             }
 
-            $isi .= '<div class="garis" aria-hidden="true">' . LembarResmi::garis() . '</div></div>';
-
-            foreach ($event as $i => $e) {
-                $isi .= view('hasil/lembar_resmi/_nomor', ['e' => $e, 'garisAtas' => $i > 0, 'tautan' => true], ['saveData' => false])
-                    . '<p class="kembali-isi"><a href="#daftar-isi" data-kembali-isi>Kembali ke daftar isi</a></p>';
-            }
+            $kop .= '<div class="garis" aria-hidden="true">' . LembarResmi::garis() . '</div></div>';
+            $hariIni = $dipilih === null ? '' : ' ' . JadwalPertandingan::namaHari($dipilih);
             ?>
-            <?= view('hasil/lembar_resmi/_bingkai', ['label' => 'Lembar resmi Hasil Lengkap' . ($dipilih === null ? '' : ' ' . JadwalPertandingan::namaHari($dipilih)), 'isi' => $isi], ['saveData' => false]) ?>
+            <?= view('hasil/lembar_resmi/_bingkai', ['label' => 'Kop Hasil Lengkap' . $hariIni, 'isi' => $kop], ['saveData' => false]) ?>
+
+            <?php // Satu nomor satu bagian buka-tutup, tertutup bawaan (F17-12); cari dan Buka/Tutup semua butuh skrip (hasil-publik.js). ?>
+            <div class="mx-auto max-w-5xl space-y-3">
+                <div class="flex flex-wrap items-center gap-2" data-alat-event hidden>
+                    <label for="cari-event" class="sr-only">Cari nomor, atlet, atau sekolah</label>
+                    <input type="search" id="cari-event" class="block min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 focus:border-primary-500 focus:ring-primary-500 sm:w-80" placeholder="Cari nomor, atlet, atau sekolah" autocomplete="off" data-cari-event>
+                    <button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50" data-buka-semua-event><?= ikon('chevrons-up-down', 'size-4') ?>Buka semua</button>
+                    <button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50" data-tutup-semua-event><?= ikon('chevrons-down-up', 'size-4') ?>Tutup semua</button>
+                    <p class="w-full text-sm text-gray-600" aria-live="polite" data-cari-event-status></p>
+                </div>
+                <p class="flex items-center gap-2 text-sm text-gray-600 md:hidden" data-petunjuk-geser><?= ikon('move-horizontal', 'size-4 shrink-0') ?>Ketuk nomor untuk membuka hasilnya. Geser lembar ke samping untuk melihat semua kolom.</p>
+                <ol class="space-y-3" aria-label="Hasil per nomor<?= esc($hariIni, 'attr') ?>" data-daftar-event>
+                    <?php foreach ($event as $e) : ?>
+                        <li data-event-lengkap="<?= (int) $e['id'] ?>">
+                            <details class="group rounded-2xl border border-gray-200 bg-white shadow-lembut" id="event-<?= esc($e['kunci'], 'attr') ?>">
+                                <summary class="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 hover:bg-gray-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300 [&::-webkit-details-marker]:hidden">
+                                    <span class="w-20 shrink-0 font-semibold tabular-nums text-oranye-700">Event <?= (int) $e['no'] ?></span>
+                                    <span class="min-w-0 flex-1 font-bold break-words text-gray-900"><?= esc($e['judul']) ?></span>
+                                    <span class="hidden shrink-0 text-sm text-gray-600 sm:inline"><?= esc(implode(', ', array_map(static fn (array $b): string => (string) $b['nama'], $e['babak']))) ?></span>
+                                    <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>
+                                </summary>
+                                <div class="border-t border-gray-100 px-2 py-3 sm:px-4">
+                                    <?= view('hasil/lembar_resmi/_bingkai', [
+                                        'label'    => 'Lembar resmi Event ' . $e['no'] . ' ' . $e['judul'],
+                                        'petunjuk' => false,
+                                        'isi'      => view('hasil/lembar_resmi/_nomor', ['e' => $e, 'tautan' => true], ['saveData' => false])
+                                            . '<p class="kembali-isi"><a href="#daftar-isi" data-kembali-isi>Kembali ke daftar isi</a></p>',
+                                    ], ['saveData' => false]) ?>
+                                </div>
+                            </details>
+                        </li>
+                    <?php endforeach ?>
+                </ol>
+            </div>
         <?php endif ?>
 
         <p><a href="<?= site_url('hasil/klasemen') ?>" class="inline-flex min-h-11 items-center gap-1 font-semibold text-primary-700 hover:underline">Lihat klasemen sekolah<?= ikon('arrow-right', 'size-4') ?></a></p>

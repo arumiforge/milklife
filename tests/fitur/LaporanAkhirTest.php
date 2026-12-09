@@ -77,6 +77,8 @@ final class LaporanAkhirTest extends UjiBasisData
 
     public function testAngkaSamaDenganRekapDanAnalitik(): void
     {
+        // Data uji memuat nomor yang belum selesai: klasemen difinalkan admin supaya juara umum tampil (F17-10, K337).
+        setting('Klasemen.status', 'final');
         $this->siapkanJuara();
         // Menunggu: tidak dihitung.
         $this->buatPendaftaranPanel(['sekolah' => ['npsn' => '99999917', 'nama' => 'SD KARANGAN MENUNGGU']]);

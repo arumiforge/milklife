@@ -60,6 +60,24 @@ final class GabunganNomorTest extends UjiBasisData
         $this->assertTokenCsrfWajib('admin/hasil/nomor/' . $this->nomor['tri'] . '/gabungkan');
     }
 
+    public function testNomorSatuKomponenBukanGabunganDanTrilombaUtuhBukanKomponen(): void
+    {
+        // Trilomba utuh kedua bertabel sama: bukan calon komponen (F17-20).
+        $kedua = $this->nomor['tri'] + 1000;
+        $this->db->table('nomor_lomba')->insert(array_diff_key($this->db->table('nomor_lomba')->where('id', $this->nomor['tri'])->get()->getRowArray(), ['id' => true]) + ['id' => $kedua]);
+        $this->db->table('nomor_lomba')->where('id', $kedua)->update(['nama' => 'Trilomba Cadangan']);
+
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $this->nomor['tri']));
+        $calon = array_map(static fn (DOMElement $e): int => (int) $e->getAttribute('value'), iterator_to_array($xpath->query('//*[@id="gabungan"]//input[@name="komponen[]"]')));
+        $this->assertSame([$this->nomor['60'], $this->nomor['lj'], $this->nomor['tp']], $calon);
+
+        // Halaman nomor komponen (satu komponen) tanpa kotak Hasil gabungan, juga sebelum dipilih.
+        $this->assertSame(0, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $this->nomor['lj']))->query('//*[@id="gabungan"]//input[@name="komponen[]"]')->length);
+        $this->assertFalse(GabunganNomor::bisaGabungan((new HasilLomba())->nomor($this->nomor['lj']), null));
+        $this->assertTrue(GabunganNomor::bisaGabungan((new HasilLomba())->nomor($this->nomor['tri']), null));
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/hasil/nomor/' . $this->nomor['lj'] . '/komponen', ['komponen' => [(string) $this->nomor['60']]]), 'admin/hasil/nomor/' . $this->nomor['lj'] . '#gabungan');
+    }
+
     public function testPilihKomponenGabungkanDanUlangi(): void
     {
         $tri = $this->nomor['tri'];

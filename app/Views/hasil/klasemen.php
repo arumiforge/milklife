@@ -26,6 +26,7 @@
  * @var array<string, string>               $jalur      kunci klasemen => penggal alamat bersih (`HasilController::penggalKlasemen()`)
  * @var string|null                         $dipilih    kunci klasemen dari alamat `hasil/klasemen/<penggal>`, atau null
  */
+use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Istilah;
 
 $kataSekolah = mb_strtolower(Istilah::web('sekolah'));
@@ -39,7 +40,7 @@ if ($klasemen !== []) {
 ?>
 <?= $this->extend('tata_letak/publik_tw') ?>
 
-<?= $this->section('judul') ?>Klasemen Sekolah – <?= esc($namaAcara) ?><?= $this->endSection() ?>
+<?= $this->section('judul') ?><?= Klasemen::adaSementara($klasemen) ? 'Klasemen Sementara' : 'Klasemen Sekolah' ?> – <?= esc($namaAcara) ?><?= $this->endSection() ?>
 
 <?= $this->section('keterangan') ?>Klasemen sekolah per kelompok umur dari nomor lomba yang hasilnya sudah diterbitkan.<?= $this->endSection() ?>
 
@@ -50,7 +51,7 @@ if ($klasemen !== []) {
 <?= $this->section('isi') ?>
 <?= view('tata_letak/_judul_halaman_tw', [
     'inggris' => 'Standings',
-    'judul' => 'Klasemen sekolah',
+    'judul' => Klasemen::adaSementara($klasemen) ? 'Klasemen sementara' : 'Klasemen sekolah',
     'ikon'  => 'award',
     'gambar' => 'judul/klasemen.webp',
     // Penjelasan cara menghitung dilipat di bawah pita (K313); pita hanya satu kalimat pendek.

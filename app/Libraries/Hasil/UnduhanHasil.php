@@ -24,7 +24,13 @@ use App\Libraries\Panel\EksporExcel;
  * dan pasal bila ada; CR di kolom tanpa judul tepat setelah prestasi, hanya
  * di lembar babak yang punya rekor (F15-25, K297, K298).
  *
+ * Pilihan **gabungan saja** (F17-18, K343, panel): babak yang dibagi
+ * beberapa heat atau kelompok hanya dicetak satu tabel hasil gabungan semua
+ * heat, urut prestasi terbaik dengan peringkat gabungan
+ * (`PeringkatGabungan::urut()`), tanpa tabel per heat; babak satu heat tetap.
+ *
  *     $unduhan = new UnduhanHasil($nomor, $semuaBabak);   // HasilLomba::nomor(), ::semuaBabak()
+ *     $gabungan = new UnduhanHasil($nomor, $semuaBabak, true);   // hanya hasil gabungan
  *     $unduhan->pdf('f4');
  *     $unduhan->excel()->unduh(UnduhanHasil::namaBerkas($nomor, 'xlsx'));
  */
@@ -34,16 +40,53 @@ final class UnduhanHasil
      * @param array<string, mixed>       $nomor
      * @param list<array<string, mixed>> $babak
      */
-    public function __construct(private readonly array $nomor, private readonly array $babak)
+    public function __construct(private readonly array $nomor, private readonly array $babak, private readonly bool $gabunganSaja = false)
     {
+    }
+
+    /**
+     * Ada babak yang dibagi beberapa heat atau kelompok berperingkat gabungan
+     * (pilihan unduhan gabungan saja, F17-18)?
+     *
+     * @param array<string, mixed>       $nomor
+     * @param list<array<string, mixed>> $babak `HasilLomba::semuaBabak()`
+     */
+    public static function adaGabungan(array $nomor, array $babak): bool
+    {
+        foreach ($babak as $b) {
+            if (PeringkatGabungan::berlaku($nomor['cara_start'] ?? null, CaraStart::jumlahSeri($b['hasil']))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Urutan gabungan terbaik per babak beberapa heat: id babak => daftar
+     * baris `PeringkatGabungan::urut()` (berkunci `pg`).
+     *
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function urutGabungan(): array
+    {
+        $urut = [];
+
+        foreach ($this->gabunganSaja ? $this->babak : [] as $b) {
+            if (PeringkatGabungan::berlaku($this->nomor['cara_start'] ?? null, CaraStart::jumlahSeri($b['hasil']))) {
+                $urut[(int) $b['id']] = PeringkatGabungan::urut($b['hasil'], (string) $this->nomor['jenis_hasil']);
+            }
+        }
+
+        return $urut;
     }
 
     /**
      * @param array<string, mixed> $nomor
      */
-    public static function namaBerkas(array $nomor, string $akhiran): string
+    public static function namaBerkas(array $nomor, string $akhiran, bool $gabungan = false): string
     {
-        return 'Hasil_' . PdfHariLomba::rapat($nomor['kelompok_umur'] . ' ' . $nomor['nama']) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
+        return 'Hasil_' . ($gabungan ? 'gabungan_' : '') . PdfHariLomba::rapat($nomor['kelompok_umur'] . ' ' . $nomor['nama']) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
     }
 
     /**
@@ -53,7 +96,35 @@ final class UnduhanHasil
      */
     public function data(): array
     {
-        return (new BukuHasil())->data(null, (int) $this->nomor['id'], true);
+        $data = (new BukuHasil())->data(null, (int) $this->nomor['id'], true);
+        $urut = $this->urutGabungan();
+
+        if ($urut === []) {
+            return $data;
+        }
+
+        // Gabungan saja (F17-18): tabel per heat dibuang, baris gabungan urut terbaik.
+        foreach ($data['event'] as &$e) {
+            foreach ($e['babak'] as &$b) {
+                if ($b['heat'] === [] || ! isset($urut[(int) $b['id']])) {
+                    continue;
+                }
+
+                $posisi = [];
+
+                foreach ($urut[(int) $b['id']] as $i => $h) {
+                    $posisi[(string) $h['kunci']] = [$i, $h['pg']];
+                }
+
+                $b['heat']  = [];
+                $b['baris'] = array_map(static fn (array $r): array => ['pl' => $posisi[(string) $r['kunci']][1] ?? null] + $r, $b['baris']);
+                usort($b['baris'], static fn (array $x, array $y): int => ($posisi[(string) $x['kunci']][0] ?? PHP_INT_MAX) <=> ($posisi[(string) $y['kunci']][0] ?? PHP_INT_MAX));
+            }
+            unset($b);
+        }
+        unset($e);
+
+        return $data;
     }
 
     /**
@@ -68,7 +139,7 @@ final class UnduhanHasil
     {
         $nomor = Istilah::nomor($this->nomor, 'laporan');
 
-        return BukuHasil::pdfNomor($this->data(), $kertas, 'Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur']);
+        return BukuHasil::pdfNomor($this->data(), $kertas, 'Hasil ' . ($this->gabunganSaja ? 'gabungan ' : '') . $nomor['nama'] . ' ' . $nomor['kelompok_umur']);
     }
 
     public function excel(): EksporExcel
@@ -107,8 +178,14 @@ final class UnduhanHasil
 
         $pakai = [];
         $utama = null;
+        $urut  = $this->urutGabungan();
 
         foreach ($this->babak as $b) {
+            // Gabungan saja (F17-18): baris urut terbaik dengan peringkat gabungan.
+            if (isset($urut[(int) $b['id']])) {
+                $b['hasil'] = array_map(static fn (array $h): array => ['peringkat' => $h['pg']] + $h, $urut[(int) $b['id']]);
+            }
+
             $rekor  = in_array(true, array_map(static fn (array $h): bool => ! empty($h['rekor']), $b['hasil']), true);
             $tampil = CaraStart::tampilHasil($this->nomor, $b, 'laporan');
             // Babak beberapa heat: peringkat gabungan semua heat (urutan baris) dan peringkat di heat (F17-07, K336).

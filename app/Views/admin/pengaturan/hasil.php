@@ -11,6 +11,8 @@
  * @var array<int, string>    $kelompokUmur id => nama kelompok umur, urut
  * @var array<int, string>    $nomor        id kelompok umur => nomor klasemen (tersimpan atau yang baru dipilih)
  * @var list<array{kunci: string, label: string, kelompok_umur_id: list<int>}> $susunan susunan tersimpan
+ * @var string                $status `Klasemen::STATUS` (F17-10, K337)
+ * @var list<array<string, mixed>> $belum `HasilLomba::nomorBelumSelesai()`
  * @var array<string, string> $galat  `metode`, `poin`, `poin_<n>`, atau `klasemen_<id>` => pesan
  */
 
@@ -43,6 +45,35 @@ $kartu = kelas_kartu();
 
     <form action="<?= site_url('admin/pengaturan/hasil') ?>" method="post" novalidate class="space-y-4">
         <?= csrf_field() ?>
+
+        <?php // Status klasemen (F17-10, K337): sementara sampai semua nomor selesai, atau diatur admin. ?>
+        <section class="<?= $kartu ?>" aria-labelledby="judul-status-klasemen" data-status-klasemen>
+            <h2 id="judul-status-klasemen" class="mb-1 text-lg font-bold text-gray-900">Status klasemen</h2>
+            <p class="mb-4 text-sm text-gray-600">Selama klasemen sementara, halaman Hasil, Klasemen, PDF, halaman depan, dan videotron menulis "Klasemen sementara" dan belum menyebut juara umum. Peringkat sekolah tetap tampil.</p>
+            <fieldset>
+                <legend class="sr-only">Status klasemen</legend>
+                <div class="space-y-3">
+                    <?php foreach (Klasemen::STATUS as $kode => $label) : ?>
+                        <div class="flex items-start gap-3">
+                            <input class="mt-0.5 size-4 shrink-0 border-gray-300 text-primary-700 focus:ring-primary-300" type="radio" name="status_klasemen" id="status-klasemen-<?= $kode ?>" value="<?= $kode ?>"<?= $status === $kode ? ' checked' : '' ?>>
+                            <label class="text-sm font-semibold text-gray-900" for="status-klasemen-<?= $kode ?>"><?= esc($label) ?><?= $kode === 'otomatis' ? ' (bawaan)' : '' ?></label>
+                        </div>
+                    <?php endforeach ?>
+                </div>
+            </fieldset>
+            <?php if ($belum === []) : ?>
+                <p class="mt-4 text-sm font-semibold text-green-800" data-nomor-belum-selesai="0">Semua nomor yang dilombakan sudah punya hasil Final terbit.</p>
+            <?php else : ?>
+                <details class="mt-4 text-sm text-gray-700" data-nomor-belum-selesai="<?= count($belum) ?>">
+                    <summary class="inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary-700"><?= count($belum) ?> nomor belum selesai (belum ada Final atau belum terbit)</summary>
+                    <ul class="mt-1 list-disc space-y-0.5 ps-5">
+                        <?php foreach ($belum as $n) : ?>
+                            <li><a class="text-primary-700 hover:underline" href="<?= site_url('admin/hasil/nomor/' . $n['id']) ?>"><?= esc($n['nama'] . ' ' . $n['kelompok_umur']) ?></a></li>
+                        <?php endforeach ?>
+                    </ul>
+                </details>
+            <?php endif ?>
+        </section>
 
         <div class="grid gap-4 xl:grid-cols-2">
             <section class="<?= $kartu ?> min-w-0" aria-labelledby="judul-metode">

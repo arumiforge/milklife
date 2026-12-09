@@ -48,6 +48,8 @@ final class RingkasanPublikTest extends UjiBasisData
 
     public function testAngkaJuaraUmumDanTautan(): void
     {
+        // Data uji memuat nomor yang belum selesai: klasemen difinalkan admin supaya juara umum tampil (F17-10, K337).
+        setting('Klasemen.status', 'final');
         setting('Ringkasan.tampil', true);
         $this->siapkanJuara();
         // Menunggu: tidak dihitung.

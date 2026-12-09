@@ -20,6 +20,8 @@
  * selalu tampil dan centang di halaman yang tampil tetap terkirim. Ringkasan
  * hasil (`GantiCaraStart::jendela()`) tampil di jendela pesan (F16-06).
  * Isian Lintasan per heat (F17-04, K333) ikut terkirim; kosong = tidak diubah.
+ * Begitu juga Banyak percobaan (F17-11): hanya untuk nomor yang diisi per
+ * percobaan (lompat, lempar, komponen Trilomba jarak); nomor lain dilewati.
  *
  * @var CodeIgniter\View\View                                        $this
  * @var array<int, array{id: int, nama: string, aktif: bool}>        $kelompokUmur
@@ -36,6 +38,7 @@
 
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\PembagiSeri;
+use App\Libraries\Hasil\Percobaan;
 use App\Models\NomorLombaModel;
 
 $alamat = 'admin/pengaturan/nomor-lomba';
@@ -331,6 +334,12 @@ $ringkasTim = static function (array $nomor): string {
                     <input type="number" class="<?= kelas_isian() ?>" id="massal-lintasan" name="lintasan_per_heat" min="1" max="<?= PembagiSeri::LINTASAN_MAKSIMAL ?>" inputmode="numeric" placeholder="Tidak diubah"
                         aria-describedby="massal-lintasan-bantuan">
                     <p id="massal-lintasan-bantuan" class="mt-1 text-xs text-gray-600">Hanya Heat dan lintasan. Isi 4 untuk Kanga's Escape dan Formula 1.</p>
+                </div>
+                <div class="w-full sm:w-44">
+                    <label for="massal-percobaan" class="<?= kelas_label() ?>">Banyak percobaan</label>
+                    <input type="number" class="<?= kelas_isian() ?>" id="massal-percobaan" name="jumlah_percobaan" min="1" max="<?= Percobaan::MAKSIMAL ?>" inputmode="numeric" placeholder="Tidak diubah"
+                        aria-describedby="massal-percobaan-bantuan">
+                    <p id="massal-percobaan-bantuan" class="mt-1 text-xs text-gray-600">Hanya lompat dan lempar. Isi 4 untuk Lompat Jauh dan Tolak Peluru, 2 untuk Trilomba.</p>
                 </div>
                 <label class="inline-flex min-h-11 items-center gap-2 text-sm text-gray-900 sm:max-w-64" for="massal-hapus-pembagian">
                     <input class="size-4 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300" type="checkbox" id="massal-hapus-pembagian" name="hapus_pembagian" value="1"

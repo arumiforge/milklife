@@ -238,8 +238,23 @@ final class JuriWasitCepatTest extends UjiBasisData
         $this->assertSame(1, $x->query('//form[@role="search"]/input[@type="hidden"][@name="keadaan"][@value="diisi"]')->length);
         $this->assertSame(1, $x->query('//select[@name="hari"]/option[@selected][@value="' . self::HARI . '"]')->length);
 
+        // Sesi (F17-19, K344): nomor yang punya babak di sesi itu menurut jam mulainya.
+        $this->assertSame([$this->idInduk['frog']], $nomorTampil('admin/hasil?sesi=sesi-2'));
+        $pagi = $nomorTampil('admin/hasil?hari=' . self::HARI . '&sesi=sesi-1');
+        sort($pagi);
+        $harap = [$this->idInduk['lari60putra'], $this->idInduk['lari60putri'], $this->idInduk['turbo']];
+        sort($harap);
+        $this->assertSame($harap, $pagi);
+        // Sesi di luar hari terpilih diabaikan.
+        $this->assertSame([$this->idInduk['kanga']], $nomorTampil('admin/hasil?hari=2026-12-10&sesi=sesi-1'));
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil?hari=' . self::HARI . '&sesi=sesi-2&keadaan=terbit'));
+        $this->assertSame(['', 'sesi-1', 'sesi-2'], array_map(static fn (DOMElement $o): string => $o->getAttribute('value'), iterator_to_array($x->query('//select[@name="sesi"]/option'))));
+        $this->assertSame('Siang · mulai 13.00', trim($x->query('//select[@name="sesi"]/option[@selected]')->item(0)?->textContent ?? ''));
+        $this->assertSame(1, $x->query('//a[@data-keadaan="semua"][@href="' . site_url('admin/hasil') . '?hari=' . self::HARI . '&sesi=sesi-2#saring-hasil"]')->length);
+        $this->assertSame(3, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil'))->query('//select[@name="sesi"]/option[contains(., " · ")]')->length);
+
         // Saringan salah diabaikan.
-        $this->assertSame(['hari' => '', 'keadaan' => '', 'cari' => ''], HasilController::saringanNomor(['hari' => 'kemarin', 'keadaan' => 'apa', 'cari' => ['x']]));
+        $this->assertSame(['hari' => '', 'sesi' => '', 'keadaan' => '', 'cari' => ''], HasilController::saringanNomor(['hari' => 'kemarin', 'sesi' => 'sesi-9', 'keadaan' => 'apa', 'cari' => ['x']]));
     }
 
     public function testTabelHeatDanLintasanDiingatDiAlamat(): void

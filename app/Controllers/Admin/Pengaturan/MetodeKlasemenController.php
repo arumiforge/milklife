@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin\Pengaturan;
 
 use App\Controllers\BaseController;
+use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\MetodeKlasemen;
 use App\Libraries\Panel\JendelaPesan;
@@ -54,15 +55,19 @@ class MetodeKlasemenController extends BaseController
             return $this->tampilkan($metode, $poin, $nomor, $galat);
         }
 
-        $lama = ['metode' => MetodeKlasemen::metode(), 'poin' => MetodeKlasemen::poin(), 'gabungan' => (string) json_encode(MetodeKlasemen::susunan())];
+        $lama = ['metode' => MetodeKlasemen::metode(), 'poin' => MetodeKlasemen::poin(), 'gabungan' => (string) json_encode(MetodeKlasemen::susunan()), 'status' => MetodeKlasemen::status()];
 
         MetodeKlasemen::simpan($metode, $poin);
+
+        if ($this->statusKiriman() !== null) {
+            MetodeKlasemen::simpanStatus((string) $this->statusKiriman());
+        }
 
         if ($gabungan !== null) {
             MetodeKlasemen::simpanGabungan($gabungan);
         }
 
-        $baru = ['metode' => MetodeKlasemen::metode(), 'poin' => MetodeKlasemen::poin(), 'gabungan' => (string) json_encode(MetodeKlasemen::susunan())];
+        $baru = ['metode' => MetodeKlasemen::metode(), 'poin' => MetodeKlasemen::poin(), 'gabungan' => (string) json_encode(MetodeKlasemen::susunan()), 'status' => MetodeKlasemen::status()];
 
         return redirect()->to('admin/pengaturan/hasil')->with('pesan_jendela', JendelaPesan::simpan(
             'Pengaturan hasil disimpan',
@@ -70,6 +75,7 @@ class MetodeKlasemenController extends BaseController
                 'metode'   => ['Metode klasemen', Klasemen::METODE],
                 'poin'     => 'Poin per peringkat',
                 'gabungan' => ['Gabungan kelompok umur di klasemen', 'ringkas'],
+                'status'   => ['Status klasemen', Klasemen::STATUS],
             ]),
             'Metode klasemen: ' . Klasemen::METODE[$metode] . '.',
         ));
@@ -123,6 +129,19 @@ class MetodeKlasemenController extends BaseController
             'nomor'        => $nomor,
             'susunan'      => MetodeKlasemen::susunan(),
             'galat'        => $galat,
+            // Status klasemen dan nomor yang belum selesai (F17-10, K337).
+            'status'       => $this->statusKiriman() ?? MetodeKlasemen::status(),
+            'belum'        => (new HasilLomba())->nomorBelumSelesai(),
         ]);
+    }
+
+    /**
+     * Status klasemen yang dikirim formulir, atau null bila tidak dikirim atau tidak sah.
+     */
+    private function statusKiriman(): ?string
+    {
+        $status = $this->request->getPost('status_klasemen');
+
+        return is_string($status) && isset(Klasemen::STATUS[$status]) ? $status : null;
     }
 }

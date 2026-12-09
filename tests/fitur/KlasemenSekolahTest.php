@@ -1,10 +1,13 @@
 <?php
 
 use App\Libraries\Bantuan\JawabanFaq;
+use App\Libraries\Flyer\FlyerDitolak;
+use App\Libraries\Flyer\UnduhanFlyer;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\UnduhanKlasemen;
 use App\Libraries\IsiHalamanDepan;
+use App\Libraries\Istilah;
 use App\Libraries\Panel\StatusPembayaran;
 use CodeIgniter\HTTP\DownloadResponse;
 use CodeIgniter\Test\TestResponse;
@@ -46,6 +49,8 @@ final class KlasemenSekolahTest extends UjiBasisData
 
     public function testKlasemenAdminSemuaNomorPublikHanyaTerbit(): void
     {
+        // Data uji memuat nomor yang belum selesai: klasemen difinalkan admin supaya juara umum tampil (F17-10, K337).
+        setting('Klasemen.status', 'final');
         $this->siapkanJuara();
 
         // Admin: kedua nomor dihitung; SD KARANGAN MAJU dua juara I.
@@ -58,7 +63,7 @@ final class KlasemenSekolahTest extends UjiBasisData
         $admin->assertSeeElement('#belum-terbit');
 
         $semua = (new HasilLomba())->klasemen();
-        $this->assertSame(Klasemen::hitung((new HasilLomba())->juara(false, 8)), $semua, 'Bawaan: metode medali, poin 7-5-4-3-2-1.');
+        $this->assertSame(Klasemen::tandaiStatus(Klasemen::hitung((new HasilLomba())->juara(false, 8)), [], (new HasilLomba())->nomorBelumSelesai(), 'final'), $semua, 'Bawaan: metode medali, poin 7-5-4-3-2-1.');
         $this->assertSame(['SD KARANGAN MAJU', 'SD KARANGAN LAIN'], array_column($semua[$this->kunciKu10()]['baris'], 'sekolah'));
         $this->assertSame([2, 0], array_column($semua[$this->kunciKu10()]['baris'], 'emas'));
 
@@ -69,7 +74,10 @@ final class KlasemenSekolahTest extends UjiBasisData
         $this->assertSame([1, 1], [$terbit[$this->kunciKu10()]['baris'][0]['emas'], $terbit[$this->kunciKu10()]['baris'][1]['perak']]);
         $publik->assertDontSee('belum terbit');
         $publik->assertSee('juara I terbanyak');
-        $publik->assertSee('data-kolom="poin"', null);
+        // Metode Medali: tanpa kolom poin (F17-16, K342).
+        $publik->assertDontSee('data-kolom="poin"', null);
+        $this->bukaSebagaiAdmin('admin/klasemen')->assertDontSee('data-kolom="poin"', null);
+        $this->assertStringNotContainsString('>' . Istilah::laporan('poin') . '<', (new UnduhanKlasemen($terbit, true))->html());
         $publik->assertSee('SD KARANGAN LAIN');
         $publik->assertDontSee('data-medali-juara-umum');
         $this->get('hasil')->assertSee('Lihat klasemen sekolah');
@@ -90,8 +98,9 @@ final class KlasemenSekolahTest extends UjiBasisData
         $this->assertStringContainsString('Juara umum I', (new UnduhanKlasemen($semua, false))->html());
 
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/klasemen/excel'));
-        $this->assertSame(array_values(UnduhanKlasemen::kolomExcel()), $lembar[0]);
-        $this->assertSame(['SD KARANGAN MAJU', '99999911', 2, 14, 'Juara umum I'], [$lembar[1][1], (string) $lembar[1][2], (int) $lembar[1][3], (int) $lembar[1][7], $lembar[1][8]]);
+        // Metode Medali: tanpa kolom poin (F17-16, K342).
+        $this->assertSame(array_values(array_diff_key(UnduhanKlasemen::kolomExcel(), ['poin' => true])), $lembar[0]);
+        $this->assertSame(['SD KARANGAN MAJU', '99999911', 2, 'Juara umum I'], [$lembar[1][1], (string) $lembar[1][2], (int) $lembar[1][3], $lembar[1][7]]);
     }
 
     public function testMetodePoinDipakaiDiSemuaTampilan(): void
@@ -113,6 +122,8 @@ final class KlasemenSekolahTest extends UjiBasisData
         $admin = $this->bukaSebagaiAdmin('admin/klasemen');
         $admin->assertSee('sekolah dengan poin terbanyak');
         $admin->assertSee('Poin');
+        $admin->assertSee('data-kolom="poin"', null);
+        $this->assertStringContainsString('>' . Istilah::laporan('poin') . '<', (new UnduhanKlasemen((new HasilLomba())->klasemen(), false))->html());
 
         $this->assertStringContainsString('sekolah dengan poin terbanyak', (new UnduhanKlasemen((new HasilLomba())->klasemen(), false))->html());
         $this->get('hasil/klasemen')->assertSee('sekolah dengan poin terbanyak');
@@ -210,6 +221,52 @@ final class KlasemenSekolahTest extends UjiBasisData
     {
         $this->get('hasil/klasemen')->assertSeeElement('#klasemen-kosong');
         $this->bukaSebagaiAdmin('admin/klasemen')->assertSeeElement('#klasemen-kosong');
+    }
+
+    public function testKlasemenSementaraSampaiSemuaNomorSelesai(): void
+    {
+        // Lari 60 m terbit, Frog Jump (KU 10) belum: klasemen KU 10 masih sementara (F17-10, K337).
+        $this->siapkanJuara();
+
+        $x = $this->xpathDari($this->get('hasil/klasemen'));
+        $this->assertSame('Klasemen sementara', trim((string) $x->query('//*[@data-pita-judul]//h1')->item(0)?->textContent));
+        $this->assertSame(1, $x->query('//*[@data-klasemen-jenjang="' . $this->kunciKu10() . '"]//*[@data-klasemen-sementara="1"][contains(., "1 nomor belum selesai")]')->length);
+        $this->assertSame(0, $x->query('//*[@data-juara-umum]')->length);
+        $this->assertStringNotContainsString('Juara umum I', (string) $x->query('//main')->item(0)?->textContent);
+        $this->assertSame('1', trim((string) $x->query('//tr[@data-baris-klasemen][1]/td[1]')->item(0)?->textContent), 'Peringkat sekolah tetap tampil.');
+
+        $pdf = (new UnduhanKlasemen((new HasilLomba())->klasemen(true), true))->html();
+        $this->assertStringContainsString('KLASEMEN SEMENTARA', $pdf);
+        $this->assertStringContainsString('Klasemen sementara: 1 nomor belum selesai.', $pdf);
+
+        try {
+            (new UnduhanFlyer())->klasemen();
+            $this->fail('Flyer juara umum seharusnya ditolak selama klasemen sementara.');
+        } catch (FlyerDitolak $e) {
+            $this->assertStringContainsString('Klasemen masih sementara', $e->getMessage());
+        }
+
+        // Pengaturan > Hasil: daftar nomor yang belum selesai, lalu admin memfinalkan klasemen.
+        $atur = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/hasil'));
+        $this->assertSame(1, $atur->query('//*[@data-status-klasemen]//input[@name="status_klasemen"][@value="otomatis"][@checked]')->length);
+        $this->assertSame(1, $atur->query('//*[@data-nomor-belum-selesai="1"]//a[contains(@href, "admin/hasil/nomor/' . $this->idInduk['frog'] . '")]')->length);
+
+        $simpan = $this->kirimSebagaiAdmin('admin/pengaturan/hasil', ['metode' => 'medali', 'poin' => ['7', '5', '4', '3', '2', '1', '0', '0'], 'status_klasemen' => 'final']);
+        $simpan->assertRedirectTo(site_url('admin/pengaturan/hasil'));
+        $this->assertSame('final', setting('Klasemen.status'));
+        $x = $this->xpathDari($this->get('hasil/klasemen'));
+        $this->assertSame(0, $x->query('//*[@data-klasemen-sementara]')->length);
+        $this->assertSame(1, $x->query('//*[@data-juara-umum="1"]')->length);
+
+        // Ditahan: sementara walau semua selesai. Otomatis: final setelah Frog Jump terbit.
+        (new HasilLomba())->terbitkan($this->idInduk['frog'], true);
+        setting('Klasemen.status', 'sementara');
+        $this->assertSame(1, $this->xpathDari($this->get('hasil/klasemen'))->query('//*[@data-klasemen-sementara="0"][contains(., "setelah panitia memfinalkan klasemen")]')->length);
+        setting('Klasemen.status', 'otomatis');
+        $x = $this->xpathDari($this->get('hasil/klasemen'));
+        $this->assertSame(0, $x->query('//*[@data-klasemen-sementara]')->length);
+        $this->assertSame('Klasemen sekolah', trim((string) $x->query('//*[@data-pita-judul]//h1')->item(0)?->textContent));
+        $this->assertSame([], (new HasilLomba())->nomorBelumSelesai());
     }
 
     private function kunciKu10(): string

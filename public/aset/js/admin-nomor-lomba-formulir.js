@@ -67,21 +67,38 @@
     perbarui();
 })();
 
-// Aturan nomor lompat/lempar (F9-09): bagian percobaan hanya untuk jenis hasil jarak.
+// Aturan nomor lompat/lempar (F9-09): bagian percobaan hanya untuk jenis hasil
+// jarak, dan untuk multi-lomba dengan tepat satu komponen jarak (komponen
+// Trilomba Lompat Jauh atau Tolak Peluru, F17-11). Tanpa centang = semua
+// komponen tabel dipakai.
 (function () {
     var formulir = document.getElementById('formulir-nomor-lomba');
     var bagian = document.getElementById('bagian-percobaan');
     if (!formulir || !bagian) {
         return;
     }
+    var pilihTabel = document.getElementById('tabel_skor_id');
+
+    function satuKomponenJarak() {
+        var tabel = pilihTabel ? pilihTabel.value : '';
+        var kotak = formulir.querySelector('.komponen-skor[data-tabel="' + tabel + '"]');
+        if (!kotak) {
+            return false;
+        }
+        var dicentang = kotak.querySelectorAll('input[type="checkbox"]:checked');
+        var komponen = dicentang.length > 0 ? dicentang : kotak.querySelectorAll('input[type="checkbox"]');
+        return komponen.length === 1 && komponen[0].getAttribute('data-jenis') === 'jarak';
+    }
 
     function perbarui() {
         var jenis = formulir.querySelector('input[name="jenis_hasil"]:checked');
-        bagian.hidden = !(jenis && jenis.value === 'jarak');
+        var nilai = jenis ? jenis.value : '';
+        bagian.hidden = !(nilai === 'jarak' || (nilai === 'multi' && satuKomponenJarak()));
     }
 
     formulir.addEventListener('change', function (peristiwa) {
-        if (peristiwa.target.name === 'jenis_hasil') {
+        var nama = peristiwa.target.name || '';
+        if (nama === 'jenis_hasil' || nama === 'tabel_skor_id' || nama.indexOf('komponen_skor') === 0) {
             perbarui();
         }
     });

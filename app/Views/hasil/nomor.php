@@ -53,7 +53,7 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
     'judul'        => trim($nomor['nama'] . ' ' . $nomor['kelompok_umur']),
     'ikon'         => 'trophy',
     'gambar'       => 'judul/hasil.webp',
-    'teks'         => $dilombakan ? 'Hasil semua babak. ' . App\Libraries\Hasil\Peringkat::legenda($nomor['jenis_hasil']) . (! empty($nomor['waktu_tangan']) ? ' ' . App\Libraries\Hasil\Prestasi::TANDA_TANGAN : '') : $nomor['keterangan'],
+    'teks'         => $dilombakan ? 'Hasil semua babak. ' . App\Libraries\Hasil\Peringkat::legenda(App\Libraries\Hasil\Peringkat::jenisKeterangan($nomor)) . (! empty($nomor['waktu_tangan']) ? ' ' . App\Libraries\Hasil\Prestasi::TANDA_TANGAN : '') : $nomor['keterangan'],
     // Jejak lengkap di kiri atas; unduhan ikon saja dengan nama aksesibel lengkap (K175, K177).
     'jejak' => [
         ['Beranda', site_url('/')],

@@ -28,4 +28,12 @@ class Klasemen extends BaseConfig
      * (misalnya `[[1,2]]`). Kosong = satu klasemen per kelompok umur.
      */
     public string $gabungan = '[]';
+
+    /**
+     * Status klasemen (F17-10, K337): `otomatis` (bawaan; final setelah semua
+     * nomor yang dilombakan di klasemen itu punya hasil Final terbit),
+     * `sementara` (ditahan sementara), atau `final` (difinalkan admin lebih
+     * awal).
+     */
+    public string $status = 'otomatis';
 }
