@@ -11,12 +11,12 @@ Wasit cukup memotret atau memilih foto lembar rekap, lalu sistem mengisi kotak I
 
 ## Hasil
 
-- [ ] Tombol **Pindai lembar** per heat di Isian wasit: unggah atau potret foto lembar, kirim ke model AI dengan kunci yang sama seperti Sobat MilkLife (Pengaturan > Sobat MilkLife), jawaban terstruktur per BIB atau nama.
-- [ ] Hasil pindaian hanya mengisi kotak di layar (tidak langsung tersimpan), kotak yang terisi ditandai, baris yang tidak cocok BIB-nya didaftar; wasit memeriksa lalu menekan Simpan seperti biasa.
-- [ ] Pindaian bisa memakai foto lembar juri yang sudah diunggah untuk heat itu.
-- [ ] Kotak **Cari atlet** (BIB, nama, sekolah) di Isian wasit: menyaring kartu di semua heat dan membuka heat yang memuatnya.
-- [ ] Tata letak ponsel: kotak angka lebih besar, papan ketik angka (`inputmode`), tombol Simpan heat menempel di bawah, lompat antar-heat.
-- [ ] Batas pemakaian dan galat jelas bila kunci AI belum diisi atau kuota habis; riwayat admin mencatat pindaian.
+- [x] Tombol **Pindai lembar** per heat di Isian wasit: unggah atau potret foto lembar, kirim ke model AI dengan kunci yang sama seperti Sobat MilkLife (Pengaturan > Sobat MilkLife), jawaban terstruktur per BIB atau nama.
+- [x] Hasil pindaian hanya mengisi kotak di layar (tidak langsung tersimpan), kotak yang terisi ditandai, baris yang tidak cocok BIB-nya didaftar; wasit memeriksa lalu menekan Simpan seperti biasa.
+- [x] Pindaian bisa memakai foto lembar juri yang sudah diunggah untuk heat itu.
+- [x] Kotak **Cari atlet** (BIB, nama, sekolah) di Isian wasit: menyaring kartu di semua heat dan membuka heat yang memuatnya.
+- [x] Tata letak ponsel: kotak angka lebih besar, papan ketik angka (`inputmode`), tombol Simpan heat menempel di bawah, lompat antar-heat.
+- [x] Batas pemakaian dan galat jelas bila kunci AI belum diisi atau kuota habis; riwayat admin mencatat pindaian.
 
 ## Berkas dan uji
 
@@ -32,3 +32,6 @@ Di staging, foto lembar rekap contoh mengisi kotak heat yang benar, cari atlet m
 
 - Dikerjakan di sesi baru atas permintaan pemilik.
 - Jangan kirim data pribadi selain yang tertulis di lembar; foto lembar tetap disimpan seperti sekarang.
+- Keputusan pemilik di K345: isian Model pindai lembar wasit (kosong = model Sobat), foto pindaian tidak disimpan, batas hanya kuota token Sobat, berlaku selama sambungan lengkap walau Sobat publik mati.
+- Tanpa migrasi. Setelah deploy: isi **Model pindai lembar wasit** di Pengaturan > Sobat MilkLife > Sambungan bila Nama model Sobat tidak bisa membaca gambar, lalu coba satu foto lembar rekap contoh di staging.
+- Uji: `PindaiLembarTest` (klien AI tiruan `TiruanAi`), `WasitTest`, `AsistenTest`. Tampilan 360 px diperiksa dengan Playwright sekali jalan (tidak ditambahkan ke `alat/`).

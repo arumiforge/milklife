@@ -41,6 +41,20 @@
  *   peringkat dihitung server dari prestasi semua heat; kotak Peringkat hanya
  *   dibaca, tanpa tombol bantu dan tanpa dialog peringkat berbeda. Setelah
  *   simpan, peringkat semua kartu babak diisi ulang dari `peringkat_babak`.
+ * - Pindai lembar (F17-08): panel `[data-pindai-seri]` per heat. Foto baru
+ *   (`[data-pindai-berkas]`) atau foto lembar juri (`[data-pindai-foto]`)
+ *   dikirim ke `<aksi formulir>/pindai` (batas `BATAS_PINDAI`). Jawaban
+ *   `baris` {id: {lintasan, peringkat, urutan_tiba, prestasi, percobaan,
+ *   keterangan}} hanya mengisi kotak di layar: kotak yang berubah bertanda
+ *   `data-terpindai` (hilang saat diubah sendiri atau tersimpan) dan kartunya
+ *   ditandai belum tersimpan; `tidak_cocok` didaftar di panel. Kotak hanya
+ *   dibaca (peringkat gabungan, prestasi selama ada percobaan) tidak diisi.
+ * - Cari atlet (F17-08): `[data-cari-atlet]` menyaring kartu semua heat
+ *   menurut `data-cari` (BIB, nama, sekolah; semua kata harus ada), membuka
+ *   heat yang memuatnya, dan menyembunyikan heat tanpa kartu cocok; Enter
+ *   menuju kartu pertama. Dikosongkan: semua tampil dan heat yang terbuka
+ *   kembali seperti sebelum mencari. Tautan `[data-lompat-ke]` membuka heat
+ *   tujuannya.
  * - Peringatan sebelum meninggalkan halaman bila ada isian yang belum tersimpan.
  * - Tanpa skrip, tombol Simpan mengirim formulir biasa.
  */
@@ -53,6 +67,7 @@
     }
 
     var BATAS_KIRIM = 20000;
+    var BATAS_PINDAI = 130000;
     var AWALAN_DRAF = 'milklife-wasit:';
     var UMUR_DRAF = 7 * 24 * 60 * 60 * 1000;
     var PESAN_PUTUS = 'Belum tersambung ke server. Isian tetap di layar; tekan Simpan lagi setelah sinyal kembali.';
@@ -172,6 +187,9 @@
     }
 
     function isiKartu(kartu, baris) {
+        kartu.querySelectorAll('[data-terpindai]').forEach(function (kotak) {
+            kotak.removeAttribute('data-terpindai');
+        });
         var versi = kartu.querySelector('[data-versi]');
         if (versi) {
             versi.value = baris.versi;
@@ -666,6 +684,190 @@
         this.tulis('tersimpan', isi.pesan + ' (' + jam() + ')' + sisa);
     };
 
+    // ---------- Pindai lembar (F17-08) ----------
+
+    // Isi satu kotak dari pindaian; true bila nilainya berubah.
+    function isiKotak(kotak, nilai) {
+        if (!kotak || kotak.readOnly || typeof nilai !== 'string' || nilai === '' || kotak.value === nilai) {
+            return false;
+        }
+        if (kotak.tagName === 'SELECT' && !Array.prototype.some.call(kotak.options, function (o) { return o.value === nilai; })) {
+            return false;
+        }
+        kotak.value = nilai;
+        kotak.removeAttribute('aria-invalid');
+        kotak.setAttribute('data-terpindai', '');
+        return true;
+    }
+
+    Seri.prototype.isiPindaian = function (baris) {
+        var ini = this;
+        var terisi = 0;
+        this.kartu.forEach(function (kartu) {
+            var isi = baris[kartu.getAttribute('data-kartu-wasit')];
+            if (!isi) {
+                return;
+            }
+            var ubah = false;
+            ['lintasan', 'peringkat', 'urutan_tiba'].forEach(function (nama) {
+                ubah = isiKotak(kotakTeks(kartu, nama), isi[nama]) || ubah;
+            });
+            if (Array.isArray(isi.percobaan)) {
+                kartu.querySelectorAll('[data-isian-wasit="percobaan"]').forEach(function (kotak, i) {
+                    if (isiKotak(kotak, isi.percobaan[i])) {
+                        aturTombolGagal(kartu, kotak);
+                        ubah = true;
+                    }
+                });
+                aturPrestasiJarak(kartu);
+            }
+            ubah = isiKotak(kotakTeks(kartu, 'prestasi'), isi.prestasi) || ubah;
+            ubah = isiKotak(kotakTeks(kartu, 'keterangan'), isi.keterangan) || ubah;
+            if (ubah) {
+                terisi++;
+                ini.ubah(kartu);
+            }
+        });
+        return terisi;
+    };
+
+    Seri.prototype.pasangPindai = function () {
+        var ini = this;
+        var blok = this.form.closest('details');
+        var panel = blok ? blok.querySelector('[data-pindai-seri]') : null;
+        if (!panel) {
+            return;
+        }
+        panel.hidden = false;
+        var berkas = panel.querySelector('[data-pindai-berkas]');
+        var tombol = Array.prototype.slice.call(panel.querySelectorAll('[data-pindai-foto]'));
+        var status = panel.querySelector('[data-pindai-status]');
+        var tidak = panel.querySelector('[data-pindai-tidak-cocok]');
+        var daftar = panel.querySelector('[data-pindai-daftar]');
+        var sedang = false;
+
+        function tulis(keadaan, pesan) {
+            if (status) {
+                status.setAttribute('data-keadaan', keadaan);
+                status.textContent = pesan;
+            }
+        }
+
+        function kunci(ya) {
+            sedang = ya;
+            if (berkas) {
+                berkas.disabled = ya;
+            }
+            tombol.forEach(function (t) {
+                t.disabled = ya;
+            });
+        }
+
+        function kirim(data) {
+            if (sedang) {
+                return;
+            }
+            var token = ini.form.querySelector('input[type="hidden"][name^="csrf"]');
+            if (token) {
+                data.append(token.name, token.value);
+            }
+            data.append('seri', ini.form.getAttribute('data-form-seri'));
+            var pengendali = typeof window.AbortController === 'function' ? new window.AbortController() : null;
+            var selesai = false;
+            var pewaktu;
+
+            function akhiri(isi) {
+                if (selesai) {
+                    return;
+                }
+                selesai = true;
+                window.clearTimeout(pewaktu);
+                kunci(false);
+                if (berkas) {
+                    berkas.value = '';
+                }
+                if (isi === undefined) {
+                    tulis('galat', 'Belum tersambung ke server atau pindaian terlalu lama. Isian di layar tidak berubah; coba lagi.');
+                    return;
+                }
+                if (!isi || !isi.status) {
+                    tulis('galat', 'Sesi masuk sudah habis atau halaman terlalu lama terbuka. Muat ulang halaman, lalu coba lagi.');
+                    return;
+                }
+                perbaruiToken(isi.csrf);
+                var cocok = isi.tidak_cocok || [];
+                if (daftar && tidak) {
+                    daftar.textContent = '';
+                    cocok.forEach(function (teks) {
+                        var li = document.createElement('li');
+                        li.textContent = teks;
+                        daftar.appendChild(li);
+                    });
+                    tidak.hidden = isi.status !== 'terbaca' || cocok.length === 0;
+                }
+                if (isi.status !== 'terbaca') {
+                    tulis('galat', isi.pesan || 'Lembar belum bisa dipindai.');
+                    return;
+                }
+                var jumlah = ini.isiPindaian(isi.baris || {});
+                var dicocokkan = Object.keys(isi.baris || {}).length;
+                tulis('terbaca', dicocokkan > 0 && jumlah === 0
+                    ? 'Pindaian cocok dengan ' + dicocokkan + ' kartu, tetapi isinya sama dengan yang sudah di layar. Tidak ada kotak yang berubah.'
+                    : isi.pesan);
+                var pertama = ini.form.querySelector('[data-terpindai]');
+                if (pertama) {
+                    pertama.closest('[data-kartu-wasit]').scrollIntoView({ block: 'center', behavior: 'smooth' });
+                }
+            }
+
+            kunci(true);
+            tulis('memindai', 'Memindai lembar… biasanya 10–40 detik. Jangan tutup halaman ini.');
+            pewaktu = window.setTimeout(function () {
+                if (pengendali) {
+                    pengendali.abort();
+                }
+                akhiri(undefined);
+            }, BATAS_PINDAI);
+
+            fetch(ini.form.action + '/pindai', {
+                method: 'POST',
+                body: data,
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                signal: pengendali ? pengendali.signal : undefined
+            }).then(function (jawaban) {
+                return jawaban.json().catch(function () { return null; });
+            }, function () {
+                return undefined;
+            }).then(akhiri);
+        }
+
+        if (berkas) {
+            berkas.addEventListener('change', function () {
+                var f = berkas.files && berkas.files[0];
+                if (!f) {
+                    return;
+                }
+                var maks = parseInt(berkas.getAttribute('data-ukuran-maksimal') || '0', 10);
+                if (maks > 0 && f.size > maks) {
+                    tulis('galat', 'Foto terlalu besar. Ukuran paling besar ' + Math.round(maks / 1048576) + ' MB.');
+                    berkas.value = '';
+                    return;
+                }
+                var data = new FormData();
+                data.append('foto', f);
+                kirim(data);
+            });
+        }
+        tombol.forEach(function (t) {
+            t.addEventListener('click', function () {
+                var data = new FormData();
+                data.append('foto_id', t.getAttribute('data-pindai-foto'));
+                kirim(data);
+            });
+        });
+    };
+
     var semua = formulir.map(function (form) {
         var seri = new Seri(form);
 
@@ -693,6 +895,8 @@
             if (!kartu || !peristiwa.target.matches('[data-isian-wasit]')) {
                 return;
             }
+            // Diubah sendiri: tanda hasil pindaian hilang (F17-08).
+            peristiwa.target.removeAttribute('data-terpindai');
             if (peristiwa.target.matches('[data-percobaan]')) {
                 aturTombolGagal(kartu, peristiwa.target);
                 aturPrestasiJarak(kartu);
@@ -722,6 +926,8 @@
             });
         }
 
+        seri.pasangPindai();
+
         // Halaman dimuat dengan isian yang ditolak (tanpa skrip sebelumnya): tandai belum tersimpan.
         if (seri.status.getAttribute('data-keadaan') === 'galat') {
             var pesan = seri.status.textContent;
@@ -735,6 +941,100 @@
 
         return seri;
     });
+
+    // ---------- Cari atlet dan lompat ke heat (F17-08) ----------
+
+    (function () {
+        var blokCari = document.querySelector('[data-cari-atlet-blok]');
+        var kotak = blokCari ? blokCari.querySelector('[data-cari-atlet]') : null;
+        var keterangan = blokCari ? blokCari.querySelector('[data-cari-atlet-hasil]') : null;
+        var blokSeri = Array.prototype.slice.call(document.querySelectorAll('details[data-blok-seri]'));
+        if (!blokCari || !kotak) {
+            return;
+        }
+        blokCari.hidden = false;
+        var teksAwal = keterangan ? keterangan.textContent : '';
+        var bukaSebelum = null;
+
+        function namaBlok(blok) {
+            var judul = blok.querySelector('[data-judul-blok]');
+            return judul && judul.getAttribute('data-judul-blok') ? judul.getAttribute('data-judul-blok') : 'daftar ini';
+        }
+
+        function saring() {
+            var kata = kotak.value.toLowerCase().trim().split(/\s+/).filter(function (k) { return k !== ''; });
+            if (kata.length === 0) {
+                blokSeri.forEach(function (blok, i) {
+                    blok.hidden = false;
+                    blok.querySelectorAll('[data-kartu-wasit]').forEach(function (k) { k.hidden = false; });
+                    if (bukaSebelum) {
+                        blok.open = bukaSebelum[i];
+                    }
+                });
+                bukaSebelum = null;
+                if (keterangan) {
+                    keterangan.textContent = teksAwal;
+                }
+                return [];
+            }
+            if (!bukaSebelum) {
+                bukaSebelum = blokSeri.map(function (blok) { return blok.open; });
+            }
+            var cocok = [];
+            var nama = [];
+            blokSeri.forEach(function (blok) {
+                var ada = 0;
+                blok.querySelectorAll('[data-kartu-wasit]').forEach(function (k) {
+                    var teks = k.getAttribute('data-cari') || '';
+                    var ya = kata.every(function (w) { return teks.indexOf(w) !== -1; });
+                    k.hidden = !ya;
+                    if (ya) {
+                        ada++;
+                        cocok.push(k);
+                    }
+                });
+                blok.hidden = ada === 0;
+                if (ada > 0) {
+                    blok.open = true;
+                    nama.push(namaBlok(blok));
+                }
+            });
+            if (keterangan) {
+                keterangan.textContent = cocok.length === 0
+                    ? 'Tidak ada atlet yang cocok dengan "' + kotak.value.trim() + '". Periksa BIB atau ejaan namanya.'
+                    : cocok.length + ' atlet ditemukan' + (nama.length > 0 && nama[0] !== 'daftar ini' ? ' di ' + nama.join(', ') : '') + '. Tekan Enter untuk menuju kartu pertama.';
+            }
+            return cocok;
+        }
+
+        kotak.addEventListener('input', saring);
+        kotak.addEventListener('keydown', function (peristiwa) {
+            if (peristiwa.key !== 'Enter') {
+                return;
+            }
+            peristiwa.preventDefault();
+            var cocok = saring();
+            if (cocok.length > 0) {
+                cocok[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+                var isian = cocok[0].querySelector('[data-isian-wasit]:not([readonly])');
+                if (isian) {
+                    isian.focus({ preventScroll: true });
+                }
+            }
+        });
+
+        document.addEventListener('click', function (peristiwa) {
+            var tautan = peristiwa.target.closest('[data-lompat-ke]');
+            if (!tautan) {
+                return;
+            }
+            var tujuan = document.getElementById('seri-' + tautan.getAttribute('data-lompat-ke'));
+            if (tujuan) {
+                tujuan.hidden = false;
+                tujuan.open = true;
+            }
+        });
+    }());
 
     window.addEventListener('beforeunload', function (peristiwa) {
         if (semua.some(function (seri) { return seri.belum(); })) {

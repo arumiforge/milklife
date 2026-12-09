@@ -33,6 +33,12 @@ class Asisten extends BaseConfig
     public string $model = '';
 
     /**
+     * Model untuk Pindai lembar wasit (F17-08), harus bisa membaca gambar.
+     * Kosong = memakai `$model`.
+     */
+    public string $model_pindai = '';
+
+    /**
      * Kunci API terenkripsi (base64 dari `service('encrypter')`), kosong = belum diisi.
      */
     public string $kunci_api = '';

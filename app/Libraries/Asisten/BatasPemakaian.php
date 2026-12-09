@@ -102,6 +102,28 @@ final class BatasPemakaian
     }
 
     /**
+     * Catat token pemakaian lain di luar pertanyaan Sobat, misalnya pindai
+     * lembar wasit (F17-08): hanya kolom token yang bertambah, jadi kuota
+     * token harian dan bulanan ikut terpakai tanpa menambah hitungan pesan.
+     */
+    public function catatToken(int $token): void
+    {
+        if ($token <= 0) {
+            return;
+        }
+
+        try {
+            $this->db->query(
+                'INSERT INTO ' . $this->db->escapeIdentifiers($this->db->prefixTable(self::TABEL)) . ' (tanggal, pesan, pesan_ai, token) VALUES (?, 0, 0, ?)'
+                . ' ON DUPLICATE KEY UPDATE token = token + ?',
+                [date('Y-m-d'), $token, $token],
+            );
+        } catch (Throwable $e) {
+            log_message('error', 'Pindai lembar: pemakaian token tidak tercatat: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * @return array{pesan: int, pesan_ai: int, token: int}
      */
     public function hari(string $tanggal): array

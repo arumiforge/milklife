@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 9 Desember 2026 (F17-01 sampai F17-07 selesai; F17-10 sampai F17-20 klasemen sementara, percobaan, Hasil Lengkap per nomor, kolom Jadwal, lolos gabungan, kosongkan dan isi ulang babak, poin klasemen, unduhan gabungan, saringan sesi, K337–K344; F17-08 dan F17-09 direncanakan)
+Diperbarui: 9 Desember 2026 (F17-01 sampai F17-07 selesai; F17-10 sampai F17-20 klasemen sementara, percobaan, Hasil Lengkap per nomor, kolom Jadwal, lolos gabungan, kosongkan dan isi ulang babak, poin klasemen, unduhan gabungan, saringan sesi, K337–K344; F17-08 pindai lembar wasit K345; F17-09 direncanakan)
 
 ## Sedang berjalan
 
@@ -15,7 +15,7 @@ Diperbarui: 9 Desember 2026 (F17-01 sampai F17-07 selesai; F17-10 sampai F17-20 
 | F17-05 Anggota regu di Buku Acara, daftar heat, dan videotron ([berkas](tugas/F17-05-anggota-regu-buku-acara.md), K334) | selesai | #425. Tanpa migrasi. PR bersama F17-04. Buku Acara dicetak ulang bila perlu. |
 | F17-06 Videotron hasil satu hari berganti sendiri ([berkas](tugas/F17-06-videotron-hasil-satu-hari.md), K335) | selesai | #425. Tanpa migrasi. PR bersama F17-04. Tautan `/layar/hari/<tanggal>`. |
 | F17-07 Peringkat gabungan semua heat dan halaman Semua hasil ([berkas](tugas/F17-07-peringkat-gabungan-semua-heat.md), K336) | selesai | #426. Tanpa migrasi. Setelah deploy: `php spark hasil:peringkat-gabungan --cek`, lalu tanpa `--cek`; matikan Tidak dilombakan pada nomor gabungan Trilomba Putra dan Putri KU 12. |
-| F17-08 Pindai lembar wasit, cari atlet, Isian wasit ramah ponsel ([berkas](tugas/F17-08-scan-isian-wasit.md)) | rencana | Sesi baru. Memakai kunci AI Sobat MilkLife. |
+| F17-08 Pindai lembar wasit, cari atlet, Isian wasit ramah ponsel ([berkas](tugas/F17-08-scan-isian-wasit.md), K345) | menunggu tinjauan | Tanpa migrasi. Pengaturan baru `Asisten.model_pindai` (kosong = model Sobat). Setelah deploy: isi Model pindai lembar wasit bila model Sobat tidak membaca gambar, coba foto lembar rekap contoh di staging. |
 | F17-09 Menu Pengecekan Trilomba ([berkas](tugas/F17-09-pengecekan-trilomba.md)) | rencana | Pengecekan langkah F17-01, tanpa mengubah cara menggabungkan. |
 | F17-10 Klasemen sementara sampai semua nomor selesai ([berkas](tugas/F17-10-klasemen-sementara.md), K337) | menunggu tinjauan | Tanpa migrasi. Satu PR bersama F17-11 sampai F17-20. Pengaturan baru `Klasemen.status` (bawaan Otomatis). |
 | F17-11 Percobaan Lompat Jauh dan Tolak Peluru, kotak percobaan Trilomba ([berkas](tugas/F17-11-percobaan-lj-tp.md), K338) | menunggu tinjauan | PR bersama F17-10. Setelah deploy: tindakan massal Pengaturan > Nomor lomba, percobaan 4 untuk Lompat Jauh dan Tolak Peluru individu, 2 untuk komponen Trilomba. |

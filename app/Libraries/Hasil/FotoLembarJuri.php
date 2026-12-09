@@ -217,29 +217,7 @@ final class FotoLembarJuri
      */
     public function simpanIsi(string $isi): array
     {
-        if (self::heic($isi)) {
-            $isi = self::dariHeic($isi);
-        }
-
-        $info = $isi === '' ? false : @getimagesizefromstring($isi);
-
-        if ($info === false || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $info[0] < 1 || $info[1] < 1) {
-            throw new RuntimeException('Berkas ini bukan foto yang bisa dipakai. Unggah foto JPG, PNG, atau WEBP.');
-        }
-
-        if ($info[0] * $info[1] > 60_000_000) {
-            throw new RuntimeException('Ukuran foto terlalu besar. Ambil ulang dengan resolusi kamera biasa, lalu unggah lagi.');
-        }
-
-        Unggahan::cukupkanMemori((int) ($info[0] * $info[1] * 5) + 48 * 1024 * 1024);
-
-        $gambar = @imagecreatefromstring($isi);
-
-        if (! $gambar instanceof GdImage) {
-            throw new RuntimeException('Foto tidak bisa dibaca. Pilih foto lain.');
-        }
-
-        $gambar = BerkasBuktiBayar::putarSesuaiExif($gambar, $isi);
+        $gambar = self::bacaGambar($isi);
         $folder = self::folderDasar() . self::FOLDER;
         $nama   = bin2hex(random_bytes(16));
         $jalur  = self::FOLDER . '/' . $nama . '.jpg';
@@ -273,6 +251,56 @@ final class FotoLembarJuri
         clearstatcache(true, $penuh);
 
         return ['berkas' => $jalur, 'ukuran' => (int) filesize($penuh), 'lebar' => $lebar, 'tinggi' => $tinggi];
+    }
+
+    /**
+     * Foto untuk Pindai lembar wasit (F17-08), tanpa disimpan: diputar
+     * sesuai EXIF, sisi terpanjang paling besar `SISI`, JPEG paling besar
+     * `BATAS_SIMPAN`, tanpa data tambahan foto.
+     *
+     * @throws RuntimeException Bila foto tidak sah; pesannya ramah.
+     */
+    public function jpegSementara(string $isi): string
+    {
+        $gambar = self::bacaGambar($isi);
+
+        try {
+            return BerkasBuktiBayar::jpegPalingBesar(self::perkecil($gambar, self::SISI), self::BATAS_SIMPAN);
+        } finally {
+            imagedestroy($gambar);
+        }
+    }
+
+    /**
+     * Isi foto (JPG, PNG, WEBP, atau HEIC) menjadi gambar GD yang sudah diputar sesuai EXIF.
+     *
+     * @throws RuntimeException
+     */
+    private static function bacaGambar(string $isi): GdImage
+    {
+        if (self::heic($isi)) {
+            $isi = self::dariHeic($isi);
+        }
+
+        $info = $isi === '' ? false : @getimagesizefromstring($isi);
+
+        if ($info === false || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $info[0] < 1 || $info[1] < 1) {
+            throw new RuntimeException('Berkas ini bukan foto yang bisa dipakai. Unggah foto JPG, PNG, atau WEBP.');
+        }
+
+        if ($info[0] * $info[1] > 60_000_000) {
+            throw new RuntimeException('Ukuran foto terlalu besar. Ambil ulang dengan resolusi kamera biasa, lalu unggah lagi.');
+        }
+
+        Unggahan::cukupkanMemori((int) ($info[0] * $info[1] * 5) + 48 * 1024 * 1024);
+
+        $gambar = @imagecreatefromstring($isi);
+
+        if (! $gambar instanceof GdImage) {
+            throw new RuntimeException('Foto tidak bisa dibaca. Pilih foto lain.');
+        }
+
+        return BerkasBuktiBayar::putarSesuaiExif($gambar, $isi);
     }
 
     /**

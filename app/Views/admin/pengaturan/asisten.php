@@ -112,6 +112,7 @@ $angka = static fn (string $kunci, string $label, string $bantuan): string => ko
             <div class="grid gap-4 md:grid-cols-2">
                 <?= komponen('isian', ['label' => 'Alamat layanan', 'nama' => 'alamat_dasar', 'nilai' => (string) $isian['alamat_dasar'], 'bantuan' => 'Diawali https://, biasanya berakhiran /v1. Contoh: https://api.openai.com/v1', 'galat' => $galat['alamat_dasar'] ?? null, 'atribut' => ['inputmode' => 'url', 'spellcheck' => 'false', 'placeholder' => 'https://api.openai.com/v1']]) ?>
                 <?= komponen('isian', ['label' => 'Nama model', 'nama' => 'model', 'nilai' => (string) $isian['model'], 'bantuan' => 'Nama model persis seperti di penyedia, misalnya gpt-4o-mini.', 'galat' => $galat['model'] ?? null, 'atribut' => ['spellcheck' => 'false', 'placeholder' => 'gpt-4o-mini']]) ?>
+                <?= komponen('isian', ['label' => 'Model pindai lembar wasit', 'nama' => 'model_pindai', 'nilai' => (string) ($isian['model_pindai'] ?? ''), 'bantuan' => 'Untuk tombol Pindai lembar di Isian wasit. Model harus bisa membaca gambar, misalnya gpt-4o-mini. Kosong = memakai Nama model di atas. Alamat dan kunci layanan sama.', 'galat' => $galat['model_pindai'] ?? null, 'atribut' => ['spellcheck' => 'false', 'placeholder' => 'Sama dengan Nama model']]) ?>
                 <div>
                     <?= komponen('isian', [
                         'label'   => 'Kunci layanan',

@@ -17,6 +17,10 @@ use Throwable;
  *
  * Galat (batas waktu, 4xx/5xx, JSON rusak) dilempar sebagai `RuntimeException`
  * dengan pesan yang mudah dipahami admin, tanpa isi kunci.
+ *
+ * Pindai lembar wasit (F17-08) mengirim `content` berupa daftar bagian
+ * (`[['type' => 'text', …], ['type' => 'image_url', …]]`) dan bisa meminta
+ * jawaban JSON (`$formatJson`); perkiraan token hanya menghitung teksnya.
  */
 final class KlienAi
 {
@@ -28,11 +32,12 @@ final class KlienAi
         private readonly int $tokenJawaban,
         private readonly int $batasWaktu,
         private readonly ?CURLRequest $http = null,
+        private readonly bool $formatJson = false,
     ) {
     }
 
     /**
-     * @param list<array{role: string, content: string}> $pesan
+     * @param list<array{role: string, content: string|list<array<string, mixed>>}> $pesan
      *
      * @return array{teks: string, token: int, token_perkiraan: bool}
      *
@@ -47,7 +52,7 @@ final class KlienAi
             'temperature' => $this->suhu,
             'max_tokens'  => $this->tokenJawaban,
             'stream'      => false,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ] + ($this->formatJson ? ['response_format' => ['type' => 'json_object']] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         try {
             $jawaban = ($this->http ?? service('curlrequest'))->post($alamat, [
@@ -88,7 +93,7 @@ final class KlienAi
 
         return [
             'teks'            => $teks,
-            'token'           => $token ?? self::perkiraanToken(implode(' ', array_column($pesan, 'content')) . $teks),
+            'token'           => $token ?? self::perkiraanToken(implode(' ', array_map(self::teksIsi(...), array_column($pesan, 'content'))) . $teks),
             'token_perkiraan' => $token === null,
         ];
     }
@@ -99,6 +104,21 @@ final class KlienAi
     public static function perkiraanToken(string $teks): int
     {
         return (int) ceil(mb_strlen($teks) / 4);
+    }
+
+    /**
+     * Teks satu isi pesan: string apa adanya, atau gabungan bagian `text`
+     * (gambar tidak dihitung).
+     *
+     * @param string|list<array<string, mixed>> $isi
+     */
+    private static function teksIsi(string|array $isi): string
+    {
+        if (is_string($isi)) {
+            return $isi;
+        }
+
+        return implode(' ', array_map(static fn (array $b): string => ($b['type'] ?? '') === 'text' ? (string) ($b['text'] ?? '') : '', $isi));
     }
 
     public static function pesanStatus(int $status, string $rinci = ''): string

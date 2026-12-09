@@ -57,6 +57,8 @@ final class RiwayatAdmin
     public const UNGGAH_FOTO_JURI = 'unggah_foto_juri';
     public const HAPUS_FOTO_JURI  = 'hapus_foto_juri';
     public const ISIAN_WASIT      = 'isian_wasit';
+    // Pindai lembar wasit (F17-08): foto dibaca layanan Sobat, hasilnya belum tersimpan.
+    public const PINDAI_LEMBAR    = 'pindai_lembar';
     // Jendela pengunjung (F13-14, K235): keputusan panitia dan pengumuman; tanpa pendaftaran.
     public const JENDELA_TAMPIL = 'jendela_tampil';
     public const JENDELA_UBAH   = 'jendela_ubah';
@@ -115,6 +117,7 @@ final class RiwayatAdmin
         self::UNGGAH_FOTO_JURI   => 'Unggah foto lembar juri',
         self::HAPUS_FOTO_JURI    => 'Hapus foto lembar juri',
         self::ISIAN_WASIT        => 'Isian wasit',
+        self::PINDAI_LEMBAR      => 'Pindai lembar wasit',
         self::JENDELA_TAMPIL     => 'Jendela pengunjung aktif/nonaktif',
         self::JENDELA_UBAH       => 'Ubah jendela pengunjung',
         self::BIB_CADANGAN       => 'BIB cadangan',
@@ -139,7 +142,7 @@ final class RiwayatAdmin
      *
      * ikon-sprite: circle-check hourglass pencil user-x trash-2 upload file-x list-ordered
      * ikon-sprite: merge file-check arrow-left-right download database cloud history
-     * ikon-sprite: image-plus image-minus notebook-pen toggle-right app-window ticket user-plus badge-plus calendar-clock languages archive eraser
+     * ikon-sprite: image-plus image-minus notebook-pen toggle-right app-window scan-text ticket user-plus badge-plus calendar-clock languages archive eraser
      *
      * @var array<string, array{0: string, 1: string}> tindakan => [ikon, warna: hijau|kuning|biru|merah|ungu|abu]
      */
@@ -147,6 +150,7 @@ final class RiwayatAdmin
         self::UNGGAH_FOTO_JURI => ['image-plus', 'biru'],
         self::HAPUS_FOTO_JURI  => ['image-minus', 'merah'],
         self::ISIAN_WASIT      => ['notebook-pen', 'hijau'],
+        self::PINDAI_LEMBAR    => ['scan-text', 'biru'],
         self::JENDELA_TAMPIL   => ['toggle-right', 'ungu'],
         self::JENDELA_UBAH     => ['app-window', 'biru'],
         self::BIB_CADANGAN     => ['ticket', 'ungu'],
