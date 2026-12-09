@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 9 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 selesai, K330–K345; F17-21 sampai F17-23 Trilomba satu Final dan satu tabel, heat bergiliran lari dan estafet, hasil regu tanpa anggota, K346–K348; F17-24 hasil publik bergaya buku, K349; F17-25 sampai F17-29 aturan bagi babak, kolom babak sebelumnya, sakelar dokumen, unduhan per babak, klasemen sementara beranda, K350–K354; F17-30 pengingat babak belum diperingkat, K355–K356; F17-31 PDF hanya hasil terbaik dan F17-32 Buku Lomba, K357–K358; F17-09 direncanakan)
+Diperbarui: 9 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 selesai, K330–K345; F17-21 sampai F17-23 Trilomba satu Final dan satu tabel, heat bergiliran lari dan estafet, hasil regu tanpa anggota, K346–K348; F17-24 hasil publik bergaya buku, K349; F17-25 sampai F17-29 aturan bagi babak, kolom babak sebelumnya, sakelar dokumen, unduhan per babak, klasemen sementara beranda, K350–K354; F17-30 pengingat babak belum diperingkat, K355–K356; F17-31 PDF hanya hasil terbaik dan F17-32 Buku Lomba, K357–K358; F17-33 pilihan tampilan unduhan hasil, K359; F17-09 direncanakan)
 
 ## Sedang berjalan
 
@@ -37,8 +37,9 @@ Diperbarui: 9 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 seles
 | F17-28 Unduhan per babak dan babak buka-tutup ([berkas](tugas/F17-28-unduhan-per-babak.md), K353) | selesai | #430. Tanpa migrasi. PR bersama F17-24. |
 | F17-29 Klasemen sementara sampai semua nomor selesai, kartu beranda ([berkas](tugas/F17-29-klasemen-sementara-beranda.md), K354) | selesai | #430. Tanpa migrasi. PR bersama F17-24. |
 | F17-30 Pengingat babak belum diperingkat, beranda tanpa cara mengurutkan ([berkas](tugas/F17-30-pengingat-belum-diperingkat.md), K355, K356) | selesai | #432. Tanpa migrasi. |
-| F17-31 PDF hanya hasil terbaik untuk nomor berpercobaan ([berkas](tugas/F17-31-hanya-hasil-terbaik.md), K357) | menunggu tinjauan | Tanpa migrasi. |
-| F17-32 Menu Buku Lomba ([berkas](tugas/F17-32-buku-lomba.md), K358) | menunggu tinjauan | Tanpa migrasi. PR bersama F17-31. Setelah deploy: unggah Sampul Buku Lomba di Pengaturan > Buku bila tidak memakai sampul Buku Hasil. |
+| F17-31 PDF hanya hasil terbaik untuk nomor berpercobaan ([berkas](tugas/F17-31-hanya-hasil-terbaik.md), K357) | selesai | #433. Tanpa migrasi. |
+| F17-32 Menu Buku Lomba ([berkas](tugas/F17-32-buku-lomba.md), K358) | selesai | #433. Tanpa migrasi. PR bersama F17-31. Setelah deploy: unggah Sampul Buku Lomba di Pengaturan > Buku bila tidak memakai sampul Buku Hasil. |
+| F17-33 Pilihan tampilan unduhan hasil: final saja, gabungan saja, 8 besar, juara 1–3, tanpa tanda lolos ([berkas](tugas/F17-33-pilihan-tampilan-unduhan.md), K359) | menunggu tinjauan | Tanpa migrasi. |
 | F17-20 Kotak Hasil gabungan hanya di Trilomba utuh ([berkas](tugas/F17-20-penjaga-hasil-gabungan.md), K330) | selesai | Tanpa migrasi. PR bersama F17-10. Setelah deploy: pilih komponen di Trilomba putra dan putri KU 12, bukan di nomor komponennya. |
 
 Tahap 15 dan 16 menunggu deploy.

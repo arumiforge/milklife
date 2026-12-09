@@ -62,12 +62,14 @@ $jumlahBabak = array_sum(array_map(static fn (array $e): int => count($e['babak'
     'teks'    => 'Hasil lomba yang sudah diterbitkan panitia per hari, sama dengan Buku Hasil.',
     'jejak'   => [['Beranda', site_url('/')], ['Hasil', site_url('hasil')], ['Hasil Lengkap']],
     // Isi PDF: dengan percobaan atau hanya hasil terbaik, juga untuk tombol per hari (F17-31, K357).
-    'aksi'    => $data['event'] === [] ? null : '<div class="flex flex-wrap items-center gap-2" id="unduh-buku-publik">'
+    'aksi'    => $data['event'] === [] ? null : '<div class="flex flex-wrap items-center justify-center gap-2" id="unduh-buku-publik">'
         . view('hasil/_pilih_isi_unduh', ['sasaran' => 'unduh-buku-publik unduh-buku-hari', 'id' => 'isi-unduh-buku-publik', 'padat' => true], ['saveData' => false])
         . komponen('tombol_pdf', [
             'href'   => site_url('hasil/lengkap/pdf'),
             'tombol' => ['label' => 'Unduh Buku Hasil semua hari (PDF)', 'varian' => 'kedua', 'ikon' => 'download', 'atribut' => ['data-unduh-buku-hasil' => true]],
         ])
+        // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (F17-33, K359); dibuka di baris sendiri.
+        . view('hasil/_pilih_tampilan_unduh', ['sasaran' => 'unduh-buku-publik unduh-buku-hari', 'id' => 'tampilan-buku-publik', 'padat' => true], ['saveData' => false])
         . '</div>',
 ], ['saveData' => false]) ?>
 

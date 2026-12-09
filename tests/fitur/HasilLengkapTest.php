@@ -332,7 +332,7 @@ final class HasilLengkapTest extends UjiBasisData
 
         // Publik dan daftar heat ikut bisa dipilih.
         $publik = $this->xpathDari($this->get('hasil/' . $id));
-        $this->assertSame(3, $publik->query('//select[@data-pilih-babak-unduh="unduh-hasil-publik"]/option')->length);
+        $this->assertSame(3, $publik->query('//select[@data-pilih-babak-unduh="unduh-hasil-publik"][not(@data-pilih-param)]/option')->length);
         $pdf = $this->get('hasil/' . $id . '/pdf?babak=' . $this->babak['penyisihan']);
         $pdf->assertOK();
         $this->assertStringContainsString('Penyisihan', $pdf->response()->getHeaderLine('Content-Disposition'));

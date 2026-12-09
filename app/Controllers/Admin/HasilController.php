@@ -13,6 +13,7 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SemuaHasilBabak;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\Hasil\StatusNomor;
+use App\Libraries\Hasil\TampilanHasil;
 use App\Libraries\Hasil\UnduhanHasil;
 use App\Libraries\Hasil\UrutPeringkat;
 use App\Libraries\KertasPdf;
@@ -629,6 +630,8 @@ class HasilController extends BaseController
 
         $data    = (new BukuHasil())->data($hari);
         $terbaik = BukuHasil::pilihTerbaik($this->request->getGet('isi'));
+        // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (`?tahap=&heat=&baris=&lolos=`, F17-33).
+        $tampilan = TampilanHasil::dariPermintaan();
 
         if ($data['event'] === []) {
             throw PageNotFoundException::forPageNotFound($hari === null ? 'Belum ada babak lomba.' : 'Belum ada babak lomba di tanggal ini.');
@@ -638,10 +641,10 @@ class HasilController extends BaseController
 
         return $this->response
             ->setContentType('application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="' . BukuHasil::namaBerkas($hari, $terbaik) . '"')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . BukuHasil::namaBerkas($hari, $terbaik, $tampilan) . '"')
             ->setHeader('Cache-Control', 'no-store')
-            // Hanya hasil terbaik (`?isi=terbaik`, F17-31, K357).
-            ->setBody(BukuHasil::pdfTersimpan($terbaik ? BukuHasil::hanyaTerbaik($data) : $data, KertasPdf::dariPermintaan(), $hari, false, $terbaik));
+            // Hanya hasil terbaik (`?isi=terbaik`, F17-31, K357) dan pilihan tampilan (F17-33, K359).
+            ->setBody(BukuHasil::pdfTersimpan($tampilan->terapkan($terbaik ? BukuHasil::hanyaTerbaik($data) : $data), KertasPdf::dariPermintaan(), $hari, false, $terbaik, $tampilan));
     }
 
     /**

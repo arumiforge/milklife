@@ -77,10 +77,13 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
                     $butirBuku[] = ['jenis' => 'pdf', 'href' => site_url('admin/hasil/buku/pdf?hari=' . $h), 'teks' => JadwalPertandingan::namaHari($h)];
                 }
                 ?>
-                <?php // Isi PDF: dengan percobaan atau hanya hasil terbaik (F17-31, K357). ?>
-                <div class="flex flex-wrap items-center gap-2" id="unduh-buku-hasil">
-                    <?= view('hasil/_pilih_isi_unduh', ['sasaran' => 'unduh-buku-hasil', 'id' => 'isi-unduh-buku'], ['saveData' => false]) ?>
-                    <?= komponen('menu_unduh', ['butir' => $butirBuku, 'label' => 'Unduh Buku Hasil', 'ikon' => 'book-open', 'ukuran' => 'kecil']) ?>
+                <?php // Isi PDF: dengan percobaan atau hanya hasil terbaik (F17-31, K357); pilihan tampilan (F17-33, K359). ?>
+                <div class="w-full space-y-3" id="unduh-buku-hasil">
+                    <?= view('hasil/_pilih_tampilan_unduh', ['sasaran' => 'unduh-buku-hasil', 'id' => 'tampilan-buku'], ['saveData' => false]) ?>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <?= view('hasil/_pilih_isi_unduh', ['sasaran' => 'unduh-buku-hasil', 'id' => 'isi-unduh-buku'], ['saveData' => false]) ?>
+                        <?= komponen('menu_unduh', ['butir' => $butirBuku, 'label' => 'Unduh Buku Hasil', 'ikon' => 'book-open', 'ukuran' => 'kecil']) ?>
+                    </div>
                 </div>
                 <?= komponen('tombol_pdf', ['href' => site_url('admin/buku-acara/pdf'), 'tombol' => ['label' => 'Unduh Buku Acara', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'book-open', 'atribut' => ['aria-label' => 'Unduh Buku Acara semua hari']]]) ?>
             </div>
