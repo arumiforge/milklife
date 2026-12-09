@@ -356,7 +356,7 @@ final class HasilLomba
      *
      * `rekor` (F11-06): hasil ini membuat rekor kejuaraan (tanda CR).
      *
-     * @return list<array{id: int, kunci: string, nama: string, sekolah: string, npsn: string|null, jenjang: string, pendaftaran_id: int, nomor_dada: string|null, anggota: list<string>, prestasi: int|null, prestasi_teks: string, rincian: list<array{nama: string, prestasi: string, poin: int, luar: string|null}>, rincian_isian: array<string, string>, keterangan: string|null, pasal: string|null, peringkat: int|null, urutan_tiba: int|null, seri: int|null, lintasan: int|null, percobaan: list<int|string|null>|null, percobaan_teks: list<string>, angin_percobaan: list<string|null>|null, angin_teks: list<string>, ketinggian: array<int, string>|null, seperseribu: int|null, prestasi_isian: string, versi: int, rekor: bool}>
+     * @return list<array{id: int, kunci: string, nama: string, sekolah: string, npsn: string|null, jenjang: string, pendaftaran_id: int, nomor_dada: string|null, anggota: list<string>, anggota_rinci: list<array{bib: string, nama: string, cadangan: bool}>, prestasi: int|null, prestasi_teks: string, rincian: list<array{nama: string, prestasi: string, poin: int, luar: string|null}>, rincian_isian: array<string, string>, keterangan: string|null, pasal: string|null, peringkat: int|null, urutan_tiba: int|null, seri: int|null, lintasan: int|null, percobaan: list<int|string|null>|null, percobaan_teks: list<string>, angin_percobaan: list<string|null>|null, angin_teks: list<string>, ketinggian: array<int, string>|null, seperseribu: int|null, prestasi_isian: string, versi: int, rekor: bool}>
      */
     public function hasilBabak(int $babakId, array $nomor): array
     {
@@ -374,7 +374,7 @@ final class HasilLomba
                 ->get()->getResultArray();
 
         $reguSekolah = $nomor['jenis'] === 'beregu' ? $this->jumlahReguSekolah((int) $nomor['id']) : [];
-        $anggota     = $nomor['jenis'] === 'beregu' ? $this->anggotaRegu((int) $nomor['id']) : [];
+        $anggota     = $nomor['jenis'] === 'beregu' ? $this->anggotaRegu((int) $nomor['id']) : ['nama' => [], 'rinci' => []];
         $hasil       = [];
         $komponen    = $nomor['jenis_hasil'] === JenisHasil::MULTI ? (array) ($nomor['komponen'] ?? []) : [];
 
@@ -419,7 +419,9 @@ final class HasilLomba
                 'jenjang'        => (string) $b['jenjang'],
                 'pendaftaran_id' => $pid,
                 'nomor_dada'     => $b['nomor_dada'],
-                'anggota'        => $anggota[$kunci] ?? [],
+                'anggota'        => $anggota['nama'][$kunci] ?? [],
+                // Anggota dengan BIB, inti lalu cadangan (F17-05, K334): daftar heat, publik, videotron.
+                'anggota_rinci'  => $anggota['rinci'][$kunci] ?? [],
                 'prestasi'       => $prestasi,
                 'prestasi_teks'  => $teks,
                 'rincian'        => $komponen === [] || $rincian === [] ? [] : TabelSkor::rincianTampil($komponen, $rincian),
@@ -1080,6 +1082,24 @@ final class HasilLomba
         return $tunggal ? $sekolah : $sekolah . ' – ' . Regu::label($regu);
     }
 
+    /**
+     * Anggota regu satu baris untuk daftar heat (F17-05, K334): BIB dan nama,
+     * inti dulu lalu cadangan, misalnya "2104 Ani, 2105 Budi, 2108 Cici
+     * (cadangan)". Baris tanpa rincian memakai nama anggota inti.
+     *
+     * @param array<string, mixed> $p satu baris `hasilBabak()`
+     */
+    public static function teksAnggota(array $p): string
+    {
+        $rinci = $p['anggota_rinci'] ?? [];
+
+        if ($rinci === []) {
+            return implode(', ', $p['anggota'] ?? []);
+        }
+
+        return implode(', ', array_map(static fn (array $a): string => trim($a['bib'] . ' ' . $a['nama']) . ($a['cadangan'] ? ' (cadangan)' : ''), $rinci));
+    }
+
     public static function rapikanNama(string $nama): string
     {
         return trim((string) preg_replace('/\s+/u', ' ', $nama));
@@ -1353,13 +1373,15 @@ final class HasilLomba
     }
 
     /**
-     * Banyak regu per sekolah (NPSN, atau pendaftaran bila tanpa NPSN) di satu nomor.
+     * Banyak regu per sekolah (NPSN, atau pendaftaran bila tanpa NPSN) di satu
+     * nomor: label regu yang berbeda (K108). Regu A yang anggotanya juga dari
+     * pendaftaran susulan ber-NPSN sama tetap satu regu (K105, F17-05).
      *
      * @return array<string, int>
      */
     private function jumlahReguSekolah(int $nomorId): array
     {
-        $jumlah = [];
+        $regu = [];
 
         foreach ($this->db->table('atlet_nomor an')
             ->select('a.pendaftaran_id, an.regu, p.npsn')
@@ -1369,33 +1391,43 @@ final class HasilLomba
             ->where('an.regu IS NOT NULL', null, false)
             ->groupBy('a.pendaftaran_id, an.regu, p.npsn')
             ->get()->getResultArray() as $r) {
-            $kunci          = self::kunciSekolah($r['npsn'], (int) $r['pendaftaran_id']);
-            $jumlah[$kunci] = ($jumlah[$kunci] ?? 0) + 1;
+            $regu[self::kunciSekolah($r['npsn'], (int) $r['pendaftaran_id'])][(string) $r['regu']] = true;
         }
 
-        return $jumlah;
+        return array_map('count', $regu);
     }
 
     /**
-     * Nama anggota inti tiap regu satu nomor, urut nomor atlet.
+     * Anggota tiap regu satu nomor: `nama` = nama anggota inti urut nomor
+     * atlet (dipakai banyak keluaran), `rinci` = semua anggota dengan BIB,
+     * inti dulu lalu cadangan (daftar heat, F17-05, K334).
      *
-     * @return array<string, list<string>> kunci peserta => nama
+     * @return array{nama: array<string, list<string>>, rinci: array<string, list<array{bib: string, nama: string, cadangan: bool}>>} kunci peserta => anggota
      */
     private function anggotaRegu(int $nomorId): array
     {
-        $anggota = [];
+        $nama  = [];
+        $rinci = [];
 
         foreach ($this->db->table('atlet_nomor an')
-            ->select('a.pendaftaran_id, a.nama, an.regu')
+            ->select('a.pendaftaran_id, a.nama, a.nomor_dada, an.regu, an.peran')
             ->join('atlet a', 'a.id = an.atlet_id')
             ->where('an.nomor_lomba_id', $nomorId)
-            ->where('an.peran', Regu::INTI)
+            ->where('an.regu IS NOT NULL', null, false)
+            ->orderBy('an.peran = ' . $this->db->escape(Regu::INTI) . ' DESC', '', false)
             ->orderBy('a.nomor_dada IS NULL', '', false)->orderBy('a.nomor_dada')->orderBy('a.nama')
             ->get()->getResultArray() as $a) {
-            $anggota['r:' . $a['pendaftaran_id'] . ':' . $a['regu']][] = (string) $a['nama'];
+            $kunci    = 'r:' . $a['pendaftaran_id'] . ':' . $a['regu'];
+            $cadangan = $a['peran'] !== Regu::INTI;
+
+            if (! $cadangan) {
+                $nama[$kunci][] = (string) $a['nama'];
+            }
+
+            $rinci[$kunci][] = ['bib' => (string) ($a['nomor_dada'] ?? ''), 'nama' => (string) $a['nama'], 'cadangan' => $cadangan];
         }
 
-        return $anggota;
+        return ['nama' => $nama, 'rinci' => $rinci];
     }
 
     private static function kunciSekolah(mixed $npsn, int $pendaftaranId): string

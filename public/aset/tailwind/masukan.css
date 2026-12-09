@@ -1722,10 +1722,12 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     grid-template-columns: 5cqw 8cqw minmax(0, 1fr) minmax(0, 1fr) 14cqw;
     grid-template-areas: "no bib nama sekolah kotak";
 }
+/* Regu: sekolah (+ regu), lalu anggota inti lebih kecil (F17-05, K334). */
 .vt-bilah[data-kolom="regu"] {
-    grid-template-columns: 5cqw minmax(0, 1fr) 14cqw;
-    grid-template-areas: "no nama kotak";
+    grid-template-columns: 5cqw minmax(0, 1fr) minmax(0, 1.3fr) 14cqw;
+    grid-template-areas: "no nama sekolah kotak";
 }
+.vt-bilah[data-kolom="regu"] .vt-sekolah { font-size: 0.8em; }
 .vt-bilah[data-kolom="klasemen"] {
     grid-template-columns: 5cqw minmax(0, 1fr) 6cqw 6cqw 6cqw 14cqw;
     grid-template-areas: "no nama e p g kotak";
@@ -1830,7 +1832,7 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     }
     .vt-bilah[data-kolom="regu"] {
         grid-template-columns: 8cqw minmax(0, 1fr) 22cqw;
-        grid-template-areas: "no nama kotak" "no nama kotak";
+        grid-template-areas: "no nama kotak" "no sekolah kotak";
     }
     .vt-bilah[data-kolom="klasemen"] {
         grid-template-columns: 8cqw minmax(0, 1fr) 9cqw 9cqw 9cqw 18cqw;
@@ -1842,13 +1844,37 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     }
     .vt-bilah .vt-nama { align-self: end; }
     .vt-bilah .vt-sekolah { align-self: start; font-size: 0.85em; }
-    .vt-bilah[data-kolom="regu"] .vt-nama,
     .vt-bilah[data-kolom="klasemen"] .vt-nama { align-self: center; }
     .vt-kotak, .vt-medali { height: 60%; max-height: 60%; }
     /* Kepala tegak: logo di atas, judul selebar slide di bawahnya. */
     .vt-kepala { flex-direction: column; gap: 0.6cqh; }
     .vt-logo { position: static; height: 8cqh; max-width: 40cqw; }
     .vt-judul { max-width: 96cqw; font-size: calc(min(4cqh, 6cqw) * var(--skala)); }
+}
+/* Transisi rangkaian hasil satu hari (F17-06, K335): `layar.js` memasang
+   `.vt-masuk` saat slide berganti; judul masuk lalu bilah bergantian. */
+@keyframes vt-judul-masuk {
+    from { opacity: 0; transform: translateY(-1.5cqh); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes vt-bilah-masuk {
+    from { opacity: 0; transform: translateX(6cqw); }
+    to { opacity: 1; transform: none; }
+}
+.vt-slide.vt-masuk .vt-judul { animation: vt-judul-masuk 450ms ease-out both; }
+.vt-slide.vt-masuk .vt-bilah,
+.vt-slide.vt-masuk .vt-kosong { animation: vt-bilah-masuk 500ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.vt-slide.vt-masuk .vt-bilah:nth-child(2) { animation-delay: 50ms; }
+.vt-slide.vt-masuk .vt-bilah:nth-child(3) { animation-delay: 100ms; }
+.vt-slide.vt-masuk .vt-bilah:nth-child(4) { animation-delay: 150ms; }
+.vt-slide.vt-masuk .vt-bilah:nth-child(5) { animation-delay: 200ms; }
+.vt-slide.vt-masuk .vt-bilah:nth-child(6) { animation-delay: 250ms; }
+.vt-slide.vt-masuk .vt-bilah:nth-child(7) { animation-delay: 300ms; }
+.vt-slide.vt-masuk .vt-bilah:nth-child(8) { animation-delay: 350ms; }
+@media (prefers-reduced-motion: reduce) {
+    .vt-slide.vt-masuk .vt-judul,
+    .vt-slide.vt-masuk .vt-bilah,
+    .vt-slide.vt-masuk .vt-kosong { animation: none; }
 }
 /* ===== akhir F15-23 ================================================= */
 

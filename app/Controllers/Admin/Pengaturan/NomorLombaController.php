@@ -7,6 +7,7 @@ use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\DataTabelSkor;
 use App\Libraries\Hasil\GantiCaraStart;
 use App\Libraries\Hasil\JenisHasil;
+use App\Libraries\Hasil\PembagiSeri;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -109,7 +110,8 @@ class NomorLombaController extends BaseController
 
     /**
      * Ganti cara start banyak nomor sekaligus (F16-11, K326): `nomor[]`
-     * (id yang dicentang), `cara_start`, dan `hapus_pembagian`. Aturan per
+     * (id yang dicentang), `cara_start`, `hapus_pembagian`, dan
+     * `lintasan_per_heat` (Heat dan lintasan saja, F17-04, K333). Aturan per
      * nomor sama dengan formulir satu nomor (`GantiCaraStart`); ringkasan
      * hasilnya tampil di atas daftar. Kembali ke daftar dengan saringan yang
      * sama (`saring_ku`, `saring_cara`, `saring_belum`).
@@ -129,7 +131,14 @@ class NomorLombaController extends BaseController
             return redirect()->to($kembali)->with('pesan_galat', 'Cara start belum dipilih. Pilih Heat dan lintasan, Start bersama, atau Lapangan, lalu terapkan lagi.');
         }
 
-        $hasil = (new GantiCaraStart())->terapkan($nomor, $cara, $this->request->getPost('hapus_pembagian') === '1');
+        // Lintasan per heat (F17-04, K333): kosong = tidak diubah; hanya untuk Heat dan lintasan.
+        $lintasan = trim((string) $this->request->getPost('lintasan_per_heat'));
+
+        if ($lintasan !== '' && $cara === CaraStart::LINTASAN && (! ctype_digit($lintasan) || (int) $lintasan < 1 || (int) $lintasan > PembagiSeri::LINTASAN_MAKSIMAL)) {
+            return redirect()->to($kembali)->with('pesan_galat', 'Lintasan per heat harus angka 1 sampai ' . PembagiSeri::LINTASAN_MAKSIMAL . ', misalnya 4 untuk Kanga\'s Escape. Kosongkan bila tidak ingin mengubahnya.');
+        }
+
+        $hasil = (new GantiCaraStart())->terapkan($nomor, $cara, $this->request->getPost('hapus_pembagian') === '1', $lintasan === '' ? null : (int) $lintasan);
 
         // Ringkasan di jendela pesan (F16-06); data mentahnya tetap di kilat `ringkasan_cara_start`.
         return redirect()->to($kembali)->with('ringkasan_cara_start', $hasil)->with('pesan_jendela', GantiCaraStart::jendela($hasil));

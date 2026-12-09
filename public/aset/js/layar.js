@@ -16,7 +16,8 @@
  *   KU 12 FINAL"), satu baris, mengecil sampai muat tanpa menimpa logo.
  * - **Tabel**: selalu 8 bilah biru tua tanpa judul kolom (K296 butir 3).
  *   Perorangan: peringkat polos (Hasil) atau lintasan/urutan (Daftar atlet),
- *   BIB, nama, sekolah, kotak. Beregu: kolom pertama, sekolah + regu, kotak.
+ *   BIB, nama, sekolah, kotak. Beregu: kolom pertama, sekolah + regu, nama
+ *   anggota inti (`anggota`, lebih kecil, F17-05, K334), kotak.
  *   Klasemen: peringkat, sekolah, emas, perak, perunggu, kotak jumlah (poin
  *   pada metode poin). Papan putar jadwal: nomor, lokasi, kotak jam. Kotak
  *   biru muda selalu ada: prestasi apa adanya dari server di Hasil, kosong di
@@ -35,12 +36,21 @@
  *   satu keterangan besar ("Daftar atlet belum ada", "Hasil belum ada").
  * - **Papan putar** (`/layar/putar`): isi dipotong per 8 baris dan diputar per
  *   `pengaturan.lama` detik (urutan dan pilihan dari Pengaturan > Videotron).
+ * - **Hasil satu hari** (`/layar/hari/<tanggal>`, F17-06, K335): semua hasil
+ *   terbit hari itu dipotong per 8 baris dan diputar seperti papan putar,
+ *   dengan **transisi** (`pengaturan.transisi`: judul dan bilah masuk
+ *   bergantian; tanpa gerak bila peramban meminta gerak dikurangi).
+ *   `?putar=0` mematikan pergantian otomatis; slide hanya pindah dengan tombol.
+ *   `?halaman=` = slide awal.
  * - **Pratinjau** (`?pratinjau=1` atau `data-pratinjau`, gambar kecil di
  *   daftar `/layar`, K296 butir 7): tanpa pengambilan data berkala, tanpa
  *   putaran, tanpa tombol dan papan ketik.
  * - Satu `setInterval` (detak 1 detik) mengatur putaran, kendali, dan
  *   pengambilan data, jadi aman berjalan berjam-jam.
- * - Tombol layar penuh (juga tombol F); panah kiri/kanan berpindah slide papan putar.
+ * - Tombol layar penuh (juga tombol F). Di papan putar dan hasil satu hari:
+ *   panah kanan, Page Down, dan Spasi ke slide berikutnya; panah kiri dan
+ *   Page Up ke slide sebelumnya (remote presentasi mengirim Page Up/Down);
+ *   P menjeda atau melanjutkan pergantian otomatis (tanda "Dijeda").
  * - Parameter lama `?susunan=` dan `?baris=` diabaikan.
  *
  * Kelas Tailwind ditulis utuh di berkas ini supaya ikut dipindai `npm run css`.
@@ -82,6 +92,8 @@ if (akar) {
         skala: angka(param.get('skala'), 0.5, 3) ?? 1,
         lama: param.has('lama') ? angka(param.get('lama'), 3, 600) : null,
         halaman: param.has('halaman') ? Math.round(angka(param.get('halaman'), 1, 999) ?? 1) : null,
+        // `?putar=0`: tanpa pergantian otomatis, slide pindah dengan tombol saja (K335).
+        putar: param.get('putar') !== '0',
     };
     const sumber = akar.dataset.sumber;
     const segarMs = (angka(akar.dataset.segar, 5, 600) ?? 30) * 1000;
@@ -109,6 +121,8 @@ if (akar) {
         putus: false,
         diam: 0,
         ukurUlang: 0,
+        // Jeda pergantian otomatis (tombol P, K335).
+        jeda: false,
     };
 
     // ---------- Kerangka slide ----------
@@ -262,7 +276,7 @@ if (akar) {
             if (s.kolom === 'orang') baris.append(sel('vt-no'), sel('vt-bib'), sel('vt-nama'), sel('vt-sekolah'));
             else if (s.kolom === 'jadwal') baris.append(sel('vt-nama'), sel('vt-sekolah'));
             else if (s.kolom === 'klasemen') baris.append(sel('vt-no'), sel('vt-nama'), sel('vt-e'), sel('vt-p'), sel('vt-g'));
-            else baris.append(sel('vt-no'), sel('vt-nama'));
+            else baris.append(sel('vt-no'), sel('vt-nama'), sel('vt-sekolah'));
             baris.append(sel('vt-kotak'));
             return baris;
         }
@@ -291,7 +305,8 @@ if (akar) {
         const pertama = s.jenis === 'start' ? teks(b.lintasan) : teks(b.peringkat);
         const kotak = s.jenis === 'start' ? sel('vt-kotak') : kotakHasil(b);
         if (s.kolom === 'regu') {
-            baris.append(sel('vt-no', pertama), sel('vt-nama', b.nama), kotak);
+            const anggota = Array.isArray(b.anggota) ? b.anggota.join(', ') : '';
+            baris.append(sel('vt-no', pertama), sel('vt-nama', b.nama), sel('vt-sekolah', anggota), kotak);
         } else {
             baris.append(sel('vt-no', pertama), sel('vt-bib', teks(b.nomor_dada)), sel('vt-nama', b.nama), sel('vt-sekolah', b.sekolah), kotak);
         }
@@ -369,8 +384,10 @@ if (akar) {
     function tampilkan(indeks) {
         const jumlah = keadaan.slide.length;
         if (!jumlah) return;
+        const kunciLama = slide.dataset.kunci;
         keadaan.indeks = ((indeks % jumlah) + jumlah) % jumlah;
         const s = keadaan.slide[keadaan.indeks];
+        slide.dataset.kunci = s.kunci;
 
         slide.dataset.latarBawaan = s.latar === 'biru' ? 'biru' : 'oranye';
         slide.dataset.jenis = s.jenis;
@@ -385,14 +402,23 @@ if (akar) {
 
         pasSemua();
         keadaan.gantiPada = Date.now() + lamaTampil();
+
+        // Transisi saat slide berganti (K335), bukan saat isi slide yang sama diperbarui.
+        if (data?.pengaturan?.transisi && !pratinjau && kunciLama && kunciLama !== s.kunci) {
+            slide.classList.remove('vt-masuk');
+            void slide.offsetWidth;
+            slide.classList.add('vt-masuk');
+        }
     }
 
     // ---------- Data ----------
     function tulisStatus() {
-        // Hanya tanda sambungan putus; data terakhir tetap tampil.
-        status.textContent = keadaan.putus ? 'Sambungan terputus' : '';
-        status.className = keadaan.putus ? 'rounded-full bg-oranye-600 px-3 py-1 text-sm font-semibold text-white' : 'hidden';
+        // Tanda sambungan putus (data terakhir tetap tampil) atau jeda (tombol P).
+        status.textContent = keadaan.putus ? 'Sambungan terputus' : keadaan.jeda ? 'Dijeda · tekan P untuk lanjut' : '';
+        status.className = keadaan.putus ? 'rounded-full bg-oranye-600 px-3 py-1 text-sm font-semibold text-white'
+            : keadaan.jeda ? 'rounded-full bg-gray-900/80 px-3 py-1 text-sm font-semibold text-white' : 'hidden';
         akar.dataset.putus = keadaan.putus ? '1' : '0';
+        akar.dataset.jeda = keadaan.jeda ? '1' : '0';
     }
 
     function terapkan(baru) {
@@ -457,10 +483,19 @@ if (akar) {
     }
 
     function tombol(e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const maju = ['ArrowRight', 'PageDown', ' '].includes(e.key);
+        const mundur = ['ArrowLeft', 'PageUp'].includes(e.key);
         if (e.key === 'f' || e.key === 'F') alihPenuh();
-        else if (e.key === 'ArrowRight' && !tetap()) tampilkan(keadaan.indeks + 1);
-        else if (e.key === 'ArrowLeft' && !tetap()) tampilkan(keadaan.indeks - 1);
-        else return;
+        else if (maju && !tetap()) tampilkan(keadaan.indeks + 1);
+        else if (mundur && !tetap()) tampilkan(keadaan.indeks - 1);
+        else if ((e.key === 'p' || e.key === 'P') && !tetap()) {
+            keadaan.jeda = !keadaan.jeda;
+            keadaan.gantiPada = Date.now() + lamaTampil();
+            tulisStatus();
+        } else return;
+        // Spasi dan Page Down tidak menggulir halaman.
+        e.preventDefault();
         tampilkanKendali();
     }
 
@@ -485,7 +520,8 @@ if (akar) {
             tampilkan(keadaan.indeks);
         }
         // Tampilan tetap dan pratinjau tidak pernah berganti sendiri (K173, K280).
-        if (tetap() || pratinjau) keadaan.gantiPada = Infinity;
+        // Hasil satu hari dengan `?putar=0` atau dijeda (P) juga diam sampai tombol ditekan (K335).
+        if (tetap() || pratinjau || !paksa.putar || keadaan.jeda) keadaan.gantiPada = Infinity;
         else if (keadaan.slide.length > 1 && kini >= keadaan.gantiPada) tampilkan(keadaan.indeks + 1);
         else if (kini >= keadaan.gantiPada) keadaan.gantiPada = kini + lamaTampil();
         if (kini >= keadaan.ambilPada) ambil();
@@ -533,6 +569,7 @@ if (akar) {
             ambil: () => ambil(),
             kendali: () => tampilkanKendali(),
             putus: () => keadaan.putus,
+            jeda: () => keadaan.jeda,
             berhenti,
         };
     }

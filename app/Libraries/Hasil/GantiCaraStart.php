@@ -20,10 +20,17 @@ use Throwable;
  *   (`SeriLintasan::hapusPembagianNomor()`), pesertanya tetap.
  * - Nomor yang cara start-nya sudah sama tidak diubah dan tidak dihitung
  *   sebagai galat.
+ * - **Lintasan per heat** (F17-04, K333), hanya untuk Heat dan lintasan:
+ *   bila diisi, setiap nomor yang diubah atau sudah Heat dan lintasan
+ *   mendapat lintasan per heat itu (misalnya 4 untuk Kanga's Escape dan
+ *   Formula 1). Urutan lintasan unggulan yang tidak cocok lagi dikosongkan
+ *   (dipakai bawaan). Berlaku untuk pembagian berikutnya; pembagian yang
+ *   sudah ada tidak berubah.
  *
  *     $ganti = new GantiCaraStart();
  *     GantiCaraStart::halangan($seri->pembagianNomor($id), false);   // 'dibagi', 'dikunci', 'ada_hasil', atau null
  *     $hasil = $ganti->terapkan([12, 13, 14], CaraStart::LINTASAN, true);
+ *     $hasil = $ganti->terapkan([20, 21], CaraStart::LINTASAN, false, 4);   // Kanga's Escape: 4 lintasan per heat
  *     GantiCaraStart::teksRingkasan($hasil);   // "2 nomor diubah ke Heat dan lintasan. 1 nomor dilewati:"
  *
  * Setiap nomor yang berhasil diubah lewat `terapkan()` dicatat di riwayat
@@ -88,12 +95,14 @@ final class GantiCaraStart
      * transaksi.
      *
      * @param list<int|string> $idNomor
+     * @param int|null         $lintasanPerHeat 1 sampai `PembagiSeri::LINTASAN_MAKSIMAL`, hanya untuk Heat dan lintasan; `null` = tidak diubah
      *
-     * @return array{cara: string, diubah: list<array{id: int, nama: string}>, dilewati: list<array{id: int, nama: string, alasan: string}>, sama: int, pembagian_dihapus: int}
+     * @return array{cara: string, diubah: list<array{id: int, nama: string}>, dilewati: list<array{id: int, nama: string, alasan: string}>, sama: int, pembagian_dihapus: int, lintasan: int|null, lintasan_diubah: int}
      */
-    public function terapkan(array $idNomor, string $cara, bool $hapusPembagian): array
+    public function terapkan(array $idNomor, string $cara, bool $hapusPembagian, ?int $lintasanPerHeat = null): array
     {
-        $hasil = ['cara' => $cara, 'diubah' => [], 'dilewati' => [], 'sama' => 0, 'pembagian_dihapus' => 0];
+        $lintasanPerHeat = $cara === CaraStart::LINTASAN && $lintasanPerHeat !== null && $lintasanPerHeat >= 1 && $lintasanPerHeat <= PembagiSeri::LINTASAN_MAKSIMAL ? $lintasanPerHeat : null;
+        $hasil           = ['cara' => $cara, 'diubah' => [], 'dilewati' => [], 'sama' => 0, 'pembagian_dihapus' => 0, 'lintasan' => $lintasanPerHeat, 'lintasan_diubah' => 0];
         $id    = array_values(array_unique(array_filter(array_map('intval', $idNomor), static fn (int $i): bool => $i > 0)));
 
         if ($id === [] || ! CaraStart::sah($cara)) {
@@ -124,6 +133,7 @@ final class GantiCaraStart
 
                 if ($lama === $cara) {
                     $hasil['sama']++;
+                    $this->aturLintasan($nomor, $nama, $lintasanPerHeat, $riwayat, $hasil);
 
                     continue;
                 }
@@ -149,6 +159,7 @@ final class GantiCaraStart
                     . ($bagi['dibagi'] ? ' Pembagian heat lama dihapus.' : ''));
 
                 $hasil['diubah'][] = ['id' => $nomorId, 'nama' => $nama];
+                $this->aturLintasan($nomor, $nama, $lintasanPerHeat, $riwayat, $hasil);
             }
 
             $this->db->transCommit();
@@ -162,11 +173,37 @@ final class GantiCaraStart
     }
 
     /**
+     * Simpan lintasan per heat satu nomor Heat dan lintasan (F17-04, K333)
+     * bila berbeda; urutan lintasan unggulan yang tidak cocok dikosongkan.
+     *
+     * @param array<string, mixed>                                         $nomor baris `NomorLombaModel::daftarLengkap()`
+     * @param array{lintasan: int|null, lintasan_diubah: int, cara: string} $hasil
+     */
+    private function aturLintasan(array $nomor, string $nama, ?int $lintasan, RiwayatAdmin $riwayat, array &$hasil): void
+    {
+        if ($lintasan === null) {
+            return;
+        }
+
+        $baris = $this->db->table('nomor_lomba')->select('tempat_per_seri, urutan_lintasan')->where('id', (int) $nomor['id'])->get()->getRowArray() ?? [];
+        $lama  = isset($baris['tempat_per_seri']) ? (int) $baris['tempat_per_seri'] : PembagiSeri::LINTASAN_BAWAAN;
+
+        if ($lama === $lintasan && isset($baris['tempat_per_seri'])) {
+            return;
+        }
+
+        $urutan = is_string($baris['urutan_lintasan'] ?? null) && $baris['urutan_lintasan'] !== '' && PembagiSeri::periksaUrutan($baris['urutan_lintasan'], $lintasan) === null ? $baris['urutan_lintasan'] : null;
+        $this->db->table('nomor_lomba')->where('id', (int) $nomor['id'])->update(['tempat_per_seri' => $lintasan, 'urutan_lintasan' => $urutan]);
+        $riwayat->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::CARA_START, 'Lintasan per heat ' . $nama . ' diganti dari ' . $lama . ' ke ' . $lintasan . ' (ubah banyak nomor sekaligus).');
+        $hasil['lintasan_diubah']++;
+    }
+
+    /**
      * Jendela pesan panel admin untuk hasil `terapkan()` (F16-06, K322):
      * kalimat ringkasan, daftar nomor yang dilewati beserta alasannya, dan
      * langkah berikutnya. Berjenis peringatan bila ada yang dilewati.
      *
-     * @param array{cara: string, diubah: list<mixed>, dilewati: list<array{id: int, nama: string, alasan: string}>, sama: int, pembagian_dihapus: int} $hasil
+     * @param array{cara: string, diubah: list<mixed>, dilewati: list<array{id: int, nama: string, alasan: string}>, sama: int, pembagian_dihapus: int, lintasan?: int|null, lintasan_diubah?: int} $hasil
      *
      * @return array{judul: string, isi: string, rincian: list<string>, jenis: string, catatan: string}
      */
@@ -188,7 +225,7 @@ final class GantiCaraStart
      * diubah ke Heat dan lintasan. 3 nomor dilewati:". Daftar nomor yang
      * dilewati ditulis tampilan.
      *
-     * @param array{cara: string, diubah: list<mixed>, dilewati: list<mixed>, sama: int, pembagian_dihapus: int} $hasil
+     * @param array{cara: string, diubah: list<mixed>, dilewati: list<mixed>, sama: int, pembagian_dihapus: int, lintasan?: int|null, lintasan_diubah?: int} $hasil
      */
     public static function teksRingkasan(array $hasil): string
     {
@@ -202,7 +239,13 @@ final class GantiCaraStart
         }
 
         if ($hasil['sama'] > 0) {
-            $kalimat[] = $hasil['sama'] . ' nomor sudah ' . $label . ', jadi tidak diubah.';
+            $kalimat[] = $hasil['sama'] . ' nomor sudah ' . $label . ', jadi ' . (($hasil['lintasan'] ?? null) === null ? '' : 'cara start-nya ') . 'tidak diubah.';
+        }
+
+        if (($hasil['lintasan'] ?? null) !== null) {
+            $kalimat[] = ($hasil['lintasan_diubah'] ?? 0) > 0
+                ? 'Lintasan per heat ' . $hasil['lintasan_diubah'] . ' nomor menjadi ' . $hasil['lintasan'] . '. Berlaku saat heat dibagi berikutnya; babak yang sudah dibagi dan belum dikunci perlu dibagi ulang.'
+                : 'Lintasan per heat nomor yang dipilih sudah ' . $hasil['lintasan'] . '.';
         }
 
         if ($lewat > 0) {

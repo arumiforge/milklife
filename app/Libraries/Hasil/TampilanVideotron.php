@@ -29,6 +29,13 @@ use CodeIgniter\I18n\Time;
  *   Final berisi juara urut peringkat isian juri (K197).
  * - `sesi/<Y-m-d>/<pagi|siang|sore|tanpa-jam>[/<halaman>]`: semua hasil
  *   terbit di satu sesi. Sesi = tanggal dan bagian hari dari jam mulai babak.
+ * - `hari/<Y-m-d>[/<halaman>]`: **semua hasil terbit satu hari sebagai
+ *   rangkaian slide** (F17-06, K335), urut jadwal. Satu-satunya tampilan
+ *   bertautan yang berganti sendiri: tiap slide tayang selama Lama tampilan
+ *   Pengaturan > Videotron (atau `?lama=`), dengan transisi; panah kanan/kiri,
+ *   Page Down/Page Up (remote presentasi), dan Spasi berpindah slide, P
+ *   menjeda. `?putar=0` = hanya pindah dengan tombol. `<halaman>` = slide
+ *   awal. Hasil yang baru terbit masuk ke rangkaian tanpa memuat ulang.
  * - `klasemen/<kunci>[/<halaman>]`: satu klasemen juara umum.
  * - `kelompok-umur/<id>[/<halaman>]`: semua hasil terbit satu kelompok umur.
  * - `nomor/<id>[/<halaman>]`: semua babak terbit satu nomor, Final paling atas.
@@ -108,6 +115,7 @@ final class TampilanVideotron
         'klasemen'      => 1,
         'kelompok-umur' => 1,
         'nomor'         => 1,
+        'hari'          => 1,
     ];
 
     /**
@@ -231,7 +239,8 @@ final class TampilanVideotron
      *   masing dengan tautan `atlet` (Daftar atlet) dan `hasil` (Hasil);
      *   `tanggal` ISO (`Y-m-d`) untuk tab hari, dan `kode`, `nomor`, `ku`,
      *   `babak` terpisah untuk baris ringkas dan pencarian (F15-28, K301).
-     * - `sesi`: per tanggal, tautan hasil per sesi (Pagi, Siang, Sore).
+     * - `sesi`: per tanggal, tautan hasil per sesi (Pagi, Siang, Sore) dan
+     *   `putar`, tautan rangkaian semua hasil hari itu (F17-06, K335).
      * - `klasemen`: tautan per klasemen juara umum.
      * - `kelompok_umur`: tautan per kelompok umur dan per nomor.
      *
@@ -309,7 +318,13 @@ final class TampilanVideotron
                 ];
             }
 
-            $sesi[] = ['tanggal' => $tanggal, 'label' => $labelHari, 'sesi' => $urut];
+            $sesi[] = [
+                'tanggal' => $tanggal,
+                'label'   => $labelHari,
+                'sesi'    => $urut,
+                // Rangkaian semua hasil hari itu yang berganti sendiri (F17-06, K335).
+                'putar'   => ['label' => 'Semua hasil hari ini, berganti sendiri', 'alamat' => 'layar/hari/' . $tanggal],
+            ];
         }
 
         $klasemen = array_map(static fn (array $k): array => [
@@ -378,6 +393,7 @@ final class TampilanVideotron
             'klasemen'      => $this->tampilanKlasemen($argumen[0] ?? '', $halaman),
             'kelompok-umur' => $this->tampilanKelompokUmur($argumen[0] ?? '', $halaman),
             'nomor'         => $this->tampilanNomor($argumen[0] ?? '', $halaman),
+            'hari'          => $this->tampilanHari($argumen[0] ?? ''),
             default         => null,
         };
 
@@ -396,7 +412,10 @@ final class TampilanVideotron
             'latar'       => $jenis === 'sesi' || $isi['isi'] === ['start'] ? 'biru' : 'oranye',
             // Kepala panel saat tampilan belum berisi: nama nomor, KU, babak (K280 butir 3).
             'kepala'      => $isi['kepala'] ?? ['judul' => $isi['judul'], 'ku' => '', 'sub' => ''],
-            'pengaturan'  => ['isi' => $isi['isi'], 'tetap' => true],
+            // Rangkaian satu hari berganti sendiri (F17-06, K335); tampilan lain tetap (K280).
+            'pengaturan'  => ($isi['putar'] ?? false)
+                ? ['isi' => $isi['isi'], 'tetap' => false, 'lama' => PapanVideotron::pengaturan()['lama'], 'transisi' => true]
+                : ['isi' => $isi['isi'], 'tetap' => true],
             'halaman'     => ['ke' => $halaman, 'dari' => $isi['dari'] ?? 1],
             'kosong'      => $isi['kosong'],
             'start'       => $isi['start'] ?? [],
@@ -637,6 +656,8 @@ final class TampilanVideotron
                     'lintasan'   => $p['lintasan'],
                     'nama'       => $p['nama'],
                     'sekolah'    => $p['sekolah'],
+                    // Nama anggota inti regu (F17-05, K334); kosong untuk perorangan.
+                    'anggota'    => $p['anggota'],
                     'nomor_dada' => $p['nomor_dada'] === null ? null : (string) $p['nomor_dada'],
                 ];
             }
@@ -810,6 +831,49 @@ final class TampilanVideotron
             'isi'         => ['hasil'],
             'kosong'      => self::BELUM_HASIL,
         ], $panel, $halaman);
+    }
+
+    /**
+     * Semua hasil terbit satu hari, satu panel per babak urut jadwal
+     * (F17-06, K335). Tidak dipotong per halaman di server: `layar.js`
+     * memotong per 8 baris dan memutarnya.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tampilanHari(string $tanggal): ?array
+    {
+        $waktu = \DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal);
+
+        if ($waktu === false || $waktu->format('Y-m-d') !== $tanggal) {
+            return null;
+        }
+
+        $panel = [];
+
+        foreach ((new JadwalPertandingan($this->db))->perHari()[$tanggal] ?? [] as $b) {
+            if (! $b['terbit'] || ! $b['ada_hasil']) {
+                continue;
+            }
+
+            $nomor = $this->hasil->nomor($b['nomor_id']);
+
+            if ($nomor !== null) {
+                $panel[] = $this->panelBabak($nomor, ['id' => $b['id'], 'nama' => $b['babak']]);
+            }
+        }
+
+        $hari = JadwalPertandingan::namaHari($tanggal);
+
+        return [
+            'judul'       => 'Hasil ' . $hari,
+            'judul_slide' => 'Hasil ' . $hari,
+            'kepala'      => ['judul' => 'Hasil ' . $hari, 'ku' => '', 'sub' => ''],
+            'isi'         => ['hasil'],
+            'putar'       => true,
+            'dari'        => 1,
+            'kosong'      => self::BELUM_HASIL,
+            'hasil'       => array_values(array_filter($panel, static fn (array $p): bool => ($p['baris'] ?? []) !== [])),
+        ];
     }
 
     /**

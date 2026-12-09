@@ -28,7 +28,8 @@
  * (`data-aspek`, `data-lebar`). Satu acara terbuka sekaligus.
  *
  * Urutan: per hari (urut tanggal), acara urut jam lalu kode (K284); lalu
- * hasil per sesi, klasemen, kelompok umur dan nomor lomba, dan papan putar,
+ * hasil per sesi (dengan tautan "Semua hasil hari ini, berganti sendiri",
+ * F17-06, K335), klasemen, kelompok umur dan nomor lomba, dan papan putar,
  * dengan tombol ringkas yang sama.
  *
  * Istilah (F15-13): Heat, Juara umum, dan Kelompok umur di judul dan lencana
@@ -242,6 +243,7 @@ $labelTab = static function (string $tanggal): array {
     <section id="bagian-sesi" class="scroll-mt-24 space-y-3" aria-labelledby="judul-bagian-sesi" data-bagian-layar="sesi">
         <h2 id="judul-bagian-sesi" class="<?= $judulBagian ?>"><?= ikon('calendar-clock', 'size-6 text-oranye-600') ?>Hasil per sesi</h2>
         <p class="text-sm text-gray-700">Semua hasil terbit satu sesi, satu babak per tampilan. Sesi menurut jam mulai babak: Pagi sebelum 11.00, Siang 11.00 sampai sebelum 15.00, Sore mulai 15.00.</p>
+        <p class="text-sm text-gray-700"><strong>Semua hasil hari ini</strong> berganti sendiri dengan transisi, urut jadwal. Pindah slide dengan panah kanan atau kiri, Page Down atau Page Up (remote presentasi), atau Spasi. Tekan P untuk berhenti sebentar atau jalan lagi. Tambahkan <code>?putar=0</code> di alamat bila slide hanya pindah dengan tombol.</p>
         <?php if ($daftar['sesi'] === []) : ?>
             <p class="<?= $kartu ?> text-gray-700">Tautan per sesi muncul di sini setelah babak diberi tanggal.</p>
         <?php endif ?>
@@ -249,6 +251,10 @@ $labelTab = static function (string $tanggal): array {
             <?php foreach ($daftar['sesi'] as $hari) : ?>
                 <div class="<?= $kartu ?> space-y-2" data-sesi-hari-layar="<?= esc($hari['tanggal'], 'attr') ?>">
                     <h3 class="text-base font-bold text-oranye-700"><?= esc($hari['label']) ?></h3>
+                    <div class="layar-grup" data-putar-hari-layar="<?= esc($hari['tanggal'], 'attr') ?>">
+                        <span class="layar-label-grup">Berganti sendiri</span>
+                        <?= $tautan($hari['putar']['label'], $hari['putar']['alamat']) ?>
+                    </div>
                     <?php foreach ($hari['sesi'] as $sesi) : ?>
                         <div class="layar-grup" data-sesi-layar="<?= esc($sesi['bagian'], 'attr') ?>">
                             <span class="layar-label-grup"><?= $sesi['bagian'] === 'tanpa-jam' ? 'Jam menyusul' : 'Sesi ' . esc(mb_strtolower($sesi['label'])) ?> · <?= $sesi['terbit'] ?>/<?= $sesi['babak'] ?> terbit</span>

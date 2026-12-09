@@ -105,12 +105,12 @@ $routes->get('layar/data', 'LayarController::data');
 // Satu tautan satu tampilan (F15-19, K280): halaman di akhir alamat; alamat lama tanpa halaman tetap jalan.
 $routes->get('layar/data/(atlet|hasil|seri|heat|sesi)/(:segment)/(:segment)', 'LayarController::dataTampilan/$1/$2/$3');
 $routes->get('layar/data/(atlet|hasil|seri|heat|sesi)/(:segment)/(:segment)/(:segment)', 'LayarController::dataTampilan/$1/$2/$3/$4');
-$routes->get('layar/data/(klasemen|kelompok-umur|nomor)/(:segment)', 'LayarController::dataTampilan/$1/$2');
-$routes->get('layar/data/(klasemen|kelompok-umur|nomor)/(:segment)/(:segment)', 'LayarController::dataTampilan/$1/$2/$3');
+$routes->get('layar/data/(klasemen|kelompok-umur|nomor|hari)/(:segment)', 'LayarController::dataTampilan/$1/$2');
+$routes->get('layar/data/(klasemen|kelompok-umur|nomor|hari)/(:segment)/(:segment)', 'LayarController::dataTampilan/$1/$2/$3');
 $routes->get('layar/(atlet|hasil|seri|heat|sesi)/(:segment)/(:segment)', 'LayarController::tampil/$1/$2/$3');
 $routes->get('layar/(atlet|hasil|seri|heat|sesi)/(:segment)/(:segment)/(:segment)', 'LayarController::tampil/$1/$2/$3/$4');
-$routes->get('layar/(klasemen|kelompok-umur|nomor)/(:segment)', 'LayarController::tampil/$1/$2');
-$routes->get('layar/(klasemen|kelompok-umur|nomor)/(:segment)/(:segment)', 'LayarController::tampil/$1/$2/$3');
+$routes->get('layar/(klasemen|kelompok-umur|nomor|hari)/(:segment)', 'LayarController::tampil/$1/$2');
+$routes->get('layar/(klasemen|kelompok-umur|nomor|hari)/(:segment)/(:segment)', 'LayarController::tampil/$1/$2/$3');
 // ---------- Akhir papan videotron ----------
 
 // ---------- Notifikasi web push (F12-05, K201) ----------

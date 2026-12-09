@@ -8,8 +8,9 @@
  *   atlet, Sekolah, Waktu (d) `________`, Peringkat `_____`.
  * - Start bersama dan lapangan: kolom Urut (kelompok bila lebih dari satu);
  *   lapangan dengan Jarak (m).
- * - Beregu: kotak per sekolah "/ Regu A" berisi No., BIB, Nama atlet,
- *   Keterangan (Cadangan).
+ * - Beregu: kotak per regu berisi No., BIB, Nama atlet, Keterangan
+ *   (Cadangan). Kepala kotak nama sekolah saja; "– Regu A" hanya bila
+ *   sekolah itu punya lebih dari satu regu di nomor itu (K108, F17-05).
  * - Penutup: "Peserta tambahan / susulan" dua baris kosong, "Catatan
  *   petugas", paraf juri, dan paraf wasit.
  *
@@ -44,7 +45,7 @@ $sel     = static fn (int $mm): string => ' width="' . $mm . 'mm"';
                 <table class="regu" data-regu>
                     <tr class="kepala-regu">
                         <td width="22mm" style="white-space: nowrap;"><?= esc($tempat) ?> <?= $p['tempat'] ?? '–' ?></td>
-                        <td colspan="2"><?= esc($p['sekolah']) ?><?= $p['regu'] === null ? '' : ' / Regu ' . esc($p['regu']) ?></td>
+                        <td colspan="2"><?= esc($p['nama']) ?></td>
                         <td width="52mm" class="kanan"><?= esc($a['hasil']) ?> <?= $isian ?><br><?= esc($per) ?> <?= $rank ?></td>
                     </tr>
                     <tr class="judul-anggota"><td>No.</td><td width="18mm"><?= esc($bib) ?></td><td>Nama atlet</td><td>Keterangan</td></tr>

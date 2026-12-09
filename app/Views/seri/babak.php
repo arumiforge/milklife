@@ -34,6 +34,7 @@
  */
 
 use App\Libraries\Hasil\CaraStart;
+use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\UnduhanSeri;
@@ -116,7 +117,7 @@ echo view('tata_letak/_judul_halaman_tw', [
                 <ol class="divide-y divide-gray-100">
                     <?php foreach ($peserta as $p) : ?>
                         <?php $t = $tanda[$p['kunci']] ?? null; ?>
-                        <?php $cari = implode(' ', array_filter([$p['nama'], $beregu ? '' : (string) ($p['nomor_dada'] ?? ''), $p['sekolah'], implode(' ', $p['anggota'])])); ?>
+                        <?php $cari = implode(' ', array_filter([$p['nama'], $beregu ? '' : (string) ($p['nomor_dada'] ?? ''), $p['sekolah'], HasilLomba::teksAnggota($p)])); ?>
                         <li class="flex items-center gap-3 px-4 py-2.5" data-peserta="<?= esc($p['kunci'], 'attr') ?>" data-cari="<?= esc($cari, 'attr') ?>">
                             <span class="flex w-10 shrink-0 flex-col items-center justify-center text-primary-900">
                                 <span class="font-tampilan text-3xl leading-none font-extrabold"><?= $p['lintasan'] ?? '–' ?></span>
@@ -125,7 +126,8 @@ echo view('tata_letak/_judul_halaman_tw', [
                             <span class="min-w-0 flex-1">
                                 <span class="block font-bold break-words text-gray-900"><?= esc($p['nama']) ?></span>
                                 <span class="block text-sm break-words text-gray-600"><?= $beregu ? '' : (($p['nomor_dada'] ?? '') === '' ? '' : esc(Istilah::web('bib')) . ' ' . esc($p['nomor_dada']) . ' · ') ?><?= esc($p['sekolah']) ?></span>
-                                <?php if ($p['anggota'] !== []) : ?><span class="block text-sm break-words text-gray-500"><?= esc(implode(', ', $p['anggota'])) ?></span><?php endif ?>
+                                <?php $anggota = HasilLomba::teksAnggota($p); ?>
+                                <?php if ($anggota !== '') : ?><span class="block text-sm break-words text-gray-500" data-anggota-regu><?= esc($anggota) ?></span><?php endif ?>
                             </span>
                             <?php if ($terbit && $p['prestasi_teks'] !== '') : ?><span class="shrink-0 text-sm font-semibold text-gray-800"><?= esc($p['prestasi_teks']) ?></span><?php endif ?>
                             <?php if ($t !== null) : ?><span class="shrink-0 rounded-md bg-green-700 px-2 py-0.5 text-xs font-bold text-white" title="Lolos ke babak berikutnya" data-tanda-lolos="<?= $t ?>"><?= esc(Istilah::kode($t)) ?></span><?php endif ?>

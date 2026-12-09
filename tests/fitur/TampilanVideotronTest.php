@@ -220,6 +220,9 @@ final class TampilanVideotronTest extends UjiBasisData
         }
 
         foreach ($d['sesi'] as $h) {
+            // Rangkaian semua hasil hari itu (F17-06, K335) di atas tautan per sesi.
+            $alamat[] = $h['putar']['alamat'];
+
             foreach ($h['sesi'] as $sesi) {
                 array_push($alamat, ...array_column($sesi['tautan'], 'alamat'));
             }
@@ -437,6 +440,43 @@ final class TampilanVideotronTest extends UjiBasisData
         $this->assertArrayNotHasKey('npsn', $data['juara_umum'][0]['baris'][0]);
         $this->assertSame([], $this->dataTampilan('klasemen/TIDAKADA')['juara_umum']);
         $this->assertSame(1, $x->query('//*[@data-tautan-layar="layar/klasemen/' . $klasemen[0]['kunci'] . '/1"]')->length);
+    }
+
+    public function testHasilSatuHariBerputarDenganTransisi(): void
+    {
+        $babak = $this->siapkanBabak();
+        setting('Videotron.tampil', true);
+        setting('Videotron.lama', 9);
+        $this->isiHasil($babak['penyisihan']);
+        $this->isiHasil($babak['final']);
+
+        // Belum terbit: satu slide kosong dengan keterangan; tetap berputar (K335).
+        $data = $this->dataTampilan('hari/' . self::TANGGAL);
+        $this->assertSame([], $data['hasil']);
+        $this->assertSame(TampilanVideotron::BELUM_HASIL, $data['kosong']);
+        $this->assertSame(['isi' => ['hasil'], 'tetap' => false, 'lama' => 9, 'transisi' => true], $data['pengaturan']);
+        $this->assertSame('oranye', $data['latar']);
+
+        (new HasilLomba())->terbitkan($babak['nomor'], true);
+        service('cache')->clean();
+
+        // Semua babak terbit hari itu urut jadwal, tidak dipotong per halaman di server.
+        $data = $this->dataTampilan('hari/' . self::TANGGAL);
+        $this->assertSame(['babak:' . $babak['penyisihan'], 'babak:' . $babak['final']], array_map(static fn (array $p): string => implode(':', array_slice(explode(':', $p['kunci']), 0, 2)), $data['hasil']));
+        $this->assertCount(6, $data['hasil'][0]['baris']);
+        $this->assertStringContainsString('Penyisihan', $data['hasil'][0]['judul_slide']);
+        $this->assertSame([], $data['hasil'][0]['baris'][0]['anggota'], 'Perorangan tanpa anggota regu.');
+        $this->assertSame([], $this->dataTampilan('hari/2026-12-20')['hasil']);
+
+        // Halaman layar dan tautannya di daftar /layar.
+        $this->get('layar/hari/' . self::TANGGAL)->assertStatus(200);
+        $this->get('layar/hari/' . self::TANGGAL . '/2')->assertStatus(200);
+        $x = $this->xpathDari($this->get('layar'));
+        $this->assertSame(1, $x->query('//*[@data-putar-hari-layar="' . self::TANGGAL . '"]//*[@data-tautan-layar="layar/hari/' . self::TANGGAL . '"]')->length);
+
+        foreach (['layar/hari/2026-13-40', 'layar/hari/kemarin', 'layar/data/hari/kemarin', 'layar/hari/' . self::TANGGAL . '/abc'] as $alamat) {
+            $this->assert404($alamat);
+        }
     }
 
     public function testNomorTidakDilombakanKeluarDariVideotron(): void
