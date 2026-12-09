@@ -158,7 +158,7 @@ $kartu = [
     <div class="kosong">Belum ada juara umum. Juara umum dihitung dari nomor yang hasil Final-nya sudah terbit.</div>
 <?php else : ?>
     <table class="data juara-umum">
-        <thead><tr><th>Klasemen</th><th>Juara umum</th><th>Sekolah</th><th class="angka">Emas</th><th class="angka">Perak</th><th class="angka">Perunggu</th><th class="angka">Poin</th></tr></thead>
+        <thead><tr><th>Klasemen</th><th>Juara umum</th><th>Sekolah</th><th class="angka">Emas</th><th class="angka">Perak</th><th class="angka">Perunggu</th><?php if (! empty($laporan['tampil_poin'])) : ?><th class="angka">Poin</th><?php endif ?></tr></thead>
         <tbody>
             <?php foreach ($laporan['juara_umum'] as $k) : ?>
                 <?php foreach ($k['juara'] as $j) : ?>
@@ -169,7 +169,7 @@ $kartu = [
                         <td class="angka"><?= $j['emas'] ?></td>
                         <td class="angka"><?= $j['perak'] ?></td>
                         <td class="angka"><?= $j['perunggu'] ?></td>
-                        <td class="angka"><?= $j['poin'] ?></td>
+                        <?php if (! empty($laporan['tampil_poin'])) : ?><td class="angka"><?= $j['poin'] ?></td><?php endif ?>
                     </tr>
                 <?php endforeach ?>
             <?php endforeach ?>

@@ -5,8 +5,8 @@
  *
  * Tabel per klasemen kelompok umur dari `hasil/_klasemen_tw.php` (sama dengan halaman
  * publik) dengan tanda "belum terbit" pada piala dari nomor yang belum diterbitkan.
- * Kolom poin selalu tampil (F9-11): pada metode poin ditebalkan dan tampil di
- * ponsel, pada metode medali disembunyikan di ponsel.
+ * Kolom poin hanya pada metode Poin; metode Medali tanpa kolom poin, juga
+ * di panel (F17-16, K342).
  *
  * Flyer JPG juara umum (F14-07, K242): semua klasemen (ZIP) di samping PDF,
  * dan per klasemen kelompok umur; hanya menghitung nomor yang sudah terbit.

@@ -7,6 +7,7 @@ use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\Klasemen;
 use App\Libraries\Hasil\UnduhanKlasemen;
 use App\Libraries\IsiHalamanDepan;
+use App\Libraries\Istilah;
 use App\Libraries\Panel\StatusPembayaran;
 use CodeIgniter\HTTP\DownloadResponse;
 use CodeIgniter\Test\TestResponse;
@@ -73,7 +74,10 @@ final class KlasemenSekolahTest extends UjiBasisData
         $this->assertSame([1, 1], [$terbit[$this->kunciKu10()]['baris'][0]['emas'], $terbit[$this->kunciKu10()]['baris'][1]['perak']]);
         $publik->assertDontSee('belum terbit');
         $publik->assertSee('juara I terbanyak');
-        $publik->assertSee('data-kolom="poin"', null);
+        // Metode Medali: tanpa kolom poin (F17-16, K342).
+        $publik->assertDontSee('data-kolom="poin"', null);
+        $this->bukaSebagaiAdmin('admin/klasemen')->assertDontSee('data-kolom="poin"', null);
+        $this->assertStringNotContainsString('>' . Istilah::laporan('poin') . '<', (new UnduhanKlasemen($terbit, true))->html());
         $publik->assertSee('SD KARANGAN LAIN');
         $publik->assertDontSee('data-medali-juara-umum');
         $this->get('hasil')->assertSee('Lihat klasemen sekolah');
@@ -94,8 +98,9 @@ final class KlasemenSekolahTest extends UjiBasisData
         $this->assertStringContainsString('Juara umum I', (new UnduhanKlasemen($semua, false))->html());
 
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/klasemen/excel'));
-        $this->assertSame(array_values(UnduhanKlasemen::kolomExcel()), $lembar[0]);
-        $this->assertSame(['SD KARANGAN MAJU', '99999911', 2, 14, 'Juara umum I'], [$lembar[1][1], (string) $lembar[1][2], (int) $lembar[1][3], (int) $lembar[1][7], $lembar[1][8]]);
+        // Metode Medali: tanpa kolom poin (F17-16, K342).
+        $this->assertSame(array_values(array_diff_key(UnduhanKlasemen::kolomExcel(), ['poin' => true])), $lembar[0]);
+        $this->assertSame(['SD KARANGAN MAJU', '99999911', 2, 'Juara umum I'], [$lembar[1][1], (string) $lembar[1][2], (int) $lembar[1][3], $lembar[1][7]]);
     }
 
     public function testMetodePoinDipakaiDiSemuaTampilan(): void
@@ -117,6 +122,8 @@ final class KlasemenSekolahTest extends UjiBasisData
         $admin = $this->bukaSebagaiAdmin('admin/klasemen');
         $admin->assertSee('sekolah dengan poin terbanyak');
         $admin->assertSee('Poin');
+        $admin->assertSee('data-kolom="poin"', null);
+        $this->assertStringContainsString('>' . Istilah::laporan('poin') . '<', (new UnduhanKlasemen((new HasilLomba())->klasemen(), false))->html());
 
         $this->assertStringContainsString('sekolah dengan poin terbanyak', (new UnduhanKlasemen((new HasilLomba())->klasemen(), false))->html());
         $this->get('hasil/klasemen')->assertSee('sekolah dengan poin terbanyak');

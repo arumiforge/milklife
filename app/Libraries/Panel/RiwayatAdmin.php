@@ -84,6 +84,8 @@ final class RiwayatAdmin
     public const GABUNG_HASIL   = 'gabung_hasil';
     // Tambah peserta ke heat yang sudah dibagi (F17-02, K331).
     public const TAMBAH_HEAT    = 'tambah_heat';
+    // Babak dikosongkan atau diisi ulang dari peringkat teratas babak sebelumnya (F17-15, K341).
+    public const KOSONGKAN_BABAK = 'kosongkan_babak';
     public const TANPA_ID       = '-';
 
     /**
@@ -128,6 +130,7 @@ final class RiwayatAdmin
         self::CARA_START         => 'Ganti cara start',
         self::GABUNG_HASIL       => 'Gabungkan hasil',
         self::TAMBAH_HEAT        => 'Tambah peserta heat',
+        self::KOSONGKAN_BABAK    => 'Kosongkan atau isi ulang babak',
     ];
 
     /**
@@ -136,7 +139,7 @@ final class RiwayatAdmin
      *
      * ikon-sprite: circle-check hourglass pencil user-x trash-2 upload file-x list-ordered
      * ikon-sprite: merge file-check arrow-left-right download database cloud history
-     * ikon-sprite: image-plus image-minus notebook-pen toggle-right app-window ticket user-plus badge-plus calendar-clock languages archive
+     * ikon-sprite: image-plus image-minus notebook-pen toggle-right app-window ticket user-plus badge-plus calendar-clock languages archive eraser
      *
      * @var array<string, array{0: string, 1: string}> tindakan => [ikon, warna: hijau|kuning|biru|merah|ungu|abu]
      */
@@ -159,6 +162,7 @@ final class RiwayatAdmin
         self::CARA_START       => ['list-ordered', 'biru'],
         self::GABUNG_HASIL     => ['merge', 'hijau'],
         self::TAMBAH_HEAT      => ['user-plus', 'hijau'],
+        self::KOSONGKAN_BABAK  => ['eraser', 'kuning'],
         self::LUNAS          => ['circle-check', 'hijau'],
         self::MENUNGGU       => ['hourglass', 'kuning'],
         self::UBAH           => ['pencil', 'biru'],

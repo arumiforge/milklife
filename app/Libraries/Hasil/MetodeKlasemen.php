@@ -11,6 +11,7 @@ use CodeIgniter\Database\BaseConnection;
  * gabungan, tiap gabungan berisi id kelompok umur, misalnya `[[1,2]]`).
  *
  *     MetodeKlasemen::metode();   // 'medali' atau 'poin'
+ *     MetodeKlasemen::tampilPoin(); // true hanya pada metode Poin (F17-16, K342)
  *     MetodeKlasemen::poin();     // [7, 5, 4, 3, 2, 1, 0, 0]
  *     MetodeKlasemen::gabungan(); // [[1, 2]]; [] bila kosong atau rusak
  *     MetodeKlasemen::susunan();  // `Klasemen::susunan()` dari tabel kelompok_umur
@@ -28,6 +29,16 @@ final class MetodeKlasemen
         $metode = (string) setting('Klasemen.metode');
 
         return array_key_exists($metode, Klasemen::METODE) ? $metode : Klasemen::MEDALI;
+    }
+
+    /**
+     * Kolom poin klasemen tampil? Hanya pada metode Poin (F17-16, K342); pada
+     * metode Medali klasemen cukup menampilkan juara I, II, dan III di semua
+     * tampilan, unduhan, dan panel.
+     */
+    public static function tampilPoin(?string $metode = null): bool
+    {
+        return ($metode ?? self::metode()) === Klasemen::POIN;
     }
 
     /**

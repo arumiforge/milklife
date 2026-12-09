@@ -11,8 +11,9 @@ use App\Libraries\Panel\EksporExcel;
  * Unduhan PDF dan Excel klasemen sekolah (F8-05, K124 butir 8). PDF A4 atau F4
  * tegak berkepala "KLASEMEN SEKOLAH" (F14-04, K241), satu tabel per klasemen
  * kelompok umur (F11-02); Excel satu lembar per
- * klasemen. Kolom poin selalu ada; kalimat susunan klasemen dan cara juara
- * umum ditentukan mengikuti Pengaturan > Hasil (F9-11, F11-02).
+ * klasemen. Kolom poin hanya pada metode Poin (F17-16, K342); kalimat
+ * susunan klasemen dan cara juara umum ditentukan mengikuti Pengaturan >
+ * Hasil (F9-11, F11-02).
  *
  *     $unduhan = new UnduhanKlasemen($hasil->klasemen(true), true);
  *     $unduhan->pdf('f4');
@@ -73,6 +74,7 @@ final class UnduhanKlasemen
         return view('hasil/klasemen_pdf', [
             'klasemen'   => $this->klasemen,
             'publik'     => $this->publik,
+            'poin'       => MetodeKlasemen::tampilPoin(),
             'keterangan' => Klasemen::teksSusunan(MetodeKlasemen::susunan()) . ' ' . Klasemen::keterangan(MetodeKlasemen::metode(), MetodeKlasemen::poin()),
         ], ['saveData' => false]);
     }
@@ -85,9 +87,15 @@ final class UnduhanKlasemen
     public function excel(): EksporExcel
     {
         $judul = self::kolomExcel();
+
+        // Metode Medali: tanpa kolom poin (F17-16, K342).
+        if (! MetodeKlasemen::tampilPoin()) {
+            unset($judul['poin']);
+        }
+
         $kolom = $judul;
 
-        foreach (['peringkat', 'emas', 'perak', 'perunggu', 'jumlah', 'poin'] as $angka) {
+        foreach (array_intersect(['peringkat', 'emas', 'perak', 'perunggu', 'jumlah', 'poin'], array_keys($judul)) as $angka) {
             $kolom[$angka] = ['judul' => $judul[$angka], 'jenis' => 'angka'];
         }
 

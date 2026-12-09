@@ -43,6 +43,13 @@
  * mengosongkan kolom itu di semua heat sekaligus (Rank hanya bila tidak
  * gabungan).
  *
+ * F17-15 (K341): di bagian Peserta babak, tombol Centang semua dan Kosongkan
+ * centang beserta hitungan yang dicentang (F17-17, `admin-hasil-babak.js`,
+ * tersembunyi tanpa skrip), lalu Isi ulang dari babak sebelumnya (babak asal
+ * dan berapa peringkat teratas, peringkat gabungan semua heat) dan
+ * Kosongkan babak; keduanya menghapus peserta lama beserta prestasi dan
+ * heat-nya setelah konfirmasi.
+ *
  * F15-22 (K273): judul kolom (Per., Lint./Urut, Prestasi), nama babak, tanda
  * Final, kode keterangan, dan nama heat memakai label web Pengaturan >
  * Istilah; nilai tersimpan dan teks penjelasan tetap (K273 butir 5).
@@ -58,6 +65,9 @@
  * @var array<string, string>      $galatJadwal galat jadwal babak
  * @var array<string, mixed>       $isianJadwal isian jadwal yang dikembalikan saat ada galat
  * @var array{peserta: int, berhasil: int, berikut: array{nama: string, peserta: int}|null} $infoHapus `HasilLomba::infoHapus()` babak ini
+ * @var list<array{id: int, nama: string, peserta: int}> $sebelum `HasilLomba::babakSebelum()` (F17-15)
+ * @var array<string, string>      $galatIsiUlang galat Isi ulang dari babak sebelumnya
+ * @var array<string, string>      $isianIsiUlang isian Isi ulang yang dikembalikan saat ada galat
  */
 
 use App\Libraries\Hasil\CaraStart;
@@ -73,7 +83,7 @@ use App\Libraries\Hasil\PeringkatGabungan;
 use App\Libraries\Hasil\UrutPeringkat;
 use App\Libraries\Istilah;
 
-// ikon-sprite: arrow-down-wide-narrow triangle-alert
+// ikon-sprite: arrow-down-wide-narrow triangle-alert eraser list-restart list-checks square
 
 $nomor  = $babak['nomor'];
 $beregu = $nomor['jenis'] === 'beregu';
@@ -374,7 +384,12 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
         <?php endif ?>
     </section>
 
-    <details class="group rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="peserta"<?= $hasil === [] ? ' open' : '' ?>>
+    <?php
+    $sebelum       ??= [];
+    $galatIsiUlang ??= [];
+    $isianIsiUlang ??= [];
+    ?>
+    <details class="group rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="peserta"<?= $hasil === [] || $galatIsiUlang !== [] ? ' open' : '' ?>>
         <summary class="<?= $ringkasPanel ?>">
             <span><span class="block text-lg font-bold text-gray-900" id="judul-peserta">Peserta babak</span><span class="block text-sm text-gray-600"><?= count($hasil) ?> <?= $beregu ? 'regu' : 'atlet' ?> ikut babak ini</span></span>
             <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
@@ -385,6 +400,12 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
         <?php else : ?>
             <form action="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/peserta') ?>" method="post" class="mt-4 space-y-4"<?= $hasil === [] ? '' : ' data-konfirmasi="Peserta yang tidak dicentang akan dikeluarkan dari babak ini. Prestasinya di babak ini ikut terhapus." data-konfirmasi-judul="Simpan peserta?" data-konfirmasi-tombol="Simpan peserta" data-konfirmasi-jenis="utama"' ?>>
                 <?= csrf_field() ?>
+                <?php // Pilih banyak sekaligus (F17-17): tampil bila skrip jalan. ?>
+                <div class="flex flex-wrap items-center gap-2" data-pilih-peserta hidden>
+                    <?= komponen('tombol', ['label' => 'Centang semua', 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'list-checks', 'atribut' => ['data-centang-peserta' => 'semua']]) ?>
+                    <?= komponen('tombol', ['label' => 'Kosongkan centang', 'varian' => 'hantu', 'ukuran' => 'kecil', 'ikon' => 'square', 'atribut' => ['data-centang-peserta' => 'kosong']]) ?>
+                    <p class="text-sm font-semibold text-gray-700" role="status" aria-live="polite" data-hitung-peserta></p>
+                </div>
                 <div class="grid gap-x-4 sm:grid-cols-2">
                     <?php foreach ($pilihan as $kunci => $p) : ?>
                         <?php $idKotak = 'peserta-' . substr(md5($kunci), 0, 10); ?>
@@ -399,6 +420,56 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                 </div>
                 <?= komponen('tombol', ['label' => 'Simpan peserta', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'users']) ?>
             </form>
+        <?php endif ?>
+
+        <?php if ($hasil !== [] || $sebelum !== []) : ?>
+            <?php
+            // Kosongkan atau isi ulang babak yang terlanjur terisi (F17-15, K341).
+            $sebutanPeserta = $beregu ? 'regu' : 'atlet';
+            $akibat         = ($hasil === [] ? '' : 'Ada ' . count($hasil) . ' ' . $sebutanPeserta . ' di babak ini. Semuanya dikeluarkan beserta prestasi, peringkat, heat, dan lintasannya; kunci daftar heat dibuka. ')
+                . ($terbit ? 'Hasil nomor ini sudah terbit, jadi perubahan langsung tampil untuk umum. ' : '');
+            $dariPilih      = (string) ($isianIsiUlang['dari_babak'] ?? ($sebelum === [] ? '' : $sebelum[array_key_last($sebelum)]['id']));
+            ?>
+            <div class="mt-5 space-y-4 border-t border-gray-200 pt-4" id="isi-ulang" data-isi-ulang>
+                <div>
+                    <h3 class="text-base font-bold text-gray-900">Kosongkan atau isi ulang babak</h3>
+                    <p class="mt-1 text-sm text-gray-600">Untuk babak yang terlanjur terisi peserta yang salah. Peserta lama dikeluarkan beserta prestasi dan heat-nya, lalu babak bisa diisi lagi dari peringkat terbaik babak sebelumnya. Peringkat babak yang dibagi beberapa heat dihitung dari prestasi semua heat. Foto lembar juri tetap tersimpan.</p>
+                </div>
+                <?php if ($sebelum !== []) : ?>
+                    <form action="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/isi-ulang') ?>" method="post" class="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3" novalidate
+                        data-konfirmasi="<?= esc($akibat . 'Babak ' . $babak['nama'] . ' lalu diisi peringkat teratas babak asal yang dipilih.', 'attr') ?>" data-konfirmasi-judul="Isi ulang <?= esc($babak['nama'], 'attr') ?>?" data-konfirmasi-tombol="Isi ulang" data-konfirmasi-jenis="<?= $hasil === [] ? 'utama' : 'bahaya' ?>">
+                        <?= csrf_field() ?>
+                        <div>
+                            <label for="isi-ulang-dari" class="<?= kelas_label() ?>">Lolos dari babak</label>
+                            <select class="<?= kelas_isian(isset($galatIsiUlang['dari_babak'])) ?>" id="isi-ulang-dari" name="dari_babak"<?= isset($galatIsiUlang['dari_babak']) ? ' aria-invalid="true" aria-describedby="isi-ulang-dari-galat"' : '' ?>>
+                                <?php foreach ($sebelum as $b) : ?>
+                                    <option value="<?= $b['id'] ?>"<?= $dariPilih === (string) $b['id'] ? ' selected' : '' ?>><?= esc(Istilah::babak($b['nama'])) ?> (<?= $b['peserta'] ?> <?= $sebutanPeserta ?>)</option>
+                                <?php endforeach ?>
+                            </select>
+                            <?php if (isset($galatIsiUlang['dari_babak'])) : ?><p id="isi-ulang-dari-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galatIsiUlang['dari_babak']) ?></p><?php endif ?>
+                        </div>
+                        <div>
+                            <label for="isi-ulang-lolos" class="<?= kelas_label() ?>">Peringkat teratas yang lolos</label>
+                            <input type="number" min="1" max="999" inputmode="numeric" class="<?= kelas_isian(isset($galatIsiUlang['jumlah_lolos'])) ?>" id="isi-ulang-lolos" name="jumlah_lolos" placeholder="Misalnya 8" value="<?= esc((string) ($isianIsiUlang['jumlah_lolos'] ?? ''), 'attr') ?>"<?= isset($galatIsiUlang['jumlah_lolos']) ? ' aria-invalid="true" aria-describedby="isi-ulang-lolos-galat"' : ' aria-describedby="isi-ulang-lolos-bantu"' ?>>
+                            <?php if (isset($galatIsiUlang['jumlah_lolos'])) : ?>
+                                <p id="isi-ulang-lolos-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galatIsiUlang['jumlah_lolos']) ?></p>
+                            <?php else : ?>
+                                <p id="isi-ulang-lolos-bantu" class="mt-1.5 text-sm text-gray-600">Peringkat sama di batas ikut lolos.</p>
+                            <?php endif ?>
+                        </div>
+                        <div>
+                            <?= komponen('tombol', ['label' => 'Isi ulang dari babak sebelumnya', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'list-restart']) ?>
+                        </div>
+                    </form>
+                <?php endif ?>
+                <?php if ($hasil !== []) : ?>
+                    <form action="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/kosongkan') ?>" method="post" data-kosongkan-babak
+                        data-konfirmasi="<?= esc($akibat . 'Babak ' . $babak['nama'] . ' tetap ada tanpa peserta.', 'attr') ?>" data-konfirmasi-judul="Kosongkan <?= esc($babak['nama'], 'attr') ?>?" data-konfirmasi-tombol="Kosongkan babak" data-konfirmasi-jenis="bahaya">
+                        <?= csrf_field() ?>
+                        <?= komponen('tombol', ['label' => 'Kosongkan babak', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ikon' => 'eraser']) ?>
+                    </form>
+                <?php endif ?>
+            </div>
         <?php endif ?>
     </details>
 

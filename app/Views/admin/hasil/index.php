@@ -9,26 +9,36 @@
  * @var list<string>       $hari       'Y-m-d' yang punya babak (tombol Buku Hasil per hari, F15-15)
  * @var bool               $adaTerbit  ada nomor yang hasilnya terbit
  * @var bool               $adaNomor   ada nomor lomba sebelum disaring
- * @var array{hari: string, keadaan: string, cari: string} $saringan `HasilController::saringanNomor()` (F15-34)
+ * @var array{hari: string, sesi: string, keadaan: string, cari: string} $saringan `HasilController::saringanNomor()` (F15-34)
+ * @var list<array{id: int, tanggal: string, keterangan: string, jam: string, nomor: int}> $sesi `SesiLomba::semua()` (F17-19)
  * @var array{semua: int, belum: int, diisi: int, terbit: int} $jumlah jumlah nomor per keadaan setelah saringan hari dan cari
  *
  * Saringan (F15-34, K304 butir 3): formulir GET hari dan cari (kueri tetap di
  * alamat, jadi tetap sama setelah kembali dari satu nomor), dan tombol keadaan
  * berjumlah (Semua, Belum diisi, Diisi belum terbit, Terbit) yang membawa
  * saringan hari dan cari.
+ *
+ * Saringan Sesi (F17-19, K344): sesi lomba Jadwal pertandingan (misalnya
+ * Sesi 1 Pagi, Sesi 2 Sore); bila hari dipilih, hanya sesi hari itu. Tampil
+ * bila ada sesi.
  */
 
 use App\Controllers\Admin\HasilController;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
+use App\Libraries\Hasil\SesiLomba;
 
 // ikon-sprite: trophy chevron-right triangle-alert settings book-open download search filter-x
 $adaNomor ??= $kelompokUmur !== [];
-$saringan ??= ['hari' => '', 'keadaan' => '', 'cari' => ''];
-$tersaring = $saringan['hari'] !== '' || $saringan['keadaan'] !== '' || $saringan['cari'] !== '';
-// Alamat saringan dengan keadaan tertentu; hari dan cari tetap.
+$saringan ??= ['hari' => '', 'sesi' => '', 'keadaan' => '', 'cari' => ''];
+$saringan += ['sesi' => ''];
+$sesi     ??= [];
+$tersaring = $saringan['hari'] !== '' || $saringan['sesi'] !== '' || $saringan['keadaan'] !== '' || $saringan['cari'] !== '';
+// Pilihan Sesi: sesi hari terpilih, atau semua sesi dengan nama harinya.
+$pilihSesi = array_values(array_filter($sesi, static fn (array $s): bool => $saringan['hari'] === '' || $s['tanggal'] === $saringan['hari']));
+// Alamat saringan dengan keadaan tertentu; hari, sesi, dan cari tetap.
 $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
-    $kueri = array_filter(['hari' => $saringan['hari'], 'keadaan' => $keadaan, 'cari' => $saringan['cari']], static fn (string $v): bool => $v !== '');
+    $kueri = array_filter(['hari' => $saringan['hari'], 'sesi' => $saringan['sesi'], 'keadaan' => $keadaan, 'cari' => $saringan['cari']], static fn (string $v): bool => $v !== '');
 
     return site_url('admin/hasil') . ($kueri === [] ? '' : '?' . http_build_query($kueri, '', '&', PHP_QUERY_RFC3986)) . '#saring-hasil';
 };
@@ -76,7 +86,7 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
                 <?php if ($saringan['keadaan'] !== '') : ?>
                     <input type="hidden" name="keadaan" value="<?= esc($saringan['keadaan'], 'attr') ?>">
                 <?php endif ?>
-                <div class="lg:col-span-4">
+                <div class="<?= $sesi === [] ? 'lg:col-span-4' : 'lg:col-span-2' ?>">
                     <label for="saring-hasil-hari" class="<?= kelas_label() ?>">Hari</label>
                     <select id="saring-hasil-hari" name="hari" class="<?= kelas_isian() ?>">
                         <option value="">Semua hari</option>
@@ -85,6 +95,18 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
                         <?php endforeach ?>
                     </select>
                 </div>
+                <?php if ($sesi !== []) : ?>
+                    <div class="lg:col-span-2">
+                        <label for="saring-hasil-sesi" class="<?= kelas_label() ?>">Sesi</label>
+                        <select id="saring-hasil-sesi" name="sesi" class="<?= kelas_isian() ?>" data-saring-sesi>
+                            <option value="">Semua sesi</option>
+                            <?php foreach ($pilihSesi as $s) : ?>
+                                <?php $kunciSesi = 'sesi-' . $s['nomor']; ?>
+                                <option value="<?= esc($kunciSesi, 'attr') ?>"<?= $saringan['sesi'] === $kunciSesi ? ' selected' : '' ?>><?= esc(($s['keterangan'] !== '' ? $s['keterangan'] : SesiLomba::nama($s)) . ($saringan['hari'] === '' ? ' · ' . JadwalPertandingan::namaHari($s['tanggal']) : ' · mulai ' . SesiLomba::tulisJam($s['jam']))) ?></option>
+                            <?php endforeach ?>
+                        </select>
+                    </div>
+                <?php endif ?>
                 <div class="lg:col-span-5">
                     <label for="saring-hasil-cari" class="<?= kelas_label() ?>">Cari nomor atau kode</label>
                     <input type="search" id="saring-hasil-cari" name="cari" value="<?= esc($saringan['cari'], 'attr') ?>" maxlength="60" placeholder="Misalnya lari 60, KU 10, atau 112" class="<?= kelas_isian() ?>">

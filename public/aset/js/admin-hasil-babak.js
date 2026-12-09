@@ -19,7 +19,46 @@
  *   tersimpan setelah Simpan hasil (F17-07).
  * - Tanpa skrip tombol tetap tersembunyi dan formulir dikirim biasa; server
  *   memberi tahu peringkat berbeda sesudah simpan.
+ * - Peserta babak (F17-17): tombol `[data-centang-peserta]` Centang semua
+ *   dan Kosongkan centang untuk semua kotak `peserta[]`, dengan hitungan
+ *   yang dicentang di `[data-hitung-peserta]`. Berjalan juga saat babak
+ *   belum punya peserta.
  */
+(function () {
+    'use strict';
+
+    var alat = document.querySelector('[data-pilih-peserta]');
+    var form = alat ? alat.closest('form') : null;
+    if (!form) {
+        return;
+    }
+    var kotak = form.querySelectorAll('input[type="checkbox"][name="peserta[]"]');
+    var hitung = alat.querySelector('[data-hitung-peserta]');
+
+    function tulisHitung() {
+        var jumlah = 0;
+        Array.prototype.forEach.call(kotak, function (k) {
+            jumlah += k.checked ? 1 : 0;
+        });
+        if (hitung) {
+            hitung.textContent = jumlah + ' dari ' + kotak.length + ' dicentang';
+        }
+    }
+
+    alat.hidden = false;
+    Array.prototype.forEach.call(alat.querySelectorAll('[data-centang-peserta]'), function (tombol) {
+        tombol.addEventListener('click', function () {
+            var centang = tombol.getAttribute('data-centang-peserta') === 'semua';
+            Array.prototype.forEach.call(kotak, function (k) {
+                k.checked = centang;
+            });
+            tulisHitung();
+        });
+    });
+    form.addEventListener('change', tulisHitung);
+    tulisHitung();
+}());
+
 (function () {
     'use strict';
 
