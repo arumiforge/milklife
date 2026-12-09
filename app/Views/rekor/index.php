@@ -36,7 +36,6 @@ $kelasChip = 'inline-flex min-h-11 items-center rounded-full border border-gray-
     'inggris' => 'Records',
     'judul'   => 'Rekor kejuaraan',
     'ikon'    => 'trophy',
-    'teks'    => 'Prestasi terbaik ' . $namaAcara . ' per kelompok umur dan nomor lomba, dicatat mulai Seri 2.',
     'jejak'   => [['Beranda', site_url('/')], ['Hasil', site_url('hasil')], ['Rekor kejuaraan']],
 ], ['saveData' => false]) ?>
 
@@ -47,12 +46,9 @@ $kelasChip = 'inline-flex min-h-11 items-center rounded-full border border-gray-
                 'gambar' => 'gambar/keadaan/kosong-hasil.webp',
                 'ikon'   => 'hourglass',
                 'judul'  => 'Belum ada rekor',
-                'teks'   => 'Rekor tercatat setelah hasil Final diterbitkan panitia. Buka lagi halaman ini nanti.',
                 'aksi'   => komponen('tombol', ['label' => 'Lihat hasil lomba', 'href' => site_url('hasil'), 'varian' => 'kedua', 'ikon' => 'arrow-left']),
             ]) ?>
         </div>
-    <?php else : ?>
-        <?= view('seri/_keterangan', ['isi' => '<p>Rekor dicatat per spesifikasi alat dan cara pencatatan waktu. Rekor waktu tangan (dengan stopwatch) dan waktu elektronik dicatat terpisah.</p>'], ['saveData' => false]) ?>
     <?php endif ?>
 
     <?php if (count($kelompok) > 1) : ?>

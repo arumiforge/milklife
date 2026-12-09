@@ -12,7 +12,7 @@
  * layar lg, tegak di layar lebih kecil (tanpa geser samping). Tiap tahap
  * diberi lencana keadaannya: sudah lewat, sedang berlangsung, berikutnya
  * (disorot), atau akan datang. Di bawahnya pengingat membawa bukti
- * pendaftaran cetak.
+ * pendaftaran cetak (judul saja; penjelasannya di Bantuan).
  *
  * @var list<array<string, mixed>> $tahap lihat `App\Libraries\TahapBerikutnya::susun()`
  */
@@ -37,7 +37,6 @@ $gaya = [
     <div id="jadwal" class="mx-auto max-w-screen-xl scroll-mt-20 px-4 py-12 sm:py-16">
         <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris>What's Next</p>
         <h2 id="judul-tahap-berikutnya" class="judul-keterangan mt-2">Tahap berikutnya</h2>
-        <p class="mt-3 max-w-3xl text-lg text-gray-600">Pendaftaran sudah ditutup. Ini tahap untuk sekolah yang sudah terdaftar.</p>
 
         <ol class="mt-8 grid lg:auto-cols-fr lg:grid-flow-col" data-deret-tahap>
             <?php foreach ($tahap as $nomor => $t) : ?>
@@ -70,10 +69,7 @@ $gaya = [
 
         <div class="mt-8 flex flex-col gap-4 rounded-2xl border border-gray-200 bg-oranye-50 p-5 sm:flex-row sm:items-center" role="note" data-pengingat-cetak>
             <span class="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-oranye-500 text-white" aria-hidden="true"><?= ikon('printer', 'size-6') ?></span>
-            <div class="min-w-0 flex-1">
-                <p class="font-bold text-gray-900"><?= esc(InfoPeserta::CETAK_JUDUL) ?></p>
-                <p class="mt-1 text-gray-700"><?= esc(InfoPeserta::CETAK_TEKS) ?></p>
-            </div>
+            <p class="min-w-0 flex-1 font-bold text-gray-900"><?= esc(InfoPeserta::CETAK_JUDUL) ?></p>
             <?= komponen('tombol', ['label' => 'Cetak bukti di Cek Pendaftaran', 'href' => site_url('cek-pendaftaran'), 'varian' => 'kedua', 'ikon' => 'search']) ?>
         </div>
     </div>

@@ -50,8 +50,12 @@
  *   `pengaturan.lama` detik (urutan dan pilihan dari Pengaturan > Videotron).
  * - **Hasil satu hari** (`/layar/hari/<tanggal>`, F17-06, K335): semua hasil
  *   terbit hari itu dipotong per 8 baris dan diputar seperti papan putar,
- *   dengan **transisi** (`pengaturan.transisi`: judul dan bilah masuk
- *   bergantian; tanpa gerak bila peramban meminta gerak dikurangi).
+ *   dengan **transisi** (`pengaturan.transisi`, F17-33, K359): bilah slide
+ *   lama menghilang satu per satu dari bawah ke atas (jeda 50 ms, 200 ms per
+ *   bilah; judul kolom lalu judul terakhir), lalu slide baru muncul dari atas
+ *   ke bawah (judul dan judul kolom dulu, jeda 70 ms, 260 ms per bilah).
+ *   Slide 8 bilah: keluar ±0,65 detik, masuk ±0,9 detik. Tanpa gerak dan
+ *   tanpa fase keluar bila peramban meminta gerak dikurangi.
  *   `?putar=0` mematikan pergantian otomatis; slide hanya pindah dengan tombol.
  *   `?halaman=` = slide awal.
  * - **Pratinjau** (`?pratinjau=1` atau `data-pratinjau`, gambar kecil di

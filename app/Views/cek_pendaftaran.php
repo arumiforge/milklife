@@ -45,7 +45,7 @@ $jendelaKeputusan = JendelaKeputusan::aktif();
 
 <?= $this->section('isi') ?>
 <?= view('tata_letak/_bilah_kemajuan_tw', [], ['saveData' => false]) ?>
-<?= view('tata_letak/_judul_halaman_tw', ['inggris' => 'Check Your Entry', 'judul' => 'Cek Pendaftaran', 'ikon' => 'search', 'gambar' => 'judul/cek-pendaftaran.webp', 'teks' => 'Masukkan NPSN atau ID pendaftaran untuk melihat data atlet, biaya, dan status pembayaran sekolah Anda.'], ['saveData' => false]) ?>
+<?= view('tata_letak/_judul_halaman_tw', ['inggris' => 'Check Your Entry', 'judul' => 'Cek Pendaftaran', 'ikon' => 'search', 'gambar' => 'judul/cek-pendaftaran.webp'], ['saveData' => false]) ?>
 
 <div class="halaman-cek mx-auto max-w-5xl px-4 pb-12">
     <?php if (! $siap) : ?>
@@ -54,7 +54,6 @@ $jendelaKeputusan = JendelaKeputusan::aktif();
                 'gambar' => 'gambar/keadaan/pendaftaran-tutup.webp',
                 'ikon'   => 'hourglass',
                 'judul'  => 'Cek pendaftaran belum bisa dipakai',
-                'teks'   => 'Panitia masih menyiapkan pendaftaran. Coba buka halaman ini lagi nanti.',
                 'aksi'   => komponen('tombol', ['label' => 'Kembali ke beranda', 'href' => site_url('/'), 'varian' => 'kedua', 'ikon' => 'arrow-left']),
             ]) ?>
         </div>
@@ -62,10 +61,9 @@ $jendelaKeputusan = JendelaKeputusan::aktif();
         <form class="cek-formulir relative -mt-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-angkat sm:p-6" method="get" action="<?= site_url('cek-pendaftaran') ?>" role="search">
             <label class="<?= K::LABEL ?>" for="kode">NPSN atau ID pendaftaran</label>
             <div class="flex flex-wrap gap-2">
-                <input class="<?= K::ISIAN ?><?= $galat !== null ? ' is-invalid' : '' ?> !w-auto min-w-0 flex-1 text-lg" type="text" id="kode" name="kode" value="<?= esc($kode) ?>" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="kode-keterangan<?= $galat !== null ? ' kode-galat' : '' ?>"<?= $galat !== null ? ' aria-invalid="true"' : '' ?>>
+                <input class="<?= K::ISIAN ?><?= $galat !== null ? ' is-invalid' : '' ?> !w-auto min-w-0 flex-1 text-lg" type="text" id="kode" name="kode" value="<?= esc($kode) ?>" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" required<?= $galat !== null ? ' aria-describedby="kode-galat" aria-invalid="true"' : '' ?>>
                 <button class="<?= K::UTAMA_BESAR ?>" type="submit"><?= ikon('search', 'size-5') ?> Cari</button>
             </div>
-            <div class="<?= K::BANTU ?>" id="kode-keterangan" data-tanpa-salin>NPSN menampilkan semua pendaftaran sekolah itu. ID pendaftaran (contoh MAC2A0000126) menampilkan satu pendaftaran.</div>
             <?php if ($turnstile !== null) : ?>
                 <div class="cf-turnstile mt-3" data-sitekey="<?= esc($turnstile['kunci_situs'], 'attr') ?>" data-action="<?= esc($turnstile['aksi'], 'attr') ?>" data-language="id"></div>
             <?php endif ?>

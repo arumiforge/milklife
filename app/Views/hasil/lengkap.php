@@ -58,7 +58,6 @@ $labelTab = static function (string $tanggal): array {
     'judul'   => 'Hasil Lengkap',
     'ikon'    => 'trophy',
     'gambar'  => 'judul/hasil.webp',
-    'teks'    => 'Hasil lomba yang sudah diterbitkan panitia per hari, sama dengan Buku Hasil.',
     'jejak'   => [['Beranda', site_url('/')], ['Hasil', site_url('hasil')], ['Hasil Lengkap']],
     // Isi PDF: dengan percobaan atau hanya hasil terbaik, juga untuk tombol per hari (F17-31, K357).
     'aksi'    => $data['event'] === [] ? null : '<div class="flex flex-wrap items-center gap-2" id="unduh-buku-publik">'
@@ -77,7 +76,6 @@ $labelTab = static function (string $tanggal): array {
                 'gambar' => 'gambar/keadaan/kosong-hasil.webp',
                 'ikon'   => 'hourglass',
                 'judul'  => 'Hasil belum diterbitkan',
-                'teks'   => 'Panitia belum menerbitkan hasil lomba. Hasil tiap nomor tampil di sini setelah diumumkan.',
                 'aksi'   => komponen('tombol', ['label' => 'Ke halaman Hasil', 'href' => site_url('hasil'), 'varian' => 'kedua', 'ikon' => 'arrow-left']),
             ]) ?>
         </div>
@@ -119,7 +117,6 @@ $labelTab = static function (string $tanggal): array {
                     'gambar' => 'gambar/keadaan/kosong-hasil.webp',
                     'ikon'   => 'hourglass',
                     'judul'  => 'Belum ada hasil di hari ini',
-                    'teks'   => 'Hasil lomba hari ini tampil di sini setelah diterbitkan panitia. Pilih hari lain untuk melihat hasil yang sudah ada.',
                 ]) ?>
             </div>
         <?php else : ?>
@@ -181,10 +178,9 @@ $labelTab = static function (string $tanggal): array {
                 </aside>
 
                 <div class="min-w-0 space-y-3">
-                    <?= view('hasil/lembar_resmi/_bingkai', ['label' => 'Kop Hasil Lengkap' . $hariIni, 'isi' => $kop, 'lebar' => true], ['saveData' => false]) ?>
+                    <?= view('hasil/lembar_resmi/_bingkai', ['label' => 'Kop Hasil Lengkap' . $hariIni, 'isi' => $kop, 'lebar' => true, 'petunjuk' => false], ['saveData' => false]) ?>
 
                     <?php // Satu nomor satu bagian buka-tutup, tertutup bawaan (F17-12). ?>
-                    <p class="flex items-center gap-2 text-sm text-gray-600 md:hidden" data-petunjuk-geser><?= ikon('move-horizontal', 'size-4 shrink-0') ?>Ketuk nomor untuk membuka hasilnya. Geser lembar ke samping untuk melihat semua kolom.</p>
                     <ol class="space-y-3" aria-label="Hasil per nomor<?= esc($hariIni, 'attr') ?>" data-daftar-event>
                         <?php foreach ($event as $e) : ?>
                             <li data-event-lengkap="<?= (int) $e['id'] ?>">

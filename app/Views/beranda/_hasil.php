@@ -99,7 +99,7 @@ $namaNomor = static fn (string $nama): string => (string) preg_replace_callback(
                         <p class="text-sm font-semibold text-oranye-700"><?= esc($ku($n['kelompok_umur'])) ?></p>
                         <h4 class="text-lg font-bold text-primary-900"><?= esc($namaNomor($n['nama'])) ?></h4>
                         <?php if ($n['juara'] === []) : ?>
-                            <p class="mt-2 text-sm text-gray-600">Juara belum ditetapkan. Lihat hasil semua babak.</p>
+                            <p class="mt-2 text-sm text-gray-600">Juara belum ditetapkan.</p>
                         <?php else : ?>
                             <?= view('hasil/_juara_kartu', ['juara' => $n['juara'], 'beregu' => $n['beregu']], ['saveData' => false]) ?>
                         <?php endif ?>

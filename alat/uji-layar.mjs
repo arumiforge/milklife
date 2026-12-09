@@ -19,7 +19,8 @@
 // daftar atlet dan bilah sisa, sedikit baris tanpa bilah kosong, DNF merah
 // tanpa Q dan CR, tidak berganti sendiri, data baru tidak memindah slide,
 // tampilan kosong berkepala lengkap dengan keterangan besar; rangkaian hasil
-// satu hari (/layar/hari, F17-06, K335): tombol remote presentasi, transisi,
+// satu hari (/layar/hari, F17-06, K335): tombol remote presentasi, transisi
+// (keluar dari bawah ke atas, masuk dari atas ke bawah, K359),
 // jeda P, dan ?putar=0; pilihan rasio
 // (`data-rasio`) dan `?rasio=`; pratinjau `?pratinjau=1` tanpa pengambilan
 // berkala; daftar `/layar` ringkas (F15-28, K301): tanpa bingkai saat dibuka
@@ -634,6 +635,53 @@ async function ujiHari(peramban, alamat) {
     await manual.halaman.keyboard.press('PageDown');
     if ((await manual.halaman.evaluate(() => window.layarUji.indeks())) !== 1) masalah.push('?putar=0: Page Down tidak memindah slide');
     await manual.konteks.close();
+
+    // Transisi bergerak (gerak tidak dikurangi, F17-33, K359): bilah hilang dari bawah ke atas
+    // (judul kolom lalu judul terakhir), lalu slide baru muncul dari atas ke bawah.
+    const gerak = await peramban.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
+    const hg = await gerak.newPage();
+    const galatGerak = [];
+    hg.on('pageerror', (g) => galatGerak.push('skrip: ' + g.message));
+    await hg.goto(alamat + '/layar/hari?putar=0', { waitUntil: 'load' });
+    await hg.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
+    await hg.evaluate(() => document.fonts.ready);
+    const urutan = (kelas) => hg.evaluate((k) => {
+        const tunda = (e) => parseFloat(getComputedStyle(e).animationDelay);
+        const bilah = [...document.querySelectorAll('#layar .vt-bilah')];
+        return {
+            kelas: document.querySelector('#layar .vt-slide').classList.contains(k),
+            nama: bilah.length ? getComputedStyle(bilah[0]).animationName : '',
+            judul: tunda(document.querySelector('#layar .vt-judul')),
+            kolom: tunda(document.querySelector('#layar .vt-judul-kolom')),
+            bilah: bilah.map(tunda),
+        };
+    }, kelas);
+    await hg.keyboard.press('PageDown');
+    const keluar = await urutan('vt-keluar');
+    if (!keluar.kelas || keluar.nama !== 'vt-keluar' || !(await hg.evaluate(() => window.layarUji.keluar()))) masalah.push(`transisi keluar tidak berjalan: ${JSON.stringify(keluar)}`);
+    else if (keluar.bilah.at(-1) !== 0 || keluar.bilah.some((t, i) => i > 0 && t >= keluar.bilah[i - 1]) || keluar.kolom <= keluar.bilah[0] || keluar.judul <= keluar.kolom) masalah.push(`transisi keluar bukan dari bawah ke atas: ${JSON.stringify(keluar)}`);
+    if ((await hg.evaluate(() => window.layarUji.indeks())) !== 1) masalah.push('transisi: indeks tidak langsung pindah');
+    // Tombol ditekan lagi selama fase keluar: hanya tujuan yang berganti.
+    await hg.keyboard.press('PageDown');
+    await hg.waitForFunction(() => !window.layarUji.keluar(), null, { timeout: 3000 });
+    const tiba = await urutan('vt-masuk');
+    if (!tiba.kelas || tiba.nama !== 'vt-masuk') masalah.push(`transisi masuk tidak berjalan: ${JSON.stringify(tiba)}`);
+    else if (tiba.judul !== 0 || tiba.kolom <= tiba.judul || tiba.bilah[0] <= tiba.kolom || tiba.bilah.some((t, i) => i > 0 && t <= tiba.bilah[i - 1])) masalah.push(`transisi masuk bukan dari atas ke bawah: ${JSON.stringify(tiba)}`);
+    if ((await hg.evaluate(() => window.layarUji.indeks())) !== 2) masalah.push('transisi: tombol selama fase keluar tidak mengganti tujuan');
+    // Setelah transisi selesai: semua tampak, tanpa masalah tata letak.
+    await hg.waitForTimeout(1300);
+    if ((await hg.evaluate(() => getComputedStyle([...document.querySelectorAll('#layar .vt-bilah')].at(-1)).opacity)) !== '1') masalah.push('transisi: bilah terakhir tidak tampak setelah masuk');
+    for (const m of await hg.evaluate(periksaHalaman)) masalah.push(`setelah transisi: ${m}`);
+    masalah.push(...galatGerak);
+    if (process.env.LAYAR_GAMBAR) {
+        await hg.keyboard.press('PageDown');
+        await hg.waitForTimeout(400);
+        await hg.screenshot({ path: join(process.env.LAYAR_GAMBAR, 'transisi-keluar.png') });
+        await hg.waitForFunction(() => !window.layarUji.keluar(), null, { timeout: 3000 });
+        await hg.waitForTimeout(350);
+        await hg.screenshot({ path: join(process.env.LAYAR_GAMBAR, 'transisi-masuk.png') });
+    }
+    await gerak.close();
     return masalah;
 }
 
@@ -810,7 +858,7 @@ async function utama() {
             }
         }
         lapor('tampilan tetap (judul tanpa heat, 8 bilah berkotak, DNF merah, tidak berganti sendiri, data baru, kosong berkepala)', await ujiTetap(peramban, alamat));
-        lapor('hasil satu hari (Page Down/Up, Spasi, panah, transisi, P jeda, ?putar=0)', await ujiHari(peramban, alamat));
+        lapor('hasil satu hari (Page Down/Up, Spasi, panah, transisi keluar bawah-ke-atas dan masuk atas-ke-bawah, P jeda, ?putar=0)', await ujiHari(peramban, alamat));
         lapor('rasio (16:9 tidak meregang, pilihan dan ?rasio=, penuh, 4:3, 9:16)', await ujiRasio(peramban, alamat));
         lapor('pratinjau (tanpa pengambilan berkala; daftar tanpa bingkai, tab hari, cari, Pratinjau satu acara)', await ujiPratinjau(peramban, alamat, server));
         const lama = await ujiLama(peramban, alamat);

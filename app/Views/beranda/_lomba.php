@@ -33,8 +33,8 @@
  * dan bisa disembunyikan seluruhnya, sehingga hanya kepala KU yang tersisa;
  * tanpa skrip. Setelah ditutup dan di mode arsip (K302 butir 1) tertutup
  * bawaan dengan ringkasan "Lihat nomor lomba" dan jumlah nomornya, dan biaya
- * individu, biaya regu, serta kalimat biaya di pengantar tidak ditulis walau
- * sakelar biaya menyala.
+ * individu serta biaya regu tidak ditulis walau sakelar biaya menyala. Tanpa
+ * kalimat pengantar di bawah judul (penjelasannya di Bantuan).
  *
  * Nomor individu dibagi dua kolom berkepala **Putra** dan **Putri**, jadi
  * nama nomor tidak lagi berakhiran putra/putri. Nomor individu campuran dan
@@ -44,9 +44,9 @@
  * kolom Putra dan Putri serta baris satu jenis kelamin memakai gambar putra atau
  * putri G14-01 bila ada (K243), baris gabungan putra dan putri memakai gambar lama.
  *
- * @var bool|null $arsip   mode arsip (F15-03): judul "The Races", pengantar tanpa ajakan mendaftar, tanpa biaya
+ * @var bool|null $arsip   mode arsip (F15-03): judul "The Races", tanpa biaya
  * @var bool|null $ditutup pendaftaran sudah ditutup: kotak "Pendaftaran sudah ditutup"
- *     (`data-sorot-tutup="lomba"`) di bawah pengantar, tanpa kalimat "saat Anda mendaftar" (F12-04, K199)
+ *     (`data-sorot-tutup="lomba"`) di bawah judul, judul saja (F12-04, K199)
  */
 
 use App\Libraries\IlustrasiBeranda;
@@ -150,23 +150,10 @@ $kartuKu = gambar_opsional('beranda/kartu-ku.webp', ['class' => 'pointer-events-
     <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16">
         <p class="judul-tampilan" lang="en" aria-hidden="true" data-judul-inggris><?= $arsip ? 'The Races' : 'Choose Your Race' ?></p>
         <h2 id="judul-lomba" class="judul-keterangan mt-2">Kelompok umur dan nomor lomba</h2>
-        <p class="mt-3 max-w-3xl text-lg text-gray-600" data-lomba-pengantar>
-            Kelompok umur ditentukan dari tahun lahir atlet.
-            <?php if ($tampilkanBiaya) : ?>
-                Biaya individu dihitung per atlet untuk tiap nomor yang diikuti. Biaya beregu dihitung per regu. Satu sekolah boleh mendaftarkan lebih dari satu regu di satu nomor beregu.
-            <?php elseif ($arsip) : ?>
-                Ini kelompok umur dan nomor yang dilombakan di seri ini.
-            <?php elseif (! $ditutup) : ?>
-                Rincian biaya tampil di langkah pembayaran saat Anda mendaftar.
-            <?php endif ?>
-        </p>
         <?php if ($ditutup) : ?>
             <div class="mx-auto mt-6 flex max-w-3xl items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4 sm:items-center" role="note" data-sorot-tutup="lomba">
                 <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-900 text-white" aria-hidden="true"><?= ikon('lock', 'size-5') ?></span>
-                <div class="min-w-0">
-                    <p class="font-bold text-primary-900"><?= esc(App\Libraries\InfoPeserta::TUTUP_JUDUL) ?></p>
-                    <p class="mt-0.5 text-gray-700">Daftar ini untuk informasi. Atlet tidak bisa ditambah lagi, tetapi atlet yang berhalangan bisa digantikan atlet lain lewat panitia.</p>
-                </div>
+                <p class="min-w-0 font-bold text-primary-900"><?= esc(App\Libraries\InfoPeserta::TUTUP_JUDUL) ?></p>
             </div>
         <?php endif ?>
 
@@ -222,7 +209,7 @@ $kartuKu = gambar_opsional('beranda/kartu-ku.webp', ['class' => 'pointer-events-
                         <?php foreach ($ku['pilihan'] as $teksPilihan) : ?>
                             <p class="mt-3 flex items-start gap-2 rounded-xl bg-langit-100 p-3 text-sm text-primary-900" data-lomba-pilih-ku>
                                 <?= ikon('signpost', 'mt-0.5 size-4') ?>
-                                <span><?= esc($teksPilihan) ?>. Pilih kelompok umurnya saat mendaftar.</span>
+                                <span><?= esc($teksPilihan) ?>.</span>
                             </p>
                         <?php endforeach; ?>
                     </div>

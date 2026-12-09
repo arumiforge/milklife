@@ -1690,7 +1690,7 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     height: 16cqh;
     display: flex;
     flex-direction: column;
-    gap: 0.3cqh;
+    gap: 0.6cqh;
     align-items: center;
     justify-content: center;
 }
@@ -1934,34 +1934,31 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     .vt-judul { max-width: 96cqw; font-size: calc(min(4cqh, 6cqw) * var(--skala)); }
     .vt-sub-judul { max-width: 96cqw; font-size: calc(min(1.9cqh, 3.2cqw) * var(--skala)); }
 }
-/* Transisi rangkaian hasil satu hari (F17-06, K335): `layar.js` memasang
-   `.vt-masuk` saat slide berganti; judul masuk lalu bilah bergantian. */
-@keyframes vt-judul-masuk {
-    from { opacity: 0; transform: translateY(-1.5cqh); }
+/* Transisi rangkaian hasil satu hari (F17-06, K335; urutan F17-33, K359).
+   `layar.js` memberi tiap elemen `--vt-urut` (judul 0, judul kolom dan
+   keterangan kosong 1, bilah 2, 3, …) dan slide `--vt-maks` (urutan bilah
+   terakhir). `.vt-keluar`: bilah hilang dari bawah ke atas, jeda 50 ms,
+   200 ms per bilah, judul terakhir (`KELUAR_JEDA`, `KELUAR_LAMA`).
+   `.vt-masuk`: muncul dari atas ke bawah, jeda 70 ms, 260 ms per bilah.
+   Gerak dikurangi: tanpa animasi (layar.js juga melewati fase keluar). */
+@keyframes vt-masuk {
+    from { opacity: 0; transform: translateY(-1.2cqh); }
     to { opacity: 1; transform: none; }
 }
-@keyframes vt-bilah-masuk {
-    from { opacity: 0; transform: translateX(6cqw); }
-    to { opacity: 1; transform: none; }
+@keyframes vt-keluar {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(1.2cqh); }
 }
-.vt-slide.vt-masuk .vt-judul,
-.vt-slide.vt-masuk .vt-sub-judul { animation: vt-judul-masuk 450ms ease-out both; }
-.vt-slide.vt-masuk .vt-bilah,
-.vt-slide.vt-masuk .vt-judul-kolom,
-.vt-slide.vt-masuk .vt-kosong { animation: vt-bilah-masuk 500ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
-.vt-slide.vt-masuk .vt-bilah:nth-child(2) { animation-delay: 50ms; }
-.vt-slide.vt-masuk .vt-bilah:nth-child(3) { animation-delay: 100ms; }
-.vt-slide.vt-masuk .vt-bilah:nth-child(4) { animation-delay: 150ms; }
-.vt-slide.vt-masuk .vt-bilah:nth-child(5) { animation-delay: 200ms; }
-.vt-slide.vt-masuk .vt-bilah:nth-child(6) { animation-delay: 250ms; }
-.vt-slide.vt-masuk .vt-bilah:nth-child(7) { animation-delay: 300ms; }
-.vt-slide.vt-masuk .vt-bilah:nth-child(8) { animation-delay: 350ms; }
-.vt-slide.vt-masuk .vt-bilah:nth-child(9) { animation-delay: 400ms; }
+.vt-slide.vt-masuk :is(.vt-judul, .vt-sub-judul, .vt-judul-kolom, .vt-bilah, .vt-kosong) {
+    animation: vt-masuk 260ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    animation-delay: calc(var(--vt-urut, 0) * 70ms);
+}
+.vt-slide.vt-keluar :is(.vt-judul, .vt-sub-judul, .vt-judul-kolom, .vt-bilah, .vt-kosong) {
+    animation: vt-keluar 200ms ease-in both;
+    animation-delay: calc((var(--vt-maks, 0) - var(--vt-urut, 0)) * 50ms);
+}
 @media (prefers-reduced-motion: reduce) {
-    .vt-slide.vt-masuk .vt-judul,
-    .vt-slide.vt-masuk .vt-bilah,
-    .vt-slide.vt-masuk .vt-judul-kolom,
-    .vt-slide.vt-masuk .vt-kosong { animation: none; }
+    .vt-slide:is(.vt-masuk, .vt-keluar) :is(.vt-judul, .vt-sub-judul, .vt-judul-kolom, .vt-bilah, .vt-kosong) { animation: none; }
 }
 /* ===== akhir F15-23 ================================================= */
 

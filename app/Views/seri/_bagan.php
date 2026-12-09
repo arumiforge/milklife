@@ -75,7 +75,7 @@ $jumlah      = count($bagan);
 
                 <?php if ($b['seri'] === []) : ?>
                     <p class="mt-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
-                        <?= $publik ? 'Daftar peserta diumumkan setelah panitia menyusunnya' . ($i > 0 ? ', biasanya setelah babak sebelumnya selesai.' : '.') : 'Belum ada peserta.' ?>
+                        <?= $publik ? 'Daftar peserta belum diumumkan.' : 'Belum ada peserta.' ?>
                     </p>
                 <?php elseif ($publik) : ?>
                     <?php
