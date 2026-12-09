@@ -64,12 +64,14 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
         [$nomor['nama']],
     ],
     // Pilih babak dulu, lalu unduh (F17-28, K353).
-    'aksi' => ! $dilombakan ? null : '<div class="flex flex-wrap items-center gap-2" id="unduh-hasil-publik">'
+    'aksi' => ! $dilombakan ? null : '<div class="flex flex-wrap items-center justify-center gap-2" id="unduh-hasil-publik">'
         . view('hasil/_pilih_babak_unduh', ['babak' => $babak, 'sasaran' => 'unduh-hasil-publik', 'id' => 'babak-unduh-publik', 'padat' => true], ['saveData' => false])
         // PDF hanya hasil terbaik untuk nomor berpercobaan (F17-31, K357).
         . (App\Libraries\Hasil\BukuHasil::adaPercobaan($nomor) ? view('hasil/_pilih_isi_unduh', ['sasaran' => 'unduh-hasil-publik', 'id' => 'isi-unduh-publik', 'padat' => true], ['saveData' => false]) : '')
         . komponen('tombol_pdf', ['tambat' => 'tengah', 'href' => site_url('hasil/' . $nomor['id'] . '/pdf'), 'label' => 'Unduh PDF hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])])
         . komponen('tombol_unduh', ['tambat' => 'tengah', 'jenis' => 'excel', 'href' => site_url('hasil/' . $nomor['id'] . '/excel'), 'label' => 'Unduh Excel hasil ' . trim($nomor['nama'] . ' ' . $nomor['kelompok_umur'])])
+        // Gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos untuk PDF dan Excel (F17-35, K361); babak memakai pilihan babak di atas.
+        . ($babak === [] ? '' : view('hasil/_pilih_tampilan_unduh', ['sasaran' => 'unduh-hasil-publik', 'id' => 'tampilan-unduh-publik', 'padat' => true, 'final' => false, 'heat' => App\Libraries\Hasil\UnduhanHasil::adaGabungan($nomor, $babak), 'lolos' => count($babak) > 1, 'akhir' => 'pdf|excel'], ['saveData' => false]))
         . '</div>',
 ], ['saveData' => false]) ?>
 
@@ -121,7 +123,7 @@ $tombolGanti = static fn (string $ke): string => komponen('tombol', [
 <?php if ($dilombakan && $babak !== []) : ?>
     <script src="<?= aset('js/cari-atlet.js') ?>"></script>
 <?php endif ?>
-<?php if ($dilombakan && (count($babak) > 1 || App\Libraries\Hasil\BukuHasil::adaPercobaan($nomor))) : ?>
+<?php if ($dilombakan && $babak !== []) : ?>
     <script src="<?= aset('js/pilih-babak-unduh.js') ?>"></script>
 <?php endif ?>
 <?= $this->endSection() ?>

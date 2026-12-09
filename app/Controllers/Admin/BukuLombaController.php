@@ -5,6 +5,7 @@ namespace App\Controllers\Admin;
 use App\Controllers\BaseController;
 use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\BukuLomba;
+use App\Libraries\Hasil\TampilanHasil;
 use App\Libraries\KertasPdf;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -15,7 +16,8 @@ use CodeIgniter\HTTP\ResponseInterface;
  * menampilkan tiap hari dengan jumlah nomor berhasil dan peringatan babak
  * yang belum siap (belum ada hasil, belum terbit, prestasi atau peringkat
  * belum lengkap), lalu formulir pilih hari, kertas, dan isi PDF. Unduhan
- * `admin/buku-lomba/pdf?hari[]=…&kertas=&isi=terbaik`. Isi dan bentuk PDF di
+ * `admin/buku-lomba/pdf?hari[]=…&kertas=&isi=terbaik&tahap=&heat=&baris=&lolos=`
+ * (pilihan tampilan `TampilanHasil`, F17-35). Isi dan bentuk PDF di
  * `App\Libraries\Hasil\BukuLomba`.
  */
 class BukuLombaController extends BaseController
@@ -52,19 +54,21 @@ class BukuLombaController extends BaseController
         }
 
         // Hanya hasil terbaik, tanpa seri percobaan (F17-31, K357).
-        $terbaik = BukuHasil::pilihTerbaik($this->request->getGet('isi'));
-        $data    = $buku->data($hari, $terbaik);
+        $terbaik  = BukuHasil::pilihTerbaik($this->request->getGet('isi'));
+        // Final saja, gabungan saja, 8 besar, Juara 1–3, tanpa tanda lolos (F17-35, K361).
+        $tampilan = TampilanHasil::dariPermintaan();
+        $data     = $buku->data($hari, $terbaik, $tampilan);
 
         if (array_filter($data['event'], static fn (array $e): bool => $e['babak'] !== []) === []) {
-            return redirect()->to(self::ALAMAT)->with('pesan_galat', 'Belum ada hasil di hari yang dipilih.');
+            return redirect()->to(self::ALAMAT)->with('pesan_galat', $tampilan->lengkap() ? 'Belum ada hasil di hari yang dipilih.' : 'Belum ada hasil di hari yang dipilih untuk pilihan tampilan ini (' . mb_strtolower($tampilan->uraian()) . ').');
         }
 
         perpanjang_batas_waktu(HasilController::BATAS_WAKTU_BUKU);
 
         return $this->response
             ->setContentType('application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="' . BukuLomba::namaBerkas($hari, $terbaik) . '"')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . BukuLomba::namaBerkas($hari, $terbaik, $tampilan) . '"')
             ->setHeader('Cache-Control', 'no-store')
-            ->setBody(BukuLomba::pdfTersimpan($data, KertasPdf::dariPermintaan(), $terbaik));
+            ->setBody(BukuLomba::pdfTersimpan($data, KertasPdf::dariPermintaan(), $terbaik, $tampilan));
     }
 }

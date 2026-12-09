@@ -29,6 +29,10 @@ use App\Libraries\Panel\EksporExcel;
  * heat, urut prestasi terbaik dengan peringkat gabungan
  * (`PeringkatGabungan::urut()`), tanpa tabel per heat; babak satu heat tetap.
  *
+ * Pilihan **tampilan** (F17-35, K361, publik; `TampilanHasil`): gabungan
+ * saja, 8 besar, Juara 1–3 (hanya final), tanpa tanda lolos; 8 besar dan
+ * Juara 1–3 juga menyaring baris Excel.
+ *
  * Pilihan **satu babak** (F17-28, K353, panel dan publik): `?babak=<id>`
  * (`pilihBabak()`); hanya babak itu yang dicetak, nama babaknya masuk judul
  * dan nama berkas. Tanpa pilihan, semua babak.
@@ -44,7 +48,7 @@ final class UnduhanHasil
      * @param array<string, mixed>       $nomor
      * @param list<array<string, mixed>> $babak
      */
-    public function __construct(private readonly array $nomor, private readonly array $babak, private readonly bool $gabunganSaja = false, private readonly bool $satuTabel = false, private readonly ?string $namaBabak = null, private readonly bool $terbaik = false)
+    public function __construct(private readonly array $nomor, private readonly array $babak, private readonly bool $gabunganSaja = false, private readonly bool $satuTabel = false, private readonly ?string $namaBabak = null, private readonly bool $terbaik = false, private readonly ?TampilanHasil $tampilan = null)
     {
     }
 
@@ -121,9 +125,12 @@ final class UnduhanHasil
     /**
      * @param array<string, mixed> $nomor
      */
-    public static function namaBerkas(array $nomor, string $akhiran, bool $gabungan = false, bool $satuTabel = false, ?string $babak = null, bool $terbaik = false): string
+    public static function namaBerkas(array $nomor, string $akhiran, bool $gabungan = false, bool $satuTabel = false, ?string $babak = null, bool $terbaik = false, ?TampilanHasil $tampilan = null): string
     {
-        return 'Hasil_' . ($terbaik ? 'terbaik_' : '') . ($gabungan ? 'gabungan_' : '') . ($satuTabel ? 'satu_tabel_' : '') . PdfHariLomba::rapat($nomor['kelompok_umur'] . ' ' . $nomor['nama'] . ($babak === null ? '' : ' ' . $babak)) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
+        // Pilihan tampilan publik (F17-35): `Hasil_juara_…`, `Hasil_8besar_tanpa_lolos_…`.
+        $bagian = $tampilan === null ? [] : $tampilan->bagian();
+
+        return 'Hasil_' . ($terbaik ? 'terbaik_' : '') . ($gabungan ? 'gabungan_' : '') . ($satuTabel ? 'satu_tabel_' : '') . implode('', array_map(static fn (string $b): string => $b . '_', $bagian)) . PdfHariLomba::rapat($nomor['kelompok_umur'] . ' ' . $nomor['nama'] . ($babak === null ? '' : ' ' . $babak)) . PdfHariLomba::akhiranBerkas() . '.' . $akhiran;
     }
 
     /**
@@ -155,12 +162,8 @@ final class UnduhanHasil
             }
         }
 
-        if ($urut === []) {
-            return $data;
-        }
-
         // Gabungan saja (F17-18): tabel per heat dibuang, baris gabungan urut terbaik.
-        foreach ($data['event'] as &$e) {
+        foreach ($urut === [] ? [] : $data['event'] as $k => $e) {
             foreach ($e['babak'] as &$b) {
                 if ($b['heat'] === [] || ! isset($urut[(int) $b['id']])) {
                     continue;
@@ -177,10 +180,11 @@ final class UnduhanHasil
                 usort($b['baris'], static fn (array $x, array $y): int => ($posisi[(string) $x['kunci']][0] ?? PHP_INT_MAX) <=> ($posisi[(string) $y['kunci']][0] ?? PHP_INT_MAX));
             }
             unset($b);
+            $data['event'][$k] = $e;
         }
-        unset($e);
 
-        return $data;
+        // Pilihan tampilan publik (F17-35, K361): 8 besar, Juara 1–3, tanpa tanda lolos.
+        return $this->tampilan === null ? $data : $this->tampilan->terapkan($data);
     }
 
     /**
@@ -195,7 +199,7 @@ final class UnduhanHasil
     {
         $nomor = Istilah::nomor($this->nomor, 'laporan');
 
-        return BukuHasil::pdfNomor($this->data(), $kertas, 'Hasil ' . ($this->gabunganSaja ? 'gabungan ' : '') . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ($this->namaBabak === null ? '' : ' ' . Istilah::babak($this->namaBabak, 'laporan')) . ($this->satuTabel ? ' (satu tabel)' : '') . ($this->terbaik ? ' (hasil terbaik)' : ''));
+        return BukuHasil::pdfNomor($this->data(), $kertas, 'Hasil ' . ($this->gabunganSaja ? 'gabungan ' : '') . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ($this->namaBabak === null ? '' : ' ' . Istilah::babak($this->namaBabak, 'laporan')) . ($this->satuTabel ? ' (satu tabel)' : '') . ($this->terbaik ? ' (hasil terbaik)' : '') . ($this->tampilan === null || $this->tampilan->lengkap() ? '' : ' (' . mb_strtolower($this->tampilan->uraian()) . ')'));
     }
 
     public function excel(): EksporExcel
@@ -245,6 +249,11 @@ final class UnduhanHasil
             // Gabungan saja (F17-18): baris urut terbaik dengan peringkat gabungan.
             if (isset($urut[(int) $b['id']])) {
                 $b['hasil'] = array_map(static fn (array $h): array => ['peringkat' => $h['pg']] + $h, $urut[(int) $b['id']]);
+            }
+
+            // 8 besar dan Juara 1–3 menurut peringkat yang ditampilkan (F17-35, K361).
+            if ($this->tampilan !== null) {
+                $b['hasil'] = $this->tampilan->saringBaris($b['hasil']);
             }
 
             // Tanda CR bisa dimatikan di dokumen (F17-27, K351).

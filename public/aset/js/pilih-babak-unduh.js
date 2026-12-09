@@ -10,6 +10,9 @@
  * parameternya (bawaan `babak`, misalnya `isi` untuk Hanya hasil terbaik) dan
  * `data-pilih-akhir` akhiran alamat yang diubah (bawaan `pdf|excel`, misalnya `pdf`).
  * Sasaran boleh lebih dari satu id, dipisah spasi.
+ *
+ * Kotak centang juga bisa (F17-35, K361): nilainya dipasang bila dicentang,
+ * misalnya `?lolos=tanpa`.
  */
 (function () {
     'use strict';
@@ -38,8 +41,10 @@
                     return;
                 }
 
-                if (kotak.value) {
-                    alamat.searchParams.set(param, kotak.value);
+                var nilai = kotak.type === 'checkbox' ? (kotak.checked ? kotak.value : '') : kotak.value;
+
+                if (nilai) {
+                    alamat.searchParams.set(param, nilai);
                 } else {
                     alamat.searchParams.delete(param);
                 }

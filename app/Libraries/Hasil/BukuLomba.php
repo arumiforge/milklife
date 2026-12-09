@@ -94,7 +94,7 @@ final class BukuLomba
      *
      * @return array<string, mixed>
      */
-    public function data(array $hari, bool $terbaik = false): array
+    public function data(array $hari, bool $terbaik = false, ?TampilanHasil $tampilan = null): array
     {
         $buku   = new BukuHasil($this->db);
         $jadwal = array_column((new JadwalPertandingan($this->db))->semua(true), null, 'id');
@@ -137,7 +137,10 @@ final class BukuLomba
         // Tanda CR tidak dicetak di Buku Lomba; teks peringkat gabungan mengikuti pengaturan (K351).
         $data = DokumenHasil::bersihkan($data, false);
 
-        return $terbaik ? BukuHasil::hanyaTerbaik($data) : $data;
+        $data = $terbaik ? BukuHasil::hanyaTerbaik($data) : $data;
+
+        // Pilihan tampilan (F17-35, K361); peringatan tetap lengkap.
+        return $tampilan === null ? $data : $tampilan->terapkan($data);
     }
 
     /**
@@ -191,10 +194,10 @@ final class BukuLomba
      *
      * @param array<string, mixed> $data `data()`
      */
-    public static function pdfTersimpan(array $data, string $kertas, bool $terbaik = false): string
+    public static function pdfTersimpan(array $data, string $kertas, bool $terbaik = false, ?TampilanHasil $tampilan = null): string
     {
         $kertas = KertasPdf::sah($kertas);
-        $awalan = 'buku-lomba' . ($terbaik ? '-terbaik' : '') . '_' . implode('-', array_map(PdfHariLomba::rapat(...), $data['hari'])) . '_' . $kertas . '_';
+        $awalan = 'buku-lomba' . ($terbaik ? '-terbaik' : '') . BukuHasil::awalanTampilan($tampilan) . '_' . implode('-', array_map(PdfHariLomba::rapat(...), $data['hari'])) . '_' . $kertas . '_';
         $berkas = self::FOLDER_TEMBOLOK . $awalan . sha1(BukuHasil::kunciTembolok(self::tanpaPeringatan($data), $kertas) . '|' . (string) self::sampul() . '|' . @filemtime(__FILE__)) . '.pdf';
 
         if (is_file($berkas)) {
@@ -227,9 +230,9 @@ final class BukuLomba
      *
      * @param list<string> $hari
      */
-    public static function namaBerkas(array $hari, bool $terbaik = false): string
+    public static function namaBerkas(array $hari, bool $terbaik = false, ?TampilanHasil $tampilan = null): string
     {
-        return 'BukuLomba' . ($terbaik ? '_HasilTerbaik' : '') . '_' . implode('-', array_map(PdfHariLomba::rapat(...), $hari)) . PdfHariLomba::akhiranBerkas() . '.pdf';
+        return 'BukuLomba' . ($terbaik ? '_HasilTerbaik' : '') . ($tampilan?->akhiranBuku() ?? '') . '_' . implode('-', array_map(PdfHariLomba::rapat(...), $hari)) . PdfHariLomba::akhiranBerkas() . '.pdf';
     }
 
     /**

@@ -159,8 +159,9 @@ final class BukuHasil
      * tabel Trilomba gabungan. `$sampai` (Buku Lomba, F17-32, K358): juara
      * di perolehan medali hanya dari Final sampai tanggal itu.
      *
-     * Tiap nomor juga membawa `terbit` dan `belum_babak` (id dan nama babak
-     * tanpa hasil) untuk pemeriksaan Buku Lomba.
+     * Tiap nomor juga membawa `terbit` dan `belum_babak` (id, nama, dan
+     * final babak tanpa hasil) untuk pemeriksaan Buku Lomba, serta
+     * `ada_final` untuk pilihan tampilan (`TampilanHasil`).
      *
      * @return array{tanggal: string|null, hari: list<string>, event: list<array<string, mixed>>, medali: list<array{label: string, baris: list<array<string, mixed>>}>}
      */
@@ -224,7 +225,7 @@ final class BukuHasil
 
                     if (($nomor['terbit_pada'] === null && ! $belumTerbit) || ! self::adaIsi($b['hasil'])) {
                         $belum[]  = self::namaBabak($b['nama']);
-                        $kosong[] = ['id' => (int) $b['id'], 'nama' => self::namaBabak($b['nama'])];
+                        $kosong[] = ['id' => (int) $b['id'], 'nama' => self::namaBabak($b['nama']), 'final' => (bool) $b['final']];
 
                         continue;
                     }
@@ -256,6 +257,8 @@ final class BukuHasil
                     'belum' => $belum,
                     'terbit' => $nomor['terbit_pada'] !== null,
                     'belum_babak' => $kosong,
+                    // Untuk pilihan Final saja (F17-35): nomor ini punya babak final (di hari mana pun).
+                    'ada_final' => in_array(true, array_column($semua, 'final'), true),
                 ];
             }
         }
@@ -842,7 +845,7 @@ final class BukuHasil
 
             // Daftar isi, mulai halaman 1 setelah sampul.
             BingkaiBuku::tulis($mpdf, $ada ? self::pindah(true) : '<sethtmlpagefooter name="kaki" value="on" />');
-            BingkaiBuku::tulis($mpdf, self::view('_daftar_isi', ['event' => $data['event'], 'hal' => $hal, 'medali' => $penutup, 'tanggal' => $data['tanggal'], 'labelBelum' => (string) ($data['label_belum'] ?? self::BELUM_TERBIT)]));
+            BingkaiBuku::tulis($mpdf, self::view('_daftar_isi', ['event' => $data['event'], 'hal' => $hal, 'medali' => $penutup, 'tanggal' => $data['tanggal'], 'labelBelum' => (string) ($data['label_belum'] ?? self::BELUM_TERBIT), 'tampilan' => (string) ($data['tampilan'] ?? '')]));
 
             // Isi: kop sekali, lalu nomor bersambung.
             BingkaiBuku::tulis($mpdf, self::pindah());
@@ -1019,12 +1022,12 @@ final class BukuHasil
      *
      * @param array<string, mixed> $data `data()`
      */
-    public static function pdfTersimpan(array $data, string $kertas, ?string $tanggal, bool $publik = false, bool $terbaik = false): string
+    public static function pdfTersimpan(array $data, string $kertas, ?string $tanggal, bool $publik = false, bool $terbaik = false, ?TampilanHasil $tampilan = null): string
     {
         $kertas = KertasPdf::sah($kertas);
-        // Buku Hasil publik tanpa nomor komponen (F17-24) dan Hanya hasil terbaik (F17-31)
-        // punya tembolok sendiri supaya tidak saling hapus.
-        $awalan = 'buku-hasil' . ($publik ? '-publik' : '') . ($terbaik ? '-terbaik' : '') . '_' . ($tanggal === null ? 'semua' : PdfHariLomba::rapat($tanggal)) . '_' . $kertas . '_';
+        // Buku Hasil publik tanpa nomor komponen (F17-24), Hanya hasil terbaik (F17-31), dan
+        // pilihan tampilan (F17-35) punya tembolok sendiri supaya tidak saling hapus.
+        $awalan = 'buku-hasil' . ($publik ? '-publik' : '') . ($terbaik ? '-terbaik' : '') . self::awalanTampilan($tampilan) . '_' . ($tanggal === null ? 'semua' : PdfHariLomba::rapat($tanggal)) . '_' . $kertas . '_';
         $berkas = self::FOLDER_TEMBOLOK . $awalan . self::kunciTembolok($data, $kertas) . '.pdf';
 
         if (is_file($berkas)) {
@@ -1094,6 +1097,14 @@ final class BukuHasil
     }
 
     /**
+     * Awalan tembolok pilihan tampilan: `-final-gabungan` (F17-35); kosong bila lengkap.
+     */
+    public static function awalanTampilan(?TampilanHasil $tampilan): string
+    {
+        return $tampilan === null || $tampilan->lengkap() ? '' : '-' . implode('-', $tampilan->bagian());
+    }
+
+    /**
      * Pilihan "Hanya hasil terbaik" dari isian `?isi=` (F17-31, K357).
      */
     public static function pilihTerbaik(mixed $isi): bool
@@ -1138,10 +1149,11 @@ final class BukuHasil
 
     /**
      * `BukuHasil_MilkLifeAthleticsChallenge_2026.pdf`, satu hari `BukuHasil_20261209_…`,
-     * hanya hasil terbaik `BukuHasil_HasilTerbaik_…` (F17-31).
+     * hanya hasil terbaik `BukuHasil_HasilTerbaik_…` (F17-31), pilihan tampilan
+     * `BukuHasil_FinalSaja_GabunganSaja_…` (F17-35).
      */
-    public static function namaBerkas(?string $tanggal = null, bool $terbaik = false): string
+    public static function namaBerkas(?string $tanggal = null, bool $terbaik = false, ?TampilanHasil $tampilan = null): string
     {
-        return 'BukuHasil' . ($terbaik ? '_HasilTerbaik' : '') . ($tanggal === null ? '' : '_' . PdfHariLomba::rapat($tanggal)) . PdfHariLomba::akhiranBerkas() . '.pdf';
+        return 'BukuHasil' . ($terbaik ? '_HasilTerbaik' : '') . ($tampilan?->akhiranBuku() ?? '') . ($tanggal === null ? '' : '_' . PdfHariLomba::rapat($tanggal)) . PdfHariLomba::akhiranBerkas() . '.pdf';
     }
 }
