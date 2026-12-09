@@ -6,6 +6,7 @@ use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Hasil\UnduhanSeri;
 use App\Libraries\Istilah;
 use App\Libraries\Panel\PaketPendaftaran;
 use App\Models\NomorLombaModel;
@@ -134,7 +135,7 @@ final class SeriLintasanTest extends UjiBasisData
         $halaman = $this->bukaSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan']);
         $halaman->assertOK();
 
-        $bagi = $this->kirimSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan'] . '/bagi', ['jumlah_seri' => '', 'benih' => '777']);
+        $bagi = $this->kirimSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan'] . '/bagi', ['jumlah_seri' => '', 'kode_acak' => '777']);
         $this->assertBerhasilDialihkan($bagi, 'admin/seri/babak/' . $babak['penyisihan'] . '#daftar-seri', '20 peserta dibagi ke 3 heat, diacak penuh, paling banyak 3 atlet satu sekolah per heat. Periksa dan geser bila perlu, lalu kunci daftarnya.');
         $bagi->assertSessionMissing('pesan_galat');
 
@@ -175,7 +176,7 @@ final class SeriLintasanTest extends UjiBasisData
         // 10 atlet satu sekolah di 2 seri: paling sedikit 5 per seri.
         $this->sekolahDenganAtlet(['30000001' => 10, '30000002' => 2]);
 
-        $bagi = $this->kirimSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan'] . '/bagi', ['benih' => '4']);
+        $bagi = $this->kirimSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan'] . '/bagi', ['kode_acak' => '4']);
         $bagi->assertRedirectTo(site_url('admin/seri/babak/' . $babak['penyisihan']) . '#daftar-seri');
         $bagi->assertSessionHas('pesan_jendela');
         $bagi->assertSessionHas('pesan_galat', 'Batas 3 atlet satu sekolah per heat tidak bisa dipenuhi, jadi dibagi serata mungkin: SD KARANGAN 30000001 5 atlet di heat 1; SD KARANGAN 30000001 5 atlet di heat 2. Tambah banyak heat bila perlu.');
@@ -319,7 +320,7 @@ final class SeriLintasanTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//*[@data-peringkat-gabungan]')->length);
         $this->assertSame(1, $xpath->query('//div[@data-seri-admin="2"]//h3[contains(., "Kelompok 2")]')->length);
         $this->assertSame(1, $xpath->query('//input[@name="jumlah_seri"][@value="2"]')->length);
-        $this->assertSame(0, $xpath->query('//input[@name="benih"]')->length);
+        $this->assertSame(0, $xpath->query('//input[@name="kode_acak"]')->length);
         $this->assertSame(0, $xpath->query('//*[@data-pelanggaran-sekolah]')->length);
 
         $this->assertSame('Banyak kelompok untuk 30 peserta harus 1 sampai 30. Kosongkan supaya dipilih otomatis.', $seri->bagiOtomatis($babak, ['jumlah_seri' => 31])['galat']);
@@ -641,6 +642,110 @@ final class SeriLintasanTest extends UjiBasisData
         $this->assertCount(11, $this->barisHasil($babak['penyisihan']));
         $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin($alamat))->query('//*[@data-tambah-dikunci]')->length);
         $this->assertBelumMasukDialihkan($alamat . '/tambah', 'post');
+    }
+
+    // ---------- Kode acak berpola dan atlet tertinggal (F17-03, K332) ----------
+
+    public function testKodeAcakBerpolaBertambahDanBisaDiulang(): void
+    {
+        $babak  = $this->penyisihanDanFinal(12);
+        $alamat = 'admin/seri/babak/' . $babak['penyisihan'];
+        $this->db->table('babak')->where('id', $babak['penyisihan'])->update(['nomor_acara' => 112]);
+
+        $halaman = $this->xpathDari($this->bukaSebagaiAdmin($alamat));
+        $this->assertSame('112-1', $halaman->query('//input[@name="kode_acak"]')->item(0)->getAttribute('placeholder'));
+        $this->assertSame(0, $halaman->query('//*[@data-kode-acak]')->length);
+
+        // Tanpa kode: 112-1, lalu 112-2.
+        $bagi = $this->kirimSebagaiAdmin($alamat . '/bagi', ['kode_acak' => '']);
+        $this->assertJendelaDialihkan($bagi, $alamat . '#daftar-seri', 'Heat dibagi', ['Kode acak: 112-1. Isi kode ini lagi untuk mengulang pembagian yang persis sama.']);
+        $pertama = $this->barisHasil($babak['penyisihan']);
+        $this->assertSame('112-1', $this->db->table('babak')->where('id', $babak['penyisihan'])->get()->getRow()->kode_acak);
+
+        $this->kirimSebagaiAdmin($alamat . '/bagi', []);
+        $this->assertSame('112-2', $this->db->table('babak')->where('id', $babak['penyisihan'])->get()->getRow()->kode_acak);
+        $this->assertNotSame($pertama, $this->barisHasil($babak['penyisihan']));
+
+        $halaman = $this->xpathDari($this->bukaSebagaiAdmin($alamat));
+        $this->assertSame('112-2', trim($halaman->query('//*[@data-kode-acak]')->item(0)->textContent));
+        $this->assertSame('112-3', $halaman->query('//input[@name="kode_acak"]')->item(0)->getAttribute('placeholder'));
+
+        // Kode 112-1 diketik lagi (spasi dan huruf kecil boleh): pembagian persis sama.
+        $this->kirimSebagaiAdmin($alamat . '/bagi', ['kode_acak' => ' 112 - 1 ']);
+        $this->assertSame($pertama, $this->barisHasil($babak['penyisihan']));
+        $this->assertSame('112-1', $this->db->table('babak')->where('id', $babak['penyisihan'])->get()->getRow()->kode_acak);
+
+        // Kode salah ditolak tanpa mengubah pembagian.
+        $galat = $this->kirimSebagaiAdmin($alamat . '/bagi', ['kode_acak' => '112/9']);
+        $this->assertGagalDialihkan($galat, $alamat . '#bagi-otomatis');
+        $this->assertSame($pertama, $this->barisHasil($babak['penyisihan']));
+
+        // Daftar heat PDF menulis kodenya, lembar juri tidak.
+        $daftar = (new SeriLintasan())->untukUnduhan([$babak['penyisihan']]);
+        $this->assertStringContainsString('Kode acak 112-1', (new UnduhanSeri('Uji', $daftar))->html());
+        $this->assertStringNotContainsString('Kode acak', (new UnduhanSeri('Uji', $daftar, UnduhanSeri::LEMBAR_JURI))->html());
+
+        // Babak tanpa kode acara: awalan B + id babak.
+        $final = (new SeriLintasan())->babak($babak['final']);
+        $this->assertSame('B' . $babak['final'] . '-1', SeriLintasan::kodeBerikut($final));
+    }
+
+    public function testAtletTertinggalDitandaiDanBisaDitambahSekaliTekan(): void
+    {
+        $babak  = $this->penyisihanDanFinal(0);
+        $atlet  = $this->sekolahDenganAtlet(['10000001' => 3, '10000002' => 3]);
+        $alamat = 'admin/seri/babak/' . $babak['penyisihan'];
+
+        // Belum dibagi: tidak ada yang dianggap tertinggal.
+        $this->assertSame([], (new SeriLintasan())->tertinggal((new SeriLintasan())->babak($babak['penyisihan'])));
+
+        // Dibagi hanya yang hadir: dua atlet belum hadir tertinggal.
+        $this->db->table('atlet')->whereIn('id', array_slice($atlet, 0, 4))->update(['hadir_pada' => date('Y-m-d H:i:s'), 'hadir_oleh' => 'Admin Uji']);
+        $bagi = $this->kirimSebagaiAdmin($alamat . '/bagi', ['hanya_hadir' => '1']);
+        $this->assertSame('peringatan', $_SESSION['pesan_jendela']['jenis']);
+        $this->assertContains('2 atlet Lunas nomor ini belum masuk heat. Namanya ada di kotak kuning di atas daftar heat.', $_SESSION['pesan_jendela']['rincian']);
+        $bagi->assertRedirectTo(site_url($alamat) . '#daftar-seri');
+
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin($alamat));
+        $this->assertSame('2', $xpath->query('//*[@id="tertinggal"]')->item(0)->getAttribute('data-tertinggal-babak'));
+        $this->assertSame(2, $xpath->query('//*[@data-tertinggal]//*[@data-belum-hadir]')->length);
+        $this->assertSame(2, $xpath->query('//*[@data-tertinggal]//form[contains(@action, "/tambah")]')->length);
+
+        // Tabel semua babak menandai babaknya.
+        $daftar = $this->xpathDari($this->bukaSebagaiAdmin('admin/seri'));
+        $this->assertSame('2', $daftar->query('//tr[@data-babak-seri="' . $babak['penyisihan'] . '"]//*[@data-tertinggal-baris]')->item(0)->getAttribute('data-tertinggal-baris'));
+        $this->assertSame(1, $daftar->query('//*[@id="ringkas-tertinggal"]')->length);
+
+        // Tombol Tambah memakai tempat kosong yang disarankan.
+        $form   = $xpath->query('//*[@data-tertinggal="a:' . $atlet[4] . '"]//form')->item(0);
+        $kirim  = [];
+        foreach ((new DOMXPath($form->ownerDocument))->query('.//input[@type="hidden"][@name!="csrf_test_name"]', $form) as $i) {
+            $kirim[$i->getAttribute('name')] = $i->getAttribute('value');
+        }
+        $this->assertSame('a:' . $atlet[4], $kirim['kunci']);
+        $tambah = $this->kirimSebagaiAdmin($alamat . '/tambah', $kirim);
+        $this->assertJendelaDialihkan($tambah, $alamat . '#daftar-seri', 'Peserta ditambahkan');
+
+        $sisa = (new SeriLintasan())->tertinggal((new SeriLintasan())->babak($babak['penyisihan']));
+        $this->assertSame(['a:' . $atlet[5]], array_column($sisa, 'kunci'));
+        $this->assertSame(1, (new SeriLintasan())->jumlahTertinggal((new HasilLomba())->nomor($this->idInduk['lari60putra']), $babak['penyisihan']));
+
+        // Tidak ikut tidak dianggap tertinggal.
+        $this->db->table('atlet')->where('id', $atlet[5])->update(['ikut' => 0]);
+        $this->assertSame([], (new SeriLintasan())->tertinggal((new SeriLintasan())->babak($babak['penyisihan'])));
+        $this->assertSame(0, $this->xpathDari($this->bukaSebagaiAdmin('admin/seri'))->query('//*[@data-tertinggal-baris]')->length);
+
+        // Babak lanjutan tidak diperiksa: pesertanya dipilih panitia.
+        $this->db->table('atlet')->where('id', $atlet[5])->update(['ikut' => 1]);
+        (new HasilLomba())->aturPeserta($babak['final'], ['a:' . $atlet[0]]);
+        $this->assertSame([], (new SeriLintasan())->tertinggal((new SeriLintasan())->babak($babak['final'])));
+
+        // Dikunci: daftar tetap tampil, tanpa tombol Tambah.
+        (new SeriLintasan())->geser($babak['penyisihan'], []);
+        $this->assertNull((new SeriLintasan())->kunci($babak['penyisihan'], true));
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin($alamat));
+        $this->assertSame(1, $xpath->query('//*[@data-tertinggal]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-tertinggal]//form')->length);
     }
 
     public function testTempatKosongMenurutCaraStart(): void

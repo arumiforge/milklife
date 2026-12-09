@@ -27,7 +27,9 @@ use Random\Randomizer;
  * - **Lapangan** (`bagiLapangan()`, F15-09, K272): satu daftar, urutan
  *   tampil 1, 2, … diacak berbenih.
  * - Acak memakai Mt19937 dengan **benih** yang disimpan, jadi pembagian yang
- *   sama bisa diulang persis.
+ *   sama bisa diulang persis. Admin membaca benih sebagai **kode acak
+ *   berpola** `<kode acara>-<n>` (`POLA_KODE`, `rapikanKode()`,
+ *   `benihDariKode()`, `kodeBerikut()`, F17-03, K332).
  *
  *     PembagiSeri::bagiAcak([['kunci' => 'a:1', 'sekolah' => 'n20301234'], …], 8, true, 12345);
  *     // ['a:1' => ['seri' => 2, 'lintasan' => 5], …]
@@ -580,11 +582,58 @@ final class PembagiSeri
     }
 
     /**
-     * Benih acak baru untuk pembagian.
+     * Kode acak berpola (F17-03, K332): awalan (kode acara, atau `B` + id
+     * babak bila belum berkode), tanda minus, lalu nomor acakan 1, 2, 3, …,
+     * misalnya `112-1`. Kode yang sama dengan peserta yang sama selalu
+     * memberi pembagian yang sama.
      */
-    public static function benihBaru(): int
+    public const POLA_KODE = '/^[A-Z0-9]{1,8}-[0-9]{1,4}$/D';
+
+    /**
+     * Rapikan isian kode acak admin: huruf besar, tanpa spasi. Kode berpola
+     * (`112-3`) atau angka kode lama (sampai 10 angka, dari pembagian
+     * sebelum ada kode berpola). Isian lain = `null`.
+     */
+    public static function rapikanKode(string $isian): ?string
     {
-        return random_int(1, 2_147_483_647);
+        $kode = strtoupper((string) preg_replace('/\s+/', '', $isian));
+
+        if (preg_match(self::POLA_KODE, $kode) === 1) {
+            return $kode;
+        }
+
+        if (preg_match('/^[0-9]{1,10}$/D', $kode) === 1 && (int) $kode >= 1 && (int) $kode <= 4_294_967_295) {
+            return (string) (int) $kode;
+        }
+
+        return null;
+    }
+
+    /**
+     * Angka pengacak dari kode acak: kode lama berupa angka dipakai apa
+     * adanya (pembagian lama bisa diulang), kode berpola diturunkan tetap
+     * dari teksnya.
+     */
+    public static function benihDariKode(string $kode): int
+    {
+        if (ctype_digit($kode)) {
+            return (int) $kode;
+        }
+
+        return (int) hexdec(substr(hash('sha256', 'milklife-acak:' . $kode), 0, 7)) + 1;
+    }
+
+    /**
+     * Kode acak berikutnya: nomor acakan sesudah `$terakhir` bila awalannya
+     * sama, selain itu `<awalan>-1`.
+     */
+    public static function kodeBerikut(string $awalan, ?string $terakhir): string
+    {
+        if ($terakhir !== null && preg_match('/^' . preg_quote($awalan, '/') . '-([0-9]{1,4})$/D', $terakhir, $m) === 1 && (int) $m[1] < 9999) {
+            return $awalan . '-' . ((int) $m[1] + 1);
+        }
+
+        return $awalan . '-1';
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Libraries\Flyer\FlyerDitolak;
 use App\Libraries\Flyer\UnduhanFlyer;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
+use App\Libraries\Hasil\PembagiSeri;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\StatusNomor;
 use App\Libraries\Hasil\UnduhanSeri;
@@ -56,6 +57,7 @@ class SeriController extends BaseController
         $baris     = [];
         $tanpa     = [];
         $tidak     = [];
+        $tertinggal = [];
         $peringatan = (new StatusNomor())->peringatanNomor(array_merge(...array_column($ku, 'nomor')));
 
         foreach ($ku as $k) {
@@ -76,6 +78,11 @@ class SeriController extends BaseController
 
                 foreach ($babak as $i => $b) {
                     $baris[] = ['ku' => $k['nama'], 'nomor' => $n, 'babak' => $b, 'keadaan' => SeriLintasan::keadaan($b, $i === 0, $n['cara_start'] !== null), 'sebelum' => $babak[$i - 1] ?? null];
+
+                    // Atlet Lunas yang belum masuk babak pertama yang sudah dibagi (F17-03, K332).
+                    if ($i === 0 && $b['peserta'] > 0 && ($jumlah = $seri->jumlahTertinggal($n, (int) $b['id'])) > 0) {
+                        $tertinggal[(int) $b['id']] = $jumlah;
+                    }
                 }
             }
         }
@@ -93,6 +100,7 @@ class SeriController extends BaseController
             'peringatan' => $peringatan,
             'tampil'     => SeriLintasan::tampil(),
             'hari'       => $seri->hariDibagi(),
+            'tertinggal' => $tertinggal,
         ]);
     }
 
@@ -163,6 +171,9 @@ class SeriController extends BaseController
             'isian'       => (array) (session('isian_geser') ?? []),
             // Tambah peserta ke heat yang sudah dibagi (F17-02, K331).
             'tambah'      => $seri->calonTambah($babak),
+            // Calon Lunas yang belum masuk babak pertama, dan kode acak berikutnya (F17-03, K332).
+            'tertinggal'  => $seri->tertinggal($babak),
+            'kodeBerikut' => SeriLintasan::kodeBerikut($babak),
             'saran'       => SeriLintasan::tempatKosong($babak, $peserta),
             'galatTambah' => (array) (session('galat_tambah') ?? []),
             'isianTambah' => (array) (session('isian_tambah') ?? []),
@@ -172,25 +183,42 @@ class SeriController extends BaseController
     public function bagi(int $id): RedirectResponse
     {
         $jumlah = trim((string) $this->request->getPost('jumlah_seri'));
-        $benih  = trim((string) $this->request->getPost('benih'));
+        $kode   = trim((string) $this->request->getPost('kode_acak'));
 
-        if (($jumlah !== '' && preg_match('/^\d{1,2}$/D', $jumlah) !== 1) || ($benih !== '' && preg_match('/^\d{1,10}$/D', $benih) !== 1)) {
+        if ($jumlah !== '' && preg_match('/^\d{1,2}$/D', $jumlah) !== 1) {
             return redirect()->to(site_url('admin/seri/babak/' . $id) . '#bagi-otomatis')
-                ->with('pesan_galat', 'Banyak heat dan kode acak harus berupa angka. Kosongkan bila ingin dipilih otomatis.');
+                ->with('pesan_galat', 'Banyak heat harus berupa angka. Kosongkan bila ingin dipilih otomatis.');
+        }
+
+        // Kode acak berpola (F17-03, K332): 112-3, atau angka kode lama.
+        if ($kode !== '' && PembagiSeri::rapikanKode($kode) === null) {
+            return redirect()->to(site_url('admin/seri/babak/' . $id) . '#bagi-otomatis')
+                ->with('pesan_galat', 'Kode acak ditulis seperti 112-3: kode acara, tanda minus, lalu nomor acakan. Kosongkan supaya dipakai kode berikutnya.');
         }
 
         $hasil = (new SeriLintasan())->bagiOtomatis($id, [
             'hanya_hadir' => $this->request->getPost('hanya_hadir') === '1',
             'jumlah_seri' => $jumlah === '' ? null : (int) $jumlah,
-            'benih'       => $benih === '' ? null : min((int) $benih, 4_294_967_295),
+            'kode'        => $kode === '' ? null : $kode,
         ]);
 
         if (isset($hasil['galat'])) {
             return redirect()->to(site_url('admin/seri/babak/' . $id) . '#bagi-otomatis')->with('pesan_galat', $hasil['galat']);
         }
 
+        $rincian = [];
+
+        if (($hasil['kode'] ?? null) !== null) {
+            $rincian[] = 'Kode acak: ' . $hasil['kode'] . '. Isi kode ini lagi untuk mengulang pembagian yang persis sama.';
+        }
+
+        // Calon Lunas yang belum masuk, misalnya belum hadir (F17-03, K332).
+        if (($hasil['tertinggal'] ?? 0) > 0) {
+            $rincian[] = $hasil['tertinggal'] . ' atlet Lunas nomor ini belum masuk heat. Namanya ada di kotak kuning di atas daftar heat.';
+        }
+
         $alih = redirect()->to(site_url('admin/seri/babak/' . $id) . '#daftar-seri')
-            ->with('pesan_jendela', pesan_jendela('Heat dibagi', [], 'sukses', SeriLintasan::teksHasilBagi($hasil) . ' Periksa dan geser bila perlu, lalu kunci daftarnya.'));
+            ->with('pesan_jendela', pesan_jendela('Heat dibagi', $rincian, ($hasil['tertinggal'] ?? 0) > 0 ? 'peringatan' : 'sukses', SeriLintasan::teksHasilBagi($hasil) . ' Periksa dan geser bila perlu, lalu kunci daftarnya.'));
 
         // Batas sekolah per seri tidak mungkin dipenuhi (K196).
         if (($hasil['peringatan'] ?? []) !== []) {

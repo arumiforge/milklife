@@ -659,7 +659,7 @@ final class JadwalBawaan
         $rekor = new Rekor($this->db);
         $rekor->lepasHasil(array_map('intval', array_column($this->db->table('hasil')->select('id')->where('babak_id', $s['lama'])->get()->getResultArray(), 'id')));
         $this->db->table('hasil')->where('babak_id', $s['lama'])->delete();
-        $this->db->table('babak')->where('id', $s['lama'])->update(['jumlah_seri' => null, 'benih' => null, 'seri_dikunci_pada' => null, 'diubah_pada' => $sekarang]);
+        $this->db->table('babak')->where('id', $s['lama'])->update(['jumlah_seri' => null, 'benih' => null, 'kode_acak' => null, 'seri_dikunci_pada' => null, 'diubah_pada' => $sekarang]);
         $rekor->perbarui($s['nomor_id']);
 
         return $tambah['id'];

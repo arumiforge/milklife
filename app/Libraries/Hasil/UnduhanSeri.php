@@ -70,6 +70,8 @@ final class UnduhanSeri
             'dokumen' => $this->kepala(),
             'judul'   => $this->judul,
             'daftar'  => $this->daftar,
+            // Kode acak di daftar heat untuk panitia, tidak di lembar juri (F17-03, K332).
+            'kodeAcak' => $this->dokumen !== self::LEMBAR_JURI,
         ], ['saveData' => false]);
     }
 

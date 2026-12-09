@@ -319,6 +319,8 @@ final class MigrasiStrukturTest extends UjiBasisData
             'lolos_q'           => ['tinyint unsigned', true, null],
             'lolos_q_kecil'     => ['tinyint unsigned', true, null],
             'benih'             => ['int unsigned', true, null],
+            // F17-03: kode acak berpola, misalnya 112-2.
+            'kode_acak'         => ['varchar(20)', true, null],
             'seri_dikunci_pada' => ['datetime', true, null],
             // F15-14: angin per heat dan daftar ketinggian Lompat Tinggi.
             'angin_seri'        => ['text', true, null],

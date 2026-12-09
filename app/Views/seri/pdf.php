@@ -20,6 +20,7 @@
  * @var string                     $dokumen judul kepala, `UnduhanSeri::HEAT` atau `LEMBAR_JURI`
  * @var string                     $judul   nomor, babak, atau hari
  * @var list<array<string, mixed>> $daftar  `SeriLintasan::untukUnduhan()`
+ * @var bool|null                  $kodeAcak tulis kode acak tiap babak (daftar heat, bukan lembar juri; F17-03)
  */
 
 use App\Libraries\HariLomba\PdfHariLomba;
@@ -83,6 +84,7 @@ $lap = static fn (string $kunci): string => Istilah::laporan($kunci);
                         <?php if ($lolos !== '') : ?> · <?= esc(ucfirst($lolos)) ?><?php endif ?>
                         <?php if ($cara !== null && $cara !== CaraStart::LINTASAN) : ?> · <?= esc(CaraStart::LABEL[$cara]) ?>, tanpa lintasan<?php endif ?>
                         <?php if ($b['peringkat_gabungan']) : ?> · Peringkat gabungan semua <?= esc(mb_strtolower(CaraStart::label((string) $kolom['seri'], 'laporan'))) ?><?php endif ?>
+                        <?php if (($kodeAcak ?? false) && ($b['kode_acak'] ?? null) !== null) : ?> · Kode acak <?= esc($b['kode_acak']) ?><?php endif ?>
                         <?php if (! $b['dikunci']) : ?> · <b>Belum dikunci, bisa berubah</b><?php endif ?>
                     </td></tr>
                 <?php endif ?>
