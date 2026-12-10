@@ -33,7 +33,7 @@ Semua tugas di bawah **selesai**, kecuali yang ditandai lain di kolom PR. Berkas
 | [F17-51](tugas/F17-51-tindak-lanjut-tahap-16.md) Tindak lanjut kecil Tahap 16 | #451 | K379 | — |
 | [F17-52](tugas/F17-52-log-deploy-pcntl.md) `mlk deploy` tidak berhenti karena catatan deploy, pcntl di image (panduan pemasangan revisi 32) | #452 | K380 | — |
 | [F17-53](tugas/F17-53-rekap-juara-rapi.md) Rekap juara rapi; [F17-54](tugas/F17-54-lembar-juri-lompat-tinggi-cetak-wasit.md) lembar juri Lompat Tinggi mendatar, Cetak lembar di Isian wasit; [F17-55](tugas/F17-55-tautan-masuk.md) tautan masuk panel | #455 | K381–K383 | `2026-12-10-170000_BuatTabelTautanMasuk` |
-| [F17-56](tugas/F17-56-rekap-medali-sekolah.md) Rekap perolehan medali per sekolah (tab Per sekolah di Rekap juara, hanya panel) | menunggu tinjauan | K385 | — |
+| [F17-56](tugas/F17-56-rekap-medali-sekolah.md) Rekap perolehan medali per sekolah (tab Per sekolah di Rekap juara, hanya panel) | #457 (menunggu tinjauan) | K385 | — |
 
 ### Daftar periksa deploy Tahap 17 (pemilik)
 
