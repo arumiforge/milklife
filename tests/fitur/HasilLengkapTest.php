@@ -7,6 +7,7 @@ use App\Libraries\Hasil\LembarResmi;
 use App\Libraries\Hasil\UnduhanHasil;
 use App\Libraries\Istilah;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\I18n\Time;
 use Tests\Support\HasilBukuContoh;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
@@ -39,6 +40,7 @@ final class HasilLengkapTest extends UjiBasisData
     protected function tearDown(): void
     {
         $this->bersihkanBerkasPanel();
+        Time::setTestNow();
         parent::tearDown();
     }
 
@@ -287,8 +289,10 @@ final class HasilLengkapTest extends UjiBasisData
         $this->assertFalse(DokumenHasil::teksGabungan());
         $this->assertStringNotContainsString('Peringkat gabungan semua heat', BukuHasil::htmlNomor($data));
 
-        // Web tetap menulisnya.
+        // Web tetap menulisnya. Jam dibekukan di hari penyisihan: tanpa hari, Hasil Lengkap membuka hari ini bila hari lomba.
+        Time::setTestNow(self::RABU . ' 10:00:00');
         $this->assertStringContainsString('Peringkat gabungan semua heat', (string) $this->get('hasil/lengkap')->getBody());
+        Time::setTestNow();
 
         // Isian lama tanpa bagian dokumen tidak mengubah sakelar.
         $this->kirimSebagaiAdmin('admin/pengaturan/hasil', ['metode' => 'medali', 'poin' => ['7', '5', '4', '3', '2', '1', '0', '0']]);
