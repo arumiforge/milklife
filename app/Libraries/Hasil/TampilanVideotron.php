@@ -36,6 +36,11 @@ use CodeIgniter\I18n\Time;
  *   Page Down/Page Up (remote presentasi), dan Spasi berpindah slide, P
  *   menjeda. `?putar=0` = hanya pindah dengan tombol. `<halaman>` = slide
  *   awal. Hasil yang baru terbit masuk ke rangkaian tanpa memuat ulang.
+ * - `rangkaian/<Y-m-d>/<daftar-hasil|hasil>`: **satu tautan semua slide
+ *   satu hari** (F17-40, K366): membuka slide pertama hari itu dengan
+ *   `?rangkaian=`, lalu panah dan Page Up/Down pindah ke slide sebelum atau
+ *   sesudahnya, juga ke acara lain (`deretHari()`). `daftar-hasil` = tiap
+ *   acara Daftar atlet lalu Hasil; `hasil` = Hasil saja. Tidak berganti sendiri.
  * - `klasemen/<kunci>[/<halaman>]`: satu klasemen juara umum.
  * - `kelompok-umur/<id>[/<halaman>]`: semua hasil terbit satu kelompok umur.
  * - `nomor/<id>[/<halaman>]`: semua babak terbit satu nomor, Final paling atas.
@@ -124,6 +129,17 @@ final class TampilanVideotron
      * Halaman paling besar yang diterima di alamat.
      */
     public const HALAMAN_MAKS = 999;
+
+    /**
+     * Jenis tautan satu hari `layar/rangkaian/<Y-m-d>/<jenis>` => label
+     * tombol di daftar `/layar` (F17-40, K366).
+     *
+     * @var array<string, string>
+     */
+    public const RANGKAIAN = [
+        'daftar-hasil' => 'Daftar atlet dan hasil',
+        'hasil'        => 'Hasil saja',
+    ];
 
     public const BELUM_ATLET = 'Daftar atlet belum ada';
 
@@ -300,7 +316,13 @@ final class TampilanVideotron
                 }
             }
 
-            $hari[] = ['tanggal' => $tanggal, 'label' => $labelHari, 'acara' => $acara];
+            $hari[] = [
+                'tanggal'   => $tanggal,
+                'label'     => $labelHari,
+                // Satu tautan semua slide hari itu, pindah dengan panah (F17-40, K366).
+                'rangkaian' => array_map(static fn (string $jenis, string $label): array => ['label' => 'Semua slide: ' . $label, 'alamat' => 'layar/rangkaian/' . $tanggal . '/' . $jenis], array_keys(self::RANGKAIAN), self::RANGKAIAN),
+                'acara'     => $acara,
+            ];
 
             // Urutan tetap Pagi, Siang, Sore, lalu yang jamnya menyusul.
             $urut = [];
@@ -385,8 +407,9 @@ final class TampilanVideotron
      *
      * @return array<string, mixed>|null
      */
-    public function tampilan(string $jenis, array $argumen, int $halaman = 1): ?array
+    public function tampilan(string $jenis, array $argumen, int $halaman = 1, ?string $rangkaian = null): ?array
     {
+        $rangkaian = isset(self::RANGKAIAN[(string) $rangkaian]) ? $rangkaian : null;
         $halaman = max(1, $halaman);
         $isi     = match ($jenis) {
             'atlet'         => $this->tampilanAtlet($argumen[0] ?? '', $argumen[1] ?? '', $halaman),
@@ -421,7 +444,7 @@ final class TampilanVideotron
                 : ['isi' => $isi['isi'], 'tetap' => true],
             'halaman'     => ['ke' => $halaman, 'dari' => $isi['dari'] ?? 1],
             // Panah kiri/kanan di tampilan tetap (F17-39, K365); rangkaian satu hari punya putaran sendiri.
-            'navigasi'    => ($isi['putar'] ?? false) ? null : $this->navigasi($jenis, $argumen, $halaman, (int) ($isi['dari'] ?? 1)),
+            'navigasi'    => ($isi['putar'] ?? false) ? null : $this->navigasi($jenis, $argumen, $halaman, (int) ($isi['dari'] ?? 1), $rangkaian),
             'kosong'      => $isi['kosong'],
             'start'       => $isi['start'] ?? [],
             'hasil'       => $isi['hasil'] ?? [],
@@ -438,52 +461,85 @@ final class TampilanVideotron
      * dan Spasi di tampilan tetap (F17-39, K365). Daftar atlet dan Hasil satu
      * acara mengikuti deret tombolnya di daftar `/layar`: halaman berikutnya
      * di heat yang sama, lalu heat berikutnya (Hasil: sampai Hasil gabungan).
+     * Dibuka dari tautan satu hari (`?rangkaian=`, F17-40, K366): deret semua
+     * slide hari itu (`deretHari()`), jadi panah juga pindah ke acara lain.
      * Tampilan lain hanya berpindah halaman. Tidak memutar di ujung: `null`.
      *
      * @param list<string> $argumen
      *
      * @return array{sebelum: string|null, sesudah: string|null}
      */
-    private function navigasi(string $jenis, array $argumen, int $halaman, int $dari): array
+    private function navigasi(string $jenis, array $argumen, int $halaman, int $dari, ?string $rangkaian): array
     {
         $alamat = 'layar/' . $jenis . '/' . implode('/', $argumen);
         $dari   = max(1, $dari);
-        $basis  = [];
+        $deret  = [];
 
         if (($jenis === 'atlet' || $jenis === 'hasil') && ctype_digit($argumen[0] ?? '')) {
-            $id = (int) $argumen[0];
-            $i  = $this->infoBabak()['babak'][$id] ?? null;
+            $id      = (int) $argumen[0];
+            $tanggal = $rangkaian === null ? null : ((new JadwalPertandingan($this->db))->babak($id)['tanggal'] ?? null);
 
-            if ($i !== null) {
+            if ($tanggal !== null) {
+                $deret = $this->deretHari($tanggal, $rangkaian) ?? [];
+            } elseif (($i = $this->infoBabak()['babak'][$id] ?? null) !== null) {
                 $babak  = $this->seri->babak($id);
                 $terbit = $babak !== null && ($babak['nomor']['terbit_pada'] ?? null) !== null && $babak['ada_hasil'];
-                $deret  = $jenis === 'atlet' ? $this->tautanAtlet($id, $i) : $this->tautanHasil($id, $i, $terbit);
-
-                // Banyak halaman per heat menurut deret tombol daftar.
-                foreach (array_column($deret, 'alamat') as $a) {
-                    $kunci         = substr($a, 0, (int) strrpos($a, '/'));
-                    $basis[$kunci] = ($basis[$kunci] ?? 0) + 1;
-                }
+                $deret  = array_column($jenis === 'atlet' ? $this->tautanAtlet($id, $i) : $this->tautanHasil($id, $i, $terbit), 'alamat');
             }
         }
 
-        // Heat ini tidak ada di deret (alamat lama, data berubah): cukup halamannya sendiri.
-        if (! isset($basis[$alamat])) {
-            $basis = [$alamat => $dari];
+        // Halaman heat ini di deret; tidak ada (alamat lama, data berubah): cukup halamannya sendiri.
+        $ini = array_keys(array_filter($deret, static fn (string $a): bool => substr($a, 0, (int) strrpos($a, '/')) === $alamat));
+
+        if ($ini === []) {
+            $deret = array_map(static fn (int $h): string => $alamat . '/' . $h, range(1, $dari));
+            $ini   = array_keys($deret);
         }
 
-        $urut = array_keys($basis);
-        $ke   = (int) array_search($alamat, $urut, true);
-
-        $sesudah = $halaman < $dari ? $alamat . '/' . ($halaman + 1)
-            : (isset($urut[$ke + 1]) ? $urut[$ke + 1] . '/1' : null);
-        $sebelum = $halaman > 1 ? $alamat . '/' . min($halaman - 1, $dari)
-            : (isset($urut[$ke - 1]) ? $urut[$ke - 1] . '/' . $basis[$urut[$ke - 1]] : null);
+        // Banyak halaman nyata (`$dari`) didahulukan dari perkiraan deret.
+        $sesudah = $halaman < $dari ? $alamat . '/' . ($halaman + 1) : ($deret[end($ini) + 1] ?? null);
+        $sebelum = $halaman > 1 ? $alamat . '/' . min($halaman - 1, $dari) : ($deret[$ini[0] - 1] ?? null);
 
         return [
             'sebelum' => $sebelum === null ? null : site_url($sebelum),
             'sesudah' => $sesudah === null ? null : site_url($sesudah),
         ];
+    }
+
+    /**
+     * Alamat semua slide satu hari untuk tautan satu hari (F17-40, K366),
+     * sama dengan deret tombol di daftar `/layar`, acara urut jadwal:
+     * `daftar-hasil` = tiap acara Daftar atlet lalu Hasil; `hasil` = Hasil
+     * saja. `null` bila tanggal atau jenisnya salah; hari tanpa acara `[]`.
+     *
+     * @return list<string>|null
+     */
+    public function deretHari(string $tanggal, string $jenis): ?array
+    {
+        $waktu = \DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal);
+
+        if (! isset(self::RANGKAIAN[$jenis]) || $waktu === false || $waktu->format('Y-m-d') !== $tanggal) {
+            return null;
+        }
+
+        $info  = $this->infoBabak();
+        $deret = [];
+
+        foreach ((new JadwalPertandingan($this->db))->perHari(true)[$tanggal] ?? [] as $b) {
+            $i = $info['babak'][$b['id']] ?? null;
+
+            if ($i === null) {
+                continue;
+            }
+
+            if ($jenis === 'daftar-hasil') {
+                array_push($deret, ...array_column($this->tautanAtlet($b['id'], $i), 'alamat'));
+            }
+
+            array_push($deret, ...array_column($this->tautanHasil($b['id'], $i, $b['terbit'] && $b['ada_hasil']), 'alamat'));
+        }
+
+        return $deret;
     }
 
     /**

@@ -31,6 +31,9 @@
  * itu di `[data-pratinjau-tempat]`; rasio dari Pengaturan > Videotron
  * (`data-aspek`, `data-lebar`). Satu acara terbuka sekaligus.
  *
+ * Tiap hari diawali tautan satu hari "Semua slide hari ini" (Daftar atlet dan
+ * hasil, Hasil saja; F17-40, K366): satu tautan, pindah slide dengan panah.
+ *
  * Urutan: per hari (urut tanggal), acara urut jam lalu kode (K284); lalu
  * hasil per sesi (dengan tautan "Semua hasil hari ini, berganti sendiri",
  * F17-06, K335), klasemen, kelompok umur dan nomor lomba, dan papan putar,
@@ -194,6 +197,13 @@ $labelTab = static function (string $tanggal): array {
         <?php foreach ($daftar['hari'] as $hari) : ?>
             <div id="hari-<?= esc($hari['tanggal'], 'attr') ?>" class="layar-hari scroll-mt-24 space-y-2" data-hari-layar="<?= esc($hari['tanggal'], 'attr') ?>"<?= $hari['tanggal'] === $hariBawaan ? ' data-hari-aktif' : '' ?>>
                 <h3 class="text-lg font-bold text-gray-900"><?= esc($hari['label']) ?></h3>
+                <?php // Satu tautan semua slide hari itu, pindah dengan panah (F17-40, K366). ?>
+                <div class="layar-grup rounded-2xl border border-gray-200 bg-white px-3 py-2 shadow-lembut" data-rangkaian-hari-layar="<?= esc($hari['tanggal'], 'attr') ?>">
+                    <span class="layar-label-grup">Semua slide hari ini</span>
+                    <?php foreach ($hari['rangkaian'] ?? [] as $r) : ?>
+                        <?= $tautan($r['label'], $r['alamat'], 'Semua slide: ') ?>
+                    <?php endforeach ?>
+                </div>
                 <?php // Daftar berkolom (F17-33, K359): judul kolom di layar lebar, di ponsel tiap kelompok berlabel. ?>
                 <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut">
                 <div class="layar-baris layar-kepala-kolom" aria-hidden="true">

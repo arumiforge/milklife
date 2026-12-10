@@ -217,6 +217,9 @@ final class TampilanVideotronTest extends UjiBasisData
         $alamat = [];
 
         foreach ($d['hari'] as $h) {
+            // Tautan satu hari (F17-40, K366) di atas acara hari itu.
+            array_push($alamat, ...array_column($h['rangkaian'], 'alamat'));
+
             foreach ($h['acara'] as $a) {
                 array_push($alamat, ...array_column($a['atlet'], 'alamat'), ...array_column($a['hasil'], 'alamat'));
             }
@@ -428,6 +431,81 @@ final class TampilanVideotronTest extends UjiBasisData
         $this->assertSame(['sebelum' => $url('atlet/' . $p . '/1/1'), 'sesudah' => $url('atlet/' . $p . '/2/1')], $nav('atlet/' . $p . '/1/2'));
         // Alamat lama `heat`: hanya halamannya sendiri.
         $this->assertSame(['sebelum' => null, 'sesudah' => null], $nav('heat/' . $p . '/1'));
+    }
+
+    public function testSatuTautanSemuaSlideSatuHari(): void
+    {
+        $babak = $this->siapkanBabak();
+        $p     = $babak['penyisihan'];
+        setting('Videotron.tampil', true);
+        $this->isiHasil($p);
+        (new HasilLomba())->terbitkan($babak['nomor'], true);
+        service('cache')->clean();
+
+        // Daftar /layar: dua tautan satu hari di atas acara hari itu (F17-40, K366).
+        $x    = $this->xpathDari($this->get('layar'));
+        $hari = '//*[@data-hari-layar="' . self::TANGGAL . '"]';
+        $this->assertSame(
+            ['layar/rangkaian/' . self::TANGGAL . '/daftar-hasil', 'layar/rangkaian/' . self::TANGGAL . '/hasil'],
+            array_map(static fn (DOMElement $e): string => $e->getAttribute('data-tautan-layar'), iterator_to_array($x->query($hari . '//*[@data-rangkaian-hari-layar="' . self::TANGGAL . '"]//*[@data-tautan-layar]'))),
+        );
+        $this->assertSame(['Daftar atlet dan hasil', 'Hasil saja'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($x->query($hari . '//*[@data-rangkaian-hari-layar]//*[@data-label-tautan]'))));
+
+        // Deret = tombol acara hari itu urut jadwal: tiap acara Daftar atlet lalu Hasil; Hasil saja tanpa Daftar atlet.
+        $tombol = static fn (string $grup): array => array_map(static fn (DOMElement $e): string => $e->getAttribute('data-tautan-layar'), iterator_to_array($x->query($hari . '//*[@data-grup-layar="' . $grup . '"]//*[@data-tautan-layar]')));
+        $semua  = [];
+
+        foreach ($x->query($hari . '//*[@data-acara-layar]') as $acara) {
+            foreach (['atlet', 'hasil'] as $grup) {
+                foreach ($x->query('.//*[@data-grup-layar="' . $grup . '"]//*[@data-tautan-layar]', $acara) as $t) {
+                    $semua[] = $t->getAttribute('data-tautan-layar');
+                }
+            }
+        }
+
+        $t = new TampilanVideotron();
+        $this->assertSame($semua, $t->deretHari(self::TANGGAL, 'daftar-hasil'));
+        $this->assertSame($tombol('hasil'), $t->deretHari(self::TANGGAL, 'hasil'));
+        $this->assertSame('layar/atlet/' . $p . '/1/1', $semua[0]);
+        $this->assertContains('layar/atlet/' . $babak['final'] . '/1/1', $semua);
+        $this->assertNull($t->deretHari('2026-13-40', 'hasil'));
+        $this->assertNull($t->deretHari(self::TANGGAL, 'lain'));
+        $this->assertSame([], $t->deretHari('2026-12-31', 'hasil'));
+
+        // Tautan satu hari membuka slide pertama; parameter lain ikut.
+        $this->get('layar/rangkaian/' . self::TANGGAL . '/daftar-hasil')->assertRedirectTo(site_url($semua[0]) . '?rangkaian=daftar-hasil');
+        $this->get('layar/rangkaian/' . self::TANGGAL . '/hasil?rasio=4:3')->assertRedirectTo(site_url($tombol('hasil')[0]) . '?rasio=4%3A3&rangkaian=hasil');
+
+        // Halaman slide meminta data dengan `?rangkaian=`.
+        $html = (string) $this->get($semua[0] . '?rangkaian=daftar-hasil')->getBody();
+        preg_match('/data-sumber="([^"]*)"/', $html, $m);
+        $this->assertSame(site_url('layar/data/atlet/' . $p . '/1/1') . '?rangkaian=daftar-hasil', html_entity_decode($m[1] ?? ''));
+
+        // Panah melewati semua slide hari itu, juga ke acara lain, dan berhenti di ujung.
+        foreach (['daftar-hasil' => $semua, 'hasil' => $tombol('hasil')] as $jenis => $deret) {
+            $url  = array_map(static fn (string $a): string => site_url($a), $deret);
+            $maju = [$url[0]];
+
+            while (($berikut = $this->dataTampilan(substr(end($maju), strlen(site_url('layar/'))) . '?rangkaian=' . $jenis)['navigasi']['sesudah']) !== null) {
+                $this->assertLessThan(50, count($maju));
+                $maju[] = $berikut;
+            }
+
+            $this->assertSame($url, $maju, $jenis);
+            $this->assertNull($this->dataTampilan(substr($url[0], strlen(site_url('layar/'))) . '?rangkaian=' . $jenis)['navigasi']['sebelum']);
+            $this->assertSame($url[count($url) - 2], $this->dataTampilan(substr(end($url), strlen(site_url('layar/'))) . '?rangkaian=' . $jenis)['navigasi']['sebelum']);
+        }
+
+        // Tanpa `?rangkaian=` (atau yang salah) panah tetap di satu acara (K365).
+        $this->assertNull($this->dataTampilan('hasil/' . $p . '/gabungan/1')['navigasi']['sesudah']);
+        $this->assertNull($this->dataTampilan('hasil/' . $p . '/gabungan/1?rangkaian=lain')['navigasi']['sesudah']);
+
+        foreach (['layar/rangkaian/2026-13-40/hasil', 'layar/rangkaian/2026-12-31/daftar-hasil', 'layar/rangkaian/' . self::TANGGAL . '/lain'] as $alamat) {
+            $this->assert404($alamat);
+        }
+
+        setting('Videotron.tampil', false);
+        $this->assert404('layar/rangkaian/' . self::TANGGAL . '/hasil');
     }
 
     public function testSesiNomorKelompokUmurDanKlasemen(): void
