@@ -57,6 +57,9 @@ final class MigrasiStrukturTest extends UjiBasisData
             'urutan_lintasan'  => ['varchar(60)', true, null],
             // F9-09: aturan nomor lompat/lempar.
             'jumlah_percobaan' => ['tinyint unsigned', true, null],
+            // F17-49: format Lompat Tinggi (tepat setelah jumlah_percobaan).
+            'jumlah_ketinggian'    => ['tinyint unsigned', true, null],
+            'percobaan_ketinggian' => ['tinyint unsigned', true, null],
             'pemecah_seri'     => ['tinyint unsigned', false, '1'],
             // F11-04: cara pencatatan waktu (tepat setelah pemecah_seri).
             'cara_waktu'       => ["enum('elektronik','tangan')", false, 'elektronik'],

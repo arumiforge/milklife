@@ -274,18 +274,21 @@ final class HasilLomba
      * `jumlah_percobaan` dan `pemecah_seri` (F9-09): aturan nomor lompat/lempar
      * (berlaku untuk jenis hasil jarak).
      *
+     * `jumlah_ketinggian` dan `percobaan_ketinggian` (F17-49, K377): format
+     * Lompat Tinggi, sudah diganti bawaan bila kosong (8 dan 3).
+     *
      * `dilombakan`, `keterangan`, `peserta_minimal` (F11-03): status nomor dan batas peserta.
      *
      * `waktu_tangan` (F11-04): cara pencatatan waktu tangan.
      *
      * `cara_start` (F15-09, K272): `CaraStart` atau `null` bila belum diatur.
      *
-     * @return array{id: int, nama: string, jenis: string, kategori: string, jenis_hasil: string, cara_start: string|null, terbit_pada: string|null, kelompok_umur_id: int, kelompok_umur: string, tabel_skor_id: int|null, komponen: list<array{kode: string, nama: string, jenis: string}>, jumlah_percobaan: int, pemecah_seri: bool, dilombakan: bool, keterangan: string, peserta_minimal: int|null, waktu_tangan: bool}|null
+     * @return array{id: int, nama: string, jenis: string, kategori: string, jenis_hasil: string, cara_start: string|null, terbit_pada: string|null, kelompok_umur_id: int, kelompok_umur: string, tabel_skor_id: int|null, komponen: list<array{kode: string, nama: string, jenis: string}>, jumlah_percobaan: int, jumlah_ketinggian: int, percobaan_ketinggian: int, pemecah_seri: bool, dilombakan: bool, keterangan: string, peserta_minimal: int|null, waktu_tangan: bool}|null
      */
     public function nomor(int $id): ?array
     {
         $n = $this->db->table('nomor_lomba nl')
-            ->select('nl.id, nl.nama, nl.kategori, nl.jenis, nl.jenis_hasil, nl.cara_start, nl.tabel_skor_id, nl.komponen_skor, nl.hasil_terbit_pada, nl.kelompok_umur_id, nl.jumlah_percobaan, nl.pemecah_seri, nl.tidak_dilombakan, nl.alasan_tidak_dilombakan, nl.peserta_minimal, nl.cara_waktu, ku.nama AS kelompok_umur')
+            ->select('nl.id, nl.nama, nl.kategori, nl.jenis, nl.jenis_hasil, nl.cara_start, nl.tabel_skor_id, nl.komponen_skor, nl.hasil_terbit_pada, nl.kelompok_umur_id, nl.jumlah_percobaan, nl.jumlah_ketinggian, nl.percobaan_ketinggian, nl.pemecah_seri, nl.tidak_dilombakan, nl.alasan_tidak_dilombakan, nl.peserta_minimal, nl.cara_waktu, ku.nama AS kelompok_umur')
             ->join('kelompok_umur ku', 'ku.id = nl.kelompok_umur_id')
             ->where('nl.id', $id)
             ->get()->getRowArray();
@@ -313,6 +316,9 @@ final class HasilLomba
             'komponen'         => $komponen,
             // Aturan nomor (F9-09); kosong = bawaan menurut nomor (K376).
             'jumlah_percobaan' => Percobaan::jumlahUntuk(['jenis_hasil' => $jenisHasil, 'komponen' => $komponen, 'jumlah_percobaan' => $n['jumlah_percobaan']]),
+            // Format Lompat Tinggi (F17-49, K377); kosong = 8 ketinggian, 3 percobaan.
+            'jumlah_ketinggian'    => LompatTinggi::jumlahKetinggian($n),
+            'percobaan_ketinggian' => LompatTinggi::percobaanKetinggian($n),
             'pemecah_seri'     => (int) ($n['pemecah_seri'] ?? 1) === 1,
             // Cara pencatatan waktu (F11-04).
             'waktu_tangan'     => NomorLombaModel::waktuTangan(['cara_waktu' => $n['cara_waktu'], 'jenis_hasil' => $jenisHasil]),
@@ -445,12 +451,12 @@ final class HasilLomba
         $komponen    = $nomor['jenis_hasil'] === JenisHasil::MULTI ? (array) ($nomor['komponen'] ?? []) : [];
 
         $jenisHasil = (string) $nomor['jenis_hasil'];
-        // Percobaan: nomor jarak dan komponen Trilomba jarak (F17-11).
-        $jarak      = Percobaan::dipakai($nomor);
+        $tinggi     = LompatTinggi::adalah($nomor);
+        // Percobaan: nomor jarak dan komponen Trilomba jarak (F17-11); Lompat Tinggi per ketinggian (K377).
+        $jarak      = Percobaan::dipakai($nomor) && ! $tinggi;
         $jumlahP    = Percobaan::jumlahUntuk($nomor);
         $tangan     = $jenisHasil === JenisHasil::WAKTU && ($nomor['waktu_tangan'] ?? false) === true;
         $anginCoba  = Angin::perLompatan($nomor);
-        $tinggi     = LompatTinggi::adalah($nomor);
 
         foreach ($baris as $b) {
             $prestasi  = $b['prestasi'] === null ? null : (int) $b['prestasi'];
@@ -1043,6 +1049,9 @@ final class HasilLomba
      *   Jauh, F15-14); tidak dikirim = angin tersimpan tetap.
      * - `ketinggian`: sentimeter => tanda O/X/P (Lompat Tinggi, F15-14), hanya
      *   ketinggian di daftar babak; tidak dikirim = tanda tersimpan tetap.
+     *   Bila ada tanda, prestasi = best dari tanda (isian prestasi
+     *   diabaikan), gagal semua = NM, dan peringkat kosong diisi dengan
+     *   hitung mundur (K377); tanpa tanda, prestasi isian lama tetap dipakai.
      * - `versi`: `hasilBabak()['versi']` saat isian dibuka; bila baris sudah
      *   diubah sejak itu, simpanan ditolak dengan `PESAN_BENTROK`.
      *
@@ -1127,8 +1136,9 @@ final class HasilLomba
         $tangan = $jenis === JenisHasil::WAKTU && $nomor['waktu_tangan'];
 
         $kodeJarak = Percobaan::komponenJarak($nomor)['kode'] ?? null;
+        $lompat    = LompatTinggi::adalah($nomor);
 
-        $galat = $this->transaksi(function () use ($siap, $sekarang, $babakId, $tangan, $otomatis, $nomor, $kodeJarak): array {
+        $galat = $this->transaksi(function () use ($siap, $sekarang, $babakId, $tangan, $otomatis, $nomor, $kodeJarak, $lompat): array {
             $this->kunciBabak($babakId);
 
             $kini    = [];
@@ -1146,6 +1156,15 @@ final class HasilLomba
 
                 $lama = $kini[$id];
                 $data = $s['data'];
+
+                // Lompat Tinggi (K377): tanda tersimpan tetap menentukan prestasi bila tandanya tidak dikirim.
+                if ($lompat && ! array_key_exists('ketinggian', $data)) {
+                    $best = LompatTinggi::terbaik(LompatTinggi::baca($lama['ketinggian']));
+
+                    if ($best !== null && ! Peringkat::tanpaPeringkat($data['keterangan'])) {
+                        $data['prestasi'] = $best;
+                    }
+                }
 
                 // Prestasi tidak diubah di halaman hasil: percobaan tersimpan tetap,
                 // juga percobaan tanpa lompatan sah (NM, F11-05). Komponen
@@ -1187,6 +1206,8 @@ final class HasilLomba
 
             if ($otomatis) {
                 $this->tulisPeringkatGabungan($babakId, $nomor);
+            } elseif ($lompat) {
+                $this->isiPeringkatTinggi($babakId, $nomor, array_keys($siap));
             }
 
             return [];
@@ -1299,6 +1320,36 @@ final class HasilLomba
         }
 
         return $ubah;
+    }
+
+    /**
+     * Lompat Tinggi (K377): peringkat kosong di baris yang baru disimpan diisi
+     * dari hitung mundur per heat (`UrutPeringkat::usul()`: best, lalu gagal
+     * paling sedikit di best, lalu total gagal paling sedikit). Peringkat yang
+     * diisi wasit tetap (K299). Tanpa lompatan berhasil, DNS, dan NM tanpa
+     * peringkat.
+     *
+     * @param array<string, mixed> $nomor `nomor()`
+     * @param list<int>            $ids   id hasil yang disimpan
+     */
+    private function isiPeringkatTinggi(int $babakId, array $nomor, array $ids): void
+    {
+        $disimpan = array_flip($ids);
+        $kelompok = [];
+
+        foreach ($this->hasilBabak($babakId, $nomor) as $h) {
+            $kelompok[(int) ($h['seri'] ?? 0)][$h['id']] = $h;
+        }
+
+        foreach ($kelompok as $baris) {
+            $usul = UrutPeringkat::usul($baris, JenisHasil::JARAK)['peringkat'];
+
+            foreach ($baris as $id => $h) {
+                if (isset($disimpan[$id]) && $h['peringkat'] === null && ($usul[$id] ?? null) !== null) {
+                    $this->db->table('hasil')->where('id', $id)->set('versi', 'versi + 1', false)->update(['peringkat' => $usul[$id]]);
+                }
+            }
+        }
     }
 
     /**
@@ -1533,8 +1584,23 @@ final class HasilLomba
         $rincian   = null;
         $percobaan = null;
         $ribu      = null;
-        $adaCoba   = Percobaan::dipakai($nomor) && is_array($baris['percobaan'] ?? null);
+        $lompat    = LompatTinggi::adalah($nomor);
+        $adaCoba   = ! $lompat && Percobaan::dipakai($nomor) && is_array($baris['percobaan'] ?? null);
         $nm        = false;
+        $tanda     = null;
+
+        // Lompat Tinggi (K377): tanda O/X tiap ketinggian; prestasi = best, dihitung di sini.
+        if ($lompat && is_array($baris['ketinggian'] ?? null)) {
+            $uraiT = LompatTinggi::urai($baris['ketinggian'], $tinggi, LompatTinggi::percobaanKetinggian($nomor));
+
+            if ($uraiT['galat'] !== null) {
+                return ['galat' => $uraiT['galat']];
+            }
+
+            $tanda = $uraiT['ketinggian'] ?? [];
+        }
+
+        $adaTanda = $tanda !== null && $tanda !== [];
 
         if ($jenis === JenisHasil::MULTI) {
             $isianK = is_array($baris['komponen'] ?? null) ? $baris['komponen'] : [];
@@ -1561,6 +1627,10 @@ final class HasilLomba
             $prestasi  = ['nilai' => $coba['percobaan'] === null ? null : Percobaan::terbaik($coba['percobaan']), 'galat' => $coba['galat']];
             $percobaan = Percobaan::tulis($coba['percobaan']);
             $nm        = Percobaan::semuaGagal($coba['percobaan'], Percobaan::jumlahUntuk($nomor));
+        } elseif ($adaTanda) {
+            // Prestasi isian diabaikan: best dari tanda; gagal semua = NM.
+            $prestasi = ['nilai' => LompatTinggi::terbaik($tanda), 'galat' => null];
+            $nm       = LompatTinggi::semuaGagal($tanda, LompatTinggi::percobaanKetinggian($nomor));
         } elseif ($jenis === JenisHasil::WAKTU) {
             $prestasi = Prestasi::uraiWaktuRinci(is_string($baris['prestasi'] ?? null) ? $baris['prestasi'] : '');
             $ribu     = $prestasi['seperseribu'];
@@ -1587,7 +1657,7 @@ final class HasilLomba
         }
 
         if ($keterangan === 'NM' && $prestasi['nilai'] !== null) {
-            if (! $adaCoba) {
+            if (! $adaCoba && ! $adaTanda) {
                 return ['galat' => 'NM berarti tidak ada lompatan atau lemparan sah. Kosongkan prestasinya, atau pilih keterangan lain.'];
             }
 
@@ -1628,14 +1698,8 @@ final class HasilLomba
             $data['angin_percobaan'] = Angin::tulisPercobaan($angin['angin']);
         }
 
-        if (is_array($baris['ketinggian'] ?? null) && LompatTinggi::adalah($nomor)) {
-            $tanda = LompatTinggi::urai($baris['ketinggian'], $tinggi);
-
-            if ($tanda['galat'] !== null) {
-                return ['galat' => $tanda['galat']];
-            }
-
-            $data['ketinggian'] = LompatTinggi::tulis($tanda['ketinggian']);
+        if ($tanda !== null) {
+            $data['ketinggian'] = LompatTinggi::tulis($tanda);
         }
 
         return ['data' => $data, 'percobaan' => $adaCoba];

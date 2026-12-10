@@ -1,5 +1,5 @@
 {
-    "_catatan": "Contoh bersama untuk UrutPeringkat (PHP, tests/unit/UrutPeringkatTest.php) dan urut-peringkat.js (peramban, alat/uji-peringkat.mjs), F15-27, K299. Prestasi dalam satuan terkecil: waktu perseratus detik (seperseribu bila ada), jarak sentimeter, poin apa adanya.",
+    "_catatan": "Contoh bersama untuk UrutPeringkat (PHP, tests/unit/UrutPeringkatTest.php) dan urut-peringkat.js (peramban, alat/uji-peringkat.mjs), F15-27, K299. Prestasi dalam satuan terkecil: waktu perseratus detik (seperseribu bila ada), jarak sentimeter, poin apa adanya. Lompat Tinggi (K377): kunci ketinggian berisi sentimeter => tanda O/X/P, diurutkan dengan hitung mundur.",
     "urut": [
         {
             "nama": "waktu: tercepat dulu",
@@ -105,6 +105,21 @@
             ],
             "peringkat": {"1": 2, "2": null, "3": 1, "4": null},
             "sama": []
+        },
+        {
+            "nama": "lompat tinggi: hitung mundur (gagal di best, lalu total gagal), tanpa tanda = prestasi lama",
+            "jenis": "jarak",
+            "baris": [
+                {"id": 1, "prestasi": 120, "ketinggian": {"110": "O", "115": "XO", "120": "XO", "125": "XXX"}},
+                {"id": 2, "prestasi": 120, "ketinggian": {"110": "XO", "115": "XXO", "120": "O", "125": "XXX"}},
+                {"id": 3, "prestasi": 120, "ketinggian": {"110": "O", "115": "O", "120": "XO", "125": "XXX"}},
+                {"id": 4, "prestasi": 120, "ketinggian": {"110": "XO", "115": "P", "120": "XO", "125": "XXX"}},
+                {"id": 5, "prestasi": 110, "ketinggian": {"110": "O", "115": "XXX"}},
+                {"id": 6, "prestasi": null, "keterangan": "NM", "ketinggian": {"110": "XXX"}},
+                {"id": 7, "prestasi": 115, "ketinggian": null}
+            ],
+            "peringkat": {"1": 3, "2": 1, "3": 2, "4": 3, "5": 6, "6": null, "7": 5},
+            "sama": [1, 4]
         },
         {
             "nama": "poin: terbesar dulu, poin sama berperingkat sama",
@@ -231,6 +246,16 @@
             ],
             "diisi": {"1": 2, "2": 2},
             "harap": [{"id": 1, "diisi": 2, "dari": 1, "sampai": 2, "dengan": 2}, {"id": 2, "diisi": 2, "dari": 2, "sampai": 3, "dengan": 1}]
+        },
+        {
+            "nama": "lompat tinggi: peringkat terbalik dari hitung mundur",
+            "jenis": "jarak",
+            "baris": [
+                {"id": 1, "prestasi": 120, "ketinggian": {"110": "O", "120": "XO"}},
+                {"id": 2, "prestasi": 120, "ketinggian": {"110": "O", "120": "O"}}
+            ],
+            "diisi": {"1": 1, "2": 2},
+            "harap": [{"id": 2, "diisi": 2, "dari": 1, "sampai": 1, "dengan": null}, {"id": 1, "diisi": 1, "dari": 2, "sampai": 2, "dengan": null}]
         }
     ],
     "urai": [

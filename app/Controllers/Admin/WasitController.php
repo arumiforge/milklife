@@ -88,7 +88,9 @@ class WasitController extends BaseController
         $seri  = is_string($seri) && preg_match('/^\d{1,2}$/D', $seri) === 1 ? (int) $seri : 0;
         $isian = $this->request->getPost('hasil');
         $angin = $this->request->getPost('angin');
-        $hasil = (new IsianWasit())->simpanSeri($id, $seri, is_array($isian) ? $isian : [], is_string($angin) ? $angin : null);
+        // Kepala kolom Lompat Tinggi (K377), dikirim bersama simpan heat.
+        $tinggi = $this->request->getPost('ketinggian_babak');
+        $hasil  = (new IsianWasit())->simpanSeri($id, $seri, is_array($isian) ? $isian : [], is_string($angin) ? $angin : null, is_array($tinggi) ? $tinggi : null);
 
         if ($this->request->isAJAX() || str_contains($this->request->getHeaderLine('Accept'), 'application/json')) {
             // Selalu 200: keadaan ada di `status`, supaya isian salah tidak menjadi galat di konsol peramban.
@@ -107,7 +109,7 @@ class WasitController extends BaseController
 
         return redirect()->to($alamat)
             ->with('pesan_galat', $hasil['pesan'])
-            ->with('isian_wasit', ['babak' => $id, 'seri' => $seri, 'isian' => is_array($isian) ? $isian : [], 'galat' => $hasil['galat'], 'angin' => is_string($angin) ? $angin : null]);
+            ->with('isian_wasit', ['babak' => $id, 'seri' => $seri, 'isian' => is_array($isian) ? $isian : [], 'galat' => $hasil['galat'], 'angin' => is_string($angin) ? $angin : null, 'ketinggian' => is_array($tinggi) ? array_values(array_map(static fn ($t): string => is_scalar($t) ? (string) $t : '', $tinggi)) : null]);
     }
 
     protected function halamanFoto(): string

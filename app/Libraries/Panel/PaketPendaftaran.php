@@ -1284,11 +1284,11 @@ final class PaketPendaftaran
 
         $kodeTabel = array_column($this->db->table('tabel_skor')->select('id, kode')->get()->getResultArray(), 'kode', 'id');
 
-        foreach ($this->db->table('nomor_lomba')->select('id, jenis_hasil, cara_start, tabel_skor_id, komponen_skor, tempat_per_seri, urutan_lintasan, jumlah_percobaan, pemecah_seri, tidak_dilombakan, alasan_tidak_dilombakan, peserta_minimal, cara_waktu, berat_alat, hasil_terbit_pada')->orderBy('id')->get()->getResultArray() as $n) {
+        foreach ($this->db->table('nomor_lomba')->select('id, jenis_hasil, cara_start, tabel_skor_id, komponen_skor, tempat_per_seri, urutan_lintasan, jumlah_percobaan, jumlah_ketinggian, percobaan_ketinggian, pemecah_seri, tidak_dilombakan, alasan_tidak_dilombakan, peserta_minimal, cara_waktu, berat_alat, hasil_terbit_pada')->orderBy('id')->get()->getResultArray() as $n) {
             $id = (int) $n['id'];
 
             if (isset($nomor[$id]) && (isset($babak[$id]) || $n['hasil_terbit_pada'] !== null || $n['cara_start'] !== null || $n['tabel_skor_id'] !== null || $n['tempat_per_seri'] !== null || $n['urutan_lintasan'] !== null
-                || $n['jumlah_percobaan'] !== null || (int) $n['pemecah_seri'] === 0
+                || $n['jumlah_percobaan'] !== null || $n['jumlah_ketinggian'] !== null || $n['percobaan_ketinggian'] !== null || (int) $n['pemecah_seri'] === 0
                 || (int) $n['tidak_dilombakan'] === 1 || $n['peserta_minimal'] !== null || $n['cara_waktu'] === 'tangan' || $n['berat_alat'] !== null)) {
                 $daftar[] = $nomor[$id] + [
                     'jenis_hasil'   => $n['jenis_hasil'],
@@ -1303,6 +1303,9 @@ final class PaketPendaftaran
                     // Aturan nomor (F9-09).
                     'jumlah_percobaan' => $n['jumlah_percobaan'] === null ? null : (int) $n['jumlah_percobaan'],
                     'pemecah_seri'     => (int) $n['pemecah_seri'],
+                    // Format Lompat Tinggi (F17-49, K377).
+                    'jumlah_ketinggian'    => $n['jumlah_ketinggian'] === null ? null : (int) $n['jumlah_ketinggian'],
+                    'percobaan_ketinggian' => $n['percobaan_ketinggian'] === null ? null : (int) $n['percobaan_ketinggian'],
                     // Status nomor dan batas peserta (F11-03).
                     'tidak_dilombakan'        => (int) $n['tidak_dilombakan'],
                     'alasan_tidak_dilombakan' => $n['alasan_tidak_dilombakan'],
@@ -1367,9 +1370,13 @@ final class PaketPendaftaran
             // Aturan seri (F9-08); paket lama tanpa aturan = bawaan.
             $ubah += self::aturanSeriNomor($n);
 
-            // Aturan nomor (F9-09); paket lama = bawaan (3 percobaan, pemecah seri menyala).
+            // Aturan nomor (F9-09); paket lama = bawaan (percobaan menurut nomor, K376; pemecah seri menyala).
             $ubah['jumlah_percobaan'] = is_numeric($n['jumlah_percobaan'] ?? null) && (int) $n['jumlah_percobaan'] >= 1 && (int) $n['jumlah_percobaan'] <= Percobaan::MAKSIMAL ? (int) $n['jumlah_percobaan'] : null;
             $ubah['pemecah_seri']     = ($n['pemecah_seri'] ?? 1) === 0 ? 0 : 1;
+
+            // Format Lompat Tinggi (F17-49, K377); paket lama = bawaan (8 ketinggian, 3 percobaan).
+            $ubah['jumlah_ketinggian']    = is_int($n['jumlah_ketinggian'] ?? null) && $n['jumlah_ketinggian'] >= LompatTinggi::KOLOM_MINIMAL && $n['jumlah_ketinggian'] <= LompatTinggi::KOLOM_MAKSIMAL ? $n['jumlah_ketinggian'] : null;
+            $ubah['percobaan_ketinggian'] = is_int($n['percobaan_ketinggian'] ?? null) && $n['percobaan_ketinggian'] >= 1 && $n['percobaan_ketinggian'] <= LompatTinggi::PERCOBAAN_MAKSIMAL ? $n['percobaan_ketinggian'] : null;
 
             // Status nomor dan batas peserta (F11-03); paket lama = dilombakan, tanpa batas.
             $ubah['tidak_dilombakan']        = ($n['tidak_dilombakan'] ?? 0) === 1 ? 1 : 0;

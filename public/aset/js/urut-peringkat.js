@@ -51,10 +51,47 @@
             return null;
         }
         if (jenis !== 'waktu') {
+            // Lompat Tinggi (K377): hitung mundur dari tanda O/X tiap ketinggian.
+            if (b.ketinggian !== undefined) {
+                return ukuranTinggi(prestasi, b.ketinggian);
+            }
             return prestasi;
         }
         var ribu = angka(b.seperseribu);
         return ribu !== null ? ribu : prestasi * 10;
+    }
+
+    // Kembaran `LompatTinggi::ukuran()`: best × 10000 - gagal di best × 100 -
+    // total gagal sampai best; tanpa tanda berhasil = prestasi × 10000.
+    var SKALA_TINGGI = 10000;
+
+    function terbaikTinggi(tanda) {
+        var best = null;
+        Object.keys(tanda || {}).forEach(function (cm) {
+            var t = tanda[cm];
+            if (typeof t === 'string' && t.indexOf('O') !== -1 && (best === null || parseInt(cm, 10) > best)) {
+                best = parseInt(cm, 10);
+            }
+        });
+        return best;
+    }
+
+    function hitungX(teks) {
+        return typeof teks === 'string' ? teks.split('X').length - 1 : 0;
+    }
+
+    function ukuranTinggi(prestasi, tanda) {
+        var best = tanda && typeof tanda === 'object' ? terbaikTinggi(tanda) : null;
+        if (best === null) {
+            return prestasi * SKALA_TINGGI;
+        }
+        var total = 0;
+        Object.keys(tanda).forEach(function (cm) {
+            if (parseInt(cm, 10) <= best) {
+                total += hitungX(tanda[cm]);
+            }
+        });
+        return best * SKALA_TINGGI - hitungX(tanda[best]) * 100 - total;
     }
 
     function usul(baris, jenis) {
@@ -345,6 +382,7 @@
         uraiPrestasi: uraiPrestasi,
         formatAngka: formatAngka,
         terbaikPercobaan: terbaikPercobaan,
+        terbaikTinggi: terbaikTinggi,
         tanya: tanya
     };
 }(typeof window !== 'undefined' ? window : globalThis));

@@ -11,7 +11,9 @@
  *   tabel gabungan.
  * - `lapangan`: satu daftar, lalu seri percobaan 1–n (sampai 10, K376)
  *   dengan angin per lompatan bila diisi.
- * - `tinggi`: satu daftar, lalu tabel ketinggian (cm) dengan tanda O/X/P.
+ * - `tinggi`: satu daftar, lalu tabel Lompat Tinggi (K377): kolom tiap
+ *   ketinggian (judul cm) berisi tanda O/X, lalu terbaik dan peringkat;
+ *   ketinggian yang tidak muat (`$perBaris`) bersambung di tabel berikutnya.
  * - `multi` (Trilomba): Trilomba utuh satu tabel sebaris per atlet
  *   (`satu_tabel`, F17-21, K346: prestasi dan poin tiap komponen, total);
  *   selain itu, dan unduhan nomor biasa, tabel tiap komponen dengan poin,
@@ -155,23 +157,35 @@ $blok = static function (int $baris) use (&$ke, $awal, $kepala): string {
         </div>
     <?php endif ?>
     <?php if ($b['ketinggian'] !== []) : ?>
-        <?php foreach (array_chunk($b['ketinggian'], $perBaris) as $tinggi) : ?>
+        <?php
+        // Tabel Lompat Tinggi (K377): satu kolom per ketinggian (judul = cm) berisi tanda O/X,
+        // lalu terbaik dan peringkat di potongan terakhir; ketinggian yang tidak muat sebaris pindah ke tabel berikutnya.
+        $potongan = array_chunk($b['ketinggian'], $perBaris);
+        $akhir    = count($potongan) - 1;
+        ?>
+        <?php foreach ($potongan as $p => $tinggi) : ?>
             <?= $blok(BukuHasil::barisCetak($b['baris'])) ?>
-            <h4 data-ketinggian>Ketinggian (cm)</h4>
+            <h4 data-ketinggian>Ketinggian (cm)<?= $akhir > 0 ? ' ' . ($p + 1) . '/' . ($akhir + 1) : '' ?></h4>
             <table class="hasil" data-tabel-ketinggian>
                 <thead>
                     <tr>
-                        <th width="<?= $lebarPl ?>mm"><?= esc($peringkat) ?></th>
                         <th class="lentur">Nama atlet</th>
                         <?php foreach ($tinggi as $cm) : ?><th width="13mm" class="coba"><?= $cm ?></th><?php endforeach ?>
+                        <?php if ($p === $akhir) : ?>
+                            <th width="<?= BukuHasil::lebarKolom($b['prestasi'], 18) ?>mm" data-kolom-terbaik><?= esc($b['prestasi']) ?></th>
+                            <th width="<?= $lebarPl ?>mm"><?= esc($peringkat) ?></th>
+                        <?php endif ?>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($b['baris'] as $r) : ?>
                         <tr<?= $r['juara'] ? ' class="juara"' : '' ?>>
-                            <td><?= $r['pl'] ?? '--' ?></td>
                             <td class="lentur"><?= esc($r['nama']) ?></td>
                             <?php foreach ($tinggi as $cm) : ?><td class="coba"><?= esc($r['tinggi'][$cm] ?? '') ?></td><?php endforeach ?>
+                            <?php if ($p === $akhir) : ?>
+                                <td><?= esc($r['prestasi']) ?></td>
+                                <td><?= $r['pl'] ?? '--' ?></td>
+                            <?php endif ?>
                         </tr>
                     <?php endforeach ?>
                 </tbody>

@@ -329,7 +329,8 @@ final class LembarJuri
         }
 
         if (is_array($isian['ketinggian'] ?? null)) {
-            $baris['ketinggian'] = array_map(static fn ($t): string => is_string($t) ? $t : '', $isian['ketinggian']);
+            // Tanda teks (`XXO`) atau kotak per percobaan (`['X', 'X', 'O']`, K377).
+            $baris['ketinggian'] = array_map(static fn ($t): array|string => is_array($t) ? array_map(static fn ($k): string => is_string($k) ? $k : '', array_values($t)) : (is_string($t) ? $t : ''), $isian['ketinggian']);
         }
 
         $percobaan = array_map(static fn ($p): string => is_string($p) ? $p : '', is_array($isian['percobaan'] ?? null) ? array_values($isian['percobaan']) : []);
@@ -410,14 +411,17 @@ final class LembarJuri
      */
     private static function ringkasanPrestasi(array $h): string
     {
+        // Lompat Tinggi dengan tanda O/X (K377): prestasinya best dari tanda.
+        $tanda = ($h['ketinggian'] ?? null) !== null;
+
         if ($h['prestasi'] === null) {
-            return $h['percobaan'] !== null ? 'Belum ada percobaan sah' : '';
+            return $h['percobaan'] !== null ? 'Belum ada percobaan sah' : ($tanda ? 'Belum ada lompatan berhasil' : '');
         }
 
         if ($h['rincian'] !== []) {
             return 'Total ' . $h['prestasi_teks'] . ' poin';
         }
 
-        return ($h['percobaan'] !== null ? 'Terbaik ' : '') . $h['prestasi_teks'];
+        return ($h['percobaan'] !== null || $tanda ? 'Terbaik ' : '') . $h['prestasi_teks'];
     }
 }

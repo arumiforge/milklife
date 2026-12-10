@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\DataTabelSkor;
 use App\Libraries\Hasil\JenisHasil;
+use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Hasil\StatusNomor;
 use App\Libraries\Pendaftaran\Regu;
@@ -110,6 +111,8 @@ class NomorLombaModel extends Model
         'urutan', 'aktif',
         // Aturan nomor lompat/lempar (F9-09).
         'jumlah_percobaan', 'pemecah_seri',
+        // Format Lompat Tinggi (F17-49, K377).
+        'jumlah_ketinggian', 'percobaan_ketinggian',
         // Status nomor dan batas peserta (F11-03).
         'tidak_dilombakan', 'alasan_tidak_dilombakan', 'peserta_minimal',
         // Cara pencatatan waktu (F11-04).
@@ -134,7 +137,7 @@ class NomorLombaModel extends Model
      *
      * @param array<string, mixed> $mentah
      *
-     * @return array{kelompok_umur_id: string, nama: string, jenis: string, kategori: string, jenis_hasil: string, cara_start: string, tabel_skor_id: string, komponen_skor: string, jumlah_inti: string, batas_anggota: string, regu_maksimal: string, jumlah_putra: string, jumlah_putri: string, biaya_beregu: string, urutan: string, aktif: string, jumlah_percobaan: string, pemecah_seri: string, tidak_dilombakan: string, alasan_tidak_dilombakan: string, peserta_minimal: string, cara_waktu: string, berat_alat: string}
+     * @return array{kelompok_umur_id: string, nama: string, jenis: string, kategori: string, jenis_hasil: string, cara_start: string, tabel_skor_id: string, komponen_skor: string, jumlah_inti: string, batas_anggota: string, regu_maksimal: string, jumlah_putra: string, jumlah_putri: string, biaya_beregu: string, urutan: string, aktif: string, jumlah_percobaan: string, pemecah_seri: string, jumlah_ketinggian: string, percobaan_ketinggian: string, tidak_dilombakan: string, alasan_tidak_dilombakan: string, peserta_minimal: string, cara_waktu: string, berat_alat: string}
      */
     public static function rapikanIsian(array $mentah): array
     {
@@ -161,6 +164,9 @@ class NomorLombaModel extends Model
             // Aturan nomor lompat/lempar (F9-09); pemecah seri bawaan menyala.
             'jumlah_percobaan' => $teks('jumlah_percobaan'),
             'pemecah_seri'     => $teks('pemecah_seri') === '0' ? '0' : '1',
+            // Format Lompat Tinggi (F17-49, K377); kosong = bawaan 8 ketinggian, 3 percobaan.
+            'jumlah_ketinggian'    => $teks('jumlah_ketinggian'),
+            'percobaan_ketinggian' => $teks('percobaan_ketinggian'),
             // Status nomor dan batas peserta (F11-03); bawaan dilombakan, tanpa batas.
             'tidak_dilombakan'        => $teks('tidak_dilombakan') === '1' ? '1' : '0',
             'alasan_tidak_dilombakan' => (string) preg_replace('/\s+/u', ' ', $teks('alasan_tidak_dilombakan')),
@@ -239,6 +245,17 @@ class NomorLombaModel extends Model
             $galat['jumlah_percobaan'] = 'Banyak percobaan harus angka 1 sampai ' . Percobaan::MAKSIMAL . ', misalnya 4. Kosongkan untuk memakai bawaan: ' . Percobaan::BAWAAN . ' percobaan, atau ' . Percobaan::BAWAAN_TRILOMBA . ' untuk komponen Trilomba.';
         }
 
+        // Format Lompat Tinggi (F17-49, K377): kosong = bawaan.
+        if (self::lompatTinggi($isian)) {
+            if (($isian['jumlah_ketinggian'] ?? '') !== '' && self::angka($isian['jumlah_ketinggian'], LompatTinggi::KOLOM_MINIMAL, LompatTinggi::KOLOM_MAKSIMAL) === null) {
+                $galat['jumlah_ketinggian'] = 'Banyak ketinggian harus angka ' . LompatTinggi::KOLOM_MINIMAL . ' sampai ' . LompatTinggi::KOLOM_MAKSIMAL . ', misalnya 8. Kosongkan untuk memakai bawaan ' . LompatTinggi::KOLOM_BAWAAN . ' ketinggian.';
+            }
+
+            if (($isian['percobaan_ketinggian'] ?? '') !== '' && self::angka($isian['percobaan_ketinggian'], 1, LompatTinggi::PERCOBAAN_MAKSIMAL) === null) {
+                $galat['percobaan_ketinggian'] = 'Percobaan tiap ketinggian harus angka 1 sampai ' . LompatTinggi::PERCOBAAN_MAKSIMAL . ', misalnya 3. Kosongkan untuk memakai bawaan ' . LompatTinggi::PERCOBAAN_BAWAAN . ' percobaan.';
+            }
+        }
+
         if ($isian['jenis'] === 'beregu') {
             $galat += self::periksaTim($isian);
         }
@@ -272,13 +289,27 @@ class NomorLombaModel extends Model
         $jenisHasil = ($isian['jenis_hasil'] ?? '') === '' ? JenisHasil::tebak((string) ($isian['nama'] ?? '')) : $isian['jenis_hasil'];
 
         if ($jenisHasil !== JenisHasil::MULTI) {
-            return $jenisHasil === JenisHasil::JARAK;
+            // Lompat Tinggi diisi per ketinggian, bukan per percobaan (K377).
+            return $jenisHasil === JenisHasil::JARAK && ! self::lompatTinggi($isian);
         }
 
         $tabel    = (string) ($isian['tabel_skor_id'] ?? '');
         $komponen = ctype_digit($tabel) ? DataTabelSkor::pilihKomponen($komponenTabel[(int) $tabel] ?? [], $isian['komponen_skor'] ?? '') : [];
 
         return Percobaan::komponenJarak(['jenis_hasil' => JenisHasil::MULTI, 'komponen' => $komponen]) !== null;
+    }
+
+    /**
+     * Nomor ini Lompat Tinggi (K377)? Jenis hasil jarak (atau ditebak dari
+     * nama) dan namanya memuat "Lompat Tinggi" (`LompatTinggi::adalah()`).
+     *
+     * @param array<string, string> $isian
+     */
+    public static function lompatTinggi(array $isian): bool
+    {
+        $jenisHasil = ($isian['jenis_hasil'] ?? '') === '' ? JenisHasil::tebak((string) ($isian['nama'] ?? '')) : $isian['jenis_hasil'];
+
+        return LompatTinggi::adalah(['jenis_hasil' => $jenisHasil, 'nama' => $isian['nama'] ?? '']);
     }
 
     /**
@@ -317,6 +348,9 @@ class NomorLombaModel extends Model
             // Aturan nomor lompat/lempar (F9-09): jenis hasil jarak, juga komponen Trilomba jarak (F17-11).
             'jumlah_percobaan' => self::pakaiPercobaan($isian, $komponenTabel) ? $angka($isian['jumlah_percobaan'] ?? '') : null,
             'pemecah_seri'     => ($isian['pemecah_seri'] ?? '1') === '0' && $jenisHasil === JenisHasil::JARAK ? 0 : 1,
+            // Format Lompat Tinggi (F17-49, K377); nomor lain null.
+            'jumlah_ketinggian'    => self::lompatTinggi($isian) ? $angka($isian['jumlah_ketinggian'] ?? '') : null,
+            'percobaan_ketinggian' => self::lompatTinggi($isian) ? $angka($isian['percobaan_ketinggian'] ?? '') : null,
             // Status nomor dan batas peserta (F11-03); alasan hanya disimpan untuk nomor yang tidak dilombakan.
             'tidak_dilombakan'        => ($isian['tidak_dilombakan'] ?? '0') === '1' ? 1 : 0,
             'alasan_tidak_dilombakan' => ($isian['tidak_dilombakan'] ?? '0') === '1' && ($isian['alasan_tidak_dilombakan'] ?? '') !== '' ? $isian['alasan_tidak_dilombakan'] : null,
@@ -348,6 +382,10 @@ class NomorLombaModel extends Model
         // Aturan nomor lompat/lempar (F9-09).
         $isian['jumlah_percobaan'] = (string) ($baris['jumlah_percobaan'] ?? '');
         $isian['pemecah_seri']     = (int) ($baris['pemecah_seri'] ?? 1) === 0 ? '0' : '1';
+
+        // Format Lompat Tinggi (F17-49, K377).
+        $isian['jumlah_ketinggian']    = (string) ($baris['jumlah_ketinggian'] ?? '');
+        $isian['percobaan_ketinggian'] = (string) ($baris['percobaan_ketinggian'] ?? '');
 
         // Status nomor dan batas peserta (F11-03).
         $isian['tidak_dilombakan']        = (int) ($baris['tidak_dilombakan'] ?? 0) === 1 ? '1' : '0';

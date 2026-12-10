@@ -22,7 +22,9 @@ use App\Libraries\Panel\EksporExcel;
  * nama lembar babak, dan kode memakai label laporan Pengaturan > Istilah
  * (F15-13, K273); nama berkas tetap. Sel prestasi berisi prestasi lalu kode
  * dan pasal bila ada; CR di kolom tanpa judul tepat setelah prestasi, hanya
- * di lembar babak yang punya rekor (F15-25, K297, K298).
+ * di lembar babak yang punya rekor (F15-25, K297, K298). Lompat Tinggi
+ * (F17-49, K377): satu kolom per ketinggian (judul cm, isi tanda O/X)
+ * sebelum prestasi terbaik, kecuali unduhan hasil terbaik.
  *
  * Pilihan **gabungan saja** (F17-18, K343, panel): babak yang dibagi
  * beberapa heat atau kelompok hanya dicetak satu tabel hasil gabungan semua
@@ -267,7 +269,14 @@ final class UnduhanHasil
                 $kolomB = self::sisipSetelah($kolomB, 'seri', ['pl_heat' => ['judul' => Istilah::laporan('peringkat') . ' di ' . mb_strtolower((string) CaraStart::label((string) $tampil['kolom']['seri'], 'laporan')), 'jenis' => 'angka']]);
             }
 
-            $lembar = (new EksporExcel(DaftarPeserta::judulLembar(Istilah::babak($b['nama'], 'laporan'), $pakai), $kolomB))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + [
+            // Lompat Tinggi (F17-49, K377): satu kolom per ketinggian (judul cm) sebelum prestasi terbaik.
+            $tinggi = $this->terbaik || ! LompatTinggi::adalah($this->nomor) ? [] : self::ketinggianBabak($b['hasil']);
+
+            if ($tinggi !== []) {
+                $kolomB = self::sisipSebelum($kolomB, 'prestasi', array_combine(array_map(static fn (int $cm): string => 'tinggi_' . $cm, $tinggi), array_map(static fn (int $cm): string => (string) $cm, $tinggi)));
+            }
+
+            $lembar = (new EksporExcel(DaftarPeserta::judulLembar(Istilah::babak($b['nama'], 'laporan'), $pakai), $kolomB))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + self::kolomTinggi($h, $tinggi) + [
                 'acara'      => $b['nomor_acara'] ?? null,
                 'peringkat'  => $h['peringkat'],
                 'pl_heat'    => $plHeat === null ? null : ($plHeat[$h['id']] ?? null),
@@ -358,6 +367,68 @@ final class UnduhanHasil
         $kolom['lintasan'] = ['judul' => CaraStart::label($tempat['tempat'], 'laporan'), 'jenis' => 'angka'];
 
         return $kolom;
+    }
+
+    /**
+     * Ketinggian yang punya tanda O/X di baris babak ini, urut naik (F17-49).
+     *
+     * @param list<array<string, mixed>> $hasil baris `HasilLomba::hasilBabak()`
+     *
+     * @return list<int>
+     */
+    private static function ketinggianBabak(array $hasil): array
+    {
+        $cm = [];
+
+        foreach ($hasil as $h) {
+            foreach (is_array($h['ketinggian'] ?? null) ? $h['ketinggian'] : [] as $t => $tanda) {
+                if ((string) $tanda !== '') {
+                    $cm[(int) $t] = (int) $t;
+                }
+            }
+        }
+
+        ksort($cm);
+
+        return array_values($cm);
+    }
+
+    /**
+     * Isian kolom ketinggian satu baris: tanda O/X tiap ketinggian (F17-49).
+     *
+     * @param array<string, mixed> $h      satu hasil `HasilLomba::hasilBabak()`
+     * @param list<int>            $tinggi
+     *
+     * @return array<string, string>
+     */
+    private static function kolomTinggi(array $h, array $tinggi): array
+    {
+        $kolom = [];
+
+        foreach ($tinggi as $cm) {
+            $kolom['tinggi_' . $cm] = is_array($h['ketinggian'] ?? null) ? (string) ($h['ketinggian'][$cm] ?? '') : '';
+        }
+
+        return $kolom;
+    }
+
+    /**
+     * Sisipkan kolom sebelum `$kunci` (di akhir bila `$kunci` tidak ada).
+     *
+     * @param array<string, mixed> $kolom
+     * @param array<string, mixed> $baru
+     *
+     * @return array<string, mixed>
+     */
+    private static function sisipSebelum(array $kolom, string $kunci, array $baru): array
+    {
+        $posisi = array_search($kunci, array_keys($kolom), true);
+
+        if ($posisi === false) {
+            return $kolom + $baru;
+        }
+
+        return array_slice($kolom, 0, $posisi, true) + $baru + array_slice($kolom, $posisi, null, true);
     }
 
     /**

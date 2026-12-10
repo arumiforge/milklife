@@ -22,6 +22,10 @@
 //   kotak ditinggalkan dan kiriman berformat; tabel laptop: panah dan Enter ke
 //   kolom yang sama di baris lain, panah kiri/kanan hanya di ujung teks, Enter
 //   baris terakhir ke Simpan, kolom aktif disorot; ponsel: Enter ke kotak berikutnya;
+// - Lompat Tinggi (F17-49, K377): kotak O/X berganti saat diketuk dan lewat
+//   o/0, x, Hapus; panah antar kotak; Terbaik dan peringkat hitung mundur
+//   otomatis, mengikuti kepala kolom; peringkat yang diisi sendiri tetap;
+//   kepala kolom dan kotak terkirim saat disimpan;
 // - tanpa galat konsol dan tanpa pelanggaran CSP.
 //
 // Jalankan: npm run uji:peringkat   (atau node alat/uji-peringkat.mjs)
@@ -76,6 +80,33 @@ ${heat(1, gabungan ? [21, 22] : [11, 12, 13, 14], gabungan)}${heat(2, gabungan ?
 ${DIALOG}<script src="/aset/js/urut-peringkat.js"></script><script src="/aset/js/admin-wasit.js"></script></body></html>`;
 }
 
+// Isian wasit Lompat Tinggi (F17-49, K377): kepala kolom ketinggian dan kotak O/X, 4 kolom × 3 percobaan.
+function halamanTinggi() {
+    const kolom = [0, 1, 2, 3];
+    const kartuTinggi = (id) => `<li id="kartu-${id}" data-kartu-wasit="${id}" data-prestasi-lama="" data-keadaan="awal">
+<input type="hidden" name="hasil[${id}][versi]" value="0" data-versi>
+<p id="w-${id}-nama">Atlet Karangan ${id}</p><span data-bib>${1000 + id}</span>
+<input type="text" id="w-${id}-peringkat" name="hasil[${id}][peringkat]" value="" data-isian-wasit="peringkat" data-kolom="peringkat">
+${kolom.map((c) => `<p data-judul-tinggi="${c}">Kolom ${c + 1}</p>` + [0, 1, 2].map((k) => `<input type="text" id="w-${id}-t${c}-${k}" name="hasil[${id}][ketinggian_sel][${c}][${k}]" value="" maxlength="1" data-isian-wasit="sel-tinggi" data-sel-tinggi="${c}" data-tanda="" data-kolom="t${c}-${k}">`).join('')).join('')}
+<p data-terbaik>–</p>
+<select id="w-${id}-keterangan" name="hasil[${id}][keterangan]" data-isian-wasit="keterangan" data-kolom="keterangan"><option value="">Ada prestasi</option><option value="NM">NM</option></select>
+<p data-tanda-sama hidden>Prestasi sama, tentukan peringkatnya.</p>
+<p data-galat-kartu hidden></p></li>`;
+    const kepala = ['110', '115', '', ''];
+    return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Uji lompat tinggi</title><link rel="stylesheet" href="/aset/css/tw.css"></head>
+<body><div data-halaman-wasit data-jenis-hasil="jarak" data-waktu-tangan="0" data-gabungan="0">
+<details open id="seri-1" data-blok-seri="1"><summary><span data-terisi-seri>0/3 terisi</span></summary>
+<form action="/admin/wasit/babak/1" method="post" novalidate data-form-seri="1" data-babak="1">
+<input type="hidden" name="csrf_test_name" value="token"><input type="hidden" name="seri" value="1">
+<div data-draf-seri="heat 1" hidden><span data-draf-teks></span><button type="button" data-draf-pulihkan>Pulihkan</button><button type="button" data-draf-buang>Buang</button></div>
+<div data-tabel-wasit><div data-kepala-tabel>${kolom.map((c) => `<div data-kolom-judul="t${c}"><input type="text" id="tinggi-1-${c}" name="ketinggian_babak[]" value="${kepala[c]}" data-kepala-tinggi="${c}"></div>`).join('')}</div>
+<ol>${[41, 42, 43].map(kartuTinggi).join('')}</ol></div>
+<button type="button" data-isi-peringkat="heat" hidden>Isi peringkat dari prestasi</button>
+<button type="submit" data-tombol-simpan-seri="1">Simpan heat 1</button>
+<p role="status" data-status-seri data-keadaan="awal"></p></form></details></div>
+${DIALOG}<script src="/aset/js/urut-peringkat.js"></script><script src="/aset/js/admin-wasit.js"></script></body></html>`;
+}
+
 // Isian hasil admin, nomor jarak satu heat.
 function halamanHasil() {
     const baris = [31, 32, 33, 34].map((id) => `<tr data-baris-hasil="${id}" data-seri="1" data-nama-baris="BIB ${1000 + id} Atlet Karangan ${id}">
@@ -92,7 +123,7 @@ function halamanHasil() {
 ${DIALOG}<script src="/aset/js/urut-peringkat.js"></script><script src="/aset/js/admin-hasil-babak.js"></script></body></html>`;
 }
 
-const HALAMAN = { '/wasit': halamanWasit(false), '/wasit-gabungan': halamanWasit(true), '/hasil': halamanHasil() };
+const HALAMAN = { '/wasit': halamanWasit(false), '/wasit-gabungan': halamanWasit(true), '/wasit-tinggi': halamanTinggi(), '/hasil': halamanHasil() };
 const JENIS = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 
 function mulaiServer(kiriman) {
@@ -330,6 +361,98 @@ export async function jalankan() {
             cek(await aktif() === 'w-12-lintasan', 'ponsel: panah bawah ikut pindah baris padahal bukan tabel');
             cek(await page.getAttribute('#w-14-prestasi', 'enterkeyhint') === 'done' && await page.getAttribute('#w-13-prestasi', 'enterkeyhint') === 'next', 'ponsel: kotak terakhir heat tidak bertuliskan Selesai');
             cek(galat.length === 0, 'format: galat konsol ' + galat.join('; '));
+            await konteks.close();
+        }
+
+        // ---------- Isian wasit Lompat Tinggi (F17-49, K377) ----------
+        {
+            kiriman.length = 0;
+            const { konteks, page, galat } = await bukaHalaman(peramban, dasar + '/wasit-tinggi');
+            await page.setViewportSize({ width: 1366, height: 900 });
+            const sel = (id, c, k) => page.locator(`#w-${id}-t${c}-${k}`);
+            const isi = async (id, c, k) => [await sel(id, c, k).inputValue(), await sel(id, c, k).getAttribute('data-tanda')];
+            const aktif = () => page.evaluate(() => document.activeElement && document.activeElement.id);
+            const terbaik = (id) => page.locator(`#kartu-${id} [data-terbaik]`).textContent();
+            const nilai = (id) => page.locator(`#w-${id}-peringkat`).inputValue();
+
+            // Ketuk berganti kosong → O → X → kosong.
+            await sel(41, 0, 0).click();
+            cek(JSON.stringify(await isi(41, 0, 0)) === '["○","O"]', 'tinggi: ketukan pertama bukan O ' + JSON.stringify(await isi(41, 0, 0)));
+            await sel(41, 0, 0).click();
+            cek(JSON.stringify(await isi(41, 0, 0)) === '["✕","X"]', 'tinggi: ketukan kedua bukan X');
+            await sel(41, 0, 0).click();
+            cek(JSON.stringify(await isi(41, 0, 0)) === '["",""]', 'tinggi: ketukan ketiga tidak mengosongkan');
+
+            // Papan ketik: o/0 dan x; huruf lain diabaikan; Backspace mengosongkan.
+            await page.keyboard.press('o');
+            cek((await isi(41, 0, 0))[1] === 'O', 'tinggi: tombol o tidak mengisi O');
+            await page.keyboard.press('a');
+            cek((await isi(41, 0, 0))[0] === '○', 'tinggi: huruf lain mengubah kotak');
+            await page.keyboard.press('Backspace');
+            cek((await isi(41, 0, 0))[1] === '', 'tinggi: Backspace tidak mengosongkan');
+            await page.keyboard.press('0');
+            cek((await isi(41, 0, 0))[1] === 'O', 'tinggi: tombol 0 tidak mengisi O');
+
+            // Panah: kanan ke percobaan berikutnya, bawah ke kotak yang sama di baris berikutnya.
+            await page.keyboard.press('ArrowRight');
+            cek(await aktif() === 'w-41-t0-1', 'tinggi: panah kanan tidak ke percobaan berikutnya (' + await aktif() + ')');
+            cek(await page.locator('#seri-1 [data-kolom-judul="t0"]').getAttribute('data-sorot') !== null, 'tinggi: kepala ketinggian tidak disorot');
+            await page.keyboard.press('ArrowLeft');
+            await page.keyboard.press('ArrowDown');
+            cek(await aktif() === 'w-42-t0-0', 'tinggi: panah bawah tidak ke baris berikutnya (' + await aktif() + ')');
+
+            // 41: 110 O, 115 O. 42: 110 XO, 115 XXX. Terbaik dan peringkat otomatis (hitung mundur).
+            await page.keyboard.press('x');
+            await page.keyboard.press('ArrowRight');
+            await page.keyboard.press('o');
+            await sel(41, 1, 0).focus();
+            await page.keyboard.press('o');
+            for (const k of [0, 1, 2]) {
+                await sel(42, 1, k).focus();
+                await page.keyboard.press('x');
+            }
+            cek(await terbaik(41) === '1,15' && await terbaik(42) === '1,10' && await terbaik(43) === '–', 'tinggi: Terbaik salah ' + JSON.stringify([await terbaik(41), await terbaik(42), await terbaik(43)]));
+            cek(JSON.stringify([await nilai(41), await nilai(42), await nilai(43)]) === '["1","2",""]', 'tinggi: peringkat otomatis salah ' + JSON.stringify([await nilai(41), await nilai(42), await nilai(43)]));
+            cek(await page.locator('#kartu-41').getAttribute('data-keadaan') === 'berubah', 'tinggi: kartu tidak ditandai belum tersimpan');
+
+            // 43: 110 XXO sama best dengan 42 tetapi lebih banyak gagal di best.
+            for (const [k, t] of [[0, 'x'], [1, 'x'], [2, 'o']]) {
+                await sel(43, 0, k).focus();
+                await page.keyboard.press(t);
+            }
+            cek(JSON.stringify([await nilai(41), await nilai(42), await nilai(43)]) === '["1","2","3"]', 'tinggi: hitung mundur salah ' + JSON.stringify([await nilai(41), await nilai(42), await nilai(43)]));
+
+            // Kepala kolom: judul di kartu ikut; tinggi kolom 1 diganti menggeser Terbaik.
+            await page.fill('#tinggi-1-2', '120');
+            cek(await page.locator('#kartu-41 [data-judul-tinggi="2"]').textContent() === '120 cm', 'tinggi: judul kolom kartu tidak mengikuti kepala');
+            await page.fill('#tinggi-1-1', '116');
+            cek(await terbaik(41) === '1,16', 'tinggi: Terbaik tidak mengikuti kepala kolom (' + await terbaik(41) + ')');
+            await page.fill('#tinggi-1-1', '115');
+
+            // Peringkat diisi sendiri tetap; dikosongkan kembali otomatis.
+            await page.fill('#w-43-peringkat', '2');
+            await sel(41, 2, 0).focus();
+            await page.keyboard.press('x');
+            cek(await nilai(43) === '2', 'tinggi: peringkat yang diisi sendiri tertimpa');
+            await sel(41, 2, 0).focus();
+            await page.keyboard.press('Delete');
+
+            // Simpan: kepala kolom dan kotak O/X ikut terkirim; peringkat berbeda membuka dialog.
+            await page.click('#seri-1 [data-tombol-simpan-seri]');
+            await page.waitForFunction(() => document.querySelector('[data-dialog-peringkat][open]') || document.querySelector('#seri-1 [data-status-seri]').getAttribute('data-keadaan') === 'tersimpan');
+            if (await page.locator('[data-dialog-peringkat][open]').count() > 0) {
+                await page.click('[data-jawab-peringkat="simpan"]');
+            }
+            await page.waitForFunction(() => document.querySelector('#seri-1 [data-status-seri]').getAttribute('data-keadaan') === 'tersimpan');
+            const kirim = kiriman[0] ? kiriman[0].isi : '';
+            cek(/name="ketinggian_babak\[\]"\r\n\r\n110\r\n/.test(kirim) && /name="ketinggian_babak\[\]"\r\n\r\n120\r\n/.test(kirim), 'tinggi: kepala kolom tidak terkirim');
+            cek(/name="hasil\[42\]\[ketinggian_sel\]\[0\]\[1\]"\r\n\r\n○\r\n/.test(kirim) && /name="hasil\[43\]\[peringkat\]"\r\n\r\n2\r\n/.test(kirim), 'tinggi: kotak O/X atau peringkat tidak terkirim');
+
+            // Ponsel: kotak tetap bisa diketuk.
+            await page.setViewportSize({ width: 360, height: 800 });
+            await sel(43, 3, 0).click();
+            cek((await isi(43, 3, 0))[1] === 'O' && await sel(43, 3, 0).getAttribute('inputmode') === 'none', 'tinggi: ponsel ketuk atau inputmode salah');
+            cek(galat.length === 0, 'tinggi: galat konsol ' + galat.join('; '));
             await konteks.close();
         }
 

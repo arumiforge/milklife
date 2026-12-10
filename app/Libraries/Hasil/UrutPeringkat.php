@@ -22,6 +22,9 @@ namespace App\Libraries\Hasil;
  * - prestasi sama di nomor waktu diurutkan menurut Kedatangan bila semua
  *   baris yang sama itu punya Kedatangan; Kedatangan yang sama, atau ada
  *   yang kosong, berperingkat sama;
+ * - Lompat Tinggi (baris dengan kunci `ketinggian`, K377): hitung mundur,
+ *   yaitu best, lalu gagal paling sedikit di best, lalu total gagal paling
+ *   sedikit (`LompatTinggi::ukuran()`); yang masih sama berperingkat sama;
  * - prestasi sama di nomor lain berperingkat sama (1, 2, 2, 4).
  * Baris yang berbagi peringkat usulan ditandai (`sama`) supaya wasit
  * memutuskan.
@@ -295,10 +298,37 @@ final class UrutPeringkat
         }
 
         if ($jenis !== JenisHasil::WAKTU) {
+            // Lompat Tinggi (K377): hitung mundur dari tanda O/X tiap ketinggian.
+            if (array_key_exists('ketinggian', $b)) {
+                return LompatTinggi::ukuran($prestasi, self::tanda($b['ketinggian']));
+            }
+
             return $prestasi;
         }
 
         return self::angka($b['seperseribu'] ?? null) ?? $prestasi * 10;
+    }
+
+    /**
+     * Tanda Lompat Tinggi satu baris: sentimeter => tanda, atau `null`.
+     *
+     * @return array<int, string>|null
+     */
+    private static function tanda(mixed $ketinggian): ?array
+    {
+        if (! is_array($ketinggian)) {
+            return null;
+        }
+
+        $tanda = [];
+
+        foreach ($ketinggian as $cm => $t) {
+            if (is_numeric($cm) && is_string($t)) {
+                $tanda[(int) $cm] = $t;
+            }
+        }
+
+        return $tanda === [] ? null : $tanda;
     }
 
     private static function angka(mixed $nilai): ?int
