@@ -8,7 +8,7 @@
 // daftar atlet 6 orang, hasil beregu, hasil lapangan, klasemen, kosong). Untuk
 // setiap ukuran layar semua slide dibuka dan diperiksa:
 // - slide berasio 16:9 di tengah layar (tidak meregang), 8 bilah dengan
-//   kotak kanan bila 7–8 baris atau kosong; 1–6 baris hanya bilah berisi,
+//   kotak kanan bila 7–8 baris atau kosong (Daftar atlet tanpa kotak, K365); 1–6 baris hanya bilah berisi,
 //   lebih tinggi, tanpa bilah kosong (F17-33, K359); kolom peringkat sempit;
 //   semua sel bilah satu slide satu ukuran dan satu tebal huruf, teks
 //   panjang turun baris dan hanya bilahnya yang meninggi, tanpa elipsis;
@@ -19,7 +19,7 @@
 // - tanpa galat konsol dan tanpa pelanggaran CSP.
 // Lalu tampilan tetap (seperti slide, F15-19, K280; gaya K296): judul satu baris
 // tanpa heat dan pil, heat kecil tipis berblok biru tua di bawah judul (K359), kotak kosong di
-// daftar atlet dan bilah sisa, sedikit baris tanpa bilah kosong, DNF merah
+// bilah sisa, Daftar atlet tanpa kolom kotak (K365), sedikit baris tanpa bilah kosong, DNF merah
 // tanpa Q dan CR, tidak berganti sendiri, data baru tidak memindah slide,
 // tampilan kosong berkepala lengkap dengan keterangan besar; rangkaian hasil
 // satu hari (/layar/hari, F17-06, K335): tombol remote presentasi, transisi
@@ -146,6 +146,8 @@ export function dataTetap(jenis = 'hasil', versi = 'tetap-1') {
             id: 9, kunci: 'start:9:2:1', nomor: 'Lari 60 m putra', kelompok_umur: 'KU 10', babak: 'Penyisihan · Heat 2', beregu: false, lintasan: true,
             baris: dasar.hasil[0].baris.slice(0, 6).map((b, j) => ({ lintasan: j + 2, nama: b.nama, sekolah: b.sekolah, nomor_dada: b.nomor_dada })),
         }];
+        // Heat berikutnya untuk panah kanan (F17-39, K365); heat pertama tanpa sebelum.
+        data.navigasi = { sebelum: null, sesudah: '/layar/tetap-sedikit' };
     } else if (jenis === 'sedikit') {
         // Empat baris satu heat: bilah lebih tinggi, tanpa bilah kosong (F17-33, K359).
         const n = dasar.hasil[0];
@@ -384,7 +386,9 @@ function periksaHalaman() {
     const harus = n >= 1 && n <= 6 ? n : 8;
     if (bilah.length !== harus) masalah.push(`${bilah.length} bilah untuk ${n} baris, seharusnya ${harus}`);
     if (harus < 8 && bilah.some((b) => b.hasAttribute('data-kosong'))) masalah.push('bilah kosong di slide sedikit baris');
-    if (bilah.some((b) => !b.querySelector('.vt-kotak'))) masalah.push('bilah tanpa kotak');
+    // Kotak kanan di semua bilah kecuali Daftar atlet, yang tanpa kolom kotak (F17-39, K365).
+    if (bilah.some((b) => !b.hasAttribute('data-tanpa-kotak') && !b.querySelector('.vt-kotak'))) masalah.push('bilah tanpa kotak');
+    if (bilah.some((b) => b.hasAttribute('data-tanpa-kotak') && b.querySelector('.vt-kotak'))) masalah.push('daftar atlet berkotak');
     // Bilah sedikit baris lebih tinggi dari bilah slide 8 baris (81 % tinggi slide / 8), kali
     // pengaman `--vt-susut` bila slide dikecilkan.
     const susutSlide = parseFloat(document.querySelector('#layar .vt-tabel')?.style.getPropertyValue('--vt-susut')) || 1;
@@ -499,7 +503,7 @@ async function ujiTetap(peramban, alamat) {
         sel: [...b.querySelectorAll('.vt-sel')].map((s) => s.textContent),
         kotak: b.querySelector('.vt-kotak')?.textContent ?? null,
         kode: b.querySelector('.vt-kotak')?.dataset.kode ?? null,
-        merah: getComputedStyle(b.querySelector('.vt-kotak')).color,
+        merah: b.querySelector('.vt-kotak') ? getComputedStyle(b.querySelector('.vt-kotak')).color : null,
     })));
     const awal = await halaman.evaluate(() => ({ tetap: window.layarUji.tetap(), indeks: window.layarUji.indeks(), jumlah: window.layarUji.jumlah(), judul: window.layarUji.judul() }));
     if (!awal.tetap) masalah.push('pengaturan.tetap tidak terbaca');
@@ -568,16 +572,29 @@ async function ujiTetap(peramban, alamat) {
     await halaman.keyboard.press('ArrowRight');
     if ((await halaman.evaluate(() => window.layarUji.indeks())) !== 0) masalah.push('panah kanan memindah tampilan tetap');
 
-    // Daftar atlet heat: 6 atlet tanpa bilah kosong (K359), kotak kosong semua, lintasan di kolom pertama, latar biru.
-    await halaman.goto(alamat + '/layar/tetap-atlet', { waitUntil: 'load' });
+    // Daftar atlet heat: 6 atlet tanpa bilah kosong (K359), tanpa kolom kotak kosong di kanan:
+    // sekolah sampai dekat tepi kanan panel (F17-39, K365), lintasan di kolom pertama, latar biru.
+    await halaman.goto(alamat + '/layar/tetap-atlet?skala=1', { waitUntil: 'load' });
     await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
     const atlet = await isiBilah();
     if (atlet.length !== 6 || atlet.some((b) => b.kosong)) masalah.push(`daftar atlet: ${atlet.length} bilah (${atlet.filter((b) => b.kosong).length} kosong), seharusnya 6 tanpa bilah kosong`);
     if ((await halaman.locator('#layar [data-sub-judul]').innerText()) !== 'HEAT 2') masalah.push('daftar atlet: heat tidak tampil di bawah judul');
-    if (atlet.some((b) => b.kotak !== '')) masalah.push('daftar atlet: kotak tidak kosong');
+    if (atlet.some((b) => b.kotak !== null)) masalah.push('daftar atlet: masih ada kolom kotak');
+    const sisaKanan = await halaman.evaluate(() => {
+        const b = document.querySelector('#layar .vt-bilah');
+        return (b.getBoundingClientRect().right - b.querySelector('.vt-sekolah').getBoundingClientRect().right) / document.querySelector('#layar .vt-slide').getBoundingClientRect().width;
+    });
+    if (sisaKanan > 0.03) masalah.push(`daftar atlet: ruang kosong kanan ${(sisaKanan * 100).toFixed(1)} % lebar slide`);
     if (atlet.slice(0, 6).map((b) => b.sel[0]).join(',') !== '2,3,4,5,6,7') masalah.push('daftar atlet: kolom pertama bukan lintasan');
     if ((await halaman.locator('#layar [data-judul-slide]').innerText()) !== 'DAFTAR ATLET LARI 60 M - PUTRA KU 10 PENYISIHAN') masalah.push('judul daftar atlet salah');
     if ((await halaman.evaluate(() => document.querySelector('#layar .vt-slide').dataset.latarBawaan)) !== 'biru') masalah.push('daftar atlet tidak berlatar biru');
+    // Panah di tampilan tetap (F17-39, K365): kiri di awal deret tidak berpindah; kanan membuka
+    // `navigasi.sesudah` dengan parameter alamat yang sama.
+    await halaman.keyboard.press('ArrowLeft');
+    await halaman.waitForTimeout(300);
+    if (new URL(halaman.url()).pathname !== '/layar/tetap-atlet') masalah.push(`panah kiri di awal deret pindah ke ${halaman.url()}`);
+    await Promise.all([halaman.waitForURL('**/layar/tetap-sedikit?skala=1', { timeout: 5000 }).catch(() => {}), halaman.keyboard.press('ArrowRight')]);
+    if (!halaman.url().endsWith('/layar/tetap-sedikit?skala=1')) masalah.push(`panah kanan di tampilan tetap ke ${halaman.url()}, seharusnya heat berikutnya`);
 
     // Sedikit baris (4): hanya 4 bilah, lebih tinggi dan berhuruf lebih besar, panel tepat di
     // bawah kepala, bukan di tengah (K359).
@@ -630,7 +647,9 @@ async function ujiTetap(peramban, alamat) {
         await halaman.goto(alamat + jalur, { waitUntil: 'load' });
         await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
         const k = await isiBilah();
-        if (k.length !== 8 || k.some((b) => !b.kosong || b.kotak !== '')) masalah.push(`${jalur}: bilah tidak kosong berkotak`);
+        // Hasil kosong berkotak; Daftar atlet kosong tanpa kotak (F17-39, K365).
+        const kotakKosong = jalur.endsWith('-atlet') ? null : '';
+        if (k.length !== 8 || k.some((b) => !b.kosong || b.kotak !== kotakKosong)) masalah.push(`${jalur}: bilah kosong salah: ${JSON.stringify(k[0])}`);
         if ((await halaman.locator('#layar [data-judul-slide]').innerText()) !== judulKosong) masalah.push(`${jalur}: judul kosong salah`);
         if ((await halaman.locator('#layar [data-sub-judul]').innerText()) !== 'HEAT 2') masalah.push(`${jalur}: heat tidak tampil di bawah judul`);
         const keterangan = await halaman.evaluate(() => {

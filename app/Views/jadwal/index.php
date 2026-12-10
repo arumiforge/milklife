@@ -36,7 +36,8 @@
  *   hijau muda satu sel rata tengah selebar baris. Babak Trilomba diganti
  *   baris komponennya dengan kode masing-masing (K221). Jam per seri dari Excel panitia
  *   di bawah nama babak.
- * - Baris unduh (F16-04, K320): teks "Unduh" lalu tombol PDF dan JPG. JPG
+ * - Baris unduh (F16-04, K320): teks "Unduh" lalu ikon PDF dan JPG tanpa
+ *   bingkai tombol (F17-39, K365), nama lengkap di `aria-label`. JPG
  *   (K251) flyer jadwal hari itu bergaya flyer Seri 1 (`Flyer\FlyerJadwal`),
  *   selalu JPG, tidak pernah ZIP. Satu gambar: JPG langsung mengunduh. Lebih
  *   dari satu: JPG membuka menu `<details>` berisi Gambar 1 (kode …),
@@ -70,7 +71,6 @@ use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Hasil\SesiLomba;
 use App\Libraries\IlustrasiBeranda;
 use App\Libraries\Istilah;
-use App\Libraries\KelasTombol;
 
 // Ilustrasi nomor lomba lewat pemeta nama nomor milik halaman depan (F9-03, K144),
 // sesuai putra/putri babak (K243); `null` bila nama tidak cocok atau berkasnya belum ada.
@@ -184,21 +184,20 @@ $tindakan = static function (array $b, string $status) use ($tautanHasil, $tauta
             </ul>
         </nav>
 
-        <?php // Baris unduh (F16-04, K320): teks Unduh lalu tombol PDF dan JPG, label pendek juga di ponsel. ?>
+        <?php // Baris unduh (F16-04, K320): teks Unduh lalu ikon PDF dan JPG tanpa bingkai tombol (F17-39, K365). ?>
         <?php $namaHariDipilih = JadwalPertandingan::namaHari($dipilih); ?>
         <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
             <h2 class="min-w-0 text-xl font-bold text-primary-900 sm:text-2xl" data-judul-hari><?= esc($namaHariDipilih) ?></h2>
             <div class="flex shrink-0 items-center gap-2" data-baris-unduh-jadwal>
                 <span class="text-sm font-semibold text-gray-700" aria-hidden="true">Unduh</span>
-                <?= komponen('tombol_pdf', ['href' => site_url('jadwal/' . $dipilih . '/pdf'), 'tombol' => ['label' => 'PDF', 'varian' => 'kedua', 'ikon' => 'file-text', 'atribut' => ['aria-label' => 'Unduh jadwal ' . $namaHariDipilih . ' (PDF)', 'data-unduh-jadwal' => '']]]) ?>
+                <?= komponen('tombol_pdf', ['href' => site_url('jadwal/' . $dipilih . '/pdf'), 'label' => 'Unduh jadwal ' . $namaHariDipilih . ' (PDF)', 'atribut' => ['data-unduh-jadwal' => '']]) ?>
                 <?php if (count($gambarJpg) <= 1) : ?>
-                    <?= komponen('tombol', ['label' => 'JPG', 'href' => site_url('jadwal/' . $dipilih . '/jpg'), 'varian' => 'kedua', 'ikon' => 'image-down', 'atribut' => ['aria-label' => 'Unduh jadwal ' . $namaHariDipilih . ' (JPG)', 'data-unduh-jpg' => '']]) ?>
+                    <?= komponen('tombol_unduh', ['jenis' => 'jpg', 'href' => site_url('jadwal/' . $dipilih . '/jpg'), 'label' => 'Unduh jadwal ' . $namaHariDipilih . ' (JPG)', 'atribut' => ['data-unduh-jpg' => '']]) ?>
                 <?php else : ?>
                     <?php // Lebih dari satu gambar: menu <details>, tanpa skrip tetap bisa dibuka; Semua gambar hanya dengan skrip (aset/js/unduh-gambar.js). ?>
                     <details class="group/jpg relative" data-unduh-gambar>
-                        <summary class="<?= KelasTombol::DASAR . ' ' . KelasTombol::KEDUA . ' ' . KelasTombol::SEDANG ?> cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="<?= esc('Unduh jadwal ' . $namaHariDipilih . ' (JPG), ' . count($gambarJpg) . ' gambar', 'attr') ?>" data-unduh-jpg>
-                            <?= ikon('image-down') ?>
-                            <span>JPG</span>
+                        <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-0.5 rounded-lg px-1.5 text-oranye-700 hover:bg-gray-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-gray-100 [&::-webkit-details-marker]:hidden" aria-label="<?= esc('Unduh jadwal ' . $namaHariDipilih . ' (JPG), ' . count($gambarJpg) . ' gambar', 'attr') ?>" data-unduh-jpg>
+                            <?= ikon('image-down', 'size-7') ?>
                             <?= ikon('chevron-down', 'size-4 shrink-0 opacity-60 transition-transform group-open/jpg:rotate-180') ?>
                         </summary>
                         <ul class="absolute end-0 top-full z-30 mt-1 w-max max-w-[calc(100vw-2rem)] min-w-56 rounded-lg border border-gray-200 bg-white p-1 shadow-lg" data-unduh-gambar-menu>

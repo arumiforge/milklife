@@ -34,9 +34,10 @@
  *   perunggu, kotak jumlah (poin pada metode poin). Papan putar jadwal:
  *   nomor, lokasi, kotak jam. Kolom angka pendek (peringkat, lintasan, I–III)
  *   sempit dan ikut ukuran huruf, supaya nama dan sekolah lebih lega. Kolom
- *   kotak (teks polos rata kanan, tanpa latar warna sejak K359) selalu ada:
- *   prestasi apa adanya dari server di Hasil, kosong di
- *   Daftar atlet dan bilah sisa; tanpa Q/q dan CR; hanya DNS, DNF, DQ, NM
+ *   kotak (teks polos rata kanan, tanpa latar warna sejak K359): prestasi
+ *   apa adanya dari server di Hasil, kosong di bilah sisa; Daftar atlet tanpa
+ *   kolom kotak, nama dan sekolah memakai lebarnya (F17-39, K365); tanpa Q/q
+ *   dan CR; hanya DNS, DNF, DQ, NM
  *   (label Pengaturan > Istilah) merah bila tanpa prestasi (K296 butir 4).
  *   Semua sel bilah satu slide memakai satu ukuran dan satu tebal huruf
  *   (F17-33, K359): tidak ada sel yang menipis, mengecil sendiri, atau
@@ -77,6 +78,10 @@
  *   panah kanan, Page Down, dan Spasi ke slide berikutnya; panah kiri dan
  *   Page Up ke slide sebelumnya (remote presentasi mengirim Page Up/Down);
  *   P menjeda atau melanjutkan pergantian otomatis (tanda "Dijeda").
+ *   Di tampilan tetap tombol yang sama membuka tampilan di sebelahnya
+ *   (`navigasi.sebelum`/`navigasi.sesudah` dari server): halaman berikutnya,
+ *   lalu heat berikutnya acara yang sama (Hasil sampai Hasil gabungan);
+ *   di ujung deret tidak terjadi apa-apa (F17-39, K365).
  * - Parameter lama `?susunan=` dan `?baris=` diabaikan.
  *
  * Kelas Tailwind ditulis utuh di berkas ini supaya ikut dipindai `npm run css`.
@@ -318,18 +323,24 @@ if (akar) {
         return k;
     }
 
-    /** Satu bilah; `b` kosong untuk bilah sisa (tetap berkotak). */
+    /**
+     * Satu bilah; `b` kosong untuk bilah sisa (berkotak, kecuali Daftar atlet).
+     * Daftar atlet tanpa kolom kotak kosong di kanan: nama dan sekolah memakai
+     * lebarnya (`data-tanpa-kotak`, F17-39, K365).
+     */
     function bilah(s, b) {
         const baris = el('div', 'vt-bilah');
         baris.dataset.kolom = s.kolom;
         baris.setAttribute('role', 'row');
+        const tanpaKotak = s.jenis === 'start';
+        baris.toggleAttribute('data-tanpa-kotak', tanpaKotak);
         if (!b) {
             baris.dataset.kosong = '';
             if (s.kolom === 'orang') baris.append(sel('vt-no'), sel('vt-bib'), sel('vt-nama'), sel('vt-sekolah'));
             else if (s.kolom === 'jadwal') baris.append(sel('vt-nama'), sel('vt-sekolah'));
             else if (s.kolom === 'klasemen') baris.append(sel('vt-no'), sel('vt-nama'), sel('vt-e'), sel('vt-p'), sel('vt-g'));
             else baris.append(sel('vt-no'), sel('vt-nama'));
-            baris.append(sel('vt-kotak'));
+            if (!tanpaKotak) baris.append(sel('vt-kotak'));
             return baris;
         }
         if (s.kolom === 'klasemen') {
@@ -354,13 +365,13 @@ if (akar) {
             return baris;
         }
         // Hasil: peringkat polos; Daftar atlet: lintasan atau urutan (K272).
-        const pertama = s.jenis === 'start' ? teks(b.lintasan) : teks(b.peringkat);
-        const kotak = s.jenis === 'start' ? sel('vt-kotak') : kotakHasil(b);
+        const pertama = tanpaKotak ? teks(b.lintasan) : teks(b.peringkat);
         if (s.kolom === 'regu') {
-            baris.append(sel('vt-no', pertama), sel('vt-nama', b.nama), kotak);
+            baris.append(sel('vt-no', pertama), sel('vt-nama', b.nama));
         } else {
-            baris.append(sel('vt-no', pertama), sel('vt-bib', teks(b.nomor_dada)), sel('vt-nama', b.nama), sel('vt-sekolah', b.sekolah), kotak);
+            baris.append(sel('vt-no', pertama), sel('vt-bib', teks(b.nomor_dada)), sel('vt-nama', b.nama), sel('vt-sekolah', b.sekolah));
         }
+        if (!tanpaKotak) baris.append(kotakHasil(b));
         return baris;
     }
 
@@ -600,13 +611,30 @@ if (akar) {
         tombolPenuh.title = (penuh ? 'Keluar dari layar penuh' : 'Layar penuh') + ' (F)';
     }
 
+    /**
+     * Buka alamat tampilan tetap di sebelahnya (`data.navigasi`, dari server)
+     * dengan parameter alamat yang sama (`?rasio=`, `?skala=`); `false` bila
+     * sudah di ujung deret.
+     */
+    function pindahTetap(arah) {
+        const tujuan = data?.navigasi?.[arah];
+        if (!tujuan) return false;
+        const alamat = new URL(tujuan, location.href);
+        alamat.search = location.search;
+        location.assign(alamat.href);
+        return true;
+    }
+
     function tombol(e) {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const maju = ['ArrowRight', 'PageDown', ' '].includes(e.key);
         const mundur = ['ArrowLeft', 'PageUp'].includes(e.key);
         if (e.key === 'f' || e.key === 'F') alihPenuh();
-        else if (maju && !tetap()) tampilkan(keadaan.indeks + 1);
-        else if (mundur && !tetap()) tampilkan(keadaan.indeks - 1);
+        else if ((maju || mundur) && tetap()) {
+            // Tampilan tetap: pindah ke heat atau halaman di sebelahnya (F17-39, K365).
+            if (!pindahTetap(maju ? 'sesudah' : 'sebelum')) return;
+        } else if (maju) tampilkan(keadaan.indeks + 1);
+        else if (mundur) tampilkan(keadaan.indeks - 1);
         else if ((e.key === 'p' || e.key === 'P') && !tetap()) {
             keadaan.jeda = !keadaan.jeda;
             keadaan.gantiPada = Date.now() + lamaTampil();

@@ -297,6 +297,11 @@ final class TampilanVideotronTest extends UjiBasisData
         foreach (range(1, 4) as $h) {
             $data = $this->dataTampilan('atlet/' . $final . '/1/' . $h);
             $this->assertSame(['ke' => $h, 'dari' => 4], $data['halaman']);
+            // Panah pindah halaman satu daftar, tanpa memutar di ujung (F17-39, K365).
+            $this->assertSame([
+                'sebelum' => $h === 1 ? null : site_url('layar/atlet/' . $final . '/1/' . ($h - 1)),
+                'sesudah' => $h === 4 ? null : site_url('layar/atlet/' . $final . '/1/' . ($h + 1)),
+            ], $data['navigasi']);
             $this->assertFalse($data['start'][0]['lintasan']);
             $baris[] = $data['start'][0]['baris'];
         }
@@ -396,6 +401,35 @@ final class TampilanVideotronTest extends UjiBasisData
         $this->get('layar/heat/' . $babak['penyisihan'] . '/2?halaman=1')->assertOK();
     }
 
+    /**
+     * Panah kiri/kanan di tampilan tetap (F17-39, K365): Daftar atlet heat 1 ke
+     * heat 2; Hasil heat 1, heat 2, lalu Hasil gabungan; berhenti di ujung.
+     * Halaman di luar deret (alamat lama, halaman kosong) tetap bisa kembali.
+     */
+    public function testPanahPindahHeatSatuAcara(): void
+    {
+        $babak = $this->siapkanBabak();
+        $p     = $babak['penyisihan'];
+        setting('Videotron.tampil', true);
+        $nav = fn (string $alamat): array => $this->dataTampilan($alamat)['navigasi'];
+        $url = static fn (?string $alamat): ?string => $alamat === null ? null : site_url('layar/' . $alamat);
+
+        $this->assertSame(['sebelum' => null, 'sesudah' => $url('atlet/' . $p . '/2/1')], $nav('atlet/' . $p . '/1/1'));
+        $this->assertSame(['sebelum' => $url('atlet/' . $p . '/1/1'), 'sesudah' => null], $nav('atlet/' . $p . '/2/1'));
+
+        $this->isiHasil($p);
+        (new HasilLomba())->terbitkan($babak['nomor'], true);
+        service('cache')->clean();
+        $this->assertSame(['sebelum' => null, 'sesudah' => $url('hasil/' . $p . '/2/1')], $nav('hasil/' . $p . '/1/1'));
+        $this->assertSame(['sebelum' => $url('hasil/' . $p . '/1/1'), 'sesudah' => $url('hasil/' . $p . '/gabungan/1')], $nav('hasil/' . $p . '/2/1'));
+        $this->assertSame(['sebelum' => $url('hasil/' . $p . '/2/1'), 'sesudah' => null], $nav('hasil/' . $p . '/gabungan/1'));
+
+        // Halaman kosong di luar deret: kembali ke halaman terakhir yang berisi, maju ke heat berikutnya.
+        $this->assertSame(['sebelum' => $url('atlet/' . $p . '/1/1'), 'sesudah' => $url('atlet/' . $p . '/2/1')], $nav('atlet/' . $p . '/1/2'));
+        // Alamat lama `heat`: hanya halamannya sendiri.
+        $this->assertSame(['sebelum' => null, 'sesudah' => null], $nav('heat/' . $p . '/1'));
+    }
+
     public function testSesiNomorKelompokUmurDanKlasemen(): void
     {
         $babak = $this->siapkanBabak();
@@ -459,6 +493,7 @@ final class TampilanVideotronTest extends UjiBasisData
         $this->assertSame([], $data['hasil']);
         $this->assertSame(TampilanVideotron::BELUM_HASIL, $data['kosong']);
         $this->assertSame(['isi' => ['hasil'], 'tetap' => false, 'lama' => 9, 'transisi' => true], $data['pengaturan']);
+        $this->assertNull($data['navigasi'], 'Rangkaian satu hari berpindah dengan putarannya sendiri (F17-39, K365).');
         $this->assertSame('oranye', $data['latar']);
 
         (new HasilLomba())->terbitkan($babak['nomor'], true);

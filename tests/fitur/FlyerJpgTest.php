@@ -184,14 +184,18 @@ final class FlyerJpgTest extends UjiBasisData
         $xpath = $this->xpathDari($this->get('jadwal/' . JadwalPertandingan::penggalHari(self::HARI)));
         $hari  = JadwalPertandingan::namaHari(self::HARI);
 
-        // Teks Unduh (bukan tombol), lalu tombol PDF dan JPG berlabel pendek dan bernama lengkap.
+        // Teks Unduh (bukan tombol), lalu ikon PDF dan JPG tanpa bingkai tombol, bernama lengkap (F17-39, K365).
         $baris = '//*[@data-baris-unduh-jadwal]';
         $this->assertSame('Unduh', trim((string) $xpath->query($baris . '/span[1]')->item(0)?->textContent));
-        $this->assertSame('Unduh jadwal ' . $hari . ' (PDF)', $xpath->query($baris . '//a[@data-unduh-jadwal]')->item(0)?->getAttribute('aria-label'));
-        $this->assertSame('PDF', trim((string) $xpath->query($baris . '//a[@data-unduh-jadwal]')->item(0)?->textContent));
+        $pdf = $xpath->query($baris . '//a[@data-unduh-jadwal]')->item(0);
+        $this->assertSame('Unduh jadwal ' . $hari . ' (PDF)', $pdf?->getAttribute('aria-label'));
+        $this->assertSame('pdf', $pdf?->getAttribute('data-tombol-unduh'));
         $jpg = $xpath->query($baris . '//a[@data-unduh-jpg]')->item(0);
         $this->assertSame('Unduh jadwal ' . $hari . ' (JPG)', $jpg?->getAttribute('aria-label'));
-        $this->assertSame('JPG', trim((string) $jpg?->textContent));
+        $this->assertSame('jpg', $jpg?->getAttribute('data-tombol-unduh'));
+        foreach ([$pdf, $jpg] as $ikon) {
+            $this->assertStringNotContainsString('border', (string) $ikon?->getAttribute('class'));
+        }
         $this->assertSame(0, $xpath->query('//details[@data-unduh-gambar]')->length);
 
         // Status chip KU (K320 butir 3): tetap diumumkan, tidak tampil.

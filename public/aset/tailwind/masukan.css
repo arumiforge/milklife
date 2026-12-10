@@ -1813,6 +1813,16 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) max(14cqw, calc(var(--vt-em) * 4.6));
     grid-template-areas: "no nama kotak";
 }
+/* Daftar atlet tanpa kolom kotak kosong di kanan: nama dan sekolah memakai
+   lebarnya (F17-39, K365). */
+.vt-bilah[data-kolom="orang"][data-tanpa-kotak] {
+    grid-template-columns: calc(var(--vt-em) * 1.7) calc(var(--vt-em) * 3.3) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "no bib nama sekolah";
+}
+.vt-bilah[data-kolom="regu"][data-tanpa-kotak] {
+    grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr);
+    grid-template-areas: "no nama";
+}
 .vt-bilah[data-kolom="klasemen"] {
     grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) repeat(3, calc(var(--vt-em) * 2)) calc(var(--vt-em) * 3.4);
     grid-template-areas: "no nama e p g kotak";
@@ -1913,6 +1923,14 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     .vt-bilah[data-kolom="regu"] {
         grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) max(22cqw, calc(var(--vt-em) * 4.6));
         grid-template-areas: "no nama kotak" "no nama kotak";
+    }
+    .vt-bilah[data-kolom="orang"][data-tanpa-kotak] {
+        grid-template-columns: calc(var(--vt-em) * 1.7) calc(var(--vt-em) * 3.3) minmax(0, 1fr);
+        grid-template-areas: "no bib nama" "no bib sekolah";
+    }
+    .vt-bilah[data-kolom="regu"][data-tanpa-kotak] {
+        grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr);
+        grid-template-areas: "no nama" "no nama";
     }
     .vt-bilah[data-kolom="klasemen"] {
         grid-template-columns: calc(var(--vt-em) * 1.7) minmax(0, 1fr) repeat(3, calc(var(--vt-em) * 2)) calc(var(--vt-em) * 3.4);
