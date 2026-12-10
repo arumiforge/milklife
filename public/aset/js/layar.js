@@ -82,6 +82,10 @@
  *   (`navigasi.sebelum`/`navigasi.sesudah` dari server): halaman berikutnya,
  *   lalu heat berikutnya acara yang sama (Hasil sampai Hasil gabungan);
  *   di ujung deret tidak terjadi apa-apa (F17-39, K365).
+ * - **Panah kecil** di pojok kanan bawah semua layar (`[data-panah-layar]`,
+ *   F17-43, K370): tipis dan agak transparan, jelas saat disentuh kursor;
+ *   klik sama dengan panah kiri atau kanan di papan ketik. Di tampilan tetap
+ *   panah yang tidak punya tujuan (ujung deret) redup dan tidak bisa diklik.
  * - Parameter lama `?susunan=` dan `?baris=` diabaikan.
  *
  * Kelas Tailwind ditulis utuh di berkas ini supaya ikut dipindai `npm run css`.
@@ -556,6 +560,7 @@ if (akar) {
         data = baru;
         keadaan.putus = false;
         tulisStatus();
+        aturPanah();
         if (berubah) susun();
     }
 
@@ -625,17 +630,37 @@ if (akar) {
         return true;
     }
 
+    /**
+     * Pindah satu slide (`sesudah` atau `sebelum`): tampilan tetap membuka
+     * alamat di sebelahnya (F17-39, K365), selain itu slide berikutnya atau
+     * sebelumnya di putaran. `false` bila tampilan tetap sudah di ujung.
+     */
+    function geser(arah) {
+        if (tetap()) return pindahTetap(arah);
+        tampilkan(keadaan.indeks + (arah === 'sesudah' ? 1 : -1));
+        return true;
+    }
+
+    // Panah kecil di pojok kanan bawah (F17-43, K370).
+    const panah = pratinjau ? [] : Array.from(document.querySelectorAll('[data-panah]'));
+
+    function aturPanah() {
+        for (const b of panah) {
+            // Tampilan tetap di ujung deret: panah itu redup dan mati.
+            const mati = tetap() && !data?.navigasi?.[b.dataset.panah];
+            b.disabled = mati;
+            b.setAttribute('aria-disabled', mati ? 'true' : 'false');
+        }
+    }
+
     function tombol(e) {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const maju = ['ArrowRight', 'PageDown', ' '].includes(e.key);
         const mundur = ['ArrowLeft', 'PageUp'].includes(e.key);
         if (e.key === 'f' || e.key === 'F') alihPenuh();
-        else if ((maju || mundur) && tetap()) {
-            // Tampilan tetap: pindah ke heat atau halaman di sebelahnya (F17-39, K365).
-            if (!pindahTetap(maju ? 'sesudah' : 'sebelum')) return;
-        } else if (maju) tampilkan(keadaan.indeks + 1);
-        else if (mundur) tampilkan(keadaan.indeks - 1);
-        else if ((e.key === 'p' || e.key === 'P') && !tetap()) {
+        else if (maju || mundur) {
+            if (!geser(maju ? 'sesudah' : 'sebelum')) return;
+        } else if ((e.key === 'p' || e.key === 'P') && !tetap()) {
             keadaan.jeda = !keadaan.jeda;
             keadaan.gantiPada = Date.now() + lamaTampil();
             tulisStatus();
@@ -647,6 +672,12 @@ if (akar) {
 
     if (!pratinjau) {
         tombolPenuh?.addEventListener('click', alihPenuh);
+        for (const b of panah) {
+            b.addEventListener('click', () => {
+                geser(b.dataset.panah);
+                tampilkanKendali();
+            });
+        }
         document.addEventListener('fullscreenchange', aturIkonPenuh);
         document.addEventListener('keydown', tombol);
         document.addEventListener('pointermove', tampilkanKendali, { passive: true });
@@ -680,6 +711,7 @@ if (akar) {
 
     // ---------- Mulai ----------
     tulisStatus();
+    aturPanah();
     susun();
     detak();
     const pewaktu = setInterval(detak, 1000);
