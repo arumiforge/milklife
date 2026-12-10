@@ -17,6 +17,8 @@ Gesekan tampilan yang muncul di banyak halaman diperbaiki sekali di komponen ber
 - [ ] Satu helper angka bertitik ribuan (misalnya `angka()` di `app/Helpers/aplikasi_helper.php`, di samping `rupiah()`); closure `number_format` per view (`dasbor.php:85`, `rekap/index.php:33`, `riwayat/index.php:22`, `sekolah_per_ku/index.php:30`, `hari_lomba/bib.php:38`, dan lainnya) diganti helper itu; angka mentah di `atlet/nomor_dada.php:41,49,61,69,71,78` dan `dasbor.php:117,144,271,399` memakai helper.
 - [ ] Urutkan BIB (`app/Views/admin/atlet/nomor_dada.php:114-117`): isian dan tombol URUTKAN mati bila BIB terkunci (cadangan sudah dipakai l.67 atau BIB khusus l.75-78), dengan alasan satu baris; penolakan server di `UrutkanNomorDada.php:123-143` tetap.
 - [ ] Teks "lihat Agenda di Pengaturan > Jadwal" (`nomor_dada.php:29`) menjadi tautan "Pengaturan › Agenda" ke `admin/pengaturan/jadwal`.
+- [ ] Tombol Urutkan BIB di halaman Atlet (`atlet/index.php:44-45`) mati dengan alasan singkat bila BIB terkunci, sama dengan halaman Urutkan BIB.
+- [ ] Tombol reset saringan "Kosongkan" dan "Kosongkan saringan" menjadi **Hapus saringan** di semua halaman (`hari_lomba/daftar_ulang_rekap.php:143`, `atlet/index.php:110`, `sekolah/index.php:106`, `hari_lomba/bib.php:151`, `atlet_ditolak/index.php:82`, `riwayat/index.php:90`, `analitik/index.php:73`, `rekap/index.php:199`, `pendaftaran/index.php:95`); "Kosongkan" tinggal untuk menghapus isi data (K398 butir 5).
 
 ## Berkas dan uji
 
@@ -30,4 +32,4 @@ Uji lulus; dropdown di Pendaftaran pada 1280 px tidak terpotong; semua bagian li
 
 ## Catatan
 
-K390 butir 5, K394.
+K390 butir 5, K394, K398 butir 5. F18-19 menyusul setelah tugas ini digabung karena berbagi `dasbor.php`.
