@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 10 Desember 2026 (F17-01 sampai F17-56 selesai, terakhir #457, K330–K385; pembersihan dokumen agen K384; deploy Tahap 17 termasuk F17-56 terpasang, K386; Tahap 18 direncanakan, K387–K394)
+Diperbarui: 11 Desember 2026 (F17-01 sampai F17-56 selesai, terakhir #457, K330–K385; pembersihan dokumen agen K384; deploy Tahap 17 termasuk F17-56 terpasang, K386; Tahap 18 direncanakan, K387–K394; audit ulang 11 Desember, K395–K398)
 
 Lomba 9–12 Desember 2026 (K186). Selama lomba yang masuk `main` hanya dokumen agen dan pengecualian pemilik; tugas Tahap 17 dan Tahap 18 (K387) adalah pengecualian itu.
 
@@ -8,14 +8,17 @@ Lomba 9–12 Desember 2026 (K186). Selama lomba yang masuk `main` hanya dokumen 
 
 ### Tahap 18 — Panel admin tertata
 
-Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K394). Dikerjakan selama lomba sebagai pengecualian K260; tiap gelombang dipasang begitu hijau dan digabung (K387 butir 4). Paling banyak tiga tugas sejajar per gelombang (K212); gelombang 3 menunggu pemilik menyetujui contoh F18-04.
+Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K394), ditambah audit ulang 11 Desember (K395–K398). Dikerjakan selama lomba sebagai pengecualian K260; tiap gelombang dipasang begitu hijau dan digabung (K387 butir 4). Paling banyak tiga tugas sejajar per gelombang (K212); gelombang 3 menunggu pemilik menyetujui contoh F18-04.
 
 | Gel. | Tugas | Status | K |
 |---|---|---|---|
 | 1 | [F18-01](tugas/F18-01-perbaikan-cepat-hasil-juri.md) Perbaikan cepat Hasil, juri, dan buku | rencana | K390, K391, K394 |
 | 1 | [F18-02](tugas/F18-02-komponen-bersama-bib.md) Komponen bersama: dropdown, bagian lipat, pilih berkas, angka, Urutkan BIB | rencana | K390, K394 |
 | 1 | [F18-03](tugas/F18-03-perbaikan-kecil-pengaturan.md) Perbaikan kecil Pengaturan | rencana | K394 |
+| 1 | [F18-18](tugas/F18-18-pengaman-pendaftaran-lunas.md) Pengaman pendaftaran Lunas, rekor, pratinjau BIB cadangan | rencana | K396, K398 |
+| 1 | [F18-19](tugas/F18-19-hitungan-babak-trilomba.md) Hitungan babak Trilomba gabungan, kartu Belum diverifikasi (setelah F18-02) | rencana | K397, K398 |
 | 2 | [F18-04](tugas/F18-04-contoh-tampilan-html.md) Contoh tampilan HTML tata letak baru | rencana | K387–K391 |
+| 2 | [F18-20](tugas/F18-20-putra-putri-kapital.md) Putra, Putri, Mix berhuruf kapital di judul dan tabel | rencana | K398 |
 | 3 | [F18-05](tugas/F18-05-kerangka-tiga-kolom-laci.md) Kerangka tiga kolom, laci kanan, Panduan, tab bertingkat | rencana | K388, K389 |
 | 3 | [F18-06](tugas/F18-06-bilah-simpan-menempel.md) Bilah simpan menempel (setelah F18-05) | rencana | K391 |
 | 3 | [F18-07](tugas/F18-07-menu-aksi-baris.md) Menu aksi ⋮ (setelah F18-05) | rencana | K391 |
@@ -68,11 +71,12 @@ Daftar periksa deploy Tahap 17 (PR sampai #455: enam migrasi, `aset:minify`, pcn
 Salin ke satu sesi baru (bila pemilik membawa permintaan baru, atau setelah lomba selesai 12 Desember):
 
 ```
-Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Kerjakan gelombang Tahap 18 berikutnya yang masih berstatus rencana (mulai gelombang 1: F18-01, F18-02, F18-03, sejajar paling banyak tiga sub-agen, satu tugas satu PR, judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI). Gelombang 3 baru dimulai setelah pemilik menyetujui contoh F18-04. Sebelum mulai, tanyakan ke pemilik apakah PR yang digabung sudah terpasang dan, bila lomba sudah selesai 12 Desember, apakah langkah setelah lomba (Mode arsip, Ringkasan, Laporan akhir) sudah dikerjakan. Setelah selesai, perbarui status di PROGRES dan tampilkan prompt sesi berikutnya.
+Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Kerjakan gelombang Tahap 18 berikutnya yang masih berstatus rencana (mulai gelombang 1: F18-01, F18-02, F18-03, F18-18, lalu F18-19 setelah F18-02, paling banyak tiga sub-agen sekaligus, satu tugas satu PR, judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI). Gelombang 3 baru dimulai setelah pemilik menyetujui contoh F18-04. Sebelum mulai, tanyakan ke pemilik apakah PR yang digabung sudah terpasang dan, bila lomba sudah selesai 12 Desember, apakah langkah setelah lomba (Mode arsip, Ringkasan, Laporan akhir) sudah dikerjakan. Setelah selesai, perbarui status di PROGRES dan tampilkan prompt sesi berikutnya.
 ```
 
 ## Menunggu pemilik
 
+- **Segera, hari lomba**: isi Peringkat di Isi hasil kedua Trilomba gabungan KU 12 (putra dan putri), misalnya dengan **Isi peringkat dari prestasi**. Keduanya sudah terbit tetapi pesertanya belum berperingkat, jadi Rekap juara dan klasemen belum punya juara untuk nomor itu (K330 butir 4, K395 butir 4).
 - **Setelah lomba selesai 12 Desember** (butir 10 daftar periksa deploy Tahap 15, bukan sebelumnya):
   - [ ] **Pengaturan > Data acara > Mode arsip**: nyalakan **Mode arsip menyala**, isi ucapan terima kasih atau biarkan kosong untuk ucapan bawaan, lihat **Pratinjau**, lalu simpan (F15-03). Mematikannya mengembalikan web seperti semula.
   - [ ] **Hasil > Laporan akhir**: nyalakan **Tampilkan halaman Ringkasan** lalu **Simpan** supaya `/ringkasan` terbuka untuk umum (bawaan mati, 404) (F15-02); unduh Laporan akhir PDF dan Excel untuk panitia.
