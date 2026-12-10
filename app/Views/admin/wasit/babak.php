@@ -83,6 +83,9 @@
  *   percobaan tidak ikut Tab (cukup ketik X). Prestasi angka saja diformat
  *   otomatis (`Prestasi::formatAngka()`). Pindai lembar memakai tombol Ambil
  *   foto dan Pilih dari galeri (`admin/juri/_pilih_foto`).
+ * - Cetak lembar (K382, `[data-cetak-lembar]`): lembar juri babak ini
+ *   (A4 atau F4, `admin/wasit/babak/<id>/pdf`) untuk admin dan wasit,
+ *   setelah peserta dibagi ke heat.
  * - Navigasi (F15-34, `admin/juri/_navigasi_babak`): Kembali ke daftar
  *   dengan saringan yang dipakai dan Babak berikutnya di sesi yang sama;
  *   saringan daftar ikut terkirim (`kembali`) supaya simpan tanpa skrip
@@ -119,7 +122,7 @@ use App\Libraries\Hasil\UrutPeringkat;
 use App\Libraries\Istilah;
 use App\Libraries\Pendaftaran\Regu;
 
-// ikon-sprite: chevron-down chevrons-up-down chevrons-down-up save trophy clipboard-pen users list-ordered rotate-ccw trash-2 arrow-down-wide-narrow triangle-alert scan-text camera search arrow-down
+// ikon-sprite: printer chevron-down chevrons-up-down chevrons-down-up save trophy clipboard-pen users list-ordered rotate-ccw trash-2 arrow-down-wide-narrow triangle-alert scan-text camera search arrow-down
 $nomor    = $babak['nomor'];
 $jenis    = $nomor['jenis_hasil'];
 $beregu   = $nomor['jenis'] === 'beregu';
@@ -258,10 +261,16 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                 <span>Peringkat gabungan semua <?= esc($sebutanBagian) ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= esc($sebutanBagian) ?>. Peringkat dihitung sistem dari <?= $jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi' ?> semua <?= esc($sebutanBagian) ?> setiap kali disimpan, bukan per <?= esc($sebutanBagian) ?>, jadi kotak <?= esc(Istilah::web('peringkat')) ?> hanya dibaca. Isi <?= $jenis === JenisHasil::WAKTU ? 'waktu, kedatangan,' : 'prestasi' ?> dan keterangan saja.<?php if ($admin) : ?> <a href="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/semua') ?>" class="font-semibold text-primary-700 underline">Lihat semua hasil urut terbaik</a>.<?php endif ?></span>
             </p>
         <?php endif ?>
-        <?php if ($admin) : ?>
+        <?php if ($admin || $babak['dibagi'] > 0) : ?>
             <div class="mt-3 flex flex-wrap gap-2">
-                <?= komponen('tombol', ['label' => 'Hasil dan Terbitkan', 'href' => site_url('admin/hasil/nomor/' . $nomor['id']), 'varian' => 'kedua', 'ikon' => 'trophy']) ?>
-                <?= komponen('tombol', ['label' => 'Foto lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'clipboard-pen']) ?>
+                <?php // Cetak lembar juri langsung dari sini, tanpa lewat halaman Juri (K382). ?>
+                <?php if ($babak['dibagi'] > 0) : ?>
+                    <?= komponen('tombol_pdf', ['href' => site_url('admin/wasit/babak/' . $babak['id'] . '/pdf'), 'tombol' => ['label' => 'Cetak lembar', 'varian' => 'kedua', 'ikon' => 'printer', 'atribut' => ['target' => '_blank', 'rel' => 'noopener', 'data-cetak-lembar' => '1']]]) ?>
+                <?php endif ?>
+                <?php if ($admin) : ?>
+                    <?= komponen('tombol', ['label' => 'Hasil dan Terbitkan', 'href' => site_url('admin/hasil/nomor/' . $nomor['id']), 'varian' => 'kedua', 'ikon' => 'trophy']) ?>
+                    <?= komponen('tombol', ['label' => 'Foto lembar juri', 'href' => site_url('admin/juri/babak/' . $babak['id']), 'varian' => 'kedua', 'ikon' => 'clipboard-pen']) ?>
+                <?php endif ?>
             </div>
         <?php endif ?>
         <?php if (! $bisaIsi) : ?>

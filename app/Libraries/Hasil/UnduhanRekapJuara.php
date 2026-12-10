@@ -40,7 +40,7 @@ final class UnduhanRekapJuara
             'bib'      => $jenis === 'web' ? Istilah::web('bib') : Istilah::laporan('bib'),
             'nama'     => 'Nama',
             'sekolah'  => $jenis === 'web' ? Istilah::web('sekolah') : Istilah::laporan('sekolah'),
-            'prestasi' => 'Hasil akhir terbaik',
+            'prestasi' => 'Prestasi',
             'juara'    => 'Juara',
         ];
     }

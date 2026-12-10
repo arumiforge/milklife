@@ -37,6 +37,7 @@ use RuntimeException;
  *   prestasi tidak ditolak (F15-27, K299): JSON membawa `peringatan`, tanpa
  *   skrip menjadi pesan kilat `pesan_peringatan`.
  * - `ketinggian`: daftar ketinggian Lompat Tinggi satu babak (F15-14).
+ * - `pdf`: Cetak lembar, lembar juri babak itu (`JuriController::jawabPdf()`, K382).
  * - `unggah`, `ganti`, `hapusFoto`: Foto lembar hasil per heat (F17-45,
  *   K373), logika yang sama dengan Lembar juri (trait `AksiFotoLembar`):
  *   disimpan sebagai foto lembar juri heat itu, jadi tampil juga di halaman
@@ -110,6 +111,16 @@ class WasitController extends BaseController
         return redirect()->to($alamat)
             ->with('pesan_galat', $hasil['pesan'])
             ->with('isian_wasit', ['babak' => $id, 'seri' => $seri, 'isian' => is_array($isian) ? $isian : [], 'galat' => $hasil['galat'], 'angin' => is_string($angin) ? $angin : null, 'ketinggian' => is_array($tinggi) ? array_values(array_map(static fn ($t): string => is_scalar($t) ? (string) $t : '', $tinggi)) : null]);
+    }
+
+    /**
+     * GET admin/wasit/babak/<id>/pdf: lembar juri babak ini, sama dengan
+     * Cetak lembar juri di halaman Juri (K382), supaya wasit tidak perlu
+     * lewat halaman Juri.
+     */
+    public function pdf(int $id): ResponseInterface
+    {
+        return JuriController::jawabPdf($this->response, $id);
     }
 
     protected function halamanFoto(): string

@@ -112,6 +112,17 @@ final class WasitTest extends UjiBasisData
         $this->assertSame(0, $x->query('//script[not(@src)] | //*[@style]')->length);
         $this->assertSame(1, $x->query('//script[contains(@src, "admin-wasit.js")]')->length);
 
+        // K382: Cetak lembar juri langsung dari halaman babak wasit, bermenu kertas A4 atau F4.
+        $cetak = $x->query('//section[@aria-labelledby="judul-babak-wasit"]//*[@data-tombol-pdf]//a[@data-cetak-lembar]');
+        $this->assertSame(1, $cetak->length);
+        $this->assertSame(site_url('admin/wasit/babak/' . $babak . '/pdf'), $cetak->item(0)?->getAttribute('href'));
+        $this->assertSame(site_url('admin/wasit/babak/' . $babak . '/pdf') . '?kertas=f4', $x->query('//section[@aria-labelledby="judul-babak-wasit"]//*[@data-tombol-pdf]//a[@data-kertas="f4"]')->item(0)?->getAttribute('href'));
+        $pdf = $this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak . '/pdf?kertas=f4', UjiHalaman::SESI_WASIT);
+        $pdf->assertOK();
+        $this->assertStringStartsWith('application/pdf', $pdf->response()->getHeaderLine('Content-Type'));
+        $this->assertStringContainsString('Lembar_Juri_', $pdf->response()->getHeaderLine('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF', (string) $pdf->response()->getBody());
+
         // Daftar babak wasit.
         $daftar = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit', UjiHalaman::SESI_WASIT));
         $this->assertSame(1, $daftar->query('//a[@data-babak-juri="' . $babak . '"][@href="' . site_url('admin/wasit/babak/' . $babak) . '"]')->length);

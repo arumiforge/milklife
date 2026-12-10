@@ -40,6 +40,11 @@ final class LembarJuri
     public const LEBAR_ISI_MM = 190;
 
     /**
+     * Margin kiri dan kanan lembar juri (mm).
+     */
+    public const MARGIN_SISI_MM = 10;
+
+    /**
      * Lebar satu kotak percobaan Lompat Tinggi di lembar juri (mm, F17-49).
      */
     public const KOTAK_TINGGI_MM = 6;
@@ -182,37 +187,64 @@ final class LembarJuri
      * Start bersama satu lembar per kelompok dengan urutan tiba dan waktu;
      * Lapangan satu daftar dengan kolom percobaan; Lompat Tinggi kelompok
      * kolom per ketinggian dengan kotak percobaan, lalu Terbaik dan
-     * Peringkat (F17-49, K377). Kolom Ket. dan baris tanda tangan juri di
-     * setiap lembar.
+     * Peringkat (F17-49, K377), di kertas mendatar karena kolomnya banyak
+     * (K382). Kolom Ket. dan baris tanda tangan juri di setiap lembar.
      *
      * @param array{babak: array<string, mixed>, seri: array<int, list<array<string, mixed>>>, lolos: string} $daftar satu butir `SeriLintasan::untukUnduhan()`
      */
     public static function pdf(array $daftar, string $kertas = KertasPdf::A4): string
     {
-        $mpdf = PdfHariLomba::mpdf(KertasPdf::opsi($kertas) + [
-            'margin_left'   => 10,
-            'margin_right'  => 10,
+        $mendatar = self::mendatar($daftar['babak']);
+        $mpdf     = PdfHariLomba::mpdf(KertasPdf::opsi($kertas, $mendatar) + [
+            'margin_left'   => self::MARGIN_SISI_MM,
+            'margin_right'  => self::MARGIN_SISI_MM,
             'margin_top'    => 16,
             'margin_header' => 8,
             'margin_bottom' => 10,
             'margin_footer' => 0,
         ] + PdfHariLomba::opsiHurufResmi());
         $mpdf->SetTitle('Lembar juri ' . self::judulBabak($daftar['babak'], false, 'laporan'));
-        $mpdf->WriteHTML(self::html($daftar));
+        $mpdf->WriteHTML(self::html($daftar, self::lebarIsi($kertas, $mendatar)));
 
         return $mpdf->Output('', 'S');
     }
 
     /**
-     * HTML lembar juri untuk mPDF (`pdf()`).
+     * Lembar juri babak ini dicetak mendatar? Ya untuk Lompat Tinggi, yang
+     * kolom ketinggian dan kotak percobaannya banyak (K382).
+     *
+     * @param array<string, mixed> $babak `SeriLintasan::babak()`
+     */
+    public static function mendatar(array $babak): bool
+    {
+        return LompatTinggi::adalah((array) ($babak['nomor'] ?? []));
+    }
+
+    /**
+     * Lebar isi (mm) kertas itu, tegak atau mendatar, dikurangi margin kiri-kanan.
+     *
+     *     LembarJuri::lebarIsi('a4', false);   // 190
+     *     LembarJuri::lebarIsi('a4', true);    // 277
+     */
+    public static function lebarIsi(string $kertas, bool $mendatar = false): int
+    {
+        [$lebar, $tinggi] = KertasPdf::UKURAN[KertasPdf::sah($kertas)];
+
+        return ($mendatar ? $tinggi : $lebar) - 2 * self::MARGIN_SISI_MM;
+    }
+
+    /**
+     * HTML lembar juri untuk mPDF (`pdf()`). `$lebarIsi` (mm) menentukan
+     * banyak kolom ketinggian Lompat Tinggi dalam satu tabel.
      *
      * @param array{babak: array<string, mixed>, seri: array<int, list<array<string, mixed>>>, lolos: string} $daftar satu butir `SeriLintasan::untukUnduhan()`
      */
-    public static function html(array $daftar): string
+    public static function html(array $daftar, int $lebarIsi = self::LEBAR_ISI_MM): string
     {
         return view('admin/juri/pdf', [
-            'kepala' => self::judulBabak($daftar['babak'], true, 'laporan'),
-            'daftar' => $daftar,
+            'kepala'   => self::judulBabak($daftar['babak'], true, 'laporan'),
+            'daftar'   => $daftar,
+            'lebarIsi' => $lebarIsi,
         ], ['saveData' => false]);
     }
 

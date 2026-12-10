@@ -82,10 +82,12 @@ final class RekapJuaraHalamanTest extends UjiBasisData
         $this->assertSame(3, $xpath->query($bagian . '//*[@data-rekap-nomor]')->length, 'Lari 60 m, Frog Jump (belum terbit), dan Kanga\'s Escape.');
         $admin->assertSee('belum terbit');
         $admin->assertSee('2001');
-        // Nomor beregu: sekolah dengan dua regu ditulis nama regunya; BIB kosong.
+        // Nomor beregu (K381): hanya kolom Sekolah, sekolah dengan dua regu ditulis nama regunya; tanpa kolom BIB dan Nama.
         $regu = '//*[@data-rekap-nomor="' . $this->idInduk['kanga'] . '"]//tr[@data-juara]';
-        $this->assertSame(['SD KARANGAN MAJU – Regu B', 'SD KARANGAN LAIN'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query($regu . '/td[@data-nama]'))));
-        $this->assertSame(['', ''], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query($regu . '/td[@data-bib]'))));
+        $this->assertSame(['SD KARANGAN MAJU – Regu B', 'SD KARANGAN LAIN'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query($regu . '/td[@data-sekolah]'))));
+        $this->assertSame(0, $xpath->query($regu . '/td[@data-nama]')->length);
+        $this->assertSame(0, $xpath->query($regu . '/td[@data-bib]')->length);
+        $this->assertSame(['No', 'Sekolah', 'Prestasi', 'Juara'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('//*[@data-rekap-nomor="' . $this->idInduk['kanga'] . '"]//thead//th'))));
         $this->assertSame(['44,90', '46,00'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query($regu . '/td[@data-prestasi]'))));
 
         // Juara rekap sama dengan medali klasemen.
@@ -156,11 +158,17 @@ final class RekapJuaraHalamanTest extends UjiBasisData
         $html = (new UnduhanRekapJuara((new RekapJuara())->data(), false))->html();
         $this->assertStringContainsString('REKAP JUARA', $html);
         $this->assertStringContainsString('Frog Jump', $html);
+        // K381: dokumen tidak menyebut keadaan terbit; kolom Prestasi.
+        $this->assertStringNotContainsString('belum diterbitkan', $html);
+        $this->assertStringNotContainsString('belum terbit', $html);
+        $this->assertStringContainsString('>Prestasi<', $html);
+        $this->assertStringNotContainsString('Hasil akhir terbaik', $html);
         $this->assertStringNotContainsString('Frog Jump', (new UnduhanRekapJuara(RekapJuara::berisi((new RekapJuara())->data(true)), true))->html());
 
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/rekap-juara/excel'));
         $this->assertSame(array_values(['nomor' => 'Nomor lomba'] + UnduhanRekapJuara::kolom()), $lembar[0]);
-        $this->assertContains('SD KARANGAN MAJU – Regu B', array_column($lembar, 3));
+        $this->assertContains('SD KARANGAN MAJU – Regu B', array_column($lembar, 4), 'Regu di kolom Sekolah, Nama kosong (K381).');
+        $this->assertNotContains('SD KARANGAN MAJU – Regu B', array_column($lembar, 3));
 
         $publik = $this->bacaExcel($this->get('hasil/rekap-juara/excel?kelompok=' . $kunci));
         $this->assertSame(['Lari 60 m putra – KU 10', 1, '2001', 1], [$publik[1][0], (int) $publik[1][1], (string) $publik[1][2], (int) $publik[1][6]]);

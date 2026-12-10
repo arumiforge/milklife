@@ -139,6 +139,20 @@ final class LembarJuriCaraStartTest extends UjiBasisData
         $this->assertSame(['1,00', '1', ''], array_slice($baris, -3));
         $this->assertSame(0, $x->query('//th[.="Terbaik"][not(ancestor::table[@data-lompat-tinggi])]')->length);
 
+        // K382: lembar Lompat Tinggi dicetak mendatar; 277 mm di A4 memuat 6 (dan 8) ketinggian × 3 percobaan dalam satu tabel.
+        $daftar = (new SeriLintasan())->untukUnduhan([$babak])[0];
+        $this->assertTrue(LembarJuri::mendatar($daftar['babak']));
+        $this->assertSame([190, 277, 310], [LembarJuri::lebarIsi('a4'), LembarJuri::lebarIsi('a4', true), LembarJuri::lebarIsi('f4', true)]);
+        $datar = $this->xpathHtml(LembarJuri::html($daftar, LembarJuri::lebarIsi('a4', true)));
+        $this->assertSame(1, $datar->query('//table[@data-lompat-tinggi]')->length);
+        $this->assertSame(54, $datar->query('//table[@data-lompat-tinggi]//td[@data-kotak-tinggi]')->length);
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['jumlah_ketinggian' => 8]);
+        $daftar = (new SeriLintasan())->untukUnduhan([$babak])[0];
+        $this->assertSame(1, $this->xpathHtml(LembarJuri::html($daftar, LembarJuri::lebarIsi('a4', true)))->query('//table[@data-lompat-tinggi]')->length);
+        $pdf = LembarJuri::pdf($daftar);
+        $this->assertMatchesRegularExpression('#/MediaBox \[0 0 841\.\d+ 595\.\d+\]#', $pdf, 'A4 mendatar');
+        $this->assertFalse(LembarJuri::mendatar((new SeriLintasan())->untukUnduhan([$this->babak('lari60putra', 'lintasan', 4, 1, null, false)])[0]['babak']));
+
         // Format lain: 3 ketinggian × 2 percobaan muat satu tabel.
         $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['jumlah_ketinggian' => 3, 'percobaan_ketinggian' => 2]);
         $x = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0]));

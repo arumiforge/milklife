@@ -1,7 +1,8 @@
 <?php
 /**
  * Lembar juri satu babak untuk mPDF (F9-09; cara start F15-10, K272; lembar
- * resmi hemat kertas K286), A4 atau F4 tegak (`LembarJuri::pdf()`).
+ * resmi hemat kertas K286), A4 atau F4 tegak; Lompat Tinggi mendatar (K382)
+ * (`LembarJuri::pdf()`).
  *
  * Hitam-putih, huruf Courier New (K290), garis tipis tanpa warna latar. Kepala
  * satu baris di setiap halaman: kode, nomor, KU, babak, jadwal, dan nomor
@@ -35,6 +36,7 @@
  * labelnya.
  *
  * @var string                                                                                       $kepala `LembarJuri::judulBabak(…, true)`
+ * @var int|null                                                                                     $lebarIsi lebar isi kertas (mm), `LembarJuri::lebarIsi()`
  * @var array{babak: array<string, mixed>, seri: array<int, list<array<string, mixed>>>, lolos: string} $daftar satu butir `SeriLintasan::untukUnduhan()`
  */
 
@@ -87,8 +89,8 @@ if ($tinggi) {
     $peringkat  = $lap('peringkat');
     $awalT      = $tata === CaraStart::BERSAMA ? ['No', 10] : ($tata === CaraStart::LINTASAN && $lintasan ? [CaraStart::singkat('Lintasan', 'laporan'), $muat(CaraStart::singkat('Lintasan', 'laporan'), 13)] : [$urut, $muat($urut, 11)]);
     $akhirT     = [['Terbaik', 18], [$peringkat, $muat($peringkat, 12)], ['Ket.', 12]];
-    // Kotak percobaan 6 mm; nama paling sempit 42 mm; lebar isi A4/F4 tegak 190 mm.
-    $sisaT      = LembarJuri::LEBAR_ISI_MM - $awalT[1] - ($bib[1] ?? 0) - 42 - array_sum(array_column($akhirT, 1));
+    // Kotak percobaan 6 mm; nama paling sempit 42 mm; lebar isi dari kertasnya (mendatar 277 mm untuk A4, K382).
+    $sisaT      = ($lebarIsi ?? LembarJuri::LEBAR_ISI_MM) - $awalT[1] - ($bib[1] ?? 0) - 42 - array_sum(array_column($akhirT, 1));
     $perPotong  = max(1, intdiv($sisaT, $cobaT * LembarJuri::KOTAK_TINGGI_MM));
     $potongT    = array_chunk(range(0, max(LompatTinggi::jumlahKetinggian($nomor), count($daftarT)) - 1), $perPotong);
 }

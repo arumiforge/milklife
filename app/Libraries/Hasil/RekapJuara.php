@@ -20,9 +20,9 @@ use CodeIgniter\Database\BaseConnection;
  *   selalu cocok dengan medali klasemen): babak Final saja, Trilomba dari
  *   nomor gabungannya (nomor komponen dilewati), nomor tidak dilombakan
  *   dilewati, peringkat 1–3 (boleh sama). Nomor urut seperti halaman hasil.
- *   Nomor beregu: Nama = sekolah, ditambah nama regu bila sekolah itu punya
- *   lebih dari satu regu di nomor tersebut (`HasilLomba::namaRegu()`); BIB
- *   kosong.
+ *   Nomor beregu: Nama dan BIB kosong; Sekolah berisi nama sekolah, ditambah
+ *   nama regu bila sekolah itu punya lebih dari satu regu di nomor tersebut
+ *   (`HasilLomba::namaRegu()`, K381).
  * - Panel: semua nomor yang punya juara di babak Final; publik: hanya nomor
  *   terbit.
  *
@@ -121,9 +121,11 @@ final class RekapJuara
                 'no'            => count($nomor[$grup][$id]['baris']) + 1,
                 // Regu tidak punya BIB sendiri.
                 'bib'           => $beregu ? '' : (string) ($j['nomor_dada'] ?? ''),
-                // Nomor beregu: nama sekolah (dan regu bila lebih dari satu) dari `hasilBabak()`.
-                'nama'          => (string) $j['nama'],
-                'sekolah'       => (string) $j['sekolah'],
+                // Nomor beregu (K381): Nama kosong, Sekolah berisi nama sekolah
+                // (dan regu bila lebih dari satu) dari `hasilBabak()`, supaya
+                // nama sekolah tidak tertulis dua kali.
+                'nama'          => $beregu ? '' : (string) $j['nama'],
+                'sekolah'       => $beregu ? (string) $j['nama'] : (string) $j['sekolah'],
                 'juara'         => $peringkat,
                 'beregu'        => $beregu,
                 'prestasi_teks' => (string) ($j['prestasi_teks'] ?? ''),
@@ -167,8 +169,9 @@ final class RekapJuara
     }
 
     /**
-     * Hasil akhir terbaik seperti di halaman hasil: prestasi (ditambah "poin"
-     * untuk multi-lomba) lalu kode keterangan bila ada.
+     * Kolom Prestasi: prestasi terbaik seperti di halaman hasil (ditambah
+     * "poin" untuk multi-lomba) lalu kode keterangan bila ada. Tanda r
+     * (mundur, tetap dinilai) tidak ditulis di rekap (K381).
      *
      * @param array{prestasi_teks: string, prestasi_poin: bool, keterangan?: string|null, pasal?: string|null} $baris
      */
@@ -176,7 +179,13 @@ final class RekapJuara
     {
         $teks = $baris['prestasi_teks'] . ($baris['prestasi_poin'] && $baris['prestasi_teks'] !== '' ? ' poin' : '');
 
-        return Peringkat::prestasiKode($teks, $baris['keterangan'] ?? null, $baris['pasal'] ?? null, $jenis);
+        $keterangan = $baris['keterangan'] ?? null;
+
+        if (in_array($keterangan, Peringkat::TETAP_DINILAI, true)) {
+            $keterangan = null;
+        }
+
+        return Peringkat::prestasiKode($teks, $keterangan, $baris['pasal'] ?? null, $jenis);
     }
 
     /**

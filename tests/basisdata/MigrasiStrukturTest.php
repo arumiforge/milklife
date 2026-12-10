@@ -444,6 +444,8 @@ final class MigrasiStrukturTest extends UjiBasisData
         // F11-06: rekor tetap ada (dengan salinan nama) bila nomor atau hasilnya dihapus.
         'rekor.nomor_lomba_id' => ['nomor_lomba', 'SET NULL'],
         'rekor.hasil_id'       => ['hasil', 'SET NULL'],
+        // K383: tautan masuk ikut terhapus bersama akunnya.
+        'tautan_masuk.admin_id' => ['admin', 'CASCADE'],
     ];
 
     public function testSemuaTabelDomainAdaDenganInnoDBDanUtf8mb4(): void
@@ -572,6 +574,7 @@ final class MigrasiStrukturTest extends UjiBasisData
             'daftar_ulang:pendaftaran_id',
             'bib_cadangan:nomor_dada',
             'bib_khusus:nomor_dada',
+            'tautan_masuk:token_hash',
         ] as $harapan) {
             $this->assertContains($harapan, $unik, "Kunci unik {$harapan}.");
         }

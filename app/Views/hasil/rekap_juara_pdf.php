@@ -4,8 +4,9 @@
  * `App\Libraries\Hasil\UnduhanRekapJuara`. Gaya mono resmi PDF hari lomba
  * (F15-26, K298): kepala rata tengah "REKAP JUARA" dengan nama kelompok,
  * satu kelompok per halaman, satu tabel per nomor lomba (No, BIB, Nama,
- * Sekolah, Hasil akhir terbaik, Juara), judul kolom bergaris titik, juara 1
- * tebal; kolom yang kosong di semua baris dibuang (BIB nomor beregu).
+ * Sekolah, Prestasi, Juara), judul kolom bergaris titik, juara 1 tebal;
+ * kolom yang kosong di semua baris dibuang (BIB dan Nama nomor beregu).
+ * Dokumen tidak menyebut keadaan terbit (K381).
  *
  * @var list<array<string, mixed>> $kelompok `RekapJuara::data()`
  * @var bool                       $publik   hanya nomor terbit
@@ -17,7 +18,7 @@ use App\Libraries\Hasil\RekapJuara;
 use App\Libraries\Hasil\UnduhanRekapJuara;
 
 $lebar = ['no' => '10mm', 'bib' => '16mm', 'prestasi' => '44mm', 'juara' => '15mm'];
-$keterangan = 'Juara 1 sampai 3 dari babak Final tiap nomor lomba' . ($publik ? ' yang hasilnya sudah diterbitkan.' : ', termasuk yang belum diterbitkan.');
+$keterangan = 'Juara 1 sampai 3 dari babak Final tiap nomor lomba' . ($publik ? ' yang hasilnya sudah diterbitkan.' : '.');
 ?>
 <!doctype html>
 <html lang="id">
@@ -38,7 +39,7 @@ $keterangan = 'Juara 1 sampai 3 dari babak Final tiap nomor lomba' . ($publik ? 
     <?php endif ?>
     <?php foreach ($k['nomor'] as $n) : ?>
         <?php $tampil = PdfHariLomba::kolomTerisi($kolom, $n['baris'], static fn (array $b, string $kunci): mixed => $kunci === 'prestasi' ? RekapJuara::teksPrestasi($b, 'laporan') : ($b[$kunci] ?? null)); ?>
-        <h2><?= esc(UnduhanRekapJuara::judulNomor($n, 'laporan')) ?><?= $publik || $n['terbit'] ? '' : ' (belum terbit)' ?></h2>
+        <h2><?= esc(UnduhanRekapJuara::judulNomor($n, 'laporan')) ?></h2>
         <table class="data">
             <thead>
                 <tr>
