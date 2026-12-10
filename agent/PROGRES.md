@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 10 Desember 2026 (F17-01 sampai F17-55 selesai, terakhir #455, K330–K383; pembersihan dokumen agen K384; F17-56 menunggu tinjauan, K385)
+Diperbarui: 10 Desember 2026 (F17-01 sampai F17-56 selesai, terakhir #457, K330–K385; pembersihan dokumen agen K384; daftar periksa deploy Tahap 17 dijalankan pemilik, K386)
 
 Lomba 9–12 Desember 2026 (K186). Selama lomba yang masuk `main` hanya dokumen agen dan pengecualian pemilik; tugas Tahap 17 adalah pengecualian itu.
 
@@ -8,7 +8,7 @@ Lomba 9–12 Desember 2026 (K186). Selama lomba yang masuk `main` hanya dokumen 
 
 ### Tahap 17 — Tambalan selama lomba
 
-Semua tugas di bawah **selesai**, kecuali yang ditandai lain di kolom PR. Berkas tugas di `agent/tugas/F17-*.md`; keputusan di `agent/KEPUTUSAN.md`.
+Semua tugas di bawah **selesai**. Berkas tugas di `agent/tugas/F17-*.md`; keputusan di `agent/KEPUTUSAN.md`.
 
 | Tugas | PR | K | Migrasi |
 |---|---|---|---|
@@ -33,26 +33,18 @@ Semua tugas di bawah **selesai**, kecuali yang ditandai lain di kolom PR. Berkas
 | [F17-51](tugas/F17-51-tindak-lanjut-tahap-16.md) Tindak lanjut kecil Tahap 16 | #451 | K379 | — |
 | [F17-52](tugas/F17-52-log-deploy-pcntl.md) `mlk deploy` tidak berhenti karena catatan deploy, pcntl di image (panduan pemasangan revisi 32) | #452 | K380 | — |
 | [F17-53](tugas/F17-53-rekap-juara-rapi.md) Rekap juara rapi; [F17-54](tugas/F17-54-lembar-juri-lompat-tinggi-cetak-wasit.md) lembar juri Lompat Tinggi mendatar, Cetak lembar di Isian wasit; [F17-55](tugas/F17-55-tautan-masuk.md) tautan masuk panel | #455 | K381–K383 | `2026-12-10-170000_BuatTabelTautanMasuk` |
-| [F17-56](tugas/F17-56-rekap-medali-sekolah.md) Rekap perolehan medali per sekolah (tab Per sekolah di Rekap juara, hanya panel) | #457 (menunggu tinjauan) | K385 | — |
+| [F17-56](tugas/F17-56-rekap-medali-sekolah.md) Rekap perolehan medali per sekolah (tab Per sekolah di Rekap juara, hanya panel) | #457 | K385 | — |
 
-### Daftar periksa deploy Tahap 17 (pemilik)
+### Deploy Tahap 17
 
-Sebagian PR mungkin sudah terpasang saat lomba; centang yang sudah. `mlk deploy staging` lalu `mlk deploy produksi` memasang isi `main` dan menjalankan migrasi yang belum (enam migrasi di tabel atas, semuanya menambah atau mengubah kolom dan tabel). Agen tidak punya akses ke VPS (K182).
-
-1. [ ] Setelah deploy: `php spark aset:minify` (F17-46, F17-55) dan `mlk produksi exec app php -m | grep pcntl` (F17-52).
-2. [ ] Trilomba KU 12 putra dan putri: langkah admin di bagian Catatan `tugas/F17-01-gabungan-trilomba.md`; pilih komponen di nomor Trilomba utuh, bukan di nomor komponen (F17-20); nomor gabungan tidak bertanda Tidak dilombakan; `php spark hasil:peringkat-gabungan --cek`, lalu tanpa `--cek` (F17-07); buka kartu di Pengecekan Trilomba (F17-09).
-3. [ ] Pengaturan > Nomor lomba: Lintasan per heat 4 untuk Kanga's Escape dan Formula 1 (F17-04); Banyak percobaan (kosong = 4, Trilomba 3, F17-48); Lompat Tinggi: Banyak ketinggian dan Percobaan tiap ketinggian bila bukan 8 dan 3 (F17-49).
-4. [ ] Babak yang sudah dibagi dan belum dikunci dibagi ulang supaya aturan baru dipakai (F17-04, F17-22, F17-25); Semi final yang terlanjur diisi juara tiap heat diisi ulang dari Penyisihan (F17-15).
-5. [ ] Pengaturan lain bila perlu: Model pindai lembar wasit (F17-08); Sampul Buku Lomba (F17-32); tanya-jawab bawaan baru lewat Pengaturan > Bantuan, karena hanya masuk ke tabel `faq` kosong (F17-33).
-6. [ ] Coba di staging: Pindai lembar dengan foto lembar rekap (F17-08); Ambil foto di ponsel wasit dan tabel isian di laptop (F17-34); akun wasit unggah, ganti, hapus foto lembar (F17-45); unduh Buku Hasil dengan bilah kemajuan (F17-46); Pengaturan > Tautan masuk untuk akun wasit, buka tautannya di ponsel (F17-55).
-7. [ ] Beri tahu wasit: ketinggian Lompat Tinggi ditulis di kepala kolom lembar (formulir Daftar ketinggian lama hilang, F17-49).
+Daftar periksa deploy Tahap 17 (PR sampai #455: enam migrasi, `aset:minify`, pcntl, Trilomba gabungan, pengaturan nomor lomba, bagi ulang babak, coba di staging, kabar ke wasit) dijalankan pemilik dan dilaporkan selesai 10 Desember 2026 (K386). F17-56 (#457) digabung sesudahnya: bila belum terpasang, cukup `mlk deploy staging` lalu `mlk deploy produksi`, tanpa migrasi dan langkah panel.
 
 ### Prompt sesi berikutnya
 
 Salin ke satu sesi baru (bila pemilik membawa permintaan baru, atau setelah lomba selesai 12 Desember):
 
 ```
-Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Tanyakan ke pemilik apakah deploy Tahap 17 sudah dijalankan dan, bila lomba sudah selesai 12 Desember, apakah langkah setelah lomba (Mode arsip, Ringkasan, Laporan akhir) sudah dikerjakan; bila sudah, centang di PROGRES dan catat temuan staging atau produksi. Lalu tanyakan permintaan berikutnya, rencanakan sebagai tugas (berkas di agent/tugas/, keputusan di agent/KEPUTUSAN.md), dan kerjakan satu tugas satu PR (judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI). Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Tanyakan ke pemilik apakah F17-56 (#457) sudah terpasang dan, bila lomba sudah selesai 12 Desember, apakah langkah setelah lomba (Mode arsip, Ringkasan, Laporan akhir) sudah dikerjakan; bila sudah, centang di PROGRES dan catat temuan staging atau produksi. Lalu tanyakan permintaan berikutnya, rencanakan sebagai tugas (berkas di agent/tugas/, keputusan di agent/KEPUTUSAN.md), dan kerjakan satu tugas satu PR (judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI). Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
 ```
 
 ## Menunggu pemilik
@@ -60,7 +52,7 @@ Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/
 - **Setelah lomba selesai 12 Desember** (butir 10 daftar periksa deploy Tahap 15, bukan sebelumnya):
   - [ ] **Pengaturan > Data acara > Mode arsip**: nyalakan **Mode arsip menyala**, isi ucapan terima kasih atau biarkan kosong untuk ucapan bawaan, lihat **Pratinjau**, lalu simpan (F15-03). Mematikannya mengembalikan web seperti semula.
   - [ ] **Hasil > Laporan akhir**: nyalakan **Tampilkan halaman Ringkasan** lalu **Simpan** supaya `/ringkasan` terbuka untuk umum (bawaan mati, 404) (F15-02); unduh Laporan akhir PDF dan Excel untuk panitia.
-- Deploy Tahap 17: daftar periksa di atas.
+- Deploy F17-56 (#457), bila belum: lihat bagian Deploy Tahap 17 di atas.
 - Pemeriksaan di perangkat nyata yang tidak bisa dilakukan agen: kotak tanya Sobat di Android dan iPhone (F15-42), unggah foto Galeri ke R2 sungguhan (F15-01), videotron arena dengan rasio selain 16:9 (F15-23).
 - Temuan F11-26 dari luar server yang belum tercatat diperbaiki: `http://mac2026.web.id/` belum dialihkan ke `https://` dan staging belum mengirim `X-Robots-Tag: noindex`. Periksa dengan `sudo mlk periksa` di VPS.
 - Langkah panel tanpa kode (panitia), bila belum: halaman Jadwal menyala dan, saat lomba, sakelar "Tampilkan hasil di atas (hari lomba)"; teks tahap "REGISTRASI ULANG, PENGAMBILAN NOMER BIB dan ID CARD" (NOMER → NOMOR, huruf besar-kecil) dan spasi sebelum tanda baca ("online .", "ulang :") di data acara; teks kaki "Developed by : Mr. F"; langkah panel K302 butir 6.
