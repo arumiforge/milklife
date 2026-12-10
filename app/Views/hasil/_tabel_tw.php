@@ -60,15 +60,15 @@ $sel      = 'whitespace-nowrap px-2 py-3 sm:px-3';
         <caption class="sr-only">Hasil <?= esc(Istilah::babak($babak['nama'])) ?></caption>
         <thead class="<?= $admin ? 'bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700' : 'kepala-tabel-publik' ?>">
             <tr>
-                <th scope="col" class="px-2 py-3 sm:px-3 text-center"><?= esc(Istilah::atau('peringkat', 'Per.')) ?></th>
-                <?php if (! $beregu) : ?><th scope="col" class="hidden whitespace-nowrap px-2 py-3 sm:px-3 sm:table-cell"><?= esc(Istilah::web('bib')) ?></th><?php endif ?>
+                <th scope="col" class="w-px whitespace-nowrap px-2 py-3 sm:px-3 text-center"><?= esc(Istilah::atau('peringkat', 'Per.')) ?></th>
+                <?php if (! $beregu) : ?><th scope="col" class="hidden w-px whitespace-nowrap px-2 py-3 sm:px-3 sm:table-cell"><?= esc(Istilah::web('bib')) ?></th><?php endif ?>
                 <th scope="col" class="px-2 py-3 sm:px-3"><?= $beregu ? 'Regu' : 'Nama' ?></th>
                 <?php if (! $beregu) : ?><th scope="col" class="hidden px-2 py-3 sm:px-3 md:table-cell"><?= esc(Istilah::web('sekolah')) ?></th><?php endif ?>
                 <?php foreach ($komponen as $k) : ?>
                     <th scope="col" class="<?= $sel ?>" data-kolom-komponen><?= esc($k['nama']) ?></th>
                     <th scope="col" class="<?= $sel ?>"><?= esc(Istilah::web('poin')) ?><span class="sr-only"> <?= esc($k['nama']) ?></span></th>
                 <?php endforeach ?>
-                <th scope="col" class="px-2 py-3 sm:px-3"><?= $komponen === [] ? esc(Istilah::web('prestasi')) : 'Total ' . esc(mb_strtolower(Istilah::web('poin'))) ?></th>
+                <th scope="col" class="w-px whitespace-nowrap px-2 py-3 sm:px-3"><?= $komponen === [] ? esc(Istilah::web('prestasi')) : 'Total ' . esc(mb_strtolower(Istilah::web('poin'))) ?></th>
                 <?php if ($adaRekor) : ?><th scope="col" class="px-1 py-3 sm:px-2" data-kolom-rekor><span class="sr-only"><?= Rekor::ARTI_TANDA ?></span></th><?php endif ?>
             </tr>
         </thead>

@@ -101,7 +101,7 @@ $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 
             <table class="cek-tabel <?= $tabel ?>">
                 <thead class="kepala-tabel-publik">
                     <tr>
-                        <th scope="col">No</th>
+                        <th scope="col" class="w-px">No</th>
                         <th scope="col">Nama</th>
                         <th scope="col">NISN</th>
                         <th scope="col">L/P</th>
@@ -141,7 +141,7 @@ $tabel      = 'w-full text-left text-sm text-gray-800 [&_td]:px-3 [&_td]:py-2.5 
                         <div class="tabel-publik mt-2">
                             <div class="tabel-publik-gulir">
                             <table class="cek-tim-anggota <?= $tabel ?> [&_td]:py-1.5">
-                                <thead class="kepala-tabel-publik"><tr><th scope="col">No</th><th scope="col">Nama</th><th scope="col">NISN</th><th scope="col">Peran</th><th scope="col" class="whitespace-nowrap">BIB</th></tr></thead>
+                                <thead class="kepala-tabel-publik"><tr><th scope="col" class="w-px">No</th><th scope="col">Nama</th><th scope="col">NISN</th><th scope="col">Peran</th><th scope="col" class="whitespace-nowrap">BIB</th></tr></thead>
                                 <tbody class="divide-y divide-gray-100">
                                     <?php foreach ($tim['anggota'] as $j => $anggota) : ?>
                                         <tr>

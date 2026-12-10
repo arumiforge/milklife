@@ -790,3 +790,9 @@ Keputusan pemilik, terbaru di bawah. Keputusan lama tidak dihapus.
 | No | Keputusan | Catatan |
 |---|---|---|
 | K363 | **Buku Acara untuk sebelum acara berlangsung: daftar start yang hasilnya masih kosong.** Menu Buku Acara (K362) menambah centang **Lewati acara yang sudah ada hasilnya**, dicentang bawaan, di samping Lewati acara yang belum dibagi (juga bawaan). Acara dianggap sudah ada hasilnya bila **minimal satu peserta** punya prestasi atau keterangan (DNS, DNF, DQ), walau belum terbit; komponen Trilomba dilihat dari isian komponen itu saja. Jadwal tetap menulis semua acara, Hal. kosong untuk yang dilewati. Halaman menu menulis per hari jumlah acara, yang sudah dibagi, dan yang sudah ada hasilnya. | Koreksi pemilik 9 Desember 2026 atas F17-36: "halaman yang belum ada hasil" maksudnya Buku Acara berisi acara yang hasilnya masih kosong (wawancara: dua centang keduanya bawaan; minimal satu hasil terisi). Melengkapi K362. F17-37. |
+
+## 9 Desember 2026 — kolom sempit di tabel publik (F17-38)
+
+| No | Keputusan | Catatan |
+|---|---|---|
+| K364 | **Tabel web publik: kolom berisi pendek selebar isinya.** Kolom nomor lomba (Jadwal, Cek Jadwal), peringkat, BIB, YR, prestasi, poin, percobaan, CR, Q/q, medali, dan No tidak mengambil sisa lebar halaman. Sisa lebar masuk ke kolom berisi panjang (Nama atlet, Sekolah) atau, bila semua kolom pendek, ke kolom terakhir (Hasil di Jadwal, tautan di Cek Jadwal, yang kini rata kiri). PDF tidak berubah. | Pesan pemilik 9 Desember 2026: "di publik, kolom nomor terlalu lebar, maksud saya kolom hanya butuh lebar sedikit, buat sedikit saja lebarnya. coba cek juga di halaman lain". F17-38. |

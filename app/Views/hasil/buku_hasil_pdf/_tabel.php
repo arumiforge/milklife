@@ -37,10 +37,10 @@ $kolom     = ($beregu ? 3 : 4 + ($adaBib ? 1 : 0) + ($adaYr ? 1 : 0)) + ($tanda 
             <th width="<?= BukuHasil::lebarKolom($peringkat, 10) ?>mm"><?= esc($peringkat) ?></th>
             <?php if (! $beregu) : ?>
                 <?php if ($adaBib) : ?><th width="14mm"><?= esc(Istilah::laporan('bib')) ?></th><?php endif ?>
-                <th width="46mm">Nama atlet</th>
+                <th width="46mm" class="lentur">Nama atlet</th>
                 <?php if ($adaYr) : ?><th width="<?= BukuHasil::lebarKolom($tahun, 9) ?>mm"><?= esc($tahun) ?></th><?php endif ?>
             <?php endif ?>
-            <th><?= esc(Istilah::laporan('sekolah')) ?></th>
+            <th class="lentur"><?= esc(Istilah::laporan('sekolah')) ?></th>
             <th width="<?= BukuHasil::lebarKolom($prestasi, 18) ?>mm"><?= esc($prestasi) ?></th>
             <?php if ($adaRekor) : ?><th width="9mm"></th><?php endif ?>
             <?php if ($tanda) : ?><th width="7mm"></th><?php endif ?>
@@ -52,11 +52,11 @@ $kolom     = ($beregu ? 3 : 4 + ($adaBib ? 1 : 0) + ($adaYr ? 1 : 0)) + ($tanda 
                 <td><?= $r['pl'] ?? '--' ?></td>
                 <?php if (! $beregu) : ?>
                     <?php if ($adaBib) : ?><td><?= esc($r['bib']) ?></td><?php endif ?>
-                    <td><?= esc($r['nama']) ?></td>
+                    <td class="lentur"><?= esc($r['nama']) ?></td>
                     <?php if ($adaYr) : ?><td><?= esc($r['yr']) ?></td><?php endif ?>
-                    <td><?= esc($r['sekolah']) ?></td>
+                    <td class="lentur"><?= esc($r['sekolah']) ?></td>
                 <?php else : ?>
-                    <td><?= esc($r['nama']) ?></td>
+                    <td class="lentur"><?= esc($r['nama']) ?></td>
                 <?php endif ?>
                 <td><?= esc($r['prestasi']) ?></td>
                 <?php if ($adaRekor) : ?><td data-rekor><?= esc($r['rekor']) ?></td><?php endif ?>

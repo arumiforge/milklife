@@ -27,9 +27,9 @@ $atas      = 'rowspan="2"';
         <tr>
             <th <?= $atas ?> width="<?= BukuHasil::lebarKolom($peringkat, 9) ?>mm"><?= esc($peringkat) ?></th>
             <?php if ($adaBib) : ?><th <?= $atas ?> width="11mm"><?= esc(Istilah::laporan('bib')) ?></th><?php endif ?>
-            <th <?= $atas ?> width="36mm">Nama atlet</th>
+            <th <?= $atas ?> width="36mm" class="lentur">Nama atlet</th>
             <?php if ($adaYr) : ?><th <?= $atas ?> width="<?= BukuHasil::lebarKolom($tahun, 7) ?>mm"><?= esc($tahun) ?></th><?php endif ?>
-            <th <?= $atas ?>><?= esc(Istilah::laporan('sekolah')) ?></th>
+            <th <?= $atas ?> class="lentur"><?= esc(Istilah::laporan('sekolah')) ?></th>
             <?php foreach ($komponen as $k) : ?>
                 <th colspan="2" class="komponen" data-judul-komponen><?= esc($k['nama']) ?></th>
             <?php endforeach ?>
@@ -48,9 +48,9 @@ $atas      = 'rowspan="2"';
             <tr<?= $r['juara'] ? ' class="juara"' : '' ?> data-baris="<?= esc($r['kunci'], 'attr') ?>">
                 <td><?= $r['pl'] ?? '--' ?></td>
                 <?php if ($adaBib) : ?><td><?= esc($r['bib']) ?></td><?php endif ?>
-                <td><?= esc($r['nama']) ?></td>
+                <td class="lentur"><?= esc($r['nama']) ?></td>
                 <?php if ($adaYr) : ?><td><?= esc($r['yr']) ?></td><?php endif ?>
-                <td><?= esc($r['sekolah']) ?></td>
+                <td class="lentur"><?= esc($r['sekolah']) ?></td>
                 <?php foreach (array_keys($komponen) as $i) : ?>
                     <?php $k = $r['rincian_kolom'][$i] ?? ['nilai' => '--', 'poin' => 0]; ?>
                     <td data-komponen-nilai><?= esc($k['nilai']) ?></td>

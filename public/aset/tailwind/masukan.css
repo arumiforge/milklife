@@ -1506,7 +1506,7 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 }
 
 .lembar-resmi table.hasil th {
-    width: auto;
+    width: 1%;
     padding: 0.125rem 1rem 0.125rem 0;
     border-bottom: 1px solid #000000;
     font-weight: 400;
@@ -1519,6 +1519,20 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     width: auto;
     padding: 0.125rem 1rem 0.125rem 0;
     vertical-align: top;
+    white-space: nowrap;
+}
+
+/* Kolom angka dan kode (peringkat, BIB, YR, prestasi, poin, CR, Q/q)
+   selebar isinya; sisa lebar lembar masuk ke Nama atlet dan Sekolah
+   (`lentur`), yang turun baris bila panjang. */
+.lembar-resmi table.hasil th.lentur {
+    width: auto;
+}
+
+.lembar-resmi table.hasil td.lentur,
+.lembar-resmi table.hasil td.anggota,
+.lembar-resmi table.hasil td.rincian {
+    white-space: normal;
 }
 
 .lembar-resmi table.hasil tr.juara td {
@@ -1533,6 +1547,7 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 .lembar-resmi table.anggota td {
     width: 50%;
     padding: 0 0.5rem 0 0;
+    white-space: normal;
 }
 
 .lembar-resmi table.hasil th.coba,

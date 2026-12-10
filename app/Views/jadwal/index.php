@@ -288,19 +288,19 @@ $tindakan = static function (array $b, string $status) use ($tautanHasil, $tauta
 
                 <div class="tabel-publik mt-3 hidden md:block">
                     <div class="tabel-publik-gulir">
-                    <table class="w-full min-w-[64rem] table-fixed text-left text-sm text-gray-800" data-tabel-jadwal>
+                    <table class="w-full <?= $adaSeri ? 'min-w-[76rem]' : 'min-w-[67rem]' ?> table-fixed text-left text-sm text-gray-800" data-tabel-jadwal>
                         <caption class="sr-only">Jadwal pertandingan <?= esc(JadwalPertandingan::namaHari($dipilih)) ?><?= $g['nama'] === '' ? '' : ', ' . esc($g['nama']) ?></caption>
                         <thead class="kepala-tabel-publik">
                             <tr>
                                 <?php if ($adaAcara) : ?><th scope="col" class="w-20 px-4 py-3 font-bold">Kode</th><?php endif ?>
                                 <th scope="col" class="w-28 px-4 py-3 font-bold whitespace-nowrap">Waktu</th>
-                                <th scope="col" class="px-4 py-3 font-bold">Nomor</th>
+                                <th scope="col" class="w-64 px-4 py-3 font-bold">Nomor</th>
                                 <th scope="col" class="w-28 px-4 py-3 font-bold whitespace-nowrap"><?= esc(Istilah::web('putra') . '/' . Istilah::web('putri')) ?></th>
                                 <th scope="col" class="w-20 px-4 py-3 font-bold"><?= esc(Istilah::web('ku')) ?></th>
                                 <th scope="col" class="w-44 px-4 py-3 font-bold">Babak</th>
                                 <th scope="col" class="w-36 px-4 py-3 font-bold">Status</th>
                                 <?php if ($adaSeri) : ?><th scope="col" class="w-36 px-2 py-3 font-bold whitespace-nowrap" data-kolom-seri>Daftar <?= esc(mb_strtolower(Istilah::web('heat'))) ?></th><?php endif ?>
-                                <th scope="col" class="w-32 px-2 py-3 font-bold" data-kolom-hasil>Hasil</th>
+                                <th scope="col" class="px-2 py-3 font-bold" data-kolom-hasil>Hasil</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
