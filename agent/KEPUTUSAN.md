@@ -826,3 +826,9 @@ Keputusan pemilik, terbaru di bawah. Keputusan lama tidak dihapus.
 | No | Keputusan | Catatan |
 |---|---|---|
 | K379 | **Deploy Tahap 15 dan 16 sudah berjalan di staging dan produksi; tiga tindak lanjut kecil Tahap 16 dikerjakan sebagai satu tugas.** (1) Pemilik menyatakan deploy Tahap 15 dan Tahap 16 (`mlk deploy staging` lalu produksi, beserta langkah panel di daftar periksa) sudah dijalankan, tanpa temuan yang dilaporkan; butir Tahap 15 "Setelah lomba selesai 12 Desember" (Mode arsip, halaman Ringkasan) tetap menunggu. (2) Mengganti cara start dari formulir ubah satu nomor dicatat di riwayat admin (`cara_start`) dengan teks yang sama seperti pengisian massal F16-11 (K326), tanpa akhiran "(ubah banyak nomor sekaligus)"; penolakan dan simpan tanpa mengganti cara start tidak dicatat. (3) Uji unit yang keluarannya melewati Istilah tidak lagi membaca sisa tabel `settings` basis data uji. (4) Komentar gradasi biru F15-31 di `masukan.css` disesuaikan. | Jawaban pemilik 10 Desember 2026 di awal sesi. F17-51. Tanpa migrasi. |
+
+## 10 Desember 2026 — catatan deploy dan pcntl (F17-52)
+
+| No | Keputusan | Catatan |
+|---|---|---|
+| K380 | **`mlk deploy` tidak berhenti karena berkas catatan deploy, dan image memuat ekstensi `pcntl`.** (1) Bila `/opt/apps/milklife/deploy-<lingkungan>.log` tidak bisa ditulisi akun yang menjalankan `mlk`, `mlk` cukup memperingatkan dengan perintah `sudo chown`, lalu menyelesaikan langkah sisanya (hapus image lama, `pembaruan:periksa`). (2) Ekstensi PHP `pcntl` dipasang di image supaya `spark migrate` CodeIgniter 4.7 tidak menulis "PCNTL extension not available". | Permintaan pemilik 10 Desember 2026 setelah `mlk deploy produksi` berhenti dengan "Permission denied" di berkas `deploy-produksi.log`. F17-52. Tanpa migrasi. |

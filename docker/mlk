@@ -242,8 +242,15 @@ periksa_pembaruan() {
   fi
 }
 
+# Catatan deploy tidak boleh menghentikan deploy yang sudah berhasil: bila
+# berkas log tidak bisa ditulisi (misalnya dibuat milik root oleh `sudo mlk`),
+# cukup peringatan, lalu langkah berikutnya tetap jalan (F17-52).
 catat_deploy() {
-  printf '%s %s %s %s %s\n' "$(date -Iseconds)" "$LINGKUNGAN" "$1" "$(sha_image "$1")" "$2" >> "$FOLDER_INDUK/deploy-$LINGKUNGAN.log"
+  local berkas="$FOLDER_INDUK/deploy-$LINGKUNGAN.log"
+  if ! { printf '%s %s %s %s %s\n' "$(date -Iseconds)" "$LINGKUNGAN" "$1" "$(sha_image "$1")" "$2" >> "$berkas"; } 2>/dev/null; then
+    awas "Catatan deploy tidak tersimpan: $berkas tidak bisa ditulisi akun $(id -un). Deploy tetap berlanjut."
+    awas "Perbaiki sekali: sudo chown $(id -un) $berkas"
+  fi
 }
 
 # Hapus image milklife-app lama: simpan 5 terbaru dan semua tag yang
