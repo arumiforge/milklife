@@ -52,6 +52,12 @@ Diperbarui: 10 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 sele
 | F17-43 Tombol panah kecil Sebelumnya/Berikutnya di pojok kanan bawah semua layar videotron ([berkas](tugas/F17-43-panah-kecil-videotron.md), K370) | selesai | #443. Tanpa migrasi. |
 | F17-44 Babak beberapa heat lolos dari waktu gabungan: semua tanda q, tanpa Q, di dokumen dan halaman ([berkas](tugas/F17-44-lolos-gabungan-tanpa-q.md), K371) | selesai | #444. Tanpa migrasi. |
 | F17-20 Kotak Hasil gabungan hanya di Trilomba utuh ([berkas](tugas/F17-20-penjaga-hasil-gabungan.md), K330) | selesai | Tanpa migrasi. PR bersama F17-10. Setelah deploy: pilih komponen di Trilomba putra dan putri KU 12, bukan di nomor komponennya. |
+| F17-45 Wasit mengunggah foto lembar hasil, terpisah dari Pindai lembar ([berkas](tugas/F17-45-foto-lembar-wasit.md), K373) | dikerjakan | Satu PR bersama F17-46 sampai F17-50. |
+| F17-46 Unggah dan unduh di latar dengan bilah kemajuan ([berkas](tugas/F17-46-bilah-kemajuan-unggah-unduh.md), K374) | dikerjakan | PR bersama F17-45. |
+| F17-47 Rekap juara per kelompok klasemen, panel dan publik ([berkas](tugas/F17-47-rekap-juara.md), K375) | dikerjakan | PR bersama F17-45. |
+| F17-48 Banyak percobaan bawaan 4, Trilomba 3, sampai 10 ([berkas](tugas/F17-48-banyak-percobaan.md), K376) | dikerjakan | PR bersama F17-45. Satu migrasi `2026-12-10-150000_UbahPercobaanTrilomba`. |
+| F17-49 Lompat Tinggi: ketinggian, percobaan O/X, best dan peringkat otomatis ([berkas](tugas/F17-49-format-lompat-tinggi.md), K377) | dikerjakan | PR bersama F17-45. Satu migrasi `2026-12-10-160000_TambahAturanLompatTinggi`. |
+| F17-50 Pemeriksaan data Buku Lomba dua kolom dan ringkas ([berkas](tugas/F17-50-pemeriksaan-buku-lomba.md), K378) | dikerjakan | PR bersama F17-45. |
 
 Sisipan Tahap 17 tanpa berkas tugas: #431 melepas kunci sesi selama menunggu layanan AI (Coba sambungan Sobat, tanya Sobat, Pindai lembar), supaya tab panel lain di peramban yang sama tidak ikut menunggu. Tanpa migrasi.
 
