@@ -117,8 +117,12 @@ final class MenuAdmin
                 ['label' => 'Rekor', 'alamat' => 'admin/rekor'],
                 ['label' => 'Pengecekan Trilomba', 'pendek' => 'Trilomba', 'alamat' => 'admin/hasil/trilomba'],
             ]],
-            // Rekap juara 1–3 per kelompok klasemen, nama bisa diubah (F17-47, K375).
-            ['label' => 'Rekap juara', 'ikon' => 'medal', 'alamat' => 'admin/rekap-juara'],
+            // Rekap juara 1–3 per kelompok klasemen, nama bisa diubah (F17-47, K375);
+            // tab Per sekolah: perolehan medali tiap sekolah (F17-56, K385).
+            ['label' => 'Rekap juara', 'ikon' => 'medal', 'alamat' => 'admin/rekap-juara', 'tab' => [
+                ['label' => 'Per nomor', 'alamat' => 'admin/rekap-juara'],
+                ['label' => 'Per sekolah', 'alamat' => 'admin/rekap-juara/sekolah'],
+            ]],
             // Buku Lomba: hasil per hari, satu atau beberapa hari (F17-32, K358).
             ['label' => 'Buku Lomba', 'ikon' => 'book-open', 'alamat' => 'admin/buku-lomba'],
             // Papan videotron (F9-13); halamannya di bawah Pengaturan.

@@ -157,26 +157,14 @@ final class Klasemen
                 continue;
             }
 
-            $nilai = static fn (array $k): array => $metodePoin
-                ? [$k['poin'], $k['emas'], $k['perak'], $k['perunggu']]
-                : [$k['emas'], $k['perak'], $k['perunggu']];
+            $baris = self::urutkan($baris, $metodePoin);
 
-            usort($baris, static fn (array $a, array $b): int => [...$nilai($b), $a['sekolah']] <=> [...$nilai($a), $b['sekolah']]);
-
-            $sebelum = null;
-            $posisi  = 0;
-
-            foreach ($baris as $i => &$k) {
-                if ($nilai($k) !== $sebelum) {
-                    $posisi  = $i + 1;
-                    $sebelum = $nilai($k);
-                }
-
+            foreach ($baris as &$k) {
                 usort($k['piala'], static fn (array $x, array $y): int => [$x['peringkat'], $x['kelompok_umur'], $x['nomor']] <=> [$y['peringkat'], $y['kelompok_umur'], $y['nomor']]);
 
                 $k = [
-                    'peringkat'  => $posisi,
-                    'juara_umum' => $posisi <= 3 ? $posisi : null,
+                    'peringkat'  => $k['peringkat'],
+                    'juara_umum' => $k['peringkat'] <= 3 ? $k['peringkat'] : null,
                     'sekolah'    => $k['sekolah'],
                     'npsn'       => $k['npsn'],
                     'emas'       => $k['emas'],
@@ -193,6 +181,41 @@ final class Klasemen
         }
 
         return $hasil;
+    }
+
+    /**
+     * Urutkan sekolah satu klasemen dan beri `peringkat`, murni. Medali: juara
+     * I, lalu II, lalu III; Poin: poin, lalu juara I, II, III; masih sama =
+     * peringkat bersama (1, 2, 2, 4), diurutkan menurut nama sekolah. Dipakai
+     * `hitung()` dan rekap perolehan medali per sekolah (F17-56, K385).
+     *
+     * @template T of array{sekolah: string, emas: int, perak: int, perunggu: int, poin: int}
+     *
+     * @param list<T> $baris
+     *
+     * @return list<T&array{peringkat: int}>
+     */
+    public static function urutkan(array $baris, bool $metodePoin): array
+    {
+        $nilai = static fn (array $k): array => $metodePoin
+            ? [$k['poin'], $k['emas'], $k['perak'], $k['perunggu']]
+            : [$k['emas'], $k['perak'], $k['perunggu']];
+
+        usort($baris, static fn (array $a, array $b): int => [...$nilai($b), $a['sekolah']] <=> [...$nilai($a), $b['sekolah']]);
+
+        $sebelum = null;
+        $posisi  = 0;
+
+        foreach ($baris as $i => $k) {
+            if ($nilai($k) !== $sebelum) {
+                $posisi  = $i + 1;
+                $sebelum = $nilai($k);
+            }
+
+            $baris[$i]['peringkat'] = $posisi;
+        }
+
+        return $baris;
     }
 
     /**

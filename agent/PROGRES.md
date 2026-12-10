@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 10 Desember 2026 (F17-01 sampai F17-55 selesai, terakhir #455, K330–K383; pembersihan dokumen agen K384)
+Diperbarui: 10 Desember 2026 (F17-01 sampai F17-55 selesai, terakhir #455, K330–K383; pembersihan dokumen agen K384; F17-56 menunggu tinjauan, K385)
 
 Lomba 9–12 Desember 2026 (K186). Selama lomba yang masuk `main` hanya dokumen agen dan pengecualian pemilik; tugas Tahap 17 adalah pengecualian itu.
 
@@ -8,7 +8,7 @@ Lomba 9–12 Desember 2026 (K186). Selama lomba yang masuk `main` hanya dokumen 
 
 ### Tahap 17 — Tambalan selama lomba
 
-Semua tugas di bawah **selesai**. Berkas tugas di `agent/tugas/F17-*.md`; keputusan di `agent/KEPUTUSAN.md`.
+Semua tugas di bawah **selesai**, kecuali yang ditandai lain di kolom PR. Berkas tugas di `agent/tugas/F17-*.md`; keputusan di `agent/KEPUTUSAN.md`.
 
 | Tugas | PR | K | Migrasi |
 |---|---|---|---|
@@ -33,6 +33,7 @@ Semua tugas di bawah **selesai**. Berkas tugas di `agent/tugas/F17-*.md`; keputu
 | [F17-51](tugas/F17-51-tindak-lanjut-tahap-16.md) Tindak lanjut kecil Tahap 16 | #451 | K379 | — |
 | [F17-52](tugas/F17-52-log-deploy-pcntl.md) `mlk deploy` tidak berhenti karena catatan deploy, pcntl di image (panduan pemasangan revisi 32) | #452 | K380 | — |
 | [F17-53](tugas/F17-53-rekap-juara-rapi.md) Rekap juara rapi; [F17-54](tugas/F17-54-lembar-juri-lompat-tinggi-cetak-wasit.md) lembar juri Lompat Tinggi mendatar, Cetak lembar di Isian wasit; [F17-55](tugas/F17-55-tautan-masuk.md) tautan masuk panel | #455 | K381–K383 | `2026-12-10-170000_BuatTabelTautanMasuk` |
+| [F17-56](tugas/F17-56-rekap-medali-sekolah.md) Rekap perolehan medali per sekolah (tab Per sekolah di Rekap juara, hanya panel) | #457 (menunggu tinjauan) | K385 | — |
 
 ### Daftar periksa deploy Tahap 17 (pemilik)
 

@@ -5,7 +5,9 @@ namespace App\Controllers\Admin;
 use App\Controllers\BaseController;
 use App\Libraries\Hasil\MetodeKlasemen;
 use App\Libraries\Hasil\RekapJuara;
+use App\Libraries\Hasil\RekapMedaliSekolah;
 use App\Libraries\Hasil\UnduhanRekapJuara;
+use App\Libraries\Hasil\UnduhanRekapMedaliSekolah;
 use App\Libraries\KertasPdf;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -16,6 +18,10 @@ use CodeIgniter\HTTP\ResponseInterface;
  * Semua nomor yang punya juara di babak Final, termasuk yang belum terbit
  * (diberi tanda). Ubah nama kelompok (`POST admin/rekap-juara/nama`), unduh
  * PDF dan Excel semua kelompok atau satu kelompok (`?kelompok=ku-1-2`).
+ *
+ * Tab **Per sekolah** (F17-56, K385): `admin/rekap-juara/sekolah`, perolehan
+ * medali semua sekolah per kelompok urut klasemen, isi lengkap atau
+ * `?isi=ringkasan`, unduh PDF dan Excel (`admin/rekap-juara/sekolah/pdf`).
  */
 class RekapJuaraController extends BaseController
 {
@@ -43,6 +49,38 @@ class RekapJuaraController extends BaseController
         return $this->response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanRekapJuara::namaBerkas('pdf', $satu) . '"')
+            ->setHeader('Cache-Control', 'no-store')
+            ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
+    }
+
+    /**
+     * Tab Per sekolah: perolehan medali tiap sekolah (F17-56, K385).
+     */
+    public function sekolah(): string
+    {
+        return view('admin/hasil/rekap_medali_sekolah', [
+            'kelompok' => (new RekapMedaliSekolah())->data(),
+            'isi'      => RekapMedaliSekolah::isi($this->request->getGet('isi')),
+        ]);
+    }
+
+    public function unduhSekolah(string $jenis): ResponseInterface
+    {
+        $semua   = (new RekapMedaliSekolah())->data();
+        $diminta = $this->request->getGet('kelompok');
+        $pilihan = RekapJuara::pilih($semua, $diminta) ?? throw PageNotFoundException::forPageNotFound('Kelompok rekap medali tidak ditemukan.');
+        $satu    = $diminta === null || $diminta === '' ? null : $pilihan;
+        $isi     = RekapMedaliSekolah::isi($this->request->getGet('isi'));
+        // Semua kelompok: hanya kelompok yang punya sekolah peserta.
+        $unduhan = new UnduhanRekapMedaliSekolah($satu ?? RekapMedaliSekolah::berisi($semua), $isi);
+
+        if ($jenis === 'excel') {
+            return $unduhan->excel()->unduh(UnduhanRekapMedaliSekolah::namaBerkas('xlsx', $satu, $isi));
+        }
+
+        return $this->response
+            ->setContentType('application/pdf')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanRekapMedaliSekolah::namaBerkas('pdf', $satu, $isi) . '"')
             ->setHeader('Cache-Control', 'no-store')
             ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
