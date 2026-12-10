@@ -345,6 +345,8 @@ final class SeriLintasan
             'kode_acak'     => ($b['kode_acak'] ?? null) !== null ? (string) $b['kode_acak'] : ($b['benih'] === null ? null : (string) $b['benih']),
             'dikunci'       => $b['seri_dikunci_pada'] !== null,
             'dikunci_pada'  => $b['seri_dikunci_pada'],
+            // ACC panitia hasil babak untuk videotron sebelum terbit (F17-42, K368).
+            'acc'           => ($b['acc_panitia_pada'] ?? null) !== null,
             'tanggal'       => $b['tanggal'] === null ? null : (string) $b['tanggal'],
             'jam'           => $b['jam_mulai'] === null ? null : substr((string) $b['jam_mulai'], 0, 5),
             'lokasi'        => (string) ($b['lokasi'] ?? ''),

@@ -1989,7 +1989,7 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     /* Daftar berkolom (F17-33, K359): Jam, Kode, Acara, Daftar atlet, Hasil,
        Pratinjau. Ponsel bersusun; mulai `lg` satu baris berjudul kolom. */
     .layar-baris {
-        @apply grid grid-cols-[3rem_2.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 text-sm lg:grid-cols-[3.25rem_2.75rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_6.5rem];
+        @apply grid grid-cols-[3rem_2.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 text-sm lg:grid-cols-[3.25rem_2.75rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_6rem_6.5rem];
     }
 
     .layar-kepala-kolom {
@@ -2039,6 +2039,15 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 
     .layar-tombol-salin {
         @apply w-8 shrink-0 items-center justify-center text-gray-400 hover:bg-gray-200 hover:text-gray-900 focus:relative focus:outline-none focus:ring-4 focus:ring-primary-300 data-tersalin:text-green-700 pointer-coarse:w-11;
+    }
+
+    /* Kolom ACC panitia (F17-42, K368): ponsel selebar baris berlabel; layar lebar satu kolom tanpa label. */
+    .layar-acc {
+        @apply col-span-3 flex items-center gap-1.5 lg:col-span-1 lg:pt-1.5;
+    }
+
+    .layar-acc > .layar-label-grup {
+        @apply lg:sr-only;
     }
 
     .layar-pratinjau-buka {

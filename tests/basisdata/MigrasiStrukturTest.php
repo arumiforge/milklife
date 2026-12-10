@@ -325,6 +325,8 @@ final class MigrasiStrukturTest extends UjiBasisData
             // F15-14: angin per heat dan daftar ketinggian Lompat Tinggi.
             'angin_seri'        => ['text', true, null],
             'ketinggian'        => ['text', true, null],
+            // F17-42: ACC panitia hasil babak untuk videotron.
+            'acc_panitia_pada'  => ['datetime', true, null],
             'dibuat_pada'    => ['datetime', true, null],
             'diubah_pada'    => ['datetime', true, null],
         ],

@@ -601,6 +601,24 @@ class HasilController extends BaseController
         return redirect()->to('admin/hasil/babak/' . $id)->with('pesan_jendela', pesan_jendela('Babak diubah', [], 'sukses', 'Babak diubah.'));
     }
 
+    /**
+     * ACC panitia hasil babak untuk videotron, atau batalkan (`acc` = 1 atau 0,
+     * F17-42, K368). Hasilnya tayang di videotron walau nomornya belum terbit;
+     * halaman Hasil dan klasemen publik tetap menunggu Terbitkan.
+     */
+    public function accPanitia(int $id): RedirectResponse
+    {
+        $babak = $this->cariBabak($id);
+        $acc   = $this->request->getPost('acc') === '1';
+        $this->hasil->accPanitia($id, $acc);
+        $nama = $babak['nama'] . ' ' . $babak['nomor']['nama'] . ' ' . $babak['nomor']['kelompok_umur'];
+
+        return redirect()->to('admin/hasil/nomor/' . $babak['nomor']['id'] . '#babak-' . $id)
+            ->with('pesan_jendela', $acc
+                ? pesan_jendela('Hasil di-ACC panitia', [], 'sukses', 'Hasil ' . $nama . ' tayang di videotron dan bertanda ACC panitia di daftar videotron. Halaman Hasil publik tetap menunggu Terbitkan.')
+                : pesan_jendela('ACC dibatalkan', [], 'sukses', 'Hasil ' . $nama . ' tidak lagi tayang di videotron sampai di-ACC lagi atau nomornya terbit.'));
+    }
+
     public function hapusBabak(int $id): RedirectResponse
     {
         $babak = $this->cariBabak($id);

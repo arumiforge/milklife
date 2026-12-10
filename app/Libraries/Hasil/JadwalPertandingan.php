@@ -143,7 +143,7 @@ final class JadwalPertandingan
             ->get()->getResultArray(), 'jumlah', 'babak_id');
 
         $baris = $this->db->table('babak b')
-            ->select('b.id, b.nama AS babak, b.final, b.tanggal, b.jam_mulai, b.jam_seri, b.jumlah_seri, b.lokasi, b.nomor_acara, b.seri_dikunci_pada, nl.id AS nomor_id, nl.nama, nl.kategori, nl.hasil_terbit_pada, ku.id AS kelompok_umur_id, ku.nama AS kelompok_umur')
+            ->select('b.id, b.nama AS babak, b.final, b.tanggal, b.jam_mulai, b.jam_seri, b.jumlah_seri, b.lokasi, b.nomor_acara, b.seri_dikunci_pada, b.acc_panitia_pada, nl.id AS nomor_id, nl.nama, nl.kategori, nl.hasil_terbit_pada, ku.id AS kelompok_umur_id, ku.nama AS kelompok_umur')
             // Nomor gabungan Trilomba (punya nomor komponen, K330) tidak punya jadwal sendiri (F17-21).
             ->select('EXISTS (SELECT 1 FROM ' . $this->db->prefixTable('nomor_lomba') . ' k WHERE k.gabung_ke = nl.id AND k.id <> nl.id) AS gabungan', false)
             ->join('nomor_lomba nl', 'nl.id = b.nomor_lomba_id')
@@ -177,6 +177,8 @@ final class JadwalPertandingan
             'lokasi'           => (string) ($b['lokasi'] ?? ''),
             'nomor_acara'      => $b['nomor_acara'] === null ? null : (int) $b['nomor_acara'],
             'terbit'           => $b['hasil_terbit_pada'] !== null,
+            // ACC panitia hasil babak untuk videotron sebelum terbit (F17-42, K368).
+            'acc'              => $b['acc_panitia_pada'] !== null,
             'ada_hasil'        => isset($adaHasil[(int) $b['id']]),
             'tanpa_peringkat'  => (int) ($tanpaPeringkat[$b['id']] ?? 0),
             'tanpa_prestasi'   => (int) ($tanpaPrestasi[$b['id']] ?? 0),

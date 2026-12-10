@@ -31,6 +31,10 @@
  * itu di `[data-pratinjau-tempat]`; rasio dari Pengaturan > Videotron
  * (`data-aspek`, `data-lebar`). Satu acara terbuka sekaligus.
  *
+ * Kolom ACC panitia (F17-42, K368): hasil acara sudah disetujui panitia
+ * untuk videotron (babak di-ACC atau nomor terbit), supaya petugas videotron
+ * tahu hasil mana yang boleh ditayangkan.
+ *
  * Tiap hari diawali tautan satu hari "Semua slide hari ini" (Daftar atlet dan
  * hasil, Hasil saja; F17-40, K366): satu tautan, pindah slide dengan panah.
  *
@@ -57,7 +61,7 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Istilah;
 use CodeIgniter\I18n\Time;
 
-// ikon-sprite: monitor copy calendar-days calendar-clock trophy users repeat chevron-down search x
+// ikon-sprite: monitor copy calendar-days calendar-clock trophy users repeat chevron-down search x badge-check
 $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut';
 $no    = 0;
 // Lebar dan rasio gambar kecil pratinjau mengikuti rasio slide (K296 butir 7);
@@ -207,7 +211,7 @@ $labelTab = static function (string $tanggal): array {
                 <?php // Daftar berkolom (F17-33, K359): judul kolom di layar lebar, di ponsel tiap kelompok berlabel. ?>
                 <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lembut">
                 <div class="layar-baris layar-kepala-kolom" aria-hidden="true">
-                    <span>Jam</span><span>Kode</span><span>Acara</span><span>Daftar atlet</span><span>Hasil</span><span></span>
+                    <span>Jam</span><span>Kode</span><span>Acara</span><span>Daftar atlet</span><span>Hasil</span><span>ACC panitia</span><span></span>
                 </div>
                 <ul class="divide-y divide-gray-100">
                     <?php foreach ($hari['acara'] as $a) : ?>
@@ -234,6 +238,15 @@ $labelTab = static function (string $tanggal): array {
                                     <span class="layar-label-grup">Hasil</span>
                                     <?= $deret($a['hasil'], 'hasil') ?>
                                 </div>
+                                <?php // ACC panitia (F17-42, K368): hasil sudah disetujui panitia untuk videotron; terbit otomatis ACC. ?>
+                                <p class="layar-acc" data-acc-acara="<?= $a['acc'] ? '1' : '0' ?>">
+                                    <span class="layar-label-grup">ACC panitia</span>
+                                    <?php if ($a['acc']) : ?>
+                                        <span class="inline-flex items-center gap-1 font-semibold text-green-800"><?= ikon('badge-check', 'size-4 text-green-600') ?>ACC</span>
+                                    <?php else : ?>
+                                        <span class="text-gray-500">Belum</span>
+                                    <?php endif ?>
+                                </p>
                                 <button type="button" class="layar-pratinjau-buka" hidden aria-expanded="false" aria-controls="pratinjau-acara-<?= $a['id'] ?>" data-pratinjau-acara><span data-pratinjau-teks>Pratinjau</span><span class="sr-only"> <?= esc($a['judul']) ?></span></button>
                             </div>
                             <div id="pratinjau-acara-<?= $a['id'] ?>" class="mt-2 flex flex-wrap gap-2" hidden data-pratinjau-tempat></div>
