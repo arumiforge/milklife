@@ -2,17 +2,17 @@
 
 Selesai: 18 November 2026
 
-Rencana: [`dokumen/draf/rencana-implementasi-tahap-8.md`](../../dokumen/draf/rencana-implementasi-tahap-8.md), disetujui pemilik beserta delapan asumsinya (K125), termasuk bagian "Perubahan saat pengerjaan". Cakupan dari K124; menu admin K130–K133; tandai hadir hanya Lunas K129. Koordinator menggabung PR setelah CI hijau (K126).
+Rencana: `dokumen/draf/rencana-implementasi-tahap-8.md`, disetujui pemilik beserta delapan asumsinya (K125), termasuk bagian "Perubahan saat pengerjaan". Cakupan dari K124; menu admin K130–K133; tandai hadir hanya Lunas K129. Koordinator menggabung PR setelah CI hijau (K126).
 
 | Tugas | Status | Gelombang | PR |
 |---|---|---|---|
-| [F8-01 Riwayat tindakan admin](../tugas/F8-01-riwayat-tindakan-admin.md) | selesai | 2d | #102 |
-| [F8-02 Penanda bukti bayar baru](../tugas/F8-02-penanda-bukti-baru.md) | selesai | 2d | #103 |
-| [F8-03 Fitur hari lomba](../tugas/F8-03-hari-lomba.md) | selesai | 2e | #104 |
-| [F8-07 Menu ponsel: sidebar dan 5 butir bawah](../tugas/F8-07-menu-ponsel-sidebar.md) | selesai | 2 | #107 |
-| [F8-04 Hasil lomba](../tugas/F8-04-hasil-lomba.md) | selesai | 2f | #113 |
-| [F8-05 Klasemen sekolah](../tugas/F8-05-klasemen-sekolah.md) | selesai | 2f | #114 |
-| [F8-06 Penutupan Tahap 8](../tugas/F8-06-penutupan-tahap-8.md) | selesai | akhir | #116, bersama F7-06 |
+| F8-01 Riwayat tindakan admin | selesai | 2d | #102 |
+| F8-02 Penanda bukti bayar baru | selesai | 2d | #103 |
+| F8-03 Fitur hari lomba | selesai | 2e | #104 |
+| F8-07 Menu ponsel: sidebar dan 5 butir bawah | selesai | 2 | #107 |
+| F8-04 Hasil lomba | selesai | 2f | #113 |
+| F8-05 Klasemen sekolah | selesai | 2f | #114 |
+| F8-06 Penutupan Tahap 8 | selesai | akhir | #116, bersama F7-06 |
 
 ## Hasil
 

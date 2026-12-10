@@ -2,16 +2,16 @@
 
 Selesai: 11 November 2026
 
-Rencana: [`dokumen/draf/rencana-implementasi-tahap-1.md`](../../dokumen/draf/rencana-implementasi-tahap-1.md), termasuk bagian "Perubahan saat pengerjaan".
+Rencana: `dokumen/draf/rencana-implementasi-tahap-1.md`, termasuk bagian "Perubahan saat pengerjaan".
 
 | Tugas | Status | PR |
 |---|---|---|
-| [F1-01 Kerangka CodeIgniter](../tugas/F1-01-kerangka-codeigniter.md) | selesai | #3 |
-| [F1-02 Migrasi model data](../tugas/F1-02-migrasi-model-data.md) | selesai | #4 |
-| [F1-03 Impor sekolah](../tugas/F1-03-impor-sekolah.md) | selesai | #5 |
-| [F1-04 Masuk admin](../tugas/F1-04-masuk-admin.md) | selesai | #6 |
-| [F1-05 Tata letak dan tema](../tugas/F1-05-tata-letak-tema.md) | selesai | #7 |
-| [F1-06 Uji gabungan dan penutupan](../tugas/F1-06-penutupan-tahap-1.md) | selesai | PR penutupan |
+| F1-01 Kerangka CodeIgniter | selesai | #3 |
+| F1-02 Migrasi model data | selesai | #4 |
+| F1-03 Impor sekolah | selesai | #5 |
+| F1-04 Masuk admin | selesai | #6 |
+| F1-05 Tata letak dan tema | selesai | #7 |
+| F1-06 Uji gabungan dan penutupan | selesai | PR penutupan |
 
 Catatan koordinator: PR #2 (rencana) dan PR #8 (progres, K20).
 

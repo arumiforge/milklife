@@ -2,15 +2,15 @@
 
 Selesai: 12 November 2026
 
-Rencana: [`dokumen/draf/rencana-implementasi-tahap-3.md`](../../dokumen/draf/rencana-implementasi-tahap-3.md), termasuk bagian "Perubahan saat pengerjaan".
+Rencana: `dokumen/draf/rencana-implementasi-tahap-3.md`, termasuk bagian "Perubahan saat pengerjaan".
 
 | Tugas | Status | PR |
 |---|---|---|
-| [F3-01 Fondasi halaman depan](../tugas/F3-01-fondasi-halaman-depan.md) | selesai | #25 |
-| [F3-02 Bagian lomba](../tugas/F3-02-bagian-lomba.md) | selesai | #27 |
-| [F3-03 Jadwal, unduhan, dan kontak](../tugas/F3-03-jadwal-unduhan-kontak.md) | selesai | #28 |
-| [F3-04 Perapian sisa Tahap 2](../tugas/F3-04-perapian-tahap-2.md) | selesai | #26 |
-| [F3-05 Uji gabungan dan penutupan](../tugas/F3-05-penutupan-tahap-3.md) | selesai | PR penutupan |
+| F3-01 Fondasi halaman depan | selesai | #25 |
+| F3-02 Bagian lomba | selesai | #27 |
+| F3-03 Jadwal, unduhan, dan kontak | selesai | #28 |
+| F3-04 Perapian sisa Tahap 2 | selesai | #26 |
+| F3-05 Uji gabungan dan penutupan | selesai | PR penutupan |
 
 Catatan koordinator: PR #24 (rencana, K39–K43). Tinjauan pemilik setelah F3-03: K44 (gambar kepala menjadi latar judul) dan K45 (sakelar tampil biaya), keduanya dibawa PR penutupan.
 

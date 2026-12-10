@@ -6,25 +6,25 @@ Keputusan K236–K259, dari pesan pemilik 4 Desember 2026 setelah tinjauan keama
 
 | Tugas | Status | Gelombang | PR |
 |---|---|---|---|
-| [F14-01 Isian wasit dirapikan, berbatas waktu, bisa dipulihkan](../tugas/F14-01-isian-wasit-rapi.md) (K237, K239) | selesai | 1 | #294 |
-| [F14-02 Istilah Kode menggantikan nomor acara](../tugas/F14-02-istilah-kode.md) (K240) | selesai | 1 | #292 |
-| [F14-03 Pengamanan Cek Pendaftaran, masuk admin, produksi](../tugas/F14-03-pengamanan-cek-masuk.md) (K236, K237) | selesai | 1 | #293 |
-| [F14-04 PDF F4/A4, kepala dan kaki baru](../tugas/F14-04-pdf-kertas-kepala-kaki.md) (K241) | selesai | 2 | #301 |
-| [F14-05 UI/UX publik, wizard, ketuk jeda, Peserta](../tugas/F14-05-uiux-publik-peserta.md) (K237, K238, K244) | selesai | 2 | #296 |
-| [F14-06 Our Athletes kartu mendatar dua baris](../tugas/F14-06-our-athletes-mendatar.md) (K245) | selesai | 2 | #305 |
-| [F14-12 Menu Sekolah per KU](../tugas/F14-12-sekolah-per-ku.md) (K249) | selesai | 2 | #298 |
-| [F14-13 Unduh gambar PNG di setiap grafik](../tugas/F14-13-unduh-grafik-gambar.md) (K250) | selesai | 2 | #299 |
-| [F14-17 BIB cadangan, Cadangan dan pengganti](../tugas/F14-17-bib-cadangan.md) (K256) | selesai | 2 | #310 |
-| [F14-07 Flyer JPG jadwal, hasil, juara umum, daftar start](../tugas/F14-07-flyer-jpg.md) (K242, K251) | selesai | 3 | #315 |
-| [F14-08 Ilustrasi nomor lomba per jenis kelamin dan denah](../tugas/F14-08-ilustrasi-jk-denah.md) (K243, K246) | selesai | 3 | #308 |
-| [F14-14 Baris UPP dan ISHOMA](../tugas/F14-14-baris-upp-ishoma.md) (K252) | selesai | 3 | #306 |
-| [F14-15 Versi aset dari isi berkas](../tugas/F14-15-versi-aset-isi.md) (K253) | selesai | 3 | #304 |
-| [F14-16 Asisten AI "Sobat MilkLife"](../tugas/F14-16-asisten-sobat-milklife.md) (K255) | selesai | 3 | #314 |
-| [F14-09 Tombol, kotak pesan, dan keadaan kosong seragam](../tugas/F14-09-tombol-pesan-kosong-seragam.md) (K247) | selesai | 4 | #319 |
-| [F14-10 Halaman publik seragam dan judul kolom BIB](../tugas/F14-10-halaman-publik-seragam-bib.md) (K247, K248, K254) | selesai | 4 | #322 |
-| [F14-11 Tab dan formulir panel admin seragam](../tugas/F14-11-tab-formulir-admin-seragam.md) (K247) | selesai | 4 | #316 |
-| [F14-18 Pendaftaran susulan buatan admin](../tugas/F14-18-pendaftaran-susulan.md) (K258) | selesai | 5 | #321 |
-| [F14-19 Sobat MilkLife bergerak](../tugas/F14-19-animasi-sobat.md) (K259) | selesai | 5 | #320 |
+| F14-01 Isian wasit dirapikan, berbatas waktu, bisa dipulihkan (K237, K239) | selesai | 1 | #294 |
+| F14-02 Istilah Kode menggantikan nomor acara (K240) | selesai | 1 | #292 |
+| F14-03 Pengamanan Cek Pendaftaran, masuk admin, produksi (K236, K237) | selesai | 1 | #293 |
+| F14-04 PDF F4/A4, kepala dan kaki baru (K241) | selesai | 2 | #301 |
+| F14-05 UI/UX publik, wizard, ketuk jeda, Peserta (K237, K238, K244) | selesai | 2 | #296 |
+| F14-06 Our Athletes kartu mendatar dua baris (K245) | selesai | 2 | #305 |
+| F14-12 Menu Sekolah per KU (K249) | selesai | 2 | #298 |
+| F14-13 Unduh gambar PNG di setiap grafik (K250) | selesai | 2 | #299 |
+| F14-17 BIB cadangan, Cadangan dan pengganti (K256) | selesai | 2 | #310 |
+| F14-07 Flyer JPG jadwal, hasil, juara umum, daftar start (K242, K251) | selesai | 3 | #315 |
+| F14-08 Ilustrasi nomor lomba per jenis kelamin dan denah (K243, K246) | selesai | 3 | #308 |
+| F14-14 Baris UPP dan ISHOMA (K252) | selesai | 3 | #306 |
+| F14-15 Versi aset dari isi berkas (K253) | selesai | 3 | #304 |
+| F14-16 Asisten AI "Sobat MilkLife" (K255) | selesai | 3 | #314 |
+| F14-09 Tombol, kotak pesan, dan keadaan kosong seragam (K247) | selesai | 4 | #319 |
+| F14-10 Halaman publik seragam dan judul kolom BIB (K247, K248, K254) | selesai | 4 | #322 |
+| F14-11 Tab dan formulir panel admin seragam (K247) | selesai | 4 | #316 |
+| F14-18 Pendaftaran susulan buatan admin (K258) | selesai | 5 | #321 |
+| F14-19 Sobat MilkLife bergerak (K259) | selesai | 5 | #320 |
 | Penutupan Tahap 14 | selesai | akhir | PR penutupan |
 
 Catatan:

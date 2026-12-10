@@ -14,7 +14,8 @@ How every session works. The short mandatory rules are in `CLAUDE.md`.
 ## Tasks and documents
 
 - Task ID `F<stage>-<two digits>`, file from `dokumen/templat/tugas.md`: goal, results (checkboxes), files touched, tests, K numbers. No status in task files.
-- Status only in `agent/PROGRES.md`: `rencana` → `dikerjakan` → `menunggu tinjauan` → `selesai`. A finished stage moves to `agent/arsip/tahap-<n>.md`.
+- Status only in `agent/PROGRES.md`: `rencana` → `dikerjakan` → `menunggu tinjauan` → `selesai`. PROGRES holds only open work and owner steps.
+- Closing a stage: summary to `agent/arsip/tahap-<n>.md` (no task links), then delete its task files and draft plans; git keeps them (K384).
 - New documents start in `dokumen/draf/` from `dokumen/templat/dokumen.md`, move to `dokumen/final/` once approved, and may then be edited directly with a revision row in the header (K101). PDFs come from `php spark dokumen:pdf` in the same PR.
 - Ask owner-only questions at the start, before writing code. Old decisions are never deleted; a change adds a new K row naming what it replaces.
 
@@ -22,17 +23,17 @@ How every session works. The short mandatory rules are in `CLAUDE.md`.
 
 - `main` is always deployable; every change goes through a PR, squash-merged by the coordinator (K46, K126) with an explicit commit message.
 - Branches `fitur/<ID>-<slug>`, `perbaikan/<slug>`, `dokumen/<slug>`, `alat/<slug>`. Commit `<type>(<scope>): <summary>`, type `fitur`, `perbaikan`, `dokumen`, `data`, `uji`, `rapikan`, `alat`.
-- Generated `tw.css` and the Lucide sprite are not committed (K211): run `npm run bangun` after checkout and after rebasing.
+- `tw.css` and the Lucide sprite are not committed (K211): run `npm run bangun` after checkout and rebase.
 
 ## Parallel work (K212, K213)
 
 1. Plan: list the files each task will touch; group tasks into waves where no two tasks share a file. At most 3 sub-agents at once, each in its own worktree with its own test database.
-2. Shared files are coordinator-only: `agent/PROGRES.md`, `agent/PETA-KODE.md`. Sub-agents put proposed rows in their report. Give each agent its migration timestamp up front.
+2. Coordinator-only files: `agent/PROGRES.md`, `agent/PETA-KODE.md`; sub-agents propose rows in their report. Give each agent its migration timestamp up front.
 3. Sub-agents run only the affected tests (`vendor/bin/phpunit --filter …`), push, open the PR, report. They never merge and never chase `main`; the coordinator rebases.
 4. Merge when CI is green and there is no conflict; being behind `main` is fine. A stacked chain may be merged in order when each head's tree equals a tree CI tested green. If `main` turns red, fix forward in the next PR.
-5. Wait for CI with one background script; do not poll by hand.
+5. Wait for CI with one background script, not by hand.
 6. Tests must not hard-code counts that every PR changes (for example the number of menu items); derive them from the source.
-7. Sessions compact at 400k tokens (`.claude/settings.json`, K257). When a coordinator session grows long, hand off to a new session with the open PRs, running sub-agent branches, and next tasks; status stays in `agent/PROGRES.md`.
+7. Sessions compact at 400k tokens (K257); a long coordinator session hands its open PRs, sub-agent branches, and next tasks to a new session.
 8. One session, one task (K279, K282): work until the PR is green, update only its PROGRES line, merge if the owner asks; on request, print the next prompt from PROGRES.
 
 ## Tests

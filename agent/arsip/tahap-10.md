@@ -2,23 +2,23 @@
 
 Selesai: 22 November 2026
 
-Permintaan: [`dokumen/draf/permintaan-tahap-10.md`](../../dokumen/draf/permintaan-tahap-10.md) (K153). Rencana: [`dokumen/draf/rencana-implementasi-tahap-10.md`](../../dokumen/draf/rencana-implementasi-tahap-10.md), pertanyaan terbukanya dijawab K154 dan K155. Dikerjakan paralel paling banyak 5 sub-sesi oleh koordinator Tahap 10 (K145, K149). Setiap PR langsung aktif di produksi tanpa sakelar tampilan; selama pendaftaran buka, perilaku wizard, Cek Pendaftaran, dan unggah bukti dijaga tetap sama (K153 butir 4). Jawaban pertanyaan PR: K156 (gelombang 1), K157 (gelombang 2), K166 (F10-12), K169 (F10-13). Masukan tampilan pemilik: K160–K165, K167, K168.
+Permintaan: `dokumen/draf/permintaan-tahap-10.md` (K153). Rencana: `dokumen/draf/rencana-implementasi-tahap-10.md`, pertanyaan terbukanya dijawab K154 dan K155. Dikerjakan paralel paling banyak 5 sub-sesi oleh koordinator Tahap 10 (K145, K149). Setiap PR langsung aktif di produksi tanpa sakelar tampilan; selama pendaftaran buka, perilaku wizard, Cek Pendaftaran, dan unggah bukti dijaga tetap sama (K153 butir 4). Jawaban pertanyaan PR: K156 (gelombang 1), K157 (gelombang 2), K166 (F10-12), K169 (F10-13). Masukan tampilan pemilik: K160–K165, K167, K168.
 
 | Tugas | Status | Gelombang | PR |
 |---|---|---|---|
-| [F10-01 Data dan pengaturan bawaan](../tugas/F10-01-data-pengaturan-bawaan.md) | selesai | 1 | #174 |
-| [F10-02 Peta lokasi](../tugas/F10-02-peta-lokasi.md) | selesai | 1 | #173 |
-| [F10-03 Tata letak panel admin](../tugas/F10-03-tata-letak-admin.md) | selesai | 1 | #180 |
-| [F10-04 Tabel berpaginasi dan dasbor](../tugas/F10-04-tabel-paginasi-dasbor.md) | selesai | 1 | #175 |
-| [F10-05 Fondasi gaya editorial](../tugas/F10-05-fondasi-gaya-editorial.md) | selesai | 1 | #172 |
-| [F10-06 Hero editorial dan slideshow](../tugas/F10-06-hero-editorial-slideshow.md) | selesai | 2 | #176 |
-| [F10-07 Navigasi publik](../tugas/F10-07-navigasi-publik.md) | selesai | 2 | #177 |
-| [F10-09 Halaman publik dan unduhan](../tugas/F10-09-halaman-publik-unduhan.md) | selesai | 2 | #179 |
-| [F10-08 Kepadatan panel admin](../tugas/F10-08-kepadatan-admin.md) | selesai | 2 | #190 |
-| [F10-10 Pemasangan art G10](../tugas/F10-10-pemasangan-art-g10.md) | selesai | 3 | #198 |
-| [F10-12 Tata bahasa halaman publik](../tugas/F10-12-tata-bahasa-publik.md) | selesai | 3 | #200 |
-| [F10-13 Tata bahasa panel admin](../tugas/F10-13-tata-bahasa-admin.md) | selesai | 3 | #203 |
-| [F10-11 Penutupan Tahap 10](../tugas/F10-11-penutupan-tahap-10.md) | selesai | akhir | PR penutupan |
+| F10-01 Data dan pengaturan bawaan | selesai | 1 | #174 |
+| F10-02 Peta lokasi | selesai | 1 | #173 |
+| F10-03 Tata letak panel admin | selesai | 1 | #180 |
+| F10-04 Tabel berpaginasi dan dasbor | selesai | 1 | #175 |
+| F10-05 Fondasi gaya editorial | selesai | 1 | #172 |
+| F10-06 Hero editorial dan slideshow | selesai | 2 | #176 |
+| F10-07 Navigasi publik | selesai | 2 | #177 |
+| F10-09 Halaman publik dan unduhan | selesai | 2 | #179 |
+| F10-08 Kepadatan panel admin | selesai | 2 | #190 |
+| F10-10 Pemasangan art G10 | selesai | 3 | #198 |
+| F10-12 Tata bahasa halaman publik | selesai | 3 | #200 |
+| F10-13 Tata bahasa panel admin | selesai | 3 | #203 |
+| F10-11 Penutupan Tahap 10 | selesai | akhir | PR penutupan |
 
 PR koordinator dan pendukung: #169 (permintaan, K153), #170 (rencana, tugas, brief G10, K154, K155), #178 (K156), #181 (batas waktu job PHPUnit 50 menit), #185 (K157), #195 (uji tidak bergantung urutan `$_SERVER`), #197 (rujukan SSA, G10-13, K158), #199 (K159, tugas F10-13), #202 (K168).
 

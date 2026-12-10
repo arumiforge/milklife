@@ -9,18 +9,18 @@ Direncanakan 8 Desember 2026 dari pesan dan wawancara pemilik (K317–K326). Dik
 
 | Tugas | Status | Gelombang | PR |
 |---|---|---|---|
-| [F16-11 Cara start banyak nomor sekaligus](../tugas/F16-11-cara-start-massal.md) (K326) | selesai | 1 | #405 |
-| [F16-01 Kapsul kepala bergradasi saat digulir, kaki putih empat kolom, Sponsor rata tengah](../tugas/F16-01-kepala-kaki-sponsor.md) (K318) | selesai | 1 | #406 |
-| [F16-03 Halaman Cek Jadwal](../tugas/F16-03-cek-jadwal.md) (K319 butir 1) | selesai | 1 | #407 |
-| [F16-04 Unduh jadwal publik PDF/JPG tanpa ZIP](../tugas/F16-04-unduh-jadwal-gambar.md) (K320) | selesai | 2 | #409 |
-| [F16-02 Tombol kepala, hero, dan menu diatur dari panel](../tugas/F16-02-tombol-menu-diatur.md) (K319) | selesai | 2 | #411 |
-| [F16-07 Tahap berikutnya di dasbor diatur dari panel](../tugas/F16-07-tahap-dasbor-diatur.md) (K323; migrasi `2026-12-09-100000`) | selesai | 2 | #410 |
-| [F16-05 UPP dan ISHOMA di menu Istilah](../tugas/F16-05-istilah-upp-ishoma.md) (K321) | selesai | 3 | #412 |
-| [F16-08 Tabel panel ringkas](../tugas/F16-08-tabel-admin-ringkas.md) (K324) | selesai | 3 | #414 |
-| [F16-09 Pil di halaman Pengaturan yang penuh](../tugas/F16-09-pil-pengaturan.md) (K325) | selesai | 3 | #415 |
-| [F16-06 Jendela pesan untuk tindakan penting](../tugas/F16-06-jendela-pesan-admin.md) (K322) | selesai | 4 | #418 |
+| F16-11 Cara start banyak nomor sekaligus (K326) | selesai | 1 | #405 |
+| F16-01 Kapsul kepala bergradasi saat digulir, kaki putih empat kolom, Sponsor rata tengah (K318) | selesai | 1 | #406 |
+| F16-03 Halaman Cek Jadwal (K319 butir 1) | selesai | 1 | #407 |
+| F16-04 Unduh jadwal publik PDF/JPG tanpa ZIP (K320) | selesai | 2 | #409 |
+| F16-02 Tombol kepala, hero, dan menu diatur dari panel (K319) | selesai | 2 | #411 |
+| F16-07 Tahap berikutnya di dasbor diatur dari panel (K323; migrasi `2026-12-09-100000`) | selesai | 2 | #410 |
+| F16-05 UPP dan ISHOMA di menu Istilah (K321) | selesai | 3 | #412 |
+| F16-08 Tabel panel ringkas (K324) | selesai | 3 | #414 |
+| F16-09 Pil di halaman Pengaturan yang penuh (K325) | selesai | 3 | #415 |
+| F16-06 Jendela pesan untuk tindakan penting (K322) | selesai | 4 | #418 |
 | Menu bawah ponsel masa lomba tanpa Cek Jadwal (K328, sisipan pemilik) | selesai | sisipan | #417 |
-| [F16-10 Penutupan Tahap 16](../tugas/F16-10-penutupan-tahap-16.md) | selesai | akhir | PR penutupan |
+| F16-10 Penutupan Tahap 16 | selesai | akhir | PR penutupan |
 
 Urutan gelombang mengikuti berkas yang disentuh dan kebutuhan hari lomba: F16-11 paling dulu karena cara start harus terisi sebelum heat dibagi (K326); F16-02 menunggu kaki F16-01 dan rute Cek Jadwal F16-03; F16-05 menunggu bagian unduh `jadwal/index.php` F16-04; F16-08 menunggu kolom centang F16-11 di `nomor_lomba/index.php`; F16-09 menunggu bagian Tombol dan menu F16-02 di `halaman_depan.php`; F16-06 menyentuh banyak pengendali sehingga berjalan sendiri setelah F16-08 dan F16-09.
 
@@ -55,3 +55,5 @@ Catatan penutupan:
 - Dokumen agen: #404 (K327), #408, #413, #416, #419, dan PR penutupan F16-10.
 - Pemasangan: per 8 Desember 2026 belum ada PR Tahap 16 yang tercatat terpasang di server. Daftar periksa deploy Tahap 16 ada di `PROGRES.md` bagian Berikutnya; deploy itu sekaligus memasang Tahap 15 bila belum.
 - Tidak diperiksa agen di perangkat nyata: kapsul kepala bergradasi dan menu bawah ponsel di Android dan iPhone, unduhan JPG jadwal di ponsel.
+
+Pemasangan: Daftar periksa deploy Tahap 16 (migrasi `2026-12-09-100000_BuatTabelLangkahDasbor`, langkah dasbor, tombol dan menu, Istilah UPP/ISHOMA, Cara start, periksa staging, produksi, kabar ke admin) dijalankan pemilik di staging dan produksi, dilaporkan 10 Desember 2026 tanpa temuan (K379).

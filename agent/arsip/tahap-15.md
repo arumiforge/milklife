@@ -8,48 +8,48 @@ Tahap 15 direncanakan 4 Desember 2026 (K260, #326) untuk dikerjakan mulai 13 Des
 
 | Tugas | Status | Gelombang | PR |
 |---|---|---|---|
-| [F15-01 Galeri foto lomba](../tugas/F15-01-galeri-foto-lomba.md) (K260 butir 2, K267) | selesai | sisipan 4 Des | #334 |
-| [F15-05 BIB khusus](../tugas/F15-05-bib-khusus.md) (K268) | selesai | sisipan 4 Des | #335 |
-| [F15-08 Timpa jadwal FIKS](../tugas/F15-08-timpa-jadwal-fiks.md) (K271, K275) | selesai | 1 | #342 |
-| [F15-09 Cara start: pengaturan dan pembagian](../tugas/F15-09-cara-start-nomor.md) (K272) | selesai | 1 | #345 |
-| [F15-20 Jadwal urut jam, kode ikut jam](../tugas/F15-20-urut-jam-jadwal.md) (K284) | selesai | 1 | #346 |
-| [F15-10 Cara start: lembar juri dan isian wasit](../tugas/F15-10-cara-start-lembar-isian.md) | selesai | 2 | #348 |
-| [F15-11 Cara start: publik, PDF, dan Excel](../tugas/F15-11-cara-start-publik-unduhan.md) | selesai | 2 | #347 |
-| [F15-19 Videotron seperti slide](../tugas/F15-19-videotron-slide.md) (K280) | selesai | 2 | #349 |
-| [F15-17 Rekap juara per UPP](../tugas/F15-17-rekap-upp.md) (K276, K291, K293) | selesai | 3 | #353 |
-| [F15-12 Menu Istilah](../tugas/F15-12-menu-istilah.md) (K273) | selesai | 3 | #352 |
-| [F15-18 Buku Acara dan jadwal cetak](../tugas/F15-18-buku-resmi-jadwal-cetak.md) (K277, K283, K285, K294) | selesai | 4 | #356 |
-| [F15-14 Isian untuk laporan (angin, O/X/P)](../tugas/F15-14-isian-data-laporan.md) (K274) | selesai | 4 | #355 |
-| [F15-15 Buku Hasil (Hasil Lengkap)](../tugas/F15-15-buku-hasil.md) (K274, K294, K295; F15-21 digabung ke sini) | selesai | 5 | #357, #358 |
-| [F15-16 Web lembar resmi dan Hasil Lengkap](../tugas/F15-16-web-lembar-resmi.md) (K274 butir 6, K290) | selesai | 6 | #359 |
-| [F15-13 Istilah diterapkan di semua keluaran](../tugas/F15-13-istilah-diterapkan.md) | selesai | 7 | #360 |
-| [F15-23 Videotron bergaya slide panitia](../tugas/F15-23-videotron-slide-panitia.md) (K296) | selesai | 8 | #362 |
-| [F15-24 Format waktu gaya panitia](../tugas/F15-24-format-waktu-panitia.md) (K296 butir 8) | selesai | 8 | #363 |
-| [F15-25 Tanda hasil di kolom sendiri](../tugas/F15-25-kolom-tanda-hasil.md) (K297) | selesai | 9 | #365 |
-| [F15-26 PDF hari lomba bergaya Buku Hasil](../tugas/F15-26-pdf-hari-lomba-gaya-buku.md) (K298) | selesai | 9b | #367 |
-| [F15-27 Bantu urut peringkat di Isian wasit](../tugas/F15-27-bantu-urut-peringkat.md) (K299) | selesai | 9c | #369 |
-| [F15-22 Istilah di panel, flyer, dan cetakan](../tugas/F15-22-istilah-panel-cetakan.md) | selesai | 10 | #370 |
-| [F15-05 Ubah pendaftaran: hapus eksplisit](../tugas/F15-05-ubah-pendaftaran-hapus-eksplisit.md) (K270) | selesai | sejajar 1–10 | #372 |
-| [F15-03 Mode arsip Seri 2](../tugas/F15-03-mode-arsip-seri.md) (K260 butir 4) | selesai | sejajar 1–10 | #373 |
-| [F15-02 Laporan akhir dan ringkasan publik](../tugas/F15-02-laporan-akhir-ringkasan.md) (K260 butir 3) | selesai | sejajar 1–10 | #374 |
-| [F15-06 Ubah pendaftaran: penjaga versi](../tugas/F15-06-ubah-pendaftaran-penjaga-versi.md) (K270) | selesai | sejajar 1–10 | #375 |
-| [F15-07 Ubah pendaftaran: kiriman JSON](../tugas/F15-07-ubah-pendaftaran-kiriman-json.md) (K270) | selesai | sejajar 1–10 | #376 |
-| [F15-28 Daftar videotron ringkas](../tugas/F15-28-daftar-videotron-ringkas.md) (K301) | selesai | 11 | #380 |
-| [F15-29 Halaman depan, Bantuan, Unduhan ringkas](../tugas/F15-29-beranda-bantuan-ringkas.md) (K302, K307) | selesai | 11 | #379 |
-| [F15-34 Panel hari lomba cepat](../tugas/F15-34-panel-wasit-juri-cepat.md) (K304) | selesai | 11 | #381 |
-| [F15-42 Kotak tanya Sobat di atas keyboard ponsel](../tugas/F15-42-sobat-keyboard-ponsel.md) (K309) | selesai | 11 | #378 |
-| [F15-30 Kepala logo tengah dan kaki tiga kolom](../tugas/F15-30-kepala-kaki-publik.md) (K300, K310) | selesai | 12 | #385 |
-| [F15-32 Hasil, Hasil Lengkap, Klasemen ringkas](../tugas/F15-32-hasil-publik-ringkas.md) (K303, K313) | selesai | 12 | #384 |
-| [F15-33 Jadwal, halaman babak, Peserta, cari atlet](../tugas/F15-33-jadwal-babak-peserta-cari.md) (K303, K313) | selesai | 12 | #387 |
-| [F15-31 Tombol, permukaan, Sobat, banner](../tugas/F15-31-tombol-sobat-banner.md) (K300, K308, K311, K313) | selesai | 13 | #392 |
-| [F15-35 Dasbor, Daftar ulang, kolom Ikut](../tugas/F15-35-dasbor-daftar-ulang-atlet.md) (K304) | selesai | 13 | #390 |
-| [F15-36 Jadwal pertandingan per hari](../tugas/F15-36-jadwal-pertandingan-per-hari.md) (K304 butir 5) | selesai | 13 | #389 |
-| [F15-39 Sobat membaca data lebih luas](../tugas/F15-39-sobat-data-luas.md) (K306) | selesai | 13 | #393 |
-| [F15-37 Sidebar admin terang dan menu bertab](../tugas/F15-37-menu-admin-ringkas.md) (K305) | selesai | 14 | #395 |
-| [F15-40 Pembuka kolase dan bagian Sponsor](../tugas/F15-40-pembuka-sponsor.md) (K307, K314, K315) | selesai | 14 | #396 |
-| [F15-38 Gaya panel admin](../tugas/F15-38-gaya-panel-admin.md) (K305 butir 5) | selesai | 15 | #399 |
-| [F15-41 Alamat saringan tabel publik bersih](../tugas/F15-41-alamat-saringan-bersih.md) (K307 butir 4) | selesai | 15 | #398 |
-| [F15-04 Penutupan Tahap 15](../tugas/F15-04-penutupan-tahap-15.md) (K316) | selesai | akhir | PR penutupan |
+| F15-01 Galeri foto lomba (K260 butir 2, K267) | selesai | sisipan 4 Des | #334 |
+| F15-05 BIB khusus (K268) | selesai | sisipan 4 Des | #335 |
+| F15-08 Timpa jadwal FIKS (K271, K275) | selesai | 1 | #342 |
+| F15-09 Cara start: pengaturan dan pembagian (K272) | selesai | 1 | #345 |
+| F15-20 Jadwal urut jam, kode ikut jam (K284) | selesai | 1 | #346 |
+| F15-10 Cara start: lembar juri dan isian wasit | selesai | 2 | #348 |
+| F15-11 Cara start: publik, PDF, dan Excel | selesai | 2 | #347 |
+| F15-19 Videotron seperti slide (K280) | selesai | 2 | #349 |
+| F15-17 Rekap juara per UPP (K276, K291, K293) | selesai | 3 | #353 |
+| F15-12 Menu Istilah (K273) | selesai | 3 | #352 |
+| F15-18 Buku Acara dan jadwal cetak (K277, K283, K285, K294) | selesai | 4 | #356 |
+| F15-14 Isian untuk laporan (angin, O/X/P) (K274) | selesai | 4 | #355 |
+| F15-15 Buku Hasil (Hasil Lengkap) (K274, K294, K295; F15-21 digabung ke sini) | selesai | 5 | #357, #358 |
+| F15-16 Web lembar resmi dan Hasil Lengkap (K274 butir 6, K290) | selesai | 6 | #359 |
+| F15-13 Istilah diterapkan di semua keluaran | selesai | 7 | #360 |
+| F15-23 Videotron bergaya slide panitia (K296) | selesai | 8 | #362 |
+| F15-24 Format waktu gaya panitia (K296 butir 8) | selesai | 8 | #363 |
+| F15-25 Tanda hasil di kolom sendiri (K297) | selesai | 9 | #365 |
+| F15-26 PDF hari lomba bergaya Buku Hasil (K298) | selesai | 9b | #367 |
+| F15-27 Bantu urut peringkat di Isian wasit (K299) | selesai | 9c | #369 |
+| F15-22 Istilah di panel, flyer, dan cetakan | selesai | 10 | #370 |
+| F15-05 Ubah pendaftaran: hapus eksplisit (K270) | selesai | sejajar 1–10 | #372 |
+| F15-03 Mode arsip Seri 2 (K260 butir 4) | selesai | sejajar 1–10 | #373 |
+| F15-02 Laporan akhir dan ringkasan publik (K260 butir 3) | selesai | sejajar 1–10 | #374 |
+| F15-06 Ubah pendaftaran: penjaga versi (K270) | selesai | sejajar 1–10 | #375 |
+| F15-07 Ubah pendaftaran: kiriman JSON (K270) | selesai | sejajar 1–10 | #376 |
+| F15-28 Daftar videotron ringkas (K301) | selesai | 11 | #380 |
+| F15-29 Halaman depan, Bantuan, Unduhan ringkas (K302, K307) | selesai | 11 | #379 |
+| F15-34 Panel hari lomba cepat (K304) | selesai | 11 | #381 |
+| F15-42 Kotak tanya Sobat di atas keyboard ponsel (K309) | selesai | 11 | #378 |
+| F15-30 Kepala logo tengah dan kaki tiga kolom (K300, K310) | selesai | 12 | #385 |
+| F15-32 Hasil, Hasil Lengkap, Klasemen ringkas (K303, K313) | selesai | 12 | #384 |
+| F15-33 Jadwal, halaman babak, Peserta, cari atlet (K303, K313) | selesai | 12 | #387 |
+| F15-31 Tombol, permukaan, Sobat, banner (K300, K308, K311, K313) | selesai | 13 | #392 |
+| F15-35 Dasbor, Daftar ulang, kolom Ikut (K304) | selesai | 13 | #390 |
+| F15-36 Jadwal pertandingan per hari (K304 butir 5) | selesai | 13 | #389 |
+| F15-39 Sobat membaca data lebih luas (K306) | selesai | 13 | #393 |
+| F15-37 Sidebar admin terang dan menu bertab (K305) | selesai | 14 | #395 |
+| F15-40 Pembuka kolase dan bagian Sponsor (K307, K314, K315) | selesai | 14 | #396 |
+| F15-38 Gaya panel admin (K305 butir 5) | selesai | 15 | #399 |
+| F15-41 Alamat saringan tabel publik bersih (K307 butir 4) | selesai | 15 | #398 |
+| F15-04 Penutupan Tahap 15 (K316) | selesai | akhir | PR penutupan |
 
 Catatan:
 
@@ -59,3 +59,5 @@ Catatan:
 - Tidak diperiksa agen di staging atau perangkat nyata: kotak tanya Sobat di Android dan iPhone (F15-42), unggah foto Galeri ke R2 sungguhan (F15-01), Buku Hasil dan Buku Acara dengan data produksi lengkap, dan videotron arena dengan rasio selain 16:9.
 - Langkah panel tanpa kode yang menunggu panitia: halaman Jadwal dinyalakan (produksi 7 Desember menjawab 404 di `/jadwal`), sakelar "Tampilkan hasil di atas (hari lomba)" saat lomba, teks tahap "REGISTRASI ULANG, PENGAMBILAN NOMER BIB dan ID CARD" (NOMER → NOMOR) dan spasi sebelum tanda baca di data acara, teks kaki "Developed by : Mr. F" bila perlu, dan langkah panel K302 butir 6.
 - Kode web hari 1 (108–110), hari 3 sore, dan hari 4 berbeda dengan buku cetakan panitia revisi 2 (K275, K284, K288); panitia perlu diberi tahu. Catatan pemeriksaan F15-25: kolom Tanggal Daftar dan Waktu Lunas di Excel pendaftaran masih bentuk basis data, dibiarkan karena mudah diurutkan.
+
+Pemasangan: butir 1–9 Daftar periksa deploy Tahap 15 dijalankan pemilik di staging dan produksi, dilaporkan 10 Desember 2026 tanpa temuan (K379). Butir 10 (Mode arsip, halaman Ringkasan, unduh Laporan akhir) menunggu lomba selesai 12 Desember dan tercatat di `PROGRES.md` bagian Menunggu pemilik.

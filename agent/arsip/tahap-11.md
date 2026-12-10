@@ -2,25 +2,25 @@
 
 Selesai: 23 November 2026
 
-Telaah dan rekomendasi: [`dokumen/draf/telaah-hasil-seri-1.md`](../../dokumen/draf/telaah-hasil-seri-1.md) (K172). Masukan pemilik berikutnya: videotron (K173), panel admin dan cadangan (K174), halaman depan dan publik (K175). Dikerjakan paralel oleh sub-sesi dengan koordinator Tahap 11 (K145, K149). Setiap PR aman langsung dipasang di produksi (K139): kolom baru berbawaan perilaku lama, fitur publik baru bersakelar bawaan mati. Usulan keputusan sub-sesi yang diterima koordinator: K176.
+Telaah dan rekomendasi: `dokumen/draf/telaah-hasil-seri-1.md` (K172). Masukan pemilik berikutnya: videotron (K173), panel admin dan cadangan (K174), halaman depan dan publik (K175). Dikerjakan paralel oleh sub-sesi dengan koordinator Tahap 11 (K145, K149). Setiap PR aman langsung dipasang di produksi (K139): kolom baru berbawaan perilaku lama, fitur publik baru bersakelar bawaan mati. Usulan keputusan sub-sesi yang diterima koordinator: K176.
 
 | Tugas | Status | Gelombang | PR |
 |---|---|---|---|
-| [F11-01 Ganti atlet oleh admin](../tugas/F11-01-ganti-atlet.md) | selesai | 1 | #211 |
-| [F11-02 Klasemen per kelompok umur](../tugas/F11-02-klasemen-kelompok-umur.md) | selesai | 1 | #212 |
-| [F11-03 Status nomor dan batas peserta](../tugas/F11-03-status-nomor-batas-peserta.md) | selesai | 1 | #213 |
-| [F11-04 Cara pencatatan waktu](../tugas/F11-04-cara-pencatatan-waktu.md) | selesai | 1 | #214 |
-| [F11-05 Kode NM dan r](../tugas/F11-05-kode-nm-r.md) | selesai | 1 | #215 |
-| [F11-07 Nomor acara](../tugas/F11-07-nomor-acara.md) | selesai | 1 | #216 |
-| [F11-09 Daftar tampilan videotron](../tugas/F11-09-daftar-tampilan-videotron.md) | selesai | 1 | #218 |
-| [F11-06 Rekor kejuaraan](../tugas/F11-06-rekor-kejuaraan.md) | selesai | 2 | #220 |
-| [F11-11 Cadangan di Pengaturan](../tugas/F11-11-cadangan-pengaturan.md) | selesai | 2 | #223 |
-| [F11-12 Halaman depan dan publik dirapikan](../tugas/F11-12-halaman-depan-publik.md) | selesai | 2 | #221 |
-| [F11-10 Panel admin ringkas](../tugas/F11-10-panel-admin-ringkas.md) | selesai | 2 | #222, #224 |
-| [F11-08 Penutupan Tahap 11](../tugas/F11-08-penutupan-tahap-11.md) | selesai | akhir | PR penutupan |
-| [F11-13 Tombol unduh ponsel](../tugas/F11-13-tombol-unduh-ponsel.md) | selesai | sisipan setelah penutupan | PR F11-13 |
-| [F11-14 Panduan admin hari lomba](../tugas/F11-14-panduan-admin-hari-lomba.md) | selesai | sisipan setelah penutupan | #228 |
-| [F11-15 Kartu KU dan pita fakta halaman depan](../tugas/F11-15-kartu-ku-pita-fakta.md) | selesai | sisipan setelah penutupan | PR F11-15 |
+| F11-01 Ganti atlet oleh admin | selesai | 1 | #211 |
+| F11-02 Klasemen per kelompok umur | selesai | 1 | #212 |
+| F11-03 Status nomor dan batas peserta | selesai | 1 | #213 |
+| F11-04 Cara pencatatan waktu | selesai | 1 | #214 |
+| F11-05 Kode NM dan r | selesai | 1 | #215 |
+| F11-07 Nomor acara | selesai | 1 | #216 |
+| F11-09 Daftar tampilan videotron | selesai | 1 | #218 |
+| F11-06 Rekor kejuaraan | selesai | 2 | #220 |
+| F11-11 Cadangan di Pengaturan | selesai | 2 | #223 |
+| F11-12 Halaman depan dan publik dirapikan | selesai | 2 | #221 |
+| F11-10 Panel admin ringkas | selesai | 2 | #222, #224 |
+| F11-08 Penutupan Tahap 11 | selesai | akhir | PR penutupan |
+| F11-13 Tombol unduh ponsel | selesai | sisipan setelah penutupan | PR F11-13 |
+| F11-14 Panduan admin hari lomba | selesai | sisipan setelah penutupan | #228 |
+| F11-15 Kartu KU dan pita fakta halaman depan | selesai | sisipan setelah penutupan | PR F11-15 |
 
 PR koordinator dan pendukung: #210 (telaah hasil Seri 1, tugas F11-01 sampai F11-08, K172), #217 (K174, K175, tugas F11-10 sampai F11-12), #219 (brief gambar G11-01 dan G11-02).
 

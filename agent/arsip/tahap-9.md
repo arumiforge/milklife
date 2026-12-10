@@ -2,29 +2,29 @@
 
 Selesai: 22 November 2026
 
-Rencana: [`dokumen/draf/rencana-implementasi-tahap-9.md`](../../dokumen/draf/rencana-implementasi-tahap-9.md), disetujui pemilik beserta delapan asumsinya (K142). Dasar: K138 (repo privat, lisensi), K139 (staging), K140 dan K141 (cakupan, Flowbite Pro, videotron cair). Dikerjakan paralel paling banyak 5 sub-sesi dan dijalankan koordinator otomatis sampai selesai (K145, K149); setiap PR aman langsung dipasang di produksi karena staging dan produksi sama-sama mengambil `main` (K140 butir 1). Jawaban pertanyaan PR: K143 (gelombang A), K144 (F9-12), K146 (gelombang A dan B), K151 (gelombang C).
+Rencana: `dokumen/draf/rencana-implementasi-tahap-9.md`, disetujui pemilik beserta delapan asumsinya (K142). Dasar: K138 (repo privat, lisensi), K139 (staging), K140 dan K141 (cakupan, Flowbite Pro, videotron cair). Dikerjakan paralel paling banyak 5 sub-sesi dan dijalankan koordinator otomatis sampai selesai (K145, K149); setiap PR aman langsung dipasang di produksi karena staging dan produksi sama-sama mengambil `main` (K140 butir 1). Jawaban pertanyaan PR: K143 (gelombang A), K144 (F9-12), K146 (gelombang A dan B), K151 (gelombang C).
 
 | Tugas | Status | Gelombang | PR |
 |---|---|---|---|
-| [F9-01 Fondasi Flowbite Pro](../tugas/F9-01-fondasi-flowbite-pro.md) | selesai | 0 | #122 |
-| [F9-02 Saluran Codex](../tugas/F9-02-saluran-codex.md) | selesai | 0 | #121 |
-| [F9-03 Tata letak publik dan halaman depan](../tugas/F9-03-tata-letak-publik-beranda.md) | selesai | A | #125 |
-| [F9-04 Bantuan dan FAQ](../tugas/F9-04-bantuan-faq.md) | selesai | A | #123, #126, #129 |
-| [F9-07 Jadwal pertandingan](../tugas/F9-07-jadwal-pertandingan.md) | selesai | A | #131, #134 |
-| [F9-10 Kalkulator poin multi-lomba](../tugas/F9-10-kalkulator-poin-multilomba.md) | selesai | A | #124 |
-| [F9-08 Seri, lintasan, dan alur babak](../tugas/F9-08-seri-lintasan-bagan.md) | selesai | B | #137 |
-| [F9-09 Aturan nomor dan lembar juri](../tugas/F9-09-aturan-nomor-lembar-juri.md) | selesai | B | #140 |
-| [F9-12 Peserta publik](../tugas/F9-12-peserta-publik.md) | selesai | B | #127 |
-| [F9-13 Papan videotron](../tugas/F9-13-papan-videotron.md) | selesai | B | #132, #138 |
-| [F9-11 Metode klasemen](../tugas/F9-11-metode-klasemen.md) | selesai | B | #136 |
-| [F9-06 Galeri tautan luar](../tugas/F9-06-galeri-tautan.md) | selesai | B | #135 |
-| [F9-05 Wizard, cek, dan bukti ke Tailwind](../tugas/F9-05-wizard-cek-tailwind.md) | selesai | C | #144 |
-| [F9-14 Tata letak admin dan dasbor](../tugas/F9-14-tata-letak-admin-dasbor.md) | selesai | C | #145 |
-| [F9-15 Halaman admin pendaftaran ke Tailwind](../tugas/F9-15-admin-pendaftaran-tailwind.md) | selesai | C | #148 |
-| [F9-16 Halaman admin hari lomba dan pengaturan ke Tailwind](../tugas/F9-16-admin-hari-lomba-pengaturan-tailwind.md) | selesai | C | #146 |
-| [F9-17 Skeleton, keadaan kosong, dan perapian](../tugas/F9-17-skeleton-perapian.md) | selesai | C | #149 |
-| [F9-19 Pemasangan visual tambahan](../tugas/F9-19-pemasangan-visual-tambahan.md) | selesai | C | #150 |
-| [F9-18 Penutupan Tahap 9](../tugas/F9-18-penutupan-tahap-9.md) | selesai | akhir | #151 |
+| F9-01 Fondasi Flowbite Pro | selesai | 0 | #122 |
+| F9-02 Saluran Codex | selesai | 0 | #121 |
+| F9-03 Tata letak publik dan halaman depan | selesai | A | #125 |
+| F9-04 Bantuan dan FAQ | selesai | A | #123, #126, #129 |
+| F9-07 Jadwal pertandingan | selesai | A | #131, #134 |
+| F9-10 Kalkulator poin multi-lomba | selesai | A | #124 |
+| F9-08 Seri, lintasan, dan alur babak | selesai | B | #137 |
+| F9-09 Aturan nomor dan lembar juri | selesai | B | #140 |
+| F9-12 Peserta publik | selesai | B | #127 |
+| F9-13 Papan videotron | selesai | B | #132, #138 |
+| F9-11 Metode klasemen | selesai | B | #136 |
+| F9-06 Galeri tautan luar | selesai | B | #135 |
+| F9-05 Wizard, cek, dan bukti ke Tailwind | selesai | C | #144 |
+| F9-14 Tata letak admin dan dasbor | selesai | C | #145 |
+| F9-15 Halaman admin pendaftaran ke Tailwind | selesai | C | #148 |
+| F9-16 Halaman admin hari lomba dan pengaturan ke Tailwind | selesai | C | #146 |
+| F9-17 Skeleton, keadaan kosong, dan perapian | selesai | C | #149 |
+| F9-19 Pemasangan visual tambahan | selesai | C | #150 |
+| F9-18 Penutupan Tahap 9 | selesai | akhir | #151 |
 
 PR dokumen koordinator: #121 (rencana), #128, #130, #133, #139, #143, #147.
 

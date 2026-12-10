@@ -1,6 +1,6 @@
 # Catatan Keputusan
 
-Keputusan pemilik, terbaru di bawah. Keputusan lama tidak dihapus.
+Keputusan pemilik, terbaru di bawah. Keputusan lama tidak dihapus. Berkas tugas Tahap 0–16 dan draf di `dokumen/draf/` yang disebut keputusan lama sudah dihapus (K384); isinya di riwayat git.
 
 ## 10 November 2026 — wawancara sesi 1
 
@@ -841,3 +841,9 @@ Keputusan pemilik, terbaru di bawah. Keputusan lama tidak dihapus.
 | K382 | **Lembar juri Lompat Tinggi mendatar; Cetak lembar di Isian wasit** (menambah K286, K377). (1) PDF lembar juri Lompat Tinggi dicetak mendatar (A4 atau F4); nomor lain tegak. (2) Halaman babak Isian wasit punya tombol Cetak lembar (lembar juri yang sama, menu A4 atau F4) untuk admin dan akun wasit, setelah peserta dibagi ke heat. | Pesan pemilik 10 Desember 2026. F17-54. |
 | K383 | **Tautan masuk panel (magic link).** (1) Admin membuat tautan masuk untuk satu akun (admin, juri, atau wasit) di Pengaturan > Tautan masuk, atau di server dengan `php spark admin:tautan`. (2) Masa berlaku 1 jam, 6 jam, 1 hari (bawaan panel), 3 hari, atau 7 hari; perintah server bawaan 1 jam. (3) Sekali pakai (bawaan) atau boleh berulang selama berlaku; admin bisa mencabutnya. (4) Tidak berlaku lagi bila lewat waktu, dicabut, sudah dipakai (sekali pakai), akunnya dihapus, atau kata sandi akunnya diganti. (5) Membuka tautan hanya menampilkan tombol Masuk; tautan baru terpakai saat tombol ditekan, supaya pratinjau WhatsApp tidak menghabiskannya. (6) Token hanya disimpan sebagai hash; tautan tampil sekali saat dibuat, dengan Salin dan Kirim lewat WhatsApp. Tidak ikut cadangan lengkap. | Pesan pemilik 10 Desember 2026 ("magic link untuk login ke admin yang bisa di-generate"). F17-55. Pilihan agen: butir 2, 3, 5, 6 dan perintah spark. |
 
+
+## 10 Desember 2026 — pembersihan dokumen agen
+
+| No | Keputusan | Catatan |
+|---|---|---|
+| K384 | **Catatan usang di repo dibersihkan supaya agen tidak memuat konteks lama.** (1) Berkas tugas tahap yang sudah ditutup (`agent/tugas/` F0 sampai F16) dan semua draf rencana lama di `dokumen/draf/` (rencana implementasi Tahap 1–10, permintaan Tahap 10, telaah hasil Seri 1, analisis bug 14 November) dihapus; isinya tetap ada di riwayat git. Ringkasan tiap tahap di `agent/arsip/` tetap, tanpa tautan ke berkas yang dihapus. (2) `PROGRES.md` hanya memuat yang masih berjalan dan menunggu: daftar periksa deploy yang sudah dijalankan dan catatan tahap yang sudah ditutup dipindah ke arsip tahapnya. (3) Baris `ATURAN.md` yang hanya mengatur cara kerja tahap yang sudah lewat dihapus. (4) Mulai sekarang, penutupan tahap menghapus berkas tugas tahap itu setelah ringkasannya masuk `agent/arsip/tahap-<n>.md`. | Permintaan pemilik 10 Desember. Keputusan lama di berkas ini tetap utuh; jalur `agent/tugas/F0…F16-*` dan `dokumen/draf/*` yang disebutnya dibaca lewat `git log --all -- <jalur>` |
