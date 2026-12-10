@@ -5,11 +5,13 @@ namespace App\Controllers\Admin;
 use App\Controllers\BaseController;
 use App\Libraries\BukaTutupPendaftaran;
 use App\Libraries\DataKelengkapan;
+use App\Libraries\Hasil\PengecekanTrilomba;
 
 /**
  * Pengecekan (K102): keadaan pendaftaran, daftar centang kelengkapan
- * pengaturan (rancangan 6.1), dan gambar kepala halaman depan. Sebelumnya
- * bagian dasbor; dipindah supaya dasbor berisi ringkasan data dan grafik.
+ * pengaturan (rancangan 6.1), gambar kepala halaman depan, dan ringkasan
+ * Pengecekan Trilomba (F17-09). Sebelumnya bagian dasbor; dipindah supaya
+ * dasbor berisi ringkasan data dan grafik.
  */
 class PengecekanController extends BaseController
 {
@@ -38,6 +40,8 @@ class PengecekanController extends BaseController
                 ? ($manualSampai !== null ? 'Menyala sampai ' . tanggal_id($manualSampai, true) : 'Menyala, tetapi batas waktunya belum diisi')
                 : 'Tidak dipakai',
             'gambarKepala' => (string) setting('HalamanDepan.gambar_kepala'),
+            // Ringkasan Pengecekan Trilomba (F17-09); kartu hanya bila ada nomor gabungan.
+            'trilomba' => PengecekanTrilomba::ringkas((new PengecekanTrilomba())->semua()),
         ]);
     }
 }

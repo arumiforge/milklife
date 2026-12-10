@@ -342,6 +342,40 @@ final class GabunganNomor
     }
 
     /**
+     * Isian komponen per atlet dari Final tiap komponen (murni), bahan
+     * `isian()`: kunci atlet => teks prestasi per kode komponen dan
+     * keterangan tiap komponen. Dipakai `gabungkan()` dan Pengecekan
+     * Trilomba (F17-09) supaya keduanya membaca hasil komponen dengan cara
+     * yang sama.
+     *
+     * @param list<array{kode: list<string>, hasil: list<array<string, mixed>>}> $komponen `keadaan()['komponen']`
+     *
+     * @return array<string, array{komponen: array<string, string>, keterangan: list<string|null>}>
+     */
+    public static function perAtlet(array $komponen): array
+    {
+        $perAtlet = [];
+
+        foreach ($komponen as $k) {
+            foreach ($k['hasil'] as $h) {
+                if (! str_starts_with((string) $h['kunci'], 'a:')) {
+                    continue;
+                }
+
+                $perAtlet[$h['kunci']] ??= ['komponen' => [], 'keterangan' => []];
+
+                foreach ($k['kode'] as $kode) {
+                    $perAtlet[$h['kunci']]['komponen'][$kode] = (string) ($h['rincian_isian'][$kode] ?? '');
+                }
+
+                $perAtlet[$h['kunci']]['keterangan'][] = $h['keterangan'];
+            }
+        }
+
+        return $perAtlet;
+    }
+
+    /**
      * Gabungkan hasil komponen ke babak Final nomor gabungan (dibuat bila
      * belum ada). Peserta disamakan dengan atlet di Final komponen; prestasi
      * dan poin ditulis ulang, peringkat dibiarkan.
@@ -358,8 +392,7 @@ final class GabunganNomor
             return ['galat' => 'Pilih dulu nomor komponennya, lalu gabungkan lagi.'];
         }
 
-        $perAtlet = [];
-        $belum    = [];
+        $belum = [];
 
         foreach ($keadaan['komponen'] as $k) {
             if ($k['babak_id'] === null) {
@@ -373,23 +406,10 @@ final class GabunganNomor
             if ($k['terisi'] < $k['peserta']) {
                 $belum[] = $k['nama'] . ': ' . ($k['peserta'] - $k['terisi']) . ' atlet belum punya hasil';
             }
-
-            foreach ($k['hasil'] as $h) {
-                if (! str_starts_with((string) $h['kunci'], 'a:')) {
-                    continue;
-                }
-
-                $perAtlet[$h['kunci']] ??= ['komponen' => [], 'keterangan' => []];
-
-                foreach ($k['kode'] as $kode) {
-                    $perAtlet[$h['kunci']]['komponen'][$kode] = (string) ($h['rincian_isian'][$kode] ?? '');
-                }
-
-                $perAtlet[$h['kunci']]['keterangan'][] = $h['keterangan'];
-            }
         }
 
-        $babakId = $keadaan['babak_id'];
+        $perAtlet = self::perAtlet($keadaan['komponen']);
+        $babakId  = $keadaan['babak_id'];
 
         if ($babakId === null) {
             $baru = $this->hasil->tambahBabak($gabungan['id'], 'Final', true, 'kosong');

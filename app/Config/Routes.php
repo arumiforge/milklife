@@ -333,6 +333,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     // Buku Lomba: hasil lomba per hari, satu atau beberapa hari, dengan peringatan data belum lengkap (F17-32, K358).
     $routes->get('buku-lomba', 'BukuLombaController::index');
     $routes->get('buku-lomba/pdf', 'BukuLombaController::pdf');
+    // Pengecekan Trilomba: langkah nomor gabungan dari nomor komponennya (F17-09, K330).
+    $routes->get('hasil/trilomba', 'PengecekanTrilombaController::index');
     $routes->get('hasil/nomor/(:num)', 'HasilController::nomor/$1');
     $routes->get('hasil/nomor/(:num)/(pdf|excel)', 'HasilController::unduh/$1/$2');
     // Hanya hasil gabungan semua heat urut terbaik (F17-18, K343).

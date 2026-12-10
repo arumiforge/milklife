@@ -1,14 +1,16 @@
 <?php
 /**
  * Pengecekan (K102): keadaan pendaftaran, daftar centang kelengkapan
- * pengaturan (F2-09), dan gambar kepala halaman depan. Dulu bagian dasbor.
+ * pengaturan (F2-09), gambar kepala halaman depan, dan ringkasan Pengecekan
+ * Trilomba bila ada nomor gabungan Trilomba (F17-09). Dulu bagian dasbor.
  * Tata letak `admin_tw` (F9-14). Data dari `PengecekanController::index()`.
  *
  * Penanda uji: `#keadaan-pendaftaran[data-keadaan]`, daftar centang
  * `[data-daftar-kelengkapan] > li[data-kunci][data-lengkap]`, kotak tanpa
- * gambar `[data-tanpa-gambar][role="img"]`.
+ * gambar `[data-tanpa-gambar][role="img"]`, ringkasan Trilomba
+ * `#ringkasan-trilomba[data-trilomba-belum]`.
  *
- * ikon-sprite: hourglass calendar-days lock-open lock circle-check circle-alert image
+ * ikon-sprite: hourglass calendar-days lock-open lock circle-check circle-alert image trophy
  *
  * @var CodeIgniter\View\View                                                                         $this
  * @var list<array{kunci: string, label: string, lengkap: bool, keterangan: string, alamat: string}> $butir
@@ -21,6 +23,7 @@
  * @var string                                                                                        $jadwal        kosong bila belum diisi
  * @var string                                                                                        $bukaManual
  * @var string                                                                                        $gambarKepala  jalur unggahan, boleh kosong
+ * @var array{jumlah: int, belum: list<string>}                                                      $trilomba      `PengecekanTrilomba::ringkas()`
  */
 
 use App\Libraries\BukaTutupPendaftaran;
@@ -103,6 +106,23 @@ $kelasKartu  = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm
                 <?php endforeach; ?>
             </ul>
         </section>
+
+        <?php if ($trilomba['jumlah'] > 0) : ?>
+            <section class="<?= $kelasKartu ?> xl:col-span-5" aria-labelledby="judul-trilomba" id="ringkasan-trilomba" data-trilomba-belum="<?= count($trilomba['belum']) ?>">
+                <h2 id="judul-trilomba" class="mb-2 text-lg font-bold text-gray-900">Trilomba</h2>
+                <?php if ($trilomba['belum'] === []) : ?>
+                    <p class="mb-3 flex gap-2 text-gray-700"><?= ikon('circle-check', 'mt-0.5 size-5 shrink-0 text-green-600') ?>Semua langkah <?= $trilomba['jumlah'] ?> nomor Trilomba sudah beres.</p>
+                <?php else : ?>
+                    <p class="mb-1 flex gap-2 text-gray-800"><?= ikon('circle-alert', 'mt-0.5 size-5 shrink-0 text-yellow-500') ?><?= count($trilomba['belum']) ?> dari <?= $trilomba['jumlah'] ?> nomor Trilomba masih perlu tindakan:</p>
+                    <ul class="mb-3 list-disc ps-12 text-sm text-gray-800">
+                        <?php foreach ($trilomba['belum'] as $judul) : ?>
+                            <li><?= esc($judul) ?></li>
+                        <?php endforeach ?>
+                    </ul>
+                <?php endif ?>
+                <?= komponen('tombol', ['label' => 'Buka Pengecekan Trilomba', 'href' => site_url('admin/hasil/trilomba'), 'varian' => 'kedua', 'ikon' => 'trophy']) ?>
+            </section>
+        <?php endif ?>
 
         <section class="<?= $kelasKartu ?> xl:col-span-5" aria-labelledby="judul-gambar">
             <h2 id="judul-gambar" class="mb-3 text-lg font-bold text-gray-900">Gambar kepala halaman depan</h2>
