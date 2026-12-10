@@ -76,6 +76,15 @@ if (! empty($pratinjau)) {
     </div>
 
     <?php if (empty($pratinjau)) : ?>
+        <?php // Panah kecil sebelum/sesudah di pojok kanan bawah semua layar (F17-43, K370): tipis, agak transparan. ?>
+        <nav class="vt-panah" aria-label="Pindah slide" data-panah-layar>
+            <button type="button" data-panah="sebelum" aria-label="Slide sebelumnya" title="Sebelumnya (panah kiri)">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button type="button" data-panah="sesudah" aria-label="Slide berikutnya" title="Berikutnya (panah kanan)">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+        </nav>
         <button type="button" data-layar-penuh
             class="fixed end-3 top-3 z-30 hidden size-11 items-center justify-center rounded-lg bg-primary-900/80 text-white ring-1 ring-white/30 transition-opacity hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-white/60"
             aria-label="Layar penuh" title="Layar penuh (F)">

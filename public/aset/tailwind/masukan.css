@@ -1978,6 +1978,58 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 @media (prefers-reduced-motion: reduce) {
     .vt-slide:is(.vt-masuk, .vt-keluar) :is(.vt-judul, .vt-sub-judul, .vt-bilah, .vt-kosong) { animation: none; }
 }
+/* Panah kecil sebelum/sesudah di pojok kanan bawah semua layar (F17-43, K370):
+   garis tipis, agak transparan supaya tidak mengganggu penonton, jelas saat
+   disentuh kursor; panah tanpa tujuan (ujung deret tampilan tetap) redup. */
+.vt-panah {
+    position: fixed;
+    inset-inline-end: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 30;
+    display: flex;
+    gap: 0.375rem;
+}
+
+.vt-panah button {
+    display: inline-flex;
+    width: 2.25rem;
+    height: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1px solid rgb(255 255 255 / 0.35);
+    background: rgb(0 0 0 / 0.15);
+    color: #fff;
+    opacity: 0.45;
+    cursor: pointer;
+    transition: opacity 150ms;
+}
+
+.vt-panah button:hover,
+.vt-panah button:focus-visible {
+    opacity: 0.95;
+    outline: none;
+}
+
+.vt-panah button:focus-visible {
+    box-shadow: 0 0 0 3px rgb(255 255 255 / 0.5);
+}
+
+.vt-panah button:disabled {
+    opacity: 0.15;
+    cursor: default;
+}
+
+.vt-panah svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 /* ===== akhir F15-23 ================================================= */
 
 /* ===== F15-28: daftar videotron ringkas (K301) ======================= */

@@ -230,7 +230,8 @@ function halamanUji(data, kueri) {
 <title>Uji papan hasil</title><link rel="stylesheet" href="/aset/css/tw.css"></head>
 <body class="h-full overflow-hidden bg-black font-sans text-white antialiased">
 <div id="layar" class="vt-layar" data-layar data-uji data-sumber="/layar/data" data-segar="${Number(kueri.get('segar')) || 30}" data-awal="${attr(JSON.stringify(data))}"${atribut}><h1 class="sr-only">Papan hasil</h1></div>
-${pratinjau ? '' : '<button type="button" data-layar-penuh class="fixed end-3 top-3 z-30 hidden size-11 items-center justify-center rounded-lg bg-primary-900/80 text-white ring-1 ring-white/30 transition-opacity hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-white/60" aria-label="Layar penuh"><svg class="ikon size-6"></svg><svg class="ikon hidden size-6"></svg></button>'}
+${pratinjau ? '' : '<button type="button" data-layar-penuh class="fixed end-3 top-3 z-30 hidden size-11 items-center justify-center rounded-lg bg-primary-900/80 text-white ring-1 ring-white/30 transition-opacity hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-white/60" aria-label="Layar penuh"><svg class="ikon size-6"></svg><svg class="ikon hidden size-6"></svg></button>'
+    + '<nav class="vt-panah" aria-label="Pindah slide" data-panah-layar><button type="button" data-panah="sebelum" aria-label="Slide sebelumnya"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" data-panah="sesudah" aria-label="Slide berikutnya"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></nav>'}
 <script type="module" src="/aset/js/layar.js"></script>
 </body></html>`;
 }
@@ -593,6 +594,30 @@ async function ujiTetap(peramban, alamat) {
     await halaman.keyboard.press('ArrowLeft');
     await halaman.waitForTimeout(300);
     if (new URL(halaman.url()).pathname !== '/layar/tetap-atlet') masalah.push(`panah kiri di awal deret pindah ke ${halaman.url()}`);
+    // Tombol panah kecil di pojok kanan bawah (F17-43, K370): tipis, agak tembus pandang,
+    // "sebelum" redup di awal deret, "sesudah" berpindah seperti tombol panah kanan.
+    const panah = await halaman.evaluate(() => {
+        const n = document.querySelector('[data-panah-layar]');
+        if (!n) return null;
+        const r = n.getBoundingClientRect();
+        const [kiri, kanan] = n.querySelectorAll('[data-panah]');
+        return {
+            kanan: innerWidth - r.right, bawah: innerHeight - r.bottom, tinggi: r.height,
+            kiriMati: kiri.disabled, kananMati: kanan.disabled,
+            redup: Number(getComputedStyle(kanan).opacity),
+        };
+    });
+    if (!panah) masalah.push('tombol panah tidak ada');
+    else {
+        if (panah.kanan > 24 || panah.bawah > 24) masalah.push(`tombol panah tidak di pojok kanan bawah: ${JSON.stringify(panah)}`);
+        if (panah.tinggi > 48) masalah.push(`tombol panah terlalu besar: ${panah.tinggi}px`);
+        if (!(panah.redup > 0.2 && panah.redup < 0.7)) masalah.push(`tombol panah tidak agak tembus pandang: ${panah.redup}`);
+        if (!panah.kiriMati || panah.kananMati) masalah.push(`status tombol panah di awal deret salah: ${JSON.stringify(panah)}`);
+    }
+    await Promise.all([halaman.waitForURL('**/layar/tetap-sedikit?skala=1', { timeout: 5000 }).catch(() => {}), halaman.click('[data-panah="sesudah"]')]);
+    if (!halaman.url().endsWith('/layar/tetap-sedikit?skala=1')) masalah.push(`tombol panah berikutnya ke ${halaman.url()}, seharusnya heat berikutnya`);
+    await halaman.goto(alamat + '/layar/tetap-atlet?skala=1', { waitUntil: 'load' });
+    await halaman.waitForFunction(() => window.layarUji && window.layarUji.jumlah() > 0);
     await Promise.all([halaman.waitForURL('**/layar/tetap-sedikit?skala=1', { timeout: 5000 }).catch(() => {}), halaman.keyboard.press('ArrowRight')]);
     if (!halaman.url().endsWith('/layar/tetap-sedikit?skala=1')) masalah.push(`panah kanan di tampilan tetap ke ${halaman.url()}, seharusnya heat berikutnya`);
 
@@ -687,6 +712,11 @@ async function ujiHari(peramban, alamat) {
     for (const [tombol, harus] of [['PageDown', 1], ['Space', 2], ['ArrowRight', 3], ['PageUp', 2], ['ArrowLeft', 1]]) {
         await halaman.keyboard.press(tombol);
         if ((await indeks()) !== harus) masalah.push(`${tombol}: slide ${await indeks()}, seharusnya ${harus}`);
+    }
+    // Tombol panah kecil (F17-43, K370) berpindah seperti tombol panah keyboard.
+    for (const [tombol, harus] of [['sesudah', 2], ['sebelum', 1]]) {
+        await halaman.click(`[data-panah="${tombol}"]`);
+        if ((await indeks()) !== harus) masalah.push(`tombol panah ${tombol}: slide ${await indeks()}, seharusnya ${harus}`);
     }
     if (!(await masuk())) masalah.push('tanpa transisi saat slide berganti');
     if ((await halaman.evaluate(() => window.scrollY)) !== 0) masalah.push('Spasi atau Page Down menggulir halaman');
@@ -818,6 +848,7 @@ async function ujiPratinjau(peramban, alamat, server) {
         if (harusAmbil && ambil < 1) masalah.push(`${jalur}: tidak mengambil data berkala`);
         if (!harusAmbil && ambil !== 0) masalah.push(`${jalur}: pratinjau mengambil data ${ambil} kali`);
         if (!harusAmbil && (await halaman.locator('[data-layar-penuh]').count())) masalah.push('pratinjau berisi tombol layar penuh');
+        if (!harusAmbil && (await halaman.locator('[data-panah-layar]').count())) masalah.push('pratinjau berisi tombol panah');
     }
 
     // Daftar ringkas (K301): 4 hari × 22 acara × 4 slide. Dibuka dan digulir tanpa bingkai.
