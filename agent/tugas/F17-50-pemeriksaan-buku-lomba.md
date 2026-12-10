@@ -11,9 +11,9 @@ Bagian Pemeriksaan data di menu Buku Lomba tidak memanjang: kartu per hari dua k
 
 ## Hasil
 
-- [ ] Kartu per hari dalam kisi dua kolom mulai layar lebar, satu kolom di ponsel.
-- [ ] Daftar babak tiap kartu terpotong (misalnya 5 baris pertama) dengan tombol **Lihat semua (n)** dan **Ringkas**; tanpa skrip semua tampil.
-- [ ] Bisa dipakai lagi (`data-` atribut umum) bila halaman lain perlu.
+- [x] Kartu per hari dalam kisi dua kolom mulai layar lebar, satu kolom di ponsel.
+- [x] Daftar babak tiap kartu terpotong (misalnya 5 baris pertama) dengan tombol **Lihat semua (n)** dan **Ringkas**; tanpa skrip semua tampil.
+- [x] Bisa dipakai lagi (`data-` atribut umum) bila halaman lain perlu.
 
 ## Berkas dan uji
 
