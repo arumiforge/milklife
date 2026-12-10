@@ -59,7 +59,7 @@ Diperbarui: 10 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 sele
 | F17-49 Lompat Tinggi: ketinggian, percobaan O/X, best dan peringkat otomatis ([berkas](tugas/F17-49-format-lompat-tinggi.md), K377) | selesai | #449. PR bersama F17-45. Satu migrasi `2026-12-10-160000_TambahAturanLompatTinggi`. Setelah deploy: isi Banyak ketinggian dan Percobaan tiap ketinggian bila bukan 8 dan 3; wasit menulis ketinggian di kepala kolom (formulir Daftar ketinggian lama hilang). |
 | F17-50 Pemeriksaan data Buku Lomba dua kolom dan ringkas ([berkas](tugas/F17-50-pemeriksaan-buku-lomba.md), K378) | selesai | #449. Tanpa migrasi. PR bersama F17-45. |
 | F17-51 Tindak lanjut kecil Tahap 16: riwayat admin cara start satu nomor, uji Istilah mandiri, komentar CSS ([berkas](tugas/F17-51-tindak-lanjut-tahap-16.md), K379) | selesai | #451. Tanpa migrasi, tanpa perubahan tampilan. |
-| F17-52 `mlk deploy` tidak berhenti karena berkas catatan deploy, ekstensi pcntl di image ([berkas](tugas/F17-52-log-deploy-pcntl.md), K380) | menunggu tinjauan | #452. Tanpa migrasi. Panduan pemasangan produksi revisi 32. Setelah deploy: `mlk produksi exec app php -m \| grep pcntl`. |
+| F17-52 `mlk deploy` tidak berhenti karena berkas catatan deploy, ekstensi pcntl di image ([berkas](tugas/F17-52-log-deploy-pcntl.md), K380) | selesai | #452. Tanpa migrasi. Panduan pemasangan produksi revisi 32. Setelah deploy: `mlk produksi exec app php -m \| grep pcntl`. |
 
 Sisipan Tahap 17 tanpa berkas tugas: #431 melepas kunci sesi selama menunggu layanan AI (Coba sambungan Sobat, tanya Sobat, Pindai lembar), supaya tab panel lain di peramban yang sama tidak ikut menunggu. Tanpa migrasi.
 
