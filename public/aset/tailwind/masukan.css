@@ -2495,10 +2495,11 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
 /* ===== F15-31: tombol, permukaan, Sobat, gradasi (K300, K308, K311) ===== */
 /* Gradasi blok biru (K311): hanya permukaan biru tua yang besar (Our Athletes,
    kartu keadaan Bantuan, total Cek Pendaftaran, pita pendaftaran ditutup,
-   kaki tiga kolom, kotak Ditutup di pita fakta). Warna dasar #021F7B sebagai
-   cadangan. Teks putih AA sampai ujung paling terang (#1F6FC0, 5,1 : 1); teks
-   sekunder memakai primary-100 (4,6 : 1), bukan primary-200. Tombol, lencana,
-   chip, bilah tipis, jendela, menu bawah, videotron, dan panel admin tidak. */
+   baris bawah kaki dan kapsul kepala, kotak Ditutup di pita fakta). Warna
+   dasar #021F7B sebagai cadangan. Teks putih AA sampai ujung paling terang
+   (#1F6FC0, 5,1 : 1); teks sekunder memakai primary-100 (4,6 : 1), bukan
+   primary-200. Tombol, lencana, chip, bilah tipis, jendela, menu bawah,
+   videotron, dan panel admin tidak. */
 @utility latar-gradasi-biru {
     background-color: #021F7B;
     background-image: linear-gradient(160deg, #021F7B 0%, #123C9C 55%, #1F6FC0 100%);

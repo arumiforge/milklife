@@ -4,6 +4,7 @@ use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\SeriLintasan;
 use CodeIgniter\Test\CIUnitTestCase;
+use Tests\Support\PengaturanBersih;
 
 /**
  * Cara start per nomor (F15-09, K272): tiga cara, kolom daftar start,
@@ -13,6 +14,9 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class HasilCaraStartTest extends CIUnitTestCase
 {
+    // Istilah bawaan sistem: pengaturan di memori, bukan sisa tabel `settings` uji lain.
+    use PengaturanBersih;
+
     public function testSahDanDari(): void
     {
         foreach (['lintasan', 'bersama', 'lapangan'] as $cara) {

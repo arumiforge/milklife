@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 10 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 selesai, K330–K345; F17-21 sampai F17-23 Trilomba satu Final dan satu tabel, heat bergiliran lari dan estafet, hasil regu tanpa anggota, K346–K348; F17-24 hasil publik bergaya buku, K349; F17-25 sampai F17-29 aturan bagi babak, kolom babak sebelumnya, sakelar dokumen, unduhan per babak, klasemen sementara beranda, K350–K354; F17-30 pengingat babak belum diperingkat, K355–K356; F17-31 PDF hanya hasil terbaik dan F17-32 Buku Lomba, K357–K358; F17-33 halaman publik ringkas, videotron rapi, buku A4, K359; F17-35 pilihan tampilan unduhan hasil, K361; F17-36 menu Buku Acara ramping, K362; F17-37 Buku Acara tanpa acara yang sudah ada hasilnya, K363; F17-38 kolom sempit di tabel publik, K364; F17-39 ikon unduh publik, panah antar-heat videotron, Daftar atlet tanpa kotak, K365; F17-40 satu tautan semua slide satu hari di videotron, K366; F17-41 kolom peringkat kartu juara sempit, K367; F17-42 ACC panitia hasil babak untuk videotron, Semua slide hari ini tanpa hasil yang belum ada, K368–K369; F17-43 tombol panah kecil di semua layar videotron, K370; F17-44 lolos dari waktu gabungan tanpa Q di babak beberapa heat, K371; F17-34 isian wasit: kamera, format otomatis, tabel di laptop, K360, K372; sisipan #431 kunci sesi dilepas saat menunggu layanan AI; F17-09 Pengecekan Trilomba; F17-45 sampai F17-50 foto lembar hasil wasit, unggah dan unduh berbilah kemajuan, Rekap juara, percobaan bawaan 4, format Lompat Tinggi, Pemeriksaan data Buku Lomba ringkas, K373–K378)
+Diperbarui: 10 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 selesai, K330–K345; F17-21 sampai F17-23 Trilomba satu Final dan satu tabel, heat bergiliran lari dan estafet, hasil regu tanpa anggota, K346–K348; F17-24 hasil publik bergaya buku, K349; F17-25 sampai F17-29 aturan bagi babak, kolom babak sebelumnya, sakelar dokumen, unduhan per babak, klasemen sementara beranda, K350–K354; F17-30 pengingat babak belum diperingkat, K355–K356; F17-31 PDF hanya hasil terbaik dan F17-32 Buku Lomba, K357–K358; F17-33 halaman publik ringkas, videotron rapi, buku A4, K359; F17-35 pilihan tampilan unduhan hasil, K361; F17-36 menu Buku Acara ramping, K362; F17-37 Buku Acara tanpa acara yang sudah ada hasilnya, K363; F17-38 kolom sempit di tabel publik, K364; F17-39 ikon unduh publik, panah antar-heat videotron, Daftar atlet tanpa kotak, K365; F17-40 satu tautan semua slide satu hari di videotron, K366; F17-41 kolom peringkat kartu juara sempit, K367; F17-42 ACC panitia hasil babak untuk videotron, Semua slide hari ini tanpa hasil yang belum ada, K368–K369; F17-43 tombol panah kecil di semua layar videotron, K370; F17-44 lolos dari waktu gabungan tanpa Q di babak beberapa heat, K371; F17-34 isian wasit: kamera, format otomatis, tabel di laptop, K360, K372; sisipan #431 kunci sesi dilepas saat menunggu layanan AI; F17-09 Pengecekan Trilomba; F17-45 sampai F17-50 foto lembar hasil wasit, unggah dan unduh berbilah kemajuan, Rekap juara, percobaan bawaan 4, format Lompat Tinggi, Pemeriksaan data Buku Lomba ringkas, K373–K378; deploy Tahap 15 dan 16 terpasang di staging dan produksi, F17-51 tindak lanjut kecil Tahap 16, K379)
 
 ## Sedang berjalan
 
@@ -58,10 +58,11 @@ Diperbarui: 10 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 sele
 | F17-48 Banyak percobaan bawaan 4, Trilomba 3, sampai 10 ([berkas](tugas/F17-48-banyak-percobaan.md), K376) | selesai | #449. PR bersama F17-45. Satu migrasi `2026-12-10-150000_UbahPercobaanTrilomba` (komponen Trilomba 2 → 3). Setelah deploy: periksa Banyak percobaan di Pengaturan > Nomor lomba (kosong = 4, Trilomba 3). |
 | F17-49 Lompat Tinggi: ketinggian, percobaan O/X, best dan peringkat otomatis ([berkas](tugas/F17-49-format-lompat-tinggi.md), K377) | selesai | #449. PR bersama F17-45. Satu migrasi `2026-12-10-160000_TambahAturanLompatTinggi`. Setelah deploy: isi Banyak ketinggian dan Percobaan tiap ketinggian bila bukan 8 dan 3; wasit menulis ketinggian di kepala kolom (formulir Daftar ketinggian lama hilang). |
 | F17-50 Pemeriksaan data Buku Lomba dua kolom dan ringkas ([berkas](tugas/F17-50-pemeriksaan-buku-lomba.md), K378) | selesai | #449. Tanpa migrasi. PR bersama F17-45. |
+| F17-51 Tindak lanjut kecil Tahap 16: riwayat admin cara start satu nomor, uji Istilah mandiri, komentar CSS ([berkas](tugas/F17-51-tindak-lanjut-tahap-16.md), K379) | menunggu tinjauan | #451. Tanpa migrasi, tanpa perubahan tampilan. |
 
 Sisipan Tahap 17 tanpa berkas tugas: #431 melepas kunci sesi selama menunggu layanan AI (Coba sambungan Sobat, tanya Sobat, Pindai lembar), supaya tab panel lain di peramban yang sama tidak ikut menunggu. Tanpa migrasi.
 
-Tahap 15 dan 16 menunggu deploy.
+Deploy Tahap 15 dan 16 sudah terpasang di staging dan produksi (K379); tinggal butir Tahap 15 setelah lomba selesai 12 Desember.
 
 ### Tahap 16 (selesai)
 
@@ -69,75 +70,79 @@ Tahap 16 — Tampilan hari lomba dan panel admin ringkas **selesai 8 Desember 20
 
 Tujuh pilihan pelaksanaan Tahap 16 (F16-02, F16-04 sampai F16-09) **disetujui pemilik 8 Desember 2026 apa adanya (K329)**; tidak ada tugas baru.
 
-Tindak lanjut kecil yang belum dikerjakan (dari catatan gelombang 1): komentar "kaki tiga kolom" di blok F15-31 `masukan.css`; `HasilCaraStartTest::testJudulSeriDanTempatHasil` bisa gagal bergantung urutan uji; ubah satu nomor belum mencatat riwayat admin saat cara start diganti.
+Tindak lanjut kecil dari catatan gelombang 1 (komentar "kaki tiga kolom" di blok F15-31 `masukan.css`, `HasilCaraStartTest::testJudulSeriDanTempatHasil` yang bergantung urutan uji, riwayat admin saat cara start satu nomor diganti) dikerjakan di F17-51.
 
 ### Tahap 15 (selesai)
 
-Tahap 15 — Setelah lomba Seri 2 **selesai 8 Desember 2026**: [`agent/arsip/tahap-15.md`](arsip/tahap-15.md). Semua PR Tahap 15 kecuali #336 belum tercatat terpasang di server: lihat **Daftar periksa deploy Tahap 15** di bagian Berikutnya.
+Tahap 15 — Setelah lomba Seri 2 **selesai 8 Desember 2026**: [`agent/arsip/tahap-15.md`](arsip/tahap-15.md). Semua PR Tahap 15 terpasang di staging dan produksi (K379); butir 10 **Daftar periksa deploy Tahap 15** (Mode arsip, Ringkasan) menunggu lomba selesai 12 Desember.
 
 ### Prompt sesi berikutnya
 
-Salin ke satu sesi baru (setelah deploy Tahap 15 dan 16, atau bila pemilik membawa permintaan baru):
+Salin ke satu sesi baru (bila pemilik membawa permintaan baru, atau setelah lomba selesai 12 Desember):
 
 ```
-Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Tanyakan ke pemilik apakah deploy Tahap 15 dan 16 sudah dijalankan; bila sudah, centang daftar periksanya di PROGRES dan catat temuan staging atau produksi. Lalu tanyakan permintaan berikutnya, rencanakan sebagai tugas (berkas di agent/tugas/, keputusan di agent/KEPUTUSAN.md), dan kerjakan satu tugas satu PR (judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI). Tindak lanjut kecil yang tersisa ada di PROGRES bagian Tahap 16. Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Tanyakan ke pemilik apakah deploy Tahap 17 sudah dijalankan dan, bila lomba sudah selesai 12 Desember, apakah butir 10 Daftar periksa deploy Tahap 15 (Mode arsip, Ringkasan, Laporan akhir) sudah dikerjakan; bila sudah, centang di PROGRES dan catat temuan staging atau produksi. Lalu tanyakan permintaan berikutnya, rencanakan sebagai tugas (berkas di agent/tugas/, keputusan di agent/KEPUTUSAN.md), dan kerjakan satu tugas satu PR (judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI). Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
 ```
 
 ## Berikutnya
 
 ### Daftar periksa deploy Tahap 15 (pemilik)
 
+**Butir 1–9 dijalankan pemilik di staging dan produksi, dilaporkan 10 Desember 2026 (K379); pemilik tidak melaporkan temuan staging atau produksi.** Butir 10 dikerjakan setelah lomba selesai 12 Desember.
+
 Satu kali deploy memasang semua PR Tahap 15. Waktu: malam 8 Desember, sebelum lomba 9 Desember 07.00 (F15-09 Cara start harus terpasang sebelum 1000 m KU 12). Bila tidak sempat, pasang pada malam hari setelah lomba hari itu, karena halaman Jadwal pertandingan per hari (F15-36) dan penjaga versi menolak tab yang dibuka sebelum deploy sekali (muat ulang halamannya). Rincian di panduan pemasangan produksi revisi 30 bagian 10 (`dokumen/pdf/panduan-pemasangan-produksi.pdf`). Kerjakan di staging dulu, lalu produksi.
 
-1. [ ] `mlk deploy staging`. Perintah ini menjalankan `migrate --all`. Migrasi Tahap 15, semuanya hanya menambah tabel atau kolom:
-   - [ ] `2026-12-04-200000_TambahAlbumFotoGaleri` (F15-01: kolom album foto di `galeri`, tabel `galeri_foto` dan `galeri_r2`)
-   - [ ] `2026-12-04-210000_BuatTabelBibKhusus` (F15-05 BIB khusus: tabel `bib_khusus`)
-   - [ ] `2026-12-07-100000_TambahCaraStartNomor` (F15-09: kolom `nomor_lomba.cara_start`)
-   - [ ] `2026-12-07-140000_TambahIsianLaporan` (F15-14: kolom angin dan ketinggian di `babak` dan `hasil`)
-   - [ ] `2026-12-08-100000_BuatTabelSponsor` (F15-40: tabel `sponsor`)
+1. [x] `mlk deploy staging`. Perintah ini menjalankan `migrate --all`. Migrasi Tahap 15, semuanya hanya menambah tabel atau kolom:
+   - [x] `2026-12-04-200000_TambahAlbumFotoGaleri` (F15-01: kolom album foto di `galeri`, tabel `galeri_foto` dan `galeri_r2`)
+   - [x] `2026-12-04-210000_BuatTabelBibKhusus` (F15-05 BIB khusus: tabel `bib_khusus`)
+   - [x] `2026-12-07-100000_TambahCaraStartNomor` (F15-09: kolom `nomor_lomba.cara_start`)
+   - [x] `2026-12-07-140000_TambahIsianLaporan` (F15-14: kolom angin dan ketinggian di `babak` dan `hasil`)
+   - [x] `2026-12-08-100000_BuatTabelSponsor` (F15-40: tabel `sponsor`)
 
    Periksa dengan `mlk staging spark migrate:status`. Dua yang pertama mungkin sudah jalan saat #336 dipasang 6 Desember; `migrate --all` hanya menjalankan yang belum.
-2. [ ] `mlk staging spark jadwal:awal --timpa`: memasang jadwal FIKS dengan UPP panitia, urut jam, kode 101–187 (F15-08, F15-20, K288, K289). Perintah menampilkan rencana lengkap dulu dan menanyakan setiap babak yang berubah struktur (y/n); babak yang sudah terbit tidak disentuh. Jangan tekan **Beri kode** sesudahnya. Lalu `mlk staging spark pembaruan:periksa` sampai tidak ada `[PERLU]`.
-3. [ ] **Hari lomba > Jadwal pertandingan**: bila kotak **Langkah berikutnya** menandai Lempar Lembing Putri KU 15 di dua UPP, hapus centangnya dari **UPP Jumat 16.00** (nomor itu hanya di UPP Jumat 11 Desember 10.30, K293).
-4. [ ] **Pengaturan > Nomor lomba**: isi **Cara start** semua nomor sebelum membagi heat (F15-09); nomor yang belum diisi bertanda "Cara start belum diatur".
-5. [ ] Pengaturan panel lain:
-   - [ ] **Pengaturan > Istilah**: tanpa isian, judul kolom memakai bawaan Rank, Time, Distance, Points; tekan **Pakai paket Indonesia** bila panitia ingin Per. dan Poin (F15-13, F15-22, K295).
-   - [ ] **Hasil > Videotron**: bila dulu ada gambar latar unggahan, centang **Hapus gambar latar** lalu simpan; pilih **Rasio slide** sesuai videotron arena (bawaan 16:9) (F15-23).
-   - [ ] **Pengaturan > Buku**: sampul, logo kiri dan kanan, kota, teks kaki, penanda tangan dan gambar tanda tangan Buku Acara dan Buku Hasil bila panitia mau (F15-15, F15-18).
-   - [ ] **Situs > Konten halaman publik > Galeri**: bila memakai R2, isi bucket foto, domain, dan folder (token Cadangan perlu izin Object Read & Write untuk bucket itu); tanpa R2 foto disimpan di server (F15-01).
-   - [ ] **Pengaturan > Sponsor**: unggah logo sponsor (PNG/JPG/WEBP/SVG, paling besar 1 MB); bagian "Didukung oleh" baru tampil setelah ada sponsor yang tampil (F15-40).
-6. [ ] Folder yang harus bisa ditulisi www-data (dibuat sendiri saat pertama dipakai): `public/unggahan/galeri/` (foto Galeri selama R2 belum diatur), `public/unggahan/sponsor/` (logo sponsor), dan `public/unggahan/buku/` (gambar Pengaturan > Buku), semuanya di volume `unggahan`, serta `writable/cache/buku-hasil/`. Berkas tugas F15-04 menulis `writable/unggahan/galeri/`, tetapi kode menyimpan foto di `public/unggahan/galeri/`. Bila unggah atau unduh gagal karena izin: `mlk <lingkungan> exec -u root app chown -R www-data:www-data /app/writable /app/public/unggahan`.
-7. [ ] Periksa staging:
-   - [ ] Ubah pendaftaran dengan banyak atlet (60 atau lebih): hapus satu atlet, pastikan namanya tampil di jendela konfirmasi, atlet lain utuh, dan kiriman di Network peramban `application/json` (F15-05 hapus eksplisit, F15-07).
-   - [ ] Buka halaman ubah yang sama di dua tab, simpan di tab pertama lalu di tab kedua: tab kedua ditolak dengan "Pendaftaran ini sudah diubah sejak halaman ini dibuka …" (F15-06). Hal yang sama di Jadwal pertandingan per hari (F15-36).
-   - [ ] `/layar` (tab hari, Cari acara, Sekarang, Pratinjau), Isian wasit (Isi peringkat dari prestasi, isian angin dan O/X/P), Rekap UPP, Unduh Buku Acara dan Buku Hasil (A4/F4), `/hasil/lengkap`, BIB khusus (buat satu, unduh JPG, hapus), dasbor kartu Hari ini, menu admin baru, Sobat di ponsel Android dan iPhone (kotak tanya di atas keyboard, F15-42).
-8. [ ] `mlk deploy produksi`, lalu langkah 1–6 di produksi (`mlk produksi spark …`). Cloudflare tidak perlu dibersihkan (alamat aset bersidik isi berkas, K253).
-9. [ ] Beri tahu:
-   - [ ] panitia: Kode web hari 1 (108–110), hari 3 sore, dan hari 4 (172, 173, 176–187) berbeda dengan buku cetakan panitia revisi 2 (K275, K284, K288);
-   - [ ] operator videotron: kirim ulang `/layar` (tab hari, Cari, Sekarang, Pratinjau; tautan lama tetap jalan);
-   - [ ] wasit: tombol **Isi peringkat dari prestasi** hanya mengisi kotak, peringkat yang disimpan tetap keputusan wasit (K299);
-   - [ ] admin: tab panel yang dibuka sebelum deploy ditolak sekali, muat ulang halaman. Panduan admin hari lomba revisi 21 (`dokumen/pdf/panduan-admin-hari-lomba.pdf`) siap dibagikan.
+2. [x] `mlk staging spark jadwal:awal --timpa`: memasang jadwal FIKS dengan UPP panitia, urut jam, kode 101–187 (F15-08, F15-20, K288, K289). Perintah menampilkan rencana lengkap dulu dan menanyakan setiap babak yang berubah struktur (y/n); babak yang sudah terbit tidak disentuh. Jangan tekan **Beri kode** sesudahnya. Lalu `mlk staging spark pembaruan:periksa` sampai tidak ada `[PERLU]`.
+3. [x] **Hari lomba > Jadwal pertandingan**: bila kotak **Langkah berikutnya** menandai Lempar Lembing Putri KU 15 di dua UPP, hapus centangnya dari **UPP Jumat 16.00** (nomor itu hanya di UPP Jumat 11 Desember 10.30, K293).
+4. [x] **Pengaturan > Nomor lomba**: isi **Cara start** semua nomor sebelum membagi heat (F15-09); nomor yang belum diisi bertanda "Cara start belum diatur".
+5. [x] Pengaturan panel lain:
+   - [x] **Pengaturan > Istilah**: tanpa isian, judul kolom memakai bawaan Rank, Time, Distance, Points; tekan **Pakai paket Indonesia** bila panitia ingin Per. dan Poin (F15-13, F15-22, K295).
+   - [x] **Hasil > Videotron**: bila dulu ada gambar latar unggahan, centang **Hapus gambar latar** lalu simpan; pilih **Rasio slide** sesuai videotron arena (bawaan 16:9) (F15-23).
+   - [x] **Pengaturan > Buku**: sampul, logo kiri dan kanan, kota, teks kaki, penanda tangan dan gambar tanda tangan Buku Acara dan Buku Hasil bila panitia mau (F15-15, F15-18).
+   - [x] **Situs > Konten halaman publik > Galeri**: bila memakai R2, isi bucket foto, domain, dan folder (token Cadangan perlu izin Object Read & Write untuk bucket itu); tanpa R2 foto disimpan di server (F15-01).
+   - [x] **Pengaturan > Sponsor**: unggah logo sponsor (PNG/JPG/WEBP/SVG, paling besar 1 MB); bagian "Didukung oleh" baru tampil setelah ada sponsor yang tampil (F15-40).
+6. [x] Folder yang harus bisa ditulisi www-data (dibuat sendiri saat pertama dipakai): `public/unggahan/galeri/` (foto Galeri selama R2 belum diatur), `public/unggahan/sponsor/` (logo sponsor), dan `public/unggahan/buku/` (gambar Pengaturan > Buku), semuanya di volume `unggahan`, serta `writable/cache/buku-hasil/`. Berkas tugas F15-04 menulis `writable/unggahan/galeri/`, tetapi kode menyimpan foto di `public/unggahan/galeri/`. Bila unggah atau unduh gagal karena izin: `mlk <lingkungan> exec -u root app chown -R www-data:www-data /app/writable /app/public/unggahan`.
+7. [x] Periksa staging:
+   - [x] Ubah pendaftaran dengan banyak atlet (60 atau lebih): hapus satu atlet, pastikan namanya tampil di jendela konfirmasi, atlet lain utuh, dan kiriman di Network peramban `application/json` (F15-05 hapus eksplisit, F15-07).
+   - [x] Buka halaman ubah yang sama di dua tab, simpan di tab pertama lalu di tab kedua: tab kedua ditolak dengan "Pendaftaran ini sudah diubah sejak halaman ini dibuka …" (F15-06). Hal yang sama di Jadwal pertandingan per hari (F15-36).
+   - [x] `/layar` (tab hari, Cari acara, Sekarang, Pratinjau), Isian wasit (Isi peringkat dari prestasi, isian angin dan O/X/P), Rekap UPP, Unduh Buku Acara dan Buku Hasil (A4/F4), `/hasil/lengkap`, BIB khusus (buat satu, unduh JPG, hapus), dasbor kartu Hari ini, menu admin baru, Sobat di ponsel Android dan iPhone (kotak tanya di atas keyboard, F15-42).
+8. [x] `mlk deploy produksi`, lalu langkah 1–6 di produksi (`mlk produksi spark …`). Cloudflare tidak perlu dibersihkan (alamat aset bersidik isi berkas, K253).
+9. [x] Beri tahu:
+   - [x] panitia: Kode web hari 1 (108–110), hari 3 sore, dan hari 4 (172, 173, 176–187) berbeda dengan buku cetakan panitia revisi 2 (K275, K284, K288);
+   - [x] operator videotron: kirim ulang `/layar` (tab hari, Cari, Sekarang, Pratinjau; tautan lama tetap jalan);
+   - [x] wasit: tombol **Isi peringkat dari prestasi** hanya mengisi kotak, peringkat yang disimpan tetap keputusan wasit (K299);
+   - [x] admin: tab panel yang dibuka sebelum deploy ditolak sekali, muat ulang halaman. Panduan admin hari lomba revisi 21 (`dokumen/pdf/panduan-admin-hari-lomba.pdf`) siap dibagikan.
 10. [ ] **Setelah lomba selesai 12 Desember** (bukan sebelumnya):
     - [ ] **Pengaturan > Data acara > Mode arsip**: nyalakan **Mode arsip menyala**, isi ucapan terima kasih atau biarkan kosong untuk ucapan bawaan, lihat **Pratinjau**, lalu simpan (F15-03). Mematikannya mengembalikan web seperti semula.
     - [ ] **Hasil > Laporan akhir**: nyalakan **Tampilkan halaman Ringkasan** lalu **Simpan** supaya `/ringkasan` terbuka untuk umum (bawaan mati, 404) (F15-02); unduh Laporan akhir PDF dan Excel untuk panitia.
 
 ### Daftar periksa deploy Tahap 16 (pemilik)
 
+**Selesai: dijalankan pemilik di staging dan produksi, dilaporkan 10 Desember 2026 (K379); pemilik tidak melaporkan temuan staging atau produksi.**
+
 Satu kali deploy kapan pun setelah Tahap 16 selesai (K327); boleh bersamaan dengan deploy Tahap 15 di atas, karena `mlk deploy` memasang isi `main` dan menjalankan semua migrasi yang belum. Rincian di panduan pemasangan produksi revisi 31 bagian 10. Kerjakan di staging dulu, lalu produksi.
 
-1. [ ] `mlk deploy staging`. Migrasi Tahap 16 hanya satu dan hanya menambah tabel:
-   - [ ] `2026-12-09-100000_BuatTabelLangkahDasbor` (F16-07: tabel `langkah_dasbor`). Periksa dengan `mlk staging spark migrate:status`.
-2. [ ] Buka **Dasbor** sekali: langkah **Tahap berikutnya** terisi sendiri (delapan langkah lama). Ubah, urutkan, atau tambah langkah di **Pengaturan > Tahap dasbor** bila perlu (F16-07).
-3. [ ] **Pengaturan > Halaman depan**, pil **Tombol dan menu**: periksa pilihan tombol kepala, tombol hero, dan tempat butir menu; bawaan **Otomatis** mengikuti keadaan pendaftaran dan masa lomba (F16-02).
-4. [ ] **Pengaturan > Istilah**, kelompok Jadwal: isi UPP dan ISHOMA bila panitia ingin sebutan lain (F16-05).
-5. [ ] **Pengaturan > Nomor lomba**: isi **Cara start** nomor yang belum diatur sekaligus lewat saringan dan kotak centang (F16-11).
-6. [ ] Periksa staging:
-   - [ ] Halaman publik di ponsel: kapsul kepala bergradasi saat digulir, kaki putih empat kolom, Sponsor rata tengah (F16-01); menu bawah masa lomba Beranda, Jadwal, Hasil, Bantuan, Bagikan (K328).
-   - [ ] `/cek-jadwal`: cari nama atlet atau sekolah, hasil 30 pertama dengan ajakan mempersempit pencarian (F16-03).
-   - [ ] Halaman Jadwal: **Unduh** PDF dan JPG per hari tanpa ZIP; hari dengan banyak gambar memberi beberapa JPG (F16-04).
-   - [ ] Panel: simpan satu pengaturan (jendela pesan mendaftar yang berubah), Daftar ulang **Ikut** (pesan singkat yang hilang sendiri), galat isian tetap kotak merah (F16-06); pil di Pengaturan yang penuh (F16-09); tabel ringkas berhalaman 24 (F16-08).
-7. [ ] `mlk deploy produksi`, lalu langkah 2–5 di produksi. Cloudflare tidak perlu dibersihkan (K253).
-8. [ ] Beri tahu admin: pesan simpan kini muncul di jendela; tekan **Tutup** atau Esc. Panduan admin hari lomba revisi 22 (`dokumen/pdf/panduan-admin-hari-lomba.pdf`) siap dibagikan.
+1. [x] `mlk deploy staging`. Migrasi Tahap 16 hanya satu dan hanya menambah tabel:
+   - [x] `2026-12-09-100000_BuatTabelLangkahDasbor` (F16-07: tabel `langkah_dasbor`). Periksa dengan `mlk staging spark migrate:status`.
+2. [x] Buka **Dasbor** sekali: langkah **Tahap berikutnya** terisi sendiri (delapan langkah lama). Ubah, urutkan, atau tambah langkah di **Pengaturan > Tahap dasbor** bila perlu (F16-07).
+3. [x] **Pengaturan > Halaman depan**, pil **Tombol dan menu**: periksa pilihan tombol kepala, tombol hero, dan tempat butir menu; bawaan **Otomatis** mengikuti keadaan pendaftaran dan masa lomba (F16-02).
+4. [x] **Pengaturan > Istilah**, kelompok Jadwal: isi UPP dan ISHOMA bila panitia ingin sebutan lain (F16-05).
+5. [x] **Pengaturan > Nomor lomba**: isi **Cara start** nomor yang belum diatur sekaligus lewat saringan dan kotak centang (F16-11).
+6. [x] Periksa staging:
+   - [x] Halaman publik di ponsel: kapsul kepala bergradasi saat digulir, kaki putih empat kolom, Sponsor rata tengah (F16-01); menu bawah masa lomba Beranda, Jadwal, Hasil, Bantuan, Bagikan (K328).
+   - [x] `/cek-jadwal`: cari nama atlet atau sekolah, hasil 30 pertama dengan ajakan mempersempit pencarian (F16-03).
+   - [x] Halaman Jadwal: **Unduh** PDF dan JPG per hari tanpa ZIP; hari dengan banyak gambar memberi beberapa JPG (F16-04).
+   - [x] Panel: simpan satu pengaturan (jendela pesan mendaftar yang berubah), Daftar ulang **Ikut** (pesan singkat yang hilang sendiri), galat isian tetap kotak merah (F16-06); pil di Pengaturan yang penuh (F16-09); tabel ringkas berhalaman 24 (F16-08).
+7. [x] `mlk deploy produksi`, lalu langkah 2–5 di produksi. Cloudflare tidak perlu dibersihkan (K253).
+8. [x] Beri tahu admin: pesan simpan kini muncul di jendela; tekan **Tutup** atau Esc. Panduan admin hari lomba revisi 22 (`dokumen/pdf/panduan-admin-hari-lomba.pdf`) siap dibagikan.
 
 ### Lainnya
 
@@ -168,6 +173,7 @@ Satu kali deploy kapan pun setelah Tahap 16 selesai (K327); boleh bersamaan deng
 
 ## Menunggu pemilik
 
-- Deploy Tahap 15 dan Tahap 16 ke staging dan produksi: daftar periksa di bagian Berikutnya (agen tidak punya akses ke VPS, K182).
+- Setelah lomba selesai 12 Desember: butir 10 Daftar periksa deploy Tahap 15 (Mode arsip, halaman Ringkasan, unduh Laporan akhir).
+- Deploy Tahap 17 (PR #422 dan seterusnya) bila belum ikut terpasang: `mlk deploy staging` lalu produksi, dan langkah "Setelah deploy" di kolom Catatan tabel Tahap 17 (agen tidak punya akses ke VPS, K182).
 - Pemeriksaan di perangkat nyata yang tidak bisa dilakukan agen: kotak tanya Sobat di Android dan iPhone (F15-42), unggah foto Galeri ke R2 sungguhan (F15-01), dan videotron arena dengan rasio selain 16:9 (F15-23).
 - Temuan F11-26 dari luar server yang belum tercatat diperbaiki: `http://mac2026.web.id/` belum dialihkan ke `https://` dan staging belum mengirim `X-Robots-Tag: noindex`. Periksa dengan `sudo mlk periksa` di VPS.

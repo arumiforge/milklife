@@ -42,7 +42,8 @@ use Throwable;
  *     GantiCaraStart::teksRingkasan($hasil);   // "2 nomor diubah ke Heat dan lintasan. 1 nomor dilewati:"
  *
  * Setiap nomor yang berhasil diubah lewat `terapkan()` dicatat di riwayat
- * tindakan admin (`RiwayatAdmin::CARA_START`, F8-01).
+ * tindakan admin (`RiwayatAdmin::CARA_START`, F8-01); formulir satu nomor
+ * memakai teks yang sama (`teksRiwayat()`, F17-51).
  */
 final class GantiCaraStart
 {
@@ -167,9 +168,7 @@ final class GantiCaraStart
                     $hasil['pembagian_dihapus']++;
                 }
 
-                $riwayat->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::CARA_START, 'Cara start ' . $nama . ' diganti dari '
-                    . ($lama === null ? 'belum diatur' : CaraStart::LABEL[$lama]) . ' ke ' . CaraStart::LABEL[$cara] . ' (ubah banyak nomor sekaligus).'
-                    . ($bagi['dibagi'] ? ' Pembagian heat lama dihapus.' : ''));
+                $riwayat->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::CARA_START, self::teksRiwayat($nama, $lama, $cara, $bagi['dibagi'], ' (ubah banyak nomor sekaligus)'));
 
                 $hasil['diubah'][] = ['id' => $nomorId, 'nama' => $nama];
                 $this->aturLintasan($nomor, $nama, $lintasanPerHeat, $riwayat, $hasil);
@@ -184,6 +183,21 @@ final class GantiCaraStart
         }
 
         return $hasil;
+    }
+
+    /**
+     * Ringkasan riwayat admin untuk cara start yang diganti, dipakai
+     * pengisian massal dan formulir satu nomor (F17-51), misalnya
+     * "Cara start Lari 60 m Putra di KU 10 diganti dari belum diatur ke
+     * Start bersama. Pembagian heat lama dihapus."
+     *
+     * @param string $asal keterangan di depan titik, misalnya " (ubah banyak nomor sekaligus)"
+     */
+    public static function teksRiwayat(string $nama, ?string $lama, string $baru, bool $pembagianDihapus, string $asal = ''): string
+    {
+        return 'Cara start ' . $nama . ' diganti dari ' . ($lama === null ? 'belum diatur' : CaraStart::LABEL[$lama])
+            . ' ke ' . CaraStart::LABEL[$baru] . $asal . '.'
+            . ($pembagianDihapus ? ' Pembagian heat lama dihapus.' : '');
     }
 
     /**

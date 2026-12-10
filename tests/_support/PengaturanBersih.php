@@ -17,7 +17,11 @@ use CodeIgniter\Config\Services;
  *   (penangan `array`), kosong di awal setiap uji, dan tidak menyentuh basis data.
  *
  * Sudah dipakai `UjiBasisData` dan `UjiHalaman`; kelas uji turunannya tidak
- * perlu memasangnya lagi. Di dalam satu uji, nilai yang ditulis pengendali
+ * perlu memasangnya lagi. Uji `CIUnitTestCase` biasa yang keluarannya
+ * melewati pengaturan, misalnya label `Istilah`, juga memasangnya: tanpa sifat
+ * ini uji itu membaca tabel `settings` basis data uji, yang bisa masih berisi
+ * sisa uji berbasis data sebelumnya (paket Internasional membuat "Kelompok 1"
+ * menjadi "Section 1", F17-51). Di dalam satu uji, nilai yang ditulis pengendali
  * (`setting('Acara.nama', …)`) langsung terbaca oleh permintaan berikutnya dan
  * oleh `setting('Acara.nama')` di uji.
  *
