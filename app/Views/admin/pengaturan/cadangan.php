@@ -69,7 +69,8 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
             Sekarang ada <?= number_format($isi['pendaftaran'], 0, ',', '.') ?> pendaftaran dan <?= number_format($isi['atlet'], 0, ',', '.') ?> atlet.
             Berkas berisi data pribadi siswa, jadi simpan di tempat yang aman dan jangan dibagikan.
         </p>
-        <form action="<?= site_url('admin/pengaturan/cadangan/unduh') ?>" method="post">
+        <?php // Cadangan bisa sangat besar: unduhan biasa peramban, bukan di latar (K374). ?>
+        <form action="<?= site_url('admin/pengaturan/cadangan/unduh') ?>" method="post" data-tanpa-proses>
             <?= csrf_field() ?>
             <?= komponen('tombol', ['label' => 'Unduh cadangan', 'tipe' => 'submit', 'ikon' => 'download', 'atribut' => ['id' => 'unduh-cadangan']]) ?>
         </form>
@@ -171,7 +172,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                                 <span class="font-semibold text-gray-900"><?= esc(tanggal_id(date('Y-m-d H:i:s', $objek['waktu']), true)) ?></span>
                                 <span class="text-gray-600">· <?= esc(Unggahan::ukuranTeks($objek['ukuran'])) ?> · <?= esc($objek['nama']) ?></span>
                             </span>
-                            <?= komponen('tombol', ['label' => 'Unduh', 'href' => $objek['unduh'], 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['rel' => 'noopener noreferrer', 'aria-label' => 'Unduh dari R2 ' . $objek['nama']]]) ?>
+                            <?= komponen('tombol', ['label' => 'Unduh', 'href' => $objek['unduh'], 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['rel' => 'noopener noreferrer', 'aria-label' => 'Unduh dari R2 ' . $objek['nama'], 'data-tanpa-proses' => true]]) ?>
                         </li>
                     <?php endforeach ?>
                 </ul>
@@ -292,7 +293,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
                             <span class="font-semibold text-gray-900"><?= esc(tanggal_id(date('Y-m-d H:i:s', $butir['waktu']), true)) ?></span>
                             <span class="text-gray-600">· <?= esc(Unggahan::ukuranTeks($butir['ukuran'])) ?> · <?= esc($butir['nama']) ?></span>
                         </span>
-                        <?= komponen('tombol', ['label' => 'Unduh', 'href' => site_url('admin/pengaturan/cadangan/' . $butir['nama'] . '/unduh'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh cadangan otomatis ' . tanggal_id(date('Y-m-d H:i:s', $butir['waktu']), true)]]) ?>
+                        <?= komponen('tombol', ['label' => 'Unduh', 'href' => site_url('admin/pengaturan/cadangan/' . $butir['nama'] . '/unduh'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'download', 'atribut' => ['aria-label' => 'Unduh cadangan otomatis ' . tanggal_id(date('Y-m-d H:i:s', $butir['waktu']), true), 'data-tanpa-proses' => true]]) ?>
                     </li>
                 <?php endforeach ?>
             </ul>

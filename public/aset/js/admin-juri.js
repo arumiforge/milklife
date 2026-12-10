@@ -18,9 +18,11 @@
  *   menjadi JPG, supaya cepat terkirim dari jaringan lapangan. Foto yang tidak
  *   bisa dibaca peramban (misalnya HEIC) dikirim apa adanya; server yang
  *   mengubahnya. Setelah terkirim halaman dimuat ulang di heat yang sama
- *   (pesan berhasil atau gagal dari server tampil di sana). Bila pengiriman
- *   gagal, formulir dikirim biasa. Formulir boleh punya dua kotak berkas
- *   (F17-34, `admin/juri/_pilih_foto`): Ambil foto dan Pilih dari galeri;
+ *   (pesan berhasil atau gagal dari server tampil di sana). Pengiriman
+ *   memakai `ProsesBerkas.kirim()` (`proses-berkas.js`, K374): kotak kemajuan
+ *   berpersen dengan Batal dan Coba lagi. Tanpa skrip itu dipakai `fetch`;
+ *   bila pengiriman gagal, formulir dikirim biasa. Formulir boleh punya dua
+ *   kotak berkas (F17-34, `admin/juri/_pilih_foto`): Ambil foto dan Pilih dari galeri;
  *   foto keduanya dikirim bersama, nama foto terpilih ditulis di
  *   `[data-status-unggah]`. Ganti foto (tanpa `multiple`) memakai pilihan
  *   terakhir saja.
@@ -338,9 +340,29 @@
                     data.append(daftar[i].nama, b, b.name || 'foto.jpg');
                 });
                 tulis('Mengunggah…');
+                if (window.ProsesBerkas) {
+                    // Kotak kemajuan berpersen (K374); setelah terkirim heat yang sama dibuka lagi.
+                    return window.ProsesBerkas.kirim(form, data, {
+                        judul: siap.length > 1 ? siap.length + ' foto lembar juri' : 'Foto lembar juri',
+                        tujuan: alamatKembali(form)
+                    }).then(function () {
+                        tulis('Terkirim. Memuat ulang…');
+                        return null;
+                    }, function () {
+                        // Dibatalkan atau ditutup: formulir bisa dipakai lagi.
+                        tulis('Unggahan dibatalkan. Tekan ' + (tombol ? tombol.textContent.trim() : 'kirim') + ' untuk mengirim lagi.');
+                        if (tombol) {
+                            tombol.disabled = false;
+                        }
+                        return null;
+                    });
+                }
                 // `manual`: pesan dari server tetap untuk halaman yang dimuat berikutnya.
                 return fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin', redirect: 'manual' });
             }).then(function (jawaban) {
+                if (jawaban === null) {
+                    return;
+                }
                 if (jawaban.type === 'opaqueredirect' || (jawaban.status >= 300 && jawaban.status < 400) || jawaban.ok) {
                     tulis('Terkirim. Memuat ulang…');
                     window.history.replaceState(null, '', alamatKembali(form));

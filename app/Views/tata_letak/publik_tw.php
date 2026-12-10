@@ -394,6 +394,8 @@ try {
     <?= $asisten ?>
 
     <script src="<?= base_url('aset/vendor/flowbite/flowbite.min.js') ?>"></script>
+    <?php // Unggah dan unduh di latar (K374); sebelum kemajuan.js di skrip halaman. ?>
+    <script src="<?= aset('js/proses-berkas.js') ?>"></script>
     <script src="<?= aset('js/menu-publik.js') ?>"></script>
     <script src="<?= aset('js/kepala-publik.js') ?>"></script>
     <script src="<?= aset('js/tombol-pdf.js') ?>"></script>

@@ -103,6 +103,22 @@
         var kepala = { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
         kepala[csrfKepala] = csrfToken;
 
+        // Kiriman berisi bukti transfer (bisa lebih dari 1 MB): kotak kemajuan
+        // berpersen dengan Batal (`proses-berkas.js`, K374); pesan hasil tetap di sini.
+        if (tambahan && tambahan.bukti_bayar && window.ProsesBerkas) {
+            return window.ProsesBerkas.xhr(alamat, JSON.stringify(Object.assign(kiriman(), tambahan)), {
+                kepala: kepala,
+                kotak: 'Bukti transfer dan data pendaftaran'
+            }).then(function (hasil) {
+                if (hasil.json && hasil.json.csrf) {
+                    csrfToken = hasil.json.csrf;
+                }
+                return { kode: hasil.status, isi: hasil.json };
+            }, function () {
+                return { kode: 0, isi: null };
+            });
+        }
+
         return ambil(alamat, {
             method: 'POST',
             headers: kepala,

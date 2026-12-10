@@ -226,6 +226,8 @@ $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri
     </nav>
 
     <script src="<?= base_url('aset/vendor/flowbite/flowbite.min.js') ?>"></script>
+    <?php // Unggah dan unduh di latar (K374); sebelum kemajuan.js supaya bilah atas tidak ikut menyala. ?>
+    <script src="<?= aset('js/proses-berkas.js') ?>"></script>
     <script src="<?= aset('js/kemajuan.js') ?>"></script>
     <script src="<?= aset('js/cari-menu.js') ?>"></script>
     <script src="<?= aset('js/panel-ringkas.js') ?>"></script>

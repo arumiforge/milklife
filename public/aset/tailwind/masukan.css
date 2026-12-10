@@ -2923,3 +2923,31 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     font-weight: 600;
 }
 /* ===== akhir F17-24 ================================================= */
+
+/* ===== F17-46: kotak kemajuan unggah dan unduh (K374) =============== */
+/* `aset/js/proses-berkas.js`. Bilah tanpa persen (ukuran belum diketahui,
+   atau server masih membuat berkas) berupa potongan yang bergeser; bila
+   gerak dikurangi, bilah penuh pucat tanpa gerak. */
+@keyframes proses-berkas-geser {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(250%);
+    }
+}
+
+[data-proses-isi][data-tak-tentu] {
+    width: 40% !important;
+    animation: proses-berkas-geser 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-proses-isi][data-tak-tentu] {
+        width: 100% !important;
+        animation: none;
+        opacity: 0.45;
+    }
+}
+/* ===== akhir F17-46 ================================================= */

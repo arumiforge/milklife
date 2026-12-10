@@ -8,6 +8,8 @@
  * - Foto yang lebih besar dari `data-batas` (2 MB, K260) dikecilkan dulu di
  *   peramban dengan `KecilkanFoto` (`kecilkan-foto.js`) ke sisi panjang
  *   `data-sisi` piksel. Server tetap memeriksa batasnya.
+ * - Persen terkirim tiap foto ikut menggerakkan batang antrean, lewat
+ *   `ProsesBerkas.xhr()` (`proses-berkas.js`, K374); tanpa skrip itu `fetch`.
  * - Setelah selesai, tautan "Lihat foto yang masuk" memuat ulang daftar.
  * - Tanpa `fetch`, `FormData`, atau `Promise`, formulir terkirim biasa.
  *
@@ -125,12 +127,26 @@
             });
         };
 
-        var kirim = function (berkas, namaAsli) {
+        var SESI_HABIS = 'Sesi panel mungkin sudah berakhir. Muat ulang halaman, masuk lagi bila diminta, lalu unggah foto yang belum masuk.';
+
+        var kirim = function (berkas, namaAsli, kemajuan) {
             var data = new FormData();
             if (token) {
                 data.append(token.name, token.value);
             }
             data.append('foto[]', berkas, namaAsli);
+            if (window.ProsesBerkas) {
+                // Persen terkirim per foto (K374); pengalihan (sesi habis) datang sebagai `{alamat}`.
+                return window.ProsesBerkas.xhr(formulir.action, data, {
+                    kepala: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    kemajuan: kemajuan
+                }).then(function (hasil) {
+                    if (!hasil.json || typeof hasil.json.alamat === 'string') {
+                        throw new Error(SESI_HABIS);
+                    }
+                    return hasil.json;
+                });
+            }
             return fetch(formulir.action, {
                 method: 'POST',
                 body: data,
@@ -139,7 +155,7 @@
             }).then(function (jawaban) {
                 var jenis = jawaban.headers.get('Content-Type') || '';
                 if (jenis.indexOf('application/json') === -1) {
-                    throw new Error('Sesi panel mungkin sudah berakhir. Muat ulang halaman, masuk lagi bila diminta, lalu unggah foto yang belum masuk.');
+                    throw new Error(SESI_HABIS);
                 }
                 return jawaban.json();
             });
@@ -176,12 +192,18 @@
                 ditolak++;
             });
 
-            var perbaruiStatus = function () {
+            // `bagian`: bagian foto yang sedang dikirim yang sudah terkirim (0–1).
+            var perbaruiStatus = function (bagian) {
                 var total = antrean.length;
-                batang.style.width = (total === 0 ? 100 : Math.round((urut / total) * 100)) + '%';
-                status.textContent = urut < total
+                var jalan = urut < total ? (bagian || 0) : 0;
+                batang.style.width = (total === 0 ? 100 : Math.round(((urut + jalan) / total) * 100)) + '%';
+                var teks = urut < total
                     ? 'Mengunggah ' + (urut + 1) + ' dari ' + total + ' foto…'
                     : masuk + ' foto masuk' + (ditolak > 0 ? ', ' + ditolak + ' tidak masuk (lihat yang merah).' : '.');
+                // Teks sama tidak ditulis ulang supaya pembaca layar tidak mengulanginya.
+                if (status.textContent !== teks) {
+                    status.textContent = teks;
+                }
             };
             perbaruiStatus();
 
@@ -208,7 +230,14 @@
 
                 siapkan(asli).then(function (siap) {
                     tanda.ubah(asli.name + ': mengirim ' + teksUkuran(siap.size) + '…');
-                    return kirim(siap, asli.name);
+                    return kirim(siap, asli.name, function (bagian) {
+                        if (bagian === null) {
+                            return;
+                        }
+                        var persen = Math.min(99, Math.round(bagian * 100));
+                        tanda.ubah(asli.name + ': mengirim ' + teksUkuran(siap.size) + '… ' + persen + '%');
+                        perbaruiStatus(bagian);
+                    });
                 }).then(function (hasil) {
                     if (hasil.berhasil && hasil.berhasil.length > 0) {
                         masuk++;

@@ -167,7 +167,13 @@
             return;
         }
 
-        window.location.href = formZip.action + '?' + id.map(function (n) { return 'id%5B%5D=' + encodeURIComponent(n); }).join('&');
+        var alamat = formZip.action + '?' + id.map(function (n) { return 'id%5B%5D=' + encodeURIComponent(n); }).join('&');
+        // Unduh di latar dengan kotak kemajuan bila tersedia (K374).
+        if (window.ProsesBerkas) {
+            window.ProsesBerkas.unduh(alamat);
+        } else {
+            window.location.href = alamat;
+        }
     });
 
     formHapus.addEventListener('submit', function () {

@@ -11,12 +11,12 @@ Unggah berkas dan unduhan PDF, Excel, JPG, ZIP berjalan di latar dengan bilah ke
 
 ## Hasil
 
-- [ ] Satu skrip bersama (`public/aset/js/proses-berkas.js`) dimuat tata letak admin dan publik: formulir `multipart/form-data` dikirim dengan XHR, bilah persen unggah dan tombol Batal; setelah selesai halaman berikutnya dibuka dan pesan flash tetap tampil.
-- [ ] Penyaring server: permintaan berkepala khusus yang dijawab pengalihan diubah menjadi JSON `{alamat}` (status 200) tanpa mengikuti pengalihan, supaya flashdata tidak terpakai; jawaban HTML biasa (galat isian) tetap tampil benar.
-- [ ] Tautan unduh (alamat berakhiran `/pdf`, `/excel`, `/jpg`, `/zip`, `/unduh`, atribut `download`, menu kertas PDF, menu Unduh) diambil dengan `fetch`: kotak kemajuan "Menyiapkan berkas…" lalu persen bila `Content-Length` ada, berkas disimpan dengan nama `Content-Disposition`; galat (HTML, 4xx, 5xx, sesi habis) tampil di kotak; beberapa unduhan bersamaan.
-- [ ] Pengecualian dengan `data-tanpa-proses` (cadangan besar, tautan tab baru yang memang untuk melihat); tanpa skrip semuanya berjalan seperti biasa.
-- [ ] Unggah yang sudah memakai `fetch` sendiri (foto lembar juri dikecilkan, galeri, bukti bayar wizard) memakai pembantu yang sama sehingga punya bilah persen.
-- [ ] Aksesibel: `role="status"`/`progressbar` dengan `aria-valuenow`, teks Indonesia polos, gerak dikurangi dihormati.
+- [x] Satu skrip bersama (`public/aset/js/proses-berkas.js`) dimuat tata letak admin dan publik: formulir `multipart/form-data` dikirim dengan XHR, bilah persen unggah dan tombol Batal; setelah selesai halaman berikutnya dibuka dan pesan flash tetap tampil.
+- [x] Penyaring server: permintaan berkepala khusus yang dijawab pengalihan diubah menjadi JSON `{alamat}` (status 200) tanpa mengikuti pengalihan, supaya flashdata tidak terpakai; jawaban HTML biasa (galat isian) tetap tampil benar.
+- [x] Tautan unduh (alamat berakhiran `/pdf`, `/excel`, `/jpg`, `/zip`, `/unduh`, atribut `download`, menu kertas PDF, menu Unduh) diambil dengan `fetch`: kotak kemajuan "Menyiapkan berkas…" lalu persen bila `Content-Length` ada, berkas disimpan dengan nama `Content-Disposition`; galat (HTML, 4xx, 5xx, sesi habis) tampil di kotak; beberapa unduhan bersamaan.
+- [x] Pengecualian dengan `data-tanpa-proses` (cadangan besar, tautan tab baru yang memang untuk melihat); tanpa skrip semuanya berjalan seperti biasa.
+- [x] Unggah yang sudah memakai `fetch` sendiri (foto lembar juri dikecilkan, galeri, bukti bayar wizard) memakai pembantu yang sama sehingga punya bilah persen.
+- [x] Aksesibel: `role="status"`/`progressbar` dengan `aria-valuenow`, teks Indonesia polos, gerak dikurangi dihormati.
 
 ## Berkas dan uji
 

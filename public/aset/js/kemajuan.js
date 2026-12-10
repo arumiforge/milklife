@@ -17,9 +17,13 @@
  * Bilah juga menyala sendiri (K89) saat formulir dikirim (yang tidak dibatalkan
  * skrip lain, misalnya jendela konfirmasi) dan saat tautan ke halaman lain di
  * situs ini dibuka. Tidak menyala untuk tautan tab baru, unduhan (atribut
- * `download`, alamat berakhiran /excel, /pdf, /unduh, /ekspor, atau bukti
- * PDF), dan tautan bertanda `data-tanpa-kemajuan`. Saat halaman dibuka lagi
- * dari riwayat (tombol kembali), bilah dimatikan.
+ * `download`, alamat berakhiran /excel, /xlsx, /pdf, /jpg, /zip, /unduh,
+ * /ekspor, atau bukti PDF), dan tautan bertanda `data-tanpa-kemajuan`. Saat
+ * halaman dibuka lagi dari riwayat (tombol kembali), bilah dimatikan.
+ *
+ * Unggahan formulir berkas dan unduhan di latar punya kotak kemajuan sendiri
+ * (`proses-berkas.js`, K374). Skrip itu dimuat lebih dulu dan membatalkan
+ * kiriman atau klik yang diurusnya, jadi bilah ini tidak ikut menyala.
  */
 (function () {
     'use strict';
@@ -98,7 +102,7 @@
         }, gerakDikurangi ? 0 : 200);
     }
 
-    var BERKAS = /\/(excel|pdf|zip|unduh|ekspor)(\/|$)|\/bukti\/[0-9a-f]{24}\//;
+    var BERKAS = /\/(excel|xlsx|pdf|jpg|zip|unduh|ekspor)(\/|$)|\/bukti\/[0-9a-f]{24}\//;
 
     function pindahHalaman() {
         // Bila halaman tidak berganti (mis. unduhan tak dikenali), jangan menggantung.
