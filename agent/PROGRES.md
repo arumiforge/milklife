@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 10 Desember 2026 (F17-01 sampai F17-56 selesai, terakhir #457, K330–K385; pembersihan dokumen agen K384; daftar periksa deploy Tahap 17 dijalankan pemilik, K386)
+Diperbarui: 10 Desember 2026 (F17-01 sampai F17-56 selesai, terakhir #457, K330–K385; pembersihan dokumen agen K384; deploy Tahap 17 termasuk F17-56 terpasang, K386)
 
 Lomba 9–12 Desember 2026 (K186). Selama lomba yang masuk `main` hanya dokumen agen dan pengecualian pemilik; tugas Tahap 17 adalah pengecualian itu.
 
@@ -37,14 +37,14 @@ Semua tugas di bawah **selesai**. Berkas tugas di `agent/tugas/F17-*.md`; keputu
 
 ### Deploy Tahap 17
 
-Daftar periksa deploy Tahap 17 (PR sampai #455: enam migrasi, `aset:minify`, pcntl, Trilomba gabungan, pengaturan nomor lomba, bagi ulang babak, coba di staging, kabar ke wasit) dijalankan pemilik dan dilaporkan selesai 10 Desember 2026 (K386). F17-56 (#457) digabung sesudahnya: bila belum terpasang, cukup `mlk deploy staging` lalu `mlk deploy produksi`, tanpa migrasi dan langkah panel.
+Daftar periksa deploy Tahap 17 (PR sampai #455: enam migrasi, `aset:minify`, pcntl, Trilomba gabungan, pengaturan nomor lomba, bagi ulang babak, coba di staging, kabar ke wasit) dijalankan pemilik dan dilaporkan selesai 10 Desember 2026; F17-56 (#457) juga sudah terpasang di produksi (K386). Tidak ada deploy Tahap 17 yang tersisa.
 
 ### Prompt sesi berikutnya
 
 Salin ke satu sesi baru (bila pemilik membawa permintaan baru, atau setelah lomba selesai 12 Desember):
 
 ```
-Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Tanyakan ke pemilik apakah F17-56 (#457) sudah terpasang dan, bila lomba sudah selesai 12 Desember, apakah langkah setelah lomba (Mode arsip, Ringkasan, Laporan akhir) sudah dikerjakan; bila sudah, centang di PROGRES dan catat temuan staging atau produksi. Lalu tanyakan permintaan berikutnya, rencanakan sebagai tugas (berkas di agent/tugas/, keputusan di agent/KEPUTUSAN.md), dan kerjakan satu tugas satu PR (judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI). Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Tanyakan ke pemilik apakah PR yang digabung setelah #457 sudah terpasang dan, bila lomba sudah selesai 12 Desember, apakah langkah setelah lomba (Mode arsip, Ringkasan, Laporan akhir) sudah dikerjakan; bila sudah, centang di PROGRES dan catat temuan staging atau produksi. Lalu tanyakan permintaan berikutnya, rencanakan sebagai tugas (berkas di agent/tugas/, keputusan di agent/KEPUTUSAN.md), dan kerjakan satu tugas satu PR (judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI). Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
 ```
 
 ## Menunggu pemilik
@@ -52,7 +52,6 @@ Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/
 - **Setelah lomba selesai 12 Desember** (butir 10 daftar periksa deploy Tahap 15, bukan sebelumnya):
   - [ ] **Pengaturan > Data acara > Mode arsip**: nyalakan **Mode arsip menyala**, isi ucapan terima kasih atau biarkan kosong untuk ucapan bawaan, lihat **Pratinjau**, lalu simpan (F15-03). Mematikannya mengembalikan web seperti semula.
   - [ ] **Hasil > Laporan akhir**: nyalakan **Tampilkan halaman Ringkasan** lalu **Simpan** supaya `/ringkasan` terbuka untuk umum (bawaan mati, 404) (F15-02); unduh Laporan akhir PDF dan Excel untuk panitia.
-- Deploy F17-56 (#457), bila belum: lihat bagian Deploy Tahap 17 di atas.
 - Pemeriksaan di perangkat nyata yang tidak bisa dilakukan agen: kotak tanya Sobat di Android dan iPhone (F15-42), unggah foto Galeri ke R2 sungguhan (F15-01), videotron arena dengan rasio selain 16:9 (F15-23).
 - Temuan F11-26 dari luar server yang belum tercatat diperbaiki: `http://mac2026.web.id/` belum dialihkan ke `https://` dan staging belum mengirim `X-Robots-Tag: noindex`. Periksa dengan `sudo mlk periksa` di VPS.
 - Langkah panel tanpa kode (panitia), bila belum: halaman Jadwal menyala dan, saat lomba, sakelar "Tampilkan hasil di atas (hari lomba)"; teks tahap "REGISTRASI ULANG, PENGAMBILAN NOMER BIB dan ID CARD" (NOMER → NOMOR, huruf besar-kecil) dan spasi sebelum tanda baca ("online .", "ulang :") di data acara; teks kaki "Developed by : Mr. F"; langkah panel K302 butir 6.
