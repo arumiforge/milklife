@@ -207,6 +207,85 @@ final class Prestasi
         return sprintf('%02d', intdiv($detik, 60)) . "'" . sprintf('%02d', $detik % 60) . '"' . $pecahan;
     }
 
+    /**
+     * Format otomatis isian angka saja (F17-34, K360, K372): wasit cukup
+     * mengetik angka, tanda petik dan koma ditambahkan sesuai format panitia.
+     * Isian yang sudah bertanda, kode (DNS, X), 1–2 angka (detik atau meter
+     * utuh seperti sebelumnya), dan isian yang tidak masuk akal (detik 60
+     * atau lebih, terlalu panjang) dikembalikan apa adanya supaya diurai
+     * dan ditolak seperti biasa oleh `urai()`.
+     *
+     * - Waktu: 3–4 angka detik dan perseratus (`730` → `7,30`, `1234` →
+     *   `12,34`); 5–6 angka menit, detik, perseratus (`10971`, `010971` →
+     *   `01'09"71`); 7 angka dengan seperseribu (`0109713` → `01'09"713`).
+     * - Waktu tangan: angka terakhir persepuluh; 3 angka detik
+     *   (`124` → `12,4`), 4–5 angka menit (`1064`, `01064` → `01'06"4`),
+     *   6 angka menit dengan perseratus (`010624` → `01'06"24`, dibulatkan
+     *   saat tersimpan).
+     * - Jarak dan tinggi: 3–4 angka, dua angka terakhir sentimeter
+     *   (`345` → `3,45`, `1205` → `12,05`).
+     * - Poin dan multi-lomba: tetap.
+     *
+     * Sama dengan `formatAngka()` di `aset/js/urut-peringkat.js`.
+     *
+     *     Prestasi::formatAngka('010971', 'waktu');       // '01\'09"71'
+     *     Prestasi::formatAngka('124', 'waktu', true);    // '12,4'
+     *     Prestasi::formatAngka('345', 'jarak');          // '3,45'
+     *     Prestasi::formatAngka('12,34', 'waktu');        // '12,34' (sudah bertanda)
+     */
+    public static function formatAngka(string $teks, string $jenis, bool $tangan = false): string
+    {
+        $angka = (string) preg_replace('/\s+/u', '', $teks);
+
+        if (preg_match('/^\d{3,7}$/D', $angka) !== 1) {
+            return $teks;
+        }
+
+        $n = strlen($angka);
+
+        if ($jenis === JenisHasil::JARAK) {
+            return $n <= 4 ? (int) substr($angka, 0, -2) . ',' . substr($angka, -2) : $teks;
+        }
+
+        if ($jenis !== JenisHasil::WAKTU) {
+            return $teks;
+        }
+
+        // Panjang pecahan detik dan apakah ada menit, menurut banyak angka.
+        [$pecahan, $menit] = $tangan
+            ? match ($n) {
+                3       => [1, false],
+                4, 5    => [1, true],
+                6       => [2, true],
+                default => [0, false],
+            }
+            : match ($n) {
+                3, 4    => [2, false],
+                5, 6    => [2, true],
+                7       => [3, true],
+                default => [0, false],
+            };
+
+        if ($pecahan === 0) {
+            return $teks;
+        }
+
+        $utuh  = substr($angka, 0, -$pecahan);
+        $detik = (int) $utuh;
+
+        if ($menit) {
+            $sisa = (int) substr($utuh, -2);
+
+            if ($sisa >= 60) {
+                return $teks;
+            }
+
+            $detik = (int) substr($utuh, 0, -2) * 60 + $sisa;
+        }
+
+        return self::gabungWaktu($detik, substr($angka, -$pecahan), false);
+    }
+
     public static function pesanGalat(string $teks, string $jenis): string
     {
         $contoh = match ($jenis) {

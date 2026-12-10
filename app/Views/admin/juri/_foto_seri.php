@@ -3,7 +3,8 @@
  * Foto lembar juri satu heat (F13-02, K223): gambar kecil yang membuka
  * penampil foto (`admin/juri/_penampil_foto`, `aset/js/admin-juri.js`);
  * tanpa skrip, tautannya membuka foto di tab baru. Bila `$ubah` mengizinkan,
- * tiap foto punya Ganti dan Hapus.
+ * tiap foto punya Ganti dan Hapus. Ganti memakai tombol Ambil foto (kotak
+ * `foto_kamera`) dan Pilih dari galeri (kotak `foto`), `_pilih_foto` (F17-34).
  *
  * @var list<array<string, mixed>> $foto  `FotoLembarJuri::perSeri()[seri]`
  * @var string                     $judul nama heat untuk teks alternatif, misalnya "Seri 2"
@@ -39,9 +40,8 @@ $ubah ??= null;
                         <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primary-700"><?= ikon('refresh-cw', 'size-4') ?> Ganti<span class="sr-only"> foto <?= $i + 1 ?></span></summary>
                         <form action="<?= site_url('admin/juri/foto/' . $f['id'] . '/ganti') ?>" method="post" enctype="multipart/form-data" class="mt-1 space-y-2" data-unggah-foto>
                             <?= csrf_field() ?>
-                            <label for="ganti-<?= $f['id'] ?>" class="sr-only">Foto pengganti</label>
-                            <input type="file" id="ganti-<?= $f['id'] ?>" name="foto" accept="image/*,.heic,.heif" required data-ukuran-maksimal="<?= FotoLembarJuri::BATAS_BITA ?>"
-                                class="block w-full text-xs text-gray-700 file:me-2 file:rounded-md file:border-0 file:bg-gray-100 file:px-2 file:py-1.5 file:text-gray-800">
+                            <?= view('admin/juri/_pilih_foto', ['nama' => 'foto', 'namaKamera' => 'foto_kamera', 'id' => 'ganti-' . $f['id'], 'label' => 'pengganti foto ' . ($i + 1), 'kecil' => true], ['saveData' => false]) ?>
+                            <p class="text-xs font-semibold text-primary-800 empty:hidden" role="status" aria-live="polite" data-status-unggah></p>
                             <?= komponen('tombol', ['label' => 'Kirim', 'tipe' => 'submit', 'ukuran' => 'kecil', 'varian' => 'kedua', 'ikon' => 'upload', 'kelas' => 'w-full']) ?>
                         </form>
                     </details>

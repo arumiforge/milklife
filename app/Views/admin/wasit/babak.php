@@ -16,8 +16,9 @@
  *   Trilomba jarak (F17-11): kotak percobaan dengan tombol X seperti nomor
  *   jarak, baris poin di bawahnya, lalu total. Pasal DQ tidak
  *   diisi di sini. Kartu bernomor urut otomatis per heat (F13-12, K232).
- *   3 kartu per baris di layar lebar (`lg`), 1 di ponsel; selama panel foto
- *   terbuka di samping, kartu bergeser ke sisi lain (`data-panel-foto`).
+ *   1 kartu per baris di ponsel, 2 di tablet, tabel di layar lebar (`lg`,
+ *   F17-34); selama panel foto terbuka di samping, isian bergeser ke sisi
+ *   lain (`data-panel-foto`).
  * - Simpan per heat (`IsianWasit::simpanSeri()`): `aset/js/admin-wasit.js`
  *   mengirimnya tanpa memuat ulang halaman, jadi isian heat lain tetap di
  *   layar; tanpa skrip formulir dikirim biasa. Hasil apa adanya (K197).
@@ -58,6 +59,17 @@
  * - Ponsel 360 px (F17-08): kotak angka lebih tinggi dengan papan ketik
  *   angka (`inputmode`), bilah Simpan heat menempel di bawah di atas menu
  *   bawah, dan tautan Heat berikutnya di bilah itu.
+ * - Isian wasit cepat (F17-34, K360): di ponsel satu atlet satu kartu
+ *   selebar layar, kotak paling kecil 44 px, tombol Berikutnya di papan
+ *   ketik (`enterkeyhint`); mulai `lg` kartu menjadi baris tabel seperti
+ *   Excel: kepala kolom `[data-kepala-tabel]`, lebar sel tetap `$sel` di
+ *   kepala dan baris, pembungkus kartu `lg:contents`, judul kotak hanya
+ *   untuk pembaca layar, kolom Lintasan di depan BIB (`lg:-order-*`), bisa
+ *   digeser ke samping bila lebih lebar dari layar. Kotak bertanda
+ *   `data-kolom` untuk panah dan Enter (`admin-wasit.js`). Tombol X
+ *   percobaan tidak ikut Tab (cukup ketik X). Prestasi angka saja diformat
+ *   otomatis (`Prestasi::formatAngka()`). Pindai lembar memakai tombol Ambil
+ *   foto dan Pilih dari galeri (`admin/juri/_pilih_foto`).
  * - Navigasi (F15-34, `admin/juri/_navigasi_babak`): Kembali ke daftar
  *   dengan saringan yang dipakai dan Babak berikutnya di sesi yang sama;
  *   saringan daftar ikut terkirim (`kembali`) supaya simpan tanpa skrip
@@ -134,10 +146,10 @@ $pertama ??= array_key_first($seri);
 
 $petunjuk = match (true) {
     $tinggi                       => 'Lompat Tinggi: isi daftar ketinggian babak ini dulu, lalu tanda tiap ketinggian per atlet: O berhasil, XO, XXO, XXX gagal tiga kali, P lewat. Prestasi (tinggi terbaik dalam meter, misalnya 1,35) diisi dari lembar wasit; sistem tidak menghitungnya dari tanda.',
-    $tangan                       => 'Waktu tangan: tulis waktu stopwatch seperti 12,34, 12,4, atau 01\'05"1; dibulatkan ke atas ke 0,1 detik saat tersimpan.',
-    $jenis === JenisHasil::WAKTU => 'Tulis waktu seperti 12,34, atau 01\'05"10 (boleh juga 1:05,10) mulai satu menit. Waktu foto finis boleh sampai seperseribu detik, misalnya 12,345.',
-    $jenis === JenisHasil::JARAK => 'Tulis jarak tiap percobaan dalam meter, misalnya 3,45. Tekan X untuk percobaan gagal; kosongkan percobaan yang tidak dilakukan. Prestasinya jarak sah terjauh; bila semua X, keterangan NM terisi sendiri.',
-    $kJarak !== null              => 'Tulis jarak tiap percobaan dalam meter, misalnya 3,45. Tekan X untuk percobaan gagal; kosongkan percobaan yang tidak dilakukan. Jarak sah terjauh menjadi prestasi ' . $kJarak['nama'] . ', lalu poinnya dihitung dari tabel skor saat tersimpan. Bila semua X, keterangan NM terisi sendiri.',
+    $tangan                       => 'Waktu tangan: cukup ketik angkanya, angka terakhir persepuluh detik: 124 menjadi 12,4 dan 01051 menjadi 01\'05"1. Boleh juga diketik lengkap seperti 12,34; dibulatkan ke atas ke 0,1 detik saat tersimpan.',
+    $jenis === JenisHasil::WAKTU => 'Cukup ketik angkanya, tanda dipasang sendiri: 1234 menjadi 12,34 dan 010510 menjadi 01\'05"10 (5 atau 6 angka dibaca menit). Boleh juga diketik lengkap seperti 12,34 atau 1:05,10. Waktu foto finis boleh sampai seperseribu detik, misalnya 12,345.',
+    $jenis === JenisHasil::JARAK => 'Tulis jarak tiap percobaan dalam meter, misalnya 3,45, atau cukup 345. Tekan X untuk percobaan gagal; kosongkan percobaan yang tidak dilakukan. Prestasinya jarak sah terjauh; bila semua X, keterangan NM terisi sendiri.',
+    $kJarak !== null              => 'Tulis jarak tiap percobaan dalam meter, misalnya 3,45, atau cukup 345. Tekan X untuk percobaan gagal; kosongkan percobaan yang tidak dilakukan. Jarak sah terjauh menjadi prestasi ' . $kJarak['nama'] . ', lalu poinnya dihitung dari tabel skor saat tersimpan. Bila semua X, keterangan NM terisi sendiri.',
     $jenis === JenisHasil::POIN  => 'Tulis poin akhir berupa angka bulat, misalnya 1250.',
     default                       => 'Tulis prestasi tiap komponen: waktu lari seperti 7,00 dan jarak dalam meter seperti 4,25. Poinnya dihitung dari tabel skor saat tersimpan.',
 };
@@ -150,16 +162,42 @@ $isiApa = match ($jenis) {
 
 // Ponsel (F17-08): kotak angka lebih tinggi dan huruf lebih besar; `$kelasAngkaDasar` tanpa tinggi untuk kotak kecil.
 $kelasAngkaDasar = 'block min-w-0 rounded-lg border border-gray-300 bg-white px-1 text-center font-bold text-gray-900 tabular-nums placeholder:font-normal placeholder:text-gray-400 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 aria-[invalid=true]:border-red-500 aria-[invalid=true]:bg-red-50 data-terpindai:border-primary-500 data-terpindai:bg-primary-50 data-terpindai:ring-2 data-terpindai:ring-primary-200';
-$kelasAngka = 'h-12 w-full text-xl sm:h-11 sm:text-lg ' . $kelasAngkaDasar;
+$kelasAngka = 'h-12 w-full text-xl sm:h-11 sm:text-lg lg:h-9 lg:text-base ' . $kelasAngkaDasar;
 $kelasTeks  = 'block h-12 w-full min-w-0 rounded-lg border border-gray-300 bg-white ps-2 pe-7 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 data-terpindai:border-primary-500 data-terpindai:bg-primary-50 data-terpindai:ring-2 data-terpindai:ring-primary-200 sm:h-11 sm:text-sm';
-$kelasTampil = 'flex h-11 items-center justify-center rounded-lg bg-gray-100 px-1 text-base font-bold text-gray-900 tabular-nums';
-$label      = 'block truncate text-xs font-semibold text-gray-600';
+// Pilihan Keterangan di kartu; di tabel laptop lebih pendek (F17-34).
+$kelasPilih = $kelasTeks . ' lg:h-9';
+$kelasTampil = 'flex h-11 items-center justify-center rounded-lg bg-gray-100 px-1 text-base font-bold text-gray-900 tabular-nums lg:h-9';
+// Judul kotak di kartu; di tabel laptop judulnya di kepala kolom, jadi hanya untuk pembaca layar.
+$label      = 'block truncate text-xs font-semibold text-gray-600 lg:sr-only';
 $judulKotak = ['lintasan' => CaraStart::label($lintasan ? 'Lintasan' : 'Urutan'), 'peringkat' => Istilah::web('peringkat'), 'urutan_tiba' => 'Kedatangan'];
+$judulPrestasi = match (true) {
+    $jenis === JenisHasil::WAKTU                    => Istilah::web('waktu') . ' (detik)',
+    $jenis === JenisHasil::JARAK && ! $tinggi       => 'Terbaik (m)',
+    $jenis === JenisHasil::JARAK                    => Istilah::web('prestasi') . ' (m)',
+    $jenis === JenisHasil::MULTI                    => 'Total',
+    default                                         => Istilah::web('poin'),
+};
+// Lebar sel tabel laptop (F17-34, K360 butir 4): sama di kepala dan semua baris supaya kolomnya sejajar.
+$sel = [
+    'no'           => 'lg:w-8 lg:shrink-0',
+    'lintasan'     => 'lg:w-16 lg:shrink-0',
+    'bib'          => 'lg:w-16 lg:shrink-0',
+    'nama'         => 'lg:w-0 lg:min-w-40 lg:flex-1',
+    'peringkat'    => 'lg:w-16 lg:shrink-0',
+    'urutan_tiba'  => 'lg:w-20 lg:shrink-0',
+    'prestasi'     => 'lg:w-28 lg:shrink-0',
+    'keterangan'   => 'lg:w-44 lg:shrink-0',
+    'percobaan'    => 'lg:w-28 lg:shrink-0',
+    'tinggi'       => 'lg:w-14 lg:shrink-0',
+    'tinggiKosong' => 'lg:w-40 lg:shrink-0',
+    'komponen'     => 'lg:w-28 lg:shrink-0',
+];
 // Satu kotak angka lapangan (lintasan, peringkat, kedatangan) di kartu.
 // Babak berperingkat gabungan (F17-07, K336): peringkat dihitung sistem, kotaknya hanya dibaca.
-$kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi): string => '<div class="min-w-0">'
+// Di tabel laptop kolom Lintasan di depan BIB dan nama (`lg:-order-3`).
+$kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi): string => '<div class="min-w-0 ' . $sel[$kotak] . ($kotak === 'lintasan' ? ' lg:-order-3' : '') . '">'
     . '<label for="' . $awal . '-' . $kotak . '" class="' . $label . ' text-center">' . $judulKotak[$kotak] . '</label>'
-    . '<input type="text" id="' . $awal . '-' . $kotak . '" name="' . $dasar . '[' . $kotak . ']" value="' . esc($isi, 'attr') . '" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="3" placeholder="–" class="' . $kelasAngka . ($gabungan && $kotak === 'peringkat' ? ' bg-gray-100 read-only:bg-gray-100' : '') . '" data-isian-wasit="' . $kotak . '"' . ($gabungan && $kotak === 'peringkat' ? ' readonly tabindex="-1" title="Dihitung sistem dari prestasi semua heat" data-peringkat-otomatis' : '') . '>'
+    . '<input type="text" id="' . $awal . '-' . $kotak . '" name="' . $dasar . '[' . $kotak . ']" value="' . esc($isi, 'attr') . '" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next" maxlength="3" placeholder="–" class="' . $kelasAngka . ($gabungan && $kotak === 'peringkat' ? ' bg-gray-100 read-only:bg-gray-100' : '') . '" data-isian-wasit="' . $kotak . '" data-kolom="' . $kotak . '"' . ($gabungan && $kotak === 'peringkat' ? ' readonly tabindex="-1" title="Dihitung sistem dari prestasi semua heat" data-peringkat-otomatis' : '') . '>'
     . '</div>';
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
@@ -288,12 +326,9 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                             <?php if (($pindaiBelumSiap ?? null) !== null) : ?>
                                 <p class="mt-1 text-sm text-gray-700" data-pindai-belum-siap><?= esc($pindaiBelumSiap) ?></p>
                             <?php else : ?>
-                                <p class="mt-1 text-sm text-gray-700">Potret atau pilih foto lembar rekap <?= esc($sebutan) ?><?= $s['foto'] === [] ? '' : ', atau pindai foto lembar juri di atas' ?>. Hasilnya hanya mengisi kotak di layar; periksa dengan lembarnya, lalu tekan Simpan.</p>
+                                <p class="mt-1 text-sm text-gray-700">Ambil foto atau pilih foto lembar rekap <?= esc($sebutan) ?><?= $s['foto'] === [] ? '' : ', atau pindai foto lembar juri di atas' ?>. Hasilnya hanya mengisi kotak di layar; periksa dengan lembarnya, lalu tekan Simpan.</p>
                                 <div class="mt-2 flex flex-wrap gap-2">
-                                    <label class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-primary-700 px-4 text-sm font-semibold text-white hover:bg-primary-800 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600 has-disabled:cursor-wait has-disabled:opacity-60">
-                                        <?= ikon('camera', 'size-4 shrink-0') ?>Potret atau pilih foto
-                                        <input type="file" accept="image/*,.heic,.heif" class="sr-only" data-pindai-berkas data-ukuran-maksimal="<?= FotoLembarJuri::BATAS_BITA ?>">
-                                    </label>
+                                    <?= view('admin/juri/_pilih_foto', ['id' => 'pindai-' . $n, 'atribut' => ['data-pindai-berkas' => ''], 'label' => 'untuk dipindai'], ['saveData' => false]) ?>
                                     <?php foreach ($s['foto'] as $i => $f) : ?>
                                         <?= komponen('tombol', ['label' => 'Pindai foto ' . ($i + 1), 'varian' => 'kedua', 'ikon' => 'scan-text', 'atribut' => ['data-pindai-foto' => (string) $f['id']]]) ?>
                                     <?php endforeach ?>
@@ -328,7 +363,55 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                     <span id="angin-<?= $n ?>-bantu" class="text-xs text-gray-600">Tidak wajib. Contoh +1,2, -0,7, atau NWI.</span>
                                 </div>
                             <?php endif ?>
-                            <ol class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:group-data-[panel-foto=kanan]/wasit:grid-cols-1 lg:group-data-[panel-foto=kiri]/wasit:grid-cols-1 2xl:group-data-[panel-foto=kanan]/wasit:grid-cols-2 2xl:group-data-[panel-foto=kiri]/wasit:grid-cols-2" aria-label="<?= $beregu ? 'Regu' : 'Atlet' ?> <?= esc($nama, 'attr') ?>">
+                            <?php
+                            // Tabel di laptop (F17-34, K360 butir 4): kepala kolom selebar sel baris.
+                            $jumlahCoba = max([0, ...array_map(static fn (array $p): int => count($p['percobaan_teks']), $s['peserta'])]);
+                            $kolom      = [['No', 'no', '']];
+                            if (in_array('lintasan', $lapangan, true)) {
+                                $kolom[] = [$judulKotak['lintasan'], 'lintasan', 'lintasan'];
+                            }
+                            if (! $beregu) {
+                                $kolom[] = [Istilah::web('bib'), 'bib', ''];
+                            }
+                            $kolom[] = [$beregu ? 'Regu' : 'Nama dan sekolah', 'nama', ''];
+                            if (! $sebaris) {
+                                foreach (array_diff($lapangan, ['lintasan']) as $k) {
+                                    $kolom[] = [$judulKotak[$k], $k, $k];
+                                }
+                            }
+                            if ($tinggi) {
+                                if ($ketinggian === []) {
+                                    $kolom[] = ['Ketinggian', 'tinggiKosong', ''];
+                                }
+                                foreach ($ketinggian as $cm) {
+                                    $kolom[] = [LompatTinggi::tulisTinggi($cm), 'tinggi', 't' . $cm];
+                                }
+                            } elseif ($jenis === JenisHasil::JARAK || $kJarak !== null) {
+                                for ($i = 0; $i < $jumlahCoba; $i++) {
+                                    $kolom[] = ['P' . ($i + 1) . ($anginCoba ? ' · angin' : ''), 'percobaan', 'p' . $i];
+                                }
+                                if ($kJarak !== null) {
+                                    $kolom[] = ['Poin', 'komponen', 'k-' . $kJarak['kode']];
+                                }
+                            } elseif ($jenis === JenisHasil::MULTI) {
+                                foreach ($komponen as $k) {
+                                    $kolom[] = [$k['nama'], 'komponen', 'k-' . $k['kode']];
+                                }
+                            }
+                            if ($sebaris) {
+                                $kolom[] = [$judulKotak['peringkat'], 'peringkat', 'peringkat'];
+                            }
+                            $kolom[] = [$judulPrestasi, 'prestasi', 'prestasi'];
+                            $kolom[] = ['Keterangan', 'keterangan', 'keterangan'];
+                            ?>
+                            <div class="lg:overflow-x-auto lg:rounded-xl lg:border lg:border-gray-200" data-tabel-wasit>
+                                <div class="lg:min-w-max">
+                                    <div class="hidden border-b border-gray-200 bg-gray-50 py-1.5 ps-3 pe-2 text-xs font-semibold text-gray-600 lg:flex lg:items-end lg:gap-2" aria-hidden="true" data-kepala-tabel>
+                                        <?php foreach ($kolom as [$teks, $lebar, $kunci]) : ?>
+                                            <span class="<?= $sel[$lebar] ?> truncate rounded px-0.5 data-sorot:bg-primary-100 data-sorot:text-primary-900 <?= $lebar === 'nama' ? '' : 'text-center' ?>"<?= $kunci === '' ? '' : ' data-kolom-judul="' . esc($kunci, 'attr') . '"' ?> title="<?= esc($teks, 'attr') ?>"><?= esc($teks) ?></span>
+                                        <?php endforeach ?>
+                                    </div>
+                            <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-2 lg:block lg:divide-y lg:divide-gray-200" aria-label="<?= $beregu ? 'Regu' : 'Atlet' ?> <?= esc($nama, 'attr') ?>">
                                 <?php foreach (array_values($s['peserta']) as $urut => $p) : ?>
                                     <?php
                                     $id     = $p['id'];
@@ -345,22 +428,23 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                     $judul  = $beregu ? Regu::label(explode(':', (string) $p['kunci'], 3)[2] ?? '') : $p['nama'];
                                     $bib    = $beregu ? '' : (string) ($p['nomor_dada'] ?? '');
                                     ?>
-                                    <li id="kartu-<?= $id ?>" class="rounded-xl border-2 border-gray-200 bg-white p-2.5 data-[keadaan=berubah]:border-oranye-300 data-[keadaan=galat]:border-red-500 data-[keadaan=tersimpan]:border-green-300"
+                                    <li id="kartu-<?= $id ?>" class="rounded-xl border-2 border-gray-200 bg-white p-3 data-[keadaan=berubah]:border-oranye-300 data-[keadaan=galat]:border-red-500 data-[keadaan=tersimpan]:border-green-300 sm:p-2.5 lg:rounded-none lg:border-0 lg:border-s-4 lg:p-0 lg:focus-within:bg-primary-50/60"
                                         data-kartu-wasit="<?= $id ?>" data-cari="<?= esc(mb_strtolower(trim($bib . ' ' . $judul . ' ' . $p['sekolah'])), 'attr') ?>" data-keadaan="<?= $salah === null ? 'awal' : 'galat' ?>" aria-labelledby="<?= $awal ?>-nama">
                                         <input type="hidden" name="<?= $dasar ?>[versi]" value="<?= $p['versi'] ?>" data-versi>
-                                        <div class="flex items-start gap-2">
-                                            <span class="w-6 shrink-0 pt-0.5 text-end text-sm font-bold text-gray-500 tabular-nums" data-nomor-urut><?= $urut + 1 ?>.</span>
-                                            <div class="min-w-0 flex-1">
-                                                <p id="<?= $awal ?>-nama" class="leading-snug font-bold break-words text-gray-900"><?= esc($judul) ?></p>
-                                                <p class="truncate text-sm text-gray-600" title="<?= esc($p['sekolah'], 'attr') ?>"><?= esc($p['sekolah']) ?></p>
+                                        <div class="lg:flex lg:items-center lg:gap-2 lg:py-1 lg:ps-2 lg:pe-2" data-baris-tabel>
+                                        <div class="flex items-start gap-2 lg:contents">
+                                            <span class="w-6 shrink-0 pt-0.5 text-end text-sm font-bold text-gray-500 tabular-nums <?= $sel['no'] ?> lg:-order-4 lg:pt-0 lg:text-center" data-nomor-urut><?= $urut + 1 ?>.</span>
+                                            <div class="min-w-0 flex-1 <?= $sel['nama'] ?> lg:-order-1">
+                                                <p id="<?= $awal ?>-nama" class="text-lg leading-snug font-bold break-words text-gray-900 sm:text-base lg:text-sm"><?= esc($judul) ?></p>
+                                                <p class="truncate text-sm text-gray-600 lg:text-xs" title="<?= esc($p['sekolah'], 'attr') ?>"><?= esc($p['sekolah']) ?></p>
                                             </div>
-                                            <?php if ($bib !== '') : ?>
-                                                <p class="shrink-0 text-end leading-tight"><span class="block text-[10px] font-semibold text-gray-500 uppercase"><?= esc(Istilah::web('bib')) ?></span><span class="block text-lg font-extrabold text-primary-900 tabular-nums" data-bib><?= esc($bib) ?></span></p>
+                                            <?php if (! $beregu) : ?>
+                                                <p class="shrink-0 text-end leading-tight <?= $sel['bib'] ?> lg:-order-2 lg:text-center<?= $bib === '' ? ' hidden lg:block' : '' ?>"><span class="block text-[10px] font-semibold text-gray-500 uppercase lg:sr-only"><?= esc(Istilah::web('bib')) ?></span><span class="block text-lg font-extrabold text-primary-900 tabular-nums lg:text-base" data-bib><?= esc($bib) ?></span></p>
                                             <?php endif ?>
                                         </div>
 
                                         <?php if (! $sebaris) : ?>
-                                            <div class="mt-2 grid <?= count($lapangan) === 3 ? 'grid-cols-3' : 'grid-cols-2' ?> gap-2">
+                                            <div class="mt-2 grid <?= count($lapangan) === 3 ? 'grid-cols-3' : 'grid-cols-2' ?> gap-2 lg:contents">
                                                 <?php foreach ($lapangan as $kotak) : ?>
                                                     <?= $kotakAngka($kotak, $awal, $dasar, $angka($kotak)) ?>
                                                 <?php endforeach ?>
@@ -368,71 +452,75 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                         <?php endif ?>
 
                                         <?php if ($tinggi) : ?>
-                                            <fieldset class="mt-2">
-                                                <legend class="<?= $label ?>">Ketinggian (O/X/P)</legend>
+                                            <div class="mt-2 lg:contents" role="group" aria-labelledby="<?= $awal ?>-judul-tinggi">
+                                                <p id="<?= $awal ?>-judul-tinggi" class="<?= $label ?>">Ketinggian (O/X/P)</p>
                                                 <?php if ($ketinggian === []) : ?>
-                                                    <p class="text-xs text-gray-600">Isi daftar ketinggian di atas dulu.</p>
+                                                    <p class="text-xs text-gray-600 <?= $sel['tinggiKosong'] ?>">Isi daftar ketinggian di atas dulu.</p>
                                                 <?php else : ?>
-                                                    <div class="grid grid-cols-4 gap-1.5">
+                                                    <div class="grid grid-cols-4 gap-1.5 lg:contents">
                                                         <?php foreach ($ketinggian as $cm) : ?>
                                                             <?php $tanda = is_array($isi['ketinggian'] ?? null) && is_string($isi['ketinggian'][$cm] ?? null) ? $isi['ketinggian'][$cm] : ($p['ketinggian'][$cm] ?? ''); ?>
-                                                            <div class="min-w-0">
-                                                                <label for="<?= $awal ?>-t<?= $cm ?>" class="block text-center text-[11px] font-semibold text-gray-600 tabular-nums"><?= esc(LompatTinggi::tulisTinggi($cm)) ?></label>
-                                                                <input type="text" id="<?= $awal ?>-t<?= $cm ?>" name="<?= $dasar ?>[ketinggian][<?= $cm ?>]" value="<?= esc($tanda, 'attr') ?>" autocomplete="off" autocapitalize="characters" maxlength="3" placeholder="–" class="<?= $kelasAngkaDasar ?> h-10 w-full text-base uppercase" data-isian-wasit="ketinggian" data-tinggi="<?= $cm ?>">
+                                                            <div class="min-w-0 <?= $sel['tinggi'] ?>">
+                                                                <label for="<?= $awal ?>-t<?= $cm ?>" class="block text-center text-[11px] font-semibold text-gray-600 tabular-nums lg:sr-only"><?= esc(LompatTinggi::tulisTinggi($cm)) ?></label>
+                                                                <input type="text" id="<?= $awal ?>-t<?= $cm ?>" name="<?= $dasar ?>[ketinggian][<?= $cm ?>]" value="<?= esc($tanda, 'attr') ?>" autocomplete="off" autocapitalize="characters" enterkeyhint="next" maxlength="3" placeholder="–" class="<?= $kelasAngkaDasar ?> h-11 w-full text-base uppercase lg:h-9" data-isian-wasit="ketinggian" data-tinggi="<?= $cm ?>" data-kolom="t<?= $cm ?>">
                                                             </div>
                                                         <?php endforeach ?>
                                                     </div>
                                                 <?php endif ?>
-                                            </fieldset>
+                                            </div>
                                         <?php elseif ($jenis === JenisHasil::JARAK || $kJarak !== null) : ?>
-                                            <fieldset class="mt-2">
-                                                <legend class="<?= $label ?>"><?= $kJarak === null ? '' : esc($kJarak['nama']) . ': ' ?>Percobaan (meter)</legend>
-                                                <div class="grid grid-cols-3 gap-2">
+                                            <div class="mt-2 lg:contents" role="group" aria-labelledby="<?= $awal ?>-judul-coba">
+                                                <p id="<?= $awal ?>-judul-coba" class="<?= $label ?>"><?= $kJarak === null ? '' : esc($kJarak['nama']) . ': ' ?>Percobaan (meter)</p>
+                                                <div class="grid grid-cols-3 gap-2 lg:contents">
                                                     <?php foreach ($p['percobaan_teks'] as $i => $teks) : ?>
                                                         <?php $teks = is_array($isi['percobaan'] ?? null) && is_string($isi['percobaan'][$i] ?? null) ? $isi['percobaan'][$i] : $teks; ?>
-                                                        <div class="flex min-w-0 gap-1">
-                                                            <label for="<?= $awal ?>-p<?= $i ?>" class="sr-only">Percobaan <?= $i + 1 ?></label>
-                                                            <input type="text" id="<?= $awal ?>-p<?= $i ?>" name="<?= $dasar ?>[percobaan][]" value="<?= esc($teks, 'attr') ?>" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="<?= $i + 1 ?>" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11" data-isian-wasit="percobaan" data-percobaan="<?= $i ?>">
-                                                            <button type="button" hidden class="h-11 w-8 shrink-0 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 aria-pressed:border-red-600 aria-pressed:bg-red-600 aria-pressed:text-white" data-tombol-gagal="<?= $awal ?>-p<?= $i ?>" aria-pressed="<?= strtoupper($teks) === 'X' ? 'true' : 'false' ?>" aria-label="Percobaan <?= $i + 1 ?> gagal">X</button>
+                                                        <div class="min-w-0 <?= $sel['percobaan'] ?>">
+                                                            <div class="flex min-w-0 gap-1">
+                                                                <label for="<?= $awal ?>-p<?= $i ?>" class="sr-only">Percobaan <?= $i + 1 ?></label>
+                                                                <input type="text" id="<?= $awal ?>-p<?= $i ?>" name="<?= $dasar ?>[percobaan][]" value="<?= esc($teks, 'attr') ?>" inputmode="decimal" autocomplete="off" enterkeyhint="next" maxlength="6" placeholder="<?= $i + 1 ?>" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11 lg:h-9" data-isian-wasit="percobaan" data-percobaan="<?= $i ?>" data-kolom="p<?= $i ?>">
+                                                                <?php // Di papan ketik cukup ketik X, jadi tombolnya tidak ikut Tab (F17-34). ?>
+                                                                <button type="button" hidden tabindex="-1" class="h-12 w-11 shrink-0 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 aria-pressed:border-red-600 aria-pressed:bg-red-600 aria-pressed:text-white sm:h-11 sm:w-8 lg:h-9" data-tombol-gagal="<?= $awal ?>-p<?= $i ?>" aria-pressed="<?= strtoupper($teks) === 'X' ? 'true' : 'false' ?>" aria-label="Percobaan <?= $i + 1 ?> gagal">X</button>
+                                                            </div>
+                                                            <?php if ($anginCoba && array_key_exists($i, $p['angin_teks'])) : ?>
+                                                                <?php $teksAngin = is_array($isi['angin'] ?? null) && is_string($isi['angin'][$i] ?? null) ? $isi['angin'][$i] : $p['angin_teks'][$i]; ?>
+                                                                <label for="<?= $awal ?>-a<?= $i ?>" class="mt-1 block truncate text-center text-[11px] font-semibold text-gray-600 lg:sr-only">Angin <?= $i + 1 ?></label>
+                                                                <input type="text" id="<?= $awal ?>-a<?= $i ?>" name="<?= $dasar ?>[angin][]" value="<?= esc($teksAngin, 'attr') ?>" autocomplete="off" enterkeyhint="next" maxlength="5" placeholder="+1,2" class="<?= $kelasAngkaDasar ?> h-11 w-full text-sm sm:h-9 lg:mt-1 lg:h-8 lg:text-xs" data-isian-wasit="angin" data-angin="<?= $i ?>" data-kolom="a<?= $i ?>">
+                                                            <?php endif ?>
                                                         </div>
                                                     <?php endforeach ?>
-                                                    <?php if ($anginCoba) : ?>
-                                                        <?php foreach ($p['angin_teks'] as $i => $teksAngin) : ?>
-                                                            <?php $teksAngin = is_array($isi['angin'] ?? null) && is_string($isi['angin'][$i] ?? null) ? $isi['angin'][$i] : $teksAngin; ?>
-                                                            <div class="min-w-0">
-                                                                <label for="<?= $awal ?>-a<?= $i ?>" class="block truncate text-center text-[11px] font-semibold text-gray-600">Angin <?= $i + 1 ?></label>
-                                                                <input type="text" id="<?= $awal ?>-a<?= $i ?>" name="<?= $dasar ?>[angin][]" value="<?= esc($teksAngin, 'attr') ?>" autocomplete="off" maxlength="5" placeholder="+1,2" class="<?= $kelasAngkaDasar ?> h-9 w-full text-sm" data-isian-wasit="angin" data-angin="<?= $i ?>">
-                                                            </div>
-                                                        <?php endforeach ?>
-                                                    <?php endif ?>
+                                                    <?php for ($i = count($p['percobaan_teks']); $i < $jumlahCoba; $i++) : ?>
+                                                        <div class="hidden <?= $sel['percobaan'] ?> lg:block" aria-hidden="true"></div>
+                                                    <?php endfor ?>
                                                 </div>
                                                 <?php if ($kJarak !== null) : ?>
                                                     <?php $r = $p['rincian'][0] ?? null; ?>
-                                                    <?php if ($tanpaCoba) : ?>
-                                                        <label for="<?= $awal ?>-<?= esc($kJarak['kode'], 'attr') ?>" class="<?= $label ?> mt-2"><?= esc($kJarak['nama']) ?> tanpa percobaan (m)</label>
-                                                        <input type="text" id="<?= $awal ?>-<?= esc($kJarak['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($kJarak['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$kJarak['kode']] ?? null) ? $isi['komponen'][$kJarak['kode']] : ($p['rincian_isian'][$kJarak['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="4,25" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11" data-isian-wasit="komponen">
-                                                    <?php endif ?>
-                                                    <p class="mt-1 text-xs text-gray-600" data-poin-komponen="0"><?= $r === null || $r['prestasi'] === '' ? '' : esc($r['poin'] . ' poin' . ($r['luar'] !== null ? ', di luar tabel' : '')) ?></p>
+                                                    <div class="min-w-0 <?= $sel['komponen'] ?>">
+                                                        <?php if ($tanpaCoba) : ?>
+                                                            <label for="<?= $awal ?>-<?= esc($kJarak['kode'], 'attr') ?>" class="<?= $label ?> mt-2"><?= esc($kJarak['nama']) ?> tanpa percobaan (m)</label>
+                                                            <input type="text" id="<?= $awal ?>-<?= esc($kJarak['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($kJarak['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$kJarak['kode']] ?? null) ? $isi['komponen'][$kJarak['kode']] : ($p['rincian_isian'][$kJarak['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" enterkeyhint="next" maxlength="8" placeholder="4,25" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11 lg:h-9" data-isian-wasit="komponen" data-jenis-komponen="jarak" data-kolom="k-<?= esc($kJarak['kode'], 'attr') ?>">
+                                                        <?php endif ?>
+                                                        <p class="mt-1 text-xs text-gray-600 lg:text-center" data-poin-komponen="0"><?= $r === null || $r['prestasi'] === '' ? '' : esc($r['poin'] . ' poin' . ($r['luar'] !== null ? ', di luar tabel' : '')) ?></p>
+                                                    </div>
                                                 <?php endif ?>
-                                            </fieldset>
+                                            </div>
                                         <?php elseif ($jenis === JenisHasil::MULTI) : ?>
-                                            <div class="mt-2 grid grid-cols-2 gap-2">
+                                            <div class="mt-2 grid grid-cols-2 gap-2 lg:contents">
                                                 <?php foreach ($komponen as $i => $k) : ?>
                                                     <?php $r = $p['rincian'][$i] ?? null; ?>
-                                                    <div class="min-w-0">
+                                                    <div class="min-w-0 <?= $sel['komponen'] ?>">
                                                         <label for="<?= $awal ?>-<?= esc($k['kode'], 'attr') ?>" class="<?= $label ?>"><?= esc($k['nama']) ?></label>
-                                                        <input type="text" id="<?= $awal ?>-<?= esc($k['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($k['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$k['kode']] ?? null) ? $isi['komponen'][$k['kode']] : ($p['rincian_isian'][$k['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="<?= $k['jenis'] === JenisHasil::WAKTU ? '7,00' : '4,25' ?>" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11" data-isian-wasit="komponen">
-                                                        <p class="text-xs text-gray-600" data-poin-komponen="<?= $i ?>"><?= $r === null || $r['prestasi'] === '' ? '' : esc($r['poin'] . ' poin' . ($r['luar'] !== null ? ', di luar tabel' : '')) ?></p>
+                                                        <input type="text" id="<?= $awal ?>-<?= esc($k['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($k['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$k['kode']] ?? null) ? $isi['komponen'][$k['kode']] : ($p['rincian_isian'][$k['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" enterkeyhint="next" maxlength="8" placeholder="<?= $k['jenis'] === JenisHasil::WAKTU ? '7,00' : '4,25' ?>" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11 lg:h-9" data-isian-wasit="komponen" data-jenis-komponen="<?= esc((string) $k['jenis'], 'attr') ?>" data-kolom="k-<?= esc($k['kode'], 'attr') ?>">
+                                                        <p class="text-xs text-gray-600 lg:text-center" data-poin-komponen="<?= $i ?>"><?= $r === null || $r['prestasi'] === '' ? '' : esc($r['poin'] . ' poin' . ($r['luar'] !== null ? ', di luar tabel' : '')) ?></p>
                                                     </div>
                                                 <?php endforeach ?>
                                             </div>
                                         <?php endif ?>
 
-                                        <div class="mt-2 grid gap-2 <?= $sebaris ? 'grid-cols-[3.75rem_minmax(0,1fr)_minmax(0,1.4fr)]' : 'grid-cols-2' ?>">
+                                        <div class="mt-2 grid gap-2 <?= $sebaris ? 'grid-cols-[3.75rem_minmax(0,1fr)_minmax(0,1.4fr)]' : 'grid-cols-2' ?> lg:contents">
                                             <?php if ($sebaris) : ?>
                                                 <?= $kotakAngka('peringkat', $awal, $dasar, $angka('peringkat')) ?>
                                             <?php endif ?>
-                                            <div class="min-w-0">
+                                            <div class="min-w-0 <?= $sel['prestasi'] ?>">
                                                 <?php if ($jenis === JenisHasil::JARAK && ! $tanpaCoba && ! $tinggi) : ?>
                                                     <span class="<?= $label ?> text-center" id="<?= $awal ?>-terbaik">Terbaik (m)</span>
                                                     <p class="<?= $kelasTampil ?>" aria-labelledby="<?= $awal ?>-terbaik" data-terbaik><?= $p['prestasi'] === null ? '–' : esc($p['prestasi_teks']) ?></p>
@@ -440,21 +528,17 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                     <span class="<?= $label ?> text-center" id="<?= $awal ?>-terbaik">Total</span>
                                                     <p class="<?= $kelasTampil ?>" aria-labelledby="<?= $awal ?>-terbaik" data-terbaik data-nilai="<?= $p['prestasi'] === null ? '' : (int) $p['prestasi'] ?>"><?= $p['prestasi'] === null ? '–' : esc($p['prestasi_teks']) . ' poin' ?></p>
                                                 <?php else : ?>
-                                                    <label for="<?= $awal ?>-prestasi" class="<?= $label ?> text-center"><?= match (true) {
-                                                        $jenis === JenisHasil::WAKTU => esc(Istilah::web('waktu')) . ' (detik)',
-                                                        $jenis === JenisHasil::JARAK => esc(Istilah::web('prestasi')) . ' (m)',
-                                                        default                      => esc(Istilah::web('poin')),
-                                                    } ?></label>
-                                                    <input type="text" id="<?= $awal ?>-prestasi" name="<?= $dasar ?>[prestasi]" value="<?= esc($nilai('prestasi', $p['prestasi_isian']), 'attr') ?>" inputmode="<?= $jenis === JenisHasil::POIN ? 'numeric' : 'decimal' ?>" autocomplete="off" maxlength="10" placeholder="<?= match (true) {
+                                                    <label for="<?= $awal ?>-prestasi" class="<?= $label ?> text-center"><?= esc($jenis === JenisHasil::JARAK ? Istilah::web('prestasi') . ' (m)' : $judulPrestasi) ?></label>
+                                                    <input type="text" id="<?= $awal ?>-prestasi" name="<?= $dasar ?>[prestasi]" value="<?= esc($nilai('prestasi', $p['prestasi_isian']), 'attr') ?>" inputmode="<?= $jenis === JenisHasil::POIN ? 'numeric' : 'decimal' ?>" autocomplete="off" enterkeyhint="next" maxlength="10" placeholder="<?= match (true) {
                                                         $jenis === JenisHasil::WAKTU => $tangan ? '12,4' : '12,34',
                                                         $jenis === JenisHasil::JARAK => '3,45',
                                                         default                      => '1250',
-                                                    } ?>" class="<?= $kelasAngka ?>" data-isian-wasit="prestasi">
+                                                    } ?>" class="<?= $kelasAngka ?>" data-isian-wasit="prestasi" data-kolom="prestasi">
                                                 <?php endif ?>
                                             </div>
-                                            <div class="min-w-0">
+                                            <div class="min-w-0 <?= $sel['keterangan'] ?>">
                                                 <label for="<?= $awal ?>-keterangan" class="<?= $label ?>">Keterangan</label>
-                                                <select id="<?= $awal ?>-keterangan" name="<?= $dasar ?>[keterangan]" class="<?= $kelasTeks ?>" data-isian-wasit="keterangan">
+                                                <select id="<?= $awal ?>-keterangan" name="<?= $dasar ?>[keterangan]" class="<?= $kelasPilih ?>" data-isian-wasit="keterangan" data-kolom="keterangan">
                                                     <option value="">Ada prestasi</option>
                                                     <?php foreach (Peringkat::pilihan(Peringkat::jenisKeterangan($nomor)) as $kode => $arti) : ?>
                                                         <option value="<?= $kode ?>"<?= $nilai('keterangan', (string) $p['keterangan']) === $kode ? ' selected' : '' ?>><?= esc(Istilah::kode($kode)) ?> – <?= esc($arti) ?></option>
@@ -462,15 +546,18 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                 </select>
                                             </div>
                                         </div>
+                                        </div>
                                         <?php if ($tanpaCoba) : ?>
-                                            <p class="mt-1 text-xs text-gray-600">Prestasi ini diisi di halaman hasil tanpa percobaan. Bila percobaan diisi, prestasinya dihitung dari percobaan.</p>
+                                            <p class="mt-1 text-xs text-gray-600 lg:mx-2 lg:mb-1 lg:max-w-3xl">Prestasi ini diisi di halaman hasil tanpa percobaan. Bila percobaan diisi, prestasinya dihitung dari percobaan.</p>
                                         <?php endif ?>
 
-                                        <p class="mt-2 flex items-start gap-1.5 rounded-lg bg-yellow-100 px-2 py-1 text-sm font-semibold text-yellow-900" data-tanda-sama hidden><?= ikon('triangle-alert', 'mt-0.5 size-4 shrink-0') ?><span><?= esc(UrutPeringkat::TANDA_SAMA) ?></span></p>
-                                        <p class="mt-2 min-h-5 text-sm font-medium text-red-700" data-galat-kartu<?= $salah === null ? ' hidden' : '' ?>><?= $salah === null ? '' : esc($salah) ?></p>
+                                        <p class="mt-2 flex items-start gap-1.5 rounded-lg bg-yellow-100 px-2 py-1 text-sm font-semibold text-yellow-900 lg:mx-2 lg:mt-0 lg:mb-1 lg:max-w-3xl" data-tanda-sama hidden><?= ikon('triangle-alert', 'mt-0.5 size-4 shrink-0') ?><span><?= esc(UrutPeringkat::TANDA_SAMA) ?></span></p>
+                                        <p class="mt-2 min-h-5 text-sm font-medium text-red-700 lg:mx-2 lg:mt-0 lg:mb-1 lg:max-w-3xl" data-galat-kartu<?= $salah === null ? ' hidden' : '' ?>><?= $salah === null ? '' : esc($salah) ?></p>
                                     </li>
                                 <?php endforeach ?>
                             </ol>
+                                </div>
+                            </div>
                             <?php // Ponsel (F17-08): bilah Simpan menempel di atas menu bawah selama heat ini di layar. ?>
                             <div class="sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-gray-200 bg-gray-50/95 p-2 shadow-angkat sm:gap-y-2 sm:p-3 backdrop-blur-sm lg:bottom-2" data-bilah-simpan>
                                 <?php // Bantu urut peringkat (F15-27): tersembunyi tanpa skrip. ?>

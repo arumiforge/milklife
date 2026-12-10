@@ -42,7 +42,7 @@
  *   dibaca, tanpa tombol bantu dan tanpa dialog peringkat berbeda. Setelah
  *   simpan, peringkat semua kartu babak diisi ulang dari `peringkat_babak`.
  * - Pindai lembar (F17-08): panel `[data-pindai-seri]` per heat. Foto baru
- *   (`[data-pindai-berkas]`) atau foto lembar juri (`[data-pindai-foto]`)
+ *   (`[data-pindai-berkas]`: Ambil foto dan Pilih dari galeri, F17-34) atau foto lembar juri (`[data-pindai-foto]`)
  *   dikirim ke `<aksi formulir>/pindai` (batas `BATAS_PINDAI`). Jawaban
  *   `baris` {id: {lintasan, peringkat, urutan_tiba, prestasi, percobaan,
  *   keterangan}} hanya mengisi kotak di layar: kotak yang berubah bertanda
@@ -55,6 +55,18 @@
  *   menuju kartu pertama. Dikosongkan: semua tampil dan heat yang terbuka
  *   kembali seperti sebelum mencari. Tautan `[data-lompat-ke]` membuka heat
  *   tujuannya.
+ * - Format otomatis (F17-34, K372): kotak prestasi, percobaan, dan komponen
+ *   (`data-jenis-komponen`) berisi angka saja diberi tanda saat ditinggalkan
+ *   dan sebelum Isi peringkat atau Simpan (`UrutPeringkat.formatAngka()`).
+ * - Tabel laptop (F17-34, K360 butir 4, mulai `lg`): satu kartu satu baris,
+ *   kotak bertanda `data-kolom`. Panah atas/bawah dan Enter (Shift+Enter ke
+ *   atas) pindah ke kolom yang sama di baris atas/bawah, Enter di baris
+ *   terakhir menuju tombol Simpan; panah kiri/kanan pindah kolom hanya bila
+ *   kursor di ujung teks; Tab mengikuti urutan biasa. Kolom aktif disorot di
+ *   kepala tabel (`[data-kolom-judul]`, `data-sorot`), baris aktif lewat CSS.
+ * - Ponsel (F17-34, K360 butir 3): Enter (Berikutnya, `enterkeyhint="next"`)
+ *   pindah ke kotak berikutnya, juga ke kartu atlet berikutnya, lalu ke
+ *   tombol Simpan; kotak terakhir bertuliskan Selesai.
  * - Peringatan sebelum meninggalkan halaman bila ada isian yang belum tersimpan.
  * - Tanpa skrip, tombol Simpan mengirim formulir biasa.
  */
@@ -169,6 +181,45 @@
         if (tombol) {
             tombol.setAttribute('aria-pressed', kotak.value.trim().toUpperCase() === 'X' ? 'true' : 'false');
         }
+    }
+
+    // Format otomatis isian angka saja (F17-34, K372): `010971` menjadi `01'09"71`.
+    // Server memformat lagi saat menyimpan (`IsianWasit::formatIsian()`).
+    function jenisKotak(kotak) {
+        var macam = kotak.getAttribute('data-isian-wasit');
+        if (macam === 'prestasi') {
+            return JENIS;
+        }
+        if (macam === 'percobaan') {
+            return 'jarak';
+        }
+        return macam === 'komponen' ? kotak.getAttribute('data-jenis-komponen') : null;
+    }
+
+    function formatKotak(kotak) {
+        var jenis = jenisKotak(kotak);
+        if (!U || !U.formatAngka || !jenis || kotak.readOnly) {
+            return false;
+        }
+        var baru = U.formatAngka(kotak.value, jenis, jenis === 'waktu' && kotak.getAttribute('data-isian-wasit') === 'prestasi' && TANGAN);
+        if (baru === kotak.value) {
+            return false;
+        }
+        kotak.value = baru;
+        return true;
+    }
+
+    // Format semua kotak satu atau beberapa heat sebelum diurutkan atau disimpan.
+    function formatSemua(daftarSeri) {
+        daftarSeri.forEach(function (seri) {
+            var berubah = false;
+            seri.form.querySelectorAll('[data-isian-wasit]').forEach(function (kotak) {
+                berubah = formatKotak(kotak) || berubah;
+            });
+            if (berubah) {
+                seri.salin();
+            }
+        });
     }
 
     function tandaiSalah(kartu, pesan) {
@@ -369,6 +420,7 @@
 
     Seri.prototype.isiPeringkat = function () {
         var kelompok = this.kelompok();
+        formatSemua(kelompok);
         var kartu = [];
         kelompok.forEach(function (seri) {
             kartu = kartu.concat(seri.kartu);
@@ -451,6 +503,7 @@
         if (this.sedang) {
             return;
         }
+        formatSemua(this.kelompok());
         var beda = U && dialogPeringkat && !GABUNGAN ? this.bedaPeringkat() : [];
         this.dikonfirmasi = false;
         if (beda.length === 0) {
@@ -739,7 +792,8 @@
             return;
         }
         panel.hidden = false;
-        var berkas = panel.querySelector('[data-pindai-berkas]');
+        // Dua kotak berkas (F17-34): Ambil foto (kamera ponsel) dan Pilih dari galeri.
+        var berkas = Array.prototype.slice.call(panel.querySelectorAll('[data-pindai-berkas]'));
         var tombol = Array.prototype.slice.call(panel.querySelectorAll('[data-pindai-foto]'));
         var status = panel.querySelector('[data-pindai-status]');
         var tidak = panel.querySelector('[data-pindai-tidak-cocok]');
@@ -755,9 +809,9 @@
 
         function kunci(ya) {
             sedang = ya;
-            if (berkas) {
-                berkas.disabled = ya;
-            }
+            berkas.forEach(function (b) {
+                b.disabled = ya;
+            });
             tombol.forEach(function (t) {
                 t.disabled = ya;
             });
@@ -783,9 +837,9 @@
                 selesai = true;
                 window.clearTimeout(pewaktu);
                 kunci(false);
-                if (berkas) {
-                    berkas.value = '';
-                }
+                berkas.forEach(function (b) {
+                    b.value = '';
+                });
                 if (isi === undefined) {
                     tulis('galat', 'Belum tersambung ke server atau pindaian terlalu lama. Isian di layar tidak berubah; coba lagi.');
                     return;
@@ -842,23 +896,23 @@
             }).then(akhiri);
         }
 
-        if (berkas) {
-            berkas.addEventListener('change', function () {
-                var f = berkas.files && berkas.files[0];
+        berkas.forEach(function (b) {
+            b.addEventListener('change', function () {
+                var f = b.files && b.files[0];
                 if (!f) {
                     return;
                 }
-                var maks = parseInt(berkas.getAttribute('data-ukuran-maksimal') || '0', 10);
+                var maks = parseInt(b.getAttribute('data-ukuran-maksimal') || '0', 10);
                 if (maks > 0 && f.size > maks) {
                     tulis('galat', 'Foto terlalu besar. Ukuran paling besar ' + Math.round(maks / 1048576) + ' MB.');
-                    berkas.value = '';
+                    b.value = '';
                     return;
                 }
                 var data = new FormData();
                 data.append('foto', f);
                 kirim(data);
             });
-        }
+        });
         tombol.forEach(function (t) {
             t.addEventListener('click', function () {
                 var data = new FormData();
@@ -912,6 +966,12 @@
         };
         form.addEventListener('input', catat);
         form.addEventListener('change', catat);
+        // Kotak ditinggalkan: isian angka saja langsung tampil berformat (F17-34).
+        form.addEventListener('focusout', function (peristiwa) {
+            if (peristiwa.target.matches && peristiwa.target.matches('[data-isian-wasit]') && formatKotak(peristiwa.target)) {
+                seri.salin();
+            }
+        });
 
         form.addEventListener('submit', function (peristiwa) {
             peristiwa.preventDefault();
@@ -941,6 +1001,159 @@
 
         return seri;
     });
+
+    // ---------- Tabel laptop dan Berikutnya di ponsel (F17-34, K360) ----------
+
+    (function () {
+        // Tabel mulai `lg` (64rem), sama dengan kelas `lg:` di admin/wasit/babak.php.
+        var layarLebar = typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 64rem)') : null;
+
+        function tabel() {
+            return !!(layarLebar && layarLebar.matches);
+        }
+
+        function bisaDiisi(kotak) {
+            return kotak && !kotak.readOnly && !kotak.disabled && !kotak.closest('[hidden]');
+        }
+
+        function kartuTerlihat(form) {
+            return Array.prototype.filter.call(form.querySelectorAll('[data-kartu-wasit]'), function (k) {
+                return !k.hidden;
+            });
+        }
+
+        function kotakKartu(kartu) {
+            return Array.prototype.filter.call(kartu.querySelectorAll('[data-kolom]'), bisaDiisi);
+        }
+
+        function fokus(kotak) {
+            kotak.focus();
+            if (kotak.tagName === 'INPUT' && typeof kotak.select === 'function') {
+                kotak.select();
+            }
+        }
+
+        // Kotak kolom yang sama di baris atas (arah -1) atau bawah (+1); null bila tidak ada.
+        function kotakBaris(kotak, arah) {
+            var form = kotak.form;
+            var daftar = kartuTerlihat(form);
+            var i = daftar.indexOf(kotak.closest('[data-kartu-wasit]')) + arah;
+            var kolom = kotak.getAttribute('data-kolom');
+            for (; i >= 0 && i < daftar.length; i += arah) {
+                var tujuan = daftar[i].querySelector('[data-kolom="' + kolom + '"]');
+                if (bisaDiisi(tujuan)) {
+                    return tujuan;
+                }
+            }
+            return null;
+        }
+
+        // Kotak berikutnya (arah +1) atau sebelumnya (-1) di semua kartu heat ini, urut isian.
+        function kotakUrut(kotak, arah, sebaris) {
+            var daftar = [];
+            (sebaris ? [kotak.closest('[data-kartu-wasit]')] : kartuTerlihat(kotak.form)).forEach(function (k) {
+                daftar = daftar.concat(kotakKartu(k));
+            });
+            return daftar[daftar.indexOf(kotak) + arah] || null;
+        }
+
+        function diUjung(kotak, arah) {
+            if (kotak.tagName !== 'INPUT' || typeof kotak.selectionStart !== 'number') {
+                return true;
+            }
+            if (kotak.selectionStart !== kotak.selectionEnd) {
+                return false;
+            }
+            return arah < 0 ? kotak.selectionStart === 0 : kotak.selectionEnd === kotak.value.length;
+        }
+
+        function tombolSimpan(kotak) {
+            return kotak.form.querySelector('[data-tombol-simpan-seri]');
+        }
+
+        // Kolom aktif disorot di kepala tabel dan di semua baris heat itu.
+        function sorot(kotak) {
+            document.querySelectorAll('[data-sorot]').forEach(function (el) {
+                el.removeAttribute('data-sorot');
+            });
+            if (!kotak || !kotak.form) {
+                return;
+            }
+            var kolom = kotak.getAttribute('data-kolom');
+            var blok = kotak.form.querySelector('[data-tabel-wasit]');
+            if (!blok || !kolom) {
+                return;
+            }
+            blok.querySelectorAll('[data-kolom-judul="' + kolom + '"]').forEach(function (el) {
+                el.setAttribute('data-sorot', '');
+            });
+        }
+
+        document.querySelectorAll('form[data-form-seri]').forEach(function (form) {
+            form.addEventListener('focusin', function (peristiwa) {
+                sorot(peristiwa.target.matches('[data-kolom]') ? peristiwa.target : null);
+            });
+            form.addEventListener('focusout', function (peristiwa) {
+                if (!peristiwa.relatedTarget || !form.contains(peristiwa.relatedTarget)) {
+                    sorot(null);
+                }
+            });
+
+            form.addEventListener('keydown', function (peristiwa) {
+                var kotak = peristiwa.target;
+                if (!kotak.matches || !kotak.matches('[data-kolom]') || peristiwa.altKey || peristiwa.ctrlKey || peristiwa.metaKey || peristiwa.isComposing) {
+                    return;
+                }
+                var kunci = peristiwa.key;
+                var tujuan;
+
+                if (!tabel()) {
+                    // Ponsel dan tablet: Enter (Berikutnya di papan ketik) ke kotak berikutnya, lalu Simpan.
+                    if (kunci === 'Enter' && kotak.tagName !== 'SELECT') {
+                        peristiwa.preventDefault();
+                        tujuan = kotakUrut(kotak, 1, false) || tombolSimpan(kotak);
+                        if (tujuan) {
+                            tujuan.focus();
+                        }
+                    }
+                    return;
+                }
+
+                if (kunci === 'ArrowDown' || kunci === 'ArrowUp' || kunci === 'Enter') {
+                    var arah = kunci === 'ArrowUp' || (kunci === 'Enter' && peristiwa.shiftKey) ? -1 : 1;
+                    peristiwa.preventDefault();
+                    tujuan = kotakBaris(kotak, arah);
+                    if (tujuan) {
+                        fokus(tujuan);
+                    } else if (kunci === 'Enter' && arah > 0 && tombolSimpan(kotak)) {
+                        // Baris terakhir: Enter menuju tombol Simpan, Enter sekali lagi menyimpan.
+                        tombolSimpan(kotak).focus();
+                    }
+                    return;
+                }
+
+                if ((kunci === 'ArrowLeft' || kunci === 'ArrowRight') && !peristiwa.shiftKey) {
+                    var ke = kunci === 'ArrowLeft' ? -1 : 1;
+                    if (!diUjung(kotak, ke)) {
+                        return;
+                    }
+                    tujuan = kotakUrut(kotak, ke, true);
+                    peristiwa.preventDefault();
+                    if (tujuan) {
+                        fokus(tujuan);
+                    }
+                }
+            });
+        });
+
+        // Kotak terakhir heat: tombol papan ketik ponsel bertuliskan Selesai, bukan Berikutnya.
+        document.querySelectorAll('form[data-form-seri]').forEach(function (form) {
+            var semuaKotak = form.querySelectorAll('[data-kolom][enterkeyhint]');
+            if (semuaKotak.length > 0) {
+                semuaKotak[semuaKotak.length - 1].setAttribute('enterkeyhint', 'done');
+            }
+        });
+    }());
 
     // ---------- Cari atlet dan lompat ke heat (F17-08) ----------
 

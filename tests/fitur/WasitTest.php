@@ -66,8 +66,17 @@ final class WasitTest extends UjiBasisData
         $this->assertSame(1, $x->query('//details[@id="seri-5"]//p[contains(., "tidak punya peserta lagi")]')->length);
         $this->assertSame(0, $x->query('//details[@id="seri-5"]//form')->length);
 
-        // Kartu bernomor urut (F13-12): 1 per baris di ponsel, 3 di layar lebar; isian lengkap per atlet.
-        $this->assertSame(2, $x->query('//ol[contains(@class, "grid-cols-1")][contains(@class, "lg:grid-cols-3")]')->length);
+        // Kartu bernomor urut (F13-12): 1 per baris di ponsel, tabel di layar lebar (F17-34); isian lengkap per atlet.
+        $this->assertSame(2, $x->query('//div[@data-tabel-wasit]//ol[contains(@class, "grid-cols-1")][contains(@class, "lg:block")]')->length);
+        // Kepala tabel laptop: No, Lintasan, BIB, Nama, Peringkat, Kedatangan, Waktu, Keterangan; kolom isian bertanda untuk panah.
+        $kepala = $x->query('//details[@id="seri-1"]//div[@data-kepala-tabel][@aria-hidden="true"]/span');
+        $this->assertSame(8, $kepala->length);
+        $this->assertSame(['lintasan', 'peringkat', 'urutan_tiba', 'prestasi', 'keterangan'], array_values(array_filter(array_map(static fn (DOMElement $e): string => $e->getAttribute('data-kolom-judul'), iterator_to_array($kepala)))));
+        foreach (['lintasan', 'peringkat', 'urutan_tiba', 'prestasi', 'keterangan'] as $kolom) {
+            $this->assertSame(4, $x->query('//li[@data-kartu-wasit]//*[@data-kolom="' . $kolom . '"]')->length, $kolom);
+        }
+        // Ponsel: tombol Berikutnya di papan ketik, kotak terakhir diatur skrip.
+        $this->assertSame(4, $x->query('//li[@data-kartu-wasit]//input[@data-kolom="prestasi"][@enterkeyhint="next"]')->length);
         $this->assertSame('1.', trim($x->query('//li[@data-kartu-wasit]//*[@data-nomor-urut]')->item(0)?->textContent ?? ''));
         $this->assertSame(4, $x->query('//li[@data-kartu-wasit]')->length);
         foreach (['lintasan', 'peringkat', 'urutan_tiba', 'prestasi', 'keterangan', 'versi'] as $kotak) {
@@ -80,7 +89,7 @@ final class WasitTest extends UjiBasisData
         $body = (string) $halaman->getBody();
         $this->assertStringNotContainsString('Tiba ke-', $body);
         $this->assertStringNotContainsString('pasal', mb_strtolower((string) $x->query('//section[@aria-labelledby="judul-babak-wasit"]')->item(0)?->textContent));
-        $this->assertSame(4, $x->query('//li[@data-kartu-wasit]/div[1][div/p[contains(@id, "-nama")]/following-sibling::p][p[last()]//*[@data-bib]]')->length);
+        $this->assertSame(4, $x->query('//li[@data-kartu-wasit]/div[@data-baris-tabel]/div[1][div/p[contains(@id, "-nama")]/following-sibling::p][p[last()]//*[@data-bib]]')->length);
         // Waktu dan keterangan satu baris.
         $this->assertSame(4, $x->query('//li[@data-kartu-wasit]//div[contains(@class, "grid-cols-2")][.//input[contains(@name, "[prestasi]")]][.//select[contains(@name, "[keterangan]")]]')->length);
         // Kotak pulihkan isian per heat, tersembunyi sampai skrip menemukan salinan.
@@ -231,8 +240,11 @@ final class WasitTest extends UjiBasisData
         $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT));
         $this->assertSame(0, $x->query('//li[@data-kartu-wasit]//input[contains(@name, "[urutan_tiba]") or contains(@name, "[lintasan]") or contains(@name, "[pasal]")]')->length);
         $this->assertSame(0, $x->query('//li[@data-kartu-wasit]//label[normalize-space(.)="Kedatangan"]')->length);
-        // Percobaan di atas, lalu peringkat, terbaik, dan keterangan satu baris.
-        $this->assertSame(2, $x->query('//li[@data-kartu-wasit][fieldset//input[@data-percobaan]]/fieldset/following-sibling::div[1][.//input[contains(@name, "[peringkat]")]][.//*[@data-terbaik]][.//select[contains(@name, "[keterangan]")]]')->length);
+        // Percobaan di atas, lalu peringkat, terbaik, dan keterangan satu baris; tombol X tidak ikut Tab (F17-34).
+        $this->assertSame(2, $x->query('//li[@data-kartu-wasit]//div[@role="group"][.//input[@data-percobaan]]/following-sibling::div[1][.//input[contains(@name, "[peringkat]")]][.//*[@data-terbaik]][.//select[contains(@name, "[keterangan]")]]')->length);
+        $this->assertSame(6, $x->query('//li[@data-kartu-wasit]//button[@data-tombol-gagal][@tabindex="-1"]')->length);
+        // Kepala tabel: P1–P3, Peringkat, Terbaik, Keterangan, tanpa Lintasan dan Kedatangan.
+        $this->assertSame(['p0', 'p1', 'p2', 'peringkat', 'prestasi', 'keterangan'], array_values(array_filter(array_map(static fn (DOMElement $e): string => $e->getAttribute('data-kolom-judul'), iterator_to_array($x->query('//details[@id="seri-1"]//div[@data-kepala-tabel]/span'))))));
         $this->assertStringContainsString('tiap percobaan dan peringkat', (string) $x->query('//section[@aria-labelledby="judul-babak-wasit"]')->item(0)?->textContent);
 
         // Kotak yang tidak tampil tidak dibaca dari kiriman: lintasan (urutan tampil) dan kedatangan tetap.

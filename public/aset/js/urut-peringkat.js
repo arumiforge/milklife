@@ -14,6 +14,9 @@
  *   sebanyak baris yang belum berprestasi) atau terbalik dengan baris
  *   `dengan`; `teksBeda(b, namaDengan)` menulisnya.
  * - `uraiPrestasi(teks, jenis, tangan)`: {prestasi, seperseribu} atau null.
+ * - `formatAngka(teks, jenis, tangan)`: isian angka saja diberi tanda format
+ *   panitia (F17-34, K372), seperti `Prestasi::formatAngka()`; contoh bersama
+ *   di `tests/_support/data/contoh-format-prestasi.json`.
  * - `terbaikPercobaan(daftar)`: jarak sah terjauh dari teks percobaan.
  * - `tanya(dialog, daftar)`: buka dialog `[data-dialog-peringkat]` berisi
  *   daftar teks, lalu panggil balik dengan true (Tetap simpan) atau false
@@ -231,6 +234,48 @@
         return n !== null && n >= 1 && n < 100000 ? { prestasi: n, seperseribu: null } : null;
     }
 
+    // Format otomatis isian angka saja (F17-34, K360, K372), sama dengan Prestasi::formatAngka().
+    function gabungWaktu(detik, pecahan) {
+        if (detik < 60) {
+            return detik + ',' + pecahan;
+        }
+        return String(Math.floor(detik / 60)).padStart(2, '0') + "'" + String(detik % 60).padStart(2, '0') + '"' + pecahan;
+    }
+
+    function formatAngka(teks, jenis, tangan) {
+        if (typeof teks !== 'string') {
+            return teks;
+        }
+        var angka = teks.replace(/\s+/g, '');
+        if (!/^\d{3,7}$/.test(angka)) {
+            return teks;
+        }
+        var n = angka.length;
+        if (jenis === 'jarak') {
+            return n <= 4 ? parseInt(angka.slice(0, -2), 10) + ',' + angka.slice(-2) : teks;
+        }
+        if (jenis !== 'waktu') {
+            return teks;
+        }
+        // [panjang pecahan detik, ada menit] menurut banyak angka.
+        var aturan = tangan
+            ? { 3: [1, false], 4: [1, true], 5: [1, true], 6: [2, true] }[n]
+            : { 3: [2, false], 4: [2, false], 5: [2, true], 6: [2, true], 7: [3, true] }[n];
+        if (!aturan) {
+            return teks;
+        }
+        var utuh = angka.slice(0, -aturan[0]);
+        var detik = parseInt(utuh, 10);
+        if (aturan[1]) {
+            var sisa = parseInt(utuh.slice(-2), 10);
+            if (sisa >= 60) {
+                return teks;
+            }
+            detik = parseInt(utuh.slice(0, -2) || '0', 10) * 60 + sisa;
+        }
+        return gabungWaktu(detik, angka.slice(-aturan[0]));
+    }
+
     // Jarak sah terjauh dari teks percobaan (X dan - dilewati); null bila tidak ada.
     function terbaikPercobaan(daftar) {
         var terbaik = null;
@@ -298,6 +343,7 @@
         teksBeda: teksBeda,
         tanpaPeringkat: tanpaPeringkat,
         uraiPrestasi: uraiPrestasi,
+        formatAngka: formatAngka,
         terbaikPercobaan: terbaikPercobaan,
         tanya: tanya
     };
