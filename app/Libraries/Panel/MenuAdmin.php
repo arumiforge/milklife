@@ -110,11 +110,12 @@ final class MenuAdmin
         ];
 
         $hasil = [
-            // Hasil lomba (F8-04), klasemen (F8-05), rekor (F11-06).
+            // Hasil lomba (F8-04), klasemen (F8-05), rekor (F11-06), Pengecekan Trilomba (F17-09).
             ['label' => 'Hasil lomba', 'ikon' => 'trophy', 'alamat' => 'admin/hasil', 'tab' => [
                 ['label' => 'Hasil', 'alamat' => 'admin/hasil'],
                 ['label' => 'Klasemen', 'alamat' => 'admin/klasemen'],
                 ['label' => 'Rekor', 'alamat' => 'admin/rekor'],
+                ['label' => 'Pengecekan Trilomba', 'pendek' => 'Trilomba', 'alamat' => 'admin/hasil/trilomba'],
             ]],
             // Buku Lomba: hasil per hari, satu atau beberapa hari (F17-32, K358).
             ['label' => 'Buku Lomba', 'ikon' => 'book-open', 'alamat' => 'admin/buku-lomba'],
