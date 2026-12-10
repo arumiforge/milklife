@@ -920,10 +920,10 @@ final class SeriLintasanTest extends UjiBasisData
         $lajur = array_column(array_map(static fn (array $b): array => ['k' => 'a:' . $b['atlet_id'], 'l' => (int) $b['lintasan']], $final), 'l', 'k');
         $this->assertSame([4, 5, 3, 6, 2, 7, 1, 8], array_map(static fn (string $k): int => $lajur[$k], $lolos));
 
-        // Tanda lolos Q (pilihan panitia), tanpa q.
+        // Tanda lolos pilihan panitia: penyisihan beberapa heat lolos dari peringkat gabungan, jadi q tanpa Q (K371).
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan']));
-        $this->assertSame(8, $xpath->query('//*[@data-tanda-lolos="Q"]')->length);
-        $this->assertSame(0, $xpath->query('//*[@data-tanda-lolos="q"]')->length);
+        $this->assertSame(8, $xpath->query('//*[@data-tanda-lolos="q"]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-tanda-lolos="Q"]')->length);
         $this->assertStringContainsString('8 lolos ke Final, dipilih panitia', (string) $xpath->query('//*[@data-lolos-berlaku]')->item(0)?->textContent);
 
         // Menyimpan hasil penyisihan lagi tidak mengubah Final.
@@ -1137,7 +1137,7 @@ final class SeriLintasanTest extends UjiBasisData
 
         (new HasilLomba())->terbitkan($this->idInduk['lari60putra'], true);
         $xpath = $this->xpathDari($this->get('jadwal/' . $babak['penyisihan']));
-        $this->assertSame(4, $xpath->query('//*[@data-bagan-babak="' . $babak['penyisihan'] . '"]//*[@data-lolos-bagan]/li[.//*[@data-tanda-lolos="Q"]]')->length);
+        $this->assertSame(4, $xpath->query('//*[@data-bagan-babak="' . $babak['penyisihan'] . '"]//*[@data-lolos-bagan]/li[.//*[@data-tanda-lolos="q"]]')->length);
         $this->assertSame(0, $xpath->query('//*[@data-bagan]//*[@data-peserta-bagan]')->length, 'Tetap tanpa daftar nama lengkap.');
         $this->assertSame(2, $xpath->query('//*[@data-daftar-seri]/section[@data-seri]')->length);
         $this->assertSame(0, $xpath->query('//nav[@data-lompat-seri]')->length, 'Dua heat: tanpa tautan lompat.');

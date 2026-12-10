@@ -516,10 +516,13 @@ final class BukuHasil
     }
 
     /**
-     * Tanda lolos per heat dari yang dipilih panitia (K196): n = banyak
-     * peringkat teratas berurutan yang lolos di setiap heat (yang paling
-     * sedikit), bertanda Q; yang lolos lainnya bertanda q (m orang). Kalimat
-     * aturan lolos diisi n dan m.
+     * Tanda lolos dari yang dipilih panitia (K196). Babak satu heat: n =
+     * banyak peringkat teratas berurutan yang lolos, bertanda Q; yang lolos
+     * lainnya bertanda q (m orang); kalimat aturan lolos diisi n dan m.
+     * Babak beberapa heat berperingkat gabungan (K336): yang lolos diambil
+     * dari prestasi gabungan semua heat, bukan terbaik tiap heat, jadi
+     * semuanya bertanda q dan kalimatnya "m prestasi terbaik gabungan semua
+     * heat (q)" (K371).
      *
      * @param array<int, list<array<string, mixed>>> $kelompok heat => baris berkolom `pl`
      * @param array<string, true>                    $lolos    kunci yang lolos
@@ -535,6 +538,25 @@ final class BukuHasil
         }
 
         if ($lolos === []) {
+            return $kelompok;
+        }
+
+        $heat = array_filter(array_keys($kelompok), static fn (int $s): bool => $s > 0);
+
+        if (count($heat) > 1) {
+            $m = 0;
+
+            foreach ($kelompok as $s => $isi) {
+                foreach ($isi as $i => $r) {
+                    if (isset($lolos[$r['kunci']])) {
+                        $kelompok[$s][$i]['tanda'] = Istilah::laporan('lolos_waktu');
+                        $m++;
+                    }
+                }
+            }
+
+            $aturan = Istilah::laporan('aturan_lolos_gabungan', ['m' => $m]);
+
             return $kelompok;
         }
 

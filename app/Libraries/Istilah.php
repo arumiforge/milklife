@@ -251,6 +251,12 @@ final class Istilah
             'dipakai'  => 'Keterangan di bawah hasil babak penyisihan dan semi final',
             'angka'    => ['{n}', '{m}'],
         ],
+        'aturan_lolos_gabungan' => [
+            'kelompok' => 'laporan', 'istilah' => 'Kalimat aturan lolos gabungan', 'indonesia' => 'Lolos ke babak berikutnya: {m} prestasi terbaik gabungan semua heat (q).',
+            'internasional' => 'Qualifying: the {m} best of all heats combined (q) advance.', 'panjang' => 160,
+            'dipakai'  => 'Keterangan di bawah hasil babak beberapa heat (lolos dari peringkat gabungan)',
+            'angka'    => ['{m}'],
+        ],
         'technical_delegate' => [
             'kelompok' => 'laporan', 'istilah' => 'Technical Delegate', 'indonesia' => 'Technical Delegate', 'internasional' => 'Technical Delegate', 'panjang' => 40,
             'dipakai'  => 'Tanda tangan di lembar hasil resmi',
