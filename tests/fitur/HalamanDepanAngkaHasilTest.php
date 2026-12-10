@@ -115,6 +115,8 @@ final class HalamanDepanAngkaHasilTest extends UjiBasisData
         $this->assertStringNotContainsString('Juara I', $teks);
         $this->assertSame(3, $xpath->query('.//table[@data-daftar-juara]//tr[@data-juara]', $nomor->item(0))->length);
         $this->assertSame(3, $xpath->query('.//table[@data-daftar-juara]//tr[@data-juara="1"]/td', $nomor->item(0))->length, 'Peringkat, nama, dan sekolah di kolom terpisah.');
+        // Kolom peringkat sempit lewat colgroup: table-fixed mengambil lebar dari baris pertama, judul pembaca layar (F17-41, K367).
+        $this->assertSame(['w-8', '', ''], array_map(static fn (DOMElement $c): string => $c->getAttribute('class'), iterator_to_array($xpath->query('.//table[@data-daftar-juara]/colgroup/col', $nomor->item(0)))));
         $this->assertSame(0, $xpath->query('//*[@data-hasil-nomor="' . $belum . '"]')->length);
 
         // Juara umum SD/MI dari nomor terbit saja: SD Karangan Satu (I dan III) di atas Dua (II).
