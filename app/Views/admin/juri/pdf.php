@@ -46,20 +46,27 @@ $satu     = LembarJuri::satuDaftar($b);
 // Tata letak menurut cara start; yang belum diatur seperti Heat dan lintasan.
 $tata     = $cara === CaraStart::BERSAMA || $cara === CaraStart::LAPANGAN ? $cara : CaraStart::LINTASAN;
 // Kolom percobaan: nomor jarak dan komponen Trilomba jarak (F17-11).
-$coba     = $tata === CaraStart::LAPANGAN && Percobaan::dipakai($nomor) ? (int) ($nomor['jumlah_percobaan'] ?? 3) : 0;
+$coba     = $tata === CaraStart::LAPANGAN && Percobaan::dipakai($nomor) ? Percobaan::jumlahUntuk($nomor) : 0;
 $kJarak   = Percobaan::komponenJarak($nomor);
 $nama     = $beregu ? 'Regu' : 'Nama';
 $lap      = static fn (string $kunci): string => Istilah::laporan($kunci);
 $sekolah  = $lap('sekolah');
 $prestasi = $lap('prestasi');
 $urut     = CaraStart::singkat('Urutan', 'laporan');
+// Kolom percobaan menyempit bila banyak (sampai 10, K376) supaya muat A4 tegak.
+$lebarCoba = match (true) {
+    $coba > 8 => 10,
+    $coba > 6 => 11,
+    $coba > 4 => 13,
+    default   => 16,
+};
 // Lebar kolom (mm) yang memuat judulnya: Courier New 9,5 pt tebal 2 mm per huruf.
 $muat = static fn (string $judul, int $minimal): int => max($minimal, mb_strlen($judul) * 2 + 3);
 $bib  = $beregu ? null : [$lap('bib'), $muat($lap('bib'), 14), true];
 // Kolom: [judul, lebar mm (null = sisa), rata tengah].
 $kolom = array_values(array_filter(match ($tata) {
     CaraStart::BERSAMA  => [['No', 10, true], $bib, [$nama, null, false], [$sekolah, 52, false], ['Tiba', 14, true], [$jenis === JenisHasil::WAKTU ? $lap('waktu') : $prestasi, 26, true], ['Ket.', 14, true]],
-    CaraStart::LAPANGAN => [[$urut, $muat($urut, 11), true], $bib, [$nama . ' / ' . $sekolah, null, false], ...($coba > 0 ? [...array_map(static fn (int $i): array => [(string) $i, $coba > 4 ? 13 : 16, true], range(1, $coba)), ['Terbaik', 18, true]] : [[$prestasi, 26, true]]), ['Ket.', 12, true]],
+    CaraStart::LAPANGAN => [[$urut, $muat($urut, 11), true], $bib, [$nama . ' / ' . $sekolah, null, false], ...($coba > 0 ? [...array_map(static fn (int $i): array => [(string) $i, $lebarCoba, true], range(1, $coba)), ['Terbaik', 18, true]] : [[$prestasi, 26, true]]), ['Ket.', 12, true]],
     default             => [[$lintasan ? CaraStart::singkat('Lintasan', 'laporan') : $urut, $muat($lintasan ? CaraStart::singkat('Lintasan', 'laporan') : $urut, 13), true], $bib, [$nama, null, false], [$sekolah, 56, false], [$prestasi, 26, true], ['Ket.', 14, true]],
 }));
 $lebar = count($kolom);

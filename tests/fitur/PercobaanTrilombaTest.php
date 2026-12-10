@@ -148,7 +148,7 @@ final class PercobaanTrilombaTest extends UjiBasisData
         $this->assertSame(1, $x->query('//form[@id="ubah-cara-start-massal"]//input[@type="number"][@name="jumlah_percobaan"][@max="' . Percobaan::MAKSIMAL . '"]')->length);
 
         // Isian salah ditolak.
-        $this->assertGagalDialihkan($this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $lj], 'cara_start' => 'lapangan', 'jumlah_percobaan' => '7']), 'admin/pengaturan/nomor-lomba#daftar-nomor-lomba');
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $lj], 'cara_start' => 'lapangan', 'jumlah_percobaan' => '11']), 'admin/pengaturan/nomor-lomba#daftar-nomor-lomba');
         $this->assertNull($coba($lj));
 
         // Lompat Jauh individu 4; nomor waktu dilewati dan dihitung.
@@ -168,6 +168,58 @@ final class PercobaanTrilombaTest extends UjiBasisData
         $this->kirimSebagaiAdmin($alamat, ['nomor' => [(string) $this->nomorLj], 'cara_start' => 'lapangan', 'jumlah_percobaan' => '2']);
         $this->assertSame(0, session('ringkasan_cara_start')['percobaan_diubah']);
         $this->assertSame(2, $this->db->table('riwayat_admin')->like('ringkasan', 'Banyak percobaan')->countAllResults());
+    }
+
+    public function testBanyakPercobaanBawaanMenurutNomor(): void
+    {
+        // Kolom kosong (K376): komponen Trilomba jarak 3, Lompat Jauh individu 4.
+        $lj = $this->idInduk['frog'];
+        $this->db->table('nomor_lomba')->where('id', $lj)->update(['nama' => 'Lompat Jauh', 'jenis_hasil' => 'jarak', 'cara_start' => 'lapangan', 'jumlah_percobaan' => null]);
+        $this->db->table('nomor_lomba')->where('id', $this->nomorLj)->update(['jumlah_percobaan' => null]);
+        $lomba = new HasilLomba();
+        $this->assertSame([3, 4], [$lomba->nomor($this->nomorLj)['jumlah_percobaan'], $lomba->nomor($lj)['jumlah_percobaan']]);
+        $this->assertSame(3, Percobaan::jumlahUntuk($lomba->nomor($this->nomorLj)));
+
+        // Kartu wasit: tiga kotak percobaan untuk komponen Trilomba.
+        $babak = $this->babak(1);
+        [$a] = array_keys($this->baris($babak));
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT));
+        $this->assertSame(3, $x->query('//li[@data-kartu-wasit="' . $a . '"]//input[@data-percobaan]')->length);
+
+        // Sampai 10 percobaan: kartu, simpan, dan lembar juri.
+        $this->db->table('nomor_lomba')->where('id', $this->nomorLj)->update(['jumlah_percobaan' => 10]);
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT));
+        $this->assertSame(10, $x->query('//li[@data-kartu-wasit="' . $a . '"]//input[@data-percobaan]')->length);
+        $coba = ['X', 'X', 'X', 'X', 'X', 'X', 'X', 'X', 'X', '3,05'];
+        $jawab = $this->simpan($babak, [$a => ['percobaan' => $coba, 'keterangan' => '', 'versi' => '0']]);
+        $this->assertSame('tersimpan', $jawab['status'], (string) ($jawab['pesan'] ?? ''));
+        $this->assertSame('["X","X","X","X","X","X","X","X","X",305]', $this->baris($babak)[$a]['percobaan']);
+        $this->assertSame('3,05', $lomba->hasilBabak($babak, $lomba->nomor($this->nomorLj))[0]['percobaan_teks'][9]);
+
+        $dok = new DOMDocument();
+        @$dok->loadHTML('<?xml encoding="utf-8"?>' . LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0]));
+        $judul = array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array((new DOMXPath($dok))->query('(//table[@data-cara-start])[1]/thead/tr/th')));
+        $this->assertSame(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Terbaik'], array_slice($judul, 3, 11));
+    }
+
+    public function testMigrasiMengubahKomponenTrilombaDuaMenjadiTiga(): void
+    {
+        // Komponen Trilomba jarak 2 => 3; komponen waktu, nomor jarak, dan angka lain tetap.
+        $waktu = $this->idInduk['frog'];
+        $jarak = $this->idInduk['lari60putra'];
+        $tabel = (int) $this->db->table('tabel_skor')->get()->getRow()->id;
+        $this->db->table('nomor_lomba')->where('id', $waktu)->update(['jenis_hasil' => 'multi', 'tabel_skor_id' => $tabel, 'komponen_skor' => 'lari-60', 'jumlah_percobaan' => 2]);
+        $this->db->table('nomor_lomba')->where('id', $jarak)->update(['jenis_hasil' => 'jarak', 'jumlah_percobaan' => 2]);
+        $coba = fn (int $id): ?string => $this->db->table('nomor_lomba')->select('jumlah_percobaan')->where('id', $id)->get()->getRow()->jumlah_percobaan;
+
+        $migrasi = new App\Database\Migrations\UbahPercobaanTrilomba(Config\Database::forge($this->DBGroup));
+        $migrasi->up();
+        $this->assertSame(['3', '2', '2'], [$coba($this->nomorLj), $coba($waktu), $coba($jarak)]);
+
+        // Diulang: tidak berubah lagi; angka 5 tidak disentuh.
+        $this->db->table('nomor_lomba')->where('id', $this->nomorLj)->update(['jumlah_percobaan' => 5]);
+        $migrasi->up();
+        $this->assertSame('5', $coba($this->nomorLj));
     }
 
     public function testFormulirNomorMenyimpanPercobaanKomponen(): void

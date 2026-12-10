@@ -330,9 +330,28 @@ final class HasilPrestasiPeringkatTest extends CIUnitTestCase
         $this->assertNull(Percobaan::baca('[345,"Y"]'));
         $this->assertNull(Percobaan::baca('rusak'));
 
-        $this->assertSame(3, Percobaan::jumlah(null));
-        $this->assertSame(6, Percobaan::jumlah('6'));
-        $this->assertSame(3, Percobaan::jumlah(7));
+        // Bawaan K376: 4, komponen Trilomba jarak 3; paling banyak 10.
+        $this->assertSame(4, Percobaan::jumlah(null));
+        $this->assertSame(10, Percobaan::jumlah('10'));
+        $this->assertSame(4, Percobaan::jumlah(11));
+        $this->assertSame(3, Percobaan::jumlah('', 3));
+
+        $lj      = ['kode' => 'lompat-jauh', 'nama' => 'Lompat Jauh', 'jenis' => 'jarak'];
+        $lari    = ['kode' => 'lari-60', 'nama' => 'Lari 60 m', 'jenis' => 'waktu'];
+        $trilomba = ['jenis_hasil' => 'multi', 'komponen' => [$lj]];
+        $this->assertSame(4, Percobaan::jumlahUntuk(['jenis_hasil' => 'jarak', 'jumlah_percobaan' => null]));
+        $this->assertSame(4, Percobaan::jumlahUntuk(['jenis_hasil' => 'jarak']));
+        $this->assertSame(6, Percobaan::jumlahUntuk(['jenis_hasil' => 'jarak', 'jumlah_percobaan' => '6']));
+        $this->assertSame(3, Percobaan::jumlahUntuk($trilomba + ['jumlah_percobaan' => null]));
+        $this->assertSame(2, Percobaan::jumlahUntuk($trilomba + ['jumlah_percobaan' => 2]));
+        $this->assertSame(3, Percobaan::jumlahUntuk($trilomba + ['jumlah_percobaan' => 0]), 'Di luar batas = bawaan.');
+        $this->assertSame(4, Percobaan::jumlahUntuk(['jenis_hasil' => 'multi', 'komponen' => [$lari, $lj]]), 'Trilomba utuh bukan komponen jarak.');
+
+        // Sampai 10 percobaan terbaca dan tertulis.
+        $sepuluh = ['X', 'X', 'X', 'X', 'X', 'X', 'X', 'X', 'X', 305];
+        $this->assertSame($sepuluh, Percobaan::baca(Percobaan::tulis($sepuluh)));
+        $this->assertNull(Percobaan::baca((string) json_encode([...$sepuluh, 310])));
+        $this->assertSame(['percobaan' => $sepuluh, 'galat' => null], Percobaan::urai(['x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', '3,05'], 10));
     }
 
     public function testJenisHasilDitebakDariNama(): void

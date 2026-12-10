@@ -9,8 +9,8 @@
  *   heat = satu tabel. Angin selalu di atas tabelnya, sebaris dengan judul
  *   heat atau sendiri bila hanya satu heat (gaya Hy-Tek, K295). Regu hanya sekolah + regu di tabel heat, anggota di
  *   tabel gabungan.
- * - `lapangan`: satu daftar, lalu seri percobaan 1–6 dengan angin per
- *   lompatan bila diisi.
+ * - `lapangan`: satu daftar, lalu seri percobaan 1–n (sampai 10, K376)
+ *   dengan angin per lompatan bila diisi.
  * - `tinggi`: satu daftar, lalu tabel ketinggian (cm) dengan tanda O/X/P.
  * - `multi` (Trilomba): Trilomba utuh satu tabel sebaris per atlet
  *   (`satu_tabel`, F17-21, K346: prestasi dan poin tiap komponen, total);
@@ -136,7 +136,8 @@ $blok = static function (int $baris) use (&$ke, $awal, $kepala): string {
                 <tr>
                     <th width="<?= $lebarPl ?>mm"><?= esc($peringkat) ?></th>
                     <th class="lentur">Nama atlet</th>
-                    <?php for ($i = 1; $i <= $b['percobaan']; $i++) : ?><th width="16mm" class="coba"><?= $i ?></th><?php endfor ?>
+                    <?php // Lebih dari 6 percobaan (sampai 10, K376): kolom menyempit supaya muat A4 tegak. ?>
+                    <?php for ($i = 1; $i <= $b['percobaan']; $i++) : ?><th width="<?= $b['percobaan'] > 6 ? 13 : 16 ?>mm" class="coba"><?= $i ?></th><?php endfor ?>
                 </tr>
             </thead>
             <tbody>

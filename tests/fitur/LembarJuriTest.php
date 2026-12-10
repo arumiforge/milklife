@@ -511,7 +511,7 @@ final class LembarJuriTest extends UjiBasisData
     private function babakJarak(int $jumlah): array
     {
         $nomor = $this->idInduk['turbo'];
-        $this->db->table('nomor_lomba')->where('id', $nomor)->update(['jenis_hasil' => 'jarak']);
+        $this->db->table('nomor_lomba')->where('id', $nomor)->update(['jenis_hasil' => 'jarak', 'jumlah_percobaan' => 3]);
 
         return $this->babakLari($jumlah, 'Final', $nomor);
     }

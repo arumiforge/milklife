@@ -296,6 +296,7 @@ final class HasilLomba
 
         $jenisHasil = JenisHasil::sah($n['jenis_hasil']) ? (string) $n['jenis_hasil'] : JenisHasil::WAKTU;
         $tabelSkor  = $n['tabel_skor_id'] === null ? null : (int) $n['tabel_skor_id'];
+        $komponen   = $jenisHasil === JenisHasil::MULTI ? (new DataTabelSkor($this->db))->komponenNomor($tabelSkor, $n['komponen_skor']) : [];
 
         return [
             'id'               => (int) $n['id'],
@@ -309,9 +310,9 @@ final class HasilLomba
             'kelompok_umur_id' => (int) $n['kelompok_umur_id'],
             'kelompok_umur'    => (string) $n['kelompok_umur'],
             'tabel_skor_id'    => $tabelSkor,
-            'komponen'         => $jenisHasil === JenisHasil::MULTI ? (new DataTabelSkor($this->db))->komponenNomor($tabelSkor, $n['komponen_skor']) : [],
-            // Aturan nomor (F9-09).
-            'jumlah_percobaan' => Percobaan::jumlah($n['jumlah_percobaan']),
+            'komponen'         => $komponen,
+            // Aturan nomor (F9-09); kosong = bawaan menurut nomor (K376).
+            'jumlah_percobaan' => Percobaan::jumlahUntuk(['jenis_hasil' => $jenisHasil, 'komponen' => $komponen, 'jumlah_percobaan' => $n['jumlah_percobaan']]),
             'pemecah_seri'     => (int) ($n['pemecah_seri'] ?? 1) === 1,
             // Cara pencatatan waktu (F11-04).
             'waktu_tangan'     => NomorLombaModel::waktuTangan(['cara_waktu' => $n['cara_waktu'], 'jenis_hasil' => $jenisHasil]),
@@ -446,7 +447,7 @@ final class HasilLomba
         $jenisHasil = (string) $nomor['jenis_hasil'];
         // Percobaan: nomor jarak dan komponen Trilomba jarak (F17-11).
         $jarak      = Percobaan::dipakai($nomor);
-        $jumlahP    = (int) ($nomor['jumlah_percobaan'] ?? Percobaan::BAWAAN);
+        $jumlahP    = Percobaan::jumlahUntuk($nomor);
         $tangan     = $jenisHasil === JenisHasil::WAKTU && ($nomor['waktu_tangan'] ?? false) === true;
         $anginCoba  = Angin::perLompatan($nomor);
         $tinggi     = LompatTinggi::adalah($nomor);
@@ -1540,7 +1541,7 @@ final class HasilLomba
 
             // Komponen Trilomba jarak (F17-11): prestasi komponen = jarak sah terbaik dari percobaan.
             if ($adaCoba) {
-                $coba = Percobaan::urai($baris['percobaan'], (int) $nomor['jumlah_percobaan']);
+                $coba = Percobaan::urai($baris['percobaan'], Percobaan::jumlahUntuk($nomor));
 
                 if ($coba['galat'] !== null) {
                     return ['galat' => $coba['galat']];
@@ -1549,17 +1550,17 @@ final class HasilLomba
                 $kode      = Percobaan::komponenJarak($nomor)['kode'] ?? '';
                 $isianK    = [$kode => Prestasi::tulis($coba['percobaan'] === null ? null : Percobaan::terbaik($coba['percobaan']), JenisHasil::JARAK)];
                 $percobaan = Percobaan::tulis($coba['percobaan']);
-                $nm        = Percobaan::semuaGagal($coba['percobaan'], (int) $nomor['jumlah_percobaan']);
+                $nm        = Percobaan::semuaGagal($coba['percobaan'], Percobaan::jumlahUntuk($nomor));
             }
 
             $hitung   = TabelSkor::hitung($nomor['komponen'], $barisSkor, $isianK);
             $prestasi = ['nilai' => $hitung['total'], 'galat' => $hitung['galat'] === [] ? null : implode(' ', $hitung['galat'])];
             $rincian  = $hitung['total'] === null ? null : TabelSkor::tulisRincian($hitung['rincian']);
         } elseif ($adaCoba) {
-            $coba      = Percobaan::urai($baris['percobaan'], (int) $nomor['jumlah_percobaan']);
+            $coba      = Percobaan::urai($baris['percobaan'], Percobaan::jumlahUntuk($nomor));
             $prestasi  = ['nilai' => $coba['percobaan'] === null ? null : Percobaan::terbaik($coba['percobaan']), 'galat' => $coba['galat']];
             $percobaan = Percobaan::tulis($coba['percobaan']);
-            $nm        = Percobaan::semuaGagal($coba['percobaan'], (int) $nomor['jumlah_percobaan']);
+            $nm        = Percobaan::semuaGagal($coba['percobaan'], Percobaan::jumlahUntuk($nomor));
         } elseif ($jenis === JenisHasil::WAKTU) {
             $prestasi = Prestasi::uraiWaktuRinci(is_string($baris['prestasi'] ?? null) ? $baris['prestasi'] : '');
             $ribu     = $prestasi['seperseribu'];
@@ -1618,7 +1619,7 @@ final class HasilLomba
 
         // Isian laporan (F15-14), hanya bila dikirim: angin tiap lompatan dan tanda O/X/P.
         if (is_array($baris['angin'] ?? null) && Angin::perLompatan($nomor)) {
-            $angin = Angin::uraiPercobaan($baris['angin'], (int) $nomor['jumlah_percobaan']);
+            $angin = Angin::uraiPercobaan($baris['angin'], Percobaan::jumlahUntuk($nomor));
 
             if ($angin['galat'] !== null) {
                 return ['galat' => $angin['galat']];

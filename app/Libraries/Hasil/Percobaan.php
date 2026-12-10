@@ -6,7 +6,8 @@ namespace App\Libraries\Hasil;
  * Percobaan nomor lompat/lempar (F9-09, K140 butir 7c). Tanpa basis data; ada uji unit.
  *
  * - Banyak percobaan diatur per nomor (`nomor_lomba.jumlah_percobaan`,
- *   bawaan 3, paling banyak 6).
+ *   1 sampai 10). Kosong = bawaan menurut nomor (`jumlahUntuk()`, K376):
+ *   4 untuk nomor jarak, 3 untuk komponen Trilomba jarak.
  * - Tiap percobaan berisi jarak (sentimeter), `X` (gagal), `-` (lewat), atau
  *   kosong (belum diisi). Prestasi = jarak sah terbaik.
  * - Jarak sah diurutkan dari yang terjauh (`sah()`). Sejak K197 sistem
@@ -29,8 +30,13 @@ namespace App\Libraries\Hasil;
  */
 final class Percobaan
 {
-    public const BAWAAN   = 3;
-    public const MAKSIMAL = 6;
+    /**
+     * Banyak percobaan bila kolom kosong (K376): nomor jarak 4, komponen
+     * Trilomba jarak 3.
+     */
+    public const BAWAAN          = 4;
+    public const BAWAAN_TRILOMBA = 3;
+    public const MAKSIMAL        = 10;
 
     public const GAGAL = 'X';
     public const LEWAT = '-';
@@ -67,11 +73,37 @@ final class Percobaan
     }
 
     /**
-     * Banyak percobaan yang berlaku dari isi kolom (kosong atau di luar batas = bawaan).
+     * Banyak percobaan yang berlaku dari isi kolom (kosong atau di luar batas = `$bawaan`).
      */
-    public static function jumlah(mixed $nilai): int
+    public static function jumlah(mixed $nilai, int $bawaan = self::BAWAAN): int
     {
-        return is_numeric($nilai) && (int) $nilai >= 1 && (int) $nilai <= self::MAKSIMAL ? (int) $nilai : self::BAWAAN;
+        return is_numeric($nilai) && (int) $nilai >= 1 && (int) $nilai <= self::MAKSIMAL ? (int) $nilai : $bawaan;
+    }
+
+    /**
+     * Banyak percobaan bawaan nomor ini bila kolomnya kosong (K376):
+     * komponen Trilomba jarak 3, selain itu 4.
+     *
+     * @param array<string, mixed> $nomor `HasilLomba::nomor()` (`jenis_hasil`, `komponen`)
+     */
+    public static function bawaan(array $nomor): int
+    {
+        return self::komponenJarak($nomor) !== null ? self::BAWAAN_TRILOMBA : self::BAWAAN;
+    }
+
+    /**
+     * Banyak percobaan yang berlaku untuk satu nomor (K376): isi kolom
+     * `jumlah_percobaan` bila 1 sampai `MAKSIMAL`, selain itu `bawaan()`.
+     * Satu-satunya tempat angka bawaan dipakai; jangan menulis angka tetap.
+     *
+     *     Percobaan::jumlahUntuk(['jenis_hasil' => 'jarak', 'jumlah_percobaan' => null]); // 4
+     *     Percobaan::jumlahUntuk(['jenis_hasil' => 'jarak', 'jumlah_percobaan' => 6]);    // 6
+     *
+     * @param array<string, mixed> $nomor `HasilLomba::nomor()` atau baris yang memuat `jenis_hasil`, `komponen`, `jumlah_percobaan`
+     */
+    public static function jumlahUntuk(array $nomor): int
+    {
+        return self::jumlah($nomor['jumlah_percobaan'] ?? null, self::bawaan($nomor));
     }
 
     /**

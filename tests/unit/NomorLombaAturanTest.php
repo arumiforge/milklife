@@ -273,8 +273,10 @@ final class NomorLombaAturanTest extends CIUnitTestCase
     {
         $jarak = ['nama' => 'Lompat Jauh', 'jenis_hasil' => 'jarak'];
 
-        $this->assertSame([], NomorLombaModel::periksaIsian(self::individu($jarak + ['jumlah_percobaan' => '6']), self::KU));
-        $this->assertSame(['jumlah_percobaan'], array_keys(NomorLombaModel::periksaIsian(self::individu($jarak + ['jumlah_percobaan' => '7']), self::KU)));
+        // 1 sampai 10 (K376).
+        $this->assertSame([], NomorLombaModel::periksaIsian(self::individu($jarak + ['jumlah_percobaan' => '10']), self::KU));
+        $this->assertSame(['jumlah_percobaan'], array_keys(NomorLombaModel::periksaIsian(self::individu($jarak + ['jumlah_percobaan' => '11']), self::KU)));
+        $this->assertStringContainsString('Kosongkan untuk memakai bawaan: 4 percobaan, atau 3 untuk komponen Trilomba', NomorLombaModel::periksaIsian(self::individu($jarak + ['jumlah_percobaan' => '11']), self::KU)['jumlah_percobaan']);
         $this->assertSame(['jumlah_percobaan'], array_keys(NomorLombaModel::periksaIsian(self::individu($jarak + ['jumlah_percobaan' => '0']), self::KU)));
 
         // Jenis hasil lain: isian percobaan diabaikan.
@@ -307,8 +309,8 @@ final class NomorLombaAturanTest extends CIUnitTestCase
         $this->assertFalse(NomorLombaModel::pakaiPercobaan(self::individu($lj)), 'Tanpa daftar komponen tabel.');
 
         $this->assertSame([], NomorLombaModel::periksaIsian(self::individu($lj + ['jumlah_percobaan' => '2']), self::KU, $tabel, $komponen));
-        $this->assertSame(['jumlah_percobaan'], array_keys(NomorLombaModel::periksaIsian(self::individu($lj + ['jumlah_percobaan' => '7']), self::KU, $tabel, $komponen)));
-        $this->assertSame([], NomorLombaModel::periksaIsian(self::individu(['komponen_skor' => 'lari-60', 'jumlah_percobaan' => '7'] + $lj), self::KU, $tabel, $komponen), 'Komponen waktu: isian percobaan diabaikan.');
+        $this->assertSame(['jumlah_percobaan'], array_keys(NomorLombaModel::periksaIsian(self::individu($lj + ['jumlah_percobaan' => '11']), self::KU, $tabel, $komponen)));
+        $this->assertSame([], NomorLombaModel::periksaIsian(self::individu(['komponen_skor' => 'lari-60', 'jumlah_percobaan' => '11'] + $lj), self::KU, $tabel, $komponen), 'Komponen waktu: isian percobaan diabaikan.');
 
         $this->assertSame(2, NomorLombaModel::untukDisimpan(self::individu($lj + ['jumlah_percobaan' => '2']), $komponen)['jumlah_percobaan']);
         $this->assertNull(NomorLombaModel::untukDisimpan(self::individu(['komponen_skor' => 'lari-60', 'jumlah_percobaan' => '2'] + $lj), $komponen)['jumlah_percobaan']);

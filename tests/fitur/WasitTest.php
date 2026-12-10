@@ -249,9 +249,9 @@ final class WasitTest extends UjiBasisData
         $this->assertSame(0, $x->query('//li[@data-kartu-wasit]//label[normalize-space(.)="Kedatangan"]')->length);
         // Percobaan di atas, lalu peringkat, terbaik, dan keterangan satu baris; tombol X tidak ikut Tab (F17-34).
         $this->assertSame(2, $x->query('//li[@data-kartu-wasit]//div[@role="group"][.//input[@data-percobaan]]/following-sibling::div[1][.//input[contains(@name, "[peringkat]")]][.//*[@data-terbaik]][.//select[contains(@name, "[keterangan]")]]')->length);
-        $this->assertSame(6, $x->query('//li[@data-kartu-wasit]//button[@data-tombol-gagal][@tabindex="-1"]')->length);
-        // Kepala tabel: P1–P3, Peringkat, Terbaik, Keterangan, tanpa Lintasan dan Kedatangan.
-        $this->assertSame(['p0', 'p1', 'p2', 'peringkat', 'prestasi', 'keterangan'], array_values(array_filter(array_map(static fn (DOMElement $e): string => $e->getAttribute('data-kolom-judul'), iterator_to_array($x->query('//details[@id="seri-1"]//div[@data-kepala-tabel]/span'))))));
+        $this->assertSame(8, $x->query('//li[@data-kartu-wasit]//button[@data-tombol-gagal][@tabindex="-1"]')->length);
+        // Kepala tabel: P1–P4 (bawaan 4, K376), Peringkat, Terbaik, Keterangan, tanpa Lintasan dan Kedatangan.
+        $this->assertSame(['p0', 'p1', 'p2', 'p3', 'peringkat', 'prestasi', 'keterangan'], array_values(array_filter(array_map(static fn (DOMElement $e): string => $e->getAttribute('data-kolom-judul'), iterator_to_array($x->query('//details[@id="seri-1"]//div[@data-kepala-tabel]/span'))))));
         $this->assertStringContainsString('tiap percobaan dan peringkat', (string) $x->query('//section[@aria-labelledby="judul-babak-wasit"]')->item(0)?->textContent);
 
         // Kotak yang tidak tampil tidak dibaca dari kiriman: lintasan (urutan tampil) dan kedatangan tetap.

@@ -339,7 +339,7 @@ $ringkasTim = static function (array $nomor): string {
                     <label for="massal-percobaan" class="<?= kelas_label() ?>">Banyak percobaan</label>
                     <input type="number" class="<?= kelas_isian() ?>" id="massal-percobaan" name="jumlah_percobaan" min="1" max="<?= Percobaan::MAKSIMAL ?>" inputmode="numeric" placeholder="Tidak diubah"
                         aria-describedby="massal-percobaan-bantuan">
-                    <p id="massal-percobaan-bantuan" class="mt-1 text-xs text-gray-600">Hanya lompat dan lempar. Isi 4 untuk Lompat Jauh dan Tolak Peluru, 2 untuk Trilomba.</p>
+                    <p id="massal-percobaan-bantuan" class="mt-1 text-xs text-gray-600">Hanya lompat dan lempar, 1–<?= Percobaan::MAKSIMAL ?>. Bila kosong di nomornya, dipakai <?= Percobaan::BAWAAN ?>; komponen Trilomba <?= Percobaan::BAWAAN_TRILOMBA ?>.</p>
                 </div>
                 <label class="inline-flex min-h-11 items-center gap-2 text-sm text-gray-900 sm:max-w-64" for="massal-hapus-pembagian">
                     <input class="size-4 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300" type="checkbox" id="massal-hapus-pembagian" name="hapus_pembagian" value="1"

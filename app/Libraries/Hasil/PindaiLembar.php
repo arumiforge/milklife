@@ -164,7 +164,7 @@ final class PindaiLembar
         }
 
         $tinggi    = LompatTinggi::adalah($nomor);
-        $percobaan = $jenis === JenisHasil::JARAK && ! $tinggi ? max(1, (int) ($nomor['jumlah_percobaan'] ?? 0)) : 0;
+        $percobaan = $jenis === JenisHasil::JARAK && ! $tinggi ? Percobaan::jumlahUntuk($nomor) : 0;
 
         return [
             'lapangan'  => $lapangan,

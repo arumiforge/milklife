@@ -144,7 +144,7 @@ class NomorLombaController extends BaseController
         $percobaan = trim((string) $this->request->getPost('jumlah_percobaan'));
 
         if ($percobaan !== '' && (! ctype_digit($percobaan) || (int) $percobaan < 1 || (int) $percobaan > Percobaan::MAKSIMAL)) {
-            return redirect()->to($kembali)->with('pesan_galat', 'Banyak percobaan harus angka 1 sampai ' . Percobaan::MAKSIMAL . ', misalnya 4 untuk Lompat Jauh dan Tolak Peluru atau 2 untuk Trilomba. Kosongkan bila tidak ingin mengubahnya.');
+            return redirect()->to($kembali)->with('pesan_galat', 'Banyak percobaan harus angka 1 sampai ' . Percobaan::MAKSIMAL . ', misalnya 4 untuk Lompat Jauh dan Tolak Peluru atau 3 untuk komponen Trilomba. Kosongkan bila tidak ingin mengubahnya.');
         }
 
         $hasil = (new GantiCaraStart())->terapkan($nomor, $cara, $this->request->getPost('hapus_pembagian') === '1', $lintasan === '' ? null : (int) $lintasan, $percobaan === '' ? null : (int) $percobaan);

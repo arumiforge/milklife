@@ -43,6 +43,8 @@ use App\Models\NomorLombaModel;
 $alamat  = 'admin/pengaturan/nomor-lomba';
 // Percobaan: nomor jarak dan komponen Trilomba jarak (F17-11).
 $pakaiCoba = NomorLombaModel::pakaiPercobaan($isian, array_map(static fn (array $t): array => $t['komponen'], $tabelSkor));
+// Bawaan bila kosong (K376): komponen Trilomba jarak 3, selain itu 4; skrip mengganti placeholder bila jenis hasil diubah.
+$bawaanCoba = ($isian['jenis_hasil'] ?? '') === JenisHasil::MULTI ? App\Libraries\Hasil\Percobaan::BAWAAN_TRILOMBA : App\Libraries\Hasil\Percobaan::BAWAAN;
 $baru    = $nomor === null;
 $aksi    = $baru ? site_url($alamat) : site_url($alamat . '/' . (int) $nomor['id']);
 $kembali = site_url($alamat) . ($isian['kelompok_umur_id'] !== '' ? '?kelompok-umur=' . (int) $isian['kelompok_umur_id'] : '');
@@ -282,9 +284,10 @@ $judulBagian = 'px-1 text-sm font-bold text-gray-900';
                     <div class="grid gap-4 md:grid-cols-3">
                         <div>
                             <label for="jumlah_percobaan" class="<?= $label ?>">Banyak percobaan</label>
-                            <input type="number" <?= $kotak('jumlah_percobaan') ?> id="jumlah_percobaan" name="jumlah_percobaan" min="1" max="<?= App\Libraries\Hasil\Percobaan::MAKSIMAL ?>" inputmode="numeric" placeholder="3"
+                            <input type="number" <?= $kotak('jumlah_percobaan') ?> id="jumlah_percobaan" name="jumlah_percobaan" min="1" max="<?= App\Libraries\Hasil\Percobaan::MAKSIMAL ?>" inputmode="numeric" placeholder="<?= $bawaanCoba ?>"
+                                data-bawaan-jarak="<?= App\Libraries\Hasil\Percobaan::BAWAAN ?>" data-bawaan-trilomba="<?= App\Libraries\Hasil\Percobaan::BAWAAN_TRILOMBA ?>"
                                 value="<?= esc($isian['jumlah_percobaan'] ?? '', 'attr') ?>" aria-describedby="<?= $jelas('jumlah_percobaan', 'jumlah_percobaan-bantuan') ?>">
-                            <p id="jumlah_percobaan-bantuan" class="<?= $bantuan ?>">Bila kosong, dipakai 3. Lompat Jauh dan Tolak Peluru: 4. Trilomba: 2. Jarak tiap percobaan diisi di Isian wasit. Prestasinya adalah jarak sah terjauh.</p>
+                            <p id="jumlah_percobaan-bantuan" class="<?= $bantuan ?>">Angka 1 sampai <?= App\Libraries\Hasil\Percobaan::MAKSIMAL ?>. Bila kosong, dipakai <?= App\Libraries\Hasil\Percobaan::BAWAAN ?> untuk nomor lompat dan lempar, dan <?= App\Libraries\Hasil\Percobaan::BAWAAN_TRILOMBA ?> untuk komponen Trilomba. Jarak tiap percobaan diisi di Isian wasit. Prestasinya adalah jarak sah terjauh.</p>
                             <?= $pesan('jumlah_percobaan') ?>
                         </div>
                         <?php // Sakelar pemecah seri disembunyikan sejak K197: peringkat diisi juri, kolomnya dibiarkan. ?>

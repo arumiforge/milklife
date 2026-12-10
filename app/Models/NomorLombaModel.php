@@ -233,10 +233,10 @@ class NomorLombaModel extends Model
             $galat['cara_start'] = 'Cara start belum benar. Pilih Heat dan lintasan, Start bersama, atau Lapangan.';
         }
 
-        // Percobaan lompat/lempar (F9-09) dan komponen Trilomba jarak (F17-11): kosong = 3.
+        // Percobaan lompat/lempar (F9-09) dan komponen Trilomba jarak (F17-11): kosong = bawaan (K376).
         if (self::pakaiPercobaan($isian, $komponenTabel) && ($isian['jumlah_percobaan'] ?? '') !== ''
             && self::angka($isian['jumlah_percobaan'], 1, Percobaan::MAKSIMAL) === null) {
-            $galat['jumlah_percobaan'] = 'Banyak percobaan harus angka 1 sampai ' . Percobaan::MAKSIMAL . ', misalnya 3. Kosongkan untuk memakai 3 percobaan.';
+            $galat['jumlah_percobaan'] = 'Banyak percobaan harus angka 1 sampai ' . Percobaan::MAKSIMAL . ', misalnya 4. Kosongkan untuk memakai bawaan: ' . Percobaan::BAWAAN . ' percobaan, atau ' . Percobaan::BAWAAN_TRILOMBA . ' untuk komponen Trilomba.';
         }
 
         if ($isian['jenis'] === 'beregu') {

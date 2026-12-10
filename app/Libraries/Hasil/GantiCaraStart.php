@@ -30,8 +30,9 @@ use Throwable;
  *   diisi, setiap nomor yang diubah atau sudah bercara start sama dan diisi
  *   per percobaan (nomor jarak dan komponen Trilomba jarak,
  *   `NomorLombaModel::pakaiPercobaan()`) mendapat banyak percobaan itu,
- *   misalnya 4 untuk Lompat Jauh dan Tolak Peluru dan 2 untuk komponen
- *   Trilomba. Nomor lain dilewati dan dihitung di ringkasan.
+ *   misalnya 6 untuk Lempar Lembing atau 3 untuk komponen Trilomba (bawaan
+ *   bila kosong: 4, komponen Trilomba 3, K376). Nomor lain dilewati dan
+ *   dihitung di ringkasan.
  *
  *     $ganti = new GantiCaraStart();
  *     GantiCaraStart::halangan($seri->pembagianNomor($id), false);   // 'dibagi', 'dikunci', 'ada_hasil', atau null
@@ -240,7 +241,8 @@ final class GantiCaraStart
         }
 
         $hasil['percobaan_dipakai']++;
-        $lama = Percobaan::jumlah($nomor['jumlah_percobaan'] ?? null);
+        // Kosong = bawaan menurut nomor (K376): komponen Trilomba jarak 3, selain itu 4.
+        $lama = Percobaan::jumlah($nomor['jumlah_percobaan'] ?? null, $isian['jenis_hasil'] === JenisHasil::MULTI ? Percobaan::BAWAAN_TRILOMBA : Percobaan::BAWAAN);
 
         if ($lama === $jumlah && ($nomor['jumlah_percobaan'] ?? null) !== null) {
             return;
