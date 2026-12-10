@@ -31,4 +31,4 @@ Uji di atas lulus. Cara memeriksa uji mandiri: jalankan `vendor/bin/phpunit --fi
 
 ## Catatan
 
-Keputusan K379. Tanpa migrasi, tanpa perubahan tampilan. Uji unit lain yang kelak memeriksa label Istilah juga memasang `PengaturanBersih` (dokumen sifat itu).
+Keputusan K379. PR #451. Tanpa migrasi, tanpa perubahan tampilan. Uji unit lain yang kelak memeriksa label Istilah juga memasang `PengaturanBersih` (dokumen sifat itu).

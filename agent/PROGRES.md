@@ -58,7 +58,7 @@ Diperbarui: 10 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 sele
 | F17-48 Banyak percobaan bawaan 4, Trilomba 3, sampai 10 ([berkas](tugas/F17-48-banyak-percobaan.md), K376) | selesai | #449. PR bersama F17-45. Satu migrasi `2026-12-10-150000_UbahPercobaanTrilomba` (komponen Trilomba 2 → 3). Setelah deploy: periksa Banyak percobaan di Pengaturan > Nomor lomba (kosong = 4, Trilomba 3). |
 | F17-49 Lompat Tinggi: ketinggian, percobaan O/X, best dan peringkat otomatis ([berkas](tugas/F17-49-format-lompat-tinggi.md), K377) | selesai | #449. PR bersama F17-45. Satu migrasi `2026-12-10-160000_TambahAturanLompatTinggi`. Setelah deploy: isi Banyak ketinggian dan Percobaan tiap ketinggian bila bukan 8 dan 3; wasit menulis ketinggian di kepala kolom (formulir Daftar ketinggian lama hilang). |
 | F17-50 Pemeriksaan data Buku Lomba dua kolom dan ringkas ([berkas](tugas/F17-50-pemeriksaan-buku-lomba.md), K378) | selesai | #449. Tanpa migrasi. PR bersama F17-45. |
-| F17-51 Tindak lanjut kecil Tahap 16: riwayat admin cara start satu nomor, uji Istilah mandiri, komentar CSS ([berkas](tugas/F17-51-tindak-lanjut-tahap-16.md), K379) | menunggu tinjauan | Tanpa migrasi, tanpa perubahan tampilan. |
+| F17-51 Tindak lanjut kecil Tahap 16: riwayat admin cara start satu nomor, uji Istilah mandiri, komentar CSS ([berkas](tugas/F17-51-tindak-lanjut-tahap-16.md), K379) | menunggu tinjauan | #451. Tanpa migrasi, tanpa perubahan tampilan. |
 
 Sisipan Tahap 17 tanpa berkas tugas: #431 melepas kunci sesi selama menunggu layanan AI (Coba sambungan Sobat, tanya Sobat, Pindai lembar), supaya tab panel lain di peramban yang sama tidak ikut menunggu. Tanpa migrasi.
 
