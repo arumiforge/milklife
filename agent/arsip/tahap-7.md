@@ -2,43 +2,43 @@
 
 Selesai: 18 November 2026
 
-Rencana: [`dokumen/draf/rencana-implementasi-tahap-7.md`](../../dokumen/draf/rencana-implementasi-tahap-7.md), disetujui pemilik beserta delapan asumsinya (K69), termasuk bagian "Perubahan saat pengerjaan". Dikerjakan sesi koordinator yang membuat sub-sesi sendiri (K65), paling banyak 3 sekaligus (K38). PR digabung *squash* oleh koordinator setelah uji lokal dan CI lulus (K70, lalu K126).
+Rencana: `dokumen/draf/rencana-implementasi-tahap-7.md`, disetujui pemilik beserta delapan asumsinya (K69), termasuk bagian "Perubahan saat pengerjaan". Dikerjakan sesi koordinator yang membuat sub-sesi sendiri (K65), paling banyak 3 sekaligus (K38). PR digabung *squash* oleh koordinator setelah uji lokal dan CI lulus (K70, lalu K126).
 
 | Tugas | Status | Gelombang | PR |
 |---|---|---|---|
-| [F7-01 Minify dan pengecilan gambar](../tugas/F7-01-minify-pengecilan-gambar.md) | selesai | 1 | #60 |
-| [F7-02 Keamanan dan mode produksi](../tugas/F7-02-keamanan-mode-produksi.md) | selesai | 1 | #58 |
-| [F7-04 Rancangan revisi 4](../tugas/F7-04-rancangan-revisi-4.md) | selesai | 1 | #57, #59 |
-| [F7-03 Tim tanpa pembayar](../tugas/F7-03-tim-tanpa-pembayar.md) | selesai | 2 | #62 |
-| [F7-05 Cadangan dan panduan produksi](../tugas/F7-05-cadangan-panduan-produksi.md) | selesai | 2 | #63 |
-| [F7-06 Uji menyeluruh](../tugas/F7-06-uji-menyeluruh.md) | selesai | 3 | #116, bersama F8-06 |
-| [F7-07 Penutupan](../tugas/F7-07-penutupan-tahap-7.md) | selesai | 4 | PR penutupan |
-| [F7-08 Data sekolah dan menu Sekolah](../tugas/F7-08-data-sekolah-panel.md) | selesai | sisipan | #81 |
-| [F7-09 Usulan nama sekolah dan dokumen final](../tugas/F7-09-usulan-nama-sekolah.md) | selesai | sisipan | #81 |
-| [F7-10 Audit bug dan dokumen](../tugas/F7-10-audit-bug-dokumen.md) | selesai | sisipan | #82 |
-| [F7-11 Monitoring, pengunjung, Pengecekan, dasbor bergrafik](../tugas/F7-11-pemantau-pengunjung-dasbor.md) | selesai | sisipan | #80, #83 |
-| [F7-12 Lebih dari satu regu per nomor beregu](../tugas/F7-12-regu-beregu.md) | selesai | sisipan | #84 |
-| [F7-13 Regu tanpa batas bawaan, awalan regu, bukti PDF beregu per baris](../tugas/F7-13-regu-tanpa-batas-awalan.md) | selesai | sisipan | #85 |
-| [F7-14 Regu tunggal tanpa nama regu, bukti PDF lebih formal](../tugas/F7-14-regu-tunggal-bukti-formal.md) | selesai | sisipan | #86 |
-| [F7-15 Gabung pendaftaran Lunas ber-NPSN sama](../tugas/F7-15-gabung-pendaftaran-npsn.md) | selesai | sisipan | #87 |
-| [F7-16 Urutkan ulang nomor atlet (BIB) per sekolah](../tugas/F7-16-urutkan-nomor-dada.md) | selesai | sisipan | #87 |
-| [F7-17 Cocokkan aturan web dengan juknis resmi](../tugas/F7-17-cocokkan-juknis.md) | selesai | sisipan | #87 |
-| [F7-18 Istilah seragam mengikuti juknis](../tugas/F7-18-istilah-juknis.md) | selesai | sisipan | #87 |
-| [F7-19 Tambahkan nama desa ke sekolah bernama sama](../tugas/F7-19-nama-desa-sekolah-kembar.md) | selesai | sisipan | #88 |
-| [F7-20 Pemeriksaan setelah git pull](../tugas/F7-20-periksa-pembaruan.md) | selesai | sisipan | #89 |
-| [F7-21 Uji lengkap di MariaDB dan pemeriksaan peramban](../tugas/F7-21-uji-mariadb-peramban.md) | selesai | sisipan | #90 |
-| [F7-22 Tolak atlet per atlet](../tugas/F7-22-tolak-atlet.md) | selesai | sisipan | #91 |
-| [F7-23 Tampilan penolakan atlet dan jejak navigasi admin](../tugas/F7-23-tampilan-penolakan-jejak.md) | selesai | sisipan | #92 |
-| [F7-24 Galat CSRF terlihat](../tugas/F7-24-csrf-pesan-galat.md) | selesai | sisipan 1a | #97 |
-| [F7-25 Backup data tanpa memuat ke memori](../tugas/F7-25-backup-data-tanpa-memori.md) | selesai | sisipan 1a | #100 |
-| [F7-26 Kirim pendaftaran idempoten](../tugas/F7-26-kirim-pendaftaran-idempoten.md) | selesai | sisipan 1b | #98 |
-| [F7-27 Cloudflare Turnstile](../tugas/F7-27-turnstile.md) | selesai | sisipan 1b | #101 |
-| [F7-28 Rancangan revisi K116–K124](../tugas/F7-28-rancangan-revisi-k116-k124.md) | selesai | sisipan 1c | #96 |
-| [F7-29 Susunan dokumen agen](../tugas/F7-29-susunan-dokumen-agen.md) | selesai | sisipan 1c | #99 |
-| [F7-30 Pecah berkas besar](../tugas/F7-30-pecah-berkas-besar.md) | selesai | sisipan 3 | #108 |
-| [F7-31 PHPStan](../tugas/F7-31-phpstan.md) | selesai | sisipan 3 | #111 |
-| [F7-33 Kelompok umur pilihan dalam satu jenjang](../tugas/F7-33-kelompok-umur-pilihan.md) | selesai | sisipan | #109 |
-| [F7-32 CSP menyala](../tugas/F7-32-csp-menyala.md) | selesai | sisipan 3 | #115 |
+| F7-01 Minify dan pengecilan gambar | selesai | 1 | #60 |
+| F7-02 Keamanan dan mode produksi | selesai | 1 | #58 |
+| F7-04 Rancangan revisi 4 | selesai | 1 | #57, #59 |
+| F7-03 Tim tanpa pembayar | selesai | 2 | #62 |
+| F7-05 Cadangan dan panduan produksi | selesai | 2 | #63 |
+| F7-06 Uji menyeluruh | selesai | 3 | #116, bersama F8-06 |
+| F7-07 Penutupan | selesai | 4 | PR penutupan |
+| F7-08 Data sekolah dan menu Sekolah | selesai | sisipan | #81 |
+| F7-09 Usulan nama sekolah dan dokumen final | selesai | sisipan | #81 |
+| F7-10 Audit bug dan dokumen | selesai | sisipan | #82 |
+| F7-11 Monitoring, pengunjung, Pengecekan, dasbor bergrafik | selesai | sisipan | #80, #83 |
+| F7-12 Lebih dari satu regu per nomor beregu | selesai | sisipan | #84 |
+| F7-13 Regu tanpa batas bawaan, awalan regu, bukti PDF beregu per baris | selesai | sisipan | #85 |
+| F7-14 Regu tunggal tanpa nama regu, bukti PDF lebih formal | selesai | sisipan | #86 |
+| F7-15 Gabung pendaftaran Lunas ber-NPSN sama | selesai | sisipan | #87 |
+| F7-16 Urutkan ulang nomor atlet (BIB) per sekolah | selesai | sisipan | #87 |
+| F7-17 Cocokkan aturan web dengan juknis resmi | selesai | sisipan | #87 |
+| F7-18 Istilah seragam mengikuti juknis | selesai | sisipan | #87 |
+| F7-19 Tambahkan nama desa ke sekolah bernama sama | selesai | sisipan | #88 |
+| F7-20 Pemeriksaan setelah git pull | selesai | sisipan | #89 |
+| F7-21 Uji lengkap di MariaDB dan pemeriksaan peramban | selesai | sisipan | #90 |
+| F7-22 Tolak atlet per atlet | selesai | sisipan | #91 |
+| F7-23 Tampilan penolakan atlet dan jejak navigasi admin | selesai | sisipan | #92 |
+| F7-24 Galat CSRF terlihat | selesai | sisipan 1a | #97 |
+| F7-25 Backup data tanpa memuat ke memori | selesai | sisipan 1a | #100 |
+| F7-26 Kirim pendaftaran idempoten | selesai | sisipan 1b | #98 |
+| F7-27 Cloudflare Turnstile | selesai | sisipan 1b | #101 |
+| F7-28 Rancangan revisi K116–K124 | selesai | sisipan 1c | #96 |
+| F7-29 Susunan dokumen agen | selesai | sisipan 1c | #99 |
+| F7-30 Pecah berkas besar | selesai | sisipan 3 | #108 |
+| F7-31 PHPStan | selesai | sisipan 3 | #111 |
+| F7-33 Kelompok umur pilihan dalam satu jenjang | selesai | sisipan | #109 |
+| F7-32 CSP menyala | selesai | sisipan 3 | #115 |
 
 Catatan: tugas sisipan F7-08 sampai F7-33 menambah cakupan atas keputusan pemilik selama Tahap 7 (K97–K117, lalu K118–K123, K127, dan K134). Di antara #64 dan #79, sejumlah PR langsung atas permintaan pemilik tanpa berkas tugas (K72–K96, misalnya #71, #72, #79) mengubah tampilan publik, bukti PDF, wizard, dan kelompok umur. Tahap 8 (K124) berjalan bersamaan dan diarsipkan di [`tahap-8.md`](tahap-8.md).
 
@@ -57,7 +57,7 @@ Catatan: tugas sisipan F7-08 sampai F7-33 menambah cakupan atas keputusan pemili
 
 ## Uji penutupan (F7-06, F7-07)
 
-- F7-06 (#116, bersama F8-06): pemasangan bersih mode produksi dengan minify dan CSP menyala, Chromium 390 dan 1280 piksel untuk semua halaman publik dan admin serta fitur Tahap 8, skenario B1 dan B2, Turnstile dengan kunci uji, dan `tests/fitur/AlurMenyeluruhTest.php`. Tanpa galat konsol dan tanpa pelanggaran CSP. Rincian di [`F7-06-uji-menyeluruh.md`](../tugas/F7-06-uji-menyeluruh.md).
+- F7-06 (#116, bersama F8-06): pemasangan bersih mode produksi dengan minify dan CSP menyala, Chromium 390 dan 1280 piksel untuk semua halaman publik dan admin serta fitur Tahap 8, skenario B1 dan B2, Turnstile dengan kunci uji, dan `tests/fitur/AlurMenyeluruhTest.php`. Tanpa galat konsol dan tanpa pelanggaran CSP. Rincian di `F7-06-uji-menyeluruh.md`.
 - F7-07: `DokumenAgenTest` kini memeriksa tautan tugas di `PROGRES.md` dan `agent/arsip/` sekaligus, dan tidak lagi gagal saat tidak ada tahap yang berjalan.
 - `composer uji` pada cabang penutupan di atas `main` setelah F7-06 digabung (285d0dc): 1589 uji, 11.314 asersi, lulus; `composer analisis` tanpa galat.
 

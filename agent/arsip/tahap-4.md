@@ -2,15 +2,15 @@
 
 Selesai: 12 November 2026
 
-Rencana: [`dokumen/draf/rencana-implementasi-tahap-4.md`](../../dokumen/draf/rencana-implementasi-tahap-4.md), termasuk bagian "Perubahan saat pengerjaan". Dikerjakan bersamaan dengan Tahap 5 di sesi lain (K48), dengan `main` sebagai satu-satunya titik temu. Tahap 5 ditutup lebih dulu, jadi uji gabungan wizard → cek → bukti dijalankan di penutupan ini (kesepakatan dua sesi, butir 7).
+Rencana: `dokumen/draf/rencana-implementasi-tahap-4.md`, termasuk bagian "Perubahan saat pengerjaan". Dikerjakan bersamaan dengan Tahap 5 di sesi lain (K48), dengan `main` sebagai satu-satunya titik temu. Tahap 5 ditutup lebih dulu, jadi uji gabungan wizard → cek → bukti dijalankan di penutupan ini (kesepakatan dua sesi, butir 7).
 
 | Tugas | Status | PR |
 |---|---|---|
-| [F4-01 Model, aturan, dan penyimpanan](../tugas/F4-01-model-aturan-simpan.md) | selesai | #36 |
-| [F4-02 Pencarian NPSN](../tugas/F4-02-pencarian-npsn.md) | selesai | #40 |
-| [F4-03 Langkah 1–3, daftar sementara, draf, dan foto](../tugas/F4-03-langkah-1-3.md) | selesai | #41 |
-| [F4-04 Langkah 4–5](../tugas/F4-04-langkah-4-5.md) | selesai | #42 |
-| [F4-05 Tombol, menu, pesan kilat, dan penutupan](../tugas/F4-05-penutupan-tahap-4.md) | selesai | #43 |
+| F4-01 Model, aturan, dan penyimpanan | selesai | #36 |
+| F4-02 Pencarian NPSN | selesai | #40 |
+| F4-03 Langkah 1–3, daftar sementara, draf, dan foto | selesai | #41 |
+| F4-04 Langkah 4–5 | selesai | #42 |
+| F4-05 Tombol, menu, pesan kilat, dan penutupan | selesai | #43 |
 
 Catatan: PR #33 berisi rencana dan keputusan wawancara awal Tahap 4, K50 (foto penanggung jawab wajib) dan K51 (batas atlet per sekolah per nomor individu). Nomornya digeser dari K49–K50 karena PR Tahap 5 lebih dulu memakai K48 dan K49.
 

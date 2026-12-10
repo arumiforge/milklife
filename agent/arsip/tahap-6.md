@@ -2,18 +2,18 @@
 
 Selesai: 12 November 2026
 
-Rencana: [`dokumen/draf/rencana-implementasi-tahap-6.md`](../../dokumen/draf/rencana-implementasi-tahap-6.md), disetujui pemilik beserta delapan asumsinya (K61), termasuk bagian "Perubahan saat pengerjaan". F6-01 dijalankan sesi koordinator (K56); gelombang 2–4 dijalankan pemilik di sesi berbeda (K64), paling banyak 3 sekaligus (K38).
+Rencana: `dokumen/draf/rencana-implementasi-tahap-6.md`, disetujui pemilik beserta delapan asumsinya (K61), termasuk bagian "Perubahan saat pengerjaan". F6-01 dijalankan sesi koordinator (K56); gelombang 2–4 dijalankan pemilik di sesi berbeda (K64), paling banyak 3 sekaligus (K38).
 
 | Tugas | Status | Gelombang | PR |
 |---|---|---|---|
-| [F6-01 Fondasi panel data](../tugas/F6-01-fondasi-panel-data.md) | selesai | 1 | #47 |
-| [F6-02 Daftar, rincian, lunas, dan hapus](../tugas/F6-02-daftar-rincian-lunas-hapus.md) | selesai | 2 | #50 |
-| [F6-03 Bukti bayar dan daftar atlet](../tugas/F6-03-bukti-bayar-daftar-atlet.md) | selesai | 2 | #49 |
-| [F6-05 Konfirmasi tim susulan](../tugas/F6-05-konfirmasi-tim-susulan.md) | selesai | 2 | #51 |
-| [F6-04 Ubah pendaftaran](../tugas/F6-04-ubah-pendaftaran.md) | selesai | 3 | #52 |
-| [F6-06 Rekap dan dasbor](../tugas/F6-06-rekap-dasbor.md) | selesai | 3 | #54 |
-| [F6-07 Pengaturan terlindung](../tugas/F6-07-pengaturan-terlindung.md) | selesai | 3 | #53 |
-| [F6-08 Penutupan](../tugas/F6-08-penutupan-tahap-6.md) | selesai | 4 | PR penutupan |
+| F6-01 Fondasi panel data | selesai | 1 | #47 |
+| F6-02 Daftar, rincian, lunas, dan hapus | selesai | 2 | #50 |
+| F6-03 Bukti bayar dan daftar atlet | selesai | 2 | #49 |
+| F6-05 Konfirmasi tim susulan | selesai | 2 | #51 |
+| F6-04 Ubah pendaftaran | selesai | 3 | #52 |
+| F6-06 Rekap dan dasbor | selesai | 3 | #54 |
+| F6-07 Pengaturan terlindung | selesai | 3 | #53 |
+| F6-08 Penutupan | selesai | 4 | PR penutupan |
 
 Catatan: keputusan wawancara awal Tahap 6 K57–K60 dan persetujuan rencana K61. K63 (ID pendaftaran tidak berubah saat diubah admin) dikonfirmasi pemilik di sesi F6-04 dan dicatat koordinator di #52.
 

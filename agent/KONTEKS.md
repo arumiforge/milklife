@@ -15,15 +15,14 @@ Web ini mengurus pendaftaran, cek pendaftaran, rekap panitia, dan sejak K124 jug
 
 ## Teknologi
 
-CodeIgniter 4.7 (dipasang lewat Composer dari sumber resmi), PHP 8.5.13+, MySQL 8.4, mPDF, PhpSpreadsheet. Staging dan produksi berjalan di Docker Compose pada VPS Ubuntu 24.04: FrankenPHP (mode biasa) dengan OPcache dan MySQL 8.4, tanpa port ke jaringan luar (`docker/`, K182); Cloudflare Tunnel lewat cloudflared di host VPS yang sama dengan aplikasi lain (K184). Komputer pengembang boleh memakai Laragon dengan PHP 8.5. Tampilan sejak Tahap 9: **Flowbite Pro di atas Tailwind CSS 4** (K138, K141), ikon Lucide, Three.js, DataTables bergaya Tailwind; CSS dibangun `npm run bangun` (Node 24 hanya di komputer pengembang dan CI) dan hasilnya di-commit, server tanpa Node. Bootstrap 5 sudah dilepas (F9-17). Gambar ilustrasi dibuat Codex dari `desain/tugas/` (`AGENTS.md`, K150); kodenya ditulis Claude.
+CodeIgniter 4.7 (dipasang lewat Composer dari sumber resmi), PHP 8.5.13+, MySQL 8.4, mPDF, PhpSpreadsheet. Staging dan produksi berjalan di Docker Compose pada VPS Ubuntu 24.04: FrankenPHP (mode biasa) dengan OPcache dan MySQL 8.4, tanpa port ke jaringan luar (`docker/`, K182); Cloudflare Tunnel lewat cloudflared di host VPS yang sama dengan aplikasi lain (K184). Komputer pengembang boleh memakai Laragon dengan PHP 8.5. Tampilan sejak Tahap 9: **Flowbite Pro di atas Tailwind CSS 4** (K138, K141), ikon Lucide, Three.js, DataTables bergaya Tailwind; CSS dan sprite ikon dibangun `npm run bangun` (Node 24 di komputer pengembang, CI, dan tahap bangun image Docker) dan tidak di-commit (K211). Gambar ilustrasi dibuat Codex dari `desain/tugas/` (`AGENTS.md`, K150); kodenya ditulis Claude.
 
 ## Dokumen utama
 
 - Rancangan: `dokumen/final/rancangan-web-pendaftaran.md` (disetujui pemilik, K17; revisi 17–20 memuat K116–K134, revisi 23–29 memuat Tahap 9 K137–K151, revisi 30 Tahap 10, revisi 32–37 Tahap 11 K172–K176). Panduan admin hari lomba (disetujui pemilik, K178): `dokumen/final/panduan-admin-hari-lomba.md`.
-- Rencana implementasi per tahap: `dokumen/draf/rencana-implementasi-tahap-<n>.md` (Tahap 1–10); Tahap 11 berdasar telaah `dokumen/draf/telaah-hasil-seri-1.md`.
 - Panduan pemasangan dan pembaruan server: `dokumen/final/panduan-pemasangan-produksi.md`.
 - Aturan yang berlaku: `agent/ATURAN.md`; letak kode: `agent/PETA-KODE.md`.
-- Arsip tahap selesai: `agent/arsip/`.
+- Arsip tahap selesai: `agent/arsip/` (berkas tugas dan rencana tahap lama hanya di riwayat git, K384).
 - Keputusan pemilik: `agent/KEPUTUSAN.md`.
 - Bahan asli: `sumber/flyer/`, juknis resmi `sumber/juknis/` (K112), tabel skor `sumber/tabel-skor/`, dan foto acara sebelumnya `sumber/foto-acara/` (K140).
 - Data sekolah: `data/sekolah/sekolah.json` (sumber dan cara memperbarui di `data/README.md`).
@@ -49,6 +48,6 @@ CodeIgniter 4.7 (dipasang lewat Composer dari sumber resmi), PHP 8.5.13+, MySQL 
 - Admin bisa **menolak atlet** dari pendaftaran Menunggu (K116): atletnya dikeluarkan sehingga NISN bisa didaftarkan lagi, salinannya disimpan di `atlet_ditolak` dan tampil di Cek Pendaftaran sampai NISN itu terdaftar lagi. Pendaftaran yang semua atletnya ditolak tetap berstatus `menunggu` di basis data, tetapi tampil **"Semua atlet ditolak"** tanpa tagihan (K117); atlet ditolak punya menu admin sendiri, **Atlet ditolak**.
 - Pendaftaran Lunas dengan NPSN sama **digabung otomatis** ke pendaftaran yang Lunas paling dulu (K109); pendaftaran yang pindah dihapus, tetapi ID dan kode bukti lamanya dicatat di `pendaftaran_gabungan` sehingga cek dan kode QR lama tetap sampai. Jadi satu NPSN paling banyak punya satu pendaftaran Lunas; yang Menunggu dan yang tanpa NPSN tidak digabung.
 - **Cloudflare Turnstile** (K122) menjaga kirim pendaftaran, Cek Pendaftaran, dan masuk admin; mati bila kunci di `.env` kosong. Kunci rahasia tidak pernah masuk git.
-- **Juara umum** dihitung dari babak Final (bawaan: juara I, lalu II, lalu III); kontingen = sekolah per NPSN; regu juara = satu piala (K124). Sejak K172 klasemen per kelompok umur dengan gabungan diatur admin (dikerjakan F11-02; sebelum itu kode menghitung per jenjang).
+- **Juara umum** dihitung dari babak Final (bawaan: juara I, lalu II, lalu III); kontingen = sekolah per NPSN; regu juara = satu piala (K124). Sejak K172 klasemen per kelompok umur dengan gabungan diatur admin.
 - Hasil dan klasemen **publik hanya memuat nomor yang diterbitkan** admin; halaman admin menghitung semua nomor. Prestasi disimpan bilangan bulat (perseratus detik, sentimeter, atau poin) menurut jenis hasil nomornya, jadi jenis hasil terkunci setelah ada prestasi.
 - **CSP menyala** (K127): tampilan tidak boleh memakai `style="…"`, atribut `on…`, atau `<script>`/`<style>` sebaris tanpa nonce; `KepalaKeamananTest` menolaknya.

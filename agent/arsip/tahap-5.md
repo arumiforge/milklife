@@ -2,15 +2,15 @@
 
 Selesai: 12 November 2026
 
-Rencana: [`dokumen/draf/rencana-implementasi-tahap-5.md`](../../dokumen/draf/rencana-implementasi-tahap-5.md), termasuk bagian "Perubahan saat pengerjaan". Dikerjakan bersamaan dengan Tahap 4 di sesi lain (K48), dengan `main` sebagai satu-satunya titik temu.
+Rencana: `dokumen/draf/rencana-implementasi-tahap-5.md`, termasuk bagian "Perubahan saat pengerjaan". Dikerjakan bersamaan dengan Tahap 4 di sesi lain (K48), dengan `main` sebagai satu-satunya titik temu.
 
 | Tugas | Status | PR |
 |---|---|---|
-| [F5-01 Pustaka data pendaftaran](../tugas/F5-01-data-pendaftaran.md) | selesai | #34 |
-| [F5-02 Halaman cek pendaftaran](../tugas/F5-02-halaman-cek.md) | selesai | #35 |
-| [F5-03 Bukti pendaftaran PDF](../tugas/F5-03-bukti-pdf.md) | selesai | #37 |
-| [F5-04 PDF dokumen](../tugas/F5-04-pdf-dokumen.md) | selesai | #38 |
-| [F5-05 Uji gabungan dan penutupan](../tugas/F5-05-penutupan-tahap-5.md) | selesai | PR penutupan |
+| F5-01 Pustaka data pendaftaran | selesai | #34 |
+| F5-02 Halaman cek pendaftaran | selesai | #35 |
+| F5-03 Bukti pendaftaran PDF | selesai | #37 |
+| F5-04 PDF dokumen | selesai | #38 |
+| F5-05 Uji gabungan dan penutupan | selesai | PR penutupan |
 
 Catatan: PR #32 berisi rencana, K48 (Tahap 4 dan 5 bersamaan), dan K49 (jawaban wawancara Tahap 5). Tinjauan pemilik atas bukti setelah F5-03: K52, dibawa PR penutupan.
 

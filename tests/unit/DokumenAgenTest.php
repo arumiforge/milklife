@@ -20,8 +20,9 @@ final class DokumenAgenTest extends CIUnitTestCase
 
     public function testSetiapTugasDiProgresDanArsipPunyaBerkasTugas(): void
     {
-        // PROGRES.md boleh tanpa tabel tugas saat tidak ada tahap berjalan (F7-07);
-        // tabel tahap yang selesai pindah ke agent/arsip/ dan tetap diperiksa.
+        // PROGRES.md boleh tanpa tabel tugas saat tidak ada tahap berjalan (F7-07).
+        // Arsip tahap tidak lagi menautkan berkas tugas (dihapus saat penutupan,
+        // K384); bila masih ada tautan, tautan itu tetap diperiksa.
         $berkas = ['agent/PROGRES.md' => 'tugas/'];
 
         foreach (glob(ROOTPATH . 'agent/arsip/*.md') ?: [] as $arsip) {
@@ -47,7 +48,23 @@ final class DokumenAgenTest extends CIUnitTestCase
             }
         }
 
-        $this->assertGreaterThan(0, $jumlah, 'Tabel tugas tidak ditemukan di agent/PROGRES.md maupun agent/arsip/.');
+        // Nol tautan sah bila tidak ada tahap berjalan.
+        $this->addToAssertionCount($jumlah === 0 ? 1 : 0);
+    }
+
+    public function testSetiapBerkasTugasTertautDiProgres(): void
+    {
+        // Berkas tugas hanya untuk tahap yang masih berjalan; penutupan tahap
+        // menghapusnya setelah ringkasan masuk agent/arsip/ (K384).
+        $progres = $this->baca('agent/PROGRES.md');
+
+        foreach (glob(ROOTPATH . 'agent/tugas/*.md') ?: [] as $tugas) {
+            $this->assertStringContainsString(
+                '](tugas/' . basename($tugas) . ')',
+                $progres,
+                'Berkas agent/tugas/' . basename($tugas) . ' tidak ditautkan di agent/PROGRES.md; tautkan atau hapus bila tahapnya sudah ditutup (K384).',
+            );
+        }
     }
 
     public function testSetiapNomorKDiAturanAdaDiKeputusan(): void
