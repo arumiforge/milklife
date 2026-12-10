@@ -101,6 +101,8 @@ $routes->get('rekor/(ku-[a-z0-9-]+)', 'RekorController::index/$1');
 $routes->get('layar', 'LayarController::index');
 $routes->get('layar/putar', 'LayarController::putar');
 $routes->get('layar/data', 'LayarController::data');
+// Satu tautan semua slide satu hari (F17-40, K366): membuka slide pertama dengan `?rangkaian=`.
+$routes->get('layar/rangkaian/(:segment)/(daftar-hasil|hasil)', 'LayarController::rangkaian/$1/$2');
 // Tampilan tetap videotron (F11-09, K173) dan datanya; `heat` = `seri` (F13-11).
 // Satu tautan satu tampilan (F15-19, K280): halaman di akhir alamat; alamat lama tanpa halaman tetap jalan.
 $routes->get('layar/data/(atlet|hasil|seri|heat|sesi)/(:segment)/(:segment)', 'LayarController::dataTampilan/$1/$2/$3');

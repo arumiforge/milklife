@@ -21,6 +21,10 @@ use Throwable;
  *   delapan baris, yang tidak berganti sendiri (F15-19, K280).
  *   Isinya dari JSON `/layar/data/<jenis>/…/<halaman>`, diambil ulang diam-diam setiap
  *   `SEGAR_DETIK` supaya hasil baru masuk tanpa memuat ulang.
+ * - `/layar/rangkaian/<tanggal>/<daftar-hasil|hasil>`: satu tautan semua
+ *   slide satu hari (F17-40, K366): dialihkan ke slide pertama hari itu
+ *   dengan `?rangkaian=`, lalu panah dan Page Up/Down pindah ke slide
+ *   sebelum atau sesudahnya, juga ke acara lain.
  * - `/layar/putar`: papan putar lama (hasil terbaru, juara umum, sedang
  *   berlangsung, jadwal berikutnya bergantian) dari JSON `/layar/data`.
  *
@@ -114,10 +118,32 @@ class LayarController extends BaseController
         $this->pastikanTampil();
         [$jenis, $argumen, $halaman] = $this->alamatTampilan($jenis, $argumen);
 
+        $rangkaian = $this->rangkaianDiminta();
+
         return $this->halamanLayar(
-            $this->dataTampilanTembolok($jenis, $argumen, $halaman),
-            site_url('layar/data/' . $jenis . '/' . implode('/', array_map('rawurlencode', $argumen)) . '/' . $halaman),
+            $this->dataTampilanTembolok($jenis, $argumen, $halaman, $rangkaian),
+            site_url('layar/data/' . $jenis . '/' . implode('/', array_map('rawurlencode', $argumen)) . '/' . $halaman) . ($rangkaian === null ? '' : '?rangkaian=' . $rangkaian),
         );
+    }
+
+    /**
+     * Satu tautan semua slide satu hari (F17-40, K366): alihkan ke slide
+     * pertama dengan `?rangkaian=<jenis>`; parameter lain (`?rasio=`, `?skala=`)
+     * ikut. 404 bila tanggalnya salah atau hari itu tanpa acara.
+     */
+    public function rangkaian(string $tanggal, string $jenis): ResponseInterface
+    {
+        $this->pastikanTampil();
+        $deret = (new TampilanVideotron())->deretHari($tanggal, $jenis);
+
+        if ($deret === null || $deret === []) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $kueri              = $this->request->getGet();
+        $kueri['rangkaian'] = $jenis;
+
+        return redirect()->to(site_url($deret[0]) . '?' . http_build_query($kueri));
     }
 
     public function dataTampilan(string $jenis, string ...$argumen): ResponseInterface
@@ -125,7 +151,9 @@ class LayarController extends BaseController
         $this->pastikanTampil();
         [$jenis, $argumen, $halaman] = $this->alamatTampilan($jenis, $argumen);
 
-        return $this->jawabData(fn (): array => $this->dataTampilanTembolok($jenis, $argumen, $halaman));
+        $rangkaian = $this->rangkaianDiminta();
+
+        return $this->jawabData(fn (): array => $this->dataTampilanTembolok($jenis, $argumen, $halaman, $rangkaian));
     }
 
     /**
@@ -142,6 +170,16 @@ class LayarController extends BaseController
         }
 
         return $urai;
+    }
+
+    /**
+     * `?rangkaian=` dari tautan satu hari (F17-40, K366) bila sah, selain itu `null`.
+     */
+    private function rangkaianDiminta(): ?string
+    {
+        $r = $this->request->getGet('rangkaian');
+
+        return is_string($r) && isset(TampilanVideotron::RANGKAIAN[$r]) ? $r : null;
     }
 
     /**
@@ -208,13 +246,13 @@ class LayarController extends BaseController
      *
      * @return array<string, mixed>
      */
-    private function dataTampilanTembolok(string $jenis, array $argumen, int $halaman): array
+    private function dataTampilanTembolok(string $jenis, array $argumen, int $halaman, ?string $rangkaian = null): array
     {
-        $kunci = self::AWALAN_TEMBOLOK_TAMPILAN . md5($jenis . '/' . implode('/', $argumen) . '/' . $halaman);
+        $kunci = self::AWALAN_TEMBOLOK_TAMPILAN . md5($jenis . '/' . implode('/', $argumen) . '/' . $halaman . '?' . $rangkaian);
         $data  = cache($kunci);
 
         if (! is_array($data) || ! isset($data['versi'])) {
-            $data = (new TampilanVideotron())->tampilan($jenis, $argumen, $halaman);
+            $data = (new TampilanVideotron())->tampilan($jenis, $argumen, $halaman, $rangkaian);
 
             if ($data === null) {
                 throw PageNotFoundException::forPageNotFound();
