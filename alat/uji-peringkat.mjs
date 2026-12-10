@@ -17,6 +17,11 @@
 //   diisi tidak membuat dialog palsu;
 // - isian hasil admin: tombol mengisi per heat, jarak sama berperingkat sama,
 //   dialog Tetap simpan mengirim formulir dengan tetap_simpan=1;
+// - format otomatis (F17-34, K372): contoh bersama
+//   tests/_support/data/contoh-format-prestasi.json sama dengan FormatPrestasiTest,
+//   kotak ditinggalkan dan kiriman berformat; tabel laptop: panah dan Enter ke
+//   kolom yang sama di baris lain, panah kiri/kanan hanya di ujung teks, Enter
+//   baris terakhir ke Simpan, kolom aktif disorot; ponsel: Enter ke kotak berikutnya;
 // - tanpa galat konsol dan tanpa pelanggaran CSP.
 //
 // Jalankan: npm run uji:peringkat   (atau node alat/uji-peringkat.mjs)
@@ -42,12 +47,12 @@ const DIALOG = `<dialog id="dialog-peringkat" data-dialog-peringkat data-judul-b
 
 // Kartu atlet Isian wasit (nomor waktu Heat dan lintasan), nama karangan.
 function kartu(id, nama) {
-    const kotak = (k) => `<input type="text" id="w-${id}-${k}" name="hasil[${id}][${k}]" value="" data-isian-wasit="${k}">`;
+    const kotak = (k) => `<input type="text" id="w-${id}-${k}" name="hasil[${id}][${k}]" value="" enterkeyhint="next" data-isian-wasit="${k}" data-kolom="${k}">`;
     return `<li id="kartu-${id}" data-kartu-wasit="${id}" data-keadaan="awal">
 <input type="hidden" name="hasil[${id}][versi]" value="0" data-versi>
 <p id="w-${id}-nama">${nama}</p><span data-bib>${1000 + id}</span>
 ${kotak('lintasan')}${kotak('peringkat')}${kotak('urutan_tiba')}${kotak('prestasi')}
-<select id="w-${id}-keterangan" name="hasil[${id}][keterangan]" data-isian-wasit="keterangan"><option value="">Ada prestasi</option><option value="DNS">DNS</option><option value="DNF">DNF</option><option value="DQ">DQ</option></select>
+<select id="w-${id}-keterangan" name="hasil[${id}][keterangan]" data-isian-wasit="keterangan" data-kolom="keterangan"><option value="">Ada prestasi</option><option value="DNS">DNS</option><option value="DNF">DNF</option><option value="DQ">DQ</option></select>
 <p data-tanda-sama hidden>Prestasi sama, tentukan peringkatnya.</p>
 <p data-galat-kartu hidden></p></li>`;
 }
@@ -57,7 +62,8 @@ function heat(n, id, gabungan) {
 <form action="/admin/wasit/babak/1" method="post" novalidate data-form-seri="${n}" data-babak="1">
 <input type="hidden" name="csrf_test_name" value="token"><input type="hidden" name="seri" value="${n}">
 <div data-draf-seri="heat ${n}" hidden><span data-draf-teks></span><button type="button" data-draf-pulihkan>Pulihkan</button><button type="button" data-draf-buang>Buang</button></div>
-<ol>${id.map((i) => kartu(i, 'Atlet Karangan ' + i)).join('')}</ol>
+<div data-tabel-wasit><div data-kepala-tabel aria-hidden="true">${['lintasan', 'peringkat', 'urutan_tiba', 'prestasi', 'keterangan'].map((k) => `<span data-kolom-judul="${k}">${k}</span>`).join('')}</div>
+<ol>${id.map((i) => kartu(i, 'Atlet Karangan ' + i)).join('')}</ol></div>
 <button type="button" data-isi-peringkat="${gabungan ? 'gabungan' : 'heat'}" hidden>Isi peringkat dari prestasi</button>
 <button type="submit" data-tombol-simpan-seri="${n}">Simpan heat ${n}</button>
 <p role="status" data-status-seri data-keadaan="awal"></p></form></details>`;
@@ -253,6 +259,77 @@ export async function jalankan() {
             cek(await page.locator('#kartu-21').getAttribute('data-keadaan') === 'berubah', 'gabungan: kartu heat lain tidak ditandai belum tersimpan');
             cek((await page.locator('#seri-1 [data-status-seri]').textContent()).includes('semua heat'), 'gabungan: status heat lain tidak diperbarui');
             cek(galat.length === 0, 'gabungan: galat konsol ' + galat.join('; '));
+            await konteks.close();
+        }
+
+        // ---------- Format otomatis, tabel laptop, dan Berikutnya ponsel (F17-34, K360, K372) ----------
+        {
+            kiriman.length = 0;
+            const format = JSON.parse(await readFile(join(akar, 'tests/_support/data/contoh-format-prestasi.json'), 'utf8'));
+            const { konteks, page, galat } = await bukaHalaman(peramban, dasar + '/wasit');
+            await page.setViewportSize({ width: 1366, height: 900 });
+            const salah = await page.evaluate((c) => c.filter((k) => window.UrutPeringkat.formatAngka(k.isi, k.jenis, k.tangan) !== k.hasil).map((k) => k.jenis + ' ' + k.isi), format);
+            salah.forEach((x) => cek(false, 'format: contoh bersama berbeda dari PHP: ' + x));
+            cek(format.length >= 20, 'format: contoh bersama terlalu sedikit');
+            const aktif = () => page.evaluate(() => document.activeElement && document.activeElement.id);
+
+            // Laptop: panah bawah ke kolom sama baris berikutnya, kotak ditinggalkan langsung berformat.
+            await page.click('#w-11-prestasi');
+            await page.keyboard.type('010971');
+            await page.keyboard.press('ArrowDown');
+            cek(await aktif() === 'w-12-prestasi', 'tabel: panah bawah tidak ke prestasi baris 2 (' + await aktif() + ')');
+            cek(await page.inputValue('#w-11-prestasi') === '01\'09"71', 'tabel: 010971 tidak menjadi 01\'09"71 (' + await page.inputValue('#w-11-prestasi') + ')');
+            cek(await page.locator('#seri-1 [data-kolom-judul="prestasi"]').getAttribute('data-sorot') !== null, 'tabel: kolom aktif tidak disorot di kepala');
+            await page.keyboard.type('1234');
+            await page.keyboard.press('Enter');
+            cek(await aktif() === 'w-13-prestasi', 'tabel: Enter tidak ke baris berikutnya');
+            await page.keyboard.press('Shift+Enter');
+            cek(await aktif() === 'w-12-prestasi', 'tabel: Shift+Enter tidak ke baris atas');
+            await page.keyboard.press('ArrowUp');
+            cek(await aktif() === 'w-11-prestasi', 'tabel: panah atas tidak ke baris atas');
+            // Kursor di tengah teks: panah kiri tetap di kotak; di ujung kiri pindah kolom.
+            await page.keyboard.press('End');
+            await page.keyboard.press('ArrowLeft');
+            cek(await aktif() === 'w-11-prestasi', 'tabel: panah kiri pindah kolom padahal kursor di tengah teks');
+            await page.keyboard.press('Home');
+            await page.keyboard.press('ArrowLeft');
+            cek(await aktif() === 'w-11-urutan_tiba', 'tabel: panah kiri di ujung tidak pindah kolom');
+            // Kotak tujuan berisi teks terpilih: panah kanan pertama hanya menaruh kursor di ujung.
+            await page.keyboard.press('ArrowRight');
+            cek(await aktif() === 'w-11-prestasi', 'tabel: panah kanan dari Kedatangan tidak ke prestasi');
+            await page.keyboard.press('ArrowRight');
+            cek(await aktif() === 'w-11-prestasi', 'tabel: panah kanan melewati teks terpilih');
+            await page.keyboard.press('ArrowRight');
+            cek(await aktif() === 'w-11-keterangan', 'tabel: panah kanan tidak ke Keterangan');
+            await page.keyboard.press('ArrowDown');
+            cek(await aktif() === 'w-12-keterangan' && await page.inputValue('#w-11-keterangan') === '', 'tabel: panah bawah di pilihan mengubah isinya atau tidak pindah baris');
+            // Baris terakhir: Enter menuju tombol Simpan.
+            await page.click('#w-14-prestasi');
+            await page.keyboard.press('Enter');
+            cek(await aktif() === '' && await page.evaluate(() => document.activeElement.matches('[data-tombol-simpan-seri="1"]')), 'tabel: Enter di baris terakhir tidak ke tombol Simpan');
+            // Angka yang belum ditinggalkan tetap berformat saat disimpan.
+            await page.fill('#w-14-prestasi', '730');
+            await page.click('#seri-1 [data-tombol-simpan-seri]');
+            await page.waitForFunction(() => ['tersimpan', 'peringatan'].includes(document.querySelector('#seri-1 [data-status-seri]').getAttribute('data-keadaan')) || document.querySelector('[data-dialog-peringkat][open]'));
+            if (await page.locator('[data-dialog-peringkat][open]').count() > 0) {
+                await page.click('[data-jawab-peringkat="simpan"]');
+            }
+            await page.waitForFunction(() => document.querySelector('#seri-1 [data-status-seri]').getAttribute('data-keadaan') === 'tersimpan');
+            cek(kiriman.length === 1 && /name="hasil\[14\]\[prestasi\]"\r\n\r\n7,30\r\n/.test(kiriman[0].isi) && /name="hasil\[11\]\[prestasi\]"\r\n\r\n01'09"71\r\n/.test(kiriman[0].isi), 'format: kiriman tidak berformat');
+
+            // Ponsel: Enter (Berikutnya) ke kotak berikutnya dan kartu berikutnya; kotak terakhir Selesai.
+            await page.setViewportSize({ width: 390, height: 844 });
+            await page.click('#w-11-urutan_tiba');
+            await page.keyboard.press('Enter');
+            cek(await aktif() === 'w-11-prestasi', 'ponsel: Enter tidak ke kotak berikutnya');
+            await page.click('#w-11-prestasi');
+            await page.keyboard.press('Enter');
+            cek(await aktif() === 'w-11-keterangan', 'ponsel: Enter dari prestasi tidak ke Keterangan');
+            await page.click('#w-12-lintasan');
+            await page.keyboard.press('ArrowDown');
+            cek(await aktif() === 'w-12-lintasan', 'ponsel: panah bawah ikut pindah baris padahal bukan tabel');
+            cek(await page.getAttribute('#w-14-prestasi', 'enterkeyhint') === 'done' && await page.getAttribute('#w-13-prestasi', 'enterkeyhint') === 'next', 'ponsel: kotak terakhir heat tidak bertuliskan Selesai');
+            cek(galat.length === 0, 'format: galat konsol ' + galat.join('; '));
             await konteks.close();
         }
 

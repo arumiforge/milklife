@@ -186,6 +186,14 @@ final class FotoLembarJuriTest extends UjiBasisData
         $this->assertFileDoesNotExist($berkas->jalurPenuh($lama['berkas']));
         $this->assertFileExists($berkas->jalurPenuh($baru['berkas'], true));
 
+        // Ganti lewat tombol Ambil foto (kotak `foto_kamera`, F17-34).
+        $this->pilihFoto([['kamera.jpg', self::gambarPanel(300, 400, 'jpg')]], 'foto_kamera', false);
+        $kamera = $this->kirimSebagaiAdmin('admin/juri/foto/' . $milikku . '/ganti', [], UjiHalaman::SESI_JURI);
+        $this->assertBerhasilDialihkan($kamera, 'admin/juri/babak/' . $babak . '?seri=1#seri-1', 'Foto sudah diganti.');
+        $sebelum = $baru;
+        $baru    = $berkas->cari($milikku);
+        $this->assertNotSame($sebelum['berkas'], $baru['berkas']);
+
         // Hapus foto sendiri: baris dan berkas hilang, tercatat di riwayat.
         $hapus = $this->kirimSebagaiAdmin('admin/juri/foto/' . $milikku . '/hapus', [], UjiHalaman::SESI_JURI);
         $this->assertBerhasilDialihkan($hapus, 'admin/juri/babak/' . $babak . '?seri=1#seri-1', 'Foto sudah dihapus.');

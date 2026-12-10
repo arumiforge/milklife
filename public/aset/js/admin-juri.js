@@ -19,7 +19,11 @@
  *   bisa dibaca peramban (misalnya HEIC) dikirim apa adanya; server yang
  *   mengubahnya. Setelah terkirim halaman dimuat ulang di heat yang sama
  *   (pesan berhasil atau gagal dari server tampil di sana). Bila pengiriman
- *   gagal, formulir dikirim biasa.
+ *   gagal, formulir dikirim biasa. Formulir boleh punya dua kotak berkas
+ *   (F17-34, `admin/juri/_pilih_foto`): Ambil foto dan Pilih dari galeri;
+ *   foto keduanya dikirim bersama, nama foto terpilih ditulis di
+ *   `[data-status-unggah]`. Ganti foto (tanpa `multiple`) memakai pilihan
+ *   terakhir saja.
  */
 (function () {
     'use strict';
@@ -268,7 +272,8 @@
     }
 
     document.querySelectorAll('form[data-unggah-foto]').forEach(function (form) {
-        var masukan = form.querySelector('input[type="file"]');
+        // Dua kotak berkas (F17-34): Ambil foto (kamera) dan Pilih dari galeri.
+        var masukan = Array.prototype.slice.call(form.querySelectorAll('input[type="file"]'));
         var status = form.querySelector('[data-status-unggah]');
         var tombol = form.querySelector('button[type="submit"]');
         var kirimBiasa = false;
@@ -279,23 +284,58 @@
             }
         };
 
+        var terpilih = function () {
+            var daftar = [];
+            masukan.forEach(function (m) {
+                Array.prototype.forEach.call(m.files || [], function (b) {
+                    daftar.push({ nama: m.name, berkas: b });
+                });
+            });
+            return daftar;
+        };
+
+        masukan.forEach(function (m) {
+            m.addEventListener('change', function () {
+                // Ganti foto hanya satu berkas: pilihan terakhir yang dipakai.
+                if (!masukan.some(function (lain) { return lain.multiple; }) && m.files && m.files.length > 0) {
+                    masukan.forEach(function (lain) {
+                        if (lain !== m) {
+                            lain.value = '';
+                        }
+                    });
+                }
+                var daftar = terpilih();
+                tulis(daftar.length === 0 ? '' : daftar.length + ' foto dipilih: ' + daftar.map(function (d) { return d.berkas.name; }).join(', ') + '. Tekan ' + (tombol ? tombol.textContent.trim() : 'kirim') + '.');
+            });
+        });
+
         form.addEventListener('submit', function (e) {
             // Berkas di atas batas sudah ditolak saat dipilih (konfirmasi.js, `setCustomValidity`).
-            if (kirimBiasa || !bisaKecilkan || e.defaultPrevented || !masukan || masukan.files.length === 0) {
+            var daftar = terpilih();
+            if (kirimBiasa || e.defaultPrevented) {
+                return;
+            }
+            if (daftar.length === 0) {
+                e.preventDefault();
+                tulis('Belum ada foto yang dipilih. Tekan Ambil foto atau Pilih dari galeri dulu.');
+                return;
+            }
+            if (!bisaKecilkan) {
                 return;
             }
             e.preventDefault();
             if (tombol) {
                 tombol.disabled = true;
             }
-            var berkas = Array.prototype.slice.call(masukan.files);
-            tulis(berkas.length > 1 ? 'Menyiapkan ' + berkas.length + ' foto…' : 'Menyiapkan foto…');
+            tulis(daftar.length > 1 ? 'Menyiapkan ' + daftar.length + ' foto…' : 'Menyiapkan foto…');
 
-            Promise.all(berkas.map(kecilkan)).then(function (siap) {
+            Promise.all(daftar.map(function (d) { return kecilkan(d.berkas); })).then(function (siap) {
                 var data = new FormData(form);
-                data.delete(masukan.name);
-                siap.forEach(function (b) {
-                    data.append(masukan.name, b, b.name || 'foto.jpg');
+                masukan.forEach(function (m) {
+                    data.delete(m.name);
+                });
+                siap.forEach(function (b, i) {
+                    data.append(daftar[i].nama, b, b.name || 'foto.jpg');
                 });
                 tulis('Mengunggah…');
                 // `manual`: pesan dari server tetap untuk halaman yang dimuat berikutnya.

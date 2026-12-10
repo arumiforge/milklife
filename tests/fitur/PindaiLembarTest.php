@@ -241,9 +241,10 @@ final class PindaiLembarTest extends UjiBasisData
         $halaman->assertOK();
         $x = $this->xpathDari($halaman);
 
-        // Panel pindai per heat, tersembunyi tanpa skrip: berkas foto (tanpa `capture`, jadi galeri juga bisa) dan foto lembar juri.
+        // Panel pindai per heat, tersembunyi tanpa skrip: Ambil foto (kamera ponsel, F17-34), Pilih dari galeri (tanpa `capture`), dan foto lembar juri.
         $this->assertSame(2, $x->query('//details[@data-blok-seri]//div[@data-pindai-seri][@hidden]')->length);
         $this->assertSame(1, $x->query('//*[@data-pindai-seri="1"]//input[@type="file"][@data-pindai-berkas][not(@capture)][contains(@accept, "image/*")]')->length);
+        $this->assertSame(1, $x->query('//*[@data-pindai-seri="1"]//input[@type="file"][@data-pindai-berkas][@capture="environment"]')->length);
         $this->assertSame(1, $x->query('//*[@data-pindai-seri="1"]//button[@data-pindai-foto="1"]')->length);
         $this->assertSame(0, $x->query('//*[@data-pindai-seri="2"]//button[@data-pindai-foto]')->length);
 

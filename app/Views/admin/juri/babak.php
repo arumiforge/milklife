@@ -7,7 +7,8 @@
  * - Tiap heat satu blok yang bisa dibuka-tutup (Buka semua, Tutup semua):
  *   jam, foto lembar juri (lihat, ganti, hapus), unggah foto (boleh beberapa
  *   sekaligus; `aset/js/admin-juri.js` mengecilkan foto ponsel sebelum
- *   dikirim), dan daftar peserta bernomor urut otomatis: 3 kolom di desktop,
+ *   dikirim; tombol Ambil foto membuka kamera ponsel dan Pilih dari galeri,
+ *   `admin/juri/_pilih_foto`, F17-34), dan daftar peserta bernomor urut otomatis: 3 kolom di desktop,
  *   2 di tablet, 1 di ponsel (F13-12, K232).
  * - Juri tidak mengisi hasil di sini; hasil diisi di Isian wasit (K223).
  * - Cara start (F15-10, K272): blok per heat (Heat dan lintasan), per
@@ -129,11 +130,10 @@ $istilah  = ['babak' => Istilah::babak($babak['nama'])] + Istilah::nomor($nomor)
                         <?= csrf_field() ?>
                         <input type="hidden" name="seri" value="<?= $n ?>">
                         <?php if (($kueriDaftar ?? '') !== '') : ?><input type="hidden" name="kembali" value="<?= esc('admin/juri?' . $kueriDaftar, 'attr') ?>"><?php endif ?>
-                        <label for="foto-<?= $n ?>" class="block text-sm font-semibold text-gray-900">Pilih atau ambil foto <?= $judulBlok === null ? 'lembar juri' : esc(mb_strtolower($nama)) ?></label>
-                        <input type="file" id="foto-<?= $n ?>" name="foto[]" multiple accept="image/*,.heic,.heif" required data-ukuran-maksimal="<?= FotoLembarJuri::BATAS_BITA ?>" aria-describedby="foto-<?= $n ?>-bantuan"
-                            class="block w-full rounded-lg border border-gray-300 bg-white text-base text-gray-900 file:me-3 file:min-h-11 file:border-0 file:bg-primary-700 file:px-4 file:font-semibold file:text-white">
-                        <p id="foto-<?= $n ?>-bantuan" class="text-sm text-gray-600">JPG, PNG, atau WEBP, paling besar <?= FotoLembarJuri::BATAS_BITA / 1024 / 1024 ?> MB per foto, paling banyak <?= FotoLembarJuri::SEKALI_UNGGAH ?> foto sekali unggah. Foto besar dikecilkan otomatis.</p>
-                        <p class="text-sm font-semibold text-primary-800" role="status" aria-live="polite" data-status-unggah></p>
+                        <p id="foto-<?= $n ?>-judul" class="text-sm font-semibold text-gray-900">Ambil atau pilih foto <?= $judulBlok === null ? 'lembar juri' : esc(mb_strtolower($nama)) ?></p>
+                        <?= view('admin/juri/_pilih_foto', ['nama' => 'foto[]', 'namaKamera' => 'foto[]', 'banyak' => true, 'id' => 'foto-' . $n, 'label' => $judulBlok === null ? '' : mb_strtolower($nama)], ['saveData' => false]) ?>
+                        <p id="foto-<?= $n ?>-bantuan" class="text-sm text-gray-600">Ambil foto membuka kamera ponsel; Pilih dari galeri memakai foto yang sudah ada. JPG, PNG, atau WEBP, paling besar <?= FotoLembarJuri::BATAS_BITA / 1024 / 1024 ?> MB per foto, paling banyak <?= FotoLembarJuri::SEKALI_UNGGAH ?> foto sekali unggah. Foto besar dikecilkan otomatis.</p>
+                        <p class="text-sm font-semibold text-primary-800 empty:hidden" role="status" aria-live="polite" data-status-unggah></p>
                         <?= komponen('tombol', ['label' => 'Unggah foto', 'tipe' => 'submit', 'ikon' => 'image-plus', 'kelas' => 'w-full sm:w-auto']) ?>
                     </form>
 

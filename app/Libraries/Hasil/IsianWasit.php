@@ -30,6 +30,10 @@ use Throwable;
  * (`simpanKetinggian()`) dan tanda O/X/P per atlet (kunci `ketinggian`).
  * Prestasi Lompat Tinggi tetap diisi wasit langsung (K197, K146).
  *
+ * Format otomatis (F17-34, K360, K372): prestasi, percobaan, dan komponen
+ * yang berupa angka saja diberi tanda dulu (`formatIsian()`), misalnya
+ * `010971` menjadi `01'09"71`.
+ *
  * Bantu urut peringkat (F15-27, K299): simpanan tidak pernah ditolak karena
  * peringkat; bila peringkat heat ini berbeda dari urutan prestasi (gabungan
  * semua heat bila babaknya berperingkat gabungan), `peringatan` berisi
@@ -106,7 +110,7 @@ final class IsianWasit
             }
 
             // Hanya kotak yang tampil di kartu (K239); pasal DQ tidak dibaca.
-            $isi        = array_intersect_key($isi, array_flip([...self::kotakLapangan($nomor['jenis_hasil'], $nomor['cara_start'] ?? null), ...self::KUNCI_ISIAN]));
+            $isi        = self::formatIsian($nomor, array_intersect_key($isi, array_flip([...self::kotakLapangan($nomor['jenis_hasil'], $nomor['cara_start'] ?? null), ...self::KUNCI_ISIAN])));
             // Lompat Tinggi (F15-14): prestasi diisi langsung, tanpa kotak percobaan.
             $baris[$id] = LembarJuri::isianBaris($nomor, $isi, ! $tinggi && $ada[$id]['percobaan'] !== null);
         }
@@ -281,6 +285,49 @@ final class IsianWasit
         }
 
         return CaraStart::pakaiLintasan($caraStart, $jenisHasil) ? ['lintasan', 'peringkat', 'urutan_tiba'] : ['peringkat', 'urutan_tiba'];
+    }
+
+    /**
+     * Format otomatis isian angka saja satu baris (F17-34, K360, K372):
+     * prestasi, percobaan, dan komponen multi-lomba menurut jenisnya
+     * (`Prestasi::formatAngka()`), supaya kiriman tanpa skrip sama hasilnya
+     * dengan yang diformat peramban. Kotak lain tetap.
+     *
+     * @param array<string, mixed>     $nomor `HasilLomba::nomor()`
+     * @param array<array-key, mixed> $isi   isian satu baris
+     *
+     * @return array<array-key, mixed>
+     */
+    public static function formatIsian(array $nomor, array $isi): array
+    {
+        $jenis  = (string) $nomor['jenis_hasil'];
+        $tangan = $jenis === JenisHasil::WAKTU && ! empty($nomor['waktu_tangan']);
+
+        if (is_string($isi['prestasi'] ?? null)) {
+            $isi['prestasi'] = Prestasi::formatAngka($isi['prestasi'], $jenis, $tangan);
+        }
+
+        if (is_array($isi['percobaan'] ?? null)) {
+            $isi['percobaan'] = array_map(static fn ($p) => is_string($p) ? Prestasi::formatAngka($p, JenisHasil::JARAK) : $p, $isi['percobaan']);
+        }
+
+        if (is_array($isi['komponen'] ?? null)) {
+            $jenisKomponen = [];
+
+            foreach (is_array($nomor['komponen'] ?? null) ? $nomor['komponen'] : [] as $k) {
+                if (is_array($k) && is_string($k['kode'] ?? null) && is_string($k['jenis'] ?? null)) {
+                    $jenisKomponen[$k['kode']] = $k['jenis'];
+                }
+            }
+
+            foreach ($isi['komponen'] as $kode => $teks) {
+                if (is_string($teks) && isset($jenisKomponen[$kode])) {
+                    $isi['komponen'][$kode] = Prestasi::formatAngka($teks, $jenisKomponen[$kode]);
+                }
+            }
+        }
+
+        return $isi;
     }
 
     /**

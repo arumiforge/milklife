@@ -119,7 +119,10 @@ class JuriController extends BaseController
             return $tolak;
         }
 
-        $pesan = (new FotoLembarJuri())->ganti($foto, $this->request->getFile('foto'));
+        // Ganti dari galeri (`foto`) atau kamera ponsel (`foto_kamera`, F17-34).
+        $galeri = $this->request->getFile('foto');
+        $berkas = $galeri !== null && $galeri->getError() !== UPLOAD_ERR_NO_FILE ? $galeri : ($this->request->getFile('foto_kamera') ?? $galeri);
+        $pesan  = (new FotoLembarJuri())->ganti($foto, $berkas);
 
         return redirect()->to(self::alamatSeri($foto['babak_id'], $foto['seri']))
             ->with($pesan === null ? 'pesan_sukses' : 'pesan_galat', $pesan === null ? 'Foto sudah diganti.' : 'Foto belum diganti. ' . $pesan);

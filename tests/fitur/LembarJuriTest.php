@@ -99,7 +99,9 @@ final class LembarJuriTest extends UjiBasisData
         // Lembar juri babak: cetak, unggah foto per heat, tanpa isian hasil.
         $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri/babak/' . $babak['id']));
         $this->assertSame(1, $x->query('//a[@data-cetak-lembar][@href="' . site_url('admin/juri/babak/' . $babak['id'] . '/pdf') . '"]')->length);
-        $this->assertSame(2, $x->query('//details[@data-blok-seri]//form[@data-unggah-foto]//input[@type="file"][@name="foto[]"][@multiple]')->length);
+        $this->assertSame(2, $x->query('//details[@data-blok-seri]//form[@data-unggah-foto]//input[@type="file"][@name="foto[]"][@multiple][not(@capture)]')->length);
+        // Ambil foto membuka aplikasi kamera ponsel (F17-34, K360): satu foto, tanpa `multiple`.
+        $this->assertSame(2, $x->query('//details[@data-blok-seri]//form[@data-unggah-foto]//input[@type="file"][@name="foto[]"][@capture="environment"][not(@multiple)]')->length);
         $this->assertSame(0, $x->query('//input[contains(@name, "prestasi")] | //form[@data-form-seri]')->length);
         $this->assertSame(0, $x->query('//script[not(@src)] | //*[@style]')->length);
 
