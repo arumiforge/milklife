@@ -4,7 +4,7 @@ Repo ini web pendaftaran MilkLife Athletics Challenge Seri 2 – 2026. Di repo i
 
 ## Cara kerja
 
-1. Baca `desain/README.md`, lalu pilih **satu** tugas di `desain/tugas/` yang belum punya PR terbuka atau tergabung. Kerjakan sesuai urutan di README kecuali pemilik menyebut tugas lain.
+1. Baca `desain/README.md`, lalu pilih **satu** tugas di `desain/tugas/` yang belum punya PR terbuka atau tergabung, nomor terkecil dulu kecuali pemilik menyebut tugas lain. Bila folder itu kosong, tidak ada tugas gambar.
 2. Buat cabang `desain/<ID>-<slug>`, misalnya `desain/G9-01-latar-bib`, dari `main` terbaru.
 3. Buat gambar persis seperti brief: ukuran piksel, format, nama berkas, folder keluaran, dan batas besar berkas. Periksa ukuran dan besar berkas sebelum commit.
 4. Tulis `desain/catatan/<ID>.md`: daftar berkas, ukuran, besar, dan ringkasan prompt yang dipakai per gambar, supaya gambar bisa dibuat ulang.

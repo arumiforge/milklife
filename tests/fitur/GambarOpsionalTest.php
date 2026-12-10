@@ -150,7 +150,7 @@ final class GambarOpsionalTest extends UjiBasisData
         $this->assertStringContainsString('aset/gambar/bagikan/umum.jpg', (string) GambarOpsional::bagikan('unduhan'));
 
         foreach (GambarOpsional::BAGIKAN as $berkas) {
-            $this->assertArrayHasKey('bagikan/' . $berkas . '.jpg', $this->briefBagikan());
+            $this->assertFileExists(FCPATH . 'aset/gambar/bagikan/' . $berkas . '.jpg', "Gambar bagikan {$berkas}.jpg belum ada.");
         }
     }
 
@@ -368,17 +368,6 @@ final class GambarOpsionalTest extends UjiBasisData
         $node = $xpath->query('//meta[@property="' . $nama . '" or @name="' . $nama . '"]')->item(0);
 
         return $node instanceof DOMElement ? $node->getAttribute('content') : '';
-    }
-
-    /**
-     * @return array<string, true>
-     */
-    private function briefBagikan(): array
-    {
-        $isi = (string) file_get_contents(ROOTPATH . 'desain/tugas/G9-10-gambar-bagikan.md');
-        preg_match_all('/`([a-z-]+\.jpg)`/', $isi, $cocok);
-
-        return array_fill_keys(array_map(static fn (string $b): string => 'bagikan/' . $b, $cocok[1]), true);
     }
 
     private function buatSemuaGambar(): void
