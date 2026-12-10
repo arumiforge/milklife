@@ -43,14 +43,14 @@ Diperbarui: 10 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 sele
 | F17-34 Isian wasit: kamera, tampilan ponsel, format otomatis, tabel di laptop ([berkas](tugas/F17-34-isian-wasit-kamera-tabel.md), K360, K372) | selesai | #445. Tanpa migrasi. 5 angka dibaca menit (K372). Setelah deploy: coba Ambil foto di ponsel wasit dan tabel isian di laptop. |
 | F17-35 Pilihan tampilan unduhan hasil: final saja, gabungan saja, 8 besar, juara 1–3, tanpa tanda lolos ([berkas](tugas/F17-35-pilihan-tampilan-unduhan.md), K361) | selesai | #434. Tanpa migrasi. |
 | F17-36 Menu Buku Acara satu atau beberapa hari, ramping ([berkas](tugas/F17-36-menu-buku-acara.md), K362) | selesai | #436. Tanpa migrasi. |
-| F17-37 Buku Acara tanpa acara yang sudah ada hasilnya ([berkas](tugas/F17-37-buku-acara-tanpa-acara-selesai.md), K363) | menunggu tinjauan | Tanpa migrasi. |
+| F17-37 Buku Acara tanpa acara yang sudah ada hasilnya ([berkas](tugas/F17-37-buku-acara-tanpa-acara-selesai.md), K363) | selesai | #437. Tanpa migrasi. |
 | F17-38 Kolom angka dan nomor di tabel publik selebar isinya ([berkas](tugas/F17-38-kolom-sempit-tabel-publik.md), K364) | selesai | #438. Tanpa migrasi. Jadwal, Cek Jadwal, lembar hasil, klasemen, Cek Pendaftaran. |
 | F17-39 Ikon unduh publik tanpa bingkai, panah antar-heat di videotron, Daftar atlet tanpa kotak kosong ([berkas](tugas/F17-39-unduh-ikon-panah-videotron.md), K365) | selesai | #439. Tanpa migrasi. |
 | F17-40 Satu tautan semua slide satu hari di videotron: Daftar atlet dan hasil, Hasil saja ([berkas](tugas/F17-40-tautan-satu-hari-videotron.md), K366) | selesai | #440. Tanpa migrasi. |
 | F17-41 Kolom peringkat kartu juara selebar angkanya ([berkas](tugas/F17-41-kolom-peringkat-kartu-juara.md), K367) | selesai | #441. Tanpa migrasi. Hasil dan beranda. |
 | F17-42 ACC panitia hasil babak untuk videotron; Semua slide hari ini tanpa hasil yang belum ada ([berkas](tugas/F17-42-acc-panitia-videotron.md), K368, K369) | selesai | #442. Satu migrasi `2026-12-10-100000_TambahAccPanitiaBabak` (kolom `babak.acc_panitia_pada`). |
 | F17-43 Tombol panah kecil Sebelumnya/Berikutnya di pojok kanan bawah semua layar videotron ([berkas](tugas/F17-43-panah-kecil-videotron.md), K370) | selesai | #443. Tanpa migrasi. |
-| F17-44 Babak beberapa heat lolos dari waktu gabungan: semua tanda q, tanpa Q, di dokumen dan halaman ([berkas](tugas/F17-44-lolos-gabungan-tanpa-q.md), K371) | menunggu tinjauan | Tanpa migrasi. |
+| F17-44 Babak beberapa heat lolos dari waktu gabungan: semua tanda q, tanpa Q, di dokumen dan halaman ([berkas](tugas/F17-44-lolos-gabungan-tanpa-q.md), K371) | selesai | #444. Tanpa migrasi. |
 | F17-20 Kotak Hasil gabungan hanya di Trilomba utuh ([berkas](tugas/F17-20-penjaga-hasil-gabungan.md), K330) | selesai | Tanpa migrasi. PR bersama F17-10. Setelah deploy: pilih komponen di Trilomba putra dan putri KU 12, bukan di nomor komponennya. |
 
 Sisipan Tahap 17 tanpa berkas tugas: #431 melepas kunci sesi selama menunggu layanan AI (Coba sambungan Sobat, tanya Sobat, Pindai lembar), supaya tab panel lain di peramban yang sama tidak ikut menunggu. Tanpa migrasi.
