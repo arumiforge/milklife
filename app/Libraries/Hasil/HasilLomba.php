@@ -1419,7 +1419,7 @@ final class HasilLomba
      * nomor (atau yang terbit saja), untuk klasemen (F8-05); metode poin (F9-11)
      * memakai `$sampai` 8. Rekap juara (F17-47, K375) memakai hasil yang sama.
      *
-     * @return list<array{nomor_id: int, nomor: string, kelompok_umur_id: int, kelompok_umur: string, terbit: bool, peringkat: int, nama: string, sekolah: string, npsn: string|null, pendaftaran_id: int, jenjang: string, beregu: bool, nomor_dada: string|null, prestasi_teks: string, prestasi_poin: bool, keterangan: string|null, pasal: string|null}>
+     * @return list<array{nomor_id: int, nomor: string, kelompok_umur_id: int, kelompok_umur: string, terbit: bool, peringkat: int, nama: string, sekolah: string, npsn: string|null, pendaftaran_id: int, jenjang: string, beregu: bool, nomor_dada: string|null, anggota: list<string>, prestasi_teks: string, prestasi_poin: bool, keterangan: string|null, pasal: string|null}>
      */
     public function juara(bool $hanyaTerbit = false, int $sampai = 3): array
     {
@@ -1457,6 +1457,8 @@ final class HasilLomba
                             // Rekap juara (F17-47, K375): BIB dan prestasi seperti halaman hasil.
                             'beregu'         => $n['jenis'] === 'beregu',
                             'nomor_dada'     => $h['nomor_dada'],
+                            // Rekap perolehan medali per sekolah (F17-56, K385): anggota inti regu.
+                            'anggota'        => $h['anggota'],
                             'prestasi_teks'  => $h['prestasi_teks'],
                             'prestasi_poin'  => $h['rincian'] !== [],
                             'keterangan'     => $h['keterangan'],

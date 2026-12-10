@@ -117,7 +117,7 @@ final class UnduhanRekapJuara
      *
      * @param array<string, true> $dipakai nama lembar yang sudah ada (huruf kecil), diperbarui
      */
-    private static function judulLembar(string $nama, array &$dipakai): string
+    public static function judulLembar(string $nama, array &$dipakai): string
     {
         $nama  = trim((string) preg_replace('/[\\\\\/\?\*:\[\]]+/', ' ', $nama));
         $nama  = $nama === '' ? 'Rekap juara' : $nama;
