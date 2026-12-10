@@ -34,8 +34,9 @@ use DateTimeInterface;
  * - `pdf`: lembar juri satu babak menurut cara start (`LembarJuri::pdf()`,
  *   F15-10): per heat dengan lintasan, per kelompok start bersama dengan
  *   urutan tiba dan waktu, atau satu daftar lapangan dengan percobaan.
- * - `unggah`, `ganti`, `hapusFoto`: foto per heat (`FotoLembarJuri`); juri
- *   hanya mengganti atau menghapus fotonya sendiri, admin semua foto.
+ * - `unggah`, `ganti`, `hapusFoto`: foto per heat (`FotoLembarJuri`, trait
+ *   `AksiFotoLembar`, dipakai juga Isian wasit); juri hanya mengganti atau
+ *   menghapus fotonya sendiri, admin semua foto.
  * - `foto`: menyajikan foto (`?ukuran=kecil` untuk gambar kecil) untuk
  *   admin, juri, dan wasit (`AdminFilter`).
  * - `simpan`: rute isian hasil lama dari ponsel, sekarang selalu ditolak
@@ -43,6 +44,9 @@ use DateTimeInterface;
  */
 class JuriController extends BaseController
 {
+    // Unggah, ganti, dan hapus foto lembar per heat, sama dengan Isian wasit (F17-45).
+    use AksiFotoLembar;
+
     public const PESAN_ISIAN_DITUTUP = 'Hasil tidak lagi diisi di Lembar juri. Juri cukup mengunggah foto lembar juri per heat; hasil diisi admin atau wasit di halaman Isian wasit.';
 
     public function index(): string
@@ -81,64 +85,9 @@ class JuriController extends BaseController
             ->setBody(LembarJuri::pdf($daftar[0], KertasPdf::dariPermintaan()));
     }
 
-    public function unggah(int $id): RedirectResponse
+    protected function halamanFoto(): string
     {
-        $heat = (new LembarJuri())->heat($id) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan.');
-        $seri = $this->request->getPost('seri');
-        $seri = is_string($seri) && preg_match('/^\d{1,2}$/D', $seri) === 1 ? (int) $seri : -1;
-
-        if (! isset($heat['seri'][$seri])) {
-            return redirect()->to('admin/juri/babak/' . $id)->with('pesan_galat', 'Heat itu tidak ada lagi di babak ini. Muat ulang halaman, lalu pilih heat yang benar.');
-        }
-
-        $hasil  = (new FotoLembarJuri())->unggah($id, $seri, $this->request->getFileMultiple('foto') ?? []);
-        $alamat = self::alamatSeri($id, $seri, self::kueriKembali($this->request->getPost('kembali'), 'admin/juri'));
-
-        if ($hasil['tersimpan'] === 0) {
-            return redirect()->to($alamat)->with('pesan_galat', 'Foto belum tersimpan. ' . implode(' ', $hasil['galat']));
-        }
-
-        $pesan = $hasil['tersimpan'] . ' foto tersimpan' . match (true) {
-            $seri === 0                              => ' di peserta yang belum dibagi ke heat',
-            LembarJuri::satuDaftar($heat['babak']) => '',
-            default                                  => ' di ' . LembarJuri::namaSeri($heat['babak'], $seri),
-        } . '.';
-
-        if ($hasil['galat'] !== []) {
-            return redirect()->to($alamat)->with('pesan_galat', $pesan . ' Foto lain belum tersimpan. ' . implode(' ', $hasil['galat']));
-        }
-
-        return redirect()->to($alamat)->with('pesan_sukses', $pesan);
-    }
-
-    public function ganti(int $id): RedirectResponse
-    {
-        [$foto, $tolak] = $this->fotoBolehUbah($id);
-
-        if ($foto === null) {
-            return $tolak;
-        }
-
-        // Ganti dari galeri (`foto`) atau kamera ponsel (`foto_kamera`, F17-34).
-        $galeri = $this->request->getFile('foto');
-        $berkas = $galeri !== null && $galeri->getError() !== UPLOAD_ERR_NO_FILE ? $galeri : ($this->request->getFile('foto_kamera') ?? $galeri);
-        $pesan  = (new FotoLembarJuri())->ganti($foto, $berkas);
-
-        return redirect()->to(self::alamatSeri($foto['babak_id'], $foto['seri']))
-            ->with($pesan === null ? 'pesan_sukses' : 'pesan_galat', $pesan === null ? 'Foto sudah diganti.' : 'Foto belum diganti. ' . $pesan);
-    }
-
-    public function hapusFoto(int $id): RedirectResponse
-    {
-        [$foto, $tolak] = $this->fotoBolehUbah($id);
-
-        if ($foto === null) {
-            return $tolak;
-        }
-
-        (new FotoLembarJuri())->hapus($foto);
-
-        return redirect()->to(self::alamatSeri($foto['babak_id'], $foto['seri']))->with('pesan_jendela', pesan_jendela('Foto dihapus', [], 'sukses', 'Foto sudah dihapus.'));
+        return 'admin/juri';
     }
 
     public function foto(int $id): ResponseInterface
@@ -174,27 +123,6 @@ class JuriController extends BaseController
         }
 
         return redirect()->to('admin/juri/babak/' . $babakId)->with('pesan_galat', self::PESAN_ISIAN_DITUTUP);
-    }
-
-    /**
-     * `[foto, null]`, atau `[null, pengalihan dengan pesan]` bila foto tidak
-     * ada atau tidak boleh diubah akun ini.
-     *
-     * @return array{0: array<string, mixed>, 1: null}|array{0: null, 1: RedirectResponse}
-     */
-    private function fotoBolehUbah(int $id): array
-    {
-        $foto = (new FotoLembarJuri())->cari($id);
-
-        if ($foto === null) {
-            return [null, redirect()->to('admin/juri')->with('pesan_galat', 'Foto itu tidak ditemukan, mungkin sudah dihapus.')];
-        }
-
-        if (! FotoLembarJuri::bolehUbah($foto, SesiAdmin::peran(), self::adminId())) {
-            return [null, redirect()->to(self::alamatSeri($foto['babak_id'], $foto['seri']))->with('pesan_galat', 'Foto ini diunggah ' . $foto['nama_pengunggah'] . '. Juri hanya bisa mengganti atau menghapus foto unggahannya sendiri. Minta admin panitia bila foto ini perlu diubah.')];
-        }
-
-        return [$foto, null];
     }
 
     /**
@@ -384,11 +312,15 @@ class JuriController extends BaseController
         return site_url($alamat . '/babak/' . $id) . ($kueriDaftar === '' ? '' : '?kembali=' . rawurlencode($alamat . '?' . $kueriDaftar));
     }
 
-    public static function alamatSeri(int $babakId, int $seri, string $kueriDaftar = ''): string
+    /**
+     * Satu heat di halaman satu babak (`admin/juri` atau `admin/wasit`),
+     * dengan saringan daftar bila ada.
+     */
+    public static function alamatSeri(int $babakId, int $seri, string $kueriDaftar = '', string $alamat = 'admin/juri'): string
     {
-        $kembali = $kueriDaftar === '' ? '' : '&kembali=' . rawurlencode('admin/juri?' . $kueriDaftar);
+        $kembali = $kueriDaftar === '' ? '' : '&kembali=' . rawurlencode($alamat . '?' . $kueriDaftar);
 
-        return site_url('admin/juri/babak/' . $babakId) . '?seri=' . $seri . $kembali . '#seri-' . $seri;
+        return site_url($alamat . '/babak/' . $babakId) . '?seri=' . $seri . $kembali . '#seri-' . $seri;
     }
 
     public static function adminId(): ?int

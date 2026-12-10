@@ -26,7 +26,8 @@ use RuntimeException;
  *   hari lomba (F15-34, `JuriController::saringanBawaan()`).
  * - `babak`: tiap heat satu blok yang bisa dibuka-tutup (Buka semua, Tutup
  *   semua), kartu ringkas per atlet (3 per baris di layar lebar, 1 di
- *   ponsel), dan foto lembar juri heat itu (`aset/js/admin-juri.js`).
+ *   ponsel), foto lembar hasil heat itu (`aset/js/admin-juri.js`), dan
+ *   Pindai lembar.
  *   Kembali ke daftar (saringan dari `?kembali=`) dan Babak berikutnya di
  *   sesi yang sama (F15-34, `JuriController::dataNavigasi()`).
  * - `simpan`: satu heat lewat `IsianWasit::simpanSeri()`. Dari skrip
@@ -36,6 +37,10 @@ use RuntimeException;
  *   prestasi tidak ditolak (F15-27, K299): JSON membawa `peringatan`, tanpa
  *   skrip menjadi pesan kilat `pesan_peringatan`.
  * - `ketinggian`: daftar ketinggian Lompat Tinggi satu babak (F15-14).
+ * - `unggah`, `ganti`, `hapusFoto`: Foto lembar hasil per heat (F17-45,
+ *   K373), logika yang sama dengan Lembar juri (trait `AksiFotoLembar`):
+ *   disimpan sebagai foto lembar juri heat itu, jadi tampil juga di halaman
+ *   Juri; wasit hanya mengganti atau menghapus fotonya sendiri, admin semua.
  * - `pindai`: Pindai lembar satu heat (F17-08, `PindaiLembar`), selalu JSON:
  *   foto baru (`foto`, tidak disimpan) atau foto lembar juri heat itu
  *   (`foto_id`). Jawaban hanya isian untuk kotak di layar; tidak ada yang
@@ -43,6 +48,9 @@ use RuntimeException;
  */
 class WasitController extends BaseController
 {
+    // Foto lembar hasil per heat, sama dengan Lembar juri (F17-45, K373).
+    use AksiFotoLembar;
+
     public function index(): string
     {
         // Foto babak yang sudah dihapus (baris terhapus berantai) dibersihkan di sini juga.
@@ -66,6 +74,9 @@ class WasitController extends BaseController
             'buka'    => is_numeric($buka) ? (int) $buka : null,
             'kembali' => is_array($kembali) && ($kembali['babak'] ?? null) === $id ? $kembali : null,
             'admin'   => ! SesiAdmin::terbatas(),
+            // Ganti dan Hapus foto lembar hasil (F17-45): `FotoLembarJuri::bolehUbah()`.
+            'peran'   => SesiAdmin::peran(),
+            'adminId' => JuriController::adminId(),
             // Pindai lembar (F17-08): pesan bila sambungan Sobat belum lengkap.
             'pindaiBelumSiap' => PindaiLembar::belumSiap(),
         ]);
@@ -97,6 +108,11 @@ class WasitController extends BaseController
         return redirect()->to($alamat)
             ->with('pesan_galat', $hasil['pesan'])
             ->with('isian_wasit', ['babak' => $id, 'seri' => $seri, 'isian' => is_array($isian) ? $isian : [], 'galat' => $hasil['galat'], 'angin' => is_string($angin) ? $angin : null]);
+    }
+
+    protected function halamanFoto(): string
+    {
+        return 'admin/wasit';
     }
 
     /**

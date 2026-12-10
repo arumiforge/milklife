@@ -247,6 +247,9 @@ final class PindaiLembarTest extends UjiBasisData
         $this->assertSame(1, $x->query('//*[@data-pindai-seri="1"]//input[@type="file"][@data-pindai-berkas][@capture="environment"]')->length);
         $this->assertSame(1, $x->query('//*[@data-pindai-seri="1"]//button[@data-pindai-foto="1"]')->length);
         $this->assertSame(0, $x->query('//*[@data-pindai-seri="2"]//button[@data-pindai-foto]')->length);
+        // Foto pindai tidak disimpan; bagian Foto lembar hasil terpisah (F17-45, K373).
+        $this->assertSame(2, $x->query('//div[@data-pindai-seri]//*[@data-pindai-tidak-disimpan][contains(., "tidak disimpan")]')->length);
+        $this->assertSame(0, $x->query('//div[@data-pindai-seri]//form | //section[@data-foto-hasil-seri]//*[@data-pindai-berkas]')->length);
 
         // Cari atlet: kotak tersembunyi tanpa skrip, kartu membawa BIB, nama, dan sekolah huruf kecil; lompat ke heat.
         $this->assertSame(1, $x->query('//section[@data-cari-atlet-blok][@hidden]//input[@type="search"][@data-cari-atlet]')->length);

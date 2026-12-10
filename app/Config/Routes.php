@@ -445,6 +445,10 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->post('wasit/babak/(:num)/ketinggian', 'WasitController::ketinggian/$1');
     // Pindai lembar satu heat (F17-08): hasilnya hanya mengisi kotak di layar.
     $routes->post('wasit/babak/(:num)/pindai', 'WasitController::pindai/$1');
+    // Foto lembar hasil per heat (F17-45, K373): disimpan sebagai foto lembar juri.
+    $routes->post('wasit/babak/(:num)/foto', 'WasitController::unggah/$1');
+    $routes->post('wasit/foto/(:num)/ganti', 'WasitController::ganti/$1');
+    $routes->post('wasit/foto/(:num)/hapus', 'WasitController::hapusFoto/$1');
     // ---------- Akhir isian wasit ----------
 
     // Klasemen sekolah per kelompok umur, semua nomor termasuk yang belum terbit (F8-05).

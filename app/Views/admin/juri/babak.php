@@ -126,16 +126,14 @@ $istilah  = ['babak' => Istilah::babak($babak['nama'])] + Istilah::nomor($nomor)
                         <?= view('admin/juri/_foto_seri', ['foto' => $s['foto'], 'judul' => $nama, 'galeri' => 'seri-' . $n, 'ubah' => $ubah], ['saveData' => false]) ?>
                     </div>
 
-                    <form action="<?= site_url('admin/juri/babak/' . $babak['id'] . '/foto') ?>" method="post" enctype="multipart/form-data" class="space-y-2 rounded-xl border border-gray-200 bg-gray-50 p-3" data-unggah-foto>
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="seri" value="<?= $n ?>">
-                        <?php if (($kueriDaftar ?? '') !== '') : ?><input type="hidden" name="kembali" value="<?= esc('admin/juri?' . $kueriDaftar, 'attr') ?>"><?php endif ?>
-                        <p id="foto-<?= $n ?>-judul" class="text-sm font-semibold text-gray-900">Ambil atau pilih foto <?= $judulBlok === null ? 'lembar juri' : esc(mb_strtolower($nama)) ?></p>
-                        <?= view('admin/juri/_pilih_foto', ['nama' => 'foto[]', 'namaKamera' => 'foto[]', 'banyak' => true, 'id' => 'foto-' . $n, 'label' => $judulBlok === null ? '' : mb_strtolower($nama)], ['saveData' => false]) ?>
-                        <p id="foto-<?= $n ?>-bantuan" class="text-sm text-gray-600">Ambil foto membuka kamera ponsel; Pilih dari galeri memakai foto yang sudah ada. JPG, PNG, atau WEBP, paling besar <?= FotoLembarJuri::BATAS_BITA / 1024 / 1024 ?> MB per foto, paling banyak <?= FotoLembarJuri::SEKALI_UNGGAH ?> foto sekali unggah. Foto besar dikecilkan otomatis.</p>
-                        <p class="text-sm font-semibold text-primary-800 empty:hidden" role="status" aria-live="polite" data-status-unggah></p>
-                        <?= komponen('tombol', ['label' => 'Unggah foto', 'tipe' => 'submit', 'ikon' => 'image-plus', 'kelas' => 'w-full sm:w-auto']) ?>
-                    </form>
+                    <?= view('admin/juri/_unggah_foto', [
+                        'alamat'      => 'admin/juri',
+                        'babakId'     => $babak['id'],
+                        'seri'        => $n,
+                        'judul'       => 'Ambil atau pilih foto ' . ($judulBlok === null ? 'lembar juri' : mb_strtolower($nama)),
+                        'label'       => $judulBlok === null ? '' : mb_strtolower($nama),
+                        'kueriDaftar' => $kueriDaftar ?? '',
+                    ], ['saveData' => false]) ?>
 
                     <?php if ($s['peserta'] !== []) : ?>
                         <div>

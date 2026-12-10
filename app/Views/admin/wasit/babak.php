@@ -4,8 +4,15 @@
  * untuk admin dan akun wasit. Data dari `Admin\WasitController::babak()`.
  *
  * - Tiap heat satu blok yang bisa dibuka-tutup (Buka semua, Tutup semua,
- *   `aset/js/admin-juri.js`), berisi foto lembar juri heat itu (penampil
- *   foto di samping pada layar lebar) dan satu formulir.
+ *   `aset/js/admin-juri.js`), berisi Foto lembar hasil heat itu (penampil
+ *   foto di samping pada layar lebar), Pindai lembar, dan satu formulir.
+ * - Foto lembar hasil (F17-45, K373, `[data-foto-hasil-seri]`): foto lembar
+ *   juri heat itu, unggah foto (`admin/juri/_unggah_foto`, Ambil foto dan
+ *   Pilih dari galeri, boleh beberapa) ke `admin/wasit/babak/<id>/foto`,
+ *   Ganti dan Hapus (`admin/wasit/foto/<id>/...`) untuk foto unggahan
+ *   sendiri (admin semua). Tersimpan sebagai foto lembar juri, jadi tampil
+ *   juga di halaman Juri. Konfirmasi Hapus dan batas ukuran:
+ *   `aset/js/konfirmasi.js`.
  * - Tiap atlet kartu ringkas (K239): kepala berisi nama lengkap dan sekolah
  *   di kiri, BIB di kanan (regu: nama regu dan sekolah, tanpa BIB). Kotak
  *   sesuai jenis nomor (`IsianWasit::kotakLapangan()`): nomor waktu
@@ -51,7 +58,8 @@
  *   (`[data-pindai-seri]`, tersembunyi sampai skrip jalan) untuk memotret
  *   atau memilih foto lembar rekap, atau memindai foto lembar juri heat itu.
  *   Jawaban hanya mengisi kotak di layar (bertanda `data-terpindai`) dan
- *   mendaftar baris yang tidak cocok; Simpan tetap ditekan wasit. Bila
+ *   mendaftar baris yang tidak cocok; Simpan tetap ditekan wasit. Foto
+ *   pindai tidak disimpan (`[data-pindai-tidak-disimpan]`, K373). Bila
  *   sambungan Sobat MilkLife belum lengkap, panel berisi pesannya.
  * - Cari atlet (F17-08, `[data-cari-atlet]`): menyaring kartu semua heat
  *   menurut BIB, nama, atau sekolah (`data-cari` di kartu) dan membuka heat
@@ -87,6 +95,8 @@
  * @var string                $kueriDaftar  kueri saringan daftar, boleh kosong
  * @var array<string, mixed>|null $berikutnya babak berikutnya di sesi yang sama
  * @var string|null           $pindaiBelumSiap pesan bila Pindai lembar belum bisa dipakai (F17-08)
+ * @var string                $peran   peran akun sesi (Ganti dan Hapus foto, F17-45)
+ * @var int|null              $adminId akun sesi
  */
 
 use App\Libraries\Hasil\Angin;
@@ -143,6 +153,8 @@ foreach ($seri as $n => $s) {
     }
 }
 $pertama ??= array_key_first($seri);
+// Foto lembar hasil (F17-45, K373): admin semua foto, wasit foto unggahannya sendiri.
+$ubahFoto = static fn (array $f): bool => FotoLembarJuri::bolehUbah($f, $peran ?? '', $adminId ?? null);
 
 $petunjuk = match (true) {
     $tinggi                       => 'Lompat Tinggi: isi daftar ketinggian babak ini dulu, lalu tanda tiap ketinggian per atlet: O berhasil, XO, XXO, XXX gagal tiga kali, P lewat. Prestasi (tinggi terbaik dalam meter, misalnya 1,35) diisi dari lembar wasit; sistem tidak menghitungnya dari tanda.',
@@ -309,15 +321,27 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                 <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
                     <span>
                         <span class="block text-lg font-bold text-gray-900" data-judul-blok="<?= $judulBlok === null ? '' : esc($judulBlok, 'attr') ?>"><?= $judulBlok === null ? count($s['peserta']) . ' ' . ($beregu ? 'regu' : 'peserta') : esc($judulBlok) ?><?= $s['jam'] === null ? '' : ' · ' . esc(jam_id($s['jam'])) ?></span>
-                        <span class="block text-sm text-gray-600"><span data-terisi-seri><?= $terisi ?>/<?= count($s['peserta']) ?> terisi</span> · <?= count($s['foto']) ?> foto lembar juri</span>
+                        <span class="block text-sm text-gray-600"><span data-terisi-seri><?= $terisi ?>/<?= count($s['peserta']) ?> terisi</span> · <?= count($s['foto']) ?> foto lembar</span>
                     </span>
                     <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open/seri:rotate-180') ?>
                 </summary>
                 <div class="space-y-4 border-t border-gray-100 p-3 sm:p-4">
-                    <div>
-                        <h3 class="mb-2 text-sm font-bold tracking-wide text-gray-700 uppercase">Foto lembar juri</h3>
-                        <?= view('admin/juri/_foto_seri', ['foto' => $s['foto'], 'judul' => $nama, 'galeri' => 'seri-' . $n, 'ubah' => null], ['saveData' => false]) ?>
-                    </div>
+                    <?php // Foto lembar hasil (F17-45, K373): disimpan sebagai foto lembar juri heat ini, terpisah dari Pindai lembar. ?>
+                    <section class="space-y-3" aria-labelledby="foto-hasil-<?= $n ?>-judul" data-foto-hasil-seri="<?= $n ?>">
+                        <div>
+                            <h3 id="foto-hasil-<?= $n ?>-judul" class="flex items-center gap-1.5 text-sm font-bold tracking-wide text-gray-700 uppercase"><?= ikon('image', 'size-4 shrink-0') ?>Foto lembar hasil</h3>
+                            <p class="mt-1 text-sm text-gray-600">Foto lembar <?= esc($sebutan) ?> yang disimpan, tampil juga di halaman Juri.</p>
+                        </div>
+                        <?= view('admin/juri/_foto_seri', ['foto' => $s['foto'], 'judul' => $nama, 'galeri' => 'seri-' . $n, 'ubah' => $ubahFoto, 'alamat' => 'admin/wasit'], ['saveData' => false]) ?>
+                        <?= view('admin/juri/_unggah_foto', [
+                            'alamat'      => 'admin/wasit',
+                            'babakId'     => $babak['id'],
+                            'seri'        => $n,
+                            'judul'       => 'Ambil atau pilih foto lembar hasil ' . $sebutan,
+                            'label'       => $judulBlok === null ? 'lembar hasil' : mb_strtolower($nama),
+                            'kueriDaftar' => $kueriDaftar ?? '',
+                        ], ['saveData' => false]) ?>
+                    </section>
 
                     <?php if ($s['peserta'] !== [] && $bisaIsi) : ?>
                         <?php // Pindai lembar (F17-08): tersembunyi tanpa skrip. ?>
@@ -326,7 +350,8 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                             <?php if (($pindaiBelumSiap ?? null) !== null) : ?>
                                 <p class="mt-1 text-sm text-gray-700" data-pindai-belum-siap><?= esc($pindaiBelumSiap) ?></p>
                             <?php else : ?>
-                                <p class="mt-1 text-sm text-gray-700">Ambil foto atau pilih foto lembar rekap <?= esc($sebutan) ?><?= $s['foto'] === [] ? '' : ', atau pindai foto lembar juri di atas' ?>. Hasilnya hanya mengisi kotak di layar; periksa dengan lembarnya, lalu tekan Simpan.</p>
+                                <p class="mt-1 text-sm text-gray-700">Ambil foto atau pilih foto lembar rekap <?= esc($sebutan) ?><?= $s['foto'] === [] ? '' : ', atau pindai foto lembar hasil di atas' ?>. Hasilnya hanya mengisi kotak di layar; periksa dengan lembarnya, lalu tekan Simpan.</p>
+                                <p class="mt-1 text-sm font-semibold text-gray-800" data-pindai-tidak-disimpan data-tanpa-ringkas>Foto pindai tidak disimpan. Untuk menyimpan foto, pakai Foto lembar hasil di atas.</p>
                                 <div class="mt-2 flex flex-wrap gap-2">
                                     <?= view('admin/juri/_pilih_foto', ['id' => 'pindai-' . $n, 'atribut' => ['data-pindai-berkas' => ''], 'label' => 'untuk dipindai'], ['saveData' => false]) ?>
                                     <?php foreach ($s['foto'] as $i => $f) : ?>
@@ -585,6 +610,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>
+<script src="<?= aset('js/konfirmasi.js') ?>"></script>
 <script src="<?= aset('js/admin-juri.js') ?>"></script>
 <script src="<?= aset('js/urut-peringkat.js') ?>"></script>
 <script src="<?= aset('js/admin-wasit.js') ?>"></script>

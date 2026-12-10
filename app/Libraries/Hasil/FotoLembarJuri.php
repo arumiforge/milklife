@@ -32,8 +32,9 @@ use Throwable;
  *   folder dasar yang sama dengan bukti bayar, jadi ikut Cadangan lengkap
  *   (`CadanganLengkap::petaFolder()`). Hanya disajikan lewat
  *   `admin/juri/foto/<id>` (admin, juri, dan wasit).
- * - Akun juri hanya mengganti atau menghapus foto unggahannya sendiri; admin
- *   semua foto (`bolehUbah()`). Wasit hanya melihat.
+ * - Diunggah akun juri (Lembar juri) atau wasit (Foto lembar hasil di Isian
+ *   wasit, F17-45, K373). Juri dan wasit hanya mengganti atau menghapus foto
+ *   unggahannya sendiri; admin semua foto (`bolehUbah()`).
  * - Unggah, ganti, dan hapus dicatat di riwayat admin (`RiwayatAdmin`).
  * - Babak dihapus: barisnya ikut terhapus (kunci asing), berkasnya dibuang
  *   `bersihkanYatim()` (dipanggil saat daftar Lembar juri atau Isian wasit
@@ -159,16 +160,16 @@ final class FotoLembarJuri
 
     /**
      * Apakah akun sesi ini boleh mengganti atau menghapus foto ini: admin
-     * semua foto, juri hanya unggahannya sendiri, wasit tidak.
+     * semua foto, juri dan wasit hanya unggahannya sendiri (K373).
      *
      * @param array<string, mixed> $foto `cari()`
      */
     public static function bolehUbah(array $foto, string $peran, ?int $adminId): bool
     {
         return match ($peran) {
-            AdminModel::PERAN_ADMIN => true,
-            AdminModel::PERAN_JURI  => $adminId !== null && $foto['admin_id'] === $adminId,
-            default                 => false,
+            AdminModel::PERAN_ADMIN                         => true,
+            AdminModel::PERAN_JURI, AdminModel::PERAN_WASIT => $adminId !== null && $foto['admin_id'] === $adminId,
+            default                                         => false,
         };
     }
 

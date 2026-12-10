@@ -29,8 +29,9 @@ use CodeIgniter\HTTP\ResponseInterface;
  * - Akun juri (F11-16, K181, K223) hanya boleh membuka Lembar juri
  *   (`admin/juri` dan di bawahnya: daftar heat, cetak lembar, foto lembar
  *   juri), Akun miliknya (`admin/akun`), dan keluar. Akun wasit (K223) hanya
- *   Isian wasit (`admin/wasit` dan di bawahnya), foto lembar juri
- *   (`admin/juri/foto/<id>`, hanya dilihat), Akun, dan keluar. Alamat lain
+ *   Isian wasit (`admin/wasit` dan di bawahnya, termasuk unggah, ganti, dan
+ *   hapus foto lembar hasil, K373), foto lembar juri (`admin/juri/foto/<id>`,
+ *   hanya dilihat), Akun, dan keluar. Alamat lain
  *   dengan `GET` dialihkan ke halaman awal perannya (`admin` dan
  *   `admin/dasbor` tanpa pesan, lainnya dengan pesan); kiriman formulir dan
  *   permintaan skrip dijawab 403. Halaman masuk selalu dialihkan ke halaman
