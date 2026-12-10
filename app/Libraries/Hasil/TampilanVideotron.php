@@ -59,6 +59,10 @@ use CodeIgniter\I18n\Time;
  * daftar heat-nya dikunci (K140 butir 8). Baris hasil dan klasemen dari
  * `PapanVideotron::panelHasil()` dan `PapanVideotron::juaraUmum()`.
  *
+ * Hasil per acara, per sesi, satu hari, dan tautan satu hari juga tayang
+ * bila babaknya di-ACC panitia sebelum terbit (`tayang()`, F17-42, K368);
+ * per nomor, per kelompok umur, klasemen, dan papan putar tetap hanya terbit.
+ *
  * Istilah (F15-13): nama nomor (Putra, Putri, Mix), kelompok umur (KU),
  * babak (Penyisihan, Semi final, Final), Heat, dan Kelompok memakai label web
  * Pengaturan > Istilah di daftar dan di isi tampilan. Label kode keterangan
@@ -280,6 +284,8 @@ final class TampilanVideotron
             foreach ($daftarBabak as $b) {
                 $i      = $info['babak'][$b['id']] ?? null;
                 $terbit = $b['terbit'] && $b['ada_hasil'];
+                // Hasil tayang di videotron: nomor terbit atau babak di-ACC panitia (F17-42, K368).
+                $tayang = self::tayang($b) && $b['ada_hasil'];
 
                 if ($i === null) {
                     continue;
@@ -301,17 +307,19 @@ final class TampilanVideotron
                     'jam'     => $b['jam'] === null ? '' : str_replace(':', '.', $b['jam']),
                     'lokasi'  => $b['lokasi'],
                     'terbit'  => $terbit,
+                    // Kolom ACC panitia di daftar `/layar` (F17-42, K368): terbit otomatis ACC.
+                    'acc'     => self::tayang($b),
                     'dikunci' => $b['seri_dikunci'],
                     'atlet'   => $this->tautanAtlet($b['id'], $i),
-                    'hasil'   => $this->tautanHasil($b['id'], $i, $terbit),
+                    'hasil'   => $this->tautanHasil($b['id'], $i, $tayang),
                 ];
 
                 $bagian = self::bagianHari($b['jam']);
                 $sesiHari[$bagian] ??= ['bagian' => $bagian, 'label' => self::BAGIAN[$bagian], 'terbit' => 0, 'babak' => 0, 'baris' => []];
                 $sesiHari[$bagian]['babak']++;
 
-                if ($terbit && $i['hasil_total'] > 0) {
-                    $sesiHari[$bagian]['terbit']++;
+                if ($tayang && $i['hasil_total'] > 0) {
+                    $sesiHari[$bagian]['terbit'] += $terbit ? 1 : 0;
                     $sesiHari[$bagian]['baris'][] = $i['hasil_total'];
                 }
             }
@@ -483,8 +491,8 @@ final class TampilanVideotron
                 $deret = $this->deretHari($tanggal, $rangkaian) ?? [];
             } elseif (($i = $this->infoBabak()['babak'][$id] ?? null) !== null) {
                 $babak  = $this->seri->babak($id);
-                $terbit = $babak !== null && ($babak['nomor']['terbit_pada'] ?? null) !== null && $babak['ada_hasil'];
-                $deret  = array_column($jenis === 'atlet' ? $this->tautanAtlet($id, $i) : $this->tautanHasil($id, $i, $terbit), 'alamat');
+                $tayang = $babak !== null && self::tayang(['terbit' => ($babak['nomor']['terbit_pada'] ?? null) !== null, 'acc' => $babak['acc']]) && $babak['ada_hasil'];
+                $deret  = array_column($jenis === 'atlet' ? $this->tautanAtlet($id, $i) : $this->tautanHasil($id, $i, $tayang), 'alamat');
             }
         }
 
@@ -510,7 +518,10 @@ final class TampilanVideotron
      * Alamat semua slide satu hari untuk tautan satu hari (F17-40, K366),
      * sama dengan deret tombol di daftar `/layar`, acara urut jadwal:
      * `daftar-hasil` = tiap acara Daftar atlet lalu Hasil; `hasil` = Hasil
-     * saja. `null` bila tanggal atau jenisnya salah; hari tanpa acara `[]`.
+     * saja. Slide Hasil hanya yang sudah ada (F17-42, K369): babak tayang
+     * (`tayang()`) dan heat atau gabungan yang berhasil; hasil baru masuk
+     * deret begitu tersedia. `null` bila tanggal atau jenisnya salah; hari
+     * tanpa acara `[]`.
      *
      * @return list<string>|null
      */
@@ -536,10 +547,32 @@ final class TampilanVideotron
                 array_push($deret, ...array_column($this->tautanAtlet($b['id'], $i), 'alamat'));
             }
 
-            array_push($deret, ...array_column($this->tautanHasil($b['id'], $i, $b['terbit'] && $b['ada_hasil']), 'alamat'));
+            // Hanya hasil yang sudah ada (F17-42, K369): babak tayang (terbit atau ACC), heat berhasil.
+            if (! self::tayang($b) || ! $b['ada_hasil']) {
+                continue;
+            }
+
+            foreach (array_column($this->tautanHasil($b['id'], $i, true), 'alamat') as $alamat) {
+                $seri = explode('/', $alamat)[3] ?? '';
+
+                if ($seri === 'gabungan' ? $i['hasil_total'] > 0 : ($i['hasil_seri'][(int) $seri] ?? 0) > 0) {
+                    $deret[] = $alamat;
+                }
+            }
         }
 
         return $deret;
+    }
+
+    /**
+     * Hasil babak tayang di videotron (F17-42, K368): nomornya terbit, atau
+     * babaknya di-ACC panitia sebelum terbit. Terbit otomatis ACC.
+     *
+     * @param array{terbit: bool, acc?: bool} $b baris `JadwalPertandingan::perHari()` atau setara
+     */
+    public static function tayang(array $b): bool
+    {
+        return $b['terbit'] || ($b['acc'] ?? false);
     }
 
     /**
@@ -800,7 +833,8 @@ final class TampilanVideotron
             return $dasar + ['kosong' => 'Nomor ini tidak dilombakan.'];
         }
 
-        if ($nomor['terbit_pada'] === null || ! $babak['ada_hasil']) {
+        // Belum terbit dan belum di-ACC panitia: belum tayang (F17-42, K368).
+        if (! self::tayang(['terbit' => $nomor['terbit_pada'] !== null, 'acc' => $babak['acc']]) || ! $babak['ada_hasil']) {
             return $dasar + ['kosong' => self::BELUM_HASIL];
         }
 
@@ -907,7 +941,7 @@ final class TampilanVideotron
         $panel = [];
 
         foreach ((new JadwalPertandingan($this->db))->perHari(true)[$tanggal] ?? [] as $b) {
-            if (self::bagianHari($b['jam']) !== $bagian || ! $b['terbit'] || ! $b['ada_hasil']) {
+            if (self::bagianHari($b['jam']) !== $bagian || ! self::tayang($b) || ! $b['ada_hasil']) {
                 continue;
             }
 
@@ -946,7 +980,7 @@ final class TampilanVideotron
         $panel = [];
 
         foreach ((new JadwalPertandingan($this->db))->perHari(true)[$tanggal] ?? [] as $b) {
-            if (! $b['terbit'] || ! $b['ada_hasil']) {
+            if (! self::tayang($b) || ! $b['ada_hasil']) {
                 continue;
             }
 

@@ -351,6 +351,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->post('hasil/babak/(:num)/peserta', 'HasilController::peserta/$1');
     $routes->post('hasil/babak/(:num)/ubah', 'HasilController::ubahBabak/$1');
     $routes->post('hasil/babak/(:num)/hapus', 'HasilController::hapusBabak/$1');
+    // ACC panitia hasil babak untuk videotron sebelum terbit (F17-42, K368).
+    $routes->post('hasil/babak/(:num)/acc', 'HasilController::accPanitia/$1');
     // Kosongkan babak atau isi ulang dari peringkat teratas babak sebelumnya (F17-15, K341).
     $routes->post('hasil/babak/(:num)/kosongkan', 'HasilController::kosongkanBabak/$1');
     $routes->post('hasil/babak/(:num)/isi-ulang', 'HasilController::isiUlangBabak/$1');

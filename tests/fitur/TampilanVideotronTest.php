@@ -463,9 +463,15 @@ final class TampilanVideotronTest extends UjiBasisData
             }
         }
 
+        // Slide Hasil yang belum ada tidak ikut (F17-42, K369): Final belum berhasil, tombolnya tetap ada di daftar.
+        $this->assertContains('layar/hasil/' . $babak['final'] . '/gabungan/1', $tombol('hasil'));
+        $adaHasil = static fn (string $a): bool => ! str_starts_with($a, 'layar/hasil/' . $babak['final'] . '/');
+        $semua    = array_values(array_filter($semua, $adaHasil));
+        $hasil    = array_values(array_filter($tombol('hasil'), $adaHasil));
+
         $t = new TampilanVideotron();
         $this->assertSame($semua, $t->deretHari(self::TANGGAL, 'daftar-hasil'));
-        $this->assertSame($tombol('hasil'), $t->deretHari(self::TANGGAL, 'hasil'));
+        $this->assertSame($hasil, $t->deretHari(self::TANGGAL, 'hasil'));
         $this->assertSame('layar/atlet/' . $p . '/1/1', $semua[0]);
         $this->assertContains('layar/atlet/' . $babak['final'] . '/1/1', $semua);
         $this->assertNull($t->deretHari('2026-13-40', 'hasil'));
@@ -474,7 +480,7 @@ final class TampilanVideotronTest extends UjiBasisData
 
         // Tautan satu hari membuka slide pertama; parameter lain ikut.
         $this->get('layar/rangkaian/' . self::TANGGAL . '/daftar-hasil')->assertRedirectTo(site_url($semua[0]) . '?rangkaian=daftar-hasil');
-        $this->get('layar/rangkaian/' . self::TANGGAL . '/hasil?rasio=4:3')->assertRedirectTo(site_url($tombol('hasil')[0]) . '?rasio=4%3A3&rangkaian=hasil');
+        $this->get('layar/rangkaian/' . self::TANGGAL . '/hasil?rasio=4:3')->assertRedirectTo(site_url($hasil[0]) . '?rasio=4%3A3&rangkaian=hasil');
 
         // Halaman slide meminta data dengan `?rangkaian=`.
         $html = (string) $this->get($semua[0] . '?rangkaian=daftar-hasil')->getBody();
@@ -482,7 +488,7 @@ final class TampilanVideotronTest extends UjiBasisData
         $this->assertSame(site_url('layar/data/atlet/' . $p . '/1/1') . '?rangkaian=daftar-hasil', html_entity_decode($m[1] ?? ''));
 
         // Panah melewati semua slide hari itu, juga ke acara lain, dan berhenti di ujung.
-        foreach (['daftar-hasil' => $semua, 'hasil' => $tombol('hasil')] as $jenis => $deret) {
+        foreach (['daftar-hasil' => $semua, 'hasil' => $hasil] as $jenis => $deret) {
             $url  = array_map(static fn (string $a): string => site_url($a), $deret);
             $maju = [$url[0]];
 
@@ -496,6 +502,12 @@ final class TampilanVideotronTest extends UjiBasisData
             $this->assertSame($url[count($url) - 2], $this->dataTampilan(substr(end($url), strlen(site_url('layar/'))) . '?rangkaian=' . $jenis)['navigasi']['sebelum']);
         }
 
+        // Hasil Final di-ACC dan terisi: langsung masuk deret hari itu.
+        $this->isiHasil($babak['final']);
+        (new HasilLomba())->accPanitia($babak['final'], true);
+        $this->assertSame('layar/hasil/' . $babak['final'] . '/gabungan/1', array_slice((new TampilanVideotron())->deretHari(self::TANGGAL, 'hasil'), -1)[0]);
+        service('cache')->clean();
+
         // Tanpa `?rangkaian=` (atau yang salah) panah tetap di satu acara (K365).
         $this->assertNull($this->dataTampilan('hasil/' . $p . '/gabungan/1')['navigasi']['sesudah']);
         $this->assertNull($this->dataTampilan('hasil/' . $p . '/gabungan/1?rangkaian=lain')['navigasi']['sesudah']);
@@ -506,6 +518,54 @@ final class TampilanVideotronTest extends UjiBasisData
 
         setting('Videotron.tampil', false);
         $this->assert404('layar/rangkaian/' . self::TANGGAL . '/hasil');
+    }
+
+    public function testAccPanitiaTayangDiVideotronSebelumTerbit(): void
+    {
+        $babak = $this->siapkanBabak();
+        $p     = $babak['penyisihan'];
+        setting('Videotron.tampil', true);
+        $this->isiHasil($p);
+        $acc   = fn (): array => array_map(static fn (DOMElement $e): string => $e->getAttribute('data-acc-acara'), iterator_to_array($this->xpathDari($this->get('layar'))->query('//*[@data-acara-layar="' . $p . '" or @data-acara-layar="' . $babak['final'] . '"]//*[@data-acc-acara]')));
+        $kirim = function (string $nilai) use ($p): void {
+            $this->kirimSebagaiAdmin('admin/hasil/babak/' . $p . '/acc', ['acc' => $nilai])->assertRedirectTo(site_url('admin/hasil/nomor/' . $this->idInduk['lari60putra'] . '#babak-' . $p));
+            service('cache')->clean();
+        };
+
+        // Belum terbit dan belum ACC: slide Hasil kosong, kolom ACC panitia "Belum" (F17-42, K368).
+        $this->assertSame(TampilanVideotron::BELUM_HASIL, $this->dataTampilan('hasil/' . $p . '/1/1')['kosong']);
+        $this->assertSame([], $this->dataTampilan('hasil/' . $p . '/1/1')['hasil']);
+        $this->assertSame(['0', '0'], $acc());
+        $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $babak['nomor']));
+        $this->assertSame(1, $admin->query('//*[@data-acc-babak="' . $p . '"]//form[contains(@action, "/acc")]//input[@name="acc"][@value="1"]')->length);
+        $this->assertStringContainsString('Belum ACC', $admin->query('//*[@data-acc-babak="' . $p . '"]')->item(0)?->textContent ?? '');
+
+        // ACC: hasil babak itu tayang di videotron (per acara, sesi, satu hari); babak lain tidak.
+        $kirim('1');
+        $this->assertSame([1, 2, 3], array_column($this->dataTampilan('hasil/' . $p . '/1/1')['hasil'][0]['baris'], 'peringkat'));
+        $this->assertSame(['1', '0'], $acc());
+        $this->assertSame(['babak:' . $p . ':1'], array_column($this->dataTampilan('sesi/' . self::TANGGAL . '/pagi/1')['hasil'], 'kunci'));
+        $this->assertSame([$p], array_map(static fn (string $k): int => (int) explode(':', $k)[1], array_column($this->dataTampilan('hari/' . self::TANGGAL)['hasil'], 'kunci')));
+        $this->assertSame(TampilanVideotron::BELUM_HASIL, $this->dataTampilan('hasil/' . $babak['final'] . '/gabungan/1')['kosong']);
+        $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $babak['nomor']));
+        $this->assertSame(1, $admin->query('//*[@data-acc-babak="' . $p . '"]//input[@name="acc"][@value="0"]')->length);
+
+        // Web publik, per nomor, dan klasemen tetap menunggu Terbitkan.
+        $this->assertSame([], $this->dataTampilan('nomor/' . $babak['nomor'])['hasil']);
+        $this->assertStringNotContainsString('data-hasil-nomor="' . $babak['nomor'] . '"', (string) $this->get('hasil')->getBody());
+
+        // Batalkan ACC: kosong lagi.
+        $kirim('0');
+        $this->assertSame([], $this->dataTampilan('hasil/' . $p . '/1/1')['hasil']);
+        $this->assertSame(['0', '0'], $acc());
+
+        // Terbit otomatis ACC: semua babak bertanda ACC, admin tanpa tombol.
+        (new HasilLomba())->terbitkan($babak['nomor'], true);
+        service('cache')->clean();
+        $this->assertSame(['1', '1'], $acc());
+        $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $babak['nomor']));
+        $this->assertSame(0, $admin->query('//*[@data-acc-babak]//form')->length);
+        $this->assertStringContainsString('ACC panitia · terbit', $admin->query('//*[@data-acc-babak="' . $p . '"]')->item(0)?->textContent ?? '');
     }
 
     public function testSesiNomorKelompokUmurDanKlasemen(): void

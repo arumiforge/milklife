@@ -372,14 +372,14 @@ final class HasilLomba
      *
      * @param array<string, mixed> $nomor hasil `nomor()`
      *
-     * @return list<array{id: int, nama: string, final: bool, urutan: int, nomor_acara: int|null, hasil: list<array<string, mixed>>}>
+     * @return list<array{id: int, nama: string, final: bool, urutan: int, nomor_acara: int|null, acc_pada: string|null, hasil: list<array<string, mixed>>}>
      */
     public function semuaBabak(array $nomor): array
     {
         $daftar = [];
 
         foreach ($this->db->table('babak')->where('nomor_lomba_id', $nomor['id'])->orderBy('final')->orderBy('urutan')->orderBy('id')->get()->getResultArray() as $b) {
-            $daftar[] = ['id' => (int) $b['id'], 'nama' => (string) $b['nama'], 'final' => (int) $b['final'] === 1, 'urutan' => (int) $b['urutan'], 'nomor_acara' => self::nomorAcara($b), 'hasil' => $this->hasilBabak((int) $b['id'], $nomor)];
+            $daftar[] = ['id' => (int) $b['id'], 'nama' => (string) $b['nama'], 'final' => (int) $b['final'] === 1, 'urutan' => (int) $b['urutan'], 'nomor_acara' => self::nomorAcara($b), 'acc_pada' => $b['acc_panitia_pada'] ?? null, 'hasil' => $this->hasilBabak((int) $b['id'], $nomor)];
         }
 
         return $daftar;
@@ -1350,6 +1350,16 @@ final class HasilLomba
     {
         $this->db->table('nomor_lomba')->where('id', $nomorId)->update(['hasil_terbit_pada' => $terbit ? date('Y-m-d H:i:s') : null]);
         (new Rekor($this->db))->perbarui($nomorId);
+    }
+
+    /**
+     * ACC panitia hasil satu babak untuk videotron, atau batalkan (F17-42,
+     * K368). Hasil babak yang di-ACC tayang di videotron walau nomornya belum
+     * terbit; web publik dan klasemen tetap menunggu Terbitkan.
+     */
+    public function accPanitia(int $babakId, bool $acc): void
+    {
+        $this->db->table('babak')->where('id', $babakId)->update(['acc_panitia_pada' => $acc ? date('Y-m-d H:i:s') : null]);
     }
 
     /**

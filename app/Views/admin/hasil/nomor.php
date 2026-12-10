@@ -19,6 +19,10 @@
  * @var array<string, mixed>|null  $induk nomor gabungan bila nomor ini komponennya (F17-01)
  * @var array<string, mixed>|null  $gabungan calon komponen dan keadaannya (F17-01, `admin/hasil/_gabungan.php`)
  *
+ * Tiap babak punya ACC panitia untuk videotron (F17-42, K368): lencana Belum
+ * ACC atau ACC panitia dengan tombol ACC panitia / Batalkan ACC; nomor terbit
+ * cukup lencana "ACC panitia · terbit".
+ *
  * Tiap babak punya tombol Hapus (F13-05, K224 butir 2) dengan dialog dari
  * `HasilLomba::pesanHapus()`: menyebut babaknya dan memperingatkan bila hasil
  * sudah terbit atau babak sudah dipakai menyusun babak berikut.
@@ -33,7 +37,7 @@ use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\UnduhanHasil;
 
-// ikon-sprite: image-down chevrons-up-down chevrons-down-up
+// ikon-sprite: image-down chevrons-up-down chevrons-down-up badge-check monitor-x
 
 $beregu   = $nomor['jenis'] === 'beregu';
 $adaFinal = in_array(true, array_column($babak, 'final'), true);
@@ -143,6 +147,26 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                     <?= esc($b['nama']) ?>
                     <?php if ($b['final']) : ?><?= komponen('lencana', ['label' => 'Final', 'warna' => 'abu']) ?><?php endif ?>
                 </h2>
+                <?php // ACC panitia untuk videotron (F17-42, K368): terbit otomatis ACC; sebelum terbit per babak. ?>
+                <div class="flex flex-wrap items-center gap-2" data-acc-babak="<?= $b['id'] ?>">
+                    <?php if ($nomor['terbit_pada'] !== null) : ?>
+                        <?= komponen('lencana', ['label' => 'ACC panitia · terbit', 'warna' => 'hijau']) ?>
+                    <?php else : ?>
+                        <?php $acc = ($b['acc_pada'] ?? null) !== null; ?>
+                        <?= komponen('lencana', $acc ? ['label' => 'ACC panitia', 'warna' => 'hijau'] : ['label' => 'Belum ACC', 'warna' => 'kuning']) ?>
+                        <form action="<?= site_url('admin/hasil/babak/' . $b['id'] . '/acc') ?>" method="post"
+                            data-konfirmasi="<?= esc($acc
+                                ? 'Hasil ' . $b['nama'] . ' tidak lagi tayang di videotron sampai di-ACC lagi atau nomornya terbit.'
+                                : 'Hasil ' . $b['nama'] . ' langsung tayang di videotron dan bertanda ACC panitia di daftar videotron. Halaman Hasil publik dan klasemen tetap menunggu Terbitkan.', 'attr') ?>"
+                            data-konfirmasi-judul="<?= $acc ? 'Batalkan ACC?' : 'ACC hasil untuk videotron?' ?>" data-konfirmasi-tombol="<?= $acc ? 'Batalkan ACC' : 'ACC panitia' ?>"<?= $acc ? '' : ' data-konfirmasi-jenis="utama"' ?>>
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="acc" value="<?= $acc ? '0' : '1' ?>">
+                            <?= komponen('tombol', $acc
+                                ? ['label' => 'Batalkan ACC', 'tipe' => 'submit', 'varian' => 'hantu', 'ukuran' => 'kecil', 'ikon' => 'monitor-x', 'atribut' => ['aria-label' => 'Batalkan ACC panitia babak ' . $b['nama']]]
+                                : ['label' => 'ACC panitia', 'tipe' => 'submit', 'ukuran' => 'kecil', 'ikon' => 'badge-check', 'atribut' => ['aria-label' => 'ACC panitia hasil babak ' . $b['nama'] . ' untuk videotron']]) ?>
+                        </form>
+                    <?php endif ?>
+                </div>
                 <?= komponen('tombol', ['label' => 'Isi hasil', 'href' => site_url('admin/hasil/babak/' . $b['id']), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'square-pen']) ?>
                 <?php if (! $b['final']) : ?>
                     <?php // Susun babak berikut (F12-02) langsung dari sini setelah Terbitkan (F13-05). ?>
