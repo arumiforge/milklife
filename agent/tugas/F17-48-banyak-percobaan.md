@@ -11,10 +11,10 @@ Nomor berpercobaan tidak lagi bergantung pada angka 3 tetap: bawaan 4 untuk nomo
 
 ## Hasil
 
-- [ ] `Percobaan`: bawaan menurut nomor (`jumlahUntuk($nomor)`: jarak individu 4, komponen Trilomba jarak 3), `MAKSIMAL` 10; semua pemakai (`HasilLomba`, `PindaiLembar`, `admin/juri/pdf.php`, `GantiCaraStart`, Buku Hasil, Excel, isian wasit) memakai nilai itu, tidak ada `?? 3` tersisa.
-- [ ] Pengaturan > Nomor lomba: teks bantuan dan placeholder sesuai bawaan baru; tindakan massal 1–10.
-- [ ] Migrasi sekali: komponen Trilomba jarak dengan `jumlah_percobaan` = 2 menjadi 3.
-- [ ] `php spark data:awal` mengikuti bawaan baru.
+- [x] `Percobaan`: bawaan menurut nomor (`jumlahUntuk($nomor)`: jarak individu 4, komponen Trilomba jarak 3), `MAKSIMAL` 10; semua pemakai (`HasilLomba`, `PindaiLembar`, `admin/juri/pdf.php`, `GantiCaraStart`, Buku Hasil, Excel, isian wasit) memakai nilai itu, tidak ada `?? 3` tersisa.
+- [x] Pengaturan > Nomor lomba: teks bantuan dan placeholder sesuai bawaan baru; tindakan massal 1–10.
+- [x] Migrasi sekali: komponen Trilomba jarak dengan `jumlah_percobaan` = 2 menjadi 3.
+- [x] `php spark data:awal` mengikuti bawaan baru.
 
 ## Berkas dan uji
 
