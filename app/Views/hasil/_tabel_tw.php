@@ -30,10 +30,14 @@
  * Heat dan lintasan, "Kelompok 2 · Urut 5" untuk start bersama beberapa
  * kelompok, "Urut 3" untuk start bersama satu daftar dan lapangan. Babak
  * berperingkat gabungan (Final beberapa heat) diberi catatan di atas tabel.
+ *
+ * Lompat Tinggi (F17-49, K377): tanda O/X tiap ketinggian sebaris di bawah
+ * nama, "1,10 O · 1,15 XO · 1,20 XXX"; prestasi = ketinggian terbaik.
  */
 
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\Peringkat;
 use App\Libraries\Hasil\Rekor;
 use App\Libraries\Istilah;
@@ -41,6 +45,7 @@ use App\Libraries\Istilah;
 $admin ??= false;
 
 $beregu   = $nomor['jenis'] === 'beregu';
+$tinggi   = LompatTinggi::adalah($nomor);
 $tampil   = CaraStart::tampilHasil($nomor, $babak);
 $lapangan = static fn (array $h): string => implode(' · ', array_filter([
     CaraStart::teksTempat($tampil['kolom'], $h),
@@ -82,6 +87,10 @@ $sel      = 'whitespace-nowrap px-2 py-3 sm:px-3';
                         <span class="font-semibold text-gray-900"><?= esc($h['nama']) ?></span>
                         <?php if (! $beregu) : ?><span class="block text-gray-500 md:hidden"><span class="sm:hidden"><?= esc(Istilah::web('bib')) ?> <?= esc((string) $h['nomor_dada']) ?> · </span><?= esc($h['sekolah']) ?></span><?php endif ?>
                         <?php if ($lapangan($h) !== '') : ?><span class="block text-gray-500 <?= $admin ? 'text-xs' : 'text-sm' ?>" data-lapangan><?= esc($lapangan($h)) ?></span><?php endif ?>
+                        <?php if ($tinggi && is_array($h['ketinggian'] ?? null) && $h['ketinggian'] !== []) : ?>
+                            <?php // Lompat Tinggi (F17-49, K377): tanda O/X tiap ketinggian, ringkas sebaris. ?>
+                            <span class="block text-gray-500 tabular-nums <?= $admin ? 'text-xs' : 'text-sm' ?>" data-ketinggian><span class="sr-only">Ketinggian: </span><?= esc(LompatTinggi::ringkasan($h['ketinggian'])) ?></span>
+                        <?php endif ?>
                     </td>
                     <?php if (! $beregu) : ?><td class="hidden px-2 py-3 sm:px-3 md:table-cell"><?= esc($h['sekolah']) ?></td><?php endif ?>
                     <?php foreach (array_keys($komponen) as $i) : ?>

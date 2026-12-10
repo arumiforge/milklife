@@ -17,6 +17,14 @@
  * - **Lapangan**: satu daftar: Urut, BIB, Nama dan sekolah, percobaan 1..n
  *   dan Terbaik (nomor jarak dan komponen Trilomba jarak, F17-11; Terbaik
  *   berisi jaraknya, bukan poin) atau Prestasi, Ket.
+ * - **Lompat Tinggi** (F17-49, K377), cara start apa pun: kolom pertama,
+ *   BIB, Nama dan sekolah, lalu satu kelompok kolom per ketinggian
+ *   (`jumlah_ketinggian` nomor, atau sebanyak ketinggian babak bila lebih):
+ *   kepala berisi cm dari `babak.ketinggian` atau kosong untuk ditulis juri,
+ *   di bawahnya `percobaan_ketinggian` kotak kosong; lalu Terbaik,
+ *   Peringkat, dan Ket. Ketinggian yang tidak muat lebar kertas bersambung
+ *   di tabel berikutnya ("Ketinggian 1–4", "Ketinggian 5–8"); Terbaik,
+ *   Peringkat, dan Ket. hanya di tabel terakhir.
  *
  * Baris tanda tangan juri di akhir setiap lembar.
  *
@@ -33,6 +41,7 @@
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\LembarJuri;
+use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Istilah;
 
@@ -64,6 +73,25 @@ $lebarCoba = match (true) {
 $muat = static fn (string $judul, int $minimal): int => max($minimal, mb_strlen($judul) * 2 + 3);
 $bib  = $beregu ? null : [$lap('bib'), $muat($lap('bib'), 14), true];
 // Kolom: [judul, lebar mm (null = sisa), rata tengah].
+// Lompat Tinggi (F17-49, K377): kelompok kolom per ketinggian (kepala cm dari
+// babak, atau kosong untuk ditulis juri) berisi kotak percobaan kosong, lalu
+// Terbaik, Peringkat, dan Ket.; ketinggian yang tidak muat lebar kertas
+// bersambung di tabel berikutnya.
+$tinggi = LompatTinggi::adalah($nomor);
+$cobaT  = $tinggi ? LompatTinggi::percobaanKetinggian($nomor) : 0;
+$daftarT = $tinggi ? array_values(array_map('intval', (array) ($b['ketinggian'] ?? []))) : [];
+$potongT = [];
+
+if ($tinggi) {
+    $coba       = 0;
+    $peringkat  = $lap('peringkat');
+    $awalT      = $tata === CaraStart::BERSAMA ? ['No', 10] : ($tata === CaraStart::LINTASAN && $lintasan ? [CaraStart::singkat('Lintasan', 'laporan'), $muat(CaraStart::singkat('Lintasan', 'laporan'), 13)] : [$urut, $muat($urut, 11)]);
+    $akhirT     = [['Terbaik', 18], [$peringkat, $muat($peringkat, 12)], ['Ket.', 12]];
+    // Kotak percobaan 6 mm; nama paling sempit 42 mm; lebar isi A4/F4 tegak 190 mm.
+    $sisaT      = LembarJuri::LEBAR_ISI_MM - $awalT[1] - ($bib[1] ?? 0) - 42 - array_sum(array_column($akhirT, 1));
+    $perPotong  = max(1, intdiv($sisaT, $cobaT * LembarJuri::KOTAK_TINGGI_MM));
+    $potongT    = array_chunk(range(0, max(LompatTinggi::jumlahKetinggian($nomor), count($daftarT)) - 1), $perPotong);
+}
 $kolom = array_values(array_filter(match ($tata) {
     CaraStart::BERSAMA  => [['No', 10, true], $bib, [$nama, null, false], [$sekolah, 52, false], ['Tiba', 14, true], [$jenis === JenisHasil::WAKTU ? $lap('waktu') : $prestasi, 26, true], ['Ket.', 14, true]],
     CaraStart::LAPANGAN => [[$urut, $muat($urut, 11), true], $bib, [$nama . ' / ' . $sekolah, null, false], ...($coba > 0 ? [...array_map(static fn (int $i): array => [(string) $i, $lebarCoba, true], range(1, $coba)), ['Terbaik', 18, true]] : [[$prestasi, 26, true]]), ['Ket.', 12, true]],
@@ -87,7 +115,9 @@ $ttd   = '<table class="ttd"><tr><td width="50%">Juri: ______________________</t
     table.tulis td { padding: 2mm 1.5mm; }
     table.data td.seri { border-bottom: none; padding: 1mm 0 0.5mm; font-weight: bold; font-size: 10.5pt; }
     table.data .tengah { text-align: center; }
-    td.kotak { border-left: 0.15mm solid #000000; }
+    td.kotak, th.kotak { border-left: 0.15mm solid #000000; }
+    table.data th.tinggi { padding: 2.5mm 0.5mm; border-bottom: 0.15mm solid #000000; }
+    table.data td[data-kotak-tinggi] { padding: 2mm 0.5mm; }
     .tebal { font-weight: bold; }
     .kecil { font-size: 8pt; }
     table.ttd { width: 100%; margin-top: 12mm; }
@@ -114,6 +144,63 @@ $ttd   = '<table class="ttd"><tr><td width="50%">Juri: ______________________</t
         <pagebreak />
     <?php endif ?>
     <?php $judulSeri = $seri === 0 ? 'Belum dibagi' : ($satu ? null : LembarJuri::namaSeri($b, $seri, 'laporan')) ?>
+    <?php if ($tinggi) : ?>
+        <?php foreach ($potongT as $ke => $kolomT) : ?>
+            <?php
+            $akhir  = $ke === count($potongT) - 1;
+            $bagian = count($potongT) > 1 ? 'Ketinggian ' . ($kolomT[0] + 1) . '–' . ($kolomT[count($kolomT) - 1] + 1) : null;
+            $judulT = implode(' · ', array_filter([$judulSeri, $bagian], static fn (?string $t): bool => $t !== null));
+            $lebarT = 2 + ($beregu ? 0 : 1) + count($kolomT) * $cobaT + ($akhir ? count($akhirT) : 0);
+            ?>
+            <table class="data tulis" data-cara-start="<?= esc($tata, 'attr') ?>" data-lompat-tinggi="<?= $ke ?>">
+                <thead>
+                    <?php if ($judulT !== '') : ?><tr><td class="seri" colspan="<?= $lebarT ?>"><?= esc($judulT) ?></td></tr><?php endif ?>
+                    <tr>
+                        <th rowspan="2" width="<?= $awalT[1] ?>mm" class="tengah"><?= esc($awalT[0]) ?></th>
+                        <?php if ($bib !== null) : ?><th rowspan="2" width="<?= $bib[1] ?>mm" class="tengah"><?= esc($bib[0]) ?></th><?php endif ?>
+                        <th rowspan="2"><?= esc($nama . ' / ' . $sekolah) ?></th>
+                        <?php foreach ($kolomT as $c) : ?>
+                            <th colspan="<?= $cobaT ?>" class="tengah kotak tinggi" data-kepala-tinggi="<?= $c ?>"><?= isset($daftarT[$c]) ? $daftarT[$c] : '' ?></th>
+                        <?php endforeach ?>
+                        <?php if ($akhir) : ?>
+                            <?php foreach ($akhirT as [$teks, $lebarMm]) : ?><th rowspan="2" width="<?= $lebarMm ?>mm" class="tengah kotak"><?= esc($teks) ?></th><?php endforeach ?>
+                        <?php endif ?>
+                    </tr>
+                    <tr>
+                        <?php foreach ($kolomT as $c) : ?>
+                            <?php for ($k = 1; $k <= $cobaT; $k++) : ?><th width="<?= LembarJuri::KOTAK_TINGGI_MM ?>mm" class="tengah kecil<?= $k === 1 ? ' kotak' : '' ?>"><?= $k ?></th><?php endfor ?>
+                        <?php endforeach ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach (array_values($peserta) as $p) : ?>
+                        <tr>
+                            <td class="tengah tebal"><?= $p['lintasan'] === null ? '–' : $p['lintasan'] ?></td>
+                            <?php if ($bib !== null) : ?><td class="tengah"><?= esc((string) ($p['nomor_dada'] ?? '–')) ?></td><?php endif ?>
+                            <td>
+                                <span class="tebal"><?= esc($p['nama']) ?></span>
+                                <?php if ($p['anggota'] !== []) : ?><br><span class="kecil"><?= esc(implode(', ', $p['anggota'])) ?></span><?php endif ?>
+                                <br><span class="kecil"><?= esc($p['sekolah']) ?></span>
+                            </td>
+                            <?php foreach ($kolomT as $c) : ?>
+                                <?php // Tanda yang sudah tersimpan ikut tercetak; selain itu kotak kosong. ?>
+                                <?php foreach (array_slice(LompatTinggi::sel(isset($daftarT[$c]) && is_array($p['ketinggian'] ?? null) ? ($p['ketinggian'][$daftarT[$c]] ?? null) : null, $cobaT), 0, $cobaT) as $t) : ?>
+                                    <td class="kotak tengah" data-kotak-tinggi><?= esc($t) ?></td>
+                                <?php endforeach ?>
+                            <?php endforeach ?>
+                            <?php if ($akhir) : ?>
+                                <td class="kotak tengah"><?= esc((string) $p['prestasi_teks']) ?></td>
+                                <td class="kotak tengah"><?= $p['peringkat'] === null ? '' : (int) $p['peringkat'] ?></td>
+                                <td class="kotak tengah"><?= esc(Istilah::kode((string) ($p['keterangan'] ?? ''), 'laporan')) ?></td>
+                            <?php endif ?>
+                        </tr>
+                    <?php endforeach ?>
+                </tbody>
+            </table>
+        <?php endforeach ?>
+        <?php $pertama = false ?>
+        <?php continue ?>
+    <?php endif ?>
     <table class="data <?= $tata === CaraStart::LINTASAN ? 'utuh' : 'tulis' ?>" data-cara-start="<?= esc($tata, 'attr') ?>">
         <?php // Heat lintasan: judul kolom hanya sekali; kelompok dan lapangan: diulang bila tabel berlanjut ke halaman berikut. ?>
         <?php if ($pertama || $tata !== CaraStart::LINTASAN) : ?>

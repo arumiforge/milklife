@@ -108,6 +108,47 @@ final class LembarJuriCaraStartTest extends UjiBasisData
         $this->assertStringNotContainsString('Kelompok', (string) $x->query('//body')->item(0)?->textContent);
     }
 
+    public function testLompatTinggiLembarJuriKolomKetinggian(): void
+    {
+        // F17-49 (K377): kelompok kolom per ketinggian dengan kotak percobaan, lalu Terbaik dan Peringkat.
+        $babak = $this->babak('frog', 'lapangan', 3, null, JenisHasil::JARAK);
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['nama' => 'Lompat Tinggi', 'jumlah_ketinggian' => 6, 'percobaan_ketinggian' => 3]);
+        $this->db->table('babak')->where('id', $babak)->update(['ketinggian' => json_encode([100, 105])]);
+        $pertama = $this->db->table('hasil')->where('babak_id', $babak)->orderBy('lintasan')->get()->getFirstRow();
+        $this->db->table('hasil')->where('id', $pertama->id)->update(['ketinggian' => json_encode(['100' => 'XO']), 'prestasi' => 100, 'peringkat' => 1]);
+
+        $x     = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0]));
+        $teks  = static fn (DOMNodeList $n): array => array_map(static fn (DOMNode $d): string => trim($d->textContent), iterator_to_array($n));
+        $tabel = $x->query('//table[@data-lompat-tinggi]');
+
+        // Kotak 6 mm: 4 ketinggian × 3 percobaan muat sebaris A4 tegak; sisanya tabel kedua.
+        $this->assertSame(2, $tabel->length);
+        $this->assertSame(['Ketinggian 1–4', 'Ketinggian 5–6'], $teks($x->query('//table[@data-lompat-tinggi]//td[@class="seri"]')));
+        $this->assertSame(['100', '105', '', ''], $teks($x->query('(//table[@data-lompat-tinggi])[1]//th[@data-kepala-tinggi]')));
+        $this->assertSame(['', ''], $teks($x->query('(//table[@data-lompat-tinggi])[2]//th[@data-kepala-tinggi]')));
+        $this->assertSame(['Urut', 'BIB', 'Nama / Sekolah', '100', '105', '', ''], $teks($x->query('(//table[@data-lompat-tinggi])[1]/thead/tr[2]/th')));
+        $this->assertSame(['1', '2', '3'], array_slice($teks($x->query('(//table[@data-lompat-tinggi])[1]/thead/tr[3]/th')), 0, 3));
+        $this->assertSame(['Urut', 'BIB', 'Nama / Sekolah', '', '', 'Terbaik', Istilah::laporan('peringkat'), 'Ket.'], $teks($x->query('(//table[@data-lompat-tinggi])[2]/thead/tr[2]/th')));
+        $this->assertSame(0, $x->query('//th[.="Terbaik"][ancestor::table[@data-lompat-tinggi="0"]]')->length);
+        $this->assertSame(36, $x->query('(//table[@data-lompat-tinggi])[1]//td[@data-kotak-tinggi]')->length);
+        $this->assertSame(18, $x->query('(//table[@data-lompat-tinggi])[2]//td[@data-kotak-tinggi]')->length);
+
+        // Tanda yang sudah tersimpan ikut tercetak, juga Terbaik dan peringkatnya.
+        $this->assertSame(['X', 'O', '', '', '', ''], array_slice($teks($x->query('(//table[@data-lompat-tinggi])[1]/tbody/tr[1]/td[@data-kotak-tinggi]')), 0, 6));
+        $baris = $teks($x->query('(//table[@data-lompat-tinggi])[2]/tbody/tr[1]/td'));
+        $this->assertSame(['1,00', '1', ''], array_slice($baris, -3));
+        $this->assertSame(0, $x->query('//th[.="Terbaik"][not(ancestor::table[@data-lompat-tinggi])]')->length);
+
+        // Format lain: 3 ketinggian × 2 percobaan muat satu tabel.
+        $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['jumlah_ketinggian' => 3, 'percobaan_ketinggian' => 2]);
+        $x = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0]));
+        $this->assertSame(1, $x->query('//table[@data-lompat-tinggi]')->length);
+        $this->assertSame(0, $x->query('//td[@class="seri"]')->length);
+        $this->assertSame(6, $x->query('//table[@data-lompat-tinggi]/tbody/tr[1]/td[@data-kotak-tinggi]')->length);
+        $this->assertSame(1, $x->query('//table[@class="ttd"]')->length);
+        $this->assertStringStartsWith('%PDF', LembarJuri::pdf((new SeriLintasan())->untukUnduhan([$babak])[0]));
+    }
+
     public function testHeatDanLintasanLembarJuriTidakBerubah(): void
     {
         // Penyisihan 60 m dua heat seperti sebelum F15-10.

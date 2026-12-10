@@ -195,6 +195,12 @@ final class BukuHasilTest extends UjiBasisData
         $terbaik = (new UnduhanHasil($nomorT, $hasil->semuaBabak($nomorT), false, false, null, true))->excel()->lembar()->getSheet(0)->toArray();
         $this->assertNotContains('100', $terbaik[0]);
 
+        // Tabel hasil biasa di web: tanda tiap ketinggian sebaris di bawah nama.
+        $biasa = view('hasil/_tabel_tw', ['nomor' => $nomorT, 'babak' => $hasil->semuaBabak($nomorT)[0]]);
+        $this->assertStringContainsString('<span class="sr-only">Ketinggian: </span>1,00 O · 1,05 XO · 1,10 XXX</span>', $biasa);
+        $this->assertSame(2, substr_count($biasa, 'data-ketinggian'));
+        $this->assertStringNotContainsString('data-ketinggian', view('hasil/_tabel_tw', ['nomor' => (array) $hasil->nomor($this->idInduk['frog']), 'babak' => $hasil->semuaBabak((array) $hasil->nomor($this->idInduk['frog']))[0]]));
+
         // Regu: cukup nama sekolah ("– Regu A" hanya bila dua regu), tanpa nama anggota (F17-23, K348).
         $kanga = $event['nomor-' . $this->idInduk['kanga']]['babak'][0];
         $this->assertTrue($kanga['beregu']);

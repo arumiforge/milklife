@@ -34,6 +34,16 @@ final class LembarJuri
      */
     public const HURUF_PDF = PdfHariLomba::HURUF_RESMI;
 
+    /**
+     * Lebar isi lembar juri (mm): A4 atau F4 tegak dikurangi margin kiri-kanan 10 mm.
+     */
+    public const LEBAR_ISI_MM = 190;
+
+    /**
+     * Lebar satu kotak percobaan Lompat Tinggi di lembar juri (mm, F17-49).
+     */
+    public const KOTAK_TINGGI_MM = 6;
+
     private BaseConnection $db;
 
     public function __construct(?BaseConnection $db = null)
@@ -170,8 +180,10 @@ final class LembarJuri
      * satu baris (kode, nomor, babak, jadwal, halaman) di setiap halaman,
      * tanpa logo, kaki, dan catatan. Heat dan lintasan satu tabel per heat;
      * Start bersama satu lembar per kelompok dengan urutan tiba dan waktu;
-     * Lapangan satu daftar dengan kolom percobaan. Kolom Ket. dan baris
-     * tanda tangan juri di setiap lembar.
+     * Lapangan satu daftar dengan kolom percobaan; Lompat Tinggi kelompok
+     * kolom per ketinggian dengan kotak percobaan, lalu Terbaik dan
+     * Peringkat (F17-49, K377). Kolom Ket. dan baris tanda tangan juri di
+     * setiap lembar.
      *
      * @param array{babak: array<string, mixed>, seri: array<int, list<array<string, mixed>>>, lolos: string} $daftar satu butir `SeriLintasan::untukUnduhan()`
      */
