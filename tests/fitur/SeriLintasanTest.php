@@ -359,6 +359,11 @@ final class SeriLintasanTest extends UjiBasisData
         $this->assertNull($this->db->table('babak')->where('id', $babak['penyisihan'])->get()->getRow()->jumlah_seri);
         $this->assertSame(1, $seri->bagiOtomatis($babak['penyisihan'])['seri']);
 
+        // Riwayat admin seperti pengisian massal (F17-51): satu baris, hanya saat cara start benar-benar diganti.
+        $riwayat = $this->db->table('riwayat_admin')->where('tindakan', 'cara_start')->get()->getResultArray();
+        $this->assertCount(1, $riwayat);
+        $this->assertMatchesRegularExpression('/^Cara start .+ diganti dari Heat dan lintasan ke Start bersama\. Pembagian heat lama dihapus\.$/', $riwayat[0]['ringkasan']);
+
         // Daftar dikunci: tidak bisa diganti.
         $this->assertNull($seri->kunci($babak['penyisihan'], true));
         $kunci = $this->kirimSebagaiAdmin('admin/pengaturan/nomor-lomba/' . $id, $isian($baris(), ['cara_start' => 'lintasan']) + ['hapus_pembagian' => '1']);
@@ -375,6 +380,7 @@ final class SeriLintasanTest extends UjiBasisData
         // Mengubah isian lain tanpa mengganti cara start tetap boleh.
         $this->kirimSebagaiAdmin('admin/pengaturan/nomor-lomba/' . $id, $isian($baris(), ['berat_alat' => 'Tanpa alat']))->assertRedirect();
         $this->assertSame('Tanpa alat', $baris()['berat_alat']);
+        $this->assertSame(1, $this->db->table('riwayat_admin')->where('tindakan', 'cara_start')->countAllResults(), 'Penolakan dan isian lain tidak dicatat.');
     }
 
     public function testDaftarNomorLombaMenandaiCaraStartBelumDiatur(): void

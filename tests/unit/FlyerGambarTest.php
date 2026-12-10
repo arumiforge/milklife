@@ -6,6 +6,7 @@ use App\Libraries\Flyer\FlyerJadwal;
 use App\Libraries\Flyer\FlyerMedali;
 use App\Libraries\Flyer\Kanvas;
 use CodeIgniter\Test\CIUnitTestCase;
+use Tests\Support\PengaturanBersih;
 
 /**
  * Pembuat flyer JPG (F14-07, K242, K251, K252): ukuran 1080 × 1350, tulisan
@@ -16,6 +17,9 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class FlyerGambarTest extends CIUnitTestCase
 {
+    // Istilah bawaan sistem: pengaturan di memori, bukan sisa tabel `settings` uji lain.
+    use PengaturanBersih;
+
     private const ACARA = 'MilkLife Athletics Challenge Seri 2 - 2026';
 
     public function testTulisanPanjangDikecilkanLaluDipotong(): void

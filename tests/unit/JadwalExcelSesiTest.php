@@ -6,6 +6,7 @@ use App\Libraries\Hasil\JadwalExcel;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\SesiLomba;
 use CodeIgniter\Test\CIUnitTestCase;
+use Tests\Support\PengaturanBersih;
 
 /**
  * Excel jadwal panitia, sesi, dan butir jadwal tanpa basis data (F12-11,
@@ -18,6 +19,9 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class JadwalExcelSesiTest extends CIUnitTestCase
 {
+    // Istilah bawaan sistem: pengaturan di memori, bukan sisa tabel `settings` uji lain.
+    use PengaturanBersih;
+
     // ---------- Isian sel ----------
 
     public function testWaktuMulaiDariBerbagaiBentuk(): void

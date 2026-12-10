@@ -10,6 +10,7 @@ use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\PembagiSeri;
 use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Hasil\SeriLintasan;
+use App\Libraries\Panel\RiwayatAdmin;
 use App\Models\NomorLombaModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -270,6 +271,16 @@ class NomorLombaController extends BaseController
 
         if ($hapusBagi) {
             $seri->hapusPembagianNomor($id);
+        }
+
+        // Riwayat admin seperti pengisian massal F16-11 (F17-51).
+        if ($gantiCara && $data['cara_start'] !== null) {
+            (new RiwayatAdmin())->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::CARA_START, GantiCaraStart::teksRiwayat(
+                $this->namaDiKu($data),
+                CaraStart::dari($nomor['cara_start'] ?? null),
+                $data['cara_start'],
+                $hapusBagi,
+            ));
         }
 
         return $this->kembaliKeDaftar($data, $id, 'Perubahan nomor ' . $this->namaDiKu($data) . ' tersimpan.'

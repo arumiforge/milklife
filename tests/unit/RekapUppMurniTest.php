@@ -3,6 +3,7 @@
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\RekapUpp;
 use CodeIgniter\Test\CIUnitTestCase;
+use Tests\Support\PengaturanBersih;
 
 /**
  * Aturan murni Rekap UPP (F15-17, K276): kapan juara umum dimuat, kapan hasil
@@ -12,6 +13,9 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class RekapUppMurniTest extends CIUnitTestCase
 {
+    // Istilah bawaan sistem: pengaturan di memori, bukan sisa tabel `settings` uji lain.
+    use PengaturanBersih;
+
     protected function setUp(): void
     {
         parent::setUp();

@@ -2,6 +2,7 @@
 
 use App\Libraries\Hasil\ButirJadwal;
 use CodeIgniter\Test\CIUnitTestCase;
+use Tests\Support\PengaturanBersih;
 
 /**
  * UPP hanya untuk nomor yang lombanya sudah selesai (K289): lomba terakhir
@@ -12,6 +13,9 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class UppSebelumLombaTest extends CIUnitTestCase
 {
+    // Istilah bawaan sistem: pengaturan di memori, bukan sisa tabel `settings` uji lain.
+    use PengaturanBersih;
+
     protected function setUp(): void
     {
         parent::setUp();
