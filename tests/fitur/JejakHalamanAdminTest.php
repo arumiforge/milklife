@@ -35,6 +35,7 @@ final class JejakHalamanAdminTest extends UjiBasisData
     private const BUKAN_HALAMAN = [
         '#^admin$#',                                   // pengalihan ke dasbor
         '#^admin/masuk$#',                             // halaman masuk, tata letak polos
+        '#^admin/masuk/tautan/#',                      // masuk lewat tautan (K383), tata letak polos
         '#/(data|excel|ekspor|pdf|zip|unduh)$#',       // data tabel dan unduhan
         '#/jpg(/|$)#',                                 // flyer JPG atau ZIP (F14-07)
         '#\((pdf|xlsx)\|#',                            // unduhan PDF/Excel berjenis

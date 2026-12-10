@@ -94,8 +94,22 @@ final class RekapJuaraTest extends CIUnitTestCase
 
         $baris = RekapJuara::susun($juara, self::susunan())[0]['nomor'][0]['baris'];
 
+        // K381: Nama kosong, Sekolah berisi sekolah dan regunya (nama sekolah tidak tertulis dua kali).
         $this->assertSame(['', ''], array_column($baris, 'bib'));
-        $this->assertSame(['SD KARANGAN MAJU – Regu A', 'SD KARANGAN LAIN'], array_column($baris, 'nama'));
+        $this->assertSame(['', ''], array_column($baris, 'nama'));
+        $this->assertSame(['SD KARANGAN MAJU – Regu A', 'SD KARANGAN LAIN'], array_column($baris, 'sekolah'));
+    }
+
+    public function testPrestasiTanpaTandaMundur(): void
+    {
+        $baris = RekapJuara::susun([
+            self::juara(5, 1, 1, ['keterangan' => 'r', 'prestasi_teks' => '3,45']),
+            self::juara(5, 2, 1, ['prestasi_teks' => '3,20']),
+        ], self::susunan())[0]['nomor'][0]['baris'];
+
+        // K381: tanda r (mundur, tetap dinilai) tidak ditulis di rekap.
+        $this->assertSame(['3,45', '3,20'], array_map(static fn (array $b): string => RekapJuara::teksPrestasi($b), $baris));
+        $this->assertSame('Prestasi', \App\Libraries\Hasil\UnduhanRekapJuara::kolom()['prestasi']);
     }
 
     public function testPilihSatuKelompok(): void

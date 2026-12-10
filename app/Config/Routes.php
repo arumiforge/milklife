@@ -148,6 +148,10 @@ $routes->post('pendaftaran/simpan', 'PendaftaranController::simpan');
 // Admin. Semua rute dijaga filter `admin` (`App\Filters\AdminFilter`):
 // yang belum masuk hanya bisa membuka halaman masuk, dan akun juri hanya
 // Lembar juri dan Akun (F11-16).
+// Tautan masuk (K383): di luar filter `admin` supaya terbuka sebelum masuk.
+// GET hanya menampilkan tombol Masuk; token dipakai saat tombol ditekan (POST).
+$routes->get('admin/masuk/tautan/([a-f0-9]{48})', 'Admin\MasukTautanController::index/$1');
+$routes->post('admin/masuk/tautan/([a-f0-9]{48})', 'Admin\MasukTautanController::masuk/$1');
 $routes->get('admin', static fn () => redirect()->to('admin/dasbor'), ['filter' => 'admin']);
 $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'admin'], static function (RouteCollection $routes): void {
     $routes->get('masuk', 'MasukController::index');
@@ -444,6 +448,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     $routes->get('wasit', 'WasitController::index');
     $routes->get('wasit/babak/(:num)', 'WasitController::babak/$1');
     $routes->post('wasit/babak/(:num)', 'WasitController::simpan/$1');
+    // Cetak lembar juri dari halaman babak wasit (K382).
+    $routes->get('wasit/babak/(:num)/pdf', 'WasitController::pdf/$1');
     // Daftar ketinggian Lompat Tinggi untuk laporan (F15-14).
     $routes->post('wasit/babak/(:num)/ketinggian', 'WasitController::ketinggian/$1');
     // Pindai lembar satu heat (F17-08): hasilnya hanya mengisi kotak di layar.
@@ -625,6 +631,13 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         $routes->post('akun-juri/(:num)', 'AkunJuriController::perbarui/$1');
         $routes->post('akun-juri/(:num)/hapus', 'AkunJuriController::hapus/$1');
         // ---------- Akhir akun juri dan wasit ----------
+
+        // ---------- Tautan masuk (K383) ----------
+        // Tautan sekali klik untuk masuk ke panel sebagai satu akun, buatan admin.
+        $routes->get('tautan-masuk', 'TautanMasukController::index');
+        $routes->post('tautan-masuk', 'TautanMasukController::buat');
+        $routes->post('tautan-masuk/(:num)/cabut', 'TautanMasukController::cabut/$1');
+        // ---------- Akhir tautan masuk ----------
 
         // ---------- Papan videotron (F9-13) ----------
         $routes->get('videotron', 'VideotronController::index');

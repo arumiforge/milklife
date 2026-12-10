@@ -73,7 +73,7 @@ final class CadanganLengkap
      * menghapus foto produksi. Cadangan malam `cadangan:buat`
      * (mysqldump) tetap memuatnya untuk pemulihan server yang sama.
      */
-    public const TABEL_DILEWATI = ['admin', 'migrations', 'salinan_r2', 'galeri_r2', 'langganan_notifikasi'];
+    public const TABEL_DILEWATI = ['admin', 'tautan_masuk', 'migrations', 'salinan_r2', 'galeri_r2', 'langganan_notifikasi'];
 
     /**
      * Banyaknya cadangan otomatis `Sebelum_Impor_*.zip` yang disimpan; yang lebih lama dihapus.

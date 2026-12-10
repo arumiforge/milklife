@@ -70,6 +70,16 @@ class JuriController extends BaseController
 
     public function pdf(int $id): ResponseInterface
     {
+        return self::jawabPdf($this->response, $id);
+    }
+
+    /**
+     * Lembar juri satu babak sebagai PDF, dipakai juga tombol Cetak lembar
+     * di Isian wasit (`WasitController::pdf()`, K382). 404 bila babak belum
+     * dibagi ke heat.
+     */
+    public static function jawabPdf(ResponseInterface $response, int $id): ResponseInterface
+    {
         $daftar = (new SeriLintasan())->untukUnduhan([$id]);
 
         if ($daftar === []) {
@@ -79,7 +89,7 @@ class JuriController extends BaseController
         $babak = $daftar[0]['babak'];
         $nama  = str_replace('Daftar_Heat_', 'Lembar_Juri_', UnduhanSeri::namaBerkas($babak['nomor']['kelompok_umur'] . ' ' . $babak['nomor']['nama'] . ' ' . $babak['nama'], 'pdf'));
 
-        return $this->response
+        return $response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'inline; filename="' . $nama . '"')
             ->setBody(LembarJuri::pdf($daftar[0], KertasPdf::dariPermintaan()));

@@ -95,6 +95,7 @@ final class BerandaPengaturanTest extends UjiHalaman
             ['videotron', 'Videotron', site_url('admin/pengaturan/videotron')],
             ['buku', 'Buku', site_url('admin/pengaturan/buku')],
             ['akun-juri', 'Akun juri dan wasit', site_url('admin/pengaturan/akun-juri')],
+            ['tautan-masuk', 'Tautan masuk', site_url('admin/pengaturan/tautan-masuk')],
             ['istilah', 'Istilah', site_url('admin/pengaturan/istilah')],
             ['tahap-dasbor', 'Tahap dasbor', site_url('admin/pengaturan/tahap-dasbor')],
             ['cadangan', 'Cadangan', site_url('admin/pengaturan/cadangan')],
