@@ -34,8 +34,10 @@ FROM ${FRANKENPHP_IMAGE} AS dasar
 
 # mbstring, fileinfo, curl, openssl, dan OPcache sudah ada di image FrankenPHP.
 # gmp mempercepat hitungan kunci notifikasi web push (minishlink/web-push,
-# F12-05); tanpa gmp pustaka tetap jalan tetapi lebih lambat.
-RUN install-php-extensions intl mysqli gd zip exif gmp
+# F12-05); tanpa gmp pustaka tetap jalan tetapi lebih lambat. pcntl dipakai
+# `spark migrate` CodeIgniter 4.7 untuk menangani Ctrl+C; tanpa pcntl setiap
+# migrate menulis "PCNTL extension not available" (F17-52).
+RUN install-php-extensions intl mysqli gd zip exif gmp pcntl
 
 # `cadangan:buat` menjalankan mysqldump. Klien bawaan Debian adalah milik
 # MariaDB (mariadb-dump), jadi klien MySQL 8.4 LTS diambil dari repo APT
