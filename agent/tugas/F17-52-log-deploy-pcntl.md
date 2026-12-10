@@ -27,4 +27,4 @@ CI hijau, termasuk shellcheck dan bangun image. Di server, setelah deploy beriku
 
 ## Catatan
 
-Keputusan K380. Tanpa migrasi. Langkah pemilik di VPS (sekali): `sudo chown aroemi /opt/apps/milklife/deploy-produksi.log` (dan `deploy-staging.log` bila sama), lalu `mlk produksi spark pembaruan:periksa`, karena deploy produksi yang terhenti melewatkannya. Peringatan PCNTL baru hilang setelah image yang memuat pcntl dideploy (deploy staging membangunnya).
+Keputusan K380. PR #452. Tanpa migrasi. Langkah pemilik di VPS (sekali): `sudo chown aroemi /opt/apps/milklife/deploy-produksi.log` (dan `deploy-staging.log` bila sama), lalu `mlk produksi spark pembaruan:periksa`, karena deploy produksi yang terhenti melewatkannya. Peringatan PCNTL baru hilang setelah image yang memuat pcntl dideploy (deploy staging membangunnya).
