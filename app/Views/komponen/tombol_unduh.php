@@ -34,6 +34,9 @@
  * @var array<string, scalar|null> $atribut atribut tambahan (`id`, `data-*`, …)
  * @var bool|null                  $panel   gaya panel admin; bawaan: benar di halaman `admin/…`
  *
+ * Web publik (F17-39, K365): ikon berwarna saja, tanpa garis dan latar
+ * tombol; latar abu tipis hanya saat disentuh kursor, area sentuh tetap 44 px.
+ *
  * Gaya panel admin (K305 butir 5, F15-38): putih bergaris `gray-200`, ikon
  * abu-abu tua (tanpa hijau Excel dan merah PDF), 44 px di ponsel dan 36 px
  * mulai `lg`. Di panel, unduhan beberapa format untuk data yang sama memakai
@@ -52,9 +55,10 @@ $warna   = $panel ? 'text-gray-700' : ['excel' => 'text-green-700', 'pdf' => 'te
 $atribut = ($atribut ?? []) + ['aria-label' => $label, 'data-tombol-unduh' => $jenis];
 $tambat  = ['awal' => 'start-0', 'tengah' => 'left-1/2 -translate-x-1/2'][$tambat ?? ''] ?? 'end-0';
 
-$kelasAkhir = trim('group/unduh relative inline-flex shrink-0 items-center justify-center rounded-lg border bg-white hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-gray-100 '
-    . ($panel ? 'size-11 border-gray-200 lg:size-9 ' : 'size-11 border-gray-300 ') . $warna . ' ' . ($kelas ?? ''));
-$ukuranIkon = $panel ? 'size-5' : 'size-6';
+// Web publik: ikon saja tanpa bingkai tombol, latar tipis hanya saat disentuh kursor (F17-39, K365).
+$kelasAkhir = trim('group/unduh relative inline-flex shrink-0 items-center justify-center rounded-lg focus:outline-none focus:ring-4 focus:ring-gray-100 '
+    . ($panel ? 'size-11 border border-gray-200 bg-white hover:bg-gray-50 lg:size-9 ' : 'size-11 hover:bg-gray-100 ') . $warna . ' ' . ($kelas ?? ''));
+$ukuranIkon = $panel ? 'size-5' : 'size-7';
 // ikon-sprite: file-spreadsheet file-archive image-down
 ?>
 <a href="<?= esc($href ?? '#') ?>" class="<?= esc($kelasAkhir) ?>"<?= atribut_html($atribut) ?>>

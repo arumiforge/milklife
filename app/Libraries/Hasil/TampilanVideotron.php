@@ -420,6 +420,8 @@ final class TampilanVideotron
                 ? ['isi' => $isi['isi'], 'tetap' => false, 'lama' => PapanVideotron::pengaturan()['lama'], 'transisi' => true]
                 : ['isi' => $isi['isi'], 'tetap' => true],
             'halaman'     => ['ke' => $halaman, 'dari' => $isi['dari'] ?? 1],
+            // Panah kiri/kanan di tampilan tetap (F17-39, K365); rangkaian satu hari punya putaran sendiri.
+            'navigasi'    => ($isi['putar'] ?? false) ? null : $this->navigasi($jenis, $argumen, $halaman, (int) ($isi['dari'] ?? 1)),
             'kosong'      => $isi['kosong'],
             'start'       => $isi['start'] ?? [],
             'hasil'       => $isi['hasil'] ?? [],
@@ -429,6 +431,59 @@ final class TampilanVideotron
         ];
 
         return ['versi' => substr(md5((string) json_encode($data)), 0, 16)] + $data;
+    }
+
+    /**
+     * Alamat tampilan sebelum dan sesudah untuk panah kiri/kanan, Page Up/Down,
+     * dan Spasi di tampilan tetap (F17-39, K365). Daftar atlet dan Hasil satu
+     * acara mengikuti deret tombolnya di daftar `/layar`: halaman berikutnya
+     * di heat yang sama, lalu heat berikutnya (Hasil: sampai Hasil gabungan).
+     * Tampilan lain hanya berpindah halaman. Tidak memutar di ujung: `null`.
+     *
+     * @param list<string> $argumen
+     *
+     * @return array{sebelum: string|null, sesudah: string|null}
+     */
+    private function navigasi(string $jenis, array $argumen, int $halaman, int $dari): array
+    {
+        $alamat = 'layar/' . $jenis . '/' . implode('/', $argumen);
+        $dari   = max(1, $dari);
+        $basis  = [];
+
+        if (($jenis === 'atlet' || $jenis === 'hasil') && ctype_digit($argumen[0] ?? '')) {
+            $id = (int) $argumen[0];
+            $i  = $this->infoBabak()['babak'][$id] ?? null;
+
+            if ($i !== null) {
+                $babak  = $this->seri->babak($id);
+                $terbit = $babak !== null && ($babak['nomor']['terbit_pada'] ?? null) !== null && $babak['ada_hasil'];
+                $deret  = $jenis === 'atlet' ? $this->tautanAtlet($id, $i) : $this->tautanHasil($id, $i, $terbit);
+
+                // Banyak halaman per heat menurut deret tombol daftar.
+                foreach (array_column($deret, 'alamat') as $a) {
+                    $kunci         = substr($a, 0, (int) strrpos($a, '/'));
+                    $basis[$kunci] = ($basis[$kunci] ?? 0) + 1;
+                }
+            }
+        }
+
+        // Heat ini tidak ada di deret (alamat lama, data berubah): cukup halamannya sendiri.
+        if (! isset($basis[$alamat])) {
+            $basis = [$alamat => $dari];
+        }
+
+        $urut = array_keys($basis);
+        $ke   = (int) array_search($alamat, $urut, true);
+
+        $sesudah = $halaman < $dari ? $alamat . '/' . ($halaman + 1)
+            : (isset($urut[$ke + 1]) ? $urut[$ke + 1] . '/1' : null);
+        $sebelum = $halaman > 1 ? $alamat . '/' . min($halaman - 1, $dari)
+            : (isset($urut[$ke - 1]) ? $urut[$ke - 1] . '/' . $basis[$urut[$ke - 1]] : null);
+
+        return [
+            'sebelum' => $sebelum === null ? null : site_url($sebelum),
+            'sesudah' => $sesudah === null ? null : site_url($sesudah),
+        ];
     }
 
     /**
