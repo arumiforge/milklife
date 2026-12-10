@@ -59,7 +59,7 @@ Diperbarui: 10 Desember 2026 (F17-01 sampai F17-08 dan F17-10 sampai F17-20 sele
 | F17-49 Lompat Tinggi: ketinggian, percobaan O/X, best dan peringkat otomatis ([berkas](tugas/F17-49-format-lompat-tinggi.md), K377) | selesai | #449. PR bersama F17-45. Satu migrasi `2026-12-10-160000_TambahAturanLompatTinggi`. Setelah deploy: isi Banyak ketinggian dan Percobaan tiap ketinggian bila bukan 8 dan 3; wasit menulis ketinggian di kepala kolom (formulir Daftar ketinggian lama hilang). |
 | F17-50 Pemeriksaan data Buku Lomba dua kolom dan ringkas ([berkas](tugas/F17-50-pemeriksaan-buku-lomba.md), K378) | selesai | #449. Tanpa migrasi. PR bersama F17-45. |
 | F17-51 Tindak lanjut kecil Tahap 16: riwayat admin cara start satu nomor, uji Istilah mandiri, komentar CSS ([berkas](tugas/F17-51-tindak-lanjut-tahap-16.md), K379) | selesai | #451. Tanpa migrasi, tanpa perubahan tampilan. |
-| F17-52 `mlk deploy` tidak berhenti karena berkas catatan deploy, ekstensi pcntl di image ([berkas](tugas/F17-52-log-deploy-pcntl.md), K380) | selesai | #452. Tanpa migrasi. Panduan pemasangan produksi revisi 32. Setelah deploy: `mlk produksi exec app php -m \| grep pcntl`. |
+| F17-52 `mlk deploy` tidak berhenti karena berkas catatan deploy, ekstensi pcntl di image ([berkas](tugas/F17-52-log-deploy-pcntl.md), K380) | selesai | #452. Tanpa migrasi. Panduan pemasangan produksi revisi 32. Pemilik sudah memperbaiki pemilik berkas catatan deploy dan menjalankan `pembaruan:periksa` produksi (semua beres) 10 Desember. Setelah deploy berikutnya: `mlk produksi exec app php -m \| grep pcntl`. |
 
 Sisipan Tahap 17 tanpa berkas tugas: #431 melepas kunci sesi selama menunggu layanan AI (Coba sambungan Sobat, tanya Sobat, Pindai lembar), supaya tab panel lain di peramban yang sama tidak ikut menunggu. Tanpa migrasi.
 
@@ -174,7 +174,6 @@ Satu kali deploy kapan pun setelah Tahap 16 selesai (K327); boleh bersamaan deng
 
 ## Menunggu pemilik
 
-- Sekali di VPS (F17-52, K380): `mlk deploy produksi` 10 Desember berhenti di "Permission denied" pada `/opt/apps/milklife/deploy-produksi.log` setelah cek kesehatan lulus, jadi versi baru sudah jalan tetapi image lama belum dipangkas dan `pembaruan:periksa` belum jalan. Jalankan `sudo chown aroemi /opt/apps/milklife/deploy-produksi.log /opt/apps/milklife/deploy-staging.log`, lalu `mlk produksi spark pembaruan:periksa`.
 - Setelah lomba selesai 12 Desember: butir 10 Daftar periksa deploy Tahap 15 (Mode arsip, halaman Ringkasan, unduh Laporan akhir).
 - Deploy Tahap 17 (PR #422 dan seterusnya) bila belum ikut terpasang: `mlk deploy staging` lalu produksi, dan langkah "Setelah deploy" di kolom Catatan tabel Tahap 17 (agen tidak punya akses ke VPS, K182).
 - Pemeriksaan di perangkat nyata yang tidak bisa dilakukan agen: kotak tanya Sobat di Android dan iPhone (F15-42), unggah foto Galeri ke R2 sungguhan (F15-01), dan videotron arena dengan rasio selain 16:9 (F15-23).
