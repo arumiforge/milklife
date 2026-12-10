@@ -272,7 +272,7 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
                         Geser peserta dengan mengubah angka <?= esc(mb_strtolower($namaSeri ?? CaraStart::label('Kelompok'))) ?> dan <?= esc(mb_strtolower($sebutan)) ?>, lalu simpan. Kosongkan keduanya untuk mengeluarkan peserta dari daftar.
                     <?php endif ?>
                     <?php if ($komponenLapangan !== [] && $urutLapangan !== []) : ?> Urutan <?= esc(implode(' dan ', $komponenLapangan)) ?> mengikuti urutan heat lalu lintasan (<span data-urut-lapangan-catatan>ditulis di tiap atlet</span>).<?php endif ?>
-                    <?php if ($tanda !== [] && $ke !== null) : ?> Tanda <?= esc(Istilah::kode('Q')) ?> berarti lolos ke <?= esc(Istilah::babak($ke['nama'])) ?>.<?php endif ?>
+                    <?php if ($tanda !== [] && $ke !== null) : ?> Tanda <?= esc(Istilah::kode((string) reset($tanda))) ?> berarti lolos ke <?= esc(Istilah::babak($ke['nama'])) ?>.<?php endif ?>
                 </p>
                 <?php if (! $pertama && $peserta !== []) : ?>
                     <p class="mt-1 text-sm text-gray-600" data-catatan-asal>Kotak abu-abu berisi peringkat, hasil, dan heat tiap peserta di <?= esc(Istilah::babak($babak['sebelum']['nama'])) ?>, untuk memeriksa hasil pembagian. Kotak ini hanya tampil di sini, tidak ikut di PDF, Excel, atau halaman publik.</p>

@@ -85,7 +85,7 @@ final class TampilanHasilTest extends UjiBasisData
         $this->assertSame([], $pen['heat']);
         $this->assertSame([1, 2, 3, 4, 5, null], array_column($pen['baris'], 'pl'));
         $this->assertNotSame('', $pen['aturan']);
-        $this->assertContains('Q', array_column($pen['baris'], 'tanda'));
+        $this->assertContains('q', array_column($pen['baris'], 'tanda'));
         $this->assertStringNotContainsString('data-heat', $this->htmlBabak($pen));
         $this->assertStringContainsString('data-gabungan', $this->htmlBabak($pen));
         $this->assertSame('Final', $fin['nama']);

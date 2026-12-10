@@ -73,7 +73,7 @@ final class HasilLengkapTest extends UjiBasisData
         $this->assertMatchesRegularExpression('/Heat 1\x{00A0}\x{00A0} Angin: \+1\.2/u', $teks);
         $this->assertStringContainsString('Peringkat gabungan semua heat', $teks);
         $this->assertSame(3, $xpath->query('(.//*[@data-heat])[1]/following-sibling::table[1]//tr[@data-baris]', $lembar)->length);
-        $this->assertSame(['Q', 'Q', 'q'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('(.//table[@data-tabel-hasil])[1]//tr[@data-baris]/td[last()]', $lembar))));
+        $this->assertSame(['q', 'q', 'q'], array_map(static fn (DOMNode $n): string => trim($n->textContent), iterator_to_array($xpath->query('(.//table[@data-tabel-hasil])[1]//tr[@data-baris]/td[last()]', $lembar))));
         $this->assertSame(3, $xpath->query('.//*[@id="resmi-babak-' . $this->babak['final'] . '"]//tr[contains(@class, "juara")]', $lembar)->length);
         $this->assertSame(1, $xpath->query('.//*[@id="resmi-babak-' . $this->babak['penyisihan'] . '"]', $lembar)->length);
 

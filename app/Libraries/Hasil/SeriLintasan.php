@@ -409,12 +409,14 @@ final class SeriLintasan
     /**
      * Tanda lolos dari babak ini (K196): peserta yang masuk babak sesudahnya
      * yang sudah berpeserta (biasanya babak berikut, atau Final bila panitia
-     * langsung ke Final) bertanda Q. Yang lolos dipilih panitia, bukan
+     * langsung ke Final) bertanda Q. Babak beberapa heat berperingkat
+     * gabungan (K336): yang lolos diambil dari prestasi gabungan semua heat,
+     * jadi bertanda q, tanpa Q (K371). Yang lolos dipilih panitia, bukan
      * dihitung sistem.
      *
      * @param array<string, mixed> $babak `babak()`
      *
-     * @return array<string, 'Q'> kunci => tanda, urut peringkat isian babak ini
+     * @return array<string, 'Q'|'q'> kunci => tanda, urut peringkat isian babak ini
      */
     public function lolosDari(array $babak): array
     {
@@ -432,11 +434,12 @@ final class SeriLintasan
         }
 
         $masuk = array_flip(array_column($this->hasil->hasilBabak($tujuan['id'], $babak['nomor']), 'kunci'));
+        $kode  = ($babak['peringkat_gabungan'] ?? false) ? 'q' : 'Q';
         $tanda = [];
 
         foreach ($this->hasil->hasilBabak((int) $babak['id'], $babak['nomor']) as $h) {
             if (isset($masuk[$h['kunci']])) {
-                $tanda[$h['kunci']] = 'Q';
+                $tanda[$h['kunci']] = $kode;
             }
         }
 

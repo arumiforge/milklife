@@ -97,10 +97,12 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertSame(['+1.2', '-0.5'], array_column($penyisihan['heat'], 'angin'));
         $this->assertSame([1, 2, 3], array_column($penyisihan['heat'][0]['baris'], 'pl'));
         $this->assertSame([1, 2, null], array_column($penyisihan['heat'][1]['baris'], 'pl'));
-        // 2 terbaik tiap heat Q, satu lagi lolos karena prestasi q.
-        $this->assertSame(['Q', 'Q', 'q'], array_column($penyisihan['heat'][0]['baris'], 'tanda'));
-        $this->assertSame(['Q', 'Q', ''], array_column($penyisihan['heat'][1]['baris'], 'tanda'));
-        $this->assertSame(Istilah::laporan('aturan_lolos', ['n' => 2, 'm' => 1]), $penyisihan['aturan']);
+        // Babak beberapa heat: yang lolos diambil dari peringkat gabungan, semuanya q, tanpa Q
+        // walau juara tiap heat ikut lolos (K371).
+        $this->assertSame(['q', 'q', 'q'], array_column($penyisihan['heat'][0]['baris'], 'tanda'));
+        $this->assertSame(['q', 'q', ''], array_column($penyisihan['heat'][1]['baris'], 'tanda'));
+        $this->assertSame(Istilah::laporan('aturan_lolos_gabungan', ['m' => 5]), $penyisihan['aturan']);
+        $this->assertSame('Lolos ke babak berikutnya: 5 prestasi terbaik gabungan semua heat (q).', $penyisihan['aturan']);
         $this->assertSame([1, 2, 3, 4, 5, null], array_column($penyisihan['baris'], 'pl'));
         $this->assertSame(['9.87', '10.01', '10.20', '10.35', '10.50', 'DNS'], array_column($penyisihan['baris'], 'prestasi'));
         $this->assertSame('17', $penyisihan['baris'][0]['yr']);
@@ -406,6 +408,25 @@ final class BukuHasilTest extends UjiBasisData
         delete_files(BukuHasil::FOLDER_TEMBOLOK);
     }
 
+    public function testTandaLolosSatuHeatQBeberapaHeatHanyaQKecil(): void
+    {
+        $baris = static fn (string $k, ?int $pl): array => ['kunci' => $k, 'pl' => $pl];
+        $lolos = ['a:1' => true, 'a:2' => true, 'a:4' => true];
+
+        // Satu heat: peringkat teratas berurutan yang lolos Q, sisanya q.
+        $aturan = '';
+        $satu   = BukuHasil::pasangTanda([1 => [$baris('a:1', 1), $baris('a:2', 2), $baris('a:3', 3), $baris('a:4', 4)]], $lolos, $aturan);
+        $this->assertSame(['Q', 'Q', '', 'q'], array_column($satu[1], 'tanda'));
+        $this->assertSame(Istilah::laporan('aturan_lolos', ['n' => 2, 'm' => 1]), $aturan);
+
+        // Beberapa heat (K371): lolos dari prestasi gabungan, juara tiap heat pun q, Q = 0.
+        $aturan   = '';
+        $beberapa = BukuHasil::pasangTanda([1 => [$baris('a:1', 1), $baris('a:3', 2)], 2 => [$baris('a:2', 1), $baris('a:4', 2)]], $lolos, $aturan);
+        $this->assertSame(['q', ''], array_column($beberapa[1], 'tanda'));
+        $this->assertSame(['q', 'q'], array_column($beberapa[2], 'tanda'));
+        $this->assertSame('Lolos ke babak berikutnya: 3 prestasi terbaik gabungan semua heat (q).', $aturan);
+    }
+
     public function testIstilahInternasional(): void
     {
         $this->siapkanHasil();
@@ -414,7 +435,7 @@ final class BukuHasilTest extends UjiBasisData
         $babak = $event['nomor-' . $this->idInduk['lari60putra']]['babak'];
 
         $this->assertSame('Hasil – Preliminaries – Rabu 09/12/26 – Kode 101', $babak[0]['judul']);
-        $this->assertSame('Qualifying: first 2 in each heat (Q) and the next 1 best (q) advance.', $babak[0]['aturan']);
+        $this->assertSame('Qualifying: the 5 best of all heats combined (q) advance.', $babak[0]['aturan']);
         $html = $this->htmlBabak($babak[0]);
         $this->assertStringContainsString('Rank', $html);
         $this->assertStringContainsString('COMP', $html);
