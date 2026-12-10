@@ -7,6 +7,7 @@ use App\Filters\BatasUnggahFilter;
 use App\Filters\CatatPengunjung;
 use App\Filters\CsrfFilter;
 use App\Filters\PerkecilHtml;
+use App\Filters\ProsesBerkasFilter;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\DebugToolbar;
@@ -43,6 +44,7 @@ class Filters extends BaseFilters
         'batasunggah'     => BatasUnggahFilter::class,
         'perkecilhtml'    => PerkecilHtml::class,
         'catatpengunjung' => CatatPengunjung::class,
+        'prosesberkas'    => ProsesBerkasFilter::class,
     ];
 
     /**
@@ -66,6 +68,11 @@ class Filters extends BaseFilters
         'after' => [
             'pagecache',   // Web Page Caching
             'performance', // Performance Metrics
+            // Unggah dan unduh di latar (K374): pengalihan untuk permintaan
+            // berkepala `X-Proses-Berkas` menjadi JSON `{alamat}`. Di sini,
+            // bukan di `globals`, supaya pengalihan dari penyaring *before*
+            // (belum masuk, CSRF, kiriman kebesaran) juga ikut.
+            'prosesberkas',
             'toolbar',     // Debug Toolbar
         ],
     ];

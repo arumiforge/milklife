@@ -158,12 +158,20 @@
      * Untuk skrip lain (mis. wizard pendaftaran), K89:
      *
      *     Konfirmasi.tanya('Hapus atlet?', 'BUDI akan dihapus.', 'Hapus', 'bahaya').then(function (ya) { … });
+     *
+     * `Konfirmasi.pulihkan(formulir)` menyalakan lagi formulir `data-kirim-sekali`
+     * yang kirimannya batal atau gagal di latar (`proses-berkas.js`, K374).
      */
     window.Konfirmasi = {
         tanya: function (judul, kalimat, labelTombol, jenis) {
             return new Promise(function (selesai) {
                 tanya(judul, kalimat, labelTombol, jenis, selesai);
             });
+        },
+        pulihkan: function (formulir) {
+            if (formulir instanceof HTMLFormElement && formulir.dataset.sedangDikirim === '1') {
+                pulihkanKirim(formulir);
+            }
         }
     };
 

@@ -15,8 +15,8 @@ use Tests\Support\UjiHalaman;
 
 /**
  * Isian wasit (F13-02, K223): akun wasit mengisi hasil satu heat sekaligus
- * di `admin/wasit/babak/<id>` (kartu ringkas per atlet, foto lembar juri
- * heat itu hanya dilihat), simpanan bertransaksi dengan pesan galat yang
+ * di `admin/wasit/babak/<id>` (kartu ringkas per atlet, foto lembar hasil
+ * heat itu: foto juri dilihat, unggah sendiri, F17-45), simpanan bertransaksi dengan pesan galat yang
  * menyebut barisnya, versi baris menolak bentrok, dan simpanan yang mengubah
  * baris tercatat di riwayat. Isian dirapikan (F14-01, K239): kotak sesuai
  * jenis nomor, "Kedatangan", tanpa pasal DQ, BIB di kanan, salinan isian di
@@ -43,7 +43,7 @@ final class WasitTest extends UjiBasisData
         parent::tearDown();
     }
 
-    public function testHalamanWasitKartuDanFotoHanyaDilihat(): void
+    public function testHalamanWasitKartuDanFotoLembarHasil(): void
     {
         $babak = $this->babak(4, 2);
         $this->db->table('foto_lembar_juri')->insert([
@@ -64,7 +64,8 @@ final class WasitTest extends UjiBasisData
         // Heat pertama yang belum terisi terbuka.
         $this->assertSame(1, $x->query('//details[@id="seri-1"][@open]')->length);
         $this->assertSame(1, $x->query('//details[@id="seri-5"]//p[contains(., "tidak punya peserta lagi")]')->length);
-        $this->assertSame(0, $x->query('//details[@id="seri-5"]//form')->length);
+        // Heat tanpa peserta: hanya unggah foto lembar hasil, tanpa isian.
+        $this->assertSame(0, $x->query('//details[@id="seri-5"]//form[not(@data-unggah-foto)]')->length);
 
         // Kartu bernomor urut (F13-12): 1 per baris di ponsel, tabel di layar lebar (F17-34); isian lengkap per atlet.
         $this->assertSame(2, $x->query('//div[@data-tabel-wasit]//ol[contains(@class, "grid-cols-1")][contains(@class, "lg:block")]')->length);
@@ -95,9 +96,15 @@ final class WasitTest extends UjiBasisData
         // Kotak pulihkan isian per heat, tersembunyi sampai skrip menemukan salinan.
         $this->assertSame(2, $x->query('//form[@data-form-seri][@data-babak="' . $babak . '"]/div[@data-draf-seri][@hidden][.//button[@data-draf-pulihkan]][.//button[@data-draf-buang]]')->length);
 
-        // Foto lembar juri: hanya dilihat (tanpa Ganti, Hapus, atau Unggah).
-        $this->assertSame(1, $x->query('//details[@id="seri-1"]//a[@data-foto-juri][@href="' . site_url('admin/juri/foto/1') . '"]')->length);
-        $this->assertSame(0, $x->query('//form[contains(@action, "admin/juri/")] | //input[@type="file"]')->length);
+        // Foto lembar hasil (F17-45, K373): foto juri hanya dilihat (tanpa Ganti atau Hapus), unggah per heat ke rute wasit.
+        $this->assertSame(1, $x->query('//details[@id="seri-1"]//section[@data-foto-hasil-seri="1"]//a[@data-foto-juri][@href="' . site_url('admin/juri/foto/1') . '"]')->length);
+        $this->assertSame(0, $x->query('//li[@data-foto-id]//form')->length);
+        $this->assertSame(0, $x->query('//form[contains(@action, "admin/juri/")]')->length);
+        foreach ([1, 2, 5] as $n) {
+            $this->assertSame(1, $x->query('//details[@id="seri-' . $n . '"]//section[@data-foto-hasil-seri="' . $n . '"]//form[@data-unggah-foto][@enctype="multipart/form-data"][@action="' . site_url('admin/wasit/babak/' . $babak . '/foto') . '"][input[@name="seri"][@value="' . $n . '"]][.//input[@type="file"][@name="foto[]"][@multiple]][.//input[@type="file"][@capture="environment"]]')->length, 'heat ' . $n);
+        }
+        $this->assertSame(1, $x->query('//script[contains(@src, "admin-juri.js")]')->length);
+        $this->assertSame(1, $x->query('//script[contains(@src, "konfirmasi.js")]')->length);
         $this->assertSame(1, $x->query('//dialog[@data-penampil-foto]')->length);
 
         // Tanpa tautan admin (Hasil lomba, Lembar juri) untuk wasit; tanpa skrip sebaris.
@@ -242,9 +249,9 @@ final class WasitTest extends UjiBasisData
         $this->assertSame(0, $x->query('//li[@data-kartu-wasit]//label[normalize-space(.)="Kedatangan"]')->length);
         // Percobaan di atas, lalu peringkat, terbaik, dan keterangan satu baris; tombol X tidak ikut Tab (F17-34).
         $this->assertSame(2, $x->query('//li[@data-kartu-wasit]//div[@role="group"][.//input[@data-percobaan]]/following-sibling::div[1][.//input[contains(@name, "[peringkat]")]][.//*[@data-terbaik]][.//select[contains(@name, "[keterangan]")]]')->length);
-        $this->assertSame(6, $x->query('//li[@data-kartu-wasit]//button[@data-tombol-gagal][@tabindex="-1"]')->length);
-        // Kepala tabel: P1–P3, Peringkat, Terbaik, Keterangan, tanpa Lintasan dan Kedatangan.
-        $this->assertSame(['p0', 'p1', 'p2', 'peringkat', 'prestasi', 'keterangan'], array_values(array_filter(array_map(static fn (DOMElement $e): string => $e->getAttribute('data-kolom-judul'), iterator_to_array($x->query('//details[@id="seri-1"]//div[@data-kepala-tabel]/span'))))));
+        $this->assertSame(8, $x->query('//li[@data-kartu-wasit]//button[@data-tombol-gagal][@tabindex="-1"]')->length);
+        // Kepala tabel: P1–P4 (bawaan 4, K376), Peringkat, Terbaik, Keterangan, tanpa Lintasan dan Kedatangan.
+        $this->assertSame(['p0', 'p1', 'p2', 'p3', 'peringkat', 'prestasi', 'keterangan'], array_values(array_filter(array_map(static fn (DOMElement $e): string => $e->getAttribute('data-kolom-judul'), iterator_to_array($x->query('//details[@id="seri-1"]//div[@data-kepala-tabel]/span'))))));
         $this->assertStringContainsString('tiap percobaan dan peringkat', (string) $x->query('//section[@aria-labelledby="judul-babak-wasit"]')->item(0)?->textContent);
 
         // Kotak yang tidak tampil tidak dibaca dari kiriman: lintasan (urutan tampil) dan kedatangan tetap.

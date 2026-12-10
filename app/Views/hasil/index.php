@@ -3,7 +3,8 @@
  * Halaman publik hasil lomba (F8-04, K124), tata letak baru `publik_tw`
  * (F9-03): nomor yang sudah diterbitkan admin per kelompok umur, dengan
  * juara I–III dari babak Final. Tombol Hasil Lengkap membuka semua hasil
- * bergaya lembar resmi (F15-16). Pengendali: `App\Controllers\HasilController::index()`.
+ * bergaya lembar resmi (F15-16); tombol Rekap juara membuka juara 1–3 per
+ * kelompok (F17-47, K375). Pengendali: `App\Controllers\HasilController::index()`.
  *
  * Ringkas di ponsel (F15-32, K303 butir 2, 8, 9; `aset/js/hasil-publik.js`):
  * - Strip **Terbaru**: paling banyak 6 nomor yang terakhir terbit, urut waktu
@@ -75,7 +76,9 @@ $judulKelompok = [
     'jejak' => [['Beranda', site_url('/')], ['Hasil']],
     // Hasil Lengkap bergaya lembar resmi (F15-16) di samping klasemen.
     'aksi'  => $kelompokUmur === [] ? null : komponen('tombol', ['label' => 'Hasil Lengkap', 'href' => site_url('hasil/lengkap'), 'varian' => 'kedua', 'ikon' => 'file-text', 'atribut' => ['data-tautan-hasil-lengkap' => true]])
-        . komponen('tombol', ['label' => 'Lihat klasemen sekolah', 'href' => site_url('hasil/klasemen'), 'varian' => 'kedua', 'ikon' => 'award', 'atribut' => ['data-tautan-klasemen' => true]]),
+        . komponen('tombol', ['label' => 'Lihat klasemen sekolah', 'href' => site_url('hasil/klasemen'), 'varian' => 'kedua', 'ikon' => 'award', 'atribut' => ['data-tautan-klasemen' => true]])
+        // Rekap juara 1–3 per kelompok (F17-47, K375).
+        . komponen('tombol', ['label' => 'Rekap juara', 'href' => site_url('hasil/rekap-juara'), 'varian' => 'kedua', 'ikon' => 'medal', 'atribut' => ['data-tautan-rekap-juara' => true]]),
 ], ['saveData' => false]) ?>
 
 <div class="mx-auto max-w-screen-xl space-y-8 px-4 py-8 sm:py-10" data-hasil-publik>

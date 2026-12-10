@@ -43,6 +43,8 @@ use App\Models\NomorLombaModel;
 $alamat  = 'admin/pengaturan/nomor-lomba';
 // Percobaan: nomor jarak dan komponen Trilomba jarak (F17-11).
 $pakaiCoba = NomorLombaModel::pakaiPercobaan($isian, array_map(static fn (array $t): array => $t['komponen'], $tabelSkor));
+// Bawaan bila kosong (K376): komponen Trilomba jarak 3, selain itu 4; skrip mengganti placeholder bila jenis hasil diubah.
+$bawaanCoba = ($isian['jenis_hasil'] ?? '') === JenisHasil::MULTI ? App\Libraries\Hasil\Percobaan::BAWAAN_TRILOMBA : App\Libraries\Hasil\Percobaan::BAWAAN;
 $baru    = $nomor === null;
 $aksi    = $baru ? site_url($alamat) : site_url($alamat . '/' . (int) $nomor['id']);
 $kembali = site_url($alamat) . ($isian['kelompok_umur_id'] !== '' ? '?kelompok-umur=' . (int) $isian['kelompok_umur_id'] : '');
@@ -282,12 +284,34 @@ $judulBagian = 'px-1 text-sm font-bold text-gray-900';
                     <div class="grid gap-4 md:grid-cols-3">
                         <div>
                             <label for="jumlah_percobaan" class="<?= $label ?>">Banyak percobaan</label>
-                            <input type="number" <?= $kotak('jumlah_percobaan') ?> id="jumlah_percobaan" name="jumlah_percobaan" min="1" max="<?= App\Libraries\Hasil\Percobaan::MAKSIMAL ?>" inputmode="numeric" placeholder="3"
+                            <input type="number" <?= $kotak('jumlah_percobaan') ?> id="jumlah_percobaan" name="jumlah_percobaan" min="1" max="<?= App\Libraries\Hasil\Percobaan::MAKSIMAL ?>" inputmode="numeric" placeholder="<?= $bawaanCoba ?>"
+                                data-bawaan-jarak="<?= App\Libraries\Hasil\Percobaan::BAWAAN ?>" data-bawaan-trilomba="<?= App\Libraries\Hasil\Percobaan::BAWAAN_TRILOMBA ?>"
                                 value="<?= esc($isian['jumlah_percobaan'] ?? '', 'attr') ?>" aria-describedby="<?= $jelas('jumlah_percobaan', 'jumlah_percobaan-bantuan') ?>">
-                            <p id="jumlah_percobaan-bantuan" class="<?= $bantuan ?>">Bila kosong, dipakai 3. Lompat Jauh dan Tolak Peluru: 4. Trilomba: 2. Jarak tiap percobaan diisi di Isian wasit. Prestasinya adalah jarak sah terjauh.</p>
+                            <p id="jumlah_percobaan-bantuan" class="<?= $bantuan ?>">Angka 1 sampai <?= App\Libraries\Hasil\Percobaan::MAKSIMAL ?>. Bila kosong, dipakai <?= App\Libraries\Hasil\Percobaan::BAWAAN ?> untuk nomor lompat dan lempar, dan <?= App\Libraries\Hasil\Percobaan::BAWAAN_TRILOMBA ?> untuk komponen Trilomba. Jarak tiap percobaan diisi di Isian wasit. Prestasinya adalah jarak sah terjauh.</p>
                             <?= $pesan('jumlah_percobaan') ?>
                         </div>
                         <?php // Sakelar pemecah seri disembunyikan sejak K197: peringkat diisi juri, kolomnya dibiarkan. ?>
+                    </div>
+                </fieldset>
+
+                <?php // Format Lompat Tinggi (F17-49, K377): banyak ketinggian dan percobaan tiap ketinggian. ?>
+                <fieldset class="<?= $bagian ?>" id="bagian-lompat-tinggi"<?= NomorLombaModel::lompatTinggi($isian) ? '' : ' hidden' ?>>
+                    <legend class="<?= $judulBagian ?>">Format Lompat Tinggi</legend>
+                    <div class="grid gap-4 md:grid-cols-3">
+                        <div>
+                            <label for="jumlah_ketinggian" class="<?= $label ?>">Banyak ketinggian</label>
+                            <input type="number" <?= $kotak('jumlah_ketinggian') ?> id="jumlah_ketinggian" name="jumlah_ketinggian" min="<?= App\Libraries\Hasil\LompatTinggi::KOLOM_MINIMAL ?>" max="<?= App\Libraries\Hasil\LompatTinggi::KOLOM_MAKSIMAL ?>" inputmode="numeric" placeholder="<?= App\Libraries\Hasil\LompatTinggi::KOLOM_BAWAAN ?>"
+                                value="<?= esc($isian['jumlah_ketinggian'] ?? '', 'attr') ?>" aria-describedby="<?= $jelas('jumlah_ketinggian', 'jumlah_ketinggian-bantuan') ?>">
+                            <p id="jumlah_ketinggian-bantuan" class="<?= $bantuan ?>">Angka <?= App\Libraries\Hasil\LompatTinggi::KOLOM_MINIMAL ?> sampai <?= App\Libraries\Hasil\LompatTinggi::KOLOM_MAKSIMAL ?>. Bila kosong, dipakai <?= App\Libraries\Hasil\LompatTinggi::KOLOM_BAWAAN ?>. Ini banyak kolom ketinggian di Isian wasit dan laporan hasil.</p>
+                            <?= $pesan('jumlah_ketinggian') ?>
+                        </div>
+                        <div>
+                            <label for="percobaan_ketinggian" class="<?= $label ?>">Percobaan tiap ketinggian</label>
+                            <input type="number" <?= $kotak('percobaan_ketinggian') ?> id="percobaan_ketinggian" name="percobaan_ketinggian" min="1" max="<?= App\Libraries\Hasil\LompatTinggi::PERCOBAAN_MAKSIMAL ?>" inputmode="numeric" placeholder="<?= App\Libraries\Hasil\LompatTinggi::PERCOBAAN_BAWAAN ?>"
+                                value="<?= esc($isian['percobaan_ketinggian'] ?? '', 'attr') ?>" aria-describedby="<?= $jelas('percobaan_ketinggian', 'percobaan_ketinggian-bantuan') ?>">
+                            <p id="percobaan_ketinggian-bantuan" class="<?= $bantuan ?>">Angka 1 sampai <?= App\Libraries\Hasil\LompatTinggi::PERCOBAAN_MAKSIMAL ?>. Bila kosong, dipakai <?= App\Libraries\Hasil\LompatTinggi::PERCOBAAN_BAWAAN ?>. Peserta yang gagal sebanyak ini di satu ketinggian selesai lombanya.</p>
+                            <?= $pesan('percobaan_ketinggian') ?>
+                        </div>
                     </div>
                 </fieldset>
 

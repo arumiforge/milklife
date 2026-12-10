@@ -11,7 +11,7 @@
  * lebar. Kotak centang (Isi berurutan) tersembunyi sampai skrip berjalan.
  * UPP dan ISHOMA tanpa ikon, berlatar oranye muda dan hijau muda seperti
  * Jadwal publik (K252); kotak Jam dan Hari tetap ada agar bisa diubah.
- * Baris UPP bertautan "Rekap juara" ke Rekap UPP (F15-17, K276).
+ * Baris UPP bertautan "Rekap UPP" ke Rekap UPP (F15-17, K276).
  *
  * Putra/putri, KU, nama babak, dan "Heat n" memakai label web Pengaturan >
  * Istilah (F15-22).
@@ -78,7 +78,7 @@ $latar = match ($jenis) {
                 <a href="<?= site_url('admin/jadwal-pertandingan/butir/' . $id) ?>" class="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-primary-700 underline"><?= ikon('pencil', 'size-3.5') ?>Ubah isi<span class="sr-only"> <?= esc($butir['judul']) ?></span></a>
                 <?php if ($jenis === 'upp') : ?>
                     <?php // Rekap juara UPP ini untuk panitia dan pembawa acara (F15-17, K276). ?>
-                    <a href="<?= site_url('admin/rekap-upp?upp=' . $id) ?>" class="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-primary-700 underline" data-rekap-upp><?= ikon('award', 'size-3.5') ?>Rekap juara<span class="sr-only"> <?= esc($butir['judul']) ?> <?= esc((string) $butir['jam']) ?></span></a>
+                    <a href="<?= site_url('admin/rekap-upp?upp=' . $id) ?>" class="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-primary-700 underline" data-rekap-upp><?= ikon('award', 'size-3.5') ?>Rekap UPP<span class="sr-only"> <?= esc($butir['judul']) ?> <?= esc((string) $butir['jam']) ?></span></a>
                 <?php endif ?>
             </p>
         <?php else : ?>

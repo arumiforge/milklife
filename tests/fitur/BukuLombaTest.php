@@ -117,6 +117,13 @@ final class BukuLombaTest extends UjiBasisData
         $this->assertSame(site_url('admin/hasil/babak/' . $this->babak['kanga_semi']), $xpath->query('//*[@id="peringatan-hari-' . self::RABU . '"]//li[@data-cek-babak="' . $this->babak['kanga_semi'] . '"]/a')->item(0)?->getAttribute('href'));
         $this->assertStringContainsString('Belum terbit', (string) $xpath->query('//*[@id="peringatan-hari-' . self::KAMIS . '"]')->item(0)?->textContent);
         $this->assertSame(0, $xpath->query('//*[@data-buku-lomba-lengkap]')->length);
+        // Kartu hari dalam kisi dua kolom di layar lebar, daftar ringkas lewat skrip; tanpa skrip semua butir tampil (F17-50, K378).
+        $this->assertSame(2, $xpath->query('//*[@id="peringatan-buku-lomba"]/div[@data-kisi-peringatan][contains(@class, "grid")][contains(@class, "lg:grid-cols-2")]/*[@data-peringatan-hari]')->length);
+        foreach ([self::RABU, self::KAMIS] as $hari) {
+            $this->assertSame(1, $xpath->query('//*[@id="peringatan-hari-' . $hari . '"]//ul[@id="daftar-cek-' . $hari . '"][@data-daftar-ringkas="5"]')->length, $hari);
+        }
+        $this->assertSame(0, $xpath->query('//ul[@data-daftar-ringkas]/li[@hidden] | //*[@data-daftar-ringkas-tombol]')->length);
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "daftar-ringkas.js")]')->length);
         // Menu panel.
         $this->assertSame(1, $xpath->query('//nav//a[@href="' . site_url('admin/buku-lomba') . '"]')->length);
 

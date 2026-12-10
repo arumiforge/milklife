@@ -26,8 +26,17 @@
  *   percobaan hanya bisa diisi selama percobaan kosong.
  * - Isian laporan (F15-14): kotak angin heat (`[data-angin-seri]`, di luar
  *   kartu) ikut dikirim dengan heatnya dan ditandai belum tersimpan bila
- *   berubah; angin tiap lompatan dan tanda O/X/P Lompat Tinggi ada di kartu
- *   dan diisi ulang dari jawaban server (`baris.angin`, `baris.ketinggian`).
+ *   berubah; angin tiap lompatan ada di kartu dan diisi ulang dari jawaban
+ *   server (`baris.angin`).
+ * - Lompat Tinggi (F17-49, K377): kepala kolom `[data-kepala-tinggi]`
+ *   (sentimeter) ikut dikirim dengan heatnya dan ditandai belum tersimpan
+ *   bila berubah; judul kolom di kartu ponsel mengikutinya. Kotak percobaan
+ *   `[data-sel-tinggi]`: ketuk berganti kosong → ○ (O) → ✕ (X) → kosong,
+ *   papan ketik O/0, X, Hapus/Delete/spasi; tanpa papan ketik di ponsel.
+ *   Terbaik dan peringkat (hitung mundur, `UrutPeringkat.usul()`) diperbarui
+ *   selagi diisi; peringkat yang diisi sendiri (`data-peringkat-sendiri`)
+ *   tidak diubah, dikosongkan = otomatis lagi. Tanda tersimpan diisi ulang
+ *   dari jawaban server (`baris.ketinggian`, `ketinggian`).
  * - Bantu urut peringkat (F15-27, K299, `urut-peringkat.js`): tombol
  *   `[data-isi-peringkat]` mengisi kotak Peringkat dari prestasi di layar
  *   (`gabungan`: semua heat sekaligus), menandai kartu berprestasi sama
@@ -183,6 +192,72 @@
         }
     }
 
+    // ---------- Lompat Tinggi (F17-49, K377) ----------
+
+    var TINGGI = !!document.querySelector('[data-sel-tinggi]');
+    var TAMPIL_TANDA = { O: '○', X: '✕' };
+
+    // Isi satu kotak percobaan menjadi O, X, atau '' (○ dan 0 dibaca O, ✕ dan × dibaca X).
+    function hurufSel(teks) {
+        var t = String(teks || '').trim().toUpperCase();
+        if (t === 'O' || t === '0' || t === '○' || t === '◯') {
+            return 'O';
+        }
+        return t === 'X' || t === '✕' || t === '×' || t === '✗' ? 'X' : '';
+    }
+
+    function aturSel(kotak, huruf) {
+        kotak.value = huruf === '' ? '' : TAMPIL_TANDA[huruf];
+        kotak.setAttribute('data-tanda', huruf);
+    }
+
+    // 110 atau 1,10 menjadi 110; selain itu null (seperti `LompatTinggi::uraiTinggi()`).
+    function sentimeter(teks) {
+        var t = String(teks || '').trim();
+        var m = /^(\d)[.,](\d{1,2})$/.exec(t);
+        var cm = m ? parseInt(m[1], 10) * 100 + parseInt((m[2] + '0').slice(0, 2), 10) : (/^\d{2,3}$/.test(t) ? parseInt(t, 10) : null);
+        return cm !== null && cm >= 30 && cm <= 300 ? cm : null;
+    }
+
+    // Kepala kolom satu heat: nomor kolom => sentimeter (null bila kosong atau belum benar).
+    function kepalaTinggi(form) {
+        var hasil = {};
+        if (form) {
+            form.querySelectorAll('[data-kepala-tinggi]').forEach(function (kotak) {
+                hasil[kotak.getAttribute('data-kepala-tinggi')] = sentimeter(kotak.value);
+            });
+        }
+        return hasil;
+    }
+
+    // Tanda satu kartu: {sentimeter: 'XO'}, hanya kolom yang bertinggi dan berisi; null bila kosong.
+    function tandaKartu(kartu, kepala) {
+        var tanda = {};
+        var ada = false;
+        kartu.querySelectorAll('[data-sel-tinggi]').forEach(function (kotak) {
+            var cm = kepala[kotak.getAttribute('data-sel-tinggi')];
+            var huruf = hurufSel(kotak.value);
+            if (cm && huruf !== '') {
+                tanda[cm] = (tanda[cm] || '') + huruf;
+                ada = true;
+            }
+        });
+        return ada ? tanda : null;
+    }
+
+    function tulisMeter(cm) {
+        return Math.floor(cm / 100) + ',' + String(cm % 100).padStart(2, '0');
+    }
+
+    // Judul kolom di kartu ponsel mengikuti kepala kolom.
+    function judulTinggi(form) {
+        var kepala = kepalaTinggi(form);
+        form.querySelectorAll('[data-judul-tinggi]').forEach(function (judul) {
+            var c = judul.getAttribute('data-judul-tinggi');
+            judul.textContent = kepala[c] ? kepala[c] + ' cm' : 'Kolom ' + (parseInt(c, 10) + 1);
+        });
+    }
+
     // Format otomatis isian angka saja (F17-34, K372): `010971` menjadi `01'09"71`.
     // Server memformat lagi saat menyimpan (`IsianWasit::formatIsian()`).
     function jenisKotak(kotak) {
@@ -264,10 +339,18 @@
             var teks = (baris.angin || [])[i];
             kotak.value = typeof teks === 'string' ? teks : '';
         });
-        kartu.querySelectorAll('[data-isian-wasit="ketinggian"]').forEach(function (kotak) {
-            var teks = (baris.ketinggian || {})[kotak.getAttribute('data-tinggi')];
-            kotak.value = typeof teks === 'string' ? teks : '';
-        });
+        if (TINGGI) {
+            // Tanda tersimpan {sentimeter: 'XO'} kembali ke kotak per kolom; P (lewat) menjadi kosong.
+            var kepala = kepalaTinggi(kartu.closest('form'));
+            var tanda = baris.ketinggian && typeof baris.ketinggian === 'object' && !Array.isArray(baris.ketinggian) ? baris.ketinggian : {};
+            var urutan = {};
+            kartu.querySelectorAll('[data-sel-tinggi]').forEach(function (kotak) {
+                var c = kotak.getAttribute('data-sel-tinggi');
+                urutan[c] = urutan[c] === undefined ? 0 : urutan[c] + 1;
+                aturSel(kotak, hurufSel(String(tanda[kepala[c]] || '').replace(/P/g, '').charAt(urutan[c])));
+            });
+            kartu.setAttribute('data-prestasi-lama', Object.keys(tanda).length === 0 && typeof baris.nilai === 'number' ? String(baris.nilai) : '');
+        }
         (baris.rincian || []).forEach(function (r, i) {
             var poin = kartu.querySelector('[data-poin-komponen="' + i + '"]');
             if (poin) {
@@ -292,6 +375,12 @@
 
     // Prestasi di layar satu kartu, seperti yang akan tersimpan.
     function prestasiKartu(kartu) {
+        if (TINGGI) {
+            // Lompat Tinggi (K377): best dari tanda; tanpa tanda, prestasi lama yang tersimpan.
+            var tanda = tandaKartu(kartu, kepalaTinggi(kartu.closest('form')));
+            var lama = kartu.getAttribute('data-prestasi-lama');
+            return { prestasi: tanda ? U.terbaikTinggi(tanda) : (lama ? parseInt(lama, 10) : null), seperseribu: null, ketinggian: tanda };
+        }
         if (JENIS === 'multi') {
             var total = kartu.querySelector('[data-terbaik]');
             return { prestasi: total ? total.getAttribute('data-nilai') : null, seperseribu: null };
@@ -310,13 +399,77 @@
         var prestasi = prestasiKartu(kartu);
         var tiba = kotakTeks(kartu, 'urutan_tiba');
         var ket = kotakTeks(kartu, 'keterangan');
-        return {
+        var baris = {
             id: kartu.getAttribute('data-kartu-wasit'),
             prestasi: prestasi.prestasi,
             seperseribu: prestasi.seperseribu,
             keterangan: ket ? ket.value : '',
             urutan_tiba: tiba ? tiba.value.trim() : ''
         };
+        if (TINGGI) {
+            // Hitung mundur (K377) memakai tanda tiap ketinggian.
+            baris.ketinggian = prestasi.ketinggian || null;
+        }
+        return baris;
+    }
+
+    // Lompat Tinggi (K377): Terbaik dan peringkat otomatis satu heat. Kotak
+    // peringkat yang diisi sendiri (`data-peringkat-sendiri`) tidak diubah.
+    function perbaruiTinggi(seri, catatUbah) {
+        if (!TINGGI || !U) {
+            return;
+        }
+        var baris = seri.kartu.map(barisKartu);
+        var usul = U.usul(baris, 'jarak');
+        var sama = {};
+        usul.sama.forEach(function (id) {
+            sama[id] = true;
+        });
+        seri.kartu.forEach(function (kartu, i) {
+            var b = baris[i];
+            var terbaik = kartu.querySelector('[data-terbaik]');
+            if (terbaik) {
+                terbaik.textContent = b.prestasi ? tulisMeter(b.prestasi) : '–';
+            }
+            var kotak = kotakTeks(kartu, 'peringkat');
+            if (!kotak || kotak.readOnly || kotak.hasAttribute('data-peringkat-sendiri')) {
+                return;
+            }
+            var tanda = kartu.querySelector('[data-tanda-sama]');
+            if (tanda) {
+                tanda.hidden = !sama[b.id];
+            }
+            var nilai = usul.peringkat[b.id];
+            var baru = nilai === null || nilai === undefined ? '' : String(nilai);
+            if (kotak.value !== baru) {
+                kotak.value = baru;
+                if (catatUbah) {
+                    seri.ubah(kartu);
+                }
+            }
+        });
+    }
+
+    // Peringkat tersimpan yang berbeda dari hitung mundur dianggap diisi sendiri (K299).
+    function tandaiPeringkatSendiri(seri) {
+        if (!TINGGI || !U) {
+            return;
+        }
+        var baris = seri.kartu.map(barisKartu);
+        var usul = U.usul(baris, 'jarak');
+        seri.kartu.forEach(function (kartu, i) {
+            var kotak = kotakTeks(kartu, 'peringkat');
+            if (!kotak) {
+                return;
+            }
+            var nilai = usul.peringkat[baris[i].id];
+            var isi = kotak.value.trim();
+            if (isi !== '' && isi !== (nilai === null || nilai === undefined ? '' : String(nilai))) {
+                kotak.setAttribute('data-peringkat-sendiri', '1');
+            } else {
+                kotak.removeAttribute('data-peringkat-sendiri');
+            }
+        });
     }
 
     function namaKartu(kartu) {
@@ -408,6 +561,15 @@
     Seri.prototype.ubahAngin = function () {
         this.nomor++;
         this.ubahan.angin = this.nomor;
+        if (!this.sedang) {
+            this.tulis('berubah', 'Ada isian yang belum tersimpan. Tekan Simpan setelah semua kartu selesai diisi.');
+        }
+    };
+
+    // Kepala kolom Lompat Tinggi berubah (K377): bukan kartu, dicatat seperti angin.
+    Seri.prototype.ubahTinggi = function () {
+        this.nomor++;
+        this.ubahan.tinggi = this.nomor;
         if (!this.sedang) {
             this.tulis('berubah', 'Ada isian yang belum tersimpan. Tekan Simpan setelah semua kartu selesai diisi.');
         }
@@ -587,6 +749,9 @@
                     if (kotak.matches('[data-percobaan]')) {
                         aturTombolGagal(kartu, kotak);
                     }
+                    if (kotak.matches('[data-sel-tinggi]')) {
+                        aturSel(kotak, hurufSel(kotak.value));
+                    }
                     diubah = true;
                 }
             });
@@ -595,6 +760,7 @@
                 ini.ubah(kartu);
             }
         });
+        perbaruiTinggi(this, true);
         this.tulis('berubah', 'Isian dipulihkan dan belum tersimpan. Periksa kartunya, lalu tekan Simpan.');
     };
 
@@ -715,6 +881,32 @@
             this.angin.value = isi.angin;
             this.angin.removeAttribute('aria-invalid');
             delete this.ubahan.angin;
+        }
+
+        // Lompat Tinggi (K377): kepala kolom tersimpan; heat lain yang kolomnya cocok ikut dilengkapi.
+        if (TINGGI && Array.isArray(isi.ketinggian)) {
+            if ((this.ubahan.tinggi || 0) <= batas) {
+                delete this.ubahan.tinggi;
+            }
+            semua.forEach(function (lain) {
+                if (lain === ini || lain.ubahan.tinggi) {
+                    return;
+                }
+                var kotak = Array.prototype.slice.call(lain.form.querySelectorAll('[data-kepala-tinggi]'));
+                var cocok = kotak.every(function (k, i) {
+                    return k.value.trim() === '' || sentimeter(k.value) === isi.ketinggian[i];
+                });
+                if (cocok) {
+                    kotak.forEach(function (k, i) {
+                        if (k.value.trim() === '' && typeof isi.ketinggian[i] === 'number') {
+                            k.value = String(isi.ketinggian[i]);
+                        }
+                    });
+                    judulTinggi(lain.form);
+                }
+            });
+            tandaiPeringkatSendiri(this);
+            perbaruiTinggi(this, false);
         }
 
         // Versi baris berubah: salinan lama dihapus, ubahan yang tersisa disalin dengan kunci baru.
@@ -922,6 +1114,63 @@
         });
     };
 
+    // Kotak percobaan Lompat Tinggi (K377): ketuk berganti kosong → O → X → kosong;
+    // papan ketik O atau 0, X, dan Hapus/Delete/spasi. Tanpa papan ketik di ponsel
+    // (`inputmode="none"`); tidak hanya-baca supaya panah dan Enter tetap sampai.
+    function pasangTinggi(seri) {
+        var form = seri.form;
+        var berikut = { '': 'O', O: 'X', X: '' };
+
+        form.querySelectorAll('[data-sel-tinggi]').forEach(function (kotak) {
+            kotak.setAttribute('inputmode', 'none');
+            aturSel(kotak, hurufSel(kotak.value));
+        });
+
+        function ganti(kotak, huruf) {
+            if (kotak.getAttribute('data-tanda') === huruf && hurufSel(kotak.value) === huruf) {
+                return;
+            }
+            aturSel(kotak, huruf);
+            kotak.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        form.addEventListener('click', function (peristiwa) {
+            var kotak = peristiwa.target.closest ? peristiwa.target.closest('[data-sel-tinggi]') : null;
+            if (kotak) {
+                ganti(kotak, berikut[hurufSel(kotak.value)]);
+            }
+        });
+
+        form.addEventListener('keydown', function (peristiwa) {
+            var kotak = peristiwa.target;
+            if (!kotak.matches || !kotak.matches('[data-sel-tinggi]') || peristiwa.altKey || peristiwa.ctrlKey || peristiwa.metaKey) {
+                return;
+            }
+            var kunci = peristiwa.key;
+            var huruf = kunci === 'o' || kunci === 'O' || kunci === '0' ? 'O'
+                : (kunci === 'x' || kunci === 'X' ? 'X'
+                    : (kunci === 'Backspace' || kunci === 'Delete' || kunci === ' ' ? '' : null));
+            if (huruf !== null) {
+                peristiwa.preventDefault();
+                ganti(kotak, huruf);
+            } else if (kunci.length === 1) {
+                // Huruf lain diabaikan.
+                peristiwa.preventDefault();
+            }
+        });
+
+        // Ditempel atau diketik tanpa tombol: dirapikan menjadi ○, ✕, atau kosong.
+        form.addEventListener('input', function (peristiwa) {
+            var kotak = peristiwa.target;
+            if (kotak.matches && kotak.matches('[data-sel-tinggi]') && kotak.value !== (TAMPIL_TANDA[hurufSel(kotak.value)] || '')) {
+                aturSel(kotak, hurufSel(kotak.value));
+            }
+        }, true);
+
+        tandaiPeringkatSendiri(seri);
+        perbaruiTinggi(seri, false);
+    }
+
     var semua = formulir.map(function (form) {
         var seri = new Seri(form);
 
@@ -945,6 +1194,14 @@
                 seri.ubahAngin();
                 return;
             }
+            // Kepala kolom Lompat Tinggi (K377): judul kolom di kartu, Terbaik, dan peringkat ikut berubah.
+            if (peristiwa.target.matches && peristiwa.target.matches('[data-kepala-tinggi]')) {
+                peristiwa.target.removeAttribute('aria-invalid');
+                seri.ubahTinggi();
+                judulTinggi(form);
+                perbaruiTinggi(seri, true);
+                return;
+            }
             var kartu = peristiwa.target.closest('[data-kartu-wasit]');
             if (!kartu || !peristiwa.target.matches('[data-isian-wasit]')) {
                 return;
@@ -961,8 +1218,20 @@
                 if (tanda) {
                     tanda.hidden = true;
                 }
+                // Lompat Tinggi (K377): peringkat yang diisi sendiri tetap; dikosongkan = otomatis lagi.
+                if (TINGGI && peristiwa.type === 'input') {
+                    if (peristiwa.target.value.trim() === '') {
+                        peristiwa.target.removeAttribute('data-peringkat-sendiri');
+                    } else {
+                        peristiwa.target.setAttribute('data-peringkat-sendiri', '1');
+                    }
+                }
             }
             seri.ubah(kartu);
+            // Peringkat yang dikosongkan terisi otomatis lagi saat ditinggalkan, bukan selagi diketik.
+            if (TINGGI && (!peristiwa.target.matches('[data-isian-wasit="peringkat"]') || (peristiwa.type === 'change' && peristiwa.target.value.trim() === ''))) {
+                perbaruiTinggi(seri, true);
+            }
         };
         form.addEventListener('input', catat);
         form.addEventListener('change', catat);
@@ -987,6 +1256,10 @@
         }
 
         seri.pasangPindai();
+
+        if (TINGGI) {
+            pasangTinggi(seri);
+        }
 
         // Halaman dimuat dengan isian yang ditolak (tanpa skrip sebelumnya): tandai belum tersimpan.
         if (seri.status.getAttribute('data-keadaan') === 'galat') {
@@ -1058,7 +1331,8 @@
         }
 
         function diUjung(kotak, arah) {
-            if (kotak.tagName !== 'INPUT' || typeof kotak.selectionStart !== 'number') {
+            // Kotak O/X Lompat Tinggi (K377) satu tanda saja: panah kiri/kanan selalu pindah kotak.
+            if (kotak.tagName !== 'INPUT' || typeof kotak.selectionStart !== 'number' || kotak.hasAttribute('data-sel-tinggi')) {
                 return true;
             }
             if (kotak.selectionStart !== kotak.selectionEnd) {
@@ -1080,6 +1354,10 @@
                 return;
             }
             var kolom = kotak.getAttribute('data-kolom');
+            // Kotak O/X `t<kolom>-<percobaan>` menyorot kepala ketinggiannya `t<kolom>` (K377).
+            if (kolom && kotak.hasAttribute('data-sel-tinggi')) {
+                kolom = kolom.replace(/-\d+$/, '');
+            }
             var blok = kotak.form.querySelector('[data-tabel-wasit]');
             if (!blok || !kolom) {
                 return;

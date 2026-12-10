@@ -1,5 +1,6 @@
 <?php
 
+use App\Filters\ProsesBerkasFilter;
 use App\Libraries\Panel\MenuAdmin;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\SiteURI;
@@ -643,6 +644,35 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertStringContainsString('mulai', $js);
         $this->assertStringContainsString('selesai', $js);
         $this->assertStringContainsString('prefers-reduced-motion', $js);
+    }
+
+    /**
+     * Unggah dan unduh di latar (K374): `proses-berkas.js` dimuat tata letak
+     * admin dan publik, sebelum `kemajuan.js` (admin: di tata letak; publik:
+     * di skrip halaman), supaya kiriman dan klik yang diurusnya sudah
+     * dibatalkan saat bilah tipis memeriksanya.
+     */
+    public function testSkripProsesBerkasDimuatSebelumKemajuan(): void
+    {
+        $this->isiDataAcara();
+        $_SESSION = UjiHalaman::SESI_ADMIN;
+        $admin    = view('Tests\Support\Views\contoh_admin');
+        $_SESSION = [];
+        $publik   = $this->renderDiAlamat('unduhan', 'Tests\Support\Views\contoh_publik');
+
+        $proses = '"' . aset('js/proses-berkas.js') . '"';
+
+        $this->assertNotFalse(strpos($admin, $proses), 'proses-berkas.js dimuat di tata letak admin.');
+        $this->assertLessThan(strpos($admin, '"' . aset('js/kemajuan.js') . '"'), strpos($admin, $proses), 'proses-berkas.js sebelum kemajuan.js.');
+
+        $this->assertNotFalse(strpos($publik, $proses), 'proses-berkas.js dimuat di tata letak publik.');
+        $this->assertLessThan(strpos($publik, '<script id="skrip-contoh">'), strpos($publik, $proses), 'proses-berkas.js sebelum skrip halaman.');
+
+        $js = (string) file_get_contents(FCPATH . 'aset/js/proses-berkas.js');
+        $this->assertStringContainsString("'" . ProsesBerkasFilter::KEPALA . "'", $js);
+        $this->assertStringContainsString('window.ProsesBerkas', $js);
+        $this->assertStringContainsString('data-tanpa-proses', $js);
+        $this->assertStringContainsString('aria-valuenow', $js);
     }
 
     // ---------- Polos ----------

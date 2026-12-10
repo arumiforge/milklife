@@ -124,13 +124,22 @@
         }
         var tiba = kotak(tr, 'urutan_tiba');
         var ket = kotak(tr, 'keterangan');
-        return {
+        var baris = {
             id: tr.getAttribute('data-baris-hasil'),
             prestasi: prestasi.prestasi,
             seperseribu: prestasi.seperseribu,
             keterangan: ket ? ket.value : '',
             urutan_tiba: tiba ? tiba.value.trim() : ''
         };
+        // Lompat Tinggi (K377): tanda tersimpan untuk hitung mundur.
+        if (tr.hasAttribute('data-ketinggian')) {
+            try {
+                baris.ketinggian = JSON.parse(tr.getAttribute('data-ketinggian') || 'null');
+            } catch (e) {
+                baris.ketinggian = null;
+            }
+        }
+        return baris;
     }
 
     // Baris per kelompok urut: satu kelompok bila gabungan, selain itu per heat.

@@ -18,7 +18,7 @@ use Throwable;
  *
  * Bentuk menu (K305 butir 1 dan 2, F15-37): sidebar terang sekitar 15 butir
  * menurut tahap acara. Dasbor; Hari lomba: Jadwal pertandingan, Heat dan
- * lintasan, Buku Acara, Juri dan wasit, Daftar ulang, BIB; Hasil: Hasil lomba, Buku Lomba,
+ * lintasan, Buku Acara, Juri dan wasit, Daftar ulang, BIB; Hasil: Hasil lomba, Rekap juara, Buku Lomba,
  * Videotron, Laporan akhir; Pendaftaran: Pendaftaran, Atlet, Sekolah, Rekap;
  * Situs: Konten halaman publik; di bagian bawah sidebar Pengaturan
  * (`KELOMPOK_BAWAH`). Selama pendaftaran belum ditutup kelompok Pendaftaran
@@ -52,7 +52,7 @@ use Throwable;
  * barunya ditulis juga di penanda `ikon-sprite` di bawah lalu `npm run bangun`.
  *
  * ikon-sprite: layout-dashboard calendar-clock list-ordered clipboard-pen check tag book-open-check
- * ikon-sprite: trophy monitor-play file-text book-open inbox users landmark chart-column globe settings
+ * ikon-sprite: trophy monitor-play file-text book-open inbox users landmark chart-column globe settings medal
  * ikon-sprite: notebook-pen user-cog external-link log-out panel-left menu
  */
 final class MenuAdmin
@@ -117,6 +117,8 @@ final class MenuAdmin
                 ['label' => 'Rekor', 'alamat' => 'admin/rekor'],
                 ['label' => 'Pengecekan Trilomba', 'pendek' => 'Trilomba', 'alamat' => 'admin/hasil/trilomba'],
             ]],
+            // Rekap juara 1–3 per kelompok klasemen, nama bisa diubah (F17-47, K375).
+            ['label' => 'Rekap juara', 'ikon' => 'medal', 'alamat' => 'admin/rekap-juara'],
             // Buku Lomba: hasil per hari, satu atau beberapa hari (F17-32, K358).
             ['label' => 'Buku Lomba', 'ikon' => 'book-open', 'alamat' => 'admin/buku-lomba'],
             // Papan videotron (F9-13); halamannya di bawah Pengaturan.

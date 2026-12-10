@@ -330,8 +330,8 @@ final class DataAwalTest extends UjiBasisData
                     $this->assertNull($b[$kolom], "{$namaKu} {$b['nama']} {$kolom}");
                 }
 
-                // Lompat Jauh dan Tolak Peluru 4 percobaan (F17-11); nomor lain bawaan.
-                $this->assertSame(in_array($b['nama'], ['Lompat Jauh', 'Tolak Peluru'], true) ? '4' : null, $b['jumlah_percobaan'], $namaKu . ' ' . $b['nama']);
+                // Banyak percobaan kosong = bawaan 4 untuk Lompat Jauh dan Tolak Peluru (K376).
+                $this->assertNull($b['jumlah_percobaan'], $namaKu . ' ' . $b['nama']);
             }
 
             foreach ($beregu as $b) {

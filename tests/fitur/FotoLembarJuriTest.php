@@ -16,7 +16,8 @@ use Tests\Support\UjiHalaman;
  * Foto lembar juri per heat (F13-02, K223): juri mengunggah beberapa foto per
  * heat (dikecilkan ke 2000 piksel, dengan gambar kecil), foto hanya disajikan
  * lewat pengendali untuk akun panel, juri hanya mengubah foto unggahannya
- * sendiri, wasit hanya melihat, unggah dan hapus tercatat di riwayat, dan
+ * sendiri, wasit mengunggah foto lembar hasil lewat Isian wasit dan hanya
+ * mengubah fotonya sendiri (F17-45, K373), unggah dan hapus tercatat di riwayat, dan
  * berkas babak yang dihapus dibersihkan. Gambar buatan GD, bukan foto orang.
  *
  * @internal
@@ -174,7 +175,7 @@ final class FotoLembarJuriTest extends UjiBasisData
         // Foto admin: ditolak untuk juri.
         $tolak = $this->kirimSebagaiAdmin('admin/juri/foto/' . $milikAdm . '/hapus', [], UjiHalaman::SESI_JURI);
         $this->assertGagalDialihkan($tolak, 'admin/juri/babak/' . $babak . '?seri=1#seri-1');
-        $this->assertStringContainsString('Juri hanya bisa mengganti atau menghapus foto unggahannya sendiri', $_SESSION['pesan_galat']);
+        $this->assertStringContainsString('Anda hanya bisa mengganti atau menghapus foto unggahan Anda sendiri', $_SESSION['pesan_galat']);
         $this->assertNotNull($berkas->cari($milikAdm));
 
         // Ganti foto sendiri: berkas lama dibuang.
@@ -208,6 +209,79 @@ final class FotoLembarJuriTest extends UjiBasisData
 
         // Foto yang sudah tidak ada.
         $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/juri/foto/' . $milikAdm . '/hapus'), 'admin/juri', 'Foto itu tidak ditemukan, mungkin sudah dihapus.');
+    }
+
+    public function testWasitMengunggahFotoLembarHasil(): void
+    {
+        $babak     = $this->babak(4, 2);
+        $milikJuri = $this->unggahSebagai(UjiHalaman::SESI_JURI, $babak, 2);
+        $berkas    = new FotoLembarJuri();
+
+        // Unggah dari Isian wasit, dengan saringan daftar: kembali ke heat itu di halaman wasit.
+        $this->pilihFoto([['wasit.jpg', self::gambarPanel(1200, 900, 'jpg')], ['wasit2.png', self::gambarPanel(300, 400)]]);
+        $hasil = $this->kirimSebagaiAdmin('admin/wasit/babak/' . $babak . '/foto', ['seri' => '2', 'kembali' => 'admin/wasit?semua=1'], UjiHalaman::SESI_WASIT);
+        $this->assertBerhasilDialihkan($hasil, 'admin/wasit/babak/' . $babak . '?seri=2&kembali=' . rawurlencode('admin/wasit?semua=1') . '#seri-2', '2 foto tersimpan di Heat 2.');
+
+        $foto = $this->db->table('foto_lembar_juri')->where('babak_id', $babak)->where('admin_id', 3)->orderBy('id')->get()->getResultArray();
+        $this->assertCount(2, $foto);
+        $this->assertSame(['2', 'Wasit Uji'], [(string) $foto[0]['seri'], $foto[0]['nama_pengunggah']]);
+        $milikku = (int) $foto[0]['id'];
+        $riwayat = $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::UNGGAH_FOTO_JURI)->where('nama_admin', 'Wasit Uji')->get()->getResultArray();
+        $this->assertCount(1, $riwayat);
+        $this->assertStringContainsString('2 foto lembar juri diunggah', $riwayat[0]['ringkasan']);
+
+        // Halaman wasit: Ganti dan Hapus lewat rute wasit hanya untuk foto sendiri.
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak . '?seri=2', UjiHalaman::SESI_WASIT));
+        $this->assertSame(3, $x->query('//section[@data-foto-hasil-seri="2"]//a[@data-foto-juri]')->length);
+        $this->assertSame(1, $x->query('//li[@data-foto-id="' . $milikku . '"]//form[@action="' . site_url('admin/wasit/foto/' . $milikku . '/hapus') . '"][@data-konfirmasi]')->length);
+        $this->assertSame(1, $x->query('//li[@data-foto-id="' . $milikku . '"]//form[@action="' . site_url('admin/wasit/foto/' . $milikku . '/ganti') . '"][@data-unggah-foto]')->length);
+        $this->assertSame(0, $x->query('//li[@data-foto-id="' . $milikJuri . '"]//form')->length);
+
+        // Halaman Juri: foto wasit tampil, tanpa Ganti dan Hapus untuk juri.
+        $juri = $this->xpathDari($this->bukaSebagaiAdmin('admin/juri/babak/' . $babak . '?seri=2', UjiHalaman::SESI_JURI));
+        $this->assertSame(3, $juri->query('//details[@id="seri-2"]//a[@data-foto-juri]')->length);
+        $this->assertSame(0, $juri->query('//li[@data-foto-id="' . $milikku . '"]//form')->length);
+        // Admin melihat Ganti dan Hapus di Isian wasit untuk semua foto.
+        $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak . '?seri=2'));
+        $this->assertSame(3, $admin->query('//section[@data-foto-hasil-seri="2"]//form[contains(@action, "/hapus")]')->length);
+
+        // Foto juri: wasit ditolak.
+        $tolak = $this->kirimSebagaiAdmin('admin/wasit/foto/' . $milikJuri . '/hapus', [], UjiHalaman::SESI_WASIT);
+        $this->assertGagalDialihkan($tolak, 'admin/wasit/babak/' . $babak . '?seri=2#seri-2');
+        $this->assertStringContainsString('Anda hanya bisa mengganti atau menghapus foto unggahan Anda sendiri', $_SESSION['pesan_galat']);
+        $this->assertNotNull($berkas->cari($milikJuri));
+
+        // Rute unggah dan hapus Lembar juri tetap tertutup untuk wasit; rute wasit tertutup untuk juri.
+        $this->pilihFoto([['a.jpg', self::gambarPanel(40, 30, 'jpg')]]);
+        $this->kirimSebagaiAdmin('admin/juri/babak/' . $babak . '/foto', ['seri' => '2'], UjiHalaman::SESI_WASIT)->assertStatus(403);
+        $this->kirimSebagaiAdmin('admin/juri/foto/' . $milikku . '/hapus', [], UjiHalaman::SESI_WASIT)->assertStatus(403);
+        $this->kirimSebagaiAdmin('admin/wasit/foto/' . $milikJuri . '/hapus', [], UjiHalaman::SESI_JURI)->assertStatus(403);
+        $this->assertSame(3, $this->db->table('foto_lembar_juri')->where('babak_id', $babak)->countAllResults());
+
+        // Ganti foto sendiri lewat kamera.
+        $lama = $berkas->cari($milikku);
+        $this->pilihFoto([['kamera.jpg', self::gambarPanel(300, 400, 'jpg')]], 'foto_kamera', false);
+        $ganti = $this->kirimSebagaiAdmin('admin/wasit/foto/' . $milikku . '/ganti', [], UjiHalaman::SESI_WASIT);
+        $this->assertBerhasilDialihkan($ganti, 'admin/wasit/babak/' . $babak . '?seri=2#seri-2', 'Foto sudah diganti.');
+        $baru = $berkas->cari($milikku);
+        $this->assertNotSame($lama['berkas'], $baru['berkas']);
+        $this->assertFileDoesNotExist($berkas->jalurPenuh($lama['berkas']));
+
+        // Hapus foto sendiri: tercatat di riwayat.
+        $hapus = $this->kirimSebagaiAdmin('admin/wasit/foto/' . $milikku . '/hapus', [], UjiHalaman::SESI_WASIT);
+        $this->assertBerhasilDialihkan($hapus, 'admin/wasit/babak/' . $babak . '?seri=2#seri-2', 'Foto sudah dihapus.');
+        $this->assertNull($berkas->cari($milikku));
+        $this->assertFileDoesNotExist($berkas->jalurPenuh($baru['berkas']));
+        $this->assertSame(1, $this->db->table('riwayat_admin')->where('tindakan', RiwayatAdmin::HAPUS_FOTO_JURI)->where('nama_admin', 'Wasit Uji')->countAllResults());
+
+        // Admin menghapus foto juri lewat Isian wasit.
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/wasit/foto/' . $milikJuri . '/hapus'), 'admin/wasit/babak/' . $babak . '?seri=2#seri-2', 'Foto sudah dihapus.');
+        $this->assertNull($berkas->cari($milikJuri));
+
+        // Heat yang tidak ada dan foto yang sudah tidak ada: kembali ke halaman wasit.
+        $this->pilihFoto([['a.jpg', self::gambarPanel(40, 30, 'jpg')]]);
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/wasit/babak/' . $babak . '/foto', ['seri' => '7'], UjiHalaman::SESI_WASIT), 'admin/wasit/babak/' . $babak, 'Heat itu tidak ada lagi di babak ini. Muat ulang halaman, lalu pilih heat yang benar.');
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin('admin/wasit/foto/' . $milikJuri . '/hapus', [], UjiHalaman::SESI_WASIT), 'admin/wasit', 'Foto itu tidak ditemukan, mungkin sudah dihapus.');
     }
 
     public function testBabakDihapusFotoIkutDibersihkan(): void
@@ -297,10 +371,10 @@ final class FotoLembarJuriTest extends UjiBasisData
     /**
      * @param array<string, mixed> $sesi
      */
-    private function unggahSebagai(array $sesi, int $babak, int $seri): int
+    private function unggahSebagai(array $sesi, int $babak, int $seri, string $halaman = 'admin/juri'): int
     {
         $this->pilihFoto([['lembar.jpg', self::gambarPanel(800, 600, 'jpg')]]);
-        $hasil = $this->kirimSebagaiAdmin('admin/juri/babak/' . $babak . '/foto', ['seri' => (string) $seri], $sesi);
+        $hasil = $this->kirimSebagaiAdmin($halaman . '/babak/' . $babak . '/foto', ['seri' => (string) $seri], $sesi);
         $this->assertArrayHasKey('pesan_sukses', $_SESSION, (string) ($_SESSION['pesan_galat'] ?? ''));
         service('superglobals')->setFilesArray([]);
 

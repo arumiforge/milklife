@@ -28,7 +28,15 @@ use Throwable;
  * disimpan di `babak.angin_seri`), angin tiap lompatan Lompat Jauh (kunci
  * `angin` per baris), dan Lompat Tinggi: daftar ketinggian per babak
  * (`simpanKetinggian()`) dan tanda O/X/P per atlet (kunci `ketinggian`).
- * Prestasi Lompat Tinggi tetap diisi wasit langsung (K197, K146).
+ *
+ * Format Lompat Tinggi (F17-49, K377): kepala kolom ketinggian dikirim
+ * bersama simpan heat (`$ketinggian` di `simpanSeri()`, satu isian per
+ * kolom, sentimeter) dan disimpan di `babak.ketinggian`; ketinggian yang
+ * sudah punya tanda di heat lain tidak boleh hilang. Tanda tiap atlet
+ * dikirim per kolom dan per percobaan (kunci `ketinggian_sel`: kolom =>
+ * kotak O/X/kosong). Prestasi = best dari tanda dan peringkat kosong diisi
+ * dengan hitung mundur (`HasilLomba::simpanHasil()`); peringkat isian wasit
+ * tetap. Baris tanpa tanda memakai prestasi tersimpan (data lama).
  *
  * Format otomatis (F17-34, K360, K372): prestasi, percobaan, dan komponen
  * yang berupa angka saja diberi tanda dulu (`formatIsian()`), misalnya
@@ -47,7 +55,7 @@ final class IsianWasit
     /**
      * Kunci kiriman per baris selain kotak lapangan.
      */
-    private const KUNCI_ISIAN = ['prestasi', 'percobaan', 'komponen', 'keterangan', 'versi', 'angin', 'ketinggian'];
+    private const KUNCI_ISIAN = ['prestasi', 'percobaan', 'komponen', 'keterangan', 'versi', 'angin', 'ketinggian', 'ketinggian_sel'];
 
     /**
      * Sebutan di pesan galat `HasilLomba::uraiAngkaLapangan()` yang berbeda di isian wasit.
@@ -65,11 +73,12 @@ final class IsianWasit
      * Simpan isian beberapa baris satu seri.
      *
      * @param array<int|string, mixed> $isian id hasil => isian baris (`LembarJuri::isianBaris()`)
-     * @param mixed                    $angin angin heat ini (F15-14); `null` = tidak dikirim, angin tersimpan tetap
+     * @param mixed                    $angin      angin heat ini (F15-14); `null` = tidak dikirim, angin tersimpan tetap
+     * @param mixed                    $ketinggian kepala kolom Lompat Tinggi (K377): daftar teks sentimeter per kolom; `null` = tidak dikirim, daftar tersimpan tetap
      *
-     * @return array{status: 'tersimpan'|'galat'|'bentrok'|'hilang', pesan: string, galat: array<int, string>, baris: array<int, array<string, mixed>>, berubah: int, angin: string, peringatan: string|null, peringkat_babak?: array<int, string>}
+     * @return array{status: 'tersimpan'|'galat'|'bentrok'|'hilang', pesan: string, galat: array<int, string>, baris: array<int, array<string, mixed>>, berubah: int, angin: string, peringatan: string|null, peringkat_babak?: array<int, string>, ketinggian?: list<int>}
      */
-    public function simpanSeri(int $babakId, int $seri, array $isian, mixed $angin = null): array
+    public function simpanSeri(int $babakId, int $seri, array $isian, mixed $angin = null, mixed $ketinggian = null): array
     {
         $hasil = new HasilLomba($this->db);
         $babak = $hasil->babak($babakId);
@@ -96,7 +105,23 @@ final class IsianWasit
             $ada[$h['id']] = $h;
         }
 
-        $baris = [];
+        // Kepala kolom Lompat Tinggi (K377): kolom => sentimeter; tidak dikirim = daftar tersimpan.
+        $kolomTinggi = $babak['ketinggian'];
+        $daftarBaru  = null;
+
+        if ($tinggi && is_array($ketinggian)) {
+            $uraiKolom = LompatTinggi::uraiKolom($ketinggian);
+
+            if ($uraiKolom['galat'] !== null) {
+                return ['status' => 'galat', 'pesan' => $uraiKolom['galat'] . ' Tidak ada yang tersimpan ' . $diSini . '.'] + $kosong;
+            }
+
+            $kolomTinggi = $uraiKolom['kolom'];
+            $daftarBaru  = array_values(array_filter($kolomTinggi, 'is_int'));
+        }
+
+        $baris       = [];
+        $galatTinggi = [];
 
         foreach ($isian as $id => $isi) {
             $id = (int) $id;
@@ -111,7 +136,24 @@ final class IsianWasit
 
             // Hanya kotak yang tampil di kartu (K239); pasal DQ tidak dibaca.
             $isi        = self::formatIsian($nomor, array_intersect_key($isi, array_flip([...self::kotakLapangan($nomor['jenis_hasil'], $nomor['cara_start'] ?? null), ...self::KUNCI_ISIAN])));
-            // Lompat Tinggi (F15-14): prestasi diisi langsung, tanpa kotak percobaan.
+
+            // Lompat Tinggi (K377): kotak per kolom menjadi tanda per sentimeter; tanpa kotak prestasi, prestasi tersimpan tetap.
+            if ($tinggi) {
+                $tanda = self::tandaKolom($isi['ketinggian_sel'] ?? null, $kolomTinggi);
+
+                if (is_string($tanda)) {
+                    $galatTinggi[$id] = $tanda;
+                } elseif ($tanda !== null) {
+                    $isi['ketinggian'] = $tanda;
+                }
+
+                if (! array_key_exists('prestasi', $isi)) {
+                    $isi['prestasi'] = $ada[$id]['prestasi'] === null ? '' : (string) $ada[$id]['prestasi_isian'];
+                }
+            }
+
+            unset($isi['ketinggian_sel']);
+            // Lompat Tinggi (F15-14): tanpa kotak percobaan.
             $baris[$id] = LembarJuri::isianBaris($nomor, $isi, ! $tinggi && $ada[$id]['percobaan'] !== null);
         }
 
@@ -119,7 +161,25 @@ final class IsianWasit
             return ['status' => 'galat', 'pesan' => 'Tidak ada baris yang dikirim. Muat ulang halaman, lalu isi lagi.'] + $kosong;
         }
 
-        $galat = $baris === [] ? [] : $hasil->simpanHasil($babakId, $baris);
+        // Daftar ketinggian baru disimpan dulu (uraian tanda memakainya); dikembalikan bila simpanan gagal.
+        $daftarLama = $babak['ketinggian'];
+        $tinggiUbah = $galatTinggi === [] && $daftarBaru !== null && $daftarBaru !== $daftarLama;
+
+        if ($tinggiUbah) {
+            $hilang = self::tinggiTerpakai($ada, $isian, $daftarBaru);
+
+            if ($hilang !== []) {
+                return ['status' => 'galat', 'pesan' => 'Tinggi ' . implode(', ', array_map(static fn (int $cm): string => $cm . ' cm', $hilang)) . ' sudah punya isian O/X atlet di heat lain. Kembalikan ketinggian itu di kepala kolom, atau kosongkan dulu tandanya di heat lain. Tidak ada yang tersimpan ' . $diSini . '.'] + $kosong;
+            }
+
+            $this->db->table('babak')->where('id', $babakId)->update(['ketinggian' => LompatTinggi::tulisDaftar($daftarBaru)]);
+        }
+
+        $galat = $galatTinggi !== [] ? $galatTinggi : ($baris === [] ? [] : $hasil->simpanHasil($babakId, $baris));
+
+        if ($galat !== [] && $tinggiUbah) {
+            $this->db->table('babak')->where('id', $babakId)->update(['ketinggian' => LompatTinggi::tulisDaftar($daftarLama)]);
+        }
 
         if ($galat !== []) {
             $pesan = [];
@@ -165,6 +225,9 @@ final class IsianWasit
         $judul = $seri !== 0 && LembarJuri::satuDaftar($babak) ? 'Isian' : $namaSeri;
 
         $teksAngin = ! $anginUbah ? '' : ($anginKini === '' ? 'Angin dikosongkan.' : 'Angin ' . $anginKini . '.');
+        // Kepala kolom Lompat Tinggi yang berubah ikut disebut (K377).
+        $teksAngin .= ! $tinggiUbah ? '' : ($teksAngin === '' ? '' : ' ') . ($daftarBaru === [] ? 'Ketinggian dikosongkan.' : 'Ketinggian ' . implode(' · ', $daftarBaru) . ' cm.');
+        $anginUbah = $anginUbah || $tinggiUbah;
 
         if ($berubah > 0 || $anginUbah) {
             (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::ISIAN_WASIT, 'Isian wasit disimpan: '
@@ -180,7 +243,70 @@ final class IsianWasit
             'angin'   => $anginKini,
             // Peringkat berbeda dari urutan prestasi (F15-27): diberitahukan, tetap tersimpan.
             'peringatan' => $peringkatBabak !== null ? null : UrutPeringkat::pesan(UrutPeringkat::bedaBabak($semua, $nomor['jenis_hasil'], false, $seri)),
-        ] + ($peringkatBabak === null ? [] : ['peringkat_babak' => $peringkatBabak]);
+        ] + ($peringkatBabak === null ? [] : ['peringkat_babak' => $peringkatBabak])
+          + ($tinggi ? ['ketinggian' => $daftarBaru ?? $daftarLama] : []);
+    }
+
+    /**
+     * Kotak O/X satu atlet per kolom (K377) menjadi sentimeter => kotak.
+     * Kotak berisi di kolom tanpa ketinggian = pesan galat.
+     *
+     * @param array<int, int|null> $kolom kolom => sentimeter
+     *
+     * @return array<int, list<string>>|string|null `null` bila tidak dikirim
+     */
+    private static function tandaKolom(mixed $sel, array $kolom): array|string|null
+    {
+        if (! is_array($sel)) {
+            return null;
+        }
+
+        $tanda = [];
+
+        foreach ($sel as $i => $kotak) {
+            $kotak = array_map(static fn ($k): string => is_string($k) ? $k : '', is_array($kotak) ? array_values($kotak) : [$kotak]);
+            $cm    = is_int($i) || ctype_digit((string) $i) ? ($kolom[(int) $i] ?? null) : null;
+
+            if ($cm === null) {
+                if (trim(implode('', $kotak)) !== '') {
+                    return 'Kolom ketinggian ' . ((int) $i + 1) . ' belum ada tingginya. Tulis tingginya di kepala kolom, atau kosongkan kotak O/X di bawahnya.';
+                }
+
+                continue;
+            }
+
+            $tanda[$cm] = $kotak;
+        }
+
+        return $tanda;
+    }
+
+    /**
+     * Ketinggian yang hilang dari daftar baru padahal sudah punya tanda di
+     * baris yang tidak ikut dikirim (heat lain).
+     *
+     * @param array<int, array<string, mixed>> $ada   `HasilLomba::hasilBabak()` per id
+     * @param array<int|string, mixed>         $isian baris yang dikirim
+     * @param list<int>                        $baru
+     *
+     * @return list<int>
+     */
+    private static function tinggiTerpakai(array $ada, array $isian, array $baru): array
+    {
+        $terpakai = [];
+
+        foreach ($ada as $id => $h) {
+            if (! isset($isian[$id]) && is_array($h['ketinggian'] ?? null)) {
+                foreach (array_keys($h['ketinggian']) as $cm) {
+                    $terpakai[$cm] = (int) $cm;
+                }
+            }
+        }
+
+        $hilang = array_values(array_diff($terpakai, $baru));
+        sort($hilang);
+
+        return $hilang;
     }
 
     /**

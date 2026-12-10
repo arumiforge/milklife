@@ -4,6 +4,7 @@ use App\Libraries\HariLomba\PengaturanBuku;
 use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\Prestasi;
+use App\Libraries\Hasil\UnduhanHasil;
 use App\Libraries\Istilah;
 use App\Libraries\Unggahan;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -173,6 +174,32 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertStringContainsString('>Height</th>', $html);
         $this->assertStringNotContainsString('Distance', $html);
         $this->assertMatchesRegularExpression('/>100<.*>105<.*>110<.*>O<.*>XO<.*>XXX</s', $html);
+        // F17-49 (K377): kolom tiap ketinggian lalu terbaik dan peringkat; yang tidak muat bersambung.
+        $this->assertMatchesRegularExpression('/>110<\/th>\s*<th[^>]*data-kolom-terbaik>Height<\/th>\s*<th[^>]*>[^<]+<\/th>/', $html);
+        $this->assertMatchesRegularExpression('/>XXX<\/td>\s*<td>1\.05m<\/td>\s*<td>1<\/td>/', $html);
+        $this->assertStringNotContainsString('Ketinggian (cm) 1/', $html);
+        $panjang = $tinggi;
+        $panjang['ketinggian'] = range(100, 145, 5);
+        $html = view('hasil/buku_hasil_pdf', ['b' => $panjang, 'perBaris' => BukuHasil::TINGGI_PER_BARIS]);
+        $this->assertStringContainsString('Ketinggian (cm) 1/2', $html);
+        $this->assertStringContainsString('Ketinggian (cm) 2/2', $html);
+        $this->assertSame(1, substr_count($html, 'data-kolom-terbaik'));
+
+        $hasil  = new HasilLomba();
+        $nomorT = (array) $hasil->nomor($this->idInduk['turbo']);
+        $lembar = (new UnduhanHasil($nomorT, $hasil->semuaBabak($nomorT)))->excel()->lembar()->getSheet(0)->toArray();
+        $awal   = (int) array_search('100', $lembar[0], true);
+        $this->assertSame(['100', '105', '110'], array_slice($lembar[0], $awal, 3));
+        $this->assertStringStartsWith(Istilah::laporan('prestasi'), (string) $lembar[0][$awal + 3]);
+        $this->assertSame(['O', 'XO', 'XXX'], array_slice($lembar[1], $awal, 3));
+        $terbaik = (new UnduhanHasil($nomorT, $hasil->semuaBabak($nomorT), false, false, null, true))->excel()->lembar()->getSheet(0)->toArray();
+        $this->assertNotContains('100', $terbaik[0]);
+
+        // Tabel hasil biasa di web: tanda tiap ketinggian sebaris di bawah nama.
+        $biasa = view('hasil/_tabel_tw', ['nomor' => $nomorT, 'babak' => $hasil->semuaBabak($nomorT)[0]]);
+        $this->assertStringContainsString('<span class="sr-only">Ketinggian: </span>1,00 O · 1,05 XO · 1,10 XXX</span>', $biasa);
+        $this->assertSame(2, substr_count($biasa, 'data-ketinggian'));
+        $this->assertStringNotContainsString('data-ketinggian', view('hasil/_tabel_tw', ['nomor' => (array) $hasil->nomor($this->idInduk['frog']), 'babak' => $hasil->semuaBabak((array) $hasil->nomor($this->idInduk['frog']))[0]]));
 
         // Regu: cukup nama sekolah ("– Regu A" hanya bila dua regu), tanpa nama anggota (F17-23, K348).
         $kanga = $event['nomor-' . $this->idInduk['kanga']]['babak'][0];

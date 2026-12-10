@@ -90,10 +90,30 @@
         return komponen.length === 1 && komponen[0].getAttribute('data-jenis') === 'jarak';
     }
 
+    var kotakJumlah = document.getElementById('jumlah_percobaan');
+    var kotakNama = document.getElementById('nama');
+    var bagianTinggi = document.getElementById('bagian-lompat-tinggi');
+
+    // Lompat Tinggi (K377): diisi per ketinggian, bukan per percobaan.
+    function lompatTinggi(nilai) {
+        return nilai === 'jarak' && !!kotakNama && kotakNama.value.toLowerCase().indexOf('lompat tinggi') !== -1;
+    }
+
     function perbarui() {
         var jenis = formulir.querySelector('input[name="jenis_hasil"]:checked');
         var nilai = jenis ? jenis.value : '';
-        bagian.hidden = !(nilai === 'jarak' || (nilai === 'multi' && satuKomponenJarak()));
+        var tinggi = lompatTinggi(nilai);
+        bagian.hidden = !((nilai === 'jarak' && !tinggi) || (nilai === 'multi' && satuKomponenJarak()));
+        if (bagianTinggi) {
+            bagianTinggi.hidden = !tinggi;
+        }
+        // Bawaan bila kosong (K376): komponen Trilomba 3, nomor jarak 4.
+        if (kotakJumlah) {
+            var bawaan = kotakJumlah.getAttribute(nilai === 'multi' ? 'data-bawaan-trilomba' : 'data-bawaan-jarak');
+            if (bawaan) {
+                kotakJumlah.placeholder = bawaan;
+            }
+        }
     }
 
     formulir.addEventListener('change', function (peristiwa) {
@@ -102,6 +122,9 @@
             perbarui();
         }
     });
+    if (kotakNama) {
+        kotakNama.addEventListener('input', perbarui);
+    }
     perbarui();
 })();
 

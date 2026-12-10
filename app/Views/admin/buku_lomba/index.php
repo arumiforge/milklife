@@ -11,7 +11,10 @@
  *   tautan itu oleh `aset/js/pilih-babak-unduh.js`.
  * - `#peringatan-buku-lomba`: per hari, babak yang belum siap (belum ada
  *   hasil, belum terbit, peserta belum ada prestasi atau belum berperingkat),
- *   bertautan ke isian hasil babaknya.
+ *   bertautan ke isian hasil babaknya. Kartu hari dua kolom mulai `lg`, satu
+ *   di ponsel (`[data-kisi-peringatan]`); daftar tiap kartu hanya
+ *   `$ringkas` babak pertama dengan tombol Lihat semua (n) dan Ringkas
+ *   (`aset/js/daftar-ringkas.js`, F17-50, K378); tanpa skrip semua tampil.
  *
  * ikon-sprite: book-open download circle-check triangle-alert
  *
@@ -29,6 +32,8 @@ $kartu        = kelas_kartu();
 $kelasCentang = 'size-5 rounded border-gray-300 text-primary-700 focus:ring-primary-300';
 $kelasPilih   = str_replace('w-full', 'w-auto', kelas_isian()) . ' py-2 pe-8';
 $jumlahCek    = array_sum(array_map('count', $peringatan));
+// Babak yang tetap tampil di tiap kartu Pemeriksaan data sebelum Lihat semua (F17-50).
+$ringkas      = 5;
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -100,24 +105,27 @@ $jumlahCek    = array_sum(array_map('count', $peringatan));
             <h2 id="judul-peringatan-buku-lomba" class="text-lg font-bold text-gray-900">Pemeriksaan data</h2>
             <?php if ($jumlahCek === 0) : ?>
                 <?= komponen('peringatan', ['jenis' => 'sukses', 'isi' => esc('Semua babak di jadwal sudah ada hasilnya, sudah terbit, dan prestasi serta peringkatnya lengkap.'), 'atribut' => ['data-buku-lomba-lengkap' => true]]) ?>
-            <?php endif ?>
-            <?php foreach ($hari as $h) : ?>
-                <?php if (($peringatan[$h] ?? []) === []) : continue; endif ?>
-                <?php
-                $daftar = '';
+            <?php else : ?>
+                <div class="grid gap-3 lg:grid-cols-2 lg:items-start" data-kisi-peringatan>
+                    <?php foreach ($hari as $h) : ?>
+                        <?php if (($peringatan[$h] ?? []) === []) : continue; endif ?>
+                        <?php
+                        $daftar = '';
 
-                foreach ($peringatan[$h] as $p) {
-                    $daftar .= '<li data-cek-babak="' . $p['id'] . '"><a class="font-semibold underline hover:no-underline" href="' . esc(site_url('admin/hasil/babak/' . $p['id']), 'attr') . '">' . esc($p['nomor'] . ' · ' . $p['babak']) . '</a> '
-                        . '<span class="text-yellow-800">' . esc(implode('; ', $p['catatan'])) . '</span></li>';
-                }
-                ?>
-                <?= komponen('peringatan', [
-                    'jenis'   => 'peringatan',
-                    'judul'   => JadwalPertandingan::namaHari($h) . ': ' . count($peringatan[$h]) . ' babak belum siap',
-                    'isi'     => '<p>Buku tetap bisa diunduh. Babak ini diberi catatan di bawah judulnya; babak tanpa hasil ditulis "belum ada hasil" di daftar isi.</p><ul class="mt-2 list-disc space-y-1 ps-5">' . $daftar . '</ul>',
-                    'atribut' => ['id' => 'peringatan-hari-' . $h, 'data-peringatan-hari' => $h],
-                ]) ?>
-            <?php endforeach ?>
+                        foreach ($peringatan[$h] as $p) {
+                            $daftar .= '<li data-cek-babak="' . $p['id'] . '"><a class="font-semibold underline hover:no-underline" href="' . esc(site_url('admin/hasil/babak/' . $p['id']), 'attr') . '">' . esc($p['nomor'] . ' · ' . $p['babak']) . '</a> '
+                                . '<span class="text-yellow-800">' . esc(implode('; ', $p['catatan'])) . '</span></li>';
+                        }
+                        ?>
+                        <?= komponen('peringatan', [
+                            'jenis'   => 'peringatan',
+                            'judul'   => JadwalPertandingan::namaHari($h) . ': ' . count($peringatan[$h]) . ' babak belum siap',
+                            'isi'     => '<p>Buku tetap bisa diunduh. Babak ini diberi catatan di bawah judulnya; babak tanpa hasil ditulis "belum ada hasil" di daftar isi.</p><ul id="daftar-cek-' . esc($h, 'attr') . '" class="mt-2 list-disc space-y-1 ps-5" data-daftar-ringkas="' . $ringkas . '">' . $daftar . '</ul>',
+                            'atribut' => ['id' => 'peringatan-hari-' . $h, 'data-peringatan-hari' => $h],
+                        ]) ?>
+                    <?php endforeach ?>
+                </div>
+            <?php endif ?>
         </section>
     <?php endif ?>
 </div>
@@ -126,5 +134,8 @@ $jumlahCek    = array_sum(array_map('count', $peringatan));
 <?= $this->section('skrip') ?>
 <?php if ($hari !== []) : ?>
     <script src="<?= aset('js/pilih-babak-unduh.js') ?>"></script>
+    <?php if ($jumlahCek > 0) : ?>
+        <script src="<?= aset('js/daftar-ringkas.js') ?>"></script>
+    <?php endif ?>
 <?php endif ?>
 <?= $this->endSection() ?>

@@ -87,17 +87,6 @@ class DataAwal extends BaseCommand
     public const KALI_BATAS_ANGGOTA = 2;
 
     /**
-     * Banyak percobaan bawaan nomor individu (F17-11): Lompat Jauh dan Tolak
-     * Peluru 4. Komponen Trilomba (2) dibuat admin, jadi tidak di sini.
-     *
-     * @var array<string, int>
-     */
-    public const PERCOBAAN = [
-        'Lompat Jauh'  => 4,
-        'Tolak Peluru' => 4,
-    ];
-
-    /**
      * Contoh jadwal (diisi bila tabel `jadwal` masih kosong):
      * [judul, waktu `Y-m-d H:i:s` WIB, tempat, tautan, keterangan].
      *
@@ -616,8 +605,8 @@ class DataAwal extends BaseCommand
     /**
      * Baris `nomor_lomba` untuk satu kelompok umur: individu (putra lalu putri
      * per nomor), lalu beregu, dengan `urutan` berjalan dari 1. Lompat Jauh
-     * dan Tolak Peluru individu 4 percobaan (`PERCOBAAN`, F17-11); nomor
-     * lain bawaan.
+     * dan Tolak Peluru individu memakai banyak percobaan bawaan (kolom
+     * kosong = 4, `Percobaan::BAWAAN`, K376).
      *
      * @param array{nama: string, lahir: array{0: int|null, 1: int|null}, jenjang: list<string>, biaya: int, awalan: string, individu: list<string>, beregu: list<array{0: string, 1: string, 2: int, 3: int}>} $ku
      *
@@ -643,8 +632,7 @@ class DataAwal extends BaseCommand
 
         foreach ($ku['individu'] as $nama) {
             foreach (['putra', 'putri'] as $kategori) {
-                $baris[] = ['nama' => $nama, 'jenis' => 'individu', 'kategori' => $kategori, 'jenis_hasil' => JenisHasil::tebak($nama), 'urutan' => ++$urutan]
-                    + (isset(self::PERCOBAAN[$nama]) ? ['jumlah_percobaan' => self::PERCOBAAN[$nama]] : []) + $dasar;
+                $baris[] = ['nama' => $nama, 'jenis' => 'individu', 'kategori' => $kategori, 'jenis_hasil' => JenisHasil::tebak($nama), 'urutan' => ++$urutan] + $dasar;
             }
         }
 

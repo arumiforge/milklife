@@ -127,7 +127,7 @@ final class PercobaanAnginTest extends CIUnitTestCase
         $this->assertNull(LompatTinggi::baca('{"110":"Q"}'));
         $this->assertSame('1,10 O · 1,15 XO · 1,25 XXX', LompatTinggi::ringkasan($urai['ketinggian']));
         $this->assertSame(['ketinggian' => null, 'galat' => null], LompatTinggi::urai([], [110]));
-        $this->assertStringStartsWith('Tinggi 1,15 m:', (string) LompatTinggi::urai([115 => 'OO'], [110, 115])['galat']);
+        $this->assertStringStartsWith('Tinggi 115 cm:', (string) LompatTinggi::urai([115 => 'OO'], [110, 115])['galat']);
 
         $this->assertTrue(LompatTinggi::adalah(['jenis_hasil' => JenisHasil::JARAK, 'nama' => 'Lompat Tinggi']));
         $this->assertFalse(LompatTinggi::adalah(['jenis_hasil' => JenisHasil::JARAK, 'nama' => 'Lompat Jauh']));

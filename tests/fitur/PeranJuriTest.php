@@ -266,6 +266,13 @@ final class PeranJuriTest extends UjiBasisData
         $this->assertFalse(AdminFilter::bolehUntuk(AdminModel::PERAN_WASIT, 'admin/juri/foto/12/hapus'));
         $this->assertFalse(AdminFilter::bolehUntuk(AdminModel::PERAN_JURI, 'admin/wasit'));
         $this->assertTrue(AdminFilter::bolehUntuk(AdminModel::PERAN_JURI, 'admin/juri/foto/12/ganti'));
+        // Foto lembar hasil wasit (F17-45, K373): lewat rute wasit, bukan rute juri.
+        foreach (['admin/wasit/babak/3/foto', 'admin/wasit/foto/12/ganti', 'admin/wasit/foto/12/hapus'] as $alamat) {
+            $this->assertTrue(AdminFilter::bolehUntuk(AdminModel::PERAN_WASIT, $alamat), $alamat);
+            $this->assertFalse(AdminFilter::bolehUntuk(AdminModel::PERAN_JURI, $alamat), $alamat);
+        }
+        $this->assertFalse(AdminFilter::bolehUntuk(AdminModel::PERAN_WASIT, 'admin/juri/babak/3/foto'));
+        $this->assertFalse(AdminFilter::bolehUntuk(AdminModel::PERAN_WASIT, 'admin/juri/foto/12/ganti'));
 
         foreach (['admin', 'admin/dasbor'] as $alamat) {
             $this->bukaSebagaiWasit($alamat)->assertRedirectTo(site_url('admin/wasit'));

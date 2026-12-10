@@ -27,7 +27,9 @@
  *
  * F15-14: angin per heat di samping nama heat, angin tiap lompatan dan
  * tanda O/X/P Lompat Tinggi di bawah prestasi; diisi di Isian wasit, di sini
- * hanya ditampilkan.
+ * hanya ditampilkan. Lompat Tinggi bertanda (K377): kotak prestasinya hanya
+ * dibaca (best dari tanda) dan baris membawa `data-ketinggian` untuk hitung
+ * mundur di Isi peringkat dari prestasi.
  *
  * F15-27 (K299): tombol Isi peringkat dari prestasi di atas tabel
  * (`[data-isi-peringkat]`, tersembunyi tanpa skrip; hanya babak yang tidak
@@ -89,6 +91,8 @@ use App\Libraries\Istilah;
 $nomor  = $babak['nomor'];
 $beregu = $nomor['jenis'] === 'beregu';
 $final  = $babak['final'];
+// Lompat Tinggi (K377): prestasi dari tanda O/X; hitung mundur di Isi peringkat dari prestasi.
+$tinggi = LompatTinggi::adalah($nomor);
 // Lintasan hanya untuk Heat dan lintasan; start bersama dan lapangan memakai urutan (F15-10, K272).
 $pakaiLintasan = CaraStart::pakaiLintasan($nomor['cara_start'] ?? null, $nomor['jenis_hasil']);
 $satuDaftar    = LembarJuri::satuDaftar($babak);
@@ -295,7 +299,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                         <tbody>
                             <?php foreach ($hasil as $h) : ?>
                                 <?php $id = 'hasil-' . $h['id']; $salah = isset($galat[$h['id']]); ?>
-                                <tr class="border-t border-gray-100 align-top" data-baris-hasil="<?= $h['id'] ?>" data-seri="<?= (int) ($h['seri'] ?? 0) ?>" data-nama-baris="<?= esc(IsianWasit::namaBaris($h), 'attr') ?>">
+                                <tr class="border-t border-gray-100 align-top" data-baris-hasil="<?= $h['id'] ?>" data-seri="<?= (int) ($h['seri'] ?? 0) ?>" data-nama-baris="<?= esc(IsianWasit::namaBaris($h), 'attr') ?>"<?= $tinggi ? ' data-ketinggian="' . esc((string) json_encode($h['ketinggian']), 'attr') . '"' : '' ?>>
                                     <?php if ($kolomHeat) : ?>
                                         <td class="px-3 py-3 text-center font-semibold text-oranye-700 tabular-nums" data-heat-baris><?= $h['seri'] === null ? '–' : (int) $h['seri'] ?><?php if ($h['seri'] !== null && isset($babak['angin_seri'][(int) $h['seri']])) : ?><span class="block text-xs font-normal whitespace-nowrap text-gray-600" data-angin-seri>angin <?= esc($babak['angin_seri'][(int) $h['seri']]) ?></span><?php endif ?></td>
                                     <?php endif ?>
@@ -343,8 +347,11 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                     <?php else : ?>
                                     <td class="px-3 py-3">
                                         <label class="sr-only" for="<?= $id ?>-prestasi"><?= esc(Istilah::web('prestasi')) ?> <?= esc($h['nama']) ?></label>
-                                        <input type="text" inputmode="decimal" data-kotak="prestasi" class="kotak-prestasi <?= $kelasKotak($salah) ?>" id="<?= $id ?>-prestasi"
-                                            name="hasil[<?= $h['id'] ?>][prestasi]" placeholder="<?= esc($contoh, 'attr') ?>" value="<?= esc($nilai($h, 'prestasi', $h['prestasi_isian']), 'attr') ?>"
+                                        <?php // Lompat Tinggi dengan tanda O/X (K377): prestasi = best dari tanda, hanya dibaca. ?>
+                                        <?php $dariTanda = $tinggi && ($h['ketinggian'] ?? null) !== null && LompatTinggi::terbaik($h['ketinggian']) !== null; ?>
+                                        <input type="text" inputmode="decimal" data-kotak="prestasi" class="kotak-prestasi <?= $kelasKotak($salah) ?><?= $dariTanda ? ' bg-gray-100' : '' ?>" id="<?= $id ?>-prestasi"
+                                            name="hasil[<?= $h['id'] ?>][prestasi]" placeholder="<?= esc($contoh, 'attr') ?>" value="<?= esc($dariTanda ? $h['prestasi_isian'] : $nilai($h, 'prestasi', $h['prestasi_isian']), 'attr') ?>"
+                                            <?= $dariTanda ? 'readonly title="Best dari tanda O/X di Isian wasit"' : '' ?>
                                             <?= $salah ? 'aria-invalid="true" aria-describedby="' . $id . '-galat"' : '' ?>>
                                         <?php if ($h['percobaan'] !== null) : ?>
                                             <p class="mt-1 text-xs text-gray-600" data-percobaan>Percobaan: <?= esc(implode(' / ', array_map(static fn (string $p): string => $p === '' ? '–' : $p, $h['percobaan_teks']))) ?></p>

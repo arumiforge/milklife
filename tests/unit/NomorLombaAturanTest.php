@@ -273,8 +273,10 @@ final class NomorLombaAturanTest extends CIUnitTestCase
     {
         $jarak = ['nama' => 'Lompat Jauh', 'jenis_hasil' => 'jarak'];
 
-        $this->assertSame([], NomorLombaModel::periksaIsian(self::individu($jarak + ['jumlah_percobaan' => '6']), self::KU));
-        $this->assertSame(['jumlah_percobaan'], array_keys(NomorLombaModel::periksaIsian(self::individu($jarak + ['jumlah_percobaan' => '7']), self::KU)));
+        // 1 sampai 10 (K376).
+        $this->assertSame([], NomorLombaModel::periksaIsian(self::individu($jarak + ['jumlah_percobaan' => '10']), self::KU));
+        $this->assertSame(['jumlah_percobaan'], array_keys(NomorLombaModel::periksaIsian(self::individu($jarak + ['jumlah_percobaan' => '11']), self::KU)));
+        $this->assertStringContainsString('Kosongkan untuk memakai bawaan: 4 percobaan, atau 3 untuk komponen Trilomba', NomorLombaModel::periksaIsian(self::individu($jarak + ['jumlah_percobaan' => '11']), self::KU)['jumlah_percobaan']);
         $this->assertSame(['jumlah_percobaan'], array_keys(NomorLombaModel::periksaIsian(self::individu($jarak + ['jumlah_percobaan' => '0']), self::KU)));
 
         // Jenis hasil lain: isian percobaan diabaikan.
@@ -285,6 +287,39 @@ final class NomorLombaAturanTest extends CIUnitTestCase
 
         $data = NomorLombaModel::untukDisimpan(self::individu(['jumlah_percobaan' => '4', 'pemecah_seri' => '0']));
         $this->assertSame([null, 1], [$data['jumlah_percobaan'], $data['pemecah_seri']]);
+    }
+
+    public function testFormatLompatTinggi(): void
+    {
+        // K377: banyak ketinggian 3–10 dan percobaan tiap ketinggian 1–5, kosong = bawaan; hanya Lompat Tinggi.
+        $tinggi = ['nama' => 'Lompat Tinggi', 'jenis_hasil' => 'jarak'];
+        $isian  = NomorLombaModel::rapikanIsian(['jumlah_ketinggian' => ' 6 ', 'percobaan_ketinggian' => '2']);
+        $this->assertSame(['6', '2'], [$isian['jumlah_ketinggian'], $isian['percobaan_ketinggian']]);
+
+        $this->assertTrue(NomorLombaModel::lompatTinggi(self::individu($tinggi)));
+        $this->assertTrue(NomorLombaModel::lompatTinggi(self::individu(['nama' => 'Lompat Tinggi', 'jenis_hasil' => ''])), 'Jenis hasil kosong ditebak dari nama.');
+        $this->assertFalse(NomorLombaModel::lompatTinggi(self::individu(['nama' => 'Lompat Jauh', 'jenis_hasil' => 'jarak'])));
+        $this->assertFalse(NomorLombaModel::pakaiPercobaan(self::individu($tinggi)), 'Lompat Tinggi diisi per ketinggian, bukan per percobaan.');
+
+        foreach ([['3', '1'], ['10', '5'], ['', '']] as [$kolom, $coba]) {
+            $this->assertSame([], NomorLombaModel::periksaIsian(self::individu($tinggi + ['jumlah_ketinggian' => $kolom, 'percobaan_ketinggian' => $coba]), self::KU), $kolom . '/' . $coba);
+        }
+
+        $galat = NomorLombaModel::periksaIsian(self::individu($tinggi + ['jumlah_ketinggian' => '11', 'percobaan_ketinggian' => '6']), self::KU);
+        $this->assertSame(['jumlah_ketinggian', 'percobaan_ketinggian'], array_keys($galat));
+        $this->assertStringContainsString('Banyak ketinggian harus angka 3 sampai 10', $galat['jumlah_ketinggian']);
+        $this->assertStringContainsString('bawaan 3 percobaan', $galat['percobaan_ketinggian']);
+        $this->assertSame(['jumlah_ketinggian'], array_keys(NomorLombaModel::periksaIsian(self::individu($tinggi + ['jumlah_ketinggian' => '2']), self::KU)));
+        $this->assertSame(['percobaan_ketinggian'], array_keys(NomorLombaModel::periksaIsian(self::individu($tinggi + ['percobaan_ketinggian' => '0']), self::KU)));
+
+        // Nomor lain: isiannya diabaikan dan disimpan kosong.
+        $this->assertSame([], NomorLombaModel::periksaIsian(self::individu(['nama' => 'Lompat Jauh', 'jenis_hasil' => 'jarak', 'jumlah_ketinggian' => '99']), self::KU));
+        $data = NomorLombaModel::untukDisimpan(self::individu(['nama' => 'Lompat Jauh', 'jenis_hasil' => 'jarak', 'jumlah_ketinggian' => '6', 'percobaan_ketinggian' => '2']));
+        $this->assertSame([null, null], [$data['jumlah_ketinggian'], $data['percobaan_ketinggian']]);
+
+        $data = NomorLombaModel::untukDisimpan(self::individu($tinggi + ['jumlah_ketinggian' => '6', 'percobaan_ketinggian' => '2', 'jumlah_percobaan' => '4']));
+        $this->assertSame([6, 2, null], [$data['jumlah_ketinggian'], $data['percobaan_ketinggian'], $data['jumlah_percobaan']]);
+        $this->assertSame(['6', '2'], array_values(array_intersect_key(NomorLombaModel::isianDariBaris(['jumlah_ketinggian' => 6, 'percobaan_ketinggian' => 2]), ['jumlah_ketinggian' => 1, 'percobaan_ketinggian' => 1])));
     }
 
     public function testPercobaanKomponenTrilombaJarak(): void
@@ -307,8 +342,8 @@ final class NomorLombaAturanTest extends CIUnitTestCase
         $this->assertFalse(NomorLombaModel::pakaiPercobaan(self::individu($lj)), 'Tanpa daftar komponen tabel.');
 
         $this->assertSame([], NomorLombaModel::periksaIsian(self::individu($lj + ['jumlah_percobaan' => '2']), self::KU, $tabel, $komponen));
-        $this->assertSame(['jumlah_percobaan'], array_keys(NomorLombaModel::periksaIsian(self::individu($lj + ['jumlah_percobaan' => '7']), self::KU, $tabel, $komponen)));
-        $this->assertSame([], NomorLombaModel::periksaIsian(self::individu(['komponen_skor' => 'lari-60', 'jumlah_percobaan' => '7'] + $lj), self::KU, $tabel, $komponen), 'Komponen waktu: isian percobaan diabaikan.');
+        $this->assertSame(['jumlah_percobaan'], array_keys(NomorLombaModel::periksaIsian(self::individu($lj + ['jumlah_percobaan' => '11']), self::KU, $tabel, $komponen)));
+        $this->assertSame([], NomorLombaModel::periksaIsian(self::individu(['komponen_skor' => 'lari-60', 'jumlah_percobaan' => '11'] + $lj), self::KU, $tabel, $komponen), 'Komponen waktu: isian percobaan diabaikan.');
 
         $this->assertSame(2, NomorLombaModel::untukDisimpan(self::individu($lj + ['jumlah_percobaan' => '2']), $komponen)['jumlah_percobaan']);
         $this->assertNull(NomorLombaModel::untukDisimpan(self::individu(['komponen_skor' => 'lari-60', 'jumlah_percobaan' => '2'] + $lj), $komponen)['jumlah_percobaan']);
@@ -383,6 +418,9 @@ final class NomorLombaAturanTest extends CIUnitTestCase
             // F9-09: percobaan hanya untuk jenis hasil jarak; pemecah seri bawaan menyala.
             'jumlah_percobaan' => null,
             'pemecah_seri'     => 1,
+            // F17-49: format Lompat Tinggi hanya untuk Lompat Tinggi.
+            'jumlah_ketinggian'    => null,
+            'percobaan_ketinggian' => null,
             // F11-03: bawaan dilombakan, tanpa batas peserta.
             'tidak_dilombakan'        => 0,
             'alasan_tidak_dilombakan' => null,
@@ -414,6 +452,7 @@ final class NomorLombaAturanTest extends CIUnitTestCase
             'kelompok_umur_id' => '2', 'nama' => 'Formula 1', 'jenis' => 'beregu', 'kategori' => 'putri', 'jenis_hasil' => '', 'cara_start' => '',
             'tabel_skor_id' => '', 'komponen_skor' => '', 'jumlah_inti' => '4', 'batas_anggota' => '', 'regu_maksimal' => '', 'jumlah_putra' => '', 'jumlah_putri' => '',
             'biaya_beregu' => '100000', 'urutan' => '10', 'aktif' => '1', 'jumlah_percobaan' => '', 'pemecah_seri' => '1',
+            'jumlah_ketinggian' => '', 'percobaan_ketinggian' => '',
             'tidak_dilombakan' => '0', 'alasan_tidak_dilombakan' => '', 'peserta_minimal' => '', 'cara_waktu' => 'elektronik', 'berat_alat' => '',
         ], $isian);
 

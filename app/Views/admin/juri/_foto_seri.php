@@ -5,17 +5,21 @@
  * tanpa skrip, tautannya membuka foto di tab baru. Bila `$ubah` mengizinkan,
  * tiap foto punya Ganti dan Hapus. Ganti memakai tombol Ambil foto (kotak
  * `foto_kamera`) dan Pilih dari galeri (kotak `foto`), `_pilih_foto` (F17-34).
+ * Formulir Ganti dan Hapus dikirim ke halaman `$alamat` (Lembar juri atau
+ * Isian wasit, F17-45), supaya akun wasit tidak perlu rute `admin/juri`.
  *
  * @var list<array<string, mixed>> $foto  `FotoLembarJuri::perSeri()[seri]`
  * @var string                     $judul nama heat untuk teks alternatif, misalnya "Seri 2"
  * @var string                     $galeri kunci kelompok foto untuk tombol Sebelumnya/Berikutnya
  * @var Closure|null               $ubah  fn (array $foto): bool, `null` = hanya lihat
+ * @var string|null                $alamat halaman tujuan Ganti dan Hapus: `admin/juri` (bawaan) atau `admin/wasit`
  */
 
 use App\Libraries\Hasil\FotoLembarJuri;
 
 // ikon-sprite: image refresh-cw trash-2 upload
-$ubah ??= null;
+$ubah   ??= null;
+$alamat ??= 'admin/juri';
 ?>
 <?php if ($foto === []) : ?>
     <p class="text-sm text-gray-600" data-foto-kosong>Belum ada foto lembar juri untuk <?= esc(mb_strtolower($judul)) ?>.</p>
@@ -38,14 +42,14 @@ $ubah ??= null;
                 <?php if ($ubah !== null && $ubah($f)) : ?>
                     <details class="mt-1">
                         <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primary-700"><?= ikon('refresh-cw', 'size-4') ?> Ganti<span class="sr-only"> foto <?= $i + 1 ?></span></summary>
-                        <form action="<?= site_url('admin/juri/foto/' . $f['id'] . '/ganti') ?>" method="post" enctype="multipart/form-data" class="mt-1 space-y-2" data-unggah-foto>
+                        <form action="<?= site_url($alamat . '/foto/' . $f['id'] . '/ganti') ?>" method="post" enctype="multipart/form-data" class="mt-1 space-y-2" data-unggah-foto>
                             <?= csrf_field() ?>
                             <?= view('admin/juri/_pilih_foto', ['nama' => 'foto', 'namaKamera' => 'foto_kamera', 'id' => 'ganti-' . $f['id'], 'label' => 'pengganti foto ' . ($i + 1), 'kecil' => true], ['saveData' => false]) ?>
                             <p class="text-xs font-semibold text-primary-800 empty:hidden" role="status" aria-live="polite" data-status-unggah></p>
                             <?= komponen('tombol', ['label' => 'Kirim', 'tipe' => 'submit', 'ukuran' => 'kecil', 'varian' => 'kedua', 'ikon' => 'upload', 'kelas' => 'w-full']) ?>
                         </form>
                     </details>
-                    <form action="<?= site_url('admin/juri/foto/' . $f['id'] . '/hapus') ?>" method="post"
+                    <form action="<?= site_url($alamat . '/foto/' . $f['id'] . '/hapus') ?>" method="post"
                         data-konfirmasi="<?= esc('Foto ' . ($i + 1) . ' ' . $judul . ' akan dihapus dan tidak bisa dikembalikan.', 'attr') ?>"
                         data-konfirmasi-judul="Hapus foto?" data-konfirmasi-tombol="Hapus foto">
                         <?= csrf_field() ?>
