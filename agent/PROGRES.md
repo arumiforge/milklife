@@ -1,10 +1,34 @@
 # Progres
 
-Diperbarui: 10 Desember 2026 (F17-01 sampai F17-56 selesai, terakhir #457, K330–K385; pembersihan dokumen agen K384; deploy Tahap 17 termasuk F17-56 terpasang, K386)
+Diperbarui: 10 Desember 2026 (F17-01 sampai F17-56 selesai, terakhir #457, K330–K385; pembersihan dokumen agen K384; deploy Tahap 17 termasuk F17-56 terpasang, K386; Tahap 18 direncanakan, K387–K394)
 
-Lomba 9–12 Desember 2026 (K186). Selama lomba yang masuk `main` hanya dokumen agen dan pengecualian pemilik; tugas Tahap 17 adalah pengecualian itu.
+Lomba 9–12 Desember 2026 (K186). Selama lomba yang masuk `main` hanya dokumen agen dan pengecualian pemilik; tugas Tahap 17 dan Tahap 18 (K387) adalah pengecualian itu.
 
 ## Sedang berjalan
+
+### Tahap 18 — Panel admin tertata
+
+Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K394). Dikerjakan selama lomba sebagai pengecualian K260; tiap gelombang dipasang begitu hijau dan digabung (K387 butir 4). Paling banyak tiga tugas sejajar per gelombang (K212); gelombang 3 menunggu pemilik menyetujui contoh F18-04.
+
+| Gel. | Tugas | Status | K |
+|---|---|---|---|
+| 1 | [F18-01](tugas/F18-01-perbaikan-cepat-hasil-juri.md) Perbaikan cepat Hasil, juri, dan buku | rencana | K390, K391, K394 |
+| 1 | [F18-02](tugas/F18-02-komponen-bersama-bib.md) Komponen bersama: dropdown, bagian lipat, pilih berkas, angka, Urutkan BIB | rencana | K390, K394 |
+| 1 | [F18-03](tugas/F18-03-perbaikan-kecil-pengaturan.md) Perbaikan kecil Pengaturan | rencana | K394 |
+| 2 | [F18-04](tugas/F18-04-contoh-tampilan-html.md) Contoh tampilan HTML tata letak baru | rencana | K387–K391 |
+| 3 | [F18-05](tugas/F18-05-kerangka-tiga-kolom-laci.md) Kerangka tiga kolom, laci kanan, Panduan, tab bertingkat | rencana | K388, K389 |
+| 3 | [F18-06](tugas/F18-06-bilah-simpan-menempel.md) Bilah simpan menempel (setelah F18-05) | rencana | K391 |
+| 3 | [F18-07](tugas/F18-07-menu-aksi-baris.md) Menu aksi ⋮ (setelah F18-05) | rencana | K391 |
+| 4 | [F18-08](tugas/F18-08-pengaturan-tertata.md) Pengaturan tertata | rencana | K388–K390 |
+| 4 | [F18-09](tugas/F18-09-dokumen-dan-cetak.md) Dokumen & Cetak, Rekap UPP di Hasil | rencana | K390 |
+| 5 | [F18-10](tugas/F18-10-jadwal-pertandingan-ringkas.md) Jadwal pertandingan berfokus ke tabel | rencana | K392 |
+| 5 | [F18-11](tugas/F18-11-heat-dan-isi-hasil.md) Heat dan lintasan, Isi hasil | rencana | K391, K392 |
+| 5 | [F18-12](tugas/F18-12-juri-wasit-daftar-ulang.md) Juri dan wasit, Daftar ulang | rencana | K388, K392 |
+| 6 | [F18-13](tugas/F18-13-tabel-lebar-ramping.md) Tabel lebar ramping | rencana | K391 |
+| 6 | [F18-14](tugas/F18-14-rekap-dan-konten-publik.md) Rekap dan Konten halaman publik | rencana | K389 |
+| 6 | [F18-15](tugas/F18-15-dasbor-menurut-tahap.md) Dasbor menurut tahap acara | rencana | K392 |
+| 7 | [F18-16](tugas/F18-16-ctrl-k-cari-semua.md) Ctrl K mencari semua | rencana | K393 |
+| 7 | [F18-17](tugas/F18-17-panduan-admin-dan-penutupan.md) Panduan admin dan penutupan tahap | rencana | K387 |
 
 ### Tahap 17 — Tambalan selama lomba
 
@@ -44,7 +68,7 @@ Daftar periksa deploy Tahap 17 (PR sampai #455: enam migrasi, `aset:minify`, pcn
 Salin ke satu sesi baru (bila pemilik membawa permintaan baru, atau setelah lomba selesai 12 Desember):
 
 ```
-Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Tanyakan ke pemilik apakah PR yang digabung setelah #457 sudah terpasang dan, bila lomba sudah selesai 12 Desember, apakah langkah setelah lomba (Mode arsip, Ringkasan, Laporan akhir) sudah dikerjakan; bila sudah, centang di PROGRES dan catat temuan staging atau produksi. Lalu tanyakan permintaan berikutnya, rencanakan sebagai tugas (berkas di agent/tugas/, keputusan di agent/KEPUTUSAN.md), dan kerjakan satu tugas satu PR (judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI). Setelah selesai, tampilkan prompt sesi berikutnya dari agent/PROGRES.md.
+Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Kerjakan gelombang Tahap 18 berikutnya yang masih berstatus rencana (mulai gelombang 1: F18-01, F18-02, F18-03, sejajar paling banyak tiga sub-agen, satu tugas satu PR, judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI). Gelombang 3 baru dimulai setelah pemilik menyetujui contoh F18-04. Sebelum mulai, tanyakan ke pemilik apakah PR yang digabung sudah terpasang dan, bila lomba sudah selesai 12 Desember, apakah langkah setelah lomba (Mode arsip, Ringkasan, Laporan akhir) sudah dikerjakan. Setelah selesai, perbarui status di PROGRES dan tampilkan prompt sesi berikutnya.
 ```
 
 ## Menunggu pemilik
