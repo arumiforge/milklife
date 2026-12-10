@@ -46,6 +46,9 @@ $routes->get('hasil/klasemen', 'HasilController::klasemen');
 // Tab klasemen dengan alamat bersih (F15-41), misalnya hasil/klasemen/ku-8-dan-ku-10.
 $routes->get('hasil/klasemen/(ku-[a-z0-9-]+)', 'HasilController::klasemen/$1');
 $routes->get('hasil/klasemen/(pdf|excel)', 'HasilController::unduhKlasemen/$1');
+// Rekap juara 1–3 per kelompok, hanya nomor terbit; unduh semua atau `?kelompok=` (F17-47, K375).
+$routes->get('hasil/rekap-juara', 'RekapJuaraController::index');
+$routes->get('hasil/rekap-juara/(pdf|excel)', 'RekapJuaraController::unduh/$1');
 // ---------- Akhir hasil lomba publik (F8-04, F8-05) ----------
 
 // ---------- Bantuan dan FAQ (F9-04) ----------
@@ -457,6 +460,11 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     // Flyer JPG juara umum dari nomor terbit: semua klasemen (ZIP) atau satu (F14-07, K242).
     $routes->get('klasemen/jpg', 'KlasemenController::jpg');
     $routes->get('klasemen/jpg/(ku-[a-z0-9-]+)', 'KlasemenController::jpg/$1');
+
+    // Rekap juara 1–3 per kelompok klasemen, nama bisa diubah, unduh semua atau `?kelompok=` (F17-47, K375).
+    $routes->get('rekap-juara', 'RekapJuaraController::index');
+    $routes->get('rekap-juara/(pdf|excel)', 'RekapJuaraController::unduh/$1');
+    $routes->post('rekap-juara/nama', 'RekapJuaraController::simpanNama');
 
     // Rekap juara per UPP untuk panitia, termasuk hasil Final belum terbit (F15-17, K276).
     $routes->get('rekap-upp', 'RekapUppController::index');
