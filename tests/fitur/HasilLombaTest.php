@@ -132,6 +132,9 @@ final class HasilLombaTest extends UjiBasisData
         $publik->assertSee('Lari 60 m putra');
         $publik->assertDontSee('Juara I');
         $this->assertSame(1, $this->xpathDari($publik)->query('//table[@data-daftar-juara]//tr[@data-juara="1"]')->length);
+        // K404: prestasi juara di kolom kanan kartu.
+        $this->assertSame(['9,50', '9,40'], array_map(static fn (DOMElement $td): string => trim($td->textContent), iterator_to_array($this->xpathDari($publik)->query('//*[@data-hasil-nomor="' . $nomor . '"]//td[@data-prestasi-juara]'))));
+        $this->assertSame(1, $this->xpathDari($publik)->query('//*[@data-hasil-nomor="' . $nomor . '"]//th[.="Prestasi"]')->length);
         $this->assertSame(site_url('hasil'), $this->xpathDari($publik)->query('//nav//a[normalize-space()="Hasil"]')->item(0)?->getAttribute('href'));
 
         $rinci = $this->get('hasil/' . $nomor);

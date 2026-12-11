@@ -21,8 +21,9 @@
  *   dilombakan**. Nomor komponen Trilomba tidak tampil; juaranya diumumkan
  *   lewat Trilomba gabungan (`HasilLomba::tanpaKomponen()`).
  * - Ringkas (F17-33, K359): tanpa angka dalam kurung di judul KU dan
- *   kelompok kartu, juara berkolom peringkat (angka) | nama | sekolah
- *   (`hasil/_juara_kartu`), garis kartu abu tipis, tombol tanpa ikon.
+ *   kelompok kartu, juara berkolom peringkat (angka) | nama dengan sekolah
+ *   di bawahnya | prestasi (K404, `hasil/_juara_kartu`), garis kartu abu
+ *   tipis, tombol tanpa ikon.
  * - Alamat bersih (F15-41, K307 butir 4): `hasil/ku-10` membuka halaman ini
  *   dengan bagian KU itu sebagai tujuan (`data-tujuan-awal`, dibuka dan
  *   digulir skrip). Chip tetap tautan `#hasil-ku-<id>` tanpa skrip; dengan
