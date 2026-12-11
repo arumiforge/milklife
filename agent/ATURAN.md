@@ -28,6 +28,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Usulan nama sekolah dari pendaftar, diputuskan admin (K99). Nama desa sekaligus untuk sekolah bernama sama (K114).
 - Ofisial: foto wajib (K50); tampil sebaris di bukti (K52, K108). Istilah "ofisial", "nomor atlet (BIB)" di kalimat dan "BIB" di judul kolom tabel, PDF, Excel, videotron, dan flyer (K113, K248; setelah menu Istilah terpasang, mengikuti Pengaturan > Istilah, K273), "pertemuan teknik", "mixed" (K113).
 - NISN yang sudah terdaftar ditolak; perubahan atlet terdaftar lewat admin (K06).
+- Nama atlet, penanggung jawab, dan sekolah disimpan tanpa karakter tak terlihat (word joiner, zero-width space, BOM, soft hyphen, karakter kendali); spasi beruntun jadi satu (K399).
 - Pendaftaran baru masuk hanya bersama bukti transfer, di langkah 5 (K90). Ofisial bisa menambah bukti lewat Cek (K83).
 - Kirim pendaftaran idempoten dengan `kunci_kirim` unik (K118 B2). Galat CSRF terlihat, `regenerate = false` (K118 B1).
 - Turnstile di wizard, Cek Pendaftaran, dan masuk admin; kunci kosong = mati; kunci rahasia tidak pernah di git (K122). Cek Pendaftaran tidak diperiksa lagi 30 menit setelah lolos, selama alamat IP sama dan paling banyak 30 pencarian (K128, K236). Produksi menolak berjalan bila cookie `Secure` atau `forceGlobalSecureRequests` mati (K236).

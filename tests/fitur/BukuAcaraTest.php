@@ -6,6 +6,7 @@ use App\Libraries\HariLomba\PilihanBukuAcara;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\SeriLintasan;
 use App\Libraries\Istilah;
+use App\Libraries\Pendaftaran\Pemeriksa\MasukanPeriksa;
 use App\Libraries\Panel\StatusPembayaran;
 use App\Libraries\Unggahan;
 use App\Models\AdminModel;
@@ -398,6 +399,32 @@ final class BukuAcaraTest extends UjiBasisData
 
         $this->assertSame('BukuAcara_Ramping_20261209-20261210' . substr(BukuAcara::namaBerkas(), strlen('BukuAcara')), BukuAcara::namaBerkas([self::RABU, self::KAMIS], PilihanBukuAcara::ramping()));
         $this->assertSame(BukuAcara::namaBerkas(self::RABU), BukuAcara::namaBerkas([self::RABU], new PilihanBukuAcara()));
+    }
+
+    public function testNamaTanpaKarakterTakTerlihat(): void
+    {
+        // Nama tersalin dari WhatsApp berisi word joiner (U+2060): Courier New tidak
+        // punya hurufnya, mPDF mencetak kotak dan mengulang sebagian nama.
+        $this->siapkanBuku();
+        $atlet = $this->db->table('atlet');
+        $atlet->where('nomor_dada', '2001')->update(['nama' => "\u{2060}ZAHRA NOVIANA PUTRI"]);
+        $atlet->where('nomor_dada', '2002')->update(['nama' => "ZAHRA\u{200B} NOVIANA\u{00A0}PUTRI\u{FEFF}"]);
+        $this->db->table('sekolah')->limit(1)->update(['nama' => "SD\u{00AD} CONTOH\u{200E}"]);
+
+        $migrasi = new App\Database\Migrations\BersihkanKarakterTakTerlihat(Config\Database::forge($this->DBGroup));
+        $migrasi->up();
+        $nama = static fn (string $bib): string => (string) db_connect()->table('atlet')->select('nama')->where('nomor_dada', $bib)->get()->getRow()->nama;
+        $this->assertSame('ZAHRA NOVIANA PUTRI', $nama('2001'));
+        $this->assertSame('ZAHRA NOVIANA PUTRI', $nama('2002'));
+        $this->assertSame(1, $this->db->table('sekolah')->where('nama', 'SD CONTOH')->countAllResults());
+
+        $teks = implode("\n", $this->teksPdf(BukuAcara::pdf((new BukuAcara())->data(), 'a4')['pdf']));
+        $this->assertSame(4, substr_count($teks, 'ZAHRA NOVIANA PUTRI'), 'Dua atlet, dua heat lari dan Frog Jump.');
+        $this->assertStringNotContainsString('PUTRIZAHRA', $teks);
+        $this->assertDoesNotMatchRegularExpression('/\p{Cf}/u', $teks);
+
+        // Isian baru dibersihkan sebelum disimpan.
+        $this->assertSame('ZAHRA NOVIANA PUTRI', MasukanPeriksa::rapikanSpasi("\u{2060}ZAHRA \u{200B} NOVIANA\tPUTRI\u{0007}\u{FEFF} "));
     }
 
     public function testLewatiAcaraYangSudahAdaHasilnya(): void

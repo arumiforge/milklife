@@ -15,8 +15,18 @@ final class MasukanPeriksa
         return is_string($nilai) || is_int($nilai) ? (string) $nilai : '';
     }
 
+    /**
+     * Spasi beruntun jadi satu, tepi dipangkas, dan karakter tak terlihat
+     * dibuang: karakter format Unicode (`\p{Cf}`: word joiner U+2060,
+     * zero-width space U+200B, BOM U+FEFF, soft hyphen, tanda arah) dan
+     * karakter kendali selain spasi. Karakter itu ikut tersalin dari
+     * WhatsApp atau dokumen; Courier New tidak punya hurufnya, sehingga mPDF
+     * mencetak kotak dan mengulang sebagian nama di Buku Acara.
+     */
     public static function rapikanSpasi(string $teks): string
     {
+        $teks = (string) preg_replace('/(?!\s)[\p{Cf}\p{Cc}]/u', '', $teks);
+
         return trim((string) preg_replace('/\s+/u', ' ', $teks));
     }
 
