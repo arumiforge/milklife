@@ -64,7 +64,7 @@ Semua tugas di bawah **selesai**. Berkas tugas di `agent/tugas/F17-*.md`; keputu
 | Sisipan: nama tanpa karakter tak terlihat (kotak dan nama dobel di Buku Acara) | #461 | K399 | `2026-12-11-100000_BersihkanKarakterTakTerlihat` |
 | Sisipan: Tanding ulang Lompat Tinggi untuk prestasi sama di 3 besar | #462 | K400 | `2026-12-11-120000_TambahTandingUlang` |
 | Sisipan: nama tanpa emoji (kotak dan nama dobel di Buku Acara) | #463 | K401 | `2026-12-11-140000_BuangEmojiNama` |
-| Sisipan: kelompok umur Tidak masuk klasemen di Aturan klasemen | #PR | K402 | — |
+| Sisipan: kelompok umur Tidak masuk klasemen di Aturan klasemen | #464 | K402 | — |
 
 ### Deploy Tahap 17
 
