@@ -55,7 +55,8 @@ final class RekapMedaliSekolah
     {
         return self::susun(
             (new HasilLomba($this->db))->juara(false, Klasemen::PERINGKAT_POIN),
-            MetodeKlasemen::susunan($this->db),
+            // Kelompok umur di luar klasemen tetap punya bagian (K402).
+            MetodeKlasemen::susunanRekap($this->db),
             $this->sekolahPeserta(),
             MetodeKlasemen::metode() === Klasemen::POIN,
             MetodeKlasemen::poin(),

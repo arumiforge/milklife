@@ -16,7 +16,9 @@ use App\Libraries\Istilah;
  * - Kontingen = NPSN; pendaftaran tanpa NPSN = kontingen sendiri.
  * - Satu klasemen per kelompok umur. Susunan (`susunan()`) bisa menggabung
  *   beberapa kelompok umur dalam satu klasemen, misalnya KU 8 dan KU 10;
- *   kelompok umur yang tidak masuk susunan tetap punya klasemen sendiri.
+ *   kelompok umur yang tidak masuk susunan tetap punya klasemen sendiri,
+ *   jadi kelompok umur di luar klasemen (K402) dibuang dulu dengan
+ *   `tanpaLuar()`.
  * - Poin tiap baris = daftar poin peringkat 1–8 (bawaan 7-5-4-3-2-1-0-0).
  *   Kolom poin selalu diisi, apa pun metodenya.
  * - Metode **medali** (bawaan, juknis): juara I terbanyak, lalu juara II, lalu
@@ -384,11 +386,13 @@ final class Klasemen
 
     /**
      * Kalimat susunan klasemen untuk halaman, PDF, dan FAQ, misalnya
-     * "Klasemen dihitung per kelompok umur. KU 8 dan KU 10 digabung dalam satu klasemen."
+     * "Klasemen dihitung per kelompok umur. KU 8 dan KU 10 digabung dalam satu
+     * klasemen. KU 6 tidak masuk klasemen."
      *
      * @param list<array{kunci: string, label: string, kelompok_umur_id: list<int>}> $susunan
+     * @param list<string>                                                           $luar    nama kelompok umur di luar klasemen (K402)
      */
-    public static function teksSusunan(array $susunan): string
+    public static function teksSusunan(array $susunan, array $luar = []): string
     {
         $teks = 'Klasemen dihitung per kelompok umur.';
 
@@ -398,7 +402,32 @@ final class Klasemen
             }
         }
 
+        // K402: kelompok umur di luar klasemen.
+        if ($luar !== []) {
+            $teks .= ' ' . self::gabungNama($luar) . ' tidak masuk klasemen.';
+        }
+
         return $teks;
+    }
+
+    /**
+     * Buang baris kelompok umur yang tidak masuk klasemen (K402), murni:
+     * juara sebelum `hitung()` dan nomor belum selesai sebelum `tandaiStatus()`.
+     *
+     * @template T of array<string, mixed>
+     *
+     * @param list<T>   $baris berkunci `kelompok_umur_id`
+     * @param list<int> $luar  `MetodeKlasemen::luar()`
+     *
+     * @return list<T>
+     */
+    public static function tanpaLuar(array $baris, array $luar): array
+    {
+        if ($luar === []) {
+            return $baris;
+        }
+
+        return array_values(array_filter($baris, static fn (array $b): bool => ! in_array((int) ($b['kelompok_umur_id'] ?? 0), $luar, true)));
     }
 
     /**

@@ -909,9 +909,10 @@ final class IsiHalamanDepan
         $juaraUmum = [];
 
         $susunan   = MetodeKlasemen::susunan();
+        $luar      = MetodeKlasemen::luar();
 
-        // Klasemen sementara (F17-10, K337): tiga teratas tanpa sebutan juara umum.
-        foreach (Klasemen::tandaiStatus(Klasemen::hitung($peringkat, MetodeKlasemen::metode(), MetodeKlasemen::poin(), $susunan), $susunan, $hasil->nomorBelumSelesai(), MetodeKlasemen::status()) as $klasemen) {
+        // Klasemen sementara (F17-10, K337): tiga teratas tanpa sebutan juara umum; kelompok umur di luar klasemen tidak dihitung (K402).
+        foreach (Klasemen::tandaiStatus(Klasemen::hitung(Klasemen::tanpaLuar($peringkat, $luar), MetodeKlasemen::metode(), MetodeKlasemen::poin(), $susunan), $susunan, Klasemen::tanpaLuar($hasil->nomorBelumSelesai(), $luar), MetodeKlasemen::status()) as $klasemen) {
             $juaraUmum[] = [
                 'kunci'     => $klasemen['kunci'],
                 'label'     => $klasemen['label'],

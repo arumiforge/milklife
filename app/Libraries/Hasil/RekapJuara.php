@@ -59,7 +59,8 @@ final class RekapJuara
     {
         return self::susun(
             (new HasilLomba($this->db))->juara($hanyaTerbit, self::PERINGKAT),
-            MetodeKlasemen::susunan($this->db),
+            // Kelompok umur di luar klasemen tetap punya bagian (K402).
+            MetodeKlasemen::susunanRekap($this->db),
             self::namaTersimpan(),
         );
     }

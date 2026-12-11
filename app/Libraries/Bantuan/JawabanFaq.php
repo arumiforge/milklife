@@ -165,7 +165,7 @@ final class JawabanFaq
             'daftar_kelompok_umur'    => self::daftarKelompokUmur($isiKu),
             // Biaya hanya dirinci bila panitia menampilkannya di halaman depan (K74, K143).
             'daftar_biaya'            => (bool) setting('HalamanDepan.tampilkan_biaya') ? self::daftarBiaya($isiKu) : self::BIAYA_TERSEMBUNYI,
-            'cara_juara_umum'         => Klasemen::teksSusunan(MetodeKlasemen::susunan()) . ' ' . Klasemen::keterangan(MetodeKlasemen::metode(), MetodeKlasemen::poin()),
+            'cara_juara_umum'         => Klasemen::teksSusunan(MetodeKlasemen::susunan(), MetodeKlasemen::namaLuar()) . ' ' . Klasemen::keterangan(MetodeKlasemen::metode(), MetodeKlasemen::poin()),
         ];
     }
 

@@ -8,13 +8,17 @@ use CodeIgniter\Database\BaseConnection;
  * Pengaturan klasemen juara umum di Pengaturan > Hasil: metode dan poin (F9-11,
  * K140 butir 7a) di `Klasemen.metode` dan `Klasemen.poin`, serta gabungan
  * kelompok umur (F11-02, K172 butir 2) di `Klasemen.gabungan` (JSON daftar
- * gabungan, tiap gabungan berisi id kelompok umur, misalnya `[[1,2]]`).
+ * gabungan, tiap gabungan berisi id kelompok umur, misalnya `[[1,2]]`), dan
+ * kelompok umur yang tidak masuk klasemen (K402) di `Klasemen.luar` (JSON
+ * daftar id, misalnya `[1]`).
  *
  *     MetodeKlasemen::metode();   // 'medali' atau 'poin'
  *     MetodeKlasemen::tampilPoin(); // true hanya pada metode Poin (F17-16, K342)
  *     MetodeKlasemen::poin();     // [7, 5, 4, 3, 2, 1, 0, 0]
  *     MetodeKlasemen::gabungan(); // [[1, 2]]; [] bila kosong atau rusak
- *     MetodeKlasemen::susunan();  // `Klasemen::susunan()` dari tabel kelompok_umur
+ *     MetodeKlasemen::luar();     // [1]: id kelompok umur di luar klasemen (K402)
+ *     MetodeKlasemen::susunan();  // `Klasemen::susunan()` dari tabel kelompok_umur, tanpa yang di luar klasemen
+ *     MetodeKlasemen::susunanRekap(); // sama, ditambah kelompok umur di luar klasemen (Rekap juara)
  *     $galat = MetodeKlasemen::periksa('poin', ['10', '8', '6', '5', '4', '3', '2', '1']); // [] = sah
  */
 final class MetodeKlasemen
@@ -23,6 +27,11 @@ final class MetodeKlasemen
      * Poin satu peringkat paling besar.
      */
     public const POIN_MAKSIMAL = 999;
+
+    /**
+     * Nilai pilihan "Tidak masuk klasemen" di susunan klasemen (K402).
+     */
+    public const LUAR = '0';
 
     public static function metode(): string
     {
@@ -100,44 +109,119 @@ final class MetodeKlasemen
     }
 
     /**
-     * Susunan klasemen dari semua kelompok umur (urutan Pengaturan > Kelompok
-     * umur) dan gabungan tersimpan.
+     * Id kelompok umur yang tidak masuk klasemen (K402). Pengaturan kosong,
+     * rusak, atau bentuk lain = `[]` (semua masuk klasemen).
+     *
+     * @return list<int>
+     */
+    public static function luar(): array
+    {
+        $data = json_decode((string) setting('Klasemen.luar'), true);
+
+        if (! is_array($data)) {
+            return [];
+        }
+
+        $id = array_map('intval', array_filter($data, static fn (mixed $v): bool => is_int($v) || (is_string($v) && ctype_digit($v))));
+
+        return array_values(array_unique(array_filter($id, static fn (int $v): bool => $v > 0)));
+    }
+
+    /**
+     * Nama kelompok umur yang tidak masuk klasemen, urut kelompok umur (K402).
+     *
+     * @return list<string>
+     */
+    public static function namaLuar(?BaseConnection $db = null): array
+    {
+        $luar = self::luar();
+
+        return array_values(array_map(
+            static fn (array $ku): string => $ku['nama'],
+            array_filter(self::kelompokUmur($db), static fn (array $ku): bool => in_array($ku['id'], $luar, true)),
+        ));
+    }
+
+    /**
+     * Susunan klasemen dari semua kelompok umur yang masuk klasemen (urutan
+     * Pengaturan > Kelompok umur) dan gabungan tersimpan. Kelompok umur di
+     * luar klasemen (K402) tidak ikut.
      *
      * @return list<array{kunci: string, label: string, kelompok_umur_id: list<int>}>
      */
     public static function susunan(?BaseConnection $db = null): array
     {
-        $kelompokUmur = array_map(
-            static fn (array $ku): array => ['id' => (int) $ku['id'], 'nama' => (string) $ku['nama']],
-            ($db ?? db_connect())->table('kelompok_umur')->select('id, nama')->orderBy('urutan')->orderBy('id')->get()->getResultArray(),
-        );
+        $luar = self::luar();
 
-        return Klasemen::susunan($kelompokUmur, self::gabungan());
+        return Klasemen::susunan(
+            array_values(array_filter(self::kelompokUmur($db), static fn (array $ku): bool => ! in_array($ku['id'], $luar, true))),
+            self::gabungan(),
+        );
     }
 
     /**
-     * Periksa isian gabungan: nomor klasemen per kelompok umur (`[id => '1', …]`).
-     * Kelompok umur bernomor sama digabung dalam satu klasemen. Hasil `galat`
-     * berkunci `klasemen_<id>`; `gabungan` siap disimpan (hanya yang berisi dua
-     * kelompok umur atau lebih).
+     * Susunan untuk Rekap juara dan rekap medali per sekolah: seperti
+     * `susunan()`, ditambah kelompok umur di luar klasemen (K402) sebagai
+     * bagian sendiri, karena juara nomornya tetap dicatat.
+     *
+     * @return list<array{kunci: string, label: string, kelompok_umur_id: list<int>}>
+     */
+    public static function susunanRekap(?BaseConnection $db = null): array
+    {
+        $luar = self::luar();
+
+        return Klasemen::susunan(
+            self::kelompokUmur($db),
+            array_values(array_map(
+                static fn (array $g): array => array_values(array_diff($g, $luar)),
+                self::gabungan(),
+            )),
+        );
+    }
+
+    /**
+     * @return list<array{id: int, nama: string}> urutan Pengaturan > Kelompok umur
+     */
+    private static function kelompokUmur(?BaseConnection $db): array
+    {
+        return array_map(
+            static fn (array $ku): array => ['id' => (int) $ku['id'], 'nama' => (string) $ku['nama']],
+            ($db ?? db_connect())->table('kelompok_umur')->select('id, nama')->orderBy('urutan')->orderBy('id')->get()->getResultArray(),
+        );
+    }
+
+    /**
+     * Periksa isian gabungan: nomor klasemen per kelompok umur (`[id => '1', …]`),
+     * atau `LUAR` ('0') untuk kelompok umur yang tidak masuk klasemen (K402).
+     * Kelompok umur bernomor sama digabung dalam satu klasemen; paling tidak
+     * satu kelompok umur harus masuk klasemen. Hasil `galat` berkunci
+     * `klasemen_<id>`; `gabungan` siap disimpan (hanya yang berisi dua
+     * kelompok umur atau lebih), `luar` daftar id di luar klasemen.
      *
      * @param array<int|string, mixed> $isian
      * @param list<int>                $idKelompokUmur semua id kelompok umur
      *
-     * @return array{galat: array<string, string>, gabungan: list<list<int>>}
+     * @return array{galat: array<string, string>, gabungan: list<list<int>>, luar: list<int>}
      */
     public static function periksaGabungan(array $isian, array $idKelompokUmur): array
     {
         $galat  = [];
         $nomor  = [];
+        $luar   = [];
         $jumlah = count($idKelompokUmur);
 
         foreach ($idKelompokUmur as $id) {
             $nilai = $isian[$id] ?? null;
             $teks  = is_scalar($nilai) ? trim((string) $nilai) : '';
 
+            if ($teks === self::LUAR) {
+                $luar[] = $id;
+
+                continue;
+            }
+
             if (preg_match('/^\d{1,3}$/', $teks) !== 1 || (int) $teks < 1 || (int) $teks > $jumlah) {
-                $galat['klasemen_' . $id] = 'Pilih klasemen 1 sampai ' . $jumlah . '.';
+                $galat['klasemen_' . $id] = 'Pilih klasemen 1 sampai ' . $jumlah . ', atau Tidak masuk klasemen.';
 
                 continue;
             }
@@ -145,12 +229,25 @@ final class MetodeKlasemen
             $nomor[(int) $teks][] = $id;
         }
 
+        if ($galat === [] && $idKelompokUmur !== [] && $nomor === []) {
+            $galat['klasemen_' . $idKelompokUmur[0]] = 'Paling tidak satu kelompok umur harus masuk klasemen.';
+        }
+
         ksort($nomor);
 
         return [
             'galat'    => $galat,
             'gabungan' => $galat === [] ? array_values(array_filter($nomor, static fn (array $a): bool => count($a) > 1)) : [],
+            'luar'     => $galat === [] ? $luar : [],
         ];
+    }
+
+    /**
+     * @param list<int> $luar hasil `periksaGabungan()`
+     */
+    public static function simpanLuar(array $luar): void
+    {
+        setting('Klasemen.luar', json_encode(array_values($luar)));
     }
 
     /**

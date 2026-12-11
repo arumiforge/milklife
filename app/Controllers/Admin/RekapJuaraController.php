@@ -91,7 +91,7 @@ class RekapJuaraController extends BaseController
     public function simpanNama(): RedirectResponse
     {
         $isian   = $this->request->getPost('nama');
-        $periksa = RekapJuara::periksaNama(is_array($isian) ? $isian : [], MetodeKlasemen::susunan(), RekapJuara::namaTersimpan());
+        $periksa = RekapJuara::periksaNama(is_array($isian) ? $isian : [], MetodeKlasemen::susunanRekap(), RekapJuara::namaTersimpan());
 
         if ($periksa['galat'] !== []) {
             return redirect()->to('admin/rekap-juara')->withInput()->with('galat', $periksa['galat'])

@@ -75,7 +75,7 @@ final class UnduhanKlasemen
             'klasemen'   => $this->klasemen,
             'publik'     => $this->publik,
             'poin'       => MetodeKlasemen::tampilPoin(),
-            'keterangan' => Klasemen::teksSusunan(MetodeKlasemen::susunan()) . ' ' . Klasemen::keterangan(MetodeKlasemen::metode(), MetodeKlasemen::poin()),
+            'keterangan' => Klasemen::teksSusunan(MetodeKlasemen::susunan(), MetodeKlasemen::namaLuar()) . ' ' . Klasemen::keterangan(MetodeKlasemen::metode(), MetodeKlasemen::poin()),
         ], ['saveData' => false]);
     }
 

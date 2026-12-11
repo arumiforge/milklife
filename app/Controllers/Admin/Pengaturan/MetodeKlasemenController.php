@@ -19,8 +19,9 @@ use CodeIgniter\HTTP\ResponseInterface;
  *   7-5-4-3-2-1-0-0). Disimpan di `Klasemen.metode` dan `Klasemen.poin`.
  * - Susunan klasemen: setiap kelompok umur diberi nomor klasemen; kelompok
  *   umur bernomor sama digabung (misalnya KU 8 dan KU 10). Disimpan di
- *   `Klasemen.gabungan`. Bila isian `klasemen` tidak dikirim, gabungan lama
- *   tidak berubah.
+ *   `Klasemen.gabungan`. Pilihan **Tidak masuk klasemen** (K402) mengeluarkan
+ *   kelompok umur dari klasemen (`Klasemen.luar`); juaranya tetap di Rekap
+ *   juara. Bila isian `klasemen` tidak dikirim, gabungan lama tidak berubah.
  *
  * - Isi dokumen hasil (F17-27, K351): tanda CR dan teks "Peringkat gabungan
  *   semua heat" di dokumen (`DokumenHasil`, `DokumenHasil.*`).
@@ -58,12 +59,14 @@ class MetodeKlasemenController extends BaseController
         $galat    = MetodeKlasemen::periksa($metode, $poin);
         $isianKu  = $this->request->getPost('klasemen');
         $gabungan = null;
+        $luar     = null;
         $nomor    = self::nomorKlasemen(MetodeKlasemen::susunan());
 
         if (is_array($isianKu)) {
             $periksa  = MetodeKlasemen::periksaGabungan($isianKu, array_keys($nomor));
             $galat   += $periksa['galat'];
             $gabungan = $periksa['gabungan'];
+            $luar     = $periksa['luar'];
 
             foreach (array_keys($nomor) as $id) {
                 $nomor[$id] = is_scalar($isianKu[$id] ?? null) ? trim((string) $isianKu[$id]) : '';
@@ -74,7 +77,7 @@ class MetodeKlasemenController extends BaseController
             return $this->tampilkan($metode, $poin, $nomor, $galat);
         }
 
-        $lama = ['metode' => MetodeKlasemen::metode(), 'poin' => MetodeKlasemen::poin(), 'gabungan' => (string) json_encode(MetodeKlasemen::susunan()), 'status' => MetodeKlasemen::status()] + self::sakelarDokumen();
+        $lama = self::ringkasan();
 
         MetodeKlasemen::simpan($metode, $poin);
 
@@ -86,12 +89,16 @@ class MetodeKlasemenController extends BaseController
             MetodeKlasemen::simpanGabungan($gabungan);
         }
 
+        if ($luar !== null) {
+            MetodeKlasemen::simpanLuar($luar);
+        }
+
         // Isi dokumen hasil (F17-27, K351); hanya bila bagiannya ikut terkirim.
         if ($this->request->getPost('dokumen') === '1') {
             DokumenHasil::simpan($this->request->getPost('tanda_rekor') === '1', $this->request->getPost('teks_gabungan') === '1');
         }
 
-        $baru = ['metode' => MetodeKlasemen::metode(), 'poin' => MetodeKlasemen::poin(), 'gabungan' => (string) json_encode(MetodeKlasemen::susunan()), 'status' => MetodeKlasemen::status()] + self::sakelarDokumen();
+        $baru = self::ringkasan();
 
         return redirect()->to('admin/pengaturan/hasil')->with('pesan_jendela', JendelaPesan::simpan(
             'Pengaturan hasil disimpan',
@@ -99,6 +106,7 @@ class MetodeKlasemenController extends BaseController
                 'metode'   => ['Metode klasemen', Klasemen::METODE],
                 'poin'     => 'Poin per peringkat',
                 'gabungan' => ['Gabungan kelompok umur di klasemen', 'ringkas'],
+                'luar'     => 'Tidak masuk klasemen',
                 'status'   => ['Status klasemen', Klasemen::STATUS],
                 'tanda_rekor'   => ['Tanda CR di dokumen', self::NYALA],
                 'teks_gabungan' => ['Teks peringkat gabungan di dokumen', self::NYALA],
@@ -108,7 +116,26 @@ class MetodeKlasemenController extends BaseController
     }
 
     /**
-     * Nomor klasemen (mulai 1) per id kelompok umur, urut kelompok umur.
+     * Pengaturan tersimpan untuk jendela perubahan.
+     *
+     * @return array<string, mixed>
+     */
+    private static function ringkasan(): array
+    {
+        $luar = MetodeKlasemen::namaLuar();
+
+        return [
+            'metode'   => MetodeKlasemen::metode(),
+            'poin'     => MetodeKlasemen::poin(),
+            'gabungan' => (string) json_encode(MetodeKlasemen::gabungan()),
+            'luar'     => $luar === [] ? 'Tidak ada' : implode(', ', $luar),
+            'status'   => MetodeKlasemen::status(),
+        ] + self::sakelarDokumen();
+    }
+
+    /**
+     * Nomor klasemen (mulai 1) per id kelompok umur, urut kelompok umur;
+     * `MetodeKlasemen::LUAR` untuk kelompok umur di luar klasemen (K402).
      *
      * @param list<array{kunci: string, label: string, kelompok_umur_id: list<int>}> $susunan
      *
@@ -125,9 +152,10 @@ class MetodeKlasemenController extends BaseController
         }
 
         $urut = [];
+        $luar = MetodeKlasemen::luar();
 
         foreach (self::kelompokUmur() as $id => $nama) {
-            $urut[$id] = $nomor[$id] ?? '';
+            $urut[$id] = in_array($id, $luar, true) ? MetodeKlasemen::LUAR : ($nomor[$id] ?? '');
         }
 
         return $urut;
@@ -154,10 +182,11 @@ class MetodeKlasemenController extends BaseController
             'kelompokUmur' => self::kelompokUmur(),
             'nomor'        => $nomor,
             'susunan'      => MetodeKlasemen::susunan(),
+            'namaLuar'     => MetodeKlasemen::namaLuar(),
             'galat'        => $galat,
             // Status klasemen dan nomor yang belum selesai (F17-10, K337).
             'status'       => $this->statusKiriman() ?? MetodeKlasemen::status(),
-            'belum'        => (new HasilLomba())->nomorBelumSelesai(),
+            'belum'        => Klasemen::tanpaLuar((new HasilLomba())->nomorBelumSelesai(), MetodeKlasemen::luar()),
             'dokumen'      => [
                 'tanda_rekor'   => $this->request->getPost('dokumen') === '1' ? $this->request->getPost('tanda_rekor') === '1' : DokumenHasil::tandaRekor(),
                 'teks_gabungan' => $this->request->getPost('dokumen') === '1' ? $this->request->getPost('teks_gabungan') === '1' : DokumenHasil::teksGabungan(),

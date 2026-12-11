@@ -226,10 +226,38 @@ final class HasilKlasemenTest extends CIUnitTestCase
 
     public function testPeriksaIsianGabungan(): void
     {
-        $this->assertSame(['galat' => [], 'gabungan' => [[1, 2]]], MetodeKlasemen::periksaGabungan([1 => '1', 2 => '1', 3 => '3', 4 => '4'], [1, 2, 3, 4]));
-        $this->assertSame(['galat' => [], 'gabungan' => [[2, 4], [1, 3]]], MetodeKlasemen::periksaGabungan([1 => '3', 2 => '2', 3 => '3', 4 => '2'], [1, 2, 3, 4]));
-        $this->assertSame(['galat' => [], 'gabungan' => []], MetodeKlasemen::periksaGabungan([1 => '1', 2 => '2'], [1, 2]));
+        $this->assertSame(['galat' => [], 'gabungan' => [[1, 2]], 'luar' => []], MetodeKlasemen::periksaGabungan([1 => '1', 2 => '1', 3 => '3', 4 => '4'], [1, 2, 3, 4]));
+        $this->assertSame(['galat' => [], 'gabungan' => [[2, 4], [1, 3]], 'luar' => []], MetodeKlasemen::periksaGabungan([1 => '3', 2 => '2', 3 => '3', 4 => '2'], [1, 2, 3, 4]));
+        $this->assertSame(['galat' => [], 'gabungan' => [], 'luar' => []], MetodeKlasemen::periksaGabungan([1 => '1', 2 => '2'], [1, 2]));
         $this->assertSame(['klasemen_2', 'klasemen_3'], array_keys(MetodeKlasemen::periksaGabungan([1 => '1', 2 => '5', 3 => 'x'], [1, 2, 3])['galat']));
+
+        // K402: Tidak masuk klasemen ('0'); paling tidak satu kelompok umur tetap masuk.
+        $this->assertSame(['galat' => [], 'gabungan' => [[2, 3]], 'luar' => [1, 4]], MetodeKlasemen::periksaGabungan([1 => '0', 2 => '2', 3 => '2', 4 => '0'], [1, 2, 3, 4]));
+        $semuaLuar = MetodeKlasemen::periksaGabungan([1 => '0', 2 => '0'], [1, 2]);
+        $this->assertSame(['klasemen_1' => 'Paling tidak satu kelompok umur harus masuk klasemen.'], $semuaLuar['galat']);
+        $this->assertSame([], $semuaLuar['luar']);
+    }
+
+    public function testKelompokUmurLuarKlasemen(): void
+    {
+        // K402: KU 8 di luar klasemen; juara dan nomor belum selesainya tidak dihitung.
+        $juara = [
+            ['peringkat' => 1, 'kelompok_umur_id' => 1, 'kelompok_umur' => 'KU 8', 'sekolah' => 'SD A', 'npsn' => '1', 'pendaftaran_id' => 1],
+            ['peringkat' => 1, 'kelompok_umur_id' => 2, 'kelompok_umur' => 'KU 10', 'sekolah' => 'SD B', 'npsn' => '2', 'pendaftaran_id' => 2],
+        ];
+        $susunan = Klasemen::susunan(array_slice(self::daftarKu(), 1));
+        $this->assertSame([$juara[1]], Klasemen::tanpaLuar($juara, [1]));
+        $this->assertSame($juara, Klasemen::tanpaLuar($juara, []));
+        $klasemen = Klasemen::hitung(Klasemen::tanpaLuar($juara, [1]), Klasemen::MEDALI, Klasemen::POIN_BAWAAN, $susunan);
+        $this->assertSame(['ku-2'], array_keys($klasemen));
+        // Nomor KU 8 yang belum selesai tidak menahan klasemen sementara.
+        $status = Klasemen::tandaiStatus($klasemen, $susunan, Klasemen::tanpaLuar([['kelompok_umur_id' => 1, 'kelompok_umur' => 'KU 8']], [1]));
+        $this->assertFalse($status['ku-2']['sementara']);
+        $this->assertSame(1, $status['ku-2']['baris'][0]['juara_umum']);
+        $this->assertSame(
+            'Klasemen dihitung per kelompok umur. KU 8 tidak masuk klasemen.',
+            Klasemen::teksSusunan($susunan, ['KU 8']),
+        );
     }
 
     public function testKeteranganMengikutiMetode(): void
