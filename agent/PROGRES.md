@@ -66,6 +66,7 @@ Semua tugas di bawah **selesai**. Berkas tugas di `agent/tugas/F17-*.md`; keputu
 | Sisipan: nama tanpa emoji (kotak dan nama dobel di Buku Acara) | #463 | K401 | `2026-12-11-140000_BuangEmojiNama` |
 | Sisipan: kelompok umur Tidak masuk klasemen di Aturan klasemen | #464 | K402 | — |
 | Sisipan: videotron tanpa "Heat 1" untuk babak satu heat | #465 | K403 | — |
+| Sisipan: prestasi juara di kartu halaman Hasil | #466 | K404 | — |
 
 ### Deploy Tahap 17
 
