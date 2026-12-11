@@ -5,6 +5,7 @@ use App\Libraries\Flyer\FlyerDitolak;
 use App\Libraries\Flyer\UnduhanFlyer;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\Klasemen;
+use App\Libraries\Hasil\RekapJuara;
 use App\Libraries\Hasil\UnduhanKlasemen;
 use App\Libraries\IsiHalamanDepan;
 use App\Libraries\Istilah;
@@ -216,6 +217,71 @@ final class KlasemenSekolahTest extends UjiBasisData
 
         $this->get('hasil/klasemen')->assertOK();
         $this->bukaSebagaiAdmin('admin/pengaturan/hasil')->assertOK();
+    }
+
+    public function testKelompokUmurTidakMasukKlasemen(): void
+    {
+        // K402: KU 12 tidak masuk klasemen; juaranya tetap di Rekap juara.
+        $this->siapkanJuara();
+        $ku10  = $this->idInduk['ku10'];
+        $ku12  = $this->idInduk['ku12'];
+        $c     = $this->buatPendaftaranPanel(['sekolah' => ['npsn' => '99999916', 'nama' => 'SD KARANGAN KETIGA'], 'atlet' => [$this->atletPanel(['ku' => 'ku12', 'tanggal_lahir' => '2015-05-01', 'nomor' => ['lari60putraKu12']])]]);
+        (new StatusPembayaran())->tandaiLunas($c['id']);
+        $hasil = new HasilLomba();
+        $babak = $hasil->tambahBabak($this->idInduk['lari60putraKu12'], 'Final', true, 'semua')['id'];
+        $id    = (int) $this->db->table('hasil')->where('babak_id', $babak)->get()->getRow()->id;
+        $this->assertSame([], $hasil->simpanHasil($babak, [$id => ['prestasi' => '9,10', 'peringkat' => '1']]));
+        $hasil->terbitkan($this->idInduk['lari60putraKu12'], true);
+        $this->assertSame(['ku-' . $ku10, 'ku-' . $ku12], array_keys($hasil->klasemen(true)));
+
+        // Pilihan ada di setiap kelompok umur.
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/hasil'));
+        $this->assertSame(1, $x->query('//select[@id="klasemen_' . $ku12 . '"]/option[@value="0"][.="Tidak masuk klasemen"]')->length);
+
+        $nomor = [];
+        $lain  = 1;
+
+        foreach ($this->db->table('kelompok_umur')->select('id')->get()->getResultArray() as $ku) {
+            $nomor[(int) $ku['id']] = (int) $ku['id'] === $ku12 ? '0' : (string) $lain++;
+        }
+
+        $simpan = $this->kirimSebagaiAdmin('admin/pengaturan/hasil', ['metode' => 'medali', 'poin' => ['7', '5', '4', '3', '2', '1', '0', '0'], 'klasemen' => $nomor]);
+        $simpan->assertRedirectTo(site_url('admin/pengaturan/hasil'));
+        $this->assertSame([$ku12], json_decode((string) setting('Klasemen.luar'), true));
+        $this->assertSame([], json_decode((string) setting('Klasemen.gabungan'), true));
+
+        // Klasemen tanpa KU 12 di semua tampilan.
+        $this->assertSame(['ku-' . $ku10], array_keys($hasil->klasemen(true)));
+        $this->assertSame(['ku-' . $ku10], array_keys($hasil->klasemen()));
+        $teks = 'KU 12 tidak masuk klasemen.';
+        $this->bukaSebagaiAdmin('admin/klasemen')->assertSee($teks);
+        $this->assertStringNotContainsString('SD KARANGAN KETIGA', $this->bukaSebagaiAdmin('admin/klasemen')->getBody());
+        $this->assertStringNotContainsString('SD KARANGAN KETIGA', (string) $this->get('hasil/klasemen')->getBody());
+        $this->assertStringContainsString($teks, (new UnduhanKlasemen($hasil->klasemen(true), true))->html());
+        $this->assertStringContainsString($teks, (new JawabanFaq())->teks('{cara_juara_umum}'));
+        $this->assertSame(['KU 10'], array_column((new IsiHalamanDepan())->hasilTerbaru()['juara_umum'], 'label'));
+
+        // Pengaturan menampilkan pilihan tersimpan dan ringkasannya.
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan/hasil'));
+        $this->assertSame(1, $x->query('//select[@id="klasemen_' . $ku12 . '"]/option[@value="0"][@selected]')->length);
+        $this->assertSame('Tidak masuk klasemen: KU 12.', trim((string) $x->query('//*[@data-ringkasan-luar]')->item(0)?->textContent));
+
+        // Rekap juara tetap memuat KU 12.
+        $rekap = array_column((new RekapJuara())->data(true), null, 'label');
+        $this->assertArrayHasKey('KU 12', $rekap);
+        $this->assertSame('SD KARANGAN KETIGA', $rekap['KU 12']['nomor'][0]['baris'][0]['sekolah']);
+
+        // Semua kelompok umur di luar klasemen ditolak; pengaturan lama tetap.
+        $salah = $this->kirimSebagaiAdmin('admin/pengaturan/hasil', ['metode' => 'medali', 'poin' => ['7', '5', '4', '3', '2', '1', '0', '0'], 'klasemen' => array_map(static fn (): string => '0', $nomor)]);
+        $salah->assertOK();
+        $salah->assertSee('Paling tidak satu kelompok umur harus masuk klasemen.');
+        $this->assertSame([$ku12], json_decode((string) setting('Klasemen.luar'), true));
+
+        // Masuk lagi: klasemen KU 12 kembali.
+        $nomor[$ku12] = (string) $lain;
+        $this->kirimSebagaiAdmin('admin/pengaturan/hasil', ['metode' => 'medali', 'poin' => ['7', '5', '4', '3', '2', '1', '0', '0'], 'klasemen' => $nomor])->assertRedirectTo(site_url('admin/pengaturan/hasil'));
+        $this->assertSame([], json_decode((string) setting('Klasemen.luar'), true));
+        $this->assertSame(['ku-' . $ku10, 'ku-' . $ku12], array_keys($hasil->klasemen(true)));
     }
 
     public function testKlasemenKosong(): void

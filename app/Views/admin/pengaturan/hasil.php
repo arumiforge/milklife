@@ -2,7 +2,8 @@
 /**
  * Pengaturan > Hasil (F9-11, F11-02): metode klasemen juara umum, poin per
  * peringkat, dan susunan klasemen per kelompok umur (nomor klasemen per
- * kelompok umur; nomor sama = digabung), dan isi dokumen hasil (tanda CR
+ * kelompok umur; nomor sama = digabung; atau Tidak masuk klasemen, K402),
+ * dan isi dokumen hasil (tanda CR
  * dan teks peringkat gabungan, F17-27), tata letak `admin_tw`. Data dari
  * `MetodeKlasemenController`.
  *
@@ -10,8 +11,9 @@
  * @var string                $metode `Klasemen::MEDALI` atau `Klasemen::POIN` (tersimpan atau yang baru dipilih)
  * @var list<string>          $poin   poin peringkat 1–8 (tersimpan atau yang baru diketik)
  * @var array<int, string>    $kelompokUmur id => nama kelompok umur, urut
- * @var array<int, string>    $nomor        id kelompok umur => nomor klasemen (tersimpan atau yang baru dipilih)
+ * @var array<int, string>    $nomor        id kelompok umur => nomor klasemen atau `MetodeKlasemen::LUAR` (tersimpan atau yang baru dipilih)
  * @var list<array{kunci: string, label: string, kelompok_umur_id: list<int>}> $susunan susunan tersimpan
+ * @var list<string>          $namaLuar     kelompok umur yang tersimpan di luar klasemen (K402)
  * @var string                $status `Klasemen::STATUS` (F17-10, K337)
  * @var list<array<string, mixed>> $belum `HasilLomba::nomorBelumSelesai()`
  * @var array<string, string> $galat  `metode`, `poin`, `poin_<n>`, atau `klasemen_<id>` => pesan
@@ -139,6 +141,7 @@ $kartu = kelas_kartu();
             <p class="mb-4 mt-1 text-sm text-gray-600" id="susunan-bantuan">
                 Setiap kelompok umur punya klasemen sendiri. Untuk menggabung beberapa kelompok umur dalam satu klasemen, pilih nomor klasemen yang sama,
                 misalnya KU 8 dan KU 10 sama-sama Klasemen 1. Kontingen tetap dihitung per sekolah (NPSN).
+                Pilih <strong class="font-semibold text-gray-900">Tidak masuk klasemen</strong> untuk kelompok umur yang tidak diperebutkan juara umumnya; juara nomornya tetap tampil di hasil dan Rekap juara.
             </p>
             <?php if ($kelompokUmur === []) : ?>
                 <p class="text-sm text-gray-700" id="susunan-kosong">
@@ -155,6 +158,7 @@ $kartu = kelas_kartu();
                                 <?php for ($n = 1; $n <= count($kelompokUmur); $n++) : ?>
                                     <option value="<?= $n ?>"<?= ($nomor[$id] ?? '') === (string) $n ? ' selected' : '' ?>>Klasemen <?= $n ?></option>
                                 <?php endfor ?>
+                                <option value="<?= MetodeKlasemen::LUAR ?>"<?= ($nomor[$id] ?? '') === MetodeKlasemen::LUAR ? ' selected' : '' ?>>Tidak masuk klasemen</option>
                             </select>
                             <?php if (isset($galat[$kotak])) : ?>
                                 <p id="<?= $kotak ?>-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galat[$kotak]) ?></p>
@@ -164,6 +168,9 @@ $kartu = kelas_kartu();
                 </div>
                 <p class="mt-4 text-sm text-gray-900" data-ringkasan-susunan>
                     Berlaku sekarang (<?= count($susunan) ?> klasemen): <?= esc(implode('; ', array_column($susunan, 'label'))) ?>.
+                    <?php if ($namaLuar !== []) : ?>
+                        <span data-ringkasan-luar>Tidak masuk klasemen: <?= esc(Klasemen::gabungNama($namaLuar)) ?>.</span>
+                    <?php endif ?>
                 </p>
             <?php endif ?>
         </section>

@@ -30,6 +30,12 @@ class Klasemen extends BaseConfig
     public string $gabungan = '[]';
 
     /**
+     * Kelompok umur yang tidak masuk klasemen (K402), JSON daftar id
+     * (misalnya `[1]`). Juaranya tetap di Rekap juara. Kosong = semua masuk.
+     */
+    public string $luar = '[]';
+
+    /**
      * Status klasemen (F17-10, K337): `otomatis` (bawaan; final setelah semua
      * nomor yang dilombakan di klasemen itu punya hasil Final terbit),
      * `sementara` (ditahan sementara), atau `final` (difinalkan admin lebih

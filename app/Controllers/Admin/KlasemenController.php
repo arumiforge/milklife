@@ -25,7 +25,8 @@ class KlasemenController extends BaseController
     public function index(): string
     {
         // Sekali baca peringkat 1–8 Final (sama dengan `HasilLomba::klasemen()`).
-        $juara  = (new HasilLomba())->juara(false, Klasemen::PERINGKAT_POIN);
+        // Kelompok umur di luar klasemen tidak dihitung (K402).
+        $juara  = Klasemen::tanpaLuar((new HasilLomba())->juara(false, Klasemen::PERINGKAT_POIN), MetodeKlasemen::luar());
         $metode = MetodeKlasemen::metode();
         $poin    = MetodeKlasemen::poin();
         $susunan = MetodeKlasemen::susunan();
@@ -33,7 +34,7 @@ class KlasemenController extends BaseController
         return view('admin/hasil/klasemen', [
             'klasemen'    => Klasemen::hitung($juara, $metode, $poin, $susunan),
             'metode'      => $metode,
-            'keterangan'  => Klasemen::teksSusunan($susunan) . ' ' . Klasemen::keterangan($metode, $poin),
+            'keterangan'  => Klasemen::teksSusunan($susunan, MetodeKlasemen::namaLuar()) . ' ' . Klasemen::keterangan($metode, $poin),
             'belumTerbit' => count(array_unique(array_column(array_filter($juara, static fn (array $j): bool => ! $j['terbit'] && ($metode === Klasemen::POIN || $j['peringkat'] <= 3)), 'nomor_id'))),
         ]);
     }

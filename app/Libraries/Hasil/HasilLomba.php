@@ -1499,7 +1499,8 @@ final class HasilLomba
     /**
      * Klasemen sekolah per kelompok umur memakai metode, poin, dan gabungan
      * kelompok umur dari Pengaturan > Hasil (F9-11, F11-02): `Klasemen::hitung()`
-     * atas peringkat 1–8 babak Final.
+     * atas peringkat 1–8 babak Final. Kelompok umur di luar klasemen (K402)
+     * tidak dihitung dan nomornya tidak menahan klasemen sementara.
      * Dipakai halaman klasemen admin dan publik, unduhan, dan videotron.
      *
      * @return array<string, array<string, mixed>>
@@ -1507,12 +1508,13 @@ final class HasilLomba
     public function klasemen(bool $hanyaTerbit = false): array
     {
         $susunan = MetodeKlasemen::susunan($this->db);
+        $luar    = MetodeKlasemen::luar();
 
         // Klasemen sementara sampai semua nomornya selesai, tanpa juara umum (F17-10, K337).
         return Klasemen::tandaiStatus(
-            Klasemen::hitung($this->juara($hanyaTerbit, Klasemen::PERINGKAT_POIN), MetodeKlasemen::metode(), MetodeKlasemen::poin(), $susunan),
+            Klasemen::hitung(Klasemen::tanpaLuar($this->juara($hanyaTerbit, Klasemen::PERINGKAT_POIN), $luar), MetodeKlasemen::metode(), MetodeKlasemen::poin(), $susunan),
             $susunan,
-            $this->nomorBelumSelesai(),
+            Klasemen::tanpaLuar($this->nomorBelumSelesai(), $luar),
             MetodeKlasemen::status(),
         );
     }
