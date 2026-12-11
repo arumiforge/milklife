@@ -65,7 +65,7 @@ Semua tugas di bawah **selesai**. Berkas tugas di `agent/tugas/F17-*.md`; keputu
 | Sisipan: Tanding ulang Lompat Tinggi untuk prestasi sama di 3 besar | #462 | K400 | `2026-12-11-120000_TambahTandingUlang` |
 | Sisipan: nama tanpa emoji (kotak dan nama dobel di Buku Acara) | #463 | K401 | `2026-12-11-140000_BuangEmojiNama` |
 | Sisipan: kelompok umur Tidak masuk klasemen di Aturan klasemen | #464 | K402 | — |
-| Sisipan: videotron tanpa "Heat 1" untuk babak satu heat | #PR | K403 | — |
+| Sisipan: videotron tanpa "Heat 1" untuk babak satu heat | #465 | K403 | — |
 
 ### Deploy Tahap 17
 
