@@ -889,8 +889,8 @@ final class TampilanVideotron
     /**
      * Judul dan kepala tampilan satu acara: "101 · Lari 60 m putra · KU 10 ·
      * Final · Heat 2". Kelompok untuk Start bersama yang dibagi; tanpa heat
-     * untuk satu daftar (Lapangan, Start bersama satu kelompok) dan untuk
-     * peringkat gabungan. Nama nomor, kelompok umur, babak, Heat, dan
+     * untuk satu daftar (Lapangan, Start bersama satu kelompok), babak yang
+     * hanya satu heat (K403), dan peringkat gabungan. Nama nomor, kelompok umur, babak, Heat, dan
      * Kelompok memakai istilah (F15-13).
      *
      * `judul_slide`: `$awal` + nomor + kategori + KU + babak tanpa heat (K296).
@@ -905,7 +905,8 @@ final class TampilanVideotron
         $jumlah = (int) ($babak['jumlah_seri'] ?? 0);
         $sub    = Istilah::babak((string) $babak['nama']);
 
-        if ($seri !== null && ($babak['aturan']['lintasan'] || $jumlah > 1)) {
+        // Babak satu heat tanpa "Heat 1" (K403); belum dibagi: heat 2 dan seterusnya tetap ditulis.
+        if ($seri !== null && ($jumlah > 1 || ($babak['aturan']['lintasan'] && $jumlah === 0 && $seri > 1))) {
             $sub .= ' · ' . CaraStart::label($babak['aturan']['lintasan'] ? PapanVideotron::SEBUTAN_HEAT : 'Kelompok') . ' ' . $seri;
         } elseif ($seri === null && $jumlah > 1) {
             $sub .= ' · Gabungan';
@@ -1184,7 +1185,8 @@ final class TampilanVideotron
 
     /**
      * Tautan Daftar atlet satu acara: per heat (Heat dan lintasan), per
-     * kelompok (Start bersama yang dibagi), atau satu daftar.
+     * kelompok (Start bersama yang dibagi), atau satu daftar ("Daftar atlet",
+     * juga untuk babak yang hanya satu heat, K403).
      *
      * @param array<string, mixed> $i `infoBabak()`
      *
@@ -1196,7 +1198,7 @@ final class TampilanVideotron
 
         foreach ($i['seri'] as $s => $n) {
             $alamat = 'layar/atlet/' . $babakId . '/' . $s;
-            array_push($tautan, ...($i['satu_daftar']
+            array_push($tautan, ...($i['satu_daftar'] || count($i['seri']) === 1
                 ? self::tautanHalaman('Daftar atlet', $alamat, $n)
                 : self::tautanHalaman(CaraStart::label($i['sebutan']) . ' ' . $s, $alamat, $n, true)));
         }

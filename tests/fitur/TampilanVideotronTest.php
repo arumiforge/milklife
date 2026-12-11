@@ -127,8 +127,9 @@ final class TampilanVideotronTest extends UjiBasisData
             [['Hasil ' . mb_strtolower($heat) . ' 1', 'layar/hasil/' . $babak['penyisihan'] . '/1/1'], ['Hasil ' . mb_strtolower($heat) . ' 2', 'layar/hasil/' . $babak['penyisihan'] . '/2/1'], ['Hasil gabungan', 'layar/hasil/' . $babak['penyisihan'] . '/gabungan/1']],
             $this->tautanGrup($x, $babak['penyisihan'], 'hasil'),
         );
-        // Final belum dibagi: tautan tetap ada (perkiraan satu heat), juga sebelum dikunci.
-        $this->assertSame([[$heat . ' 1', 'layar/atlet/' . $babak['final'] . '/1/1']], $this->tautanGrup($x, $babak['final'], 'atlet'));
+        // Final belum dibagi: tautan tetap ada (perkiraan satu heat), juga sebelum dikunci;
+        // satu heat cukup "Daftar atlet" tanpa "Heat 1" (K403).
+        $this->assertSame([['Daftar atlet', 'layar/atlet/' . $babak['final'] . '/1/1']], $this->tautanGrup($x, $babak['final'], 'atlet'));
         // Final satu heat: cukup "Hasil" (F17-33, K359).
         $this->assertSame([['Hasil', 'layar/hasil/' . $babak['final'] . '/gabungan/1']], $this->tautanGrup($x, $babak['final'], 'hasil'));
         $this->assertSame(TampilanVideotron::BELUM_ATLET, $this->dataTampilan('atlet/' . $babak['final'] . '/1/1')['kosong']);
@@ -877,6 +878,28 @@ final class TampilanVideotronTest extends UjiBasisData
      *
      * @return array{nomor: int, penyisihan: int, final: int}
      */
+    public function testBabakSatuHeatTanpaHeat(): void
+    {
+        // K403: Final dibagi satu heat dan dikunci: judul, slide, dan tautan tanpa "Heat 1".
+        $babak = $this->siapkanBabak();
+        setting('Videotron.tampil', true);
+        $seri = new SeriLintasan();
+        $seri->bagiOtomatis($babak['final'], ['jumlah_seri' => 1, 'benih' => 7]);
+        $this->assertNull($seri->kunci($babak['final'], true));
+
+        $data = $this->dataTampilan('atlet/' . $babak['final'] . '/1/1');
+        $this->assertSame(Istilah::web('final'), $data['kepala']['sub']);
+        $this->assertSame(Istilah::web('final'), $data['start'][0]['babak']);
+        $this->assertStringNotContainsString(Istilah::web('heat'), $data['judul']);
+
+        $x = $this->xpathDari($this->get('layar'));
+        $this->assertSame([['Daftar atlet', 'layar/atlet/' . $babak['final'] . '/1/1']], $this->tautanGrup($x, $babak['final'], 'atlet'));
+        $this->assertSame([['Hasil', 'layar/hasil/' . $babak['final'] . '/gabungan/1']], $this->tautanGrup($x, $babak['final'], 'hasil'));
+
+        // Penyisihan dua heat tetap menulis heatnya.
+        $this->assertSame(Istilah::web('penyisihan') . ' · ' . Istilah::web('heat') . ' 2', $this->dataTampilan('atlet/' . $babak['penyisihan'] . '/2/1')['kepala']['sub']);
+    }
+
     private function siapkanBabak(): array
     {
         $atlet = [];
