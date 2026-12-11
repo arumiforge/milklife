@@ -63,7 +63,7 @@ Semua tugas di bawah **selesai**. Berkas tugas di `agent/tugas/F17-*.md`; keputu
 | [F17-56](tugas/F17-56-rekap-medali-sekolah.md) Rekap perolehan medali per sekolah (tab Per sekolah di Rekap juara, hanya panel) | #457 | K385 | — |
 | Sisipan: nama tanpa karakter tak terlihat (kotak dan nama dobel di Buku Acara) | #461 | K399 | `2026-12-11-100000_BersihkanKarakterTakTerlihat` |
 | Sisipan: Tanding ulang Lompat Tinggi untuk prestasi sama di 3 besar | #462 | K400 | `2026-12-11-120000_TambahTandingUlang` |
-| Sisipan: nama tanpa emoji (kotak dan nama dobel di Buku Acara) | #PR | K401 | `2026-12-11-140000_BuangEmojiNama` |
+| Sisipan: nama tanpa emoji (kotak dan nama dobel di Buku Acara) | #463 | K401 | `2026-12-11-140000_BuangEmojiNama` |
 
 ### Deploy Tahap 17
 
