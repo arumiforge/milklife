@@ -59,6 +59,10 @@ final class UrutPeringkatTest extends CIUnitTestCase
 
         $this->assertSame($harap, $usul['peringkat']);
         $this->assertEqualsCanonicalizing($c['sama'], $usul['sama']);
+        // Tanding ulang Lompat Tinggi (K400): baris yang boleh diberi urutan tanding ulang.
+        if (array_key_exists('ulang', $c)) {
+            $this->assertEqualsCanonicalizing($c['ulang'], $usul['ulang']);
+        }
     }
 
     /**

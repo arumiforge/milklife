@@ -55,7 +55,7 @@ final class IsianWasit
     /**
      * Kunci kiriman per baris selain kotak lapangan.
      */
-    private const KUNCI_ISIAN = ['prestasi', 'percobaan', 'komponen', 'keterangan', 'versi', 'angin', 'ketinggian', 'ketinggian_sel'];
+    private const KUNCI_ISIAN = ['prestasi', 'percobaan', 'komponen', 'keterangan', 'versi', 'angin', 'ketinggian', 'ketinggian_sel', 'tanding_ulang'];
 
     /**
      * Sebutan di pesan galat `HasilLomba::uraiAngkaLapangan()` yang berbeda di isian wasit.

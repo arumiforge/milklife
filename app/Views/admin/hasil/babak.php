@@ -270,6 +270,19 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                         <p class="min-w-0 flex-1 text-sm font-semibold text-gray-700 data-[keadaan=peringatan]:text-yellow-800" role="status" aria-live="polite" data-status-peringkat data-keadaan="awal"></p>
                     </div>
                 <?php endif ?>
+                <?php
+                // Tanding ulang Lompat Tinggi (K400): baris yang sama di peringkat 1–3 per heat, atau yang sudah terisi.
+                $ulangAdmin = [];
+                if ($tinggi) {
+                    $perHeat = [];
+                    foreach ($hasil as $h) {
+                        $perHeat[(int) ($h['seri'] ?? 0)][$h['id']] = $h;
+                    }
+                    foreach ($perHeat as $barisHeat) {
+                        $ulangAdmin += array_flip(UrutPeringkat::usul($barisHeat, JenisHasil::JARAK)['ulang']);
+                    }
+                }
+                ?>
                 <div class="relative overflow-x-auto rounded-xl border border-gray-200">
                     <table class="w-full text-left text-sm text-gray-700">
                         <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
@@ -319,6 +332,14 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                         <?php // Versi baris (F9-09): simpanan ditolak bila baris ini sudah diubah di Isian wasit sejak halaman dibuka. ?>
                                         <input type="hidden" name="hasil[<?= $h['id'] ?>][versi]" value="<?= $h['versi'] ?>">
                                         <p class="mt-1 flex items-start gap-1 rounded bg-yellow-100 px-1.5 py-0.5 text-xs font-semibold text-yellow-900" data-tanda-sama hidden><?= ikon('triangle-alert', 'mt-px size-3.5 shrink-0') ?><span><?= esc(UrutPeringkat::TANDA_SAMA) ?></span></p>
+                                        <?php if (isset($ulangAdmin[$h['id']]) || ($h['tanding_ulang'] ?? null) !== null) : ?>
+                                            <?php // Tanding ulang (K400): urutan hasil tanding ulang, 1 = terbaik; peringkat yang sama dihitung ulang saat disimpan. ?>
+                                            <div class="mt-2 flex items-center gap-2" data-tanding-ulang>
+                                                <label class="text-xs font-semibold text-gray-700" for="<?= $id ?>-tanding_ulang">Tanding ulang</label>
+                                                <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" class="kotak-angka-lapangan block w-12 rounded-lg border border-gray-300 bg-white p-1.5 text-center text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm" id="<?= $id ?>-tanding_ulang" name="hasil[<?= $h['id'] ?>][tanding_ulang]" data-kotak="tanding_ulang" placeholder="–"
+                                                    value="<?= esc($nilai($h, 'tanding_ulang', ($h['tanding_ulang'] ?? null) === null ? '' : (string) $h['tanding_ulang']), 'attr') ?>" title="Urutan hasil tanding ulang di antara atlet yang sama di 3 besar: 1 untuk yang terbaik">
+                                            </div>
+                                        <?php endif ?>
                                     </td>
                                     <?php if ($multi) : ?>
                                         <?php foreach ($komponen as $i => $k) : ?>

@@ -352,6 +352,8 @@ final class MigrasiStrukturTest extends UjiBasisData
             'seperseribu'      => ['int unsigned', true, null],
             // F15-14: tanda O/X/P Lompat Tinggi.
             'ketinggian'       => ['text', true, null],
+            // K400: urutan tanding ulang Lompat Tinggi di 3 besar.
+            'tanding_ulang'    => ['tinyint unsigned', true, null],
             'keterangan'       => ['varchar(3)', true, null],
             // F11-05: pasal diskualifikasi.
             'pasal'            => ['varchar(12)', true, null],

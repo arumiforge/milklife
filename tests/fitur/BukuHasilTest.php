@@ -184,6 +184,11 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertStringContainsString('Ketinggian (cm) 1/2', $html);
         $this->assertStringContainsString('Ketinggian (cm) 2/2', $html);
         $this->assertSame(1, substr_count($html, 'data-kolom-terbaik'));
+        // K400: kolom Tanding ulang hanya bila ada baris yang terisi.
+        $this->assertStringNotContainsString('data-kolom-tanding-ulang', $this->htmlBabak($tinggi));
+        $ulang                      = $tinggi;
+        $ulang['baris'][0]['ulang'] = '1';
+        $this->assertMatchesRegularExpression('/data-kolom-tanding-ulang>Tanding ulang<\/th>.*<td>1\.05m<\/td>\s*<td>1<\/td>\s*<td>1<\/td>/s', $this->htmlBabak($ulang));
 
         $hasil  = new HasilLomba();
         $nomorT = (array) $hasil->nomor($this->idInduk['turbo']);
@@ -194,6 +199,12 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertSame(['O', 'XO', 'XXX'], array_slice($lembar[1], $awal, 3));
         $terbaik = (new UnduhanHasil($nomorT, $hasil->semuaBabak($nomorT), false, false, null, true))->excel()->lembar()->getSheet(0)->toArray();
         $this->assertNotContains('100', $terbaik[0]);
+        $this->assertNotContains('Tanding ulang', $lembar[0]);
+        $this->db->table('hasil')->where('id', $hasil->semuaBabak($nomorT)[0]['hasil'][0]['id'])->update(['tanding_ulang' => 1]);
+        $lembar = (new UnduhanHasil($nomorT, $hasil->semuaBabak($nomorT)))->excel()->lembar()->getSheet(0)->toArray();
+        $kolomU = array_search('Tanding ulang', $lembar[0], true);
+        $this->assertIsInt($kolomU);
+        $this->assertSame('1', (string) $lembar[1][$kolomU]);
 
         // Tabel hasil biasa di web: tanda tiap ketinggian sebaris di bawah nama.
         $biasa = view('hasil/_tabel_tw', ['nomor' => $nomorT, 'babak' => $hasil->semuaBabak($nomorT)[0]]);

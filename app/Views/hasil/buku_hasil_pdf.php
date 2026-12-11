@@ -14,6 +14,7 @@
  * - `tinggi`: satu daftar, lalu tabel Lompat Tinggi (K377): kolom tiap
  *   ketinggian (judul cm) berisi tanda O/X, lalu terbaik dan peringkat;
  *   ketinggian yang tidak muat (`$perBaris`) bersambung di tabel berikutnya.
+ *   Kolom Tanding ulang (K400) sebelum peringkat bila ada baris yang terisi.
  * - `multi` (Trilomba): Trilomba utuh satu tabel sebaris per atlet
  *   (`satu_tabel`, F17-21, K346: prestasi dan poin tiap komponen, total);
  *   selain itu, dan unduhan nomor biasa, tabel tiap komponen dengan poin,
@@ -162,6 +163,8 @@ $blok = static function (int $baris) use (&$ke, $awal, $kepala): string {
         // lalu terbaik dan peringkat di potongan terakhir; ketinggian yang tidak muat sebaris pindah ke tabel berikutnya.
         $potongan = array_chunk($b['ketinggian'], $perBaris);
         $akhir    = count($potongan) - 1;
+        // Tanding ulang (K400): kolom hanya bila ada yang terisi.
+        $adaUlang = array_filter(array_column($b['baris'], 'ulang'), static fn ($u): bool => $u !== '') !== [];
         ?>
         <?php foreach ($potongan as $p => $tinggi) : ?>
             <?= $blok(BukuHasil::barisCetak($b['baris'])) ?>
@@ -173,6 +176,7 @@ $blok = static function (int $baris) use (&$ke, $awal, $kepala): string {
                         <?php foreach ($tinggi as $cm) : ?><th width="13mm" class="coba"><?= $cm ?></th><?php endforeach ?>
                         <?php if ($p === $akhir) : ?>
                             <th width="<?= BukuHasil::lebarKolom($b['prestasi'], 18) ?>mm" data-kolom-terbaik><?= esc($b['prestasi']) ?></th>
+                            <?php if ($adaUlang) : ?><th width="18mm" data-kolom-tanding-ulang>Tanding ulang</th><?php endif ?>
                             <th width="<?= $lebarPl ?>mm"><?= esc($peringkat) ?></th>
                         <?php endif ?>
                     </tr>
@@ -184,6 +188,7 @@ $blok = static function (int $baris) use (&$ke, $awal, $kepala): string {
                             <?php foreach ($tinggi as $cm) : ?><td class="coba"><?= esc($r['tinggi'][$cm] ?? '') ?></td><?php endforeach ?>
                             <?php if ($p === $akhir) : ?>
                                 <td><?= esc($r['prestasi']) ?></td>
+                                <?php if ($adaUlang) : ?><td><?= $r['ulang'] === '' ? '' : esc($r['ulang']) ?></td><?php endif ?>
                                 <td><?= $r['pl'] ?? '--' ?></td>
                             <?php endif ?>
                         </tr>

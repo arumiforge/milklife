@@ -77,7 +77,7 @@ $bib  = $beregu ? null : [$lap('bib'), $muat($lap('bib'), 14), true];
 // Kolom: [judul, lebar mm (null = sisa), rata tengah].
 // Lompat Tinggi (F17-49, K377): kelompok kolom per ketinggian (kepala cm dari
 // babak, atau kosong untuk ditulis juri) berisi kotak percobaan kosong, lalu
-// Terbaik, Peringkat, dan Ket.; ketinggian yang tidak muat lebar kertas
+// Terbaik, TU (tanding ulang, K400), Peringkat, dan Ket.; ketinggian yang tidak muat lebar kertas
 // bersambung di tabel berikutnya.
 $tinggi = LompatTinggi::adalah($nomor);
 $cobaT  = $tinggi ? LompatTinggi::percobaanKetinggian($nomor) : 0;
@@ -88,7 +88,9 @@ if ($tinggi) {
     $coba       = 0;
     $peringkat  = $lap('peringkat');
     $awalT      = $tata === CaraStart::BERSAMA ? ['No', 10] : ($tata === CaraStart::LINTASAN && $lintasan ? [CaraStart::singkat('Lintasan', 'laporan'), $muat(CaraStart::singkat('Lintasan', 'laporan'), 13)] : [$urut, $muat($urut, 11)]);
-    $akhirT     = [['Terbaik', 18], [$peringkat, $muat($peringkat, 12)], ['Ket.', 12]];
+    // TU = urutan tanding ulang untuk prestasi sama di peringkat 1–3 (K400), ditulis
+    // tangan; judul pendek supaya banyak ketinggian sebaris tetap (catatan di bawah tabel).
+    $akhirT     = [['Terbaik', 18], ['TU', 9], [$peringkat, $muat($peringkat, 12)], ['Ket.', 12]];
     // Kotak percobaan 6 mm; nama paling sempit 42 mm; lebar isi dari kertasnya (mendatar 277 mm untuk A4, K382).
     $sisaT      = ($lebarIsi ?? LembarJuri::LEBAR_ISI_MM) - $awalT[1] - ($bib[1] ?? 0) - 42 - array_sum(array_column($akhirT, 1));
     $perPotong  = max(1, intdiv($sisaT, $cobaT * LembarJuri::KOTAK_TINGGI_MM));
@@ -192,6 +194,7 @@ $ttd   = '<table class="ttd"><tr><td width="50%">Juri: ______________________</t
                             <?php endforeach ?>
                             <?php if ($akhir) : ?>
                                 <td class="kotak tengah"><?= esc((string) $p['prestasi_teks']) ?></td>
+                                <td class="kotak tengah" data-tanding-ulang><?= ($p['tanding_ulang'] ?? null) === null ? '' : (int) $p['tanding_ulang'] ?></td>
                                 <td class="kotak tengah"><?= $p['peringkat'] === null ? '' : (int) $p['peringkat'] ?></td>
                                 <td class="kotak tengah"><?= esc(Istilah::kode((string) ($p['keterangan'] ?? ''), 'laporan')) ?></td>
                             <?php endif ?>
@@ -200,6 +203,7 @@ $ttd   = '<table class="ttd"><tr><td width="50%">Juri: ______________________</t
                 </tbody>
             </table>
         <?php endforeach ?>
+        <p class="kecil" data-catatan-tanding-ulang>TU = urutan tanding ulang (1 terbaik, lalu 2, 3), hanya bila prestasi sama di peringkat 1–3.</p>
         <?php $pertama = false ?>
         <?php continue ?>
     <?php endif ?>

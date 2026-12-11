@@ -360,8 +360,8 @@ final class LembarJuri
             $baris['pasal'] = is_string($isian['pasal']) ? $isian['pasal'] : '';
         }
 
-        // Hasil lapangan apa adanya (F12-02, K197).
-        foreach (['peringkat', 'urutan_tiba', 'lintasan'] as $kotak) {
+        // Hasil lapangan apa adanya (F12-02, K197); tanding ulang Lompat Tinggi (K400).
+        foreach (['peringkat', 'urutan_tiba', 'lintasan', 'tanding_ulang'] as $kotak) {
             if (is_string($isian[$kotak] ?? null)) {
                 $baris[$kotak] = $isian[$kotak];
             }
@@ -412,6 +412,7 @@ final class LembarJuri
             'peringkat'   => $h['peringkat'] === null ? '' : (string) $h['peringkat'],
             'urutan_tiba' => $h['urutan_tiba'] === null ? '' : (string) $h['urutan_tiba'],
             'lintasan'    => $h['lintasan'] === null ? '' : (string) $h['lintasan'],
+            'tanding_ulang' => ($h['tanding_ulang'] ?? null) === null ? '' : (string) $h['tanding_ulang'],
             'prestasi'   => (string) $h['prestasi_teks'],
             // Total poin multi-lomba untuk tombol Isi peringkat dari prestasi (F15-27).
             'nilai'      => $h['prestasi'],
