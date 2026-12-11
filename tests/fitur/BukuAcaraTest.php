@@ -427,6 +427,38 @@ final class BukuAcaraTest extends UjiBasisData
         $this->assertSame('ZAHRA NOVIANA PUTRI', MasukanPeriksa::rapikanSpasi("\u{2060}ZAHRA \u{200B} NOVIANA\tPUTRI\u{0007}\u{FEFF} "));
     }
 
+    public function testNamaTanpaEmoji(): void
+    {
+        // K401: emoji juga tidak punya huruf di Courier New; gejalanya sama dengan K399.
+        $this->siapkanBuku();
+        $atlet = $this->db->table('atlet');
+        $atlet->where('nomor_dada', '2001')->update(['nama' => 'ZAHRA 😍 NOVIANA PUTRI ❤️']);
+        $atlet->where('nomor_dada', '2002')->update(['nama' => "👍🏽ZAHRA NOVIANA\u{200D}🌸 PUTRI 🇮🇩"]);
+        $this->db->table('sekolah')->limit(1)->update(['nama' => 'SD CONTOH ★']);
+        $this->db->table('penanggung_jawab')->limit(1)->update(['nama' => '🙏']);
+
+        $migrasi = new App\Database\Migrations\BuangEmojiNama(Config\Database::forge($this->DBGroup));
+        $migrasi->up();
+        $nama = static fn (string $bib): string => (string) db_connect()->table('atlet')->select('nama')->where('nomor_dada', $bib)->get()->getRow()->nama;
+        $this->assertSame('ZAHRA NOVIANA PUTRI', $nama('2001'));
+        $this->assertSame('ZAHRA NOVIANA PUTRI', $nama('2002'));
+        $this->assertSame(1, $this->db->table('sekolah')->where('nama', 'SD CONTOH')->countAllResults());
+        // Nama yang hanya emoji tidak dikosongkan.
+        $this->assertSame(1, $this->db->table('penanggung_jawab')->where('nama', '🙏')->countAllResults());
+
+        $teks = implode("\n", $this->teksPdf(BukuAcara::pdf((new BukuAcara())->data(), 'a4')['pdf']));
+        $this->assertSame(4, substr_count($teks, 'ZAHRA NOVIANA PUTRI'), 'Dua atlet, dua heat lari dan Frog Jump.');
+        $this->assertStringNotContainsString('PUTRIZAHRA', $teks);
+        $this->assertDoesNotMatchRegularExpression('/\p{Extended_Pictographic}/u', $teks);
+
+        // Isian baru dibersihkan; huruf beraksen, angka, dan tanda baca tetap.
+        $this->assertSame('ZAHRA NOVIANA PUTRI', MasukanPeriksa::rapikanSpasi('ZAHRA ✨ NOVIANA PUTRI 👨‍👩‍👧'));
+        // Keycap 1️⃣ menyisakan angkanya.
+        $this->assertSame('KELAS 1', MasukanPeriksa::rapikanSpasi('KELAS 1️⃣'));
+        $this->assertSame("JOSÉ O'NEIL-ÑUÑEZ, S.PD 2", MasukanPeriksa::rapikanSpasi("JOSÉ O'NEIL-ÑUÑEZ, S.PD 2"));
+        $this->assertSame('SD NEGERI 1 #2', MasukanPeriksa::rapikanSpasi('SD NEGERI 1 #2'));
+    }
+
     public function testLewatiAcaraYangSudahAdaHasilnya(): void
     {
         $this->siapkanBuku();
