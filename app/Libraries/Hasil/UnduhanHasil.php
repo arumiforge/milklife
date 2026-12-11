@@ -24,7 +24,8 @@ use App\Libraries\Panel\EksporExcel;
  * dan pasal bila ada; CR di kolom tanpa judul tepat setelah prestasi, hanya
  * di lembar babak yang punya rekor (F15-25, K297, K298). Lompat Tinggi
  * (F17-49, K377): satu kolom per ketinggian (judul cm, isi tanda O/X)
- * sebelum prestasi terbaik, kecuali unduhan hasil terbaik.
+ * sebelum prestasi terbaik, kecuali unduhan hasil terbaik; kolom Tanding
+ * ulang (K400) sesudah prestasi bila ada baris babak itu yang terisi.
  *
  * Pilihan **gabungan saja** (F17-18, K343, panel): babak yang dibagi
  * beberapa heat atau kelompok hanya dicetak satu tabel hasil gabungan semua
@@ -276,7 +277,13 @@ final class UnduhanHasil
                 $kolomB = self::sisipSebelum($kolomB, 'prestasi', array_combine(array_map(static fn (int $cm): string => 'tinggi_' . $cm, $tinggi), array_map(static fn (int $cm): string => (string) $cm, $tinggi)));
             }
 
+            // Tanding ulang Lompat Tinggi (K400): hanya bila ada yang terisi di babak ini.
+            if (array_filter(array_column($b['hasil'], 'tanding_ulang')) !== []) {
+                $kolomB = self::sisipSetelah($kolomB, 'prestasi', ['tanding_ulang' => ['judul' => 'Tanding ulang', 'jenis' => 'angka']]);
+            }
+
             $lembar = (new EksporExcel(DaftarPeserta::judulLembar(Istilah::babak($b['nama'], 'laporan'), $pakai), $kolomB))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + self::kolomTinggi($h, $tinggi) + [
+                'tanding_ulang' => $h['tanding_ulang'] ?? null,
                 'acara'      => $b['nomor_acara'] ?? null,
                 'peringkat'  => $h['peringkat'],
                 'pl_heat'    => $plHeat === null ? null : ($plHeat[$h['id']] ?? null),

@@ -515,6 +515,8 @@ final class HasilLomba
                 'angin_percobaan' => $anginCoba ? Angin::bacaPercobaan($b['angin_percobaan'] ?? null) : null,
                 'angin_teks'      => $anginCoba ? Angin::teks(Angin::bacaPercobaan($b['angin_percobaan'] ?? null), max($jumlahP, count($percobaan ?? []))) : [],
                 'ketinggian'      => $tinggi ? LompatTinggi::baca($b['ketinggian'] ?? null) : null,
+                // Urutan tanding ulang Lompat Tinggi untuk prestasi sama di peringkat 1–3 (K400).
+                'tanding_ulang'   => $tinggi && isset($b['tanding_ulang']) ? (int) $b['tanding_ulang'] : null,
                 'seperseribu'    => $ribu,
                 'prestasi_isian' => $ribu !== null ? Prestasi::tulisSeperseribu($ribu) : $teks,
                 'versi'          => (int) ($b['versi'] ?? 0),
@@ -1144,8 +1146,10 @@ final class HasilLomba
             $kini    = [];
             $ubah    = [];
             $bentrok = [];
+            // Tanding ulang Lompat Tinggi yang berubah (K400): peringkat kelompok samanya dihitung ulang.
+            $ulang = false;
 
-            foreach ($this->db->table('hasil')->select('id, prestasi, rincian, percobaan, angin_percobaan, seperseribu, ketinggian, keterangan, pasal, peringkat, urutan_tiba, lintasan, versi')->where('babak_id', $babakId)->get()->getResultArray() as $h) {
+            foreach ($this->db->table('hasil')->select('id, prestasi, rincian, percobaan, angin_percobaan, seperseribu, ketinggian, tanding_ulang, keterangan, pasal, peringkat, urutan_tiba, lintasan, versi')->where('babak_id', $babakId)->get()->getResultArray() as $h) {
                 $kini[(int) $h['id']] = $h;
             }
 
@@ -1194,6 +1198,7 @@ final class HasilLomba
                 }
 
                 $ubah[$id] = $data + ['versi' => (int) $lama['versi'] + 1];
+                $ulang     = $ulang || (array_key_exists('tanding_ulang', $data) && self::berubah($lama, ['tanding_ulang' => $data['tanding_ulang']]));
             }
 
             if ($bentrok !== []) {
@@ -1207,7 +1212,7 @@ final class HasilLomba
             if ($otomatis) {
                 $this->tulisPeringkatGabungan($babakId, $nomor);
             } elseif ($lompat) {
-                $this->isiPeringkatTinggi($babakId, $nomor, array_keys($siap));
+                $this->isiPeringkatTinggi($babakId, $nomor, array_keys($siap), $ulang);
             }
 
             return [];
@@ -1329,10 +1334,15 @@ final class HasilLomba
      * diisi wasit tetap (K299). Tanpa lompatan berhasil, DNS, dan NM tanpa
      * peringkat.
      *
+     * Tanding ulang (K400): bila urutan tanding ulang berubah (`$ulang`),
+     * peringkat semua baris yang sama di peringkat 1–3 ditulis ulang dari
+     * hitung mundur dan tanding ulang. Tanding ulang di baris yang tidak lagi
+     * sama di 1–3 dikosongkan.
+     *
      * @param array<string, mixed> $nomor `nomor()`
      * @param list<int>            $ids   id hasil yang disimpan
      */
-    private function isiPeringkatTinggi(int $babakId, array $nomor, array $ids): void
+    private function isiPeringkatTinggi(int $babakId, array $nomor, array $ids, bool $ulang = false): void
     {
         $disimpan = array_flip($ids);
         $kelompok = [];
@@ -1342,11 +1352,25 @@ final class HasilLomba
         }
 
         foreach ($kelompok as $baris) {
-            $usul = UrutPeringkat::usul($baris, JenisHasil::JARAK)['peringkat'];
+            $hitung = UrutPeringkat::usul($baris, JenisHasil::JARAK);
+            $usul   = $hitung['peringkat'];
+            $boleh  = array_flip($hitung['ulang']);
 
             foreach ($baris as $id => $h) {
-                if (isset($disimpan[$id]) && $h['peringkat'] === null && ($usul[$id] ?? null) !== null) {
-                    $this->db->table('hasil')->where('id', $id)->set('versi', 'versi + 1', false)->update(['peringkat' => $usul[$id]]);
+                $data = [];
+
+                if (! isset($boleh[$id]) && $h['tanding_ulang'] !== null) {
+                    $data['tanding_ulang'] = null;
+                }
+
+                $tulis = (isset($disimpan[$id]) && $h['peringkat'] === null) || ($ulang && isset($boleh[$id]));
+
+                if ($tulis && ($usul[$id] ?? null) !== null && $usul[$id] !== $h['peringkat']) {
+                    $data['peringkat'] = $usul[$id];
+                }
+
+                if ($data !== []) {
+                    $this->db->table('hasil')->where('id', $id)->set('versi', 'versi + 1', false)->update($data);
                 }
             }
         }
@@ -1578,7 +1602,7 @@ final class HasilLomba
      * @param array<string, mixed>                      $baris     isian baris
      * @param list<int>                                 $tinggi    daftar ketinggian babak (Lompat Tinggi, F15-14)
      *
-     * @return array{data: array{prestasi: int|null, rincian: string|null, percobaan: string|null, seperseribu: int|null, keterangan: string|null, pasal?: string|null, angin_percobaan?: string|null, ketinggian?: string|null}, percobaan: bool}|array{galat: string}
+     * @return array{data: array{prestasi: int|null, rincian: string|null, percobaan: string|null, seperseribu: int|null, keterangan: string|null, pasal?: string|null, angin_percobaan?: string|null, ketinggian?: string|null, tanding_ulang?: int|null}, percobaan: bool}|array{galat: string}
      */
     private function uraiBaris(array $nomor, array $barisSkor, array $baris, array $tinggi = []): array
     {
@@ -1702,6 +1726,17 @@ final class HasilLomba
 
         if ($tanda !== null) {
             $data['ketinggian'] = LompatTinggi::tulis($tanda);
+        }
+
+        // Tanding ulang Lompat Tinggi (K400), hanya bila dikirim: urutan 1 = terbaik.
+        if ($lompat && array_key_exists('tanding_ulang', $baris)) {
+            $teks = is_scalar($baris['tanding_ulang']) ? trim((string) $baris['tanding_ulang']) : '';
+
+            if ($teks !== '' && preg_match('/^[1-9]$/D', $teks) !== 1) {
+                return ['galat' => 'Tanding ulang "' . $teks . '" belum benar. Tulis urutan hasil tanding ulang: 1 untuk yang terbaik, lalu 2, 3.'];
+            }
+
+            $data['tanding_ulang'] = $teks === '' || Peringkat::tanpaPeringkat($keterangan) ? null : (int) $teks;
         }
 
         return ['data' => $data, 'percobaan' => $adaCoba];

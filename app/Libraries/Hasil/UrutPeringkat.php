@@ -24,7 +24,12 @@ namespace App\Libraries\Hasil;
  *   yang kosong, berperingkat sama;
  * - Lompat Tinggi (baris dengan kunci `ketinggian`, K377): hitung mundur,
  *   yaitu best, lalu gagal paling sedikit di best, lalu total gagal paling
- *   sedikit (`LompatTinggi::ukuran()`); yang masih sama berperingkat sama;
+ *   sedikit (`LompatTinggi::ukuran()`); yang masih sama berperingkat sama,
+ *   kecuali di peringkat 1–3: bila semua baris yang sama itu punya urutan
+ *   **tanding ulang** (`tanding_ulang`, 1 = terbaik, K400), diurutkan
+ *   menurutnya seperti Kedatangan; tanding ulang yang sama tetap sama.
+ *   Baris yang boleh diberi tanding ulang (sama di 1–3 sebelum tanding
+ *   ulang) ada di `ulang`;
  * - prestasi sama di nomor lain berperingkat sama (1, 2, 2, 4).
  * Baris yang berbagi peringkat usulan ditandai (`sama`) supaya wasit
  * memutuskan.
@@ -55,12 +60,23 @@ final class UrutPeringkat
     public const TANDA_SAMA = 'Prestasi sama, tentukan peringkatnya.';
 
     /**
+     * Tanda di kartu Lompat Tinggi yang sama di peringkat 1–3 (K400).
+     */
+    public const TANDA_ULANG = 'Prestasi sama di 3 besar. Isi urutan Tanding ulang: 1 untuk yang terbaik.';
+
+    /**
+     * Tanding ulang Lompat Tinggi (K400) hanya untuk prestasi sama yang
+     * kelompoknya mulai di peringkat 1 sampai `TANDING_ULANG_SAMPAI`.
+     */
+    public const TANDING_ULANG_SAMPAI = 3;
+
+    /**
      * Usulan peringkat satu kelompok baris (satu heat, atau satu babak bila
      * peringkatnya gabungan).
      *
-     * @param array<int|string, array{prestasi?: int|null, seperseribu?: int|null, keterangan?: string|null, urutan_tiba?: int|null}> $baris id => baris
+     * @param array<int|string, array{prestasi?: int|null, seperseribu?: int|null, keterangan?: string|null, urutan_tiba?: int|null, tanding_ulang?: int|null}> $baris id => baris
      *
-     * @return array{peringkat: array<int|string, int|null>, rentang: array<int|string, array{0: int, 1: int}>, sama: list<int|string>}
+     * @return array{peringkat: array<int|string, int|null>, rentang: array<int|string, array{0: int, 1: int}>, sama: list<int|string>, ulang: list<int|string>}
      */
     public static function usul(array $baris, string $jenis): array
     {
@@ -72,18 +88,20 @@ final class UrutPeringkat
             $ukuran = self::ukuran($b, $jenis);
 
             if ($ukuran !== null && ! Peringkat::tanpaPeringkat($b['keterangan'] ?? null)) {
-                $dinilai[] = ['id' => $id, 'ukuran' => $ukuran, 'tiba' => self::angka($b['urutan_tiba'] ?? null)];
+                // Penentu prestasi sama: Kedatangan (waktu) atau tanding ulang (Lompat Tinggi, K400).
+                $tinggi    = ! $waktu && array_key_exists('ketinggian', $b);
+                $dinilai[] = ['id' => $id, 'ukuran' => $ukuran, 'tinggi' => $tinggi, 'tiba' => self::angka($waktu ? ($b['urutan_tiba'] ?? null) : ($tinggi ? ($b['tanding_ulang'] ?? null) : null))];
             }
         }
 
-        // Urutan stabil: prestasi, lalu Kedatangan (waktu saja; kosong di belakang), lalu urutan baris.
+        // Urutan stabil: prestasi, lalu penentu (kosong di belakang), lalu urutan baris.
         $urut = array_keys($dinilai);
         usort($urut, static function (int $a, int $b) use ($dinilai, $waktu): int {
             $x = $dinilai[$a];
             $y = $dinilai[$b];
             $banding = $waktu ? $x['ukuran'] <=> $y['ukuran'] : $y['ukuran'] <=> $x['ukuran'];
 
-            if ($banding === 0 && $waktu) {
+            if ($banding === 0) {
                 $banding = ($x['tiba'] ?? PHP_INT_MAX) <=> ($y['tiba'] ?? PHP_INT_MAX);
             }
 
@@ -92,6 +110,7 @@ final class UrutPeringkat
 
         $rentang = [];
         $hitung  = [];
+        $ulang   = [];
         $jumlah  = count($urut);
 
         for ($i = 0; $i < $jumlah; $i++) {
@@ -109,8 +128,16 @@ final class UrutPeringkat
             }
 
             $sebelum = $i > $awal ? $dinilai[$urut[$i - 1]] : null;
-            // Waktu sama diurutkan menurut Kedatangan hanya bila semua baris kelompok itu punya Kedatangan.
-            $pakaiTiba = $waktu;
+            // Lompat Tinggi sama di peringkat 1–3 (K400): boleh tanding ulang.
+            $bolehUlang = $kini['tinggi'] && $akhir > $awal && $awal < self::TANDING_ULANG_SAMPAI;
+
+            if ($bolehUlang) {
+                $ulang[] = $kini['id'];
+            }
+
+            // Waktu sama diurutkan menurut Kedatangan, Lompat Tinggi menurut tanding ulang,
+            // hanya bila semua baris kelompok itu punya penentunya.
+            $pakaiTiba = $waktu || $bolehUlang;
 
             for ($j = $awal; $pakaiTiba && $j <= $akhir; $j++) {
                 $pakaiTiba = $dinilai[$urut[$j]]['tiba'] !== null;
@@ -138,7 +165,7 @@ final class UrutPeringkat
             }
         }
 
-        return ['peringkat' => $peringkat, 'rentang' => $rentang, 'sama' => $sama];
+        return ['peringkat' => $peringkat, 'rentang' => $rentang, 'sama' => $sama, 'ulang' => $ulang];
     }
 
     /**

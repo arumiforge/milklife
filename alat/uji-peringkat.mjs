@@ -87,10 +87,11 @@ function halamanTinggi() {
 <input type="hidden" name="hasil[${id}][versi]" value="0" data-versi>
 <p id="w-${id}-nama">Atlet Karangan ${id}</p><span data-bib>${1000 + id}</span>
 <input type="text" id="w-${id}-peringkat" name="hasil[${id}][peringkat]" value="" data-isian-wasit="peringkat" data-kolom="peringkat">
+<div data-sel-tanding-ulang hidden><input type="text" id="w-${id}-tanding_ulang" name="hasil[${id}][tanding_ulang]" value="" maxlength="1" data-isian-wasit="tanding_ulang" data-kolom="tanding_ulang" readonly></div>
 ${kolom.map((c) => `<p data-judul-tinggi="${c}">Kolom ${c + 1}</p>` + [0, 1, 2].map((k) => `<input type="text" id="w-${id}-t${c}-${k}" name="hasil[${id}][ketinggian_sel][${c}][${k}]" value="" maxlength="1" data-isian-wasit="sel-tinggi" data-sel-tinggi="${c}" data-tanda="" data-kolom="t${c}-${k}">`).join('')).join('')}
 <p data-terbaik>–</p>
 <select id="w-${id}-keterangan" name="hasil[${id}][keterangan]" data-isian-wasit="keterangan" data-kolom="keterangan"><option value="">Ada prestasi</option><option value="NM">NM</option></select>
-<p data-tanda-sama hidden>Prestasi sama, tentukan peringkatnya.</p>
+<p data-tanda-sama data-teks-sama="Prestasi sama, tentukan peringkatnya." data-teks-ulang="Prestasi sama di 3 besar." hidden><span data-teks-tanda>Prestasi sama, tentukan peringkatnya.</span></p>
 <p data-galat-kartu hidden></p></li>`;
     const kepala = ['110', '115', '', ''];
     return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Uji lompat tinggi</title><link rel="stylesheet" href="/aset/css/tw.css"></head>
@@ -99,7 +100,7 @@ ${kolom.map((c) => `<p data-judul-tinggi="${c}">Kolom ${c + 1}</p>` + [0, 1, 2].
 <form action="/admin/wasit/babak/1" method="post" novalidate data-form-seri="1" data-babak="1">
 <input type="hidden" name="csrf_test_name" value="token"><input type="hidden" name="seri" value="1">
 <div data-draf-seri="heat 1" hidden><span data-draf-teks></span><button type="button" data-draf-pulihkan>Pulihkan</button><button type="button" data-draf-buang>Buang</button></div>
-<div data-tabel-wasit><div data-kepala-tabel>${kolom.map((c) => `<div data-kolom-judul="t${c}"><input type="text" id="tinggi-1-${c}" name="ketinggian_babak[]" value="${kepala[c]}" data-kepala-tinggi="${c}"></div>`).join('')}</div>
+<div data-tabel-wasit><div data-kepala-tabel>${kolom.map((c) => `<div data-kolom-judul="t${c}"><input type="text" id="tinggi-1-${c}" name="ketinggian_babak[]" value="${kepala[c]}" data-kepala-tinggi="${c}"></div>`).join('')}<span id="judul-ulang" data-kolom-judul="tanding_ulang" data-sel-tanding-ulang hidden>Tanding ulang</span></div>
 <ol>${[41, 42, 43].map(kartuTinggi).join('')}</ol></div>
 <button type="button" data-isi-peringkat="heat" hidden>Isi peringkat dari prestasi</button>
 <button type="submit" data-tombol-simpan-seri="1">Simpan heat 1</button>
@@ -196,6 +197,8 @@ export async function jalankan() {
                     const p = {};
                     Object.keys(k.peringkat).forEach((id) => { p[id] = u.peringkat[id]; });
                     if (!sama(p, k.peringkat) || !sama(u.sama.map(Number).sort(), k.sama.slice().sort())) hasil.push('urut: ' + k.nama);
+                    // Tanding ulang Lompat Tinggi (K400).
+                    if (k.ulang !== undefined && !sama(u.ulang.map(Number).sort(), k.ulang.slice().sort())) hasil.push('urut (ulang): ' + k.nama);
                 });
                 c.beda.forEach((k) => { if (!sama(U.beda(k.baris, k.jenis, k.diisi), k.harap)) hasil.push('beda: ' + k.nama); });
                 c.urai.forEach((k) => {
@@ -421,6 +424,28 @@ export async function jalankan() {
                 await page.keyboard.press(t);
             }
             cek(JSON.stringify([await nilai(41), await nilai(42), await nilai(43)]) === '["1","2","3"]', 'tinggi: hitung mundur salah ' + JSON.stringify([await nilai(41), await nilai(42), await nilai(43)]));
+            cek(await page.locator('#judul-ulang').isHidden(), 'tinggi: kolom Tanding ulang tampil tanpa prestasi sama');
+
+            // Tanding ulang (K400): 43 dibuat sama dengan 42 (110 XO) di peringkat 2; kolom tampil, hanya 42 dan 43 bisa diisi.
+            const ulang = (id) => page.locator('#w-' + id + '-tanding_ulang');
+            for (const [k, t] of [[1, 'o'], [2, 'Delete']]) {
+                await sel(43, 0, k).focus();
+                await page.keyboard.press(t);
+            }
+            cek(JSON.stringify([await nilai(41), await nilai(42), await nilai(43)]) === '["1","2","2"]', 'tinggi: prestasi sama bukan 2 dan 2 ' + JSON.stringify([await nilai(41), await nilai(42), await nilai(43)]));
+            cek(await page.locator('#judul-ulang').isVisible() && await ulang(42).isVisible(), 'tinggi: kolom Tanding ulang tidak tampil');
+            cek(await ulang(41).getAttribute('readonly') !== null && await ulang(42).getAttribute('readonly') === null && await ulang(43).getAttribute('readonly') === null, 'tinggi: kotak Tanding ulang yang bisa diisi salah');
+            cek(await page.locator('#kartu-43 [data-teks-tanda]').textContent() === 'Prestasi sama di 3 besar.', 'tinggi: tanda tanding ulang salah');
+            await ulang(43).fill('1');
+            await ulang(42).fill('2');
+            cek(JSON.stringify([await nilai(41), await nilai(42), await nilai(43)]) === '["1","3","2"]', 'tinggi: tanding ulang tidak memutus peringkat ' + JSON.stringify([await nilai(41), await nilai(42), await nilai(43)]));
+            // Tidak sama lagi: tanding ulang dikosongkan, kolom tersembunyi.
+            for (const [k, t] of [[1, 'x'], [2, 'o']]) {
+                await sel(43, 0, k).focus();
+                await page.keyboard.press(t);
+            }
+            cek(JSON.stringify([await nilai(41), await nilai(42), await nilai(43)]) === '["1","2","3"]' && await ulang(42).inputValue() === '' && await ulang(43).inputValue() === '', 'tinggi: tanding ulang tidak dikosongkan ' + JSON.stringify([await nilai(41), await nilai(42), await nilai(43)]));
+            cek(await page.locator('#judul-ulang').isHidden(), 'tinggi: kolom Tanding ulang tetap tampil');
 
             // Kepala kolom: judul di kartu ikut; tinggi kolom 1 diganti menggeser Terbaik.
             await page.fill('#tinggi-1-2', '120');

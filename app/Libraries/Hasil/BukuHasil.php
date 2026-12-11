@@ -120,7 +120,7 @@ final class BukuHasil
     /**
      * Versi tata letak; naikkan bila bentuk PDF berubah supaya tembolok lama tidak dipakai.
      */
-    public const VERSI = 4;
+    public const VERSI = 5;
 
     /**
      * Folder tembolok PDF.
@@ -473,6 +473,8 @@ final class BukuHasil
             'percobaan' => array_map(static fn (string $p): string => self::tulisPrestasi($p, JenisHasil::POIN), $h['percobaan_teks'] ?? []),
             'angin'     => array_map('strval', $h['angin_teks'] ?? []),
             'tinggi'    => $h['ketinggian'] ?? [],
+            // Urutan tanding ulang Lompat Tinggi (K400), kosong bila tidak ada.
+            'ulang'     => ($h['tanding_ulang'] ?? null) === null ? '' : (string) $h['tanding_ulang'],
             'rincian'   => $h['rincian'] ?? [],
             // Trilomba: "Lari 60 m 9.87 (512) · Lompat Jauh 3.45m (400)".
             'rincian_teks' => implode(' · ', $rincian),

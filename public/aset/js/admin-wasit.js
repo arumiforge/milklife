@@ -37,6 +37,11 @@
  *   selagi diisi; peringkat yang diisi sendiri (`data-peringkat-sendiri`)
  *   tidak diubah, dikosongkan = otomatis lagi. Tanda tersimpan diisi ulang
  *   dari jawaban server (`baris.ketinggian`, `ketinggian`).
+ *   Kolom Tanding ulang (K400, `[data-sel-tanding-ulang]`) tampil bila
+ *   heat punya prestasi sama di peringkat 1–3 (`usul().ulang`) atau tanding
+ *   ulang terisi; kotaknya hanya bisa diisi di kartu yang sama itu (kartu
+ *   lain dibaca saja dan dikosongkan). Urutan tanding ulang memutus
+ *   peringkat sama; mengisinya menghitung lagi peringkat kartu-kartu itu.
  * - Bantu urut peringkat (F15-27, K299, `urut-peringkat.js`): tombol
  *   `[data-isi-peringkat]` mengisi kotak Peringkat dari prestasi di layar
  *   (`gabungan`: semua heat sekaligus), menandai kartu berprestasi sama
@@ -320,7 +325,7 @@
         if (versi) {
             versi.value = baris.versi;
         }
-        ['peringkat', 'urutan_tiba', 'lintasan', 'keterangan'].forEach(function (nama) {
+        ['peringkat', 'urutan_tiba', 'lintasan', 'keterangan', 'tanding_ulang'].forEach(function (nama) {
             var kotak = kotakTeks(kartu, nama);
             if (kotak && typeof baris[nama] === 'string') {
                 kotak.value = baris[nama];
@@ -407,10 +412,47 @@
             urutan_tiba: tiba ? tiba.value.trim() : ''
         };
         if (TINGGI) {
-            // Hitung mundur (K377) memakai tanda tiap ketinggian.
+            // Hitung mundur (K377) memakai tanda tiap ketinggian; prestasi sama di 1–3 diputus tanding ulang (K400).
             baris.ketinggian = prestasi.ketinggian || null;
+            var ulang = kotakTeks(kartu, 'tanding_ulang');
+            baris.tanding_ulang = ulang ? ulang.value.trim() : '';
         }
         return baris;
+    }
+
+    // Tanding ulang Lompat Tinggi (K400): kolom tampil bila heat punya prestasi
+    // sama di peringkat 1–3 atau tanding ulang terisi; kotak hanya bisa diisi
+    // di kartu yang sama itu, kotak kartu lain dikosongkan.
+    function aturTandingUlang(seri, baris, usul, catatUbah) {
+        var boleh = {};
+        usul.ulang.forEach(function (id) {
+            boleh[id] = true;
+        });
+        var ada = usul.ulang.length > 0;
+        seri.kartu.forEach(function (kartu, i) {
+            var kotak = kotakTeks(kartu, 'tanding_ulang');
+            if (!kotak) {
+                return;
+            }
+            var bisa = !!boleh[baris[i].id];
+            kotak.readOnly = !bisa;
+            kotak.tabIndex = bisa ? 0 : -1;
+            if (!bisa && kotak.value !== '') {
+                kotak.value = '';
+                if (catatUbah) {
+                    seri.ubah(kartu);
+                }
+            }
+            ada = ada || kotak.value.trim() !== '';
+            var tanda = kartu.querySelector('[data-tanda-sama]');
+            var teks = tanda && tanda.querySelector('[data-teks-tanda]');
+            if (teks && tanda.hasAttribute('data-teks-ulang')) {
+                teks.textContent = tanda.getAttribute(bisa ? 'data-teks-ulang' : 'data-teks-sama');
+            }
+        });
+        seri.form.querySelectorAll('[data-sel-tanding-ulang]').forEach(function (sel) {
+            sel.hidden = !ada;
+        });
     }
 
     // Lompat Tinggi (K377): Terbaik dan peringkat otomatis satu heat. Kotak
@@ -425,6 +467,7 @@
         usul.sama.forEach(function (id) {
             sama[id] = true;
         });
+        aturTandingUlang(seri, baris, usul, catatUbah);
         seri.kartu.forEach(function (kartu, i) {
             var b = baris[i];
             var terbaik = kartu.querySelector('[data-terbaik]');
@@ -1226,6 +1269,16 @@
                         peristiwa.target.setAttribute('data-peringkat-sendiri', '1');
                     }
                 }
+            }
+            // Tanding ulang diisi (K400): peringkat kartu yang sama di 1–3 dihitung lagi, seperti saat disimpan.
+            if (TINGGI && peristiwa.target.matches('[data-isian-wasit="tanding_ulang"]')) {
+                seri.kartu.forEach(function (k) {
+                    var ulang = kotakTeks(k, 'tanding_ulang');
+                    var kotakP = kotakTeks(k, 'peringkat');
+                    if (ulang && !ulang.readOnly && kotakP) {
+                        kotakP.removeAttribute('data-peringkat-sendiri');
+                    }
+                });
             }
             seri.ubah(kartu);
             // Peringkat yang dikosongkan terisi otomatis lagi saat ditinggalkan, bukan selagi diketik.

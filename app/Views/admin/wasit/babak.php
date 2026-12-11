@@ -53,6 +53,12 @@
  *   `ketinggian_sel[kolom][percobaan]`): ketuk untuk O, ketuk lagi untuk X,
  *   ketuk lagi untuk kosong; O tampil ○ dan X tampil ✕. Terbaik dan
  *   peringkat terisi sendiri (hitung mundur); peringkat boleh diubah.
+ *   Kolom **Tanding ulang** (K400, `[data-sel-tanding-ulang]`,
+ *   `hasil[id][tanding_ulang]`) sesudah Peringkat hanya tampil bila heat itu
+ *   punya prestasi sama di peringkat 1–3 (`UrutPeringkat::usul()['ulang']`)
+ *   atau tanding ulang tersimpan; kotaknya hanya bisa diisi di kartu yang
+ *   sama itu: urutan hasil tanding ulang, 1 = terbaik. Skrip menampilkan,
+ *   menyembunyikan, dan mengosongkannya selagi tanda O/X berubah.
  * - Bantu urut peringkat (F15-27, K299): tombol Isi peringkat dari prestasi
  *   di bawah tiap heat (`[data-isi-peringkat]`, tersembunyi sampai skrip
  *   jalan; tidak ada di babak berperingkat gabungan), tanda
@@ -205,6 +211,7 @@ $sel = [
     'bib'          => 'lg:w-16 lg:shrink-0',
     'nama'         => 'lg:w-0 lg:min-w-40 lg:flex-1',
     'peringkat'    => 'lg:w-16 lg:shrink-0',
+    'tanding_ulang' => 'lg:w-20 lg:shrink-0',
     'urutan_tiba'  => 'lg:w-20 lg:shrink-0',
     'prestasi'     => 'lg:w-28 lg:shrink-0',
     'keterangan'   => 'lg:w-44 lg:shrink-0',
@@ -430,6 +437,12 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                             if ($sebaris) {
                                 $kolom[] = [$judulKotak['peringkat'], 'peringkat', 'peringkat'];
                             }
+                            // Tanding ulang Lompat Tinggi (K400): tampil bila ada prestasi sama di peringkat 1–3.
+                            $ulangSeri = $tinggi ? array_flip(UrutPeringkat::usul(array_column($s['peserta'], null, 'id'), JenisHasil::JARAK)['ulang']) : [];
+                            $adaUlang  = $tinggi && ($ulangSeri !== [] || array_filter(array_column($s['peserta'], 'tanding_ulang')) !== []);
+                            if ($tinggi) {
+                                $kolom[] = ['Tanding ulang', 'tanding_ulang', 'tanding_ulang'];
+                            }
                             $kolom[] = [$judulPrestasi, 'prestasi', 'prestasi'];
                             $kolom[] = ['Keterangan', 'keterangan', 'keterangan'];
                             ?>
@@ -447,7 +460,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                         <input type="text" id="tinggi-<?= $n ?>-<?= $c ?>" name="ketinggian_babak[]" value="<?= esc($kepalaTinggi[$c], 'attr') ?>" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" placeholder="cm" class="<?= $kelasAngkaDasar ?> h-11 w-full text-base lg:h-8 lg:text-sm" data-kepala-tinggi="<?= $c ?>">
                                                     </div>
                                                 <?php else : ?>
-                                                    <span class="hidden <?= $sel[$lebar] ?> truncate rounded px-0.5 data-sorot:bg-primary-100 data-sorot:text-primary-900 lg:block <?= $lebar === 'nama' ? '' : 'text-center' ?>" aria-hidden="true"<?= $kunci === '' ? '' : ' data-kolom-judul="' . esc($kunci, 'attr') . '"' ?> title="<?= esc($teks, 'attr') ?>"><?= esc($teks) ?></span>
+                                                    <span class="hidden <?= $sel[$lebar] ?> truncate rounded px-0.5 data-sorot:bg-primary-100 data-sorot:text-primary-900 lg:block <?= $lebar === 'nama' ? '' : 'text-center' ?>" aria-hidden="true"<?= $kunci === '' ? '' : ' data-kolom-judul="' . esc($kunci, 'attr') . '"' ?><?= $lebar === 'tanding_ulang' ? ' data-sel-tanding-ulang' . ($adaUlang ? '' : ' hidden') : '' ?> title="<?= esc($teks, 'attr') ?>"><?= esc($teks) ?></span>
                                                 <?php endif ?>
                                             <?php endforeach ?>
                                         </div>
@@ -571,9 +584,20 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                             </div>
                                         <?php endif ?>
 
-                                        <div class="mt-2 grid gap-2 <?= $sebaris ? 'grid-cols-[3.75rem_minmax(0,1fr)_minmax(0,1.4fr)]' : 'grid-cols-2' ?> lg:contents">
+                                        <div class="mt-2 grid gap-2 <?= $tinggi ? 'grid-cols-3' : ($sebaris ? 'grid-cols-[3.75rem_minmax(0,1fr)_minmax(0,1.4fr)]' : 'grid-cols-2') ?> lg:contents">
                                             <?php if ($sebaris) : ?>
                                                 <?= $kotakAngka('peringkat', $awal, $dasar, $angka('peringkat')) ?>
+                                            <?php endif ?>
+                                            <?php if ($tinggi) : ?>
+                                                <?php
+                                                // Tanding ulang (K400): hanya kartu yang sama di peringkat 1–3 yang bisa mengisi.
+                                                $bolehUlang = isset($ulangSeri[$id]);
+                                                $isiUlang   = $nilai('tanding_ulang', $p['tanding_ulang'] === null ? '' : (string) $p['tanding_ulang']);
+                                                ?>
+                                                <div class="min-w-0 <?= $sel['tanding_ulang'] ?>" data-sel-tanding-ulang<?= $adaUlang ? '' : ' hidden' ?>>
+                                                    <label for="<?= $awal ?>-tanding_ulang" class="<?= $label ?> text-center">Tanding ulang</label>
+                                                    <input type="text" id="<?= $awal ?>-tanding_ulang" name="<?= $dasar ?>[tanding_ulang]" value="<?= esc($isiUlang, 'attr') ?>" inputmode="numeric" pattern="[1-9]" autocomplete="off" enterkeyhint="next" maxlength="1" placeholder="–" title="Urutan hasil tanding ulang di antara atlet yang sama: 1 untuk yang terbaik" class="<?= $kelasAngka ?> read-only:bg-gray-100" data-isian-wasit="tanding_ulang" data-kolom="tanding_ulang"<?= $bolehUlang ? '' : ' readonly tabindex="-1"' ?>>
+                                                </div>
                                             <?php endif ?>
                                             <div class="min-w-0 <?= $sel['prestasi'] ?>">
                                                 <?php if ($jenis === JenisHasil::JARAK && ! $tanpaCoba) : ?>
@@ -591,7 +615,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                     } ?>" class="<?= $kelasAngka ?>" data-isian-wasit="prestasi" data-kolom="prestasi">
                                                 <?php endif ?>
                                             </div>
-                                            <div class="min-w-0 <?= $sel['keterangan'] ?>">
+                                            <div class="min-w-0 <?= $sel['keterangan'] ?><?= $tinggi ? ' col-span-full' : '' ?>">
                                                 <label for="<?= $awal ?>-keterangan" class="<?= $label ?>">Keterangan</label>
                                                 <select id="<?= $awal ?>-keterangan" name="<?= $dasar ?>[keterangan]" class="<?= $kelasPilih ?>" data-isian-wasit="keterangan" data-kolom="keterangan">
                                                     <option value="">Ada prestasi</option>
@@ -606,7 +630,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                             <p class="mt-1 text-xs text-gray-600 lg:mx-2 lg:mb-1 lg:max-w-3xl">Prestasi ini diisi di halaman hasil tanpa percobaan. Bila percobaan diisi, prestasinya dihitung dari percobaan.</p>
                                         <?php endif ?>
 
-                                        <p class="mt-2 flex items-start gap-1.5 rounded-lg bg-yellow-100 px-2 py-1 text-sm font-semibold text-yellow-900 lg:mx-2 lg:mt-0 lg:mb-1 lg:max-w-3xl" data-tanda-sama hidden><?= ikon('triangle-alert', 'mt-0.5 size-4 shrink-0') ?><span><?= esc(UrutPeringkat::TANDA_SAMA) ?></span></p>
+                                        <p class="mt-2 flex items-start gap-1.5 rounded-lg bg-yellow-100 px-2 py-1 text-sm font-semibold text-yellow-900 lg:mx-2 lg:mt-0 lg:mb-1 lg:max-w-3xl" data-tanda-sama<?= $tinggi ? ' data-teks-sama="' . esc(UrutPeringkat::TANDA_SAMA, 'attr') . '" data-teks-ulang="' . esc(UrutPeringkat::TANDA_ULANG, 'attr') . '"' : '' ?> hidden><?= ikon('triangle-alert', 'mt-0.5 size-4 shrink-0') ?><span data-teks-tanda><?= esc(UrutPeringkat::TANDA_SAMA) ?></span></p>
                                         <p class="mt-2 min-h-5 text-sm font-medium text-red-700 lg:mx-2 lg:mt-0 lg:mb-1 lg:max-w-3xl" data-galat-kartu<?= $salah === null ? ' hidden' : '' ?>><?= $salah === null ? '' : esc($salah) ?></p>
                                     </li>
                                 <?php endforeach ?>

@@ -7,8 +7,10 @@
  * hasil admin) lewat `window.UrutPeringkat`.
  *
  * - `usul(baris, jenis)`: baris = [{id, prestasi, seperseribu, keterangan,
- *   urutan_tiba}], jenis = waktu | jarak | poin | multi. Hasil {peringkat:
- *   {id: n|null}, rentang: {id: [dari, sampai]}, sama: [id]}.
+ *   urutan_tiba, ketinggian, tanding_ulang}], jenis = waktu | jarak | poin |
+ *   multi. Hasil {peringkat: {id: n|null}, rentang: {id: [dari, sampai]},
+ *   sama: [id], ulang: [id]}; `ulang` = baris Lompat Tinggi yang sama di
+ *   peringkat 1–3 dan boleh diberi urutan tanding ulang (K400).
  * - `beda(baris, jenis, diisi)`: [{id, diisi, dari, sampai, dengan}] untuk
  *   peringkat isian di luar rentang kelompok prestasinya (dilonggarkan
  *   sebanyak baris yang belum berprestasi) atau terbalik dengan baris
@@ -29,6 +31,8 @@
     'use strict';
 
     var TANPA_PERINGKAT = ['DNS', 'DNF', 'DQ', 'NM'];
+    // Kembaran `UrutPeringkat::TANDING_ULANG_SAMPAI` (K400).
+    var TANDING_ULANG_SAMPAI = 3;
 
     function angka(nilai) {
         if (typeof nilai === 'number') {
@@ -103,13 +107,15 @@
             peringkat[b.id] = null;
             var u = ukuran(b, jenis);
             if (u !== null && !tanpaPeringkat(b.keterangan)) {
-                dinilai.push({ id: b.id, ukuran: u, tiba: angka(b.urutan_tiba), urutan: urutan });
+                // Penentu prestasi sama: Kedatangan (waktu) atau tanding ulang (Lompat Tinggi, K400).
+                var tinggi = !waktu && b.ketinggian !== undefined;
+                dinilai.push({ id: b.id, ukuran: u, tinggi: tinggi, tiba: angka(waktu ? b.urutan_tiba : (tinggi ? b.tanding_ulang : null)), urutan: urutan });
             }
         });
 
         dinilai.sort(function (x, y) {
             var banding = waktu ? x.ukuran - y.ukuran : y.ukuran - x.ukuran;
-            if (banding === 0 && waktu) {
+            if (banding === 0) {
                 banding = (x.tiba === null ? Infinity : x.tiba) - (y.tiba === null ? Infinity : y.tiba);
                 if (isNaN(banding)) {
                     banding = 0;
@@ -120,6 +126,7 @@
 
         var rentang = {};
         var hitung = {};
+        var ulang = [];
 
         for (var i = 0; i < dinilai.length; i++) {
             var kini = dinilai[i];
@@ -132,8 +139,14 @@
                 akhir++;
             }
             var sebelum = i > awal ? dinilai[i - 1] : null;
-            // Waktu sama diurutkan menurut Kedatangan hanya bila semua baris kelompok itu punya Kedatangan.
-            var pakaiTiba = waktu;
+            // Lompat Tinggi sama di peringkat 1–3 (K400): boleh tanding ulang.
+            var bolehUlang = kini.tinggi && akhir > awal && awal < TANDING_ULANG_SAMPAI;
+            if (bolehUlang) {
+                ulang.push(kini.id);
+            }
+            // Waktu sama diurutkan menurut Kedatangan, Lompat Tinggi menurut tanding ulang,
+            // hanya bila semua baris kelompok itu punya penentunya.
+            var pakaiTiba = waktu || bolehUlang;
             for (var j = awal; pakaiTiba && j <= akhir; j++) {
                 pakaiTiba = dinilai[j].tiba !== null;
             }
@@ -151,7 +164,7 @@
             }
         });
 
-        return { peringkat: peringkat, rentang: rentang, sama: sama };
+        return { peringkat: peringkat, rentang: rentang, sama: sama, ulang: ulang };
     }
 
     // Rentang dilonggarkan sebanyak baris yang belum berprestasi; peringkat terbalik juga berbeda (`dengan`).

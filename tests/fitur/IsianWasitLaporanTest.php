@@ -204,6 +204,68 @@ final class IsianWasitLaporanTest extends UjiBasisData
         $this->assertSame([], (new HasilLomba())->babak($lari)['ketinggian']);
     }
 
+    public function testLompatTinggiTandingUlangTigaBesar(): void
+    {
+        // K400: prestasi sama di peringkat 1–3 diputus urutan tanding ulang (1 = terbaik).
+        $babak     = $this->babakLapangan('Lompat Tinggi', 3);
+        [$a, $b, $c] = array_values($this->baris($babak, 1));
+        $kepala    = ['110', '115', '120', '', '', '', '', ''];
+        $sama      = [['O'], ['O'], ['X', 'X', 'X']];
+        $jawab     = $this->simpan($babak, 1, [
+            $a['id'] => ['peringkat' => '', 'ketinggian_sel' => $sama, 'keterangan' => '', 'versi' => '0'],
+            $b['id'] => ['peringkat' => '', 'ketinggian_sel' => $sama, 'keterangan' => '', 'versi' => '0'],
+            $c['id'] => ['peringkat' => '', 'ketinggian_sel' => [['O'], ['X', 'X', 'X']], 'keterangan' => '', 'versi' => '0'],
+        ], null, $kepala);
+        $this->assertSame('tersimpan', $jawab['status'], (string) ($jawab['pesan'] ?? ''));
+        $this->assertSame(['1', '1', '3'], [$jawab['baris'][$a['id']]['peringkat'], $jawab['baris'][$b['id']]['peringkat'], $jawab['baris'][$c['id']]['peringkat']]);
+
+        // Kolom Tanding ulang tampil; hanya dua kartu yang sama yang bisa mengisi.
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT));
+        $this->assertSame(0, $x->query('//*[@data-sel-tanding-ulang][@hidden]')->length);
+        $this->assertSame(1, $x->query('//*[@data-kolom-judul="tanding_ulang"][.="Tanding ulang"]')->length);
+        $this->assertSame(0, $x->query('//input[@id="w-' . $a['id'] . '-tanding_ulang"][@readonly]')->length);
+        $this->assertSame(0, $x->query('//input[@id="w-' . $b['id'] . '-tanding_ulang"][@readonly]')->length);
+        $this->assertSame(1, $x->query('//input[@id="w-' . $c['id'] . '-tanding_ulang"][@readonly]')->length);
+
+        // Tanding ulang diisi: peringkat yang sama ditulis ulang walau kotak peringkatnya terkirim 1 dan 1.
+        $versi = fn (int $id): string => (string) $this->baris($babak, 1)[$id]['versi'];
+        $jawab = $this->simpan($babak, 1, [
+            $a['id'] => ['peringkat' => '1', 'tanding_ulang' => '2', 'ketinggian_sel' => $sama, 'keterangan' => '', 'versi' => $versi($a['id'])],
+            $b['id'] => ['peringkat' => '1', 'tanding_ulang' => '1', 'ketinggian_sel' => $sama, 'keterangan' => '', 'versi' => $versi($b['id'])],
+            $c['id'] => ['peringkat' => '3', 'tanding_ulang' => '', 'ketinggian_sel' => [['O'], ['X', 'X', 'X']], 'keterangan' => '', 'versi' => $versi($c['id'])],
+        ], null, $kepala);
+        $this->assertSame('tersimpan', $jawab['status'], (string) ($jawab['pesan'] ?? ''));
+        $this->assertSame(['2', '1', '3'], [$jawab['baris'][$a['id']]['peringkat'], $jawab['baris'][$b['id']]['peringkat'], $jawab['baris'][$c['id']]['peringkat']]);
+        $this->assertSame(['2', '1'], [$jawab['baris'][$a['id']]['tanding_ulang'], $jawab['baris'][$b['id']]['tanding_ulang']]);
+        $this->assertNull($jawab['peringatan']);
+        $tersimpan = $this->baris($babak, 1);
+        $this->assertSame(['2', '1', null], [(string) $tersimpan[$a['id']]['tanding_ulang'], (string) $tersimpan[$b['id']]['tanding_ulang'], $tersimpan[$c['id']]['tanding_ulang']]);
+
+        // Halaman hasil admin menampilkan kotak tanding ulang yang terisi.
+        $admin = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/babak/' . $babak));
+        $this->assertSame('2', $admin->query('//input[@name="hasil[' . $a['id'] . '][tanding_ulang]"]')->item(0)?->getAttribute('value'));
+        $this->assertSame(0, $admin->query('//input[@name="hasil[' . $c['id'] . '][tanding_ulang]"]')->length);
+
+        // Isian selain 1–9 ditolak.
+        $galat = $this->simpan($babak, 1, [$a['id'] => ['tanding_ulang' => 'x', 'ketinggian_sel' => $sama, 'keterangan' => '', 'versi' => $versi($a['id'])]], null, $kepala);
+        $this->assertSame('galat', $galat['status']);
+        $this->assertStringContainsString('Tanding ulang "x" belum benar', $galat['pesan']);
+
+        // Tidak sama lagi: tanding ulang dikosongkan sendiri, peringkat dari hitung mundur.
+        $jawab = $this->simpan($babak, 1, [
+            $a['id'] => ['peringkat' => '', 'tanding_ulang' => '2', 'ketinggian_sel' => [['O'], ['O'], ['O']], 'keterangan' => '', 'versi' => $versi($a['id'])],
+            $b['id'] => ['peringkat' => '', 'tanding_ulang' => '1', 'ketinggian_sel' => $sama, 'keterangan' => '', 'versi' => $versi($b['id'])],
+        ], null, $kepala);
+        $this->assertSame('tersimpan', $jawab['status'], (string) ($jawab['pesan'] ?? ''));
+        $tersimpan = $this->baris($babak, 1);
+        $this->assertSame([null, null], [$tersimpan[$a['id']]['tanding_ulang'], $tersimpan[$b['id']]['tanding_ulang']]);
+        $this->assertSame(['1', '2', '3'], [(string) $tersimpan[$a['id']]['peringkat'], (string) $tersimpan[$b['id']]['peringkat'], (string) $tersimpan[$c['id']]['peringkat']]);
+
+        // Tanpa prestasi sama di 3 besar: kolom tersembunyi.
+        $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/wasit/babak/' . $babak, UjiHalaman::SESI_WASIT));
+        $this->assertSame($x->query('//*[@data-sel-tanding-ulang]')->length, $x->query('//*[@data-sel-tanding-ulang][@hidden]')->length);
+    }
+
     public function testLompatTinggiMengikutiFormatNomor(): void
     {
         // K377: banyak ketinggian dan percobaan tiap ketinggian dari Pengaturan nomor.
@@ -280,13 +342,13 @@ final class IsianWasitLaporanTest extends UjiBasisData
     }
 
     /**
-     * Babak lapangan dua atlet dengan nomor contoh yang diganti nama dan dijadikan nomor jarak 3 percobaan.
+     * Babak lapangan (bawaan dua atlet) dengan nomor contoh yang diganti nama dan dijadikan nomor jarak 3 percobaan.
      */
-    private function babakLapangan(string $nama): int
+    private function babakLapangan(string $nama, int $jumlah = 2): int
     {
         $this->db->table('nomor_lomba')->where('id', $this->idInduk['turbo'])->update(['nama' => $nama, 'jenis_hasil' => JenisHasil::JARAK, 'cara_start' => 'lapangan', 'jumlah_percobaan' => 3]);
 
-        return $this->babak(2, 1, 'turbo');
+        return $this->babak($jumlah, 1, 'turbo');
     }
 
     /**

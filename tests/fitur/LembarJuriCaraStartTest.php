@@ -115,7 +115,7 @@ final class LembarJuriCaraStartTest extends UjiBasisData
         $this->db->table('nomor_lomba')->where('id', $this->idInduk['frog'])->update(['nama' => 'Lompat Tinggi', 'jumlah_ketinggian' => 6, 'percobaan_ketinggian' => 3]);
         $this->db->table('babak')->where('id', $babak)->update(['ketinggian' => json_encode([100, 105])]);
         $pertama = $this->db->table('hasil')->where('babak_id', $babak)->orderBy('lintasan')->get()->getFirstRow();
-        $this->db->table('hasil')->where('id', $pertama->id)->update(['ketinggian' => json_encode(['100' => 'XO']), 'prestasi' => 100, 'peringkat' => 1]);
+        $this->db->table('hasil')->where('id', $pertama->id)->update(['ketinggian' => json_encode(['100' => 'XO']), 'prestasi' => 100, 'peringkat' => 1, 'tanding_ulang' => 1]);
 
         $x     = $this->xpathHtml(LembarJuri::html((new SeriLintasan())->untukUnduhan([$babak])[0]));
         $teks  = static fn (DOMNodeList $n): array => array_map(static fn (DOMNode $d): string => trim($d->textContent), iterator_to_array($n));
@@ -128,15 +128,16 @@ final class LembarJuriCaraStartTest extends UjiBasisData
         $this->assertSame(['', ''], $teks($x->query('(//table[@data-lompat-tinggi])[2]//th[@data-kepala-tinggi]')));
         $this->assertSame(['Urut', 'BIB', 'Nama / Sekolah', '100', '105', '', ''], $teks($x->query('(//table[@data-lompat-tinggi])[1]/thead/tr[2]/th')));
         $this->assertSame(['1', '2', '3'], array_slice($teks($x->query('(//table[@data-lompat-tinggi])[1]/thead/tr[3]/th')), 0, 3));
-        $this->assertSame(['Urut', 'BIB', 'Nama / Sekolah', '', '', 'Terbaik', Istilah::laporan('peringkat'), 'Ket.'], $teks($x->query('(//table[@data-lompat-tinggi])[2]/thead/tr[2]/th')));
+        $this->assertSame(['Urut', 'BIB', 'Nama / Sekolah', '', '', 'Terbaik', 'TU', Istilah::laporan('peringkat'), 'Ket.'], $teks($x->query('(//table[@data-lompat-tinggi])[2]/thead/tr[2]/th')));
         $this->assertSame(0, $x->query('//th[.="Terbaik"][ancestor::table[@data-lompat-tinggi="0"]]')->length);
         $this->assertSame(36, $x->query('(//table[@data-lompat-tinggi])[1]//td[@data-kotak-tinggi]')->length);
         $this->assertSame(18, $x->query('(//table[@data-lompat-tinggi])[2]//td[@data-kotak-tinggi]')->length);
 
-        // Tanda yang sudah tersimpan ikut tercetak, juga Terbaik dan peringkatnya.
+        // Tanda yang sudah tersimpan ikut tercetak, juga Terbaik, tanding ulang (TU, K400), dan peringkatnya.
         $this->assertSame(['X', 'O', '', '', '', ''], array_slice($teks($x->query('(//table[@data-lompat-tinggi])[1]/tbody/tr[1]/td[@data-kotak-tinggi]')), 0, 6));
         $baris = $teks($x->query('(//table[@data-lompat-tinggi])[2]/tbody/tr[1]/td'));
-        $this->assertSame(['1,00', '1', ''], array_slice($baris, -3));
+        $this->assertSame(['1,00', '1', '1', ''], array_slice($baris, -4));
+        $this->assertSame(1, $x->query('//p[@data-catatan-tanding-ulang]')->length);
         $this->assertSame(0, $x->query('//th[.="Terbaik"][not(ancestor::table[@data-lompat-tinggi])]')->length);
 
         // K382: lembar Lompat Tinggi dicetak mendatar; 277 mm di A4 memuat 6 (dan 8) ketinggian × 3 percobaan dalam satu tabel.

@@ -122,6 +122,68 @@
             "sama": [1, 4]
         },
         {
+            "nama": "lompat tinggi: sama di peringkat 1 diputus tanding ulang (K400)",
+            "jenis": "jarak",
+            "baris": [
+                {"id": 1, "prestasi": 115, "ketinggian": {"110": "O", "115": "O", "120": "XXX"}, "tanding_ulang": 2},
+                {"id": 2, "prestasi": 115, "ketinggian": {"110": "O", "115": "O", "120": "XXX"}, "tanding_ulang": 1},
+                {"id": 3, "prestasi": 110, "ketinggian": {"110": "O", "115": "XXX"}}
+            ],
+            "peringkat": {"1": 2, "2": 1, "3": 3},
+            "sama": [],
+            "ulang": [1, 2]
+        },
+        {
+            "nama": "lompat tinggi: tanding ulang baru satu terisi, tetap sama",
+            "jenis": "jarak",
+            "baris": [
+                {"id": 1, "prestasi": 115, "ketinggian": {"110": "O", "115": "O", "120": "XXX"}, "tanding_ulang": 1},
+                {"id": 2, "prestasi": 115, "ketinggian": {"110": "O", "115": "O", "120": "XXX"}}
+            ],
+            "peringkat": {"1": 1, "2": 1},
+            "sama": [1, 2],
+            "ulang": [1, 2]
+        },
+        {
+            "nama": "lompat tinggi: sama mulai peringkat 3, tanding ulang sama tetap sama",
+            "jenis": "jarak",
+            "baris": [
+                {"id": 1, "prestasi": 120, "ketinggian": {"110": "O", "115": "O", "120": "O", "125": "XXX"}},
+                {"id": 2, "prestasi": 125, "ketinggian": {"125": "O"}},
+                {"id": 3, "prestasi": 115, "ketinggian": {"110": "O", "115": "O", "120": "XXX"}, "tanding_ulang": 2},
+                {"id": 4, "prestasi": 115, "ketinggian": {"110": "O", "115": "O", "120": "XXX"}, "tanding_ulang": 1},
+                {"id": 5, "prestasi": 115, "ketinggian": {"110": "O", "115": "O", "120": "XXX"}, "tanding_ulang": 2}
+            ],
+            "peringkat": {"1": 2, "2": 1, "3": 4, "4": 3, "5": 4},
+            "sama": [3, 5],
+            "ulang": [3, 4, 5]
+        },
+        {
+            "nama": "lompat tinggi: sama di luar 3 besar, tanding ulang tidak dipakai",
+            "jenis": "jarak",
+            "baris": [
+                {"id": 1, "prestasi": 125, "ketinggian": {"125": "O"}},
+                {"id": 2, "prestasi": 120, "ketinggian": {"110": "O", "115": "O", "120": "O", "125": "XXX"}},
+                {"id": 3, "prestasi": 118, "ketinggian": {"118": "O"}},
+                {"id": 4, "prestasi": 115, "ketinggian": {"110": "O", "115": "O", "120": "XXX"}, "tanding_ulang": 2},
+                {"id": 5, "prestasi": 115, "ketinggian": {"110": "O", "115": "O", "120": "XXX"}, "tanding_ulang": 1}
+            ],
+            "peringkat": {"1": 1, "2": 2, "3": 3, "4": 4, "5": 4},
+            "sama": [4, 5],
+            "ulang": []
+        },
+        {
+            "nama": "poin: tanding ulang hanya untuk lompat tinggi",
+            "jenis": "poin",
+            "baris": [
+                {"id": 1, "prestasi": 900, "tanding_ulang": 2},
+                {"id": 2, "prestasi": 900, "tanding_ulang": 1}
+            ],
+            "peringkat": {"1": 1, "2": 1},
+            "sama": [1, 2],
+            "ulang": []
+        },
+        {
             "nama": "poin: terbesar dulu, poin sama berperingkat sama",
             "jenis": "poin",
             "baris": [
