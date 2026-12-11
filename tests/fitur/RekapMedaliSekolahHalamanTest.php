@@ -47,7 +47,7 @@ final class RekapMedaliSekolahHalamanTest extends UjiBasisData
         }
 
         $this->assertSame('Rekap juara', MenuAdmin::butirAktif('admin/rekap-juara/sekolah')['label'] ?? null);
-        $this->assertSame(['admin/rekap-juara', 'admin/rekap-juara/sekolah'], array_column(MenuAdmin::butirAktif('admin/rekap-juara')['tab'] ?? [], 'alamat'));
+        $this->assertSame(['admin/rekap-juara', 'admin/rekap-juara/sekolah', 'admin/rekap-juara/juara-umum'], array_column(MenuAdmin::butirAktif('admin/rekap-juara')['tab'] ?? [], 'alamat'));
 
         // Kedua halaman memuat baris tab Per nomor dan Per sekolah.
         foreach (['admin/rekap-juara', 'admin/rekap-juara/sekolah'] as $alamat) {

@@ -5,8 +5,10 @@ namespace App\Controllers\Admin;
 use App\Controllers\BaseController;
 use App\Libraries\Hasil\MetodeKlasemen;
 use App\Libraries\Hasil\RekapJuara;
+use App\Libraries\Hasil\RekapJuaraUmum;
 use App\Libraries\Hasil\RekapMedaliSekolah;
 use App\Libraries\Hasil\UnduhanRekapJuara;
+use App\Libraries\Hasil\UnduhanRekapJuaraUmum;
 use App\Libraries\Hasil\UnduhanRekapMedaliSekolah;
 use App\Libraries\KertasPdf;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -22,6 +24,10 @@ use CodeIgniter\HTTP\ResponseInterface;
  * Tab **Per sekolah** (F17-56, K385): `admin/rekap-juara/sekolah`, perolehan
  * medali semua sekolah per kelompok urut klasemen, isi lengkap atau
  * `?isi=ringkasan`, unduh PDF dan Excel (`admin/rekap-juara/sekolah/pdf`).
+ *
+ * Tab **Juara umum** (K405): `admin/rekap-juara/juara-umum`, tiga sekolah
+ * teratas tiap klasemen, unduh PDF dan Excel semua klasemen atau satu
+ * (`admin/rekap-juara/juara-umum/pdf?kelompok=ku-1-2`).
  */
 class RekapJuaraController extends BaseController
 {
@@ -81,6 +87,36 @@ class RekapJuaraController extends BaseController
         return $this->response
             ->setContentType('application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanRekapMedaliSekolah::namaBerkas('pdf', $satu, $isi) . '"')
+            ->setHeader('Cache-Control', 'no-store')
+            ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
+    }
+
+    /**
+     * Tab Juara umum: tiga besar tiap klasemen (K405).
+     */
+    public function juaraUmum(): string
+    {
+        return view('admin/hasil/rekap_juara_umum', [
+            'kelompok' => (new RekapJuaraUmum())->data(),
+        ]);
+    }
+
+    public function unduhJuaraUmum(string $jenis): ResponseInterface
+    {
+        $semua   = (new RekapJuaraUmum())->data();
+        $diminta = $this->request->getGet('kelompok');
+        $pilihan = RekapJuara::pilih($semua, $diminta) ?? throw PageNotFoundException::forPageNotFound('Klasemen rekap juara umum tidak ditemukan.');
+        $satu    = $diminta === null || $diminta === '' ? null : $pilihan;
+        // Semua klasemen: hanya klasemen yang sudah punya juara.
+        $unduhan = new UnduhanRekapJuaraUmum($satu ?? RekapJuaraUmum::berisi($semua));
+
+        if ($jenis === 'excel') {
+            return $unduhan->excel()->unduh(UnduhanRekapJuaraUmum::namaBerkas('xlsx', $satu));
+        }
+
+        return $this->response
+            ->setContentType('application/pdf')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . UnduhanRekapJuaraUmum::namaBerkas('pdf', $satu) . '"')
             ->setHeader('Cache-Control', 'no-store')
             ->setBody($unduhan->pdf(KertasPdf::dariPermintaan()));
     }
