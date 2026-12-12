@@ -474,6 +474,9 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
     // Rekap perolehan medali per sekolah (F17-56, K385).
     $routes->get('rekap-juara/sekolah', 'RekapJuaraController::sekolah');
     $routes->get('rekap-juara/sekolah/(pdf|excel)', 'RekapJuaraController::unduhSekolah/$1');
+    // Tab Juara umum: tiga besar tiap klasemen, unduh semua atau `?kelompok=` (K405).
+    $routes->get('rekap-juara/juara-umum', 'RekapJuaraController::juaraUmum');
+    $routes->get('rekap-juara/juara-umum/(pdf|excel)', 'RekapJuaraController::unduhJuaraUmum/$1');
 
     // Rekap juara per UPP untuk panitia, termasuk hasil Final belum terbit (F15-17, K276).
     $routes->get('rekap-upp', 'RekapUppController::index');
