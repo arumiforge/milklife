@@ -152,8 +152,9 @@ final class RekapUppTest extends UjiBasisData
         $this->assertSame(1, $sabtu->query('//li[@data-juara-umum="1"]')->length);
         $this->bukaSebagaiAdmin('admin/rekap-upp')->assertOK();
 
-        // Jadwal pertandingan menautkan setiap baris UPP ke rekapnya.
-        $jadwal = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan'));
+        // Jadwal pertandingan menautkan setiap baris UPP ke rekapnya. Tab hari dipilih tegas: tanpa
+        // pilihan, selama hari lomba (9–12 Desember) yang terbuka tab hari ini (K304 butir 5).
+        $jadwal = $this->xpathDari($this->bukaSebagaiAdmin('admin/jadwal-pertandingan?hari=' . self::RABU));
         $this->assertSame(1, $jadwal->query('//a[@data-rekap-upp][contains(@href, "admin/rekap-upp?upp=' . $this->upp['rabu'] . '")]')->length);
     }
 
