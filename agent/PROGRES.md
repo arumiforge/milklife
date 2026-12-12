@@ -68,7 +68,7 @@ Semua tugas di bawah **selesai**, kecuali F17-57 (menunggu tinjauan; setelah dig
 | Sisipan: videotron tanpa "Heat 1" untuk babak satu heat | #465 | K403 | — |
 | Sisipan: prestasi juara di kartu halaman Hasil | #466 | K404 | — |
 | Sisipan: tab Juara umum (tiga besar tiap klasemen) di Rekap juara | #467 | K405 | — |
-| [F17-57](tugas/F17-57-aturan-lolos-final.md) Aturan lolos ke Final lari 60–400 m: kedatangan teratas tiap heat (Q) + waktu terbaik (q), Pengaturan > Aturan lolos (**menunggu tinjauan**) | PR menyusul | K406 | — |
+| [F17-57](tugas/F17-57-aturan-lolos-final.md) Aturan lolos ke Final lari 60–400 m: kedatangan teratas tiap heat (Q) + waktu terbaik (q), Pengaturan > Aturan lolos (**menunggu tinjauan**) | #468 | K406 | — |
 
 ### Deploy Tahap 17
 
