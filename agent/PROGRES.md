@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 12 Desember 2026 (F17-01 sampai F17-56 selesai, terakhir #457, K330–K385; F17-57 aturan lolos ke Final selesai #468, K406; F17-58 Isi ulang menurut aturan lolos selesai #469, K407; F17-59 kolom Lolos di Excel hasil selesai #470, K408; F17-60 aturan nyala/mati dan Q/q di Semua hasil babak selesai #471, K409; pembersihan dokumen agen K384; deploy Tahap 17 termasuk F17-56 terpasang, K386; Tahap 18 direncanakan, K387–K394; audit ulang 11 Desember, K395–K398)
+Diperbarui: 12 Desember 2026 (F17-01 sampai F17-56 selesai, terakhir #457, K330–K385; F17-57 aturan lolos ke Final selesai #468, K406; F17-58 Isi ulang menurut aturan lolos selesai #469, K407; F17-59 kolom Lolos di Excel hasil selesai #470, K408; F17-60 aturan nyala/mati dan Q/q di Semua hasil babak selesai #471, K409; sisipan uji paralel Backup data menunggu tinjauan #473; pembersihan dokumen agen K384; deploy Tahap 17 termasuk F17-56 terpasang, K386; Tahap 18 direncanakan, K387–K394; audit ulang 11 Desember, K395–K398)
 
 Lomba 9–12 Desember 2026 (K186). Selama lomba yang masuk `main` hanya dokumen agen dan pengecualian pemilik; tugas Tahap 17 dan Tahap 18 (K387) adalah pengecualian itu.
 
@@ -35,7 +35,7 @@ Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K3
 
 ### Tahap 17 — Tambalan selama lomba
 
-Semua tugas di bawah **selesai**. F17-57 (#468), F17-58 (#469), F17-59 (#470), dan F17-60 (#471) belum terpasang di produksi: pasang bersama, tanpa migrasi. Berkas tugas di `agent/tugas/F17-*.md`; keputusan di `agent/KEPUTUSAN.md`.
+Semua tugas di bawah **selesai**, kecuali sisipan uji paralel Backup data (#473, menunggu tinjauan; hanya uji, tidak perlu dipasang). F17-57 (#468), F17-58 (#469), F17-59 (#470), dan F17-60 (#471) belum terpasang di produksi: pasang bersama, tanpa migrasi. Berkas tugas di `agent/tugas/F17-*.md`; keputusan di `agent/KEPUTUSAN.md`.
 
 | Tugas | PR | K | Migrasi |
 |---|---|---|---|
@@ -72,6 +72,7 @@ Semua tugas di bawah **selesai**. F17-57 (#468), F17-58 (#469), F17-59 (#470), d
 | [F17-58](tugas/F17-58-isi-ulang-aturan-lolos.md) Isi ulang dan Tambah babak menurut aturan lolos | #469 | K407 | — |
 | [F17-59](tugas/F17-59-excel-kolom-lolos.md) Kolom Lolos (Q/q) di Excel hasil nomor dan Semua hasil babak, sama dengan PDF | #470 | K408 | — |
 | [F17-60](tugas/F17-60-aturan-nyala-mati.md) Aturan lolos dan aturan bagi babak bisa dimatikan (Aktif, sakelar utama), sakelar dokumen tanda Q/q, kolom Lolos di halaman dan PDF Semua hasil babak | #471 | K409 | — |
+| Sisipan: uji Backup data aman dijalankan paralel (`composer uji:cepat`). `PanelPaketPendaftaranTest` dan `PengaturanCadanganTest` kini memakai folder zip sementara sendiri (`PaketPendaftaran::gantiFolderSementara()`), jadi tidak lagi saling menghapus zip. Produksi tetap di `writable/cache/ekspor` | #473 | — | — |
 
 ### Deploy Tahap 17
 
