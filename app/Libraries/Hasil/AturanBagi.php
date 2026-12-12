@@ -21,9 +21,11 @@ namespace App\Libraries\Hasil;
  *   `tetap` (peringkat terbaik di heat itu mendapat lintasan pertama
  *   `urutan`, dan seterusnya), atau `undian` (kelompok lintasan dipisah
  *   titik koma, diundi di dalam kelompok);
- * - `urutan`: daftar lintasan untuk `tetap` dan `undian`.
+ * - `urutan`: daftar lintasan untuk `tetap` dan `undian`;
+ * - `aktif`: aturan dipakai atau tidak (F17-60, K409); yang dimatikan tetap
+ *   tersimpan tetapi dilewati.
  *
- * Aturan pertama yang cocok dipakai (`pilih()`); tanpa aturan yang cocok
+ * Aturan pertama yang cocok dan aktif dipakai (`pilih()`); tanpa aturan yang cocok
  * babak lanjutan memakai zig-zag dengan urutan lintasan nomor itu (K196).
  * Babak pertama tidak memakai aturan ini (K196, K333).
  *
@@ -55,11 +57,11 @@ final class AturanBagi
      * lintasan tetap 4, 5, 3, 6, 2, 7, 1, 8; babak lanjutan lainnya
      * bergiliran lurus dengan lintasan diacak.
      *
-     * @var list<array{nama: string, kata: string, babak: string, heat_min: int, heat_max: int|null, heat: string, lintasan: string, urutan: string}>
+     * @var list<array{nama: string, kata: string, babak: string, heat_min: int, heat_max: int|null, heat: string, lintasan: string, urutan: string, aktif: bool}>
      */
     public const BAWAAN = [
-        ['nama' => 'Final lari dan estafet satu heat', 'kata' => 'Lari, Estafet', 'babak' => 'Final', 'heat_min' => 1, 'heat_max' => 1, 'heat' => 'bergiliran', 'lintasan' => 'tetap', 'urutan' => '4,5,3,6,2,7,1,8'],
-        ['nama' => 'Babak lanjutan lari dan estafet', 'kata' => 'Lari, Estafet', 'babak' => 'lanjutan', 'heat_min' => 1, 'heat_max' => null, 'heat' => 'bergiliran', 'lintasan' => 'acak', 'urutan' => ''],
+        ['nama' => 'Final lari dan estafet satu heat', 'kata' => 'Lari, Estafet', 'babak' => 'Final', 'heat_min' => 1, 'heat_max' => 1, 'heat' => 'bergiliran', 'lintasan' => 'tetap', 'urutan' => '4,5,3,6,2,7,1,8', 'aktif' => true],
+        ['nama' => 'Babak lanjutan lari dan estafet', 'kata' => 'Lari, Estafet', 'babak' => 'lanjutan', 'heat_min' => 1, 'heat_max' => null, 'heat' => 'bergiliran', 'lintasan' => 'acak', 'urutan' => '', 'aktif' => true],
     ];
 
     public const NAMA_MAKSIMAL = 80;
@@ -67,7 +69,7 @@ final class AturanBagi
     /**
      * Aturan tersimpan urut prioritas; belum pernah disimpan = `BAWAAN`.
      *
-     * @return list<array{nama: string, kata: string, babak: string, heat_min: int, heat_max: int|null, heat: string, lintasan: string, urutan: string}>
+     * @return list<array{nama: string, kata: string, babak: string, heat_min: int, heat_max: int|null, heat: string, lintasan: string, urutan: string, aktif: bool}>
      */
     public static function semua(): array
     {
@@ -109,7 +111,7 @@ final class AturanBagi
         $jenis = $final ? 'Final' : HasilLomba::jenisBabak($namaBabak);
 
         foreach ($aturan ?? self::semua() as $a) {
-            if (self::cocok($a, (string) ($nomor['nama'] ?? ''), $jenis, $jumlahHeat)) {
+            if (($a['aktif'] ?? true) !== false && self::cocok($a, (string) ($nomor['nama'] ?? ''), $jenis, $jumlahHeat)) {
                 return $a;
             }
         }
@@ -132,7 +134,7 @@ final class AturanBagi
             return [];
         }
 
-        return array_values(array_filter($aturan ?? self::semua(), static fn (array $a): bool => self::cocok(['babak' => 'lanjutan', 'heat_min' => 1, 'heat_max' => null] + $a, (string) ($nomor['nama'] ?? ''), null, 1)));
+        return array_values(array_filter($aturan ?? self::semua(), static fn (array $a): bool => ($a['aktif'] ?? true) !== false && self::cocok(['babak' => 'lanjutan', 'heat_min' => 1, 'heat_max' => null] + $a, (string) ($nomor['nama'] ?? ''), null, 1)));
     }
 
     /**
@@ -166,6 +168,21 @@ final class AturanBagi
     }
 
     /**
+     * Aturan aktif menurut isian atau data tersimpan (F17-60, K409): tanpa
+     * kunci `aktif` (aturan lama) = aktif; `'0'`, `''`, atau `false` = mati.
+     *
+     * @param array<string, mixed> $b
+     */
+    public static function aktifIsian(array $b): bool
+    {
+        if (! array_key_exists('aktif', $b)) {
+            return true;
+        }
+
+        return ! in_array(is_scalar($b['aktif']) ? trim((string) $b['aktif']) : '', ['', '0'], true);
+    }
+
+    /**
      * Kata nomor dari isian dipisah koma, tanpa yang kosong.
      *
      * @return list<string>
@@ -181,7 +198,7 @@ final class AturanBagi
      *
      * @param array<int|string, mixed> $isian
      *
-     * @return array{aturan: list<array{nama: string, kata: string, babak: string, heat_min: int, heat_max: int|null, heat: string, lintasan: string, urutan: string}>, galat: array<string, string>}
+     * @return array{aturan: list<array{nama: string, kata: string, babak: string, heat_min: int, heat_max: int|null, heat: string, lintasan: string, urutan: string, aktif: bool}>, galat: array<string, string>}
      */
     public static function periksa(array $isian): array
     {
@@ -251,7 +268,7 @@ final class AturanBagi
                 $urutan = '';
             }
 
-            $aturan[] = ['nama' => $nama, 'kata' => $kata, 'babak' => $babak, 'heat_min' => $heatMin, 'heat_max' => $heatMax, 'heat' => $heat, 'lintasan' => $lintasan, 'urutan' => $urutan];
+            $aturan[] = ['nama' => $nama, 'kata' => $kata, 'babak' => $babak, 'heat_min' => $heatMin, 'heat_max' => $heatMax, 'heat' => $heat, 'lintasan' => $lintasan, 'urutan' => $urutan, 'aktif' => self::aktifIsian($b)];
         }
 
         return ['aturan' => $aturan, 'galat' => $galat];

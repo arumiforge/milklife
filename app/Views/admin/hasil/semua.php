@@ -2,7 +2,8 @@
 /**
  * Semua hasil satu babak dari semua heat atau kelompok, urut prestasi
  * terbaik (F17-07, K336). Tabel peringkat gabungan, heat asal, lintasan,
- * peringkat di heat, BIB, nama, sekolah, dan prestasi; unduh PDF dan Excel
+ * peringkat di heat, BIB, nama, sekolah, prestasi, dan tanda lolos Q/q
+ * dengan kalimat aturan lolos bila ada (F17-60, K409); unduh PDF dan Excel
  * dengan urutan yang sama. Babak berperingkat gabungan yang peringkat
  * tersimpannya belum sama (hasil sebelum K336) diberi tombol Terapkan.
  *
@@ -72,6 +73,9 @@ $waktu  = $data['nomor']['jenis_hasil'] === 'waktu';
                                 <th scope="col" class="w-px whitespace-nowrap px-3 py-3 text-center"><?= esc(Istilah::atau('peringkat', 'Per.')) ?> di <?= esc(mb_strtolower($sebut)) ?></th>
                             <?php endif ?>
                             <th scope="col" class="px-3 py-3"><?= esc(Istilah::web('prestasi')) ?></th>
+                            <?php if ($data['lolos'] !== []) : ?>
+                                <th scope="col" class="w-px whitespace-nowrap px-3 py-3 text-center">Lolos</th>
+                            <?php endif ?>
                         </tr>
                     </thead>
                     <tbody>
@@ -93,11 +97,18 @@ $waktu  = $data['nomor']['jenis_hasil'] === 'waktu';
                                     <td class="px-3 py-3 text-center tabular-nums"><?= $b['pl_heat'] === null ? '–' : $b['pl_heat'] ?></td>
                                 <?php endif ?>
                                 <td class="whitespace-nowrap px-3 py-3 font-semibold text-gray-900 tabular-nums"><?= esc(Peringkat::prestasiKode($b['prestasi_teks'], $b['keterangan'], $b['pasal'] ?? null)) ?: '–' ?></td>
+                                <?php if ($data['lolos'] !== []) : ?>
+                                    <?php $tanda = $data['lolos'][(string) $b['kunci']] ?? ''; ?>
+                                    <td class="px-3 py-3 text-center" data-tanda-lolos><?= $tanda === '' ? '' : komponen('lencana', ['label' => $tanda, 'warna' => 'hijau']) ?></td>
+                                <?php endif ?>
                             </tr>
                         <?php endforeach ?>
                     </tbody>
                 </table>
             </div>
+            <?php if ($data['aturan_lolos'] !== '') : ?>
+                <p class="mt-2 text-sm text-gray-700" data-aturan-lolos><?= esc($data['aturan_lolos']) ?></p>
+            <?php endif ?>
             <p class="mt-2 text-xs text-gray-600"><?= $waktu ? 'Waktu sama dari heat berbeda berperingkat sama; di heat yang sama diurutkan menurut kedatangan.' : 'Prestasi sama berperingkat sama.' ?> DNS, DNF, DQ, dan NM tanpa peringkat di akhir daftar.</p>
         <?php endif ?>
     </section>

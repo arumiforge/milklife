@@ -19,9 +19,15 @@ namespace App\Libraries\Hasil;
  *   tanpa batas atas);
  * - `juara`: banyak kedatangan teratas tiap heat yang lolos (Q);
  * - `waktu`: banyak waktu terbaik berikutnya dari gabungan semua heat (q),
- *   selain yang sudah lolos lewat kedatangan.
+ *   selain yang sudah lolos lewat kedatangan;
+ * - `aktif`: aturan dipakai atau tidak (F17-60, K409); yang dimatikan tetap
+ *   tersimpan tetapi dilewati.
  *
- * Aturan pertama yang cocok dipakai (`pilih()`). Tanpa aturan yang cocok
+ * Sakelar utama `LolosBabak.aktif` (`aktif()`, F17-60, K409) mematikan semua
+ * aturan sekaligus: Susun babak berikut, Isi ulang, Tambah babak, dan tanda
+ * Q/q kembali ke waktu gabungan (K371).
+ *
+ * Aturan pertama yang cocok dan aktif dipakai (`pilih()`). Tanpa aturan yang cocok
  * babak beberapa heat tetap lolos dari waktu gabungan (K371). Sistem hanya
  * mengusulkan: panitia tetap mencentang di Susun babak berikut (K196).
  *
@@ -41,14 +47,14 @@ final class AturanLolos
      * 2 heat = 3 pertama tiap heat + 2 waktu terbaik; 3 heat = 2 + 2;
      * 4 heat = 1 + 4; 5 heat = 1 + 3; 6 heat atau lebih = 8 waktu terbaik.
      *
-     * @var list<array{nama: string, kata: string, jarak_min: int|null, jarak_max: int|null, babak: string, heat_min: int, heat_max: int|null, juara: int, waktu: int}>
+     * @var list<array{nama: string, kata: string, jarak_min: int|null, jarak_max: int|null, babak: string, heat_min: int, heat_max: int|null, juara: int, waktu: int, aktif: bool}>
      */
     public const BAWAAN = [
-        ['nama' => 'Final lari 60–400 m dari 2 heat', 'kata' => 'Lari', 'jarak_min' => 60, 'jarak_max' => 400, 'babak' => 'Final', 'heat_min' => 2, 'heat_max' => 2, 'juara' => 3, 'waktu' => 2],
-        ['nama' => 'Final lari 60–400 m dari 3 heat', 'kata' => 'Lari', 'jarak_min' => 60, 'jarak_max' => 400, 'babak' => 'Final', 'heat_min' => 3, 'heat_max' => 3, 'juara' => 2, 'waktu' => 2],
-        ['nama' => 'Final lari 60–400 m dari 4 heat', 'kata' => 'Lari', 'jarak_min' => 60, 'jarak_max' => 400, 'babak' => 'Final', 'heat_min' => 4, 'heat_max' => 4, 'juara' => 1, 'waktu' => 4],
-        ['nama' => 'Final lari 60–400 m dari 5 heat', 'kata' => 'Lari', 'jarak_min' => 60, 'jarak_max' => 400, 'babak' => 'Final', 'heat_min' => 5, 'heat_max' => 5, 'juara' => 1, 'waktu' => 3],
-        ['nama' => 'Final lari 60–400 m dari 6 heat atau lebih', 'kata' => 'Lari', 'jarak_min' => 60, 'jarak_max' => 400, 'babak' => 'Final', 'heat_min' => 6, 'heat_max' => null, 'juara' => 0, 'waktu' => 8],
+        ['nama' => 'Final lari 60–400 m dari 2 heat', 'kata' => 'Lari', 'jarak_min' => 60, 'jarak_max' => 400, 'babak' => 'Final', 'heat_min' => 2, 'heat_max' => 2, 'juara' => 3, 'waktu' => 2, 'aktif' => true],
+        ['nama' => 'Final lari 60–400 m dari 3 heat', 'kata' => 'Lari', 'jarak_min' => 60, 'jarak_max' => 400, 'babak' => 'Final', 'heat_min' => 3, 'heat_max' => 3, 'juara' => 2, 'waktu' => 2, 'aktif' => true],
+        ['nama' => 'Final lari 60–400 m dari 4 heat', 'kata' => 'Lari', 'jarak_min' => 60, 'jarak_max' => 400, 'babak' => 'Final', 'heat_min' => 4, 'heat_max' => 4, 'juara' => 1, 'waktu' => 4, 'aktif' => true],
+        ['nama' => 'Final lari 60–400 m dari 5 heat', 'kata' => 'Lari', 'jarak_min' => 60, 'jarak_max' => 400, 'babak' => 'Final', 'heat_min' => 5, 'heat_max' => 5, 'juara' => 1, 'waktu' => 3, 'aktif' => true],
+        ['nama' => 'Final lari 60–400 m dari 6 heat atau lebih', 'kata' => 'Lari', 'jarak_min' => 60, 'jarak_max' => 400, 'babak' => 'Final', 'heat_min' => 6, 'heat_max' => null, 'juara' => 0, 'waktu' => 8, 'aktif' => true],
     ];
 
     public const NAMA_MAKSIMAL = 80;
@@ -62,7 +68,7 @@ final class AturanLolos
     /**
      * Aturan tersimpan urut prioritas; belum pernah disimpan = `BAWAAN`.
      *
-     * @return list<array{nama: string, kata: string, jarak_min: int|null, jarak_max: int|null, babak: string, heat_min: int, heat_max: int|null, juara: int, waktu: int}>
+     * @return list<array{nama: string, kata: string, jarak_min: int|null, jarak_max: int|null, babak: string, heat_min: int, heat_max: int|null, juara: int, waktu: int, aktif: bool}>
      */
     public static function semua(): array
     {
@@ -86,9 +92,24 @@ final class AturanLolos
     }
 
     /**
+     * Sakelar utama aturan lolos (F17-60, K409); bawaan nyala.
+     */
+    public static function aktif(): bool
+    {
+        return (bool) (setting('LolosBabak.aktif') ?? true);
+    }
+
+    public static function simpanAktif(bool $aktif): void
+    {
+        setting('LolosBabak.aktif', $aktif);
+    }
+
+    /**
      * Aturan pertama yang cocok untuk nomor, jenis babak tujuan, dan banyak
      * heat babak asal, atau `null`. Hanya nomor berhasil waktu dengan Heat
-     * dan lintasan, dari babak asal lebih dari satu heat.
+     * dan lintasan, dari babak asal lebih dari satu heat. Aturan yang
+     * dimatikan dilewati; aturan tersimpan (`$aturan` null) juga tidak
+     * dipakai bila sakelar utama mati (K409).
      *
      * @param array<string, mixed>            $nomor  minimal `nama`, `jenis_hasil`; `cara_start` bila ada
      * @param list<array<string, mixed>>|null $aturan null = `semua()`
@@ -105,8 +126,12 @@ final class AturanLolos
             return null;
         }
 
+        if ($aturan === null && ! self::aktif()) {
+            return null;
+        }
+
         foreach ($aturan ?? self::semua() as $a) {
-            if (self::cocok($a, (string) ($nomor['nama'] ?? ''), $jenisTujuan, $jumlahHeat)) {
+            if (($a['aktif'] ?? true) !== false && self::cocok($a, (string) ($nomor['nama'] ?? ''), $jenisTujuan, $jumlahHeat)) {
                 return $a;
             }
         }
@@ -277,7 +302,7 @@ final class AturanLolos
      *
      * @param array<int|string, mixed> $isian
      *
-     * @return array{aturan: list<array{nama: string, kata: string, jarak_min: int|null, jarak_max: int|null, babak: string, heat_min: int, heat_max: int|null, juara: int, waktu: int}>, galat: array<string, string>}
+     * @return array{aturan: list<array{nama: string, kata: string, jarak_min: int|null, jarak_max: int|null, babak: string, heat_min: int, heat_max: int|null, juara: int, waktu: int, aktif: bool}>, galat: array<string, string>}
      */
     public static function periksa(array $isian): array
     {
@@ -357,6 +382,7 @@ final class AturanLolos
                 'heat_max'  => $heatMax,
                 'juara'     => max(0, (int) $juara),
                 'waktu'     => max(0, (int) $waktu),
+                'aktif'     => AturanBagi::aktifIsian($b),
             ];
         }
 
@@ -377,6 +403,8 @@ final class AturanLolos
         foreach (['nama', 'kata', 'jarak_min', 'jarak_max', 'babak', 'heat_min', 'heat_max', 'juara', 'waktu'] as $k) {
             $isian[$k] = is_scalar($a[$k] ?? null) ? (string) $a[$k] : '';
         }
+
+        $isian['aktif'] = AturanBagi::aktifIsian($a) ? '1' : '0';
 
         return $isian;
     }

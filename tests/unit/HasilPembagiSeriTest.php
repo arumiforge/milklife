@@ -403,7 +403,7 @@ final class HasilPembagiSeriTest extends CIUnitTestCase
         ]);
 
         $this->assertSame([], $hasil['galat']);
-        $this->assertSame([['nama' => 'Final', 'kata' => 'Lari, Estafet', 'babak' => 'Final', 'heat_min' => 1, 'heat_max' => 1, 'heat' => 'bergiliran', 'lintasan' => 'tetap', 'urutan' => '4,5,3,6']], $hasil['aturan']);
+        $this->assertSame([['nama' => 'Final', 'kata' => 'Lari, Estafet', 'babak' => 'Final', 'heat_min' => 1, 'heat_max' => 1, 'heat' => 'bergiliran', 'lintasan' => 'tetap', 'urutan' => '4,5,3,6', 'aktif' => true]], $hasil['aturan']);
 
         $salah = AturanBagi::periksa([
             ['nama' => 'A', 'babak' => 'Babak 9', 'heat' => 'zigzag', 'lintasan' => 'tetap', 'urutan' => '4,4', 'heat_min' => '3', 'heat_max' => '2'],

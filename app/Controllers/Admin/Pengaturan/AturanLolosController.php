@@ -16,7 +16,8 @@ use CodeIgniter\HTTP\ResponseInterface;
  *
  * - `index`: daftar aturan urut prioritas, satu baris kosong untuk aturan baru.
  * - `simpan`: periksa (`AturanLolos::periksa()`), urutkan menurut isian
- *   Prioritas, lalu simpan. Baris bercentang Hapus dibuang.
+ *   Prioritas, lalu simpan. Baris bercentang Hapus dibuang. Centang Aktif
+ *   per aturan dan sakelar utama Pakai aturan lolos (F17-60, K409).
  * - `bawaan`: kembali ke aturan bawaan panitia (`AturanLolos::BAWAAN`).
  *
  * Aturan dipakai sebagai usulan centang di Susun babak berikut dan untuk
@@ -49,16 +50,28 @@ class AturanLolosController extends BaseController
 
         $periksa = AturanLolos::periksa($isian);
 
+        // Sakelar utama (F17-60, K409); tanpa kiriman = tetap.
+        $pakai = $this->request->getPost('pakai');
+        $pakai = $pakai === null ? AturanLolos::aktif() : $pakai === '1';
+
         if ($periksa['galat'] !== []) {
-            return $this->tampilkan($isian, $periksa['galat']);
+            return $this->tampilkan($isian, $periksa['galat'], $pakai);
         }
 
-        $lama = AturanLolos::semua();
+        $lama      = AturanLolos::semua();
+        $lamaNyala = AturanLolos::aktif();
         AturanLolos::simpan($periksa['aturan']);
+        AturanLolos::simpanAktif($pakai);
+
+        $ubah = $lama === $periksa['aturan'] ? [] : [count($periksa['aturan']) . ' aturan tersimpan, urut prioritas, ' . count(array_filter($periksa['aturan'], static fn (array $a): bool => $a['aktif'])) . ' aktif.'];
+
+        if ($lamaNyala !== $pakai) {
+            $ubah[] = $pakai ? 'Aturan lolos dipakai lagi.' : 'Aturan lolos tidak dipakai. Yang lolos diambil dari waktu gabungan semua heat.';
+        }
 
         return redirect()->to(self::ALAMAT)->with('pesan_jendela', JendelaPesan::simpan(
             'Aturan lolos disimpan',
-            $lama === $periksa['aturan'] ? [] : [count($periksa['aturan']) . ' aturan tersimpan, urut prioritas.'],
+            $ubah,
             self::PENJELASAN,
         ));
     }
@@ -88,12 +101,13 @@ class AturanLolosController extends BaseController
      * @param list<array<string, string>> $isian
      * @param array<string, string>       $galat `<baris>.<kotak>` => pesan
      */
-    private function tampilkan(array $isian, array $galat = []): string
+    private function tampilkan(array $isian, array $galat = [], ?bool $pakai = null): string
     {
         return view('admin/pengaturan/aturan_lolos', [
             'isian'  => array_values($isian),
             'galat'  => $galat,
             'bawaan' => AturanLolos::semua() === AturanLolos::BAWAAN,
+            'pakai'  => $pakai ?? AturanLolos::aktif(),
         ]);
     }
 }

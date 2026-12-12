@@ -17,7 +17,7 @@
  * @var string                $status `Klasemen::STATUS` (F17-10, K337)
  * @var list<array<string, mixed>> $belum `HasilLomba::nomorBelumSelesai()`
  * @var array<string, string> $galat  `metode`, `poin`, `poin_<n>`, atau `klasemen_<id>` => pesan
- * @var array{tanda_rekor: bool, teks_gabungan: bool} $dokumen sakelar isi dokumen hasil (F17-27, K351)
+ * @var array{tanda_rekor: bool, teks_gabungan: bool, tanda_lolos: bool} $dokumen sakelar isi dokumen hasil (F17-27, K351; Q/q F17-60, K409)
  */
 
 use App\Libraries\Hasil\Klasemen;
@@ -179,11 +179,12 @@ $kartu = kelas_kartu();
         <section class="<?= $kartu ?>" aria-labelledby="judul-dokumen-hasil" data-dokumen-hasil>
             <input type="hidden" name="dokumen" value="1">
             <h2 id="judul-dokumen-hasil" class="text-lg font-bold text-gray-900">Isi dokumen hasil</h2>
-            <p class="mb-4 mt-1 text-sm text-gray-600">Berlaku untuk Buku Hasil, PDF dan Excel hasil nomor, daftar heat PDF, dan Rekap UPP PDF. Halaman web dan videotron tetap menampilkannya.</p>
+            <p class="mb-4 mt-1 text-sm text-gray-600">Berlaku untuk Buku Hasil, PDF dan Excel hasil nomor, PDF dan Excel Semua hasil babak, daftar heat PDF, dan Rekap UPP PDF. Halaman web dan videotron tetap menampilkannya.</p>
             <div class="space-y-3">
                 <?php foreach ([
                     'tanda_rekor'   => ['Tampilkan tanda CR (rekor kejuaraan)', 'Matikan bila rekor belum diperiksa panitia.'],
                     'teks_gabungan' => ['Tampilkan teks "Peringkat gabungan semua heat"', 'Judul di atas tabel gabungan babak beberapa heat dan keterangan di daftar heat. Tabelnya tetap dicetak.'],
+                    'tanda_lolos'   => ['Tampilkan tanda lolos Q dan q', 'Kolom Q/q dan kalimat aturan lolos di hasil babak, kolom Lolos di Excel, dan keterangan lolos di daftar heat.'],
                 ] as $kunci => [$label, $bantuan]) : ?>
                     <div class="flex items-start gap-3">
                         <input class="mt-0.5 size-4 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300" type="checkbox" id="<?= $kunci ?>" name="<?= $kunci ?>" value="1" aria-describedby="<?= $kunci ?>-bantuan"<?= $dokumen[$kunci] ? ' checked' : '' ?>>

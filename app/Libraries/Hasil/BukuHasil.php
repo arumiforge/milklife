@@ -1134,7 +1134,7 @@ final class BukuHasil
         $berkas = [__FILE__, APPPATH . 'Views/hasil/buku_hasil_pdf.php', ...(glob(APPPATH . 'Views/hasil/buku_hasil_pdf/*.php') ?: []), APPPATH . 'Libraries/HariLomba/BingkaiBuku.php'];
         $waktu  = array_map(static fn (string $b): int => (int) @filemtime($b), $berkas);
 
-        return sha1(serialize([self::VERSI, $data, $kertas, PengaturanBuku::semua(), Istilah::labelSekarang(), self::barisKop($data['hari'], (string) ($data['dokumen'] ?? 'HASIL LENGKAP')), self::kotaTanggal($data['hari']), PdfHariLomba::teksKaki(), DokumenHasil::tandaRekor(), DokumenHasil::teksGabungan(), $waktu]));
+        return sha1(serialize([self::VERSI, $data, $kertas, PengaturanBuku::semua(), Istilah::labelSekarang(), self::barisKop($data['hari'], (string) ($data['dokumen'] ?? 'HASIL LENGKAP')), self::kotaTanggal($data['hari']), PdfHariLomba::teksKaki(), DokumenHasil::tandaRekor(), DokumenHasil::teksGabungan(), DokumenHasil::tandaLolos(), $waktu]));
     }
 
     /**

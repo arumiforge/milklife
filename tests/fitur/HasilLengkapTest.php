@@ -281,9 +281,9 @@ final class HasilLengkapTest extends UjiBasisData
         $data = (new BukuHasil())->data(null, $this->idInduk['lari60putra']);
         $this->assertStringContainsString('Peringkat gabungan semua heat', BukuHasil::htmlNomor($data));
 
-        // Pengaturan > Aturan klasemen (F17-27, K351): kedua sakelar dimatikan.
+        // Pengaturan > Aturan klasemen (F17-27, K351): semua sakelar dimatikan (tanda lolos F17-60, K409).
         $halaman = $this->bukaSebagaiAdmin('admin/pengaturan/hasil');
-        $this->assertSame(2, $this->xpathDari($halaman)->query('//*[@data-dokumen-hasil]//input[@type="checkbox"][@checked]')->length);
+        $this->assertSame(3, $this->xpathDari($halaman)->query('//*[@data-dokumen-hasil]//input[@type="checkbox"][@checked]')->length);
         $simpan = $this->kirimSebagaiAdmin('admin/pengaturan/hasil', ['metode' => 'medali', 'poin' => ['7', '5', '4', '3', '2', '1', '0', '0'], 'dokumen' => '1']);
         $simpan->assertRedirectTo(site_url('admin/pengaturan/hasil'));
         $this->assertFalse(DokumenHasil::tandaRekor());

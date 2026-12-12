@@ -36,6 +36,7 @@ $baris = [...$isian, ['nama' => '', 'kata' => '', 'babak' => 'lanjutan', 'heat_m
         <p>
             Aturan dibaca dari atas. Yang dipakai adalah aturan pertama yang cocok dengan nama nomor, jenis babak, dan banyak heat.
             Bila tidak ada yang cocok, atlet terbaik mendapat lintasan menurut urutan lintasan nomor itu (Heat dan lintasan &gt; nomor).
+            Hilangkan centang Aktif untuk berhenti memakai satu aturan tanpa menghapusnya.
         </p>
     </div>
 
@@ -50,10 +51,20 @@ $baris = [...$isian, ['nama' => '', 'kata' => '', 'babak' => 'lanjutan', 'heat_m
             $awal  = 'aturan-' . $i . '-';
             $g     = static fn (string $k): ?string => $galat[$i . '.' . $k] ?? null;
             $simak = $baru ? null : AturanBagi::periksa([$a])['aturan'][0] ?? null;
+            $aktif = ($a['aktif'] ?? '1') !== '0';
             ?>
             <section class="<?= $kartu ?>" id="aturan-<?= $i + 1 ?>" aria-labelledby="judul-<?= $awal ?>" data-aturan-baris="<?= $baru ? 'baru' : $i + 1 ?>">
                 <div class="mb-3 flex flex-wrap items-center gap-3">
                     <h2 id="judul-<?= $awal ?>" class="me-auto text-lg font-bold text-gray-900"><?= $baru ? 'Aturan baru' : 'Aturan ' . ($i + 1) ?></h2>
+                    <?php // Aktif (F17-60, K409): aturan yang dimatikan tetap tersimpan tetapi dilewati. ?>
+                    <?php if (! $aktif) : ?>
+                        <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-sm font-semibold text-gray-700" data-aturan-mati>Tidak aktif</span>
+                    <?php endif ?>
+                    <input type="hidden" name="aturan[<?= $i ?>][aktif]" value="0">
+                    <label class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-gray-900">
+                        <input type="checkbox" class="size-4 rounded border-gray-300 text-primary-700 focus:ring-primary-300" name="aturan[<?= $i ?>][aktif]" value="1"<?= $aktif ? ' checked' : '' ?> data-aturan-aktif>
+                        Aktif
+                    </label>
                     <?php if (! $baru) : ?>
                         <label class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-red-700">
                             <input type="checkbox" class="size-4 rounded border-gray-300 text-red-700 focus:ring-red-300" name="aturan[<?= $i ?>][hapus]" value="1"<?= ($a['hapus'] ?? '') === '1' ? ' checked' : '' ?>>

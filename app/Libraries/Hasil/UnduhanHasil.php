@@ -249,8 +249,8 @@ final class UnduhanHasil
         $pakai = [];
         $utama = null;
         $urut  = $this->urutGabungan();
-        // Tanda lolos sama dengan PDF (F17-59, K408).
-        $lolos = BukuHasil::tandaLolos($this->data());
+        // Tanda lolos sama dengan PDF (F17-59, K408); bisa dimatikan di dokumen (F17-60, K409).
+        $lolos = DokumenHasil::tandaLolos() ? BukuHasil::tandaLolos($this->data()) : [];
 
         foreach ($this->babak as $b) {
             // Gabungan saja (F17-18): baris urut terbaik dengan peringkat gabungan.
