@@ -626,6 +626,10 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ad
         $routes->get('aturan-bagi', 'AturanBagiController::index');
         $routes->post('aturan-bagi', 'AturanBagiController::simpan');
         $routes->post('aturan-bagi/bawaan', 'AturanBagiController::bawaan');
+        // Aturan lolos Q kedatangan + q waktu ke babak berikutnya (F17-57, K406).
+        $routes->get('aturan-lolos', 'AturanLolosController::index');
+        $routes->post('aturan-lolos', 'AturanLolosController::simpan');
+        $routes->post('aturan-lolos/bawaan', 'AturanLolosController::bawaan');
         // ---------- Akhir metode klasemen (F9-11) ----------
 
         // ---------- Akun juri dan wasit (F11-16, K181, K223) ----------

@@ -239,9 +239,13 @@ class SeriController extends BaseController
         $seri  = new SeriLintasan();
         $babak = $seri->babak($id) ?? throw PageNotFoundException::forPageNotFound('Babak tidak ditemukan.');
 
+        $calon = $seri->calonSusun($babak);
+
         return view('admin/seri/susun', [
             'babak'  => $babak,
-            'calon'  => $seri->calonSusun($babak),
+            'calon'  => $calon,
+            // Usulan centang dari aturan lolos per jenis babak tujuan (K406).
+            'usul'   => $seri->usulLolos($babak, $calon),
             'tujuan' => $seri->tujuanSusun($babak),
             // Jenis babak baru yang boleh dibuat (K208).
             'baru'   => $seri->babakBaruSusun($babak),

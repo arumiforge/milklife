@@ -52,6 +52,8 @@ use Throwable;
  *   halaman publik `jadwal/<id babak>` (bila sakelar `HalamanDepan.tampil_seri` menyala).
  * - **Tanda lolos** (`lolosDari()`): peserta babak ini yang masuk babak
  *   sesudahnya (pilihan panitia) bertanda Q; hanya untuk Heat dan lintasan.
+ * - **Aturan lolos** (`usulLolos()`, F17-57, K406): usulan centang Susun
+ *   babak berikut dari aturan Q kedatangan + q waktu (`AturanLolos`).
  *
  * Babak berurutan seperti di halaman hasil: urutan, Final paling akhir.
  *
@@ -411,7 +413,9 @@ final class SeriLintasan
      * yang sudah berpeserta (biasanya babak berikut, atau Final bila panitia
      * langsung ke Final) bertanda Q. Babak beberapa heat berperingkat
      * gabungan (K336): yang lolos diambil dari prestasi gabungan semua heat,
-     * jadi bertanda q, tanpa Q (K371). Yang lolos dipilih panitia, bukan
+     * jadi bertanda q, tanpa Q (K371); bila nomor punya aturan lolos dengan
+     * kedatangan teratas tiap heat (K406), yang lolos dengan kedatangan 1
+     * sampai n di heatnya bertanda Q. Yang lolos dipilih panitia, bukan
      * dihitung sistem.
      *
      * @param array<string, mixed> $babak `babak()`
@@ -435,11 +439,17 @@ final class SeriLintasan
 
         $masuk = array_flip(array_column($this->hasil->hasilBabak($tujuan['id'], $babak['nomor']), 'kunci'));
         $kode  = ($babak['peringkat_gabungan'] ?? false) ? 'q' : 'Q';
+        $baris = $this->hasil->hasilBabak((int) $babak['id'], $babak['nomor']);
         $tanda = [];
+        // Aturan lolos Q kedatangan tiap heat + q waktu (K406).
+        $aturan = $kode === 'q' ? $this->aturanLolos($babak, $tujuan['final'] ? 'Final' : HasilLomba::jenisBabak($tujuan['nama']), $baris) : null;
+        $juara  = (int) ($aturan['juara'] ?? 0);
+        $plHeat = $juara > 0 ? PeringkatGabungan::plHeat($baris) : [];
 
-        foreach ($this->hasil->hasilBabak((int) $babak['id'], $babak['nomor']) as $h) {
+        foreach ($baris as $h) {
             if (isset($masuk[$h['kunci']])) {
-                $tanda[$h['kunci']] = $kode;
+                $pl                 = $plHeat[(int) $h['id']] ?? null;
+                $tanda[$h['kunci']] = $pl !== null && $pl <= $juara ? 'Q' : $kode;
             }
         }
 
@@ -447,11 +457,51 @@ final class SeriLintasan
     }
 
     /**
+     * Aturan lolos (K406) dari babak ini ke babak berjenis `$jenisTujuan`,
+     * atau `null` bila nomor dan banyak heat babak ini tidak punya aturan.
+     *
+     * @param array<string, mixed>            $babak `babak()`
+     * @param list<array<string, mixed>>|null $baris `HasilLomba::hasilBabak()` babak ini; null = dibaca
+     *
+     * @return array<string, mixed>|null
+     */
+    public function aturanLolos(array $babak, string $jenisTujuan, ?array $baris = null): ?array
+    {
+        $baris ??= $this->hasil->hasilBabak((int) $babak['id'], $babak['nomor']);
+
+        return AturanLolos::pilih(['cara_start' => $babak['aturan']['cara_start'] ?? null] + $babak['nomor'], $jenisTujuan, CaraStart::jumlahSeri($baris));
+    }
+
+    /**
+     * Usulan centang Susun babak berikut menurut aturan lolos (K406), per
+     * jenis babak tujuan yang punya aturan (Semi final, Final).
+     *
+     * @param array<string, mixed>       $babak `babak()`
+     * @param list<array<string, mixed>> $calon `calonSusun()`
+     *
+     * @return array<string, array{aturan: array<string, mixed>, Q: list<string>, q: list<string>, sama: list<string>, belum: int}> jenis tujuan => usulan
+     */
+    public function usulLolos(array $babak, array $calon): array
+    {
+        $usul = [];
+
+        foreach (['Semi final', 'Final'] as $jenis) {
+            $aturan = $this->aturanLolos($babak, $jenis, $calon);
+
+            if ($aturan !== null && $calon !== [] && array_key_exists('pg', $calon[0])) {
+                $usul[$jenis] = ['aturan' => $aturan] + AturanLolos::tentukan($calon, $aturan);
+            }
+        }
+
+        return $usul;
+    }
+
+    /**
      * Babak sesudah `$babak` yang pertama punya peserta, atau `null`.
      *
      * @param array<string, mixed> $babak `babak()`
      *
-     * @return array{id: int, nama: string}|null
+     * @return array{id: int, nama: string, final: bool}|null
      */
     public function babakLolos(array $babak): ?array
     {
@@ -459,7 +509,7 @@ final class SeriLintasan
 
         foreach ($this->daftarBabak($babak['nomor']['id']) as $b) {
             if ($lewat && $b['peserta'] > 0) {
-                return ['id' => $b['id'], 'nama' => $b['nama']];
+                return ['id' => $b['id'], 'nama' => $b['nama'], 'final' => $b['final']];
             }
 
             $lewat = $lewat || $b['id'] === (int) $babak['id'];

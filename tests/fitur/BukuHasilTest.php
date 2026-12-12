@@ -1,6 +1,7 @@
 <?php
 
 use App\Libraries\HariLomba\PengaturanBuku;
+use App\Libraries\Hasil\AturanLolos;
 use App\Libraries\Hasil\BukuHasil;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\Prestasi;
@@ -98,15 +99,21 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertSame(['+1.2', '-0.5'], array_column($penyisihan['heat'], 'angin'));
         $this->assertSame([1, 2, 3], array_column($penyisihan['heat'][0]['baris'], 'pl'));
         $this->assertSame([1, 2, null], array_column($penyisihan['heat'][1]['baris'], 'pl'));
-        // Babak beberapa heat: yang lolos diambil dari peringkat gabungan, semuanya q, tanpa Q
-        // walau juara tiap heat ikut lolos (K371).
-        $this->assertSame(['q', 'q', 'q'], array_column($penyisihan['heat'][0]['baris'], 'tanda'));
-        $this->assertSame(['q', 'q', ''], array_column($penyisihan['heat'][1]['baris'], 'tanda'));
-        $this->assertSame(Istilah::laporan('aturan_lolos_gabungan', ['m' => 5]), $penyisihan['aturan']);
-        $this->assertSame('Lolos ke babak berikutnya: 5 prestasi terbaik gabungan semua heat (q).', $penyisihan['aturan']);
+        // Lari 60 m dua heat ke Final: aturan lolos bawaan 3 kedatangan teratas tiap heat (Q) + 2 waktu (q) (K406).
+        $this->assertSame(['Q', 'Q', 'Q'], array_column($penyisihan['heat'][0]['baris'], 'tanda'));
+        $this->assertSame(['Q', 'Q', ''], array_column($penyisihan['heat'][1]['baris'], 'tanda'));
+        $this->assertSame(Istilah::laporan('aturan_lolos', ['n' => 3, 'm' => 0]), $penyisihan['aturan']);
         $this->assertSame([1, 2, 3, 4, 5, null], array_column($penyisihan['baris'], 'pl'));
         $this->assertSame(['9.87', '10.01', '10.20', '10.35', '10.50', 'DNS'], array_column($penyisihan['baris'], 'prestasi'));
         $this->assertSame('17', $penyisihan['baris'][0]['yr']);
+
+        // Tanpa aturan lolos yang cocok: yang lolos diambil dari peringkat gabungan, semuanya q, tanpa Q
+        // walau juara tiap heat ikut lolos (K371).
+        AturanLolos::simpan([]);
+        [$tanpaAturan] = array_column((new BukuHasil())->data()['event'], null, 'kunci')['nomor-' . $this->idInduk['lari60putra']]['babak'];
+        $this->assertSame(['q', 'q', 'q'], array_column($tanpaAturan['heat'][0]['baris'], 'tanda'));
+        $this->assertSame(['q', 'q', ''], array_column($tanpaAturan['heat'][1]['baris'], 'tanda'));
+        $this->assertSame('Lolos ke babak berikutnya: 5 prestasi terbaik gabungan semua heat (q).', $tanpaAturan['aturan']);
         $this->assertFalse($penyisihan['baris'][0]['juara']);
 
         $html = $this->htmlBabak($penyisihan);
@@ -463,6 +470,13 @@ final class BukuHasilTest extends UjiBasisData
         $this->assertSame(['q', ''], array_column($beberapa[1], 'tanda'));
         $this->assertSame(['q', 'q'], array_column($beberapa[2], 'tanda'));
         $this->assertSame('Lolos ke babak berikutnya: 3 prestasi terbaik gabungan semua heat (q).', $aturan);
+
+        // Beberapa heat dengan aturan lolos 1 kedatangan teratas tiap heat (K406): juara heat Q, sisanya q.
+        $aturan = '';
+        $juara  = BukuHasil::pasangTanda([1 => [$baris('a:1', 1), $baris('a:3', 2)], 2 => [$baris('a:2', 1), $baris('a:4', 2)]], $lolos, $aturan, 1);
+        $this->assertSame(['Q', ''], array_column($juara[1], 'tanda'));
+        $this->assertSame(['Q', 'q'], array_column($juara[2], 'tanda'));
+        $this->assertSame(Istilah::laporan('aturan_lolos', ['n' => 1, 'm' => 1]), $aturan);
     }
 
     public function testIstilahInternasional(): void
@@ -473,7 +487,7 @@ final class BukuHasilTest extends UjiBasisData
         $babak = $event['nomor-' . $this->idInduk['lari60putra']]['babak'];
 
         $this->assertSame('Hasil – Preliminaries – Rabu 09/12/26 – Kode 101', $babak[0]['judul']);
-        $this->assertSame('Qualifying: the 5 best of all heats combined (q) advance.', $babak[0]['aturan']);
+        $this->assertSame('Qualifying: first 3 in each heat (Q) and the next 0 best (q) advance.', $babak[0]['aturan']);
         $html = $this->htmlBabak($babak[0]);
         $this->assertStringContainsString('Rank', $html);
         $this->assertStringContainsString('COMP', $html);
