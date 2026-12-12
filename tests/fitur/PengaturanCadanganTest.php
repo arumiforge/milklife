@@ -38,19 +38,26 @@ final class PengaturanCadanganTest extends UjiBasisData
 
     private string $folderOtomatis = '';
 
+    /**
+     * Folder zip sementara Backup data milik uji ini, supaya uji paralel tidak
+     * saling menghapus zip (`PaketPendaftaran::gantiFolderSementara()`).
+     */
+    private string $folderSementara = '';
+
     protected function setUp(): void
     {
         // Jalur sementara diisi sebelum apa pun yang bisa gagal, supaya
         // tearDown() tidak pernah membersihkan dengan jalur kosong (`glob('*')`
         // di folder kerja menghapus berkas di akar repo).
-        $this->folderOtomatis = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'milklife-cadangan-' . bin2hex(random_bytes(6));
-        $this->zip            = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'milklife-cadangan-' . bin2hex(random_bytes(6)) . '.zip';
+        $this->folderOtomatis  = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'milklife-cadangan-' . bin2hex(random_bytes(6));
+        $this->zip             = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'milklife-cadangan-' . bin2hex(random_bytes(6)) . '.zip';
+        $this->folderSementara = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'milklife-ekspor-' . bin2hex(random_bytes(6));
+        PaketPendaftaran::gantiFolderSementara($this->folderSementara);
         parent::setUp();
         $this->siapkanDataPanel();
         $this->pakaiFolderFotoSementara();
         $this->pakaiFolderBuktiBayarSementara();
         CadanganLengkap::gantiFolderOtomatis($this->folderOtomatis);
-        $this->bersihkanSementara();
         // Pembatas percobaan kata sandi mulai dari nol di setiap uji.
         Services::resetSingle('throttler');
         service('cache')->clean();
@@ -66,8 +73,9 @@ final class PengaturanCadanganTest extends UjiBasisData
         }
 
         CadanganLengkap::gantiFolderOtomatis(null);
+        PaketPendaftaran::gantiFolderSementara(null);
         self::hapusFolder($this->folderOtomatis);
-        $this->bersihkanSementara();
+        self::hapusFolder($this->folderSementara);
         $this->bersihkanBerkasPanel();
         parent::tearDown();
     }
@@ -521,12 +529,5 @@ final class PengaturanCadanganTest extends UjiBasisData
     private function riwayatTerakhir(): array
     {
         return (array) $this->db->table('riwayat_admin')->orderBy('id', 'DESC')->limit(1)->get()->getRowArray();
-    }
-
-    private function bersihkanSementara(): void
-    {
-        foreach (glob(PaketPendaftaran::FOLDER_SEMENTARA . '/*') ?: [] as $berkas) {
-            @unlink($berkas);
-        }
     }
 }

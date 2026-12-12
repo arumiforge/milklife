@@ -130,6 +130,8 @@ final class PaketPendaftaran
 
     private BaseConnection $db;
 
+    private static ?string $folderSementara = null;
+
     /**
      * Sampul album Galeri server ini yang diganti impor; dihapus setelah impor berhasil.
      *
@@ -143,6 +145,25 @@ final class PaketPendaftaran
     }
 
     /**
+     * Folder zip sementara tombol Backup data: `FOLDER_SEMENTARA`, kecuali
+     * diganti uji.
+     */
+    public static function folderSementara(): string
+    {
+        return self::$folderSementara ?? self::FOLDER_SEMENTARA;
+    }
+
+    /**
+     * Untuk uji: ganti folder zip sementara; `null` kembali ke bawaan. Tiap uji
+     * memakai folder sendiri supaya uji paralel (paratest) tidak saling
+     * menghapus zip.
+     */
+    public static function gantiFolderSementara(?string $folder): void
+    {
+        self::$folderSementara = $folder === null ? null : rtrim($folder, '/\\');
+    }
+
+    /**
      * Jalur baru untuk zip sementara tombol Backup data (F7-25, K118).
      *
      * Zip dikirim ke peramban langsung dari berkas (tanpa dimuat ke memori),
@@ -151,14 +172,14 @@ final class PaketPendaftaran
      * `UMUR_SEMENTARA`. Nama berkas acak supaya dua admin yang mengekspor
      * bersamaan tidak saling menimpa.
      *
-     * @param string|null $folder   Untuk uji; bawaan `FOLDER_SEMENTARA`.
+     * @param string|null $folder   Untuk uji; bawaan `folderSementara()`.
      * @param int|null    $sekarang Untuk uji; bawaan `time()`.
      *
      * @throws RuntimeException Bila folder tidak bisa dibuat.
      */
     public static function jalurSementara(?string $folder = null, ?int $sekarang = null): string
     {
-        $folder = rtrim($folder ?? self::FOLDER_SEMENTARA, '/');
+        $folder = rtrim($folder ?? self::folderSementara(), '/');
 
         if (! is_dir($folder) && ! @mkdir($folder, 0700, true) && ! is_dir($folder)) {
             throw new RuntimeException('Folder sementara untuk Backup data tidak bisa dibuat.');
