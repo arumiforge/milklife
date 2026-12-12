@@ -77,6 +77,8 @@ final class HasilLomba
     public const ISI_BABAK = [
         'semua'  => 'Semua peserta nomor ini',
         'lolos'  => 'Peringkat teratas dari babak lain',
+        // Kedatangan teratas tiap heat (Q) + waktu terbaik (q), Pengaturan > Aturan lolos (F17-58, K407).
+        'aturan' => 'Menurut aturan lolos dari babak lain',
         'kosong' => 'Kosong, pilih peserta nanti',
     ];
 
@@ -604,8 +606,8 @@ final class HasilLomba
 
         $lolos = [];
 
-        if ($isi === 'lolos') {
-            $pilih = $this->pesertaLolos($nomor, $dariBabak, $jumlahLolos);
+        if ($isi === 'lolos' || $isi === 'aturan') {
+            $pilih = $this->pesertaLolos($nomor, $dariBabak, $jumlahLolos, [], $isi === 'aturan' ? ($final ? 'Final' : self::jenisBabak($nama)) : null);
             $lolos = $pilih['lolos'];
             $galat += $pilih['galat'];
         }
@@ -635,17 +637,28 @@ final class HasilLomba
      * prestasi (F17-07, K336), sama dengan Susun babak berikut, juga untuk
      * hasil yang diisi sebelum aturan itu.
      *
-     * @param array<string, mixed> $nomor   `nomor()`
-     * @param list<int>            $boleh   id babak asal yang boleh; kosong = semua babak nomor ini
+     * Dengan `$jenisTujuan` (F17-58, K407): yang lolos menurut aturan lolos
+     * babak asal ke babak berjenis itu (`AturanLolos`, K406), tanpa
+     * `$jumlahLolos`. Ditolak bila nomor tidak punya aturan untuk banyak heat
+     * babak asal, ada peserta babak asal yang belum punya hasil, atau ada
+     * prestasi sama di batas (panitia memutuskan di Susun babak berikut).
      *
-     * @return array{lolos: list<string>, galat: array<string, string>}
+     * @param array<string, mixed> $nomor       `nomor()`
+     * @param list<int>            $boleh       id babak asal yang boleh; kosong = semua babak nomor ini
+     * @param string|null          $jenisTujuan jenis babak tujuan untuk aturan lolos; null = peringkat teratas
+     *
+     * @return array{lolos: list<string>, galat: array<string, string>, aturan?: array<string, mixed>}
      */
-    private function pesertaLolos(array $nomor, ?int $dariBabak, ?int $jumlahLolos, array $boleh = []): array
+    private function pesertaLolos(array $nomor, ?int $dariBabak, ?int $jumlahLolos, array $boleh = [], ?string $jenisTujuan = null): array
     {
         $sumber = $dariBabak === null ? null : $this->babak($dariBabak);
 
         if ($sumber === null || $sumber['nomor']['id'] !== $nomor['id'] || ($boleh !== [] && ! in_array($sumber['id'], $boleh, true))) {
             return ['lolos' => [], 'galat' => ['dari_babak' => 'Pilih babak asal peserta yang lolos.']];
+        }
+
+        if ($jenisTujuan !== null) {
+            return $this->pesertaLolosAturan($nomor, $sumber, $jenisTujuan);
         }
 
         if ($jumlahLolos === null || $jumlahLolos < 1 || $jumlahLolos > 999) {
@@ -671,6 +684,71 @@ final class HasilLomba
         }
 
         return ['lolos' => $lolos, 'galat' => []];
+    }
+
+    /**
+     * Aturan lolos (K406) dari babak `$asalId` ke babak berjenis
+     * `$jenisTujuan`, dengan banyak heat babak asal (`heat`), atau `null`.
+     * Untuk keterangan di Isi ulang dan Tambah babak (F17-58, K407).
+     *
+     * @param array<string, mixed> $nomor `nomor()`
+     *
+     * @return array<string, mixed>|null
+     */
+    public function aturanLolos(array $nomor, int $asalId, string $jenisTujuan): ?array
+    {
+        $heat   = CaraStart::jumlahSeri($this->hasilBabak($asalId, $nomor));
+        $aturan = AturanLolos::pilih($nomor, $jenisTujuan, $heat);
+
+        return $aturan === null ? null : $aturan + ['heat' => $heat];
+    }
+
+    /**
+     * Yang lolos dari babak `$sumber` ke babak berjenis `$jenisTujuan`
+     * menurut aturan lolos (K406, K407), urut peringkat gabungan.
+     *
+     * @param array<string, mixed> $nomor  `nomor()`
+     * @param array<string, mixed> $sumber `babak()`
+     *
+     * @return array{lolos: list<string>, galat: array<string, string>, aturan?: array<string, mixed>}
+     */
+    private function pesertaLolosAturan(array $nomor, array $sumber, string $jenisTujuan): array
+    {
+        $baris  = $this->hasilBabak($sumber['id'], $nomor);
+        $heat   = CaraStart::jumlahSeri($baris);
+        $aturan = AturanLolos::pilih($nomor, $jenisTujuan, $heat);
+
+        if ($aturan === null) {
+            return ['lolos' => [], 'galat' => ['aturan' => 'Tidak ada aturan lolos dari ' . $sumber['nama'] . ' (' . $heat . ' heat) ke ' . $jenisTujuan . ' untuk nomor ini. Pilih Peringkat teratas, atau tambah aturannya di Pengaturan > Aturan lolos.']];
+        }
+
+        $calon = PeringkatGabungan::urut($baris, (string) $nomor['jenis_hasil']);
+        $usul  = AturanLolos::tentukan($calon, $aturan);
+
+        if ($usul['belum'] > 0) {
+            return ['lolos' => [], 'galat' => ['aturan' => $usul['belum'] . ' peserta ' . $sumber['nama'] . ' belum punya hasil. Isi prestasi atau keterangannya (DNS, DNF, DQ) dulu.']];
+        }
+
+        if ($usul['sama'] !== []) {
+            $nama = [];
+
+            foreach ($calon as $c) {
+                if (in_array($c['kunci'], $usul['sama'], true)) {
+                    $nama[] = trim((($c['nomor_dada'] ?? '') !== '' ? $c['nomor_dada'] . ' ' : '') . $c['nama']);
+                }
+            }
+
+            return ['lolos' => [], 'galat' => ['aturan' => 'Prestasi sama di batas lolos: ' . implode(', ', $nama) . '. Tentukan siapa yang lolos di Susun babak berikut, lalu centang sendiri.']];
+        }
+
+        $masuk = array_flip([...$usul['Q'], ...$usul['q']]);
+        $lolos = array_values(array_filter(array_column($calon, 'kunci'), static fn (string $k): bool => isset($masuk[$k])));
+
+        if ($lolos === []) {
+            return ['lolos' => [], 'galat' => ['aturan' => 'Babak ' . $sumber['nama'] . ' belum punya peringkat. Isi prestasinya dulu.']];
+        }
+
+        return ['lolos' => $lolos, 'galat' => [], 'aturan' => $aturan + ['jumlah_q_besar' => count($usul['Q']), 'jumlah_q_kecil' => count($usul['q'])]];
     }
 
     /**
@@ -734,11 +812,12 @@ final class HasilLomba
      * diisi peringkat 1 sampai `$jumlahLolos` babak asal (peringkat gabungan
      * semua heat, termasuk peringkat sama di batas, `pesertaLolos()`).
      * Babak asal harus sebelum babak ini. Bila ada galat, tidak ada yang
-     * berubah.
+     * berubah. Dengan `$aturan` (F17-58, K407) yang lolos dihitung dari
+     * aturan lolos babak asal ke jenis babak ini, tanpa `$jumlahLolos`.
      *
-     * @return array{galat?: array<string, string>, nama?: string, nomor?: string, asal?: string, hapus?: int, isi?: int, terbit?: bool}
+     * @return array{galat?: array<string, string>, nama?: string, nomor?: string, asal?: string, cara?: string, hapus?: int, isi?: int, terbit?: bool}
      */
-    public function isiUlangBabak(int $babakId, ?int $dariBabak, ?int $jumlahLolos): array
+    public function isiUlangBabak(int $babakId, ?int $dariBabak, ?int $jumlahLolos, bool $aturan = false): array
     {
         $babak = $this->babak($babakId);
 
@@ -752,22 +831,26 @@ final class HasilLomba
             return ['galat' => ['dari_babak' => 'Belum ada babak sebelum ' . $babak['nama'] . ' yang punya peserta.']];
         }
 
-        $pilih = $this->pesertaLolos($babak['nomor'], $dariBabak, $jumlahLolos, $sebelum);
+        $pilih = $this->pesertaLolos($babak['nomor'], $dariBabak, $jumlahLolos, $sebelum, $aturan ? ($babak['final'] ? 'Final' : self::jenisBabak($babak['nama'])) : null);
 
         if ($pilih['galat'] !== []) {
             return ['galat' => $pilih['galat']];
         }
 
         $asal = (string) ($this->babak((int) $dariBabak)['nama'] ?? '');
+        // Cara lolos untuk pesan dan Riwayat: "3 Q + 2 q menurut aturan lolos" atau "8 peringkat teratas".
+        $cara = isset($pilih['aturan'])
+            ? $pilih['aturan']['jumlah_q_besar'] . ' Q + ' . $pilih['aturan']['jumlah_q_kecil'] . ' q menurut aturan lolos'
+            : $jumlahLolos . ' peringkat teratas';
 
-        return $this->transaksi(function () use ($babakId, $babak, $pilih, $asal, $jumlahLolos): array {
+        return $this->transaksi(function () use ($babakId, $babak, $pilih, $asal, $cara): array {
             $this->kunciBabak($babakId);
             $ringkasan = $this->hapusIsiBabak($babak);
             $this->tulisPeserta($babakId, $babak['nomor'], $pilih['lolos'], date('Y-m-d H:i:s'));
             $isi = count($pilih['lolos']);
-            (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::KOSONGKAN_BABAK, 'Babak ' . $ringkasan['nama'] . ' ' . $ringkasan['nomor'] . ' diisi ulang dari ' . $jumlahLolos . ' peringkat teratas ' . $asal . ': ' . $ringkasan['hasil'] . ' peserta lama dikeluarkan, ' . $isi . ' peserta dimasukkan.');
+            (new RiwayatAdmin($this->db))->catat(null, RiwayatAdmin::TANPA_ID, RiwayatAdmin::KOSONGKAN_BABAK, 'Babak ' . $ringkasan['nama'] . ' ' . $ringkasan['nomor'] . ' diisi ulang dari ' . $cara . ' ' . $asal . ': ' . $ringkasan['hasil'] . ' peserta lama dikeluarkan, ' . $isi . ' peserta dimasukkan.');
 
-            return ['nama' => $ringkasan['nama'], 'nomor' => $ringkasan['nomor'], 'asal' => $asal, 'hapus' => $ringkasan['hasil'], 'isi' => $isi, 'terbit' => $ringkasan['terbit']];
+            return ['nama' => $ringkasan['nama'], 'nomor' => $ringkasan['nomor'], 'asal' => $asal, 'cara' => $cara, 'hapus' => $ringkasan['hasil'], 'isi' => $isi, 'terbit' => $ringkasan['terbit']];
         });
     }
 

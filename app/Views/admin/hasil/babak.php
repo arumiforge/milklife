@@ -71,8 +71,10 @@
  * @var list<array{id: int, nama: string, peserta: int}> $sebelum `HasilLomba::babakSebelum()` (F17-15)
  * @var array<string, string>      $galatIsiUlang galat Isi ulang dari babak sebelumnya
  * @var array<string, string>      $isianIsiUlang isian Isi ulang yang dikembalikan saat ada galat
+ * @var array<int, array<string, mixed>> $aturanIsiUlang id babak asal => aturan lolos ke jenis babak ini (`HasilLomba::aturanLolos()`, F17-58, K407)
  */
 
+use App\Libraries\Hasil\AturanLolos;
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\IsianWasit;
@@ -417,6 +419,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
     $sebelum       ??= [];
     $galatIsiUlang ??= [];
     $isianIsiUlang ??= [];
+    $aturanIsiUlang ??= [];
     ?>
     <details class="group rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="peserta"<?= $hasil === [] || $galatIsiUlang !== [] ? ' open' : '' ?>>
         <summary class="<?= $ringkasPanel ?>">
@@ -458,6 +461,9 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
             $akibat         = ($hasil === [] ? '' : 'Ada ' . count($hasil) . ' ' . $sebutanPeserta . ' di babak ini. Semuanya dikeluarkan beserta prestasi, peringkat, heat, dan lintasannya; kunci daftar heat dibuka. ')
                 . ($terbit ? 'Hasil nomor ini sudah terbit, jadi perubahan langsung tampil untuk umum. ' : '');
             $dariPilih      = (string) ($isianIsiUlang['dari_babak'] ?? ($sebelum === [] ? '' : $sebelum[array_key_last($sebelum)]['id']));
+            // Cara lolos (K407): bawaan Menurut aturan lolos bila babak asal terpilih punya aturan.
+            $caraIsiUlang   = (string) ($isianIsiUlang['cara'] ?? (isset($aturanIsiUlang[(int) $dariPilih]) ? 'aturan' : 'teratas'));
+            $namaSebelum    = array_column($sebelum, 'nama', 'id');
             ?>
             <div class="mt-5 space-y-4 border-t border-gray-200 pt-4" id="isi-ulang" data-isi-ulang>
                 <div>
@@ -466,7 +472,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                 </div>
                 <?php if ($sebelum !== []) : ?>
                     <form action="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/isi-ulang') ?>" method="post" class="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3" novalidate
-                        data-konfirmasi="<?= esc($akibat . 'Babak ' . $babak['nama'] . ' lalu diisi peringkat teratas babak asal yang dipilih.', 'attr') ?>" data-konfirmasi-judul="Isi ulang <?= esc($babak['nama'], 'attr') ?>?" data-konfirmasi-tombol="Isi ulang" data-konfirmasi-jenis="<?= $hasil === [] ? 'utama' : 'bahaya' ?>">
+                        data-konfirmasi="<?= esc($akibat . 'Babak ' . $babak['nama'] . ' lalu diisi yang lolos dari babak asal yang dipilih.', 'attr') ?>" data-konfirmasi-judul="Isi ulang <?= esc($babak['nama'], 'attr') ?>?" data-konfirmasi-tombol="Isi ulang" data-konfirmasi-jenis="<?= $hasil === [] ? 'utama' : 'bahaya' ?>">
                         <?= csrf_field() ?>
                         <div>
                             <label for="isi-ulang-dari" class="<?= kelas_label() ?>">Lolos dari babak</label>
@@ -477,13 +483,35 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                             </select>
                             <?php if (isset($galatIsiUlang['dari_babak'])) : ?><p id="isi-ulang-dari-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galatIsiUlang['dari_babak']) ?></p><?php endif ?>
                         </div>
+                        <?php if ($aturanIsiUlang !== []) : ?>
+                            <fieldset class="sm:col-span-2 lg:col-span-3" data-cara-isi-ulang>
+                                <legend class="<?= kelas_label() ?>">Cara lolos</legend>
+                                <div class="flex flex-col">
+                                    <?php foreach (['aturan' => 'Menurut aturan lolos', 'teratas' => 'Peringkat teratas'] as $kode => $teks) : ?>
+                                        <label class="inline-flex min-h-11 items-center gap-2 text-sm text-gray-900" for="isi-ulang-cara-<?= $kode ?>">
+                                            <input class="size-4 border-gray-300 text-primary-700 focus:ring-primary-300" type="radio" name="cara" id="isi-ulang-cara-<?= $kode ?>" value="<?= $kode ?>"<?= $caraIsiUlang === $kode ? ' checked' : '' ?>>
+                                            <?= $teks ?>
+                                        </label>
+                                    <?php endforeach ?>
+                                </div>
+                                <ul class="mt-1 list-disc space-y-1 ps-5 text-sm text-gray-600" data-aturan-isi-ulang>
+                                    <?php foreach ($aturanIsiUlang as $asal => $a) : ?>
+                                        <li>Dari <?= esc(Istilah::babak((string) ($namaSebelum[$asal] ?? ''))) ?> (<?= (int) $a['heat'] ?> heat): <?= esc(AturanLolos::teksLolos($a)) ?>.</li>
+                                    <?php endforeach ?>
+                                </ul>
+                                <p class="mt-1 text-sm text-gray-600">Bila ada prestasi sama di batas, babak tidak diisi ulang; tentukan siapa yang lolos di Susun babak berikut. <a href="<?= site_url('admin/pengaturan/aturan-lolos') ?>" class="font-semibold text-primary-700 underline">Ubah aturan lolos</a></p>
+                                <?php if (isset($galatIsiUlang['aturan'])) : ?><p class="mt-1.5 text-sm font-medium text-red-700" data-galat-aturan><?= esc($galatIsiUlang['aturan']) ?></p><?php endif ?>
+                            </fieldset>
+                        <?php elseif (isset($galatIsiUlang['aturan'])) : ?>
+                            <p class="text-sm font-medium text-red-700 sm:col-span-2 lg:col-span-3" data-galat-aturan><?= esc($galatIsiUlang['aturan']) ?></p>
+                        <?php endif ?>
                         <div>
                             <label for="isi-ulang-lolos" class="<?= kelas_label() ?>">Peringkat teratas yang lolos</label>
                             <input type="number" min="1" max="999" inputmode="numeric" class="<?= kelas_isian(isset($galatIsiUlang['jumlah_lolos'])) ?>" id="isi-ulang-lolos" name="jumlah_lolos" placeholder="Misalnya 8" value="<?= esc((string) ($isianIsiUlang['jumlah_lolos'] ?? ''), 'attr') ?>"<?= isset($galatIsiUlang['jumlah_lolos']) ? ' aria-invalid="true" aria-describedby="isi-ulang-lolos-galat"' : ' aria-describedby="isi-ulang-lolos-bantu"' ?>>
                             <?php if (isset($galatIsiUlang['jumlah_lolos'])) : ?>
                                 <p id="isi-ulang-lolos-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galatIsiUlang['jumlah_lolos']) ?></p>
                             <?php else : ?>
-                                <p id="isi-ulang-lolos-bantu" class="mt-1.5 text-sm text-gray-600">Peringkat sama di batas ikut lolos.</p>
+                                <p id="isi-ulang-lolos-bantu" class="mt-1.5 text-sm text-gray-600">Peringkat sama di batas ikut lolos.<?= $aturanIsiUlang === [] ? '' : ' Hanya untuk Peringkat teratas.' ?></p>
                             <?php endif ?>
                         </div>
                         <div>

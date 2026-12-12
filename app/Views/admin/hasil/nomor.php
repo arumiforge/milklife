@@ -30,8 +30,14 @@
  * Jenis babak dipilih dari Penyisihan, Semi final, dan Final (K208,
  * `HasilLomba::JENIS_BABAK`); Final menjadi babak penentu juara. Jenis yang
  * sudah ada di nomor ini tidak bisa dipilih lagi.
+ *
+ * Isian peserta Menurut aturan lolos dari babak lain (F17-58, K407) hanya
+ * tampil bila ada aturan lolos dari babak berpeserta nomor ini
+ * (`$aturanTambah`, `HasilController::aturanTambah()`), dan menjadi pilihan
+ * awal.
  */
 
+use App\Libraries\Hasil\AturanLolos;
 use App\Libraries\Hasil\HasilLomba;
 use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Hasil\JenisHasil;
@@ -41,7 +47,8 @@ use App\Libraries\Hasil\UnduhanHasil;
 
 $beregu   = $nomor['jenis'] === 'beregu';
 $adaFinal = in_array(true, array_column($babak, 'final'), true);
-$isi      = (string) ($isian['isi'] ?? ($babak === [] ? 'semua' : 'lolos'));
+$aturanTambah ??= [];
+$isi      = (string) ($isian['isi'] ?? ($babak === [] ? 'semua' : ($aturanTambah === [] ? 'lolos' : 'aturan')));
 $kelas    = static fn (string $kotak): string => kelas_isian(isset($galat[$kotak]));
 $tanda    = static fn (string $kotak, string $bantuan = ''): string => isset($galat[$kotak])
     ? ' aria-invalid="true" aria-describedby="' . trim($bantuan . ' ' . $kotak . '-galat') . '"'
@@ -216,7 +223,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                 <legend class="<?= kelas_label() ?>">Peserta</legend>
                 <div class="flex flex-col">
                     <?php foreach (HasilLomba::ISI_BABAK as $kode => $label) : ?>
-                        <?php if ($kode === 'lolos' && $babak === []) {
+                        <?php if (($kode === 'lolos' && $babak === []) || ($kode === 'aturan' && $aturanTambah === [])) {
                             continue;
                         } ?>
                         <label class="inline-flex min-h-11 items-center gap-2 text-sm text-gray-900" for="isi-<?= $kode ?>">
@@ -225,7 +232,16 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                         </label>
                     <?php endforeach ?>
                 </div>
+                <?php if ($aturanTambah !== []) : ?>
+                    <ul class="mt-1 list-disc space-y-1 ps-5 text-sm text-gray-600" data-aturan-tambah>
+                        <?php foreach ($aturanTambah as $a) : ?>
+                            <li>Dari <?= esc($a['asal']) ?> (<?= (int) $a['aturan']['heat'] ?> heat) ke <?= esc($a['jenis']) ?>: <?= esc(AturanLolos::teksLolos($a['aturan'])) ?>.</li>
+                        <?php endforeach ?>
+                    </ul>
+                    <p class="mt-1 text-sm text-gray-600">Aturan dipilih menurut jenis babak baru. Bila ada prestasi sama di batas, babak tidak ditambahkan; pakai Susun babak berikut. <a href="<?= site_url('admin/pengaturan/aturan-lolos') ?>" class="font-semibold text-primary-700 underline">Ubah aturan lolos</a></p>
+                <?php endif ?>
                 <?= $pesan('isi') ?>
+                <?= $pesan('aturan') ?>
             </fieldset>
             <?php if ($babak !== []) : ?>
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -239,7 +255,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                         <?= $pesan('dari_babak') ?>
                     </div>
                     <div>
-                        <label for="jumlah_lolos" class="<?= kelas_label() ?>">Peringkat teratas yang lolos</label>
+                        <label for="jumlah_lolos" class="<?= kelas_label() ?>">Peringkat teratas yang lolos<?= $aturanTambah === [] ? '' : ' (untuk Peringkat teratas)' ?></label>
                         <input type="text" inputmode="numeric" class="<?= $kelas('jumlah_lolos') ?>" id="jumlah_lolos" name="jumlah_lolos"
                             value="<?= esc((string) ($isian['jumlah_lolos'] ?? ''), 'attr') ?>"<?= $tanda('jumlah_lolos', 'jumlah_lolos-bantuan') ?>>
                         <p id="jumlah_lolos-bantuan" class="mt-1.5 text-sm text-gray-600">Misalnya 8: peringkat 1 sampai 8 ikut babak baru, termasuk peringkat sama di batas. Babak asal yang dibagi beberapa heat memakai peringkat gabungan semua heat. Peserta lain bisa ditambah sesudahnya.</p>
