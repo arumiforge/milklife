@@ -23,11 +23,20 @@ final class PanelPaketPendaftaranTest extends UjiBasisData
 
     private string $zip = '';
 
+    /**
+     * Folder zip sementara Backup data milik uji ini, supaya uji paralel tidak
+     * saling menghapus zip (`PaketPendaftaran::gantiFolderSementara()`).
+     */
+    private string $folderSementara = '';
+
     protected function setUp(): void
     {
+        // Diisi sebelum apa pun yang bisa gagal, supaya tearDown() tidak
+        // pernah membersihkan dengan jalur kosong.
+        $this->folderSementara = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'milklife-ekspor-' . bin2hex(random_bytes(6));
+        PaketPendaftaran::gantiFolderSementara($this->folderSementara);
         parent::setUp();
         $this->siapkanDataPanel();
-        $this->bersihkanSementara();
         $this->zip = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'milklife-paket-' . bin2hex(random_bytes(6)) . '.zip';
     }
 
@@ -282,7 +291,7 @@ final class PanelPaketPendaftaranTest extends UjiBasisData
 
     public function testEksporMenghapusBerkasSementaraLebihDariSatuJam(): void
     {
-        $folder   = PaketPendaftaran::FOLDER_SEMENTARA;
+        $folder   = PaketPendaftaran::folderSementara();
         $sekarang = time();
         $lama     = PaketPendaftaran::jalurSementara();
         $baru     = PaketPendaftaran::jalurSementara();
@@ -309,7 +318,7 @@ final class PanelPaketPendaftaranTest extends UjiBasisData
 
     public function testHapusSementaraLama(): void
     {
-        $folder = PaketPendaftaran::FOLDER_SEMENTARA;
+        $folder = PaketPendaftaran::folderSementara();
         @mkdir($folder, 0700, true);
         file_put_contents($folder . '/Backup_a.zip', 'a');
         touch($folder . '/Backup_a.zip', 1_000_000);
@@ -334,7 +343,7 @@ final class PanelPaketPendaftaranTest extends UjiBasisData
         $jawaban->buildHeaders(); // dipanggil `send()` sebelum isi dikirim
         $this->assertStringStartsWith('application/zip', $jawaban->getHeaderLine('Content-Type'));
         $this->assertMatchesRegularExpression('/attachment; filename="Cadangan_MilkLife_\d{8}_\d{6}\.zip"/', $jawaban->getHeaderLine('Content-Disposition'));
-        $sementara = glob(PaketPendaftaran::FOLDER_SEMENTARA . '/Backup_*.zip') ?: [];
+        $sementara = glob(PaketPendaftaran::folderSementara() . '/Backup_*.zip') ?: [];
         $this->assertCount(1, $sementara);
         $this->assertSame((string) filesize($sementara[0]), $jawaban->getHeaderLine('Content-Length'));
 
@@ -394,8 +403,17 @@ final class PanelPaketPendaftaranTest extends UjiBasisData
 
     private function bersihkanSementara(): void
     {
-        foreach (glob(PaketPendaftaran::FOLDER_SEMENTARA . '/*') ?: [] as $berkas) {
+        PaketPendaftaran::gantiFolderSementara(null);
+
+        // Hanya folder uji ini di folder temp sistem yang dihapus.
+        if ($this->folderSementara === '' || ! str_starts_with($this->folderSementara, sys_get_temp_dir() . DIRECTORY_SEPARATOR)) {
+            return;
+        }
+
+        foreach (glob($this->folderSementara . '/*') ?: [] as $berkas) {
             @unlink($berkas);
         }
+
+        @rmdir($this->folderSementara);
     }
 }
