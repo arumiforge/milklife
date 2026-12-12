@@ -69,7 +69,7 @@ Semua tugas di bawah **selesai**, kecuali F17-58 (menunggu tinjauan). F17-57 (#4
 | Sisipan: prestasi juara di kartu halaman Hasil | #466 | K404 | — |
 | Sisipan: tab Juara umum (tiga besar tiap klasemen) di Rekap juara | #467 | K405 | — |
 | [F17-57](tugas/F17-57-aturan-lolos-final.md) Aturan lolos ke Final lari 60–400 m: kedatangan teratas tiap heat (Q) + waktu terbaik (q), Pengaturan > Aturan lolos | #468 | K406 | — |
-| [F17-58](tugas/F17-58-isi-ulang-aturan-lolos.md) Isi ulang dan Tambah babak menurut aturan lolos (**menunggu tinjauan**) | PR menyusul | K407 | — |
+| [F17-58](tugas/F17-58-isi-ulang-aturan-lolos.md) Isi ulang dan Tambah babak menurut aturan lolos (**menunggu tinjauan**) | #469 | K407 | — |
 
 ### Deploy Tahap 17
 
