@@ -234,7 +234,9 @@ class HasilController extends BaseController
             'induk'    => $induk === null ? null : $this->hasil->nomor($induk),
             'gabungan' => $calonG === [] ? null : ['calon' => $calonG, 'keadaan' => $gabungan->keadaan($nomor)],
             'nomor' => $nomor,
-            'babak' => $this->hasil->semuaBabak($nomor),
+            'babak' => $semua = $this->hasil->semuaBabak($nomor),
+            // Aturan lolos yang berlaku untuk Tambah babak (F17-58, K407).
+            'aturanTambah' => $this->aturanTambah($nomor, $semua),
             // Isi dialog Hapus per babak (F13-05).
             'infoHapus' => $this->hasil->infoHapus($nomor['id']),
             'calon' => count($this->hasil->calon($nomor)),
@@ -242,6 +244,36 @@ class HasilController extends BaseController
             'galat' => (array) (session('galat_babak') ?? []),
             'isian' => (array) (session('isian_babak') ?? []),
         ]);
+    }
+
+    /**
+     * Aturan lolos dari tiap babak berpeserta ke Semi final dan Final, untuk
+     * keterangan isian Menurut aturan lolos di Tambah babak (K407).
+     *
+     * @param array<string, mixed>       $nomor
+     * @param list<array<string, mixed>> $babak `HasilLomba::semuaBabak()`
+     *
+     * @return list<array{asal: string, jenis: string, aturan: array<string, mixed>}>
+     */
+    private function aturanTambah(array $nomor, array $babak): array
+    {
+        $daftar = [];
+
+        foreach ($babak as $b) {
+            if ($b['hasil'] === []) {
+                continue;
+            }
+
+            foreach (['Semi final', 'Final'] as $jenis) {
+                $aturan = $this->hasil->aturanLolos($nomor, $b['id'], $jenis);
+
+                if ($aturan !== null) {
+                    $daftar[] = ['asal' => $b['nama'], 'jenis' => $jenis, 'aturan' => $aturan];
+                }
+            }
+        }
+
+        return $daftar;
     }
 
     public function tambahBabak(int $id): RedirectResponse
@@ -440,7 +472,12 @@ class HasilController extends BaseController
             'isian'      => (array) (session('isian_hasil') ?? []),
             'galatBabak' => (array) (session('galat_ubah_babak') ?? []),
             // Kosongkan dan Isi ulang dari babak sebelumnya (F17-15, K341).
-            'sebelum'      => $this->hasil->babakSebelum($babak),
+            'sebelum'      => $sebelum = $this->hasil->babakSebelum($babak),
+            // Aturan lolos tiap babak asal ke jenis babak ini (F17-58, K407): id babak asal => aturan.
+            'aturanIsiUlang' => array_filter(array_combine(
+                array_column($sebelum, 'id'),
+                array_map(fn (array $b): ?array => $this->hasil->aturanLolos($babak['nomor'], $b['id'], $babak['final'] ? 'Final' : HasilLomba::jenisBabak($babak['nama'])), $sebelum),
+            )),
             'galatIsiUlang' => (array) (session('galat_isi_ulang') ?? []),
             'isianIsiUlang' => (array) (session('isian_isi_ulang') ?? []),
             // Jadwal babak (F9-07), disimpan `JadwalPertandinganController::simpanBabak()`.
@@ -562,18 +599,20 @@ class HasilController extends BaseController
         $this->cariBabak($id);
         $dari  = trim((string) $this->request->getPost('dari_babak'));
         $lolos = trim((string) $this->request->getPost('jumlah_lolos'));
-        $hasil = $this->hasil->isiUlangBabak($id, ctype_digit($dari) ? (int) $dari : null, ctype_digit($lolos) ? (int) $lolos : null);
+        // Cara lolos (F17-58, K407): `aturan` = menurut aturan lolos, selain itu peringkat teratas.
+        $cara  = $this->request->getPost('cara') === 'aturan' ? 'aturan' : 'teratas';
+        $hasil = $this->hasil->isiUlangBabak($id, ctype_digit($dari) ? (int) $dari : null, ctype_digit($lolos) ? (int) $lolos : null, $cara === 'aturan');
 
         if (isset($hasil['galat'])) {
             return redirect()->to(site_url('admin/hasil/babak/' . $id) . '#isi-ulang')
                 ->with('galat_isi_ulang', $hasil['galat'])
-                ->with('isian_isi_ulang', ['dari_babak' => $dari, 'jumlah_lolos' => $lolos])
+                ->with('isian_isi_ulang', ['dari_babak' => $dari, 'jumlah_lolos' => $lolos, 'cara' => $cara])
                 ->with('pesan_singkat', true)
                 ->with('pesan_galat', 'Babak belum diisi ulang. ' . implode(' ', $hasil['galat']));
         }
 
         return redirect()->to(site_url('admin/hasil/babak/' . $id) . '#peserta')
-            ->with('pesan_jendela', pesan_jendela('Babak diisi ulang', [], 'sukses', 'Babak ' . $hasil['nama'] . ' ' . $hasil['nomor'] . ' diisi ulang dari ' . $hasil['asal'] . ': ' . $hasil['hapus'] . ' peserta lama dikeluarkan, ' . $hasil['isi'] . ' peserta dimasukkan. Langkah berikutnya: bagi heat dan kunci di Heat dan lintasan.'
+            ->with('pesan_jendela', pesan_jendela('Babak diisi ulang', [], 'sukses', 'Babak ' . $hasil['nama'] . ' ' . $hasil['nomor'] . ' diisi ulang dari ' . $hasil['cara'] . ' ' . $hasil['asal'] . ': ' . $hasil['hapus'] . ' peserta lama dikeluarkan, ' . $hasil['isi'] . ' peserta dimasukkan. Langkah berikutnya: bagi heat dan kunci di Heat dan lintasan.'
                 . ($hasil['terbit'] ? ' Hasil nomor ini sudah terbit, jadi perubahan langsung tampil untuk umum.' : '')));
     }
 
