@@ -607,6 +607,41 @@ final class BukuHasil
     }
 
     /**
+     * Tanda lolos (Q/q) yang tercetak di `data()`, untuk kolom Lolos Excel
+     * hasil (F17-59, K408): id babak => kunci peserta => tanda. Hanya baris
+     * bertanda; sumbernya sama dengan PDF, jadi ikut aturan lolos (K406),
+     * label Istilah, dan pilihan tanpa tanda lolos.
+     *
+     * @param array<string, mixed> $data `data()`
+     *
+     * @return array<int, array<string, string>>
+     */
+    public static function tandaLolos(array $data): array
+    {
+        $tanda = [];
+
+        foreach ((array) ($data['event'] ?? []) as $e) {
+            foreach ((array) $e['babak'] as $b) {
+                $semua = [(array) $b['baris']];
+
+                foreach ((array) ($b['heat'] ?? []) as $h) {
+                    $semua[] = (array) $h['baris'];
+                }
+
+                foreach ($semua as $baris) {
+                    foreach ($baris as $r) {
+                        if ((string) ($r['tanda'] ?? '') !== '') {
+                            $tanda[(int) $b['id']][(string) $r['kunci']] = (string) $r['tanda'];
+                        }
+                    }
+                }
+            }
+        }
+
+        return $tanda;
+    }
+
+    /**
      * Babak sesudah babak ini yang pertama berpeserta, tempat yang lolos
      * masuk (seperti `SeriLintasan::lolosDari()`, K196), atau `null`.
      *

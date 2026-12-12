@@ -14,7 +14,8 @@ use App\Libraries\Panel\EksporExcel;
  *
  * Kolom: peringkat gabungan (`PeringkatGabungan`), BIB, nama (anggota regu),
  * sekolah, heat atau kelompok asal, lintasan atau urutan, peringkat di
- * heatnya, dan prestasi dengan kodenya. Babak berperingkat gabungan
+ * heatnya, dan prestasi dengan kodenya. Excel menambah kolom Lolos (Q/q)
+ * bila babak punya tanda lolos (F17-59, K408, `BukuHasil::tandaLolos()`). Babak berperingkat gabungan
  * (`HasilLomba::peringkatOtomatis()`) menyimpan peringkat ini sebagai
  * peringkat resmi; `beda` menghitung baris yang tersimpannya belum sama
  * (hasil yang diisi sebelum aturan ini), untuk tombol Terapkan.
@@ -101,7 +102,9 @@ final class SemuaHasilBabak
     public function excel(): EksporExcel
     {
         $data  = $this->data();
-        $kolom = self::kolomExcel($data);
+        // Tanda lolos sama dengan PDF hasil nomor (F17-59, K408).
+        $tanda = BukuHasil::tandaLolos((new BukuHasil())->data(null, (int) $data['nomor']['id'], true))[(int) $data['babak']['id']] ?? [];
+        $kolom = self::kolomExcel($data) + ($tanda === [] ? [] : ['lolos' => 'Lolos']);
         $isi   = [];
 
         foreach ($data['baris'] as $b) {
@@ -115,6 +118,7 @@ final class SemuaHasilBabak
                 'lintasan'   => $b['lintasan'],
                 'pl_heat'    => $b['pl_heat'],
                 'prestasi'   => Peringkat::prestasiKode($b['prestasi_teks'], $b['keterangan'], $b['pasal'] ?? null, 'laporan'),
+                'lolos'      => $tanda[(string) $b['kunci']] ?? '',
             ];
         }
 

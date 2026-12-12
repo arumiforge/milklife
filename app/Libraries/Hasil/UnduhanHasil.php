@@ -26,6 +26,8 @@ use App\Libraries\Panel\EksporExcel;
  * (F17-49, K377): satu kolom per ketinggian (judul cm, isi tanda O/X)
  * sebelum prestasi terbaik, kecuali unduhan hasil terbaik; kolom Tanding
  * ulang (K400) sesudah prestasi bila ada baris babak itu yang terisi.
+ * Kolom Lolos (F17-59, K408) di akhir lembar babak yang punya tanda Q/q,
+ * diambil dari data PDF (`BukuHasil::tandaLolos()`), jadi ikut aturan lolos.
  *
  * Pilihan **gabungan saja** (F17-18, K343, panel): babak yang dibagi
  * beberapa heat atau kelompok hanya dicetak satu tabel hasil gabungan semua
@@ -247,6 +249,8 @@ final class UnduhanHasil
         $pakai = [];
         $utama = null;
         $urut  = $this->urutGabungan();
+        // Tanda lolos sama dengan PDF (F17-59, K408).
+        $lolos = BukuHasil::tandaLolos($this->data());
 
         foreach ($this->babak as $b) {
             // Gabungan saja (F17-18): baris urut terbaik dengan peringkat gabungan.
@@ -277,12 +281,20 @@ final class UnduhanHasil
                 $kolomB = self::sisipSebelum($kolomB, 'prestasi', array_combine(array_map(static fn (int $cm): string => 'tinggi_' . $cm, $tinggi), array_map(static fn (int $cm): string => (string) $cm, $tinggi)));
             }
 
+            // Kolom Lolos (Q/q) di akhir, hanya bila babak ini punya tanda lolos (F17-59, K408).
+            $tanda = $lolos[(int) $b['id']] ?? [];
+
+            if ($tanda !== []) {
+                $kolomB['lolos'] = 'Lolos';
+            }
+
             // Tanding ulang Lompat Tinggi (K400): hanya bila ada yang terisi di babak ini.
             if (array_filter(array_column($b['hasil'], 'tanding_ulang')) !== []) {
                 $kolomB = self::sisipSetelah($kolomB, 'prestasi', ['tanding_ulang' => ['judul' => 'Tanding ulang', 'jenis' => 'angka']]);
             }
 
             $lembar = (new EksporExcel(DaftarPeserta::judulLembar(Istilah::babak($b['nama'], 'laporan'), $pakai), $kolomB))->tambahBaris(array_map(static fn (array $h): array => self::kolomRincian($h) + self::kolomTinggi($h, $tinggi) + [
+                'lolos'         => $tanda[(string) $h['kunci']] ?? '',
                 'tanding_ulang' => $h['tanding_ulang'] ?? null,
                 'acara'      => $b['nomor_acara'] ?? null,
                 'peringkat'  => $h['peringkat'],
