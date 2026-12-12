@@ -55,7 +55,7 @@ class AturanBagiController extends BaseController
 
         return redirect()->to(self::ALAMAT)->with('pesan_jendela', JendelaPesan::simpan(
             'Aturan bagi babak disimpan',
-            $lama === $periksa['aturan'] ? [] : [count($periksa['aturan']) . ' aturan tersimpan, urut prioritas.'],
+            $lama === $periksa['aturan'] ? [] : [count($periksa['aturan']) . ' aturan tersimpan, urut prioritas, ' . count(array_filter($periksa['aturan'], static fn (array $a): bool => $a['aktif'])) . ' aktif.'],
             'Berlaku untuk Bagi otomatis dan Susun babak berikut sesudah ini. Daftar heat yang sudah dibagi tidak berubah.',
         ));
     }
@@ -99,6 +99,7 @@ class AturanBagiController extends BaseController
             'heat'     => (string) $a['heat'],
             'lintasan' => (string) $a['lintasan'],
             'urutan'   => (string) $a['urutan'],
+            'aktif'    => AturanBagi::aktifIsian($a) ? '1' : '0',
         ];
     }
 

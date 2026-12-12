@@ -1653,7 +1653,8 @@ final class SeriLintasan
                 continue;
             }
 
-            $tanda    = $this->lolosDari($babak);
+            // Keterangan lolos bisa dimatikan di dokumen (F17-60, K409).
+            $tanda    = DokumenHasil::tandaLolos() ? $this->lolosDari($babak) : [];
             $daftar[] = ['babak' => $babak, 'seri' => self::perSeri($this->peserta($babak)), 'lolos' => self::teksLolos($tanda, $tanda === [] ? null : ($this->babakLolos($babak)['nama'] ?? null), 'laporan')];
         }
 

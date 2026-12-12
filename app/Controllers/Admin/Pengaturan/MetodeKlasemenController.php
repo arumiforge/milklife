@@ -39,11 +39,11 @@ class MetodeKlasemenController extends BaseController
     /**
      * Sakelar isi dokumen hasil sebagai '1'/'0' untuk jendela perubahan (F17-27).
      *
-     * @return array{tanda_rekor: string, teks_gabungan: string}
+     * @return array{tanda_rekor: string, teks_gabungan: string, tanda_lolos: string}
      */
     private static function sakelarDokumen(): array
     {
-        return ['tanda_rekor' => DokumenHasil::tandaRekor() ? '1' : '0', 'teks_gabungan' => DokumenHasil::teksGabungan() ? '1' : '0'];
+        return ['tanda_rekor' => DokumenHasil::tandaRekor() ? '1' : '0', 'teks_gabungan' => DokumenHasil::teksGabungan() ? '1' : '0', 'tanda_lolos' => DokumenHasil::tandaLolos() ? '1' : '0'];
     }
 
     public function index(): string
@@ -95,7 +95,7 @@ class MetodeKlasemenController extends BaseController
 
         // Isi dokumen hasil (F17-27, K351); hanya bila bagiannya ikut terkirim.
         if ($this->request->getPost('dokumen') === '1') {
-            DokumenHasil::simpan($this->request->getPost('tanda_rekor') === '1', $this->request->getPost('teks_gabungan') === '1');
+            DokumenHasil::simpan($this->request->getPost('tanda_rekor') === '1', $this->request->getPost('teks_gabungan') === '1', $this->request->getPost('tanda_lolos') === '1');
         }
 
         $baru = self::ringkasan();
@@ -110,6 +110,7 @@ class MetodeKlasemenController extends BaseController
                 'status'   => ['Status klasemen', Klasemen::STATUS],
                 'tanda_rekor'   => ['Tanda CR di dokumen', self::NYALA],
                 'teks_gabungan' => ['Teks peringkat gabungan di dokumen', self::NYALA],
+                'tanda_lolos'   => ['Tanda lolos Q/q di dokumen', self::NYALA],
             ]),
             'Metode klasemen: ' . Klasemen::METODE[$metode] . '.',
         ));
@@ -190,6 +191,7 @@ class MetodeKlasemenController extends BaseController
             'dokumen'      => [
                 'tanda_rekor'   => $this->request->getPost('dokumen') === '1' ? $this->request->getPost('tanda_rekor') === '1' : DokumenHasil::tandaRekor(),
                 'teks_gabungan' => $this->request->getPost('dokumen') === '1' ? $this->request->getPost('teks_gabungan') === '1' : DokumenHasil::teksGabungan(),
+                'tanda_lolos'   => $this->request->getPost('dokumen') === '1' ? $this->request->getPost('tanda_lolos') === '1' : DokumenHasil::tandaLolos(),
             ],
         ]);
     }

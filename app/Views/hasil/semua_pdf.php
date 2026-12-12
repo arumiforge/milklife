@@ -4,7 +4,8 @@
  * (F17-07, K336, `App\Libraries\Hasil\SemuaHasilBabak::pdf()`), gaya mono
  * resmi seperti daftar heat (`seri/pdf`): kepala "SEMUA HASIL" dan judul
  * acara, satu tabel peringkat gabungan, heat asal, lintasan, peringkat di
- * heat, BIB, nama, sekolah, dan prestasi.
+ * heat, BIB, nama, sekolah, prestasi, dan tanda lolos Q/q dengan kalimat
+ * aturan lolos bila ada (F17-60, K409).
  *
  * @var array<string, mixed> $data  `SemuaHasilBabak::data()`
  * @var string               $judul `SemuaHasilBabak::judul()`
@@ -35,6 +36,10 @@ if ($sebut === null) {
 }
 if ($beregu) {
     unset($tampil['nomor_dada']);
+}
+// Tanda lolos (F17-60, K409); kosong bila babak tanpa tanda atau sakelar dokumen mati.
+if ($data['lolos'] !== []) {
+    $tampil['lolos'] = ['', '8mm'];
 }
 ?>
 <!doctype html>
@@ -70,6 +75,8 @@ if ($beregu) {
                             <td><?= esc($b['nama']) ?><?php if ($anggota !== '') : ?><br><span class="kecil"><?= esc($anggota) ?></span><?php endif ?></td>
                         <?php elseif ($k === 'prestasi') : ?>
                             <td><?= esc(Peringkat::prestasiKode($b['prestasi_teks'], $b['keterangan'], $b['pasal'] ?? null, 'laporan')) ?></td>
+                        <?php elseif ($k === 'lolos') : ?>
+                            <td class="tebal"><?= esc($data['lolos'][(string) $b['kunci']] ?? '') ?></td>
                         <?php else : ?>
                             <td<?= $k === 'pg' || $k === 'nomor_dada' ? ' class="tebal"' : '' ?>><?= esc((string) ($b[$k] ?? '')) ?></td>
                         <?php endif ?>
@@ -78,6 +85,9 @@ if ($beregu) {
             <?php endforeach ?>
         </tbody>
     </table>
+    <?php if ($data['aturan_lolos'] !== '') : ?>
+        <p class="kecil" data-aturan-lolos><?= esc($data['aturan_lolos']) ?></p>
+    <?php endif ?>
 <?php endif ?>
 </body>
 </html>

@@ -14,8 +14,11 @@ use App\Libraries\Panel\EksporExcel;
  *
  * Kolom: peringkat gabungan (`PeringkatGabungan`), BIB, nama (anggota regu),
  * sekolah, heat atau kelompok asal, lintasan atau urutan, peringkat di
- * heatnya, dan prestasi dengan kodenya. Excel menambah kolom Lolos (Q/q)
- * bila babak punya tanda lolos (F17-59, K408, `BukuHasil::tandaLolos()`). Babak berperingkat gabungan
+ * heatnya, dan prestasi dengan kodenya. Kolom Lolos (Q/q) dan kalimat
+ * aturan lolos bila babak punya tanda lolos, sama dengan Buku Hasil
+ * (`BukuHasil::tandaLolos()`): Excel (F17-59, K408), halaman panel dan PDF
+ * (F17-60, K409). PDF dan Excel mengikuti sakelar dokumen
+ * `DokumenHasil::tandaLolos()`; halaman panel selalu menampilkannya. Babak berperingkat gabungan
  * (`HasilLomba::peringkatOtomatis()`) menyimpan peringkat ini sebagai
  * peringkat resmi; `beda` menghitung baris yang tersimpannya belum sama
  * (hasil yang diisi sebelum aturan ini), untuk tombol Terapkan.
@@ -43,10 +46,11 @@ final class SemuaHasilBabak
     }
 
     /**
-     * @return array{babak: array<string, mixed>, nomor: array<string, mixed>, kolom: array{seri: string|null, tempat: string}, jumlah_seri: int, berlaku: bool, otomatis: bool, beda: int, beregu: bool, baris: list<array<string, mixed>>}
+     * @return array{babak: array<string, mixed>, nomor: array<string, mixed>, kolom: array{seri: string|null, tempat: string}, jumlah_seri: int, berlaku: bool, otomatis: bool, beda: int, beregu: bool, baris: list<array<string, mixed>>, lolos: array<string, string>, aturan_lolos: string}
      */
     public function data(): array
     {
+        $lolos = $this->lolos();
         $nomor  = $this->babak['nomor'];
         $cara   = $nomor['cara_start'] ?? null;
         $jumlah = CaraStart::jumlahSeri($this->hasil);
@@ -68,7 +72,52 @@ final class SemuaHasilBabak
             'beda'        => $beda,
             'beregu'      => $nomor['jenis'] === 'beregu',
             'baris'       => $baris,
+            // Tanda lolos per kunci peserta dan kalimat aturan lolos (F17-60, K409).
+            'lolos'        => $lolos['tanda'],
+            'aturan_lolos' => $lolos['aturan'],
         ];
+    }
+
+    /**
+     * Tanda lolos (Q/q) dan kalimat aturan lolos babak ini dari Buku Hasil,
+     * sama dengan PDF hasil nomor.
+     *
+     * @return array{tanda: array<string, string>, aturan: string}
+     */
+    private function lolos(): array
+    {
+        $data   = (new BukuHasil())->data(null, (int) $this->babak['nomor']['id'], true);
+        $aturan = '';
+
+        foreach ((array) ($data['event'] ?? []) as $e) {
+            foreach ((array) $e['babak'] as $b) {
+                if ((int) $b['id'] === (int) $this->babak['id']) {
+                    $aturan = (string) ($b['aturan'] ?? '');
+                }
+            }
+        }
+
+        $tanda = BukuHasil::tandaLolos($data)[(int) $this->babak['id']] ?? [];
+
+        return ['tanda' => $tanda, 'aturan' => $tanda === [] ? '' : $aturan];
+    }
+
+    /**
+     * Data untuk PDF dan Excel: tanpa tanda lolos bila sakelar dokumennya
+     * mati (F17-60, K409).
+     *
+     * @return array<string, mixed>
+     */
+    private function dataDokumen(): array
+    {
+        $data = $this->data();
+
+        if (! DokumenHasil::tandaLolos()) {
+            $data['lolos']        = [];
+            $data['aturan_lolos'] = '';
+        }
+
+        return $data;
     }
 
     /**
@@ -91,7 +140,7 @@ final class SemuaHasilBabak
 
     public function html(): string
     {
-        return view('hasil/semua_pdf', ['data' => $this->data(), 'judul' => $this->judul()], ['saveData' => false]);
+        return view('hasil/semua_pdf', ['data' => $this->dataDokumen(), 'judul' => $this->judul()], ['saveData' => false]);
     }
 
     public function pdf(string $kertas = KertasPdf::A4): string
@@ -101,9 +150,9 @@ final class SemuaHasilBabak
 
     public function excel(): EksporExcel
     {
-        $data  = $this->data();
+        $data  = $this->dataDokumen();
         // Tanda lolos sama dengan PDF hasil nomor (F17-59, K408).
-        $tanda = BukuHasil::tandaLolos((new BukuHasil())->data(null, (int) $data['nomor']['id'], true))[(int) $data['babak']['id']] ?? [];
+        $tanda = $data['lolos'];
         $kolom = self::kolomExcel($data) + ($tanda === [] ? [] : ['lolos' => 'Lolos']);
         $isi   = [];
 

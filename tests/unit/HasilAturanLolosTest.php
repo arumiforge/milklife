@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\Hasil\AturanBagi;
 use App\Libraries\Hasil\AturanLolos;
 use App\Libraries\Hasil\JenisHasil;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -119,8 +120,8 @@ final class HasilAturanLolosTest extends CIUnitTestCase
         ]);
 
         $this->assertSame([], $hasil['galat']);
-        $this->assertSame(['nama' => 'Final', 'kata' => 'Lari', 'jarak_min' => 60, 'jarak_max' => 400, 'babak' => 'Final', 'heat_min' => 2, 'heat_max' => 2, 'juara' => 3, 'waktu' => 2], $hasil['aturan'][0]);
-        $this->assertSame(['nama' => 'Semua', 'kata' => '', 'jarak_min' => null, 'jarak_max' => null, 'babak' => 'lanjutan', 'heat_min' => 2, 'heat_max' => null, 'juara' => 0, 'waktu' => 8], $hasil['aturan'][1]);
+        $this->assertSame(['nama' => 'Final', 'kata' => 'Lari', 'jarak_min' => 60, 'jarak_max' => 400, 'babak' => 'Final', 'heat_min' => 2, 'heat_max' => 2, 'juara' => 3, 'waktu' => 2, 'aktif' => true], $hasil['aturan'][0]);
+        $this->assertSame(['nama' => 'Semua', 'kata' => '', 'jarak_min' => null, 'jarak_max' => null, 'babak' => 'lanjutan', 'heat_min' => 2, 'heat_max' => null, 'juara' => 0, 'waktu' => 8, 'aktif' => true], $hasil['aturan'][1]);
         $this->assertSame(AturanLolos::BAWAAN, AturanLolos::periksa(array_map(AturanLolos::keIsian(...), AturanLolos::BAWAAN))['aturan']);
 
         $this->assertSame('Nomor Lari 60–400 m · Final · dari 2 heat: 3 kedatangan teratas tiap heat (Q) + 2 waktu terbaik berikutnya (q)', AturanLolos::teks($hasil['aturan'][0]));
@@ -132,5 +133,35 @@ final class HasilAturanLolosTest extends CIUnitTestCase
             ['nama' => 'B', 'babak' => 'Final', 'jarak_min' => 'x', 'heat_min' => '3', 'heat_max' => '2', 'juara' => '-1', 'waktu' => '100'],
         ]);
         $this->assertSame(['0.babak', '0.jarak_min', '0.heat_min', '0.juara', '1.jarak_min', '1.heat_min', '1.juara', '1.waktu'], array_keys($salah['galat']));
+    }
+
+    public function testAturanBisaDimatikan(): void
+    {
+        // F17-60, K409: centang Aktif. Tanpa kunci (aturan lama) = aktif; '0', '' atau false = mati.
+        $this->assertTrue(AturanBagi::aktifIsian([]));
+        $this->assertTrue(AturanBagi::aktifIsian(['aktif' => '1']));
+        $this->assertTrue(AturanBagi::aktifIsian(['aktif' => true]));
+        $this->assertFalse(AturanBagi::aktifIsian(['aktif' => '0']));
+        $this->assertFalse(AturanBagi::aktifIsian(['aktif' => '']));
+        $this->assertFalse(AturanBagi::aktifIsian(['aktif' => false]));
+
+        $isian = array_map(AturanLolos::keIsian(...), AturanLolos::BAWAAN);
+        $this->assertSame('1', $isian[0]['aktif']);
+        $isian[0]['aktif'] = '0';
+        $aturan = AturanLolos::periksa($isian)['aturan'];
+        $this->assertFalse($aturan[0]['aktif']);
+        $this->assertSame('0', AturanLolos::keIsian($aturan[0])['aktif']);
+
+        // Aturan 2 heat dimatikan: Final dari 2 heat tanpa aturan (waktu gabungan, K371); 3 heat tetap.
+        $nomor = ['nama' => 'Lari 100 m', 'jenis_hasil' => JenisHasil::WAKTU];
+        $this->assertNull(AturanLolos::pilih($nomor, 'Final', 2, $aturan));
+        $this->assertSame(2, AturanLolos::pilih($nomor, 'Final', 3, $aturan)['juara'] ?? null);
+
+        // Aturan bagi babak: yang mati dilewati, aturan berikutnya yang cocok dipakai.
+        $bagi = AturanBagi::BAWAAN;
+        $bagi[0]['aktif'] = false;
+        $this->assertSame('acak', AturanBagi::pilih(['nama' => 'Lari 60 m'], 'Final', true, 1, $bagi)['lintasan'] ?? null);
+        $this->assertSame('tetap', AturanBagi::pilih(['nama' => 'Lari 60 m'], 'Final', true, 1, AturanBagi::BAWAAN)['lintasan'] ?? null);
+        $this->assertSame(['Babak lanjutan lari dan estafet'], array_column(AturanBagi::untukNomor(['nama' => 'Lari 60 m'], $bagi), 'nama'));
     }
 }

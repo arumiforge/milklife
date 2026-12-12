@@ -10,6 +10,7 @@
  * @var list<array<string, string>> $isian  aturan tersimpan atau isian yang dikembalikan
  * @var array<string, string>       $galat  `<baris>.<kotak>` => pesan
  * @var bool                        $bawaan aturan tersimpan sama dengan bawaan
+ * @var bool                        $pakai  sakelar utama aturan lolos (F17-60, K409)
  */
 
 use App\Libraries\Hasil\AturanLolos;
@@ -42,13 +43,32 @@ $angka = ['inputmode' => 'numeric', 'autocomplete' => 'off'];
         <p>
             Aturan dibaca dari atas. Yang dipakai adalah aturan pertama yang cocok dengan nama dan jarak nomor, babak tujuan, dan banyak heat babak asal.
             Bila tidak ada yang cocok, semua yang lolos diambil dari waktu terbaik gabungan semua heat (q).
+            Hilangkan centang Aktif untuk berhenti memakai satu aturan tanpa menghapusnya.
         </p>
     </div>
+
+    <?php if (! $pakai) : ?>
+        <p class="rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 lg:max-w-4xl" role="status" data-aturan-lolos-mati>
+            Aturan lolos sedang tidak dipakai. Semua yang lolos diambil dari waktu terbaik gabungan semua heat (q).
+        </p>
+    <?php endif ?>
 
     <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>
 
     <form action="<?= site_url('admin/pengaturan/aturan-lolos') ?>" method="post" novalidate class="space-y-4" data-aturan-lolos>
         <?= csrf_field() ?>
+
+        <?php // Sakelar utama (F17-60, K409). ?>
+        <section class="<?= $kartu ?>" data-sakelar-aturan-lolos>
+            <input type="hidden" name="pakai" value="0">
+            <div class="flex items-start gap-3">
+                <input class="mt-0.5 size-4 shrink-0 rounded border-gray-300 text-primary-700 focus:ring-primary-300" type="checkbox" id="pakai-aturan" name="pakai" value="1" aria-describedby="pakai-aturan-bantuan"<?= $pakai ? ' checked' : '' ?>>
+                <div class="min-w-0">
+                    <label class="text-sm font-semibold text-gray-900" for="pakai-aturan">Pakai aturan lolos</label>
+                    <p id="pakai-aturan-bantuan" class="text-sm text-gray-600">Bila dimatikan, semua aturan di bawah tidak dipakai di Susun babak berikut, Isi ulang, Tambah babak, dan tanda Q/q. Aturannya tetap tersimpan.</p>
+                </div>
+            </div>
+        </section>
 
         <?php foreach ($baris as $i => $a) : ?>
             <?php
@@ -56,10 +76,20 @@ $angka = ['inputmode' => 'numeric', 'autocomplete' => 'off'];
             $awal  = 'aturan-' . $i . '-';
             $g     = static fn (string $k): ?string => $galat[$i . '.' . $k] ?? null;
             $simak = $baru ? null : AturanLolos::periksa([$a])['aturan'][0] ?? null;
+            $aktif = ($a['aktif'] ?? '1') !== '0';
             ?>
             <section class="<?= $kartu ?>" id="aturan-<?= $i + 1 ?>" aria-labelledby="judul-<?= $awal ?>" data-aturan-baris="<?= $baru ? 'baru' : $i + 1 ?>">
                 <div class="mb-3 flex flex-wrap items-center gap-3">
                     <h2 id="judul-<?= $awal ?>" class="me-auto text-lg font-bold text-gray-900"><?= $baru ? 'Aturan baru' : 'Aturan ' . ($i + 1) ?></h2>
+                    <?php // Aktif (F17-60, K409): aturan yang dimatikan tetap tersimpan tetapi dilewati. ?>
+                    <?php if (! $aktif) : ?>
+                        <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-sm font-semibold text-gray-700" data-aturan-mati>Tidak aktif</span>
+                    <?php endif ?>
+                    <input type="hidden" name="aturan[<?= $i ?>][aktif]" value="0">
+                    <label class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-gray-900">
+                        <input type="checkbox" class="size-4 rounded border-gray-300 text-primary-700 focus:ring-primary-300" name="aturan[<?= $i ?>][aktif]" value="1"<?= $aktif ? ' checked' : '' ?> data-aturan-aktif>
+                        Aktif
+                    </label>
                     <?php if (! $baru) : ?>
                         <label class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-red-700">
                             <input type="checkbox" class="size-4 rounded border-gray-300 text-red-700 focus:ring-red-300" name="aturan[<?= $i ?>][hapus]" value="1"<?= ($a['hapus'] ?? '') === '1' ? ' checked' : '' ?>>

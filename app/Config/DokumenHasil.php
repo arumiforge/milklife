@@ -21,4 +21,9 @@ class DokumenHasil extends BaseConfig
      * Teks "Peringkat gabungan semua heat/kelompok" di dokumen.
      */
     public bool $teks_gabungan = true;
+
+    /**
+     * Tanda lolos Q/q dan kalimat aturan lolos di dokumen (F17-60, K409).
+     */
+    public bool $tanda_lolos = true;
 }
