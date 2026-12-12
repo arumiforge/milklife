@@ -347,7 +347,8 @@ final class BukuHasil
 
         if ($tata === CaraStart::LINTASAN || $tata === CaraStart::BERSAMA) {
             $anginHeat = $tata === CaraStart::LINTASAN && Angin::perHeat($nomor) ? ($detail['angin_seri'] ?? []) : [];
-            $tanda     = $tata === CaraStart::LINTASAN && ! $b['final'] ? self::tandaLolos($b, $semua) : [];
+            $tujuan    = $tata === CaraStart::LINTASAN && ! $b['final'] ? self::babakTujuan($b, $semua) : null;
+            $tanda     = $tujuan === null ? [] : array_fill_keys(array_column($tujuan['hasil'], 'kunci'), true);
             $perSeri   = [];
 
             foreach ($baris as $r) {
@@ -367,7 +368,9 @@ final class BukuHasil
                     $kelompok[$s] = self::plHeat($isi);
                 }
 
-                $kelompok = self::pasangTanda($kelompok, $tanda, $babak['aturan']);
+                // Aturan lolos Q kedatangan + q waktu (K406); tanpa aturan semua q (K371).
+                $lolos    = $tujuan === null ? null : AturanLolos::pilih($nomor, $tujuan['final'] ? 'Final' : HasilLomba::jenisBabak($tujuan['nama']), count($heat));
+                $kelompok = self::pasangTanda($kelompok, $tanda, $babak['aturan'], (int) ($lolos['juara'] ?? 0));
 
                 foreach ($kelompok as $s => $isi) {
                     $babak['heat'][] = ['judul' => $s === 0 ? 'Tanpa ' . mb_strtolower($babak['sebutan']) : $babak['sebutan'] . ' ' . $s, 'angin' => (string) ($anginHeat[$s] ?? ''), 'baris' => $isi];
@@ -524,14 +527,18 @@ final class BukuHasil
      * Babak beberapa heat berperingkat gabungan (K336): yang lolos diambil
      * dari prestasi gabungan semua heat, bukan terbaik tiap heat, jadi
      * semuanya bertanda q dan kalimatnya "m prestasi terbaik gabungan semua
-     * heat (q)" (K371).
+     * heat (q)" (K371). Bila nomor punya aturan lolos dengan kedatangan
+     * teratas tiap heat (`$juara` > 0, K406), yang lolos dengan kedatangan
+     * 1 sampai `$juara` di heatnya bertanda Q, sisanya q, dan kalimatnya
+     * "n terbaik tiap heat (Q) dan m prestasi terbaik berikutnya (q)".
      *
      * @param array<int, list<array<string, mixed>>> $kelompok heat => baris berkolom `pl`
      * @param array<string, true>                    $lolos    kunci yang lolos
+     * @param int                                    $juara    kedatangan teratas tiap heat yang Q menurut aturan lolos (`AturanLolos`), 0 = tanpa
      *
      * @return array<int, list<array<string, mixed>>>
      */
-    public static function pasangTanda(array $kelompok, array $lolos, string &$aturan): array
+    public static function pasangTanda(array $kelompok, array $lolos, string &$aturan, int $juara = 0): array
     {
         foreach ($kelompok as $s => $isi) {
             foreach ($isi as $i => $r) {
@@ -551,13 +558,14 @@ final class BukuHasil
             foreach ($kelompok as $s => $isi) {
                 foreach ($isi as $i => $r) {
                     if (isset($lolos[$r['kunci']])) {
-                        $kelompok[$s][$i]['tanda'] = Istilah::laporan('lolos_waktu');
-                        $m++;
+                        $q                         = $juara > 0 && $s > 0 && $r['pl'] !== null && $r['pl'] <= $juara;
+                        $kelompok[$s][$i]['tanda'] = Istilah::laporan($q ? 'lolos_peringkat' : 'lolos_waktu');
+                        $m += $q ? 0 : 1;
                     }
                 }
             }
 
-            $aturan = Istilah::laporan('aturan_lolos_gabungan', ['m' => $m]);
+            $aturan = $juara > 0 ? Istilah::laporan('aturan_lolos', ['n' => $juara, 'm' => $m]) : Istilah::laporan('aturan_lolos_gabungan', ['m' => $m]);
 
             return $kelompok;
         }
@@ -599,27 +607,27 @@ final class BukuHasil
     }
 
     /**
-     * Kunci peserta babak ini yang masuk babak sesudahnya yang sudah
-     * berpeserta (seperti `SeriLintasan::lolosDari()`, K196).
+     * Babak sesudah babak ini yang pertama berpeserta, tempat yang lolos
+     * masuk (seperti `SeriLintasan::lolosDari()`, K196), atau `null`.
      *
      * @param array<string, mixed>       $babak
      * @param list<array<string, mixed>> $semua `HasilLomba::semuaBabak()`
      *
-     * @return array<string, true>
+     * @return array<string, mixed>|null
      */
-    private static function tandaLolos(array $babak, array $semua): array
+    private static function babakTujuan(array $babak, array $semua): ?array
     {
         $lewat = false;
 
         foreach ($semua as $b) {
             if ($lewat && $b['hasil'] !== []) {
-                return array_fill_keys(array_column($b['hasil'], 'kunci'), true);
+                return $b;
             }
 
             $lewat = $lewat || $b['id'] === $babak['id'];
         }
 
-        return [];
+        return null;
     }
 
     /**

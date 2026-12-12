@@ -143,6 +143,7 @@ class BerandaPengaturanController extends BaseController
             ['tabel-skor', 'Tabel skor', 'table', 'admin/pengaturan/tabel-skor', 'Tabel prestasi ke poin untuk Trilomba dan nomor multi-lomba lain.', 'Hasil lomba'],
             ['hasil', 'Aturan klasemen', 'award', 'admin/pengaturan/hasil', 'Metode klasemen juara umum: medali atau poin per peringkat, serta tanda CR dan teks peringkat gabungan di dokumen.', 'Hasil lomba'],
             ['aturan-bagi', 'Aturan bagi babak', 'split', 'admin/pengaturan/aturan-bagi', 'Cara peserta Semi final dan Final dibagi ke heat dan lintasan menurut peringkat babak sebelumnya.', 'Hasil lomba'],
+            ['aturan-lolos', 'Aturan lolos', 'list-filter', 'admin/pengaturan/aturan-lolos', 'Siapa yang lolos ke Final dari babak beberapa heat: kedatangan teratas tiap heat (Q) dan waktu terbaik (q).', 'Hasil lomba'],
             ['videotron', 'Videotron', 'monitor', 'admin/pengaturan/videotron', 'Alamat videotron untuk operator: tampil atau tidak, gambar latar, dan papan putar.', 'Hasil lomba'],
             ['buku', 'Buku', 'book-open', 'admin/pengaturan/buku', 'Sampul, kaki halaman, logo, dan tanda tangan Buku Acara dan Buku Hasil.', 'Hasil lomba'],
             ['akun-juri', 'Akun juri dan wasit', 'clipboard-pen', 'admin/pengaturan/akun-juri', 'Satu akun per juri (foto lembar juri) atau per wasit (isian hasil).', 'Hasil lomba'],

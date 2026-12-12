@@ -1,6 +1,7 @@
 <?php
 
 use App\Libraries\Hasil\AturanBagi;
+use App\Libraries\Hasil\AturanLolos;
 use App\Libraries\Hasil\CaraStart;
 use App\Libraries\Hasil\GantiCaraStart;
 use App\Libraries\Hasil\HasilLomba;
@@ -895,7 +896,22 @@ final class SeriLintasanTest extends UjiBasisData
         $urutan = array_values(array_map(static fn (int $id): string => 'a:' . $atlet[$id], array_keys($peringkat)));
         $this->assertSame([...$urutan, 'a:' . $atlet[$dns]], $calon);
         $this->assertSame(1, $xpath->query('//input[@name="tujuan"][@value="' . $babak['final'] . '"][@checked]')->length);
-        $this->assertSame(0, $xpath->query('//input[@name="lolos[]"][@checked]')->length);
+        // Lari 60 m dua heat ke Final (K406): usulan 3 kedatangan teratas tiap heat (Q) + 2 waktu terbaik (q) tercentang.
+        $usul = (new SeriLintasan())->usulLolos((new SeriLintasan())->babak($babak['penyisihan']), (new SeriLintasan())->calonSusun((new SeriLintasan())->babak($babak['penyisihan'])))['Final'];
+        $this->assertCount(6, $usul['Q']);
+        $this->assertCount(2, $usul['q']);
+        $dicentang = array_map(static fn (DOMElement $e): string => $e->getAttribute('value'), iterator_to_array($xpath->query('//input[@name="lolos[]"][@checked]')));
+        sort($dicentang);
+        $harapanUsul = [...$usul['Q'], ...$usul['q']];
+        sort($harapanUsul);
+        $this->assertSame($harapanUsul, $dicentang);
+        $kotakUsul = $xpath->query('//*[@data-usul-lolos="Final"][not(contains(@class, "hidden"))]')->item(0);
+        $this->assertNotNull($kotakUsul);
+        $this->assertStringContainsString('3 kedatangan teratas tiap heat (Q) + 2 waktu terbaik berikutnya (q)', $kotakUsul->textContent);
+        $this->assertStringContainsString('Usulan: 6 Q + 2 q = 8 atlet.', preg_replace('/\s+/', ' ', $kotakUsul->textContent));
+        $this->assertSame(8, $xpath->query('//*[@data-tanda-usul="Final"]')->length);
+        $this->assertSame(1, $xpath->query('//input[@name="tujuan"][@data-jenis-tujuan="Final"]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-usul-sama]')->length);
 
         // Galat: belum ada yang dicentang, banyak seri tidak muat, babak tujuan salah.
         $alamat = 'admin/seri/babak/' . $babak['penyisihan'] . '/susun';
@@ -926,10 +942,20 @@ final class SeriLintasanTest extends UjiBasisData
         $lajur = array_column(array_map(static fn (array $b): array => ['k' => 'a:' . $b['atlet_id'], 'l' => (int) $b['lintasan']], $final), 'l', 'k');
         $this->assertSame([4, 5, 3, 6, 2, 7, 1, 8], array_map(static fn (string $k): int => $lajur[$k], $lolos));
 
-        // Tanda lolos pilihan panitia: penyisihan beberapa heat lolos dari peringkat gabungan, jadi q tanpa Q (K371).
+        // Tanda lolos pilihan panitia menurut aturan lolos (K406): kedatangan 1–3 di heatnya Q, lainnya q.
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan']));
-        $this->assertSame(8, $xpath->query('//*[@data-tanda-lolos="q"]')->length);
-        $this->assertSame(0, $xpath->query('//*[@data-tanda-lolos="Q"]')->length);
+        $tandaQ = $xpath->query('//*[@data-tanda-lolos="Q"]')->length;
+        $this->assertSame(8, $tandaQ + $xpath->query('//*[@data-tanda-lolos="q"]')->length);
+        $this->assertGreaterThanOrEqual(2, $tandaQ, 'Juara tiap heat ada di 8 terbaik, jadi Q.');
+        $pen    = (new SeriLintasan())->babak($babak['penyisihan']);
+        $tanda  = (new SeriLintasan())->lolosDari($pen);
+        $plHeat = array_column((new SeriLintasan())->calonSusun($pen), 'pl_heat', 'kunci');
+        $this->assertCount(8, $tanda);
+        $this->assertSame(array_map(static fn (string $k): string => $plHeat[$k] <= 3 ? 'Q' : 'q', array_keys($tanda)), array_values($tanda));
+        // Tanpa aturan lolos: semua q (K371).
+        AturanLolos::simpan([]);
+        $this->assertSame(['q'], array_values(array_unique((new SeriLintasan())->lolosDari((new SeriLintasan())->babak($babak['penyisihan'])))));
+        AturanLolos::simpan(AturanLolos::BAWAAN);
         $this->assertStringContainsString('8 lolos ke Final, dipilih panitia', (string) $xpath->query('//*[@data-lolos-berlaku]')->item(0)?->textContent);
 
         // Menyimpan hasil penyisihan lagi tidak mengubah Final.
@@ -1012,6 +1038,81 @@ final class SeriLintasanTest extends UjiBasisData
 
         $this->assertBelumMasukDialihkan($alamat);
         $this->assertBelumMasukDialihkan($alamat, 'post');
+    }
+
+    public function testPengaturanAturanLolos(): void
+    {
+        $alamat  = 'admin/pengaturan/aturan-lolos';
+        $halaman = $this->bukaSebagaiAdmin($alamat);
+        $halaman->assertOK();
+        $xpath = $this->xpathDari($halaman);
+        $this->assertSame(['1', '2', '3', '4', '5', 'baru'], array_map(static fn (DOMElement $e): string => $e->getAttribute('data-aturan-baris'), iterator_to_array($xpath->query('//*[@data-aturan-baris]'))));
+        $this->assertSame('3', $xpath->query('//input[@name="aturan[0][juara]"]')->item(0)?->getAttribute('value'));
+        $this->assertSame('400', $xpath->query('//input[@name="aturan[0][jarak_max]"]')->item(0)?->getAttribute('value'));
+        $this->assertStringContainsString('Nomor Lari 60–400 m · Final · dari 6 heat atau lebih: 8 waktu terbaik gabungan semua heat (q).', (string) $xpath->query('//*[@data-aturan-baris="5"]//*[@data-ringkasan-aturan]')->item(0)?->textContent);
+        $this->assertSame(0, $xpath->query('//*[@data-aturan-bawaan]')->length, 'Masih bawaan: tanpa tombol kembali ke bawaan.');
+        $this->assertGreaterThanOrEqual(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/pengaturan'))->query('//a[contains(@href, "admin/pengaturan/aturan-lolos")]')->length);
+
+        // Galat: tidak meloloskan siapa pun; isian tetap.
+        $isian = [
+            ['nama' => 'Final lari 3 heat', 'kata' => 'Lari', 'jarak_min' => '60', 'jarak_max' => '400', 'babak' => 'Final', 'posisi' => '2', 'heat_min' => '3', 'heat_max' => '3', 'juara' => '0', 'waktu' => ''],
+            ['nama' => 'Semi final semua', 'kata' => '', 'jarak_min' => '', 'jarak_max' => '', 'babak' => 'Semi final', 'posisi' => '1', 'heat_min' => '', 'heat_max' => '', 'juara' => '2', 'waktu' => '4'],
+            ['nama' => '', 'kata' => '', 'jarak_min' => '', 'jarak_max' => '', 'babak' => 'Final', 'posisi' => '', 'heat_min' => '', 'heat_max' => '', 'juara' => '', 'waktu' => ''],
+        ];
+        $salah = $this->kirimSebagaiAdmin($alamat, ['aturan' => $isian]);
+        $salah->assertOK();
+        $salah->assertSee('Aturan 2 belum meloloskan siapa pun.');
+        $this->assertSame(AturanLolos::BAWAAN, AturanLolos::semua());
+
+        // Simpan: urut menurut isian Prioritas, baris kosong dilewati.
+        $isian[0]['juara'] = '2';
+        $isian[0]['waktu'] = '2';
+        $simpan = $this->kirimSebagaiAdmin($alamat, ['aturan' => $isian]);
+        $simpan->assertRedirectTo(site_url($alamat));
+        $this->assertSame(['Semi final semua', 'Final lari 3 heat'], array_column(AturanLolos::semua(), 'nama'));
+        $this->assertSame(4, AturanLolos::pilih(['nama' => 'Estafet 4 × 100 m', 'jenis_hasil' => JenisHasil::WAKTU], 'Semi final', 2)['waktu'] ?? null);
+        $this->assertNull(AturanLolos::pilih(['nama' => 'Lari 60 m', 'jenis_hasil' => JenisHasil::WAKTU], 'Final', 2));
+
+        // Hapus satu, lalu kembali ke bawaan.
+        $this->kirimSebagaiAdmin($alamat, ['aturan' => [['hapus' => '1'] + $isian[1], $isian[0]]]);
+        $this->assertSame(['Final lari 3 heat'], array_column(AturanLolos::semua(), 'nama'));
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin($alamat))->query('//*[@data-aturan-bawaan]')->length);
+        $this->kirimSebagaiAdmin($alamat . '/bawaan', [])->assertRedirectTo(site_url($alamat));
+        $this->assertSame(AturanLolos::BAWAAN, AturanLolos::semua());
+
+        $this->assertBelumMasukDialihkan($alamat);
+        $this->assertBelumMasukDialihkan($alamat, 'post');
+    }
+
+    public function testSusunFinalWaktuSamaDiBatasDiserahkanKePanitia(): void
+    {
+        $babak = $this->penyisihanDanFinal(12);
+        (new SeriLintasan())->bagiOtomatis($babak['penyisihan'], ['benih' => 99]);
+        $baris = $this->barisHasil($babak['penyisihan']);
+        $isian = [];
+
+        // Semua berwaktu sama per pasangan heat: heat 1 dan heat 2 kedatangan yang sama berwaktu sama.
+        $ke = [1 => 0, 2 => 0];
+
+        foreach ($baris as $b) {
+            $urut            = $ke[(int) $b['seri']]++;
+            $isian[$b['id']] = ['prestasi' => number_format((900 + 10 * $urut) / 100, 2, ',', ''), 'keterangan' => '', 'peringkat' => '', 'urutan_tiba' => (string) ($urut + 1), 'lintasan' => (string) $b['lintasan']];
+        }
+
+        $this->assertSame([], (new HasilLomba())->simpanHasil($babak['penyisihan'], $isian));
+
+        // Q: 3 teratas tiap heat (6); q: dua tempat, tetapi kedatangan 4 kedua heat berwaktu sama dan
+        // berebut dua tempat, lalu masih pas: keduanya q. Kedatangan 5 tidak masuk.
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan'] . '/susun'));
+        $this->assertSame(8, $xpath->query('//input[@name="lolos[]"][@checked]')->length);
+        $this->assertSame(0, $xpath->query('//*[@data-usul-sama]')->length);
+
+        // Aturan 1 waktu terbaik: dua kedatangan 4 berebut satu tempat, panitia yang memutuskan.
+        AturanLolos::simpan([['juara' => 3, 'waktu' => 1] + AturanLolos::BAWAAN[0]]);
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan'] . '/susun'));
+        $this->assertSame(6, $xpath->query('//input[@name="lolos[]"][@checked]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-usul-sama]')->length);
+        $this->assertSame(2, $xpath->query('//*[@data-tanda-usul="Final"][contains(., "Prestasi sama")]')->length);
     }
 
     public function testBagiDitolakBilaSudahAdaPrestasi(): void
@@ -1135,6 +1236,8 @@ final class SeriLintasanTest extends UjiBasisData
         }
 
         $this->assertSame([], (new HasilLomba())->simpanHasil($babak['penyisihan'], $isian));
+        // Tanpa aturan lolos yang cocok, yang lolos dari babak beberapa heat bertanda q (K371).
+        AturanLolos::simpan([]);
         $lolos = array_map(static fn (array $b): string => 'a:' . $b['atlet_id'], array_slice($baris, 0, 4));
         $this->kirimSebagaiAdmin('admin/seri/babak/' . $babak['penyisihan'] . '/susun', ['tujuan' => (string) $babak['final'], 'lolos' => $lolos, 'jumlah_seri' => '']);
 

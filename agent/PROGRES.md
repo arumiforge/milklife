@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 11 Desember 2026 (F17-01 sampai F17-56 selesai, terakhir #457, K330–K385; pembersihan dokumen agen K384; deploy Tahap 17 termasuk F17-56 terpasang, K386; Tahap 18 direncanakan, K387–K394; audit ulang 11 Desember, K395–K398)
+Diperbarui: 12 Desember 2026 (F17-01 sampai F17-56 selesai, terakhir #457, K330–K385; F17-57 aturan lolos ke Final selesai #468, K406; pembersihan dokumen agen K384; deploy Tahap 17 termasuk F17-56 terpasang, K386; Tahap 18 direncanakan, K387–K394; audit ulang 11 Desember, K395–K398)
 
 Lomba 9–12 Desember 2026 (K186). Selama lomba yang masuk `main` hanya dokumen agen dan pengecualian pemilik; tugas Tahap 17 dan Tahap 18 (K387) adalah pengecualian itu.
 
@@ -35,7 +35,7 @@ Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K3
 
 ### Tahap 17 — Tambalan selama lomba
 
-Semua tugas di bawah **selesai**. Berkas tugas di `agent/tugas/F17-*.md`; keputusan di `agent/KEPUTUSAN.md`.
+Semua tugas di bawah **selesai**. F17-57 (#468) belum terpasang di produksi: pasang tanpa migrasi. Berkas tugas di `agent/tugas/F17-*.md`; keputusan di `agent/KEPUTUSAN.md`.
 
 | Tugas | PR | K | Migrasi |
 |---|---|---|---|
@@ -68,6 +68,7 @@ Semua tugas di bawah **selesai**. Berkas tugas di `agent/tugas/F17-*.md`; keputu
 | Sisipan: videotron tanpa "Heat 1" untuk babak satu heat | #465 | K403 | — |
 | Sisipan: prestasi juara di kartu halaman Hasil | #466 | K404 | — |
 | Sisipan: tab Juara umum (tiga besar tiap klasemen) di Rekap juara | #467 | K405 | — |
+| [F17-57](tugas/F17-57-aturan-lolos-final.md) Aturan lolos ke Final lari 60–400 m: kedatangan teratas tiap heat (Q) + waktu terbaik (q), Pengaturan > Aturan lolos | #468 | K406 | — |
 
 ### Deploy Tahap 17
 
