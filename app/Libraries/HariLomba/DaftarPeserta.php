@@ -70,7 +70,7 @@ final class DaftarPeserta
         foreach ($this->db->table('nomor_lomba')->select('id, kelompok_umur_id, nama, kategori, jenis')->orderBy('urutan')->orderBy('id')->get()->getResultArray() as $n) {
             $nomor[(int) $n['kelompok_umur_id']][] = [
                 'id'       => (int) $n['id'],
-                'nama'     => NomorLombaModel::namaLengkap($n),
+                'nama'     => NomorLombaModel::namaJudul($n),
                 'kategori' => (string) $n['kategori'],
                 'jenis'    => (string) $n['jenis'],
                 'peserta'  => (int) ($jumlah[$n['id']] ?? 0),
@@ -116,7 +116,7 @@ final class DaftarPeserta
 
         $hasil = [
             'id'            => (int) $nomor['id'],
-            'nama'          => NomorLombaModel::namaLengkap($nomor),
+            'nama'          => NomorLombaModel::namaJudul($nomor),
             'kelompok_umur' => (string) $nomor['kelompok_umur'],
             'jenis'         => (string) $nomor['jenis'],
             'peserta'       => [],

@@ -69,7 +69,7 @@ class AtletController extends BaseController
         foreach (model(NomorLombaModel::class)->daftarLengkap() as $nomor) {
             $nomorLomba[(string) $nomor['nama_kelompok_umur']][] = [
                 'id'   => (int) $nomor['id'],
-                'nama' => NomorLombaModel::namaLengkap($nomor),
+                'nama' => NomorLombaModel::namaJudul($nomor),
             ];
         }
 
@@ -114,7 +114,7 @@ class AtletController extends BaseController
             'nomor_lomba'   => ['Nomor lomba', static function (string $id): string {
                 $nomor = model(NomorLombaModel::class)->find((int) $id);
 
-                return $nomor === null ? $id : NomorLombaModel::namaLengkap($nomor);
+                return $nomor === null ? $id : NomorLombaModel::namaJudul($nomor);
             }],
             'status'    => ['Status', self::STATUS],
             'kabupaten' => ['Kabupaten/kota', null],

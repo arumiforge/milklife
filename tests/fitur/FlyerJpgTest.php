@@ -230,7 +230,7 @@ final class FlyerJpgTest extends UjiBasisData
         // Terbit: 9 baris = dua gambar dalam ZIP.
         $hasil->terbitkan($nomor, true);
         $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor))->query('//a[@data-flyer-jpg="hasil"][@href="' . site_url('admin/hasil/nomor/' . $nomor . '/jpg') . '"]')->length);
-        $zip = $this->isiZip($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor . '/jpg'), 'Flyer_Hasil_KU10Lari60mputra');
+        $zip = $this->isiZip($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor . '/jpg'), 'Flyer_Hasil_KU10Lari60mPutra');
         $this->assertSame(['_1.jpg', '_2.jpg'], array_map(static fn (string $n): string => substr($n, -6), array_keys($zip)));
 
         // Final terbit tanpa hasil ditolak.
@@ -277,7 +277,7 @@ final class FlyerJpgTest extends UjiBasisData
         $this->assertNull($seri->kunci($babak['penyisihan'], true));
         $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin($alamat))->query('//a[@data-flyer-jpg="heat"][@href="' . site_url($alamat . '/jpg') . '"]')->length);
 
-        $zip = $this->isiZip($this->bukaSebagaiAdmin($alamat . '/jpg'), 'Flyer_Start_KU10Lari60mputraPenyisihan');
+        $zip = $this->isiZip($this->bukaSebagaiAdmin($alamat . '/jpg'), 'Flyer_Start_KU10Lari60mPutraPenyisihan');
         $this->assertSame(['_Heat1.jpg', '_Heat2.jpg'], array_map(static fn (string $n): string => substr($n, -10), array_keys($zip)));
     }
 

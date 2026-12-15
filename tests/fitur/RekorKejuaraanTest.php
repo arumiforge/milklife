@@ -64,7 +64,7 @@ final class RekorKejuaraanTest extends UjiBasisData
         // Rekor pertama Seri 2: prestasi terbaik Final, peserta DNS tidak ikut.
         $rekor = $this->db->table('rekor')->get()->getResultArray();
         $this->assertCount(1, $rekor);
-        $this->assertSame([(string) $id[$atlet[1]], '950', 'elektronik', 'Seri 2', 'Lari 60 m putra', 'KU 10'], [$rekor[0]['hasil_id'], $rekor[0]['prestasi'], $rekor[0]['cara_waktu'], $rekor[0]['seri'], $rekor[0]['nomor'], $rekor[0]['kelompok_umur']]);
+        $this->assertSame([(string) $id[$atlet[1]], '950', 'elektronik', 'Seri 2', 'Lari 60 m Putra', 'KU 10'], [$rekor[0]['hasil_id'], $rekor[0]['prestasi'], $rekor[0]['cara_waktu'], $rekor[0]['seri'], $rekor[0]['nomor'], $rekor[0]['kelompok_umur']]);
 
         // Tanda CR di hasil publik, PDF/Excel memakai baris yang sama, dan videotron.
         $publik = $this->get('hasil/' . $nomor);

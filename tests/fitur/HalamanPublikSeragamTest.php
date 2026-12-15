@@ -86,7 +86,7 @@ final class HalamanPublikSeragamTest extends UjiBasisData
         $xpath = $this->xpathDari($this->get('jadwal/' . $this->babak));
         $this->assertSame(1, $xpath->query('//nav[@data-jejak-publik]//a[@href="' . site_url('jadwal/sabtu-5-des') . '"]')->length);
         $this->assertSame(0, $xpath->query('//*[@data-pita-judul]//p[contains(@class, "text-oranye-700")]')->length);
-        $this->assertStringContainsString('Lari 60 m putra', $xpath->query('//h1')->item(0)->textContent);
+        $this->assertStringContainsString('Lari 60 m Putra', $xpath->query('//h1')->item(0)->textContent);
     }
 
     public function testTabelPublikBerkepalaGradasiDanBingkaiSama(): void

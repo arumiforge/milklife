@@ -98,7 +98,7 @@ final class HariLombaCetakTest extends UjiBasisData
         $this->db->table('atlet')->where('id', $a['atlet'][0])->update(['hadir_pada' => '2026-12-09 07:00:00']);
 
         $daftar = (new DaftarPeserta())->susun($this->idInduk['lari60putra']);
-        $this->assertSame('Lari 60 m putra', $daftar['nama']);
+        $this->assertSame('Lari 60 m Putra', $daftar['nama']);
         $this->assertSame('KU 10', $daftar['kelompok_umur']);
         $this->assertCount(1, $daftar['peserta']);
         $this->assertSame(['nomor_dada' => '2001', 'sekolah' => 'SD KARANGAN MAJU', 'hadir' => true, 'peran' => null], array_diff_key($daftar['peserta'][0], ['nama' => 1]));
@@ -106,13 +106,13 @@ final class HariLombaCetakTest extends UjiBasisData
 
         $halaman = $this->bukaSebagaiAdmin('admin/daftar-peserta');
         $halaman->assertOK();
-        $halaman->assertSee('Lari 60 m putra');
+        $halaman->assertSee('Lari 60 m Putra');
         $halaman->assertSee('Unduh semua nomor');
 
         $html = (new DaftarPesertaPdf([$daftar]))->html();
         // Gaya mono resmi (F15-26, K298): kepala rata tengah, kaki seperti Buku Hasil.
         $this->assertStringContainsString('DAFTAR PESERTA', $html);
-        $this->assertStringContainsString('Lari 60 m putra – KU 10', $html);
+        $this->assertStringContainsString('Lari 60 m Putra – KU 10', $html);
         $this->assertStringContainsString('{PAGENO} | ', $html);
         $this->assertStringNotContainsString('hal :', $html);
         $this->assertStringContainsString('<th width="16mm">BIB</th>', $html);
@@ -122,7 +122,7 @@ final class HariLombaCetakTest extends UjiBasisData
 
         $pdf = $this->bukaSebagaiAdmin('admin/daftar-peserta/' . $this->idInduk['lari60putra'] . '/pdf');
         $this->assertStringStartsWith('%PDF', $pdf->response()->getBody());
-        $this->assertStringContainsString('DaftarPeserta_KU10Lari60mputra', $pdf->response()->getHeaderLine('Content-Disposition'));
+        $this->assertStringContainsString('DaftarPeserta_KU10Lari60mPutra', $pdf->response()->getHeaderLine('Content-Disposition'));
 
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/daftar-peserta/' . $this->idInduk['lari60putra'] . '/excel'))->getSheet(0)->toArray();
         $this->assertSame(['No', 'BIB', 'Nama', 'Sekolah', 'Hadir', 'Catatan juri'], $lembar[0]);
@@ -163,7 +163,7 @@ final class HariLombaCetakTest extends UjiBasisData
 
         $buku = $this->bacaExcel($this->bukaSebagaiAdmin('admin/daftar-peserta/kelompok-umur/' . $this->idInduk['ku10'] . '/excel'));
         $this->assertSame($nomorKu, $buku->getSheetCount());
-        $kanga = $buku->getSheetByName('KU 10 Kanga s Escape putra')->toArray();
+        $kanga = $buku->getSheetByName('KU 10 Kanga s Escape Putra')->toArray();
         $this->assertSame(['No', 'BIB', 'Nama', 'Sekolah', 'Regu', 'Peran', 'Hadir', 'Catatan juri'], $kanga[0]);
         $this->assertSame(['Regu A', 'Cadangan'], [$kanga[5][4], $kanga[5][5]]);
         $this->assertSame([1, 'Regu B'], [(int) $kanga[6][0], $kanga[6][4]]);

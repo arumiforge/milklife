@@ -164,7 +164,7 @@ foreach ($alur as $i => $langkah) {
         break;
     }
 }
-$dialogHapus = HasilLomba::pesanHapus($babak['nama'], $nomor['nama'] . ' ' . $nomor['kelompok_umur'], $infoHapus, $terbit);
+$dialogHapus = HasilLomba::pesanHapus($babak['nama'], $nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur'], $infoHapus, $terbit);
 $ringkasJadwal = static function (array $j): string {
     $bagian = array_filter([
         $j['tanggal'] ? tanggal_id((string) $j['tanggal']) : '',

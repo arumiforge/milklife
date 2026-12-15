@@ -133,7 +133,7 @@ final class HasilLomba
 
             $nomor[(int) $n['kelompok_umur_id']][] = [
                 'id'          => $id,
-                'nama'        => NomorLombaModel::namaLengkap($n),
+                'nama'        => NomorLombaModel::namaJudul($n),
                 'kategori'    => (string) $n['kategori'],
                 'jenis'       => (string) $n['jenis'],
                 'jenis_hasil' => (string) $n['jenis_hasil'],
@@ -291,7 +291,7 @@ final class HasilLomba
      *
      * `cara_start` (F15-09, K272): `CaraStart` atau `null` bila belum diatur.
      *
-     * @return array{id: int, nama: string, jenis: string, kategori: string, jenis_hasil: string, cara_start: string|null, terbit_pada: string|null, kelompok_umur_id: int, kelompok_umur: string, tabel_skor_id: int|null, komponen: list<array{kode: string, nama: string, jenis: string}>, jumlah_percobaan: int, jumlah_ketinggian: int, percobaan_ketinggian: int, pemecah_seri: bool, dilombakan: bool, keterangan: string, peserta_minimal: int|null, waktu_tangan: bool}|null
+     * @return array{id: int, nama: string, nama_kalimat: string, jenis: string, kategori: string, jenis_hasil: string, cara_start: string|null, terbit_pada: string|null, kelompok_umur_id: int, kelompok_umur: string, tabel_skor_id: int|null, komponen: list<array{kode: string, nama: string, jenis: string}>, jumlah_percobaan: int, jumlah_ketinggian: int, percobaan_ketinggian: int, pemecah_seri: bool, dilombakan: bool, keterangan: string, peserta_minimal: int|null, waktu_tangan: bool}|null
      */
     public function nomor(int $id): ?array
     {
@@ -311,7 +311,9 @@ final class HasilLomba
 
         return [
             'id'               => (int) $n['id'],
-            'nama'             => NomorLombaModel::namaLengkap($n),
+            // Judul dan tabel memakai `nama` ("Lari 60 m Putri"), kalimat `nama_kalimat` (K398 butir 8).
+            'nama'             => NomorLombaModel::namaJudul($n),
+            'nama_kalimat'     => NomorLombaModel::namaLengkap($n),
             'jenis'            => (string) $n['jenis'],
             'kategori'         => (string) $n['kategori'],
             'jenis_hasil'      => $jenisHasil,
@@ -881,7 +883,7 @@ final class HasilLomba
 
         return [
             'nama'     => (string) $babak['nama'],
-            'nomor'    => trim($nomor['nama'] . ' ' . $nomor['kelompok_umur']),
+            'nomor'    => trim($nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur']),
             'hasil'    => $info['peserta'],
             'berhasil' => $info['berhasil'],
             'terbit'   => $nomor['terbit_pada'] !== null,
@@ -955,7 +957,7 @@ final class HasilLomba
 
             $ringkasan = [
                 'nama'     => $babak['nama'],
-                'nomor'    => trim($nomor['nama'] . ' ' . $nomor['kelompok_umur']),
+                'nomor'    => trim($nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur']),
                 'hasil'    => $info['peserta'],
                 'berhasil' => $info['berhasil'],
                 'terbit'   => $nomor['terbit_pada'] !== null,

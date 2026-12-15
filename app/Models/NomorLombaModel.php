@@ -8,6 +8,7 @@ use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Hasil\StatusNomor;
+use App\Libraries\Istilah;
 use App\Libraries\Pendaftaran\Regu;
 use CodeIgniter\Model;
 
@@ -460,6 +461,47 @@ class NomorLombaModel extends Model
 
         // Kode kategori `mix` ditulis "mixed" seperti di juknis (K113).
         return trim((string) ($baris['nama'] ?? '') . ' ' . ($kategori === 'mix' ? 'mixed' : $kategori));
+    }
+
+    /**
+     * Nama nomor untuk judul, kolom tabel, dan dokumen: jenis kelamin
+     * berhuruf kapital, misalnya "Lari 60 m Putri" atau "Estafet 8 × 50 m
+     * Mixed" (K398 butir 8). Untuk kalimat pakai `namaLengkap()`.
+     *
+     * Tanpa `$jenis`, label bawaan (Putra, Putri, Mixed) untuk data yang
+     * labelnya diganti kemudian lewat `Istilah::nomor()` atau
+     * `Istilah::namaNomor()`. Dengan `$jenis` (`web` atau `laporan`), label
+     * langsung ikut Pengaturan > Istilah (K273), misalnya "Lari 60 m Boys".
+     *
+     * @param array<string, mixed> $baris
+     */
+    public static function namaJudul(array $baris, ?string $jenis = null): string
+    {
+        $kategori = (string) ($baris['kategori'] ?? '');
+        $label    = self::KATEGORI[$kategori] ?? $kategori;
+
+        if ($jenis !== null) {
+            $label = Istilah::jenisKelamin($kategori, $label, $jenis);
+        }
+
+        return trim((string) ($baris['nama'] ?? '') . ' ' . $label);
+    }
+
+    /**
+     * Nama nomor tersimpan (salinan nama di `rekor`) dalam bentuk judul saat
+     * ditampilkan: akhiran putra, putri, atau mixed bentuk kalimat lama diganti
+     * label bawaan `KATEGORI` ("Lari 60 m putri" menjadi "Lari 60 m Putri").
+     * Nama yang sudah bentuk judul atau tidak berakhiran kategorinya apa adanya.
+     */
+    public static function judulDariNama(string $nama, string $kategori): string
+    {
+        if (! isset(self::KATEGORI[$kategori])) {
+            return $nama;
+        }
+
+        $akhiran = $kategori === 'mix' ? 'mixed' : $kategori;
+
+        return (string) preg_replace('/(?<=\s)' . $akhiran . '$/u', self::KATEGORI[$kategori], $nama);
     }
 
     /**

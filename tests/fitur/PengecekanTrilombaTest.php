@@ -74,8 +74,8 @@ final class PengecekanTrilombaTest extends UjiBasisData
         $final = $this->langkah($this->kartu(), 'final');
         $this->assertTrue($this->langkah($this->kartu(), 'komponen')['beres']);
         $this->assertFalse($final['beres']);
-        $this->assertContains('Trilomba - Lompat Jauh putra: cara start belum diatur.', $final['rincian']);
-        $this->assertContains('Trilomba - 60 m putra: belum punya babak Final.', $final['rincian']);
+        $this->assertContains('Trilomba - Lompat Jauh Putra: cara start belum diatur.', $final['rincian']);
+        $this->assertContains('Trilomba - 60 m Putra: belum punya babak Final.', $final['rincian']);
         $this->db->table('nomor_lomba')->where('id', $this->nomor['lj'])->update(['cara_start' => 'lapangan']);
 
         // C tidak ikut Tolak Peluru, B belum punya hasil Lompat Jauh.
@@ -85,7 +85,7 @@ final class PengecekanTrilombaTest extends UjiBasisData
             'tp' => ['A' => ['6,00', ''], 'B' => ['5,00', '']],
         ]);
         $kartu = $this->kartu();
-        $this->assertSame(['Trilomba - Lompat Jauh putra: 1 dari 3 atlet belum punya prestasi atau keterangan.'], $this->langkah($kartu, 'final')['rincian']);
+        $this->assertSame(['Trilomba - Lompat Jauh Putra: 1 dari 3 atlet belum punya prestasi atau keterangan.'], $this->langkah($kartu, 'final')['rincian']);
         $this->assertSame(['Atlet Tri C: tidak ada di Trilomba - Tolak Peluru putra.'], $this->langkah($kartu, 'atlet')['rincian']);
         $this->assertFalse($this->langkah($kartu, 'gabung')['beres']);
         $this->assertSame('Gabungkan hasil belum dijalankan.', $this->langkah($kartu, 'gabung')['pesan']);
@@ -133,7 +133,7 @@ final class PengecekanTrilombaTest extends UjiBasisData
         $this->assertFalse($this->langkah($this->kartu(), 'nomor')['beres']);
         $ringkasan = $this->xpathDari($this->bukaSebagaiAdmin('admin/pengecekan'))->query('//*[@id="ringkasan-trilomba"]')->item(0);
         $this->assertSame('1', $ringkasan?->getAttribute('data-trilomba-belum'));
-        $this->assertStringContainsString('Trilomba putra KU 12', (string) $ringkasan?->textContent);
+        $this->assertStringContainsString('Trilomba Putra KU 12', (string) $ringkasan?->textContent);
     }
 
     public function testBandingHasilGabunganMurni(): void

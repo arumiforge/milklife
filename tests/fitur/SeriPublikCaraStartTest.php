@@ -180,7 +180,7 @@ final class SeriPublikCaraStartTest extends UjiBasisData
         $xpath   = $this->xpathDari($halaman);
         $this->assertSame('Heat dan lintasan', trim((string) $xpath->query('//*[@data-judul-cara-start="lintasan"]')->item(0)?->textContent));
         $this->assertStringContainsString('BIB 3001', $halaman->getBody());
-        $this->assertStringContainsString('Lari 60 m putra KU 10 Final', $halaman->getBody());
+        $this->assertStringContainsString('Lari 60 m Putra KU 10 Final', $halaman->getBody());
         $html = (new UnduhanSeri('Lari 60 m', $seri->untukUnduhan([$babak])))->html();
         $this->assertStringContainsString('HEAT DAN LINTASAN', $html);
         $this->assertStringContainsString('>Lint.</th>', $html);

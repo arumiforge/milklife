@@ -163,7 +163,7 @@ final class JadwalPertandingan
             'id'               => (int) $b['id'],
             'nomor_id'         => (int) $b['nomor_id'],
             'nomor'            => (string) $b['nama'],
-            'nomor_lengkap'    => NomorLombaModel::namaLengkap($b),
+            'nomor_lengkap'    => NomorLombaModel::namaJudul($b),
             'kategori'         => (string) $b['kategori'],
             'jenis_kelamin'    => NomorLombaModel::KATEGORI[$b['kategori']] ?? '',
             'kelompok_umur_id' => (int) $b['kelompok_umur_id'],

@@ -86,7 +86,7 @@ final class GabunganNomor
      *
      * @param array<string, mixed> $gabungan `HasilLomba::nomor()`
      *
-     * @return list<array{id: int, nama: string, komponen: list<array{kode: string, nama: string, jenis: string}>, dipilih: bool, milik_lain: string|null}>
+     * @return list<array{id: int, nama: string, nama_kalimat: string, komponen: list<array{kode: string, nama: string, jenis: string}>, dipilih: bool, milik_lain: string|null}>
      */
     public function calon(array $gabungan): array
     {
@@ -129,11 +129,12 @@ final class GabunganNomor
             $milik = $b['gabung_ke'] === null || (int) $b['gabung_ke'] === $gabungan['id'] || ! isset($nama[(int) $b['gabung_ke']]) ? null : NomorLombaModel::namaLengkap($nama[(int) $b['gabung_ke']]);
 
             $calon[] = [
-                'id'         => $id,
-                'nama'       => $nomor['nama'],
-                'komponen'   => $nomor['komponen'],
-                'dipilih'    => $dipilih,
-                'milik_lain' => $milik,
+                'id'           => $id,
+                'nama'         => $nomor['nama'],
+                'nama_kalimat' => $nomor['nama_kalimat'],
+                'komponen'     => $nomor['komponen'],
+                'dipilih'      => $dipilih,
+                'milik_lain'   => $milik,
             ];
         }
 
@@ -146,7 +147,7 @@ final class GabunganNomor
      * nomor. `null` bila boleh disimpan.
      *
      * @param array<string, mixed>                                                                                          $gabungan `HasilLomba::nomor()`
-     * @param list<array{id: int, nama: string, komponen: list<array{kode: string, nama: string}>, milik_lain: string|null}> $calon    `calon()`
+     * @param list<array{id: int, nama: string, nama_kalimat?: string, komponen: list<array{kode: string, nama: string}>, milik_lain: string|null}> $calon    `calon()`
      * @param list<int>                                                                                                     $dipilih
      */
     public static function periksaPilihan(array $gabungan, array $calon, array $dipilih): ?string
@@ -162,20 +163,23 @@ final class GabunganNomor
                 return 'Ada nomor yang tidak bisa dipilih sebagai komponen. Muat ulang halaman, lalu pilih lagi.';
             }
 
+            // Nama untuk kalimat, putra/putri huruf kecil (K398 butir 8).
+            $namaC = (string) ($c['nama_kalimat'] ?? $c['nama']);
+
             if ($c['milik_lain'] !== null) {
-                return $c['nama'] . ' sudah menjadi komponen ' . $c['milik_lain'] . '. Lepaskan dulu di halaman hasil nomor itu.';
+                return $namaC . ' sudah menjadi komponen ' . $c['milik_lain'] . '. Lepaskan dulu di halaman hasil nomor itu.';
             }
 
             foreach ($c['komponen'] as $k) {
                 if (! isset($kodeSah[$k['kode']])) {
-                    return $c['nama'] . ' memakai komponen ' . $k['nama'] . ', padahal ' . $gabungan['nama'] . ' tidak menghitungnya. Periksa komponen skor kedua nomor di Pengaturan > Nomor lomba.';
+                    return $namaC . ' memakai komponen ' . $k['nama'] . ', padahal ' . ($gabungan['nama_kalimat'] ?? $gabungan['nama']) . ' tidak menghitungnya. Periksa komponen skor kedua nomor di Pengaturan > Nomor lomba.';
                 }
 
                 if (isset($pemakai[$k['kode']])) {
-                    return 'Komponen ' . $k['nama'] . ' dipakai dua nomor: ' . $pemakai[$k['kode']] . ' dan ' . $c['nama'] . '. Pilih salah satu.';
+                    return 'Komponen ' . $k['nama'] . ' dipakai dua nomor: ' . $pemakai[$k['kode']] . ' dan ' . $namaC . '. Pilih salah satu.';
                 }
 
-                $pemakai[$k['kode']] = $c['nama'];
+                $pemakai[$k['kode']] = $namaC;
             }
         }
 
@@ -237,7 +241,7 @@ final class GabunganNomor
      *
      * @param array<string, mixed> $gabungan `HasilLomba::nomor()`
      *
-     * @return array{komponen: list<array{id: int, nama: string, babak_id: int|null, peserta: int, terisi: int, hasil: list<array<string, mixed>>, kode: list<string>}>, kurang: list<string>, babak_id: int|null}
+     * @return array{komponen: list<array{id: int, nama: string, nama_kalimat: string, babak_id: int|null, peserta: int, terisi: int, hasil: list<array<string, mixed>>, kode: list<string>}>, kurang: list<string>, babak_id: int|null}
      */
     public function keadaan(array $gabungan): array
     {
@@ -260,13 +264,14 @@ final class GabunganNomor
             }
 
             $komponen[] = [
-                'id'       => $nomor['id'],
-                'nama'     => $nomor['nama'],
-                'babak_id' => $final,
-                'peserta'  => count($hasil),
-                'terisi'   => count(array_filter($hasil, static fn (array $h): bool => self::terisi($h, $kode))),
-                'hasil'    => $hasil,
-                'kode'     => $kode,
+                'id'           => $nomor['id'],
+                'nama'         => $nomor['nama'],
+                'nama_kalimat' => $nomor['nama_kalimat'],
+                'babak_id'     => $final,
+                'peserta'      => count($hasil),
+                'terisi'       => count(array_filter($hasil, static fn (array $h): bool => self::terisi($h, $kode))),
+                'hasil'        => $hasil,
+                'kode'         => $kode,
             ];
         }
 
@@ -396,7 +401,7 @@ final class GabunganNomor
 
         foreach ($keadaan['komponen'] as $k) {
             if ($k['babak_id'] === null) {
-                return ['galat' => $k['nama'] . ' belum punya babak Final. Gabungkan setelah semua komponen punya hasil Final.'];
+                return ['galat' => $k['nama_kalimat'] . ' belum punya babak Final. Gabungkan setelah semua komponen punya hasil Final.'];
             }
 
             if ($k['terisi'] === 0) {

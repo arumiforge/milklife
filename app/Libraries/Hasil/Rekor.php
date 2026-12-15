@@ -313,7 +313,8 @@ final class Rekor
                 'id'             => (int) $r['id'],
                 'nomor_lomba_id' => $r['nomor_lomba_id'] === null ? null : (int) $r['nomor_lomba_id'],
                 'kelompok_umur'  => (string) $r['kelompok_umur'],
-                'nomor'          => (string) $r['nomor'],
+                // Rekor lama menyimpan bentuk kalimat; tampil bentuk judul (K398 butir 8).
+                'nomor'          => NomorLombaModel::judulDariNama((string) $r['nomor'], (string) $r['kategori']),
                 'kategori'       => (string) $r['kategori'],
                 'jenis_hasil'    => (string) $r['jenis_hasil'],
                 'cara_waktu'     => $r['cara_waktu'],

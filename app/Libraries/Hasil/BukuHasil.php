@@ -8,6 +8,7 @@ use App\Libraries\HariLomba\PengaturanBuku;
 use App\Libraries\Istilah;
 use App\Libraries\KertasPdf;
 use App\Libraries\Pendaftaran\Regu;
+use App\Models\NomorLombaModel;
 use CodeIgniter\Database\BaseConnection;
 use DateTimeImmutable;
 use Mpdf\HTMLParserMode;
@@ -807,7 +808,8 @@ final class BukuHasil
         $kategori = (string) ($nomor['kategori'] ?? '');
         $akhiran  = $kategori === 'mix' ? 'mixed' : $kategori;
         $nama     = $akhiran === '' ? (string) $nomor['nama'] : (string) preg_replace('/\s+' . preg_quote($akhiran, '/') . '$/iu', '', (string) $nomor['nama']);
-        $label    = in_array($kategori, ['putra', 'putri', 'mix'], true) ? Istilah::laporan($kategori) : '';
+        // Bentuk judul sama dengan halaman lain: Putra, Putri, Mixed, atau label Istilah (K398 butir 8).
+        $label    = in_array($kategori, ['putra', 'putri', 'mix'], true) ? Istilah::jenisKelamin($kategori, NomorLombaModel::KATEGORI[$kategori], 'laporan') : '';
 
         return trim(preg_replace('/\s+/u', ' ', $nomor['kelompok_umur'] . ' ' . $label . ' ' . $nama) ?? '');
     }

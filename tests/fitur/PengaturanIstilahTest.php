@@ -3,6 +3,7 @@
 use App\Libraries\HariLomba\DaftarPesertaPdf;
 use App\Libraries\Istilah;
 use App\Libraries\Panel\RiwayatAdmin;
+use App\Models\NomorLombaModel;
 use CodeIgniter\Config\Services;
 use Tests\Support\KirimFormulir;
 use Tests\Support\UjiBasisData;
@@ -93,6 +94,30 @@ final class PengaturanIstilahTest extends UjiBasisData
         $this->assertSame('qq', Istilah::kode('q'));
         $this->assertSame('Q', Istilah::kode('Q'));
         $this->assertSame('Absen', App\Libraries\Hasil\Peringkat::teks('DNS'));
+    }
+
+    /**
+     * Nama nomor bentuk judul (F18-20, K398 butir 8) ikut label Putra, Putri,
+     * dan Mix di Pengaturan > Istilah; bentuk kalimat tetap.
+     */
+    public function testNamaJudulIkutIstilah(): void
+    {
+        $putri = ['nama' => 'Lari 60 m', 'kategori' => 'putri'];
+        $mix   = ['nama' => 'Estafet 8 × 50 m', 'kategori' => 'mix'];
+
+        $this->assertSame('Lari 60 m Putri', NomorLombaModel::namaJudul($putri, 'web'));
+        $this->assertSame('Estafet 8 × 50 m Mixed', NomorLombaModel::namaJudul($mix, 'laporan'));
+
+        Istilah::pakaiPaket('internasional');
+        $this->assertSame('Lari 60 m Girls', NomorLombaModel::namaJudul($putri, 'web'));
+        $this->assertSame('Lari 60 m Putri', NomorLombaModel::namaJudul($putri), 'Tanpa jenis: label bawaan, diganti kemudian lewat Istilah::nomor().');
+        $this->assertSame('Lari 60 m Girls', Istilah::namaNomor(NomorLombaModel::namaJudul($putri), 'putri'));
+        $this->assertSame('Estafet 8 × 50 m Mixed', Istilah::namaNomor(NomorLombaModel::namaJudul($mix), 'mix'));
+        $this->assertSame('Lari 60 m putri', NomorLombaModel::namaLengkap($putri));
+
+        Istilah::simpan(['putri' => ['web' => 'Wanita', 'laporan' => 'Women']]);
+        $this->assertSame('Lari 60 m Wanita', NomorLombaModel::namaJudul($putri, 'web'));
+        $this->assertSame('Lari 60 m Women', Istilah::namaNomor(NomorLombaModel::namaJudul($putri), 'putri', 'laporan'));
     }
 
     public function testBawaanIndonesiaTanpaDataApaPun(): void

@@ -180,7 +180,7 @@ final class LembarJuriCaraStartTest extends UjiBasisData
 
         // Kepala satu baris tanpa catatan, logo, atau jumlah atlet.
         $kepala = trim((string) $x->query('//htmlpageheader')->item(0)?->textContent);
-        $this->assertStringStartsWith('Lari 60 m putra KU 10 · Penyisihan', $kepala);
+        $this->assertStringStartsWith('Lari 60 m Putra KU 10 · Penyisihan', $kepala);
         $teks = (string) $x->query('//body')->item(0)?->textContent;
         foreach (['LEMBAR JURI', 'atlet)', 'Q berarti', 'Belum dikunci', 'MILKLIFE'] as $hilang) {
             $this->assertStringNotContainsString($hilang, $teks, $hilang);
@@ -288,7 +288,7 @@ final class LembarJuriCaraStartTest extends UjiBasisData
         Istilah::pakaiPaket('indonesia');
         $x = $this->xpathHtml(LembarJuri::html($daftar()));
         $this->assertSame(['Lint.', 'BIB', 'Nama', 'Sekolah', 'Prestasi', 'Ket.'], $this->judulKolom($x));
-        $this->assertStringStartsWith('Lari 60 m putra KU 10 · Penyisihan', trim((string) $x->query('//htmlpageheader')->item(0)?->textContent));
+        $this->assertStringStartsWith('Lari 60 m Putra KU 10 · Penyisihan', trim((string) $x->query('//htmlpageheader')->item(0)?->textContent));
 
         // Paket Internasional: Lane, COMP, Team, Mark, Boys, AG, Preliminaries.
         Istilah::pakaiPaket('internasional');
