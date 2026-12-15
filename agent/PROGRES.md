@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 15 Desember 2026 (wawancara sisa pekerjaan setelah lomba, K410–K414: F17-57 sampai F17-60 dan langkah setelah lomba sudah dikerjakan pemilik, Tahap 17 diarsipkan, Tahap 18 gelombang 1 dan 2 sekaligus, tugas baru F18-21)
+Diperbarui: 15 Desember 2026 (Tahap 18 gelombang 1 dan 2 digabung kecuali F18-19; contoh F18-04 disetujui, gelombang 3 mulai, K415)
 
 Lomba Seri 2 9–12 Desember 2026 (K186) sudah selesai; Mode arsip menyala (K410). Tahap 18 dikerjakan biasa, bukan lagi pengecualian K260 (K411).
 
@@ -8,19 +8,19 @@ Lomba Seri 2 9–12 Desember 2026 (K186) sudah selesai; Mode arsip menyala (K410
 
 ### Tahap 18 — Panel admin tertata
 
-Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K394), ditambah audit ulang 11 Desember (K395–K398). Gelombang 1 dan 2 dikerjakan sekaligus (K411); tiap PR digabung begitu CI hijau dan tiap gelombang dipasang begitu hijau (K387 butir 4). Paling banyak tiga tugas sejajar (K212), dan tugas yang berbagi berkas tidak berjalan sejajar; gelombang 3 menunggu pemilik menyetujui contoh F18-04.
+Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K394), ditambah audit ulang 11 Desember (K395–K398). Gelombang 1 dan 2 dikerjakan sekaligus (K411); tiap PR digabung begitu CI hijau dan tiap gelombang dipasang begitu hijau (K387 butir 4). Paling banyak tiga tugas sejajar (K212), dan tugas yang berbagi berkas tidak berjalan sejajar; contoh F18-04 disetujui 15 Desember 2026 (K415), gelombang 3 berjalan.
 
 | Gel. | Tugas | Status | K |
 |---|---|---|---|
-| 1 | [F18-01](tugas/F18-01-perbaikan-cepat-hasil-juri.md) Perbaikan cepat Hasil, juri, dan buku | rencana | K390, K391, K394 |
-| 1 | [F18-02](tugas/F18-02-komponen-bersama-bib.md) Komponen bersama: dropdown, bagian lipat, pilih berkas, angka, Urutkan BIB | rencana | K390, K394 |
-| 1 | [F18-03](tugas/F18-03-perbaikan-kecil-pengaturan.md) Perbaikan kecil Pengaturan | rencana | K394 |
-| 1 | [F18-18](tugas/F18-18-pengaman-pendaftaran-lunas.md) Pengaman pendaftaran Lunas, rekor, pratinjau BIB cadangan | rencana | K396, K398 |
-| 1 | [F18-19](tugas/F18-19-hitungan-babak-trilomba.md) Hitungan babak Trilomba gabungan, kartu Belum diverifikasi (setelah F18-02) | rencana | K397, K398 |
-| 1 | [F18-21](tugas/F18-21-tanggal-excel-pendaftaran.md) Tanggal daftar dan Waktu lunas berformat Indonesia di unduhan pendaftaran | rencana | K413 |
-| 2 (bersama 1) | [F18-04](tugas/F18-04-contoh-tampilan-html.md) Contoh tampilan HTML tata letak baru | rencana | K387–K391, K411 |
-| 2 (bersama 1) | [F18-20](tugas/F18-20-putra-putri-kapital.md) Putra, Putri, Mix berhuruf kapital di judul dan tabel | rencana | K398, K411 |
-| 3 | [F18-05](tugas/F18-05-kerangka-tiga-kolom-laci.md) Kerangka tiga kolom, laci kanan, Panduan, tab bertingkat | rencana | K388, K389 |
+| 1 | [F18-01](tugas/F18-01-perbaikan-cepat-hasil-juri.md) Perbaikan cepat Hasil, juri, dan buku | selesai (#475) | K390, K391, K394 |
+| 1 | [F18-02](tugas/F18-02-komponen-bersama-bib.md) Komponen bersama: dropdown, bagian lipat, pilih berkas, angka, Urutkan BIB | selesai (#476) | K390, K394 |
+| 1 | [F18-03](tugas/F18-03-perbaikan-kecil-pengaturan.md) Perbaikan kecil Pengaturan | selesai (#478) | K394 |
+| 1 | [F18-18](tugas/F18-18-pengaman-pendaftaran-lunas.md) Pengaman pendaftaran Lunas, rekor, pratinjau BIB cadangan | selesai (#480) | K396, K398 |
+| 1 | [F18-19](tugas/F18-19-hitungan-babak-trilomba.md) Hitungan babak Trilomba gabungan, kartu Belum diverifikasi (setelah F18-02) | dikerjakan | K397, K398 |
+| 1 | [F18-21](tugas/F18-21-tanggal-excel-pendaftaran.md) Tanggal daftar dan Waktu lunas berformat Indonesia di unduhan pendaftaran | selesai (#479) | K413 |
+| 2 (bersama 1) | [F18-04](tugas/F18-04-contoh-tampilan-html.md) Contoh tampilan HTML tata letak baru | selesai (#477, K415) | K387–K391, K411 |
+| 2 (bersama 1) | [F18-20](tugas/F18-20-putra-putri-kapital.md) Putra, Putri, Mix berhuruf kapital di judul dan tabel | selesai (#481) | K398, K411 |
+| 3 | [F18-05](tugas/F18-05-kerangka-tiga-kolom-laci.md) Kerangka tiga kolom, laci kanan, Panduan, tab bertingkat | dikerjakan | K388, K389 |
 | 3 | [F18-06](tugas/F18-06-bilah-simpan-menempel.md) Bilah simpan menempel (setelah F18-05) | rencana | K391 |
 | 3 | [F18-07](tugas/F18-07-menu-aksi-baris.md) Menu aksi ⋮ (setelah F18-05) | rencana | K391 |
 | 4 | [F18-08](tugas/F18-08-pengaturan-tertata.md) Pengaturan tertata | rencana | K388–K390 |
@@ -44,7 +44,6 @@ Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/
 
 ## Menunggu pemilik
 
-- Tinjau dan setujui contoh tampilan F18-04 begitu dikirim (syarat gelombang 3, K387, K411).
 - Pasang tiap gelombang Tahap 18 di produksi begitu PR-nya hijau dan digabung (K387 butir 4); agen menulis migrasi dan langkah pasang di PROGRES bila ada.
 
 ## Selesai
