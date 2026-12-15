@@ -1,8 +1,13 @@
 <?php
 
+use App\Controllers\Admin\PendaftaranController;
+use App\Libraries\Panel\EksporExcel;
+use App\Libraries\Panel\EksporPdf;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\TestResponse;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
@@ -210,6 +215,48 @@ final class PanelPendaftaranHalamanTest extends UjiBasisData
         $semua = $this->bacaExcel($this->withSession(UjiHalaman::SESI_ADMIN)->get('admin/pendaftaran/excel'))->getActiveSheet();
         $this->assertSame(3, $semua->getHighestDataRow());
         $this->assertSame('Menunggu Konfirmasi Pembayaran', $semua->getCell('K3')->getValue());
+    }
+
+    /**
+     * Tanggal daftar dan Waktu lunas: sel tanggal Excel `02/11/2026 10.22`,
+     * bukan teks basis data; PDF memakai format yang sama (K413).
+     */
+    public function testTanggalExcelDanPdfBerformatIndonesia(): void
+    {
+        $this->buatPendaftaranPanel(['status' => 'lunas', 'dibuat_pada' => '2026-11-02 10:22:33']);
+        $this->buatPendaftaranPanel([
+            'sekolah'     => ['nama' => 'SMP KARANGAN JAYA', 'npsn' => '99999913', 'jenjang' => 'B', 'kabupaten' => 'Jepara'],
+            'dibuat_pada' => '2026-11-03 08:05:00',
+            'atlet'       => [$this->atletPanel(['ku' => 'ku15', 'jenis_kelamin' => 'P', 'tanggal_lahir' => '2012-05-01', 'nomor' => ['lari80putri']])],
+        ]);
+
+        $lembar = $this->bacaExcel($this->withSession(UjiHalaman::SESI_ADMIN)->get('admin/pendaftaran/excel', ['urut' => 'tanggal', 'arah' => 'asc']))->getActiveSheet();
+
+        $this->assertSame('Tanggal daftar', $lembar->getCell('B1')->getValue());
+        $this->assertSame('Waktu lunas', $lembar->getCell('L1')->getValue());
+
+        foreach (['B2', 'L2', 'B3'] as $sel) {
+            $this->assertSame(DataType::TYPE_NUMERIC, $lembar->getCell($sel)->getDataType(), $sel);
+            $this->assertSame(EksporExcel::FORMAT_TANGGAL_JAM, $lembar->getStyle($sel)->getNumberFormat()->getFormatCode(), $sel);
+            $this->assertTrue(Date::isDateTime($lembar->getCell($sel)), $sel);
+        }
+
+        $this->assertSame('2026-11-02 10:22:33', Date::excelToDateTimeObject($lembar->getCell('B2')->getValue())->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-02 10:22:33', Date::excelToDateTimeObject($lembar->getCell('L2')->getValue())->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-03 08:05:00', Date::excelToDateTimeObject($lembar->getCell('B3')->getValue())->format('Y-m-d H:i:s'));
+        // Belum lunas: sel kosong.
+        $this->assertNull($lembar->getCell('L3')->getValue());
+        // Kolom lain tidak berubah.
+        $this->assertSame(DataType::TYPE_STRING, $lembar->getCell('D2')->getDataType());
+        $this->assertSame(EksporExcel::FORMAT_RUPIAH, $lembar->getStyle('J2')->getNumberFormat()->getFormatCode());
+
+        // PDF: kolom dan baris dari lembar Excel yang sama.
+        $excel = PendaftaranController::lembarExcel(['urut' => 'tanggal', 'arah' => 'asc']);
+        $html  = EksporPdf::dariExcel($excel, 'Daftar Pendaftaran')->html(false);
+
+        $this->assertSame(2, substr_count($html, '<td>02/11/2026 10.22</td>'));
+        $this->assertStringContainsString('<td>03/11/2026 08.05</td>', $html);
+        $this->assertStringNotContainsString('2026-11-02', $html);
     }
 
     public function testRincianMenampilkanSemuaBagian(): void

@@ -5,6 +5,7 @@ use CodeIgniter\HTTP\DownloadResponse;
 use CodeIgniter\Test\CIUnitTestCase;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 
 /**
@@ -133,7 +134,60 @@ final class PanelEksporExcelTest extends CIUnitTestCase
     public function testJenisKolomTidakDikenalDitolak(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        new EksporExcel('A', ['a' => ['judul' => 'A', 'jenis' => 'tanggal']]);
+        new EksporExcel('A', ['a' => ['judul' => 'A', 'jenis' => 'jam']]);
+    }
+
+    public function testJenisTanggal(): void
+    {
+        $excel = (new EksporExcel('Pendaftaran', [
+            'id'      => 'ID',
+            'tanggal' => ['judul' => 'Tanggal daftar', 'jenis' => 'tanggal'],
+        ]))->tambahBaris([
+            ['id' => 'a', 'tanggal' => '2026-11-02 10:22:33'],
+            ['id' => 'b', 'tanggal' => '2026-11-02'],
+            ['id' => 'c', 'tanggal' => null],
+            ['id' => 'd', 'tanggal' => ''],
+            ['id' => 'e', 'tanggal' => 'belum diketahui'],
+            ['id' => 'f', 'tanggal' => '2026-02-30 10:00:00'],
+            ['id' => 'g', 'tanggal' => '2026-12-31 23:59:59'],
+        ]);
+        $lembar = $this->bacaUlang($excel->isi())->getActiveSheet();
+
+        // Sel tanggal Excel (nomor seri), tampil berformat Indonesia (K413).
+        $this->assertSame(DataType::TYPE_NUMERIC, $lembar->getCell('B2')->getDataType());
+        $this->assertSame(EksporExcel::FORMAT_TANGGAL_JAM, $lembar->getStyle('B2')->getNumberFormat()->getFormatCode());
+        $this->assertEqualsWithDelta(46328 + (10 * 3600 + 22 * 60 + 33) / 86400, $lembar->getCell('B2')->getValue(), 1e-9);
+        // Excel dan LibreOffice menampilkan `02/11/2026 10.22`; pemformat
+        // PhpSpreadsheet membaca `mm` sesudah `"."` sebagai bulan, jadi yang
+        // diuji di sini format angka dan nilainya.
+        $this->assertTrue(Date::isDateTime($lembar->getCell('B2')));
+        $this->assertSame('2026-11-02 10:22:33', Date::excelToDateTimeObject($lembar->getCell('B2')->getValue())->format('Y-m-d H:i:s'));
+
+        // Tanggal saja: tanpa jam.
+        $this->assertSame(DataType::TYPE_NUMERIC, $lembar->getCell('B3')->getDataType());
+        $this->assertSame(EksporExcel::FORMAT_TANGGAL, $lembar->getStyle('B3')->getNumberFormat()->getFormatCode());
+        $this->assertEquals(46328, $lembar->getCell('B3')->getValue());
+        $this->assertSame('02/11/2026', $lembar->getCell('B3')->getFormattedValue());
+
+        // Kosong tetap kosong; yang tidak bisa dibaca ditulis apa adanya sebagai teks.
+        $this->assertNull($lembar->getCell('B4')->getValue());
+        $this->assertNull($lembar->getCell('B5')->getValue());
+        $this->assertSame(DataType::TYPE_STRING, $lembar->getCell('B6')->getDataType());
+        $this->assertSame('belum diketahui', $lembar->getCell('B6')->getValue());
+        $this->assertSame(DataType::TYPE_STRING, $lembar->getCell('B7')->getDataType());
+        $this->assertSame('2026-02-30 10:00:00', $lembar->getCell('B7')->getValue());
+
+        // Urutan nomor seri sama dengan urutan waktu.
+        $this->assertGreaterThan($lembar->getCell('B2')->getValue(), $lembar->getCell('B8')->getValue());
+    }
+
+    public function testTeksTanggal(): void
+    {
+        $this->assertSame('02/11/2026 10.22', EksporExcel::teksTanggal('2026-11-02 10:22:33'));
+        $this->assertSame('02/11/2026', EksporExcel::teksTanggal('2026-11-02'));
+        $this->assertSame('belum diketahui', EksporExcel::teksTanggal('belum diketahui'));
+        $this->assertSame('2026-02-30', EksporExcel::teksTanggal('2026-02-30'));
+        $this->assertSame('', EksporExcel::teksTanggal(null));
     }
 
     public function testNamaBerkas(): void
