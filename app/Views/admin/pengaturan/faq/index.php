@@ -2,9 +2,10 @@
 /**
  * Daftar tanya-jawab Bantuan (`GET /admin/pengaturan/bantuan`, F9-04), tata
  * letak `admin_tw`: satu bagian per kategori, masing-masing dengan tombol
- * tambah sendiri. Tiap baris punya tombol Naik, Turun, Ubah,
- * Sembunyikan/Tampilkan, dan Hapus. Bila daftar masih kosong, ada tombol
- * untuk memasang tanya-jawab bawaan.
+ * tambah sendiri. Tiap baris punya tombol Ubah dan menu ⋮
+ * (`komponen('menu_aksi')`, K391 butir 2) berisi Naikkan, Turunkan,
+ * Sembunyikan/Tampilkan, dan Hapus (paling bawah, dengan konfirmasi). Bila
+ * daftar masih kosong, ada tombol untuk memasang tanya-jawab bawaan.
  *
  * @var CodeIgniter\View\View                          $this
  * @var array<string, list<array<string, mixed>>>      $perKategori kunci kategori => baris menurut urutan
@@ -25,7 +26,7 @@ $ikonKategori = [
     'hari_lomba' => 'flag',
     'hasil'      => 'trophy',
 ];
-// ikon-sprite: clipboard-check smartphone landmark file-search flag trophy circle-help arrow-up arrow-down eye eye-off
+// ikon-sprite: clipboard-check smartphone landmark file-search flag trophy circle-help arrow-up arrow-down eye eye-off pencil trash-2
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -86,9 +87,9 @@ $ikonKategori = [
                     <table class="w-full text-left text-sm text-gray-700" data-tabel-klien>
                         <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
                             <tr>
-                                <th scope="col" class="px-4 py-3 text-end">No</th>
-                                <th scope="col" class="px-4 py-3">Pertanyaan</th>
-                                <th scope="col" class="px-4 py-3"><span class="sr-only">Tindakan</span></th>
+                                <th scope="col" class="py-3 pe-2 ps-3 text-end sm:px-4">No</th>
+                                <th scope="col" class="px-2 py-3 sm:px-4">Pertanyaan</th>
+                                <th scope="col" class="py-3 pe-2 ps-1 sm:pe-3"><span class="sr-only">Tindakan</span></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -99,33 +100,33 @@ $ikonKategori = [
                                 $judul  = (string) $faq['pertanyaan'];
                                 ?>
                                 <tr id="faq-<?= $id ?>" data-id="<?= $id ?>" class="border-t border-gray-100<?= $aktif ? '' : ' text-gray-500' ?>">
-                                    <td class="px-4 py-3 text-end align-top text-gray-500"><?= $i + 1 ?></td>
-                                    <td class="min-w-48 px-4 py-3 align-top">
+                                    <td class="py-3 pe-2 ps-3 text-end align-top text-gray-500 sm:px-4"><?= $i + 1 ?></td>
+                                    <td class="min-w-36 px-2 py-3 align-top sm:px-4">
                                         <span class="font-semibold break-words <?= $aktif ? 'text-gray-900' : 'text-gray-500' ?>"><?= esc($judul) ?></span>
                                         <?php if (! $aktif) : ?>
                                             <?= komponen('lencana', ['label' => 'Disembunyikan', 'warna' => 'abu', 'ikon' => 'eye-off']) ?>
                                         <?php endif ?>
                                     </td>
-                                    <td class="px-4 py-3">
-                                        <div class="flex flex-wrap justify-end gap-2">
-                                            <?php foreach (['naik' => ['arrow-up', 'Naikkan', $i === 0], 'turun' => ['arrow-down', 'Turunkan', $i === $terakhir]] as $arah => [$ikon, $label, $mati]) : ?>
-                                                <form action="<?= $alamat($id . '/' . $arah) ?>" method="post">
-                                                    <?= csrf_field() ?>
-                                                    <?= komponen('tombol', ['label' => '', 'ikon' => $ikon, 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'min-w-11', 'nonaktif' => $mati, 'atribut' => ['title' => $label, 'aria-label' => $label . ' ' . $judul]]) ?>
-                                                </form>
-                                            <?php endforeach ?>
-                                            <?= komponen('tombol', ['label' => 'Ubah', 'href' => $alamat($id . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Ubah ' . $judul]]) ?>
-                                            <form action="<?= $alamat($id . '/aktif') ?>" method="post">
-                                                <?= csrf_field() ?>
-                                                <?= komponen('tombol', ['label' => $aktif ? 'Sembunyikan' : 'Tampilkan', 'ikon' => $aktif ? 'eye-off' : 'eye', 'tipe' => 'submit', 'varian' => 'kedua', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => ($aktif ? 'Sembunyikan ' : 'Tampilkan ') . $judul]]) ?>
-                                            </form>
-                                            <form action="<?= $alamat($id . '/hapus') ?>" method="post"
-                                                data-konfirmasi="<?= esc('Tanya-jawab "' . $judul . '" akan dihapus. Tindakan ini tidak bisa dibatalkan. Bila hanya ingin menyembunyikannya, tekan Sembunyikan.', 'attr') ?>"
-                                                data-konfirmasi-judul="Hapus tanya-jawab?"
-                                                data-konfirmasi-tombol="Hapus tanya-jawab">
-                                                <?= csrf_field() ?>
-                                                <?= komponen('tombol', ['label' => 'Hapus', 'ikon' => 'trash-2', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ukuran' => 'kecil', 'kelas' => 'whitespace-nowrap', 'atribut' => ['aria-label' => 'Hapus ' . $judul]]) ?>
-                                            </form>
+                                    <td class="py-2 pe-2 ps-1 align-top sm:pe-3">
+                                        <div class="flex items-start justify-end gap-1">
+                                            <?= komponen('tombol', ['label' => 'Ubah', 'labelKelas' => 'hidden sm:inline', 'href' => $alamat($id . '/ubah'), 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'ringkas', 'kelas' => 'min-w-11 lg:pointer-fine:min-w-9', 'atribut' => ['aria-label' => 'Ubah ' . $judul]]) ?>
+                                            <?= komponen('menu_aksi', [
+                                                'label' => 'Tindakan lain untuk "' . $judul . '"',
+                                                'butir' => [
+                                                    ['teks' => 'Naikkan', 'ikon' => 'arrow-up', 'aksi' => $alamat($id . '/naik'), 'nonaktif' => $i === 0],
+                                                    ['teks' => 'Turunkan', 'ikon' => 'arrow-down', 'aksi' => $alamat($id . '/turun'), 'nonaktif' => $i === $terakhir],
+                                                    ['teks' => $aktif ? 'Sembunyikan' : 'Tampilkan', 'ikon' => $aktif ? 'eye-off' : 'eye', 'aksi' => $alamat($id . '/aktif')],
+                                                    [
+                                                        'teks'             => 'Hapus',
+                                                        'ikon'             => 'trash-2',
+                                                        'aksi'             => $alamat($id . '/hapus'),
+                                                        'bahaya'           => true,
+                                                        'konfirmasi'       => 'Tanya-jawab "' . $judul . '" akan dihapus. Tindakan ini tidak bisa dibatalkan. Bila hanya ingin menyembunyikannya, pilih Sembunyikan.',
+                                                        'konfirmasiJudul'  => 'Hapus tanya-jawab?',
+                                                        'konfirmasiTombol' => 'Hapus tanya-jawab',
+                                                    ],
+                                                ],
+                                            ]) ?>
                                         </div>
                                     </td>
                                 </tr>
@@ -141,4 +142,5 @@ $ikonKategori = [
 
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/konfirmasi.js') ?>"></script>
+<script src="<?= aset('js/menu-aksi.js') ?>"></script>
 <?= $this->endSection() ?>

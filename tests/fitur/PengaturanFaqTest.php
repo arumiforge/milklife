@@ -105,6 +105,14 @@ final class PengaturanFaqTest extends UjiBasisData
         $this->assertSame(site_url(self::ALAMAT . "/{$pertama}/hapus"), $hapus->getAttribute('action'));
         $hasil->assertSee(aset('js/konfirmasi.js'));
 
+        // Satu tombol utama (Ubah); Naikkan, Turunkan, Sembunyikan, dan Hapus (paling bawah) di menu ⋮ (K391 butir 2).
+        $menu = $xpath->query('.//details[@data-menu-aksi]', $baris->item(0))->item(0);
+        $this->assertNotNull($menu);
+        $this->assertSame(0, $xpath->query('.//form[not(ancestor::details)]', $baris->item(0))->length);
+        $this->assertSame(1, $xpath->query('.//a[@href="' . site_url(self::ALAMAT . "/{$pertama}/ubah") . '"][not(ancestor::details)]', $baris->item(0))->length);
+        $this->assertSame(site_url(self::ALAMAT . "/{$pertama}/hapus"), $xpath->query('.//form[last()]', $menu)->item(0)?->getAttribute('action'));
+        $hasil->assertSee(aset('js/menu-aksi.js'));
+
         $sembunyi = $xpath->query('//tr[@id="faq-' . $tersembun . '"]')->item(0);
         $this->assertStringContainsString('Disembunyikan', $sembunyi->textContent);
         $this->assertStringContainsString('Tampilkan', $sembunyi->textContent);
