@@ -265,6 +265,7 @@ final class NotifikasiTest extends UjiBasisData
         $this->assertStringContainsString('3 perangkat', $formulir->getAttribute('data-konfirmasi'));
         $this->assertSame('60', $xpath->query('//input[@name="judul"]')->item(0)?->getAttribute('maxlength'));
         $this->assertSame('180', $xpath->query('//textarea[@name="isi"]')->item(0)?->getAttribute('maxlength'));
+        $this->assertSame('/jadwal', $xpath->query('//input[@name="tautan"]')->item(0)?->getAttribute('placeholder'), 'Contoh tautan berupa jalur singkat (K308, K394).');
         $this->assertSame(1, $xpath->query('//*[@data-pratinjau-notifikasi]')->length);
         $this->assertGreaterThan(0, $xpath->query('//a[@href="' . site_url(self::ADMIN) . '"][normalize-space()="Notifikasi"]')->length, 'Butir menu Notifikasi.');
         $hasil->assertSee('Belum ada notifikasi yang dikirim.');

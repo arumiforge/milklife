@@ -3,7 +3,9 @@
  * Pengaturan > Tahap dasbor (`GET /admin/pengaturan/tahap-dasbor`, F16-07,
  * K323), tata letak `admin_tw`: formulir tambah langkah, lalu daftar langkah
  * dengan keadaannya di dasbor sekarang dan tombol Naik, Turun, Ubah, dan
- * Hapus (dengan konfirmasi).
+ * Hapus (dengan konfirmasi). Tujuan langkah tampil dengan label menunya
+ * ("BIB › Urutkan BIB", `TujuanLangkah::label()`); jalur di luar menu
+ * tampil apa adanya (F18-03, K394).
  *
  * @var CodeIgniter\View\View                    $this
  * @var list<array<string, mixed>>               $baris semua langkah menurut urutan
@@ -13,12 +15,14 @@
  */
 
 use App\Libraries\Panel\TahapBerikutnya;
+use App\Libraries\Panel\TujuanLangkah;
 use App\Models\LangkahDasborModel;
 
 $alamat   = static fn (string $jalur = ''): string => site_url('admin/pengaturan/tahap-dasbor' . ($jalur !== '' ? '/' . $jalur : ''));
 $terakhir = count($baris) - 1;
 $penuh    = count($baris) >= LangkahDasborModel::BATAS;
 $kartu    = kelas_kartu();
+$tujuan   = TujuanLangkah::pilihan();
 // ikon-sprite: arrow-up arrow-down pencil trash-2 plus link zap circle-check list-checks
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
@@ -79,7 +83,8 @@ $kartu    = kelas_kartu();
                                 </div>
                                 <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600">
                                     <?php if (($b['tautan'] ?? '') !== '' && $b['tautan'] !== null) : ?>
-                                        <span class="inline-flex min-w-0 items-center gap-1 break-all"><?= ikon('link', 'size-4 shrink-0') ?><?= esc((string) $b['tautan']) ?></span>
+                                        <?php $labelTujuan = TujuanLangkah::label((string) $b['tautan'], $tujuan); ?>
+                                        <span class="inline-flex min-w-0 items-center gap-1<?= $labelTujuan === null ? ' break-all' : '' ?>" data-tujuan-langkah="<?= esc((string) $b['tautan'], 'attr') ?>"><?= ikon('link', 'size-4 shrink-0') ?>Tujuan: <?= esc($labelTujuan ?? (string) $b['tautan']) ?></span>
                                     <?php endif ?>
                                     <?php if ($pemicu !== null) : ?>
                                         <span class="inline-flex min-w-0 items-center gap-1"><?= ikon('zap', 'size-4 shrink-0') ?>Pemicu: <?= esc($pemicu['label']) ?></span>
@@ -131,4 +136,5 @@ $kartu    = kelas_kartu();
 
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/konfirmasi.js') ?>"></script>
+<script src="<?= aset('js/isian-bergantung.js') ?>"></script>
 <?= $this->endSection() ?>

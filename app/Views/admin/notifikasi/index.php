@@ -94,7 +94,7 @@ $ikonAplikasi = aset('gambar/ikon-aplikasi/ikon-192.png');
                     <div>
                         <label for="<?= $id('tautan') ?>" class="<?= $label ?>">Tautan <span class="font-normal text-gray-500">(boleh kosong)</span></label>
                         <input type="text" class="<?= kelas_isian(isset($galat['tautan'])) ?>" id="<?= $id('tautan') ?>" name="tautan" inputmode="url" value="<?= esc($isian['tautan'], 'attr') ?>"
-                            maxlength="<?= IsiNotifikasi::PANJANG_TAUTAN ?>" placeholder="<?= esc(site_url('jadwal'), 'attr') ?>" data-isian-notifikasi="tautan"<?= $uraian('tautan') ?>>
+                            maxlength="<?= IsiNotifikasi::PANJANG_TAUTAN ?>" placeholder="/jadwal" data-isian-notifikasi="tautan"<?= $uraian('tautan') ?>>
                         <p id="<?= $id('tautan') ?>-bantuan" class="<?= $bantuan ?>">Halaman yang terbuka saat notifikasi ditekan. Hanya halaman di situs ini, misalnya /jadwal atau /hasil. Kosong = halaman depan.</p>
                         <?= $pesan('tautan') ?>
                     </div>
