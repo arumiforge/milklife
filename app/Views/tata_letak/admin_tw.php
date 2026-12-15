@@ -30,6 +30,14 @@
  * - `daftar` (pilihan, F16-08): halaman dengan daftar berhalaman
  *   (`<ol|ul data-daftar-berhalaman>`, tanpa tabel data) mengisi bagian ini;
  *   hanya `aset/js/tabel-admin.js` yang dimuat, tanpa jQuery dan DataTables.
+ * - Kolom kanan (pilihan, F18-05, K388): `kanan_submenu` (Menu bagian ini,
+ *   `komponen('submenu')`), `kanan_panduan` (Panduan, `komponen('panduan')`),
+ *   `kanan_ringkasan` (Ringkasan dan keadaan), dan `kanan_tautan` (Tautan
+ *   terkait dan unduhan, `komponen('daftar_tautan')`), tampil berurutan di
+ *   `komponen('kolom_kanan')`; bagian kosong tidak tampil. Halaman tanpa
+ *   keempatnya tetap selebar sekarang. `kanan_lipat` (teks apa pun):
+ *   halaman bertabel lebar, kolom kanan bawaannya terlipat (diingat
+ *   terpisah).
  *
  * Pesan kilat (`tata_letak/_pesan_tw`, F16-06, K322): `pesan_jendela` dan
  * `pesan_galat` tampil sebagai jendela di tengah layar (`aset/js/pesan-admin.js`),
@@ -63,7 +71,18 @@
  *
  * Baris tab (F15-37): halaman anggota butir bertab (`MenuAdmin::barisTab()`)
  * mendapat baris tab yang sama (`komponen('tab')`, `data-tab-menu`) di atas
- * isi, tepat di bawah kepala.
+ * isi, tepat di bawah kepala; tab tingkat 1 bergaris bawah (F18-05, K389).
+ *
+ * Tiga kolom (F18-05, K388, contoh F18-04 disetujui K415): bila ada isi
+ * kolom kanan, `<main>` dan `#kolom-kanan` berdampingan di
+ * `[data-tiga-kolom]` mulai 1280 px; kolom kanan bisa dilipat tombol
+ * `[data-lipat-kanan]` di kepala. Di bawah 1280 px kepala halaman memuat
+ * tombol `[data-buka-kanan="<slot>"]` ("Menu bagian ini", "Panduan", atau
+ * "Bagian ini") yang membuka kolom sebagai laci dari kanan. Laci umum
+ * (`komponen('laci')`) memakai latar `[data-latar-laci]` yang sama.
+ * `aset/js/kolom-kanan.js` dimuat di `<head>` supaya lipatan terpasang
+ * sebelum halaman tampil; pilihan lipat menu kiri dan kolom kanan diingat
+ * per perangkat.
  *
  * Ponsel: sidebar menjadi laci bergaya sama (Flowbite `data-drawer-*`) yang
  * dibuka tombol menu di kepala (K131, K133); menu bawah 5 butir Dasbor,
@@ -101,6 +120,26 @@ $jejak = $jejak !== '' ? $jejak : view('admin/_jejak_tw', [
 $pakaiTabel = trim($this->renderSection('tabel')) !== '';
 $pakaiDaftar = ! $pakaiTabel && trim($this->renderSection('daftar')) !== '';
 $barisTab   = MenuAdmin::barisTab();
+$slotKanan  = [
+    'submenu'   => trim($this->renderSection('kanan_submenu')),
+    'panduan'   => trim($this->renderSection('kanan_panduan')),
+    'ringkasan' => trim($this->renderSection('kanan_ringkasan')),
+    'tautan'    => trim($this->renderSection('kanan_tautan')),
+];
+$adaKanan   = array_filter($slotKanan, static fn (string $isi): bool => $isi !== '') !== [];
+$kananLipat = $adaKanan && trim($this->renderSection('kanan_lipat')) !== '';
+// Tombol pembuka laci kolom kanan di kepala halaman (di bawah 1280 px).
+// ikon-sprite: list book-open-text panel-right
+$tombolKanan = [];
+if ($slotKanan['submenu'] !== '') {
+    $tombolKanan[] = ['submenu', 'Menu bagian ini', 'list'];
+}
+if ($slotKanan['panduan'] !== '') {
+    $tombolKanan[] = ['panduan', 'Panduan', 'book-open-text'];
+}
+if ($adaKanan && $tombolKanan === []) {
+    $tombolKanan[] = [$slotKanan['ringkasan'] !== '' ? 'ringkasan' : 'tautan', 'Bagian ini', 'panel-right'];
+}
 $peran      = SesiAdmin::peran();
 $namaAdmin  = (string) session('admin_nama');
 $inisial    = AvatarAtlet::inisial($namaAdmin);
@@ -108,7 +147,7 @@ $seriAcara  = trim((string) setting('Acara.seri'));
 $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri' => 'Panel juri', 'wasit' => 'Panel wasit'][$peran] ?? 'Panel admin');
 ?>
 <!doctype html>
-<html lang="id">
+<html lang="id"<?= $kananLipat ? ' data-kanan-bawaan="lipat"' : '' ?>>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -119,6 +158,7 @@ $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri
     <link rel="preload" href="<?= base_url('aset/vendor/inter/inter-latin-wght-normal.woff2') ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= aset('css/tw.css') ?>">
     <script src="<?= aset('js/menu-admin.js') ?>"></script>
+    <script src="<?= aset('js/kolom-kanan.js') ?>"></script>
     <?= $this->renderSection('kepala') ?>
 </head>
 <body class="panel-admin bg-white" data-tata="tw">
@@ -139,7 +179,7 @@ $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri
         <h1 class="sr-only"><?= $judulHalaman ?></h1>
         <div class="min-w-0 flex-1" data-jejak-kepala><?= $jejak ?></div>
         <div class="group/cari flex shrink-0 items-center justify-end" data-cari-menu>
-            <div class="items-center gap-2 bg-white max-sm:absolute max-sm:inset-0 max-sm:z-10 max-sm:hidden max-sm:px-2 max-sm:group-data-terbuka/cari:flex sm:flex sm:w-64 lg:w-80" id="cari-menu-panel" data-cari-menu-panel hidden>
+            <div class="items-center gap-2 bg-white max-sm:absolute max-sm:inset-0 max-sm:z-10 max-sm:hidden max-sm:px-2 max-sm:group-data-terbuka/cari:flex sm:flex sm:w-56 lg:w-64 xl:w-80" id="cari-menu-panel" data-cari-menu-panel hidden>
                 <div class="relative min-w-0 flex-1" role="search" aria-label="Cari menu">
                     <label for="cari-menu" class="sr-only">Cari menu</label>
                     <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-gray-500"><?= ikon('search', 'size-4') ?></span>
@@ -158,6 +198,18 @@ $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri
                 <?= ikon('search', 'size-5', 'Cari menu') ?>
             </button>
         </div>
+        <?php if ($adaKanan) : ?>
+            <div class="flex shrink-0 items-center gap-1.5 xl:hidden" data-tombol-kanan>
+                <?php foreach ($tombolKanan as [$slotTombol, $labelTombol, $ikonTombol]) : ?>
+                    <button type="button" class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-primary-600 max-sm:size-11 max-sm:justify-center max-sm:px-0 lg:min-h-9" aria-controls="kolom-kanan" aria-expanded="false" data-buka-kanan="<?= $slotTombol ?>">
+                        <?= ikon($ikonTombol, 'size-4 shrink-0') ?><span class="max-sm:sr-only"><?= $labelTombol ?></span>
+                    </button>
+                <?php endforeach ?>
+            </div>
+            <button type="button" class="hidden size-9 shrink-0 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-primary-600 xl:inline-flex" aria-controls="kolom-kanan" aria-pressed="false" title="Lipat atau buka kolom kanan" data-lipat-kanan>
+                <?= ikon('panel-right', 'size-5', 'Lipat kolom kanan') ?>
+            </button>
+        <?php endif ?>
     </header>
 
     <aside id="menu-laci" class="menu-admin fixed start-0 top-0 z-40 flex h-dvh w-64 -translate-x-full flex-col transition-[transform,width] lg:z-30 lg:translate-x-0" tabindex="-1" aria-label="Menu panel admin">
@@ -201,11 +253,15 @@ $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri
     </aside>
 
     <div class="pb-20 pt-14 lg:ps-64 lg:pb-0" data-isi-admin>
-        <main id="isi">
+        <?php if ($adaKanan) : ?>
+        <div class="xl:flex xl:items-start" data-tiga-kolom>
+        <?php endif ?>
+        <main id="isi"<?= $adaKanan ? ' class="min-w-0 flex-1"' : '' ?>>
             <?php if ($barisTab !== null) : ?>
-                <div class="px-4 pt-4 sm:px-6" data-baris-tab>
+                <div class="px-4 pt-3 sm:px-6" data-baris-tab>
                     <?= komponen('tab', [
                         'label'   => 'Halaman ' . $barisTab['butir']['label'],
+                        'gaya'    => 'garis',
                         'atribut' => ['data-tab-menu' => $barisTab['butir']['alamat']],
                         'butir'   => array_map(static fn (array $tab): array => [
                             'label'  => $tab['label'],
@@ -219,7 +275,13 @@ $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri
             <?= view('tata_letak/_pesan_tw', ['panel' => true, 'singkat' => trim($this->renderSection('pesan_singkat')) !== ''], ['saveData' => false]) ?>
             <?= $this->renderSection('isi') ?>
         </main>
+        <?php if ($adaKanan) : ?>
+            <?= komponen('kolom_kanan', ['slot' => $slotKanan]) ?>
+        </div>
+        <?php endif ?>
     </div>
+
+    <div class="latar-laci" hidden data-latar-laci></div>
 
     <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Menu bawah" data-menu-admin="bawah">
         <?= view('tata_letak/_menu_admin_tw', ['tempatMenu' => 'bawah'], ['saveData' => false]) ?>

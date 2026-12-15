@@ -3001,3 +3001,136 @@ select:not([multiple], [size]) {
     }
 }
 /* ===== akhir F18-02 ================================================= */
+
+/* ===== F18-05: kolom kanan, laci, dan Sub menu panel (K388, K389) ===== */
+/* Dari contoh F18-04 yang disetujui (K415). Kolom kanan `#kolom-kanan`
+   (`komponen('kolom_kanan')`, `tata_letak/admin_tw.php`): di bawah 1280 px
+   laci dari kanan (`[data-terbuka]`, `aset/js/kolom-kanan.js`); mulai
+   1280 px kolom 320 px yang menempel di samping isi, disembunyikan bila
+   `html[data-kanan-lipat]`. Laci umum `.laci` (`komponen('laci')`) dan latar
+   gelap `.latar-laci` dipakai bersama. */
+.kolom-kanan {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    width: min(22rem, calc(100vw - 2.5rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: #fafafa;
+    border-inline-start: 1px solid var(--color-gray-200);
+    box-shadow: 0 10px 40px rgb(17 24 39 / 0.18);
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.2s ease-out, visibility 0s linear 0.2s;
+}
+
+.kolom-kanan[data-terbuka] {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.2s ease-out;
+}
+
+.kolom-kanan:focus {
+    outline: none;
+}
+
+.kolom-kanan-kepala {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    height: 3.5rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-inline: 1rem 0.5rem;
+    border-bottom: 1px solid var(--color-gray-200);
+    background-color: #fafafa;
+}
+
+@media (width >= 80rem) {
+    .kolom-kanan {
+        position: sticky;
+        top: 3.5rem;
+        z-index: 10;
+        height: calc(100dvh - 3.5rem);
+        width: 20rem;
+        flex-shrink: 0;
+        box-shadow: none;
+        transform: none;
+        visibility: visible;
+        transition: none;
+    }
+
+    .kolom-kanan-kepala {
+        height: 2.75rem;
+        padding-inline: 1.25rem 0.5rem;
+    }
+
+    html[data-kanan-lipat] .kolom-kanan {
+        display: none;
+    }
+
+    /* Penampil foto lembar juri yang menempel di samping (Juri dan wasit,
+       `admin-juri.js`) memakai ruang kanan; kolom kanan mengalah selama itu. */
+    html:has([data-panel-foto="kanan"], [data-panel-foto="kiri"]) .kolom-kanan {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kolom-kanan,
+    .kolom-kanan[data-terbuka] {
+        transition: none;
+    }
+}
+
+/* Sub menu kolom kanan: gaya butir sidebar, sedikit lebih rapat. */
+.submenu-judul {
+    padding: 0.5rem 0.5rem 0.25rem;
+}
+
+.submenu-butir {
+    padding-inline: 0.5rem;
+}
+
+/* Laci umum: formulir sekunder (Sesi, Impor) dan rincian baris tabel. */
+.laci {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    width: min(28rem, calc(100vw - 2.5rem));
+    background-color: #fff;
+    box-shadow: 0 10px 40px rgb(17 24 39 / 0.18);
+}
+
+.laci[hidden] {
+    display: none;
+}
+
+.laci:focus {
+    outline: none;
+}
+
+.laci-lebar {
+    width: min(40rem, calc(100vw - 2.5rem));
+}
+
+.latar-laci {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background-color: rgb(17 24 39 / 0.4);
+}
+
+.latar-laci[hidden] {
+    display: none;
+}
+/* ===== akhir F18-05 ================================================= */

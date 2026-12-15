@@ -175,7 +175,10 @@ final class PeranJuriTest extends UjiBasisData
 
         $this->assertSame(['admin/juri', 'admin/akun'], $tautan('samping'));
         $this->assertSame(['admin/juri', 'admin/akun'], $tautan('bawah'));
-        $this->assertSame(0, $xpath->query('//main//a[contains(@href, "admin/hasil")]')->length, 'Tanpa tautan ke Hasil lomba.');
+        $this->assertSame(0, $xpath->query('//*[@data-isi-admin]//a[contains(@href, "admin/hasil")]')->length, 'Tanpa tautan ke Hasil lomba.');
+        // Teks bantuan di Panduan kolom kanan, tanpa slot Tautan untuk juri (F18-05, K388 butir 5).
+        $this->assertSame(1, $xpath->query('//aside[@id="kolom-kanan"]//*[@data-panduan][contains(., "Hasil resmi diisi wasit")]')->length);
+        $this->assertSame(0, $xpath->query('//aside[@id="kolom-kanan"]//*[@data-slot-kanan="tautan"]')->length);
         $this->assertSame('Panel juri', trim($xpath->query('//*[@data-merek-admin]//span[contains(@class, "text-xs")]')->item(0)->textContent));
 
         // Akun juri: tanpa pil Pengaturan, jejak dimulai Lembar juri.
@@ -187,6 +190,7 @@ final class PeranJuriTest extends UjiBasisData
         // Admin tetap melihat menu lengkap.
         $admin = $this->xpathDari($this->withSession($this->sesiAdminAsli($this->idAdmin))->get('admin/juri'));
         $this->assertGreaterThan(10, $admin->query('//nav[@data-menu-admin="samping"]//a[@data-menu-tautan]')->length);
+        $this->assertSame(1, $admin->query('//aside[@id="kolom-kanan"]//*[@data-slot-kanan="tautan"]//a[@href="' . site_url('admin/wasit') . '"]')->length);
     }
 
     public function testAdminMembuatAkunJuri(): void

@@ -462,6 +462,11 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertSame(0, $xpath->query('//nav[@data-jejak]//*[name()="use"][contains(@href, "#house")]')->length, 'Jejak tanpa ikon rumah.');
         // Dasbor tanpa baris tab.
         $this->assertSame(0, $xpath->query('//*[@data-tab-menu]')->length);
+        // Tanpa isi kolom kanan: tanpa kolom, tombol laci, dan pembungkus tiga kolom (F18-05).
+        $this->assertSame(0, $xpath->query('//*[@id="kolom-kanan"] | //*[@data-tiga-kolom] | //*[@data-buka-kanan] | //*[@data-lipat-kanan]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-isi-admin]/main[@id="isi"]')->length);
+        $this->assertSame(1, $xpath->query('//div[@data-latar-laci][@hidden]')->length);
+        $this->assertSame(1, $xpath->query('//head/script[@src="' . aset('js/kolom-kanan.js') . '"]')->length, 'Skrip kolom kanan dan laci dimuat di head.');
 
         // Ikon dekoratif disembunyikan dari pembaca layar.
         foreach ($xpath->query('//nav[@data-menu-admin]//*[name()="svg"]') as $ikon) {

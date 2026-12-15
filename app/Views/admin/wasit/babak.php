@@ -243,6 +243,24 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
 
 <?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Isian wasit', 'alamat' => 'admin/wasit'], ['label' => $istilah['nama'] . ' ' . $istilah['kelompok_umur']], ['label' => $istilah['babak']]]], ['saveData' => false]) ?><?= $this->endSection() ?>
 
+<?php // Teks bantuan di Panduan kolom kanan (F18-05, K388 butir 5). Kolom kanan terlipat bawaan karena tabel isian lebar; tombol Panduan di kepala membukanya. ?>
+<?= $this->section('kanan_lipat') ?>1<?= $this->endSection() ?>
+<?= $this->section('kanan_panduan') ?>
+<?= komponen('panduan', ['bagian' => array_values(array_filter([
+    ['judul' => 'Cara mengisi', 'isi' => '<p>' . esc($satu
+        ? 'Isi hasil dari lembar wasit: ' . $isiApa . ', lalu tekan Simpan isian di bawah daftar.'
+        : 'Isi tiap ' . $sebutanBagian . ' dari lembar wasit: ' . $isiApa . ', lalu tekan Simpan di bawah ' . $sebutanBagian . ' itu.') . '</p>'],
+    ['judul' => 'Mengetik prestasi', 'isi' => '<p>' . esc($petunjuk) . '</p>'],
+    $gabungan ? null : ['judul' => 'Peringkat', 'isi' => '<p>' . esc('Tombol Isi peringkat dari prestasi membantu mengurutkan peringkat dari ' . ($jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi') . ' yang sudah diisi. Periksa hasilnya: peringkat yang disimpan adalah keputusan wasit dan boleh diubah.') . '</p>'],
+    ['judul' => 'Keterangan', 'isi' => '<p>' . esc(implode(' ', array_filter([
+        'Pilih DNS, DNF, atau DQ untuk peserta yang tidak start, tidak finis, atau didiskualifikasi.',
+        Percobaan::dipakai($nomor) ? 'Pilih r bila peserta mundur: prestasi sebelum mundur tetap dinilai.' : '',
+        $anginHeat ? 'Angin tiap heat boleh diisi untuk laporan, misalnya +1,2 atau -0,7, atau NWI bila tidak terukur.' : '',
+        $anginCoba ? 'Angin tiap lompatan boleh diisi di bawah percobaannya, misalnya +1,2 atau -0,7, atau NWI.' : '',
+    ]))) . '</p>'],
+]))]) ?>
+<?= $this->endSection() ?>
+
 <?= $this->section('isi') ?>
 <div class="group/wasit space-y-4 p-4 sm:px-6 sm:py-4 lg:data-[panel-foto=kanan]:pe-[calc(42vw+2rem)] lg:data-[panel-foto=kiri]:ps-[calc(42vw-16rem)]" data-halaman-wasit data-ruang-penampil data-panel-foto="tutup" data-jenis-hasil="<?= esc($jenis, 'attr') ?>" data-waktu-tangan="<?= $tangan ? '1' : '0' ?>" data-gabungan="<?= $gabungan ? '1' : '0' ?>">
 
@@ -251,18 +269,6 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-babak-wasit">
         <h2 id="judul-babak-wasit" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($istilah['nama']) ?> <?= esc($istilah['kelompok_umur']) ?> · <?= esc($istilah['babak']) ?></h2>
         <p class="text-sm text-gray-600"><?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?> · <?= $babak['peserta'] ?> <?= $beregu ? 'regu' : 'peserta' ?></p>
-        <p class="mt-2 text-sm text-gray-700">
-            <?php if ($satu) : ?>
-                Isi hasil dari lembar wasit: <?= $isiApa ?>, lalu tekan Simpan isian di bawah daftar.
-            <?php else : ?>
-                Isi tiap <?= esc($sebutanBagian) ?> dari lembar wasit: <?= $isiApa ?>, lalu tekan Simpan di bawah <?= esc($sebutanBagian) ?> itu.
-            <?php endif ?>
-            <?php if (! $gabungan) : ?>Tombol Isi peringkat dari prestasi membantu mengurutkan peringkat dari <?= $jenis === JenisHasil::WAKTU ? 'waktu' : 'prestasi' ?> yang sudah diisi. Periksa hasilnya: peringkat yang disimpan adalah keputusan wasit dan boleh diubah.<?php endif ?> <?= esc($petunjuk) ?>
-            Pilih DNS, DNF, atau DQ untuk peserta yang tidak start, tidak finis, atau didiskualifikasi.
-            <?php if (Percobaan::dipakai($nomor)) : ?>Pilih r bila peserta mundur: prestasi sebelum mundur tetap dinilai.<?php endif ?>
-            <?php if ($anginHeat) : ?>Angin tiap heat boleh diisi untuk laporan, misalnya +1,2 atau -0,7, atau NWI bila tidak terukur.<?php endif ?>
-            <?php if ($anginCoba) : ?>Angin tiap lompatan boleh diisi di bawah percobaannya, misalnya +1,2 atau -0,7, atau NWI.<?php endif ?>
-        </p>
         <?php if ($gabungan) : ?>
             <p class="mt-3 flex items-start gap-1.5 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800" data-peringkat-gabungan>
                 <?= ikon('list-ordered', 'mt-0.5 size-4 shrink-0') ?>

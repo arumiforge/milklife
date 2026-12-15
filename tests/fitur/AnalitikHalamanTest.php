@@ -70,7 +70,7 @@ final class AnalitikHalamanTest extends UjiBasisData
         // Tab Analitik di butir Rekap (F15-37): butir Rekap menyala, tab ditandai; jejak Dasbor › Rekap › Analitik.
         $this->assertSame('Rekap', MenuAdmin::butirAktif('admin/analitik')['label'] ?? null);
         $this->assertSame(1, $xpath->query('//nav[@data-menu-admin="samping"]//a[@aria-current="page"][@data-menu-tautan="admin/rekap"]')->length);
-        $this->assertSame(1, $xpath->query('//nav[@data-tab-menu="admin/rekap"]//a[@aria-current="page"][normalize-space()="Analitik"]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@data-tab-menu="admin/rekap"][@data-gaya-tab="garis"]//a[@aria-current="page"][normalize-space()="Analitik"]')->length);
         $this->assertSame(0, $xpath->query('//nav[@data-menu-admin="bawah"]//a[@data-menu-tautan="admin/analitik"]')->length, 'Menu bawah tetap lima butir.');
         $this->assertSame(1, $xpath->query('//nav[@data-jejak]//ol/li[last()]/*[@aria-current="page"][normalize-space()="Analitik"]')->length);
 

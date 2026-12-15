@@ -89,7 +89,7 @@ final class WasitTest extends UjiBasisData
         $this->assertSame(0, $x->query('//li[@data-kartu-wasit]//*[contains(@name, "[pasal]")]')->length);
         $body = (string) $halaman->getBody();
         $this->assertStringNotContainsString('Tiba ke-', $body);
-        $this->assertStringNotContainsString('pasal', mb_strtolower((string) $x->query('//section[@aria-labelledby="judul-babak-wasit"]')->item(0)?->textContent));
+        $this->assertStringNotContainsString('pasal', mb_strtolower((string) $x->query('//aside[@id="kolom-kanan"]//*[@data-panduan]')->item(0)?->textContent));
         $this->assertSame(4, $x->query('//li[@data-kartu-wasit]/div[@data-baris-tabel]/div[1][div/p[contains(@id, "-nama")]/following-sibling::p][p[last()]//*[@data-bib]]')->length);
         // Waktu dan keterangan satu baris.
         $this->assertSame(4, $x->query('//li[@data-kartu-wasit]//div[contains(@class, "grid-cols-2")][.//input[contains(@name, "[prestasi]")]][.//select[contains(@name, "[keterangan]")]]')->length);
@@ -263,7 +263,10 @@ final class WasitTest extends UjiBasisData
         $this->assertSame(8, $x->query('//li[@data-kartu-wasit]//button[@data-tombol-gagal][@tabindex="-1"]')->length);
         // Kepala tabel: P1–P4 (bawaan 4, K376), Peringkat, Terbaik, Keterangan, tanpa Lintasan dan Kedatangan.
         $this->assertSame(['p0', 'p1', 'p2', 'p3', 'peringkat', 'prestasi', 'keterangan'], array_values(array_filter(array_map(static fn (DOMElement $e): string => $e->getAttribute('data-kolom-judul'), iterator_to_array($x->query('//details[@id="seri-1"]//div[@data-kepala-tabel]/span'))))));
-        $this->assertStringContainsString('tiap percobaan dan peringkat', (string) $x->query('//section[@aria-labelledby="judul-babak-wasit"]')->item(0)?->textContent);
+        $this->assertStringContainsString('tiap percobaan dan peringkat', (string) $x->query('//aside[@id="kolom-kanan"]//*[@data-panduan]')->item(0)?->textContent);
+        // Teks bantuan di Panduan kolom kanan, terlipat bawaan karena tabel isian lebar (F18-05, K388 butir 5).
+        $this->assertSame(1, $x->query('//html[@data-kanan-bawaan="lipat"]')->length);
+        $this->assertSame(0, $x->query('//main//section[@aria-labelledby="judul-babak-wasit"]//p[contains(., "lembar wasit")]')->length);
 
         // Kotak yang tidak tampil tidak dibaca dari kiriman: lintasan (urutan tampil) dan kedatangan tetap.
         $lintasan = $this->baris($babak, 1)[$a['id']]['lintasan'];
