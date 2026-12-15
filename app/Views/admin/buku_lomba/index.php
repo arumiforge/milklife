@@ -36,7 +36,7 @@ use App\Libraries\KertasPdf;
 
 $kartu        = kelas_kartu();
 $kelasCentang = 'size-5 rounded border-gray-300 text-primary-700 focus:ring-primary-300';
-$kelasPilih   = str_replace('w-full', 'w-auto', kelas_isian()) . ' py-2 pe-8';
+$kelasPilih   = str_replace('w-full', 'w-auto', kelas_isian()) . ' py-2';
 $jumlahCek    = array_sum(array_map('count', $peringatan));
 // Babak yang tetap tampil di tiap kartu Pemeriksaan data sebelum Lihat semua (F17-50).
 $ringkas      = 5;

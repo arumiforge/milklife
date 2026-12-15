@@ -251,7 +251,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
             <p class="mt-3"><?= komponen('tombol', ['label' => 'Semua hasil urut terbaik', 'href' => site_url('admin/hasil/babak/' . $babak['id'] . '/semua'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'list-ordered', 'atribut' => ['data-tautan-semua-hasil' => '']]) ?></p>
         <?php endif ?>
         <details class="group mt-3" id="cara-mengisi">
-            <summary class="<?= $ringkasPanel ?> text-sm font-semibold text-primary-700">
+            <summary class="lipat <?= $ringkasPanel ?> text-sm font-semibold text-primary-700">
                 Cara mengisi hasil di halaman ini
                 <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
             </summary>
@@ -437,7 +437,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
     $aturanIsiUlang ??= [];
     ?>
     <details class="group rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="peserta"<?= $hasil === [] || $galatIsiUlang !== [] ? ' open' : '' ?>>
-        <summary class="<?= $ringkasPanel ?>">
+        <summary class="lipat <?= $ringkasPanel ?>">
             <span><span class="block text-lg font-bold text-gray-900" id="judul-peserta">Peserta babak</span><span class="block text-sm text-gray-600"><?= count($hasil) ?> <?= $beregu ? 'regu' : 'atlet' ?> ikut babak ini</span></span>
             <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
         </summary>
@@ -566,7 +566,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
     <?php else : ?>
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="jadwal-babak" aria-labelledby="judul-jadwal-babak">
         <details class="group"<?= $galatJadwal !== [] ? ' open' : '' ?>>
-        <summary class="<?= $ringkasPanel ?>">
+        <summary class="lipat <?= $ringkasPanel ?>">
             <span><span class="block text-lg font-bold text-gray-900" id="judul-jadwal-babak">Jadwal babak</span><span class="block text-sm text-gray-600" data-ringkas-jadwal><?= esc($ringkasJadwal($jadwal)) ?></span></span>
             <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
         </summary>
@@ -603,7 +603,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
     <?php endif ?>
 
     <details class="group rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="ubah-babak"<?= $galatBabak !== [] ? ' open' : '' ?>>
-        <summary class="<?= $ringkasPanel ?>">
+        <summary class="lipat <?= $ringkasPanel ?>">
             <span><span class="block text-lg font-bold text-gray-900" id="judul-ubah-babak">Ubah jenis babak</span><span class="block text-sm text-gray-600"><?= esc($babak['nama']) ?><?= in_array($babak['nama'], HasilLomba::JENIS_BABAK, true) ? '' : ' (nama lama)' ?><?= $final ? ', babak Final' : '' ?></span></span>
             <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
         </summary>

@@ -47,16 +47,18 @@ use CodeIgniter\Database\BaseConnection;
  *             'nama' => 'BUDI KARANGAN', 'nisn' => '9900000001', 'tanggal_lahir' => '2016-05-01',
  *             'jenis_kelamin' => 'L', 'jenis_kelamin_label' => 'Laki-laki',
  *             'kelompok_umur' => 'KU 10', 'nomor_dada' => null,  // '1001' setelah Lunas
- *             'nomor_lomba' => ['Lari 60 m putra', 'Estafet 4 × 50 m mix'], // NomorLombaModel::namaLengkap()
+ *             'nomor_lomba' => ['Lari 60 m Putra', 'Estafet 4 × 50 m Mixed'], // NomorLombaModel::namaJudul() (K398 butir 8)
  *         ]],
  *         'individu'          => [[                 // satu baris per atlet per nomor individu, urutan atlet seperti `atlet`
  *             'nama' => 'BUDI KARANGAN', 'nisn' => '9900000001', 'tanggal_lahir' => '2016-05-01',
  *             'kelompok_umur' => 'KU 10', 'nomor_dada' => null,
- *             'nomor_lomba' => 'Lari 60 m putra', 'biaya' => 150000,
+ *             'nomor_lomba' => 'Lari 60 m Putra', 'biaya' => 150000,
+ *             'nama_kalimat' => 'Lari 60 m putra',  // namaLengkap(): rincian formulir pendaftaran, sama dengan SusunHasil
  *         ]],
  *         'beregu'            => [[                 // satu baris per regu; anggota inti dulu lalu cadangan, di dalamnya urutan atlet
- *             'nomor_lomba'  => 'Estafet 4 × 50 m mix Regu A', // Regu::nama(); tanpa "Regu A" bila tunggal
- *             'nama_nomor'   => 'Estafet 4 × 50 m mix',
+ *             'nomor_lomba'  => 'Estafet 4 × 50 m Mixed Regu A', // Regu::nama(); tanpa "Regu A" bila tunggal
+ *             'nama_nomor'   => 'Estafet 4 × 50 m Mixed',
+ *             'nama_kalimat' => 'Estafet 4 × 50 m mixed',    // namaLengkap(), seperti `individu`
  *             'regu'         => 'A',
  *             'regu_tunggal' => false,              // true: satu-satunya regu sekolah di nomor ini (K108)
  *             'biaya_tim'   => 200000,               // null: pendaftaran susulan yang hanya menambah anggota
@@ -280,8 +282,9 @@ final class DataPendaftaran
             $t = $tunggal($p, $n);
 
             $regu[$p][Regu::kunci($n, (string) $baris['regu'])] = [
-                'nomor_lomba'  => Regu::nama(NomorLombaModel::namaLengkap($baris), (string) $baris['regu'], $t),
-                'nama_nomor'   => NomorLombaModel::namaLengkap($baris),
+                'nomor_lomba'  => Regu::nama(NomorLombaModel::namaJudul($baris), (string) $baris['regu'], $t),
+                'nama_nomor'   => NomorLombaModel::namaJudul($baris),
+                'nama_kalimat' => NomorLombaModel::namaLengkap($baris),
                 'regu'         => (string) $baris['regu'],
                 'regu_tunggal' => $t,
                 'biaya_tim'    => (int) $baris['biaya_tim'],
@@ -320,11 +323,12 @@ final class DataPendaftaran
                 $kunci = Regu::kunci($n, $label);
                 $t     = $tunggal($p, $n);
 
-                $nomorPerAtlet[(int) $baris['atlet_id']][] = Regu::nama(NomorLombaModel::namaLengkap($baris), $label, $t) . ' (' . Regu::labelPeran($peran) . ')';
+                $nomorPerAtlet[(int) $baris['atlet_id']][] = Regu::nama(NomorLombaModel::namaJudul($baris), $label, $t) . ' (' . Regu::labelPeran($peran) . ')';
 
                 $regu[$p][$kunci] ??= [
-                    'nomor_lomba'  => Regu::nama(NomorLombaModel::namaLengkap($baris), $label, $t),
-                    'nama_nomor'   => NomorLombaModel::namaLengkap($baris),
+                    'nomor_lomba'  => Regu::nama(NomorLombaModel::namaJudul($baris), $label, $t),
+                    'nama_nomor'   => NomorLombaModel::namaJudul($baris),
+                    'nama_kalimat' => NomorLombaModel::namaLengkap($baris),
                     'regu'         => $label,
                     'regu_tunggal' => $t,
                     'biaya_tim'    => null,
@@ -342,7 +346,7 @@ final class DataPendaftaran
                 continue;
             }
 
-            $nomorPerAtlet[(int) $baris['atlet_id']][] = NomorLombaModel::namaLengkap($baris);
+            $nomorPerAtlet[(int) $baris['atlet_id']][] = NomorLombaModel::namaJudul($baris);
 
             $hasil[$p]['individu'][] = [
                 'nama'          => (string) $a['nama'],
@@ -350,7 +354,8 @@ final class DataPendaftaran
                 'tanggal_lahir' => (string) $a['tanggal_lahir'],
                 'kelompok_umur' => (string) $a['kelompok_umur'],
                 'nomor_dada'    => $a['nomor_dada'],
-                'nomor_lomba'   => NomorLombaModel::namaLengkap($baris),
+                'nomor_lomba'   => NomorLombaModel::namaJudul($baris),
+                'nama_kalimat'  => NomorLombaModel::namaLengkap($baris),
                 'biaya'         => $baris['biaya'] === null ? null : (int) $baris['biaya'],
                 '_kunci'        => $kunciAtlet[(int) $baris['atlet_id']],
             ];

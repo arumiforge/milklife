@@ -347,6 +347,25 @@ final class KomponenTampilanTest extends CIUnitTestCase
         }
     }
 
+    public function testBagianLipatPanelBertandaLipat(): void
+    {
+        // Setiap `<summary>` panel memakai kelas `lipat` (tanda ▸/▾ bersama);
+        // ringkasan berikon panah sendiri tetap memakainya untuk efek arahkan.
+        $berkas = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(APPPATH . 'Views/admin', FilesystemIterator::SKIP_DOTS));
+
+        foreach ($berkas as $info) {
+            if ($info->getExtension() !== 'php') {
+                continue;
+            }
+
+            preg_match_all('/<summary\b(?:\?>|[^>])*>/s', (string) file_get_contents($info->getPathname()), $temuan);
+
+            foreach ($temuan[0] as $ringkasan) {
+                $this->assertMatchesRegularExpression('/class="(?:[^"]* )?lipat[" ]/', $ringkasan, $info->getPathname() . ': beri `<summary>` kelas `lipat`.');
+            }
+        }
+    }
+
     public function testDaftarPilihanPunyaRuangPanah(): void
     {
         $css = (string) file_get_contents(FCPATH . 'aset/tailwind/masukan.css');

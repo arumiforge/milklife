@@ -514,11 +514,11 @@ final class SimpanPendaftaran
                     'nama'          => (string) $b['nama'],
                     'nisn'          => (string) $b['nisn'],
                     'kelompok_umur' => (string) $b['kelompok_umur'],
-                    'nomor'         => (string) $b['nomor_lomba'],
+                    'nomor'         => (string) $b['nama_kalimat'],
                     'biaya'         => (int) $b['biaya'],
                 ], $p['individu']),
                 'beregu' => array_map(static fn (array $t): array => [
-                    'nomor'        => (string) $t['nama_nomor'],
+                    'nomor'        => (string) $t['nama_kalimat'],
                     'regu'         => (string) $t['regu'],
                     'regu_tunggal' => (bool) $t['regu_tunggal'],
                     'biaya'        => (int) ($t['biaya_tim'] ?? 0),
