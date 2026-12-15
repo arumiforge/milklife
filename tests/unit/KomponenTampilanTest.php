@@ -384,6 +384,44 @@ final class KomponenTampilanTest extends CIUnitTestCase
         $this->assertSame('Diubah', trim((string) $tanda->query('//span[@data-tanda-diubah][@hidden]')->item(0)?->textContent));
     }
 
+    /**
+     * Menu aksi ⋮ (F18-07, K391 butir 2): `<details>` yang tetap jalan tanpa
+     * skrip; butir bahaya paling bawah, merah, dengan konfirmasi.
+     */
+    public function testMenuAksi(): void
+    {
+        $xpath = $this->xpathDari(komponen('menu_aksi', ['label' => 'Tindakan untuk "A <B>"', 'butir' => [
+            ['teks' => 'Hapus', 'ikon' => 'trash-2', 'aksi' => '/hapus', 'bahaya' => true, 'konfirmasi' => 'Data "A" dihapus.', 'konfirmasiJudul' => 'Hapus?', 'konfirmasiTombol' => 'Hapus data', 'konfirmasiKetik' => 'HAPUS'],
+            ['teks' => 'Naikkan', 'ikon' => 'arrow-up', 'aksi' => '/naik', 'nonaktif' => true],
+            ['teks' => 'Lihat', 'href' => '/lihat'],
+            ['teks' => 'Saring', 'aksi' => '/saring', 'metode' => 'get', 'isian' => ['k' => 'v']],
+        ]]));
+
+        $menu = $xpath->query('//details[@data-menu-aksi]')->item(0);
+        $this->assertNotNull($menu);
+        $this->assertSame('Tindakan untuk "A <B>"', $xpath->query('//summary[@data-menu-aksi-pemicu]')->item(0)?->getAttribute('aria-label'));
+
+        $butir = $xpath->query('//*[@data-menu-aksi-isi]//*[@data-menu-aksi-butir]');
+        $this->assertSame(['Naikkan', 'Lihat', 'Saring', 'Hapus'], array_map(static fn ($b) => trim($b->textContent), iterator_to_array($butir)));
+        $this->assertSame(1, $xpath->query('//*[@data-menu-aksi-isi]/*[@role="separator"]/following-sibling::form[@action="/hapus"]')->length);
+
+        $hapus = $xpath->query('//form[@action="/hapus"]')->item(0);
+        $this->assertSame('post', $hapus->getAttribute('method'));
+        $this->assertSame('Data "A" dihapus.', $hapus->getAttribute('data-konfirmasi'));
+        $this->assertSame('HAPUS', $hapus->getAttribute('data-konfirmasi-ketik'));
+        $this->assertSame('Hapus data', $hapus->getAttribute('data-konfirmasi-tombol'));
+        $this->assertStringContainsString('text-red-700', $xpath->query('.//button[@type="submit"]', $hapus)->item(0)?->getAttribute('class'));
+        $this->assertSame(1, $xpath->query('.//input[@type="hidden"][@name="' . csrf_token() . '"]', $hapus)->length);
+
+        $this->assertSame(1, $xpath->query('//form[@action="/naik"]//button[@disabled]')->length);
+        $this->assertSame(1, $xpath->query('//a[@href="/lihat"][@data-menu-aksi-butir]')->length);
+        $saring = $xpath->query('//form[@action="/saring"]')->item(0);
+        $this->assertSame('get', $saring->getAttribute('method'));
+        $this->assertSame(0, $xpath->query('.//input[@name="' . csrf_token() . '"]', $saring)->length);
+        $this->assertSame('v', $xpath->query('.//input[@name="k"]', $saring)->item(0)?->getAttribute('value'));
+        $this->assertSame(0, $xpath->query('//form[@action="/saring"][@data-konfirmasi]')->length);
+    }
+
     public function testKelasFormulirPanelSeragam(): void
     {
         $this->assertStringContainsString('min-h-11', kelas_isian());

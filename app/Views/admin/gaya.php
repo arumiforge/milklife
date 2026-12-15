@@ -6,6 +6,7 @@
  * contoh adegan Three.js. Untuk pemilik menilai gaya di staging.
  * F18-05: navigasi tiga tingkat (tab garis, pil, segmen), laci, dan kolom
  * kanan halaman ini sendiri sebagai contoh empat slot (K388, K389).
+ * F18-07: pedoman tombol yang mengubah data dan menu aksi ⋮ (K391 butir 2).
  *
  * @var CodeIgniter\View\View $this
  */
@@ -270,6 +271,69 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
         </template>
     </section>
 
+    <section aria-labelledby="menu-aksi" class="space-y-4" data-katalog-menu-aksi>
+        <?= $bagian('menu-aksi', 'Tombol yang mengubah data dan menu aksi ⋮ (F18-07)', 'Tombol yang mengubah atau menghapus data tidak berdampingan dengan tautan navigasi dan tidak terlipat ke baris kedua (K391 butir 2).') ?>
+        <div class="space-y-5 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
+            <ul class="list-disc space-y-1 ps-5 text-sm text-gray-700">
+                <li>Di tabel, tiap baris paling banyak menampilkan 1–2 tombol utama (biasanya Ubah). Tindakan lain masuk ke menu ⋮ · komponen('menu_aksi').</li>
+                <li>Di menu, Hapus dan Kosongkan selalu paling bawah, merah, di bawah garis, dan meminta konfirmasi dulu. Untuk data yang sudah punya hasil, minta admin mengetik HAPUS.</li>
+                <li>Di kartu, tautan navigasi (Lihat, Buka) dipisah dari tindakan yang mengubah data: tindakan masuk ke menu ⋮ di pojok kanan atas kartu.</li>
+                <li>Menu bisa dipakai dengan papan ketik: Enter atau panah bawah membuka, panah atas/bawah berpindah, Esc menutup. Tanpa JavaScript menu tetap terbuka dengan klik.</li>
+            </ul>
+            <div>
+                <p class="mb-2 text-sm font-semibold text-gray-700">Baris tabel: satu tombol utama dan menu ⋮</p>
+                <div class="relative overflow-x-auto rounded-xl border border-gray-200">
+                    <table class="w-full text-left text-sm text-gray-700">
+                        <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700">
+                            <tr>
+                                <th scope="col" class="px-4 py-3">Pertanyaan</th>
+                                <th scope="col" class="py-3 pe-3 ps-1"><span class="sr-only">Tindakan</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach (['Kapan pendaftaran ditutup?', 'Bagaimana cara mengecek pembayaran?'] as $no => $tanya) : ?>
+                                <tr class="border-t border-gray-100">
+                                    <td class="px-4 py-3 font-semibold text-gray-900"><?= esc($tanya) ?></td>
+                                    <td class="py-2 pe-3 ps-1">
+                                        <div class="flex items-start justify-end gap-1">
+                                            <?= komponen('tombol', ['label' => 'Ubah', 'labelKelas' => 'hidden sm:inline', 'href' => '#menu-aksi', 'ikon' => 'pencil', 'varian' => 'kedua', 'ukuran' => 'ringkas', 'kelas' => 'min-w-11 lg:pointer-fine:min-w-9', 'atribut' => ['aria-label' => 'Ubah ' . $tanya]]) ?>
+                                            <?= komponen('menu_aksi', ['label' => 'Tindakan lain untuk "' . $tanya . '"', 'butir' => [
+                                                ['teks' => 'Hapus', 'ikon' => 'trash-2', 'bahaya' => true, 'aksi' => site_url('admin/gaya') . '#menu-aksi', 'metode' => 'get', 'konfirmasi' => 'Contoh: tanya-jawab "' . $tanya . '" akan dihapus. Tindakan ini tidak bisa dibatalkan.', 'konfirmasiJudul' => 'Hapus tanya-jawab?', 'konfirmasiTombol' => 'Hapus tanya-jawab'],
+                                                ['teks' => 'Naikkan', 'ikon' => 'arrow-up', 'nonaktif' => $no === 0],
+                                                ['teks' => 'Turunkan', 'ikon' => 'arrow-down', 'nonaktif' => $no === 1],
+                                                ['teks' => 'Sembunyikan', 'ikon' => 'eye-off'],
+                                            ]]) ?>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach ?>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mt-2 text-xs text-gray-500">Hapus ditulis pertama di larik `butir`, tetapi komponen selalu menaruhnya paling bawah.</p>
+            </div>
+            <div>
+                <p class="mb-2 text-sm font-semibold text-gray-700">Kartu: tautan navigasi di kaki, tindakan yang mengubah data di menu ⋮</p>
+                <article class="max-w-sm rounded-xl border border-gray-200 bg-white p-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <h3 class="font-semibold text-gray-900">Lari 60 m Putra KU 10</h3>
+                            <p class="text-sm text-gray-500">Penyisihan · 12 atlet</p>
+                        </div>
+                        <?= komponen('menu_aksi', ['label' => 'Tindakan babak Penyisihan', 'kelas' => '-me-2 -mt-2', 'butir' => [
+                            ['teks' => 'Ubah jenis babak', 'ikon' => 'pencil'],
+                            ['teks' => 'Kosongkan babak', 'ikon' => 'eraser', 'bahaya' => true, 'aksi' => site_url('admin/gaya') . '#menu-aksi', 'metode' => 'get', 'konfirmasi' => 'Contoh: semua atlet di babak ini dikeluarkan beserta hasilnya.', 'konfirmasiJudul' => 'Kosongkan Penyisihan?', 'konfirmasiTombol' => 'Kosongkan babak'],
+                            ['teks' => 'Hapus babak', 'ikon' => 'trash-2', 'bahaya' => true, 'aksi' => site_url('admin/gaya') . '#menu-aksi', 'metode' => 'get', 'konfirmasi' => 'Contoh: babak Penyisihan dihapus beserta 12 atlet dan hasilnya.', 'konfirmasiJudul' => 'Hapus Penyisihan?', 'konfirmasiTombol' => 'Hapus babak', 'konfirmasiKetik' => 'HAPUS'],
+                        ]]) ?>
+                    </div>
+                    <div class="mt-3 flex flex-wrap gap-2 border-t border-gray-100 pt-3">
+                        <?= komponen('tombol', ['label' => 'Isi hasil', 'href' => '#menu-aksi', 'varian' => 'kedua', 'ukuran' => 'ringkas', 'ikon' => 'arrow-right', 'ikonKanan' => true]) ?>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
     <section aria-labelledby="interaktif" class="space-y-6">
         <?= $bagian('interaktif', 'Komponen interaktif Flowbite', 'Carousel berindikator, akordeon, tab, dropdown, tooltip, modal.') ?>
 
@@ -351,6 +415,7 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
     ]],
     ['judul' => 'Panel', 'butir' => [
         ['label' => 'Navigasi, kolom kanan, laci', 'href' => '#navigasi-panel', 'ikon' => 'panel-right', 'aktif' => true],
+        ['label' => 'Menu aksi', 'href' => '#menu-aksi', 'ikon' => 'ellipsis-vertical'],
         ['label' => 'Formulir', 'href' => '#formulir', 'ikon' => 'text-cursor-input'],
     ]],
 ]]) ?>
@@ -379,4 +444,6 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
 
 <?= $this->section('skrip') ?>
 <script type="module" src="<?= aset('js/adegan-merek.js') ?>"></script>
+<script src="<?= aset('js/konfirmasi.js') ?>"></script>
+<script src="<?= aset('js/menu-aksi.js') ?>"></script>
 <?= $this->endSection() ?>

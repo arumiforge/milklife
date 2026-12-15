@@ -3002,6 +3002,38 @@ select:not([multiple], [size]) {
 }
 /* ===== akhir F18-02 ================================================= */
 
+/* F18-07 menu aksi */
+/* Menu ⋮ `komponen('menu_aksi')` (K391 butir 2, contoh F18-04 K415).
+   Tanpa skrip `<details>` biasa: butir ikut alur di bawah tombol, jadi tidak
+   terpotong wadah tabel yang bergeser. `aset/js/menu-aksi.js` memasang
+   `[data-menu-aksi-siap]`: menu melayang `position: fixed` (letaknya dihitung
+   skrip). */
+@layer components {
+    .menu-aksi > summary {
+        list-style: none;
+    }
+
+    .menu-aksi > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .menu-aksi[open] > summary {
+        background-color: var(--color-gray-100);
+        color: var(--color-gray-900);
+    }
+
+    .menu-aksi > [data-menu-aksi-isi] {
+        margin-top: 0.25rem;
+    }
+
+    .menu-aksi[data-menu-aksi-siap] > [data-menu-aksi-isi] {
+        position: fixed;
+        z-index: 50;
+        margin-top: 0;
+    }
+}
+/* ===== akhir F18-07 ================================================= */
+
 /* ===== F18-05: kolom kanan, laci, dan Sub menu panel (K388, K389) ===== */
 /* Dari contoh F18-04 yang disetujui (K415). Kolom kanan `#kolom-kanan`
    (`komponen('kolom_kanan')`, `tata_letak/admin_tw.php`): di bawah 1280 px

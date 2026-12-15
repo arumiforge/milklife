@@ -11,9 +11,9 @@ Tombol yang mengubah atau menghapus data tidak lagi berdampingan dengan navigasi
 
 ## Hasil
 
-- [ ] Komponen `komponen('menu_aksi', [...])`: tombol ⋮ dengan menu tindakan; butir berbahaya (Hapus, Kosongkan) selalu paling bawah, merah, dengan konfirmasi `data-konfirmasi` (`konfirmasi.js`); bisa dipakai papan ketik; tanpa skrip tetap bisa dipakai (misalnya `<details>`).
-- [ ] Pedoman di halaman gaya: di tabel paling banyak 1–2 tombol utama tampil, sisanya di ⋮; di kartu, aksi yang mengubah data dipisah dari tautan navigasi.
-- [ ] Diterapkan di tabel Bantuan (`pengaturan/faq/index.php:110-127`: naik, turun, Ubah, Sembunyikan, Hapus) sebagai contoh pertama.
+- [x] Komponen `komponen('menu_aksi', [...])`: tombol ⋮ dengan menu tindakan; butir berbahaya (Hapus, Kosongkan) selalu paling bawah, merah, dengan konfirmasi `data-konfirmasi` (`konfirmasi.js`); bisa dipakai papan ketik; tanpa skrip tetap bisa dipakai (misalnya `<details>`).
+- [x] Pedoman di halaman gaya: di tabel paling banyak 1–2 tombol utama tampil, sisanya di ⋮; di kartu, aksi yang mengubah data dipisah dari tautan navigasi.
+- [x] Diterapkan di tabel Bantuan (`pengaturan/faq/index.php:110-127`: naik, turun, Ubah, Sembunyikan, Hapus) sebagai contoh pertama.
 
 ## Berkas dan uji
 
