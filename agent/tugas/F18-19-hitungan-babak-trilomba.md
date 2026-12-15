@@ -11,10 +11,10 @@ Dasbor, Heat dan lintasan, dan Jadwal menyebut jumlah babak yang sama, dan jumla
 
 ## Hasil
 
-- [ ] Satu cara mengenali babak gabungan (babak nomor yang menjadi `gabung_ke` nomor lain), dipakai bersama `JadwalPertandingan::semua()` (`app/Libraries/Hasil/JadwalPertandingan.php:145-158`, `sisipGabungan()` l.201-213).
-- [ ] `RingkasanDasbor::persiapan()` (`app/Libraries/Panel/RingkasanDasbor.php:131`) dan `TahapBerikutnya` (l.224-227) tidak menghitung babak gabungan dan nomor Tidak dilombakan; langkah "seri" bisa selesai otomatis tanpa membagi babak Trilomba gabungan.
-- [ ] Heat dan lintasan (`SeriController::index` l.66-87, `SeriLintasan::keadaan()` l.298-308, `seri/index.php:49-76`): babak gabungan berstatus **Hasil dari komponen** dengan tautan ke Isi hasil, tidak masuk "Bagi heat n babak", kartu Belum dibagi, dan "Belum terjadwal".
-- [ ] Dasbor (`dasbor.php:379-383`, `RingkasanDasbor.php:113-119`): kartu **Belum diverifikasi** (Lunas, `ikut` NULL) menuju Rekap kehadiran bersaringan itu, sehingga Ikut + Tidak ikut + Belum diverifikasi = atlet Lunas.
+- [x] Satu cara mengenali babak gabungan (babak nomor yang menjadi `gabung_ke` nomor lain), dipakai bersama `JadwalPertandingan::semua()` (`app/Libraries/Hasil/JadwalPertandingan.php:145-158`, `sisipGabungan()` l.201-213).
+- [x] `RingkasanDasbor::persiapan()` (`app/Libraries/Panel/RingkasanDasbor.php:131`) dan `TahapBerikutnya` (l.224-227) tidak menghitung babak gabungan dan nomor Tidak dilombakan; langkah "seri" bisa selesai otomatis tanpa membagi babak Trilomba gabungan.
+- [x] Heat dan lintasan (`SeriController::index` l.66-87, `SeriLintasan::keadaan()` l.298-308, `seri/index.php:49-76`): babak gabungan berstatus **Hasil dari komponen** dengan tautan ke Isi hasil, tidak masuk "Bagi heat n babak", kartu Belum dibagi, dan "Belum terjadwal".
+- [x] Dasbor (`dasbor.php:379-383`, `RingkasanDasbor.php:113-119`): kartu **Belum diverifikasi** (Lunas, `ikut` NULL) menuju Rekap kehadiran bersaringan itu, sehingga Ikut + Tidak ikut + Belum diverifikasi = atlet Lunas.
 
 ## Berkas dan uji
 

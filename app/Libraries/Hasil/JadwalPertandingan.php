@@ -145,7 +145,7 @@ final class JadwalPertandingan
         $baris = $this->db->table('babak b')
             ->select('b.id, b.nama AS babak, b.final, b.tanggal, b.jam_mulai, b.jam_seri, b.jumlah_seri, b.lokasi, b.nomor_acara, b.seri_dikunci_pada, b.acc_panitia_pada, nl.id AS nomor_id, nl.nama, nl.kategori, nl.hasil_terbit_pada, ku.id AS kelompok_umur_id, ku.nama AS kelompok_umur')
             // Nomor gabungan Trilomba (punya nomor komponen, K330) tidak punya jadwal sendiri (F17-21).
-            ->select('EXISTS (SELECT 1 FROM ' . $this->db->prefixTable('nomor_lomba') . ' k WHERE k.gabung_ke = nl.id AND k.id <> nl.id) AS gabungan', false)
+            ->select(self::sqlNomorGabungan($this->db) . ' AS gabungan', false)
             ->join('nomor_lomba nl', 'nl.id = b.nomor_lomba_id')
             ->join('kelompok_umur ku', 'ku.id = nl.kelompok_umur_id')
             // Nomor yang tidak dilombakan keluar dari jadwal, lembar juri, dan videotron (F11-03).
@@ -251,6 +251,22 @@ final class JadwalPertandingan
         }
 
         return array_merge($hasil, $sisip[-1] ?? []);
+    }
+
+    /**
+     * Syarat SQL "nomor ini nomor gabungan Trilomba": ada nomor lain yang
+     * `gabung_ke`-nya nomor ini (K330). Babak nomor gabungan tidak punya
+     * jadwal sendiri (K346) dan tidak dihitung sebagai babak yang perlu dibagi,
+     * dikunci, atau dijadwalkan (K397). Satu pengenal untuk `semua()`, Dasbor,
+     * Tahap berikutnya, dan Heat dan lintasan (F18-19).
+     *
+     *     ->where('NOT ' . JadwalPertandingan::sqlNomorGabungan($db, 'nl'), null, false)
+     *
+     * @param string $alias alias tabel `nomor_lomba` di kueri luar
+     */
+    public static function sqlNomorGabungan(BaseConnection $db, string $alias = 'nl'): string
+    {
+        return 'EXISTS (SELECT 1 FROM ' . $db->prefixTable('nomor_lomba') . " komp WHERE komp.gabung_ke = {$alias}.id AND komp.id <> {$alias}.id)";
     }
 
     /**

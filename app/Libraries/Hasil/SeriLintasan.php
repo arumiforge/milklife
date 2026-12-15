@@ -68,6 +68,11 @@ use Throwable;
 final class SeriLintasan
 {
     /**
+     * Keadaan babak nomor gabungan Trilomba di Heat dan lintasan (F18-19, K397).
+     */
+    public const HASIL_KOMPONEN = 'Hasil dari komponen';
+
+    /**
      * Mode pembagian => keterangan untuk admin.
      *
      * @var array<string, string>
@@ -287,12 +292,21 @@ final class SeriLintasan
      * Babak yang belum dibagi dari nomor tanpa cara start (F15-09, K272)
      * berlabel "Cara start belum diatur" dengan langkah Atur cara start.
      *
+     * Babak nomor gabungan Trilomba (`$gabungan`, F18-19, K397) tidak dibagi:
+     * hasilnya disalin dari nomor komponen lewat Gabungkan hasil (K330), jadi
+     * berlabel "Hasil dari komponen" dengan langkah Isi hasil dan tidak masuk
+     * hitungan Belum dibagi.
+     *
      * @param array{peserta: int, dibagi: int, dikunci: bool} $b `daftarBabak()`
      *
      * @return array{label: string, warna: string, ikon: string, saring: string, langkah: string}
      */
-    public static function keadaan(array $b, bool $pertama, bool $caraDiatur = true): array
+    public static function keadaan(array $b, bool $pertama, bool $caraDiatur = true, bool $gabungan = false): array
     {
+        if ($gabungan) {
+            return ['label' => self::HASIL_KOMPONEN, 'warna' => 'abu', 'ikon' => 'git-merge', 'saring' => self::HASIL_KOMPONEN, 'langkah' => 'Isi hasil'];
+        }
+
         if ($b['dikunci']) {
             return ['label' => 'Dikunci', 'warna' => 'hijau', 'ikon' => 'lock', 'saring' => 'Dikunci', 'langkah' => 'Lihat'];
         }

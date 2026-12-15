@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Panel;
 
+use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Pengunjung;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\I18n\Time;
@@ -97,13 +98,19 @@ final class RingkasanDasbor
      * Angka persiapan lomba untuk dasbor setelah pendaftaran tutup (F12-07,
      * K203). "Lunas" mengikuti status pendaftaran (K60). Daftar ulang
      * (F12-01, K195): pendaftaran yang BIB-nya sudah diambil, serta atlet
-     * Lunas yang sudah diverifikasi Ikut atau Tidak ikut (`atlet.ikut`).
+     * Lunas yang sudah diverifikasi Ikut atau Tidak ikut (`atlet.ikut`), dan
+     * yang belum diverifikasi (`ikut` kosong), jadi Ikut + Tidak ikut + Belum
+     * diverifikasi = atlet Lunas (K398 butir 7).
+     *
+     * Babak dihitung sama dengan Jadwal pertandingan (K397): tanpa babak nomor
+     * Tidak dilombakan dan tanpa babak nomor gabungan Trilomba, yang hasilnya
+     * dari nomor komponen (`JadwalPertandingan::sqlNomorGabungan()`).
      *
      * @return array{
      *     sekolah_lunas: int, atlet_lunas: int, bib_lunas: int, ofisial: int, ofisial_lunas: int,
      *     entri: int, entri_lunas: int, nomor_aktif: int, nomor_berpeserta: int,
      *     babak: int, babak_dikunci: int, nomor_dilombakan: int, hasil_terbit: int, atlet_ditolak: int,
-     *     daftar_ulang: int, atlet_ikut: int, atlet_tidak_ikut: int
+     *     daftar_ulang: int, atlet_ikut: int, atlet_tidak_ikut: int, atlet_belum: int
      * }
      */
     public function persiapan(): array
@@ -114,7 +121,8 @@ final class RingkasanDasbor
             "SELECT COUNT(DISTINCT CASE WHEN p.status = 'lunas' THEN {$sekolah} END) AS sekolah_lunas,"
             . " SUM(p.status = 'lunas') AS atlet_lunas,"
             . " SUM(p.status = 'lunas' AND a.nomor_dada IS NOT NULL AND a.nomor_dada <> '') AS bib_lunas,"
-            . " SUM(p.status = 'lunas' AND a.ikut = 1) AS ikut, SUM(p.status = 'lunas' AND a.ikut = 0) AS tidak_ikut"
+            . " SUM(p.status = 'lunas' AND a.ikut = 1) AS ikut, SUM(p.status = 'lunas' AND a.ikut = 0) AS tidak_ikut,"
+            . " SUM(p.status = 'lunas' AND a.ikut IS NULL) AS belum"
             . ' FROM {atlet} a JOIN {pendaftaran} p ON p.id = a.pendaftaran_id',
         )[0];
 
@@ -127,7 +135,10 @@ final class RingkasanDasbor
             'SELECT SUM(nl.aktif = 1) AS aktif, SUM(nl.aktif = 1 AND EXISTS (SELECT 1 FROM {atlet_nomor} an WHERE an.nomor_lomba_id = nl.id)) AS berpeserta,'
             . ' SUM(nl.aktif = 1 AND nl.tidak_dilombakan = 0) AS dilombakan, SUM(nl.hasil_terbit_pada IS NOT NULL) AS terbit FROM {nomor_lomba} nl',
         )[0];
-        $b = $this->baca('SELECT COUNT(*) AS semua, SUM(seri_dikunci_pada IS NOT NULL) AS dikunci FROM {babak}')[0];
+        $b = $this->baca(
+            'SELECT COUNT(*) AS semua, SUM(b.seri_dikunci_pada IS NOT NULL) AS dikunci FROM {babak} b JOIN {nomor_lomba} nl ON nl.id = b.nomor_lomba_id'
+            . ' WHERE nl.tidak_dilombakan = 0 AND NOT ' . JadwalPertandingan::sqlNomorGabungan($this->db, 'nl'),
+        )[0];
 
         try {
             $ditolak = (int) $this->baca('SELECT COUNT(*) AS n FROM {atlet_ditolak}')[0]['n'];
@@ -158,6 +169,7 @@ final class RingkasanDasbor
             'daftar_ulang'     => $daftarUlang,
             'atlet_ikut'       => (int) $a['ikut'],
             'atlet_tidak_ikut' => (int) $a['tidak_ikut'],
+            'atlet_belum'      => (int) $a['belum'],
         ];
     }
 

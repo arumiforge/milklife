@@ -21,7 +21,7 @@
  * ikon-sprite: file-search bell clock badge-check hash user calculator calendar-check
  * ikon-sprite: calendar-plus map-pin eye app-window triangle-alert message-square-text inbox
  * ikon-sprite: list-checks flag list-ordered trophy user-x users-round
- * ikon-sprite: scan-qr-code user-check user-minus chevron-down chart-no-axes-combined
+ * ikon-sprite: scan-qr-code user-check user-minus chevron-down chart-no-axes-combined user-search
  *
  * F12-07 (K203):
  * - `#tahap-berikutnya`: langkah panitia `TahapBerikutnya::langkah()` dari
@@ -34,7 +34,10 @@
  *   nomor) per kelompok umur, semua dan Lunas, beserta entri nomor lomba
  *   (`Rekap::ringkasanAtlet()`, `[data-atlet-unik]`).
  * - `#angka-persiapan`: angka persiapan lomba `RingkasanDasbor::persiapan()`
- *   (`[data-persiapan]`).
+ *   (`[data-persiapan]`). Atlet Ikut, Tidak ikut, dan Belum diverifikasi
+ *   (F18-19, K398 butir 7) bertautan ke Rekap kehadiran per atlet yang
+ *   tersaring keadaan itu; jumlah ketiganya = atlet Lunas. Babak tanpa babak
+ *   Trilomba gabungan dan nomor Tidak dilombakan, sama dengan Jadwal (K397).
  *
  * F13-07 (K224 butir 3): angka tidak diulang (Atlet Lunas dan Entri nomor
  * lomba hanya di Atlet unik; BIB terbit, atlet putra, dan atlet putri tidak
@@ -377,8 +380,10 @@ $ikonKartu  = 'size-5 shrink-0 text-gray-500';
                 'atlet_ditolak'    => ['Atlet ditolak', 'user-x', 'admin/atlet-ditolak', 'Ditolak panitia, tidak ikut lomba', null],
                 // Daftar ulang (F12-01, K195).
                 'daftar_ulang'     => ['Sudah daftar ulang', 'scan-qr-code', 'admin/daftar-ulang/rekap', 'BIB diambil, dari ' . angka($tambahan['pendaftaran_lunas']) . ' pendaftaran Lunas', $tambahan['pendaftaran_lunas']],
-                'atlet_ikut'       => ['Atlet Ikut', 'user-check', 'admin/daftar-ulang/rekap', 'dari ' . angka($persiapan['atlet_lunas']) . ' atlet Lunas', $persiapan['atlet_lunas']],
-                'atlet_tidak_ikut' => ['Atlet Tidak ikut', 'user-minus', 'admin/daftar-ulang/rekap', 'Tidak masuk pembagian heat', null],
+                // Ikut + Tidak ikut + Belum diverifikasi = atlet Lunas (F18-19, K398 butir 7).
+                'atlet_ikut'       => ['Atlet Ikut', 'user-check', 'admin/daftar-ulang/rekap/atlet?ikut=ikut', 'dari ' . angka($persiapan['atlet_lunas']) . ' atlet Lunas', $persiapan['atlet_lunas']],
+                'atlet_tidak_ikut' => ['Atlet Tidak ikut', 'user-minus', 'admin/daftar-ulang/rekap/atlet?ikut=tidak', 'Tidak masuk pembagian heat', null],
+                'atlet_belum'      => ['Belum diverifikasi', 'user-search', 'admin/daftar-ulang/rekap/atlet?ikut=belum', 'Atlet Lunas belum ditandai Ikut atau Tidak ikut', null],
             ] as $kunci => [$label, $ikon, $alamat, $keterangan, $dari]) : ?>
                 <?php $persen = $dari !== null && $dari > 0 ? (int) min(100, round($persiapan[$kunci] / $dari * 100)) : null; ?>
                 <div class="<?= $kartuAngka ?> p-3 sm:px-4" data-persiapan="<?= $kunci ?>">
