@@ -247,7 +247,7 @@ final class PanelGabunganTest extends UjiBasisData
         $rincian = $this->bukaSebagaiAdmin('admin/pendaftaran/' . $a['pid']);
         $rincian->assertOK();
         $teks = $this->teks($rincian);
-        foreach (['SD KARANGAN MAJU', $a['id_pendaftaran'], 'BUDI KARANGAN 01', "Kanga's Escape putra", 'Ibu Karangan', 'Rp 250.000'] as $harap) {
+        foreach (['SD KARANGAN MAJU', $a['id_pendaftaran'], 'BUDI KARANGAN 01', "Kanga's Escape Putra", 'Ibu Karangan', 'Rp 250.000'] as $harap) {
             $this->assertStringContainsString($harap, $teks);
         }
 
@@ -333,7 +333,7 @@ final class PanelGabunganTest extends UjiBasisData
 
         // ---------- 8. Cek dan bukti membaca data yang sudah diubah ----------
         $teks = $this->teks($this->get('cek-pendaftaran?kode=99999911'));
-        foreach (['BUDI KARANGAN UBAH', 'EKO KARANGAN 06', 'Frog Jump putra', 'Rp 550.000', 'Menunggu Konfirmasi Pembayaran', 'Gabungan dari ' . $b['id_pendaftaran']] as $harap) {
+        foreach (['BUDI KARANGAN UBAH', 'EKO KARANGAN 06', 'Frog Jump Putra', 'Rp 550.000', 'Menunggu Konfirmasi Pembayaran', 'Gabungan dari ' . $b['id_pendaftaran']] as $harap) {
             $this->assertStringContainsString($harap, $teks);
         }
         $this->assertStringNotContainsString('BUDI KARANGAN 01', $teks);
