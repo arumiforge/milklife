@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 15 Desember 2026 (Tahap 18 gelombang 1 dan 2 digabung kecuali F18-19; contoh F18-04 disetujui, gelombang 3 mulai, K415)
+Diperbarui: 15 Desember 2026 (Tahap 18 gelombang 1 sampai 3 digabung; batas konteks K416)
 
 Lomba Seri 2 9–12 Desember 2026 (K186) sudah selesai; Mode arsip menyala (K410). Tahap 18 dikerjakan biasa, bukan lagi pengecualian K260 (K411).
 
@@ -8,7 +8,7 @@ Lomba Seri 2 9–12 Desember 2026 (K186) sudah selesai; Mode arsip menyala (K410
 
 ### Tahap 18 — Panel admin tertata
 
-Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K394), ditambah audit ulang 11 Desember (K395–K398). Gelombang 1 dan 2 dikerjakan sekaligus (K411); tiap PR digabung begitu CI hijau dan tiap gelombang dipasang begitu hijau (K387 butir 4). Paling banyak tiga tugas sejajar (K212), dan tugas yang berbagi berkas tidak berjalan sejajar; contoh F18-04 disetujui 15 Desember 2026 (K415), gelombang 3 berjalan.
+Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K394), ditambah audit ulang 11 Desember (K395–K398). Gelombang 1 dan 2 dikerjakan sekaligus (K411); tiap PR digabung begitu CI hijau dan tiap gelombang dipasang begitu hijau (K387 butir 4). Paling banyak tiga tugas sejajar (K212), dan tugas yang berbagi berkas tidak berjalan sejajar; contoh F18-04 disetujui 15 Desember 2026 (K415). Gelombang 1 sampai 3 selesai; sisipan #484 membuat nama nomor berhuruf kapital di Cek Pendaftaran dan halaman rincian. Tidak ada migrasi; pasang dengan `npm run bangun` dan `php spark aset:minify`, dan `writable/cache` harus bisa ditulis (pratinjau BIB F18-18).
 
 | Gel. | Tugas | Status | K |
 |---|---|---|---|
@@ -16,13 +16,13 @@ Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K3
 | 1 | [F18-02](tugas/F18-02-komponen-bersama-bib.md) Komponen bersama: dropdown, bagian lipat, pilih berkas, angka, Urutkan BIB | selesai (#476) | K390, K394 |
 | 1 | [F18-03](tugas/F18-03-perbaikan-kecil-pengaturan.md) Perbaikan kecil Pengaturan | selesai (#478) | K394 |
 | 1 | [F18-18](tugas/F18-18-pengaman-pendaftaran-lunas.md) Pengaman pendaftaran Lunas, rekor, pratinjau BIB cadangan | selesai (#480) | K396, K398 |
-| 1 | [F18-19](tugas/F18-19-hitungan-babak-trilomba.md) Hitungan babak Trilomba gabungan, kartu Belum diverifikasi (setelah F18-02) | dikerjakan | K397, K398 |
+| 1 | [F18-19](tugas/F18-19-hitungan-babak-trilomba.md) Hitungan babak Trilomba gabungan, kartu Belum diverifikasi (setelah F18-02) | selesai (#483) | K397, K398 |
 | 1 | [F18-21](tugas/F18-21-tanggal-excel-pendaftaran.md) Tanggal daftar dan Waktu lunas berformat Indonesia di unduhan pendaftaran | selesai (#479) | K413 |
 | 2 (bersama 1) | [F18-04](tugas/F18-04-contoh-tampilan-html.md) Contoh tampilan HTML tata letak baru | selesai (#477, K415) | K387–K391, K411 |
 | 2 (bersama 1) | [F18-20](tugas/F18-20-putra-putri-kapital.md) Putra, Putri, Mix berhuruf kapital di judul dan tabel | selesai (#481) | K398, K411 |
-| 3 | [F18-05](tugas/F18-05-kerangka-tiga-kolom-laci.md) Kerangka tiga kolom, laci kanan, Panduan, tab bertingkat | dikerjakan | K388, K389 |
-| 3 | [F18-06](tugas/F18-06-bilah-simpan-menempel.md) Bilah simpan menempel (setelah F18-05) | rencana | K391 |
-| 3 | [F18-07](tugas/F18-07-menu-aksi-baris.md) Menu aksi ⋮ (setelah F18-05) | rencana | K391 |
+| 3 | [F18-05](tugas/F18-05-kerangka-tiga-kolom-laci.md) Kerangka tiga kolom, laci kanan, Panduan, tab bertingkat | selesai (#485) | K388, K389 |
+| 3 | [F18-06](tugas/F18-06-bilah-simpan-menempel.md) Bilah simpan menempel (setelah F18-05) | selesai (#486) | K391 |
+| 3 | [F18-07](tugas/F18-07-menu-aksi-baris.md) Menu aksi ⋮ (setelah F18-05) | selesai (#487) | K391 |
 | 4 | [F18-08](tugas/F18-08-pengaturan-tertata.md) Pengaturan tertata | rencana | K388–K390 |
 | 4 | [F18-09](tugas/F18-09-dokumen-dan-cetak.md) Dokumen & Cetak, Rekap UPP di Hasil | rencana | K390 |
 | 5 | [F18-10](tugas/F18-10-jadwal-pertandingan-ringkas.md) Jadwal pertandingan berfokus ke tabel | rencana | K392 |
@@ -39,7 +39,7 @@ Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K3
 Salin ke satu sesi baru:
 
 ```
-Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Kerjakan Tahap 18 gelombang 1 dan 2 sekaligus (K411): F18-01, F18-02, F18-03, F18-18, F18-21, F18-04, F18-20, lalu F18-19 setelah F18-02. Paling banyak tiga sub-agen sekaligus, tugas yang berbagi berkas tidak sejajar, satu tugas satu PR, judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI. Gabungkan tiap PR begitu CI hijau dan tidak berkonflik. Kirim contoh F18-04 ke pemilik untuk ditinjau; gelombang 3 baru dimulai setelah pemilik menyetujuinya. Setelah selesai, perbarui status di PROGRES dan tampilkan prompt sesi berikutnya.
+Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Kerjakan Tahap 18 gelombang 4: F18-08 dan F18-09, memakai contoh F18-04 (K415) dan komponen F18-05 sampai F18-07. Paling banyak tiga sub-agen sekaligus, tugas yang berbagi berkas tidak sejajar, satu tugas satu PR, judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI. Patuhi batas konteks K416: tiap tugas paling banyak 200 ribu token, sesi paling banyak 250 ribu; bila hampir lewat, dorong cabang dan serahkan ke sesi baru. Gabungkan tiap PR begitu CI hijau dan tidak berkonflik. Bila konteks masih cukup, lanjut gelombang 5 (F18-10, F18-11, F18-12). Setelah selesai, perbarui status di PROGRES dan tampilkan prompt sesi berikutnya.
 ```
 
 ## Menunggu pemilik
