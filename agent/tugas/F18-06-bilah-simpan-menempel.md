@@ -11,10 +11,10 @@ Admin tidak perlu menggulir ke bawah untuk menyimpan dan tidak kehilangan isian 
 
 ## Hasil
 
-- [ ] Skrip bersama yang mengenali perubahan isian pada formulir panel bertanda (`data-formulir-simpan`, atau otomatis untuk formulir POST di isi halaman), lalu memunculkan bilah kecil menempel di bawah layar: "Ada perubahan belum disimpan" dan tombol Simpan (mengirim formulir yang sama). Bilah hilang bila isian dikembalikan.
-- [ ] Meninggalkan halaman dengan perubahan belum disimpan memunculkan peringatan peramban (`beforeunload`); tidak muncul setelah formulir dikirim.
-- [ ] Bekerja bersama unggah berbilah kemajuan K374 dan jendela pesan K322; tidak bentrok dengan bilah menempel yang sudah ada (`pendaftaran/index.php:130`, `jadwal_pertandingan/index.php:400`, `seri/babak.php:332`, `seri/susun.php:196`, `pengaturan/nomor_lomba/index.php:309`, `wasit/babak.php:617`, `galeri/foto.php:129`).
-- [ ] Dipasang di formulir Pengaturan dan Ubah pendaftaran sebagai contoh; halaman lain menyusul di tugas modulnya.
+- [x] Skrip bersama yang mengenali perubahan isian pada formulir panel bertanda (`data-formulir-simpan`, atau otomatis untuk formulir POST di isi halaman), lalu memunculkan bilah kecil menempel di bawah layar: "Ada perubahan belum disimpan" dan tombol Simpan (mengirim formulir yang sama). Bilah hilang bila isian dikembalikan.
+- [x] Meninggalkan halaman dengan perubahan belum disimpan memunculkan peringatan peramban (`beforeunload`); tidak muncul setelah formulir dikirim.
+- [x] Bekerja bersama unggah berbilah kemajuan K374 dan jendela pesan K322; tidak bentrok dengan bilah menempel yang sudah ada (`pendaftaran/index.php:130`, `jadwal_pertandingan/index.php:400`, `seri/babak.php:332`, `seri/susun.php:196`, `pengaturan/nomor_lomba/index.php:309`, `wasit/babak.php:617`, `galeri/foto.php:129`).
+- [x] Dipasang di formulir Pengaturan dan Ubah pendaftaran sebagai contoh; halaman lain menyusul di tugas modulnya.
 
 ## Berkas dan uji
 

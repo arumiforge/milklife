@@ -3134,3 +3134,63 @@ select:not([multiple], [size]) {
     display: none;
 }
 /* ===== akhir F18-05 ================================================= */
+
+/* F18-06 bilah simpan */
+/* Bilah simpan menempel (K391 butir 1; contoh F18-04 disetujui K415):
+   `komponen('bilah_simpan')`, diatur `aset/js/bilah-simpan.js`. Ponsel: di
+   atas menu bawah (3,5 rem + area aman). Mulai `lg`: di antara menu samping
+   (16 rem, terlipat 4 rem) dan kolom kanan (20 rem mulai `xl`, bila ada dan
+   tidak terlipat). Di bawah laci dan jendela (z-index 35); kotak unggah
+   K374 (z-index 70) tetap di atasnya, dan bilah disembunyikan selama
+   formulir dikirim. Isi halaman diberi ruang bawah selama bilah tampil. */
+.bilah-simpan {
+    position: fixed;
+    inset-inline: 0;
+    bottom: calc(3.5rem + env(safe-area-inset-bottom) + 0.5rem);
+    z-index: 35;
+    padding-inline: 0.75rem;
+    pointer-events: none;
+}
+
+.bilah-simpan[hidden] {
+    display: none;
+}
+
+.bilah-simpan > * {
+    max-width: 40rem;
+    margin-inline: auto;
+    pointer-events: auto;
+}
+
+body[data-ada-perubahan] #isi {
+    padding-bottom: 5rem;
+}
+
+@media (width >= 64rem) {
+    .bilah-simpan {
+        bottom: 1rem;
+        inset-inline-start: 16rem;
+        padding-inline: 1.5rem;
+    }
+
+    html[data-sidebar-lipat] .bilah-simpan {
+        inset-inline-start: 4rem;
+    }
+}
+
+@media (width >= 80rem) {
+    html:not([data-kanan-lipat]) body:has(.kolom-kanan) .bilah-simpan {
+        inset-inline-end: 20rem;
+    }
+
+    html:has([data-panel-foto="kanan"], [data-panel-foto="kiri"]) body:has(.kolom-kanan) .bilah-simpan {
+        inset-inline-end: 0;
+    }
+}
+
+@media print {
+    .bilah-simpan {
+        display: none;
+    }
+}
+/* ===== akhir F18-06 ================================================= */

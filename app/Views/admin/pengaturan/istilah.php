@@ -79,7 +79,7 @@ $kartu = kelas_kartu();
 
     <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>
 
-    <form action="<?= site_url('admin/pengaturan/istilah') ?>" method="post" novalidate class="space-y-4" data-formulir-istilah>
+    <form action="<?= site_url('admin/pengaturan/istilah') ?>" method="post" novalidate class="space-y-4" data-formulir-istilah data-formulir-simpan>
         <?= csrf_field() ?>
         <?php // Tombol pertama formulir dipakai saat admin menekan Enter: simpan, bukan Kembalikan bawaan. ?>
         <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Simpan istilah</button>
@@ -150,6 +150,7 @@ $kartu = kelas_kartu();
         </div>
     </form>
 </div>
+<?= komponen('bilah_simpan') ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>

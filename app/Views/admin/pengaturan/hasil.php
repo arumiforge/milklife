@@ -8,6 +8,8 @@
  * `MetodeKlasemenController`. Saat metode Medali, isian Poin per peringkat
  * `readonly` (tetap terkirim, nilai lama tetap tersimpan) dan hidup lagi saat
  * Poin dipilih lewat `isian-bergantung.js` (F18-03, K342, K394).
+ * Bilah simpan menempel dan penanda "Diubah" di judul setiap bagian
+ * (`komponen('bilah_simpan')`, F18-06, K391 butir 1), seperti contoh F18-04.
  *
  * @var CodeIgniter\View\View $this
  * @var string                $metode `Klasemen::MEDALI` atau `Klasemen::POIN` (tersimpan atau yang baru dipilih)
@@ -53,12 +55,15 @@ $syaratMedali = 'metode=' . Klasemen::MEDALI;
 
     <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>
 
-    <form action="<?= site_url('admin/pengaturan/hasil') ?>" method="post" novalidate class="space-y-4">
+    <form action="<?= site_url('admin/pengaturan/hasil') ?>" method="post" novalidate class="space-y-4" data-formulir-simpan>
         <?= csrf_field() ?>
 
         <?php // Status klasemen (F17-10, K337): sementara sampai semua nomor selesai, atau diatur admin. ?>
-        <section class="<?= $kartu ?>" aria-labelledby="judul-status-klasemen" data-status-klasemen>
-            <h2 id="judul-status-klasemen" class="mb-1 text-lg font-bold text-gray-900">Status klasemen</h2>
+        <section class="<?= $kartu ?>" aria-labelledby="judul-status-klasemen" data-bagian-formulir data-status-klasemen>
+            <div class="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h2 id="judul-status-klasemen" class="text-lg font-bold text-gray-900">Status klasemen</h2>
+                <?= komponen('bilah_simpan', ['tanda' => true]) ?>
+            </div>
             <p class="mb-4 text-sm text-gray-600">Selama klasemen sementara, halaman Hasil, Klasemen, PDF, halaman depan, dan videotron menulis "Klasemen sementara" dan belum menyebut juara umum. Peringkat sekolah tetap tampil.</p>
             <fieldset>
                 <legend class="sr-only">Status klasemen</legend>
@@ -86,8 +91,11 @@ $syaratMedali = 'metode=' . Klasemen::MEDALI;
         </section>
 
         <div class="grid gap-4 xl:grid-cols-2">
-            <section class="<?= $kartu ?> min-w-0" aria-labelledby="judul-metode">
-                <h2 id="judul-metode" class="mb-4 text-lg font-bold text-gray-900">Metode klasemen juara umum</h2>
+            <section class="<?= $kartu ?> min-w-0" aria-labelledby="judul-metode" data-bagian-formulir>
+                <div class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h2 id="judul-metode" class="text-lg font-bold text-gray-900">Metode klasemen juara umum</h2>
+                    <?= komponen('bilah_simpan', ['tanda' => true]) ?>
+                </div>
                 <fieldset<?= isset($galat['metode']) ? ' aria-describedby="metode-galat"' : '' ?>>
                     <legend class="sr-only">Metode klasemen juara umum</legend>
                     <div class="space-y-3">
@@ -113,8 +121,11 @@ $syaratMedali = 'metode=' . Klasemen::MEDALI;
                 </p>
             </section>
 
-            <section class="<?= $kartu ?> min-w-0" aria-labelledby="judul-poin">
-                <h2 id="judul-poin" class="text-lg font-bold text-gray-900">Poin per peringkat</h2>
+            <section class="<?= $kartu ?> min-w-0" aria-labelledby="judul-poin" data-bagian-formulir>
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h2 id="judul-poin" class="text-lg font-bold text-gray-900">Poin per peringkat</h2>
+                    <?= komponen('bilah_simpan', ['tanda' => true]) ?>
+                </div>
                 <p class="mb-4 mt-1 text-sm text-gray-600" id="poin-bantuan">
                     Poin yang didapat sekolah untuk setiap atlet atau regu di peringkat babak Final. Bawaan: <?= esc(implode('-', array_slice(Klasemen::POIN_BAWAAN, 0, 6))) ?>, peringkat 7 dan 8 tanpa poin.
                     Angka bulat 0–<?= MetodeKlasemen::POIN_MAKSIMAL ?>, tidak boleh naik untuk peringkat berikutnya. Peringkat sama di Final mendapat poin yang sama.
@@ -145,8 +156,11 @@ $syaratMedali = 'metode=' . Klasemen::MEDALI;
             </section>
         </div>
 
-        <section class="<?= $kartu ?>" aria-labelledby="judul-susunan">
-            <h2 id="judul-susunan" class="text-lg font-bold text-gray-900">Susunan klasemen</h2>
+        <section class="<?= $kartu ?>" aria-labelledby="judul-susunan" data-bagian-formulir>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h2 id="judul-susunan" class="text-lg font-bold text-gray-900">Susunan klasemen</h2>
+                <?= komponen('bilah_simpan', ['tanda' => true]) ?>
+            </div>
             <p class="mb-4 mt-1 text-sm text-gray-600" id="susunan-bantuan">
                 Setiap kelompok umur punya klasemen sendiri. Untuk menggabung beberapa kelompok umur dalam satu klasemen, pilih nomor klasemen yang sama,
                 misalnya KU 8 dan KU 10 sama-sama Klasemen 1. Kontingen tetap dihitung per sekolah (NPSN).
@@ -185,9 +199,12 @@ $syaratMedali = 'metode=' . Klasemen::MEDALI;
         </section>
 
         <?php // Isi dokumen hasil (F17-27, K351): web dan videotron tidak berubah. ?>
-        <section class="<?= $kartu ?>" aria-labelledby="judul-dokumen-hasil" data-dokumen-hasil>
+        <section class="<?= $kartu ?>" aria-labelledby="judul-dokumen-hasil" data-bagian-formulir data-dokumen-hasil>
             <input type="hidden" name="dokumen" value="1">
-            <h2 id="judul-dokumen-hasil" class="text-lg font-bold text-gray-900">Isi dokumen hasil</h2>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h2 id="judul-dokumen-hasil" class="text-lg font-bold text-gray-900">Isi dokumen hasil</h2>
+                <?= komponen('bilah_simpan', ['tanda' => true]) ?>
+            </div>
             <p class="mb-4 mt-1 text-sm text-gray-600">Berlaku untuk Buku Hasil, PDF dan Excel hasil nomor, PDF dan Excel Semua hasil babak, daftar heat PDF, dan Rekap UPP PDF. Halaman web dan videotron tetap menampilkannya.</p>
             <div class="space-y-3">
                 <?php foreach ([
@@ -212,6 +229,7 @@ $syaratMedali = 'metode=' . Klasemen::MEDALI;
         </div>
     </form>
 </div>
+<?= komponen('bilah_simpan') ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>

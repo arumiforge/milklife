@@ -59,7 +59,7 @@ $kartu = kelas_kartu();
         <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => esc('Logo bank yang tadi dipilih belum tersimpan karena ada isian yang perlu diperbaiki. Pilih logonya lagi sebelum menyimpan.')]) ?>
     <?php endif ?>
 
-    <form action="<?= site_url('admin/pengaturan/pembayaran') ?>" method="post" enctype="multipart/form-data" novalidate class="space-y-4">
+    <form action="<?= site_url('admin/pengaturan/pembayaran') ?>" method="post" enctype="multipart/form-data" novalidate class="space-y-4" data-formulir-simpan>
         <?= csrf_field() ?>
 
         <div class="grid gap-4 xl:grid-cols-2">
@@ -189,6 +189,7 @@ $kartu = kelas_kartu();
         </div>
     </form>
 </div>
+<?= komponen('bilah_simpan') ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>

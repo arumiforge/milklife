@@ -84,6 +84,12 @@
  * sebelum halaman tampil; pilihan lipat menu kiri dan kolom kanan diingat
  * per perangkat.
  *
+ * Bilah simpan menempel (F18-06, K391 butir 1, K415): formulir bertanda
+ * `data-formulir-simpan` dengan `komponen('bilah_simpan')` di halamannya
+ * memunculkan bilah "Ada perubahan belum disimpan" + Simpan di bawah layar
+ * begitu isian diubah, dan peringatan peramban bila halaman ditinggalkan
+ * (`aset/js/bilah-simpan.js`, dimuat setelah skrip tata letak lain).
+ *
  * Ponsel: sidebar menjadi laci bergaya sama (Flowbite `data-drawer-*`) yang
  * dibuka tombol menu di kepala (K131, K133); menu bawah 5 butir Dasbor,
  * Pendaftaran, Atlet, Rekap, Pengaturan (K174 butir 3), butir aktif ikon dan
@@ -297,6 +303,8 @@ $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri
     <script src="<?= aset('js/tombol-unduh.js') ?>"></script>
     <script src="<?= aset('js/tombol-pdf.js') ?>"></script>
     <script src="<?= aset('js/menu-unduh.js') ?>"></script>
+    <?php // Bilah simpan menempel (F18-06, K391 butir 1); token CSRF tidak dihitung sebagai perubahan. ?>
+    <script src="<?= aset('js/bilah-simpan.js') ?>" data-csrf-nama="<?= esc(csrf_token(), 'attr') ?>"></script>
     <?php if ($pakaiTabel) : ?>
     <script src="<?= aset('vendor/jquery/jquery.min.js') ?>"></script>
     <script src="<?= aset('vendor/datatables/js/dataTables.min.js') ?>"></script>

@@ -481,7 +481,7 @@ $kartu = kelas_kartu();
     <?= view('admin/_galat_isian_tw', ['galat' => $ringkasan], ['saveData' => false]) ?>
     <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert" tabindex="-1" id="galat-pratinjau" hidden></div>
 
-    <form action="<?= site_url($alamatKirim) ?>" method="post" id="formulir-ubah" class="space-y-4" novalidate data-csrf-kepala="<?= esc(csrf_header(), 'attr') ?>">
+    <form action="<?= site_url($alamatKirim) ?>" method="post" id="formulir-ubah" class="space-y-4" novalidate data-csrf-kepala="<?= esc(csrf_header(), 'attr') ?>" data-formulir-simpan>
         <?= csrf_field('csrf-ubah') ?>
         <?php if ($baru) : ?>
             <input type="hidden" name="kunci_kirim" value="<?= esc((string) $isian['kunci_kirim'], 'attr') ?>">
@@ -591,6 +591,7 @@ $kartu = kelas_kartu();
 </div>
 
 <script type="application/json" id="data-ubah"><?= json_encode($dataSkrip, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+<?= komponen('bilah_simpan') ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>

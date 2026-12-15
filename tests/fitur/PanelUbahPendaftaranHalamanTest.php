@@ -65,6 +65,10 @@ final class PanelUbahPendaftaranHalamanTest extends UjiBasisData
         $this->assertSame(0, $xpath->query('//input[@name="atlet[0][nomor][]" and @value="' . $this->idInduk['turbo'] . '" and @checked]')->length);
         $this->assertSame(1, $xpath->query('//template[@id="templat-atlet"]')->length);
         $this->assertSame(1, $xpath->query('//form[@id="formulir-ubah"]//input[@name="' . config('Security')->tokenName . '"]')->length);
+        // Bilah simpan menempel (F18-06): formulir bertanda, satu bilah di luarnya.
+        $this->assertSame(1, $xpath->query('//form[@id="formulir-ubah"][@data-formulir-simpan]')->length);
+        $this->assertSame(1, $xpath->query('//div[@data-bilah-simpan][@hidden][not(ancestor::form)]')->length);
+        $this->assertStringContainsString('bilah-simpan:tersimpan', (string) file_get_contents(FCPATH . 'aset/js/admin-ubah-pendaftaran.js'));
     }
 
     public function testNomorDanKelompokUmurYangSudahDitutupTetapTampilBernama(): void
