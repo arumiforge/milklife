@@ -75,7 +75,7 @@ final class PercobaanTrilombaTest extends UjiBasisData
         $this->assertSame(1, $x->query('//li[@data-kartu-wasit="' . $a . '"]//*[@data-poin-komponen="0"]')->length);
         $this->assertSame(0, $x->query('//li[@data-kartu-wasit]//input[@data-isian-wasit="komponen"]')->length);
         $this->assertSame(1, $x->query('//li[@data-kartu-wasit="' . $a . '"]//select[contains(@name, "[keterangan]")]/option[@value="NM"]')->length);
-        $this->assertStringContainsString('tiap percobaan dan peringkat', (string) $x->query('//section[@aria-labelledby="judul-babak-wasit"]')->item(0)?->textContent);
+        $this->assertStringContainsString('tiap percobaan dan peringkat', (string) $x->query('//aside[@id="kolom-kanan"]//*[@data-panduan]')->item(0)?->textContent);
 
         // Terbaik 3,55 = 500 poin; semua X = NM; 3,10 di antara dua baris = 400 poin.
         $jawab = $this->simpan($babak, [

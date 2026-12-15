@@ -25,18 +25,26 @@ $terbatas = SesiAdmin::terbatas();
 
 <?= $this->section('daftar') ?>ya<?= $this->endSection() ?>
 
+<?php // Teks bantuan di Panduan kolom kanan (F18-05, K388 butir 5). ?>
+<?= $this->section('kanan_panduan') ?>
+<?= komponen('panduan', ['bagian' => [
+    ['judul' => 'Cara memakai', 'isi' => '<p>' . esc('Pilih babak, lalu isi hasil tiap heat dari lembar wasit. Foto lembar juri heat itu ada di halaman yang sama.') . '</p>'],
+    ['judul' => 'Menerbitkan hasil', 'isi' => '<p>' . esc($terbatas ? 'Penerbitan hasil diurus admin panitia.' : 'Hasil tampil di halaman publik setelah Anda menekan Terbitkan di Hasil lomba.') . '</p>'],
+]]) ?>
+<?= $this->endSection() ?>
+
+<?php if (! $terbatas) : ?>
+<?= $this->section('kanan_tautan') ?>
+<?php // ikon-sprite: clipboard-pen trophy ?>
+<?= komponen('daftar_tautan', ['butir' => [
+    ['label' => 'Hasil lomba', 'href' => site_url('admin/hasil'), 'ikon' => 'trophy'],
+    ['label' => 'Lembar juri', 'href' => site_url('admin/juri'), 'ikon' => 'clipboard-pen'],
+]]) ?>
+<?= $this->endSection() ?>
+<?php endif ?>
+
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
-    <p class="text-sm text-gray-700">
-        Pilih babak, lalu isi hasil tiap heat dari lembar wasit. Foto lembar juri heat itu ada di halaman yang sama.
-        <?php if (! $terbatas) : ?>
-            Hasil tampil di halaman publik setelah Anda menekan Terbitkan di
-            <a href="<?= site_url('admin/hasil') ?>" class="font-semibold text-primary-700 underline">Hasil lomba</a>.
-        <?php else : ?>
-            Penerbitan hasil diurus admin panitia.
-        <?php endif ?>
-    </p>
-
     <?php if (! $adaBabak && $terbatas) : ?>
         <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'calendar-x', 'judul' => 'Belum ada babak', 'teks' => 'Admin panitia belum menyiapkan babak lomba. Muat ulang halaman ini nanti.']) ?>
     <?php elseif (! $adaBabak) : ?>

@@ -61,6 +61,16 @@ $istilah  = ['babak' => Istilah::babak($babak['nama'])] + Istilah::nomor($nomor)
 
 <?= $this->section('jejak') ?><?= view('admin/_jejak_tw', ['jejak' => [['label' => 'Lembar juri', 'alamat' => 'admin/juri'], ['label' => $istilah['nama'] . ' ' . $istilah['kelompok_umur']], ['label' => $istilah['babak']]]], ['saveData' => false]) ?><?= $this->endSection() ?>
 
+<?php // Teks bantuan di Panduan kolom kanan (F18-05, K388 butir 5); di bawah 1280 px dibuka dari tombol Panduan di kepala. ?>
+<?= $this->section('kanan_panduan') ?>
+<?= komponen('panduan', ['bagian' => [
+    ['judul' => 'Cara memakai', 'isi' => '<p data-petunjuk-juri>' . ($satu
+        ? esc('Setelah lomba selesai, pilih atau ambil foto lembar juri di halaman ini, lalu tekan Unggah foto. Pastikan seluruh lembar terlihat jelas. Boleh lebih dari satu foto, misalnya bila lembarnya lebih dari satu halaman.')
+        : esc('Setelah ' . $bagian . ' selesai, buka ' . $bagian . '-nya, pilih atau ambil foto lembar juri, lalu tekan Unggah foto. Pastikan seluruh lembar terlihat jelas. Boleh lebih dari satu foto per ' . $bagian . '.')) . '</p>'],
+    ['judul' => 'Hasil lomba', 'isi' => '<p>' . esc('Juri tidak mengisi hasil di sini. Hasil diisi dari lembar wasit di Isian wasit.') . '</p>'],
+]]) ?>
+<?= $this->endSection() ?>
+
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4" data-lembar-juri>
 
@@ -69,15 +79,6 @@ $istilah  = ['babak' => Istilah::babak($babak['nama'])] + Istilah::nomor($nomor)
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-babak-juri">
         <h2 id="judul-babak-juri" class="text-lg font-bold break-words text-gray-900"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc($istilah['nama']) ?> <?= esc($istilah['kelompok_umur']) ?> · <?= esc($istilah['babak']) ?></h2>
         <p class="text-sm text-gray-600"><?= $jadwal === '' ? 'Jadwal menyusul' : esc($jadwal) ?> · <?= $babak['peserta'] ?> <?= $beregu ? 'regu' : 'peserta' ?></p>
-        <p class="mt-2 text-sm text-gray-700" data-petunjuk-juri>
-            <?php if ($satu) : ?>
-                Setelah lomba selesai, pilih atau ambil foto lembar juri di bawah, lalu tekan <span class="font-semibold">Unggah foto</span>.
-                Pastikan seluruh lembar terlihat jelas. Boleh lebih dari satu foto, misalnya bila lembarnya lebih dari satu halaman.
-            <?php else : ?>
-                Setelah <?= esc($bagian) ?> selesai, buka <?= esc($bagian) ?>-nya di bawah, pilih atau ambil foto lembar juri, lalu tekan <span class="font-semibold">Unggah foto</span>.
-                Pastikan seluruh lembar terlihat jelas. Boleh lebih dari satu foto per <?= esc($bagian) ?>.
-            <?php endif ?>
-        </p>
         <div class="mt-3 flex flex-wrap gap-2">
             <?php if ($babak['dibagi'] > 0) : ?>
                 <?= komponen('tombol_pdf', ['href' => site_url('admin/juri/babak/' . $babak['id'] . '/pdf'), 'tombol' => ['label' => 'Cetak lembar juri', 'varian' => 'kedua', 'ikon' => 'printer', 'atribut' => ['target' => '_blank', 'rel' => 'noopener', 'data-cetak-lembar' => '1']]]) ?>

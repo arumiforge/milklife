@@ -286,6 +286,79 @@ final class KomponenTampilanTest extends CIUnitTestCase
         $this->assertSame('true', $this->xpathDari(komponen('tab', ['label' => 'x', 'kini' => 'true', 'butir' => [['label' => 'A', 'href' => '/a', 'aktif' => true]]]))->query('//a')->item(0)?->getAttribute('aria-current'));
     }
 
+    /**
+     * Tiga tingkat navigasi (F18-05, K389): tab bergaris bawah, pil, segmen.
+     * Bawaan mengikuti susunan, jadi halaman lama tetap jalan.
+     */
+    public function testTabTigaTingkat(): void
+    {
+        $butir = [['label' => 'A', 'href' => '/a', 'aktif' => true], ['label' => 'B', 'href' => '/b']];
+
+        $garis = $this->xpathDari(komponen('tab', ['label' => 'x', 'butir' => $butir]));
+        $this->assertSame('garis', $garis->query('//nav')->item(0)?->getAttribute('data-gaya-tab'));
+        $this->assertStringContainsString('border-b-2', $garis->query('//a[@aria-current="page"]')->item(0)?->getAttribute('class') ?? '');
+        $this->assertStringNotContainsString('bg-primary-700', $garis->query('//a[@aria-current="page"]')->item(0)?->getAttribute('class') ?? '');
+
+        foreach ([['susun' => 'lipat'], ['susun' => 'geser_lipat'], ['gaya' => 'pil']] as $pilihan) {
+            $pil = $this->xpathDari(komponen('tab', ['label' => 'x', 'butir' => $butir] + $pilihan));
+            $this->assertSame('pil', $pil->query('//nav')->item(0)?->getAttribute('data-gaya-tab'), json_encode($pilihan));
+            $this->assertStringContainsString('bg-primary-700', $pil->query('//a[@aria-current="page"]')->item(0)?->getAttribute('class') ?? '');
+        }
+
+        $segmen = $this->xpathDari(komponen('segmen', ['label' => 'Saring status', 'butir' => [
+            ['label' => 'Semua', 'href' => '/r?status=', 'aktif' => true, 'angka' => 42],
+            ['label' => 'Lunas', 'href' => '/r?status=lunas'],
+            ['label' => 'Menunggu'],
+        ]]));
+        $this->assertSame(1, $segmen->query('//div[@role="group"][@aria-label="Saring status"][@data-segmen]')->length);
+        $this->assertSame(['true', ''], array_map(static fn (DOMElement $a): string => $a->getAttribute('aria-current'), iterator_to_array($segmen->query('//a'))));
+        $this->assertSame('42', trim((string) $segmen->query('//a[1]/span')->item(0)?->textContent));
+        $this->assertSame('false', $segmen->query('//button[@type="button"]')->item(0)?->getAttribute('aria-pressed'));
+    }
+
+    /**
+     * Kolom kanan (F18-05, K388): empat slot berurutan, slot kosong tidak
+     * tampil, tanpa isi tidak ada kolom sama sekali.
+     */
+    public function testKolomKananEmpatSlot(): void
+    {
+        $this->assertSame('', trim(komponen('kolom_kanan', ['slot' => ['submenu' => '', 'panduan' => '  ']])));
+
+        $xpath = $this->xpathDari(komponen('kolom_kanan', ['slot' => [
+            'tautan'  => komponen('daftar_tautan', ['butir' => [['label' => 'Akun', 'href' => '/akun', 'ikon' => 'user-cog'], ['label' => 'Depan', 'href' => '/', 'luar' => true]]]),
+            'panduan' => komponen('panduan', ['bagian' => [['judul' => 'Halaman ini', 'isi' => '<p>Bantuan.</p>']]]),
+            'submenu' => komponen('submenu', ['label' => 'Navigasi contoh', 'kelompok' => [['judul' => 'Kelompok', 'butir' => [['label' => 'Satu', 'href' => '/satu', 'aktif' => true], ['label' => 'Dua', 'href' => '/dua']]]]]),
+            'lain'    => '<p>abaikan</p>',
+        ]]));
+
+        $kanan = $xpath->query('//aside[@id="kolom-kanan"][@data-kolom-kanan]')->item(0);
+        $this->assertNotNull($kanan);
+        $this->assertSame(['submenu', 'panduan', 'tautan'], array_map(static fn (DOMElement $d): string => $d->getAttribute('data-slot-kanan'), iterator_to_array($xpath->query('//details[@open]'))));
+        $this->assertSame('kanan-panduan', $xpath->query('//details[@data-slot-kanan="panduan"]')->item(0)?->getAttribute('id'));
+        $this->assertSame(1, $xpath->query('//button[@data-tutup-kanan]//*[@aria-label="Tutup kolom kanan"]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@aria-label="Navigasi contoh"]//a[@aria-current="page"][@href="/satu"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-panduan]//h3[.="Halaman ini"]')->length);
+        $this->assertSame('_blank', $xpath->query('//*[@data-daftar-tautan]//a[@href="/"]')->item(0)?->getAttribute('target'));
+        $this->assertStringNotContainsString('abaikan', $kanan->textContent);
+    }
+
+    /**
+     * Laci umum (F18-05): dialog tersembunyi berjudul, tombol tutup, kaki pilihan.
+     */
+    public function testLaci(): void
+    {
+        $xpath = $this->xpathDari(komponen('laci', ['id' => 'laci-uji', 'judul' => 'Impor <Excel>', 'isi' => '<p>Isi</p>', 'kaki' => '<button type="submit">Impor</button>']));
+        $laci  = $xpath->query('//div[@id="laci-uji"][@role="dialog"][@aria-modal="true"][@hidden][@data-laci]')->item(0);
+
+        $this->assertNotNull($laci);
+        $this->assertSame('Impor <Excel>', $xpath->query('//*[@id=' . "'" . 'laci-uji-judul' . "'" . ']')->item(0)?->textContent);
+        $this->assertSame('laci-uji-judul', $laci->getAttribute('aria-labelledby'));
+        $this->assertSame(1, $xpath->query('//button[@data-tutup-laci]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-laci-isi]/p')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-laci-kaki]/button')->length);
+        $this->assertSame(0, $this->xpathDari(komponen('laci', ['id' => 'l', 'judul' => 'L']))->query('//*[@data-laci-kaki]')->length);
+    }
+
     public function testKelasFormulirPanelSeragam(): void
     {
         $this->assertStringContainsString('min-h-11', kelas_isian());

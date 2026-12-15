@@ -68,10 +68,40 @@ final class AkunAdminTest extends UjiBasisData
     {
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/akun', $this->sesi()));
 
-        $this->assertSame(1, $xpath->query('//nav[@aria-label="Navigasi pengaturan"]//a[@aria-current="page" and contains(., "Akun")]')->length);
+        // Sub menu Pengaturan di kolom kanan, bukan pil di atas isi (F18-05, K388, K389).
+        $this->assertSame(1, $xpath->query('//aside[@id="kolom-kanan"]//details[@data-slot-kanan="submenu"]//nav[@aria-label="Navigasi pengaturan"]//a[@aria-current="page" and contains(., "Akun")]')->length);
+        $this->assertSame(0, $xpath->query('//main//nav[@aria-label="Navigasi pengaturan"]')->length);
         // Sidebar: Akun anggota Pengaturan, jadi butir Pengaturan menyala (F15-37).
         $this->assertSame(1, $xpath->query('//nav[@data-menu-admin="samping"]//a[not(@data-menu-anak)][@aria-current="page"][@data-menu-tautan="admin/pengaturan"]')->length);
         $this->assertSame(1, $xpath->query('//nav[@data-menu-admin="samping"]//a[@data-menu-anak][@data-menu-tautan="admin/akun"]')->length);
+    }
+
+    /**
+     * Akun halaman contoh kolom kanan (F18-05, K388): empat slot berurutan,
+     * tiga kolom di layar lebar, tombol laci di kepala halaman, dan teks
+     * bantuan pindah ke Panduan.
+     */
+    public function testKolomKananDanPanduan(): void
+    {
+        $hasil = $this->bukaSebagaiAdmin('admin/akun', $this->sesi());
+        $xpath = $this->xpathDari($hasil);
+
+        $kanan = $xpath->query('//*[@data-isi-admin]/*[@data-tiga-kolom]/aside[@id="kolom-kanan"]')->item(0);
+        $this->assertNotNull($kanan, 'Kolom kanan bersebelahan dengan <main>.');
+        $this->assertSame(1, $xpath->query('//*[@data-tiga-kolom]/main[@id="isi"]')->length);
+        $this->assertSame(['submenu', 'panduan', 'ringkasan', 'tautan'], array_map(static fn (DOMElement $d): string => $d->getAttribute('data-slot-kanan'), iterator_to_array($xpath->query('.//details[@data-slot-kanan]', $kanan))));
+
+        // Kepala halaman: tombol laci di bawah 1280 px dan tombol lipat di layar lebar.
+        $kepala = $xpath->query('//header[@data-kepala-admin]')->item(0);
+        $this->assertSame(['submenu', 'panduan'], array_map(static fn (DOMElement $b): string => $b->getAttribute('data-buka-kanan'), iterator_to_array($xpath->query('.//button[@data-buka-kanan][@aria-controls="kolom-kanan"]', $kepala))));
+        $this->assertSame(1, $xpath->query('.//button[@data-lipat-kanan][@aria-controls="kolom-kanan"]', $kepala)->length);
+        $this->assertSame(1, $xpath->query('//head/script[@src="' . aset('js/kolom-kanan.js') . '"]')->length);
+
+        // Teks bantuan di Panduan, tidak lagi di atas kartu.
+        $panduan = $xpath->query('.//details[@data-slot-kanan="panduan"]', $kanan)->item(0);
+        $this->assertStringContainsString('hanya berlaku untuk akun Anda sendiri', $panduan->textContent);
+        $this->assertStringNotContainsString('hanya berlaku untuk akun Anda sendiri', $xpath->query('//main')->item(0)->textContent);
+        $this->assertStringContainsString('admin.uji', $xpath->query('.//details[@data-slot-kanan="ringkasan"]', $kanan)->item(0)->textContent);
     }
 
     public function testTertutupUntukYangBelumMasuk(): void

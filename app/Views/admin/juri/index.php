@@ -27,18 +27,26 @@ $terbatas = SesiAdmin::terbatas();
 
 <?= $this->section('daftar') ?>ya<?= $this->endSection() ?>
 
+<?php // Teks bantuan di Panduan kolom kanan (F18-05, K388 butir 5). ?>
+<?= $this->section('kanan_panduan') ?>
+<?= komponen('panduan', ['bagian' => [
+    ['judul' => 'Cara memakai', 'isi' => '<p>' . esc('Setelah heat selesai, pilih babaknya di daftar, lalu foto lembar juri yang sudah diisi. Satu heat boleh lebih dari satu foto.') . '</p>'],
+    ['judul' => 'Hasil lomba', 'isi' => '<p>' . esc($terbatas ? 'Hasil resmi diisi wasit atau admin panitia.' : 'Hasil diisi dari lembar wasit di Isian wasit.') . '</p>'],
+]]) ?>
+<?= $this->endSection() ?>
+
+<?php if (! $terbatas) : ?>
+<?= $this->section('kanan_tautan') ?>
+<?php // ikon-sprite: notebook-pen trophy ?>
+<?= komponen('daftar_tautan', ['butir' => [
+    ['label' => 'Isian wasit', 'href' => site_url('admin/wasit'), 'ikon' => 'notebook-pen'],
+    ['label' => 'Hasil lomba', 'href' => site_url('admin/hasil'), 'ikon' => 'trophy'],
+]]) ?>
+<?= $this->endSection() ?>
+<?php endif ?>
+
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
-    <p class="text-sm text-gray-700">
-        Setelah heat selesai, pilih babaknya di bawah, lalu foto lembar juri yang sudah diisi. Satu heat boleh lebih dari satu foto.
-        <?php if (! $terbatas) : ?>
-            Hasil diisi dari lembar wasit di
-            <a href="<?= site_url('admin/wasit') ?>" class="font-semibold text-primary-700 underline">Isian wasit</a>.
-        <?php else : ?>
-            Hasil resmi diisi wasit atau admin panitia.
-        <?php endif ?>
-    </p>
-
     <?php if (! $adaBabak && $terbatas) : ?>
         <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'calendar-x', 'judul' => 'Belum ada babak', 'teks' => 'Admin panitia belum menyiapkan babak lomba. Muat ulang halaman ini nanti.']) ?>
     <?php elseif (! $adaBabak) : ?>

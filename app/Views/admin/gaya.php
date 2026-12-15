@@ -4,6 +4,8 @@
  * semua potongan `app/Views/komponen/`, komponen interaktif Flowbite
  * (carousel berindikator, akordeon, tab, dropdown, tooltip, modal, laci), dan
  * contoh adegan Three.js. Untuk pemilik menilai gaya di staging.
+ * F18-05: navigasi tiga tingkat (tab garis, pil, segmen), laci, dan kolom
+ * kanan halaman ini sendiri sebagai contoh empat slot (K388, K389).
  *
  * @var CodeIgniter\View\View $this
  */
@@ -15,6 +17,7 @@ $palet = [
 ];
 
 // ikon-sprite: clipboard-check users school trophy medal timer calendar-days map-pin printer scan-qr-code circle-help phone download upload image search
+// ikon-sprite: palette type mouse-pointer-click panel-right text-cursor-input user-cog list-checks
 $ikonContoh = ['clipboard-check', 'users', 'school', 'trophy', 'medal', 'timer', 'calendar-days', 'map-pin', 'printer', 'scan-qr-code', 'circle-help', 'phone', 'download', 'upload', 'image', 'search'];
 
 $bagian = static fn (string $id, string $judul, string $keterangan): string => '<header class="mb-4"><h2 id="' . $id . '" class="text-xl font-bold text-gray-900">' . esc($judul) . '</h2><p class="text-sm text-gray-500">' . esc($keterangan) . '</p></header>';
@@ -213,6 +216,60 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
         <?= komponen('kosong', ['gambar' => 'gambar/keadaan/kosong-hasil.webp', 'ikon' => 'trophy', 'judul' => 'Hasil belum terbit', 'teks' => 'Hasil tampil di sini setelah panitia menerbitkannya. Coba buka lagi nanti.', 'aksi' => komponen('tombol', ['label' => 'Lihat jadwal', 'varian' => 'kedua', 'ikon' => 'calendar-days'])]) ?>
     </section>
 
+    <section aria-labelledby="navigasi-panel" class="space-y-4" data-katalog-navigasi>
+        <?= $bagian('navigasi-panel', 'Navigasi panel, kolom kanan, dan laci (F18-05)', 'Tiga tingkat navigasi berbeda gaya (K389): tab bergaris bawah untuk 2–5 halaman sekelompok di atas isi, pil untuk anak halaman di dalam isi, dan tombol segmen kecil untuk saringan. Daftar panjang pindah ke Sub menu kolom kanan. Teks bantuan halaman ditulis di Panduan kolom kanan; yang tetap di tempat hanya peringatan penting satu baris (K388).') ?>
+        <div class="space-y-5 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
+            <div>
+                <p class="mb-2 text-sm font-semibold text-gray-700">Tingkat 1: tab bergaris bawah · komponen('tab')</p>
+                <?= komponen('tab', ['label' => 'Contoh tab tingkat 1', 'butir' => [
+                    ['label' => 'Rekap', 'href' => '#navigasi-panel', 'aktif' => true],
+                    ['label' => 'Sekolah per KU', 'pendek' => 'Per KU', 'href' => '#navigasi-panel'],
+                    ['label' => 'Analitik', 'href' => '#navigasi-panel'],
+                ]]) ?>
+            </div>
+            <div>
+                <p class="mb-2 text-sm font-semibold text-gray-700">Tingkat 2: pil · komponen('tab', ['gaya' => 'pil'])</p>
+                <?= komponen('tab', ['label' => 'Contoh pil tingkat 2', 'gaya' => 'pil', 'susun' => 'lipat', 'atribut' => ['id' => 'tab-halaman-contoh'], 'butir' => [
+                    ['label' => 'Cetak BIB', 'ikon' => 'printer', 'href' => '#tab-halaman-contoh', 'aktif' => true],
+                    ['label' => 'Daftar peserta', 'ikon' => 'list-checks', 'href' => '#tab-halaman-contoh'],
+                ]]) ?>
+            </div>
+            <div>
+                <p class="mb-2 text-sm font-semibold text-gray-700">Tingkat 3: segmen di baris saringan · komponen('segmen')</p>
+                <?= komponen('segmen', ['label' => 'Contoh saringan status', 'butir' => [
+                    ['label' => 'Semua', 'angka' => 42, 'aktif' => true],
+                    ['label' => 'Lunas', 'angka' => 30],
+                    ['label' => 'Menunggu', 'angka' => 12],
+                ]]) ?>
+            </div>
+            <div>
+                <p class="mb-2 text-sm font-semibold text-gray-700">Peringatan penting tetap di tempat, satu baris berwarna</p>
+                <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => esc('5 nomor belum punya hasil Final terbit, jadi klasemen masih sementara.') . ' <a href="#kanan-panduan" class="font-semibold underline" data-buka-kanan-tautan="panduan">Lihat Panduan</a>']) ?>
+            </div>
+            <div>
+                <p class="mb-2 text-sm font-semibold text-gray-700">Laci dari kanan · komponen('laci'): formulir sekunder dan rincian baris</p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <?= komponen('tombol', ['label' => 'Impor Excel', 'varian' => 'kedua', 'ikon' => 'upload', 'atribut' => ['data-buka-laci' => 'laci-contoh', 'aria-controls' => 'laci-contoh', 'aria-expanded' => 'false']]) ?>
+                    <?= komponen('tombol', ['label' => 'Rincian Atlet Contoh Satu', 'varian' => 'hantu', 'ikon' => 'panel-right', 'atribut' => ['data-buka-laci' => 'laci-rincian-contoh', 'data-laci-templat' => 'templat-rincian-contoh', 'data-laci-judul' => 'Atlet Contoh Satu', 'aria-controls' => 'laci-rincian-contoh', 'aria-expanded' => 'false']]) ?>
+                </div>
+            </div>
+        </div>
+        <?= komponen('laci', [
+            'id'    => 'laci-contoh',
+            'judul' => 'Impor Excel',
+            'isi'   => '<div class="space-y-4 p-4 sm:p-5">' . komponen('isian', ['label' => 'Berkas Excel', 'nama' => 'contoh_berkas', 'tipe' => 'file', 'bantuan' => 'Satu berkas .xlsx, paling besar 5 MB.']) . '</div>',
+            'kaki'  => komponen('tombol', ['label' => 'Batal', 'varian' => 'kedua', 'atribut' => ['data-tutup-laci' => true]]) . komponen('tombol', ['label' => 'Impor', 'ikon' => 'upload', 'atribut' => ['data-tutup-laci' => true]]),
+        ]) ?>
+        <?= komponen('laci', ['id' => 'laci-rincian-contoh', 'judul' => 'Rincian atlet']) ?>
+        <template id="templat-rincian-contoh">
+            <dl class="divide-y divide-gray-100 p-4 text-sm sm:p-5">
+                <div class="flex justify-between gap-3 py-2"><dt class="text-gray-500">Sekolah</dt><dd class="font-semibold text-gray-900">SD Negeri Contoh 1</dd></div>
+                <div class="flex justify-between gap-3 py-2"><dt class="text-gray-500">Kelompok umur</dt><dd class="font-semibold text-gray-900">KU 10</dd></div>
+                <div class="flex justify-between gap-3 py-2"><dt class="text-gray-500">Nomor lomba</dt><dd class="font-semibold text-gray-900">Lari 60 m Putra</dd></div>
+            </dl>
+        </template>
+    </section>
+
     <section aria-labelledby="interaktif" class="space-y-6">
         <?= $bagian('interaktif', 'Komponen interaktif Flowbite', 'Carousel berindikator, akordeon, tab, dropdown, tooltip, modal.') ?>
 
@@ -253,11 +310,6 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
             <?php endforeach ?>
         </div>
 
-        <?= komponen('tab', ['label' => 'Contoh tab halaman', 'susun' => 'lipat', 'atribut' => ['id' => 'tab-halaman-contoh'], 'butir' => [
-            ['label' => 'Cetak BIB', 'ikon' => 'printer', 'href' => '#tab-halaman-contoh', 'aktif' => true],
-            ['label' => 'Daftar peserta', 'ikon' => 'list-checks', 'href' => '#tab-halaman-contoh'],
-        ]]) ?>
-
         <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut">
             <ul class="flex flex-wrap gap-1 text-sm font-semibold" id="tab-contoh" data-tabs-toggle="#tab-contoh-isi" data-tabs-active-classes="bg-primary-700 text-white" data-tabs-inactive-classes="text-gray-700 hover:bg-gray-100 hover:text-primary-700" role="tablist">
                 <?php foreach (['putra' => 'Putra', 'putri' => 'Putri'] as $kunci => $label) : ?>
@@ -288,6 +340,41 @@ $bagian = static fn (string $id, string $judul, string $keterangan): string => '
         ]) ?>
     </section>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('kanan_submenu') ?>
+<?= komponen('submenu', ['label' => 'Bagian katalog', 'kelompok' => [
+    ['judul' => 'Dasar', 'butir' => [
+        ['label' => 'Warna', 'href' => '#palet', 'ikon' => 'palette'],
+        ['label' => 'Huruf', 'href' => '#huruf', 'ikon' => 'type'],
+        ['label' => 'Tombol', 'href' => '#tombol', 'ikon' => 'mouse-pointer-click'],
+    ]],
+    ['judul' => 'Panel', 'butir' => [
+        ['label' => 'Navigasi, kolom kanan, laci', 'href' => '#navigasi-panel', 'ikon' => 'panel-right', 'aktif' => true],
+        ['label' => 'Formulir', 'href' => '#formulir', 'ikon' => 'text-cursor-input'],
+    ]],
+]]) ?>
+<?= $this->endSection() ?>
+
+<?= $this->section('kanan_panduan') ?>
+<?= komponen('panduan', ['bagian' => [
+    ['judul' => 'Kolom kanan', 'isi' => '<p>' . esc('Isi dari atas: Menu bagian ini, Panduan, Ringkasan dan keadaan, Tautan terkait dan unduhan. Bagian kosong tidak tampil. Mulai 1280 px kolom ini menempel di samping isi dan bisa dilipat; di layar lebih kecil dibuka tombol di kepala halaman.') . '</p>'],
+    ['judul' => 'Teks bantuan', 'isi' => '<p>' . esc('Paragraf penjelasan, aturan, dan cara mengisi ditulis di sini. Di isi halaman cukup peringatan penting satu baris dan satu baris keterangan di bawah label isian.') . '</p>'],
+]]) ?>
+<?= $this->endSection() ?>
+
+<?= $this->section('kanan_ringkasan') ?>
+<dl class="grid grid-cols-2 gap-2 px-2 text-sm">
+    <div class="rounded-lg border border-gray-200 bg-white p-2.5"><dt class="text-xs text-gray-500">Komponen</dt><dd class="font-semibold text-gray-900">Contoh</dd></div>
+    <div class="rounded-lg border border-gray-200 bg-white p-2.5"><dt class="text-xs text-gray-500">Keadaan</dt><dd class="font-semibold text-gray-900">Siap</dd></div>
+</dl>
+<?= $this->endSection() ?>
+
+<?= $this->section('kanan_tautan') ?>
+<?= komponen('daftar_tautan', ['butir' => [
+    ['label' => 'Akun', 'href' => site_url('admin/akun'), 'ikon' => 'user-cog'],
+    ['html' => komponen('menu_unduh', ['butir' => [['jenis' => 'pdf', 'href' => '#tombol'], ['jenis' => 'excel', 'href' => '#tombol']]])],
+]]) ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>

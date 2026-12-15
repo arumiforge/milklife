@@ -2,8 +2,8 @@
  * Panel admin ringkas (F11-10, K174 butir 4, 6, 7). Dimuat
  * `tata_letak/admin_tw.php` di semua halaman admin.
  *
- * 1. Teks panjang: isi sel tabel (`main td`) dan paragraf di kartu admin
- *    (`main .shadow-lembut p`) yang lebih dari dua baris dipotong (kelas
+ * 1. Teks panjang: isi sel tabel (`main td`) dan paragraf di kartu data
+ *    (`main [data-kartu-data] p`) yang lebih dari dua baris dipotong (kelas
  *    `teks-ringkas`, blok F11-10 `masukan.css`) dan diberi tombol
  *    "Selengkapnya" yang menampilkan teks penuh ("Lebih sedikit" memotong
  *    lagi). Teks tetap utuh di DOM, jadi pembaca layar membaca semuanya.
@@ -12,6 +12,9 @@
  *    yang bertanda `data-tanpa-ringkas` (atau di dalamnya). Baris yang muncul
  *    belakangan (DataTables, paginasi) ikut diperiksa lewat MutationObserver;
  *    saat lebar layar berubah, perlu tidaknya tombol dihitung ulang.
+ *    Paragraf penjelasan tidak dipotong (F18-05, K388 butir 4): teks bantuan
+ *    pindah ke Panduan di kolom kanan (`komponen('panduan')`), jadi
+ *    Selengkapnya hanya untuk isi data di sel tabel dan kartu data.
  *
  * 2. Tombol aksi di ponsel: di dalam `[data-tombol-aksi]` teks tombol
  *    dibungkus `.label-tombol-aksi`; di bawah 640 piksel CSS menyusunnya tiga
@@ -61,7 +64,7 @@
 
     function calon() {
         var hasil = [];
-        Array.prototype.forEach.call(isi.querySelectorAll('td, .shadow-lembut p'), function (el) {
+        Array.prototype.forEach.call(isi.querySelectorAll('td, [data-kartu-data] p'), function (el) {
             if (el.hasAttribute('data-ringkas') || el.closest(LEWATI) || el.querySelector(BERISI_KENDALI) || (el.tagName === 'P' && el.closest('form'))) {
                 return;
             }

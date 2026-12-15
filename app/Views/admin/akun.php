@@ -13,6 +13,11 @@
  * (`admin/_galat_isian_tw`) tampil di atas formulir yang bersangkutan saja.
  * Kotak kata sandi tidak pernah diisi ulang.
  *
+ * Kolom kanan (F18-05, K388; halaman contoh pertama): Sub menu Pengaturan
+ * (`admin/pengaturan/_submenu`, hanya akun admin), Panduan (teks bantuan
+ * yang dulu di atas kartu), Ringkasan akun, dan Tautan terkait. Di bawah
+ * 1280 px kolom kanan dibuka tombol di kepala halaman sebagai laci.
+ *
  * @var CodeIgniter\View\View  $this
  * @var array<string, mixed>   $admin      baris admin yang sedang masuk
  * @var array<string, string>  $isianAkun  nilai kotak nama dan nama pengguna
@@ -23,7 +28,8 @@
 use App\Libraries\SesiAdmin;
 use App\Models\AdminModel;
 
-$juri = AdminModel::terbatas($admin['peran'] ?? AdminModel::PERAN_ADMIN);
+$juri  = AdminModel::terbatas($admin['peran'] ?? AdminModel::PERAN_ADMIN);
+$peran = ['juri' => 'Juri', 'wasit' => 'Wasit'][$admin['peran'] ?? ''] ?? 'Admin';
 
 $kotakSandi = [
     'sandi_saat_ini' => ['Kata sandi saat ini', 'current-password', 'Kata sandi yang Anda pakai untuk masuk sekarang.'],
@@ -64,25 +70,9 @@ $pesan   = static fn (string $kotak, array $galat): string => isset($galat[$kota
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
-    <?php if (! SesiAdmin::terbatas()) : ?>
-        <?= $this->include('admin/pengaturan/_navigasi') ?>
-    <?php endif ?>
-
-    <p class="text-gray-700">
-        Perubahan di halaman ini hanya berlaku untuk akun Anda sendiri.
-    </p>
-
-    <div class="grid gap-4 xl:grid-cols-2 xl:items-start">
+    <div class="grid gap-4 2xl:grid-cols-2 2xl:items-start">
         <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-data-akun">
-            <div>
-                <?php if ($juri) : ?>
-                    <h2 id="judul-data-akun" class="text-lg font-bold text-gray-900">Nama</h2>
-                    <p class="mt-1 text-sm text-gray-600">Nama tampil di kepala panel dan di riwayat tindakan.</p>
-                <?php else : ?>
-                    <h2 id="judul-data-akun" class="text-lg font-bold text-gray-900">Nama dan nama pengguna</h2>
-                    <p class="mt-1 text-sm text-gray-600">Nama tampil di kepala panel admin. Nama pengguna dipakai untuk masuk.</p>
-                <?php endif ?>
-            </div>
+            <h2 id="judul-data-akun" class="text-lg font-bold text-gray-900"><?= $juri ? 'Nama' : 'Nama dan nama pengguna' ?></h2>
 
             <?= view('admin/_galat_isian_tw', ['galat' => $galatAkun], ['saveData' => false]) ?>
 
@@ -128,10 +118,7 @@ $pesan   = static fn (string $kotak, array $galat): string => isset($galat[$kota
         </section>
 
         <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-kata-sandi">
-            <div>
-                <h2 id="judul-kata-sandi" class="text-lg font-bold text-gray-900">Kata sandi</h2>
-                <p class="mt-1 text-sm text-gray-600">Setelah diganti, Anda tetap masuk di perangkat ini. Perangkat lain yang masuk dengan akun ini akan diminta masuk lagi.</p>
-            </div>
+            <h2 id="judul-kata-sandi" class="text-lg font-bold text-gray-900">Kata sandi</h2>
 
             <?= view('admin/_galat_isian_tw', ['galat' => $galatSandi], ['saveData' => false]) ?>
 
@@ -160,4 +147,37 @@ $pesan   = static fn (string $kotak, array $galat): string => isset($galat[$kota
         </section>
     </div>
 </div>
+<?= $this->endSection() ?>
+
+<?php if (! SesiAdmin::terbatas()) : ?>
+<?= $this->section('kanan_submenu') ?>
+<?= $this->include('admin/pengaturan/_submenu') ?>
+<?= $this->endSection() ?>
+<?php endif ?>
+
+<?= $this->section('kanan_panduan') ?>
+<?= komponen('panduan', ['bagian' => array_values(array_filter([
+    ['judul' => 'Halaman ini', 'isi' => '<p>' . esc('Perubahan di halaman ini hanya berlaku untuk akun Anda sendiri.') . '</p>'],
+    $juri
+        ? ['judul' => 'Nama', 'isi' => '<p>' . esc('Nama tampil di kepala panel dan di riwayat tindakan. Nama pengguna untuk masuk diganti admin panitia.') . '</p>']
+        : ['judul' => 'Nama dan nama pengguna', 'isi' => '<p>' . esc('Nama tampil di kepala panel admin dan di riwayat tindakan. Nama pengguna dipakai untuk masuk.') . '</p><p class="mt-1">' . esc('Untuk mengganti nama pengguna, isi juga kata sandi yang Anda pakai sekarang.') . '</p>'],
+    ['judul' => 'Kata sandi', 'isi' => '<p>' . esc('Paling sedikit ' . AdminModel::SANDI_MINIMAL . ' karakter. Gabungkan huruf, angka, dan tanda baca supaya sulit ditebak.') . '</p><p class="mt-1">' . esc('Setelah diganti, Anda tetap masuk di perangkat ini. Perangkat lain yang masuk dengan akun ini akan diminta masuk lagi.') . '</p>'],
+    $juri ? null : ['judul' => 'Akun juri dan wasit', 'isi' => '<p>' . esc('Nama pengguna dan kata sandi juri dan wasit diatur di Pengaturan › Akun juri dan wasit.') . '</p>'],
+]))]) ?>
+<?= $this->endSection() ?>
+
+<?= $this->section('kanan_ringkasan') ?>
+<dl class="grid grid-cols-2 gap-2 px-2 text-sm" data-ringkasan-akun>
+    <div class="rounded-lg border border-gray-200 bg-white p-2.5"><dt class="text-xs text-gray-500">Peran</dt><dd class="font-semibold text-gray-900"><?= esc($peran) ?></dd></div>
+    <div class="min-w-0 rounded-lg border border-gray-200 bg-white p-2.5"><dt class="text-xs text-gray-500">Nama pengguna</dt><dd class="truncate font-mono font-semibold text-gray-900"><?= esc((string) $admin['nama_pengguna']) ?></dd></div>
+</dl>
+<?= $this->endSection() ?>
+
+<?= $this->section('kanan_tautan') ?>
+<?php // ikon-sprite: clipboard-pen link globe ?>
+<?= komponen('daftar_tautan', ['butir' => array_values(array_filter([
+    $juri ? null : ['label' => 'Akun juri dan wasit', 'href' => site_url('admin/pengaturan/akun-juri'), 'ikon' => 'clipboard-pen'],
+    $juri ? null : ['label' => 'Tautan masuk', 'href' => site_url('admin/pengaturan/tautan-masuk'), 'ikon' => 'link'],
+    ['label' => 'Lihat halaman depan', 'href' => site_url('/'), 'ikon' => 'globe', 'luar' => true],
+]))]) ?>
 <?= $this->endSection() ?>
