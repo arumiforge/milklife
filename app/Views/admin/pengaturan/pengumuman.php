@@ -229,9 +229,15 @@ $adaSimpan = $tersimpan['jalur'] !== '' && $tersimpan['media'] === $mediaKini;
                     </div>
                 <?php endif ?>
                 <label for="berkas_media" class="<?= $label ?>"><?= $adaSimpan ? 'Ganti berkas media' : 'Pilih berkas media' ?><?= $adaSimpan ? ' <span class="font-normal text-gray-500">(kosongkan bila tidak diganti)</span>' : '' ?></label>
-                <input type="file" class="block w-full max-w-xl cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 focus:outline-none focus:ring-4 focus:ring-primary-100 <?= isset($galat['berkas_media']) ? 'border-red-500 bg-red-50 text-red-900' : 'border-gray-300 bg-white text-gray-900' ?>" id="berkas_media" name="berkas_media"
-                    accept="<?= esc($terima[$mediaKini] ?? implode(',', $terima), 'attr') ?>" data-ukuran-maksimal="<?= (int) ($batas[$mediaKini] ?? max($batas)) ?>"<?= $uraian('berkas_media') ?>
-                    <?php foreach ($terima as $kode => $jenis) : ?> data-terima-<?= $kode ?>="<?= esc($jenis, 'attr') ?>" data-batas-<?= $kode ?>="<?= (int) $batas[$kode] ?>"<?php endforeach ?>>
+                <?php
+                $atributMedia = ['accept' => $terima[$mediaKini] ?? implode(',', $terima), 'data-ukuran-maksimal' => (int) ($batas[$mediaKini] ?? max($batas))];
+
+                foreach ($terima as $kode => $jenis) {
+                    $atributMedia['data-terima-' . $kode] = $jenis;
+                    $atributMedia['data-batas-' . $kode]  = (int) $batas[$kode];
+                }
+                ?>
+                <?= komponen('pilih_berkas', ['id' => 'berkas_media', 'nama' => 'berkas_media', 'kelas' => 'max-w-xl', 'atribut' => $atributMedia, 'atributHtml' => $uraian('berkas_media')]) ?>
                 <div id="berkas_media-bantuan" class="<?= $bantuan ?>">
                     <p data-media-bagian="gambar">Gambar JPG, PNG, atau WEBP sampai <?= esc($ukuran('gambar')) ?>. Gambar dikecilkan otomatis menjadi paling besar <?= esc(Unggahan::ukuranTeks(Unggahan::BATAS_GAMBAR)) ?>.</p>
                     <p data-media-bagian="berkas">Berkas PDF, JPG, atau PNG sampai <?= esc($ukuran('berkas')) ?>. Pengunjung bisa melihat dan mengunduhnya.</p>

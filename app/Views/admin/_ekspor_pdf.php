@@ -29,7 +29,7 @@ $sel = static function (array $kolom, mixed $nilai): string {
 
     return match ($kolom['jenis']) {
         'rupiah' => '<td class="angka">' . esc(rupiah((int) $nilai)) . '</td>',
-        'angka'  => is_numeric($nilai) ? '<td class="angka">' . number_format((float) $nilai, 0, ',', '.') . '</td>' : '<td class="angka">' . esc((string) $nilai) . '</td>',
+        'angka'  => is_numeric($nilai) ? '<td class="angka">' . angka((float) $nilai, 0) . '</td>' : '<td class="angka">' . esc((string) $nilai) . '</td>',
         default  => '<td>' . esc(is_scalar($nilai) ? (string) $nilai : '') . '</td>',
     };
 };

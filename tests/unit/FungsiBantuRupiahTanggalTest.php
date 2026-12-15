@@ -4,7 +4,7 @@ use CodeIgniter\I18n\Time;
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
- * Fungsi `rupiah()`, `angka_rupiah()`, `tanggal_id()`, dan
+ * Fungsi `rupiah()`, `angka()`, `angka_rupiah()`, `tanggal_id()`, dan
  * `rentang_tanggal_id()` di `app/Helpers/aplikasi_helper.php` (F2-01).
  *
  * @internal
@@ -29,6 +29,23 @@ final class FungsiBantuRupiahTanggalTest extends CIUnitTestCase
         $this->assertSame('', rupiah(''));
         $this->assertSame('', rupiah('12,5'));
         $this->assertSame('', rupiah('abc'));
+    }
+
+    public function testAngkaBertitikRibuan(): void
+    {
+        $this->assertSame('1.641', angka(1641));
+        $this->assertSame('0', angka(0));
+        $this->assertSame('1.234.567', angka(1234567));
+        $this->assertSame('-5.000', angka(-5000));
+        $this->assertSame('1.641', angka('1641'), 'Angka dari basis data.');
+        $this->assertSame('4,5', angka(4.5));
+        $this->assertSame('12', angka(12.0), 'Pecahan bulat tanpa koma.');
+        $this->assertSame('2,35', angka(2.345, 2));
+        $this->assertSame('1.234,5', angka('1234.5'));
+        $this->assertSame('0,0', angka(-0.04), 'Tanpa "-0,0".');
+        $this->assertSame('', angka(null));
+        $this->assertSame('', angka(''));
+        $this->assertSame('', angka('abc'));
     }
 
     public function testAngkaRupiahMembuangRpTitikDanSpasi(): void

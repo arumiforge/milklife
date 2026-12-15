@@ -79,7 +79,7 @@ $galatBaris = $galat === [] ? '' : ' aria-describedby="baris-galat"';
                     <?= csrf_field() ?>
                     <div>
                         <label for="berkas" class="<?= kelas_label() ?>">Berkas Excel</label>
-                        <input type="file" class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-gray-800 file:px-4 file:font-semibold file:text-white hover:file:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-primary-100" id="berkas" name="berkas" accept=".xlsx,.xls,.csv">
+                        <?= komponen('pilih_berkas', ['id' => 'berkas', 'nama' => 'berkas', 'atribut' => ['accept' => '.xlsx,.xls,.csv']]) ?>
                     </div>
                     <?= komponen('tombol', ['label' => 'Ganti dari Excel', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'upload']) ?>
                 </form>

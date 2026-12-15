@@ -59,7 +59,7 @@ final class UrutkanNomorDada
     /**
      * Keadaan sekarang untuk halaman panel, tanpa mengubah apa pun.
      *
-     * @return array{atlet: int, sekolah: int, menunggu_bernomor: int, per_kelompok_umur: list<array{nama: string, atlet: int, awalan: string, cukup: bool}>, diurutkan_pada: string|null, diurutkan_oleh: string|null, cadangan: int, cadangan_dipakai: int, khusus: int}
+     * @return array{atlet: int, sekolah: int, menunggu_bernomor: int, per_kelompok_umur: list<array{nama: string, atlet: int, awalan: string, cukup: bool}>, diurutkan_pada: string|null, diurutkan_oleh: string|null, cadangan: int, cadangan_dipakai: int, khusus: int, terkunci: string|null}
      */
     public function ringkasan(): array
     {
@@ -72,6 +72,7 @@ final class UrutkanNomorDada
         }
 
         $daftar   = [];
+        $khusus   = $this->db->table('bib_khusus')->countAllResults();
         $hitung   = $this->db->query('SELECT COUNT(*) AS jumlah, COALESCE(SUM(dipakai_pada IS NOT NULL), 0) AS dipakai FROM bib_cadangan')->getRowArray() ?? [];
         $cadangan = [(int) ($hitung['jumlah'] ?? 0), (int) ($hitung['dipakai'] ?? 0)];
 
@@ -102,8 +103,37 @@ final class UrutkanNomorDada
             'diurutkan_oleh'    => self::olehTerakhir(),
             'cadangan'          => $cadangan[0],
             'cadangan_dipakai'  => $cadangan[1],
-            'khusus'            => $this->db->table('bib_khusus')->countAllResults(),
+            'khusus'            => $khusus,
+            'terkunci'          => self::alasanTerkunci($cadangan[1], $khusus),
         ];
+    }
+
+    /**
+     * Alasan satu baris mengapa urutkan ulang pasti ditolak (K390 butir 5),
+     * atau `null` bila bisa diurutkan. Dipakai halaman Urutkan BIB dan Atlet
+     * untuk mematikan tombolnya; `urutkan()` tetap menolak sendiri.
+     */
+    public function terkunci(): ?string
+    {
+        $dipakai = (int) ($this->db->query('SELECT COUNT(*) AS jumlah FROM bib_cadangan WHERE dipakai_pada IS NOT NULL')->getRow()->jumlah ?? 0);
+
+        return self::alasanTerkunci($dipakai, $this->db->table('bib_khusus')->countAllResults());
+    }
+
+    /**
+     * Urutan alasan sama dengan penolakan `urutkan()`: BIB khusus lebih dulu.
+     */
+    public static function alasanTerkunci(int $cadanganDipakai, int $khusus): ?string
+    {
+        if ($khusus > 0) {
+            return 'BIB terkunci karena ada ' . angka($khusus) . ' BIB khusus. Hapus dulu BIB khususnya bila memang perlu mengurutkan ulang.';
+        }
+
+        if ($cadanganDipakai > 0) {
+            return 'BIB terkunci karena ' . angka($cadanganDipakai) . ' BIB cadangan sudah dipakai atlet.';
+        }
+
+        return null;
     }
 
     /**

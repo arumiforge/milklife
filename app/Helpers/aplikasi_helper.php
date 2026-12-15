@@ -159,6 +159,44 @@ if (! function_exists('rupiah')) {
     }
 }
 
+if (! function_exists('angka')) {
+    /**
+     * Angka bertitik ribuan dan berkoma desimal untuk semua angka panel (K394): `1.641`.
+     *
+     *     angka(1641);       // '1.641'
+     *     angka('1641');     // '1.641' (angka dari basis data)
+     *     angka(4.5);        // '4,5'
+     *     angka(12.0);       // '12'
+     *     angka(2.345, 2);   // '2,35'
+     *     angka(null);       // ''
+     *
+     * Tanpa `$desimal`, bilangan bulat tanpa koma dan pecahan satu angka di
+     * belakang koma. Nilai kosong atau bukan angka menghasilkan `''`.
+     */
+    function angka(int|float|string|null $nilai, ?int $desimal = null): string
+    {
+        if (is_string($nilai)) {
+            $nilai = trim($nilai);
+
+            if (! is_numeric($nilai)) {
+                return '';
+            }
+
+            $nilai = str_contains($nilai, '.') || stripos($nilai, 'e') !== false ? (float) $nilai : (int) $nilai;
+        }
+
+        if ($nilai === null) {
+            return '';
+        }
+
+        $desimal ??= is_float($nilai) && floor($nilai) !== $nilai ? 1 : 0;
+        $teks = number_format($nilai, max(0, $desimal), ',', '.');
+
+        // number_format(-0.04, 1) menulis "-0,0".
+        return preg_match('/^-[0,]+$/', $teks) === 1 ? substr($teks, 1) : $teks;
+    }
+}
+
 if (! function_exists('angka_rupiah')) {
     /**
      * Ubah isian uang dari formulir menjadi bilangan bulat rupiah.

@@ -48,6 +48,10 @@
             // Berkas yang sudah dipilih untuk jenis lain dilepas.
             if (kotak) {
                 kotak.value = '';
+
+                if (window.PilihBerkas) {
+                    window.PilihBerkas.segarkan(kotak);
+                }
             }
 
             atur();

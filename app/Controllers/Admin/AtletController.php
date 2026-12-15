@@ -79,6 +79,7 @@ class AtletController extends BaseController
             'jenisKelamin'  => DataPendaftaran::JENIS_KELAMIN,
             'kabupaten'     => Kabupaten::semua(),
             'diurutkanPada' => UrutkanNomorDada::waktuTerakhir(),
+            'bibTerkunci'   => (new UrutkanNomorDada())->terkunci(),
         ]);
     }
 

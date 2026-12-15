@@ -77,7 +77,7 @@ $angka = static fn (string $kunci, string $label, string $bantuan): string => ko
                 <?php endif ?>
             </div>
             <p class="mt-3 text-sm text-gray-600" data-keadaan-asisten>
-                Hari ini: <?= number_format($hariIni['pesan'], 0, ',', '.') ?> pertanyaan, <?= number_format($hariIni['pesan_ai'], 0, ',', '.') ?> dijawab lengkap.
+                Hari ini: <?= angka($hariIni['pesan']) ?> pertanyaan, <?= angka($hariIni['pesan_ai']) ?> dijawab lengkap.
                 <?php if ($isian['pakai_ai'] && ! $siapAi) : ?>
                     <strong class="font-semibold text-red-700">Jawaban lengkap belum siap: lengkapi sambungan di pil <a class="underline" href="<?= esc($pil->alamat('sambungan'), 'attr') ?>">Sambungan</a>.</strong>
                 <?php endif ?>

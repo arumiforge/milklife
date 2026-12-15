@@ -27,7 +27,6 @@
  * @var int|null $pilih id KU yang rinciannya tampil
  */
 
-$angka   = static fn (int $n): string => number_format($n, 0, ',', '.');
 $kartu   = kelas_kartu();
 $kepala  = 'bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700';
 $jumlah  = $data['jumlah'];
@@ -63,13 +62,13 @@ $kembar  = array_filter(array_count_values(array_map(static fn (array $s): strin
             <dl class="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4" id="angka-sekolah-ku">
                 <?php foreach ([
                     'sekolah' => ['Sekolah', $jumlah['sekolah'], 'berbeda di semua KU'],
-                    'ku'      => ['Kelompok umur', $jumlah['ku'], 'punya sekolah, dari ' . $angka(count($data['ku'])) . ' KU'],
+                    'ku'      => ['Kelompok umur', $jumlah['ku'], 'punya sekolah, dari ' . angka(count($data['ku'])) . ' KU'],
                     'putra'   => ['Sekolah putra', $jumlah['putra'], 'punya atlet putra'],
                     'putri'   => ['Sekolah putri', $jumlah['putri'], 'punya atlet putri'],
                 ] as $kunci => [$label, $nilai, $keterangan]) : ?>
                     <div class="min-w-0 rounded-2xl border border-gray-200 bg-white p-3 sm:px-4" data-angka="<?= $kunci ?>">
                         <dt class="text-sm font-medium text-gray-600"><?= $label ?></dt>
-                        <dd class="mt-1 text-2xl font-extrabold tabular-nums text-gray-900" data-nilai><?= $angka($nilai) ?></dd>
+                        <dd class="mt-1 text-2xl font-extrabold tabular-nums text-gray-900" data-nilai><?= angka($nilai) ?></dd>
                         <dd class="mt-0.5 text-xs text-gray-600"><?= esc($keterangan) ?></dd>
                     </div>
                 <?php endforeach ?>
@@ -109,18 +108,18 @@ $kembar  = array_filter(array_count_values(array_map(static fn (array $s): strin
                                 <th scope="row" class="whitespace-nowrap p-0 font-semibold">
                                     <a class="flex min-h-11 items-center gap-1 px-2 py-3 text-primary-700 hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-primary-200 sm:px-4" href="<?= site_url('admin/sekolah-per-ku') ?>?ku=<?= $id ?>#rincian-ku"<?= $kini ? ' aria-current="true"' : '' ?>><?= esc($ku['nama']) ?><?= ikon('chevron-right', 'size-4 shrink-0 max-sm:hidden') ?></a>
                                 </th>
-                                <td class="px-2 py-3 text-end font-semibold tabular-nums text-gray-900 sm:px-4" data-kolom="sekolah"><?= $angka($ku['sekolah']) ?></td>
-                                <td class="px-2 py-3 text-end tabular-nums sm:px-4" data-kolom="putra"><?= $angka($ku['putra']) ?></td>
-                                <td class="px-2 py-3 text-end tabular-nums sm:px-4" data-kolom="putri"><?= $angka($ku['putri']) ?></td>
+                                <td class="px-2 py-3 text-end font-semibold tabular-nums text-gray-900 sm:px-4" data-kolom="sekolah"><?= angka($ku['sekolah']) ?></td>
+                                <td class="px-2 py-3 text-end tabular-nums sm:px-4" data-kolom="putra"><?= angka($ku['putra']) ?></td>
+                                <td class="px-2 py-3 text-end tabular-nums sm:px-4" data-kolom="putri"><?= angka($ku['putri']) ?></td>
                             </tr>
                         <?php endforeach ?>
                     </tbody>
                     <tfoot class="border-t-2 border-gray-200 bg-gray-50 font-semibold text-gray-900">
                         <tr data-jumlah>
                             <th scope="row" class="px-2 py-3 sm:px-4">Jumlah</th>
-                            <td class="px-2 py-3 text-end tabular-nums sm:px-4" data-kolom="sekolah"><?= $angka($jumlah['sekolah']) ?></td>
-                            <td class="px-2 py-3 text-end tabular-nums sm:px-4" data-kolom="putra"><?= $angka($jumlah['putra']) ?></td>
-                            <td class="px-2 py-3 text-end tabular-nums sm:px-4" data-kolom="putri"><?= $angka($jumlah['putri']) ?></td>
+                            <td class="px-2 py-3 text-end tabular-nums sm:px-4" data-kolom="sekolah"><?= angka($jumlah['sekolah']) ?></td>
+                            <td class="px-2 py-3 text-end tabular-nums sm:px-4" data-kolom="putra"><?= angka($jumlah['putra']) ?></td>
+                            <td class="px-2 py-3 text-end tabular-nums sm:px-4" data-kolom="putri"><?= angka($jumlah['putri']) ?></td>
                         </tr>
                     </tfoot>
                 </table>
@@ -135,7 +134,7 @@ $kembar  = array_filter(array_count_values(array_map(static fn (array $s): strin
             foreach ($data['ku'] as $id => $ku) {
                 $tabKu[] = [
                     'label'   => $ku['nama'],
-                    'isi'     => '<span class="rounded-full bg-gray-100 px-2 text-xs font-semibold text-gray-700 tabular-nums">' . $angka($ku['sekolah']) . '<span class="sr-only"> sekolah</span></span>',
+                    'isi'     => '<span class="rounded-full bg-gray-100 px-2 text-xs font-semibold text-gray-700 tabular-nums">' . angka($ku['sekolah']) . '<span class="sr-only"> sekolah</span></span>',
                     'href'    => site_url('admin/sekolah-per-ku') . '?ku=' . $id . '#rincian-ku',
                     'aktif'   => $id === $pilih,
                     'atribut' => ['data-tab-ku' => $id],
@@ -148,7 +147,7 @@ $kembar  = array_filter(array_count_values(array_map(static fn (array $s): strin
                 <section class="<?= $kartu ?> space-y-3" aria-labelledby="judul-sekolah-pilih">
                     <div>
                         <h3 class="text-lg font-bold text-gray-900" id="judul-sekolah-pilih">Sekolah di <?= esc($kuPilih['nama']) ?></h3>
-                        <p class="mt-1 text-sm text-gray-600" id="ringkas-sekolah-pilih"><?= $angka($kuPilih['sekolah']) ?> sekolah, <?= $angka($kuPilih['atlet']) ?> atlet di KU ini.</p>
+                        <p class="mt-1 text-sm text-gray-600" id="ringkas-sekolah-pilih"><?= angka($kuPilih['sekolah']) ?> sekolah, <?= angka($kuPilih['atlet']) ?> atlet di KU ini.</p>
                     </div>
                     <?php if ($sekolah === []) : ?>
                         <?= komponen('kosong', ['padat' => true, 'ikon' => 'building-2', 'judul' => 'Belum ada sekolah di ' . $kuPilih['nama'], 'teks' => 'Belum ada atlet dari pendaftaran Lunas di KU ini.']) ?>
@@ -181,11 +180,11 @@ $kembar  = array_filter(array_count_values(array_map(static fn (array $s): strin
                                             </td>
                                             <td class="hidden whitespace-nowrap px-3 py-3 tabular-nums sm:px-4 md:table-cell"><?= esc($npsn) ?></td>
                                             <td class="hidden px-3 py-3 sm:px-4 md:table-cell"><?= esc($s['kabupaten']) ?></td>
-                                            <td class="hidden px-3 py-3 text-end tabular-nums sm:table-cell sm:px-4"><?= $angka($s['putra']) ?></td>
-                                            <td class="hidden px-3 py-3 text-end tabular-nums sm:table-cell sm:px-4"><?= $angka($s['putri']) ?></td>
+                                            <td class="hidden px-3 py-3 text-end tabular-nums sm:table-cell sm:px-4"><?= angka($s['putra']) ?></td>
+                                            <td class="hidden px-3 py-3 text-end tabular-nums sm:table-cell sm:px-4"><?= angka($s['putri']) ?></td>
                                             <td class="px-3 py-3 text-end tabular-nums sm:px-4" data-order="<?= $s['atlet'] ?>">
-                                                <span class="font-semibold text-gray-900"><?= $angka($s['atlet']) ?></span>
-                                                <span class="block whitespace-nowrap text-xs text-gray-600 sm:hidden"><?= $angka($s['putra']) ?> putra, <?= $angka($s['putri']) ?> putri</span>
+                                                <span class="font-semibold text-gray-900"><?= angka($s['atlet']) ?></span>
+                                                <span class="block whitespace-nowrap text-xs text-gray-600 sm:hidden"><?= angka($s['putra']) ?> putra, <?= angka($s['putri']) ?> putri</span>
                                             </td>
                                         </tr>
                                     <?php endforeach ?>
@@ -225,8 +224,8 @@ $kembar  = array_filter(array_count_values(array_map(static fn (array $s): strin
                                                 <span class="block text-xs text-gray-600"><span class="sm:hidden"><?= esc($n['kategori']) ?> · </span><?= esc($n['jenis']) ?></span>
                                             </td>
                                             <td class="hidden whitespace-nowrap px-3 py-3 sm:table-cell sm:px-4"><?= esc($n['kategori']) ?></td>
-                                            <td class="px-3 py-3 text-end font-semibold tabular-nums text-gray-900 sm:px-4" data-kolom="sekolah"><?= $angka($n['sekolah']) ?></td>
-                                            <td class="whitespace-nowrap px-3 py-3 text-end tabular-nums sm:px-4" data-order="<?= $peserta ?>"><?= $angka($peserta) ?> <?= $n['regu'] === null ? 'atlet' : 'regu' ?></td>
+                                            <td class="px-3 py-3 text-end font-semibold tabular-nums text-gray-900 sm:px-4" data-kolom="sekolah"><?= angka($n['sekolah']) ?></td>
+                                            <td class="whitespace-nowrap px-3 py-3 text-end tabular-nums sm:px-4" data-order="<?= $peserta ?>"><?= angka($peserta) ?> <?= $n['regu'] === null ? 'atlet' : 'regu' ?></td>
                                         </tr>
                                     <?php endforeach ?>
                                 </tbody>

@@ -2952,3 +2952,52 @@ html:not([data-tampilan-hasil="biasa"]) [data-tampilan="biasa"] {
     }
 }
 /* ===== akhir F17-46 ================================================= */
+
+/* ===== F18-02: komponen bersama panel (K394) ========================= */
+/* Daftar pilihan: kelas `p-2.5` (`kelas_isian()` dan kelas tulisan tangan)
+   menimpa `padding-right` Flowbite, sehingga teks pilihan tertimpa panah.
+   Di luar lapisan, jadi menang atas kelas `p-*`/`pe-*` mana pun; daftar
+   bergulir (`multiple`, `size`) tidak berpanah. */
+select:not([multiple], [size]) {
+    padding-inline-end: 2.5rem;
+}
+
+/* Bagian lipat `<details>` panel: `<summary class="lipat">` bertanda ▸
+   (tertutup) atau ▾ (terbuka) dan bergaris bawah saat diarahkan, juga bila
+   `summary` berupa `flex` yang kehilangan segitiga bawaan. Ringkasan yang
+   sudah punya ikon panah sendiri (`ikon('chevron-down')`, seperti "Angka
+   lain" di Dasbor) tidak diberi tanda kedua, cukup efek arahkannya. */
+@layer components {
+    .lipat {
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .lipat::-webkit-details-marker {
+        display: none;
+    }
+
+    .lipat:not(:has(> .ikon))::before {
+        content: "▸" / "";
+        display: inline-block;
+        flex-shrink: 0;
+        width: 1.25em;
+        color: var(--color-gray-500);
+    }
+
+    details[open] > .lipat:not(:has(> .ikon))::before {
+        content: "▾" / "";
+    }
+
+    .lipat:hover {
+        text-decoration-line: underline;
+        text-decoration-color: var(--color-gray-300);
+        text-underline-offset: 4px;
+    }
+
+    .lipat:hover::before,
+    .lipat:hover > .ikon {
+        color: var(--color-gray-900);
+    }
+}
+/* ===== akhir F18-02 ================================================= */

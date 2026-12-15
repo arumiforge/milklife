@@ -92,7 +92,7 @@ $pilihan = kelas_isian();
                 </select>
             </div>
             <div class="flex min-w-0 flex-wrap items-center gap-2" data-tombol-aksi>
-                <?= komponen('tombol', ['label' => 'Kosongkan saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
+                <?= komponen('tombol', ['label' => 'Hapus saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh daftar pendaftaran', 'butir' => [
                     ['jenis' => 'excel', 'href' => site_url('admin/pendaftaran/excel'), 'atribut' => ['id' => 'excel-pendaftaran']],
                     ['jenis' => 'pdf', 'href' => site_url('admin/pendaftaran/pdf'), 'atribut' => ['id' => 'pdf-pendaftaran']],
@@ -105,7 +105,7 @@ $pilihan = kelas_isian();
             data-alamat="<?= site_url('admin/pendaftaran/data') ?>"
             data-saringan="#saringan-pendaftaran" data-excel="#excel-pendaftaran" data-pdf="#pdf-pendaftaran"
             data-kosong="Belum ada pendaftaran. Pendaftaran yang masuk lewat halaman Pendaftaran akan tampil di sini."
-            data-kosong-saring="Tidak ada pendaftaran yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
+            data-kosong-saring="Tidak ada pendaftaran yang cocok dengan pencarian atau saringan. Ubah atau hapus saringan.">
             <thead>
                 <tr>
                     <th data-kolom="id" data-bentuk="pilih" data-urut="tidak" class="w-px">

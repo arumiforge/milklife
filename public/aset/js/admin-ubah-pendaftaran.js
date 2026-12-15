@@ -266,6 +266,9 @@
         }).catch(function () {
             tersembunyi.value = '';
             masukan.value = '';
+            if (window.PilihBerkas) {
+                window.PilihBerkas.segarkan(masukan);
+            }
             masukan.setCustomValidity('Foto ini belum bisa dibaca. Pilih foto lain (JPG atau PNG).');
             masukan.reportValidity();
         });
@@ -466,7 +469,8 @@
                 var pesan = document.createElement('div');
                 pesan.className = 'galat-js mt-1.5 text-sm font-medium text-red-700';
                 pesan.textContent = g.pesan;
-                kotak[0].insertAdjacentElement('afterend', pesan);
+                // Kotak pilih berkas: pesan di bawah pembungkusnya, bukan di dalamnya.
+                (kotak[0].closest('[data-pilih-berkas]') || kotak[0]).insertAdjacentElement('afterend', pesan);
             }
         });
 

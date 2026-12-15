@@ -16,6 +16,7 @@
  * @var array<string, string>                                 $jenisKelamin kode => label
  * @var list<string>                                          $kabupaten
  * @var string|null                                           $diurutkanPada waktu nomor dada terakhir diurutkan ulang (K111)
+ * @var string|null                                           $bibTerkunci  alasan Urutkan BIB mati (`UrutkanNomorDada::terkunci()`, K390 butir 5)
  */
 
 use App\Controllers\Admin\AtletController;
@@ -41,8 +42,13 @@ $pilihan = kelas_isian();
                 <br><span id="keterangan-nomor-dada" class="text-sm text-gray-600">Nomor atlet (BIB) diurutkan ulang per sekolah pada <?= esc(tanggal_id($diurutkanPada)) ?>.</span>
             <?php endif ?>
         </p>
-        <?php // Urutkan ulang nomor dada per sekolah (K111). ?>
-        <?= komponen('tombol', ['label' => 'Urutkan BIB', 'href' => site_url('admin/atlet/nomor-dada'), 'varian' => 'kedua', 'ikon' => 'arrow-down-0-1', 'atribut' => ['id' => 'tombol-urutkan-nomor-dada']]) ?>
+        <?php // Urutkan ulang nomor dada per sekolah (K111); mati selama BIB terkunci, sama dengan halaman Urutkan BIB (K390 butir 5). ?>
+        <div class="flex flex-col items-end gap-1">
+            <?= komponen('tombol', ['label' => 'Urutkan BIB', 'href' => site_url('admin/atlet/nomor-dada'), 'varian' => 'kedua', 'ikon' => 'arrow-down-0-1', 'nonaktif' => $bibTerkunci !== null, 'atribut' => ['id' => 'tombol-urutkan-nomor-dada', 'aria-describedby' => $bibTerkunci !== null ? 'alasan-bib-terkunci' : null]]) ?>
+            <?php if ($bibTerkunci !== null) : ?>
+                <p class="flex max-w-xs items-start gap-1 text-end text-xs text-gray-600" id="alasan-bib-terkunci"><?= ikon('lock', 'mt-0.5 size-3.5 shrink-0') ?><?= esc($bibTerkunci) ?></p>
+            <?php endif ?>
+        </div>
     </div>
 
     <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-label="Daftar atlet">
@@ -107,7 +113,7 @@ $pilihan = kelas_isian();
                 </select>
             </div>
             <div class="flex min-w-0 flex-wrap items-center gap-2" data-tombol-aksi>
-                <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
+                <?= komponen('tombol', ['label' => 'Hapus saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh daftar atlet', 'butir' => [
                     ['jenis' => 'excel', 'href' => site_url('admin/atlet/excel'), 'atribut' => ['id' => 'excel-atlet']],
                     ['jenis' => 'pdf', 'href' => site_url('admin/atlet/pdf'), 'atribut' => ['id' => 'pdf-atlet']],
@@ -119,7 +125,7 @@ $pilihan = kelas_isian();
             data-alamat="<?= site_url('admin/atlet/data') ?>"
             data-saringan="#saringan-atlet" data-excel="#excel-atlet" data-pdf="#pdf-atlet"
             data-kosong="<?= esc(AtletController::PESAN_KOSONG, 'attr') ?>"
-            data-kosong-saring="Tidak ada atlet yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
+            data-kosong-saring="Tidak ada atlet yang cocok dengan pencarian atau saringan. Ubah atau hapus saringan.">
             <caption class="sr-only">Daftar atlet</caption>
             <thead>
                 <tr>

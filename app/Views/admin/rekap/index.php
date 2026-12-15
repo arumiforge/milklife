@@ -30,7 +30,6 @@ use App\Libraries\Panel\Rekap;
 $alamat   = 'admin/rekap/' . $jenis;
 $kueri    = $status === null ? '' : '?status=' . $status;
 $keuangan = $jenis === 'keuangan';
-$angka    = static fn (int $n): string => number_format($n, 0, ',', '.');
 $sel      = static function (array $kolom, mixed $nilai): string {
     if ($nilai === null || $nilai === '') {
         return '<td class="px-4 py-3"></td>';
@@ -115,7 +114,7 @@ $labelStatus  = $keuangan ? 'semua status' : 'status ' . (Rekap::STATUS[$status]
                 <div class="rounded-xl border border-gray-200 p-3" data-atlet-unik="<?= $kunci ?>">
                     <div class="min-w-0">
                         <dt class="flex items-center gap-2 text-sm font-medium text-gray-600"><?= ikon($ikon, 'size-4 shrink-0 text-gray-500') ?><?= $label ?></dt>
-                        <dd class="mt-1 text-2xl font-bold tracking-tight text-gray-900 tabular-nums" data-nilai><?= $angka($atlet[$kunci]) ?></dd>
+                        <dd class="mt-1 text-2xl font-bold tracking-tight text-gray-900 tabular-nums" data-nilai><?= angka($atlet[$kunci]) ?></dd>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -125,7 +124,7 @@ $labelStatus  = $keuangan ? 'semua status' : 'status ' . (Rekap::STATUS[$status]
                 <?php foreach ($atlet['per_ku'] as $ku) : ?>
                     <li class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-700">
                         <span class="font-bold text-gray-900"><?= esc($ku['nama']) ?></span>
-                        <?= $angka($ku['atlet']) ?> atlet <span class="text-gray-500">(<?= $angka($ku['putra']) ?> putra, <?= $angka($ku['putri']) ?> putri)</span> · <?= $angka($ku['entri']) ?> entri
+                        <?= angka($ku['atlet']) ?> atlet <span class="text-gray-500">(<?= angka($ku['putra']) ?> putra, <?= angka($ku['putri']) ?> putri)</span> · <?= angka($ku['entri']) ?> entri
                     </li>
                 <?php endforeach; ?>
             </ul>
@@ -196,7 +195,7 @@ $labelStatus  = $keuangan ? 'semua status' : 'status ' . (Rekap::STATUS[$status]
                 <?php endforeach; ?>
                 <?php /* Tombol di sel terakhir kisi saringan, bukan baris sendiri (K324 butir 2). */ ?>
                 <div class="flex min-w-0 flex-wrap items-center gap-2">
-                    <?= komponen('tombol', ['label' => 'Kosongkan saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
+                    <?= komponen('tombol', ['label' => 'Hapus saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 </div>
             </form>
 
@@ -204,7 +203,7 @@ $labelStatus  = $keuangan ? 'semua status' : 'status ' . (Rekap::STATUS[$status]
                 data-alamat="<?= site_url($alamat . '/tabel/data') ?>"
                 data-saringan="#saringan-rekap" data-excel="#excel-rekap" data-pdf="#pdf-rekap"
                 data-kosong="Belum ada data untuk rekap ini."
-                data-kosong-saring="Tidak ada data yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
+                data-kosong-saring="Tidak ada data yang cocok dengan pencarian atau saringan. Ubah atau hapus saringan.">
                 <caption class="sr-only"><?= esc('Rekap ' . Rekap::JENIS[$jenis]) ?></caption>
                 <thead>
                     <tr>

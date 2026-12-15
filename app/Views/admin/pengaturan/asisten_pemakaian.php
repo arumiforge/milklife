@@ -22,8 +22,7 @@ use App\Libraries\Asisten\RiwayatAsisten;
 // ikon-sprite: image-down
 
 $kartu  = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
-$ribuan = static fn (int $n): string => number_format($n, 0, ',', '.');
-$batas  = static fn (int $n): string => $n === 0 ? 'tanpa batas' : 'batas ' . number_format($n, 0, ',', '.');
+$batas  = static fn (int $n): string => $n === 0 ? 'tanpa batas' : 'batas ' . angka($n);
 $arahan = $jumlah['pesan'] - $jumlah['pesan_ai'];
 $data   = [
     'tanggal' => array_map(static fn (array $h): string => tanggal_id($h['tanggal']), $perHari),
@@ -49,20 +48,20 @@ $data   = [
     <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-angka-asisten>
         <div class="<?= $kartu ?>">
             <dt class="text-sm text-gray-600">Pertanyaan 30 hari</dt>
-            <dd class="text-2xl font-bold text-gray-900" data-angka="pesan"><?= $ribuan($jumlah['pesan']) ?></dd>
+            <dd class="text-2xl font-bold text-gray-900" data-angka="pesan"><?= angka($jumlah['pesan']) ?></dd>
         </div>
         <div class="<?= $kartu ?>">
             <dt class="text-sm text-gray-600">Dijawab lengkap / arahan</dt>
-            <dd class="text-2xl font-bold text-gray-900" data-angka="mode"><?= $ribuan($jumlah['pesan_ai']) ?> / <?= $ribuan($arahan) ?></dd>
+            <dd class="text-2xl font-bold text-gray-900" data-angka="mode"><?= angka($jumlah['pesan_ai']) ?> / <?= angka($arahan) ?></dd>
         </div>
         <div class="<?= $kartu ?>">
             <dt class="text-sm text-gray-600">Kuota terpakai hari ini</dt>
-            <dd class="text-2xl font-bold text-gray-900" data-angka="token-hari"><?= $ribuan($tokenHari) ?></dd>
+            <dd class="text-2xl font-bold text-gray-900" data-angka="token-hari"><?= angka($tokenHari) ?></dd>
             <dd class="text-xs text-gray-500"><?= esc($batas($atur['token_hari'])) ?></dd>
         </div>
         <div class="<?= $kartu ?>">
             <dt class="text-sm text-gray-600">Kuota terpakai bulan ini</dt>
-            <dd class="text-2xl font-bold text-gray-900" data-angka="token-bulan"><?= $ribuan($tokenBulan) ?></dd>
+            <dd class="text-2xl font-bold text-gray-900" data-angka="token-bulan"><?= angka($tokenBulan) ?></dd>
             <dd class="text-xs text-gray-500"><?= esc($batas($atur['token_bulan'])) ?></dd>
         </div>
     </dl>
@@ -96,7 +95,7 @@ $data   = [
                     <?php foreach ($palingSering as $p) : ?>
                         <li class="flex items-start justify-between gap-3 border-b border-gray-100 pb-1.5 last:border-0">
                             <span class="min-w-0 break-words text-gray-900"><?= esc($p['pertanyaan']) ?></span>
-                            <span class="shrink-0 font-semibold text-gray-700"><?= $ribuan($p['jumlah']) ?>×</span>
+                            <span class="shrink-0 font-semibold text-gray-700"><?= angka($p['jumlah']) ?>×</span>
                         </li>
                     <?php endforeach ?>
                 </ol>
@@ -124,7 +123,7 @@ $data   = [
                             <div class="mb-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                                 <span><?= esc(tanggal_id($t['dibuat_pada'], true)) ?></span>
                                 <?= komponen('lencana', ['label' => $t['mode'] === RiwayatAsisten::MODE_AI ? 'Lengkap' : 'Arahan', 'warna' => $t['mode'] === RiwayatAsisten::MODE_AI ? 'biru' : 'abu']) ?>
-                                <?php if ($t['token'] > 0) : ?><span><?= $ribuan($t['token']) ?> kuota</span><?php endif ?>
+                                <?php if ($t['token'] > 0) : ?><span><?= angka($t['token']) ?> kuota</span><?php endif ?>
                             </div>
                             <p class="break-words font-semibold text-gray-900"><?= esc($t['pertanyaan']) ?></p>
                             <p class="mt-1 whitespace-pre-line break-words text-gray-700"><?= esc($t['jawaban']) ?></p>

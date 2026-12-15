@@ -19,7 +19,6 @@
 
 $label   = kelas_label();
 $pilihan = kelas_isian();
-$angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -39,11 +38,11 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
     <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3" id="angka-riwayat">
         <div class="rounded-2xl border border-gray-200 bg-white p-3 shadow-lembut sm:p-4">
             <dt class="text-sm font-medium text-gray-500">Semua catatan</dt>
-            <dd class="mt-1 text-xl font-extrabold text-gray-900 tabular-nums sm:text-2xl" data-nilai="semua"><?= $angkaId($angka['semua']) ?></dd>
+            <dd class="mt-1 text-xl font-extrabold text-gray-900 tabular-nums sm:text-2xl" data-nilai="semua"><?= angka($angka['semua']) ?></dd>
         </div>
         <div class="rounded-2xl border border-gray-200 bg-white p-3 shadow-lembut sm:p-4">
             <dt class="text-sm font-medium text-gray-500">Hari ini</dt>
-            <dd class="mt-1 text-xl font-extrabold text-gray-900 tabular-nums sm:text-2xl" data-nilai="hari_ini"><?= $angkaId($angka['hari_ini']) ?></dd>
+            <dd class="mt-1 text-xl font-extrabold text-gray-900 tabular-nums sm:text-2xl" data-nilai="hari_ini"><?= angka($angka['hari_ini']) ?></dd>
         </div>
         <div class="col-span-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-lembut sm:col-span-1 sm:p-4">
             <dt class="text-sm font-medium text-gray-500">Terakhir</dt>
@@ -87,7 +86,7 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
                 <input class="<?= $pilihan ?>" type="search" id="saring-id" name="id" value="<?= esc($id, 'attr') ?>" maxlength="20" autocomplete="off" placeholder="MAC2A0000126">
             </div>
             <div class="flex min-w-0 flex-wrap items-center gap-2" data-tombol-aksi>
-                <?= komponen('tombol', ['label' => 'Kosongkan saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
+                <?= komponen('tombol', ['label' => 'Hapus saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh riwayat perubahan', 'butir' => [
                     ['jenis' => 'excel', 'href' => site_url('admin/riwayat/excel'), 'atribut' => ['id' => 'excel-riwayat']],
                     ['jenis' => 'pdf', 'href' => site_url('admin/riwayat/pdf'), 'atribut' => ['id' => 'pdf-riwayat']],
@@ -100,7 +99,7 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
             data-saringan="#saringan-riwayat" data-excel="#excel-riwayat" data-pdf="#pdf-riwayat"
             data-urut="0" data-arah="desc"
             data-kosong="Belum ada tindakan admin yang tercatat."
-            data-kosong-saring="Tidak ada tindakan yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
+            data-kosong-saring="Tidak ada tindakan yang cocok dengan pencarian atau saringan. Ubah atau hapus saringan.">
             <caption class="sr-only">Riwayat tindakan admin, terbaru di atas</caption>
             <thead>
                 <tr>
@@ -117,7 +116,7 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
 
     <p class="text-sm text-gray-600">
         Pencarian mencocokkan ID pendaftaran, nama sekolah, nama admin, dan ringkasan. Excel memuat semua catatan yang cocok,
-        PDF paling banyak <?= $angkaId(App\Controllers\Admin\RiwayatController::BATAS_PDF) ?> catatan. Riwayat satu pendaftaran juga ada di rincian pendaftarannya.
+        PDF paling banyak <?= angka(App\Controllers\Admin\RiwayatController::BATAS_PDF) ?> catatan. Riwayat satu pendaftaran juga ada di rincian pendaftarannya.
     </p>
 </div>
 <?= $this->endSection() ?>

@@ -79,7 +79,7 @@ $angka   = 'text-2xl leading-tight font-extrabold text-primary-900';
                 </select>
             </div>
             <div class="col-span-full flex flex-wrap gap-2" data-tombol-aksi>
-                <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
+                <?= komponen('tombol', ['label' => 'Hapus saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh daftar atlet ditolak', 'butir' => [
                     ['jenis' => 'excel', 'href' => site_url('admin/atlet-ditolak/excel'), 'atribut' => ['id' => 'excel-atlet-ditolak']],
                     ['jenis' => 'pdf', 'href' => site_url('admin/atlet-ditolak/pdf'), 'atribut' => ['id' => 'pdf-atlet-ditolak']],
@@ -92,7 +92,7 @@ $angka   = 'text-2xl leading-tight font-extrabold text-primary-900';
             data-alamat="<?= site_url('admin/atlet-ditolak/data') ?>"
             data-saringan="#saringan-atlet-ditolak" data-excel="#excel-atlet-ditolak" data-pdf="#pdf-atlet-ditolak"
             data-kosong="<?= esc(AtletDitolakController::PESAN_KOSONG, 'attr') ?>"
-            data-kosong-saring="Tidak ada atlet ditolak yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
+            data-kosong-saring="Tidak ada atlet ditolak yang cocok dengan pencarian atau saringan. Ubah atau hapus saringan.">
             <caption class="sr-only">Daftar atlet ditolak</caption>
             <thead>
                 <tr>

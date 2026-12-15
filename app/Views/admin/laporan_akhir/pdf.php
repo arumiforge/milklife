@@ -13,7 +13,6 @@
  */
 
 $r       = $laporan['ringkas'];
-$angka   = static fn (int $n): string => number_format($n, 0, ',', '.');
 $romawi  = [1 => 'I', 2 => 'II', 3 => 'III'];
 $adaGbr  = static fn (string $kunci): bool => in_array('grafik_' . $kunci, $grafik, true);
 $sel     = static function (array $kolom, mixed $nilai): string {
@@ -23,7 +22,7 @@ $sel     = static function (array $kolom, mixed $nilai): string {
 
     return match ($kolom['jenis']) {
         'rupiah' => '<td class="angka">' . esc(rupiah((int) $nilai)) . '</td>',
-        'angka'  => '<td class="angka">' . number_format((int) $nilai, 0, ',', '.') . '</td>',
+        'angka'  => '<td class="angka">' . angka((int) $nilai) . '</td>',
         default  => '<td>' . esc((string) $nilai) . '</td>',
     };
 };
@@ -66,14 +65,14 @@ $tabel = static function (array $t, array $buang = []) use ($sel): string {
 };
 $gbr = static fn (string $kunci, string $lebar = '100%'): string => '<img src="var:grafik_' . $kunci . '" style="width: ' . $lebar . '">';
 $kartu = [
-    ['Pendaftaran Lunas', $angka($r['pendaftaran']), $r['susulan'] > 0 ? 'termasuk ' . $angka($r['susulan']) . ' susulan' : ''],
-    ['Sekolah', $angka($r['sekolah']), $angka($r['kabupaten']) . ' kabupaten'],
-    ['Atlet', $angka($r['atlet']), $angka($r['putra']) . ' putra, ' . $angka($r['putri']) . ' putri'],
-    ['Entri nomor lomba', $angka($r['entri']), ''],
-    ['Atlet hadir', $angka($r['hadir']), $angka($r['daftar_ulang']) . ' pendaftaran daftar ulang'],
-    ['Nomor terbit', $angka($r['nomor_terbit']), 'dari ' . $angka($r['nomor_dilombakan']) . ' nomor dilombakan'],
-    ['Juara I–III', $angka($r['juara']), 'dari nomor terbit'],
-    ['Rekor baru (CR)', $angka($r['rekor']), ''],
+    ['Pendaftaran Lunas', angka($r['pendaftaran']), $r['susulan'] > 0 ? 'termasuk ' . angka($r['susulan']) . ' susulan' : ''],
+    ['Sekolah', angka($r['sekolah']), angka($r['kabupaten']) . ' kabupaten'],
+    ['Atlet', angka($r['atlet']), angka($r['putra']) . ' putra, ' . angka($r['putri']) . ' putri'],
+    ['Entri nomor lomba', angka($r['entri']), ''],
+    ['Atlet hadir', angka($r['hadir']), angka($r['daftar_ulang']) . ' pendaftaran daftar ulang'],
+    ['Nomor terbit', angka($r['nomor_terbit']), 'dari ' . angka($r['nomor_dilombakan']) . ' nomor dilombakan'],
+    ['Juara I–III', angka($r['juara']), 'dari nomor terbit'],
+    ['Rekor baru (CR)', angka($r['rekor']), ''],
 ];
 ?>
 <!doctype html>
@@ -191,10 +190,10 @@ $kartu = [
 <h1>Pemakaian web</h1>
 <table class="kartu">
     <tr>
-        <td><div class="kartu-label">Pengunjung</div><div class="kartu-nilai"><?= $angka($r['pengunjung']) ?></div><div class="kartu-ket">jumlah pengunjung harian</div></td>
-        <td><div class="kartu-label">Halaman dibuka</div><div class="kartu-nilai"><?= $angka($r['kunjungan']) ?></div><div class="kartu-ket">halaman publik</div></td>
-        <td><div class="kartu-label">Pertanyaan ke Sobat</div><div class="kartu-nilai"><?= $angka($r['sobat']) ?></div><div class="kartu-ket"><?= $angka($r['sobat_lengkap']) ?> dijawab lengkap</div></td>
-        <td><div class="kartu-label">Berlangganan notifikasi</div><div class="kartu-nilai"><?= $angka($r['notifikasi']) ?></div><div class="kartu-ket">perangkat</div></td>
+        <td><div class="kartu-label">Pengunjung</div><div class="kartu-nilai"><?= angka($r['pengunjung']) ?></div><div class="kartu-ket">jumlah pengunjung harian</div></td>
+        <td><div class="kartu-label">Halaman dibuka</div><div class="kartu-nilai"><?= angka($r['kunjungan']) ?></div><div class="kartu-ket">halaman publik</div></td>
+        <td><div class="kartu-label">Pertanyaan ke Sobat</div><div class="kartu-nilai"><?= angka($r['sobat']) ?></div><div class="kartu-ket"><?= angka($r['sobat_lengkap']) ?> dijawab lengkap</div></td>
+        <td><div class="kartu-label">Berlangganan notifikasi</div><div class="kartu-nilai"><?= angka($r['notifikasi']) ?></div><div class="kartu-ket">perangkat</div></td>
     </tr>
 </table>
 <?php if ($adaGbr('pemakaian')) : ?>

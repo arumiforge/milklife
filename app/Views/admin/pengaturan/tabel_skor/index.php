@@ -70,7 +70,7 @@ $komponen = array_values((array) ($isian['komponen'] ?? []));
                                 <?php foreach (array_keys(TabelSkor::KATEGORI) as $kategori) : ?>
                                     <td class="px-4 py-1">
                                         <a class="inline-flex min-h-11 items-center whitespace-nowrap font-semibold text-primary-700 underline" href="<?= site_url($alamat . '/' . $t['id'] . '/' . $k['kode'] . '/' . $kategori) ?>">
-                                            <?= number_format($t['jumlah'][$k['kode']][$kategori] ?? 0, 0, ',', '.') ?> baris<span class="sr-only"> <?= esc($k['nama'] . ' ' . $kategori) ?></span>
+                                            <?= angka($t['jumlah'][$k['kode']][$kategori] ?? 0) ?> baris<span class="sr-only"> <?= esc($k['nama'] . ' ' . $kategori) ?></span>
                                         </a>
                                     </td>
                                 <?php endforeach ?>

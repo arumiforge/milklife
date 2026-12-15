@@ -35,7 +35,6 @@ use App\Libraries\Unggahan;
 $adaUnggahan = $tampilanBib->unggahan();
 $label       = 'mb-1.5 block text-sm font-semibold text-gray-900';
 $pilihan     = 'block min-h-11 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
-$angka       = static fn (int $n): string => number_format($n, 0, ',', '.');
 $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
@@ -86,9 +85,7 @@ $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
 
                 <div>
                     <label for="latar" class="mb-1.5 block text-sm font-semibold text-gray-900"><?= $adaUnggahan ? 'Ganti latar' : 'Unggah latar' ?></label>
-                    <input type="file" class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-primary-700 file:px-4 file:font-semibold file:text-white hover:file:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-100"
-                        id="latar" name="latar" accept="image/jpeg,image/png,image/webp"
-                        data-ukuran-maksimal="<?= TampilanBib::BATAS_LATAR ?>" aria-describedby="latar-bantuan">
+                    <?= komponen('pilih_berkas', ['id' => 'latar', 'nama' => 'latar', 'atribut' => ['accept' => 'image/jpeg,image/png,image/webp', 'data-ukuran-maksimal' => TampilanBib::BATAS_LATAR, 'aria-describedby' => 'latar-bantuan']]) ?>
                     <p id="latar-bantuan" class="mt-1.5 text-sm text-gray-600">
                         Satu gambar latar untuk semua BIB. Latar resmi dari panitia adalah berkas <span class="font-semibold">latar-bib-panitia-seri-2.jpg</span>; unggah berkas itu di sini supaya semua BIB memakai latar panitia.
                         JPG, PNG, atau WEBP, paling besar <?= Unggahan::ukuranTeks(TampilanBib::BATAS_LATAR) ?>. Ukuran terbaik 2480 × 1754 piksel (mendatar). Gambar berukuran lain dipotong di bagian tengah supaya pas.
@@ -114,14 +111,14 @@ $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
             <p class="text-sm text-gray-600" id="bib-sekolah-kosong">Belum ada sekolah yang atletnya sudah punya nomor atlet (BIB).</p>
         <?php else : ?>
             <div class="rounded-xl border border-gray-200 bg-gray-50 p-4" id="unduh-semua-sekolah">
-                <h3 class="font-semibold text-gray-900">Unduh semua sekolah (<?= $angka($jumlahSekolah) ?> sekolah, <?= $angka($jumlahSemua) ?> atlet)</h3>
+                <h3 class="font-semibold text-gray-900">Unduh semua sekolah (<?= angka($jumlahSekolah) ?> sekolah, <?= angka($jumlahSemua) ?> atlet)</h3>
                 <div class="mt-3 flex flex-wrap gap-2">
                     <?= komponen('tombol', ['label' => 'Semua gambar (ZIP JPG)', 'href' => site_url('admin/nomor-atlet/cetak/semua/gambar'), 'varian' => 'kedua', 'ikon' => 'file-archive', 'atribut' => ['id' => 'unduh-semua-gambar']]) ?>
                     <?= komponen('tombol', ['label' => 'Semua PDF', 'href' => site_url('admin/nomor-atlet/cetak/semua/pdf'), 'varian' => 'kedua', 'ikon' => 'file-text', 'atribut' => ['id' => 'unduh-semua-pdf']]) ?>
                 </div>
                 <ul class="mt-3 list-disc space-y-1 ps-5 text-sm text-gray-700" id="keterangan-unduh-semua" data-tanpa-ringkas>
-                    <li><span class="font-semibold">Semua gambar (ZIP JPG):</span> satu folder per sekolah, berisi <?= $angka($jumlahSemua) ?> gambar JPG (satu per atlet) untuk percetakan. Kira-kira <?= $angka($perkiraan['gambar_mb']) ?> MB, selesai dalam sekitar <?= $angka($perkiraan['gambar_menit']) ?> menit.</li>
-                    <li><span class="font-semibold">Semua PDF:</span> ZIP berisi <?= $angka($jumlahSekolah) ?> PDF, satu per sekolah, dua BIB per halaman A4 untuk dicetak sendiri. Kira-kira <?= $angka($perkiraan['pdf_mb']) ?> MB, selesai dalam sekitar <?= $angka($perkiraan['pdf_menit']) ?> menit.</li>
+                    <li><span class="font-semibold">Semua gambar (ZIP JPG):</span> satu folder per sekolah, berisi <?= angka($jumlahSemua) ?> gambar JPG (satu per atlet) untuk percetakan. Kira-kira <?= angka($perkiraan['gambar_mb']) ?> MB, selesai dalam sekitar <?= angka($perkiraan['gambar_menit']) ?> menit.</li>
+                    <li><span class="font-semibold">Semua PDF:</span> ZIP berisi <?= angka($jumlahSekolah) ?> PDF, satu per sekolah, dua BIB per halaman A4 untuk dicetak sendiri. Kira-kira <?= angka($perkiraan['pdf_mb']) ?> MB, selesai dalam sekitar <?= angka($perkiraan['pdf_menit']) ?> menit.</li>
                     <li>Unduhan mulai dalam beberapa detik. Biarkan sampai selesai, lalu buka ZIP-nya. Bila hanya perlu satu sekolah, pakai tombol di baris sekolah itu.</li>
                 </ul>
             </div>
@@ -148,7 +145,7 @@ $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
                     </select>
                 </div>
                 <div class="col-span-2 flex flex-wrap gap-2" data-tombol-aksi>
-                    <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
+                    <?= komponen('tombol', ['label' => 'Hapus saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 </div>
             </form>
 
@@ -156,7 +153,7 @@ $perkiraan   = CetakBib::perkiraanUnduhan($jumlahSemua, $jumlahSekolah);
                 data-alamat="<?= site_url('admin/nomor-atlet/cetak/data') ?>"
                 data-saringan="#saringan-bib-sekolah" data-urut="1" data-arah="asc"
                 data-kosong="Belum ada sekolah yang atletnya sudah punya nomor atlet (BIB)."
-                data-kosong-saring="Tidak ada sekolah yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
+                data-kosong-saring="Tidak ada sekolah yang cocok dengan pencarian atau saringan. Ubah atau hapus saringan.">
                 <caption class="sr-only">Sekolah dengan atlet yang sudah punya nomor atlet (BIB)</caption>
                 <thead>
                     <tr>

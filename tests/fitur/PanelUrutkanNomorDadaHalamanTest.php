@@ -3,6 +3,7 @@
 use App\Libraries\BuktiPendaftaran;
 use App\Libraries\DataPendaftaran;
 use App\Libraries\Panel\StatusPembayaran;
+use App\Libraries\Panel\UrutkanNomorDada;
 use CodeIgniter\Config\Services;
 use Tests\Support\KirimFormulir;
 use Tests\Support\PanelDataContoh;
@@ -99,6 +100,50 @@ final class PanelUrutkanNomorDadaHalamanTest extends UjiBasisData
         $this->assertStringContainsString('diurutkan ulang per sekolah', $penutup);
         $this->assertStringNotContainsString('keterangan-nomor-dada', view('bukti/pdf_qr', ['keteranganNomorDada' => null]));
         $this->assertStringStartsWith('%PDF', (new BuktiPendaftaran((new DataPendaftaran())->cariId($x['id_pendaftaran'])))->pdf());
+    }
+
+    public function testTombolMatiSelamaBibTerkunciDenganAlasan(): void
+    {
+        $p = $this->buatPendaftaranPanel();
+        (new StatusPembayaran())->tandaiLunas($p['id']);
+
+        // Belum terkunci: isian dan tombol hidup, rujukan Agenda berupa tautan.
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $this->assertFalse($xpath->query('//input[@id="konfirmasi"]')->item(0)->hasAttribute('disabled'));
+        $this->assertFalse($xpath->query('//form[@id="formulir-urutkan"]//button[@type="submit"]')->item(0)->hasAttribute('disabled'));
+        $this->assertSame(0, $xpath->query('//*[@id="alasan-terkunci"]')->length);
+        $this->assertSame(site_url('admin/pengaturan/jadwal'), $xpath->query('//a[.="Pengaturan › Agenda"]')->item(0)?->getAttribute('href'));
+        $this->assertSame(0, $this->xpathDari($this->bukaSebagaiAdmin('admin/atlet'))->query('//*[@id="alasan-bib-terkunci"]')->length);
+
+        // BIB khusus mengunci: isian dan tombol mati, alasan satu baris.
+        $this->db->table('bib_khusus')->insert(['kelompok_umur_id' => $this->idInduk['ku10'], 'nomor_dada' => '2901', 'nama' => 'Tamu Karangan', 'dibuat_pada' => '2026-12-04 08:00:00']);
+
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $this->assertTrue($xpath->query('//input[@id="konfirmasi"]')->item(0)->hasAttribute('disabled'));
+        $tombol = $xpath->query('//form[@id="formulir-urutkan"]//button[@type="submit"]')->item(0);
+        $this->assertTrue($tombol->hasAttribute('disabled'));
+        $this->assertSame('alasan-terkunci', $tombol->getAttribute('aria-describedby'));
+        $this->assertSame(
+            'BIB terkunci karena ada 1 BIB khusus. Hapus dulu BIB khususnya bila memang perlu mengurutkan ulang.',
+            $this->teksSimpul($xpath->query('//*[@id="alasan-terkunci"]')->item(0)),
+        );
+
+        // Halaman Atlet: tombol Urutkan BIB ikut mati dengan alasan yang sama.
+        $atlet  = $this->xpathDari($this->bukaSebagaiAdmin('admin/atlet'));
+        $tautan = $atlet->query('//a[@id="tombol-urutkan-nomor-dada"]')->item(0);
+        $this->assertSame('true', $tautan->getAttribute('aria-disabled'));
+        $this->assertSame('alasan-bib-terkunci', $tautan->getAttribute('aria-describedby'));
+        $this->assertStringContainsString('1 BIB khusus', $this->teksSimpul($atlet->query('//*[@id="alasan-bib-terkunci"]')->item(0)));
+
+        // Penolakan server tetap.
+        $this->assertGagalDialihkan($this->kirimSebagaiAdmin(self::ALAMAT, ['konfirmasi' => 'URUTKAN']), self::ALAMAT);
+    }
+
+    public function testAlasanTerkunciMengikutiUrutanPenolakan(): void
+    {
+        $this->assertNull(UrutkanNomorDada::alasanTerkunci(0, 0));
+        $this->assertSame('BIB terkunci karena 1.200 BIB cadangan sudah dipakai atlet.', UrutkanNomorDada::alasanTerkunci(1200, 0));
+        $this->assertStringContainsString('BIB khusus', (string) UrutkanNomorDada::alasanTerkunci(3, 2), 'BIB khusus diperiksa lebih dulu, sama dengan urutkan().');
     }
 
     private function teksSimpul(DOMNode $simpul): string
