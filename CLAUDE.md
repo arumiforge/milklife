@@ -10,6 +10,7 @@ Registration site for MilkLife Athletics Challenge Seri 2 – 2026 (CodeIgniter 
 - Record owner decisions in `agent/KEPUTUSAN.md` the same day; when a rule changes, replace its line in `agent/ATURAN.md` in the same PR.
 - Never change files in `sumber/`.
 - Task status lives only in `agent/PROGRES.md`, written by the coordinator.
+- Token budget (K416): at most 250k tokens of context per session and 200k per task; past that, push the branch and continue in a new session.
 - One task, one PR. Before the PR: rebase on `origin/main`, `npm run bangun`, and run the affected tests (K213). CI runs the full suite.
 
 ## Read when needed
