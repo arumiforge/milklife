@@ -15,12 +15,18 @@
  *   di ponsel (`[data-kisi-peringatan]`); daftar tiap kartu hanya
  *   `$ringkas` babak pertama dengan tombol Lihat semua (n) dan Ringkas
  *   (`aset/js/daftar-ringkas.js`, F17-50, K378); tanpa skrip semua tampil.
+ * - `[data-peringatan-unduh]` sebelum tombol unduh (K390 butir 3): satu baris
+ *   per hari tercentang yang punya babak perlu diperiksa ("Jumat: 24 dari 25
+ *   babak perlu diperiksa, dicetak dengan catatan"); baris hari yang
+ *   centangnya dilepas disembunyikan `aset/js/admin-buku-lomba.js`. Semua hari
+ *   tetap dicentang bawaan (K358).
  *
  * ikon-sprite: book-open download circle-check triangle-alert
  *
  * @var CodeIgniter\View\View $this
  * @var list<string>          $hari       hari jadwal
  * @var array<string, int>    $jumlahIsi  tanggal => nomor yang punya babak tercetak
+ * @var array<string, int>    $jumlahBabak tanggal => semua babak hari itu, termasuk yang belum ada hasilnya
  * @var array<string, list<array{id: int, nomor: string, babak: string, catatan: list<string>}>> $peringatan `BukuLomba::data()['peringatan']`
  */
 
@@ -96,6 +102,18 @@ $ringkas      = 5;
                 <div class="basis-full">
                     <?= view('hasil/_pilih_tampilan_unduh', ['sasaran' => 'hari-buku-lomba', 'id' => 'tampilan-buku-lomba', 'nama' => true], ['saveData' => false]) ?>
                 </div>
+                <?php // Satu baris per hari tercentang yang punya babak perlu diperiksa (K390 butir 3). ?>
+                <?php if ($jumlahCek > 0) : ?>
+                    <ul class="basis-full space-y-1" data-daftar-peringatan-unduh>
+                        <?php foreach ($hari as $h) : ?>
+                            <?php if (($peringatan[$h] ?? []) === []) : continue; endif ?>
+                            <li class="flex items-start gap-2 text-sm font-semibold text-yellow-900" data-peringatan-unduh="<?= esc($h, 'attr') ?>">
+                                <?= ikon('triangle-alert', 'mt-0.5 size-4 shrink-0') ?>
+                                <span><?= esc(explode(',', JadwalPertandingan::namaHari($h))[0]) ?>: <?= count($peringatan[$h]) ?> dari <?= max($jumlahBabak[$h] ?? 0, count($peringatan[$h])) ?> babak perlu diperiksa, dicetak dengan catatan</span>
+                            </li>
+                        <?php endforeach ?>
+                    </ul>
+                <?php endif ?>
                 <?= komponen('tombol', ['label' => 'Unduh Buku Lomba hari terpilih', 'tipe' => 'submit', 'ikon' => 'book-open', 'atribut' => ['data-unduh-buku-lomba' => true]]) ?>
             </div>
             <p class="text-sm text-gray-600">Perolehan medali di akhir buku dihitung sampai hari terakhir yang dipilih. Membuat buku bisa butuh waktu agak lama.</p>
@@ -136,6 +154,7 @@ $ringkas      = 5;
     <script src="<?= aset('js/pilih-babak-unduh.js') ?>"></script>
     <?php if ($jumlahCek > 0) : ?>
         <script src="<?= aset('js/daftar-ringkas.js') ?>"></script>
+        <script src="<?= aset('js/admin-buku-lomba.js') ?>"></script>
     <?php endif ?>
 <?php endif ?>
 <?= $this->endSection() ?>

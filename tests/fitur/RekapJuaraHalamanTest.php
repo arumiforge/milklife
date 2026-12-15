@@ -123,6 +123,11 @@ final class RekapJuaraHalamanTest extends UjiBasisData
         $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/rekap-juara'));
         $this->assertSame('Kelompok Muda', trim($xpath->query('//section[@data-rekap-kelompok="' . $kunci . '"]//h2')->item(0)->textContent));
         $this->assertSame('Kelompok Muda', $xpath->query('//input[@name="nama[' . $kunci . ']"]')->item(0)->getAttribute('value'));
+        // Judul dengan ikon pensil yang membuka isian di tempat (K394); tanpa skrip pensil dan Batal tersembunyi, formulir tetap tampil.
+        $bagian = '//section[@data-rekap-kelompok="' . $kunci . '"]';
+        $this->assertSame('ubah-nama-' . $kunci, $xpath->query($bagian . '//*[@data-judul-rekap]//button[@data-ubah-nama-buka][@hidden]')->item(0)?->getAttribute('aria-controls'));
+        $this->assertSame(1, $xpath->query($bagian . '//form[@id="ubah-nama-' . $kunci . '"][not(@hidden)]//button[@data-ubah-nama-batal][@hidden]')->length);
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "admin-rekap-juara.js")]')->length);
         $this->get('hasil/rekap-juara')->assertSee('Kelompok Muda');
         $this->assertStringContainsString('Kelompok Muda', (new UnduhanRekapJuara((new RekapJuara())->data(), false))->html());
 

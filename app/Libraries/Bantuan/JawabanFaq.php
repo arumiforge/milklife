@@ -41,15 +41,15 @@ final class JawabanFaq
         'tanggal_lomba'           => 'Tanggal lomba',
         'buka_pendaftaran'        => 'Tanggal dan jam pendaftaran dibuka',
         'tutup_pendaftaran'       => 'Tanggal dan jam pendaftaran ditutup',
-        'keadaan_pendaftaran'     => 'Kalimat keadaan pendaftaran saat ini, misalnya "Pendaftaran sudah ditutup pada 30 November 2026 pukul 23.59." (F12-04)',
-        'tahap_berikutnya'        => 'Daftar tahap setelah pendaftaran ditutup dari Agenda (Pengaturan > Jadwal): judul, waktu, dan tempat (F12-04)',
+        'keadaan_pendaftaran'     => 'Kalimat keadaan pendaftaran saat ini, misalnya "Pendaftaran sudah ditutup pada 30 November 2026 pukul 23.59."',
+        'tahap_berikutnya'        => 'Daftar tahap setelah pendaftaran ditutup dari Agenda (Pengaturan > Jadwal): judul, waktu, dan tempat',
         'rekening'                => 'Bank, nomor rekening, dan nama pemilik rekening',
         'nomor_individu_maksimal' => 'Nomor individu paling banyak per atlet',
         'ofisial_minimal'         => 'Ofisial paling sedikit',
         'ofisial_maksimal'        => 'Ofisial paling banyak',
         'daftar_kelompok_umur'    => 'Daftar kelompok umur aktif: jenjang dan tahun lahir',
-        'daftar_biaya'            => 'Daftar biaya individu dan beregu per kelompok umur. Bila "Tampilkan biaya di halaman depan" mati, yang tampil kalimat bahwa rincian biaya ada di langkah Biaya (K143)',
-        'cara_juara_umum'         => 'Kalimat susunan klasemen per kelompok umur dan cara juara umum ditentukan, sesuai Pengaturan > Hasil (F9-11, F11-02)',
+        'daftar_biaya'            => 'Daftar biaya individu dan beregu per kelompok umur. Bila "Tampilkan biaya di halaman depan" mati, yang tampil kalimat bahwa rincian biaya ada di langkah Biaya',
+        'cara_juara_umum'         => 'Kalimat susunan klasemen per kelompok umur dan cara juara umum ditentukan, sesuai Pengaturan > Hasil',
     ];
 
     /**

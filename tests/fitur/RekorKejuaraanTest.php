@@ -133,7 +133,7 @@ final class RekorKejuaraanTest extends UjiBasisData
         // Babak Final dihapus: tidak ada rekor yang tertinggal.
         $this->kirimSebagaiAdmin('admin/hasil/babak/' . $final, ['hasil' => [$id[$atlet[0]] => ['prestasi' => '9,10', 'keterangan' => '']]]);
         $this->assertSame(1, $this->db->table('rekor')->where('hasil_id IS NOT NULL', null, false)->countAllResults());
-        $this->kirimSebagaiAdmin('admin/hasil/babak/' . $final . '/hapus');
+        $this->kirimSebagaiAdmin('admin/hasil/babak/' . $final . '/hapus', ['ketik_konfirmasi' => 'HAPUS']);
         $this->assertSame(0, $this->db->table('rekor')->where('hasil_id IS NOT NULL', null, false)->countAllResults());
     }
 

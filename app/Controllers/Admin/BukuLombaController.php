@@ -30,17 +30,22 @@ class BukuLombaController extends BaseController
         $hari = $buku->hari();
         $data = $hari === [] ? null : $buku->data($hari);
         $isi  = [];
+        // Babak per hari, termasuk yang belum ada hasilnya, untuk "24 dari 25 babak perlu diperiksa" (K390 butir 3).
+        $babak = [];
 
         foreach ($data['event'] ?? [] as $e) {
             if ($e['babak'] !== []) {
                 $isi[$e['hari']] = ($isi[$e['hari']] ?? 0) + 1;
             }
+
+            $babak[$e['hari']] = ($babak[$e['hari']] ?? 0) + count($e['babak']) + count($e['belum_babak'] ?? []);
         }
 
         return view('admin/buku_lomba/index', [
-            'hari'       => $hari,
-            'jumlahIsi'  => $isi,
-            'peringatan' => $data['peringatan'] ?? [],
+            'hari'        => $hari,
+            'jumlahIsi'   => $isi,
+            'jumlahBabak' => $babak,
+            'peringatan'  => $data['peringatan'] ?? [],
         ]);
     }
 

@@ -300,14 +300,20 @@ final class RekapUpp
 
     /**
      * Judul nomor: "Lari 1000 m Putri · KU 12 (Kode 101)"; putra/putri dan
-     * KU memakai label Istilah `$label` (F15-22).
+     * KU memakai label Istilah `$label` (F15-22). `nama` boleh nama lengkap
+     * dari `NomorLombaModel::namaLengkap()`: jenis kelamin di akhirnya dibuang
+     * agar tidak tertulis dua kali ("Turbo Throw putra Putra", K394).
      *
      * @param array{nama: string, kategori: string, kelompok_umur: string, kode: list<int>} $acara
      */
     public static function judulNomor(array $acara, string $label = 'web'): string
     {
-        $kategori = Istilah::jenisKelamin(mb_strtolower($acara['kategori']), $acara['kategori'], $label);
-        $judul    = trim($acara['nama'] . ' ' . $kategori) . ' · ' . Istilah::kelompokUmur($acara['kelompok_umur'], $label);
+        $kode     = array_search($acara['kategori'], NomorLombaModel::KATEGORI, true);
+        $kode     = is_string($kode) ? $kode : mb_strtolower($acara['kategori']);
+        $akhiran  = $kode === 'mix' ? 'mixed' : $kode;
+        $nama     = $akhiran === '' ? $acara['nama'] : (string) preg_replace('/\s+' . preg_quote($akhiran, '/') . '$/iu', '', $acara['nama']);
+        $kategori = Istilah::jenisKelamin($kode, $acara['kategori'], $label);
+        $judul    = trim($nama . ' ' . $kategori) . ' · ' . Istilah::kelompokUmur($acara['kelompok_umur'], $label);
 
         return $acara['kode'] === [] ? $judul : $judul . ' (Kode ' . implode(', ', $acara['kode']) . ')';
     }

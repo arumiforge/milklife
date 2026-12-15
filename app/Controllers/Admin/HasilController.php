@@ -661,6 +661,14 @@ class HasilController extends BaseController
     public function hapusBabak(int $id): RedirectResponse
     {
         $babak = $this->cariBabak($id);
+        $info  = $this->hasil->infoHapus($babak['nomor']['id'])[$id] ?? ['peserta' => 0, 'berhasil' => 0, 'berikut' => null];
+
+        // Babak yang sudah punya hasil: kata HAPUS harus diketik (K396 butir 3).
+        if (HasilLomba::perluKetikHapus($info) && ! HasilLomba::ketikHapusSah($this->request->getPost('ketik_konfirmasi'))) {
+            return redirect()->to('admin/hasil/babak/' . $id)->with('pesan_galat', 'Babak ' . $babak['nama'] . ' belum dihapus. Babak ini sudah punya ' . $info['berhasil']
+                . ' hasil, jadi ketik ' . HasilLomba::KATA_HAPUS . ' di kotak konfirmasi untuk menghapusnya.');
+        }
+
         $hapus = $this->hasil->hapusBabak($id);
         $ke    = 'admin/hasil/nomor/' . $babak['nomor']['id'];
 

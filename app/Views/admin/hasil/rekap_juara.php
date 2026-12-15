@@ -5,8 +5,11 @@
  *
  * Satu bagian per kelompok (`data-rekap-kelompok`, kelompok umur yang
  * digabung dalam satu klasemen menjadi satu bagian; tidak disebut klasemen):
- * nama kelompok dengan isian ubah nama (`data-ubah-nama`, kosong = nama
- * kelompok umurnya), unduh PDF/Excel kelompok itu, lalu satu tabel per nomor
+ * nama kelompok sebagai judul yang bisa diubah langsung (K394): ikon pensil
+ * `[data-ubah-nama-buka]` membuka isian di tempat (`data-ubah-nama`, kosong =
+ * nama kelompok umurnya) dengan Simpan dan Batal (`aset/js/admin-rekap-juara.js`);
+ * tanpa skrip pensil dan Batal tersembunyi dan formulir lama tetap tampil.
+ * Lalu unduh PDF/Excel kelompok itu, lalu satu tabel per nomor
  * (`hasil/_rekap_juara_tabel`). Nomor yang belum terbit diberi tanda.
  * Unduh semua kelompok di kanan atas.
  *
@@ -17,6 +20,8 @@
 
 use App\Libraries\Hasil\RekapJuara;
 use App\Libraries\Istilah;
+
+// ikon-sprite: pencil
 
 $adaJuara = RekapJuara::berisi($kelompok) !== [];
 ?>
@@ -58,7 +63,13 @@ $adaJuara = RekapJuara::berisi($kelompok) !== [];
         <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-6" id="rekap-<?= esc($k['kunci'], 'attr') ?>" aria-labelledby="judul-rekap-<?= esc($k['kunci'], 'attr') ?>" data-rekap-kelompok="<?= esc($k['kunci'], 'attr') ?>">
             <div class="flex flex-wrap items-start gap-3">
                 <div class="min-w-0 flex-1 basis-60">
-                    <h2 class="text-xl font-extrabold text-primary-900" id="judul-rekap-<?= esc($k['kunci'], 'attr') ?>"><?= esc(RekapJuara::judul($k)) ?></h2>
+                    <div class="flex items-center gap-1" data-judul-rekap>
+                        <h2 class="min-w-0 text-xl font-extrabold break-words text-primary-900" id="judul-rekap-<?= esc($k['kunci'], 'attr') ?>"><?= esc(RekapJuara::judul($k)) ?></h2>
+                        <?php // Ikon pensil membuka isian nama di tempat (K394); muncul lewat skrip. ?>
+                        <button type="button" class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus:ring-4 focus:ring-primary-100" aria-controls="ubah-nama-<?= esc($k['kunci'], 'attr') ?>" aria-expanded="false" data-ubah-nama-buka hidden>
+                            <?= ikon('pencil', 'size-4', 'Ubah nama rekap ' . RekapJuara::judul($k)) ?>
+                        </button>
+                    </div>
                     <?php if ($k['nama_ubah'] !== null) : ?>
                         <p class="text-sm text-gray-600" data-nama-bawaan><?= esc(Istilah::kelompokUmur($k['label'])) ?></p>
                     <?php endif ?>
@@ -69,7 +80,7 @@ $adaJuara = RekapJuara::berisi($kelompok) !== [];
                 ]]) ?>
             </div>
 
-            <form method="post" action="<?= site_url('admin/rekap-juara/nama') ?>" class="mt-3 flex flex-wrap items-end gap-2" data-ubah-nama="<?= esc($k['kunci'], 'attr') ?>">
+            <form method="post" action="<?= site_url('admin/rekap-juara/nama') ?>" class="mt-3 flex flex-wrap items-end gap-2" id="ubah-nama-<?= esc($k['kunci'], 'attr') ?>" data-ubah-nama="<?= esc($k['kunci'], 'attr') ?>"<?= $galatNama !== null ? ' data-ada-galat' : '' ?>>
                 <?= csrf_field() ?>
                 <div class="min-w-0 flex-1 basis-60 max-w-md">
                     <label for="<?= esc($idNama, 'attr') ?>" class="<?= kelas_label() ?>">Nama rekap</label>
@@ -78,7 +89,8 @@ $adaJuara = RekapJuara::berisi($kelompok) !== [];
                         <p id="<?= esc($idNama, 'attr') ?>-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galatNama) ?></p>
                     <?php endif ?>
                 </div>
-                <?= komponen('tombol', ['label' => 'Simpan nama', 'tipe' => 'submit', 'varian' => 'kedua']) ?>
+                <?= komponen('tombol', ['label' => 'Simpan', 'tipe' => 'submit', 'varian' => 'kedua']) ?>
+                <?= komponen('tombol', ['label' => 'Batal', 'varian' => 'hantu', 'atribut' => ['data-ubah-nama-batal' => true, 'hidden' => true]]) ?>
             </form>
 
             <?php if ($k['nomor'] === []) : ?>
@@ -91,4 +103,8 @@ $adaJuara = RekapJuara::berisi($kelompok) !== [];
         </section>
     <?php endforeach ?>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('skrip') ?>
+<script src="<?= aset('js/admin-rekap-juara.js') ?>"></script>
 <?= $this->endSection() ?>

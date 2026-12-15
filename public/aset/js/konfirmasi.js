@@ -25,6 +25,12 @@
  * - `data-konfirmasi-tombol` (pilihan): label tombol konfirmasi. Bawaan "Lanjutkan".
  * - `data-konfirmasi-jenis` (pilihan): `bahaya` (bawaan, tombol merah) atau
  *   `utama` (tombol oranye, untuk tindakan yang tidak menghapus).
+ * - `data-konfirmasi-ketik` (pilihan): kata yang harus diketik admin di
+ *   jendela sebelum tombol konfirmasi menyala, mis. `HAPUS` untuk babak yang
+ *   sudah punya hasil (K396 butir 3). Kata yang diketik ikut terkirim sebagai
+ *   `ketik_konfirmasi` (isian tersembunyi dibuat bila belum ada) dan server
+ *   tetap memeriksanya. Tanpa skrip, taruh isian `ketik_konfirmasi` di dalam
+ *   `<noscript>` formulirnya.
  *
  * Tanpa JavaScript formulir tetap terkirim tanpa konfirmasi; server tetap
  * memeriksa semua aturan. Jendelanya modal Flowbite (`window.Modal`, F9-05;
@@ -81,7 +87,11 @@
             '<div class="relative max-h-full w-full max-w-md">' +
             '<div class="relative rounded-2xl bg-white shadow-angkat">' +
             '<div class="border-b border-gray-200 p-4 sm:px-6"><h2 class="text-lg font-bold text-gray-900" id="jendela-konfirmasi-judul"></h2></div>' +
-            '<div class="p-4 text-gray-700 sm:p-6"><p id="jendela-konfirmasi-isi"></p></div>' +
+            '<div class="p-4 text-gray-700 sm:p-6"><p id="jendela-konfirmasi-isi"></p>' +
+            '<div class="mt-4" data-konfirmasi-ketik-wadah hidden>' +
+            '<label class="mb-2 block text-sm font-semibold text-gray-900" for="jendela-konfirmasi-ketik"></label>' +
+            '<input type="text" id="jendela-konfirmasi-ketik" autocomplete="off" autocapitalize="characters" spellcheck="false" class="block w-full rounded-lg border border-gray-300 bg-white p-2.5 text-base text-gray-900 focus:border-red-600 focus:ring-4 focus:ring-red-100 sm:text-sm">' +
+            '</div></div>' +
             '<div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 p-4 sm:px-6">' +
             '<button type="button" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-900 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-gray-100" data-konfirmasi-batal>Batal</button>' +
             '<button type="button" data-konfirmasi-setuju></button>' +
@@ -107,6 +117,10 @@
         elemen.querySelector('[data-konfirmasi-setuju]').addEventListener('click', function () {
             var tindakan = tindakanMenunggu;
 
+            if (this.disabled) {
+                return;
+            }
+
             tindakanMenunggu = null;
             modal.hide();
 
@@ -122,13 +136,20 @@
         return modal;
     }
 
-    function tanyaTw(judul, kalimat, labelTombol, jenis, tindakan) {
+    // Kata yang diketik sama dengan kata yang diminta (spasi tepi dan huruf kecil diabaikan).
+    function ketikSama(isian, kata) {
+        return String(isian || '').trim().toUpperCase() === String(kata).toUpperCase();
+    }
+
+    function tanyaTw(judul, kalimat, labelTombol, jenis, tindakan, ketik) {
         if (!jendelaTw) {
             jendelaTw = buatJendelaTw();
         }
 
         var elemen = document.getElementById('jendela-konfirmasi');
         var setuju = elemen.querySelector('[data-konfirmasi-setuju]');
+        var wadahKetik = elemen.querySelector('[data-konfirmasi-ketik-wadah]');
+        var isianKetik = elemen.querySelector('#jendela-konfirmasi-ketik');
 
         elemen.querySelector('#jendela-konfirmasi-judul').textContent = judul || 'Lanjutkan?';
         elemen.querySelector('#jendela-konfirmasi-isi').textContent = kalimat;
@@ -136,18 +157,47 @@
         setuju.className = 'inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:ring-4 '
             + (jenis === 'utama' ? 'bg-oranye-600 hover:bg-oranye-700 focus:ring-oranye-300' : 'bg-red-700 hover:bg-red-800 focus:ring-red-300');
 
+        wadahKetik.hidden = !ketik;
+        isianKetik.value = '';
+        setuju.disabled = !!ketik;
+        setuju.classList.toggle('opacity-50', !!ketik);
+
+        if (ketik) {
+            elemen.querySelector('label[for="jendela-konfirmasi-ketik"]').textContent = 'Ketik ' + ketik + ' untuk melanjutkan';
+            isianKetik.oninput = function () {
+                var cocok = ketikSama(isianKetik.value, ketik);
+
+                setuju.disabled = !cocok;
+                setuju.classList.toggle('opacity-50', !cocok);
+            };
+            isianKetik.onkeydown = function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+
+                    if (!setuju.disabled) {
+                        setuju.click();
+                    }
+                }
+            };
+        }
+
         tindakanMenunggu = tindakan;
         jendelaTw.show();
-        setuju.focus();
+        (ketik ? isianKetik : setuju).focus();
     }
 
     /**
      * Tampilkan jendela; `tindakan(setuju)` dipanggil sekali setelah dijawab.
      * `jenis`: 'utama' (tombol oranye) atau lainnya (tombol merah).
      */
-    function tanya(judul, kalimat, labelTombol, jenis, tindakan) {
+    function tanya(judul, kalimat, labelTombol, jenis, tindakan, ketik) {
         if (typeof window.Modal === 'function') {
-            tanyaTw(judul, kalimat, labelTombol, jenis, tindakan);
+            tanyaTw(judul, kalimat, labelTombol, jenis, tindakan, ketik);
+            return;
+        }
+
+        if (ketik) {
+            tindakan(ketikSama(window.prompt(kalimat + '\n\nKetik ' + ketik + ' untuk melanjutkan.'), ketik));
             return;
         }
 
@@ -400,6 +450,8 @@
             return;
         }
 
+        var ketik = formulir.getAttribute('data-konfirmasi-ketik') || '';
+
         tanya(
             formulir.getAttribute('data-konfirmasi-judul'),
             formulir.getAttribute('data-konfirmasi') || 'Lanjutkan tindakan ini?',
@@ -407,9 +459,24 @@
             formulir.getAttribute('data-konfirmasi-jenis'),
             function (setuju) {
                 if (setuju) {
+                    if (ketik) {
+                        // Kata yang diketik ikut terkirim; server memeriksanya lagi (K396 butir 3).
+                        var isian = formulir.querySelector('input[name="ketik_konfirmasi"]');
+
+                        if (!isian) {
+                            isian = document.createElement('input');
+                            isian.type = 'hidden';
+                            isian.name = 'ketik_konfirmasi';
+                            formulir.appendChild(isian);
+                        }
+
+                        isian.value = ketik;
+                    }
+
                     lanjut();
                 }
-            }
+            },
+            ketik
         );
     });
 }());

@@ -45,11 +45,19 @@ class BukuAcaraController extends BaseController
         $hari   = $buku->hari();
         $acara  = $hari === [] ? [] : $buku->data()['acara'];
         $jumlah = [];
+        $perHari = [];
 
         foreach ($acara as $a) {
             $jumlah[$a['tanggal']]['semua'] = ($jumlah[$a['tanggal']]['semua'] ?? 0) + 1;
             $jumlah[$a['tanggal']]['dibagi'] = ($jumlah[$a['tanggal']]['dibagi'] ?? 0) + ($a['dibagi'] ? 1 : 0);
             $jumlah[$a['tanggal']]['selesai'] = ($jumlah[$a['tanggal']]['selesai'] ?? 0) + ($a['ada_hasil'] ? 1 : 0);
+            $perHari[$a['tanggal']][] = $a;
+        }
+
+        // Hitungan dicetak per pilihan Lewati dan centang bawaan hari (K390 butir 3, K398 butir 1).
+        foreach ($hari as $h) {
+            $jumlah[$h]['cetak']   = PilihanBukuAcara::jumlahCetak($perHari[$h] ?? []);
+            $jumlah[$h]['centang'] = PilihanBukuAcara::centangBawaan($perHari[$h] ?? []);
         }
 
         return view('admin/buku_acara/index', ['hari' => $hari, 'jumlah' => $jumlah]);

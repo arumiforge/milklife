@@ -3,6 +3,7 @@
 use App\Controllers\Admin\HasilController;
 use App\Controllers\Admin\JuriController;
 use App\Libraries\Hasil\HasilLomba;
+use App\Libraries\Hasil\JadwalPertandingan;
 use App\Libraries\Panel\StatusPembayaran;
 use CodeIgniter\Config\Services;
 use CodeIgniter\I18n\Time;
@@ -129,6 +130,10 @@ final class JuriWasitCepatTest extends UjiBasisData
             $this->assertNotNull($keterangan);
             $this->assertStringContainsString('Sesi 1 (Pagi) mulai 07.00', $keterangan->textContent);
             $this->assertSame(1, $x->query('//*[@data-saringan-bawaan]//a[@data-tampilkan-semua][@href="' . site_url($alamat) . '?semua=1"]')->length);
+            // Judul daftar menyebut saringan yang berlaku (K398 butir 7); saringan langsung berlaku (K398 butir 6), tombol Saring tetap.
+            $this->assertSame('3 babak tampil · ' . JadwalPertandingan::namaHari(self::HARI) . ' · Sesi 1 · belum lengkap', trim((string) $x->query('//h2[@id="judul-daftar-babak"]')->item(0)?->textContent));
+            $this->assertSame(1, $x->query('//form[@data-saring-babak][@data-saring-langsung]//button[@type="submit"]')->length);
+            $this->assertSame(1, $x->query('//script[contains(@src, "saring-langsung.js")]')->length);
             // Kartu babak membawa saringan yang dipakai.
             $this->assertSame(1, $x->query('//a[@data-babak-juri="' . $this->babak['a'] . '"][@href="' . site_url($alamat . '/babak/' . $this->babak['a']) . '?kembali=' . rawurlencode($alamat . '?hari=' . self::HARI . '&sesi=sesi-1&belum=1') . '"]')->length);
         }
@@ -252,6 +257,9 @@ final class JuriWasitCepatTest extends UjiBasisData
         $this->assertSame('Siang · mulai 13.00', trim($x->query('//select[@name="sesi"]/option[@selected]')->item(0)?->textContent ?? ''));
         $this->assertSame(1, $x->query('//a[@data-keadaan="semua"][@href="' . site_url('admin/hasil') . '?hari=' . self::HARI . '&sesi=sesi-2#saring-hasil"]')->length);
         $this->assertSame(3, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil'))->query('//select[@name="sesi"]/option[contains(., " · ")]')->length);
+        // Saringan Hasil lomba langsung berlaku (K398 butir 6).
+        $this->assertSame(1, $x->query('//section[@data-saring-hasil]//form[@data-saring-langsung]//button[@type="submit"]')->length);
+        $this->assertSame(1, $x->query('//script[contains(@src, "saring-langsung.js")]')->length);
 
         // Saringan salah diabaikan.
         $this->assertSame(['hari' => '', 'sesi' => '', 'keadaan' => '', 'cari' => ''], HasilController::saringanNomor(['hari' => 'kemarin', 'sesi' => 'sesi-9', 'keadaan' => 'apa', 'cari' => ['x']]));

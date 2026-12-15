@@ -286,6 +286,56 @@ final class Prestasi
         return self::gabungWaktu($detik, substr($angka, -$pecahan), false);
     }
 
+    /**
+     * Lari mulai jarak ini (meter, estafet dijumlah) diperkirakan bermenit,
+     * jadi contoh isiannya `01'09"71` (K398 butir 4).
+     */
+    public const JARAK_BERMENIT = 400;
+
+    /**
+     * Contoh isian prestasi yang mengikuti format nomornya (K296, K398 butir
+     * 4): `7,30` lari di bawah satu menit, `01'09"71` lari bermenit (dari
+     * jarak di nama nomor, atau rekor dalam perseratus detik bila jaraknya
+     * tidak terbaca), `12,4` waktu tangan, `3,45` jarak, `1250` poin. Murni.
+     *
+     *     Prestasi::contoh('waktu', 'Lari 60 m');    // '7,30'
+     *     Prestasi::contoh('waktu', 'Lari 600 m');   // '01\'09"71'
+     *     Prestasi::contoh('waktu', 'Lari 60 m', true); // '12,4'
+     */
+    public static function contoh(string $jenis, string $namaNomor = '', bool $tangan = false, ?int $rekor = null): string
+    {
+        if ($jenis === JenisHasil::JARAK) {
+            return '3,45';
+        }
+
+        if ($jenis !== JenisHasil::WAKTU) {
+            return '1250';
+        }
+
+        if ($tangan) {
+            return '12,4';
+        }
+
+        $jarak    = self::jarakLari($namaNomor);
+        $bermenit = $jarak !== null ? $jarak >= self::JARAK_BERMENIT : ($rekor !== null && $rekor >= 6000);
+
+        return $bermenit ? '01\'09"71' : '7,30';
+    }
+
+    /**
+     * Jarak lari dari nama nomor dalam meter; estafet dijumlah: "Lari 60 m"
+     * = 60, "Lari 1.000 m" = 1000, "Estafet 4 × 100 m" = 400; tanpa jarak =
+     * `null`. Murni.
+     */
+    public static function jarakLari(string $nama): ?int
+    {
+        if (preg_match('/(\d+)\s*[x×]\s*(\d+)\s*(?:m|meter)(?![\p{L}])/iu', $nama, $cocok) === 1) {
+            return (int) $cocok[1] * (int) $cocok[2];
+        }
+
+        return AturanLolos::jarak($nama);
+    }
+
     public static function pesanGalat(string $teks, string $jenis): string
     {
         $contoh = match ($jenis) {

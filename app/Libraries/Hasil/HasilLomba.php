@@ -70,6 +70,12 @@ final class HasilLomba
     public const PESAN_BENTROK = 'Baris ini baru saja diubah admin lain. Muat ulang halaman untuk melihat isian terbaru, lalu ubah lagi bila perlu.';
 
     /**
+     * Kata yang harus diketik admin untuk menghapus babak yang sudah punya
+     * hasil (K396 butir 3); babak tanpa hasil cukup konfirmasi biasa.
+     */
+    public const KATA_HAPUS = 'HAPUS';
+
+    /**
      * Isi peserta babak baru.
      *
      * @var array<string, string>
@@ -1017,8 +1023,8 @@ final class HasilLomba
      *
      * @param array{peserta: int, berhasil: int, berikut: array{nama: string, peserta: int}|null} $info `infoHapus()`
      *
-     * @return array{judul: string, isi: string, tombol: string, peringatan: list<string>}
-     *         `peringatan`: `terbit` dan/atau `berikut`
+     * @return array{judul: string, isi: string, tombol: string, peringatan: list<string>, ketik: string|null}
+     *         `peringatan`: `terbit` dan/atau `berikut`; `ketik`: kata yang harus diketik, atau null
      */
     public static function pesanHapus(string $namaBabak, string $namaNomor, array $info, bool $terbit): array
     {
@@ -1044,7 +1050,30 @@ final class HasilLomba
             'isi'        => $isi . ' Tindakan ini tidak bisa dibatalkan.',
             'tombol'     => $peringatan === [] ? 'Hapus babak' : 'Tetap hapus',
             'peringatan' => $peringatan,
+            // Babak yang sudah punya hasil: admin mengetik HAPUS (K396 butir 3).
+            'ketik'      => self::perluKetikHapus($info) ? self::KATA_HAPUS : null,
         ];
+    }
+
+    /**
+     * Babak yang sudah punya hasil (prestasi, keterangan, atau peringkat)
+     * hanya boleh dihapus setelah admin mengetik `KATA_HAPUS` (K396 butir 3).
+     * Aturan murni.
+     *
+     * @param array{berhasil: int} $info `infoHapus()`
+     */
+    public static function perluKetikHapus(array $info): bool
+    {
+        return ($info['berhasil'] ?? 0) > 0;
+    }
+
+    /**
+     * Isian ketik konfirmasi sah bila sama dengan `KATA_HAPUS` (spasi di
+     * tepi dan huruf kecil diabaikan). Aturan murni.
+     */
+    public static function ketikHapusSah(mixed $isian): bool
+    {
+        return is_string($isian) && mb_strtoupper(trim($isian)) === self::KATA_HAPUS;
     }
 
     /**

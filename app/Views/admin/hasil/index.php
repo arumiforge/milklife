@@ -92,7 +92,8 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
 
     <?php if ($adaNomor) : ?>
         <section id="saring-hasil" class="scroll-mt-20 space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:px-5" aria-label="Saring nomor lomba" data-saring-hasil>
-            <form method="get" action="<?= site_url('admin/hasil') ?>#saring-hasil" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end" role="search" aria-label="Saring nomor lomba">
+            <?php // Saringan langsung berlaku saat pilihan diganti (K398 butir 6, `saring-langsung.js`); tombol Saring tetap untuk tanpa skrip. ?>
+            <form method="get" action="<?= site_url('admin/hasil') ?>#saring-hasil" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end" role="search" aria-label="Saring nomor lomba" data-saring-langsung>
                 <?php if ($saringan['keadaan'] !== '') : ?>
                     <input type="hidden" name="keadaan" value="<?= esc($saringan['keadaan'], 'attr') ?>">
                 <?php endif ?>
@@ -203,4 +204,5 @@ $alamatKeadaan = static function (string $keadaan) use ($saringan): string {
 
 <?= $this->section('skrip') ?>
 <script src="<?= aset('js/pilih-babak-unduh.js') ?>"></script>
+<script src="<?= aset('js/saring-langsung.js') ?>"></script>
 <?= $this->endSection() ?>

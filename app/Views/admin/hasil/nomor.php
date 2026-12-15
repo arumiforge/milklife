@@ -181,8 +181,15 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                 <?php endif ?>
                 <?php $dialog = HasilLomba::pesanHapus($b['nama'], $nomor['nama'] . ' ' . $nomor['kelompok_umur'], $infoHapus[$b['id']] ?? ['peserta' => count($b['hasil']), 'berhasil' => 0, 'berikut' => null], $nomor['terbit_pada'] !== null); ?>
                 <form action="<?= site_url('admin/hasil/babak/' . $b['id'] . '/hapus') ?>" method="post" data-hapus-babak="<?= $b['id'] ?>" data-peringatan="<?= esc(implode(' ', $dialog['peringatan']), 'attr') ?>"
-                    data-konfirmasi="<?= esc($dialog['isi'], 'attr') ?>" data-konfirmasi-judul="<?= esc($dialog['judul'], 'attr') ?>" data-konfirmasi-tombol="<?= esc($dialog['tombol'], 'attr') ?>">
+                    data-konfirmasi="<?= esc($dialog['isi'], 'attr') ?>" data-konfirmasi-judul="<?= esc($dialog['judul'], 'attr') ?>" data-konfirmasi-tombol="<?= esc($dialog['tombol'], 'attr') ?>"<?= $dialog['ketik'] !== null ? ' data-konfirmasi-ketik="' . esc($dialog['ketik'], 'attr') . '"' : '' ?>>
                     <?= csrf_field() ?>
+                    <?php // Babak yang sudah punya hasil: ketik HAPUS (K396 butir 3); tanpa skrip lewat isian ini. ?>
+                    <?php if ($dialog['ketik'] !== null) : ?>
+                        <noscript>
+                            <label class="sr-only" for="ketik-hapus-<?= $b['id'] ?>">Ketik <?= esc($dialog['ketik']) ?> untuk menghapus babak <?= esc($b['nama']) ?></label>
+                            <input type="text" id="ketik-hapus-<?= $b['id'] ?>" name="ketik_konfirmasi" autocomplete="off" placeholder="Ketik <?= esc($dialog['ketik'], 'attr') ?>" class="block w-28 rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900">
+                        </noscript>
+                    <?php endif ?>
                     <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'bahaya', 'ukuran' => 'kecil', 'ikon' => 'trash-2', 'atribut' => ['aria-label' => 'Hapus babak ' . $b['nama']]]) ?>
                 </form>
             </div>

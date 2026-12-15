@@ -278,7 +278,7 @@ final class HasilLombaTest extends UjiBasisData
         $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak . '/ubah', ['nama' => 'Final', 'final' => '1']), 'admin/hasil/babak/' . $babak);
         $this->assertSame('1', (string) $this->db->table('babak')->where('id', $babak)->get()->getRow()->final);
 
-        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak . '/hapus'), 'admin/hasil/nomor/' . $this->idInduk['lari60putra']);
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak . '/hapus', ['ketik_konfirmasi' => 'HAPUS']), 'admin/hasil/nomor/' . $this->idInduk['lari60putra']);
         $this->assertSame(0, $this->db->table('hasil')->countAllResults());
     }
 
