@@ -198,6 +198,10 @@ final class TahapBerikutnya
      * Keadaan pemicu data dari angka persiapan: kalimat singkat dan tanda
      * selesai. Pemicu tanpa data (`data` false) tidak pernah selesai di sini.
      *
+     * Langkah "seri" memakai `babak` persiapan, yang sudah tanpa babak nomor
+     * Tidak dilombakan dan babak Trilomba gabungan (K397), jadi selesai begitu
+     * semua babak yang memang dibagi sudah dikunci.
+     *
      * @param array<string, int> $persiapan `RingkasanDasbor::persiapan()`
      * @param int                $buktiBaru  bukti bayar baru yang belum diperiksa
      *
@@ -224,7 +228,7 @@ final class TahapBerikutnya
             'teknik'       => ['keadaan' => '', 'selesai' => false],
             'daftar_ulang' => ['keadaan' => '', 'selesai' => false],
             'seri'         => [
-                'keadaan' => $babak === 0 ? 'Belum ada babak di jadwal pertandingan.' : $dikunci . ' dari ' . $babak . ' babak sudah dikunci.',
+                'keadaan' => $babak === 0 ? 'Belum ada babak di jadwal pertandingan.' : angka($dikunci) . ' dari ' . angka($babak) . ' babak sudah dikunci.',
                 'selesai' => $babak > 0 && $dikunci >= $babak,
             ],
             'juri'  => ['keadaan' => '', 'selesai' => false],

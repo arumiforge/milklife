@@ -47,6 +47,8 @@ final class SeriRingkasTest extends UjiBasisData
         $this->assertSame('Sebagian dibagi', SeriLintasan::keadaan($b(8, 5, false), true)['label']);
         $this->assertSame('Dibagi, belum dikunci', SeriLintasan::keadaan($b(8, 8, false), false)['label']);
         $this->assertSame(['Dikunci', 'Lihat'], $this->ringkas(SeriLintasan::keadaan($b(8, 8, true), true)));
+        // Babak Trilomba gabungan tidak dibagi heat (F18-19, K397).
+        $this->assertSame([SeriLintasan::HASIL_KOMPONEN, 'Isi hasil'], $this->ringkas(SeriLintasan::keadaan($b(0, 0, false), true, false, true)));
     }
 
     public function testDaftarSeriSatuTabelDanNomorTanpaBabakSekali(): void

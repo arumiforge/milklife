@@ -61,6 +61,17 @@ class SeriController extends BaseController
         $tertinggal = [];
         $peringatan = (new StatusNomor())->peringatanNomor(array_merge(...array_column($ku, 'nomor')));
 
+        // Babak Trilomba gabungan (F18-19, K397), dikenali sama dengan Jadwal
+        // (`JadwalPertandingan::semua()`): tidak dibagi heat, hari dan jamnya
+        // ikut babak komponen terakhir (K346).
+        $gabungan = [];
+
+        foreach ((new JadwalPertandingan())->semua(true) as $j) {
+            if ($j['gabungan']) {
+                $gabungan[$j['id']] = $j;
+            }
+        }
+
         foreach ($ku as $k) {
             foreach ($k['nomor'] as $n) {
                 if (! $n['dilombakan']) {
@@ -78,10 +89,16 @@ class SeriController extends BaseController
                 }
 
                 foreach ($babak as $i => $b) {
-                    $baris[] = ['ku' => $k['nama'], 'nomor' => $n, 'babak' => $b, 'keadaan' => SeriLintasan::keadaan($b, $i === 0, $n['cara_start'] !== null), 'sebelum' => $babak[$i - 1] ?? null];
+                    $j = $gabungan[(int) $b['id']] ?? null;
+
+                    if ($j !== null) {
+                        $b = ['tanggal' => $j['tanggal'], 'jam' => $j['jam'], 'ikut_komponen' => true] + $b;
+                    }
+
+                    $baris[] = ['ku' => $k['nama'], 'nomor' => $n, 'babak' => $b, 'keadaan' => SeriLintasan::keadaan($b, $i === 0, $n['cara_start'] !== null, $j !== null), 'sebelum' => $babak[$i - 1] ?? null];
 
                     // Atlet Lunas yang belum masuk babak pertama yang sudah dibagi (F17-03, K332).
-                    if ($i === 0 && $b['peserta'] > 0 && ($jumlah = $seri->jumlahTertinggal($n, (int) $b['id'])) > 0) {
+                    if ($j === null && $i === 0 && $b['peserta'] > 0 && ($jumlah = $seri->jumlahTertinggal($n, (int) $b['id'])) > 0) {
                         $tertinggal[(int) $b['id']] = $jumlah;
                     }
                 }
