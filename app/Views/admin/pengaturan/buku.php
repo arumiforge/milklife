@@ -55,10 +55,12 @@ $gambar = static function (string $kunci, string $bantuan) use ($tersimpan, $gal
     }
 
     $html .= '<label for="' . $kunci . '" class="' . kelas_label() . '">' . esc(($ada ? 'Ganti ' : 'Unggah ') . lcfirst($label)) . '</label>'
-        . '<input type="file" class="block w-full max-w-md cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 '
-        . ($salah ? 'border-red-500 bg-red-50 text-red-900' : 'border-gray-300 bg-white text-gray-900') . '" id="' . $kunci . '" name="' . $kunci . '"'
-        . ' accept="' . ($hanyaPng ? 'image/png' : 'image/jpeg,image/png') . '" data-ukuran-maksimal="' . PengaturanBuku::BATAS_GAMBAR . '"'
-        . ($salah ? ' aria-invalid="true"' : '') . ' aria-describedby="' . $kunci . '-bantuan' . ($salah ? ' ' . $kunci . '-galat' : '') . '">';
+        . komponen('pilih_berkas', ['id' => $kunci, 'nama' => $kunci, 'kelas' => 'max-w-md', 'atribut' => [
+            'accept'               => $hanyaPng ? 'image/png' : 'image/jpeg,image/png',
+            'data-ukuran-maksimal' => PengaturanBuku::BATAS_GAMBAR,
+            'aria-invalid'         => $salah ? 'true' : null,
+            'aria-describedby'     => $kunci . '-bantuan' . ($salah ? ' ' . $kunci . '-galat' : ''),
+        ]]);
 
     if ($salah) {
         $html .= '<p id="' . $kunci . '-galat" class="mt-1.5 text-sm font-medium text-red-700">' . esc($galat[$kunci]) . '</p>';

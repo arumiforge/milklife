@@ -66,7 +66,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
     <section id="unduh-cadangan-bagian" class="<?= $kartu ?>" aria-labelledby="judul-unduh-cadangan">
         <h2 id="judul-unduh-cadangan" class="mb-1 text-lg font-bold text-gray-900">Unduh cadangan</h2>
         <p class="mb-3 text-sm text-gray-600">
-            Sekarang ada <?= number_format($isi['pendaftaran'], 0, ',', '.') ?> pendaftaran dan <?= number_format($isi['atlet'], 0, ',', '.') ?> atlet.
+            Sekarang ada <?= angka($isi['pendaftaran']) ?> pendaftaran dan <?= angka($isi['atlet']) ?> atlet.
             Berkas berisi data pribadi siswa, jadi simpan di tempat yang aman dan jangan dibagikan.
         </p>
         <?php // Cadangan bisa sangat besar: unduhan biasa peramban, bukan di latar (K374). ?>
@@ -97,10 +97,13 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
 
             <div>
                 <label for="berkas" class="<?= $label ?>">Berkas cadangan (.zip)</label>
-                <input type="file" id="berkas" name="berkas" accept=".zip,application/zip" required
-                    class="block w-full cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 <?= isset($galat['berkas']) ? 'border-red-500 bg-red-50 text-red-900 focus:border-red-500 focus:ring-red-100' : 'border-gray-300 bg-white text-gray-900 focus:border-primary-600 focus:ring-primary-100' ?>"
-                    <?= $batas > 0 ? 'data-ukuran-maksimal="' . $batas . '"' : '' ?><?= isset($galat['berkas']) ? ' aria-invalid="true"' : '' ?>
-                    aria-describedby="<?= $uraian('berkas') ?>">
+                <?= komponen('pilih_berkas', ['id' => 'berkas', 'nama' => 'berkas', 'atribut' => [
+                    'accept'               => '.zip,application/zip',
+                    'required'             => true,
+                    'data-ukuran-maksimal' => $batas > 0 ? $batas : null,
+                    'aria-invalid'         => isset($galat['berkas']) ? 'true' : null,
+                    'aria-describedby'     => $uraian('berkas'),
+                ]]) ?>
                 <?= $pesan('berkas') ?>
                 <p id="berkas-petunjuk" class="<?= $petunjuk ?>">
                     Berkas yang diunduh dari halaman ini<?= $batasTeks !== null ? ', paling besar ' . esc($batasTeks) . ' (batas unggah server)' : '' ?>.
@@ -184,7 +187,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
         <?php endif ?>
 
         <details class="mt-2"<?= $bukaFormR2 ? ' open' : '' ?> data-r2-formulir>
-            <summary class="min-h-11 cursor-pointer py-2 font-semibold text-primary-700"><?= $r2 === null ? 'Atur salinan R2' : 'Ubah pengaturan R2' ?></summary>
+            <summary class="lipat min-h-11 cursor-pointer py-2 font-semibold text-primary-700"><?= $r2 === null ? 'Atur salinan R2' : 'Ubah pengaturan R2' ?></summary>
 
             <div class="mt-2 space-y-2 text-sm text-gray-700">
                 <p>Siapkan dulu di dasbor Cloudflare, bagian <strong>R2</strong>:</p>
@@ -255,7 +258,7 @@ $bukaFormR2 = $r2 === null || array_diff(array_keys($galatR2), ['sandi_hapus_r2'
 
         <?php if ($r2 !== null) : ?>
             <details class="mt-2"<?= isset($galatR2['sandi_hapus_r2']) ? ' open' : '' ?>>
-                <summary class="min-h-11 cursor-pointer py-2 font-semibold text-primary-700">Matikan salinan R2</summary>
+                <summary class="lipat min-h-11 cursor-pointer py-2 font-semibold text-primary-700">Matikan salinan R2</summary>
                 <form action="<?= site_url('admin/pengaturan/cadangan/r2/hapus') ?>" method="post" novalidate class="mt-2 space-y-4"
                     data-konfirmasi="Cadangan harian berikutnya hanya tersimpan di server. Berkas yang sudah ada di bucket tidak dihapus."
                     data-konfirmasi-judul="Matikan salinan R2?"

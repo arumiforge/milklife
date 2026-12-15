@@ -538,7 +538,7 @@
         var tautanExcel = [pilih(tabel.getAttribute('data-excel')), pilih(tabel.getAttribute('data-pdf'))].filter(Boolean);
         var pesanKosong = tabel.getAttribute('data-kosong') || BAHASA.emptyTable;
         var pesanKosongSaring = tabel.getAttribute('data-kosong-saring')
-            || 'Tidak ada data yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.';
+            || 'Tidak ada data yang cocok dengan pencarian atau saringan. Ubah atau hapus saringan.';
         var panjang = parseInt(tabel.getAttribute('data-panjang'), 10) || 25;
 
         var kolom = [];
@@ -1010,7 +1010,7 @@
             columns: kolom,
             autoWidth: false,
             language: Object.assign({}, BAHASA, {
-                zeroRecords: 'Tidak ada baris yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.'
+                zeroRecords: 'Tidak ada baris yang cocok dengan pencarian atau saringan. Ubah atau hapus saringan.'
             }),
             layout: tata
         });

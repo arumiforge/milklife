@@ -20,7 +20,6 @@
 use App\Libraries\Panel\BibCadangan;
 use App\Libraries\Istilah;
 
-$angka     = static fn (int $n): string => number_format($n, 0, ',', '.');
 $kartu     = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5';
 $kepala    = 'bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-700';
 $isian     = 'block min-h-11 w-20 rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-base text-gray-900 tabular-nums focus:border-primary-600 focus:ring-4 focus:ring-primary-100 sm:text-sm';
@@ -56,7 +55,7 @@ $alamat    = site_url('admin/cadangan-pengganti/bib');
                     }
                     ?>
                     <?php if ($totalSisa > 0) : ?>
-                        <span class="text-sm font-semibold text-gray-900">Semua KU (<?= $angka($totalSisa) ?> belum dipakai):</span>
+                        <span class="text-sm font-semibold text-gray-900">Semua KU (<?= angka($totalSisa) ?> belum dipakai):</span>
                     <?php endif ?>
                     <?= komponen('menu_unduh', ['butir' => $butirSemua, 'namaAksesibel' => 'Unduh BIB cadangan']) ?>
                 </div>
@@ -94,7 +93,7 @@ $alamat    = site_url('admin/cadangan-pengganti/bib');
                     <?php foreach (['dipesan' => 'Dipesan', 'dipakai' => 'Dipakai', 'sisa' => 'Sisa'] as $kunci => $label) : ?>
                         <div class="rounded-xl bg-gray-50 px-2 py-2" data-angka="<?= $kunci ?>">
                             <dt class="text-xs font-medium text-gray-600"><?= $label ?></dt>
-                            <dd class="text-xl font-extrabold tabular-nums text-gray-900" data-nilai><?= $angka((int) $ku[$kunci]) ?></dd>
+                            <dd class="text-xl font-extrabold tabular-nums text-gray-900" data-nilai><?= angka((int) $ku[$kunci]) ?></dd>
                         </div>
                     <?php endforeach ?>
                 </dl>

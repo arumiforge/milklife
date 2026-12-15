@@ -301,6 +301,59 @@ final class KomponenTampilanTest extends CIUnitTestCase
         $this->assertStringContainsString('class="' . kelas_isian() . '"', $isian);
     }
 
+    public function testPilihBerkasBerbahasaIndonesia(): void
+    {
+        $html  = komponen('pilih_berkas', ['id' => 'berkas', 'nama' => 'berkas', 'kelas' => 'max-w-md', 'atribut' => [
+            'accept' => '.zip', 'required' => true, 'aria-invalid' => 'true', 'aria-describedby' => 'berkas-bantuan', 'data-ukuran-maksimal' => 1024,
+        ]]);
+        $xpath = $this->xpathDari($html);
+        $kotak = $xpath->query('//div[@data-pilih-berkas]/input[@type="file"]')->item(0);
+
+        $this->assertInstanceOf(DOMElement::class, $kotak, 'Kotak berkas asli tetap ada di dalam pembungkus.');
+        $this->assertSame('berkas', $kotak->getAttribute('id'));
+        $this->assertSame('berkas', $kotak->getAttribute('name'));
+        $this->assertTrue($kotak->hasAttribute('required'));
+        $this->assertSame('true', $kotak->getAttribute('aria-invalid'));
+        $this->assertSame('berkas-bantuan', $kotak->getAttribute('aria-describedby'));
+        $this->assertSame('1024', $kotak->getAttribute('data-ukuran-maksimal'));
+        $this->assertStringContainsString('opacity-0', $kotak->getAttribute('class'), 'Kotak asli tak terlihat tetapi tetap bisa diklik dan dipakai papan ketik.');
+        $this->assertStringNotContainsString('sr-only', $kotak->getAttribute('class'));
+        $this->assertStringContainsString('Pilih berkas', $html);
+        $this->assertSame('Belum ada berkas dipilih', $xpath->query('//*[@data-pilih-berkas-nama]')->item(0)?->textContent);
+        $this->assertStringContainsString('max-w-md', $xpath->query('//div[@data-pilih-berkas]')->item(0)?->getAttribute('class'));
+        $this->assertStringNotContainsString('style=', $html);
+
+        $tanpaNama = komponen('pilih_berkas', ['id' => 'foto', 'kelasMasukan' => 'pilih-foto', 'atributHtml' => ' aria-invalid="true"']);
+        $this->assertStringNotContainsString('name=', $tanpaNama);
+        $this->assertMatchesRegularExpression('/<input type="file" id="foto" class="[^"]* pilih-foto"[^>]* aria-invalid="true">/', $tanpaNama);
+    }
+
+    public function testKotakBerkasPanelTanpaTeksBawaanPeramban(): void
+    {
+        // Kotak berkas panel memakai `komponen('pilih_berkas')`, atau pemilih
+        // buatan sendiri yang kotak aslinya `sr-only` (Galeri, foto lembar juri).
+        $berkas = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(APPPATH . 'Views/admin', FilesystemIterator::SKIP_DOTS));
+
+        foreach ($berkas as $info) {
+            if ($info->getExtension() !== 'php') {
+                continue;
+            }
+
+            preg_match_all('/<input type="file"(?:\?>|[^>])*>/s', (string) file_get_contents($info->getPathname()), $temuan);
+
+            foreach ($temuan[0] as $kotak) {
+                $this->assertStringContainsString('sr-only', $kotak, $info->getPathname() . ': pakai komponen(\'pilih_berkas\').');
+            }
+        }
+    }
+
+    public function testDaftarPilihanPunyaRuangPanah(): void
+    {
+        $css = (string) file_get_contents(FCPATH . 'aset/tailwind/masukan.css');
+
+        $this->assertMatchesRegularExpression('/\nselect:not\(\[multiple\], \[size\]\) \{\s*padding-inline-end: 2\.5rem;/', $css, 'Di luar lapisan, jadi menang atas p-2.5 kelas_isian().');
+    }
+
     private function xpathDari(string $html): DOMXPath
     {
         $dom = new DOMDocument();

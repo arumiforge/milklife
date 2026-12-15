@@ -58,7 +58,7 @@
     };
 
     // F8-02: saringan dari alamat, misalnya admin/pendaftaran?bukti=baru dari kartu dasbor.
-    // Hanya nilai yang ada di pilihan; tombol "Kosongkan saringan" tetap mengosongkannya.
+    // Hanya nilai yang ada di pilihan; tombol "Hapus saringan" tetap mengosongkannya.
     (function () {
         var formulir = document.getElementById('saringan-pendaftaran');
         if (!formulir || !window.URLSearchParams) {

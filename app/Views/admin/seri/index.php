@@ -266,7 +266,7 @@ $kelasTd = 'px-3 py-2 align-top';
             continue;
         } ?>
         <details id="<?= $kelompok['id'] ?>" class="group rounded-2xl border border-gray-200 bg-white shadow-lembut" data-kelompok-nomor="<?= $kelompok['id'] ?>">
-            <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-5">
+            <summary class="lipat flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-5">
                 <span class="font-bold text-gray-900"><?= esc($kelompok['judul']) ?> (<?= $kelompok['jumlah'] ?>)</span>
                 <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>
             </summary>

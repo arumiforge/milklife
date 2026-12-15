@@ -202,7 +202,7 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
 
     <?php // Bagi otomatis terlipat bila tidak bisa dipakai (dikunci atau sudah berprestasi, F13-07). ?>
     <details id="bagi-otomatis" class="group rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5"<?= $bisaBagi ? ' open' : '' ?>>
-        <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
+        <summary class="lipat flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
             <h2 class="text-lg font-bold text-gray-900">Bagi otomatis</h2>
             <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-600 transition-transform group-open:rotate-180') ?>
         </summary>
@@ -246,7 +246,7 @@ $kelasKotak = static fn (bool $salah): string => 'block min-h-11 w-14 rounded-lg
                     </div>
                     <?php if ($cara === CaraStart::LINTASAN) : ?>
                         <details class="rounded-lg border border-gray-200 p-3">
-                            <summary class="min-h-11 cursor-pointer content-center text-sm font-semibold text-gray-900">Pilihan lanjutan</summary>
+                            <summary class="lipat min-h-11 cursor-pointer content-center text-sm font-semibold text-gray-900">Pilihan lanjutan</summary>
                             <div class="mt-3 max-w-md">
                                 <?= komponen('isian', ['label' => 'Banyak heat', 'nama' => 'jumlah_seri', 'tipe' => 'number', 'bantuan' => 'Bila kosong, dipakai jumlah heat paling sedikit yang muat (' . $aturan['tempat'] . ' lintasan per heat).', 'atribut' => ['min' => 1, 'max' => PembagiSeri::SERI_MAKSIMAL, 'inputmode' => 'numeric']]) ?>
                             </div>

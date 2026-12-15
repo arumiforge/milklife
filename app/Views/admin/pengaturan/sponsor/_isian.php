@@ -34,8 +34,7 @@ $pesan = static fn (string $kotak): string => isset($galat[$kotak])
     </div>
     <div class="lg:col-span-2">
         <label for="logo" class="<?= kelas_label() ?>"><?= $ubah ? 'Ganti logo' : 'Logo' ?><?= $ubah ? ' <span class="font-normal text-gray-500">(boleh kosong)</span>' : '' ?></label>
-        <input type="file" class="block w-full cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 focus:outline-none focus:ring-4 focus:ring-primary-100 <?= isset($galat['logo']) ? 'border-red-500 bg-red-50 text-red-900' : 'border-gray-300 bg-white text-gray-900' ?>"
-            id="logo" name="logo" accept=".png,.jpg,.jpeg,.webp,.svg"<?= $ubah ? '' : ' required' ?><?= $uraian('logo') ?>>
+        <?= komponen('pilih_berkas', ['id' => 'logo', 'nama' => 'logo', 'atribut' => ['accept' => '.png,.jpg,.jpeg,.webp,.svg', 'required' => ! $ubah], 'atributHtml' => $uraian('logo')]) ?>
         <p id="logo-bantuan" class="mt-1.5 text-sm text-gray-600">
             PNG, JPG, WEBP, atau SVG, paling besar 1 MB. Logo berlatar transparan paling rapi. SVG yang berisi skrip ditolak.<?= $ubah ? ' Biarkan kosong bila logo tidak diganti.' : '' ?>
         </p>

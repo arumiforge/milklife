@@ -117,9 +117,12 @@ $pilFormulir = in_array($pilAktif, ['gambar', 'tombol', 'lomba', 'peta'], true);
                             </div>
 
                             <label for="<?= esc($nama, 'attr') ?>" class="mb-1 block text-sm text-gray-700"><?= $butir['jalur'] === '' ? 'Unggah gambar' : 'Ganti gambar' ?></label>
-                            <input type="file" class="block w-full cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 <?= $salah ? 'border-red-500 bg-red-50 text-red-900' : 'border-gray-300 bg-white text-gray-900' ?>" id="<?= esc($nama, 'attr') ?>" name="<?= esc($nama, 'attr') ?>"
-                                accept="image/jpeg,image/png,image/webp" data-ukuran-maksimal="<?= Unggahan::BATAS_GAMBAR ?>"<?= $salah ? ' aria-invalid="true"' : '' ?>
-                                aria-describedby="<?= esc($nama, 'attr') ?>-bantuan<?= $salah ? ' ' . esc($nama, 'attr') . '-galat' : '' ?>">
+                            <?= komponen('pilih_berkas', ['id' => $nama, 'nama' => $nama, 'atribut' => [
+                                'accept'               => 'image/jpeg,image/png,image/webp',
+                                'data-ukuran-maksimal' => Unggahan::BATAS_GAMBAR,
+                                'aria-invalid'         => $salah ? 'true' : null,
+                                'aria-describedby'     => $nama . '-bantuan' . ($salah ? ' ' . $nama . '-galat' : ''),
+                            ]]) ?>
                             <?php if ($salah) : ?>
                                 <p id="<?= esc($nama, 'attr') ?>-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galat[$nama]) ?></p>
                             <?php endif ?>
@@ -391,7 +394,7 @@ $pilFormulir = in_array($pilAktif, ['gambar', 'tombol', 'lomba', 'peta'], true);
                 <?= csrf_field() ?>
                 <div class="min-w-0 md:col-span-5">
                     <label for="foto-carousel" class="<?= kelas_label() ?>">Foto baru</label>
-                    <input type="file" class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-white text-sm text-gray-900 file:me-3 file:min-h-11 file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200" id="foto-carousel" name="foto" accept="image/jpeg,image/png,image/webp" data-ukuran-maksimal="<?= Unggahan::BATAS_GAMBAR ?>" required>
+                    <?= komponen('pilih_berkas', ['id' => 'foto-carousel', 'nama' => 'foto', 'atribut' => ['accept' => 'image/jpeg,image/png,image/webp', 'data-ukuran-maksimal' => Unggahan::BATAS_GAMBAR, 'required' => true]]) ?>
                 </div>
                 <div class="min-w-0 md:col-span-5">
                     <label for="keterangan-carousel" class="<?= kelas_label() ?>">Keterangan foto</label>

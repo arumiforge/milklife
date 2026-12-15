@@ -176,7 +176,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
             </ul>
             <?php if (count($petunjuk['daftar']) > 5) : ?>
                 <details class="mt-1 text-sm">
-                    <summary class="inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary-700">Lihat <?= count($petunjuk['daftar']) - 5 ?> petunjuk lain</summary>
+                    <summary class="lipat inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary-700">Lihat <?= count($petunjuk['daftar']) - 5 ?> petunjuk lain</summary>
                     <ul class="list-disc space-y-1 ps-5 text-gray-900">
                         <?php foreach (array_slice($petunjuk['daftar'], 5) as $p) : ?>
                             <li><?= esc($p['pesan']) ?><?php if ($p['tautan'] !== null) : ?> <a href="<?= esc($p['tautan'], 'attr') ?>" class="font-semibold text-primary-700 underline">Buka</a><?php endif ?></li>
@@ -272,7 +272,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
             </section>
 
             <details id="excel-jadwal" class="rounded-2xl border border-gray-200 bg-white shadow-lembut"<?= $adaImpor ? ' open' : '' ?>>
-                <summary class="flex min-h-11 cursor-pointer items-center p-4 text-lg font-bold text-gray-900 sm:px-5">Excel jadwal panitia</summary>
+                <summary class="lipat flex min-h-11 cursor-pointer items-center p-4 text-lg font-bold text-gray-900 sm:px-5">Excel jadwal panitia</summary>
                 <div class="border-t border-gray-200 p-4 sm:p-5">
                     <p class="text-sm text-gray-600">Satu baris untuk satu heat: tanggal, nomor heat, waktu mulai, nomor lomba, putra/putri, KU, dan babak. Anda melihat pratinjaunya dulu sebelum disimpan. Hasil yang sudah diisi juri tidak berubah. Sesi, <?= esc($upp) ?>, dan <?= esc($ishoma) ?> tidak dibaca dari Excel; aturlah di halaman ini.</p>
                     <div class="mt-3">
@@ -282,7 +282,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
                         <?= csrf_field() ?>
                         <div class="w-full">
                             <label for="berkas-jadwal" class="<?= kelas_label() ?>">Berkas Excel jadwal</label>
-                            <input type="file" class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-gray-800 file:px-4 file:font-semibold file:text-white hover:file:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-primary-100" id="berkas-jadwal" name="berkas" accept=".xlsx,.xls,.csv" aria-describedby="berkas-jadwal-bantuan" required>
+                            <?= komponen('pilih_berkas', ['id' => 'berkas-jadwal', 'nama' => 'berkas', 'atribut' => ['accept' => '.xlsx,.xls,.csv', 'aria-describedby' => 'berkas-jadwal-bantuan', 'required' => true]]) ?>
                             <p id="berkas-jadwal-bantuan" class="mt-1 text-sm text-gray-600">Excel (.xlsx, .xls) atau .csv, paling besar 2 MB.</p>
                         </div>
                         <?= komponen('tombol', ['label' => 'Unggah dan periksa', 'tipe' => 'submit', 'ikon' => 'upload']) ?>
@@ -295,7 +295,7 @@ $barisSesi = static function (?array $s) use ($isianHari, $kelasLabelKecil, $nil
 
             <?php if ($babak !== []) : ?>
                 <details id="nomor-acara" class="rounded-2xl border border-gray-200 bg-white shadow-lembut">
-                    <summary class="flex min-h-11 cursor-pointer items-center p-4 text-lg font-bold text-gray-900 sm:px-5">Beri kode berurutan</summary>
+                    <summary class="lipat flex min-h-11 cursor-pointer items-center p-4 text-lg font-bold text-gray-900 sm:px-5">Beri kode berurutan</summary>
                     <div class="border-t border-gray-200 p-4 sm:p-5">
                         <p class="text-sm text-gray-600">Kode dipakai pembawa acara, juri, dan lembar hasil, misalnya Kode 101. Kode diberi berurutan menurut hari dan jam di tabel. Babak putra dan putri dengan nomor lomba, KU, babak, dan jam yang sama mendapat satu kode. Komponen Trilomba mendapat kode sendiri. Baris tanpa hari tidak diberi kode. Kode yang sudah ada diganti; setelah itu Anda masih bisa mengubah kode tiap baris.</p>
                         <form action="<?= site_url('admin/jadwal-pertandingan/nomor-acara') ?>" method="post" class="mt-3 flex flex-wrap items-end gap-3"

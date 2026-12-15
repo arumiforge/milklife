@@ -46,7 +46,7 @@ $pilihan = kelas_isian();
 
     <?php if ($jumlahKembar > 0) : ?>
         <?php ob_start() ?>
-                <strong><?= number_format($jumlahKembar, 0, ',', '.') ?> sekolah</strong> memakai nama yang sama dengan sekolah lain,
+                <strong><?= angka($jumlahKembar) ?> sekolah</strong> memakai nama yang sama dengan sekolah lain,
                 misalnya beberapa MI dengan nama MUHAMMADIYAH di desa berbeda. Tekan
                 <a class="font-semibold underline hover:no-underline" href="<?= site_url('admin/sekolah/nama-desa') ?>">Tambahkan nama desa ke nama yang sama</a> untuk memberi semuanya
                 nama desa sekaligus, contohnya MIS MUHAMMADIYAH JATI. Bisa juga satu per satu: pilih <em>Sama dengan sekolah lain</em>
@@ -103,7 +103,7 @@ $pilihan = kelas_isian();
                 </select>
             </div>
             <div class="flex min-w-0 flex-wrap items-center gap-2" data-tombol-aksi>
-                <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
+                <?= komponen('tombol', ['label' => 'Hapus saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh daftar sekolah', 'butir' => [
                     ['jenis' => 'excel', 'href' => site_url('admin/sekolah/excel'), 'atribut' => ['id' => 'excel-sekolah']],
                     ['jenis' => 'pdf', 'href' => site_url('admin/sekolah/pdf'), 'atribut' => ['id' => 'pdf-sekolah']],
@@ -115,7 +115,7 @@ $pilihan = kelas_isian();
             data-alamat="<?= site_url('admin/sekolah/data') ?>"
             data-saringan="#saringan-sekolah" data-excel="#excel-sekolah" data-pdf="#pdf-sekolah"
             data-kosong="<?= esc(SekolahController::PESAN_KOSONG, 'attr') ?>"
-            data-kosong-saring="Tidak ada sekolah yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
+            data-kosong-saring="Tidak ada sekolah yang cocok dengan pencarian atau saringan. Ubah atau hapus saringan.">
             <caption class="sr-only">Daftar sekolah</caption>
             <thead>
                 <tr>

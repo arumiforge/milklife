@@ -83,9 +83,12 @@ $kartu = kelas_kartu();
                             <?php endif ?>
                         </div>
                         <label for="logo_bank" class="mb-1 block text-sm text-gray-700"><?= $logo === '' ? 'Unggah logo' : 'Ganti logo' ?></label>
-                        <input type="file" class="block w-full cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 <?= isset($galat['logo_bank']) ? 'border-red-500 bg-red-50 text-red-900' : 'border-gray-300 bg-white text-gray-900' ?>" id="logo_bank" name="logo_bank"
-                            accept="image/jpeg,image/png,image/webp" data-ukuran-maksimal="<?= Unggahan::BATAS_GAMBAR ?>"<?= isset($galat['logo_bank']) ? ' aria-invalid="true"' : '' ?>
-                            aria-describedby="logo_bank-bantuan<?= isset($galat['logo_bank']) ? ' logo_bank-galat' : '' ?>">
+                        <?= komponen('pilih_berkas', ['id' => 'logo_bank', 'nama' => 'logo_bank', 'atribut' => [
+                            'accept'               => 'image/jpeg,image/png,image/webp',
+                            'data-ukuran-maksimal' => Unggahan::BATAS_GAMBAR,
+                            'aria-invalid'         => isset($galat['logo_bank']) ? 'true' : null,
+                            'aria-describedby'     => 'logo_bank-bantuan' . (isset($galat['logo_bank']) ? ' logo_bank-galat' : ''),
+                        ]]) ?>
                         <?php if (isset($galat['logo_bank'])) : ?>
                             <p id="logo_bank-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galat['logo_bank']) ?></p>
                         <?php endif ?>

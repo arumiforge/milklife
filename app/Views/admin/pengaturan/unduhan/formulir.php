@@ -96,9 +96,10 @@ $bantuan = kelas_bantuan();
                 <label for="berkas" class="<?= $label ?>">
                     <?= $menambah ? 'Berkas' : 'Ganti berkas <span class="font-normal text-gray-500">(kosongkan bila tidak diganti)</span>' ?>
                 </label>
-                <input type="file" class="block w-full cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 focus:outline-none focus:ring-4 focus:ring-primary-100 <?= isset($galat['berkas']) ? 'border-red-500 bg-red-50 text-red-900' : 'border-gray-300 bg-white text-gray-900' ?>" id="berkas" name="berkas"
-                    accept="<?= $terimaJenis ?>" data-ukuran-maksimal="<?= Unggahan::BATAS_BERKAS ?>"
-                    <?= $menambah ? 'required' : '' ?><?= $uraian('berkas', 'berkas-bantuan') ?>>
+                <?= komponen('pilih_berkas', ['id' => 'berkas', 'nama' => 'berkas', 'atributHtml' => ' accept="' . $terimaJenis . '"' . $uraian('berkas', 'berkas-bantuan'), 'atribut' => [
+                    'data-ukuran-maksimal' => Unggahan::BATAS_BERKAS,
+                    'required'             => $menambah,
+                ]]) ?>
                 <p id="berkas-bantuan" class="<?= $bantuan ?>">
                     <?= esc($teksJenis) ?>, paling besar <?= esc(Unggahan::ukuranTeks(Unggahan::BATAS_BERKAS)) ?>.
                     <?php if (! $menambah) : ?>Berkas lama dihapus setelah berkas baru tersimpan.<?php endif ?>

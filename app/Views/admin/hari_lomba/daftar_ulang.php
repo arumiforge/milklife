@@ -208,7 +208,7 @@ $ofisial  = array_values(array_unique(array_filter(array_map(static fn (array $o
                                 <?php endif ?>
                             </div>
                             <details class="text-sm">
-                                <summary class="min-h-11 cursor-pointer py-2 font-semibold text-primary-700">Tambah catatan</summary>
+                                <summary class="lipat min-h-11 cursor-pointer py-2 font-semibold text-primary-700">Tambah catatan</summary>
                                 <label class="<?= $label ?>" for="catatan-bib">Catatan</label>
                                 <input class="<?= $isian ?> sm:text-sm" type="text" id="catatan-bib" name="catatan" maxlength="255" autocomplete="off" placeholder="Diwakili guru">
                             </details>

@@ -72,9 +72,12 @@ $kartu = kelas_kartu();
                     </div>
                 <?php endif ?>
                 <label for="latar" class="<?= kelas_label() ?>"><?= $latar === null ? 'Unggah gambar latar' : 'Ganti gambar latar' ?></label>
-                <input type="file" class="block w-full max-w-md cursor-pointer rounded-lg border text-sm file:me-3 file:min-h-11 file:border-0 file:bg-gray-100 file:px-4 file:font-semibold file:text-gray-900 hover:file:bg-gray-200 <?= isset($galat['latar']) ? 'border-red-500 bg-red-50 text-red-900' : 'border-gray-300 bg-white text-gray-900' ?>" id="latar" name="latar"
-                    accept="image/jpeg,image/png,image/webp" data-ukuran-maksimal="<?= Unggahan::BATAS_GAMBAR ?>"<?= isset($galat['latar']) ? ' aria-invalid="true"' : '' ?>
-                    aria-describedby="latar-bantuan<?= isset($galat['latar']) ? ' latar-galat' : '' ?>">
+                <?= komponen('pilih_berkas', ['id' => 'latar', 'nama' => 'latar', 'kelas' => 'max-w-md', 'atribut' => [
+                    'accept'               => 'image/jpeg,image/png,image/webp',
+                    'data-ukuran-maksimal' => Unggahan::BATAS_GAMBAR,
+                    'aria-invalid'         => isset($galat['latar']) ? 'true' : null,
+                    'aria-describedby'     => 'latar-bantuan' . (isset($galat['latar']) ? ' latar-galat' : ''),
+                ]]) ?>
                 <?php if (isset($galat['latar'])) : ?>
                     <p id="latar-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galat['latar']) ?></p>
                 <?php endif ?>
@@ -155,7 +158,7 @@ $kartu = kelas_kartu();
         </form>
 
         <details class="group rounded-2xl border border-gray-200 bg-white shadow-lembut">
-            <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-5 font-semibold text-gray-900 sm:px-6 [&::-webkit-details-marker]:hidden">
+            <summary class="lipat flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-5 font-semibold text-gray-900 sm:px-6 [&::-webkit-details-marker]:hidden">
                 Bila tulisan di videotron terlalu besar atau terlalu kecil
                 <?= ikon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180') ?>
             </summary>

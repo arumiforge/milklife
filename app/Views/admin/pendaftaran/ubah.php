@@ -198,8 +198,7 @@ $kartuPj = static function (string $k, ?int $urut, array $orang) use ($tandai, $
                     </div>
                     <div>
                         <label class="<?= $label ?>" for="<?= $idDasar ?>-foto"><?= $orang['ada_foto'] ? 'Ganti foto' : 'Foto' ?></label>
-                        <input type="file" class="pilih-foto block w-full cursor-pointer rounded-lg border border-gray-300 bg-white text-sm text-gray-900 file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-gray-800 file:px-4 file:text-sm file:font-semibold file:text-white hover:file:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-primary-100 aria-invalid:border-red-500 aria-invalid:bg-red-50" id="<?= $idDasar ?>-foto"
-                            accept="image/*" data-isian="foto"<?= $foto['aria'] ?>>
+                        <?= komponen('pilih_berkas', ['id' => $idDasar . '-foto', 'kelasMasukan' => 'pilih-foto', 'atribut' => ['accept' => 'image/*', 'data-isian' => 'foto'], 'atributHtml' => $foto['aria']]) ?>
                         <input type="hidden" name="<?= $nameDasar ?>[foto]" value="<?= esc($orang['foto'], 'attr') ?>" class="isi-foto">
                         <?= $foto['pesan'] ?>
                         <p class="<?= $bantuan ?>"><?= $orang['ada_foto'] ? 'Biarkan kosong bila foto tidak diganti.' : 'Foto wajib diisi.' ?></p>

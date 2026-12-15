@@ -70,7 +70,7 @@ $isian      = [
             <?php endforeach ?>
             <div class="flex flex-wrap gap-2">
                 <noscript><?= komponen('tombol', ['label' => 'Terapkan', 'tipe' => 'submit']) ?></noscript>
-                <?= komponen('tombol', ['label' => 'Kosongkan saringan', 'href' => site_url('admin/analitik'), 'varian' => 'kedua', 'ikon' => 'circle-x', 'atribut' => ['data-kosongkan-saringan' => '']]) ?>
+                <?= komponen('tombol', ['label' => 'Hapus saringan', 'href' => site_url('admin/analitik'), 'varian' => 'kedua', 'ikon' => 'circle-x', 'atribut' => ['data-kosongkan-saringan' => '']]) ?>
             </div>
         </form>
     </section>

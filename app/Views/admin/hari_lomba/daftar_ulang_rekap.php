@@ -38,7 +38,6 @@ $atlet   = $jenis === 'atlet';
 $dasar   = 'admin/daftar-ulang/rekap/' . $jenis;
 $label   = kelas_label();
 $pilihan = kelas_isian();
-$angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -68,12 +67,12 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
                         <p class="text-sm font-medium text-gray-600"><?= esc($teks) ?></p>
                         <?= ikon($ikon, 'size-5 shrink-0 text-gray-500') ?>
                     </div>
-                    <p class="mt-1 text-2xl font-bold text-gray-900 tabular-nums" data-nilai><?= $angkaId($angka[$kunci]) ?></p>
+                    <p class="mt-1 text-2xl font-bold text-gray-900 tabular-nums" data-nilai><?= angka($angka[$kunci]) ?></p>
                 </div>
             <?php endforeach ?>
         </div>
         <p class="mt-2 text-sm text-gray-600">
-            Dari <?= $angkaId($angka['atlet']) ?> atlet di pendaftaran Lunas. Atlet Tidak ikut keluar dari pembagian heat dan daftar peserta; datanya tetap tersimpan.
+            Dari <?= angka($angka['atlet']) ?> atlet di pendaftaran Lunas. Atlet Tidak ikut keluar dari pembagian heat dan daftar peserta; datanya tetap tersimpan.
         </p>
     </section>
 
@@ -140,7 +139,7 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
                 </select>
             </div>
             <div class="flex min-w-0 flex-wrap items-center gap-2" data-tombol-aksi>
-                <?= komponen('tombol', ['label' => 'Kosongkan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
+                <?= komponen('tombol', ['label' => 'Hapus saringan', 'tipe' => 'reset', 'varian' => 'kedua', 'ikon' => 'circle-x']) ?>
                 <?php // Satu tombol Unduh bermenu (K305 butir 5): Excel, PDF, dan daftar hadir PDF ikut saringan tabel. ?>
                 <?= komponen('menu_unduh', ['namaAksesibel' => 'Unduh rekap daftar ulang', 'butir' => array_merge([
                     ['jenis' => 'excel', 'href' => site_url($dasar . '/excel'), 'atribut' => ['id' => 'excel-daftar-ulang']],
@@ -157,7 +156,7 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
                 data-saringan="#saringan-daftar-ulang" data-excel="#excel-daftar-ulang"
                 data-rekap="atlet" data-csrf-nama="<?= esc(csrf_token(), 'attr') ?>" data-csrf-nilai="<?= esc(csrf_hash(), 'attr') ?>"
                 data-kosong="Belum ada atlet dari pendaftaran Lunas."
-                data-kosong-saring="Tidak ada atlet yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
+                data-kosong-saring="Tidak ada atlet yang cocok dengan pencarian atau saringan. Ubah atau hapus saringan.">
                 <caption class="sr-only">Rekap kehadiran per atlet</caption>
                 <thead>
                     <tr>
@@ -178,7 +177,7 @@ $angkaId = static fn (int $n): string => number_format($n, 0, ',', '.');
                 data-saringan="#saringan-daftar-ulang" data-excel="#excel-daftar-ulang"
                 data-rekap="sekolah" data-csrf-nama="<?= esc(csrf_token(), 'attr') ?>" data-csrf-nilai="<?= esc(csrf_hash(), 'attr') ?>"
                 data-kosong="Belum ada sekolah dengan pendaftaran Lunas."
-                data-kosong-saring="Tidak ada sekolah yang cocok dengan pencarian atau saringan. Ubah atau kosongkan saringan.">
+                data-kosong-saring="Tidak ada sekolah yang cocok dengan pencarian atau saringan. Ubah atau hapus saringan.">
                 <caption class="sr-only">Rekap kehadiran per sekolah</caption>
                 <thead>
                     <tr>
