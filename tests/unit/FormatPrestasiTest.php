@@ -71,4 +71,29 @@ final class FormatPrestasiTest extends CIUnitTestCase
         ]];
         $this->assertSame(['komponen' => ['lari' => '7,85', 'lempar' => '12,05', 'lain' => '999']], IsianWasit::formatIsian($multi, ['komponen' => ['lari' => '785', 'lempar' => '1205', 'lain' => '999']]));
     }
+
+    /**
+     * Contoh isian Prestasi mengikuti format nomornya (K296, K398 butir 4).
+     */
+    public function testContohIsianMengikutiFormatNomor(): void
+    {
+        $this->assertSame('7,30', Prestasi::contoh(JenisHasil::WAKTU, 'Lari 60 m'));
+        $this->assertSame('7,30', Prestasi::contoh(JenisHasil::WAKTU, 'Lari 300 m'));
+        $this->assertSame('01\'09"71', Prestasi::contoh(JenisHasil::WAKTU, 'Lari 600 m'));
+        $this->assertSame('01\'09"71', Prestasi::contoh(JenisHasil::WAKTU, 'Lari 1.000 m putri'));
+        $this->assertSame('01\'09"71', Prestasi::contoh(JenisHasil::WAKTU, 'Estafet 4 × 100 m'));
+        $this->assertSame('7,30', Prestasi::contoh(JenisHasil::WAKTU, 'Estafet 4x50 m'));
+        // Jarak tidak terbaca: perkiraan dari rekor (perseratus detik).
+        $this->assertSame('7,30', Prestasi::contoh(JenisHasil::WAKTU, 'Lari gawang'));
+        $this->assertSame('01\'09"71', Prestasi::contoh(JenisHasil::WAKTU, 'Lari gawang', false, 7200));
+        $this->assertSame('12,4', Prestasi::contoh(JenisHasil::WAKTU, 'Lari 600 m', true));
+        $this->assertSame('3,45', Prestasi::contoh(JenisHasil::JARAK, 'Lompat Jauh'));
+        $this->assertSame('1250', Prestasi::contoh(JenisHasil::POIN));
+        $this->assertSame('1250', Prestasi::contoh(JenisHasil::MULTI, 'Trilomba'));
+
+        // Contohnya sendiri isian yang sah.
+        foreach (['7,30' => JenisHasil::WAKTU, '01\'09"71' => JenisHasil::WAKTU, '3,45' => JenisHasil::JARAK, '1250' => JenisHasil::POIN] as $teks => $jenis) {
+            $this->assertNull(Prestasi::urai($teks, $jenis)['galat'], $teks);
+        }
+    }
 }

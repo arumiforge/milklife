@@ -85,7 +85,7 @@ final class RekapUppTest extends UjiBasisData
         // Lari 60 m putra: belum terbit, peringkat sama (2 dan 2) tampil apa adanya; peringkat 4 tidak.
         $this->assertFalse($lari['terbit']);
         $this->assertTrue($lari['lengkap']);
-        $this->assertSame('Lari 60 m putra Putra · KU 10 (Kode 101)', $lari['judul']);
+        $this->assertSame('Lari 60 m Putra · KU 10 (Kode 101)', $lari['judul']);
         $this->assertSame([1, 2, 2], array_column($lari['juara'], 'peringkat'));
         $this->assertSame(['Atlet Pertama', 'Atlet Kedua', 'Atlet Ketiga'], array_column($lari['juara'], 'nama'));
         $this->assertSame(['2001', '9,50', 'SD KARANGAN MAJU'], [$lari['juara'][0]['bib'], $lari['juara'][0]['prestasi'], $lari['juara'][0]['sekolah']]);
@@ -185,7 +185,8 @@ final class RekapUppTest extends UjiBasisData
 
         $html = UnduhanRekapUpp::html((new RekapUpp())->rekapHari(self::RABU));
         $this->assertStringContainsString('REKAP JUARA UPP', $html);
-        $this->assertStringContainsString('1. Lari 60 m putra Putra · KU 10 (Kode 101)', $html);
+        $this->assertStringContainsString('1. Lari 60 m Putra · KU 10 (Kode 101)', $html);
+        $this->assertStringNotContainsString('putra Putra', $html);
         $this->assertStringContainsString('[Hasil belum lengkap]', $html);
         $this->assertStringContainsString('Paraf', $html);
         $this->assertStringContainsString('{PAGENO} | ', $html, 'Kaki seperti Buku Hasil (F15-26).');

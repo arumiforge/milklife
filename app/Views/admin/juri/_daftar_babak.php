@@ -14,6 +14,13 @@
  * Tampilkan semua (`?semua=1`). Tautan kartu babak membawa saringan yang
  * dipakai (`?kembali=`), untuk tombol Kembali ke daftar di halaman babak.
  *
+ * F18-01: saringan langsung berlaku saat pilihan diganti
+ * (`aset/js/saring-langsung.js`, K398 butir 6; tombol Saring tetap untuk
+ * tanpa skrip). Kolom Sesi cukup lebar untuk nama sesi lengkap dan tombol
+ * sejajar dengan isian (K394). Judul daftar menyebut banyak babak dan
+ * saringan yang berlaku (`#judul-daftar-babak`, "16 babak tampil · Sesi 5 ·
+ * belum lengkap", K398 butir 7).
+ *
  * @var array<string, list<array<string, mixed>>> $hari      'Y-m-d' (atau '' belum dijadwalkan) => babak, sudah disaring (`LembarJuri::daftar()`, `LembarJuri::saring()`)
  * @var list<string>                              $semuaHari semua tanggal yang punya babak (pilihan saringan)
  * @var string|null                               $hariIni   tanggal hari ini bila ada babaknya
@@ -56,6 +63,31 @@ if ($bawaan) {
         . ($sesiAktif === null ? '' : ', ' . SesiLomba::nama($sesiAktif) . ($sesiAktif['keterangan'] === '' ? '' : ' (' . $sesiAktif['keterangan'] . ')') . ' mulai ' . jam_id($sesiAktif['jam']))
         . ', yang belum lengkap';
 }
+
+// Judul daftar: banyak babak tampil dan saringan yang berlaku (K398 butir 7).
+$bagianJudul = [array_sum(array_map('count', $hari)) . ' babak tampil'];
+
+if ($saringan['hari'] !== '') {
+    $bagianJudul[] = $saringan['hari'] === 'belum' ? 'belum dijadwalkan' : JadwalPertandingan::namaHari($saringan['hari']);
+}
+
+if ($saringan['sesi'] === 'tanpa-jam') {
+    $bagianJudul[] = 'jam menyusul';
+} elseif ($saringan['sesi'] !== '') {
+    foreach ($sesi as $s) {
+        if ('sesi-' . $s['nomor'] === $saringan['sesi']) {
+            $bagianJudul[] = SesiLomba::nama($s);
+        }
+    }
+}
+
+if ($saringan['cari'] !== '') {
+    $bagianJudul[] = '"' . $saringan['cari'] . '"';
+}
+
+if ($saringan['belum']) {
+    $bagianJudul[] = 'belum lengkap';
+}
 ?>
 <?php if ($bawaan) : ?>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-800" data-saringan-bawaan>
@@ -67,8 +99,8 @@ if ($bawaan) {
     </div>
 <?php endif ?>
 
-<form method="get" action="<?= site_url($alamat) ?>" class="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:grid-cols-2 lg:grid-cols-12 lg:items-end" role="search" aria-label="Saring babak" data-saring-babak>
-    <div class="lg:col-span-3">
+<form method="get" action="<?= site_url($alamat) ?>" class="flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut" role="search" aria-label="Saring babak" data-saring-babak data-saring-langsung>
+    <div class="w-full sm:w-56">
         <label for="saring-hari" class="<?= kelas_label() ?>">Hari</label>
         <select id="saring-hari" name="hari" class="<?= $kelasPilih ?>">
             <option value="">Semua hari</option>
@@ -77,7 +109,8 @@ if ($bawaan) {
             <?php endforeach ?>
         </select>
     </div>
-    <div class="lg:col-span-2">
+    <?php // Cukup lebar untuk "Sesi 4 Sore · Kamis, 11 Desember 2026, mulai 13.00" (K394). ?>
+    <div class="w-full sm:w-[27rem] sm:max-w-full">
         <label for="saring-sesi" class="<?= kelas_label() ?>">Sesi</label>
         <select id="saring-sesi" name="sesi" class="<?= $kelasPilih ?>">
             <option value="">Semua sesi</option>
@@ -87,22 +120,26 @@ if ($bawaan) {
             <option value="tanpa-jam"<?= $saringan['sesi'] === 'tanpa-jam' ? ' selected' : '' ?>>Jam menyusul</option>
         </select>
     </div>
-    <div class="sm:col-span-2 lg:col-span-3">
+    <div class="w-full sm:w-auto sm:min-w-56 sm:flex-1">
         <label for="saring-cari" class="<?= kelas_label() ?>">Cari nomor</label>
         <input type="search" id="saring-cari" name="cari" value="<?= esc($saringan['cari'], 'attr') ?>" maxlength="60" placeholder="Misalnya lari 60 atau KU 10" class="<?= $kelasPilih ?>">
     </div>
-    <label for="saring-belum" class="flex min-h-11 items-center gap-2 text-sm text-gray-900 lg:col-span-2">
+    <label for="saring-belum" class="flex min-h-11 items-center gap-2 text-sm text-gray-900">
         <input type="checkbox" id="saring-belum" name="belum" value="1" class="size-4 rounded border-gray-300 text-primary-700 focus:ring-primary-300"<?= $saringan['belum'] ? ' checked' : '' ?>>
         Belum lengkap saja
     </label>
-    <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-2">
+    <div class="flex flex-wrap items-end gap-2">
         <?= komponen('tombol', ['label' => 'Saring', 'tipe' => 'submit', 'ikon' => 'search', 'varian' => 'kedua']) ?>
         <?php if ($tersaring) : ?>
             <?= komponen('tombol', ['label' => 'Hapus saringan', 'href' => $semua, 'ikon' => 'filter-x', 'varian' => 'hantu']) ?>
         <?php endif ?>
     </div>
 </form>
+<script src="<?= aset('js/saring-langsung.js') ?>"></script>
 
+<?php if ($hari !== [] || $tersaring) : ?>
+    <h2 class="text-base font-bold text-gray-900" id="judul-daftar-babak" data-judul-daftar-babak><?= esc(implode(' · ', $bagianJudul)) ?></h2>
+<?php endif ?>
 
 <?php if ($hari === [] && $tersaring) : ?>
     <?= komponen('kosong', ['padat' => true, 'gambar' => ['gambar/admin/kosong-admin.webp', 'gambar/keadaan/kosong-data.webp'], 'ikon' => 'search', 'judul' => $bawaan ? 'Babak sesi ini sudah lengkap' : 'Tidak ada babak yang cocok', 'teks' => $bawaan ? 'Semua babak sesi ini sudah terisi. Tekan Tampilkan semua untuk melihat babak lain.' : 'Ubah saringan di atas, atau tekan Hapus saringan untuk melihat semua babak.']) ?>

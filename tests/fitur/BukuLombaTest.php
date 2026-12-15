@@ -124,6 +124,11 @@ final class BukuLombaTest extends UjiBasisData
         }
         $this->assertSame(0, $xpath->query('//ul[@data-daftar-ringkas]/li[@hidden] | //*[@data-daftar-ringkas-tombol]')->length);
         $this->assertSame(1, $xpath->query('//script[contains(@src, "daftar-ringkas.js")]')->length);
+        // Satu baris peringatan per hari yang perlu diperiksa, sebelum tombol unduh (K390 butir 3).
+        $baris = $xpath->query('//*[@id="pilih-buku-lomba"]//*[@data-peringatan-unduh]');
+        $this->assertSame([self::RABU, self::KAMIS], array_map(static fn (DOMElement $li): string => $li->getAttribute('data-peringatan-unduh'), iterator_to_array($baris)));
+        $this->assertMatchesRegularExpression('/^Rabu: \d+ dari \d+ babak perlu diperiksa, dicetak dengan catatan$/', trim((string) $baris->item(0)?->textContent));
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "admin-buku-lomba.js")]')->length);
         // Menu panel.
         $this->assertSame(1, $xpath->query('//nav//a[@href="' . site_url('admin/buku-lomba') . '"]')->length);
 

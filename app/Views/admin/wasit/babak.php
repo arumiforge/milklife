@@ -123,6 +123,7 @@ use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Hasil\Peringkat;
+use App\Libraries\Hasil\Prestasi;
 use App\Libraries\Hasil\UnduhanSeri;
 use App\Libraries\Hasil\UrutPeringkat;
 use App\Libraries\Istilah;
@@ -565,7 +566,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                     <div class="min-w-0 <?= $sel['komponen'] ?>">
                                                         <?php if ($tanpaCoba) : ?>
                                                             <label for="<?= $awal ?>-<?= esc($kJarak['kode'], 'attr') ?>" class="<?= $label ?> mt-2"><?= esc($kJarak['nama']) ?> tanpa percobaan (m)</label>
-                                                            <input type="text" id="<?= $awal ?>-<?= esc($kJarak['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($kJarak['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$kJarak['kode']] ?? null) ? $isi['komponen'][$kJarak['kode']] : ($p['rincian_isian'][$kJarak['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" enterkeyhint="next" maxlength="8" placeholder="4,25" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11 lg:h-9" data-isian-wasit="komponen" data-jenis-komponen="jarak" data-kolom="k-<?= esc($kJarak['kode'], 'attr') ?>">
+                                                            <input type="text" id="<?= $awal ?>-<?= esc($kJarak['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($kJarak['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$kJarak['kode']] ?? null) ? $isi['komponen'][$kJarak['kode']] : ($p['rincian_isian'][$kJarak['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" enterkeyhint="next" maxlength="8" placeholder="<?= esc(Prestasi::contoh(JenisHasil::JARAK), 'attr') ?>" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11 lg:h-9" data-isian-wasit="komponen" data-jenis-komponen="jarak" data-kolom="k-<?= esc($kJarak['kode'], 'attr') ?>">
                                                         <?php endif ?>
                                                         <p class="mt-1 text-xs text-gray-600 lg:text-center" data-poin-komponen="0"><?= $r === null || $r['prestasi'] === '' ? '' : esc($r['poin'] . ' poin' . ($r['luar'] !== null ? ', di luar tabel' : '')) ?></p>
                                                     </div>
@@ -577,7 +578,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                     <?php $r = $p['rincian'][$i] ?? null; ?>
                                                     <div class="min-w-0 <?= $sel['komponen'] ?>">
                                                         <label for="<?= $awal ?>-<?= esc($k['kode'], 'attr') ?>" class="<?= $label ?>"><?= esc($k['nama']) ?></label>
-                                                        <input type="text" id="<?= $awal ?>-<?= esc($k['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($k['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$k['kode']] ?? null) ? $isi['komponen'][$k['kode']] : ($p['rincian_isian'][$k['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" enterkeyhint="next" maxlength="8" placeholder="<?= $k['jenis'] === JenisHasil::WAKTU ? '7,00' : '4,25' ?>" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11 lg:h-9" data-isian-wasit="komponen" data-jenis-komponen="<?= esc((string) $k['jenis'], 'attr') ?>" data-kolom="k-<?= esc($k['kode'], 'attr') ?>">
+                                                        <input type="text" id="<?= $awal ?>-<?= esc($k['kode'], 'attr') ?>" name="<?= $dasar ?>[komponen][<?= esc($k['kode'], 'attr') ?>]" value="<?= esc(is_string($isi['komponen'][$k['kode']] ?? null) ? $isi['komponen'][$k['kode']] : ($p['rincian_isian'][$k['kode']] ?? ''), 'attr') ?>" inputmode="decimal" autocomplete="off" enterkeyhint="next" maxlength="8" placeholder="<?= esc(Prestasi::contoh((string) $k['jenis'], (string) $k['nama']), 'attr') ?>" class="<?= $kelasAngkaDasar ?> h-12 w-full text-base sm:h-11 lg:h-9" data-isian-wasit="komponen" data-jenis-komponen="<?= esc((string) $k['jenis'], 'attr') ?>" data-kolom="k-<?= esc($k['kode'], 'attr') ?>">
                                                         <p class="text-xs text-gray-600 lg:text-center" data-poin-komponen="<?= $i ?>"><?= $r === null || $r['prestasi'] === '' ? '' : esc($r['poin'] . ' poin' . ($r['luar'] !== null ? ', di luar tabel' : '')) ?></p>
                                                     </div>
                                                 <?php endforeach ?>
@@ -608,11 +609,7 @@ $kotakAngka = static fn (string $kotak, string $awal, string $dasar, string $isi
                                                     <p class="<?= $kelasTampil ?>" aria-labelledby="<?= $awal ?>-terbaik" data-terbaik data-nilai="<?= $p['prestasi'] === null ? '' : (int) $p['prestasi'] ?>"><?= $p['prestasi'] === null ? '–' : esc($p['prestasi_teks']) . ' poin' ?></p>
                                                 <?php else : ?>
                                                     <label for="<?= $awal ?>-prestasi" class="<?= $label ?> text-center"><?= esc($jenis === JenisHasil::JARAK ? Istilah::web('prestasi') . ' (m)' : $judulPrestasi) ?></label>
-                                                    <input type="text" id="<?= $awal ?>-prestasi" name="<?= $dasar ?>[prestasi]" value="<?= esc($nilai('prestasi', $p['prestasi_isian']), 'attr') ?>" inputmode="<?= $jenis === JenisHasil::POIN ? 'numeric' : 'decimal' ?>" autocomplete="off" enterkeyhint="next" maxlength="10" placeholder="<?= match (true) {
-                                                        $jenis === JenisHasil::WAKTU => $tangan ? '12,4' : '12,34',
-                                                        $jenis === JenisHasil::JARAK => '3,45',
-                                                        default                      => '1250',
-                                                    } ?>" class="<?= $kelasAngka ?>" data-isian-wasit="prestasi" data-kolom="prestasi">
+                                                    <input type="text" id="<?= $awal ?>-prestasi" name="<?= $dasar ?>[prestasi]" value="<?= esc($nilai('prestasi', $p['prestasi_isian']), 'attr') ?>" inputmode="<?= $jenis === JenisHasil::POIN ? 'numeric' : 'decimal' ?>" autocomplete="off" enterkeyhint="next" maxlength="10" placeholder="<?= esc(Prestasi::contoh($jenis, (string) $nomor['nama'], $tangan), 'attr') ?>" class="<?= $kelasAngka ?>" data-isian-wasit="prestasi" data-kolom="prestasi">
                                                 <?php endif ?>
                                             </div>
                                             <div class="min-w-0 <?= $sel['keterangan'] ?><?= $tinggi ? ' col-span-full' : '' ?>">

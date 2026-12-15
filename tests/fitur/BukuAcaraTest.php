@@ -491,6 +491,26 @@ final class BukuAcaraTest extends UjiBasisData
 
         $halaman = $this->bukaSebagaiAdmin('admin/buku-acara');
         $halaman->assertSee('4 acara, 4 sudah dibagi, 2 sudah ada hasilnya');
+        // Hitungan dekat tombol unduh menurut centang bawaan (K390 butir 3): Rabu 2 dicetak, Kamis 1 belum dibagi.
+        $xpath = $this->xpathDari($halaman);
+        $this->assertSame('2 acara akan dicetak, 3 dilewati', trim((string) $xpath->query('//*[@data-hitung-cetak]')->item(0)?->textContent));
+        $this->assertTrue($xpath->query('//*[@data-peringatan-cetak]')->item(0)?->hasAttribute('hidden'));
+        $this->assertSame(['00' => 4, '01' => 4, '10' => 2, '11' => 2], json_decode((string) $xpath->query('//li[@data-hari-buku="' . self::RABU . '"]')->item(0)?->getAttribute('data-cetak'), true));
+        $this->assertSame(1, $xpath->query('//script[contains(@src, "admin-buku-acara.js")]')->length);
+
+        // Semua acara Rabu sudah ada hasilnya: Rabu tidak dicentang bawaan (K398 butir 1), Kamis tetap; 0 dicetak memunculkan peringatan.
+        foreach (['frog', 'kanga'] as $kunci) {
+            $this->db->table('hasil')->where('babak_id', $this->babak[$kunci])->limit(1)->update(['keterangan' => 'DNS']);
+        }
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin('admin/buku-acara'));
+        $this->assertSame([self::KAMIS], array_map(static fn (DOMElement $i): string => $i->getAttribute('value'), iterator_to_array($xpath->query('//input[@name="hari[]"][@checked]'))));
+        $this->assertSame('0 acara akan dicetak, 1 dilewati', trim((string) $xpath->query('//*[@data-hitung-cetak]')->item(0)?->textContent));
+        $this->assertFalse($xpath->query('//*[@data-peringatan-cetak]')->item(0)?->hasAttribute('hidden'));
+        // Pilihan Lewati yang sudah ada hasilnya tetap dicentang.
+        $this->assertSame(1, $xpath->query('//input[@name="selesai"][@checked]')->length);
+        $this->assertFalse(PilihanBukuAcara::centangBawaan([['ada_hasil' => true]]));
+        $this->assertTrue(PilihanBukuAcara::centangBawaan([['ada_hasil' => true], ['ada_hasil' => false]]));
+        $this->assertTrue(PilihanBukuAcara::centangBawaan([]));
 
         // Komponen Trilomba: dilihat dari isian komponen itu saja.
         $cek   = new ReflectionMethod(BukuAcara::class, 'adaHasil');

@@ -23,7 +23,32 @@
  *   dan Kosongkan centang untuk semua kotak `peserta[]`, dengan hitungan
  *   yang dicentang di `[data-hitung-peserta]`. Berjalan juga saat babak
  *   belum punya peserta.
+ * - Pasal DQ (K391 butir 3): kotak `[data-pasal-dq]` hanya tampil bila Ket.
+ *   baris itu DQ, muncul dan hilang saat Ket. diganti; baris yang sudah
+ *   punya pasal tetap menampilkannya. Isinya tidak dihapus saat
+ *   disembunyikan. Tanpa skrip kotak selalu tampil.
  */
+(function () {
+    'use strict';
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pasal-dq]'), function (wadah) {
+        var baris = wadah.closest('td');
+        var ket = baris ? baris.querySelector('select[data-kotak="keterangan"]') : null;
+        var isian = wadah.querySelector('input');
+        if (!ket || !isian) {
+            return;
+        }
+        var sudahAda = isian.defaultValue.trim() !== '';
+
+        function atur() {
+            wadah.hidden = !(ket.value === 'DQ' || sudahAda);
+        }
+
+        ket.addEventListener('change', atur);
+        atur();
+    });
+}());
+
 (function () {
     'use strict';
 

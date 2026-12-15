@@ -11,8 +11,10 @@
  * dan kunci, cetak dan foto lembar juri, isian wasit `admin/wasit/babak/<id>`
  * dari F13-02, periksa, Terbitkan, susun babak berikut) dengan keadaan tiap
  * langkah dan langkah berikutnya; langkah Cetak lembar juri bermenu kertas
- * A4 atau F4 (`komponen('tombol_pdf')`, K287). Tombol Hapus babak di kepala tabel hasil,
- * dialognya dari `HasilLomba::pesanHapus()`. Cara mengisi, Peserta, Jadwal,
+ * A4 atau F4 (`komponen('tombol_pdf')`, K287). Tombol Hapus babak di tindakan
+ * kepala halaman (`#tindakan-babak`, K396 butir 3), dialognya dari
+ * `HasilLomba::pesanHapus()`; babak yang sudah punya hasil meminta admin
+ * mengetik HAPUS (`data-konfirmasi-ketik`, `konfirmasi.js`). Cara mengisi, Peserta, Jadwal,
  * dan Ubah babak dilipat (`<details>`) supaya halaman tetap pendek; bagian
  * yang punya galat atau belum berisi peserta terbuka sendiri.
  *
@@ -84,6 +86,7 @@ use App\Libraries\Hasil\LembarJuri;
 use App\Libraries\Hasil\LompatTinggi;
 use App\Libraries\Hasil\Percobaan;
 use App\Libraries\Hasil\Peringkat;
+use App\Libraries\Hasil\Prestasi;
 use App\Libraries\Hasil\PeringkatGabungan;
 use App\Libraries\Hasil\UrutPeringkat;
 use App\Libraries\Istilah;
@@ -106,7 +109,8 @@ $gabungan = CaraStart::peringkatGabungan($nomor['cara_start'] ?? null, $final, (
 // Babak lebih dari satu heat atau kelompok: halaman Semua hasil urut terbaik (F17-07, K336).
 $semuaHeat = PeringkatGabungan::berlaku($nomor['cara_start'] ?? null, CaraStart::jumlahSeri($hasil));
 $sebutanGabungan = mb_strtolower(CaraStart::label(($nomor['cara_start'] ?? null) === CaraStart::BERSAMA ? 'Kelompok' : 'Heat'));
-$contoh = ['waktu' => empty($nomor['waktu_tangan']) ? '12,34' : '12,4', 'jarak' => '3,45', 'poin' => '1250'][$nomor['jenis_hasil']] ?? '';
+// Contoh isian mengikuti format nomornya (K296, K398 butir 4): 7,30, 01'09"71 bila bermenit, 12,4 waktu tangan.
+$contoh = Prestasi::contoh($nomor['jenis_hasil'], (string) $nomor['nama'], ! empty($nomor['waktu_tangan']));
 $nilai  = static fn (array $h, string $kotak, string $asal): string => (string) ($isian[$h['id']][$kotak] ?? $asal);
 
 // Poin multi-lomba (F9-10): satu kotak prestasi per komponen, poin dihitung saat disimpan.
@@ -187,6 +191,21 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
 
 <?= $this->section('isi') ?>
 <div class="space-y-4 p-4 sm:px-6 sm:py-4">
+    <?php // Tindakan kepala halaman, jauh dari tabel hasil (K396 butir 3); pindah ke menu ⋮ di F18-11. ?>
+    <div class="flex flex-wrap items-center justify-end gap-2" id="tindakan-babak">
+        <?php // Hapus babak (F13-05, K224 butir 2): dialog menyebut babak, hasil terbit, dan babak berikut; babak berhasil wajib ketik HAPUS. ?>
+        <form action="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/hapus') ?>" method="post" id="hapus-babak" class="flex flex-wrap items-end gap-2" data-peringatan="<?= esc(implode(' ', $dialogHapus['peringatan']), 'attr') ?>"
+            data-konfirmasi="<?= esc($dialogHapus['isi'], 'attr') ?>" data-konfirmasi-judul="<?= esc($dialogHapus['judul'], 'attr') ?>" data-konfirmasi-tombol="<?= esc($dialogHapus['tombol'], 'attr') ?>"<?= $dialogHapus['ketik'] !== null ? ' data-konfirmasi-ketik="' . esc($dialogHapus['ketik'], 'attr') . '"' : '' ?>>
+            <?= csrf_field() ?>
+            <?php if ($dialogHapus['ketik'] !== null) : ?>
+                <noscript>
+                    <label class="block text-xs font-semibold text-gray-700" for="ketik-hapus-babak">Ketik <?= esc($dialogHapus['ketik']) ?> untuk menghapus</label>
+                    <input type="text" id="ketik-hapus-babak" name="ketik_konfirmasi" autocomplete="off" class="mt-1 block w-32 rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900">
+                </noscript>
+            <?php endif ?>
+            <?= komponen('tombol', ['label' => 'Hapus babak', 'tipe' => 'submit', 'varian' => 'bahaya', 'ukuran' => 'kecil', 'ikon' => 'trash-2']) ?>
+        </form>
+    </div>
     <?php if ($multi && $komponen === []) : ?>
         <div id="tabel-skor-belum">
             <?= komponen('peringatan', ['jenis' => 'peringatan', 'isi' => 'Nomor ini memakai jenis hasil poin multi-lomba, tetapi belum punya tabel skor. Pilih tabel skor dan komponennya di '
@@ -225,7 +244,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
             <?php endforeach ?>
         </ol>
         <?php if ($gabungan) : ?>
-            <p class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800" data-peringkat-gabungan>Peringkat gabungan semua <?= $sebutanGabungan ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= $sebutanGabungan ?>. Peringkat dihitung sistem dari prestasi semua <?= $sebutanGabungan ?> setiap kali hasil disimpan, jadi kotak <?= esc(Istilah::web('peringkat')) ?> hanya dibaca (K336).</p>
+            <p class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800" data-peringkat-gabungan>Peringkat gabungan semua <?= $sebutanGabungan ?>: babak ini dibagi <?= (int) $babak['jumlah_seri'] ?> <?= $sebutanGabungan ?>. Peringkat dihitung sistem dari prestasi semua <?= $sebutanGabungan ?> setiap kali hasil disimpan, jadi kotak <?= esc(Istilah::web('peringkat')) ?> hanya dibaca.</p>
         <?php endif ?>
         <?php // Semua hasil babak urut prestasi terbaik semua heat (F17-07, K336). ?>
         <?php if ($semuaHeat) : ?>
@@ -238,7 +257,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
             </summary>
             <p class="mt-2 text-sm text-gray-700">
                 Prestasi <?= esc(JenisHasil::LABEL[$nomor['jenis_hasil']]) ?>: <?= esc(JenisHasil::KETERANGAN[$nomor['jenis_hasil']]) ?>.
-                <?php if ($multi) : ?>Tulis waktu lari seperti 7,00 dan jarak dalam meter seperti 4,25. Poin tiap komponen dicari di tabel skor. Prestasi yang berada di antara dua baris memakai baris yang lebih buruk. Komponen kosong bernilai 0.<?php endif ?>
+                <?php if ($multi) : ?>Tulis waktu lari seperti 7,30 dan jarak dalam meter seperti 3,45. Poin tiap komponen dicari di tabel skor. Prestasi yang berada di antara dua baris memakai baris yang lebih buruk. Komponen kosong bernilai 0.<?php endif ?>
                 Isi hasil dari rekap wasit: <?= $gabungan ? '' : 'peringkat, ' ?><?= $pakaiLintasan ? 'lintasan' : 'urutan tampil' ?>, urutan tiba, dan prestasi. Tombol Isi peringkat dari prestasi membantu mengurutkan peringkat dari prestasi yang sudah diisi; periksa hasilnya, karena peringkat yang disimpan adalah keputusan wasit dan boleh diubah. Peringkat yang sama boleh.<?php if ($multi) : ?> Total poin dihitung dari tabel skor saat disimpan; tombol memakai total yang sudah tersimpan.<?php endif ?><?php if ($nomor['jenis_hasil'] === JenisHasil::WAKTU && ! empty($nomor['waktu_tangan'])) : ?> Waktu tangan dibulatkan ke atas ke 0,1 detik saat disimpan (12,34 menjadi 12,4).<?php endif ?>
                 Pilih DNS (tidak start), DNF (tidak finis), atau DQ (diskualifikasi) untuk peserta tanpa peringkat; peringkatnya dikosongkan saat disimpan. Untuk DQ, tulis pasalnya bila ada, misalnya TR16.8.
                 <?php if (Percobaan::dipakai($nomor)) : ?>Pilih NM bila tidak ada lompatan atau lemparan sah; NM terisi sendiri bila semua percobaan di Isian wasit gagal (X). Pilih r bila peserta mundur: peringkatnya tetap boleh diisi.<?php endif ?>
@@ -250,12 +269,6 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
     <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" id="hasil-babak" aria-labelledby="judul-hasil">
         <div class="flex flex-wrap items-center gap-3">
             <h2 class="me-auto flex min-w-0 flex-wrap items-center gap-2 text-lg font-bold break-words text-gray-900" id="judul-hasil"><?= esc(JadwalPertandingan::awalanAcara($babak['nomor_acara'])) ?><?= esc(Istilah::babak($babak['nama'])) ?><?php if ($final) : ?> <?= komponen('lencana', ['label' => Istilah::web('final'), 'warna' => 'abu']) ?><?php endif ?></h2>
-            <?php // Hapus babak (F13-05, K224 butir 2): dialog menyebut babak, hasil terbit, dan babak berikut. ?>
-            <form action="<?= site_url('admin/hasil/babak/' . $babak['id'] . '/hapus') ?>" method="post" id="hapus-babak" data-peringatan="<?= esc(implode(' ', $dialogHapus['peringatan']), 'attr') ?>"
-                data-konfirmasi="<?= esc($dialogHapus['isi'], 'attr') ?>" data-konfirmasi-judul="<?= esc($dialogHapus['judul'], 'attr') ?>" data-konfirmasi-tombol="<?= esc($dialogHapus['tombol'], 'attr') ?>">
-                <?= csrf_field() ?>
-                <?= komponen('tombol', ['label' => 'Hapus babak', 'tipe' => 'submit', 'varian' => 'bahaya', 'ukuran' => 'kecil', 'ikon' => 'trash-2']) ?>
-            </form>
         </div>
         <?php if ($hasil === []) : ?>
             <p class="mt-2 text-gray-600" id="peserta-kosong">Babak ini belum punya peserta. Pilih peserta di bagian bawah.</p>
@@ -349,7 +362,7 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                             <td class="px-3 py-3">
                                                 <label class="sr-only" for="<?= esc($idK, 'attr') ?>"><?= esc($k['nama']) ?> <?= esc($h['nama']) ?></label>
                                                 <input type="text" inputmode="decimal" class="kotak-prestasi <?= $kelasKotak($salah, $r !== null && $r['luar'] !== null) ?>" id="<?= esc($idK, 'attr') ?>"
-                                                    name="hasil[<?= $h['id'] ?>][komponen][<?= esc($k['kode'], 'attr') ?>]" data-kotak="komponen" placeholder="<?= $k['jenis'] === JenisHasil::WAKTU ? '7,00' : '4,25' ?>" value="<?= esc($nilaiK($h, $k['kode']), 'attr') ?>"
+                                                    name="hasil[<?= $h['id'] ?>][komponen][<?= esc($k['kode'], 'attr') ?>]" data-kotak="komponen" placeholder="<?= esc(Prestasi::contoh((string) $k['jenis'], (string) $k['nama']), 'attr') ?>" value="<?= esc($nilaiK($h, $k['kode']), 'attr') ?>"
                                                     <?= $salah ? 'aria-invalid="true" aria-describedby="' . $id . '-galat"' : '' ?>>
                                                 <?php if ($r !== null && $r['prestasi'] === '') : ?>
                                                     <p class="mt-1 text-xs text-gray-600" data-poin-komponen>kosong, 0 poin</p>
@@ -397,10 +410,12 @@ $ringkasPanel = 'flex min-h-11 cursor-pointer list-none items-center justify-bet
                                                 <option value="<?= $kode ?>" title="<?= esc($arti, 'attr') ?>"<?= $nilai($h, 'keterangan', (string) $h['keterangan']) === $kode ? ' selected' : '' ?>><?= esc(Istilah::kode($kode)) ?></option>
                                             <?php endforeach ?>
                                         </select>
-                                        <?php // Pasal diskualifikasi (F11-05), disimpan bila keterangan DQ. ?>
-                                        <label class="sr-only" for="<?= $id ?>-pasal">Pasal DQ <?= esc($h['nama']) ?></label>
-                                        <input type="text" class="mt-1 <?= $kelasKotak(false) ?>" id="<?= $id ?>-pasal" name="hasil[<?= $h['id'] ?>][pasal]" maxlength="<?= Peringkat::PANJANG_PASAL ?>" placeholder="Pasal DQ" autocomplete="off"
-                                            value="<?= esc($nilai($h, 'pasal', (string) $h['pasal']), 'attr') ?>">
+                                        <?php // Pasal diskualifikasi (F11-05), disimpan bila keterangan DQ; skrip hanya menampilkannya saat Ket. = DQ atau sudah berisi (K391 butir 3). ?>
+                                        <div data-pasal-dq>
+                                            <label class="sr-only" for="<?= $id ?>-pasal">Pasal DQ <?= esc($h['nama']) ?></label>
+                                            <input type="text" class="mt-1 <?= $kelasKotak(false) ?>" id="<?= $id ?>-pasal" name="hasil[<?= $h['id'] ?>][pasal]" maxlength="<?= Peringkat::PANJANG_PASAL ?>" placeholder="Pasal DQ" autocomplete="off"
+                                                value="<?= esc($nilai($h, 'pasal', (string) $h['pasal']), 'attr') ?>">
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endforeach ?>

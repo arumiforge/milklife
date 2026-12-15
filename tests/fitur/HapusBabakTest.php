@@ -84,7 +84,13 @@ final class HapusBabakTest extends UjiBasisData
         $this->kirimSebagaiAdmin('admin/hasil/nomor/' . $nomor . '/terbitkan');
         $this->assertSame(950, (new Rekor())->berlaku($nomor, 'waktu', null, 'elektronik')['prestasi']);
 
-        $hapus = $this->kirimSebagaiAdmin('admin/hasil/babak/' . $final . '/hapus');
+        // Babak sudah punya hasil: tanpa kata HAPUS ditolak server (K396 butir 3).
+        $this->kirimSebagaiAdmin('admin/hasil/babak/' . $final . '/hapus');
+        $this->assertSame(1, $this->db->table('babak')->where('id', $final)->countAllResults());
+        $this->kirimSebagaiAdmin('admin/hasil/babak/' . $final . '/hapus', ['ketik_konfirmasi' => 'hapis']);
+        $this->assertSame(1, $this->db->table('babak')->where('id', $final)->countAllResults());
+
+        $hapus = $this->kirimSebagaiAdmin('admin/hasil/babak/' . $final . '/hapus', ['ketik_konfirmasi' => ' hapus ']);
         $this->assertSame('Babak Final A beserta 3 hasil dihapus dan dicatat di Riwayat. Hasil nomor ini masih terbit di halaman publik, kini tanpa babak itu.', $_SESSION['pesan_jendela']['isi'] ?? null);
 
         // Rekor dari hasil yang dihapus hilang; rekor isian admin berlaku lagi.
@@ -149,9 +155,43 @@ final class HapusBabakTest extends UjiBasisData
         $this->assertSame(1, $xpath->query('//a[@href="' . site_url('admin/seri/babak/' . $awal . '/susun') . '"]')->length);
         $this->assertSame(0, $xpath->query('//a[@href="' . site_url('admin/seri/babak/' . $final . '/susun') . '"]')->length);
 
-        // Halaman babak: tombol Hapus babak di kepala tabel hasil dengan dialog yang sama.
+        // Halaman babak: tombol Hapus babak di tindakan kepala halaman, bukan di tabel hasil (K396 butir 3).
         $babak = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/babak/' . $awal));
-        $this->assertSame('terbit berikut', $babak->query('//section[@id="hasil-babak"]//form[@id="hapus-babak"]')->item(0)?->getAttribute('data-peringatan'));
+        $this->assertSame('terbit berikut', $babak->query('//div[@id="tindakan-babak"]//form[@id="hapus-babak"]')->item(0)?->getAttribute('data-peringatan'));
+        $this->assertSame(0, $babak->query('//section[@id="hasil-babak"]//form[@id="hapus-babak"]')->length);
+        // Belum ada hasil terisi: konfirmasi biasa tanpa ketik.
+        $this->assertFalse($babak->query('//form[@id="hapus-babak"]')->item(0)?->hasAttribute('data-konfirmasi-ketik'));
+    }
+
+    public function testHapusBabakBerhasilWajibKetikHapus(): void
+    {
+        $atlet = $this->tigaAtletLunas();
+        $nomor = $this->idInduk['lari60putra'];
+        $hasil = new HasilLomba();
+        $babak = $hasil->tambahBabak($nomor, 'Penyisihan', false, 'semua')['id'];
+        $id    = $this->idHasil($babak);
+        $this->assertSame([], $hasil->simpanHasil($babak, [$id[$atlet[0]] => ['prestasi' => '9,50', 'peringkat' => '1']]));
+
+        // Halaman babak dan halaman nomor meminta ketik HAPUS; tanpa skrip lewat isian di <noscript>.
+        $html = (string) $this->bukaSebagaiAdmin('admin/hasil/babak/' . $babak)->getBody();
+        $form = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/babak/' . $babak))->query('//form[@id="hapus-babak"]')->item(0);
+        $this->assertSame(HasilLomba::KATA_HAPUS, $form?->getAttribute('data-konfirmasi-ketik'));
+        $this->assertMatchesRegularExpression('/<noscript>.*name="ketik_konfirmasi".*<\/noscript>/s', $html);
+        $this->assertSame(HasilLomba::KATA_HAPUS, $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor))->query('//form[@data-hapus-babak="' . $babak . '"]')->item(0)?->getAttribute('data-konfirmasi-ketik'));
+
+        // Tanpa kata: ditolak, babak tetap ada, kembali ke halaman babak dengan pesan.
+        $tolak = $this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak . '/hapus');
+        $tolak->assertRedirectTo(site_url('admin/hasil/babak/' . $babak));
+        $this->assertStringContainsString('ketik HAPUS', (string) ($_SESSION['pesan_galat'] ?? ''));
+        $this->assertSame(1, $this->db->table('babak')->where('id', $babak)->countAllResults());
+
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak . '/hapus', ['ketik_konfirmasi' => 'HAPUS']), 'admin/hasil/nomor/' . $nomor);
+        $this->assertSame(0, $this->db->table('babak')->where('id', $babak)->countAllResults());
+
+        $this->assertTrue(HasilLomba::perluKetikHapus(['peserta' => 3, 'berhasil' => 1, 'berikut' => null]));
+        $this->assertFalse(HasilLomba::perluKetikHapus(['peserta' => 3, 'berhasil' => 0, 'berikut' => null]));
+        $this->assertFalse(HasilLomba::ketikHapusSah(null));
+        $this->assertFalse(HasilLomba::ketikHapusSah('HAPUSKAN'));
     }
 
     public function testPesanHapusTanpaPeringatan(): void
@@ -161,6 +201,7 @@ final class HapusBabakTest extends UjiBasisData
         $this->assertSame([], $pesan['peringatan']);
         $this->assertSame('Hapus babak Heat 1?', $pesan['judul']);
         $this->assertSame('Hapus babak', $pesan['tombol']);
+        $this->assertNull($pesan['ketik']);
         $this->assertSame('Babak Heat 1 Lari 40 m putra KU 8 akan dihapus beserta heat dan jadwalnya. Babak ini belum punya peserta. Tindakan ini tidak bisa dibatalkan.', $pesan['isi']);
     }
 
@@ -186,6 +227,12 @@ final class HapusBabakTest extends UjiBasisData
         // Bagian sekunder dilipat; Peserta terbuka bila babak kosong.
         $this->assertSame(0, $xpath->query('//details[@id="peserta"][@open]')->length);
         $this->assertSame(1, $xpath->query('//section[@id="jadwal-babak"]/details')->length);
+
+        // Pasal DQ dalam wadah yang disembunyikan skrip bila Ket. bukan DQ (K391 butir 3); contoh prestasi format nomor (K398 butir 4).
+        $baris = $xpath->query('//tr[@data-baris-hasil]')->length;
+        $this->assertGreaterThan(0, $baris);
+        $this->assertSame($baris, $xpath->query('//tr[@data-baris-hasil]//div[@data-pasal-dq]/input[contains(@name, "[pasal]")]')->length);
+        $this->assertSame($baris, $xpath->query('//tr[@data-baris-hasil]//input[@data-kotak="prestasi"][@placeholder="7,30"]')->length);
 
         $xFinal = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/babak/' . $final));
         $this->assertSame(0, $xFinal->query('//a[@id="tautan-susun-babak"]')->length);

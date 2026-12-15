@@ -13,11 +13,17 @@
  * Tombol Unduh Buku Acara di Jadwal pertandingan dan Hasil lomba tetap buku
  * lengkap (`admin/buku-acara/pdf`).
  *
- * ikon-sprite: book-open-check download
+ * Hari yang semua acaranya sudah ada hasilnya tidak dicentang bawaan (K398
+ * butir 1). Di dekat tombol unduh tampil hitungan "n acara akan dicetak, m
+ * dilewati" (`[data-hitung-cetak]`, K390 butir 3) dari `data-cetak` tiap hari
+ * (`PilihanBukuAcara::jumlahCetak()`), diperbarui `aset/js/admin-buku-acara.js`
+ * saat centang diganti; bila 0 tampil peringatan satu baris, unduhan tetap boleh.
+ *
+ * ikon-sprite: book-open-check download triangle-alert
  *
  * @var CodeIgniter\View\View                                 $this
  * @var list<string>                                          $hari   hari jadwal
- * @var array<string, array{semua: int, dibagi: int, selesai: int}> $jumlah tanggal => jumlah acara, yang sudah dibagi, dan yang sudah ada hasilnya
+ * @var array<string, array{semua?: int, dibagi?: int, selesai?: int, cetak: array<string, int>, centang: bool}> $jumlah tanggal => jumlah acara, yang sudah dibagi, yang sudah ada hasilnya, yang dicetak per pilihan Lewati, dan centang bawaan
  */
 
 use App\Libraries\HariLomba\PilihanBukuAcara;
@@ -28,6 +34,15 @@ $kartu        = kelas_kartu();
 $kelasCentang = 'size-5 rounded border-gray-300 text-primary-700 focus:ring-primary-300';
 $kelasPilih   = str_replace('w-full', 'w-auto', kelas_isian()) . ' py-2 pe-8';
 $bawaan       = PilihanBukuAcara::ramping()->param();
+// Hitungan awal menurut centang bawaan (semua pilihan Lewati dicentang); skrip memperbaruinya.
+$awalCetak = 0;
+$awalSemua = 0;
+foreach ($hari as $h) {
+    if ($jumlah[$h]['centang'] ?? true) {
+        $awalCetak += $jumlah[$h]['cetak']['11'] ?? 0;
+        $awalSemua += $jumlah[$h]['semua'] ?? 0;
+    }
+}
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -53,9 +68,9 @@ $bawaan       = PilihanBukuAcara::ramping()->param();
             <ul class="divide-y divide-gray-100 rounded-xl border border-gray-200" id="hari-buku-acara">
                 <?php foreach ($hari as $h) : ?>
                     <?php $semua = $jumlah[$h]['semua'] ?? 0; $dibagi = $jumlah[$h]['dibagi'] ?? 0; $selesai = $jumlah[$h]['selesai'] ?? 0; ?>
-                    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-hari-buku="<?= esc($h, 'attr') ?>">
+                    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-hari-buku="<?= esc($h, 'attr') ?>" data-semua="<?= $semua ?>" data-cetak="<?= esc((string) json_encode($jumlah[$h]['cetak'] ?? []), 'attr') ?>">
                         <label class="flex min-h-11 min-w-0 flex-1 basis-60 items-center gap-3">
-                            <input type="checkbox" name="hari[]" value="<?= esc($h, 'attr') ?>" class="<?= $kelasCentang ?>" checked>
+                            <input type="checkbox" name="hari[]" value="<?= esc($h, 'attr') ?>" class="<?= $kelasCentang ?>"<?= ($jumlah[$h]['centang'] ?? true) ? ' checked' : '' ?>>
                             <span class="min-w-0">
                                 <span class="block font-semibold text-gray-900"><?= esc(JadwalPertandingan::namaHari($h)) ?></span>
                                 <span class="block text-sm text-gray-600" data-jumlah-acara><?= $semua ?> acara, <?= $dibagi ?> sudah dibagi, <?= $selesai ?> sudah ada hasilnya</span>
@@ -87,7 +102,10 @@ $bawaan       = PilihanBukuAcara::ramping()->param();
                     </select>
                 </div>
                 <?= komponen('tombol', ['label' => 'Unduh Buku Acara hari terpilih', 'tipe' => 'submit', 'ikon' => 'book-open-check', 'atribut' => ['data-unduh-buku-acara' => true]]) ?>
+                <?php // Hitungan menurut hari dan pilihan Lewati yang dicentang (K390 butir 3). ?>
+                <p class="py-2.5 text-sm font-semibold text-gray-900" role="status" aria-live="polite" data-hitung-cetak><?= $awalCetak ?> acara akan dicetak, <?= $awalSemua - $awalCetak ?> dilewati</p>
             </div>
+            <p class="flex items-start gap-2 rounded-lg bg-yellow-50 px-3 py-2 text-sm font-semibold text-yellow-900" data-peringatan-cetak<?= $awalCetak > 0 ? ' hidden' : '' ?>><?= ikon('triangle-alert', 'mt-0.5 size-4 shrink-0') ?><span>Tidak ada acara yang akan dicetak. Centang hari lain atau hapus centang Lewati.</span></p>
             <p class="text-sm text-gray-600">Membuat buku bisa butuh waktu agak lama.</p>
         </form>
     <?php endif ?>
@@ -97,5 +115,6 @@ $bawaan       = PilihanBukuAcara::ramping()->param();
 <?= $this->section('skrip') ?>
 <?php if ($hari !== []) : ?>
     <script src="<?= aset('js/pilih-babak-unduh.js') ?>"></script>
+    <script src="<?= aset('js/admin-buku-acara.js') ?>"></script>
 <?php endif ?>
 <?= $this->endSection() ?>

@@ -146,6 +146,39 @@ final class PilihanBukuAcara
     }
 
     /**
+     * Banyak acara yang dicetak menurut dua centang Lewati, untuk hitungan
+     * "n acara akan dicetak, m dilewati" di menu Buku Acara (K390 butir 3,
+     * K398 butir 1). Kunci dua angka: lewati yang sudah ada hasilnya, lalu
+     * lewati yang belum dibagi (`'10'` = hanya Lewati yang sudah ada hasilnya).
+     *
+     * @param list<array<string, mixed>> $acara `BukuAcara::data()['acara']` satu hari
+     *
+     * @return array{'00': int, '01': int, '10': int, '11': int}
+     */
+    public static function jumlahCetak(array $acara): array
+    {
+        $jumlah = [];
+
+        foreach (['00', '01', '10', '11'] as $kunci) {
+            $jumlah[$kunci] = count((new self(lewatiBelum: $kunci[1] === '1', lewatiSelesai: $kunci[0] === '1'))->saring($acara));
+        }
+
+        return $jumlah;
+    }
+
+    /**
+     * Hari yang dicentang bawaan di menu Buku Acara: hari yang semua acaranya
+     * sudah ada hasilnya tidak (K398 butir 1, mengubah K362). Hari tanpa acara
+     * tetap dicentang.
+     *
+     * @param list<array<string, mixed>> $acara `BukuAcara::data()['acara']` satu hari
+     */
+    public static function centangBawaan(array $acara): bool
+    {
+        return $acara === [] || in_array(false, array_map(static fn (array $a): bool => (bool) ($a['ada_hasil'] ?? false), $acara), true);
+    }
+
+    /**
      * Sisipan nama berkas: `_Ramping` bila ada pilihan, kosong bila lengkap.
      */
     public function akhiranBerkas(): string

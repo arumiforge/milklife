@@ -2,6 +2,7 @@
 
 use App\Libraries\Hasil\JenisHasil;
 use App\Libraries\Hasil\RekapUpp;
+use App\Models\NomorLombaModel;
 use CodeIgniter\Test\CIUnitTestCase;
 use Tests\Support\PengaturanBersih;
 
@@ -64,8 +65,13 @@ final class RekapUppMurniTest extends CIUnitTestCase
         $this->assertSame('DQ', RekapUpp::prestasi(['prestasi_teks' => '', 'keterangan' => 'DQ'], JenisHasil::WAKTU));
         $this->assertSame('', RekapUpp::prestasi(['prestasi_teks' => '', 'rekor' => true], JenisHasil::WAKTU));
 
-        $this->assertSame('Lari 1000 m Putri · KU 12 (Kode 101)', RekapUpp::judulNomor(['nama' => 'Lari 1000 m', 'kategori' => 'Putri', 'kelompok_umur' => 'KU 12', 'kode' => [101]]));
-        $this->assertSame('Trilomba Putra · KU 12 (Kode 108, 109, 110)', RekapUpp::judulNomor(['nama' => 'Trilomba', 'kategori' => 'Putra', 'kelompok_umur' => 'KU 12', 'kode' => [108, 109, 110]]));
+        // Nama dari namaLengkap() seperti HasilLomba::nomor(): jenis kelamin sekali saja (K394).
+        $nama = static fn (string $n, string $k): string => NomorLombaModel::namaLengkap(['nama' => $n, 'kategori' => $k]);
+        $this->assertSame('Lari 1000 m Putri · KU 12 (Kode 101)', RekapUpp::judulNomor(['nama' => $nama('Lari 1000 m', 'putri'), 'kategori' => 'Putri', 'kelompok_umur' => 'KU 12', 'kode' => [101]]));
+        $this->assertSame('Trilomba Putra · KU 12 (Kode 108, 109, 110)', RekapUpp::judulNomor(['nama' => $nama('Trilomba', 'putra'), 'kategori' => 'Putra', 'kelompok_umur' => 'KU 12', 'kode' => [108, 109, 110]]));
+        $this->assertSame('Turbo Throw Putra · KU 10', RekapUpp::judulNomor(['nama' => $nama('Turbo Throw', 'putra'), 'kategori' => 'Putra', 'kelompok_umur' => 'KU 10', 'kode' => []]));
+        $this->assertSame('Estafet 4x50 m Mixed · KU 10', RekapUpp::judulNomor(['nama' => $nama('Estafet 4x50 m', 'mix'), 'kategori' => 'Mixed', 'kelompok_umur' => 'KU 10', 'kode' => []]));
+        // Nama mentah tetap benar.
         $this->assertSame('Lari 60 m Putra · KU 10', RekapUpp::judulNomor(['nama' => 'Lari 60 m', 'kategori' => 'Putra', 'kelompok_umur' => 'KU 10', 'kode' => []]));
         $this->assertSame('REKAP JUARA UPP — Rabu, 9 Desember 2026 pukul 11.30', RekapUpp::judul(['tanggal' => '2026-12-09', 'jam' => '11:30']));
         $this->assertSame('Rabu, 9 Desember 2026', RekapUpp::waktu(['tanggal' => '2026-12-09', 'jam' => null]));
