@@ -33,7 +33,7 @@ How every session works. The short mandatory rules are in `CLAUDE.md`.
 4. Merge when CI is green and there is no conflict; being behind `main` is fine. A stacked chain may be merged in order when each head's tree equals a tree CI tested green. If `main` turns red, fix forward in the next PR.
 5. Wait for CI with one background script, not by hand.
 6. Tests must not hard-code counts that every PR changes (for example the number of menu items); derive them from the source.
-7. Sessions compact at 400k tokens (K257); a long coordinator session hands its open PRs, sub-agent branches, and next tasks to a new session.
+7. Context (K416): at most 250k tokens per session, 200k per task; past that, push the branch and continue in a new session.
 8. One session, one task (K279, K282): work until the PR is green, update only its PROGRES line, merge if the owner asks; on request, print the next prompt from PROGRES.
 
 ## Tests
