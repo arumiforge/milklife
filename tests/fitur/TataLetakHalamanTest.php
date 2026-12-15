@@ -680,6 +680,42 @@ final class TataLetakHalamanTest extends UjiBasisData
         $this->assertStringContainsString('aria-valuenow', $js);
     }
 
+    /**
+     * Bilah simpan menempel (F18-06, K391 butir 1): `bilah-simpan.js` dimuat
+     * tata letak admin sebelum skrip halaman dengan nama token CSRF; formulir
+     * Pengaturan contoh bertanda `data-formulir-simpan` dan punya satu bilah.
+     */
+    public function testBilahSimpanDiFormulirPengaturan(): void
+    {
+        $_SESSION = UjiHalaman::SESI_ADMIN;
+        $contoh   = view('Tests\Support\Views\contoh_admin');
+        $skrip    = '"' . aset('js/bilah-simpan.js') . '"';
+
+        $this->assertNotFalse(strpos($contoh, $skrip));
+        $this->assertLessThan(strpos($contoh, '<script id="skrip-contoh">'), strpos($contoh, $skrip), 'bilah-simpan.js sebelum skrip halaman.');
+        $this->assertSame(1, $this->xpath($contoh)->query('//body/script[@src=' . $skrip . '][@data-csrf-nama="' . csrf_token() . '"]')->length);
+
+        foreach (['admin/pengaturan/acara', 'admin/pengaturan/pendaftaran', 'admin/pengaturan/hasil', 'admin/pengaturan/pembayaran', 'admin/pengaturan/istilah'] as $alamat) {
+            $xpath = $this->xpath((string) $this->withSession(UjiHalaman::SESI_ADMIN)->get($alamat)->getBody());
+            $this->assertSame(1, $xpath->query('//main//form[@method="post"][@data-formulir-simpan]')->length, $alamat);
+            $this->assertSame(1, $xpath->query('//main//div[@data-bilah-simpan][@hidden]')->length, $alamat);
+            $this->assertSame(0, $xpath->query('//form//*[@data-bilah-simpan]')->length, $alamat . ': bilah di luar formulir.');
+        }
+
+        // Aturan klasemen: penanda "Diubah" di judul setiap bagian, seperti contoh F18-04.
+        $xpath = $this->xpath((string) $this->withSession(UjiHalaman::SESI_ADMIN)->get('admin/pengaturan/hasil')->getBody());
+        $bagian = $xpath->query('//form[@data-formulir-simpan]//section[@data-bagian-formulir]');
+        $this->assertGreaterThan(1, $bagian->length);
+        foreach ($bagian as $b) {
+            $this->assertSame(1, $xpath->query('.//*[@data-tanda-diubah][@hidden]', $b)->length);
+        }
+
+        $js = (string) file_get_contents(FCPATH . 'aset/js/bilah-simpan.js');
+        $this->assertStringContainsString('beforeunload', $js);
+        $this->assertStringContainsString('requestSubmit', $js);
+        $this->assertStringContainsString('bilah-simpan:tersimpan', $js);
+    }
+
     // ---------- Polos ----------
 
     public function testTataLetakPolosMembungkusIsiDalamKartu(): void

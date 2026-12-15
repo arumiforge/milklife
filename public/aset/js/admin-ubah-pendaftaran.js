@@ -818,7 +818,9 @@
 
         kirim({ pratinjau: false, setuju: setuju }, false).then(function (hasil) {
             if (hasil.jenis === 'pindah') {
-                // Tombol tetap mati sampai halaman berikutnya terbuka.
+                // Tombol tetap mati sampai halaman berikutnya terbuka. Bilah
+                // simpan (F18-06) tidak memperingatkan perubahan yang sudah tersimpan.
+                formulir.dispatchEvent(new CustomEvent('bilah-simpan:tersimpan'));
                 window.location.assign(hasil.alamat);
                 return;
             }

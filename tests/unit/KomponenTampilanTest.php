@@ -359,6 +359,31 @@ final class KomponenTampilanTest extends CIUnitTestCase
         $this->assertSame(0, $this->xpathDari(komponen('laci', ['id' => 'l', 'judul' => 'L']))->query('//*[@data-laci-kaki]')->length);
     }
 
+    /**
+     * Bilah simpan menempel (F18-06, K391 butir 1, K415): tersembunyi sampai
+     * ada perubahan, hanya tombol Simpan (tanpa Batalkan perubahan), dan
+     * penanda "Diubah" untuk judul bagian.
+     */
+    public function testBilahSimpan(): void
+    {
+        $xpath = $this->xpathDari(komponen('bilah_simpan'));
+        $bilah = $xpath->query('//div[@data-bilah-simpan][@hidden][@role="region"][@aria-label="Perubahan belum disimpan"]')->item(0);
+
+        $this->assertNotNull($bilah);
+        $this->assertStringContainsString('bilah-simpan', $bilah->getAttribute('class'));
+        $this->assertStringContainsString('Ada perubahan belum disimpan', $bilah->textContent);
+        $tombol = $xpath->query('.//button', $bilah);
+        $this->assertSame(1, $tombol->length, 'Hanya tombol Simpan (K415).');
+        $this->assertSame('button', $tombol->item(0)?->getAttribute('type'));
+        $this->assertTrue($tombol->item(0)?->hasAttribute('data-bilah-simpan-tombol'));
+        $this->assertSame('Simpan', trim((string) $xpath->query('.//*[@data-bilah-simpan-label]', $bilah)->item(0)?->textContent));
+        $this->assertStringNotContainsString('Batalkan', $bilah->textContent);
+
+        $tanda = $this->xpathDari(komponen('bilah_simpan', ['tanda' => true]));
+        $this->assertSame(0, $tanda->query('//*[@data-bilah-simpan]')->length);
+        $this->assertSame('Diubah', trim((string) $tanda->query('//span[@data-tanda-diubah][@hidden]')->item(0)?->textContent));
+    }
+
     public function testKelasFormulirPanelSeragam(): void
     {
         $this->assertStringContainsString('min-h-11', kelas_isian());

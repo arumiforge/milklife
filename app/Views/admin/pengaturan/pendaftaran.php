@@ -83,7 +83,7 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
         <?php if ($pilAktif !== 'ganti') : ?>
         <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>
 
-        <form action="<?= site_url('admin/pengaturan/pendaftaran') ?>" method="post" novalidate class="space-y-4">
+        <form action="<?= site_url('admin/pengaturan/pendaftaran') ?>" method="post" novalidate class="space-y-4" data-formulir-simpan>
             <?= csrf_field() ?>
             <input type="hidden" name="tab" value="<?= esc($pilAktif, 'attr') ?>">
 
@@ -242,6 +242,7 @@ $angka = ['min' => '1', 'step' => '1', 'inputmode' => 'numeric'];
         <?php endif ?>
     </div>
 </div>
+<?= komponen('bilah_simpan') ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>

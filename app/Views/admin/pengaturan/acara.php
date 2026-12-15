@@ -60,7 +60,7 @@ $kotak = static function (string $nama, string $label, string $jenis, string $ke
     <div class="space-y-4">
         <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>
 
-        <form action="<?= site_url('admin/pengaturan/acara') ?>" method="post" novalidate class="space-y-4">
+        <form action="<?= site_url('admin/pengaturan/acara') ?>" method="post" novalidate class="space-y-4" data-formulir-simpan>
             <?= csrf_field() ?>
 
             <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-lembut sm:p-5" aria-labelledby="judul-nama-acara">
@@ -150,6 +150,7 @@ $kotak = static function (string $nama, string $label, string $jenis, string $ke
         </div>
     </section>
 </div>
+<?= komponen('bilah_simpan') ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('skrip') ?>
