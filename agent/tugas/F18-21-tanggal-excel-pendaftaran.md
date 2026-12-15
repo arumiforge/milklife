@@ -11,10 +11,10 @@ Kolom **Tanggal daftar** dan **Waktu lunas** di Excel pendaftaran tidak lagi ber
 
 ## Hasil
 
-- [ ] `EksporExcel` punya jenis kolom baru `tanggal`: nilai `Y-m-d H:i:s` atau `Y-m-d` ditulis sebagai sel tanggal Excel (nomor seri, `PhpOffice\PhpSpreadsheet\Shared\Date`) dengan format angka `dd/mm/yyyy hh"."mm` (tanpa jam bila nilainya hanya tanggal: `dd/mm/yyyy`); nilai kosong tetap sel kosong; nilai yang tidak bisa dibaca ditulis apa adanya sebagai teks.
-- [ ] `DataPanelPendaftaran::KOLOM_EXCEL`: `tanggal` dan `waktu_lunas` berjenis `tanggal`.
-- [ ] PDF Daftar Pendaftaran (`PendaftaranController::pdf`, `EksporPdf`, memakai kolom yang sama) menulis kedua kolom itu dengan format yang sama (`02/11/2026 10.22`), bukan bentuk basis data.
-- [ ] Kolom berjenis lain dan unduhan lain yang memakai `EksporExcel` tidak berubah.
+- [x] `EksporExcel` punya jenis kolom baru `tanggal`: nilai `Y-m-d H:i:s` atau `Y-m-d` ditulis sebagai sel tanggal Excel (nomor seri, `PhpOffice\PhpSpreadsheet\Shared\Date`) dengan format angka `dd/mm/yyyy hh"."mm` (tanpa jam bila nilainya hanya tanggal: `dd/mm/yyyy`); nilai kosong tetap sel kosong; nilai yang tidak bisa dibaca ditulis apa adanya sebagai teks.
+- [x] `DataPanelPendaftaran::KOLOM_EXCEL`: `tanggal` dan `waktu_lunas` berjenis `tanggal`.
+- [x] PDF Daftar Pendaftaran (`PendaftaranController::pdf`, `EksporPdf`, memakai kolom yang sama) menulis kedua kolom itu dengan format yang sama (`02/11/2026 10.22`), bukan bentuk basis data.
+- [x] Kolom berjenis lain dan unduhan lain yang memakai `EksporExcel` tidak berubah.
 
 ## Berkas dan uji
 

@@ -25,7 +25,8 @@ use Mpdf\HTMLParserMode;
  *     return $pdf->unduh('Atlet_' . date('Ymd'));                      // Atlet_20261201.pdf
  *
  * Jenis kolom sama dengan `EksporExcel`: `teks`, `angka` (1.234), `rupiah`
- * (Rp 1.234). Teks selalu di-escape.
+ * (Rp 1.234), `tanggal` (02/11/2026 10.22, K413; ditulis sebagai teks).
+ * Teks selalu di-escape.
  */
 final class EksporPdf
 {
@@ -35,16 +36,50 @@ final class EksporPdf
     public const BATAS_WAKTU = 300;
 
     /**
+     * @var array<string, array{judul: string, jenis: string}>
+     */
+    private readonly array $kolom;
+
+    /**
+     * @var list<array<string, mixed>>
+     */
+    private readonly array $baris;
+
+    /**
+     * Kolom berjenis `tanggal` ditulis sebagai teks `02/11/2026 10.22`, sama
+     * dengan tampilan selnya di Excel (K413).
+     *
      * @param array<string, array{judul: string, jenis: string}> $kolom
      * @param list<array<string, mixed>>                          $baris
      * @param list<string>                                        $keterangan baris keterangan di bawah judul
      */
     public function __construct(
         private readonly string $judul,
-        private readonly array $kolom,
-        private readonly array $baris,
+        array $kolom,
+        array $baris,
         private readonly array $keterangan = [],
     ) {
+        $tanggal = [];
+
+        foreach ($kolom as $kunci => $definisi) {
+            if ($definisi['jenis'] === 'tanggal') {
+                $tanggal[]              = $kunci;
+                $kolom[$kunci]['jenis'] = 'teks';
+            }
+        }
+
+        if ($tanggal !== []) {
+            foreach ($baris as $ke => $satu) {
+                foreach ($tanggal as $kunci) {
+                    if (isset($satu[$kunci]) && $satu[$kunci] !== '') {
+                        $baris[$ke][$kunci] = EksporExcel::teksTanggal($satu[$kunci]);
+                    }
+                }
+            }
+        }
+
+        $this->kolom = $kolom;
+        $this->baris = $baris;
     }
 
     /**

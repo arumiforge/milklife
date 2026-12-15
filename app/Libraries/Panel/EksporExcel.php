@@ -5,7 +5,9 @@ namespace App\Libraries\Panel;
 use CodeIgniter\HTTP\DownloadResponse;
 use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use DateTimeImmutable;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -21,7 +23,11 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  *     `=` tidak pernah dijalankan sebagai rumus;
  *   - `angka`: bilangan bulat;
  *   - `rupiah`: bilangan bulat rupiah dengan format `"Rp "#,##0`, jadi tetap
- *     bisa dijumlahkan di Excel.
+ *     bisa dijumlahkan di Excel;
+ *   - `tanggal`: nilai `Y-m-d H:i:s` atau `Y-m-d` menjadi sel tanggal Excel
+ *     (nomor seri) yang tampil `02/11/2026 10.22` atau `02/11/2026`, jadi tetap
+ *     bisa diurutkan dan disaring sebagai tanggal (K413). Nilai yang tidak
+ *     bisa dibaca ditulis apa adanya sebagai teks.
  *   Nilai kosong (`null` atau `''`) menjadi sel kosong.
  *
  * Pemakaian di pengendali (saringan sama dengan JSON-nya, lihat `TabelSisiServer`):
@@ -40,9 +46,19 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  */
 final class EksporExcel
 {
-    public const JENIS = ['teks', 'angka', 'rupiah'];
+    public const JENIS = ['teks', 'angka', 'rupiah', 'tanggal'];
 
     public const FORMAT_RUPIAH = '"Rp "#,##0';
+
+    /**
+     * Format angka sel tanggal berjam (`02/11/2026 10.22`, K413).
+     */
+    public const FORMAT_TANGGAL_JAM = 'dd/mm/yyyy hh"."mm';
+
+    /**
+     * Format angka sel tanggal tanpa jam (`02/11/2026`).
+     */
+    public const FORMAT_TANGGAL = 'dd/mm/yyyy';
 
     public const MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -239,6 +255,21 @@ final class EksporExcel
             return;
         }
 
+        if ($jenis === 'tanggal') {
+            $baca = self::bacaTanggal($nilai);
+
+            if ($baca !== null) {
+                $lembar->setCellValueExplicit([$kolom, $baris], Date::dateTimeToExcel($baca[0]), DataType::TYPE_NUMERIC);
+                $lembar->getStyle([$kolom, $baris])->getNumberFormat()->setFormatCode($baca[1] ? self::FORMAT_TANGGAL_JAM : self::FORMAT_TANGGAL);
+
+                return;
+            }
+
+            $lembar->setCellValueExplicit([$kolom, $baris], is_scalar($nilai) ? (string) $nilai : '', DataType::TYPE_STRING);
+
+            return;
+        }
+
         if ($jenis !== 'teks' && is_numeric($nilai)) {
             $lembar->setCellValueExplicit([$kolom, $baris], (int) round((float) $nilai), DataType::TYPE_NUMERIC);
 
@@ -246,6 +277,47 @@ final class EksporExcel
         }
 
         $lembar->setCellValueExplicit([$kolom, $baris], is_scalar($nilai) ? (string) $nilai : '', DataType::TYPE_STRING);
+    }
+
+    /**
+     * Tanggal dari nilai basis data `Y-m-d H:i:s` atau `Y-m-d`, atau `null`
+     * bila nilainya tidak berbentuk itu atau bukan tanggal yang sah.
+     *
+     * @return array{0: DateTimeImmutable, 1: bool}|null [tanggal, berjam]
+     */
+    public static function bacaTanggal(mixed $nilai): ?array
+    {
+        if (! is_string($nilai)) {
+            return null;
+        }
+
+        $nilai = trim($nilai);
+
+        foreach (['Y-m-d H:i:s' => true, 'Y-m-d' => false] as $format => $berjam) {
+            $tanggal = DateTimeImmutable::createFromFormat('!' . $format, $nilai);
+
+            if ($tanggal !== false && $tanggal->format($format) === $nilai) {
+                return [$tanggal, $berjam];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Teks tanggal seperti tampilan sel `tanggal` di Excel: `02/11/2026 10.22`
+     * atau `02/11/2026`; nilai yang tidak bisa dibaca dikembalikan apa adanya
+     * (dipakai `EksporPdf`).
+     */
+    public static function teksTanggal(mixed $nilai): string
+    {
+        $baca = self::bacaTanggal($nilai);
+
+        if ($baca === null) {
+            return is_scalar($nilai) ? (string) $nilai : '';
+        }
+
+        return $baca[0]->format($baca[1] ? 'd/m/Y H.i' : 'd/m/Y');
     }
 
     /**

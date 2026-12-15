@@ -47,7 +47,7 @@ final class DataPanelPendaftaran
      */
     public const KOLOM_EXCEL = [
         'id_pendaftaran'    => 'ID pendaftaran',
-        'tanggal'           => 'Tanggal daftar',
+        'tanggal'           => ['judul' => 'Tanggal daftar', 'jenis' => 'tanggal'],
         'nama_sekolah'      => 'Sekolah',
         'npsn'              => 'NPSN',
         'jenjang'           => 'Jenjang',
@@ -57,7 +57,7 @@ final class DataPanelPendaftaran
         'subtotal_beregu'   => ['judul' => 'Subtotal beregu', 'jenis' => 'rupiah'],
         'total'             => ['judul' => 'Total', 'jenis' => 'rupiah'],
         'status_label'      => 'Status',
-        'waktu_lunas'       => 'Waktu lunas',
+        'waktu_lunas'       => ['judul' => 'Waktu lunas', 'jenis' => 'tanggal'],
         'susulan_label'     => 'Susulan',
     ];
 
