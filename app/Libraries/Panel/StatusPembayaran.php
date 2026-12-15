@@ -20,6 +20,8 @@ use Throwable;
  *   Bukti bayar yang belum diperiksa ikut ditandai sudah diperiksa (F8-02).
  * - `kembaliMenunggu()`: status kembali ke Menunggu, `waktu_lunas` dikosongkan.
  *   Nomor dada tidak dihapus; saat ditandai Lunas lagi nomornya tetap.
+ *   Ditolak bila pendaftaran sudah dipakai lomba (hasil, heat terkunci, atau
+ *   BIB diambil; K396, `PendaftaranDipakaiLomba`).
  * - `beriNomorDada()`: beri nomor kepada atlet satu pendaftaran yang belum
  *   punya, tanpa mengubah status. Dipakai `tandaiLunas()` dan F6-04 (K59:
  *   atlet baru di pendaftaran Lunas yang totalnya tetap). Pendaftaran
@@ -186,8 +188,10 @@ final class StatusPembayaran
 
     /**
      * Kembalikan status ke Menunggu Konfirmasi Pembayaran. Nomor dada tetap.
+     * Ditolak bila pendaftaran sudah dipakai lomba (K396 butir 1,
+     * `PendaftaranDipakaiLomba`); `dipakai` berisi alasan dan jumlahnya.
      *
-     * @return array{berhasil: bool, pesan: string|null}
+     * @return array{berhasil: bool, pesan: string|null, dipakai?: array{atlet_hasil: int, regu_hasil: int, atlet_heat: int, regu_heat: int, bib_diambil: bool}}
      */
     public function kembaliMenunggu(int $pendaftaranId, bool $massal = false): array
     {
@@ -213,6 +217,15 @@ final class StatusPembayaran
                 $this->db->transRollback();
 
                 return ['berhasil' => false, 'pesan' => self::PESAN_SUSULAN_LUNAS];
+            }
+
+            // K396 butir 1: pendaftaran yang sudah dipakai lomba tetap Lunas.
+            $dipakai = (new PendaftaranDipakaiLomba($this->db))->periksa($pendaftaranId);
+
+            if (PendaftaranDipakaiLomba::dipakai($dipakai)) {
+                $this->db->transRollback();
+
+                return ['berhasil' => false, 'pesan' => PendaftaranDipakaiLomba::pesan($dipakai, PendaftaranDipakaiLomba::MENUNGGU), 'dipakai' => $dipakai];
             }
 
             $this->pastikan($this->db->table('pendaftaran')->where('id', $pendaftaranId)->update([

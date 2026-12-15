@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Panel;
 
+use App\Libraries\Hasil\Rekor;
 use App\Libraries\Pendaftaran\FotoPenanggungJawab;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
@@ -25,9 +26,17 @@ use Throwable;
  *   kosong. Dicari di `admin/riwayat`.
  * - Nomor dada tidak dipakai ulang: `awalan_nomor_dada.nomor_terakhir` tidak
  *   diturunkan.
+ * - Pendaftaran Lunas yang sudah dipakai lomba (hasil, heat terkunci, atau
+ *   BIB diambil; K396 butir 1, `PendaftaranDipakaiLomba`) tidak dihapus.
+ * - Hasil atlet dan regunya ikut terhapus (`hasil` CASCADE). Rekor kejuaraan
+ *   dari hasil itu dilepas lalu nomornya dihitung ulang (`Rekor::perbarui()`,
+ *   K396 butir 2), seperti Hapus babak, jadi rekor kembali ke prestasi
+ *   terbaik berikutnya.
  *
  *     $hasil = (new HapusPendaftaran())->hapus($id);
- *     // null bila tidak ditemukan; selain itu
+ *     // null bila tidak ditemukan; ditolak:
+ *     // ['ditolak' => 'Pendaftaran ini tidak bisa dihapus karena …', 'dipakai' => [...]]
+ *     // selain itu
  *     // ['id_pendaftaran' => 'MAC2A0000126', 'nama_sekolah' => 'SD …', 'jumlah_atlet' => 3]
  */
 final class HapusPendaftaran
@@ -46,7 +55,7 @@ final class HapusPendaftaran
     }
 
     /**
-     * @return array{id_pendaftaran: string, nama_sekolah: string, jumlah_atlet: int}|null
+     * @return array{id_pendaftaran: string, nama_sekolah: string, jumlah_atlet: int}|array{ditolak: string, dipakai: array{atlet_hasil: int, regu_hasil: int, atlet_heat: int, regu_heat: int, bib_diambil: bool}}|null
      */
     public function hapus(int $pendaftaranId, bool $massal = false): ?array
     {
@@ -62,6 +71,17 @@ final class HapusPendaftaran
                 return null;
             }
 
+            // K396 butir 1: pendaftaran Lunas yang sudah dipakai lomba tidak dihapus.
+            if ($baris['status'] === 'lunas') {
+                $dipakai = (new PendaftaranDipakaiLomba($this->db))->periksa($pendaftaranId);
+
+                if (PendaftaranDipakaiLomba::dipakai($dipakai)) {
+                    $this->db->transRollback();
+
+                    return ['ditolak' => PendaftaranDipakaiLomba::pesan($dipakai, PendaftaranDipakaiLomba::HAPUS), 'dipakai' => $dipakai];
+                }
+            }
+
             $foto        = array_values(array_filter(array_column($this->baca('SELECT foto FROM penanggung_jawab WHERE pendaftaran_id = ?', [$pendaftaranId]), 'foto')));
             $bukti       = array_column($this->baca('SELECT berkas FROM bukti_bayar WHERE pendaftaran_id = ?', [$pendaftaranId]), 'berkas');
             $jumlahAtlet = (int) ($this->baca('SELECT COUNT(*) AS jumlah FROM atlet WHERE pendaftaran_id = ?', [$pendaftaranId])[0]['jumlah'] ?? 0);
@@ -71,8 +91,21 @@ final class HapusPendaftaran
                 . ' dihapus' . ($massal ? ' (tindakan massal)' : '') . ' beserta ' . $jumlahAtlet . ' atlet dan ' . count($bukti) . ' bukti bayar. Status saat dihapus: '
                 . ($baris['status'] === 'lunas' ? 'Lunas' : 'Menunggu') . ', total ' . rupiah((int) $baris['total']) . '.');
 
+            // K396 butir 2: rekor dari hasil yang ikut terhapus dilepas, lalu nomornya dihitung ulang.
+            $hasil = $this->hasilIkutTerhapus($pendaftaranId);
+            $rekor = new Rekor($this->db);
+            $rekor->lepasHasil(array_keys($hasil));
+
             if ($this->db->table('pendaftaran')->where('id', $pendaftaranId)->delete() === false || $this->db->transStatus() === false) {
                 throw $this->galat('Pendaftaran gagal dihapus');
+            }
+
+            foreach (array_unique($hasil) as $nomorId) {
+                $rekor->perbarui($nomorId);
+            }
+
+            if ($this->db->transStatus() === false) {
+                throw $this->galat('Rekor kejuaraan gagal dihitung ulang');
             }
 
             $this->db->transCommit();
@@ -95,6 +128,19 @@ final class HapusPendaftaran
             'nama_sekolah'   => (string) $baris['nama_sekolah'],
             'jumlah_atlet'   => $jumlahAtlet,
         ];
+    }
+
+    /**
+     * Hasil atlet dan regu pendaftaran ini yang ikut terhapus, id hasil => id nomor lomba.
+     *
+     * @return array<int, int>
+     */
+    private function hasilIkutTerhapus(int $pendaftaranId): array
+    {
+        $baris = $this->baca('SELECT h.id, b.nomor_lomba_id FROM hasil h JOIN babak b ON b.id = h.babak_id'
+            . ' LEFT JOIN atlet a ON a.id = h.atlet_id WHERE h.pendaftaran_id = ? OR a.pendaftaran_id = ?', [$pendaftaranId, $pendaftaranId]);
+
+        return array_map('intval', array_column($baris, 'nomor_lomba_id', 'id'));
     }
 
     /**

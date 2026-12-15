@@ -6,11 +6,14 @@
  *   nomor berikutnya, formulir pesan (`bib/tambah`) dan lepas (`bib/lepas`,
  *   dengan konfirmasi), unduh PDF dan ZIP JPG cadangan belum dipakai KU itu.
  * - Unduh semua (`#unduh-cadangan-semua`) dan Excel (`#excel-bib-cadangan`).
- * - Contoh gambar BIB cadangan (`bib/contoh`).
+ * - Contoh gambar BIB cadangan (`bib/contoh`): gambar kecil 800 px yang
+ *   disimpan sementara di server (K398 butir 7). Selama gambar dimuat,
+ *   penanda "Memuat contoh…" di belakangnya terlihat; gambar yang sudah
+ *   dimuat menutupinya (tanpa skrip).
  * - Tabel `#tabel-bib-cadangan`: nomor, KU, keadaan, atlet, sekolah,
  *   menggantikan siapa, waktu dipakai.
  *
- * ikon-sprite: ticket plus undo-2 printer
+ * ikon-sprite: ticket plus undo-2 printer loader-circle
  *
  * @var CodeIgniter\View\View $this
  * @var list<array{id: int, nama: string, awalan: string, dipesan: int, dipakai: int, sisa: int, berikutnya: string|null, bisa_dipesan: int}> $ringkasan
@@ -62,8 +65,13 @@ $alamat    = site_url('admin/cadangan-pengganti/bib');
             <?php endif ?>
         </div>
         <figure class="min-w-0 lg:col-span-2">
-            <img src="<?= site_url('admin/cadangan-pengganti/bib/contoh') ?>" class="block h-auto w-full rounded-lg border border-gray-200 bg-gray-50" id="contoh-bib-cadangan"
-                alt="Contoh BIB cadangan: nomor atlet dengan garis kosong untuk nama dan sekolah" width="2480" height="1754" loading="lazy" decoding="async">
+            <div class="relative overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
+                <span class="absolute inset-0 flex items-center justify-center gap-2 text-sm text-gray-600" id="memuat-contoh-bib-cadangan" aria-hidden="true">
+                    <?= ikon('loader-circle', 'size-5 motion-safe:animate-spin') ?> Memuat contoh…
+                </span>
+                <img src="<?= site_url('admin/cadangan-pengganti/bib/contoh') ?>" class="relative block h-auto w-full" id="contoh-bib-cadangan"
+                    alt="Contoh BIB cadangan: nomor atlet dengan garis kosong untuk nama dan sekolah" width="800" height="566" loading="lazy" decoding="async">
+            </div>
             <figcaption class="mt-1.5 text-xs text-gray-600">Contoh hasil cetak dengan latar yang berlaku di Cetak BIB.</figcaption>
         </figure>
     </div>

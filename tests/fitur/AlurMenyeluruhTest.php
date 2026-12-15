@@ -140,7 +140,15 @@ final class AlurMenyeluruhTest extends UjiBasisData
         $this->halaman('hasil/klasemen')->assertSee('Juara umum I');
         $this->assertStringStartsWith('%PDF', (string) $this->get('hasil/klasemen/pdf')->response()->getBody());
 
-        // ---------- 8. Hapus: NISN bebas lagi, hasil ikut terhapus ----------
+        // ---------- 8. Hapus: ditolak selama sudah dipakai lomba (K396), ----------
+        // ---------- boleh setelah babak dihapus dan BIB dibatalkan; NISN bebas lagi ----------
+        $this->kirimSebagaiAdmin('admin/pendaftaran/' . $a['pid'] . '/hapus');
+        $this->assertSame(1, $this->db->table('pendaftaran')->where('id', $a['pid'])->countAllResults());
+        $this->assertGreaterThan(0, $this->db->table('hasil')->countAllResults());
+
+        $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/hasil/babak/' . $babak . '/hapus', ['ketik_konfirmasi' => HasilLomba::KATA_HAPUS]), 'admin/hasil/nomor/' . $nomor);
+        $this->kirimSebagaiAdmin('admin/daftar-ulang/' . $a['pid'] . '/batal-bib');
+        $this->assertSame(0, $this->db->table('daftar_ulang')->where('pendaftaran_id', $a['pid'])->countAllResults());
         $this->assertBerhasilDialihkan($this->kirimSebagaiAdmin('admin/pendaftaran/' . $a['pid'] . '/hapus'), 'admin/pendaftaran');
         $this->assertSame(0, $this->db->table('hasil')->countAllResults());
         $this->assertSame([], (new HasilLomba())->juara(true));

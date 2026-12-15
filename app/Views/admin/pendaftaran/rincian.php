@@ -26,11 +26,16 @@
  * @var list<array<string, mixed>>           $atletDiganti     F11-01: `GantiAtlet::riwayat()`
  * @var array{label: string, alamat: string} $asal             K117: menu asal halaman ini (`AsalRincian`), untuk jejak navigasi
  * @var list<array<string, mixed>>           $riwayat          F8-01: `RiwayatAdmin::untukPendaftaran()`, terbaru di atas
+ * @var string                               $alasanDipakai    K396: `PendaftaranDipakaiLomba::alasan()`, kosong bila belum dipakai lomba
  *
  * Pendaftaran susulan (F14-18, K258): lencana Susulan, baris Dibuat oleh,
  * tanpa tombol Kembalikan ke Menunggu, dan kartu Biaya berisi keterangan
  * bahwa pembayarannya diurus panitia di luar sistem. Pendaftaran Lunas
  * punya tombol Buat pendaftaran susulan yang mengisikan data sekolahnya.
+ *
+ * Pendaftaran Lunas yang sudah dipakai lomba (K396): tombol Kembalikan ke
+ * Menunggu dan Hapus tetap tampil tetapi mati, dengan alasan satu baris
+ * `#alasan-dipakai-lomba` di bawah deretan tombol. Server tetap menolaknya.
  *
  * Tolak atlet (K116): tombol "Tolak atlet" untuk pendaftaran Menunggu yang
  * punya atlet, tanda di kolom kelompok umur bila tidak cocok lagi dengan
@@ -54,6 +59,9 @@ $lencanaRegu = 'inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs 
 $tautan      = 'font-semibold text-primary-700 underline hover:no-underline';
 $dt          = 'font-semibold text-gray-900';
 $dd          = 'mb-2 text-gray-700 sm:mb-0';
+// K396: tombol yang pasti ditolak server dimatikan.
+$dipakaiLomba = $alasanDipakai !== '';
+$atributMati  = $dipakaiLomba ? ['aria-describedby' => 'alasan-dipakai-lomba'] : [];
 
 $kalimatLunas = 'Pendaftaran ' . $namaSingkat . ' akan ditandai Lunas. '
     . ($p['tanpa_nomor_dada'] > 0
@@ -118,6 +126,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                 </p>
             </div>
 
+            <div class="min-w-0 space-y-2">
             <div class="flex flex-wrap gap-2" id="tindakan-pendaftaran" data-tombol-aksi>
                 <?php if ($lunas && $susulan) : ?>
                     <?php // K258: pendaftaran susulan selalu Lunas. ?>
@@ -128,7 +137,7 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                         data-konfirmasi-tombol="Kembalikan ke Menunggu"
                         data-konfirmasi-jenis="utama">
                         <?= csrf_field() ?>
-                        <?= komponen('tombol', ['label' => 'Kembalikan ke Menunggu', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'rotate-ccw']) ?>
+                        <?= komponen('tombol', ['label' => 'Kembalikan ke Menunggu', 'tipe' => 'submit', 'varian' => 'kedua', 'ikon' => 'rotate-ccw', 'nonaktif' => $dipakaiLomba, 'atribut' => $atributMati]) ?>
                     </form>
                 <?php else : ?>
                     <form action="<?= site_url($alamat . '/lunas') ?>" method="post"
@@ -156,8 +165,12 @@ $kalimatHapus = 'Pendaftaran ' . $p['id_pendaftaran'] . ' dari ' . $p['nama_seko
                     data-konfirmasi-judul="Hapus pendaftaran?"
                     data-konfirmasi-tombol="Hapus pendaftaran">
                     <?= csrf_field() ?>
-                    <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ikon' => 'trash-2']) ?>
+                    <?= komponen('tombol', ['label' => 'Hapus', 'tipe' => 'submit', 'varian' => 'bahaya-garis', 'ikon' => 'trash-2', 'nonaktif' => $dipakaiLomba, 'atribut' => $atributMati]) ?>
                 </form>
+            </div>
+            <?php if ($dipakaiLomba) : ?>
+                <p class="text-sm text-gray-600 lg:max-w-xl" id="alasan-dipakai-lomba">Tidak bisa dihapus atau dikembalikan ke Menunggu karena sudah dipakai lomba: <?= esc($alasanDipakai) ?>. <?= esc(App\Libraries\Panel\PendaftaranDipakaiLomba::SARAN) ?></p>
+            <?php endif ?>
             </div>
         </div>
 
