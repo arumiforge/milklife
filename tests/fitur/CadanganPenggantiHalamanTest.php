@@ -1,5 +1,6 @@
 <?php
 
+use App\Controllers\Admin\CadanganPenggantiController;
 use App\Libraries\HariLomba\CetakBib;
 use App\Libraries\HariLomba\GambarBib;
 use App\Libraries\HariLomba\UnduhanZipAlir;
@@ -168,6 +169,37 @@ final class CadanganPenggantiHalamanTest extends UjiBasisData
 
         $this->expectException(PageNotFoundException::class);
         $this->bukaSebagaiAdmin(self::ALAMAT . '/bib/pdf?ku=99999');
+    }
+
+    public function testContohBibCadanganKecilDanDisimpanSementara(): void
+    {
+        $pola = WRITEPATH . 'cache/' . CadanganPenggantiController::BERKAS_CONTOH . '*.jpg';
+        array_map('unlink', glob($pola) ?: []);
+
+        try {
+            // Halaman: gambar kecil dengan penanda memuat di belakangnya (K398 butir 7).
+            $halaman = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+            $gambar  = $halaman->query('//img[@id="contoh-bib-cadangan"]')->item(0);
+            $this->assertSame((string) CadanganPenggantiController::LEBAR_CONTOH, $gambar?->getAttribute('width'));
+            $this->assertSame(1, $halaman->query('//*[@id="memuat-contoh-bib-cadangan"]')->length);
+
+            $pertama = (string) $this->bukaSebagaiAdmin(self::ALAMAT . '/bib/contoh')->response()->getBody();
+            $ukuran  = getimagesizefromstring($pertama);
+            $this->assertSame([CadanganPenggantiController::LEBAR_CONTOH, IMAGETYPE_JPEG], [$ukuran[0] ?? null, $ukuran[2] ?? null]);
+
+            $berkas = glob($pola) ?: [];
+            $this->assertCount(1, $berkas, 'Contoh disimpan sementara di writable/cache.');
+            $this->assertSame($pertama, (string) $this->bukaSebagaiAdmin(self::ALAMAT . '/bib/contoh')->response()->getBody());
+
+            // Nomor contoh berubah (BIB cadangan pertama): berkas baru menggantikan yang lama.
+            (new BibCadangan())->tambah($this->idInduk['ku10'], 1);
+            $this->bukaSebagaiAdmin(self::ALAMAT . '/bib/contoh')->assertOK();
+            $baru = glob($pola) ?: [];
+            $this->assertCount(1, $baru);
+            $this->assertNotSame($berkas, $baru);
+        } finally {
+            array_map('unlink', glob($pola) ?: []);
+        }
     }
 
     public function testTataLetakCadanganTitikIsianTanpaNamaDanLabel(): void

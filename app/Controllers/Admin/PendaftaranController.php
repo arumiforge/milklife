@@ -15,6 +15,7 @@ use App\Libraries\Panel\GabungPendaftaran;
 use App\Libraries\Panel\AsalRincian;
 use App\Libraries\Panel\HapusPendaftaran;
 use App\Libraries\Panel\KirimanUbah;
+use App\Libraries\Panel\PendaftaranDipakaiLomba;
 use App\Libraries\Panel\RiwayatAdmin;
 use App\Libraries\Panel\StatusPembayaran;
 use App\Libraries\Panel\TimTanpaPembayar;
@@ -41,6 +42,9 @@ use CodeIgniter\HTTP\ResponseInterface;
  *   Pengaturan > Cadangan (F11-11, K174).
  * - `massal`: lunas, menunggu, atau hapus untuk pendaftaran yang dicentang di
  *   daftar (K76), satu per satu dengan aturan yang sama.
+ * - Pendaftaran Lunas yang sudah dipakai lomba tidak bisa dihapus atau
+ *   dikembalikan ke Menunggu (K396, `PendaftaranDipakaiLomba`); rincian
+ *   mematikan kedua tombolnya dengan alasan satu baris.
  *
  * - Riwayat tindakan admin semua pendaftaran ada di `RiwayatController`
  *   (menu Riwayat, F12-07).
@@ -149,6 +153,9 @@ class PendaftaranController extends BaseController
                 ->where('pendaftaran_id', $id)->where('status', UsulanNamaSekolahModel::MENUNGGU)->first(),
             // Riwayat tindakan admin (F8-01).
             'riwayat'          => (new RiwayatAdmin())->untukPendaftaran($id),
+            // K396: alasan tombol Kembalikan ke Menunggu dan Hapus dimatikan; kosong bila boleh.
+            'alasanDipakai'    => $pendaftaran['status'] === 'lunas'
+                ? PendaftaranDipakaiLomba::alasan((new PendaftaranDipakaiLomba())->periksa($id)) : '',
         ]);
     }
 
@@ -235,6 +242,11 @@ class PendaftaranController extends BaseController
             return redirect()->to(self::ALAMAT)->with('pesan_galat', 'Pendaftaran ini tidak ditemukan. Mungkin sudah dihapus.');
         }
 
+        // K396: pendaftaran Lunas yang sudah dipakai lomba.
+        if (isset($hasil['ditolak'])) {
+            return redirect()->to(self::ALAMAT . '/' . $id)->with('pesan_galat', $hasil['ditolak']);
+        }
+
         return redirect()->to(self::ALAMAT)->with('pesan_jendela', pesan_jendela('Pendaftaran dihapus', [], 'sukses', 'Pendaftaran ' . $hasil['id_pendaftaran'] . ' (' . $hasil['nama_sekolah'] . ') sudah dihapus beserta '
             . $hasil['jumlah_atlet'] . ' atlet. NISN atletnya bisa didaftarkan lagi.'
             . ($tinggal === [] ? '' : ' ' . TimTanpaPembayar::kalimatSesudah($tinggal))));
@@ -274,6 +286,7 @@ class PendaftaranController extends BaseController
         $gagal    = [];
         $tinggal  = [];
         $gabung   = [];
+        $dipakai  = false;
 
         foreach ($id as $satu) {
             if (! isset($kode[$satu])) {
@@ -293,6 +306,13 @@ class PendaftaranController extends BaseController
                         continue;
                     }
 
+                    if (isset($hasil['dipakai'])) {
+                        $gagal[] = $kode[$satu] . ': ' . PendaftaranDipakaiLomba::pesanMassal($hasil['dipakai']);
+                        $dipakai = true;
+
+                        continue;
+                    }
+
                     $tinggal = array_merge($tinggal, $tim);
                     $berhasil++;
 
@@ -308,6 +328,13 @@ class PendaftaranController extends BaseController
             }
 
             if (! $hasil['berhasil']) {
+                if (isset($hasil['dipakai'])) {
+                    $gagal[] = $kode[$satu] . ': ' . PendaftaranDipakaiLomba::pesanMassal($hasil['dipakai']);
+                    $dipakai = true;
+
+                    continue;
+                }
+
                 $gagal[] = $kode[$satu] . ': ' . rtrim((string) $hasil['pesan'], '.');
 
                 continue;
@@ -332,6 +359,9 @@ class PendaftaranController extends BaseController
         $alihkan = redirect()->to(self::ALAMAT);
         $judul   = ['lunas' => 'Pendaftaran ditandai Lunas', 'menunggu' => 'Status pembayaran dikembalikan'][$tindakan] ?? 'Pendaftaran dihapus';
 
+        // K396: saran untuk pendaftaran yang sudah dipakai lomba, sekali saja.
+        $saran = $dipakai ? ' ' . PendaftaranDipakaiLomba::SARAN : '';
+
         // Tindakan massal: satu jendela berisi yang berhasil dan yang tidak diubah (K322).
         if ($berhasil > 0) {
             $alihkan->with('pesan_jendela', pesan_jendela(
@@ -339,11 +369,12 @@ class PendaftaranController extends BaseController
                 $gagal,
                 $gagal === [] ? 'sukses' : 'peringatan',
                 $pesan . ($gagal === [] ? '' : ' ' . count($gagal) . ' pendaftaran tidak diubah:'),
+                ltrim($saran),
             ));
         }
 
         if ($gagal !== [] && $berhasil === 0) {
-            $alihkan->with('pesan_galat', count($gagal) . ' pendaftaran tidak diubah: ' . implode('; ', $gagal) . '.');
+            $alihkan->with('pesan_galat', count($gagal) . ' pendaftaran tidak diubah: ' . implode('; ', $gagal) . '.' . $saran);
         }
 
         return $alihkan;

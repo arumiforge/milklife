@@ -34,7 +34,7 @@ Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan
 - Turnstile di wizard, Cek Pendaftaran, dan masuk admin; kunci kosong = mati; kunci rahasia tidak pernah di git (K122). Cek Pendaftaran tidak diperiksa lagi 30 menit setelah lolos, selama alamat IP sama dan paling banyak 30 pencarian (K128, K236). Produksi menolak berjalan bila cookie `Secure` atau `forceGlobalSecureRequests` mati (K236).
 - CSP menyala, termasuk izin `challenges.cloudflare.com`; tanpa skrip dan gaya sebaris tanpa nonce (K127).
 - Wizard: isian salah kembali normal saat diubah (K88); jendela konfirmasi, bilah muat, pemilih tanggal (K89).
-- Admin tidak membuat pendaftaran baru dari panel (K58). Ofisial tidak mengubah pendaftaran tersimpan (K32).
+- Admin tidak membuat pendaftaran baru dari panel (K58). Ofisial tidak mengubah pendaftaran tersimpan (K32). Hapus dan Kembalikan ke Menunggu pendaftaran Lunas, tunggal maupun massal (K76), ditolak server bila atlet atau regunya sudah punya hasil (prestasi atau keterangan), ada di heat terkunci, atau BIB-nya tercatat diambil di daftar ulang; pesannya menyebut alasan dan jumlahnya dan menyarankan Ganti atlet atau Tidak ikut, dan tombol di rincian dimatikan dengan alasannya. Menghapus pendaftaran menghitung ulang rekor kejuaraan dari hasil yang ikut terhapus (K396).
 
 ## Kelompok umur
 

@@ -11,13 +11,13 @@ Pendaftaran yang atletnya sudah dipakai lomba tidak bisa terhapus atau kembali k
 
 ## Hasil
 
-- [ ] `StatusPembayaran::kembaliMenunggu` (`app/Libraries/Panel/StatusPembayaran.php:192-235`) dan `HapusPendaftaran::hapus` (`app/Libraries/Panel/HapusPendaftaran.php:51-103`) menolak pendaftaran yang punya atlet atau regu dengan hasil (baris `hasil` berprestasi atau berketerangan), di heat yang dikunci (`babak.seri_dikunci_pada`), atau BIB tercatat diambil (`daftar_ulang`). Pesan galat menyebut alasan dan jumlah ("12 atlet sudah punya hasil, 30 ada di heat terkunci") dan menyarankan Ganti atlet atau Tidak ikut.
-- [ ] Aturan yang sama berlaku di tindakan massal (`PendaftaranController::massal`, l.252): yang ditolak tercantum di jendela hasil massal (K322) beserta alasannya.
-- [ ] Tombol di `app/Views/admin/pendaftaran/rincian.php:124-160` tetap tampil, tetapi bila pendaftaran sudah dipakai lomba keduanya mati dengan alasan satu baris, supaya admin tidak menekan tombol yang pasti ditolak.
-- [ ] Hapus pendaftaran memanggil perhitungan ulang rekor (`Rekor::perbarui`, seperti `HasilLomba::hapusBabak`, `HasilLomba.php:840-877`) bila ada hasil pemegang rekor yang ikut terhapus. Uji: rekor kembali ke prestasi terbaik berikutnya.
-- [ ] Pratinjau BIB cadangan (`cadangan_pengganti/_bib.php:64-67`, `CadanganPenggantiController::contoh()` l.126-135): gambar pratinjau kecil (misalnya lebar 800 px) yang disimpan sementara di `writable/cache` sampai latar atau pengaturan BIB berubah, dengan penanda memuat; cetak tetap ukuran penuh.
-- [ ] Nama acara di kepala menu samping (`tata_letak/admin_tw.php:174`) punya `title` berisi nama lengkap.
-- [ ] `agent/ATURAN.md` baris pendaftaran admin (K32, K58, K76) ditambah pengaman ini.
+- [x] `StatusPembayaran::kembaliMenunggu` (`app/Libraries/Panel/StatusPembayaran.php:192-235`) dan `HapusPendaftaran::hapus` (`app/Libraries/Panel/HapusPendaftaran.php:51-103`) menolak pendaftaran yang punya atlet atau regu dengan hasil (baris `hasil` berprestasi atau berketerangan), di heat yang dikunci (`babak.seri_dikunci_pada`), atau BIB tercatat diambil (`daftar_ulang`). Pesan galat menyebut alasan dan jumlah ("12 atlet sudah punya hasil, 30 ada di heat terkunci") dan menyarankan Ganti atlet atau Tidak ikut.
+- [x] Aturan yang sama berlaku di tindakan massal (`PendaftaranController::massal`, l.252): yang ditolak tercantum di jendela hasil massal (K322) beserta alasannya.
+- [x] Tombol di `app/Views/admin/pendaftaran/rincian.php:124-160` tetap tampil, tetapi bila pendaftaran sudah dipakai lomba keduanya mati dengan alasan satu baris, supaya admin tidak menekan tombol yang pasti ditolak.
+- [x] Hapus pendaftaran memanggil perhitungan ulang rekor (`Rekor::perbarui`, seperti `HasilLomba::hapusBabak`, `HasilLomba.php:840-877`) bila ada hasil pemegang rekor yang ikut terhapus. Uji: rekor kembali ke prestasi terbaik berikutnya.
+- [x] Pratinjau BIB cadangan (`cadangan_pengganti/_bib.php:64-67`, `CadanganPenggantiController::contoh()` l.126-135): gambar pratinjau kecil (misalnya lebar 800 px) yang disimpan sementara di `writable/cache` sampai latar atau pengaturan BIB berubah, dengan penanda memuat; cetak tetap ukuran penuh.
+- [x] Nama acara di kepala menu samping (`tata_letak/admin_tw.php:174`) punya `title` berisi nama lengkap.
+- [x] `agent/ATURAN.md` baris pendaftaran admin (K32, K58, K76) ditambah pengaman ini.
 
 ## Berkas dan uji
 

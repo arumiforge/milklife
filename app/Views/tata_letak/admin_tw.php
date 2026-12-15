@@ -170,7 +170,7 @@ $subjudul   = ($seriAcara !== '' ? 'Seri ' . $seriAcara . ' · ' : '') . (['juri
                         <?= ikon('zap', 'size-6 text-slate-700') ?>
                     <?php endif ?>
                 </span>
-                <span class="min-w-0 leading-tight" data-merek-teks><span class="block truncate text-sm font-bold text-slate-900"><?= esc(AcaraController::namaTampil()) ?></span> <span class="block truncate text-xs text-gray-500" data-merek-sub><?= esc($subjudul) ?></span></span>
+                <span class="min-w-0 leading-tight" data-merek-teks><span class="block truncate text-sm font-bold text-slate-900" title="<?= esc(AcaraController::namaTampil(), 'attr') ?>"><?= esc(AcaraController::namaTampil()) ?></span> <span class="block truncate text-xs text-gray-500" data-merek-sub><?= esc($subjudul) ?></span></span>
             </a>
             <button type="button" data-drawer-hide="menu-laci" aria-controls="menu-laci" class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 lg:hidden">
                 <?= ikon('x', 'size-5', 'Tutup menu') ?>
