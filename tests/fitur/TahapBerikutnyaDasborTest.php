@@ -176,6 +176,44 @@ final class TahapBerikutnyaDasborTest extends UjiBasisData
         $this->assertCount($jumlahAwal, $model->semua());
     }
 
+    public function testTujuanLangkahBerlabelMenurutMenu(): void
+    {
+        $model = model(LangkahDasborModel::class);
+
+        // Daftar berlabel menurut menu, dengan Tanpa tautan dan Jalur lain.
+        $xpath = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT));
+        $this->assertSame('BIB › Urutkan BIB', trim($xpath->query('//select[@name="tujuan"]//option[@value="admin/atlet/nomor-dada"]')->item(0)->textContent));
+        $this->assertSame(1, $xpath->query('//select[@name="tujuan"]/option[@value=""][@selected]')->length);
+        $this->assertSame(1, $xpath->query('//select[@name="tujuan"]/option[@value="lain"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-jalur-lain][@hidden]//input[@name="tautan"]')->length, 'Isian jalur tersembunyi selama Jalur lain tidak dipilih.');
+
+        // Daftar langkah menulis label tujuan, bukan jalur mentah (isi awal: Urutkan BIB).
+        $this->assertSame(1, $xpath->query('//*[@data-tujuan-langkah="admin/atlet/nomor-dada"][contains(., "Tujuan: BIB › Urutkan BIB")]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-tujuan-langkah="admin/pendaftaran?bukti=baru"][contains(., "Tujuan: Pendaftaran › Semua")]')->length);
+
+        // Pilihan berlabel menggantikan jalur yang diketik.
+        $this->kirimSebagaiAdmin(self::ALAMAT, self::isian(['judul' => 'Urutkan BIB karangan', 'tujuan' => 'admin/atlet/nomor-dada', 'tautan' => 'admin/sekolah']));
+        $pilih = $model->orderBy('id', 'DESC')->first();
+        $this->assertSame('admin/atlet/nomor-dada', $pilih['tautan']);
+        $this->assertSame(1, $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '/' . $pilih['id'] . '/ubah'))->query('//option[@value="admin/atlet/nomor-dada"][@selected]')->length);
+
+        // Tanpa tautan mengosongkan tautan.
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $pilih['id'], self::isian(['judul' => 'Urutkan BIB karangan', 'tujuan' => '', 'tautan' => 'admin/sekolah']));
+        $this->assertNull($model->find($pilih['id'])['tautan']);
+
+        // Jalur lain: jalur diketik tetap boleh, dan data lama di luar menu terbaca sebagai Jalur lain.
+        $this->kirimSebagaiAdmin(self::ALAMAT . '/' . $pilih['id'], self::isian(['judul' => 'Urutkan BIB karangan', 'tujuan' => 'lain', 'tautan' => 'admin/sekolah?cari=karangan']));
+        $this->assertSame('admin/sekolah?cari=karangan', $model->find($pilih['id'])['tautan']);
+        $ubah = $this->xpathDari($this->bukaSebagaiAdmin(self::ALAMAT . '/' . $pilih['id'] . '/ubah'));
+        $this->assertSame(1, $ubah->query('//option[@value="lain"][@selected]')->length);
+        $this->assertSame(1, $ubah->query('//*[@data-jalur-lain][not(@hidden)]//input[@name="tautan"][@value="admin/sekolah?cari=karangan"]')->length);
+
+        // Jalur lain yang ditolak ditampilkan ulang di isian jalur.
+        $salah = $this->xpathDari($this->kirimSebagaiAdmin(self::ALAMAT, self::isian(['tujuan' => 'lain', 'tautan' => 'https://contoh.example'])));
+        $this->assertSame(1, $salah->query('//option[@value="lain"][@selected]')->length);
+        $this->assertSame(1, $salah->query('//*[@data-jalur-lain][not(@hidden)]//input[@name="tautan"][@aria-invalid="true"]')->length);
+    }
+
     public function testHanyaAkunAdmin(): void
     {
         $this->assertBelumMasukDialihkan(self::ALAMAT);

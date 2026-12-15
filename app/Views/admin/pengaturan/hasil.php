@@ -5,7 +5,9 @@
  * kelompok umur; nomor sama = digabung; atau Tidak masuk klasemen, K402),
  * dan isi dokumen hasil (tanda CR
  * dan teks peringkat gabungan, F17-27), tata letak `admin_tw`. Data dari
- * `MetodeKlasemenController`.
+ * `MetodeKlasemenController`. Saat metode Medali, isian Poin per peringkat
+ * `readonly` (tetap terkirim, nilai lama tetap tersimpan) dan hidup lagi saat
+ * Poin dipilih lewat `isian-bergantung.js` (F18-03, K342, K394).
  *
  * @var CodeIgniter\View\View $this
  * @var string                $metode `Klasemen::MEDALI` atau `Klasemen::POIN` (tersimpan atau yang baru dipilih)
@@ -29,6 +31,10 @@ $keteranganMetode = [
 ];
 $poinGalat = array_filter($galat, static fn (string $kunci): bool => str_starts_with($kunci, 'poin'), ARRAY_FILTER_USE_KEY);
 $kartu = kelas_kartu();
+// Poin per peringkat mati (readonly, tetap terkirim) saat metode Medali (K342,
+// K394, K395 butir 3); tetap bisa diisi bila ada galat poin supaya bisa dibetulkan.
+$poinMati = $metode === Klasemen::MEDALI && $poinGalat === [];
+$syaratMedali = 'metode=' . Klasemen::MEDALI;
 ?>
 <?= $this->extend('tata_letak/admin_tw') ?>
 
@@ -42,7 +48,7 @@ $kartu = kelas_kartu();
 
     <p class="text-gray-700">
         Pilih cara menentukan juara umum di klasemen sekolah dan kelompok umur mana yang digabung dalam satu klasemen.
-        Kolom poin tampil di klasemen apa pun metodenya. Perubahan langsung berlaku di klasemen panel, halaman Hasil, PDF, Excel, dan videotron.
+        Poin per peringkat hanya dipakai pada metode Poin; pada metode Medali klasemen tidak punya kolom poin. Perubahan langsung berlaku di klasemen panel, halaman Hasil, PDF, Excel, dan videotron.
     </p>
 
     <?= view('admin/_galat_isian_tw', ['galat' => $galat], ['saveData' => false]) ?>
@@ -122,14 +128,17 @@ $kartu = kelas_kartu();
                         <div class="min-w-0">
                             <label for="<?= $id ?>" class="<?= kelas_label() ?>">Peringkat <?= $i + 1 ?></label>
                             <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"
-                                class="<?= kelas_isian(isset($galat[$id])) ?>" id="<?= $id ?>" name="poin[]" value="<?= esc($nilai, 'attr') ?>"<?= isset($galat[$id]) ? ' aria-invalid="true"' : '' ?>
-                                aria-describedby="poin-bantuan<?= isset($galat[$id]) ? ' ' . $id . '-galat' : '' ?>">
+                                class="<?= kelas_isian(isset($galat[$id]), 'read-only:cursor-not-allowed read-only:bg-gray-100 read-only:text-gray-500') ?>" id="<?= $id ?>" name="poin[]" value="<?= esc($nilai, 'attr') ?>"<?= isset($galat[$id]) ? ' aria-invalid="true"' : '' ?>
+                                aria-describedby="poin-bantuan<?= isset($galat[$id]) ? ' ' . $id . '-galat' : '' ?>" data-baca-saja-bila="<?= esc($syaratMedali, 'attr') ?>"<?= $poinMati ? ' readonly' : '' ?>>
                             <?php if (isset($galat[$id])) : ?>
                                 <p id="<?= $id ?>-galat" class="mt-1.5 text-sm font-medium text-red-700"><?= esc($galat[$id]) ?></p>
                             <?php endif ?>
                         </div>
                     <?php endforeach ?>
                 </div>
+                <p class="mt-4 text-sm text-gray-700" data-poin-medali data-tampil-bila="<?= esc($syaratMedali, 'attr') ?>"<?= $metode === Klasemen::MEDALI ? '' : ' hidden' ?>>
+                    Metode Medali tidak memakai poin. Angka di atas tetap tersimpan dan berlaku lagi bila Anda memilih Poin per peringkat.
+                </p>
                 <?php if ($poinGalat === [] && $metode === Klasemen::POIN) : ?>
                     <p class="mt-4 text-sm text-gray-900" data-ringkasan-poin>Berlaku sekarang: <?= esc(Klasemen::teksPoin(array_map('intval', $poin))) ?>.</p>
                 <?php endif ?>
@@ -203,4 +212,8 @@ $kartu = kelas_kartu();
         </div>
     </form>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('skrip') ?>
+<script src="<?= aset('js/isian-bergantung.js') ?>"></script>
 <?= $this->endSection() ?>

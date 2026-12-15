@@ -142,6 +142,11 @@ final class KlasemenSekolahTest extends UjiBasisData
         $this->assertMatchesRegularExpression('/id="metode-medali"[^>]*checked/', $halaman->getBody());
         $this->assertMatchesRegularExpression('/id="poin_1" name="poin\[\]" value="7"/', $halaman->getBody());
         $this->assertMatchesRegularExpression('/id="poin_8" name="poin\[\]" value="0"/', $halaman->getBody());
+        // Metode Medali: Poin per peringkat mati (readonly, tetap terkirim) dan hidup lagi saat Poin dipilih (K342, K394).
+        $this->assertMatchesRegularExpression('/id="poin_1" name="poin\[\]"[^>]*data-baca-saja-bila="metode=medali" readonly>/', $halaman->getBody());
+        $this->assertMatchesRegularExpression('/data-poin-medali data-tampil-bila="metode=medali">/', $halaman->getBody());
+        $halaman->assertSee('js/isian-bergantung');
+        $halaman->assertDontSee('apa pun metodenya');
 
         $salah = $this->kirimSebagaiAdmin('admin/pengaturan/hasil', ['metode' => 'poin', 'poin' => ['7', '5', '9', '3', '2', '1', '0', '0']]);
         $salah->assertOK();
@@ -149,6 +154,12 @@ final class KlasemenSekolahTest extends UjiBasisData
         $this->assertMatchesRegularExpression('/id="poin_3" name="poin\[\]" value="9" aria-invalid="true"/', $salah->getBody());
         $this->assertMatchesRegularExpression('/id="metode-poin"[^>]*checked/', $salah->getBody());
         $this->assertSame('medali', setting('Klasemen.metode'));
+        $this->assertDoesNotMatchRegularExpression('/id="poin_\d"[^>]*readonly/', $salah->getBody(), 'Metode Poin: poin bisa diisi.');
+        $this->assertMatchesRegularExpression('/data-poin-medali data-tampil-bila="metode=medali" hidden>/', $salah->getBody());
+
+        // Medali dengan poin yang salah: poin tetap bisa diisi supaya bisa dibetulkan.
+        $salahMedali = $this->kirimSebagaiAdmin('admin/pengaturan/hasil', ['metode' => 'medali', 'poin' => ['7', '5', '9', '3', '2', '1', '0', '0']]);
+        $this->assertDoesNotMatchRegularExpression('/id="poin_\d"[^>]*readonly/', $salahMedali->getBody());
 
         $this->assertBelumMasukDialihkan('admin/pengaturan/hasil');
         $this->assertBelumMasukDialihkan('admin/pengaturan/hasil', 'post');

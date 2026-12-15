@@ -5,6 +5,7 @@ namespace App\Controllers\Admin\Pengaturan;
 use App\Controllers\BaseController;
 use App\Libraries\Panel\RingkasanDasbor;
 use App\Libraries\Panel\TahapBerikutnya;
+use App\Libraries\Panel\TujuanLangkah;
 use App\Models\LangkahDasborModel;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -18,7 +19,9 @@ use RuntimeException;
  *   keadaan yang tampil di dasbor sekarang.
  * - `buat`, `ubah`, `perbarui`, `hapus` (dengan konfirmasi): judul,
  *   keterangan, tanggal, tautan panel, pemicu, dan keadaan
- *   Otomatis/Selesai/Belum (`LangkahDasborModel::periksa()`).
+ *   Otomatis/Selesai/Belum (`LangkahDasborModel::periksa()`). Tautan dipilih
+ *   dari daftar berlabel menurut menu (`tujuan`, `TujuanLangkah`) atau
+ *   diketik lewat "Jalur lain" (`tautan`, F18-03, K394).
  * - `pindah`: tombol Naik/Turun.
  *
  * Seperti semua halaman Pengaturan, hanya akun admin yang bisa membukanya
@@ -145,6 +148,10 @@ class TahapDasborController extends BaseController
     }
 
     /**
+     * Isian formulir. Pilihan `tujuan` (halaman menu atau Tanpa tautan)
+     * menggantikan `tautan`; `tautan` yang diketik hanya dipakai untuk
+     * "Jalur lain" atau bila `tujuan` tidak dikirim.
+     *
      * @return array<string, string>
      */
     private function isianFormulir(): array
@@ -154,6 +161,12 @@ class TahapDasborController extends BaseController
         foreach (array_keys(self::isianKosong()) as $kunci) {
             $nilai         = $this->request->getPost($kunci);
             $isian[$kunci] = is_string($nilai) ? trim($nilai) : '';
+        }
+
+        $tujuan = $this->request->getPost('tujuan');
+
+        if (is_string($tujuan) && trim($tujuan) !== TujuanLangkah::LAIN) {
+            $isian['tautan'] = trim($tujuan);
         }
 
         return $isian;

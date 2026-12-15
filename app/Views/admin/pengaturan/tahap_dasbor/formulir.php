@@ -40,3 +40,7 @@
     </section>
 </div>
 <?= $this->endSection() ?>
+
+<?= $this->section('skrip') ?>
+<script src="<?= aset('js/isian-bergantung.js') ?>"></script>
+<?= $this->endSection() ?>
