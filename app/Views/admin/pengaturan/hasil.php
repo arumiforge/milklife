@@ -75,7 +75,7 @@ $syaratMedali = 'metode=' . Klasemen::MEDALI;
                 <p class="mt-4 text-sm font-semibold text-green-800" data-nomor-belum-selesai="0">Semua nomor yang dilombakan sudah punya hasil Final terbit.</p>
             <?php else : ?>
                 <details class="mt-4 text-sm text-gray-700" data-nomor-belum-selesai="<?= count($belum) ?>">
-                    <summary class="inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary-700"><?= count($belum) ?> nomor belum selesai (belum ada Final atau belum terbit)</summary>
+                    <summary class="lipat inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary-700"><?= count($belum) ?> nomor belum selesai (belum ada Final atau belum terbit)</summary>
                     <ul class="mt-1 list-disc space-y-0.5 ps-5">
                         <?php foreach ($belum as $n) : ?>
                             <li><a class="text-primary-700 hover:underline" href="<?= site_url('admin/hasil/nomor/' . $n['id']) ?>"><?= esc($n['nama'] . ' ' . $n['kelompok_umur']) ?></a></li>

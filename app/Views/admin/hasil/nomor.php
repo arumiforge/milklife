@@ -195,7 +195,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
             </div>
             <?php $jumlahHasil = count($b['hasil']); $berprestasi = count(array_filter($b['hasil'], static fn (array $h): bool => $h['prestasi'] !== null || $h['keterangan'] !== null)); ?>
             <details class="group mt-3" data-isi-babak="<?= $b['id'] ?>"<?= $iBabak === count($babak) - 1 ? ' open' : '' ?>>
-                <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg bg-gray-50 px-3 text-sm font-semibold text-gray-800 hover:bg-gray-100 [&::-webkit-details-marker]:hidden">
+                <summary class="lipat flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg bg-gray-50 px-3 text-sm font-semibold text-gray-800 hover:bg-gray-100 [&::-webkit-details-marker]:hidden">
                     <?= ikon('chevron-right', 'size-4 shrink-0 transition-transform group-open:rotate-90') ?>
                     <span>Hasil <?= esc($b['nama']) ?></span>
                     <span class="font-normal text-gray-600">· <?= $jumlahHasil ?> <?= $beregu ? 'regu' : 'atlet' ?><?= $jumlahHasil > 0 ? ', hasil terisi ' . $berprestasi : '' ?></span>

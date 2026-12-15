@@ -32,7 +32,7 @@ use App\Libraries\KertasPdf;
 
 $kartu        = kelas_kartu();
 $kelasCentang = 'size-5 rounded border-gray-300 text-primary-700 focus:ring-primary-300';
-$kelasPilih   = str_replace('w-full', 'w-auto', kelas_isian()) . ' py-2 pe-8';
+$kelasPilih   = str_replace('w-full', 'w-auto', kelas_isian()) . ' py-2';
 $bawaan       = PilihanBukuAcara::ramping()->param();
 // Hitungan awal menurut centang bawaan (semua pilihan Lewati dicentang); skrip memperbaruinya.
 $awalCetak = 0;

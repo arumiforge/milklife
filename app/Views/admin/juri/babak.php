@@ -110,7 +110,7 @@ $istilah  = ['babak' => Istilah::babak($babak['nama'])] + Istilah::nomor($nomor)
             $judulBlok = $n !== 0 && $satu ? null : $nama;
             ?>
             <details id="seri-<?= $n ?>" class="group scroll-mt-20 rounded-2xl border border-gray-200 bg-white shadow-lembut" data-blok-seri="<?= $n ?>"<?= $terbuka ? ' open' : '' ?>>
-                <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
+                <summary class="lipat flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
                     <span class="min-w-0">
                         <span class="block text-lg font-bold text-gray-900" data-judul-blok="<?= $judulBlok === null ? '' : esc($judulBlok, 'attr') ?>"><?= $judulBlok === null ? 'Foto lembar juri' : esc($judulBlok) ?><?= $s['jam'] === null ? '' : ' · ' . esc(jam_id($s['jam'])) ?></span>
                         <span class="block text-sm text-gray-600"><?= count($s['peserta']) ?> <?= $beregu ? 'regu' : 'peserta' ?> · <?= count($s['foto']) ?> foto</span>

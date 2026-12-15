@@ -111,7 +111,7 @@ final class UrutanAtletPendaftaranTest extends UjiBasisData
             ['IWAN KARANGAN', 'CICI REKAAN', 'EKA CONTOH', 'EKA CONTOH', 'FAJAR KARANGAN', 'DODI REKAAN', 'GUNTUR CONTOH', 'HANA KARANGAN', 'ZAHRA REKAAN', 'ANDI CONTOH'],
             array_column($p['individu'], 'nama'),
         );
-        $this->assertSame(['Lari 60 m putra', 'Lompat Jauh putra'], array_column(array_slice($p['individu'], 2, 2), 'nomor_lomba'));
+        $this->assertSame(['Lari 60 m Putra', 'Lompat Jauh Putra'], array_column(array_slice($p['individu'], 2, 2), 'nomor_lomba'));
         $this->assertArrayNotHasKey('_kunci', $p['atlet'][0]);
         $this->assertArrayNotHasKey('_kunci', $p['individu'][0]);
 

@@ -32,19 +32,23 @@ final class DataPendaftaranTest extends UjiBasisData
 
         // Tarif KU Contoh sekarang Rp 175.000; yang dibaca tetap biaya tersimpan.
         $this->assertSame([150000, 150000, 150000], array_column($p['individu'], 'biaya'));
-        $this->assertSame(['Lari 60 m putra', 'Lari 60 m putra', 'Lompat Jauh putra'], array_column($p['individu'], 'nomor_lomba'));
+        // Kolom tabel dan dokumen berjudul (K398 butir 8); rincian formulir tetap huruf kecil.
+        $this->assertSame(['Lari 60 m Putra', 'Lari 60 m Putra', 'Lompat Jauh Putra'], array_column($p['individu'], 'nomor_lomba'));
+        $this->assertSame(['Lari 60 m putra', 'Lari 60 m putra', 'Lompat Jauh putra'], array_column($p['individu'], 'nama_kalimat'));
         $this->assertSame(['BUDI KARANGAN', 'CANDRA REKAAN', 'CANDRA REKAAN'], array_column($p['individu'], 'nama'));
 
         $this->assertCount(1, $p['beregu']);
         // Satu-satunya regu sekolah di nomor ini: tanpa nama regu (K108).
-        $this->assertSame('Estafet 4 × 50 m putra', $p['beregu'][0]['nomor_lomba']);
+        $this->assertSame('Estafet 4 × 50 m Putra', $p['beregu'][0]['nomor_lomba']);
+        $this->assertSame('Estafet 4 × 50 m Putra', $p['beregu'][0]['nama_nomor']);
+        $this->assertSame('Estafet 4 × 50 m putra', $p['beregu'][0]['nama_kalimat']);
         $this->assertTrue($p['beregu'][0]['regu_tunggal']);
         $this->assertSame('A', $p['beregu'][0]['regu']);
         $this->assertSame(200000, $p['beregu'][0]['biaya_tim']);
         $this->assertSame(['9900000001', '9900000002', '9900000003', '9900000004'], array_column($p['beregu'][0]['anggota'], 'nisn'));
 
         $this->assertCount(4, $p['atlet']);
-        $this->assertSame(['Lari 60 m putra', 'Lompat Jauh putra', 'Estafet 4 × 50 m putra (Inti)'], $p['atlet'][1]['nomor_lomba']);
+        $this->assertSame(['Lari 60 m Putra', 'Lompat Jauh Putra', 'Estafet 4 × 50 m Putra (Inti)'], $p['atlet'][1]['nomor_lomba']);
         $this->assertSame('Laki-laki', $p['atlet'][0]['jenis_kelamin_label']);
         $this->assertSame('KU Contoh', $p['atlet'][0]['kelompok_umur']);
         $this->assertNull($p['atlet'][0]['nomor_dada']);
@@ -87,13 +91,13 @@ final class DataPendaftaranTest extends UjiBasisData
 
         $daftar = (new DataPendaftaran())->cariNpsn('20300001');
 
-        $this->assertSame('Estafet 4 × 50 m putra Regu A', $daftar[0]['beregu'][0]['nomor_lomba']);
+        $this->assertSame('Estafet 4 × 50 m Putra Regu A', $daftar[0]['beregu'][0]['nomor_lomba']);
         $this->assertFalse($daftar[0]['beregu'][0]['regu_tunggal']);
-        $this->assertSame('Estafet 4 × 50 m putra Regu B', $daftar[1]['beregu'][0]['nomor_lomba']);
-        $this->assertSame(['Estafet 4 × 50 m putra Regu B (Inti)'], $daftar[1]['atlet'][0]['nomor_lomba']);
+        $this->assertSame('Estafet 4 × 50 m Putra Regu B', $daftar[1]['beregu'][0]['nomor_lomba']);
+        $this->assertSame(['Estafet 4 × 50 m Putra Regu B (Inti)'], $daftar[1]['atlet'][0]['nomor_lomba']);
 
         // Satu pendaftaran dibaca sendiri tetap menghitung regu sekolah dari pendaftaran lain.
-        $this->assertSame('Estafet 4 × 50 m putra Regu A', (new DataPendaftaran())->cariId('MAC2A0000126')['beregu'][0]['nomor_lomba']);
+        $this->assertSame('Estafet 4 × 50 m Putra Regu A', (new DataPendaftaran())->cariId('MAC2A0000126')['beregu'][0]['nomor_lomba']);
     }
 
     public function testPendaftaranTanpaNpsn(): void

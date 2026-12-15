@@ -41,7 +41,7 @@ $alamat ??= 'admin/juri';
                 <p class="mt-1 truncate text-xs text-gray-600"><?= esc($f['nama_pengunggah']) ?> · <?= esc(jam_id($f['diunggah_pada'])) ?></p>
                 <?php if ($ubah !== null && $ubah($f)) : ?>
                     <details class="mt-1">
-                        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primary-700"><?= ikon('refresh-cw', 'size-4') ?> Ganti<span class="sr-only"> foto <?= $i + 1 ?></span></summary>
+                        <summary class="lipat flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primary-700"><?= ikon('refresh-cw', 'size-4') ?> Ganti<span class="sr-only"> foto <?= $i + 1 ?></span></summary>
                         <form action="<?= site_url($alamat . '/foto/' . $f['id'] . '/ganti') ?>" method="post" enctype="multipart/form-data" class="mt-1 space-y-2" data-unggah-foto>
                             <?= csrf_field() ?>
                             <?= view('admin/juri/_pilih_foto', ['nama' => 'foto', 'namaKamera' => 'foto_kamera', 'id' => 'ganti-' . $f['id'], 'label' => 'pengganti foto ' . ($i + 1), 'kecil' => true], ['saveData' => false]) ?>

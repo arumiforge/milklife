@@ -102,9 +102,9 @@ final class BuktiPendaftaranTest extends UjiBasisData
             '<td class="info-label">ID pendaftaran</td>', '<td class="info-id" width="58mm">MAC2A0000126</td>',
             '<td class="info-label">NPSN</td>', '<td class="info-isi">20300001</td>', '<td class="info-isi">SD/MI</td>',
             'Ofisial', '<b>Ibu Karangan</b>', ', <b>Pak Rekaan</b>', '0812-0000-0002',
-            'CANDRA REKAAN', '9900000002', 'Lompat Jauh putra', 'Rp 150.000',
+            'CANDRA REKAAN', '9900000002', 'Lompat Jauh Putra', 'Rp 150.000',
             // Regu tunggal: tanpa kolom regu, nomor lomba dan biaya digabung setinggi regunya (K108).
-            '<td class="gabung" rowspan="4"><b>Estafet 4 × 50 m putra</b></td>', '<td class="uang gabung" rowspan="4">Rp 200.000</td>',
+            '<td class="gabung" rowspan="4"><b>Estafet 4 × 50 m Putra</b></td>', '<td class="uang gabung" rowspan="4">Rp 200.000</td>',
             '<td>DIMAS CONTOH</td>', '<td>EKO KARANGAN</td>', '(1 regu, 4 anggota)', '<td colspan="6">Subtotal beregu</td>',
             'Rp 450.000', 'Rp 650.000', 'stempel stempel-menunggu', '<td class="status-menunggu">Menunggu Konfirmasi Pembayaran</td>',
             // Kepala dan kaki di setiap halaman (K108).
@@ -162,7 +162,7 @@ final class BuktiPendaftaranTest extends UjiBasisData
         $p = (new DataPendaftaran())->cariId('MAC2A0000126');
 
         for ($i = 0; $i < 60; $i++) {
-            $p['individu'][] = ['nama' => 'ATLET KARANGAN ' . $i, 'nisn' => sprintf('98%08d', $i), 'tanggal_lahir' => '2016-05-01', 'kelompok_umur' => 'KU 10', 'nomor_dada' => null, 'nomor_lomba' => 'Lari 60 m putra', 'biaya' => 25000];
+            $p['individu'][] = ['nama' => 'ATLET KARANGAN ' . $i, 'nisn' => sprintf('98%08d', $i), 'tanggal_lahir' => '2016-05-01', 'kelompok_umur' => 'KU 10', 'nomor_dada' => null, 'nomor_lomba' => 'Lari 60 m Putra', 'biaya' => 25000];
         }
 
         $pdf = (new BuktiPendaftaran($p))->pdf();

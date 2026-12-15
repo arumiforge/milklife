@@ -223,11 +223,11 @@ final class DataPanelPendaftaran
      *             'id' => 11, 'nama' => '…', 'nisn' => '…', 'tanggal_lahir' => '2017-04-12',
      *             'jenis_kelamin' => 'L', 'jenis_kelamin_label' => 'Putra',
      *             'kelompok_umur' => 'KU 10', 'nomor_dada' => null,
-     *             'nomor_lomba' => [['nama' => 'Lari 60 m putra', 'jenis' => 'individu', 'biaya' => 150000, 'regu' => null, 'peran' => null]],
+     *             'nomor_lomba' => [['nama' => 'Lari 60 m Putra', 'jenis' => 'individu', 'biaya' => 150000, 'regu' => null, 'peran' => null]],
      *         ]],
      *         'beregu' => [[   // satu per regu (K105)
      *             'nomor_lomba_id' => 12, 'regu' => 'A', 'kunci' => '12:A',
-     *             'nomor_lomba' => "Kanga's Escape putra Regu A", 'biaya_tim' => 100000,   // 0 atau null: tanpa biaya regu (susulan)
+     *             'nomor_lomba' => "Kanga's Escape Putra Regu A", 'biaya_tim' => 100000,   // 0 atau null: tanpa biaya regu (susulan)
      *             'anggota' => [['nama' => '…', 'nisn' => '…', 'nomor_dada' => null, 'peran' => 'inti']],   // inti dulu, lalu urutan atlet
      *             'jumlah_inti' => 4, 'inti_regu' => 3, 'anggota_regu' => 5,   // seluruh regu sekolah (semua pendaftaran ber-NPSN sama)
      *             'kurang_inti' => true,   // inti seluruh regu kurang dari jumlah inti nomor
@@ -323,7 +323,7 @@ final class DataPanelPendaftaran
                 'nomor_lomba_id' => (int) $baris['nomor_lomba_id'],
                 'regu'           => (string) $baris['regu'],
                 'kunci'          => $kunci,
-                'nomor_lomba'    => Regu::nama(NomorLombaModel::namaLengkap($baris), (string) $baris['regu']),
+                'nomor_lomba'    => Regu::nama(NomorLombaModel::namaJudul($baris), (string) $baris['regu']),
                 'biaya_tim'      => (int) $baris['biaya_tim'],
                 'anggota'        => [],
                 'jumlah_inti'    => (int) $baris['jumlah_inti'],
@@ -351,7 +351,7 @@ final class DataPanelPendaftaran
             $label  = $beregu && Regu::sah($baris['regu']) ? (string) $baris['regu'] : 'A';
 
             $nomorPerAtlet[$atletId][] = [
-                'nama'  => NomorLombaModel::namaLengkap($baris),
+                'nama'  => NomorLombaModel::namaJudul($baris),
                 'jenis' => (string) $baris['jenis'],
                 'biaya' => $baris['biaya'] === null ? null : (int) $baris['biaya'],
                 'regu'  => $beregu ? $label : null,
@@ -370,7 +370,7 @@ final class DataPanelPendaftaran
                 'nomor_lomba_id' => $n,
                 'regu'           => $label,
                 'kunci'          => $kunci,
-                'nomor_lomba'    => Regu::nama(NomorLombaModel::namaLengkap($baris), $label),
+                'nomor_lomba'    => Regu::nama(NomorLombaModel::namaJudul($baris), $label),
                 'biaya_tim'      => null,
                 'anggota'        => [],
                 'jumlah_inti'    => (int) $baris['jumlah_inti'],
