@@ -176,7 +176,7 @@ final class RekapJuaraHalamanTest extends UjiBasisData
         $this->assertNotContains('SD KARANGAN MAJU – Regu B', array_column($lembar, 3));
 
         $publik = $this->bacaExcel($this->get('hasil/rekap-juara/excel?kelompok=' . $kunci));
-        $this->assertSame(['Lari 60 m putra – KU 10', 1, '2001', 1], [$publik[1][0], (int) $publik[1][1], (string) $publik[1][2], (int) $publik[1][6]]);
+        $this->assertSame(['Lari 60 m Putra – KU 10', 1, '2001', 1], [$publik[1][0], (int) $publik[1][1], (string) $publik[1][2], (int) $publik[1][6]]);
         $this->assertCount(3, $publik, 'Judul dan dua juara Lari 60 m putra.');
     }
 

@@ -312,7 +312,7 @@ class HasilController extends BaseController
         }
 
         return redirect()->to('admin/hasil/babak/' . $hasil['id'])
-            ->with('pesan_jendela', pesan_jendela('Babak ditambahkan', [], 'sukses', 'Babak ' . HasilLomba::rapikanNama($nama) . ' untuk ' . $nomor['nama'] . ' ditambahkan. Langkah berikutnya ada di kotak Alur isian: bagi heat dan kunci.'));
+            ->with('pesan_jendela', pesan_jendela('Babak ditambahkan', [], 'sukses', 'Babak ' . HasilLomba::rapikanNama($nama) . ' untuk ' . $nomor['nama_kalimat'] . ' ditambahkan. Langkah berikutnya ada di kotak Alur isian: bagi heat dan kunci.'));
     }
 
     /**
@@ -337,8 +337,8 @@ class HasilController extends BaseController
         }
 
         return redirect()->to($kembali)->with('pesan_jendela', pesan_jendela('Komponen tersimpan', [], 'sukses', $dipilih === []
-            ? 'Tidak ada lagi nomor komponen untuk ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . '. Nomor yang dilepas kembali dihitung di klasemen.'
-            : count($dipilih) . ' nomor menjadi komponen ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . '. Juaranya tidak lagi dihitung di klasemen; juara diambil dari nomor ini. Tekan Gabungkan hasil setelah semua komponen punya hasil.'));
+            ? 'Tidak ada lagi nomor komponen untuk ' . $nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur'] . '. Nomor yang dilepas kembali dihitung di klasemen.'
+            : count($dipilih) . ' nomor menjadi komponen ' . $nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur'] . '. Juaranya tidak lagi dihitung di klasemen; juara diambil dari nomor ini. Tekan Gabungkan hasil setelah semua komponen punya hasil.'));
     }
 
     /**
@@ -360,7 +360,7 @@ class HasilController extends BaseController
             return redirect()->to($kembali)->with('pesan_singkat', true)->with('pesan_galat', $hasil['galat']);
         }
 
-        $isi = 'Prestasi dan poin ' . $hasil['atlet'] . ' atlet ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' sudah dihitung dari komponennya.'
+        $isi = 'Prestasi dan poin ' . $hasil['atlet'] . ' atlet ' . $nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur'] . ' sudah dihitung dari komponennya.'
             . ($hasil['belum'] === [] ? '' : ' Komponen yang belum berhasil dihitung 0 poin:');
 
         return redirect()->to(site_url('admin/hasil/babak/' . $hasil['babak_id']))
@@ -373,7 +373,7 @@ class HasilController extends BaseController
         $this->hasil->terbitkan($id, true);
 
         return redirect()->to('admin/hasil/nomor/' . $id)
-            ->with('pesan_jendela', pesan_jendela('Hasil diterbitkan', [], 'sukses', 'Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' terbit di halaman Hasil dan dihitung di klasemen publik.'));
+            ->with('pesan_jendela', pesan_jendela('Hasil diterbitkan', [], 'sukses', 'Hasil ' . $nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur'] . ' terbit di halaman Hasil dan dihitung di klasemen publik.'));
     }
 
     public function tarik(int $id): RedirectResponse
@@ -382,7 +382,7 @@ class HasilController extends BaseController
         $this->hasil->terbitkan($id, false);
 
         return redirect()->to('admin/hasil/nomor/' . $id)
-            ->with('pesan_jendela', pesan_jendela('Hasil ditarik', [], 'sukses', 'Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' ditarik dari halaman publik.'));
+            ->with('pesan_jendela', pesan_jendela('Hasil ditarik', [], 'sukses', 'Hasil ' . $nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur'] . ' ditarik dari halaman publik.'));
     }
 
     public function unduh(int $id, string $jenis, bool $gabungan = false, bool $satuTabel = false): ResponseInterface

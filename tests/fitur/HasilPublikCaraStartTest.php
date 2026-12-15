@@ -150,7 +150,7 @@ final class HasilPublikCaraStartTest extends UjiBasisData
         $halaman = $this->get('hasil/' . $id);
         $body    = $halaman->getBody();
         $this->assertMatchesRegularExpression('/^Heat \d · Lint\. \d · Tiba \d$/', trim((string) $this->xpathDari($halaman)->query('//*[@data-lapangan]')->item(0)?->textContent));
-        foreach (['>Per.</th>', '>BIB</th>', '>Sekolah</th>', '>Prestasi</th>', 'Lari 60 m putra'] as $teks) {
+        foreach (['>Per.</th>', '>BIB</th>', '>Sekolah</th>', '>Prestasi</th>', 'Lari 60 m Putra'] as $teks) {
             $this->assertStringContainsString($teks, $body);
         }
 

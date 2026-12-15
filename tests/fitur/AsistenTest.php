@@ -380,7 +380,7 @@ final class AsistenTest extends UjiBasisData
         // Yang boleh (K306), walau halaman Peserta, Jadwal, heat, dan Rekor mati.
         foreach ([
             'Budi Santoso dari SD CONTOH 1: atlet putra KU 10, tahun lahir 2017, BIB 1023. Nomor lomba yang diikuti: Lari 60 m putra, Frog Jump putra.',
-            'Budi Santoso (BIB 1023, SD CONTOH 1) lomba Lari 60 m putra KU 10, babak Penyisihan: heat 2, lintasan 4. Hari Rabu, 9 Desember 2026, jam 08.10 WIB, di Lintasan utama.',
+            'Budi Santoso (BIB 1023, SD CONTOH 1) lomba Lari 60 m Putra KU 10, babak Penyisihan: heat 2, lintasan 4. Hari Rabu, 9 Desember 2026, jam 08.10 WIB, di Lintasan utama.',
             'Final heat 1: prestasi 2,15, peringkat 1 (juara 1)',
             'Keadaan pendaftaran SD CONTOH 1: Lunas, 2 atlet, daftar ulang sudah.',
             'Keadaan pendaftaran SD CONTOH 2: Menunggu Konfirmasi Pembayaran (belum lunas), 1 atlet, daftar ulang belum.',
@@ -403,18 +403,18 @@ final class AsistenTest extends UjiBasisData
 
         // Babak yang belum dikunci tidak dibaca; hasil belum terbit tidak dibaca.
         foreach ($potongan as $p) {
-            $this->assertStringNotContainsString('Lari 60 m putra KU 10 Final', $p['judul']);
+            $this->assertStringNotContainsString('Lari 60 m Putra KU 10 Final', $p['judul']);
             $this->assertStringNotContainsString('Hasil Budi Santoso: Lari 60 m', $p['judul']);
         }
 
         // Halaman mati: data tetap ada, tanpa tautan halaman itu.
         $jalur = array_column($potongan, 'jalur', 'judul');
         $this->assertSame(IndeksKonten::TANPA_TAUTAN, $jalur['Peserta Budi Santoso (SD CONTOH 1)']);
-        $this->assertSame(IndeksKonten::TANPA_TAUTAN, $jalur['Heat dan jadwal lomba Budi Santoso (BIB 1023): Lari 60 m putra KU 10 Penyisihan']);
+        $this->assertSame(IndeksKonten::TANPA_TAUTAN, $jalur['Heat dan jadwal lomba Budi Santoso (BIB 1023): Lari 60 m Putra KU 10 Penyisihan']);
         $this->assertSame(IndeksKonten::TANPA_TAUTAN, $jalur['Rekor kejuaraan KU 10']);
         $this->assertSame(IndeksKonten::TANPA_TAUTAN, $jalur['Ofisial SD CONTOH 1']);
         $this->assertSame('cek-pendaftaran', $jalur['Keadaan pendaftaran SD CONTOH 1']);
-        $this->assertStringStartsWith('hasil/', $jalur['Hasil Budi Santoso: Frog Jump putra KU 10']);
+        $this->assertStringStartsWith('hasil/', $jalur['Hasil Budi Santoso: Frog Jump Putra KU 10']);
     }
 
     public function testTautanDataMengikutiSakelarHalaman(): void
@@ -426,14 +426,14 @@ final class AsistenTest extends UjiBasisData
 
         $jalur = array_column((new IndeksKonten())->potongan(), 'jalur', 'judul');
         $this->assertSame('peserta?cari=Budi+Santoso', $jalur['Peserta Budi Santoso (SD CONTOH 1)']);
-        $this->assertSame('jadwal/rabu-9-des', $jalur['Heat dan jadwal lomba Budi Santoso (BIB 1023): Lari 60 m putra KU 10 Penyisihan']);
+        $this->assertSame('jadwal/rabu-9-des', $jalur['Heat dan jadwal lomba Budi Santoso (BIB 1023): Lari 60 m Putra KU 10 Penyisihan']);
         $this->assertSame('rekor/ku-10', $jalur['Rekor kejuaraan KU 10']);
 
         setting('HalamanDepan.tampil_seri', true);
         IndeksKonten::lupakan();
 
         $jalur = array_column((new IndeksKonten())->potongan(), 'jalur', 'judul');
-        $this->assertSame('jadwal/' . $babak['penyisihan'], $jalur['Heat dan jadwal lomba Budi Santoso (BIB 1023): Lari 60 m putra KU 10 Penyisihan']);
+        $this->assertSame('jadwal/' . $babak['penyisihan'], $jalur['Heat dan jadwal lomba Budi Santoso (BIB 1023): Lari 60 m Putra KU 10 Penyisihan']);
     }
 
     /**
@@ -445,7 +445,7 @@ final class AsistenTest extends UjiBasisData
         yield 'heat BIB' => ['heat berapa BIB 1023?', 'Heat dan jadwal lomba Budi Santoso (BIB 1023): ', 'BIB 1023'];
         yield 'lunas' => ['pendaftaran SD Contoh 1 sudah lunas?', 'Keadaan pendaftaran SD CONTOH 1', 'Lunas'];
         yield 'belum lunas' => ['pendaftaran SD Contoh 2 sudah lunas?', 'Keadaan pendaftaran SD CONTOH 2', 'belum lunas'];
-        yield 'hasil' => ['hasil Budi Santoso frog jump berapa?', 'Hasil Budi Santoso: Frog Jump putra KU 10', '2,15'];
+        yield 'hasil' => ['hasil Budi Santoso frog jump berapa?', 'Hasil Budi Santoso: Frog Jump Putra KU 10', '2,15'];
         yield 'ofisial' => ['siapa ofisial SD Contoh 1?', 'Ofisial SD CONTOH 1', 'Pak Guru Contoh'];
         yield 'peserta' => ['Sari Wulandari ikut nomor apa?', 'Peserta Sari Wulandari (SD CONTOH 1)', 'Lari 60 m putri'];
     }
@@ -479,7 +479,7 @@ final class AsistenTest extends UjiBasisData
         (new App\Libraries\Hasil\HasilLomba())->terbitkan($this->idInduk['lari60putra'], true);
         cache()->delete(IndeksKonten::KUNCI_SIDIK);
         $this->assertNotSame($dikunci, IndeksKonten::sidik());
-        $this->assertContains('Hasil Budi Santoso: Lari 60 m putra KU 10', array_column((new IndeksKonten())->potongan(), 'judul'));
+        $this->assertContains('Hasil Budi Santoso: Lari 60 m Putra KU 10', array_column((new IndeksKonten())->potongan(), 'judul'));
     }
 
     public function testModeArahanMenulisDataLomba(): void

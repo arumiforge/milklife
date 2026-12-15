@@ -333,7 +333,8 @@ final class ButirJadwal
 
         foreach ($babak as $b) {
             $pemilik[$b['id']] = $b['nomor_id'];
-            $nama[$b['nomor_id']] = trim($b['nomor_lengkap'] . ' ' . $b['kelompok_umur']);
+            // Nama untuk kalimat pesan galat, putra/putri huruf kecil (K398 butir 8).
+            $nama[$b['nomor_id']] = trim(NomorLombaModel::namaLengkap(['nama' => $b['nomor'], 'kategori' => $b['kategori']]) . ' ' . $b['kelompok_umur']);
             $jadwal[] = ['nomor_id' => $b['nomor_id'], 'tanggal' => $b['tanggal'], 'jam' => $b['jam']];
 
             foreach ($b['jam_seri'] ?? [] as $jam) {

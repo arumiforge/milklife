@@ -153,7 +153,7 @@ final class PengecekanTrilomba
      * Atlet yang tidak ada di Final semua komponen (murni): nama atlet =>
      * nama komponen yang tidak memuatnya, urut nama.
      *
-     * @param list<array{nama: string, hasil: list<array<string, mixed>>}> $komponen
+     * @param list<array{nama: string, nama_kalimat?: string, hasil: list<array<string, mixed>>}> $komponen
      *
      * @return array<string, list<string>>
      */
@@ -178,7 +178,8 @@ final class PengecekanTrilomba
 
             foreach ($komponen as $i => $k) {
                 if (! isset($ikut[$kunci][$i])) {
-                    $tidak[] = $k['nama'];
+                    // Dipakai di kalimat, putra/putri huruf kecil (K398 butir 8).
+                    $tidak[] = (string) ($k['nama_kalimat'] ?? $k['nama']);
                 }
             }
 
@@ -275,28 +276,28 @@ final class PengecekanTrilomba
             }
 
             if (count((array) $n['komponen']) !== 1) {
-                $masalah[] = $k['nama'] . ' memakai ' . count((array) $n['komponen']) . ' komponen skor; nomor komponen hanya satu komponen.';
+                $masalah[] = $k['nama_kalimat'] . ' memakai ' . count((array) $n['komponen']) . ' komponen skor; nomor komponen hanya satu komponen.';
             }
 
             if ($n['kelompok_umur_id'] !== $gabungan['kelompok_umur_id']) {
-                $masalah[] = $k['nama'] . ' ada di ' . $n['kelompok_umur'] . ', bukan ' . $gabungan['kelompok_umur'] . '.';
+                $masalah[] = $k['nama_kalimat'] . ' ada di ' . $n['kelompok_umur'] . ', bukan ' . $gabungan['kelompok_umur'] . '.';
             }
 
             if ($n['kategori'] !== $gabungan['kategori']) {
-                $masalah[] = $k['nama'] . ' kategori ' . (NomorLombaModel::KATEGORI[$n['kategori']] ?? $n['kategori']) . ', bukan ' . (NomorLombaModel::KATEGORI[$gabungan['kategori']] ?? $gabungan['kategori']) . '.';
+                $masalah[] = $k['nama_kalimat'] . ' kategori ' . (NomorLombaModel::KATEGORI[$n['kategori']] ?? $n['kategori']) . ', bukan ' . (NomorLombaModel::KATEGORI[$gabungan['kategori']] ?? $gabungan['kategori']) . '.';
             }
 
             if ($n['tabel_skor_id'] !== $gabungan['tabel_skor_id']) {
-                $masalah[] = $k['nama'] . ' memakai tabel skor lain.';
+                $masalah[] = $k['nama_kalimat'] . ' memakai tabel skor lain.';
             }
 
             foreach ((array) $n['komponen'] as $kk) {
                 if (! isset($kodeSah[$kk['kode']])) {
-                    $masalah[] = $k['nama'] . ' memakai komponen ' . $kk['nama'] . ', padahal ' . $gabungan['nama'] . ' tidak menghitungnya.';
+                    $masalah[] = $k['nama_kalimat'] . ' memakai komponen ' . $kk['nama'] . ', padahal ' . $gabungan['nama_kalimat'] . ' tidak menghitungnya.';
                 } elseif (isset($pemakai[$kk['kode']])) {
-                    $masalah[] = 'Komponen ' . $kk['nama'] . ' dipakai dua nomor: ' . $pemakai[$kk['kode']] . ' dan ' . $k['nama'] . '.';
+                    $masalah[] = 'Komponen ' . $kk['nama'] . ' dipakai dua nomor: ' . $pemakai[$kk['kode']] . ' dan ' . $k['nama_kalimat'] . '.';
                 } else {
-                    $pemakai[$kk['kode']] = $k['nama'];
+                    $pemakai[$kk['kode']] = $k['nama_kalimat'];
                 }
             }
         }
@@ -385,7 +386,7 @@ final class PengecekanTrilomba
         $tautan = [];
 
         foreach ($komponen as $k) {
-            if (isset($kurang[$k['nama']])) {
+            if (isset($kurang[(string) ($k['nama_kalimat'] ?? $k['nama'])])) {
                 $tautan[] = self::tautan('Peserta ' . $k['nama'], 'admin/hasil/babak/' . $k['babak_id']);
             }
         }
@@ -463,7 +464,7 @@ final class PengecekanTrilomba
     private function langkahUpp(array $gabungan, array $komponen): array
     {
         $upp     = Istilah::label('upp', 'web');
-        $nama    = array_column($komponen, 'nama', 'id');
+        $nama    = array_column($komponen, 'nama_kalimat', 'id');
         $masuk   = [];
 
         foreach ($this->butirUpp() as $b) {
@@ -485,14 +486,14 @@ final class PengecekanTrilomba
         $tautan = [self::tautan('Jadwal pertandingan', 'admin/jadwal-pertandingan'), self::tautan('Rekap ' . $upp, 'admin/rekap-upp')];
 
         if ($masuk === []) {
-            return self::langkah('upp', 'Masuk ' . $upp, false, 'Belum masuk ' . $upp . ' mana pun. Tambahkan ' . $gabungan['nama'] . ' ke butir ' . $upp . ' di Jadwal pertandingan.', [], $tautan);
+            return self::langkah('upp', 'Masuk ' . $upp, false, 'Belum masuk ' . $upp . ' mana pun. Tambahkan ' . $gabungan['nama_kalimat'] . ' ke butir ' . $upp . ' di Jadwal pertandingan.', [], $tautan);
         }
 
         if (count($masuk) > 1) {
             return self::langkah('upp', 'Masuk ' . $upp, false, 'Masuk ' . count($masuk) . ' butir ' . $upp . '; cukup satu. Hapus nomor ini atau komponennya dari ' . $upp . ' yang lain.', $masuk, $tautan);
         }
 
-        return self::langkah('upp', 'Masuk ' . $upp, true, 'Masuk ' . $masuk[0] . '. Rekap ' . $upp . ' memakai total poin ' . $gabungan['nama'] . ', bukan juara komponen.', [], []);
+        return self::langkah('upp', 'Masuk ' . $upp, true, 'Masuk ' . $masuk[0] . '. Rekap ' . $upp . ' memakai total poin ' . $gabungan['nama_kalimat'] . ', bukan juara komponen.', [], []);
     }
 
     /**

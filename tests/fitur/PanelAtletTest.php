@@ -170,7 +170,7 @@ final class PanelAtletTest extends UjiBasisData
             iterator_to_array($xpath->query('//select[@name="nomor_lomba"]/optgroup')),
         ));
         $this->assertSame(
-            'Frog Jump putra',
+            'Frog Jump Putra',
             trim($xpath->query('//select[@name="nomor_lomba"]//option[@value="' . $this->idInduk['frog'] . '"]')->item(0)->textContent),
         );
 

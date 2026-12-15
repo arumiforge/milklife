@@ -118,14 +118,14 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
         </div>
         <?php if ($nomor['terbit_pada'] !== null) : ?>
             <form action="<?= site_url('admin/hasil/nomor/' . $nomor['id'] . '/tarik') ?>" method="post"
-                data-konfirmasi="<?= esc('Hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' akan hilang dari halaman publik dan klasemen publik sampai diterbitkan lagi.', 'attr') ?>"
+                data-konfirmasi="<?= esc('Hasil ' . $nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur'] . ' akan hilang dari halaman publik dan klasemen publik sampai diterbitkan lagi.', 'attr') ?>"
                 data-konfirmasi-judul="Tarik kembali hasil?" data-konfirmasi-tombol="Tarik kembali">
                 <?= csrf_field() ?>
                 <?= komponen('tombol', ['label' => 'Tarik kembali', 'tipe' => 'submit', 'varian' => 'bahaya', 'ikon' => 'eye-off']) ?>
             </form>
         <?php else : ?>
             <form action="<?= site_url('admin/hasil/nomor/' . $nomor['id'] . '/terbitkan') ?>" method="post"
-                data-konfirmasi="<?= esc('Hasil semua babak ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' akan tampil di halaman publik dan juaranya dihitung di klasemen publik.' . ($adaFinal ? '' : ' Nomor ini belum punya babak Final.'), 'attr') ?>"
+                data-konfirmasi="<?= esc('Hasil semua babak ' . $nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur'] . ' akan tampil di halaman publik dan juaranya dihitung di klasemen publik.' . ($adaFinal ? '' : ' Nomor ini belum punya babak Final.'), 'attr') ?>"
                 data-konfirmasi-judul="Terbitkan hasil?" data-konfirmasi-tombol="Terbitkan" data-konfirmasi-jenis="utama">
                 <?= csrf_field() ?>
                 <?= komponen('tombol', ['label' => 'Terbitkan', 'tipe' => 'submit', 'ikon' => 'megaphone']) ?>
@@ -179,7 +179,7 @@ $jenisDipilih = (string) ($isian['nama'] ?? ($jenisBisa[0] ?? ''));
                     <?php // Susun babak berikut (F12-02) langsung dari sini setelah Terbitkan (F13-05). ?>
                     <?= komponen('tombol', ['label' => 'Susun babak berikut', 'href' => site_url('admin/seri/babak/' . $b['id'] . '/susun'), 'varian' => 'kedua', 'ukuran' => 'kecil', 'ikon' => 'list-checks']) ?>
                 <?php endif ?>
-                <?php $dialog = HasilLomba::pesanHapus($b['nama'], $nomor['nama'] . ' ' . $nomor['kelompok_umur'], $infoHapus[$b['id']] ?? ['peserta' => count($b['hasil']), 'berhasil' => 0, 'berikut' => null], $nomor['terbit_pada'] !== null); ?>
+                <?php $dialog = HasilLomba::pesanHapus($b['nama'], $nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur'], $infoHapus[$b['id']] ?? ['peserta' => count($b['hasil']), 'berhasil' => 0, 'berikut' => null], $nomor['terbit_pada'] !== null); ?>
                 <form action="<?= site_url('admin/hasil/babak/' . $b['id'] . '/hapus') ?>" method="post" data-hapus-babak="<?= $b['id'] ?>" data-peringatan="<?= esc(implode(' ', $dialog['peringatan']), 'attr') ?>"
                     data-konfirmasi="<?= esc($dialog['isi'], 'attr') ?>" data-konfirmasi-judul="<?= esc($dialog['judul'], 'attr') ?>" data-konfirmasi-tombol="<?= esc($dialog['tombol'], 'attr') ?>"<?= $dialog['ketik'] !== null ? ' data-konfirmasi-ketik="' . esc($dialog['ketik'], 'attr') . '"' : '' ?>>
                     <?= csrf_field() ?>

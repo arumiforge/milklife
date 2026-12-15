@@ -167,7 +167,7 @@ final class UnduhanFlyer
         $nomor = $hasil->nomor($nomorId) ?? throw new FlyerDitolak('Nomor lomba tidak ditemukan.');
 
         if ($nomor['terbit_pada'] === null) {
-            throw new FlyerDitolak('Flyer hasil hanya untuk nomor yang sudah terbit. Terbitkan hasil ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' dulu.');
+            throw new FlyerDitolak('Flyer hasil hanya untuk nomor yang sudah terbit. Terbitkan hasil ' . $nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur'] . ' dulu.');
         }
 
         $final = null;
@@ -181,7 +181,7 @@ final class UnduhanFlyer
         $isi = $final === null ? [] : array_values(array_filter($final['hasil'], static fn (array $h): bool => $h['peringkat'] !== null || $h['prestasi'] !== null || $h['keterangan'] !== null));
 
         if ($isi === []) {
-            throw new FlyerDitolak('Babak Final ' . $nomor['nama'] . ' ' . $nomor['kelompok_umur'] . ' belum berisi hasil. Isi hasilnya dulu.');
+            throw new FlyerDitolak('Babak Final ' . $nomor['nama_kalimat'] . ' ' . $nomor['kelompok_umur'] . ' belum berisi hasil. Isi hasilnya dulu.');
         }
 
         $beregu = $nomor['jenis'] === 'beregu';

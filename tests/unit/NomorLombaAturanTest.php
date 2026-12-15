@@ -486,6 +486,26 @@ final class NomorLombaAturanTest extends CIUnitTestCase
         $this->assertSame('Estafet 8 × 50 m mixed', NomorLombaModel::namaLengkap(['nama' => 'Estafet 8 × 50 m', 'kategori' => 'mix']));
     }
 
+    /**
+     * Bentuk judul dan tabel (K398 butir 8): jenis kelamin berhuruf kapital.
+     */
+    public function testNamaJudul(): void
+    {
+        $this->assertSame('Lari 60 m Putra', NomorLombaModel::namaJudul(['nama' => 'Lari 60 m', 'kategori' => 'putra']));
+        $this->assertSame('Lari 60 m Putri', NomorLombaModel::namaJudul(['nama' => 'Lari 60 m', 'kategori' => 'putri']));
+        $this->assertSame('Estafet 8 × 50 m Mixed', NomorLombaModel::namaJudul(['nama' => 'Estafet 8 × 50 m', 'kategori' => 'mix']));
+        $this->assertSame('Lari 60 m', NomorLombaModel::namaJudul(['nama' => 'Lari 60 m', 'kategori' => '']));
+    }
+
+    public function testJudulDariNamaTersimpan(): void
+    {
+        $this->assertSame('Lari 60 m Putri', NomorLombaModel::judulDariNama('Lari 60 m putri', 'putri'));
+        $this->assertSame('Lari 60 m Putri', NomorLombaModel::judulDariNama('Lari 60 m Putri', 'putri'));
+        $this->assertSame('Estafet 8 × 50 m Mixed', NomorLombaModel::judulDariNama('Estafet 8 × 50 m mixed', 'mix'));
+        $this->assertSame('Lari Putraputra', NomorLombaModel::judulDariNama('Lari Putraputra', 'putra'));
+        $this->assertSame('Lempar Bola', NomorLombaModel::judulDariNama('Lempar Bola', 'putra'));
+    }
+
     public function testReguPerSekolah(): void
     {
         $this->assertSame([], NomorLombaModel::periksaIsian(self::beregu(['kategori' => 'putra', 'regu_maksimal' => '3']), self::KU));

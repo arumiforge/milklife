@@ -11,9 +11,9 @@ Nama nomor di judul, kolom tabel, dan dokumen panel menulis jenis kelamin dengan
 
 ## Hasil
 
-- [ ] Satu cara membuat nama nomor untuk judul dan tabel (misalnya `NomorLombaModel::namaJudul()` lewat `Istilah::jenisKelamin()`, `app/Libraries/Istilah.php:429`), terpisah dari `namaLengkap()` untuk kalimat (`app/Models/NomorLombaModel.php:451-463`).
-- [ ] Judul dan kolom di Heat dan lintasan, Hasil lomba, Isi hasil, Juri dan wasit, Rekap UPP, Rekap juara, videotron daftar `/layar`, dan unduhan PDF/Excel panel memakai bentuk judul; kalimat tetap huruf kecil. "Mix" mengikuti K113 butir 4 di dalam kalimat.
-- [ ] Label dari Istilah (K273) tetap berlaku: bila admin mengganti label Putra/Putri, bentuk judul mengikutinya.
+- [x] Satu cara membuat nama nomor untuk judul dan tabel (misalnya `NomorLombaModel::namaJudul()` lewat `Istilah::jenisKelamin()`, `app/Libraries/Istilah.php:429`), terpisah dari `namaLengkap()` untuk kalimat (`app/Models/NomorLombaModel.php:451-463`).
+- [x] Judul dan kolom di Heat dan lintasan, Hasil lomba, Isi hasil, Juri dan wasit, Rekap UPP, Rekap juara, videotron daftar `/layar`, dan unduhan PDF/Excel panel memakai bentuk judul; kalimat tetap huruf kecil. "Mix" mengikuti K113 butir 4 di dalam kalimat.
+- [x] Label dari Istilah (K273) tetap berlaku: bila admin mengganti label Putra/Putri, bentuk judul mengikutinya.
 
 ## Berkas dan uji
 

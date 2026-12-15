@@ -321,7 +321,7 @@ final class HasilLengkapTest extends UjiBasisData
         $hanyaPenyisihan = (new UnduhanHasil($nomor, UnduhanHasil::pilihBabak($semua, (string) $this->babak['penyisihan']), false, false, 'Penyisihan'))->html();
         $this->assertStringContainsString('Penyisihan', $hanyaPenyisihan);
         $this->assertStringNotContainsString('Hasil – Final', $hanyaPenyisihan);
-        $this->assertStringStartsWith('Hasil_KU10Lari60mputraFinal_', UnduhanHasil::namaBerkas($nomor, 'pdf', false, false, 'Final'));
+        $this->assertStringStartsWith('Hasil_KU10Lari60mPutraFinal_', UnduhanHasil::namaBerkas($nomor, 'pdf', false, false, 'Final'));
 
         // Panel: pilih babak dulu, lalu menu unduh; babak terakhir terbuka, lainnya tertutup.
         $x = $this->xpathDari($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $id));

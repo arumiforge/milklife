@@ -58,7 +58,7 @@ final class HasilLombaTest extends UjiBasisData
 
         $halaman = $this->bukaSebagaiAdmin('admin/hasil');
         $halaman->assertOK();
-        $halaman->assertSee('Lari 60 m putra');
+        $halaman->assertSee('Lari 60 m Putra');
 
         // Babak pertama: semua peserta Lunas (yang Menunggu tidak ikut).
         // Jenis babak tetap (K208): nama bebas ditolak, Penyisihan diterima.
@@ -129,7 +129,7 @@ final class HasilLombaTest extends UjiBasisData
 
         $publik = $this->get('hasil');
         $publik->assertOK();
-        $publik->assertSee('Lari 60 m putra');
+        $publik->assertSee('Lari 60 m Putra');
         $publik->assertDontSee('Juara I');
         $this->assertSame(1, $this->xpathDari($publik)->query('//table[@data-daftar-juara]//tr[@data-juara="1"]')->length);
         // K404: prestasi juara di kolom kanan kartu.
@@ -148,13 +148,13 @@ final class HasilLombaTest extends UjiBasisData
         $jejak = array_map(static fn (DOMElement $li): string => trim((string) preg_replace('/\s+/u', ' ', $li->textContent)), iterator_to_array($x->query('//nav[@data-jejak-publik][@aria-label="Jejak halaman"]//li')));
         $this->assertCount(4, $jejak);
         $this->assertSame(['Beranda', 'Hasil'], array_slice($jejak, 0, 2));
-        $this->assertSame('Lari 60 m putra', $jejak[3]);
+        $this->assertSame('Lari 60 m Putra', $jejak[3]);
         $this->assertStringEndsWith('/hasil/ku-10', $x->query('//nav[@data-jejak-publik]//li[3]/a')->item(0)?->getAttribute('href') ?? '');
         $this->assertSame('page', $x->query('//nav[@data-jejak-publik]//li[4]/span')->item(0)?->getAttribute('aria-current'));
         $this->assertSame(0, $x->query('//*[@data-tautan-kembali]')->length, 'Tautan kembali diganti jejak.');
         $pdf = $x->query('//a[@data-tombol-unduh="pdf"]')->item(0);
         $this->assertSame(site_url('hasil/' . $nomor . '/pdf'), $pdf?->getAttribute('href'));
-        $this->assertStringStartsWith('Unduh PDF hasil Lari 60 m putra KU', $pdf->getAttribute('aria-label'));
+        $this->assertStringStartsWith('Unduh PDF hasil Lari 60 m Putra KU', $pdf->getAttribute('aria-label'));
         $this->assertSame('Unduh PDF', trim($x->query('.//span[@aria-hidden="true"]', $pdf)->item(0)?->textContent ?? ''));
         $this->assertSame(site_url('hasil/' . $nomor . '/excel'), $x->query('//a[@data-tombol-unduh="excel"]')->item(0)?->getAttribute('href'));
 
@@ -255,7 +255,7 @@ final class HasilLombaTest extends UjiBasisData
         $this->assertStringContainsString('KU 10 Putra Kanga&#039;s Escape', $html);
         $this->assertStringContainsString('SD KARANGAN MAJU – Regu B', $html);
         $this->assertStringNotContainsString('data-anggota', $html);
-        $this->assertSame('Hasil_KU10KangasEscapeputra_MilkLifeAthleticsChallenge_2026.pdf', UnduhanHasil::namaBerkas($nomor, 'pdf'));
+        $this->assertSame('Hasil_KU10KangasEscapePutra_MilkLifeAthleticsChallenge_2026.pdf', UnduhanHasil::namaBerkas($nomor, 'pdf'));
 
         $this->assertStringStartsWith('%PDF', $this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor['id'] . '/pdf')->response()->getBody());
         $lembar = $this->bacaExcel($this->bukaSebagaiAdmin('admin/hasil/nomor/' . $nomor['id'] . '/excel'))->getSheet(0)->toArray();
