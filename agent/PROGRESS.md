@@ -1,6 +1,6 @@
 # Progres
 
-Updated: 17 December 2026 (Fondasi audit K451–K459; F19-01 skeleton merged; pnpm K460; ghcr.io image K461; async and multi-core K462; light repo rules K463; server on sigrak-1 K464–K466; F19-02 in review)
+Updated: 17 December 2026 (Fondasi audit K451–K459; F19-01 skeleton merged; pnpm K460; ghcr.io image K461; async and multi-core K462; light repo rules K463; server on sigrak-1 K464–K466; Trivy exceptions K467; F19-02 merged; commit address K468)
 
 MilkLife Seri 2 (9–12 December 2026, K186) is over; archive mode is on in the old system (K410).
 
@@ -22,7 +22,7 @@ Tasks follow section 13 of the design. Wave 1 (F19-01) runs alone; from wave 2 o
 | Wave | Task | Status | Depends on |
 |---|---|---|---|
 | 1 | [F19-01](tasks/F19-01-skeleton.md) Skeleton: Laravel 13, Inertia React, modules | done | – |
-| 2 | [F19-02](tasks/F19-02-ci-docker.md) CI workflow and Docker build | review | F19-01 |
+| 2 | [F19-02](tasks/F19-02-ci-docker.md) CI workflow and Docker build | done | F19-01 |
 | 2 | [F19-03](tasks/F19-03-ui-foundation.md) UI foundation, layouts, formatters | ready | F19-01 |
 | 2 | [F19-04](tasks/F19-04-core-kernel.md) Core kernel: audit, settings, files, documents, terms | ready | F19-01 |
 | 3 | [F19-05](tasks/F19-05-reference-data.md) Reference data from Fondasi | waiting | F19-04 |
@@ -64,7 +64,7 @@ Tasks follow section 13 of the design. Wave 1 (F19-01) runs alone; from wave 2 o
 
 Each prompt in its own new session. The Fondasi audit is done (K451–K459).
 
-Wave 2: F19-02 is in review (built with the server guide, K463–K466); the other two sessions run in parallel; they share no files (K212). The skeleton is in place (F19-01): commands and layout in agent/CODE-MAP.md, cloud setup in agent/SETUP-CLOUD.md (start PostgreSQL and Redis first). JavaScript packages use pnpm (K460).
+Wave 2: F19-02 is done (built with the server guide, K463–K467); F19-03 and F19-04 run in parallel; they share no files (K212). The skeleton is in place (F19-01): commands and layout in agent/CODE-MAP.md, cloud setup in agent/SETUP-CLOUD.md (start PostgreSQL and Redis first). JavaScript packages use pnpm (K460).
 
 Session for F19-03, UI foundation:
 
@@ -80,7 +80,7 @@ Continue repo arumiforge/milklife. Read CLAUDE.md, agent/PROGRESS.md, agent/CODE
 
 ## Menunggu pemilik
 
-- Turn on GitHub "Keep my email addresses private" and remove the AI footer from PR bodies by hand (K463). Update the required checks of `main` to the new CI job names (`lint`, `test-php`, `test-js`, `e2e`, `secrets`, `fondasi`).
+- Remove the AI footer from PR bodies by hand (K463). Update the required checks of `main` to the new CI job names (`lint`, `test-php`, `test-js`, `e2e`, `secrets`, `fondasi`).
 - Server work for F19-02 on sigrak-1 per `docs/final/server-setup.md`: port 8191, `stack.env`, the restic bucket and its keys (K466), Uptime Kuma and Netdata checks. GlitchTip stays off until SIGRAK's ingest side is ready (K466).
 - The old production (mac2026.web.id) takes no new code until the new stack is ready (K417); merged Tahap 18 waves 1–3 are not deployed.
 - Prepare the shadcn studio Pro and Hugeicons Pro licence keys for F19-03 (outside git, K418), and a Fonnte token, Midtrans sandbox keys, and SMTP account before their tasks.

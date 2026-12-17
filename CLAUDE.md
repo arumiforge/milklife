@@ -6,7 +6,7 @@ lintasan.org athletics platform (Laravel 13, Inertia React TS, nwidart modules, 
 
 - Language (K431): everything new or changed in the repo is in English: docs, agent files, decisions, task files, code identifiers, comments, commit messages, PRs. Indonesian only for what users see (UI, messages, emails, notifications, user PDFs and exports) and committee documents. Older Indonesian docs are not translated. File and folder names are being renamed to English (K431 item 4).
 - Private, proprietary repo (`LICENSE`, K138). Never commit student data, uploads, backups, `.env`, or secrets; test data uses invented names and NISN.
-- Commit only as **Arumi Studios** (`226232558+arumiforge@users.noreply.github.com`). No AI attribution anywhere: no `Co-Authored-By`, session links, or "Generated with …" in commits, PRs, code, or docs.
+- Commit only as **Arumi Studios** (`arumiforge@gmail.com`, K468). No AI attribution anywhere: no `Co-Authored-By`, session links, or "Generated with …" in commits, PRs, code, or docs.
 - Record owner decisions in `agent/DECISIONS.md` the same day; when a rule changes, replace its line in `agent/RULES.md` in the same PR.
 - Never change files in `sumber/`.
 - Task status lives only in `agent/PROGRESS.md`, written by the coordinator.
