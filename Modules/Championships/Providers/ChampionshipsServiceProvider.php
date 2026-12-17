@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Championships\Providers;
 
+use App\Core\Modules\ModuleServiceProvider;
 use Illuminate\Support\ServiceProvider;
-use Nwidart\Modules\Support\ModuleServiceProvider;
 
 /**
  * Entry point of the Championships module.
