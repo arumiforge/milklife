@@ -2,6 +2,24 @@
 
 Ringkasan keputusan pemilik yang **masih berlaku**, satu baris per aturan dengan nomor K. Alasan dan riwayatnya di `agent/KEPUTUSAN.md` (`grep K<nomor>`). Bila keputusan baru mengubah aturan, baris di sini **diganti** dalam PR yang sama, bukan ditambah. Rincian perilaku ada di `dokumen/final/rancangan-web-pendaftaran.md`.
 
+## Sistem baru lintasan.org (Tahap 19)
+
+Berlaku untuk sistem baru; aturan di bagian lain berkas ini menjelaskan sistem lama dan tetap jadi rujukan sampai rancangan Tahap 19 menggantinya.
+
+- Rewrite di repo ini: stack lama dihapus dan diganti di `main` lewat PR biasa; sisa Tahap 18 dibatalkan; produksi lama tidak menarik kode baru sampai stack baru selesai; tanpa tenggat (K417).
+- Stack: Laravel stabil terbaru + Inertia + React + Vite (TypeScript strict), PostgreSQL, Octane + FrankenPHP worker mode, Redis/Valkey, `nwidart/laravel-modules`, shadcn studio Pro, Hugeicons Pro; Pest, Vitest, Playwright, Larastan maksimum, Pint, ESLint + Prettier (K418).
+- `lintasan.org` dan `staging.lintasan.org`; staging di server terpisah; GitHub Actions hanya CI, deploy manual dengan image dibangun di server (K419).
+- Akun sekolah (NPSN, satu login) dan klub, daftar sendiri lalu disetujui admin; atlet tanpa akun (K420).
+- Satu profil per atlet, NISN atau NIK unik se-platform menurut pengaturan kejuaraan; satu induk per seri; pindah sekolah diajukan sekolah baru dan disetujui admin (K421).
+- Profil publik tanpa NISN, NIK, dan tanggal lahir lengkap; PB/SB, grafik, ranking, rekor lintas kejuaraan, rekap sekolah/klub; kejuaraan resmi ditandai admin; jenis waktu dan angin dicatat (K422).
+- Banyak penyelenggara (dibuat admin platform), kejuaraan > tahun > seri, seluruh Indonesia, peran bertingkat per kejuaraan; MilkLife salah satu kejuaraan (K423).
+- Impor semua data lama; pasangan hasil–profil diusulkan sistem, diputuskan admin (K424).
+- KU, biaya, ubah pendaftaran sampai tutup, BIB, transfer manual atau Midtrans, sakelar Bukti PDF dan Cek publik: semua per kejuaraan (K425).
+- Semua fitur lama wajib ada sebelum dipakai, dikerjakan bertahap; isi hasil di perangkat atau kertas; tabel poin World Athletics; asisten AI banyak penyedia (OpenAI-compatible, Gemini, Claude) (K426).
+- Pemberitahuan email, WhatsApp, web push, dan dalam aplikasi (K427).
+- Data sekolah, wilayah, kode pos, dan atletik dari `arumiforge/fondasi` lewat `fondasi-sync` versi terpatok; pedoman Fondasi lain diaudit dengan `fondasi-adopt` (K428).
+- Rancangan disetujui dulu sebelum kode lama dihapus (K429).
+
 ## Proses dan repo
 
 - Satu-satunya penulis commit Arumi Studios, tanpa atribusi alat AI di commit, PR, kode, dan dokumen (K13). Cabang utama `main` (K14).

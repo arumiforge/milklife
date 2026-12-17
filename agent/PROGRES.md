@@ -1,12 +1,45 @@
 # Progres
 
-Diperbarui: 15 Desember 2026 (Tahap 18 gelombang 1 sampai 3 digabung; batas konteks K416)
+Diperbarui: 17 Desember 2026 (wawancara rewrite lintasan.org K417–K429; sisa Tahap 18 dibatalkan)
 
 Lomba Seri 2 9–12 Desember 2026 (K186) sudah selesai; Mode arsip menyala (K410). Tahap 18 dikerjakan biasa, bukan lagi pengecualian K260 (K411).
 
 ## Sedang berjalan
 
-### Tahap 18 — Panel admin tertata
+### Tahap 19 — Rewrite menjadi platform atletik lintasan.org
+
+Hasil wawancara 17 Desember 2026 (K417–K429): stack lama diganti Laravel + Inertia React + PostgreSQL + Octane/FrankenPHP (K418), akun sekolah dan klub (K420), satu profil atlet per NISN atau NIK (K421), banyak penyelenggara se-Indonesia (K423), impor data lama (K424), data rujukan dari `arumiforge/fondasi` (K428). Tanpa tenggat. Produksi lama tidak menarik kode baru sampai stack baru selesai (K417).
+
+| Urutan | Pekerjaan | Status | K |
+|---|---|---|---|
+| 1 | Audit repo terhadap Fondasi (`fondasi-adopt`), wawancara butir yang diambil | rencana | K428 |
+| 2 | Rancangan sistem baru di `dokumen/draf/` (modul, skema data, peran, alur, tahapan dan tugas), disetujui pemilik | rencana | K429 |
+| 3 | Kerangka kode: hapus stack lama, pasang Laravel + Inertia React + modul, workflow CI baru (sesi sendiri) | menunggu 2 | K418, K419 |
+| 4 | Tugas modul sesuai rancangan: akun, profil, pendaftaran, pembayaran, impor dan hasil, lalu hari lomba, videotron, asisten AI, galeri | menunggu 2 | K426 |
+
+### Prompt sesi berikutnya
+
+Tiap prompt di satu sesi baru. Sesi 1 dan 2 boleh berjalan bersamaan; sesi 3 setelah rancangan disetujui.
+
+Sesi 1, audit Fondasi:
+
+```
+Lanjutkan repo arumiforge/milklife. Lampirkan arumiforge/fondasi (add_repo), baca CLAUDE.md dan docs/adopting.md di sana, lalu jalankan skill fondasi-adopt untuk repo ini dengan memperhatikan rewrite K417–K429 di agent/KEPUTUSAN.md: audit terhadap Fondasi untuk stack baru, laporkan, wawancarai saya untuk tiap butir, catat keputusan sebagai K di agent/KEPUTUSAN.md. Jangan ubah kode aplikasi. Batas konteks K416. Satu PR, bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI.
+```
+
+Sesi 2, rancangan:
+
+```
+Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, K417–K429 di agent/KEPUTUSAN.md, agent/ATURAN.md, dan dokumen/final/rancangan-web-pendaftaran.md. Tulis rancangan platform lintasan.org di dokumen/draf/rancangan-lintasan.md: modul nwidart, skema data PostgreSQL (profil atlet unik NISN/NIK, sekolah dari data Fondasi, klub, penyelenggara, kejuaraan > tahun > seri, pendaftaran, pembayaran, hasil, rekor, ranking), peran, alur utama, impor data lama, dan pembagian tahap serta tugas. Wawancarai saya untuk hal yang belum diputuskan dan catat sebagai K. Jangan hapus kode lama. Batas konteks K416. Satu PR, bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI.
+```
+
+Sesi 3, kerangka dan CI (setelah rancangan disetujui):
+
+```
+Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, K417–K429, dan rancangan yang disetujui. Hapus stack lama, pasang kerangka Laravel stabil terbaru + Inertia + React + Vite (TypeScript strict), PostgreSQL, Octane FrankenPHP worker mode, nwidart/laravel-modules, shadcn studio Pro dan Hugeicons Pro (lisensi di luar git), Pest, Vitest, Playwright, Larastan, Pint, ESLint + Prettier. Ganti .github/workflows dengan CI baru (lint, uji, bangun; tanpa deploy, K419) dan Dockerfile/compose untuk bangun di server. Perbarui CLAUDE.md, PETA-KODE, KONTEKS, SETUP-CLOUD. Batas konteks K416. Satu PR, bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI.
+```
+
+### Tahap 18 — Panel admin tertata (dihentikan, K417)
 
 Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K394), ditambah audit ulang 11 Desember (K395–K398). Gelombang 1 dan 2 dikerjakan sekaligus (K411); tiap PR digabung begitu CI hijau dan tiap gelombang dipasang begitu hijau (K387 butir 4). Paling banyak tiga tugas sejajar (K212), dan tugas yang berbagi berkas tidak berjalan sejajar; contoh F18-04 disetujui 15 Desember 2026 (K415). Gelombang 1 sampai 3 selesai; sisipan #484 membuat nama nomor berhuruf kapital di Cek Pendaftaran dan halaman rincian. Tidak ada migrasi; pasang dengan `npm run bangun` dan `php spark aset:minify`, dan `writable/cache` harus bisa ditulis (pratinjau BIB F18-18).
 
@@ -23,28 +56,21 @@ Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K3
 | 3 | [F18-05](tugas/F18-05-kerangka-tiga-kolom-laci.md) Kerangka tiga kolom, laci kanan, Panduan, tab bertingkat | selesai (#485) | K388, K389 |
 | 3 | [F18-06](tugas/F18-06-bilah-simpan-menempel.md) Bilah simpan menempel (setelah F18-05) | selesai (#486) | K391 |
 | 3 | [F18-07](tugas/F18-07-menu-aksi-baris.md) Menu aksi ⋮ (setelah F18-05) | selesai (#487) | K391 |
-| 4 | [F18-08](tugas/F18-08-pengaturan-tertata.md) Pengaturan tertata | rencana | K388–K390 |
-| 4 | [F18-09](tugas/F18-09-dokumen-dan-cetak.md) Dokumen & Cetak, Rekap UPP di Hasil | rencana | K390 |
-| 5 | [F18-10](tugas/F18-10-jadwal-pertandingan-ringkas.md) Jadwal pertandingan berfokus ke tabel | rencana | K392 |
-| 5 | [F18-11](tugas/F18-11-heat-dan-isi-hasil.md) Heat dan lintasan, Isi hasil | rencana | K391, K392 |
-| 5 | [F18-12](tugas/F18-12-juri-wasit-daftar-ulang.md) Juri dan wasit, Daftar ulang | rencana | K388, K392 |
-| 6 | [F18-13](tugas/F18-13-tabel-lebar-ramping.md) Tabel lebar ramping | rencana | K391 |
-| 6 | [F18-14](tugas/F18-14-rekap-dan-konten-publik.md) Rekap dan Konten halaman publik | rencana | K389 |
-| 6 | [F18-15](tugas/F18-15-dasbor-menurut-tahap.md) Dasbor menurut tahap acara | rencana | K392 |
-| 7 | [F18-16](tugas/F18-16-ctrl-k-cari-semua.md) Ctrl K mencari semua | rencana | K393 |
-| 7 | [F18-17](tugas/F18-17-panduan-admin-dan-penutupan.md) Panduan admin dan penutupan tahap | rencana | K387 |
-
-### Prompt sesi berikutnya
-
-Salin ke satu sesi baru:
-
-```
-Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, dan agent/ALUR-KERJA.md. Kerjakan Tahap 18 gelombang 4: F18-08 dan F18-09, memakai contoh F18-04 (K415) dan komponen F18-05 sampai F18-07. Paling banyak tiga sub-agen sekaligus, tugas yang berbagi berkas tidak sejajar, satu tugas satu PR, judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI. Patuhi batas konteks K416: tiap tugas paling banyak 200 ribu token, sesi paling banyak 250 ribu; bila hampir lewat, dorong cabang dan serahkan ke sesi baru. Gabungkan tiap PR begitu CI hijau dan tidak berkonflik. Bila konteks masih cukup, lanjut gelombang 5 (F18-10, F18-11, F18-12). Setelah selesai, perbarui status di PROGRES dan tampilkan prompt sesi berikutnya.
-```
+| 4 | [F18-08](tugas/F18-08-pengaturan-tertata.md) Pengaturan tertata | batal (K417) | K388–K390 |
+| 4 | [F18-09](tugas/F18-09-dokumen-dan-cetak.md) Dokumen & Cetak, Rekap UPP di Hasil | batal (K417) | K390 |
+| 5 | [F18-10](tugas/F18-10-jadwal-pertandingan-ringkas.md) Jadwal pertandingan berfokus ke tabel | batal (K417) | K392 |
+| 5 | [F18-11](tugas/F18-11-heat-dan-isi-hasil.md) Heat dan lintasan, Isi hasil | batal (K417) | K391, K392 |
+| 5 | [F18-12](tugas/F18-12-juri-wasit-daftar-ulang.md) Juri dan wasit, Daftar ulang | batal (K417) | K388, K392 |
+| 6 | [F18-13](tugas/F18-13-tabel-lebar-ramping.md) Tabel lebar ramping | batal (K417) | K391 |
+| 6 | [F18-14](tugas/F18-14-rekap-dan-konten-publik.md) Rekap dan Konten halaman publik | batal (K417) | K389 |
+| 6 | [F18-15](tugas/F18-15-dasbor-menurut-tahap.md) Dasbor menurut tahap acara | batal (K417) | K392 |
+| 7 | [F18-16](tugas/F18-16-ctrl-k-cari-semua.md) Ctrl K mencari semua | batal (K417) | K393 |
+| 7 | [F18-17](tugas/F18-17-panduan-admin-dan-penutupan.md) Panduan admin dan penutupan tahap | batal (K417) | K387 |
 
 ## Menunggu pemilik
 
-- Pasang tiap gelombang Tahap 18 di produksi begitu PR-nya hijau dan digabung (K387 butir 4); agen menulis migrasi dan langkah pasang di PROGRES bila ada.
+- Produksi lama (mac2026.web.id) tidak menarik kode baru sampai stack baru selesai (K417); gelombang 1–3 Tahap 18 yang sudah digabung tidak perlu dipasang.
+- Siapkan berkas lisensi shadcn studio Pro dan Hugeicons Pro untuk sesi kerangka (di luar git, K418).
 
 ## Selesai
 
