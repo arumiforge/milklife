@@ -56,6 +56,7 @@ Each module has:
 - A module may use another module only through its `Contracts` and `Events`; never its `Models`, `Http`, `Providers`, `Database`, `Actions`, `Services`, `Repositories`, `Jobs`, `Listeners`, or `Policies`. `app/` never uses `Modules`.
 - Migration order across modules follows the filename timestamp, not module priority. The coordinator gives each task its timestamps up front (K212).
 - Every PHP file declares `strict_types`; no `dd`, `dump`, `ray`, `var_dump`, `die`, `exit`; no static mutable properties (Octane worker mode).
+- Async and multi-core (K462): Octane runs one worker per core; independent slow I/O in a request may use `Concurrency::run` or `Octane::concurrently`; longer work goes to queued, idempotent jobs (Horizon balances processes up to the core count).
 
 ## Tests and checks
 

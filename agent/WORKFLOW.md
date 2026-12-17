@@ -27,18 +27,17 @@ English for everything in the repo except what users see (UI, messages, emails, 
 ## Parallel work (K212, K213)
 
 1. Plan: list the files each task will touch; group tasks into waves where no two tasks share a file. At most 3 sub-agents at once, each in its own worktree with its own test database.
-2. Coordinator-only files: `agent/PROGRESS.md`, `agent/CODE-MAP.md`; sub-agents propose rows in their report. Give each agent its migration timestamp up front.
+2. Coordinator-only files: `agent/PROGRESS.md`, `agent/CODE-MAP.md`; sub-agents propose rows in their report. Each agent gets its migration timestamps up front.
 3. Sub-agents run only the affected tests (`vendor/bin/pest --filter …`, `pnpm test`), push, open the PR, report. They never merge and never chase `main`; the coordinator rebases.
 4. Merge when CI is green and there is no conflict; being behind `main` is fine. A stacked chain may be merged in order when each head's tree equals a tree CI tested green. If `main` turns red, fix forward in the next PR.
 5. Wait for CI with one background script, not by hand.
-6. Tests must not hard-code counts that every PR changes (for example the number of menu items); derive them from the source.
+6. Tests must not hard-code counts that every PR changes; derive them from the source.
 7. Context (K416): at most 250k tokens per session, 200k per task; past that, push the branch and continue in a new session.
 8. One session, one task (K279, K282): work until the PR is green, update only its PROGRESS line, merge if the owner asks; on request, print the next prompt from PROGRESS.
 
 ## Tests
 
-- While working: `vendor/bin/pest --filter <Test>`, `pnpm test`. Full suite: `composer test` (Pest in parallel, one PostgreSQL test database per process). CI runs everything on every PR; commands in `agent/CODE-MAP.md`.
-- Feature tests use `RefreshDatabase` on `lintasan_uji`; arch tests guard module boundaries, strict types, and static state.
+- While working: `vendor/bin/pest --filter <Test>`, `pnpm test`. Full suite: `composer test` (parallel); CI runs everything. Commands: `agent/CODE-MAP.md`.
 
 ## Code
 
@@ -46,5 +45,4 @@ English for everything in the repo except what users see (UI, messages, emails, 
 - Money as integer rupiah. Rules that may change between series are admin settings.
 - No new library for what a few lines or a Laravel feature can do.
 - Octane worker mode: no static mutable state, no request data in singletons.
-- JavaScript packages through pnpm only (K460).
 - `.env` stays out of git; new keys go to `.env.example` without secret values.
