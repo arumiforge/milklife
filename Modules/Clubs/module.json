@@ -1,0 +1,11 @@
+{
+    "name": "Clubs",
+    "alias": "clubs",
+    "description": "Club accounts: sign-up, code, region, contacts",
+    "keywords": [],
+    "priority": 20,
+    "providers": [
+        "Modules\\Clubs\\Providers\\ClubsServiceProvider"
+    ],
+    "files": []
+}

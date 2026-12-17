@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/athletes",
+    "description": "Athlete profiles, identities, memberships, transfers, merges",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Athletes\\": "",
+            "Modules\\Athletes\\Database\\Factories\\": "database/factories/",
+            "Modules\\Athletes\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Athletes\\Tests\\": "tests/"
+        }
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/payments",
+    "description": "Invoices, coupons, manual transfers, Midtrans per organizer",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Payments\\": "",
+            "Modules\\Payments\\Database\\Factories\\": "database/factories/",
+            "Modules\\Payments\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Payments\\Tests\\": "tests/"
+        }
+    }
+}

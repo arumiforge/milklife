@@ -1,0 +1,11 @@
+{
+    "name": "Accounts",
+    "alias": "accounts",
+    "description": "Users, passwords, login links, organizer membership, championship roles",
+    "keywords": [],
+    "priority": 10,
+    "providers": [
+        "Modules\\Accounts\\Providers\\AccountsServiceProvider"
+    ],
+    "files": []
+}

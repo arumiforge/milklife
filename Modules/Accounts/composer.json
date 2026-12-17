@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/accounts",
+    "description": "Users, passwords, login links, organizer membership, championship roles",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Accounts\\": "",
+            "Modules\\Accounts\\Database\\Factories\\": "database/factories/",
+            "Modules\\Accounts\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Accounts\\Tests\\": "tests/"
+        }
+    }
+}

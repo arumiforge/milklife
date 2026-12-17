@@ -1,0 +1,11 @@
+{
+    "name": "Schools",
+    "alias": "schools",
+    "description": "School accounts: NPSN sign-up, contacts, name proposals",
+    "keywords": [],
+    "priority": 20,
+    "providers": [
+        "Modules\\Schools\\Providers\\SchoolsServiceProvider"
+    ],
+    "files": []
+}

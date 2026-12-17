@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/championships",
+    "description": "Organizers, championships, years, series, and their settings",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Championships\\": "",
+            "Modules\\Championships\\Database\\Factories\\": "database/factories/",
+            "Modules\\Championships\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Championships\\Tests\\": "tests/"
+        }
+    }
+}

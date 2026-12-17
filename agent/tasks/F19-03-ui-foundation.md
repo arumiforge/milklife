@@ -22,7 +22,7 @@ Pages in every module share one look and one set of building blocks (design sect
 
 ## Files and tests
 
-`resources/js/` (components, layouts, lib), `package.json` (shared). Tests: `npm run test`, `npm run typecheck`, Playwright layout smoke. Task status is kept only in `agent/PROGRESS.md`.
+`resources/js/` (components, layouts, lib), `package.json` (shared). Tests: `pnpm test`, `pnpm run typecheck`, Playwright layout smoke. Task status is kept only in `agent/PROGRESS.md`.
 
 ## Done when
 

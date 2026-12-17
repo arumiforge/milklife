@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/performance",
+    "description": "Marks, PB/SB, rankings, records, public profiles",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Performance\\": "",
+            "Modules\\Performance\\Database\\Factories\\": "database/factories/",
+            "Modules\\Performance\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Performance\\Tests\\": "tests/"
+        }
+    }
+}

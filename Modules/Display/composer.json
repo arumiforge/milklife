@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/display",
+    "description": "Videotron slides and live results",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Display\\": "",
+            "Modules\\Display\\Database\\Factories\\": "database/factories/",
+            "Modules\\Display\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Display\\Tests\\": "tests/"
+        }
+    }
+}

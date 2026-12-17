@@ -1,0 +1,11 @@
+{
+    "name": "Display",
+    "alias": "display",
+    "description": "Videotron slides and live results",
+    "keywords": [],
+    "priority": 70,
+    "providers": [
+        "Modules\\Display\\Providers\\DisplayServiceProvider"
+    ],
+    "files": []
+}

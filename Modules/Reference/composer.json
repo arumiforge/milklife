@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/reference",
+    "description": "Regions, postal codes, schools, and the athletics catalogue from Fondasi",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Reference\\": "",
+            "Modules\\Reference\\Database\\Factories\\": "database/factories/",
+            "Modules\\Reference\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Reference\\Tests\\": "tests/"
+        }
+    }
+}

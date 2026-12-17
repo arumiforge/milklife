@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/schools",
+    "description": "School accounts: NPSN sign-up, contacts, name proposals",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Schools\\": "",
+            "Modules\\Schools\\Database\\Factories\\": "database/factories/",
+            "Modules\\Schools\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Schools\\Tests\\": "tests/"
+        }
+    }
+}

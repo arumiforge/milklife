@@ -1,0 +1,11 @@
+{
+    "name": "RaceDay",
+    "alias": "race-day",
+    "description": "Check-in, rounds, heats and lanes, schedule, race-day documents",
+    "keywords": [],
+    "priority": 50,
+    "providers": [
+        "Modules\\RaceDay\\Providers\\RaceDayServiceProvider"
+    ],
+    "files": []
+}

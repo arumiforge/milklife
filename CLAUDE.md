@@ -1,6 +1,6 @@
 # Agent instructions
 
-Registration site for MilkLife Athletics Challenge Seri 2 – 2026 (CodeIgniter 4.7, PHP 8.5, MySQL 8). Start: read `agent/PROGRESS.md`, then your task file in `agent/tasks/`.
+lintasan.org athletics platform (Laravel 13, Inertia React TS, nwidart modules, Octane, PostgreSQL 18, Redis; pnpm; K418, K460). Start: read `agent/PROGRESS.md`, then your task file in `agent/tasks/`.
 
 ## Must
 
@@ -11,7 +11,7 @@ Registration site for MilkLife Athletics Challenge Seri 2 – 2026 (CodeIgniter 
 - Never change files in `sumber/`.
 - Task status lives only in `agent/PROGRESS.md`, written by the coordinator.
 - Token budget (K416): at most 250k tokens of context per session and 200k per task; past that, push the branch and continue in a new session.
-- One task, one PR. Before the PR: rebase on `origin/main`, `npm run bangun`, and run the affected tests (K213). CI runs the full suite.
+- One task, one PR. Before the PR: rebase on `origin/main`, `composer lint`, `pnpm run lint`, `pnpm run typecheck`, `pnpm run build`, affected tests (K213). pnpm only, never `package-lock.json` (K460).
 
 ## Read when needed
 
@@ -22,11 +22,11 @@ Registration site for MilkLife Athletics Challenge Seri 2 – 2026 (CodeIgniter 
 | Domain rules (age groups, fees, relays, BIB, checks, proofs) | `agent/RULES.md` |
 | Changing code | `agent/CODE-MAP.md`, task file in `agent/tasks/` |
 | Tasks, documents, closing a stage, git, parallel agents, merging | `agent/WORKFLOW.md` |
-| Cloud session not ready (MySQL, `vendor/`, `node_modules/`) | `agent/SETUP-CLOUD.md` |
+| Cloud session not ready | `agent/SETUP-CLOUD.md` |
 | Reviewing or writing Codex image tasks | `design/README.md`, `AGENTS.md` |
 | Writing UI text, messages, guides | `.claude/skills/bahasa-indonesia-plain/SKILL.md` |
 | Why a decision was made | `grep K<number> agent/DECISIONS.md` |
-| Full site behaviour | `docs/final/rancangan-web-pendaftaran.md` |
+| Full platform design | `docs/final/lintasan-design.md` (old site: `docs/final/rancangan-web-pendaftaran.md`) |
 
 ## Fondasi
 

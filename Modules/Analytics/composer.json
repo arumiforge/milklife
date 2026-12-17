@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/analytics",
+    "description": "Dashboards, counts, visitor log, registration recaps",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Analytics\\": "",
+            "Modules\\Analytics\\Database\\Factories\\": "database/factories/",
+            "Modules\\Analytics\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Analytics\\Tests\\": "tests/"
+        }
+    }
+}

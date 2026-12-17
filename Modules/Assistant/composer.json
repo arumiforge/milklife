@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/assistant",
+    "description": "AI providers, knowledge index, result-sheet scanning",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Assistant\\": "",
+            "Modules\\Assistant\\Database\\Factories\\": "database/factories/",
+            "Modules\\Assistant\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Assistant\\Tests\\": "tests/"
+        }
+    }
+}

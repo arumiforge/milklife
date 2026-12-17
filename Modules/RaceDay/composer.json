@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/race-day",
+    "description": "Check-in, rounds, heats and lanes, schedule, race-day documents",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\RaceDay\\": "",
+            "Modules\\RaceDay\\Database\\Factories\\": "database/factories/",
+            "Modules\\RaceDay\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\RaceDay\\Tests\\": "tests/"
+        }
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/registration",
+    "description": "Entries per series, teams, eligibility, BIB, proof, Cek",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Registration\\": "",
+            "Modules\\Registration\\Database\\Factories\\": "database/factories/",
+            "Modules\\Registration\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Registration\\Tests\\": "tests/"
+        }
+    }
+}
