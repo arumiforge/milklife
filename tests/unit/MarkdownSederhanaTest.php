@@ -89,12 +89,12 @@ final class MarkdownSederhanaTest extends CIUnitTestCase
             // Bawaan A4 (595 × 842 pt).
             $this->assertSame(EXIT_SUCCESS, service('commands')->run('dokumen:pdf', []));
             $this->assertStringStartsWith('%PDF', (string) file_get_contents($dasar . 'pdf/contoh.pdf'));
-            $this->assertStringContainsString('dokumen/pdf/contoh.pdf (A4)', $this->getStreamFilterBuffer());
+            $this->assertStringContainsString('docs/pdf/contoh.pdf (A4)', $this->getStreamFilterBuffer());
             $this->assertSame([595, 842], $this->ukuran($dasar . 'pdf/contoh.pdf'));
 
             // --kertas f4 (215 × 330 mm = 609 × 935 pt, K287), nama berkas sama.
             $this->assertSame(EXIT_SUCCESS, service('commands')->run('dokumen:pdf', ['kertas' => 'F4']));
-            $this->assertStringContainsString('dokumen/pdf/contoh.pdf (F4)', $this->getStreamFilterBuffer());
+            $this->assertStringContainsString('docs/pdf/contoh.pdf (F4)', $this->getStreamFilterBuffer());
             $this->assertSame([609, 935], $this->ukuran($dasar . 'pdf/contoh.pdf'));
 
             // Kertas lain ditolak.

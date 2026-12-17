@@ -162,7 +162,7 @@ final class BerandaPengaturanTest extends UjiHalaman
     {
         $halaman = BerandaPengaturanController::daftarHalaman();
 
-        // Jumlah halaman tidak ditulis mati (ALUR-KERJA, Parallel work 6): setiap halaman unik dan lengkap.
+        // Jumlah halaman tidak ditulis mati (WORKFLOW, Parallel work 6): setiap halaman unik dan lengkap.
         $this->assertNotSame([], $halaman);
         $this->assertSame(array_unique(array_column($halaman, 'kunci')), array_column($halaman, 'kunci'));
 

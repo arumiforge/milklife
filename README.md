@@ -2,22 +2,22 @@
 
 Web pendaftaran MilkLife Athletics Challenge Seri 2 – 2026 untuk sekolah se-Karesidenan Pati: pendaftaran, cek pendaftaran, rekap panitia, hari lomba, hasil lomba, dan klasemen sekolah.
 
-**Status:** Tahap 0–9 selesai. Halaman depan, pendaftaran, cek pendaftaran, bukti PDF, panel data, rekap, data sekolah, cadangan, panduan produksi, hari lomba, hasil lomba, dan klasemen sekolah sudah dibangun dan diuji menyeluruh dalam mode produksi, dan web sudah dipakai di produksi. Tahap 9 mengganti tampilan dengan Flowbite Pro (Tailwind 4) dan menambah Bantuan, jadwal pertandingan, seri dan lintasan, lembar juri, kalkulator poin multi-lomba, peserta publik, galeri, dan papan videotron; fitur publik barunya tersembunyi sampai dinyalakan admin. Rinciannya di [`agent/PROGRES.md`](agent/PROGRES.md).
+**Status:** Tahap 0–9 selesai. Halaman depan, pendaftaran, cek pendaftaran, bukti PDF, panel data, rekap, data sekolah, cadangan, panduan produksi, hari lomba, hasil lomba, dan klasemen sekolah sudah dibangun dan diuji menyeluruh dalam mode produksi, dan web sudah dipakai di produksi. Tahap 9 mengganti tampilan dengan Flowbite Pro (Tailwind 4) dan menambah Bantuan, jadwal pertandingan, seri dan lintasan, lembar juri, kalkulator poin multi-lomba, peserta publik, galeri, dan papan videotron; fitur publik barunya tersembunyi sampai dinyalakan admin. Rinciannya di [`agent/PROGRESS.md`](agent/PROGRESS.md).
 
 ## Mulai dari sini
 
 | Ingin tahu | Baca |
 |---|---|
-| Apa yang dibangun | [`dokumen/final/rancangan-web-pendaftaran.md`](dokumen/final/rancangan-web-pendaftaran.md) |
-| Sampai mana pengerjaannya | [`agent/PROGRES.md`](agent/PROGRES.md) |
-| Aturan kerja di repo ini | [`agent/ALUR-KERJA.md`](agent/ALUR-KERJA.md) |
-| Keputusan yang sudah diambil | [`agent/KEPUTUSAN.md`](agent/KEPUTUSAN.md) |
-| Memasang di server produksi (Ubuntu 24.04 dan Docker, K182) | [`dokumen/final/panduan-pemasangan-produksi.md`](dokumen/final/panduan-pemasangan-produksi.md), berkas di [`docker/`](docker/) |
+| Apa yang dibangun | [`docs/final/rancangan-web-pendaftaran.md`](docs/final/rancangan-web-pendaftaran.md) |
+| Sampai mana pengerjaannya | [`agent/PROGRESS.md`](agent/PROGRESS.md) |
+| Aturan kerja di repo ini | [`agent/WORKFLOW.md`](agent/WORKFLOW.md) |
+| Keputusan yang sudah diambil | [`agent/DECISIONS.md`](agent/DECISIONS.md) |
+| Memasang di server produksi (Ubuntu 24.04 dan Docker, K182) | [`docs/final/panduan-pemasangan-produksi.md`](docs/final/panduan-pemasangan-produksi.md), berkas di [`docker/`](docker/) |
 | Memasang staging (salinan untuk mencoba perubahan) | [`.env.staging.example`](.env.staging.example), langkahnya di kepala berkas, dengan Docker yang sama seperti produksi |
 
 ## Memasang di Laragon
 
-Langkah di bawah untuk komputer pengembangan. Server staging dan produksi berjalan di Docker pada VPS Ubuntu 24.04 (K182); untuk itu ikuti [panduan pemasangan produksi](dokumen/final/panduan-pemasangan-produksi.md).
+Langkah di bawah untuk komputer pengembangan. Server staging dan produksi berjalan di Docker pada VPS Ubuntu 24.04 (K182); untuk itu ikuti [panduan pemasangan produksi](docs/final/panduan-pemasangan-produksi.md).
 
 Yang dibutuhkan: Laragon dengan **PHP 8.5.13 atau lebih baru** (unduh PHP 8.5 *Thread Safe* x64 dari windows.php.net, ekstrak ke `C:\laragon\bin\php\`, lalu pilih di menu PHP → Version), MySQL 8.4, dan Composer (sudah ada di Laragon). Versi PHP lebih lama ditolak `composer install`.
 
@@ -143,7 +143,7 @@ Semua dijalankan dari folder proyek dengan `php spark <perintah>`.
 | `cadangan:buat` | Mencadangkan basis data dan unggahan ke satu berkas zip |
 | `pendaftaran:impor <berkas.zip>` | Memasukkan zip dari tombol **Backup data** di panel ke server baru yang belum punya pendaftaran, beserta usulan nama sekolah dan nama sekolah yang disunting admin. Jalankan `sekolah:impor` lebih dulu |
 | `nomor-dada:reset` | Mengosongkan semua nomor atlet (BIB) setelah uji coba (K94). Jangan dijalankan setelah nomor atlet dibagikan ke peserta |
-| `dokumen:pdf` | Membuat ulang PDF di `dokumen/pdf/` dari dokumen final |
+| `dokumen:pdf` | Membuat ulang PDF di `docs/pdf/` dari dokumen final |
 
 ## Memperbarui pustaka
 
@@ -161,13 +161,13 @@ composer uji
 | Folder | Isi |
 |---|---|
 | `agent/` | Konteks, progres, keputusan, alur kerja, dan berkas tugas |
-| `dokumen/` | Draf, dokumen final, PDF, dan templat |
+| `docs/` | Draf, dokumen final, PDF, dan templat |
 | `sumber/` | Bahan asli dari pemilik (flyer, juknis, tabel skor, foto acara sebelumnya di `sumber/foto-acara/`) |
 | `data/` | Data siap impor: daftar sekolah (beserta cara memperbaruinya) dan berkas bawaan `data:awal` |
 | `app/` | Kode aplikasi: pengendali, tampilan, konfigurasi, migrasi |
 | `app/Views/tata_letak/` | Tata letak halaman: `publik_tw.php`, `admin_tw.php`, `polos_tw.php` |
 | `app/Views/komponen/` | Komponen tampilan Flowbite Pro (`komponen('tombol', […])`) |
-| `desain/` | Brief dan catatan gambar untuk Codex (`AGENTS.md`) |
+| `design/` | Brief dan catatan gambar untuk Codex (`AGENTS.md`) |
 | `public/` | Folder yang dibuka peramban: `index.php` dan aset |
 | `public/unggahan/` | Gambar dan berkas unggahan admin; tidak masuk git |
 | `writable/unggahan/` | Foto ofisial dan bukti bayar, di luar folder publik dan hanya disajikan ke admin; tidak masuk git |

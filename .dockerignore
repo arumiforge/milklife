@@ -15,8 +15,8 @@ writable/*
 public/unggahan
 tests
 agent
-dokumen
-desain
+docs
+design
 # sumber/ tidak masuk, kecuali flyer, banner, dan juknis yang dipasang
 # `spark data:awal` sebagai berkas unduhan bawaan (DataAwal::UNDUHAN).
 sumber/*

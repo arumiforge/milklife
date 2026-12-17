@@ -76,7 +76,7 @@ final class PemeriksaanProduksiTest extends CIUnitTestCase
      */
     public function testPanduanMenyebutPemeriksaan(): void
     {
-        $panduan = (string) file_get_contents(ROOTPATH . 'dokumen/final/panduan-pemasangan-produksi.md');
+        $panduan = (string) file_get_contents(ROOTPATH . 'docs/final/panduan-pemasangan-produksi.md');
 
         $this->assertStringContainsString('K236', $panduan);
         $this->assertStringContainsString('Web belum bisa dibuka', $panduan);

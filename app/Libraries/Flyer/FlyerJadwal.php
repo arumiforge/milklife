@@ -8,7 +8,7 @@ use App\Libraries\Istilah;
 
 /**
  * Flyer jadwal pertandingan satu hari (F14-07, K242, K251), mengikuti
- * `desain/referensi/flyer-jadwal-seri-1.jpg`: "JADWAL PERTANDINGAN" kuning,
+ * `design/references/flyer-jadwal-seri-1.jpg`: "JADWAL PERTANDINGAN" kuning,
  * nama acara dan seri, hari-tanggal | tempat, garis tipis, kepala tabel
  * gradien oranye ke merah muda (Kode, Waktu, Nomor lomba, Putra/Putri, KU,
  * Babak), lalu baris membulat biru. Putra/Putri, KU, dan nama babak memakai

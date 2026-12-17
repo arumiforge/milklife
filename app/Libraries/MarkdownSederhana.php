@@ -5,7 +5,7 @@ namespace App\Libraries;
 /**
  * Pengubah Markdown ke HTML untuk PDF dokumen repo (`php spark dokumen:pdf`).
  *
- * Hanya bagian Markdown yang dipakai dokumen di `dokumen/final/`: judul
+ * Hanya bagian Markdown yang dipakai dokumen di `docs/final/`: judul
  * (`#`–`######`), paragraf, daftar `-`/`*` dan bernomor (nomor awal
  * dipertahankan), tabel berbatas `|`, blok kode berpagar ```` ``` ````, tebal,
  * miring, kode sebaris, dan tautan. Semua teks di-escape.

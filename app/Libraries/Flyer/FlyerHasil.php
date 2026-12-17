@@ -6,7 +6,7 @@ use App\Libraries\Istilah;
 
 /**
  * Flyer hasil final per nomor dan daftar start per heat (F14-07, K242),
- * mengikuti `desain/referensi/flyer-hasil-seri-1-disamarkan.jpg`.
+ * mengikuti `design/references/flyer-hasil-seri-1-disamarkan.jpg`.
  *
  * - Kepala: tulisan kecil ("HASIL FINAL" atau "DAFTAR START · HEAT 1"), nama
  *   nomor besar ("LOMPAT TINGGI PUTRA KU 18"), garis tipis, lalu nama acara
