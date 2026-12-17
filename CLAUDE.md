@@ -27,3 +27,7 @@ Registration site for MilkLife Athletics Challenge Seri 2 – 2026 (CodeIgniter 
 | Writing UI text, messages, guides | `.claude/skills/bahasa-indonesia-plain/SKILL.md` |
 | Why a decision was made | `grep K<number> agent/DECISIONS.md` |
 | Full site behaviour | `docs/final/rancangan-web-pendaftaran.md` |
+
+## Fondasi
+
+`arumiforge/fondasi` is a reference, not binding (F-052; `docs/fondasi-audit.md`, K451–K459). For server, storage, settings, reference data, Indonesian text, security, personal data, UI or Codex assets: `add_repo arumiforge/fondasi`, read its `CLAUDE.md` and skills. Before taking anything from it, tell the owner what you would take (page or set and version), change and leave out, wait for the answer, and record a K decision citing it. "cek Fondasi": compare `fondasi.lock` and those K rows with Fondasi now, report, take nothing without the interview. Data sets come only through `tools/fondasi-sync`, never edited by hand.

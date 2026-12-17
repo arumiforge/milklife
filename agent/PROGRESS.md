@@ -1,6 +1,6 @@
 # Progres
 
-Updated: 17 December 2026 (lintasan.org design approved, K432–K450; Tahap 18 archived)
+Updated: 17 December 2026 (lintasan.org design approved, K432–K450; Tahap 18 archived; Fondasi audit K451–K459)
 
 MilkLife Seri 2 (9–12 December 2026, K186) is over; archive mode is on in the old system (K410).
 
@@ -13,7 +13,7 @@ Hasil wawancara 17 Desember 2026 (K417–K429): stack lama diganti Laravel + Ine
 | Order | Work | Status | K |
 |---|---|---|---|
 | 0 | Rename files and folders to English (K431 item 4) | done | K431 |
-| 1 | Audit the repo against Fondasi (`fondasi-adopt`), interview on each item | planned | K428 |
+| 1 | Audit the repo against Fondasi (`fondasi-adopt`), interview on each item: `docs/fondasi-audit.md`; F19 tasks also follow K451–K459 | done | K428, K451–K459 |
 | 2 | Design of the new system, approved: `docs/final/lintasan-design.md` | done | K429, K432–K450 |
 | 3 | Tasks F19-01 to F19-38 below, in waves | in progress | K447, K450 |
 
@@ -62,18 +62,12 @@ Tasks follow section 13 of the design. Wave 1 (F19-01) runs alone; from wave 2 o
 
 ### Next session prompts
 
-Each prompt in its own new session. Session 1 (Fondasi audit) may run alongside the F19-01 session.
-
-Session 1, Fondasi audit:
-
-```
-Continue repo arumiforge/milklife. Attach arumiforge/fondasi (add_repo), read CLAUDE.md and docs/adopting.md there, then run the fondasi-adopt skill for this repo with the rewrite decisions K417–K450 in agent/DECISIONS.md and the approved design docs/final/lintasan-design.md in mind: audit against Fondasi for the new stack, report, interview me on each item, record decisions as K in agent/DECISIONS.md. Do not change application code. Context limit K416. One PR in English, commit as Arumi Studios without AI attribution.
-```
+Each prompt in its own new session. The Fondasi audit is done (K451–K459).
 
 Session for F19-01, skeleton (wave 1, alone):
 
 ```
-Continue repo arumiforge/milklife. Read CLAUDE.md, agent/PROGRESS.md, agent/tasks/F19-01-skeleton.md, and docs/final/lintasan-design.md sections 3, 11, and 13 (grep the rest as needed). Do task F19-01: remove the old stack and install the empty Laravel 13 + Inertia React (TypeScript strict) + Octane FrankenPHP + PostgreSQL 18 + Redis + Horizon application with all nwidart modules scaffolded, arch tests, and lint and test tooling. The MILKLIFE cloud environment already has PHP 8.5, Node 26, PostgreSQL 18, and Redis (K430, agent/SETUP-CLOUD.md). Update CLAUDE.md, CODE-MAP, CONTEXT, SETUP-CLOUD, and WORKFLOW for the new stack. Context limit K416. One PR in English, commit as Arumi Studios without AI attribution, merge when CI is green, then write the wave 2 prompts (F19-02, F19-03, F19-04) in agent/PROGRESS.md.
+Continue repo arumiforge/milklife. Read CLAUDE.md, agent/PROGRESS.md, agent/tasks/F19-01-skeleton.md, and docs/final/lintasan-design.md sections 3, 11, and 13 (grep the rest as needed), plus K451–K459 in agent/DECISIONS.md (Fondasi audit). Do task F19-01: remove the old stack and install the empty Laravel 13 + Inertia React (TypeScript strict) + Octane FrankenPHP + PostgreSQL 18 + Redis + Horizon application with all nwidart modules scaffolded, arch tests, and lint and test tooling. The MILKLIFE cloud environment already has PHP 8.5, Node 26, PostgreSQL 18, and Redis (K430, agent/SETUP-CLOUD.md). Update CLAUDE.md, CODE-MAP, CONTEXT, SETUP-CLOUD, and WORKFLOW for the new stack. Context limit K416. One PR in English, commit as Arumi Studios without AI attribution, merge when CI is green, then write the wave 2 prompts (F19-02, F19-03, F19-04) in agent/PROGRESS.md.
 ```
 
 ## Menunggu pemilik
