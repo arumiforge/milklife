@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved 17 December 2026 (K450); revised 17 December 2026: image built in CI and pulled from ghcr.io (K461) |
+| Status | Approved 17 December 2026 (K450); revised 17 December 2026: image built in CI and pulled from ghcr.io (K461); revised 17 December 2026: server guide Version A, backups with restic, users-first CPU and queues, light repository rules (K463–K466) |
 | Date | 17 December 2026 |
 | Basis | K417–K431 (rewrite interview), K432–K450 (design interview and approval), old system behaviour in `agent/RULES.md`, `docs/final/rancangan-web-pendaftaran.md`, `agent/CODE-MAP.md`, `app/Database/Migrations`, Fondasi data sets (K428) |
 
@@ -37,7 +37,7 @@ UI wording examples (Indonesian, plain): "Daftarkan sekolah Anda", "Akun Anda se
 - PostgreSQL 18 is the only database. Redis or Valkey holds cache, sessions, queues, locks, and rate limits. Laravel Horizon runs the queue workers for PDFs, Excel, imports, notifications, AI, and backups.
 - Modular monolith with `nwidart/laravel-modules` (section 3.2).
 - shadcn/ui + shadcn studio Pro blocks + Hugeicons Pro icons (section 10).
-- Files live on the server disk in a Docker volume, with a nightly copy to Cloudflare R2 (K441). Email goes over SMTP (K442). WhatsApp uses Fonnte through a driver (K440). Web push uses VAPID (`minishlink/web-push`).
+- Files live on the server disk in a Docker volume, with a daily backup and a restic copy to lintasan's own S3-compatible bucket (K441, K466). Email goes over SMTP (K442). WhatsApp uses Fonnte through a driver (K440). Web push uses VAPID (`minishlink/web-push`).
 - Live screens poll JSON with a short cache (K445). There is no websocket server.
 - PDFs come from HTML rendered by headless Chromium (Gotenberg container in compose), so books, BIBs, and proofs share the React/Blade print templates. Excel uses OpenSpout, streamed. Decided in K449.
 - Deployment: GitHub Actions runs CI only. CI builds the image and pushes it to ghcr.io (K461); the owner deploys by hand by pulling it, and the servers only run containers. Production is `lintasan.org` on `sigrak-1` and staging is `staging.lintasan.org` on its own server (K419).
@@ -49,7 +49,7 @@ Each module lives in `Modules/<Name>/` with its own routes, controllers, models,
 
 | # | Module | Owns | Depends on (contracts only) |
 |---|---|---|---|
-| 1 | `Core` (shared kernel, in `app/Core`) | Audit log, settings store per scope, money (integer rupiah), files service (disk + R2 copy), document service (PDF/Excel jobs, downloads), terms (Istilah), current-tenant context, feature toggles | none |
+| 1 | `Core` (shared kernel, in `app/Core`) | Audit log, settings store per scope, money (integer rupiah), files service (server disk; backed up by `deploy/server/backup.sh`, K466), document service (PDF/Excel jobs, downloads), terms (Istilah), current-tenant context, feature toggles | none |
 | 2 | `Accounts` | Users, password and email verification, login links, platform admin flag, organizer membership, championship roles and permissions, account approval queue | Core |
 | 3 | `Reference` (Wilayah dan Sekolah) | Regions, postal codes, schools (Fondasi), athletics catalogue (events, age-group defaults, result rules, external records), Fondasi versions | Core |
 | 4 | `Schools` | School accounts: NPSN sign-up, contacts, name proposals | Accounts, Reference |
@@ -501,7 +501,7 @@ The championship chooses either method per event or for the whole series.
 - Audit: every create, update, or delete on registrations, entries, invoices, payments, results, publications, records, settings, roles, approvals, merges, transfers, and imports writes an `audit_logs` row with before and after values.
   - Admins see the history per object and per championship (as `riwayat_admin`).
 - Headers: strict CSP with nonces (K127), HSTS, `X-Robots-Tag: noindex` on staging only (K436), signed URLs for private file downloads.
-- Backups (K441): a nightly `pg_dump` and the files volume, copied to R2 with 14 daily copies kept (K174, K187). The restore procedure is documented and rehearsed before go-live.
+- Backups (K441, K466): `deploy/server/backup.sh` daily and before each production deploy saves a `pg_dump`, the files volume and `stack.env` (7 days on the server) and copies them with restic to lintasan's own bucket (14 daily, 8 weekly, 12 monthly; K174, K187). The restore procedure is in `docs/final/server-setup.md` and is rehearsed before go-live.
 
 ## 8. AI assistant (K426 item 3)
 
@@ -562,9 +562,10 @@ The championship chooses either method per event or for the whole series.
   - Results entry online and offline with a conflict.
   - Publish, then see the profile and ranking.
 - GitHub Actions CI (no deploy):
-  - Jobs: `lint` (Pint, Larastan, ESLint, Prettier, tsc), `test-php` (Pest with PostgreSQL and Redis services), `test-js` (Vitest), `e2e` (Playwright, Chromium), `build` (Vite build and Docker build; pushed to ghcr.io on `main`, K461), and `fondasi-sync --check`.
+  - `ci.yml` jobs: `secrets` (Pro package keys), `lint` (Pint, Larastan, ESLint, Prettier, tsc, `composer audit`, `pnpm audit --prod`), `test-php` (Pest with PostgreSQL and Redis services), `test-js` (Vitest, Vite build), `e2e` (Playwright, Chromium), and `fondasi` (`tools/fondasi-sync --check`).
+  - `image.yml`: Docker build, Trivy scan, pushed to `ghcr.io/arumiforge/lintasan:<12 characters of the commit>` on `main` only (K461, K464).
   - Pro packages are installed in CI with secrets. If the secret is missing, the job fails with a clear message.
-- Docker: one image (FrankenPHP + Octane). Compose services: app, queue worker (Horizon), scheduler, PostgreSQL 18, Redis, Gotenberg. Volumes for files and the database. Built in CI (Node Alpine stage with pnpm pinned in `package.json`) and pulled from ghcr.io; the server only runs containers (K461).
+- Docker: one image (FrankenPHP + Octane). `deploy/compose.yaml` services: web, Horizon, scheduler, PostgreSQL 18, Redis (queues, sessions), Redis cache, Gotenberg. Volumes for files and the database. Built in CI (Node Alpine stage with pnpm pinned in `package.json`) and pulled from ghcr.io; the server only runs containers (K461). Fixed worker counts from env, users first on CPU, queues `high`, `default`, `low` (K465). Owner's server steps: `docs/final/server-setup.md` (K464).
 - Working rule per task (K213): run the affected tests locally, and CI runs everything.
 
 ## 12. Reference data with Fondasi (K428)
@@ -578,7 +579,7 @@ The championship chooses either method per event or for the whole series.
 
 Rules:
 
-- One task is one PR with at most 200k tokens (K416).
+- One task is one PR; token budget K463 (session 200k, sub-agent run 150k).
 - At most three tasks run in parallel (K212), and they never share files. Module directories make that natural.
 - Shared files (`composer.json`, `package.json`, `modules_statuses.json`, `resources/js/components`, `.github/`) are touched only by the tasks marked "shared". Those tasks run alone or with tasks that do not touch shared files.
 - Every task writes its migrations in its own module with a timestamp given by the coordinator.
@@ -586,9 +587,9 @@ Rules:
 | Wave | Task | Scope (files) | Depends on |
 |---|---|---|---|
 | 1 | F19-01 Skeleton: delete old stack; Laravel 13, Inertia React TS strict, Octane FrankenPHP, PostgreSQL, Redis, Horizon; nwidart with all 17 modules scaffolded and enabled; Pest arch tests; update CLAUDE.md, CODE-MAP, CONTEXT, SETUP-CLOUD, WORKFLOW (shared) | whole repo | – |
-| 2 | F19-02 CI workflow, Docker image to ghcr.io, and compose for the server (shared: `.github/`, `docker/`) | `.github/`, `docker/`, `Dockerfile`, `compose.yaml` | 01 |
+| 2 | F19-02 CI workflow, Docker image to ghcr.io, and compose for the server (shared: `.github/`, `deploy/`) | `.github/`, `deploy/`, `Dockerfile`, `docs/final/server-setup.md` | 01 |
 | 2 | F19-03 UI foundation: shadcn studio Pro, Hugeicons Pro, layouts, formatters (date, money, marks), Istilah client, form kit (shared: `resources/js/`) | `resources/js/`, `package.json` | 01 |
-| 2 | F19-04 Core kernel: audit log, settings store, files service with R2 copy, documents (Gotenberg, OpenSpout), terms | `app/Core/` | 01 |
+| 2 | F19-04 Core kernel: audit log, settings store, files service, documents (Gotenberg, OpenSpout), terms | `app/Core/` | 01 |
 | 3 | F19-05 Reference: fondasi-sync, `fondasi.lock`, importers for regions, postal codes, schools, catalogue, age presets, result rules, scoring tables, external records | `Modules/Reference`, `data/fondasi/` | 04 |
 | 3 | F19-06 Accounts: users, Fortify, 2FA, email verification, login links, platform admin, organizer members, championship roles, policies | `Modules/Accounts` | 03, 04 |
 | 4 | F19-07 Holder accounts: holder guard, school sign-up by NPSN, club sign-up and code, contacts, approval queue (K435), name proposals | `Modules/Schools`, `Modules/Clubs` | 05, 06 |
@@ -621,7 +622,7 @@ Rules:
 | 13 | F19-34 Race-day documents: programme book, start lists, judge sheets and photos, results book, Buku Lomba, Rekap UPP, final report, flyers | `Modules/RaceDay/Documents`, `Modules/Results/Documents` | 31, 32, 26 |
 | 13 | F19-35 Videotron and live results (polling), rotating board, ratios | `Modules/Display` | 26, 32 |
 | 13 | F19-36 Sheet scanning with AI | `Modules/Assistant/Scan` | 33, 21 |
-| 14 | F19-37 Backup and restore to R2, restore rehearsal guide | `docker/backup`, `docs/` | 02, 04 |
+| 14 | F19-37 Restore rehearsal and guide for the backups of K466 | `deploy/server/`, `docs/` | 02, 04 |
 | 14 | F19-38 Go-live: end-to-end rehearsal on staging with the imported Seri 2, checklist, owner sign-off | `docs/`, `tests/e2e` | all |
 
 Wave 1 runs alone. From wave 2 on, up to three tasks run in parallel. A task that finishes early lets the next wave's task with satisfied dependencies start, as long as it shares no files with a running task.

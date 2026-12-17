@@ -15,7 +15,7 @@ Every module can log changes, read typed settings, store files, generate PDFs an
 
 - [ ] `audit_logs` append-only (no UPDATE/DELETE grant) with an `Auditor` service and a model trait recording before/after values.
 - [ ] `settings` store per scope (platform, organizer, championship, series) with typed setting DTOs and cache invalidation.
-- [ ] `files` service: private and public disks on the server volume, WebP conversion and EXIF strip for images, SHA-256, signed download URLs, nightly R2 copy job (K441).
+- [ ] `files` service: private and public disks on the server volume, WebP conversion and EXIF strip for images, SHA-256, signed download URLs; files stay on the `storage` volume, which `deploy/server/backup.sh` backs up (K441, K466).
 - [ ] `documents` service: queued PDF from HTML through Gotenberg (K449) with F4 and A4 (K241), Excel through OpenSpout, download with expiry.
 - [ ] `terms` (Istilah, K273) with platform defaults and per-championship overrides, shared to Inertia.
 - [ ] Money value object in integer rupiah; championship context holder that is safe under Octane (scoped binding).
@@ -30,4 +30,4 @@ Feature tests cover an audited change, a setting round trip, an uploaded image c
 
 ## Notes
 
-Parallel with F19-02 and F19-03. At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+Parallel with F19-02 and F19-03. Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

@@ -1,0 +1,183 @@
+# The lintasan.org stack every server runs (docs/final/server-setup.md, K464).
+# Run on the server from /opt/apps/lintasan/<env> with:
+#   docker compose -p lintasan-<env> -f deploy/compose.yaml --env-file stack.env ...
+# stack.env (mode 600, never in git) sets APP_ENV, APP_PORT, APP_TAG, APP_KEY, DB_PASSWORD,
+# REDIS_PASSWORD and the rest (deploy/stack.env.example). deploy/server/deploy.sh is the usual way in.
+# On sigrak-1 this file never uses host networking or namespaces, `privileged`, `cap_add`, `devices`,
+# the Docker socket, SIGRAK's volumes, networks or paths, or a name starting with `sigrak-` (K464).
+
+name: lintasan-${APP_ENV:?APP_ENV is not set}
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: '10m', max-file: '5' }
+
+x-app: &app
+  image: ghcr.io/arumiforge/lintasan:${APP_TAG:?APP_TAG is not set}
+  restart: unless-stopped
+  env_file: ../stack.env
+  environment: &app-environment
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: '5432'
+    DB_DATABASE: lintasan
+    DB_USERNAME: lintasan
+    REDIS_HOST: redis
+    REDIS_CACHE_HOST: redis-cache
+    QUEUE_CONNECTION: redis
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    GOTENBERG_URL: http://gotenberg:3000
+    SENTRY_ENVIRONMENT: ${APP_ENV}
+    SENTRY_RELEASE: ${APP_TAG}
+    TZ: Asia/Jakarta
+  read_only: true
+  tmpfs:
+    - /tmp
+    - /app/bootstrap/cache:mode=1777
+    - /app/storage/framework:mode=1777
+    - /app/storage/logs:mode=1777 # Octane keeps its server state here; app logs go to stderr
+  volumes:
+    - storage:/app/storage/app # uploads; backed up by deploy/server/backup.sh
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    redis-cache: { condition: service_healthy }
+  logging: *logging
+
+services:
+  web:
+    <<: *app
+    command: ['web']
+    environment:
+      <<: *app-environment
+      OCTANE_WORKERS: ${WEB_WORKERS:-2}
+    ports:
+      - '127.0.0.1:${APP_PORT:?APP_PORT is not set}:8000' # from /opt/apps/PORTS; cloudflared forwards to it
+    stop_grace_period: 20s
+    deploy:
+      resources:
+        limits: { memory: '${WEB_MEMORY:-768M}' } # no CPU limit, default weight: users first (K465)
+        reservations: { memory: 256M }
+
+  horizon:
+    <<: *app
+    command: ['horizon']
+    environment:
+      <<: *app-environment
+      HORIZON_MAX_PROCESSES: ${HORIZON_PROCESSES:-2}
+    healthcheck:
+      test: ['CMD-SHELL', 'php artisan horizon:status | grep -q running']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 60s # lets running jobs finish
+    cpu_shares: 512 # background: half the weight of web, yields when users are busy (K465)
+    deploy:
+      resources:
+        limits: { cpus: '${HORIZON_CPUS:-2}', memory: '${HORIZON_MEMORY:-768M}' }
+        reservations: { memory: 192M }
+
+  scheduler:
+    <<: *app
+    command: ['scheduler']
+    healthcheck:
+      test: ['CMD-SHELL', 'pgrep -f schedule:work >/dev/null']
+      interval: 30s
+      start_period: 30s
+    cpu_shares: 512
+    deploy:
+      resources:
+        limits: { cpus: '0.5', memory: 256M }
+
+  migrate: # one-off: deploy.sh runs it with `run --rm`
+    <<: *app
+    command: ['migrate']
+    restart: 'no'
+    healthcheck: { disable: true }
+    profiles: [tools]
+
+  db:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lintasan
+      POSTGRES_USER: lintasan
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
+      TZ: Asia/Jakarta
+    command: ['postgres', '-c', 'shared_buffers=${DB_SHARED_BUFFERS:-256MB}', '-c', 'max_connections=60']
+    volumes: [db:/var/lib/postgresql]
+    shm_size: 128m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U lintasan -d lintasan']
+      interval: 10s
+      retries: 10
+      start_period: 30s
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits: { memory: '${DB_MEMORY:-1G}' } # no CPU limit (K465)
+        reservations: { memory: 384M }
+    logging: *logging
+
+  redis: # queues and sessions: persistent, never evicts
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    restart: unless-stopped
+    command: ['redis-server', '--requirepass', '${REDIS_PASSWORD:?REDIS_PASSWORD is not set}', '--appendonly', 'yes', '--maxmemory', '192mb', '--maxmemory-policy', 'noeviction']
+    volumes: [redis:/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG']
+      interval: 10s
+    environment: { REDIS_PASSWORD: '${REDIS_PASSWORD}' }
+    deploy:
+      resources:
+        limits: { memory: 256M }
+    logging: *logging
+
+  redis-cache: # cache only: no persistence, evicts the least used keys
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    restart: unless-stopped
+    command: ['redis-server', '--requirepass', '${REDIS_PASSWORD:?REDIS_PASSWORD is not set}', '--save', '', '--appendonly', 'no', '--maxmemory', '128mb', '--maxmemory-policy', 'allkeys-lru']
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG']
+      interval: 10s
+    environment: { REDIS_PASSWORD: '${REDIS_PASSWORD}' }
+    deploy:
+      resources:
+        limits: { memory: 160M }
+    logging: *logging
+
+  gotenberg: # HTML to PDF with headless Chromium (K449); reachable only inside this stack
+    image: gotenberg/gotenberg:8@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    restart: unless-stopped
+    command:
+      - gotenberg
+      - --api-timeout=120s
+      - --libreoffice-disable-routes=true
+      - --webhook-disable=true
+      - --log-format=json
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/gotenberg
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:3000/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    cpu_shares: 512 # renders PDFs for jobs: background like horizon (K465)
+    deploy:
+      resources:
+        limits: { cpus: '${GOTENBERG_CPUS:-1}', memory: '${GOTENBERG_MEMORY:-1G}' }
+    logging: *logging
+
+volumes:
+  storage:
+  db:
+  redis:

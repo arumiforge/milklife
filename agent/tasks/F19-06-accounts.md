@@ -29,4 +29,4 @@ Tests prove each role from the table in design section 7 can and cannot reach it
 
 ## Notes
 
-Holder (school/club) auth is F19-07, not here. At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+Holder (school/club) auth is F19-07, not here. Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

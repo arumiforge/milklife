@@ -30,4 +30,4 @@ The Seri 2 rule set from F19-10 accepts valid entries, rejects each invalid case
 
 ## Notes
 
-Invoice amounts appear after F19-16; until then `EntryChanged` has no listener. At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+Invoice amounts appear after F19-16; until then `EntryChanged` has no listener. Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

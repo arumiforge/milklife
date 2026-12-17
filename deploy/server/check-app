@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Read-only check of lintasan.org, shown by the server's check.sh under "App: lintasan".
+# Contract: read-only; prints [ok]/[--]/[!!] lines and NEXT: steps; exit 0 when fine; under 120 s.
+# Linked once: sudo ln -s /opt/apps/lintasan/src/deploy/server/check-app /opt/apps/lintasan/check-app
+set -uo pipefail
+APP=lintasan
+ROOT="${APPS_ROOT:-/opt/apps}/$APP"
+rc=0
+for env in staging production; do
+  [ -d "$ROOT/$env" ] || continue
+  project="$APP-$env"
+  unhealthy="$(docker ps --filter "label=com.docker.compose.project=$project" --filter health=unhealthy -q | wc -l)"
+  running="$(docker ps --filter "label=com.docker.compose.project=$project" --filter status=running -q | wc -l)"
+  if [ "$running" -eq 0 ]; then
+    echo "  [!!] $env: no container running"; rc=1
+    echo "NEXT: sudo $ROOT/src/deploy/server/deploy.sh $env \$(sudo sed -n 's/^APP_TAG=//p' $ROOT/$env/stack.env)"
+  elif [ "$unhealthy" -gt 0 ]; then
+    echo "  [!!] $env: $unhealthy unhealthy container(s)"; rc=1
+    echo "NEXT: docker ps --filter label=com.docker.compose.project=$project"
+  else
+    echo "  [ok] $env: $running container(s) running and healthy"
+  fi
+  port="$(sed -n 's/^APP_PORT=//p' "$ROOT/$env/stack.env" 2>/dev/null)"
+  if [ -n "$port" ] && curl -fsS -m 5 -o /dev/null "http://127.0.0.1:$port/up"; then
+    echo "  [ok] $env: /up answers on 127.0.0.1:$port"
+  else
+    echo "  [!!] $env: /up does not answer"; rc=1
+  fi
+  if [ -n "$(find "$ROOT/$env/backups" -type f -name 'db-*.dump' -mtime -2 2>/dev/null | head -n 1)" ]; then
+    echo "  [ok] $env: database backup from the last 2 days"
+  else
+    echo "  [--] $env: no database backup from the last 2 days"
+    echo "NEXT: sudo $ROOT/$env/deploy/server/backup.sh $env"
+    [ "$env" = production ] && rc=1
+  fi
+done
+exit "$rc"

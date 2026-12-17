@@ -27,4 +27,4 @@ Recaps on seeded data match counts computed in the test.
 
 ## Notes
 
-Reads Registration and Payments only through their contracts. At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+Reads Registration and Payments only through their contracts. Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

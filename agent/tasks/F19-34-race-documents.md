@@ -26,4 +26,4 @@ Each document renders for a seeded series and matches the old layout rules liste
 
 ## Notes
 
-Compare with K274, K277, K290, K295, K298, K357, K358, K361, K362, K375, K385, K405, K412. At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+Compare with K274, K277, K290, K295, K298, K357, K358, K361, K362, K375, K385, K405, K412. Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

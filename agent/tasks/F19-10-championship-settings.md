@@ -29,4 +29,4 @@ A series configured like MilkLife Seri 2 (KU by level and birth year, team event
 
 ## Notes
 
-Platform admin links custom events to catalogue events (K446) here. At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+Platform admin links custom events to catalogue events (K446) here. Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

@@ -29,4 +29,4 @@ A test notification reaches the bell, a fake SMTP, the log WhatsApp driver, and 
 
 ## Notes
 
-Fonnte token comes from the environment (request_credential only for a live test). At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+Fonnte token comes from the environment (request_credential only for a live test). Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).
