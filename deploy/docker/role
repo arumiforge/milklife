@@ -1,14 +1,11 @@
 #!/bin/sh
-# Entry point of the image: caches config from the real environment, then starts the role.
+# Entry point of the image: builds Laravel's caches from the real environment, then starts the role.
 set -eu
 role="${1:-web}"
 # bootstrap/cache and storage/framework are tmpfs (read-only image): rebuild caches on each start.
 mkdir -p storage/framework/views storage/framework/cache storage/framework/sessions
-# Not `optimize`: its view:cache fails while modules have no resources/views folder; Blade compiles
-# views on first use into the tmpfs instead.
-php artisan config:cache --no-interaction >/dev/null
-php artisan event:cache --no-interaction >/dev/null
-php artisan route:cache --no-interaction >/dev/null
+# Config, events, routes, and Blade views.
+php artisan optimize --no-interaction >/dev/null
 
 case "$role" in
   web)
