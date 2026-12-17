@@ -21,7 +21,7 @@ English for everything in the repo except what users see (UI, messages, emails, 
 ## Git
 
 - `main` is always deployable; every change goes through a PR, squash-merged by the coordinator (K46, K126) with an explicit commit message.
-- Branches `feat/<ID>-<slug>`, `fix/<slug>`, `docs/<slug>`, `chore/<slug>`, `ci/<slug>`. Commit `<type>(<scope>): <summary>`, type `feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `test`; only the GitHub noreply address is the author, so web and API squash merges need GitHub's "Keep my email addresses private" setting on. No hook or CI checks authors or AI attribution (K463): follow the rule yourself. A cloud session's proxy appends a footer to every PR body it saves; write the body without it, read the saved body back, and if the footer is there, tell the owner, who removes it by hand before the merge.
+- Branches `feat/<ID>-<slug>`, `fix/<slug>`, `docs/<slug>`, `chore/<slug>`, `ci/<slug>`. Commit `<type>(<scope>): <summary>`, type `feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `test`; the only author is `Arumi Studios <arumiforge@gmail.com>`, which web and API merges use too (K468). No hook or CI checks authors or AI attribution (K463): follow the rule yourself. A cloud session's proxy appends a footer to every PR body it saves; write the body without it, read the saved body back, and if the footer is there, tell the owner, who removes it by hand before the merge.
 - Built assets (`public/build`) are not committed: run `pnpm install && pnpm run build` after checkout and rebase (K460).
 
 ## Parallel work (K212, K213)

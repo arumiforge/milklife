@@ -42,7 +42,7 @@ Berlaku untuk sistem baru; aturan di bagian lain berkas ini menjelaskan sistem l
 
 ## Proses dan repo
 
-- Satu-satunya penulis commit Arumi Studios (`226232558+arumiforge@users.noreply.github.com`), tanpa atribusi alat AI di commit, PR, kode, dan dokumen (K13); tidak ada hook atau CI yang memeriksa, footer AI yang ditambahkan proxy ke badan PR dihapus pemilik secara manual (K463); Conventional Commits in English (`feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `test`) and branches `feat/`, `fix/`, `docs/`, `chore/`, `ci/` (K452). Cabang utama `main` (K14).
+- The only commit author is Arumi Studios (`arumiforge@gmail.com`, K468), with no AI tool attribution in commits, PRs, code, or docs (K13); no hook or CI checks this, and the owner removes by hand the AI footer the proxy adds to PR bodies (K463); Conventional Commits in English (`feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `test`) and branches `feat/`, `fix/`, `docs/`, `chore/`, `ci/` (K452). Main branch `main` (K14).
 - Repo privat, lisensi hak milik di `LICENSE` (K29, K138). Data siswa, foto unggahan, cadangan, `.env`, dan rahasia tetap tidak masuk git.
 - GitHub CI runs every check on each PR and push to `main` (K46): `composer lint`, `composer test` (Pest in parallel on PostgreSQL 18 `lintasan_uji`), `pnpm run lint`, `pnpm run typecheck`, `pnpm test`, `pnpm run build`; before a PR an agent runs only the affected tests (K213, K418, K460).
 - Sesi cloud disiapkan Setup script lingkungan MILKLIFE; agen tidak memasang ulang (K62). Sejak 17 Desember 2026 skrip memasang stack baru: PHP 8.5, Node 26, PostgreSQL 18 (`lintasan_uji`), Redis, dan bagian repo hanya bila `artisan` ada; stack lama tidak dipasang (K430). Isi skrip: `agent/SETUP-CLOUD.md`.

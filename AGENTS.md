@@ -50,6 +50,6 @@ Berlaku untuk semua tugas **G10** (K153). Brief G9 lama bergaya 3D lembut dan su
 
 ## Commit
 
-- Penulis commit **Arumi Studios** `<226232558+arumiforge@users.noreply.github.com>`: `git config user.name "Arumi Studios"` dan `git config user.email "226232558+arumiforge@users.noreply.github.com"`.
+- Penulis commit **Arumi Studios** `<arumiforge@gmail.com>`: `git config user.name "Arumi Studios"` dan `git config user.email "arumiforge@gmail.com"`.
 - **Tanpa atribusi alat AI** di mana pun: tanpa `Co-Authored-By`, tautan sesi, atau tulisan "Generated with …" di commit, PR, berkas, dan metadata gambar.
 - Pesan commit berbahasa Indonesia: `desain(<ID>): <ringkasan>`.
