@@ -28,4 +28,4 @@ Publishing then withdrawing a record-breaking result restores the previous recor
 
 ## Notes
 
-At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

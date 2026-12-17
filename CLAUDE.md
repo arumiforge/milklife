@@ -10,7 +10,7 @@ lintasan.org athletics platform (Laravel 13, Inertia React TS, nwidart modules, 
 - Record owner decisions in `agent/DECISIONS.md` the same day; when a rule changes, replace its line in `agent/RULES.md` in the same PR.
 - Never change files in `sumber/`.
 - Task status lives only in `agent/PROGRESS.md`, written by the coordinator.
-- Token budget (K416): at most 250k tokens of context per session and 200k per task; past that, push the branch and continue in a new session.
+- Token budget (K463): the coordinator session stays under 200k tokens (auto-compact at 200k) and each sub-agent run under 150k. At about 160k (sub-agents: 120k) with more than a small step left, commit, push, and hand over a short starter prompt (done, left, files to read). Sub-agents run on the coordinator's model at high effort or more; read files by excerpt.
 - One task, one PR. Before the PR: rebase on `origin/main`, `composer lint`, `pnpm run lint`, `pnpm run typecheck`, `pnpm run build`, affected tests (K213). pnpm only, never `package-lock.json` (K460).
 
 ## Read when needed

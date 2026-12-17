@@ -28,4 +28,4 @@ A round entered from a sheet, approved, and published shows on the public result
 
 ## Notes
 
-Heats come from a simple manual heat list until F19-29. At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+Heats come from a simple manual heat list until F19-29. Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

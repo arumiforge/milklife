@@ -9,21 +9,22 @@
 
 ## Goal
 
-Database and files are copied to R2 every night, and a restore has been rehearsed (K174, K187, K441). Design: `docs/final/lintasan-design.md`.
+A restore of the backups made by `deploy/server/backup.sh` (K466) has been rehearsed and is written down (K174, K187, K441). Narrowed by K466: the backup itself (daily database dump, files and `stack.env`, 7 days on the server, restic copy to lintasan's own bucket with 14 daily, 8 weekly and 12 monthly snapshots) came with F19-02. Design: `docs/final/lintasan-design.md`.
 
 ## Results
 
-- [ ] Nightly `pg_dump` and files sync to R2, 14 daily copies kept.
-- [ ] Restore command and guide in `docs/final/server-setup.md`.
+- [ ] A restore script or documented commands for both sources: a local dump in `production/backups/` and a restic snapshot from the bucket (database into a scratch database, files into a scratch folder).
+- [ ] Restore guide in `docs/final/server-setup.md`, including what to do when the server is lost.
+- [ ] `check-app` or the guide shows the date of the last restic snapshot.
 
 ## Files and tests
 
-`docker/backup`, `docs/final/server-setup.md`. Tests: Script test in CI with a local S3-compatible fake. Task status is kept only in `agent/PROGRESS.md`.
+`deploy/server/`, `docs/final/server-setup.md`. Tests: a CI or local script test with a local S3-compatible fake (restic to the fake bucket, then restore). Task status is kept only in `agent/PROGRESS.md`.
 
 ## Done when
 
-A restore from the fake bucket brings back the database and files.
+A restore from the fake bucket brings back the database and files, and the owner has rehearsed one restore on the server.
 
 ## Notes
 
-At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

@@ -21,7 +21,7 @@ English for everything in the repo except what users see (UI, messages, emails, 
 ## Git
 
 - `main` is always deployable; every change goes through a PR, squash-merged by the coordinator (K46, K126) with an explicit commit message.
-- Branches `feat/<ID>-<slug>`, `fix/<slug>`, `docs/<slug>`, `chore/<slug>`, `ci/<slug>`. Commit `<type>(<scope>): <summary>`, type `feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `test`; CI `commit-policy.yml` checks authors (K452).
+- Branches `feat/<ID>-<slug>`, `fix/<slug>`, `docs/<slug>`, `chore/<slug>`, `ci/<slug>`. Commit `<type>(<scope>): <summary>`, type `feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `test`; only the GitHub noreply address is the author, so web and API squash merges need GitHub's "Keep my email addresses private" setting on. No hook or CI checks authors or AI attribution (K463): follow the rule yourself. A cloud session's proxy appends a footer to every PR body it saves; write the body without it, read the saved body back, and if the footer is there, tell the owner, who removes it by hand before the merge.
 - Built assets (`public/build`) are not committed: run `pnpm install && pnpm run build` after checkout and rebase (K460).
 
 ## Parallel work (K212, K213)
@@ -32,7 +32,7 @@ English for everything in the repo except what users see (UI, messages, emails, 
 4. Merge when CI is green and there is no conflict; being behind `main` is fine. A stacked chain may be merged in order when each head's tree equals a tree CI tested green. If `main` turns red, fix forward in the next PR.
 5. Wait for CI with one background script, not by hand.
 6. Tests must not hard-code counts that every PR changes; derive them from the source.
-7. Context (K416): at most 250k tokens per session, 200k per task; past that, push the branch and continue in a new session.
+7. Context (K463, replaces K416): the coordinator session stays under 200k tokens (`.claude/settings.json` auto-compacts at 200k); each sub-agent run stays under 150k, with a brief sized to fit. At about 160k (sub-agents: 120k) with more than a small step left: commit, push, and hand over a short starter prompt (what is done, what is left, which files to read). Sub-agents run on the coordinator's model at high effort or more; read files by excerpt (search, line ranges) and give heavy reading to sub-agents that return conclusions only.
 8. One session, one task (K279, K282): work until the PR is green, update only its PROGRESS line, merge if the owner asks; on request, print the next prompt from PROGRESS.
 
 ## Tests

@@ -1,0 +1,5 @@
+# Accepted findings (K467). Each line expires; after the date Trivy fails again.
+# golang.org/x/net v0.63.0 inside /usr/local/bin/frankenphp of dunglas/frankenphp:1-php8.5-alpine
+# (the newest digest on 17 December 2026). Remove both lines when the base image is bumped to a fixed build.
+CVE-2026-97044 exp:2027-01-31
+CVE-2026-97047 exp:2027-01-31

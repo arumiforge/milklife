@@ -29,4 +29,4 @@ A full import of all seven sets succeeds in the cloud environment, a second run 
 
 ## Notes
 
-Data contains no personal data (Fondasi F-003). At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+Data contains no personal data (Fondasi F-003). Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

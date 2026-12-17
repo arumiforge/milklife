@@ -30,4 +30,4 @@ Domain tests cover each rule above with worked examples, including Trilomba and 
 
 ## Notes
 
-No UI in this task. At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+No UI in this task. Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

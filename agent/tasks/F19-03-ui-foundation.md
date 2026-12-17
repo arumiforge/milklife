@@ -30,4 +30,4 @@ A demo page per layout renders at 360, 1024, and 1280 px without horizontal scro
 
 ## Notes
 
-UI text Indonesian with the `bahasa-indonesia-plain` skill; identifiers English. At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+UI text Indonesian with the `bahasa-indonesia-plain` skill; identifiers English. Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

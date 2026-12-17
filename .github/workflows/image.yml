@@ -1,0 +1,112 @@
+# Image for lintasan.org (docs/final/server-setup.md, K464). Push to main: build, scan, push.
+# Pull request: build and scan only. Weekly: rebuild and rescan, no push. No deploy: the owner
+# deploys by hand on the server with deploy/server/deploy.sh (K419).
+
+name: Image
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '41 20 * * 0' # Mondays 03:41 WIB
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    name: Build, scan, push
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Image name and tag
+        id: meta
+        run: |
+          set -euo pipefail
+          image=ghcr.io/arumiforge/lintasan # the image name is fixed; the repository name differs (K464)
+          short="${GITHUB_SHA:0:12}"
+          push=false
+          [ "$GITHUB_EVENT_NAME" = push ] && push=true
+          {
+            echo "image=$image"
+            echo "short=$short"
+            echo "push=$push"
+            echo "created=$(git show -s --format=%cI HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          load: true # into the runner's Docker for the scan; pushed only after it passes
+          push: false
+          provenance: false
+          tags: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.short }}
+          build-args: |
+            APP_REVISION=${{ github.sha }}
+          # Empty until F19-03 adds Hugeicons Pro; the Dockerfile treats the secret as optional.
+          secrets: |
+            hugeicons_pro_token=${{ secrets.HUGEICONS_PRO_TOKEN }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ steps.meta.outputs.created }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Save the image for the scan
+        run: |
+          mkdir -p .scan
+          docker save -o .scan/image.tar "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.short }}"
+
+      # Fails on HIGH or CRITICAL findings that have a fix, except the dated entries in .trivyignore (K467).
+      # The report stays in this log.
+      - name: Trivy
+        uses: docker://ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+        with:
+          args: image --input /github/workspace/.scan/image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /github/workspace/.trivyignore --exit-code 1 --no-progress --table-mode detailed
+
+      - name: Log in to GHCR
+        if: steps.meta.outputs.push == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push
+        if: steps.meta.outputs.push == 'true'
+        run: docker push --quiet "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.short }}"
+
+      - name: Summary
+        if: steps.meta.outputs.push == 'true'
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          SHORT: ${{ steps.meta.outputs.short }}
+        run: |
+          {
+            echo "## Image $IMAGE:$SHORT"
+            echo
+            echo "Deploy by hand on the server (staging first, once it exists, K419):"
+            echo
+            echo '```bash'
+            echo "sudo /opt/apps/lintasan/src/deploy/server/deploy.sh production $SHORT"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

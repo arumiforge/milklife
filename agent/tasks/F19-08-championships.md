@@ -29,4 +29,4 @@ An organizer admin creates a championship and a series, and `<slug>.lintasan.org
 
 ## Notes
 
-F19-10 adds settings in the same module; keep files apart (`Structure` vs `Settings` folders). At most 200k tokens (K416); one PR; English code and docs, Indonesian UI text (K431).
+F19-10 adds settings in the same module; keep files apart (`Structure` vs `Settings` folders). Token budget K463 (session 200k, sub-agent run 150k); one PR; English code and docs, Indonesian UI text (K431).

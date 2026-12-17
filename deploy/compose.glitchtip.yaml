@@ -1,0 +1,21 @@
+# Off by default (K466 item 3). Joins web, horizon and scheduler to the internal network
+# lintasan-ops-ingest that only this app and SIGRAK's glitchtip-ingest proxy share. The proxy passes only
+# POST /api/<id>/envelope/ and /store/ to http://glitchtip:8000, so errors never leave the server and this
+# app never reaches GlitchTip's login or API. Never join any sigrak-* network.
+#
+# Turn on (docs/final/server-setup.md, "Monitoring"; nothing changes in SIGRAK's repository):
+#   1. per SIGRAK's docs/server/aplikasi-lain.md: add lintasan to OPS_APPS in /opt/apps/sigrak/ops/stack.env,
+#      run `sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps` (it makes the network) and add
+#      the app to /opt/apps/sigrak/ops/compose.apps.yaml
+#   2. in stack.env: GLITCHTIP_INGEST=1 and SENTRY_LARAVEL_DSN=http://<key>@glitchtip:8000/<project id>
+#   3. deploy again; deploy/server/deploy.sh adds this file when GLITCHTIP_INGEST=1.
+
+services:
+  web: { networks: [default, ops-ingest] }
+  horizon: { networks: [default, ops-ingest] }
+  scheduler: { networks: [default, ops-ingest] }
+
+networks:
+  ops-ingest:
+    name: lintasan-ops-ingest
+    external: true

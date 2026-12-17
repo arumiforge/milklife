@@ -96,8 +96,12 @@ return [
     |
     */
 
+    // A long wait raises LongWaitDetected per queue: deadline jobs on `high` must not wait, bulk work
+    // on `low` may (K465).
     'waits' => [
+        'redis:high' => 60,
         'redis:default' => 60,
+        'redis:low' => 900,
     ],
 
     /*
@@ -196,10 +200,25 @@ return [
     |
     */
 
+    // Queues (K465): `high` for jobs with a deadline (reminders, notifications, payments) on its own
+    // supervisor, so it never waits behind `low` (exports, imports, reports). Every job sets
+    // $timeout, $tries and $backoff.
     'defaults' => [
+        'supervisor-high' => [
+            'connection' => 'redis',
+            'queue' => ['high'],
+            'balance' => false,
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 60,
+            'nice' => 0,
+        ],
         'supervisor-1' => [
             'connection' => 'redis',
-            'queue' => ['default'],
+            'queue' => ['default', 'low'],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 1,
@@ -213,9 +232,19 @@ return [
     ],
 
     'environments' => [
+        // A fixed number from the env, sized to the horizon container's CPU limit (K465);
+        // auto-balancing spreads these processes over `default` and `low`. `high` keeps one process.
         'production' => [
             'supervisor-1' => [
-                'maxProcesses' => 10,
+                'maxProcesses' => (int) env('HORIZON_MAX_PROCESSES', 2),
+                'balanceMaxShift' => 1,
+                'balanceCooldown' => 3,
+            ],
+        ],
+
+        'staging' => [
+            'supervisor-1' => [
+                'maxProcesses' => (int) env('HORIZON_MAX_PROCESSES', 2),
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],

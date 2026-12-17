@@ -19,6 +19,14 @@ Where code lives in the Laravel rewrite (Tahap 19, design `docs/final/lintasan-d
 | `routes/web.php` | App routes (`/` → `Welcome`); `/up` health check in `bootstrap/app.php`. |
 | `tests/Arch/` | Pest arch tests (below). |
 | `tests/e2e/` | Playwright specs. |
+| `config/sentry.php`, `app/Core/ErrorReporting/ScrubPersonalData.php` | Error events to GlitchTip; empty DSN means off; personal data fixed off and filtered in `before_send` (K466). |
+| `config/horizon.php` | Queues `high`, `default`, `low` and their supervisors (K465). |
+| `Dockerfile`, `.dockerignore` | One image for every role: FrankenPHP + Octane, read-only, non-root (K461, K464). |
+| `deploy/compose.yaml`, `deploy/compose.glitchtip.yaml` | Production and staging stack: web, horizon, scheduler, db, redis, redis-cache, gotenberg; resources per K465; GlitchTip overlay off until SIGRAK is ready (K466). |
+| `deploy/docker/` | `role` entrypoint (`web`, `horizon`, `scheduler`, `migrate`) and `php.ini`. |
+| `deploy/server/` | `deploy.sh` (deploy, rollback), `backup.sh` (restic, K466), `check-app`; copied to the server. |
+| `deploy/stack.env.example` | Every server setting with comments; the real `stack.env` stays on the server (mode 600). |
+| `docs/final/server-setup.md` | Server guide (Version A on sigrak-1, K464). |
 
 ## Modules
 
@@ -56,7 +64,8 @@ Each module has:
 - A module may use another module only through its `Contracts` and `Events`; never its `Models`, `Http`, `Providers`, `Database`, `Actions`, `Services`, `Repositories`, `Jobs`, `Listeners`, or `Policies`. `app/` never uses `Modules`.
 - Migration order across modules follows the filename timestamp, not module priority. The coordinator gives each task its timestamps up front (K212).
 - Every PHP file declares `strict_types`; no `dd`, `dump`, `ray`, `var_dump`, `die`, `exit`; no static mutable properties (Octane worker mode).
-- Async and multi-core (K462): Octane runs one worker per core; independent slow I/O in a request may use `Concurrency::run` or `Octane::concurrently`; longer work goes to queued, idempotent jobs (Horizon balances processes up to the core count).
+- Async (K462, workers K465): Octane runs a fixed number of workers (`WEB_WORKERS`); independent slow I/O in a request may use `Concurrency::run` or `Octane::concurrently`; longer work goes to queued, idempotent jobs that set `$timeout`, `$tries`, and `$backoff`. Queues by deadline: `high` (one fixed process, wait 60 s), `default` (60 s), `low` (900 s) in `config/horizon.php`.
+- Error events: never put a name or ID number in an exception message; `ScrubPersonalData` filters the rest (K466).
 
 ## Tests and checks
 
@@ -80,4 +89,4 @@ Arch tests (`tests/Arch/`):
 | `ModuleBoundariesTest.php` | 17 modules enabled, no module uses another's internals, `module.json` fields, entry providers extend the core module provider. |
 | `NoStaticStateTest.php` | No `static $property` in `app/` or `Modules/` (token scan). |
 
-CI: `.github/workflows/ci.yml` (jobs `php` and `js`; F19-02 adds e2e and Docker).
+CI: `.github/workflows/ci.yml` (jobs `secrets`, `lint`, `test-php`, `test-js`, `e2e`, `fondasi`) on every PR; `.github/workflows/image.yml` builds, scans (Trivy), and pushes `ghcr.io/arumiforge/lintasan:<12-char commit>` on `main` (K461, K464).

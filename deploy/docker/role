@@ -1,0 +1,19 @@
+#!/bin/sh
+# Entry point of the image: builds Laravel's caches from the real environment, then starts the role.
+set -eu
+role="${1:-web}"
+# bootstrap/cache and storage/framework are tmpfs (read-only image): rebuild caches on each start.
+mkdir -p storage/framework/views storage/framework/cache storage/framework/sessions
+# Config, events, routes, and Blade views.
+php artisan optimize --no-interaction >/dev/null
+
+case "$role" in
+  web)
+    # A fixed worker count from the env, about the CPU limit of the web container (K465).
+    exec php artisan octane:frankenphp --host=0.0.0.0 --port=8000 \
+      --workers="${OCTANE_WORKERS:-2}" --max-requests="${OCTANE_MAX_REQUESTS:-500}" ;;
+  horizon)   exec php artisan horizon ;;
+  scheduler) exec php artisan schedule:work ;;
+  migrate)   exec php artisan migrate --force --no-interaction ;;
+  *)         exec "$@" ;;
+esac
