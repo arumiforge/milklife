@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 17 Desember 2026 (wawancara rewrite lintasan.org K417–K429; sisa Tahap 18 dibatalkan)
+Diperbarui: 17 Desember 2026 (wawancara rewrite lintasan.org K417–K429; sisa Tahap 18 dibatalkan; lingkungan cloud stack baru K430)
 
 Lomba Seri 2 9–12 Desember 2026 (K186) sudah selesai; Mode arsip menyala (K410). Tahap 18 dikerjakan biasa, bukan lagi pengecualian K260 (K411).
 
@@ -27,16 +27,38 @@ Sesi 1, audit Fondasi:
 Lanjutkan repo arumiforge/milklife. Lampirkan arumiforge/fondasi (add_repo), baca CLAUDE.md dan docs/adopting.md di sana, lalu jalankan skill fondasi-adopt untuk repo ini dengan memperhatikan rewrite K417–K429 di agent/KEPUTUSAN.md: audit terhadap Fondasi untuk stack baru, laporkan, wawancarai saya untuk tiap butir, catat keputusan sebagai K di agent/KEPUTUSAN.md. Jangan ubah kode aplikasi. Batas konteks K416. Satu PR, bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI.
 ```
 
-Sesi 2, rancangan:
+Sesi 2, rancangan (sesi pembuka perombakan):
 
 ```
-Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, K417–K429 di agent/KEPUTUSAN.md, agent/ATURAN.md, dan dokumen/final/rancangan-web-pendaftaran.md. Tulis rancangan platform lintasan.org di dokumen/draf/rancangan-lintasan.md: modul nwidart, skema data PostgreSQL (profil atlet unik NISN/NIK, sekolah dari data Fondasi, klub, penyelenggara, kejuaraan > tahun > seri, pendaftaran, pembayaran, hasil, rekor, ranking), peran, alur utama, impor data lama, dan pembagian tahap serta tugas. Wawancarai saya untuk hal yang belum diputuskan dan catat sebagai K. Jangan hapus kode lama. Batas konteks K416. Satu PR, bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI.
+Lanjutkan repo arumiforge/milklife: perombakan menjadi platform atletik lintasan.org (Tahap 19). Sesi ini menulis rancangan, belum menulis kode aplikasi dan belum menghapus kode lama (K429).
+
+Baca dulu, hemat token (grep dan baca bagian yang perlu saja):
+1. CLAUDE.md, agent/PROGRES.md, agent/ALUR-KERJA.md.
+2. K417–K430 di agent/KEPUTUSAN.md dan bagian "Sistem baru lintasan.org" di agent/ATURAN.md. Ini keputusan pemilik yang mengikat.
+3. Untuk perilaku sistem lama yang harus ada lagi (K426): agent/ATURAN.md bagian lain, dokumen/final/rancangan-web-pendaftaran.md, agent/PETA-KODE.md, app/Database/Migrations (skema lama untuk impor Seri 2, K424).
+4. Lampirkan arumiforge/fondasi (add_repo, baca saja): data/README.md dan manifest set sekolah, wilayah, kodepos, atletik-nomor, atletik-kelompok-umur, atletik-hasil, atletik-rekor (K428); docs/data.md untuk cara fondasi-sync.
+
+Tulis dokumen/draf/rancangan-lintasan.md (bahasa Indonesia, lugas) berisi:
+- Ringkasan produk dan pengguna: admin platform, penyelenggara dan peran per kejuaraan, sekolah (login NPSN), klub, publik (K420, K423).
+- Arsitektur: Laravel 13 + Inertia + React + TypeScript strict, Octane FrankenPHP worker mode, PostgreSQL 18, Redis, antrean (K418); daftar modul nwidart (misalnya Akun, Wilayah dan Sekolah, Klub, Atlet, Penyelenggara dan Kejuaraan, Pendaftaran, Pembayaran, Hari Lomba, Hasil, Performa dan Rekor, Konten dan Galeri, Asisten, Notifikasi, Impor) beserta batas dan kontrak antarmodul.
+- Skema data PostgreSQL per modul: profil atlet unik NISN/NIK dan penggabungan (K421), riwayat sekolah/klub dan pindah sekolah, satu induk per seri, kejuaraan > tahun > seri dengan pengaturan per kejuaraan (KU, biaya, BIB, bayar, sakelar Bukti dan Cek, wilayah peserta; K425), hasil dengan jenis waktu dan angin (K422), rekor dan ranking dengan tanda kejuaraan resmi, data rujukan Fondasi dan versinya.
+- Alur utama langkah demi langkah: daftar dan verifikasi akun, susun dan ubah pendaftaran sampai tutup, tagihan dan pembayaran (manual dan Midtrans), BIB, hari lomba, isi hasil di perangkat atau kertas, terbit hasil, profil dan ranking.
+- Impor data lama (K424): sumber, format, pencocokan dibantu sistem, keputusan admin; data siswa asli tidak masuk git.
+- Keamanan dan privasi: apa yang publik di profil (tanpa NISN, NIK, tanggal lahir lengkap), hak per peran, jejak audit.
+- Asisten AI banyak penyedia (OpenAI-compatible, Gemini, Claude; K426), notifikasi email/WA/web push/dalam aplikasi (K427).
+- UI: shadcn studio Pro dan Hugeicons Pro (K418), aturan bahasa UI dan skill bahasa-indonesia-plain.
+- Uji dan CI: Pest, Vitest, Playwright, Larastan, Pint, ESLint/Prettier; CI GitHub tanpa deploy, image dibangun di server (K419).
+- Pembagian tahap dan tugas: Tahap 19 kerangka dan CI lebih dulu, lalu urutan K426 (akun, profil, pendaftaran, pembayaran, impor dan hasil, kemudian hari lomba, videotron, asisten AI, galeri); tiap tugas cukup kecil untuk paling banyak 200 ribu token (K416), dengan berkas, ketergantungan, dan gelombang sejajar (paling banyak tiga, tanpa berkas yang sama).
+
+Selama menulis, wawancarai saya dengan AskUserQuestion untuk tiap hal yang belum diputuskan (paling banyak empat pertanyaan sekali, dengan pilihan yang disarankan). Catat tiap jawaban sebagai keputusan K baru di agent/KEPUTUSAN.md hari itu juga dan perbarui bagian "Sistem baru lintasan.org" di agent/ATURAN.md.
+
+Selesai bila rancangan lengkap dan saya menyetujuinya. Lalu buat berkas tugas Tahap 19 di agent/tugas/ (F19-xx), perbarui PROGRES (status dan prompt sesi kerangka), dan arsipkan Tahap 18 bila saya setuju (K384). Batas konteks K416: sesi paling banyak 250 ribu token; bila hampir lewat, dorong cabang dan tulis prompt lanjutan. Satu PR, judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI, gabungkan saat CI hijau.
 ```
 
 Sesi 3, kerangka dan CI (setelah rancangan disetujui):
 
 ```
-Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, K417–K429, dan rancangan yang disetujui. Hapus stack lama, pasang kerangka Laravel stabil terbaru + Inertia + React + Vite (TypeScript strict), PostgreSQL, Octane FrankenPHP worker mode, nwidart/laravel-modules, shadcn studio Pro dan Hugeicons Pro (lisensi di luar git), Pest, Vitest, Playwright, Larastan, Pint, ESLint + Prettier. Ganti .github/workflows dengan CI baru (lint, uji, bangun; tanpa deploy, K419) dan Dockerfile/compose untuk bangun di server. Perbarui CLAUDE.md, PETA-KODE, KONTEKS, SETUP-CLOUD. Batas konteks K416. Satu PR, bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI.
+Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRES.md, K417–K429, dan rancangan yang disetujui. Hapus stack lama, pasang kerangka Laravel stabil terbaru + Inertia + React + Vite (TypeScript strict), PostgreSQL, Octane FrankenPHP worker mode, nwidart/laravel-modules, shadcn studio Pro dan Hugeicons Pro (lisensi di luar git), Pest, Vitest, Playwright, Larastan, Pint, ESLint + Prettier. Lingkungan cloud MILKLIFE sudah memasang PHP 8.5, Node 26, PostgreSQL 18, dan Redis (K430, agent/SETUP-CLOUD.md); minta kunci shadcn studio Pro dan Hugeicons Pro lewat request_credential. Ganti .github/workflows dengan CI baru (lint, uji, bangun; tanpa deploy, K419) dan Dockerfile/compose untuk bangun di server. Perbarui CLAUDE.md, PETA-KODE, KONTEKS, SETUP-CLOUD. Batas konteks K416. Satu PR, bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI.
 ```
 
 ### Tahap 18 — Panel admin tertata (dihentikan, K417)
