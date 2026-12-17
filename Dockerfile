@@ -14,7 +14,7 @@ WORKDIR /src
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress --ignore-platform-reqs
 COPY . .
-# --no-scripts: the package manifest is built at start by `php artisan config:cache` (deploy/docker/role).
+# --no-scripts: the package manifest is built at start by `php artisan optimize` (deploy/docker/role).
 RUN composer dump-autoload --classmap-authoritative --no-dev --no-scripts
 
 # --- Frontend assets (Vite + pnpm at the version pinned in package.json, K460) --
