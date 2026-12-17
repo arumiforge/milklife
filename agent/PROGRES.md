@@ -1,6 +1,6 @@
 # Progres
 
-Diperbarui: 17 Desember 2026 (wawancara rewrite lintasan.org K417–K429; sisa Tahap 18 dibatalkan; lingkungan cloud stack baru K430)
+Diperbarui: 17 Desember 2026 (wawancara rewrite lintasan.org K417–K429; sisa Tahap 18 dibatalkan; lingkungan cloud stack baru K430; bahasa Inggris di repo K431)
 
 Lomba Seri 2 9–12 Desember 2026 (K186) sudah selesai; Mode arsip menyala (K410). Tahap 18 dikerjakan biasa, bukan lagi pengecualian K260 (K411).
 
@@ -12,6 +12,7 @@ Hasil wawancara 17 Desember 2026 (K417–K429): stack lama diganti Laravel + Ine
 
 | Urutan | Pekerjaan | Status | K |
 |---|---|---|---|
+| 0 | Rename files and folders to English (K431 item 4) | rencana | K431 |
 | 1 | Audit repo terhadap Fondasi (`fondasi-adopt`), wawancara butir yang diambil | rencana | K428 |
 | 2 | Rancangan sistem baru di `dokumen/draf/` (modul, skema data, peran, alur, tahapan dan tugas), disetujui pemilik | rencana | K429 |
 | 3 | Kerangka kode: hapus stack lama, pasang Laravel + Inertia React + modul, workflow CI baru (sesi sendiri) | menunggu 2 | K418, K419 |
@@ -19,7 +20,13 @@ Hasil wawancara 17 Desember 2026 (K417–K429): stack lama diganti Laravel + Ine
 
 ### Prompt sesi berikutnya
 
-Tiap prompt di satu sesi baru. Sesi 1 dan 2 boleh berjalan bersamaan; sesi 3 setelah rancangan disetujui.
+Each prompt in its own new session. Session 0 runs first; sessions 1 and 2 may then run together; session 3 after the design is approved. After session 0, read the agent file names in the prompts below with their English names (K431): DECISIONS, RULES, PROGRESS, CONTEXT, WORKFLOW, CODE-MAP, tasks/, archive/, docs/, design/. New docs and decisions are written in English (K431).
+
+Session 0, rename to English:
+
+```
+Continue repo arumiforge/milklife. Read CLAUDE.md, agent/PROGRES.md, and K431 in agent/KEPUTUSAN.md. Do K431 item 4 as one PR: rename the agent files and folders with git mv (KEPUTUSAN to DECISIONS, ATURAN to RULES, PROGRES to PROGRESS, KONTEKS to CONTEXT, ALUR-KERJA to WORKFLOW, PETA-KODE to CODE-MAP, agent/tugas to agent/tasks, agent/arsip to agent/archive, dokumen to docs with draf to drafts and templat to templates, desain to design with catatan to notes and referensi to references; sumber/ unchanged). Update every reference: CLAUDE.md, AGENTS.md, README.md, .claude/, links inside the docs, and the old code and tests that read these paths (grep app/, tests/, docker/, alat/, .github/; for example DokumenAgenTest, DokumenPdf, MarkdownSederhana, FaqBawaan, the flyer libraries, docker/compose.yaml). Do not translate the content of old docs. CI must stay green; the cloud setup no longer installs the old stack (K430), so run the affected old tests by hand only if MySQL and vendor/ are ready, otherwise rely on CI. Context limit K416. One PR, English, commit as Arumi Studios without AI attribution; merge when CI is green.
+```
 
 Sesi 1, audit Fondasi:
 
@@ -30,7 +37,7 @@ Lanjutkan repo arumiforge/milklife. Lampirkan arumiforge/fondasi (add_repo), bac
 Sesi 2, rancangan (sesi pembuka perombakan):
 
 ```
-Lanjutkan repo arumiforge/milklife: perombakan menjadi platform atletik lintasan.org (Tahap 19). Sesi ini menulis rancangan, belum menulis kode aplikasi dan belum menghapus kode lama (K429).
+Lanjutkan repo arumiforge/milklife (after session 0; use the English file names and write in English, K431): perombakan menjadi platform atletik lintasan.org (Tahap 19). Sesi ini menulis rancangan, belum menulis kode aplikasi dan belum menghapus kode lama (K429).
 
 Baca dulu, hemat token (grep dan baca bagian yang perlu saja):
 1. CLAUDE.md, agent/PROGRES.md, agent/ALUR-KERJA.md.
@@ -38,7 +45,7 @@ Baca dulu, hemat token (grep dan baca bagian yang perlu saja):
 3. Untuk perilaku sistem lama yang harus ada lagi (K426): agent/ATURAN.md bagian lain, dokumen/final/rancangan-web-pendaftaran.md, agent/PETA-KODE.md, app/Database/Migrations (skema lama untuk impor Seri 2, K424).
 4. Lampirkan arumiforge/fondasi (add_repo, baca saja): data/README.md dan manifest set sekolah, wilayah, kodepos, atletik-nomor, atletik-kelompok-umur, atletik-hasil, atletik-rekor (K428); docs/data.md untuk cara fondasi-sync.
 
-Tulis dokumen/draf/rancangan-lintasan.md (bahasa Indonesia, lugas) berisi:
+Write docs/drafts/lintasan-design.md in plain English (UI wording examples in Indonesian), containing:
 - Ringkasan produk dan pengguna: admin platform, penyelenggara dan peran per kejuaraan, sekolah (login NPSN), klub, publik (K420, K423).
 - Arsitektur: Laravel 13 + Inertia + React + TypeScript strict, Octane FrankenPHP worker mode, PostgreSQL 18, Redis, antrean (K418); daftar modul nwidart (misalnya Akun, Wilayah dan Sekolah, Klub, Atlet, Penyelenggara dan Kejuaraan, Pendaftaran, Pembayaran, Hari Lomba, Hasil, Performa dan Rekor, Konten dan Galeri, Asisten, Notifikasi, Impor) beserta batas dan kontrak antarmodul.
 - Skema data PostgreSQL per modul: profil atlet unik NISN/NIK dan penggabungan (K421), riwayat sekolah/klub dan pindah sekolah, satu induk per seri, kejuaraan > tahun > seri dengan pengaturan per kejuaraan (KU, biaya, BIB, bayar, sakelar Bukti dan Cek, wilayah peserta; K425), hasil dengan jenis waktu dan angin (K422), rekor dan ranking dengan tanda kejuaraan resmi, data rujukan Fondasi dan versinya.
