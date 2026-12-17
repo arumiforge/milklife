@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use App\Core\Modules\ModuleServiceProvider;
 
 /*
  * A module talks to another module only through its Contracts (interfaces and
@@ -53,3 +54,9 @@ it('has a module.json priority for every module', function (): void {
         expect($json)->toBeArray()->toHaveKey('priority')->toHaveKey('providers');
     }
 });
+
+foreach (moduleNames() as $module) {
+    arch("{$module} boots through the core module provider")
+        ->expect("Modules\\{$module}\\Providers\\{$module}ServiceProvider")
+        ->toExtend(ModuleServiceProvider::class);
+}

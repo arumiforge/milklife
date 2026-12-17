@@ -6,7 +6,7 @@ Where code lives in the Laravel rewrite (Tahap 19, design `docs/final/lintasan-d
 
 | Path | Holds |
 |---|---|
-| `app/Core/` | Shared kernel (no domain rules). `Registries/`: value objects and interfaces for menu items, dashboard cards, settings pages, and notification types; modules register into them from their service provider. F19-04 adds audit log, settings store, files, documents, and terms here. |
+| `app/Core/` | Shared kernel (no domain rules). `Modules/ModuleServiceProvider.php`: base of every module's entry provider; registers the module's Blade views only when `resources/views` exists, so `view:cache` and `optimize` work. `Registries/`: value objects and interfaces for menu items, dashboard cards, settings pages, and notification types; modules register into them from their service provider. F19-04 adds audit log, settings store, files, documents, and terms here. |
 | `app/Http/Middleware/HandleInertiaRequests.php` | Shared Inertia props (`app.name`). |
 | `app/Providers/` | `AppServiceProvider` (CarbonImmutable dates, strict models outside production), `HorizonServiceProvider` (gate closed until F19-06). |
 | `app/Models/User.php`, `database/migrations/0001_01_01_*` | Laravel defaults (users, cache, jobs); F19-06 moves users into `Modules/Accounts`. |
@@ -46,7 +46,7 @@ Priority (in `module.json`) orders provider boot; lower boots first.
 Each module has:
 
 - `module.json` (name, alias, priority, providers) and `composer.json` (PSR-4 `Modules\X\` → module root, merged by `wikimedia/composer-merge-plugin`).
-- `Providers/XServiceProvider.php` and `Providers/RouteServiceProvider.php` (loads `routes/web.php` in the `web` group).
+- `Providers/XServiceProvider.php` (extends `App\Core\Modules\ModuleServiceProvider`) and `Providers/RouteServiceProvider.php` (loads `routes/web.php` in the `web` group).
 - `Contracts/` (interfaces other modules may use; data objects in `Contracts/Data/` are `final readonly`) and `Events/` (public events).
 - `database/migrations/`, `resources/js/Pages/`, `tests/Feature/`, `tests/Unit/`.
 
@@ -77,7 +77,7 @@ Arch tests (`tests/Arch/`):
 | File | Checks |
 |---|---|
 | `CodeRulesTest.php` | Strict types, no debug calls, `App` does not use `Modules`, contract shapes. |
-| `ModuleBoundariesTest.php` | 17 modules enabled, no module uses another's internals, `module.json` fields. |
+| `ModuleBoundariesTest.php` | 17 modules enabled, no module uses another's internals, `module.json` fields, entry providers extend the core module provider. |
 | `NoStaticStateTest.php` | No `static $property` in `app/` or `Modules/` (token scan). |
 
 CI: `.github/workflows/ci.yml` (jobs `php` and `js`; F19-02 adds e2e and Docker).
