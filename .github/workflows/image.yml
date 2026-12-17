@@ -76,11 +76,12 @@ jobs:
           mkdir -p .scan
           docker save -o .scan/image.tar "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.short }}"
 
-      # Fails on HIGH or CRITICAL findings that have a fix. The report stays in this log.
+      # Fails on HIGH or CRITICAL findings that have a fix, except the dated entries in .trivyignore (K467).
+      # The report stays in this log.
       - name: Trivy
         uses: docker://ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
         with:
-          args: image --input /github/workspace/.scan/image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress --table-mode detailed
+          args: image --input /github/workspace/.scan/image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /github/workspace/.trivyignore --exit-code 1 --no-progress --table-mode detailed
 
       - name: Log in to GHCR
         if: steps.meta.outputs.push == 'true'
