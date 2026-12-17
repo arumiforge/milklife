@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/notifications",
+    "description": "In-app, email, WhatsApp, and web push notifications",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Notifications\\": "",
+            "Modules\\Notifications\\Database\\Factories\\": "database/factories/",
+            "Modules\\Notifications\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Notifications\\Tests\\": "tests/"
+        }
+    }
+}

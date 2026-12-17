@@ -1,0 +1,11 @@
+{
+    "name": "Championships",
+    "alias": "championships",
+    "description": "Organizers, championships, years, series, and their settings",
+    "keywords": [],
+    "priority": 20,
+    "providers": [
+        "Modules\\Championships\\Providers\\ChampionshipsServiceProvider"
+    ],
+    "files": []
+}

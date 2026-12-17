@@ -1,0 +1,11 @@
+{
+    "name": "Assistant",
+    "alias": "assistant",
+    "description": "AI providers, knowledge index, result-sheet scanning",
+    "keywords": [],
+    "priority": 70,
+    "providers": [
+        "Modules\\Assistant\\Providers\\AssistantServiceProvider"
+    ],
+    "files": []
+}

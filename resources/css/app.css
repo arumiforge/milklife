@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+
+@source '../../storage/framework/views/*.php';
+@source '../../Modules/*/resources/js/**/*.tsx';
+
+@theme {
+    --font-sans:
+        ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+}

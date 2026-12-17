@@ -1,0 +1,11 @@
+{
+    "name": "Registration",
+    "alias": "registration",
+    "description": "Entries per series, teams, eligibility, BIB, proof, Cek",
+    "keywords": [],
+    "priority": 40,
+    "providers": [
+        "Modules\\Registration\\Providers\\RegistrationServiceProvider"
+    ],
+    "files": []
+}

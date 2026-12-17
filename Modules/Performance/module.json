@@ -1,0 +1,11 @@
+{
+    "name": "Performance",
+    "alias": "performance",
+    "description": "Marks, PB/SB, rankings, records, public profiles",
+    "keywords": [],
+    "priority": 70,
+    "providers": [
+        "Modules\\Performance\\Providers\\PerformanceServiceProvider"
+    ],
+    "files": []
+}

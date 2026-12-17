@@ -1,0 +1,11 @@
+{
+    "name": "Athletes",
+    "alias": "athletes",
+    "description": "Athlete profiles, identities, memberships, transfers, merges",
+    "keywords": [],
+    "priority": 30,
+    "providers": [
+        "Modules\\Athletes\\Providers\\AthletesServiceProvider"
+    ],
+    "files": []
+}

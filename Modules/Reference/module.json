@@ -1,0 +1,11 @@
+{
+    "name": "Reference",
+    "alias": "reference",
+    "description": "Regions, postal codes, schools, and the athletics catalogue from Fondasi",
+    "keywords": [],
+    "priority": 10,
+    "providers": [
+        "Modules\\Reference\\Providers\\ReferenceServiceProvider"
+    ],
+    "files": []
+}

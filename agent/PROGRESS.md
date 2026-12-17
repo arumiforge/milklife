@@ -1,6 +1,6 @@
 # Progres
 
-Updated: 17 December 2026 (lintasan.org design approved, K432–K450; Tahap 18 archived; Fondasi audit K451–K459)
+Updated: 17 December 2026 (Fondasi audit K451–K459; F19-01 skeleton merged; pnpm K460; wave 2 ready)
 
 MilkLife Seri 2 (9–12 December 2026, K186) is over; archive mode is on in the old system (K410).
 
@@ -13,7 +13,7 @@ Hasil wawancara 17 Desember 2026 (K417–K429): stack lama diganti Laravel + Ine
 | Order | Work | Status | K |
 |---|---|---|---|
 | 0 | Rename files and folders to English (K431 item 4) | done | K431 |
-| 1 | Audit the repo against Fondasi (`fondasi-adopt`), interview on each item: `docs/fondasi-audit.md`; F19 tasks also follow K451–K459 | done | K428, K451–K459 |
+| 1 | Audit the repo against Fondasi (`fondasi-adopt`), interview on each item: `docs/fondasi-audit.md`; F19 tasks also follow K451–K459 | done | K428, K460–K459 |
 | 2 | Design of the new system, approved: `docs/final/lintasan-design.md` | done | K429, K432–K450 |
 | 3 | Tasks F19-01 to F19-38 below, in waves | in progress | K447, K450 |
 
@@ -21,10 +21,10 @@ Tasks follow section 13 of the design. Wave 1 (F19-01) runs alone; from wave 2 o
 
 | Wave | Task | Status | Depends on |
 |---|---|---|---|
-| 1 | [F19-01](tasks/F19-01-skeleton.md) Skeleton: Laravel 13, Inertia React, modules | ready | – |
-| 2 | [F19-02](tasks/F19-02-ci-docker.md) CI workflow and Docker build | waiting | F19-01 |
-| 2 | [F19-03](tasks/F19-03-ui-foundation.md) UI foundation, layouts, formatters | waiting | F19-01 |
-| 2 | [F19-04](tasks/F19-04-core-kernel.md) Core kernel: audit, settings, files, documents, terms | waiting | F19-01 |
+| 1 | [F19-01](tasks/F19-01-skeleton.md) Skeleton: Laravel 13, Inertia React, modules | done | – |
+| 2 | [F19-02](tasks/F19-02-ci-docker.md) CI workflow and Docker build | ready | F19-01 |
+| 2 | [F19-03](tasks/F19-03-ui-foundation.md) UI foundation, layouts, formatters | ready | F19-01 |
+| 2 | [F19-04](tasks/F19-04-core-kernel.md) Core kernel: audit, settings, files, documents, terms | ready | F19-01 |
 | 3 | [F19-05](tasks/F19-05-reference-data.md) Reference data from Fondasi | waiting | F19-04 |
 | 3 | [F19-06](tasks/F19-06-accounts.md) Accounts, roles, login links | waiting | F19-03, F19-04 |
 | 4 | [F19-07](tasks/F19-07-holder-accounts.md) School and club accounts with approval | waiting | F19-05, F19-06 |
@@ -64,10 +64,24 @@ Tasks follow section 13 of the design. Wave 1 (F19-01) runs alone; from wave 2 o
 
 Each prompt in its own new session. The Fondasi audit is done (K451–K459).
 
-Session for F19-01, skeleton (wave 1, alone):
+Wave 2: three sessions in parallel; they share no files (K212). The skeleton is in place (F19-01): commands and layout in agent/CODE-MAP.md, cloud setup in agent/SETUP-CLOUD.md (start PostgreSQL and Redis first). JavaScript packages use pnpm (K460).
+
+Session for F19-02, CI and Docker:
 
 ```
-Continue repo arumiforge/milklife. Read CLAUDE.md, agent/PROGRESS.md, agent/tasks/F19-01-skeleton.md, and docs/final/lintasan-design.md sections 3, 11, and 13 (grep the rest as needed), plus K451–K459 in agent/DECISIONS.md (Fondasi audit). Do task F19-01: remove the old stack and install the empty Laravel 13 + Inertia React (TypeScript strict) + Octane FrankenPHP + PostgreSQL 18 + Redis + Horizon application with all nwidart modules scaffolded, arch tests, and lint and test tooling. The MILKLIFE cloud environment already has PHP 8.5, Node 26, PostgreSQL 18, and Redis (K430, agent/SETUP-CLOUD.md). Update CLAUDE.md, CODE-MAP, CONTEXT, SETUP-CLOUD, and WORKFLOW for the new stack. Context limit K416. One PR in English, commit as Arumi Studios without AI attribution, merge when CI is green, then write the wave 2 prompts (F19-02, F19-03, F19-04) in agent/PROGRESS.md.
+Continue repo arumiforge/milklife. Read CLAUDE.md, agent/PROGRESS.md, agent/CODE-MAP.md, agent/tasks/F19-02-ci-docker.md, and docs/final/lintasan-design.md sections 3 and 11 (grep the rest as needed), plus K451–K460 in agent/DECISIONS.md (Fondasi audit and pnpm). Do task F19-02: extend the existing .github/workflows/ci.yml (jobs php and js from F19-01; keep commit-policy.yml as is) into the jobs the task lists, add e2e with Playwright, the Dockerfile (FrankenPHP + Octane worker mode; the Octane FrankenPHP binary comes from the image, not from a download in the repo), compose.yaml with app, Horizon, scheduler, PostgreSQL 18, Redis, and Gotenberg, and docs/final/server-setup.md. Use pnpm in CI and the image, with `composer audit` and `pnpm audit --prod` (K455, K460); server layout per K459; Pro package secrets are only checked for presence until F19-03 wires them. Touch only .github/, docker/, Dockerfile, compose.yaml, .dockerignore, and docs/final/server-setup.md. Context limit K416. One PR in English, commit as Arumi Studios without AI attribution; do not merge (the coordinator merges when CI is green).
+```
+
+Session for F19-03, UI foundation:
+
+```
+Continue repo arumiforge/milklife. Read CLAUDE.md, agent/PROGRESS.md, agent/CODE-MAP.md, agent/tasks/F19-03-ui-foundation.md, .claude/skills/bahasa-indonesia-plain/SKILL.md, and docs/final/lintasan-design.md sections 3 and 10 (grep the rest as needed), plus K451–K460 in agent/DECISIONS.md (Fondasi audit and pnpm). Do task F19-03: shadcn studio Pro and Hugeicons Pro (ask me for the licence keys as network secrets of the environment, never in git or chat), layouts, formatters, the Istilah client, and the form kit in resources/js/, with Vitest tests. Use pnpm (K460) and keep pnpm-lock.yaml in sync. Touch only resources/js/, resources/css/, package.json, pnpm-lock.yaml, and the frontend config files; not .github/ (F19-02) or app/Core/ (F19-04). Indonesian UI text, English code. Context limit K416. One PR in English, commit as Arumi Studios without AI attribution; do not merge (the coordinator merges when CI is green).
+```
+
+Session for F19-04, Core kernel:
+
+```
+Continue repo arumiforge/milklife. Read CLAUDE.md, agent/PROGRESS.md, agent/CODE-MAP.md, agent/tasks/F19-04-core-kernel.md, and docs/final/lintasan-design.md sections 3, 4.1, and 7 (grep the rest as needed), plus K451–K460 in agent/DECISIONS.md (Fondasi audit and pnpm). Do task F19-04 in app/Core/ next to the existing Registries: audit log, settings store, files service with R2 copy, documents (Gotenberg, OpenSpout), and terms, with Pest tests on PostgreSQL lintasan_uji; keep the arch tests green (no static mutable state for Octane). Migrations go in database/migrations with timestamps 2026_12_18_000100 onward. Touch only app/Core/, config/ files of its own, database/migrations/, tests/, and composer.json/composer.lock for new packages; not resources/js/ (F19-03) or .github/ (F19-02). Context limit K416. One PR in English, commit as Arumi Studios without AI attribution; do not merge (the coordinator merges when CI is green).
 ```
 
 ## Menunggu pemilik

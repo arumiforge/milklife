@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/import",
+    "description": "Import batches from the old database and from Excel",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Import\\": "",
+            "Modules\\Import\\Database\\Factories\\": "database/factories/",
+            "Modules\\Import\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Import\\Tests\\": "tests/"
+        }
+    }
+}

@@ -1,0 +1,19 @@
+{
+    "Accounts": true,
+    "Reference": true,
+    "Schools": true,
+    "Clubs": true,
+    "Championships": true,
+    "Notifications": true,
+    "Athletes": true,
+    "Content": true,
+    "Registration": true,
+    "Payments": true,
+    "RaceDay": true,
+    "Results": true,
+    "Analytics": true,
+    "Performance": true,
+    "Display": true,
+    "Assistant": true,
+    "Import": true
+}

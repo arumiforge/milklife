@@ -1,0 +1,25 @@
+# Prettier checks the frontend only; PHP uses Pint and docs are written by hand.
+*
+!resources/
+!resources/**/
+!resources/js/**
+!resources/css/**
+!Modules/
+!Modules/*/
+!Modules/*/resources/
+!Modules/*/resources/**/
+!Modules/*/resources/js/**
+!tests/
+!tests/e2e/
+!tests/e2e/**
+!*.ts
+!*.js
+!*.json
+*.php
+composer.json
+composer.lock
+package.json
+pnpm-lock.yaml
+modules_statuses.json
+Modules/*/*.json
+pint.json

@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/results",
+    "description": "Results, referee approval, publishing, standings",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Results\\": "",
+            "Modules\\Results\\Database\\Factories\\": "database/factories/",
+            "Modules\\Results\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Results\\Tests\\": "tests/"
+        }
+    }
+}

@@ -1,0 +1,11 @@
+{
+    "name": "Results",
+    "alias": "results",
+    "description": "Results, referee approval, publishing, standings",
+    "keywords": [],
+    "priority": 60,
+    "providers": [
+        "Modules\\Results\\Providers\\ResultsServiceProvider"
+    ],
+    "files": []
+}

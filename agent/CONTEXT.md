@@ -13,9 +13,9 @@ Web ini mengurus pendaftaran, cek pendaftaran, rekap panitia, dan sejak K124 jug
 - **Juri**: akun sendiri per juri yang hanya mengisi prestasi di Lembar juri (K181).
 - **Pengunjung umum**: melihat hasil dan klasemen yang sudah diterbitkan (K124), Bantuan, dan (bila dinyalakan admin) jadwal, seri, peserta Lunas, galeri, dan videotron.
 
-## Teknologi
+## Technology
 
-CodeIgniter 4.7 (dipasang lewat Composer dari sumber resmi), PHP 8.5.13+, MySQL 8.4, mPDF, PhpSpreadsheet. Staging dan produksi berjalan di Docker Compose pada VPS Ubuntu 24.04: FrankenPHP (mode biasa) dengan OPcache dan MySQL 8.4, tanpa port ke jaringan luar (`docker/`, K182); Cloudflare Tunnel lewat cloudflared di host VPS yang sama dengan aplikasi lain (K184). Komputer pengembang boleh memakai Laragon dengan PHP 8.5. Tampilan sejak Tahap 9: **Flowbite Pro di atas Tailwind CSS 4** (K138, K141), ikon Lucide, Three.js, DataTables bergaya Tailwind; CSS dan sprite ikon dibangun `npm run bangun` (Node 24 di komputer pengembang, CI, dan tahap bangun image Docker) dan tidak di-commit (K211). Gambar ilustrasi dibuat Codex dari `design/tasks/` (`AGENTS.md`, K150); kodenya ditulis Claude.
+Since F19-01 (Tahap 19) the repo holds the lintasan.org rewrite: Laravel 13 on PHP 8.5, Inertia 2 with React 19 and TypeScript strict, nwidart modules (`Modules/`), Octane with FrankenPHP in worker mode, PostgreSQL 18, Redis for cache, sessions and queues, Horizon, Pest and Larastan, Vite, Vitest and Playwright; JavaScript packages through pnpm (K418, K460). Server: Docker Compose on the owner's VPS (K419, F19-02). The old CodeIgniter 4.7 + MySQL site (described in the Indonesian sections below) is gone from `main` and lives in git history; old production takes no new code (K417).
 
 ## Dokumen utama
 

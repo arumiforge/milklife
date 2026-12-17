@@ -1,0 +1,17 @@
+{
+    "name": "arumiforge/content",
+    "description": "Platform and championship pages and the gallery",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Content\\": "",
+            "Modules\\Content\\Database\\Factories\\": "database/factories/",
+            "Modules\\Content\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Content\\Tests\\": "tests/"
+        }
+    }
+}

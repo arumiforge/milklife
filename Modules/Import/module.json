@@ -1,0 +1,11 @@
+{
+    "name": "Import",
+    "alias": "import",
+    "description": "Import batches from the old database and from Excel",
+    "keywords": [],
+    "priority": 80,
+    "providers": [
+        "Modules\\Import\\Providers\\ImportServiceProvider"
+    ],
+    "files": []
+}
