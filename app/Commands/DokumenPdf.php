@@ -9,8 +9,8 @@ use CodeIgniter\CLI\CLI;
 use Mpdf\Mpdf;
 
 /**
- * Membuat PDF di `dokumen/pdf/` dari setiap dokumen final
- * (`dokumen/final/*.md`). PDF tidak disunting tangan (ALUR-KERJA bagian
+ * Membuat PDF di `docs/pdf/` dari setiap dokumen final
+ * (`docs/final/*.md`). PDF tidak disunting tangan (WORKFLOW bagian
  * Dokumen): setiap dokumen final berubah, jalankan perintah ini lagi.
  *
  * Kertas A4, atau F4 dengan `--kertas f4` (K287); nama berkas tetap sama.
@@ -22,7 +22,7 @@ class DokumenPdf extends BaseCommand
 {
     protected $group       = 'Dokumen';
     protected $name        = 'dokumen:pdf';
-    protected $description = 'Membuat PDF di dokumen/pdf/ dari semua dokumen final (dokumen/final/*.md).';
+    protected $description = 'Membuat PDF di docs/pdf/ dari semua dokumen final (docs/final/*.md).';
     protected $usage       = 'dokumen:pdf [--kertas a4|f4]';
     protected $options     = [
         '--kertas' => 'Ukuran kertas: a4 (bawaan) atau f4 (215 × 330 mm).',
@@ -31,9 +31,9 @@ class DokumenPdf extends BaseCommand
     /**
      * Folder sumber dan hasil; bisa diganti uji.
      */
-    public static string $folderFinal = ROOTPATH . 'dokumen/final/';
+    public static string $folderFinal = ROOTPATH . 'docs/final/';
 
-    public static string $folderPdf = ROOTPATH . 'dokumen/pdf/';
+    public static string $folderPdf = ROOTPATH . 'docs/pdf/';
 
     private const GAYA = <<<'CSS'
         body { font-family: dejavusans; font-size: 9.5pt; line-height: 1.4; color: #1b2433; }
@@ -80,7 +80,7 @@ class DokumenPdf extends BaseCommand
             $mpdf->WriteHTML('<style>' . self::GAYA . '</style>' . MarkdownSederhana::html($teks));
             $mpdf->Output(self::$folderPdf . $nama . '.pdf', 'F');
 
-            CLI::write('Dibuat: dokumen/pdf/' . $nama . '.pdf (' . strtoupper($kertas) . ')');
+            CLI::write('Dibuat: docs/pdf/' . $nama . '.pdf (' . strtoupper($kertas) . ')');
         }
 
         return EXIT_SUCCESS;

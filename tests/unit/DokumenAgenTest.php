@@ -20,13 +20,13 @@ final class DokumenAgenTest extends CIUnitTestCase
 
     public function testSetiapTugasDiProgresDanArsipPunyaBerkasTugas(): void
     {
-        // PROGRES.md boleh tanpa tabel tugas saat tidak ada tahap berjalan (F7-07).
+        // PROGRESS.md boleh tanpa tabel tugas saat tidak ada tahap berjalan (F7-07).
         // Arsip tahap tidak lagi menautkan berkas tugas (dihapus saat penutupan,
         // K384); bila masih ada tautan, tautan itu tetap diperiksa.
-        $berkas = ['agent/PROGRES.md' => 'tugas/'];
+        $berkas = ['agent/PROGRESS.md' => 'tasks/'];
 
-        foreach (glob(ROOTPATH . 'agent/arsip/*.md') ?: [] as $arsip) {
-            $berkas['agent/arsip/' . basename($arsip)] = '../tugas/';
+        foreach (glob(ROOTPATH . 'agent/archive/*.md') ?: [] as $arsip) {
+            $berkas['agent/archive/' . basename($arsip)] = '../tasks/';
         }
 
         $jumlah = 0;
@@ -55,31 +55,31 @@ final class DokumenAgenTest extends CIUnitTestCase
     public function testSetiapBerkasTugasTertautDiProgres(): void
     {
         // Berkas tugas hanya untuk tahap yang masih berjalan; penutupan tahap
-        // menghapusnya setelah ringkasan masuk agent/arsip/ (K384).
-        $progres = $this->baca('agent/PROGRES.md');
+        // menghapusnya setelah ringkasan masuk agent/archive/ (K384).
+        $progres = $this->baca('agent/PROGRESS.md');
 
-        foreach (glob(ROOTPATH . 'agent/tugas/*.md') ?: [] as $tugas) {
+        foreach (glob(ROOTPATH . 'agent/tasks/*.md') ?: [] as $tugas) {
             $this->assertStringContainsString(
-                '](tugas/' . basename($tugas) . ')',
+                '](tasks/' . basename($tugas) . ')',
                 $progres,
-                'Berkas agent/tugas/' . basename($tugas) . ' tidak ditautkan di agent/PROGRES.md; tautkan atau hapus bila tahapnya sudah ditutup (K384).',
+                'Berkas agent/tasks/' . basename($tugas) . ' tidak ditautkan di agent/PROGRESS.md; tautkan atau hapus bila tahapnya sudah ditutup (K384).',
             );
         }
     }
 
     public function testSetiapNomorKDiAturanAdaDiKeputusan(): void
     {
-        $aturan    = $this->baca('agent/ATURAN.md');
-        $keputusan = $this->baca('agent/KEPUTUSAN.md');
+        $aturan    = $this->baca('agent/RULES.md');
+        $keputusan = $this->baca('agent/DECISIONS.md');
 
         preg_match_all('/^\|\s*(K\d+)\s*\|/m', $keputusan, $tercatat);
         $tercatat = array_flip($tercatat[1]);
 
         preg_match_all('/\bK(\d+)\b/', $aturan, $disebut);
-        $this->assertNotEmpty($disebut[0], 'agent/ATURAN.md tidak menyebut nomor K apa pun.');
+        $this->assertNotEmpty($disebut[0], 'agent/RULES.md tidak menyebut nomor K apa pun.');
 
         foreach (array_unique($disebut[0]) as $nomor) {
-            $this->assertArrayHasKey($nomor, $tercatat, "{$nomor} disebut di ATURAN.md tetapi tidak ada di KEPUTUSAN.md.");
+            $this->assertArrayHasKey($nomor, $tercatat, "{$nomor} disebut di RULES.md tetapi tidak ada di DECISIONS.md.");
         }
     }
 
@@ -87,8 +87,8 @@ final class DokumenAgenTest extends CIUnitTestCase
     {
         $petunjuk = $this->baca('CLAUDE.md');
 
-        preg_match_all('#`((?:agent|dokumen)/[^`*<>]+\.md)`#', $petunjuk, $cocok);
-        $this->assertNotEmpty($cocok[1], 'CLAUDE.md tidak menyebut berkas agent/ atau dokumen/.');
+        preg_match_all('#`((?:agent|docs|design)/[^`*<>]+\.md)`#', $petunjuk, $cocok);
+        $this->assertNotEmpty($cocok[1], 'CLAUDE.md tidak menyebut berkas agent/ atau docs/.');
 
         foreach (array_unique($cocok[1]) as $jalur) {
             $this->assertFileExists(ROOTPATH . $jalur, "CLAUDE.md menyebut {$jalur}, tetapi berkasnya tidak ada.");
@@ -98,6 +98,6 @@ final class DokumenAgenTest extends CIUnitTestCase
     public function testPetunjukAwalTetapRingkas(): void
     {
         $this->assertLessThanOrEqual(3072, strlen($this->baca('CLAUDE.md')), 'CLAUDE.md paling besar 3 KB (K120).');
-        $this->assertLessThanOrEqual(4096, strlen($this->baca('agent/ALUR-KERJA.md')), 'agent/ALUR-KERJA.md paling besar 4 KB (K120).');
+        $this->assertLessThanOrEqual(4096, strlen($this->baca('agent/WORKFLOW.md')), 'agent/WORKFLOW.md paling besar 4 KB (K120).');
     }
 }

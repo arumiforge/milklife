@@ -10,7 +10,7 @@ use RuntimeException;
  * Tanya-jawab bawaan halaman Bantuan (F9-04), dipasang `php spark data:awal`
  * (pemasangan baru) dan `php spark faq:awal` (pemasangan lama).
  *
- * Disusun dari rancangan final, `agent/ATURAN.md`, dan petunjuk teknis Seri 2
+ * Disusun dari rancangan final, `agent/RULES.md`, dan petunjuk teknis Seri 2
  * – 2026. Angka dan tanggal yang bisa berubah ditulis sebagai isian otomatis
  * (`{tutup_pendaftaran}`, `{daftar_kelompok_umur}`, …, lihat `JawabanFaq::ISIAN`)
  * supaya mengikuti Pengaturan. Hal yang memang tertulis di juknis (aturan

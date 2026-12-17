@@ -1,5 +1,5 @@
 # Susunan Docker Compose MilkLife untuk satu lingkungan (staging ATAU
-# produksi), K182. Panduan lengkap: dokumen/final/panduan-pemasangan-produksi.md.
+# produksi), K182. Panduan lengkap: docs/final/panduan-pemasangan-produksi.md.
 #
 # Setiap lingkungan punya folder kode sendiri di server, berkas docker/.env
 # sendiri (salinan docker/.env.example), dan .env aplikasi sendiri di folder

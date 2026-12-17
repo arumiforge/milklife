@@ -3,7 +3,7 @@
  * Bagian pembuka halaman depan (`#pembuka`, K81; pembuka tenang F15-40,
  * K307 butir 1, K314): judul, satu kalimat, dua tombol, kolase foto, pita
  * fakta, lalu deret kartu kelompok umur. Mockup yang disetujui (K312):
- * `desain/referensi/mockup-k305-k310/mockup-beranda-desktop.webp`,
+ * `design/references/mockup-k305-k310/mockup-beranda-desktop.webp`,
  * `mockup-beranda-ponsel.webp`, dan `mockup-kolase-urutan-ganti.webp`.
  *
  * - Latar putih berkisi abu-abu sangat tipis (`.pembuka-kisi`, garis

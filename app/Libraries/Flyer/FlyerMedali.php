@@ -6,7 +6,7 @@ use App\Libraries\Istilah;
 
 /**
  * Flyer juara umum (perolehan medali) satu klasemen kelompok umur (F14-07,
- * K242), mengikuti `desain/referensi/flyer-medali-seri-1.jpg`:
+ * K242), mengikuti `design/references/flyer-medali-seri-1.jpg`:
  * "PEROLEHAN MEDALI", "JUARA UMUM KU 15", nama acara dan seri, kepala kolom
  * NO, SEKOLAH, lingkaran emas/perak/perunggu, dan TOTAL. Tiga teratas
  * berbaris kuning dengan kotak nomor dan total oranye; sisanya biru tua
