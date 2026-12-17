@@ -26,6 +26,7 @@
         "Modules/*/resources/js/**/*.tsx",
         "tests/e2e/**/*.ts",
         "vite.config.ts",
+        "vitest.config.ts",
         "playwright.config.ts",
         "eslint.config.js"
     ]
