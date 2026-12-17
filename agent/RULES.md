@@ -19,6 +19,18 @@ Berlaku untuk sistem baru; aturan di bagian lain berkas ini menjelaskan sistem l
 - Pemberitahuan email, WhatsApp, web push, dan dalam aplikasi (K427).
 - Data sekolah, wilayah, kode pos, dan atletik dari `arumiforge/fondasi` lewat `fondasi-sync` versi terpatok; pedoman Fondasi lain diaudit dengan `fondasi-adopt` (K428).
 - Rancangan disetujui dulu sebelum kode lama dihapus (K429).
+- Branded championship pages on `<slug>.lintasan.org` (K432); Midtrans keys per organizer, money to the organizer (K433); platform free in v1 (K434).
+- School and club accounts approved platform-wide by the platform admin or any organizer admin (K435).
+- All public pages indexable, profiles included (K436); profile shows name, birth year, sex, school/club and regency, photo, results; never NISN, NIK, full birth date, contacts (K437); consent tick when adding an athlete, profile hidden on request (K438).
+- Staff use personal platform accounts with roles per championship and login links (K439).
+- WhatsApp via driver interface, Fonnte first (K440); files on server disk with nightly R2 copy (K441); email over SMTP (K442).
+- Offline result conflicts held for the referee (K443); live screens by polling (K445).
+- Import: Seri 2 from the old database, everything else from Excel/CSV (K444).
+- Event catalogue from Fondasi plus custom events per championship (K446).
+- All rewrite work in Tahap 19, waves of at most three tasks (K447).
+- One registration and one open invoice per school or club per series, edited until close; old MilkLife codes stay as aliases (K448).
+- PDFs from HTML via a Gotenberg (headless Chromium) container; Excel via OpenSpout (K449).
+- The approved design is `docs/final/lintasan-design.md`; Tahap 19 tasks follow its section 13 (K450).
 
 ## Proses dan repo
 

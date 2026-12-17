@@ -1,103 +1,89 @@
 # Progres
 
-Diperbarui: 17 Desember 2026 (wawancara rewrite lintasan.org K417–K429; sisa Tahap 18 dibatalkan; lingkungan cloud stack baru K430; bahasa Inggris di repo K431)
+Updated: 17 December 2026 (lintasan.org design approved, K432–K450; Tahap 18 archived)
 
-Lomba Seri 2 9–12 Desember 2026 (K186) sudah selesai; Mode arsip menyala (K410). Tahap 18 dikerjakan biasa, bukan lagi pengecualian K260 (K411).
+MilkLife Seri 2 (9–12 December 2026, K186) is over; archive mode is on in the old system (K410).
 
 ## Sedang berjalan
 
-### Tahap 19 — Rewrite menjadi platform atletik lintasan.org
+### Tahap 19 — Rewrite into the lintasan.org athletics platform
 
 Hasil wawancara 17 Desember 2026 (K417–K429): stack lama diganti Laravel + Inertia React + PostgreSQL + Octane/FrankenPHP (K418), akun sekolah dan klub (K420), satu profil atlet per NISN atau NIK (K421), banyak penyelenggara se-Indonesia (K423), impor data lama (K424), data rujukan dari `arumiforge/fondasi` (K428). Tanpa tenggat. Produksi lama tidak menarik kode baru sampai stack baru selesai (K417).
 
-| Urutan | Pekerjaan | Status | K |
+| Order | Work | Status | K |
 |---|---|---|---|
-| 0 | Rename files and folders to English (K431 item 4) | selesai | K431 |
-| 1 | Audit repo terhadap Fondasi (`fondasi-adopt`), wawancara butir yang diambil | rencana | K428 |
-| 2 | Rancangan sistem baru di `docs/drafts/` (modul, skema data, peran, alur, tahapan dan tugas), disetujui pemilik | rencana | K429 |
-| 3 | Kerangka kode: hapus stack lama, pasang Laravel + Inertia React + modul, workflow CI baru (sesi sendiri) | menunggu 2 | K418, K419 |
-| 4 | Tugas modul sesuai rancangan: akun, profil, pendaftaran, pembayaran, impor dan hasil, lalu hari lomba, videotron, asisten AI, galeri | menunggu 2 | K426 |
+| 0 | Rename files and folders to English (K431 item 4) | done | K431 |
+| 1 | Audit the repo against Fondasi (`fondasi-adopt`), interview on each item | planned | K428 |
+| 2 | Design of the new system, approved: `docs/final/lintasan-design.md` | done | K429, K432–K450 |
+| 3 | Tasks F19-01 to F19-38 below, in waves | in progress | K447, K450 |
 
-### Prompt sesi berikutnya
+Tasks follow section 13 of the design. Wave 1 (F19-01) runs alone; from wave 2 on at most three tasks run in parallel and never share files (K212, K447). A task may start early when its dependencies are done and it shares no files with a running task.
 
-Each prompt in its own new session. Sessions 1 and 2 may run together; session 3 after the design is approved. Session 0 renamed the files and folders to English (K431 item 4); the paths below use the new names. New docs and decisions are written in English (K431).
-
-Sesi 1, audit Fondasi:
-
-```
-Lanjutkan repo arumiforge/milklife. Lampirkan arumiforge/fondasi (add_repo), baca CLAUDE.md dan docs/adopting.md di sana, lalu jalankan skill fondasi-adopt untuk repo ini dengan memperhatikan rewrite K417–K429 di agent/DECISIONS.md: audit terhadap Fondasi untuk stack baru, laporkan, wawancarai saya untuk tiap butir, catat keputusan sebagai K di agent/DECISIONS.md. Jangan ubah kode aplikasi. Batas konteks K416. Satu PR, bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI.
-```
-
-Sesi 2, rancangan (sesi pembuka perombakan):
-
-```
-Lanjutkan repo arumiforge/milklife (after session 0; use the English file names and write in English, K431): perombakan menjadi platform atletik lintasan.org (Tahap 19). Sesi ini menulis rancangan, belum menulis kode aplikasi dan belum menghapus kode lama (K429).
-
-Baca dulu, hemat token (grep dan baca bagian yang perlu saja):
-1. CLAUDE.md, agent/PROGRESS.md, agent/WORKFLOW.md.
-2. K417–K430 di agent/DECISIONS.md dan bagian "Sistem baru lintasan.org" di agent/RULES.md. Ini keputusan pemilik yang mengikat.
-3. Untuk perilaku sistem lama yang harus ada lagi (K426): agent/RULES.md bagian lain, docs/final/rancangan-web-pendaftaran.md, agent/CODE-MAP.md, app/Database/Migrations (skema lama untuk impor Seri 2, K424).
-4. Lampirkan arumiforge/fondasi (add_repo, baca saja): data/README.md dan manifest set sekolah, wilayah, kodepos, atletik-nomor, atletik-kelompok-umur, atletik-hasil, atletik-rekor (K428); docs/data.md untuk cara fondasi-sync.
-
-Write docs/drafts/lintasan-design.md in plain English (UI wording examples in Indonesian), containing:
-- Ringkasan produk dan pengguna: admin platform, penyelenggara dan peran per kejuaraan, sekolah (login NPSN), klub, publik (K420, K423).
-- Arsitektur: Laravel 13 + Inertia + React + TypeScript strict, Octane FrankenPHP worker mode, PostgreSQL 18, Redis, antrean (K418); daftar modul nwidart (misalnya Akun, Wilayah dan Sekolah, Klub, Atlet, Penyelenggara dan Kejuaraan, Pendaftaran, Pembayaran, Hari Lomba, Hasil, Performa dan Rekor, Konten dan Galeri, Asisten, Notifikasi, Impor) beserta batas dan kontrak antarmodul.
-- Skema data PostgreSQL per modul: profil atlet unik NISN/NIK dan penggabungan (K421), riwayat sekolah/klub dan pindah sekolah, satu induk per seri, kejuaraan > tahun > seri dengan pengaturan per kejuaraan (KU, biaya, BIB, bayar, sakelar Bukti dan Cek, wilayah peserta; K425), hasil dengan jenis waktu dan angin (K422), rekor dan ranking dengan tanda kejuaraan resmi, data rujukan Fondasi dan versinya.
-- Alur utama langkah demi langkah: daftar dan verifikasi akun, susun dan ubah pendaftaran sampai tutup, tagihan dan pembayaran (manual dan Midtrans), BIB, hari lomba, isi hasil di perangkat atau kertas, terbit hasil, profil dan ranking.
-- Impor data lama (K424): sumber, format, pencocokan dibantu sistem, keputusan admin; data siswa asli tidak masuk git.
-- Keamanan dan privasi: apa yang publik di profil (tanpa NISN, NIK, tanggal lahir lengkap), hak per peran, jejak audit.
-- Asisten AI banyak penyedia (OpenAI-compatible, Gemini, Claude; K426), notifikasi email/WA/web push/dalam aplikasi (K427).
-- UI: shadcn studio Pro dan Hugeicons Pro (K418), aturan bahasa UI dan skill bahasa-indonesia-plain.
-- Uji dan CI: Pest, Vitest, Playwright, Larastan, Pint, ESLint/Prettier; CI GitHub tanpa deploy, image dibangun di server (K419).
-- Pembagian tahap dan tugas: Tahap 19 kerangka dan CI lebih dulu, lalu urutan K426 (akun, profil, pendaftaran, pembayaran, impor dan hasil, kemudian hari lomba, videotron, asisten AI, galeri); tiap tugas cukup kecil untuk paling banyak 200 ribu token (K416), dengan berkas, ketergantungan, dan gelombang sejajar (paling banyak tiga, tanpa berkas yang sama).
-
-Selama menulis, wawancarai saya dengan AskUserQuestion untuk tiap hal yang belum diputuskan (paling banyak empat pertanyaan sekali, dengan pilihan yang disarankan). Catat tiap jawaban sebagai keputusan K baru di agent/DECISIONS.md hari itu juga dan perbarui bagian "Sistem baru lintasan.org" di agent/RULES.md.
-
-Selesai bila rancangan lengkap dan saya menyetujuinya. Lalu buat berkas tugas Tahap 19 di agent/tasks/ (F19-xx), perbarui PROGRESS (status dan prompt sesi kerangka), dan arsipkan Tahap 18 bila saya setuju (K384). Batas konteks K416: sesi paling banyak 250 ribu token; bila hampir lewat, dorong cabang dan tulis prompt lanjutan. Satu PR, judul dan isi bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI, gabungkan saat CI hijau.
-```
-
-Sesi 3, kerangka dan CI (setelah rancangan disetujui):
-
-```
-Lanjutkan repo arumiforge/milklife. Baca CLAUDE.md, agent/PROGRESS.md, K417–K429, dan rancangan yang disetujui. Hapus stack lama, pasang kerangka Laravel stabil terbaru + Inertia + React + Vite (TypeScript strict), PostgreSQL, Octane FrankenPHP worker mode, nwidart/laravel-modules, shadcn studio Pro dan Hugeicons Pro (lisensi di luar git), Pest, Vitest, Playwright, Larastan, Pint, ESLint + Prettier. Lingkungan cloud MILKLIFE sudah memasang PHP 8.5, Node 26, PostgreSQL 18, dan Redis (K430, agent/SETUP-CLOUD.md); minta kunci shadcn studio Pro dan Hugeicons Pro lewat request_credential. Ganti .github/workflows dengan CI baru (lint, uji, bangun; tanpa deploy, K419) dan Dockerfile/compose untuk bangun di server. Perbarui CLAUDE.md, CODE-MAP, CONTEXT, SETUP-CLOUD. Batas konteks K416. Satu PR, bahasa Inggris, commit sebagai Arumi Studios tanpa atribusi AI.
-```
-
-### Tahap 18 — Panel admin tertata (dihentikan, K417)
-
-Telaah audit UI/UX panel admin dan wawancara pemilik 10 Desember 2026 (K387–K394), ditambah audit ulang 11 Desember (K395–K398). Gelombang 1 dan 2 dikerjakan sekaligus (K411); tiap PR digabung begitu CI hijau dan tiap gelombang dipasang begitu hijau (K387 butir 4). Paling banyak tiga tugas sejajar (K212), dan tugas yang berbagi berkas tidak berjalan sejajar; contoh F18-04 disetujui 15 Desember 2026 (K415). Gelombang 1 sampai 3 selesai; sisipan #484 membuat nama nomor berhuruf kapital di Cek Pendaftaran dan halaman rincian. Tidak ada migrasi; pasang dengan `npm run bangun` dan `php spark aset:minify`, dan `writable/cache` harus bisa ditulis (pratinjau BIB F18-18).
-
-| Gel. | Tugas | Status | K |
+| Wave | Task | Status | Depends on |
 |---|---|---|---|
-| 1 | [F18-01](tasks/F18-01-perbaikan-cepat-hasil-juri.md) Perbaikan cepat Hasil, juri, dan buku | selesai (#475) | K390, K391, K394 |
-| 1 | [F18-02](tasks/F18-02-komponen-bersama-bib.md) Komponen bersama: dropdown, bagian lipat, pilih berkas, angka, Urutkan BIB | selesai (#476) | K390, K394 |
-| 1 | [F18-03](tasks/F18-03-perbaikan-kecil-pengaturan.md) Perbaikan kecil Pengaturan | selesai (#478) | K394 |
-| 1 | [F18-18](tasks/F18-18-pengaman-pendaftaran-lunas.md) Pengaman pendaftaran Lunas, rekor, pratinjau BIB cadangan | selesai (#480) | K396, K398 |
-| 1 | [F18-19](tasks/F18-19-hitungan-babak-trilomba.md) Hitungan babak Trilomba gabungan, kartu Belum diverifikasi (setelah F18-02) | selesai (#483) | K397, K398 |
-| 1 | [F18-21](tasks/F18-21-tanggal-excel-pendaftaran.md) Tanggal daftar dan Waktu lunas berformat Indonesia di unduhan pendaftaran | selesai (#479) | K413 |
-| 2 (bersama 1) | [F18-04](tasks/F18-04-contoh-tampilan-html.md) Contoh tampilan HTML tata letak baru | selesai (#477, K415) | K387–K391, K411 |
-| 2 (bersama 1) | [F18-20](tasks/F18-20-putra-putri-kapital.md) Putra, Putri, Mix berhuruf kapital di judul dan tabel | selesai (#481) | K398, K411 |
-| 3 | [F18-05](tasks/F18-05-kerangka-tiga-kolom-laci.md) Kerangka tiga kolom, laci kanan, Panduan, tab bertingkat | selesai (#485) | K388, K389 |
-| 3 | [F18-06](tasks/F18-06-bilah-simpan-menempel.md) Bilah simpan menempel (setelah F18-05) | selesai (#486) | K391 |
-| 3 | [F18-07](tasks/F18-07-menu-aksi-baris.md) Menu aksi ⋮ (setelah F18-05) | selesai (#487) | K391 |
-| 4 | [F18-08](tasks/F18-08-pengaturan-tertata.md) Pengaturan tertata | batal (K417) | K388–K390 |
-| 4 | [F18-09](tasks/F18-09-dokumen-dan-cetak.md) Dokumen & Cetak, Rekap UPP di Hasil | batal (K417) | K390 |
-| 5 | [F18-10](tasks/F18-10-jadwal-pertandingan-ringkas.md) Jadwal pertandingan berfokus ke tabel | batal (K417) | K392 |
-| 5 | [F18-11](tasks/F18-11-heat-dan-isi-hasil.md) Heat dan lintasan, Isi hasil | batal (K417) | K391, K392 |
-| 5 | [F18-12](tasks/F18-12-juri-wasit-daftar-ulang.md) Juri dan wasit, Daftar ulang | batal (K417) | K388, K392 |
-| 6 | [F18-13](tasks/F18-13-tabel-lebar-ramping.md) Tabel lebar ramping | batal (K417) | K391 |
-| 6 | [F18-14](tasks/F18-14-rekap-dan-konten-publik.md) Rekap dan Konten halaman publik | batal (K417) | K389 |
-| 6 | [F18-15](tasks/F18-15-dasbor-menurut-tahap.md) Dasbor menurut tahap acara | batal (K417) | K392 |
-| 7 | [F18-16](tasks/F18-16-ctrl-k-cari-semua.md) Ctrl K mencari semua | batal (K417) | K393 |
-| 7 | [F18-17](tasks/F18-17-panduan-admin-dan-penutupan.md) Panduan admin dan penutupan tahap | batal (K417) | K387 |
+| 1 | [F19-01](tasks/F19-01-skeleton.md) Skeleton: Laravel 13, Inertia React, modules | ready | – |
+| 2 | [F19-02](tasks/F19-02-ci-docker.md) CI workflow and Docker build | waiting | F19-01 |
+| 2 | [F19-03](tasks/F19-03-ui-foundation.md) UI foundation, layouts, formatters | waiting | F19-01 |
+| 2 | [F19-04](tasks/F19-04-core-kernel.md) Core kernel: audit, settings, files, documents, terms | waiting | F19-01 |
+| 3 | [F19-05](tasks/F19-05-reference-data.md) Reference data from Fondasi | waiting | F19-04 |
+| 3 | [F19-06](tasks/F19-06-accounts.md) Accounts, roles, login links | waiting | F19-03, F19-04 |
+| 4 | [F19-07](tasks/F19-07-holder-accounts.md) School and club accounts with approval | waiting | F19-05, F19-06 |
+| 4 | [F19-08](tasks/F19-08-championships.md) Organizers, championships, years, series, subdomains | waiting | F19-06 |
+| 4 | [F19-09](tasks/F19-09-notifications.md) Notifications: in-app, email, WhatsApp, web push | waiting | F19-06 |
+| 5 | [F19-10](tasks/F19-10-championship-settings.md) Championship settings: age groups, events, fees, BIB, payment | waiting | F19-05, F19-08 |
+| 5 | [F19-11](tasks/F19-11-athlete-profiles.md) Athlete profiles and identities | waiting | F19-07 |
+| 5 | [F19-12](tasks/F19-12-content-pages.md) Content: platform and championship pages | waiting | F19-08 |
+| 6 | [F19-13](tasks/F19-13-registration.md) Registration: entries, teams, edit until close | waiting | F19-10, F19-11 |
+| 6 | [F19-14](tasks/F19-14-athlete-admin.md) Transfers, merges, and hide requests | waiting | F19-11 |
+| 6 | [F19-15](tasks/F19-15-public-profiles.md) Public athlete, school, and club pages | waiting | F19-11 |
+| 7 | [F19-16](tasks/F19-16-invoices-manual.md) Invoices and manual payments | waiting | F19-13, F19-09 |
+| 7 | [F19-17](tasks/F19-17-results-domain.md) Results domain | waiting | F19-13, F19-05 |
+| 7 | [F19-18](tasks/F19-18-analytics.md) Analytics and registration recaps | waiting | F19-13 |
+| 8 | [F19-19](tasks/F19-19-midtrans.md) Midtrans per organizer | waiting | F19-16 |
+| 8 | [F19-20](tasks/F19-20-bib.md) BIB assignment and printing | waiting | F19-16 |
+| 8 | [F19-21](tasks/F19-21-result-entry.md) Result entry, referee approval, publishing | waiting | F19-17 |
+| 9 | [F19-22](tasks/F19-22-proof-cek.md) Proof PDF, Cek page, legacy codes | waiting | F19-20 |
+| 9 | [F19-23](tasks/F19-23-performance.md) Performance: marks, PB/SB, rankings, records | waiting | F19-21, F19-15 |
+| 9 | [F19-24](tasks/F19-24-offline-entry.md) Offline device entry and sync conflicts | waiting | F19-21 |
+| 10 | [F19-25](tasks/F19-25-import-legacy.md) Import the old MilkLife database (Seri 2) | waiting | F19-23, F19-14 |
+| 10 | [F19-26](tasks/F19-26-standings.md) Standings, medal tables, champion recaps | waiting | F19-21 |
+| 10 | [F19-27](tasks/F19-27-checkin.md) Check-in on race day | waiting | F19-22 |
+| 11 | [F19-28](tasks/F19-28-import-excel.md) Import from Excel and CSV | waiting | F19-25 |
+| 11 | [F19-29](tasks/F19-29-heats.md) Heats and lanes | waiting | F19-27, F19-17 |
+| 11 | [F19-30](tasks/F19-30-gallery.md) Gallery | waiting | F19-12 |
+| 12 | [F19-31](tasks/F19-31-next-round.md) Next round and qualification rules | waiting | F19-29 |
+| 12 | [F19-32](tasks/F19-32-schedule.md) Schedule, sessions, event codes | waiting | F19-29 |
+| 12 | [F19-33](tasks/F19-33-assistant.md) AI assistant with several providers | waiting | F19-12 |
+| 13 | [F19-34](tasks/F19-34-race-documents.md) Race-day documents | waiting | F19-31, F19-32, F19-26 |
+| 13 | [F19-35](tasks/F19-35-display.md) Videotron and live results | waiting | F19-26, F19-32 |
+| 13 | [F19-36](tasks/F19-36-sheet-scan.md) Judge sheet scanning with AI | waiting | F19-33, F19-21 |
+| 14 | [F19-37](tasks/F19-37-backup.md) Backup and restore | waiting | F19-02, F19-04 |
+| 14 | [F19-38](tasks/F19-38-go-live.md) Go-live rehearsal | waiting | all other F19 tasks |
+
+### Next session prompts
+
+Each prompt in its own new session. Session 1 (Fondasi audit) may run alongside the F19-01 session.
+
+Session 1, Fondasi audit:
+
+```
+Continue repo arumiforge/milklife. Attach arumiforge/fondasi (add_repo), read CLAUDE.md and docs/adopting.md there, then run the fondasi-adopt skill for this repo with the rewrite decisions K417–K450 in agent/DECISIONS.md and the approved design docs/final/lintasan-design.md in mind: audit against Fondasi for the new stack, report, interview me on each item, record decisions as K in agent/DECISIONS.md. Do not change application code. Context limit K416. One PR in English, commit as Arumi Studios without AI attribution.
+```
+
+Session for F19-01, skeleton (wave 1, alone):
+
+```
+Continue repo arumiforge/milklife. Read CLAUDE.md, agent/PROGRESS.md, agent/tasks/F19-01-skeleton.md, and docs/final/lintasan-design.md sections 3, 11, and 13 (grep the rest as needed). Do task F19-01: remove the old stack and install the empty Laravel 13 + Inertia React (TypeScript strict) + Octane FrankenPHP + PostgreSQL 18 + Redis + Horizon application with all nwidart modules scaffolded, arch tests, and lint and test tooling. The MILKLIFE cloud environment already has PHP 8.5, Node 26, PostgreSQL 18, and Redis (K430, agent/SETUP-CLOUD.md). Update CLAUDE.md, CODE-MAP, CONTEXT, SETUP-CLOUD, and WORKFLOW for the new stack. Context limit K416. One PR in English, commit as Arumi Studios without AI attribution, merge when CI is green, then write the wave 2 prompts (F19-02, F19-03, F19-04) in agent/PROGRESS.md.
+```
 
 ## Menunggu pemilik
 
-- Produksi lama (mac2026.web.id) tidak menarik kode baru sampai stack baru selesai (K417); gelombang 1–3 Tahap 18 yang sudah digabung tidak perlu dipasang.
-- Siapkan berkas lisensi shadcn studio Pro dan Hugeicons Pro untuk sesi kerangka (di luar git, K418).
+- The old production (mac2026.web.id) takes no new code until the new stack is ready (K417); merged Tahap 18 waves 1–3 are not deployed.
+- Prepare the shadcn studio Pro and Hugeicons Pro licence keys for F19-03 (outside git, K418), and a Fonnte token, Midtrans sandbox keys, SMTP account, and R2 bucket before their tasks.
 
 ## Selesai
 
-Ringkasan tiap tahap di `agent/archive/tahap-<n>.md`. Berkas tugas Tahap 0–17 dan draf rencana di `docs/drafts/` sudah dihapus (K384, K414); isinya di riwayat git.
+Ringkasan tiap tahap di `agent/archive/tahap-<n>.md`. Berkas tugas Tahap 0–18 dan draf rencana di `docs/drafts/` sudah dihapus (K384, K414); isinya di riwayat git.
 
 | Tahap | Selesai | Arsip |
 |---|---|---|
@@ -112,3 +98,4 @@ Ringkasan tiap tahap di `agent/archive/tahap-<n>.md`. Berkas tugas Tahap 0–17 
 | 15 Setelah lomba Seri 2 (dikerjakan sebelum lomba; deploy butir 1–9 terpasang, K379) | 8 Desember 2026 | [15](archive/tahap-15.md) |
 | 16 Tampilan hari lomba dan panel admin ringkas (deploy terpasang, K379) | 8 Desember 2026 | [16](archive/tahap-16.md) |
 | 17 Tambalan selama lomba (deploy terpasang, K386, K410) | 12 Desember 2026 | [17](archive/tahap-17.md) |
+| 18 Organized admin panel (stopped K417, archived K450) | 17 December 2026 | [18](archive/tahap-18.md) |
