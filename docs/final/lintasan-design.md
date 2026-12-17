@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved 17 December 2026 (K450) |
+| Status | Approved 17 December 2026 (K450); revised 17 December 2026: image built in CI and pulled from ghcr.io (K461) |
 | Date | 17 December 2026 |
 | Basis | K417–K431 (rewrite interview), K432–K450 (design interview and approval), old system behaviour in `agent/RULES.md`, `docs/final/rancangan-web-pendaftaran.md`, `agent/CODE-MAP.md`, `app/Database/Migrations`, Fondasi data sets (K428) |
 
@@ -40,7 +40,7 @@ UI wording examples (Indonesian, plain): "Daftarkan sekolah Anda", "Akun Anda se
 - Files live on the server disk in a Docker volume, with a nightly copy to Cloudflare R2 (K441). Email goes over SMTP (K442). WhatsApp uses Fonnte through a driver (K440). Web push uses VAPID (`minishlink/web-push`).
 - Live screens poll JSON with a short cache (K445). There is no websocket server.
 - PDFs come from HTML rendered by headless Chromium (Gotenberg container in compose), so books, BIBs, and proofs share the React/Blade print templates. Excel uses OpenSpout, streamed. Decided in K449.
-- Deployment: GitHub Actions runs CI only. The owner deploys by hand with `git pull` and `docker build` on the server. Production is `lintasan.org` on `sigrak-1` and staging is `staging.lintasan.org` on its own server (K419).
+- Deployment: GitHub Actions runs CI only. CI builds the image and pushes it to ghcr.io (K461); the owner deploys by hand by pulling it, and the servers only run containers. Production is `lintasan.org` on `sigrak-1` and staging is `staging.lintasan.org` on its own server (K419).
 - Subdomains (K432): one Octane app serves `lintasan.org`, `*.lintasan.org`, and `staging.lintasan.org`. A middleware reads the host and sets the current championship by its slug. Cloudflare provides wildcard DNS and the certificate. Sessions use a cookie on `.lintasan.org`, so a school signs in once for all championship subdomains.
 
 ### 3.2 Modules
@@ -562,9 +562,9 @@ The championship chooses either method per event or for the whole series.
   - Results entry online and offline with a conflict.
   - Publish, then see the profile and ranking.
 - GitHub Actions CI (no deploy):
-  - Jobs: `lint` (Pint, Larastan, ESLint, Prettier, tsc), `test-php` (Pest with PostgreSQL and Redis services), `test-js` (Vitest), `e2e` (Playwright, Chromium), `build` (Vite build and Docker build, no push), and `fondasi-sync --check`.
+  - Jobs: `lint` (Pint, Larastan, ESLint, Prettier, tsc), `test-php` (Pest with PostgreSQL and Redis services), `test-js` (Vitest), `e2e` (Playwright, Chromium), `build` (Vite build and Docker build; pushed to ghcr.io on `main`, K461), and `fondasi-sync --check`.
   - Pro packages are installed in CI with secrets. If the secret is missing, the job fails with a clear message.
-- Docker: one image (FrankenPHP + Octane). Compose services: app, queue worker (Horizon), scheduler, PostgreSQL 18, Redis, Gotenberg. Volumes for files and the database. Built on the server.
+- Docker: one image (FrankenPHP + Octane). Compose services: app, queue worker (Horizon), scheduler, PostgreSQL 18, Redis, Gotenberg. Volumes for files and the database. Built in CI (Node Alpine stage with pnpm pinned in `package.json`) and pulled from ghcr.io; the server only runs containers (K461).
 - Working rule per task (K213): run the affected tests locally, and CI runs everything.
 
 ## 12. Reference data with Fondasi (K428)
@@ -586,7 +586,7 @@ Rules:
 | Wave | Task | Scope (files) | Depends on |
 |---|---|---|---|
 | 1 | F19-01 Skeleton: delete old stack; Laravel 13, Inertia React TS strict, Octane FrankenPHP, PostgreSQL, Redis, Horizon; nwidart with all 17 modules scaffolded and enabled; Pest arch tests; update CLAUDE.md, CODE-MAP, CONTEXT, SETUP-CLOUD, WORKFLOW (shared) | whole repo | – |
-| 2 | F19-02 CI workflow and Docker/compose for build on server (shared: `.github/`, `docker/`) | `.github/`, `docker/`, `Dockerfile`, `compose.yaml` | 01 |
+| 2 | F19-02 CI workflow, Docker image to ghcr.io, and compose for the server (shared: `.github/`, `docker/`) | `.github/`, `docker/`, `Dockerfile`, `compose.yaml` | 01 |
 | 2 | F19-03 UI foundation: shadcn studio Pro, Hugeicons Pro, layouts, formatters (date, money, marks), Istilah client, form kit (shared: `resources/js/`) | `resources/js/`, `package.json` | 01 |
 | 2 | F19-04 Core kernel: audit log, settings store, files service with R2 copy, documents (Gotenberg, OpenSpout), terms | `app/Core/` | 01 |
 | 3 | F19-05 Reference: fondasi-sync, `fondasi.lock`, importers for regions, postal codes, schools, catalogue, age presets, result rules, scoring tables, external records | `Modules/Reference`, `data/fondasi/` | 04 |

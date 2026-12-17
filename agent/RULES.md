@@ -8,7 +8,7 @@ Berlaku untuk sistem baru; aturan di bagian lain berkas ini menjelaskan sistem l
 
 - Rewrite di repo ini: stack lama dihapus dan diganti di `main` lewat PR biasa; sisa Tahap 18 dibatalkan; produksi lama tidak menarik kode baru sampai stack baru selesai; tanpa tenggat (K417).
 - Stack: Laravel stabil terbaru + Inertia + React + Vite (TypeScript strict), PostgreSQL, Octane + FrankenPHP worker mode, Redis/Valkey, `nwidart/laravel-modules`, shadcn studio Pro, Hugeicons Pro; Pest, Vitest, Playwright, Larastan maksimum, Pint, ESLint + Prettier (K418).
-- `lintasan.org` dan `staging.lintasan.org`; staging di server terpisah; GitHub Actions hanya CI, deploy manual dengan image dibangun di server (K419).
+- `lintasan.org` dan `staging.lintasan.org`; staging di server terpisah; the image is built in CI (Node Alpine stage with the pinned pnpm) and pushed to ghcr.io; servers only pull and run containers; deploy stays manual (K419, K461).
 - Akun sekolah (NPSN, satu login) dan klub, daftar sendiri lalu disetujui admin; atlet tanpa akun (K420).
 - Satu profil per atlet, NISN atau NIK unik se-platform menurut pengaturan kejuaraan; satu induk per seri; pindah sekolah diajukan sekolah baru dan disetujui admin (K421).
 - Profil publik tanpa NISN, NIK, dan tanggal lahir lengkap; PB/SB, grafik, ranking, rekor lintas kejuaraan, rekap sekolah/klub; kejuaraan resmi ditandai admin; jenis waktu dan angin dicatat (K422).
