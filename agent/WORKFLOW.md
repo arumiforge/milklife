@@ -9,7 +9,7 @@ How every session works. The short mandatory rules are in `CLAUDE.md`.
 ## Language (K210)
 
 - English: `CLAUDE.md`, this file, `agent/SETUP-CLOUD.md`, commit messages, PR titles and bodies.
-- Indonesian: UI text and errors (plain, for non-technical users, "Anda"), URLs, table/column/route/domain names in code (framework suffixes stay: `AtletModel`), committee documents, other agent docs.
+- Indonesian: UI text and errors (plain, for non-technical users, "Anda"), URL paths, committee documents, older agent docs; new code names in English (K431, K453).
 
 ## Tasks and documents
 
@@ -22,7 +22,7 @@ How every session works. The short mandatory rules are in `CLAUDE.md`.
 ## Git
 
 - `main` is always deployable; every change goes through a PR, squash-merged by the coordinator (K46, K126) with an explicit commit message.
-- Branches `fitur/<ID>-<slug>`, `perbaikan/<slug>`, `docs/<slug>`, `alat/<slug>`. Commit `<type>(<scope>): <summary>`, type `fitur`, `perbaikan`, `dokumen`, `data`, `uji`, `rapikan`, `alat`.
+- Branches `feat/<ID>-<slug>`, `fix/<slug>`, `docs/<slug>`, `chore/<slug>`, `ci/<slug>`. Commit `<type>(<scope>): <summary>`, type `feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `test`; CI `commit-policy.yml` checks authors (K452).
 - `tw.css` and the Lucide sprite are not committed (K211): run `npm run bangun` after checkout and rebase.
 
 ## Parallel work (K212, K213)
